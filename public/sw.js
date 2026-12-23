@@ -17,8 +17,8 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(BASE)) return;
   const path = u.pathname.slice(BASE.length); if (path.startsWith('api/') || path.startsWith('media/')) return;
-  if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request).then(async (r) => { if (r.ok) await (await caches.open(CACHE)).put(BASE, r.clone()); return r; }).catch(async () => (await caches.match(BASE)) ?? Response.error())); return; }
-  if (path.startsWith('assets/') || path.startsWith('fonts/')) e.respondWith(caches.match(e.request).then((hit) => hit ?? fetch(e.request).then(async (r) => { if (r.ok) await (await caches.open(CACHE)).put(e.request, r.clone()); return r; })));
+  if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request).then(async (r) => { if (r.ok) await (await caches.open(CACHE)).put(BASE, r.clone()); return r; }).catch(async () => (await caches.match(BASE, { ignoreVary: true })) ?? Response.error())); return; }
+  if (path.startsWith('assets/') || path.startsWith('fonts/')) e.respondWith(caches.match(e.request, { ignoreVary: true }).then((hit) => hit ?? fetch(e.request).then(async (r) => { if (r.ok) await (await caches.open(CACHE)).put(e.request, r.clone()); return r; })));
 });
 self.addEventListener('push', (e) => e.waitUntil((async () => {
   const n = e.data?.json() ?? {}; const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
