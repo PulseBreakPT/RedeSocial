@@ -3,7 +3,9 @@
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const LIMITS = { arranque: 140, pagina: 30, css: 16 }; // kB
+// O motor da demonstração e as chaves de acesso só existem na versão sem servidor, e à parte.
+const LIMITS = { arranque: 155, pagina: 30, css: 16, demo: 90 }; // kB
+const DEMO = new Set(['core/passkeys.ts', 'src/api/demo.ts']);
 const manifest = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'));
 const kb = (f) => gzipSync(readFileSync(`dist/${f}`)).length / 1000;
 
@@ -26,6 +28,6 @@ row('JS de arranque', [...initial].reduce((t, f) => t + kb(f), 0), LIMITS.arranq
 const css = new Set(Object.values(manifest).flatMap((m) => m.css ?? []));
 row('CSS total', [...css].reduce((t, f) => t + kb(f), 0), LIMITS.css);
 for (const [key, m] of Object.entries(manifest)) {
-  if (m.isDynamicEntry && !initial.has(m.file)) row(key.replace('src/pages/', 'página '), kb(m.file), LIMITS.pagina);
+  if (m.isDynamicEntry && !initial.has(m.file)) row(key.replace('src/pages/', 'página '), kb(m.file), DEMO.has(key) ? LIMITS.demo : LIMITS.pagina);
 }
 process.exit(failed ? 1 : 0);

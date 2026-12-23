@@ -8,7 +8,7 @@ const BY: Record<Topic, string> = {
   people: 'getProfile getPeople suggestPeople hideSuggestion findContacts getLinks setFriend follow removeFollower block setLink getBlocked getLists saveList deleteList sharePlace stopPlace getMap verify setRole getHighlight saveHighlight deleteHighlight',
   posts: 'getFeed getPosts getShorts getPost getMany getEdits getReactors publish editPost deletePost setPost repost react vote getComments comment editComment deleteComment setComment save getBoxes saveBox deleteBox seen notInterested getTuning tune resetFeed answerCo untag getNotes addNote rateNote unlock clickAd getExplore getTrends',
   reels: 'getReels addStory deleteStory viewStory reactStory answerSticker getStoryViews getStoryArchive',
-  chats: 'getChats getChannels getChat getMessages openChat createChat updateChat addToChat setChatPerson leaveChat setChat answerRequest sendMessage forward editMessage deleteMessage reactMessage setMessage openOnce markRead typing searchMessages getShared getStarred inviteLink joinInvite putKey saveChannel deleteChannel',
+  chats: 'getChats getChannels getChat getMessages openChat createChat updateChat addToChat setChatPerson leaveChat setChat answerRequest sendMessage movePlace forward editMessage deleteMessage reactMessage setMessage openOnce markRead typing searchMessages getShared getStarred inviteLink joinInvite putKey saveChannel deleteChannel',
   groups: 'getGroups getGroup createGroup updateGroup deleteGroup joinGroup leaveGroup inviteToGroup getMembers setMember',
   events: 'getEvents getEvent saveEvent cancelEvent rsvp inviteToEvent',
   rooms: 'getRooms getReplays getRoom startRoom joinRoom leaveRoom declineCall signal setMyRoom setRoomRole sayInRoom heart gift closeRoom saveRecord deleteRecord',

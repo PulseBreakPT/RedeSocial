@@ -3,7 +3,7 @@ export const LANGS = { pt: ['Português', 'pt-PT'], en: ['English', 'en-GB'], es
 export type Lang = keyof typeof LANGS;
 const KEY = 'largo:lingua';
 let dict: Record<string, string> = {};
-const read = (): Lang => { try { const v = localStorage.getItem(KEY) ?? navigator.language.slice(0, 2); return v in LANGS ? v as Lang : 'pt'; } catch { return 'pt'; } };
+const read = (): Lang => { try { const v = localStorage.getItem(KEY) ?? 'pt'; return v in LANGS ? v as Lang : 'pt'; } catch { return 'pt'; } };
 export const lang: Lang = import.meta.env.MODE === 'test' ? 'pt' : read();
 export const locale = LANGS[lang][1];
 export async function loadLang() {

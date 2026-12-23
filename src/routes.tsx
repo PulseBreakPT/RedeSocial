@@ -1,40 +1,21 @@
 // Cada página é um ficheiro à parte: o arranque traz só a moldura e o que se vê primeiro.
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
-import { q, queryClient } from './api/queries';
 
 type Loader = () => Promise<{ default: ComponentType }>;
-interface Entry { path: string; load: Loader; data?: (id: string) => void }
-
-// Código e dados pedidos ao mesmo tempo, como os "EntryPoints" do Facebook.
-const get = queryClient;
-const ENTRIES: Entry[] = [
-  { path: '', load: () => import('./pages/Home') },
-  { path: 'pesquisa', load: () => import('./pages/Search') },
-  { path: 'amigos', load: () => import('./pages/Friends'), data: () => void get.prefetchQuery(q.people) },
-  { path: 'grupos', load: () => import('./pages/Groups'), data: () => void get.prefetchQuery(q.groups) },
-  { path: 'grupos/:id', load: () => import('./pages/GroupPage'), data: (group) => { void get.prefetchQuery(q.groups); void get.prefetchQuery(q.posts({ group })); } },
-  { path: 'mensagens', load: () => import('./pages/Messages'), data: () => void get.prefetchQuery(q.chats) },
-  { path: 'mensagens/:id', load: () => import('./pages/Messages'), data: (id) => void get.prefetchQuery(q.chat(id)) },
-  { path: 'notificacoes', load: () => import('./pages/Notices'), data: () => void get.prefetchQuery(q.notices) },
-  { path: 'guardados', load: () => import('./pages/Saved'), data: () => void get.prefetchQuery(q.posts({ saved: true })) },
-  { path: 'perfil/:id', load: () => import('./pages/Profile'), data: (author) => { void get.prefetchQuery(q.person(author)); void get.prefetchQuery(q.posts({ author })); } },
-  { path: 'publicacao/:id', load: () => import('./pages/PostPage'), data: (id) => void get.prefetchQuery(q.post(id)) },
-  { path: 'definicoes', load: () => import('./pages/Settings') },
+const events = () => import('./pages/Events'), group = () => import('./pages/GroupPage'), live = () => import('./pages/Live'), market = () => import('./pages/Market'), messages = () => import('./pages/Messages'), settings = () => import('./pages/Settings');
+const ENTRIES: [string, Loader][] = [
+  ['', () => import('./pages/Home')], ['videos', () => import('./pages/Videos')], ['explorar', () => import('./pages/Explore')], ['pesquisa', () => import('./pages/Search')], ['etiqueta/:tag', () => import('./pages/Tag')], ['p/:id', () => import('./pages/PostPage')],
+  ['perfil/:id', () => import('./pages/Profile')], ['amigos', () => import('./pages/Friends')], ['guardados', () => import('./pages/Saved')], ['memorias', () => import('./pages/Memories')], ['notificacoes', () => import('./pages/Notices')],
+  ['grupos', () => import('./pages/Groups')], ['grupos/:id', group], ['grupos/:id/gestao', () => group().then((m) => ({ default: m.GroupManage }))], ['grupos/:id/canais/:chat', () => group().then((m) => ({ default: m.Channel }))],
+  ['eventos', events], ['eventos/:id', () => events().then((m) => ({ default: m.EventPage }))], ['mensagens', messages], ['mensagens/:id', messages], ['convite/:code', () => import('./pages/Invite')], ['diretos', live], ['direto/:id', () => live().then((m) => ({ default: m.LiveRoom }))],
+  ['mercado', market], ['mercado/encomendas', () => market().then((m) => ({ default: m.Orders }))], ['mercado/:id', () => market().then((m) => ({ default: m.ListingPage }))], ['carteira', () => import('./pages/Wallet')], ['moderacao', () => import('./pages/Moderation')], ['definicoes', settings], ['definicoes/:sec', settings],
 ];
-
 const lazy = (load: Loader) => async () => ({ Component: (await load()).default });
-
-export const appRoutes: RouteObject[] = [
-  ...ENTRIES.map((e): RouteObject => (e.path ? { path: e.path, lazy: lazy(e.load) } : { index: true, lazy: lazy(e.load) })),
-  { path: '*', lazy: lazy(() => import('./pages/NotFound')) },
-];
+export const appRoutes: RouteObject[] = [...ENTRIES.map(([path, load]): RouteObject => (path ? { path, lazy: lazy(load) } : { index: true, lazy: lazy(load) })), { path: '*', lazy: lazy(() => import('./pages/NotFound')) }];
 export const entryRoute: RouteObject = { path: 'entrar', lazy: lazy(() => import('./pages/Entry')) };
-
+/** Traz o código da página quando o rato passa pela ligação. Se falhar, a navegação volta a tentar. */
 export function prefetch(to: string) {
-  const [first = '', id] = to.replace(/^\//, '').split(/[/?#]/);
-  const entry = ENTRIES.find((e) => e.path === (id ? `${first}/:id` : first));
-  if (!entry) return;
-  void entry.load().catch(() => {}); // se falhar, a navegação volta a tentar e mostra o erro
-  if (id || !entry.path.includes(':')) entry.data?.(id ?? '');
+  const parts = to.split(/[?#]/)[0]!.split('/').filter(Boolean), hit = ENTRIES.find(([p]) => { const k = p.split('/').filter(Boolean); return k.length === parts.length && k.every((x, i) => x[0] === ':' || x === parts[i]); });
+  void hit?.[1]().catch(() => {});
 }
