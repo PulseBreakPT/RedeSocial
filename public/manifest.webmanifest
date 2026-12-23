@@ -1,10 +1,26 @@
 {
   "name": "Largo",
   "short_name": "Largo",
+  "description": "Publicações, histórias, comunidades e mensagens num só sítio.",
   "lang": "pt-PT",
+  "id": ".",
   "start_url": ".",
+  "scope": ".",
   "display": "standalone",
   "background_color": "#eff0f2",
   "theme_color": "#1f1b1c",
-  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "categories": ["social"],
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Mensagens", "url": "mensagens" },
+    { "name": "Publicar", "url": "?publicar=1" },
+    { "name": "Vídeos", "url": "videos" },
+    { "name": "Notificações", "url": "notificacoes" }
+  ],
+  "share_target": { "action": ".", "method": "GET", "params": { "title": "titulo", "text": "texto", "url": "ligacao" } }
 }
