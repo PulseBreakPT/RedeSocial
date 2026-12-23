@@ -1,0 +1,10 @@
+/** Compara sem acentos nem maiúsculas: "cafe" encontra "Café". */
+export const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const HANDLE = /^[a-z0-9_.]{3,20}$/;
+export const hashtags = (t: string) => [...new Set([...t.matchAll(/#([\p{L}\p{N}_]{2,40})/gu)].map((m) => fold(m[1]!)))];
+export const mentions = (t: string) => [...new Set([...t.matchAll(/@([a-z0-9_.]{3,20})/gi)].map((m) => m[1]!.toLowerCase().replace(/\.+$/, '')))];
+export const links = (t: string) => [...t.matchAll(/https?:\/\/[^\s<>"]+/g)].map((m) => m[0].replace(/[.,;:!?)]+$/, ''));
+export const newId = (p: string) => p + crypto.randomUUID().replaceAll('-', '').slice(0, 20);
+export const day = (at: number) => new Date(at).toISOString().slice(0, 10);
+export const clip = (t: string, n = 90) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
+export const DAY = 864e5, HOUR = 36e5, MIN = 6e4;

@@ -1,0 +1,34 @@
+import { chats } from './chats';
+import type { Ctx, Op } from './ctx';
+import { discover } from './discover';
+import { groups } from './groups';
+import { mod } from './mod';
+import { money } from './money';
+import { notices } from './notices';
+import { paused, people } from './people';
+import { posts } from './posts';
+import { rooms } from './rooms';
+import { Fault } from './schema';
+import { stories } from './stories';
+
+export const ops = { ...people, ...posts, ...stories, ...chats, ...groups, ...rooms, ...mod, ...money, ...discover, ...notices };
+export type Ops = typeof ops;
+export type OpName = keyof Ops;
+export type In<K extends OpName> = Parameters<Ops[K]['run']>[1];
+export type Out<K extends OpName> = Awaited<ReturnType<Ops[K]['run']>>;
+
+/** O que uma conta suspensa ainda pode fazer: saber porquê, recorrer e levar os seus dados. */
+const SUSPENDED = new Set<string>(['getMe', 'getMyCases', 'appeal', 'exportData', 'getNotices', 'readNotices']);
+
+/** Única porta de entrada do motor. Confirma a conta, valida os dados e só depois corre a operação. */
+export async function call(x: Ctx, name: string, input: unknown): Promise<unknown> {
+  const op = Object.hasOwn(ops, name) ? (ops as unknown as Record<string, Op>)[name]! : undefined;
+  if (!op) throw new Fault('Pedido desconhecido.', 'nada');
+  const u = x.db.users.get(x.me);
+  if (!u) throw new Fault('Entra na tua conta para continuar.', 'entrar');
+  if (u.status === 'suspensa' && (u.until ?? Infinity) > x.now && !SUSPENDED.has(name)) throw new Fault(u.until ? `A tua conta está suspensa até ${new Date(u.until).toLocaleDateString('pt-PT')}.` : 'A tua conta foi encerrada pela moderação.', 'proibido');
+  if (op.write && !op.free) { const why = paused(x, u); if (why) throw new Fault(why, 'proibido'); }
+  return op.run(x, op.check(input, 'pedido'));
+}
+export { Fault, type Ctx };
+export * from './types';

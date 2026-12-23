@@ -13,5 +13,5 @@ export default defineConfig({
     react(),
   ],
   build: { target: 'es2022', manifest: true },
-  test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },
+  test: { environment: 'jsdom', include: ['{src,core,server}/**/*.test.{ts,tsx}'] },
 });
