@@ -28,7 +28,7 @@ export async function call(x: Ctx, name: string, input: unknown): Promise<unknow
   if (!u) throw new Fault('Entra na tua conta para continuar.', 'entrar');
   if (u.status === 'suspensa' && (u.until ?? Infinity) > x.now && !SUSPENDED.has(name)) throw new Fault(u.until ? `A tua conta está suspensa até ${new Date(u.until).toLocaleDateString('pt-PT')}.` : 'A tua conta foi encerrada pela moderação.', 'proibido');
   if (op.write && !op.free) { const why = paused(x, u); if (why) throw new Fault(why, 'proibido'); }
-  return op.run(x, op.check(input, 'pedido'));
+  return op.run(x, op.check(input ?? {}, 'pedido'));
 }
 export { Fault, type Ctx };
 export * from './types';

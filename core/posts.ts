@@ -120,6 +120,8 @@ export const posts = {
   }),
   getShorts: read('posts', obj({ after: opt(id) }), (x, i) => { const rows = x.db.posts.all().filter((p) => p.short && !p.price && listed(x, p)).map((p) => ({ id: p.id, p, ...rate(x, p) })).sort((a, b) => b.score - a.score), { page, next } = cut(rows, i.after, 6); return { items: page.map((r) => postView(x, r.p, { why: r.why })), ...(next && { next }) }; }),
   getPost: read('posts', obj({ id }), (x, i) => { const p = postRow(x, i.id); return postView(x, p, { why: p.author === x.me ? [] : rate(x, p).why }); }),
+  /** Volta a ler publicações já no ecrã, sem mexer na ordem. As que deixaram de estar disponíveis vêm a nulo. */
+  getMany: read('posts', obj({ ids: list(id, 60) }), (x, i) => i.ids.map((k) => { const p = x.db.posts.get(k); return p && seesPost(x, p) && !has(x, 'silencia', x.me, p.author) && !x.db.hides.has(`${x.me}:${k}`) ? postView(x, p) : null; })),
   getEdits: read('posts', obj({ id }), (x, i) => postRow(x, i.id).edits),
   getReactors: read('posts', obj({ id }), (x, i) => { const c = x.db.comments.get(i.id), p = postRow(x, c?.post ?? i.id); if (p.hideCounts && p.author !== x.me) ban('Quem publicou escondeu as reações.'); return x.db.reactions.by('target', i.id).sort((a, b) => b.at - a.at).slice(0, 500).map((r) => ({ person: person(x, r.user), kind: r.kind })); }),
 
