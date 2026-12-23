@@ -1,0 +1,98 @@
+import * as stylex from '@stylexjs/stylex';
+import type { StyleXStyles } from '@stylexjs/stylex';
+import type { LucideIcon } from 'lucide-react';
+import { useEffect, type ReactNode } from 'react';
+import { BRAND } from '../brand';
+import { deckTheme } from '../theme/themes';
+import { bp, c, font } from '../theme/tokens.stylex';
+import { Icon } from '../ui/controls';
+
+const PAD = { default: 40, [bp.phone]: 16 } as const;
+const curve = { content: '""', position: 'absolute', bottom: 0, width: 10, height: 10 } as const;
+
+const s = stylex.create({
+  frame: { flexShrink: 0, backgroundColor: c.deck },
+  frameOff: { display: { default: 'block', [bp.compact]: 'none' } },
+  head: { width: '100%', maxWidth: 1480, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 14, [bp.phone]: 6 }, paddingBottom: 22 },
+  headTabs: { paddingBottom: 0 },
+  top: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 52 },
+  // Com avatar (perfis e grupos), em ecrã estreito os botões passam para baixo do nome.
+  topLead: { flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' } },
+  title: { display: 'flex', alignItems: 'center', gap: 16 },
+  titleLead: { flexBasis: { default: 'auto', [bp.phone]: '100%' } },
+  h1: { fontSize: { default: 40, [bp.compact]: 34, [bp.phone]: 28 }, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-.035em', overflowWrap: 'break-word' },
+  sub: { marginTop: 6, color: c.muted, fontSize: { default: 15, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
+  actions: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: 8 },
+  tabs: { display: 'flex', gap: 2, marginTop: 18, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none' },
+  tab: {
+    position: 'relative', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 9, minHeight: 46, paddingInline: { default: 16, [bp.phone]: 13 },
+    borderRadius: '12px 12px 0 0', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap',
+    color: { default: c.muted, ':hover': '#ffffff' }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
+    outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: -4,
+  },
+  count: { minWidth: 24, paddingBlock: '3px 2px', paddingInline: 7, borderRadius: 20, fontFamily: font.figures, fontSize: 16, fontWeight: 600, lineHeight: 1, textAlign: 'center', backgroundColor: c.deck3, color: '#ffffff' },
+  sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: { default: '22px 22px 0 0', [bp.phone]: '14px 14px 0 0' }, backgroundColor: c.wash, color: c.ink },
+  under: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: c.deck },
+  inner: {
+    flexGrow: 1, width: '100%', maxWidth: 1480, marginInline: 'auto', paddingInline: { default: 40, [bp.phone]: 12 }, paddingTop: { default: 24, [bp.phone]: 12 },
+    paddingBottom: { default: 56, [bp.compact]: 'calc(96px + env(safe-area-inset-bottom))' },
+  },
+});
+// O separador atual pertence à folha de baixo: herda a cor dela e curva para dentro nos dois lados.
+const on = stylex.create({
+  tab: {
+    zIndex: 1, backgroundColor: c.wash, color: { default: c.ink, ':hover': c.ink }, fontWeight: 700,
+    '::before': { ...curve, right: '100%', backgroundImage: `radial-gradient(circle at 0 0, transparent 9.5px, ${c.wash} 10px)` },
+    '::after': { ...curve, left: '100%', backgroundImage: `radial-gradient(circle at 100% 0, transparent 9.5px, ${c.wash} 10px)` },
+  },
+  count: { backgroundColor: c.solid, color: c.onSolid },
+  icon: { color: 'light-dark(#2450d3, #9db5ff)' },
+});
+
+export interface Tab<T extends string> { id: T; label: string; icon?: LucideIcon; count?: number }
+interface PageProps<T extends string> {
+  title: string; sub?: ReactNode; lead?: ReactNode; actions?: ReactNode; above?: ReactNode; children: ReactNode; style?: StyleXStyles;
+  tabs?: Tab<T>[]; tab?: T; onTab?: (id: T) => void;
+  /** Em ecrãs pequenos esconde o título, para o conteúdo ocupar tudo (uma conversa aberta). */
+  hideHead?: boolean;
+}
+
+/** Página: título e separadores na moldura de grafite, trabalho na folha clara encostada a ela. */
+export function Page<T extends string = string>({ title, sub, lead, actions, above, children, tabs, tab, onTab, style, hideHead }: PageProps<T>) {
+  useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
+  return (
+    <>
+      <header {...stylex.props(s.frame, hideHead && s.frameOff)}>
+        <div {...stylex.props(deckTheme, s.head, tabs && s.headTabs)}>
+          <div {...stylex.props(s.top, !!lead && s.topLead)}>
+            <div {...stylex.props(s.title, !!lead && s.titleLead)}>
+              {lead}
+              <div><h1 {...stylex.props(s.h1)}>{title}</h1>{sub && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
+            </div>
+            {actions && <div {...stylex.props(s.actions)}>{actions}</div>}
+          </div>
+          {above}
+          {tabs && (
+            <div role="group" aria-label={`Vistas de ${title}`} {...stylex.props(s.tabs)}>
+              {tabs.map((t) => {
+                const current = t.id === tab;
+                return (
+                  <TabButton key={t.id} current={current} onClick={() => onTab?.(t.id)}>
+                    {t.icon && <Icon as={t.icon} size={18} style={current && on.icon} />}{t.label}
+                    {!!t.count && <span {...stylex.props(s.count, current && on.count)}>{t.count}</span>}
+                  </TabButton>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </header>
+      <div {...stylex.props(s.under)}><div {...stylex.props(s.sheet)}><div {...stylex.props(s.inner, style)}>{children}</div></div></div>
+    </>
+  );
+}
+
+const sheetInk = stylex.create({ on: { color: { default: 'light-dark(#1f1b1c, #f7f4f4)', ':hover': 'light-dark(#1f1b1c, #f7f4f4)' } } });
+function TabButton({ current, onClick, children }: { current: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" aria-pressed={current} onClick={onClick} {...stylex.props(s.tab, current && on.tab, current && sheetInk.on)}>{children}</button>;
+}

@@ -1,0 +1,26 @@
+import * as stylex from '@stylexjs/stylex';
+import { useRouteError } from 'react-router';
+import { BRAND } from '../brand';
+import { deckTheme } from '../theme/themes';
+import { c, font } from '../theme/tokens.stylex';
+import { Button } from '../ui/controls';
+
+const s = stylex.create({
+  page: { minHeight: '100dvh', display: 'grid', placeContent: 'center', justifyItems: 'center', gap: 14, padding: 24, textAlign: 'center', backgroundColor: c.deck, color: c.ink },
+  brand: { fontFamily: font.big, fontWeight: 800, fontSize: 40, letterSpacing: '-.05em' },
+  text: { maxWidth: '44ch', color: c.muted },
+});
+
+export const Splash = () => <div role="status" {...stylex.props(deckTheme, s.page)}><span {...stylex.props(s.brand)}>{BRAND}</span></div>;
+
+export function Crash() {
+  const error = useRouteError();
+  if (error instanceof Error) console.error(error);
+  return (
+    <div role="alert" {...stylex.props(deckTheme, s.page)}>
+      <h1>Algo correu mal</h1>
+      <p {...stylex.props(s.text)}>A página não abriu. O que escreveste e guardaste continua neste navegador.</p>
+      <Button variant="primary" onClick={() => location.reload()}>Tentar de novo</Button>
+    </div>
+  );
+}

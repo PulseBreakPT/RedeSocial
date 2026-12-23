@@ -1,0 +1,29 @@
+@layer reset;
+
+@font-face { font-family: 'DM Sans'; src: url('/fonts/DMSans.woff2') format('woff2'); font-weight: 100 1000; font-display: swap; }
+@font-face { font-family: Manrope; src: url('/fonts/Manrope.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; src: url('/fonts/BarlowCondensed-600.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+
+@layer reset {
+  ::selection { background: #2a5bea40; }
+  [type='search']::-webkit-search-cancel-button { filter: grayscale(1); }
+  *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding: 80px 0; }
+  html:has(dialog[open]) { overflow: hidden; }
+  body { margin: 0; font: 400 1rem/1.5 'DM Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; border: 0; }
+  h1, h2, h3 { font-family: Manrope, 'DM Sans', system-ui, sans-serif; overflow-wrap: anywhere; }
+  ul, ol { list-style: none; }
+  a { color: inherit; text-decoration: none; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
+  button:disabled { cursor: not-allowed; }
+  img, svg { display: block; max-width: 100%; flex: none; }
+  dialog { color: inherit; }
+  p, span, strong, small { overflow-wrap: anywhere; }
+  [tabindex='-1']:focus { outline: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
