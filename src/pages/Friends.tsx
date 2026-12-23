@@ -1,34 +1,60 @@
-import * as stylex from '@stylexjs/stylex';
-import { useQuery } from '@tanstack/react-query';
-import { UserRoundPlus, UsersRound } from 'lucide-react';
+import { ContactRound, FileUp, ListPlus, MapPin, Pencil, QrCode, ShieldCheck, Star, Trash2, UserRoundPlus, UsersRound, X } from 'lucide-react';
 import { useState } from 'react';
-import { q } from '../api/queries';
-import type { Person } from '../api/types';
-import { PersonRow } from '../features/people';
-import { Failed } from '../features/PostList';
-import { Page, type Tab } from '../layout/Page';
-import { Card, Empty } from '../ui/controls';
+import { useNavigate, useSearchParams } from 'react-router';
+import type { Person } from '../../core/types';
+import { auth, DEMO } from '../api/backend';
+import { useDo, useGet, useMe } from '../api/queries';
+import { Aside, FriendButton, PersonRow } from '../features/people';
+import { pickPeople } from '../features/pick';
+import { Columns } from '../features/PostList';
+import { openShareLink } from '../features/ShareDialog';
+import { t } from '../lib/i18n';
+import { pick, where } from '../lib/media';
+import { absolute, ago, firstName, fold, plural } from '../lib/util';
+import { Page } from '../layout/Page';
+import { ask } from '../ui/ask';
+import { Avatar, Button, Card, Empty, GoButton, Heading, IconButton } from '../ui/controls';
+import { Dialog } from '../ui/Dialog';
+import { Line, Menu, Pad, Row, SearchField, Select, Stack, Text } from '../ui/kit';
+import { MapView } from '../ui/Map';
+import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
+import { toast } from '../ui/toast';
+import { openQr } from './Profile';
 
-type View = 'amigos' | 'pedidos' | 'sugestoes';
-const s = stylex.create({ box: { maxWidth: 900, width: '100%', marginInline: 'auto' } });
-const GROUPS: Record<View, Person['friendship'][]> = { amigos: ['amigo'], pedidos: ['recebido', 'enviado'], sugestoes: ['nenhum'] };
-const EMPTY: Record<View, [string, string]> = {
-  amigos: ['Ainda sem amigos', 'Vê as sugestões e envia o primeiro pedido.'],
-  pedidos: ['Sem pedidos', 'Os pedidos que receberes ou enviares aparecem aqui.'],
-  sugestoes: ['Sem sugestões', 'Já conheces toda a gente desta demonstração.'],
-};
-
+type Tab = 'todos' | 'pedidos' | 'sugestoes' | 'listas' | 'mapa';
+/** Lê contactos de um ficheiro .vcf ou .csv, sem o enviar: só seguem os emails e números. */
+const parse = (raw: string) => [...new Set([...raw.replace(/=\r?\n/g, '').matchAll(/[\w.+-]+@[\w-]+\.[\w.-]+|\+?\d[\d ().-]{7,16}\d/g)].map((m) => m[0].trim()))].slice(0, 1000);
+type Picker = { contacts?: { select(p: string[], o: { multiple: boolean }): Promise<{ email?: string[]; tel?: string[] }[]> } };
+function Import({ onClose }: { onClose: () => void }) {
+  const me = useMe(), [found, setFound] = useState<Person[]>(), [total, setTotal] = useState(0), [busy, setBusy] = useState(false), nav = navigator as Navigator & Picker, url = absolute(`/entrar?convite=${me.handle}`);
+  const match = async (list: string[]) => { if (!list.length) return toast(t('Não encontrámos emails nem números nesse ficheiro.')); setBusy(true); try { setTotal(list.length); setFound(await auth('matchContacts', { contacts: list })); } catch (e) { toast((e as Error).message); } setBusy(false); };
+  return <Dialog title={t('Encontrar quem já conheces')} onClose={onClose}><Stack gap={16}>
+    <Line gap={12} top><ShieldCheck size={22} style={{ flexShrink: 0 }} /><Text kind="muted">{t('Comparamos os contactos uma vez e deitamo-los fora. Ninguém é avisado, e só aparece quem confirmou esse email ou número.')}</Text></Line>
+    <Line gap={8} wrap>{nav.contacts && <Button variant="primary" icon={ContactRound} disabled={busy} onClick={async () => { try { const l = await nav.contacts!.select(['email', 'tel'], { multiple: true }); await match(l.flatMap((x) => [...x.email ?? [], ...x.tel ?? []])); } catch { /* fechou a agenda */ } }}>{t('Escolher da agenda')}</Button>}<Button icon={FileUp} disabled={busy} onClick={async () => { const [f] = await pick('.vcf,.csv,text/vcard,text/csv'); if (f) await match(parse(await f.text())); }}>{t('Abrir ficheiro .vcf ou .csv')}</Button></Line>
+    {found && (found.length ? <ul>{found.map((p) => <PersonRow key={p.id} who={p} />)}</ul> : <Text>{t('Dos {n} contactos, ainda nenhum está aqui.', { n: total })}{DEMO && ` ${t('Nesta demonstração só há pessoas fictícias.')}`}</Text>)}
+    <Stack gap={8}><Text kind="strong">{t('Convidar para a rede')}</Text><Line gap={8} wrap><Button onClick={() => { onClose(); openShareLink(url, t('Junta-te a mim no Largo')); }}>{t('Enviar convite')}</Button><Button icon={QrCode} onClick={() => openQr(url, t('Convite de {name}', { name: firstName(me.name) }))}>{t('Código QR')}</Button></Line></Stack>
+  </Stack></Dialog>;
+}
+function FriendMap() {
+  const me = useMe(), { data } = useGet('getMap'), navigate = useNavigate(), share = useDo('sharePlace', { also: ['me'], ok: t('Localização partilhada durante 24 horas.') }), stop = useDo('stopPlace', { also: ['me'], ok: t('Já ninguém te vê no mapa.') }), set = useDo('updateSettings', { also: ['people'] });
+  const go = async () => { try { const p = await where(), label = await ask({ title: t('Como se chama o sítio?'), text: t('Opcional. Os teus amigos veem o nome em vez de um ponto.'), field: { label: t('Nome do sítio'), max: 60 }, yes: t('Partilhar'), no: t('Cancelar') }); if (label !== false) share.mutate({ ...p, ...(label && { label }) }); } catch (e) { toast((e as Error).message); } };
+  return <Card><Pad><Stack><Line between wrap gap={12}><Select compact label={t('Quem me vê no mapa')} value={me.settings.mapa} onChange={(mapa) => set.mutate({ mapa })} options={[['ninguem', t('Ninguém me vê')], ['proximos', t('Veem-me os próximos')], ['amigos', t('Veem-me os amigos')]]} />{me.place ? <Button onClick={() => stop.mutate()}>{t('Sair do mapa')}</Button> : <Button variant="primary" icon={MapPin} disabled={me.settings.mapa === 'ninguem'} onClick={() => void go()}>{t('Partilhar onde estou')}</Button>}</Line><MapView spots={data?.map((p) => ({ id: p.person.id, lat: p.lat, lng: p.lng, label: `${p.person.name}${p.label ? `, ${p.label}` : ''}, ${ago(p.at)}`, draw: <Avatar who={p.person} size={42} />, onClick: () => void navigate(`/perfil/${p.person.handle}`) })) ?? []} /><Text kind="muted">{data?.length ? data.map((p) => `${p.person.id === me.id ? t('Tu') : firstName(p.person.name)}${p.label ? ` · ${p.label}` : ''} · ${ago(p.at)}`).join('   ') : t('Ninguém está a partilhar. A posição apaga-se sozinha ao fim de 24 horas.')}</Text></Stack></Pad></Card>;
+}
+function Lists() {
+  const { data } = useGet('getLists'), save = useDo('saveList', { ok: t('Lista guardada.') }), del = useDo('deleteList'), create = async () => { const name = await ask({ title: t('Nova lista'), field: { label: t('Nome'), max: 40, min: 1 }, yes: t('Continuar') }); if (name) pickPeople({ title: name, yes: t('Criar lista'), min: 1, onDone: (people) => save.mutate({ name, people }) }); };
+  return <Card><Pad><Heading action={<Button small icon={ListPlus} onClick={create}>{t('Nova lista')}</Button>}>{t('Listas')}</Heading><Text kind="muted">{t('Cada lista é um feed só com essas pessoas. Ninguém sabe em que listas está.')}</Text></Pad><ul>{data?.map((l) => <Row key={l.id} title={l.name} sub={l.people.length ? l.people.map((p) => firstName(p.name)).join(', ') : t('Vazia')}><Menu label={t('Opções da lista')} items={[{ label: t('Escolher pessoas'), icon: UsersRound, run: () => pickPeople({ title: l.name, yes: t('Guardar'), value: l.people.map((p) => p.id), onDone: (people) => save.mutate({ id: l.id, name: l.name, people }) }) }, { label: t('Mudar o nome'), icon: Pencil, run: async () => { const name = await ask({ title: t('Mudar o nome'), field: { label: t('Nome'), value: l.name, max: 40, min: 1 } }); if (name) save.mutate({ id: l.id, name, people: l.people.map((p) => p.id) }); } }, { label: t('Apagar lista'), icon: Trash2, danger: true, run: () => del.mutate({ id: l.id }) }]} /></Row>)}</ul>{data && !data.length && <Pad><Text>{t('Ainda não tens listas.')}</Text></Pad>}</Card>;
+}
 export default function Friends() {
-  const { data, error } = useQuery(q.people), [picked, setView] = useState<View>();
-  const waiting = data?.filter((p) => p.friendship === 'recebido').length ?? 0, view = picked ?? (waiting ? 'pedidos' : 'amigos');
-  const list = data?.filter((p) => GROUPS[view].includes(p.friendship)).sort((a, b) => Number(b.friendship === 'recebido') - Number(a.friendship === 'recebido') || a.name.localeCompare(b.name, 'pt'));
-  const tabs: Tab<View>[] = [{ id: 'amigos', label: 'Amigos', icon: UsersRound }, { id: 'pedidos', label: 'Pedidos', icon: UserRoundPlus, count: waiting }, { id: 'sugestoes', label: 'Sugestões' }];
+  const { data } = useGet('getPeople'), { data: ideas } = useGet('suggestPeople'), [params, setParams] = useSearchParams(), [q, setQ] = useState(''), got = data?.filter((p) => p.friendship === 'recebido') ?? [], sent = data?.filter((p) => p.friendship === 'enviado') ?? [], friends = data?.filter((p) => p.friendship === 'amigo') ?? [], tab = (params.get('ver') as Tab | null) ?? (got.length ? 'pedidos' : 'todos'), hide = useDo('hideSuggestion'), bond = useDo('setLink'), f = fold(q), list = friends.filter((p) => fold(`${p.name} ${p.handle}`).includes(f)).sort((a, b) => Number(b.close) - Number(a.close));
   return (
-    <Page title="Amigos" tabs={tabs} tab={view} onTab={setView}>
-      <div {...stylex.props(s.box)}>
-        {error ? <Failed error={error} /> : <Card>{!list ? <RowsSkeleton /> : list.length ? <ul>{list.map((p) => <PersonRow key={p.id} who={p} />)}</ul> : <Empty icon={UserRoundPlus} title={EMPTY[view][0]}>{EMPTY[view][1]}</Empty>}</Card>}
-      </div>
+    <Page title={t('Amigos')} sub={data && plural(friends.length, 'amigo', 'amigos')} actions={<Button variant="primary" icon={UserRoundPlus} onClick={() => show((close) => <Import onClose={close} />)}>{t('Encontrar pessoas')}</Button>} tabs={[{ id: 'todos', label: t('Todos') }, { id: 'pedidos', label: t('Pedidos'), count: got.length }, { id: 'sugestoes', label: t('Sugestões') }, { id: 'listas', label: t('Listas') }, { id: 'mapa', label: t('Mapa') }] satisfies { id: Tab; label: string; count?: number }[]} tab={tab} onTab={(v) => setParams({ ver: v }, { replace: true })}>
+      <Columns side={<Aside />}>
+        {!data ? <Card><RowsSkeleton /></Card> : tab === 'todos' ? <Card><Pad><SearchField label={t('Procurar nos amigos')} value={q} onChange={setQ} /></Pad>{list.length ? <ul>{list.map((p) => <PersonRow key={p.id} who={p} />)}</ul> : <Empty icon={UsersRound} title={friends.length ? t('Ninguém com esse nome') : t('Ainda não tens amigos')} action={!friends.length && <GoButton to="/amigos?ver=sugestoes">{t('Ver sugestões')}</GoButton>} />}</Card>
+          : tab === 'pedidos' ? <><Card><Pad><Heading>{t('Querem ser teus amigos')}</Heading></Pad>{got.length ? <ul>{got.map((p) => <PersonRow key={p.id} who={p} />)}</ul> : <Pad><Text>{t('Não tens pedidos por responder.')}</Text></Pad>}</Card>{sent.length > 0 && <Card><Pad><Heading>{t('Pedidos que enviaste')}</Heading></Pad><ul>{sent.map((p) => <PersonRow key={p.id} who={p} />)}</ul></Card>}</>
+          : tab === 'sugestoes' ? <Card>{ideas?.length ? <ul>{ideas.map((p) => <PersonRow key={p.id} who={p}><FriendButton who={p} small /><IconButton label={t('Não sugerir {name}', { name: p.name })} icon={X} size={18} onClick={() => hide.mutate({ who: p.id })} /></PersonRow>)}</ul> : <Empty icon={UsersRound} title={t('Sem sugestões por agora')} />}{!!ideas?.length && <Pad rule><Text kind="muted">{t('Aparecem por terem amigos, comunidades ou a cidade em comum contigo.')}</Text></Pad>}</Card>
+          : tab === 'listas' ? <><Card><Pad><Heading action={<Button small icon={Star} onClick={() => pickPeople({ title: t('Amigos próximos'), yes: t('Guardar'), value: friends.filter((p) => p.close).map((p) => p.id), hint: t('Veem as histórias e publicações que marcares para os próximos. Não são avisados.'), onDone: (ids) => { for (const p of friends) if (p.close !== ids.includes(p.id)) bond.mutate({ who: p.id, kind: 'proximo', on: ids.includes(p.id) }); } })}>{t('Escolher')}</Button>}>{t('Amigos próximos')}</Heading><Text kind="muted">{friends.filter((p) => p.close).map((p) => firstName(p.name)).join(', ') || t('Ninguém, por agora.')}</Text></Pad></Card><Lists /></> : <FriendMap />}
+      </Columns>
     </Page>
   );
 }

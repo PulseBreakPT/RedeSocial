@@ -1,8 +1,8 @@
 // Entrar, sair e provar quem se é. Corre igual no servidor e na demonstração: muda só quem guarda e quem entrega os códigos.
 import type { Ctx } from './ctx';
 import { createUser, eraseUser } from './people';
-import { person } from './ctx';
-import { Fault, bool, id, none, obj, opt, raw, text, type Check } from './schema';
+import { active, allows, blocked, minor, person } from './ctx';
+import { Fault, bool, id, list, none, obj, opt, raw, text, type Check } from './schema';
 import { Table, type Wrote } from './store';
 import { DAY, fold, HOUR, MIN } from './text';
 
@@ -94,6 +94,14 @@ export const authOps = {
   security: op(none, async (a) => { const { s, c } = await me(a), hide = (e?: string) => e && (e.includes('@') ? e.replace(/^(.{2}).*(@.*)$/, '$1…$2') : `${e.slice(0, 4)} … ${e.slice(-3)}`); return { password: !!c.hash, email: hide(c.email), emailOk: !!c.emailOk, phone: hide(c.phone), phoneOk: !!c.phoneOk, totp: !!c.totpOn, recovery: c.recovery.length, google: c.ext.some((e) => e.startsWith('google:')), apple: c.ext.some((e) => e.startsWith('apple:')), passkeys: a.vault.passkeys.by('user', c.id).map((p) => ({ id: p.id, name: p.name, at: p.at })), sessions: a.vault.sessions.by('user', c.id).sort((m, n) => n.seen - m.seen).map((k) => ({ id: k.id, device: device(k.ua), ip: k.ip, at: k.at, seen: k.seen, current: k.id === s.id })) }; }),
   revoke: op(obj({ session: opt(id) }), async (a, i) => { const { s } = await me(a), out = a.vault.sessions.by('user', s.user).filter((k) => (i.session ? k.id === i.session : k.id !== s.id)).map((k) => k.id); for (const o of out) { a.vault.sessions.del(o); for (const p of a.vault.push.all()) if (p.session === o) a.vault.push.del(p.id); } a.closed(out); return { n: out.length }; }),
   setPassword: op(obj({ old: opt(raw(200)), password: raw(200) }), async (a, i) => { const { s, c, u } = await me(a); await prove(a, c, s, i.old); strong(i.password, u.handle); a.vault.creds.patch(c.id, { hash: await a.hash(i.password) }); const out = a.vault.sessions.by('user', c.id).filter((k) => k.id !== s.id).map((k) => k.id); out.forEach((o) => a.vault.sessions.del(o)); a.closed(out); return { ok: true }; }),
+  /** Confirma a palavra-passe sem mudar nada: abre as conversas trancadas. */
+  confirm: op(obj({ proof: opt(raw(200)) }), async (a, i) => { const { s, c } = await me(a); await prove(a, c, s, i.proof); return { ok: true as const, has: !!c.hash }; }),
+  /** Quem, da agenda desta pessoa, já cá está. Os contactos servem só para esta comparação e não são guardados. */
+  matchContacts: op(obj({ contacts: list(text(200), 1000) }), async (a, i) => {
+    const { s } = await me(a), x = { ...a.x, me: s.user }; a.hit(`agenda:${s.user}`, 5, HOUR); const out = new Set<string>();
+    for (const t of i.contacts) { let c: CredRow | undefined; try { const k = contact(t); c = k && find(a, t); if (!c || !(k!.email ? c.emailOk : c.phoneOk)) continue; } catch { continue; } const u = a.x.db.users.get(c.id); if (u && u.id !== s.user && active(x, u) && !blocked(x, s.user, u.id) && !minor(x, u) && allows(x, u.id, u.settings.pedidos)) out.add(u.id); }
+    return [...out].map((k) => person(x, k));
+  }),
   contactStart: op(obj({ to: text(200, 3), proof: opt(raw(200)) }), async (a, i) => { const { s, c } = await me(a), k = contact(i.to); if (!k) throw new Fault('Escreve um email ou um número de telemóvel.'); can(a, k); await prove(a, c, s, i.proof); a.hit(`contacto:${c.id}`, 5, HOUR); const o = find(a, i.to); if (o && o.id !== c.id && (k.email ? o.emailOk : o.phoneOk)) throw new Fault('Esse contacto já pertence a outra conta.', 'conflito'); await issue(a, 'contacto', (k.email ?? k.phone)!, '', 'Confirma este contacto na tua conta.', c.id); return { to: (k.email ?? k.phone)! }; }),
   contactConfirm: op(obj({ to: text(200, 3), code: text(10, 6) }), async (a, i) => { const { c } = await me(a), k = contact(i.to)!, r = await redeem(a, 'contacto', (k.email ?? k.phone)!, i.code); if (r.data !== c.id) throw new Fault('Este código é de outra conta.', 'proibido'); const o = find(a, i.to); if (o && o.id !== c.id) a.vault.creds.patch(o.id, k.email ? { email: undefined } : { phone: undefined }); a.vault.creds.patch(c.id, k.email ? { email: k.email, emailOk: true } : { phone: k.phone, phoneOk: true }); return { ok: true }; }),
   totpStart: op(obj({ proof: opt(raw(200)) }), async (a, i) => { const { s, c, u } = await me(a); if (c.totpOn) throw new Fault('A verificação em dois passos já está ligada.'); await prove(a, c, s, i.proof); const key = secret(); a.vault.creds.patch(c.id, { totp: key }); return { key, uri: `otpauth://totp/${encodeURIComponent(`${a.site}:${u.handle}`)}?secret=${key}&issuer=${encodeURIComponent(a.site)}` }; }),

@@ -1,11 +1,9 @@
-import { useSyncExternalStore } from 'react';
+import { store } from '../lib/store';
 
 // Até duas conversas abertas ao mesmo tempo, sem sair da página.
-let open: string[] = [];
-const listeners = new Set<() => void>();
-const set = (next: string[]) => { open = next; listeners.forEach((l) => l()); };
-export const openChat = (id: string) => set([id, ...open.filter((x) => x !== id)].slice(0, 2));
-export const closeChat = (id: string) => set(open.filter((x) => x !== id));
-export const useOpenChats = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => open);
+const open = store<string[]>([]);
+export const openChat = (id: string) => open.set((l) => [id, ...l.filter((x) => x !== id)].slice(0, 2));
+export const closeChat = (id: string) => open.set((l) => l.filter((x) => x !== id));
+export const useOpenChats = open.use;
 /** Em ecrãs pequenos a conversa abre em página inteira. */
 export const docks = () => matchMedia('(min-width: 1001px)').matches;

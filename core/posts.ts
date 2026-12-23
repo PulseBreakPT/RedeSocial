@@ -75,7 +75,7 @@ const newest = (a: T.PostRow, b: T.PostRow) => b.at - a.at || (a.id < b.id ? 1 :
 
 const POST = {
   text: text(5000), audience: one(...AUDIENCES), media: list(mediaIn, 10), group: opt(id), poll: opt(obj({ options: list(text(60, 1), 6, 2), hours: opt(int(1, 720)), multi: opt(bool) })), event: opt(id), question: opt(bool), place: opt(text(80)),
-  words: opt(obj({ lines: list(text(80, 1), 12, 1), tone: int(0, 5), style: one('corte', 'subida', 'eco') })), music: opt(text(30)), short: opt(bool), tagged: opt(list(id, 20)), co: opt(list(id, 3)), quote: opt(id), comments: opt(one('todos', 'amigos', 'ninguem', 'mencionados')), hideCounts: opt(bool), ai: opt(bool), partner: opt(text(60)), price: opt(int(50, 50000)), sensitive: opt(bool), at: opt(int(0, 9e15)), draft: opt(bool), link: opt(text(600)), lang: opt(text(5)),
+  words: opt(obj({ lines: list(text(80, 1), 12, 1), tone: int(0, 5), style: one('corte', 'subida', 'eco') })), music: opt(text(30)), short: opt(bool), tagged: opt(list(id, 20)), co: opt(list(id, 3)), quote: opt(id), comments: opt(one('todos', 'amigos', 'ninguem', 'mencionados')), hideCounts: opt(bool), ai: opt(bool), partner: opt(text(60)), price: opt(int(50, 50000)), sensitive: opt(bool), at: opt(int(0, 9e15)), draft: opt(bool), link: opt(text(600)), lang: opt(text(5)), from: opt(id),
 };
 export type NewPost = Infer<typeof POST>;
 
@@ -140,6 +140,8 @@ export const posts = {
       ...((i.ai || media.some((m) => x.db.media.get(m.id)?.ai)) && { ai: true }), ...(i.partner && { partner: i.partner }), ...(i.price && { price: i.price }), ...(i.sensitive && { sensitive: true }), ...(i.lang && { lang: i.lang }),
     };
     x.db.posts.put(p); screen(x, p.id, 'publicacao', p.author, p.text);
+    // Um rascunho que se publica dá lugar à publicação e os ficheiros passam para ela.
+    const old = i.from ? x.db.posts.get(i.from) : undefined; if (old?.author === x.me && (old.status === 'rascunho' || old.status === 'agendado')) { x.db.posts.patch(old.id, { media: old.media.filter((m) => !media.some((k) => k.id === m.id)) }); erasePost(x, old.id); }
     if (status === 'publicado') { announce(x, p); if (p.group) addPoints(x, p.group, x.me, 5); } else { changed(x, [x.me], 'posts'); if (status === 'pendente') for (const m of x.db.members.by('group', `membro:${p.group}`)) if (rank(m) >= 1) notify(x, m.user, 'grupoPendente', { href: `/grupos/${p.group}/gestao`, key: p.group! }); }
     return { id: p.id, status };
   }),

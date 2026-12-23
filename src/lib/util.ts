@@ -1,47 +1,44 @@
-export const plural = (k: number, one: string, many: string) => `${k.toLocaleString('pt-PT')} ${k === 1 ? one : many}`;
+import { locale, t } from './i18n';
+export { fold, clip, DAY, HOUR, MIN } from '../../core/text';
 
-export function ago(ts: number, now = Date.now()): string {
+export const plural = (k: number, one: string, many: string) => `${k.toLocaleString(locale)} ${t(k === 1 ? one : many)}`;
+export const count = (k: number) => new Intl.NumberFormat(locale, { notation: k > 9999 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(k);
+export const euros = (cents: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
+
+export function ago(ts: number | undefined, now = Date.now()): string {
+  if (!ts) return t('há algum tempo');
   const m = Math.max(0, Math.round((now - ts) / 60000));
-  if (m < 1) return 'agora';
-  if (m < 60) return `há ${m} min`;
+  if (m < 1) return t('agora');
+  if (m < 60) return t('há {n} min', { n: m });
   const h = Math.round(m / 60);
-  if (h < 24) return `há ${h} h`;
+  if (h < 24) return t('há {n} h', { n: h });
   const d = Math.round(h / 24);
-  if (d < 7) return d === 1 ? 'há 1 dia' : `há ${d} dias`;
-  return new Date(ts).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' });
+  if (d < 7) return d === 1 ? t('há 1 dia') : t('há {n} dias', { n: d });
+  const when = new Date(ts);
+  return when.toLocaleDateString(locale, { day: 'numeric', month: 'long', ...(when.getFullYear() !== new Date(now).getFullYear() && { year: 'numeric' }) });
 }
-
-export const clock = (ts: number) =>
-  new Date(ts).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+export const clock = (ts: number) => new Date(ts).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+export const shortDay = (ts: number) => new Date(ts).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+export const fullDate = (ts: number) => new Date(ts).toLocaleString(locale, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 const dayKey = (ts: number) => new Date(ts).toDateString();
 export const sameDay = (a: number, b: number) => dayKey(a) === dayKey(b);
 export function dayLabel(ts: number, now = Date.now()): string {
-  if (sameDay(ts, now)) return 'Hoje';
-  if (sameDay(ts, now - 864e5)) return 'Ontem';
-  return new Date(ts).toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (sameDay(ts, now)) return t('Hoje');
+  if (sameDay(ts, now - 864e5)) return t('Ontem');
+  if (sameDay(ts, now + 864e5)) return t('Amanhã');
+  return new Date(ts).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
 }
+/** 75 → 1:15 */
+export const span = (secs: number) => { const s = Math.max(0, Math.round(secs)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`; };
+export const minutes = (n: number) => (n < 60 ? t('{n} min', { n }) : n % 60 ? t('{h} h {n} min', { h: Math.floor(n / 60), n: n % 60 }) : t('{n} h', { n: n / 60 }));
+export const bytes = (n: number) => (n < 1024 ** 2 ? `${Math.max(1, Math.round(n / 1024))} kB` : `${(n / 1024 ** 2).toLocaleString(locale, { maximumFractionDigits: 1 })} MB`);
+/** Valor para <input type="datetime-local">, na hora local. */
+export const toLocal = (ts: number) => new Date(ts - new Date(ts).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
-export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** Compara sem acentos nem maiúsculas: "cafe" encontra "Café". */
-export const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
-export const initials = (name: string) => {
-  const w = name.trim().split(/\s+/);
-  return ((w[0]?.[0] ?? '') + (w.length > 1 ? w.at(-1)![0] : '')).toUpperCase();
-};
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.calmo === '1';
+export const initials = (name: string) => { const w = name.trim().split(/\s+/); return ((w[0]?.[0] ?? '') + (w.length > 1 ? w.at(-1)![0] : '')).toUpperCase(); };
 export const firstName = (name: string) => name.split(' ')[0]!;
-
-/** Reduz a fotografia antes de a guardar: no máximo `max` px de lado, em JPEG. */
-export async function readPhoto(file: File, max = 1080): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new Error('Escolhe um ficheiro de imagem.');
-  const bmp = await createImageBitmap(file).catch(() => { throw new Error('Não foi possível abrir essa imagem.'); });
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const cv = document.createElement('canvas');
-  cv.width = Math.round(bmp.width * k);
-  cv.height = Math.round(bmp.height * k);
-  cv.getContext('2d')!.drawImage(bmp, 0, 0, cv.width, cv.height);
-  bmp.close();
-  return cv.toDataURL('image/jpeg', 0.82);
-}
+export const absolute = (path: string) => new URL(import.meta.env.BASE_URL.replace(/\/$/, '') + path, location.origin).href;
+export async function copy(text: string) { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } }
+export function download(name: string, blob: Blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }

@@ -1,24 +1,76 @@
-import { useQuery } from '@tanstack/react-query';
-import { UsersRound } from 'lucide-react';
-import { useParams } from 'react-router';
-import { q } from '../api/queries';
+import * as stylex from '@stylexjs/stylex';
+import { AudioLines, CalendarDays, CalendarPlus, FileText, Hash, Info, LayoutGrid, Megaphone, MessageCircle, Pencil, Phone, Plus, QrCode, Radio, Settings, Share2, Trash2, UserPlus, UsersRound } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import type { Chat, Group, GroupMember } from '../../core/types';
+import type { In } from '../api/backend';
+import { useDo, useGet, useGetIf, useMe } from '../api/queries';
+import { call } from '../features/call-state';
 import { ComposerInvite } from '../features/Composer';
-import { Aside, JoinButton } from '../features/people';
-import { Columns, Failed, PostList } from '../features/PostList';
+import { openEventForm } from '../features/event-form';
+import { JoinButton, PersonRow, PRIVACY, SideCard } from '../features/people';
+import { pickPeople } from '../features/pick';
+import { Columns, Failed, Posts } from '../features/PostList';
+import { openShareLink } from '../features/ShareDialog';
+import { Thread } from '../features/Thread';
 import { Page } from '../layout/Page';
-import { plural } from '../lib/util';
-import { Avatar, Empty } from '../ui/controls';
+import { t } from '../lib/i18n';
+import { absolute, count, plural } from '../lib/util';
+import { bp, c } from '../theme/tokens.stylex';
+import { ask } from '../ui/ask';
+import { Avatar, Button, Card, Empty, Field, Go, GoButton, Heading, Icon, IconButton } from '../ui/controls';
+import { Dialog } from '../ui/Dialog';
+import { Line, Menu, Pad, Select, Stack, Tag, Text } from '../ui/kit';
+import { Photo } from '../ui/media';
+import { show } from '../ui/modal';
+import { RowsSkeleton } from '../ui/Skeleton';
+import { EventList } from './Events';
+import { openGroupForm } from './Groups';
+import { newLive } from './Live';
+import { ChatHead } from './Messages';
+import { openQr } from './Profile';
 
+const s = stylex.create({
+  cover: { height: { default: 200, [bp.phone]: 120 }, borderRadius: 14, overflow: 'hidden', marginTop: 18 }, inner: { minHeight: 0, display: 'flex', flexDirection: 'column', paddingBottom: { default: 24, [bp.compact]: 'calc(80px + env(safe-area-inset-bottom))' } }, thread: { paddingInline: { default: 40, [bp.phone]: 0 }, paddingTop: { default: 24, [bp.phone]: 0 }, paddingBottom: { default: 24, [bp.phone]: 0 } }, frame: { flexGrow: 1, flexBasis: 0, minHeight: 0, display: 'grid', gridTemplateColumns: { default: '260px minmax(0, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: 'minmax(0, 1fr)', overflow: 'hidden' }, list: { minHeight: 0, overflowY: 'auto', padding: 10, borderRightWidth: { default: 1, [bp.compact]: 0 }, borderRightStyle: 'solid', borderRightColor: c.rule }, off: { display: { default: null, [bp.compact]: 'none' } }, body: { minHeight: 0 }, item: { display: 'flex', alignItems: 'center', gap: 10, flexGrow: 1, minHeight: 44, width: '100%', paddingInline: 10, borderRadius: 10, fontWeight: 600, fontSize: 15, textAlign: 'left', color: c.second, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 }, on: { backgroundColor: c.soft, color: c.ink }, fresh: { fontWeight: 800, color: c.ink }, n: { marginLeft: 'auto', minWidth: 20, height: 20, paddingInline: 6, borderRadius: 10, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '20px', textAlign: 'center' }, rules: { display: 'grid', gap: 8, counterReset: 'r', fontSize: 15 }, title: { flexGrow: 1 },
+});
+const ICON = { canal: Hash, difusao: Megaphone, voz: AudioLines } as const, ROLE = { dono: 'Dono', admin: 'Administrador', moderador: 'Moderador', membro: 'Membro' } as const;
+const boss = (g?: Group) => g?.role === 'dono' || g?.role === 'admin', staff = (g?: Group) => boss(g) || g?.role === 'moderador';
+type Tab = 'tudo' | 'canais' | 'eventos' | 'ficheiros' | 'membros' | 'sobre';
+
+function About({ g }: { g: Group }) { return <SideCard title={t('Sobre')}><Text>{g.about || t('Ainda sem descrição.')}</Text><Line gap={6} wrap><Tag>{t(PRIVACY[g.privacy])}</Tag>{g.topic && <Tag>{g.topic}</Tag>}{g.level !== undefined && <Tag>{t('Nível {n} · {p}', { n: g.level, p: plural(g.points ?? 0, 'ponto', 'pontos') })}</Tag>}</Line>{g.friends.length > 0 && <Text kind="muted">{t('Amigos teus: {names}', { names: g.friends.map((p) => p.name).join(', ') })}</Text>}{g.rules.length > 0 && <><Text kind="strong">{t('Regras')}</Text><ol {...stylex.props(s.rules)}>{g.rules.map((r, i) => <li key={i}>{i + 1}. {r}</li>)}</ol></>}</SideCard>; }
+export function MemberRow({ g, m }: { g: Group; m: GroupMember }) {
+  const me = useMe(), go = useDo('setMember', { also: ['posts'] }), act = (d: In<'setMember'>['do'], badge?: string) => () => go.mutate({ id: g.id, who: m.person.id, do: d, ...(badge && { badge }) }), badge = g.roles.find((r) => r.id === m.badge), rank = { membro: 0, moderador: 1, admin: 2, dono: 3 }, can = staff(g) && m.person.id !== me.id && rank[m.role] < rank[g.role ?? 'membro'], sure = async (title: string, d: In<'setMember'>['do']) => { if (await ask({ title, yes: t('Confirmar'), danger: true })) act(d)(); };
+  return <PersonRow who={m.person} why={[t(ROLE[m.role]), badge?.name, t('nível {n}', { n: m.level })].filter(Boolean).join(' · ')}>{m.state === 'pedido' ? <><Button small variant="primary" onClick={act('aceitar')}>{t('Aceitar')}</Button><Button small onClick={act('recusar')}>{t('Recusar')}</Button></> : m.state === 'banido' ? <Button small onClick={act('perdoar')}>{t('Deixar voltar')}</Button> : m.state === 'convidado' ? <Tag>{t('Convidado')}</Tag> : can ? <Menu label={t('Opções de {name}', { name: m.person.name })} items={[boss(g) && m.role !== 'moderador' && { label: t('Tornar moderador'), run: act('moderador') }, g.role === 'dono' && m.role !== 'admin' && { label: t('Tornar administrador'), run: act('admin') }, boss(g) && m.role !== 'membro' && { label: t('Retirar o cargo'), run: act('membro') }, ...g.roles.map((r) => ({ label: t('Etiqueta: {name}', { name: r.name }), on: r.id === m.badge, run: act('cargo', r.id === m.badge ? '' : r.id) })), g.role === 'dono' && { label: t('Passar a comunidade'), run: () => void sure(t('Passar a comunidade a {name}?', { name: m.person.name }), 'dono') }, { label: t('Retirar'), danger: true, run: () => void sure(t('Retirar {name}?', { name: m.person.name }), 'remover') }, { label: t('Banir'), danger: true, run: () => void sure(t('Banir {name}?', { name: m.person.name }), 'banir') }]} /> : <span />}</PersonRow>;
+}
+function Members({ g }: { g: Group }) { const { data, error } = useGet('getMembers', { id: g.id }), list = data?.filter((m) => m.state === 'membro'); return error ? <Failed error={error} /> : <Card>{!list ? <RowsSkeleton /> : <ul>{list.map((m) => <MemberRow key={m.person.id} g={g} m={m} />)}</ul>}</Card>; }
+function ChannelForm({ g, old, onClose }: { g: Group; old?: Chat | undefined; onClose: () => void }) { const [name, setName] = useState(old?.name ?? ''), [about, setAbout] = useState(old?.about ?? ''), [kind, setKind] = useState<'canal' | 'voz' | 'difusao'>(old && old.kind in ICON ? old.kind as 'canal' : 'canal'), save = useDo('saveChannel', { done: onClose }); return <Dialog title={old ? t('Editar canal') : t('Novo canal')} onClose={onClose} foot={<Button variant="primary" disabled={!name.trim() || save.isPending} onClick={() => save.mutate({ group: g.id, name, kind, about, ...(old && { id: old.id }) })}>{t('Guardar')}</Button>}><Stack><Field label={t('Nome')} maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />{!old && <Select label={t('Tipo')} value={kind} onChange={setKind} options={[['canal', t('Texto: todos escrevem')], ['difusao', t('Difusão: só quem administra')], ['voz', t('Voz')]]} />}<Field label={t('Para que serve')} maxLength={120} value={about} onChange={(e) => setAbout(e.target.value)} /></Stack></Dialog>; }
+function ChannelList({ g, at }: { g: Group; at?: string | undefined }) {
+  const { data } = useGet('getChannels', { group: g.id }), del = useDo('deleteChannel', { also: ['groups'] });
+  return <div>{!data ? <RowsSkeleton /> : data.map((ch) => { const As = ICON[ch.kind as 'canal'] ?? Hash, inner = <><Icon as={As} size={18} />{ch.name}{ch.kind === 'voz' && ch.room && <Tag blue>{t('com gente')}</Tag>}{ch.unread > 0 && <span {...stylex.props(s.n)}>{ch.mentioned ? '@' : ch.unread}</span>}</>; return <Line key={ch.id} gap={0}>{ch.kind === 'voz' ? <button type="button" title={ch.about} onClick={() => call({ kind: 'voz', chat: ch.id })} {...stylex.props(s.item)}>{inner}</button> : <Go to={`/grupos/${g.id}/canais/${ch.id}`} title={ch.about} aria-current={at === ch.id ? 'page' : undefined} style={[s.item, at === ch.id && s.on, ch.unread > 0 && s.fresh]}>{inner}</Go>}{boss(g) && <Menu label={t('Opções de {name}', { name: ch.name })} size={16} items={[{ label: t('Editar'), icon: Pencil, run: () => show((close) => <ChannelForm g={g} old={ch} onClose={close} />) }, { label: t('Apagar canal'), icon: Trash2, danger: true, run: async () => { if (await ask({ title: t('Apagar o canal {name}?', { name: ch.name }), text: t('As mensagens perdem-se para todos.'), yes: t('Apagar'), danger: true })) del.mutate({ id: ch.id }); } }]} />}</Line>; })}{boss(g) && <Button small variant="text" icon={Plus} onClick={() => show((close) => <ChannelForm g={g} onClose={close} />)}>{t('Novo canal')}</Button>}</div>;
+}
 export default function GroupPage() {
-  const id = useParams().id!, { data: groups } = useQuery(q.groups), { data: posts, error } = useQuery(q.posts({ group: id }));
-  const group = groups?.find((g) => g.id === id);
-  if (groups && !group) return <Page title="Grupo"><Failed error={new Error('Este grupo não existe ou foi apagado.')} /></Page>;
+  const id = useParams().id!, [params, setParams] = useSearchParams(), { data: g, error } = useGet('getGroup', { id }), tab = (params.get('ver') as Tab | null) ?? 'tudo', invite = useDo('inviteToGroup', { ok: t('Convites enviados.') });
+  if (error) return <Page title={t('Comunidade')}><Failed error={error} /></Page>; if (!g) return <Page title={t('Comunidade')}><RowsSkeleton /></Page>;
+  const ref = { id, name: g.name }, url = absolute(`/grupos/${id}`);
   return (
-    <Page title={group?.name ?? 'Grupo'} sub={group && `${group.about} ${plural(group.members, 'membro', 'membros')}.`} lead={group && <Avatar who={group} size={64} square />} actions={group && <JoinButton group={group} />}>
-      <Columns side={<Aside />}>
-        {group?.joined && <ComposerInvite groupId={id} prompt="Escreve ao grupo" />}
-        <PostList posts={posts} error={error} empty={<Empty icon={UsersRound} title="Ainda ninguém escreveu">{group?.joined ? 'Começa tu a conversa.' : 'Adere ao grupo para poderes publicar.'}</Empty>} />
+    <Page title={g.name} lead={<Avatar who={g} size={64} square />} sub={`${t(PRIVACY[g.privacy])} · ${plural(g.members, 'membro', 'membros')}`} above={g.cover && <div {...stylex.props(s.cover)}><Photo id={g.cover} lazy={false} /></div>} actions={<><JoinButton group={g} />{staff(g) && <GoButton icon={Settings} to={`/grupos/${id}/gestao`}>{g.pending ? t('Gerir ({n})', { n: count(g.pending) }) : t('Gerir')}</GoButton>}<Menu label={t('Opções da comunidade')} items={[g.joined && { label: t('Convidar amigos'), icon: UserPlus, run: () => pickPeople({ title: t('Convidar para {name}', { name: g.name }), yes: t('Convidar'), min: 1, onDone: (who) => invite.mutate({ id, who }) }) }, g.joined && { label: t('Começar em direto'), icon: Radio, run: () => newLive(ref) }, g.joined && { label: t('Marcar evento'), icon: CalendarPlus, run: () => openEventForm({ group: ref }) }, { label: t('Partilhar'), icon: Share2, run: () => openShareLink(url, g.name) }, { label: t('Código QR'), icon: QrCode, run: () => openQr(url, g.name) }]} /></>}
+      tabs={g.canSee ? [{ id: 'tudo', label: t('Publicações'), icon: LayoutGrid }, ...(g.joined ? [{ id: 'canais' as const, label: t('Canais'), icon: MessageCircle }] : []), { id: 'eventos', label: t('Eventos'), icon: CalendarDays }, { id: 'ficheiros', label: t('Ficheiros'), icon: FileText }, { id: 'membros', label: t('Membros'), icon: UsersRound }, { id: 'sobre', label: t('Sobre'), icon: Info }] : undefined} tab={tab} onTab={(v: Tab) => setParams(v === 'tudo' ? {} : { ver: v }, { replace: true })}>
+      <Columns side={<div style={{ display: 'grid', gap: 20 }}><About g={g} />{g.joined && <SideCard title={t('Canais')}><ChannelList g={g} /></SideCard>}</div>}>
+        {!g.canSee ? <Card><Empty icon={UsersRound} title={t('Só para membros')} action={<JoinButton group={g} />}>{g.about}</Empty></Card> : tab === 'canais' ? <Card><Pad><ChannelList g={g} /></Pad></Card> : tab === 'eventos' ? <><EventList group={id} />{g.joined && <Button icon={CalendarPlus} onClick={() => openEventForm({ group: ref })}>{t('Marcar evento')}</Button>}</> : tab === 'membros' ? <Members g={g} /> : tab === 'sobre' ? <About g={g} /> : <>{tab === 'tudo' && g.joined && <ComposerInvite group={ref} prompt={t('Escreve à comunidade')} />}<Posts key={tab + id} input={{ group: id, ...(tab === 'ficheiros' && { show: 'ficheiros' as const }) }} empty={<Empty icon={tab === 'ficheiros' ? FileText : UsersRound} title={tab === 'ficheiros' ? t('Ainda sem ficheiros') : t('Ainda ninguém escreveu')}>{g.joined ? t('Começa tu.') : t('Adere para poderes publicar.')}</Empty>} /></>}
       </Columns>
     </Page>
   );
+}
+export function Channel() {
+  const { id = '', chat = '' } = useParams(), [params] = useSearchParams(), { data: g } = useGet('getGroup', { id }), { data: room } = useGetIf(chat, 'getChat', { id: chat });
+  return <Page title={g?.name ?? t('Comunidade')} hideHead style={[s.inner, s.thread]} actions={<GoButton to={`/grupos/${id}`}>{t('Ver comunidade')}</GoButton>}><Card style={s.frame}><div {...stylex.props(s.list, s.off)}>{g && <ChannelList g={g} at={chat} />}</div><div {...stylex.props(s.body)}><Thread key={chat} id={chat} at={params.get('em')} header={(x) => <ChatHead chat={x} back={`/grupos/${id}?ver=canais`} extra={x?.room && room && <IconButton label={t('Entrar na chamada')} icon={Phone} onClick={() => call({ room: x.room! })} />} />} /></div></Card></Page>;
+}
+export function GroupManage() {
+  const id = useParams().id!, { data: g, error } = useGet('getGroup', { id }), { data: members } = useGet('getMembers', { id }), [tab, setTab] = useState<'pedidos' | 'publicacoes' | 'cargos' | 'banidos'>('pedidos'), up = useDo('updateGroup'), navigate = useNavigate(), del = useDo('deleteGroup', { done: () => void navigate('/grupos', { replace: true }) }), asks = members?.filter((m) => m.state === 'pedido') ?? [], out = members?.filter((m) => m.state === 'banido') ?? [];
+  if (error || (g && !staff(g))) return <Page title={t('Gestão')}><Failed error={error ?? new Error(t('Só quem administra vê isto.'))} /></Page>; if (!g) return <Page title={t('Gestão')}><RowsSkeleton /></Page>;
+  const roles = (list: { id?: string; name: string; tone: number }[]) => up.mutate({ id, roles: list });
+  return <Page title={t('Gerir {name}', { name: g.name })} sub={plural(g.members, 'membro', 'membros')} actions={<><GoButton to={`/grupos/${id}`}>{t('Ver comunidade')}</GoButton>{boss(g) && <Button variant="primary" icon={Pencil} onClick={() => openGroupForm(g)}>{t('Editar')}</Button>}</>} tabs={[{ id: 'pedidos', label: t('Pedidos'), count: asks.length }, { id: 'publicacoes', label: t('Por aprovar'), count: Math.max(0, g.pending - asks.length) }, { id: 'cargos', label: t('Etiquetas') }, { id: 'banidos', label: t('Banidos') }]} tab={tab} onTab={setTab}><Columns side={<About g={g} />}>
+    {tab === 'publicacoes' ? <Posts input={{ group: id, show: 'pendentes' }} empty={<Empty icon={LayoutGrid} title={t('Nada por aprovar')} />} /> : tab === 'cargos' ? <Card><Pad><Stack><Text kind="muted">{t('Etiquetas que dás a membros, como “Organização” ou “Fundadora”. Não dão poderes.')}</Text>{g.roles.map((r) => <Line key={r.id} between><Text kind="strong">{r.name}</Text>{boss(g) && <IconButton label={t('Apagar {name}', { name: r.name })} icon={Trash2} onClick={() => roles(g.roles.filter((x) => x.id !== r.id))} />}</Line>)}{boss(g) && g.roles.length < 12 && <Button icon={Plus} onClick={async () => { const name = await ask({ title: t('Nova etiqueta'), field: { label: t('Nome'), max: 24, min: 1 } }); if (name) roles([...g.roles, { name, tone: 0 }]); }}>{t('Nova etiqueta')}</Button>}</Stack></Pad></Card> : <Card>{(tab === 'pedidos' ? asks : out).length ? <ul>{(tab === 'pedidos' ? asks : out).map((m) => <MemberRow key={m.person.id} g={g} m={m} />)}</ul> : <Empty icon={UsersRound} title={tab === 'pedidos' ? t('Sem pedidos') : t('Ninguém banido')} />}</Card>}
+    {g.role === 'dono' && <Card><Pad><Stack><Heading>{t('Apagar a comunidade')}</Heading><Text kind="muted">{t('Perdem-se as publicações, os canais e as mensagens. Não há volta.')}</Text><div><Button icon={Trash2} onClick={async () => { const x = await ask({ title: t('Apagar {name}?', { name: g.name }), text: t('Escreve o nome da comunidade para confirmares.'), field: { label: t('Nome') }, yes: t('Apagar tudo'), danger: true }); if (x === g.name) del.mutate({ id }); }}>{t('Apagar')}</Button></div></Stack></Pad></Card>}
+  </Columns></Page>;
 }

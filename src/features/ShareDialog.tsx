@@ -1,41 +1,32 @@
-import * as stylex from '@stylexjs/stylex';
-import { useQuery } from '@tanstack/react-query';
-import { Check, Link2 } from 'lucide-react';
+import { CirclePlus, Copy, Share2 } from 'lucide-react';
 import { useState } from 'react';
-import { useHref } from 'react-router';
-import { q, useSend } from '../api/queries';
-import { sendMessage } from '../api/server';
-import type { Post } from '../api/types';
-import { c } from '../theme/tokens.stylex';
-import { Avatar, Button } from '../ui/controls';
+import type { Post } from '../../core/types';
+import { useDo, useGet } from '../api/queries';
+import { rpc } from '../api/backend';
+import { t } from '../lib/i18n';
+import { copy, fold } from '../lib/util';
+import { Avatar, Button, Field } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { RowsSkeleton } from '../ui/Skeleton';
+import { CheckRow, Line, SearchField, Stack, Text } from '../ui/kit';
+import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
+import { linkOf } from './PostCard';
 
-const s = stylex.create({
-  row: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule },
-  name: { flexGrow: 1, fontWeight: 650 },
-  copy: { marginBottom: 12 },
-});
-
-export function ShareDialog({ post, onClose }: { post: Post; onClose: () => void }) {
-  const { data: people } = useQuery(q.people), url = new URL(useHref(`/publicacao/${post.id}`), location.origin).href;
-  const send = useSend((to: string) => sendMessage(to, { text: `${post.author.name}: “${post.text.slice(0, 140)}”\n${url}` }), 'chats');
-  const [sent, setSent] = useState<string[]>([]);
-  const copy = () => navigator.clipboard.writeText(url).then(() => toast('Ligação copiada.'), () => toast('O navegador não deixou copiar a ligação.'));
+export const openShare = (post: Post) => show((close) => <Share url={linkOf(post)} post={post.id} onClose={close} />);
+export const openShareLink = (url: string, title: string) => show((close) => <Share url={url} title={title} onClose={close} />);
+/** Enviar por mensagem a várias conversas de uma vez, copiar a ligação ou usar o menu do sistema. */
+function Share({ url, post, title, onClose }: { url: string; post?: string; title?: string; onClose: () => void }) {
+  const { data: chats } = useGet('getChats'), { data: people } = useGet('getPeople'), [q, setQ] = useState(''), [ids, setIds] = useState<string[]>([]), [text, setText] = useState(''), [busy, setBusy] = useState(false), send = useDo('sendMessage'), f = fold(q);
+  const open = chats?.filter((c) => c.canWrite && !c.secret && !c.archived) ?? [], taken = new Set(open.filter((c) => !c.isGroup).map((c) => c.people[0]?.id)), rows = [...open.map((c) => ({ id: c.id, name: c.name, who: c.isGroup ? c : c.people[0] ?? c, group: c.isGroup })), ...(people?.filter((p) => p.friendship === 'amigo' && !taken.has(p.id)) ?? []).map((p) => ({ id: `com:${p.id}`, name: p.name, who: p, group: false }))].filter((r) => fold(r.name).includes(f));
+  const go = async () => { setBusy(true); try { for (const id of ids) { const chat = id.startsWith('com:') ? (await rpc('openChat', { who: id.slice(4) })).id : id; await send.mutateAsync({ chat, text: post ? text : [text, url].filter(Boolean).join('\n'), ...(post && { post, kind: 'publicacao' as const }) }); } toast(ids.length === 1 ? t('Enviado.') : t('Enviado a {n} conversas.', { n: ids.length })); onClose(); } catch { setBusy(false); } };
   return (
-    <Dialog title="Enviar publicação" onClose={onClose}>
-      <Button icon={Link2} full style={s.copy} onClick={copy}>Copiar ligação</Button>
-      {!people && <RowsSkeleton />}
-      <ul>
-        {people?.filter((p) => p.friendship === 'amigo').map((p) => (
-          <li key={p.id} {...stylex.props(s.row)}>
-            <Avatar who={p} presence /><span {...stylex.props(s.name)}>{p.name}</span>
-            {sent.includes(p.id) ? <Button small disabled icon={Check}>Enviada</Button>
-              : <Button small aria-label={`Enviar a ${p.name}`} onClick={() => send.mutate(p.id, { onSuccess: () => setSent((x) => [...x, p.id]) })}>Enviar</Button>}
-          </li>
-        ))}
-      </ul>
+    <Dialog title={t('Enviar')} onClose={onClose} foot={<><Button icon={Copy} onClick={() => void copy(url).then((ok) => toast(ok ? t('Ligação copiada.') : url))}>{t('Copiar ligação')}</Button>{'share' in navigator && <Button icon={Share2} onClick={() => void navigator.share({ url, ...(title && { title }) }).catch(() => {})}>{t('Outras aplicações')}</Button>}<Button variant="primary" disabled={!ids.length || busy} onClick={go}>{ids.length > 1 ? t('Enviar a {n}', { n: ids.length }) : t('Enviar')}</Button></>}>
+      <Stack>
+        {post && <Button icon={CirclePlus} onClick={() => { onClose(); void import('./Stories').then((m) => m.openStoryMaker({ link: url })); }}>{t('Pôr na minha história')}</Button>}
+        <SearchField label={t('Procurar conversas')} value={q} onChange={setQ} />
+        <Stack gap={2}>{rows.slice(0, 40).map((r) => <CheckRow key={r.id} checked={ids.includes(r.id)} onChange={(on) => setIds(on ? [...ids, r.id] : ids.filter((x) => x !== r.id))} label={<Line gap={12}><Avatar who={r.who} size={38} square={r.group} />{r.name}</Line>} />)}{!rows.length && <Text kind="muted">{t('Nenhuma conversa com esse nome.')}</Text>}</Stack>
+        {ids.length > 0 && <Field label={t('Juntar uma mensagem (opcional)')} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} />}
+      </Stack>
     </Dialog>
   );
 }

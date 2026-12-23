@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { deckTheme } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
+import { t } from '../lib/i18n';
 import { Icon } from '../ui/controls';
 
 const PAD = { default: 40, [bp.phone]: 16 } as const;
@@ -73,7 +74,7 @@ export function Page<T extends string = string>({ title, sub, lead, actions, abo
           </div>
           {above}
           {tabs && (
-            <div role="group" aria-label={`Vistas de ${title}`} {...stylex.props(s.tabs)}>
+            <div role="group" aria-label={t('Vistas de {title}', { title })} {...stylex.props(s.tabs)}>
               {tabs.map((t) => {
                 const current = t.id === tab;
                 return (

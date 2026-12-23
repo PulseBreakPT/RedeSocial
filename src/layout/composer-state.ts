@@ -1,11 +1,9 @@
-import { useSyncExternalStore } from 'react';
+import type { Post } from '../../core/types';
+import { store } from '../lib/store';
 
-export type ComposerStart = 'texto' | 'foto' | 'sondagem';
-interface State { groupId?: string; start: ComposerStart }
-let state: State | null = null;
-const listeners = new Set<() => void>();
-const set = (s: State | null) => { state = s; listeners.forEach((l) => l()); };
-
-export const openComposer = (start: ComposerStart = 'texto', groupId?: string) => set({ start, groupId });
-export const closeComposer = () => set(null);
-export const useComposer = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => state);
+export type ComposerStart = 'texto' | 'foto' | 'video' | 'gravar' | 'sondagem' | 'frases' | 'audio' | 'pergunta' | 'evento';
+export interface ComposerState { start: ComposerStart; group?: { id: string; name: string }; quote?: Post; draft?: Post; edit?: Post; text?: string; event?: { id: string; name: string } }
+const state = store<ComposerState | null>(null);
+export const openComposer = (start: ComposerStart = 'texto', more: Omit<ComposerState, 'start'> = {}) => state.set({ start, ...more });
+export const closeComposer = () => state.set(null);
+export const useComposer = state.use;

@@ -1,0 +1,10 @@
+import { store } from '../lib/store';
+
+export interface Joined { id: string; small: boolean }
+/** A sala onde estou. Vive fora das páginas: continuo na chamada enquanto navego. */
+export const joined = store<Joined | null>(null);
+export const ringing = store<string | null>(null);
+/** Pedido para começar ou entrar: o módulo das chamadas só é carregado nesta altura. */
+export interface Wish { kind?: 'chamada' | 'sala' | 'direto' | 'voz'; room?: string; chat?: string; group?: string; title?: string; video?: boolean; audience?: 'publico' | 'amigos' | 'grupo'; key: number }
+export const wish = store<Wish | null>(null);
+export const call = (w: Omit<Wish, 'key'>) => wish.set({ ...w, key: Date.now() });

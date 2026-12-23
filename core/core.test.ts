@@ -1,3 +1,5 @@
+import { ops } from './index';
+import { topicOf } from './topics';
 import { describe, expect, it } from 'vitest';
 import { call, type In, type OpName, type Out } from './index';
 import type { Ctx, Env } from './ctx';
@@ -19,6 +21,8 @@ function world() {
 }
 const text = { audience: 'publico' as const, media: [] };
 const feed = async (w: ReturnType<typeof world>, me: string, scope = 'recente') => (await w.as(me, 'getFeed', { scope })).items.map((p) => p.text);
+
+it('o mapa de assuntos está igual às operações', () => { for (const [k, o] of Object.entries(ops)) expect([k, topicOf(k)]).toEqual([k, (o as { topic: string }).topic]); });
 
 describe('contas e ligações', () => {
   it('recusa menores de 13, nomes repetidos e dados fora do formato', async () => {

@@ -1,15 +1,15 @@
 import { useSyncExternalStore } from 'react';
+import { t } from '../lib/i18n';
 
-let current: { text: string; key: number } | null = null;
-let timer: ReturnType<typeof setTimeout> | undefined;
-const listeners = new Set<() => void>();
-const tell = () => listeners.forEach((l) => l());
+export interface Note { text: string; key: number; action?: { label: string; run: () => void }; to?: string }
+let current: Note | null = null, timer: ReturnType<typeof setTimeout> | undefined;
+const listeners = new Set<() => void>(), tell = () => listeners.forEach((l) => l());
 
-export function toast(text: string) {
-  current = { text, key: Date.now() };
+export function toast(text: string, o: { long?: boolean; action?: Note['action']; to?: string } = {}) {
+  current = { text: t(text), key: Date.now() + Math.random(), ...(o.action && { action: o.action }), ...(o.to && { to: o.to }) };
   clearTimeout(timer);
-  timer = setTimeout(() => { current = null; tell(); }, 3600);
+  timer = setTimeout(clearToast, o.long ? 14_000 : o.action || o.to ? 6000 : 3600);
   tell();
 }
-export const useToast = () =>
-  useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => current);
+export function clearToast() { current = null; tell(); }
+export const useToast = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => current);

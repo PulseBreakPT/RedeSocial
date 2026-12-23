@@ -24,3 +24,7 @@ export const deckTheme = stylex.createTheme(c, {
   ink: '#ffffff', second: '#e6e0e2', muted: '#bdb5b7', faint: '#a39b9d',
   solid: '#3a66f0', solidHover: '#2f57d8', link: '#9db5ff', soft: '#242c47', like: '#ff7393', live: '#43cf89', saved: '#f2b93b', danger: '#ffb09f', rest: 'none',
 });
+
+/** Contraste reforçado: textos secundários e contornos mais fortes. */
+export const contrastLight = stylex.createTheme(c, { ink: '#000000', second: '#1f1b1c', muted: '#2f292b', faint: '#3a3336', edge: '#8d898c', rule: '#b5b1b3', field: '#4b4548', link: '#173a9e', wash: '#e6e7ea', deck2: '#38302f' });
+export const contrastDark = stylex.createTheme(c, { ink: '#ffffff', second: '#ffffff', muted: '#e6e0e2', faint: '#dcd6d7', edge: '#8d8587', rule: '#6b6264', field: '#c9c1c3', link: '#c3d2ff', paper: '#141112', wash: '#000000' });

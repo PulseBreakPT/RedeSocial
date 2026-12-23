@@ -1,27 +1,35 @@
-import * as stylex from '@stylexjs/stylex';
-import { useQuery } from '@tanstack/react-query';
-import { Compass, UsersRound } from 'lucide-react';
-import { useState } from 'react';
-import { q } from '../api/queries';
-import { GroupRow } from '../features/people';
-import { Failed } from '../features/PostList';
+import { Compass, ImagePlus, Plus, UsersRound } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
+import type { Group } from '../../core/types';
+import type { In } from '../api/backend';
+import { useDo, useGet } from '../api/queries';
+import { Aside, GroupRow } from '../features/people';
+import { Columns, Failed } from '../features/PostList';
 import { Page } from '../layout/Page';
-import { Button, Card, Empty } from '../ui/controls';
+import { t } from '../lib/i18n';
+import { pick, send } from '../lib/media';
+import { fold } from '../lib/util';
+import { Area, Avatar, Button, Card, Empty, Field, Swatches } from '../ui/controls';
+import { Dialog } from '../ui/Dialog';
+import { Line, Pad, SearchField, Select, Stack, Switch, Words, Wrong } from '../ui/kit';
+import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
+import { toast } from '../ui/toast';
 
-const s = stylex.create({ box: { maxWidth: 900, width: '100%', marginInline: 'auto' } });
-
+export const openGroupForm = (g?: Group, done?: (id: string) => void) => show((close) => <GroupForm g={g} done={done} onClose={close} />);
+function GroupForm({ g, done, onClose }: { g?: Group | undefined; done?: ((id: string) => void) | undefined; onClose: () => void }) {
+  const [f, setF] = useState<In<'createGroup'>>({ name: g?.name ?? '', about: g?.about ?? '', topic: g?.topic ?? '', privacy: g?.privacy ?? 'publico', rules: g?.rules ?? [], askJoin: g?.askJoin ?? false, askPost: g?.askPost ?? false, tone: g?.tone ?? 0, ...(g?.photo && { photo: g.photo }), ...(g?.cover && { cover: g.cover }) }), [error, setError] = useState(''), [busy, setBusy] = useState(false), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x }));
+  const make = useDo('createGroup', { quiet: true, done: (r) => { onClose(); done?.(r.id); } }), save = useDo('updateGroup', { quiet: true, also: ['posts', 'chats'], ok: t('Guardado.'), done: onClose }), bad = { onError: (e: Error) => setError(t(e.message)) };
+  const up = async (k: 'photo' | 'cover') => { const [x] = await pick('image/*'); if (!x) return; setBusy(true); try { set({ [k]: (await send(x, { max: k === 'photo' ? 512 : 1800 })).id }); } catch (e) { toast((e as Error).message); } setBusy(false); };
+  return <Dialog title={g ? t('Editar comunidade') : t('Nova comunidade')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button type="submit" form="grupo" variant="primary" disabled={busy || make.isPending || save.isPending}>{g ? t('Guardar') : t('Criar')}</Button></>}><form id="grupo" onSubmit={(e: FormEvent) => { e.preventDefault(); setError(''); if (g) save.mutate({ id: g.id, ...f }, bad); else make.mutate(f, bad); }}><Stack gap={18}>
+    <Line gap={12} wrap><Avatar who={{ name: f.name || '?', tone: f.tone, ...(f.photo && { photo: f.photo }) }} size={64} square /><Button small icon={ImagePlus} disabled={busy} onClick={() => void up('photo')}>{t('Fotografia')}</Button><Button small icon={ImagePlus} disabled={busy} onClick={() => void up('cover')}>{f.cover ? t('Trocar capa') : t('Juntar capa')}</Button></Line>{!f.photo && <Swatches label={t('Cor')} soft value={f.tone} onChange={(tone) => set({ tone })} />}
+    <Field label={t('Nome')} required minLength={3} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Area label={t('Sobre o que é')} maxLength={500} value={f.about} onChange={(e) => set({ about: e.target.value })} /><Field label={t('Tema')} maxLength={30} value={f.topic} onChange={(e) => set({ topic: e.target.value })} />
+    <Select label={t('Privacidade')} value={f.privacy} onChange={(privacy) => set({ privacy, ...(privacy !== 'publico' && { askJoin: true }) })} hint={{ publico: t('Toda a gente encontra e lê.'), privado: t('Toda a gente encontra, só membros leem.'), secreto: t('Só quem é convidado sabe que existe.') }[f.privacy]} options={[['publico', t('Pública')], ['privado', t('Privada')], ['secreto', t('Secreta')]]} />
+    <Switch label={t('Aprovar quem entra')} checked={f.askJoin || f.privacy !== 'publico'} disabled={f.privacy !== 'publico'} onChange={(askJoin) => set({ askJoin })} /><Switch label={t('Aprovar publicações dos membros')} checked={f.askPost} onChange={(askPost) => set({ askPost })} /><Words label={t('Regras')} hint={t('Uma de cada vez. Carrega em Enter para juntar.')} value={f.rules} max={12} length={200} onChange={(rules) => set({ rules })} /><Wrong>{error}</Wrong>
+  </Stack></form></Dialog>;
+}
 export default function Groups() {
-  const { data, error } = useQuery(q.groups), [view, setView] = useState<'meus' | 'descobrir'>('meus');
-  const list = data?.filter((g) => g.joined === (view === 'meus'));
-  return (
-    <Page title="Grupos" tabs={[{ id: 'meus', label: 'Os teus grupos', icon: UsersRound }, { id: 'descobrir', label: 'Descobrir', icon: Compass }]} tab={view} onTab={setView}>
-      <div {...stylex.props(s.box)}>
-        {error ? <Failed error={error} /> : (
-          <Card>{!list ? <RowsSkeleton /> : list.length ? <ul>{list.map((g) => <GroupRow key={g.id} group={g} />)}</ul>
-            : view === 'meus' ? <Empty icon={UsersRound} title="Ainda não estás em nenhum grupo" action={<Button onClick={() => setView('descobrir')}>Descobrir grupos</Button>} /> : <Empty icon={Compass} title="Já estás em todos">Não há mais grupos nesta demonstração.</Empty>}</Card>
-        )}
-      </div>
-    </Page>
-  );
+  const { data, error } = useGet('getGroups'), [tab, setTab] = useState<'minhas' | 'descobrir'>(), [q, setQ] = useState(''), navigate = useNavigate(), mine = data?.filter((g) => g.joined || g.state === 'convidado') ?? [], at = tab ?? (data && !mine.length ? 'descobrir' : 'minhas'), list = (at === 'minhas' ? mine : data?.filter((g) => !g.joined) ?? []).filter((g) => fold(`${g.name} ${g.about} ${g.topic}`).includes(fold(q)));
+  return <Page title={t('Comunidades')} sub={t('Pessoas à volta do mesmo assunto')} actions={<Button variant="primary" icon={Plus} onClick={() => openGroupForm(undefined, (id) => void navigate(`/grupos/${id}`))}>{t('Criar')}</Button>} tabs={[{ id: 'minhas', label: t('As minhas'), icon: UsersRound }, { id: 'descobrir', label: t('Descobrir'), icon: Compass }]} tab={at} onTab={setTab}><Columns side={<Aside />}>{error ? <Failed error={error} /> : <Card><Pad><SearchField label={t('Procurar comunidades')} value={q} onChange={setQ} /></Pad>{!data ? <RowsSkeleton /> : list.length ? <ul>{list.map((g) => <GroupRow key={g.id} group={g} />)}</ul> : <Empty icon={UsersRound} title={q ? t('Nenhuma com esse nome') : t('Ainda não estás em nenhuma')} />}</Card>}</Columns></Page>;
 }

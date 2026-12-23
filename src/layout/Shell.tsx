@@ -1,25 +1,34 @@
 import * as stylex from '@stylexjs/stylex';
-import { useQuery } from '@tanstack/react-query';
 import {
-  Bell, Bookmark, House, LogOut, Menu, MessageCircle, Moon, Plus, Search, Settings, Sun, UserRound, UsersRound, UserRoundPlus, X, type LucideIcon,
+  Bell, Bookmark, CalendarDays, Clapperboard, Compass, House, LogOut, Menu as MenuIcon, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Store, Sun, UserRound, UserRoundPlus, UsersRound, WalletMinimal, X, Radio, type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
-import { q, useMe, useRealtime } from '../api/queries';
+import { DEMO } from '../api/backend';
+import { useAuth, useAuthDo, useGet, useGetIf, useMe, useOnline } from '../api/queries';
 import { BRAND } from '../brand';
+import { joined, ringing, wish } from '../features/call-state';
 import { useOpenChats } from '../features/dock-state';
-import { isDark, setTheme, useThemeChoice } from '../lib/theme';
+import { t } from '../lib/i18n';
+import { isDark, setPrefs, usePrefs } from '../lib/prefs';
 import { firstName } from '../lib/util';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
+import { flushOutbox } from '../lib/outbox';
+import { AskHost } from '../ui/ask';
+import { ModalHost } from '../ui/modal';
 import { Avatar, Count, Go, Icon, IconButton, iconLink } from '../ui/controls';
-import { toast, useToast } from '../ui/toast';
+import { Menu } from '../ui/kit';
+import { clearToast, toast, useToast, type Note } from '../ui/toast';
 import { openComposer, useComposer } from './composer-state';
+import { useLive, useUsage } from './live';
+import { Splash } from './Splash';
+import { Strips, Wellbeing } from './Wellbeing';
 
 // Só fazem falta quando se carrega num botão: ficam fora do arranque e chegam com o navegador parado.
 const loadComposer = () => import('../features/Composer');
 const loadDock = () => import('../features/ChatDock');
-const loadSignOut = () => import('./SignOut');
+const loadCalls = () => import('../features/Calls');
 
 /** Módulo pedido quando faz falta. Ao contrário de React.lazy, não atrasa a abertura se já cá estiver. */
 function useOnDemand<T extends object>(load: () => Promise<T>, wanted: boolean) {
@@ -85,6 +94,7 @@ const s = stylex.create({
   drawer: { height: '100dvh', maxHeight: 'none', width: 'min(300px, 86vw)', margin: 0, padding: 0, borderWidth: 0, backgroundColor: c.deck, color: c.ink, animationName: slide, animationDuration: '180ms', animationTimingFunction: ease.out, '::backdrop': { backgroundColor: '#1f1b1c99' } },
   drawerIn: { minHeight: '100%', display: 'flex', flexDirection: 'column' },
   drawerHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 },
+  toastIn: { display: 'flex', alignItems: 'center', gap: 14 }, toastAct: { flexShrink: 0, minHeight: 32, fontWeight: 700, color: c.link, textDecorationLine: { default: 'none', ':hover': 'underline' } },
   toast: {
     position: 'fixed', zIndex: 70, inset: 'auto', margin: 0, left: '50%', bottom: { default: 28, [bp.compact]: 'calc(88px + env(safe-area-inset-bottom))' }, transform: 'translate(-50%, 0)', width: 'max-content', maxWidth: 'min(480px, calc(100vw - 32px))',
     paddingBlock: 13, paddingInline: 20, borderRadius: 14, borderWidth: 1, borderStyle: 'solid', borderColor: c.deck3, backgroundColor: c.deck, color: '#ffffff', fontSize: 14, fontWeight: 550, boxShadow: c.float,
@@ -97,53 +107,53 @@ const Mark = () => (
 );
 
 function NavLink({ to, icon, label, count = 0, lead }: { to: string; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode }) {
-  const { pathname } = useLocation();
-  const current = to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`) && !lead && to !== '/grupos';
+  const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
   return (
     <Go to={to} aria-current={current ? 'page' : undefined} style={[s.link, current && s.linkOn]}>
       {icon ? <Icon as={icon} style={current && s.lit} /> : lead}<span {...stylex.props(s.linkText)}>{label}</span>
-      {count > 0 && <span {...stylex.props(s.pill)}><span aria-hidden>{count}</span><span hidden> por ver</span></span>}
+      {count > 0 && <span {...stylex.props(s.pill)}><span aria-hidden>{count > 99 ? '99+' : count}</span><span hidden> {t('por ver')}</span></span>}
     </Go>
   );
 }
 
-function useCounts() {
-  const { data: chats } = useQuery(q.chats), { data: notices } = useQuery(q.notices), { data: people } = useQuery(q.people);
-  return {
-    messages: chats?.reduce((t, x) => t + x.unread, 0) ?? 0,
-    notices: notices?.filter((n) => !n.read).length ?? 0,
-    requests: people?.filter((p) => p.friendship === 'recebido').length ?? 0,
-  };
+export function useCounts() {
+  const { data: chats } = useGet('getChats'), { data: notices } = useGet('getNotices'), { data: people } = useGet('getPeople');
+  return { messages: chats?.reduce((n, x) => n + (x.muted || x.archived ? 0 : x.unread), 0) ?? 0, notices: notices?.filter((n) => !n.read).length ?? 0, requests: people?.filter((p) => p.friendship === 'recebido').length ?? 0 };
 }
 
 function SideNav({ onSignOut }: { onSignOut: () => void }) {
-  const me = useMe(), count = useCounts(), { data: groups } = useQuery(q.groups);
-  const dark = isDark(useThemeChoice());
-  const joined = groups?.filter((g) => g.joined) ?? [];
+  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), dark = isDark(usePrefs()), joinedGroups = groups?.filter((g) => g.joined).slice(0, 12) ?? [];
   return (
-    <nav aria-label="Navegação principal" {...stylex.props(s.nav)}>
+    <nav aria-label={t('Navegação principal')} {...stylex.props(s.nav)}>
       <div {...stylex.props(s.group)}>
-        <NavLink to="/" icon={House} label="Início" />
-        <NavLink to="/mensagens" icon={MessageCircle} label="Mensagens" count={count.messages} />
-        <NavLink to="/amigos" icon={UserRoundPlus} label="Amigos" count={count.requests} />
-        <NavLink to="/grupos" icon={UsersRound} label="Grupos" />
-        <NavLink to="/notificacoes" icon={Bell} label="Notificações" count={count.notices} />
+        <NavLink to="/" icon={House} label={t('Início')} />
+        <NavLink to="/videos" icon={Clapperboard} label={t('Vídeos')} />
+        <NavLink to="/explorar" icon={Compass} label={t('Explorar')} />
+        <NavLink to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} />
+        <NavLink to="/amigos" icon={UserRoundPlus} label={t('Amigos')} count={count.requests} />
+        <NavLink to="/grupos" icon={UsersRound} label={t('Comunidades')} />
+        <NavLink to="/diretos" icon={Radio} label={t('Diretos')} />
+        <NavLink to="/eventos" icon={CalendarDays} label={t('Eventos')} />
+        <NavLink to="/mercado" icon={Store} label={t('Mercado')} />
+        <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} />
       </div>
       <div {...stylex.props(s.group)}>
-        <div {...stylex.props(s.label)}>Tu</div>
-        <NavLink to={`/perfil/${me.id}`} icon={UserRound} label="Perfil" />
-        <NavLink to="/guardados" icon={Bookmark} label="Guardados" />
+        <div {...stylex.props(s.label)}>{t('Tu')}</div>
+        <NavLink to={`/perfil/${me.handle}`} icon={UserRound} label={t('Perfil')} />
+        <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} />
+        <NavLink to="/carteira" icon={WalletMinimal} label={t('Carteira e estúdio')} />
+        {me.role !== 'pessoa' && <NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} />}
       </div>
-      {joined.length > 0 && (
+      {joinedGroups.length > 0 && (
         <div {...stylex.props(s.group)}>
-          <div {...stylex.props(s.label)}>Os teus grupos</div>
-          {joined.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} />)}
+          <div {...stylex.props(s.label)}>{t('As tuas comunidades')}</div>
+          {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} />)}
         </div>
       )}
       <div {...stylex.props(s.utility)}>
-        <IconButton label={dark ? 'Mudar para tema claro' : 'Mudar para tema escuro'} icon={dark ? Sun : Moon} style={s.utilityItem} onClick={() => setTheme(dark ? 'light' : 'dark')} />
-        <Go to="/definicoes" aria-label="Definições" title="Definições" style={[iconLink, s.utilityItem]}><Icon as={Settings} size={21} /></Go>
-        <IconButton label="Sair" icon={LogOut} style={s.utilityItem} onClick={onSignOut} />
+        <IconButton label={dark ? t('Mudar para tema claro') : t('Mudar para tema escuro')} icon={dark ? Sun : Moon} style={s.utilityItem} onClick={() => setPrefs({ theme: dark ? 'light' : 'dark' })} />
+        <Go to="/definicoes" aria-label={t('Definições')} title={t('Definições')} style={[iconLink, s.utilityItem]}><Icon as={Settings} size={21} /></Go>
+        <IconButton label={t('Sair')} icon={LogOut} style={s.utilityItem} onClick={onSignOut} />
       </div>
     </nav>
   );
@@ -154,9 +164,9 @@ function Drawer({ onClose, onSignOut }: { onClose: () => void; onSignOut: () => 
   useEffect(() => { ref.current?.showModal(); }, []);
   useEffect(() => { if (pathname !== first.current) onClose(); }, [pathname, onClose]);
   return (
-    <dialog ref={ref} aria-label="Menu" onClose={onClose} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} {...stylex.props(deckTheme, s.drawer)}>
+    <dialog ref={ref} aria-label={t('Menu')} onClose={onClose} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} {...stylex.props(deckTheme, s.drawer)}>
       <div {...stylex.props(s.drawerIn)}>
-        <div {...stylex.props(s.drawerHead)}><span {...stylex.props(s.brand)}><Mark /><span {...stylex.props(s.word)}>{BRAND}</span></span><IconButton label="Fechar menu" icon={X} onClick={onClose} /></div>
+        <div {...stylex.props(s.drawerHead)}><span {...stylex.props(s.brand)}><Mark /><span {...stylex.props(s.word)}>{BRAND}</span></span><IconButton label={t('Fechar menu')} icon={X} onClick={onClose} /></div>
         <SideNav onSignOut={onSignOut} />
       </div>
     </dialog>
@@ -164,85 +174,98 @@ function Drawer({ onClose, onSignOut }: { onClose: () => void; onSignOut: () => 
 }
 
 function MobileTab({ to, icon, label, dot }: { to: string; icon: LucideIcon; label: string; dot?: boolean }) {
-  const { pathname } = useLocation();
-  const on = to === '/' ? pathname === '/' : pathname.startsWith(to);
-  return (
-    <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}>
-      <span {...stylex.props(s.tabIcon)}><Icon as={icon} size={22} style={on && s.lit} />{dot && <span {...stylex.props(s.tabDot)} />}</span>{label}
-    </Go>
-  );
+  const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
+  return <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={22} style={on && s.lit} />{dot && <span {...stylex.props(s.tabDot)} />}</span>{label}</Go>;
 }
 
 /** Vai para a camada de topo, para se ver também por cima de uma caixa de diálogo aberta. */
-function Toast({ text }: { text: string }) {
+function Toast({ note }: { note: Note }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.showPopover?.(); }, []);
-  return <div ref={ref} popover="manual" {...stylex.props(s.toast)}>{text}</div>;
+  return <div ref={ref} popover="manual" {...stylex.props(deckTheme, s.toast)}><span {...stylex.props(s.toastIn)}><span>{note.text}</span>{note.to && <Go to={note.to} onClick={clearToast} style={s.toastAct}>{t('Abrir')}</Go>}{note.action && <button type="button" onClick={() => { note.action!.run(); clearToast(); }} {...stylex.props(s.toastAct)}>{note.action.label}</button>}</span></div>;
+}
+
+/** Contas neste dispositivo: trocar, juntar outra e sair. */
+function Account({ onSignOut }: { onSignOut: () => void }) {
+  const me = useMe(), { data } = useAuth(), go = useAuthDo('switchTo', { done: () => location.assign(import.meta.env.BASE_URL) });
+  return (
+    <Menu label={t('Conta')} items={() => [
+      { label: me.name, note: `@${me.handle}`, icon: UserRound, to: `/perfil/${me.handle}` }, { label: t('Definições'), icon: Settings, to: '/definicoes' },
+      ...data?.accounts.filter((a) => !a.current).map((a) => ({ label: a.name, note: t('Mudar para @{handle}', { handle: a.handle }), icon: UsersRound, run: () => go.mutate({ user: a.id }) })) ?? [],
+      { label: t('Juntar outra conta'), icon: UserRoundPlus, to: '/entrar?outra=1' }, { label: t('Sair'), icon: LogOut, run: onSignOut },
+    ]} trigger={(open, on) => <button type="button" aria-label={t('A tua conta')} aria-haspopup="menu" aria-expanded={on} onClick={open} {...stylex.props(s.me)}><Avatar who={me} size={36} /><span {...stylex.props(s.meName)}>{firstName(me.name)}</span></button>} />
+  );
 }
 
 export function Shell() {
-  const { data: me } = useQuery(q.me), { pathname } = useLocation();
-  return me ? <Workspace /> : <Navigate to="/entrar" replace state={{ from: pathname }} />;
+  const { data: auth } = useAuth(), { data: me, error, refetch } = useGetMe(!!auth?.me), { pathname, search } = useLocation();
+  if (auth && !auth.me) return <Navigate to="/entrar" replace state={{ from: pathname + search }} />;
+  if (me) return <Workspace />;
+  return <Splash error={error?.message} retry={() => void refetch()} />;
 }
 
 function Workspace() {
-  useRealtime();
-  const me = useMe(), count = useCounts(), navigate = useNavigate(), { pathname } = useLocation();
-  const [menu, setMenu] = useState(false), [leaving, setLeaving] = useState(false);
-  const composer = useComposer(), note = useToast(), chats = useOpenChats();
-  const messages = pathname.startsWith('/mensagens'), inThread = /^\/mensagens\/./.test(pathname);
-
-  const dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), exit = useOnDemand(loadSignOut, leaving);
+  useLive(); useUsage(); const { id: meId } = useMe(); useEffect(() => { void flushOutbox(meId); }, [meId]);
+  const count = useCounts(), navigate = useNavigate(), { pathname } = useLocation(), online = useOnline();
+  const [menu, setMenu] = useState(false), composer = useComposer(), note = useToast(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use();
+  const messages = pathname.startsWith('/mensagens'), fixed = messages || pathname.startsWith('/videos') || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname);
+  const dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want));
+  const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); void navigate('/pesquisa'); }
+      const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]'), k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); void navigate('/pesquisa'); }
+      if (typing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+      if (k === 'n') { e.preventDefault(); openComposer(); } if (k === '/') { e.preventDefault(); void navigate('/pesquisa'); } if (k === 'm') void navigate('/mensagens'); if (k === '?') void navigate('/definicoes/acessibilidade');
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, [navigate]);
+  useEffect(() => { const later = setTimeout(() => { void loadComposer().catch(() => {}); void loadDock().catch(() => {}); }, 2500); return () => clearTimeout(later); }, []);
+  const badge = count.messages + count.notices;
+  useEffect(() => { void (badge ? navigator.setAppBadge?.(badge) : navigator.clearAppBadge?.())?.catch(() => {}); }, [badge]);
 
-  useEffect(() => {
-    const later = setTimeout(() => { void loadComposer().catch(() => {}); void loadDock().catch(() => {}); }, 2500);
-    return () => clearTimeout(later);
-  }, []);
-
-  const signOut = () => { setMenu(false); setLeaving(true); };
+  const signOut = () => { setMenu(false); out.mutate({}); };
   return (
     <>
-      <a href="#conteudo" {...stylex.props(s.skip)}>Saltar para o conteúdo</a>
+      <a href="#conteudo" {...stylex.props(s.skip)}>{t('Saltar para o conteúdo')}</a>
       <aside {...stylex.props(deckTheme, s.side)}>
-        <Go to="/" aria-label={`${BRAND}, início`} style={s.brand}><Mark /><span {...stylex.props(s.word)}>{BRAND}</span></Go>
+        <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word)}>{BRAND}</span></Go>
         <SideNav onSignOut={signOut} />
       </aside>
-      <div {...stylex.props(s.main, messages && s.mainFixed)}>
+      <div {...stylex.props(s.main, fixed && s.mainFixed)}>
         <div {...stylex.props(deckTheme, s.bar)}>
           <div {...stylex.props(s.barIn)}>
-            <Go to="/" aria-label={`${BRAND}, início`} style={s.home}><Mark /></Go>
-            <Go to="/pesquisa" style={s.search}><Icon as={Search} size={19} /><span {...stylex.props(s.searchText)}>Pesquisar pessoas, grupos e publicações</span><kbd {...stylex.props(s.kbd)}>Ctrl K</kbd></Go>
+            <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark /></Go>
+            <Go to="/pesquisa" style={s.search}><Icon as={Search} size={19} /><span {...stylex.props(s.searchText)}>{t('Pesquisar ou perguntar')}</span><kbd {...stylex.props(s.kbd)}>Ctrl K</kbd></Go>
             <div {...stylex.props(s.tools)}>
-              <span title="Demonstração: as pessoas são fictícias e tudo fica guardado só neste navegador" {...stylex.props(s.badge)}>Dados fictícios</span>
-              <Go to="/pesquisa" aria-label="Pesquisar" style={[iconLink, s.phoneOnly]}><Icon as={Search} size={21} /></Go>
-              <Go to="/notificacoes" aria-label={`Notificações (${count.notices} por ver)`} title="Notificações" style={iconLink}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
-              <Go to={`/perfil/${me.id}`} aria-label="O teu perfil" style={s.me}><Avatar who={me} size={36} /><span {...stylex.props(s.meName)}>{firstName(me.name)}</span></Go>
+              {DEMO && <span title={t('Demonstração: as pessoas são fictícias e tudo fica guardado só neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
+              <Go to="/pesquisa" aria-label={t('Pesquisar')} style={[iconLink, s.phoneOnly]}><Icon as={Search} size={21} /></Go>
+              <Go to="/notificacoes" aria-label={t('Notificações ({n} por ver)', { n: count.notices })} title={t('Notificações')} style={iconLink}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
+              <Account onSignOut={signOut} />
             </div>
           </div>
         </div>
+        <Strips online={online} />
         <main id="conteudo" tabIndex={-1} style={{ display: 'contents' }}><Outlet /></main>
       </div>
-      <nav aria-label="Acessos principais" {...stylex.props(deckTheme, s.tabs, inThread && s.tabsHidden)}>
-        <MobileTab to="/" icon={House} label="Início" />
-        <MobileTab to="/amigos" icon={UserRoundPlus} label="Amigos" dot={count.requests > 0} />
-        <IconButton label="Criar publicação" icon={Plus} size={24} style={s.fab} onClick={() => openComposer()} />
-        <MobileTab to="/mensagens" icon={MessageCircle} label="Mensagens" dot={count.messages > 0} />
-        <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><Icon as={Menu} size={22} />Menu</button>
+      <nav aria-label={t('Acessos principais')} {...stylex.props(deckTheme, s.tabs, inThread && s.tabsHidden)}>
+        <MobileTab to="/" icon={House} label={t('Início')} />
+        <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
+        <IconButton label={t('Criar publicação')} icon={Plus} size={24} style={s.fab} onClick={() => openComposer()} />
+        <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} dot={count.messages > 0} />
+        <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Icon as={MenuIcon} size={22} />{count.requests > 0 && <span {...stylex.props(s.tabDot)} />}</span>{t('Menu')}</button>
       </nav>
       {menu && <Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {dock && <dock.ChatDock ids={chats} />}
-      {editor && composer && <editor.Composer groupId={composer.groupId} start={composer.start} />}
-      {exit && <exit.SignOut onClose={() => setLeaving(false)} />}
-      <div role="status" aria-live="polite">{note && <Toast key={note.key} text={note.text} />}</div>
+      {editor && composer && <editor.Composer {...composer} />}
+      {calls && <calls.Calls />}
+      <Wellbeing /><ModalHost /><AskHost />
+      <div role="status" aria-live="polite">{note && <Toast key={note.key} note={note} />}</div>
       <ScrollRestoration />
     </>
   );
 }
+/** A conta só se pede depois de se saber que há sessão. */
+const useGetMe = (on: boolean) => useGetIf(on, 'getMe');
