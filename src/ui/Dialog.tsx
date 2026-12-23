@@ -1,0 +1,45 @@
+import * as stylex from '@stylexjs/stylex';
+import { X } from 'lucide-react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { deckTheme } from '../theme/themes';
+import { bp, c, ease } from '../theme/tokens.stylex';
+import { IconButton } from './controls';
+
+const rise = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(12px)' } });
+const s = stylex.create({
+  dialog: {
+    width: { default: 'min(560px, calc(100vw - 32px))', [bp.phone]: '100vw' }, maxWidth: 'none', maxHeight: { default: 'calc(100dvh - 48px)', [bp.phone]: '92dvh' },
+    marginBlock: { default: 'auto', [bp.phone]: 'auto 0' }, marginInline: 'auto', padding: 0, borderWidth: 0,
+    borderRadius: { default: 20, [bp.phone]: '20px 20px 0 0' }, backgroundColor: c.deck, color: c.ink, boxShadow: c.float, overflow: 'hidden',
+    animationName: rise, animationDuration: '200ms', animationTimingFunction: ease.out,
+    '::backdrop': { backgroundColor: '#1f1b1c99' },
+  },
+  frame: { display: 'flex', flexDirection: 'column', maxHeight: 'inherit' },
+  head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBlock: 10, paddingInline: '20px 10px', color: c.ink },
+  title: { fontSize: 18, fontWeight: 750, letterSpacing: '-.02em' },
+  body: { flexGrow: 1, overflowY: 'auto', backgroundColor: c.paper, borderRadius: '16px 16px 0 0', padding: 20, paddingBottom: 'max(20px, env(safe-area-inset-bottom))' },
+});
+
+/** Janela sobre a página. Usa <dialog>, que prende o foco e fecha com Esc. */
+export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    if (!el.open) el.showModal();
+    el.querySelector<HTMLElement>('textarea, input:not([hidden])')?.focus();
+  }, []);
+  // Fora da moldura, para não herdar as cores de grafite quando é aberta a partir dela.
+  return createPortal(
+    <dialog ref={ref} aria-label={title} onClose={onClose} onPointerDown={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} {...stylex.props(s.dialog)}>
+      <div {...stylex.props(s.frame)}>
+        <header {...stylex.props(deckTheme, s.head)}>
+          <h2 {...stylex.props(s.title)}>{title}</h2>
+          <IconButton label="Fechar" icon={X} onClick={() => ref.current?.close()} />
+        </header>
+        <div {...stylex.props(s.body)}>{children}</div>
+      </div>
+    </dialog>,
+    document.body,
+  );
+}

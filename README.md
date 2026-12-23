@@ -1,1 +1,74 @@
 # RedeSocial
+
+Rede social em português: publicações, histórias, sondagens, comentários, amigos, grupos, mensagens e notificações.
+O nome que aparece no site, **Largo**, é provisório e muda-se em `src/brand.ts`.
+
+> **É uma demonstração sem servidor.** As pessoas são fictícias e tudo o que fazes fica guardado só no teu navegador
+> (`localStorage`). Duas pessoas em computadores diferentes ainda não se veem. Por isso o site não pede email nem palavra-passe.
+
+## Correr
+
+```sh
+npm install
+npm run dev      # http://localhost:5173
+npm run check    # tipos, testes, compilação e orçamento de tamanho
+```
+
+Precisa de Node 22 ou mais recente.
+
+## Publicar no GitHub Pages
+
+1. Em **Settings → Pages → Build and deployment → Source**, escolhe **GitHub Actions**. Com «Deploy from a branch» o GitHub
+   publica o código por compilar e a página fica em branco.
+2. Junta o código a `main`. O workflow `.github/workflows/site.yml` testa, compila e publica.
+
+## Tecnologia
+
+As bases são as que a Meta tornou públicas e usa nos seus sites (React e StyleX), com equivalentes abertos para as peças internas.
+
+| Peça | Aqui | Porquê |
+| --- | --- | --- |
+| Interface | React 19 e TypeScript | O Facebook foi [reconstruído em React](https://engineering.fb.com/2020/05/08/web/facebook-redesign/) |
+| Estilos | StyleX | CSS atómico da Meta, [usado no Facebook, Instagram, WhatsApp, Messenger e Threads](https://engineering.fb.com/2025/11/11/web/stylex-a-styling-library-for-css-at-scale/) |
+| Dados | TanStack Query | Faz o papel do Relay (cache, paginação, respostas otimistas) sem obrigar a GraphQL |
+| Navegação | React Router | Cada página é um ficheiro à parte |
+| Compilação | Vite | |
+
+Práticas copiadas desse mesmo artigo: código e dados pedidos ao mesmo tempo quando se aponta para uma ligação, uma parte de código por página,
+ícones SVG dentro do JavaScript, temas com variáveis CSS e limites de tamanho verificados a cada alteração (`scripts/budget.mjs`).
+
+## Desenho
+
+A estrutura vem do WoobzY: uma moldura de grafite numa só peça (menu, barra superior e título) e o trabalho numa folha clara encostada a ela.
+A base é neutra. A cor é rara e cada uma quer dizer uma só coisa:
+
+| Cor | Significa |
+| --- | --- |
+| Azul | O que podes fazer, o que é teu e o que é novo para ti |
+| Rosa | Um gosto |
+| Verde | Está online |
+| Âmbar | Guardado |
+| Tijolo | Erro ou ação que apaga |
+
+Os avatares têm seis tons suaves, com a mesma claridade, só para distinguir as pessoas. As cores estão em `src/theme/tokens.stylex.ts`.
+
+## Organização
+
+```
+src/api        dados: tipos, exemplos, servidor simulado e consultas
+src/features   publicações, histórias, conversas, pessoas
+src/layout     moldura, página, menu
+src/pages      uma página por endereço
+src/theme      cores, letras e temas claro e escuro
+src/ui         botões, campos, avatares, caixas de diálogo
+```
+
+## Ligar a um servidor a sério
+
+O resto da aplicação só conhece as funções assíncronas de `src/api/server.ts`. Para passar a uma rede com pessoas reais, essas funções
+passam a chamar uma API e os avisos de `onEvent` passam a chegar por WebSocket. É também aí que entram as contas, as palavras-passe,
+a moderação e a proteção de dados, que esta demonstração não tem.
+
+## Letras
+
+DM Sans, Manrope e Barlow Condensed, com licença SIL Open Font License. Ver `public/fonts`.
