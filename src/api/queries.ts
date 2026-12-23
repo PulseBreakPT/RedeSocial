@@ -1,124 +1,77 @@
-// Ligação entre a interface e o servidor: cache, atualizações otimistas e tempo real.
-import {
-  infiniteQueryOptions, QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type InfiniteData,
-} from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { infiniteQueryOptions, QueryCache, QueryClient, queryOptions, useInfiniteQuery, useMutation, useQuery, type InfiniteData } from '@tanstack/react-query';
+import { useSyncExternalStore } from 'react';
+import { topicOf } from '../../core/topics';
+import type { Page, Post, Reaction, Topic } from '../../core/types';
 import { toast } from '../ui/toast';
-import * as api from './server';
-import type { Comment, FeedScope, Friendship, Page, Person, Post } from './types';
+import { auth, rpc, type AuthIn, type AuthOut, type In, type OpName, type Out } from './backend';
+import type { AuthName } from '../../core/auth';
+
+export type Failure = Error & { code?: string; offline?: boolean };
+type Args<I> = I extends void ? [] : undefined extends I ? [I?] : [I];
 
 export const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { staleTime: 30_000, retry: false },
-    mutations: { onError: (e) => toast(e.message) },
-  },
+  queryCache: new QueryCache({ onError: (e) => { if ((e as Failure).code === 'entrar') void queryClient.invalidateQueries({ queryKey: ['auth'] }); } }),
+  defaultOptions: { queries: { staleTime: 60_000, gcTime: 15 * 60_000, refetchOnWindowFocus: false, networkMode: 'always', retry: (n, e) => n < 2 && !!(e as Failure).offline }, mutations: { networkMode: 'always' } },
 });
 
-export const q = {
-  me: queryOptions({ queryKey: ['me'], queryFn: api.getMe, staleTime: Infinity }),
-  feed: (scope: FeedScope) => infiniteQueryOptions({
-    queryKey: ['posts', 'feed', scope], queryFn: ({ pageParam }) => api.getFeed(scope, pageParam),
-    initialPageParam: 0, getNextPageParam: (last) => last.next,
-  }),
-  posts: (filter: { author?: string; group?: string; saved?: boolean }) =>
-    queryOptions({ queryKey: ['posts', 'list', filter], queryFn: () => api.getPostsBy(filter) }),
-  post: (id: string) => queryOptions({ queryKey: ['posts', 'one', id], queryFn: async () => [await api.getPost(id)] }),
-  reels: queryOptions({ queryKey: ['reels'], queryFn: api.getReels }),
-  people: queryOptions({ queryKey: ['people'], queryFn: api.getPeople }),
-  person: (id: string) => queryOptions({ queryKey: ['people', id], queryFn: () => api.getPerson(id) }),
-  groups: queryOptions({ queryKey: ['groups'], queryFn: api.getGroups }),
-  chats: queryOptions({ queryKey: ['chats'], queryFn: api.getChats }),
-  chat: (id: string) => queryOptions({ queryKey: ['chats', id], queryFn: () => api.getChat(id) }),
-  notices: queryOptions({ queryKey: ['notices'], queryFn: api.getNotices }),
-  search: (text: string) => queryOptions({ queryKey: ['posts', 'search', text], queryFn: () => api.search(text) }),
-};
+// ---------- leituras ----------
+const key = (op: string, input?: unknown) => [topicOf(op), op, input ?? null] as const;
+export const q = <K extends OpName>(op: K, ...input: Args<In<K>>) => queryOptions({ queryKey: key(op, input[0]), queryFn: () => rpc(op, ...input) as Promise<Out<K>> });
+export const useGet = <K extends OpName>(op: K, ...input: Args<In<K>>) => useQuery(q(op, ...input));
+/** Só pede quando `on` é verdade: caixas de diálogo, separadores e campos ainda vazios. */
+export const useGetIf = <K extends OpName>(on: unknown, op: K, ...input: Args<In<K>>) => useQuery({ ...q(op, ...input), enabled: !!on });
+type Paged = 'getFeed' | 'getPosts' | 'getShorts';
+export const pages = <K extends Paged>(op: K, input: Omit<In<K>, 'after'>) => infiniteQueryOptions({ queryKey: [...key(op, input), 'paginas'] as const, initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => rpc(op, ...[{ ...input, after: pageParam }] as unknown as Args<In<K>>) as Promise<Page<Post>>, getNextPageParam: (p: Page<Post>) => p.next });
+export const usePages = <K extends Paged>(op: K, input: Omit<In<K>, 'after'>) => useInfiniteQuery(pages(op, input));
 
-/** A pessoa com sessão iniciada. Só se usa dentro da aplicação, onde existe sempre. */
-export const useMe = (): Person => useQuery(q.me).data!;
+export const authQuery = queryOptions({ queryKey: ['auth'], queryFn: () => auth('state'), staleTime: 5 * 60_000 });
+export const useAuth = () => useQuery(authQuery);
+export const useMethods = () => useAuth().data!.methods;
+/** Só dentro da moldura, onde a conta já está carregada. */
+export const useMe = () => useGet('getMe').data!;
 
-type Cached = InfiniteData<Page<Post>> | Post[] | { posts: Post[] } | undefined;
+// ---------- escritas ----------
+interface Then<I, O> { ok?: string; done?: (out: O, input: I) => void; quiet?: boolean; also?: Topic[] }
+export const useDo = <K extends OpName>(op: K, o: Then<In<K>, Out<K>> = {}) => useMutation<Out<K>, Failure, In<K>>({
+  mutationFn: (i) => rpc(op, ...[i] as unknown as Args<In<K>>),
+  onSuccess: (out, input) => { touch(topicOf(op), ...o.also ?? []); if (o.ok) toast(o.ok); o.done?.(out, input); }, onError: (e) => { if (!o.quiet) toast(e.message); },
+});
+export const useAuthDo = <K extends AuthName>(op: K, o: Then<AuthIn<K>, AuthOut<K>> = {}) => useMutation<AuthOut<K>, Failure, AuthIn<K>>({
+  mutationFn: (i) => auth(op, ...[i] as unknown as Args<AuthIn<K>>),
+  onSuccess: (out, input) => { void queryClient.invalidateQueries({ queryKey: ['auth'] }); void queryClient.invalidateQueries({ queryKey: ['seguranca'] }); if (o.ok) toast(o.ok); o.done?.(out, input); }, onError: (e) => { if (!o.quiet) toast(e.message); },
+});
+/** Fora de um componente, ou quando o resultado não interessa. */
+export const fire = <K extends OpName>(op: K, ...input: Args<In<K>>) => void rpc(op, ...input).then(() => touch(topicOf(op)), (e: Failure) => { if (!e.offline) toast(e.message); });
 
-/** Altera uma publicação em todas as listas em cache onde ela apareça. */
-export function patchPost(client: QueryClient, id: string, fn: (p: Post) => Post) {
-  const each = (list: Post[]) => list.map((p) => (p.id === id ? fn(p) : p));
-  client.setQueriesData<Cached>({ queryKey: ['posts'] }, (data) => {
-    if (!data) return data;
-    if (Array.isArray(data)) return each(data);
-    if ('pages' in data) return { ...data, pages: data.pages.map((pg) => ({ ...pg, items: each(pg.items) })) };
-    return { ...data, posts: each(data.posts) };
-  });
+// ---------- refrescar ----------
+const waiting = new Set<Topic>(); let timer: ReturnType<typeof setTimeout> | undefined;
+/** Junta pedidos próximos: um gesto e o aviso do servidor sobre esse gesto dão uma só leitura. */
+export function touch(...topics: Topic[]) { topics.forEach((k) => waiting.add(k)); timer ??= setTimeout(() => { timer = undefined; const list = [...waiting]; waiting.clear(); for (const k of list) if (k === 'posts') void freshPosts(); else void queryClient.invalidateQueries({ queryKey: [k] }); }, import.meta.env.MODE === 'test' ? 0 : 90); }
+
+type Pages = InfiniteData<Page<Post>, string | undefined>;
+const steady = (k: readonly unknown[]) => k[1] === 'getFeed' || k[1] === 'getShorts';
+/** O feed não muda de ordem debaixo dos olhos de quem lê: só se atualiza o que já lá está. */
+async function freshPosts() {
+  void queryClient.invalidateQueries({ queryKey: ['posts'], predicate: (x) => !steady(x.queryKey) }); void queryClient.invalidateQueries({ queryKey: ['search'] });
+  const lists = queryClient.getQueriesData<Pages>({ queryKey: ['posts'], predicate: (x) => steady(x.queryKey) }), ids = [...new Set(lists.flatMap(([, d]) => d?.pages.flatMap((p) => p.items.map((i) => i.id)) ?? []))];
+  for (let i = 0; i < ids.length; i += 60) { const part = ids.slice(i, i + 60), got = await rpc('getMany', { ids: part }).catch(() => undefined); if (!got) return; const now = new Map(part.map((id, k) => [id, got[k] ?? null])); mapPosts((p) => (now.has(p.id) ? now.get(p.id)! && { ...now.get(p.id)!, why: p.why, ...(p.ad && { ad: p.ad }) } : p), steady); }
 }
-
-/** Mostra já o resultado e, se o servidor recusar, volta a ler a verdade. */
-function useOptimisticPost<V extends { id: string }>(send: (v: V) => Promise<unknown>, apply: (p: Post, v: V) => Post) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: send,
-    onMutate: async (v: V) => {
-      await client.cancelQueries({ queryKey: ['posts'] });
-      patchPost(client, v.id, (p) => apply(p, v));
-    },
-    onError: (e: Error) => { toast(e.message); void client.invalidateQueries({ queryKey: ['posts'] }); },
-  });
+/** Aplica uma mudança a uma publicação onde quer que ela esteja em memória. Devolver nulo tira-a das listas. */
+export function mapPosts(fn: (p: Post) => Post | null, which: (k: readonly unknown[]) => boolean = () => true) {
+  const isPost = (v: object): v is Post => 'commentCount' in v && 'counts' in v;
+  const walk = (v: unknown): unknown => { if (Array.isArray(v)) { let same = true; const out = v.map((x) => { const y = walk(x); if (y !== x) same = false; return y; }).filter((x) => x !== null || (same = false)); return same ? v : out; } if (typeof v !== 'object' || v === null) return v; if (isPost(v)) { const r = fn(v); if (r && r === v) { const quote = v.quote && walk(v.quote), repostOf = v.repostOf && walk(v.repostOf); return quote !== v.quote || repostOf !== v.repostOf ? { ...v, quote, repostOf } : v; } return r; } let out = v as Record<string, unknown>; for (const k of ['pages', 'items', 'posts'] as const) if (k in out) { const y = walk(out[k]); if (y !== out[k]) out = { ...out, [k]: y }; } return out; };
+  queryClient.setQueriesData({ predicate: (x) => (x.queryKey[0] === 'posts' || x.queryKey[0] === 'search') && which(x.queryKey) }, walk);
 }
+const patch = (id: string, change: (p: Post) => Partial<Post>) => mapPosts((p) => (p.id === id ? { ...p, ...change(p) } : p));
+export function addToFeed(p: Post) { queryClient.setQueriesData<Pages>({ queryKey: ['posts', 'getFeed'] }, (d) => d && { ...d, pages: d.pages.map((g, i) => (i ? g : { ...g, items: [p, ...g.items.filter((k) => k.id !== p.id)] })) }); }
 
-export const useLike = () => useOptimisticPost(
-  ({ id, on }: { id: string; on: boolean }) => api.setLike(id, on),
-  (p, { on }) => (p.liked === on ? p : { ...p, liked: on, likes: p.likes + (on ? 1 : -1) }));
-
-export const useSave = () => {
-  const client = useQueryClient();
-  const m = useOptimisticPost(({ id, on }: { id: string; on: boolean }) => api.setSaved(id, on), (p, { on }) => ({ ...p, saved: on }));
-  return (id: string, on: boolean) => m.mutate({ id, on }, {
-    onSuccess: () => {
-      toast(on ? 'Guardada. Encontras em Guardados.' : 'Retirada dos guardados.');
-      void client.invalidateQueries({ queryKey: ['posts', 'list', { saved: true }] });
-    },
-  });
-};
-
-export const useVote = () => useOptimisticPost(
-  ({ id, option }: { id: string; option: string }) => api.vote(id, option),
-  (p, { option }) => p.poll ? {
-    ...p, poll: { mine: option, options: p.poll.options.map((o) => ({ ...o, votes: o.votes + Number(o.id === option) - Number(o.id === p.poll!.mine) })) },
-  } : p);
-
-export const useCommentLike = () => useOptimisticPost(
-  ({ id, comment, on }: { id: string; comment: string; on: boolean }) => api.setCommentLike(id, comment, on),
-  (p, { comment, on }) => ({ ...p, comments: p.comments.map((x) => (x.id === comment ? { ...x, liked: on, likes: x.likes + (on ? 1 : -1) } : x)) }));
-
-export function useAddComment(id: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (text: string) => api.addComment(id, text),
-    onSuccess: (c: Comment) => patchPost(client, id, (p) => ({ ...p, comments: [...p.comments, c] })),
-  });
+export function reactTo(p: Post, kind?: Reaction) {
+  patch(p.id, (o) => { const counts = { ...o.counts }; if (o.mine) counts[o.mine] = Math.max(0, (counts[o.mine] ?? 1) - 1); if (kind) counts[kind] = (counts[kind] ?? 0) + 1; return { mine: kind, counts, likes: o.likes === null ? null : o.likes + Number(!!kind) - Number(!!o.mine) }; });
+  fire('react', { id: p.id, ...(kind && { kind }) });
 }
+export function keepPost(p: Post, on: boolean, box?: string) { patch(p.id, () => ({ saved: on })); fire('save', { id: p.id, on, ...(box && { box }) }); if (!box) toast(on ? 'Guardado.' : 'Retirado dos guardados.', on ? { to: '/guardados' } : {}); }
 
-/** Mutação simples que, no fim, volta a ler as listas indicadas. */
-export function useSend<V, R>(send: (v: V) => Promise<R>, ...keys: string[]) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: send,
-    onSuccess: () => Promise.all(keys.map((k) => client.invalidateQueries({ queryKey: [k] }))),
-  });
-}
-
-export function useFriendship() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, on }: { id: string; on: boolean }) => api.setFriendship(id, on),
-    onMutate: ({ id, on }) => {
-      const next = (p: Person): Person => p.id !== id ? p : { ...p, friendship: (!on ? 'nenhum' : p.friendship === 'recebido' ? 'amigo' : 'enviado') as Friendship };
-      client.setQueryData(q.people.queryKey, (list) => list?.map(next));
-      client.setQueryData(q.person(id).queryKey, (p) => p && next(p));
-    },
-    onSettled: () => { void client.invalidateQueries({ queryKey: ['posts'] }); void client.invalidateQueries({ queryKey: ['people'] }); },
-  });
-}
-
-/** Liga os eventos do servidor à cache. */
-export function useRealtime() {
-  const client = useQueryClient();
-  useEffect(() => api.onEvent((topic) => void client.invalidateQueries(topic === 'all' ? {} : { queryKey: [topic] })), [client]);
-}
+// ---------- acontecimentos em direto ----------
+let online = true; const ears = new Set<() => void>();
+export const setOnline = (v: boolean) => { if (v !== online) { online = v; ears.forEach((l) => l()); } };
+export const useOnline = () => useSyncExternalStore((l) => { ears.add(l); return () => ears.delete(l); }, () => online);

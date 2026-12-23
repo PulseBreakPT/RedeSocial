@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease } from '../theme/tokens.stylex';
+import { t } from '../lib/i18n';
 import { IconButton } from './controls';
 
 const rise = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(12px)' } });
@@ -15,6 +16,8 @@ const s = stylex.create({
     animationName: rise, animationDuration: '200ms', animationTimingFunction: ease.out,
     '::backdrop': { backgroundColor: '#1f1b1c99' },
   },
+  wide: { width: { default: 'min(860px, calc(100vw - 32px))', [bp.phone]: '100vw' } },
+  foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8, paddingBlock: '12px max(12px, env(safe-area-inset-bottom))', paddingInline: 20, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, backgroundColor: c.paper },
   frame: { display: 'flex', flexDirection: 'column', maxHeight: 'inherit' },
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBlock: 10, paddingInline: '20px 10px', color: c.ink },
   title: { fontSize: 18, fontWeight: 750, letterSpacing: '-.02em' },
@@ -22,7 +25,7 @@ const s = stylex.create({
 });
 
 /** Janela sobre a página. Usa <dialog>, que prende o foco e fecha com Esc. */
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog({ title, onClose, children, foot, wide }: { title: string; onClose: () => void; children: ReactNode; foot?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -31,13 +34,14 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   }, []);
   // Fora da moldura, para não herdar as cores de grafite quando é aberta a partir dela.
   return createPortal(
-    <dialog ref={ref} aria-label={title} onClose={onClose} onPointerDown={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} {...stylex.props(s.dialog)}>
+    <dialog ref={ref} aria-label={title} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) e.stopPropagation(); }} onPointerDown={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} {...stylex.props(s.dialog, wide && s.wide)}>
       <div {...stylex.props(s.frame)}>
         <header {...stylex.props(deckTheme, s.head)}>
           <h2 {...stylex.props(s.title)}>{title}</h2>
-          <IconButton label="Fechar" icon={X} onClick={() => ref.current?.close()} />
+          <IconButton label={t('Fechar')} icon={X} onClick={() => ref.current?.close()} />
         </header>
         <div {...stylex.props(s.body)}>{children}</div>
+        {foot && <footer {...stylex.props(s.foot)}>{foot}</footer>}
       </div>
     </dialog>,
     document.body,

@@ -3,6 +3,7 @@ import { useRouteError } from 'react-router';
 import { BRAND } from '../brand';
 import { deckTheme } from '../theme/themes';
 import { c, font } from '../theme/tokens.stylex';
+import { t } from '../lib/i18n';
 import { Button } from '../ui/controls';
 
 const s = stylex.create({
@@ -11,16 +12,17 @@ const s = stylex.create({
   text: { maxWidth: '44ch', color: c.muted },
 });
 
-export const Splash = () => <div role="status" {...stylex.props(deckTheme, s.page)}><span {...stylex.props(s.brand)}>{BRAND}</span></div>;
+export const Splash = ({ error, retry }: { error?: string; retry?: () => void }) => <div role="status" {...stylex.props(deckTheme, s.page)}><span {...stylex.props(s.brand)}>{BRAND}</span>{error && <><p {...stylex.props(s.text)}>{t(error)}</p><Button variant="primary" onClick={retry}>{t('Tentar de novo')}</Button></>}</div>;
+export const Loading = () => <Splash />;
 
 export function Crash() {
   const error = useRouteError();
   if (error instanceof Error) console.error(error);
   return (
     <div role="alert" {...stylex.props(deckTheme, s.page)}>
-      <h1>Algo correu mal</h1>
-      <p {...stylex.props(s.text)}>A página não abriu. O que escreveste e guardaste continua neste navegador.</p>
-      <Button variant="primary" onClick={() => location.reload()}>Tentar de novo</Button>
+      <h1>{t('Algo correu mal')}</h1>
+      <p {...stylex.props(s.text)}>{t('A página não abriu. O que escreveste e guardaste não se perdeu.')}</p>
+      <Button variant="primary" onClick={() => location.reload()}>{t('Tentar de novo')}</Button>
     </div>
   );
 }

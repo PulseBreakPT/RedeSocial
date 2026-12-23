@@ -1,0 +1,150 @@
+// O que uma operação recebe, e as regras de quem pode ver e fazer o quê. Nenhuma outra peça decide permissões.
+import { Fault, type Check } from './schema';
+import type { Db } from './store';
+import { DAY, day, fold, MIN, newId } from './text';
+import type * as T from './types';
+
+export interface Env {
+  /** Quem está ligado agora. */
+  online(user: string): boolean;
+  /** Entrega um acontecimento a estas pessoas, em todos os dispositivos. */
+  emit(to: string[], e: T.Live): void;
+  /** Aviso fora da aplicação: push e email. */
+  push(user: string, n: { title: string; text: string; href: string; tag: string; group: T.NoticeGroup }): void;
+  dropMedia(ids: string[]): void;
+  /** Só existe quando o servidor tem uma chave de IA. */
+  ai?(system: string, prompt: string, max?: number): Promise<string>;
+  preview?(url: string): Promise<T.LinkCard | undefined>;
+  /** Dinheiro a fingir: demonstração e servidores de teste. */
+  testMoney: boolean;
+  limits: boolean;
+  after(ms: number, fn: () => void): void;
+}
+export interface Ctx { db: Db; env: Env; me: string; now: number }
+export interface Op<I = unknown, O = unknown> { topic: T.Topic; check: Check<I>; run: (x: Ctx, i: I) => O; free?: boolean; write?: boolean }
+/** Leitura. */
+export const read = <I, O>(topic: T.Topic, check: Check<I>, run: (x: Ctx, i: I) => O): Op<I, O> => ({ topic, check, run });
+/** Escrita. `free` deixa passar quem ainda espera pela autorização do responsável. */
+export const write = <I, O>(topic: T.Topic, check: Check<I>, run: (x: Ctx, i: I) => O, free = false): Op<I, O> => ({ topic, check, run, write: true, free });
+
+export const need = <V>(v: V | undefined | null, what = 'Isto já não existe.'): V => { if (v === undefined || v === null) throw new Fault(what, 'nada'); return v; };
+export const ban = (why: string): never => { throw new Fault(why, 'proibido'); };
+export const as = (x: Ctx, me: string): Ctx => ({ ...x, me });
+
+export const DEFAULTS: T.Settings = {
+  privado: false, verAmigos: 'todos', mensagens: 'todos', mencoes: 'todos', comentarios: 'todos', pedidos: 'todos', convites: 'todos', online: true, lidas: true, esconderGostos: false, mapa: 'ninguem',
+  palavras: [], sensivel: false, feed: 'paraTi', temas: {}, avisos: { interacoes: true, mencoes: true, amigos: true, grupos: true, eventos: true, diretos: true, mensagens: true, dinheiro: true, sistema: true },
+  email: false, resumo: false, limite: 0, pausa: 0, anuncios: true, lingua: 'pt', som: true, legendas: true, autoplay: true,
+};
+
+// ---------- ligações ----------
+export const edgeId = (kind: T.EdgeKind, from: string, to: string) => `${kind}:${from}>${to}`;
+export const has = (x: Ctx, kind: T.EdgeKind, from: string, to: string) => x.db.edges.has(edgeId(kind, from, to));
+export const link = (x: Ctx, kind: T.EdgeKind, from: string, to: string) => x.db.edges.put({ id: edgeId(kind, from, to), kind, from, to, at: x.now });
+export const unlink = (x: Ctx, kind: T.EdgeKind, from: string, to: string) => x.db.edges.del(edgeId(kind, from, to));
+export const friends = (x: Ctx, a: string, b: string) => has(x, 'amigo', a, b);
+export const friendIds = (x: Ctx, u: string) => x.db.edges.by('from', `amigo:${u}`).map((e) => e.to);
+export const blocked = (x: Ctx, a: string, b: string) => has(x, 'bloqueia', a, b) || has(x, 'bloqueia', b, a);
+export const muted = (x: Ctx, who: string) => has(x, 'silencia', x.me, who);
+export const isStaff = (x: Ctx) => ['moderador', 'admin'].includes(x.db.users.get(x.me)?.role ?? '');
+
+export const age = (birth: string, now: number) => {
+  const b = new Date(birth), n = new Date(now);
+  return n.getUTCFullYear() - b.getUTCFullYear() - Number(n.getUTCMonth() < b.getUTCMonth() || (n.getUTCMonth() === b.getUTCMonth() && n.getUTCDate() < b.getUTCDate()));
+};
+export const minor = (x: Ctx, u: T.UserRow) => age(u.birth, x.now) < 16;
+export const guardOf = (x: Ctx, child: string) => x.db.guards.by('child', child).find((g) => g.state === 'ativa') ?? x.db.guards.by('child', child)[0];
+
+export const active = (x: Ctx, u: T.UserRow | undefined): u is T.UserRow => !!u && u.status !== 'desativada' && !(u.status === 'suspensa' && (u.until ?? Infinity) > x.now);
+/** A pessoa existe, está ativa e não há bloqueio entre nós. */
+export const user = (x: Ctx, idOrHandle: string): T.UserRow => {
+  const u = x.db.users.get(idOrHandle) ?? x.db.users.by('handle', idOrHandle.toLowerCase())[0];
+  if (u && !active(x, u) && (u as T.UserRow).id !== x.me && !isStaff(x)) throw new Fault('Este perfil não existe ou não está disponível.', 'nada');
+  if (!u || (has(x, 'bloqueia', u.id, x.me) && !isStaff(x))) throw new Fault('Este perfil não existe ou não está disponível.', 'nada');
+  return u;
+};
+export const allows = (x: Ctx, owner: string, rule: T.Quem) => owner === x.me || rule === 'todos' || (rule === 'amigos' && friends(x, owner, x.me));
+
+export function person(x: Ctx, u: T.UserRow | string): T.Person {
+  const r = typeof u === 'string' ? x.db.users.get(u) : u;
+  if (!r) return { id: 'apagado', handle: 'apagado', name: 'Conta apagada', tone: 2, online: false, verified: false, kind: 'pessoal', bio: '', friendship: 'nenhum', following: false, followsMe: false, close: false };
+  const mine = r.id === x.me, seesOnline = mine || (r.settings.online && (x.db.users.get(x.me)?.settings.online ?? true) && !blocked(x, r.id, x.me)), on = seesOnline && x.env.online(r.id);
+  return {
+    id: r.id, handle: r.handle, name: r.name, tone: r.tone, verified: r.verified, kind: r.kind, bio: r.bio, online: on, ...(r.photo && { photo: r.photo }), ...(r.work && { work: r.work }), ...(r.city && { city: r.city }), ...(seesOnline && { lastSeen: r.seen }),
+    friendship: mine ? 'eu' : friends(x, x.me, r.id) ? 'amigo' : has(x, 'pedido', r.id, x.me) ? 'recebido' : has(x, 'pedido', x.me, r.id) ? 'enviado' : 'nenhum',
+    following: has(x, 'segue', x.me, r.id), followsMe: has(x, 'segue', r.id, x.me), close: has(x, 'proximo', x.me, r.id),
+    hasStory: x.db.stories.by('author', r.id).some((s) => s.until > x.now && !s.removed && seesStory(x, s)),
+  };
+}
+
+// ---------- quem vê o quê ----------
+export const memberOf = (x: Ctx, group: string, who = x.me) => { const m = x.db.members.get(`${group}:${who}`); return m?.state === 'membro' ? m : undefined; };
+const RANK: Record<T.GroupRole, number> = { dono: 3, admin: 2, moderador: 1, membro: 0 };
+export const rank = (m?: T.MemberRow) => (m ? RANK[m.role] : -1);
+export const canSeeGroup = (x: Ctx, g: T.GroupRow) => g.privacy === 'publico' || !!memberOf(x, g.id) || isStaff(x);
+export const subscribed = (x: Ctx, creator: string) => x.db.subs.by('user', x.me).some((s) => s.creator === creator && s.until > x.now);
+export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? !x.db.users.get(s.author)!.settings.privado || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : has(x, 'proximo', s.author, x.me)));
+
+export function seesPost(x: Ctx, p: T.PostRow): boolean {
+  if (p.author === x.me || p.co.includes(x.me)) return p.status !== 'removido';
+  if (p.status === 'pendente' && p.group) return rank(memberOf(x, p.group)) >= 1;
+  if (p.status !== 'publicado' || p.at > x.now) return isStaff(x) && p.status !== 'rascunho' && p.status !== 'agendado';
+  const a = x.db.users.get(p.author);
+  if (!active(x, a) || blocked(x, p.author, x.me)) return false;
+  if (p.group) { const g = x.db.groups.get(p.group); return !!g && canSeeGroup(x, g); }
+  if (p.audience === 'eu') return false;
+  if (p.audience === 'proximos') return has(x, 'proximo', p.author, x.me);
+  if (p.audience === 'amigos') return friends(x, p.author, x.me);
+  return !a.settings.privado || friends(x, p.author, x.me) || p.audience === 'subscritores';
+}
+export const postRow = (x: Ctx, id: string) => { const p = x.db.posts.get(id); if (!p || !seesPost(x, p)) throw new Fault('Esta publicação já não está disponível.', 'nada'); return p; };
+/** Palavras que a pessoa pediu para não ver. */
+export const filtered = (x: Ctx, t: string) => { const w = x.db.users.get(x.me)?.settings.palavras ?? []; if (!w.length) return false; const f = fold(t); return w.some((k) => f.includes(fold(k))); };
+
+// ---------- avisos ----------
+const GROUP: Record<T.NoticeKind, T.NoticeGroup> = {
+  gosto: 'interacoes', comentario: 'interacoes', resposta: 'interacoes', gostoComentario: 'interacoes', republicou: 'interacoes', citou: 'interacoes', historia: 'interacoes', mencao: 'mencoes', marcado: 'mencoes', coautor: 'mencoes',
+  amizade: 'amigos', aceite: 'amigos', seguidor: 'amigos', publicou: 'amigos', memoria: 'amigos', grupoConvite: 'grupos', grupoPedido: 'grupos', grupoAceite: 'grupos', grupoPublicou: 'grupos', grupoPendente: 'grupos', nivel: 'grupos',
+  evento: 'eventos', lembrete: 'eventos', direto: 'diretos', chamada: 'mensagens', subscricao: 'dinheiro', gorjeta: 'dinheiro', compra: 'dinheiro', encomenda: 'dinheiro', moderacao: 'sistema', recurso: 'sistema', nota: 'sistema', tutela: 'sistema', resumo: 'sistema',
+};
+export const NOTICE_TEXT: Record<T.NoticeKind, string> = {
+  gosto: 'reagiu à tua publicação', comentario: 'comentou a tua publicação', resposta: 'respondeu ao teu comentário', gostoComentario: 'gostou do teu comentário', mencao: 'mencionou-te', marcado: 'marcou-te numa publicação', republicou: 'republicou o que escreveste', citou: 'citou a tua publicação',
+  coautor: 'convidou-te para coautoria', amizade: 'enviou-te um pedido de amizade', aceite: 'aceitou o teu pedido de amizade', seguidor: 'começou a seguir-te', publicou: 'publicou', memoria: 'Tens uma memória neste dia', grupoConvite: 'convidou-te para um grupo', grupoPedido: 'quer entrar no grupo', grupoAceite: 'Já fazes parte do grupo',
+  grupoPublicou: 'publicou no grupo', grupoPendente: 'tem uma publicação à espera de aprovação', nivel: 'Subiste de nível', evento: 'convidou-te para um evento', lembrete: 'O evento está quase a começar', historia: 'reagiu à tua história', direto: 'está em direto', chamada: 'tentou ligar-te', subscricao: 'subscreveu-te', gorjeta: 'enviou-te uma gorjeta',
+  compra: 'comprou-te um artigo', encomenda: 'atualizou a tua encomenda', moderacao: 'Há uma decisão da moderação', recurso: 'O teu recurso foi analisado', nota: 'A comunidade juntou contexto à tua publicação', tutela: 'Há novidades na supervisão da conta', resumo: 'O teu resumo do dia',
+};
+const quiet = (x: Ctx, s: T.Settings) => { if (!s.silencio) return false; const h = new Date(x.now).getHours(), { de, ate } = s.silencio; return de <= ate ? h >= de && h < ate : h >= de || h < ate; };
+
+export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string; key?: string; text?: string; name?: string; from?: string }) {
+  const from = o.from ?? x.me, u = x.db.users.get(to);
+  if (!active(x, u) || (from === to && !['memoria', 'resumo', 'nivel', 'lembrete'].includes(kind)) || !u.settings.avisos[GROUP[kind]]) return;
+  if (from && from !== to && (blocked(x, from, to) || has(x, 'silencia', to, from) || has(x, 'restringe', to, from))) return;
+  // Avisos iguais por ver juntam-se num só: "Inês e mais 3 gostaram".
+  const key = `${kind}:${o.key ?? newId('')}`, old = x.db.notices.by('key', `${to}:${key}`).find((n) => !n.read);
+  const row: T.NoticeRow = { id: old?.id ?? newId('n'), user: to, kind, who: from && from !== to && from !== 'sistema' ? [from, ...(old?.who ?? []).filter((w) => w !== from)] : [], key, at: x.now, read: false, href: o.href, ...(o.text && { text: o.text }), ...(o.name && { name: o.name }) };
+  x.db.notices.put(row);
+  const name = row.who.length ? x.db.users.get(from)?.name ?? '' : '', text = `${name} ${NOTICE_TEXT[kind]}${o.name ? ` (${o.name})` : ''}`.trim();
+  x.env.emit([to], { t: 'mudou', topics: ['notices'] });
+  if (!old && !quiet(x, u.settings)) {
+    x.env.emit([to], { t: 'aviso', notice: row.id, text, href: o.href });
+    x.env.push(to, { title: text, text: o.text ?? '', href: o.href, tag: key, group: GROUP[kind] });
+  }
+}
+export const changed = (x: Ctx, to: string[], ...topics: T.Topic[]) => x.env.emit([...new Set(to)], { t: 'mudou', topics });
+
+// ---------- limites de abuso ----------
+const hits = new WeakMap<Db, Map<string, number[]>>();
+export function limit(x: Ctx, what: string, max: number, per = MIN) {
+  if (!x.env.limits) return;
+  let m = hits.get(x.db); if (!m) hits.set(x.db, m = new Map());
+  const key = `${what}:${x.me}`, list = (m.get(key) ?? []).filter((t) => t > x.now - per);
+  if (list.length >= max) throw new Fault('Estás a ir depressa demais. Espera um pouco e tenta outra vez.', 'limite');
+  list.push(x.now); m.set(key, list);
+  if (m.size > 20_000) m.clear();
+}
+
+export function own(x: Ctx, ids: string[]) {
+  for (const id of ids) { const m = x.db.media.get(id); if (!m || m.owner !== x.me) throw new Fault('Esse ficheiro não é teu ou já não existe.', 'proibido'); }
+}
+export const streak = (x: Ctx, u: string) => { const days = new Set(x.db.usage.by('user', u).map((r) => r.day)); let n = 0, t = x.now; if (!days.has(day(t))) t -= DAY; while (days.has(day(t))) { n++; t -= DAY; } return n; };
+export const audit = (x: Ctx, what: string, target: string) => x.db.audit.put({ id: newId('au'), at: x.now, who: x.me, what, target });

@@ -1,0 +1,22 @@
+// Que assunto cada operação toca. O site usa isto para saber o que refrescar, sem carregar o motor.
+// O teste do motor confirma que está igual às operações.
+import type { OpName } from './index';
+import type { Topic } from './types';
+
+const BY: Record<Topic, string> = {
+  me: 'getMe updateProfile updateSettings askGuard getFamily setGuard childFriend usage getUsage exportData deactivate',
+  people: 'getProfile getPeople suggestPeople hideSuggestion findContacts getLinks setFriend follow removeFollower block setLink getBlocked getLists saveList deleteList sharePlace stopPlace getMap verify setRole getHighlight saveHighlight deleteHighlight',
+  posts: 'getFeed getPosts getShorts getPost getMany getEdits getReactors publish editPost deletePost setPost repost react vote getComments comment editComment deleteComment setComment save getBoxes saveBox deleteBox seen notInterested getTuning tune resetFeed answerCo untag getNotes addNote rateNote unlock clickAd getExplore getTrends',
+  reels: 'getReels addStory deleteStory viewStory reactStory answerSticker getStoryViews getStoryArchive',
+  chats: 'getChats getChannels getChat getMessages openChat createChat updateChat addToChat setChatPerson leaveChat setChat answerRequest sendMessage forward editMessage deleteMessage reactMessage setMessage openOnce markRead typing searchMessages getShared getStarred inviteLink joinInvite putKey saveChannel deleteChannel',
+  groups: 'getGroups getGroup createGroup updateGroup deleteGroup joinGroup leaveGroup inviteToGroup getMembers setMember',
+  events: 'getEvents getEvent saveEvent cancelEvent rsvp inviteToEvent',
+  rooms: 'getRooms getReplays getRoom startRoom joinRoom leaveRoom declineCall signal setMyRoom setRoomRole sayInRoom heart gift closeRoom saveRecord deleteRecord',
+  mod: 'report getReports decide getMyCases appeal getAppeals answerAppeal getAudit getSuspects getPeopleAdmin liftSuspension purgePost getPayouts payPayout',
+  wallet: 'getWallet topUp requestPayout tip savePlan subscribe cancelSub buyNoAds createAd setAd getAds getStats',
+  market: 'getListings getListing saveListing closeListing likeListing buy getOrders setOrder rateOrder',
+  search: 'search suggest ask assist',
+  notices: 'getNotices readNotices deleteNotice',
+};
+const topics = new Map(Object.entries(BY).flatMap(([t, l]) => l.split(' ').map((k) => [k, t as Topic])));
+export const topicOf = (op: OpName | string): Topic => topics.get(op) ?? 'me';

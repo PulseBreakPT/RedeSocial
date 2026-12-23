@@ -1,0 +1,61 @@
+// Tudo o que acontece a um ficheiro antes de sair daqui: medir, reduzir, gravar, transcrever.
+import { madeByAi } from '../../core/files';
+import type { MediaRow, MediaUse } from '../../core/types';
+import { backend } from '../api/backend';
+import { locale, t } from './i18n';
+
+export const FILTERS: [string, string, string][] = [['', 'Original', 'none'], ['nitido', 'Nítido', 'contrast(1.14) saturate(1.12)'], ['calor', 'Calor', 'sepia(.22) saturate(1.25) brightness(1.03)'], ['frio', 'Frio', 'hue-rotate(-12deg) saturate(.92) brightness(1.04)'], ['filme', 'Filme', 'contrast(.92) saturate(.82) brightness(1.07) sepia(.1)'], ['carvao', 'Carvão', 'grayscale(1) contrast(1.12)'], ['sepia', 'Sépia', 'sepia(.7) contrast(.96)'], ['noite', 'Noite', 'brightness(.82) contrast(1.18) saturate(.9)'], ['vivo', 'Vivo', 'saturate(1.5) contrast(1.06)']];
+export const filterCss = (id?: string) => FILTERS.find(([k]) => k === id)?.[2] ?? 'none';
+
+const event = (el: EventTarget, ok: string) => new Promise<void>((yes, no) => { el.addEventListener(ok, () => yes(), { once: true }); el.addEventListener('error', () => no(new Error(t('Não foi possível abrir esse ficheiro.'))), { once: true }); });
+async function probe(file: Blob, tag: 'video' | 'audio') {
+  const el = document.createElement(tag), url = URL.createObjectURL(file); el.preload = 'metadata'; el.muted = true; el.src = url; await event(el, 'loadedmetadata').catch(() => { throw new Error(t('Este navegador não consegue ler esse ficheiro.')); });
+  // As gravações feitas no navegador não trazem a duração: só aparece depois de saltar para o fim.
+  if (!Number.isFinite(el.duration)) { el.currentTime = 1e7; await event(el, 'durationchange').catch(() => {}); }
+  const out = { dur: Math.round((Number.isFinite(el.duration) ? el.duration : 0) * 10) / 10, ...('videoWidth' in el && { w: el.videoWidth, h: el.videoHeight }) }; URL.revokeObjectURL(url); return out;
+}
+/** Reduz fotografias grandes. Os JPEG passam sempre por aqui, para perderem a localização e o modelo da câmara. Os GIF ficam como estão, para não perderem o movimento. */
+async function shrink(file: File, max = 2048): Promise<{ blob: Blob; w: number; h: number }> {
+  const bmp = await createImageBitmap(file).catch(() => { throw new Error(t('Não foi possível abrir essa imagem.')); }), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  if (file.type === 'image/gif' || (k === 1 && file.size < 400_000 && file.type !== 'image/jpeg')) { bmp.close(); return { blob: file, w, h }; }
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d')!.drawImage(bmp, 0, 0, w, h); bmp.close(); return { blob: await new Promise<Blob>((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('blob'))), 'image/jpeg', 0.86)), w, h };
+}
+export async function send(file: File, o: { asFile?: boolean; onProgress?: (p: number) => void; max?: number } = {}): Promise<MediaRow> {
+  const up = { name: file.name, ...o }; if (o.asFile) return backend().upload(file, up);
+  if (file.type.startsWith('image/')) { const ai = madeByAi(new Uint8Array(await file.slice(0, 4_000_000).arrayBuffer())), { blob, w, h } = await shrink(file, o.max); return backend().upload(blob, { ...up, w, h, ai }); }
+  if (/^(video|audio)\//.test(file.type)) return backend().upload(file, { ...up, ...await probe(file, file.type.startsWith('video/') ? 'video' : 'audio') });
+  return backend().upload(file, { ...up, asFile: true });
+}
+export const use = (m: MediaRow): MediaUse => ({ id: m.id, kind: m.kind, name: m.name, size: m.size, ...(m.w && { w: m.w }), ...(m.h && { h: m.h }), ...(m.dur && { dur: m.dur }) });
+export const pick = (accept: string, multiple = false) => new Promise<File[]>((ok) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = multiple; i.onchange = () => ok([...i.files ?? []]); i.oncancel = () => ok([]); i.click(); });
+
+// ---------- gravar ----------
+const TYPES = { video: ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'], audio: ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'] };
+export const canRecord = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+export async function camera(o: MediaStreamConstraints) { try { return await navigator.mediaDevices.getUserMedia(o); } catch (e) { const n = (e as Error).name; throw new Error(n === 'NotAllowedError' ? t('Dá autorização ao microfone e à câmara nas definições do navegador.') : n === 'NotFoundError' ? t('Não encontrámos um microfone ou uma câmara neste dispositivo.') : t('Não foi possível ligar a câmara ou o microfone.')); } }
+export function record(stream: MediaStream, kind: 'video' | 'audio') {
+  const mime = TYPES[kind].find((m) => MediaRecorder.isTypeSupported(m)), rec = new MediaRecorder(stream, { ...(mime && { mimeType: mime }), ...(kind === 'video' && { videoBitsPerSecond: 2_500_000 }) }), parts: Blob[] = []; rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); }; rec.start(1000);
+  return { stop: () => new Promise<File>((ok) => { rec.onstop = () => { const type = (rec.mimeType || mime || `${kind}/webm`).split(';')[0]!; ok(new File(parts, `${kind === 'video' ? t('video') : t('voz')}.${type.includes('mp4') ? 'mp4' : type.includes('ogg') ? 'ogg' : 'webm'}`, { type })); }; if (rec.state === 'inactive') rec.onstop(new Event('stop')); else rec.stop(); }) };
+}
+
+// ---------- transcrever ----------
+interface Speech { lang: string; continuous: boolean; interimResults: boolean; start(track?: MediaStreamTrack): void; stop(): void; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null }
+const Maker = () => (globalThis as unknown as Record<string, new () => Speech>).SpeechRecognition ?? (globalThis as unknown as Record<string, new () => Speech>).webkitSpeechRecognition;
+export const canListen = () => !!Maker();
+/** Passa a fala a texto com o reconhecimento do navegador. `track` transcreve um ficheiro em vez do microfone, onde houver suporte. */
+export function listen(on: (text: string, final: boolean) => void, track?: MediaStreamTrack) {
+  const M = Maker(); if (!M) return; let over = false; const r = new M(); r.lang = locale; r.continuous = true; r.interimResults = true;
+  r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i]!; on(x[0]!.transcript.trim(), x.isFinal); } }; r.onend = () => { if (!over) try { r.start(track); } catch { over = true; } }; r.onerror = (e) => { if (e.error !== 'no-speech') over = true; };
+  try { r.start(track); } catch { return; } return () => { over = true; r.stop(); };
+}
+export type Caption = { at: number; to: number; text: string };
+/** Legendas de um ficheiro já gravado: toca-se em silêncio e ouve-se a pista de som. */
+export function captionFile(url: string, on: (list: Caption[], part: number) => void): Promise<Caption[]> {
+  return new Promise((ok, no) => {
+    const v = document.createElement('video') as HTMLVideoElement & { captureStream?(): MediaStream }; v.src = url; v.crossOrigin = 'anonymous'; const list: Caption[] = []; let from = 0, stop: (() => void) | undefined; const bad = () => { stop?.(); v.pause(); no(new Error(t('Este navegador não faz legendas automáticas de ficheiros. Podes escrevê-las à mão.'))); };
+    v.onerror = bad; v.onended = () => { setTimeout(() => { stop?.(); ok(list); }, 1500); }; v.ontimeupdate = () => on(list, v.duration ? v.currentTime / v.duration : 0);
+    v.onplaying = () => { if (stop) return; const track = v.captureStream?.().getAudioTracks()[0], a = new AudioContext(), src = a.createMediaElementSource(v); src.connect(a.createGain()); if (!track) return bad(); stop = listen((text, final) => { if (!final || !text) return; list.push({ at: from, to: v.currentTime, text }); from = v.currentTime; on([...list], v.currentTime / v.duration); }, track); if (!stop) bad(); };
+    void v.play().catch(bad);
+  });
+}
+export const where = () => new Promise<{ lat: number; lng: number }>((ok, no) => { if (!navigator.geolocation) return no(new Error(t('Este navegador não sabe onde estás.'))); navigator.geolocation.getCurrentPosition((p) => ok({ lat: Math.round(p.coords.latitude * 1e5) / 1e5, lng: Math.round(p.coords.longitude * 1e5) / 1e5 }), () => no(new Error(t('Precisamos da tua autorização para usar a localização.'))), { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 }); });

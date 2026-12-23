@@ -6,7 +6,9 @@ import { Link, type LinkProps } from 'react-router';
 import { prefetch } from '../routes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { initials } from '../lib/util';
-import type { Person } from '../api/types';
+import type { Person } from '../../core/types';
+import { t } from '../lib/i18n';
+import { useMediaUrl } from './media-url';
 
 const TOUCH = '@media (pointer: coarse)';
 
@@ -137,7 +139,7 @@ export function GoButton({ variant = 'secondary', small, full, icon, style, chil
 export function IconButton({ label, icon, filled, count = 0, size = 21, style, ...rest }:
   { label: string; icon: LucideIcon; filled?: boolean; count?: number; size?: number; style?: StyleXStyles } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
   return (
-    <button type="button" aria-label={count ? `${label} (${count} por ver)` : label} title={label} {...rest} {...stylex.props(s.icon, style)}>
+    <button type="button" aria-label={count ? t('{label} ({n} por ver)', { label, n: count }) : label} title={label} {...rest} {...stylex.props(s.icon, style)}>
       <Icon as={icon} size={size} filled={filled} />
       {count > 0 && <span aria-hidden {...stylex.props(s.count)}>{count > 9 ? '9+' : count}</span>}
     </button>
@@ -146,13 +148,13 @@ export function IconButton({ label, icon, filled, count = 0, size = 21, style, .
 export const iconLink = s.icon;
 export const Count = ({ n }: { n: number }) => (n > 0 ? <span aria-hidden {...stylex.props(s.count)}>{n > 9 ? '9+' : n}</span> : null);
 
-type Face = Pick<Person, 'name' | 'tone' | 'photo'> & { online?: boolean };
+export type Face = Pick<Person, 'name' | 'tone' | 'photo'> & { online?: boolean };
 export function Avatar({ who, size = 40, square, presence }: { who: Face; size?: number; square?: boolean; presence?: boolean }) {
-  const look = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size));
+  const look = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo);
   return (
     <span {...stylex.props(s.avatarBox)}>
-      {who.photo ? <img src={who.photo} alt="" {...look} /> : <span aria-hidden {...look}>{initials(who.name)}</span>}
-      {presence && who.online && <span title="Online" {...stylex.props(s.dot)} />}
+      {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden {...look}>{initials(who.name)}</span>}
+      {presence && who.online && <span title={t('Online')} {...stylex.props(s.dot)} />}
     </span>
   );
 }
@@ -172,10 +174,12 @@ export function Field({ label, hint, style, ...rest }: { label: string; hint?: s
     </label>
   );
 }
-export function Area({ label, ...rest }: { label: string } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'style'>) {
-  return <label {...stylex.props(s.field)}>{label}<textarea {...rest} {...stylex.props(s.input, s.area)} /></label>;
+export function Area({ label, hint, ...rest }: { label: string; hint?: string } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'style'>) {
+  return <label {...stylex.props(s.field)}>{label}<textarea {...rest} {...stylex.props(s.input, s.area)} />{hint && <span {...stylex.props(s.hint)}>{hint}</span>}</label>;
 }
 export const inputStyle = s.input;
+export const fieldStyle = s.field;
+export const FACE_TONES = FACES;
 
 export function Segments<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string, LucideIcon?][]; onChange: (v: T) => void }) {
   return (
@@ -205,8 +209,8 @@ export const hideOnPhone = s.hideOnPhone;
 export function Swatches({ label, value, onChange, soft }: { label: string; value: number; onChange: (tone: number) => void; soft?: boolean }) {
   return (
     <div role="group" aria-label={label} {...stylex.props(s.swatches)}>
-      {(soft ? FACES : PAPERS).map((t, i) => (
-        <button key={i} type="button" aria-label={TONE_NAMES[i]} aria-pressed={i === value} onClick={() => onChange(i)} {...stylex.props(s.swatch)}><span {...stylex.props(s.chip, t, i === value && s.chipOn)} /></button>
+      {(soft ? FACES : PAPERS).map((tone, i) => (
+        <button key={i} type="button" aria-label={t(TONE_NAMES[i]!)} aria-pressed={i === value} onClick={() => onChange(i)} {...stylex.props(s.swatch)}><span {...stylex.props(s.chip, tone, i === value && s.chipOn)} /></button>
       ))}
     </div>
   );

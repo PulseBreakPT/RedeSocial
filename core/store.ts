@@ -1,0 +1,90 @@
+// Tabelas em memória com índices. Cada escrita é comunicada para fora, onde fica guardada:
+// no navegador em IndexedDB, no servidor em SQLite ou Postgres.
+import type * as T from './types';
+
+type Keys = string | string[] | undefined;
+export type Wrote = (table: string, id: string, row: unknown | null) => void;
+
+export class Table<R extends { id: string }, I extends string = never> {
+  private rows = new Map<string, R>();
+  private maps = new Map<string, Map<string, Set<string>>>();
+  private keys = new Map<string, Map<string, string[]>>();
+  constructor(readonly name: string, private indexes: Record<I, (r: R) => Keys>, private wrote: Wrote) { for (const k in indexes) this.maps.set(k, new Map()); }
+
+  get(id: string | undefined): R | undefined { return id === undefined ? undefined : this.rows.get(id); }
+  has(id: string) { return this.rows.has(id); }
+  all(): R[] { return [...this.rows.values()]; }
+  get size() { return this.rows.size; }
+  by(index: I, key: string): R[] { const s = this.maps.get(index)!.get(key); return s ? [...s].map((id) => this.rows.get(id)!) : []; }
+  count(index: I, key: string) { return this.maps.get(index)!.get(key)?.size ?? 0; }
+
+  put(row: R): R { this.load(row); this.wrote(this.name, row.id, row); return row; }
+  patch(id: string, change: Partial<R>): R { return this.put({ ...this.rows.get(id)!, ...change }); }
+  del(id: string) { if (this.rows.has(id)) { this.forget(id); this.wrote(this.name, id, null); } }
+  /** Entra sem avisar: usado ao arrancar e quando a mudança já vem guardada de outro separador. */
+  load(row: R) {
+    this.forget(row.id);
+    this.rows.set(row.id, row);
+    const mine = new Map<string, string[]>();
+    for (const k in this.indexes) {
+      const v = this.indexes[k](row), list = v === undefined ? [] : Array.isArray(v) ? v : [v], map = this.maps.get(k)!;
+      for (const key of list) { let s = map.get(key); if (!s) map.set(key, s = new Set()); s.add(row.id); }
+      mine.set(k, list);
+    }
+    this.keys.set(row.id, mine);
+  }
+  forget(id: string) {
+    for (const [k, list] of this.keys.get(id) ?? []) for (const key of list) { const map = this.maps.get(k)!, s = map.get(key); s?.delete(id); if (s && !s.size) map.delete(key); }
+    this.keys.delete(id);
+    this.rows.delete(id);
+  }
+}
+
+export function createDb(wrote: Wrote = () => {}) {
+  const t = <R extends { id: string }, I extends string = never>(name: string, indexes = {} as Record<I, (r: R) => Keys>) => new Table<R, I>(name, indexes, wrote);
+  return {
+    users: t<T.UserRow, 'handle'>('users', { handle: (r) => r.handle }),
+    edges: t<T.EdgeRow, 'from' | 'to'>('edges', { from: (r) => `${r.kind}:${r.from}`, to: (r) => `${r.kind}:${r.to}` }),
+    lists: t<T.ListRow, 'user'>('lists', { user: (r) => r.user }),
+    media: t<T.MediaRow, 'owner'>('media', { owner: (r) => r.owner }),
+    posts: t<T.PostRow, 'author' | 'group' | 'repost' | 'quote' | 'status' | 'tagged'>('posts', { author: (r) => [r.author, ...r.co], group: (r) => r.group, repost: (r) => r.repost, quote: (r) => r.quote, status: (r) => (r.status === 'publicado' ? undefined : r.status), tagged: (r) => r.tagged }),
+    comments: t<T.CommentRow, 'post' | 'author'>('comments', { post: (r) => r.post, author: (r) => r.author }),
+    reactions: t<T.ReactionRow, 'target' | 'user'>('reactions', { target: (r) => r.target, user: (r) => r.user }),
+    votes: t<T.VoteRow, 'target'>('votes', { target: (r) => r.target }),
+    saves: t<T.SaveRow, 'user' | 'post'>('saves', { user: (r) => r.user, post: (r) => r.post }),
+    boxes: t<T.BoxRow, 'user'>('boxes', { user: (r) => [r.user, ...r.shared] }),
+    views: t<T.ViewRow, 'post' | 'user'>('views', { post: (r) => r.post, user: (r) => r.user }),
+    hides: t<T.HideRow, 'user'>('hides', { user: (r) => r.user }),
+    signals: t<T.SignalRow>('signals'),
+    stories: t<T.StoryRow, 'author'>('stories', { author: (r) => r.author }),
+    storyViews: t<T.StoryViewRow, 'story' | 'user'>('storyViews', { story: (r) => r.story, user: (r) => r.user }),
+    highlights: t<T.HighlightRow, 'user'>('highlights', { user: (r) => r.user }),
+    chats: t<T.ChatRow, 'group' | 'invite'>('chats', { group: (r) => r.group, invite: (r) => r.invite }),
+    chatMembers: t<T.ChatMemberRow, 'chat' | 'user'>('chatMembers', { chat: (r) => r.chat, user: (r) => r.user }),
+    messages: t<T.MessageRow, 'chat' | 'due' | 'until'>('messages', { chat: (r) => r.chat, due: (r) => (r.due ? 'sim' : undefined), until: (r) => (r.until ? 'sim' : undefined) }),
+    groups: t<T.GroupRow>('groups'),
+    members: t<T.MemberRow, 'group' | 'user'>('members', { group: (r) => `${r.state}:${r.group}`, user: (r) => `${r.state}:${r.user}` }),
+    events: t<T.EventRow, 'group' | 'host'>('events', { group: (r) => r.group, host: (r) => r.host }),
+    rsvps: t<T.RsvpRow, 'event' | 'user'>('rsvps', { event: (r) => r.event, user: (r) => r.user }),
+    rooms: t<T.RoomRow, 'live' | 'chat'>('rooms', { live: (r) => (r.ended ? undefined : 'sim'), chat: (r) => (r.ended ? undefined : r.chat) }),
+    roomMembers: t<T.RoomMemberRow, 'room' | 'user'>('roomMembers', { room: (r) => r.room, user: (r) => r.user }),
+    roomLines: t<T.RoomLineRow, 'room'>('roomLines', { room: (r) => r.room }),
+    notices: t<T.NoticeRow, 'user' | 'key'>('notices', { user: (r) => r.user, key: (r) => `${r.user}:${r.key}` }),
+    reports: t<T.ReportRow, 'state' | 'target' | 'by' | 'owner'>('reports', { state: (r) => r.state, target: (r) => r.target, by: (r) => r.by, owner: (r) => r.owner }),
+    appeals: t<T.AppealRow, 'user' | 'report' | 'state'>('appeals', { user: (r) => r.user, report: (r) => r.report, state: (r) => r.state }),
+    notes: t<T.NoteRow, 'post'>('notes', { post: (r) => r.post }),
+    guards: t<T.GuardRow, 'child' | 'parent'>('guards', { child: (r) => r.child, parent: (r) => r.parent }),
+    usage: t<T.UsageRow, 'user'>('usage', { user: (r) => r.user }),
+    audit: t<T.AuditRow>('audit'),
+    ledger: t<T.LedgerRow, 'account' | 'ref'>('ledger', { account: (r) => [r.from, r.to], ref: (r) => r.ref }),
+    plans: t<T.PlanRow>('plans'),
+    subs: t<T.SubRow, 'user' | 'creator'>('subs', { user: (r) => r.user, creator: (r) => r.creator }),
+    unlocks: t<T.UnlockRow, 'post'>('unlocks', { post: (r) => r.post }),
+    listings: t<T.ListingRow, 'seller'>('listings', { seller: (r) => r.seller }),
+    orders: t<T.OrderRow, 'buyer' | 'seller' | 'listing'>('orders', { buyer: (r) => r.buyer, seller: (r) => r.seller, listing: (r) => r.listing }),
+    ads: t<T.AdRow, 'owner' | 'post'>('ads', { owner: (r) => r.owner, post: (r) => r.post }),
+    payouts: t<T.PayoutRow, 'user'>('payouts', { user: (r) => r.user }),
+  };
+}
+export type Db = ReturnType<typeof createDb>;
+export const tableOf = (db: Db, name: string) => (db as unknown as Record<string, Table<{ id: string }>>)[name];

@@ -1,0 +1,90 @@
+import * as stylex from '@stylexjs/stylex';
+import { CornerDownRight, EyeOff, Flag, Heart, ImagePlus, Mic, PenLine, Pin, SendHorizontal, Square, Trash2, UserRoundX, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { Comment, MediaUse, Post } from '../../core/types';
+import { fire, useDo, useGet, useMe } from '../api/queries';
+import { t } from '../lib/i18n';
+import { camera, canRecord, pick, record, send, use } from '../lib/media';
+import { ago, firstName, plural, span } from '../lib/util';
+import { bp, c } from '../theme/tokens.stylex';
+import { ask } from '../ui/ask';
+import { Avatar, Button, Go, Icon, IconButton } from '../ui/controls';
+import { Chips, Line, Menu, Tag, Text } from '../ui/kit';
+import { Audio, Photo, Video } from '../ui/media';
+import { Rich } from '../ui/Rich';
+import { toast } from '../ui/toast';
+import { Write, type WriteRef } from '../ui/Write';
+import { openReactors, Verified } from './PostCard';
+import { openReport } from './Report';
+
+const PAD = { default: 24, [bp.phone]: 16 } as const;
+const s = stylex.create({
+  box: { display: 'grid', gap: 14, paddingInline: PAD, paddingBlock: '14px 18px', borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
+  comment: { display: 'flex', gap: 10 }, body: { flexGrow: 1 }, line: { display: 'flex', alignItems: 'center' },
+  bubble: { width: 'fit-content', maxWidth: '100%', paddingBlock: 8, paddingInline: 13, borderRadius: 14, backgroundColor: c.hover, fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }, faint: { opacity: 0.6 },
+  name: { fontSize: 13, fontWeight: 700 }, meta: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 14px', paddingInline: 13, color: c.muted, fontSize: 13 },
+  small: { display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: { default: 28, '@media (pointer: coarse)': 36 }, fontWeight: 650, color: { default: c.muted, ':hover': c.ink } }, on: { color: { default: c.like, ':hover': c.like } },
+  replies: { display: 'grid', gap: 12, marginTop: 10, paddingLeft: { default: 14, [bp.phone]: 4 } }, media: { width: 'min(320px, 100%)', marginTop: 6, borderRadius: 12, overflow: 'hidden' }, thumb: { position: 'relative', width: 96, height: 96, borderRadius: 12, overflow: 'hidden' }, drop: { position: 'absolute', top: 4, right: 4, width: 28, height: 28, backgroundColor: { default: '#1f1b1cd9', ':hover': '#1f1b1c' }, color: '#ffffff' },
+  form: { display: 'flex', alignItems: 'end', gap: 4 }, input: { borderRadius: 22, minHeight: 44, backgroundColor: c.inset, borderColor: { default: 'transparent', ':hover': c.field, ':focus-visible': c.link }, paddingBlock: 10 }, formAvatar: { marginRight: 6, alignSelf: 'start' },
+});
+
+const Media = ({ m }: { m: MediaUse }) => <div {...stylex.props(s.media)}>{m.kind === 'audio' ? <Audio m={m} /> : m.kind === 'video' ? <Video m={m} /> : <Photo id={m.id} alt={m.alt} />}</div>;
+
+function One({ item, post, onReply }: { item: Comment; post: Post; onReply: (to: Comment) => void }) {
+  const me = useMe(), [mine, setMine] = useState<{ on: boolean; likes: number }>(), [editing, setEditing] = useState<string>(), [show, setShow] = useState(!item.hidden), [all, setAll] = useState(false), on = mine?.on ?? !!item.mine, likes = mine?.likes ?? item.likes;
+  const edit = useDo('editComment', { done: () => setEditing(undefined) }), del = useDo('deleteComment', { ok: t('Comentário apagado.') }), set = useDo('setComment'), block = useDo('block', { ok: t('Bloqueado.'), also: ['posts'] });
+  useEffect(() => setMine(undefined), [item.mine, item.likes]);
+  const like = () => { setMine({ on: !on, likes: likes + (on ? -1 : 1) }); fire('react', { id: item.id, ...(!on && { kind: 'gosto' as const }) }); }, own = item.author.id === me.id, shown = all ? item.replies : item.replies.slice(0, 2);
+  if (!show) return <div {...stylex.props(s.comment)}><Button small variant="text" icon={EyeOff} onClick={() => setShow(true)}>{t('Comentário escondido. Mostrar')}</Button></div>;
+  return (
+    <div {...stylex.props(s.comment)}>
+      <Go to={`/perfil/${item.author.handle}`} aria-hidden tabIndex={-1}><Avatar who={item.author} size={item.parent ? 28 : 36} /></Go>
+      <div {...stylex.props(s.body)}>
+        {editing !== undefined ? (
+          <form onSubmit={(e) => { e.preventDefault(); edit.mutate({ id: item.id, text: editing }); }} {...stylex.props(s.form)}><Write label={t('Editar comentário')} value={editing} onChange={setEditing} onSend={() => edit.mutate({ id: item.id, text: editing })} style={s.input} autoFocus /><Button small type="submit" variant="primary" disabled={!editing.trim()}>{t('Guardar')}</Button><IconButton label={t('Cancelar')} icon={X} onClick={() => setEditing(undefined)} /></form>
+        ) : (
+          <div {...stylex.props(s.line)}><div {...stylex.props(s.bubble, item.hidden && s.faint)}><Go to={`/perfil/${item.author.handle}`} style={s.name}>{item.author.name}</Go><Verified on={item.author.verified} />{item.author.id === post.author.id && <> <Tag>{t('Autor')}</Tag></>}{item.text && <p><Rich text={item.text} /></p>}</div>
+            <Menu label={t('Opções do comentário')} size={18} items={[
+              own && { label: t('Editar'), icon: PenLine, run: () => setEditing(item.text) }, item.canPin && !item.parent && { label: item.pinned ? t('Soltar') : t('Fixar'), icon: Pin, run: () => set.mutate({ id: item.id, pinned: !item.pinned }) },
+              item.canPin && !own && { label: item.hidden ? t('Mostrar a todos') : t('Esconder'), note: item.hidden ? undefined : t('Só tu e quem comentou o veem'), icon: EyeOff, run: () => set.mutate({ id: item.id, hidden: !item.hidden }) },
+              item.likes > 0 && { label: t('Ver quem gostou'), icon: Heart, run: () => openReactors(item.id) }, !own && { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('comentario', item.id) },
+              !own && post.author.id === me.id && { label: t('Bloquear {name}', { name: firstName(item.author.name) }), icon: UserRoundX, danger: true, run: async () => { if (await ask({ title: t('Bloquear {name}?', { name: item.author.name }), text: t('Deixam de se ver um ao outro em todo o lado.'), yes: t('Bloquear'), danger: true })) block.mutate({ who: item.author.id, on: true }); } },
+              item.canDelete && { label: t('Apagar'), icon: Trash2, danger: true, run: async () => { if (await ask({ title: t('Apagar comentário?'), text: item.replies.length ? t('As respostas também desaparecem.') : undefined, yes: t('Apagar'), danger: true })) del.mutate({ id: item.id }); } },
+            ]} /></div>
+        )}
+        {item.media && <Media m={item.media} />}
+        <div {...stylex.props(s.meta)}><span>{ago(item.at)}{item.edited && ` · ${t('editado')}`}</span><button type="button" aria-pressed={on} onClick={like} {...stylex.props(s.small, on && s.on)}><Icon as={Heart} size={15} filled={on} />{likes || t('Gosto')}</button>{post.canComment && <button type="button" onClick={() => onReply(item)} {...stylex.props(s.small)}>{t('Responder')}</button>}{item.pinned && <span {...stylex.props(s.small)}><Icon as={Pin} size={13} />{t('Fixado')}</span>}</div>
+        {item.replies.length > 0 && <div {...stylex.props(s.replies)}>{shown.map((r) => <One key={r.id} item={r} post={post} onReply={onReply} />)}{item.replies.length > shown.length && <button type="button" onClick={() => setAll(true)} {...stylex.props(s.small)}><Icon as={CornerDownRight} size={15} />{t('Ver mais {n}', { n: plural(item.replies.length - shown.length, 'resposta', 'respostas') })}</button>}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Comments({ post, focus }: { post: Post; focus?: boolean }) {
+  const me = useMe(), [sort, setSort] = useState<'melhores' | 'recentes'>('melhores'), { data, error } = useGet('getComments', { post: post.id, sort }), [text, setText] = useState(''), [to, setTo] = useState<Comment>(), [media, setMedia] = useState<MediaUse>(), [busy, setBusy] = useState(false), field = useRef<WriteRef>(null), [rec, setRec] = useState<{ stop: () => void; at: number }>(), [secs, setSecs] = useState(0);
+  const add = useDo('comment', { done: () => { setText(''); setTo(undefined); setMedia(undefined); } }), list = data ?? post.top;
+  useEffect(() => { if (focus) field.current?.focus(); }, [focus]);
+  useEffect(() => { if (!rec) return; const k = setInterval(() => setSecs(Math.round((Date.now() - rec.at) / 1000)), 500); return () => clearInterval(k); }, [rec]);
+  const submit = () => { if ((text.trim() || media) && !add.isPending) add.mutate({ post: post.id, text: text.trim(), ...(to && { parent: to.id }), ...(media && { media }) }); };
+  const attach = async (f?: File) => { if (!f) return; setBusy(true); try { setMedia(use(await send(f))); field.current?.focus(); } catch (e) { toast((e as Error).message); } finally { setBusy(false); } };
+  const talk = async () => { if (rec) return rec.stop(); try { const stream = await camera({ audio: true }), r = record(stream, 'audio'); setSecs(0); setRec({ at: Date.now(), stop: () => { setRec(undefined); void r.stop().then((f) => { stream.getTracks().forEach((k) => k.stop()); void attach(f); }); } }); } catch (e) { toast((e as Error).message); } };
+  return (
+    <div {...stylex.props(s.box)}>
+      {post.canComment ? (
+        <>
+          {to && <Line gap={6}><Text as="span" kind="small">{t('A responder a {name}', { name: to.author.name })}</Text><IconButton label={t('Cancelar resposta')} icon={X} size={16} onClick={() => setTo(undefined)} /></Line>}
+          {media && (media.kind === 'audio' ? <Line><Audio m={media} /><IconButton label={t('Retirar')} icon={X} onClick={() => setMedia(undefined)} /></Line> : <div {...stylex.props(s.thumb)}><Photo id={media.id} /><IconButton label={t('Retirar')} icon={X} size={16} style={s.drop} onClick={() => setMedia(undefined)} /></div>)}
+          <form onSubmit={(e) => { e.preventDefault(); submit(); }} {...stylex.props(s.form)}>
+            <span {...stylex.props(s.formAvatar)}><Avatar who={me} size={36} /></span>
+            <Write ref={field} label={t('Escreve um comentário')} value={text} onChange={setText} onSend={submit} maxLength={2000} style={s.input} />
+            {rec ? <Button small icon={Square} onClick={talk}>{span(secs)}</Button> : <>{!text && canRecord() && <IconButton label={t('Gravar comentário')} icon={Mic} disabled={busy} onClick={talk} />}<IconButton label={t('Juntar fotografia ou GIF')} icon={ImagePlus} disabled={busy} onClick={() => void pick('image/*').then((f) => attach(f[0]))} /></>}
+            {(text.trim() || media) && <IconButton label={t('Enviar comentário')} icon={SendHorizontal} type="submit" disabled={add.isPending} />}
+          </form>
+        </>
+      ) : <Text kind="muted">{t('Os comentários estão limitados nesta publicação.')}</Text>}
+      {error && <Text kind="muted">{error.message}</Text>}
+      {list.length > 2 && <Chips label={t('Ordenar comentários')} value={sort} onChange={setSort} options={[['melhores', t('Mais relevantes')], ['recentes', t('Mais recentes')]]} />}
+      {list.map((x) => <One key={x.id} item={x} post={post} onReply={(r) => { setTo(r.parent ? list.find((k) => k.id === r.parent) ?? r : r); if (r.parent) setText((v) => `@${r.author.handle} ${v}`); field.current?.focus(); }} />)}
+    </div>
+  );
+}

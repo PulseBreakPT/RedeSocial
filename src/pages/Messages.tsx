@@ -1,89 +1,72 @@
 import * as stylex from '@stylexjs/stylex';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, MessageCircle, MessagesSquare, Search } from 'lucide-react';
-import { useState } from 'react';
-import { useParams } from 'react-router';
-import { q } from '../api/queries';
-import type { Chat } from '../api/types';
-import { chatFace, chatStatus, Thread } from '../features/Thread';
+import { ArrowLeft, BellOff, Lock, Megaphone, MessageCircle, MessagesSquare, Phone, Pin, Search, SquarePen, Star, Video } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import type { Chat } from '../../core/types';
+import { useGet } from '../api/queries';
+import { call } from '../features/call-state';
+import { canCall, ChatInfo, newChat, openStarred, useChatMenu } from '../features/ChatInfo';
+import { chatFace, chatStatus, gistOf, isOpen, unlocked } from '../features/chat-lib';
+import { Unlock } from '../features/chat-tools';
+import { Thread } from '../features/Thread';
+import { typing } from '../layout/live';
 import { Page } from '../layout/Page';
+import { t } from '../lib/i18n';
 import { ago, firstName, fold } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
-import { Avatar, Card, Empty, Go, Icon, iconLink, inputStyle } from '../ui/controls';
+import { Avatar, Button, Card, Empty, Go, Icon, IconButton, iconLink, inputStyle } from '../ui/controls';
+import { Menu } from '../ui/kit';
+import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 
-type View = 'todas' | 'porler' | 'grupos';
+type View = 'todas' | 'porler' | 'grupos' | 'pedidos' | 'arquivo' | 'trancadas';
 const s = stylex.create({
-  inner: { minHeight: 0, display: 'flex', flexDirection: 'column', paddingBottom: { default: 24, [bp.compact]: 'calc(80px + env(safe-area-inset-bottom))' } },
-  innerThread: { paddingInline: { default: 40, [bp.phone]: 0 }, paddingTop: { default: 24, [bp.phone]: 0 }, paddingBottom: { default: 24, [bp.phone]: 0 } },
-  frame: { flexGrow: 1, flexBasis: 0, minHeight: 0, display: 'grid', gridTemplateColumns: { default: 'minmax(280px, 360px) minmax(0, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: 'minmax(0, 1fr)', overflow: 'hidden' },
-  list: { display: 'flex', flexDirection: 'column', minHeight: 0, borderRightWidth: { default: 1, [bp.compact]: 0 }, borderRightStyle: 'solid', borderRightColor: c.rule },
-  thread: { minHeight: 0 },
-  offCompact: { display: { default: null, [bp.compact]: 'none' } },
-  searchBox: { position: 'relative', padding: 14 },
-  search: { paddingRight: 42 },
-  searchIcon: { position: 'absolute', right: 28, top: 27, color: c.muted, pointerEvents: 'none' },
-  scroll: { overflowY: 'auto', flexGrow: 1, paddingInline: 8, paddingBottom: 8 },
-  row: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 72, paddingBlock: 10, paddingInline: 10, borderRadius: 12, backgroundColor: { default: 'transparent', ':hover': c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
-  on: { backgroundColor: { default: c.soft, ':hover': c.soft } },
-  live: { color: c.live, fontWeight: 600 },
-  fresh: { color: c.link, fontWeight: 650 },
-  body: { flexGrow: 1 },
-  line: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  name: { fontWeight: 650, fontSize: 15 },
-  bold: { fontWeight: 750, color: c.ink },
-  cut: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  sub: { color: c.muted, fontSize: 14 },
-  when: { flexShrink: 0, color: c.muted, fontSize: 12 },
-  unread: { flexShrink: 0, minWidth: 22, height: 22, paddingInline: 6, borderRadius: 11, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '22px', textAlign: 'center' },
-  head: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 68, paddingInline: { default: 20, [bp.phone]: 8 }, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule },
-  back: { display: { default: 'none', [bp.compact]: 'grid' } },
-  who: { lineHeight: 1.35 },
-  flat: { borderRadius: { default: 14, [bp.phone]: 0 } },
-  center: { display: { default: 'grid', [bp.compact]: 'none' }, alignContent: 'center' },
+  inner: { minHeight: 0, display: 'flex', flexDirection: 'column', paddingBottom: { default: 24, [bp.compact]: 'calc(80px + env(safe-area-inset-bottom))' } }, innerThread: { paddingInline: { default: 40, [bp.phone]: 0 }, paddingTop: { default: 24, [bp.phone]: 0 }, paddingBottom: { default: 24, [bp.phone]: 0 } },
+  frame: { flexGrow: 1, flexBasis: 0, minHeight: 0, display: 'grid', gridTemplateColumns: { default: 'minmax(280px, 360px) minmax(0, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: 'minmax(0, 1fr)', overflow: 'hidden' }, list: { display: 'flex', flexDirection: 'column', minHeight: 0, borderRightWidth: { default: 1, [bp.compact]: 0 }, borderRightStyle: 'solid', borderRightColor: c.rule }, thread: { minHeight: 0 }, offCompact: { display: { default: null, [bp.compact]: 'none' } },
+  searchBox: { position: 'relative', padding: 14 }, search: { paddingRight: 42 }, searchIcon: { position: 'absolute', right: 28, top: 27, color: c.muted, pointerEvents: 'none' }, scroll: { overflowY: 'auto', flexGrow: 1, paddingInline: 8, paddingBottom: 8, display: 'flex', flexDirection: 'column' },
+  row: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 72, paddingBlock: 10, paddingInline: 10, borderRadius: 12, flexGrow: 1, backgroundColor: { default: 'transparent', ':hover': c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 }, on: { backgroundColor: { default: c.soft, ':hover': c.soft } }, item: { display: 'flex', alignItems: 'center' }, live: { color: c.live, fontWeight: 600 }, fresh: { color: c.link, fontWeight: 650 }, body: { flexGrow: 1 }, line: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, name: { fontWeight: 650, fontSize: 15 }, bold: { fontWeight: 750, color: c.ink }, cut: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, sub: { color: c.muted, fontSize: 14 }, when: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, color: c.muted, fontSize: 12 },
+  unread: { flexShrink: 0, minWidth: 22, height: 22, paddingInline: 6, borderRadius: 11, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '22px', textAlign: 'center' }, hush: { backgroundColor: c.muted, color: c.paper }, flat: { borderRadius: { default: 14, [bp.phone]: 0 } }, center: { display: { default: 'grid', [bp.compact]: 'none' }, alignContent: 'center' },
 });
-
-function Row({ chat, on }: { chat: Chat; on: boolean }) {
-  const m = chat.last, from = m?.mine ? 'Tu: ' : chat.isGroup && m ? `${firstName(m.from.name)}: ` : '';
+const head = stylex.create({
+  box: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: { default: 8, [bp.phone]: 2 }, minHeight: 68, paddingInline: { default: 20, [bp.phone]: 6 }, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule }, back: { display: { default: 'none', [bp.compact]: 'grid' } }, who: { display: 'flex', alignItems: 'center', gap: 12, flexGrow: 1, textAlign: 'left', lineHeight: 1.35, borderRadius: 10, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
+});
+/** Topo de uma conversa em página inteira, também usado nos canais das comunidades. */
+export function ChatHead({ chat, back, extra }: { chat: Chat | undefined; back: string; extra?: ReactNode }) {
+  const menu = useChatMenu(chat), writing = typing.use()[chat?.id ?? ''], busy = !!writing || !!chat?.typing;
   return (
-    <li>
+    <header {...stylex.props(head.box)}>
+      <Go to={back} aria-label={t('Voltar às conversas')} style={[iconLink, head.back]}><Icon as={ArrowLeft} size={22} /></Go>
+      {chat && <><button type="button" aria-label={t('Detalhes de {name}', { name: chat.name })} onClick={() => show((close) => <ChatInfo id={chat.id} onClose={close} />)} {...stylex.props(head.who)}><Avatar who={chatFace(chat)} size={42} square={chat.isGroup} presence={!chat.isGroup} /><span {...stylex.props(s.body)}><strong {...stylex.props(s.name)}>{chat.name}</strong><span aria-live="polite" style={{ display: 'block' }} {...stylex.props(s.sub, (busy || (!chat.isGroup && !chat.secret && chat.people[0]?.online)) && s.live)}>{chatStatus(chat, writing?.who)}</span></span></button>
+        {extra}{canCall(chat) && (chat.room ? <Button small variant="primary" icon={Phone} onClick={() => call({ kind: 'chamada', chat: chat.id })}>{t('Entrar na chamada')}</Button> : <><IconButton label={t('Chamada de voz')} icon={Phone} onClick={() => call({ kind: 'chamada', chat: chat.id })} /><IconButton label={t('Videochamada')} icon={Video} onClick={() => call({ kind: 'chamada', chat: chat.id, video: true })} /></>)}<Menu label={t('Opções da conversa')} items={menu} /></>}
+    </header>
+  );
+}
+function Row({ chat, on }: { chat: Chat; on: boolean }) {
+  const m = chat.last, menu = useChatMenu(chat), writing = !!typing.use()[chat.id] || !!chat.typing, from = m && m.kind !== 'sistema' && !m.call ? m.mine ? t('Tu: ') : chat.isGroup ? `${firstName(m.from.name)}: ` : '' : '';
+  return (
+    <li {...stylex.props(s.item)}>
       <Go to={`/mensagens/${chat.id}`} aria-current={on ? 'page' : undefined} style={[s.row, on && s.on]}>
         <Avatar who={chatFace(chat)} size={48} square={chat.isGroup} presence={!chat.isGroup} />
         <span {...stylex.props(s.body)}>
-          <span {...stylex.props(s.line)}><strong {...stylex.props(s.name, s.cut)}>{chat.name}</strong>{m && <span {...stylex.props(s.when, chat.unread > 0 && s.fresh)}>{ago(m.at)}</span>}</span>
-          <span {...stylex.props(s.line)}><span {...stylex.props(s.sub, s.cut, chat.unread > 0 && s.bold, !!chat.typing && s.live)}>{chat.typing ? 'A escrever…' : `${from}${m?.text || (m?.photo ? 'Fotografia' : '')}`}</span>{chat.unread > 0 && <span aria-label={`${chat.unread} por ler`} {...stylex.props(s.unread)}>{chat.unread}</span>}</span>
+          <span {...stylex.props(s.line)}><strong {...stylex.props(s.name, s.cut)}>{chat.secret && <Lock size={13} style={{ display: 'inline', marginRight: 5 }} aria-label={t('Secreta')} />}{chat.kind === 'difusao' && <Megaphone size={13} style={{ display: 'inline', marginRight: 5 }} aria-label={t('Difusão')} />}{chat.name}</strong><span {...stylex.props(s.when, chat.unread > 0 && !chat.muted && s.fresh)}>{chat.muted && <Icon as={BellOff} size={13} />}{chat.pinned && <Icon as={Pin} size={13} />}{m && ago(m.at)}</span></span>
+          <span {...stylex.props(s.line)}><span {...stylex.props(s.sub, s.cut, chat.unread > 0 && s.bold, writing && s.live)}>{writing ? t('A escrever…') : m ? `${from}${t(gistOf(m))}` : t('Ainda sem mensagens')}</span>{chat.unread > 0 && <span aria-label={t('{n} por ler', { n: chat.unread })} {...stylex.props(s.unread, chat.muted && s.hush)}>{chat.mentioned ? '@' : chat.unread}</span>}</span>
         </span>
-      </Go>
+      </Go><Menu label={t('Opções de {name}', { name: chat.name })} items={menu} size={18} />
     </li>
   );
 }
-
 export default function Messages() {
-  const { id } = useParams(), { data: chats, error } = useQuery(q.chats);
-  const [view, setView] = useState<View>('todas'), [text, setText] = useState('');
-  const list = chats?.filter((x) => (view === 'porler' ? x.unread > 0 : view === 'grupos' ? x.isGroup : true) && fold(x.name).includes(fold(text)));
-  const unread = chats?.filter((x) => x.unread > 0).length ?? 0;
+  const { id } = useParams(), [params] = useSearchParams(), navigate = useNavigate(), { data: chats, error } = useGet('getChats'), [view, setView] = useState<View>('todas'), [text, setText] = useState(''), open = unlocked.use();
+  const main = chats?.filter((x) => !x.request && !x.archived && !x.locked), n = { porler: main?.filter((x) => x.unread > 0).length ?? 0, pedidos: chats?.filter((x) => x.request).length ?? 0, arquivo: chats?.filter((x) => x.archived && !x.locked).length ?? 0, trancadas: chats?.filter((x) => x.locked).length ?? 0 };
+  const list = (view === 'pedidos' ? chats?.filter((x) => x.request) : view === 'arquivo' ? chats?.filter((x) => x.archived && !x.locked) : view === 'trancadas' ? chats?.filter((x) => x.locked) : main?.filter((x) => (view === 'porler' ? x.unread > 0 : view === 'grupos' ? x.isGroup : true)))?.filter((x) => fold(`${x.name} ${x.people.map((p) => p.name).join(' ')}`).includes(fold(text))), gate = view === 'trancadas' && !isOpen(open);
   return (
-    <Page title="Mensagens" tabs={[{ id: 'todas', label: 'Todas', icon: MessagesSquare }, { id: 'porler', label: 'Por ler', count: unread }, { id: 'grupos', label: 'Grupos' }]} tab={view} onTab={setView}
-      hideHead={!!id} style={[s.inner, !!id && s.innerThread]}>
+    <Page title={t('Mensagens')} actions={<><IconButton label={t('Mensagens com estrela')} icon={Star} onClick={openStarred} /><Button variant="primary" icon={SquarePen} onClick={() => newChat((k) => void navigate(`/mensagens/${k}`))}>{t('Nova')}</Button></>} tabs={[{ id: 'todas', label: t('Todas'), icon: MessagesSquare }, { id: 'porler', label: t('Por ler'), count: n.porler }, { id: 'grupos', label: t('Grupos') }, ...(n.pedidos || view === 'pedidos' ? [{ id: 'pedidos' as const, label: t('Pedidos'), count: n.pedidos }] : []), ...(n.arquivo || view === 'arquivo' ? [{ id: 'arquivo' as const, label: t('Arquivo') }] : []), ...(n.trancadas || view === 'trancadas' ? [{ id: 'trancadas' as const, label: t('Trancadas'), icon: Lock }] : [])]} tab={view} onTab={(v: View) => setView(v)} hideHead={!!id} style={[s.inner, !!id && s.innerThread]}>
       <Card style={[s.frame, !!id && s.flat]}>
         <div {...stylex.props(s.list, !!id && s.offCompact)}>
-          <div {...stylex.props(s.searchBox)}><input type="search" aria-label="Procurar conversa" placeholder="Procurar conversa" value={text} onChange={(e) => setText(e.target.value)} {...stylex.props(inputStyle, s.search)} /><Icon as={Search} style={s.searchIcon} /></div>
-          <div {...stylex.props(s.scroll)}>
-            {error ? <Empty icon={MessageCircle} title="Não foi possível abrir">{error.message}</Empty> : !list ? <RowsSkeleton /> : list.length ? <ul>{list.map((x) => <Row key={x.id} chat={x} on={x.id === id} />)}</ul>
-              : <Empty icon={MessageCircle} title={text ? 'Nenhuma conversa com esse nome' : view === 'porler' ? 'Leste tudo' : 'Sem conversas'} />}
-          </div>
+          <div {...stylex.props(s.searchBox)}><input type="search" aria-label={t('Procurar conversa')} placeholder={t('Procurar conversa')} value={text} onChange={(e) => setText(e.target.value)} {...stylex.props(inputStyle, s.search)} /><Icon as={Search} style={s.searchIcon} /></div>
+          <div {...stylex.props(s.scroll)}>{error ? <Empty icon={MessageCircle} title={t('Não foi possível abrir')}>{error.message}</Empty> : !list ? <RowsSkeleton /> : gate ? <Unlock /> : list.length ? <ul>{list.map((x) => <Row key={x.id} chat={x} on={x.id === id} />)}</ul> : <Empty icon={MessageCircle} title={text ? t('Nenhuma conversa com esse nome') : view === 'porler' ? t('Leste tudo') : t('Sem conversas')} />}</div>
         </div>
-        <div {...stylex.props(s.thread, !id && s.center)}>
-          {id ? (
-            <Thread key={id} id={id} header={(chat) => (
-              <header {...stylex.props(s.head)}>
-                <Go to="/mensagens" aria-label="Voltar às conversas" style={[iconLink, s.back]}><Icon as={ArrowLeft} size={22} /></Go>
-                {chat && <><Avatar who={chatFace(chat)} size={42} square={chat.isGroup} presence={!chat.isGroup} /><div {...stylex.props(s.who)}>{chat.isGroup ? <strong {...stylex.props(s.name)}>{chat.name}</strong> : <Go to={`/perfil/${chat.id}`} style={s.name}>{chat.name}</Go>}<div aria-live="polite" {...stylex.props(s.sub, (!!chat.typing || (!chat.isGroup && chat.people[0]?.online)) && s.live)}>{chatStatus(chat)}</div></div></>}
-              </header>
-            )} />
-          ) : <Empty icon={MessagesSquare} title="Escolhe uma conversa">As tuas mensagens ficam guardadas neste navegador.</Empty>}
-        </div>
+        <div {...stylex.props(s.thread, !id && s.center)}>{id ? <Thread key={id} id={id} at={params.get('em')} header={(chat) => <ChatHead chat={chat} back="/mensagens" />} /> : <Empty icon={MessagesSquare} title={t('Escolhe uma conversa')}>{t('Ou começa uma nova.')}</Empty>}</div>
       </Card>
     </Page>
   );

@@ -1,0 +1,43 @@
+// Liga os acontecimentos que chegam do servidor ao que está no ecrã.
+import { useEffect } from 'react';
+import { backend, rpc, type Live } from '../api/backend';
+import { queryClient, setOnline, touch, useMe } from '../api/queries';
+import { ringing } from '../features/call-state';
+import { sounds } from '../lib/audio';
+import { store } from '../lib/store';
+import { absolute } from '../lib/util';
+import { toast } from '../ui/toast';
+
+const ears = new Set<(e: Live) => void>();
+export const onLive = (fn: (e: Live) => void) => { ears.add(fn); return () => { ears.delete(fn); }; };
+/** Publicações novas à espera no topo do feed. */
+export const fresh = store<string[]>([]);
+/** Quem está a escrever em cada conversa. */
+export const typing = store<Record<string, { who: string; until: number }>>({});
+
+const seeing = (path: string) => document.visibilityState === 'visible' && location.pathname.endsWith(path);
+function outside(title: string, body: string, href: string, tag: string) { if (document.visibilityState === 'visible' || typeof Notification === 'undefined' || Notification.permission !== 'granted') return; try { const n = new Notification(title, { body, tag, icon: absolute('/icon-192.png') }); n.onclick = () => { focus(); location.href = absolute(href); n.close(); }; } catch { /* em Android só o service worker mostra avisos */ } }
+
+export function useLive() {
+  const { settings, id } = useMe(), sound = settings.som;
+  useEffect(() => {
+    let was = true;
+    const on = (e: Live) => {
+      if (e.t === 'mudou') touch(...e.topics);
+      if (e.t === 'novo') fresh.set((l) => (l.includes(e.post) ? l : [...l, e.post]));
+      if (e.t === 'escreve') { typing.set((l) => ({ ...l, [e.chat]: { who: e.who, until: Date.now() + 5000 } })); setTimeout(() => typing.set((l) => { const { [e.chat]: x, ...rest } = l; return x && x.until <= Date.now() ? rest : l; }), 5100); }
+      if (e.t === 'mensagem') { typing.set(({ [e.chat]: _, ...rest }) => rest); touch('chats'); if (e.quiet || e.from === id) { ears.forEach((f) => f(e)); return; } if (sound) sounds.message(); if (!seeing(`/mensagens/${e.chat}`)) { toast(`${e.name}: ${e.text}`, { to: `/mensagens/${e.chat}` }); outside(e.name, e.text, `/mensagens/${e.chat}`, e.chat); } }
+      if (e.t === 'aviso') { touch('notices', 'people'); if (sound) sounds.notice(); toast(e.text, { to: e.href }); outside('Largo', e.text, e.href, e.notice); }
+      if (e.t === 'toca') ringing.set(e.room); if (e.t === 'parou' && ringing.get() === e.room) ringing.set(null);
+      if (e.t === 'saiu') location.reload();
+      ears.forEach((f) => f(e));
+    };
+    // Depois de uma falha de rede não se sabe o que se perdeu: refresca-se tudo o que está à vista.
+    const stop = backend().listen(on, (yes) => { setOnline(yes); if (yes && !was) void queryClient.invalidateQueries({ refetchType: 'active' }); was = yes; });
+    return stop;
+  }, [id, sound]);
+}
+
+/** Tempo de uso, contado só com a página à vista. */
+export const spent = store({ since: Date.now(), used: 0 });
+export function useUsage() { useEffect(() => { let last = Date.now(); const k = setInterval(() => { const now = Date.now(), secs = Math.min(120, Math.round((now - last) / 1000)); last = now; if (document.visibilityState !== 'visible' || !navigator.onLine) { if (secs >= 60) spent.set((s) => ({ ...s, since: now })); return; } void rpc('usage', { secs }).then((r) => spent.set((s) => ({ ...s, used: r.used })), () => {}); }, 60_000); return () => clearInterval(k); }, []); }
