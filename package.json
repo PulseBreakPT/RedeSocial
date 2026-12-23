@@ -10,6 +10,8 @@
     "dev": "vite",
     "build": "vite build && node scripts/spa-fallback.mjs",
     "preview": "vite preview",
+    "build:server": "VITE_API=1 vite build && node scripts/spa-fallback.mjs && esbuild server/main.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/main.mjs",
+    "start": "node dist-server/main.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "budget": "node scripts/budget.mjs",

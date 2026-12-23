@@ -205,8 +205,10 @@ export function Shell() {
 }
 
 function Workspace() {
-  useLive(); useUsage(); const { id: meId } = useMe(); useEffect(() => { void flushOutbox(meId); }, [meId]);
-  const count = useCounts(), navigate = useNavigate(), { pathname } = useLocation(), online = useOnline();
+  const navigate = useNavigate(); useLive(); useUsage(); const { id: meId } = useMe(); useEffect(() => { void flushOutbox(meId); }, [meId]);
+  // Atalho "Publicar" do ícone da aplicação, e o que outra aplicação partilha para aqui.
+  useEffect(() => { const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
+  const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
   const [menu, setMenu] = useState(false), composer = useComposer(), note = useToast(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use();
   const messages = pathname.startsWith('/mensagens'), fixed = messages || pathname.startsWith('/videos') || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname);
   const dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want));
