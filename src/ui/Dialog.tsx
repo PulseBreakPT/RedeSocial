@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { X } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease } from '../theme/tokens.stylex';
@@ -29,7 +29,8 @@ const s = stylex.create({
 
 /** Janela sobre a página. Usa <dialog>, que prende o foco e fecha com Esc. */
 export function Dialog({ title, onClose, children, foot, wide }: { title: string; onClose: () => void; children: ReactNode; foot?: ReactNode; wide?: boolean }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  // Por cima de uma história aberta, que é sempre escura, a janela também o é.
+  const ref = useRef<HTMLDialogElement>(null), [dark] = useState(() => !!document.querySelector('.h-ecra[open]'));
   useEffect(() => {
     const el = ref.current!;
     if (!el.open) el.showModal();
@@ -37,7 +38,7 @@ export function Dialog({ title, onClose, children, foot, wide }: { title: string
   }, []);
   // Fora da moldura, para não herdar as cores de grafite quando é aberta a partir dela.
   return createPortal(
-    <dialog ref={ref} aria-label={title} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) e.stopPropagation(); }} onPointerDown={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} {...stylex.props(s.dialog, wide && s.wide)}>
+    <dialog ref={ref} aria-label={title} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) e.stopPropagation(); }} onPointerDown={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} {...stylex.props(dark && deckTheme, s.dialog, wide && s.wide)}>
       <div {...stylex.props(s.frame)}>
         <header {...stylex.props(deckTheme, s.head)}>
           <h2 {...stylex.props(s.title)}>{title}</h2>
