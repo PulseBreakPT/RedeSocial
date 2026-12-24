@@ -61,10 +61,22 @@ export interface ViewRow { id: string; post: string; user: string; at: number; m
 export interface HideRow { id: string; user: string; target: string; at: number }
 export interface SignalRow { id: string; authors: Record<string, number>; topics: Record<string, number>; at: number }
 
-export type StickerKind = 'sondagem' | 'pergunta' | 'contagem' | 'link' | 'mencao' | 'local' | 'emoji';
-export interface Sticker { id: string; kind: StickerKind; text: string; options?: string[]; at?: number; url?: string; y: number }
+export const STICKERS = ['texto', 'sondagem', 'quiz', 'pergunta', 'resposta', 'escala', 'contagem', 'junta', 'link', 'mencao', 'local', 'tema', 'hora', 'musica', 'gif', 'foto', 'emoji'] as const;
+export type StickerKind = (typeof STICKERS)[number];
+/** Tudo o que se pousa numa história. `x` e `y` são o centro, de 0 a 1; as medidas contam-se pela largura da tela, para ficar igual em qualquer ecrã. */
+export interface Sticker {
+  id: string; kind: StickerKind; text: string; options?: string[]; at?: number; url?: string; y: number; x?: number; size?: number; turn?: number; /** Estilo, que muda a cada toque. */ skin?: number;
+  /** Quiz: a opção certa. Só se conhece depois de responder. */ right?: number; /** Escala: o que se arrasta. */ emoji?: string; /** Resposta partilhada: a pergunta. */ note?: string; gif?: Words; media?: MediaUse;
+  /** Junta o teu: o primeiro autocolante desta corrente. */ chain?: string;
+  font?: number; color?: string; back?: 0 | 1 | 2; align?: 'esquerda' | 'centro' | 'direita'; /** Entrada do texto. */ move?: number;
+}
+export const PENS = ['caneta', 'seta', 'marcador', 'neon', 'borracha', 'cheio'] as const;
+/** Um traço. Os pontos vão seguidos, x e y, em milésimos da largura da tela. Em «cheio», que pinta tudo, `w` é a opacidade. */
+export interface Stroke { pen: (typeof PENS)[number]; color: string; w: number; p: number[] }
+/** Onde a fotografia ou o vídeo ficou na tela. */
+export interface Frame { x: number; y: number; size: number; turn: number; flip?: boolean }
 export interface StoryRow {
-  id: string; author: string; at: number; until: number; text: string; tone: number; media?: MediaUse; stickers: Sticker[]; music?: string;
+  id: string; author: string; at: number; until: number; text: string; tone: number; media?: MediaUse; stickers: Sticker[]; music?: string; frame?: Frame; /** Cores por trás da fotografia, de cima para baixo. */ back?: string[]; ink?: Stroke[]; edited?: boolean;
   audience: 'publico' | 'amigos' | 'proximos'; once?: boolean; removed?: boolean; ai?: boolean;
 }
 export interface StoryViewRow { id: string; story: string; user: string; at: number; reaction?: Reaction; answers: Record<string, string> }
@@ -115,7 +127,7 @@ export interface NoticeRow {
 export type NoticeKind =
   | 'gosto' | 'comentario' | 'resposta' | 'gostoComentario' | 'mencao' | 'marcado' | 'republicou' | 'citou' | 'coautor' | 'amizade' | 'aceite' | 'seguidor'
   | 'grupoConvite' | 'grupoPedido' | 'grupoAceite' | 'grupoPublicou' | 'grupoPendente' | 'evento' | 'lembrete' | 'historia' | 'direto' | 'chamada'
-  | 'subscricao' | 'gorjeta' | 'compra' | 'encomenda' | 'moderacao' | 'recurso' | 'nota' | 'tutela' | 'memoria' | 'resumo' | 'nivel' | 'publicou' | 'aniversario' | 'parabens' | 'aceno' | 'dueto' | 'somUsado' | 'chamadaMarcada' | 'confianca' | 'memorial';
+  | 'subscricao' | 'gorjeta' | 'compra' | 'encomenda' | 'moderacao' | 'recurso' | 'nota' | 'tutela' | 'memoria' | 'resumo' | 'nivel' | 'publicou' | 'aniversario' | 'parabens' | 'aceno' | 'dueto' | 'somUsado' | 'chamadaMarcada' | 'confianca' | 'memorial' | 'juntou' | 'contagem';
 export interface WishRow { id: string; to: string; from: string; year: number; text: string; at: number }
 export interface Birthday { person: Person; /** MM-DD, sem ano. */ date: string; days: number; wished: boolean }
 export interface Wall { open: boolean; today: boolean; wishes: { id: string; person: Person; text: string; at: number; canDelete: boolean }[] }
@@ -169,12 +181,12 @@ export interface Sound { id: string; author: Person; original: boolean; uses: nu
 export interface Activity { id: string; at: number; post: Post | null; reaction?: Reaction; comment?: { id: string; text: string } }
 export interface GameView { kind: GameKind; players: Person[]; board: string; mine: boolean; seat?: 0 | 1; open: boolean; over: boolean; draw: boolean; winner?: 0 | 1; line: number[]; rounds: number[][]; picked: boolean[]; turn: 0 | 1 }
 export interface PlanView { at: number; video: boolean; title: string; going: Person[]; mine?: 'vou' | 'nao'; cancelled: boolean; canCancel: boolean; soon: boolean; over: boolean }
-export interface Story { id: string; at: number; until: number; text: string; tone: number; media?: MediaUse; stickers: (Sticker & { mine?: string; tally?: Record<string, number> })[]; music?: string; seen: boolean; mine?: Reaction; audience: StoryRow['audience']; once: boolean; views?: number; ai: boolean }
+export interface Story { id: string; at: number; until: number; text: string; tone: number; media?: MediaUse; frame?: Frame; back?: string[]; ink?: Stroke[]; /** Ainda se pode editar. */ fresh?: boolean; edited?: boolean; stickers: (Sticker & { mine?: string; tally?: Record<string, number>; /** Junta o teu: quem já juntou. */ faces?: Person[]; joined?: number })[]; music?: string; seen: boolean; mine?: Reaction; audience: StoryRow['audience']; once: boolean; views?: number; ai: boolean }
 export interface Reel { author: Person; stories: Story[]; seen: boolean; close: boolean }
 export type Delivery = 'agendada' | 'enviada' | 'entregue' | 'lida';
 export interface Message {
   id: string; from: Person; mine: boolean; at: number; kind: MessageKind; text: string; media: MediaUse[]; status: Delivery; readBy: string[]; edited: boolean; deleted: boolean; forwarded: boolean; starred: boolean; pinned: boolean;
-  reply?: { id: string; name: string; text: string }; reactions: { kind: Reaction; n: number; mine: boolean }[]; poll?: Post['poll']; place?: MessageRow['place']; post?: Post | null; story?: { id: string; text: string } | null; note?: string; until?: number; once?: 'fechada' | 'aberta'; call?: MessageRow['call']; system?: string; gif?: Words; game?: GameView; plan?: PlanView;
+  reply?: { id: string; name: string; text: string }; reactions: { kind: Reaction; n: number; mine: boolean }[]; poll?: Post['poll']; place?: MessageRow['place']; post?: Post | null; story?: { id: string; text: string; /** Quem escreveu enviou a sua própria história. */ sent: boolean } | null; note?: string; until?: number; once?: 'fechada' | 'aberta'; call?: MessageRow['call']; system?: string; gif?: Words; game?: GameView; plan?: PlanView;
 }
 export interface Chat {
   id: string; kind: ChatKind; name: string; about?: string; people: Person[]; isGroup: boolean; group?: string; photo?: string; tone: number; last?: Message; unread: number; mentioned: boolean; typing?: Person; muted: boolean; pinned: boolean; archived: boolean; locked: boolean; request: boolean;

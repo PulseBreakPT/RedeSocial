@@ -25,9 +25,11 @@ const row = (name, size, limit) => {
 };
 
 row('JS de arranque', [...initial].reduce((t, f) => t + kb(f), 0), LIMITS.arranque);
-const css = new Set(Object.values(manifest).flatMap((m) => m.css ?? []));
-row('CSS total', [...css].reduce((t, f) => t + kb(f), 0), LIMITS.css);
+// O CSS que chega com o arranque. O que se descarrega depois, com uma página ou uma função, conta para o limite dela.
+const css = new Set(entry.css ?? []);
+row('CSS de arranque', [...css].reduce((t, f) => t + kb(f), 0), LIMITS.css);
+const late = (m, seen = new Set()) => { if (!initial.has(m.file) && !seen.has(m)) { seen.add(m); (m.imports ?? []).forEach((k) => late(manifest[k], seen)); } return seen; };
 for (const [key, m] of Object.entries(manifest)) {
-  if (m.isDynamicEntry && !initial.has(m.file)) row(key.replace('src/pages/', 'página '), kb(m.file), DEMO.has(key) ? LIMITS.demo : LIMITS.pagina);
+  if (m.isDynamicEntry && !initial.has(m.file)) row(key.replace('src/pages/', 'página '), kb(m.file) + [...new Set([...late(m)].flatMap((x) => x.css ?? []))].filter((f) => !css.has(f)).reduce((t, f) => t + kb(f), 0), DEMO.has(key) ? LIMITS.demo : LIMITS.pagina);
 }
 process.exit(failed ? 1 : 0);

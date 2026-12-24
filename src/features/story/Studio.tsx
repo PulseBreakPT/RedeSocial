@@ -1,0 +1,192 @@
+// Criar uma história: câmara, tela com gestos, ferramentas e partilha. As medidas são sempre uma parte da largura da tela.
+import { ArrowRight, Copy, Ellipsis, Layers, Music, Palette, PenLine, Pencil, ScanText, SmilePlus, Sparkles, Star, Trash2, Type, Volume2, VolumeX, WandSparkles, X } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
+import type { Frame, MediaUse, Story, StickerKind, Stroke } from '../../../core/types';
+import { rpc, type In } from '../../api/backend';
+import { useDo, useGet, useMe } from '../../api/queries';
+import { playTrack, setMuted, useMuted } from '../../lib/audio';
+import { t } from '../../lib/i18n';
+import { FILTERS, pick, send, use } from '../../lib/media';
+import { firstName, fold } from '../../lib/util';
+import { Avatar, Icon } from '../../ui/controls';
+import { Menu } from '../../ui/kit';
+import { Photo } from '../../ui/media';
+import { toast } from '../../ui/toast';
+import { pickGif } from '../GifPick';
+import { editMedia } from '../MediaEditor';
+import type { Shot } from './Camera';
+import { firstFrame, placeOf, SKINS } from './looks';
+import { Piece, type Shown } from './Piece';
+import { Scene } from './Scene';
+import { DrawTool, Dropper, Sheet, TextTool } from './Tools';
+import { KINDS, MusicSheet, StickerTool, Tray } from './Tray';
+
+const Camera = lazy(() => import('./Camera'));
+export interface StudioStart { link?: string; edit?: Story; join?: { chain: string; text: string }; answer?: { q: string; a: string } }
+type Audience = Story['audience'];
+interface Work { items: Shown[]; ink: Stroke[]; media?: MediaUse | undefined; frame?: Frame | undefined; back?: string[] | undefined; tone: number; music: string; once: boolean; ai: boolean }
+type Tool = 'texto' | 'forma' | 'desenho' | 'gaveta' | 'musica' | 'filtros' | 'partilha' | 'sair' | undefined;
+const EMPTY: Work = { items: [], ink: [], tone: 0, music: '', once: false, ai: false }, MAX = 24, FORMS = new Set<StickerKind>(['sondagem', 'quiz', 'pergunta', 'resposta', 'escala', 'contagem', 'junta', 'link', 'mencao', 'local', 'tema']), CHIPS = new Set<StickerKind>(['link', 'mencao', 'local', 'tema', 'hora', 'foto', 'musica']);
+let count = 0; const nid = () => `n${++count}`, clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const centre = (l: { x: number; y: number }[]) => ({ x: l.reduce((n, p) => n + p.x, 0) / l.length, y: l.reduce((n, p) => n + p.y, 0) / l.length });
+const draftKey = (me: string) => `largo:historia:${me}`;
+const readDraft = (me: string): Work | undefined => { try { const d = JSON.parse(localStorage.getItem(draftKey(me)) ?? 'null') as { at: number; work: Work } | null; return d && Date.now() - d.at < 7 * 864e5 ? d.work : undefined; } catch { return undefined; } };
+/** Uma história publicada, ou das antigas, passa a peças soltas. */
+const fromStory = (s: Story): Work => ({ ...EMPTY, tone: s.tone, music: s.music ?? '', once: s.once, ai: s.ai, ink: s.ink ?? [], media: s.media, frame: s.frame ?? (s.media && firstFrame(s.media)), back: s.back, items: [...(s.text ? [{ id: nid(), kind: 'texto' as const, text: s.text, x: 0.5, y: s.media ? 0.78 : 0.5, size: s.media ? 1.5 : 2.2 }] : []), ...s.stickers.map((k) => (k.x === undefined ? { ...k, x: 0.5, y: clamp((20 + k.y * 58) / 100, 0.1, 0.9) } : k))] });
+/** Duas cores médias da imagem, a de cima e a de baixo, para o que fica à volta dela. */
+async function shades(shot: Pick<Shot, 'file'>): Promise<string[] | undefined> {
+  try {
+    let el: ImageBitmap | HTMLVideoElement; if (shot.file.type.startsWith('video/')) { const v = document.createElement('video'), url = URL.createObjectURL(shot.file); v.muted = true; v.preload = 'auto'; await new Promise<void>((ok, no) => { v.onloadeddata = () => ok(); v.onerror = () => no(new Error()); setTimeout(() => no(new Error()), 4000); v.src = url; }); el = v; setTimeout(() => URL.revokeObjectURL(url), 5000); } else el = await createImageBitmap(shot.file, { resizeWidth: 24, resizeHeight: 24 });
+    const cv = document.createElement('canvas'); cv.width = 1; cv.height = 2; const c = cv.getContext('2d')!; c.imageSmoothingQuality = 'high'; c.drawImage(el, 0, 0, 1, 2); const d = c.getImageData(0, 0, 1, 2).data; return [0, 4].map((i) => `#${[0, 1, 2].map((j) => Math.round(d[i + j]! * 0.72).toString(16).padStart(2, '0')).join('')}`);
+  } catch { return undefined; }
+}
+
+export function Studio({ link, edit, join, answer, onClose }: StudioStart & { onClose: () => void }) {
+  const me = useMe(), author = { name: me.name, floor: me.floor }, dialog = useRef<HTMLDialogElement>(null), tela = useRef<HTMLDivElement>(null), muted = useMuted();
+  const [work, setWork] = useState<Work>(() => (edit ? fromStory(edit) : { ...EMPTY, tone: me.tone, items: link ? [{ id: nid(), kind: 'link', text: t('Ver publicação'), url: link, x: 0.5, y: 0.62, size: 1 }] : join ? [{ id: nid(), kind: 'junta', text: join.text, chain: join.chain, x: 0.5, y: 0.7, size: 1 }] : answer ? [{ id: nid(), kind: 'resposta', text: answer.a, note: answer.q, x: 0.5, y: 0.45, size: 1.15 }] : [] }));
+  const [stage, setStage] = useState<'camara' | 'tela'>(link || edit || answer ? 'tela' : 'camara'), [tool, setTool] = useState<Tool>(), [form, setForm] = useState<{ k: Shown; isNew: boolean }>(), [sel, setSel] = useState(''), [drop, setDrop] = useState<{ then: (c?: string) => void }>(), [drag, setDrag] = useState<{ id: string; trash: boolean; x: boolean; y: boolean; turn: boolean }>(), [audience, setAudience] = useState<Audience>(edit?.audience ?? (me.settings.privado ? 'amigos' : 'publico')), [to, setTo] = useState<string[]>([]), [busy, setBusy] = useState(false), [part, setPart] = useState<Record<string, number>>({}), [error, setError] = useState(''), [draft] = useState(() => (edit || link || join || answer ? undefined : readDraft(me.id))), [hint, setHint] = useState('');
+  const { items, ink, media, frame, back, tone, music, once, ai } = work, set = (x: Partial<Work>) => setWork((o) => ({ ...o, ...x })), put = (id: string, x: Partial<Shown>) => setWork((o) => ({ ...o, items: o.items.map((k) => (k.id === id ? { ...k, ...x } : k)) })), now = useRef(work); now.current = work;
+  const old = useRef(new Set(edit?.stickers.map((k) => k.id))), jobs = useRef(new Map<string, Promise<MediaUse>>()), dirty = !!(items.length || ink.length || media), picked = items.find((k) => k.id === sel), loading = Object.values(part).filter((p) => p < 1), full = items.length >= MAX;
+  const add = useDo('addStory', { quiet: true }), fix = useDo('editStory', { quiet: true });
+  useEffect(() => { dialog.current?.showModal(); const m = jobs.current; return () => { for (const url of m.keys()) setTimeout(() => URL.revokeObjectURL(url), 30_000); }; }, []);
+  useEffect(() => { if (!hint) return; const k = setTimeout(() => setHint(''), 1100); return () => clearTimeout(k); }, [hint]);
+  useEffect(() => { if (!music || muted || stage !== 'tela') return; return playTrack(music); }, [music, muted, stage]);
+
+  // ---------- ficheiros: vê-se logo, e o envio corre por trás ----------
+  const upload = (file: File) => { const url = URL.createObjectURL(file), job = send(file, { onProgress: (p) => setPart((o) => ({ ...o, [url]: p })) }).then((m) => { setPart((o) => ({ ...o, [url]: 1 })); if (m.ai) set({ ai: true }); return use(m); }); job.catch((e: Error) => { setPart(({ [url]: _, ...o }) => o); toast(e.message); }); jobs.current.set(url, job); return url; };
+  const real = async (m: MediaUse): Promise<MediaUse> => { const job = jobs.current.get(m.id); if (!job) return m; const { id, kind } = await job, { alt, filter, from, to: end, captions, tags } = m; return { id, kind, ...(alt && { alt }), ...(filter && { filter }), ...(from && { from }), ...(end && { to: end }), ...(captions && { captions }), ...(tags && { tags }) }; };
+  const local = (file: File, w: number, h: number, dur?: number): MediaUse => ({ id: upload(file), kind: file.type.startsWith('video/') ? 'video' : 'foto', name: file.name, size: file.size, w, h, ...(dur && { dur }) });
+  const take = (s: Shot) => { const m = local(s.file, s.w, s.h, s.dur); set({ media: { ...m, ...(s.filter && { filter: s.filter }) }, frame: s.frame ?? firstFrame(m), back: undefined }); if (s.inset) insert({ kind: 'foto', text: '', media: local(s.inset, 1080, 1920), x: 0.77, y: 0.27, size: 0.62, skin: 0 }); setStage('tela'); void shades(s).then((back) => back && set({ back })); };
+  const addPhoto = async () => { const [f] = await pick('image/*'); if (!f) return; try { const b = await createImageBitmap(f); insert({ kind: 'foto', text: '', media: local(f, b.width, b.height), size: 1 }); b.close(); } catch { toast(t('Não foi possível abrir essa imagem.')); } };
+
+  // ---------- peças ----------
+  /** O sítio mais ao centro que ainda não está ocupado. */
+  const room = () => [0.44, 0.26, 0.64, 0.14, 0.8].find((y) => !now.current.items.some((k) => Math.abs(k.y - y) < 0.14)) ?? 0.44, insert = (k: Omit<Shown, 'id' | 'y'> & { y?: number }) => { const id = nid(), y = room(); setWork((o) => (o.items.length >= MAX ? o : { ...o, items: [...o.items, { x: 0.5, y, size: 1, turn: 0, ...k, id }] })); setSel(id); navigator.vibrate?.(8); return id; };
+  const drop1 = (id: string) => { setWork((o) => { const k = o.items.find((x) => x.id === id); return { ...o, items: o.items.filter((x) => x.id !== id), ...(k?.kind === 'musica' && { music: '' }) }; }); setSel(''); };
+  const front = (id: string) => setWork((o) => (o.items.at(-1)?.id === id ? o : { ...o, items: [...o.items.filter((k) => k.id !== id), ...o.items.filter((k) => k.id === id)] })), behind = (id: string) => setWork((o) => ({ ...o, items: [...o.items.filter((k) => k.id === id), ...o.items.filter((k) => k.id !== id)] }));
+  const write = (k?: Shown) => { if (!k && full) return toast(t('Já não cabe mais nada nesta história.')); setForm({ k: k ?? { id: nid(), kind: 'texto', text: '', x: 0.5, y: room(), size: 1.6, turn: 0, color: '#ffffff', font: 0 }, isNew: !k }); setSel(''); setTool('texto'); };
+  const keep = (k: Shown) => setWork((o) => ({ ...o, items: o.items.some((x) => x.id === k.id) ? o.items.map((x) => (x.id === k.id ? k : x)) : [...o.items, k] })), shape = (k: Shown, isNew = false) => { setSel(''); setForm({ k, isNew }); setTool('forma'); };
+  const choose = (kind: StickerKind) => {
+    setTool(undefined); if (full) return toast(t('Já não cabe mais nada nesta história.'));
+    if (kind === 'junta' && items.some((k) => k.kind === 'junta')) return toast(t('Só cabe um «Junta o teu» em cada história.'));
+    if (kind === 'musica') return setTool('musica'); if (kind === 'foto') return void addPhoto(); if (kind === 'gif') return pickGif((gif) => insert({ kind: 'gif', text: '', gif })); if (kind === 'hora') return void insert({ kind: 'hora', text: '', at: Date.now(), size: 1.2 });
+    shape({ id: nid(), kind, text: '', x: 0.5, y: room(), size: 1, turn: 0 }, true);
+  };
+  const score = (k: string) => { set({ music: k }); setMuted(false); setWork((o) => { const had = o.items.find((x) => x.kind === 'musica'); return { ...o, items: !k ? o.items.filter((x) => x !== had) : had ? o.items.map((x) => (x === had ? { ...x, text: k } : x)) : [...o.items, { id: nid(), kind: 'musica', text: k, x: 0.5, y: [0.72, 0.2, 0.86].find((y) => !o.items.some((q) => Math.abs(q.y - y) < 0.12)) ?? 0.72, size: 1, turn: 0 }] }; }); };
+  const open = (k: Shown) => { if (k.kind === 'texto') write(k); else if (k.kind === 'musica') setTool('musica'); else if (FORMS.has(k.kind)) shape(k); };
+  const tapped = (k: Shown) => { if (k.kind === 'texto' || (FORMS.has(k.kind) && !CHIPS.has(k.kind))) return open(k); setSel(k.id); const n = SKINS[k.kind]; if (n) { put(k.id, { skin: ((k.skin ?? 0) + 1) % n }); navigator.vibrate?.(5); } };
+  const shiftFilter = (d: number) => { if (!media) return; const i = FILTERS.findIndex(([k]) => k === (media.filter ?? '')), [k, name] = FILTERS[(i + d + FILTERS.length) % FILTERS.length]!; set({ media: { ...media, filter: k } }); setHint(t(name)); };
+
+  // ---------- gestos: um dedo arrasta, dois aumentam e rodam, em cima do caixote apaga ----------
+  const g = useRef({ pts: new Map<number, { x: number; y: number }>(), who: '', from: { x: 0.5, y: 0.5, size: 1, turn: 0 }, c: { x: 0, y: 0 }, d: 0, a: 0, moved: false, at: 0, trash: false, snap: '', pinned: false, mouse: false });
+  const spot = (who: string) => { const k = who === 'fundo' ? now.current.frame : now.current.items.find((x) => x.id === who); return { x: k?.x ?? 0.5, y: k?.y ?? 0.5, size: k?.size ?? 1, turn: k?.turn ?? 0 }; }, place = (who: string, p: { x: number; y: number; size: number; turn: number }) => (who === 'fundo' ? setWork((o) => (o.frame ? { ...o, frame: { ...o.frame, ...p } } : o)) : put(who, p));
+  const anchor = () => { const s = g.current, l = [...s.pts.values()]; s.c = centre(l); s.from = spot(s.who); const [a, b] = l; s.d = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; s.a = a && b ? Math.atan2(b.y - a.y, b.x - a.x) : 0; };
+  const nearest = (p: { x: number; y: number }, r: DOMRect) => { let best = '', far = 0.22; for (const k of now.current.items) { const d = Math.hypot((k.x ?? 0.5) - (p.x - r.left) / r.width, (((k.y - (p.y - r.top) / r.height) * r.height) / r.width)); if (d < far) { far = d; best = k.id; } } return best; };
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    const el = e.target as HTMLElement, s = g.current; if (e.button || el.closest('button, input, label, .h-ferramenta, .h-folha-fora')) return; const box = e.currentTarget, r = box.getBoundingClientRect(), hit = el.closest<HTMLElement>('[data-peca]')?.dataset.peca, p = { x: e.clientX, y: e.clientY }; box.setPointerCapture(e.pointerId);
+    if (!s.pts.size) { Object.assign(s, { who: hit ?? 'fundo', moved: false, at: Date.now(), trash: false, snap: '', pinned: false, mouse: e.pointerType === 'mouse' }); if (el.closest('.h-pega')) { const k = spot(s.who); s.pinned = true; s.pts.set(-1, { x: r.left + k.x * r.width, y: r.top + k.y * r.height }); } if (hit) { front(hit); if (s.mouse) setSel(hit); } }
+    // Com dois dedos apanha-se também o que está entre eles, mesmo que seja pequeno.
+    else if (s.pts.size === 1 && s.who === 'fundo') s.who = hit ?? (nearest(centre([...s.pts.values(), p]), r) || 'fundo');
+    s.pts.set(e.pointerId, p); if (s.pts.size > 1) s.moved = true; anchor();
+  };
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const s = g.current; if (!s.pts.has(e.pointerId)) return; s.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const l = [...s.pts.values()], c = centre(l), r = e.currentTarget.getBoundingClientRect(); if (!s.moved && Math.hypot(c.x - s.c.x, c.y - s.c.y) < 6) return; s.moved = true;
+    if (s.who === 'fundo' && (!now.current.frame || (l.length === 1 && !s.mouse))) return;
+    let { x, y, size, turn } = s.from; if (!s.pinned) { x += (c.x - s.c.x) / r.width; y += (c.y - s.c.y) / r.height; } const [a, b] = l; if (a && b && s.d) { size = clamp((size * Math.hypot(a.x - b.x, a.y - b.y)) / s.d, s.who === 'fundo' ? 0.2 : 0.25, 10); turn += ((Math.atan2(b.y - a.y, b.x - a.x) - s.a) * 180) / Math.PI; }
+    const right = Math.round(turn / 90) * 90, on = { x: Math.abs(x - 0.5) < 0.018, y: Math.abs(y - 0.5) < 0.012, turn: l.length > 1 && Math.abs(turn - right) < 4 }; if (on.x) x = 0.5; if (on.y) y = 0.5; if (on.turn) turn = right; turn = ((((turn + 180) % 360) + 360) % 360) - 180;
+    const last = [...s.pts.values()].at(-1)!, trash = s.who !== 'fundo' && !s.pinned && Math.hypot(last.x - (r.left + r.width / 2), last.y - (r.bottom - 54)) < 52, mark = `${on.x}${on.y}${on.turn}${trash}`; if (mark !== s.snap && mark.includes('true')) navigator.vibrate?.(trash ? 18 : 7); s.snap = mark; s.trash = trash;
+    place(s.who, { x: clamp(x, -0.4, 1.4), y: clamp(y, -0.4, 1.4), size, turn }); setDrag({ id: s.who, trash, ...on });
+  };
+  const up = (e: PointerEvent<HTMLDivElement>) => {
+    const s = g.current; if (!s.pts.delete(e.pointerId)) return; if (s.pinned) s.pts.clear(); if (s.pts.size) return anchor(); setDrag(undefined); const dx = e.clientX - s.c.x, dy = e.clientY - s.c.y, k = now.current.items.find((x) => x.id === s.who);
+    if (s.trash) return drop1(s.who); if (s.pinned || e.type === 'pointercancel') return;
+    if (!s.moved && Date.now() - s.at < 500) { if (k) tapped(k); else if (sel) setSel(''); else write(); return; }
+    if (k) return setSel(s.mouse ? k.id : ''); if (!s.mouse && s.d === 0) { if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) shiftFilter(dx < 0 ? 1 : -1); else if (dy < -80) setTool('gaveta'); else if (dy > 120) leave(); }
+  };
+  // A roda do rato e o painel tátil aumentam; com Shift, rodam. Só sem `passive` é que se impede o zoom da página.
+  useEffect(() => { const el = tela.current; if (!el || stage !== 'tela' || tool) return; const go = (e: WheelEvent) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-peca]')?.dataset.peca ?? (now.current.frame ? 'fundo' : ''); if (!id) return; e.preventDefault(); const p = spot(id), by = e.deltaY || e.deltaX; place(id, e.shiftKey ? { ...p, turn: p.turn + by / 12 } : { ...p, size: clamp(p.size * (1 - by / 700), 0.2, 10) }); }; el.addEventListener('wheel', go, { passive: false }); return () => el.removeEventListener('wheel', go); }, [stage, tool]);
+  const keys = (e: React.KeyboardEvent, k: Shown) => {
+    const step = e.shiftKey ? 0.05 : 0.01, p = spot(k.id), arrows: Record<string, Partial<Shown>> = { ArrowLeft: { x: p.x - step }, ArrowRight: { x: p.x + step }, ArrowUp: { y: p.y - step }, ArrowDown: { y: p.y + step }, '+': { size: clamp(p.size * 1.1, 0.25, 10) }, '-': { size: clamp(p.size / 1.1, 0.25, 10) }, '[': { turn: p.turn - 5 }, ']': { turn: p.turn + 5 } };
+    if (arrows[e.key]) { e.preventDefault(); put(k.id, arrows[e.key]!); } else if (e.key === 'Enter') { e.preventDefault(); if (FORMS.has(k.kind) || k.kind === 'texto') open(k); else tapped(k); } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); drop1(k.id); }
+  };
+
+  // ---------- sair, guardar, publicar ----------
+  const leave = () => { if (tool) return setTool(undefined); if (stage === 'tela' && dirty) return setTool('sair'); onClose(); };
+  const toCamera = () => { set({ ...EMPTY, tone: me.tone, media: undefined, frame: undefined, back: undefined }); setTool(undefined); setSel(''); setStage('camara'); };
+  const save = async () => { setBusy(true); try { const m = media && await real(media), keepMeta = m && media ? { ...media, ...m } : undefined, list = await Promise.all(items.map(async (k) => (k.media ? { ...k, media: { ...k.media, ...await real(k.media) } } : k))); localStorage.setItem(draftKey(me.id), JSON.stringify({ at: Date.now(), work: { ...work, items: list, ...(keepMeta && { media: keepMeta }) } })); toast(t('Rascunho guardado. Fica aqui durante sete dias.')); onClose(); } catch { toast(t('Não foi possível guardar o rascunho.')); setBusy(false); } };
+  const publish = async (who: Audience) => {
+    setBusy(true); setError('');
+    try {
+      const m = media && await real(media), stickers = await Promise.all(items.map(async ({ id, mine: _m, tally: _t, faces: _f, joined: _j, ...k }): Promise<In<'addStory'>['stickers'][number]> => ({ ...k, ...(old.current.has(id) && { id }), ...(k.media && { media: await real(k.media) }) })));
+      const input: In<'addStory'> = { text: '', tone, audience: who, stickers, ...(ink.length && { ink }), ...(m && { media: m, ...(frame && { frame }), ...(back && { back }) }), ...(music && { music }), ...(once && { once }), ...(ai && { ai }) };
+      const { id } = edit ? await fix.mutateAsync({ id: edit.id, ...input }) : await add.mutateAsync(input); let sent = 0; for (const p of who === 'proximos' ? [] : to) try { const { id: chat } = await rpc('openChat', { who: p }); await rpc('sendMessage', { chat, text: t('Vê a minha história'), story: id }); sent++; } catch { /* segue para a próxima pessoa */ }
+      if (draft && !edit) localStorage.removeItem(draftKey(me.id)); onClose(); toast(edit ? t('História corrigida.') : sent ? t('História publicada e enviada a {n}.', { n: sent }) : t('História publicada. Fica visível durante 24 horas.')); if (sent < to.length && who !== 'proximos') toast(t('Não chegou a toda a gente que escolheste.'));
+    } catch (e) { setError((e as Error).message); setBusy(false); }
+  };
+  const total = loading.length ? Object.values(part).reduce((a, b) => a + b, 0) / Object.values(part).length : 1, onDrop = (then: (c?: string) => void) => setDrop({ then }), quiet = !tool && !drag, blank = !dirty;
+  const names: Record<Audience, string> = { publico: t('Toda a gente'), amigos: t('Amigos'), proximos: t('Amigos próximos') };
+  return createPortal(
+    <dialog ref={dialog} aria-label={edit ? t('Editar história') : t('Criar história')} className="h-ecra" onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); if (drop) setDrop(undefined); else if (sel) setSel(''); else leave(); }} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="h-palco">
+        {stage === 'camara' ? <Suspense fallback={<><div className="h-tela" /><div className="h-pe" /></>}><Camera onShot={take} onWrite={() => { setStage('tela'); if (!items.length) write(); }} onClose={onClose} draft={!!draft} onDraft={() => { setWork({ ...EMPTY, ...draft! }); setStage('tela'); }} /></Suspense> : <>
+          <div ref={tela} className="h-tela" data-a-criar data-arrasta={drag ? (drag.trash ? 'lixo' : 'sim') : undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+            <Scene media={media} frame={frame} back={back} tone={tone} author={author} ink={tool === 'desenho' ? undefined : ink} loop playing={tool !== 'sair'}>
+              {items.map((k) => (tool === 'texto' || tool === 'forma') && form?.k.id === k.id ? null : <div key={k.id} data-peca={k.id} data-lixo={(drag?.id === k.id && drag.trash) || undefined} className="h-peca" data-escolhida={sel === k.id || undefined} style={{ ...placeOf(k), '--s': k.size ?? 1 } as CSSProperties} role="button" tabIndex={tool ? -1 : 0} aria-label={`${k.kind === 'texto' ? t('Texto') : t(KINDS.find(([x]) => x === k.kind)?.[1] ?? 'Autocolante')}: ${k.text || k.gif?.lines.join(' ') || ''}`} aria-description={t('Setas movem, mais e menos mudam o tamanho, parênteses retos rodam, Enter edita e Delete apaga.')} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setSel(k.id); }} onKeyDown={(e) => keys(e, k)}><div inert><Piece k={k} /></div>{sel === k.id && <span className="h-pega" style={{ scale: 1 / (k.size ?? 1) }} />}</div>)}
+            </Scene>
+            {drag && <>{drag.x && <i className="h-guia" data-v />}{drag.y && <i className="h-guia" />}{drag.id !== 'fundo' && <span className="h-lixo" data-on={drag.trash || undefined}><Icon as={Trash2} size={24} /></span>}</>}
+            {hint && <span className="h-nome" role="status">{hint}</span>}
+            {quiet && <div className="h-barra">
+              <button type="button" className="h-b" aria-label={t('Fechar')} onClick={leave}><Icon as={X} size={25} /></button>
+              <span className="h-linha">
+                <button type="button" className="h-b" aria-label={t('Texto')} onClick={() => write()}><Icon as={Type} size={22} /></button>
+                <button type="button" className="h-b" aria-label={t('Autocolantes')} onClick={() => setTool('gaveta')}><Icon as={SmilePlus} size={22} /></button>
+                <button type="button" className="h-b" aria-label={t('Desenhar')} onClick={() => { setSel(''); setTool('desenho'); }}><Icon as={PenLine} size={22} /></button>
+                <button type="button" className="h-b" aria-label={t('Música')} aria-pressed={!!music} onClick={() => setTool('musica')}><Icon as={Music} size={22} /></button>
+                {media ? <button type="button" className="h-b" aria-label={t('Filtros')} aria-pressed={!!media.filter} onClick={() => setTool('filtros')}><Icon as={Sparkles} size={22} /></button> : <button type="button" className="h-b" aria-label={t('Mudar a cor do fundo')} onClick={() => set({ tone: (tone + 1) % 6 })}><Icon as={Palette} size={22} /></button>}
+                <Menu label={t('Mais')} items={() => [media && { label: media.kind === 'video' ? t('Cortar, legendas e descrição') : t('Descrição e pessoas'), icon: ScanText, run: () => void (async () => { try { const m = await real(media); editMedia({ ...media, ...m }, (x) => { jobs.current.delete(media.id); set({ media: x }); }); } catch { /* o aviso já apareceu */ } })() }, (media?.kind === 'video' || !!music) && { label: muted ? t('Ligar o som') : t('Desligar o som'), icon: muted ? Volume2 : VolumeX, run: () => setMuted(!muted) }, { label: ai ? t('Tirar «Feito com IA»') : t('Marcar como feito com IA'), icon: WandSparkles, run: () => set({ ai: !ai }) }, dirty && !edit && { label: t('Guardar rascunho'), icon: Copy, run: () => void save() }].filter((x) => !!x)} trigger={(openMenu, on) => <button type="button" className="h-b" aria-label={t('Mais')} aria-expanded={on} onClick={openMenu}><Icon as={Ellipsis} size={22} /></button>} />
+              </span>
+            </div>}
+            {quiet && blank && <button type="button" className="h-convite" onClick={() => write()}>{t('Toca para escrever')}</button>}
+            {quiet && !media && items.length < 2 && !picked && <div className="h-atalhos">{(['sondagem', 'pergunta', 'quiz', 'escala', 'junta', 'contagem', 'gif'] as const).map((k) => { const [, name, icon] = KINDS.find(([x]) => x === k)!; return <button key={k} type="button" className="h-pilula" onClick={() => choose(k)}><Icon as={icon} size={16} />{t(name)}</button>; })}</div>}
+            {quiet && picked && <div className="h-atalhos" data-poucos role="toolbar" aria-label={t('Peça escolhida')}>
+              {(FORMS.has(picked.kind) || picked.kind === 'texto' || picked.kind === 'musica') && <button type="button" className="h-pilula" onClick={() => open(picked)}><Icon as={Pencil} size={16} />{t('Editar')}</button>}
+              {picked.kind !== 'junta' && picked.kind !== 'musica' && <button type="button" className="h-pilula" disabled={full} onClick={() => { const { id: _, chain: _c, mine: _m, tally: _t, ...k } = picked; insert({ ...k, x: (k.x ?? 0.5) + 0.05, y: k.y + 0.05 }); }}><Icon as={Copy} size={16} />{t('Duplicar')}</button>}
+              {items.length > 1 && <button type="button" className="h-pilula" onClick={() => behind(picked.id)}><Icon as={Layers} size={16} />{t('Para trás')}</button>}
+              <button type="button" className="h-pilula" aria-label={t('Apagar')} onClick={() => drop1(picked.id)}><Icon as={Trash2} size={16} /></button>
+            </div>}
+            {tool === 'texto' && form && !drop && <TextTool key={form.k.id} k={form.k} onDrop={(then) => onDrop((c) => { setDrop(undefined); then(c); })} onDone={(k) => { if (drop) { setForm({ k: k!, isNew: form.isNew }); return; } setTool(undefined); setForm(undefined); if (k) keep(k); else drop1(form.k.id); }} />}
+            {tool === 'forma' && form && <StickerTool key={form.k.id} k={form.k} isNew={form.isNew} onDone={(k) => { keep(k); setTool(undefined); setForm(undefined); }} onDelete={() => { drop1(form.k.id); setTool(undefined); setForm(undefined); }} />}
+            {tool === 'desenho' && <DrawTool strokes={ink} onDone={(l) => { set({ ink: l }); setTool(undefined); }} onDrop={(then) => onDrop((c) => { setDrop(undefined); then(c); })} />}
+            {drop && <Dropper tela={tela} frame={media && (frame ?? firstFrame(media))} onPick={(c) => drop.then(c)} />}
+          </div>
+          <div className="h-pe" data-vazio={tool === 'texto' || tool === 'forma' || tool === 'desenho' || undefined}>
+            {edit ? <button type="button" className="h-enviar" data-forte disabled={blank || busy} onClick={() => void publish(audience)}>{busy ? t('A guardar…') : t('Guardar')}</button> : <>
+              <button type="button" className="h-enviar" disabled={blank || busy} onClick={() => void publish(audience === 'proximos' ? 'publico' : audience)}><Avatar who={me} size={28} /><span><b>{busy ? (loading.length ? `${Math.round(total * 100)}%` : t('A publicar…')) : t('A tua história')}</b><small>{names[audience === 'proximos' ? 'publico' : audience]}</small></span></button>
+              <button type="button" className="h-enviar" disabled={blank || busy} onClick={() => void publish('proximos')}><span className="h-estrela"><Icon as={Star} size={15} filled /></span><b>{t('Próximos')}</b></button></>}
+            <button type="button" className="h-seguir" aria-label={t('Mais opções de partilha')} disabled={blank || busy} onClick={() => setTool('partilha')}><Icon as={ArrowRight} size={22} /></button>
+          </div>
+          {tool === 'gaveta' && <Tray onPick={choose} onEmoji={(e) => { setTool(undefined); if (full) toast(t('Já não cabe mais nada nesta história.')); else insert({ kind: 'emoji', text: e, size: 1 }); }} onClose={() => setTool(undefined)} />}
+          {tool === 'musica' && <MusicSheet value={music} shown={items.some((k) => k.kind === 'musica')} onPick={score} onShow={(on) => (on ? score(music) : setWork((o) => ({ ...o, items: o.items.filter((k) => k.kind !== 'musica') })))} onClose={() => setTool(undefined)} />}
+          {tool === 'filtros' && media && <Sheet title={t('Filtros')} low onClose={() => setTool(undefined)}><div className="h-provas" role="group" aria-label={t('Filtros')}>{FILTERS.map(([k, name, css]) => <button key={k} type="button" aria-pressed={(media.filter ?? '') === k} onClick={() => set({ media: { ...media, filter: k } })}>{media.kind === 'foto' ? <Photo id={media.id} filter={k} lazy={false} /> : <i style={{ filter: css }} />}{t(name)}</button>)}</div></Sheet>}
+          {tool === 'sair' && <Sheet title={t('Sair da história')} low onClose={() => setTool(undefined)}><div className="h-saida"><strong>{edit ? t('Deixar as mudanças?') : t('Deixar a história?')}</strong><p>{edit ? t('A história fica como estava.') : t('Se saíres agora, perdes o que fizeste.')}</p>{!edit && <button type="button" disabled={busy} onClick={() => void save()}>{t('Guardar rascunho')}</button>}<button type="button" data-perigo onClick={edit || link || answer ? onClose : toCamera}>{edit ? t('Sair sem guardar') : t('Rejeitar')}</button><button type="button" onClick={() => setTool(undefined)}>{t('Continuar a editar')}</button></div></Sheet>}
+          {tool === 'partilha' && <ShareSheet names={names} audience={audience} onAudience={setAudience} to={to} onTo={setTo} once={once} onOnce={(v) => set({ once: v })} ai={ai} onAi={(v) => set({ ai: v })} edit={!!edit} busy={busy} part={total} error={error} onGo={() => void publish(audience)} onClose={() => setTool(undefined)} />}
+          {error && tool !== 'partilha' && <p className="h-falha" role="alert">{t(error)}</p>}
+        </>}
+      </div>
+    </dialog>, document.body);
+}
+
+function ShareSheet({ names, audience, onAudience, to, onTo, once, onOnce, ai, onAi, edit, busy, part, error, onGo, onClose }: { names: Record<Audience, string>; audience: Audience; onAudience: (a: Audience) => void; to: string[]; onTo: (l: string[]) => void; once: boolean; onOnce: (v: boolean) => void; ai: boolean; onAi: (v: boolean) => void; edit: boolean; busy: boolean; part: number; error: string; onGo: () => void; onClose: () => void }) {
+  const { data: people } = useGet('getPeople'), [q, setQ] = useState(''), friends = people?.filter((p) => p.friendship === 'amigo' && fold(`${p.name} ${p.handle}`).includes(fold(q))) ?? [];
+  return <Sheet title={t('Partilhar')} onClose={onClose}>
+    <div className="h-rolo">
+      <div className="h-quem" role="radiogroup" aria-label={t('Quem pode ver')}>{(Object.keys(names) as Audience[]).map((a) => <button key={a} type="button" role="radio" aria-checked={a === audience} onClick={() => onAudience(a)}>{names[a]}</button>)}</div>
+      <label className="h-troca"><span>{t('Ver só uma vez')}<small>{t('Depois de vista, desaparece para essa pessoa')}</small></span><input type="checkbox" role="switch" checked={once} onChange={(e) => onOnce(e.target.checked)} /></label>
+      <label className="h-troca"><span>{t('Feito com IA')}</span><input type="checkbox" role="switch" checked={ai} onChange={(e) => onAi(e.target.checked)} /></label>
+      {!edit && audience !== 'proximos' && <><strong className="h-sub">{t('Enviar também por mensagem')}</strong>{(people?.length ?? 0) > 8 && <label className="h-procura"><input aria-label={t('Procurar pessoas')} placeholder={t('Procurar')} value={q} onChange={(e) => setQ(e.target.value)} /></label>}<div className="h-gente" data-muitas>{friends.map((p) => <button key={p.id} type="button" aria-pressed={to.includes(p.id)} onClick={() => onTo(to.includes(p.id) ? to.filter((x) => x !== p.id) : [...to, p.id].slice(0, 20))}><Avatar who={p} size={52} />{firstName(p.name)}</button>)}</div></>}
+    </div>
+    {error && <p className="h-falha" role="alert">{t(error)}</p>}
+    <button type="button" className="h-publicar" disabled={busy} style={{ '--feito': part } as CSSProperties} onClick={onGo}>{busy ? (part < 1 ? t('A enviar {n}%', { n: Math.round(part * 100) }) : t('A publicar…')) : edit ? t('Guardar') : t('Partilhar')}</button>
+  </Sheet>;
+}

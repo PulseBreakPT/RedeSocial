@@ -29,5 +29,5 @@ function Toast({ note }: { note: Note }) {
 export function Toasts({ notes }: { notes: Note[] }) {
   const ref = useRef<HTMLDivElement>(null), last = notes.at(-1)?.key;
   useEffect(() => { const el = ref.current; if (last === undefined || !el?.showPopover) return; if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); }, [last]);
-  return notes.length > 0 && <div ref={ref} popover="manual" {...stylex.props(s.stack)}>{notes.map((n) => <Toast key={n.key} note={n} />)}</div>;
+  return notes.length > 0 && <div ref={ref} popover="manual" data-avisos {...stylex.props(s.stack)}>{notes.map((n) => <Toast key={n.key} note={n} />)}</div>;
 }

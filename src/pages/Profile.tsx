@@ -15,7 +15,7 @@ import { Columns, Failed, Posts } from '../features/PostList';
 import { openNote, Say } from '../features/Notes';
 import { openReport } from '../features/Report';
 import { openShareLink } from '../features/ShareDialog';
-import { Highlights, openHighlight, openStoriesOf } from '../features/Stories';
+import { openHighlight, openHighlights, openStoriesOf } from '../features/Stories';
 import { InMemory } from '../features/InMemory';
 import { t } from '../lib/i18n';
 import { locale } from '../lib/i18n';
@@ -102,7 +102,7 @@ export default function Profile() {
       )} tabs={who.blocked || who.hidden ? undefined : tabs} tab={tab} onTab={setTab} tabEnd={mine && tab === 'tudo' && who.counts.posts > 1 && <IconButton label={t('Ordenar o perfil')} icon={ArrowUpDown} onClick={() => void import('../features/Arrange').then(({ Arrange }) => show((close) => <Arrange onClose={close} />), () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.')))} />}>
       {who.blocked ? <Empty icon={Ban} title={t('Bloqueaste esta pessoa')}>{t('Não se veem um ao outro enquanto isto durar.')}</Empty> : (
         <Columns side={<><About who={who} mine={mine} />{!who.hidden && <Circle who={who} />}</>}>
-          {(who.highlights.length > 0 || mine) && !who.hidden && <div ref={tiltRail} role="group" aria-label={t('Destaques')} {...stylex.props(s.highlights)}>{who.highlights.map((h) => <button key={h.id} type="button" onClick={() => openHighlight(h.id)} onContextMenu={(e) => { if (mine) { e.preventDefault(); show((close) => <Highlights edit={h} onClose={close} />); } }} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}>{h.cover?.media?.kind === 'foto' ? <Photo id={h.cover.media.id} /> : <Icon as={Star} />}</span><span {...stylex.props(s.highName)}>{h.name}</span></button>)}{mine && <button type="button" onClick={() => show((close) => <Highlights onClose={close} />)} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}><Icon as={Plus} /></span>{t('Novo')}</button>}</div>}
+          {(who.highlights.length > 0 || mine) && !who.hidden && <div ref={tiltRail} role="group" aria-label={t('Destaques')} {...stylex.props(s.highlights)}>{who.highlights.map((h) => <button key={h.id} type="button" onClick={() => openHighlight(h.id)} onContextMenu={(e) => { if (mine) { e.preventDefault(); openHighlights(h); } }} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}>{h.cover?.media?.kind === 'foto' ? <Photo id={h.cover.media.id} /> : <Icon as={Star} />}</span><span {...stylex.props(s.highName)}>{h.name}</span></button>)}{mine && <button type="button" onClick={() => openHighlights()} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}><Icon as={Plus} /></span>{t('Novo')}</button>}</div>}
           <div {...stylex.props(narrow.only)}><About who={who} mine={mine} /></div>
           {who.memorial && <InMemory who={who} />}
           {!mine && !who.memorial && who.birthday && <Wall who={who.id} name={name} />}

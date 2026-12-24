@@ -48,16 +48,36 @@ export function seedWorld(x: Ctx) {
   const short = (author: string, min: number, lines: string[], tone: number, style: T.Words['style'], music: string, likes: [string, T.Reaction?][]) => post(author, min, '', likes, { words: { lines, tone, style }, short: true, music });
   short('rui', 210, ['Como soa uma sala vazia?', 'Bate as palmas uma vez.', 'Conta até o som morrer.', 'Um segundo: conversa.', 'Dois: guitarra.', 'Três: silêncio, por favor.'], 0, 'corte', 'pulso', [['vasco'], ['ines', 'uau']]); short('leonor', 480, ['Pão em quatro frases.', 'Farinha, água, sal.', 'Espera.', 'Espera mais um bocado.', 'Agora sim, forno.'], 5, 'subida', 'manha', [['marta', 'adoro'], ['tomas']]); short('yara', 760, ['Três mentiras de quem programa:', '«É só uma linha.»', '«Funciona na minha máquina.»', '«Depois escrevo os testes.»'], 1, 'eco', 'passos', [['tomas', 'riso'], ['beatriz', 'riso']]); short('amelia', 1300, ['Uma palavra por dia.', 'Hoje: «entardecer».', 'O dia a ir embora', 'sem pressa nenhuma.'], 4, 'subida', 'noite', [['beatriz', 'adoro'], ['sofia']]); short('duarte', 1900, ['Subir de bicicleta:', 'não olhes para o topo.', 'Olha para a próxima porta.', 'E depois para a seguinte.'], 2, 'corte', 'passos', [['ines', 'forca']]);
 
-  const st = (author: string, min: number, text: string, tone: number, stickers: T.Sticker[] = [], music?: string) => d.stories.put({ id: id('s'), author, at: t(min), until: t(min) + DAY, text, tone, audience: 'publico', stickers, ...(music && { music }) });
-  st('ines', 40, 'Hoje a maqueta ficou de pé à primeira.', 1); st('ines', 25, 'À segunda, vá.', 4, [{ id: 'k1', kind: 'sondagem', text: 'Cola ou fita?', options: ['Cola', 'Fita'], y: 0.72 }]); st('rui', 90, 'Teste de som às 18h. Se ouvirem um apito, sou eu.', 0, [], 'pulso'); st('leonor', 200, 'Fornada das seis: centeio com nozes. Restam cinco.', 5); st('yara', 130, 'Regra do dia: não mexer em nada à sexta à tarde.', 2); st('sofia', 320, 'Comboio atrasado, livro adiantado.', 3, [{ id: 'k2', kind: 'pergunta', text: 'O que andas a ler?', y: 0.72 }]); st('sofia', 300, 'Acabei o livro. O comboio não.', 0); st('kilu', 410, 'Terça, 19h30. Quem falta paga as laranjas.', 1, [{ id: 'k3', kind: 'contagem', text: 'Próximo treino', at: x.now + 2 * DAY, y: 0.72 }]);
 }
+
+/** Histórias do dia: quem, há quantos minutos, cor, música e o que lá está. `y`, `x` e `size` são onde e de que tamanho. */
+type Layer = Omit<T.Sticker, 'id'>;
+const say = (text: string, k: Partial<Layer> = {}): Layer => ({ kind: 'texto', text, x: 0.5, y: 0.42, size: 2.1, color: '#ffffff', ...k });
+const STORIES = (now: number): [string, number, number, string | undefined, Layer[]][] => [
+  ['ines', 40, 1, undefined, [say('Hoje a maqueta ficou de pé à primeira.', { font: 3, size: 2.5 }), { kind: 'emoji', text: '🏠', x: 0.74, y: 0.66, size: 1, turn: 12 }]],
+  ['ines', 25, 4, undefined, [say('À segunda, vá.', { y: 0.3, turn: -4, back: 1 }), { kind: 'sondagem', text: 'Cola ou fita?', options: ['Cola', 'Fita'], x: 0.5, y: 0.56, size: 1 }]],
+  ['rui', 90, 0, 'pulso', [say('Teste de som às 18h.', { y: 0.27, font: 4, size: 1.9, color: '#f2c14e' }), { kind: 'quiz', text: 'Se ouvirem um apito, sou eu ou é o micro?', options: ['Sou eu', 'É o micro', 'Os dois ao mesmo tempo'], right: 2, x: 0.5, y: 0.57, size: 1 }]],
+  ['duarte', 120, 5, undefined, [say('Turno acabado, serra à vista', { y: 0.3, font: 6, size: 2.3 }), { kind: 'junta', text: 'A vista da tua janela', chain: 'corrente-janela', x: 0.5, y: 0.6, size: 1 }, { kind: 'local', text: 'Monsanto', x: 0.32, y: 0.82, size: 0.9, turn: -5 }]],
+  ['yara', 130, 2, undefined, [say('Regra do dia: não mexer em nada à sexta à tarde.', { font: 5, size: 1.7, back: 1, color: '#1f1b1c', align: 'esquerda' })]],
+  ['tomas', 150, 3, undefined, [say('Telhados, um gato e a roupa da vizinha', { y: 0.34, font: 2, size: 2 }), { kind: 'junta', text: 'A vista da tua janela', chain: 'corrente-janela', x: 0.5, y: 0.64, size: 1, skin: 1 }]],
+  ['leonor', 200, 5, 'manha', [say('Fornada das seis: centeio com nozes', { y: 0.31, font: 2, size: 2.1 }), { kind: 'escala', text: 'Quanta fome tens?', emoji: '🍞', x: 0.5, y: 0.6, size: 1 }]],
+  ['sofia', 320, 3, undefined, [say('Comboio atrasado, livro adiantado.', { y: 0.3, size: 1.9 }), { kind: 'pergunta', text: 'O que andas a ler?', x: 0.5, y: 0.58, size: 1 }]],
+  ['kilu', 410, 1, undefined, [say('Quem falta paga as laranjas', { y: 0.3, font: 7, size: 2.2, turn: -3 }), { kind: 'contagem', text: 'Próximo treino', at: now + 2 * DAY, x: 0.5, y: 0.58, size: 1 }]],
+];
+/** Quem já respondeu aos autocolantes: autor, posição da história, e o que cada pessoa disse. */
+const SAID: [string, number, string, [string, string][]][] = [['ines', 1, 'sondagem', [['rui', 'Fita'], ['marta', 'Cola'], ['tomas', 'Fita']]], ['rui', 0, 'quiz', [['vasco', 'Os dois ao mesmo tempo'], ['ines', 'É o micro']]], ['leonor', 0, 'escala', [['marta', '84'], ['tomas', '97'], ['sofia', '66']]]];
 
 /** O que as pessoas fictícias dizem em cada dia: [quem, há quantos minutos, frases que vão rodando]. */
 const NOTES: [string, number, [string, string, string]][] = [['ines', 95, ['Prazo na sexta. Mandem café ☕', 'Alguém para um café?', 'Maqueta de pé. Eu, nem por isso.']], ['tomas', 40, ['Quem janta cá hoje?', 'Fiz sopa a mais', 'Procuro par para a sueca']], ['yara', 20, ['A ouvir o mesmo disco há três horas', 'Hoje saio às cinco', 'Morna o dia todo 🎶']], ['rui', 210, ['Ensaio às nove', 'Cordas novas na guitarra', 'Sem voz. Escrevam.']], ['duarte', 300, ['Turno da noite 🌙', 'De folga até sábado', 'Pernas de quem subiu Monsanto']]];
 const ANSWERS: [string, number, string, [string, T.Reaction][]][] = [['beatriz', 150, 'Levo o dia a pensar nisto e ainda não me decidi.', [['ines', 'gosto'], ['yara', 'gosto']]], ['tomas', 95, 'Perguntem à minha mãe. Ela tem uma resposta de vinte minutos.', [['yara', 'riso'], ['ines', 'gosto']]]];
-/** Notas e respostas de hoje. Umas e outras só valem um dia: sem isto, quem volta amanhã não encontrava nenhuma. */
+/** Notas, respostas e histórias de hoje. Só valem um dia: sem isto, quem volta amanhã não encontrava nenhuma. */
 function today(x: Ctx) {
-  const d = x.db, ask = askOf(x.now), turn = Math.floor(x.now / DAY) % 3;
+  const d = x.db, ask = askOf(x.now), turn = Math.floor(x.now / DAY) % 3, day = Math.floor(x.now / DAY), told = new Set(d.stories.all().filter((s) => s.until > x.now).map((s) => s.author)), nth: Record<string, number> = {};
+  for (const [who, min, tone, music, layers] of STORIES(x.now)) {
+    if (!d.users.get(who)?.demo || told.has(who)) continue; const n = nth[who] = (nth[who] ?? -1) + 1, key = `sdia${who}${n}${day}`, at = x.now - min * MIN;
+    d.stories.put({ id: key, author: who, at, until: at + DAY, text: '', tone, audience: 'publico', ...(music && { music }), stickers: layers.map((k, i) => ({ ...k, id: `${key}k${i}`, ...(k.chain && { chain: `${k.chain}${day}` }) })) });
+    for (const [a, i, kind, list] of SAID) if (a === who && i === n) { const at2 = layers.findIndex((k) => k.kind === kind); for (const [u, answer] of list) d.storyViews.put({ id: `${key}:${u}`, story: key, user: u, at: at + 9 * MIN, answers: { [`${key}k${at2}`]: answer } }); }
+  }
   for (const [who, min, says] of NOTES) { const u = d.users.get(who); if (u?.demo && !(u.note && u.note.at > x.now - 20 * 60 * MIN)) d.users.patch(who, { note: { text: says[turn]!, at: x.now - min * MIN } }); }
   for (const [who, min, text, likes] of ANSWERS) {
     const mine = d.posts.by('author', who).filter((p) => p.daily && p.text === text); if (!d.users.get(who)?.demo || mine.some((p) => p.daily!.day === ask.day)) continue;
