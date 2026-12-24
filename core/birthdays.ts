@@ -15,7 +15,7 @@ function around(birth: string, now: number) {
 }
 /** Contas anteriores a esta opção ficam fechadas: disseram-lhes que ninguém veria a data. */
 export const showsBirthday = (x: Ctx, u: T.UserRow) => {
-  if (u.id === x.me) return true; const rule = u.settings.aniversario ?? 'ninguem';
+  if (u.id === x.me) return true; if (u.memorial) return false; const rule = u.settings.aniversario ?? 'ninguem';
   return rule !== 'ninguem' && active(x, u) && friends(x, u.id, x.me) && !blocked(x, u.id, x.me) && (rule === 'amigos' || has(x, 'proximo', u.id, x.me));
 };
 const wishId = (to: string, year: number, from: string) => `${to}:${year}:${from}`;

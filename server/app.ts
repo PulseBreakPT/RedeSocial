@@ -6,7 +6,7 @@ import { extname, join, relative } from 'node:path';
 import { Readable } from 'node:stream';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { authCall, createVault, digest, external, sessionOf, sweepVault, token, type AuthEnv, type Methods } from '../core/auth';
+import { authCall, createVault, digest, external, purge, sessionOf, sweepVault, token, type AuthEnv, type Methods } from '../core/auth';
 import { as, changed, friendIds, type Ctx, type Env } from '../core/ctx';
 import { madeByAi, sniff } from '../core/files';
 import { call, Fault } from '../core/index';
@@ -38,6 +38,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     emit(to, e) { const m = JSON.stringify(e); for (const u of to) for (const s of live.get(u) ?? []) if (s.bufferedAmount < 2_000_000) s.send(m); },
     push(user, n) { if (live.has(user)) return; void push.send(user, n); const u = db.users.get(user), c = vault.creds.get(user), key = `${user}:${n.tag}`, now = Date.now(); if (u?.settings.email && c?.email && c.emailOk && (cfg.smtp || services.deliver) && (mailed.get(key) ?? 0) < now - 6 * 36e5) { if (mailed.size > 50_000) mailed.clear(); mailed.set(key, now); void deliver(c.email, n.title, `${n.text}\n\n${cfg.url}${n.href}\n\nPara deixares de receber estes emails: ${cfg.url}/definicoes/avisos`).catch(() => {}); } },
     dropMedia(ids) { if (ids.length) void files.drop(ids).catch((e) => console.error('apagar ficheiros', e)); },
+    closeAccount(u) { for (const s of purge(vault, u)) for (const w of bySession.get(s) ?? []) w.close(4001); },
   };
   const ctx = (me = ''): Ctx => ({ db, env, me, now: Date.now() });
   const methods: Methods = { server: true, email: !!cfg.smtp || !!services.deliver, sms: !!cfg.twilio, google: !!cfg.google, apple: !!cfg.apple, passkeys: true, push: push.key, ai: !!ai, stripe: false, testMoney: false, ice: cfg.ice, maxUpload: cfg.maxUpload };

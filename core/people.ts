@@ -42,11 +42,12 @@ export function paused(x: Ctx, u: T.UserRow): string | undefined {
   return;
 }
 
+const contest = (x: Ctx, who: string) => { const m = x.db.memorials.by('who', who).filter((k) => k.kind === 'engano').sort((a, b) => b.at - a.at)[0]; return m && { contest: { state: m.state, ...(m.answer && { answer: m.answer }) } }; };
 export function meView(x: Ctx): T.Me {
   const u = need(x.db.users.get(x.me)), g = guardOf(x, u.id), young = minor(x, u), why = paused(x, u);
   return {
     ...person(x, u), settings: u.settings, role: u.role, birth: u.birth, age: age(u.birth, x.now), minor: young, ...(young && { guard: !g ? 'falta' as const : g.state }), limit: g?.state === 'ativa' ? g.limit : u.settings.limite, usedToday: usedToday(x, u.id), ...(why && { blockedNow: why }),
-    noAds: (u.noAds ?? 0) > x.now, balance: balance(x, u.id), streak: streak(x, u.id), links: u.links, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), ...(u.place && { place: u.place }),
+    noAds: (u.noAds ?? 0) > x.now, balance: balance(x, u.id), streak: streak(x, u.id), links: u.links, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), ...(u.place && { place: u.place }), tags: u.tags ?? [], ordered: !!u.order, ...(u.memorial && contest(x, u.id)),
   };
 }
 
@@ -62,11 +63,11 @@ const badges = (x: Ctx, u: T.UserRow): T.Profile['badges'] => {
 export const mutuals = (x: Ctx, who: string) => { const mine = new Set(friendIds(x, x.me)); return friendIds(x, who).filter((f) => mine.has(f)); };
 
 const profile = (x: Ctx, u: T.UserRow): T.Profile => {
-  const mine = u.id === x.me, hidden = u.settings.privado && !mine && !friends(x, u.id, x.me), plan = x.db.plans.get(u.id), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && seesPost(x, p));
+  const mine = u.id === x.me, hidden = u.settings.privado && !mine && !friends(x, u.id, x.me), plan = x.db.plans.get(u.id), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && !p.chain && seesPost(x, p)), gone = u.memorial;
   return {
     ...person(x, u), links: u.links, since: u.at, role: u.role, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), mutual: mine ? 0 : mutuals(x, u.id).length,
     counts: { posts: posts.length, friends: x.db.edges.count('from', `amigo:${u.id}`), followers: x.db.edges.count('to', `segue:${u.id}`), following: x.db.edges.count('from', `segue:${u.id}`) },
-    canMessage: !mine && u.settings.mensagens !== 'ninguem' && !blocked(x, u.id, x.me) && !(minor(x, u) && !friends(x, u.id, x.me)), hidden, blocked: has(x, 'bloqueia', x.me, u.id), muted: has(x, 'silencia', x.me, u.id), restricted: has(x, 'restringe', x.me, u.id), favorite: has(x, 'favorito', x.me, u.id), bell: has(x, 'aviso', x.me, u.id),
+    keeper: !!gone && gone.keeper === x.me, ...(gone?.tribute && { tribute: { ...gone.tribute, ...(gone.keeper && x.db.users.has(gone.keeper) && { by: person(x, gone.keeper) }) } }), canMessage: !mine && !gone && u.settings.mensagens !== 'ninguem' && !blocked(x, u.id, x.me) && !(minor(x, u) && !friends(x, u.id, x.me)), hidden, blocked: has(x, 'bloqueia', x.me, u.id), muted: has(x, 'silencia', x.me, u.id), restricted: has(x, 'restringe', x.me, u.id), favorite: has(x, 'favorito', x.me, u.id), bell: has(x, 'aviso', x.me, u.id),
     highlights: hidden ? [] : x.db.highlights.by('user', u.id).sort((a, b) => b.at - a.at).map((h) => { const first = x.db.stories.get(h.stories[0]); return { id: h.id, name: h.name, ...(first && { cover: storyView(x, first) }) }; }),
     ...(plan?.on && { plan: { name: plan.name, cents: plan.cents, perks: plan.perks, mine: subscribed(x, u.id) } }), badges: badges(x, u), ...(showsBirthday(x, u) && { birthday: u.birth.slice(5, 10) }),
   };
@@ -76,7 +77,7 @@ function befriend(x: Ctx, a: string, b: string) {
   for (const [f, t] of [[a, b], [b, a]] as const) { unlink(x, 'pedido', f, t); link(x, 'amigo', f, t); link(x, 'segue', f, t); }
 }
 function part(x: Ctx, a: string, b: string) {
-  for (const [f, t] of [[a, b], [b, a]] as const) for (const k of ['pedido', 'amigo', 'segue', 'proximo', 'favorito', 'aviso'] as const) unlink(x, k, f, t);
+  for (const [f, t] of [[a, b], [b, a]] as const) { for (const k of ['pedido', 'amigo', 'segue', 'proximo', 'favorito', 'aviso'] as const) unlink(x, k, f, t); if (x.db.users.get(f)?.legacy?.who === t) x.db.users.patch(f, { legacy: undefined }); }
 }
 
 const toggles = { silencia: 'silencia', restringe: 'restringe', proximo: 'proximo', favorito: 'favorito', aviso: 'aviso' } as const;
@@ -94,7 +95,7 @@ export const people = {
     for (const f of friendIds(x, x.me)) for (const ff of friendIds(x, f)) add(ff, 3, 'amigos');
     for (const m of x.db.members.by('user', `membro:${x.me}`)) for (const o of x.db.members.by('group', `membro:${m.group}`).slice(0, 200)) add(o.user, 1, 'grupos');
     for (const u of x.db.users.all().slice(0, 3000)) if (u.id !== x.me) { if (me.city && u.city && fold(me.city) === fold(u.city)) add(u.id, 1, 'cidade'); else if (!score.has(u.id)) add(u.id, 0.1, 'novo'); }
-    return [...score].map(([u, s]) => ({ u: x.db.users.get(u), s })).filter(({ u }) => active(x, u) && u!.id !== x.me && !friends(x, x.me, u!.id) && !has(x, 'pedido', x.me, u!.id) && !has(x, 'pedido', u!.id, x.me) && !blocked(x, x.me, u!.id) && !x.db.hides.has(`${x.me}:${u!.id}`) && !minor(x, u!))
+    return [...score].map(([u, s]) => ({ u: x.db.users.get(u), s })).filter(({ u }) => active(x, u) && !u!.memorial && u!.id !== x.me && !friends(x, x.me, u!.id) && !has(x, 'pedido', x.me, u!.id) && !has(x, 'pedido', u!.id, x.me) && !blocked(x, x.me, u!.id) && !x.db.hides.has(`${x.me}:${u!.id}`) && !minor(x, u!))
       .sort((a, b) => b.s.n - a.s.n).slice(0, 30).map(({ u, s }) => ({ ...person(x, u!), mutual: mutuals(x, u!.id).length, why: s.why }));
   }),
   hideSuggestion: write('people', obj({ who: id }), (x, i) => { x.db.hides.put({ id: `${x.me}:${i.who}`, user: x.me, target: i.who, at: x.now }); }),
@@ -111,7 +112,7 @@ export const people = {
     const u = user(x, i.who);
     if (u.id === x.me) ban('Já és a tua melhor companhia.');
     if (!i.on) { part(x, x.me, u.id); changed(x, [x.me, u.id], 'people', 'posts'); return; }
-    if (friends(x, x.me, u.id)) return;
+    if (friends(x, x.me, u.id)) return; if (u.memorial) ban('Esta conta está em memória.');
     if (has(x, 'pedido', u.id, x.me)) { befriend(x, x.me, u.id); notify(x, u.id, 'aceite', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: x.me }); changed(x, [x.me, u.id], 'people', 'posts', 'reels'); return; }
     limit(x, 'pedido', 30, 60 * 6e4);
     if (u.settings.pedidos === 'ninguem' || (u.settings.pedidos === 'amigos' && !mutuals(x, u.id).length)) ban('Esta pessoa não aceita pedidos de amizade teus.');
@@ -121,7 +122,7 @@ export const people = {
   }),
   follow: write('people', obj({ who: id, on: bool }), (x, i) => {
     const u = user(x, i.who);
-    if (u.id === x.me) return;
+    if (u.id === x.me) return; if (i.on && u.memorial) ban('Esta conta está em memória.');
     if (i.on && u.settings.privado && !friends(x, x.me, u.id)) ban('Este perfil é privado. Envia um pedido de amizade.');
     if (i.on) { limit(x, 'segue', 60); link(x, 'segue', x.me, u.id); notify(x, u.id, 'seguidor', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: 'todos' }); } else unlink(x, 'segue', x.me, u.id);
     changed(x, [x.me, u.id], 'people');
@@ -160,7 +161,7 @@ export const people = {
   }),
   updateSettings: write('me', obj({
     privado: opt(bool), verAmigos: opt(Q), mensagens: opt(Q), mencoes: opt(Q), comentarios: opt(Q), pedidos: opt(Q), convites: opt(Q), online: opt(bool), lidas: opt(bool), esconderGostos: opt(bool), mapa: opt(one('ninguem', 'amigos', 'proximos')), aniversario: opt(one('ninguem', 'amigos', 'proximos')), palavras: opt(list(text(40, 2), 100)), sensivel: opt(bool), feed: opt(one('paraTi', 'recente')),
-    avisos: opt(obj({ interacoes: bool, mencoes: bool, amigos: bool, grupos: bool, eventos: bool, diretos: bool, mensagens: bool, dinheiro: bool, sistema: bool })), email: opt(bool), resumo: opt(bool), silencio: opt(obj({ de: int(-1, 23), ate: int(-1, 23) })), limite: opt(int(0, 1440)), pausa: opt(int(0, 240)), anuncios: opt(bool), lingua: opt(text(5, 2)), som: opt(bool), legendas: opt(bool), autoplay: opt(bool),
+    avisos: opt(obj({ interacoes: bool, mencoes: bool, amigos: bool, grupos: bool, eventos: bool, diretos: bool, mensagens: bool, dinheiro: bool, sistema: bool })), email: opt(bool), resumo: opt(bool), silencio: opt(obj({ de: int(-1, 23), ate: int(-1, 23) })), limite: opt(int(0, 1440)), pausa: opt(int(0, 240)), anuncios: opt(bool), lingua: opt(text(5, 2)), som: opt(bool), legendas: opt(bool), autoplay: opt(bool), dueto: opt(Q), historico: opt(bool), todos: opt(bool),
   }), (x, i) => {
     const u = need(x.db.users.get(x.me)), young = minor(x, u);
     if (young && (i.privado === false || i.anuncios === true || i.mensagens === 'todos' || i.pedidos === 'todos' || i.sensivel === true)) ban('Esta opção só fica disponível a partir dos 16 anos.');
@@ -227,7 +228,7 @@ export const people = {
     return {
       feitoEm: new Date(x.now).toISOString(), conta: account, definicoes: settings, amigos: friendIds(x, x.me).map((f) => d.users.get(f)?.handle), segue: d.edges.by('from', `segue:${x.me}`).map((e) => d.users.get(e.to)?.handle), seguidores: d.edges.by('to', `segue:${x.me}`).map((e) => d.users.get(e.from)?.handle), listas: d.lists.by('user', x.me),
       publicacoes: mine(d.posts.by('author', x.me)), comentarios: d.comments.by('author', x.me), reacoes: d.reactions.by('user', x.me), guardados: d.saves.by('user', x.me), colecoes: d.boxes.by('user', x.me), historias: d.stories.by('author', x.me),
-      mensagens: d.chatMembers.by('user', x.me).flatMap((m) => d.messages.by('chat', m.chat).filter((k) => k.from === x.me)), grupos: d.members.by('user', `membro:${x.me}`), eventos: d.rsvps.by('user', x.me), movimentos: d.ledger.by('account', x.me), encomendas: d.orders.by('buyer', x.me), parabensRecebidos: d.wishes.by('to', x.me).map((w) => ({ de: d.users.get(w.from)?.handle, ano: w.year, texto: w.text })), parabensDados: d.wishes.by('from', x.me), tempo: d.usage.by('user', x.me), interesses: d.signals.get(x.me), ficheiros: d.media.by('owner', x.me),
+      mensagens: d.chatMembers.by('user', x.me).flatMap((m) => d.messages.by('chat', m.chat).filter((k) => k.from === x.me)), grupos: d.members.by('user', `membro:${x.me}`), eventos: d.rsvps.by('user', x.me), movimentos: d.ledger.by('account', x.me), encomendas: d.orders.by('buyer', x.me), parabensRecebidos: d.wishes.by('to', x.me).map((w) => ({ de: d.users.get(w.from)?.handle, ano: w.year, texto: w.text })), parabensDados: d.wishes.by('from', x.me), tempo: d.usage.by('user', x.me), interesses: d.signals.get(x.me), etiquetas: account.tags ?? [], vistos: d.views.by('user', x.me).filter((v) => !v.off), ligacoesDeChamada: d.callLinks.by('user', x.me), ficheiros: d.media.by('owner', x.me),
     };
   }),
   deactivate: write('me', none, (x) => { x.db.users.patch(x.me, { status: 'desativada' }); changed(x, friendIds(x, x.me), 'people', 'posts', 'chats'); }, true),
@@ -251,6 +252,7 @@ export function eraseUser(x: Ctx, who: string) {
   for (const m of d.chatMembers.by('user', who)) d.chatMembers.del(m.id);
   for (const l of d.listings.by('seller', who)) d.listings.patch(l.id, { open: false });
   for (const a of d.ads.by('owner', who)) d.ads.patch(a.id, { state: 'terminado' });
+  drop(d.callLinks, d.callLinks.by('user', who)); drop(d.memorials, [...d.memorials.by('who', who), ...d.memorials.by('by', who)]); for (const u of d.users.all()) if (u.legacy?.who === who || u.memorial?.keeper === who) d.users.patch(u.id, { ...(u.legacy?.who === who && { legacy: undefined }), ...(u.memorial?.keeper === who && { memorial: { ...u.memorial, keeper: undefined } }) });
   drop(d.wishes, [...d.wishes.by('to', who), ...d.wishes.by('from', who)]); drop(d.rsvps, d.rsvps.by('user', who)); d.signals.del(who); d.plans.del(who);
   const files = d.media.by('owner', who).map((m) => m.id);
   files.forEach((m) => d.media.del(m)); x.env.dropMedia(files);
@@ -263,5 +265,5 @@ export function erasePost(x: Ctx, postId: string) {
   d.reactions.by('target', postId).forEach((r) => d.reactions.del(r.id)); d.votes.by('target', postId).forEach((r) => d.votes.del(r.id)); d.saves.by('post', postId).forEach((r) => d.saves.del(r.id)); d.views.by('post', postId).forEach((r) => d.views.del(r.id)); d.notes.by('post', postId).forEach((r) => d.notes.del(r.id));
   d.posts.by('repost', postId).forEach((r) => d.posts.del(r.id)); d.ads.by('post', postId).forEach((a) => d.ads.patch(a.id, { state: 'terminado' }));
   const files = p.media.map((m) => m.id); files.forEach((m) => d.media.del(m)); x.env.dropMedia(files);
-  d.posts.del(postId);
+  d.posts.del(postId); if (!p.chain) d.posts.by('chain', postId).forEach((k) => erasePost(x, k.id));
 }

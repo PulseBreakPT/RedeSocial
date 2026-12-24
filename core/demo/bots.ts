@@ -2,9 +2,11 @@
 import { as, friends, type Ctx } from '../ctx';
 import { chatIds } from '../chats';
 import { replies } from '../discover';
+import { guess } from '../games';
 import { call } from '../index';
 import { loadKeys, makeKeys, seal, unseal, type Keys } from '../secret';
 import { fold } from '../text';
+import type { Message } from '../types';
 
 /** Também as pessoas inventadas cifram de verdade: cada uma tem a sua chave, guardada neste navegador. */
 export interface Box { get(k: string): string; set(k: string, v: string): void }
@@ -16,6 +18,9 @@ export function react(x: Ctx, me: string, name: string, input: Record<string, un
   const d = x.db, demo = (u: string) => !!d.users.get(u)?.demo, mates = d.users.all().filter((u) => u.demo && friends(x, me, u.id)).map((u) => u.id), later: Say = (ms, who, op, i) => x.env.after(ms, () => { void call({ ...as(x, who), now: Date.now() }, op, i).catch(() => {}); });
   if (name === 'setFriend' && input.on && demo(String(input.who)) && !friends(x, me, String(input.who))) later(2500, String(input.who), 'setFriend', { who: me, on: true });
   if (name === 'publish' && (out as { status: string }).status === 'publicado' && mates.length && input.audience !== 'eu' && !(input.group && !mates.some((m) => d.members.has(`${String(input.group)}:${m}`)))) { const id = (out as { id: string }).id, who = mates.filter((m) => !input.group || d.members.has(`${String(input.group)}:${m}`)).sort(() => Math.random() - 0.5); who.slice(0, 3).forEach((w, i) => later(4000 + i * 3500, w, 'react', { id, kind: pick(['gosto', 'adoro', 'forca']) })); if (who[0] && input.comments !== 'ninguem') later(9000, who[0], 'comment', { post: id, text: input.question ? pick(['Boa pergunta. Eu diria que sim.', 'Também gostava de saber.']) : pick(COMMENT) }); }
+  if (name === 'startGame' || name === 'playGame') { const m = d.messages.get((out as Message).id), g = m?.game, c = m && d.chats.get(m.chat); if (g && c && g.winner === undefined && !g.draw) { const who = g.players.find(demo) ?? (g.players.length < 2 ? pick(chatIds(x, c).filter(demo)) : undefined), seat = who ? (g.players.includes(who) ? g.players.indexOf(who) : 1) as 0 | 1 : 1; if (who && (g.kind === 'ppt' ? g.picks![seat] === null : g.players.length < 2 || g.turn === seat)) later(1600 + Math.random() * 1200, who, 'playGame', { id: m!.id, move: guess(g, seat) }); } }
+  if (name === 'planCall') { const c = d.chats.get(String(input.chat)); if (c) chatIds(x, c).filter(demo).slice(0, 4).forEach((w, i) => later(2600 + i * 2200, w, 'answerPlan', { id: (out as Message).id, on: i !== 2 })); }
+  if (name === 'enterCallLink') { const r = out as { id: string; members: { person: { id: string } }[] }, w = pick(mates); if (w && !r.members.some((m) => demo(m.person.id))) later(5000, w, 'enterCallLink', { code: input.code, peer: `demo-${w}` }); }
   if (name === 'wave' && demo(String(input.who))) later(4000, String(input.who), 'wave', { who: me });
   if (name === 'setNote' && input.text) { const c = d.chats.all().find((k) => k.kind === 'privada' && !k.secret && ((u) => u.length === 2 && u.includes(me) && u.some((w) => mates.includes(w)))(chatIds(x, k))), who = c && chatIds(x, c).find((u) => u !== me); if (c && who) later(6000, who, 'sendMessage', { chat: c.id, text: pick(['Também estou assim.', 'Conta-me isso.', '😂', 'Estou contigo.']), note: true }); }
   if (name === 'comment') { const p = d.posts.get(String(input.post)), up = d.comments.get(input.parent as string | undefined), to = up?.author ?? p?.author; if (p && to && to !== me && demo(to)) { later(3000, to, 'react', { id: (out as { id: string }).id, kind: 'gosto' }); if (String(input.text).includes('?')) later(5500, to, 'comment', { post: p.id, text: pick(replies(String(input.text))), parent: (out as { id: string }).id }); } }

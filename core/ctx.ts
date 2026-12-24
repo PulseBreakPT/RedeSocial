@@ -19,6 +19,8 @@ export interface Env {
   testMoney: boolean;
   limits: boolean;
   after(ms: number, fn: () => void): void;
+  /** Apaga o acesso de uma conta que o motor apagou sem ser a pessoa a pedir. */
+  closeAccount?(user: string): void;
 }
 export interface Ctx { db: Db; env: Env; me: string; now: number }
 export interface Op<I = unknown, O = unknown> { topic: T.Topic; check: Check<I>; run: (x: Ctx, i: I) => O; free?: boolean; write?: boolean }
@@ -66,16 +68,16 @@ export const user = (x: Ctx, idOrHandle: string): T.UserRow => {
 export const allows = (x: Ctx, owner: string, rule: T.Quem) => owner === x.me || rule === 'todos' || (rule === 'amigos' && friends(x, owner, x.me));
 
 /** A nota de alguém, se ainda valer e se quem pergunta for a própria pessoa ou um amigo. */
-export const noteOf = (x: Ctx, u: T.UserRow) => (u.note && u.note.at > x.now - DAY && u.status === 'ativa' && (u.id === x.me || friends(x, x.me, u.id)) ? u.note : undefined);
+export const noteOf = (x: Ctx, u: T.UserRow) => (u.note && u.note.at > x.now - DAY && u.status === 'ativa' && !u.memorial && (u.id === x.me || friends(x, x.me, u.id)) ? u.note : undefined);
 export function person(x: Ctx, u: T.UserRow | string): T.Person {
   const r = typeof u === 'string' ? x.db.users.get(u) : u;
   if (!r) return { id: 'apagado', handle: 'apagado', name: 'Conta apagada', tone: 2, online: false, verified: false, kind: 'pessoal', bio: '', friendship: 'nenhum', following: false, followsMe: false, close: false };
-  const mine = r.id === x.me, seesOnline = mine || (r.settings.online && (x.db.users.get(x.me)?.settings.online ?? true) && !blocked(x, r.id, x.me)), on = seesOnline && x.env.online(r.id), pal = !mine && friends(x, x.me, r.id), note = noteOf(x, r);
+  const mine = r.id === x.me, seesOnline = mine || (!r.memorial && r.settings.online && (x.db.users.get(x.me)?.settings.online ?? true) && !blocked(x, r.id, x.me)), on = seesOnline && x.env.online(r.id), pal = !mine && friends(x, x.me, r.id), note = noteOf(x, r);
   return {
     id: r.id, handle: r.handle, name: r.name, tone: r.tone, verified: r.verified, kind: r.kind, bio: r.bio, online: on, ...(r.photo && { photo: r.photo }), ...(r.work && { work: r.work }), ...(r.city && { city: r.city }), ...(seesOnline && { lastSeen: r.seen }),
     friendship: mine ? 'eu' : pal ? 'amigo' : has(x, 'pedido', r.id, x.me) ? 'recebido' : has(x, 'pedido', x.me, r.id) ? 'enviado' : 'nenhum',
     following: has(x, 'segue', x.me, r.id), followsMe: has(x, 'segue', r.id, x.me), close: has(x, 'proximo', x.me, r.id),
-    hasStory: x.db.stories.by('author', r.id).some((s) => s.until > x.now && !s.removed && seesStory(x, s)), ...(note && { note }),
+    hasStory: x.db.stories.by('author', r.id).some((s) => s.until > x.now && !s.removed && seesStory(x, s)), ...(note && { note }), ...(r.memorial && { memorial: true }),
   };
 }
 
@@ -106,7 +108,7 @@ export const filtered = (x: Ctx, t: string) => { const w = x.db.users.get(x.me)?
 // ---------- avisos ----------
 const GROUP: Record<T.NoticeKind, T.NoticeGroup> = {
   gosto: 'interacoes', comentario: 'interacoes', resposta: 'interacoes', gostoComentario: 'interacoes', republicou: 'interacoes', citou: 'interacoes', historia: 'interacoes', mencao: 'mencoes', marcado: 'mencoes', coautor: 'mencoes',
-  amizade: 'amigos', aceite: 'amigos', seguidor: 'amigos', publicou: 'amigos', memoria: 'amigos', grupoConvite: 'grupos', grupoPedido: 'grupos', grupoAceite: 'grupos', grupoPublicou: 'grupos', grupoPendente: 'grupos', nivel: 'grupos', aniversario: 'amigos', parabens: 'amigos', aceno: 'amigos',
+  amizade: 'amigos', aceite: 'amigos', seguidor: 'amigos', publicou: 'amigos', memoria: 'amigos', grupoConvite: 'grupos', grupoPedido: 'grupos', grupoAceite: 'grupos', grupoPublicou: 'grupos', grupoPendente: 'grupos', nivel: 'grupos', aniversario: 'amigos', parabens: 'amigos', aceno: 'amigos', dueto: 'interacoes', somUsado: 'interacoes', chamadaMarcada: 'mensagens', confianca: 'sistema', memorial: 'sistema',
   evento: 'eventos', lembrete: 'eventos', direto: 'diretos', chamada: 'mensagens', subscricao: 'dinheiro', gorjeta: 'dinheiro', compra: 'dinheiro', encomenda: 'dinheiro', moderacao: 'sistema', recurso: 'sistema', nota: 'sistema', tutela: 'sistema', resumo: 'sistema',
 };
 export const NOTICE_TEXT: Record<T.NoticeKind, string> = {
@@ -114,12 +116,13 @@ export const NOTICE_TEXT: Record<T.NoticeKind, string> = {
   coautor: 'convidou-te para coautoria', amizade: 'enviou-te um pedido de amizade', aceite: 'aceitou o teu pedido de amizade', seguidor: 'começou a seguir-te', publicou: 'publicou', memoria: 'Tens uma memória neste dia', grupoConvite: 'convidou-te para um grupo', grupoPedido: 'quer entrar no grupo', grupoAceite: 'Já fazes parte do grupo',
   grupoPublicou: 'publicou no grupo', grupoPendente: 'tem uma publicação à espera de aprovação', nivel: 'Subiste de nível', evento: 'convidou-te para um evento', lembrete: 'O evento está quase a começar', historia: 'reagiu à tua história', direto: 'está em direto', chamada: 'tentou ligar-te', subscricao: 'subscreveu-te', gorjeta: 'enviou-te uma gorjeta',
   compra: 'comprou-te um artigo', encomenda: 'atualizou a tua encomenda', moderacao: 'Há uma decisão da moderação', recurso: 'O teu recurso foi analisado', nota: 'A comunidade juntou contexto à tua publicação', tutela: 'Há novidades na supervisão da conta', resumo: 'O teu resumo do dia', aniversario: 'faz anos hoje', parabens: 'deu-te os parabéns', aceno: 'acenou-te',
+  dueto: 'fez um dueto com o teu vídeo', somUsado: 'usou o som do teu vídeo', chamadaMarcada: 'A chamada marcada está quase a começar', confianca: 'escolheu-te como contacto de confiança', memorial: 'Há novidades sobre uma conta em memória',
 };
 const quiet = (x: Ctx, s: T.Settings) => { if (!s.silencio) return false; const h = new Date(x.now).getHours(), { de, ate } = s.silencio; return de <= ate ? h >= de && h < ate : h >= de || h < ate; };
 
 export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string; key?: string; text?: string; name?: string; from?: string }) {
   const from = o.from ?? x.me, u = x.db.users.get(to);
-  if (!active(x, u) || (from === to && !['memoria', 'resumo', 'nivel', 'lembrete'].includes(kind)) || !u.settings.avisos[GROUP[kind]]) return;
+  if (!active(x, u) || u.memorial || (from === to && !['memoria', 'resumo', 'nivel', 'lembrete', 'chamadaMarcada'].includes(kind)) || !u.settings.avisos[GROUP[kind]]) return;
   if (from && from !== to && (blocked(x, from, to) || has(x, 'silencia', to, from) || has(x, 'restringe', to, from))) return;
   // Avisos iguais por ver juntam-se num só: "Inês e mais 3 gostaram".
   const key = `${kind}:${o.key ?? newId('')}`, old = x.db.notices.by('key', `${to}:${key}`).find((n) => !n.read);

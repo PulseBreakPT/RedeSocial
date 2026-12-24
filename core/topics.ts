@@ -4,15 +4,15 @@ import type { OpName } from './index';
 import type { Topic } from './types';
 
 const BY: Record<Topic, string> = {
-  me: 'getMe updateProfile updateSettings askGuard getFamily setGuard childFriend usage getUsage exportData deactivate',
-  people: 'getBirthdays getWall wish deleteWish getProfile getPeople suggestPeople hideSuggestion findContacts getLinks setFriend follow removeFollower block setLink getBlocked getLists saveList deleteList sharePlace stopPlace setNote getMap getNear wave verify setRole getHighlight saveHighlight deleteHighlight',
-  posts: 'getFeed getPosts getShorts getPost getMany getEdits getReactors publish editPost deletePost setPost repost react vote getComments comment editComment deleteComment setComment save getBoxes saveBox deleteBox seen notInterested getTuning tune resetFeed answerCo untag getNotes addNote rateNote unlock clickAd getExplore getTrends getDaily',
+  me: 'getMe updateProfile updateSettings askGuard getFamily setGuard childFriend usage getUsage exportData deactivate setLegacy getLegacy askMemorial cancelMemorial contestMemorial',
+  people: 'getBirthdays getWall wish deleteWish getProfile getPeople suggestPeople hideSuggestion findContacts getLinks setFriend follow removeFollower block setLink getBlocked getLists saveList deleteList sharePlace stopPlace setNote getMap getNear wave verify setRole getHighlight saveHighlight deleteHighlight getUs setTribute',
+  posts: 'getFeed getPosts getShorts getPost getMany getEdits getReactors publish editPost deletePost setPost repost react vote getComments comment editComment deleteComment setComment save getBoxes saveBox deleteBox seen notInterested getTuning tune resetFeed answerCo untag getNotes addNote rateNote unlock clickAd getExplore getTrends getDaily getThread getSound orderPosts getActivity clearActivity getTag followTag',
   reels: 'getReels addStory deleteStory viewStory reactStory answerSticker getStoryViews getStoryArchive',
-  chats: 'getChats getChannels getChat getMessages openChat createChat updateChat addToChat setChatPerson leaveChat setChat answerRequest sendMessage movePlace forward editMessage deleteMessage reactMessage setMessage openOnce markRead typing searchMessages getShared getStarred inviteLink joinInvite putKey saveChannel deleteChannel',
+  chats: 'getChats getChannels getChat getMessages openChat createChat updateChat addToChat setChatPerson leaveChat setChat answerRequest sendMessage movePlace forward editMessage deleteMessage reactMessage setMessage openOnce markRead typing searchMessages getShared getStarred inviteLink joinInvite putKey saveChannel deleteChannel startGame playGame planCall answerPlan cancelPlan getPlans',
   groups: 'getGroups getGroup createGroup updateGroup deleteGroup joinGroup leaveGroup inviteToGroup getMembers setMember',
   events: 'getEvents getEvent saveEvent cancelEvent rsvp inviteToEvent',
-  rooms: 'getRooms getReplays getRoom startRoom joinRoom leaveRoom declineCall signal setMyRoom setRoomRole sayInRoom heart gift closeRoom saveRecord deleteRecord',
-  mod: 'report getReports decide getMyCases appeal getAppeals answerAppeal getAudit getSuspects getPeopleAdmin liftSuspension purgePost getPayouts payPayout',
+  rooms: 'getRooms getReplays getRoom startRoom joinRoom leaveRoom declineCall signal setMyRoom setRoomRole sayInRoom heart gift closeRoom saveRecord deleteRecord makeCallLink getCallLinks dropCallLink getCallLink enterCallLink watchTogether',
+  mod: 'report getReports decide getMyCases appeal getAppeals answerAppeal getAudit getSuspects getPeopleAdmin liftSuspension purgePost getPayouts payPayout getMemorials decideMemorial',
   wallet: 'getWallet topUp requestPayout tip savePlan subscribe cancelSub buyNoAds createAd setAd getAds getStats',
   market: 'getListings getListing saveListing closeListing likeListing buy getOrders setOrder rateOrder',
   search: 'search suggest ask assist',
