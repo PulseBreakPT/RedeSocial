@@ -15,21 +15,22 @@ import { greeting } from '../lib/largo';
 import { firstName } from '../lib/util';
 import { openComposer } from '../layout/composer-state';
 import { Page } from '../layout/Page';
+import { bp } from '../theme/tokens.stylex';
 import { Button, hideOnPhone } from '../ui/controls';
 import { Menu } from '../ui/kit';
 
-const s = stylex.create({ now: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 18px' } });
+const s = stylex.create({ now: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 18px' }, date: { display: { default: 'inline', [bp.phone]: 'none' } } });
 const KEY = 'largo:feed', read = () => { try { return sessionStorage.getItem(KEY); } catch { return null; } };
 export default function Home() {
   const me = useMe(), { data: lists } = useGet('getLists'), { data: people } = useGet('getPeople'), here = people?.filter((p) => p.friendship === 'amigo' && p.online) ?? [], navigate = useNavigate(), [scope, set] = useState(() => read() ?? (me.settings.feed === 'recente' ? 'recente' : 'paraTi')), now = new Date(), week = now.toLocaleDateString(locale, { weekday: 'long' }), day = now.toLocaleDateString(locale, { day: 'numeric', month: 'long' });
   const pick = (v: string) => { set(v); try { sessionStorage.setItem(KEY, v); } catch { /* só nesta página */ } };
   const list = lists?.find((l) => `lista:${l.id}` === scope), scopes = [{ id: 'paraTi', label: t('Para ti'), icon: House }, { id: 'recente', label: t('Recente'), icon: Clock }, { id: 'amigos', label: t('Amigos'), icon: UserRound }, { id: 'perto', label: t('Perto'), icon: MapPin }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound }, { id: 'favoritos', label: t('Favoritos'), icon: Star }, ...(list ? [{ id: scope, label: list.name, icon: ListFilter }] : [])];
   return (
-    <Page title={t('Início')} say={[`${t(greeting(now))},`, firstName(me.name)]} sub={<span {...stylex.props(s.now)}><span>{week[0]!.toUpperCase()}{week.slice(1)}, {day}</span>{here.length > 0 && <With deck who={here} say={here.length === 1 ? t('está no largo') : t('estão no largo')} />}</span>}
+    <Page title={t('Início')} say={[`${t(greeting(now))},`, firstName(me.name)]} sub={<span {...stylex.props(s.now)}><span {...stylex.props(here.length > 0 && s.date)}>{week[0]!.toUpperCase()}{week.slice(1)}, {day}</span>{here.length > 0 && <With deck who={here} say={here.length === 1 ? t('está no largo') : t('estão no largo')} />}</span>}
       lean tabEnd={<Menu label={t('Opções do feed')} icon={SlidersHorizontal} items={() => [{ label: t('Abrir sempre em Para ti'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem algoritmo'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Afinar o meu feed'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} />}
       actions={<Button variant="primary" icon={Plus} style={hideOnPhone} onClick={() => openComposer()}>{t('Publicar')}</Button>} above={<Stories />}
       tabs={scopes} tab={scope} onTab={pick}>
-      <Columns side={<Aside />}><ComposerInvite /><BirthdayToday />{scope === 'perto' ? <Town /> : <>{scope !== 'grupos' && <Daily />}<Feed key={scope} scope={scope} /></>}</Columns>
+      <Columns side={<Aside />}><ComposerInvite />{scope === 'perto' ? <Town /> : <Feed key={scope} scope={scope} between={scope === 'recente' ? undefined : { 1: <BirthdayToday />, ...(scope !== 'grupos' && { 3: <Daily /> }) }} />}</Columns>
     </Page>
   );
 }

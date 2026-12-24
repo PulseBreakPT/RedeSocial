@@ -46,6 +46,8 @@
 [data-mar='pedra'] { --mar: .15; --luz: linear-gradient(#000, #000); }
 [data-mar='vazio'] { --mar: .13; --luz: radial-gradient(260px 100px at 50% 84px, #000 10%, transparent); }
 [data-mar='nao']::before { content: none; }
+/* Em telemóvel, os botões com palavras do perfil e do fim das janelas repartem a largura toda. */
+@media (max-width: 640px) { [data-dividir] > :is(a, button):not([aria-label]) { flex: 1 1 auto; justify-content: center; } }
 
 /* Transições entre páginas: a folha desliza, a moldura fica quieta. */
 html { overscroll-behavior-y: contain; }

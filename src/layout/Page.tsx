@@ -7,36 +7,37 @@ import { BRAND } from '../brand';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
-import { Go, Icon, PAPERS } from '../ui/controls';
+import { Go, Icon, PAPERS, reach } from '../ui/controls';
 import { floor } from '../ui/floor';
 import { Photo } from '../ui/media';
 import { useGlide } from '../ui/motion';
 import { Rich } from '../ui/Rich';
 
-const PAD = { default: 40, [bp.phone]: 16 } as const;
+const PAD = 'clamp(16px, 4.6vw - 4px, 40px)', WIDE = { default: 1260, [bp.huge]: 1560 } as const;
 const curve = { content: '""', position: 'absolute', bottom: 0, width: 10, height: 10 } as const;
 
 const s = stylex.create({
   frame: { flexShrink: 0, backgroundColor: c.deck, backgroundImage: 'radial-gradient(58% 76% at 90% 78%, color-mix(in srgb, var(--ceu, #ffffff) 14%, transparent), transparent)', color: '#ffffff' },
   frameOff: { display: { default: 'block', [bp.compact]: 'none' } },
-  head: { width: '100%', maxWidth: 1260, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 14, [bp.phone]: 6 }, paddingBottom: 22 },
-  headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginTop: 18, marginRight: { default: 0, [bp.phone]: -10 } },
+  head: { width: '100%', maxWidth: WIDE, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 14, [bp.phone]: 6, [bp.short]: 0 }, paddingBottom: 'clamp(16px, 1.8vw, 22px)' },
+  headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginTop: { default: 18, [bp.phone]: 12, [bp.short]: 8 }, marginRight: { default: 0, [bp.phone]: -10 } },
   // O início cumprimenta em voz mais baixa no telemóvel, para as histórias subirem.
-  lean: { minHeight: { default: 52, [bp.phone]: 0 } }, leanH1: { fontSize: { default: 50, [bp.compact]: 40, [bp.phone]: 27 } },
-  top: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 52, flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' } },
+  lean: { minHeight: { default: 52, [bp.phone]: 0, [bp.short]: 0 } }, leanH1: { fontSize: { default: 'clamp(25px, 1.9vw + 18px, 46px)', [bp.short]: 24 } },
+  // Quando o título e os botões não cabem lado a lado, os botões descem inteiros.
+  top: { display: 'flex', flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' }, alignItems: 'center', justifyContent: 'space-between', gap: { default: 16, [bp.phone]: 12 }, minHeight: { default: 52, [bp.phone]: 44, [bp.short]: 44 } },
   // Com avatar (perfis e grupos), em ecrã estreito os botões passam para baixo do nome.
   topLead: { rowGap: 14 },
   // Capa: a cara assenta sobre ela e o nome fica logo por baixo.
-  cover: { position: 'relative', display: 'flex', alignItems: 'center', minHeight: { default: 220, [bp.phone]: 150 }, overflow: 'hidden', borderRadius: { default: 26, [bp.phone]: 20 }, backgroundColor: c.deck2, backgroundImage: 'linear-gradient(#2f292b73, #1f1b1ca6)', boxShadow: 'inset 0 0 0 1px #ffffff14', paddingInline: { default: 32, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 76, [bp.phone]: 68 } }, coverPhoto: { position: 'absolute', inset: 0 },
+  cover: { position: 'relative', display: 'flex', alignItems: 'center', minHeight: { default: 220, [bp.phone]: 150, [bp.short]: 120 }, overflow: 'hidden', borderRadius: { default: 26, [bp.phone]: 20 }, backgroundColor: c.deck2, backgroundImage: 'linear-gradient(#2f292b73, #1f1b1ca6)', boxShadow: 'inset 0 0 0 1px #ffffff14', paddingInline: { default: 32, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18, [bp.short]: 14 }, paddingBottom: { default: 76, [bp.phone]: 68, [bp.short]: 60 } }, coverPhoto: { position: 'absolute', inset: 0 },
   coverSay: { maxWidth: '26ch', color: '#ffffff', fontFamily: font.big, fontSize: { default: 34, [bp.phone]: 23 }, fontWeight: 700, lineHeight: 1.18, letterSpacing: '-.045em', textWrap: 'balance', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '.14em', whiteSpace: 'pre-line' }, coverLong: { maxWidth: '56ch', fontSize: { default: 21, [bp.phone]: 17 }, fontWeight: 600, lineHeight: 1.35, letterSpacing: '-.02em' },
-  coverTop: { alignItems: 'flex-start', flexWrap: { default: 'nowrap', [bp.compact]: 'wrap' } }, coverTitle: { flexBasis: { default: 'auto', [bp.compact]: '100%' }, alignItems: 'flex-start', gap: { default: 20, [bp.phone]: 10 }, flexDirection: { default: 'row', [bp.phone]: 'column' }, paddingLeft: { default: 24, [bp.phone]: 0 } }, coverLead: { position: 'relative', zIndex: 1, marginTop: { default: -56, [bp.phone]: -52 }, marginLeft: { default: 0, [bp.phone]: 6 }, padding: 5, backgroundColor: c.deck }, round: { borderRadius: '50%' }, square: { borderRadius: 26 }, coverText: { paddingTop: { default: 14, [bp.phone]: 0 } }, coverActions: { paddingTop: { default: 18, [bp.compact]: 0 }, marginLeft: { default: 0, [bp.compact]: 162, [bp.phone]: 0 } },
-  title: { display: 'flex', alignItems: 'center', gap: 20, flexGrow: 1, flexBasis: { default: 'auto', [bp.phone]: 180 } },
+  coverTop: { alignItems: 'flex-start', flexWrap: { default: 'nowrap', [bp.compact]: 'wrap' } }, coverTitle: { flexBasis: { default: 'auto', [bp.compact]: '100%' }, alignItems: 'flex-start', gap: { default: 20, [bp.phone]: 10 }, flexDirection: { default: 'row', [bp.phone]: 'column' }, paddingLeft: { default: 24, [bp.phone]: 0 } }, coverLead: { position: 'relative', zIndex: 1, marginTop: { default: -56, [bp.phone]: -52 }, marginLeft: { default: 0, [bp.phone]: 6 }, padding: 5, backgroundColor: c.deck }, round: { borderRadius: '50%' }, square: { borderRadius: 26 }, coverText: { paddingTop: { default: 14, [bp.phone]: 0 } }, coverActions: { paddingTop: { default: 18, [bp.compact]: 0 }, marginLeft: { default: 0, [bp.compact]: 162, [bp.phone]: 0 }, width: { default: 'auto', [bp.phone]: '100%' } },
+  title: { display: 'flex', alignItems: 'center', gap: 20, flexGrow: 1, flexBasis: { default: 0, [bp.phone]: 'auto' }, minWidth: 0 }, words: { minWidth: 0 },
   titleLead: { flexBasis: { default: 'auto', [bp.phone]: '100%' } },
   trail: { display: 'flex', flexWrap: 'wrap', marginBottom: 4 }, crumb: { display: 'flex', alignItems: 'center', gap: 6, paddingRight: 6, color: c.muted, fontSize: 14 }, crumbLink: { fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' }, color: { default: c.muted, ':hover': c.ink } },
-  h1: { fontSize: { default: 50, [bp.compact]: 40, [bp.phone]: 32 }, fontWeight: 750, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
-  sub: { marginTop: 6, color: c.muted, fontSize: { default: 15, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
+  h1: { fontSize: { default: 'clamp(29px, 2vw + 21px, 48px)', [bp.short]: 27 }, fontWeight: 750, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
+  sub: { marginTop: { default: 6, [bp.phone]: 4 }, color: c.muted, fontSize: { default: 15, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
   quiet: { color: c.faint, display: 'inline-block' }, actions: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: 8 },
-  tabs: { position: 'relative', flexGrow: 1, display: 'flex', gap: 2, marginTop: 18, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none' },
+  tabs: { position: 'relative', flexGrow: 1, display: 'flex', gap: 2, marginTop: { default: 18, [bp.phone]: 12, [bp.short]: 8 }, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none' },
   tabsCut: { minWidth: 0, marginRight: 0, paddingRight: 0, maskImage: 'linear-gradient(90deg, #000 calc(100% - 28px), transparent)' },
   tab: {
     position: 'relative', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 9, minHeight: 46, paddingInline: { default: 16, [bp.phone]: 13 },
@@ -48,7 +49,7 @@ const s = stylex.create({
   sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: { default: '22px 22px 0 0', [bp.phone]: '14px 14px 0 0' }, backgroundColor: c.wash, color: c.ink },
   under: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: c.deck },
   inner: {
-    display: 'flex', flexDirection: 'column', flexGrow: 1, width: '100%', maxWidth: 1260, marginInline: 'auto', paddingInline: { default: 16, [bp.phone]: 0 }, paddingTop: { default: 14, [bp.phone]: 4 },
+    display: 'flex', flexDirection: 'column', flexGrow: 1, width: '100%', maxWidth: WIDE, marginInline: 'auto', paddingInline: { default: 16, [bp.phone]: 0 }, paddingTop: { default: 14, [bp.phone]: 4 },
     paddingBottom: { default: 56, [bp.compact]: 'calc(112px + env(safe-area-inset-bottom))' },
   },
 });
@@ -80,6 +81,7 @@ export const Cover = ({ photo, say, tone, ground, children }: { photo?: string |
 const GROUND: Record<string, number> = { explorar: 1, amigos: 2, grupos: 3, eventos: 4, mensagens: 5 };
 /** Página: título e separadores na moldura de grafite, trabalho na folha clara encostada a ela. */
 export function Page<T extends string = string>({ title, say, trail, sub, lead, cover, square, actions, above, children, tabs, tab, onTab, tabEnd, style, lean, hideHead }: PageProps<T>) {
+  const under = sub && !lead && title.length < 18;
   const at = useLocation().pathname.split('/')[1] ?? '';
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
@@ -90,10 +92,11 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
           <div {...stylex.props(s.top, !!lead && s.topLead, !!cover && s.coverTop, lean && s.lean)}>
             <div {...stylex.props(s.title, !!lead && s.titleLead, !!cover && s.coverTitle)}>
               {lead && <span data-lead style={{ viewTransitionName: 'cara', display: 'block', flexShrink: 0 }} {...stylex.props(!!cover && [s.coverLead, square ? s.square : s.round])}>{lead}</span>}
-              <div {...stylex.props(!!cover && s.coverText)}>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={s.crumbLink}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1, lean && s.leanH1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></> : title}</h1>{sub && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
+              <div {...stylex.props(s.words, !!cover && s.coverText)}>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={[s.crumbLink, reach]}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1, lean && s.leanH1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></> : title}</h1>{sub && !under && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
             </div>
-            {actions && <div {...stylex.props(s.actions, !!cover && s.coverActions)}>{actions}</div>}
+            {actions && <div data-dividir={cover ? '' : undefined} {...stylex.props(s.actions, !!cover && s.coverActions)}>{actions}</div>}
           </div>
+          {under && <div {...stylex.props(s.sub)}>{sub}</div>}
           {above}
           {tabs && (<div {...stylex.props(s.tabRow)}>
             <TabRow now={tab} label={t('Vistas de {title}', { title })} cut={!!tabEnd}>

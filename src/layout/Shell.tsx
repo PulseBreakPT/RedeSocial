@@ -74,9 +74,11 @@ const s = stylex.create({
   main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 }, transitionProperty: 'margin-left', transitionDuration: '300ms', transitionTimingFunction: ease.out },
   railSide: { width: 72 }, railMain: { marginLeft: { default: 72, [bp.compact]: 0 } }, faded: { opacity: 0, whiteSpace: 'nowrap' }, fade: { transitionProperty: 'opacity', transitionDuration: '180ms' }, railPill: { position: 'absolute', right: 2, top: 0, minWidth: 0, fontSize: 11 }, utilityRail: { gridTemplateColumns: '1fr' }, utilityFour: { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }, away: { opacity: 0, translate: '-6px 0' },
   mainFixed: { height: '100dvh', minHeight: 0, overflow: 'hidden' },
+  // Uma conversa aberta no telemóvel fica com o ecrã todo; volta-se atrás pela seta dela.
+  barAway: { display: { default: 'block', [bp.phone]: 'none' } }, mainTalk: { paddingTop: { default: 0, [bp.phone]: 'env(safe-area-inset-top)' } },
   bar: { viewTransitionName: 'barra', position: 'sticky', top: 0, zIndex: 5, flexShrink: 0, paddingTop: 'env(safe-area-inset-top)', backgroundColor: c.deck, color: c.ink },
-  barIn: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', maxWidth: 1260, minHeight: 64, marginInline: 'auto', paddingInline: { default: 40, [bp.phone]: 12 } },
-  home: { display: { default: 'none', [bp.compact]: 'flex' }, alignItems: 'center', gap: 10 },
+  barIn: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', maxWidth: { default: 1260, [bp.huge]: 1560 }, minHeight: { default: 64, [bp.phone]: 58, [bp.short]: 52 }, marginInline: 'auto', paddingInline: { default: 'clamp(16px, 4.6vw - 4px, 40px)', [bp.phone]: 12 } },
+  home: { display: { default: 'none', [bp.compact]: 'flex' }, alignItems: 'center', gap: 10, minHeight: 44, minWidth: 44 },
   search: {
     display: 'flex', alignItems: 'center', gap: 10, width: { default: 'clamp(210px, 24vw, 290px)', [bp.phone]: 44 }, minHeight: 42, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 13, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'width, flex-grow, background-color, border-color', transitionDuration: '300ms', transitionTimingFunction: ease.out, borderRadius: 10,
     borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field, [bp.phone]: 'transparent' }, backgroundColor: { default: c.inset, [bp.phone]: 'transparent' }, color: c.muted, fontSize: 14,
@@ -96,11 +98,11 @@ const s = stylex.create({
     paddingInline: 6, paddingBlock: 5, backgroundColor: 'light-dark(#1f1b1ceb, #2a2526e6)', backdropFilter: 'blur(18px) saturate(1.6)', boxShadow: 'inset 0 0 0 1px #ffffff1f, 0 18px 36px -12px #1f1b1c99', color: c.ink,
   },
   tabsHidden: { display: 'none' },
-  tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 3, minHeight: 54, borderRadius: 10, fontSize: { default: 12, '@media (max-width: 350px)': 11 }, fontWeight: 550, color: c.muted, textAlign: 'center' },
+  tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 3, [bp.short]: 0 }, minHeight: { default: 54, [bp.short]: 44 }, borderRadius: 10, fontSize: { default: 12, '@media (max-width: 350px)': 11, [bp.short]: 0 }, fontWeight: 550, color: c.muted, textAlign: 'center' },
   tabOn: { color: '#ffffff', fontWeight: 700 },
   tabIcon: { position: 'relative', display: 'block' },
   tabDot: { position: 'absolute', top: -2, right: -5, width: 9, height: 9, borderRadius: '50%', backgroundColor: c.link, boxShadow: `0 0 0 2px ${c.deck}` },
-  fab: { justifySelf: 'center', width: 52, height: 52, borderRadius: 18, backgroundColor: { default: c.solid, ':hover': c.solidHover }, backgroundImage: 'linear-gradient(#ffffff2e, transparent 60%)', boxShadow: 'inset 0 1px 0 #ffffff4d, 0 8px 18px -8px #3a66f0', color: c.onSolid },
+  fab: { justifySelf: 'center', width: { default: 52, [bp.short]: 44 }, height: { default: 52, [bp.short]: 44 }, borderRadius: 18, backgroundColor: { default: c.solid, ':hover': c.solidHover }, backgroundImage: 'linear-gradient(#ffffff2e, transparent 60%)', boxShadow: 'inset 0 1px 0 #ffffff4d, 0 8px 18px -8px #3a66f0', color: c.onSolid },
   drawer: { height: '100dvh', maxHeight: 'none', width: 'min(300px, 86vw)', margin: 0, padding: 0, borderWidth: 0, backgroundColor: c.deck, color: c.ink, animationName: slide, animationDuration: '180ms', animationTimingFunction: ease.out, '::backdrop': { backgroundColor: '#1f1b1c99' } },
   drawerIn: { minHeight: '100%', display: 'flex', flexDirection: 'column' },
   drawerHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 },
@@ -130,7 +132,7 @@ function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean)
     <form role="search" inert={away} onSubmit={(e) => { e.preventDefault(); setText(''); (document.activeElement as HTMLElement).blur(); void navigate(q ? `/pesquisa?q=${encodeURIComponent(q)}` : '/pesquisa', { viewTransition: true }); }} style={{ display: 'contents' }}>
       <label {...stylex.props(s.search, open && s.searchOpen, away && s.searchAway)}>
         <Icon as={Search} size={19} />
-        <input id="pesquisa-topo" type="search" enterKeyHint="search" aria-label={t('Pesquisar ou perguntar')} placeholder={t('Pesquisar ou perguntar')} maxLength={80} value={text} onChange={(e) => setText(e.target.value)} onFocus={() => { onOpen(true); prefetch('/pesquisa'); }} onBlur={() => onOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); }} {...stylex.props(s.searchInput)} />
+        <input id="pesquisa-topo" type="search" enterKeyHint="search" aria-label={t('Pesquisar ou perguntar')} placeholder={t('Pesquisar')} maxLength={80} value={text} onChange={(e) => setText(e.target.value)} onFocus={() => { onOpen(true); prefetch('/pesquisa'); }} onBlur={() => onOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); }} {...stylex.props(s.searchInput)} />
         {!open && <kbd {...stylex.props(s.kbd)}>Ctrl K</kbd>}
       </label>
     </form>
@@ -145,14 +147,14 @@ function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: bool
       <span ref={pill} aria-hidden {...stylex.props(s.glide)} />
       <div {...stylex.props(s.group)}>
         <NavLink to="/" icon={House} label={t('Início')} rail={rail} />
-        <NavLink to="/videos" icon={Clapperboard} label={t('Vídeos')} rail={rail} />
-        <NavLink to="/explorar" icon={Compass} label={t('Explorar')} rail={rail} />
+        <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} rail={rail} />
         <NavLink to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} rail={rail} />
         <NavLink to="/amigos" icon={UserRoundPlus} label={t('Amigos')} count={count.requests} rail={rail} />
         <NavLink to="/grupos" icon={UsersRound} label={t('Comunidades')} rail={rail} />
-        <NavLink to="/diretos" icon={Radio} label={t('Diretos')} rail={rail} />
         <NavLink to="/eventos" icon={CalendarDays} label={t('Eventos')} rail={rail} />
-        <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} rail={rail} />
+        <NavLink to="/videos" icon={Clapperboard} label={t('Vídeos')} rail={rail} />
+        <NavLink to="/explorar" icon={Compass} label={t('Explorar')} rail={rail} />
+        <NavLink to="/diretos" icon={Radio} label={t('Diretos')} rail={rail} />
       </div>
       <div {...stylex.props(s.group)}>
         <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('Tu')}</div>
@@ -226,7 +228,7 @@ function Workspace() {
   useEffect(() => { const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
   const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
-  const messages = pathname.startsWith('/mensagens'), fixed = messages || pathname.startsWith('/videos') || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname);
+  const messages = pathname.startsWith('/mensagens'), fixed = messages || pathname.startsWith('/videos') || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
   const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, true), dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small);
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
@@ -254,7 +256,7 @@ function Workspace() {
         <SideNav onSignOut={signOut} rail={rail} fold />
       </aside>
       <div {...stylex.props(s.main, fixed && s.mainFixed, rail && s.railMain)}>
-        <div {...stylex.props(deckTheme, s.bar)}>
+        <div {...stylex.props(deckTheme, s.bar, talking && s.barAway)}>
           <div {...stylex.props(s.barIn)}>
             <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark />{!finding && <span {...stylex.props(s.word, s.homeWord)}>{BRAND}</span>}</Go>
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />

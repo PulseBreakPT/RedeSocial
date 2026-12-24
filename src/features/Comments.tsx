@@ -25,7 +25,7 @@ const s = stylex.create({
   face: { flexShrink: 0, alignSelf: 'start' }, comment: { display: 'flex', gap: 10 }, body: { flexGrow: 1 }, line: { display: 'flex', alignItems: 'center' },
   bubble: { width: 'fit-content', maxWidth: '100%', paddingBlock: 8, paddingInline: 13, borderRadius: 14, backgroundColor: c.hover, fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }, faint: { opacity: 0.6 },
   name: { fontSize: 13, fontWeight: 700 }, meta: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 14px', paddingInline: 13, color: c.muted, fontSize: 13 },
-  small: { display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: { default: 28, '@media (pointer: coarse)': 36 }, fontWeight: 650, color: { default: c.muted, ':hover': c.ink } }, on: { color: { default: c.like, ':hover': c.like } },
+  small: { display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: { default: 28, '@media (pointer: coarse)': 40 }, fontWeight: 650, color: { default: c.muted, ':hover': c.ink } }, on: { color: { default: c.like, ':hover': c.like } },
   // O fio que sai da cara de quem comentou e curva até cada resposta.
   side: { flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }, stem: { flexGrow: 1, width: 2, marginTop: 4, backgroundColor: c.edge },
   branch: { position: 'relative', paddingTop: 12, paddingLeft: 46, '::before': { content: '""', position: 'absolute', left: 17, top: 0, width: 23, height: 27, borderWidth: 0, borderLeftWidth: 2, borderBottomWidth: 2, borderStyle: 'solid', borderColor: c.edge, borderBottomLeftRadius: 12 } }, goes: { '::after': { content: '""', position: 'absolute', left: 17, top: 0, bottom: 0, width: 2, backgroundColor: c.edge } },

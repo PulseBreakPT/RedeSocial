@@ -17,6 +17,10 @@ export const bp = stylex.defineConsts({
   phone: '@media (max-width: 640px)',
   compact: '@media (max-width: 1000px)',
   medium: '@media (max-width: 1240px)',
+  /** Ecrãs grandes, com lugar para duas colunas ao lado do feed. */
+  huge: '@media (min-width: 1700px)',
+  /** Telemóvel deitado: há largura, falta altura. */
+  short: '@media (max-height: 500px)',
 });
 
 export const c = stylex.defineVars({

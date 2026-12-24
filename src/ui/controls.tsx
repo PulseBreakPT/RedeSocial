@@ -235,6 +235,8 @@ export function Empty({ icon, title, children, action }: { icon: LucideIcon; tit
 }
 export const Figure = ({ children, style }: { children: ReactNode; style?: StyleXStyles }) => <span {...stylex.props(s.figure, style)}>{children}</span>;
 export const hideOnPhone = s.hideOnPhone;
+/** Alarga a zona de toque de uma ligação pequena sem mexer no que se vê. */
+export const reach = stylex.create({ on: { position: 'relative', '::after': { content: '""', position: 'absolute', inset: '-9px -7px' } } }).on;
 
 export function Swatches({ label, value, onChange, soft }: { label: string; value: number; onChange: (tone: number) => void; soft?: boolean }) {
   return (

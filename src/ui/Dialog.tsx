@@ -44,7 +44,7 @@ export function Dialog({ title, onClose, children, foot, wide }: { title: string
           <IconButton label={t('Fechar')} icon={X} onClick={() => ref.current?.close()} />
         </header>
         <div {...stylex.props(s.body)}>{children}</div>
-        {foot && <footer {...stylex.props(s.foot)}>{foot}</footer>}
+        {foot && <footer data-dividir {...stylex.props(s.foot)}>{foot}</footer>}
       </div>
     </dialog>,
     document.body,
