@@ -64,7 +64,7 @@ export function Calls() {
   );
 }
 function Ringing({ id }: { id: string }) {
-  const { data: room } = useGetIf(id, 'getRoom', { id }), me = useMe(); useEffect(() => (me.settings.som ? ring() : undefined), [me.settings.som]); useEffect(() => { const k = setTimeout(() => ringing.set(null), 45_000); return () => clearTimeout(k); }, [id]); useEffect(() => { if (room?.ended) ringing.set(null); }, [room?.ended]);
+  const { data: room } = useGetIf(id, 'getRoom', { id }), me = useMe(); const loud = me.settings.som && (me.settings.sossego ?? 0) < Date.now(); useEffect(() => (loud ? ring() : undefined), [loud]); useEffect(() => { const k = setTimeout(() => ringing.set(null), 45_000); return () => clearTimeout(k); }, [id]); useEffect(() => { if (room?.ended) ringing.set(null); }, [room?.ended]);
   const [say, setSay] = useState(false); if (!room || room.ended) return null; const caller = room.host;
   // Recusar com uma palavra: a pessoa fica a saber porquê, sem ter de ir às mensagens.
   const answer = async (text: string) => { ringing.set(null); fire('declineCall', { id }); try { await rpc('sendMessage', { chat: room.chat ?? (await rpc('openChat', { who: caller.id })).id, text }); toast(t('Mensagem enviada a {name}.', { name: firstName(caller.name) })); } catch (e) { toast((e as Error).message); } };

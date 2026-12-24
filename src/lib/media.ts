@@ -1,4 +1,5 @@
 // Tudo o que acontece a um ficheiro antes de sair daqui: medir, reduzir, gravar, transcrever.
+import { getPrefs } from './prefs';
 import { madeByAi } from '../../core/files';
 import type { MediaRow, MediaUse } from '../../core/types';
 import { backend } from '../api/backend';
@@ -18,10 +19,10 @@ async function probe(file: Blob, tag: 'video' | 'audio') {
   const out = { dur: Math.round((Number.isFinite(el.duration) ? el.duration : 0) * 10) / 10, ...('videoWidth' in el && { w: el.videoWidth, h: el.videoHeight }) }; URL.revokeObjectURL(url); return out;
 }
 /** Reduz fotografias grandes. Os JPEG passam sempre por aqui, para perderem a localização e o modelo da câmara. Os GIF ficam como estão, para não perderem o movimento. */
-async function shrink(file: File, max = 2048): Promise<{ blob: Blob; w: number; h: number }> {
-  const bmp = await createImageBitmap(file).catch(() => { throw new Error(t('Não foi possível abrir essa imagem.')); }), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+async function shrink(file: File, wanted = 2048): Promise<{ blob: Blob; w: number; h: number }> {
+  const light = getPrefs().send === 'leve', max = light ? Math.min(wanted, 1280) : wanted, bmp = await createImageBitmap(file).catch(() => { throw new Error(t('Não foi possível abrir essa imagem.')); }), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
   if (file.type === 'image/gif' || (k === 1 && file.size < 400_000 && file.type !== 'image/jpeg')) { bmp.close(); return { blob: file, w, h }; }
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d')!.drawImage(bmp, 0, 0, w, h); bmp.close(); return { blob: await new Promise<Blob>((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('blob'))), 'image/jpeg', 0.86)), w, h };
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d')!.drawImage(bmp, 0, 0, w, h); bmp.close(); return { blob: await new Promise<Blob>((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('blob'))), 'image/jpeg', light ? 0.72 : 0.86)), w, h };
 }
 export async function send(file: File, o: { asFile?: boolean; onProgress?: (p: number) => void; max?: number } = {}): Promise<MediaRow> {
   const up = { name: file.name, ...o }; if (o.asFile) return backend().upload(file, up);

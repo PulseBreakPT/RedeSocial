@@ -1,6 +1,6 @@
 // Entrar, sair e provar quem se é. Corre igual no servidor e na demonstração: muda só quem guarda e quem entrega os códigos.
 import type { Ctx } from './ctx';
-import { createUser, eraseUser } from './people';
+import { createUser, eraseUser, handleFree } from './people';
 import { active, allows, blocked, minor, person } from './ctx';
 import { Fault, bool, id, list, none, obj, opt, raw, text, type Check } from './schema';
 import { Table, type Wrote } from './store';
@@ -73,6 +73,8 @@ async function prove(a: AuthEnv, c: CredRow, s: SessionRow, proof?: string) { if
 const op = <I, O>(check: Check<I>, run: (a: AuthEnv, i: I) => Promise<O>) => ({ check, run });
 export const authOps = {
   state: op(none, async (a) => { const list = []; for (const t of a.tokens) { const s = await sessionOf(a.vault, t, a.x.now), u = s && a.x.db.users.get(s.user); if (s && u) list.push({ ...person({ ...a.x, me: u.id }, u), current: t === a.tokens[0] }); } const s = await sessionOf(a.vault, a.tokens[0], a.x.now); if (s && a.x.now - s.seen > HOUR) a.vault.sessions.patch(s.id, { seen: a.x.now, ip: a.ip }); return { me: s && a.x.db.users.has(s.user) ? s.user : undefined, accounts: list, methods: a.methods }; }),
+  /** Diz logo se o nome de utilizador está livre e propõe outros parecidos. */
+  tryHandle: op(obj({ handle: text(20) }), async (a, i) => { a.hit(`nome:${a.ip}`, 90, 10 * MIN); const free = (h: string) => { try { handleFree(a.x, h); return true; } catch { return false; } }, h = i.handle.toLowerCase(); if (free(h)) return { free: true, ideas: [] as string[] }; const base = h.replace(/[^a-z0-9_.]/g, '').slice(0, 16), year = new Date(a.x.now).getFullYear() % 100; return { free: false, ideas: base.length < 2 ? [] : [`${base}.pt`, `${base}_`, `o.${base}`, `${base}${year}`, `${base}2`, `${base}3`].filter(free).slice(0, 3) }; }),
   register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt((v) => Number(v) % 6), flow: opt(text(60)) }), async (a, i) => {
     a.hit(`registo:${a.ip}`, 8, HOUR); let k = i.contact ? contact(i.contact) : undefined, ext: string[] = [], ok = false;
     if (i.flow) { const r = a.vault.codes.get(`ext:${await digest(i.flow)}`); if (!r?.data || r.until < a.x.now) throw new Fault('O pedido expirou. Volta a entrar com a mesma opção.'); const d = JSON.parse(r.data) as { ext: string; email?: string }; ext = [d.ext]; if (d.email) { k = { email: d.email }; ok = true; } a.vault.codes.del(r.id); } else if (a.methods.server) { if (!k) throw new Fault('Escreve o teu email ou número de telemóvel.'); if (!i.password) throw new Fault('Escolhe uma palavra-passe.'); }

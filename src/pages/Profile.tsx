@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  Archive, ArrowUpDown, AtSign, Award, Flower2, HeartHandshake, BadgeCheck, Ban, Bell, BellOff, Briefcase, Cake, CalendarDays, ChevronRight, Clock, Crown, Eye, EyeOff, ListChecks, FilePenLine, Flag, Hand, Heart, ImagePlus, Images, Luggage, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video, VolumeX, X,
+  Archive, ArrowUpDown, AtSign, Award, Flower2, HeartHandshake, BadgeCheck, Ban, Bell, BellOff, Briefcase, Cake, CalendarDays, ChevronRight, Clock, Crown, Eye, EyeOff, ListChecks, FilePenLine, Flag, Hand, Heart, ImagePlus, Images, Luggage, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video, X,
 } from 'lucide-react';
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
@@ -24,6 +24,7 @@ import { t } from '../lib/i18n';
 import { locale } from '../lib/i18n';
 import { pick, send } from '../lib/media';
 import { absolute, ago, count, firstName, fold, plural } from '../lib/util';
+import { openKeepAway, until } from '../features/care-extras';
 import { Hooks, HooksEditor, Looking, openIntroduce, openLook, Tidy } from '../features/people-extras';
 import { Cover, Page } from '../layout/Page';
 import { bp, c } from '../theme/tokens.stylex';
@@ -97,11 +98,10 @@ export default function Profile() {
             { label: who.favorite ? t('Retirar dos favoritos') : t('Pôr nos favoritos'), note: who.favorite ? undefined : t('Aparece primeiro no teu feed'), icon: Heart, on: who.favorite, run: bond('favorito', !who.favorite, t('Guardado.')) },
             { label: who.bell ? t('Não avisar quando publica') : t('Avisar quando publica'), icon: who.bell ? BellOff : Bell, run: bond('aviso', !who.bell, who.bell ? t('Sem avisos.') : t('Vais ser avisado de cada publicação.')) },
             who.friendship === 'amigo' && { label: t('Conversa secreta'), note: t('Cifrada de ponta a ponta entre os dois aparelhos'), icon: ShieldBan, run: () => void chat(who.id, true) },
-            { label: who.muted ? t('Voltar a ouvir') : t('Silenciar'), note: who.muted ? undefined : t('Deixas de ver o que publica, sem que saiba'), icon: VolumeX, run: bond('silencia', !who.muted, who.muted ? t('Voltas a ver o que publica.') : t('Silenciado.')) },
-            { label: who.restricted ? t('Deixar de restringir') : t('Restringir'), note: who.restricted ? undefined : t('Os comentários que te fizer só ele os vê'), icon: EyeOff, run: bond('restringe', !who.restricted, t('Guardado.')) },
+            { label: t('Afastar…'), note: who.muted ? who.mutedUntil ? t('Silenciado até {when}.', { when: until(who.mutedUntil) }) : t('Silenciado.') : who.restricted ? t('Restringido.') : t('Silenciar ou restringir, por uns dias ou de vez'), icon: EyeOff, on: who.muted || who.restricted, run: () => openKeepAway(who, () => void navigate('/')) },
             who.followsMe && { label: t('Remover seguidor'), icon: UserMinus, run: () => drop.mutate({ who: who.id }) }, me.role === 'admin' && { label: who.verified ? t('Retirar o selo') : t('Dar o selo de verificado'), icon: BadgeCheck, run: () => verify.mutate({ who: who.id, on: !who.verified }) },
             who.friendship === 'amigo' && { label: t('Pôr a conta em memória'), note: t('Se esta pessoa morreu'), icon: Flower2, run: async () => { const note = await ask({ title: t('Pôr em memória a conta de {name}', { name: who.name }), text: t('Lamentamos muito. O perfil fica guardado tal como está e deixa de poder ser usado. A equipa confirma tudo antes, e a conta é avisada, para o caso de ser engano.'), field: { label: t('Conta-nos o que aconteceu'), long: true, min: 10, max: 500 }, yes: t('Enviar pedido') }); if (note) remember.mutate({ who: who.id, note }); } },
-            { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('pessoa', who.id) }, { label: t('Bloquear'), icon: Ban, danger: true, run: async () => { if (await ask({ title: t('Bloquear {name}?', { name: who.name }), text: t('Deixam de se ver, de se seguir e de poder falar. Não é avisado.'), yes: t('Bloquear'), danger: true })) block.mutate({ who: who.id, on: true }, { onSuccess: () => { toast(t('Bloqueado.')); void navigate('/'); } }); } },
+            { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('pessoa', who.id, who) }, { label: t('Bloquear'), icon: Ban, danger: true, run: async () => { if (await ask({ title: t('Bloquear {name}?', { name: who.name }), text: t('Deixam de se ver, de se seguir e de poder falar. Não é avisado.'), yes: t('Bloquear'), danger: true })) block.mutate({ who: who.id, on: true }, { onSuccess: () => { toast(t('Bloqueado.')); void navigate('/'); } }); } },
           ]} />
         </>
       )} tabs={who.blocked || who.hidden ? undefined : tabs} tab={tab} onTab={setTab} tabEnd={mine && tab === 'tudo' && who.counts.posts > 1 && <Menu label={t('Arrumar o perfil')} icon={ArrowUpDown} items={[{ label: t('Ordenar as publicações'), icon: ArrowUpDown, run: () => void import('../features/Arrange').then(({ Arrange }) => show((close) => <Arrange onClose={close} />), () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.'))) }, { label: t('Arrumar várias de uma vez'), note: t('Fechar, arquivar ou apagar'), icon: ListChecks, run: () => show((close) => <Tidy onClose={close} />) }]} />}>

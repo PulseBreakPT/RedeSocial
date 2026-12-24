@@ -1,5 +1,5 @@
 // Chamadas, salas de áudio, canais de voz e diretos. O som e a imagem vão de pessoa a pessoa; aqui só se combina a ligação.
-import { active, ban, blocked, canSeeGroup, changed, friendIds, friends, limit, memberOf, need, notify, person, rank, read, seesPost, write, type Ctx } from './ctx';
+import { active, ban, blocked, canSeeGroup, changed, friendIds, friends, limit, memberOf, need, notify, person, rank, read, seesPost, write, type Ctx, quiet } from './ctx';
 import { chatIds, seat } from './chats';
 import { postView } from './posts';
 import { pay, euros } from './money';
@@ -41,7 +41,7 @@ export const rooms = {
     const now = c && x.db.rooms.by('chat', c.id)[0]; if (now) return rooms.joinRoom.run(x, { id: now.id, peer: i.peer });
     const r = x.db.rooms.put({ id: newId('rm'), kind: i.kind, host: x.me, title: i.title || (i.kind === 'direto' ? 'Em direto' : i.kind === 'sala' ? 'Sala de conversa' : c?.name ?? 'Chamada'), video: i.video, audience: c ? 'conversa' : i.group ? 'grupo' : i.audience ?? 'amigos', at: x.now, peak: 1, hearts: 0, gifts: 0, ...(i.chat && { chat: i.chat }), ...(i.group && { group: i.group }) });
     x.db.roomMembers.put({ id: `${r.id}:${x.me}`, room: r.id, user: x.me, role: 'anfitriao', peer: i.peer, mic: true, cam: i.video, screen: false, hand: false, at: x.now });
-    if (r.kind === 'chamada') { const to = chatIds(x, c!).filter((u) => u !== x.me && !((x.db.chatMembers.get(`${c!.id}:${u}`)?.muted ?? 0) > x.now)); x.env.emit(to, { t: 'toca', room: r.id }); for (const u of to) x.env.push(u, { title: `${x.db.users.get(x.me)!.name} está a ligar-te`, text: r.video ? 'Videochamada' : 'Chamada de voz', href: `/mensagens/${c!.id}`, tag: r.id, group: 'mensagens' }); }
+    if (r.kind === 'chamada') { const to = chatIds(x, c!).filter((u) => u !== x.me && !((x.db.chatMembers.get(`${c!.id}:${u}`)?.muted ?? 0) > x.now)); x.env.emit(to, { t: 'toca', room: r.id }); for (const u of to) if (!quiet(x, x.db.users.get(u)!.settings)) x.env.push(u, { title: `${x.db.users.get(x.me)!.name} está a ligar-te`, text: r.video ? 'Videochamada' : 'Chamada de voz', href: `/mensagens/${c!.id}`, tag: r.id, group: 'mensagens' }); }
     if (r.kind === 'direto' || r.kind === 'sala') for (const u of r.group ? x.db.members.by('group', `membro:${r.group}`).map((m) => m.user) : friendIds(x, x.me)) { notify(x, u, 'direto', { href: `/direto/${r.id}`, key: r.id, name: r.title }); changed(x, [u], 'rooms'); }
     changed(x, crowd(x, r), 'rooms', 'chats'); return roomView(x, r);
   }),

@@ -237,7 +237,8 @@ function Workspace() {
       const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]'), k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); find(); }
       if (typing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
-      if (k === 'n') { e.preventDefault(); openComposer(); } if (k === '/') { e.preventDefault(); find(); } if (k === 'm') void navigate('/mensagens'); if (k === '?') void navigate('/definicoes/acessibilidade');
+      if (k === 'n') { e.preventDefault(); openComposer(); } if (k === '/') { e.preventDefault(); find(); } if (k === 'm') void navigate('/mensagens'); if (k === 'h') void navigate('/'); if (k === 'a') void navigate('/notificacoes'); if (k === '?') void import('../features/care-extras').then((m) => m.openShortcuts());
+      if (!e.repeat && 'jklcs'.includes(k) || k === 'enter') void import('../lib/keys').then((m) => m.press(k));
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
