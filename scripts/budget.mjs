@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 // O motor da demonstração e as chaves de acesso só existem na versão sem servidor, e à parte.
-const LIMITS = { arranque: 155, pagina: 30, css: 18, demo: 90 }; // kB
+const LIMITS = { arranque: 158, pagina: 30, css: 20, demo: 90 }; // kB
 const DEMO = new Set(['core/passkeys.ts', 'src/api/demo.ts']);
 const manifest = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'));
 const kb = (f) => gzipSync(readFileSync(`dist/${f}`)).length / 1000;

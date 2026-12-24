@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { ArrowDown, BarChart3, CalendarClock, Camera, EyeOff, FileText, Image as Pic, Lock, MapPin, Mic, Pin, Plus, SendHorizontal, Smile, Sparkles, Sticker, Trash2, X } from 'lucide-react';
+import { ArrowDown, BarChart3, CalendarClock, CalendarPlus, Camera, EyeOff, FileText, Image as Pic, ImagePlay, Lock, MapPin, Mic, Pin, Plus, SendHorizontal, Smile, Sparkles, Sticker, Trash2, X } from 'lucide-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Chat, Message } from '../../core/types';
@@ -21,8 +21,13 @@ import { toast } from '../ui/toast';
 import { Write, type WriteRef } from '../ui/Write';
 import { Bubble, SecretBodyView, type Acts } from './Bubble';
 import { gistOf, isOpen, unlocked } from './chat-lib';
+import { themed } from './chat-themes';
+import { canCall } from './ChatInfo';
 import { EmojiPick } from './Composer';
 import { openForward, openSafety, PollMaker, StickerPick, Unlock } from './chat-tools';
+import { GameIcon, openGames } from './Game';
+import { pickGif } from './GifPick';
+import { openPlanCall } from './PlannedCalls';
 import { openRecorder } from './Recorder';
 
 const blink = stylex.keyframes({ '0%, 60%, 100%': { opacity: 0.25 }, '30%': { opacity: 1 } });
@@ -32,13 +37,13 @@ const s = stylex.create({
   writing: { display: 'flex', alignItems: 'flex-end', gap: 8, marginTop: 10 }, dots: { display: 'flex', gap: 5, borderRadius: 18, borderBottomLeftRadius: 5, backgroundColor: c.hover, paddingBlock: 14, paddingInline: 15 }, dot: { width: 7, height: 7, borderRadius: '50%', backgroundColor: c.muted, animationName: blink, animationDuration: '1.2s', animationIterationCount: 'infinite' }, delay: (ms: number) => ({ animationDelay: `${ms}ms` }),
   form: { flexShrink: 0, display: 'flex', alignItems: 'flex-end', gap: 4, padding: 10, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }, input: { minHeight: 44, maxHeight: 140, borderRadius: 22, paddingInline: 16, backgroundColor: c.inset, borderColor: { default: 'transparent', ':hover': c.field, ':focus-visible': c.link } }, send: { backgroundColor: { default: c.solid, ':hover': c.solidHover }, color: c.onSolid, borderRadius: '50%' },
   above: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, paddingBlock: 8, paddingInline: 16, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, fontSize: 14 }, quote: { flexGrow: 1, borderLeftWidth: 3, borderLeftStyle: 'solid', borderLeftColor: c.link, paddingLeft: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, ideas: { flexWrap: 'wrap' }, closed: { padding: 16, textAlign: 'center', color: c.muted, fontSize: 14, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
-  wait: { alignSelf: 'flex-end', display: 'grid', justifyItems: 'end', maxWidth: 'min(78%, 520px)', marginTop: 6 }, waitBubble: { borderRadius: 18, borderBottomRightRadius: 5, backgroundColor: c.solid, color: c.onSolid, opacity: 0.65, fontSize: 15 }, waitText: { paddingBlock: 9, paddingInline: 13, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }, waitFoot: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: c.muted }, link: { color: c.link, fontWeight: 650 }, down: { position: 'absolute', zIndex: 2, right: 18, bottom: 12, backgroundColor: c.paper, boxShadow: c.float, borderRadius: '50%' }, area: { position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }, live: { display: 'flex', alignItems: 'center', gap: 10, flexGrow: 1, minHeight: 44, paddingInline: 12, fontVariantNumeric: 'tabular-nums', fontWeight: 650 }, rec: { width: 10, height: 10, borderRadius: '50%', backgroundColor: c.danger, flexShrink: 0 },
+  wait: { alignSelf: 'flex-end', display: 'grid', justifyItems: 'end', maxWidth: 'min(78%, 520px)', marginTop: 6 }, waitBubble: { borderRadius: 18, borderBottomRightRadius: 5, backgroundColor: `var(--minha, ${c.solid})`, color: c.onSolid, opacity: 0.65, fontSize: 15 }, waitText: { paddingBlock: 9, paddingInline: 13, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }, waitFoot: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: c.muted }, link: { color: c.link, fontWeight: 650 }, down: { position: 'absolute', zIndex: 2, right: 18, bottom: 12, backgroundColor: c.paper, boxShadow: c.float, borderRadius: '50%' }, area: { position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }, live: { display: 'flex', alignItems: 'center', gap: 10, flexGrow: 1, minHeight: 44, paddingInline: 12, fontVariantNumeric: 'tabular-nums', fontWeight: 650 }, rec: { width: 10, height: 10, borderRadius: '50%', backgroundColor: c.danger, flexShrink: 0 },
 });
 const drafts = new Map<string, string>();
 
 function Pending({ w, chat, secret }: { w: Waiting; chat: Chat; secret?: Secret | undefined }) {
   const un = useUnsealed(w.input.cipher ? secret : undefined, chat.id, w.input.cipher ?? '');
-  return <div {...stylex.props(s.wait)}><div {...stylex.props(s.waitBubble)}>{w.input.cipher ? <SecretBodyView body={un.body} /> : <p {...stylex.props(s.waitText)}>{w.input.text || (w.input.media ? t('Ficheiro') : w.input.place ? t('Localização') : t('Mensagem'))}</p>}</div><span {...stylex.props(s.waitFoot)}>{w.error ? <><span role="alert" {...stylex.props(s.warn)}>{t(w.error)}</span><button type="button" onClick={() => retry(w.key)} {...stylex.props(s.link)}>{t('Tentar de novo')}</button></> : navigator.onLine ? t('A enviar…') : t('Segue quando houver rede')}{(w.error || !navigator.onLine) && <button type="button" onClick={() => discard(w.key)} {...stylex.props(s.link)}>{t('Apagar')}</button>}</span></div>;
+  return <div {...stylex.props(s.wait)}><div {...stylex.props(s.waitBubble)}>{w.input.cipher ? <SecretBodyView body={un.body} /> : <p {...stylex.props(s.waitText)}>{w.input.text || (w.input.gif ? `GIF: ${w.input.gif.lines.join(' ')}` : w.input.media ? t('Ficheiro') : w.input.place ? t('Localização') : t('Mensagem'))}</p>}</div><span {...stylex.props(s.waitFoot)}>{w.error ? <><span role="alert" {...stylex.props(s.warn)}>{t(w.error)}</span><button type="button" onClick={() => retry(w.key)} {...stylex.props(s.link)}>{t('Tentar de novo')}</button></> : navigator.onLine ? t('A enviar…') : t('Segue quando houver rede')}{(w.error || !navigator.onLine) && <button type="button" onClick={() => discard(w.key)} {...stylex.props(s.link)}>{t('Apagar')}</button>}</span></div>;
 }
 
 /** Conversa completa. É a mesma peça na página de mensagens, na janela ancorada e nos canais das comunidades. */
@@ -62,14 +67,14 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
   const latest = useRef(tryJump); latest.current = tryJump;
   const acts = useMemo<Acts>(() => ({ reply: (m, text) => { setEdit(undefined); setReply({ m, text: text || gistOf(m) }); }, edit: (m, text) => { setReply(undefined); setEdit({ m, text }); }, forward: (m) => openForward(m), jump: (k) => latest.current(k) }), []);
   const scroll = () => { const el = box.current!; const far = el.scrollHeight - el.scrollTop - el.clientHeight; stick.current = far < 80; setBelow(far > 400); if (el.scrollTop < 120 && data?.next && !isPlaceholderData && take < 1500) { before.current = el.scrollHeight - el.scrollTop; setTake((n) => Math.min(1500, n + 100)); } };
-  const writer = chat.people.find((p) => p.id === writing?.who) ?? chat.typing, seen = list.findLast((m) => m.mine && !m.deleted && m.kind !== 'sistema' && (chat.isGroup ? m.readBy.length > 0 : m.status === 'lida'))?.id;
+  const theme = themed(chat.theme), writer = chat.people.find((p) => p.id === writing?.who) ?? chat.typing, seen = list.findLast((m) => m.mine && !m.deleted && m.kind !== 'sistema' && (chat.isGroup ? m.readBy.length > 0 : m.status === 'lida'))?.id;
   const submit = (o: Partial<Outgoing> & { body?: SecretBody }) => { void (async () => { const { body, ...rest } = o; try { const input: Outgoing = { chat: id, text: '', ...(reply && { reply: reply.m.id }), ...rest }; if (secret) { input.cipher = await sealFor(secret, id, body ?? { text: input.text }); input.text = ''; delete input.kind; } stick.current = true; sendLater(me.id, input); setReply(undefined); } catch (e) { toast((e as Error).message); } })(); };
   return (
     <>
       {chat.request && <Request chat={chat} />}
       {chat.pins[0] && <Pins chat={chat} jump={acts.jump} />}
       {secret && <SecretBar secret={secret} chat={chat} />}
-      <div {...stylex.props(s.area)}>
+      <div {...stylex.props(s.area, theme?.style)} style={theme?.vars}>
         <div ref={box} role="log" aria-label={t('Mensagens com {name}', { name: chat.name })} tabIndex={0} onScroll={scroll} {...stylex.props(s.scroll, compact && s.compact)}>
           <span {...stylex.props(s.push)} />{!data && <RowsSkeleton />}{data && !list.length && !waiting.length && <Text kind="muted" style={s.day}>{secret ? t('Só vocês os dois conseguem ler o que aqui escreverem.') : t('Diz olá.')}</Text>}
           {list.map((m, i) => { const p = list[i - 1], n = list[i + 1], day = !p || !sameDay(p.at, m.at), near = (a?: Message, b?: Message) => !!a && !!b && a.from.id === b.from.id && b.at - a.at < 5 * 6e4 && a.kind !== 'sistema' && b.kind !== 'sistema' && sameDay(a.at, b.at); return <div key={m.id} style={{ display: 'contents' }}>{day && <span {...stylex.props(s.day)}>{dayLabel(m.at)}</span>}{m.id === firstNew && <span {...stylex.props(s.fresh)}>{t('Novas')}</span>}<Bubble m={m} chat={chat} first={!near(p, m)} last={!near(m, n)} found={found === m.id} secret={secret} acts={acts} compact={compact} seen={m.id === seen} /></div>; })}
@@ -111,10 +116,11 @@ function Writer({ chat, secret, compact, submit, reply, edit, clear }: WriterPro
       <form onSubmit={go} {...stylex.props(s.form)}>
         {!edit && <Menu label={t('Juntar à mensagem')} icon={Plus} items={() => [
           { label: t('Fotografias e vídeos'), icon: Pic, run: () => void pick('image/*,video/*', true).then((l) => files(l)) }, canRecord() && { label: t('Gravar vídeo'), icon: Camera, run: () => openRecorder('video', (f) => void files([f])) }, { label: t('Ficheiro'), icon: FileText, run: () => void pick('', true).then((l) => files(l, { asFile: true })) },
+          !secret && { label: t('GIF'), note: t('Frases que se mexem'), icon: ImagePlay, run: () => pickGif((gif) => submit({ gif, kind: 'gif' })) }, !secret && { label: t('Jogar'), icon: GameIcon, run: () => openGames(id) }, !secret && canCall(chat) && { label: t('Marcar uma chamada'), icon: CalendarPlus, run: () => openPlanCall(id) },
           ...(secret ? [] : [{ label: t('Ver uma vez'), note: t('Desaparece depois de aberta'), icon: EyeOff, run: () => void pick('image/*,video/*').then((l) => files(l, { once: true })) }, { label: t('Onde estou'), icon: MapPin, run: () => void place() }, { label: t('Seguir-me durante uma hora'), note: t('Atualiza enquanto o site estiver aberto'), icon: MapPin, run: () => void place(60) }, { label: t('Sondagem'), icon: BarChart3, run: () => show((close) => <PollMaker onClose={close} onDone={(q, poll) => submit({ text: q, poll, kind: 'sondagem' })} />) }, { label: t('Autocolante'), icon: Sticker, run: () => show((close) => <StickerPick onClose={close} onPick={(x) => submit({ text: x, kind: 'autocolante' })} />) }, { label: t('Agendar envio'), icon: CalendarClock, run: () => void schedule() }, { label: t('Sugerir respostas'), icon: Sparkles, run: () => void suggest() }]),
           compact && { label: t('Emojis'), icon: Smile, run: () => show((close) => <EmojiPick onClose={close} onPick={(x) => field.current?.insert(x)} />) },
         ]} />}
-        <Write ref={field} up label={edit ? t('Editar mensagem') : t('Escreve uma mensagem')} value={text} maxLength={8000} onChange={write} onSend={() => go()} style={s.input} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); void files(f); } }} />
+        <Write ref={field} up all={chat.canAll} label={edit ? t('Editar mensagem') : t('Escreve uma mensagem')} value={text} maxLength={8000} onChange={write} onSend={() => go()} style={s.input} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); void files(f); } }} />
         {!compact && <IconButton label={t('Emojis')} icon={Smile} onClick={() => show((close) => <EmojiPick onClose={close} onPick={(x) => field.current?.insert(x)} />)} />}
         {text.trim() || edit || !canRecord() ? <IconButton type="submit" label={edit ? t('Guardar') : t('Enviar')} icon={SendHorizontal} disabled={!text.trim() || busy} style={s.send} /> : <Voice busy={busy} onDone={async (f, dur, words) => { setBusy(true); try { if (secret) submit({ body: { file: await sendSecretFile(f, dur) } }); else { const m = use(await send(f)); submit({ kind: 'voz', text: words, media: [m] }); } } catch (x) { toast((x as Error).message); } setBusy(false); }} />}
       </form>

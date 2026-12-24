@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+  Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
@@ -10,7 +10,8 @@ import { Mark } from '../ui/Mark';
 import { joined, ringing, wish } from '../features/call-state';
 import { useOpenChats } from '../features/dock-state';
 import { t } from '../lib/i18n';
-import { isDark, setPrefs, usePrefs } from '../lib/prefs';
+import { mini } from '../lib/mini';
+import { isDark, saving, setPrefs, usePrefs } from '../lib/prefs';
 import { firstName } from '../lib/util';
 import { prefetch } from '../routes';
 import { useGlide } from '../ui/motion';
@@ -33,6 +34,8 @@ const loadToasts = () => import('./Toasts');
 const loadAsks = () => import('../ui/AskHost');
 const loadPull = () => import('./Pull');
 const loadCalls = () => import('../features/Calls');
+const loadMini = () => import('../features/Mini');
+const loadLocked = () => import('../features/Legacy');
 
 /** Módulo pedido quando faz falta. Ao contrário de React.lazy, não atrasa a abertura se já cá estiver. */
 function useOnDemand<T extends object>(load: () => Promise<T>, wanted: boolean) {
@@ -154,6 +157,7 @@ function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: bool
         <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('Tu')}</div>
         <NavLink to={`/perfil/${me.handle}`} icon={UserRound} label={t('Perfil')} rail={rail} />
         <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} rail={rail} />
+        <NavLink to="/atividade" icon={History} label={t('Atividade')} rail={rail} />
         {me.role !== 'pessoa' && <NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} rail={rail} />}
       </div>
       {joinedGroups.length > 0 && (
@@ -207,19 +211,22 @@ function Account({ onSignOut, row }: { onSignOut: () => void; /** Largo, no menu
 export function Shell() {
   const { data: auth } = useAuth(), { data: me, error, refetch } = useGetMe(!!auth?.me), { pathname, search } = useLocation();
   if (auth && !auth.me) return <Navigate to="/entrar" replace state={{ from: pathname + search }} />;
+  if (me?.memorial) return <Locked />;
   if (me) return <Workspace />;
   return <Splash error={error?.message} retry={() => void refetch()} />;
 }
 
+/** Conta em memória: ninguém a usa. Só se pode dizer que foi engano. */
+function Locked() { const m = useOnDemand(loadLocked, true); return m ? <m.Locked /> : <Splash />; }
 let alive = false;
 function Workspace() {
   const navigate = useNavigate(); useLive(); useUsage(); const me = useMe(); useEffect(() => { void flushOutbox(me.id); }, [me.id]);
   // Atalho "Publicar" do ícone da aplicação, e o que outra aplicação partilha para aqui.
   useEffect(() => { const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
-  const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use();
+  const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
   const messages = pathname.startsWith('/mensagens'), fixed = messages || pathname.startsWith('/videos') || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname);
-  const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want));
+  const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small);
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
   useEffect(() => {
@@ -232,7 +239,7 @@ function Workspace() {
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, [navigate]);
-  useEffect(() => { const later = setTimeout(() => { void loadComposer().catch(() => {}); void loadDock().catch(() => {}); }, 2500); return () => clearTimeout(later); }, []);
+  useEffect(() => { if (saving()) return; const later = setTimeout(() => { void loadComposer().catch(() => {}); void loadDock().catch(() => {}); }, 2500); return () => clearTimeout(later); }, []);
   useEffect(() => { void import('../ui/life').then((m) => { if (!alive) { alive = true; m.startLife(); } }).catch(() => {}); }, []);
   const badge = count.messages + count.notices;
   useEffect(() => { void (badge ? navigator.setAppBadge?.(badge) : navigator.clearAppBadge?.())?.catch(() => {}); }, [badge]);
@@ -270,7 +277,7 @@ function Workspace() {
       {menu && <Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {dock && <dock.ChatDock ids={chats} />}
       {editor && composer && <editor.Composer {...composer} />}
-      {calls && <calls.Calls />}
+      {calls && <calls.Calls />}{tiny && <tiny.Mini />}
       <Wellbeing /><ModalHost />{asks && <asks.AskHost />}
       <div role="status" aria-live="polite">{toasts && <toasts.Toasts notes={notes} />}</div>
       {pull && <pull.Pull off={fixed} />}

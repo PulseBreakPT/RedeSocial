@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { EyeOff, Flag, Heart, ImagePlus, Mic, PenLine, Pin, SendHorizontal, Square, Trash2, UserRoundX, X } from 'lucide-react';
+import { EyeOff, Flag, Heart, ImagePlay, ImagePlus, Mic, PenLine, Pin, SendHorizontal, Square, Trash2, UserRoundX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Comment, MediaUse, Post } from '../../core/types';
 import { fire, useDo, useGet, useMe } from '../api/queries';
@@ -17,6 +17,7 @@ import { toast } from '../ui/toast';
 import { Write, type WriteRef } from '../ui/Write';
 import { openReactors, Verified } from './PostCard';
 import { openReport } from './Report';
+import { Gif } from './Words';
 
 const PAD = { default: 24, [bp.phone]: 16 } as const;
 const s = stylex.create({
@@ -32,7 +33,7 @@ const s = stylex.create({
   form: { display: 'flex', alignItems: 'end', gap: 4 }, input: { borderRadius: 22, minHeight: 44, backgroundColor: c.inset, borderColor: { default: 'transparent', ':hover': c.field, ':focus-visible': c.link }, paddingBlock: 10 }, formAvatar: { marginRight: 6, alignSelf: 'start' },
 });
 
-const Media = ({ m }: { m: MediaUse }) => <div {...stylex.props(s.media)}>{m.kind === 'audio' ? <Audio m={m} /> : m.kind === 'video' ? <Video m={m} /> : <Photo id={m.id} alt={m.alt} />}</div>;
+const Media = ({ m }: { m: MediaUse }) => <div {...stylex.props(s.media)}>{m.kind === 'audio' ? <Audio m={m} /> : m.kind === 'video' ? <Video m={m} /> : <Photo id={m.id} alt={m.alt} tap />}</div>;
 
 function One({ item, post, onReply }: { item: Comment; post: Post; onReply: (to: Comment) => void }) {
   const me = useMe(), [mine, setMine] = useState<{ on: boolean; likes: number }>(), [editing, setEditing] = useState<string>(), [show, setShow] = useState(!item.hidden), [all, setAll] = useState(false), on = mine?.on ?? !!item.mine, likes = mine?.likes ?? item.likes;
@@ -58,7 +59,7 @@ function One({ item, post, onReply }: { item: Comment; post: Post; onReply: (to:
               item.canDelete && { label: t('Apagar'), icon: Trash2, danger: true, run: async () => { if (await ask({ title: t('Apagar comentário?'), text: item.replies.length ? t('As respostas também desaparecem.') : undefined, yes: t('Apagar'), danger: true })) del.mutate({ id: item.id }); } },
             ]} /></div>
         )}
-        {item.media && <Media m={item.media} />}
+        {item.gif && <div {...stylex.props(s.media)}><Gif gif={item.gif} /></div>}{item.media && <Media m={item.media} />}
         <div {...stylex.props(s.meta)}><span>{ago(item.at)}{item.edited && ` · ${t('editado')}`}</span><button type="button" aria-pressed={on} onClick={like} {...stylex.props(s.small, on && s.on)}><LiquidHeart on={on} size={15} />{likes || t('Gosto')}</button>{post.canComment && <button type="button" onClick={() => onReply(item)} {...stylex.props(s.small)}>{t('Responder')}</button>}{item.pinned && <span {...stylex.props(s.small)}><Icon as={Pin} size={13} />{t('Fixado')}</span>}</div>
       </div>
     </div>
@@ -81,11 +82,11 @@ export function Comments({ post, focus }: { post: Post; focus?: boolean }) {
       {post.canComment ? (
         <>
           {to && <Line gap={6}><Text as="span" kind="small">{t('A responder a {name}', { name: to.author.name })}</Text><IconButton label={t('Cancelar resposta')} icon={X} size={16} onClick={() => setTo(undefined)} /></Line>}
-          {media && (media.kind === 'audio' ? <Line><Audio m={media} /><IconButton label={t('Retirar')} icon={X} onClick={() => setMedia(undefined)} /></Line> : <div {...stylex.props(s.thumb)}><Photo id={media.id} /><IconButton label={t('Retirar')} icon={X} size={16} style={s.drop} onClick={() => setMedia(undefined)} /></div>)}
+          {media && (media.kind === 'audio' ? <Line><Audio m={media} /><IconButton label={t('Retirar')} icon={X} onClick={() => setMedia(undefined)} /></Line> : <div {...stylex.props(s.thumb)}><Photo id={media.id} lazy={false} /><IconButton label={t('Retirar')} icon={X} size={16} style={s.drop} onClick={() => setMedia(undefined)} /></div>)}
           <form onSubmit={(e) => { e.preventDefault(); submit(); }} {...stylex.props(s.form)}>
             <span {...stylex.props(s.formAvatar)}><Avatar who={me} size={36} /></span>
             <Write ref={field} label={t('Escreve um comentário')} value={text} onChange={setText} onSend={submit} maxLength={2000} style={s.input} />
-            {rec ? <Button small icon={Square} onClick={talk}>{span(secs)}</Button> : <>{!text && canRecord() && <IconButton label={t('Gravar comentário')} icon={Mic} disabled={busy} onClick={talk} />}<IconButton label={t('Juntar fotografia ou GIF')} icon={ImagePlus} disabled={busy} onClick={() => void pick('image/*').then((f) => attach(f[0]))} /></>}
+            {rec ? <Button small icon={Square} onClick={talk}>{span(secs)}</Button> : <>{!text && canRecord() && <IconButton label={t('Gravar comentário')} icon={Mic} disabled={busy} onClick={talk} />}<IconButton label={t('Juntar fotografia')} icon={ImagePlus} disabled={busy} onClick={() => void pick('image/*').then((f) => attach(f[0]))} />{!text && !media && <IconButton label={t('Comentar com um GIF')} icon={ImagePlay} disabled={add.isPending} onClick={() => void import('./GifPick').then((x) => x.pickGif((gif) => add.mutate({ post: post.id, text: '', gif, ...(to && { parent: to.id }) })), () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.')))} />}</>}
             {(text.trim() || media) && <IconButton label={t('Enviar comentário')} icon={SendHorizontal} type="submit" disabled={add.isPending} />}
           </form>
         </>

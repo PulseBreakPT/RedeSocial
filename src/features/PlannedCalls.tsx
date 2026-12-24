@@ -1,0 +1,54 @@
+// Chamadas com hora marcada e chamadas a que se entra por uma ligação.
+import * as stylex from '@stylexjs/stylex';
+import { CalendarClock, Check, Link2, Phone, Plus, Trash2, Video, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { Message } from '../../core/types';
+import { useDo, useGet } from '../api/queries';
+import { t } from '../lib/i18n';
+import { absolute, clock, dayLabel, plural, toLocal } from '../lib/util';
+import { bp, c } from '../theme/tokens.stylex';
+import { ask } from '../ui/ask';
+import { Button, Empty, Field, Go, Icon, IconButton } from '../ui/controls';
+import { Dialog } from '../ui/Dialog';
+import { Faces } from '../ui/Faces';
+import { Line, Stack, Switch, Text } from '../ui/kit';
+import { show } from '../ui/modal';
+import { toast } from '../ui/toast';
+import { call } from './call-state';
+import { CopyButton, openShareLink } from './ShareDialog';
+
+const s = stylex.create({
+  box: { display: 'grid', gap: 10, width: { default: 284, [bp.phone]: 256 }, maxWidth: '100%', padding: 14 }, top: { display: 'flex', alignItems: 'center', gap: 12 }, date: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 48, height: 52, borderRadius: 14, backgroundColor: c.paper, color: c.ink, boxShadow: `inset 0 0 0 1px ${c.edge}`, fontSize: 12, fontWeight: 650, lineHeight: 1.1, textTransform: 'uppercase' }, n: { display: 'block', fontSize: 21, fontWeight: 750, letterSpacing: '-.03em' }, off: { textDecorationLine: 'line-through', opacity: 0.7 }, two: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 },
+  bar: { display: 'flex', alignItems: 'center', gap: 12, marginInline: { default: 34, [bp.phone]: 10 }, marginBottom: 8, padding: 10, borderRadius: 14, backgroundColor: c.soft }, go: { flexGrow: 1, display: 'flex', alignItems: 'center', gap: 12, borderRadius: 10, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link }, text: { flexGrow: 1, fontSize: 14, lineHeight: 1.35 }, title: { display: 'block', fontWeight: 700 }, icon: { color: c.link },
+  link: { display: 'grid', gap: 10, paddingBlock: 14, borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule }, form: { display: 'grid', gap: 10, padding: 16, borderRadius: 16, backgroundColor: c.inset },
+});
+/** Volta a desenhar quando chega a altura: o botão de entrar aparece sozinho. */
+function useDue(at: number) { const [, tick] = useState(0); useEffect(() => { const wait = at - 10 * 6e4 - Date.now(); if (wait <= 0 || wait > 864e5) return; const k = setTimeout(() => tick((n) => n + 1), wait + 500); return () => clearTimeout(k); }, [at]); return Date.now() >= at - 10 * 6e4 && Date.now() < at + 36e5; }
+export function PlanBubble({ m, chat }: { m: Message; chat: string }) {
+  const p = m.plan!, say = useDo('answerPlan'), drop = useDo('cancelPlan', { ok: t('Chamada desmarcada.') }), d = new Date(p.at), due = useDue(p.at) && !p.cancelled;
+  return <div {...stylex.props(s.box)}><div {...stylex.props(s.top)}><span aria-hidden {...stylex.props(s.date)}><span><span {...stylex.props(s.n)}>{d.getDate()}</span>{d.toLocaleDateString([], { month: 'short' }).replace('.', '')}</span></span><span {...stylex.props(s.text)}><strong {...stylex.props(s.title, p.cancelled && s.off)}>{p.title}</strong>{dayLabel(p.at)}, {clock(p.at)} · {p.video ? t('com câmara') : t('só voz')}</span></div>
+    {p.cancelled ? <Text kind="muted">{t('Foi desmarcada.')}</Text> : p.over ? <Text kind="muted">{t('Já passou.')}</Text> : <>{p.going.length > 0 && <Line gap={8}><Faces who={p.going} size={24} max={5} /><Text as="span" kind="small">{plural(p.going.length, 'pessoa vai', 'pessoas vão')}</Text></Line>}
+      {due ? <Button variant="primary" icon={p.video ? Video : Phone} onClick={() => call({ kind: 'chamada', chat, video: p.video })}>{t('Entrar na chamada')}</Button> : <div {...stylex.props(s.two)}><Button small variant={p.mine === 'vou' ? 'primary' : 'secondary'} icon={Check} aria-pressed={p.mine === 'vou'} onClick={() => say.mutate({ id: m.id, on: true })}>{t('Vou')}</Button><Button small variant={p.mine === 'nao' ? 'primary' : 'secondary'} icon={X} aria-pressed={p.mine === 'nao'} onClick={() => say.mutate({ id: m.id, on: false })}>{t('Não vou')}</Button></div>}
+      {p.canCancel && <Button small variant="text" onClick={async () => { if (await ask({ title: t('Desmarcar a chamada?'), text: t('Quem disse que ia é avisado.'), yes: t('Desmarcar'), danger: true })) drop.mutate({ id: m.id }); }}>{t('Desmarcar')}</Button>}</>}
+  </div>;
+}
+export const openPlanCall = (chat: string) => show((close) => <PlanMaker chat={chat} onClose={close} />);
+function PlanMaker({ chat, onClose }: { chat: string; onClose: () => void }) {
+  const [title, setTitle] = useState(''), [at, setAt] = useState(() => { const d = new Date(Date.now() + 864e5); d.setHours(21, 0, 0, 0); return toLocal(d.getTime()); }), [video, setVideo] = useState(true), go = useDo('planCall', { done: onClose });
+  return <Dialog title={t('Marcar uma chamada')} onClose={onClose} foot={<Button variant="primary" icon={CalendarClock} disabled={!at || go.isPending} onClick={() => { const when = new Date(at).getTime(); if (when <= Date.now()) toast(t('Escolhe uma hora que ainda não passou.')); else go.mutate({ chat, at: when, video, title: title.trim() }); }}>{t('Marcar')}</Button>}><Stack><Field label={t('Para quê? (opcional)')} maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} /><Field label={t('Quando')} type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /><Switch label={t('Com câmara')} checked={video} onChange={setVideo} /><Text kind="muted">{t('Fica na conversa para cada pessoa dizer se vai. Dez minutos antes, quem disse que sim recebe um aviso.')}</Text></Stack></Dialog>;
+}
+/** A próxima chamada marcada, por cima da lista das conversas. */
+export function NextPlan() {
+  const { data } = useGet('getPlans'), p = data?.[0], due = useDue(p?.plan.at ?? 0); if (!p) return null; const to = `/mensagens/${p.chat.id}?em=${p.id}`;
+  return <div {...stylex.props(s.bar)}><Go to={to} style={s.go}><Icon as={p.plan.video ? Video : Phone} style={s.icon} /><span {...stylex.props(s.text)}><strong {...stylex.props(s.title)}>{p.plan.title}</strong>{dayLabel(p.plan.at)}, {clock(p.plan.at)} · {p.chat.name}</span></Go>{due && <Button small variant="primary" onClick={() => call({ kind: 'chamada', chat: p.chat.id, video: p.plan.video })}>{t('Entrar')}</Button>}</div>;
+}
+export const callUrl = (code: string) => absolute(`/chamada/${code}`);
+export const openCallLinks = () => show((close) => <CallLinks onClose={close} />);
+function CallLinks({ onClose }: { onClose: () => void }) {
+  const { data } = useGet('getCallLinks'), [title, setTitle] = useState(''), [video, setVideo] = useState(true), make = useDo('makeCallLink', { done: () => setTitle('') }), drop = useDo('dropCallLink', { ok: t('A ligação deixou de funcionar.') });
+  return <Dialog title={t('Chamadas por ligação')} onClose={onClose}><Stack gap={18}>
+    <form onSubmit={(e) => { e.preventDefault(); if (!make.isPending) make.mutate({ title: title.trim(), video }); }} {...stylex.props(s.form)}><Field label={t('Nome da chamada')} placeholder={t('Primos, clube do livro…')} maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} /><Switch label={t('Com câmara')} checked={video} onChange={setVideo} /><div><Button type="submit" variant="primary" icon={Plus} disabled={make.isPending}>{t('Criar ligação')}</Button></div></form>
+    <Text kind="muted">{t('Entra quem tiver a ligação e conta no Largo, até oito pessoas. Funciona até a retirares.')}</Text>
+    {data && !data.length ? <Empty icon={Link2} title={t('Ainda não tens nenhuma')} /> : <ul>{data?.map((l) => <li key={l.code} {...stylex.props(s.link)}><Line gap={12}><Icon as={l.video ? Video : Phone} /><span {...stylex.props(s.text)}><strong {...stylex.props(s.title)}>{l.title}</strong>{l.inside ? plural(l.inside, 'pessoa lá dentro', 'pessoas lá dentro') : t('Ninguém lá dentro')}</span><IconButton label={t('Retirar a ligação')} icon={Trash2} onClick={async () => { if (await ask({ title: t('Retirar a ligação?'), text: t('Quem a tiver deixa de conseguir entrar.'), yes: t('Retirar'), danger: true })) drop.mutate({ code: l.code }); }} /></Line><Line gap={8} wrap><Button small variant="primary" onClick={() => { onClose(); call({ kind: 'chamada', link: l.code, video: l.video }); }}>{t('Entrar')}</Button><CopyButton small text={callUrl(l.code)}>{t('Copiar')}</CopyButton><Button small onClick={() => openShareLink(callUrl(l.code), l.title)}>{t('Enviar')}</Button></Line></li>)}</ul>}
+  </Stack></Dialog>;
+}

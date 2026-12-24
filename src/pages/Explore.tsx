@@ -1,23 +1,25 @@
 import { Compass, MapPin, Radio } from 'lucide-react';
 import * as stylex from '@stylexjs/stylex';
-import { useDo, useGet } from '../api/queries';
+import { useDo, useGet, useMe } from '../api/queries';
 import { Mosaic, TrendRail } from '../features/Mosaic';
 import { Aside, Cards, GroupCard, PersonCard, Rail } from '../features/people';
 import { Columns } from '../features/PostList';
 import { t } from '../lib/i18n';
 import { Page, tight } from '../layout/Page';
-import { Card, Empty, GoButton, Heading } from '../ui/controls';
+import { c } from '../theme/tokens.stylex';
+import { Card, Empty, Go, GoButton, Heading } from '../ui/controls';
 import { Chips, Pad } from '../ui/kit';
 import { PostSkeleton } from '../ui/Skeleton';
 
 const s = stylex.create({
-  rail: { paddingBottom: 24 },
+  rail: { paddingBottom: 24 }, tags: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 14 }, tag: { display: 'inline-flex', alignItems: 'center', minHeight: 40, paddingInline: 15, borderRadius: 20, backgroundColor: { default: c.soft, ':hover': c.hover }, color: c.link, fontSize: 15, fontWeight: 650, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
 });
 export default function Explore() {
-  const { data } = useGet('getExplore'), { data: people } = useGet('suggestPeople'), { data: tuning } = useGet('getTuning'), tune = useDo('tune', { also: ['me'] }), on = tuning?.topics.filter((x) => x.choice > 0).map((x) => x.name) ?? [];
+  const me = useMe(), { data } = useGet('getExplore'), { data: people } = useGet('suggestPeople'), { data: tuning } = useGet('getTuning'), tune = useDo('tune', { also: ['me'] }), on = tuning?.topics.filter((x) => x.choice > 0).map((x) => x.name) ?? [];
   return (
     <Page title={t('Explorar')} sub={t('O que se passa fora do teu círculo')} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton><GoButton icon={Radio} to="/diretos" style={tight}>{t('Diretos')}</GoButton></>}>
       <Columns side={<Aside without="tendencias" />}>
+        {me.tags.length > 0 && <Card><Pad><Heading>{t('Etiquetas que segues')}</Heading><div {...stylex.props(s.tags)}>{me.tags.map((k) => <Go key={k} to={`/etiqueta/${encodeURIComponent(k)}`} style={s.tag}>#{k}</Go>)}</div></Pad></Card>}
         {!!data?.trends.length && <Card style={s.rail}><Pad><Heading>{t('Em alta')}</Heading></Pad><TrendRail trends={data.trends} /></Card>}
         {!data ? <PostSkeleton /> : data.posts.length > 0 && <Card><Pad><Heading>{t('Populares agora')}</Heading></Pad><Mosaic posts={data.posts} /></Card>}
         {!!people?.length && <Card style={s.rail}><Pad><Heading action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{t('Pessoas que talvez conheças')}</Heading></Pad><Rail>{people.slice(0, 12).map((p) => <PersonCard key={p.id} who={p} drop rail />)}</Rail></Card>}

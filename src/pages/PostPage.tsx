@@ -1,15 +1,24 @@
-import { FileQuestion } from 'lucide-react';
+import { FileQuestion, ScrollText } from 'lucide-react';
+import { useEffect } from 'react';
 import { useParams } from 'react-router';
-import { useGet } from '../api/queries';
+import { useGet, useGetIf, useMe } from '../api/queries';
 import { Aside } from '../features/people';
 import { PostCard } from '../features/PostCard';
 import { Columns } from '../features/PostList';
 import { t } from '../lib/i18n';
+import { plural } from '../lib/util';
+import { openComposer } from '../layout/composer-state';
 import { Page } from '../layout/Page';
-import { Card, Empty, GoButton } from '../ui/controls';
+import { Button, Card, Empty, GoButton } from '../ui/controls';
+import { Pad } from '../ui/kit';
 import { PostSkeleton } from '../ui/Skeleton';
 
+/** Uma publicação. Se fizer parte de um fio, aparece o fio inteiro, com a parte pedida aberta. */
 export default function PostPage() {
-  const { data, error } = useGet('getPost', { id: useParams().id! });
-  return <Page title={data ? t('Publicação de {name}', { name: data.author.name }) : t('Publicação')}><Columns side={<Aside />}>{error ? <Card><Empty icon={FileQuestion} title={t('Não está disponível')} action={<GoButton to="/">{t('Ir para o início')}</GoButton>}>{error.message}</Empty></Card> : data ? <PostCard post={data} full /> : <PostSkeleton count={1} />}</Columns></Page>;
+  const id = useParams().id!, me = useMe(), { data, error } = useGet('getPost', { id }), { data: fio } = useGetIf(data?.chain, 'getThread', { id }), parts = fio && [fio.root, ...fio.items], last = parts?.at(-1), n = parts?.length ?? 0;
+  useEffect(() => { if (n > 1 && data?.chain?.n) document.getElementById(`parte-${data.id}`)?.scrollIntoView({ block: 'start' }); }, [data?.id, n]);
+  return <Page title={data ? n > 1 ? t('Fio de {name}', { name: data.author.name }) : t('Publicação de {name}', { name: data.author.name }) : t('Publicação')} sub={n > 1 && plural(n, 'parte', 'partes')}><Columns side={<Aside />}>
+    {error ? <Card><Empty icon={FileQuestion} title={t('Não está disponível')} action={<GoButton to="/">{t('Ir para o início')}</GoButton>}>{error.message}</Empty></Card> : !data || (data.chain && !fio) ? <PostSkeleton count={1} /> : n < 2 ? <PostCard post={data} full />
+      : <>{parts!.map((p, i) => <div key={p.id} id={`parte-${p.id}`} style={{ display: 'grid', scrollMarginTop: 80 }}><PostCard post={p} full={p.id === data.id} chained={i < n - 1} /></div>)}{last?.author.id === me.id && <Card><Pad><Button icon={ScrollText} onClick={() => openComposer('texto', { after: last })}>{t('Continuar o fio')}</Button></Pad></Card>}</>}
+  </Columns></Page>;
 }

@@ -194,7 +194,7 @@ function Maker({ link, onClose }: { link?: string; onClose: () => void }) {
     <Dialog title={t('Criar história')} wide onClose={onClose}>
       <form onSubmit={submit} {...stylex.props(s.form)}>
         <label htmlFor={id} {...stylex.props(s.sr)}>{t('Texto da história')}</label>
-        {media || stickers.length ? <div {...stylex.props(s.preview, PAPERS[tone], !!media && s.white)}>{media && <div {...stylex.props(s.photo)}>{media.kind === 'video' ? <Video m={media} ratio={false} style={s.photo} /> : <Photo id={media.id} filter={media.filter} />}<span {...stylex.props(s.shade)} /></div>}<p {...stylex.props(s.words, s.overWords)}>{text}</p><Stickers story={preview} mine={false} onBusy={() => {}} /></div> : null}
+        {media || stickers.length ? <div {...stylex.props(s.preview, PAPERS[tone], !!media && s.white)}>{media && <div {...stylex.props(s.photo)}>{media.kind === 'video' ? <Video m={media} ratio={false} style={s.photo} /> : <Photo id={media.id} filter={media.filter} lazy={false} />}<span {...stylex.props(s.shade)} /></div>}<p {...stylex.props(s.words, s.overWords)}>{text}</p><Stickers story={preview} mine={false} onBusy={() => {}} /></div> : null}
         <textarea id={id} autoFocus maxLength={280} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Escreve, {name}', { name: firstName(me.name) })} {...stylex.props(s.canvas, (!!media || stickers.length > 0) && s.canvasSmall, PAPERS[tone])} />
         {part !== undefined && <Progress value={part} label={t('A enviar')} />}
         <Line gap={8} wrap>

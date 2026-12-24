@@ -1,0 +1,60 @@
+// O que fiz: gostos, comentários e o que vi, para rever, voltar a abrir ou apagar.
+import * as stylex from '@stylexjs/stylex';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { CheckCheck, Eye, Heart, History, ListChecks, MessageCircle, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import type { Activity as Did, Page as Part } from '../../core/types';
+import { rpc } from '../api/backend';
+import { useDo, useMe } from '../api/queries';
+import { Aside } from '../features/people';
+import { Columns, Failed, useMore } from '../features/PostList';
+import { Page, tight } from '../layout/Page';
+import { t } from '../lib/i18n';
+import { REACTION } from '../lib/reactions';
+import { ago, clip, dayLabel, plural } from '../lib/util';
+import { bp, c } from '../theme/tokens.stylex';
+import { ask } from '../ui/ask';
+import { Avatar, Button, Card, Empty, Go, Heading, Icon, IconButton } from '../ui/controls';
+import { Pad, Switch } from '../ui/kit';
+import { RowsSkeleton } from '../ui/Skeleton';
+import { toast } from '../ui/toast';
+
+const s = stylex.create({
+  day: { paddingBottom: 2 }, item: { position: 'relative', display: 'flex', alignItems: 'center', gap: 4, marginInline: { default: 12, [bp.phone]: 4 }, borderRadius: 14, backgroundColor: { default: 'transparent', ':hover': c.inset } }, on: { backgroundColor: { default: c.soft, ':hover': c.soft } },
+  row: { flexGrow: 1, display: 'flex', alignItems: 'flex-start', gap: 14, minHeight: 72, padding: 12, borderRadius: 14, textAlign: 'left', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
+  face: { position: 'relative', flexShrink: 0 }, mark: { position: 'absolute', right: -6, bottom: -4, display: 'grid', placeItems: 'center', width: 22, height: 22, borderRadius: '50%', backgroundColor: c.ink, color: c.paper, boxShadow: `0 0 0 2px ${c.paper}` }, love: { backgroundColor: c.like },
+  text: { flexGrow: 1, fontSize: 15, lineHeight: 1.45, overflowWrap: 'anywhere' }, said: { display: 'block', width: 'fit-content', maxWidth: '100%', marginBottom: 5, paddingBlock: 7, paddingInline: 12, borderRadius: 14, backgroundColor: c.hover }, what: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', color: c.second }, when: { display: 'block', color: c.muted, fontSize: 13 },
+  box: { flexShrink: 0, width: 22, height: 22, marginLeft: 14, accentColor: c.solid }, gone: { display: 'grid', placeItems: 'center', width: 46, height: 46, borderRadius: '50%', backgroundColor: c.inset, color: c.muted },
+  bar: { position: 'sticky', zIndex: 4, bottom: { default: 16, [bp.compact]: 'calc(84px + env(safe-area-inset-bottom))' }, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginInline: { default: 24, [bp.phone]: 10 }, marginTop: 14, padding: 8, paddingLeft: 18, borderRadius: 18, backgroundColor: c.deck, color: '#ffffff', boxShadow: c.float }, n: { flexGrow: 1, fontWeight: 650 },
+});
+type Kind = 'gostos' | 'comentarios' | 'vistos';
+const WORDS: Record<Kind, { title: string; drop: string; all: string; note: string; done: string; empty: string; hint: string }> = {
+  gostos: { title: 'Gostos', drop: 'Retirar', all: 'Retirar todos os gostos?', note: 'Deixas de contar nas reações dessas publicações e comentários. Não dá para desfazer.', done: 'Retirado.', empty: 'Ainda não gostaste de nada', hint: 'As tuas reações a publicações e comentários ficam aqui.' },
+  comentarios: { title: 'Comentários', drop: 'Apagar', all: 'Apagar todos os comentários?', note: 'Desaparecem para toda a gente, com as respostas que tiverem. Não dá para desfazer.', done: 'Apagado.', empty: 'Ainda não comentaste nada', hint: 'O que escreveres nas publicações dos outros fica aqui.' },
+  vistos: { title: 'Vistos', drop: 'Tirar da lista', all: 'Limpar o que viste?', note: 'Só tu vês esta lista. As publicações continuam a contar como vistas.', done: 'Saiu da lista.', empty: 'Nada por aqui', hint: 'Fica aqui o que leste com calma e os vídeos que viste.' },
+};
+const about = (p: NonNullable<Did['post']>) => clip(p.text || p.words?.lines.join(' ') || p.poll?.options.map((o) => o.label).join(' · ') || (p.media.length ? t('Fotografia ou vídeo') : t('Publicação')), 160);
+
+export default function Activity() {
+  const [params, setParams] = useSearchParams(), asked = params.get('ver'), kind: Kind = asked === 'comentarios' || asked === 'vistos' ? asked : 'gostos', w = WORDS[kind], me = useMe(), [picked, setPicked] = useState<Set<string>>();
+  const q = useInfiniteQuery({ queryKey: ['posts', 'getActivity', kind, 'paginas'], initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => rpc('getActivity', { kind, ...(pageParam && { after: pageParam }) }) as Promise<Part<Did> & { total: number }>, getNextPageParam: (p) => p.next });
+  const items = q.data?.pages.flatMap((p) => p.items), total = q.data?.pages[0]?.total ?? 0, mark = useMore(q, items?.length), clear = useDo('clearActivity', { done: (r) => { setPicked(undefined); toast(r.n === 1 ? t(w.done) : t('{n} tratados.', { n: r.n })); } }), set = useDo('updateSettings'), keep = me.settings.historico !== false;
+  useEffect(() => setPicked(undefined), [kind]);
+  const days: [string, Did[]][] = []; for (const i of items ?? []) { const d = dayLabel(i.at); if (days.at(-1)?.[0] === d) days.at(-1)![1].push(i); else days.push([d, [i]]); }
+  const flip = (id: string) => setPicked((l) => { const n = new Set(l); if (!n.delete(id)) n.add(id); return n; });
+  const wipe = async (ids?: string[]) => { if (!ids ? await ask({ title: t(w.all), text: t(w.note), yes: t(w.drop), danger: kind !== 'vistos' }) : kind !== 'comentarios' || await ask({ title: ids.length === 1 ? t('Apagar este comentário?') : t('Apagar {n} comentários?', { n: ids.length }), text: t(w.note), yes: t('Apagar'), danger: true })) clear.mutate({ kind, ...(ids && { ids }) }); };
+  return (
+    <Page title={t('A tua atividade')} sub={t('Só tu vês esta página')} tabs={[{ id: 'gostos', label: t('Gostos'), icon: Heart }, { id: 'comentarios', label: t('Comentários'), icon: MessageCircle }, { id: 'vistos', label: t('Vistos'), icon: Eye }]} tab={kind} onTab={(v: Kind) => setParams({ ver: v }, { replace: true })}
+      actions={total > 0 && <><Button icon={picked ? X : ListChecks} style={tight} aria-pressed={!!picked} onClick={() => setPicked(picked ? undefined : new Set())}>{picked ? t('Cancelar') : t('Escolher')}</Button><Button icon={Trash2} style={tight} disabled={clear.isPending} onClick={() => void wipe()}>{t('Limpar tudo')}</Button></>}>
+      <Columns side={<Aside />}>
+        {kind === 'vistos' && <Card><Pad><Switch label={t('Guardar o que vejo')} hint={t('Desliga para fazer uma pausa. O que já cá está fica até o limpares.')} checked={keep} onChange={(historico) => set.mutate({ historico })} /></Pad></Card>}
+        {q.error ? <Failed error={q.error} retry={() => void q.refetch()} /> : !items ? <Card><RowsSkeleton /></Card> : !items.length ? <Card><Empty icon={kind === 'gostos' ? Heart : kind === 'comentarios' ? MessageCircle : History} title={t(w.empty)}>{t(kind === 'vistos' && !keep ? 'O histórico está em pausa.' : w.hint)}</Empty></Card>
+          : days.map(([d, list]) => <Card key={d} style={s.day}><Pad><Heading small>{d}</Heading></Pad><ul>{list.map((i) => { const on = !!picked?.has(i.id), inner = <><span {...stylex.props(s.face)}>{i.post ? <Avatar who={i.post.author} size={46} /> : <span {...stylex.props(s.gone)}><Icon as={Eye} /></span>}{i.reaction && <span {...stylex.props(s.mark, i.reaction === 'gosto' && s.love)}><Icon as={REACTION[i.reaction][1]} size={13} filled={i.reaction === 'gosto'} /></span>}</span><span {...stylex.props(s.text)}>{i.comment && <span {...stylex.props(s.said)}>{i.comment.text}</span>}{i.post ? <><strong>{i.post.author.name}</strong><span {...stylex.props(s.what)}>{about(i.post)}</span></> : <span {...stylex.props(s.what)}>{t('A publicação já não está disponível.')}</span>}<span {...stylex.props(s.when)}>{ago(i.at)}</span></span></>;
+            return <li key={i.id} {...stylex.props(s.item, on && s.on)}>{picked && <input type="checkbox" checked={on} aria-label={t('Escolher')} onChange={() => flip(i.id)} {...stylex.props(s.box)} />}{picked ? <button type="button" tabIndex={-1} onClick={() => flip(i.id)} {...stylex.props(s.row)}>{inner}</button> : i.post ? <Go to={i.post.short ? `/videos?v=${i.post.id}` : `/p/${i.post.id}`} style={s.row}>{inner}</Go> : <span {...stylex.props(s.row)}>{inner}</span>}{!picked && <IconButton label={t(w.drop)} icon={kind === 'comentarios' ? Trash2 : X} size={18} disabled={clear.isPending} onClick={() => void wipe([i.id])} />}</li>; })}</ul></Card>)}
+        <div ref={mark}>{q.isFetchingNextPage && <RowsSkeleton />}</div>
+        {picked && <div role="toolbar" aria-label={t('O que fazer com os escolhidos')} {...stylex.props(s.bar)}><span aria-live="polite" {...stylex.props(s.n)}>{plural(picked.size, 'escolhido', 'escolhidos')}</span><Button small icon={CheckCheck} onClick={() => setPicked(new Set(items?.map((i) => i.id)))}>{t('Todos')}</Button><Button small variant={kind === 'vistos' ? 'primary' : 'danger'} disabled={!picked.size || clear.isPending} onClick={() => void wipe([...picked])}>{t(w.drop)}</Button></div>}
+      </Columns>
+    </Page>
+  );
+}

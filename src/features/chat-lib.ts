@@ -12,8 +12,8 @@ export const chatStatus = (chat: Chat, writing?: string) => {
   if (chat.isGroup) return plural(chat.members, 'pessoa', 'pessoas');
   const p = chat.people[0]; if (chat.secret) return t('Conversa secreta'); return !p ? '' : p.online ? t('Online agora') : p.lastSeen ? t('Online {when}', { when: ago(p.lastSeen) }) : `@${p.handle}`;
 };
-const NAMES = { voz: 'Mensagem de voz', chamada: 'Chamada', local: 'Localização', sondagem: 'Sondagem', publicacao: 'Publicação', cifrada: 'Mensagem cifrada' } as const, FILES = { foto: 'Fotografia', video: 'Vídeo', audio: 'Áudio', ficheiro: 'Ficheiro' } as const;
-export const gistOf = (m: Message) => (m.deleted ? t('Mensagem apagada') : m.once ? t('Fotografia para ver uma vez') : m.kind === 'cifrada' ? t(NAMES.cifrada) : m.text || (m.media[0] ? t(FILES[m.media[0].kind]) : m.kind in NAMES ? t(NAMES[m.kind as keyof typeof NAMES]) : ''));
+const NAMES = { voz: 'Mensagem de voz', chamada: 'Chamada', local: 'Localização', sondagem: 'Sondagem', publicacao: 'Publicação', cifrada: 'Mensagem cifrada', gif: 'GIF', jogo: 'Jogo', marcada: 'Chamada marcada' } as const, FILES = { foto: 'Fotografia', video: 'Vídeo', audio: 'Áudio', ficheiro: 'Ficheiro' } as const;
+export const gistOf = (m: Message) => (m.deleted ? t('Mensagem apagada') : m.once ? t('Fotografia para ver uma vez') : m.kind === 'cifrada' ? t(NAMES.cifrada) : m.gif ? `GIF: ${m.gif.lines.join(' ')}` : m.plan ? t('Chamada marcada: {title}', { title: m.plan.title }) : m.text || (m.media[0] ? t(FILES[m.media[0].kind]) : m.kind in NAMES ? t(NAMES[m.kind as keyof typeof NAMES]) : ''));
 /** Conversas trancadas: abertas durante cinco minutos depois de confirmada a palavra-passe. */
 export const unlocked = store(0);
 export const isOpen = (until: number) => until > Date.now();
