@@ -71,7 +71,7 @@ export const user = (x: Ctx, idOrHandle: string): T.UserRow => {
 export const allows = (x: Ctx, owner: string, rule: T.Quem) => owner === x.me || rule === 'todos' || (rule === 'amigos' && friends(x, owner, x.me));
 
 /** A nota de alguém, se ainda valer e se quem pergunta for a própria pessoa ou um amigo. */
-export const noteOf = (x: Ctx, u: T.UserRow) => (u.note && u.note.at > x.now - DAY && u.status === 'ativa' && !u.memorial && (u.id === x.me || friends(x, x.me, u.id)) ? u.note : undefined);
+export const noteOf = (x: Ctx, u: T.UserRow) => (u.note && (u.note.until ?? u.note.at + DAY) > x.now && (!u.note.close || u.id === x.me || has(x, 'proximo', u.id, x.me)) && u.status === 'ativa' && !u.memorial && (u.id === x.me || friends(x, x.me, u.id)) ? u.note : undefined);
 export function person(x: Ctx, u: T.UserRow | string): T.Person {
   const r = typeof u === 'string' ? x.db.users.get(u) : u;
   if (!r) return { id: 'apagado', handle: 'apagado', name: 'Conta apagada', tone: 2, online: false, verified: false, kind: 'pessoal', bio: '', friendship: 'nenhum', following: false, followsMe: false, close: false };
