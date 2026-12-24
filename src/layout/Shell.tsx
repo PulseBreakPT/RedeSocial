@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  Bell, Bookmark, CalendarDays, Clapperboard, Compass, House, LogOut, Menu as MenuIcon, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+  Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
@@ -83,7 +83,8 @@ const s = stylex.create({
   toolsAway: { display: { default: 'flex', [bp.phone]: 'none' } },
   kbd: { display: { default: 'inline', [bp.medium]: 'none' }, paddingBlock: 2, paddingInline: 6, borderRadius: 5, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, fontFamily: font.body, fontSize: 12 },
   tools: { display: 'flex', alignItems: 'center', gap: { default: 4, [bp.phone]: 0 } },
-  badge: { paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
+  // No telemóvel a conta vive no menu de baixo, como o resto do que é teu.
+  mePhone: { display: { default: 'flex', [bp.phone]: 'none' } }, homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 24 }, meRow: { width: 'calc(100% - 24px)', minHeight: 60, marginInline: 12, marginBottom: 6, paddingInline: 10, backgroundColor: { default: c.deck2, ':hover': c.deck3 }, textAlign: 'left' }, meWide: { flexGrow: 1, fontSize: 16, fontWeight: 700, lineHeight: 1.3 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, demo: { paddingInline: 24, paddingBottom: 10, color: c.faint, fontSize: 13 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
   me: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, marginLeft: 6, paddingBlock: 3, paddingInline: '4px 10px', borderRadius: 10, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff' },
   meName: { display: { default: 'inline', [bp.medium]: 'none' }, fontSize: 14, fontWeight: 650 },
   tabs: {
@@ -182,6 +183,7 @@ function Drawer({ onClose, onSignOut }: { onClose: () => void; onSignOut: () => 
     <dialog ref={ref} aria-label={t('Menu')} onClose={onClose} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} {...stylex.props(deckTheme, s.drawer)}>
       <div {...stylex.props(s.drawerIn)}>
         <div {...stylex.props(s.drawerHead)}><span {...stylex.props(s.brand)}><Mark /><span {...stylex.props(s.word)}>{BRAND}</span></span><IconButton label={t('Fechar menu')} icon={X} onClick={onClose} /></div>
+        <Account onSignOut={onSignOut} row />{DEMO && <p {...stylex.props(s.demo)}>{t('Demonstração: as pessoas são fictícias.')}</p>}
         <SideNav onSignOut={onSignOut} />
       </div>
     </dialog>
@@ -194,14 +196,14 @@ function MobileTab({ to, icon, label, dot }: { to: string; icon: LucideIcon; lab
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
-function Account({ onSignOut }: { onSignOut: () => void }) {
+function Account({ onSignOut, row }: { onSignOut: () => void; /** Largo, no menu do telemóvel. */ row?: boolean }) {
   const me = useMe(), { data } = useAuth(), go = useAuthDo('switchTo', { done: () => location.assign(import.meta.env.BASE_URL) });
   return (
     <Menu label={t('Conta')} items={() => [
       { label: me.name, note: `@${me.handle}`, icon: UserRound, to: `/perfil/${me.handle}` }, { label: t('Definições'), icon: Settings, to: '/definicoes' },
       ...data?.accounts.filter((a) => !a.current).map((a) => ({ label: a.name, note: t('Mudar para @{handle}', { handle: a.handle }), icon: UsersRound, run: () => go.mutate({ user: a.id }) })) ?? [],
       { label: t('Juntar outra conta'), icon: UserRoundPlus, to: '/entrar?outra=1' }, { label: t('Sair'), icon: LogOut, run: onSignOut },
-    ]} trigger={(open, on) => <button type="button" aria-label={t('A tua conta')} aria-haspopup="menu" aria-expanded={on} onClick={open} {...stylex.props(s.me)}><Avatar who={me} size={36} /><span {...stylex.props(s.meName)}>{firstName(me.name)}</span></button>} />
+    ]} trigger={(open, on) => <button type="button" aria-label={t('A tua conta')} aria-haspopup="menu" aria-expanded={on} onClick={open} {...stylex.props(s.me, row ? s.meRow : s.mePhone)}><Avatar who={me} size={row ? 42 : 36} />{row ? <><span {...stylex.props(s.meWide)}>{me.name}<span {...stylex.props(s.meNote)}>@{me.handle}</span></span><Icon as={ChevronsUpDown} size={18} /></> : <span {...stylex.props(s.meName)}>{firstName(me.name)}</span>}</button>} />
   );
 }
 
@@ -214,7 +216,7 @@ export function Shell() {
 
 let alive = false;
 function Workspace() {
-  const navigate = useNavigate(); useLive(); useUsage(); const { id: meId } = useMe(); useEffect(() => { void flushOutbox(meId); }, [meId]);
+  const navigate = useNavigate(); useLive(); useUsage(); const me = useMe(); useEffect(() => { void flushOutbox(me.id); }, [me.id]);
   // Atalho "Publicar" do ícone da aplicação, e o que outra aplicação partilha para aqui.
   useEffect(() => { const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
@@ -249,7 +251,7 @@ function Workspace() {
       <div {...stylex.props(s.main, fixed && s.mainFixed, rail && s.railMain)}>
         <div {...stylex.props(deckTheme, s.bar)}>
           <div {...stylex.props(s.barIn)}>
-            <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark /></Go>
+            <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark />{!finding && <span {...stylex.props(s.word, s.homeWord)}>{BRAND}</span>}</Go>
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span title={t('Demonstração: as pessoas são fictícias e tudo fica guardado só neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
@@ -266,7 +268,7 @@ function Workspace() {
         <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
         <IconButton label={t('Criar publicação')} icon={Plus} size={24} style={s.fab} onClick={() => openComposer()} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} dot={count.messages > 0} />
-        <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Icon as={MenuIcon} size={22} />{count.requests > 0 && <span data-pulso {...stylex.props(s.tabDot)} />}</span>{t('Menu')}</button>
+        <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} />{count.requests > 0 && <span data-pulso {...stylex.props(s.tabDot)} />}</span>{t('Menu')}</button>
       </nav>
       {menu && <Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {dock && <dock.ChatDock ids={chats} />}

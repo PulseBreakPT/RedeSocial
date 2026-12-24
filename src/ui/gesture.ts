@@ -1,5 +1,5 @@
 // Gestos e filas que rolam. À parte, para não pesarem no arranque.
-import type { PointerEvent } from 'react';
+import type { MouseEvent, PointerEvent } from 'react';
 import { clamp, still } from './motion';
 
 /** Para `ref` numa fila que rola de lado: os cartões inclinam-se com a velocidade e endireitam ao parar. */
@@ -26,5 +26,19 @@ export function swipeRight(done: () => void) {
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => { if (e.pointerId !== id) return; const go = on && far >= FAR; back(e.currentTarget); if (go) done(); },
     onPointerCancel: (e: PointerEvent<HTMLElement>) => { if (e.pointerId === id) back(e.currentTarget); },
+  };
+}
+
+/** Manter o dedo. Só abre depois de o levantar: aberto antes, o navegador dava o mesmo toque como carregar fora do menu e fechava-o. */
+export function hold(done: () => void) {
+  let x = 0, y = 0, wait: ReturnType<typeof setTimeout> | undefined, held = false, eat = false;
+  const stop = (e: PointerEvent<HTMLElement>) => { clearTimeout(wait); wait = undefined; e.currentTarget.style.scale = ''; };
+  return {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => { held = eat = false; if (e.pointerType !== 'touch' || !e.isPrimary || (e.target as Element).closest('input, video, audio, [role=slider]')) return; const el = e.currentTarget; x = e.clientX; y = e.clientY; wait = setTimeout(() => { held = true; el.style.transition = 'scale 160ms'; el.style.scale = '.96'; navigator.vibrate?.(12); }, 380); },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => { if (wait && !held && Math.hypot(e.clientX - x, e.clientY - y) > 8) stop(e); },
+    onPointerUp: (e: PointerEvent<HTMLElement>) => { stop(e); if (held) { held = false; eat = true; setTimeout(done); } },
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => { stop(e); if (held) { held = false; setTimeout(done); } },
+    onContextMenu: (e: MouseEvent) => { if (wait || held) e.preventDefault(); },
+    onClickCapture: (e: MouseEvent) => { if (eat) { eat = false; e.preventDefault(); e.stopPropagation(); } },
   };
 }

@@ -22,7 +22,7 @@ import { absolute, ago, count, firstName, plural } from '../lib/util';
 import { Cover, Page } from '../layout/Page';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Area, Avatar, Button, Empty, Field, Icon, IconButton, Swatches } from '../ui/controls';
+import { Area, Avatar, Button, Empty, Field, Go, Icon, IconButton, Swatches } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Line, Menu, Stack, Tag, Text, Wrong } from '../ui/kit';
 import { Photo } from '../ui/media';
@@ -95,7 +95,7 @@ export default function Profile() {
         </>
       )} tabs={who.blocked || who.hidden ? undefined : tabs} tab={tab} onTab={setTab}>
       {who.blocked ? <Empty icon={Ban} title={t('Bloqueaste esta pessoa')}>{t('Não se veem um ao outro enquanto isto durar.')}</Empty> : (
-        <Columns side={<div style={{ display: 'grid', gap: 20 }}><About who={who} mine={mine} /></div>}>
+        <Columns side={<><About who={who} mine={mine} />{!who.hidden && <Circle who={who} />}</>}>
           {(who.highlights.length > 0 || mine) && !who.hidden && <div ref={tiltRail} role="group" aria-label={t('Destaques')} {...stylex.props(s.highlights)}>{who.highlights.map((h) => <button key={h.id} type="button" onClick={() => openHighlight(h.id)} onContextMenu={(e) => { if (mine) { e.preventDefault(); show((close) => <Highlights edit={h} onClose={close} />); } }} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}>{h.cover?.media?.kind === 'foto' ? <Photo id={h.cover.media.id} /> : <Icon as={Star} />}</span><span {...stylex.props(s.highName)}>{h.name}</span></button>)}{mine && <button type="button" onClick={() => show((close) => <Highlights onClose={close} />)} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}><Icon as={Plus} /></span>{t('Novo')}</button>}</div>}
           <div {...stylex.props(narrow.only)}><About who={who} mine={mine} /></div>
           {!mine && who.birthday && <Wall who={who.id} name={name} />}
@@ -105,7 +105,12 @@ export default function Profile() {
     </Page>
   );
 }
-const narrow = stylex.create({ only: { display: { default: 'none', [bp.medium]: 'block' } } });
+/** Os amigos em caras, como cartão de visita. */
+function Circle({ who }: { who: Who }) {
+  const { data } = useGet('getLinks', { who: who.id, what: 'amigos' });
+  return data?.length ? <SideCard title={`${t('Amigos')} · ${count(who.counts.friends)}`} action={<Button small variant="text" onClick={() => show((close) => <Links who={who} what="amigos" title={t('Amigos')} onClose={close} />)}>{t('Ver todos')}</Button>}><ul {...stylex.props(narrow.faces)}>{data.slice(0, 9).map((p) => <li key={p.id}><Go to={`/perfil/${p.handle}`} style={narrow.face}><Avatar who={p} size={76} presence /><span>{firstName(p.name)}</span></Go></li>)}</ul></SideCard> : null;
+}
+const narrow = stylex.create({ only: { display: { default: 'none', [bp.medium]: 'block' } }, faces: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '14px 8px' }, face: { display: 'grid', justifyItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, borderRadius: 10, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link } });
 function About({ who, mine }: { who: Who; mine: boolean }) {
   return (
     <SideCard title={t('Sobre')}>

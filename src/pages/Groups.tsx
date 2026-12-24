@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import type { Group } from '../../core/types';
 import type { In } from '../api/backend';
 import { useDo, useGet } from '../api/queries';
-import { Aside, GroupRow } from '../features/people';
+import { Aside, Cards, GroupCard } from '../features/people';
 import { Columns, Failed } from '../features/PostList';
 import { Page } from '../layout/Page';
 import { t } from '../lib/i18n';
@@ -31,5 +31,5 @@ function GroupForm({ g, done, onClose }: { g?: Group | undefined; done?: ((id: s
 }
 export default function Groups() {
   const { data, error } = useGet('getGroups'), [tab, setTab] = useState<'minhas' | 'descobrir'>(), [q, setQ] = useState(''), navigate = useNavigate(), mine = data?.filter((g) => g.joined || g.state === 'convidado') ?? [], at = tab ?? (data && !mine.length ? 'descobrir' : 'minhas'), list = (at === 'minhas' ? mine : data?.filter((g) => !g.joined) ?? []).filter((g) => fold(`${g.name} ${g.about} ${g.topic}`).includes(fold(q)));
-  return <Page title={t('Comunidades')} sub={t('Pessoas à volta do mesmo assunto')} actions={<Button variant="primary" icon={Plus} onClick={() => openGroupForm(undefined, (id) => void navigate(`/grupos/${id}`))}>{t('Criar')}</Button>} tabs={[{ id: 'minhas', label: t('As minhas'), icon: UsersRound }, { id: 'descobrir', label: t('Descobrir'), icon: Compass }]} tab={at} onTab={setTab}><Columns side={<Aside />}>{error ? <Failed error={error} /> : <Card><Pad><SearchField label={t('Procurar comunidades')} value={q} onChange={setQ} /></Pad>{!data ? <RowsSkeleton /> : list.length ? <ul>{list.map((g) => <GroupRow key={g.id} group={g} />)}</ul> : <Empty icon={UsersRound} title={q ? t('Nenhuma com esse nome') : t('Ainda não estás em nenhuma')} />}</Card>}</Columns></Page>;
+  return <Page title={t('Comunidades')} sub={t('Pessoas à volta do mesmo assunto')} actions={<Button variant="primary" icon={Plus} onClick={() => openGroupForm(undefined, (id) => void navigate(`/grupos/${id}`))}>{t('Criar')}</Button>} tabs={[{ id: 'minhas', label: t('As minhas'), icon: UsersRound }, { id: 'descobrir', label: t('Descobrir'), icon: Compass }]} tab={at} onTab={setTab}><Columns side={<Aside without="grupos" />}>{error ? <Failed error={error} /> : <Card><Pad><SearchField label={t('Procurar comunidades')} value={q} onChange={setQ} /></Pad>{!data ? <RowsSkeleton /> : list.length ? <Cards wide>{list.map((g) => <GroupCard key={g.id} group={g} />)}</Cards> : <Empty icon={UsersRound} title={q ? t('Nenhuma com esse nome') : t('Ainda não estás em nenhuma')} />}</Card>}</Columns></Page>;
 }

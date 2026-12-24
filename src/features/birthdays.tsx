@@ -13,7 +13,7 @@ import { Line, Pad, Row, Stack, Text } from '../ui/kit';
 const s = stylex.create({
   // Contorno que dá três voltas e para.
   glow: { marginInline: { default: 24, [bp.phone]: 12 }, marginBottom: 16, borderRadius: 16, borderWidth: 2, borderStyle: 'solid', borderColor: 'transparent', backgroundImage: `linear-gradient(${c.paper}, ${c.paper}), conic-gradient(from var(--volta), ${c.edge} 62%, ${c.link} 84%, ${c.edge})`, backgroundOrigin: 'border-box', backgroundClip: 'padding-box, border-box' as 'padding-box', animationName: 'volta', animationDuration: '2.6s', animationTimingFunction: 'linear', animationIterationCount: 3 },
-  day: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12, borderTopWidth: 0, paddingBlock: 18, paddingInline: { default: 24, [bp.phone]: 16 }, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule }, cake: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 46, height: 46, borderRadius: '50%', backgroundColor: c.soft, color: c.link }, words: { flexGrow: 1, flexBasis: 180 },
+  day: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12, borderTopWidth: 0, paddingBlock: 18, paddingInline: { default: 24, [bp.phone]: 16 }, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule }, cake: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 46, height: 46, borderRadius: '50%', backgroundColor: c.soft, color: c.link }, words: { flexGrow: 1, flexBasis: 140 },
   wall: { display: 'grid', gap: 10 }, wish: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: 12, borderRadius: 12, backgroundColor: c.inset }, text: { flexGrow: 1 },
 });
 /** "12 de abril", a partir de MM-DD. O ano bissexto serve para o 29 de fevereiro existir. */

@@ -18,7 +18,9 @@ const s = stylex.create({
   frame: { flexShrink: 0, backgroundColor: c.deck },
   frameOff: { display: { default: 'block', [bp.compact]: 'none' } },
   head: { width: '100%', maxWidth: 1260, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 14, [bp.phone]: 6 }, paddingBottom: 22 },
-  headTabs: { paddingBottom: 0 },
+  headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginTop: 18, marginRight: { default: 0, [bp.phone]: -10 } },
+  // No telemóvel o início abre logo nas histórias: o título fica só para quem ouve a página.
+  lean: { position: { default: 'static', [bp.phone]: 'absolute' }, width: { default: 'auto', [bp.phone]: 1 }, height: { default: 'auto', [bp.phone]: 1 }, overflow: { default: 'visible', [bp.phone]: 'hidden' }, clipPath: { default: 'none', [bp.phone]: 'inset(50%)' } },
   top: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 52, flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' } },
   // Com avatar (perfis e grupos), em ecrã estreito os botões passam para baixo do nome.
   topLead: { rowGap: 14 },
@@ -32,7 +34,8 @@ const s = stylex.create({
   h1: { fontSize: { default: 50, [bp.compact]: 40, [bp.phone]: 32 }, fontWeight: 750, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
   sub: { marginTop: 6, color: c.muted, fontSize: { default: 15, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
   quiet: { color: c.faint, display: 'inline-block' }, actions: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: 8 },
-  tabs: { position: 'relative', display: 'flex', gap: 2, marginTop: 18, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none' },
+  tabs: { position: 'relative', flexGrow: 1, display: 'flex', gap: 2, marginTop: 18, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none' },
+  tabsCut: { minWidth: 0, marginRight: 0, paddingRight: 0, maskImage: 'linear-gradient(90deg, #000 calc(100% - 28px), transparent)' },
   tab: {
     position: 'relative', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 9, minHeight: 46, paddingInline: { default: 16, [bp.phone]: 13 },
     borderRadius: '12px 12px 0 0', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', transitionProperty: 'color', transitionDuration: '180ms',
@@ -64,6 +67,7 @@ export interface Tab<T extends string> { id: T; label: string; icon?: LucideIcon
 interface PageProps<T extends string> {
   title: string; /** O que se lê no topo, se não for o nome da página: a parte forte e a parte calma. */ say?: [string, string]; /** Caminho até aqui, do mais geral para o mais próximo. */ trail?: [string, string][]; sub?: ReactNode; lead?: ReactNode; /** Capa larga no topo, com `lead` por cima dela. */ cover?: ReactNode; square?: boolean; actions?: ReactNode; above?: ReactNode; children: ReactNode; style?: StyleXStyles;
   tabs?: Tab<T>[]; tab?: T; onTab?: (id: T) => void;
+  /** No telemóvel começa logo no que vem em `above`. */ lean?: boolean; /** À direita dos separadores. */ tabEnd?: ReactNode;
   /** Em ecrãs pequenos esconde o título, para o conteúdo ocupar tudo (uma conversa aberta). */
   hideHead?: boolean;
 }
@@ -71,14 +75,14 @@ interface PageProps<T extends string> {
 /** Sem fotografia, é a frase da pessoa ou da comunidade que faz de imagem. */
 export const Cover = ({ photo, say, children }: { photo?: string | undefined; say?: string | undefined; children?: ReactNode }) => <div {...stylex.props(s.cover)}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : say ? <p {...stylex.props(s.coverSay, say.length > 90 && s.coverLong)}><Rich text={say} /></p> : children}</div>;
 /** Página: título e separadores na moldura de grafite, trabalho na folha clara encostada a ela. */
-export function Page<T extends string = string>({ title, say, trail, sub, lead, cover, square, actions, above, children, tabs, tab, onTab, style, hideHead }: PageProps<T>) {
+export function Page<T extends string = string>({ title, say, trail, sub, lead, cover, square, actions, above, children, tabs, tab, onTab, tabEnd, style, lean, hideHead }: PageProps<T>) {
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
     <>
       <header {...stylex.props(s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(deckTheme, s.head, tabs && s.headTabs)}>
           {cover}
-          <div {...stylex.props(s.top, !!lead && s.topLead, !!cover && s.coverTop)}>
+          <div {...stylex.props(s.top, !!lead && s.topLead, !!cover && s.coverTop, lean && s.lean)}>
             <div {...stylex.props(s.title, !!lead && s.titleLead, !!cover && s.coverTitle)}>
               {lead && <span data-lead style={{ viewTransitionName: 'cara', display: 'block', flexShrink: 0 }} {...stylex.props(!!cover && [s.coverLead, square ? s.square : s.round])}>{lead}</span>}
               <div {...stylex.props(!!cover && s.coverText)}>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={s.crumbLink}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></> : title}</h1>{sub && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
@@ -86,8 +90,8 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
             {actions && <div {...stylex.props(s.actions, !!cover && s.coverActions)}>{actions}</div>}
           </div>
           {above}
-          {tabs && (
-            <TabRow label={t('Vistas de {title}', { title })}>
+          {tabs && (<div {...stylex.props(s.tabRow)}>
+            <TabRow label={t('Vistas de {title}', { title })} cut={!!tabEnd}>
               {tabs.map((t) => {
                 const current = t.id === tab;
                 return (
@@ -97,7 +101,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
                   </TabButton>
                 );
               })}
-            </TabRow>
+            </TabRow>{tabEnd && <div {...stylex.props(s.tabEnd)}>{tabEnd}</div>}</div>
           )}
         </div>
       </header>
@@ -106,10 +110,12 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
   );
 }
 
+/** Botão que no telemóvel mostra só o ícone; o nome continua lá para quem ouve. */
+export const tight = stylex.create({ on: { fontSize: { default: 14, [bp.phone]: 0 }, gap: { default: 8, [bp.phone]: 0 }, paddingInline: { default: 16, [bp.phone]: 12 } } }).on;
 const sheetInk = stylex.create({ on: { color: { default: 'light-dark(#1f1b1c, #f7f4f4)', ':hover': 'light-dark(#1f1b1c, #f7f4f4)' } } });
-function TabRow({ label, children }: { label: string; children: ReactNode }) {
+function TabRow({ label, cut, children }: { label: string; cut: boolean; children: ReactNode }) {
   const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]');
-  return <div ref={box} role="group" aria-label={label} {...stylex.props(s.tabs)}><span ref={pill} aria-hidden {...stylex.props(on.pill)} />{children}</div>;
+  return <div ref={box} role="group" aria-label={label} {...stylex.props(s.tabs, cut && s.tabsCut)}><span ref={pill} aria-hidden {...stylex.props(on.pill)} />{children}</div>;
 }
 function TabButton({ current, onClick, children }: { current: boolean; onClick: () => void; children: ReactNode }) {
   return <button type="button" aria-pressed={current} onClick={onClick} {...stylex.props(s.tab, current && on.tab, current && sheetInk.on)}>{children}</button>;
