@@ -36,7 +36,7 @@ const PAD = { default: 24, [bp.phone]: 16 } as const;
 const focus = { outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link } as const;
 const s = stylex.create({
   card: { display: 'flex', flexDirection: 'column', scrollMarginTop: 80, paddingBottom: { default: 14, [bp.phone]: 8 }, borderTopWidth: { default: 0, ':first-child': 0 }, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule, borderImageSource: `linear-gradient(90deg, transparent 24px, ${c.rule} 24px calc(100% - 24px), transparent calc(100% - 24px))`, borderImageSlice: 1 }, body: { position: 'relative', paddingLeft: { default: 56, [bp.phone]: 0 }, touchAction: 'manipulation' }, burst: { position: 'absolute', zIndex: 3, inset: 0, display: 'grid', placeItems: 'center', color: c.like, pointerEvents: 'none', opacity: 0, animationName: burst, animationDuration: '800ms' }, sheet: { viewTransitionName: 'ficha' },
-  lead: { display: 'flex', alignItems: 'center', gap: 8, paddingInline: PAD, paddingTop: 14, color: c.muted, fontSize: 13, fontWeight: 600 },
+  lead: { width: 'fit-content', display: 'flex', alignItems: 'center', gap: 8, paddingInline: PAD, paddingTop: 14, color: c.muted, fontSize: 13, fontWeight: 600 },
   head: { display: 'flex', alignItems: 'center', gap: 12, paddingInline: PAD, paddingTop: { default: 24, [bp.phone]: 20 } }, headIn: { paddingTop: 10 },
   who: { flexGrow: 1, lineHeight: 1.35 }, end: { display: 'flex', alignItems: 'center', marginRight: -10 },
   name: { fontFamily: font.big, fontWeight: 750, fontSize: 16, letterSpacing: '-.025em', textDecorationLine: { default: 'none', ':hover': 'underline' } },
@@ -193,15 +193,17 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
   const p = outer.repostOf ?? outer, me = useMe(), ref = useRef<HTMLElement>(null), [open, setOpen] = useState(!!full), [write, setWrite] = useState(false), [loved, setLoved] = useState(0), first = p.top[0], friend = p.friendsWho[0], menu = usePostMenu(p), co = useDo('answerCo'), tag = useDo('answerTag', { also: ['people'] }), follow = useDo('follow', { also: ['posts'] }), kinds = topKinds(p.counts);
   useSeen(ref, p.id, p.author.id !== me.id);
   if (outer.repostOf === null) return <Card as="article"><div {...stylex.props(s.lead)} style={{ paddingBottom: 14 }}><Icon as={Repeat2} size={16} />{t('{name} republicou algo que já não está disponível', { name: outer.author.name })}</div></Card>;
-  const [label, icon] = AUDIENCE[p.audience], Aud = p.group ? UsersRound : icon;
+  // De quem ainda não se conhece, o motivo vem à frente.
+  const hint = outer.part === 'novos' ? outer.why.find((w) => w !== 'É recente') : undefined, [label, icon] = AUDIENCE[p.audience], Aud = p.group ? UsersRound : icon;
   return (
     <article ref={ref} aria-label={t('Publicação de {name}', { name: p.author.name })} style={{ display: 'contents' }}>
       <Card as="div" style={[s.card, full && s.sheet, chained && s.chained]} {...(full && { 'data-ficha': '' })}>{chained && <span aria-hidden {...stylex.props(s.rope)} />}
         {outer.repostOf && <Go to={`/perfil/${outer.author.handle}`} style={s.lead}><Icon as={Repeat2} size={16} />{outer.author.id === me.id ? t('Republicaste') : t('{name} republicou', { name: outer.author.name })}</Go>}
+        {hint && <button type="button" title={t('Porque estou a ver isto?')} onClick={() => more((m) => m.openWhy(p))} {...stylex.props(s.lead, reach)}><Icon as={Info} size={15} />{t(hint)}</button>}
         {p.pinned && !outer.repostOf && <div {...stylex.props(s.lead)}><Icon as={Pin} size={15} />{t('Fixada')}</div>}
         {p.status !== 'publicado' && <div {...stylex.props(s.lead)}><Icon as={p.status === 'agendado' ? Clock : Archive} size={15} />{p.status === 'agendado' ? t('Sai {when}', { when: fullDate(p.at) }) : t({ rascunho: 'Rascunho', arquivado: 'Arquivada', pendente: 'À espera de aprovação', removido: 'Removida pela moderação', publicado: '' }[p.status])}{p.reason && ` · ${p.reason}`}</div>}
         {p.status === 'pendente' && p.canModerate && <Line gap={8} style={s.lead}><Button small variant="primary" onClick={() => fire('setPost', { id: p.id, do: 'aprovar' })}>{t('Aprovar')}</Button><Button small onClick={() => fire('setPost', { id: p.id, do: 'recusar' })}>{t('Recusar')}</Button></Line>}
-        <header {...stylex.props(s.head, (!!outer.repostOf || p.pinned) && s.headIn)}>
+        <header {...stylex.props(s.head, (!!outer.repostOf || p.pinned || !!hint) && s.headIn)}>
           <Go to={`/perfil/${p.author.handle}`} aria-label={t('Perfil de {name}', { name: p.author.name })}><Avatar who={p.author} size={44} presence /></Go>
           <div {...stylex.props(s.who)}>
             <Go to={`/perfil/${p.author.handle}`} style={s.name}>{p.author.name}</Go><Verified on={p.author.verified} />{p.co.map((x, i) => <span key={x.id}> {i === p.co.length - 1 ? t('e') : ','} <Go to={`/perfil/${x.handle}`} style={s.name}>{x.name}</Go></span>)}{p.author.id !== me.id && p.author.friendship !== 'amigo' && !p.author.following && <> <span aria-hidden>·</span> <button type="button" aria-label={t('Seguir {name}', { name: p.author.name })} disabled={follow.isPending} onClick={() => follow.mutate({ who: p.author.id, on: true }, { onSuccess: () => toast(t('Estás a seguir {name}.', { name: firstName(p.author.name) })) })} {...stylex.props(s.follow, reach)}>{t('Seguir')}</button></>}

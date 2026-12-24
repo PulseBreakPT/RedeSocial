@@ -29,6 +29,18 @@ describe('publicações', () => {
     const items = (await w.as('ana', 'getFeed', { scope: 'paraTi' })).items, by = items.map((p) => (p.repostOf ?? p).author.id), ids = items.map((p) => (p.repostOf ?? p).id);
     expect(new Set(ids).size).toBe(ids.length); for (let i = 1; i < by.length - 1; i++) expect(by[i]).not.toBe(by[i - 1]);
   });
+  it('Para ti: vem por partes, sem saltar nem repetir ao mudar de página', async () => {
+    const w = world(['ana', 'rui', 'eva', 'gil', 'zoe', 'max']); await w.befriend('ana', 'rui'); await w.befriend('ana', 'eva'); const g = (await w.as('max', 'createGroup', { name: 'Horta', about: '', rules: [], topic: '', privacy: 'publico', askJoin: false, askPost: false, tone: 1 })).id; await w.as('ana', 'joinGroup', { id: g });
+    for (let i = 0; i < 6; i++) { await w.post('rui', `rui ${i}`); await w.post('eva', `eva ${i}`); } await w.post('max', 'na horta', { group: g }); await w.post('zoe', 'olá a todos');
+    const read = async () => { const out: { id: string; part: string | undefined }[] = []; let after: string | undefined; do { const r = await w.as('ana', 'getFeed', { scope: 'paraTi', ...(after && { after }) }); out.push(...r.items.map((p) => ({ id: p.id, part: p.part }))); w.pass(1000); await w.as('ana', 'seen', { list: r.items.map((p) => ({ id: p.id, ms: 2000 })) }); after = r.next; } while (after); return out; };
+    const one = await read(); expect(one).toHaveLength(14); expect(new Set(one.map((p) => p.id)).size).toBe(14); expect(one.map((p) => p.part)).toEqual([...Array(5).fill('gente'), 'grupos', 'novos', ...Array(7).fill('gente')]);
+    // Ao voltar, o que já se viu ficou para trás e a novidade vem primeiro.
+    w.pass(1000); const id = await w.post('eva', 'cheguei'), two = await read(); expect(two[0]).toEqual({ id, part: 'gente' }); expect(two.slice(1).every((p) => p.part === 'antes')).toBe(true); expect(two).toHaveLength(15);
+  });
+  it('Para ti: as respostas de hoje ficam no cartão da pergunta', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); await w.post('eva', 'Broa', { daily: true }); await w.post('rui', 'Rabanadas', { daily: true }); const feed = async () => (await w.as('ana', 'getFeed', { scope: 'paraTi' })).items.map((p) => p.text);
+    expect(await feed()).toEqual([]); expect((await w.as('ana', 'getDaily', undefined)).said.map((k) => [k.person.id, k.text])).toEqual([['rui', 'Rabanadas'], ['eva', 'Broa']]); w.pass(D); expect(await feed()).toContain('Rabanadas');
+  });
   it('as razões dizem de onde vêm e quem fala mais comigo sobe', async () => {
     const w = world(); await w.befriend('ana', 'rui'); await w.befriend('ana', 'eva'); const { id: chat } = await w.as('ana', 'openChat', { who: 'rui' });
     for (let i = 0; i < 4; i++) { await w.as('ana', 'sendMessage', { chat, text: 'olá' }); await w.as('rui', 'sendMessage', { chat, text: 'olá' }); }

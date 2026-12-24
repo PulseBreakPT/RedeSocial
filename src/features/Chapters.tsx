@@ -1,0 +1,55 @@
+// «Para ti» por partes: cada uma diz de quem é o que vem a seguir, e o que não são publicações tem o seu sítio.
+import * as stylex from '@stylexjs/stylex';
+import { CircleCheck } from 'lucide-react';
+import type { ReactNode } from 'react';
+import type { Part, Post } from '../../core/types';
+import { usePages } from '../api/queries';
+import { t } from '../lib/i18n';
+import { clip, firstName } from '../lib/util';
+import { font } from '../theme/tokens.stylex';
+import { Avatar, Button, Card, Go, GoButton, Heading, Icon, PAPERS } from '../ui/controls';
+import { floor } from '../ui/floor';
+import { Line, Pad, Text } from '../ui/kit';
+import { Photo } from '../ui/media';
+import { Daily } from './Daily';
+import { Rail, Suggestions } from './people';
+
+const s = stylex.create({
+  open: { paddingTop: 28, paddingBottom: 4 }, all: { marginRight: -10 }, clips: { borderTopWidth: 0, paddingBottom: 20 },
+  item: { flexShrink: 0, scrollSnapAlign: 'start' }, clip: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 138, height: 204, padding: 14, borderRadius: 16, color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineOffset: 2 }, photo: { position: 'absolute', inset: 0 },
+  say: { position: 'relative', fontFamily: font.big, fontSize: 18, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', overflowWrap: 'anywhere' }, by: { position: 'relative', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 650 },
+});
+
+/** O nome da parte, o que diz por baixo e o nome quando volta a aparecer. */
+const NAMES: Record<Part, [string, string, string]> = {
+  gente: ['Da tua gente', 'Amigos e quem segues, só o que ainda não viste', 'Mais da tua gente'],
+  grupos: ['Das tuas comunidades', 'O que se anda a dizer nos grupos onde estás', 'Mais das tuas comunidades'],
+  novos: ['Para conheceres', 'Quem ainda não conheces, com o motivo à vista', 'Mais para conheceres'],
+  antes: ['Mais para trás', 'O que já viste e o que é mais antigo', 'Mais para trás'],
+};
+function Opening({ part, again, go }: { part: Part; again: boolean; go: (scope: string) => void }) {
+  const [name, about, more] = NAMES[part];
+  return <Card label={t(again ? more : name)}><Pad style={s.open}><Heading action={again ? undefined : part === 'novos' ? <GoButton small variant="text" style={s.all} to="/explorar">{t('Explorar')}</GoButton> : part !== 'antes' && <Button small variant="text" style={s.all} onClick={() => go(part === 'gente' ? 'amigos' : 'grupos')}>{part === 'gente' ? t('Só amigos') : t('Ver todas')}</Button>}>{t(again ? more : name)}</Heading>{!again && <Text kind="muted">{t(about)}</Text>}</Pad></Card>;
+}
+/** Os vídeos curtos em fila, para não encherem um ecrã cada um. */
+function Clips() {
+  const list = usePages('getShorts', {}).data?.pages[0]?.items.slice(0, 8);
+  return !!list?.length && <Card label={t('Vídeos curtos')} style={s.clips}><Pad style={s.open}><Heading action={<GoButton small variant="text" style={s.all} to="/videos">{t('Ver todos')}</GoButton>}>{t('Vídeos curtos')}</Heading></Pad><div style={{ paddingTop: 10 }}><Rail>{list.map((p) => {
+    const photo = p.media.find((m) => m.kind === 'foto'), tone = p.words?.tone ?? p.author.tone, text = p.words?.lines[0] || p.text;
+    return <li key={p.id} {...stylex.props(s.item)} style={floor(tone, 0.8)}><Go to={`/videos?v=${p.id}`} aria-label={`${p.author.name}: ${clip(text, 80)}`} data-mar="capa" style={[PAPERS[tone] ?? PAPERS[0], s.clip]}>{photo && <span {...stylex.props(s.photo)}><Photo id={photo.id} filter={photo.filter} /></span>}<span {...stylex.props(s.say)}>{clip(text, 60)}</span><span {...stylex.props(s.by)}><Avatar who={p.author} size={26} />{firstName(p.author.name)}</span></Go></li>;
+  })}</Rail></div></Card>;
+}
+const BLOCKS: [string, () => ReactNode][] = [['pergunta', () => <Daily />], ['videos', () => <Clips />], ['sugestoes', () => <Suggestions />]];
+/** O que entra entre as publicações, pela posição. A pergunta, os vídeos e as sugestões separam as partes, uma de cada vez. */
+export function chapters(list: Post[], done: boolean, go: (scope: string) => void): Record<number, ReactNode> {
+  const out: Record<number, ReactNode[]> = {}, put = (at: number, key: string, block: ReactNode) => (out[at] ??= []).push(<div key={key} style={{ display: 'contents' }}>{block}</div>), wait = [...BLOCKS], next = (at: number) => { const b = wait.shift(); if (b) put(at, b[0], b[1]()); }, had = new Set<Part>(); let last: Part | undefined, run = 0;
+  list.forEach((p, i) => {
+    // O que se acaba de publicar chega sem parte: é da tua gente.
+    const part = p.part ?? 'gente', turn = part !== last;
+    if (!i && part !== 'gente' && list.some((k) => k.part === 'antes' && k.author.friendship === 'amigo')) put(i, 'em-dia', <Card><Pad><Line gap={12}><Icon as={CircleCheck} size={24} /><div><Text kind="strong">{t('Estás em dia com a tua gente')}</Text><Text kind="muted">{t('O que já viste está mais para baixo.')}</Text></div></Line></Pad></Card>);
+    if (i ? turn || run === 5 : part !== 'gente') { next(i); run = 0; } run++;
+    if (turn) { put(i, `${part}${i}`, <Opening part={part} again={had.has(part)} go={go} />); had.add(part); last = part; }
+  });
+  while (done && wait.length) next(list.length);
+  return out;
+}

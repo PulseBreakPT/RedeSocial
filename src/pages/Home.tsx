@@ -3,16 +3,14 @@ import { Clock, House, ListFilter, MapPin, Plus, SlidersHorizontal, Star, UserRo
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { fire, useGet, useMe } from '../api/queries';
-import { BirthdayToday } from '../features/birthdays';
 import { ComposerInvite } from '../features/Composer';
-import { Daily } from '../features/Daily';
 import { Aside, With } from '../features/people';
 import { Columns, Feed } from '../features/PostList';
 import { Stories } from '../features/story/Rail';
+import { Today } from '../features/Today';
 import { Town } from '../features/Town';
 import { WeatherNow } from '../features/Weather';
 import { locale, t } from '../lib/i18n';
-import { FeastCard } from '../features/FeastCard';
 import { greeting } from '../lib/largo';
 import { firstName } from '../lib/util';
 import { openComposer } from '../layout/composer-state';
@@ -29,10 +27,10 @@ export default function Home() {
   const list = lists?.find((l) => `lista:${l.id}` === scope), scopes = [{ id: 'paraTi', label: t('Para ti'), icon: House }, { id: 'recente', label: t('Recente'), icon: Clock }, { id: 'amigos', label: t('Amigos'), icon: UserRound }, { id: 'perto', label: t('Perto'), icon: MapPin }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound }, { id: 'favoritos', label: t('Favoritos'), icon: Star }, ...(list ? [{ id: scope, label: list.name, icon: ListFilter }] : [])];
   return (
     <Page title={t('Início')} say={[`${t(greeting(now))},`, firstName(me.name)]} sub={<span {...stylex.props(s.now)}><span {...stylex.props((!people || here.length > 0) && s.date)}>{week[0]!.toUpperCase()}{week.slice(1)}, {day}</span><WeatherNow />{!people ? <span aria-hidden {...stylex.props(s.hold)} /> : here.length > 0 && <span {...stylex.props(s.here)}><With deck who={here} say={here.length === 1 ? t('está no largo') : t('estão no largo')} /></span>}</span>}
-      lean tabEnd={<Menu label={t('Opções do feed')} icon={SlidersHorizontal} items={() => [{ label: t('Abrir sempre em Para ti'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem algoritmo'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Afinar o meu feed'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} />}
+      lean tabEnd={<Menu label={t('Opções do feed')} icon={SlidersHorizontal} items={() => [{ label: t('Abrir sempre em Para ti'), note: t('Por partes, a tua gente primeiro'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem algoritmo'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Afinar o meu feed'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} />}
       actions={<Button variant="primary" icon={Plus} style={hideOnPhone} onClick={() => openComposer()}>{t('Publicar')}</Button>} above={<Stories />}
       tabs={scopes} tab={scope} onTab={pick}>
-      <Columns side={<Aside />}><ComposerInvite />{scope === 'perto' ? <Town /> : <Feed key={scope} scope={scope} between={scope === 'recente' ? undefined : { 1: <><FeastCard /><BirthdayToday /></>, ...(scope !== 'grupos' && { 3: <Daily /> }) }} />}</Columns>
+      <Columns side={<Aside />}><ComposerInvite />{scope === 'paraTi' && <Today />}{scope === 'perto' ? <Town /> : <Feed key={scope} scope={scope} go={(k) => { pick(k); scrollTo({ top: 0 }); }} />}</Columns>
     </Page>
   );
 }
