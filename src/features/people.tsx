@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Check, Clock, MessageCircle, Pencil, UserRoundPlus, X } from 'lucide-react';
+import { Check, Clock, MessageCircle, Pencil, Star, UserRoundPlus, UserRoundX, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { Group, Person } from '../../core/types';
@@ -10,12 +10,13 @@ import { dateName, inDays } from './birthdays';
 import { usePrefs, type CardName } from '../lib/prefs';
 import { ago, count, firstName, fullDate, minutes, plural } from '../lib/util';
 import { spent } from '../layout/live';
-import { bp, c } from '../theme/tokens.stylex';
+import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Go, GoButton, Heading, IconButton } from '../ui/controls';
 import { Faces } from '../ui/Faces';
 import { tiltRail } from '../ui/gesture';
-import { Line, Ring } from '../ui/kit';
+import { Line, Menu, Ring } from '../ui/kit';
+import { Photo } from '../ui/media';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
@@ -32,7 +33,11 @@ const s = stylex.create({
   request: { display: 'flex', gap: 12 }, requestBody: { display: 'grid', gap: 8, flexGrow: 1 }, small: { fontSize: 13, color: c.muted, textWrap: 'pretty' }, foot: { display: 'flex', justifyContent: 'center' },
   ideas: { display: 'grid', gap: 14, paddingBlock: 20, borderTopWidth: 0, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule }, ideasHead: { paddingInline: { default: 24, [bp.phone]: 16 } },
   rail: { display: 'flex', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity', paddingInline: { default: 24, [bp.phone]: 16 }, scrollPaddingInline: { default: 24, [bp.phone]: 16 } },
-  idea: { position: 'relative', flexShrink: 0, scrollSnapAlign: 'start', width: 176, display: 'grid', justifyItems: 'center', alignContent: 'space-between', gap: 12, padding: '20px 12px 12px', borderRadius: 16, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, textAlign: 'center' }, ideaWho: { display: 'grid', justifyItems: 'center', gap: 10, width: '100%', lineHeight: 1.35 }, ideaDrop: { position: 'absolute', top: 2, right: 2 },
+  idea: { position: 'relative', flexShrink: 0, scrollSnapAlign: 'start', width: 176, display: 'grid', justifyItems: 'center', alignContent: 'space-between', gap: 12, padding: '20px 12px 12px', borderRadius: 16, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, textAlign: 'center' }, ideaWho: { display: 'grid', justifyItems: 'center', gap: 10, width: '100%', lineHeight: 1.35 }, ideaDrop: { position: 'absolute', top: 2, right: 2 }, one: { width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, ideaText: { width: '100%', minWidth: 0 }, ideaActs: { display: 'grid', gap: 6, width: '100%' }, here: { color: c.live, fontWeight: 600 },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(156px, 1fr))', gap: 10, paddingInline: { default: 24, [bp.phone]: 16 }, paddingBottom: 24 }, wide: { gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))' }, inGrid: { width: 'auto' },
+  // A capa em ponto pequeno: a mesma frase sobre grafite que se vê ao abrir a comunidade.
+  club: { display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge }, band: { position: 'relative', display: 'block', minHeight: 124, padding: '18px 18px 40px', backgroundColor: c.deck, color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -4 }, bandSay: { fontFamily: font.big, fontSize: 19, fontWeight: 700, lineHeight: 1.22, letterSpacing: '-.035em', textWrap: 'balance', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '.1em' }, bandPhoto: { position: 'absolute', inset: 0 },
+  clubBody: { flexGrow: 1, display: 'grid', alignContent: 'space-between', gap: 14, padding: '0 16px 16px' }, clubFace: { position: 'relative', width: 'fit-content', marginTop: -30, marginBottom: 8, padding: 4, borderRadius: 20, backgroundColor: c.wash }, clubName: { fontSize: 17, letterSpacing: '-.02em' },
   with: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 13, color: c.muted },
 });
 
@@ -41,12 +46,16 @@ export function useOpenChat() {
   const navigate = useNavigate();
   return async (who: string | { chat: string }, secret = false) => { try { const id = typeof who === 'string' ? (await rpc('openChat', { who, ...(secret && { secret }) })).id : who.chat; if (docks() && !secret) openChat(id); else void navigate(`/mensagens/${id}`); } catch (e) { toast((e as Error).message); } };
 }
+function useFriend(who: Person) {
+  const change = useDo('setFriend', { also: ['posts', 'reels', 'notices', 'me'] }), set = (on: boolean) => change.mutate({ who: who.id, on });
+  return { set, leave: async () => { if (await ask({ title: t('Deixar de ser amigo de {name}?', { name: who.name }), text: t('Não é avisado. Deixas de ver o que partilha só com amigos.'), yes: t('Deixar de ser amigo') })) set(false); } };
+}
 /** Um único botão que muda com o estado da amizade. */
 export function FriendButton({ who, small }: { who: Person; small?: boolean }) {
-  const change = useDo('setFriend', { also: ['posts', 'reels', 'notices', 'me'] }), set = (on: boolean) => change.mutate({ who: who.id, on });
+  const { set, leave } = useFriend(who);
   if (who.friendship === 'recebido') return <><Button small={small} variant="primary" onClick={() => set(true)}>{t('Aceitar')}</Button><Button small={small} onClick={() => set(false)}>{t('Recusar')}</Button></>;
   if (who.friendship === 'enviado') return <Button small={small} icon={Clock} onClick={() => set(false)}>{t('Cancelar pedido')}</Button>;
-  if (who.friendship === 'amigo') return <Button small={small} icon={Check} title={t('Deixar de ser amigo')} onClick={async () => { if (await ask({ title: t('Deixar de ser amigo de {name}?', { name: who.name }), text: t('Não é avisado. Deixas de ver o que partilha só com amigos.'), yes: t('Deixar de ser amigo') })) set(false); }}>{t('Amigos')}</Button>;
+  if (who.friendship === 'amigo') return <Button small={small} icon={Check} title={t('Deixar de ser amigo')} onClick={() => void leave()}>{t('Amigos')}</Button>;
   return who.friendship === 'nenhum' ? <Button small={small} variant="primary" icon={UserRoundPlus} onClick={() => set(true)}>{t('Adicionar')}</Button> : null;
 }
 export const FollowButton = ({ who, small }: { who: Person; small?: boolean }) => { const go = useDo('follow', { also: ['posts', 'reels'] }); return who.friendship === 'eu' ? null : <Button small={small} aria-pressed={who.following} onClick={() => go.mutate({ who: who.id, on: !who.following })}>{who.following ? t('A seguir') : t('Seguir')}</Button>; };
@@ -78,15 +87,31 @@ export function GroupRow({ group }: { group: Group }) {
 }
 /** “Beatriz Sá, Tomás e mais 3”, com as caras à frente. */
 export const With = ({ who, of = who.length, say, deck }: { who: Person[]; of?: number; say: string; deck?: boolean }) => who.length > 0 && <span {...stylex.props(s.with)}><Faces who={who} size={22} deck={deck} /><span>{who.slice(0, 2).map((p) => firstName(p.name)).join(of > 2 ? ', ' : ` ${t('e')} `)}{of > 2 && ` ${t('e mais {n}', { n: count(of - Math.min(2, who.length)) })}`} {say}</span></span>;
+/** Uma pessoa em cartão: a cara grande, o que têm em comum e um só gesto. `drop` deixa retirá-la das sugestões. */
+export function PersonCard({ who, drop, rail }: { who: Person; drop?: boolean; rail?: boolean }) {
+  const chat = useOpenChat(), hide = useDo('hideSuggestion'), bond = useDo('setLink'), { leave } = useFriend(who), friend = who.friendship === 'amigo', about = [who.work, who.city].filter(Boolean).join(' · ') || `@${who.handle}`;
+  return <li {...stylex.props(s.idea, !rail && s.inGrid)}>
+    <Go to={`/perfil/${who.handle}`} style={s.ideaWho}><Avatar who={who} size={80} presence /><span {...stylex.props(s.ideaText)}><strong>{who.name}</strong><Verified on={who.verified} />{(friend || !who.mutual || !rail) && <span title={about} {...stylex.props(s.sub, s.small, s.one)}>{about}</span>}{friend ? (who.online || who.lastSeen) && <span {...stylex.props(s.sub, s.small, who.online && s.here)}>{who.online ? t('Online agora') : t('Visto {when}', { when: ago(who.lastSeen!) })}</span> : !!who.mutual && <span {...stylex.props(s.sub, s.small)}>{plural(who.mutual, 'amigo em comum', 'amigos em comum')}</span>}</span></Go>
+    <div {...stylex.props(s.ideaActs)}>{friend ? <Button small icon={MessageCircle} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button> : <FriendButton who={who} small />}</div>
+    {friend ? <span {...stylex.props(s.ideaDrop)}><Menu label={t('Opções de {name}', { name: who.name })} size={18} items={[{ label: who.close ? t('Retirar dos amigos próximos') : t('Juntar aos amigos próximos'), icon: Star, on: who.close, run: () => bond.mutate({ who: who.id, kind: 'proximo', on: !who.close }) }, { label: t('Deixar de ser amigo'), icon: UserRoundX, danger: true, run: () => void leave() }]} /></span> : drop && <IconButton label={t('Não sugerir {name}', { name: who.name })} icon={X} size={16} style={s.ideaDrop} onClick={() => hide.mutate({ who: who.id })} />}
+  </li>;
+}
+/** Uma comunidade em cartão, com a capa. */
+export function GroupCard({ group }: { group: Group }) {
+  return <li {...stylex.props(s.club)}>
+    <Go to={`/grupos/${group.id}`} aria-label={group.name} style={s.band}>{group.cover ? <span {...stylex.props(s.bandPhoto)}><Photo id={group.cover} /></span> : <span {...stylex.props(s.bandSay)}>{group.about || group.topic || group.name}</span>}</Go>
+    <div {...stylex.props(s.clubBody)}><div><div {...stylex.props(s.clubFace)}><Avatar who={group} size={56} square /></div><Go to={`/grupos/${group.id}`} style={[s.name, s.clubName]}>{group.name}</Go><span {...stylex.props(s.sub, s.small)}>{t(PRIVACY[group.privacy])} · {plural(group.members, 'membro', 'membros')}</span><With who={group.friends} say={group.friends.length === 1 ? t('está cá') : t('estão cá')} /></div><JoinButton group={group} small /></div>
+  </li>;
+}
+/** Grelha de cartões; `wide` para os de comunidade. */
+export const Cards = ({ wide, children }: { wide?: boolean; children: ReactNode }) => <ul {...stylex.props(s.grid, wide && s.wide)}>{children}</ul>;
+export const Rail = ({ children }: { children: ReactNode }) => <ul ref={tiltRail} {...stylex.props(s.rail)}>{children}</ul>;
 /** Pessoas e comunidades a conhecer, em cartões, a meio do feed. */
 export function Suggestions() {
-  const { data } = useGet('suggestPeople'), { data: all } = useGet('getGroups'), hide = useDo('hideSuggestion'), list = data?.slice(0, 10) ?? [], groups = all?.filter((g) => !g.joined && g.state !== 'banido').slice(0, 4) ?? [], title = groups.length ? t('Pessoas e comunidades para ti') : t('Pessoas que talvez conheças');
+  const { data } = useGet('suggestPeople'), { data: all } = useGet('getGroups'), list = data?.slice(0, 10) ?? [], groups = all?.filter((g) => !g.joined && g.state !== 'banido').slice(0, 4) ?? [], title = groups.length ? t('Pessoas e comunidades para ti') : t('Pessoas que talvez conheças');
   return !!data && !!all && list.length + groups.length > 1 && <Card label={title} style={s.ideas}>
     <div {...stylex.props(s.ideasHead)}><Heading small action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{title}</Heading></div>
-    <ul ref={tiltRail} {...stylex.props(s.rail)}>{list.map((p) => <li key={p.id} {...stylex.props(s.idea)}>
-      <Go to={`/perfil/${p.handle}`} style={s.ideaWho}><Avatar who={p} size={80} presence /><span><strong>{p.name}</strong><span {...stylex.props(s.sub, s.small)}>{p.mutual ? plural(p.mutual, 'amigo em comum', 'amigos em comum') : p.work || p.city || `@${p.handle}`}</span></span></Go>
-      <FriendButton who={p} small /><IconButton label={t('Não sugerir {name}', { name: p.name })} icon={X} size={16} style={s.ideaDrop} onClick={() => hide.mutate({ who: p.id })} />
-    </li>)}{groups.map((g) => <li key={g.id} {...stylex.props(s.idea)}><Go to={`/grupos/${g.id}`} style={s.ideaWho}><Avatar who={g} size={80} square /><span><strong>{g.name}</strong><span {...stylex.props(s.sub, s.small)}>{plural(g.members, 'membro', 'membros')}</span></span></Go><JoinButton group={g} small /></li>)}</ul>
+    <Rail>{list.map((p) => <PersonCard key={p.id} who={p} drop rail />)}{groups.map((g) => <li key={g.id} {...stylex.props(s.idea)}><Go to={`/grupos/${g.id}`} style={s.ideaWho}><Avatar who={g} size={80} square /><span><strong>{g.name}</strong><span {...stylex.props(s.sub, s.small)}>{plural(g.members, 'membro', 'membros')}</span></span></Go><div {...stylex.props(s.ideaActs)}><JoinButton group={g} small /></div></li>)}</Rail>
   </Card>;
 }
 export const SideCard = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => <Card style={s.card}><Heading small action={action}>{title}</Heading>{children}</Card>;
@@ -101,8 +126,8 @@ function Discover() { const { data } = useGet('getGroups'), list = data?.filter(
 function Time() { const me = useMe(), { data } = useGet('getUsage'), { used } = spent.use(), today = Math.max(used, data?.week.at(-1)?.secs ?? 0); return <SideCard title={t('O teu tempo hoje')} action={<GoButton small variant="text" to="/definicoes/bem-estar">{t('Definir limite')}</GoButton>}><Line gap={12}>{me.settings.limite > 0 && <Ring value={today / (me.settings.limite * 60)} label={t('Tempo usado hoje')} />}<p>{minutes(Math.round(today / 60))}{data && data.streak > 1 && <span {...stylex.props(s.sub, s.small)}>{t('{n} dias seguidos por cá', { n: count(data.streak) })}</span>}</p></Line></SideCard>; }
 const DRAW: Record<CardName, () => ReactNode> = { pedidos: Requests, aniversarios: Cakes, contactos: Contacts, eventos: Coming, tendencias: Trends, grupos: Discover, tempo: Time };
 /** Coluna da direita. Cada pessoa escolhe os cartões e a ordem. */
-export function Aside() {
+export function Aside({ without }: { /** Cartão que a página já mostra. */ without?: CardName }) {
   const { cards } = usePrefs();
-  return <aside aria-label={t('Contactos e sugestões')} {...stylex.props(s.aside)}>{cards.map((k) => { const Draw = DRAW[k]; return Draw && <Draw key={k} />; })}<div {...stylex.props(s.foot)}><Button small variant="text" icon={Pencil} onClick={() => void import('./Customise').then(({ Customise }) => show((close) => <Customise onClose={close} />))}>{t('Personalizar')}</Button></div></aside>;
+  return <aside aria-label={t('Contactos e sugestões')} {...stylex.props(s.aside)}>{cards.filter((k) => k !== without).map((k) => { const Draw = DRAW[k]; return Draw && <Draw key={k} />; })}<div {...stylex.props(s.foot)}><Button small variant="text" icon={Pencil} onClick={() => void import('./Customise').then(({ Customise }) => show((close) => <Customise onClose={close} />))}>{t('Personalizar')}</Button></div></aside>;
 }
 export const usePerson = (id: string | undefined) => useGetIf(id, 'getProfile', { who: id ?? '' });
