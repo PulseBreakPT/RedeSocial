@@ -23,10 +23,10 @@ const s = stylex.create({
   tag: { fontFamily: font.big, fontSize: 18, fontWeight: 700, letterSpacing: '-.035em', lineHeight: 1.2 }, tagSub: { color: c.muted, fontSize: 13 },
 });
 const kindOf = (p: Post) => p.short || p.words || p.media[0]?.kind === 'video' ? Clapperboard : p.media.length > 1 ? Images : p.poll ? ChartNoAxesColumn : p.event ? CalendarDays : p.question ? CircleHelp : undefined;
-function Tile({ post, at }: { post: Post; at: number }) {
+function Tile({ post, at, to }: { post: Post; at: number; to: string }) {
   const photo = post.media.find((m) => m.kind === 'foto'), text = post.text || post.words?.lines[0] || post.event?.name || t('Publicação de {name}', { name: post.author.name }), kind = kindOf(post), big = at === 0;
   return <li {...stylex.props(big ? s.big : at % 7 === 5 && s.wide)}>
-    <Go to={`/p/${post.id}`} aria-label={`${post.author.name}: ${clip(text, 120)}`} style={[s.tile, photo ? s.onPhoto : post.words ? PAPERS[post.words.tone] ?? PAPERS[0] : big || at % 7 === 4 ? s.deck : at % 3 === 2 ? s.line : s.calm]}>
+    <Go to={to} aria-label={`${post.author.name}: ${clip(text, 120)}`} style={[s.tile, photo ? s.onPhoto : post.words ? PAPERS[post.words.tone] ?? PAPERS[0] : big || at % 7 === 4 ? s.deck : at % 3 === 2 ? s.line : s.calm]}>
       {photo && <><span {...stylex.props(s.photo)}><Photo id={photo.id} filter={photo.filter} /></span><span {...stylex.props(s.shade)} /></>}
       {photo ? <span /> : <span {...stylex.props(s.text, big ? [s.bigText, text.length < 60 && s.huge] : at % 7 === 5 ? s.wideText : text.length > 90 && s.long)}>{text}</span>}
       {big && !photo && post.poll && <span {...stylex.props(s.poll)}>{post.poll.options.slice(0, 3).map((o) => <span key={o.id} {...stylex.props(s.option)}>{o.label}</span>)}</span>}
@@ -35,6 +35,6 @@ function Tile({ post, at }: { post: Post; at: number }) {
     </Go>
   </li>;
 }
-export const Mosaic = ({ posts }: { posts: Post[] }) => <ul {...stylex.props(s.grid)}>{posts.map((p, i) => <Tile key={p.id} post={p} at={i} />)}</ul>;
+export const Mosaic = ({ posts, to = (p) => `/p/${p.id}` }: { posts: Post[]; to?: (p: Post) => string }) => <ul {...stylex.props(s.grid)}>{posts.map((p, i) => <Tile key={p.id} post={p} at={i} to={to(p)} />)}</ul>;
 /** Etiquetas em alta, em fila. */
 export const TrendRail = ({ trends }: { trends: { tag: string; posts: number }[] }) => <Rail>{trends.slice(0, 10).map((x) => <li key={x.tag} {...stylex.props(s.item)}><Go to={`/etiqueta/${encodeURIComponent(x.tag)}`} style={s.trend}><span {...stylex.props(s.tag)}>#{x.tag}</span><span {...stylex.props(s.tagSub)}>{plural(x.posts, 'publicação', 'publicações')}</span></Go></li>)}</Rail>;

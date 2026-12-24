@@ -59,7 +59,7 @@ export function syncRoom(room: Room) {
 }
 
 export async function enter(w: Wish) {
-  if (starting) return; const had = now(); if (had && (had.room === w.room)) { joined.set({ id: had.room, small: false }); return; }
+  if (starting) return; const had = now(); if (had && (had.room === w.room)) { joined.set((j) => j && { ...j, small: false }); return; }
   if (typeof RTCPeerConnection === 'undefined') { toast(t('Este navegador não faz chamadas.')); return; }
   starting = true; let cam: MediaStream | undefined;
   try {
@@ -68,8 +68,8 @@ export async function enter(w: Wish) {
     if (!quiet) try { cam = await camera(want); } catch (e) { if (kind === 'direto' && video) throw e; try { cam = await camera({ audio: true }); } catch (x) { if (!before && kind !== 'chamada') throw x; toast(t('Sem microfone: só vais ouvir.')); } }
     const peer = crypto.randomUUID(), queue: [string, Data][] = []; let ready = false, here = '';
     stopListening?.(); stopListening = onLive((e) => { if (e.t === 'sinal' && e.to === peer) { if (ready) void receive(e.from, e.data as Data); else queue.push([e.from, e.data as Data]); } if (e.t === 'parou' && e.room === here) void hangUp(true); });
-    const room = w.room ? await rpc('joinRoom', { id: w.room, peer }) : await rpc('startRoom', { kind, video, peer, ...(w.chat && { chat: w.chat }), ...(w.group && { group: w.group }), ...(w.title && { title: w.title }), ...(w.audience && { audience: w.audience }) }); here = room.id;
-    session.set({ room: room.id, kind: room.kind, peer, mic: !!cam?.getAudioTracks().length, video: !!cam?.getVideoTracks().length, remotes: {}, recording: false, quality: 'boa', ...(cam && { cam }) }); joined.set({ id: room.id, small: false }); ready = true;
+    const room = w.link ? await rpc('enterCallLink', { code: w.link, peer }) : w.room ? await rpc('joinRoom', { id: w.room, peer }) : await rpc('startRoom', { kind, video, peer, ...(w.chat && { chat: w.chat }), ...(w.group && { group: w.group }), ...(w.title && { title: w.title }), ...(w.audience && { audience: w.audience }) }); here = room.id;
+    session.set({ room: room.id, kind: room.kind, peer, mic: !!cam?.getAudioTracks().length, video: !!cam?.getVideoTracks().length, remotes: {}, recording: false, quality: 'boa', ...(cam && { cam }) }); joined.set({ id: room.id, small: false, talk: room.kind === 'chamada' || room.kind === 'voz' }); ready = true;
     syncRoom(room); for (const [f, d] of queue) await receive(f, d); sounds.join(); touch('rooms', 'chats');
     const m = room.members.find((k) => k.peer === peer), s = now()!; if (m && m.role !== 'ouvinte' && (m.mic !== s.mic || m.cam !== s.video)) void rpc('setMyRoom', { id: room.id, mic: s.mic, cam: s.video });
   } catch (e) { cam?.getTracks().forEach((k) => k.stop()); stopListening?.(); stopListening = undefined; toast((e as Error).message); } finally { starting = false; }

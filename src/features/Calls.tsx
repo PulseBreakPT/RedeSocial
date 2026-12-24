@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Expand, Hand, Mic, MicOff, Minimize2, MonitorOff, MonitorUp, Phone, PhoneOff, RefreshCw, Users, Video, VideoOff } from 'lucide-react';
+import { Clapperboard, Expand, Hand, Mic, MicOff, Minimize2, MonitorOff, MonitorUp, Phone, PhoneOff, RefreshCw, Users, Video, VideoOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { Room } from '../../core/types';
@@ -12,6 +12,9 @@ import { firstName, plural, span } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
 import { Avatar, Icon, IconButton } from '../ui/controls';
 import { joined, ringing, wish } from './call-state';
+import { callUrl } from './PlannedCalls';
+import { CopyButton } from './ShareDialog';
+import { openTogether, Together } from './Together';
 
 const s = stylex.create({
   full: { position: 'fixed', inset: 0, zIndex: 30, display: 'flex', flexDirection: 'column', backgroundColor: '#131112', color: '#ffffff' }, top: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20, paddingTop: 'env(safe-area-inset-top)' }, title: { flexGrow: 1, fontWeight: 700, fontSize: 17 }, sub: { display: 'block', fontWeight: 400, fontSize: 14, color: '#c9c3c4', fontVariantNumeric: 'tabular-nums' },
@@ -28,7 +31,7 @@ function useSpeaking(stream: MediaStream | undefined, on: boolean) {
 }
 export function Tile({ room, m, now }: { room: Room; m: Room['members'][number]; now: Session | null }) {
   const own = m.peer === now?.peer, r = now?.remotes[m.peer], cam = own ? now?.cam : r?.cam, seen = !!cam && (own ? now!.video : m.cam) && cam.getVideoTracks().length > 0, loud = useSpeaking(cam, m.mic), wait = !own && !!now && !!r && r.state !== 'connected' && r.state !== 'disconnected';
-  return <div {...stylex.props(s.tile, loud && s.speak)}>{seen ? <Screen stream={cam!} mirror={own} /> : <Avatar who={m.person} size={84} />}<span {...stylex.props(s.tag)}>{!m.mic && <Icon as={MicOff} size={14} />}{m.hand && <Icon as={Hand} size={14} />}{own ? t('Tu') : firstName(m.person.name)}{wait && ` · ${t('a ligar…')}`}{!own && r?.state === 'disconnected' && ` · ${t('rede fraca')}`}{room.host.id === m.person.id && room.kind !== 'chamada' && ` · ${t('anfitrião')}`}</span></div>;
+  return <div {...stylex.props(s.tile, loud && s.speak)}>{seen ? <Screen stream={cam!} mirror={own} /> : <Avatar who={m.person} size={room.watch ? 56 : 84} />}<span {...stylex.props(s.tag)}>{!m.mic && <Icon as={MicOff} size={14} />}{m.hand && <Icon as={Hand} size={14} />}{own ? t('Tu') : firstName(m.person.name)}{wait && ` · ${t('a ligar…')}`}{!own && r?.state === 'disconnected' && ` · ${t('rede fraca')}`}{room.host.id === m.person.id && room.kind !== 'chamada' && ` · ${t('anfitrião')}`}</span></div>;
 }
 export function Shared({ room, now }: { room: Room; now: Session | null }) { const list = room.members.filter((m) => m.screen).map((m) => ({ m, x: m.peer === now?.peer ? now.screen : now?.remotes[m.peer]?.screen })); return list.map(({ m, x }) => x && <div key={m.peer} {...stylex.props(s.tile, s.wide)}><Screen stream={x} whole /><span {...stylex.props(s.tag)}><Icon as={MonitorUp} size={14} />{t('Ecrã de {name}', { name: firstName(m.person.name) })}</span></div>); }
 export function Controls({ now, hand, small }: { now: Session; hand?: boolean | undefined; small?: boolean }) {
@@ -41,19 +44,19 @@ function Clock({ from }: { from: number }) { const [, go] = useState(0); useEffe
 export function Calls() {
   const want = wish.use(), at = joined.use(), now = session.use(), called = ringing.use(), me = useMe(), { data: room } = useGetIf(at, 'getRoom', { id: at?.id ?? '' }), { pathname } = useLocation(), navigate = useNavigate(), again = useRef(0);
   useEffect(() => { if (want) { wish.set(null); if (want.room && want.room === ringing.get()) ringing.set(null); void enter(want).then(() => { const s = session.get(); if (s && (s.kind === 'direto' || s.kind === 'sala')) void navigate(`/direto/${s.room}`); }); } }, [want]);
-  useEffect(() => { if (!room || !now || room.id !== now.room) return; syncRoom(room); if (!room.ended && !room.mine && Date.now() - again.current > 5000) { again.current = Date.now(); void rpc('joinRoom', { id: room.id, peer: now.peer }).catch(() => void hangUp(true)); } }, [room, now?.room]);
+  useEffect(() => { if (!room || !now || room.id !== now.room) return; syncRoom(room); if (!room.ended && !room.mine && Date.now() - again.current > 5000) { again.current = Date.now(); void (room.link ? rpc('enterCallLink', { code: room.link, peer: now.peer }) : rpc('joinRoom', { id: room.id, peer: now.peer })).catch(() => void hangUp(true)); } }, [room, now?.room]);
   // Passar de ouvinte a orador liga o microfone, com autorização de quem vai falar.
   const role = room?.members.find((m) => m.peer === now?.peer)?.role, was = useRef(role); useEffect(() => { if (was.current === 'ouvinte' && role === 'orador') void setMic(true); was.current = role; }, [role]);
-  const page = !!at && pathname === `/direto/${at.id}`, talk = now?.kind === 'chamada' || now?.kind === 'voz', others = room?.members.filter((m) => m.peer !== now?.peer) ?? [], n = (room?.members.length ?? 1) + (room?.members.some((m) => m.screen) ? 1 : 0);
+  const page = !!at && pathname === `/direto/${at.id}`, talk = now?.kind === 'chamada' || now?.kind === 'voz', others = room?.members.filter((m) => m.peer !== now?.peer) ?? [], n = (room?.members.length ?? 1) + (room?.members.some((m) => m.screen) || room?.watch ? 1 : 0);
   return (
     <>
       {called && !at && <Ringing id={called} />}
       {now && Object.entries(now.remotes).map(([k, r]) => <span key={k}>{r.cam && <Sound stream={r.cam} />}{r.screen && r.screen.getAudioTracks().length > 0 && <Sound stream={r.screen} />}</span>)}
       {now && room && talk && !at?.small && <section role="dialog" aria-modal="true" aria-label={t('Chamada')} {...stylex.props(s.full)}>
-        <header {...stylex.props(s.top)}><span {...stylex.props(s.title)}>{room.kind === 'chamada' && others.length === 1 ? others[0]!.person.name : room.title}<span role="status" {...stylex.props(s.sub)}>{!others.length ? room.kind === 'voz' ? t('Estás só tu no canal') : t('A chamar…') : <><Clock from={room.at} /> · {plural(room.members.length, 'pessoa', 'pessoas')}</>}</span></span><IconButton label={t('Continuar a navegar')} icon={Minimize2} style={s.act} onClick={() => joined.set({ id: room.id, small: true })} /></header>
-        <div {...stylex.props(s.grid, s.cols(n <= 1 ? 1 : n <= 4 ? 2 : innerWidth < 640 ? 2 : 3))}><Shared room={room} now={now} />{room.members.map((m) => <Tile key={m.peer} room={room} m={m} now={now} />)}</div><div {...stylex.props(s.bar)}><Controls now={now} /></div>
+        <header {...stylex.props(s.top)}><span {...stylex.props(s.title)}>{room.kind === 'chamada' && others.length === 1 && !room.link ? others[0]!.person.name : room.title}<span role="status" {...stylex.props(s.sub)}>{!others.length ? room.kind === 'voz' ? t('Estás só tu no canal') : room.link ? t('Estás só tu. Envia a ligação a quem quiseres.') : t('A chamar…') : <><Clock from={room.at} /> · {plural(room.members.length, 'pessoa', 'pessoas')}</>}</span></span>{room.link && <CopyButton small text={callUrl(room.link)}>{t('Copiar ligação')}</CopyButton>}<IconButton label={t('Continuar a navegar')} icon={Minimize2} style={s.act} onClick={() => joined.set((j) => j && { ...j, small: true })} /></header>
+        <div {...stylex.props(s.grid, s.cols(n <= 1 ? 1 : n <= 4 ? 2 : innerWidth < 640 ? 2 : 3))}>{room.watch && <Together room={room} />}<Shared room={room} now={now} />{room.members.map((m) => <Tile key={m.peer} room={room} m={m} now={now} />)}</div><div {...stylex.props(s.bar)}>{room.mine !== 'ouvinte' && <IconButton label={t('Ver um vídeo em conjunto')} icon={Clapperboard} aria-pressed={!!room.watch} style={[s.act, !!room.watch && s.off]} onClick={() => openTogether(room.id)} />}<Controls now={now} /></div>
       </section>}
-      {now && room && (talk ? at?.small : !page) && <section aria-label={t('Em curso')} {...stylex.props(s.mini)}><Icon as={talk ? Phone : Users} size={17} /><span>{talk && others[0] ? firstName(others[0].person.name) : room.title} · <Clock from={room.at} /></span><Controls now={now} small hand={role === 'ouvinte' ? !!room.members.find((m) => m.person.id === me.id)?.hand : undefined} /><IconButton label={t('Voltar à chamada')} icon={Expand} style={[s.act, s.small]} onClick={() => { if (talk) joined.set({ id: room.id, small: false }); else void navigate(`/direto/${room.id}`); }} /></section>}
+      {now && room && (talk ? at?.small : !page) && <section aria-label={t('Em curso')} {...stylex.props(s.mini)}><Icon as={talk ? Phone : Users} size={17} /><span>{talk && others[0] ? firstName(others[0].person.name) : room.title} · <Clock from={room.at} /></span><Controls now={now} small hand={role === 'ouvinte' ? !!room.members.find((m) => m.person.id === me.id)?.hand : undefined} /><IconButton label={t('Voltar à chamada')} icon={Expand} style={[s.act, s.small]} onClick={() => { if (talk) joined.set((j) => j && { ...j, small: false }); else void navigate(`/direto/${room.id}`); }} /></section>}
     </>
   );
 }

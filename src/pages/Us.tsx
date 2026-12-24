@@ -1,0 +1,49 @@
+// Nós os dois: a história de uma amizade, feita do que cada um deixou ao outro.
+import * as stylex from '@stylexjs/stylex';
+import { AtSign, Cake, CalendarDays, Clapperboard, CornerDownRight, HeartHandshake, MessageCircle, type LucideIcon } from 'lucide-react';
+import { useParams } from 'react-router';
+import { useGet, useMe } from '../api/queries';
+import { SideCard, useOpenChat } from '../features/people';
+import { Columns, Failed } from '../features/PostList';
+import { Page } from '../layout/Page';
+import { locale, t } from '../lib/i18n';
+import { REACTION } from '../lib/reactions';
+import { ago, count, firstName, fullDate, plural } from '../lib/util';
+import { bp, c, font } from '../theme/tokens.stylex';
+import { Avatar, Button, Card, Empty, Go, GoButton, Heading, Icon } from '../ui/controls';
+import { Pad, Row } from '../ui/kit';
+import { RowsSkeleton } from '../ui/Skeleton';
+
+const s = stylex.create({
+  two: { display: 'flex' }, second: { marginLeft: -34, borderRadius: '50%', boxShadow: `0 0 0 4px ${c.deck}` },
+  // Os números de cada um lado a lado, com uma barra que mostra para onde pende.
+  tally: { display: 'grid', gap: 22 }, pair: { display: 'grid', gridTemplateColumns: 'minmax(56px, auto) minmax(0, 1fr) minmax(56px, auto)', alignItems: 'center', gap: '6px 14px' }, n: { fontFamily: font.big, fontSize: { default: 34, [bp.phone]: 27 }, fontWeight: 750, letterSpacing: '-.045em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }, right: { textAlign: 'right' }, name: { textAlign: 'center', fontWeight: 650 },
+  rail: { gridColumn: '1 / -1', display: 'flex', gap: 3, height: 8 }, part: (w: number) => ({ flexGrow: w, flexBasis: 0, borderRadius: 4, backgroundColor: c.edge }), me: { backgroundColor: c.solid }, heads: { display: 'flex', justifyContent: 'space-between', color: c.muted, fontSize: 14, fontWeight: 600 },
+  line: { display: 'flex', gap: 12, paddingInline: { default: 24, [bp.phone]: 16 }, paddingBlock: 8 }, mine: { flexDirection: 'row-reverse' }, say: { display: 'block', maxWidth: 'min(480px, 82%)', paddingBlock: 10, paddingInline: 14, borderRadius: 18, borderBottomLeftRadius: 6, backgroundColor: { default: c.hover, ':hover': c.edge }, fontSize: 15, lineHeight: 1.45, overflowWrap: 'anywhere', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link }, sayMine: { borderBottomLeftRadius: 18, borderBottomRightRadius: 6, backgroundColor: { default: c.soft, ':hover': c.soft } },
+  kind: { display: 'flex', alignItems: 'center', gap: 6, color: c.muted, fontSize: 13, fontWeight: 600 }, love: { color: c.like }, list: { paddingBottom: 18 }, faces: { display: 'flex', flexWrap: 'wrap', gap: 8 },
+});
+const KIND: Record<string, [string, LucideIcon]> = { comentario: ['Comentou', MessageCircle], resposta: ['Respondeu', CornerDownRight], marcacao: ['Marcou', AtSign], mural: ['Nos anos', Cake] };
+
+export default function Us() {
+  const id = useParams().id!, me = useMe(), chat = useOpenChat(), { data, error } = useGet('getUs', { who: id });
+  if (error) return <Page title={t('Nós os dois')}><Failed error={error} /></Page>;
+  if (!data) return <Page title={t('Nós os dois')}><Card><RowsSkeleton /></Card></Page>;
+  const p = data.person, name = firstName(p.name), rows: [string, number, number][] = [[t('Reações'), data.mine.reactions, data.theirs.reactions], [t('Comentários'), data.mine.comments, data.theirs.comments], [t('Marcações'), data.mine.tags, data.theirs.tags]];
+  return (
+    <Page title={t('Tu e {name}', { name })} trail={[[p.name, `/perfil/${p.handle}`]]} lead={<span {...stylex.props(s.two)}><Avatar who={me} size={92} /><span {...stylex.props(s.second)}><Avatar who={p} size={92} /></span></span>}
+      sub={[t('Amigos desde {when}', { when: new Date(data.since).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) }), data.messages > 0 && plural(data.messages, 'mensagem trocada', 'mensagens trocadas')].filter(Boolean).join(' · ')}
+      actions={<><GoButton variant="primary" icon={Clapperboard} to={`/videos?com=${p.id}`}>{t('Vídeos a dois')}</GoButton><Button icon={MessageCircle} onClick={() => void chat(p.id)}>{t('Mensagem')}</Button></>}>
+      <Columns side={<>
+        {data.common.length > 0 && <SideCard title={`${t('Amigos em comum')} · ${count(data.mutual)}`}><div {...stylex.props(s.faces)}>{data.common.map((k) => <Go key={k.id} to={`/perfil/${k.handle}`} aria-label={k.name} title={k.name}><Avatar who={k} size={46} presence /></Go>)}</div></SideCard>}
+        {data.groups.length > 0 && <SideCard title={t('Comunidades dos dois')}><ul>{data.groups.map((g) => <Row key={g.id} flat to={`/grupos/${g.id}`} lead={<Avatar who={g} size={40} square />} title={g.name} sub={plural(g.members, 'membro', 'membros')} />)}</ul></SideCard>}
+        {data.events.length > 0 && <SideCard title={t('Eventos a que vão os dois')}><ul>{data.events.map((e) => <Row key={e.id} flat to={`/eventos/${e.id}`} lead={<Icon as={CalendarDays} />} title={e.name} sub={fullDate(e.at)} />)}</ul></SideCard>}
+      </>}>
+        <Card><Pad><div {...stylex.props(s.tally)}><div {...stylex.props(s.heads)}><span>{t('De ti para {name}', { name })}</span><span>{t('De {name} para ti', { name })}</span></div>
+          {rows.map(([label, a, b]) => <div key={label} {...stylex.props(s.pair)}><span {...stylex.props(s.n)}>{count(a)}</span><span {...stylex.props(s.name)}>{label}</span><span {...stylex.props(s.n, s.right)}>{count(b)}</span><span aria-hidden {...stylex.props(s.rail)}>{a > 0 && <i {...stylex.props(s.part(a), s.me)} />}{(b > 0 || !a) && <i {...stylex.props(s.part(b || 1))} />}</span></div>)}</div></Pad></Card>
+        <Card style={s.list}><Pad><Heading>{t('O que deixaram um ao outro')}</Heading></Pad>
+          {data.moments.length ? <ul>{data.moments.map((m) => { const [label, icon] = m.reaction ? REACTION[m.reaction] : KIND[m.kind] ?? KIND.comentario!; return <li key={m.id} {...stylex.props(s.line, m.mine && s.mine)}><Avatar who={m.mine ? me : p} size={36} /><Go to={m.href} style={[s.say, m.mine && s.sayMine]}><span {...stylex.props(s.kind)}><Icon as={icon} size={14} filled={m.reaction === 'gosto'} style={!!m.reaction && s.love} />{t(label)} · {ago(m.at)}</span>{m.text}</Go></li>; })}</ul>
+            : <Empty icon={HeartHandshake} title={t('Ainda está tudo por escrever')}>{t('Os gostos, os comentários e as marcações entre os dois vão aparecendo aqui.')}</Empty>}</Card>
+      </Columns>
+    </Page>
+  );
+}

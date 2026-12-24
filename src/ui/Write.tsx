@@ -1,8 +1,8 @@
 // Campo de escrita com sugestões: @ para pessoas, # para etiquetas.
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import { Hash } from 'lucide-react';
-import { useId, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref, type TextareaHTMLAttributes } from 'react';
+import { Hash, Megaphone } from 'lucide-react';
+import { useId, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref, type TextareaHTMLAttributes } from 'react';
 import { useGetIf } from '../api/queries';
 import { t } from '../lib/i18n';
 import { bp, c } from '../theme/tokens.stylex';
@@ -14,14 +14,17 @@ const s = stylex.create({
   item: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: { default: 42, [bp.phone]: 46 }, paddingInline: 10, borderRadius: 8, textAlign: 'left', fontSize: 15, fontWeight: 600, backgroundColor: { default: 'transparent', ':hover': c.hover } }, on: { backgroundColor: c.hover }, sub: { color: c.muted, fontWeight: 400, fontSize: 13 },
 });
 export interface WriteRef { focus(): void; insert(text: string): void }
-type Props = { label: string; value: string; onChange: (v: string) => void; onSend?: () => void; up?: boolean; style?: StyleXStyles; ref?: Ref<WriteRef> } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange' | 'value' | 'style'>;
-export function Write({ label, value, onChange, onSend, up, style, ref, onKeyDown, ...rest }: Props) {
-  const el = useRef<HTMLTextAreaElement>(null), id = useId(), [at, setAt] = useState(0), [pick, setPick] = useState(0), [off, setOff] = useState('');
-  useImperativeHandle(ref, () => ({ focus: () => el.current?.focus(), insert: (x) => { const e = el.current!, a = e.selectionStart, b = e.selectionEnd; onChange(value.slice(0, a) + x + value.slice(b)); requestAnimationFrame(() => { e.focus(); e.setSelectionRange(a + x.length, a + x.length); }); } }));
+type Props = { label: string; value: string; onChange: (v: string) => void; onSend?: () => void; up?: boolean; /** Sugere @todos. */ all?: boolean | undefined; style?: StyleXStyles; ref?: Ref<WriteRef> } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange' | 'value' | 'style'>;
+export function Write({ label, value, onChange, onSend, up, all, style, ref, onKeyDown, ...rest }: Props) {
+  const el = useRef<HTMLTextAreaElement>(null), id = useId(), [at, setAt] = useState(0), [pick, setPick] = useState(0), [off, setOff] = useState(''), caret = useRef<number>(undefined);
+  // O cursor vai para o sítio certo antes de o ecrã pintar: quem escreve depressa não o apanha a meio.
+  useLayoutEffect(() => { const to = caret.current; if (to === undefined) return; caret.current = undefined; el.current?.focus(); el.current?.setSelectionRange(to, to); }, [value]);
+  useImperativeHandle(ref, () => ({ focus: () => el.current?.focus(), insert: (x) => { const e = el.current!, a = e.selectionStart, b = e.selectionEnd; caret.current = a + x.length; onChange(value.slice(0, a) + x + value.slice(b)); } }));
   const word = /(?:^|\s)([@#])([\p{L}\p{N}_.]{1,30})$/u.exec(value.slice(0, at)), kind = word?.[1] === '@' ? 'pessoa' : 'etiqueta', open = !!word && off !== word[0];
   const { data } = useGetIf(open, 'suggest', { kind, q: word?.[2] ?? '' });
-  const items = !open || !data ? [] : kind === 'pessoa' ? data.people.slice(0, 6).map((p) => ({ key: p.handle, who: p, text: p.name })) : data.tags.slice(0, 6).map((x) => ({ key: x as string, who: undefined, text: `#${x}` }));
-  const take = (key: string) => { const start = at - word![2]!.length, next = `${value.slice(0, start)}${key} ${value.slice(at)}`; onChange(next); setAt(start + key.length + 1); setPick(0); requestAnimationFrame(() => { el.current?.focus(); el.current?.setSelectionRange(start + key.length + 1, start + key.length + 1); }); };
+  const shout = all && open && kind === 'pessoa' && 'todos'.startsWith(word[2]!.toLowerCase()) ? [{ key: 'todos', who: undefined, text: t('Toda a gente') }] : [];
+  const items = !open ? [] : !data ? shout : kind === 'pessoa' ? [...shout, ...data.people.slice(0, 6).map((p) => ({ key: p.handle, who: p, text: p.name }))] : data.tags.slice(0, 6).map((x) => ({ key: x as string, who: undefined, text: `#${x}` }));
+  const take = (key: string) => { const start = at - word![2]!.length, next = `${value.slice(0, start)}${key} ${value.slice(at)}`; caret.current = start + key.length + 1; onChange(next); setAt(caret.current); setPick(0); };
   const key = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (items.length) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setPick((k) => (k + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length); return; } if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); take(items[pick]!.key); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOff(word![0]); return; } }
     if (onSend && e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); return; } onKeyDown?.(e);
@@ -29,7 +32,7 @@ export function Write({ label, value, onChange, onSend, up, style, ref, onKeyDow
   return (
     <div {...stylex.props(s.box)}>
       <textarea ref={el} rows={1} aria-label={label} placeholder={label} value={value} role="combobox" aria-expanded={items.length > 0} aria-controls={id} aria-autocomplete="list" onChange={(e) => { onChange(e.target.value); setAt(e.target.selectionStart); setPick(0); }} onSelect={(e) => setAt(e.currentTarget.selectionStart)} onKeyDown={key} {...rest} {...stylex.props(inputStyle, s.area, style)} />
-      {items.length > 0 && <div id={id} role="listbox" aria-label={t('Sugestões')} {...stylex.props(s.list, up ? s.above : s.below)}>{items.map((i, k) => <button key={i.key} type="button" role="option" aria-selected={k === pick} tabIndex={-1} onPointerDown={(e) => { e.preventDefault(); take(i.key); }} {...stylex.props(s.item, k === pick && s.on)}>{i.who ? <Avatar who={i.who} size={28} /> : <Icon as={Hash} size={17} />}<span>{i.text}{i.who && <span {...stylex.props(s.sub)}> @{i.who.handle}</span>}</span></button>)}</div>}
+      {items.length > 0 && <div id={id} role="listbox" aria-label={t('Sugestões')} {...stylex.props(s.list, up ? s.above : s.below)}>{items.map((i, k) => <button key={i.key} type="button" role="option" aria-selected={k === pick} tabIndex={-1} onPointerDown={(e) => { e.preventDefault(); take(i.key); }} {...stylex.props(s.item, k === pick && s.on)}>{i.who ? <Avatar who={i.who} size={28} /> : <Icon as={kind === 'pessoa' ? Megaphone : Hash} size={17} />}<span>{i.text}{kind === 'pessoa' && <span {...stylex.props(s.sub)}> @{i.key}</span>}</span></button>)}</div>}
     </div>
   );
 }

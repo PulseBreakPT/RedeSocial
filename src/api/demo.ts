@@ -1,5 +1,5 @@
 // Demonstração sem servidor: o mesmo motor, a correr aqui, com os dados em IndexedDB e gente inventada a responder.
-import { authCall, createVault, sessionOf, type AuthEnv, type Vault } from '../../core/auth';
+import { authCall, createVault, purge, sessionOf, type AuthEnv, type Vault } from '../../core/auth';
 import { react } from '../../core/demo/bots';
 import { ONLINE, party, seedWorld, welcome } from '../../core/demo/seed';
 import type { Ctx, Env } from '../../core/ctx';
@@ -34,6 +34,7 @@ export async function demo(): Promise<Backend> {
   const env: Env = {
     online: (u) => ONLINE.has(u) || u === me, testMoney: true, limits: false, push: () => {}, after: (ms, fn) => { if (!testing) setTimeout(fn, ms); },
     emit: (to, e) => { if (to.includes(me)) tell(e); bus?.postMessage({ to, e }); },
+    closeAccount: (u) => { purge(vault, u); },
     dropMedia: (ids) => { for (const i of ids) { memory.delete(i); const u = urls.get(i); if (u) URL.revokeObjectURL(u); urls.delete(i); } void store?.write('ficheiros', ids.map((i) => [i, null])); },
   };
   const ctx = (who = me): Ctx => ({ db, env, me: who, now: Date.now() });

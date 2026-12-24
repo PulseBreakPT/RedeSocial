@@ -1,13 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
-import {
-  Archive, BadgeCheck, Ban, Bookmark, BookmarkPlus, ChartNoAxesColumn, Clock, Copy, Crown, EyeOff, Flag, Globe, Heart, Info, KeyRound, Lock, MessageCircle, MessageCircleOff, MessageSquareWarning, PenLine, Pin, PinOff, Quote, Repeat2, SendHorizontal, Sparkles, Star, ThumbsDown, Trash2, UserRound, UsersRound, VolumeX, type LucideIcon,
-} from 'lucide-react';
+import { Archive, BadgeCheck, Ban, Bookmark, BookmarkPlus, ChartNoAxesColumn, Clapperboard, Clock, Columns2, Copy, Crown, EyeOff, Flag, Globe, Heart, Info, KeyRound, Lock, MessageCircle, MessageCircleOff, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Sparkles, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX } from 'lucide-react';
 import { memo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Audience, Post, Reaction } from '../../core/types';
+import { joined } from './call-state';
 import { fire, keepPost, reactTo, touch, useDo, useGet, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
+import { borrowed, shrink } from '../lib/mini';
 import { KINDS, REACTION, topKinds } from '../lib/reactions';
+import { TRACKS } from '../lib/audio';
 import { useSeen } from '../lib/seen';
 import { absolute, ago, clock, copy, count, firstName, fullDate, plural } from '../lib/util';
 import { openComposer } from '../layout/composer-state';
@@ -23,6 +24,7 @@ import { show } from '../ui/modal';
 import { Rich } from '../ui/Rich';
 import { toast } from '../ui/toast';
 import { Comments } from './Comments';
+import { Duo } from './Duo';
 import { openReport } from './Report';
 import { openShare } from './ShareDialog';
 import { Words } from './Words';
@@ -55,6 +57,9 @@ const s = stylex.create({
   note: { marginInline: PAD, marginTop: 14, padding: 14, borderRadius: 12, backgroundColor: c.inset, fontSize: 14, lineHeight: 1.5, display: 'grid', gap: 4 },
   cover: { display: 'grid', justifyItems: 'center', gap: 10, marginInline: PAD, marginTop: 14, paddingBlock: 30, paddingInline: 20, borderRadius: 14, backgroundColor: c.inset, textAlign: 'center' },
   words: { marginTop: 16, aspectRatio: { default: '4/3', [bp.phone]: '1' } },
+  // Num fio, uma linha desce de cara em cara. No telemóvel o texto ocupa essa largura e fica só a contagem.
+  chained: { position: 'relative', borderBottomWidth: 0 }, rope: { display: { default: 'block', [bp.phone]: 'none' }, position: 'absolute', left: 45, top: 72, bottom: -14, width: 2, borderRadius: 2, backgroundColor: c.edge },
+  thread: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 40 }, sound: { display: 'inline-flex', alignItems: 'center', gap: 7, maxWidth: '100%', minHeight: 32, color: { default: c.muted, ':hover': c.ink }, fontSize: 13, fontWeight: 600 },
   spacer: { flexGrow: 1 },
   countButton: { display: 'inline-flex', alignItems: 'center', gap: 6, color: c.muted, fontSize: 13, marginLeft: 10, textDecorationLine: { default: 'none', ':hover': 'underline' }, minHeight: 36, textAlign: 'left', ...focus, outlineOffset: 2 }, kinds: { display: 'inline-flex', gap: 3, color: c.like },
   // Quem dos teus reagiu, com a cara à frente, e o comentário que mais interessa.
@@ -100,10 +105,12 @@ export function EventCard({ event }: { event: NonNullable<Post['event']> }) {
   return <div {...stylex.props(s.frame)}><div {...stylex.props(s.frameIn)}><Line gap={14}><span {...stylex.props(s.date)}><span>{d.getDate()}</span><span {...stylex.props(s.month)}>{d.toLocaleDateString(document.documentElement.lang || 'pt-PT', { month: 'short' }).replace('.', '')}</span></span><span {...stylex.props(s.who)}><Go to={`/eventos/${event.id}`} style={s.name}>{event.name}</Go><Text as="span" kind="muted">{[clock(event.at), event.place].filter(Boolean).join(' · ')}</Text><Text as="span" kind="small">{event.cancelled ? t('Cancelado') : plural(event.going, 'pessoa vai', 'pessoas vão')}</Text></span>{!event.cancelled && event.at > Date.now() && <Button small variant={event.mine === 'vou' ? 'secondary' : 'primary'} aria-pressed={event.mine === 'vou'} onClick={() => go.mutate({ id: event.id, state: event.mine === 'vou' ? 'nao' : 'vou' })}>{event.mine === 'vou' ? t('Vou') : t('Eu vou')}</Button>}</Line></div></div>;
 }
 
+/** De onde vem o som de um vídeo. Leva à página onde estão os outros que o usam. */
+export const SoundLink = ({ post, style }: { post: Post; style: stylex.StyleXStyles }) => post.sound ? <Go to={`/som/${post.sound.id}`} style={style}><Icon as={Music} size={15} /><span>{post.sound.music ? t(TRACKS[post.sound.music]?.name ?? 'Música') : post.sound.original ? t('Som original') : t('Som de {name}', { name: post.sound.author.name })}{post.sound.uses > 0 && ` · ${plural(post.sound.uses, 'vídeo com este som', 'vídeos com este som')}`}</span></Go> : null;
 /** Tudo o que a publicação leva dentro: texto, multimédia, sondagem, ligação, evento e citação. */
 export function PostBody({ post, full, auto }: { post: Post; full?: boolean; auto?: boolean }) {
   const me = useMe(), [shown, setShown] = useState(!post.sensitive || me.settings.sensivel), [all, setAll] = useState(!!full), [other, setOther] = useState<string>(), alone = !post.text.includes('\n') && !post.media.length && !post.link && !post.quote, short = alone && post.text.length < 80, mid = alone && !short && post.text.length < 170, long = post.text.length > 620 || post.text.split('\n').length > 9;
-  const translate = useDo('assist', { done: (r) => setOther(r.text) });
+  const two = post.duet !== undefined && (!!post.words || !!post.short), translate = useDo('assist', { done: (r) => setOther(r.text) });
   const foreign = post.lang && post.lang !== document.documentElement.lang.slice(0, 2);
   if (post.locked) return <div {...stylex.props(s.cover)}><Icon as={KeyRound} size={26} /><Text kind="muted">{t('Esta publicação já não está disponível.')}</Text></div>;
   return (
@@ -111,7 +118,7 @@ export function PostBody({ post, full, auto }: { post: Post; full?: boolean; aut
       {post.text && <p {...stylex.props(s.text, short && s.big, mid && s.mid, long && !all && s.clamp)}><Rich text={other ?? post.text} /></p>}
       {long && !all && <div {...stylex.props(s.block)} style={{ paddingTop: 2 }}><button type="button" onClick={() => setAll(true)} {...stylex.props(s.small)}>{t('Ver mais')}</button></div>}
       {foreign && post.text && <div {...stylex.props(s.block)} style={{ paddingTop: 2 }}><button type="button" onClick={() => (other ? setOther(undefined) : translate.mutate({ do: 'traduzir', post: post.id, text: post.text, lang: document.documentElement.lang.slice(0, 2) }))} {...stylex.props(s.small)}>{other ? t('Ver original') : translate.isPending ? t('A traduzir…') : t('Traduzir')}</button></div>}
-      {shown ? <>{post.media.length > 0 && <Gallery media={post.media} auto={auto} />}{post.words && <div {...stylex.props(s.words)}><Words words={post.words} music={post.music} playing={false} /></div>}</> : (post.media.length > 0 || post.words) && <div {...stylex.props(s.cover)}><Icon as={EyeOff} size={26} /><Text kind="strong">{t('Pode ser sensível')}</Text><Text kind="muted">{t('Quem publicou, ou a moderação, marcou este conteúdo.')}</Text><Button onClick={() => setShown(true)}>{t('Mostrar')}</Button></div>}
+      {shown ? <>{post.media.length > 0 && !two && <Gallery media={post.media} auto={auto} sound={borrowed(post)} onSmall={(at) => shrink(post, at, `/p/${post.id}`)} />}{two ? <div {...stylex.props(s.words)}><Duo post={post} playing={false} /></div> : post.words && <div {...stylex.props(s.words)}><Words words={post.words} music={post.music} playing={false} /></div>}{post.sound && <div {...stylex.props(s.block)} style={{ paddingTop: 8 }}><SoundLink post={post} style={s.sound} /></div>}</> : (post.media.length > 0 || post.words) && <div {...stylex.props(s.cover)}><Icon as={EyeOff} size={26} /><Text kind="strong">{t('Pode ser sensível')}</Text><Text kind="muted">{t('Quem publicou, ou a moderação, marcou este conteúdo.')}</Text><Button onClick={() => setShown(true)}>{t('Mostrar')}</Button></div>}
       {post.poll && <Poll id={post.id} poll={post.poll} />}
       {post.link && !post.media.length && <div {...stylex.props(s.block)}><a href={post.link.url} target="_blank" rel="noopener noreferrer nofollow" {...stylex.props(s.frame, s.frameIn)}><span {...stylex.props(s.site)}>{post.link.site}</span><span {...stylex.props(s.title)}>{post.link.title}</span>{post.link.text && <Text as="span" kind="muted">{post.link.text}</Text>}</a></div>}
       {post.event && <div {...stylex.props(s.block)}><EventCard event={post.event} /></div>}
@@ -139,6 +146,9 @@ export function usePostMenu(p: Post): () => Items {
   const me = useMe(), navigate = useNavigate(), mine = p.author.id === me.id, inside = mine || p.co.some((x) => x.id === me.id), set = useDo('setPost', { also: ['people'] }), del = useDo('deletePost', { ok: t('Publicação apagada.'), also: ['people'] }), edit = useDo('editPost'), bond = useDo('setLink', { also: ['posts'] }), untag = useDo('untag', { ok: t('Já não apareces nesta publicação.') });
   const act = (what: Parameters<typeof set.mutate>[0]['do'], ok: string) => ({ run: () => set.mutate({ id: p.id, do: what }, { onSuccess: () => toast(ok) }) });
   return () => [
+    mine && p.status === 'publicado' && !p.short && { label: p.chain ? t('Continuar o fio') : t('Continuar num fio'), note: p.chain ? undefined : t('Junta outra parte a esta publicação'), icon: ScrollText, run: () => openComposer('texto', { after: p }) },
+    p.canDuet && { label: t('Fazer um dueto'), note: t('O teu vídeo ao lado deste'), icon: Columns2, run: () => openComposer('frases', { duet: p }) }, p.sound && (p.canDuet || !p.sound.original) && { label: t('Usar este som'), icon: Music, run: () => openComposer('frases', { sound: p }) },
+    joined.get()?.talk && (p.words || p.media.some((m) => m.kind === 'video')) && { label: t('Ver em conjunto na chamada'), icon: Clapperboard, run: () => { const at = joined.get()!; fire('watchTogether', { id: at.id, post: p.id, playing: true, pos: 0 }); joined.set({ ...at, small: false }); } },
     mine && { label: t('Editar'), icon: PenLine, run: () => openComposer('texto', { edit: p }) },
     mine && p.status === 'publicado' && (p.pinned ? { label: t('Soltar do perfil'), icon: PinOff, ...act('desafixar', t('Já não está fixada.')) } : { label: t('Fixar no perfil'), icon: Pin, ...act('fixar', t('Fixada no teu perfil.')) }),
     mine && { label: p.canComment ? t('Quem pode comentar') : t('Permitir comentários'), icon: MessageCircleOff, run: () => show((close) => <Dialog title={t('Quem pode comentar')} onClose={close}><ul>{([['todos', t('Todos os que veem')], ['amigos', t('Amigos')], ['mencionados', t('Só quem mencionei')], ['ninguem', t('Ninguém')]] as const).map(([v, label]) => <Row key={v} flat title={label} onClick={() => { edit.mutate({ id: p.id, comments: v }, { onSuccess: () => toast(t('Guardado.')) }); close(); }} />)}</ul></Dialog>) },
@@ -186,14 +196,14 @@ function Liked({ post, friend }: { post: Post; friend: string | undefined }) {
   const lead = post.mine ? t('Tu') : friend, rest = (post.likes ?? 0) - 1;
   return lead ? <span><strong {...stylex.props(s.strong)}>{lead}</strong>{rest > 0 && ` ${t('e mais {n}', { n: count(rest) })}`}</span> : <span>{plural(post.likes ?? 0, 'reação', 'reações')}</span>;
 }
-export const PostCard = memo(function PostCard({ post: outer, full }: { post: Post; full?: boolean }) {
+export const PostCard = memo(function PostCard({ post: outer, full, chained }: { post: Post; full?: boolean; /** Dentro de um fio: `true` se houver mais por baixo. */ chained?: boolean }) {
   const p = outer.repostOf ?? outer, me = useMe(), ref = useRef<HTMLElement>(null), [open, setOpen] = useState(!!full), [write, setWrite] = useState(false), [loved, setLoved] = useState(0), first = p.top[0], friend = p.friendsWho[0], menu = usePostMenu(p), co = useDo('answerCo'), follow = useDo('follow', { also: ['posts'] }), kinds = topKinds(p.counts);
   useSeen(ref, p.id, p.author.id !== me.id);
   if (outer.repostOf === null) return <Card as="article"><div {...stylex.props(s.lead)} style={{ paddingBottom: 14 }}><Icon as={Repeat2} size={16} />{t('{name} republicou algo que já não está disponível', { name: outer.author.name })}</div></Card>;
   const [label, icon] = AUDIENCE[p.audience], Aud = p.group ? UsersRound : icon;
   return (
     <article ref={ref} aria-label={t('Publicação de {name}', { name: p.author.name })} style={{ display: 'contents' }}>
-      <Card as="div" style={[s.card, full && s.sheet]} {...(full && { 'data-ficha': '' })}>
+      <Card as="div" style={[s.card, full && s.sheet, chained && s.chained]} {...(full && { 'data-ficha': '' })}>{chained && <span aria-hidden {...stylex.props(s.rope)} />}
         {outer.repostOf && <Go to={`/perfil/${outer.author.handle}`} style={s.lead}><Icon as={Repeat2} size={16} />{outer.author.id === me.id ? t('Republicaste') : t('{name} republicou', { name: outer.author.name })}</Go>}
         {p.pinned && !outer.repostOf && <div {...stylex.props(s.lead)}><Icon as={Pin} size={15} />{t('Fixada')}</div>}
         {p.status !== 'publicado' && <div {...stylex.props(s.lead)}><Icon as={p.status === 'agendado' ? Clock : Archive} size={15} />{p.status === 'agendado' ? t('Sai {when}', { when: fullDate(p.at) }) : t({ rascunho: 'Rascunho', arquivado: 'Arquivada', pendente: 'À espera de aprovação', removido: 'Removida pela moderação', publicado: '' }[p.status])}{p.reason && ` · ${p.reason}`}</div>}
@@ -206,7 +216,7 @@ export const PostCard = memo(function PostCard({ post: outer, full }: { post: Po
               {<Go to={`/p/${p.id}`} title={fullDate(p.at)} style={s.plainLink}>{ago(p.at)}</Go>}
               {p.edited && <><span aria-hidden>·</span><button type="button" onClick={() => show((close) => <Edits post={p} onClose={close} />)} {...stylex.props(s.plainLink)}>{t('editada')}</button></>}
               <span aria-hidden>·</span>{p.group ? <Go to={`/grupos/${p.group.id}`} style={s.link}>{p.group.name}</Go> : <span role="img" aria-label={t(label)} title={t(label)}><Icon as={Aud} size={13} /></span>}
-              {p.place && <><span aria-hidden>·</span><span>{p.place}</span></>}
+              {p.place && <><span aria-hidden>·</span><span>{p.place}</span></>}{p.chain && chained !== undefined && <><span aria-hidden>·</span><span>{t('{n} de {total}', { n: p.chain.n + 1, total: p.chain.total })}</span></>}
             </div>
           </div>
           <span {...stylex.props(s.end)}><Menu label={t('Mais opções')} items={menu} /></span>
@@ -214,7 +224,7 @@ export const PostCard = memo(function PostCard({ post: outer, full }: { post: Po
         <div onDoubleClick={(e) => { if (p.status !== 'publicado' || !matchMedia('(hover: none)').matches || (e.target as HTMLElement).closest('a, button, input, textarea, video')) return; setLoved(loved + 1); navigator.vibrate?.(8); if (!p.mine) reactTo(p, 'gosto'); }} {...stylex.props(s.body)}>{loved > 0 && <span key={loved} aria-hidden {...stylex.props(s.burst)}><Icon as={Heart} size={96} filled /></span>}
           {p.daily && <div {...stylex.props(s.tags)}><Text as="span" kind="small">{t('Pergunta do dia')}: {t(p.daily.text)}</Text></div>}
           {(p.question || p.ai) && <div {...stylex.props(s.tags)}>{p.question && <Tag>{t('Pergunta')}</Tag>}{p.ai && <Tag icon={Sparkles}>{t('Feito com IA')}</Tag>}</div>}
-          <PostBody post={p} full={full} auto={me.settings.autoplay} />
+          <PostBody post={p} full={full} auto={me.settings.autoplay} />{p.chain && chained === undefined && <div {...stylex.props(s.block)} style={{ paddingTop: 6 }}><Go to={`/p/${p.id}`} style={[s.link, s.thread]}><Icon as={ScrollText} size={17} />{p.chain.n ? t('Parte {n} de {total}. Ver o fio', { n: p.chain.n + 1, total: p.chain.total }) : t('Ver o fio · {n}', { n: plural(p.chain.total, 'parte', 'partes') })}</Go></div>}
         {p.coAsked && <div {...stylex.props(s.note)}><Text kind="strong">{t('{name} convidou-te para assinar esta publicação', { name: firstName(p.author.name) })}</Text><Line gap={8}><Button small variant="primary" onClick={() => co.mutate({ id: p.id, on: true })}>{t('Aceitar')}</Button><Button small onClick={() => co.mutate({ id: p.id, on: false })}>{t('Recusar')}</Button></Line></div>}
         <div {...stylex.props(s.bar)}>
           {p.status === 'publicado' && <>

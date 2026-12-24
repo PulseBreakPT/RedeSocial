@@ -17,7 +17,7 @@ export const convivio = {
   }),
   /** Pessoas e encontros de uma terra. Só usa a localidade que cada um escreveu no perfil. */
   getNear: read('people', obj({ city: opt(text(60)) }), (x, i) => {
-    const city = i.city || x.db.users.get(x.me)?.city || '', key = fold(city).trim(), seen = x.db.users.all().filter((u) => u.id !== x.me && u.city && active(x, u) && !blocked(x, x.me, u.id) && !minor(x, u)), all = new Map<string, { name: string; n: number }>();
+    const city = i.city || x.db.users.get(x.me)?.city || '', key = fold(city).trim(), seen = x.db.users.all().filter((u) => u.id !== x.me && u.city && active(x, u) && !u.memorial && !blocked(x, x.me, u.id) && !minor(x, u)), all = new Map<string, { name: string; n: number }>();
     for (const u of seen) { const k = fold(u.city!).trim(), o = all.get(k); all.set(k, { name: o?.name ?? u.city!, n: (o?.n ?? 0) + 1 }); }
     return {
       city: all.get(key)?.name ?? city, places: [...all.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'pt')).slice(0, 12).map((p) => p.name),
@@ -27,7 +27,7 @@ export const convivio = {
   }),
   /** Um olá sem palavras, entre amigos. Só se repete quando a outra pessoa responde ou passa meio dia. */
   wave: write('people', obj({ who: id }), (x, i) => {
-    const u = user(x, i.who); if (!friends(x, x.me, u.id)) ban('Só podes acenar a amigos.'); limit(x, 'aceno', 40);
+    const u = user(x, i.who); if (!friends(x, x.me, u.id)) ban('Só podes acenar a amigos.'); if (u.memorial) ban('Esta conta está em memória.'); limit(x, 'aceno', 40);
     const mine = x.db.edges.get(edgeId('aceno', x.me, u.id)), theirs = x.db.edges.get(edgeId('aceno', u.id, x.me)); if (mine && mine.at > x.now - 12 * HOUR && !(theirs && theirs.at > mine.at)) ban('Já acenaste. Espera que te respondam.');
     x.db.edges.put({ id: edgeId('aceno', x.me, u.id), kind: 'aceno', from: x.me, to: u.id, at: x.now });
     notify(x, u.id, 'aceno', { href: `/perfil/${need(x.db.users.get(x.me)).handle}`, key: x.me }); changed(x, [u.id], 'notices');

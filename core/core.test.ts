@@ -193,3 +193,101 @@ describe('aniversários', () => {
     w.db.users.patch('rui', { birth: '1992-02-29' }); expect((await w.as('ana', 'getBirthdays', undefined))[0]!.days).toBe(Math.round((Date.UTC(2027, 1, 28) - Date.UTC(2026, 11, 2)) / 864e5));
   });
 });
+
+describe('fios, duetos, sons e etiquetas', () => {
+  it('um fio aparece uma vez no Início, lê-se inteiro e apaga-se inteiro', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); const part = (t: string) => ({ text: t, media: [] });
+    const { id } = await w.as('ana', 'publish', { ...text, text: 'um', more: [part('dois @rui'), part('três')] }); expect(await feed(w, 'rui')).toEqual(['um']); expect((await w.as('rui', 'getNotices', undefined)).some((n) => n.kind === 'mencao')).toBe(true);
+    const t = await w.as('rui', 'getThread', { id }); expect([t.root.text, ...t.items.map((p) => p.text)]).toEqual(['um', 'dois @rui', 'três']); expect(t.root.chain).toEqual({ id, n: 0, total: 3 });
+    await w.as('ana', 'publish', { ...text, text: 'quatro', after: t.items[1]!.id }); expect((await w.as('rui', 'getThread', { id: t.items[0]!.id })).items.map((p) => p.chain!.n)).toEqual([1, 2, 3]); expect((await w.as('rui', 'getPosts', { author: 'ana' })).items).toHaveLength(1);
+    await expect(w.as('rui', 'publish', { ...text, text: 'intruso', after: id })).rejects.toThrow(/fio teu/); await w.as('ana', 'editPost', { id, audience: 'eu' }); await expect(w.as('rui', 'getPost', { id: t.items[0]!.id })).rejects.toThrow(); await w.as('ana', 'deletePost', { id }); expect(w.db.posts.size).toBe(0);
+  });
+  it('um fio agendado e um arquivado andam sempre juntos', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); const { id } = await w.as('ana', 'publish', { ...text, text: 'um', at: T0 + 36e5, more: [{ text: 'dois', media: [] }] }); expect(await feed(w, 'rui')).toEqual([]); expect((await w.as('ana', 'getPosts', { show: 'agendadas' })).items).toHaveLength(1);
+    w.pass(2 * 36e5); expect((await w.as('rui', 'getThread', { id })).items).toHaveLength(1); await w.as('ana', 'setPost', { id, do: 'arquivar' }); expect(w.db.posts.all().every((p) => p.status === 'arquivado')).toBe(true); await w.as('ana', 'setPost', { id, do: 'publicar' }); expect(w.db.posts.all().every((p) => p.status === 'publicado')).toBe(true);
+  });
+  it('o rascunho de um fio publica-se sem perder os ficheiros', async () => {
+    const w = world(), f = w.file('ana'), d = await w.as('ana', 'publish', { ...text, text: 'um', draft: true, more: [{ text: 'dois', media: [f] }] }); const { id } = await w.as('ana', 'publish', { ...text, text: 'um', from: d.id, more: [{ text: 'dois', media: [f] }] });
+    expect(w.db.posts.size).toBe(2); expect(w.db.media.has(f.id)).toBe(true); expect((await w.as('ana', 'getThread', { id })).items[0]!.media).toHaveLength(1);
+  });
+  it('o dueto e o som respeitam quem fez o vídeo', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); const words = { lines: ['olá'], tone: 1, style: 'eco' as const }, { id } = await w.as('ana', 'publish', { ...text, text: 'a', words, music: 'pulso' }), v = w.file('rui', 'video');
+    const duo = await w.as('rui', 'publish', { ...text, text: '', media: [v], short: true, duet: id }), p = await w.as('eva', 'getPost', { id: duo.id }); expect(p.duet?.id).toBe(id); expect((await w.as('ana', 'getNotices', undefined)).some((n) => n.kind === 'dueto')).toBe(true);
+    const s = await w.as('eva', 'publish', { ...text, text: '', words, sound: id }), again = await w.as('rui', 'publish', { ...text, text: '', words, sound: s.id }); expect((await w.as('rui', 'getPost', { id: again.id })).sound).toMatchObject({ id, original: false, music: 'pulso', uses: 2 }); expect((await w.as('rui', 'getSound', { id: s.id })).items).toHaveLength(2);
+    await w.as('ana', 'updateSettings', { dueto: 'amigos' }); await expect(w.as('eva', 'publish', { ...text, text: '', words, sound: id })).rejects.toThrow(/não deixa/); expect((await w.as('eva', 'getPost', { id })).canDuet).toBe(false); expect((await w.as('rui', 'getPost', { id })).canDuet).toBe(true);
+    const only = await w.as('ana', 'publish', { audience: 'amigos', media: [], text: '', words }); await expect(w.as('rui', 'publish', { ...text, text: '', words, duet: only.id })).rejects.toThrow(/não deixa/); await expect(w.as('rui', 'publish', { ...text, text: 'x', duet: id })).rejects.toThrow(/curtos/);
+    await w.as('ana', 'deletePost', { id }); expect((await w.as('eva', 'getPost', { id: duo.id })).duet).toBeNull(); expect((await w.as('eva', 'getPost', { id: s.id })).sound).toBeNull();
+  });
+  it('seguir uma etiqueta traz o que se publica nela, com a razão à vista', async () => {
+    const w = world(); await w.as('rui', 'publish', { ...text, text: 'bacalhau #receitas' }); expect(await feed(w, 'ana')).toEqual([]); await w.as('ana', 'followTag', { tag: '#Receitas', on: true }); expect(await feed(w, 'ana')).toEqual(['bacalhau #receitas']);
+    expect((await w.as('ana', 'getFeed', { scope: 'paraTi' })).items[0]!.why).toContain('Segues #receitas'); expect(await w.as('ana', 'getTag', { tag: 'receitas' })).toMatchObject({ following: true, posts: 1, people: 1 }); expect((await w.as('ana', 'getMe', undefined)).tags).toEqual(['receitas']); await w.as('ana', 'followTag', { tag: 'receitas', on: false }); expect(await feed(w, 'ana')).toEqual([]);
+  });
+  it('a ordem do perfil fica como a pessoa quis e o que é novo aparece antes', async () => {
+    const w = world(), ids: string[] = []; for (const t of ['a', 'b', 'c']) { ids.push((await w.as('ana', 'publish', { ...text, text: t })).id); w.pass(1000); } const see = async () => (await w.as('rui', 'getPosts', { author: 'ana' })).items.map((p) => p.text).join('');
+    expect(await see()).toBe('cba'); await w.as('ana', 'orderPosts', { ids: [ids[1]!, ids[0]!, ids[2]!] }); expect(await see()).toBe('bac'); w.pass(1000); await w.as('ana', 'publish', { ...text, text: 'd' }); expect(await see()).toBe('dbac'); await w.as('ana', 'setPost', { id: ids[2]!, do: 'fixar' }); expect(await see()).toBe('cdba'); await w.as('ana', 'orderPosts', { ids: [] }); expect(await see()).toBe('cdba');
+  });
+});
+
+describe('atividade e nós os dois', () => {
+  it('mostra e apaga gostos, comentários e o que se viu', async () => {
+    const w = world(), a = await w.as('rui', 'publish', { ...text, text: 'olá' }), b = await w.as('rui', 'publish', { ...text, text: 'adeus' }); await w.as('ana', 'react', { id: a.id, kind: 'riso' }); w.pass(1000); await w.as('ana', 'react', { id: b.id, kind: 'gosto' }); await w.as('ana', 'comment', { post: a.id, text: 'boa' });
+    const likes = await w.as('ana', 'getActivity', { kind: 'gostos' }); expect(likes.items.map((k) => [k.post!.text, k.reaction])).toEqual([['adeus', 'gosto'], ['olá', 'riso']]); expect(await w.as('ana', 'clearActivity', { kind: 'gostos', ids: [likes.items[0]!.id] })).toEqual({ n: 1 }); expect((await w.as('rui', 'getPost', { id: b.id })).likes).toBe(0);
+    expect(await w.as('rui', 'clearActivity', { kind: 'gostos', ids: [likes.items[1]!.id] })).toEqual({ n: 0 }); expect((await w.as('ana', 'getActivity', { kind: 'comentarios' })).items[0]!.comment!.text).toBe('boa'); await w.as('ana', 'clearActivity', { kind: 'comentarios' }); expect(w.db.comments.size).toBe(0);
+    await w.as('ana', 'seen', { list: [{ id: a.id, ms: 9000 }, { id: b.id, ms: 300 }] }); const seen = async () => (await w.as('ana', 'getActivity', { kind: 'vistos' })).items.map((k) => k.post!.text); expect(await seen()).toEqual(['olá']); await w.as('ana', 'clearActivity', { kind: 'vistos' }); expect(await seen()).toEqual([]);
+    await w.as('ana', 'updateSettings', { historico: false }); await w.as('ana', 'seen', { list: [{ id: a.id, ms: 9000 }] }); expect(await seen()).toEqual([]); expect(w.db.posts.get(a.id)!.views).toBe(1);
+  });
+  it('a página dos dois é só entre amigos e só mostra o que ambos veem', async () => {
+    const w = world(); await expect(w.as('ana', 'getUs', { who: 'rui' })).rejects.toThrow(/entre amigos/); await w.befriend('ana', 'rui'); const a = await w.as('ana', 'publish', { ...text, text: 'praia', tagged: ['rui'] }); await w.as('rui', 'react', { id: a.id, kind: 'adoro' }); await w.as('rui', 'comment', { post: a.id, text: 'que dia' }); await w.as('eva', 'comment', { post: a.id, text: 'uau' });
+    const us = await w.as('ana', 'getUs', { who: 'rui' }); expect(us.theirs).toEqual({ reactions: 1, comments: 1, tags: 0 }); expect(us.mine.tags).toBe(1); expect(us.moments.map((m) => m.kind).sort()).toEqual(['comentario', 'marcacao', 'reacao']); expect(us.since).toBe(T0);
+  });
+  it('os vídeos a dois juntam o gosto dos dois e nada que um deles não possa ver', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); const v = (t: string, audience: 'publico' | 'eu' = 'publico') => w.as('eva', 'publish', { audience, media: [], text: t, words: { lines: [t], tone: 0, style: 'eco' } }); await v('nada'); const b = await v('dos dois'); await w.as('ana', 'react', { id: b.id, kind: 'gosto' }); await w.as('rui', 'react', { id: b.id, kind: 'gosto' }); await w.as('ana', 'publish', { audience: 'eu', media: [], text: 'segredo', words: { lines: ['x'], tone: 0, style: 'eco' } });
+    const r = await w.as('ana', 'getShorts', { with: 'rui' }); expect(r.items.map((p) => p.text)).toEqual(['dos dois', 'nada']); expect(r.items[0]!.why[0]).toBe('Os dois gostaram'); await expect(w.as('ana', 'getShorts', { with: 'eva' })).rejects.toThrow(/entre amigos/);
+  });
+});
+
+describe('conversas: jogos, temas, todos e chamadas marcadas', () => {
+  const talk = async (w: ReturnType<typeof world>, who = ['rui']) => { for (const u of who) await w.befriend('ana', u); return who.length > 1 ? (await w.as('ana', 'createChat', { name: 'Turma', people: who })).id : (await w.as('ana', 'openChat', { who: who[0]! })).id; };
+  it('galo: joga-se à vez, sem repetir casas, e acaba quando alguém faz linha', async () => {
+    const w = world(), chat = await talk(w), m = await w.as('ana', 'startGame', { chat, kind: 'galo' }); expect(m.game!.mine).toBe(false); await expect(w.as('ana', 'playGame', { id: m.id, move: 0 })).rejects.toThrow(/tua vez/); const go = (u: string, move: number) => w.as(u, 'playGame', { id: m.id, move });
+    await go('rui', 0); await expect(go('ana', 0)).rejects.toThrow(/ocupada/); await go('ana', 4); await go('rui', 1); await go('ana', 8); const end = await go('rui', 2); expect(end.game).toMatchObject({ over: true, winner: 1, line: [0, 1, 2] }); await expect(go('ana', 5)).rejects.toThrow(/acabou/); await expect(w.as('eva', 'playGame', { id: m.id, move: 5 })).rejects.toThrow();
+  });
+  it('quatro em linha cai até ao fundo; na tesoura ninguém espreita', async () => {
+    const w = world(), chat = await talk(w), m = await w.as('ana', 'startGame', { chat, kind: 'quatro' }); for (const [u, k] of [['rui', 0], ['ana', 1], ['rui', 0], ['ana', 1], ['rui', 0], ['ana', 1]] as const) await w.as(u, 'playGame', { id: m.id, move: k }); expect((await w.as('rui', 'playGame', { id: m.id, move: 0 })).game).toMatchObject({ over: true, winner: 1 });
+    const s = await w.as('ana', 'startGame', { chat, kind: 'ppt' }), half = await w.as('ana', 'playGame', { id: s.id, move: 1 }); expect(half.game!.mine).toBe(false); const seen = (await w.as('rui', 'getMessages', { chat })).items.at(-1)!; expect(JSON.stringify(seen.game)).not.toContain('"picks"'); expect(seen.game!.picked).toEqual([true, false]); await w.as('rui', 'playGame', { id: s.id, move: 0 }); await w.as('rui', 'playGame', { id: s.id, move: 1 }); expect((await w.as('ana', 'playGame', { id: s.id, move: 2 })).game).toMatchObject({ over: true, winner: 0, rounds: [[1, 0], [2, 1]] });
+  });
+  it('num grupo joga quem chegar primeiro', async () => { const w = world(), chat = await talk(w, ['rui', 'eva']), m = await w.as('ana', 'startGame', { chat, kind: 'galo' }); expect(m.game!.open).toBe(false); await w.as('eva', 'playGame', { id: m.id, move: 4 }); await expect(w.as('rui', 'playGame', { id: m.id, move: 0 })).rejects.toThrow(/dois jogadores/); expect((await w.as('ana', 'playGame', { id: m.id, move: 0 })).game!.board).toBe('0...1....'); });
+  it('@todos avisa mesmo quem silenciou, a não ser que não queira', async () => {
+    const w = world(), chat = await talk(w, ['rui', 'eva']); for (const u of ['rui', 'eva']) await w.as(u, 'setChat', { id: chat, muted: 0 }); await w.as('ana', 'sendMessage', { chat, text: 'olá' }); expect(w.pushes.filter((p) => /Turma/.test(p.title))).toHaveLength(0); await w.as('eva', 'updateSettings', { todos: false }); w.pushes.length = 0; await w.as('ana', 'sendMessage', { chat, text: '@todos, jantar às oito' }); expect(w.pushes).toEqual([{ to: 'rui', title: 'Ana chamou toda a gente em Turma' }]); expect((await w.as('rui', 'getChat', { id: chat })).mentioned).toBe(true);
+    for (let k = 0; k < 32; k++) { const h = `pessoa${k}`; w.add(h); w.db.chatMembers.put({ id: `${chat}:${h}`, chat, user: h, state: 'ativa', at: T0, read: 0, got: 0 }); } await expect(w.as('rui', 'sendMessage', { chat, text: '@todos olá' })).rejects.toThrow(/administra/); await w.as('ana', 'sendMessage', { chat, text: '@todos olá' }); await w.as('rui', 'sendMessage', { chat, text: 'olá @todos.nos' });
+  });
+  it('GIF e tema da conversa', async () => { const w = world(), chat = await talk(w), g = await w.as('ana', 'sendMessage', { chat, text: '', gif: { lines: ['Bora!'], tone: 2, style: 'eco' } }); expect(g).toMatchObject({ kind: 'gif', gif: { lines: ['Bora!'] } }); await w.as('rui', 'updateChat', { id: chat, theme: 'azulejo' }); expect(await w.as('ana', 'getChat', { id: chat })).toMatchObject({ theme: 'azulejo' }); expect((await w.as('ana', 'getMessages', { chat })).items.at(-1)!.text).toMatch(/«Azulejo»/); await w.as('ana', 'updateChat', { id: chat, theme: '' }); expect((await w.as('ana', 'getChat', { id: chat })).theme).toBeUndefined(); });
+  it('a chamada marcada junta respostas, avisa dez minutos antes e pode ser desmarcada', async () => {
+    const w = world(), chat = await talk(w), m = await w.as('ana', 'planCall', { chat, at: T0 + 2 * 36e5, video: true, title: 'Família' }); await w.as('rui', 'answerPlan', { id: m.id, on: true }); expect((await w.as('rui', 'getPlans', undefined))[0]).toMatchObject({ plan: { title: 'Família', mine: 'vou', soon: false } }); const told = async () => (await w.as('rui', 'getNotices', undefined)).filter((n) => n.kind === 'chamadaMarcada').length;
+    w.pass(36e5); expect(await told()).toBe(0); w.pass(51 * 6e4); w.pass(6e4); expect(await told()).toBe(1); await expect(w.as('rui', 'cancelPlan', { id: m.id })).rejects.toThrow(/marcou/); await w.as('ana', 'cancelPlan', { id: m.id }); expect(await w.as('rui', 'getPlans', undefined)).toEqual([]); await expect(w.as('ana', 'planCall', { chat, at: T0, video: false, title: '' })).rejects.toThrow(/ainda não passou/);
+  });
+  it('a ligação de chamada deixa entrar quem a tem, até ser retirada', async () => {
+    const w = world(), { code } = await w.as('ana', 'makeCallLink', { title: 'Primos', video: true }); expect(await w.as('eva', 'getCallLink', { code })).toMatchObject({ title: 'Primos', people: [] }); const r = await w.as('eva', 'enterCallLink', { code, peer: 'e1' }); w.pass(6e4); const two = await w.as('ana', 'enterCallLink', { code, peer: 'a1' }); expect(two.id).toBe(r.id); expect(two.members).toHaveLength(2);
+    await w.as('eva', 'leaveRoom', { id: r.id }); expect((await w.as('ana', 'getRoom', { id: r.id })).ended).toBe(false); await w.as('rui', 'block', { who: 'ana', on: true }); await expect(w.as('rui', 'getCallLink', { code })).rejects.toThrow(/não funciona/); w.add('miudo', '2013-01-01'); w.db.guards.put({ id: 'miudo:eva', child: 'miudo', parent: 'eva', state: 'ativa', limit: 0, at: T0 }); await expect(w.as('miudo', 'enterCallLink', { code, peer: 'm' })).rejects.toThrow(/16 anos/);
+    await w.as('ana', 'dropCallLink', { code }); await expect(w.as('eva', 'enterCallLink', { code, peer: 'e2' })).rejects.toThrow(/não funciona/);
+  });
+  it('ver em conjunto: todos ficam no mesmo segundo', async () => {
+    const w = world(), chat = await talk(w), v = await w.as('eva', 'publish', { ...text, text: '', words: { lines: ['x'], tone: 0, style: 'eco' } }), r = await w.as('ana', 'startRoom', { kind: 'chamada', chat, video: false, peer: 'a' }); await w.as('rui', 'joinRoom', { id: r.id, peer: 'b' }); await w.as('rui', 'watchTogether', { id: r.id, post: v.id, playing: true, pos: 3 }); w.pass(5000);
+    expect((await w.as('ana', 'getRoom', { id: r.id })).watch).toMatchObject({ playing: true, pos: 8, by: { id: 'rui' }, post: { id: v.id } }); expect((await w.as('ana', 'watchTogether', { id: r.id, playing: false, pos: 8.5 })).watch).toMatchObject({ playing: false, pos: 8.5 }); await expect(w.as('eva', 'watchTogether', { id: r.id, playing: true, pos: 0 })).rejects.toThrow(); expect((await w.as('rui', 'watchTogether', { id: r.id, playing: false, pos: 0, stop: true })).watch).toBeUndefined();
+  });
+});
+
+describe('contas em memória', () => {
+  const setup = async (then: 'memoria' | 'apagar') => { const w = world(); await w.befriend('ana', 'rui'); w.db.users.patch('zex', { role: 'moderador' }); await w.as('ana', 'publish', { ...text, text: 'a minha horta' }); await w.as('ana', 'setLegacy', { who: 'rui', then }); return w; };
+  it('só amigos pedem, a própria pessoa cancela e quem está vivo não pode ser posto em memória', async () => {
+    const w = await setup('memoria'); await expect(w.as('eva', 'askMemorial', { who: 'ana', note: 'Morreu ontem, lamento.' })).rejects.toThrow(/amigos/); await expect(w.as('ana', 'setLegacy', { who: 'eva', then: 'memoria' })).rejects.toThrow(/amigo/); w.pass(1000); await w.as('rui', 'askMemorial', { who: 'ana', note: 'Morreu ontem, lamento.' }); const about = (await w.as('ana', 'getLegacy', undefined)).about!; expect(about.by.id).toBe('rui');
+    w.pass(1000); await w.as('ana', 'usage', { secs: 10 }); const [ask] = await w.as('zex', 'getMemorials', undefined); expect(ask).toMatchObject({ back: true, trusted: true }); await expect(w.as('zex', 'decideMemorial', { id: ask!.id, on: true, answer: 'Confirmado.' })).rejects.toThrow(/usou a conta/); await w.as('ana', 'cancelMemorial', { id: about.id }); expect(await w.as('zex', 'getMemorials', undefined)).toEqual([]);
+  });
+  it('em memória o perfil fica, ninguém entra e o contacto deixa uma mensagem', async () => {
+    const w = await setup('memoria'); w.pass(1000); await w.as('rui', 'askMemorial', { who: 'ana', note: 'Morreu ontem, lamento.' }); const [ask] = await w.as('zex', 'getMemorials', undefined); await w.as('zex', 'decideMemorial', { id: ask!.id, on: true, answer: 'Os nossos sentimentos.' });
+    await expect(w.as('ana', 'publish', { ...text, text: 'x' })).rejects.toThrow(/em memória/); expect(await feed(w, 'rui')).toEqual(['a minha horta']); await w.as('rui', 'setTribute', { who: 'ana', text: 'Obrigado por tudo.' }); await expect(w.as('eva', 'setTribute', { who: 'ana', text: 'x' })).rejects.toThrow(/contacto/); const p = await w.as('rui', 'getProfile', { who: 'ana' }); expect(p).toMatchObject({ memorial: true, keeper: true, canMessage: false, online: false, tribute: { text: 'Obrigado por tudo.', by: { id: 'rui' } } });
+    expect(await w.as('rui', 'getBirthdays', undefined)).toEqual([]); await expect(w.as('eva', 'setFriend', { who: 'ana', on: true })).rejects.toThrow(/em memória/); await expect(w.as('rui', 'wave', { who: 'ana' })).rejects.toThrow(/em memória/); expect((await w.as('eva', 'suggestPeople', undefined)).some((k) => k.id === 'ana')).toBe(false);
+    await w.as('ana', 'contestMemorial', { note: 'Isto é um engano, estou cá.' }); const [err] = await w.as('zex', 'getMemorials', undefined); expect(err!.kind).toBe('engano'); await w.as('zex', 'decideMemorial', { id: err!.id, on: true, answer: 'Pedimos desculpa.' }); await w.as('ana', 'publish', { ...text, text: 'voltei' });
+  });
+  it('se a pessoa pediu para apagar, a conta desaparece', async () => { const w = await setup('apagar'); w.pass(1000); await w.as('rui', 'askMemorial', { who: 'ana', note: 'Morreu ontem, lamento.' }); const [ask] = await w.as('zex', 'getMemorials', undefined); await w.as('zex', 'decideMemorial', { id: ask!.id, on: true, answer: 'Os nossos sentimentos.' }); expect(w.db.users.has('ana')).toBe(false); expect(w.db.posts.size).toBe(0); });
+});

@@ -7,8 +7,8 @@ import { c } from '../theme/tokens.stylex';
 export type ThemeChoice = 'auto' | 'light' | 'dark' | 'noite';
 export const CARDS = ['pedidos', 'aniversarios', 'contactos', 'eventos', 'tendencias', 'grupos', 'tempo'] as const;
 export type CardName = (typeof CARDS)[number];
-export interface Prefs { theme: ThemeChoice; size: number; contrast: boolean; calm: boolean; underline: boolean; cards: CardName[]; pin?: string; lens: boolean; /** Menu lateral só com ícones. */ rail: boolean }
-const KEY = 'largo:preferencias', START: Prefs = { theme: 'auto', size: 100, contrast: false, calm: false, underline: false, cards: ['pedidos', 'aniversarios', 'contactos', 'eventos', 'tendencias'], lens: false, rail: false };
+export interface Prefs { theme: ThemeChoice; size: number; contrast: boolean; calm: boolean; underline: boolean; cards: CardName[]; pin?: string; lens: boolean; /** Menu lateral só com ícones. */ rail: boolean; /** Poupar dados: 'auto' segue o que o aparelho pede. */ saver: 'auto' | 'sim' | 'nao' }
+const KEY = 'largo:preferencias', START: Prefs = { theme: 'auto', size: 100, contrast: false, calm: false, underline: false, cards: ['pedidos', 'aniversarios', 'contactos', 'eventos', 'tendencias'], lens: false, rail: false, saver: 'auto' };
 const listeners = new Set<() => void>();
 const s = stylex.create({
   root: { backgroundColor: c.wash, color: c.ink, accentColor: c.solid, caretColor: c.ink },
@@ -28,5 +28,7 @@ export function applyPrefs() {
 }
 export function setPrefs(change: Partial<Prefs>) { prefs = { ...prefs, ...change }; try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* vale só nesta visita */ } applyPrefs(); listeners.forEach((l) => l()); }
 export const getPrefs = () => prefs;
+/** Com a poupança ligada, os vídeos não arrancam sozinhos e as fotografias só vêm quando se toca. */
+export const saving = (p = prefs) => p.saver === 'sim' || (p.saver === 'auto' && !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
 export const usePrefs = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => prefs);
 export function watchPrefs() { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyPrefs); setInterval(applyPrefs, 60_000); }

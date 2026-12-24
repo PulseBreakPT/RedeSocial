@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { ArrowLeft, BellOff, Lock, Megaphone, MessageCircle, MessagesSquare, Phone, Pin, Search, SquarePen, Star, Video } from 'lucide-react';
+import { ArrowLeft, BellOff, Link2, Lock, Megaphone, MessageCircle, MessagesSquare, Phone, Pin, Search, SquarePen, Star, Video } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Chat } from '../../core/types';
@@ -10,13 +10,14 @@ import { canCall, ChatInfo, newChat, openStarred, useChatMenu } from '../feature
 import { chatFace, chatStatus, gistOf, isOpen, unlocked } from '../features/chat-lib';
 import { Unlock } from '../features/chat-tools';
 import { NoteFace, openNote } from '../features/Notes';
+import { NextPlan, openCallLinks } from '../features/PlannedCalls';
 import { Thread } from '../features/Thread';
 import { typing } from '../layout/live';
 import { Page } from '../layout/Page';
 import { t } from '../lib/i18n';
 import { ago, firstName, fold } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
-import { Avatar, Button, Card, Empty, Go, Icon, IconButton, iconLink, inputStyle } from '../ui/controls';
+import { Avatar, Button, Card, Empty, Go, hideOnPhone, Icon, IconButton, iconLink, inputStyle } from '../ui/controls';
 import { Menu } from '../ui/kit';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
@@ -70,11 +71,11 @@ export default function Messages() {
   const main = chats?.filter((x) => !x.request && !x.archived && !x.locked), n = { porler: main?.filter((x) => x.unread > 0).length ?? 0, pedidos: chats?.filter((x) => x.request).length ?? 0, arquivo: chats?.filter((x) => x.archived && !x.locked).length ?? 0, trancadas: chats?.filter((x) => x.locked).length ?? 0 };
   const list = (view === 'pedidos' ? chats?.filter((x) => x.request) : view === 'arquivo' ? chats?.filter((x) => x.archived && !x.locked) : view === 'trancadas' ? chats?.filter((x) => x.locked) : main?.filter((x) => (view === 'porler' ? x.unread > 0 : view === 'grupos' ? x.isGroup : true)))?.filter((x) => fold(`${x.name} ${x.people.map((p) => p.name).join(' ')}`).includes(fold(text))), gate = view === 'trancadas' && !isOpen(open);
   return (
-    <Page title={t('Mensagens')} actions={<><IconButton label={t('Mensagens com estrela')} icon={Star} onClick={openStarred} /><Button variant="primary" icon={SquarePen} onClick={() => newChat((k) => void navigate(`/mensagens/${k}`))}>{t('Nova')}</Button></>} tabs={[{ id: 'todas', label: t('Todas'), icon: MessagesSquare }, { id: 'porler', label: t('Por ler'), count: n.porler }, { id: 'grupos', label: t('Grupos') }, ...(n.pedidos || view === 'pedidos' ? [{ id: 'pedidos' as const, label: t('Pedidos'), count: n.pedidos }] : []), ...(n.arquivo || view === 'arquivo' ? [{ id: 'arquivo' as const, label: t('Arquivo') }] : []), ...(n.trancadas || view === 'trancadas' ? [{ id: 'trancadas' as const, label: t('Trancadas'), icon: Lock }] : [])]} tab={view} onTab={(v: View) => setView(v)} hideHead={!!id} style={[s.inner, !!id && s.innerThread]}>
+    <Page title={t('Mensagens')} actions={<><IconButton label={t('Chamadas por ligação')} icon={Link2} style={hideOnPhone} onClick={openCallLinks} /><IconButton label={t('Mensagens com estrela')} icon={Star} onClick={openStarred} /><Button variant="primary" icon={SquarePen} onClick={() => newChat((k) => void navigate(`/mensagens/${k}`))}>{t('Nova')}</Button></>} tabs={[{ id: 'todas', label: t('Todas'), icon: MessagesSquare }, { id: 'porler', label: t('Por ler'), count: n.porler }, { id: 'grupos', label: t('Grupos') }, ...(n.pedidos || view === 'pedidos' ? [{ id: 'pedidos' as const, label: t('Pedidos'), count: n.pedidos }] : []), ...(n.arquivo || view === 'arquivo' ? [{ id: 'arquivo' as const, label: t('Arquivo') }] : []), ...(n.trancadas || view === 'trancadas' ? [{ id: 'trancadas' as const, label: t('Trancadas'), icon: Lock }] : [])]} tab={view} onTab={(v: View) => setView(v)} hideHead={!!id} style={[s.inner, !!id && s.innerThread]}>
       <Card style={[s.frame, !!id && s.flat]}>
         <div {...stylex.props(s.list, !!id && s.offCompact)}>
           <div {...stylex.props(s.searchBox)}><input type="search" aria-label={t('Procurar conversa')} placeholder={t('Procurar conversa')} value={text} onChange={(e) => setText(e.target.value)} {...stylex.props(inputStyle, s.search)} /><Icon as={Search} style={s.searchIcon} /></div>
-          {view === 'todas' && !text && <Online />}
+          {view === 'todas' && !text && <Online />}{view === 'todas' && !text && <NextPlan />}
           <div {...stylex.props(s.scroll)}>{error ? <Empty icon={MessageCircle} title={t('Não foi possível abrir')}>{error.message}</Empty> : !list ? <RowsSkeleton /> : gate ? <Unlock /> : list.length ? <ul>{list.map((x) => <Row key={x.id} chat={x} on={x.id === id} />)}</ul> : <Empty icon={MessageCircle} title={text ? t('Nenhuma conversa com esse nome') : view === 'porler' ? t('Leste tudo') : t('Sem conversas')} />}</div>
         </div>
         <div {...stylex.props(s.thread, !id && s.center)}>{id ? <Thread key={id} id={id} at={params.get('em')} header={(chat) => <ChatHead chat={chat} back="/mensagens" />} /> : <Empty icon={MessagesSquare} title={t('Escolhe uma conversa')}>{t('Ou começa uma nova.')}</Empty>}</div>

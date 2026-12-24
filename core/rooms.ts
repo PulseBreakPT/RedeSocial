@@ -1,6 +1,7 @@
 // Chamadas, salas de áudio, canais de voz e diretos. O som e a imagem vão de pessoa a pessoa; aqui só se combina a ligação.
-import { active, ban, blocked, canSeeGroup, changed, friendIds, friends, limit, memberOf, need, notify, person, rank, read, write, type Ctx } from './ctx';
+import { active, ban, blocked, canSeeGroup, changed, friendIds, friends, limit, memberOf, need, notify, person, rank, read, seesPost, write, type Ctx } from './ctx';
 import { chatIds, seat } from './chats';
+import { postView } from './posts';
 import { pay, euros } from './money';
 import { bool, Fault, id, int, none, obj, one, opt, text, type Check } from './schema';
 import { mediaIn, useMedia } from './stories';
@@ -9,14 +10,15 @@ import type * as T from './types';
 
 export const MAX = { chamada: 8, voz: 12, sala: 60, direto: 40 } as const;
 const any: Check<unknown> = (v) => { if (JSON.stringify(v ?? null).length > 60_000) throw new Fault('Sinal demasiado grande.'); return v; };
-const live = (x: Ctx, rid: string) => { const r = need(x.db.rooms.get(rid), 'Esta chamada ou direto já terminou.'); if (r.ended) throw new Fault('Esta chamada ou direto já terminou.', 'nada'); return r; };
+export const live = (x: Ctx, rid: string) => { const r = need(x.db.rooms.get(rid), 'Esta chamada ou direto já terminou.'); if (r.ended) throw new Fault('Esta chamada ou direto já terminou.', 'nada'); return r; };
 const inside = (x: Ctx, r: string) => x.db.roomMembers.by('room', r);
-const canEnter = (x: Ctx, r: T.RoomRow) => { if (r.host === x.me) return true; if (blocked(x, x.me, r.host) || !active(x, x.db.users.get(r.host))) return false; if (r.chat) { const c = x.db.chats.get(r.chat); return !!c && !!seat(x, c); } if (r.group) { const g = x.db.groups.get(r.group); return !!g && canSeeGroup(x, g) && (r.audience !== 'grupo' || !!memberOf(x, g.id)); } return r.audience === 'publico' || friends(x, x.me, r.host); };
-const crowd = (x: Ctx, r: T.RoomRow) => [...new Set([r.host, ...inside(x, r.id).map((m) => m.user), ...(r.chat ? chatIds(x, x.db.chats.get(r.chat)!) : [])])];
+const canEnter = (x: Ctx, r: T.RoomRow) => { if (r.host === x.me) return true; if (blocked(x, x.me, r.host) || !active(x, x.db.users.get(r.host))) return false; if (r.link) return true; if (r.chat) { const c = x.db.chats.get(r.chat); return !!c && !!seat(x, c); } if (r.group) { const g = x.db.groups.get(r.group); return !!g && canSeeGroup(x, g) && (r.audience !== 'grupo' || !!memberOf(x, g.id)); } return r.audience === 'publico' || friends(x, x.me, r.host); };
+export const crowd = (x: Ctx, r: T.RoomRow) => [...new Set([r.host, ...inside(x, r.id).map((m) => m.user), ...(r.chat ? chatIds(x, x.db.chats.get(r.chat)!) : [])])];
 export function roomView(x: Ctx, r: T.RoomRow): T.Room {
   const all = inside(x, r.id).sort((a, b) => a.at - b.at), mine = all.find((m) => m.user === x.me), line = (l: T.RoomLineRow) => ({ id: l.id, who: person(x, l.user), text: l.text, at: l.at, ...(l.gift && { gift: l.gift }) });
-  return { id: r.id, kind: r.kind, title: r.title, host: person(x, r.host), video: r.video, at: r.at, ended: !!r.ended, members: all.map((m) => ({ person: person(x, m.user), role: m.role, peer: m.peer, mic: m.mic, cam: m.cam, screen: m.screen, hand: m.hand })), watching: all.filter((m) => m.role === 'ouvinte').length, hearts: r.hearts, gifts: r.gifts, lines: x.db.roomLines.by('room', r.id).sort((a, b) => a.at - b.at).slice(-80).map(line), ...(mine && { mine: mine.role }), ...(r.chat && { chat: r.chat }), ...(r.group && { group: r.group }), ...(r.record && { record: r.record }) };
+  return { id: r.id, kind: r.kind, title: r.title, host: person(x, r.host), video: r.video, at: r.at, ended: !!r.ended, members: all.map((m) => ({ person: person(x, m.user), role: m.role, peer: m.peer, mic: m.mic, cam: m.cam, screen: m.screen, hand: m.hand })), watching: all.filter((m) => m.role === 'ouvinte').length, hearts: r.hearts, gifts: r.gifts, lines: x.db.roomLines.by('room', r.id).sort((a, b) => a.at - b.at).slice(-80).map(line), ...(mine && { mine: mine.role }), ...(r.chat && { chat: r.chat }), ...(r.group && { group: r.group }), ...(r.record && { record: r.record }), ...(r.link && { link: r.link }), ...(r.watch && { watch: watching(x, r.watch) }) };
 }
+const watching = (x: Ctx, w: NonNullable<T.RoomRow['watch']>): NonNullable<T.Room['watch']> => { const p = x.db.posts.get(w.post); return { post: p && seesPost(x, p) ? postView(x, p, { depth: 0 }) : null, playing: w.playing, pos: w.pos + (w.playing ? Math.max(0, x.now - w.at) / 1000 : 0), at: w.at, by: person(x, w.by) }; };
 export function endRoom(x: Ctx, r: T.RoomRow, state?: 'perdida' | 'recusada') {
   const to = crowd(x, r), secs = Math.round((x.now - r.at) / 1000), alone = r.peak < 2; inside(x, r.id).forEach((m) => x.db.roomMembers.del(m.id)); x.db.rooms.patch(r.id, { ended: x.now }); x.env.emit(to, { t: 'parou', room: r.id });
   if (r.kind === 'chamada' && r.chat && x.db.chats.has(r.chat)) { x.db.messages.put({ id: newId('m'), chat: r.chat, from: r.host, at: x.now, kind: 'chamada', text: '', media: [], opened: [], hiddenFor: [], starred: [], call: { room: r.id, video: r.video, secs: alone ? 0 : secs, state: state ?? (alone ? 'perdida' : 'feita') } }); x.db.chats.patch(r.chat, { last: x.now }); if (alone && !state) for (const u of to) if (u !== r.host) notify({ ...x, me: r.host }, u, 'chamada', { href: `/mensagens/${r.chat}`, key: r.chat }); }
@@ -24,7 +26,7 @@ export function endRoom(x: Ctx, r: T.RoomRow, state?: 'perdida' | 'recusada') {
 }
 const out = (x: Ctx, r: T.RoomRow, who: string) => {
   const m = x.db.roomMembers.get(`${r.id}:${who}`); if (!m) return; x.db.roomMembers.del(m.id); const left = inside(x, r.id);
-  if (!left.length || (r.kind === 'direto' && r.host === who) || (r.kind === 'chamada' && left.length === 1)) endRoom(x, r); else { if (r.host === who) { const next = left.find((k) => k.role !== 'ouvinte') ?? left[0]!; x.db.rooms.patch(r.id, { host: next.user }); x.db.roomMembers.patch(next.id, { role: 'anfitriao' }); } changed(x, [who, ...left.map((k) => k.user)], 'rooms', 'chats'); }
+  if (!left.length || (r.kind === 'direto' && r.host === who) || (r.kind === 'chamada' && !r.link && left.length === 1)) endRoom(x, r); else { if (r.host === who) { const next = left.find((k) => k.role !== 'ouvinte') ?? left[0]!; x.db.rooms.patch(r.id, { host: next.user }); x.db.roomMembers.patch(next.id, { role: 'anfitriao' }); } changed(x, [who, ...left.map((k) => k.user)], 'rooms', 'chats'); }
 };
 
 export const rooms = {
@@ -60,4 +62,4 @@ export const rooms = {
 };
 /** Quando alguém perde a ligação de vez, sai das salas onde estava. */
 export function dropFromRooms(x: Ctx, who: string) { for (const m of x.db.roomMembers.by('user', who)) { const r = x.db.rooms.get(m.room); if (r && !r.ended) out({ ...x, me: who }, r, who); } }
-export function sweepRooms(x: Ctx) { for (const r of x.db.rooms.by('live', 'sim')) { if (r.kind === 'chamada' && r.peak < 2 && x.now - r.at > 45_000) endRoom({ ...x, me: r.host }, r); } }
+export function sweepRooms(x: Ctx) { for (const r of x.db.rooms.by('live', 'sim')) { if (r.link) { if (inside(x, r.id).length < 2 && x.now - Math.max(r.at, ...inside(x, r.id).map((m) => m.at)) > 36e5) endRoom({ ...x, me: r.host }, r); continue; } if (r.kind === 'chamada' && r.peak < 2 && x.now - r.at > 45_000) endRoom({ ...x, me: r.host }, r); } }

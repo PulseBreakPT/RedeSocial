@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  Archive, AtSign, Award, BadgeCheck, Ban, Bell, BellOff, Briefcase, Cake, CalendarDays, Clock, Crown, EyeOff, FilePenLine, Flag, Hand, Heart, ImagePlus, Images, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video, VolumeX, X,
+  Archive, ArrowUpDown, AtSign, Award, Flower2, HeartHandshake, BadgeCheck, Ban, Bell, BellOff, Briefcase, Cake, CalendarDays, Clock, Crown, EyeOff, FilePenLine, Flag, Hand, Heart, ImagePlus, Images, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video, VolumeX, X,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
@@ -16,6 +16,7 @@ import { openNote, Say } from '../features/Notes';
 import { openReport } from '../features/Report';
 import { openShareLink } from '../features/ShareDialog';
 import { Highlights, openHighlight, openStoriesOf } from '../features/Stories';
+import { InMemory } from '../features/InMemory';
 import { t } from '../lib/i18n';
 import { locale } from '../lib/i18n';
 import { pick, send } from '../lib/media';
@@ -23,7 +24,7 @@ import { absolute, ago, count, firstName, plural } from '../lib/util';
 import { Cover, Page } from '../layout/Page';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Area, Avatar, Button, Empty, Field, Go, hideOnPhone, Icon, IconButton, Swatches } from '../ui/controls';
+import { Area, Avatar, Button, Empty, Field, Go, GoButton, hideOnPhone, Icon, IconButton, Swatches } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Line, Menu, Stack, Tag, Text, Wrong } from '../ui/kit';
 import { Photo } from '../ui/media';
@@ -69,7 +70,7 @@ export function EditProfile({ me, onClose }: { me: Me; onClose: () => void }) {
 function Links({ who, what, title, onClose }: { who: Who; what: In<'getLinks'>['what']; title: string; onClose: () => void }) { const { data, error } = useGet('getLinks', { who: who.id, what }); return <Dialog title={title} onClose={onClose}>{error ? <Text>{error.message}</Text> : !data?.length ? <Text>{data ? t('Ninguém, por agora.') : ''}</Text> : <ul>{data.map((p) => <PersonRow key={p.id} who={p} />)}</ul>}</Dialog>; }
 
 export default function Profile() {
-  const handle = useParams().id!, [params] = useSearchParams(), me = useMe(), { data: who, error } = useGet('getProfile', { who: handle }), [tab, setTab] = useState<Tab>((params.get('ver') as Tab | null) ?? 'tudo'), chat = useOpenChat(), wave = useWave(), navigate = useNavigate(), link = useDo('setLink', { also: ['posts', 'reels', 'me'] }), block = useDo('block', { also: ['posts', 'chats', 'reels', 'notices'] }), drop = useDo('removeFollower', { ok: t('Já não te segue.') }), verify = useDo('verify');
+  const handle = useParams().id!, [params] = useSearchParams(), me = useMe(), { data: who, error } = useGet('getProfile', { who: handle }), [tab, setTab] = useState<Tab>((params.get('ver') as Tab | null) ?? 'tudo'), chat = useOpenChat(), wave = useWave(), navigate = useNavigate(), link = useDo('setLink', { also: ['posts', 'reels', 'me'] }), block = useDo('block', { also: ['posts', 'chats', 'reels', 'notices'] }), drop = useDo('removeFollower', { ok: t('Já não te segue.') }), verify = useDo('verify'), remember = useDo('askMemorial', { done: () => toast(t('Pedido enviado. Respondemos assim que pudermos.'), { to: '/definicoes/confianca' }) });
   if (error) return <Page title={t('Perfil')}><Failed error={error} /></Page>;
   if (!who) return <Page title={`@${handle}`}><PostSkeleton /></Page>;
   const mine = who.id === me.id, name = firstName(who.name), url = absolute(`/perfil/${who.handle}`), bond = (kind: In<'setLink'>['kind'], on: boolean, ok: string) => () => link.mutate({ who: who.id, kind, on }, { onSuccess: () => toast(ok) });
@@ -79,11 +80,11 @@ export default function Profile() {
     <Page title={who.name} lead={<>{who.hasStory ? <button type="button" aria-label={t('Ver a história de {name}', { name: who.name })} onClick={() => openStoriesOf(who.id)} {...stylex.props(s.ring)}><Avatar who={who} size={108} /></button> : <Avatar who={who} size={120} presence={!mine} />}{(mine || who.note) && <Say big side text={who.note?.text} hint={t('Nota…')} label={who.note ? t('Nota de {name}: {text}', { name: who.name, text: who.note.text }) : t('Escrever uma nota')} open={() => openNote(who)} />}</>}
       sub={<><span>@{who.handle}<Verified on={who.verified} />{who.pronouns && ` · ${who.pronouns}`}{who.followsMe && !mine && ` · ${t('segue-te')}`}{!mine && !!who.mutual && <> · <button type="button" onClick={() => show((close) => <Links who={who} what="comum" title={t('Em comum')} onClose={close} />)} {...stylex.props(s.link)}>{plural(who.mutual, 'amigo em comum', 'amigos em comum')}</button></>}</span><span {...stylex.props(s.counts)}><span {...stylex.props(s.countLink)}><span {...stylex.props(s.n)}>{count(who.counts.posts)}</span> {t('publicações')}</span>{list('amigos', t('Amigos'), who.counts.friends)}{list('seguidores', t('Seguidores'), who.counts.followers)}{list('segue', t('A seguir'), who.counts.following)}</span></>}
       cover={<Cover photo={who.cover} say={who.bio}>{mine && <Button icon={Pencil} onClick={() => show((close) => <EditProfile me={me} onClose={close} />)}>{t('Escreve a tua frase')}</Button>}</Cover>}
-      actions={mine ? <><Button icon={Pencil} onClick={() => show((close) => <EditProfile me={me} onClose={close} />)}>{t('Editar perfil')}</Button><IconButton label={t('Código QR')} icon={QrCode} onClick={() => openQr(url, who.name)} /></> : who.blocked ? <Button icon={UserRoundX} onClick={() => block.mutate({ who: who.id, on: false })}>{t('Desbloquear')}</Button> : (
+      actions={who.memorial && !mine ? <><Button icon={Share2} onClick={() => openShareLink(url, who.name)}>{t('Partilhar')}</Button>{who.friendship === 'amigo' && <GoButton icon={HeartHandshake} to={`/nos/${who.handle}`}>{t('Nós os dois')}</GoButton>}</> : mine ? <><Button icon={Pencil} onClick={() => show((close) => <EditProfile me={me} onClose={close} />)}>{t('Editar perfil')}</Button><IconButton label={t('Código QR')} icon={QrCode} onClick={() => openQr(url, who.name)} /></> : who.blocked ? <Button icon={UserRoundX} onClick={() => block.mutate({ who: who.id, on: false })}>{t('Desbloquear')}</Button> : (
         <>
           <FriendButton who={who} />{who.friendship !== 'amigo' && !who.hidden && <FollowButton who={who} />}{who.canMessage && <Button icon={MessageCircle} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button>}{who.friendship === 'amigo' && <Button icon={Hand} style={hideOnPhone} onClick={() => wave(who)}>{t('Acenar')}</Button>}
           <Menu label={t('Mais opções')} items={() => [
-            who.friendship === 'amigo' && { label: t('Acenar'), icon: Hand, run: () => wave(who) },
+            who.friendship === 'amigo' && { label: t('Acenar'), icon: Hand, run: () => wave(who) }, who.friendship === 'amigo' && { label: t('Nós os dois'), note: t('O que foram deixando um ao outro'), icon: HeartHandshake, to: `/nos/${who.handle}` }, who.friendship === 'amigo' && { label: t('Vídeos a dois'), note: t('Escolhidos pelo gosto dos dois'), icon: Video, to: `/videos?com=${who.id}` },
             { label: t('Partilhar perfil'), icon: Share2, run: () => openShareLink(url, who.name) }, { label: t('Código QR'), icon: QrCode, run: () => openQr(url, who.name) },
             who.friendship === 'amigo' && { label: who.close ? t('Retirar dos amigos próximos') : t('Juntar aos amigos próximos'), icon: Star, on: who.close, run: bond('proximo', !who.close, who.close ? t('Retirado dos próximos.') : t('Vê agora o que partilhas só com os próximos.')) },
             { label: who.favorite ? t('Retirar dos favoritos') : t('Pôr nos favoritos'), note: who.favorite ? undefined : t('Aparece primeiro no teu feed'), icon: Heart, on: who.favorite, run: bond('favorito', !who.favorite, t('Guardado.')) },
@@ -92,16 +93,18 @@ export default function Profile() {
             { label: who.muted ? t('Voltar a ouvir') : t('Silenciar'), note: who.muted ? undefined : t('Deixas de ver o que publica, sem que saiba'), icon: VolumeX, run: bond('silencia', !who.muted, who.muted ? t('Voltas a ver o que publica.') : t('Silenciado.')) },
             { label: who.restricted ? t('Deixar de restringir') : t('Restringir'), note: who.restricted ? undefined : t('Os comentários que te fizer só ele os vê'), icon: EyeOff, run: bond('restringe', !who.restricted, t('Guardado.')) },
             who.followsMe && { label: t('Remover seguidor'), icon: UserMinus, run: () => drop.mutate({ who: who.id }) }, me.role === 'admin' && { label: who.verified ? t('Retirar o selo') : t('Dar o selo de verificado'), icon: BadgeCheck, run: () => verify.mutate({ who: who.id, on: !who.verified }) },
+            who.friendship === 'amigo' && { label: t('Pôr a conta em memória'), note: t('Se esta pessoa morreu'), icon: Flower2, run: async () => { const note = await ask({ title: t('Pôr em memória a conta de {name}', { name: who.name }), text: t('Lamentamos muito. O perfil fica guardado tal como está e deixa de poder ser usado. A equipa confirma tudo antes, e a conta é avisada, para o caso de ser engano.'), field: { label: t('Conta-nos o que aconteceu'), long: true, min: 10, max: 500 }, yes: t('Enviar pedido') }); if (note) remember.mutate({ who: who.id, note }); } },
             { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('pessoa', who.id) }, { label: t('Bloquear'), icon: Ban, danger: true, run: async () => { if (await ask({ title: t('Bloquear {name}?', { name: who.name }), text: t('Deixam de se ver, de se seguir e de poder falar. Não é avisado.'), yes: t('Bloquear'), danger: true })) block.mutate({ who: who.id, on: true }, { onSuccess: () => { toast(t('Bloqueado.')); void navigate('/'); } }); } },
           ]} />
         </>
-      )} tabs={who.blocked || who.hidden ? undefined : tabs} tab={tab} onTab={setTab}>
+      )} tabs={who.blocked || who.hidden ? undefined : tabs} tab={tab} onTab={setTab} tabEnd={mine && tab === 'tudo' && who.counts.posts > 1 && <IconButton label={t('Ordenar o perfil')} icon={ArrowUpDown} onClick={() => void import('../features/Arrange').then(({ Arrange }) => show((close) => <Arrange onClose={close} />), () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.')))} />}>
       {who.blocked ? <Empty icon={Ban} title={t('Bloqueaste esta pessoa')}>{t('Não se veem um ao outro enquanto isto durar.')}</Empty> : (
         <Columns side={<><About who={who} mine={mine} />{!who.hidden && <Circle who={who} />}</>}>
           {(who.highlights.length > 0 || mine) && !who.hidden && <div ref={tiltRail} role="group" aria-label={t('Destaques')} {...stylex.props(s.highlights)}>{who.highlights.map((h) => <button key={h.id} type="button" onClick={() => openHighlight(h.id)} onContextMenu={(e) => { if (mine) { e.preventDefault(); show((close) => <Highlights edit={h} onClose={close} />); } }} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}>{h.cover?.media?.kind === 'foto' ? <Photo id={h.cover.media.id} /> : <Icon as={Star} />}</span><span {...stylex.props(s.highName)}>{h.name}</span></button>)}{mine && <button type="button" onClick={() => show((close) => <Highlights onClose={close} />)} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}><Icon as={Plus} /></span>{t('Novo')}</button>}</div>}
           <div {...stylex.props(narrow.only)}><About who={who} mine={mine} /></div>
-          {!mine && who.birthday && <Wall who={who.id} name={name} />}
-          {who.hidden ? <Empty icon={UsersRound} title={t('Este perfil é privado')}>{t('Adiciona {name} para veres o que publica.', { name })}</Empty> : <>{mine && tab === 'tudo' && <ComposerInvite />}<Posts key={tab + who.id} input={{ author: who.id, show: tab }} empty={<Empty icon={LayoutGrid} title={tab === 'rascunhos' ? t('Sem rascunhos') : tab === 'agendadas' ? t('Nada agendado') : tab === 'arquivo' ? t('O arquivo está vazio') : t('Ainda não há nada aqui')}>{mine ? t('O que publicares aparece aqui.') : t('Quando {name} publicar, aparece aqui.', { name })}</Empty>} /></>}
+          {who.memorial && <InMemory who={who} />}
+          {!mine && !who.memorial && who.birthday && <Wall who={who.id} name={name} />}
+          {who.hidden ? <Empty icon={UsersRound} title={t('Este perfil é privado')}>{t('Adiciona {name} para veres o que publica.', { name })}</Empty> : <>{mine && tab === 'tudo' && <ComposerInvite />}<Posts key={tab + who.id} input={{ author: who.id, show: tab }} empty={<Empty icon={LayoutGrid} title={tab === 'rascunhos' ? t('Sem rascunhos') : tab === 'agendadas' ? t('Nada agendado') : tab === 'arquivo' ? t('O arquivo está vazio') : t('Ainda não há nada aqui')}>{who.memorial ? undefined : mine ? t('O que publicares aparece aqui.') : t('Quando {name} publicar, aparece aqui.', { name })}</Empty>} /></>}
         </Columns>
       )}
     </Page>
@@ -120,6 +123,7 @@ function About({ who, mine }: { who: Who; mine: boolean }) {
       <div {...stylex.props(s.facts)}>
         {who.work && <span {...stylex.props(s.fact)}><Icon as={Briefcase} />{who.work}</span>}{who.city && <span {...stylex.props(s.fact)}><Icon as={MapPin} />{who.city}</span>}
         <span {...stylex.props(s.fact)}><Icon as={CalendarDays} />{t('Por cá desde {when}', { when: new Date(who.since).toLocaleDateString(locale, { month: 'long', year: 'numeric' }) })}</span>
+        {who.friendship === 'amigo' && !who.memorial && <Go to={`/nos/${who.handle}`} style={[s.fact, s.link]}><Icon as={HeartHandshake} />{t('Nós os dois')}</Go>}
         {!mine && (who.online ? <span {...stylex.props(s.fact, s.live)}><span {...stylex.props(s.here)} />{t('Online agora')}</span> : who.lastSeen && <span {...stylex.props(s.fact)}><Icon as={Clock} />{t('Visto {when}', { when: ago(who.lastSeen) })}</span>)}
         {who.birthday && <span {...stylex.props(s.fact)}><Icon as={Cake} />{t('Faz anos a {when}', { when: dateName(who.birthday) })}</span>}
         {who.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer nofollow me" {...stylex.props(s.fact, s.link)}><Icon as={Link2} />{l.label || l.url.replace(/^https?:\/\/(www\.)?/, '')}</a>)}
