@@ -11,6 +11,8 @@ import { Avatar, Button, Card, Go, GoButton, Heading, Icon, IconButton } from '.
 import { Line, Pad, Row, Stack, Text } from '../ui/kit';
 
 const s = stylex.create({
+  // Contorno que dá três voltas e para.
+  glow: { borderWidth: 2, borderStyle: 'solid', borderColor: 'transparent', backgroundImage: `linear-gradient(${c.paper}, ${c.paper}), conic-gradient(from var(--volta), ${c.edge} 62%, ${c.link} 84%, ${c.edge})`, backgroundOrigin: 'border-box', backgroundClip: 'padding-box, border-box' as 'padding-box', animationName: 'volta', animationDuration: '2.6s', animationTimingFunction: 'linear', animationIterationCount: 3 },
   day: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px 14px', padding: 16 }, cake: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 46, height: 46, borderRadius: '50%', backgroundColor: c.soft, color: c.link }, words: { flexGrow: 1, flexBasis: 180 },
   wall: { display: 'grid', gap: 10 }, wish: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: 12, borderRadius: 12, backgroundColor: c.inset }, text: { flexGrow: 1 },
 });
@@ -20,13 +22,13 @@ export const inDays = (n: number) => (n === 0 ? t('Hoje') : n === 1 ? t('Amanhã
 
 export function WishButton({ b, small }: { b: Birthday; small?: boolean }) {
   const go = useDo('wish', { ok: t('Parabéns enviados.') }), name = firstName(b.person.name);
-  return <Button small={small} variant={b.wished ? 'secondary' : 'primary'} disabled={b.wished || go.isPending} onClick={async () => { const text = await ask({ title: t('Dar os parabéns a {name}', { name }), text: t('Fica no mural de {name}, que os amigos também veem.', { name }), field: { label: t('Mensagem'), value: t('Parabéns, {name}!', { name }), long: true, max: 500, min: 1 }, yes: t('Enviar') }); if (text) go.mutate({ who: b.person.id, text }); }}>{b.wished ? t('Já deste os parabéns') : t('Dar os parabéns')}</Button>;
+  return <Button small={small} variant={b.wished ? 'secondary' : 'primary'} done={b.wished} disabled={b.wished || go.isPending} onClick={async () => { const text = await ask({ title: t('Dar os parabéns a {name}', { name }), text: t('Fica no mural de {name}, que os amigos também veem.', { name }), field: { label: t('Mensagem'), value: t('Parabéns, {name}!', { name }), long: true, max: 500, min: 1 }, yes: t('Enviar') }); if (text) go.mutate({ who: b.person.id, text }); }}>{b.wished ? t('Já deste os parabéns') : t('Dar os parabéns')}</Button>;
 }
 /** No início, só no próprio dia: o teu e o dos teus amigos. */
 export function BirthdayToday() {
   const me = useMe(), { data } = useGet('getBirthdays'), { data: wall } = useGet('getWall', { who: me.id }), list = data?.filter((b) => b.days === 0) ?? [];
   return <>
-    {wall?.today && <Card label={t('O teu aniversário')} style={s.day}><span {...stylex.props(s.cake)}><Icon as={Cake} size={23} /></span><div {...stylex.props(s.words)}><Text kind="strong">{t('Parabéns, {name}!', { name: firstName(me.name) })}</Text><Text kind="muted">{wall.wishes.length ? plural(wall.wishes.length, 'pessoa escreveu no teu mural', 'pessoas escreveram no teu mural') : t('Que tenhas um dia bom.')}</Text></div>{wall.wishes.length > 0 && <GoButton to="/aniversarios">{t('Ver mural')}</GoButton>}</Card>}
+    {wall?.today && <Card label={t('O teu aniversário')} style={[s.day, s.glow]}><span {...stylex.props(s.cake)}><Icon as={Cake} size={23} /></span><div {...stylex.props(s.words)}><Text kind="strong">{t('Parabéns, {name}!', { name: firstName(me.name) })}</Text><Text kind="muted">{wall.wishes.length ? plural(wall.wishes.length, 'pessoa escreveu no teu mural', 'pessoas escreveram no teu mural') : t('Que tenhas um dia bom.')}</Text></div>{wall.wishes.length > 0 && <GoButton to="/aniversarios">{t('Ver mural')}</GoButton>}</Card>}
     {list.map((b) => <Card key={b.person.id} label={t('Aniversário de {name}', { name: b.person.name })} style={s.day}><Go to={`/perfil/${b.person.handle}`} aria-label={t('Perfil de {name}', { name: b.person.name })}><Avatar who={b.person} size={46} /></Go><div {...stylex.props(s.words)}><Text kind="strong">{t('{name} faz anos hoje', { name: b.person.name })}</Text><Line gap={6}><Icon as={Cake} size={15} /><Text kind="muted">{dateName(b.date)}</Text></Line></div><WishButton b={b} /></Card>)}
   </>;
 }

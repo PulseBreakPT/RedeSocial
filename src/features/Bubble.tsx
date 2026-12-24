@@ -17,7 +17,7 @@ import { Dialog } from '../ui/Dialog';
 import { Line, Menu, Stack, Text, type Items } from '../ui/kit';
 import { MapView } from '../ui/Map';
 import { Audio, FileRow, Gallery } from '../ui/media';
-import { swipeRight } from '../ui/motion';
+import { swipeRight } from '../ui/gesture';
 import { useMediaUrl } from '../ui/media-url';
 import { show } from '../ui/modal';
 import { Rich } from '../ui/Rich';

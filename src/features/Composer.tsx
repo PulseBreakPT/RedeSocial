@@ -18,7 +18,7 @@ import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Menu, Progress, Select, Stack, Switch, Tag, Text, Wrong } from '../ui/kit';
 import { FileRow, Photo, Still } from '../ui/media';
 import { show } from '../ui/modal';
-import { tiltRail } from '../ui/motion';
+import { tiltRail } from '../ui/gesture';
 import { toast } from '../ui/toast';
 import { Write, type WriteRef } from '../ui/Write';
 import { editMedia } from './MediaEditor';

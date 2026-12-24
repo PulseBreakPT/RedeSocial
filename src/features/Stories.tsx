@@ -18,7 +18,7 @@ import { CheckRow, Chips, Line, Menu, Progress, Range, Row, Stack, Switch, Text,
 import { Photo, Still, Video } from '../ui/media';
 import { show } from '../ui/modal';
 import { Rich } from '../ui/Rich';
-import { tiltRail } from '../ui/motion';
+import { tiltRail } from '../ui/gesture';
 import { toast } from '../ui/toast';
 import { MusicPick } from './Composer';
 import { editMedia } from './MediaEditor';
@@ -35,7 +35,7 @@ const s = stylex.create({
   },
   // Por ver: anel azul à volta do avatar. Já vista: a cor recua.
   ring: { borderRadius: '50%', outlineWidth: 2, outlineStyle: 'solid', outlineColor: '#7f9dff', outlineOffset: 2, marginInline: 3 },
-  card: { backgroundColor: { default: c.deck2, ':hover': c.deck3 }, color: '#ffffff', boxShadow: `inset 0 0 0 1px ${c.deck3}` },
+  card: { backgroundColor: { default: c.deck2, ':hover': c.deck3 }, color: '#ffffff', boxShadow: `inset 0 0 0 1px ${c.deck3}`, translate: { default: '0 0', ':hover': '0 -4px' }, transitionProperty: 'translate, background-color', transitionDuration: '220ms' },
   seen: { color: c.muted },
   create: { backgroundColor: { default: c.deck2, ':hover': c.deck3 }, color: '#ffffff', boxShadow: `inset 0 0 0 1px ${c.deck3}` },
   plus: { display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 10, backgroundColor: c.solid, color: c.onSolid },

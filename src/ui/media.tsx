@@ -27,7 +27,7 @@ const s = stylex.create({
 });
 
 export function Photo({ id, alt = '', filter, whole, style, lazy = true }: { id: string; alt?: string; filter?: string; whole?: boolean; style?: StyleXStyles; lazy?: boolean }) {
-  const src = useMediaUrl(id); return src ? <img src={src} alt={alt} loading={lazy ? 'lazy' : undefined} draggable={false} {...stylex.props(s.img, whole && s.whole, !!filter && s.filter(filterCss(filter)), style)} /> : <span role="img" aria-label={alt} {...stylex.props(s.img, style)} />;
+  const src = useMediaUrl(id); return src ? <img src={src} alt={alt} loading={lazy ? 'lazy' : undefined} draggable={false} data-foto {...stylex.props(s.img, whole && s.whole, !!filter && s.filter(filterCss(filter)), style)} /> : <span role="img" aria-label={alt} {...stylex.props(s.img, style)} />;
 }
 
 /** Vídeo com corte, filtro e legendas aplicados ao mostrar. Só toca quando está à vista. */

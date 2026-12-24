@@ -1,7 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  Bell, Bookmark, CalendarDays, Clapperboard, Compass, House, LogOut, Menu as MenuIcon, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon,
-} from 'lucide-react';
+  Bell, Bookmark, CalendarDays, Clapperboard, Compass, House, LogOut, Menu as MenuIcon, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
@@ -17,20 +16,21 @@ import { useGlide } from '../ui/motion';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { flushOutbox } from '../lib/outbox';
-import { AskHost } from '../ui/ask';
 import { ModalHost } from '../ui/modal';
-import { Avatar, Count, Go, Icon, IconButton, iconLink } from '../ui/controls';
+import { Avatar, Count, Go, Icon, IconButton, iconLink, Roll } from '../ui/controls';
 import { Menu } from '../ui/kit';
-import { clearToast, toast, useToast, type Note } from '../ui/toast';
+import { toast, useToasts } from '../ui/toast';
 import { openComposer, useComposer } from './composer-state';
 import { useLive, useUsage } from './live';
-import { Pull } from './Pull';
 import { Splash } from './Splash';
 import { Strips, Wellbeing } from './Wellbeing';
 
 // Só fazem falta quando se carrega num botão: ficam fora do arranque e chegam com o navegador parado.
 const loadComposer = () => import('../features/Composer');
 const loadDock = () => import('../features/ChatDock');
+const loadToasts = () => import('./Toasts');
+const loadAsks = () => import('../ui/AskHost');
+const loadPull = () => import('./Pull');
 const loadCalls = () => import('../features/Calls');
 
 /** Módulo pedido quando faz falta. Ao contrário de React.lazy, não atrasa a abertura se já cá estiver. */
@@ -42,13 +42,12 @@ function useOnDemand<T extends object>(load: () => Promise<T>, wanted: boolean) 
   return wanted ? module : undefined;
 }
 
-const rise = stylex.keyframes({ from: { opacity: 0, transform: 'translate(-50%, 10px)' } });
 const slide = stylex.keyframes({ from: { transform: 'translateX(-100%)' } });
 const wide = { default: 'flex', [bp.compact]: 'none' } as const;
 
 const s = stylex.create({
   skip: { position: 'fixed', left: 16, top: { default: -160, ':focus': 16 }, zIndex: 50, padding: 12, borderRadius: 10, backgroundColor: c.deck3, color: '#ffffff', fontWeight: 600 },
-  side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, width: 252, display: wide, flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
+  side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, width: 252, transitionProperty: 'width', transitionDuration: '300ms', transitionTimingFunction: ease.out, display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
   brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20 },
   mark: { width: 36, height: 36 },
   word: { fontFamily: font.big, fontWeight: 800, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },
@@ -68,7 +67,8 @@ const s = stylex.create({
   lit: { color: c.link },
   utility: { position: 'sticky', bottom: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', marginTop: 'auto', marginInline: -12, paddingBlock: 8, paddingInline: 12, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.deck3, backgroundColor: c.deck },
   utilityItem: { justifySelf: 'center', color: c.muted },
-  main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 } },
+  main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 }, transitionProperty: 'margin-left', transitionDuration: '300ms', transitionTimingFunction: ease.out },
+  railSide: { width: 72 }, railMain: { marginLeft: { default: 72, [bp.compact]: 0 } }, faded: { opacity: 0, whiteSpace: 'nowrap' }, fade: { transitionProperty: 'opacity', transitionDuration: '180ms' }, railPill: { position: 'absolute', right: 2, top: 0, minWidth: 19, paddingBlock: 0, paddingInline: 5, fontSize: 11 }, utilityRail: { gridTemplateColumns: '1fr' }, utilityFour: { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }, away: { opacity: 0, translate: '-6px 0' },
   mainFixed: { height: '100dvh', minHeight: 0, overflow: 'hidden' },
   bar: { viewTransitionName: 'barra', position: 'sticky', top: 0, zIndex: 5, flexShrink: 0, paddingTop: 'env(safe-area-inset-top)', backgroundColor: c.deck, color: c.ink },
   barIn: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', maxWidth: 1480, minHeight: 64, marginInline: 'auto', paddingInline: { default: 40, [bp.phone]: 12 } },
@@ -99,24 +99,18 @@ const s = stylex.create({
   drawer: { height: '100dvh', maxHeight: 'none', width: 'min(300px, 86vw)', margin: 0, padding: 0, borderWidth: 0, backgroundColor: c.deck, color: c.ink, animationName: slide, animationDuration: '180ms', animationTimingFunction: ease.out, '::backdrop': { backgroundColor: '#1f1b1c99' } },
   drawerIn: { minHeight: '100%', display: 'flex', flexDirection: 'column' },
   drawerHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 },
-  toastIn: { display: 'flex', alignItems: 'center', gap: 14 }, toastAct: { flexShrink: 0, minHeight: 32, fontWeight: 700, color: c.link, textDecorationLine: { default: 'none', ':hover': 'underline' } },
-  toast: {
-    position: 'fixed', zIndex: 70, inset: 'auto', margin: 0, left: '50%', bottom: { default: 28, [bp.compact]: 'calc(88px + env(safe-area-inset-bottom))' }, transform: 'translate(-50%, 0)', width: 'max-content', maxWidth: 'min(480px, calc(100vw - 32px))',
-    paddingBlock: 13, paddingInline: 20, borderRadius: 14, borderWidth: 1, borderStyle: 'solid', borderColor: c.deck3, backgroundColor: c.deck, color: '#ffffff', fontSize: 14, fontWeight: 550, boxShadow: c.float,
-    animationName: rise, animationDuration: '200ms', animationTimingFunction: ease.out,
-  },
 });
 
 const Mark = () => (
   <svg viewBox="0 0 64 64" aria-hidden {...stylex.props(s.mark)}><rect width="64" height="64" rx="16" fill="#fff" /><path d="M18 14h10v26h18v10H18z" fill="#1f1b1c" /><circle cx="43" cy="21" r="7" fill="#2a5bea" /></svg>
 );
 
-function NavLink({ to, icon, label, count = 0, lead }: { to: string; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode }) {
+function NavLink({ to, icon, label, count = 0, lead, rail }: { to: string; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
   return (
-    <Go data-nav to={to} aria-current={current ? 'page' : undefined} style={[s.link, current && s.linkOn]}>
-      {icon ? <Icon as={icon} style={current && s.lit} /> : lead}<span {...stylex.props(s.linkText)}>{label}</span>
-      {count > 0 && <span {...stylex.props(s.pill)}><span aria-hidden>{count > 99 ? '99+' : count}</span><span hidden> {t('por ver')}</span></span>}
+    <Go data-nav to={to} title={rail ? label : undefined} aria-current={current ? 'page' : undefined} style={[s.link, current && s.linkOn]}>
+      {icon ? <Icon as={icon} style={current && s.lit} /> : lead}<span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{label}</span>
+      {count > 0 && <span {...stylex.props(s.pill, rail && s.railPill)}><span aria-hidden><Roll n={count} max={99} /></span><span hidden> {t('por ver')}</span></span>}
     </Go>
   );
 }
@@ -141,36 +135,37 @@ function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean)
   );
 }
 
-function SideNav({ onSignOut }: { onSignOut: () => void }) {
+function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: boolean; /** Só no menu fixo: encolher e abrir. */ fold?: boolean }) {
   const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), dark = isDark(usePrefs()), joinedGroups = groups?.filter((g) => g.joined).slice(0, 12) ?? [];
   const { box, pill } = useGlide<HTMLElement>('[data-nav][aria-current]');
   return (
     <nav ref={box} aria-label={t('Navegação principal')} {...stylex.props(s.nav)}>
       <span ref={pill} aria-hidden {...stylex.props(s.glide)} />
       <div {...stylex.props(s.group)}>
-        <NavLink to="/" icon={House} label={t('Início')} />
-        <NavLink to="/videos" icon={Clapperboard} label={t('Vídeos')} />
-        <NavLink to="/explorar" icon={Compass} label={t('Explorar')} />
-        <NavLink to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} />
-        <NavLink to="/amigos" icon={UserRoundPlus} label={t('Amigos')} count={count.requests} />
-        <NavLink to="/grupos" icon={UsersRound} label={t('Comunidades')} />
-        <NavLink to="/diretos" icon={Radio} label={t('Diretos')} />
-        <NavLink to="/eventos" icon={CalendarDays} label={t('Eventos')} />
-        <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} />
+        <NavLink to="/" icon={House} label={t('Início')} rail={rail} />
+        <NavLink to="/videos" icon={Clapperboard} label={t('Vídeos')} rail={rail} />
+        <NavLink to="/explorar" icon={Compass} label={t('Explorar')} rail={rail} />
+        <NavLink to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} rail={rail} />
+        <NavLink to="/amigos" icon={UserRoundPlus} label={t('Amigos')} count={count.requests} rail={rail} />
+        <NavLink to="/grupos" icon={UsersRound} label={t('Comunidades')} rail={rail} />
+        <NavLink to="/diretos" icon={Radio} label={t('Diretos')} rail={rail} />
+        <NavLink to="/eventos" icon={CalendarDays} label={t('Eventos')} rail={rail} />
+        <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} rail={rail} />
       </div>
       <div {...stylex.props(s.group)}>
-        <div {...stylex.props(s.label)}>{t('Tu')}</div>
-        <NavLink to={`/perfil/${me.handle}`} icon={UserRound} label={t('Perfil')} />
-        <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} />
-        {me.role !== 'pessoa' && <NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} />}
+        <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('Tu')}</div>
+        <NavLink to={`/perfil/${me.handle}`} icon={UserRound} label={t('Perfil')} rail={rail} />
+        <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} rail={rail} />
+        {me.role !== 'pessoa' && <NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} rail={rail} />}
       </div>
       {joinedGroups.length > 0 && (
         <div {...stylex.props(s.group)}>
-          <div {...stylex.props(s.label)}>{t('As tuas comunidades')}</div>
-          {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} />)}
+          <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('As tuas comunidades')}</div>
+          {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} rail={rail} />)}
         </div>
       )}
-      <div {...stylex.props(s.utility)}>
+      <div {...stylex.props(s.utility, fold && s.utilityFour, rail && s.utilityRail)}>
+        {fold && <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => setPrefs({ rail: !rail })} />}
         <IconButton label={dark ? t('Mudar para tema claro') : t('Mudar para tema escuro')} icon={dark ? Sun : Moon} style={s.utilityItem} onClick={() => setPrefs({ theme: dark ? 'light' : 'dark' })} />
         <Go to="/definicoes" aria-label={t('Definições')} title={t('Definições')} style={[iconLink, s.utilityItem]}><Icon as={Settings} size={21} /></Go>
         <IconButton label={t('Sair')} icon={LogOut} style={s.utilityItem} onClick={onSignOut} />
@@ -195,14 +190,7 @@ function Drawer({ onClose, onSignOut }: { onClose: () => void; onSignOut: () => 
 
 function MobileTab({ to, icon, label, dot }: { to: string; icon: LucideIcon; label: string; dot?: boolean }) {
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
-  return <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={22} style={on && s.lit} />{dot && <span {...stylex.props(s.tabDot)} />}</span>{label}</Go>;
-}
-
-/** Vai para a camada de topo, para se ver também por cima de uma caixa de diálogo aberta. */
-function Toast({ note }: { note: Note }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { ref.current?.showPopover?.(); }, []);
-  return <div ref={ref} popover="manual" {...stylex.props(deckTheme, s.toast)}><span {...stylex.props(s.toastIn)}><span>{note.text}</span>{note.to && <Go to={note.to} onClick={clearToast} style={s.toastAct}>{t('Abrir')}</Go>}{note.action && <button type="button" onClick={() => { note.action!.run(); clearToast(); }} {...stylex.props(s.toastAct)}>{note.action.label}</button>}</span></div>;
+  return <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={22} style={on && s.lit} />{dot && <span data-pulso {...stylex.props(s.tabDot)} />}</span>{label}</Go>;
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
@@ -224,14 +212,15 @@ export function Shell() {
   return <Splash error={error?.message} retry={() => void refetch()} />;
 }
 
+let alive = false;
 function Workspace() {
   const navigate = useNavigate(); useLive(); useUsage(); const { id: meId } = useMe(); useEffect(() => { void flushOutbox(meId); }, [meId]);
   // Atalho "Publicar" do ícone da aplicação, e o que outra aplicação partilha para aqui.
   useEffect(() => { const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
-  const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), note = useToast(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use();
+  const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use();
   const messages = pathname.startsWith('/mensagens'), fixed = messages || pathname.startsWith('/videos') || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname);
-  const dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want));
+  const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want));
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
   useEffect(() => {
@@ -245,6 +234,7 @@ function Workspace() {
     return () => removeEventListener('keydown', onKey);
   }, [navigate]);
   useEffect(() => { const later = setTimeout(() => { void loadComposer().catch(() => {}); void loadDock().catch(() => {}); }, 2500); return () => clearTimeout(later); }, []);
+  useEffect(() => { void import('../ui/life').then((m) => { if (!alive) { alive = true; m.startLife(); } }).catch(() => {}); }, []);
   const badge = count.messages + count.notices;
   useEffect(() => { void (badge ? navigator.setAppBadge?.(badge) : navigator.clearAppBadge?.())?.catch(() => {}); }, [badge]);
 
@@ -252,11 +242,11 @@ function Workspace() {
   return (
     <>
       <a href="#conteudo" {...stylex.props(s.skip)}>{t('Saltar para o conteúdo')}</a>
-      <aside {...stylex.props(deckTheme, s.side)}>
-        <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word)}>{BRAND}</span></Go>
-        <SideNav onSignOut={signOut} />
+      <aside {...stylex.props(deckTheme, s.side, rail && s.railSide)}>
+        <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word, s.fade, rail && s.away)}>{BRAND}</span></Go>
+        <SideNav onSignOut={signOut} rail={rail} fold />
       </aside>
-      <div {...stylex.props(s.main, fixed && s.mainFixed)}>
+      <div {...stylex.props(s.main, fixed && s.mainFixed, rail && s.railMain)}>
         <div {...stylex.props(deckTheme, s.bar)}>
           <div {...stylex.props(s.barIn)}>
             <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark /></Go>
@@ -276,15 +266,15 @@ function Workspace() {
         <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
         <IconButton label={t('Criar publicação')} icon={Plus} size={24} style={s.fab} onClick={() => openComposer()} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} dot={count.messages > 0} />
-        <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Icon as={MenuIcon} size={22} />{count.requests > 0 && <span {...stylex.props(s.tabDot)} />}</span>{t('Menu')}</button>
+        <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Icon as={MenuIcon} size={22} />{count.requests > 0 && <span data-pulso {...stylex.props(s.tabDot)} />}</span>{t('Menu')}</button>
       </nav>
       {menu && <Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {dock && <dock.ChatDock ids={chats} />}
       {editor && composer && <editor.Composer {...composer} />}
       {calls && <calls.Calls />}
-      <Wellbeing /><ModalHost /><AskHost />
-      <div role="status" aria-live="polite">{note && <Toast key={note.key} note={note} />}</div>
-      <Pull off={fixed} />
+      <Wellbeing /><ModalHost />{asks && <asks.AskHost />}
+      <div role="status" aria-live="polite">{toasts && <toasts.Toasts notes={notes} />}</div>
+      {pull && <pull.Pull off={fixed} />}
       <ScrollRestoration />
     </>
   );

@@ -10,7 +10,7 @@ import { passkeyLogin } from '../lib/passkey';
 import { fold } from '../lib/util';
 import { deckTheme } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
-import { AskHost } from '../ui/ask';
+import { AskHost } from '../ui/AskHost';
 import { Avatar, Button, Field } from '../ui/controls';
 import { Row, Stack, Text, Wrong } from '../ui/kit';
 import { ModalHost } from '../ui/modal';

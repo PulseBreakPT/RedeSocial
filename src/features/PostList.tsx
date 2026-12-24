@@ -39,6 +39,6 @@ const Endless = ({ q, empty, end }: { q: ReturnType<typeof usePages>; empty: Rea
 export function Feed({ scope }: { scope: string }) {
   const q = usePages('getFeed', { scope }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), n = waiting.filter((k) => !shown.has(k)).length;
   const refresh = () => { fresh.set([]); void queryClient.resetQueries({ queryKey: ['posts', 'getFeed'] }); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); };
-  return <>{n > 0 && <Button variant="primary" icon={ArrowUp} style={s.fresh} onClick={refresh}>{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} end={t('Estás em dia. Já viste tudo.')} empty={<Empty icon={UsersRound} title={t('Ainda não há nada aqui')}>{t('Junta-te a comunidades ou adiciona amigos para encheres este espaço.')}</Empty>} /></>;
+  return <>{n > 0 && <Button data-pulso variant="primary" icon={ArrowUp} style={s.fresh} onClick={refresh}>{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} end={t('Estás em dia. Já viste tudo.')} empty={<Empty icon={UsersRound} title={t('Ainda não há nada aqui')}>{t('Junta-te a comunidades ou adiciona amigos para encheres este espaço.')}</Empty>} /></>;
 }
 export const Posts = ({ input, empty, end }: { input: Omit<In<'getPosts'>, 'after'>; empty: ReactNode; end?: string }) => <Endless q={usePages('getPosts', input)} empty={empty} end={end} />;

@@ -30,7 +30,7 @@ import { show } from '../ui/modal';
 import { Qr } from '../ui/Qr';
 import { Rich } from '../ui/Rich';
 import { PostSkeleton } from '../ui/Skeleton';
-import { tiltRail } from '../ui/motion';
+import { tiltRail } from '../ui/gesture';
 import { toast } from '../ui/toast';
 
 const s = stylex.create({
@@ -72,12 +72,12 @@ export default function Profile() {
   if (error) return <Page title={t('Perfil')}><Failed error={error} /></Page>;
   if (!who) return <Page title={`@${handle}`}><PostSkeleton /></Page>;
   const mine = who.id === me.id, name = firstName(who.name), url = absolute(`/perfil/${who.handle}`), bond = (kind: In<'setLink'>['kind'], on: boolean, ok: string) => () => link.mutate({ who: who.id, kind, on }, { onSuccess: () => toast(ok) });
-  const list = (what: In<'getLinks'>['what'], label: string, n: number) => <button type="button" onClick={() => show((close) => <Links who={who} what={what} title={label} onClose={close} />)} {...stylex.props(s.countLink)}><span {...stylex.props(s.n)}>{count(n)}</span> {label.toLowerCase()}</button>;
+  const list = (what: In<'getLinks'>['what'], label: string, n: number) => <button type="button" onClick={() => show((close) => <Links who={who} what={what} title={label} onClose={close} />)} {...stylex.props(s.countLink)}><span data-conta {...stylex.props(s.n)}>{count(n)}</span> {label.toLowerCase()}</button>;
   const tabs = [{ id: 'tudo' as const, label: t('Publicações'), icon: LayoutGrid }, { id: 'multimedia' as const, label: t('Multimédia'), icon: Images }, { id: 'videos' as const, label: t('Vídeos'), icon: Video }, { id: 'marcado' as const, label: t('Marcado'), icon: AtSign }, ...(mine ? [{ id: 'rascunhos' as const, label: t('Rascunhos'), icon: FilePenLine }, { id: 'agendadas' as const, label: t('Agendadas'), icon: Clock }, { id: 'arquivo' as const, label: t('Arquivo'), icon: Archive }] : [])];
   return (
     <Page title={who.name} lead={who.hasStory ? <button type="button" aria-label={t('Ver a história de {name}', { name: who.name })} onClick={() => openStoriesOf(who.id)} {...stylex.props(s.ring)}><Avatar who={who} size={92} /></button> : <Avatar who={who} size={92} presence={!mine} />}
       sub={<><span>@{who.handle}<Verified on={who.verified} />{who.pronouns && ` · ${who.pronouns}`}{who.followsMe && !mine && ` · ${t('segue-te')}`}</span><span {...stylex.props(s.counts)}>{list('amigos', t('Amigos'), who.counts.friends)}{list('seguidores', t('Seguidores'), who.counts.followers)}{list('segue', t('A seguir'), who.counts.following)}{!mine && !!who.mutual && list('comum', t('Em comum'), who.mutual)}</span></>}
-      above={who.cover && <div {...stylex.props(s.cover)}><Photo id={who.cover} lazy={false} /></div>}
+      above={who.cover && <div data-capa {...stylex.props(s.cover)}><Photo id={who.cover} lazy={false} /></div>}
       actions={mine ? <><IconButton label={t('Código QR')} icon={QrCode} onClick={() => openQr(url, who.name)} /><Button icon={Pencil} onClick={() => show((close) => <EditProfile me={me} onClose={close} />)}>{t('Editar perfil')}</Button></> : who.blocked ? <Button icon={UserRoundX} onClick={() => block.mutate({ who: who.id, on: false })}>{t('Desbloquear')}</Button> : (
         <>
           <FriendButton who={who} />{who.friendship !== 'amigo' && !who.hidden && <FollowButton who={who} />}{who.canMessage && <Button icon={MessageCircle} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button>}

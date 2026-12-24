@@ -16,7 +16,7 @@ export default function Birthdays() {
   for (const b of data ?? []) if (b.days > 0) { const m = b.date.slice(0, 2), last = months.at(-1); if (last?.[0] === m) last[1].push(b); else months.push([m, [b]]); }
   const title = (m: string) => { const w = new Date(`2024-${m}-15T12:00`).toLocaleDateString(locale, { month: 'long' }); return w[0]!.toUpperCase() + w.slice(1); };
   return (
-    <Page title={t('Aniversários')} sub={t('Só aparece quem escolheu mostrar o dia aos amigos')} actions={<GoButton to="/definicoes/privacidade">{me.settings.aniversario === 'amigos' || me.settings.aniversario === 'proximos' ? t('Quem vê o meu') : t('Mostrar o meu')}</GoButton>}>
+    <Page title={t('Aniversários')} trail={[[t('Amigos'), '/amigos']]} sub={t('Só aparece quem escolheu mostrar o dia aos amigos')} actions={<GoButton to="/definicoes/privacidade">{me.settings.aniversario === 'amigos' || me.settings.aniversario === 'proximos' ? t('Quem vê o meu') : t('Mostrar o meu')}</GoButton>}>
       <Columns side={<Aside />}>
         {error ? <Failed error={error} /> : !data ? <Card><RowsSkeleton /></Card> : <>
           {today.length > 0 && <Card><Pad><Heading>{t('Hoje')}</Heading></Pad><ul>{today.map((b) => <BirthdayRow key={b.person.id} b={b} />)}</ul></Card>}
