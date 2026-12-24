@@ -18,7 +18,7 @@ export interface Settings {
 }
 export interface UserRow {
   id: string; handle: string; name: string; bio: string; work?: string; city?: string; pronouns?: string; links: { label: string; url: string }[];
-  photo?: string; cover?: string; tone: number; kind: AccountKind; verified: boolean; role: Role; at: number; seen: number; birth: string;
+  photo?: string; cover?: string; tone: number; /** Chão de calçada escolhido para a capa. */ floor?: number; kind: AccountKind; verified: boolean; role: Role; at: number; seen: number; birth: string;
   status: 'ativa' | 'desativada' | 'suspensa'; until?: number; settings: Settings; pinned: string[]; noAds?: number; demo?: boolean;
   place?: { lat: number; lng: number; at: number; label?: string };
   /** Frase curta por cima da cara, só para amigos e só durante um dia. */
@@ -95,7 +95,7 @@ export interface MessageRow {
 
 export type GroupRole = 'dono' | 'admin' | 'moderador' | 'membro';
 export interface GroupRow {
-  id: string; name: string; about: string; rules: string[]; topic: string; tone: number; photo?: string; cover?: string; privacy: 'publico' | 'privado' | 'secreto';
+  id: string; name: string; about: string; rules: string[]; topic: string; tone: number; floor?: number; photo?: string; cover?: string; privacy: 'publico' | 'privado' | 'secreto';
   askJoin: boolean; askPost: boolean; at: number; roles: { id: string; name: string; tone: number }[]; crowd: number;
 }
 export interface MemberRow { id: string; group: string; user: string; state: 'membro' | 'pedido' | 'convidado' | 'banido'; role: GroupRole; badge?: string; points: number; at: number; by?: string }
@@ -142,7 +142,7 @@ export interface PayoutRow { id: string; user: string; cents: number; to: string
 // ---------- vistas ----------
 export type Friendship = 'eu' | 'amigo' | 'recebido' | 'enviado' | 'nenhum';
 export interface Person {
-  id: string; handle: string; name: string; photo?: string; tone: number; online: boolean; lastSeen?: number; verified: boolean; kind: AccountKind; work?: string; city?: string; bio: string;
+  id: string; handle: string; name: string; photo?: string; tone: number; floor?: number; online: boolean; lastSeen?: number; verified: boolean; kind: AccountKind; work?: string; city?: string; bio: string;
   friendship: Friendship; following: boolean; followsMe: boolean; close: boolean; mutual?: number; hasStory?: boolean; note?: { text: string; at: number }; /** A conta está em memória. */ memorial?: boolean;
 }
 export interface Me extends Person {
@@ -181,7 +181,7 @@ export interface Chat {
   vanish: number; secret: boolean; admin: boolean; canWrite: boolean; pins: { id: string; text: string }[]; invite?: string; nicks: Record<string, string>; room?: string; members: number; closed: boolean; keys?: Record<string, string>; theme?: ChatTheme; /** Quem escreve aqui pode chamar toda a gente com @todos. */ canAll: boolean;
 }
 export interface Group {
-  id: string; name: string; about: string; rules: string[]; topic: string; tone: number; photo?: string; cover?: string; privacy: GroupRow['privacy']; members: number; joined: boolean; state: MemberRow['state'] | 'fora'; role?: GroupRole; badge?: string; level?: number; points?: number;
+  id: string; name: string; about: string; rules: string[]; topic: string; tone: number; floor?: number; photo?: string; cover?: string; privacy: GroupRow['privacy']; members: number; joined: boolean; state: MemberRow['state'] | 'fora'; role?: GroupRole; badge?: string; level?: number; points?: number;
   askJoin: boolean; askPost: boolean; roles: GroupRow['roles']; friends: Person[]; pending: number; canSee: boolean;
 }
 export interface GroupMember { person: Person; role: GroupRole; badge?: string; level: number; points: number; state: MemberRow['state'] }

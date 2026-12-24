@@ -74,7 +74,7 @@ export function person(x: Ctx, u: T.UserRow | string): T.Person {
   if (!r) return { id: 'apagado', handle: 'apagado', name: 'Conta apagada', tone: 2, online: false, verified: false, kind: 'pessoal', bio: '', friendship: 'nenhum', following: false, followsMe: false, close: false };
   const mine = r.id === x.me, seesOnline = mine || (!r.memorial && r.settings.online && (x.db.users.get(x.me)?.settings.online ?? true) && !blocked(x, r.id, x.me)), on = seesOnline && x.env.online(r.id), pal = !mine && friends(x, x.me, r.id), note = noteOf(x, r);
   return {
-    id: r.id, handle: r.handle, name: r.name, tone: r.tone, verified: r.verified, kind: r.kind, bio: r.bio, online: on, ...(r.photo && { photo: r.photo }), ...(r.work && { work: r.work }), ...(r.city && { city: r.city }), ...(seesOnline && { lastSeen: r.seen }),
+    id: r.id, handle: r.handle, name: r.name, tone: r.tone, verified: r.verified, kind: r.kind, bio: r.bio, online: on, ...(r.floor !== undefined && { floor: r.floor }), ...(r.photo && { photo: r.photo }), ...(r.work && { work: r.work }), ...(r.city && { city: r.city }), ...(seesOnline && { lastSeen: r.seen }),
     friendship: mine ? 'eu' : pal ? 'amigo' : has(x, 'pedido', r.id, x.me) ? 'recebido' : has(x, 'pedido', x.me, r.id) ? 'enviado' : 'nenhum',
     following: has(x, 'segue', x.me, r.id), followsMe: has(x, 'segue', r.id, x.me), close: has(x, 'proximo', x.me, r.id),
     hasStory: x.db.stories.by('author', r.id).some((s) => s.until > x.now && !s.removed && seesStory(x, s)), ...(note && { note }), ...(r.memorial && { memorial: true }),

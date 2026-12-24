@@ -150,7 +150,7 @@ export const people = {
   }),
   deleteList: write('people', obj({ id }), (x, i) => { if (x.db.lists.get(i.id)?.user === x.me) x.db.lists.del(i.id); changed(x, [x.me], 'people'); }),
 
-  updateProfile: write('me', obj({ name: opt(text(60, 2)), handle: opt(text(20)), bio: opt(text(200)), work: opt(text(60)), city: opt(text(60)), pronouns: opt(text(30)), links: opt(list(obj({ label: text(40), url }), 5)), photo: opt(text(200)), cover: opt(text(200)), tone: opt(int(0, 5)), kind: opt(one('pessoal', 'criador', 'empresa')) }), (x, i) => {
+  updateProfile: write('me', obj({ name: opt(text(60, 2)), handle: opt(text(20)), bio: opt(text(200)), work: opt(text(60)), city: opt(text(60)), pronouns: opt(text(30)), links: opt(list(obj({ label: text(40), url }), 5)), photo: opt(text(200)), cover: opt(text(200)), tone: opt(int(0, 5)), floor: opt(int(0, 5)), kind: opt(one('pessoal', 'criador', 'empresa')) }), (x, i) => {
     const u = need(x.db.users.get(x.me)), next: Partial<T.UserRow> = { ...i };
     if (i.handle !== undefined) { next.handle = i.handle.toLowerCase(); handleFree(x, next.handle, x.me); }
     own(x, [i.photo, i.cover].filter((m): m is string => !!m && m !== u.photo && m !== u.cover));

@@ -14,7 +14,7 @@ const staffIds = (x: Ctx, gid: string) => x.db.members.by('group', `membro:${gid
 export function groupView(x: Ctx, g: T.GroupRow): T.Group {
   const m = x.db.members.get(`${g.id}:${x.me}`), inside = m?.state === 'membro', mod = inside && rank(m) >= 1;
   return {
-    id: g.id, name: g.name, about: g.about, rules: g.rules, topic: g.topic, tone: g.tone, privacy: g.privacy, members: g.crowd + x.db.members.count('group', `membro:${g.id}`), joined: inside, state: m?.state ?? 'fora', askJoin: g.askJoin, askPost: g.askPost, roles: g.roles, canSee: canSeeGroup(x, g), ...(g.photo && { photo: g.photo }), ...(g.cover && { cover: g.cover }),
+    id: g.id, name: g.name, about: g.about, rules: g.rules, topic: g.topic, tone: g.tone, privacy: g.privacy, members: g.crowd + x.db.members.count('group', `membro:${g.id}`), joined: inside, state: m?.state ?? 'fora', askJoin: g.askJoin, askPost: g.askPost, roles: g.roles, canSee: canSeeGroup(x, g), ...(g.floor !== undefined && { floor: g.floor }), ...(g.photo && { photo: g.photo }), ...(g.cover && { cover: g.cover }),
     ...(inside && { role: m.role, level: levelOf(m.points), points: m.points, ...(m.badge && { badge: m.badge }) }), friends: friendIds(x, x.me).filter((f) => memberOf(x, g.id, f)).slice(0, 5).map((f) => person(x, f)), pending: mod ? x.db.members.count('group', `pedido:${g.id}`) + x.db.posts.by('group', g.id).filter((p) => p.status === 'pendente' && (!p.chain || x.db.posts.get(p.chain.id)?.status === 'publicado')).length : 0,
   };
 }
@@ -27,7 +27,7 @@ export function eventView(x: Ctx, e: T.EventRow): T.EventView {
 export const seesEvent = (x: Ctx, e: T.EventRow) => e.host === x.me || x.db.rsvps.has(`${e.id}:${x.me}`) || (!blocked(x, x.me, e.host) && active(x, x.db.users.get(e.host)) && (e.group ? !!x.db.groups.get(e.group) && canSeeGroup(x, x.db.groups.get(e.group)!) : e.audience === 'publico' || friends(x, x.me, e.host)));
 const eventRow = (x: Ctx, eid: string) => { const e = need(x.db.events.get(eid), 'Este evento já não existe.'); if (!seesEvent(x, e)) throw new Fault('Este evento não está disponível.', 'nada'); return e; };
 
-const GROUP = { name: text(60, 3), about: text(500), topic: text(30), privacy: one('publico', 'privado', 'secreto'), rules: list(text(200, 1), 12), askJoin: bool, askPost: bool, tone: int(0, 5), photo: opt(text(200)), cover: opt(text(200)) };
+const GROUP = { name: text(60, 3), about: text(500), topic: text(30), privacy: one('publico', 'privado', 'secreto'), rules: list(text(200, 1), 12), askJoin: bool, askPost: bool, tone: int(0, 5), floor: opt(int(0, 5)), photo: opt(text(200)), cover: opt(text(200)) };
 const EVENT = { name: text(80, 3), about: text(1500), at: int(0, 9e15), until: opt(int(0, 9e15)), place: text(120), url: opt(url), audience: one('publico', 'amigos', 'grupo'), group: opt(id), tone: int(0, 5) };
 
 export const groups = {

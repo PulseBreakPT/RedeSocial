@@ -1,12 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { BRAND } from '../brand';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
 import { Go, Icon, PAPERS } from '../ui/controls';
+import { floor } from '../ui/floor';
 import { Photo } from '../ui/media';
 import { useGlide } from '../ui/motion';
 import { Rich } from '../ui/Rich';
@@ -15,12 +17,12 @@ const PAD = { default: 40, [bp.phone]: 16 } as const;
 const curve = { content: '""', position: 'absolute', bottom: 0, width: 10, height: 10 } as const;
 
 const s = stylex.create({
-  frame: { flexShrink: 0, backgroundColor: c.deck, color: '#ffffff' },
+  frame: { flexShrink: 0, backgroundColor: c.deck, backgroundImage: 'radial-gradient(58% 76% at 90% 78%, color-mix(in srgb, var(--ceu, #ffffff) 14%, transparent), transparent)', color: '#ffffff' },
   frameOff: { display: { default: 'block', [bp.compact]: 'none' } },
   head: { width: '100%', maxWidth: 1260, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 14, [bp.phone]: 6 }, paddingBottom: 22 },
   headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginTop: 18, marginRight: { default: 0, [bp.phone]: -10 } },
-  // No telemóvel o início abre logo nas histórias: o título fica só para quem ouve a página.
-  lean: { position: { default: 'static', [bp.phone]: 'absolute' }, width: { default: 'auto', [bp.phone]: 1 }, height: { default: 'auto', [bp.phone]: 1 }, overflow: { default: 'visible', [bp.phone]: 'hidden' }, clipPath: { default: 'none', [bp.phone]: 'inset(50%)' } },
+  // O início cumprimenta em voz mais baixa no telemóvel, para as histórias subirem.
+  lean: { minHeight: { default: 52, [bp.phone]: 0 } }, leanH1: { fontSize: { default: 50, [bp.compact]: 40, [bp.phone]: 27 } },
   top: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 52, flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' } },
   // Com avatar (perfis e grupos), em ecrã estreito os botões passam para baixo do nome.
   topLead: { rowGap: 14 },
@@ -67,25 +69,28 @@ export interface Tab<T extends string> { id: T; label: string; icon?: LucideIcon
 interface PageProps<T extends string> {
   title: string; /** O que se lê no topo, se não for o nome da página: a parte forte e a parte calma. */ say?: [string, string]; /** Caminho até aqui, do mais geral para o mais próximo. */ trail?: [string, string][]; sub?: ReactNode; lead?: ReactNode; /** Capa larga no topo, com `lead` por cima dela. */ cover?: ReactNode; square?: boolean; actions?: ReactNode; above?: ReactNode; children: ReactNode; style?: StyleXStyles;
   tabs?: Tab<T>[]; tab?: T; onTab?: (id: T) => void;
-  /** No telemóvel começa logo no que vem em `above`. */ lean?: boolean; /** À direita dos separadores. */ tabEnd?: ReactNode;
+  /** No telemóvel o título é mais pequeno, para o que vem em `above` subir. */ lean?: boolean; /** À direita dos separadores. */ tabEnd?: ReactNode;
   /** Em ecrãs pequenos esconde o título, para o conteúdo ocupar tudo (uma conversa aberta). */
   hideHead?: boolean;
 }
 
 /** Sem fotografia, é a frase da pessoa ou da comunidade que faz de imagem. */
-export const Cover = ({ photo, say, tone, children }: { photo?: string | undefined; say?: string | undefined; tone: number; children?: ReactNode }) => <div {...(!photo && { 'data-mar': 'capa' })} {...stylex.props(s.cover, !photo && PAPERS[tone])}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : say ? <p {...stylex.props(s.coverSay, say.length > 90 && s.coverLong)}><Rich text={say} /></p> : children}</div>;
+export const Cover = ({ photo, say, tone, ground, children }: { photo?: string | undefined; say?: string | undefined; tone: number; ground: number; children?: ReactNode }) => <div {...(!photo && { 'data-mar': 'capa', style: floor(ground, 1.6) })} {...stylex.props(s.cover, !photo && PAPERS[tone])}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : say ? <p {...stylex.props(s.coverSay, say.length > 90 && s.coverLong)}><Rich text={say} /></p> : children}</div>;
+/** Cada zona do largo tem o seu chão; as outras ficam com o mar largo. */
+const GROUND: Record<string, number> = { explorar: 1, amigos: 2, grupos: 3, eventos: 4, mensagens: 5 };
 /** Página: título e separadores na moldura de grafite, trabalho na folha clara encostada a ela. */
 export function Page<T extends string = string>({ title, say, trail, sub, lead, cover, square, actions, above, children, tabs, tab, onTab, tabEnd, style, lean, hideHead }: PageProps<T>) {
+  const at = useLocation().pathname.split('/')[1] ?? '';
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
     <>
-      <header data-mar={cover ? 'nao' : ''} {...stylex.props(s.frame, hideHead && s.frameOff)}>
+      <header data-mar={cover ? 'nao' : ''} style={cover ? undefined : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(deckTheme, s.head, tabs && s.headTabs)}>
           {cover}
           <div {...stylex.props(s.top, !!lead && s.topLead, !!cover && s.coverTop, lean && s.lean)}>
             <div {...stylex.props(s.title, !!lead && s.titleLead, !!cover && s.coverTitle)}>
               {lead && <span data-lead style={{ viewTransitionName: 'cara', display: 'block', flexShrink: 0 }} {...stylex.props(!!cover && [s.coverLead, square ? s.square : s.round])}>{lead}</span>}
-              <div {...stylex.props(!!cover && s.coverText)}>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={s.crumbLink}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></> : title}</h1>{sub && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
+              <div {...stylex.props(!!cover && s.coverText)}>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={s.crumbLink}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1, lean && s.leanH1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></> : title}</h1>{sub && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
             </div>
             {actions && <div {...stylex.props(s.actions, !!cover && s.coverActions)}>{actions}</div>}
           </div>

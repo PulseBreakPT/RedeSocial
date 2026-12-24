@@ -36,13 +36,15 @@
 @property --volta { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes volta { to { --volta: 360deg; } }
 
-/* Assinatura: as ondas da calçada do Rossio, o "mar largo", pintadas com a cor do texto. --luz diz onde bate a luz e --onda o tamanho. */
-[data-mar] { position: relative; isolation: isolate; }
-[data-mar='capa'] { --mar: .085; --onda: 252px 84px; --luz: linear-gradient(to left, #000 20%, transparent 84%); }
+/* Assinatura: o chão de calçada, pintado com a cor do texto ou com a luz da hora. --chao e --onda vêm de ui/floor.ts; --luz diz onde bate a luz. */
+@layer reset { [data-mar] { position: relative; isolation: isolate; } }
 [data-mar]::before {
-  content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; background: currentColor; opacity: var(--mar, .06);
-  mask: var(--luz, radial-gradient(64% 92% at 90% 58%, #000 12%, transparent)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='44'%3E%3Cpath d='M-66 22c16 22 50 22 66 0s50-22 66 0 50 22 66 0 50-22 66 0' fill='none' stroke='%23000' stroke-width='21'/%3E%3C/svg%3E") 0 0 / var(--onda, 132px 44px); mask-composite: intersect;
+  content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; background: var(--tinta, currentColor); opacity: var(--mar, .07);
+  mask: var(--luz, radial-gradient(66% 78% at 90% 80%, #000 14%, transparent)), var(--chao) 0 0 / var(--onda); mask-composite: intersect;
 }
+[data-mar='capa'] { --mar: .1; --luz: linear-gradient(to left, #000 20%, transparent 90%); }
+[data-mar='pedra'] { --mar: .15; --luz: linear-gradient(#000, #000); }
+[data-mar='vazio'] { --mar: .13; --luz: radial-gradient(260px 100px at 50% 84px, #000 10%, transparent); }
 [data-mar='nao']::before { content: none; }
 
 /* Transições entre páginas: a folha desliza, a moldura fica quieta. */
@@ -65,6 +67,6 @@ html[data-sublinhado='1'] a { text-decoration-line: underline !important; }
 html[data-calmo='1'] *, html[data-calmo='1'] *::before, html[data-calmo='1'] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

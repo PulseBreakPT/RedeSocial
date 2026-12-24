@@ -7,7 +7,7 @@ import { queryClient, usePages } from '../api/queries';
 import { t } from '../lib/i18n';
 import { calm, plural } from '../lib/util';
 import { fresh } from '../layout/live';
-import { bp, c } from '../theme/tokens.stylex';
+import { bp, c, font } from '../theme/tokens.stylex';
 import { Button, Card, Empty } from '../ui/controls';
 import { Faces } from '../ui/Faces';
 import { PostSkeleton } from '../ui/Skeleton';
@@ -16,7 +16,7 @@ import { PostCard } from './PostCard';
 
 const s = stylex.create({
   columns: { display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1fr) 348px', [bp.medium]: 'minmax(0, 1fr)' }, alignItems: 'start', flexGrow: 1 },
-  feed: { display: 'grid', width: '100%' }, single: { maxWidth: 780 }, none: { borderTopWidth: { default: 0, ':first-child': 0 } }, side: { paddingBlock: 10, paddingLeft: 8, display: { default: 'block', [bp.medium]: 'none' } }, end: { paddingBlock: 20, textAlign: 'center', color: c.muted, fontSize: 14 },
+  feed: { display: 'grid', width: '100%' }, single: { maxWidth: 780 }, none: { borderTopWidth: { default: 0, ':first-child': 0 } }, side: { paddingBlock: 10, paddingLeft: 8, display: { default: 'block', [bp.medium]: 'none' } }, end: { paddingBlock: 56, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 }, endBig: { display: 'block', marginBottom: 4, color: c.ink, fontFamily: font.big, fontSize: 21, fontWeight: 750, letterSpacing: '-.035em' },
   fresh: { position: 'sticky', zIndex: 6, top: 76, justifySelf: 'center', boxShadow: c.float, borderRadius: 22 },
 });
 /** Duas colunas em ecrã largo; só o feed nos outros. */
@@ -35,14 +35,14 @@ export function useMore(q: { hasNextPage: boolean; isFetchingNextPage: boolean; 
   useEffect(() => { const el = mark.current; if (!el || !hasNextPage || isFetchingNextPage) return; const eye = new IntersectionObserver(([e]) => { if (e?.isIntersecting) void fetchNextPage(); }, { rootMargin: margin }); eye.observe(el); return () => eye.disconnect(); }, [hasNextPage, isFetchingNextPage, fetchNextPage, n, margin]);
   return mark;
 }
-const Endless = ({ q, empty, end, extra, draw }: { q: ReturnType<typeof usePages>; empty: ReactNode; end?: string; extra?: ReactNode; draw?: Draw }) => {
+const Endless = ({ q, empty, end, extra, draw }: { q: ReturnType<typeof usePages>; empty: ReactNode; end?: ReactNode; extra?: ReactNode; draw?: Draw }) => {
   const posts = q.data?.pages.flatMap((p) => p.items), seen = new Set<string>(), list = posts?.filter((p) => { const k = p.ad ? `ad${p.id}` : p.id; return !seen.has(k) && seen.add(k); }), mark = useMore(q, posts?.length);
   if (q.error && !posts) return <Failed error={q.error} retry={() => void q.refetch()} />;
-  return <>{draw && list?.length ? draw(list) : <PostList posts={list} empty={empty} extra={extra} />}<div ref={mark}>{q.isFetchingNextPage && <PostSkeleton count={1} />}</div>{!!list?.length && !q.hasNextPage && end && <p {...stylex.props(s.end)}>{end}</p>}</>;
+  return <>{draw && list?.length ? draw(list) : <PostList posts={list} empty={empty} extra={extra} />}<div ref={mark}>{q.isFetchingNextPage && <PostSkeleton count={1} />}</div>{!!list?.length && !q.hasNextPage && end && <p data-mar="vazio" {...stylex.props(s.end)}>{end}</p>}</>;
 };
 export function Feed({ scope }: { scope: string }) {
   const q = usePages('getFeed', { scope }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), news = waiting.filter((k) => !shown.has(k.post)), n = news.length, by = [...new Map(news.map((k) => [k.who.id, k.who])).values()].reverse();
   const refresh = () => { fresh.set([]); void queryClient.resetQueries({ queryKey: ['posts', 'getFeed'] }); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); };
-  return <>{n > 0 && <Button data-pulso variant="primary" icon={ArrowUp} style={s.fresh} onClick={refresh}><Faces who={by} size={26} on="solid" />{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} extra={(scope === 'paraTi' || scope === 'amigos') && <Suggestions />} end={t('Estás em dia. Já viste tudo.')} empty={<Empty icon={UsersRound} title={t('Ainda não há nada aqui')}>{t('Junta-te a comunidades ou adiciona amigos para encheres este espaço.')}</Empty>} /></>;
+  return <>{n > 0 && <Button data-pulso variant="primary" icon={ArrowUp} style={s.fresh} onClick={refresh}><Faces who={by} size={26} on="solid" />{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} extra={(scope === 'paraTi' || scope === 'amigos') && <Suggestions />} end={<><strong {...stylex.props(s.endBig)}>{t('Já deste a volta ao largo.')}</strong>{t('Está tudo visto. Vai apanhar ar, que isto não foge.')}</>} empty={<Empty icon={UsersRound} title={t('O largo ainda está vazio')}>{t('Adiciona amigos ou junta-te a uma comunidade, e isto ganha vida.')}</Empty>} /></>;
 }
 export const Posts = ({ input, ...rest }: { input: Omit<In<'getPosts'>, 'after'>; empty: ReactNode; end?: string; draw?: Draw }) => <Endless q={usePages('getPosts', input)} {...rest} />;
