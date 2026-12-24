@@ -33,14 +33,14 @@ export const onTop = (hex: string) => (0.2126 * lin(part(hex, 0)) + 0.7152 * lin
 
 /** Letra, cor e fundo de um texto. O tamanho vem da peça onde está. */
 export function textLook(k: Pick<Sticker, 'font' | 'color' | 'back' | 'align'>): { box: CSSProperties; ink: CSSProperties } {
-  const f = FONTS[k.font ?? 0] ?? FONTS[0]!, color = k.color ?? '#ffffff', back = k.back ?? 0, tone = back === 1 ? onTop(color) : color;
+  const f = FONTS[k.font ?? 0] ?? FONTS[0]!, color = k.color ?? '#ffffff', back = k.back ?? 0, tone = back === 1 ? onTop(color) : color, edge = onTop(color) === '#ffffff' ? '#ffffff' : '#1f1b1c';
   return {
-    box: { fontFamily: `'${f.family}', Manrope, system-ui, sans-serif`, fontWeight: f.weight, lineHeight: 1.22, textAlign: k.align === 'esquerda' ? 'left' : k.align === 'direita' ? 'right' : 'center', ...f.look, ...(back && { lineHeight: 1.42 }) },
-    ink: { color: f.glow && !back ? '#ffffff' : tone, ...(back === 1 && { backgroundColor: color }), ...(back === 2 && { backgroundColor: onTop(color) === '#ffffff' ? '#ffffffa6' : '#1f1b1c94' }), ...(!back && { textShadow: f.glow ? `0 0 .1em ${color}, 0 0 .3em ${color}, 0 0 .7em ${color}` : onTop(color) === '#ffffff' ? '0 0 .5em #ffffff73' : '0 .02em .08em #1311124d, 0 .04em .55em #13111280' }) },
+    box: { fontFamily: `'${f.family}', Manrope, system-ui, sans-serif`, fontWeight: f.weight, lineHeight: 1.22, textAlign: k.align === 'esquerda' ? 'left' : k.align === 'direita' ? 'right' : 'center', ...f.look, ...(back && back < 3 && { lineHeight: 1.42 }) },
+    ink: { color: f.glow && !back ? '#ffffff' : tone, ...(back === 1 && { backgroundColor: color }), ...(back === 2 && { backgroundColor: onTop(color) === '#ffffff' ? '#ffffffa6' : '#1f1b1c94' }), ...(back === 3 && { WebkitTextStroke: `.16em ${edge}`, paintOrder: 'stroke fill', strokeLinejoin: 'round', letterSpacing: '.01em', wordSpacing: '.14em' }), ...(!back && { textShadow: f.glow ? `0 0 .1em ${color}, 0 0 .3em ${color}, 0 0 .7em ${color}` : onTop(color) === '#ffffff' ? '0 0 .5em #ffffff73' : '0 .02em .08em #1311124d, 0 .04em .55em #13111280' }) },
   };
 }
 /** Quantos estilos cada autocolante tem. Um toque passa ao seguinte. */
-export const SKINS: Partial<Record<StickerKind, number>> = { link: 4, mencao: 4, local: 4, tema: 4, hora: 4, musica: 3, foto: 5, sondagem: 3, quiz: 3, pergunta: 3, escala: 3, contagem: 3, junta: 3, resposta: 3 };
+export const SKINS: Partial<Record<StickerKind, number>> = { link: 4, mencao: 4, local: 4, tema: 4, hora: 4, tempo: 4, musica: 3, foto: 5, sondagem: 3, quiz: 3, pergunta: 3, escala: 3, contagem: 3, junta: 3, resposta: 3 };
 
 /** As histórias antigas só guardavam a altura do autocolante. */
 export const placeOf = (k: Pick<Sticker, 'x' | 'y' | 'size' | 'turn'>): CSSProperties => (k.x === undefined ? { left: '50%', top: `${14 + k.y * 58}%`, transform: 'translate(-50%, 0)' } : { left: `${k.x * 100}%`, top: `${k.y * 100}%`, transform: `translate(-50%, -50%) rotate(${k.turn ?? 0}deg) scale(${k.size ?? 1})` });

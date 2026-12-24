@@ -1,7 +1,7 @@
 import { allows, as, ban, changed, friendIds, has, limit, muted, need, notify, own, person, read, seesStory, write, type Ctx } from './ctx';
 import { bool, color, Fault, id, int, list, none, num, obj, one, opt, text, url, type Infer } from './schema';
 import { clip, DAY, mentions, newId } from './text';
-import { PENS, REACTIONS, STICKERS } from './types';
+import { PENS, REACTIONS, STICKERS, WORD_STYLES } from './types';
 import type * as T from './types';
 
 export const mediaShape = {
@@ -18,18 +18,18 @@ export function useMedia(x: Ctx, m: Infer<typeof mediaShape>): T.MediaUse {
 const mine = (x: Ctx, sid: string) => { const s = need(x.db.stories.get(sid), 'Esta história já não existe.'); if (s.author !== x.me) ban('Esta história não é tua.'); return s; };
 const seen = (x: Ctx, s: T.StoryRow) => { const s2 = need(x.db.stories.get(s.id)); if (!seesStory(x, s2)) ban('Esta história não está disponível.'); return s2; };
 
-const gif = obj({ lines: list(text(40, 1), 4, 1), tone: int(0, 5), style: one('corte', 'subida', 'eco') }), place = num(-1, 2), EDIT = 15 * 6e4;
+const gif = obj({ lines: list(text(40, 1), 4, 1), tone: int(0, 5), style: one(...WORD_STYLES) }), place = num(-1, 2), EDIT = 15 * 6e4;
 const STORY = {
-  text: text(280), tone: int(0, 5), media: opt(mediaIn), music: opt(text(30)), audience: one('publico', 'amigos', 'proximos'), once: opt(bool), ai: opt(bool),
+  text: text(280), tone: int(0, 5), media: opt(mediaIn), music: opt(text(30)), audience: one('publico', 'amigos', 'proximos'), once: opt(bool), ai: opt(bool), but: opt(list(id, 100)),
   frame: opt(obj({ x: place, y: place, size: num(0.1, 10), turn: num(-360, 360), flip: opt(bool) })), back: opt(list(color, 2, 2)), ink: opt(list(obj({ pen: one(...PENS), color, w: num(1, 400), p: list(int(-2000, 4000), 1200) }), 150)),
   stickers: list(obj({
     id: opt(id), kind: one(...STICKERS), text: text(280), options: opt(list(text(30, 1), 4, 2)), at: opt(int(0, 9e15)), url: opt(url), y: place, x: opt(place), size: opt(num(0.1, 12)), turn: opt(num(-360, 360)), skin: opt(int(0, 12)), right: opt(int(0, 3)), emoji: opt(text(16, 1)), note: opt(text(120)), gif: opt(gif), media: opt(mediaIn), chain: opt(id),
-    font: opt(int(0, 12)), color: opt(color), back: opt(int(0, 2)), align: opt(one('esquerda', 'centro', 'direita')), move: opt(int(0, 6)),
+    font: opt(int(0, 12)), color: opt(color), back: opt(int(0, 3)), align: opt(one('esquerda', 'centro', 'direita')), move: opt(int(0, 6)),
   }), 24),
 };
 type NewStory = Infer<typeof STORY>;
 /** O que uma história tem de ter, seja nova ou editada. */
-function compose(x: Ctx, i: NewStory, old?: T.StoryRow): Pick<T.StoryRow, 'text' | 'tone' | 'stickers' | 'audience' | 'media' | 'music' | 'frame' | 'back' | 'ink' | 'once' | 'ai'> {
+function compose(x: Ctx, i: NewStory, old?: T.StoryRow): Pick<T.StoryRow, 'text' | 'tone' | 'stickers' | 'audience' | 'media' | 'music' | 'frame' | 'back' | 'ink' | 'once' | 'ai' | 'but'> {
   if (!i.text && !i.media && !i.stickers.length && !i.ink?.length) throw new Fault('Escreve alguma coisa ou escolhe uma fotografia ou vídeo.');
   if ((i.ink ?? []).reduce((n, k) => n + k.p.length, 0) > 40_000) throw new Fault('O desenho tem demasiados traços.');
   if (i.stickers.filter((k) => k.kind === 'junta').length > 1) throw new Fault('Só cabe um «Junta o teu» em cada história.');
@@ -42,7 +42,7 @@ function compose(x: Ctx, i: NewStory, old?: T.StoryRow): Pick<T.StoryRow, 'text'
     const root = k.kind === 'junta' ? (chain && (chain === was?.chain || x.db.stories.by('chain', chain).some((o) => seesStory(x, o))) ? chain : fresh) : undefined;
     return { ...k, id: fresh, ...(media && k.kind === 'foto' && { media: useMedia(x, media) }), ...(root && { chain: root }) } as T.Sticker;
   });
-  return { text: i.text, tone: i.tone, audience: i.audience, stickers, ...(i.media && { media: useMedia(x, i.media), ...(i.frame && { frame: i.frame as T.Frame }), ...(i.back && { back: i.back }) }), ...(i.ink?.length && { ink: i.ink }), ...(i.music && { music: i.music }), ...(i.once && { once: true }), ...(i.ai && { ai: true }) };
+  return { text: i.text, tone: i.tone, audience: i.audience, stickers, ...(i.media && { media: useMedia(x, i.media), ...(i.frame && { frame: i.frame as T.Frame }), ...(i.back && { back: i.back }) }), ...(i.ink?.length && { ink: i.ink }), ...(i.music && { music: i.music }), ...(i.once && { once: true }), ...(i.ai && { ai: true }), ...(i.but?.length && { but: [...new Set(i.but)].filter((u) => u !== x.me && x.db.users.has(u)) }) };
 }
 const files = (s: Pick<T.StoryRow, 'media' | 'stickers'>) => [s.media?.id, ...s.stickers.map((k) => k.media?.id)].filter((k) => k !== undefined);
 const drop = (x: Ctx, ids: string[]) => { if (!ids.length) return; ids.forEach((k) => x.db.media.del(k)); x.env.dropMedia(ids); };
@@ -64,7 +64,7 @@ function tally(k: T.Sticker, all: T.StoryViewRow[]): Record<string, number> | un
 export function storyView(x: Ctx, s: T.StoryRow): T.Story {
   const v = x.db.storyViews.get(`${s.id}:${x.me}`), all = x.db.storyViews.by('story', s.id), own = s.author === x.me;
   return {
-    id: s.id, at: s.at, until: s.until, text: s.text, tone: s.tone, audience: s.audience, once: !!s.once, seen: own || !!v, ai: !!s.ai, ...(s.edited && { edited: true }), ...(s.media && { media: s.media }), ...(s.frame && { frame: s.frame }), ...(s.back && { back: s.back }), ...(s.ink && { ink: s.ink }), ...(s.music && { music: s.music }), ...(v?.reaction && { mine: v.reaction }), ...(own && { views: all.length, ...(x.now - s.at < EDIT && { fresh: true }) }),
+    id: s.id, at: s.at, until: s.until, text: s.text, tone: s.tone, audience: s.audience, once: !!s.once, seen: own || !!v, ai: !!s.ai, ...(s.edited && { edited: true }), ...(s.media && { media: s.media }), ...(s.frame && { frame: s.frame }), ...(s.back && { back: s.back }), ...(s.ink && { ink: s.ink }), ...(s.music && { music: s.music }), ...(v?.reaction && { mine: v.reaction }), ...(own && { views: all.length, ...(s.but?.length && { but: s.but.filter((u) => x.db.users.has(u)).map((u) => person(x, u)) }), ...(x.now - s.at < EDIT && { fresh: true }) }),
     stickers: s.stickers.map((k) => { const ans = v?.answers[k.id], open = own || (ans !== undefined && k.kind !== 'pergunta' && k.kind !== 'contagem'), sum = open && tally(k, all), { right, ...shown } = k, links = k.chain ? [...new Set(x.db.stories.by('chain', k.chain).filter((o) => live(x, o)).map((o) => o.author))] : [];
       return { ...shown, ...(open && right !== undefined && { right }), ...(ans !== undefined && { mine: ans }), ...(sum && { tally: sum }), ...(k.chain && { joined: links.length, faces: links.slice(-3).map((u) => person(x, u)) }) }; }),
   };
@@ -87,6 +87,12 @@ export const stories = {
     const by = new Map<string, T.StoryRow[]>(); for (const s of x.db.stories.by('chain', i.chain).filter((o) => live(x, o) && !(o.once && o.author !== x.me)).sort((a, b) => a.at - b.at)) by.set(s.author, [...by.get(s.author) ?? [], s]);
     return [...by].map(([u, list]): T.Reel => ({ author: person(x, u), stories: list.map((s) => storyView(x, s)), seen: false, close: false })).reverse();
   }),
+  /** As correntes «Junta o teu» que estão a acontecer entre as pessoas de quem se veem histórias. */
+  getChains: read('reels', none, (x) => {
+    const by = new Map<string, { text: string; at: number; who: Set<string> }>();
+    for (const s of x.db.stories.all()) if (live(x, s) && !s.once && !muted(x, s.author)) for (const k of s.stickers) if (k.kind === 'junta' && k.chain) { const c = by.get(k.chain) ?? { text: k.text, at: 0, who: new Set<string>() }; c.who.add(s.author); c.at = Math.max(c.at, s.at); by.set(k.chain, c); }
+    return [...by].sort(([, a], [, b]) => b.who.size - a.who.size || b.at - a.at).slice(0, 10).map(([chain, c]) => ({ chain, text: c.text, n: c.who.size, mine: c.who.has(x.me), faces: [...c.who].filter((u) => u !== x.me).slice(-3).map((u) => person(x, u)) }));
+  }),
   addStory: write('reels', obj(STORY), (x, i) => {
     limit(x, 'historia', 30, 36e5);
     const s = x.db.stories.put({ id: newId('s'), author: x.me, at: x.now, until: x.now + DAY, ...compose(x, i) });
@@ -100,7 +106,7 @@ export const stories = {
   }),
   deleteStory: write('reels', obj({ id }), (x, i) => {
     const s = mine(x, i.id); x.db.storyViews.by('story', s.id).forEach((v) => x.db.storyViews.del(v.id)); x.db.stories.del(s.id);
-    for (const h of x.db.highlights.by('user', x.me)) if (h.stories.includes(s.id)) { const left = h.stories.filter((k) => k !== s.id); if (left.length) x.db.highlights.patch(h.id, { stories: left }); else x.db.highlights.del(h.id); }
+    for (const h of x.db.highlights.by('user', x.me)) if (h.stories.includes(s.id)) { const left = h.stories.filter((k) => k !== s.id); if (left.length) x.db.highlights.patch(h.id, { stories: left, ...(h.cover === s.id && { cover: left[0]! }) }); else x.db.highlights.del(h.id); }
     drop(x, files(s)); changed(x, near(x), 'reels', 'people');
   }),
   viewStory: write('reels', obj({ id }), (x, i) => { const s = seen(x, { id: i.id } as T.StoryRow); if (s.author === x.me || x.db.storyViews.has(`${s.id}:${x.me}`)) return; x.db.storyViews.put({ id: `${s.id}:${x.me}`, story: s.id, user: x.me, at: x.now, answers: {} }); changed(x, [s.author], 'reels'); }),
@@ -117,8 +123,8 @@ export const stories = {
   }),
   getStoryViews: read('reels', obj({ id }), (x, i) => { const s = mine(x, i.id); return x.db.storyViews.by('story', s.id).sort((a, b) => b.at - a.at).map((v) => ({ person: person(x, v.user), at: v.at, reaction: v.reaction, answers: s.stickers.filter((k) => v.answers[k.id] !== undefined && v.answers[k.id] !== 'nao').map((k) => ({ q: k.text, a: k.kind === 'escala' ? `${v.answers[k.id]}%` : k.kind === 'contagem' ? 'quer ser lembrado' : v.answers[k.id]!, kind: k.kind })) })); }),
   getStoryArchive: read('reels', none, (x) => x.db.stories.by('author', x.me).sort((a, b) => b.at - a.at).slice(0, 300).map((s) => storyView(x, s))),
-  getHighlight: read('people', obj({ id }), (x, i) => { const h = need(x.db.highlights.get(i.id)), s0 = x.db.stories.get(h.stories[0]); if (h.user !== x.me && s0 && !seesStory(x, s0)) ban('Este destaque não está disponível.'); return { id: h.id, name: h.name, author: person(x, h.user), stories: h.stories.map((k) => x.db.stories.get(k)).filter((s): s is T.StoryRow => !!s && !s.removed && seesStory(x, s)).map((s) => storyView(x, s)) }; }),
-  saveHighlight: write('people', obj({ id: opt(id), name: text(30, 1), stories: list(id, 100, 1) }), (x, i) => { i.stories.forEach((k) => mine(x, k)); const old = x.db.highlights.get(i.id); if (old && old.user !== x.me) ban('Este destaque não é teu.'); x.db.highlights.put({ id: old?.id ?? newId('h'), user: x.me, name: i.name, stories: i.stories, at: old?.at ?? x.now }); changed(x, [x.me], 'people'); }),
+  getHighlight: read('people', obj({ id }), (x, i) => { const h = need(x.db.highlights.get(i.id)), s0 = x.db.stories.get(h.stories[0]); if (h.user !== x.me && s0 && !seesStory(x, s0)) ban('Este destaque não está disponível.'); return { id: h.id, name: h.name, author: person(x, h.user), ...(h.cover && { cover: h.cover }), stories: h.stories.map((k) => x.db.stories.get(k)).filter((s): s is T.StoryRow => !!s && !s.removed && seesStory(x, s)).map((s) => storyView(x, s)) }; }),
+  saveHighlight: write('people', obj({ id: opt(id), name: text(30, 1), stories: list(id, 100, 1), cover: opt(id) }), (x, i) => { i.stories.forEach((k) => mine(x, k)); const old = x.db.highlights.get(i.id); if (old && old.user !== x.me) ban('Este destaque não é teu.'); x.db.highlights.put({ id: old?.id ?? newId('h'), user: x.me, name: i.name, stories: i.stories, at: old?.at ?? x.now, ...(i.cover && i.stories.includes(i.cover) && { cover: i.cover }) }); changed(x, [x.me], 'people'); }),
   deleteHighlight: write('people', obj({ id }), (x, i) => { if (x.db.highlights.get(i.id)?.user === x.me) x.db.highlights.del(i.id); changed(x, [x.me], 'people'); }),
 };
 /** Quem carregou em «Lembrar-me» recebe um aviso quando a contagem chega ao fim. */

@@ -90,7 +90,7 @@ const RANK: Record<T.GroupRole, number> = { dono: 3, admin: 2, moderador: 1, mem
 export const rank = (m?: T.MemberRow) => (m ? RANK[m.role] : -1);
 export const canSeeGroup = (x: Ctx, g: T.GroupRow) => g.privacy === 'publico' || !!memberOf(x, g.id) || isStaff(x);
 export const subscribed = (x: Ctx, creator: string) => x.db.subs.by('user', x.me).some((s) => s.creator === creator && s.until > x.now);
-export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? !x.db.users.get(s.author)!.settings.privado || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : has(x, 'proximo', s.author, x.me)));
+export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && !s.but?.includes(x.me) && !has(x, 'oculta', s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? !x.db.users.get(s.author)!.settings.privado || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : has(x, 'proximo', s.author, x.me)));
 
 export function seesPost(x: Ctx, p: T.PostRow): boolean {
   if (p.author === x.me || p.co.includes(x.me)) return p.status !== 'removido';

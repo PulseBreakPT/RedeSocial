@@ -6,6 +6,7 @@ import { useGet } from '../api/queries';
 import { Mosaic } from '../features/Mosaic';
 import { Aside } from '../features/people';
 import { Columns, Failed } from '../features/PostList';
+import { SoundList } from '../features/Sounds';
 import { openComposer } from '../layout/composer-state';
 import { Page } from '../layout/Page';
 import { setMuted, TRACKS, useTrack } from '../lib/audio';
@@ -29,7 +30,8 @@ export default function SoundPage() {
       actions={data && data.from.canDuet && <Button variant="primary" icon={Music} onClick={() => openComposer('frases', { sound: data.from })}>{t('Usar este som')}</Button>}>
       <Columns side={<Aside />}>{!data || !so ? <PostSkeleton count={1} /> : <>{!so.music && so.media && <Follow m={so.media} on={on} />}
         <Card><Pad><Heading>{t('O original')}</Heading></Pad><Mosaic posts={[data.from]} to={(p) => `/videos?v=${p.id}`} /></Card>
-        <Card><Pad><Heading>{t('Quem o usou')}</Heading></Pad>{data.items.length ? <Mosaic posts={data.items} to={(p) => `/videos?v=${p.id}`} /> : <Empty icon={Clapperboard} title={t('Ainda ninguém o usou')}>{data.from.canDuet ? t('Podes ser a primeira pessoa.') : t('Quem fez este vídeo não deixa que o usem.')}</Empty>}</Card></>}</Columns>
+        <Card><Pad><Heading>{t('Quem o usou')}</Heading></Pad>{data.items.length ? <Mosaic posts={data.items} to={(p) => `/videos?v=${p.id}`} /> : <Empty icon={Clapperboard} title={t('Ainda ninguém o usou')}>{data.from.canDuet ? t('Podes ser a primeira pessoa.') : t('Quem fez este vídeo não deixa que o usem.')}</Empty>}</Card>
+        <Card><Pad><Heading>{t('Outros sons')}</Heading><SoundList skip={so.id} /></Pad></Card></>}</Columns>
     </Page>
   );
 }

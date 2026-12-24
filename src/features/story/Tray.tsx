@@ -1,36 +1,33 @@
 // A gaveta dos autocolantes e o preenchimento de cada um, feito dentro do próprio autocolante.
-import { AlarmClock, AtSign, BarChart3, Check, CircleHelp, CirclePlus, Clapperboard, Clock3, Dices, Hash, ImagePlus, Link2, MapPin, MessageCircleQuestion, Music, Palette, Search, SlidersHorizontal, Smile, Trash2, X, type LucideIcon } from 'lucide-react';
+import { AtSign, Check, CirclePlus, Dices, Hash, Link2, MapPin, Palette, Search, Smile, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { StickerKind } from '../../../core/types';
-import { useGet, useMe } from '../../api/queries';
+import { useGet, useGetIf, useMe } from '../../api/queries';
 import { TRACKS } from '../../lib/audio';
 import { t } from '../../lib/i18n';
 import { fold, toLocal } from '../../lib/util';
 import { Avatar, Icon } from '../../ui/controls';
+import { KINDS, recent } from './kinds';
 import { loadFont, SKINS } from './looks';
 import { Piece, Vinyl, type Shown } from './Piece';
 import { Sheet, useKeyboard } from './Sheet';
 
-/** Nome, ícone e outras palavras por que se procura. */
-export const KINDS: [StickerKind, string, LucideIcon, string][] = [
-  ['junta', 'Junta o teu', CirclePlus, 'corrente add yours desafio'], ['local', 'Local', MapPin, 'sitio cidade onde'], ['mencao', 'Mencionar', AtSign, 'pessoa amigo arroba'], ['sondagem', 'Sondagem', BarChart3, 'votar poll'], ['quiz', 'Quiz', CircleHelp, 'certa adivinha jogo'], ['pergunta', 'Perguntas', MessageCircleQuestion, 'caixa responder'],
-  ['escala', 'Escala', SlidersHorizontal, 'emoji arrastar slider'], ['contagem', 'Contagem', AlarmClock, 'data relogio falta'], ['musica', 'Música', Music, 'som cancao'], ['gif', 'GIF', Clapperboard, 'frase animada'], ['foto', 'Fotografia', ImagePlus, 'imagem recorte'], ['hora', 'Hora', Clock3, 'relogio data dia'], ['link', 'Ligação', Link2, 'site endereco link'], ['tema', 'Tema', Hash, 'etiqueta hashtag'],
-];
 const EMOJI = '😀 grin riso|😂 rir lagrimas|🤣 rir|😍 amor olhos|🥰 amor carinho|😘 beijo|😎 fixe oculos|🥳 festa|🤔 pensar|😴 sono|😭 chorar|😡 zangado|🤯 espanto|😱 susto|🙃 ironia|🥺 pena|👍 gosto|👏 palmas|🙏 obrigado|💪 forca|👋 ola|🤝 acordo|🤞 sorte|🫶 amor maos|❤️ amor coracao|💙 azul coracao|💚 verde coracao|💔 triste coracao|✨ brilho|🔥 fogo|💯 cem|⭐ estrela|🎉 festa|🎂 anos bolo|🎁 prenda|🎄 natal|🎆 passagem ano|☕ cafe|🍷 vinho|🍺 cerveja|🥐 pequeno almoco|🍞 pao|🐟 peixe sardinha|🍊 laranja|🍝 jantar massa|🌧️ chuva|☀️ sol|🌙 lua noite|🌊 mar praia|🌳 arvore|🌸 flor|🌻 girassol|🐶 cao|🐱 gato|🐓 galo barcelos|🐝 abelha|⚽ futebol|🚲 bicicleta|🏃 correr|🚋 eletrico|🚗 carro|✈️ viagem|🏠 casa|🎵 musica|🎸 guitarra|📚 livros|📷 fotografia|💡 ideia|✅ feito|❌ nao|👀 olhos|💃 dancar'.split('|').map((x) => { const i = x.indexOf(' '); return [x.slice(0, i), x.slice(i + 1)] as const; });
 
 /** Cada autocolante mostra-se a si próprio, em miniatura. */
-const SAMPLE: Partial<Record<StickerKind, Partial<Shown>>> = { junta: { text: 'A tua janela' }, mencao: { text: 'amigos' }, sondagem: { text: 'Mar ou serra?', options: ['Mar', 'Serra'] }, quiz: { text: 'Onde estou?', options: ['Porto', 'Faro'] }, pergunta: { text: 'O que ando a perder?' }, escala: { text: 'Que tal o dia?' }, contagem: { text: 'Férias' }, musica: { text: 'pulso', skin: 2 }, hora: {}, link: { text: 'largo.pt' }, tema: { text: 'largo' } };
+const SAMPLE: Partial<Record<StickerKind, Partial<Shown>>> = { junta: { text: 'A tua janela' }, mencao: { text: 'amigos' }, sondagem: { text: 'Mar ou serra?', options: ['Mar', 'Serra'] }, quiz: { text: 'Onde estou?', options: ['Porto', 'Faro'] }, pergunta: { text: 'O que ando a perder?' }, escala: { text: 'Que tal o dia?' }, contagem: { text: 'Férias' }, musica: { text: 'pulso', skin: 2 }, hora: {}, link: { text: 'largo.pt' }, tema: { text: 'largo' }, tempo: { text: 'Alfama', note: '18°', emoji: '⛅' } };
 function Mini({ kind, icon }: { kind: StickerKind; icon: LucideIcon }) {
   const me = useMe(), [now] = useState(Date.now), x = kind === 'local' ? { text: me.city || 'Alfama' } : SAMPLE[kind];
   return <span aria-hidden inert className="h-mini" data-tipo={kind}>{kind === 'gif' ? <b>GIF</b> : x ? <Piece k={{ id: kind, kind, text: '', y: 0, ...x, ...(x.text && { text: t(x.text) }), ...(kind === 'contagem' && { at: now + 3.2 * 864e5 }), ...(kind === 'hora' && { at: now }), ...(kind === 'junta' && { faces: [me] }) }} /> : <Icon as={icon} size={30} />}</span>;
 }
 export function Tray({ onPick, onEmoji, onClose }: { onPick: (k: StickerKind) => void; onEmoji: (e: string) => void; onClose: () => void }) {
-  const [q, setQ] = useState(''), f = fold(q.trim()), kinds = KINDS.filter(([, name, , more]) => fold(`${t(name)} ${more}`).includes(f)), faces = EMOJI.filter(([, more]) => more.includes(f));
+  const [q, setQ] = useState(''), [used] = useState(() => recent.get().list), take = (e: string) => { recent.set({ list: [e, ...used.filter((x) => x !== e)].slice(0, 8) }); onEmoji(e); }, f = fold(q.trim()), kinds = KINDS.filter(([, name, , more]) => fold(`${t(name)} ${more}`).includes(f)), faces = EMOJI.filter(([, more]) => more.includes(f));
   return <Sheet title={t('Autocolantes')} onClose={onClose}>
     <label className="h-procura"><Icon as={Search} size={18} /><input aria-label={t('Procurar autocolantes')} placeholder={t('Procurar')} value={q} onChange={(e) => setQ(e.target.value)} />{q && <button type="button" aria-label={t('Limpar')} onClick={() => setQ('')}><Icon as={X} size={18} /></button>}</label>
     <div className="h-rolo">
+      {!f && used.length > 0 && <div className="h-emojis" role="group" aria-label={t('Usados há pouco')}>{used.map((e) => <button key={e} type="button" aria-label={e} onClick={() => take(e)}>{e}</button>)}</div>}
       <div className="h-gaveta">{kinds.map(([k, name, icon]) => <div key={k}><Mini kind={k} icon={icon} /><button type="button" onClick={() => onPick(k)}>{t(name)}</button></div>)}</div>
-      <div className="h-emojis" role="group" aria-label={t('Emojis')}>{faces.map(([e]) => <button key={e} type="button" aria-label={e} onClick={() => onEmoji(e)}>{e}</button>)}</div>
+      <div className="h-emojis" role="group" aria-label={t('Emojis')}>{faces.map(([e]) => <button key={e} type="button" aria-label={e} onClick={() => take(e)}>{e}</button>)}</div>
       {!kinds.length && !faces.length && <p className="h-nada"><Icon as={Smile} size={26} />{t('Nada com esse nome.')}</p>}
     </div>
   </Sheet>;
@@ -46,7 +43,7 @@ const IDEAS: Partial<Record<StickerKind, string[]>> = {
 const SLIDE = ['😍', '😂', '😮', '😢', '🔥', '👏', '🎉', '☕', '💯', '🥵'];
 /** O autocolante aparece ao centro, a sério, com os campos no lugar do texto. */
 export function StickerTool({ k: start, isNew, onDone, onDelete }: { k: Shown; isNew: boolean; onDone: (k: Shown) => void; onDelete: () => void }) {
-  const me = useMe(), { data: people } = useGet('getPeople'), [k, setK] = useState<Shown>({ ...start, ...((start.kind === 'sondagem' || start.kind === 'quiz') && !start.options && { options: start.kind === 'quiz' ? ['', '', ''] : [t('Sim'), t('Não')] }), ...(start.kind === 'quiz' && start.right === undefined && { right: 0 }) }), [idea, setIdea] = useState(0), first = useRef<HTMLInputElement>(null), key = useKeyboard(), set = (x: Partial<Shown>) => setK((o) => ({ ...o, ...x }));
+  const me = useMe(), { data: people } = useGet('getPeople'), { data: chains } = useGetIf(start.kind === 'junta' && !start.chain, 'getChains'), [k, setK] = useState<Shown>({ ...start, ...((start.kind === 'sondagem' || start.kind === 'quiz') && !start.options && { options: start.kind === 'quiz' ? ['', '', ''] : [t('Sim'), t('Não')] }), ...(start.kind === 'quiz' && start.right === undefined && { right: 0 }) }), [idea, setIdea] = useState(0), first = useRef<HTMLInputElement>(null), key = useKeyboard(), set = (x: Partial<Shown>) => setK((o) => ({ ...o, ...x }));
   useEffect(() => { first.current?.focus(); if (k.kind === 'local') loadFont(2); }, []);
   const opts = k.options ?? [], full = opts.map((o) => o.trim()).filter(Boolean), twin = new Set(full).size < full.length, href = (u = '') => (/^https?:\/\//i.test(u.trim()) ? u.trim() : `https://${u.trim()}`), okUrl = () => { try { return new URL(href(k.url)).hostname.includes('.'); } catch { return false; } };
   const ok = k.kind === 'sondagem' ? full.length > 1 && !twin : k.kind === 'quiz' ? full.length > 1 && !twin && !!opts[k.right ?? 0]?.trim() : k.kind === 'link' ? okUrl() : k.kind === 'contagem' ? !!k.at && k.at > Date.now() : k.kind === 'pergunta' || k.kind === 'escala' ? true : !!k.text.trim();
@@ -74,6 +71,7 @@ export function StickerTool({ k: start, isNew, onDone, onDelete }: { k: Shown; i
       <div className="h-meio-tela">{body()}{twin && <p className="h-dica" role="alert">{t('As opções têm de ser diferentes.')}</p>}</div>
       <div className="h-baixo">
         {k.kind === 'escala' && <div className="h-letras" role="group" aria-label={t('Emoji')}>{SLIDE.map((e) => <button key={e} type="button" aria-label={e} aria-pressed={(k.emoji ?? '😍') === e} onClick={() => set({ emoji: e })} className="h-carinha">{e}</button>)}</div>}
+        {!k.chain && !!chains?.some((c) => !c.mine) && <><p className="h-dica">{t('Ou junta-te a uma que já anda por aí')}</p><div className="h-letras">{chains.filter((c) => !c.mine).map((c) => <button key={c.chain} type="button" onClick={() => onDone({ ...k, text: c.text, chain: c.chain })}>{c.text} · {c.n}</button>)}</div></>}
         {who.length > 0 && <div className="h-gente">{who.map((p) => <button key={p.id} type="button" onClick={() => onDone({ ...k, text: p.handle })}><Avatar who={p} size={44} />{p.handle}</button>)}</div>}
         {places.length > 0 && <div className="h-letras">{places.map((p) => <button key={p} type="button" onClick={() => onDone({ ...k, text: p })}>{p}</button>)}</div>}
       </div>

@@ -54,3 +54,10 @@
 
 .j-janela[data-grande] { --w: 190px; --h: 300px; --cara: 30px; opacity: .72; transition: opacity .2s, scale .2s; } .j-janela[data-grande]:hover { opacity: 1; scale: 1.02; }
 @media (prefers-reduced-motion: reduce) { .j-janela, .j-janela * , .j-janela *::before { transition: none !important; } }
+
+/* ---------- escolher histórias pela capa ---------- */
+.j-so { --cara: 0px; --h: calc(var(--w) * 1.5); border-radius: 14px; -webkit-mask: none; mask: none; color: #fff; font-size: calc(var(--w) * .118); } .j-so .j-dentro { padding: .7em; }
+.h-prova { --w: 92px; position: relative; flex: none; display: block; width: var(--w); border-radius: 14px; transition: scale .18s; } .h-prova:active { scale: .97; } .h-prova:focus-visible { outline: 2px solid #4a72ea; outline-offset: 3px; } .h-prova[aria-pressed='true'] { box-shadow: 0 0 0 3px #2a5bea; }
+.h-visto { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; min-width: 24px; height: 24px; padding-inline: 6px; border-radius: 12px; background: #2a5bea; color: #fff; font-size: 12.5px; font-weight: 750; box-shadow: 0 0 0 2px #fff; }
+.h-tira { display: flex; gap: 10px; padding: 4px; margin-inline: -4px; overflow-x: auto; scrollbar-width: none; } .h-tira .h-prova { --w: 72px; }
+.h-arquivo { display: grid; grid-template-columns: repeat(auto-fill, 92px); justify-content: space-between; gap: 12px 8px; }

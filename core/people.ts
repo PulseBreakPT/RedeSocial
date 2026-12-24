@@ -69,7 +69,7 @@ const profile = (x: Ctx, u: T.UserRow): T.Profile => {
     ...person(x, u), links: u.links, since: u.at, role: u.role, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), mutual: mine ? 0 : mutuals(x, u.id).length,
     counts: { posts: posts.length, friends: x.db.edges.count('from', `amigo:${u.id}`), followers: x.db.edges.count('to', `segue:${u.id}`), following: x.db.edges.count('from', `segue:${u.id}`) },
     keeper: !!gone && gone.keeper === x.me, ...(gone?.tribute && { tribute: { ...gone.tribute, ...(gone.keeper && x.db.users.has(gone.keeper) && { by: person(x, gone.keeper) }) } }), canMessage: !mine && !gone && u.settings.mensagens !== 'ninguem' && !blocked(x, u.id, x.me) && !(minor(x, u) && !friends(x, u.id, x.me)), hidden, blocked: has(x, 'bloqueia', x.me, u.id), muted: has(x, 'silencia', x.me, u.id), restricted: has(x, 'restringe', x.me, u.id), favorite: has(x, 'favorito', x.me, u.id), bell: has(x, 'aviso', x.me, u.id),
-    highlights: hidden ? [] : x.db.highlights.by('user', u.id).sort((a, b) => b.at - a.at).map((h) => { const first = x.db.stories.get(h.stories[0]); return { id: h.id, name: h.name, ...(first && { cover: storyView(x, first) }) }; }),
+    highlights: hidden ? [] : x.db.highlights.by('user', u.id).sort((a, b) => b.at - a.at).map((h) => { const first = x.db.stories.get(h.cover ?? h.stories[0]); return { id: h.id, name: h.name, ...(first && { cover: storyView(x, first) }) }; }),
     ...(plan?.on && { plan: { name: plan.name, cents: plan.cents, perks: plan.perks, mine: subscribed(x, u.id) } }), badges: badges(x, u), ...(showsBirthday(x, u) && { birthday: u.birth.slice(5, 10) }), ...(tripOf(x, u) && { trip: tripOf(x, u)! }),
   };
 };
@@ -81,7 +81,7 @@ function part(x: Ctx, a: string, b: string) {
   for (const [f, t] of [[a, b], [b, a]] as const) { for (const k of ['pedido', 'amigo', 'segue', 'proximo', 'favorito', 'aviso'] as const) unlink(x, k, f, t); if (x.db.users.get(f)?.legacy?.who === t) x.db.users.patch(f, { legacy: undefined }); }
 }
 
-const toggles = { silencia: 'silencia', restringe: 'restringe', proximo: 'proximo', favorito: 'favorito', aviso: 'aviso' } as const;
+const toggles = { silencia: 'silencia', restringe: 'restringe', proximo: 'proximo', favorito: 'favorito', aviso: 'aviso', oculta: 'oculta' } as const;
 
 export const people = {
   getMe: read('me', none, (x) => meView(x)),
@@ -134,13 +134,13 @@ export const people = {
     if (i.on) { part(x, x.me, i.who); link(x, 'bloqueia', x.me, i.who); } else unlink(x, 'bloqueia', x.me, i.who);
     changed(x, [x.me, i.who], 'people', 'posts', 'chats', 'reels');
   }, true),
-  setLink: write('people', obj({ who: id, kind: one('silencia', 'restringe', 'proximo', 'favorito', 'aviso'), on: bool }), (x, i) => {
+  setLink: write('people', obj({ who: id, kind: one('silencia', 'restringe', 'proximo', 'favorito', 'aviso', 'oculta'), on: bool }), (x, i) => {
     const u = user(x, i.who), k = toggles[i.kind];
     if (i.on && k === 'proximo' && !friends(x, x.me, u.id)) ban('Só podes juntar amigos aos próximos.');
     (i.on ? link : unlink)(x, k, x.me, u.id);
     changed(x, [x.me], 'people', 'posts', 'reels');
   }),
-  getBlocked: read('people', obj({ kind: one('bloqueia', 'silencia', 'restringe', 'proximo', 'favorito') }), (x, i) => x.db.edges.by('from', `${i.kind}:${x.me}`).map((e) => person(x, e.to))),
+  getBlocked: read('people', obj({ kind: one('bloqueia', 'silencia', 'restringe', 'proximo', 'favorito', 'oculta') }), (x, i) => x.db.edges.by('from', `${i.kind}:${x.me}`).map((e) => person(x, e.to))),
 
   getLists: read('people', none, (x) => x.db.lists.by('user', x.me).sort((a, b) => a.name.localeCompare(b.name, 'pt')).map((l) => ({ id: l.id, name: l.name, people: l.people.map((p) => person(x, p)) }))),
   saveList: write('people', obj({ id: opt(id), name: text(40, 1), people: list(id, 500) }), (x, i) => {
