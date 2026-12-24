@@ -1,16 +1,16 @@
 // A câmara das histórias, em ecrã inteiro. Tocar fotografa, manter grava, e os modos ficam do lado esquerdo.
 import { Grid3x3, Hand, ImagePlus, Infinity as Loop, LayoutGrid, PictureInPicture, RefreshCw, Timer, Trash2, Type, Undo2, X, Zap, ZapOff, type LucideIcon } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type SyntheticEvent } from 'react';
 import type { Frame } from '../../../core/types';
-import { t } from '../../lib/i18n';
+import { locale, t } from '../../lib/i18n';
 import { camera, canRecord, FILTERS, filterCss, pick, record } from '../../lib/media';
 import { calm, span } from '../../lib/util';
 import { Icon } from '../../ui/controls';
 import { toast } from '../../ui/toast';
-import { cover } from './looks';
+import { cover, firstFrame } from './looks';
 
 /** O que sai da câmara ou da galeria. `inset` é a segunda fotografia do modo duplo. */
-export interface Shot { file: File; w: number; h: number; dur?: number; filter?: string; frame?: Frame; inset?: File }
+export interface Shot { file: File; w: number; h: number; dur?: number; filter?: string; frame?: Frame; inset?: Pick<Shot, 'file' | 'w' | 'h'> }
 type Mode = 'normal' | 'vaivem' | 'mosaico' | 'livre' | 'duplo';
 const MODES: [Mode, string, LucideIcon, string][] = [['vaivem', 'Vaivém', Loop, 'Um instante que anda para a frente e para trás'], ['mosaico', 'Mosaico', LayoutGrid, 'Várias fotografias numa só'], ['livre', 'Mãos livres', Hand, 'Toca para começar e toca para parar'], ['duplo', 'Duplo', PictureInPicture, 'O que vês e a tua cara, uma a seguir à outra']];
 /** Colunas e linhas de cada grelha do mosaico. */
@@ -26,20 +26,26 @@ const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { onShot: (s: Shot) => void; onWrite: () => void; onClose: () => void; draft: boolean; onDraft: () => void }) {
   const view = useRef<HTMLVideoElement>(null), board = useRef<HTMLCanvasElement>(null), stream = useRef<MediaStream>(undefined), run = useRef<{ stop: () => Promise<File>; at: number }>(undefined), alive = useRef(true);
-  const [front, setFront] = useState(true), [error, setError] = useState(''), [ready, setReady] = useState(false), [mode, setMode] = useState<Mode>('normal'), [flash, setFlash] = useState(false), [torch, setTorch] = useState(false), [delay, setDelay] = useState(0), [lines, setLines] = useState(false), [filter, setFilter] = useState(''), [zoom, setZoom] = useState(1), [left, setLeft] = useState(0), [on, setOn] = useState(false), [secs, setSecs] = useState(0), [white, setWhite] = useState(false), [work, setWork] = useState(''), [grid, setGrid] = useState(0), [tiles, setTiles] = useState<HTMLCanvasElement[]>([]), [first, setFirst] = useState<{ file: File; url: string }>(), [tries, setTries] = useState(0);
+  const [front, setFront] = useState(true), [error, setError] = useState(''), [ready, setReady] = useState(false), [mode, setMode] = useState<Mode>('normal'), [flash, setFlash] = useState(false), [torch, setTorch] = useState(false), [delay, setDelay] = useState(0), [lines, setLines] = useState(false), [filter, setFilter] = useState(''), [zoom, setZoom] = useState(1), [left, setLeft] = useState(0), [on, setOn] = useState(false), [secs, setSecs] = useState(0), [white, setWhite] = useState(false), [work, setWork] = useState(''), [grid, setGrid] = useState(0), [tiles, setTiles] = useState<HTMLCanvasElement[]>([]), [first, setFirst] = useState<{ shot: Shot; url: string }>(), [shape, setShape] = useState(W / H), [tries, setTries] = useState(0);
+  // A 1× vê-se tudo o que a câmara vê: ao alto enche a tela, deitada cabe inteira. O zoom conta a partir daí.
+  const base = firstFrame({ w: shape, h: 1 }).size, wide = shape >= 0.8, back = useRef<HTMLVideoElement>(null), measure = (e: SyntheticEvent<HTMLVideoElement>) => { const { videoWidth: w, videoHeight: h } = e.currentTarget; if (w && h) setShape(w / h); };
   const live = useRef({ zoom, front, filter }); live.current = { zoom, front, filter };
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
-    let here = true; setReady(false); setError(''); setTorch(false);
+    let here = true; setReady(false); setError(''); setTorch(false); setZoom(1);
     if (!navigator.mediaDevices?.getUserMedia) { setError(t('Este navegador não dá acesso à câmara.')); return; }
-    const video = { facingMode: front ? 'user' : 'environment', width: { ideal: W }, height: { ideal: H } };
+    // As medidas pedem-se sempre deitadas: é o telemóvel que roda a imagem. Pedidas ao alto, o navegador corta-a, e parece zoom.
+    const video = { facingMode: front ? 'user' : 'environment', width: { ideal: H }, height: { ideal: W }, resizeMode: { ideal: 'none' } } as MediaTrackConstraints;
     // Sem microfone ainda se fotografa: só se desiste quando nem a câmara abre.
     void camera({ video, audio: canRecord() }).catch(() => camera({ video })).then((m) => {
       if (!here) return m.getTracks().forEach((k) => k.stop()); stream.current = m; const v = view.current; if (v) { v.srcObject = m; void v.play().catch(() => {}); }
-      setTorch(!!(m.getVideoTracks()[0]?.getCapabilities?.() as { torch?: boolean } | undefined)?.torch); setReady(true);
+      const track = m.getVideoTracks()[0], can = track?.getCapabilities?.() as { torch?: boolean; zoom?: { min: number; max: number } } | undefined, now = (track?.getSettings() as { zoom?: number } | undefined)?.zoom;
+      if (can?.zoom && now !== undefined && now !== 1 && can.zoom.min <= 1 && can.zoom.max >= 1) void track!.applyConstraints({ advanced: [{ zoom: 1 } as MediaTrackConstraintSet] }).catch(() => {});
+      setTorch(!!can?.torch); setReady(true);
     }, (e: Error) => here && setError(e.message));
     return () => { here = false; void run.current?.stop(); run.current = undefined; stream.current?.getTracks().forEach((k) => k.stop()); stream.current = undefined; };
   }, [front, tries]);
+  useEffect(() => { const v = back.current; if (v && ready && stream.current) { v.srcObject = stream.current; void v.play().catch(() => {}); } }, [ready, wide, mode]);
   // O mosaico desenha-se à mão: as fotografias já tiradas e, na casa seguinte, a câmara.
   const [cols, rows] = GRIDS[grid]!, cells = cols * rows, cell = useCallback((i: number) => { const bw = W / cols, bh = H / rows; return [(i % cols) * bw, Math.floor(i / cols) * bh, bw, bh] as const; }, [cols, rows]);
   useEffect(() => {
@@ -48,7 +54,12 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
     draw(); return () => cancelAnimationFrame(id);
   }, [mode, tiles, cell, cells, cols, rows]);
 
-  const still = (w = W, h = H) => { const v = view.current!, cv = canvas(w, h); fill(cv.getContext('2d')!, v, v.videoWidth, v.videoHeight, 0, 0, w, h, zoom, front); return cv; };
+  const still = (w = W, h = H, zoom = live.current.zoom) => { const v = view.current!, cv = canvas(w, h); fill(cv.getContext('2d')!, v, v.videoWidth, v.videoHeight, 0, 0, w, h, zoom, front); return cv; };
+  /** O que está na tela. Deitada, guarda-se inteira e é a moldura que leva o zoom; `max` limita o lado maior e `bake` corta já. */
+  const snap = (max = H, bake = false) => {
+    const v = view.current!, w = wide ? v.videoWidth : W, h = wide ? v.videoHeight : H, k = Math.min(1, max / Math.max(w, h)), even = (n: number) => Math.round((n * k) / 2) * 2, cv = still(even(w), even(h), wide && !bake ? 1 : zoom);
+    return { cv, w: cv.width, h: cv.height, frame: { x: 0.5, y: 0.5, size: wide && !bake ? zoom : 1, turn: 0 } };
+  };
   const lit = async <T,>(job: () => T | Promise<T>) => { const track = stream.current?.getVideoTracks()[0]; if (!flash) return job(); if (front || !torch) { setWhite(true); await wait(260); } else await track?.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] }).catch(() => {}); try { return await job(); } finally { setWhite(false); if (!front && torch) void track?.applyConstraints({ advanced: [{ torch: false } as MediaTrackConstraintSet] }).catch(() => {}); } };
   const count = async () => { for (let n = delay; n > 0; n--) { setLeft(n); navigator.vibrate?.(5); await wait(1000); if (!alive.current) return false; } setLeft(0); return !!view.current?.videoWidth; };
   const look = () => (filter ? { filter } : {});
@@ -56,21 +67,21 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
     if (!ready || on || work || left || !await count()) return; navigator.vibrate?.(10);
     if (mode === 'mosaico') { const [, , w, h] = cell(tiles.length), next = [...tiles, await lit(() => { const cv = still(w, h); if (!filter) return cv; const out = canvas(w, h), c = out.getContext('2d')!; if ('filter' in c) c.filter = filterCss(filter); c.drawImage(cv, 0, 0); return out; })]; setTiles(next); if (next.length === cells) void finish(next); return; }
     if (mode === 'vaivem') return void bounce();
-    const cv = await lit(() => still()), file = await blobOf(cv); if (!alive.current) return;
-    if (mode === 'duplo' && !first) { setFirst({ file, url: URL.createObjectURL(file) }); setFront(!front); return; }
-    if (first) { const { file: base, url } = first; setTimeout(() => URL.revokeObjectURL(url), 1000); return onShot({ file: base, w: W, h: H, frame: { x: 0.5, y: 0.5, size: 1, turn: 0 }, inset: file, ...look() }); }
-    onShot({ file, w: W, h: H, frame: { x: 0.5, y: 0.5, size: 1, turn: 0 }, ...look() });
+    const { cv, ...rest } = await lit(() => snap(H, !!first)), shot = { file: await blobOf(cv), ...rest }; if (!alive.current) return;
+    if (mode === 'duplo' && !first) { setFirst({ shot, url: URL.createObjectURL(shot.file) }); setFront(!front); return; }
+    if (first) { setTimeout(() => URL.revokeObjectURL(first.url), 1000); return onShot({ ...first.shot, inset: shot, ...look() }); }
+    onShot({ ...shot, ...look() });
   };
   const finish = async (all: HTMLCanvasElement[]) => { const cv = canvas(W, H), c = cv.getContext('2d')!; all.forEach((k, i) => { const [x, y, w, h] = cell(i); c.drawImage(k, x, y, w, h); }); c.fillStyle = '#ffffff'; for (let i = 1; i < cols; i++) c.fillRect((W / cols) * i - 4, 0, 8, H); for (let i = 1; i < rows; i++) c.fillRect(0, (H / rows) * i - 4, W, 8); onShot({ file: await blobOf(cv), w: W, h: H, frame: { x: 0.5, y: 0.5, size: 1, turn: 0 } }); };
   const start = () => { const m = stream.current; if (!ready || run.current || work || !m?.active || !canRecord()) return; run.current = { ...record(m, 'video'), at: Date.now() }; setSecs(0); setOn(true); navigator.vibrate?.(14); if (flash && torch) void m.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] }).catch(() => {}); };
-  const stop = async () => { const r = run.current, v = view.current!; if (!r) return; run.current = undefined; setOn(false); const w = v.videoWidth, h = v.videoHeight, dur = (Date.now() - r.at) / 1000, file = await r.stop(); if (alive.current && file.size) onShot({ file, w, h, dur, frame: { x: 0.5, y: 0.5, size: cover(w / h) * zoom, turn: 0, ...(front && { flip: true }) }, ...look() }); };
+  const stop = async () => { const r = run.current, v = view.current!; if (!r) return; run.current = undefined; setOn(false); const w = v.videoWidth, h = v.videoHeight, dur = (Date.now() - r.at) / 1000, file = await r.stop(); if (alive.current && file.size) onShot({ file, w, h, dur, frame: { x: 0.5, y: 0.5, size: firstFrame({ w, h }).size * zoom, turn: 0, ...(front && { flip: true }) }, ...look() }); };
   useEffect(() => { if (!on) return; const k = setInterval(() => { const n = (Date.now() - (run.current?.at ?? Date.now())) / 1000; setSecs(n); if (n >= LONG) void stop(); }, 100); return () => clearInterval(k); }, [on]);
   /** Vaivém: vinte imagens seguidas, para a frente e para trás, gravadas num vídeo curto sem som. */
   const bounce = async () => {
-    if (!canRecord()) return toast(t('Este navegador não grava vídeo.')); setWork(t('Não pares de mexer')); const shots: HTMLCanvasElement[] = [];
-    for (let i = 0; i < 20 && alive.current; i++) { shots.push(still(540, 960)); setSecs((i / 20) * LONG); await wait(55); } if (!alive.current) return; setWork(t('A preparar…')); setSecs(0);
-    const cv = canvas(540, 960), c = cv.getContext('2d')!, order = [...shots, ...shots.slice(1, -1).reverse()], rec = record(cv.captureStream(30), 'video'); for (let i = 0; i < order.length * 3 && alive.current; i++) { c.drawImage(order[i % order.length]!, 0, 0); await wait(38); }
-    const file = await rec.stop(); setWork(''); if (alive.current) onShot({ file, w: 540, h: 960, dur: (order.length * 3 * 38) / 1000, frame: { x: 0.5, y: 0.5, size: 1, turn: 0 }, ...look() });
+    if (!canRecord()) return toast(t('Este navegador não grava vídeo.')); setWork(t('Não pares de mexer')); const shots: HTMLCanvasElement[] = [], { w, h, frame } = snap(960);
+    for (let i = 0; i < 20 && alive.current; i++) { shots.push(snap(960).cv); setSecs((i / 20) * LONG); await wait(55); } if (!alive.current) return; setWork(t('A preparar…')); setSecs(0);
+    const cv = canvas(w, h), c = cv.getContext('2d')!, order = [...shots, ...shots.slice(1, -1).reverse()], rec = record(cv.captureStream(30), 'video'); for (let i = 0; i < order.length * 3 && alive.current; i++) { c.drawImage(order[i % order.length]!, 0, 0, w, h); await wait(38); }
+    const file = await rec.stop(); setWork(''); if (alive.current) onShot({ file, w, h, dur: (order.length * 3 * 38) / 1000, frame, ...look() });
   };
   const gallery = async () => {
     const [f] = await pick(mode === 'mosaico' ? 'image/*' : 'image/*,video/*'); if (!f || !alive.current) return;
@@ -83,12 +94,12 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   const choose = (m: Mode) => { setMode(mode === m ? 'normal' : m); setTiles([]); if (first) { URL.revokeObjectURL(first.url); setFirst(undefined); } };
 
   // ---------- gestos na imagem: dois dedos aproximam, dois toques trocam de câmara, deslizar muda o filtro ----------
-  const pts = useRef(new Map<number, { x: number; y: number }>()), base = useRef({ d: 0, zoom: 1, x: 0, y: 0, tap: 0, moved: false });
+  const pts = useRef(new Map<number, { x: number; y: number }>()), grip = useRef({ d: 0, zoom: 1, x: 0, y: 0, tap: 0, moved: false });
   const far = () => { const [a, b] = [...pts.current.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; }, limit = (z: number) => Math.min(6, Math.max(1, z)), turn = (d: number) => { const i = FILTERS.findIndex(([k]) => k === filter); setFilter(FILTERS[(i + d + FILTERS.length) % FILTERS.length]![0]); navigator.vibrate?.(5); };
   const pad = {
-    onPointerDown: (e: PointerEvent) => { pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.current.size === 1) Object.assign(base.current, { x: e.clientX, y: e.clientY, moved: false }); else Object.assign(base.current, { d: far(), zoom, moved: true }); },
-    onPointerMove: (e: PointerEvent) => { if (!pts.current.has(e.pointerId)) return; pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.current.size === 2 && base.current.d) setZoom(limit(base.current.zoom * (far() / base.current.d))); },
-    onPointerUp: (e: PointerEvent) => { const b = base.current, dx = e.clientX - b.x, dy = e.clientY - b.y; pts.current.delete(e.pointerId); if (b.moved) return; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(dx < 0 ? 1 : -1); else if (dy > 110 && !on) onClose(); else if (dy < -90 && !on) void gallery(); else if (Math.hypot(dx, dy) < 10) { if (Date.now() - b.tap < 320 && !on) { setFront(!front); b.tap = 0; } else b.tap = Date.now(); } },
+    onPointerDown: (e: PointerEvent) => { pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.current.size === 1) Object.assign(grip.current, { x: e.clientX, y: e.clientY, moved: false }); else Object.assign(grip.current, { d: far(), zoom, moved: true }); },
+    onPointerMove: (e: PointerEvent) => { if (!pts.current.has(e.pointerId)) return; pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.current.size === 2 && grip.current.d) setZoom(limit(grip.current.zoom * (far() / grip.current.d))); },
+    onPointerUp: (e: PointerEvent) => { const b = grip.current, dx = e.clientX - b.x, dy = e.clientY - b.y; pts.current.delete(e.pointerId); if (b.moved) return; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(dx < 0 ? 1 : -1); else if (dy > 110 && !on) onClose(); else if (dy < -90 && !on) void gallery(); else if (Math.hypot(dx, dy) < 10) { if (Date.now() - b.tap < 320 && !on) { setFront(!front); b.tap = 0; } else b.tap = Date.now(); } },
     onPointerCancel: (e: PointerEvent) => { pts.current.delete(e.pointerId); },
     onWheel: (e: React.WheelEvent) => setZoom(limit(zoom * (1 - e.deltaY / 600))),
   };
@@ -102,13 +113,13 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
     // O teclado e os leitores de ecrã chegam por aqui, tal como o toque curto.
     onClick: () => { if (press.current.held) { press.current.held = false; return; } if (mode === 'livre' || on) { if (on) void stop(); else void count().then((ok) => ok && start()); return; } void photo(); },
   };
-  const at = FILTERS.findIndex(([k]) => k === filter), busy = on || !!work || left > 0, dials = useRef<HTMLDivElement>(null), rest = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const times = zoom.toLocaleString(locale, { maximumFractionDigits: 1 }), at = FILTERS.findIndex(([k]) => k === filter), busy = on || !!work || left > 0, dials = useRef<HTMLDivElement>(null), rest = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => { dials.current?.scrollTo({ left: at * 68, behavior: calm() ? 'auto' : 'smooth' }); }, [at]);
   return (
     <>
       <div className="h-tela h-camara" data-frente={front || undefined}>
-        {first && <img src={first.url} alt="" className="h-primeira" />}
-        <video ref={view} autoPlay muted playsInline aria-label={t('Imagem da câmara')} className="h-visor" data-canto={!!first || undefined} hidden={mode === 'mosaico' || !!error} style={{ filter: filterCss(filter), transform: `scale(${front ? -zoom : zoom}, ${zoom})` }} />
+        {first ? <><img src={first.url} alt="" className="h-primeira h-atras" /><img src={first.url} alt="" className="h-primeira" style={{ transform: `scale(${first.shot.frame!.size})` }} /></> : wide && mode !== 'mosaico' && !error && <video ref={back} aria-hidden autoPlay muted playsInline className="h-visor h-atras" style={front ? { scale: '-1 1' } : undefined} />}
+        <video ref={view} autoPlay muted playsInline aria-label={t('Imagem da câmara')} className="h-visor" data-canto={!!first || undefined} hidden={mode === 'mosaico' || !!error} onLoadedMetadata={measure} onResize={measure} style={{ filter: filterCss(filter), transform: `scale(${front ? -1 : 1}, 1) scale(${first ? 1 : base * zoom})`, ...(first && wide && { aspectRatio: shape }) }} />
         <canvas ref={board} className="h-visor" hidden={mode !== 'mosaico' || !!error} />
         {!error && <div className="h-toque" {...pad} />}
         {lines && <span aria-hidden className="h-regra" />}{white && <span aria-hidden className="h-clarao" />}
@@ -128,6 +139,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
           {!busy && mode !== 'normal' && !error && <p className="h-dica">{mode === 'duplo' && first ? t('Agora tu') : mode === 'mosaico' && tiles.length ? t('{a} de {b}', { a: tiles.length, b: cells }) : t(MODES.find(([k]) => k === mode)![3])}</p>}
           {mode === 'mosaico' && !tiles.length && <div className="h-linha" role="group" aria-label={t('Grelha')}>{GRIDS.map(([a, b], i) => <button key={i} type="button" className="h-grelha" aria-label={t('{a} por {b}', { a, b })} aria-pressed={i === grid} onClick={() => setGrid(i)} style={{ gridTemplateColumns: `repeat(${a}, 1fr)` }}>{Array.from({ length: a * b }, (_, k) => <i key={k} />)}</button>)}</div>}
           {mode === 'mosaico' && !!tiles.length && <div className="h-linha"><button type="button" className="h-pilula" onClick={() => setTiles(tiles.slice(0, -1))}><Icon as={Undo2} size={16} />{t('Tirar a última')}</button><button type="button" className="h-pilula" onClick={() => setTiles([])}><Icon as={Trash2} size={16} />{t('Recomeçar')}</button></div>}
+          {!error && <button type="button" className="h-zoom" aria-label={t('Zoom {n}×', { n: times })} aria-pressed={zoom !== 1} onClick={() => setZoom(zoom !== 1 ? 1 : wide && mode !== 'mosaico' && !first ? cover(shape) : 2)}>{times}×</button>}
           {!error && <div className="h-roda" data-grava={on || undefined}>
             <div ref={dials} className="h-filtros" onScroll={(e) => { const el = e.currentTarget; clearTimeout(rest.current); rest.current = setTimeout(() => { const k = FILTERS[Math.round(el.scrollLeft / 68)]?.[0]; if (k !== undefined) setFilter(k); }, 110); }}>{FILTERS.map(([k, name, css]) => <button key={k} type="button" aria-label={t('Filtro {name}', { name: t(name) })} aria-pressed={k === filter} onClick={() => setFilter(k)}><i style={{ filter: css }} /></button>)}</div>
             <button type="button" className="h-botao" data-modo={mode} data-grava={on || undefined} disabled={!ready || !!work || left > 0} aria-label={on ? t('Parar') : mode === 'livre' ? t('Gravar') : t('Fotografar')} {...shutter} style={{ '--feito': Math.min(1, secs / LONG) } as CSSProperties}>{mode === 'vaivem' && <Icon as={Loop} size={30} />}{mode === 'mosaico' && <Icon as={LayoutGrid} size={26} />}{mode === 'livre' && !on && <i />}</button>
