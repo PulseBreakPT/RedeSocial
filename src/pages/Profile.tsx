@@ -104,7 +104,7 @@ export default function Profile() {
           <div {...stylex.props(narrow.only)}><About who={who} mine={mine} /></div>
           {who.memorial && <InMemory who={who} />}
           {!mine && !who.memorial && who.birthday && <Wall who={who.id} name={name} />}
-          {who.hidden ? <Empty icon={UsersRound} title={t('Este perfil é privado')}>{t('Adiciona {name} para veres o que publica.', { name })}</Empty> : <>{mine && tab === 'tudo' && <ComposerInvite />}<Posts key={tab + who.id} input={{ author: who.id, show: tab }} empty={<Empty icon={LayoutGrid} title={tab === 'rascunhos' ? t('Sem rascunhos') : tab === 'agendadas' ? t('Nada agendado') : tab === 'arquivo' ? t('O arquivo está vazio') : t('Ainda não há nada aqui')}>{mine ? t('O que publicares aparece aqui.') : t('Quando {name} publicar, aparece aqui.', { name })}</Empty>} /></>}
+          {who.hidden ? <Empty icon={UsersRound} title={t('Este perfil é privado')}>{t('Adiciona {name} para veres o que publica.', { name })}</Empty> : <>{mine && tab === 'tudo' && <ComposerInvite />}<Posts key={tab + who.id} input={{ author: who.id, show: tab }} empty={<Empty icon={LayoutGrid} title={tab === 'rascunhos' ? t('Sem rascunhos') : tab === 'agendadas' ? t('Nada agendado') : tab === 'arquivo' ? t('O arquivo está vazio') : t('Ainda não há nada aqui')}>{who.memorial ? undefined : mine ? t('O que publicares aparece aqui.') : t('Quando {name} publicar, aparece aqui.', { name })}</Empty>} /></>}
         </Columns>
       )}
     </Page>
