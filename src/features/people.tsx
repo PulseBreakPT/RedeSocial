@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Check, Clock, MessageCircle, Pencil, UserRoundPlus } from 'lucide-react';
+import { Check, Clock, MessageCircle, Pencil, UserRoundPlus, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { Group, Person } from '../../core/types';
@@ -8,11 +8,13 @@ import { useDo, useGet, useGetIf, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
 import { dateName, inDays } from './birthdays';
 import { usePrefs, type CardName } from '../lib/prefs';
-import { ago, count, fullDate, minutes, plural } from '../lib/util';
+import { ago, count, firstName, fullDate, minutes, plural } from '../lib/util';
 import { spent } from '../layout/live';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Go, GoButton, Heading } from '../ui/controls';
+import { Avatar, Button, Card, Go, GoButton, Heading, IconButton } from '../ui/controls';
+import { Faces } from '../ui/Faces';
+import { tiltRail } from '../ui/gesture';
 import { Line, Ring } from '../ui/kit';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
@@ -28,6 +30,10 @@ const s = stylex.create({
   aside: { display: 'grid', alignContent: 'start' }, card: { display: 'grid', gap: 12, paddingBlock: 20, paddingInline: { default: 24, [bp.phone]: 16 }, borderBottomWidth: { default: 0, [bp.medium]: 1 }, borderBottomStyle: 'solid', borderBottomColor: c.rule }, list: { display: 'grid', gap: 2, marginInline: -8 },
   contact: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 50, paddingInline: 8, borderRadius: 10, fontSize: 15, fontWeight: 600, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
   request: { display: 'flex', gap: 12 }, requestBody: { display: 'grid', gap: 8, flexGrow: 1 }, small: { fontSize: 13, color: c.muted, textWrap: 'pretty' }, foot: { display: 'flex', justifyContent: 'center' },
+  ideas: { display: 'grid', gap: 14, paddingBlock: 20, borderTopWidth: 0, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule }, ideasHead: { paddingInline: { default: 24, [bp.phone]: 16 } },
+  rail: { display: 'flex', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity', paddingInline: { default: 24, [bp.phone]: 16 }, scrollPaddingInline: { default: 24, [bp.phone]: 16 } },
+  idea: { position: 'relative', flexShrink: 0, scrollSnapAlign: 'start', width: 176, display: 'grid', justifyItems: 'center', alignContent: 'space-between', gap: 12, padding: '20px 12px 12px', borderRadius: 16, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, textAlign: 'center' }, ideaWho: { display: 'grid', justifyItems: 'center', gap: 10, width: '100%', lineHeight: 1.35 }, ideaDrop: { position: 'absolute', top: 2, right: 2 },
+  with: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 13, color: c.muted },
 });
 
 /** Abre a conversa com alguém: ao lado em ecrã largo, em página inteira no telemóvel. */
@@ -65,10 +71,23 @@ export function GroupRow({ group }: { group: Group }) {
   return (
     <li {...stylex.props(s.row)}>
       <Go to={`/grupos/${group.id}`} aria-label={group.name}><Avatar who={group} size={50} square /></Go>
-      <div {...stylex.props(s.info)}><Go to={`/grupos/${group.id}`} style={s.name}>{group.name}</Go><span {...stylex.props(s.sub)}>{group.about}</span><span {...stylex.props(s.small)}>{t(PRIVACY[group.privacy])} · {plural(group.members, 'membro', 'membros')}{group.friends.length > 0 && ` · ${plural(group.friends.length, 'amigo teu', 'amigos teus')}`}</span></div>
+      <div {...stylex.props(s.info)}><Go to={`/grupos/${group.id}`} style={s.name}>{group.name}</Go><span {...stylex.props(s.sub)}>{group.about}</span><span {...stylex.props(s.small)}>{t(PRIVACY[group.privacy])} · {plural(group.members, 'membro', 'membros')}</span><With who={group.friends} say={group.friends.length === 1 ? t('está cá') : t('estão cá')} /></div>
       <div {...stylex.props(s.rowActions)}><JoinButton group={group} small /></div>
     </li>
   );
+}
+/** “Beatriz Sá, Tomás e mais 3”, com as caras à frente. */
+export const With = ({ who, of = who.length, say, deck }: { who: Person[]; of?: number; say: string; deck?: boolean }) => who.length > 0 && <span {...stylex.props(s.with)}><Faces who={who} size={22} deck={deck} /><span>{who.slice(0, 2).map((p) => firstName(p.name)).join(of > 2 ? ', ' : ` ${t('e')} `)}{of > 2 && ` ${t('e mais {n}', { n: count(of - Math.min(2, who.length)) })}`} {say}</span></span>;
+/** Pessoas e comunidades a conhecer, em cartões, a meio do feed. */
+export function Suggestions() {
+  const { data } = useGet('suggestPeople'), { data: all } = useGet('getGroups'), hide = useDo('hideSuggestion'), list = data?.slice(0, 10) ?? [], groups = all?.filter((g) => !g.joined && g.state !== 'banido').slice(0, 4) ?? [], title = groups.length ? t('Pessoas e comunidades para ti') : t('Pessoas que talvez conheças');
+  return !!data && !!all && list.length + groups.length > 1 && <Card label={title} style={s.ideas}>
+    <div {...stylex.props(s.ideasHead)}><Heading small action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{title}</Heading></div>
+    <ul ref={tiltRail} {...stylex.props(s.rail)}>{list.map((p) => <li key={p.id} {...stylex.props(s.idea)}>
+      <Go to={`/perfil/${p.handle}`} style={s.ideaWho}><Avatar who={p} size={80} presence /><span><strong>{p.name}</strong><span {...stylex.props(s.sub, s.small)}>{p.mutual ? plural(p.mutual, 'amigo em comum', 'amigos em comum') : p.work || p.city || `@${p.handle}`}</span></span></Go>
+      <FriendButton who={p} small /><IconButton label={t('Não sugerir {name}', { name: p.name })} icon={X} size={16} style={s.ideaDrop} onClick={() => hide.mutate({ who: p.id })} />
+    </li>)}{groups.map((g) => <li key={g.id} {...stylex.props(s.idea)}><Go to={`/grupos/${g.id}`} style={s.ideaWho}><Avatar who={g} size={80} square /><span><strong>{g.name}</strong><span {...stylex.props(s.sub, s.small)}>{plural(g.members, 'membro', 'membros')}</span></span></Go><JoinButton group={g} small /></li>)}</ul>
+  </Card>;
 }
 export const SideCard = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => <Card style={s.card}><Heading small action={action}>{title}</Heading>{children}</Card>;
 

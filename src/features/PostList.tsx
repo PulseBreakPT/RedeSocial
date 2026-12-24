@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { ArrowUp, TriangleAlert, UsersRound } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import type { Post } from '../../core/types';
 import type { In } from '../api/backend';
 import { queryClient, usePages } from '../api/queries';
@@ -10,6 +10,7 @@ import { fresh } from '../layout/live';
 import { bp, c } from '../theme/tokens.stylex';
 import { Button, Card, Empty } from '../ui/controls';
 import { PostSkeleton } from '../ui/Skeleton';
+import { Suggestions } from './people';
 import { PostCard } from './PostCard';
 
 const s = stylex.create({
@@ -21,9 +22,9 @@ const s = stylex.create({
 export const Columns = ({ children, side }: { children: ReactNode; side?: ReactNode }) => side ? <div {...stylex.props(s.columns)}><div {...stylex.props(s.feed)}>{children}</div><div {...stylex.props(s.side)}>{side}</div></div> : <div {...stylex.props(s.feed, s.single)}>{children}</div>;
 export const Failed = ({ error, retry }: { error: Error; retry?: () => void }) => <Card><Empty icon={TriangleAlert} title={t('Não foi possível abrir')} action={retry && <Button onClick={retry}>{t('Tentar de novo')}</Button>}>{error.message}</Empty></Card>;
 
-export function PostList({ posts, error, empty, full }: { posts?: Post[]; error?: Error | null; empty: ReactNode; full?: boolean }) {
+export function PostList({ posts, error, empty, full, extra }: { posts?: Post[]; error?: Error | null; empty: ReactNode; full?: boolean; /** Aparece depois da terceira publicação. */ extra?: ReactNode }) {
   if (error) return <Failed error={error} />; if (!posts) return <PostSkeleton />;
-  return posts.length ? posts.map((p) => <PostCard key={p.id} post={p} full={full} />) : <Card>{empty}</Card>;
+  return posts.length ? posts.map((p, i) => <Fragment key={p.id}><PostCard post={p} full={full} />{i === Math.min(2, posts.length - 1) && extra}</Fragment>) : <Card>{empty}</Card>;
 }
 /** Pede a página seguinte antes de se chegar ao fim. */
 export function useMore(q: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }, n: number | undefined, margin = '900px') {
@@ -31,14 +32,14 @@ export function useMore(q: { hasNextPage: boolean; isFetchingNextPage: boolean; 
   useEffect(() => { const el = mark.current; if (!el || !hasNextPage || isFetchingNextPage) return; const eye = new IntersectionObserver(([e]) => { if (e?.isIntersecting) void fetchNextPage(); }, { rootMargin: margin }); eye.observe(el); return () => eye.disconnect(); }, [hasNextPage, isFetchingNextPage, fetchNextPage, n, margin]);
   return mark;
 }
-const Endless = ({ q, empty, end }: { q: ReturnType<typeof usePages>; empty: ReactNode; end?: string }) => {
+const Endless = ({ q, empty, end, extra }: { q: ReturnType<typeof usePages>; empty: ReactNode; end?: string; extra?: ReactNode }) => {
   const posts = q.data?.pages.flatMap((p) => p.items), seen = new Set<string>(), list = posts?.filter((p) => { const k = p.ad ? `ad${p.id}` : p.id; return !seen.has(k) && seen.add(k); }), mark = useMore(q, posts?.length);
   if (q.error && !posts) return <Failed error={q.error} retry={() => void q.refetch()} />;
-  return <><PostList posts={list} empty={empty} /><div ref={mark}>{q.isFetchingNextPage && <PostSkeleton count={1} />}</div>{!!list?.length && !q.hasNextPage && end && <p {...stylex.props(s.end)}>{end}</p>}</>;
+  return <><PostList posts={list} empty={empty} extra={extra} /><div ref={mark}>{q.isFetchingNextPage && <PostSkeleton count={1} />}</div>{!!list?.length && !q.hasNextPage && end && <p {...stylex.props(s.end)}>{end}</p>}</>;
 };
 export function Feed({ scope }: { scope: string }) {
   const q = usePages('getFeed', { scope }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), n = waiting.filter((k) => !shown.has(k)).length;
   const refresh = () => { fresh.set([]); void queryClient.resetQueries({ queryKey: ['posts', 'getFeed'] }); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); };
-  return <>{n > 0 && <Button data-pulso variant="primary" icon={ArrowUp} style={s.fresh} onClick={refresh}>{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} end={t('Estás em dia. Já viste tudo.')} empty={<Empty icon={UsersRound} title={t('Ainda não há nada aqui')}>{t('Junta-te a comunidades ou adiciona amigos para encheres este espaço.')}</Empty>} /></>;
+  return <>{n > 0 && <Button data-pulso variant="primary" icon={ArrowUp} style={s.fresh} onClick={refresh}>{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} extra={(scope === 'paraTi' || scope === 'amigos') && <Suggestions />} end={t('Estás em dia. Já viste tudo.')} empty={<Empty icon={UsersRound} title={t('Ainda não há nada aqui')}>{t('Junta-te a comunidades ou adiciona amigos para encheres este espaço.')}</Empty>} /></>;
 }
 export const Posts = ({ input, empty, end }: { input: Omit<In<'getPosts'>, 'after'>; empty: ReactNode; end?: string }) => <Endless q={usePages('getPosts', input)} empty={empty} end={end} />;

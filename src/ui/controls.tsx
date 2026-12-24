@@ -63,8 +63,9 @@ const s = stylex.create({
   },
   square: { borderRadius: '28%' },
   size: (px: number) => ({ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.33)) }),
+  at: (n: number) => ({ right: n, bottom: n }),
   dot: {
-    position: 'absolute', right: -1, bottom: -1, width: 13, height: 13, borderRadius: '50%', backgroundColor: c.live,
+    position: 'absolute', width: 13, height: 13, borderRadius: '50%', backgroundColor: c.live,
     borderWidth: 2.5, borderStyle: 'solid', borderColor: c.paper,
   },
   // Sem caixa: as secções assentam na folha e só um fio as separa.
@@ -179,7 +180,7 @@ export function Avatar({ who, size = 40, square, presence }: { who: Face; size?:
   return (
     <span data-cara {...stylex.props(s.avatarBox)}>
       {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden {...look}>{initials(who.name)}</span>}
-      {presence && who.online && <span title={t('Online')} {...stylex.props(s.dot)} />}
+      {presence && who.online && <span title={t('Online')} {...stylex.props(s.dot, s.at(Math.round(size * 0.146 - 7.4)))} />}
     </span>
   );
 }

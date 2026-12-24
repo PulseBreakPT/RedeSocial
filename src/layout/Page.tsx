@@ -7,7 +7,9 @@ import { deckTheme } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
 import { Go, Icon } from '../ui/controls';
+import { Photo } from '../ui/media';
 import { useGlide } from '../ui/motion';
+import { Rich } from '../ui/Rich';
 
 const PAD = { default: 40, [bp.phone]: 16 } as const;
 const curve = { content: '""', position: 'absolute', bottom: 0, width: 10, height: 10 } as const;
@@ -20,6 +22,10 @@ const s = stylex.create({
   top: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 52, flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' } },
   // Com avatar (perfis e grupos), em ecrã estreito os botões passam para baixo do nome.
   topLead: { rowGap: 14 },
+  // Capa: a cara assenta sobre ela e o nome fica logo por baixo.
+  cover: { position: 'relative', display: 'flex', alignItems: 'center', minHeight: { default: 220, [bp.phone]: 150 }, overflow: 'hidden', borderRadius: { default: 20, [bp.phone]: 16 }, backgroundColor: c.deck2, paddingInline: { default: 32, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 76, [bp.phone]: 68 } }, coverPhoto: { position: 'absolute', inset: 0 },
+  coverSay: { maxWidth: '30ch', color: c.ink, fontFamily: font.big, fontSize: { default: 34, [bp.phone]: 23 }, fontWeight: 700, lineHeight: 1.18, letterSpacing: '-.045em', textWrap: 'balance', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '.14em', whiteSpace: 'pre-line' }, coverLong: { maxWidth: '56ch', fontSize: { default: 21, [bp.phone]: 17 }, fontWeight: 600, lineHeight: 1.35, letterSpacing: '-.02em' },
+  coverTop: { alignItems: 'flex-start', flexWrap: { default: 'nowrap', [bp.compact]: 'wrap' } }, coverTitle: { flexBasis: { default: 'auto', [bp.compact]: '100%' }, alignItems: 'flex-start', gap: { default: 20, [bp.phone]: 10 }, flexDirection: { default: 'row', [bp.phone]: 'column' }, paddingLeft: { default: 24, [bp.phone]: 0 } }, coverLead: { position: 'relative', zIndex: 1, marginTop: { default: -56, [bp.phone]: -52 }, marginLeft: { default: 0, [bp.phone]: 6 }, padding: 5, backgroundColor: c.deck }, round: { borderRadius: '50%' }, square: { borderRadius: 26 }, coverText: { paddingTop: { default: 14, [bp.phone]: 0 } }, coverActions: { paddingTop: { default: 18, [bp.compact]: 0 }, marginLeft: { default: 0, [bp.compact]: 162, [bp.phone]: 0 } },
   title: { display: 'flex', alignItems: 'center', gap: 20, flexGrow: 1, flexBasis: { default: 'auto', [bp.phone]: 180 } },
   titleLead: { flexBasis: { default: 'auto', [bp.phone]: '100%' } },
   trail: { display: 'flex', flexWrap: 'wrap', marginBottom: 4 }, crumb: { display: 'flex', alignItems: 'center', gap: 6, paddingRight: 6, color: c.muted, fontSize: 14 }, crumbLink: { fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' }, color: { default: c.muted, ':hover': c.ink } },
@@ -56,25 +62,28 @@ const on = stylex.create({
 
 export interface Tab<T extends string> { id: T; label: string; icon?: LucideIcon; count?: number }
 interface PageProps<T extends string> {
-  title: string; /** O que se lê no topo, se não for o nome da página: a parte forte e a parte calma. */ say?: [string, string]; /** Caminho até aqui, do mais geral para o mais próximo. */ trail?: [string, string][]; sub?: ReactNode; lead?: ReactNode; actions?: ReactNode; above?: ReactNode; children: ReactNode; style?: StyleXStyles;
+  title: string; /** O que se lê no topo, se não for o nome da página: a parte forte e a parte calma. */ say?: [string, string]; /** Caminho até aqui, do mais geral para o mais próximo. */ trail?: [string, string][]; sub?: ReactNode; lead?: ReactNode; /** Capa larga no topo, com `lead` por cima dela. */ cover?: ReactNode; square?: boolean; actions?: ReactNode; above?: ReactNode; children: ReactNode; style?: StyleXStyles;
   tabs?: Tab<T>[]; tab?: T; onTab?: (id: T) => void;
   /** Em ecrãs pequenos esconde o título, para o conteúdo ocupar tudo (uma conversa aberta). */
   hideHead?: boolean;
 }
 
+/** Sem fotografia, é a frase da pessoa ou da comunidade que faz de imagem. */
+export const Cover = ({ photo, say, children }: { photo?: string | undefined; say?: string | undefined; children?: ReactNode }) => <div {...stylex.props(s.cover)}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : say ? <p {...stylex.props(s.coverSay, say.length > 90 && s.coverLong)}><Rich text={say} /></p> : children}</div>;
 /** Página: título e separadores na moldura de grafite, trabalho na folha clara encostada a ela. */
-export function Page<T extends string = string>({ title, say, trail, sub, lead, actions, above, children, tabs, tab, onTab, style, hideHead }: PageProps<T>) {
+export function Page<T extends string = string>({ title, say, trail, sub, lead, cover, square, actions, above, children, tabs, tab, onTab, style, hideHead }: PageProps<T>) {
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
     <>
       <header {...stylex.props(s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(deckTheme, s.head, tabs && s.headTabs)}>
-          <div {...stylex.props(s.top, !!lead && s.topLead)}>
-            <div {...stylex.props(s.title, !!lead && s.titleLead)}>
-              {lead && <span data-lead style={{ viewTransitionName: 'cara', display: 'block', flexShrink: 0 }}>{lead}</span>}
-              <div>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={s.crumbLink}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></> : title}</h1>{sub && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
+          {cover}
+          <div {...stylex.props(s.top, !!lead && s.topLead, !!cover && s.coverTop)}>
+            <div {...stylex.props(s.title, !!lead && s.titleLead, !!cover && s.coverTitle)}>
+              {lead && <span data-lead style={{ viewTransitionName: 'cara', display: 'block', flexShrink: 0 }} {...stylex.props(!!cover && [s.coverLead, square ? s.square : s.round])}>{lead}</span>}
+              <div {...stylex.props(!!cover && s.coverText)}>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={s.crumbLink}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></> : title}</h1>{sub && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
             </div>
-            {actions && <div {...stylex.props(s.actions)}>{actions}</div>}
+            {actions && <div {...stylex.props(s.actions, !!cover && s.coverActions)}>{actions}</div>}
           </div>
           {above}
           {tabs && (
