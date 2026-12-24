@@ -18,6 +18,7 @@ import { CheckRow, Chips, Line, Menu, Progress, Range, Row, Stack, Switch, Text,
 import { Photo, Still, Video } from '../ui/media';
 import { show } from '../ui/modal';
 import { Rich } from '../ui/Rich';
+import { tiltRail } from '../ui/motion';
 import { toast } from '../ui/toast';
 import { MusicPick } from './Composer';
 import { editMedia } from './MediaEditor';
@@ -80,7 +81,7 @@ const s = stylex.create({
 export function Stories() {
   const { data: reels } = useGet('getReels');
   return (
-    <div role="group" aria-label={t('Histórias')} {...stylex.props(s.row)}>
+    <div ref={tiltRail} role="group" aria-label={t('Histórias')} {...stylex.props(s.row)}>
       <button type="button" onClick={() => openStoryMaker()} {...stylex.props(s.item, s.create)}><span {...stylex.props(s.plus)}><Icon as={Plus} size={20} /></span><span {...stylex.props(s.by)}>{t('Criar história')}</span></button>
       {!reels && Array.from({ length: 5 }, (_, i) => <span key={i} {...stylex.props(s.item, s.bone)} />)}
       {reels?.map((r, i) => {

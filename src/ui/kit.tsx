@@ -7,7 +7,10 @@ import { t } from '../lib/i18n';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { Button, fieldStyle, Go, Icon, IconButton, inputStyle } from './controls';
 
-const pop = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(-6px)' } });
+const pop = stylex.keyframes({ from: { opacity: 0, transform: 'scale(.82)' } });
+// Dois iguais, com nomes diferentes: mudar de nome faz a animação recomeçar a cada toque.
+const squashOn = stylex.keyframes({ '0%': { scale: '1 1' }, '30%': { scale: '1.42 .74' }, '62%': { scale: '.86 1.12' }, '82%': { scale: '1.06 .96' }, '100%': { scale: '1 1' } });
+const squashOff = stylex.keyframes({ '0%': { scale: '1 1' }, '31%': { scale: '1.42 .74' }, '62%': { scale: '.86 1.12' }, '82%': { scale: '1.06 .96' }, '100%': { scale: '1 1' } });
 const PAD = { default: 24, [bp.phone]: 16 } as const;
 const s = stylex.create({
   stack: { display: 'grid', alignContent: 'start' }, line: { display: 'flex', alignItems: 'center' }, wrap: { flexWrap: 'wrap' }, between: { justifyContent: 'space-between' }, end: { justifyContent: 'flex-end' }, top: { alignItems: 'flex-start' },
@@ -19,12 +22,13 @@ const s = stylex.create({
   hit: { width: '100%', textAlign: 'left', backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
   switchRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 48, cursor: 'pointer' },
   switch: { appearance: 'none', position: 'relative', flexShrink: 0, width: 46, height: 28, margin: 0, borderRadius: 14, cursor: 'pointer', backgroundColor: { default: c.field, ':checked': c.solid }, transitionProperty: 'background-color', transitionDuration: '150ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, opacity: { default: 1, ':disabled': 0.5 },
-    '::after': { content: '""', position: 'absolute', top: 3, left: 3, width: 22, height: 22, borderRadius: '50%', backgroundColor: '#ffffff', transitionProperty: 'transform', transitionDuration: '150ms', transitionTimingFunction: ease.out, transform: { default: null, ':checked': 'translateX(18px)' } } },
-  switchOn: { '::after': { transform: 'translateX(18px)' } },
+    '::after': { content: '""', position: 'absolute', top: 3, left: 3, width: 22, height: 22, borderRadius: '50%', backgroundColor: '#ffffff', transitionProperty: 'translate', transitionDuration: '260ms', transitionTimingFunction: ease.spring } },
+  switchOn: { '::after': { translate: '18px 0' } },
+  toOn: { '::after': { animationName: squashOn, animationDuration: '420ms', animationTimingFunction: 'ease-out' } }, toOff: { '::after': { animationName: squashOff, animationDuration: '420ms', animationTimingFunction: 'ease-out' } },
   check: { width: 20, height: 20, margin: 0, flexShrink: 0, accentColor: c.solid },
   selectBox: { position: 'relative', display: 'block' }, select: { appearance: 'none', paddingRight: 38, cursor: 'pointer' }, selectIcon: { position: 'absolute', right: 12, top: '50%', translate: '0 -50%', pointerEvents: 'none', color: c.muted }, compactSelect: { minHeight: 40, fontSize: 14, fontWeight: 600, paddingBlock: 6 },
-  menu: { position: 'fixed', inset: 'auto', margin: 0, padding: 6, minWidth: 232, maxWidth: 'min(340px, calc(100vw - 16px))', maxHeight: 'min(70dvh, 560px)', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 14, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, animationName: pop, animationDuration: '130ms', animationTimingFunction: ease.out },
-  at: (left: number, top: number) => ({ left, top }),
+  menu: { position: 'fixed', inset: 'auto', margin: 0, padding: 6, minWidth: 232, maxWidth: 'min(340px, calc(100vw - 16px))', maxHeight: 'min(70dvh, 560px)', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 14, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, animationName: pop, animationDuration: '190ms', animationTimingFunction: ease.out },
+  at: (left: number, top: number, transformOrigin: string) => ({ left, top, transformOrigin }),
   item: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 44, paddingInline: 12, borderRadius: 9, fontSize: 15, fontWeight: 550, textAlign: 'left', color: c.ink, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
   itemRed: { color: c.danger }, itemNote: { display: 'block', fontSize: 13, fontWeight: 400, color: c.muted, lineHeight: 1.35, paddingBottom: 3 },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 8 }, chip: { display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: { default: 34, '@media (pointer: coarse)': 42 }, paddingInline: 13, borderRadius: 20, borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, fontSize: 14, fontWeight: 600, color: c.second, backgroundColor: c.paper, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, chipOn: { backgroundColor: c.soft, color: c.link, borderColor: { default: c.link, ':hover': c.link } },
@@ -55,7 +59,10 @@ export function Row({ lead, title, sub, children, to, onClick, flat, label }: { 
   return <li {...stylex.props(s.row, flat && s.flat)}>{to ? <Go to={to} style={[s.line, s.gap(14), s.grow]}>{inner}</Go> : inner}{children && <Line gap={8} wrap>{children}</Line>}</li>;
 }
 export function Switch({ label, hint, checked, onChange, disabled }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
-  return <label {...stylex.props(s.switchRow)}><span><Text as="span" kind="strong">{label}</Text>{hint && <Text as="span" kind="muted">{hint}</Text>}</span><input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} {...stylex.props(s.switch, checked && s.switchOn)} /></label>;
+  // Muda logo ao toque; se a alteração não for aceite, volta atrás sozinho.
+  const [want, setWant] = useState<boolean>(), [touched, setTouched] = useState(false), on = want ?? checked;
+  useEffect(() => { if (want === undefined) return; const k = setTimeout(() => setWant(undefined), want === checked ? 0 : 2500); return () => clearTimeout(k); }, [want, checked]);
+  return <label {...stylex.props(s.switchRow)}><span><Text as="span" kind="strong">{label}</Text>{hint && <Text as="span" kind="muted">{hint}</Text>}</span><input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={(e) => { setTouched(true); setWant(e.target.checked); onChange(e.target.checked); }} {...stylex.props(s.switch, on && s.switchOn, touched && (on ? s.toOn : s.toOff))} /></label>;
 }
 export const CheckRow = ({ label, hint, checked, onChange }: { label: ReactNode; hint?: string; checked: boolean; onChange: (v: boolean) => void }) => <label {...stylex.props(s.line, s.gap(12), s.switchRow, s.top)} style={{ justifyContent: 'flex-start', alignItems: 'center' }}><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} {...stylex.props(s.check)} /><span><Text as="span" kind="body">{label}</Text>{hint && <Text as="span" kind="small">{hint}</Text>}</span></label>;
 export function Select<V extends string>({ label, value, options, onChange, compact, hint, ...rest }: { label: string; value: V; options: (readonly [V, string])[]; onChange: (v: V) => void; compact?: boolean; hint?: string } & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange' | 'value' | 'style'>) {
@@ -85,11 +92,11 @@ export function Words({ label, hint, value, onChange, max = 20, length = 40 }: {
 
 export interface Item { label: string; icon?: LucideIcon; note?: string; run?: () => void; to?: string; danger?: boolean; on?: boolean }
 export type Items = (Item | false | undefined | null | '' | 0)[];
-/** Menu de ações. Abre junto ao botão e fecha com Esc, com um clique fora ou ao escolher. */
+/** Menu de ações. Cresce a partir do botão que o abriu e fecha com Esc, com um clique fora ou ao escolher. */
 export function Menu({ label, icon = EllipsisVertical, items, trigger, size, style }: { label: string; icon?: LucideIcon; items: Items | (() => Items); trigger?: (open: () => void, on: boolean) => ReactNode; size?: number; style?: StyleXStyles }) {
-  const [at, setAt] = useState<{ x: number; y: number; w: number; h: number }>(), anchor = useRef<HTMLSpanElement>(null), box = useRef<HTMLDivElement>(null), [pos, setPos] = useState<[number, number]>([-9999, 0]);
-  const open = () => { const r = anchor.current!.getBoundingClientRect(); setAt({ x: r.left, y: r.top, w: r.width, h: r.height }); }, close = () => { setAt(undefined); setPos([-9999, 0]); };
-  useEffect(() => { const el = box.current; if (!at || !el) return; el.showPopover?.(); const w = el.offsetWidth, h = el.offsetHeight; setPos([Math.max(8, Math.min(at.x + at.w - w, innerWidth - w - 8)), at.y + at.h + 4 + h > innerHeight - 8 ? Math.max(8, at.y - h - 4) : at.y + at.h + 4]); el.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true }); }, [at]);
+  const [at, setAt] = useState<{ x: number; y: number; w: number; h: number }>(), anchor = useRef<HTMLSpanElement>(null), box = useRef<HTMLDivElement>(null), [pos, setPos] = useState<[number, number, string]>([-9999, 0, '0 0']);
+  const open = () => { const r = anchor.current!.getBoundingClientRect(); setAt({ x: r.left, y: r.top, w: r.width, h: r.height }); }, close = () => { setAt(undefined); setPos([-9999, 0, '0 0']); };
+  useEffect(() => { const el = box.current; if (!at || !el) return; el.showPopover?.(); const w = el.offsetWidth, h = el.offsetHeight, left = Math.max(8, Math.min(at.x + at.w - w, innerWidth - w - 8)), top = at.y + at.h + 4 + h > innerHeight - 8 ? Math.max(8, at.y - h - 4) : at.y + at.h + 4; setPos([left, top, `${at.x + at.w / 2 - left}px ${at.y + at.h / 2 - top}px`]); el.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true }); }, [at]);
   const list = at ? (typeof items === 'function' ? items() : items).filter((i): i is Item => !!i) : [];
   const move = (e: React.KeyboardEvent) => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const all = [...box.current!.querySelectorAll<HTMLElement>('button, a')], i = all.indexOf(document.activeElement as HTMLElement); all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]?.focus(); };
   return (

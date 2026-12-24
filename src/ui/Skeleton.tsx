@@ -1,6 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
+import { useRef, type ReactNode } from 'react';
+import { t } from '../lib/i18n';
 import { c } from '../theme/tokens.stylex';
 import { Card } from './controls';
+import { useHandoff } from './motion';
 
 const pulse = stylex.keyframes({ '50%': { opacity: 0.45 } });
 const s = stylex.create({
@@ -18,14 +21,16 @@ const Bone = ({ w = '100%', h = 12, round }: { w?: string; h?: number; round?: b
 const Row = ({ size = 42 }: { size?: number }) =>
   <div {...stylex.props(s.row)}><Bone w={`${size}px`} h={size} round /><div {...stylex.props(s.lines)}><Bone w="42%" /><Bone w="28%" h={10} /></div></div>;
 
+function Wait({ look, children }: { look: stylex.StyleXStyles; children: ReactNode }) { const ref = useRef<HTMLDivElement>(null); useHandoff(ref); return <div ref={ref} aria-busy="true" aria-label={t('A carregar')} {...stylex.props(look)}>{children}</div>; }
+
 /** Esqueletos com a forma do que vem a seguir, para a página não saltar quando os dados chegam. */
 export const PostSkeleton = ({ count = 2 }: { count?: number }) => (
-  <div aria-busy="true" aria-label="A carregar" {...stylex.props(s.lines)}>
+  <Wait look={s.lines}>
     {Array.from({ length: count }, (_, i) => (
       <Card key={i} as="div" style={s.post}><Row /><div {...stylex.props(s.lines)}><Bone w="94%" /><Bone w="81%" /><Bone w="56%" /></div><Bone h={34} /></Card>
     ))}
-  </div>
+  </Wait>
 );
 export const RowsSkeleton = ({ count = 4 }: { count?: number }) => (
-  <div aria-busy="true" aria-label="A carregar" {...stylex.props(s.list)}>{Array.from({ length: count }, (_, i) => <Row key={i} />)}</div>
+  <Wait look={s.list}>{Array.from({ length: count }, (_, i) => <Row key={i} />)}</Wait>
 );
