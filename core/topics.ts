@@ -4,7 +4,7 @@ import type { OpName } from './index';
 import type { Topic } from './types';
 
 const BY: Record<Topic, string> = {
-  me: 'getMe updateProfile updateSettings askGuard getFamily setGuard childFriend usage getUsage exportData deactivate setLegacy getLegacy askMemorial cancelMemorial contestMemorial',
+  me: 'getMe updateProfile updateSettings askGuard getFamily setGuard childFriend usage getUsage exportData deactivate setLegacy getLegacy askMemorial cancelMemorial contestMemorial getWeather',
   people: 'getBirthdays getWall wish deleteWish getProfile getPeople suggestPeople hideSuggestion findContacts getLinks setFriend follow removeFollower block setLink getBlocked getLists saveList deleteList sharePlace stopPlace setNote getMap getNear wave verify setRole getHighlight saveHighlight deleteHighlight getUs setTribute',
   posts: 'getFeed getPosts getShorts getPost getMany getEdits getReactors publish editPost deletePost setPost repost react vote getComments comment editComment deleteComment setComment save getBoxes saveBox deleteBox seen notInterested getTuning tune resetFeed answerCo untag getNotes addNote rateNote unlock clickAd getExplore getTrends getDaily getThread getSound orderPosts getActivity clearActivity getTag followTag',
   reels: 'getReels getChain addStory editStory deleteStory viewStory reactStory answerSticker getStoryViews getStoryArchive',

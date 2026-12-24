@@ -68,6 +68,17 @@ O resto da aplicação só conhece as funções assíncronas de `src/api/server.
 passam a chamar uma API e os avisos de `onEvent` passam a chegar por WebSocket. É também aí que entram as contas, as palavras-passe,
 a moderação e a proteção de dados, que esta demonstração não tem.
 
+## O tempo
+
+O início mostra a temperatura da terra que cada pessoa escreveu no perfil. Nunca se pede a localização do aparelho. As regras estão em
+`core/weather.ts` e a lista dos 308 concelhos em `core/terras.ts`; o que não é concelho procura-se no serviço de terras da Open-Meteo.
+
+- **Previsão:** [MET Norway](https://api.met.no/) e, se falhar, [Open-Meteo](https://open-meteo.com/), ambas sem chave e com licença CC BY 4.0.
+  A versão grátis da Open-Meteo é só para uso não comercial e tem um limite de 10 000 pedidos por dia. Terras: [GeoNames](https://www.geonames.org/), CC BY 4.0.
+- **Com servidor**, é ele que pede, uma vez por terra para toda a gente, e guarda até o serviço dizer que há dados novos. Quem dá o tempo não
+  vê o endereço de ninguém. A MET Norway quer saber quem pede: vai o `SITE_NAME` e o `PUBLIC_URL`.
+- **Na demonstração**, pede o navegador, e por isso o endereço IP de quem visita chega a esses serviços.
+
 ## Letras
 
 DM Sans, Manrope e Barlow Condensed, com licença SIL Open Font License. Ver `public/fonts`.

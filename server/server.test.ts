@@ -11,7 +11,8 @@ import { config } from './config';
 import { internal, paid } from './services';
 
 const dir = mkdtempSync(join(tmpdir(), 'rede-')), ORIGIN = 'http://rede.test', mails: { to: string; body: string }[] = [], cfg = { ...config, port: 0, url: ORIGIN, dir, media: join(dir, 'media'), web: join(dir, 'web'), limits: false, testMoney: true, maxUpload: 3_000_000, database: process.env.TEST_DATABASE_URL, mediaInDb: !!process.env.TEST_DATABASE_URL, stripe: { key: 'x', hook: 'segredo' } };
-const opt = { deliver: async (to: string, _s: string, body: string) => { mails.push({ to, body }); }, preview: async (url: string) => ({ url, title: 'Título', site: 'site' }), ai: async () => 'resposta' };
+const forecasts: string[] = [];
+const opt = { deliver: async (to: string, _s: string, body: string) => { mails.push({ to, body }); }, preview: async (url: string) => ({ url, title: 'Título', site: 'site' }), ai: async () => 'resposta', weather: async (city: string) => { forecasts.push(city); return { city, lost: true as const }; } };
 let app: Awaited<ReturnType<typeof start>>; const base = () => `http://127.0.0.1:${app.port}`, code = (to: string) => /Código: (\d{6})/.exec(mails.filter((m) => m.to === to).at(-1)!.body)![1]!;
 function browser(origin: string | null = ORIGIN) {
   let jar = ''; const send = async (path: string, init: RequestInit = {}) => { const r = await fetch(base() + path, { redirect: 'manual', ...init, headers: { ...(origin && { origin }), cookie: jar, ...init.headers as Record<string, string> } }); for (const c of r.headers.getSetCookie()) jar = c.split(';')[0]!; return r; };
@@ -39,6 +40,10 @@ describe('contas', () => {
 });
 
 describe('rede', () => {
+  it('o tempo é o da terra do perfil, e para fora só vai o nome dela', async () => {
+    const a = await join2('tempo'); expect(await a.rpc('getWeather', {})).toBeNull(); expect(forecasts).toEqual([]); await a.rpc('updateProfile', { city: 'Braga' }); expect(await a.rpc('getWeather', {})).toEqual({ city: 'Braga', lost: true }); await a.rpc('getWeather', { city: 'Évora' }); expect(forecasts).toEqual(['Braga', 'Évora']);
+    await expect(browser().rpc('getWeather', { city: 'Braga' })).rejects.toMatchObject({ status: 401 });
+  });
   it('duas pessoas veem-se em tempo real e nada se perde ao reiniciar', async () => {
     const a = await join2('rita'), b = await join2('joao'), wa = a.live(), wb = b.live(); await Promise.all([wa.open, wb.open]); await a.rpc('setFriend', { who: b.id, on: true }); await until(() => wb.got.some((e) => e.t === 'aviso')); await b.rpc('setFriend', { who: a.id, on: true }); expect((await a.rpc('getPeople'))[0].online).toBe(true); await a.rpc('publish', { text: 'Olá https://exemplo.pt', audience: 'amigos', media: [] }); await until(() => wb.got.some((e) => e.t === 'novo')); expect((await b.rpc('getFeed', { scope: 'recente' })).items[0].link.title).toBe('Título'); const { id } = await a.rpc('openChat', { who: b.id }); await a.rpc('sendMessage', { chat: id, text: 'então?' }); await until(() => wb.got.some((e) => e.t === 'mensagem')); await b.rpc('typing', { id }); await until(() => wa.got.some((e) => e.t === 'escreve')); wa.w.close(); wb.w.close();
     await app.stop(); app = await start(cfg, opt); expect((await b.rpc('getMessages', { chat: id })).items.at(-1).text).toBe('então?'); expect((await b.rpc('getFeed', { scope: 'recente' })).items).toHaveLength(1);

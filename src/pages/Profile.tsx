@@ -8,6 +8,7 @@ import type { Me, Profile as Who, Story } from '../../core/types';
 import type { In } from '../api/backend';
 import { useDo, useGet, useMe } from '../api/queries';
 import { dateName, Wall } from '../features/birthdays';
+import { CityField } from '../features/CityField';
 import { ComposerInvite } from '../features/Composer';
 import { FollowButton, FriendButton, PersonRow, SideCard, useOpenChat, useWave } from '../features/people';
 import { Verified } from '../features/PostCard';
@@ -61,7 +62,7 @@ export function EditProfile({ me, onClose }: { me: Me; onClose: () => void }) {
         <Field label={t('Nome')} required maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} />
         <Field label={t('Nome de utilizador')} required maxLength={20} pattern="[a-z0-9_.]{3,20}" hint={absolute(`/perfil/${f.handle}`)} value={f.handle} onChange={(e) => set({ handle: e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, '') })} />
         <Area label={t('Sobre ti')} maxLength={200} value={f.bio} onChange={(e) => set({ bio: e.target.value })} />
-        <Field label={t('Pronomes')} maxLength={30} placeholder={t('ela, ele, elu…')} value={f.pronouns} onChange={(e) => set({ pronouns: e.target.value })} /><Field label={t('Trabalho')} maxLength={60} value={f.work} onChange={(e) => set({ work: e.target.value })} /><Field label={t('Cidade')} maxLength={60} value={f.city} onChange={(e) => set({ city: e.target.value })} />
+        <Field label={t('Pronomes')} maxLength={30} placeholder={t('ela, ele, elu…')} value={f.pronouns} onChange={(e) => set({ pronouns: e.target.value })} /><Field label={t('Trabalho')} maxLength={60} value={f.work} onChange={(e) => set({ work: e.target.value })} /><CityField label={t('Cidade')} value={f.city ?? ''} onChange={(city) => set({ city })} />
         {links.map((l, i) => <Line key={i} gap={8} end><Field label={t('Nome da ligação')} maxLength={40} value={l.label} style={s.grow} onChange={(e) => set({ links: links.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)) })} /><Field label={t('Endereço')} maxLength={300} value={l.url} style={s.grow} onChange={(e) => set({ links: links.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)) })} /><IconButton label={t('Retirar ligação')} icon={X} onClick={() => set({ links: links.filter((_, k) => k !== i) })} /></Line>)}
         {links.length < 5 && <Button small variant="text" icon={Plus} onClick={() => set({ links: [...links, { label: '', url: '' }] })}>{t('Juntar ligação')}</Button>}
         <Wrong>{error && t(error)}</Wrong>

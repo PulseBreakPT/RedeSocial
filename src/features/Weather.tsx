@@ -1,0 +1,42 @@
+import * as stylex from '@stylexjs/stylex';
+import { useQuery } from '@tanstack/react-query';
+import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, MapPin, Moon, Sun, type LucideIcon } from 'lucide-react';
+import type { Sky } from '../../core/weather';
+import { q, useMe } from '../api/queries';
+import { t } from '../lib/i18n';
+import { usePrefs } from '../lib/prefs';
+import { plural } from '../lib/util';
+import { bp, c } from '../theme/tokens.stylex';
+import { Icon, reach } from '../ui/controls';
+import { toast } from '../ui/toast';
+
+const LOOK: Record<Sky, [LucideIcon, string]> = { limpo: [Sun, 'Céu limpo'], poucas: [CloudSun, 'Algumas nuvens'], nublado: [Cloud, 'Céu nublado'], nevoeiro: [CloudFog, 'Nevoeiro'], chuviscos: [CloudDrizzle, 'Chuva fraca'], chuva: [CloudRain, 'Chuva'], neve: [CloudSnow, 'Neve'], trovoada: [CloudLightning, 'Trovoada'] };
+export const skyIcon = (sky: Sky, night: boolean) => (night && sky === 'limpo' ? Moon : night && sky === 'poucas' ? CloudMoon : LOOK[sky][0]);
+export const skyName = (sky: Sky) => t(LOOK[sky][1]);
+/** O sinal de menos a sério, da largura dos algarismos. */
+export const degrees = (n: number) => `${String(n).replace('-', '−')}°`;
+
+/** O tempo de uma terra; sem ela, da do perfil. Refresca-se sozinho enquanto se está a ver, e nunca bloqueia a página. */
+export const useWeather = (city?: string) => { const me = useMe(), { weather } = usePrefs(); return useQuery({ ...q('getWeather', { ...(city && { city }) }), enabled: weather && !!(city || me.city), staleTime: 10 * 6e4, refetchInterval: 15 * 6e4, refetchOnWindowFocus: true, retry: false }); };
+
+const s = stylex.create({
+  now: { display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', color: { default: c.muted, ':hover': c.ink }, borderRadius: 6, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: 'currentColor', outlineOffset: 3 },
+  // A cor é a da luz a esta hora: branca de dia, âmbar ao poente, azul de noite.
+  sky: { color: 'var(--ceu, currentColor)' }, temp: { color: c.ink, fontWeight: 700 }, where: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, maxWidth: { default: '18ch', [bp.phone]: '28ch' } }, wait: { minWidth: 86, minHeight: '1.5em' },
+  line: { display: 'flex', alignItems: 'center', gap: 7, color: c.muted }, lineTemp: { color: c.ink },
+});
+const more = () => void import('./WeatherMore').then((m) => m.openWeather(), () => toast(t('Não foi possível abrir. Verifica a ligação e tenta outra vez.')));
+
+/** Ao lado da data: o que faz lá fora. Quem ainda não disse de onde é pode dizê-lo aqui. */
+export function WeatherNow() {
+  const me = useMe(), { weather } = usePrefs(), { data: w, isPending } = useWeather();
+  // Guarda o lugar enquanto não chega, para o que está por baixo não saltar.
+  if (!weather || (me.city && !w)) return weather && isPending ? <span aria-hidden {...stylex.props(s.now, s.wait)} /> : null;
+  if (!me.city || !w || w.lost) return <button type="button" onClick={more} title={t('Diz de onde és e vê o tempo da tua terra')} {...stylex.props(s.now, reach)}><Icon as={MapPin} size={17} style={s.sky} /><span {...stylex.props(s.where)}>{w ? t('Que terra é {city}?', { city: w.city }) : t('Ver o tempo')}</span></button>;
+  return <button type="button" onClick={more} aria-label={`${plural(w.temp, 'grau', 'graus')} ${t('em')} ${w.city}, ${skyName(w.sky).toLowerCase()}. ${t('Ver as próximas horas')}`} {...stylex.props(s.now, reach)}><Icon as={skyIcon(w.sky, w.night)} size={18} style={s.sky} /><strong {...stylex.props(s.temp)}>{degrees(w.temp)}</strong><span {...stylex.props(s.where)}>{w.city}</span></button>;
+}
+/** Uma linha no topo de uma terra. */
+export function TownWeather({ city }: { city: string }) {
+  const w = useWeather(city).data; if (!w || w.lost) return null;
+  return <p {...stylex.props(s.line)}><Icon as={skyIcon(w.sky, w.night)} size={18} /><span><strong {...stylex.props(s.lineTemp)}>{degrees(w.temp)}</strong> · {skyName(w.sky)}</span></p>;
+}
