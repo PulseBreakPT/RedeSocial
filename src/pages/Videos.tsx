@@ -1,12 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
-import { Bookmark, ChevronDown, ChevronUp, Clapperboard, EllipsisVertical, MessageCircle, PictureInPicture2, Plus, SendHorizontal, Users, Volume2, VolumeX, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Bookmark, ChevronDown, ChevronUp, Clapperboard, EllipsisVertical, FastForward, MessageCircle, Music, PictureInPicture2, Plus, SendHorizontal, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import type { Post } from '../../core/types';
+import type { MediaUse, Person, Post } from '../../core/types';
+import { rpc } from '../api/backend';
 import { keepPost, reactTo, useGetIf, useMe, usePages } from '../api/queries';
 import { Comments } from '../features/Comments';
 import { Duo } from '../features/Duo';
 import { FollowButton } from '../features/people';
+import { pickPeople } from '../features/pick';
 import { ReactButton, RepostMenu, SoundLink, usePostMenu, Verified } from '../features/PostCard';
 import { Failed, useMore } from '../features/PostList';
 import { openShare } from '../features/ShareDialog';
@@ -24,6 +26,7 @@ import { Dialog } from '../ui/Dialog';
 import { Menu, Sr, Tag } from '../ui/kit';
 import { Follow, Video } from '../ui/media';
 import { show } from '../ui/modal';
+import { toast } from '../ui/toast';
 import { Rich } from '../ui/Rich';
 
 const s = stylex.create({
@@ -32,25 +35,40 @@ const s = stylex.create({
   frame: { position: 'relative', overflow: 'hidden', height: '100%', aspectRatio: { default: '9/16', [bp.phone]: 'auto' }, width: { default: 'auto', [bp.phone]: '100%' }, maxWidth: '100%', borderRadius: { default: 18, [bp.compact]: 0 }, backgroundColor: '#1f1b1c' }, fill: { width: '100%', height: '100%' },
   shade: { position: 'absolute', insetInline: 0, bottom: 0, height: '46%', pointerEvents: 'none', backgroundImage: 'linear-gradient(transparent, #131112d9)' }, info: { position: 'absolute', left: 16, right: 76, bottom: { default: 40, '@media (max-height: 700px)': 14 }, display: 'grid', gap: { default: 8, '@media (max-height: 700px)': 4 } }, by: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }, name: { fontWeight: 700, fontSize: 16, color: '#ffffff' }, text: { fontSize: 15, lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }, open: { WebkitLineClamp: 14 }, music: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: { default: 28, [bp.compact]: 40 }, color: '#ffffff', fontSize: 13, fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', borderRadius: 6 }, pair: { position: 'absolute', zIndex: 3, top: 14, left: { default: 22, [bp.phone]: 10 }, display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, paddingLeft: 8, borderRadius: 22, backgroundColor: '#1f1b1ccc', color: '#ffffff', fontSize: 14, fontWeight: 650 },
   side: { position: 'absolute', right: 8, bottom: 32, display: 'grid', gap: { default: 6, '@media (max-height: 700px)': 2 }, justifyItems: 'center' }, roomy: { display: { default: 'grid', '@media (max-height: 700px)': 'none' } }, act: { position: 'relative', display: 'grid', placeItems: 'center', width: 52, height: { default: 48, '@media (max-height: 700px)': 44 }, borderRadius: 12, color: '#ffffff', backgroundColor: { default: 'transparent', ':hover': '#ffffff26' }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', filter: 'drop-shadow(0 1px 3px #131112b3)' }, n: { fontSize: 12, fontWeight: 650, marginTop: -6, textShadow: '0 1px 3px #131112' }, kept: { color: '#f3bd6b' }, 
-  top: { position: 'absolute', zIndex: 3, top: 14, right: { default: 22, [bp.phone]: 10 }, display: 'grid', gap: 8 }, tool: { backgroundColor: { default: '#1f1b1cb3', ':hover': '#1f1b1c' }, color: '#ffffff' }, nav: { position: 'absolute', zIndex: 3, right: 22, bottom: 24, display: { default: 'grid', [bp.compact]: 'none' }, gap: 8 }, tap: { position: 'absolute', inset: 0 }, empty: { height: '100%', display: 'grid', placeItems: 'center', color: '#ffffff' },
+  track: { position: 'absolute', zIndex: 2, insetInline: 0, bottom: -7, width: '100%', margin: 0, height: 18, accentColor: '#ffffff', cursor: 'pointer' }, fast: { position: 'absolute', zIndex: 3, top: { default: 20, [bp.phone]: 72 }, left: '50%', translate: '-50%', display: 'flex', alignItems: 'center', gap: 8, paddingInline: 13, borderRadius: 22, backgroundColor: '#1f1b1ccc', color: '#ffffff', fontWeight: 700 },
+  top: { position: 'absolute', zIndex: 3, top: 14, right: { default: 22, [bp.phone]: 10 }, display: 'grid', gridAutoFlow: { default: 'row', [bp.phone]: 'column' }, gap: 8 }, tool: { backgroundColor: { default: '#1f1b1cb3', ':hover': '#1f1b1c' }, color: '#ffffff' }, nav: { position: 'absolute', zIndex: 3, right: 22, bottom: 24, display: { default: 'grid', [bp.compact]: 'none' }, gap: 8 }, tap: { position: 'absolute', inset: 0 }, empty: { height: '100%', display: 'grid', placeItems: 'center', color: '#ffffff' },
 });
 
-function Slide({ post, on, near, start, pair }: { post: Post; on: boolean; near: boolean; pair: boolean; /** Com a poupança de dados, só toca depois de um toque. */ start: boolean }) {
-  const me = useMe(), ref = useRef<HTMLElement>(null), [paused, setPaused] = useState(!start), navigate = useNavigate(), two = post.duet !== undefined, lent = borrowed(post), [all, setAll] = useState(false), menu = usePostMenu(post), video = post.media.find((m) => m.kind === 'video'), last = useRef(0);
+/** Linha do tempo de um vídeo. Arrasta-se para ir a qualquer parte. */
+function Track({ frame, m }: { frame: RefObject<HTMLDivElement | null>; m: MediaUse }) {
+  const [at, setAt] = useState(0), from = m.from ?? 0, len = Math.max(0.1, (m.to ?? m.dur ?? 0) - from), film = () => frame.current?.querySelector('video');
+  useEffect(() => { const v = film(); if (!v) return; const go = () => setAt(Math.max(0, v.currentTime - from)); v.addEventListener('timeupdate', go); return () => v.removeEventListener('timeupdate', go); });
+  return <input type="range" aria-label={t('Posição')} min={0} max={len} step={0.05} value={Math.min(len, at)} onChange={(e) => { const v = film(); if (v) v.currentTime = from + Number(e.target.value); setAt(Number(e.target.value)); }} {...stylex.props(s.track)} />;
+}
+function Slide({ post, on, near, start, pair, pal }: { post: Post; on: boolean; near: boolean; pair: boolean; pal?: Person | undefined; /** Com a poupança de dados, só toca depois de um toque. */ start: boolean }) {
+  const me = useMe(), ref = useRef<HTMLElement>(null), [paused, setPaused] = useState(!start), navigate = useNavigate(), two = post.duet !== undefined, lent = borrowed(post), [all, setAll] = useState(false), menu = usePostMenu(post), video = post.media.find((m) => m.kind === 'video'), last = useRef(0), frame = useRef<HTMLDivElement>(null), press = useRef<{ k?: ReturnType<typeof setTimeout>; fast: boolean; x: number; y: number }>({ fast: false, x: 0, y: 0 }), [fast, setFast] = useState(false), film = () => frame.current?.querySelector('video');
   const small = () => { shrink(post); void navigate('/', { viewTransition: true }); };
   useSeen(ref, post.id, post.author.id !== me.id); useTrack(post.music, on && !paused);
   useEffect(() => { if (!on) { setPaused(!start); setAll(false); } }, [on, start]);
   // Dois toques seguidos dão gosto; um toque pára e retoma.
   const tap = () => { const now = Date.now(); if (now - last.current < 320) { if (!post.mine) reactTo(post, 'gosto'); setPaused(false); } else setPaused((p) => !p); last.current = now; };
+  // Manter o dedo acelera para o dobro; ao largar volta ao normal. Dois toques num vídeo a sério também dão gosto.
+  const slow = () => { clearTimeout(press.current.k); const v = film(); if (v) v.playbackRate = 1; setFast(false); };
+  const hold = {
+    onPointerDown: (e: React.PointerEvent) => { if (e.button || (e.target as HTMLElement).closest('a, input, button:not([data-toque])')) return; press.current = { fast: false, x: e.clientX, y: e.clientY, k: setTimeout(() => { const v = film(); if (!v || v.paused) return; v.playbackRate = 2; press.current.fast = true; setFast(true); navigator.vibrate?.(8); }, 380) }; },
+    onPointerMove: (e: React.PointerEvent) => { if (Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 12) clearTimeout(press.current.k); }, onPointerUp: slow, onPointerCancel: slow, onPointerLeave: slow,
+    onClickCapture: (e: React.MouseEvent) => { if (press.current.fast) { press.current.fast = false; e.stopPropagation(); e.preventDefault(); return; } if ((e.target as HTMLElement).tagName !== 'VIDEO') return; const now = Date.now(); if (now - last.current < 320 && !post.mine) { reactTo(post, 'gosto'); void film()?.play().catch(() => {}); } last.current = now; },
+  };
+  const hand = async () => { if (!pal) return; try { const { id: chat } = await rpc('openChat', { who: pal.id }); await rpc('sendMessage', { chat, text: '', post: post.id }); toast(t('Enviado a {name}.', { name: firstName(pal.name) }), { to: `/mensagens/${chat}` }); } catch (e) { toast((e as Error).message); } };
   return (
     <article ref={ref} aria-label={t('Vídeo de {name}', { name: post.author.name })} {...stylex.props(s.slide)}>
-      <div {...stylex.props(s.frame)}>
-        {near && (two || post.words ? <><div {...stylex.props(s.fill)}>{two ? <Duo post={post} playing={on && !paused} pile /> : <><Words words={post.words!} music={post.music} playing={on && !paused} />{lent && <Follow m={lent} on={on && !paused} />}</>}</div><button type="button" aria-label={paused ? t('Reproduzir') : t('Pausa')} onClick={tap} {...stylex.props(s.tap)} /></> : video && <Video key={String(on)} m={video} auto={on && me.settings.autoplay} loop ratio={false} style={s.fill} captions={me.settings.legendas} sound={lent} />)}
-        <span {...stylex.props(s.shade)} />
+      <div ref={frame} {...hold} {...stylex.props(s.frame)}>
+        {near && (two || post.words ? <><div {...stylex.props(s.fill)}>{two ? <Duo post={post} playing={on && !paused} pile /> : <><Words words={post.words!} music={post.music} playing={on && !paused} />{lent && <Follow m={lent} on={on && !paused} />}</>}</div><button type="button" aria-label={paused ? t('Reproduzir') : t('Pausa')} data-toque onClick={tap} {...stylex.props(s.tap)} /></> : video && <Video key={String(on)} m={video} auto={on && me.settings.autoplay} loop ratio={false} style={s.fill} captions={me.settings.legendas} sound={lent} />)}
+        <span {...stylex.props(s.shade)} />{fast && <span role="status" {...stylex.props(s.fast)}><Icon as={FastForward} size={16} filled />2×</span>}{on && video && !two && !post.words && <Track frame={frame} m={video} />}
         <div {...stylex.props(s.info)}>
           <div {...stylex.props(s.by)}><Go to={`/perfil/${post.author.handle}`} aria-hidden tabIndex={-1}><Avatar who={post.author} size={38} /></Go><span><Go to={`/perfil/${post.author.handle}`} style={[s.name, reach]}>{post.author.name}</Go><Verified on={post.author.verified} /></span>{!post.author.following && post.author.friendship !== 'amigo' && post.author.id !== me.id && <FollowButton who={post.author} small />}</div>
           {post.text && <p onClick={() => setAll(!all)} {...stylex.props(s.text, all && s.open)}><Rich text={post.text} inherit /></p>}
-          {pair && post.why[0] && <span><Tag>{t(post.why[0])}</Tag></span>}<span><SoundLink post={post} style={s.music} />{post.ai && <span {...stylex.props(s.music)}> · {t('Feito com IA')}</span>}</span>
+          {pair && <span {...stylex.props(s.by)}>{post.why[0] && <Tag>{t(post.why[0])}</Tag>}{pal && post.author.id !== pal.id && <Button small icon={SendHorizontal} onClick={() => void hand()}>{t('Mostrar a {name}', { name: firstName(pal.name) })}</Button>}</span>}<span><SoundLink post={post} style={s.music} />{post.ai && <span {...stylex.props(s.music)}> · {t('Feito com IA')}</span>}</span>
         </div>
         <div {...stylex.props(s.side)}>
           <ReactButton post={post} look={s.act} bare />{!!post.likes && <span {...stylex.props(s.n)}>{count(post.likes)}</span>}
@@ -66,7 +84,7 @@ function Slide({ post, on, near, start, pair }: { post: Post; on: boolean; near:
   );
 }
 export default function Videos() {
-  const [params] = useSearchParams(), other = params.get('com') ?? undefined, first = params.get('v') ?? undefined, { data: pal } = useGetIf(other, 'getProfile', { who: other ?? '' }), start = !saving(usePrefs());
+  const [params] = useSearchParams(), other = params.get('com') ?? undefined, first = params.get('v') ?? undefined, { data: two } = useGetIf(other, 'getPair', { who: other ?? '' }), pal = two?.person, navigate = useNavigate(), start = !saving(usePrefs());
   const q = usePages('getShorts', { ...(other && { with: other }), ...(first && { first }) }), posts = q.data?.pages.flatMap((p) => p.items) ?? [], [at, setAt] = useState(0), box = useRef<HTMLDivElement>(null), mark = useMore(q, posts.length, '1200px'), muted = useMuted();
   useEffect(() => { document.title = `${t('Vídeos')} · Largo`; mini.set(null); }, []);
   const go = (d: number) => { const el = box.current; if (el) el.scrollTo({ top: Math.max(0, at + d) * el.clientHeight, behavior: calm() ? 'auto' : 'smooth' }); };
@@ -74,10 +92,10 @@ export default function Videos() {
   if (q.error) return <Failed error={q.error} retry={() => void q.refetch()} />;
   return (
     <div {...stylex.props(s.page)}><h1><Sr>{pal ? t('Vídeos para ti e {name}', { name: firstName(pal.name) }) : t('Vídeos')}</Sr></h1>
-      {other && <div {...stylex.props(s.pair)}>{pal ? <Avatar who={pal} size={28} /> : <Icon as={Users} />}<span>{pal ? t('Tu e {name}', { name: firstName(pal.name) }) : t('Vídeos a dois')}</span><Go to="/videos" aria-label={t('Voltar a todos os vídeos')} style={s.act}><Icon as={X} size={20} /></Go></div>}
-      <div {...stylex.props(s.top)}><IconButton label={muted ? t('Ligar o som') : t('Desligar o som')} icon={muted ? VolumeX : Volume2} style={s.tool} onClick={() => setMuted(!muted)} /><IconButton label={t('Criar vídeo')} icon={Plus} style={s.tool} onClick={() => openComposer('frases')} /></div>
+      {other && <div {...stylex.props(s.pair)}>{pal ? <Avatar who={pal} size={28} /> : <Icon as={Users} />}<span>{pal ? t('Tu e {name}', { name: firstName(pal.name) }) : t('Vídeos a dois')}{!!two?.topics.length && <small style={{ display: 'block', fontWeight: 500 }}>{t('Em comum: {list}', { list: two.topics.slice(0, 3).join(', ') })}</small>}</span><Go to="/videos" aria-label={t('Voltar a todos os vídeos')} style={s.act}><Icon as={X} size={20} /></Go></div>}
+      <div {...stylex.props(s.top)}><IconButton label={muted ? t('Ligar o som') : t('Desligar o som')} icon={muted ? VolumeX : Volume2} style={s.tool} onClick={() => setMuted(!muted)} />{!other && <IconButton label={t('Criar vídeo')} icon={Plus} style={s.tool} onClick={() => openComposer('frases')} />}<IconButton label={t('Sons mais usados')} icon={Music} style={s.tool} onClick={() => void import('../features/Sounds').then((m) => m.openSounds(), () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.')))} />{!other && <IconButton label={t('Ver a dois')} icon={Users} style={s.tool} onClick={() => pickPeople({ title: t('Ver vídeos com…'), hint: t('Juntamos o que agrada aos dois.'), yes: t('Ver'), min: 1, max: 1, onDone: ([who]) => void navigate(`/videos?com=${who}`) })} />}</div>
       {q.data && !posts.length ? <div {...stylex.props(s.empty)}><Empty icon={Clapperboard} title={t('Ainda não há vídeos')} action={<Button variant="primary" onClick={() => openComposer('frases')}>{t('Criar o primeiro')}</Button>}>{t('Grava um, escolhe um ficheiro ou faz um só com palavras.')}</Empty></div> :
-        <div ref={box} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollTop / Math.max(1, e.currentTarget.clientHeight)))} {...stylex.props(s.list)}>{posts.map((p, i) => <Slide key={p.id} post={p} on={i === at} near={Math.abs(i - at) < 2} start={start} pair={!!other} />)}<div ref={mark} /></div>}
+        <div ref={box} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollTop / Math.max(1, e.currentTarget.clientHeight)))} {...stylex.props(s.list)}>{posts.map((p, i) => <Slide key={p.id} post={p} on={i === at} near={Math.abs(i - at) < 2} start={start} pair={!!other} pal={pal} />)}<div ref={mark} /></div>}
       <div {...stylex.props(s.nav)}><IconButton label={t('Vídeo anterior')} icon={ChevronUp} style={s.tool} disabled={at === 0} onClick={() => go(-1)} /><IconButton label={t('Vídeo seguinte')} icon={ChevronDown} style={s.tool} disabled={at >= posts.length - 1} onClick={() => go(1)} /></div>
     </div>
   );

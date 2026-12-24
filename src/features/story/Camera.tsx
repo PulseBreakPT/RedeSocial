@@ -1,5 +1,5 @@
 // A câmara das histórias, em ecrã inteiro. Tocar fotografa, manter grava, e os modos ficam do lado esquerdo.
-import { Grid3x3, Hand, ImagePlus, Infinity as Loop, LayoutGrid, PictureInPicture, RefreshCw, Timer, Trash2, Type, Undo2, X, Zap, ZapOff, type LucideIcon } from 'lucide-react';
+import { GalleryVerticalEnd, Grid3x3, Hand, ImagePlus, Infinity as Loop, LayoutGrid, PictureInPicture, RefreshCw, Timer, Trash2, Type, Undo2, X, Zap, ZapOff, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type SyntheticEvent } from 'react';
 import type { Frame } from '../../../core/types';
 import { locale, t } from '../../lib/i18n';
@@ -7,12 +7,15 @@ import { camera, canRecord, FILTERS, filterCss, pick, record } from '../../lib/m
 import { calm, span } from '../../lib/util';
 import { Icon } from '../../ui/controls';
 import { toast } from '../../ui/toast';
+import { memo } from './kinds';
 import { cover, firstFrame } from './looks';
 
 /** O que sai da câmara ou da galeria. `inset` é a segunda fotografia do modo duplo. */
 export interface Shot { file: File; w: number; h: number; dur?: number; filter?: string; frame?: Frame; inset?: Pick<Shot, 'file' | 'w' | 'h'> }
-type Mode = 'normal' | 'vaivem' | 'mosaico' | 'livre' | 'duplo';
-const MODES: [Mode, string, LucideIcon, string][] = [['vaivem', 'Vaivém', Loop, 'Um instante que anda para a frente e para trás'], ['mosaico', 'Mosaico', LayoutGrid, 'Várias fotografias numa só'], ['livre', 'Mãos livres', Hand, 'Toca para começar e toca para parar'], ['duplo', 'Duplo', PictureInPicture, 'O que vês e a tua cara, uma a seguir à outra']];
+type Mode = 'normal' | 'vaivem' | 'mosaico' | 'cabine' | 'livre' | 'duplo';
+/** A câmara abre como ficou da última vez. */
+const kept = memo('camara', { front: true, lines: false, delay: 0, flash: false });
+const MODES: [Mode, string, LucideIcon, string][] = [['vaivem', 'Vaivém', Loop, 'Um instante que anda para a frente e para trás'], ['mosaico', 'Mosaico', LayoutGrid, 'Várias fotografias numa só'], ['cabine', 'Cabine', GalleryVerticalEnd, 'Quatro poses seguidas, como nas cabines de fotografia'], ['livre', 'Mãos livres', Hand, 'Toca para começar e toca para parar'], ['duplo', 'Duplo', PictureInPicture, 'O que vês e a tua cara, uma a seguir à outra']];
 /** Colunas e linhas de cada grelha do mosaico. */
 const GRIDS: [number, number][] = [[1, 2], [2, 1], [1, 3], [2, 2], [2, 3]];
 const W = 1080, H = 1920, LONG = 60;
@@ -26,10 +29,13 @@ const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { onShot: (s: Shot) => void; onWrite: () => void; onClose: () => void; draft: boolean; onDraft: () => void }) {
   const view = useRef<HTMLVideoElement>(null), board = useRef<HTMLCanvasElement>(null), stream = useRef<MediaStream>(undefined), run = useRef<{ stop: () => Promise<File>; at: number }>(undefined), alive = useRef(true);
-  const [front, setFront] = useState(true), [error, setError] = useState(''), [ready, setReady] = useState(false), [mode, setMode] = useState<Mode>('normal'), [flash, setFlash] = useState(false), [torch, setTorch] = useState(false), [delay, setDelay] = useState(0), [lines, setLines] = useState(false), [filter, setFilter] = useState(''), [zoom, setZoom] = useState(1), [left, setLeft] = useState(0), [on, setOn] = useState(false), [secs, setSecs] = useState(0), [white, setWhite] = useState(false), [work, setWork] = useState(''), [grid, setGrid] = useState(0), [tiles, setTiles] = useState<HTMLCanvasElement[]>([]), [first, setFirst] = useState<{ shot: Shot; url: string }>(), [shape, setShape] = useState(W / H), [tries, setTries] = useState(0);
+  const [had] = useState(kept.get), [front, setFront] = useState(had.front), [aim, setAim] = useState<{ x: number; y: number; n: number }>(), [error, setError] = useState(''), [ready, setReady] = useState(false), [mode, setMode] = useState<Mode>('normal'), [flash, setFlash] = useState(had.flash), [torch, setTorch] = useState(false), [delay, setDelay] = useState(had.delay), [lines, setLines] = useState(had.lines), [filter, setFilter] = useState(''), [zoom, setZoom] = useState(1), [left, setLeft] = useState(0), [on, setOn] = useState(false), [secs, setSecs] = useState(0), [white, setWhite] = useState(false), [work, setWork] = useState(''), [grid, setGrid] = useState(0), [tiles, setTiles] = useState<HTMLCanvasElement[]>([]), [first, setFirst] = useState<{ shot: Shot; url: string }>(), [shape, setShape] = useState(W / H), [tries, setTries] = useState(0);
   // A 1× vê-se tudo o que a câmara vê: ao alto enche a tela, deitada cabe inteira. O zoom conta a partir daí.
   const base = firstFrame({ w: shape, h: 1 }).size, wide = shape >= 0.8, back = useRef<HTMLVideoElement>(null), measure = (e: SyntheticEvent<HTMLVideoElement>) => { const { videoWidth: w, videoHeight: h } = e.currentTarget; if (w && h) setShape(w / h); };
   const live = useRef({ zoom, front, filter }); live.current = { zoom, front, filter };
+  // Na cabine e no mosaico, a tela é uma grelha desenhada à mão.
+  const tiled = mode === 'mosaico' || mode === 'cabine';
+  useEffect(() => kept.set({ front, lines, delay, flash }), [front, lines, delay, flash]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
     let here = true; setReady(false); setError(''); setTorch(false); setZoom(1);
@@ -47,12 +53,12 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   }, [front, tries]);
   useEffect(() => { const v = back.current; if (v && ready && stream.current) { v.srcObject = stream.current; void v.play().catch(() => {}); } }, [ready, wide, mode]);
   // O mosaico desenha-se à mão: as fotografias já tiradas e, na casa seguinte, a câmara.
-  const [cols, rows] = GRIDS[grid]!, cells = cols * rows, cell = useCallback((i: number) => { const bw = W / cols, bh = H / rows; return [(i % cols) * bw, Math.floor(i / cols) * bh, bw, bh] as const; }, [cols, rows]);
+  const [cols, rows] = GRIDS[mode === 'cabine' ? 3 : grid]!, cells = cols * rows, cell = useCallback((i: number) => { const bw = W / cols, bh = H / rows; return [(i % cols) * bw, Math.floor(i / cols) * bh, bw, bh] as const; }, [cols, rows]);
   useEffect(() => {
-    if (mode !== 'mosaico') return; let id = 0; const cv = board.current!, c = cv.getContext('2d')!; cv.width = W / 2; cv.height = H / 2; c.scale(0.5, 0.5);
+    if (!tiled) return; let id = 0; const cv = board.current!, c = cv.getContext('2d')!; cv.width = W / 2; cv.height = H / 2; c.scale(0.5, 0.5);
     const draw = () => { c.fillStyle = '#1f1b1c'; c.fillRect(0, 0, W, H); tiles.forEach((k, i) => { const [x, y, w, h] = cell(i); c.drawImage(k, x, y, w, h); }); const v = view.current; if (v?.videoWidth && tiles.length < cells) { c.save(); if ('filter' in c) c.filter = filterCss(live.current.filter); fill(c, v, v.videoWidth, v.videoHeight, ...cell(tiles.length), live.current.zoom, live.current.front); c.restore(); } c.strokeStyle = '#ffffff66'; c.lineWidth = 4; for (let i = 1; i < cols; i++) c.strokeRect((W / cols) * i, -9, 0, H + 18); for (let i = 1; i < rows; i++) c.strokeRect(-9, (H / rows) * i, W + 18, 0); id = requestAnimationFrame(draw); };
     draw(); return () => cancelAnimationFrame(id);
-  }, [mode, tiles, cell, cells, cols, rows]);
+  }, [tiled, tiles, cell, cells, cols, rows]);
 
   const still = (w = W, h = H, zoom = live.current.zoom) => { const v = view.current!, cv = canvas(w, h); fill(cv.getContext('2d')!, v, v.videoWidth, v.videoHeight, 0, 0, w, h, zoom, front); return cv; };
   /** O que está na tela. Deitada, guarda-se inteira e é a moldura que leva o zoom; `max` limita o lado maior e `bake` corta já. */
@@ -66,13 +72,30 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   const photo = async () => {
     if (!ready || on || work || left || !await count()) return; navigator.vibrate?.(10);
     if (mode === 'mosaico') { const [, , w, h] = cell(tiles.length), next = [...tiles, await lit(() => { const cv = still(w, h); if (!filter) return cv; const out = canvas(w, h), c = out.getContext('2d')!; if ('filter' in c) c.filter = filterCss(filter); c.drawImage(cv, 0, 0); return out; })]; setTiles(next); if (next.length === cells) void finish(next); return; }
-    if (mode === 'vaivem') return void bounce();
+    if (mode === 'vaivem') return void bounce(); if (mode === 'cabine') return void booth();
     const { cv, ...rest } = await lit(() => snap(H, !!first)), shot = { file: await blobOf(cv), ...rest }; if (!alive.current) return;
     if (mode === 'duplo' && !first) { setFirst({ shot, url: URL.createObjectURL(shot.file) }); setFront(!front); return; }
     if (first) { setTimeout(() => URL.revokeObjectURL(first.url), 1000); return onShot({ ...first.shot, inset: shot, ...look() }); }
     onShot({ ...shot, ...look() });
   };
   const finish = async (all: HTMLCanvasElement[]) => { const cv = canvas(W, H), c = cv.getContext('2d')!; all.forEach((k, i) => { const [x, y, w, h] = cell(i); c.drawImage(k, x, y, w, h); }); c.fillStyle = '#ffffff'; for (let i = 1; i < cols; i++) c.fillRect((W / cols) * i - 4, 0, 8, H); for (let i = 1; i < rows; i++) c.fillRect(0, (H / rows) * i - 4, W, 8); onShot({ file: await blobOf(cv), w: W, h: H, frame: { x: 0.5, y: 0.5, size: 1, turn: 0 } }); };
+  /** Cabine: quatro poses com contagem pelo meio, numa folha branca com a data por baixo. */
+  const booth = async () => {
+    const all: HTMLCanvasElement[] = [], [, , w, h] = cell(0); setTiles([]); setWork(t('Faz uma pose'));
+    for (let i = 0; i < 4; i++) {
+      for (let n = i ? 2 : 3; n > 0; n--) { setLeft(n); navigator.vibrate?.(5); await wait(750); if (!alive.current) return; } setLeft(0); if (!view.current?.videoWidth) break;
+      const cv = still(w, h), out = canvas(w, h), c = out.getContext('2d')!; if ('filter' in c) c.filter = filterCss(filter); c.drawImage(cv, 0, 0); all.push(out); setTiles([...all]); setWhite(true); navigator.vibrate?.(12); await wait(140); setWhite(false);
+    }
+    setWork(''); if (!alive.current || all.length < 4) return setTiles([]); const cv = canvas(W, H), c = cv.getContext('2d')!, gap = 44, foot = 210, bw = (W - gap * 3) / 2, bh = (H - gap * 3 - foot) / 2; c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+    all.forEach((k, i) => fill(c, k, k.width, k.height, gap + (i % 2) * (bw + gap), gap + Math.floor(i / 2) * (bh + gap), bw, bh)); c.fillStyle = '#1f1b1c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = "800 62px Manrope, system-ui, sans-serif"; c.fillText(new Date().toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, H - foot / 2 - 8); setTiles([]);
+    onShot({ file: await blobOf(cv, 'cabine.jpg'), w: W, h: H, frame: { x: 0.5, y: 0.5, size: 1, turn: 0 } });
+  };
+  /** Tocar foca nesse ponto, onde a câmara o permite; no mosaico, tira a fotografia dessa casa. */
+  const touch = (e: PointerEvent) => {
+    const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (mode === 'mosaico') { const i = Math.floor(y * rows) * cols + Math.floor(x * cols); if (tiles[i] && !work) { setTiles(tiles.filter((_, n) => n !== i)); navigator.vibrate?.(8); } return; }
+    const track = stream.current?.getVideoTracks()[0], can = track?.getCapabilities?.() as { focusMode?: string[]; exposureMode?: string[] } | undefined; if (!can?.focusMode?.some((k) => k === 'single-shot' || k === 'continuous')) return; setAim({ x, y, n: Date.now() });
+    void track!.applyConstraints({ advanced: [{ pointsOfInterest: [{ x: front ? 1 - x : x, y }], focusMode: can.focusMode.includes('single-shot') ? 'single-shot' : 'continuous' } as MediaTrackConstraintSet] }).catch(() => {});
+  };
   const start = () => { const m = stream.current; if (!ready || run.current || work || !m?.active || !canRecord()) return; run.current = { ...record(m, 'video'), at: Date.now() }; setSecs(0); setOn(true); navigator.vibrate?.(14); if (flash && torch) void m.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] }).catch(() => {}); };
   const stop = async () => { const r = run.current, v = view.current!; if (!r) return; run.current = undefined; setOn(false); const w = v.videoWidth, h = v.videoHeight, dur = (Date.now() - r.at) / 1000, file = await r.stop(); if (alive.current && file.size) onShot({ file, w, h, dur, frame: { x: 0.5, y: 0.5, size: firstFrame({ w, h }).size * zoom, turn: 0, ...(front && { flip: true }) }, ...look() }); };
   useEffect(() => { if (!on) return; const k = setInterval(() => { const n = (Date.now() - (run.current?.at ?? Date.now())) / 1000; setSecs(n); if (n >= LONG) void stop(); }, 100); return () => clearInterval(k); }, [on]);
@@ -84,10 +107,10 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
     const file = await rec.stop(); setWork(''); if (alive.current) onShot({ file, w, h, dur: (order.length * 3 * 38) / 1000, frame, ...look() });
   };
   const gallery = async () => {
-    const [f] = await pick(mode === 'mosaico' ? 'image/*' : 'image/*,video/*'); if (!f || !alive.current) return;
+    const [f] = await pick(tiled ? 'image/*' : 'image/*,video/*'); if (!f || !alive.current) return;
     try {
       if (f.type.startsWith('video/')) { const v = document.createElement('video'), url = URL.createObjectURL(f); v.preload = 'metadata'; await new Promise<void>((ok, no) => { v.onloadedmetadata = () => ok(); v.onerror = () => no(new Error()); v.src = url; }); URL.revokeObjectURL(url); return onShot({ file: f, w: v.videoWidth, h: v.videoHeight, ...(Number.isFinite(v.duration) && { dur: v.duration }) }); }
-      const b = await createImageBitmap(f); if (mode !== 'mosaico') { onShot({ file: f, w: b.width, h: b.height }); return b.close(); }
+      const b = await createImageBitmap(f); if (!tiled) { onShot({ file: f, w: b.width, h: b.height }); return b.close(); }
       const [, , w, h] = cell(tiles.length), cv = canvas(w, h); fill(cv.getContext('2d')!, b, b.width, b.height, 0, 0, w, h); b.close(); const next = [...tiles, cv]; setTiles(next); if (next.length === cells) await finish(next);
     } catch { toast(t('Não foi possível abrir esse ficheiro.')); }
   };
@@ -99,7 +122,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   const pad = {
     onPointerDown: (e: PointerEvent) => { pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.current.size === 1) Object.assign(grip.current, { x: e.clientX, y: e.clientY, moved: false }); else Object.assign(grip.current, { d: far(), zoom, moved: true }); },
     onPointerMove: (e: PointerEvent) => { if (!pts.current.has(e.pointerId)) return; pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.current.size === 2 && grip.current.d) setZoom(limit(grip.current.zoom * (far() / grip.current.d))); },
-    onPointerUp: (e: PointerEvent) => { const b = grip.current, dx = e.clientX - b.x, dy = e.clientY - b.y; pts.current.delete(e.pointerId); if (b.moved) return; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(dx < 0 ? 1 : -1); else if (dy > 110 && !on) onClose(); else if (dy < -90 && !on) void gallery(); else if (Math.hypot(dx, dy) < 10) { if (Date.now() - b.tap < 320 && !on) { setFront(!front); b.tap = 0; } else b.tap = Date.now(); } },
+    onPointerUp: (e: PointerEvent) => { const b = grip.current, dx = e.clientX - b.x, dy = e.clientY - b.y; pts.current.delete(e.pointerId); if (b.moved) return; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(dx < 0 ? 1 : -1); else if (dy > 110 && !on) onClose(); else if (dy < -90 && !on) void gallery(); else if (Math.hypot(dx, dy) < 10) { if (Date.now() - b.tap < 320 && !on) { setFront(!front); b.tap = 0; } else { b.tap = Date.now(); if (!on) touch(e); } } },
     onPointerCancel: (e: PointerEvent) => { pts.current.delete(e.pointerId); },
     onWheel: (e: React.WheelEvent) => setZoom(limit(zoom * (1 - e.deltaY / 600))),
   };
@@ -118,11 +141,11 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   return (
     <>
       <div className="h-quadro"><div className="h-tela h-camara" data-frente={front || undefined}>
-        {first ? <><img src={first.url} alt="" className="h-primeira h-atras" /><img src={first.url} alt="" className="h-primeira" style={{ transform: `scale(${first.shot.frame!.size})` }} /></> : wide && mode !== 'mosaico' && !error && <video ref={back} aria-hidden autoPlay muted playsInline className="h-visor h-atras" style={front ? { scale: '-1 1' } : undefined} />}
-        <video ref={view} autoPlay muted playsInline aria-label={t('Imagem da câmara')} className="h-visor" data-canto={!!first || undefined} hidden={mode === 'mosaico' || !!error} onLoadedMetadata={measure} onResize={measure} style={{ filter: filterCss(filter), transform: `scale(${front ? -1 : 1}, 1) scale(${first ? 1 : base * zoom})`, ...(first && wide && { aspectRatio: shape }) }} />
-        <canvas ref={board} className="h-visor" hidden={mode !== 'mosaico' || !!error} />
+        {first ? <><img src={first.url} alt="" className="h-primeira h-atras" /><img src={first.url} alt="" className="h-primeira" style={{ transform: `scale(${first.shot.frame!.size})` }} /></> : wide && !tiled && !error && <video ref={back} aria-hidden autoPlay muted playsInline className="h-visor h-atras" style={front ? { scale: '-1 1' } : undefined} />}
+        <video ref={view} autoPlay muted playsInline aria-label={t('Imagem da câmara')} className="h-visor" data-canto={!!first || undefined} hidden={tiled || !!error} onLoadedMetadata={measure} onResize={measure} style={{ filter: filterCss(filter), transform: `scale(${front ? -1 : 1}, 1) scale(${first ? 1 : base * zoom})`, ...(first && wide && { aspectRatio: shape }) }} />
+        <canvas ref={board} className="h-visor" hidden={!tiled || !!error} />
         {!error && <div className="h-toque" {...pad} />}
-        {lines && <span aria-hidden className="h-regra" />}{white && <span aria-hidden className="h-clarao" />}
+        {lines && <span aria-hidden className="h-regra" />}{aim && <span key={aim.n} aria-hidden className="h-mira" style={{ left: `${aim.x * 100}%`, top: `${aim.y * 100}%` }} />}{white && <span aria-hidden className="h-clarao" />}
         {error && <div className="h-aviso"><strong>{t('Sem câmara')}</strong><p>{error}</p><span className="h-linha"><button type="button" className="h-pilula" onClick={() => void gallery()}><Icon as={ImagePlus} size={18} />{t('Escolher da galeria')}</button><button type="button" className="h-pilula" data-forte onClick={onWrite}><Icon as={Type} size={18} />{t('Escrever')}</button></span>{navigator.mediaDevices && <button type="button" className="h-fio" onClick={() => setTries(tries + 1)}>{t('Tentar outra vez')}</button>}</div>}
         {left > 0 && <span className="h-contagem" role="status" key={left}>{left}</span>}
         <div className="h-barra">
@@ -131,13 +154,13 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
           <button type="button" className="h-b" aria-label={delay ? t('Temporizador: {n} segundos', { n: delay }) : t('Temporizador')} aria-pressed={!!delay} disabled={busy} onClick={() => setDelay(delay === 0 ? 3 : delay === 3 ? 10 : 0)}>{delay ? <b>{delay}s</b> : <Icon as={Timer} size={24} />}</button>
         </div>
         <div className="h-disparo">
-          {!busy && mode !== 'normal' && !error && <p className="h-dica">{mode === 'duplo' && first ? t('Agora tu') : mode === 'mosaico' && tiles.length ? t('{a} de {b}', { a: tiles.length, b: cells }) : t(MODES.find(([k]) => k === mode)![3])}</p>}
+          {!busy && mode !== 'normal' && !error && <p className="h-dica">{mode === 'duplo' && first ? t('Agora tu') : mode === 'mosaico' && tiles.length ? t('{a} de {b}. Toca numa para a tirar.', { a: tiles.length, b: cells }) : t(MODES.find(([k]) => k === mode)![3])}</p>}
           {mode === 'mosaico' && !tiles.length && <div className="h-linha" role="group" aria-label={t('Grelha')}>{GRIDS.map(([a, b], i) => <button key={i} type="button" className="h-grelha" aria-label={t('{a} por {b}', { a, b })} aria-pressed={i === grid} onClick={() => setGrid(i)} style={{ gridTemplateColumns: `repeat(${a}, 1fr)` }}>{Array.from({ length: a * b }, (_, k) => <i key={k} />)}</button>)}</div>}
           {mode === 'mosaico' && !!tiles.length && <div className="h-linha"><button type="button" className="h-pilula" onClick={() => setTiles(tiles.slice(0, -1))}><Icon as={Undo2} size={16} />{t('Tirar a última')}</button><button type="button" className="h-pilula" onClick={() => setTiles([])}><Icon as={Trash2} size={16} />{t('Recomeçar')}</button></div>}
-          {!error && <button type="button" className="h-zoom" aria-label={t('Zoom {n}×', { n: times })} aria-pressed={zoom !== 1} onClick={() => setZoom(zoom !== 1 ? 1 : wide && mode !== 'mosaico' && !first ? cover(shape) : 2)}>{times}×</button>}
+          {!error && <button type="button" className="h-zoom" aria-label={t('Zoom {n}×', { n: times })} aria-pressed={zoom !== 1} onClick={() => setZoom(zoom !== 1 ? 1 : wide && !tiled && !first ? cover(shape) : 2)}>{times}×</button>}
           {!error && <div className="h-roda" data-grava={on || undefined}>
             <div ref={dials} className="h-filtros" onScroll={(e) => { const el = e.currentTarget; clearTimeout(rest.current); rest.current = setTimeout(() => { const k = FILTERS[Math.round(el.scrollLeft / 68)]?.[0]; if (k !== undefined) setFilter(k); }, 110); }}>{FILTERS.map(([k, name, css]) => <button key={k} type="button" aria-label={t('Filtro {name}', { name: t(name) })} aria-pressed={k === filter} onClick={() => setFilter(k)}><i style={{ filter: css }} /></button>)}</div>
-            <button type="button" className="h-botao" data-modo={mode} data-grava={on || undefined} disabled={!ready || !!work || left > 0} aria-label={on ? t('Parar') : mode === 'livre' ? t('Gravar') : t('Fotografar')} {...shutter} style={{ '--feito': Math.min(1, secs / LONG) } as CSSProperties}>{mode === 'vaivem' && <Icon as={Loop} size={30} />}{mode === 'mosaico' && <Icon as={LayoutGrid} size={26} />}{mode === 'livre' && !on && <i />}</button>
+            <button type="button" className="h-botao" data-modo={mode} data-grava={on || undefined} disabled={!ready || !!work || left > 0} aria-label={on ? t('Parar') : mode === 'livre' ? t('Gravar') : t('Fotografar')} {...shutter} style={{ '--feito': Math.min(1, secs / LONG) } as CSSProperties}>{mode === 'vaivem' && <Icon as={Loop} size={30} />}{mode === 'mosaico' && <Icon as={LayoutGrid} size={26} />}{mode === 'cabine' && <Icon as={GalleryVerticalEnd} size={26} />}{mode === 'livre' && !on && <i />}</button>
           </div>}
           {filter && !busy && <p className="h-dica" role="status">{t(FILTERS[at]![1])}</p>}
         </div>

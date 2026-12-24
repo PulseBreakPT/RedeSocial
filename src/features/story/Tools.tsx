@@ -1,5 +1,5 @@
 // Ferramentas que tapam a tela enquanto se usam: escrever, desenhar e apanhar uma cor.
-import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Eraser, Highlighter, Pen, Pipette, Sparkles, SprayCan, Undo2, type LucideIcon } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Eraser, Highlighter, Pen, Pipette, Redo2, Sparkles, SprayCan, Undo2, type LucideIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
 import type { Frame, Stroke } from '../../../core/types';
 import { useGet } from '../../api/queries';
@@ -8,6 +8,7 @@ import { filterCss } from '../../lib/media';
 import { fold } from '../../lib/util';
 import { Avatar, Icon } from '../../ui/controls';
 import { toast } from '../../ui/toast';
+import { memo } from './kinds';
 import { COLORS, FONTS, loadFont, textLook } from './looks';
 import { TextPiece, type Shown } from './Piece';
 import { Ink } from './Scene';
@@ -37,6 +38,8 @@ export function Dropper({ tela, frame, onPick }: { tela: RefObject<HTMLDivElemen
   return <div className="h-gotas" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); see(e); }} onPointerMove={see} onPointerUp={() => onPick(at?.c)}><p className="h-dica">{t('Passa o dedo e larga na cor que queres')}</p>{at && <span className="h-lupa" style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%`, backgroundColor: at.c }} />}</div>;
 }
 
+/** A letra e a cor do último texto servem para o próximo. */
+export const lastText = memo<Pick<Shown, 'font' | 'color' | 'back' | 'align'>>('texto', { font: 0, color: '#ffffff' });
 const MOVES = ['Parado', 'Escrever', 'Saltar', 'Subir', 'Pulsar', 'Onda'], ALIGN = ['centro', 'esquerda', 'direita'] as const, ALIGN_ICON: Record<(typeof ALIGN)[number], LucideIcon> = { centro: AlignCenter, esquerda: AlignLeft, direita: AlignRight };
 /** Escreve-se já com a letra, a cor e o tamanho finais. */
 export function TextTool({ k: start, onDone, onDrop }: { k: Shown; onDone: (k: Shown | undefined) => void; onDrop: (then: (c?: string) => void) => void }) {
@@ -45,7 +48,7 @@ export function TextTool({ k: start, onDone, onDrop }: { k: Shown; onDone: (k: S
   const caret = () => { const el = box.current!, r = document.createRange(); el.focus(); r.selectNodeContents(el); r.collapse(false); const s = getSelection()!; s.removeAllRanges(); s.addRange(r); };
   useLayoutEffect(() => { box.current!.textContent = start.text; caret(); }, []);
   const read = () => { const v = (box.current!.innerText ?? box.current!.textContent ?? '').replace(/\u00a0/g, ' ').slice(0, 280); text.current = v; setEmpty(!v.trim()); setTail(/(?:^|\s)@([\w.]{0,20})$/.exec(v)?.[1] ?? (/(?:^|\s)@$/.test(v) ? '' : '\n')); };
-  const done = () => { const v = text.current.replace(/\n+$/, '').trim(); onDone(v ? { ...k, text: v } : undefined); };
+  const done = () => { const v = text.current.replace(/\n+$/, '').trim(); if (v) lastText.set({ font: k.font ?? 0, color: k.color ?? '#ffffff', back: k.back ?? 0, align: k.align ?? 'centro' }); onDone(v ? { ...k, text: v } : undefined); };
   const hits = tail !== '\n' && !empty && /@[\w.]*$/.test(text.current) ? people?.filter((p) => p.friendship === 'amigo' && fold(`${p.name} ${p.handle}`).includes(fold(tail))).slice(0, 8) ?? [] : [], align = k.align ?? 'centro', stay = (e: PointerEvent) => { if ((e.target as HTMLElement).tagName !== 'INPUT') e.preventDefault(); };
   return (
     <div className="h-ferramenta" style={{ '--teclado': `${key}px` } as CSSProperties} onPointerDown={(e) => { if (e.target === e.currentTarget) done(); }}>
@@ -54,7 +57,7 @@ export function TextTool({ k: start, onDone, onDrop }: { k: Shown; onDone: (k: S
         <span className="h-linha">
           <button type="button" className="h-b" aria-label={t('Alinhar: {v}', { v: t(align) })} onClick={() => set({ align: ALIGN[(ALIGN.indexOf(align) + 1) % 3]! })}><Icon as={ALIGN_ICON[align]} size={22} /></button>
           <button type="button" className="h-b" aria-label={t('Cor do texto')} aria-pressed={panel === 'cor'} onClick={() => setPanel(panel === 'cor' ? 'letra' : 'cor')}><span className="h-roseta" /></button>
-          <button type="button" className="h-b" aria-label={t('Fundo do texto')} aria-pressed={!!k.back} onClick={() => set({ back: (((k.back ?? 0) + 1) % 3) as 0 | 1 | 2 })}><b className="h-a" data-fundo={k.back ?? 0}>A</b></button>
+          <button type="button" className="h-b" aria-label={t('Fundo do texto')} aria-pressed={!!k.back} onClick={() => set({ back: (((k.back ?? 0) + 1) % 4) as 0 | 1 | 2 | 3 })}><b className="h-a" data-fundo={k.back ?? 0}>A</b></button>
           <button type="button" className="h-b" aria-label={t('Movimento do texto')} aria-pressed={panel === 'jeito'} onClick={() => setPanel(panel === 'jeito' ? 'letra' : 'jeito')}><Icon as={Sparkles} size={22} /></button>
         </span>
         <button type="button" className="h-feito" onClick={done}>{t('Concluído')}</button>
@@ -72,15 +75,18 @@ export function TextTool({ k: start, onDone, onDrop }: { k: Shown; onDone: (k: S
 }
 
 const PENS: [Stroke['pen'], string, LucideIcon][] = [['caneta', 'Caneta', Pen], ['seta', 'Seta', ArrowUpRight], ['marcador', 'Marcador', Highlighter], ['neon', 'Néon', SprayCan], ['borracha', 'Borracha', Eraser]];
-/** Desenhar por cima. Manter o dedo parado pinta tudo; com a borracha, limpa tudo. */
+const lastPen = memo<{ pen: Stroke['pen']; color: string; w: number }>('caneta', { pen: 'caneta', color: '#ffffff', w: 14 });
+/** Desenhar por cima. Manter o dedo parado pinta tudo; com a borracha, limpa tudo. Parar no fim de um traço endireita-o. */
 export function DrawTool({ strokes: start, onDone, onDrop }: { strokes: Stroke[]; onDone: (s: Stroke[]) => void; onDrop: (then: (c?: string) => void) => void }) {
-  const [list, setList] = useState(start), [live, setLive] = useState<Stroke>(), [pen, setPen] = useState<Stroke['pen']>('caneta'), [color, setColor] = useState('#ffffff'), [w, setW] = useState(14), [drop, setDrop] = useState(false), still = useRef<ReturnType<typeof setTimeout>>(undefined), now = useRef<Stroke | undefined>(undefined), full = list.reduce((n, k) => n + k.p.length, 0) > 36_000;
-  const spot = (e: { clientX: number; clientY: number }, r: DOMRect) => [Math.round(((e.clientX - r.left) / r.width) * 1000), Math.round(((e.clientY - r.top) / r.width) * 1000)] as const, end = () => { clearTimeout(still.current); const k = now.current; now.current = undefined; setLive(undefined); if (k) setList((l) => [...l, k]); };
+  const [list, setList] = useState(start), [live, setLive] = useState<Stroke>(), [gone, setGone] = useState<Stroke[]>([]), [had] = useState(lastPen.get), [pen, setPen] = useState<Stroke['pen']>(had.pen === 'borracha' ? 'caneta' : had.pen), [color, setColor] = useState(had.color), [w, setW] = useState(had.w), ruler = useRef(false), [drop, setDrop] = useState(false), still = useRef<ReturnType<typeof setTimeout>>(undefined), now = useRef<Stroke | undefined>(undefined), full = list.reduce((n, k) => n + k.p.length, 0) > 36_000;
+  const spot = (e: { clientX: number; clientY: number }, r: DOMRect) => [Math.round(((e.clientX - r.left) / r.width) * 1000), Math.round(((e.clientY - r.top) / r.width) * 1000)] as const, end = () => { clearTimeout(still.current); const k = now.current; now.current = undefined; setLive(undefined); ruler.current = false; if (k) { setGone([]); setList((l) => [...l, k]); } };
+  // Quem pára no fim de um traço quer uma reta: ficam só o princípio e o sítio do dedo, que ainda se pode mexer.
+  const straight = () => { const k = now.current; if (!k || k.p.length < 8 || pen === 'borracha') return; ruler.current = true; navigator.vibrate?.(12); now.current = { ...k, p: [k.p[0]!, k.p[1]!, k.p.at(-2)!, k.p.at(-1)!] }; setLive(now.current); };
   const pad = {
     onPointerDown: (e: PointerEvent<HTMLElement>) => { if (!e.isPrimary || e.button) return; if (full || list.length > 145) return toast(t('O desenho já está cheio. Desfaz alguma coisa para continuares.')); e.currentTarget.setPointerCapture(e.pointerId); const k: Stroke = { pen, color, w: pen === 'marcador' ? w * 2 : w, p: [...spot(e, e.currentTarget.getBoundingClientRect())] }; now.current = k; setLive(k); still.current = setTimeout(() => { now.current = undefined; setLive(undefined); navigator.vibrate?.(16); setList((l) => (pen === 'borracha' ? [] : [...l, { pen: 'cheio', color, w: pen === 'marcador' ? 45 : 100, p: [] }])); }, 600); },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
-      const k = now.current; if (!k) return; const r = e.currentTarget.getBoundingClientRect(), p = [...k.p]; for (const ev of e.nativeEvent.getCoalescedEvents?.() ?? [e.nativeEvent]) { const [x, y] = spot(ev, r); if (Math.hypot(x - p.at(-2)!, y - p.at(-1)!) >= 4) p.push(x, y); }
-      if (p.length === k.p.length) return; if (p.length > 2) clearTimeout(still.current); now.current = { ...k, p }; if (p.length >= 1190) { setList((l) => [...l, { ...k, p: p.slice(0, 1200) }]); now.current = { ...k, p: p.slice(-2) }; } setLive(now.current);
+      const k = now.current; if (!k) return; const r = e.currentTarget.getBoundingClientRect(); if (ruler.current) { now.current = { ...k, p: [k.p[0]!, k.p[1]!, ...spot(e, r)] }; return setLive(now.current); } const p = [...k.p]; for (const ev of e.nativeEvent.getCoalescedEvents?.() ?? [e.nativeEvent]) { const [x, y] = spot(ev, r); if (Math.hypot(x - p.at(-2)!, y - p.at(-1)!) >= 4) p.push(x, y); }
+      if (p.length === k.p.length) return; if (p.length > 2) { clearTimeout(still.current); still.current = setTimeout(straight, 550); } now.current = { ...k, p }; if (p.length >= 1190) { setList((l) => [...l, { ...k, p: p.slice(0, 1200) }]); now.current = { ...k, p: p.slice(-2) }; } setLive(now.current);
     },
     onPointerUp: end, onPointerCancel: end,
   };
@@ -88,9 +94,9 @@ export function DrawTool({ strokes: start, onDone, onDrop }: { strokes: Stroke[]
     <Ink strokes={live ? [...list, live] : list} />
     <div className="h-ferramenta" data-claro>
       <div className="h-riscar" {...pad} />
-      <div className="h-barra"><button type="button" className="h-b" aria-label={t('Desfazer')} disabled={!list.length} onClick={() => setList(list.slice(0, -1))}><Icon as={Undo2} size={22} /></button><span className="h-linha" role="group" aria-label={t('Riscadores')}>{PENS.map(([p, name, icon]) => <button key={p} type="button" className="h-b" aria-label={t(name)} aria-pressed={pen === p} onClick={() => setPen(p)}><Icon as={icon} size={21} /></button>)}</span><button type="button" className="h-feito" onClick={() => onDone(list)}>{t('Concluído')}</button></div>
+      <div className="h-barra"><button type="button" className="h-b" aria-label={t('Desfazer')} disabled={!list.length} onClick={() => { setGone([...gone, list.at(-1)!]); setList(list.slice(0, -1)); }}><Icon as={Undo2} size={22} /></button><button type="button" className="h-b" aria-label={t('Refazer')} disabled={!gone.length} onClick={() => { setList([...list, gone.at(-1)!]); setGone(gone.slice(0, -1)); }}><Icon as={Redo2} size={22} /></button><span className="h-linha" role="group" aria-label={t('Riscadores')}>{PENS.map(([p, name, icon]) => <button key={p} type="button" className="h-b" aria-label={t(name)} aria-pressed={pen === p} onClick={() => setPen(p)}><Icon as={icon} size={21} /></button>)}</span><button type="button" className="h-feito" onClick={() => { lastPen.set({ pen, color, w }); onDone(list); }}>{t('Concluído')}</button></div>
       {!live && <Tall label={t('Grossura do traço')} min={4} max={90} step={1} value={w} onChange={setW} />}
-      {!live && !drop && <div className="h-baixo">{!list.length && <p className="h-dica">{t('Mantém o dedo para pintar tudo')}</p>}<Colors value={color} onPick={(c) => { setColor(c); if (pen === 'borracha') setPen('caneta'); }} onDrop={() => { setDrop(true); onDrop((c) => { if (c) setColor(c); setDrop(false); }); }} /></div>}
+      {!live && !drop && <div className="h-baixo">{!list.length && <p className="h-dica">{t('Mantém o dedo para pintar tudo. Pára no fim de um traço para o endireitar.')}</p>}<Colors value={color} onPick={(c) => { setColor(c); if (pen === 'borracha') setPen('caneta'); }} onDrop={() => { setDrop(true); onDrop((c) => { if (c) setColor(c); setDrop(false); }); }} /></div>}
     </div>
   </>;
 }

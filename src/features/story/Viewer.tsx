@@ -1,16 +1,16 @@
 // Ver histórias. Tocar anda para a frente ou para trás, manter pára, e deslizar muda de pessoa, fecha ou responde.
 import * as stylex from '@stylexjs/stylex';
-import { ChevronLeft, ChevronRight, Eye, Flag, Heart, Pencil, SendHorizontal, Star, Trash2, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Flag, Heart, Pencil, SendHorizontal, Star, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router';
-import type { Reaction, Reel } from '../../../core/types';
+import { Link, useNavigate } from 'react-router';
+import type { Reaction, Reel, Story } from '../../../core/types';
 import { rpc } from '../../api/backend';
 import { fire, touch, useDo, useGet, useGetIf } from '../../api/queries';
 import { setMuted, TRACKS, useMuted, useTrack } from '../../lib/audio';
 import { t } from '../../lib/i18n';
 import { KINDS, REACTION } from '../../lib/reactions';
-import { ago, calm, firstName, plural } from '../../lib/util';
+import { ago, calm, firstName, fold, plural } from '../../lib/util';
 import { ask } from '../../ui/ask';
 import { deckTheme } from '../../theme/themes';
 import { Avatar, Icon, IconButton } from '../../ui/controls';
@@ -97,20 +97,28 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
               {text.trim() ? <button type="submit" className="h-b" aria-label={t('Enviar resposta')} disabled={reply.isPending} onPointerDown={(e) => e.preventDefault()}><Icon as={SendHorizontal} size={24} /></button> : <button type="button" className="h-b" data-r={given || undefined} aria-label={given && given !== 'gosto' ? t(REACTION[given][0]) : t('Gosto')} aria-pressed={!!given} onClick={() => react(given ?? 'gosto')}><Icon as={given && given !== 'gosto' ? REACTION[given][1] : Heart} size={26} filled={given === 'gosto'} /></button>}
             </form>}
           </div>
-          {list && <Views id={story.id} onClose={() => setList(false)} onPerson={() => ref.current?.close()} onShare={(q, a) => { leave(); openStoryMaker({ answer: { q, a } }); }} />}
+          {list && <Views story={story} onClose={() => setList(false)} onPerson={() => ref.current?.close()} onShare={(q, a) => { leave(); openStoryMaker({ answer: { q, a } }); }} />}
         </div>
         <div className="h-asa"><IconButton label={t('História seguinte')} icon={ChevronRight} onClick={() => go(1)} />{near(1)}{near(2)}</div>
       </div>
     </dialog>, document.body);
 }
-/** Quem viu: primeiro os números, depois as pessoas, com o que cada uma fez. */
-function Views({ id, onClose, onPerson, onShare }: { id: string; onClose: () => void; onPerson: () => void; onShare: (q: string, a: string) => void }) {
-  const { data } = useGet('getStoryViews', { id }), sums: [number, string][] = [[data?.length ?? 0, t('Viram')], [data?.filter((v) => v.reaction).length ?? 0, t('Reagiram')], [data?.filter((v) => v.answers.length).length ?? 0, t('Responderam')]];
+/** Quem viu: primeiro os números e o que se votou, depois as pessoas. Quem fez alguma coisa vem à frente de quem só viu. */
+function Views({ story, onClose, onPerson, onShare }: { story: Story; onClose: () => void; onPerson: () => void; onShare: (q: string, a: string) => void }) {
+  const { data } = useGet('getStoryViews', { id: story.id }), [show, setShow] = useState<'' | 'reagiu' | 'respondeu'>(''), [q, setQ] = useState(''), hide = useDo('setLink', { also: ['reels'] }), navigate = useNavigate(), f = fold(q.trim());
+  const did = data?.filter((v) => v.reaction).length ?? 0, said = data?.filter((v) => v.answers.length).length ?? 0, sums: [typeof show, number, string][] = [['', data?.length ?? 0, t('Viram')], ['reagiu', did, t('Reagiram')], ['respondeu', said, t('Responderam')]];
+  const list = data?.filter((v) => (!show || (show === 'reagiu' ? v.reaction : v.answers.length)) && fold(`${v.person.name} ${v.person.handle}`).includes(f)).sort((a, b) => Number(!!b.answers.length) - Number(!!a.answers.length) || Number(!!b.reaction) - Number(!!a.reaction)) ?? [];
+  const polls = story.stickers.filter((k) => (k.kind === 'sondagem' || k.kind === 'quiz') && k.tally), talk = async (who: string) => { try { const { id } = await rpc('openChat', { who }); onPerson(); void navigate(`/mensagens/${id}`); } catch (e) { toast((e as Error).message); } };
   return <Sheet title={t('Quem viu')} onClose={onClose}>
-    {data?.length ? <><dl className="h-contas">{sums.map(([n, name]) => <div key={name}><dt>{name}</dt><dd>{n}</dd></div>)}</dl>
-      <ul className="h-rolo h-gentes">{data.map((v) => { const said = v.answers.find((a) => a.kind === 'pergunta'); return <li key={v.person.id}>
-        <Link to={`/perfil/${v.person.handle}`} onClick={onPerson}><Avatar who={v.person} size={46} /><span><b>{v.person.name}</b><small>{ago(v.at)}</small></span>{v.reaction && <span data-r={v.reaction} role="img" aria-label={t(REACTION[v.reaction][0])}><Icon as={REACTION[v.reaction][1]} size={22} filled={v.reaction === 'gosto'} /></span>}</Link>
-        {v.answers.map((a, i) => <p key={i}>{a.q && <small>{a.q}</small>}{a.a}</p>)}{said && <button type="button" className="h-pilula" onClick={() => onShare(said.q, said.a)}>{t('Partilhar resposta')}</button>}
-      </li>; })}</ul></> : <p className="h-nada"><Icon as={Eye} size={30} /><strong>{t('Ainda ninguém viu')}</strong>{t('A história fica visível durante 24 horas.')}</p>}
+    {data?.length ? <><div className="h-contas" role="group" aria-label={t('Mostrar')}>{sums.map(([k, n, name]) => <button key={name} type="button" aria-pressed={show === k} disabled={!n} onClick={() => setShow(k)}><b>{n}</b>{name}</button>)}</div>
+      {data.length > 7 && <label className="h-procura"><input aria-label={t('Procurar pessoas')} placeholder={t('Procurar')} value={q} onChange={(e) => setQ(e.target.value)} /></label>}
+      <div className="h-rolo">
+        {!f && !show && polls.map((k) => { const all = Object.values(k.tally!).reduce((a, b) => a + b, 0); return <div key={k.id} className="h-soma"><strong>{k.text || t('Sondagem')}</strong>{k.options?.map((o, i) => { const n = k.tally![o] ?? 0; return <span key={o} style={{ '--parte': `${all ? (n / all) * 100 : 0}%` } as CSSProperties}><em>{o}{k.right === i && ` · ${t('certa')}`}</em><b>{n}</b></span>; })}</div>; })}
+        <ul className="h-gentes">{list.map((v) => { const ask = v.answers.find((a) => a.kind === 'pergunta'), name = firstName(v.person.name); return <li key={v.person.id}>
+          <span className="h-pessoa"><Link to={`/perfil/${v.person.handle}`} onClick={onPerson}><Avatar who={v.person} size={46} /><span><b>{v.person.name}</b><small>{ago(v.at)}</small></span>{v.reaction && <span data-r={v.reaction} role="img" aria-label={t(REACTION[v.reaction][0])}><Icon as={REACTION[v.reaction][1]} size={22} filled={v.reaction === 'gosto'} /></span>}</Link>
+            <Menu label={t('Opções de {name}', { name })} items={() => [{ label: t('Mandar mensagem'), icon: SendHorizontal, run: () => void talk(v.person.id) }, { label: t('Esconder as minhas histórias'), note: t('{name} deixa de as ver, sem aviso', { name }), icon: EyeOff, danger: true, run: () => hide.mutate({ who: v.person.id, kind: 'oculta', on: true }, { onSuccess: () => toast(t('{name} já não vê as tuas histórias.', { name }), { action: { label: t('Anular'), run: () => hide.mutate({ who: v.person.id, kind: 'oculta', on: false }) } }) }) }]} /></span>
+          {v.answers.map((a, i) => <p key={i}>{a.q && <small>{a.q}</small>}{a.a}</p>)}{ask && <button type="button" className="h-pilula" onClick={() => onShare(ask.q, ask.a)}>{t('Partilhar resposta')}</button>}
+        </li>; })}</ul>{!list.length && <p className="h-nada">{t('Ninguém com esse nome viu a história.')}</p>}
+      </div></> : <p className="h-nada"><Icon as={Eye} size={30} /><strong>{t('Ainda ninguém viu')}</strong>{t('A história fica visível durante 24 horas.')}</p>}
   </Sheet>;
 }

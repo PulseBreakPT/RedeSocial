@@ -7,7 +7,7 @@ import { addPoints } from './points';
 import { bool, Fault, id, int, list, none, obj, one, opt, text, type Infer } from './schema';
 import { mediaIn, useMedia } from './stories';
 import { DAY, fold, hashtags, HOUR, links, mentions, newId } from './text';
-import { AUDIENCES, REACTIONS } from './types';
+import { AUDIENCES, REACTIONS, WORD_STYLES } from './types';
 import type * as T from './types';
 
 export const PAGE = 10;
@@ -108,13 +108,14 @@ export function mix<R extends { p: T.PostRow }>(rated: R[], by: (p: T.PostRow) =
 /** O que dois amigos têm em comum. Do outro só entram reações e publicações que eu também posso ver. */
 function pairTaste(x: Ctx, who: string) {
   const other = need(x.db.users.get(who)), first = other.name.split(' ')[0]!, like = (u: string) => { const authors = new Map<string, number>(), topics = new Map<string, number>(), add = (m: Map<string, number>, k: string, n: number) => m.set(k, (m.get(k) ?? 0) + n); for (const r of x.db.reactions.by('user', u)) { const p = x.db.posts.get(r.target); if (!p || !seesPost(x, p)) continue; add(authors, p.author, 1); for (const t of topicsOf(`${p.text} ${p.words?.lines.join(' ') ?? ''}`)) add(topics, t, 1); } for (const p of x.db.posts.by('author', u)) if (seesPost(x, p)) for (const t of topicsOf(`${p.text} ${p.words?.lines.join(' ') ?? ''}`)) add(topics, t, 1); return { authors, topics }; };
-  const a = like(x.me), b = like(who);
-  return (p: T.PostRow, mine: { score: number; why: string[] }) => {
+  const a = like(x.me), b = like(who), common = () => [...a.topics].map(([t, n]) => [t, Math.min(n, b.topics.get(t) ?? 0)] as const).filter(([, n]) => n > 0).sort((m, n) => n[1] - m[1]).slice(0, 4).map(([t]) => t);
+  const score = (p: T.PostRow, mine: { score: number; why: string[] }) => {
     const why: [number, string][] = [], r = x.db.reactions, me = r.has(`${p.id}:${x.me}`), them = r.has(`${p.id}:${who}`), hours = Math.max(0, (x.now - p.at) / HOUR); if (me && them) why.push([6, 'Os dois gostaram']); else if (them) why.push([5, `${first} gostou disto`]); else if (me) why.push([3, `Podes mostrar a ${first}`]);
     if (p.author === who) why.push([4, `É de ${first}`]); if (friends(x, x.me, p.author) && friends(x, who, p.author)) why.push([4, 'É de um amigo dos dois']); const fan = Math.min(a.authors.get(p.author) ?? 0, b.authors.get(p.author) ?? 0); if (fan) why.push([3 + Math.min(3, fan), `Os dois gostam do que ${x.db.users.get(p.author)?.name.split(' ')[0]} publica`]);
     for (const t of topicsOf(`${p.text} ${p.words?.lines.join(' ') ?? ''}`)) { const n = Math.min(a.topics.get(t) ?? 0, b.topics.get(t) ?? 0); if (n) why.push([2 + Math.min(4, n), `Interessa aos dois: ${t}`]); }
     return { score: (why.reduce((t, [n]) => t + n, 0) + Math.sqrt(Math.max(0, mine.score))) / Math.pow(hours + 24, 0.25) * (x.db.views.has(`${p.id}:${x.me}`) ? 0.6 : 1), why: why.sort((m, n) => n[0] - m[0]).slice(0, 2).map(([, w]) => w) };
   };
+  return Object.assign(score, { common });
 }
 export const listed = (x: Ctx, p: T.PostRow) => !p.price && p.audience !== 'subscritores' && !p.partner && p.status === 'publicado' && p.at <= x.now && seesPost(x, p) && !has(x, 'silencia', x.me, p.author) && !x.db.hides.has(`${x.me}:${p.id}`) && !filtered(x, p.text) && !(p.repost && (!x.db.posts.has(p.repost) || !seesPost(x, x.db.posts.get(p.repost)!)));
 const cut = <R extends { id: string }>(rows: R[], after: string | undefined, n = PAGE) => { const from = after ? rows.findIndex((r) => r.id === after) + 1 : 0, page = rows.slice(from, from + n); return { page, next: rows.length > from + n ? page.at(-1)!.id : undefined }; };
@@ -124,10 +125,10 @@ const newest = (a: T.PostRow, b: T.PostRow) => b.at - a.at || (a.id < b.id ? 1 :
 const hidden = (x: Ctx, ids: string[]) => [...new Set(ids)].filter((k) => k !== x.me && x.db.users.has(k));
 const askTag = (x: Ctx, who: string) => x.db.users.get(who)?.settings.marcas === 'pedir';
 /** Uma animação de palavras: até quatro linhas curtas. */
-export const gifIn = obj({ lines: list(text(40, 1), 4, 1), tone: int(0, 5), style: one('corte', 'subida', 'eco') });
+export const gifIn = obj({ lines: list(text(40, 1), 4, 1), tone: int(0, 5), style: one(...WORD_STYLES) });
 const POST = {
   text: text(5000), audience: one(...AUDIENCES), media: list(mediaIn, 10), group: opt(id), poll: opt(obj({ options: list(text(60, 1), 6, 2), hours: opt(int(1, 720)), multi: opt(bool), open: opt(bool) })), event: opt(id), question: opt(bool), daily: opt(bool), place: opt(text(80)),
-  words: opt(obj({ lines: list(text(80, 1), 12, 1), tone: int(0, 5), style: one('corte', 'subida', 'eco') })), music: opt(text(30)), short: opt(bool), tagged: opt(list(id, 20)), co: opt(list(id, 3)), quote: opt(id), comments: opt(one('todos', 'amigos', 'ninguem', 'mencionados')), hideCounts: opt(bool), ai: opt(bool), partner: opt(text(60)), price: opt(int(50, 50000)), sensitive: opt(bool), warn: opt(text(60)), but: opt(list(id, 100)), at: opt(int(0, 9e15)), draft: opt(bool), link: opt(text(600)), lang: opt(text(5)), from: opt(id),
+  words: opt(obj({ lines: list(text(80, 1), 12, 1), tone: int(0, 5), style: one(...WORD_STYLES) })), music: opt(text(30)), short: opt(bool), tagged: opt(list(id, 20)), co: opt(list(id, 3)), quote: opt(id), comments: opt(one('todos', 'amigos', 'ninguem', 'mencionados')), hideCounts: opt(bool), ai: opt(bool), partner: opt(text(60)), price: opt(int(50, 50000)), sensitive: opt(bool), warn: opt(text(60)), but: opt(list(id, 100)), at: opt(int(0, 9e15)), draft: opt(bool), link: opt(text(600)), lang: opt(text(5)), from: opt(id),
   /** Fio: as partes seguintes, ou a publicação minha que esta continua. */ more: opt(list(obj({ text: text(5000), media: list(mediaIn, 10) }), 14)), after: opt(id), duet: opt(id), sound: opt(id),
 };
 export type NewPost = Infer<typeof POST>;
@@ -182,6 +183,13 @@ export const posts = {
   /** Um fio inteiro, a partir de qualquer uma das partes. */
   getThread: read('posts', obj({ id }), (x, i) => { const p = postRow(x, i.id), root = p.chain ? postRow(x, p.chain.id) : p; return { root: postView(x, root), items: chainOf(x, root.id).filter((k) => seesPost(x, k) && k.status === root.status).map((k) => postView(x, k)) }; }),
   getSound: read('posts', obj({ id }), (x, i) => { const p = postRow(x, i.id), from = p.sound ? postRow(x, p.sound) : p; if (!from.short) throw new Fault('Esta publicação não tem som.', 'nada'); return { sound: need(soundView(x, from)), from: postView(x, from), items: x.db.posts.by('sound', from.id).filter((k) => listed(x, k)).sort(newest).slice(0, 60).map((k) => postView(x, k)) }; }),
+  /** Os sons mais usados no último mês, com o vídeo de onde vieram. Só os que qualquer pessoa pode usar. */
+  getSounds: read('posts', none, (x) => {
+    const by = new Map<string, number>(); for (const p of x.db.posts.all()) if (p.short && p.at > x.now - 30 * DAY && listed(x, p)) { const k = p.sound ?? p.id; by.set(k, (by.get(k) ?? 0) + (p.sound ? 1 : 0)); }
+    return [...by].map(([k, n]) => ({ p: x.db.posts.get(k), n })).filter((r): r is { p: T.PostRow; n: number } => !!r.p && !r.p.sound && listed(x, r.p) && canReuse(x, r.p) && !!soundView(x, r.p)).sort((a, b) => b.n - a.n || b.p.at - a.p.at).slice(0, 12).map(({ p }) => ({ sound: soundView(x, p)!, from: postView(x, p) }));
+  }),
+  /** O que duas pessoas amigas têm em comum, para os vídeos a dois. */
+  getPair: read('posts', obj({ who: id }), (x, i) => { if (!friends(x, x.me, i.who)) ban('Os vídeos a dois são só entre amigos.'); return { person: person(x, i.who), topics: pairTaste(x, i.who).common() }; }),
   getPost: read('posts', obj({ id }), (x, i) => { const p = postRow(x, i.id); return postView(x, p, { why: p.author === x.me ? [] : rate(x, p).why }); }),
   /** Volta a ler publicações já no ecrã, sem mexer na ordem. As que deixaram de estar disponíveis vêm a nulo. */
   getMany: read('posts', obj({ ids: list(id, 60) }), (x, i) => i.ids.map((k) => { const p = x.db.posts.get(k); return p && seesPost(x, p) && !has(x, 'silencia', x.me, p.author) && !x.db.hides.has(`${x.me}:${k}`) ? postView(x, p) : null; })),

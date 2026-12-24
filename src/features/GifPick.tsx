@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Shuffle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Words as Phrase } from '../../core/types';
+import { WORD_STYLES } from '../../core/types';
 import { t } from '../lib/i18n';
 import { fold } from '../lib/util';
 import { c } from '../theme/tokens.stylex';
@@ -40,7 +41,7 @@ export const pickGif = (onPick: (g: Phrase) => void) => show((close) => <GifPick
 function GifPick({ onPick, onClose }: { onPick: (g: Phrase) => void; onClose: () => void }) {
   const [q, setQ] = useState(''), [mood, setMood] = useState(''), [turn, setTurn] = useState(0), f = fold(q.trim()), moods = mood.split(' ');
   const list = useMemo(() => ALL.map(([text, tags, tone, style]) => ({ lines: text.split('|').map((l) => t(l)), find: fold(`${text.replaceAll('|', ' ')} ${tags}`), tone, style })).filter((g) => (f ? f.split(' ').every((w) => g.find.includes(w)) : moods.some((m) => g.find.includes(m)))), [f, mood]);
-  const mine = split(q), own: Phrase[] = mine.length ? ([0, 1, 2, 3] as const).map((k) => ({ lines: mine, tone: (k + turn) % 6, style: (['corte', 'subida', 'eco', 'corte'] as const)[(k + turn) % 4]! })) : [];
+  const mine = split(q), own: Phrase[] = mine.length ? ([0, 1, 2, 3] as const).map((k) => ({ lines: mine, tone: (k + turn) % 6, style: WORD_STYLES[(k + turn) % 5]! })) : [];
   const draw = (g: Phrase, k: string) => <li key={k}><button type="button" aria-label={t('Enviar «{text}»', { text: g.lines.join(' ') })} onClick={() => onPick(g)} {...stylex.props(s.one)}><Gif gif={g} fluid /></button></li>;
   return <Dialog title={t('GIFs')} onClose={onClose}><Stack><SearchField label={t('Procura, ou escreve a tua frase')} value={q} onChange={setQ} maxLength={140} autoFocus />
     {!f && <Chips label={t('Sentimentos')} value={mood} onChange={setMood} options={MOODS.map(([k, n]) => [k, t(n)] as const)} />}

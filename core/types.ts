@@ -29,7 +29,7 @@ export interface UserRow {
   /** Contacto de confiança: quem pode tratar da conta se a pessoa morrer, e o que a própria quer que aconteça. */ legacy?: { who: string; then: 'memoria' | 'apagar'; at: number };
   /** Conta de alguém que morreu: fica visível, mas ninguém a usa. */ memorial?: { at: number; keeper?: string; tribute?: { text: string; at: number } };
 }
-export type EdgeKind = 'amigo' | 'pedido' | 'segue' | 'bloqueia' | 'silencia' | 'restringe' | 'proximo' | 'favorito' | 'aviso' | 'aceno';
+export type EdgeKind = 'amigo' | 'pedido' | 'segue' | 'bloqueia' | 'silencia' | 'restringe' | 'proximo' | 'favorito' | 'aviso' | 'oculta' | 'aceno';
 export interface EdgeRow { id: string; kind: EdgeKind; from: string; to: string; at: number }
 export interface ListRow { id: string; user: string; name: string; people: string[]; at: number }
 
@@ -43,7 +43,8 @@ export interface MediaUse {
 export interface Poll { options: { id: string; label: string }[]; until?: number; multi?: boolean; /** Vê-se quem escolheu o quê. */ open?: boolean; /** Já se avisou que terminou. */ told?: boolean }
 export interface LinkCard { url: string; title: string; text?: string; site: string }
 /** Vídeo feito só de palavras: o ecrã anima cada frase ao ritmo da música. */
-export interface Words { lines: string[]; tone: number; style: 'corte' | 'subida' | 'eco' }
+export const WORD_STYLES = ['corte', 'subida', 'eco', 'palavra', 'salto'] as const;
+export interface Words { lines: string[]; tone: number; style: (typeof WORD_STYLES)[number] }
 
 export interface PostRow {
   id: string; author: string; at: number; created: number; text: string; audience: Audience; status: 'publicado' | 'agendado' | 'rascunho' | 'arquivado' | 'pendente' | 'removido';
@@ -62,14 +63,14 @@ export interface ViewRow { id: string; post: string; user: string; at: number; m
 export interface HideRow { id: string; user: string; target: string; at: number }
 export interface SignalRow { id: string; authors: Record<string, number>; topics: Record<string, number>; at: number }
 
-export const STICKERS = ['texto', 'sondagem', 'quiz', 'pergunta', 'resposta', 'escala', 'contagem', 'junta', 'link', 'mencao', 'local', 'tema', 'hora', 'musica', 'gif', 'foto', 'emoji'] as const;
+export const STICKERS = ['texto', 'sondagem', 'quiz', 'pergunta', 'resposta', 'escala', 'contagem', 'junta', 'link', 'mencao', 'local', 'tema', 'hora', 'musica', 'gif', 'foto', 'emoji', 'tempo'] as const;
 export type StickerKind = (typeof STICKERS)[number];
 /** Tudo o que se pousa numa história. `x` e `y` são o centro, de 0 a 1; as medidas contam-se pela largura da tela, para ficar igual em qualquer ecrã. */
 export interface Sticker {
   id: string; kind: StickerKind; text: string; options?: string[]; at?: number; url?: string; y: number; x?: number; size?: number; turn?: number; /** Estilo, que muda a cada toque. */ skin?: number;
   /** Quiz: a opção certa. Só se conhece depois de responder. */ right?: number; /** Escala: o que se arrasta. */ emoji?: string; /** Resposta partilhada: a pergunta. */ note?: string; gif?: Words; media?: MediaUse;
   /** Junta o teu: o primeiro autocolante desta corrente. */ chain?: string;
-  font?: number; color?: string; back?: 0 | 1 | 2; align?: 'esquerda' | 'centro' | 'direita'; /** Entrada do texto. */ move?: number;
+  font?: number; color?: string; back?: 0 | 1 | 2 | 3; align?: 'esquerda' | 'centro' | 'direita'; /** Entrada do texto. */ move?: number;
 }
 export const PENS = ['caneta', 'seta', 'marcador', 'neon', 'borracha', 'cheio'] as const;
 /** Um traço. Os pontos vão seguidos, x e y, em milésimos da largura da tela. Em «cheio», que pinta tudo, `w` é a opacidade. */
@@ -78,10 +79,10 @@ export interface Stroke { pen: (typeof PENS)[number]; color: string; w: number; 
 export interface Frame { x: number; y: number; size: number; turn: number; flip?: boolean }
 export interface StoryRow {
   id: string; author: string; at: number; until: number; text: string; tone: number; media?: MediaUse; stickers: Sticker[]; music?: string; frame?: Frame; /** Cores por trás da fotografia, de cima para baixo. */ back?: string[]; ink?: Stroke[]; edited?: boolean;
-  audience: 'publico' | 'amigos' | 'proximos'; once?: boolean; removed?: boolean; ai?: boolean;
+  audience: 'publico' | 'amigos' | 'proximos'; once?: boolean; removed?: boolean; ai?: boolean; /** Quem não vê, mesmo que pudesse. */ but?: string[];
 }
 export interface StoryViewRow { id: string; story: string; user: string; at: number; reaction?: Reaction; answers: Record<string, string> }
-export interface HighlightRow { id: string; user: string; name: string; stories: string[]; at: number }
+export interface HighlightRow { id: string; user: string; name: string; stories: string[]; at: number; /** A história que faz de capa. */ cover?: string }
 
 export type ChatKind = 'privada' | 'conversa' | 'canal' | 'voz' | 'difusao';
 export interface ChatRow {
@@ -187,7 +188,7 @@ export interface Sound { id: string; author: Person; original: boolean; uses: nu
 export interface Activity { id: string; at: number; post: Post | null; reaction?: Reaction; comment?: { id: string; text: string } }
 export interface GameView { kind: GameKind; players: Person[]; board: string; mine: boolean; seat?: 0 | 1; open: boolean; over: boolean; draw: boolean; winner?: 0 | 1; line: number[]; rounds: number[][]; picked: boolean[]; turn: 0 | 1 }
 export interface PlanView { at: number; video: boolean; title: string; going: Person[]; mine?: 'vou' | 'nao'; cancelled: boolean; canCancel: boolean; soon: boolean; over: boolean }
-export interface Story { id: string; at: number; until: number; text: string; tone: number; media?: MediaUse; frame?: Frame; back?: string[]; ink?: Stroke[]; /** Ainda se pode editar. */ fresh?: boolean; edited?: boolean; stickers: (Sticker & { mine?: string; tally?: Record<string, number>; /** Junta o teu: quem já juntou. */ faces?: Person[]; joined?: number })[]; music?: string; seen: boolean; mine?: Reaction; audience: StoryRow['audience']; once: boolean; views?: number; ai: boolean }
+export interface Story { id: string; at: number; until: number; text: string; tone: number; media?: MediaUse; frame?: Frame; back?: string[]; ink?: Stroke[]; /** Ainda se pode editar. */ fresh?: boolean; edited?: boolean; stickers: (Sticker & { mine?: string; tally?: Record<string, number>; /** Junta o teu: quem já juntou. */ faces?: Person[]; joined?: number })[]; music?: string; seen: boolean; mine?: Reaction; audience: StoryRow['audience']; once: boolean; views?: number; ai: boolean; /** Só para quem a fez. */ but?: Person[] }
 export interface Reel { author: Person; stories: Story[]; seen: boolean; close: boolean }
 export type Delivery = 'agendada' | 'enviada' | 'entregue' | 'lida';
 export interface Message {

@@ -37,6 +37,8 @@ function Cover({ story }: { story: Story }) {
     </span>
   </>;
 }
+/** Só a capa, para escolher entre histórias. */
+export function Face({ story, who }: { story: Story; who: Reel['author'] }) { const paper = stylex.props(PAPERS[story.tone] ?? PAPERS[0]); return <span className={`j-capa j-so ${paper.className ?? ''}`} data-mar={story.media ? undefined : 'capa'} style={story.media ? undefined : { ...ground(story.tone), ...bigFloor(floorOf(who), 'var(--w) * .64') }}><Cover story={story} /></span>; }
 /** Aro com um traço por história: azul é por ver, cinzento já se viu. */
 function halo(stories: Story[]) {
   const list = stories.length > 12 ? [...stories.slice(-12)] : stories, step = 360 / list.length, gap = list.length > 1 ? 9 : 0;
