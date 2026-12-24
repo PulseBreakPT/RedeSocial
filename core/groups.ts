@@ -1,4 +1,4 @@
-import { allows, ban, blocked, canSeeGroup, changed, friendIds, limit, memberOf, need, notify, own, person, rank, read, write, type Ctx } from './ctx';
+import { allows, ban, blocked, canSeeGroup, changed, friendIds, limit, memberOf, need, notify, own, person, rank, read, seesPost, write, type Ctx } from './ctx';
 import { eraseChat } from './chats';
 import { erasePost } from './people';
 import { levelOf } from './points';
@@ -11,10 +11,12 @@ const lead = (x: Ctx, gid: string, min: number) => { const g = groupRow(x, gid),
 export const memberIds = (x: Ctx, gid: string) => x.db.members.by('group', `membro:${gid}`).map((m) => m.user);
 const staffIds = (x: Ctx, gid: string) => x.db.members.by('group', `membro:${gid}`).filter((m) => rank(m) >= 1).map((m) => m.user);
 
+/** A última publicação que esta pessoa lá pode ler, numa linha. */
+function latest(x: Ctx, gid: string) { const p = x.db.posts.by('group', gid).filter((k) => k.status === 'publicado' && !k.chain && k.at <= x.now && !x.db.hides.has(`${x.me}:${k.id}`) && seesPost(x, k)).reduce<T.PostRow | undefined>((a, b) => (a && a.at >= b.at ? a : b), undefined); return p && { latest: { id: p.id, who: person(x, p.author), text: (p.text || p.words?.lines[0] || p.poll?.options.map((o) => o.label).join(' · ') || '').slice(0, 200), at: p.at } }; }
 export function groupView(x: Ctx, g: T.GroupRow): T.Group {
   const m = x.db.members.get(`${g.id}:${x.me}`), inside = m?.state === 'membro', mod = inside && rank(m) >= 1;
   return {
-    id: g.id, name: g.name, about: g.about, rules: g.rules, topic: g.topic, tone: g.tone, privacy: g.privacy, members: g.crowd + x.db.members.count('group', `membro:${g.id}`), joined: inside, state: m?.state ?? 'fora', askJoin: g.askJoin, askPost: g.askPost, roles: g.roles, canSee: canSeeGroup(x, g), ...(inside && { since: m.at, fresh: x.db.posts.by('group', g.id).filter((p) => p.status === 'publicado' && !p.chain && p.author !== x.me && p.at > (m.seen ?? m.at)).length }), ...(g.welcome && (inside || m?.state === 'convidado') && { welcome: g.welcome }), ...(g.floor !== undefined && { floor: g.floor }), ...(g.photo && { photo: g.photo }), ...(g.cover && { cover: g.cover }),
+    id: g.id, name: g.name, about: g.about, ...(inside && latest(x, g.id)), rules: g.rules, topic: g.topic, tone: g.tone, privacy: g.privacy, members: g.crowd + x.db.members.count('group', `membro:${g.id}`), joined: inside, state: m?.state ?? 'fora', askJoin: g.askJoin, askPost: g.askPost, roles: g.roles, canSee: canSeeGroup(x, g), ...(inside && { since: m.at, fresh: x.db.posts.by('group', g.id).filter((p) => p.status === 'publicado' && !p.chain && p.author !== x.me && p.at > (m.seen ?? m.at)).length }), ...(g.welcome && (inside || m?.state === 'convidado') && { welcome: g.welcome }), ...(g.floor !== undefined && { floor: g.floor }), ...(g.photo && { photo: g.photo }), ...(g.cover && { cover: g.cover }),
     ...(inside && { role: m.role, level: levelOf(m.points), points: m.points, ...(m.badge && { badge: m.badge }) }), friends: friendIds(x, x.me).filter((f) => memberOf(x, g.id, f)).slice(0, 5).map((f) => person(x, f)), pending: mod ? x.db.members.count('group', `pedido:${g.id}`) + x.db.posts.by('group', g.id).filter((p) => p.status === 'pendente' && (!p.chain || x.db.posts.get(p.chain.id)?.status === 'publicado')).length : 0,
   };
 }

@@ -1273,4 +1273,12 @@ export default {
   'Saudar amigos': 'Saludar',
   'Vídeos curtos': 'Vídeos cortos',
   'Por partes, a tua gente primeiro': 'Por partes, tu gente primero',
+  'Voltar atrás': 'Volver atrás',
+  'No largo agora': 'En la plaza ahora',
+  'Os outros amigos': 'Los demás amigos',
+  'Mensagem a {name}': 'Mensaje a {name}',
+  'Publicou': 'Publicó',
+  'Fechar a procura': 'Cerrar la búsqueda',
+  'nova': 'nueva',
+  'novas': 'nuevas',
 } as Record<string, string>;
