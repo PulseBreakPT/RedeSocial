@@ -1,7 +1,7 @@
 /* Janelas das histórias: a capa, a cara pousada no recorte de baixo e o nome.
    --w e --h são a medida da capa; dentro dela um `em` acompanha a largura. */
 .j-largo { position: relative; margin-top: clamp(12px, 1.6vw, 20px); }
-.j-fila { --w: clamp(104px, 6.2vw + 80px, 144px); --h: calc(var(--w) * 1.3); --margem: 40px; display: flex; gap: clamp(8px, 1vw, 12px); margin-inline: calc(var(--margem) * -1); padding: 4px var(--margem); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--margem); }
+.j-fila { --w: clamp(104px, 6.2vw + 80px, 144px); --h: calc(var(--w) * 1.3); --margem: clamp(16px, 4.6vw - 4px, 40px); display: flex; gap: clamp(8px, 1vw, 12px); margin-inline: calc(var(--margem) * -1); padding: 4px var(--margem); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--margem); }
 .j-janela { --cara: 26px; --novo: #6b8fff; --visto: #7a7275; position: relative; flex: none; display: grid; justify-items: center; align-content: start; width: var(--w); border-radius: 18px; color: #fff; font-size: calc(var(--w) * .118); text-align: center; scroll-snap-align: start; transition: scale .18s, width .3s cubic-bezier(.2, .8, .2, 1); }
 .j-janela:active { scale: .97; }
 .j-janela:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
@@ -48,7 +48,7 @@
 .j-seta { position: absolute; z-index: 2; left: -8px; top: calc(var(--alto, 94px) - 22px); display: none; border-radius: 50%; background: #fff; color: #1f1b1c; box-shadow: 0 6px 20px -4px #131112b3; } .j-seta[data-d] { left: auto; right: -8px; } .j-seta button, .j-seta button:hover { border-radius: 50%; background: none; color: inherit; }
 @media (hover: hover) and (pointer: fine) { [data-antes] > .j-seta:not([data-d]), [data-depois] > .j-seta[data-d] { display: block; } }
 @media (min-width: 1500px) { .j-largo[data-depois] .j-fila { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000); } }
-@media (max-width: 640px) { .j-fila { --margem: 16px; --h: calc(var(--w) * 1.36); } .j-capa { border-radius: 17px; } }
+@media (max-width: 640px) { .j-fila { --h: calc(var(--w) * 1.36); } .j-capa { border-radius: 17px; } }
 /* Telemóvel deitado: há pouca altura, e as publicações têm de caber por baixo. */
 @media (max-height: 500px) { .j-fila { --w: 112px; --h: 96px; } .j-fila .j-dentro > :nth-child(2) { display: none; } .j-fila .j-dentro { grid-template-rows: 1fr; padding-top: .5em; } .j-frase { -webkit-line-clamp: 2; } .j-fila .j-frase { font-size: 1.1em; } }
 

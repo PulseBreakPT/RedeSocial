@@ -11,6 +11,7 @@ import { bp, c, font } from '../theme/tokens.stylex';
 import { Button, Card, Empty } from '../ui/controls';
 import { Faces } from '../ui/Faces';
 import { PostSkeleton } from '../ui/Skeleton';
+import { chapters } from './Chapters';
 import { Suggestions } from './people';
 import { PostCard } from './PostCard';
 
@@ -28,7 +29,7 @@ type Between = Record<number, ReactNode>;
 export function PostList({ posts, error, empty, full, extra }: { posts?: Post[]; error?: Error | null; empty: ReactNode; full?: boolean; extra?: Between }) {
   if (error) return <Failed error={error} />; if (!posts) return <PostSkeleton />;
   const last = posts.length, at = (n: number) => Object.entries(extra ?? {}).map(([k, block]) => Math.min(Number(k), last) === n && <Fragment key={k}>{block}</Fragment>);
-  return last ? posts.map((p, i) => <Fragment key={p.id}><PostCard post={p} full={full} />{at(i + 1)}</Fragment>) : <>{at(0)}<Card style={s.none}>{empty}</Card></>;
+  return last ? <>{at(0)}{posts.map((p, i) => <Fragment key={p.id}><PostCard post={p} full={full} />{at(i + 1)}</Fragment>)}</> : <>{at(0)}<Card style={s.none}>{empty}</Card></>;
 }
 /** Outra forma de mostrar as publicações, em vez da lista. */
 type Draw = ((posts: Post[]) => ReactNode) | undefined;
@@ -40,16 +41,16 @@ export function useMore(q: { hasNextPage: boolean; isFetchingNextPage: boolean; 
 }
 /** Se já se tinha visto, na primeira vez que apareceu nesta visita. Depois disso não muda, para a linha não fugir. */
 const before = new Map<string, boolean>();
-const Endless = ({ q, empty, end, extra, draw, since }: { q: ReturnType<typeof usePages>; empty: ReactNode; end?: ReactNode; extra?: Between; draw?: Draw; since?: boolean }) => {
+const Endless = ({ q, empty, end, extra: more, draw, since }: { q: ReturnType<typeof usePages>; empty: ReactNode; end?: ReactNode; /** Pode depender do que já chegou, e de já ter chegado tudo. */ extra?: Between | ((list: Post[], done: boolean) => Between); draw?: Draw; since?: boolean }) => {
   const posts = q.data?.pages.flatMap((p) => p.items), seen = new Set<string>(), list = posts?.filter((p) => { const k = p.ad ? `ad${p.id}` : p.id; return !(since !== undefined && p.status !== 'publicado') && !seen.has(k) && seen.add(k); }), mark = useMore(q, posts?.length);
-  for (const p of list ?? []) if (!before.has(p.id)) before.set(p.id, (p.repostOf ?? p).seen);
+  let extra = typeof more === 'function' ? list && more(list, !q.hasNextPage) : more; for (const p of list ?? []) if (!before.has(p.id)) before.set(p.id, (p.repostOf ?? p).seen);
   const cut = since ? list?.findIndex((p) => before.get(p.id)) ?? -1 : -1; if (cut > 0) extra = { ...extra, [cut]: <>{extra?.[cut]}<p {...stylex.props(s.end)} style={{ paddingBlock: 20 }}><strong>{t('Daqui para baixo já viste')}</strong></p></> };
   if (q.error && !posts) return <Failed error={q.error} retry={() => void q.refetch()} />;
   return <>{draw && list?.length ? draw(list) : <PostList posts={list} empty={empty} extra={extra} />}<div ref={mark}>{q.isFetchingNextPage && <PostSkeleton count={1} />}</div>{!!list?.length && !q.hasNextPage && end && <p data-mar="vazio" {...stylex.props(s.end)}>{end}</p>}</>;
 };
-export function Feed({ scope, between }: { scope: string; between?: Between }) {
+export function Feed({ scope, go }: { scope: string; /** Abre outro separador do início. */ go?: (scope: string) => void }) {
   const q = usePages('getFeed', { scope }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), news = waiting.filter((k) => !shown.has(k.post)), n = news.length, by = [...new Map(news.map((k) => [k.who.id, k.who])).values()].reverse();
   const refresh = () => { fresh.set([]); void queryClient.resetQueries({ queryKey: ['posts', 'getFeed'] }); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); };
-  return <>{n > 0 && <Button data-pulso variant="primary" icon={ArrowUp} style={s.fresh} onClick={refresh}><Faces who={by} size={26} on="solid" />{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={{ ...between, ...((scope === 'paraTi' || scope === 'amigos') && { 6: <Suggestions /> }) }} end={<><strong {...stylex.props(s.endBig)}>{t('Já deste a volta ao largo.')}</strong>{t('Está tudo visto. Vai apanhar ar, que isto não foge.')}</>} empty={<Empty icon={UsersRound} title={t('O largo ainda está vazio')}>{t('Adiciona amigos ou junta-te a uma comunidade, e isto ganha vida.')}</Empty>} /></>;
+  return <>{n > 0 && <Button data-pulso variant="primary" icon={ArrowUp} style={s.fresh} onClick={refresh}><Faces who={by} size={26} on="solid" />{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={scope === 'paraTi' && go ? (list, done) => chapters(list, done, go) : scope === 'amigos' ? { 6: <Suggestions /> } : undefined} end={<><strong {...stylex.props(s.endBig)}>{t('Já deste a volta ao largo.')}</strong>{t('Está tudo visto. Vai apanhar ar, que isto não foge.')}</>} empty={<Empty icon={UsersRound} title={t('O largo ainda está vazio')}>{t('Adiciona amigos ou junta-te a uma comunidade, e isto ganha vida.')}</Empty>} /></>;
 }
 export const Posts = ({ input, ...rest }: { input: Omit<In<'getPosts'>, 'after'>; empty: ReactNode; end?: string; draw?: Draw }) => <Endless q={usePages('getPosts', input)} {...rest} />;
