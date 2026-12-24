@@ -1,6 +1,6 @@
 import { allows, as, ban, changed, filtered, friendIds, friends, has, isStaff, limit, memberOf, need, notify, person, postRow, rank, read, seesPost, subscribed, write, blocked, type Ctx } from './ctx';
 import { askOf } from './ask';
-import { eventView } from './groups';
+import { eventView } from './events';
 import { liveNote, screen } from './mod';
 import { erasePost } from './people';
 import { addPoints } from './points';

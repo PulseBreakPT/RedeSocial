@@ -12,6 +12,7 @@ import { Stories } from '../features/story/Rail';
 import { Town } from '../features/Town';
 import { WeatherNow } from '../features/Weather';
 import { locale, t } from '../lib/i18n';
+import { FeastCard } from '../features/FeastCard';
 import { greeting } from '../lib/largo';
 import { firstName } from '../lib/util';
 import { openComposer } from '../layout/composer-state';
@@ -31,7 +32,7 @@ export default function Home() {
       lean tabEnd={<Menu label={t('Opções do feed')} icon={SlidersHorizontal} items={() => [{ label: t('Abrir sempre em Para ti'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem algoritmo'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Afinar o meu feed'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} />}
       actions={<Button variant="primary" icon={Plus} style={hideOnPhone} onClick={() => openComposer()}>{t('Publicar')}</Button>} above={<Stories />}
       tabs={scopes} tab={scope} onTab={pick}>
-      <Columns side={<Aside />}><ComposerInvite />{scope === 'perto' ? <Town /> : <Feed key={scope} scope={scope} between={scope === 'recente' ? undefined : { 1: <BirthdayToday />, ...(scope !== 'grupos' && { 3: <Daily /> }) }} />}</Columns>
+      <Columns side={<Aside />}><ComposerInvite />{scope === 'perto' ? <Town /> : <Feed key={scope} scope={scope} between={scope === 'recente' ? undefined : { 1: <><FeastCard /><BirthdayToday /></>, ...(scope !== 'grupos' && { 3: <Daily /> }) }} />}</Columns>
     </Page>
   );
 }

@@ -13,10 +13,9 @@ const FEASTS = {
 };
 /** Os santos populares festejam-se de véspera: a partir das 18h já é a noite deles. */
 const EVES: Record<string, string> = { '6-12': '6-13', '6-23': '6-24', '6-28': '6-29' };
-export function greeting(d: Date) {
-  const h = d.getHours(), m = d.getMonth() + 1, day = d.getDate(), eve = h >= 18 && EVES[`${m}-${day}`];
-  return (eve && FEASTS.fixed[eve]) || (feast(d.getFullYear(), m, day, FEASTS) ?? (h < 6 || h >= 20 ? 'Boa noite' : h < 12 ? 'Bom dia' : 'Boa tarde'));
-}
+/** O cumprimento da festa de hoje, se houver. */
+export function festive(d: Date) { const m = d.getMonth() + 1, day = d.getDate(), eve = d.getHours() >= 18 && EVES[`${m}-${day}`]; return (eve && FEASTS.fixed[eve]) || feast(d.getFullYear(), m, day, FEASTS); }
+export function greeting(d: Date) { const h = d.getHours(); return festive(d) ?? (h < 6 || h >= 20 ? 'Boa noite' : h < 12 ? 'Bom dia' : 'Boa tarde'); }
 
 /** Horas a que o sol nasce e se põe em Lisboa, a uns minutos de erro. A hora de verão soma-se à parte, porque chega de repente. */
 export function sun(d: Date) {

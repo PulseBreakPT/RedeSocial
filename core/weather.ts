@@ -7,11 +7,13 @@ import { fold, HOUR, MIN } from './text';
 
 export type Sky = 'limpo' | 'poucas' | 'nublado' | 'nevoeiro' | 'chuviscos' | 'chuva' | 'neve' | 'trovoada';
 /** Três horas de cada vez: como está o céu no princípio e quanto chove até ao fim, em milímetros. */
+/** `at` é o meio do dia. `good`: sem chuva, sem vento forte e com calor que chegue para estar na rua. */
+export interface Day { at: number; low: number; high: number; sky: Sky; rain: number; good: boolean }
 export interface Slot { at: number; temp: number; sky: Sky; night: boolean; rain: number }
 export interface Weather {
   /** Como a pessoa a escreveu. */ city: string; /** O sítio que encontrámos, por extenso. */ place: string; lost?: undefined;
   temp: number; feels: number; sky: Sky; night: boolean; /** km/h */ wind: number; /** % */ humidity: number;
-  /** Nas próximas 24 horas. */ low: number; high: number; slots: Slot[]; /** Quando chegou a previsão. */ at: number; by: Source;
+  /** Nas próximas 24 horas. */ low: number; high: number; slots: Slot[]; /** De hoje em diante, dia a dia. */ days: Day[]; /** À hora que se perguntou. */ hour?: Slot; /** Quando chegou a previsão. */ at: number; by: Source;
 }
 /** Uma terra que não está em mapa nenhum, ou um país inteiro. */
 export interface Lost { city: string; lost: true }
@@ -70,7 +72,7 @@ interface Next { summary: { symbol_code: string }; details?: { precipitation_amo
 const fromMet = (j: Met): Step[] => j.properties.timeseries.flatMap(({ time, data }) => { const n = data.next_1_hours ?? data.next_6_hours, d = data.instant.details, code = n?.summary.symbol_code; return code ? [[Date.parse(time), d.air_temperature, d.relative_humidity, d.wind_speed * 3.6, skyOf(code), code.endsWith('_night'), n.details?.precipitation_amount ?? 0] satisfies Step] : []; });
 interface Om { hourly: Record<'time' | 'temperature_2m' | 'relative_humidity_2m' | 'wind_speed_10m' | 'weather_code' | 'is_day' | 'precipitation', number[]> }
 const fromOm = ({ hourly: h }: Om): Step[] => h.time.map((s, i) => [s * 1000, h.temperature_2m[i]!, h.relative_humidity_2m[i]!, h.wind_speed_10m[i]!, skyOf(h.weather_code[i]!), !h.is_day[i], h.precipitation[i] ?? 0]);
-const sane = (steps: Step[], now: number) => { const ok = steps.filter((k) => k[0] > now - HOUR && k.slice(0, 4).every((n) => Number.isFinite(n)) && Math.abs(k[1]) < 65).slice(0, 44); if (ok.length < 12) throw new Error('previsão incompleta'); return ok; };
+const sane = (steps: Step[], now: number) => { const ok = steps.filter((k) => k[0] > now - HOUR && k.slice(0, 4).every((n) => Number.isFinite(n)) && Math.abs(k[1]) < 65).filter((k, i) => i < 44 || new Date(k[0]).getUTCHours() % 6 === 0).slice(0, 80); if (ok.length < 12) throw new Error('previsão incompleta'); return ok; };
 
 /** O que se mostra, tirado da previsão para este minuto. Nada, se ela já não chega até aqui. */
 export function view({ steps, at, by }: Series, now: number): Omit<Weather, 'city' | 'place'> | undefined {
@@ -78,7 +80,19 @@ export function view({ steps, at, by }: Series, now: number): Omit<Weather, 'cit
   const part = Math.min(1, Math.max(0, (now - a[0]) / (b[0] - a[0]))), mix = (k: 1 | 2 | 3) => a[k] + (b[k] - a[k]) * part, temp = mix(1), day = [temp, ...steps.filter((k) => k[0] > now && k[0] <= now + 24 * HOUR).map((k) => k[1])];
   const slots: Slot[] = []; for (let k = i; k < steps.length && slots.length < 8; k += 3) { const s = steps[k]!; slots.push({ at: s[0], temp: Math.round(k === i ? temp : s[1]) + 0, sky: s[4], night: s[5], rain: Math.round(steps.slice(k, k + 3).reduce((n, x) => n + x[6], 0) * 10) / 10 }); }
   const whole = (n: number) => Math.round(n) + 0; // sem «-0»
-  return { temp: whole(temp), feels: whole(feelsLike(temp, mix(2), mix(3))), sky: a[4], night: a[5], wind: whole(mix(3)), humidity: whole(mix(2)), low: whole(Math.min(...day)), high: whole(Math.max(...day)), slots, at, by };
+  const byDay = new Map<string, Step[]>(); for (const k of steps) if (k[0] >= now - HOUR) { const d = new Date(k[0]).toDateString(); byDay.set(d, [...byDay.get(d) ?? [], k]); }
+  // Um dia só conta se a previsão lhe chegar à tarde; se já for de noite, hoje também já não diz nada.
+  const days = [...byDay.values()].filter((l) => l.some((k) => { const h = new Date(k[0]).getHours(); return h >= 11 && h <= 19; })).slice(0, 7).map((l): Day => {
+    const noon = new Date(l[0]![0]).setHours(14, 0, 0, 0), light = l.filter((k) => { const h = new Date(k[0]).getHours(); return h >= 9 && h < 21; }), mid = l.reduce((p, k) => (Math.abs(k[0] - noon) < Math.abs(p[0] - noon) ? k : p)), worst = light.reduce((p, k) => (k[6] > p[6] ? k : p), light[0] ?? mid), rain = Math.round(light.reduce((n, k) => n + k[6], 0) * 10) / 10, high = Math.max(...l.map((k) => k[1]));
+    return { at: noon, low: whole(Math.min(...l.map((k) => k[1]))), high: whole(high), sky: rain >= 1 ? worst[4] : mid[4], rain, good: rain < 0.5 && high >= 14 && high < 34 && light.every((k) => k[3] < 38) };
+  });
+  return { temp: whole(temp), feels: whole(feelsLike(temp, mix(2), mix(3))), sky: a[4], night: a[5], wind: whole(mix(3)), humidity: whole(mix(2)), low: whole(Math.min(...day)), high: whole(Math.max(...day)), slots, days, at, by };
+}
+
+/** A terra que vem escrita no sítio de um encontro: «Rua do Anjo, Braga» fica em Braga. Só as que conhecemos, para não adivinhar. */
+export function townIn(place: string) {
+  for (const part of place.split(/[,;()–-]/).reverse()) { const f = fold(part).replace(/^[\d\s-]+/, '').trim(), hit = f && TERRAS.filter(({ name }) => f === fold(name) || f.endsWith(` ${fold(name)}`)).sort((a, b) => b.name.length - a.name.length)[0]; if (hit) return hit.name; }
+  return;
 }
 
 // ---------- pedir ----------
@@ -107,17 +121,18 @@ export function forecaster({ get = (u, i) => fetch(u, i), agent, keep }: Options
       const s: Series = r.status === 304 && old ? { ...old, until } : { steps: sane(fromMet(await r.json() as Met), now), at: now, until, by: 'MET Norway', ...(agent && mod && { mod }) }; put(skies, key, s); return s;
     } catch { /* segue para a segunda fonte */ }
     try {
-      const j = await (await ask(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code,is_day&timeformat=unixtime&forecast_days=3`)).json() as Om;
+      const j = await (await ask(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code,is_day&timeformat=unixtime&forecast_days=9`)).json() as Om;
       const s: Series = { steps: sane(fromOm(j), now), at: now, until: now + 30 * MIN, by: 'Open-Meteo' }; put(skies, key, s); return s;
     } catch { rest.set(key, now + 5 * MIN); if (rest.size > 2000) rest.clear(); return old; }
   }
   /** Nada quando não se conseguiu saber: quem mostra, não mostra. */
-  return async (city: string, now: number): Promise<Weather | Lost | undefined> => {
+  return async (home: string, now: number, on?: { at: number; place: string }): Promise<Weather | Lost | undefined> => {
+    const city = (on && townIn(on.place)) ?? home; if (!city) return;
     const id = fold(city).trim(), said = parts(city).name || city; let spot = spots.get(id);
     if (spot === undefined) { spot = await single(`onde:${id}`, () => find(city)).catch(() => undefined); if (spot === undefined) return; put(spots, id, spot); }
     if (!spot) return { city: said, lost: true };
     const key = `${spot.lat},${spot.lng}`, had = skies.get(key), due = !had || had.until < now, next = due ? single(key, () => load(key, spot, now)) : undefined;
     // O que já se sabe mostra-se logo e atualiza-se por trás. Só se espera quando já passou tempo de mais.
-    const s = had && had.until > now - 2 * HOUR ? had : await next, v = s && view(s, now); return v && { city: said, place: spot.name, ...v };
+    const s = had && had.until > now - 2 * HOUR ? had : await next, v = s && view(s, now), k = on && s?.steps.reduce((p, q) => (Math.abs(q[0] - on.at) < Math.abs(p[0] - on.at) ? q : p)), near = k && Math.abs(k[0] - on.at) <= 3 * HOUR; return v && { city: said, place: spot.name, ...v, ...(near && { hour: { at: k[0], temp: Math.round(k[1]) + 0, sky: k[4], night: k[5], rain: k[6] } }) };
   };
 }

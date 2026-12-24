@@ -1,14 +1,17 @@
 // O que junta pessoas fora do feed: a pergunta que todos recebem no mesmo dia, quem vive na mesma terra e um aceno.
 import { askOf } from './ask';
 import { active, ban, blocked, changed, edgeId, friends, limit, minor, need, notify, person, read, user, write } from './ctx';
-import { eventView, seesEvent } from './groups';
+import { endOf, eventView, seesEvent, tripOf, tripsTo } from './events';
 import { mutuals } from './people';
 import { listed } from './posts';
-import { id, none, obj, opt, text } from './schema';
+import { id, none, obj, one, opt, text } from './schema';
 import { fold, HOUR, MIN } from './text';
 
 /** Compara localidades sem ligar a acentos nem a maiúsculas. */
 const same = (a: string | undefined, b: string) => !!a && fold(a).trim() === b;
+
+/** O que um aceno pode querer dizer, para além de olá. */
+const WAVE = { abraco: 'Manda-te um abraço.', saudades: 'Tem saudades tuas.', cafe: 'Vai um café?' } as const;
 
 export const convivio = {
   getDaily: read('posts', none, (x) => {
@@ -22,7 +25,8 @@ export const convivio = {
     return {
       city: all.get(key)?.name ?? city, places: [...all.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'pt')).slice(0, 12).map((p) => p.name),
       people: key ? seen.filter((u) => same(u.city, key)).map((u) => ({ ...person(x, u), mutual: mutuals(x, u.id).length })).sort((a, b) => Number(a.friendship === 'amigo') - Number(b.friendship === 'amigo') || b.mutual - a.mutual).slice(0, 20) : [],
-      events: key ? x.db.events.all().filter((e) => !e.cancelled && (e.until ?? e.at + 3 * HOUR) >= x.now && seesEvent(x, e) && (fold(e.place).includes(key) || same(x.db.users.get(e.host)?.city, key))).sort((a, b) => a.at - b.at).slice(0, 6).map((e) => eventView(x, e)) : [],
+      events: key ? x.db.events.all().filter((e) => !e.cancelled && endOf(e) >= x.now && seesEvent(x, e) && (fold(e.place).includes(key) || same(x.db.users.get(e.host)?.city, key))).sort((a, b) => a.at - b.at).slice(0, 6).map((e) => eventView(x, e)) : [],
+      /** Amigos que vão cá estar, e a minha própria ida, seja a que terra for. */ trips: key ? tripsTo(x, key) : [], trip: tripOf(x, x.db.users.get(x.me)) ?? null, home: same(x.db.users.get(x.me)?.city, key),
     };
   }),
   /** O tempo na terra que está no perfil, ou noutra. Nunca se pergunta ao aparelho onde ele está. */
@@ -30,10 +34,10 @@ export const convivio = {
     const city = i.city || x.db.users.get(x.me)?.city; if (!city || !x.env.weather) return null; limit(x, 'tempo', 60, 10 * MIN); return await x.env.weather(city, x.now) ?? null;
   }),
   /** Um olá sem palavras, entre amigos. Só se repete quando a outra pessoa responde ou passa meio dia. */
-  wave: write('people', obj({ who: id }), (x, i) => {
+  wave: write('people', obj({ who: id, how: opt(one('abraco', 'saudades', 'cafe')) }), (x, i) => {
     const u = user(x, i.who); if (!friends(x, x.me, u.id)) ban('Só podes acenar a amigos.'); if (u.memorial) ban('Esta conta está em memória.'); limit(x, 'aceno', 40);
     const mine = x.db.edges.get(edgeId('aceno', x.me, u.id)), theirs = x.db.edges.get(edgeId('aceno', u.id, x.me)); if (mine && mine.at > x.now - 12 * HOUR && !(theirs && theirs.at > mine.at)) ban('Já acenaste. Espera que te respondam.');
     x.db.edges.put({ id: edgeId('aceno', x.me, u.id), kind: 'aceno', from: x.me, to: u.id, at: x.now });
-    notify(x, u.id, 'aceno', { href: `/perfil/${need(x.db.users.get(x.me)).handle}`, key: x.me }); changed(x, [u.id], 'notices');
+    notify(x, u.id, 'aceno', { href: `/perfil/${need(x.db.users.get(x.me)).handle}`, key: x.me, ...(i.how && { text: WAVE[i.how] }) }); changed(x, [u.id], 'notices');
   }),
 };

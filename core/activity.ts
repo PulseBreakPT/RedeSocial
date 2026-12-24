@@ -1,10 +1,11 @@
 // O que cada um fez e viu, as etiquetas que segue e a história entre dois amigos.
 import { ban, changed, friendIds, friends, memberOf, need, person, read, seesPost, user, write, type Ctx } from './ctx';
-import { eventView, groupView, seesEvent } from './groups';
+import { endOf, eventView, seesEvent } from './events';
+import { groupView } from './groups';
 import { mutuals } from './people';
 import { listed, postView } from './posts';
-import { bool, Fault, id, list, obj, one, opt, text } from './schema';
-import { clip, fold, hashtags } from './text';
+import { bool, Fault, id, list, none, obj, one, opt, text } from './schema';
+import { clip, DAY, fold, hashtags } from './text';
 import type * as T from './types';
 
 const PAGE = 24;
@@ -32,6 +33,18 @@ export const activity = {
     changed(x, [...touch], 'posts'); return { n };
   }),
 
+  /** Neste dia, noutros anos: o que publiquei, onde me marcaram, a que encontros fui e com quem fiz amizade. Sem nada hoje, o que houve por estes dias. */
+  getMemories: read('posts', none, (x) => {
+    const d = x.db, now = new Date(x.now), gather = (slack: number) => {
+      const years = new Map<number, { year: number; posts: T.PostRow[]; events: T.EventRow[]; friends: string[] }>(), of = (at: number) => { const k = new Date(at), same = new Date(k.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(); if (k.getFullYear() >= now.getFullYear() || Math.abs(new Date(k).setHours(12, 0, 0, 0) - same) > slack * DAY + 36e5) return; const y = years.get(k.getFullYear()) ?? { year: k.getFullYear(), posts: [], events: [], friends: [] }; years.set(y.year, y); return y; };
+      for (const p of d.posts.by('author', x.me)) if (p.status === 'publicado') of(p.at)?.posts.push(p); for (const p of d.posts.by('tagged', x.me)) if (p.author !== x.me && p.status === 'publicado' && seesPost(x, p)) of(p.at)?.posts.push(p);
+      for (const r of d.rsvps.by('user', x.me)) { const e = d.events.get(r.event); if (e && r.state === 'vou' && !e.cancelled && !e.days && seesEvent(x, e)) of(e.at)?.events.push(e); } for (const f of friendIds(x, x.me)) { const at = d.edges.get(`amigo:${x.me}>${f}`)?.at; if (at) of(at)?.friends.push(f); }
+      return [...years.values()].sort((a, b) => b.year - a.year);
+    };
+    const exact = gather(0), list = exact.length ? exact : gather(3);
+    return { today: exact.length > 0, years: list.map((y) => ({ year: y.year, posts: y.posts.sort((a, b) => b.at - a.at).slice(0, 12).map((p) => postView(x, p)), events: y.events.map((e) => eventView(x, e)), friends: y.friends.map((f) => person(x, f)) })) };
+  }),
+
   /** A história entre dois amigos: só o que os dois já podem ver. */
   getUs: read('people', obj({ who: text(60, 1) }), (x, i) => {
     const u = user(x, i.who); if (u.id === x.me || !friends(x, x.me, u.id)) ban('Esta página é só entre amigos.'); const d = x.db, moments: { id: string; at: number; mine: boolean; kind: 'reacao' | 'comentario' | 'marcacao' | 'mural' | 'resposta'; reaction?: T.Reaction; text: string; href: string }[] = [], label = (p: T.PostRow) => clip(p.text || p.words?.lines.join(' ') || (p.media.length ? 'Fotografia' : 'Publicação'), 110);
@@ -45,7 +58,8 @@ export const activity = {
     }
     const mine = d.members.by('user', `membro:${x.me}`).filter((m) => memberOf(x, m.group, u.id)).map((m) => d.groups.get(m.group)).filter((g): g is T.GroupRow => !!g), events = d.rsvps.by('user', x.me).filter((r) => r.state === 'vou' && d.rsvps.get(`${r.event}:${u.id}`)?.state === 'vou').map((r) => d.events.get(r.event)).filter((e): e is T.EventRow => !!e && !e.cancelled && seesEvent(x, e)).sort((a, b) => b.at - a.at);
     const chat = d.chatMembers.by('user', x.me).map((m) => d.chats.get(m.chat)).find((c) => c?.kind === 'privada' && !c.secret && d.chatMembers.has(`${c.id}:${u.id}`)), common = mutuals(x, u.id);
-    return { person: person(x, u), since: d.edges.get(`amigo:${x.me}>${u.id}`)!.at, ...tally, messages: chat ? d.messages.by('chat', chat.id).filter((m) => m.kind !== 'sistema' && !m.deleted && !m.due).length : 0, moments: moments.sort((a, b) => b.at - a.at).slice(0, 60), groups: mine.map((g) => groupView(x, g)).slice(0, 12), events: events.slice(0, 12).map((e) => eventView(x, e)), mutual: common.length, common: common.slice(0, 8).map((k) => person(x, k)) };
+    const said = chat ? d.messages.by('chat', chat.id).filter((m) => m.kind !== 'sistema' && !m.deleted && !m.due) : [], met = events.find((e) => !e.days && endOf(e) < x.now);
+    return { person: person(x, u), since: d.edges.get(`amigo:${x.me}>${u.id}`)!.at, /** A última vez que falaram e que estiveram juntos num encontro. */ talked: said.reduce((n, m) => Math.max(n, m.at), 0), ...(met && { met: { id: met.id, name: met.name, at: met.at } }), ...tally, messages: said.length, moments: moments.sort((a, b) => b.at - a.at).slice(0, 60), groups: mine.map((g) => groupView(x, g)).slice(0, 12), events: events.slice(0, 12).map((e) => eventView(x, e)), mutual: common.length, common: common.slice(0, 8).map((k) => person(x, k)) };
   }),
 
   getTag: read('posts', obj({ tag: text(40, 1) }), (x, i) => { const tag = fold(i.tag), all = x.db.posts.all().filter((p) => p.audience === 'publico' && hashtags(p.text).includes(tag) && listed(x, p)); return { tag, following: !!x.db.users.get(x.me)?.tags?.includes(tag), posts: all.length, people: new Set(all.map((p) => p.author)).size, friends: friendIds(x, x.me).filter((f) => all.some((p) => p.author === f)).slice(0, 5).map((f) => person(x, f)) }; }),

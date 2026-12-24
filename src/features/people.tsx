@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Check, Clock, Hand, MessageCircle, Pencil, Star, UserRoundPlus, UserRoundX, X } from 'lucide-react';
+import { Check, Clock, Coffee, Hand, Heart, HeartHandshake, MessageCircle, Pencil, Star, UserRoundPlus, UserRoundX, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { Group, Person } from '../../core/types';
@@ -62,7 +62,10 @@ export function FriendButton({ who, small }: { who: Person; small?: boolean }) {
 export const FollowButton = ({ who, small }: { who: Person; small?: boolean }) => { const go = useDo('follow', { also: ['posts', 'reels'] }); return who.friendship === 'eu' ? null : <Button small={small} aria-pressed={who.following} onClick={() => go.mutate({ who: who.id, on: !who.following })}>{who.following ? t('A seguir') : t('Seguir')}</Button>; };
 
 /** Um olá sem palavras. */
-export const useWave = () => { const go = useDo('wave'); return (who: Person, done?: () => void) => go.mutate({ who: who.id }, { onSuccess: () => { toast(t('Acenaste a {name}.', { name: firstName(who.name) })); done?.(); } }); };
+type How = 'abraco' | 'saudades' | 'cafe';
+export const useWave = () => { const go = useDo('wave'); return (who: Person, done?: () => void, how?: How) => go.mutate({ who: who.id, ...(how && { how }) }, { onSuccess: () => { toast(t(how === 'abraco' ? 'O abraço já vai a caminho de {name}.' : how ? 'Já disseste a {name}.' : 'Acenaste a {name}.', { name: firstName(who.name) })); done?.(); } }); };
+/** As maneiras de dar um olá, para pôr num menu. */
+export const waves = (who: Person, wave: ReturnType<typeof useWave>) => [{ label: t('Acenar'), icon: Hand, run: () => wave(who) }, { label: t('Mandar um abraço'), icon: HeartHandshake, run: () => wave(who, undefined, 'abraco') }, { label: t('Dizer que tenho saudades'), icon: Heart, run: () => wave(who, undefined, 'saudades') }, { label: t('Perguntar se vai um café'), icon: Coffee, run: () => wave(who, undefined, 'cafe') }];
 export function PersonRow({ who, why, children }: { who: Person; why?: string; children?: ReactNode }) {
   const chat = useOpenChat();
   return (
@@ -96,7 +99,7 @@ export function PersonCard({ who, drop, rail }: { who: Person; drop?: boolean; r
   return <li data-gente {...stylex.props(s.idea, !rail && s.inGrid)}><span aria-hidden data-mar="pedra" {...stylex.props(PAPERS[who.tone] ?? PAPERS[0], s.turf)} style={floor(floorOf(who), 0.8)} />
     <Go to={`/perfil/${who.handle}`} style={s.ideaWho}><span {...stylex.props(s.ideaFace)}><Avatar who={who} size={80} presence /></span><span {...stylex.props(s.ideaText)}><strong>{who.name}</strong><Verified on={who.verified} />{(friend || !who.mutual || !rail) && <span title={about} {...stylex.props(s.sub, s.small, s.one)}>{about}</span>}{friend ? (who.online || who.lastSeen) && <span {...stylex.props(s.sub, s.small, who.online && s.here)}>{who.online ? t('Online agora') : t('Visto {when}', { when: ago(who.lastSeen!) })}</span> : !!who.mutual && <span {...stylex.props(s.sub, s.small)}>{plural(who.mutual, 'amigo em comum', 'amigos em comum')}</span>}</span></Go>
     <div {...stylex.props(s.ideaActs)}>{friend ? <Button small icon={MessageCircle} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button> : <FriendButton who={who} small />}</div>
-    {friend ? <span {...stylex.props(s.ideaDrop)}><Menu label={t('Opções de {name}', { name: who.name })} size={18} items={[{ label: t('Acenar'), icon: Hand, run: () => wave(who) }, { label: who.close ? t('Retirar dos amigos próximos') : t('Juntar aos amigos próximos'), icon: Star, on: who.close, run: () => bond.mutate({ who: who.id, kind: 'proximo', on: !who.close }) }, { label: t('Deixar de ser amigo'), icon: UserRoundX, danger: true, run: () => void leave() }]} /></span> : drop && <IconButton label={t('Não sugerir {name}', { name: who.name })} icon={X} size={16} style={s.ideaDrop} onClick={() => hide.mutate({ who: who.id })} />}
+    {friend ? <span {...stylex.props(s.ideaDrop)}><Menu label={t('Opções de {name}', { name: who.name })} size={18} items={[...waves(who, wave), { label: who.close ? t('Retirar dos amigos próximos') : t('Juntar aos amigos próximos'), icon: Star, on: who.close, run: () => bond.mutate({ who: who.id, kind: 'proximo', on: !who.close }) }, { label: t('Deixar de ser amigo'), icon: UserRoundX, danger: true, run: () => void leave() }]} /></span> : drop && <IconButton label={t('Não sugerir {name}', { name: who.name })} icon={X} size={16} style={s.ideaDrop} onClick={() => hide.mutate({ who: who.id })} />}
   </li>;
 }
 /** Uma comunidade em cartão, com a capa. */

@@ -14,7 +14,7 @@ import { absolute, ago, clock, copy, count, firstName, fullDate, plural } from '
 import { openComposer } from '../layout/composer-state';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Figure, Go, Icon, reach } from '../ui/controls';
+import { Avatar, Button, Card, Figure, Go, GoButton, Icon, reach } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Faces } from '../ui/Faces';
 import { LiquidHeart } from '../ui/LiquidHeart';
@@ -100,9 +100,10 @@ const Quoted = ({ post }: { post: Post | null }) => !post ? <div {...stylex.prop
   <Go to={`/p/${post.id}`} style={s.frame}><span {...stylex.props(s.frameIn)}><Line gap={8}><Avatar who={post.author} size={24} /><span {...stylex.props(s.title)}>{post.author.name}</span><span {...stylex.props(s.site)}>{ago(post.at)}</span></Line>{post.locked ? <Text kind="muted">{t('Conteúdo para subscritores')}</Text> : <span {...stylex.props(s.quoteText)}>{post.text || post.words?.lines.join(' ') || (post.media.length ? t('Fotografia ou vídeo') : post.poll ? t('Sondagem') : '')}</span>}</span></Go>
 );
 
+/** Um encontro dentro de uma publicação. Com o dia por escolher, leva aos votos; cheio, põe na espera. */
 export function EventCard({ event }: { event: NonNullable<Post['event']> }) {
-  const go = useDo('rsvp'), d = new Date(event.at);
-  return <div {...stylex.props(s.frame)}><div {...stylex.props(s.frameIn)}><Line gap={14}><span {...stylex.props(s.date)}><span>{d.getDate()}</span><span {...stylex.props(s.month)}>{d.toLocaleDateString(document.documentElement.lang || 'pt-PT', { month: 'short' }).replace('.', '')}</span></span><span {...stylex.props(s.who)}><Go to={`/eventos/${event.id}`} style={s.name}>{event.name}</Go><Text as="span" kind="muted">{[clock(event.at), event.place].filter(Boolean).join(' · ')}</Text><Text as="span" kind="small">{event.cancelled ? t('Cancelado') : plural(event.going, 'pessoa vai', 'pessoas vão')}</Text></span>{!event.cancelled && event.at > Date.now() && <Button small variant={event.mine === 'vou' ? 'secondary' : 'primary'} aria-pressed={event.mine === 'vou'} onClick={() => go.mutate({ id: event.id, state: event.mine === 'vou' ? 'nao' : 'vou' })}>{event.mine === 'vou' ? t('Vou') : t('Eu vou')}</Button>}</Line></div></div>;
+  const go = useDo('rsvp'), d = new Date(event.at), on = event.mine === 'vou' || event.mine === 'espera';
+  return <div {...stylex.props(s.frame)}><div {...stylex.props(s.frameIn)}><Line gap={14}><span {...stylex.props(s.date)}><span>{d.getDate()}</span><span {...stylex.props(s.month)}>{d.toLocaleDateString(document.documentElement.lang || 'pt-PT', { month: 'short' }).replace('.', '')}</span></span><span {...stylex.props(s.who)}><Go to={`/eventos/${event.id}`} style={s.name}>{event.name}</Go><Text as="span" kind="muted">{[event.days ? t('Dia por escolher') : clock(event.at), event.place].filter(Boolean).join(' · ')}</Text><Text as="span" kind="small">{event.cancelled ? t('Cancelado') : [plural(event.going, 'pessoa vai', 'pessoas vão'), event.free === 0 && t('Está cheio')].filter(Boolean).join(' · ')}</Text></span>{event.cancelled || event.end < Date.now() ? null : event.days ? <GoButton small variant={event.days.some((k) => k.mine) ? 'secondary' : 'primary'} to={`/eventos/${event.id}`}>{t('Ver os dias')}</GoButton> : <Button small variant={on ? 'secondary' : 'primary'} aria-pressed={on} onClick={() => go.mutate({ id: event.id, state: on ? 'nao' : 'vou' })}>{event.queue ? t('{n}.º à espera', { n: event.queue }) : on ? t('Vou') : event.free === 0 ? t('Esperar vaga') : t('Eu vou')}</Button>}</Line></div></div>;
 }
 
 /** De onde vem o som de um vídeo. Leva à página onde estão os outros que o usam. */
