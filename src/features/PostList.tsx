@@ -16,7 +16,7 @@ import { PostCard } from './PostCard';
 
 const s = stylex.create({
   columns: { display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1fr) 348px', [bp.medium]: 'minmax(0, 1fr)' }, alignItems: 'start', flexGrow: 1 },
-  feed: { display: 'grid', width: '100%' }, single: { maxWidth: 780 }, side: { alignSelf: 'stretch', marginTop: -14, marginBottom: -56, paddingBlock: 14, borderLeftWidth: 1, borderLeftStyle: 'solid', borderLeftColor: c.rule, display: { default: 'block', [bp.medium]: 'none' } }, end: { paddingBlock: 20, textAlign: 'center', color: c.muted, fontSize: 14 },
+  feed: { display: 'grid', width: '100%' }, single: { maxWidth: 780 }, none: { borderTopWidth: { default: 0, ':first-child': 0 } }, side: { paddingBlock: 10, paddingLeft: 8, display: { default: 'block', [bp.medium]: 'none' } }, end: { paddingBlock: 20, textAlign: 'center', color: c.muted, fontSize: 14 },
   fresh: { position: 'sticky', zIndex: 6, top: 76, justifySelf: 'center', boxShadow: c.float, borderRadius: 22 },
 });
 /** Duas colunas em ecrã largo; só o feed nos outros. */
@@ -25,7 +25,7 @@ export const Failed = ({ error, retry }: { error: Error; retry?: () => void }) =
 
 export function PostList({ posts, error, empty, full, extra }: { posts?: Post[]; error?: Error | null; empty: ReactNode; full?: boolean; /** Aparece depois da terceira publicação. */ extra?: ReactNode }) {
   if (error) return <Failed error={error} />; if (!posts) return <PostSkeleton />;
-  return posts.length ? posts.map((p, i) => <Fragment key={p.id}><PostCard post={p} full={full} />{i === Math.min(2, posts.length - 1) && extra}</Fragment>) : <Card>{empty}</Card>;
+  return posts.length ? posts.map((p, i) => <Fragment key={p.id}><PostCard post={p} full={full} />{i === Math.min(2, posts.length - 1) && extra}</Fragment>) : <Card style={s.none}>{empty}</Card>;
 }
 /** Outra forma de mostrar as publicações, em vez da lista. */
 type Draw = ((posts: Post[]) => ReactNode) | undefined;

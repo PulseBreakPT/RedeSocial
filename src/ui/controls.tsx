@@ -20,7 +20,7 @@ const s = stylex.create({
   roll: { display: 'inline-flex' }, wheel: { display: 'block', height: '1lh', overflow: 'hidden' }, strip: { display: 'grid', transitionProperty: 'translate', transitionDuration: '520ms', transitionTimingFunction: ease.spring }, digit: (y: string) => ({ translate: `0 ${y}` }),
   btn: {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, maxWidth: '100%',
-    paddingBlock: 9, paddingInline: 16, borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', borderRadius: 10,
+    paddingBlock: 9, paddingInline: 16, borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', borderRadius: 12,
     fontSize: 14, fontWeight: 650, lineHeight: 1.25, textAlign: 'center', whiteSpace: 'nowrap',
     transitionProperty: 'background-color, color, border-color, scale, translate, clip-path, background-position, box-shadow', transitionDuration: { default: '150ms, 150ms, 150ms, 320ms, 260ms, 300ms, 0ms, 200ms', ':hover': '150ms, 150ms, 150ms, 320ms, 260ms, 300ms, 700ms, 200ms', ':active': '150ms, 150ms, 150ms, 90ms, 260ms, 300ms, 700ms, 200ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.out}, ${ease.spring}, ${ease.out}, ${ease.out}, ${ease.out}, ${ease.out}`,
     scale: { default: null, ':active:not(:disabled)': 0.95 },
@@ -28,12 +28,12 @@ const s = stylex.create({
   },
   primary: {
     // Um brilho atravessa o botão quando o rato entra.
-    backgroundImage: { default: 'linear-gradient(105deg, transparent 42%, #ffffff40 50%, transparent 58%)', ':disabled': 'none' }, backgroundSize: '260% 100%', backgroundRepeat: 'no-repeat', backgroundPosition: { default: '130% 0', ':hover': '-60% 0' }, boxShadow: { default: 'none', ':hover:not(:disabled)': '0 6px 16px -8px #1f1b1c99' },
+    backgroundImage: { default: 'linear-gradient(105deg, transparent 42%, #ffffff40 50%, transparent 58%)', ':disabled': 'none' }, backgroundSize: '260% 100%', backgroundRepeat: 'no-repeat', backgroundPosition: { default: '130% 0', ':hover': '-60% 0' }, boxShadow: { default: 'inset 0 1px 0 #ffffff33, 0 1px 2px #1f1b1c4d', ':hover:not(:disabled)': 'inset 0 1px 0 #ffffff33, 0 10px 20px -10px #1f1b1ccc', ':disabled': 'none' },
     backgroundColor: { default: c.act, ':hover': c.actHover, ':disabled': c.hover },
     color: { default: c.onAct, ':disabled': c.muted },
   },
   secondary: {
-    backgroundColor: { default: c.paper, ':hover': c.hover }, color: { default: c.ink, ':disabled': c.muted }, borderColor: c.edge,
+    backgroundColor: { default: c.paper, ':hover': c.hover }, color: { default: c.ink, ':disabled': c.muted }, borderColor: { default: c.edge, ':hover': c.field }, boxShadow: '0 1px 2px #1f1b1c1f',
   },
   text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: { default: c.muted, ':hover': c.ink }, paddingInline: 10 },
   tint: { color: c.link },
@@ -58,8 +58,8 @@ const s = stylex.create({
   },
   avatarBox: { position: 'relative', flexShrink: 0, display: 'block', width: 'fit-content' },
   avatar: {
-    display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: '50%', fontWeight: 700, letterSpacing: '.01em', userSelect: 'none',
-    boxShadow: 'inset 0 0 0 1px #7f787b3d', objectFit: 'cover',
+    display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: '50%', fontWeight: 800, letterSpacing: '-.02em', userSelect: 'none',
+    boxShadow: 'inset 0 0 0 1px light-dark(#1f1b1c1a, #ffffff1f)', objectFit: 'cover', fontFamily: font.big, backgroundImage: 'linear-gradient(155deg, light-dark(#ffffff73, #ffffff17), transparent 70%)',
   },
   square: { borderRadius: '28%' },
   size: (px: number) => ({ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.33)) }),
@@ -69,7 +69,7 @@ const s = stylex.create({
     borderWidth: 2.5, borderStyle: 'solid', borderColor: c.paper,
   },
   // Sem caixa: as secções assentam na folha e só um fio as separa.
-  card: { borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule },
+  card: { borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule, borderImageSource: `linear-gradient(90deg, transparent 24px, ${c.rule} 24px calc(100% - 24px), transparent calc(100% - 24px))`, borderImageSlice: 1 },
   field: { display: 'grid', gap: 6, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
   hint: { fontSize: 13, fontWeight: 400, color: c.muted },
   input: {
@@ -79,19 +79,19 @@ const s = stylex.create({
     '::placeholder': { color: c.faint, opacity: 1 },
   },
   area: { resize: 'vertical', minHeight: 96 },
-  segments: { position: 'relative', display: 'flex', gap: 4, padding: 4, borderRadius: 10, backgroundColor: c.hover, overflowX: 'auto', scrollbarWidth: 'none' },
+  segments: { position: 'relative', display: 'flex', gap: 4, padding: 4, borderRadius: 13, backgroundColor: c.hover, overflowX: 'auto', scrollbarWidth: 'none' },
   segment: {
-    position: 'relative', flexGrow: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: { default: 38, [TOUCH]: 44 }, paddingInline: 13, borderRadius: 7,
-    fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: { default: c.second, ':hover': c.ink },
+    position: 'relative', flexGrow: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: { default: 38, [TOUCH]: 44 }, paddingInline: 13, borderRadius: 9,
+    fontSize: 13, fontWeight: 650, whiteSpace: 'nowrap', color: { default: c.second, ':hover': c.ink },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
-  segmentOn: { color: c.ink },
-  segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 7, backgroundColor: c.paper, boxShadow: '0 1px 3px #1f1b1c26', transitionProperty: 'translate, width', transitionDuration: '320ms', transitionTimingFunction: ease.spring },
+  segmentOn: { color: c.ink }, segmentFree: { backgroundColor: { default: c.paper, ':hover': c.inset }, color: c.ink, boxShadow: '0 1px 2px #1f1b1c1f' },
+  segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 9, backgroundColor: c.paper, boxShadow: '0 1px 3px #1f1b1c26', transitionProperty: 'translate, width', transitionDuration: '320ms', transitionTimingFunction: ease.spring },
   heading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 16px', minHeight: 32 },
   h2: { fontSize: 20, fontWeight: 750, lineHeight: 1.25, letterSpacing: '-.03em', color: c.ink },
   h2Small: { fontSize: 15, letterSpacing: '-.015em' },
   empty: { display: 'grid', justifyItems: 'center', gap: 6, paddingBlock: 48, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
-  emptyIcon: { display: 'grid', placeItems: 'center', width: 56, height: 56, marginBottom: 8, borderRadius: 14, backgroundColor: c.hover, color: c.second },
+  emptyIcon: { display: 'grid', placeItems: 'center', width: 64, height: 64, marginBottom: 10, borderRadius: 20, color: c.ink, backgroundColor: c.paper, boxShadow: `0 0 0 1px ${c.edge}, 0 1px 2px #1f1b1c0a, 0 14px 28px -24px #1f1b1c40` },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },
   emptyAction: { marginTop: 12 },
   figure: { fontFamily: font.figures, fontWeight: 600, fontVariantNumeric: 'tabular-nums' },
@@ -102,14 +102,14 @@ const s = stylex.create({
   hideOnPhone: { display: { default: 'inline-flex', [bp.phone]: 'none' } },
 });
 
-// Cor de identidade: seis cinzentos com um sopro de matiz. Reconhece-se cada pessoa sem encher a página de cor.
+// Cor de identidade: seis tons calmos, com luz de cima e a letra no mesmo matiz. Reconhece-se cada pessoa sem encher a página de cor.
 const faces = stylex.create({
-  t0: { backgroundColor: 'light-dark(oklch(0.905 0.02 255), oklch(0.34 0.022 255))', color: 'light-dark(oklch(0.34 0.035 255), oklch(0.9 0.02 255))' },
-  t1: { backgroundColor: 'light-dark(oklch(0.905 0.02 320), oklch(0.34 0.022 320))', color: 'light-dark(oklch(0.34 0.035 320), oklch(0.9 0.02 320))' },
-  t2: { backgroundColor: 'light-dark(oklch(0.905 0.02 25), oklch(0.34 0.022 25))', color: 'light-dark(oklch(0.34 0.035 25), oklch(0.9 0.02 25))' },
-  t3: { backgroundColor: 'light-dark(oklch(0.905 0.02 80), oklch(0.34 0.022 80))', color: 'light-dark(oklch(0.34 0.035 80), oklch(0.9 0.02 80))' },
-  t4: { backgroundColor: 'light-dark(oklch(0.905 0.02 150), oklch(0.34 0.022 150))', color: 'light-dark(oklch(0.34 0.035 150), oklch(0.9 0.02 150))' },
-  t5: { backgroundColor: 'light-dark(oklch(0.905 0.02 205), oklch(0.34 0.022 205))', color: 'light-dark(oklch(0.34 0.035 205), oklch(0.9 0.02 205))' },
+  t0: { backgroundColor: 'light-dark(oklch(0.895 0.03 255), oklch(0.37 0.035 255))', color: 'light-dark(oklch(0.34 0.07 255), oklch(0.93 0.03 255))' },
+  t1: { backgroundColor: 'light-dark(oklch(0.895 0.03 320), oklch(0.37 0.035 320))', color: 'light-dark(oklch(0.34 0.07 320), oklch(0.93 0.03 320))' },
+  t2: { backgroundColor: 'light-dark(oklch(0.895 0.03 25), oklch(0.37 0.035 25))', color: 'light-dark(oklch(0.34 0.07 25), oklch(0.93 0.03 25))' },
+  t3: { backgroundColor: 'light-dark(oklch(0.895 0.03 80), oklch(0.37 0.035 80))', color: 'light-dark(oklch(0.34 0.07 80), oklch(0.93 0.03 80))' },
+  t4: { backgroundColor: 'light-dark(oklch(0.895 0.03 150), oklch(0.37 0.035 150))', color: 'light-dark(oklch(0.34 0.07 150), oklch(0.93 0.03 150))' },
+  t5: { backgroundColor: 'light-dark(oklch(0.895 0.03 205), oklch(0.37 0.035 205))', color: 'light-dark(oklch(0.34 0.07 205), oklch(0.93 0.03 205))' },
 });
 // Os mesmos matizes, fundos: servem de papel às histórias.
 const papers = stylex.create({
@@ -208,12 +208,13 @@ export const fieldStyle = s.field;
 export const FACE_TONES = FACES;
 
 export function Segments<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string, LucideIcon?][]; onChange: (v: T) => void }) {
-  const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]');
+  // Sem resposta dada, cada opção é um botão à espera; escolhida uma, as outras recuam.
+  const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]'), free = !options.some(([v]) => v === value);
   return (
     <div ref={box} role="group" aria-label={label} {...stylex.props(s.segments)}>
       <span ref={pill} aria-hidden {...stylex.props(s.segmentPill)} />
       {options.map(([v, text, icon]) => (
-        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} {...stylex.props(s.segment, v === value && s.segmentOn)}>
+        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} {...stylex.props(s.segment, v === value ? s.segmentOn : free && s.segmentFree)}>
           {icon && <Icon as={icon} size={16} />}{text}
         </button>
       ))}

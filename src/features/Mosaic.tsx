@@ -26,7 +26,7 @@ const kindOf = (p: Post) => p.short || p.words || p.media[0]?.kind === 'video' ?
 function Tile({ post, at, to }: { post: Post; at: number; to: string }) {
   const photo = post.media.find((m) => m.kind === 'foto'), text = post.text || post.words?.lines[0] || post.event?.name || t('Publicação de {name}', { name: post.author.name }), kind = kindOf(post), big = at === 0;
   return <li {...stylex.props(big ? s.big : at % 7 === 5 && s.wide)}>
-    <Go to={to} aria-label={`${post.author.name}: ${clip(text, 120)}`} style={[s.tile, photo ? s.onPhoto : post.words ? PAPERS[post.words.tone] ?? PAPERS[0] : big || at % 7 === 4 ? s.deck : at % 3 === 2 ? s.line : s.calm]}>
+    <Go to={to} aria-label={`${post.author.name}: ${clip(text, 120)}`} data-mar={big && !photo && !post.words ? '' : undefined} style={[s.tile, photo ? s.onPhoto : post.words ? PAPERS[post.words.tone] ?? PAPERS[0] : big || at % 7 === 4 ? s.deck : at % 3 === 2 ? s.line : s.calm]}>
       {photo && <><span {...stylex.props(s.photo)}><Photo id={photo.id} filter={photo.filter} /></span><span {...stylex.props(s.shade)} /></>}
       {photo ? <span /> : <span {...stylex.props(s.text, big ? [s.bigText, text.length < 60 && s.huge] : at % 7 === 5 ? s.wideText : text.length > 90 && s.long)}>{text}</span>}
       {big && !photo && post.poll && <span {...stylex.props(s.poll)}>{post.poll.options.slice(0, 3).map((o) => <span key={o.id} {...stylex.props(s.option)}>{o.label}</span>)}</span>}

@@ -12,7 +12,7 @@ import { ago, count, firstName, fullDate, minutes, plural } from '../lib/util';
 import { spent } from '../layout/live';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Go, GoButton, Heading, IconButton } from '../ui/controls';
+import { Avatar, Button, Card, Go, GoButton, Heading, IconButton, PAPERS } from '../ui/controls';
 import { Faces } from '../ui/Faces';
 import { tiltRail } from '../ui/gesture';
 import { Line, Menu, Ring } from '../ui/kit';
@@ -28,7 +28,7 @@ const s = stylex.create({
   info: { flexGrow: 1, flexBasis: 180, lineHeight: 1.4 }, name: { fontWeight: 700, fontSize: 15, textDecorationLine: { default: 'none', ':hover': 'underline' } }, sub: { display: 'block', color: c.muted, fontSize: 14 }, actions: { display: 'flex', flexWrap: 'wrap', gap: 8 },
   // Em ecrã estreito os botões descem e alinham com o nome, não com o avatar.
   rowActions: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingLeft: { default: 0, [bp.phone]: 64 } },
-  aside: { display: 'grid', alignContent: 'start' }, card: { display: 'grid', gap: 12, paddingBlock: 20, paddingInline: { default: 24, [bp.phone]: 16 }, borderBottomWidth: { default: 0, [bp.medium]: 1 }, borderBottomStyle: 'solid', borderBottomColor: c.rule }, list: { display: 'grid', gap: 2, marginInline: -8 },
+  aside: { display: 'grid', alignContent: 'start' }, card: { display: 'grid', gap: 12, marginBottom: 12, marginInline: { default: 0, [bp.medium]: 24, [bp.phone]: 16 }, padding: '16px 18px 18px', borderTopWidth: { default: 0, ':first-child': 0 }, borderRadius: 20, backgroundColor: c.inset }, list: { display: 'grid', gap: 2, marginInline: -8 },
   contact: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 50, paddingInline: 8, borderRadius: 10, fontSize: 15, fontWeight: 600, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
   request: { display: 'flex', gap: 12 }, requestBody: { display: 'grid', gap: 8, flexGrow: 1 }, small: { fontSize: 13, color: c.muted, textWrap: 'pretty' }, foot: { display: 'flex', justifyContent: 'center' },
   ideas: { display: 'grid', gap: 14, paddingBlock: 20, borderTopWidth: 0, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule }, ideasHead: { paddingInline: { default: 24, [bp.phone]: 16 } },
@@ -36,7 +36,7 @@ const s = stylex.create({
   idea: { position: 'relative', flexShrink: 0, scrollSnapAlign: 'start', width: 176, display: 'grid', justifyItems: 'center', alignContent: 'space-between', gap: 12, padding: '20px 12px 12px', borderRadius: 16, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, textAlign: 'center' }, ideaWho: { display: 'grid', justifyItems: 'center', gap: 10, width: '100%', lineHeight: 1.35 }, ideaDrop: { position: 'absolute', top: 2, right: 2 }, one: { width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, ideaText: { width: '100%', minWidth: 0 }, ideaActs: { display: 'grid', gap: 6, width: '100%' }, here: { color: c.live, fontWeight: 600 },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(156px, 1fr))', gap: 10, paddingInline: { default: 24, [bp.phone]: 16 }, paddingBottom: 24 }, wide: { gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))' }, inGrid: { width: 'auto' },
   // A capa em ponto pequeno: a mesma frase sobre grafite que se vê ao abrir a comunidade.
-  club: { display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge }, band: { position: 'relative', display: 'block', minHeight: 124, padding: '18px 18px 40px', backgroundColor: c.deck, color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -4 }, bandSay: { fontFamily: font.big, fontSize: 19, fontWeight: 700, lineHeight: 1.22, letterSpacing: '-.035em', textWrap: 'balance', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '.1em' }, bandPhoto: { position: 'absolute', inset: 0 },
+  club: { display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge }, band: { position: 'relative', display: 'block', minHeight: 124, padding: '18px 18px 40px', backgroundImage: 'linear-gradient(#2f292b73, #1f1b1ca6)', color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -4 }, bandSay: { fontFamily: font.big, fontSize: 19, fontWeight: 700, lineHeight: 1.22, letterSpacing: '-.035em', textWrap: 'balance', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '.1em' }, bandPhoto: { position: 'absolute', inset: 0 },
   clubBody: { flexGrow: 1, display: 'grid', alignContent: 'space-between', gap: 14, padding: '0 16px 16px' }, clubFace: { position: 'relative', width: 'fit-content', marginTop: -30, marginBottom: 8, padding: 4, borderRadius: 20, backgroundColor: c.wash }, clubName: { fontSize: 17, letterSpacing: '-.02em' },
   grow: { flexGrow: 1, minWidth: 0 }, with: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 13, color: c.muted },
 });
@@ -101,7 +101,7 @@ export function PersonCard({ who, drop, rail }: { who: Person; drop?: boolean; r
 /** Uma comunidade em cartão, com a capa. */
 export function GroupCard({ group }: { group: Group }) {
   return <li {...stylex.props(s.club)}>
-    <Go to={`/grupos/${group.id}`} aria-label={group.name} style={s.band}>{group.cover ? <span {...stylex.props(s.bandPhoto)}><Photo id={group.cover} /></span> : <span {...stylex.props(s.bandSay)}>{group.about || group.topic || group.name}</span>}</Go>
+    <Go to={`/grupos/${group.id}`} aria-label={group.name} data-mar={group.cover ? undefined : 'capa'} style={[PAPERS[group.tone] ?? PAPERS[0], s.band]}>{group.cover ? <span {...stylex.props(s.bandPhoto)}><Photo id={group.cover} /></span> : <span {...stylex.props(s.bandSay)}>{group.about || group.topic || group.name}</span>}</Go>
     <div {...stylex.props(s.clubBody)}><div><div {...stylex.props(s.clubFace)}><Avatar who={group} size={56} square /></div><Go to={`/grupos/${group.id}`} style={[s.name, s.clubName]}>{group.name}</Go><span {...stylex.props(s.sub, s.small)}>{t(PRIVACY[group.privacy])} · {plural(group.members, 'membro', 'membros')}</span><With who={group.friends} say={group.friends.length === 1 ? t('está cá') : t('estão cá')} /></div><JoinButton group={group} small /></div>
   </li>;
 }

@@ -6,7 +6,7 @@ import { BRAND } from '../brand';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
-import { Go, Icon } from '../ui/controls';
+import { Go, Icon, PAPERS } from '../ui/controls';
 import { Photo } from '../ui/media';
 import { useGlide } from '../ui/motion';
 import { Rich } from '../ui/Rich';
@@ -15,7 +15,7 @@ const PAD = { default: 40, [bp.phone]: 16 } as const;
 const curve = { content: '""', position: 'absolute', bottom: 0, width: 10, height: 10 } as const;
 
 const s = stylex.create({
-  frame: { flexShrink: 0, backgroundColor: c.deck },
+  frame: { flexShrink: 0, backgroundColor: c.deck, color: '#ffffff' },
   frameOff: { display: { default: 'block', [bp.compact]: 'none' } },
   head: { width: '100%', maxWidth: 1260, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 14, [bp.phone]: 6 }, paddingBottom: 22 },
   headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginTop: 18, marginRight: { default: 0, [bp.phone]: -10 } },
@@ -25,8 +25,8 @@ const s = stylex.create({
   // Com avatar (perfis e grupos), em ecrã estreito os botões passam para baixo do nome.
   topLead: { rowGap: 14 },
   // Capa: a cara assenta sobre ela e o nome fica logo por baixo.
-  cover: { position: 'relative', display: 'flex', alignItems: 'center', minHeight: { default: 220, [bp.phone]: 150 }, overflow: 'hidden', borderRadius: { default: 20, [bp.phone]: 16 }, backgroundColor: c.deck2, paddingInline: { default: 32, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 76, [bp.phone]: 68 } }, coverPhoto: { position: 'absolute', inset: 0 },
-  coverSay: { maxWidth: '30ch', color: c.ink, fontFamily: font.big, fontSize: { default: 34, [bp.phone]: 23 }, fontWeight: 700, lineHeight: 1.18, letterSpacing: '-.045em', textWrap: 'balance', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '.14em', whiteSpace: 'pre-line' }, coverLong: { maxWidth: '56ch', fontSize: { default: 21, [bp.phone]: 17 }, fontWeight: 600, lineHeight: 1.35, letterSpacing: '-.02em' },
+  cover: { position: 'relative', display: 'flex', alignItems: 'center', minHeight: { default: 220, [bp.phone]: 150 }, overflow: 'hidden', borderRadius: { default: 26, [bp.phone]: 20 }, backgroundColor: c.deck2, backgroundImage: 'linear-gradient(#2f292b73, #1f1b1ca6)', boxShadow: 'inset 0 0 0 1px #ffffff14', paddingInline: { default: 32, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 76, [bp.phone]: 68 } }, coverPhoto: { position: 'absolute', inset: 0 },
+  coverSay: { maxWidth: '26ch', color: '#ffffff', fontFamily: font.big, fontSize: { default: 34, [bp.phone]: 23 }, fontWeight: 700, lineHeight: 1.18, letterSpacing: '-.045em', textWrap: 'balance', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '.14em', whiteSpace: 'pre-line' }, coverLong: { maxWidth: '56ch', fontSize: { default: 21, [bp.phone]: 17 }, fontWeight: 600, lineHeight: 1.35, letterSpacing: '-.02em' },
   coverTop: { alignItems: 'flex-start', flexWrap: { default: 'nowrap', [bp.compact]: 'wrap' } }, coverTitle: { flexBasis: { default: 'auto', [bp.compact]: '100%' }, alignItems: 'flex-start', gap: { default: 20, [bp.phone]: 10 }, flexDirection: { default: 'row', [bp.phone]: 'column' }, paddingLeft: { default: 24, [bp.phone]: 0 } }, coverLead: { position: 'relative', zIndex: 1, marginTop: { default: -56, [bp.phone]: -52 }, marginLeft: { default: 0, [bp.phone]: 6 }, padding: 5, backgroundColor: c.deck }, round: { borderRadius: '50%' }, square: { borderRadius: 26 }, coverText: { paddingTop: { default: 14, [bp.phone]: 0 } }, coverActions: { paddingTop: { default: 18, [bp.compact]: 0 }, marginLeft: { default: 0, [bp.compact]: 162, [bp.phone]: 0 } },
   title: { display: 'flex', alignItems: 'center', gap: 20, flexGrow: 1, flexBasis: { default: 'auto', [bp.phone]: 180 } },
   titleLead: { flexBasis: { default: 'auto', [bp.phone]: '100%' } },
@@ -47,7 +47,7 @@ const s = stylex.create({
   under: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: c.deck },
   inner: {
     display: 'flex', flexDirection: 'column', flexGrow: 1, width: '100%', maxWidth: 1260, marginInline: 'auto', paddingInline: { default: 16, [bp.phone]: 0 }, paddingTop: { default: 14, [bp.phone]: 4 },
-    paddingBottom: { default: 56, [bp.compact]: 'calc(96px + env(safe-area-inset-bottom))' },
+    paddingBottom: { default: 56, [bp.compact]: 'calc(112px + env(safe-area-inset-bottom))' },
   },
 });
 // O separador atual pertence à folha de baixo: herda a cor dela e curva para dentro nos dois lados.
@@ -73,13 +73,13 @@ interface PageProps<T extends string> {
 }
 
 /** Sem fotografia, é a frase da pessoa ou da comunidade que faz de imagem. */
-export const Cover = ({ photo, say, children }: { photo?: string | undefined; say?: string | undefined; children?: ReactNode }) => <div {...stylex.props(s.cover)}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : say ? <p {...stylex.props(s.coverSay, say.length > 90 && s.coverLong)}><Rich text={say} /></p> : children}</div>;
+export const Cover = ({ photo, say, tone, children }: { photo?: string | undefined; say?: string | undefined; tone: number; children?: ReactNode }) => <div {...(!photo && { 'data-mar': 'capa' })} {...stylex.props(s.cover, !photo && PAPERS[tone])}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : say ? <p {...stylex.props(s.coverSay, say.length > 90 && s.coverLong)}><Rich text={say} /></p> : children}</div>;
 /** Página: título e separadores na moldura de grafite, trabalho na folha clara encostada a ela. */
 export function Page<T extends string = string>({ title, say, trail, sub, lead, cover, square, actions, above, children, tabs, tab, onTab, tabEnd, style, lean, hideHead }: PageProps<T>) {
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
     <>
-      <header {...stylex.props(s.frame, hideHead && s.frameOff)}>
+      <header data-mar={cover ? 'nao' : ''} {...stylex.props(s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(deckTheme, s.head, tabs && s.headTabs)}>
           {cover}
           <div {...stylex.props(s.top, !!lead && s.topLead, !!cover && s.coverTop, lean && s.lean)}>
