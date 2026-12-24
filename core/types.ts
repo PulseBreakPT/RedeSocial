@@ -139,7 +139,7 @@ export interface Post {
   id: string; author: Person; co: Person[]; at: number; edited: boolean; text: string; audience: Audience; status: PostRow['status']; group?: { id: string; name: string };
   media: (MediaUse & { people?: { person: Person; x: number; y: number }[] })[]; poll?: { options: { id: string; label: string; votes: number }[]; mine: string[]; until?: number; multi: boolean; total: number; closed: boolean };
   link?: LinkCard; event?: EventView; question: boolean; place?: string; words?: Words; music?: string; short: boolean; quote?: Post | null; repostOf?: Post | null; reposts: number; reposted: boolean;
-  counts: Partial<Record<Reaction, number>>; likes: number | null; mine?: Reaction; friendsWho: string[]; saved: boolean; commentCount: number; top: Comment[]; canComment: boolean; ai: boolean; partner?: string;
+  counts: Partial<Record<Reaction, number>>; likes: number | null; mine?: Reaction; friendsWho: Person[]; saved: boolean; commentCount: number; top: Comment[]; canComment: boolean; ai: boolean; partner?: string;
   price?: number; locked: false | 'preco' | 'subscricao'; sensitive: boolean; pinned: boolean; views: number; why: string[]; ad?: { id: string; why: string }; note?: { id: string; text: string; source: string }; canModerate: boolean; coAsked: boolean; lang?: string; reason?: string;
 }
 export interface Story { id: string; at: number; until: number; text: string; tone: number; media?: MediaUse; stickers: (Sticker & { mine?: string; tally?: Record<string, number> })[]; music?: string; seen: boolean; mine?: Reaction; audience: StoryRow['audience']; once: boolean; views?: number; ai: boolean }

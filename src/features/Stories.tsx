@@ -27,9 +27,9 @@ import { openReport } from './Report';
 
 const fill = stylex.keyframes({ from: { transform: 'scaleX(0)' }, to: { transform: 'scaleX(1)' } });
 const s = stylex.create({
-  row: { display: 'flex', gap: 10, marginTop: 18, marginInline: { default: -40, [bp.phone]: -16 }, paddingInline: { default: 40, [bp.phone]: 16 }, paddingBlock: 3, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity', maskImage: 'linear-gradient(to right, #000 calc(100% - 36px), transparent)' },
+  row: { display: 'flex', gap: 10, marginTop: 18, marginInline: { default: -40, [bp.phone]: -16 }, paddingInline: { default: 40, [bp.phone]: 16 }, paddingBlock: 3, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity', maskImage: { default: null, '@media (min-width: 1500px)': 'linear-gradient(to right, #000 calc(100% - 36px), transparent)' } },
   item: {
-    position: 'relative', flexShrink: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10, width: { default: 196, [bp.phone]: 156 }, height: { default: 148, [bp.phone]: 152 }, padding: 15, borderRadius: 16, scrollSnapAlign: 'start', scrollMarginInline: 40,
+    position: 'relative', flexShrink: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10, width: { default: 196, [bp.phone]: 156 }, height: { default: 160, [bp.phone]: 164 }, padding: 14, borderRadius: 16, scrollSnapAlign: 'start', scrollMarginInline: 40,
     overflow: 'hidden', transitionProperty: 'scale', transitionDuration: '150ms', scale: { default: null, ':active': 0.98 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: 2,
   },
@@ -37,10 +37,12 @@ const s = stylex.create({
   card: { backgroundColor: { default: 'light-dark(#f7f4f4, #dcd6d7)', ':hover': '#ffffff' }, color: '#1f1b1c', translate: { default: '0 0', ':hover': '0 -4px' }, transitionProperty: 'translate, background-color', transitionDuration: '220ms' },
   seen: { backgroundColor: { default: c.deck2, ':hover': c.deck3 }, color: c.muted },
   create: { backgroundColor: { default: c.deck2, ':hover': c.deck3 }, color: '#ffffff', boxShadow: `inset 0 0 0 1px ${c.deck3}` },
-  plus: { display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 10, backgroundColor: c.solid, color: c.onSolid },
+  plus: { position: 'absolute', right: -6, bottom: -4, display: 'grid', placeItems: 'center', width: 24, height: 24, borderRadius: '50%', borderWidth: 2, borderStyle: 'solid', borderColor: c.deck2, backgroundColor: c.solid, color: c.onSolid },
   text: { fontFamily: font.big, fontSize: { default: 18, [bp.phone]: 16 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' },
-  by: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600 },
-  bone: { backgroundColor: c.deck2 },
+  by: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700, lineHeight: 1.25, textAlign: 'left' }, ago: { display: 'block', fontSize: 12, fontWeight: 500, opacity: 0.75 },
+  // Aro azul: há novidade desta pessoa. Depois de vista, o aro apaga-se.
+  ring: { flexShrink: 0, padding: 2, borderRadius: '50%', borderWidth: 2, borderStyle: 'solid', borderColor: c.solid }, ringOff: { borderColor: c.deck3 }, me: { position: 'relative', width: 'fit-content' },
+  close: { display: 'inline', verticalAlign: '-1px', marginLeft: 5 }, bone: { backgroundColor: c.deck2 },
 
   viewer: { width: '100vw', height: '100dvh', maxWidth: 'none', maxHeight: 'none', margin: 0, padding: 0, borderWidth: 0, backgroundColor: '#131112', color: '#ffffff' },
   stage: { height: '100%', display: 'grid', gridTemplateColumns: { default: '1fr minmax(0, 440px) 1fr', [bp.phone]: 'minmax(0, 1fr)' }, alignItems: 'center', justifyItems: 'center', gap: 16, padding: { default: 24, [bp.phone]: 0 } },
@@ -78,18 +80,18 @@ const s = stylex.create({
 
 /** Faixa de histórias na moldura. O cartão mostra já o texto; a cor que a pessoa escolheu vê-se ao abrir. */
 export function Stories() {
-  const { data: reels } = useGet('getReels');
+  const me = useMe(), { data: reels } = useGet('getReels');
   return (
     <div ref={tiltRail} role="group" aria-label={t('Histórias')} {...stylex.props(s.row)}>
-      <button type="button" onClick={() => openStoryMaker()} {...stylex.props(s.item, s.create)}><span {...stylex.props(s.plus)}><Icon as={Plus} size={20} /></span><span {...stylex.props(s.by)}>{t('Criar história')}</span></button>
+      <button type="button" onClick={() => openStoryMaker()} {...stylex.props(s.item, s.create)}><span {...stylex.props(s.me)}><Avatar who={me} size={46} /><span {...stylex.props(s.plus)}><Icon as={Plus} size={14} /></span></span><span {...stylex.props(s.text)}>{t('Criar história')}</span></button>
       {!reels && Array.from({ length: 5 }, (_, i) => <span key={i} {...stylex.props(s.item, s.bone)} />)}
       {reels?.map((r, i) => {
         const next = r.stories.find((x) => !x.seen) ?? r.stories.at(-1)!;
         return (
           <button key={r.author.id} type="button" aria-label={r.seen ? t('História de {name}, já vista', { name: r.author.name }) : t('História de {name}, por ver', { name: r.author.name })} onClick={() => openReels(reels, i)} {...stylex.props(s.item, s.card, r.seen && s.seen)}>
             {next.media && !next.once && <span {...stylex.props(s.thumb)}>{next.media.kind === 'video' ? <Still m={next.media} /> : <Photo id={next.media.id} filter={next.media.filter} />}<span {...stylex.props(s.thumbShade)} /></span>}
+            <span {...stylex.props(s.by, !!next.media && s.thumbText)}><span {...stylex.props(s.ring, r.seen && s.ringOff)}><Avatar who={r.author} size={38} /></span><span>{r.author.friendship === 'eu' ? t('A tua') : firstName(r.author.name)}{r.close && <Icon as={Star} size={13} filled style={s.close} />}<span {...stylex.props(s.ago)}>{ago(next.at)}</span></span></span>
             <span {...stylex.props(s.text, !!next.media && s.thumbText)}>{next.once ? t('Para ver uma vez') : next.text || next.stickers[0]?.text}</span>
-            <span {...stylex.props(s.by, !!next.media && s.thumbText)}><Avatar who={r.author} size={24} />{r.author.friendship === 'eu' ? t('A tua') : firstName(r.author.name)}{r.close && <Icon as={Star} size={14} filled />}</span>
           </button>
         );
       })}

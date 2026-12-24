@@ -15,6 +15,7 @@ import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Figure, Go, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
+import { Faces } from '../ui/Faces';
 import { LiquidHeart } from '../ui/LiquidHeart';
 import { Line, Menu, Row, Sr, Stack, Tag, Text, type Items } from '../ui/kit';
 import { Gallery } from '../ui/media';
@@ -29,10 +30,11 @@ import { Words } from './Words';
 const pop = stylex.keyframes({ '0%': { transform: 'scale(.6)' }, '55%': { transform: 'scale(1.28)' }, '100%': { transform: 'scale(1)' } });
 const up = stylex.keyframes({ from: { opacity: 0, transform: 'scale(.7) translateY(8px)' } });
 const throb = stylex.keyframes({ '0%': { scale: '1' }, '35%': { scale: '.88' }, '75%': { scale: '1.2' }, '100%': { scale: '1' } });
+const burst = stylex.keyframes({ '0%': { opacity: 0, transform: 'scale(.3)' }, '30%': { opacity: 1, transform: 'scale(1.15)' }, '45%, 65%': { opacity: 1, transform: 'scale(1)' }, '100%': { opacity: 0, transform: 'scale(1.3)' } });
 const PAD = { default: 24, [bp.phone]: 16 } as const;
 const focus = { outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link } as const;
 const s = stylex.create({
-  card: { display: 'flex', flexDirection: 'column', scrollMarginTop: 80, paddingBottom: 8, borderTopWidth: { default: 0, ':first-child': 0 }, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule }, body: { paddingLeft: { default: 56, [bp.phone]: 0 } }, sheet: { viewTransitionName: 'ficha' },
+  card: { display: 'flex', flexDirection: 'column', scrollMarginTop: 80, paddingBottom: 8, borderTopWidth: { default: 0, ':first-child': 0 }, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule }, body: { position: 'relative', paddingLeft: { default: 56, [bp.phone]: 0 }, touchAction: 'manipulation' }, burst: { position: 'absolute', zIndex: 3, inset: 0, display: 'grid', placeItems: 'center', color: c.like, pointerEvents: 'none', opacity: 0, animationName: burst, animationDuration: '800ms' }, sheet: { viewTransitionName: 'ficha' },
   lead: { display: 'flex', alignItems: 'center', gap: 8, paddingInline: PAD, paddingTop: 14, color: c.muted, fontSize: 13, fontWeight: 600 },
   head: { display: 'flex', alignItems: 'center', gap: 12, paddingInline: PAD, paddingTop: { default: 20, [bp.phone]: 16 } }, headIn: { paddingTop: 10 },
   who: { flexGrow: 1, lineHeight: 1.35 }, end: { display: 'flex', alignItems: 'center', marginRight: -10 },
@@ -54,10 +56,13 @@ const s = stylex.create({
   cover: { display: 'grid', justifyItems: 'center', gap: 10, marginInline: PAD, marginTop: 14, paddingBlock: 30, paddingInline: 20, borderRadius: 14, backgroundColor: c.inset, textAlign: 'center' },
   words: { marginTop: 16, aspectRatio: { default: '4/3', [bp.phone]: '1' } },
   spacer: { flexGrow: 1 },
-  countButton: { display: 'inline-flex', alignItems: 'center', gap: 6, color: c.muted, fontSize: 13, marginLeft: 10, textDecorationLine: { default: 'none', ':hover': 'underline' }, minHeight: 44, ...focus, outlineOffset: 2 }, kinds: { display: 'inline-flex', gap: 3, color: c.like },
-  bar: { position: 'relative', display: 'flex', alignItems: 'center', gap: 2, marginLeft: { default: 13, [bp.phone]: 5 }, marginRight: PAD, paddingTop: 8 },
+  countButton: { display: 'inline-flex', alignItems: 'center', gap: 6, color: c.muted, fontSize: 13, marginLeft: 10, textDecorationLine: { default: 'none', ':hover': 'underline' }, minHeight: 36, textAlign: 'left', ...focus, outlineOffset: 2 }, kinds: { display: 'inline-flex', gap: 3, color: c.like },
+  // Quem dos teus reagiu, com a cara à frente, e o comentário que mais interessa.
+  social: { display: 'flex', alignItems: 'center', gap: 12, paddingInline: PAD, paddingBottom: 4 }, who2: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, color: c.muted, fontSize: 14, textAlign: 'left', textDecorationLine: { default: 'none', ':hover': 'underline' }, ...focus, outlineOffset: 2 }, strong: { color: c.ink, fontWeight: 700 },
+  peek: { display: 'flex', alignItems: 'flex-start', gap: 10, width: '100%', paddingInline: PAD, paddingTop: 4, paddingBottom: 12, textAlign: 'left', ...focus, outlineOffset: -4 }, said: { display: 'block', width: 'fit-content', maxWidth: '100%', paddingBlock: 8, paddingInline: 13, borderRadius: 14, backgroundColor: c.hover, fontSize: 15, lineHeight: 1.4, overflowWrap: 'anywhere' }, saidText: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }, more: { display: 'block', paddingTop: 6, paddingLeft: 13, color: c.muted, fontSize: 13, fontWeight: 600 },
+  bar: { position: 'relative', display: 'flex', alignItems: 'center', gap: 2, marginInline: { default: 13, [bp.phone]: 5 }, paddingTop: 8 },
   act: { display: 'flex', flexShrink: 0, alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 44, minHeight: 44, paddingInline: 11, borderRadius: 22, fontSize: 14, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'background-color, color', transitionDuration: '150ms', ...focus, outlineOffset: -2, touchAction: 'manipulation', WebkitTouchCallout: 'none', userSelect: 'none' },
-  loved: { color: { default: c.like, ':hover': c.like }, fontWeight: 750 }, kept: { color: { default: c.saved, ':hover': c.saved }, fontWeight: 750 }, spread: { color: { default: c.link, ':hover': c.link }, fontWeight: 750 }, pop: { animationName: pop, animationDuration: '320ms' }, throb: { animationName: throb, animationDuration: '620ms' }, names: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: { default: 'inline', [bp.phone]: 'none' } },
+  loved: { color: { default: c.like, ':hover': c.like }, fontWeight: 750 }, kept: { color: { default: c.saved, ':hover': c.saved }, fontWeight: 750 }, spread: { color: { default: c.link, ':hover': c.link }, fontWeight: 750 }, pop: { animationName: pop, animationDuration: '320ms' }, throb: { animationName: throb, animationDuration: '620ms' },
   picker: { position: 'absolute', zIndex: 4, left: 0, bottom: 'calc(100% - 2px)', display: 'flex', gap: 2, padding: 5, borderRadius: 30, backgroundColor: c.paper, boxShadow: c.float, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, animationName: up, animationDuration: '180ms', transformOrigin: '28px 100%' },
   react: { display: 'grid', placeItems: 'center', width: { default: 44, [bp.phone]: 46 }, height: 44, borderRadius: '50%', color: { default: c.second, ':hover': c.like }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'scale', transitionDuration: '120ms', scale: { default: null, ':hover': 1.14 }, ...focus, outlineOffset: -2 }, reactOn: { color: c.like },
 });
@@ -174,8 +179,13 @@ export function RepostMenu({ post, look, bare }: { post: Post; look?: stylex.Sty
   return <Menu label={t('Republicar')} items={[{ label: post.reposted ? t('Desfazer republicação') : t('Republicar'), note: post.reposted ? undefined : t('Quem te segue vê-a já'), icon: Repeat2, run: () => go.mutate({ id: post.id, on: !post.reposted }, { onSuccess: () => toast(post.reposted ? t('Republicação desfeita.') : t('Republicada.')) }) }, { label: t('Citar'), note: t('Republica com as tuas palavras'), icon: Quote, run: () => openComposer('texto', { quote: post }) }]} trigger={(open, on) => <button type="button" aria-haspopup="menu" aria-expanded={on} aria-label={post.reposted ? t('Republicado') : t('Republicar')} title={t('Republicar')} onClick={open} {...stylex.props(look ?? s.act, post.reposted && s.spread)}><Icon as={Repeat2} size={bare ? 28 : 20} />{!bare && post.reposts > 0 && count(post.reposts)}</button>} />;
 }
 
+/** “Beatriz Sá e mais 2”, ou “Tu e mais 3” quando também reagiste. */
+function Liked({ post, friend }: { post: Post; friend: string | undefined }) {
+  const lead = post.mine ? t('Tu') : friend, rest = (post.likes ?? 0) - 1;
+  return lead ? <span><strong {...stylex.props(s.strong)}>{lead}</strong>{rest > 0 && ` ${t('e mais {n}', { n: count(rest) })}`}</span> : <span>{plural(post.likes ?? 0, 'reação', 'reações')}</span>;
+}
 export const PostCard = memo(function PostCard({ post: outer, full }: { post: Post; full?: boolean }) {
-  const p = outer.repostOf ?? outer, me = useMe(), ref = useRef<HTMLElement>(null), [open, setOpen] = useState(!!full), menu = usePostMenu(p), co = useDo('answerCo'), kinds = topKinds(p.counts);
+  const p = outer.repostOf ?? outer, me = useMe(), ref = useRef<HTMLElement>(null), [open, setOpen] = useState(!!full), [write, setWrite] = useState(false), [loved, setLoved] = useState(0), first = p.top[0], friend = p.friendsWho[0], menu = usePostMenu(p), co = useDo('answerCo'), kinds = topKinds(p.counts);
   useSeen(ref, p.id, p.author.id !== me.id);
   if (outer.repostOf === null) return <Card as="article"><div {...stylex.props(s.lead)} style={{ paddingBottom: 14 }}><Icon as={Repeat2} size={16} />{t('{name} republicou algo que já não está disponível', { name: outer.author.name })}</div></Card>;
   const [label, icon] = AUDIENCE[p.audience], Aud = p.group ? UsersRound : icon;
@@ -200,21 +210,25 @@ export const PostCard = memo(function PostCard({ post: outer, full }: { post: Po
           <span {...stylex.props(s.end)}><Menu label={t('Mais opções')} items={menu} /></span>
         </header>
         {(p.question || p.ai) && <div {...stylex.props(s.tags)}>{p.question && <Tag>{t('Pergunta')}</Tag>}{p.ai && <Tag icon={Sparkles}>{t('Feito com IA')}</Tag>}</div>}
-        <div {...stylex.props(s.body)}><PostBody post={p} full={full} auto={me.settings.autoplay} />
+        <div onDoubleClick={(e) => { if (p.status !== 'publicado' || !matchMedia('(hover: none)').matches || (e.target as HTMLElement).closest('a, button, input, textarea, video')) return; setLoved(loved + 1); navigator.vibrate?.(8); if (!p.mine) reactTo(p, 'gosto'); }} {...stylex.props(s.body)}>{loved > 0 && <span key={loved} aria-hidden {...stylex.props(s.burst)}><Icon as={Heart} size={96} filled /></span>}<PostBody post={p} full={full} auto={me.settings.autoplay} />
         {p.coAsked && <div {...stylex.props(s.note)}><Text kind="strong">{t('{name} convidou-te para assinar esta publicação', { name: firstName(p.author.name) })}</Text><Line gap={8}><Button small variant="primary" onClick={() => co.mutate({ id: p.id, on: true })}>{t('Aceitar')}</Button><Button small onClick={() => co.mutate({ id: p.id, on: false })}>{t('Recusar')}</Button></Line></div>}
         <div {...stylex.props(s.bar)}>
           {p.status === 'publicado' && <>
             <ReactButton post={p} />
-            <button type="button" aria-label={t('Comentar')} title={t('Comentar')} aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.act)}><Icon as={MessageCircle} size={20} />{p.commentCount > 0 && count(p.commentCount)}</button>
+            <button type="button" data-comentar aria-label={t('Comentar')} title={t('Comentar')} aria-expanded={open} onClick={() => { setWrite(true); setOpen(!open); }} {...stylex.props(s.act)}><Icon as={MessageCircle} size={20} />{p.commentCount > 0 && count(p.commentCount)}</button>
             <RepostMenu post={p} />
             <button type="button" aria-label={t('Enviar')} title={t('Enviar')} onClick={() => openShare(p)} {...stylex.props(s.act)}><Icon as={SendHorizontal} size={20} /></button>
+            <span {...stylex.props(s.spacer)} />
             <button type="button" aria-pressed={p.saved} aria-label={p.saved ? t('Retirar dos guardados') : t('Guardar')} title={t('Guardar')} onClick={() => keepPost(p, !p.saved)} {...stylex.props(s.act, p.saved && s.kept)}><Icon as={Bookmark} size={20} filled={p.saved} /></button>
           </>}
+        </div>
+        {(!!p.likes || (p.likes === null && p.mine) || (p.author.id === me.id && p.views > 0)) && <div {...stylex.props(s.social)}>
+          {p.likes === null ? p.mine && <span {...stylex.props(s.who2)}>{t('Reações escondidas')}</span> : p.likes > 0 && <button type="button" aria-label={t('Ver reações')} onClick={() => openReactors(p.id)} {...stylex.props(s.who2)}><Faces who={p.friendsWho} /><span {...stylex.props(s.kinds)}>{kinds.map((k) => <Icon key={k} as={REACTION[k][1]} size={15} filled={k === 'gosto'} />)}</span><Liked post={p} friend={friend?.name} /></button>}
           <span {...stylex.props(s.spacer)} />
           {p.author.id === me.id && p.views > 0 && <span title={plural(p.views, 'visualização', 'visualizações')} {...stylex.props(s.countButton)}><Icon as={ChartNoAxesColumn} size={15} />{count(p.views)}<Sr>{t('visualizações')}</Sr></span>}
-          {p.likes === null ? p.mine && <span {...stylex.props(s.countButton)}>{t('Reações escondidas')}</span> : p.likes > 0 && <button type="button" aria-label={t('Ver reações')} onClick={() => openReactors(p.id)} {...stylex.props(s.countButton)}><span {...stylex.props(s.kinds)}>{kinds.map((k) => <Icon key={k} as={REACTION[k][1]} size={15} filled={k === 'gosto'} />)}</span>{p.friendsWho[0] && <span {...stylex.props(s.names)}>{p.likes === 1 ? p.friendsWho[0] : t('{name} e mais {n}', { name: p.friendsWho[0], n: count(p.likes - 1) })}</span>}</button>}
-        </div>
-        {open && p.status === 'publicado' && <Comments post={p} focus={!full} />}</div>
+        </div>}
+        {!open && first && p.status === 'publicado' && <button type="button" aria-expanded={false} onClick={() => { setWrite(false); setOpen(true); ref.current?.querySelector<HTMLElement>('[data-comentar]')?.focus({ preventScroll: true }); }} {...stylex.props(s.peek)}><Avatar who={first.author} size={32} /><span><span {...stylex.props(s.said)}><strong>{first.author.name}</strong><span {...stylex.props(s.saidText)}>{first.text || t('Enviou um anexo')}</span></span>{p.commentCount > 1 && <span {...stylex.props(s.more)}>{t('Ver os {n} comentários', { n: count(p.commentCount) })}</span>}</span></button>}
+        {open && p.status === 'publicado' && <Comments post={p} focus={write && !full} />}</div>
       </Card>
     </article>
   );

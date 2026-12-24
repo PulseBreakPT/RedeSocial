@@ -1,7 +1,7 @@
 // Preferências deste aparelho: aspeto, leitura e o que aparece na coluna da direita.
 import * as stylex from '@stylexjs/stylex';
 import { useSyncExternalStore } from 'react';
-import { contrastDark, contrastLight, darkTheme, lightTheme } from '../theme/themes';
+import { contrast } from '../theme/themes';
 import { c } from '../theme/tokens.stylex';
 
 export type ThemeChoice = 'auto' | 'light' | 'dark' | 'noite';
@@ -22,7 +22,7 @@ let prefs = read();
 const night = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
 export const isDark = (p = prefs) => p.theme === 'dark' || (p.theme === 'noite' ? night() : p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 export function applyPrefs() {
-  const dark = isDark(), el = document.documentElement, look = stylex.props(s.root, dark ? [darkTheme, s.dark] : [lightTheme, s.light], prefs.contrast && (dark ? contrastDark : contrastLight), s.size(`${prefs.size}%`));
+  const dark = isDark(), el = document.documentElement, look = stylex.props(s.root, dark ? s.dark : s.light, prefs.contrast && contrast, s.size(`${prefs.size}%`));
   el.className = look.className ?? ''; el.setAttribute('style', Object.entries(look.style ?? {}).map(([k, v]) => `${k}:${v}`).join(';'));
   el.dataset.calmo = prefs.calm ? '1' : ''; el.dataset.sublinhado = prefs.underline ? '1' : '';
 }

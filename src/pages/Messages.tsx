@@ -3,6 +3,7 @@ import { ArrowLeft, BellOff, Lock, Megaphone, MessageCircle, MessagesSquare, Pho
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Chat } from '../../core/types';
+import { rpc } from '../api/backend';
 import { useGet } from '../api/queries';
 import { call } from '../features/call-state';
 import { canCall, ChatInfo, newChat, openStarred, useChatMenu } from '../features/ChatInfo';
@@ -18,6 +19,7 @@ import { Avatar, Button, Card, Empty, Go, Icon, IconButton, iconLink, inputStyle
 import { Menu } from '../ui/kit';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
+import { toast } from '../ui/toast';
 
 type View = 'todas' | 'porler' | 'grupos' | 'pedidos' | 'arquivo' | 'trancadas';
 const s = stylex.create({
@@ -25,6 +27,7 @@ const s = stylex.create({
   frame: { flexGrow: 1, flexBasis: 0, minHeight: 0, display: 'grid', gridTemplateColumns: { default: 'minmax(300px, 400px) minmax(0, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: 'minmax(0, 1fr)', overflow: 'hidden' }, list: { display: 'flex', flexDirection: 'column', minHeight: 0, borderRightWidth: { default: 1, [bp.compact]: 0 }, borderRightStyle: 'solid', borderRightColor: c.rule }, thread: { minHeight: 0 }, offCompact: { display: { default: null, [bp.compact]: 'none' } },
   searchBox: { position: 'relative', paddingBlock: 10, paddingRight: 16, paddingLeft: { default: 40, [bp.phone]: 16 } }, search: { paddingRight: 42 }, searchIcon: { position: 'absolute', right: 30, top: 23, color: c.muted, pointerEvents: 'none' }, scroll: { overflowY: 'auto', flexGrow: 1, paddingLeft: { default: 30, [bp.compact]: 6 }, paddingRight: 8, paddingBottom: 8, display: 'flex', flexDirection: 'column' },
   row: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 72, paddingBlock: 10, paddingInline: 10, borderRadius: 12, flexGrow: 1, backgroundColor: { default: 'transparent', ':hover': c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 }, on: { backgroundColor: { default: c.hover, ':hover': c.hover } }, item: { display: 'flex', alignItems: 'center' }, live: { color: c.live, fontWeight: 600 }, fresh: { color: c.link, fontWeight: 650 }, body: { flexGrow: 1 }, line: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, name: { fontWeight: 650, fontSize: 15 }, bold: { fontWeight: 750, color: c.ink }, cut: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, sub: { color: c.muted, fontSize: 14 }, when: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, color: c.muted, fontSize: 12 },
+  online: { flexShrink: 0, display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none', paddingBlock: '4px 12px', paddingLeft: { default: 34, [bp.phone]: 10 }, paddingRight: 12 }, there: { display: 'grid', justifyItems: 'center', gap: 6, width: 68, paddingBlock: 6, borderRadius: 12, fontSize: 12, fontWeight: 600, color: c.second, backgroundColor: { default: 'transparent', ':hover': c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
   unread: { flexShrink: 0, minWidth: 22, height: 22, paddingInline: 6, borderRadius: 11, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '22px', textAlign: 'center' }, hush: { backgroundColor: c.muted, color: c.paper }, flat: { borderRadius: { default: 14, [bp.phone]: 0 } }, center: { display: { default: 'grid', [bp.compact]: 'none' }, alignContent: 'center' },
 });
 const head = stylex.create({
@@ -55,6 +58,12 @@ function Row({ chat, on }: { chat: Chat; on: boolean }) {
     </li>
   );
 }
+/** Amigos que estão cá agora: um toque e abre-se a conversa. */
+function Online() {
+  const { data } = useGet('getPeople'), navigate = useNavigate(), list = data?.filter((p) => p.friendship === 'amigo' && p.online) ?? [];
+  const open = (who: string) => void rpc('openChat', { who }).then((x) => navigate(`/mensagens/${x.id}`), (e: Error) => toast(e.message));
+  return list.length > 0 && <ul aria-label={t('Amigos online')} {...stylex.props(s.online)}>{list.map((p) => <li key={p.id}><button type="button" aria-label={t('Conversar com {name}, online', { name: p.name })} onClick={() => open(p.id)} {...stylex.props(s.there)}><Avatar who={p} size={52} presence />{firstName(p.name)}</button></li>)}</ul>;
+}
 export default function Messages() {
   const { id } = useParams(), [params] = useSearchParams(), navigate = useNavigate(), { data: chats, error } = useGet('getChats'), [view, setView] = useState<View>('todas'), [text, setText] = useState(''), open = unlocked.use();
   const main = chats?.filter((x) => !x.request && !x.archived && !x.locked), n = { porler: main?.filter((x) => x.unread > 0).length ?? 0, pedidos: chats?.filter((x) => x.request).length ?? 0, arquivo: chats?.filter((x) => x.archived && !x.locked).length ?? 0, trancadas: chats?.filter((x) => x.locked).length ?? 0 };
@@ -64,6 +73,7 @@ export default function Messages() {
       <Card style={[s.frame, !!id && s.flat]}>
         <div {...stylex.props(s.list, !!id && s.offCompact)}>
           <div {...stylex.props(s.searchBox)}><input type="search" aria-label={t('Procurar conversa')} placeholder={t('Procurar conversa')} value={text} onChange={(e) => setText(e.target.value)} {...stylex.props(inputStyle, s.search)} /><Icon as={Search} style={s.searchIcon} /></div>
+          {view === 'todas' && !text && <Online />}
           <div {...stylex.props(s.scroll)}>{error ? <Empty icon={MessageCircle} title={t('Não foi possível abrir')}>{error.message}</Empty> : !list ? <RowsSkeleton /> : gate ? <Unlock /> : list.length ? <ul>{list.map((x) => <Row key={x.id} chat={x} on={x.id === id} />)}</ul> : <Empty icon={MessageCircle} title={text ? t('Nenhuma conversa com esse nome') : view === 'porler' ? t('Leste tudo') : t('Sem conversas')} />}</div>
         </div>
         <div {...stylex.props(s.thread, !id && s.center)}>{id ? <Thread key={id} id={id} at={params.get('em')} header={(chat) => <ChatHead chat={chat} back="/mensagens" />} /> : <Empty icon={MessagesSquare} title={t('Escolhe uma conversa')}>{t('Ou começa uma nova.')}</Empty>}</div>
