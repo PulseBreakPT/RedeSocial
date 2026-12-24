@@ -1,11 +1,12 @@
 // As próximas festas do calendário português, cada uma a um toque de se combinar.
+import { Coffee } from 'lucide-react';
 import { feast } from '../../core/feasts';
 import { locale, t } from '../lib/i18n';
-import { Button } from '../ui/controls';
-import { Row } from '../ui/kit';
+import { Button, Card, Heading } from '../ui/controls';
+import { Pad } from '../ui/kit';
 import { inDays } from './birthdays';
 import { openPlan } from './gather';
-import { SideCard } from './people';
+import { INK } from './rows';
 
 /** O nome da festa e o que se costuma combinar para ela. Os santos festejam-se de véspera. */
 const NAMES = {
@@ -17,4 +18,4 @@ export function upcoming(now = new Date(), n = 3) {
   for (let k = 0; k < 200 && out.length < n; k++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k, 12), hit = feast(d.getFullYear(), d.getMonth() + 1, d.getDate(), NAMES); if (!hit) continue; const [name, plan] = hit.split('|') as [string, string], eve = SAINTS.includes(`${d.getMonth() + 1}-${d.getDate()}`) && k > 0; out.push({ name, plan, at: +d, days: k, party: eve ? +d - 864e5 : +d }); }
   return out;
 }
-export const NextFeast = () => <SideCard title={t('As próximas festas')}><ul>{upcoming().map((f) => <Row key={f.name} flat title={t(f.name)} sub={`${new Date(f.at).toLocaleDateString(locale, { day: 'numeric', month: 'long' })} · ${inDays(f.days)}`}><Button small onClick={() => openPlan({ what: t(f.plan), date: f.party })}>{t('Combinar')}</Button></Row>)}</ul></SideCard>;
+export const NextFeast = () => <Card label={t('As próximas festas')}><Pad><Heading>{t('As próximas festas')}</Heading></Pad><ul className="r-festas" style={INK}>{upcoming().map((f) => <li key={f.name} className="r-festa"><div><span className="r-dia"><b>{new Date(f.at).getDate()}</b>{new Date(f.at).toLocaleDateString(locale, { month: 'long' })}</span><strong style={{ marginTop: 10 }}>{t(f.name)}</strong><span className="r-quando">{inDays(f.days)}</span></div><Button small icon={Coffee} onClick={() => openPlan({ what: t(f.plan), date: f.party })}>{t('Combinar')}</Button></li>)}</ul></Card>;

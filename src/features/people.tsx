@@ -10,14 +10,13 @@ import { dateName, inDays } from './birthdays';
 import { usePrefs, type CardName } from '../lib/prefs';
 import { ago, count, firstName, fullDate, minutes, plural } from '../lib/util';
 import { spent } from '../layout/live';
-import { bp, c, font } from '../theme/tokens.stylex';
+import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Go, GoButton, Heading, IconButton, PAPERS } from '../ui/controls';
 import { floor, floorOf } from '../ui/floor';
 import { Faces } from '../ui/Faces';
 import { tiltRail } from '../ui/gesture';
 import { Line, Menu, Ring } from '../ui/kit';
-import { Photo } from '../ui/media';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
@@ -36,9 +35,6 @@ const s = stylex.create({
   rail: { display: 'flex', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity', paddingInline: { default: 24, [bp.phone]: 16 }, scrollPaddingInline: { default: 24, [bp.phone]: 16 } },
   idea: { position: 'relative', flexShrink: 0, scrollSnapAlign: 'start', width: 176, display: 'grid', justifyItems: 'center', alignContent: 'space-between', gap: 12, padding: '0 12px 12px', overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, textAlign: 'center' }, turf: { position: 'absolute', top: 0, insetInline: 0, height: 72, color: '#ffffff', backgroundImage: 'linear-gradient(#2f292b73, #1f1b1ca6)' }, ideaFace: { position: 'relative', marginTop: 28, padding: 4, borderRadius: '50%', backgroundColor: c.wash }, ideaWho: { display: 'grid', justifyItems: 'center', gap: 6, width: '100%', lineHeight: 1.35 }, ideaDrop: { position: 'absolute', top: 2, right: 2, color: '#ffffff' }, one: { width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, ideaSquare: { borderRadius: 26 }, ideaText: { width: '100%', minWidth: 0 }, ideaActs: { display: 'grid', gap: 6, width: '100%' }, here: { color: c.live, fontWeight: 600 },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(156px, 1fr))', gap: 10, paddingInline: { default: 24, [bp.phone]: 16 }, paddingBottom: 24 }, wide: { gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))' }, inGrid: { width: 'auto' },
-  // A capa em ponto pequeno: a mesma frase sobre grafite que se vê ao abrir a comunidade.
-  club: { display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge }, band: { position: 'relative', display: 'block', minHeight: 124, padding: '18px 18px 40px', backgroundImage: 'linear-gradient(#2f292b73, #1f1b1ca6)', color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -4 }, bandSay: { fontFamily: font.big, fontSize: 18, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', textWrap: 'balance', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '.1em' }, bandPhoto: { position: 'absolute', inset: 0 },
-  clubBody: { flexGrow: 1, display: 'grid', alignContent: 'space-between', gap: 14, padding: '0 16px 16px' }, clubFace: { position: 'relative', width: 'fit-content', marginTop: -30, marginBottom: 8, padding: 4, borderRadius: 20, backgroundColor: c.wash }, clubName: { fontSize: 17, letterSpacing: '-.02em' },
   grow: { flexGrow: 1, minWidth: 0 }, with: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 13, color: c.muted },
 });
 
@@ -47,7 +43,7 @@ export function useOpenChat() {
   const navigate = useNavigate();
   return async (who: string | { chat: string }, secret = false) => { try { const id = typeof who === 'string' ? (await rpc('openChat', { who, ...(secret && { secret }) })).id : who.chat; if (docks() && !secret) openChat(id); else void navigate(`/mensagens/${id}`); } catch (e) { toast((e as Error).message); } };
 }
-function useFriend(who: Person) {
+export function useFriend(who: Person) {
   const change = useDo('setFriend', { also: ['posts', 'reels', 'notices', 'me'] }), set = (on: boolean) => change.mutate({ who: who.id, on }, { onSuccess: () => { if (on && who.friendship === 'nenhum') toast(t('Pedido enviado.'), { action: { label: t('Juntar uma frase'), run: () => void say() } }); } });
   const say = async () => { const note = await ask({ title: t('Uma frase para {name}', { name: firstName(who.name) }), text: t('Ajuda a saber quem és e de onde se conhecem.'), field: { label: t('A tua frase'), max: 120, min: 1 }, yes: t('Enviar') }); if (note) change.mutate({ who: who.id, on: true, note }); };
   return { set, leave: async () => { if (await ask({ title: t('Deixar de ser amigo de {name}?', { name: who.name }), text: t('Não é avisado. Deixas de ver o que partilha só com amigos.'), yes: t('Deixar de ser amigo') })) set(false); } };
@@ -104,14 +100,7 @@ export function PersonCard({ who, drop, rail, say, by }: { who: Person; drop?: b
     {friend ? <span {...stylex.props(s.ideaDrop)}><Menu label={t('Opções de {name}', { name: who.name })} size={18} items={[...waves(who, wave), { label: who.close ? t('Retirar dos amigos próximos') : t('Juntar aos amigos próximos'), icon: Star, on: who.close, run: () => bond.mutate({ who: who.id, kind: 'proximo', on: !who.close }) }, { label: t('Apresentar a outro amigo'), icon: UsersRound, run: () => introduce(who) }, { label: t('Deixar de ser amigo'), icon: UserRoundX, danger: true, run: () => void leave() }]} /></span> : drop && <IconButton label={t('Não sugerir {name}', { name: who.name })} icon={X} size={16} style={s.ideaDrop} onClick={() => hide.mutate({ who: who.id })} />}
   </li>;
 }
-/** Uma comunidade em cartão, com a capa. */
-export function GroupCard({ group }: { group: Group }) {
-  return <li {...stylex.props(s.club)}>
-    <Go to={`/grupos/${group.id}`} aria-label={group.name} data-mar={group.cover ? undefined : 'capa'} ground={group.cover ? undefined : floor(floorOf(group), 1.2)} style={[PAPERS[group.tone] ?? PAPERS[0], s.band]}>{group.cover ? <span {...stylex.props(s.bandPhoto)}><Photo id={group.cover} /></span> : <span {...stylex.props(s.bandSay)}>{group.about || group.topic || group.name}</span>}</Go>
-    <div {...stylex.props(s.clubBody)}><div><div {...stylex.props(s.clubFace)}><Avatar who={group} size={56} square /></div><Go to={`/grupos/${group.id}`} style={[s.name, s.clubName]}>{group.name}</Go><span {...stylex.props(s.sub, s.small)}>{t(PRIVACY[group.privacy])} · {plural(group.members, 'membro', 'membros')}</span>{!!group.fresh && <span {...stylex.props(s.sub, s.small, s.here)}>{plural(group.fresh, 'publicação nova', 'publicações novas')}</span>}<With who={group.friends} say={group.friends.length === 1 ? t('está cá') : t('estão cá')} /></div><JoinButton group={group} small /></div>
-  </li>;
-}
-/** Grelha de cartões; `wide` para os de comunidade. */
+/** Grelha de cartões; `wide` para os mais largos. */
 export const Cards = ({ wide, children }: { wide?: boolean; children: ReactNode }) => <ul {...stylex.props(s.grid, wide && s.wide)}>{children}</ul>;
 export const Rail = ({ children }: { children: ReactNode }) => <ul ref={tiltRail} {...stylex.props(s.rail)}>{children}</ul>;
 /** Pessoas e comunidades a conhecer, em cartões, a meio do feed. */

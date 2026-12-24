@@ -3,7 +3,8 @@ import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import { useDo, useGet, useMe } from '../api/queries';
 import { Mosaic, TrendRail } from '../features/Mosaic';
-import { Aside, Cards, GroupCard, PersonCard, Rail } from '../features/people';
+import { Aside, PersonCard, Rail } from '../features/people';
+import { Club, Clubs } from '../features/rows';
 import { Columns } from '../features/PostList';
 import { t } from '../lib/i18n';
 import { Page, tight } from '../layout/Page';
@@ -22,12 +23,12 @@ export default function Explore() {
   return (
     <Page title={t('Explorar')} sub={t('O que se passa fora do teu círculo')} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton><GoButton icon={Radio} to="/diretos" style={tight}>{t('Diretos')}</GoButton></>}>
       <Columns side={<Aside without="tendencias" />}>
-        <Card><Pad><Chips label={t('O que explorar')} value={what} onChange={setWhat} options={[['tudo', t('Tudo')], ['perto', t('Perto de ti'), MapPin], ['fotos', t('Fotografias'), Image], ['videos', t('Vídeos'), Clapperboard], ['conversas', t('Conversas'), MessageCircle]]} /></Pad></Card>
+        <Card><Pad><Chips row label={t('O que explorar')} value={what} onChange={setWhat} options={[['tudo', t('Tudo')], ['perto', t('Perto de ti'), MapPin], ['fotos', t('Fotografias'), Image], ['videos', t('Vídeos'), Clapperboard], ['conversas', t('Conversas'), MessageCircle]]} /></Pad></Card>
         {what === 'tudo' && me.tags.length > 0 && <Card><Pad><Heading>{t('Etiquetas que segues')}</Heading><div {...stylex.props(s.tags)}>{me.tags.map((k) => <Go key={k} to={`/etiqueta/${encodeURIComponent(k)}`} style={s.tag}>#{k}</Go>)}</div></Pad></Card>}
         {what === 'tudo' && !!data?.trends.length && <Card style={s.rail}><Pad><Heading>{t('Em alta')}</Heading></Pad><TrendRail trends={data.trends} /></Card>}
         {!data ? <PostSkeleton /> : data.posts.length > 0 && <Card><Pad><Heading>{what === 'perto' ? t('Em {city}', { city: me.city ?? '' }) : what === 'fotos' ? t('Fotografias') : what === 'videos' ? t('Vídeos') : what === 'conversas' ? t('Onde se está a conversar') : t('Populares agora')}</Heading></Pad><Mosaic posts={data.posts} /></Card>}
         {what === 'tudo' && !!people?.length && <Card style={s.rail}><Pad><Heading action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{t('Pessoas que talvez conheças')}</Heading></Pad><Rail>{people.slice(0, 12).map((p) => <PersonCard key={p.id} who={p} drop rail />)}</Rail></Card>}
-        {what === 'tudo' && !!data?.groups.length && <Card><Pad><Heading action={<GoButton small variant="text" to="/grupos">{t('Ver todas')}</GoButton>}>{t('Comunidades a descobrir')}</Heading></Pad><Cards wide>{data.groups.slice(0, 4).map((g) => <GroupCard key={g.id} group={g} />)}</Cards></Card>}
+        {what === 'tudo' && !!data?.groups.length && <Card><Pad><Heading action={<GoButton small variant="text" to="/grupos">{t('Ver todas')}</GoButton>}>{t('Comunidades a descobrir')}</Heading></Pad><Clubs>{data.groups.slice(0, 4).map((g) => <Club key={g.id} group={g} />)}</Clubs></Card>}
         {what === 'tudo' && !!data?.topics.length && <Card><Pad><Heading>{t('Quero ver mais sobre')}</Heading><div style={{ paddingTop: 12 }}><Chips label={t('Temas que queres ver mais')} value={on} onChange={(k) => tune.mutate({ topic: k, choice: on.includes(k) ? 0 : 1 })} options={data.topics.map((k) => [k, t(k)])} /></div></Pad></Card>}
         {data && !data.posts.length && (what !== 'tudo' || !data.trends.length) && <Card>{what === 'perto' && !me.city ? <Empty icon={MapPin} title={t('De onde és?')} action={<GoButton to="/definicoes/conta">{t('Dizer a minha terra')}</GoButton>}>{t('Põe a tua terra no perfil para veres o que se passa por lá.')}</Empty> : <Empty icon={Compass} title={t('Ainda está tudo calmo')}>{t(NONE[what])}</Empty>}</Card>}
       </Columns>

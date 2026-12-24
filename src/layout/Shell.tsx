@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+  ArrowLeft, Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
@@ -79,6 +79,7 @@ const s = stylex.create({
   bar: { viewTransitionName: 'barra', position: 'sticky', top: 0, zIndex: 5, flexShrink: 0, paddingTop: 'env(safe-area-inset-top)', backgroundColor: c.deck, color: c.ink },
   barIn: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', maxWidth: { default: 1260, [bp.huge]: 1560 }, minHeight: { default: 64, [bp.phone]: 58, [bp.short]: 52 }, marginInline: 'auto', paddingInline: { default: 'clamp(16px, 4.6vw - 4px, 40px)', [bp.phone]: 12 } },
   home: { display: { default: 'none', [bp.compact]: 'flex' }, alignItems: 'center', gap: 10, minHeight: 44, minWidth: 44 },
+  backWord: { fontSize: 20, lineHeight: 1.2, whiteSpace: 'nowrap' },
   search: {
     display: 'flex', alignItems: 'center', gap: 10, width: { default: 'clamp(210px, 24vw, 290px)', [bp.phone]: 44 }, minHeight: 44, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 12, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'width, flex-grow, background-color, border-color', transitionDuration: '300ms', transitionTimingFunction: ease.out, borderRadius: 10,
     borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field, [bp.phone]: 'transparent' }, backgroundColor: { default: c.inset, [bp.phone]: 'transparent' }, color: c.muted, fontSize: 14,
@@ -137,6 +138,14 @@ function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean)
       </label>
     </form>
   );
+}
+
+/** Páginas de dentro: sem a barra do lado, mostram para onde se volta, em vez da marca. */
+const INNER: Record<string, string> = { p: 'Publicação', grupos: 'Comunidade', eventos: 'Evento', perfil: 'Perfil', etiqueta: 'Etiqueta', som: 'Som', nos: 'Nós os dois', definicoes: 'Definições' };
+const UP: Record<string, string> = { grupos: '/grupos', eventos: '/eventos', perfil: '/amigos', definicoes: '/definicoes' };
+function Back({ at }: { at: string }) {
+  const navigate = useNavigate();
+  return <button type="button" aria-label={`${t('Voltar atrás')} · ${t(INNER[at]!)}`} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate(UP[at] ?? '/'))} {...stylex.props(s.home)}><Icon as={ArrowLeft} size={22} /><span {...stylex.props(s.word, s.backWord)}>{t(INNER[at]!)}</span></button>;
 }
 
 function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: boolean; /** Só no menu fixo: encolher e abrir. */ fold?: boolean }) {
@@ -228,7 +237,7 @@ function Workspace() {
   useEffect(() => { const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
   const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
-  const messages = pathname.startsWith('/mensagens'), fixed = messages || pathname.startsWith('/videos') || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
+  const [, zone = '', deep] = pathname.split('/'), inner = deep && zone in INNER ? zone : '', films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
   const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, true), dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small);
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
@@ -256,10 +265,10 @@ function Workspace() {
         <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word, s.fade, rail && s.away)}>{BRAND}</span></Go>
         <SideNav onSignOut={signOut} rail={rail} fold />
       </aside>
-      <div {...stylex.props(s.main, fixed && s.mainFixed, rail && s.railMain)}>
-        <div {...stylex.props(deckTheme, s.bar, talking && s.barAway)}>
+      <div {...stylex.props(s.main, fixed && s.mainFixed, rail && s.railMain, talking && s.mainTalk)}>
+        <div {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
           <div {...stylex.props(s.barIn)}>
-            <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark />{!finding && <span {...stylex.props(s.word, s.homeWord)}>{BRAND}</span>}</Go>
+            {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark />{!finding && <span {...stylex.props(s.word, s.homeWord)}>{BRAND}</span>}</Go>}
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span title={t('Demonstração: as pessoas são fictícias e tudo fica guardado só neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}

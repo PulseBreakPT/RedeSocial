@@ -61,7 +61,7 @@ describe('perfil', () => {
 describe('comunidades', () => {
   it('conta o que há de novo desde a última visita e dá as boas-vindas só a quem entra', async () => {
     const w = world(), { id } = await w.as('ana', 'createGroup', { ...GROUP, welcome: 'Olá! Diz-nos de onde és.' }); expect((await w.as('rui', 'getGroup', { id })).welcome).toBeUndefined(); await w.as('rui', 'joinGroup', { id }); w.pass(1000);
-    expect(await w.as('rui', 'getGroup', { id })).toMatchObject({ welcome: 'Olá! Diz-nos de onde és.', fresh: 0 }); await w.post('ana', 'No sábado há serra', { group: id }); expect((await w.as('rui', 'getGroup', { id })).fresh).toBe(1); w.pass(1000); await w.as('rui', 'seeGroup', { id }); expect((await w.as('rui', 'getGroup', { id })).fresh).toBe(0);
+    expect(await w.as('rui', 'getGroup', { id })).toMatchObject({ welcome: 'Olá! Diz-nos de onde és.', fresh: 0 }); await w.post('ana', 'No sábado há serra', { group: id }); expect((await w.as('rui', 'getGroup', { id })).latest).toMatchObject({ who: { id: 'ana' }, text: 'No sábado há serra' }); expect((await w.as('eva', 'getGroup', { id })).latest).toBeUndefined(); expect((await w.as('rui', 'getGroup', { id })).fresh).toBe(1); w.pass(1000); await w.as('rui', 'seeGroup', { id }); expect((await w.as('rui', 'getGroup', { id })).fresh).toBe(0);
     await w.post('ana', 'Levem água', { group: id }); expect((await w.as('rui', 'getPosts', { group: id, q: 'serra' })).items).toHaveLength(1);
   });
   it('cada um escolhe só as etiquetas abertas', async () => {
