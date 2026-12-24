@@ -8,6 +8,7 @@ import { fire, q as query, useDo, useGet, useMe } from '../api/queries';
 import { typing } from '../layout/live';
 import { sealFor, sendSecretFile, useSecret, useUnsealed, type Secret, type SecretBody } from '../lib/e2e';
 import { locale, t } from '../lib/i18n';
+import { spoken } from '../lib/spoken';
 import { canRecord, pick, send, use, where } from '../lib/media';
 import { discard, outbox, retry, sendLater, type Outgoing, type Waiting } from '../lib/outbox';
 import { copy, count, dayLabel, firstName, plural, sameDay } from '../lib/util';
@@ -113,7 +114,7 @@ function Away() {
   const [away, setAway] = useState(false); useEffect(() => { const out = () => setAway(true), back = () => setAway(false); addEventListener('blur', out); addEventListener('focus', back); return () => { removeEventListener('blur', out); removeEventListener('focus', back); }; }, []);
   return away && <div {...stylex.props(s.hidden)}><Icon as={Lock} size={30} />{t('Tapada enquanto não estás aqui')}</div>;
 }
-function Pins({ chat, jump }: { chat: Chat; jump: (id: string) => void }) { const [i, setI] = useState(0), p = chat.pins[i % chat.pins.length]!; return <button type="button" aria-label={t('Mensagem fixada: {text}', { text: p.text })} onClick={() => { jump(p.id); setI(i + 1); }} {...stylex.props(s.banner)} style={{ flexWrap: 'nowrap' }}><Icon as={Pin} size={16} /><span {...stylex.props(s.cut)}>{t(p.text)}</span>{chat.pins.length > 1 && <Text kind="small" as="span">{(i % chat.pins.length) + 1}/{chat.pins.length}</Text>}</button>; }
+function Pins({ chat, jump }: { chat: Chat; jump: (id: string) => void }) { const [i, setI] = useState(0), p = chat.pins[i % chat.pins.length]!; return <button type="button" aria-label={t('Mensagem fixada: {text}', { text: spoken(p.text) })} onClick={() => { jump(p.id); setI(i + 1); }} {...stylex.props(s.banner)} style={{ flexWrap: 'nowrap' }}><Icon as={Pin} size={16} /><span {...stylex.props(s.cut)}>{spoken(p.text)}</span>{chat.pins.length > 1 && <Text kind="small" as="span">{(i % chat.pins.length) + 1}/{chat.pins.length}</Text>}</button>; }
 function SecretBar({ secret, chat }: { secret: Secret; chat: Chat }) {
   if (secret.elsewhere) return <div {...stylex.props(s.banner)}><Icon as={Lock} size={17} /><Text style={s.grow}>{t('Esta conversa está ligada a outro aparelho teu. Se a trouxeres para aqui, as mensagens antigas ficam só no outro.')}</Text><Button small onClick={secret.useHere}>{t('Usar aqui')}</Button></div>;
   return <div {...stylex.props(s.banner)}><Icon as={Lock} size={17} /><Text kind="muted" style={[s.grow, secret.changed && s.warn]}>{!secret.peer ? t('À espera que {name} abra a conversa. Até lá não dá para enviar.', { name: chat.name }) : secret.changed ? t('A chave de {name} mudou desde que a confirmaste. Confirmem outra vez.', { name: chat.name }) : secret.checked ? t('Cifrada de ponta a ponta e confirmada') : t('Cifrada de ponta a ponta')}</Text><Button small variant="text" icon={Clock} onClick={() => openVanish(chat.id, chat.vanish)}>{chat.vanish ? vanishName(chat.vanish) : t('Temporárias')}</Button>{secret.code && <Button small variant="text" onClick={() => openSafety(secret, chat)}>{t('Código de segurança')}</Button>}</div>;

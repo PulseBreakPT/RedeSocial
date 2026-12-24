@@ -10,6 +10,7 @@ import { KINDS, REACTION } from '../lib/reactions';
 import { translate } from '../lib/translate';
 import { clock, copy, span } from '../lib/util';
 import { locale, t } from '../lib/i18n';
+import { spoken } from '../lib/spoken';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Go, Icon } from '../ui/controls';
@@ -71,7 +72,7 @@ export function SecretBodyView({ body, odd }: { body: SecretBody | null | undefi
 
 export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret, acts, compact, seen, sel }: Props) {
   const [other, setOther] = useState<string>(), un = useUnsealed(m.kind === 'cifrada' ? secret : undefined, chat.id, m.kind === 'cifrada' ? m.text : ''), del = useDo('deleteMessage'), my = m.reactions.find((r) => r.mine)?.kind, said = m.kind === 'cifrada' ? un.body?.text ?? '' : m.text;
-  if (m.kind === 'sistema') return <p {...stylex.props(s.system)}>{m.mine ? t('Tu') : m.from.name} {t(m.text)}</p>;
+  if (m.kind === 'sistema') return <p {...stylex.props(s.system)}>{m.from.name} {t(m.text)}</p>;
   if (m.call) { const x = m.call, lost = x.state !== 'feita'; return <div {...stylex.props(s.system)}><Line gap={8}><Icon as={lost ? PhoneMissed : x.video ? VideoIcon : Phone} size={16} /><span>{lost ? x.state === 'recusada' ? t('Chamada recusada') : m.mine ? t('Sem resposta') : t('Chamada perdida') : x.video ? t('Videochamada · {time}', { time: span(x.secs) }) : t('Chamada de voz · {time}', { time: span(x.secs) })} · {clock(m.at)}</span>{lost && chat.canWrite && <button type="button" onClick={() => call({ kind: 'chamada', chat: chat.id, video: x.video })} {...stylex.props(s.link)}>{t('Ligar')}</button>}</Line></div>; }
   const react = (kind: (typeof KINDS)[number]) => fire('reactMessage', { id: m.id, ...(my !== kind && { kind }) }), live = m.status !== 'agendada', editable = m.mine && !m.deleted && !!said && (m.kind === 'texto' || m.kind === 'cifrada') && (Date.now() - m.at < 15 * 6e4 || !live);
   const drop = () => { del.mutate({ id: m.id, all: false }); toast(t('Apagada só para ti.'), { action: { label: t('Anular'), run: () => fire('manyMessages', { ids: [m.id], do: 'repor' }) } }); };
@@ -97,7 +98,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
         <div onDoubleClick={() => { if (!m.deleted && !m.mine) react(chat.quick ?? 'gosto'); }} {...stylex.props(s.bubble, look, bare && s.bare, m.deleted && s.off, found && s.found)}>
           {m.deleted ? <p {...stylex.props(s.text)}>{t('Mensagem apagada')}</p> : <>
             {m.forwarded && <span {...stylex.props(s.note)}><Icon as={Forward} size={14} />{t('Reencaminhada')}</span>}
-            {m.reply && <button type="button" onClick={() => acts.jump(m.reply!.id)} {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{m.reply.name}</span><span {...stylex.props(s.quoteText)}>{t(m.reply.text)}</span></button>}
+            {m.reply && <button type="button" onClick={() => acts.jump(m.reply!.id)} {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{m.reply.name}</span><span {...stylex.props(s.quoteText)}>{spoken(m.reply.text)}</span></button>}
             {m.note && <span {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{t('Resposta a uma nota')}</span><span {...stylex.props(s.quoteText)}>{m.note}</span></span>}
             {m.story !== undefined && (m.story?.sent ? <button type="button" onClick={() => void import('./Stories').then((x) => x.openStoriesOf(m.from.id))} {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{t('História')}</span><span {...stylex.props(s.quoteText)}>{m.story.text || t('Toca para ver')}</span></button> : <span {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{t('Resposta a uma história')}</span><span {...stylex.props(s.quoteText)}>{m.story?.text ?? t('Já não está disponível')}</span></span>)}
             {m.kind === 'cifrada' ? <SecretBodyView body={un.body} odd={un.odd} /> : m.once ? <Once m={m} /> : chat.request && !m.mine && m.media.length > 0 ? <><p {...stylex.props(s.open)}><Icon as={EyeOff} />{t('Escondido até aceitares o pedido')}</p>{m.text && m.kind !== 'voz' && <p {...stylex.props(s.text)}>{m.text}</p>}</> : <>

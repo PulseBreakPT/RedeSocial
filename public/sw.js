@@ -4,7 +4,8 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
   const c = await caches.open(CACHE), html = await (await fetch(BASE, { cache: 'reload' })).text();
   await c.put(BASE, new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }));
   const list = await fetch(`${BASE}ficheiros.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-  await Promise.allSettled(list.map((f) => c.add(BASE + f)));
+  // As outras línguas só se guardam quando alguém as usa.
+  await Promise.allSettled(list.filter((f) => !/\/(paginas-\d|motor|modelos)-/.test(f)).map((f) => c.add(BASE + f)));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
