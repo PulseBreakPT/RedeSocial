@@ -25,7 +25,7 @@ const s = stylex.create({
   info: { flexGrow: 1, flexBasis: 180, lineHeight: 1.4 }, name: { fontWeight: 700, fontSize: 15, textDecorationLine: { default: 'none', ':hover': 'underline' } }, sub: { display: 'block', color: c.muted, fontSize: 14 }, actions: { display: 'flex', flexWrap: 'wrap', gap: 8 },
   // Em ecrã estreito os botões descem e alinham com o nome, não com o avatar.
   rowActions: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingLeft: { default: 0, [bp.phone]: 64 } },
-  aside: { display: 'grid', alignContent: 'start', gap: 20 }, card: { display: 'grid', gap: 12, padding: 20 }, list: { display: 'grid', gap: 2, marginInline: -8 },
+  aside: { display: 'grid', alignContent: 'start' }, card: { display: 'grid', gap: 12, paddingBlock: 20, paddingInline: { default: 24, [bp.phone]: 16 }, borderBottomWidth: { default: 0, [bp.medium]: 1 }, borderBottomStyle: 'solid', borderBottomColor: c.rule }, list: { display: 'grid', gap: 2, marginInline: -8 },
   contact: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 50, paddingInline: 8, borderRadius: 10, fontSize: 15, fontWeight: 600, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
   request: { display: 'flex', gap: 12 }, requestBody: { display: 'grid', gap: 8, flexGrow: 1 }, small: { fontSize: 13, color: c.muted, textWrap: 'pretty' }, foot: { display: 'flex', justifyContent: 'center' },
 });
@@ -70,7 +70,7 @@ export function GroupRow({ group }: { group: Group }) {
     </li>
   );
 }
-export const SideCard = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => <Card style={s.card}><Heading action={action}>{title}</Heading>{children}</Card>;
+export const SideCard = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => <Card style={s.card}><Heading small action={action}>{title}</Heading>{children}</Card>;
 
 export const NAMES: Record<CardName, string> = { pedidos: 'Pedidos de amizade', aniversarios: 'Próximos aniversários', contactos: 'Contactos', eventos: 'Próximos eventos', tendencias: 'Tendências', grupos: 'Comunidades a descobrir', tempo: 'O teu tempo hoje' };
 function Requests() { const { data } = useGet('getPeople'), list = data?.filter((p) => p.friendship === 'recebido') ?? []; return list.length ? <SideCard title={t('Pedidos de amizade')} action={<GoButton small variant="text" to="/amigos">{t('Ver todos')}</GoButton>}>{list.slice(0, 2).map((p) => <div key={p.id} {...stylex.props(s.request)}><Avatar who={p} size={46} /><div {...stylex.props(s.requestBody)}><div><Go to={`/perfil/${p.handle}`} style={s.name}>{p.name}</Go><span {...stylex.props(s.sub, s.small)}>{[p.work, p.city].filter(Boolean).join(' · ')}</span></div><div {...stylex.props(s.actions)}><FriendButton who={p} small /></div></div></div>)}</SideCard> : null; }

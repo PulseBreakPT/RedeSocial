@@ -15,17 +15,17 @@ const curve = { content: '""', position: 'absolute', bottom: 0, width: 10, heigh
 const s = stylex.create({
   frame: { flexShrink: 0, backgroundColor: c.deck },
   frameOff: { display: { default: 'block', [bp.compact]: 'none' } },
-  head: { width: '100%', maxWidth: 1480, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 14, [bp.phone]: 6 }, paddingBottom: 22 },
+  head: { width: '100%', maxWidth: 1260, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 14, [bp.phone]: 6 }, paddingBottom: 22 },
   headTabs: { paddingBottom: 0 },
-  top: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 52 },
+  top: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 52, flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' } },
   // Com avatar (perfis e grupos), em ecrã estreito os botões passam para baixo do nome.
-  topLead: { flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' } },
-  title: { display: 'flex', alignItems: 'center', gap: 16 },
+  topLead: { rowGap: 14 },
+  title: { display: 'flex', alignItems: 'center', gap: 20, flexGrow: 1, flexBasis: { default: 'auto', [bp.phone]: 180 } },
   titleLead: { flexBasis: { default: 'auto', [bp.phone]: '100%' } },
   trail: { display: 'flex', flexWrap: 'wrap', marginBottom: 4 }, crumb: { display: 'flex', alignItems: 'center', gap: 6, paddingRight: 6, color: c.muted, fontSize: 14 }, crumbLink: { fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' }, color: { default: c.muted, ':hover': c.ink } },
-  h1: { fontSize: { default: 40, [bp.compact]: 34, [bp.phone]: 28 }, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-.035em', overflowWrap: 'break-word' },
+  h1: { fontSize: { default: 50, [bp.compact]: 40, [bp.phone]: 32 }, fontWeight: 750, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
   sub: { marginTop: 6, color: c.muted, fontSize: { default: 15, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
-  actions: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: 8 },
+  quiet: { color: c.faint, display: 'inline-block' }, actions: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: 8 },
   tabs: { position: 'relative', display: 'flex', gap: 2, marginTop: 18, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none' },
   tab: {
     position: 'relative', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 9, minHeight: 46, paddingInline: { default: 16, [bp.phone]: 13 },
@@ -37,7 +37,7 @@ const s = stylex.create({
   sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: { default: '22px 22px 0 0', [bp.phone]: '14px 14px 0 0' }, backgroundColor: c.wash, color: c.ink },
   under: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: c.deck },
   inner: {
-    flexGrow: 1, width: '100%', maxWidth: 1480, marginInline: 'auto', paddingInline: { default: 40, [bp.phone]: 12 }, paddingTop: { default: 24, [bp.phone]: 12 },
+    display: 'flex', flexDirection: 'column', flexGrow: 1, width: '100%', maxWidth: 1260, marginInline: 'auto', paddingInline: { default: 16, [bp.phone]: 0 }, paddingTop: { default: 14, [bp.phone]: 4 },
     paddingBottom: { default: 56, [bp.compact]: 'calc(96px + env(safe-area-inset-bottom))' },
   },
 });
@@ -56,14 +56,14 @@ const on = stylex.create({
 
 export interface Tab<T extends string> { id: T; label: string; icon?: LucideIcon; count?: number }
 interface PageProps<T extends string> {
-  title: string; /** Caminho até aqui, do mais geral para o mais próximo. */ trail?: [string, string][]; sub?: ReactNode; lead?: ReactNode; actions?: ReactNode; above?: ReactNode; children: ReactNode; style?: StyleXStyles;
+  title: string; /** O que se lê no topo, se não for o nome da página: a parte forte e a parte calma. */ say?: [string, string]; /** Caminho até aqui, do mais geral para o mais próximo. */ trail?: [string, string][]; sub?: ReactNode; lead?: ReactNode; actions?: ReactNode; above?: ReactNode; children: ReactNode; style?: StyleXStyles;
   tabs?: Tab<T>[]; tab?: T; onTab?: (id: T) => void;
   /** Em ecrãs pequenos esconde o título, para o conteúdo ocupar tudo (uma conversa aberta). */
   hideHead?: boolean;
 }
 
 /** Página: título e separadores na moldura de grafite, trabalho na folha clara encostada a ela. */
-export function Page<T extends string = string>({ title, trail, sub, lead, actions, above, children, tabs, tab, onTab, style, hideHead }: PageProps<T>) {
+export function Page<T extends string = string>({ title, say, trail, sub, lead, actions, above, children, tabs, tab, onTab, style, hideHead }: PageProps<T>) {
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
     <>
@@ -72,7 +72,7 @@ export function Page<T extends string = string>({ title, trail, sub, lead, actio
           <div {...stylex.props(s.top, !!lead && s.topLead)}>
             <div {...stylex.props(s.title, !!lead && s.titleLead)}>
               {lead && <span data-lead style={{ viewTransitionName: 'cara', display: 'block', flexShrink: 0 }}>{lead}</span>}
-              <div>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={s.crumbLink}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1)}>{title}</h1>{sub && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
+              <div>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={s.crumbLink}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></> : title}</h1>{sub && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
             </div>
             {actions && <div {...stylex.props(s.actions)}>{actions}</div>}
           </div>

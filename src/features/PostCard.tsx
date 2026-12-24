@@ -16,7 +16,7 @@ import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Figure, Go, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { LiquidHeart } from '../ui/LiquidHeart';
-import { Line, Menu, Row, Stack, Tag, Text, type Items } from '../ui/kit';
+import { Line, Menu, Row, Sr, Stack, Tag, Text, type Items } from '../ui/kit';
 import { Gallery } from '../ui/media';
 import { show } from '../ui/modal';
 import { Rich } from '../ui/Rich';
@@ -32,16 +32,16 @@ const throb = stylex.keyframes({ '0%': { scale: '1' }, '35%': { scale: '.88' }, 
 const PAD = { default: 24, [bp.phone]: 16 } as const;
 const focus = { outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link } as const;
 const s = stylex.create({
-  card: { display: 'flex', flexDirection: 'column', scrollMarginTop: 80 }, sheet: { viewTransitionName: 'ficha' },
+  card: { display: 'flex', flexDirection: 'column', scrollMarginTop: 80, paddingBottom: 8, borderTopWidth: { default: 0, ':first-child': 0 }, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule }, body: { paddingLeft: { default: 56, [bp.phone]: 0 } }, sheet: { viewTransitionName: 'ficha' },
   lead: { display: 'flex', alignItems: 'center', gap: 8, paddingInline: PAD, paddingTop: 14, color: c.muted, fontSize: 13, fontWeight: 600 },
   head: { display: 'flex', alignItems: 'center', gap: 12, paddingInline: PAD, paddingTop: { default: 20, [bp.phone]: 16 } }, headIn: { paddingTop: 10 },
   who: { flexGrow: 1, lineHeight: 1.35 }, end: { display: 'flex', alignItems: 'center', marginRight: -10 },
   name: { fontWeight: 700, fontSize: 15, letterSpacing: '-.005em', textDecorationLine: { default: 'none', ':hover': 'underline' } },
   meta: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 6px', color: c.muted, fontSize: 13 },
   link: { textDecorationLine: { default: 'none', ':hover': 'underline' }, color: c.second, fontWeight: 600 }, plainLink: { color: c.muted, fontSize: 13, textDecorationLine: { default: 'none', ':hover': 'underline' } }, badge: { display: 'inline', verticalAlign: '-3px', color: c.link, marginLeft: 4 },
-  text: { paddingInline: PAD, paddingTop: 14, fontSize: 16, lineHeight: 1.55, color: c.ink, whiteSpace: 'pre-line', textWrap: 'pretty', overflowWrap: 'anywhere' }, clamp: { display: '-webkit-box', WebkitLineClamp: 8, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: 0 },
+  text: { paddingInline: PAD, paddingTop: { default: 8, [bp.phone]: 12 }, fontSize: { default: 17, [bp.phone]: 16 }, lineHeight: 1.6, color: c.ink, whiteSpace: 'pre-line', textWrap: 'pretty', overflowWrap: 'anywhere', maxWidth: 740 }, clamp: { display: '-webkit-box', WebkitLineClamp: 8, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: 0 },
   // Frases curtas ganham corpo de título: num feed sem imagens é a escrita que marca o ritmo.
-  big: { fontFamily: 'Manrope, "DM Sans", sans-serif', fontSize: { default: 24, [bp.phone]: 21 }, fontWeight: 700, lineHeight: 1.3, letterSpacing: '-.025em' },
+  mid: { fontFamily: font.big, fontSize: { default: 21, [bp.phone]: 19 }, fontWeight: 550, lineHeight: 1.4, letterSpacing: '-.02em' }, big: { fontFamily: font.big, fontSize: { default: 32, [bp.phone]: 26 }, fontWeight: 700, lineHeight: 1.18, letterSpacing: '-.045em', textWrap: 'balance' },
   block: { paddingInline: PAD, paddingTop: 14 }, tags: { display: 'flex', flexWrap: 'wrap', gap: 6, paddingInline: PAD, paddingTop: 12 }, small: { minHeight: 30, fontSize: 14, fontWeight: 650, color: c.link, textAlign: 'left', ...focus, outlineOffset: 2 },
   poll: { display: 'grid', gap: 8, paddingInline: PAD, paddingTop: 16 },
   option: { position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 46, paddingInline: 14, borderRadius: 10, borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, backgroundColor: c.paper, color: c.ink, fontSize: 15, fontWeight: 550, textAlign: 'left', ...focus, outlineOffset: 2 },
@@ -53,11 +53,11 @@ const s = stylex.create({
   note: { marginInline: PAD, marginTop: 14, padding: 14, borderRadius: 12, backgroundColor: c.inset, fontSize: 14, lineHeight: 1.5, display: 'grid', gap: 4 },
   cover: { display: 'grid', justifyItems: 'center', gap: 10, marginInline: PAD, marginTop: 14, paddingBlock: 30, paddingInline: 20, borderRadius: 14, backgroundColor: c.inset, textAlign: 'center' },
   words: { marginTop: 16, aspectRatio: { default: '4/3', [bp.phone]: '1' } },
-  counts: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 16px', paddingInline: PAD, paddingTop: 14, paddingBottom: 10, color: c.muted, fontSize: 13 }, spacer: { flexGrow: 1 },
-  countButton: { display: 'inline-flex', alignItems: 'center', gap: 6, color: c.muted, textDecorationLine: { default: 'none', ':hover': 'underline' }, minHeight: 28, ...focus, outlineOffset: 2 }, heart: { color: c.like }, kinds: { display: 'inline-flex', gap: 3, color: c.like },
-  bar: { position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(5, auto)', gap: { default: 4, [bp.phone]: 0 }, marginInline: { default: 16, [bp.phone]: 6 }, paddingBlock: 5, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
-  act: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: { default: 8, [bp.phone]: 5 }, width: '100%', minHeight: 44, borderRadius: 10, fontSize: { default: 14, [bp.phone]: 13 }, fontWeight: 600, color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'background-color, color', transitionDuration: '150ms', ...focus, outlineOffset: -2, touchAction: 'manipulation', WebkitTouchCallout: 'none', userSelect: 'none' },
-  loved: { color: { default: c.like, ':hover': c.like }, fontWeight: 750 }, kept: { color: { default: c.saved, ':hover': c.saved }, fontWeight: 750 }, spread: { color: { default: c.link, ':hover': c.link }, fontWeight: 750 }, pop: { animationName: pop, animationDuration: '320ms' }, throb: { animationName: throb, animationDuration: '620ms' }, long: { display: { default: 'inline', [bp.phone]: 'none' } },
+  spacer: { flexGrow: 1 },
+  countButton: { display: 'inline-flex', alignItems: 'center', gap: 6, color: c.muted, fontSize: 13, marginLeft: 10, textDecorationLine: { default: 'none', ':hover': 'underline' }, minHeight: 44, ...focus, outlineOffset: 2 }, kinds: { display: 'inline-flex', gap: 3, color: c.like },
+  bar: { position: 'relative', display: 'flex', alignItems: 'center', gap: 2, marginLeft: { default: 13, [bp.phone]: 5 }, marginRight: PAD, paddingTop: 8 },
+  act: { display: 'flex', flexShrink: 0, alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 44, minHeight: 44, paddingInline: 11, borderRadius: 22, fontSize: 14, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'background-color, color', transitionDuration: '150ms', ...focus, outlineOffset: -2, touchAction: 'manipulation', WebkitTouchCallout: 'none', userSelect: 'none' },
+  loved: { color: { default: c.like, ':hover': c.like }, fontWeight: 750 }, kept: { color: { default: c.saved, ':hover': c.saved }, fontWeight: 750 }, spread: { color: { default: c.link, ':hover': c.link }, fontWeight: 750 }, pop: { animationName: pop, animationDuration: '320ms' }, throb: { animationName: throb, animationDuration: '620ms' }, names: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: { default: 'inline', [bp.phone]: 'none' } },
   picker: { position: 'absolute', zIndex: 4, left: 0, bottom: 'calc(100% - 2px)', display: 'flex', gap: 2, padding: 5, borderRadius: 30, backgroundColor: c.paper, boxShadow: c.float, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, animationName: up, animationDuration: '180ms', transformOrigin: '28px 100%' },
   react: { display: 'grid', placeItems: 'center', width: { default: 44, [bp.phone]: 46 }, height: 44, borderRadius: '50%', color: { default: c.second, ':hover': c.like }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'scale', transitionDuration: '120ms', scale: { default: null, ':hover': 1.14 }, ...focus, outlineOffset: -2 }, reactOn: { color: c.like },
 });
@@ -95,13 +95,13 @@ export function EventCard({ event }: { event: NonNullable<Post['event']> }) {
 
 /** Tudo o que a publicação leva dentro: texto, multimédia, sondagem, ligação, evento e citação. */
 export function PostBody({ post, full, auto }: { post: Post; full?: boolean; auto?: boolean }) {
-  const me = useMe(), [shown, setShown] = useState(!post.sensitive || me.settings.sensivel), [all, setAll] = useState(!!full), [other, setOther] = useState<string>(), short = post.text.length < 90 && !post.text.includes('\n') && !post.media.length && !post.link && !post.quote, long = post.text.length > 620 || post.text.split('\n').length > 9;
+  const me = useMe(), [shown, setShown] = useState(!post.sensitive || me.settings.sensivel), [all, setAll] = useState(!!full), [other, setOther] = useState<string>(), alone = !post.text.includes('\n') && !post.media.length && !post.link && !post.quote, short = alone && post.text.length < 80, mid = alone && !short && post.text.length < 170, long = post.text.length > 620 || post.text.split('\n').length > 9;
   const translate = useDo('assist', { done: (r) => setOther(r.text) });
   const foreign = post.lang && post.lang !== document.documentElement.lang.slice(0, 2);
   if (post.locked) return <div {...stylex.props(s.cover)}><Icon as={KeyRound} size={26} /><Text kind="muted">{t('Esta publicação já não está disponível.')}</Text></div>;
   return (
     <>
-      {post.text && <p {...stylex.props(s.text, short && s.big, long && !all && s.clamp)}><Rich text={other ?? post.text} /></p>}
+      {post.text && <p {...stylex.props(s.text, short && s.big, mid && s.mid, long && !all && s.clamp)}><Rich text={other ?? post.text} /></p>}
       {long && !all && <div {...stylex.props(s.block)} style={{ paddingTop: 2 }}><button type="button" onClick={() => setAll(true)} {...stylex.props(s.small)}>{t('Ver mais')}</button></div>}
       {foreign && post.text && <div {...stylex.props(s.block)} style={{ paddingTop: 2 }}><button type="button" onClick={() => (other ? setOther(undefined) : translate.mutate({ do: 'traduzir', post: post.id, text: post.text, lang: document.documentElement.lang.slice(0, 2) }))} {...stylex.props(s.small)}>{other ? t('Ver original') : translate.isPending ? t('A traduzir…') : t('Traduzir')}</button></div>}
       {shown ? <>{post.media.length > 0 && <Gallery media={post.media} auto={auto} />}{post.words && <div {...stylex.props(s.words)}><Words words={post.words} music={post.music} playing={false} /></div>}</> : (post.media.length > 0 || post.words) && <div {...stylex.props(s.cover)}><Icon as={EyeOff} size={26} /><Text kind="strong">{t('Pode ser sensível')}</Text><Text kind="muted">{t('Quem publicou, ou a moderação, marcou este conteúdo.')}</Text><Button onClick={() => setShown(true)}>{t('Mostrar')}</Button></div>}
@@ -159,10 +159,10 @@ export function ReactButton({ post, look, bare }: { post: Post; look?: stylex.St
   return (
     <span style={{ display: 'contents' }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') { clearTimeout(hold.current); hold.current = setTimeout(() => setOpen(false), 280); } }} onPointerEnter={() => clearTimeout(hold.current)} onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); } }} onBlur={(e) => { if (open && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       {open && <span role="group" aria-label={t('Reações')} {...stylex.props(s.picker)}>{KINDS.map((k) => <button key={k} type="button" aria-label={t(REACTION[k][0])} title={t(REACTION[k][0])} aria-pressed={post.mine === k} onClick={() => give(post.mine === k ? undefined : k)} {...stylex.props(s.react, post.mine === k && s.reactOn)}><Icon as={REACTION[k][1]} size={24} /></button>)}</span>}
-      <button type="button" aria-pressed={!!post.mine} aria-label={bare ? t(label) : undefined} aria-haspopup="true" {...stylex.props(look ?? s.act, !!post.mine && s.loved)}
+      <button type="button" aria-pressed={!!post.mine} aria-label={t(label)} title={bare ? undefined : t(label)} aria-haspopup="true" {...stylex.props(look ?? s.act, !!post.mine && s.loved)}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') { clearTimeout(hold.current); hold.current = setTimeout(() => setOpen(true), 550); } }} onPointerDown={(e) => { long.current = false; if (e.pointerType !== 'mouse') hold.current = setTimeout(() => { long.current = true; setOpen(true); navigator.vibrate?.(12); }, 380); }} onPointerUp={(e) => { if (e.pointerType !== 'mouse') clearTimeout(hold.current); }} onPointerCancel={() => clearTimeout(hold.current)} onContextMenu={(e) => { if (long.current) e.preventDefault(); }}
         onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); } }} onClick={() => { clearTimeout(hold.current); if (!long.current) give(post.mine ? undefined : 'gosto'); }}>
-        {!post.mine || post.mine === 'gosto' ? <span key="gosto" {...stylex.props(beat && !!post.mine && s.throb)}><LiquidHeart on={!!post.mine} size={bare ? 28 : 19} /></span> : <span key={post.mine} {...stylex.props(beat && s.pop)}><Icon as={icon} size={bare ? 28 : 19} /></span>}{!bare && t(label)}
+        {!post.mine || post.mine === 'gosto' ? <span key="gosto" {...stylex.props(beat && !!post.mine && s.throb)}><LiquidHeart on={!!post.mine} size={bare ? 28 : 20} /></span> : <span key={post.mine} {...stylex.props(beat && s.pop)}><Icon as={icon} size={bare ? 28 : 20} /></span>}{!bare && !!post.likes && count(post.likes)}
       </button>
     </span>
   );
@@ -170,8 +170,8 @@ export function ReactButton({ post, look, bare }: { post: Post; look?: stylex.St
 
 export function RepostMenu({ post, look, bare }: { post: Post; look?: stylex.StyleXStyles; bare?: boolean }) {
   const go = useDo('repost', { also: ['people'] }), can = post.audience === 'publico' && !post.price;
-  if (!can) return bare ? null : <button type="button" disabled title={t('Só dá para republicar publicações públicas')} {...stylex.props(s.act)} style={{ opacity: 0.5 }}><Icon as={Repeat2} size={20} /><span {...stylex.props(s.long)}>{t('Republicar')}</span></button>;
-  return <Menu label={t('Republicar')} items={[{ label: post.reposted ? t('Desfazer republicação') : t('Republicar'), note: post.reposted ? undefined : t('Quem te segue vê-a já'), icon: Repeat2, run: () => go.mutate({ id: post.id, on: !post.reposted }, { onSuccess: () => toast(post.reposted ? t('Republicação desfeita.') : t('Republicada.')) }) }, { label: t('Citar'), note: t('Republica com as tuas palavras'), icon: Quote, run: () => openComposer('texto', { quote: post }) }]} trigger={(open, on) => <button type="button" aria-haspopup="menu" aria-expanded={on} aria-label={bare ? t('Republicar') : undefined} onClick={open} {...stylex.props(look ?? s.act, post.reposted && s.spread)}><Icon as={Repeat2} size={bare ? 28 : 20} />{!bare && <span {...stylex.props(s.long)}>{post.reposted ? t('Republicado') : t('Republicar')}</span>}</button>} />;
+  if (!can) return bare ? null : <button type="button" disabled title={t('Só dá para republicar publicações públicas')} {...stylex.props(s.act)} style={{ opacity: 0.5 }}><Icon as={Repeat2} size={20} /><Sr>{t('Republicar')}</Sr></button>;
+  return <Menu label={t('Republicar')} items={[{ label: post.reposted ? t('Desfazer republicação') : t('Republicar'), note: post.reposted ? undefined : t('Quem te segue vê-a já'), icon: Repeat2, run: () => go.mutate({ id: post.id, on: !post.reposted }, { onSuccess: () => toast(post.reposted ? t('Republicação desfeita.') : t('Republicada.')) }) }, { label: t('Citar'), note: t('Republica com as tuas palavras'), icon: Quote, run: () => openComposer('texto', { quote: post }) }]} trigger={(open, on) => <button type="button" aria-haspopup="menu" aria-expanded={on} aria-label={post.reposted ? t('Republicado') : t('Republicar')} title={t('Republicar')} onClick={open} {...stylex.props(look ?? s.act, post.reposted && s.spread)}><Icon as={Repeat2} size={bare ? 28 : 20} />{!bare && post.reposts > 0 && count(post.reposts)}</button>} />;
 }
 
 export const PostCard = memo(function PostCard({ post: outer, full }: { post: Post; full?: boolean }) {
@@ -200,23 +200,21 @@ export const PostCard = memo(function PostCard({ post: outer, full }: { post: Po
           <span {...stylex.props(s.end)}><Menu label={t('Mais opções')} items={menu} /></span>
         </header>
         {(p.question || p.ai) && <div {...stylex.props(s.tags)}>{p.question && <Tag>{t('Pergunta')}</Tag>}{p.ai && <Tag icon={Sparkles}>{t('Feito com IA')}</Tag>}</div>}
-        <PostBody post={p} full={full} auto={me.settings.autoplay} />
+        <div {...stylex.props(s.body)}><PostBody post={p} full={full} auto={me.settings.autoplay} />
         {p.coAsked && <div {...stylex.props(s.note)}><Text kind="strong">{t('{name} convidou-te para assinar esta publicação', { name: firstName(p.author.name) })}</Text><Line gap={8}><Button small variant="primary" onClick={() => co.mutate({ id: p.id, on: true })}>{t('Aceitar')}</Button><Button small onClick={() => co.mutate({ id: p.id, on: false })}>{t('Recusar')}</Button></Line></div>}
-        <div {...stylex.props(s.counts)}>
-          {p.likes === null ? p.mine && <span {...stylex.props(s.countButton)}>{t('Reações escondidas')}</span> : p.likes > 0 && <button type="button" onClick={() => openReactors(p.id)} {...stylex.props(s.countButton)}><span {...stylex.props(s.kinds)}>{kinds.map((k) => <Icon key={k} as={REACTION[k][1]} size={15} filled={k === 'gosto'} />)}</span>{p.friendsWho[0] ? (p.likes === 1 ? p.friendsWho[0] : t('{name} e mais {n}', { name: p.friendsWho[0], n: count(p.likes - 1) })) : kinds.length > 1 || kinds[0] !== 'gosto' ? plural(p.likes, 'reação', 'reações') : plural(p.likes, 'gosto', 'gostos')}</button>}
-          <span {...stylex.props(s.spacer)} />
-          {p.commentCount > 0 && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.countButton)}>{plural(p.commentCount, 'comentário', 'comentários')}</button>}{p.reposts > 0 && <span>{plural(p.reposts, 'republicação', 'republicações')}</span>}{p.author.id === me.id && p.views > 0 && <span {...stylex.props(s.countButton)}><Icon as={ChartNoAxesColumn} size={14} />{plural(p.views, 'visualização', 'visualizações')}</span>}
-        </div>
-        {p.status === 'publicado' && (
-          <div {...stylex.props(s.bar)}>
+        <div {...stylex.props(s.bar)}>
+          {p.status === 'publicado' && <>
             <ReactButton post={p} />
-            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.act)}><Icon as={MessageCircle} size={19} />{t('Comentar')}</button>
+            <button type="button" aria-label={t('Comentar')} title={t('Comentar')} aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.act)}><Icon as={MessageCircle} size={20} />{p.commentCount > 0 && count(p.commentCount)}</button>
             <RepostMenu post={p} />
-            <button type="button" onClick={() => openShare(p)} {...stylex.props(s.act)}><Icon as={SendHorizontal} size={19} /><span {...stylex.props(s.long)}>{t('Enviar')}</span></button>
-            <button type="button" aria-pressed={p.saved} aria-label={p.saved ? t('Retirar dos guardados') : t('Guardar')} onClick={() => keepPost(p, !p.saved)} {...stylex.props(s.act, p.saved && s.kept)}><Icon as={Bookmark} size={19} filled={p.saved} /><span {...stylex.props(s.long)}>{p.saved ? t('Guardado') : t('Guardar')}</span></button>
-          </div>
-        )}
-        {open && p.status === 'publicado' && <Comments post={p} focus={!full} />}
+            <button type="button" aria-label={t('Enviar')} title={t('Enviar')} onClick={() => openShare(p)} {...stylex.props(s.act)}><Icon as={SendHorizontal} size={20} /></button>
+            <button type="button" aria-pressed={p.saved} aria-label={p.saved ? t('Retirar dos guardados') : t('Guardar')} title={t('Guardar')} onClick={() => keepPost(p, !p.saved)} {...stylex.props(s.act, p.saved && s.kept)}><Icon as={Bookmark} size={20} filled={p.saved} /></button>
+          </>}
+          <span {...stylex.props(s.spacer)} />
+          {p.author.id === me.id && p.views > 0 && <span title={plural(p.views, 'visualização', 'visualizações')} {...stylex.props(s.countButton)}><Icon as={ChartNoAxesColumn} size={15} />{count(p.views)}<Sr>{t('visualizações')}</Sr></span>}
+          {p.likes === null ? p.mine && <span {...stylex.props(s.countButton)}>{t('Reações escondidas')}</span> : p.likes > 0 && <button type="button" aria-label={t('Ver reações')} onClick={() => openReactors(p.id)} {...stylex.props(s.countButton)}><span {...stylex.props(s.kinds)}>{kinds.map((k) => <Icon key={k} as={REACTION[k][1]} size={15} filled={k === 'gosto'} />)}</span>{p.friendsWho[0] && <span {...stylex.props(s.names)}>{p.likes === 1 ? p.friendsWho[0] : t('{name} e mais {n}', { name: p.friendsWho[0], n: count(p.likes - 1) })}</span>}</button>}
+        </div>
+        {open && p.status === 'publicado' && <Comments post={p} focus={!full} />}</div>
       </Card>
     </article>
   );

@@ -27,19 +27,18 @@ import { openReport } from './Report';
 
 const fill = stylex.keyframes({ from: { transform: 'scaleX(0)' }, to: { transform: 'scaleX(1)' } });
 const s = stylex.create({
-  row: { display: 'flex', gap: 10, marginTop: 18, marginInline: { default: -40, [bp.phone]: -16 }, paddingInline: { default: 40, [bp.phone]: 16 }, paddingBlock: 3, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity' },
+  row: { display: 'flex', gap: 10, marginTop: 18, marginInline: { default: -40, [bp.phone]: -16 }, paddingInline: { default: 40, [bp.phone]: 16 }, paddingBlock: 3, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity', maskImage: 'linear-gradient(to right, #000 calc(100% - 36px), transparent)' },
   item: {
-    position: 'relative', flexShrink: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10, width: { default: 176, [bp.phone]: 148 }, height: { default: 128, [bp.phone]: 132 }, padding: 14, borderRadius: 14, scrollSnapAlign: 'start', scrollMarginInline: 40,
+    position: 'relative', flexShrink: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10, width: { default: 196, [bp.phone]: 156 }, height: { default: 148, [bp.phone]: 152 }, padding: 15, borderRadius: 16, scrollSnapAlign: 'start', scrollMarginInline: 40,
     overflow: 'hidden', transitionProperty: 'scale', transitionDuration: '150ms', scale: { default: null, ':active': 0.98 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: 2,
   },
-  // Por ver: anel azul à volta do avatar. Já vista: a cor recua.
-  ring: { borderRadius: '50%', outlineWidth: 2, outlineStyle: 'solid', outlineColor: '#7f9dff', outlineOffset: 2, marginInline: 3 },
-  card: { backgroundColor: { default: c.deck2, ':hover': c.deck3 }, color: '#ffffff', boxShadow: `inset 0 0 0 1px ${c.deck3}`, translate: { default: '0 0', ':hover': '0 -4px' }, transitionProperty: 'translate, background-color', transitionDuration: '220ms' },
-  seen: { color: c.muted },
+  // Cada história é um bilhete. Por ver: papel aceso. Já vista: apaga-se e fica da cor da moldura.
+  card: { backgroundColor: { default: 'light-dark(#f7f4f4, #dcd6d7)', ':hover': '#ffffff' }, color: '#1f1b1c', translate: { default: '0 0', ':hover': '0 -4px' }, transitionProperty: 'translate, background-color', transitionDuration: '220ms' },
+  seen: { backgroundColor: { default: c.deck2, ':hover': c.deck3 }, color: c.muted },
   create: { backgroundColor: { default: c.deck2, ':hover': c.deck3 }, color: '#ffffff', boxShadow: `inset 0 0 0 1px ${c.deck3}` },
   plus: { display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 10, backgroundColor: c.solid, color: c.onSolid },
-  text: { fontFamily: font.big, fontSize: 14, fontWeight: 700, lineHeight: 1.3, letterSpacing: '-.015em', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' },
+  text: { fontFamily: font.big, fontSize: { default: 18, [bp.phone]: 16 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' },
   by: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600 },
   bone: { backgroundColor: c.deck2 },
 
@@ -70,7 +69,7 @@ const s = stylex.create({
   stickers: { position: 'absolute', insetInline: 18, zIndex: 3, display: 'grid', justifyItems: 'center' }, stickerAt: (y: string) => ({ top: y }), sticker: { width: 'min(290px, 100%)', padding: 14, borderRadius: 16, backgroundColor: '#ffffff', color: '#1f1b1c', display: 'grid', gap: 9, fontSize: 15, lineHeight: 1.35, boxShadow: '0 6px 24px #13111240', textAlign: 'center' }, chip: { width: 'auto', paddingBlock: 9, paddingInline: 16, fontWeight: 700 }, emoji: { width: 'auto', padding: 0, backgroundColor: 'transparent', boxShadow: 'none', fontSize: 72, lineHeight: 1 },
   pick: { position: 'relative', overflow: 'hidden', minHeight: 40, borderRadius: 10, backgroundColor: { default: '#edeef0', ':hover': '#e0e1e4' }, fontWeight: 650, fontSize: 14, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#2450d3' }, picked: { boxShadow: 'inset 0 0 0 2px #2450d3' }, fillPick: (w: string) => ({ position: 'absolute', insetBlock: 0, left: 0, width: w, backgroundColor: '#d3defd' }), rel: { position: 'relative' }, answer: { minHeight: 40, width: '100%', borderRadius: 10, borderWidth: 0, backgroundColor: '#edeef0', color: '#1f1b1c', paddingInline: 12, fontSize: 14, textAlign: 'center' }, count: { fontFamily: font.big, fontWeight: 800, fontSize: 28 },
   hearts: { display: 'flex', justifyContent: 'center', gap: 4, zIndex: 2, paddingBottom: 6 }, given: { backgroundColor: { default: 'color-mix(in srgb, currentColor 24%, transparent)', ':hover': 'color-mix(in srgb, currentColor 30%, transparent)' } }, viewers: { alignSelf: 'center', zIndex: 2, color: 'inherit', fontWeight: 650, fontSize: 15, minHeight: 44, display: 'inline-flex', alignItems: 'center', gap: 8 },
-  preview: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', width: 'min(300px, 100%)', aspectRatio: '9/16', maxHeight: '52dvh', marginInline: 'auto', borderRadius: 18, padding: 18 }, thumbText: { position: 'relative', textShadow: '0 1px 8px #131112' }, thumb: { position: 'absolute', inset: 0 }, thumbShade: { position: 'absolute', inset: 0, backgroundColor: '#13111273' },
+  preview: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', width: 'min(300px, 100%)', aspectRatio: '9/16', maxHeight: '52dvh', marginInline: 'auto', borderRadius: 18, padding: 18 }, thumbText: { position: 'relative', color: '#ffffff', textShadow: '0 1px 8px #131112' }, thumb: { position: 'absolute', inset: 0 }, thumbShade: { position: 'absolute', inset: 0, backgroundColor: '#13111273' },
   form: { display: 'grid', gap: 18 },
   canvasSmall: { minHeight: 84, fontSize: 20, padding: 16 }, fieldGrow: { flexGrow: 1 },
   canvas: { width: '100%', minHeight: 260, padding: 24, borderWidth: 0, borderRadius: 16, resize: 'none', fontFamily: font.big, fontWeight: 800, fontSize: 30, lineHeight: 1.2, letterSpacing: '-.035em', outlineStyle: 'none', boxShadow: { default: 'none', ':focus-visible': `0 0 0 3px ${c.field}` }, '::placeholder': { color: 'inherit', opacity: 0.75 } },
@@ -90,7 +89,7 @@ export function Stories() {
           <button key={r.author.id} type="button" aria-label={r.seen ? t('História de {name}, já vista', { name: r.author.name }) : t('História de {name}, por ver', { name: r.author.name })} onClick={() => openReels(reels, i)} {...stylex.props(s.item, s.card, r.seen && s.seen)}>
             {next.media && !next.once && <span {...stylex.props(s.thumb)}>{next.media.kind === 'video' ? <Still m={next.media} /> : <Photo id={next.media.id} filter={next.media.filter} />}<span {...stylex.props(s.thumbShade)} /></span>}
             <span {...stylex.props(s.text, !!next.media && s.thumbText)}>{next.once ? t('Para ver uma vez') : next.text || next.stickers[0]?.text}</span>
-            <span {...stylex.props(s.by, !!next.media && s.thumbText)}><span {...stylex.props(!r.seen && s.ring)}><Avatar who={r.author} size={26} /></span>{r.author.friendship === 'eu' ? t('A tua') : firstName(r.author.name)}{r.close && <Icon as={Star} size={14} filled />}</span>
+            <span {...stylex.props(s.by, !!next.media && s.thumbText)}><Avatar who={r.author} size={24} />{r.author.friendship === 'eu' ? t('A tua') : firstName(r.author.name)}{r.close && <Icon as={Star} size={14} filled />}</span>
           </button>
         );
       })}

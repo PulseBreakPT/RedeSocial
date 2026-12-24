@@ -2,7 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 
 // A estrutura e os neutros vêm do sistema visual do WoobzY (frontend/src/styles/tokens.css).
 // A cor é rara e cada uma quer dizer uma só coisa, em todo o site:
-//   azul  (solid, link, soft)  o que podes fazer, o que é teu e o que é novo para ti
+//   azul  (solid, link, soft)  o que é teu e o que é novo para ti, e publicar
+//   tinta (act)                os botões principais dentro da folha
 //   rosa  (like)               um gosto
 //   verde (live)               está online
 //   âmbar (saved)              guardado
@@ -21,7 +22,7 @@ export const c = stylex.defineVars({
   deck2: { default: '#2f292b', [DARK]: '#2a2526' },
   deck3: { default: '#473f42', [DARK]: '#433b3d' },
   onDeckMuted: '#bdb5b7',
-  wash: { default: '#eff0f2', [DARK]: '#131112' },
+  wash: { default: '#ffffff', [DARK]: '#131112' },
   paper: { default: '#ffffff', [DARK]: '#1d1a1b' },
   inset: { default: '#f6f6f8', [DARK]: '#242021' },
   hover: { default: '#edeef0', [DARK]: '#2d2829' },
@@ -35,6 +36,9 @@ export const c = stylex.defineVars({
   solid: { default: '#2a5bea', [DARK]: '#3a66f0' },
   solidHover: { default: '#1f49c8', [DARK]: '#2f57d8' },
   onSolid: '#ffffff',
+  act: { default: '#1f1b1c', [DARK]: '#f7f4f4' },
+  actHover: { default: '#473f42', [DARK]: '#dcd6d7' },
+  onAct: { default: '#ffffff', [DARK]: '#1b1819' },
   link: { default: '#2450d3', [DARK]: '#9db5ff' },
   soft: { default: '#e8eefe', [DARK]: '#242c47' },
   like: { default: '#d42a55', [DARK]: '#ff7393' },

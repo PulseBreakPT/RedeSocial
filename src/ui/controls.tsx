@@ -28,14 +28,14 @@ const s = stylex.create({
   },
   primary: {
     // Um brilho atravessa o botão quando o rato entra.
-    backgroundImage: { default: 'linear-gradient(105deg, transparent 42%, #ffffff40 50%, transparent 58%)', ':disabled': 'none' }, backgroundSize: '260% 100%', backgroundRepeat: 'no-repeat', backgroundPosition: { default: '130% 0', ':hover': '-60% 0' }, boxShadow: { default: 'none', ':hover:not(:disabled)': '0 6px 16px -8px #2a5beab3' },
-    backgroundColor: { default: c.solid, ':hover': c.solidHover, ':disabled': c.hover },
-    color: { default: c.onSolid, ':disabled': c.muted },
+    backgroundImage: { default: 'linear-gradient(105deg, transparent 42%, #ffffff40 50%, transparent 58%)', ':disabled': 'none' }, backgroundSize: '260% 100%', backgroundRepeat: 'no-repeat', backgroundPosition: { default: '130% 0', ':hover': '-60% 0' }, boxShadow: { default: 'none', ':hover:not(:disabled)': '0 6px 16px -8px #1f1b1c99' },
+    backgroundColor: { default: c.act, ':hover': c.actHover, ':disabled': c.hover },
+    color: { default: c.onAct, ':disabled': c.muted },
   },
   secondary: {
     backgroundColor: { default: c.paper, ':hover': c.hover }, color: { default: c.ink, ':disabled': c.muted }, borderColor: c.edge,
   },
-  text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: c.link, paddingInline: 10 },
+  text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: { default: c.muted, ':hover': c.ink }, paddingInline: 10 },
   tint: { color: c.link },
   danger: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: c.danger, paddingInline: 10 },
   small: { minHeight: { default: 36, [TOUCH]: 44 }, paddingBlock: 6, paddingInline: 13, fontSize: 13 },
@@ -67,7 +67,8 @@ const s = stylex.create({
     position: 'absolute', right: -1, bottom: -1, width: 13, height: 13, borderRadius: '50%', backgroundColor: c.live,
     borderWidth: 2.5, borderStyle: 'solid', borderColor: c.paper,
   },
-  card: { backgroundColor: c.paper, borderRadius: 14, boxShadow: c.rest },
+  // Sem caixa: as secções assentam na folha e só um fio as separa.
+  card: { borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule },
   field: { display: 'grid', gap: 6, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
   hint: { fontSize: 13, fontWeight: 400, color: c.muted },
   input: {
@@ -80,13 +81,14 @@ const s = stylex.create({
   segments: { position: 'relative', display: 'flex', gap: 4, padding: 4, borderRadius: 10, backgroundColor: c.hover, overflowX: 'auto', scrollbarWidth: 'none' },
   segment: {
     position: 'relative', flexGrow: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: { default: 38, [TOUCH]: 44 }, paddingInline: 13, borderRadius: 7,
-    fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: { default: c.muted, ':hover': c.ink },
+    fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: { default: c.second, ':hover': c.ink },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
   segmentOn: { color: c.ink },
   segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 7, backgroundColor: c.paper, boxShadow: '0 1px 3px #1f1b1c26', transitionProperty: 'translate, width', transitionDuration: '320ms', transitionTimingFunction: ease.spring },
   heading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 16px', minHeight: 32 },
-  h2: { fontSize: 18, fontWeight: 750, lineHeight: 1.3, letterSpacing: '-.02em', color: c.ink },
+  h2: { fontSize: 20, fontWeight: 750, lineHeight: 1.25, letterSpacing: '-.03em', color: c.ink },
+  h2Small: { fontSize: 15, letterSpacing: '-.015em' },
   empty: { display: 'grid', justifyItems: 'center', gap: 6, paddingBlock: 48, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
   emptyIcon: { display: 'grid', placeItems: 'center', width: 56, height: 56, marginBottom: 8, borderRadius: 14, backgroundColor: c.hover, color: c.second },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },
@@ -99,15 +101,14 @@ const s = stylex.create({
   hideOnPhone: { display: { default: 'inline-flex', [bp.phone]: 'none' } },
 });
 
-// Cor de identidade: seis matizes com a mesma claridade e a mesma saturação, baixa. Ajuda a
-// reconhecer cada pessoa de relance sem competir com o azul, que é a única cor forte.
+// Cor de identidade: seis cinzentos com um sopro de matiz. Reconhece-se cada pessoa sem encher a página de cor.
 const faces = stylex.create({
-  t0: { backgroundColor: 'oklch(0.87 0.045 255)', color: 'oklch(0.34 0.07 255)' },
-  t1: { backgroundColor: 'oklch(0.87 0.045 320)', color: 'oklch(0.34 0.07 320)' },
-  t2: { backgroundColor: 'oklch(0.87 0.045 25)', color: 'oklch(0.34 0.07 25)' },
-  t3: { backgroundColor: 'oklch(0.87 0.045 80)', color: 'oklch(0.34 0.07 80)' },
-  t4: { backgroundColor: 'oklch(0.87 0.045 150)', color: 'oklch(0.34 0.07 150)' },
-  t5: { backgroundColor: 'oklch(0.87 0.045 205)', color: 'oklch(0.34 0.07 205)' },
+  t0: { backgroundColor: 'light-dark(oklch(0.905 0.02 255), oklch(0.34 0.022 255))', color: 'light-dark(oklch(0.34 0.035 255), oklch(0.9 0.02 255))' },
+  t1: { backgroundColor: 'light-dark(oklch(0.905 0.02 320), oklch(0.34 0.022 320))', color: 'light-dark(oklch(0.34 0.035 320), oklch(0.9 0.02 320))' },
+  t2: { backgroundColor: 'light-dark(oklch(0.905 0.02 25), oklch(0.34 0.022 25))', color: 'light-dark(oklch(0.34 0.035 25), oklch(0.9 0.02 25))' },
+  t3: { backgroundColor: 'light-dark(oklch(0.905 0.02 80), oklch(0.34 0.022 80))', color: 'light-dark(oklch(0.34 0.035 80), oklch(0.9 0.02 80))' },
+  t4: { backgroundColor: 'light-dark(oklch(0.905 0.02 150), oklch(0.34 0.022 150))', color: 'light-dark(oklch(0.34 0.035 150), oklch(0.9 0.02 150))' },
+  t5: { backgroundColor: 'light-dark(oklch(0.905 0.02 205), oklch(0.34 0.022 205))', color: 'light-dark(oklch(0.34 0.035 205), oklch(0.9 0.02 205))' },
 });
 // Os mesmos matizes, fundos: servem de papel às histórias.
 const papers = stylex.create({
@@ -186,8 +187,8 @@ export function Avatar({ who, size = 40, square, presence }: { who: Face; size?:
 export function Card({ as: As = 'section', style, children, label, ...rest }: { as?: 'section' | 'article' | 'div'; style?: StyleXStyles; children: ReactNode; label?: string; 'data-ficha'?: string }) {
   return <As aria-label={label} {...rest} {...stylex.props(s.card, style)}>{children}</As>;
 }
-export function Heading({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  return <div {...stylex.props(s.heading)}><h2 {...stylex.props(s.h2)}>{children}</h2>{action}</div>;
+export function Heading({ children, action, small }: { children: ReactNode; action?: ReactNode; small?: boolean }) {
+  return <div {...stylex.props(s.heading)}><h2 {...stylex.props(s.h2, small && s.h2Small)}>{children}</h2>{action}</div>;
 }
 
 export function Field({ label, hint, style, ...rest }: { label: string; hint?: string; style?: StyleXStyles } & Omit<InputHTMLAttributes<HTMLInputElement>, 'style'>) {

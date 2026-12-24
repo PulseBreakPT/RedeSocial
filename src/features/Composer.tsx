@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 import { canRecord, pick, send, use, where, type Caption } from '../lib/media';
 import { firstName, span, toLocal } from '../lib/util';
 import { closeComposer, openComposer, type ComposerState } from '../layout/composer-state';
-import { bp, c } from '../theme/tokens.stylex';
+import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Field, IconButton, Swatches } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
@@ -34,8 +34,9 @@ const s = stylex.create({
   strip: { display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 }, item: { position: 'relative', flexShrink: 0, width: 168, height: 168, borderRadius: 14, overflow: 'hidden', backgroundColor: c.inset }, tools: { position: 'absolute', insetInline: 6, bottom: 6, display: 'flex', justifyContent: 'space-between' }, tool: { width: 34, height: 34, backgroundColor: { default: '#1f1b1cd9', ':hover': '#1f1b1c' }, color: '#ffffff' }, drop: { position: 'absolute', top: 6, right: 6 }, len: { position: 'absolute', top: 10, left: 10, paddingBlock: 2, paddingInline: 7, borderRadius: 6, backgroundColor: '#1f1b1cd9', color: '#ffffff', fontSize: 12, fontWeight: 650 },
   option: { display: 'flex', alignItems: 'end', gap: 6 }, grow: { flexGrow: 1 }, words: { aspectRatio: '4/3', borderRadius: 14, overflow: 'hidden' },
   foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, paddingTop: 12, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule }, left: { color: c.muted, fontSize: 13, marginRight: 10 }, quote: { padding: 14, borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, maxHeight: 120, overflow: 'hidden' },
-  invite: { display: 'grid', gap: 10, padding: { default: 20, [bp.phone]: 14 }, paddingBottom: { default: 10, [bp.phone]: 8 } }, row: { display: 'flex', alignItems: 'center', gap: 12 }, calm: { color: c.second },
-  ask: { flexGrow: 1, minHeight: 46, paddingInline: 18, borderRadius: 23, textAlign: 'left', backgroundColor: { default: c.inset, ':hover': c.hover }, color: c.muted, fontSize: 16, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, quick: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, paddingTop: 6 },
+  invite: { display: 'flex', alignItems: 'center', gap: '0 12px', paddingBlock: 18, paddingInline: { default: 24, [bp.phone]: 16 }, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule },
+  // O convite é já o princípio da frase, no corpo em que ela vai sair.
+  ask: { flexGrow: 1, flexBasis: 0, minHeight: 48, textAlign: 'left', fontFamily: font.big, fontSize: { default: 22, [bp.phone]: 18 }, fontWeight: 550, lineHeight: 1.2, letterSpacing: '-.035em', color: { default: c.faint, ':hover': c.ink }, transitionProperty: 'color', transitionDuration: '150ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, borderRadius: 6 }, quick: { display: { default: 'flex', [bp.phone]: 'none' } },
   over: { outlineWidth: 2, outlineStyle: 'dashed', outlineColor: c.link, outlineOffset: 8, borderRadius: 8 },
 });
 const DRAFT = 'largo:rascunho';
@@ -47,12 +48,12 @@ export function ComposerInvite({ group, prompt }: { group?: { id: string; name: 
   const me = useMe(), more = group ? { group } : {};
   return (
     <Card label={t('Criar publicação')} style={s.invite}>
-      <div {...stylex.props(s.row)}><Avatar who={me} size={44} /><button type="button" onClick={() => openComposer('texto', more)} {...stylex.props(s.ask)}>{prompt ?? t('Em que estás a pensar, {name}?', { name: firstName(me.name) })}</button></div>
-      <div {...stylex.props(s.quick)}>
-        <Button variant="text" tint icon={ImagePlus} style={s.calm} onClick={() => openComposer('foto', more)}>{t('Foto ou vídeo')}</Button>
-        <Button variant="text" tint icon={Clapperboard} style={s.calm} onClick={() => openComposer('frases', more)}>{t('Vídeo curto')}</Button>
-        <Button variant="text" tint icon={ChartNoAxesColumn} style={s.calm} onClick={() => openComposer('sondagem', more)}>{t('Sondagem')}</Button>
-      </div>
+      <Avatar who={me} size={44} /><button type="button" onClick={() => openComposer('texto', more)} {...stylex.props(s.ask)}>{prompt ?? t('Em que estás a pensar, {name}?', { name: firstName(me.name) })}</button>
+      <span {...stylex.props(s.quick)}>
+        <IconButton label={t('Foto ou vídeo')} icon={ImagePlus} onClick={() => openComposer('foto', more)} />
+        <IconButton label={t('Vídeo curto')} icon={Clapperboard} onClick={() => openComposer('frases', more)} />
+        <IconButton label={t('Sondagem')} icon={ChartNoAxesColumn} onClick={() => openComposer('sondagem', more)} />
+      </span>
     </Card>
   );
 }
