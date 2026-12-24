@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  AudioLines, CalendarDays, ChartNoAxesColumn, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, Clock, FileText, Film, ImagePlus, LayoutTemplate, MapPin, Music, PenLine, Plus, Save, Settings2, SmilePlus, Sparkles, UserRoundPlus, UsersRound, WandSparkles, X,
+  AudioLines, CalendarDays, ChartNoAxesColumn, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, Clock, Coffee, FileText, Film, ImagePlus, LayoutTemplate, MapPin, Music, PenLine, Plus, Save, Settings2, SmilePlus, Sparkles, UserRoundPlus, UsersRound, WandSparkles, X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AUDIENCES, type Audience, type MediaUse, type Person, type Words as Lines } from '../../core/types';
@@ -13,7 +13,7 @@ import { firstName, span, toLocal } from '../lib/util';
 import { closeComposer, openComposer, type ComposerState } from '../layout/composer-state';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Field, IconButton, Swatches } from '../ui/controls';
+import { Avatar, Button, Card, Field, hideOnPhone, IconButton, Swatches } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Menu, Progress, Select, Stack, Switch, Tag, Text, Wrong } from '../ui/kit';
 import { FileRow, Photo, Still } from '../ui/media';
@@ -42,7 +42,7 @@ const s = stylex.create({
 const DRAFT = 'largo:rascunho';
 const draft = { read: () => { try { return sessionStorage.getItem(DRAFT) ?? ''; } catch { return ''; } }, write: (x: string) => { try { sessionStorage.setItem(DRAFT, x); } catch { /* o rascunho perde-se */ } } };
 const TEXTS: [string, string][] = [['Três coisas que aprendi', 'Três coisas que aprendi esta semana:\n\n1. \n2. \n3. '], ['Receita', 'Receita de \n\nPreciso de:\n· \n· \n\nComo se faz:\n1. \n2. '], ['Procuro', 'Procuro \n\nOnde: \nAté quando: \nQuem souber, escreva-me.'], ['Antes e depois', 'Antes: \nDepois: \n\nO que mudou: '], ['Recomendo', 'Recomendo \n\nPorquê: \nPara quem: '], ['Agradecimento', 'Obrigado a @ \n\npor ']];
-const REELS: [string, Lines][] = [['Lista rápida', { lines: ['Três sítios para ir a pé', '1. O jardim, cedo', '2. O miradouro, ao fim da tarde', '3. O rio, à noite'], tone: 3, style: 'corte' }], ['Pergunta', { lines: ['Uma pergunta', 'E se fizéssemos menos', 'mas melhor?', 'Responde aqui em baixo'], tone: 1, style: 'subida' }], ['Anúncio', { lines: ['Está quase', 'Este sábado', 'às 18h', 'Aparece'], tone: 4, style: 'eco' }], ['Citação', { lines: ['Alguém me disse:', '“Devagar também se chega.”', 'Tinha razão.'], tone: 2, style: 'subida' }]];
+const REELS: [string, Lines][] = [['Lista rápida', { lines: ['Três sítios para ir a pé', '1. O jardim, cedo', '2. O miradouro, ao fim da tarde', '3. O rio, à noite'], tone: 3, style: 'corte' }], ['Pergunta', { lines: ['Uma pergunta', 'E se fizéssemos menos', 'mas melhor?', 'Responde aqui em baixo'], tone: 1, style: 'subida' }], ['Convite', { lines: ['Está quase', 'Este sábado', 'às 18h', 'Aparece'], tone: 4, style: 'eco' }], ['Citação', { lines: ['Alguém me disse:', '“Devagar também se chega.”', 'Tinha razão.'], tone: 2, style: 'subida' }]];
 
 export function ComposerInvite({ group, prompt }: { group?: { id: string; name: string }; prompt?: string }) {
   const me = useMe(), more = group ? { group } : {};
@@ -51,6 +51,7 @@ export function ComposerInvite({ group, prompt }: { group?: { id: string; name: 
       <Avatar who={me} size={44} /><button type="button" onClick={() => openComposer('texto', more)} {...stylex.props(s.ask)}>{prompt ?? t('Em que estás a pensar, {name}?', { name: firstName(me.name) })}</button>
       <span {...stylex.props(s.quick)}>
         <IconButton label={t('Foto ou vídeo')} icon={ImagePlus} onClick={() => openComposer('foto', more)} />
+        {!group && <IconButton label={t('Combinar alguma coisa')} icon={Coffee} onClick={() => void import('./Plan').then((m) => m.openPlan())} />}
         <IconButton label={t('Vídeo curto')} icon={Clapperboard} style={s.wide} onClick={() => openComposer('frases', more)} />
         <IconButton label={t('Sondagem')} icon={ChartNoAxesColumn} style={s.wide} onClick={() => openComposer('sondagem', more)} />
       </span>
@@ -59,13 +60,13 @@ export function ComposerInvite({ group, prompt }: { group?: { id: string; name: 
 }
 
 type Item = { m?: MediaUse; key: string; part: number; name: string };
-export function Composer({ start, group, quote, draft: old, edit, text: first, event: firstEvent }: ComposerState) {
+export function Composer({ start, group, daily, quote, draft: old, edit, text: first, event: firstEvent }: ComposerState) {
   const me = useMe(), base = edit ?? old, field = useRef<WriteRef>(null), { data: events } = useGet('getEvents', { when: 'meus' });
-  const [text, setText] = useState(() => first ?? base?.text ?? (quote || group ? '' : draft.read())), [audience, setAudience] = useState<Audience>(base?.audience === 'subscritores' ? 'eu' : base?.audience ?? (me.settings.privado ? 'amigos' : 'publico')), [items, setItems] = useState<Item[]>(() => base?.media.map(({ people, ...m }) => ({ m: { ...m, ...(people?.length && { tags: people.map((p) => ({ user: p.person.id, x: p.x, y: p.y })) }) }, key: m.id, part: 1, name: m.name ?? '' })) ?? []);
+  const [text, setText] = useState(() => first ?? base?.text ?? (quote || group || daily ? '' : draft.read())), [audience, setAudience] = useState<Audience>(base?.audience === 'subscritores' ? 'eu' : base?.audience ?? (me.settings.privado ? 'amigos' : 'publico')), [items, setItems] = useState<Item[]>(() => base?.media.map(({ people, ...m }) => ({ m: { ...m, ...(people?.length && { tags: people.map((p) => ({ user: p.person.id, x: p.x, y: p.y })) }) }, key: m.id, part: 1, name: m.name ?? '' })) ?? []);
   const [options, setOptions] = useState<string[] | undefined>(base?.poll?.options.map((o) => o.label) ?? (start === 'sondagem' ? ['', ''] : undefined)), [multi, setMulti] = useState(!!base?.poll?.multi), [hours, setHours] = useState('72'), [words, setWords] = useState<Lines | undefined>(base?.words ?? (start === 'frases' ? { lines: [''], tone: 1, style: 'subida' } : undefined)), [music, setMusic] = useState(base?.music ?? (start === 'frases' ? 'pulso' : '')), [short, setShort] = useState(!!base?.short);
   const [place, setPlace] = useState(base?.place ?? ''), [tagged, setTagged] = useState<Person[]>([]), [co, setCo] = useState<Person[]>([]), [question, setQuestion] = useState(base?.question ?? start === 'pergunta'), [event, setEvent] = useState<{ id: string; name: string } | undefined>(base?.event ?? firstEvent), [more, setMore] = useState(false);
   const [comments, setComments] = useState<NonNullable<In<'publish'>['comments']>>('todos'), [hide, setHide] = useState(base?.likes === null), [sensitive, setSensitive] = useState(!!base?.sensitive), [ai, setAi] = useState(!!base?.ai), [at, setAt] = useState(base?.status === 'agendado' ? toLocal(base.at) : ''), [error, setError] = useState(''), [over, setOver] = useState(false), [helping, setHelping] = useState(false);
-  const fresh = !base && !quote && !group;
+  const fresh = !base && !quote && !group && !daily;
   useEffect(() => { if (fresh) draft.write(text); }, [text, fresh]);
   const media = items.flatMap((i) => (i.m ? [i.m] : [])), busy = items.some((i) => !i.m), poll = options?.map((o) => o.trim()).filter(Boolean), lines = words?.lines.map((l) => l.trim()).filter(Boolean) ?? [];
   const publish = useDo('publish', { quiet: true, also: ['people', 'groups'] }), save = useDo('editPost', { quiet: true, ok: t('Alterações guardadas.'), done: closeComposer }), setPost = useDo('setPost');
@@ -76,7 +77,7 @@ export function Composer({ start, group, quote, draft: old, edit, text: first, e
   };
   useEffect(() => { if (start === 'video' && canRecord()) openRecorder('video', (f, k) => void add([f], false, k)); if (start === 'audio' && canRecord()) openRecorder('audio', (f, k) => void add([f], false, k)); }, []);
   const body = (isDraft: boolean): In<'publish'> => ({
-    text: text.trim(), audience, media, ...(group && { group: group.id }), ...(poll && poll.length > 1 && { poll: { options: poll, hours: Number(hours), multi } }), ...(event && { event: event.id }), ...(question && { question }), ...(place.trim() && { place: place.trim() }), ...(lines.length && words && { words: { ...words, lines } }), ...(music && { music }), ...((short && media.some((m) => m.kind === 'video')) && { short }),
+    text: text.trim(), audience, media, ...(group && { group: group.id }), ...(poll && poll.length > 1 && { poll: { options: poll, hours: Number(hours), multi } }), ...(event && { event: event.id }), ...(question && { question }), ...(daily && { daily: true }), ...(place.trim() && { place: place.trim() }), ...(lines.length && words && { words: { ...words, lines } }), ...(music && { music }), ...((short && media.some((m) => m.kind === 'video')) && { short }),
     ...(tagged.length && { tagged: tagged.map((p) => p.id) }), ...(co.length && { co: co.map((p) => p.id) }), ...(quote && { quote: quote.id }), ...(old?.quote && { quote: old.quote.id }), ...(comments !== 'todos' && { comments }), ...(hide && { hideCounts: true }), ...(ai && { ai }), ...(sensitive && { sensitive }), ...(at && { at: new Date(at).getTime() }), ...(isDraft && { draft: true }), ...(old && { from: old.id }), lang: document.documentElement.lang.slice(0, 2),
   });
   const go = async (isDraft = false) => {
@@ -88,12 +89,13 @@ export function Composer({ start, group, quote, draft: old, edit, text: first, e
   const close = async () => { const some = (text.trim() && text !== base?.text) || media.length !== (base?.media.length ?? 0) || poll?.length || lines.length; if (!some || edit) return closeComposer(); const r = await ask({ title: t('Guardar como rascunho?'), text: t('Encontras os rascunhos no teu perfil.'), yes: t('Guardar rascunho'), no: t('Deitar fora') }); if (r) void go(true); else { if (fresh) draft.write(''); closeComposer(); } };
   const improve = async (kind: 'melhorar' | 'traduzir') => { if (!text.trim()) return toast(t('Escreve primeiro alguma coisa.')); setHelping(true); try { const r = await rpc('assist', { do: kind, text, ...(kind === 'traduzir' && { lang: 'en' }) }), was = text; if (r.text && r.text !== text) { setText(r.text); toast(r.ai ? t('Reescrito com IA.') : t('Texto revisto.'), { action: { label: t('Anular'), run: () => setText(was) } }); } else toast(t('Não há nada a melhorar.')); } catch (e) { toast((e as Error).message); } setHelping(false); };
   const ready = !busy && (text.trim() || media.length || lines.length || (poll?.length ?? 0) > 1 || event || quote), move = (i: number, d: number) => setItems((l) => { const o = [...l], [x] = o.splice(i, 1); o.splice(i + d, 0, x!); return o; }), pending = publish.isPending || save.isPending, looks = items.filter((i) => i.m?.kind !== 'ficheiro' && i.m?.kind !== 'audio');
-  const title = edit ? t('Editar publicação') : group ? t('Publicar em {name}', { name: group.name }) : words ? t('Vídeo curto') : t('Criar publicação');
+  const title = edit ? t('Editar publicação') : group ? t('Publicar em {name}', { name: group.name }) : daily ? t('Pergunta do dia') : words ? t('Vídeo curto') : t('Criar publicação');
   return (
     <Dialog title={title} onClose={() => void close()}>
       <form onSubmit={(e: FormEvent) => { e.preventDefault(); void go(); }} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); if (!edit) void add([...e.dataTransfer.files]); }} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length && !edit) { e.preventDefault(); void add(f); } }} {...stylex.props(s.form, over && s.over)}>
         <div {...stylex.props(s.who)}><Avatar who={me} size={52} /><div {...stylex.props(s.name)}>{me.name}{!group && !base?.group && <Select compact label={t('Quem pode ver')} value={audience} onChange={setAudience} options={AUDIENCES.filter((a) => a !== 'subscritores').map((a) => [a, t(AUDIENCE[a][0])] as const)} />}</div></div>
-        <Write ref={field} label={t('Texto da publicação')} placeholder={quote ? t('O que dizes sobre isto?') : options ? t('Faz a tua pergunta') : words ? t('Legenda do vídeo (opcional)') : t('Em que estás a pensar?')} autoFocus={!words} value={text} maxLength={MAX} onChange={setText} style={s.text} />
+        {daily && <div {...stylex.props(s.quote)}><Text kind="strong">{t(daily)}</Text></div>}
+        <Write ref={field} label={t('Texto da publicação')} placeholder={daily ? t('A tua resposta') : quote ? t('O que dizes sobre isto?') : options ? t('Faz a tua pergunta') : words ? t('Legenda do vídeo (opcional)') : t('Em que estás a pensar?')} autoFocus={!words} value={text} maxLength={MAX} onChange={setText} style={s.text} />
         {quote && <div {...stylex.props(s.quote)}><Text kind="strong">{quote.author.name}</Text><Text>{quote.text || quote.words?.lines.join(' ')}</Text></div>}
         {items.length > 0 && <div ref={tiltRail} {...stylex.props(s.strip)}>{looks.map((it) => { const i = items.indexOf(it); return (
           <div key={it.key} {...stylex.props(s.item)}>{!it.m ? <Stack><span style={{ padding: '66px 18px 0' }}><Progress value={it.part} label={t('A enviar {name}', { name: it.name })} /></span></Stack> : it.m.kind === 'video' ? <Still m={it.m} /> : <Photo id={it.m.id} alt={it.m.alt} filter={it.m.filter} />}
@@ -145,7 +147,7 @@ export function Composer({ start, group, quote, draft: old, edit, text: first, e
           <Menu label={t('Ajuda para escrever')} icon={helping ? Sparkles : WandSparkles} items={() => [{ label: t('Melhorar o texto'), icon: WandSparkles, run: () => void improve('melhorar') }, { label: t('Traduzir para inglês'), icon: Sparkles, run: () => void improve('traduzir') }, ...TEXTS.map(([n, v]) => ({ label: t(n), note: t('Modelo'), icon: LayoutTemplate, run: () => { setText(text ? `${text}\n\n${t(v)}` : t(v)); field.current?.focus(); } }))]} /></>}
           <IconButton label={t('Mais opções')} icon={Settings2} aria-expanded={more} onClick={() => setMore(!more)} />
           <span {...stylex.props(s.grow)} />{text.length > MAX - 300 && <span {...stylex.props(s.left)}>{MAX - text.length}</span>}
-          {!edit && (text.trim() || media.length > 0) && <IconButton label={t('Guardar rascunho')} icon={Save} disabled={busy || pending} onClick={() => void go(true)} />}
+          {!edit && (text.trim() || media.length > 0) && <IconButton label={t('Guardar rascunho')} icon={Save} style={hideOnPhone} disabled={busy || pending} onClick={() => void go(true)} />}
           <Button type="submit" variant="primary" progress={busy ? items.reduce((n, i) => n + (i.m ? 1 : i.part), 0) / items.length : pending ? true : null} disabled={!ready || pending || setPost.isPending}>{busy ? t('A enviar…') : pending ? t('A publicar…') : edit ? t('Guardar') : at ? t('Agendar') : t('Publicar')}</Button>
         </div>
       </form>

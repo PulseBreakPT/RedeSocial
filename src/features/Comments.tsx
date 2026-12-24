@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { CornerDownRight, EyeOff, Flag, Heart, ImagePlus, Mic, PenLine, Pin, SendHorizontal, Square, Trash2, UserRoundX, X } from 'lucide-react';
+import { EyeOff, Flag, Heart, ImagePlus, Mic, PenLine, Pin, SendHorizontal, Square, Trash2, UserRoundX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Comment, MediaUse, Post } from '../../core/types';
 import { fire, useDo, useGet, useMe } from '../api/queries';
@@ -25,7 +25,10 @@ const s = stylex.create({
   bubble: { width: 'fit-content', maxWidth: '100%', paddingBlock: 8, paddingInline: 13, borderRadius: 14, backgroundColor: c.hover, fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }, faint: { opacity: 0.6 },
   name: { fontSize: 13, fontWeight: 700 }, meta: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 14px', paddingInline: 13, color: c.muted, fontSize: 13 },
   small: { display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: { default: 28, '@media (pointer: coarse)': 36 }, fontWeight: 650, color: { default: c.muted, ':hover': c.ink } }, on: { color: { default: c.like, ':hover': c.like } },
-  replies: { display: 'grid', gap: 12, marginTop: 10, paddingLeft: { default: 14, [bp.phone]: 4 } }, media: { width: 'min(320px, 100%)', marginTop: 6, borderRadius: 12, overflow: 'hidden' }, thumb: { position: 'relative', width: 96, height: 96, borderRadius: 12, overflow: 'hidden' }, drop: { position: 'absolute', top: 4, right: 4, width: 28, height: 28, backgroundColor: { default: '#1f1b1cd9', ':hover': '#1f1b1c' }, color: '#ffffff' },
+  // O fio que sai da cara de quem comentou e curva até cada resposta.
+  side: { flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }, stem: { flexGrow: 1, width: 2, marginTop: 4, backgroundColor: c.edge },
+  branch: { position: 'relative', paddingTop: 12, paddingLeft: 46, '::before': { content: '""', position: 'absolute', left: 17, top: 0, width: 23, height: 27, borderWidth: 0, borderLeftWidth: 2, borderBottomWidth: 2, borderStyle: 'solid', borderColor: c.edge, borderBottomLeftRadius: 12 } }, goes: { '::after': { content: '""', position: 'absolute', left: 17, top: 0, bottom: 0, width: 2, backgroundColor: c.edge } },
+  media: { width: 'min(320px, 100%)', marginTop: 6, borderRadius: 12, overflow: 'hidden' }, thumb: { position: 'relative', width: 96, height: 96, borderRadius: 12, overflow: 'hidden' }, drop: { position: 'absolute', top: 4, right: 4, width: 28, height: 28, backgroundColor: { default: '#1f1b1cd9', ':hover': '#1f1b1c' }, color: '#ffffff' },
   form: { display: 'flex', alignItems: 'end', gap: 4 }, input: { borderRadius: 22, minHeight: 44, backgroundColor: c.inset, borderColor: { default: 'transparent', ':hover': c.field, ':focus-visible': c.link }, paddingBlock: 10 }, formAvatar: { marginRight: 6, alignSelf: 'start' },
 });
 
@@ -37,9 +40,11 @@ function One({ item, post, onReply }: { item: Comment; post: Post; onReply: (to:
   useEffect(() => setMine(undefined), [item.mine, item.likes]);
   const like = () => { setMine({ on: !on, likes: likes + (on ? -1 : 1) }); fire('react', { id: item.id, ...(!on && { kind: 'gosto' as const }) }); }, own = item.author.id === me.id, shown = all ? item.replies : item.replies.slice(0, 2);
   if (!show) return <div {...stylex.props(s.comment)}><Button small variant="text" icon={EyeOff} onClick={() => setShow(true)}>{t('Comentário escondido. Mostrar')}</Button></div>;
+  const rest = item.replies.length - shown.length;
   return (
+    <div>
     <div {...stylex.props(s.comment)}>
-      <Go to={`/perfil/${item.author.handle}`} aria-hidden tabIndex={-1} style={s.face}><Avatar who={item.author} size={item.parent ? 28 : 36} /></Go>
+      <span {...stylex.props(s.side)}><Go to={`/perfil/${item.author.handle}`} aria-hidden tabIndex={-1} style={s.face}><Avatar who={item.author} size={item.parent ? 28 : 36} /></Go>{shown.length > 0 && <span {...stylex.props(s.stem)} />}</span>
       <div {...stylex.props(s.body)}>
         {editing !== undefined ? (
           <form onSubmit={(e) => { e.preventDefault(); edit.mutate({ id: item.id, text: editing }); }} {...stylex.props(s.form)}><Write label={t('Editar comentário')} value={editing} onChange={setEditing} onSend={() => edit.mutate({ id: item.id, text: editing })} style={s.input} autoFocus /><Button small type="submit" variant="primary" disabled={!editing.trim()}>{t('Guardar')}</Button><IconButton label={t('Cancelar')} icon={X} onClick={() => setEditing(undefined)} /></form>
@@ -55,8 +60,10 @@ function One({ item, post, onReply }: { item: Comment; post: Post; onReply: (to:
         )}
         {item.media && <Media m={item.media} />}
         <div {...stylex.props(s.meta)}><span>{ago(item.at)}{item.edited && ` · ${t('editado')}`}</span><button type="button" aria-pressed={on} onClick={like} {...stylex.props(s.small, on && s.on)}><LiquidHeart on={on} size={15} />{likes || t('Gosto')}</button>{post.canComment && <button type="button" onClick={() => onReply(item)} {...stylex.props(s.small)}>{t('Responder')}</button>}{item.pinned && <span {...stylex.props(s.small)}><Icon as={Pin} size={13} />{t('Fixado')}</span>}</div>
-        {item.replies.length > 0 && <div {...stylex.props(s.replies)}>{shown.map((r) => <One key={r.id} item={r} post={post} onReply={onReply} />)}{item.replies.length > shown.length && <button type="button" onClick={() => setAll(true)} {...stylex.props(s.small)}><Icon as={CornerDownRight} size={15} />{t('Ver mais {n}', { n: plural(item.replies.length - shown.length, 'resposta', 'respostas') })}</button>}</div>}
       </div>
+    </div>
+    {shown.map((r, i) => <div key={r.id} {...stylex.props(s.branch, (i < shown.length - 1 || rest > 0) && s.goes)}><One item={r} post={post} onReply={onReply} /></div>)}
+    {rest > 0 && <div {...stylex.props(s.branch)}><button type="button" onClick={() => setAll(true)} {...stylex.props(s.small)}>{t('Ver mais {n}', { n: plural(rest, 'resposta', 'respostas') })}</button></div>}
     </div>
   );
 }

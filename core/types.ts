@@ -20,8 +20,10 @@ export interface UserRow {
   photo?: string; cover?: string; tone: number; kind: AccountKind; verified: boolean; role: Role; at: number; seen: number; birth: string;
   status: 'ativa' | 'desativada' | 'suspensa'; until?: number; settings: Settings; pinned: string[]; noAds?: number; demo?: boolean;
   place?: { lat: number; lng: number; at: number; label?: string };
+  /** Frase curta por cima da cara, só para amigos e só durante um dia. */
+  note?: { text: string; at: number };
 }
-export type EdgeKind = 'amigo' | 'pedido' | 'segue' | 'bloqueia' | 'silencia' | 'restringe' | 'proximo' | 'favorito' | 'aviso';
+export type EdgeKind = 'amigo' | 'pedido' | 'segue' | 'bloqueia' | 'silencia' | 'restringe' | 'proximo' | 'favorito' | 'aviso' | 'aceno';
 export interface EdgeRow { id: string; kind: EdgeKind; from: string; to: string; at: number }
 export interface ListRow { id: string; user: string; name: string; people: string[]; at: number }
 
@@ -39,7 +41,7 @@ export interface Words { lines: string[]; tone: number; style: 'corte' | 'subida
 
 export interface PostRow {
   id: string; author: string; at: number; created: number; text: string; audience: Audience; status: 'publicado' | 'agendado' | 'rascunho' | 'arquivado' | 'pendente' | 'removido';
-  group?: string; media: MediaUse[]; poll?: Poll; link?: LinkCard; event?: string; question?: boolean; place?: string; words?: Words; music?: string;
+  group?: string; media: MediaUse[]; poll?: Poll; link?: LinkCard; event?: string; question?: boolean; /** Resposta à pergunta que toda a gente recebeu nesse dia. */ daily?: { day: string; text: string }; place?: string; words?: Words; music?: string;
   short?: boolean; tagged: string[]; co: string[]; coAsked: string[]; quote?: string; repost?: string; edits: { at: number; text: string }[];
   comments: Quem | 'mencionados'; hideCounts?: boolean; ai?: boolean; partner?: string; price?: number; sensitive?: boolean; pinned?: boolean; lang?: string; reason?: string; views: number;
 }
@@ -73,7 +75,7 @@ export interface ChatMemberRow {
 export type MessageKind = 'texto' | 'voz' | 'sistema' | 'chamada' | 'local' | 'autocolante' | 'sondagem' | 'publicacao' | 'cifrada';
 export interface MessageRow {
   id: string; chat: string; from: string; at: number; kind: MessageKind; text: string; media: MediaUse[]; reply?: string; forwarded?: boolean; edited?: number; deleted?: boolean;
-  poll?: Poll; place?: { lat: number; lng: number; label?: string; live?: number }; post?: string; story?: string; until?: number; once?: boolean; opened: string[]; hiddenFor: string[]; starred: string[];
+  poll?: Poll; place?: { lat: number; lng: number; label?: string; live?: number }; post?: string; story?: string; note?: string; until?: number; once?: boolean; opened: string[]; hiddenFor: string[]; starred: string[];
   call?: { room: string; video: boolean; secs: number; state: 'perdida' | 'recusada' | 'feita' }; due?: number;
 }
 
@@ -97,7 +99,7 @@ export interface NoticeRow {
 export type NoticeKind =
   | 'gosto' | 'comentario' | 'resposta' | 'gostoComentario' | 'mencao' | 'marcado' | 'republicou' | 'citou' | 'coautor' | 'amizade' | 'aceite' | 'seguidor'
   | 'grupoConvite' | 'grupoPedido' | 'grupoAceite' | 'grupoPublicou' | 'grupoPendente' | 'evento' | 'lembrete' | 'historia' | 'direto' | 'chamada'
-  | 'subscricao' | 'gorjeta' | 'compra' | 'encomenda' | 'moderacao' | 'recurso' | 'nota' | 'tutela' | 'memoria' | 'resumo' | 'nivel' | 'publicou' | 'aniversario' | 'parabens';
+  | 'subscricao' | 'gorjeta' | 'compra' | 'encomenda' | 'moderacao' | 'recurso' | 'nota' | 'tutela' | 'memoria' | 'resumo' | 'nivel' | 'publicou' | 'aniversario' | 'parabens' | 'aceno';
 export interface WishRow { id: string; to: string; from: string; year: number; text: string; at: number }
 export interface Birthday { person: Person; /** MM-DD, sem ano. */ date: string; days: number; wished: boolean }
 export interface Wall { open: boolean; today: boolean; wishes: { id: string; person: Person; text: string; at: number; canDelete: boolean }[] }
@@ -123,7 +125,7 @@ export interface PayoutRow { id: string; user: string; cents: number; to: string
 export type Friendship = 'eu' | 'amigo' | 'recebido' | 'enviado' | 'nenhum';
 export interface Person {
   id: string; handle: string; name: string; photo?: string; tone: number; online: boolean; lastSeen?: number; verified: boolean; kind: AccountKind; work?: string; city?: string; bio: string;
-  friendship: Friendship; following: boolean; followsMe: boolean; close: boolean; mutual?: number; hasStory?: boolean;
+  friendship: Friendship; following: boolean; followsMe: boolean; close: boolean; mutual?: number; hasStory?: boolean; note?: { text: string; at: number };
 }
 export interface Me extends Person {
   settings: Settings; role: Role; birth: string; age: number; minor: boolean; guard?: 'falta' | 'pedido' | 'ativa'; limit: number; usedToday: number; blockedNow?: string; noAds: boolean; balance: number; streak: number;
@@ -138,7 +140,7 @@ export interface Comment { id: string; author: Person; text: string; media?: Med
 export interface Post {
   id: string; author: Person; co: Person[]; at: number; edited: boolean; text: string; audience: Audience; status: PostRow['status']; group?: { id: string; name: string };
   media: (MediaUse & { people?: { person: Person; x: number; y: number }[] })[]; poll?: { options: { id: string; label: string; votes: number }[]; mine: string[]; until?: number; multi: boolean; total: number; closed: boolean };
-  link?: LinkCard; event?: EventView; question: boolean; place?: string; words?: Words; music?: string; short: boolean; quote?: Post | null; repostOf?: Post | null; reposts: number; reposted: boolean;
+  link?: LinkCard; event?: EventView; question: boolean; daily?: { day: string; text: string }; place?: string; words?: Words; music?: string; short: boolean; quote?: Post | null; repostOf?: Post | null; reposts: number; reposted: boolean;
   counts: Partial<Record<Reaction, number>>; likes: number | null; mine?: Reaction; friendsWho: Person[]; saved: boolean; commentCount: number; top: Comment[]; canComment: boolean; ai: boolean; partner?: string;
   price?: number; locked: false | 'preco' | 'subscricao'; sensitive: boolean; pinned: boolean; views: number; why: string[]; ad?: { id: string; why: string }; note?: { id: string; text: string; source: string }; canModerate: boolean; coAsked: boolean; lang?: string; reason?: string;
 }
@@ -147,7 +149,7 @@ export interface Reel { author: Person; stories: Story[]; seen: boolean; close: 
 export type Delivery = 'agendada' | 'enviada' | 'entregue' | 'lida';
 export interface Message {
   id: string; from: Person; mine: boolean; at: number; kind: MessageKind; text: string; media: MediaUse[]; status: Delivery; readBy: string[]; edited: boolean; deleted: boolean; forwarded: boolean; starred: boolean; pinned: boolean;
-  reply?: { id: string; name: string; text: string }; reactions: { kind: Reaction; n: number; mine: boolean }[]; poll?: Post['poll']; place?: MessageRow['place']; post?: Post | null; story?: { id: string; text: string } | null; until?: number; once?: 'fechada' | 'aberta'; call?: MessageRow['call']; system?: string;
+  reply?: { id: string; name: string; text: string }; reactions: { kind: Reaction; n: number; mine: boolean }[]; poll?: Post['poll']; place?: MessageRow['place']; post?: Post | null; story?: { id: string; text: string } | null; note?: string; until?: number; once?: 'fechada' | 'aberta'; call?: MessageRow['call']; system?: string;
 }
 export interface Chat {
   id: string; kind: ChatKind; name: string; about?: string; people: Person[]; isGroup: boolean; group?: string; photo?: string; tone: number; last?: Message; unread: number; mentioned: boolean; typing?: Person; muted: boolean; pinned: boolean; archived: boolean; locked: boolean; request: boolean;
@@ -168,6 +170,6 @@ export interface Page<T> { items: T[]; next?: string }
 export type Topic = 'me' | 'posts' | 'people' | 'chats' | 'notices' | 'groups' | 'reels' | 'events' | 'rooms' | 'market' | 'wallet' | 'mod' | 'search';
 export type Live =
   | { t: 'mudou'; topics: Topic[]; id?: string }
-  | { t: 'novo'; post: string } | { t: 'escreve'; chat: string; who: string } | { t: 'mensagem'; chat: string; from: string; text: string; name: string; quiet: boolean }
+  | { t: 'novo'; post: string; who: Pick<Person, 'id' | 'name' | 'tone' | 'photo'> } | { t: 'escreve'; chat: string; who: string } | { t: 'mensagem'; chat: string; from: string; text: string; name: string; quiet: boolean }
   | { t: 'aviso'; notice: string; text: string; href: string } | { t: 'toca'; room: string } | { t: 'parou'; room: string } | { t: 'sinal'; room: string; from: string; to: string; data: unknown }
   | { t: 'sala'; room: string; line?: { name: string; text: string; gift?: number }; heart?: number } | { t: 'saiu' };

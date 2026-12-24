@@ -1,5 +1,6 @@
 import { chats } from './chats';
 import type { Ctx, Op } from './ctx';
+import { convivio } from './convivio';
 import { discover } from './discover';
 import { groups } from './groups';
 import { mod } from './mod';
@@ -12,7 +13,7 @@ import { rooms } from './rooms';
 import { Fault } from './schema';
 import { stories } from './stories';
 
-export const ops = { ...people, ...posts, ...stories, ...chats, ...groups, ...rooms, ...mod, ...money, ...discover, ...notices, ...birthdays };
+export const ops = { ...people, ...posts, ...stories, ...chats, ...groups, ...rooms, ...mod, ...money, ...discover, ...notices, ...birthdays, ...convivio };
 export type Ops = typeof ops;
 export type OpName = keyof Ops;
 export type In<K extends OpName> = Parameters<Ops[K]['run']>[1];

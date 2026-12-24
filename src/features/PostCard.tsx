@@ -211,8 +211,10 @@ export const PostCard = memo(function PostCard({ post: outer, full }: { post: Po
           </div>
           <span {...stylex.props(s.end)}><Menu label={t('Mais opções')} items={menu} /></span>
         </header>
-        {(p.question || p.ai) && <div {...stylex.props(s.tags)}>{p.question && <Tag>{t('Pergunta')}</Tag>}{p.ai && <Tag icon={Sparkles}>{t('Feito com IA')}</Tag>}</div>}
-        <div onDoubleClick={(e) => { if (p.status !== 'publicado' || !matchMedia('(hover: none)').matches || (e.target as HTMLElement).closest('a, button, input, textarea, video')) return; setLoved(loved + 1); navigator.vibrate?.(8); if (!p.mine) reactTo(p, 'gosto'); }} {...stylex.props(s.body)}>{loved > 0 && <span key={loved} aria-hidden {...stylex.props(s.burst)}><Icon as={Heart} size={96} filled /></span>}<PostBody post={p} full={full} auto={me.settings.autoplay} />
+        <div onDoubleClick={(e) => { if (p.status !== 'publicado' || !matchMedia('(hover: none)').matches || (e.target as HTMLElement).closest('a, button, input, textarea, video')) return; setLoved(loved + 1); navigator.vibrate?.(8); if (!p.mine) reactTo(p, 'gosto'); }} {...stylex.props(s.body)}>{loved > 0 && <span key={loved} aria-hidden {...stylex.props(s.burst)}><Icon as={Heart} size={96} filled /></span>}
+          {p.daily && <div {...stylex.props(s.tags)}><Text as="span" kind="small">{t('Pergunta do dia')}: {t(p.daily.text)}</Text></div>}
+          {(p.question || p.ai) && <div {...stylex.props(s.tags)}>{p.question && <Tag>{t('Pergunta')}</Tag>}{p.ai && <Tag icon={Sparkles}>{t('Feito com IA')}</Tag>}</div>}
+          <PostBody post={p} full={full} auto={me.settings.autoplay} />
         {p.coAsked && <div {...stylex.props(s.note)}><Text kind="strong">{t('{name} convidou-te para assinar esta publicação', { name: firstName(p.author.name) })}</Text><Line gap={8}><Button small variant="primary" onClick={() => co.mutate({ id: p.id, on: true })}>{t('Aceitar')}</Button><Button small onClick={() => co.mutate({ id: p.id, on: false })}>{t('Recusar')}</Button></Line></div>}
         <div {...stylex.props(s.bar)}>
           {p.status === 'publicado' && <>

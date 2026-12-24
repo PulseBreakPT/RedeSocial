@@ -1,0 +1,35 @@
+// O que junta pessoas fora do feed: a pergunta que todos recebem no mesmo dia, quem vive na mesma terra e um aceno.
+import { askOf } from './ask';
+import { active, ban, blocked, changed, edgeId, friends, limit, minor, need, notify, person, read, user, write } from './ctx';
+import { eventView, seesEvent } from './groups';
+import { mutuals } from './people';
+import { listed } from './posts';
+import { id, none, obj, opt, text } from './schema';
+import { fold, HOUR } from './text';
+
+/** Compara localidades sem ligar a acentos nem a maiúsculas. */
+const same = (a: string | undefined, b: string) => !!a && fold(a).trim() === b;
+
+export const convivio = {
+  getDaily: read('posts', none, (x) => {
+    const ask = askOf(x.now), posts = x.db.posts.all().filter((p) => p.daily?.day === ask.day && listed(x, p)), who = [...new Set(posts.map((p) => p.author))].filter((u) => u !== x.me).sort((a, b) => Number(friends(x, x.me, b)) - Number(friends(x, x.me, a)));
+    return { ...ask, count: who.length, people: who.slice(0, 3).map((u) => person(x, u)), mine: posts.some((p) => p.author === x.me) };
+  }),
+  /** Pessoas e encontros de uma terra. Só usa a localidade que cada um escreveu no perfil. */
+  getNear: read('people', obj({ city: opt(text(60)) }), (x, i) => {
+    const city = i.city || x.db.users.get(x.me)?.city || '', key = fold(city).trim(), seen = x.db.users.all().filter((u) => u.id !== x.me && u.city && active(x, u) && !blocked(x, x.me, u.id) && !minor(x, u)), all = new Map<string, { name: string; n: number }>();
+    for (const u of seen) { const k = fold(u.city!).trim(), o = all.get(k); all.set(k, { name: o?.name ?? u.city!, n: (o?.n ?? 0) + 1 }); }
+    return {
+      city: all.get(key)?.name ?? city, places: [...all.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'pt')).slice(0, 12).map((p) => p.name),
+      people: key ? seen.filter((u) => same(u.city, key)).map((u) => ({ ...person(x, u), mutual: mutuals(x, u.id).length })).sort((a, b) => Number(a.friendship === 'amigo') - Number(b.friendship === 'amigo') || b.mutual - a.mutual).slice(0, 20) : [],
+      events: key ? x.db.events.all().filter((e) => !e.cancelled && (e.until ?? e.at + 3 * HOUR) >= x.now && seesEvent(x, e) && (fold(e.place).includes(key) || same(x.db.users.get(e.host)?.city, key))).sort((a, b) => a.at - b.at).slice(0, 6).map((e) => eventView(x, e)) : [],
+    };
+  }),
+  /** Um olá sem palavras, entre amigos. Só se repete quando a outra pessoa responde ou passa meio dia. */
+  wave: write('people', obj({ who: id }), (x, i) => {
+    const u = user(x, i.who); if (!friends(x, x.me, u.id)) ban('Só podes acenar a amigos.'); limit(x, 'aceno', 40);
+    const mine = x.db.edges.get(edgeId('aceno', x.me, u.id)), theirs = x.db.edges.get(edgeId('aceno', u.id, x.me)); if (mine && mine.at > x.now - 12 * HOUR && !(theirs && theirs.at > mine.at)) ban('Já acenaste. Espera que te respondam.');
+    x.db.edges.put({ id: edgeId('aceno', x.me, u.id), kind: 'aceno', from: x.me, to: u.id, at: x.now });
+    notify(x, u.id, 'aceno', { href: `/perfil/${need(x.db.users.get(x.me)).handle}`, key: x.me }); changed(x, [u.id], 'notices');
+  }),
+};

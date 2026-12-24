@@ -91,7 +91,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
           </div>
           {above}
           {tabs && (<div {...stylex.props(s.tabRow)}>
-            <TabRow label={t('Vistas de {title}', { title })} cut={!!tabEnd}>
+            <TabRow now={tab} label={t('Vistas de {title}', { title })} cut={!!tabEnd}>
               {tabs.map((t) => {
                 const current = t.id === tab;
                 return (
@@ -113,8 +113,10 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
 /** Botão que no telemóvel mostra só o ícone; o nome continua lá para quem ouve. */
 export const tight = stylex.create({ on: { fontSize: { default: 14, [bp.phone]: 0 }, gap: { default: 8, [bp.phone]: 0 }, paddingInline: { default: 16, [bp.phone]: 12 } } }).on;
 const sheetInk = stylex.create({ on: { color: { default: 'light-dark(#1f1b1c, #f7f4f4)', ':hover': 'light-dark(#1f1b1c, #f7f4f4)' } } });
-function TabRow({ label, cut, children }: { label: string; cut: boolean; children: ReactNode }) {
+function TabRow({ label, cut, now, children }: { label: string; cut: boolean; now: string | undefined; children: ReactNode }) {
   const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]');
+  // Quando não cabem todos, o escolhido fica ao centro, longe da margem que esbate.
+  useEffect(() => { const el = box.current, on = el?.querySelector<HTMLElement>('[aria-pressed=true]'); if (el && on && el.scrollWidth > el.clientWidth) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2; }, [box, now]);
   return <div ref={box} role="group" aria-label={label} {...stylex.props(s.tabs, cut && s.tabsCut)}><span ref={pill} aria-hidden {...stylex.props(on.pill)} />{children}</div>;
 }
 function TabButton({ current, onClick, children }: { current: boolean; onClick: () => void; children: ReactNode }) {

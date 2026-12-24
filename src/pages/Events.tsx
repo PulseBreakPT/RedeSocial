@@ -1,10 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
-import { CalendarDays, CalendarPlus, Clock, Download, Globe, MapPin, Pencil, Radio, Share2, UserPlus, X } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Clock, Coffee, Download, Globe, MapPin, Pencil, Radio, Share2, UserPlus, X } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { EventView } from '../../core/types';
 import { useDo, useGet } from '../api/queries';
 import { openEventForm } from '../features/event-form';
+import { openPlan } from '../features/Plan';
 import { inDays } from '../features/birthdays';
 import { Aside, Cards, PersonCard, With } from '../features/people';
 import { pickPeople } from '../features/pick';
@@ -17,7 +18,7 @@ import { absolute, download, fullDate, plural } from '../lib/util';
 import { deckTheme } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Empty, Go, Heading, Icon, Segments } from '../ui/controls';
+import { Avatar, Button, Card, Empty, Go, Heading, Icon, IconButton, Segments } from '../ui/controls';
 import { Line, Menu, Pad, Tag, Text } from '../ui/kit';
 import { Rich } from '../ui/Rich';
 import { RowsSkeleton } from '../ui/Skeleton';
@@ -42,7 +43,7 @@ export function EventList({ when, group }: { when?: 'futuros' | 'meus' | 'passad
   const { data } = useGet('getEvents', { ...(when && { when }), ...(group && { group }) }), next = data?.[0] && !data[0].cancelled && !over(data[0]) ? data[0] : undefined, rest = next ? data!.slice(1) : data;
   return <Card>{!data ? <RowsSkeleton /> : data.length ? <>{next && <Next e={next} />}{!!rest?.length && <><div {...stylex.props(s.gap)} /><Cards wide>{rest.map((e) => <EventCard key={e.id} e={e} />)}</Cards></>}</> : <Empty icon={CalendarDays} title={when === 'passados' ? t('Nada para trás') : t('Nada marcado')}>{t('Quando alguém marcar um encontro, aparece aqui.')}</Empty>}</Card>;
 }
-export default function Events() { const [tab, setTab] = useState<'futuros' | 'meus' | 'passados'>('futuros'), navigate = useNavigate(); return <Page title={t('Eventos')} sub={t('Encontros dos teus amigos e comunidades')} actions={<Button variant="primary" icon={CalendarPlus} onClick={() => openEventForm({ done: (id) => void navigate(`/eventos/${id}`) })}>{t('Criar evento')}</Button>} tabs={[{ id: 'futuros', label: t('Próximos'), icon: CalendarDays }, { id: 'meus', label: t('Os meus') }, { id: 'passados', label: t('Passados') }]} tab={tab} onTab={setTab}><Columns side={<Aside />}><EventList when={tab} /></Columns></Page>; }
+export default function Events() { const [tab, setTab] = useState<'futuros' | 'meus' | 'passados'>('futuros'), navigate = useNavigate(); return <Page title={t('Eventos')} sub={t('Encontros dos teus amigos e comunidades')} actions={<><IconButton label={t('Criar evento com todos os pormenores')} icon={CalendarPlus} onClick={() => openEventForm({ done: (id) => void navigate(`/eventos/${id}`) })} /><Button variant="primary" icon={Coffee} onClick={openPlan}>{t('Combinar')}</Button></>} tabs={[{ id: 'futuros', label: t('Próximos'), icon: CalendarDays }, { id: 'meus', label: t('Os meus') }, { id: 'passados', label: t('Passados') }]} tab={tab} onTab={setTab}><Columns side={<Aside />}><EventList when={tab} /></Columns></Page>; }
 const ics = (e: EventView) => { const z = (n: number) => new Date(n).toISOString().replace(/[-:]|\.\d{3}/g, ''), x = (k: string) => k.replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'); return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Largo//PT', 'BEGIN:VEVENT', `UID:${e.id}@largo`, `DTSTAMP:${z(Date.now())}`, `DTSTART:${z(e.at)}`, `DTEND:${z(e.until ?? e.at + 2 * 36e5)}`, `SUMMARY:${x(e.name)}`, `LOCATION:${x(e.place || e.url || '')}`, `DESCRIPTION:${x(e.about)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); };
 export function EventPage() {
   const id = useParams().id!, { data: e, error } = useGet('getEvent', { id }), invite = useDo('inviteToEvent', { ok: t('Convites enviados.') }), cancel = useDo('cancelEvent', { also: ['posts'] });

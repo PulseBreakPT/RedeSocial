@@ -181,6 +181,8 @@ export const people = {
     x.db.users.patch(x.me, { place: { lat: Math.round(i.lat * 100) / 100, lng: Math.round(i.lng * 100) / 100, at: x.now, ...(i.label && { label: i.label }) } });
     changed(x, [x.me, ...friendIds(x, x.me)], 'people', 'me');
   }),
+  /** Uma frase por cima da cara durante um dia. Vazia, apaga a que lá estiver. */
+  setNote: write('people', obj({ text: text(60) }), (x, i) => { limit(x, 'nota', 30); x.db.users.patch(x.me, { note: i.text ? { text: i.text, at: x.now } : undefined }); changed(x, [x.me, ...friendIds(x, x.me)], 'people', 'me', 'chats'); }),
   stopPlace: write('people', none, (x) => { x.db.users.patch(x.me, { place: undefined }); changed(x, [x.me, ...friendIds(x, x.me)], 'people', 'me'); }, true),
   getMap: read('people', none, (x) => [x.me, ...friendIds(x, x.me)].map((f) => x.db.users.get(f)!).filter((u) => u?.place && u.place.at > x.now - DAY && (u.id === x.me || u.settings.mapa === 'amigos' || (u.settings.mapa === 'proximos' && has(x, 'proximo', u.id, x.me)))).map((u) => ({ person: person(x, u), ...u.place! }))),
 
