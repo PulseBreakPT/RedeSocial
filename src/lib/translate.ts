@@ -1,10 +1,15 @@
-// Traduz no próprio aparelho quando o navegador sabe; senão pede ao servidor, se houver IA ligada.
+// Traduz no próprio aparelho quando o navegador sabe, e o texto não sai daqui. Se não souber, pede ajuda ao servidor.
 import { rpc } from '../api/backend';
-import { LANGS, lang, t } from './i18n';
-type Maker = { create(o: { sourceLanguage: string; targetLanguage: string }): Promise<{ translate(x: string): Promise<string> }> };
-type Finder = { create(): Promise<{ detect(x: string): Promise<{ detectedLanguage: string }[]> }> };
-const own = globalThis as unknown as { Translator?: Maker; LanguageDetector?: Finder };
-export async function translate(text: string): Promise<string> {
-  if (own.Translator && own.LanguageDetector) try { const from = (await (await own.LanguageDetector.create()).detect(text))[0]?.detectedLanguage; if (from?.startsWith(lang)) return t('Já está em {lang}.', { lang: LANGS[lang][0] }); if (from) return await (await own.Translator.create({ sourceLanguage: from, targetLanguage: lang })).translate(text); } catch { /* sem este par de línguas no aparelho */ }
-  return (await rpc('assist', { do: 'traduzir', text, lang })).text;
+import { t } from './i18n';
+
+interface Pair { sourceLanguage: string; targetLanguage: string }
+interface Local { Translator?: { availability(o: Pair): Promise<string>; create(o: Pair): Promise<{ translate(x: string): Promise<string> }> }; LanguageDetector?: { create(): Promise<{ detect(x: string): Promise<{ detectedLanguage: string; confidence: number }[]> }> } }
+const local = () => globalThis as unknown as Local;
+export const lang = () => document.documentElement.lang.slice(0, 2) || 'pt';
+export async function translate(text: string, to = lang(), from?: string): Promise<string> {
+  const w = local(); let source = from;
+  if (w.LanguageDetector) try { const [best] = await (await w.LanguageDetector.create()).detect(text); if (best && best.confidence > 0.5) source = best.detectedLanguage.slice(0, 2); } catch { /* segue com a língua que se sabia */ }
+  if (source === to) throw new Error(t('Já está na tua língua.'));
+  if (w.Translator && source) try { const pair = { sourceLanguage: source, targetLanguage: to }; if (await w.Translator.availability(pair) !== 'unavailable') return await (await w.Translator.create(pair)).translate(text); } catch { /* tenta-se no servidor */ }
+  return (await rpc('assist', { do: 'traduzir', text, lang: to })).text;
 }

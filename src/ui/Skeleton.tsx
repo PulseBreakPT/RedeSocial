@@ -7,12 +7,12 @@ import { useHandoff } from './motion';
 
 const pulse = stylex.keyframes({ '50%': { opacity: 0.45 } });
 const s = stylex.create({
-  bone: { display: 'block', borderRadius: 7, backgroundColor: c.edge, animationName: pulse, animationDuration: '1.6s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
+  bone: { display: 'block', borderRadius: 8, backgroundColor: c.edge, animationName: pulse, animationDuration: '1.6s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
   box: (w: string, h: number) => ({ width: w, height: h }),
   round: { borderRadius: '50%', flexShrink: 0 },
   post: { display: 'grid', gap: 18, padding: 24 },
   row: { display: 'flex', alignItems: 'center', gap: 12 },
-  lines: { display: 'grid', gap: 9, flexGrow: 1 },
+  lines: { display: 'grid', gap: 8, flexGrow: 1 },
   list: { display: 'grid', gap: 20, paddingBlock: 20, paddingInline: 24 },
 });
 

@@ -15,7 +15,7 @@ import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
 import { dragRow } from './Customise';
 
-const s = stylex.create({ row: { minHeight: 62 }, text: { flexGrow: 1, minWidth: 0, fontSize: 15, lineHeight: 1.35 }, line: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 }, sub: { display: 'flex', alignItems: 'center', gap: 5, color: c.muted, fontSize: 13 } });
+const s = stylex.create({ row: { minHeight: 60 }, text: { flexGrow: 1, minWidth: 0, fontSize: 15, lineHeight: 1.35 }, line: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 }, sub: { display: 'flex', alignItems: 'center', gap: 4, color: c.muted, fontSize: 13 } });
 const name = (p: Post) => clip((p.repostOf ? t('Republicaste {name}', { name: p.repostOf.author.name }) : p.text || p.words?.lines.join(' ') || p.poll?.options.map((o) => o.label).join(' · ') || t(p.media.length ? 'Fotografia ou vídeo' : 'Publicação')).replace(/\s+/g, ' '), 90);
 export function Arrange({ onClose }: { onClose: () => void }) {
   const me = useMe(), q = usePages('getPosts', { author: me.id, show: 'tudo' }), all = q.data?.pages.flatMap((p) => p.items), pins = all?.filter((p) => p.pinned) ?? [], base = all?.filter((p) => !p.pinned) ?? [], [mine, setMine] = useState<string[]>([]);
