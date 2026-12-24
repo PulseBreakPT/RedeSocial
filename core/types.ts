@@ -221,5 +221,5 @@ export type Topic = 'me' | 'posts' | 'people' | 'chats' | 'notices' | 'groups' |
 export type Live =
   | { t: 'mudou'; topics: Topic[]; id?: string }
   | { t: 'novo'; post: string; who: Pick<Person, 'id' | 'name' | 'tone' | 'photo'> } | { t: 'escreve'; chat: string; who: string } | { t: 'mensagem'; chat: string; from: string; text: string; name: string; quiet: boolean }
-  | { t: 'aviso'; notice: string; text: string; href: string } | { t: 'toca'; room: string } | { t: 'parou'; room: string } | { t: 'sinal'; room: string; from: string; to: string; data: unknown }
+  | { t: 'aviso'; notice: string; who: string; what: string; name?: string; href: string } | { t: 'toca'; room: string } | { t: 'parou'; room: string } | { t: 'sinal'; room: string; from: string; to: string; data: unknown }
   | { t: 'sala'; room: string; line?: { name: string; text: string; gift?: number }; heart?: number; emoji?: { who: string; e: string } } | { t: 'saiu' };

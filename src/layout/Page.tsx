@@ -36,7 +36,7 @@ const s = stylex.create({
   trail: { display: 'flex', flexWrap: 'wrap', marginBottom: 4 }, crumb: { display: 'flex', alignItems: 'center', gap: 6, paddingRight: 6, color: c.muted, fontSize: 14 }, crumbLink: { fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' }, color: { default: c.muted, ':hover': c.ink } },
   h1: { fontSize: { default: 'clamp(29px, 2vw + 21px, 48px)', [bp.short]: 28 }, fontWeight: 750, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
   sub: { marginTop: { default: 6, [bp.phone]: 4 }, color: c.muted, fontSize: { default: 15, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
-  quiet: { color: c.faint, display: 'inline-block' }, actions: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: 8 },
+  quiet: { color: c.faint, display: 'inline-block' }, actions: { display: 'flex', flexShrink: 0, flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 8 },
   tabs: { position: 'relative', flexGrow: 1, display: 'flex', gap: 2, marginTop: { default: 18, [bp.phone]: 12, [bp.short]: 8 }, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none' },
   tabsCut: { minWidth: 0, marginRight: 0, paddingRight: 0, maskImage: 'linear-gradient(90deg, #000 calc(100% - 28px), transparent)' },
   tab: {

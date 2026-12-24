@@ -139,7 +139,7 @@ export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string
   const name = row.who.length ? x.db.users.get(from)?.name ?? '' : '', text = `${name} ${NOTICE_TEXT[kind]}${o.name ? ` (${o.name})` : ''}`.trim();
   x.env.emit([to], { t: 'mudou', topics: ['notices'] });
   if (!old && !quiet(x, u.settings)) {
-    x.env.emit([to], { t: 'aviso', notice: row.id, text, href: o.href });
+    x.env.emit([to], { t: 'aviso', notice: row.id, who: name, what: NOTICE_TEXT[kind], ...(o.name && { name: o.name }), href: o.href });
     x.env.push(to, { title: text, text: o.text ?? '', href: o.href, tag: key, group: NOTICE_GROUP[kind] });
   }
 }
