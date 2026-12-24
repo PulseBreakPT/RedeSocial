@@ -2,7 +2,7 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { Hash, Megaphone } from 'lucide-react';
-import { useId, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref, type TextareaHTMLAttributes } from 'react';
+import { useId, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref, type TextareaHTMLAttributes } from 'react';
 import { useGetIf } from '../api/queries';
 import { t } from '../lib/i18n';
 import { bp, c } from '../theme/tokens.stylex';
@@ -16,13 +16,15 @@ const s = stylex.create({
 export interface WriteRef { focus(): void; insert(text: string): void }
 type Props = { label: string; value: string; onChange: (v: string) => void; onSend?: () => void; up?: boolean; /** Sugere @todos. */ all?: boolean | undefined; style?: StyleXStyles; ref?: Ref<WriteRef> } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange' | 'value' | 'style'>;
 export function Write({ label, value, onChange, onSend, up, all, style, ref, onKeyDown, ...rest }: Props) {
-  const el = useRef<HTMLTextAreaElement>(null), id = useId(), [at, setAt] = useState(0), [pick, setPick] = useState(0), [off, setOff] = useState('');
-  useImperativeHandle(ref, () => ({ focus: () => el.current?.focus(), insert: (x) => { const e = el.current!, a = e.selectionStart, b = e.selectionEnd; onChange(value.slice(0, a) + x + value.slice(b)); requestAnimationFrame(() => { e.focus(); e.setSelectionRange(a + x.length, a + x.length); }); } }));
+  const el = useRef<HTMLTextAreaElement>(null), id = useId(), [at, setAt] = useState(0), [pick, setPick] = useState(0), [off, setOff] = useState(''), caret = useRef<number>(undefined);
+  // O cursor vai para o sítio certo antes de o ecrã pintar: quem escreve depressa não o apanha a meio.
+  useLayoutEffect(() => { const to = caret.current; if (to === undefined) return; caret.current = undefined; el.current?.focus(); el.current?.setSelectionRange(to, to); }, [value]);
+  useImperativeHandle(ref, () => ({ focus: () => el.current?.focus(), insert: (x) => { const e = el.current!, a = e.selectionStart, b = e.selectionEnd; caret.current = a + x.length; onChange(value.slice(0, a) + x + value.slice(b)); } }));
   const word = /(?:^|\s)([@#])([\p{L}\p{N}_.]{1,30})$/u.exec(value.slice(0, at)), kind = word?.[1] === '@' ? 'pessoa' : 'etiqueta', open = !!word && off !== word[0];
   const { data } = useGetIf(open, 'suggest', { kind, q: word?.[2] ?? '' });
   const shout = all && open && kind === 'pessoa' && 'todos'.startsWith(word[2]!.toLowerCase()) ? [{ key: 'todos', who: undefined, text: t('Toda a gente') }] : [];
   const items = !open ? [] : !data ? shout : kind === 'pessoa' ? [...shout, ...data.people.slice(0, 6).map((p) => ({ key: p.handle, who: p, text: p.name }))] : data.tags.slice(0, 6).map((x) => ({ key: x as string, who: undefined, text: `#${x}` }));
-  const take = (key: string) => { const start = at - word![2]!.length, next = `${value.slice(0, start)}${key} ${value.slice(at)}`; onChange(next); setAt(start + key.length + 1); setPick(0); requestAnimationFrame(() => { el.current?.focus(); el.current?.setSelectionRange(start + key.length + 1, start + key.length + 1); }); };
+  const take = (key: string) => { const start = at - word![2]!.length, next = `${value.slice(0, start)}${key} ${value.slice(at)}`; caret.current = start + key.length + 1; onChange(next); setAt(caret.current); setPick(0); };
   const key = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (items.length) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setPick((k) => (k + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length); return; } if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); take(items[pick]!.key); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOff(word![0]); return; } }
     if (onSend && e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); return; } onKeyDown?.(e);

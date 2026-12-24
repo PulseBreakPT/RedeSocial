@@ -14,12 +14,13 @@ import { still } from '../ui/motion';
 import { Words } from './Words';
 
 type Corner = [x: 0 | 1, y: 0 | 1];
-const corner = store<Corner>([1, 1]), W = 184, H = 290, GAP = 16;
+const corner = store<Corner>([1, 1]), GAP = 16;
 const s = stylex.create({
-  box: { position: 'fixed', zIndex: 8, left: 0, top: 0, width: W, height: H, overflow: 'hidden', borderRadius: 18, backgroundColor: '#131112', color: '#ffffff', boxShadow: '0 0 0 1px #ffffff26, 0 18px 50px #131112a6', touchAction: 'none', cursor: { default: 'grab', ':active': 'grabbing' }, outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: '#9db5ff' },
+  box: { position: 'fixed', zIndex: 8, left: 0, top: 0, width: { default: 184, [bp.phone]: 138 }, height: { default: 290, [bp.phone]: 218 }, overflow: 'hidden', borderRadius: 18, backgroundColor: '#131112', color: '#ffffff', boxShadow: '0 0 0 1px #ffffff26, 0 18px 50px #131112a6', touchAction: 'none', cursor: { default: 'grab', ':active': 'grabbing' }, outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: '#9db5ff' },
   at: (x: number, y: number) => ({ translate: `${x}px ${y}px` }), glide: { transitionProperty: 'translate', transitionDuration: '320ms', transitionTimingFunction: 'cubic-bezier(.3,1.25,.45,1)' }, fill: { width: '100%', height: '100%', pointerEvents: 'none' },
   bar: { position: 'absolute', insetInline: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 4 }, top: { top: 0, backgroundImage: 'linear-gradient(#131112b3, transparent)' }, bottom: { bottom: 0, backgroundImage: 'linear-gradient(transparent, #131112cc)' }, tool: { width: { default: 38, [bp.phone]: 42 }, height: { default: 38, [bp.phone]: 42 }, color: '#ffffff', backgroundColor: { default: 'transparent', ':hover': '#ffffff33' } },
 });
+const PHONE = bp.phone.replace('@media ', '');
 export function Mini() {
   const show = mini.use(), muted = useMuted(), navigate = useNavigate(), { pathname } = useLocation(), [playing, setPlaying] = useState(true), [size, setSize] = useState([innerWidth, innerHeight] as const), [cx, cy] = corner.use(), [drag, setDrag] = useState<{ x: number; y: number }>(), from = useRef<{ x: number; y: number; px: number; py: number }>(null), box = useRef<HTMLDivElement>(null);
   useTrack(show?.sound || show?.m ? undefined : show?.music, playing);
@@ -27,7 +28,7 @@ export function Mini() {
   useEffect(() => setPlaying(true), [show?.id]);
   // Dentro dos Vídeos já há um ecrã inteiro deles.
   if (!show || pathname.startsWith('/videos')) return null;
-  const compact = matchMedia('(max-width: 1000px)').matches, low = compact ? 86 : GAP, x = cx ? size[0] - W - GAP : GAP + (compact ? 0 : document.querySelector('aside')?.offsetWidth ?? 0), y = cy ? size[1] - H - low : 76, at = drag ?? { x, y };
+  const compact = size[0] <= 1000, [W, H] = matchMedia(PHONE).matches ? [138, 218] : [184, 290], low = compact ? 86 : GAP, x = cx ? size[0] - W - GAP : GAP + (compact ? 0 : document.querySelector('aside')?.offsetWidth ?? 0), y = cy ? size[1] - H - low : 76, at = drag ?? { x, y };
   const down = (e: PointerEvent) => { if (e.button || (e.target as HTMLElement).closest('button')) return; box.current!.setPointerCapture(e.pointerId); from.current = { x, y, px: e.clientX, py: e.clientY }; };
   const move = (e: PointerEvent) => { const f = from.current; if (f) setDrag({ x: Math.max(4, Math.min(size[0] - W - 4, f.x + e.clientX - f.px)), y: Math.max(4, Math.min(size[1] - H - 4, f.y + e.clientY - f.py)) }); };
   const up = () => { if (!from.current) return; from.current = null; if (drag) corner.set([drag.x + W / 2 > size[0] / 2 ? 1 : 0, drag.y + H / 2 > size[1] / 2 ? 1 : 0]); setDrag(undefined); };
