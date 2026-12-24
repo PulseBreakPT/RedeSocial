@@ -4,9 +4,10 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { deckTheme } from '../theme/themes';
-import { bp, c, font } from '../theme/tokens.stylex';
+import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
 import { Icon } from '../ui/controls';
+import { useGlide } from '../ui/motion';
 
 const PAD = { default: 40, [bp.phone]: 16 } as const;
 const curve = { content: '""', position: 'absolute', bottom: 0, width: 10, height: 10 } as const;
@@ -24,10 +25,10 @@ const s = stylex.create({
   h1: { fontSize: { default: 40, [bp.compact]: 34, [bp.phone]: 28 }, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-.035em', overflowWrap: 'break-word' },
   sub: { marginTop: 6, color: c.muted, fontSize: { default: 15, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
   actions: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: 8 },
-  tabs: { display: 'flex', gap: 2, marginTop: 18, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none' },
+  tabs: { position: 'relative', display: 'flex', gap: 2, marginTop: 18, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none' },
   tab: {
     position: 'relative', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 9, minHeight: 46, paddingInline: { default: 16, [bp.phone]: 13 },
-    borderRadius: '12px 12px 0 0', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap',
+    borderRadius: '12px 12px 0 0', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', transitionProperty: 'color', transitionDuration: '180ms',
     color: { default: c.muted, ':hover': '#ffffff' }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: -4,
   },
@@ -41,8 +42,10 @@ const s = stylex.create({
 });
 // O separador atual pertence à folha de baixo: herda a cor dela e curva para dentro nos dois lados.
 const on = stylex.create({
-  tab: {
-    zIndex: 1, backgroundColor: c.wash, color: { default: c.ink, ':hover': c.ink }, fontWeight: 700,
+  tab: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, fontWeight: 700 },
+  pill: {
+    position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: '12px 12px 0 0', backgroundColor: c.wash,
+    transitionProperty: 'translate, width', transitionDuration: '320ms', transitionTimingFunction: ease.out,
     '::before': { ...curve, right: '100%', backgroundImage: `radial-gradient(circle at 0 0, transparent 9.5px, ${c.wash} 10px)` },
     '::after': { ...curve, left: '100%', backgroundImage: `radial-gradient(circle at 100% 0, transparent 9.5px, ${c.wash} 10px)` },
   },
@@ -74,7 +77,7 @@ export function Page<T extends string = string>({ title, sub, lead, actions, abo
           </div>
           {above}
           {tabs && (
-            <div role="group" aria-label={t('Vistas de {title}', { title })} {...stylex.props(s.tabs)}>
+            <TabRow label={t('Vistas de {title}', { title })}>
               {tabs.map((t) => {
                 const current = t.id === tab;
                 return (
@@ -84,7 +87,7 @@ export function Page<T extends string = string>({ title, sub, lead, actions, abo
                   </TabButton>
                 );
               })}
-            </div>
+            </TabRow>
           )}
         </div>
       </header>
@@ -94,6 +97,10 @@ export function Page<T extends string = string>({ title, sub, lead, actions, abo
 }
 
 const sheetInk = stylex.create({ on: { color: { default: 'light-dark(#1f1b1c, #f7f4f4)', ':hover': 'light-dark(#1f1b1c, #f7f4f4)' } } });
+function TabRow({ label, children }: { label: string; children: ReactNode }) {
+  const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]');
+  return <div ref={box} role="group" aria-label={label} {...stylex.props(s.tabs)}><span ref={pill} aria-hidden {...stylex.props(on.pill)} />{children}</div>;
+}
 function TabButton({ current, onClick, children }: { current: boolean; onClick: () => void; children: ReactNode }) {
   return <button type="button" aria-pressed={current} onClick={onClick} {...stylex.props(s.tab, current && on.tab, current && sheetInk.on)}>{children}</button>;
 }

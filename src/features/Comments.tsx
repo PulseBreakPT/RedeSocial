@@ -12,6 +12,7 @@ import { Avatar, Button, Go, Icon, IconButton } from '../ui/controls';
 import { Chips, Line, Menu, Tag, Text } from '../ui/kit';
 import { Audio, Photo, Video } from '../ui/media';
 import { Rich } from '../ui/Rich';
+import { LiquidHeart } from '../ui/LiquidHeart';
 import { toast } from '../ui/toast';
 import { Write, type WriteRef } from '../ui/Write';
 import { openReactors, Verified } from './PostCard';
@@ -53,7 +54,7 @@ function One({ item, post, onReply }: { item: Comment; post: Post; onReply: (to:
             ]} /></div>
         )}
         {item.media && <Media m={item.media} />}
-        <div {...stylex.props(s.meta)}><span>{ago(item.at)}{item.edited && ` · ${t('editado')}`}</span><button type="button" aria-pressed={on} onClick={like} {...stylex.props(s.small, on && s.on)}><Icon as={Heart} size={15} filled={on} />{likes || t('Gosto')}</button>{post.canComment && <button type="button" onClick={() => onReply(item)} {...stylex.props(s.small)}>{t('Responder')}</button>}{item.pinned && <span {...stylex.props(s.small)}><Icon as={Pin} size={13} />{t('Fixado')}</span>}</div>
+        <div {...stylex.props(s.meta)}><span>{ago(item.at)}{item.edited && ` · ${t('editado')}`}</span><button type="button" aria-pressed={on} onClick={like} {...stylex.props(s.small, on && s.on)}><LiquidHeart on={on} size={15} />{likes || t('Gosto')}</button>{post.canComment && <button type="button" onClick={() => onReply(item)} {...stylex.props(s.small)}>{t('Responder')}</button>}{item.pinned && <span {...stylex.props(s.small)}><Icon as={Pin} size={13} />{t('Fixado')}</span>}</div>
         {item.replies.length > 0 && <div {...stylex.props(s.replies)}>{shown.map((r) => <One key={r.id} item={r} post={post} onReply={onReply} />)}{item.replies.length > shown.length && <button type="button" onClick={() => setAll(true)} {...stylex.props(s.small)}><Icon as={CornerDownRight} size={15} />{t('Ver mais {n}', { n: plural(item.replies.length - shown.length, 'resposta', 'respostas') })}</button>}</div>}
       </div>
     </div>

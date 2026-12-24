@@ -12,6 +12,8 @@ import { useOpenChats } from '../features/dock-state';
 import { t } from '../lib/i18n';
 import { isDark, setPrefs, usePrefs } from '../lib/prefs';
 import { firstName } from '../lib/util';
+import { prefetch } from '../routes';
+import { useGlide } from '../ui/motion';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { flushOutbox } from '../lib/outbox';
@@ -49,16 +51,17 @@ const s = stylex.create({
   brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20 },
   mark: { width: 36, height: 36 },
   word: { fontFamily: font.big, fontWeight: 800, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },
-  nav: { flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 16, paddingInline: 12, paddingTop: 6 },
+  nav: { position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 16, paddingInline: 12, paddingTop: 6 },
   group: { display: 'grid', gap: 2 },
   label: { paddingInline: 12, paddingBottom: 4, fontSize: 12, fontWeight: 550, color: c.muted },
   link: {
-    display: 'flex', alignItems: 'center', gap: 12, minHeight: 42, paddingInline: 12, borderRadius: 10, fontSize: 15, fontWeight: 500,
+    position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 42, paddingInline: 12, borderRadius: 10, fontSize: 15, fontWeight: 500,
     color: { default: c.muted, ':hover': '#ffffff' }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
     transitionProperty: 'background-color, color', transitionDuration: '150ms',
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: -2,
   },
-  linkOn: { backgroundColor: c.deck2, color: '#ffffff', fontWeight: 650, boxShadow: 'inset 0 0 0 1px #ffffff14' },
+  linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: '#ffffff', fontWeight: 650 },
+  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 10, backgroundColor: c.deck2, boxShadow: 'inset 0 0 0 1px #ffffff14', transitionProperty: 'translate, width', transitionDuration: '320ms', transitionTimingFunction: ease.spring },
   linkText: { flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   pill: { minWidth: 24, paddingBlock: 2, paddingInline: 7, borderRadius: 20, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, textAlign: 'center' },
   lit: { color: c.link },
@@ -70,15 +73,16 @@ const s = stylex.create({
   barIn: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', maxWidth: 1480, minHeight: 64, marginInline: 'auto', paddingInline: { default: 40, [bp.phone]: 12 } },
   home: { display: { default: 'none', [bp.compact]: 'flex' }, alignItems: 'center', gap: 10 },
   search: {
-    display: { default: 'flex', [bp.phone]: 'none' }, alignItems: 'center', gap: 10, width: 'clamp(210px, 34vw, 440px)', minHeight: 42, paddingInline: 13, borderRadius: 10,
-    borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, backgroundColor: c.inset, color: c.muted, fontSize: 14,
-    outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: 2,
+    display: 'flex', alignItems: 'center', gap: 10, width: { default: 'clamp(210px, 24vw, 290px)', [bp.phone]: 44 }, minHeight: 42, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 13, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'width, flex-grow, background-color, border-color', transitionDuration: '300ms', transitionTimingFunction: ease.out, borderRadius: 10,
+    borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field, [bp.phone]: 'transparent' }, backgroundColor: { default: c.inset, [bp.phone]: 'transparent' }, color: c.muted, fontSize: 14,
   },
-  searchText: { flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left' },
+  searchOpen: { width: { default: 'clamp(300px, 46vw, 560px)', [bp.phone]: 44 }, flexGrow: { default: 0, [bp.phone]: 1 }, marginLeft: 0, borderColor: c.link, backgroundColor: c.inset, boxShadow: `0 0 0 1px ${c.link}` },
+  searchAway: { visibility: 'hidden' },
+  searchInput: { flexGrow: 1, width: 0, minHeight: 40, padding: 0, borderWidth: 0, outline: 'none', backgroundColor: 'transparent', color: c.ink, fontSize: { default: 14, [bp.phone]: 16 }, '::placeholder': { color: c.muted, opacity: 1 } },
+  toolsAway: { display: { default: 'flex', [bp.phone]: 'none' } },
   kbd: { display: { default: 'inline', [bp.medium]: 'none' }, paddingBlock: 2, paddingInline: 6, borderRadius: 5, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, fontFamily: font.body, fontSize: 12 },
   tools: { display: 'flex', alignItems: 'center', gap: { default: 4, [bp.phone]: 0 } },
   badge: { display: 'inline-flex', alignItems: 'center', minHeight: 30, paddingInline: 11, borderRadius: 20, backgroundColor: c.deck2, color: c.muted, fontSize: 12, fontWeight: 650, whiteSpace: 'nowrap' },
-  phoneOnly: { display: { default: 'none', [bp.phone]: 'grid' } },
   me: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, marginLeft: 6, paddingBlock: 3, paddingInline: '4px 10px', borderRadius: 10, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff' },
   meName: { display: { default: 'inline', [bp.medium]: 'none' }, fontSize: 14, fontWeight: 650 },
   tabs: {
@@ -109,7 +113,7 @@ const Mark = () => (
 function NavLink({ to, icon, label, count = 0, lead }: { to: string; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode }) {
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
   return (
-    <Go to={to} aria-current={current ? 'page' : undefined} style={[s.link, current && s.linkOn]}>
+    <Go data-nav to={to} aria-current={current ? 'page' : undefined} style={[s.link, current && s.linkOn]}>
       {icon ? <Icon as={icon} style={current && s.lit} /> : lead}<span {...stylex.props(s.linkText)}>{label}</span>
       {count > 0 && <span {...stylex.props(s.pill)}><span aria-hidden>{count > 99 ? '99+' : count}</span><span hidden> {t('por ver')}</span></span>}
     </Go>
@@ -121,10 +125,27 @@ export function useCounts() {
   return { messages: chats?.reduce((n, x) => n + (x.muted || x.archived ? 0 : x.unread), 0) ?? 0, notices: notices?.filter((n) => !n.read).length ?? 0, requests: people?.filter((p) => p.friendship === 'recebido').length ?? 0 };
 }
 
+const find = () => document.querySelector<HTMLInputElement>('main [role=search] input, #pesquisa-topo')?.focus();
+/** Pesquisa da barra de cima: estreita em repouso (só a lupa no telemóvel), abre ao receber o foco. */
+function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean) => void; away: boolean }) {
+  const [text, setText] = useState(''), navigate = useNavigate(), q = text.trim();
+  return (
+    <form role="search" inert={away} onSubmit={(e) => { e.preventDefault(); setText(''); (document.activeElement as HTMLElement).blur(); void navigate(q ? `/pesquisa?q=${encodeURIComponent(q)}` : '/pesquisa'); }} style={{ display: 'contents' }}>
+      <label {...stylex.props(s.search, open && s.searchOpen, away && s.searchAway)}>
+        <Icon as={Search} size={19} />
+        <input id="pesquisa-topo" type="search" enterKeyHint="search" aria-label={t('Pesquisar ou perguntar')} placeholder={t('Pesquisar ou perguntar')} maxLength={80} value={text} onChange={(e) => setText(e.target.value)} onFocus={() => { onOpen(true); prefetch('/pesquisa'); }} onBlur={() => onOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); }} {...stylex.props(s.searchInput)} />
+        {!open && <kbd {...stylex.props(s.kbd)}>Ctrl K</kbd>}
+      </label>
+    </form>
+  );
+}
+
 function SideNav({ onSignOut }: { onSignOut: () => void }) {
   const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), dark = isDark(usePrefs()), joinedGroups = groups?.filter((g) => g.joined).slice(0, 12) ?? [];
+  const { box, pill } = useGlide<HTMLElement>('[data-nav][aria-current]');
   return (
-    <nav aria-label={t('Navegação principal')} {...stylex.props(s.nav)}>
+    <nav ref={box} aria-label={t('Navegação principal')} {...stylex.props(s.nav)}>
+      <span ref={pill} aria-hidden {...stylex.props(s.glide)} />
       <div {...stylex.props(s.group)}>
         <NavLink to="/" icon={House} label={t('Início')} />
         <NavLink to="/videos" icon={Clapperboard} label={t('Vídeos')} />
@@ -207,7 +228,7 @@ function Workspace() {
   // Atalho "Publicar" do ícone da aplicação, e o que outra aplicação partilha para aqui.
   useEffect(() => { const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
-  const [menu, setMenu] = useState(false), composer = useComposer(), note = useToast(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use();
+  const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), note = useToast(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use();
   const messages = pathname.startsWith('/mensagens'), fixed = messages || pathname.startsWith('/videos') || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname);
   const dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want));
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
@@ -215,9 +236,9 @@ function Workspace() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]'), k = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); void navigate('/pesquisa'); }
+      if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); find(); }
       if (typing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
-      if (k === 'n') { e.preventDefault(); openComposer(); } if (k === '/') { e.preventDefault(); void navigate('/pesquisa'); } if (k === 'm') void navigate('/mensagens'); if (k === '?') void navigate('/definicoes/acessibilidade');
+      if (k === 'n') { e.preventDefault(); openComposer(); } if (k === '/') { e.preventDefault(); find(); } if (k === 'm') void navigate('/mensagens'); if (k === '?') void navigate('/definicoes/acessibilidade');
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -238,10 +259,9 @@ function Workspace() {
         <div {...stylex.props(deckTheme, s.bar)}>
           <div {...stylex.props(s.barIn)}>
             <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark /></Go>
-            <Go to="/pesquisa" style={s.search}><Icon as={Search} size={19} /><span {...stylex.props(s.searchText)}>{t('Pesquisar ou perguntar')}</span><kbd {...stylex.props(s.kbd)}>Ctrl K</kbd></Go>
-            <div {...stylex.props(s.tools)}>
+            <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
+            <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span title={t('Demonstração: as pessoas são fictícias e tudo fica guardado só neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
-              <Go to="/pesquisa" aria-label={t('Pesquisar')} style={[iconLink, s.phoneOnly]}><Icon as={Search} size={21} /></Go>
               <Go to="/notificacoes" aria-label={t('Notificações ({n} por ver)', { n: count.notices })} title={t('Notificações')} style={iconLink}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
               <Account onSignOut={signOut} />
             </div>

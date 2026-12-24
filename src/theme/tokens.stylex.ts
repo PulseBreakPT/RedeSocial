@@ -51,4 +51,4 @@ export const font = stylex.defineConsts({
   figures: '"Barlow Condensed", "Arial Narrow", sans-serif',
 });
 
-export const ease = stylex.defineConsts({ out: 'cubic-bezier(.2,.8,.2,1)' });
+export const ease = stylex.defineConsts({ out: 'cubic-bezier(.2,.8,.2,1)', spring: 'cubic-bezier(.3,1.25,.45,1)' });

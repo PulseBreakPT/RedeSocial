@@ -15,6 +15,7 @@ import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Figure, Go, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
+import { LiquidHeart } from '../ui/LiquidHeart';
 import { Line, Menu, Row, Stack, Tag, Text, type Items } from '../ui/kit';
 import { Gallery } from '../ui/media';
 import { show } from '../ui/modal';
@@ -26,7 +27,8 @@ import { openShare } from './ShareDialog';
 import { Words } from './Words';
 
 const pop = stylex.keyframes({ '0%': { transform: 'scale(.6)' }, '55%': { transform: 'scale(1.28)' }, '100%': { transform: 'scale(1)' } });
-const up = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(8px)' } });
+const up = stylex.keyframes({ from: { opacity: 0, transform: 'scale(.7) translateY(8px)' } });
+const throb = stylex.keyframes({ '0%': { scale: '1' }, '35%': { scale: '.88' }, '75%': { scale: '1.2' }, '100%': { scale: '1' } });
 const PAD = { default: 24, [bp.phone]: 16 } as const;
 const focus = { outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link } as const;
 const s = stylex.create({
@@ -55,8 +57,8 @@ const s = stylex.create({
   countButton: { display: 'inline-flex', alignItems: 'center', gap: 6, color: c.muted, textDecorationLine: { default: 'none', ':hover': 'underline' }, minHeight: 28, ...focus, outlineOffset: 2 }, heart: { color: c.like }, kinds: { display: 'inline-flex', gap: 3, color: c.like },
   bar: { position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(5, auto)', gap: { default: 4, [bp.phone]: 0 }, marginInline: { default: 16, [bp.phone]: 6 }, paddingBlock: 5, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
   act: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: { default: 8, [bp.phone]: 5 }, width: '100%', minHeight: 44, borderRadius: 10, fontSize: { default: 14, [bp.phone]: 13 }, fontWeight: 600, color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'background-color, color', transitionDuration: '150ms', ...focus, outlineOffset: -2, touchAction: 'manipulation', WebkitTouchCallout: 'none', userSelect: 'none' },
-  loved: { color: { default: c.like, ':hover': c.like }, fontWeight: 750 }, kept: { color: { default: c.saved, ':hover': c.saved }, fontWeight: 750 }, spread: { color: { default: c.link, ':hover': c.link }, fontWeight: 750 }, pop: { animationName: pop, animationDuration: '320ms' }, long: { display: { default: 'inline', [bp.phone]: 'none' } },
-  picker: { position: 'absolute', zIndex: 4, left: 0, bottom: 'calc(100% - 2px)', display: 'flex', gap: 2, padding: 5, borderRadius: 30, backgroundColor: c.paper, boxShadow: c.float, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, animationName: up, animationDuration: '140ms' },
+  loved: { color: { default: c.like, ':hover': c.like }, fontWeight: 750 }, kept: { color: { default: c.saved, ':hover': c.saved }, fontWeight: 750 }, spread: { color: { default: c.link, ':hover': c.link }, fontWeight: 750 }, pop: { animationName: pop, animationDuration: '320ms' }, throb: { animationName: throb, animationDuration: '620ms' }, long: { display: { default: 'inline', [bp.phone]: 'none' } },
+  picker: { position: 'absolute', zIndex: 4, left: 0, bottom: 'calc(100% - 2px)', display: 'flex', gap: 2, padding: 5, borderRadius: 30, backgroundColor: c.paper, boxShadow: c.float, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, animationName: up, animationDuration: '180ms', transformOrigin: '28px 100%' },
   react: { display: 'grid', placeItems: 'center', width: { default: 44, [bp.phone]: 46 }, height: 44, borderRadius: '50%', color: { default: c.second, ':hover': c.like }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'scale', transitionDuration: '120ms', scale: { default: null, ':hover': 1.14 }, ...focus, outlineOffset: -2 }, reactOn: { color: c.like },
 });
 
@@ -160,7 +162,7 @@ export function ReactButton({ post, look, bare }: { post: Post; look?: stylex.St
       <button type="button" aria-pressed={!!post.mine} aria-label={bare ? t(label) : undefined} aria-haspopup="true" {...stylex.props(look ?? s.act, !!post.mine && s.loved)}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') { clearTimeout(hold.current); hold.current = setTimeout(() => setOpen(true), 550); } }} onPointerDown={(e) => { long.current = false; if (e.pointerType !== 'mouse') hold.current = setTimeout(() => { long.current = true; setOpen(true); navigator.vibrate?.(12); }, 380); }} onPointerUp={(e) => { if (e.pointerType !== 'mouse') clearTimeout(hold.current); }} onPointerCancel={() => clearTimeout(hold.current)} onContextMenu={(e) => { if (long.current) e.preventDefault(); }}
         onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); } }} onClick={() => { clearTimeout(hold.current); if (!long.current) give(post.mine ? undefined : 'gosto'); }}>
-        <span key={post.mine ?? ''} {...stylex.props(beat && !!post.mine && s.pop)}><Icon as={icon} size={bare ? 28 : 19} filled={post.mine === 'gosto'} /></span>{!bare && t(label)}
+        {!post.mine || post.mine === 'gosto' ? <span key="gosto" {...stylex.props(beat && !!post.mine && s.throb)}><LiquidHeart on={!!post.mine} size={bare ? 28 : 19} /></span> : <span key={post.mine} {...stylex.props(beat && s.pop)}><Icon as={icon} size={bare ? 28 : 19} /></span>}{!bare && t(label)}
       </button>
     </span>
   );

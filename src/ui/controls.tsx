@@ -9,15 +9,17 @@ import { initials } from '../lib/util';
 import type { Person } from '../../core/types';
 import { t } from '../lib/i18n';
 import { useMediaUrl } from './media-url';
+import { magnet, useGlide } from './motion';
 
 const TOUCH = '@media (pointer: coarse)';
 
+const sweep = stylex.keyframes({ from: { transform: 'translateX(-100%)' }, to: { transform: 'translateX(300%)' } });
 const s = stylex.create({
   btn: {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, maxWidth: '100%',
     paddingBlock: 9, paddingInline: 16, borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', borderRadius: 10,
     fontSize: 14, fontWeight: 650, lineHeight: 1.25, textAlign: 'center', whiteSpace: 'nowrap',
-    transitionProperty: 'background-color, color, border-color, scale', transitionDuration: '150ms', transitionTimingFunction: ease.out,
+    transitionProperty: 'background-color, color, border-color, scale, translate, clip-path', transitionDuration: '150ms, 150ms, 150ms, 150ms, 260ms, 300ms', transitionTimingFunction: ease.out,
     scale: { default: null, ':active:not(:disabled)': 0.97 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2,
   },
@@ -33,6 +35,12 @@ const s = stylex.create({
   danger: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: c.danger, paddingInline: 10 },
   small: { minHeight: { default: 36, [TOUCH]: 44 }, paddingBlock: 6, paddingInline: 13, fontSize: 13 },
   full: { width: '100%' },
+  // O recorte encolhe o botão até ficar uma barra; em repouso é maior do que ele, para não cortar o foco.
+  morph: { position: 'relative', clipPath: 'inset(-6px round 14px)' },
+  bar: { clipPath: 'inset(calc(50% - 5px) 0px round 5px)', color: { default: 'transparent', ':disabled': 'transparent' }, backgroundColor: { default: c.edge, ':hover': c.edge, ':disabled': c.edge }, cursor: 'progress' },
+  barFill: { position: 'absolute', inset: 0, backgroundColor: c.solid, transformOrigin: 'left', transitionProperty: 'transform', transitionDuration: '220ms', transitionTimingFunction: ease.out },
+  barAt: (scale: string) => ({ transform: scale }),
+  barSweep: { right: 'auto', width: '34%', animationName: sweep, animationDuration: '1s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
   icon: {
     position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 10, color: c.second,
     backgroundColor: { default: 'transparent', ':hover': c.hover },
@@ -64,13 +72,14 @@ const s = stylex.create({
     '::placeholder': { color: c.faint, opacity: 1 },
   },
   area: { resize: 'vertical', minHeight: 96 },
-  segments: { display: 'flex', gap: 4, padding: 4, borderRadius: 10, backgroundColor: c.hover, overflowX: 'auto', scrollbarWidth: 'none' },
+  segments: { position: 'relative', display: 'flex', gap: 4, padding: 4, borderRadius: 10, backgroundColor: c.hover, overflowX: 'auto', scrollbarWidth: 'none' },
   segment: {
-    flexGrow: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: { default: 38, [TOUCH]: 44 }, paddingInline: 13, borderRadius: 7,
+    position: 'relative', flexGrow: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: { default: 38, [TOUCH]: 44 }, paddingInline: 13, borderRadius: 7,
     fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: { default: c.muted, ':hover': c.ink },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
-  segmentOn: { backgroundColor: c.paper, color: c.ink, boxShadow: '0 1px 3px #1f1b1c26' },
+  segmentOn: { color: c.ink },
+  segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 7, backgroundColor: c.paper, boxShadow: '0 1px 3px #1f1b1c26', transitionProperty: 'translate, width', transitionDuration: '320ms', transitionTimingFunction: ease.spring },
   heading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 16px', minHeight: 32 },
   h2: { fontSize: 18, fontWeight: 750, lineHeight: 1.3, letterSpacing: '-.02em', color: c.ink },
   empty: { display: 'grid', justifyItems: 'center', gap: 6, paddingBlock: 48, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
@@ -109,16 +118,17 @@ export const PAPERS = [papers.t0, papers.t1, papers.t2, papers.t3, papers.t4, pa
 const TONE_NAMES = ['Azul', 'Malva', 'Terracota', 'Areia', 'Salva', 'Petróleo'];
 
 type Variant = 'primary' | 'secondary' | 'text' | 'danger';
-interface Look { variant?: Variant; small?: boolean; full?: boolean; icon?: LucideIcon; /** Só o ícone leva cor. */ tint?: boolean; style?: StyleXStyles; children?: ReactNode }
+interface Look { variant?: Variant; small?: boolean; full?: boolean; icon?: LucideIcon; /** Só o ícone leva cor. */ tint?: boolean; /** Transforma o botão numa barra: 0 a 1, ou `true` sem fim conhecido. `null` em repouso. */ progress?: number | true | null; style?: StyleXStyles; children?: ReactNode }
 
 export function Icon({ as: As, size = 20, filled, style }: { as: LucideIcon; size?: number; filled?: boolean; style?: StyleXStyles | false }) {
   return <As aria-hidden size={size} strokeWidth={1.75} fill={filled ? 'currentColor' : 'none'} {...stylex.props(style)} />;
 }
 
-export function Button({ variant = 'secondary', small, full, icon, tint, style, children, type = 'button', ...rest }: Look & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
+export function Button({ variant = 'secondary', small, full, icon, tint, progress, style, children, type = 'button', ...rest }: Look & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
   return (
-    <button type={type} {...rest} {...stylex.props(s.btn, s[variant], small && s.small, full && s.full, style)}>
+    <button type={type} {...(variant === 'primary' && !full && magnet)} {...rest} {...stylex.props(s.btn, s[variant], small && s.small, full && s.full, progress !== undefined && s.morph, progress != null && s.bar, style)}>
       {icon && <Icon as={icon} size={18} style={tint && s.tint} />}{children}
+      {progress != null && <span role="progressbar" aria-label={t('Progresso')} {...(progress !== true && { 'aria-valuenow': Math.round(progress * 100) })} {...stylex.props(s.barFill, progress === true ? s.barSweep : s.barAt(`scaleX(${progress})`))} />}
     </button>
   );
 }
@@ -130,7 +140,7 @@ export function Go({ to, style, ...rest }: Omit<LinkProps, 'style' | 'to'> & { t
 }
 export function GoButton({ variant = 'secondary', small, full, icon, style, children, to }: Look & { to: string }) {
   return (
-    <Go to={to} style={[s.btn, s[variant], small && s.small, full && s.full, style]}>
+    <Go to={to} {...(variant === 'primary' && !full && magnet)} style={[s.btn, s[variant], small && s.small, full && s.full, style]}>
       {icon && <Icon as={icon} size={18} />}{children}
     </Go>
   );
@@ -182,8 +192,10 @@ export const fieldStyle = s.field;
 export const FACE_TONES = FACES;
 
 export function Segments<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string, LucideIcon?][]; onChange: (v: T) => void }) {
+  const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]');
   return (
-    <div role="group" aria-label={label} {...stylex.props(s.segments)}>
+    <div ref={box} role="group" aria-label={label} {...stylex.props(s.segments)}>
+      <span ref={pill} aria-hidden {...stylex.props(s.segmentPill)} />
       {options.map(([v, text, icon]) => (
         <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} {...stylex.props(s.segment, v === value && s.segmentOn)}>
           {icon && <Icon as={icon} size={16} />}{text}

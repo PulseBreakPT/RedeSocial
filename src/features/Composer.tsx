@@ -18,6 +18,7 @@ import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Menu, Progress, Select, Stack, Switch, Tag, Text, Wrong } from '../ui/kit';
 import { FileRow, Photo, Still } from '../ui/media';
 import { show } from '../ui/modal';
+import { tiltRail } from '../ui/motion';
 import { toast } from '../ui/toast';
 import { Write, type WriteRef } from '../ui/Write';
 import { editMedia } from './MediaEditor';
@@ -93,7 +94,7 @@ export function Composer({ start, group, quote, draft: old, edit, text: first, e
         <div {...stylex.props(s.who)}><Avatar who={me} size={44} /><span {...stylex.props(s.name)}>{me.name}</span>{!group && !base?.group && <Select compact label={t('Quem pode ver')} value={audience} onChange={setAudience} options={AUDIENCES.filter((a) => a !== 'subscritores').map((a) => [a, t(AUDIENCE[a][0])] as const)} />}</div>
         <Write ref={field} label={t('Texto da publicação')} placeholder={quote ? t('O que dizes sobre isto?') : options ? t('Faz a tua pergunta') : words ? t('Legenda do vídeo (opcional)') : t('Em que estás a pensar?')} autoFocus={!words} value={text} maxLength={MAX} onChange={setText} style={s.text} />
         {quote && <div {...stylex.props(s.quote)}><Text kind="strong">{quote.author.name}</Text><Text>{quote.text || quote.words?.lines.join(' ')}</Text></div>}
-        {items.length > 0 && <div {...stylex.props(s.strip)}>{looks.map((it) => { const i = items.indexOf(it); return (
+        {items.length > 0 && <div ref={tiltRail} {...stylex.props(s.strip)}>{looks.map((it) => { const i = items.indexOf(it); return (
           <div key={it.key} {...stylex.props(s.item)}>{!it.m ? <Stack><span style={{ padding: '66px 18px 0' }}><Progress value={it.part} label={t('A enviar {name}', { name: it.name })} /></span></Stack> : it.m.kind === 'video' ? <Still m={it.m} /> : <Photo id={it.m.id} alt={it.m.alt} filter={it.m.filter} />}
             {it.m?.dur && <span {...stylex.props(s.len)}>{span((it.m.to ?? it.m.dur) - (it.m.from ?? 0))}</span>}
             {!edit && <IconButton label={t('Retirar')} icon={X} size={17} style={[s.tool, s.drop]} onClick={() => setItems((l) => l.filter((x) => x !== it))} />}
@@ -144,7 +145,7 @@ export function Composer({ start, group, quote, draft: old, edit, text: first, e
           <IconButton label={t('Mais opções')} icon={Settings2} aria-expanded={more} onClick={() => setMore(!more)} />
           <span {...stylex.props(s.grow)} />{text.length > MAX - 300 && <span {...stylex.props(s.left)}>{MAX - text.length}</span>}
           {!edit && (text.trim() || media.length > 0) && <IconButton label={t('Guardar rascunho')} icon={Save} disabled={busy || pending} onClick={() => void go(true)} />}
-          <Button type="submit" variant="primary" disabled={!ready || pending || setPost.isPending}>{busy ? t('A enviar…') : pending ? t('A publicar…') : edit ? t('Guardar') : at ? t('Agendar') : t('Publicar')}</Button>
+          <Button type="submit" variant="primary" progress={busy ? items.reduce((n, i) => n + (i.m ? 1 : i.part), 0) / items.length : pending ? true : null} disabled={!ready || pending || setPost.isPending}>{busy ? t('A enviar…') : pending ? t('A publicar…') : edit ? t('Guardar') : at ? t('Agendar') : t('Publicar')}</Button>
         </div>
       </form>
     </Dialog>
