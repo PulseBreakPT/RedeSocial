@@ -31,6 +31,8 @@
 .flut input, .flut select, .flut textarea { min-height: 56px; padding-block: 23px 7px; }
 .flut textarea { min-height: 104px; }
 .flut :not(:focus)::placeholder { color: transparent; }
+/* As ações de uma mensagem só aparecem quando o rato está na linha dela. */
+@media (hover: hover) { :hover > [data-junto] { opacity: 1 !important; } }
 @property --volta { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes volta { to { --volta: 360deg; } }
 

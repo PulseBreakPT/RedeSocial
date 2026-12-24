@@ -5,15 +5,15 @@ import type { Birthday } from '../../core/types';
 import { fire, useDo, useGet, useMe } from '../api/queries';
 import { locale, t } from '../lib/i18n';
 import { ago, firstName, plural } from '../lib/util';
-import { c } from '../theme/tokens.stylex';
+import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Go, GoButton, Heading, Icon, IconButton } from '../ui/controls';
 import { Line, Pad, Row, Stack, Text } from '../ui/kit';
 
 const s = stylex.create({
   // Contorno que dá três voltas e para.
-  glow: { borderWidth: 2, borderStyle: 'solid', borderColor: 'transparent', backgroundImage: `linear-gradient(${c.paper}, ${c.paper}), conic-gradient(from var(--volta), ${c.edge} 62%, ${c.link} 84%, ${c.edge})`, backgroundOrigin: 'border-box', backgroundClip: 'padding-box, border-box' as 'padding-box', animationName: 'volta', animationDuration: '2.6s', animationTimingFunction: 'linear', animationIterationCount: 3 },
-  day: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px 14px', padding: 16 }, cake: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 46, height: 46, borderRadius: '50%', backgroundColor: c.soft, color: c.link }, words: { flexGrow: 1, flexBasis: 180 },
+  glow: { marginInline: { default: 24, [bp.phone]: 12 }, marginBottom: 16, borderRadius: 16, borderWidth: 2, borderStyle: 'solid', borderColor: 'transparent', backgroundImage: `linear-gradient(${c.paper}, ${c.paper}), conic-gradient(from var(--volta), ${c.edge} 62%, ${c.link} 84%, ${c.edge})`, backgroundOrigin: 'border-box', backgroundClip: 'padding-box, border-box' as 'padding-box', animationName: 'volta', animationDuration: '2.6s', animationTimingFunction: 'linear', animationIterationCount: 3 },
+  day: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px 14px', paddingBlock: 18, paddingInline: { default: 24, [bp.phone]: 16 }, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule }, cake: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 46, height: 46, borderRadius: '50%', backgroundColor: c.soft, color: c.link }, words: { flexGrow: 1, flexBasis: 180 },
   wall: { display: 'grid', gap: 10 }, wish: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: 12, borderRadius: 12, backgroundColor: c.inset }, text: { flexGrow: 1 },
 });
 /** "12 de abril", a partir de MM-DD. O ano bissexto serve para o 29 de fevereiro existir. */
@@ -22,7 +22,7 @@ export const inDays = (n: number) => (n === 0 ? t('Hoje') : n === 1 ? t('Amanhã
 
 export function WishButton({ b, small }: { b: Birthday; small?: boolean }) {
   const go = useDo('wish', { ok: t('Parabéns enviados.') }), name = firstName(b.person.name);
-  return <Button small={small} variant={b.wished ? 'secondary' : 'primary'} done={b.wished} disabled={b.wished || go.isPending} onClick={async () => { const text = await ask({ title: t('Dar os parabéns a {name}', { name }), text: t('Fica no mural de {name}, que os amigos também veem.', { name }), field: { label: t('Mensagem'), value: t('Parabéns, {name}!', { name }), long: true, max: 500, min: 1 }, yes: t('Enviar') }); if (text) go.mutate({ who: b.person.id, text }); }}>{b.wished ? t('Já deste os parabéns') : t('Dar os parabéns')}</Button>;
+  return <Button small={small} done={b.wished} disabled={b.wished || go.isPending} onClick={async () => { const text = await ask({ title: t('Dar os parabéns a {name}', { name }), text: t('Fica no mural de {name}, que os amigos também veem.', { name }), field: { label: t('Mensagem'), value: t('Parabéns, {name}!', { name }), long: true, max: 500, min: 1 }, yes: t('Enviar') }); if (text) go.mutate({ who: b.person.id, text }); }}>{b.wished ? t('Já deste os parabéns') : t('Dar os parabéns')}</Button>;
 }
 /** No início, só no próprio dia: o teu e o dos teus amigos. */
 export function BirthdayToday() {

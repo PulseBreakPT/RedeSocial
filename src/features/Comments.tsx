@@ -21,7 +21,7 @@ import { openReport } from './Report';
 const PAD = { default: 24, [bp.phone]: 16 } as const;
 const s = stylex.create({
   box: { display: 'grid', gap: 14, paddingInline: PAD, paddingBlock: '14px 18px', borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
-  comment: { display: 'flex', gap: 10 }, body: { flexGrow: 1 }, line: { display: 'flex', alignItems: 'center' },
+  face: { flexShrink: 0, alignSelf: 'start' }, comment: { display: 'flex', gap: 10 }, body: { flexGrow: 1 }, line: { display: 'flex', alignItems: 'center' },
   bubble: { width: 'fit-content', maxWidth: '100%', paddingBlock: 8, paddingInline: 13, borderRadius: 14, backgroundColor: c.hover, fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }, faint: { opacity: 0.6 },
   name: { fontSize: 13, fontWeight: 700 }, meta: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 14px', paddingInline: 13, color: c.muted, fontSize: 13 },
   small: { display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: { default: 28, '@media (pointer: coarse)': 36 }, fontWeight: 650, color: { default: c.muted, ':hover': c.ink } }, on: { color: { default: c.like, ':hover': c.like } },
@@ -39,7 +39,7 @@ function One({ item, post, onReply }: { item: Comment; post: Post; onReply: (to:
   if (!show) return <div {...stylex.props(s.comment)}><Button small variant="text" icon={EyeOff} onClick={() => setShow(true)}>{t('Comentário escondido. Mostrar')}</Button></div>;
   return (
     <div {...stylex.props(s.comment)}>
-      <Go to={`/perfil/${item.author.handle}`} aria-hidden tabIndex={-1}><Avatar who={item.author} size={item.parent ? 28 : 36} /></Go>
+      <Go to={`/perfil/${item.author.handle}`} aria-hidden tabIndex={-1} style={s.face}><Avatar who={item.author} size={item.parent ? 28 : 36} /></Go>
       <div {...stylex.props(s.body)}>
         {editing !== undefined ? (
           <form onSubmit={(e) => { e.preventDefault(); edit.mutate({ id: item.id, text: editing }); }} {...stylex.props(s.form)}><Write label={t('Editar comentário')} value={editing} onChange={setEditing} onSend={() => edit.mutate({ id: item.id, text: editing })} style={s.input} autoFocus /><Button small type="submit" variant="primary" disabled={!editing.trim()}>{t('Guardar')}</Button><IconButton label={t('Cancelar')} icon={X} onClick={() => setEditing(undefined)} /></form>

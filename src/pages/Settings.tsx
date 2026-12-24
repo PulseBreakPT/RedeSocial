@@ -1,6 +1,8 @@
+import * as stylex from '@stylexjs/stylex';
+import { bp, c } from '../theme/tokens.stylex';
 import { Accessibility, Ban, Bell, Database, Eye, Gavel, Hourglass, KeyRound, SlidersHorizontal, Trash2, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import type { Me, NoticeGroup, Settings as S } from '../../core/types';
 import { auth, rpc, type In } from '../api/backend';
 import { queryClient, useAuthDo, useDo, useGet, useMe, useMethods } from '../api/queries';
@@ -14,9 +16,9 @@ import { setPrefs, usePrefs } from '../lib/prefs';
 import { install, installed, pushState, setPush } from '../lib/pwa';
 import { ago, download, minutes, shortDay } from '../lib/util';
 import { ask } from '../ui/ask';
-import { Button, Card, GoButton, Heading, Segments } from '../ui/controls';
+import { Button, Card, Go, Heading, Segments } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { Line, Pad, Range, Row, Select, Stack, Switch, Tag, Text, Words } from '../ui/kit';
+import { Line, Pad, Range, Select, Stack, Switch, Tag, Text, Words } from '../ui/kit';
 import { show } from '../ui/modal';
 import { Qr } from '../ui/Qr';
 import { toast } from '../ui/toast';
@@ -86,9 +88,21 @@ const KINDS = [['bloqueia', 'Bloqueados'], ['silencia', 'Silenciados'], ['restri
 function Blocked() { const [kind, setKind] = useState<(typeof KINDS)[number][0]>('bloqueia'), { data } = useGet('getBlocked', { kind }), block = useDo('block', { also: ['posts', 'chats'] }), link = useDo('setLink', { also: ['posts'] }); return <Block title={t('Pessoas')}><Select label={t('Lista')} value={kind} onChange={setKind} options={KINDS.map(([k, n]) => [k, t(n)] as const)} />{data?.length ? <ul>{data.map((p) => <PersonRow key={p.id} who={p}><Button small onClick={() => (kind === 'bloqueia' ? block.mutate({ who: p.id, on: false }) : link.mutate({ who: p.id, kind, on: false }))}>{t('Retirar')}</Button></PersonRow>)}</ul> : <Text kind="muted">{t('Ninguém nesta lista.')}</Text>}</Block>; }
 function Cases() { const { data } = useGet('getMyCases'), appeal = useDo('appeal', { ok: t('Recurso enviado. Outra pessoa vai analisar.') }); return <><Block title={t('Decisões sobre ti')}>{data?.received.length ? data.received.map((r) => <Stack key={r.id} gap={6}><Text kind="strong">{t(r.decision)}</Text><Text>{r.why}</Text><Text kind="muted">{r.proof} · {ago(r.at)}</Text>{r.appeal ? <Tag>{r.appeal.state === 'aberto' ? t('Recurso em análise') : `${r.appeal.state === 'aceite' ? t('Recurso aceite') : t('Recurso recusado')}: ${r.appeal.answer ?? ''}`}</Tag> : <div><Button small onClick={async () => { const text = await ask({ title: t('Porque é que a decisão está errada?'), field: { label: t('Explicação'), long: true, max: 1000, min: 10 }, yes: t('Recorrer') }); if (text) appeal.mutate({ report: r.id, text }); }}>{t('Recorrer')}</Button></div>}</Stack>) : <Text kind="muted">{t('Nenhuma.')}</Text>}</Block><Block title={t('As tuas denúncias')}>{data?.sent.length ? data.sent.map((r) => <Line key={r.id} between><Text>{t(REASON[r.reason as keyof typeof REASON] ?? r.reason)} · {ago(r.at)}</Text><Tag>{r.state === 'aberta' ? t('Em análise') : r.acted ? t('Tomámos medidas') : t('Sem violação')}</Tag></Line>) : <Text kind="muted">{t('Nenhuma.')}</Text>}</Block></>; }
 
+const NOTES: Record<string, string> = {'conta': 'Perfil, pausa e apagar a conta', 'seguranca': 'Palavra-passe, contactos e sessões', 'privacidade': 'Quem vê o quê e quem te encontra', 'avisos': 'O que te chama e quando', 'feed': 'Ordem e assuntos do início', 'bem-estar': 'Tempo por dia e pausas', 'familia': 'Supervisão entre pais e filhos', 'acessibilidade': 'Tema, texto, contraste e movimento', 'bloqueados': 'Pessoas bloqueadas, silenciadas e favoritas', 'casos': 'O que denunciaste e as decisões', 'dados': 'Levar uma cópia do que é teu'};
+const look = stylex.create({
+  split: { display: 'grid', gridTemplateColumns: { default: '236px minmax(0, 780px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: 24 },
+  menu: { position: 'sticky', top: 78, display: { default: 'grid', [bp.compact]: 'none' }, gap: 2, paddingTop: 14, paddingLeft: 12 },
+  link: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 42, paddingInline: 12, borderRadius: 10, fontSize: 15, fontWeight: 500, color: { default: c.muted, ':hover': c.ink }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
+  on: { backgroundColor: c.hover, color: c.ink, fontWeight: 650 },
+  all: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', paddingInline: { default: 8, [bp.phone]: 0 } },
+  entry: { display: 'flex', gap: 16, height: '100%', paddingBlock: { default: 20, [bp.phone]: 14 }, paddingInline: 16, borderRadius: 14, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'background-color', transitionDuration: '150ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
+});
+
 export default function Settings() {
-  const { sec } = useParams(), me = useMe(), navigate = useNavigate(), s = me.settings;
+  const { sec } = useParams(), me = useMe(), s = me.settings;
   const LIST: [string, string, LucideIcon, () => ReactNode][] = [['conta', t('Conta'), UserRound, () => <Account />], ['seguranca', t('Segurança'), KeyRound, () => <Security />], ['privacidade', t('Privacidade'), Eye, () => <Privacy s={s} />], ['avisos', t('Notificações'), Bell, () => <Notify s={s} />], ['feed', t('O que vês'), SlidersHorizontal, () => <Tuning s={s} />], ['bem-estar', t('Bem-estar'), Hourglass, () => <Wellness me={me} />], ['familia', t('Família'), UsersRound, () => <Family me={me} />], ['acessibilidade', t('Aspeto e acessibilidade'), Accessibility, () => <Look />], ['bloqueados', t('Bloqueados e listas'), Ban, () => <Blocked />], ['casos', t('Denúncias e recursos'), Gavel, () => <Cases />], ['dados', t('Os teus dados'), Database, () => <Data />]];
   const at = LIST.find(([k]) => k === sec); if (sec && !at) return <Navigate to="/definicoes" replace />;
-  return <Page title={at ? at[1] : t('Definições')} {...(at && { trail: [[t('Definições'), '/definicoes']] as [string, string][] })} actions={at && <GoButton to="/definicoes">{t('Todas as definições')}</GoButton>}><div style={{ maxWidth: 780, width: '100%', marginInline: 'auto', display: 'grid', gap: 20 }}>{at ? at[3]() : <Card><ul>{LIST.map(([k, name, As]) => <Row key={k} lead={<As size={21} />} title={name} onClick={() => void navigate(`/definicoes/${k}`, { viewTransition: true })} />)}</ul></Card>}</div></Page>;
+  return <Page title={at ? at[1] : t('Definições')} {...(at && { trail: [[t('Definições'), '/definicoes']] as [string, string][] })}>{at
+    ? <div {...stylex.props(look.split)}><nav aria-label={t('Definições')} {...stylex.props(look.menu)}>{LIST.map(([k, name, As]) => <Go key={k} to={`/definicoes/${k}`} aria-current={k === sec ? 'page' : undefined} style={[look.link, k === sec && look.on]}><As size={19} />{name}</Go>)}</nav><div>{at[3]()}</div></div>
+    : <ul {...stylex.props(look.all)}>{LIST.map(([k, name, As]) => <li key={k}><Go to={`/definicoes/${k}`} style={look.entry}><As size={22} /><span><Text as="strong" kind="strong">{name}</Text><Text as="span" kind="muted">{t(NOTES[k]!)}</Text></span></Go></li>)}</ul>}</Page>;
 }
