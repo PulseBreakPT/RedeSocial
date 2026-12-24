@@ -4,11 +4,12 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Chat } from '../../core/types';
 import { rpc } from '../api/backend';
-import { useGet } from '../api/queries';
+import { useGet, useMe } from '../api/queries';
 import { call } from '../features/call-state';
 import { canCall, ChatInfo, newChat, openStarred, useChatMenu } from '../features/ChatInfo';
 import { chatFace, chatStatus, gistOf, isOpen, unlocked } from '../features/chat-lib';
 import { Unlock } from '../features/chat-tools';
+import { NoteFace, openNote } from '../features/Notes';
 import { Thread } from '../features/Thread';
 import { typing } from '../layout/live';
 import { Page } from '../layout/Page';
@@ -27,8 +28,8 @@ const s = stylex.create({
   frame: { flexGrow: 1, flexBasis: 0, minHeight: 0, display: 'grid', gridTemplateColumns: { default: 'minmax(300px, 400px) minmax(0, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: 'minmax(0, 1fr)', overflow: 'hidden' }, list: { display: 'flex', flexDirection: 'column', minHeight: 0, borderRightWidth: { default: 1, [bp.compact]: 0 }, borderRightStyle: 'solid', borderRightColor: c.rule }, thread: { minHeight: 0 }, offCompact: { display: { default: null, [bp.compact]: 'none' } },
   searchBox: { position: 'relative', paddingBlock: 10, paddingRight: 16, paddingLeft: { default: 40, [bp.phone]: 16 } }, search: { paddingRight: 42 }, searchIcon: { position: 'absolute', right: 30, top: 23, color: c.muted, pointerEvents: 'none' }, scroll: { overflowY: 'auto', flexGrow: 1, paddingLeft: { default: 30, [bp.compact]: 6 }, paddingRight: 8, paddingBottom: 8, display: 'flex', flexDirection: 'column' },
   row: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 72, paddingBlock: 10, paddingInline: 10, borderRadius: 12, flexGrow: 1, backgroundColor: { default: 'transparent', ':hover': c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 }, on: { backgroundColor: { default: c.hover, ':hover': c.hover } }, item: { display: 'flex', alignItems: 'center' }, live: { color: c.live, fontWeight: 600 }, fresh: { color: c.link, fontWeight: 650 }, body: { flexGrow: 1 }, line: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, name: { fontWeight: 650, fontSize: 15 }, bold: { fontWeight: 750, color: c.ink }, cut: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, sub: { color: c.muted, fontSize: 14 }, when: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, color: c.muted, fontSize: 12 },
-  online: { flexShrink: 0, display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none', paddingBlock: '4px 12px', paddingLeft: { default: 34, [bp.phone]: 10 }, paddingRight: 12 }, there: { display: 'grid', justifyItems: 'center', gap: 6, width: 68, paddingBlock: 6, borderRadius: 12, fontSize: 12, fontWeight: 600, color: c.second, backgroundColor: { default: 'transparent', ':hover': c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
-  unread: { flexShrink: 0, minWidth: 22, height: 22, paddingInline: 6, borderRadius: 11, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '22px', textAlign: 'center' }, hush: { backgroundColor: c.muted, color: c.paper }, flat: { borderRadius: { default: 14, [bp.phone]: 0 } }, center: { display: { default: 'grid', [bp.compact]: 'none' }, alignContent: 'center' },
+  online: { flexShrink: 0, display: 'flex', overflowX: 'auto', scrollbarWidth: 'none', paddingBlock: '2px 10px', paddingLeft: { default: 34, [bp.phone]: 10 }, paddingRight: 12 }, there: { display: 'grid', justifyItems: 'center', gap: 6, width: 100, paddingBlock: '38px 8px', borderRadius: 12, fontSize: 12, fontWeight: 600, color: c.second, backgroundColor: { default: 'transparent', ':hover': c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
+  spot: { flexShrink: 0 }, unread: { flexShrink: 0, minWidth: 22, height: 22, paddingInline: 6, borderRadius: 11, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '22px', textAlign: 'center' }, hush: { backgroundColor: c.muted, color: c.paper }, flat: { borderRadius: { default: 14, [bp.phone]: 0 } }, center: { display: { default: 'grid', [bp.compact]: 'none' }, alignContent: 'center' },
 });
 const head = stylex.create({
   box: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: { default: 8, [bp.phone]: 2 }, minHeight: 68, paddingInline: { default: 20, [bp.phone]: 6 }, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule }, back: { display: { default: 'none', [bp.compact]: 'grid' } }, who: { display: 'flex', alignItems: 'center', gap: 12, flexGrow: 1, textAlign: 'left', lineHeight: 1.35, borderRadius: 10, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
@@ -58,11 +59,11 @@ function Row({ chat, on }: { chat: Chat; on: boolean }) {
     </li>
   );
 }
-/** Amigos que estão cá agora: um toque e abre-se a conversa. */
+/** As notas dos amigos e quem está cá agora. Uma nota abre-se para responder; uma cara sem nota abre a conversa. */
 function Online() {
-  const { data } = useGet('getPeople'), navigate = useNavigate(), list = data?.filter((p) => p.friendship === 'amigo' && p.online) ?? [];
+  const me = useMe(), { data } = useGet('getPeople'), navigate = useNavigate(), list = (data?.filter((p) => p.friendship === 'amigo' && (p.online || p.note)) ?? []).sort((a, b) => (b.note?.at ?? 0) - (a.note?.at ?? 0));
   const open = (who: string) => void rpc('openChat', { who }).then((x) => navigate(`/mensagens/${x.id}`), (e: Error) => toast(e.message));
-  return list.length > 0 && <ul aria-label={t('Amigos online')} {...stylex.props(s.online)}>{list.map((p) => <li key={p.id}><button type="button" aria-label={t('Conversar com {name}, online', { name: p.name })} onClick={() => open(p.id)} {...stylex.props(s.there)}><Avatar who={p} size={52} presence />{firstName(p.name)}</button></li>)}</ul>;
+  return <ul aria-label={t('Notas e amigos online')} {...stylex.props(s.online)}><li {...stylex.props(s.spot)}><button type="button" aria-label={me.note ? t('A tua nota: {text}', { text: me.note.text }) : t('Escrever uma nota')} onClick={() => openNote(me)} {...stylex.props(s.there)}><NoteFace who={me} size={56} hint={t('Nota…')} />{t('A tua nota')}</button></li>{list.map((p) => <li key={p.id} {...stylex.props(s.spot)}><button type="button" aria-label={p.note ? t('Nota de {name}: {text}', { name: p.name, text: p.note.text }) : t('Conversar com {name}, online', { name: p.name })} onClick={() => (p.note ? openNote(p) : open(p.id))} {...stylex.props(s.there)}><NoteFace who={p} size={56} />{firstName(p.name)}</button></li>)}</ul>;
 }
 export default function Messages() {
   const { id } = useParams(), [params] = useSearchParams(), navigate = useNavigate(), { data: chats, error } = useGet('getChats'), [view, setView] = useState<View>('todas'), [text, setText] = useState(''), open = unlocked.use();

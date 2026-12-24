@@ -25,6 +25,13 @@ const feed = async (w: ReturnType<typeof world>, me: string, scope = 'recente') 
 it('o mapa de assuntos está igual às operações', () => { for (const [k, o] of Object.entries(ops)) expect([k, topicOf(k)]).toEqual([k, (o as { topic: string }).topic]); });
 
 describe('contas e ligações', () => {
+  it('uma nota só se mostra aos amigos, sai ao fim de um dia e a resposta leva o texto dela', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); await w.as('ana', 'setNote', { text: '  a ler ' }); const see = async (me: string) => (await w.as(me, 'getProfile', { who: 'ana' })).note?.text;
+    expect([await see('ana'), await see('rui'), await see('eva')]).toEqual(['a ler', 'a ler', undefined]); await expect(w.as('ana', 'setNote', { text: 'x'.repeat(61) })).rejects.toThrow(/60/);
+    const c = await w.as('rui', 'openChat', { who: 'ana' }); expect((await w.as('rui', 'sendMessage', { chat: c.id, text: 'o quê?', note: true })).note).toBe('a ler'); expect((await w.as('ana', 'sendMessage', { chat: c.id, text: 'um romance', note: true })).note).toBeUndefined();
+    await w.as('ana', 'setNote', { text: '' }); expect(await see('rui')).toBeUndefined(); await w.as('ana', 'setNote', { text: 'outra' }); w.pass(25 * 36e5); expect(await see('ana')).toBeUndefined(); w.pass(864e5); expect(w.db.users.get('ana')?.note).toBeUndefined();
+    await w.as('ana', 'setNote', { text: 'fim' }); await w.as('ana', 'setFriend', { who: 'rui', on: false }); expect(await see('rui')).toBeUndefined();
+  });
   it('recusa menores de 13, nomes repetidos e dados fora do formato', async () => {
     const w = world(); expect(() => w.add('puto', '2015-01-01')).toThrow(/13 anos/); expect(() => w.add('ana')).toThrow(/já está em uso/);
     await expect(w.as('ana', 'publish', { ...text, text: 5 } as never)).rejects.toThrow(/text/); await expect(call(w.ctx('ninguem'), 'getMe', {})).rejects.toThrow(/Entra/); await expect(call(w.ctx('ana'), 'constructor', {})).rejects.toThrow(/desconhecido/);
@@ -143,6 +150,23 @@ describe('descobrir', () => {
   it('uma conta sozinha não domina as tendências', async () => { const w = world(); for (let i = 0; i < 5; i++) await w.as('ana', 'publish', { ...text, text: `#promo ${i}` }); await w.as('rui', 'publish', { ...text, text: '#chuva' }); await w.as('eva', 'publish', { ...text, text: '#chuva forte' }); expect((await w.as('zex', 'getTrends', undefined))[0]!.tag).toBe('chuva'); });
 });
 
+describe('convívio', () => {
+  it('a pergunta é a mesma para todos, conta quem respondeu e muda no dia seguinte', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); const ask = await w.as('ana', 'getDaily', undefined); expect((await w.as('eva', 'getDaily', undefined)).text).toBe(ask.text); expect(ask).toMatchObject({ count: 0, mine: false });
+    await w.as('eva', 'publish', { ...text, text: 'eu acho', daily: true }); await w.as('rui', 'publish', { ...text, text: 'só amigos', audience: 'amigos', daily: true }); expect((await w.as('ana', 'getDaily', undefined)).people.map((p) => p.id)).toEqual(['rui', 'eva']); expect(await w.as('eva', 'getDaily', undefined)).toMatchObject({ count: 0, mine: true });
+    const list = (await w.as('ana', 'getPosts', { show: 'pergunta' })).items; expect(list.map((p) => p.daily?.text)).toEqual([ask.text, ask.text]); w.pass(864e5); const next = await w.as('ana', 'getDaily', undefined); expect(next.text).not.toBe(ask.text); expect(next.count).toBe(0); expect((await w.as('ana', 'getPosts', { show: 'pergunta' })).items).toEqual([]);
+  });
+  it('Perto junta quem é da mesma terra, sem ligar a acentos, e respeita bloqueios e menores', async () => {
+    const w = world(); w.add('puto', '2012-01-01'); for (const [u, city] of [['ana', 'Évora'], ['rui', 'evora'], ['eva', 'Paris'], ['puto', 'Évora']]) w.db.users.patch(u!, { city: city! });
+    await w.as('rui', 'publish', { ...text, text: 'na praça' }); await w.as('eva', 'publish', { ...text, text: 'em Paris' }); await w.as('rui', 'saveEvent', { name: 'Café', about: '', at: T0 + 36e5, place: 'Praça', audience: 'publico', tone: 0 });
+    const near = await w.as('ana', 'getNear', {}); expect(near.people.map((p) => p.id)).toEqual(['rui']); expect(near.events.map((e) => e.name)).toEqual(['Café']); expect(near.places).toContain('Paris'); expect(await feed(w, 'ana', 'perto:EVORA')).toEqual(['na praça']); expect(await feed(w, 'ana', 'perto:')).toEqual([]);
+    await w.as('rui', 'block', { who: 'ana', on: true }); expect((await w.as('ana', 'getNear', {})).people).toEqual([]);
+  });
+  it('só se acena a amigos, uma vez até haver resposta', async () => {
+    const w = world(); await expect(w.as('ana', 'wave', { who: 'rui' })).rejects.toThrow(/amigos/); await w.befriend('ana', 'rui'); await w.as('ana', 'wave', { who: 'rui' }); expect((await w.as('rui', 'getNotices', undefined)).filter((n) => n.kind === 'aceno')).toHaveLength(1);
+    await expect(w.as('ana', 'wave', { who: 'rui' })).rejects.toThrow(/Já acenaste/); w.pass(1000); await w.as('rui', 'wave', { who: 'ana' }); w.pass(1000); await w.as('ana', 'wave', { who: 'rui' });
+  });
+});
 describe('aniversários', () => {
   it('só os amigos veem o dia, nunca o ano, e só se a pessoa quiser', async () => {
     const w = world(); await w.befriend('ana', 'rui'); w.db.users.patch('rui', { birth: '1990-12-03' });

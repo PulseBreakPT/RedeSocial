@@ -14,6 +14,7 @@ import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Go, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
+import { Faces } from '../ui/Faces';
 import { Line, Menu, Stack, Text, type Items } from '../ui/kit';
 import { MapView } from '../ui/Map';
 import { Audio, FileRow, Gallery } from '../ui/media';
@@ -38,7 +39,7 @@ const s = stylex.create({
   system: { alignSelf: 'center', textAlign: 'center', marginBlock: 8, paddingInline: 12, maxWidth: '80%', color: c.muted, fontSize: 13 }, open: { display: 'flex', alignItems: 'center', gap: 10, padding: 14, fontWeight: 650, color: 'inherit', textAlign: 'left' }, once: { maxWidth: '100%', maxHeight: '70dvh', marginInline: 'auto', borderRadius: 12 }, script: { fontSize: 13, opacity: 0.9, whiteSpace: 'pre-line' }, link: { fontWeight: 700, fontSize: 13, color: 'inherit', textDecorationLine: 'underline' },
 });
 export interface Acts { reply(m: Message, text?: string): void; edit(m: Message, text: string): void; forward(m: Message): void; jump(id: string): void }
-interface Props { m: Message; chat: Chat; first: boolean; last: boolean; found: boolean; secret?: Secret | undefined; acts: Acts; compact?: boolean | undefined }
+interface Props { m: Message; chat: Chat; first: boolean; last: boolean; found: boolean; secret?: Secret | undefined; acts: Acts; compact?: boolean | undefined; /** É a última que a outra parte já leu: mostra-se a cara de quem leu. */ seen?: boolean }
 const STATUS = { enviada: ['Enviada', Check], entregue: ['Entregue', CheckCheck], lida: ['Lida', CheckCheck], agendada: ['Agendada', Clock] } as const;
 
 function Once({ m }: { m: Message }) {
@@ -59,7 +60,7 @@ function Voice({ m, text }: { m: MediaUse; text: string }) {
 function SecretFileView({ f }: { f: SecretFile }) { const m = useSecretFile(f); return m === null ? <p {...stylex.props(s.text)}>{t('Não foi possível abrir este ficheiro.')}</p> : !m ? <p {...stylex.props(s.text)}>{t('A decifrar…')}</p> : m.kind === 'audio' ? <Voice m={m} text="" /> : m.kind === 'ficheiro' ? <div {...stylex.props(s.pad)}><FileRow m={m} /></div> : <div {...stylex.props(s.media)}><Gallery media={[m]} /></div>; }
 export function SecretBodyView({ body, odd }: { body: SecretBody | null | undefined; odd?: boolean }) { return body === undefined ? <p {...stylex.props(s.text)}>{t('A decifrar…')}</p> : body === null ? <p {...stylex.props(s.note)} style={{ paddingBottom: 8 }}><Icon as={Lock} size={14} />{t('Cifrada para outro aparelho. Não se consegue abrir aqui.')}</p> : <>{odd && <span {...stylex.props(s.note)}><Icon as={TriangleAlert} size={14} />{t('Chave desconhecida: confirma o código')}</span>}{body.file && <SecretFileView f={body.file} />}{body.text && <p {...stylex.props(s.text)}><Rich text={body.text} inherit /></p>}</>; }
 
-export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret, acts, compact }: Props) {
+export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret, acts, compact, seen }: Props) {
   const [other, setOther] = useState<string>(), un = useUnsealed(m.kind === 'cifrada' ? secret : undefined, chat.id, m.kind === 'cifrada' ? m.text : ''), del = useDo('deleteMessage'), my = m.reactions.find((r) => r.mine)?.kind, said = m.kind === 'cifrada' ? un.body?.text ?? '' : m.text;
   if (m.kind === 'sistema') return <p {...stylex.props(s.system)}>{m.mine ? t('Tu') : m.from.name} {t(m.text)}</p>;
   if (m.call) { const x = m.call, lost = x.state !== 'feita'; return <div {...stylex.props(s.system)}><Line gap={8}><Icon as={lost ? PhoneMissed : x.video ? VideoIcon : Phone} size={16} /><span>{lost ? x.state === 'recusada' ? t('Chamada recusada') : m.mine ? t('Sem resposta') : t('Chamada perdida') : x.video ? t('Videochamada · {time}', { time: span(x.secs) }) : t('Chamada de voz · {time}', { time: span(x.secs) })} · {clock(m.at)}</span>{lost && chat.canWrite && <button type="button" onClick={() => call({ kind: 'chamada', chat: chat.id, video: x.video })} {...stylex.props(s.link)}>{t('Ligar')}</button>}</Line></div>; }
@@ -74,7 +75,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
   const bare = m.kind === 'autocolante' && !m.deleted, look = m.mine ? m.kind === 'sondagem' || m.kind === 'publicacao' || m.media.some((x) => x.kind === 'audio' || x.kind === 'ficheiro') || m.place || un.body?.file ? s.calmMine : s.mine : s.theirs, looks = m.media.filter((x) => x.kind === 'foto' || x.kind === 'video'), files = m.media.filter((x) => x.kind === 'ficheiro' || x.kind === 'audio');
   // Ao toque não há rato para mostrar as ações: mantém-se o dedo na mensagem e abre o menu, com as reações lá dentro.
   const few = compact || matchMedia('(pointer: coarse)').matches;
-  const Status = STATUS[m.status], quick = !m.deleted && live && KINDS.map((k) => ({ label: t(REACTION[k][0]), icon: REACTION[k][1], on: my === k, run: () => react(k) })), tools = quick && <Menu label={t('Reagir')} items={[]} quick={quick} trigger={(open, x) => <button type="button" aria-label={t('Reagir')} aria-haspopup="menu" aria-expanded={x} onClick={open} {...stylex.props(s.tool)}><Icon as={SmilePlus} size={17} /></button>} />;
+  const Status = STATUS[m.status], told = m.readBy.length ? t('Lida por {names}', { names: m.readBy.join(', ') }) : t(Status[0]), quick = !m.deleted && live && KINDS.map((k) => ({ label: t(REACTION[k][0]), icon: REACTION[k][1], on: my === k, run: () => react(k) })), tools = quick && <Menu label={t('Reagir')} items={[]} quick={quick} trigger={(open, x) => <button type="button" aria-label={t('Reagir')} aria-haspopup="menu" aria-expanded={x} onClick={open} {...stylex.props(s.tool)}><Icon as={SmilePlus} size={17} /></button>} />;
   const swipe = useMemo(() => swipeRight(() => acts.reply(m, said)), [m, said, acts]), canReply = live && chat.canWrite, tray = useRef<HTMLSpanElement>(null), press = useMemo(() => hold(() => tray.current?.querySelector('button')?.click()), []);
   return (
     <div data-id={m.id} {...(canReply && swipe)} {...stylex.props(s.line, first && s.first, m.mine && s.mineLine)}>
@@ -86,6 +87,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
           {m.deleted ? <p {...stylex.props(s.text)}>{t('Mensagem apagada')}</p> : <>
             {m.forwarded && <span {...stylex.props(s.note)}><Icon as={Forward} size={14} />{t('Reencaminhada')}</span>}
             {m.reply && <button type="button" onClick={() => acts.jump(m.reply!.id)} {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{m.reply.name}</span><span {...stylex.props(s.quoteText)}>{t(m.reply.text)}</span></button>}
+            {m.note && <span {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{t('Resposta a uma nota')}</span><span {...stylex.props(s.quoteText)}>{m.note}</span></span>}
             {m.story !== undefined && <span {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{t('Resposta a uma história')}</span><span {...stylex.props(s.quoteText)}>{m.story?.text ?? t('Já não está disponível')}</span></span>}
             {m.kind === 'cifrada' ? <SecretBodyView body={un.body} odd={un.odd} /> : m.once ? <Once m={m} /> : <>
               {looks.length > 0 && <div {...stylex.props(s.media)}><Gallery media={looks} /></div>}
@@ -98,7 +100,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
           </>}
         </div>
         {m.reactions.length > 0 && <div {...stylex.props(s.reacts)}>{m.reactions.map((r) => <button key={r.kind} type="button" aria-pressed={r.mine} aria-label={`${t(REACTION[r.kind][0])}, ${r.n}`} onClick={() => react(r.kind)} {...stylex.props(s.react, r.mine && s.reactOn)}><Icon as={REACTION[r.kind][1]} size={14} filled={r.mine && r.kind === 'gosto'} />{r.n > 1 && r.n}</button>)}</div>}
-        {(last || m.starred || m.pinned || m.edited || !!m.until || !live) && <span {...stylex.props(s.foot)}>{m.starred && <Icon as={Star} size={12} filled style={s.kept} />}{m.pinned && <Icon as={Pin} size={12} />}{m.edited && <span>{t('editada')}</span>}<time>{live ? clock(m.at) : t('Sai {when}', { when: new Date(m.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}</time>{!!m.until && <span title={t('Mensagem temporária')}><Icon as={Clock} size={12} /></span>}{m.mine && !m.deleted && <span role="img" aria-label={t(Status[0])} title={m.readBy.length ? t('Lida por {names}', { names: m.readBy.join(', ') }) : t(Status[0])} {...stylex.props(m.status === 'lida' && s.read)}><Icon as={Status[1]} size={15} /></span>}</span>}
+        {(last || seen || m.starred || m.pinned || m.edited || !!m.until || !live) && <span {...stylex.props(s.foot)}>{m.starred && <Icon as={Star} size={12} filled style={s.kept} />}{m.pinned && <Icon as={Pin} size={12} />}{m.edited && <span>{t('editada')}</span>}<time>{live ? clock(m.at) : t('Sai {when}', { when: new Date(m.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}</time>{!!m.until && <span title={t('Mensagem temporária')}><Icon as={Clock} size={12} /></span>}{m.mine && !m.deleted && <span role="img" aria-label={told} title={told} {...stylex.props(m.status === 'lida' && s.read)}>{seen ? <Faces who={chat.isGroup ? chat.people.filter((p) => m.readBy.includes(p.name)) : chat.people} size={18} max={5} /> : <Icon as={Status[1]} size={15} />}</span>}</span>}
       </div>
       <span ref={tray} data-junto {...stylex.props(s.tools)}>{!few && tools}<Menu label={t('Opções da mensagem')} items={menu} quick={few && quick} size={17} /></span>
     </div>

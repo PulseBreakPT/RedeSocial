@@ -1,10 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
-import { AtSign, Award, BadgeEuro, Bell, Cake, CalendarDays, CheckCheck, Heart, History, MessageCircle, Package, PhoneMissed, Radio, Repeat2, ScrollText, Settings, ShieldCheck, Trash2, UserRoundCheck, UserRoundPlus, UsersRound, type LucideIcon } from 'lucide-react';
+import { AtSign, Award, BadgeEuro, Bell, Cake, CalendarDays, CheckCheck, Hand, Heart, History, MessageCircle, Package, PhoneMissed, Radio, Repeat2, ScrollText, Settings, ShieldCheck, Trash2, UserRoundCheck, UserRoundPlus, UsersRound, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { NOTICE_TEXT } from '../../core/ctx';
 import type { Notice, NoticeKind } from '../../core/types';
 import { fire, useDo, useGet } from '../api/queries';
-import { Aside, FollowButton, FriendButton, useOpenChat } from '../features/people';
+import { Aside, FollowButton, FriendButton, useOpenChat, useWave } from '../features/people';
 import { Columns, Failed } from '../features/PostList';
 import { Page, tight } from '../layout/Page';
 import { t } from '../lib/i18n';
@@ -14,7 +14,7 @@ import { Avatar, Button, Card, Empty, Go, GoButton, Heading, Icon } from '../ui/
 import { Menu, Pad, Sr } from '../ui/kit';
 import { RowsSkeleton } from '../ui/Skeleton';
 
-const ICONS: Record<NoticeKind, LucideIcon> = { gosto: Heart, gostoComentario: Heart, historia: Heart, comentario: MessageCircle, resposta: MessageCircle, mencao: AtSign, marcado: AtSign, coautor: AtSign, republicou: Repeat2, citou: Repeat2, publicou: ScrollText, amizade: UserRoundPlus, aceite: UserRoundCheck, seguidor: UserRoundPlus, grupoConvite: UsersRound, grupoPedido: UsersRound, grupoAceite: UsersRound, grupoPublicou: UsersRound, grupoPendente: UsersRound, evento: CalendarDays, lembrete: CalendarDays, direto: Radio, chamada: PhoneMissed, subscricao: BadgeEuro, gorjeta: BadgeEuro, compra: Package, encomenda: Package, moderacao: ShieldCheck, recurso: ShieldCheck, nota: ScrollText, tutela: ShieldCheck, memoria: History, resumo: ScrollText, nivel: Award, aniversario: Cake, parabens: Cake };
+const ICONS: Record<NoticeKind, LucideIcon> = { gosto: Heart, gostoComentario: Heart, historia: Heart, comentario: MessageCircle, resposta: MessageCircle, mencao: AtSign, marcado: AtSign, coautor: AtSign, republicou: Repeat2, citou: Repeat2, publicou: ScrollText, amizade: UserRoundPlus, aceite: UserRoundCheck, seguidor: UserRoundPlus, grupoConvite: UsersRound, grupoPedido: UsersRound, grupoAceite: UsersRound, grupoPublicou: UsersRound, grupoPendente: UsersRound, evento: CalendarDays, lembrete: CalendarDays, direto: Radio, chamada: PhoneMissed, subscricao: BadgeEuro, gorjeta: BadgeEuro, compra: Package, encomenda: Package, moderacao: ShieldCheck, recurso: ShieldCheck, nota: ScrollText, tutela: ShieldCheck, memoria: History, resumo: ScrollText, nivel: Award, aniversario: Cake, parabens: Cake, aceno: Hand };
 const s = stylex.create({
   // O que ainda não viste tem o fundo azulado, e responde-se logo na linha.
   item: { position: 'relative', marginInline: { default: 12, [bp.phone]: 6 }, marginBottom: 2, borderRadius: 14, backgroundColor: { default: 'transparent', ':hover': c.inset } }, fresh: { backgroundColor: { default: c.soft, ':hover': c.soft } }, row: { display: 'flex', alignItems: 'flex-start', gap: 14, minHeight: 70, paddingBlock: 12, paddingLeft: { default: 12, [bp.phone]: 10 }, paddingRight: 60, borderRadius: 14, backgroundColor: 'transparent', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
@@ -24,8 +24,9 @@ const LOVE = new Set<NoticeKind>(['gosto', 'gostoComentario', 'historia']);
 const OPEN: Partial<Record<NoticeKind, string>> = { evento: 'Ver convite', grupoConvite: 'Ver comunidade', grupoPedido: 'Ver pedido', grupoPendente: 'Rever', comentario: 'Responder', resposta: 'Responder', mencao: 'Responder', direto: 'Assistir', aniversario: 'Dar os parabéns' };
 /** O gesto que cada aviso pede, sem sair da lista. */
 function Acts({ n }: { n: Notice }) {
-  const a = n.who[0], chat = useOpenChat(), seen = () => { if (!n.read) fire('readNotices', { ids: [n.id] }); };
+  const a = n.who[0], [back, setBack] = useState(false), chat = useOpenChat(), wave = useWave(), seen = () => { if (!n.read) fire('readNotices', { ids: [n.id] }); };
   if (n.kind === 'amizade' && a) return a.friendship === 'recebido' ? <div onClick={seen} {...stylex.props(s.acts)}><FriendButton who={a} small /></div> : a.friendship === 'amigo' ? <div {...stylex.props(s.acts)}><Button small icon={MessageCircle} onClick={() => void chat(a.id)}>{t('Mensagem')}</Button></div> : null;
+  if (n.kind === 'aceno' && a?.friendship === 'amigo') return <div {...stylex.props(s.acts)}>{!back && <Button small icon={Hand} onClick={() => { seen(); wave(a, () => setBack(true)); }}>{t('Acenar de volta')}</Button>}<Button small icon={MessageCircle} onClick={() => { seen(); void chat(a.id); }}>{t('Mensagem')}</Button></div>;
   if (n.kind === 'aceite' && a?.friendship === 'amigo') return <div {...stylex.props(s.acts)}><Button small icon={MessageCircle} onClick={() => { seen(); void chat(a.id); }}>{t('Dizer olá')}</Button></div>;
   if (n.kind === 'seguidor' && a && !a.following && a.friendship !== 'amigo') return <div onClick={seen} {...stylex.props(s.acts)}><FollowButton who={a} small /></div>;
   return OPEN[n.kind] ? <div onClick={seen} {...stylex.props(s.acts)}><GoButton small to={n.href}>{t(OPEN[n.kind]!)}</GoButton></div> : null;

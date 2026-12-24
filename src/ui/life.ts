@@ -46,6 +46,14 @@ function ahead(e: PointerEvent) {
   if (hit[1] === 'perfil') void queryClient.prefetchQuery(q('getProfile', { who: id })); else if (hit[1] === 'grupos') void queryClient.prefetchQuery(q('getGroup', { id })); else void queryClient.prefetchQuery(q('getPost', { id }));
 }
 
+/** Parar o rato sobre o nome ou a cara de alguém mostra o cartão dessa pessoa. Dentro de janelas e de cartões que já são da pessoa, não. */
+let peek: ReturnType<typeof setTimeout> | undefined;
+function meet(e: PointerEvent) {
+  clearTimeout(peek); if (e.pointerType !== 'mouse' || e.buttons) return;
+  const link = (e.target as Element).closest?.<HTMLAnchorElement>('#conteudo a[href]'), hit = link && /\/perfil\/([^/]+)$/.exec(link.pathname); if (!hit || link.pathname === location.pathname || link.closest('dialog, [data-gente]')) return;
+  peek = setTimeout(() => { if (link.isConnected) void import('../features/Peek').then((m) => { if (link.matches(':hover')) m.openPeek(decodeURIComponent(hit[1]!), link); }).catch(() => {}); }, 480);
+}
+
 // ---------- listas: ordenar, filtrar, chegar e abrir ----------
 type Spot = { x: number; y: number }; const spots = new WeakMap<Element, Map<Element, Spot>>(), tall = new WeakMap<Element, number>();
 const place = (list: Element) => new Map([...list.children].slice(0, 80).map((k) => [k, { x: (k as HTMLElement).offsetLeft, y: (k as HTMLElement).offsetTop - (list as HTMLElement).offsetTop }]));
@@ -110,7 +118,7 @@ function reveal(e: Event) { const el = e.target; if (!(el instanceof HTMLImageEl
 export function startLife() {
   if (!Element.prototype.animate) return;
   const quiet = { passive: true, capture: true } as const;
-  addEventListener('pointerdown', ripple, quiet); addEventListener('pointerover', ahead, quiet); addEventListener('pointermove', tilt, quiet); addEventListener('scroll', parallax, quiet); addEventListener('load', reveal, true); addEventListener('invalid', invalid, true); addEventListener('input', mended, true); addEventListener('click', carry, true);
+  addEventListener('pointerdown', ripple, quiet); addEventListener('pointerover', ahead, quiet); addEventListener('pointerover', meet, quiet); addEventListener('pointerdown', () => clearTimeout(peek), quiet); addEventListener('pointermove', tilt, quiet); addEventListener('scroll', parallax, quiet); addEventListener('load', reveal, true); addEventListener('invalid', invalid, true); addEventListener('input', mended, true); addEventListener('click', carry, true);
   addEventListener('change', (e) => { const el = e.target as HTMLInputElement; if (el.matches('input[type=checkbox], input[type=radio]')) { if (!still()) buzz(8); if (!el.matches('[role=switch]')) pop(el, 1.28); } }, true);
   addEventListener('click', (e) => { const el = (e.target as Element).closest?.('[aria-pressed]'); if (!el || still()) return; buzz(8); if (el.closest('[data-escolhas]')) pop(el, 1.06); }, true);
   new MutationObserver(changed).observe(document.body, { childList: true, subtree: true }); still() || document.querySelectorAll('main ul, main ol, main article').forEach((el) => { if (el.matches('article')) { if (el.firstElementChild) eye.observe(el.firstElementChild); } else { spots.set(el, place(el)); eye.observe(el); } });

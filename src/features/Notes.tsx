@@ -1,0 +1,52 @@
+import * as stylex from '@stylexjs/stylex';
+import { SendHorizontal } from 'lucide-react';
+import { useState } from 'react';
+import type { Person } from '../../core/types';
+import { rpc } from '../api/backend';
+import { useDo } from '../api/queries';
+import { t } from '../lib/i18n';
+import { ago, firstName } from '../lib/util';
+import { c } from '../theme/tokens.stylex';
+import { Avatar, Button, Field, GoButton, IconButton } from '../ui/controls';
+import { Dialog } from '../ui/Dialog';
+import { show } from '../ui/modal';
+import { toast } from '../ui/toast';
+
+const MAX = 60;
+const s = stylex.create({
+  box: { position: 'relative', display: 'block', width: 'fit-content' },
+  // O balão nasce da cara: assenta no topo dela e a cauda são duas bolhas, como um pensamento.
+  say: { position: 'absolute', zIndex: 1, bottom: 'calc(100% - 12px)', left: '50%', translate: '-50% 0', width: 'max-content', maxWidth: 96, paddingBlock: 6, paddingInline: 10, borderRadius: 14, backgroundColor: 'light-dark(#ffffff, #2f292b)', color: 'light-dark(#1f1b1c, #ffffff)', boxShadow: `0 0 0 1px ${c.edge}, 0 4px 12px -4px #1f1b1c40`, fontSize: 12, fontWeight: 600, lineHeight: 1.25, textAlign: 'center',
+    '::after': { content: '""', position: 'absolute', left: 16, bottom: -5, width: 9, height: 9, borderRadius: '50%', backgroundColor: 'inherit', boxShadow: `0 1px 0 ${c.edge}` } },
+  big: { maxWidth: 190, paddingBlock: 9, paddingInline: 14, borderRadius: 18, fontSize: 15, '::after': { left: 30, bottom: -6, width: 13, height: 13 } }, empty: { color: 'light-dark(#6b6264, #bdb5b7)' },
+  // Num perfil sai para o lado, para não tapar a frase da capa.
+  side: { left: 'calc(100% - 20px)', bottom: 'calc(100% - 50px)', translate: 'none', maxWidth: 'min(200px, calc(100vw - 160px))', textAlign: 'left', '::after': { left: 4, bottom: -4 } }, clip: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' },
+  tap: { cursor: 'pointer', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
+  stage: { display: 'grid', justifyItems: 'center', gap: 10, paddingTop: 58, paddingBottom: 18, color: c.muted, fontSize: 14 }, name: { color: c.ink, fontSize: 17 }, form: { display: 'flex', alignItems: 'center', gap: 8 }, grow: { flexGrow: 1 },
+});
+
+/** O balão de uma nota. Com `open`, é um botão. Fica por cima de quem o contém, que tem de ser `relative`. */
+export function Say({ text, hint, big, side, open, label }: { text?: string | undefined; /** O que se lê quando não há nota. */ hint?: string; big?: boolean; side?: boolean; open?: () => void; label?: string }) {
+  const look = stylex.props(s.say, big && s.big, side && s.side, !text && s.empty, !!open && s.tap), body = <span {...stylex.props(s.clip)}>{text || hint}</span>;
+  return open ? <button type="button" aria-label={label} onClick={open} {...look}>{body}</button> : <span {...look}>{body}</span>;
+}
+/** Uma cara com a nota por cima. */
+export const NoteFace = ({ who, size, hint, text = who.note?.text, big }: { who: Person; size: number; hint?: string; text?: string | undefined; big?: boolean }) => <span {...stylex.props(s.box)}><Avatar who={who} size={size} presence={who.friendship !== 'eu'} />{(text || hint) && <Say text={text} {...(hint && { hint })} {...(big && { big })} />}</span>;
+
+function Mine({ me, onClose }: { me: Person; onClose: () => void }) {
+  const [text, setText] = useState(me.note?.text ?? ''), set = useDo('setNote', { done: onClose }), said = text.trim();
+  return <Dialog title={t('A tua nota')} onClose={onClose} foot={<>{me.note && <Button disabled={set.isPending} onClick={() => set.mutate({ text: '' })}>{t('Apagar nota')}</Button>}<Button variant="primary" disabled={!said || said === me.note?.text || set.isPending} onClick={() => set.mutate({ text: said })}>{t('Partilhar')}</Button></>}>
+    <div {...stylex.props(s.stage)}><NoteFace who={me} size={96} text={said} hint={t('Nota…')} big /></div>
+    <form onSubmit={(e) => { e.preventDefault(); if (said) set.mutate({ text: said }); }}><Field label={t('Em que estás a pensar?')} value={text} maxLength={MAX} hint={t('Os teus amigos veem-na durante 24 horas. Restam {n} caracteres.', { n: MAX - text.length })} onChange={(e) => setText(e.target.value)} /></form>
+  </Dialog>;
+}
+function Theirs({ who, onClose }: { who: Person; onClose: () => void }) {
+  const [text, setText] = useState(''), [busy, setBusy] = useState(false), name = firstName(who.name);
+  const send = async () => { if (!text.trim() || busy) return; setBusy(true); try { const chat = await rpc('openChat', { who: who.id }); await rpc('sendMessage', { chat: chat.id, text: text.trim(), note: true }); toast(t('Resposta enviada a {name}.', { name }), { to: `/mensagens/${chat.id}` }); onClose(); } catch (e) { toast((e as Error).message); setBusy(false); } };
+  return <Dialog title={t('Nota de {name}', { name })} onClose={onClose}>
+    <div {...stylex.props(s.stage)}><NoteFace who={who} size={96} big /><strong {...stylex.props(s.name)}>{who.name}</strong>{who.note && <span>{ago(who.note.at)}</span>}</div>
+    <form onSubmit={(e) => { e.preventDefault(); void send(); }} {...stylex.props(s.form)}><Field label={t('Responder a {name}', { name })} value={text} maxLength={1000} style={s.grow} onChange={(e) => setText(e.target.value)} /><IconButton type="submit" label={t('Enviar resposta')} icon={SendHorizontal} disabled={!text.trim() || busy} /></form>
+    <GoButton variant="text" to={`/perfil/${who.handle}`}>{t('Ver perfil')}</GoButton>
+  </Dialog>;
+}
+export const openNote = (who: Person) => show((close) => (who.friendship === 'eu' ? <Mine me={who} onClose={close} /> : <Theirs who={who} onClose={close} />));

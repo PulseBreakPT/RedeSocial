@@ -11,7 +11,7 @@ import { toast } from '../ui/toast';
 const ears = new Set<(e: Live) => void>();
 export const onLive = (fn: (e: Live) => void) => { ears.add(fn); return () => { ears.delete(fn); }; };
 /** Publicações novas à espera no topo do feed. */
-export const fresh = store<string[]>([]);
+export const fresh = store<{ post: string; who: Extract<Live, { t: 'novo' }>['who'] }[]>([]);
 /** Quem está a escrever em cada conversa. */
 export const typing = store<Record<string, { who: string; until: number }>>({});
 
@@ -24,7 +24,7 @@ export function useLive() {
     let was = true;
     const on = (e: Live) => {
       if (e.t === 'mudou') touch(...e.topics);
-      if (e.t === 'novo') fresh.set((l) => (l.includes(e.post) ? l : [...l, e.post]));
+      if (e.t === 'novo') fresh.set((l) => (l.some((k) => k.post === e.post) ? l : [...l, { post: e.post, who: e.who }]));
       if (e.t === 'escreve') { typing.set((l) => ({ ...l, [e.chat]: { who: e.who, until: Date.now() + 5000 } })); setTimeout(() => typing.set((l) => { const { [e.chat]: x, ...rest } = l; return x && x.until <= Date.now() ? rest : l; }), 5100); }
       if (e.t === 'mensagem') { typing.set(({ [e.chat]: _, ...rest }) => rest); touch('chats'); if (e.quiet || e.from === id) { ears.forEach((f) => f(e)); return; } if (sound) sounds.message(); if (!seeing(`/mensagens/${e.chat}`)) { toast(`${e.name}: ${e.text}`, { to: `/mensagens/${e.chat}` }); outside(e.name, e.text, `/mensagens/${e.chat}`, e.chat); } }
       if (e.t === 'aviso') { touch('notices', 'people'); if (sound) sounds.notice(); toast(e.text, { to: e.href }); outside('Largo', e.text, e.href, e.notice); }

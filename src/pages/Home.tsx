@@ -1,12 +1,14 @@
-import { Clock, House, ListFilter, Plus, SlidersHorizontal, Star, UserRound, UsersRound } from 'lucide-react';
+import { Clock, House, ListFilter, MapPin, Plus, SlidersHorizontal, Star, UserRound, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { fire, useGet, useMe } from '../api/queries';
 import { BirthdayToday } from '../features/birthdays';
 import { ComposerInvite } from '../features/Composer';
+import { Daily } from '../features/Daily';
 import { Aside } from '../features/people';
 import { Columns, Feed } from '../features/PostList';
 import { Stories } from '../features/Stories';
+import { Town } from '../features/Town';
 import { t } from '../lib/i18n';
 import { locale } from '../lib/i18n';
 import { openComposer } from '../layout/composer-state';
@@ -18,13 +20,13 @@ const KEY = 'largo:feed', read = () => { try { return sessionStorage.getItem(KEY
 export default function Home() {
   const me = useMe(), { data: lists } = useGet('getLists'), navigate = useNavigate(), [scope, set] = useState(() => read() ?? (me.settings.feed === 'recente' ? 'recente' : 'paraTi')), now = new Date(), week = now.toLocaleDateString(locale, { weekday: 'long' }), day = now.toLocaleDateString(locale, { day: 'numeric', month: 'long' });
   const pick = (v: string) => { set(v); try { sessionStorage.setItem(KEY, v); } catch { /* só nesta página */ } };
-  const list = lists?.find((l) => `lista:${l.id}` === scope), scopes = [{ id: 'paraTi', label: t('Para ti'), icon: House }, { id: 'recente', label: t('Recente'), icon: Clock }, { id: 'amigos', label: t('Amigos'), icon: UserRound }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound }, { id: 'favoritos', label: t('Favoritos'), icon: Star }, ...(list ? [{ id: scope, label: list.name, icon: ListFilter }] : [])];
+  const list = lists?.find((l) => `lista:${l.id}` === scope), scopes = [{ id: 'paraTi', label: t('Para ti'), icon: House }, { id: 'recente', label: t('Recente'), icon: Clock }, { id: 'amigos', label: t('Amigos'), icon: UserRound }, { id: 'perto', label: t('Perto'), icon: MapPin }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound }, { id: 'favoritos', label: t('Favoritos'), icon: Star }, ...(list ? [{ id: scope, label: list.name, icon: ListFilter }] : [])];
   return (
     <Page title={t('Início')} say={[`${week[0]!.toUpperCase()}${week.slice(1)},`, day]}
       lean tabEnd={<Menu label={t('Opções do feed')} icon={SlidersHorizontal} items={() => [{ label: t('Abrir sempre em Para ti'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem algoritmo'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Afinar o meu feed'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} />}
       actions={<Button variant="primary" icon={Plus} style={hideOnPhone} onClick={() => openComposer()}>{t('Publicar')}</Button>} above={<Stories />}
       tabs={scopes} tab={scope} onTab={pick}>
-      <Columns side={<Aside />}><ComposerInvite /><BirthdayToday /><Feed key={scope} scope={scope} /></Columns>
+      <Columns side={<Aside />}><ComposerInvite /><BirthdayToday />{scope === 'perto' ? <Town /> : <>{scope !== 'grupos' && <Daily />}<Feed key={scope} scope={scope} /></>}</Columns>
     </Page>
   );
 }

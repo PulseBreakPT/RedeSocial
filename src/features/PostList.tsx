@@ -9,6 +9,7 @@ import { calm, plural } from '../lib/util';
 import { fresh } from '../layout/live';
 import { bp, c } from '../theme/tokens.stylex';
 import { Button, Card, Empty } from '../ui/controls';
+import { Faces } from '../ui/Faces';
 import { PostSkeleton } from '../ui/Skeleton';
 import { Suggestions } from './people';
 import { PostCard } from './PostCard';
@@ -40,8 +41,8 @@ const Endless = ({ q, empty, end, extra, draw }: { q: ReturnType<typeof usePages
   return <>{draw && list?.length ? draw(list) : <PostList posts={list} empty={empty} extra={extra} />}<div ref={mark}>{q.isFetchingNextPage && <PostSkeleton count={1} />}</div>{!!list?.length && !q.hasNextPage && end && <p {...stylex.props(s.end)}>{end}</p>}</>;
 };
 export function Feed({ scope }: { scope: string }) {
-  const q = usePages('getFeed', { scope }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), n = waiting.filter((k) => !shown.has(k)).length;
+  const q = usePages('getFeed', { scope }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), news = waiting.filter((k) => !shown.has(k.post)), n = news.length, by = [...new Map(news.map((k) => [k.who.id, k.who])).values()].reverse();
   const refresh = () => { fresh.set([]); void queryClient.resetQueries({ queryKey: ['posts', 'getFeed'] }); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); };
-  return <>{n > 0 && <Button data-pulso variant="primary" icon={ArrowUp} style={s.fresh} onClick={refresh}>{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} extra={(scope === 'paraTi' || scope === 'amigos') && <Suggestions />} end={t('Estás em dia. Já viste tudo.')} empty={<Empty icon={UsersRound} title={t('Ainda não há nada aqui')}>{t('Junta-te a comunidades ou adiciona amigos para encheres este espaço.')}</Empty>} /></>;
+  return <>{n > 0 && <Button data-pulso variant="primary" icon={ArrowUp} style={s.fresh} onClick={refresh}><Faces who={by} size={26} on="solid" />{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} extra={(scope === 'paraTi' || scope === 'amigos') && <Suggestions />} end={t('Estás em dia. Já viste tudo.')} empty={<Empty icon={UsersRound} title={t('Ainda não há nada aqui')}>{t('Junta-te a comunidades ou adiciona amigos para encheres este espaço.')}</Empty>} /></>;
 }
 export const Posts = ({ input, ...rest }: { input: Omit<In<'getPosts'>, 'after'>; empty: ReactNode; end?: string; draw?: Draw }) => <Endless q={usePages('getPosts', input)} {...rest} />;
