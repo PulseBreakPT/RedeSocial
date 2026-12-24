@@ -1,4 +1,4 @@
-import { CalendarDays, FileText, Hash, History, MessageCircle, SearchX, Sparkles, Store, UserRound, UsersRound, X } from 'lucide-react';
+import { CalendarDays, FileText, Hash, History, MessageCircle, SearchX, Sparkles, UserRound, UsersRound, X } from 'lucide-react';
 import { useDeferredValue, useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { rpc, type Out } from '../api/backend';
@@ -7,11 +7,10 @@ import { Aside, GroupRow, PersonRow } from '../features/people';
 import { PostCard } from '../features/PostCard';
 import { Columns } from '../features/PostList';
 import { t } from '../lib/i18n';
-import { ago, euros, fullDate } from '../lib/util';
+import { ago, fullDate } from '../lib/util';
 import { Page } from '../layout/Page';
 import { Avatar, Button, Card, Empty, Go, Heading, Icon, IconButton } from '../ui/controls';
 import { Grow, Line, Pad, Row, SearchField, Stack, Tag, Text } from '../ui/kit';
-import { Photo } from '../ui/media';
 import { PostSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
 
@@ -23,7 +22,7 @@ export default function Search() {
   useEffect(() => { const k = setTimeout(() => { setParams(q ? { q } : {}, { replace: true }); if (q.length > 2) setOld((l) => { const n = [q, ...l.filter((x) => !q.startsWith(x) && x !== q)].slice(0, 8); past.write(n); return n; }); }, 900); return () => clearTimeout(k); }, [q]);
   useEffect(() => setAnswer(undefined), [q]);
   const ask = async (e?: FormEvent) => { e?.preventDefault(); if (q.length < 3) return; setBusy(true); try { setAnswer(await rpc('ask', { q })); } catch (x) { toast((x as Error).message); } setBusy(false); };
-  const none = data && !data.people.length && !data.posts.length && !data.groups.length && !data.tags.length && !data.events.length && !data.listings.length && !messages?.length;
+  const none = data && !data.people.length && !data.posts.length && !data.groups.length && !data.tags.length && !data.events.length && !messages?.length;
   return (
     <Page title={t('Pesquisar')} above={<form role="search" onSubmit={ask} style={{ paddingTop: 16 }}><SearchField label={t('Pesquisar ou perguntar')} autoFocus value={text} maxLength={80} onChange={setText} /></form>} tabs={q ? [{ id: 'tudo', label: t('Tudo') }, { id: 'pessoas', label: t('Pessoas'), icon: UserRound }, { id: 'publicacoes', label: t('Publicações'), icon: FileText }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound }, { id: 'mensagens', label: t('Mensagens'), icon: MessageCircle }] : undefined} tab={tab} onTab={setTab}>
       <Columns side={<Aside />}>
@@ -37,7 +36,6 @@ export default function Search() {
         {tab === 'tudo' && !!data?.tags.length && <Card><ul>{data.tags.slice(0, 4).map((x) => <Row key={x} lead={<Icon as={Hash} />} title={x} to={`/etiqueta/${encodeURIComponent(x)}`} />)}</ul></Card>}
         {show('grupos') && !!data?.groups.length && <Card><Pad><Heading>{t('Comunidades')}</Heading></Pad><ul>{data.groups.slice(0, tab === 'tudo' ? 3 : 30).map((g) => <GroupRow key={g.id} group={g} />)}</ul></Card>}
         {tab === 'tudo' && !!data?.events.length && <Card><Pad><Heading>{t('Eventos')}</Heading></Pad><ul>{data.events.slice(0, 3).map((e) => <Row key={e.id} lead={<Icon as={CalendarDays} />} title={e.name} sub={[fullDate(e.at), e.place].filter(Boolean).join(' · ')} to={`/eventos/${e.id}`} />)}</ul></Card>}
-        {tab === 'tudo' && !!data?.listings.length && <Card><Pad><Heading>{t('Mercado')}</Heading></Pad><ul>{data.listings.slice(0, 3).map((l) => <Row key={l.id} lead={l.photo ? <span style={{ width: 46, height: 46, borderRadius: 10, overflow: 'hidden' }}><Photo id={l.photo} /></span> : <Icon as={Store} />} title={l.name} sub={euros(l.cents)} to={`/mercado/${l.id}`} />)}</ul></Card>}
         {show('mensagens') && !!messages?.length && <Card><Pad><Heading>{t('Nas tuas conversas')}</Heading></Pad><ul>{messages.slice(0, tab === 'tudo' ? 3 : 40).map((m) => <Row key={m.message.id} lead={<Avatar who={m.chat.isGroup ? m.chat : m.chat.people[0] ?? m.chat} size={42} square={m.chat.isGroup} />} title={m.chat.name} sub={<>{m.message.text}<br />{ago(m.message.at)}</>} to={`/mensagens/${m.chat.id}?em=${m.message.id}`} />)}</ul></Card>}
         {tab === 'mensagens' && messages && !messages.length && <Card><Empty icon={MessageCircle} title={t('Nada nas tuas conversas')}>{t('As conversas secretas não entram na pesquisa: nem o servidor as consegue ler.')}</Empty></Card>}
         {show('publicacoes') && data?.posts.map((p) => <PostCard key={p.id} post={p} />)}<Grow />

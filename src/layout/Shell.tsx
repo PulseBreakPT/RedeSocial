@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  Bell, Bookmark, CalendarDays, Clapperboard, Compass, House, LogOut, Menu as MenuIcon, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Store, Sun, UserRound, UserRoundPlus, UsersRound, WalletMinimal, X, Radio, type LucideIcon,
+  Bell, Bookmark, CalendarDays, Clapperboard, Compass, House, LogOut, Menu as MenuIcon, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
@@ -134,14 +134,12 @@ function SideNav({ onSignOut }: { onSignOut: () => void }) {
         <NavLink to="/grupos" icon={UsersRound} label={t('Comunidades')} />
         <NavLink to="/diretos" icon={Radio} label={t('Diretos')} />
         <NavLink to="/eventos" icon={CalendarDays} label={t('Eventos')} />
-        <NavLink to="/mercado" icon={Store} label={t('Mercado')} />
         <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} />
       </div>
       <div {...stylex.props(s.group)}>
         <div {...stylex.props(s.label)}>{t('Tu')}</div>
         <NavLink to={`/perfil/${me.handle}`} icon={UserRound} label={t('Perfil')} />
         <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} />
-        <NavLink to="/carteira" icon={WalletMinimal} label={t('Carteira e estúdio')} />
         {me.role !== 'pessoa' && <NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} />}
       </div>
       {joinedGroups.length > 0 && (

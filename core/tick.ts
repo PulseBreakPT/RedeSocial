@@ -22,4 +22,4 @@ export function daily(x: Ctx) {
     if (u.settings.resumo) { const since = x.now - DAY, n = x.db.notices.by('user', u.id).filter((k) => !k.read && k.at > since).length, m = x.db.chatMembers.by('user', u.id).reduce((t, s) => t + x.db.messages.by('chat', s.chat).filter((k) => k.at > Math.max(since, s.read) && k.from !== u.id).length, 0); if (n + m) notify(y, u.id, 'resumo', { href: '/notificacoes', key, text: `${n} ${n === 1 ? 'aviso' : 'avisos'} e ${m} ${m === 1 ? 'mensagem' : 'mensagens'} por ver.` }); } }
   for (const n of x.db.notices.all()) if (n.at < x.now - 90 * DAY) x.db.notices.del(n.id); for (const l of x.db.roomLines.all()) if (l.at < x.now - 7 * DAY) x.db.roomLines.del(l.id); for (const v of x.db.views.all()) if (v.at < x.now - 60 * DAY) x.db.views.del(v.id);
 }
-export function tick(x: Ctx) { for (const job of [releasePosts, releaseMessages, remindEvents, sweepRooms, renewSubs, daily]) try { job(x); } catch (e) { console.error('tarefa', job.name, e); } }
+export function tick(x: Ctx) { for (const job of [releasePosts, releaseMessages, remindEvents, sweepRooms, daily]) try { job(x); } catch (e) { console.error('tarefa', job.name, e); } }

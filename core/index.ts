@@ -22,13 +22,19 @@ const SUSPENDED = new Set<string>(['getMe', 'getMyCases', 'appeal', 'exportData'
 
 /** Única porta de entrada do motor. Confirma a conta, valida os dados e só depois corre a operação. */
 export async function call(x: Ctx, name: string, input: unknown): Promise<unknown> {
+  const unavailable = new Set(['getWallet','topUp','requestPayout','tip','savePlan','subscribe','cancelSub','buyNoAds','createAd','setAd','getAds','getStats','unlock','clickAd','gift','getListings','getListing','saveListing','closeListing','likeListing','buy','getOrders','setOrder','rateOrder','getPayouts','payPayout']);
+  if (unavailable.has(name)) throw new Fault('Esta funcionalidade não está disponível.', 'nada');
   const op = Object.hasOwn(ops, name) ? (ops as unknown as Record<string, Op>)[name]! : undefined;
   if (!op) throw new Fault('Pedido desconhecido.', 'nada');
   const u = x.db.users.get(x.me);
   if (!u) throw new Fault('Entra na tua conta para continuar.', 'entrar');
   if (u.status === 'suspensa' && (u.until ?? Infinity) > x.now && !SUSPENDED.has(name)) throw new Fault(u.until ? `A tua conta está suspensa até ${new Date(u.until).toLocaleDateString('pt-PT')}.` : 'A tua conta foi encerrada pela moderação.', 'proibido');
   if (op.write && !op.free) { const why = paused(x, u); if (why) throw new Fault(why, 'proibido'); }
-  return op.run(x, op.check(input ?? {}, 'pedido'));
+  const data = op.check(input ?? {}, 'pedido');
+  const v = data as Record<string, unknown> | undefined;
+  if ((name === 'publish' || name === 'editPost') && (v?.price || v?.partner || v?.audience === 'subscritores')) throw new Fault('As publicações são gratuitas e destinadas às pessoas.', 'proibido');
+  if (name === 'updateProfile' && v?.kind && v.kind !== 'pessoal') throw new Fault('Apenas contas pessoais estão disponíveis.', 'proibido');
+  return op.run(x, data);
 }
 export { Fault, type Ctx };
 export * from './types';
