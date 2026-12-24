@@ -1,4 +1,4 @@
-import { active, age, allows, as, ban, blocked, changed, DEFAULTS, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, person, read, seesPost, streak, subscribed, unlink, user, write, type Ctx } from './ctx';
+import { active, age, allows, as, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, person, read, seesPost, streak, subscribed, unlink, user, write, type Ctx } from './ctx';
 import { balance } from './money';
 import { showsBirthday } from './birthdays';
 import { forgetGuest, tripOf } from './events';
@@ -48,7 +48,7 @@ export function meView(x: Ctx): T.Me {
   const u = need(x.db.users.get(x.me)), g = guardOf(x, u.id), young = minor(x, u), why = paused(x, u);
   return {
     ...person(x, u), settings: u.settings, role: u.role, birth: u.birth, age: age(u.birth, x.now), minor: young, ...(young && { guard: !g ? 'falta' as const : g.state }), limit: g?.state === 'ativa' ? g.limit : u.settings.limite, usedToday: usedToday(x, u.id), ...(why && { blockedNow: why }),
-    noAds: (u.noAds ?? 0) > x.now, balance: balance(x, u.id), streak: streak(x, u.id), links: u.links, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), ...(u.place && { place: u.place }), tags: u.tags ?? [], ordered: !!u.order, ...(u.memorial && contest(x, u.id)),
+    noAds: (u.noAds ?? 0) > x.now, balance: balance(x, u.id), streak: streak(x, u.id), links: u.links, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), ...(u.place && { place: u.place }), tags: u.tags ?? [], hooks: u.hooks ?? [], ordered: !!u.order, ...(u.memorial && contest(x, u.id)),
   };
 }
 
@@ -63,10 +63,13 @@ const badges = (x: Ctx, u: T.UserRow): T.Profile['badges'] => {
 
 export const mutuals = (x: Ctx, who: string) => { const mine = new Set(friendIds(x, x.me)); return friendIds(x, who).filter((f) => mine.has(f)); };
 
+/** Ver o meu perfil pelos olhos de outra pessoa: um amigo em concreto, ou quem ainda não me conhece. */
+export const eyes = (x: Ctx, by: string) => { if (by !== 'publico' && !friends(x, x.me, by)) ban('Só podes ver o teu perfil como um amigo o vê.'); return as(x, by); };
+
 const profile = (x: Ctx, u: T.UserRow): T.Profile => {
   const mine = u.id === x.me, hidden = u.settings.privado && !mine && !friends(x, u.id, x.me), plan = x.db.plans.get(u.id), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && !p.chain && seesPost(x, p)), gone = u.memorial;
   return {
-    ...person(x, u), links: u.links, since: u.at, role: u.role, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), mutual: mine ? 0 : mutuals(x, u.id).length,
+    ...person(x, u), links: u.links, hooks: hidden ? [] : u.hooks ?? [], ...(x.db.edges.get(edgeId('silencia', x.me, u.id))?.until && { mutedUntil: x.db.edges.get(edgeId('silencia', x.me, u.id))!.until! }), since: u.at, role: u.role, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), mutual: mine ? 0 : mutuals(x, u.id).length,
     counts: { posts: posts.length, friends: x.db.edges.count('from', `amigo:${u.id}`), followers: x.db.edges.count('to', `segue:${u.id}`), following: x.db.edges.count('from', `segue:${u.id}`) },
     keeper: !!gone && gone.keeper === x.me, ...(gone?.tribute && { tribute: { ...gone.tribute, ...(gone.keeper && x.db.users.has(gone.keeper) && { by: person(x, gone.keeper) }) } }), canMessage: !mine && !gone && u.settings.mensagens !== 'ninguem' && !blocked(x, u.id, x.me) && !(minor(x, u) && !friends(x, u.id, x.me)), hidden, blocked: has(x, 'bloqueia', x.me, u.id), muted: has(x, 'silencia', x.me, u.id), restricted: has(x, 'restringe', x.me, u.id), favorite: has(x, 'favorito', x.me, u.id), bell: has(x, 'aviso', x.me, u.id),
     highlights: hidden ? [] : x.db.highlights.by('user', u.id).sort((a, b) => b.at - a.at).map((h) => { const first = x.db.stories.get(h.cover ?? h.stories[0]); return { id: h.id, name: h.name, ...(first && { cover: storyView(x, first) }) }; }),
@@ -85,19 +88,24 @@ const toggles = { silencia: 'silencia', restringe: 'restringe', proximo: 'proxim
 
 export const people = {
   getMe: read('me', none, (x) => meView(x)),
-  getProfile: read('people', obj({ who: text(60, 1) }), (x, i) => profile(x, user(x, i.who))),
+  getProfile: read('people', obj({ who: text(60, 1), by: opt(id) }), (x, i) => {
+    const u = user(x, i.who); if (!i.by) return profile(x, u); if (u.id !== x.me) ban('Só podes fazer isto no teu perfil.');
+    // Mostra o que a pessoa vê, nunca o que ela me fez: se me silenciou, isso é só dela.
+    return { ...profile(eyes(x, i.by), u), mutual: 0, muted: false, restricted: false, favorite: false, bell: false, close: false, blocked: false, following: false, followsMe: false, mutedUntil: undefined };
+  }),
   getPeople: read('people', none, (x) => {
+    const talked = new Map<string, number>(); for (const m of x.db.chatMembers.by('user', x.me)) { const c = x.db.chats.get(m.chat); if (c?.kind === 'privada') for (const o of x.db.chatMembers.by('chat', c.id)) if (o.user !== x.me && x.db.messages.count('chat', c.id)) talked.set(o.user, Math.max(talked.get(o.user) ?? 0, c.last)); }
     const ids = new Set([...friendIds(x, x.me), ...x.db.edges.by('to', `pedido:${x.me}`).map((e) => e.from), ...x.db.edges.by('from', `pedido:${x.me}`).map((e) => e.to)]);
-    return [...ids].map((i) => x.db.users.get(i)).filter((u) => active(x, u)).map((u) => ({ ...person(x, u!), mutual: mutuals(x, u!.id).length })).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+    return [...ids].map((i) => x.db.users.get(i)).filter((u) => active(x, u)).map((u) => { const e = x.db.edges.get(edgeId('amigo', x.me, u!.id)), ask = x.db.edges.get(edgeId('pedido', u!.id, x.me)); return { ...person(x, u!), mutual: mutuals(x, u!.id).length, ...(e && { since: e.at, talked: talked.get(u!.id) ?? 0 }), ...(ask?.note && { ask: ask.note }) }; }).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
   }),
   /** Pessoas que talvez conheças: amigos em comum primeiro, depois grupos, trabalho e cidade. */
   suggestPeople: read('people', none, (x) => {
-    const me = need(x.db.users.get(x.me)), score = new Map<string, { n: number; why: string }>(), add = (u: string, n: number, why: string) => { const s = score.get(u); score.set(u, { n: (s?.n ?? 0) + n, why: s && s.n >= n ? s.why : why }); };
+    const me = need(x.db.users.get(x.me)), score = new Map<string, { n: number; why: string; all: Set<string>; club?: string }>(), add = (u: string, n: number, why: string, club?: string) => { const s = score.get(u); score.set(u, { n: (s?.n ?? 0) + n, why: s && s.n >= n ? s.why : why, all: new Set([...s?.all ?? [], why]), ...((s?.club ?? club) && { club: s?.club ?? club! }) }); };
     for (const f of friendIds(x, x.me)) for (const ff of friendIds(x, f)) add(ff, 3, 'amigos');
-    for (const m of x.db.members.by('user', `membro:${x.me}`)) for (const o of x.db.members.by('group', `membro:${m.group}`).slice(0, 200)) add(o.user, 1, 'grupos');
-    for (const u of x.db.users.all().slice(0, 3000)) if (u.id !== x.me) { if (me.city && u.city && fold(me.city) === fold(u.city)) add(u.id, 1, 'cidade'); else if (!score.has(u.id)) add(u.id, 0.1, 'novo'); }
+    for (const m of x.db.members.by('user', `membro:${x.me}`)) for (const o of x.db.members.by('group', `membro:${m.group}`).slice(0, 200)) add(o.user, 1, 'grupos', m.group);
+    for (const u of x.db.users.all().slice(0, 3000)) if (u.id !== x.me) { if (me.city && u.city && fold(me.city) === fold(u.city)) add(u.id, 1, 'cidade'); if (me.work && u.work && fold(me.work) === fold(u.work)) add(u.id, 1, 'trabalho'); if (!score.has(u.id)) add(u.id, 0.1, 'novo'); }
     return [...score].map(([u, s]) => ({ u: x.db.users.get(u), s })).filter(({ u }) => active(x, u) && !u!.memorial && u!.id !== x.me && !friends(x, x.me, u!.id) && !has(x, 'pedido', x.me, u!.id) && !has(x, 'pedido', u!.id, x.me) && !blocked(x, x.me, u!.id) && !x.db.hides.has(`${x.me}:${u!.id}`) && !minor(x, u!))
-      .sort((a, b) => b.s.n - a.s.n).slice(0, 30).map(({ u, s }) => ({ ...person(x, u!), mutual: mutuals(x, u!.id).length, why: s.why }));
+      .sort((a, b) => b.s.n - a.s.n).slice(0, 30).map(({ u, s }) => { const both = mutuals(x, u!.id), club = x.db.groups.get(s.club); return { ...person(x, u!), mutual: both.length, why: s.why, all: [...s.all], by: both.slice(0, 3).map((k) => person(x, k)), ...(club && { club: club.name }) }; });
   }),
   hideSuggestion: write('people', obj({ who: id }), (x, i) => { x.db.hides.put({ id: `${x.me}:${i.who}`, user: x.me, target: i.who, at: x.now }); }),
   /** Encontra quem já cá está a partir de uma lista de contactos. Só se comparam nomes de utilizador: a lista não fica guardada. */
@@ -109,7 +117,13 @@ export const people = {
     return ids.map((k) => x.db.users.get(k)).filter((k) => active(x, k) && !blocked(x, x.me, k!.id)).slice(0, 500).map((k) => person(x, k!));
   }),
 
-  setFriend: write('people', obj({ who: id, on: bool }), (x, i) => {
+  /** Dois amigos meus que ainda não se conhecem ficam a saber um do outro. */
+  introduce: write('people', obj({ a: id, b: id, text: opt(text(120)) }), (x, i) => {
+    const a = user(x, i.a), b = user(x, i.b); if (a.id === b.id || !friends(x, x.me, a.id) || !friends(x, x.me, b.id)) ban('Só podes apresentar dois amigos teus.'); if (a.memorial || b.memorial) ban('Esta conta está em memória.');
+    if (friends(x, a.id, b.id)) throw new Fault('Já são amigos um do outro.', 'conflito'); if (blocked(x, a.id, b.id) || minor(x, a) || minor(x, b)) ban('Não dá para apresentar estas duas pessoas.'); limit(x, 'apresentar', 10, HOUR);
+    for (const [to, who] of [[a, b], [b, a]] as const) notify(x, to.id, 'apresentou', { href: `/perfil/${who.handle}`, key: who.id, name: who.name, ...(i.text && { text: i.text }) });
+  }),
+  setFriend: write('people', obj({ who: id, on: bool, note: opt(text(120)) }), (x, i) => {
     const u = user(x, i.who);
     if (u.id === x.me) ban('Já és a tua melhor companhia.');
     if (!i.on) { part(x, x.me, u.id); changed(x, [x.me, u.id], 'people', 'posts'); return; }
@@ -117,8 +131,8 @@ export const people = {
     if (has(x, 'pedido', u.id, x.me)) { befriend(x, x.me, u.id); notify(x, u.id, 'aceite', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: x.me }); changed(x, [x.me, u.id], 'people', 'posts', 'reels'); return; }
     limit(x, 'pedido', 30, 60 * 6e4);
     if (u.settings.pedidos === 'ninguem' || (u.settings.pedidos === 'amigos' && !mutuals(x, u.id).length)) ban('Esta pessoa não aceita pedidos de amizade teus.');
-    link(x, 'pedido', x.me, u.id);
-    notify(x, u.id, 'amizade', { href: '/amigos', key: x.me });
+    link(x, 'pedido', x.me, u.id); if (i.note) x.db.edges.patch(edgeId('pedido', x.me, u.id), { note: i.note });
+    notify(x, u.id, 'amizade', { href: '/amigos?ver=pedidos', key: x.me, ...(i.note && { text: i.note }) });
     changed(x, [x.me, u.id], 'people');
   }),
   follow: write('people', obj({ who: id, on: bool }), (x, i) => {
@@ -151,7 +165,7 @@ export const people = {
   }),
   deleteList: write('people', obj({ id }), (x, i) => { if (x.db.lists.get(i.id)?.user === x.me) x.db.lists.del(i.id); changed(x, [x.me], 'people'); }),
 
-  updateProfile: write('me', obj({ name: opt(text(60, 2)), handle: opt(text(20)), bio: opt(text(200)), work: opt(text(60)), city: opt(text(60)), pronouns: opt(text(30)), links: opt(list(obj({ label: text(40), url }), 5)), photo: opt(text(200)), cover: opt(text(200)), tone: opt(int(0, 5)), floor: opt(int(0, 5)), kind: opt(one('pessoal', 'criador', 'empresa')) }), (x, i) => {
+  updateProfile: write('me', obj({ name: opt(text(60, 2)), handle: opt(text(20)), bio: opt(text(200)), work: opt(text(60)), city: opt(text(60)), pronouns: opt(text(30)), links: opt(list(obj({ label: text(40), url }), 5)), hooks: opt(list(obj({ q: text(60, 1), a: text(140, 1) }), 3)), photo: opt(text(200)), cover: opt(text(200)), tone: opt(int(0, 5)), floor: opt(int(0, 5)), kind: opt(one('pessoal', 'criador', 'empresa')) }), (x, i) => {
     const u = need(x.db.users.get(x.me)), next: Partial<T.UserRow> = { ...i };
     if (i.handle !== undefined) { next.handle = i.handle.toLowerCase(); handleFree(x, next.handle, x.me); }
     own(x, [i.photo, i.cover].filter((m): m is string => !!m && m !== u.photo && m !== u.cover));

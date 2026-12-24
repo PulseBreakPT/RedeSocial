@@ -15,12 +15,13 @@ const LOOK = 2500;
 const cardOf = (x: Ctx, pid?: string) => { const p = x.db.posts.get(pid); return p && seesPost(x, p) ? postView(x, p, { depth: 0 }) : null; };
 
 export const activity = {
-  getActivity: read('posts', obj({ kind: KIND, after: opt(id) }), (x, i): T.Page<T.Activity> & { total: number } => {
-    const rows: { id: string; at: number; make: () => T.Activity }[] = [];
+  getActivity: read('posts', obj({ kind: KIND, after: opt(id), /** Procura no texto e no nome de quem publicou. */ q: opt(text(60)), /** Do mais antigo para o mais novo. */ old: opt(bool) }), (x, i): T.Page<T.Activity> & { total: number } => {
+    let rows: { id: string; at: number; make: () => T.Activity }[] = [];
     if (i.kind === 'gostos') for (const r of x.db.reactions.by('user', x.me)) { const c = x.db.comments.get(r.target), p = c ? c.post : r.target; if (c || x.db.posts.has(p)) rows.push({ id: r.id, at: r.at, make: () => ({ id: r.id, at: r.at, reaction: r.kind, post: cardOf(x, p), ...(c && { comment: { id: c.id, text: clip(c.text || c.gif?.lines.join(' ') || 'Fotografia', 200) } }) }) }); }
     if (i.kind === 'comentarios') for (const c of x.db.comments.by('author', x.me)) rows.push({ id: c.id, at: c.at, make: () => ({ id: c.id, at: c.at, post: cardOf(x, c.post), comment: { id: c.id, text: c.text || c.gif?.lines.join(' ') || 'Fotografia' } }) });
     if (i.kind === 'vistos') for (const v of x.db.views.by('user', x.me)) { const p = x.db.posts.get(v.post); if (p && !v.off && (p.short || v.ms >= LOOK) && seesPost(x, p)) rows.push({ id: v.id, at: v.last ?? v.at, make: () => ({ id: v.id, at: v.last ?? v.at, post: cardOf(x, p.id) }) }); }
-    rows.sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1)); const from = i.after ? rows.findIndex((r) => r.id === i.after) + 1 : 0, page = rows.slice(from, from + PAGE);
+    if (i.q) { const q = fold(i.q).split(/\s+/).filter(Boolean); rows = rows.filter((r) => { const k = r.make(), all = fold(`${k.comment?.text ?? ''} ${k.post?.text ?? ''} ${k.post?.author.name ?? ''}`); return q.every((w) => all.includes(w)); }); }
+    rows.sort((a, b) => (i.old ? a.at - b.at : b.at - a.at) || (a.id < b.id ? 1 : -1)); const from = i.after ? rows.findIndex((r) => r.id === i.after) + 1 : 0, page = rows.slice(from, from + PAGE);
     return { items: page.map((r) => r.make()), total: rows.length, ...(rows.length > from + PAGE && { next: page.at(-1)!.id }) };
   }),
   /** Retira gostos, apaga comentários ou limpa o que ficou no histórico. Sem `ids`, vai tudo. */
