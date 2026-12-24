@@ -61,8 +61,8 @@ const s = stylex.create({
   tap: { position: 'absolute', top: 84, bottom: 84, width: '38%', display: { default: 'none', [bp.phone]: 'block' } },
   tapLeft: { left: 0 }, tapRight: { right: 0 },
   side: { width: 52, height: 52, borderRadius: '50%', backgroundColor: { default: '#2f292b', ':hover': '#473f42' }, color: '#ffffff', display: { default: 'grid', [bp.phone]: 'none' } },
-  prev: { justifySelf: 'end' }, next: { justifySelf: 'start' },
-  hiddenSide: { visibility: 'hidden' },
+  hiddenSide: { visibility: 'hidden' }, wing: { display: { default: 'flex', [bp.phone]: 'none' }, alignItems: 'center', gap: 28, width: '100%' }, wingLeft: { justifyContent: 'flex-end' },
+  near: { display: { default: 'grid', [bp.compact]: 'none' }, alignContent: 'center', justifyItems: 'center', gap: 6, width: 'min(230px, 100%)', aspectRatio: '9/15', padding: 18, borderRadius: 18, fontSize: 15, fontWeight: 700, textAlign: 'center', opacity: { default: 0.7, ':hover': 1 }, transitionProperty: 'opacity, scale', transitionDuration: '200ms', scale: { default: null, ':hover': 1.02 }, outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: 3 }, nearAgo: { fontSize: 13, fontWeight: 400 },
   reply: { display: 'flex', gap: 8, zIndex: 2 },
   replyInput: { borderRadius: 23, backgroundColor: 'transparent', color: 'inherit', borderColor: 'color-mix(in srgb, currentColor 55%, transparent)', '::placeholder': { color: 'inherit', opacity: 0.85 } },
   sr: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' },
@@ -128,6 +128,7 @@ function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: number;
   useEffect(() => { void rpc('viewStory', { id: story.id }).catch(() => {}); setText(''); }, [story.id]);
   const close = () => { touch('reels'); onClose(); };
   const go = useCallback((d: 1 | -1) => { const i = at.i + d; if (reel.stories[i]) return setAt({ r: at.r, i }); const other = reels[at.r + d]; if (other) return setAt({ r: at.r + d, i: d > 0 ? Math.max(0, other.stories.findIndex((x) => !x.seen)) : other.stories.length - 1 }); if (d > 0) ref.current?.close(); }, [at, reel, reels]);
+  const near = (d: 1 | -1) => { const r = reels[at.r + d], i = Math.max(0, r?.stories.findIndex((x) => !x.seen) ?? 0), x = r?.stories[i]; return r && x && <button type="button" aria-label={t('História de {name}', { name: r.author.name })} onClick={() => setAt({ r: at.r + d, i })} {...stylex.props(s.near, PAPERS[x.tone])}><span {...stylex.props(s.ring, r.seen && s.ringOff)}><Avatar who={r.author} size={60} /></span><span>{firstName(r.author.name)}<span {...stylex.props(s.ago, s.nearAgo)}>{ago(x.at)}</span></span></button>; };
   const first = at.r === 0 && at.i === 0, given = story.id in gave ? gave[story.id] : story.mine, sound = !!story.music || m?.kind === 'video';
   const submit = async (e: FormEvent) => { e.preventDefault(); const words = text.trim(); if (!words) return; try { const { id: chat } = await rpc('openChat', { who: reel.author.id }); await reply.mutateAsync({ chat, text: words, story: story.id }); setText(''); setPaused(false); toast(t('Resposta enviada a {name}.', { name: firstName(reel.author.name) })); } catch { /* o aviso já apareceu */ } };
   // Um toque curto avança; manter o dedo pousado pára a história.
@@ -136,7 +137,7 @@ function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: number;
     <dialog ref={ref} aria-label={t('História de {name}', { name: reel.author.name })} onClose={(e) => { if (e.target === e.currentTarget) close(); }} {...stylex.props(s.viewer)}
       onKeyDown={(e) => { if ((e.target as HTMLElement).tagName === 'INPUT') return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); if (e.key === ' ' && e.target === e.currentTarget) { e.preventDefault(); setPaused((p) => !p); } }}>
       <div {...stylex.props(s.stage)}>
-        <IconButton label={t('História anterior')} icon={ChevronLeft} style={[s.side, s.prev, first && s.hiddenSide]} onClick={() => go(-1)} />
+        <div {...stylex.props(s.wing, s.wingLeft)}>{near(-1)}<IconButton label={t('História anterior')} icon={ChevronLeft} style={[s.side, first && s.hiddenSide]} onClick={() => go(-1)} /></div>
         <div {...stylex.props(s.panel, PAPERS[story.tone], !!m && s.white)}>
           {m && <div {...stylex.props(s.photo)}>{m.kind === 'video' ? <Video key={story.id} m={m} auto ratio={false} style={s.photo} /> : <Photo id={m.id} alt={m.alt} filter={m.filter} lazy={false} />}<span {...stylex.props(s.shade)} /></div>}
           <div {...stylex.props(s.bars, s.over)}>
@@ -158,7 +159,7 @@ function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: number;
             </>
           )}
         </div>
-        <IconButton label={t('História seguinte')} icon={ChevronRight} style={[s.side, s.next]} onClick={() => go(1)} />
+        <div {...stylex.props(s.wing)}><IconButton label={t('História seguinte')} icon={ChevronRight} style={s.side} onClick={() => go(1)} />{near(1)}</div>
       </div>
     </dialog>, document.body);
 }

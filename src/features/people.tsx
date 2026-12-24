@@ -126,7 +126,7 @@ function Discover() { const { data } = useGet('getGroups'), list = data?.filter(
 function Time() { const me = useMe(), { data } = useGet('getUsage'), { used } = spent.use(), today = Math.max(used, data?.week.at(-1)?.secs ?? 0); return <SideCard title={t('O teu tempo hoje')} action={<GoButton small variant="text" to="/definicoes/bem-estar">{t('Definir limite')}</GoButton>}><Line gap={12}>{me.settings.limite > 0 && <Ring value={today / (me.settings.limite * 60)} label={t('Tempo usado hoje')} />}<p>{minutes(Math.round(today / 60))}{data && data.streak > 1 && <span {...stylex.props(s.sub, s.small)}>{t('{n} dias seguidos por cá', { n: count(data.streak) })}</span>}</p></Line></SideCard>; }
 const DRAW: Record<CardName, () => ReactNode> = { pedidos: Requests, aniversarios: Cakes, contactos: Contacts, eventos: Coming, tendencias: Trends, grupos: Discover, tempo: Time };
 /** Coluna da direita. Cada pessoa escolhe os cartões e a ordem. */
-export function Aside({ without }: { /** Cartão que a página já mostra. */ without?: CardName }) {
+export function Aside({ without }: { /** Cartão que a página já mostra. */ without?: CardName | undefined }) {
   const { cards } = usePrefs();
   return <aside aria-label={t('Contactos e sugestões')} {...stylex.props(s.aside)}>{cards.filter((k) => k !== without).map((k) => { const Draw = DRAW[k]; return Draw && <Draw key={k} />; })}<div {...stylex.props(s.foot)}><Button small variant="text" icon={Pencil} onClick={() => void import('./Customise').then(({ Customise }) => show((close) => <Customise onClose={close} />))}>{t('Personalizar')}</Button></div></aside>;
 }

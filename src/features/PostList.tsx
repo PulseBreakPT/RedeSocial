@@ -26,20 +26,22 @@ export function PostList({ posts, error, empty, full, extra }: { posts?: Post[];
   if (error) return <Failed error={error} />; if (!posts) return <PostSkeleton />;
   return posts.length ? posts.map((p, i) => <Fragment key={p.id}><PostCard post={p} full={full} />{i === Math.min(2, posts.length - 1) && extra}</Fragment>) : <Card>{empty}</Card>;
 }
+/** Outra forma de mostrar as publicações, em vez da lista. */
+type Draw = ((posts: Post[]) => ReactNode) | undefined;
 /** Pede a página seguinte antes de se chegar ao fim. */
 export function useMore(q: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }, n: number | undefined, margin = '900px') {
   const mark = useRef<HTMLDivElement>(null), { hasNextPage, isFetchingNextPage, fetchNextPage } = q;
   useEffect(() => { const el = mark.current; if (!el || !hasNextPage || isFetchingNextPage) return; const eye = new IntersectionObserver(([e]) => { if (e?.isIntersecting) void fetchNextPage(); }, { rootMargin: margin }); eye.observe(el); return () => eye.disconnect(); }, [hasNextPage, isFetchingNextPage, fetchNextPage, n, margin]);
   return mark;
 }
-const Endless = ({ q, empty, end, extra }: { q: ReturnType<typeof usePages>; empty: ReactNode; end?: string; extra?: ReactNode }) => {
+const Endless = ({ q, empty, end, extra, draw }: { q: ReturnType<typeof usePages>; empty: ReactNode; end?: string; extra?: ReactNode; draw?: Draw }) => {
   const posts = q.data?.pages.flatMap((p) => p.items), seen = new Set<string>(), list = posts?.filter((p) => { const k = p.ad ? `ad${p.id}` : p.id; return !seen.has(k) && seen.add(k); }), mark = useMore(q, posts?.length);
   if (q.error && !posts) return <Failed error={q.error} retry={() => void q.refetch()} />;
-  return <><PostList posts={list} empty={empty} extra={extra} /><div ref={mark}>{q.isFetchingNextPage && <PostSkeleton count={1} />}</div>{!!list?.length && !q.hasNextPage && end && <p {...stylex.props(s.end)}>{end}</p>}</>;
+  return <>{draw && list?.length ? draw(list) : <PostList posts={list} empty={empty} extra={extra} />}<div ref={mark}>{q.isFetchingNextPage && <PostSkeleton count={1} />}</div>{!!list?.length && !q.hasNextPage && end && <p {...stylex.props(s.end)}>{end}</p>}</>;
 };
 export function Feed({ scope }: { scope: string }) {
   const q = usePages('getFeed', { scope }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), n = waiting.filter((k) => !shown.has(k)).length;
   const refresh = () => { fresh.set([]); void queryClient.resetQueries({ queryKey: ['posts', 'getFeed'] }); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); };
   return <>{n > 0 && <Button data-pulso variant="primary" icon={ArrowUp} style={s.fresh} onClick={refresh}>{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} extra={(scope === 'paraTi' || scope === 'amigos') && <Suggestions />} end={t('Estás em dia. Já viste tudo.')} empty={<Empty icon={UsersRound} title={t('Ainda não há nada aqui')}>{t('Junta-te a comunidades ou adiciona amigos para encheres este espaço.')}</Empty>} /></>;
 }
-export const Posts = ({ input, empty, end }: { input: Omit<In<'getPosts'>, 'after'>; empty: ReactNode; end?: string }) => <Endless q={usePages('getPosts', input)} empty={empty} end={end} />;
+export const Posts = ({ input, ...rest }: { input: Omit<In<'getPosts'>, 'after'>; empty: ReactNode; end?: string; draw?: Draw }) => <Endless q={usePages('getPosts', input)} {...rest} />;
