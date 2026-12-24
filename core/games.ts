@@ -1,8 +1,8 @@
 // Jogos curtos dentro de uma conversa. O tabuleiro vive na própria mensagem e é o motor que diz se a jogada vale.
-import { beats, COLS, landing, lineOf, ROWS } from './board';
+import { beats, COLS, landing, LETTERS, lettersOf, lineOf, LIVES, maskOf, missesOf, ROWS } from './board';
 import { ban, changed, need, person, write, type Ctx } from './ctx';
 import { canWrite, chatIds, enter, messageView, say } from './chats';
-import { Fault, id, int, obj, one } from './schema';
+import { Fault, id, int, obj, one, opt, text } from './schema';
 import { GAMES } from './types';
 import type * as T from './types';
 
@@ -15,23 +15,37 @@ export function step(g: T.GameRow, seat: 0 | 1, move: number): T.GameRow {
     if (move > 2) throw new Fault('Escolhe pedra, papel ou tesoura.'); const picks = [...g.picks!]; if (picks[seat] !== null) ban('Já escolheste. Falta a outra pessoa.'); picks[seat] = move; if (picks.includes(null)) return { ...g, picks };
     const rounds = [...g.rounds!, picks as number[]], wins = [0, 1].map((s) => rounds.filter(([a, b]) => beats(a!, b!) === s).length), won = wins.findIndex((n) => n === 2); return { ...g, rounds, picks: [null, null], ...(won >= 0 && { winner: won as 0 | 1 }) };
   }
+  if (g.kind === 'forca') {
+    if (seat === 0) ban('Quem escolheu a palavra não adivinha.'); const l = LETTERS[move]; if (!l || g.board.includes(l)) throw new Fault('Essa letra já foi dita.'); const board = g.board + l;
+    return { ...g, board, ...(lettersOf(g.word!).every((k) => board.includes(k)) ? { winner: 1 as const } : missesOf(g.word!, board).length >= LIVES && { winner: 0 as const }) };
+  }
   if (g.turn !== seat) ban('Ainda não é a tua vez.'); const at = landing(g.kind, g.board, move); if (at < 0) throw new Fault('Essa casa já está ocupada.');
   const board = g.board.slice(0, at) + seat + g.board.slice(at + 1), line = lineOf(g.kind, board); return { ...g, board, turn: seat ? 0 : 1, ...(line ? { line, winner: seat } : !board.includes('.') && { draw: true }) };
 }
 /** A jogada de um adversário inventado: ganha se puder, tapa se tiver de ser, e no resto joga à sorte. */
 export function guess(g: T.GameRow, seat: 0 | 1): number {
-  if (g.kind === 'ppt') return Math.floor(Math.random() * 3); const free = Array.from({ length: g.kind === 'galo' ? 9 : COLS }, (_, k) => k).filter((k) => landing(g.kind, g.board, k) >= 0);
+  if (g.kind === 'ppt') return Math.floor(Math.random() * 3); if (g.kind === 'forca') return LETTERS.indexOf([...'aeosrindmutclpvghqbfzjxkyw'].find((k) => !g.board.includes(k)) ?? 'a'); const free = Array.from({ length: g.kind === 'galo' ? 9 : COLS }, (_, k) => k).filter((k) => landing(g.kind, g.board, k) >= 0);
   for (const who of [seat, seat ? 0 : 1]) for (const k of free) { const at = landing(g.kind, g.board, k); if (lineOf(g.kind, g.board.slice(0, at) + who + g.board.slice(at + 1))) return k; }
   return free[Math.floor(Math.random() * free.length)] ?? 0;
 }
-export function gameView(x: Ctx, g: T.GameRow, canPlay: boolean): T.GameView {
+export function gameView(x: Ctx, g: T.GameRow, canPlay: boolean, score?: [number, number]): T.GameView {
   const at = g.players.indexOf(x.me), seat = at < 0 ? undefined : at as 0 | 1, over = g.winner !== undefined || !!g.draw, open = !over && g.players.length < 2;
-  return { kind: g.kind, players: g.players.map((p) => person(x, p)), board: g.board, turn: g.turn, over, draw: !!g.draw, line: g.line ?? [], rounds: g.rounds ?? [], picked: (g.picks ?? []).map((p) => p !== null), open: open && seat === undefined && canPlay, ...(seat !== undefined && { seat }), ...(g.winner !== undefined && { winner: g.winner }), mine: canPlay && !over && seat !== undefined && (g.kind === 'ppt' ? g.picks![seat] === null : g.players.length > 1 && g.turn === seat) };
+  return { kind: g.kind, players: g.players.map((p) => person(x, p)), board: g.board, turn: g.turn, over, draw: !!g.draw, line: g.line ?? [], rounds: g.rounds ?? [], picked: (g.picks ?? []).map((p) => p !== null), open: open && seat === undefined && canPlay, ...(seat !== undefined && { seat }), ...(g.winner !== undefined && { winner: g.winner }), ...(score && { score }), ...(g.kind === 'forca' && { word: over || seat === 0 ? g.word! : maskOf(g.word!, g.board), missed: missesOf(g.word!, g.board) }), mine: canPlay && !over && seat !== undefined && (g.kind === 'ppt' ? g.picks![seat] === null : g.players.length > 1 && g.turn === seat) };
+}
+
+/** Quantos jogos deste tipo ganhou cada um, nesta conversa, até este. Só se conta quando o jogo acaba. */
+export function scoreOf(x: Ctx, m: T.MessageRow): [number, number] | undefined {
+  const g = m.game!, [a, b] = g.players; if (!a || !b || (g.winner === undefined && !g.draw)) return; const n: [number, number] = [0, 0];
+  for (const k of x.db.messages.by('chat', m.chat)) { const o = k.game; if (!o || k.deleted || k.at > m.at || o.kind !== g.kind || o.winner === undefined || !o.players.includes(a) || !o.players.includes(b)) continue; n[o.players[o.winner] === a ? 0 : 1]++; }
+  return n;
 }
 
 export const games = {
-  startGame: write('chats', obj({ chat: id, kind: one(...GAMES) }), (x, i) => { const { c } = enter(x, i.chat), other = c.kind === 'privada' ? chatIds(x, c).find((u) => u !== x.me) : undefined; return say(x, c.id, { kind: 'jogo', game: newGame(i.kind, other ? [x.me, other] : [x.me]) }); }),
-  playGame: write('chats', obj({ id, move: int(0, 8) }), (x, i) => {
+  startGame: write('chats', obj({ chat: id, kind: one(...GAMES), word: opt(text(24)) }), (x, i) => {
+    const { c } = enter(x, i.chat), other = c.kind === 'privada' ? chatIds(x, c).find((u) => u !== x.me) : undefined; if (i.kind === 'forca' && (!/^[\p{L} -]+$/u.test(i.word ?? '') || lettersOf(i.word!).length < 3)) throw new Fault('Escolhe uma palavra com pelo menos três letras diferentes.');
+    return say(x, c.id, { kind: 'jogo', game: { ...newGame(i.kind, other ? [x.me, other] : [x.me]), ...(i.kind === 'forca' && { word: i.word! }) } });
+  }),
+  playGame: write('chats', obj({ id, move: int(0, 25) }), (x, i) => {
     const m = need(x.db.messages.get(i.id)), { c, m: s } = enter(x, m.chat); let g = need(m.game, 'Este jogo já não existe.'); if (!canWrite(x, c, s)) ban('Não podes jogar nesta conversa.');
     // Num grupo joga quem chegar primeiro.
     if (!g.players.includes(x.me)) { if (g.players.length > 1) ban('Este jogo já tem dois jogadores.'); g = { ...g, players: [...g.players, x.me], turn: 1 }; }

@@ -61,7 +61,7 @@ export function createDb(wrote: Wrote = () => {}) {
     highlights: t<T.HighlightRow, 'user'>('highlights', { user: (r) => r.user }),
     chats: t<T.ChatRow, 'group' | 'invite'>('chats', { group: (r) => r.group, invite: (r) => r.invite }),
     chatMembers: t<T.ChatMemberRow, 'chat' | 'user'>('chatMembers', { chat: (r) => r.chat, user: (r) => r.user }),
-    messages: t<T.MessageRow, 'chat' | 'due' | 'until' | 'plan'>('messages', { plan: (r) => (r.plan && !r.plan.cancelled && !r.plan.reminded ? 'sim' : undefined), chat: (r) => r.chat, due: (r) => (r.due ? 'sim' : undefined), until: (r) => (r.until ? 'sim' : undefined) }),
+    messages: t<T.MessageRow, 'chat' | 'due' | 'until' | 'plan'>('messages', { plan: (r) => (r.plan && !r.plan.cancelled && (!r.plan.reminded || (r.plan.every && !r.plan.next)) ? 'sim' : undefined), chat: (r) => r.chat, due: (r) => (r.due ? 'sim' : undefined), until: (r) => (r.until ? 'sim' : undefined) }),
     groups: t<T.GroupRow>('groups'),
     members: t<T.MemberRow, 'group' | 'user'>('members', { group: (r) => `${r.state}:${r.group}`, user: (r) => `${r.state}:${r.user}` }),
     events: t<T.EventRow, 'group' | 'host'>('events', { group: (r) => r.group, host: (r) => r.host }),

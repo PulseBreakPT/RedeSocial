@@ -38,7 +38,20 @@ export const canRecord = () => typeof MediaRecorder !== 'undefined' && !!navigat
 export async function camera(o: MediaStreamConstraints) { try { return await navigator.mediaDevices.getUserMedia(o); } catch (e) { const n = (e as Error).name; throw new Error(n === 'NotAllowedError' ? t('Dá autorização ao microfone e à câmara nas definições do navegador.') : n === 'NotFoundError' ? t('Não encontrámos um microfone ou uma câmara neste dispositivo.') : t('Não foi possível ligar a câmara ou o microfone.')); } }
 export function record(stream: MediaStream, kind: 'video' | 'audio') {
   const mime = TYPES[kind].find((m) => MediaRecorder.isTypeSupported(m)), rec = new MediaRecorder(stream, { ...(mime && { mimeType: mime }), ...(kind === 'video' && { videoBitsPerSecond: 2_500_000 }) }), parts: Blob[] = []; rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); }; rec.start(1000);
-  return { stop: () => new Promise<File>((ok) => { rec.onstop = () => { const type = (rec.mimeType || mime || `${kind}/webm`).split(';')[0]!; ok(new File(parts, `${kind === 'video' ? t('video') : t('voz')}.${type.includes('mp4') ? 'mp4' : type.includes('ogg') ? 'ogg' : 'webm'}`, { type })); }; if (rec.state === 'inactive') rec.onstop(new Event('stop')); else rec.stop(); }) };
+  // O relógio só conta o que ficou gravado, sem as pausas.
+  let from = Date.now(), before = 0;
+  return { secs: () => (before + (rec.state === 'recording' ? Date.now() - from : 0)) / 1000, pause: () => { if (rec.state === 'recording') { before += Date.now() - from; rec.pause(); } }, resume: () => { if (rec.state === 'paused') { rec.resume(); from = Date.now(); } },
+    /** O que já está gravado, para ouvir a meio. */
+    peek: () => new Promise<Blob>((ok) => { rec.requestData(); setTimeout(() => ok(new Blob(parts, { type: rec.mimeType || mime || `${kind}/webm` })), 120); }),
+    stop: () => new Promise<File>((ok) => { rec.onstop = () => { const type = (rec.mimeType || mime || `${kind}/webm`).split(';')[0]!; ok(new File(parts, `${kind === 'video' ? t('video') : t('voz')}.${type.includes('mp4') ? 'mp4' : type.includes('ogg') ? 'ogg' : 'webm'}`, { type })); }; if (rec.state === 'recording') before += Date.now() - from; if (rec.state === 'inactive') rec.onstop(new Event('stop')); else rec.stop(); }) };
+}
+
+const drawn = new Map<string, Promise<number[] | undefined>>();
+/** A forma do som, em 28 barras. Sem ela, quem mostra usa uma inventada. */
+export function peaks(id: string, src: string): Promise<number[] | undefined> {
+  let job = drawn.get(id); if (job) return job;
+  job = (async () => { try { const data = await (await fetch(src)).arrayBuffer(); if (data.byteLength > 6e6) return; const wave = (await new OfflineAudioContext(1, 1, 16_000).decodeAudioData(data)).getChannelData(0), n = 28, step = Math.floor(wave.length / n); if (!step) return; const list = Array.from({ length: n }, (_, i) => { let sum = 0; for (let k = i * step; k < (i + 1) * step; k += 8) sum += wave[k]! ** 2; return Math.sqrt(sum / (step / 8)); }), top = Math.max(...list, 0.01); return list.map((x) => 14 + (x / top) * 86); } catch { return undefined; } })();
+  drawn.set(id, job); return job;
 }
 
 // ---------- transcrever ----------

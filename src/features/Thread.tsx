@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { ArrowDown, BarChart3, CalendarClock, CalendarPlus, Camera, EyeOff, FileText, Image as Pic, ImagePlay, Lock, MapPin, Mic, Pin, Plus, SendHorizontal, Smile, Sparkles, Sticker, Trash2, X } from 'lucide-react';
+import { ArrowDown, BarChart3, CalendarClock, CalendarPlus, Camera, Clock, Copy, EyeOff, FileText, Forward, Image as Pic, ImagePlay, Lock, MapPin, Pin, Plus, SendHorizontal, Smile, Sparkles, Star, Sticker, Trash2, X } from 'lucide-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Chat, Message } from '../../core/types';
@@ -7,20 +7,20 @@ import { rpc } from '../api/backend';
 import { fire, q as query, useDo, useGet, useMe } from '../api/queries';
 import { typing } from '../layout/live';
 import { sealFor, sendSecretFile, useSecret, useUnsealed, type Secret, type SecretBody } from '../lib/e2e';
-import { t } from '../lib/i18n';
-import { camera, canListen, canRecord, listen, pick, record, send, use, where } from '../lib/media';
+import { locale, t } from '../lib/i18n';
+import { canRecord, pick, send, use, where } from '../lib/media';
 import { discard, outbox, retry, sendLater, type Outgoing, type Waiting } from '../lib/outbox';
-import { dayLabel, firstName, sameDay, span, toLocal } from '../lib/util';
+import { copy, count, dayLabel, firstName, plural, sameDay } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
-import { ask } from '../ui/ask';
 import { Avatar, Button, Empty, Icon, IconButton } from '../ui/controls';
-import { Line, Menu, Text } from '../ui/kit';
+import { Menu, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
 import { Write, type WriteRef } from '../ui/Write';
 import { Bubble, SecretBodyView, type Acts } from './Bubble';
-import { gistOf, isOpen, unlocked } from './chat-lib';
+import { openBeforeSend, openScheduled, openVanish, openWhen, vanishName, whenLabel } from './chat-extras';
+import { draftKey, drafts, gistOf, isOpen, saveDraft, unlocked } from './chat-lib';
 import { themed } from './chat-themes';
 import { canCall } from './ChatInfo';
 import { EmojiPick } from './Composer';
@@ -29,6 +29,7 @@ import { GameIcon, openGames } from './Game';
 import { pickGif } from './GifPick';
 import { openPlanCall } from './PlannedCalls';
 import { openRecorder } from './Recorder';
+import { VoiceNote } from './VoiceNote';
 
 const blink = stylex.keyframes({ '0%, 60%, 100%': { opacity: 0.25 }, '30%': { opacity: 1 } });
 const s = stylex.create({
@@ -37,9 +38,9 @@ const s = stylex.create({
   writing: { display: 'flex', alignItems: 'flex-end', gap: 8, marginTop: 10 }, dots: { display: 'flex', gap: 4, borderRadius: 18, borderBottomLeftRadius: 5, backgroundColor: c.hover, paddingBlock: 14, paddingInline: 16 }, dot: { width: 7, height: 7, borderRadius: '50%', backgroundColor: c.muted, animationName: blink, animationDuration: '1.2s', animationIterationCount: 'infinite' }, delay: (ms: number) => ({ animationDelay: `${ms}ms` }),
   form: { flexShrink: 0, display: 'flex', alignItems: 'flex-end', gap: 4, padding: 10, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }, input: { minHeight: 44, maxHeight: 140, borderRadius: 22, paddingInline: 16, backgroundColor: c.inset, borderColor: { default: 'transparent', ':hover': c.field, ':focus-visible': c.link } }, send: { backgroundColor: { default: c.solid, ':hover': c.solidHover }, color: c.onSolid, borderRadius: '50%' },
   above: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, paddingBlock: 8, paddingInline: 16, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, fontSize: 14 }, quote: { flexGrow: 1, borderLeftWidth: 3, borderLeftStyle: 'solid', borderLeftColor: c.link, paddingLeft: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, ideas: { flexWrap: 'wrap' }, closed: { padding: 16, textAlign: 'center', color: c.muted, fontSize: 14, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
-  wait: { alignSelf: 'flex-end', display: 'grid', justifyItems: 'end', maxWidth: 'min(78%, 520px)', marginTop: 6 }, waitBubble: { borderRadius: 18, borderBottomRightRadius: 5, backgroundColor: `var(--minha, ${c.solid})`, color: c.onSolid, opacity: 0.65, fontSize: 15 }, waitText: { paddingBlock: 8, paddingInline: 12, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }, waitFoot: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: c.muted }, link: { color: c.link, fontWeight: 650 }, down: { position: 'absolute', zIndex: 2, right: 18, bottom: 12, backgroundColor: c.paper, boxShadow: c.float, borderRadius: '50%' }, area: { position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }, live: { display: 'flex', alignItems: 'center', gap: 10, flexGrow: 1, minHeight: 44, paddingInline: 12, fontVariantNumeric: 'tabular-nums', fontWeight: 650 }, rec: { width: 10, height: 10, borderRadius: '50%', backgroundColor: c.danger, flexShrink: 0 },
+  wait: { alignSelf: 'flex-end', display: 'grid', justifyItems: 'end', maxWidth: 'min(78%, 520px)', marginTop: 6 }, waitBubble: { borderRadius: 18, borderBottomRightRadius: 5, backgroundColor: `var(--minha, ${c.solid})`, color: c.onSolid, opacity: 0.65, fontSize: 15 }, waitText: { paddingBlock: 8, paddingInline: 12, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }, waitFoot: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: c.muted }, link: { color: c.link, fontWeight: 650 }, down: { position: 'absolute', zIndex: 2, right: 18, bottom: 12, backgroundColor: c.paper, boxShadow: c.float, borderRadius: '50%' }, area: { position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }, note: { alignSelf: 'center', display: 'flex', alignItems: 'center', gap: 6, color: c.muted, fontSize: 12, fontWeight: 600, textAlign: 'center' }, sel: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: { default: 6, [bp.phone]: 0 }, minHeight: 64, paddingInline: 10, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, paddingBottom: 'env(safe-area-inset-bottom)' }, hidden: { position: 'absolute', zIndex: 3, inset: 0, display: 'grid', placeContent: 'center', justifyItems: 'center', gap: 10, backgroundColor: c.paper, color: c.muted, fontWeight: 650 },
+  meet: { display: 'grid', gap: 10, padding: 16, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule, backgroundColor: c.paper }, who: { display: 'flex', alignItems: 'center', gap: 12, lineHeight: 1.35 }, row: { display: 'flex', flexWrap: 'wrap', gap: 8 },
 });
-const drafts = new Map<string, string>();
 
 function Pending({ w, chat, secret }: { w: Waiting; chat: Chat; secret?: Secret | undefined }) {
   const un = useUnsealed(w.input.cipher ? secret : undefined, chat.id, w.input.cipher ?? '');
@@ -54,7 +55,7 @@ export function Thread({ id, compact, header, at }: { id: string; compact?: bool
 }
 
 function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined; at?: string | null | undefined }) {
-  const id = chat.id, me = useMe(), [take, setTake] = useState(60), { data, isPlaceholderData } = useQuery({ ...query('getMessages', { chat: id, take }), placeholderData: keepPreviousData }), list = data?.items ?? [], secret = useSecret(chat), writing = typing.use()[id], waiting = outbox.use().filter((w) => w.input.chat === id && w.user === me.id);
+  const id = chat.id, me = useMe(), [take, setTake] = useState(60), { data, isPlaceholderData } = useQuery({ ...query('getMessages', { chat: id, take }), placeholderData: keepPreviousData }), all = data?.items ?? [], later = all.filter((m) => m.status === 'agendada'), list = later.length ? all.filter((m) => m.status !== 'agendada') : all, [sel, setSel] = useState<string[]>(), secret = useSecret(chat), writing = typing.use()[id], waiting = outbox.use().filter((w) => w.input.chat === id && w.user === me.id);
   const box = useRef<HTMLDivElement>(null), stick = useRef(true), before = useRef(0), from = useRef<number>(undefined), [below, setBelow] = useState(false), [found, setFound] = useState<string>(), target = useRef(at ?? undefined), [reply, setReply] = useState<{ m: Message; text: string }>(), [edit, setEdit] = useState<{ m: Message; text: string }>(), [firstNew, setFirstNew] = useState<string>();
   useEffect(() => { target.current = at ?? undefined; if (at) tryJump(at); }, [at]);
   useEffect(() => { if (from.current !== undefined || !data) return; from.current = chat.unread; if (chat.unread) setFirstNew(list.filter((m) => !m.mine && m.kind !== 'sistema').at(-chat.unread)?.id); }, [data]);
@@ -67,75 +68,91 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
   useEffect(() => { const el = box.current; if (!el || typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(() => { if (stick.current && !target.current) el.scrollTop = el.scrollHeight; }); for (const k of [...el.querySelectorAll('[data-id]')].slice(-12)) o.observe(k); return () => o.disconnect(); }, [list.length]);
   function tryJump(key: string) { const el = box.current?.querySelector(`[data-id="${CSS.escape(key)}"]`); if (el) { target.current = undefined; stick.current = false; el.scrollIntoView({ block: 'center' }); setFound(key); setTimeout(() => setFound(undefined), 1800); } else if (data?.next && !isPlaceholderData && take < 1500) { target.current = key; setTake((n) => Math.min(1500, n * 3)); } else if (data && !data.next) target.current = undefined; }
   const latest = useRef(tryJump); latest.current = tryJump;
-  const acts = useMemo<Acts>(() => ({ reply: (m, text) => { setEdit(undefined); setReply({ m, text: text || gistOf(m) }); }, edit: (m, text) => { setReply(undefined); setEdit({ m, text }); }, forward: (m) => openForward(m), jump: (k) => latest.current(k) }), []);
+  const acts = useMemo<Acts>(() => ({ reply: (m, text) => { setEdit(undefined); setReply({ m, text: text || gistOf(m) }); }, edit: (m, text) => { setReply(undefined); setEdit({ m, text }); }, forward: (m) => openForward(m), jump: (k) => latest.current(k), pick: (k) => setSel((l) => (!l ? [k] : l.includes(k) ? l.filter((x) => x !== k) : [...l, k].slice(0, 100))) }), []);
   const scroll = () => { const el = box.current!; const far = el.scrollHeight - el.scrollTop - el.clientHeight; stick.current = far < 80; setBelow(far > 400); if (el.scrollTop < 120 && data?.next && !isPlaceholderData && take < 1500) { before.current = el.scrollHeight - el.scrollTop; setTake((n) => Math.min(1500, n + 100)); } };
   const theme = themed(chat.theme), writer = chat.people.find((p) => p.id === writing?.who) ?? chat.typing, seen = list.findLast((m) => m.mine && !m.deleted && m.kind !== 'sistema' && (chat.isGroup ? m.readBy.length > 0 : m.status === 'lida'))?.id;
   const submit = (o: Partial<Outgoing> & { body?: SecretBody }) => { void (async () => { const { body, ...rest } = o; try { const input: Outgoing = { chat: id, text: '', ...(reply && { reply: reply.m.id }), ...rest }; if (secret) { input.cipher = await sealFor(secret, id, body ?? { text: input.text }); input.text = ''; delete input.kind; } stick.current = true; sendLater(me.id, input); setReply(undefined); } catch (e) { toast((e as Error).message); } })(); };
   return (
     <>
-      {chat.request && <Request chat={chat} />}
+      {chat.request && <Request chat={chat} say={(text) => submit({ text })} />}
       {chat.pins[0] && <Pins chat={chat} jump={acts.jump} />}
       {secret && <SecretBar secret={secret} chat={chat} />}
-      <div {...stylex.props(s.area, theme?.style)} style={theme?.vars}>
+      <div {...stylex.props(s.area, theme?.style)} style={theme?.vars}>{secret && <Away />}
         <div ref={box} role="log" aria-label={t('Mensagens com {name}', { name: chat.name })} tabIndex={0} onScroll={scroll} {...stylex.props(s.scroll, compact && s.compact)}>
-          <span {...stylex.props(s.push)} />{!data && <RowsSkeleton />}{data && !list.length && !waiting.length && <Text kind="muted" style={s.day}>{secret ? t('Só vocês os dois conseguem ler o que aqui escreverem.') : t('Diz olá.')}</Text>}
-          {list.map((m, i) => { const p = list[i - 1], n = list[i + 1], day = !p || !sameDay(p.at, m.at), near = (a?: Message, b?: Message) => !!a && !!b && a.from.id === b.from.id && b.at - a.at < 5 * 6e4 && a.kind !== 'sistema' && b.kind !== 'sistema' && sameDay(a.at, b.at); return <div key={m.id} style={{ display: 'contents' }}>{day && <span {...stylex.props(s.day)}>{dayLabel(m.at)}</span>}{m.id === firstNew && <span {...stylex.props(s.fresh)}>{t('Novas')}</span>}<Bubble m={m} chat={chat} first={!near(p, m)} last={!near(m, n)} found={found === m.id} secret={secret} acts={acts} compact={compact} seen={m.id === seen} /></div>; })}
+          <span {...stylex.props(s.push)} />{!data && <RowsSkeleton />}{data && !list.length && !waiting.length && <Text kind="muted" style={s.day}>{secret ? t('Só vocês os dois conseguem ler o que aqui escreverem.') : t('Diz olá.')}</Text>}{chat.vanish > 0 && !data?.next && <span {...stylex.props(s.note)}><Icon as={Clock} size={14} />{t('Aqui as mensagens desaparecem ao fim de {time}', { time: vanishName(chat.vanish).toLowerCase() })}</span>}
+          {list.map((m, i) => { const p = list[i - 1], n = list[i + 1], day = !p || !sameDay(p.at, m.at), near = (a?: Message, b?: Message) => !!a && !!b && a.from.id === b.from.id && b.at - a.at < 5 * 6e4 && a.kind !== 'sistema' && b.kind !== 'sistema' && sameDay(a.at, b.at); return <div key={m.id} style={{ display: 'contents' }}>{day && <span {...stylex.props(s.day)}>{dayLabel(m.at)}</span>}{m.id === firstNew && <span {...stylex.props(s.fresh)}>{t('Novas')}</span>}<Bubble m={m} chat={chat} first={!near(p, m)} last={!near(m, n)} found={found === m.id} secret={secret} acts={acts} compact={compact} seen={m.id === seen} sel={sel && sel.includes(m.id)} /></div>; })}
           {waiting.map((w) => <Pending key={w.key} w={w} chat={chat} secret={secret} />)}
           {(writing || chat.typing) && <div role="status" aria-label={writer ? t('{name} está a escrever…', { name: firstName(writer.name) }) : t('Está a escrever…')} {...stylex.props(s.writing)}>{writer && <Avatar who={writer} size={28} />}<div {...stylex.props(s.dots)}>{[0, 160, 320].map((d) => <span key={d} {...stylex.props(s.dot, s.delay(d))} />)}</div></div>}
         </div>
         {below && <IconButton label={t('Ir para o fim')} icon={ArrowDown} style={s.down} onClick={() => { stick.current = true; box.current!.scrollTop = box.current!.scrollHeight; }} />}
       </div>
-      {chat.canWrite ? !chat.request && <Writer key={edit?.m.id ?? 'novo'} chat={chat} secret={secret} compact={compact} submit={submit} reply={reply} edit={edit} clear={() => { setReply(undefined); setEdit(undefined); }} /> : <p {...stylex.props(s.closed)}>{chat.kind === 'difusao' ? t('Só quem administra escreve aqui.') : chat.closed ? t('Esta conversa foi fechada.') : t('Não podes responder a esta conversa.')}</p>}
+      {sel && <Chosen chat={chat} ids={sel} list={list} close={() => setSel(undefined)} />}
+      {!sel && later[0] && <button type="button" onClick={() => openScheduled(id)} {...stylex.props(s.above)} style={{ width: '100%' }}><Icon as={CalendarClock} size={17} /><span {...stylex.props(s.cut)} style={{ textAlign: 'left' }}><strong>{plural(later.length, 'mensagem agendada', 'mensagens agendadas')}</strong> · {later.length > 1 ? t('a primeira sai {when}', { when: whenLabel(later[0].at).toLowerCase() }) : t('sai {when}', { when: whenLabel(later[0].at).toLowerCase() })}</span><strong style={{ flexShrink: 0 }}>{t('Ver')}</strong></button>}
+      {sel ? null : chat.canWrite ? !chat.request && <Writer key={edit?.m.id ?? 'novo'} chat={chat} secret={secret} compact={compact} submit={submit} reply={reply} edit={edit} clear={() => { setReply(undefined); setEdit(undefined); }} /> : <p {...stylex.props(s.closed)}>{chat.kind === 'difusao' ? t('Só quem administra escreve aqui.') : chat.closed ? t('Esta conversa foi fechada.') : t('Não podes responder a esta conversa.')}</p>}
     </>
   );
 }
-function Request({ chat }: { chat: Chat }) { const go = useDo('answerRequest'); return <div {...stylex.props(s.banner)}><Text style={s.grow}>{t('{name} quer falar contigo. Só saberá que leste se aceitares.', { name: chat.name })}</Text><Button small variant="primary" disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: true })}>{t('Aceitar')}</Button><Button small onClick={() => go.mutate({ id: chat.id, on: false })}>{t('Recusar')}</Button><Button small variant="text" onClick={() => go.mutate({ id: chat.id, on: false, block: true })}>{t('Bloquear')}</Button></div>; }
+/** Só interessa responder a quem se conhece: mostra-se o que há em comum antes de decidir. */
+function Request({ chat, say }: { chat: Chat; say: (text: string) => void }) {
+  const go = useDo('answerRequest'), p = chat.people[0], x = chat.meet, both = x?.friends.map((k) => firstName(k.name)) ?? [], more = (x?.mutual ?? 0) - both.length;
+  return <div {...stylex.props(s.meet)}><div {...stylex.props(s.who)}>{p && <Avatar who={p} size={52} />}<span><strong>{t('{name} quer falar contigo', { name: chat.name })}</strong><Text as="span" kind="muted" style={s.grow}><br />{[both.length ? t('Amigos em comum: {names}', { names: both.join(', ') + (more > 0 ? ` +${count(more)}` : '') }) : t('Não têm amigos em comum'), x?.groups.length && t('Também está em {names}', { names: x.groups.join(', ') }), x && t('No Largo desde {when}', { when: new Date(x.since).toLocaleDateString(locale, { month: 'long', year: 'numeric' }) })].filter(Boolean).join(' · ')}</Text></span></div>
+    <Text kind="small">{t('Só saberá que leste se aceitares. Até lá as fotografias e os ficheiros ficam escondidos.')}</Text>
+    <div {...stylex.props(s.row)}><Button small variant="primary" disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: true })}>{t('Aceitar')}</Button><Button small disabled={go.isPending} onClick={() => void go.mutateAsync({ id: chat.id, on: true }).then(() => say(t('Olá! Já nos conhecemos?')), () => {})}>{t('Aceitar e perguntar quem é')}</Button><Button small onClick={() => go.mutate({ id: chat.id, on: false })}>{t('Recusar')}</Button><Button small variant="text" onClick={() => go.mutate({ id: chat.id, on: false, block: true })}>{t('Bloquear')}</Button></div></div>;
+}
+/** Várias mensagens escolhidas: o que se faz a uma faz-se a todas. */
+function Chosen({ chat, ids, list, close }: { chat: Chat; ids: string[]; list: Message[]; close: () => void }) {
+  const many = useDo('manyMessages'), rows = list.filter((m) => ids.includes(m.id)), open = rows.filter((m) => !m.deleted), send = open.filter((m) => m.kind !== 'cifrada' && !m.once && !m.game && !m.plan && !m.call), stars = open.length > 0 && open.every((m) => m.starred), words = open.filter((m) => m.text && m.kind !== 'cifrada');
+  useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); }; addEventListener('keydown', esc); return () => removeEventListener('keydown', esc); }, []);
+  const drop = () => { const all = rows.map((m) => m.id); many.mutate({ ids: all, do: 'apagar' }); toast(all.length === 1 ? t('Apagada só para ti.') : t('{n} mensagens apagadas só para ti.', { n: all.length }), { action: { label: t('Anular'), run: () => fire('manyMessages', { ids: all, do: 'repor' }) } }); close(); };
+  return <div role="toolbar" aria-label={t('Mensagens escolhidas')} {...stylex.props(s.sel)}><IconButton label={t('Deixar de escolher')} icon={X} onClick={close} /><strong role="status" {...stylex.props(s.cut)}>{ids.length ? plural(ids.length, 'escolhida', 'escolhidas') : t('Toca nas mensagens')}</strong>
+    <IconButton label={t('Copiar texto')} icon={Copy} disabled={!words.length} onClick={() => { void copy(words.map((m) => (words.length > 1 ? `${m.mine ? t('Tu') : m.from.name}: ${m.text}` : m.text)).join('\n')).then(() => toast(t('Copiado.'))); close(); }} /><IconButton label={stars ? t('Tirar as estrelas') : t('Marcar com estrela')} icon={Star} filled={stars} disabled={!open.length} onClick={() => { many.mutate({ ids: open.map((m) => m.id), do: stars ? 'semEstrela' : 'estrela' }); close(); }} />
+    {!chat.secret && <IconButton label={t('Reencaminhar')} icon={Forward} disabled={!send.length || send.length > 20} onClick={() => { openForward(send); close(); }} />}<IconButton label={t('Apagar para mim')} icon={Trash2} disabled={!rows.length} onClick={drop} /></div>;
+}
+/** Conversa secreta: quando se sai da janela, tapa-se o que lá está. */
+function Away() {
+  const [away, setAway] = useState(false); useEffect(() => { const out = () => setAway(true), back = () => setAway(false); addEventListener('blur', out); addEventListener('focus', back); return () => { removeEventListener('blur', out); removeEventListener('focus', back); }; }, []);
+  return away && <div {...stylex.props(s.hidden)}><Icon as={Lock} size={30} />{t('Tapada enquanto não estás aqui')}</div>;
+}
 function Pins({ chat, jump }: { chat: Chat; jump: (id: string) => void }) { const [i, setI] = useState(0), p = chat.pins[i % chat.pins.length]!; return <button type="button" aria-label={t('Mensagem fixada: {text}', { text: p.text })} onClick={() => { jump(p.id); setI(i + 1); }} {...stylex.props(s.banner)} style={{ flexWrap: 'nowrap' }}><Icon as={Pin} size={16} /><span {...stylex.props(s.cut)}>{t(p.text)}</span>{chat.pins.length > 1 && <Text kind="small" as="span">{(i % chat.pins.length) + 1}/{chat.pins.length}</Text>}</button>; }
 function SecretBar({ secret, chat }: { secret: Secret; chat: Chat }) {
   if (secret.elsewhere) return <div {...stylex.props(s.banner)}><Icon as={Lock} size={17} /><Text style={s.grow}>{t('Esta conversa está ligada a outro aparelho teu. Se a trouxeres para aqui, as mensagens antigas ficam só no outro.')}</Text><Button small onClick={secret.useHere}>{t('Usar aqui')}</Button></div>;
-  return <div {...stylex.props(s.banner)}><Icon as={Lock} size={17} /><Text kind="muted" style={[s.grow, secret.changed && s.warn]}>{!secret.peer ? t('À espera que {name} abra a conversa. Até lá não dá para enviar.', { name: chat.name }) : secret.changed ? t('A chave de {name} mudou desde que a confirmaste. Confirmem outra vez.', { name: chat.name }) : secret.checked ? t('Cifrada de ponta a ponta e confirmada') : t('Cifrada de ponta a ponta')}</Text>{secret.code && <Button small variant="text" onClick={() => openSafety(secret, chat)}>{t('Código de segurança')}</Button>}</div>;
+  return <div {...stylex.props(s.banner)}><Icon as={Lock} size={17} /><Text kind="muted" style={[s.grow, secret.changed && s.warn]}>{!secret.peer ? t('À espera que {name} abra a conversa. Até lá não dá para enviar.', { name: chat.name }) : secret.changed ? t('A chave de {name} mudou desde que a confirmaste. Confirmem outra vez.', { name: chat.name }) : secret.checked ? t('Cifrada de ponta a ponta e confirmada') : t('Cifrada de ponta a ponta')}</Text><Button small variant="text" icon={Clock} onClick={() => openVanish(chat.id, chat.vanish)}>{chat.vanish ? vanishName(chat.vanish) : t('Temporárias')}</Button>{secret.code && <Button small variant="text" onClick={() => openSafety(secret, chat)}>{t('Código de segurança')}</Button>}</div>;
 }
 
 interface WriterProps { chat: Chat; secret?: Secret | undefined; compact?: boolean | undefined; submit: (o: Partial<Outgoing> & { body?: SecretBody }) => void; reply?: { m: Message; text: string } | undefined; edit?: { m: Message; text: string } | undefined; clear: () => void }
 function Writer({ chat, secret, compact, submit, reply, edit, clear }: WriterProps) {
-  const id = chat.id, [text, setText] = useState(edit?.text ?? drafts.get(id) ?? ''), field = useRef<WriteRef>(null), told = useRef(0), [busy, setBusy] = useState(false), [ideas, setIdeas] = useState<string[]>(), save = useDo('editMessage', { done: clear });
-  const write = (v: string) => { setText(v); if (!edit) drafts.set(id, v); if (v && Date.now() - told.current > 3000) { told.current = Date.now(); void rpc('typing', { id }).catch(() => {}); } };
+  const id = chat.id, me = useMe(), key = draftKey(me.id, chat), [text, setText] = useState(edit?.text ?? drafts.get()[key] ?? ''), now = useRef(text), [rec, setRec] = useState(false), field = useRef<WriteRef>(null), told = useRef(0), [busy, setBusy] = useState(false), [ideas, setIdeas] = useState<string[]>(), save = useDo('editMessage', { done: clear });
+  const write = (v: string) => { setText(v); now.current = v; if (v && Date.now() - told.current > 3000) { told.current = Date.now(); void rpc('typing', { id }).catch(() => {}); } };
   useEffect(() => { if (reply || edit) field.current?.focus(); }, [reply, edit]);
   useEffect(() => setIdeas(undefined), [chat.last?.id]);
-  const done = () => { setText(''); drafts.delete(id); setIdeas(undefined); };
+  // O rascunho guarda-se quando se para de escrever e ao sair da conversa.
+  useEffect(() => { if (edit) return; const k = setTimeout(() => saveDraft(key, text), 500); return () => clearTimeout(k); }, [text, key, edit]); useEffect(() => { if (!edit) return () => saveDraft(key, now.current); }, [key]);
+  const done = () => { setText(''); now.current = ''; saveDraft(key, ''); setIdeas(undefined); };
   const go = (e?: FormEvent) => { e?.preventDefault(); const v = text.trim(); if (!v) return; if (edit) { void (async () => { try { save.mutate({ id: edit.m.id, text: secret ? '.' : v, ...(secret && { cipher: await sealFor(secret, id, { text: v }) }) }); } catch (x) { toast((x as Error).message); } })(); return; } submit({ text: v }); done(); field.current?.focus(); };
-  const files = async (list: File[], o: { once?: boolean; asFile?: boolean } = {}) => {
-    if (!list.length) return; setBusy(true);
-    try { if (secret) for (const f of list.slice(0, 10)) submit({ body: { file: await sendSecretFile(f), ...(text.trim() && { text: text.trim() }) } }); else { const media = []; for (const f of list.slice(0, 10)) media.push(use(await send(f, o.asFile ? { asFile: true } : {}))); submit({ text: text.trim(), media, ...(o.once && { once: true }) }); } done(); } catch (x) { toast((x as Error).message); } setBusy(false);
+  /** Fotografias e vídeos veem-se antes de seguir. O que estava escrito vai como legenda. */
+  const preview = (list: File[], once = false) => { if (!list.length) return; if (list.some((f) => !/^(image|video)\//.test(f.type))) return void files(list); openBeforeSend(list, { text: now.current, once, plain: !!secret, to: chat.name, send: (x) => void files(x.files, { once: x.once, asFile: x.asFile, text: x.text }) }); };
+  const files = async (list: File[], o: { once?: boolean; asFile?: boolean; text?: string } = {}) => {
+    if (!list.length) return; setBusy(true); const text = o.text ?? now.current;
+    try { if (secret) for (const [i, f] of list.slice(0, 10).entries()) submit({ body: { file: await sendSecretFile(f), ...(text.trim() && !i && { text: text.trim() }) } }); else { const media = []; for (const f of list.slice(0, 10)) media.push(use(await send(f, o.asFile ? { asFile: true } : {}))); submit({ text: o.once ? '' : text.trim(), media, ...(o.once && { once: true }) }); } if (!o.once) done(); } catch (x) { toast((x as Error).message); } setBusy(false);
   };
   const place = async (live?: number) => { try { submit({ place: { ...await where(), ...(live && { live }) } }); } catch (x) { toast((x as Error).message); } };
-  const schedule = async () => { if (!text.trim()) return toast(t('Escreve primeiro a mensagem.')); const v = await ask({ title: t('Agendar mensagem'), field: { label: t('Quando'), type: 'datetime-local', value: toLocal(Date.now() + 36e5) }, yes: t('Agendar') }), when = v ? new Date(v).getTime() : 0; if (!when) return; if (when <= Date.now()) return toast(t('Escolhe uma hora que ainda não passou.')); submit({ text: text.trim(), at: when }); done(); };
+  const schedule = () => { const v = text.trim(); if (!v) return toast(t('Escreve primeiro a mensagem.')); openWhen(t('Agendar mensagem'), t('Agendar'), (at) => { submit({ text: v, at }); done(); }); };
   const suggest = async () => { setBusy(true); try { setIdeas((await rpc('assist', { do: 'responder', chat: id })).options); } catch (x) { toast((x as Error).message); } setBusy(false); };
   return (
-    <div onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }} onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); void files([...e.dataTransfer.files]); } }}>
+    <div onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }} onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); preview([...e.dataTransfer.files]); } }}>
       {!!ideas?.length && <div {...stylex.props(s.above, s.ideas)}>{ideas.map((x) => <Button key={x} small onClick={() => { write(x); setIdeas(undefined); field.current?.focus(); }}>{x}</Button>)}<IconButton label={t('Fechar sugestões')} icon={X} size={17} onClick={() => setIdeas(undefined)} /></div>}
       {(reply || edit) && <div {...stylex.props(s.above)}><span {...stylex.props(s.quote)}><strong>{edit ? t('A editar') : t('Resposta a {name}', { name: reply!.m.mine ? t('ti') : reply!.m.from.name })}</strong> {edit?.text ?? reply?.text}</span><IconButton label={t('Cancelar')} icon={X} size={18} onClick={clear} /></div>}
       <form onSubmit={go} {...stylex.props(s.form)}>
-        {!edit && <Menu label={t('Juntar à mensagem')} icon={Plus} items={() => [
-          { label: t('Fotografias e vídeos'), icon: Pic, run: () => void pick('image/*,video/*', true).then((l) => files(l)) }, canRecord() && { label: t('Gravar vídeo'), icon: Camera, run: () => openRecorder('video', (f) => void files([f])) }, { label: t('Ficheiro'), icon: FileText, run: () => void pick('', true).then((l) => files(l, { asFile: true })) },
+        {!edit && !rec && <Menu label={t('Juntar à mensagem')} icon={Plus} items={() => [
+          { label: t('Fotografias e vídeos'), icon: Pic, run: () => void pick('image/*,video/*', true).then((l) => preview(l)) }, canRecord() && { label: t('Gravar vídeo'), icon: Camera, run: () => openRecorder('video', (f) => void files([f])) }, { label: t('Ficheiro'), icon: FileText, run: () => void pick('', true).then((l) => files(l, { asFile: true })) },
           !secret && { label: t('GIF'), note: t('Frases que se mexem'), icon: ImagePlay, run: () => pickGif((gif) => submit({ gif, kind: 'gif' })) }, !secret && { label: t('Jogar'), icon: GameIcon, run: () => openGames(id) }, !secret && canCall(chat) && { label: t('Marcar uma chamada'), icon: CalendarPlus, run: () => openPlanCall(id) },
-          ...(secret ? [] : [{ label: t('Ver uma vez'), note: t('Desaparece depois de aberta'), icon: EyeOff, run: () => void pick('image/*,video/*').then((l) => files(l, { once: true })) }, { label: t('Onde estou'), icon: MapPin, run: () => void place() }, { label: t('Seguir-me durante uma hora'), note: t('Atualiza enquanto o site estiver aberto'), icon: MapPin, run: () => void place(60) }, { label: t('Sondagem'), icon: BarChart3, run: () => show((close) => <PollMaker onClose={close} onDone={(q, poll) => submit({ text: q, poll, kind: 'sondagem' })} />) }, { label: t('Autocolante'), icon: Sticker, run: () => show((close) => <StickerPick onClose={close} onPick={(x) => submit({ text: x, kind: 'autocolante' })} />) }, { label: t('Agendar envio'), icon: CalendarClock, run: () => void schedule() }, { label: t('Sugerir respostas'), icon: Sparkles, run: () => void suggest() }]),
+          ...(secret ? [] : [{ label: t('Ver uma vez'), note: t('Desaparece depois de aberta'), icon: EyeOff, run: () => void pick('image/*,video/*').then((l) => preview(l, true)) }, { label: t('Onde estou'), icon: MapPin, run: () => void place() }, { label: t('Seguir-me durante uma hora'), note: t('Atualiza enquanto o site estiver aberto'), icon: MapPin, run: () => void place(60) }, { label: t('Sondagem'), icon: BarChart3, run: () => show((close) => <PollMaker onClose={close} onDone={(q, poll) => submit({ text: q, poll, kind: 'sondagem' })} />) }, { label: t('Autocolante'), icon: Sticker, run: () => show((close) => <StickerPick onClose={close} onPick={(x) => submit({ text: x, kind: 'autocolante' })} />) }, { label: t('Agendar envio'), icon: CalendarClock, run: schedule }, { label: t('Sugerir respostas'), icon: Sparkles, run: () => void suggest() }]),
           compact && { label: t('Emojis'), icon: Smile, run: () => show((close) => <EmojiPick onClose={close} onPick={(x) => field.current?.insert(x)} />) },
         ]} />}
-        <Write ref={field} up all={chat.canAll} label={edit ? t('Editar mensagem') : t('Escreve uma mensagem')} value={text} placeholder={t('Mensagem')} maxLength={8000} onChange={write} onSend={() => go()} style={s.input} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); void files(f); } }} />
-        {!compact && <IconButton label={t('Emojis')} icon={Smile} onClick={() => show((close) => <EmojiPick onClose={close} onPick={(x) => field.current?.insert(x)} />)} />}
-        {text.trim() || edit || !canRecord() ? <IconButton type="submit" label={edit ? t('Guardar') : t('Enviar')} icon={SendHorizontal} disabled={!text.trim() || busy} style={s.send} /> : <Voice busy={busy} onDone={async (f, dur, words) => { setBusy(true); try { if (secret) submit({ body: { file: await sendSecretFile(f, dur) } }); else { const m = use(await send(f)); submit({ kind: 'voz', text: words, media: [m] }); } } catch (x) { toast((x as Error).message); } setBusy(false); }} />}
+        {!rec && <Write ref={field} up all={chat.canAll} label={edit ? t('Editar mensagem') : t('Escreve uma mensagem')} value={text} placeholder={t('Mensagem')} maxLength={8000} onChange={write} onSend={() => go()} style={s.input} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); preview(f); } }} />}
+        {!compact && !rec && <IconButton label={t('Emojis')} icon={Smile} onClick={() => show((close) => <EmojiPick onClose={close} onPick={(x) => field.current?.insert(x)} />)} />}
+        {text.trim() || edit || !canRecord() ? <IconButton type="submit" label={edit ? t('Guardar') : t('Enviar')} icon={SendHorizontal} disabled={!text.trim() || busy} style={s.send} /> : <VoiceNote busy={busy} once={!secret} onLive={setRec} onDone={async (f, dur, words, once) => { setBusy(true); try { if (secret) submit({ body: { file: await sendSecretFile(f, dur) } }); else { const m = use(await send(f)); submit({ kind: 'voz', text: once ? '' : words, media: [m], ...(once && { once: true }) }); } } catch (x) { toast((x as Error).message); } setBusy(false); }} />}
       </form>
     </div>
   );
-}
-/** Um toque começa a gravar, outro envia. O navegador escreve a transcrição enquanto se fala, onde sabe ouvir. */
-function Voice({ busy, onDone }: { busy: boolean; onDone: (f: File, dur: number, words: string) => void }) {
-  const run = useRef<{ stop: () => Promise<File>; quiet?: () => void; stream: MediaStream; at: number; words: string[] }>(undefined), [secs, setSecs] = useState<number>();
-  const end = async (keep: boolean) => { const r = run.current; if (!r) return; run.current = undefined; setSecs(undefined); r.quiet?.(); const f = await r.stop(), dur = (Date.now() - r.at) / 1000; r.stream.getTracks().forEach((k) => k.stop()); if (!keep) return; if (dur < 0.7) toast(t('Foi demasiado curta. Fala e volta a tocar para enviar.')); else onDone(f, dur, r.words.join(' ')); };
-  useEffect(() => () => { void end(false); }, []);
-  useEffect(() => { if (secs === undefined) return; const k = setTimeout(() => { const n = (Date.now() - (run.current?.at ?? 0)) / 1000; if (n > 600) void end(true); else setSecs(n); }, 250); return () => clearTimeout(k); }, [secs]);
-  const start = async () => { try { const stream = await camera({ audio: { echoCancellation: true, noiseSuppression: true } }), words: string[] = [], quiet = canListen() ? listen((x, final) => { if (final && x) words.push(x); }) : undefined; run.current = { ...record(stream, 'audio'), stream, at: Date.now(), words, ...(quiet && { quiet }) }; setSecs(0); } catch (e) { toast((e as Error).message); } };
-  if (secs === undefined) return <IconButton label={t('Gravar mensagem de voz')} icon={Mic} disabled={busy} onClick={() => void start()} />;
-  return <Line gap={4}><span role="status" {...stylex.props(s.live)}><span {...stylex.props(s.rec)} />{span(secs)}</span><IconButton label={t('Deitar fora a gravação')} icon={Trash2} onClick={() => void end(false)} /><IconButton label={t('Enviar mensagem de voz')} icon={SendHorizontal} style={s.send} onClick={() => void end(true)} /></Line>;
 }

@@ -21,7 +21,7 @@ const s = stylex.create({
   grid: { display: 'grid', gap: 4, marginTop: 14 }, two: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }, cell: { position: 'relative', overflow: 'hidden', padding: 0, outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -3 }, tall: { gridRow: 'span 2' }, more: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', backgroundColor: '#1f1b1caa', color: '#ffffff', fontSize: 28, fontWeight: 700 },
   over: { position: 'absolute', zIndex: 2, display: 'flex', alignItems: 'center', gap: 8, color: '#ffffff' }, bottom: { insetInline: 0, bottom: 0, padding: 10, backgroundImage: 'linear-gradient(transparent, #131112b3)' }, plain: { color: '#ffffff', backgroundColor: { default: 'transparent', ':hover': '#ffffff2e' } },
   bigPlay: { position: 'absolute', inset: 0, margin: 'auto', width: 68, height: 68, display: 'grid', placeItems: 'center', borderRadius: '50%', backgroundColor: '#1f1b1cd9', color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: '#ffffff' },
-  bar: { flexGrow: 1, height: 24, margin: 0, accentColor: '#ffffff' }, time: { fontSize: 13, fontVariantNumeric: 'tabular-nums' },
+  bar: { flexGrow: 1, height: 24, margin: 0, accentColor: '#ffffff' }, time: { fontSize: 13, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', flexShrink: 0 },
   caption: { position: 'absolute', zIndex: 1, insetInline: 16, bottom: 60, textAlign: 'center', pointerEvents: 'none' }, captionText: { display: 'inline', paddingBlock: 4, paddingInline: 8, borderRadius: 6, backgroundColor: '#131112d9', color: '#ffffff', fontSize: 16, lineHeight: 1.6, boxDecorationBreak: 'clone' },
   audio: { display: 'flex', alignItems: 'center', gap: 10, minWidth: 210, paddingBlock: 6, paddingInline: '6px 14px' }, play: { width: 40, height: 40, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '50%', backgroundColor: 'color-mix(in srgb, currentColor 16%, transparent)', color: 'inherit', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: 'currentColor' }, wave: { flexGrow: 1, display: 'flex', alignItems: 'center', gap: 2, height: 30, minWidth: 96, cursor: 'pointer' }, tick: (h: string, o: number) => ({ flexGrow: 1, height: h, borderRadius: 2, backgroundColor: 'currentColor', opacity: o }), speed: { fontSize: 12, fontWeight: 700, minWidth: 28, color: 'inherit' },
   file: { display: 'flex', alignItems: 'center', gap: 12, paddingBlock: 10, paddingInline: 12, borderRadius: 10, color: 'inherit', backgroundColor: { default: 'color-mix(in srgb, currentColor 7%, transparent)', ':hover': 'color-mix(in srgb, currentColor 12%, transparent)' } }, fileText: { flexGrow: 1, lineHeight: 1.35 }, fileName: { display: 'block', fontWeight: 650, fontSize: 15 }, fileSize: { display: 'block', fontSize: 13, opacity: 0.8 },
@@ -62,15 +62,17 @@ export function Video({ m, auto: wish = false, loop = false, whole, style, onEnd
 }
 
 const bars = (seed: string) => { let h = 7; for (const k of seed) h = (h * 31 + k.charCodeAt(0)) >>> 0; return Array.from({ length: 28 }, (_, i) => { h = (h * 1103515245 + 12345) >>> 0; return 24 + (h % 70) * (0.6 + 0.4 * Math.sin(i / 3)); }); };
-export function Audio({ m }: { m: MediaUse }) {
-  const ref = useRef<HTMLAudioElement>(null), src = useMediaUrl(m.id), [on, setOn] = useState(false), [at, setAt] = useState(0), [rate, setRate] = useState(1), len = m.dur || 1;
+/** A velocidade escolhida vale para tudo o que se ouvir a seguir. */
+let pace = 1;
+export function Audio({ m, wave, auto }: { m: MediaUse; wave?: number[] | undefined; auto?: boolean }) {
+  const ref = useRef<HTMLAudioElement>(null), src = useMediaUrl(m.id), [on, setOn] = useState(false), [at, setAt] = useState(0), [rate, setRate] = useState(pace), len = m.dur || 1;
   return (
     <div {...stylex.props(s.audio)}>
-      {src && <audio ref={ref} src={src} preload="metadata" onPlay={() => setOn(true)} onPause={() => setOn(false)} onEnded={() => setAt(0)} onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)} />}
+      {src && <audio ref={ref} src={src} preload="metadata" autoPlay={auto} onPlay={(e) => { setOn(true); setRate(pace); e.currentTarget.playbackRate = pace; }} onPause={() => setOn(false)} onEnded={() => setAt(0)} onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)} />}
       <button type="button" aria-label={on ? t('Pausa') : t('Ouvir')} onClick={() => (on ? ref.current?.pause() : void ref.current?.play())} {...stylex.props(s.play)}><Icon as={on ? Pause : Play} size={18} filled /></button>
-      <span aria-hidden onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); if (ref.current) ref.current.currentTime = ((e.clientX - r.left) / r.width) * len; }} {...stylex.props(s.wave)}>{bars(m.id).map((h, i) => <i key={i} {...stylex.props(s.tick(`${h}%`, i / 28 < at / len ? 1 : 0.38))} />)}</span>
+      <span aria-hidden onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); if (ref.current) ref.current.currentTime = ((e.clientX - r.left) / r.width) * len; }} {...stylex.props(s.wave)}>{(wave ?? bars(m.id)).map((h, i) => <i key={i} {...stylex.props(s.tick(`${h}%`, i / 28 < at / len ? 1 : 0.38))} />)}</span>
       <span {...stylex.props(s.time)}>{span(on || at ? at : len)}</span>
-      <button type="button" aria-label={t('Velocidade')} onClick={() => { const n = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1; setRate(n); if (ref.current) ref.current.playbackRate = n; }} {...stylex.props(s.speed)}>{rate}×</button>
+      <button type="button" aria-label={t('Velocidade')} onClick={() => { const n = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1; setRate(pace = n); if (ref.current) ref.current.playbackRate = n; }} {...stylex.props(s.speed)}>{rate}×</button>
     </div>
   );
 }
