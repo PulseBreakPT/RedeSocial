@@ -1,10 +1,9 @@
 # RedeSocial
 
-Rede social em português: publicações, histórias, sondagens, comentários, amigos, grupos, mensagens e notificações.
+Rede social para pessoas, sem publicidade, monetização, carteira, marketplace ou contas comerciais: publicações, histórias, sondagens, comentários, amigos, grupos, mensagens e notificações.
 O nome que aparece no site, **Largo**, é provisório e muda-se em `src/brand.ts`.
 
-> **É uma demonstração sem servidor.** As pessoas são fictícias e tudo o que fazes fica guardado só no teu navegador
-> (`localStorage`). Duas pessoas em computadores diferentes ainda não se veem. Por isso o site não pede email nem palavra-passe.
+> **A versão GitHub Pages é uma demonstração.** O repositório também contém servidor Node.js, com armazenamento SQLite ou PostgreSQL, autenticação e WebSockets. A demonstração guarda os dados no navegador. Nenhuma operação comercial está disponível no motor ou no servidor.
 
 ## Correr
 

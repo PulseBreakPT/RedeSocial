@@ -44,7 +44,7 @@ export async function demo(): Promise<Backend> {
 
   const enter = (): AuthEnv => ({
     x: ctx(), vault, tokens, set(t) { tokens = t; keep.set(TOKENS, t.join('.')); }, ua: navigator.userAgent, ip: 'este dispositivo', origin: location.origin, site: 'Largo',
-    methods: { server: false, email: true, sms: true, google: false, apple: false, passkeys: 'PublicKeyCredential' in window, ai: false, stripe: false, testMoney: true, ice: [{ urls: 'stun:stun.l.google.com:19302' }], maxUpload: MAX },
+    methods: { server: false, email: true, sms: true, google: false, apple: false, passkeys: 'PublicKeyCredential' in window, ai: false, stripe: false, testMoney: false, ice: [{ urls: 'stun:stun.l.google.com:19302' }], maxUpload: MAX },
     hash: async (p) => { const s = crypto.getRandomValues(new Uint8Array(16)); return `${b64(s)}$${await derive(p, s)}`; }, verify: async (p, h) => { const [s = '', k] = h.split('$'); return await derive(p, un(s)) === k; },
     // Aqui não sai email nenhum: mostra-se o que a mensagem diria.
     deliver: async (to, _s, body) => { const code = /Código: (\d+)/.exec(body)?.[1]; if (code) setTimeout(() => toast(`Demonstração: o código enviado para ${to} é ${code}`, { long: true }), 300); },

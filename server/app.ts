@@ -10,7 +10,6 @@ import { authCall, createVault, digest, external, sessionOf, sweepVault, token, 
 import { as, changed, friendIds, type Ctx, type Env } from '../core/ctx';
 import { madeByAi, sniff } from '../core/files';
 import { call, Fault } from '../core/index';
-import { credit } from '../core/money';
 import { dropFromRooms } from '../core/rooms';
 import { createDb, tableOf } from '../core/store';
 import { MIN, newId } from '../core/text';
@@ -41,7 +40,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     dropMedia(ids) { if (ids.length) void files.drop(ids).catch((e) => console.error('apagar ficheiros', e)); },
   };
   const ctx = (me = ''): Ctx => ({ db, env, me, now: Date.now() });
-  const methods: Methods = { server: true, email: !!cfg.smtp || !!services.deliver, sms: !!cfg.twilio, google: !!cfg.google, apple: !!cfg.apple, passkeys: true, push: push.key, ai: !!ai, stripe: !!cfg.stripe, testMoney: cfg.testMoney, ice: cfg.ice, maxUpload: cfg.maxUpload };
+  const methods: Methods = { server: true, email: !!cfg.smtp || !!services.deliver, sms: !!cfg.twilio, google: !!cfg.google, apple: !!cfg.apple, passkeys: true, push: push.key, ai: !!ai, stripe: false, testMoney: false, ice: cfg.ice, maxUpload: cfg.maxUpload };
   const hits = new Map<string, number[]>(), hit = (key: string, max: number, per: number) => { if (!cfg.limits) return; const now = Date.now(), l = (hits.get(key) ?? []).filter((t) => t > now - per); if (l.length >= max) throw new Fault('Demasiadas tentativas. Espera um pouco e tenta outra vez.', 'limite'); l.push(now); hits.set(key, l); if (hits.size > 100_000) hits.clear(); };
 
   // ---------- pedidos ----------
@@ -55,14 +54,12 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const go = (r: ServerResponse, to: string) => { r.writeHead(303, { location: to, 'cache-control': 'no-store' }); r.end(); };
 
   async function api(q: IncomingMessage, r: ServerResponse, path: string, url: URL) {
-    if (path === '/api/stripe' && q.method === 'POST' && cfg.stripe) { const p = ext.paid(cfg, await body(q), String(q.headers['stripe-signature'] ?? '')); if (p && db.users.has(p.user)) { credit(ctx(p.user), p.user, p.cents, p.ref); await settle(); } return json(r, 200, { ok: true }); }
     const oauth = path.match(/^\/api\/oauth\/(google|apple)(\/volta)?$/); if (oauth) return social(q, r, url, oauth[1] as 'google' | 'apple', !!oauth[2]);
     if (q.method !== 'POST') throw new Fault('Pedido desconhecido.', 'nada'); if (!same(q)) throw new Fault('Pedido de outra origem recusado.', 'proibido');
     const auth = path.match(/^\/api\/auth\/(\w+)$/), rpc = path.match(/^\/api\/rpc\/(\w+)$/);
     if (auth) { const v = await authCall(authEnv(q, r), auth[1]!, JSON.parse(await body(q) || 'null')); await settle(); return json(r, 200, v); }
     const s = await sessionOf(vault, tokens(q)[0], Date.now()); if (!s) throw new Fault('Entra na tua conta para continuar.', 'entrar');
     if (rpc) { const v = await call(ctx(s.user), rpc[1]!, JSON.parse(await body(q) || 'null') ?? undefined); await settle(); return json(r, 200, v); }
-    if (path === '/api/pagar' && cfg.stripe) { hit(`pagar:${s.user}`, 10, 10 * MIN); const cents = Number((JSON.parse(await body(q)) as { cents: number }).cents); if (!Number.isInteger(cents) || cents < 100 || cents > 50000) throw new Fault('Escolhe um valor entre 1 € e 500 €.'); return json(r, 200, { url: await ext.checkout(cfg, s.user, cents) }); }
     if (path === '/api/media') return upload(q, r, url, s.user); throw new Fault('Pedido desconhecido.', 'nada');
   }
   async function upload(q: IncomingMessage, r: ServerResponse, url: URL, me: string) {

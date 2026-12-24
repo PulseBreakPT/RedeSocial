@@ -1,6 +1,5 @@
 import { allows, as, ban, changed, filtered, friendIds, friends, has, isStaff, limit, memberOf, need, notify, person, postRow, rank, read, seesPost, subscribed, write, blocked, type Ctx } from './ctx';
 import { eventView } from './groups';
-import { charge, pickAd } from './money';
 import { liveNote, screen } from './mod';
 import { erasePost } from './people';
 import { addPoints } from './points';
@@ -69,7 +68,7 @@ export function rate(x: Ctx, p: T.PostRow): { score: number; why: string[] } {
   const base = why.reduce((t, [n]) => t + n, 1) + Math.min(0, aff), score = base / Math.pow(hours + 3, 0.55) * (x.db.views.has(`${p.id}:${x.me}`) ? 0.35 : 1);
   return { score, why: why.filter(([, w]) => w).sort((m, n) => n[0] - m[0]).slice(0, 3).map(([, w]) => w) };
 }
-const listed = (x: Ctx, p: T.PostRow) => p.status === 'publicado' && p.at <= x.now && seesPost(x, p) && !has(x, 'silencia', x.me, p.author) && !x.db.hides.has(`${x.me}:${p.id}`) && !filtered(x, p.text) && !(p.repost && (!x.db.posts.has(p.repost) || !seesPost(x, x.db.posts.get(p.repost)!)));
+const listed = (x: Ctx, p: T.PostRow) => !p.price && p.audience !== 'subscritores' && !p.partner && p.status === 'publicado' && p.at <= x.now && seesPost(x, p) && !has(x, 'silencia', x.me, p.author) && !x.db.hides.has(`${x.me}:${p.id}`) && !filtered(x, p.text) && !(p.repost && (!x.db.posts.has(p.repost) || !seesPost(x, x.db.posts.get(p.repost)!)));
 const cut = <R extends { id: string }>(rows: R[], after: string | undefined, n = PAGE) => { const from = after ? rows.findIndex((r) => r.id === after) + 1 : 0, page = rows.slice(from, from + n); return { page, next: rows.length > from + n ? page.at(-1)!.id : undefined }; };
 const newest = (a: T.PostRow, b: T.PostRow) => b.at - a.at || (a.id < b.id ? 1 : -1);
 
@@ -97,8 +96,7 @@ export const posts = {
       const rated = all.filter((p) => near(p) || (!p.repost && p.audience === 'publico' && !p.group)).map((p) => { const r = rate(x, p); return { id: p.id, p, ...r, score: near(p) ? r.score : r.score * 0.6 }; }).sort((a, b) => b.score - a.score);
       // Não mostra a mesma pessoa duas vezes seguidas.
       const mix: typeof rated = [], wait = [...rated]; while (wait.length) { const k = wait.findIndex((w) => w.p.author !== mix.at(-1)?.p.author); mix.push(...wait.splice(Math.max(0, k), 1)); if (mix.length > 400) break; }
-      const { page, next } = cut(mix, i.after), items = page.map((r) => postView(x, r.p, { why: r.why })), ad = pickAd(x, x.db.signals.get(x.me)?.topics ?? {});
-      if (ad && items.length > 4 && !items.some((p) => p.id === ad.ad.post)) { charge(x, ad.ad, 1); items.splice(4, 0, postView(x, x.db.posts.get(ad.ad.post)!, { ad: { id: ad.ad.id, why: ad.why } })); }
+      const { page, next } = cut(mix, i.after), items = page.map((r) => postView(x, r.p, { why: r.why }));
       return { items, ...(next && { next }) };
     }
     const lst = i.scope.startsWith('lista:') ? of(i.scope.slice(6)) : undefined;
