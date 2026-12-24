@@ -14,7 +14,7 @@ import { absolute, ago, clock, copy, count, firstName, fullDate, plural } from '
 import { openComposer } from '../layout/composer-state';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Figure, Go, Icon } from '../ui/controls';
+import { Avatar, Button, Card, Figure, Go, Icon, reach } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Faces } from '../ui/Faces';
 import { LiquidHeart } from '../ui/LiquidHeart';
@@ -59,11 +59,11 @@ const s = stylex.create({
   words: { marginTop: 16, aspectRatio: { default: '4/3', [bp.phone]: '1' } },
   // Num fio, uma linha desce de cara em cara. No telemóvel o texto ocupa essa largura e fica só a contagem.
   chained: { position: 'relative', borderBottomWidth: 0 }, rope: { display: { default: 'block', [bp.phone]: 'none' }, position: 'absolute', left: 45, top: 72, bottom: -14, width: 2, borderRadius: 2, backgroundColor: c.edge },
-  thread: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 40 }, sound: { display: 'inline-flex', alignItems: 'center', gap: 7, maxWidth: '100%', minHeight: 32, color: { default: c.muted, ':hover': c.ink }, fontSize: 13, fontWeight: 600 },
+  thread: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 40 }, sound: { display: 'inline-flex', alignItems: 'center', gap: 7, maxWidth: '100%', minHeight: { default: 32, [bp.compact]: 44 }, color: { default: c.muted, ':hover': c.ink }, fontSize: 13, fontWeight: 600 },
   spacer: { flexGrow: 1 },
   countButton: { display: 'inline-flex', alignItems: 'center', gap: 6, color: c.muted, fontSize: 13, marginLeft: 10, textDecorationLine: { default: 'none', ':hover': 'underline' }, minHeight: 36, textAlign: 'left', ...focus, outlineOffset: 2 }, kinds: { display: 'inline-flex', gap: 3, color: c.like },
   // Quem dos teus reagiu, com a cara à frente, e o comentário que mais interessa.
-  social: { display: 'flex', alignItems: 'center', gap: 12, paddingInline: PAD, paddingBottom: 4 }, who2: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, color: c.muted, fontSize: 14, textAlign: 'left', textDecorationLine: { default: 'none', ':hover': 'underline' }, ...focus, outlineOffset: 2 }, strong: { color: c.ink, fontWeight: 700 },
+  social: { display: 'flex', alignItems: 'center', gap: 12, paddingInline: PAD, paddingBottom: 4 }, who2: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: { default: 36, [bp.compact]: 44 }, color: c.muted, fontSize: 14, textAlign: 'left', textDecorationLine: { default: 'none', ':hover': 'underline' }, ...focus, outlineOffset: 2 }, strong: { color: c.ink, fontWeight: 700 },
   peek: { display: 'flex', alignItems: 'flex-start', gap: 10, width: '100%', paddingInline: PAD, paddingTop: 4, paddingBottom: 12, textAlign: 'left', ...focus, outlineOffset: -4 }, said: { display: 'block', width: 'fit-content', maxWidth: '100%', paddingBlock: 8, paddingInline: 13, borderRadius: '6px 18px 18px 18px', backgroundColor: c.inset, fontSize: 15, lineHeight: 1.4, overflowWrap: 'anywhere' }, saidText: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }, more: { display: 'block', paddingTop: 6, paddingLeft: 13, color: c.muted, fontSize: 13, fontWeight: 600 },
   follow: { color: c.link, fontSize: 14, fontWeight: 700, minHeight: 24, textDecorationLine: { default: 'none', ':hover': 'underline' }, ...focus, outlineOffset: 2 },
   invite: { display: { default: 'flex', [bp.phone]: 'none' }, alignItems: 'center', gap: 10, width: '100%', paddingInline: PAD, paddingBlock: '4px 14px', textAlign: 'left', ...focus, outlineOffset: -4 }, inviteBox: { flexGrow: 1, paddingBlock: 9, paddingInline: 14, borderRadius: 20, backgroundColor: c.inset, color: c.muted, fontSize: 14 },
@@ -211,11 +211,11 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
         <header {...stylex.props(s.head, (!!outer.repostOf || p.pinned) && s.headIn)}>
           <Go to={`/perfil/${p.author.handle}`} aria-label={t('Perfil de {name}', { name: p.author.name })}><Avatar who={p.author} size={44} presence /></Go>
           <div {...stylex.props(s.who)}>
-            <Go to={`/perfil/${p.author.handle}`} style={s.name}>{p.author.name}</Go><Verified on={p.author.verified} />{p.co.map((x, i) => <span key={x.id}> {i === p.co.length - 1 ? t('e') : ','} <Go to={`/perfil/${x.handle}`} style={s.name}>{x.name}</Go></span>)}{p.author.id !== me.id && p.author.friendship !== 'amigo' && !p.author.following && <> <span aria-hidden>·</span> <button type="button" aria-label={t('Seguir {name}', { name: p.author.name })} disabled={follow.isPending} onClick={() => follow.mutate({ who: p.author.id, on: true }, { onSuccess: () => toast(t('Estás a seguir {name}.', { name: firstName(p.author.name) })) })} {...stylex.props(s.follow)}>{t('Seguir')}</button></>}
+            <Go to={`/perfil/${p.author.handle}`} style={s.name}>{p.author.name}</Go><Verified on={p.author.verified} />{p.co.map((x, i) => <span key={x.id}> {i === p.co.length - 1 ? t('e') : ','} <Go to={`/perfil/${x.handle}`} style={s.name}>{x.name}</Go></span>)}{p.author.id !== me.id && p.author.friendship !== 'amigo' && !p.author.following && <> <span aria-hidden>·</span> <button type="button" aria-label={t('Seguir {name}', { name: p.author.name })} disabled={follow.isPending} onClick={() => follow.mutate({ who: p.author.id, on: true }, { onSuccess: () => toast(t('Estás a seguir {name}.', { name: firstName(p.author.name) })) })} {...stylex.props(s.follow, reach)}>{t('Seguir')}</button></>}
             <div {...stylex.props(s.meta)}>
-              {<Go to={`/p/${p.id}`} title={fullDate(p.at)} style={s.plainLink}>{ago(p.at)}</Go>}
+              {<Go to={`/p/${p.id}`} title={fullDate(p.at)} style={[s.plainLink, reach]}>{ago(p.at)}</Go>}
               {p.edited && <><span aria-hidden>·</span><button type="button" onClick={() => show((close) => <Edits post={p} onClose={close} />)} {...stylex.props(s.plainLink)}>{t('editada')}</button></>}
-              <span aria-hidden>·</span>{p.group ? <Go to={`/grupos/${p.group.id}`} style={s.link}>{p.group.name}</Go> : <span role="img" aria-label={t(label)} title={t(label)}><Icon as={Aud} size={13} /></span>}
+              <span aria-hidden>·</span>{p.group ? <Go to={`/grupos/${p.group.id}`} style={[s.link, reach]}>{p.group.name}</Go> : <span role="img" aria-label={t(label)} title={t(label)}><Icon as={Aud} size={13} /></span>}
               {p.place && <><span aria-hidden>·</span><span>{p.place}</span></>}{p.chain && chained !== undefined && <><span aria-hidden>·</span><span>{t('{n} de {total}', { n: p.chain.n + 1, total: p.chain.total })}</span></>}
             </div>
           </div>

@@ -1,0 +1,55 @@
+/* Janelas das histórias: a capa, a cara pousada no recorte de baixo e o nome.
+   --w e --h são a medida da capa; dentro dela um `em` acompanha a largura. */
+.j-largo { position: relative; margin-top: clamp(12px, 1.6vw, 20px); }
+.j-fila { --w: clamp(104px, 6.2vw + 80px, 144px); --h: calc(var(--w) * 1.3); --margem: 40px; display: flex; gap: clamp(8px, 1vw, 12px); margin-inline: calc(var(--margem) * -1); padding: 4px var(--margem); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--margem); }
+.j-janela { --cara: 26px; --novo: #6b8fff; --visto: #7a7275; position: relative; flex: none; display: grid; justify-items: center; align-content: start; width: var(--w); border-radius: 18px; color: #fff; font-size: calc(var(--w) * .118); text-align: center; scroll-snap-align: start; transition: scale .18s, width .3s cubic-bezier(.2, .8, .2, 1); }
+.j-janela:active { scale: .97; }
+.j-janela:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+/* O recorte é mesmo um buraco: por trás da cara vê-se a moldura. */
+.j-capa { position: relative; display: block; width: 100%; height: var(--h); overflow: hidden; border-radius: 20px; -webkit-mask: radial-gradient(circle at 50% 100%, #0000 calc(var(--cara) + 3.5px), #000 calc(var(--cara) + 4px)); mask: radial-gradient(circle at 50% 100%, #0000 calc(var(--cara) + 3.5px), #000 calc(var(--cara) + 4px)); }
+.j-capa::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(#ffffff1f, #ffffff00 34%, #1311122e); box-shadow: inset 0 0 0 1px #ffffff24; pointer-events: none; transition: background-color .2s; }
+@media (hover: hover) { .j-janela:hover .j-capa::after { background-color: #ffffff14; } .j-janela:hover .j-frase { scale: 1.04; } }
+.j-dentro { position: absolute; z-index: 1; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; gap: .55em; padding: .8em .7em calc(var(--cara) + 11px); }
+.j-dentro:not(:has(> :nth-child(2))) { grid-template-rows: 1fr; }
+.j-dentro[data-foto] { background: linear-gradient(#1311121f, #131112a6); }
+.j-foto, .j-foto > *, .j-foto :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; border-radius: 0; object-fit: cover; }
+.j-frase { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; max-width: 100%; padding: .12em .2em; font-size: 1.12em; overflow-wrap: anywhere; text-wrap: balance; transition: scale .3s cubic-bezier(.2, .8, .2, 1); }
+.j-frase[data-n='1'] { font-size: 1.5em; } .j-frase[data-n='2'] { font-size: 1.28em; } .j-frase[data-n='4'] { font-size: 1em; }
+.j-frase > span { display: block; }
+.j-frase > span > span { padding: .02em .28em .06em; border-radius: .26em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.j-emoji { font-size: 2.8em; line-height: 1; } .j-emoji[data-ao-lado] { font-size: 1.7em; }
+
+/* ---------- o que se pode fazer ---------- */
+.j-capa i { font-style: normal; }
+.j-par { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; width: 100%; }
+.j-par i, .j-caixa, .j-chip { min-width: 0; padding: .32em .5em; border-radius: .7em; background: #fff; color: #1f1b1c; font-size: max(12px, .84em); font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.j-caixa { max-width: 100%; padding-inline: .9em; border-radius: 2em; } .j-caixa[data-azul] { background: #2a5bea; color: #fff; }
+.j-letras { display: flex; gap: 4px; } .j-letras i { display: grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; background: #fff; color: #1f1b1c; font-size: max(12px, .84em); font-weight: 800; }
+.j-regua { position: relative; width: 82%; height: 1.6em; } .j-regua::before { content: ''; position: absolute; inset: calc(50% - 3px) 0 auto; height: 6px; border-radius: 6px; background: linear-gradient(90deg, #fff 62%, #ffffff59 0); } .j-regua i { position: absolute; left: 62%; top: 50%; translate: -50% -50%; font-size: 1.5em; line-height: 1; }
+.j-conta { display: flex; gap: 4px; } .j-conta i { min-width: 2.2em; padding: .1em .35em; border-radius: .4em; background: #fff; color: #1f1b1c; font: 800 1.15em/1.35 Manrope, system-ui, sans-serif; font-variant-numeric: tabular-nums; } .j-conta small { margin-left: .08em; font-size: .72em; font-weight: 700; }
+.j-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; background: #13111285; color: #fff; font-weight: 600; } .j-chip svg { flex: none; } .j-chip span { overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- cara e nome ---------- */
+.j-aro, .j-mais { position: relative; display: grid; place-items: center; width: calc(var(--cara) * 2); height: calc(var(--cara) * 2); margin-top: calc(var(--cara) * -1); border-radius: 50%; }
+.j-aro::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--aro); -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 2.9px), #000 calc(100% - 2.4px)); mask: radial-gradient(closest-side, #0000 calc(100% - 2.9px), #000 calc(100% - 2.4px)); transition: rotate .7s cubic-bezier(.2, .8, .2, 1); }
+@media (hover: hover) { .j-janela:hover .j-aro::before { rotate: 90deg; } }
+.j-nome { display: flex; align-items: baseline; justify-content: center; gap: 5px; width: 100%; min-height: 20px; margin-top: 5px; font-size: 13px; line-height: 1.4; white-space: nowrap; } .j-nome b { min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; } .j-nome small { flex: none; color: #c3babd; font-size: 12px; } .j-nome svg { flex: none; align-self: center; }
+
+.j-criar .j-capa { background: #ffffff12; } .j-criar .j-capa::after { background: linear-gradient(#ffffff14, #fff0 40%); } .j-criar .j-dentro { padding: 0 0 16%; color: #ffffffd9; }
+/* Os cantos de um visor de câmara. */
+.j-criar .j-dentro::before { content: ''; position: absolute; inset: 14% 16% 30%; --t: #ffffff73; background: linear-gradient(var(--t) 0 0) 0 0 / 11px 2px, linear-gradient(var(--t) 0 0) 0 0 / 2px 11px, linear-gradient(var(--t) 0 0) 100% 0 / 11px 2px, linear-gradient(var(--t) 0 0) 100% 0 / 2px 11px, linear-gradient(var(--t) 0 0) 0 100% / 11px 2px, linear-gradient(var(--t) 0 0) 0 100% / 2px 11px, linear-gradient(var(--t) 0 0) 100% 100% / 11px 2px, linear-gradient(var(--t) 0 0) 100% 100% / 2px 11px; background-repeat: no-repeat; transition: inset .25s cubic-bezier(.2, .8, .2, 1); } @media (hover: hover) { .j-criar:hover .j-dentro::before { inset: 11% 11% 28%; --t: #fff; } }
+.j-mais { background: linear-gradient(#ffffff2e, #fff0 60%) #2a5bea; box-shadow: inset 0 1px 0 #ffffff4d; transition: scale .2s cubic-bezier(.3, 1.6, .5, 1); } @media (hover: hover) { .j-criar:hover .j-mais { scale: 1.08; } }
+/* Já vista: a janela fecha-se. Encolhe, perde a cor e deixa o lugar a quem ainda tem novidades. */
+.j-fila .j-janela[data-visto] { width: calc(var(--w) * .66); color: #c3babd; }
+.j-fila [data-visto] .j-dentro, .j-fila [data-visto] .j-nome small { display: none; } .j-fila [data-visto] .j-capa { filter: saturate(.35) brightness(.72); }
+.j-osso .j-capa, .j-osso .j-aro { background: #ffffff0f; } .j-osso .j-aro::before { content: none; }
+
+.j-seta { position: absolute; z-index: 2; left: -8px; top: calc(var(--alto, 94px) - 22px); display: none; border-radius: 50%; background: #fff; color: #1f1b1c; box-shadow: 0 6px 20px -4px #131112b3; } .j-seta[data-d] { left: auto; right: -8px; } .j-seta button, .j-seta button:hover { border-radius: 50%; background: none; color: inherit; }
+@media (hover: hover) and (pointer: fine) { [data-antes] > .j-seta:not([data-d]), [data-depois] > .j-seta[data-d] { display: block; } }
+@media (min-width: 1500px) { .j-largo[data-depois] .j-fila { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000); } }
+@media (max-width: 640px) { .j-fila { --margem: 16px; --h: calc(var(--w) * 1.36); } .j-capa { border-radius: 17px; } }
+/* Telemóvel deitado: há pouca altura, e as publicações têm de caber por baixo. */
+@media (max-height: 500px) { .j-fila { --w: 112px; --h: 96px; } .j-fila .j-dentro > :nth-child(2) { display: none; } .j-fila .j-dentro { grid-template-rows: 1fr; padding-top: .5em; } .j-frase { -webkit-line-clamp: 2; } .j-fila .j-frase { font-size: 1.1em; } }
+
+.j-janela[data-grande] { --w: 190px; --h: 300px; --cara: 30px; opacity: .66; transition: opacity .2s, scale .2s; } .j-janela[data-grande]:hover { opacity: 1; scale: 1.02; }
+@media (prefers-reduced-motion: reduce) { .j-janela, .j-janela * , .j-janela *::before { transition: none !important; } }

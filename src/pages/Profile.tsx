@@ -1,10 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  Archive, ArrowUpDown, AtSign, Award, Flower2, HeartHandshake, BadgeCheck, Ban, Bell, BellOff, Briefcase, Cake, CalendarDays, Clock, Crown, EyeOff, FilePenLine, Flag, Hand, Heart, ImagePlus, Images, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video, VolumeX, X,
+  Archive, ArrowUpDown, AtSign, Award, Flower2, HeartHandshake, BadgeCheck, Ban, Bell, BellOff, Briefcase, Cake, CalendarDays, ChevronRight, Clock, Crown, EyeOff, FilePenLine, Flag, Hand, Heart, ImagePlus, Images, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video, VolumeX, X,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import type { Me, Profile as Who } from '../../core/types';
+import type { Me, Profile as Who, Story } from '../../core/types';
 import type { In } from '../api/backend';
 import { useDo, useGet, useMe } from '../api/queries';
 import { dateName, Wall } from '../features/birthdays';
@@ -24,8 +24,8 @@ import { absolute, ago, count, firstName, plural } from '../lib/util';
 import { Cover, Page } from '../layout/Page';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Area, Avatar, Button, Empty, Field, Go, GoButton, hideOnPhone, Icon, IconButton, Swatches } from '../ui/controls';
-import { floorOf } from '../ui/floor';
+import { Area, Avatar, Button, Empty, Field, Go, GoButton, hideOnPhone, Icon, IconButton, PAPERS, reach, Swatches } from '../ui/controls';
+import { floor, floorOf } from '../ui/floor';
 import { FloorPicker } from '../features/FloorPicker';
 import { Dialog } from '../ui/Dialog';
 import { Line, Menu, Stack, Tag, Text, Wrong } from '../ui/kit';
@@ -40,7 +40,7 @@ import { toast } from '../ui/toast';
 const s = stylex.create({
   ring: { display: 'block', padding: 3, borderRadius: '50%', borderWidth: 3, borderStyle: 'solid', borderColor: c.solid }, counts: { display: 'flex', flexWrap: 'wrap', gap: { default: '8px 28px', [bp.phone]: '8px 16px' }, marginTop: 14 }, n: { display: 'block', fontSize: 24, fontWeight: 750, lineHeight: 1.1, letterSpacing: '-.03em', color: '#ffffff' }, countLink: { color: { default: 'inherit', ':hover': '#ffffff' }, textAlign: 'left', fontSize: 14, borderRadius: 6, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: 4 },
   facts: { display: 'grid', gap: 12, color: c.second, fontSize: 15 }, fact: { display: 'flex', alignItems: 'center', gap: 10 }, link: { color: c.link, fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' } }, live: { color: c.live, fontWeight: 600 }, here: { width: 10, height: 10, marginInline: 5, borderRadius: '50%', backgroundColor: c.live },
-  highlights: { display: 'flex', gap: 16, overflowX: 'auto', paddingBlock: 16, paddingInline: { default: 24, [bp.phone]: 16 }, scrollbarWidth: 'none' }, high: { flexShrink: 0, display: 'grid', justifyItems: 'center', gap: 6, width: 78, fontSize: 13, fontWeight: 600, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, disc: { width: 66, height: 66, display: 'grid', placeItems: 'center', borderRadius: '50%', overflow: 'hidden', backgroundColor: c.paper, boxShadow: `inset 0 0 0 1px ${c.edge}`, color: c.second }, highName: { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  highlights: { display: 'flex', gap: 16, overflowX: 'auto', paddingBlock: 16, paddingInline: { default: 24, [bp.phone]: 16 }, scrollbarWidth: 'none' }, high: { flexShrink: 0, display: 'grid', justifyItems: 'center', gap: 6, width: 78, fontSize: 13, fontWeight: 600, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, halo: { display: 'block', padding: 3, borderRadius: '50%', boxShadow: `inset 0 0 0 2px ${c.edge}` }, full: { width: 64, height: 64, fontSize: 28, boxShadow: 'none', color: '#ffffff' }, disc: { width: 70, height: 70, display: 'grid', placeItems: 'center', borderRadius: '50%', overflow: 'hidden', backgroundColor: c.paper, boxShadow: `inset 0 0 0 1px ${c.edge}`, color: c.second }, highName: { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   form: { display: 'grid', gap: 18 }, edit: { height: 110, borderRadius: 12, overflow: 'hidden', backgroundColor: c.inset, display: 'grid', placeItems: 'center' }, grow: { flexGrow: 1 },
 });
 type Tab = 'tudo' | 'multimedia' | 'videos' | 'marcado' | 'arquivo' | 'rascunhos' | 'agendadas';
@@ -80,7 +80,7 @@ export default function Profile() {
   const tabs = [{ id: 'tudo' as const, label: t('Publicações'), icon: LayoutGrid }, { id: 'multimedia' as const, label: t('Multimédia'), icon: Images }, { id: 'videos' as const, label: t('Vídeos'), icon: Video }, { id: 'marcado' as const, label: t('Marcado'), icon: AtSign }, ...(mine ? [{ id: 'rascunhos' as const, label: t('Rascunhos'), icon: FilePenLine }, { id: 'agendadas' as const, label: t('Agendadas'), icon: Clock }, { id: 'arquivo' as const, label: t('Arquivo'), icon: Archive }] : [])];
   return (
     <Page title={who.name} lead={<>{who.hasStory ? <button type="button" aria-label={t('Ver a história de {name}', { name: who.name })} onClick={() => openStoriesOf(who.id)} {...stylex.props(s.ring)}><Avatar who={who} size={108} /></button> : <Avatar who={who} size={120} presence={!mine} />}{(mine || who.note) && <Say big side text={who.note?.text} hint={t('Nota…')} label={who.note ? t('Nota de {name}: {text}', { name: who.name, text: who.note.text }) : t('Escrever uma nota')} open={() => openNote(who)} />}</>}
-      sub={<><span>@{who.handle}<Verified on={who.verified} />{who.pronouns && ` · ${who.pronouns}`}{who.followsMe && !mine && ` · ${t('segue-te')}`}{!mine && !!who.mutual && <> · <button type="button" onClick={() => show((close) => <Links who={who} what="comum" title={t('Em comum')} onClose={close} />)} {...stylex.props(s.link)}>{plural(who.mutual, 'amigo em comum', 'amigos em comum')}</button></>}</span><span {...stylex.props(s.counts)}><span {...stylex.props(s.countLink)}><span {...stylex.props(s.n)}>{count(who.counts.posts)}</span> {t('publicações')}</span>{list('amigos', t('Amigos'), who.counts.friends)}{list('seguidores', t('Seguidores'), who.counts.followers)}{list('segue', t('A seguir'), who.counts.following)}</span></>}
+      sub={<><span>@{who.handle}<Verified on={who.verified} />{who.pronouns && ` · ${who.pronouns}`}{who.followsMe && !mine && ` · ${t('segue-te')}`}{!mine && !!who.mutual && <> · <button type="button" onClick={() => show((close) => <Links who={who} what="comum" title={t('Em comum')} onClose={close} />)} {...stylex.props(s.link, reach)}>{plural(who.mutual, 'amigo em comum', 'amigos em comum')}</button></>}</span><span {...stylex.props(s.counts)}><span {...stylex.props(s.countLink)}><span {...stylex.props(s.n)}>{count(who.counts.posts)}</span> {t('publicações')}</span>{list('amigos', t('Amigos'), who.counts.friends)}{list('seguidores', t('Seguidores'), who.counts.followers)}{list('segue', t('A seguir'), who.counts.following)}</span></>}
       cover={<Cover photo={who.cover} say={who.bio} tone={who.tone} ground={floorOf(who)}>{mine && <Button icon={Pencil} onClick={() => show((close) => <EditProfile me={me} onClose={close} />)}>{t('Escreve a tua frase')}</Button>}</Cover>}
       actions={who.memorial && !mine ? <><Button icon={Share2} onClick={() => openShareLink(url, who.name)}>{t('Partilhar')}</Button>{who.friendship === 'amigo' && <GoButton icon={HeartHandshake} to={`/nos/${who.handle}`}>{t('Nós os dois')}</GoButton>}</> : mine ? <><Button icon={Pencil} onClick={() => show((close) => <EditProfile me={me} onClose={close} />)}>{t('Editar perfil')}</Button><IconButton label={t('Código QR')} icon={QrCode} onClick={() => openQr(url, who.name)} /></> : who.blocked ? <Button icon={UserRoundX} onClick={() => block.mutate({ who: who.id, on: false })}>{t('Desbloquear')}</Button> : (
         <>
@@ -102,9 +102,9 @@ export default function Profile() {
       )} tabs={who.blocked || who.hidden ? undefined : tabs} tab={tab} onTab={setTab} tabEnd={mine && tab === 'tudo' && who.counts.posts > 1 && <IconButton label={t('Ordenar o perfil')} icon={ArrowUpDown} onClick={() => void import('../features/Arrange').then(({ Arrange }) => show((close) => <Arrange onClose={close} />), () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.')))} />}>
       {who.blocked ? <Empty icon={Ban} title={t('Bloqueaste esta pessoa')}>{t('Não se veem um ao outro enquanto isto durar.')}</Empty> : (
         <Columns side={<><About who={who} mine={mine} />{!who.hidden && <Circle who={who} />}</>}>
-          {(who.highlights.length > 0 || mine) && !who.hidden && <div ref={tiltRail} role="group" aria-label={t('Destaques')} {...stylex.props(s.highlights)}>{who.highlights.map((h) => <button key={h.id} type="button" onClick={() => openHighlight(h.id)} onContextMenu={(e) => { if (mine) { e.preventDefault(); openHighlights(h); } }} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}>{h.cover?.media?.kind === 'foto' ? <Photo id={h.cover.media.id} /> : <Icon as={Star} />}</span><span {...stylex.props(s.highName)}>{h.name}</span></button>)}{mine && <button type="button" onClick={() => openHighlights()} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}><Icon as={Plus} /></span>{t('Novo')}</button>}</div>}
-          <div {...stylex.props(narrow.only)}><About who={who} mine={mine} /></div>
-          {who.memorial && <InMemory who={who} />}
+          <Brief who={who} mine={mine} />
+          {(who.highlights.length > 0 || mine) && !who.hidden && <div ref={tiltRail} role="group" aria-label={t('Destaques')} {...stylex.props(s.highlights)}>{who.highlights.map((h) => <button key={h.id} type="button" onClick={() => openHighlight(h.id)} onContextMenu={(e) => { if (mine) { e.preventDefault(); openHighlights(h); } }} {...stylex.props(s.high)}><span {...stylex.props(s.halo)}><span data-mar="capa" style={floor(floorOf(who), .6) as CSSProperties} {...stylex.props(s.disc, s.full, PAPERS[h.cover?.tone ?? who.tone])}>{h.cover?.media?.kind === 'foto' ? <Photo id={h.cover.media.id} /> : emojiOf(h.cover) ?? <Icon as={Star} />}</span></span><span {...stylex.props(s.highName)}>{h.name}</span></button>)}{mine && <button type="button" onClick={() => openHighlights()} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}><Icon as={Plus} /></span>{t('Novo')}</button>}</div>}
+                    {who.memorial && <InMemory who={who} />}
           {!mine && !who.memorial && who.birthday && <Wall who={who.id} name={name} />}
           {who.hidden ? <Empty icon={UsersRound} title={t('Este perfil é privado')}>{t('Adiciona {name} para veres o que publica.', { name })}</Empty> : <>{mine && tab === 'tudo' && <ComposerInvite />}<Posts key={tab + who.id} input={{ author: who.id, show: tab }} empty={<Empty icon={LayoutGrid} title={tab === 'rascunhos' ? t('Sem rascunhos') : tab === 'agendadas' ? t('Nada agendado') : tab === 'arquivo' ? t('O arquivo está vazio') : t('Ainda não há nada aqui')}>{who.memorial ? undefined : mine ? t('O que publicares aparece aqui.') : t('Quando {name} publicar, aparece aqui.', { name })}</Empty>} /></>}
         </Columns>
@@ -117,10 +117,21 @@ function Circle({ who }: { who: Who }) {
   const { data } = useGet('getLinks', { who: who.id, what: 'amigos' });
   return data?.length ? <SideCard title={`${t('Amigos')} · ${count(who.counts.friends)}`} action={<Button small variant="text" onClick={() => show((close) => <Links who={who} what="amigos" title={t('Amigos')} onClose={close} />)}>{t('Ver todos')}</Button>}><ul {...stylex.props(narrow.faces)}>{data.slice(0, 9).map((p) => <li key={p.id}><Go to={`/perfil/${p.handle}`} style={narrow.face}><Avatar who={p} size={76} presence /><span>{firstName(p.name)}</span></Go></li>)}</ul></SideCard> : null;
 }
-const narrow = stylex.create({ only: { display: { default: 'none', [bp.medium]: 'block' } }, faces: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '14px 8px' }, face: { display: 'grid', justifyItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, borderRadius: 10, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link } });
+const narrow = stylex.create({ brief: { display: { default: 'none', [bp.medium]: 'flex' }, flexWrap: 'wrap', alignItems: 'center', gap: '2px 16px', width: '100%', minHeight: 52, paddingTop: 12, paddingInline: { default: 24, [bp.phone]: 16 }, color: c.second, fontSize: 15, textAlign: 'left', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -4, borderRadius: 10 }, bit: { display: 'inline-flex', alignItems: 'center', gap: 6 }, circle: { marginTop: 18, marginInline: { default: -24, [bp.phone]: -16 } }, faces: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '14px 8px' }, face: { display: 'grid', justifyItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, borderRadius: 10, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link } });
+const emojiOf = (story?: Story) => story?.stickers.find((k) => k.kind === 'emoji')?.text;
+/** Sem coluna ao lado: numa linha, o essencial de quem é. O resto abre-se. */
+function Brief({ who, mine }: { who: Who; mine: boolean }) {
+  const open = () => show((close) => <Dialog title={t('Sobre {name}', { name: firstName(who.name) })} onClose={close}><Stack gap={18}><Facts who={who} mine={mine} /></Stack>{!who.hidden && <div {...stylex.props(narrow.circle)}><Circle who={who} /></div>}</Dialog>);
+  return <button type="button" onClick={open} {...stylex.props(narrow.brief)}>{who.work && <span {...stylex.props(narrow.bit)}><Icon as={Briefcase} size={16} />{who.work}</span>}{who.city && <span {...stylex.props(narrow.bit)}><Icon as={MapPin} size={16} />{who.city}</span>}<span {...stylex.props(narrow.bit, s.link)}>{mine && !who.work && !who.city ? t('Sobre ti') : t('Saber mais')}<Icon as={ChevronRight} size={16} /></span></button>;
+}
 function About({ who, mine }: { who: Who; mine: boolean }) {
   return (
-    <SideCard title={t('Sobre')}>
+    <SideCard title={t('Sobre')}><Facts who={who} mine={mine} /></SideCard>
+  );
+}
+function Facts({ who, mine }: { who: Who; mine: boolean }) {
+  return (
+    <>
       {who.bio && who.cover && <Text><Rich text={who.bio} /></Text>}
       <div {...stylex.props(s.facts)}>
         {who.work && <span {...stylex.props(s.fact)}><Icon as={Briefcase} />{who.work}</span>}{who.city && <span {...stylex.props(s.fact)}><Icon as={MapPin} />{who.city}</span>}
@@ -131,6 +142,6 @@ function About({ who, mine }: { who: Who; mine: boolean }) {
         {who.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer nofollow me" {...stylex.props(s.fact, s.link)}><Icon as={Link2} />{l.label || l.url.replace(/^https?:\/\/(www\.)?/, '')}</a>)}
       </div>
       {who.badges.length > 0 && <Line gap={6} wrap>{who.badges.map((b) => <span key={b.id} title={t(b.why)}><Tag icon={badge[b.id] ?? Award}>{t(b.name)}</Tag></span>)}</Line>}
-    </SideCard>
+    </>
   );
 }
