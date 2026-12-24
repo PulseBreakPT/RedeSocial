@@ -1,7 +1,8 @@
 // Criar uma história: câmara, tela com gestos, ferramentas e partilha. As medidas são sempre uma parte da largura da tela.
-import { ArrowRight, Copy, Ellipsis, Layers, Music, Palette, PenLine, Pencil, ScanText, SmilePlus, Sparkles, Star, Trash2, Type, Volume2, VolumeX, WandSparkles, X } from 'lucide-react';
+import { ArrowRight, Copy, Ellipsis, Layers, Music, Palette, PenLine, Pencil, ScanText, SmilePlus, Sparkles, Star, Trash2, Type, Volume2, VolumeX, WandSparkles, X, type LucideIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
+import * as stylex from '@stylexjs/stylex';
 import type { Frame, MediaUse, Story, StickerKind, Stroke } from '../../../core/types';
 import { rpc, type In } from '../../api/backend';
 import { useDo, useGet, useMe } from '../../api/queries';
@@ -9,6 +10,7 @@ import { playTrack, setMuted, useMuted } from '../../lib/audio';
 import { t } from '../../lib/i18n';
 import { FILTERS, pick, send, use } from '../../lib/media';
 import { firstName, fold } from '../../lib/util';
+import { deckTheme } from '../../theme/themes';
 import { Avatar, Icon } from '../../ui/controls';
 import { Menu } from '../../ui/kit';
 import { Photo } from '../../ui/media';
@@ -16,10 +18,11 @@ import { toast } from '../../ui/toast';
 import { pickGif } from '../GifPick';
 import { editMedia } from '../MediaEditor';
 import type { Shot } from './Camera';
-import { firstFrame, placeOf, SKINS } from './looks';
+import { firstFrame, ground, placeOf, SKINS } from './looks';
 import { Piece, type Shown } from './Piece';
 import { Scene } from './Scene';
-import { DrawTool, Dropper, Sheet, TextTool } from './Tools';
+import { Sheet } from './Sheet';
+import { DrawTool, Dropper, TextTool } from './Tools';
 import { KINDS, MusicSheet, StickerTool, Tray } from './Tray';
 
 const Camera = lazy(() => import('./Camera'));
@@ -30,6 +33,9 @@ type Tool = 'texto' | 'forma' | 'desenho' | 'gaveta' | 'musica' | 'filtros' | 'p
 const EMPTY: Work = { items: [], ink: [], tone: 0, music: '', once: false, ai: false }, MAX = 24, FORMS = new Set<StickerKind>(['sondagem', 'quiz', 'pergunta', 'resposta', 'escala', 'contagem', 'junta', 'link', 'mencao', 'local', 'tema']), CHIPS = new Set<StickerKind>(['link', 'mencao', 'local', 'tema', 'hora', 'foto', 'musica']);
 let count = 0; const nid = () => `n${++count}`, clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const centre = (l: { x: number; y: number }[]) => ({ x: l.reduce((n, p) => n + p.x, 0) / l.length, y: l.reduce((n, p) => n + p.y, 0) / l.length });
+/** Folhas que, com espaço, ficam ao lado da tela, com tudo à vista. */
+const DOCK = new Set<Tool>(['gaveta', 'musica', 'filtros', 'partilha']);
+const Tec = ({ icon, name, short, on, open, onClick }: { icon: LucideIcon; name: string; /** O nome curto, à vista ao lado do ícone. */ short?: string; on?: boolean; open?: boolean; onClick: () => void }) => <button type="button" className="h-tec" aria-label={name} aria-pressed={on} aria-expanded={open} onClick={onClick}><span className="h-b"><Icon as={icon} size={22} /></span><em>{short ?? name}</em></button>;
 const draftKey = (me: string) => `largo:historia:${me}`;
 const readDraft = (me: string): Work | undefined => { try { const d = JSON.parse(localStorage.getItem(draftKey(me)) ?? 'null') as { at: number; work: Work } | null; return d && Date.now() - d.at < 7 * 864e5 ? d.work : undefined; } catch { return undefined; } };
 /** Uma história publicada, ou das antigas, passa a peças soltas. */
@@ -101,7 +107,7 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
   const up = (e: PointerEvent<HTMLDivElement>) => {
     const s = g.current; if (!s.pts.delete(e.pointerId)) return; if (s.pinned) s.pts.clear(); if (s.pts.size) return anchor(); setDrag(undefined); const dx = e.clientX - s.c.x, dy = e.clientY - s.c.y, k = now.current.items.find((x) => x.id === s.who);
     if (s.trash) return drop1(s.who); if (s.pinned || e.type === 'pointercancel') return;
-    if (!s.moved && Date.now() - s.at < 500) { if (k) tapped(k); else if (sel) setSel(''); else write(); return; }
+    if (!s.moved && Date.now() - s.at < 500) { if (tool) return setTool(undefined); if (k) tapped(k); else if (sel) setSel(''); else write(); return; }
     if (k) return setSel(s.mouse ? k.id : ''); if (!s.mouse && s.d === 0) { if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) shiftFilter(dx < 0 ? 1 : -1); else if (dy < -80) setTool('gaveta'); else if (dy > 120) leave(); }
   };
   // A roda do rato e o painel tátil aumentam; com Shift, rodam. Só sem `passive` é que se impede o zoom da página.
@@ -124,13 +130,13 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
       if (draft && !edit) localStorage.removeItem(draftKey(me.id)); onClose(); toast(edit ? t('História corrigida.') : sent ? t('História publicada e enviada a {n}.', { n: sent }) : t('História publicada. Fica visível durante 24 horas.')); if (sent < to.length && who !== 'proximos') toast(t('Não chegou a toda a gente que escolheste.'));
     } catch (e) { setError((e as Error).message); setBusy(false); }
   };
-  const total = loading.length ? Object.values(part).reduce((a, b) => a + b, 0) / Object.values(part).length : 1, onDrop = (then: (c?: string) => void) => setDrop({ then }), quiet = !tool && !drag, blank = !dirty;
+  const total = loading.length ? Object.values(part).reduce((a, b) => a + b, 0) / Object.values(part).length : 1, onDrop = (then: (c?: string) => void) => setDrop({ then }), quiet = !tool && !drag, blank = !dirty, docked = DOCK.has(tool) && !drag, flip = (x: Tool) => setTool(tool === x ? undefined : x);
   const names: Record<Audience, string> = { publico: t('Toda a gente'), amigos: t('Amigos'), proximos: t('Amigos próximos') };
   return createPortal(
-    <dialog ref={dialog} aria-label={edit ? t('Editar história') : t('Criar história')} className="h-ecra" onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); if (drop) setDrop(undefined); else if (sel) setSel(''); else leave(); }} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <dialog ref={dialog} aria-label={edit ? t('Editar história') : t('Criar história')} className={`h-ecra ${stylex.props(deckTheme).className ?? ''}`} onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); if (drop) setDrop(undefined); else if (sel) setSel(''); else leave(); }} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="h-palco">
         {stage === 'camara' ? <Suspense fallback={<><div className="h-tela" /><div className="h-pe" /></>}><Camera onShot={take} onWrite={() => { setStage('tela'); if (!items.length) write(); }} onClose={onClose} draft={!!draft} onDraft={() => { setWork({ ...EMPTY, ...draft! }); setStage('tela'); }} /></Suspense> : <>
-          <div ref={tela} className="h-tela" data-a-criar data-arrasta={drag ? (drag.trash ? 'lixo' : 'sim') : undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          <div className="h-quadro"><div ref={tela} className="h-tela" data-a-criar data-arrasta={drag ? (drag.trash ? 'lixo' : 'sim') : undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <Scene media={media} frame={frame} back={back} tone={tone} author={author} ink={tool === 'desenho' ? undefined : ink} loop playing={tool !== 'sair'}>
               {items.map((k) => (tool === 'texto' || tool === 'forma') && form?.k.id === k.id ? null : <div key={k.id} data-peca={k.id} data-lixo={(drag?.id === k.id && drag.trash) || undefined} className="h-peca" data-escolhida={sel === k.id || undefined} style={{ ...placeOf(k), '--s': k.size ?? 1 } as CSSProperties} role="button" tabIndex={tool ? -1 : 0} aria-label={`${k.kind === 'texto' ? t('Texto') : t(KINDS.find(([x]) => x === k.kind)?.[1] ?? 'Autocolante')}: ${k.text || k.gif?.lines.join(' ') || ''}`} aria-description={t('Setas movem, mais e menos mudam o tamanho, parênteses retos rodam, Enter edita e Delete apaga.')} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setSel(k.id); }} onKeyDown={(e) => keys(e, k)}><div inert><Piece k={k} /></div>{sel === k.id && <span className="h-pega" style={{ scale: 1 / (k.size ?? 1) }} />}</div>)}
             </Scene>
@@ -138,16 +144,9 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
             {hint && <span className="h-nome" role="status">{hint}</span>}
             {quiet && <div className="h-barra">
               <button type="button" className="h-b" aria-label={t('Fechar')} onClick={leave}><Icon as={X} size={25} /></button>
-              <span className="h-linha">
-                <button type="button" className="h-b" aria-label={t('Texto')} onClick={() => write()}><Icon as={Type} size={22} /></button>
-                <button type="button" className="h-b" aria-label={t('Autocolantes')} onClick={() => setTool('gaveta')}><Icon as={SmilePlus} size={22} /></button>
-                <button type="button" className="h-b" aria-label={t('Desenhar')} onClick={() => { setSel(''); setTool('desenho'); }}><Icon as={PenLine} size={22} /></button>
-                <button type="button" className="h-b" aria-label={t('Música')} aria-pressed={!!music} onClick={() => setTool('musica')}><Icon as={Music} size={22} /></button>
-                {media ? <button type="button" className="h-b" aria-label={t('Filtros')} aria-pressed={!!media.filter} onClick={() => setTool('filtros')}><Icon as={Sparkles} size={22} /></button> : <button type="button" className="h-b" aria-label={t('Mudar a cor do fundo')} onClick={() => set({ tone: (tone + 1) % 6 })}><Icon as={Palette} size={22} /></button>}
-                <Menu label={t('Mais')} items={() => [media && { label: media.kind === 'video' ? t('Cortar, legendas e descrição') : t('Descrição e pessoas'), icon: ScanText, run: () => void (async () => { try { const m = await real(media); editMedia({ ...media, ...m }, (x) => { jobs.current.delete(media.id); set({ media: x }); }); } catch { /* o aviso já apareceu */ } })() }, (media?.kind === 'video' || !!music) && { label: muted ? t('Ligar o som') : t('Desligar o som'), icon: muted ? Volume2 : VolumeX, run: () => setMuted(!muted) }, { label: ai ? t('Tirar «Feito com IA»') : t('Marcar como feito com IA'), icon: WandSparkles, run: () => set({ ai: !ai }) }, dirty && !edit && { label: t('Guardar rascunho'), icon: Copy, run: () => void save() }].filter((x) => !!x)} trigger={(openMenu, on) => <button type="button" className="h-b" aria-label={t('Mais')} aria-expanded={on} onClick={openMenu}><Icon as={Ellipsis} size={22} /></button>} />
-              </span>
             </div>}
             {quiet && blank && <button type="button" className="h-convite" onClick={() => write()}>{t('Toca para escrever')}</button>}
+            {quiet && !media && items.length < 2 && !picked && <div className="h-tons" role="group" aria-label={t('Cor do fundo')}>{[0, 1, 2, 3, 4, 5].map((i) => <button key={i} type="button" aria-label={t('Fundo {n}', { n: i + 1 })} aria-pressed={i === tone} style={ground(i)} onClick={() => set({ tone: i })} />)}</div>}
             {quiet && !media && items.length < 2 && !picked && <div className="h-atalhos">{(['sondagem', 'pergunta', 'quiz', 'escala', 'junta', 'contagem', 'gif'] as const).map((k) => { const [, name, icon] = KINDS.find(([x]) => x === k)!; return <button key={k} type="button" className="h-pilula" onClick={() => choose(k)}><Icon as={icon} size={16} />{t(name)}</button>; })}</div>}
             {quiet && picked && <div className="h-atalhos" data-poucos role="toolbar" aria-label={t('Peça escolhida')}>
               {(FORMS.has(picked.kind) || picked.kind === 'texto' || picked.kind === 'musica') && <button type="button" className="h-pilula" onClick={() => open(picked)}><Icon as={Pencil} size={16} />{t('Editar')}</button>}
@@ -160,6 +159,15 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
             {tool === 'desenho' && <DrawTool strokes={ink} onDone={(l) => { set({ ink: l }); setTool(undefined); }} onDrop={(then) => onDrop((c) => { setDrop(undefined); then(c); })} />}
             {drop && <Dropper tela={tela} frame={media && (frame ?? firstFrame(media))} onPick={(c) => drop.then(c)} />}
           </div>
+          {(quiet || docked) && <div className="h-lado" role="toolbar" aria-label={t('Ferramentas')} data-doca={docked || undefined}>
+            <Tec icon={Type} name={t('Texto')} onClick={() => write()} />
+            <Tec icon={SmilePlus} name={t('Autocolantes')} on={tool === 'gaveta'} onClick={() => flip('gaveta')} />
+            <Tec icon={PenLine} name={t('Desenhar')} onClick={() => { setSel(''); setTool('desenho'); }} />
+            <Tec icon={Music} name={t('Música')} on={!!music || tool === 'musica'} onClick={() => flip('musica')} />
+            {media ? <Tec icon={Sparkles} name={t('Filtros')} on={!!media.filter || tool === 'filtros'} onClick={() => flip('filtros')} /> : <Tec icon={Palette} name={t('Mudar a cor do fundo')} short={t('Fundo')} onClick={() => set({ tone: (tone + 1) % 6 })} />}
+            <Menu label={t('Mais')} items={() => [media && { label: media.kind === 'video' ? t('Cortar, legendas e descrição') : t('Descrição e pessoas'), icon: ScanText, run: () => void (async () => { try { const m = await real(media); editMedia({ ...media, ...m }, (x) => { jobs.current.delete(media.id); set({ media: x }); }); } catch { /* o aviso já apareceu */ } })() }, (media?.kind === 'video' || !!music) && { label: muted ? t('Ligar o som') : t('Desligar o som'), icon: muted ? Volume2 : VolumeX, run: () => setMuted(!muted) }, { label: ai ? t('Tirar «Feito com IA»') : t('Marcar como feito com IA'), icon: WandSparkles, run: () => set({ ai: !ai }) }, dirty && !edit && { label: t('Guardar rascunho'), icon: Copy, run: () => void save() }].filter((x) => !!x)} trigger={(openMenu, on) => <Tec icon={Ellipsis} name={t('Mais')} open={on} onClick={openMenu} />} />
+          </div>}
+          </div>
           <div className="h-pe" data-vazio={tool === 'texto' || tool === 'forma' || tool === 'desenho' || undefined}>
             {edit ? <button type="button" className="h-enviar" data-forte disabled={blank || busy} onClick={() => void publish(audience)}>{busy ? t('A guardar…') : t('Guardar')}</button> : <>
               <button type="button" className="h-enviar" disabled={blank || busy} onClick={() => void publish(audience === 'proximos' ? 'publico' : audience)}><Avatar who={me} size={28} /><span><b>{busy ? (loading.length ? `${Math.round(total * 100)}%` : t('A publicar…')) : t('A tua história')}</b><small>{names[audience === 'proximos' ? 'publico' : audience]}</small></span></button>
@@ -169,7 +177,7 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
           {tool === 'gaveta' && <Tray onPick={choose} onEmoji={(e) => { setTool(undefined); if (full) toast(t('Já não cabe mais nada nesta história.')); else insert({ kind: 'emoji', text: e, size: 1 }); }} onClose={() => setTool(undefined)} />}
           {tool === 'musica' && <MusicSheet value={music} shown={items.some((k) => k.kind === 'musica')} onPick={score} onShow={(on) => (on ? score(music) : setWork((o) => ({ ...o, items: o.items.filter((k) => k.kind !== 'musica') })))} onClose={() => setTool(undefined)} />}
           {tool === 'filtros' && media && <Sheet title={t('Filtros')} low onClose={() => setTool(undefined)}><div className="h-provas" role="group" aria-label={t('Filtros')}>{FILTERS.map(([k, name, css]) => <button key={k} type="button" aria-pressed={(media.filter ?? '') === k} onClick={() => set({ media: { ...media, filter: k } })}>{media.kind === 'foto' ? <Photo id={media.id} filter={k} lazy={false} /> : <i style={{ filter: css }} />}{t(name)}</button>)}</div></Sheet>}
-          {tool === 'sair' && <Sheet title={t('Sair da história')} low onClose={() => setTool(undefined)}><div className="h-saida"><strong>{edit ? t('Deixar as mudanças?') : t('Deixar a história?')}</strong><p>{edit ? t('A história fica como estava.') : t('Se saíres agora, perdes o que fizeste.')}</p>{!edit && <button type="button" disabled={busy} onClick={() => void save()}>{t('Guardar rascunho')}</button>}<button type="button" data-perigo onClick={edit || link || answer ? onClose : toCamera}>{edit ? t('Sair sem guardar') : t('Rejeitar')}</button><button type="button" onClick={() => setTool(undefined)}>{t('Continuar a editar')}</button></div></Sheet>}
+          {tool === 'sair' && <Sheet title={t('Sair da história')} low over onClose={() => setTool(undefined)}><div className="h-saida"><strong>{edit ? t('Deixar as mudanças?') : t('Deixar a história?')}</strong><p>{edit ? t('A história fica como estava.') : t('Se saíres agora, perdes o que fizeste.')}</p>{!edit && <button type="button" disabled={busy} onClick={() => void save()}>{t('Guardar rascunho')}</button>}<button type="button" data-perigo onClick={edit || link || answer ? onClose : toCamera}>{edit ? t('Sair sem guardar') : t('Rejeitar')}</button><button type="button" onClick={() => setTool(undefined)}>{t('Continuar a editar')}</button></div></Sheet>}
           {tool === 'partilha' && <ShareSheet names={names} audience={audience} onAudience={setAudience} to={to} onTo={setTo} once={once} onOnce={(v) => set({ once: v })} ai={ai} onAi={(v) => set({ ai: v })} edit={!!edit} busy={busy} part={total} error={error} onGo={() => void publish(audience)} onClose={() => setTool(undefined)} />}
           {error && tool !== 'partilha' && <p className="h-falha" role="alert">{t(error)}</p>}
         </>}

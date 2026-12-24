@@ -7,9 +7,9 @@ import { TRACKS } from '../../lib/audio';
 import { t } from '../../lib/i18n';
 import { ago, firstName } from '../../lib/util';
 import { Avatar, Icon, PAPERS } from '../../ui/controls';
-import { floor, floorOf } from '../../ui/floor';
+import { bigFloor, floorOf } from '../../ui/floor';
 import { Photo, Still } from '../../ui/media';
-import { loadFont, textLook } from './looks';
+import { ground, loadFont, textLook } from './looks';
 import './cover.css';
 
 type Shown = Story['stickers'][number];
@@ -46,7 +46,7 @@ export function Window({ reel, onClick, label, big }: { reel: Reel; onClick: () 
   const { author, stories } = reel, next = stories.find((x) => !x.seen) ?? stories.at(-1)!, paper = stylex.props(PAPERS[next.tone] ?? PAPERS[0]), name = author.friendship === 'eu' ? t('A tua') : firstName(author.name);
   return (
     <button type="button" className="j-janela" data-janela={big ? undefined : author.id} data-visto={reel.seen || undefined} data-grande={big || undefined} aria-label={label ?? (reel.seen ? t('História de {name}, já vista', { name: author.name }) : t('História de {name}, por ver', { name: author.name }))} onClick={onClick}>
-      <span className={`j-capa ${paper.className ?? ''}`} data-mar={next.media ? undefined : 'capa'} style={next.media ? undefined : { ...floor(floorOf(author), 0.9), '--mar': 0.1 } as CSSProperties}><Cover story={next} /></span>
+      <span className={`j-capa ${paper.className ?? ''}`} data-mar={next.media ? undefined : 'capa'} style={next.media ? undefined : { ...ground(next.tone), ...bigFloor(floorOf(author), 'var(--w) * .64') }}><Cover story={next} /></span>
       <span className="j-aro" style={{ '--aro': halo(stories) } as CSSProperties}><Avatar who={author} size={44} /></span>
       <span className="j-nome"><b>{name}</b>{reel.close && <Icon as={Star} size={12} filled />}<small>{ago(next.at)}</small></span>
     </button>

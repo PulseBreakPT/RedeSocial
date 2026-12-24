@@ -1,6 +1,6 @@
 // Ferramentas que tapam a tela enquanto se usam: escrever, desenhar e apanhar uma cor.
 import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Eraser, Highlighter, Pen, Pipette, Sparkles, SprayCan, Undo2, type LucideIcon } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
 import type { Frame, Stroke } from '../../../core/types';
 import { useGet } from '../../api/queries';
 import { t } from '../../lib/i18n';
@@ -11,13 +11,8 @@ import { toast } from '../../ui/toast';
 import { COLORS, FONTS, loadFont, textLook } from './looks';
 import { TextPiece, type Shown } from './Piece';
 import { Ink } from './Scene';
+import { useKeyboard } from './Sheet';
 
-/** Espaço que o teclado do telemóvel rouba por baixo. */
-export function useKeyboard() {
-  const [h, set] = useState(0);
-  useEffect(() => { const v = window.visualViewport; if (!v) return; const go = () => set(Math.max(0, Math.round(innerHeight - v.height - v.offsetTop))); go(); v.addEventListener('resize', go); v.addEventListener('scroll', go); return () => { v.removeEventListener('resize', go); v.removeEventListener('scroll', go); }; }, []);
-  return h;
-}
 const Tall = ({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) => <span className="h-alto"><input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} /></span>;
 
 export function Colors({ value, onPick, onDrop }: { value: string; onPick: (c: string) => void; onDrop?: () => void }) {
@@ -98,14 +93,4 @@ export function DrawTool({ strokes: start, onDone, onDrop }: { strokes: Stroke[]
       {!live && !drop && <div className="h-baixo">{!list.length && <p className="h-dica">{t('Mantém o dedo para pintar tudo')}</p>}<Colors value={color} onPick={(c) => { setColor(c); if (pen === 'borracha') setPen('caneta'); }} onDrop={() => { setDrop(true); onDrop((c) => { if (c) setColor(c); setDrop(false); }); }} /></div>}
     </div>
   </>;
-}
-/** Folha que sobe de baixo, dentro da tela. Fecha ao carregar fora, ao puxar para baixo ou com Esc. */
-export function Sheet({ title, onClose, children, low }: { title: string; onClose: () => void; children: ReactNode; low?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null), y0 = useRef(0), [y, setY] = useState(0), key = useKeyboard(); useEffect(() => { ref.current?.focus(); }, []);
-  return <div className="h-folha-fora" style={{ '--teclado': `${key}px` } as CSSProperties} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <div ref={ref} role="dialog" aria-label={title} tabIndex={-1} className="h-folha" data-baixa={low || undefined} style={{ translate: `0 ${y}px`, ...(y && { transition: 'none' }) }} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); } }}>
-      <button type="button" className="h-puxador" aria-label={t('Fechar')} onClick={() => { if (!y) onClose(); }} onPointerDown={(e) => { y0.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => { if (e.buttons) setY(Math.max(0, e.clientY - y0.current)); }} onPointerUp={() => { if (y > 90) onClose(); setTimeout(() => setY(0)); }}><i /></button>
-      {children}
-    </div>
-  </div>;
 }

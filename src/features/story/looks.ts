@@ -19,6 +19,13 @@ export function loadFont(i = 0) {
   const f = FONTS[i]; if (!f?.file || got.has(f.file) || typeof FontFace === 'undefined') return; got.add(f.file);
   const face = new FontFace(f.family, `url(${import.meta.env.BASE_URL}fonts/${f.file}.woff2)`, { weight: String(f.weight), display: 'swap' }); document.fonts.add(face); void face.load().catch(() => got.delete(f.file!));
 }
+/** Matiz de cada fundo, pela ordem de `PAPERS`. */
+const HUES = [255, 320, 25, 72, 150, 205];
+const LIGHT = 'radial-gradient(125% 78% at 94% 0%, oklch(.54 .102 var(--m)), #0000 74%), radial-gradient(130% 70% at 0% 100%, oklch(.18 .045 calc(var(--m) - 26)), #0000 76%), linear-gradient(200deg, oklch(.42 .083 var(--m)), oklch(.26 .062 var(--m)))';
+/** A luz de um fundo sem fotografia: entra por um canto e apaga-se no oposto. */
+export const ground = (tone: number) => ({ '--m': HUES[tone] ?? HUES[0], backgroundImage: LIGHT }) as CSSProperties;
+/** Matiz da capa de cada música. */
+export const TUNE: Record<string, number> = { pulso: 262, manha: 72, passos: 25, noite: 300, feira: 45, chuva: 215 };
 export const COLORS = ['#ffffff', '#1f1b1c', '#2450d3', '#d3defd', '#0f6b5c', '#7a8f3a', '#f2c14e', '#d9772b', '#c23a3a', '#8c2f39', '#e8a0b4', '#7b4fa3', '#e9dcc3', '#8a6b4a', '#a8c5d6', '#6b6467'];
 const part = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255, lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 /** Preto ou branco, o que se ler melhor em cima desta cor. */
@@ -29,7 +36,7 @@ export function textLook(k: Pick<Sticker, 'font' | 'color' | 'back' | 'align'>):
   const f = FONTS[k.font ?? 0] ?? FONTS[0]!, color = k.color ?? '#ffffff', back = k.back ?? 0, tone = back === 1 ? onTop(color) : color;
   return {
     box: { fontFamily: `'${f.family}', Manrope, system-ui, sans-serif`, fontWeight: f.weight, lineHeight: 1.22, textAlign: k.align === 'esquerda' ? 'left' : k.align === 'direita' ? 'right' : 'center', ...f.look, ...(back && { lineHeight: 1.42 }) },
-    ink: { color: f.glow && !back ? '#ffffff' : tone, ...(back === 1 && { backgroundColor: color }), ...(back === 2 && { backgroundColor: onTop(color) === '#ffffff' ? '#ffffffa6' : '#1f1b1c94' }), ...(!back && { textShadow: f.glow ? `0 0 .1em ${color}, 0 0 .3em ${color}, 0 0 .7em ${color}` : '0 .02em .12em #13111259' }) },
+    ink: { color: f.glow && !back ? '#ffffff' : tone, ...(back === 1 && { backgroundColor: color }), ...(back === 2 && { backgroundColor: onTop(color) === '#ffffff' ? '#ffffffa6' : '#1f1b1c94' }), ...(!back && { textShadow: f.glow ? `0 0 .1em ${color}, 0 0 .3em ${color}, 0 0 .7em ${color}` : onTop(color) === '#ffffff' ? '0 0 .5em #ffffff73' : '0 .02em .08em #1311124d, 0 .04em .55em #13111280' }) },
   };
 }
 /** Quantos estilos cada autocolante tem. Um toque passa ao seguinte. */

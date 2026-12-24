@@ -4,12 +4,12 @@ import type { Frame, MediaUse, Person, Stroke } from '../../../core/types';
 import { t } from '../../lib/i18n';
 import { PAPERS } from '../../ui/controls';
 import * as stylex from '@stylexjs/stylex';
-import { floor, floorOf } from '../../ui/floor';
+import { bigFloor, floorOf } from '../../ui/floor';
 import { useMuted } from '../../lib/audio';
 import { filterCss } from '../../lib/media';
 import { useMediaUrl } from '../../ui/media-url';
 import { Photo } from '../../ui/media';
-import { frameLook, paint, ratioOf } from './looks';
+import { cover, frameLook, ground, paint, ratioOf } from './looks';
 import './story.css';
 
 /** O desenho. Redesenha-se à medida do ecrã, por isso nunca fica com degraus. */
@@ -32,12 +32,15 @@ export interface Base { media?: MediaUse | undefined; frame?: Frame | undefined;
 /** `playing` pára e retoma o vídeo onde ia. */
 export function Scene({ media: m, frame, back, tone, author, ink, playing = true, children, loop }: Base & { playing?: boolean; loop?: boolean; children?: ReactNode }) {
   const look = frame && m ? frameLook(frame, ratioOf(m)) : undefined;
+  // Quando a fotografia não tapa a tela, o que sobra leva a mesma imagem desfocada.
+  const loose = m?.kind === 'foto' && frame && (frame.size < cover(ratioOf(m)) * 0.999 || !!frame.turn || frame.x !== 0.5 || frame.y !== 0.5);
   return <>
     {m && <div className="h-fundo" style={{ backgroundImage: back ? `linear-gradient(${back[0]}, ${back[1]})` : 'linear-gradient(#2f292b, #131112)' }} />}
+    {m && loose && <div aria-hidden className="h-nevoa"><Photo id={m.id} filter={m.filter} lazy={false} /></div>}
     {!m && <Ground tone={tone} author={author} />}
     {m && <div className="h-base" data-solta={!look || undefined} style={look}>{m.kind === 'video' ? <Clip m={m} playing={playing} loop={!!loop} /> : <Photo id={m.id} alt={m.alt ?? ''} filter={m.filter} lazy={false} />}</div>}
     {!!ink?.length && <Ink strokes={ink} />}
     {children}
   </>;
 }
-const Ground = ({ tone, author }: Pick<Base, 'tone' | 'author'>) => { const p = stylex.props(PAPERS[tone] ?? PAPERS[0]); return <div data-mar="capa" className={`h-fundo ${p.className ?? ''}`} style={{ ...p.style, ...floor(floorOf(author), 2.2) } as CSSProperties} />; };
+const Ground = ({ tone, author }: Pick<Base, 'tone' | 'author'>) => { const p = stylex.props(PAPERS[tone] ?? PAPERS[0]); return <div data-mar="capa" className={`h-fundo ${p.className ?? ''}`} style={{ ...p.style, ...ground(tone), ...bigFloor(floorOf(author), '64cqw') } as CSSProperties} />; };

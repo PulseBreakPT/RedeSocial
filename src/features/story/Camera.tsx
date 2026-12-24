@@ -117,7 +117,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   useEffect(() => { dials.current?.scrollTo({ left: at * 68, behavior: calm() ? 'auto' : 'smooth' }); }, [at]);
   return (
     <>
-      <div className="h-tela h-camara" data-frente={front || undefined}>
+      <div className="h-quadro"><div className="h-tela h-camara" data-frente={front || undefined}>
         {first ? <><img src={first.url} alt="" className="h-primeira h-atras" /><img src={first.url} alt="" className="h-primeira" style={{ transform: `scale(${first.shot.frame!.size})` }} /></> : wide && mode !== 'mosaico' && !error && <video ref={back} aria-hidden autoPlay muted playsInline className="h-visor h-atras" style={front ? { scale: '-1 1' } : undefined} />}
         <video ref={view} autoPlay muted playsInline aria-label={t('Imagem da câmara')} className="h-visor" data-canto={!!first || undefined} hidden={mode === 'mosaico' || !!error} onLoadedMetadata={measure} onResize={measure} style={{ filter: filterCss(filter), transform: `scale(${front ? -1 : 1}, 1) scale(${first ? 1 : base * zoom})`, ...(first && wide && { aspectRatio: shape }) }} />
         <canvas ref={board} className="h-visor" hidden={mode !== 'mosaico' || !!error} />
@@ -130,11 +130,6 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
           {on ? <span className="h-gravar" role="status"><i />{span(secs)}</span> : work ? <span className="h-gravar" role="status">{work}</span> : <button type="button" className="h-b" aria-label={t('Flash')} aria-pressed={flash} onClick={() => setFlash(!flash)}><Icon as={flash ? Zap : ZapOff} size={24} filled={flash} /></button>}
           <button type="button" className="h-b" aria-label={delay ? t('Temporizador: {n} segundos', { n: delay }) : t('Temporizador')} aria-pressed={!!delay} disabled={busy} onClick={() => setDelay(delay === 0 ? 3 : delay === 3 ? 10 : 0)}>{delay ? <b>{delay}s</b> : <Icon as={Timer} size={24} />}</button>
         </div>
-        {!busy && <div className="h-modos" role="group" aria-label={t('Modos')}>
-          <button type="button" onClick={onWrite}><span className="h-b"><Icon as={Type} size={22} /></span><em>{t('Criar')}</em></button>
-          {MODES.map(([k, name, icon]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => choose(k)}><span className="h-b"><Icon as={icon} size={22} /></span><em>{t(name)}</em></button>)}
-          <button type="button" aria-pressed={lines} onClick={() => setLines(!lines)}><span className="h-b"><Icon as={Grid3x3} size={22} /></span><em>{t('Linhas')}</em></button>
-        </div>}
         <div className="h-disparo">
           {!busy && mode !== 'normal' && !error && <p className="h-dica">{mode === 'duplo' && first ? t('Agora tu') : mode === 'mosaico' && tiles.length ? t('{a} de {b}', { a: tiles.length, b: cells }) : t(MODES.find(([k]) => k === mode)![3])}</p>}
           {mode === 'mosaico' && !tiles.length && <div className="h-linha" role="group" aria-label={t('Grelha')}>{GRIDS.map(([a, b], i) => <button key={i} type="button" className="h-grelha" aria-label={t('{a} por {b}', { a, b })} aria-pressed={i === grid} onClick={() => setGrid(i)} style={{ gridTemplateColumns: `repeat(${a}, 1fr)` }}>{Array.from({ length: a * b }, (_, k) => <i key={k} />)}</button>)}</div>}
@@ -146,6 +141,12 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
           </div>}
           {filter && !busy && <p className="h-dica" role="status">{t(FILTERS[at]![1])}</p>}
         </div>
+      </div>
+      {!busy && !error && <div className="h-modos" role="group" aria-label={t('Modos')}>
+        <button type="button" onClick={onWrite}><span className="h-b"><Icon as={Type} size={22} /></span><em>{t('Criar')}</em></button>
+        {MODES.map(([k, name, icon]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => choose(k)}><span className="h-b"><Icon as={icon} size={22} /></span><em>{t(name)}</em></button>)}
+        <button type="button" aria-pressed={lines} onClick={() => setLines(!lines)}><span className="h-b"><Icon as={Grid3x3} size={22} /></span><em>{t('Linhas')}</em></button>
+      </div>}
       </div>
       <div className="h-pe" data-vazio={busy || undefined}>
         <button type="button" className="h-b" aria-label={t('Galeria')} disabled={busy} onClick={() => void gallery()}><Icon as={ImagePlus} size={24} /></button>

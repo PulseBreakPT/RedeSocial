@@ -1,5 +1,5 @@
 // Os autocolantes e o texto de uma história. Medem-se em `em`, e um `em` é uma fatia da largura da tela.
-import { AlarmClock, BellRing, Check, CirclePlus, Hash, Link2, MapPin, Music, X } from 'lucide-react';
+import { AlarmClock, BellRing, Check, CirclePlus, Link2, MapPin, Music, X } from 'lucide-react';
 import { memo, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Story } from '../../../core/types';
 import { useDo } from '../../api/queries';
@@ -10,7 +10,7 @@ import { Avatar, Icon } from '../../ui/controls';
 import { Photo } from '../../ui/media';
 import { Rich } from '../../ui/Rich';
 import { Gif } from '../Words';
-import { loadFont, textLook } from './looks';
+import { loadFont, textLook, TUNE } from './looks';
 
 export type Shown = Story['stickers'][number];
 /** Só na história a sério é que se responde; ao criar, os toques são para arrastar. */
@@ -23,6 +23,8 @@ export function TextPiece({ k }: { k: Shown }) {
 }
 function useAnswer(k: Shown, live: Live | undefined) { const go = useDo('answerSticker'); return (answer: string, undo: () => void) => go.mutate({ id: live!.story, sticker: k.id, answer }, { onSuccess: (x) => live!.onAnswer(x), onError: undo }); }
 function useNow(on: boolean) { const [now, set] = useState(Date.now); useEffect(() => { if (!on) return; const i = setInterval(() => set(Date.now()), 1000); return () => clearInterval(i); }, [on]); return now; }
+/** A capa de uma música, com o disco a sair dela. */
+export const Vinyl = ({ k }: { k: string }) => <span aria-hidden className="h-capa" style={{ '--m': TUNE[k] ?? 262 } as CSSProperties}><i className="h-disco" /><b><Icon as={Music} size={16} /></b></span>;
 const two = (n: number) => String(n).padStart(2, '0');
 
 function Count({ k, live }: { k: Shown; live: Live | undefined }) {
@@ -33,10 +35,12 @@ function Count({ k, live }: { k: Shown; live: Live | undefined }) {
 }
 function Poll({ k, live }: { k: Shown; live: Live | undefined }) {
   const go = useAnswer(k, live), [sent, setSent] = useState(k.mine), quiz = k.kind === 'quiz', open = !!sent || !!live?.mine, all = Object.values(k.tally ?? {}).reduce((a, b) => a + b, 0) + (sent && !k.mine ? 1 : 0), won = quiz && sent !== undefined && k.right !== undefined && k.options?.[k.right] === sent;
+  // Com duas opções, cada lado ocupa a parte que ganhou, sem apertar as palavras do outro.
+  const count = (o: string) => (k.tally?.[o] ?? 0) + (sent === o && k.mine !== o ? 1 : 0) - (k.mine === o && sent !== o ? 1 : 0), duo = !quiz && k.options?.length === 2, share = (i: number) => (duo && open && all ? Math.min(66, Math.max(34, (count(k.options![i]!) / all) * 100)) : 50);
   const give = (o: string) => { const was = sent; setSent(o); go(o, () => setSent(was)); navigator.vibrate?.(8); };
-  return <>{k.text && <strong className={quiz ? 'h-topo' : 'h-titulo'}>{k.text}</strong>}<span className="h-opcoes" data-duas={!quiz && k.options?.length === 2 || undefined}>{k.options?.map((o, i) => {
-    const n = (k.tally?.[o] ?? 0) + (sent === o && k.mine !== o ? 1 : 0) - (k.mine === o && sent !== o ? 1 : 0), pct = `${Math.round((n / Math.max(1, all)) * 100)}%`, told = quiz && open && k.right !== undefined, right = told && i === k.right, wrong = told && sent === o && !right;
-    return <button key={i} type="button" className="h-opcao" disabled={!live || live.mine || (quiz && !!sent)} aria-pressed={sent === o} data-certa={right || undefined} data-errada={wrong || undefined} onClick={() => give(o)} style={{ '--parte': open ? pct : '0%' } as CSSProperties}>{quiz && <span className="h-letra">{right ? <Icon as={Check} size={14} /> : wrong ? <Icon as={X} size={14} /> : 'ABCD'[i]}</span>}<span>{o}</span>{open && <b>{pct}</b>}</button>;
+  return <>{k.text && <strong className={quiz ? 'h-topo' : 'h-titulo'}>{k.text}</strong>}<span className="h-opcoes" data-duas={duo || undefined} style={duo ? { gridTemplateColumns: `${share(0)}fr ${share(1)}fr` } : undefined}>{k.options?.map((o, i) => {
+    const n = count(o), pct = all ? `${Math.round((n / all) * 100)}%` : '', told = quiz && open && k.right !== undefined, right = told && i === k.right, wrong = told && sent === o && !right;
+    return <button key={i} type="button" className="h-opcao" disabled={!live || live.mine || (quiz && !!sent)} aria-pressed={sent === o} data-certa={right || undefined} data-errada={wrong || undefined} onClick={() => give(o)} style={{ '--parte': (open && pct) || '0%' } as CSSProperties}>{quiz && <span className="h-letra">{right ? <Icon as={Check} size={14} /> : wrong ? <Icon as={X} size={14} /> : 'ABCD'[i]}</span>}<span>{o}</span>{open && pct && <b>{pct}</b>}</button>;
   })}</span>{won && !calm() && <span aria-hidden className="h-festa">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</span>}{won && <span role="status" className="h-sr">{t('Resposta certa!')}</span>}</>;
 }
 function Slide({ k, live }: { k: Shown; live: Live | undefined }) {
@@ -60,24 +64,24 @@ const chip = (icon: ReactNode, text: ReactNode) => <span className="h-chip">{ico
 
 /** `live` liga as respostas. Sem ele, desenha-se só. */
 export const Piece = memo(function Piece({ k, live }: { k: Shown; live?: Live }) {
-  const card = (cls: string, inner: ReactNode) => <div className={`h-cartao ${cls}`} data-estilo={k.skin || undefined}>{inner}</div>, tag = (icon: ReactNode, text: ReactNode) => <div data-estilo={k.skin || undefined} className="h-etiqueta">{chip(icon, text)}</div>;
+  const card = (cls: string, inner: ReactNode) => <div className={`h-cartao ${cls}`} data-estilo={k.skin || undefined}>{inner}</div>, tag = (icon: ReactNode, text: ReactNode) => <div data-tipo={k.kind} data-estilo={k.skin || undefined} className="h-etiqueta">{chip(icon, text)}</div>;
   switch (k.kind) {
     case 'texto': return <TextPiece k={k} />;
     case 'emoji': return <span className="h-emoji" role="img" aria-label={k.text}>{k.text}</span>;
     case 'sondagem': return card('', <Poll k={k} live={live} />);
     case 'quiz': return card('h-quiz', <Poll k={k} live={live} />);
-    case 'escala': return card('', <Slide k={k} live={live} />);
-    case 'pergunta': return card('', <Ask k={k} live={live} />);
+    case 'escala': return card('h-escala', <Slide k={k} live={live} />);
+    case 'pergunta': return card('h-postal', <Ask k={k} live={live} />);
     case 'contagem': return card('', <Count k={k} live={live} />);
     case 'resposta': return card('h-resposta', <><span className="h-topo">{k.note || t('Pergunta-me o que quiseres')}</span><strong className="h-titulo">{k.text}</strong></>);
     case 'junta': return card('h-junta', <>{!!k.faces?.length && (live ? <button type="button" className="h-caras" aria-label={t('Ver quem juntou')} onClick={() => live.onChain(k)}>{k.faces.map((p) => <Avatar key={p.id} who={p} size={34} />)}</button> : <span className="h-caras">{k.faces.map((p) => <Avatar key={p.id} who={p} size={34} />)}</span>)}<strong className="h-titulo">{k.text}</strong>{live && !!k.joined && k.joined > 1 && <button type="button" className="h-ver" onClick={() => live.onChain(k)}>{t('{n} pessoas já juntaram', { n: k.joined })}</button>}{live && !live.mine ? <button type="button" className="h-acao" onClick={() => live.onJoin(k)}><Icon as={CirclePlus} size={17} />{t('Junta o teu')}</button> : <span className="h-acao"><Icon as={CirclePlus} size={17} />{t('Junta o teu')}</span>}</>);
     case 'link': { const label = k.text || k.url?.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]?.slice(0, 40) || t('Ligação'); return live ? <a href={k.url} target="_blank" rel="noopener noreferrer nofollow" data-estilo={k.skin || undefined} className="h-etiqueta">{chip(<Icon as={Link2} />, label)}</a> : tag(<Icon as={Link2} />, label); }
     case 'mencao': return tag(null, <Rich text={k.text.startsWith('@') ? k.text : `@${k.text}`} inherit />);
-    case 'tema': return tag(<Icon as={Hash} />, <Rich text={`#${k.text.replace(/^#/, '')}`} inherit />);
-    case 'local': return tag(<Icon as={MapPin} />, k.text);
+    case 'tema': return tag(null, <Rich text={`#${k.text.replace(/^#/, '')}`} inherit />);
+    case 'local': if (!k.skin) loadFont(2); return tag(<Icon as={MapPin} />, k.text);
     case 'hora': return <Clock k={k} />;
     case 'gif': return k.gif ? <div className="h-gif"><Gif gif={k.gif} fluid /></div> : null;
     case 'foto': return k.media ? <div className="h-foto" data-estilo={k.skin || undefined}><Photo id={k.media.id} alt={k.media.alt ?? ''} lazy={false} /></div> : null;
-    case 'musica': { const name = t(TRACKS[k.text]?.name ?? 'Música'), disc = <span aria-hidden className="h-disco"><Icon as={Music} size={16} /></span>; return k.skin === 2 ? <span className="h-so" role="img" aria-label={name}>{disc}</span> : <div className="h-musica" data-estilo={k.skin || undefined}>{disc}<span><b>{name}</b><small>{t('Música do Largo')}</small></span><span aria-hidden className="h-barras"><i /><i /><i /><i /></span></div>; }
+    case 'musica': { const name = t(TRACKS[k.text]?.name ?? 'Música'), disc = <span aria-hidden className="h-disco"><Icon as={Music} size={16} /></span>; return k.skin === 2 ? <span className="h-so" role="img" aria-label={name}>{disc}</span> : <div className="h-musica" data-estilo={k.skin || undefined}><Vinyl k={k.text} /><span><b>{name}</b><small>{t('Música do Largo')}</small></span><span aria-hidden className="h-barras"><i /><i /><i /><i /></span></div>; }
   }
 });
