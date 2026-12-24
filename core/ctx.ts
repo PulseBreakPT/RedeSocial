@@ -32,7 +32,7 @@ export const ban = (why: string): never => { throw new Fault(why, 'proibido'); }
 export const as = (x: Ctx, me: string): Ctx => ({ ...x, me });
 
 export const DEFAULTS: T.Settings = {
-  privado: false, verAmigos: 'todos', mensagens: 'todos', mencoes: 'todos', comentarios: 'todos', pedidos: 'todos', convites: 'todos', online: true, lidas: true, esconderGostos: false, mapa: 'ninguem',
+  privado: false, verAmigos: 'todos', mensagens: 'todos', mencoes: 'todos', comentarios: 'todos', pedidos: 'todos', convites: 'todos', online: true, lidas: true, esconderGostos: false, mapa: 'ninguem', aniversario: 'amigos',
   palavras: [], sensivel: false, feed: 'paraTi', temas: {}, avisos: { interacoes: true, mencoes: true, amigos: true, grupos: true, eventos: true, diretos: true, mensagens: true, dinheiro: true, sistema: true },
   email: false, resumo: false, limite: 0, pausa: 0, anuncios: true, lingua: 'pt', som: true, legendas: true, autoplay: true,
 };
@@ -104,14 +104,14 @@ export const filtered = (x: Ctx, t: string) => { const w = x.db.users.get(x.me)?
 // ---------- avisos ----------
 const GROUP: Record<T.NoticeKind, T.NoticeGroup> = {
   gosto: 'interacoes', comentario: 'interacoes', resposta: 'interacoes', gostoComentario: 'interacoes', republicou: 'interacoes', citou: 'interacoes', historia: 'interacoes', mencao: 'mencoes', marcado: 'mencoes', coautor: 'mencoes',
-  amizade: 'amigos', aceite: 'amigos', seguidor: 'amigos', publicou: 'amigos', memoria: 'amigos', grupoConvite: 'grupos', grupoPedido: 'grupos', grupoAceite: 'grupos', grupoPublicou: 'grupos', grupoPendente: 'grupos', nivel: 'grupos',
+  amizade: 'amigos', aceite: 'amigos', seguidor: 'amigos', publicou: 'amigos', memoria: 'amigos', grupoConvite: 'grupos', grupoPedido: 'grupos', grupoAceite: 'grupos', grupoPublicou: 'grupos', grupoPendente: 'grupos', nivel: 'grupos', aniversario: 'amigos', parabens: 'amigos',
   evento: 'eventos', lembrete: 'eventos', direto: 'diretos', chamada: 'mensagens', subscricao: 'dinheiro', gorjeta: 'dinheiro', compra: 'dinheiro', encomenda: 'dinheiro', moderacao: 'sistema', recurso: 'sistema', nota: 'sistema', tutela: 'sistema', resumo: 'sistema',
 };
 export const NOTICE_TEXT: Record<T.NoticeKind, string> = {
   gosto: 'reagiu à tua publicação', comentario: 'comentou a tua publicação', resposta: 'respondeu ao teu comentário', gostoComentario: 'gostou do teu comentário', mencao: 'mencionou-te', marcado: 'marcou-te numa publicação', republicou: 'republicou o que escreveste', citou: 'citou a tua publicação',
   coautor: 'convidou-te para coautoria', amizade: 'enviou-te um pedido de amizade', aceite: 'aceitou o teu pedido de amizade', seguidor: 'começou a seguir-te', publicou: 'publicou', memoria: 'Tens uma memória neste dia', grupoConvite: 'convidou-te para um grupo', grupoPedido: 'quer entrar no grupo', grupoAceite: 'Já fazes parte do grupo',
   grupoPublicou: 'publicou no grupo', grupoPendente: 'tem uma publicação à espera de aprovação', nivel: 'Subiste de nível', evento: 'convidou-te para um evento', lembrete: 'O evento está quase a começar', historia: 'reagiu à tua história', direto: 'está em direto', chamada: 'tentou ligar-te', subscricao: 'subscreveu-te', gorjeta: 'enviou-te uma gorjeta',
-  compra: 'comprou-te um artigo', encomenda: 'atualizou a tua encomenda', moderacao: 'Há uma decisão da moderação', recurso: 'O teu recurso foi analisado', nota: 'A comunidade juntou contexto à tua publicação', tutela: 'Há novidades na supervisão da conta', resumo: 'O teu resumo do dia',
+  compra: 'comprou-te um artigo', encomenda: 'atualizou a tua encomenda', moderacao: 'Há uma decisão da moderação', recurso: 'O teu recurso foi analisado', nota: 'A comunidade juntou contexto à tua publicação', tutela: 'Há novidades na supervisão da conta', resumo: 'O teu resumo do dia', aniversario: 'faz anos hoje', parabens: 'deu-te os parabéns',
 };
 const quiet = (x: Ctx, s: T.Settings) => { if (!s.silencio) return false; const h = new Date(x.now).getHours(), { de, ate } = s.silencio; return de <= ate ? h >= de && h < ate : h >= de || h < ate; };
 

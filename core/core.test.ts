@@ -142,3 +142,22 @@ describe('descobrir', () => {
   it('pesquisa sem acentos, só no que se pode ver, e responde com fontes', async () => { const w = world(); await w.as('ana', 'publish', { ...text, text: 'O melhor café de Braga fica na praça velha.' }); await w.as('ana', 'publish', { media: [], audience: 'eu', text: 'café secreto' }); expect((await w.as('rui', 'search', { q: 'cafe' })).posts).toHaveLength(1); const a = await w.as('rui', 'ask', { q: 'onde há bom café em Braga?' }); expect(a).toMatchObject({ ai: false }); expect(a.text).toContain('praça velha'); expect(a.sources).toHaveLength(1); });
   it('uma conta sozinha não domina as tendências', async () => { const w = world(); for (let i = 0; i < 5; i++) await w.as('ana', 'publish', { ...text, text: `#promo ${i}` }); await w.as('rui', 'publish', { ...text, text: '#chuva' }); await w.as('eva', 'publish', { ...text, text: '#chuva forte' }); expect((await w.as('zex', 'getTrends', undefined))[0]!.tag).toBe('chuva'); });
 });
+
+describe('aniversários', () => {
+  it('só os amigos veem o dia, nunca o ano, e só se a pessoa quiser', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); w.db.users.patch('rui', { birth: '1990-12-03' });
+    const [b] = await w.as('ana', 'getBirthdays', undefined); expect(b).toMatchObject({ date: '12-03', days: 2, wished: false }); expect(JSON.stringify(await w.as('ana', 'getProfile', { who: 'rui' }))).not.toContain('1990'); expect((await w.as('eva', 'getProfile', { who: 'rui' })).birthday).toBeUndefined();
+    await w.as('rui', 'updateSettings', { aniversario: 'proximos' }); expect(await w.as('ana', 'getBirthdays', undefined)).toEqual([]); await w.as('rui', 'updateSettings', { aniversario: 'ninguem' }); expect(await w.as('ana', 'getBirthdays', undefined)).toEqual([]);
+    const { aniversario: _, ...old } = w.db.users.get('rui')!.settings; w.db.users.patch('rui', { settings: old }); expect(await w.as('ana', 'getBirthdays', undefined)).toEqual([]);
+  });
+  it('mural: abre no dia, junta uma mensagem por pessoa e fecha depois', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); w.db.users.patch('rui', { birth: '1992-12-01' }); await w.as('ana', 'wish', { who: 'rui', text: 'Parabéns!' }); await w.as('ana', 'wish', { who: 'rui', text: 'Parabéns, Rui!' });
+    const wall = await w.as('rui', 'getWall', { who: 'rui' }); expect(wall.today).toBe(true); expect(wall.wishes.map((k) => k.text)).toEqual(['Parabéns, Rui!']); expect((await w.as('rui', 'getNotices', undefined)).filter((n) => n.kind === 'parabens')).toHaveLength(1);
+    await expect(w.as('eva', 'wish', { who: 'rui', text: 'olá' })).rejects.toThrow(/mural/); await expect(w.as('eva', 'deleteWish', { id: wall.wishes[0]!.id })).rejects.toThrow(/Só quem/);
+    w.pass(9 * 864e5); await expect(w.as('ana', 'wish', { who: 'rui', text: 'atrasado' })).rejects.toThrow(/fechou/); await w.as('rui', 'deleteWish', { id: wall.wishes[0]!.id }); expect((await w.as('rui', 'getWall', { who: 'rui' })).wishes).toEqual([]);
+  });
+  it('avisa no dia uma única vez, e 29 de fevereiro festeja-se a 28', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); w.db.users.patch('rui', { birth: '1992-12-02' }); w.pass(864e5); w.pass(36e5); expect((await w.as('ana', 'getNotices', undefined)).filter((n) => n.kind === 'aniversario')).toHaveLength(1);
+    w.db.users.patch('rui', { birth: '1992-02-29' }); expect((await w.as('ana', 'getBirthdays', undefined))[0]!.days).toBe(Math.round((Date.UTC(2027, 1, 28) - Date.UTC(2026, 11, 2)) / 864e5));
+  });
+});

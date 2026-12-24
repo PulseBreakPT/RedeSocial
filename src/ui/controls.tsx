@@ -14,16 +14,21 @@ import { magnet, useGlide } from './motion';
 const TOUCH = '@media (pointer: coarse)';
 
 const sweep = stylex.keyframes({ from: { transform: 'translateX(-100%)' }, to: { transform: 'translateX(300%)' } });
+const draw = stylex.keyframes({ from: { strokeDashoffset: 1 } });
 const s = stylex.create({
+  drawn: { strokeDasharray: 1, strokeDashoffset: 0, animationName: draw, animationDuration: '380ms', animationTimingFunction: ease.out },
+  roll: { display: 'inline-flex' }, wheel: { display: 'block', height: '1lh', overflow: 'hidden' }, strip: { display: 'grid', transitionProperty: 'translate', transitionDuration: '520ms', transitionTimingFunction: ease.spring }, digit: (y: string) => ({ translate: `0 ${y}` }),
   btn: {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, maxWidth: '100%',
     paddingBlock: 9, paddingInline: 16, borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', borderRadius: 10,
     fontSize: 14, fontWeight: 650, lineHeight: 1.25, textAlign: 'center', whiteSpace: 'nowrap',
-    transitionProperty: 'background-color, color, border-color, scale, translate, clip-path', transitionDuration: '150ms, 150ms, 150ms, 150ms, 260ms, 300ms', transitionTimingFunction: ease.out,
-    scale: { default: null, ':active:not(:disabled)': 0.97 },
+    transitionProperty: 'background-color, color, border-color, scale, translate, clip-path, background-position, box-shadow', transitionDuration: { default: '150ms, 150ms, 150ms, 320ms, 260ms, 300ms, 0ms, 200ms', ':hover': '150ms, 150ms, 150ms, 320ms, 260ms, 300ms, 700ms, 200ms', ':active': '150ms, 150ms, 150ms, 90ms, 260ms, 300ms, 700ms, 200ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.out}, ${ease.spring}, ${ease.out}, ${ease.out}, ${ease.out}, ${ease.out}`,
+    scale: { default: null, ':active:not(:disabled)': 0.95 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2,
   },
   primary: {
+    // Um brilho atravessa o botão quando o rato entra.
+    backgroundImage: { default: 'linear-gradient(105deg, transparent 42%, #ffffff40 50%, transparent 58%)', ':disabled': 'none' }, backgroundSize: '260% 100%', backgroundRepeat: 'no-repeat', backgroundPosition: { default: '130% 0', ':hover': '-60% 0' }, boxShadow: { default: 'none', ':hover:not(:disabled)': '0 6px 16px -8px #2a5beab3' },
     backgroundColor: { default: c.solid, ':hover': c.solidHover, ':disabled': c.hover },
     color: { default: c.onSolid, ':disabled': c.muted },
   },
@@ -37,19 +42,19 @@ const s = stylex.create({
   full: { width: '100%' },
   // O recorte encolhe o botão até ficar uma barra; em repouso é maior do que ele, para não cortar o foco.
   morph: { position: 'relative', clipPath: 'inset(-6px round 14px)' },
-  bar: { clipPath: 'inset(calc(50% - 5px) 0px round 5px)', color: { default: 'transparent', ':disabled': 'transparent' }, backgroundColor: { default: c.edge, ':hover': c.edge, ':disabled': c.edge }, cursor: 'progress' },
+  bar: { backgroundImage: 'none', boxShadow: 'none', clipPath: 'inset(calc(50% - 5px) 0px round 5px)', color: { default: 'transparent', ':disabled': 'transparent' }, backgroundColor: { default: c.edge, ':hover': c.edge, ':disabled': c.edge }, cursor: 'progress' },
   barFill: { position: 'absolute', inset: 0, backgroundColor: c.solid, transformOrigin: 'left', transitionProperty: 'transform', transitionDuration: '220ms', transitionTimingFunction: ease.out },
   barAt: (scale: string) => ({ transform: scale }),
   barSweep: { right: 'auto', width: '34%', animationName: sweep, animationDuration: '1s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
   icon: {
     position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 10, color: c.second,
     backgroundColor: { default: 'transparent', ':hover': c.hover },
-    transitionProperty: 'background-color, color', transitionDuration: '150ms',
+    transitionProperty: 'background-color, color, scale', transitionDuration: { default: '150ms, 150ms, 320ms', ':active': '150ms, 150ms, 90ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.spring}`, scale: { default: null, ':active:not(:disabled)': 0.88 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
   count: {
     position: 'absolute', top: 3, right: 1, minWidth: 19, height: 19, paddingInline: 4, borderWidth: 2, borderStyle: 'solid', borderColor: c.deck,
-    borderRadius: 20, backgroundColor: c.solid, color: c.onSolid, fontSize: 11, fontWeight: 750, lineHeight: '15px', textAlign: 'center',
+    borderRadius: 20, backgroundColor: c.solid, color: c.onSolid, fontSize: 11, fontWeight: 750, lineHeight: '15px', display: 'grid', placeItems: 'center',
   },
   avatarBox: { position: 'relative', flexShrink: 0, display: 'block', width: 'fit-content' },
   avatar: {
@@ -68,7 +73,7 @@ const s = stylex.create({
   input: {
     width: '100%', minHeight: 46, paddingBlock: 10, paddingInline: 13, borderWidth: 1, borderStyle: 'solid', borderRadius: 10,
     borderColor: { default: c.field, ':hover': c.ink, ':focus-visible': c.link }, backgroundColor: c.paper, color: c.ink,
-    fontSize: 16, fontWeight: 400, lineHeight: 1.45, outline: 'none', boxShadow: { default: 'none', ':focus-visible': `0 0 0 1px ${c.link}` },
+    fontSize: 16, fontWeight: 400, lineHeight: 1.45, outline: 'none', boxShadow: { default: `0 0 0 0 ${c.soft}`, ':focus-visible': `0 0 0 4px ${c.soft}` }, transitionProperty: 'border-color, box-shadow', transitionDuration: '200ms', transitionTimingFunction: ease.out,
     '::placeholder': { color: c.faint, opacity: 1 },
   },
   area: { resize: 'vertical', minHeight: 96 },
@@ -118,16 +123,23 @@ export const PAPERS = [papers.t0, papers.t1, papers.t2, papers.t3, papers.t4, pa
 const TONE_NAMES = ['Azul', 'Malva', 'Terracota', 'Areia', 'Salva', 'Petróleo'];
 
 type Variant = 'primary' | 'secondary' | 'text' | 'danger';
-interface Look { variant?: Variant; small?: boolean; full?: boolean; icon?: LucideIcon; /** Só o ícone leva cor. */ tint?: boolean; /** Transforma o botão numa barra: 0 a 1, ou `true` sem fim conhecido. `null` em repouso. */ progress?: number | true | null; style?: StyleXStyles; children?: ReactNode }
+interface Look { variant?: Variant; small?: boolean; full?: boolean; icon?: LucideIcon; /** Só o ícone leva cor. */ tint?: boolean; /** O ícone passa a um visto que se desenha. */ done?: boolean; /** Transforma o botão numa barra: 0 a 1, ou `true` sem fim conhecido. `null` em repouso. */ progress?: number | true | null; style?: StyleXStyles; children?: ReactNode }
 
 export function Icon({ as: As, size = 20, filled, style }: { as: LucideIcon; size?: number; filled?: boolean; style?: StyleXStyles | false }) {
   return <As aria-hidden size={size} strokeWidth={1.75} fill={filled ? 'currentColor' : 'none'} {...stylex.props(style)} />;
 }
 
-export function Button({ variant = 'secondary', small, full, icon, tint, progress, style, children, type = 'button', ...rest }: Look & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
+/** Visto que se desenha ao aparecer. */
+export const Drawn = ({ size = 18 }: { size?: number }) => <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" pathLength={1} {...stylex.props(s.drawn)} /></svg>;
+/** Conta-quilómetros: cada algarismo roda sozinho até ao novo valor. */
+export function Roll({ n, max }: { n: number; max: number }) {
+  if (n > max) return `${max}+`; const d = String(n);
+  return <span {...stylex.props(s.roll)}>{[...d].map((k, i) => <span key={d.length - i} {...stylex.props(s.wheel)}><span {...stylex.props(s.strip, s.digit(`${-Number(k)}lh`))}>{[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((x) => <span key={x}>{x}</span>)}</span></span>)}</span>;
+}
+export function Button({ variant = 'secondary', small, full, icon, tint, done, progress, style, children, type = 'button', ...rest }: Look & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
   return (
     <button type={type} {...(variant === 'primary' && !full && magnet)} {...rest} {...stylex.props(s.btn, s[variant], small && s.small, full && s.full, progress !== undefined && s.morph, progress != null && s.bar, style)}>
-      {icon && <Icon as={icon} size={18} style={tint && s.tint} />}{children}
+      {done ? <Drawn /> : icon && <Icon as={icon} size={18} style={tint && s.tint} />}{children}
       {progress != null && <span role="progressbar" aria-label={t('Progresso')} {...(progress !== true && { 'aria-valuenow': Math.round(progress * 100) })} {...stylex.props(s.barFill, progress === true ? s.barSweep : s.barAt(`scaleX(${progress})`))} />}
     </button>
   );
@@ -136,7 +148,9 @@ export function Button({ variant = 'secondary', small, full, icon, tint, progres
 /** Ligação que prepara o código e os dados do destino quando se aponta ou carrega nela. */
 export function Go({ to, style, ...rest }: Omit<LinkProps, 'style' | 'to'> & { to: string; style?: StyleXStyles }) {
   const ready = () => prefetch(to);
-  return <Link to={to} onPointerEnter={ready} onPointerDown={ready} onFocus={ready} {...rest} {...stylex.props(style)} />;
+  // Trocar de conversa com a lista ao lado não é mudar de página.
+  const same = to.startsWith('/mensagens/') && matchMedia('(min-width: 1001px)').matches;
+  return <Link to={to} viewTransition={!same} onPointerEnter={ready} onPointerDown={ready} onFocus={ready} {...rest} {...stylex.props(style)} />;
 }
 export function GoButton({ variant = 'secondary', small, full, icon, style, children, to }: Look & { to: string }) {
   return (
@@ -151,26 +165,26 @@ export function IconButton({ label, icon, filled, count = 0, size = 21, style, .
   return (
     <button type="button" aria-label={count ? t('{label} ({n} por ver)', { label, n: count }) : label} title={label} {...rest} {...stylex.props(s.icon, style)}>
       <Icon as={icon} size={size} filled={filled} />
-      {count > 0 && <span aria-hidden {...stylex.props(s.count)}>{count > 9 ? '9+' : count}</span>}
+      {count > 0 && <span aria-hidden {...stylex.props(s.count)}><Roll n={count} max={9} /></span>}
     </button>
   );
 }
 export const iconLink = s.icon;
-export const Count = ({ n }: { n: number }) => (n > 0 ? <span aria-hidden {...stylex.props(s.count)}>{n > 9 ? '9+' : n}</span> : null);
+export const Count = ({ n }: { n: number }) => (n > 0 ? <span aria-hidden {...stylex.props(s.count)}><Roll n={n} max={9} /></span> : null);
 
 export type Face = Pick<Person, 'name' | 'tone' | 'photo'> & { online?: boolean };
 export function Avatar({ who, size = 40, square, presence }: { who: Face; size?: number; square?: boolean; presence?: boolean }) {
   const look = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo);
   return (
-    <span {...stylex.props(s.avatarBox)}>
+    <span data-cara {...stylex.props(s.avatarBox)}>
       {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden {...look}>{initials(who.name)}</span>}
       {presence && who.online && <span title={t('Online')} {...stylex.props(s.dot)} />}
     </span>
   );
 }
 
-export function Card({ as: As = 'section', style, children, label }: { as?: 'section' | 'article' | 'div'; style?: StyleXStyles; children: ReactNode; label?: string }) {
-  return <As aria-label={label} {...stylex.props(s.card, style)}>{children}</As>;
+export function Card({ as: As = 'section', style, children, label, ...rest }: { as?: 'section' | 'article' | 'div'; style?: StyleXStyles; children: ReactNode; label?: string; 'data-ficha'?: string }) {
+  return <As aria-label={label} {...rest} {...stylex.props(s.card, style)}>{children}</As>;
 }
 export function Heading({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return <div {...stylex.props(s.heading)}><h2 {...stylex.props(s.h2)}>{children}</h2>{action}</div>;
@@ -178,14 +192,14 @@ export function Heading({ children, action }: { children: ReactNode; action?: Re
 
 export function Field({ label, hint, style, ...rest }: { label: string; hint?: string; style?: StyleXStyles } & Omit<InputHTMLAttributes<HTMLInputElement>, 'style'>) {
   return (
-    <label {...stylex.props(s.field, style)}>{label}
-      <input {...rest} {...stylex.props(s.input)} />
+    <label {...stylex.props(s.field, style)}>
+      <span className="flut"><span>{label}</span><input placeholder=" " {...rest} {...stylex.props(s.input)} /></span>
       {hint && <span {...stylex.props(s.hint)}>{hint}</span>}
     </label>
   );
 }
 export function Area({ label, hint, ...rest }: { label: string; hint?: string } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'style'>) {
-  return <label {...stylex.props(s.field)}>{label}<textarea {...rest} {...stylex.props(s.input, s.area)} />{hint && <span {...stylex.props(s.hint)}>{hint}</span>}</label>;
+  return <label {...stylex.props(s.field)}><span className="flut"><span>{label}</span><textarea placeholder=" " {...rest} {...stylex.props(s.input, s.area)} /></span>{hint && <span {...stylex.props(s.hint)}>{hint}</span>}</label>;
 }
 export const inputStyle = s.input;
 export const fieldStyle = s.field;

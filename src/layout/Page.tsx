@@ -1,12 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import type { LucideIcon } from 'lucide-react';
+import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
-import { Icon } from '../ui/controls';
+import { Go, Icon } from '../ui/controls';
 import { useGlide } from '../ui/motion';
 
 const PAD = { default: 40, [bp.phone]: 16 } as const;
@@ -22,6 +22,7 @@ const s = stylex.create({
   topLead: { flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' } },
   title: { display: 'flex', alignItems: 'center', gap: 16 },
   titleLead: { flexBasis: { default: 'auto', [bp.phone]: '100%' } },
+  trail: { display: 'flex', flexWrap: 'wrap', marginBottom: 4 }, crumb: { display: 'flex', alignItems: 'center', gap: 6, paddingRight: 6, color: c.muted, fontSize: 14 }, crumbLink: { fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' }, color: { default: c.muted, ':hover': c.ink } },
   h1: { fontSize: { default: 40, [bp.compact]: 34, [bp.phone]: 28 }, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-.035em', overflowWrap: 'break-word' },
   sub: { marginTop: 6, color: c.muted, fontSize: { default: 15, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
   actions: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: 8 },
@@ -55,14 +56,14 @@ const on = stylex.create({
 
 export interface Tab<T extends string> { id: T; label: string; icon?: LucideIcon; count?: number }
 interface PageProps<T extends string> {
-  title: string; sub?: ReactNode; lead?: ReactNode; actions?: ReactNode; above?: ReactNode; children: ReactNode; style?: StyleXStyles;
+  title: string; /** Caminho até aqui, do mais geral para o mais próximo. */ trail?: [string, string][]; sub?: ReactNode; lead?: ReactNode; actions?: ReactNode; above?: ReactNode; children: ReactNode; style?: StyleXStyles;
   tabs?: Tab<T>[]; tab?: T; onTab?: (id: T) => void;
   /** Em ecrãs pequenos esconde o título, para o conteúdo ocupar tudo (uma conversa aberta). */
   hideHead?: boolean;
 }
 
 /** Página: título e separadores na moldura de grafite, trabalho na folha clara encostada a ela. */
-export function Page<T extends string = string>({ title, sub, lead, actions, above, children, tabs, tab, onTab, style, hideHead }: PageProps<T>) {
+export function Page<T extends string = string>({ title, trail, sub, lead, actions, above, children, tabs, tab, onTab, style, hideHead }: PageProps<T>) {
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
     <>
@@ -70,8 +71,8 @@ export function Page<T extends string = string>({ title, sub, lead, actions, abo
         <div {...stylex.props(deckTheme, s.head, tabs && s.headTabs)}>
           <div {...stylex.props(s.top, !!lead && s.topLead)}>
             <div {...stylex.props(s.title, !!lead && s.titleLead)}>
-              {lead}
-              <div><h1 {...stylex.props(s.h1)}>{title}</h1>{sub && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
+              {lead && <span data-lead style={{ viewTransitionName: 'cara', display: 'block', flexShrink: 0 }}>{lead}</span>}
+              <div>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={s.crumbLink}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1)}>{title}</h1>{sub && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
             </div>
             {actions && <div {...stylex.props(s.actions)}>{actions}</div>}
           </div>

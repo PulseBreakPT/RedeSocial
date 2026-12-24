@@ -32,7 +32,7 @@ const throb = stylex.keyframes({ '0%': { scale: '1' }, '35%': { scale: '.88' }, 
 const PAD = { default: 24, [bp.phone]: 16 } as const;
 const focus = { outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link } as const;
 const s = stylex.create({
-  card: { display: 'flex', flexDirection: 'column', scrollMarginTop: 80 },
+  card: { display: 'flex', flexDirection: 'column', scrollMarginTop: 80 }, sheet: { viewTransitionName: 'ficha' },
   lead: { display: 'flex', alignItems: 'center', gap: 8, paddingInline: PAD, paddingTop: 14, color: c.muted, fontSize: 13, fontWeight: 600 },
   head: { display: 'flex', alignItems: 'center', gap: 12, paddingInline: PAD, paddingTop: { default: 20, [bp.phone]: 16 } }, headIn: { paddingTop: 10 },
   who: { flexGrow: 1, lineHeight: 1.35 }, end: { display: 'flex', alignItems: 'center', marginRight: -10 },
@@ -181,7 +181,7 @@ export const PostCard = memo(function PostCard({ post: outer, full }: { post: Po
   const [label, icon] = AUDIENCE[p.audience], Aud = p.group ? UsersRound : icon;
   return (
     <article ref={ref} aria-label={t('Publicação de {name}', { name: p.author.name })} style={{ display: 'contents' }}>
-      <Card as="div" style={s.card}>
+      <Card as="div" style={[s.card, full && s.sheet]} {...(full && { 'data-ficha': '' })}>
         {outer.repostOf && <Go to={`/perfil/${outer.author.handle}`} style={s.lead}><Icon as={Repeat2} size={16} />{outer.author.id === me.id ? t('Republicaste') : t('{name} republicou', { name: outer.author.name })}</Go>}
         {p.pinned && !outer.repostOf && <div {...stylex.props(s.lead)}><Icon as={Pin} size={15} />{t('Fixada')}</div>}
         {p.status !== 'publicado' && <div {...stylex.props(s.lead)}><Icon as={p.status === 'agendado' ? Clock : Archive} size={15} />{p.status === 'agendado' ? t('Sai {when}', { when: fullDate(p.at) }) : t({ rascunho: 'Rascunho', arquivado: 'Arquivada', pendente: 'À espera de aprovação', removido: 'Removida pela moderação', publicado: '' }[p.status])}{p.reason && ` · ${p.reason}`}</div>}

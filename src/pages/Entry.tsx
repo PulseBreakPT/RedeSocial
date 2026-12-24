@@ -10,7 +10,7 @@ import { passkeyLogin } from '../lib/passkey';
 import { fold } from '../lib/util';
 import { deckTheme } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
-import { AskHost } from '../ui/ask';
+import { AskHost } from '../ui/AskHost';
 import { Avatar, Button, Field } from '../ui/controls';
 import { Row, Stack, Text, Wrong } from '../ui/kit';
 import { ModalHost } from '../ui/modal';
@@ -46,7 +46,7 @@ export default function Entry() {
     entrar: { title: t('Entra na tua conta'), yes: t('Entrar'), go: () => auth('login', { who: f.who, password: f.password }), body: <><Field label={t('Email, telemóvel ou nome de utilizador')} autoComplete="username webauthn" autoCapitalize="none" required maxLength={200} value={f.who} onChange={(e) => set({ who: e.target.value })} />{pass(t('Palavra-passe'), false)}</> },
     criar: { title: flow ? t('Falta pouco') : t('Cria o teu perfil'), sub: t('Publica, conta histórias, junta-te a comunidades e conversa.'), yes: t('Criar conta'), go: () => auth('register', { name: f.name, handle: user, birth: f.birth, tone: toTone(user), ...(f.contact.trim() && { contact: f.contact.trim() }), ...(f.password && { password: f.password }), ...(flow && { flow }) }), body: <>
       <Field label={t('Nome')} name="name" autoComplete="name" required minLength={2} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Field label={t('Nome de utilizador')} name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={20} value={user} hint={t('3 a 20 letras sem acentos, números, ponto ou _')} onChange={(e) => set({ handle: e.target.value.toLowerCase() })} />
-      <Field label={t('Data de nascimento')} type="date" autoComplete="bday" required max={new Date().toISOString().slice(0, 10)} value={f.birth} hint={t('Ninguém a vê. Serve para proteger os mais novos.')} onChange={(e) => set({ birth: e.target.value })} />
+      <Field label={t('Data de nascimento')} type="date" autoComplete="bday" required max={new Date().toISOString().slice(0, 10)} value={f.birth} hint={t('Os amigos veem só o dia e o mês, nunca o ano. Podes esconder nas definições.')} onChange={(e) => set({ birth: e.target.value })} />
       {!flow && <>{!DEMO && <Field label={t('Email ou telemóvel')} autoComplete="email" required maxLength={200} value={f.contact} onChange={(e) => set({ contact: e.target.value })} />}{pass(t('Palavra-passe'), true)}</>}</> },
     pedir: { title: t('Entrar com um código'), sub: t('Enviamos-te um código de seis números.'), yes: t('Enviar código'), go: async () => { await send(); setStep('codigo'); }, body: to },
     codigo: { title: t('Escreve o código'), sub: t('Enviado para {to}. Vale dez minutos.', { to: f.who }), yes: t('Entrar'), go: () => auth('loginCode', { to: f.who, code: f.code }), body: code },

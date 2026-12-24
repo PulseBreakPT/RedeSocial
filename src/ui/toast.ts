@@ -1,15 +1,15 @@
 import { useSyncExternalStore } from 'react';
 import { t } from '../lib/i18n';
 
-export interface Note { text: string; key: number; action?: { label: string; run: () => void }; to?: string }
-let current: Note | null = null, timer: ReturnType<typeof setTimeout> | undefined;
-const listeners = new Set<() => void>(), tell = () => listeners.forEach((l) => l());
+export interface Note { text: string; key: number; ms: number; action?: { label: string; run: () => void }; to?: string }
+let notes: Note[] = [];
+const listeners = new Set<() => void>(), set = (n: Note[]) => { notes = n; listeners.forEach((l) => l()); };
 
+/** Ficam no máximo três avisos, os mais antigos por trás. O mesmo texto não se repete na pilha. */
 export function toast(text: string, o: { long?: boolean; action?: Note['action']; to?: string } = {}) {
-  current = { text: t(text), key: Date.now() + Math.random(), ...(o.action && { action: o.action }), ...(o.to && { to: o.to }) };
-  clearTimeout(timer);
-  timer = setTimeout(clearToast, o.long ? 14_000 : o.action || o.to ? 6000 : 3600);
-  tell();
+  const note: Note = { text: t(text), key: Date.now() + Math.random(), ms: o.long ? 14_000 : o.action || o.to ? 6000 : 3600, ...(o.action && { action: o.action }), ...(o.to && { to: o.to }) };
+  setTimeout(() => clearToast(note.key), note.ms); set([...notes.filter((n) => n.text !== note.text), note].slice(-3));
 }
-export function clearToast() { current = null; tell(); }
-export const useToast = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => current);
+export function clearToast(key?: number) { if (key === undefined ? notes.length : notes.some((n) => n.key === key)) set(key === undefined ? [] : notes.filter((n) => n.key !== key)); }
+export const useToasts = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => notes);
+export const useToast = () => useToasts().at(-1);

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type PointerEvent, typ
 import { getPrefs } from '../lib/prefs';
 
 export const still = () => getPrefs().calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const clamp = (n: number, max: number) => Math.max(-max, Math.min(max, n));
+export const clamp = (n: number, max: number) => Math.max(-max, Math.min(max, n));
 
 /** Botão magnético: segue o rato até 5 px e volta ao lugar quando ele sai. */
 export const magnet = {
@@ -48,14 +48,4 @@ export function useHandoff(ref: RefObject<HTMLElement | null>) {
       });
     };
   }, [ref]);
-}
-
-/** Para `ref` numa fila que rola de lado: os cartões inclinam-se com a velocidade e endireitam ao parar. */
-export function tiltRail(el: HTMLElement | null) {
-  if (!el) return;
-  let x = el.scrollLeft, at = performance.now(), goal = 0, now = 0, frame = 0;
-  const paint = () => { goal *= 0.9; now += (goal - now) * 0.35; const rest = Math.abs(now) < 0.05 && Math.abs(goal) < 0.05; for (const k of el.children) (k as HTMLElement).style.transform = rest ? '' : `perspective(700px) rotateY(${now.toFixed(2)}deg)`; frame = rest ? 0 : requestAnimationFrame(paint); if (rest) now = goal = 0; };
-  const scroll = () => { const t = performance.now(), v = (el.scrollLeft - x) / Math.max(8, t - at); x = el.scrollLeft; at = t; if (still()) return; goal = clamp(v * 9, 16); frame ||= requestAnimationFrame(paint); };
-  el.addEventListener('scroll', scroll, { passive: true });
-  return () => { el.removeEventListener('scroll', scroll); cancelAnimationFrame(frame); };
 }

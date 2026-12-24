@@ -69,6 +69,7 @@ export function createDb(wrote: Wrote = () => {}) {
     rooms: t<T.RoomRow, 'live' | 'chat'>('rooms', { live: (r) => (r.ended ? undefined : 'sim'), chat: (r) => (r.ended ? undefined : r.chat) }),
     roomMembers: t<T.RoomMemberRow, 'room' | 'user'>('roomMembers', { room: (r) => r.room, user: (r) => r.user }),
     roomLines: t<T.RoomLineRow, 'room'>('roomLines', { room: (r) => r.room }),
+    wishes: t<T.WishRow, 'to' | 'from'>('wishes', { to: (r) => r.to, from: (r) => r.from }),
     notices: t<T.NoticeRow, 'user' | 'key'>('notices', { user: (r) => r.user, key: (r) => `${r.user}:${r.key}` }),
     reports: t<T.ReportRow, 'state' | 'target' | 'by' | 'owner'>('reports', { state: (r) => r.state, target: (r) => r.target, by: (r) => r.by, owner: (r) => r.owner }),
     appeals: t<T.AppealRow, 'user' | 'report' | 'state'>('appeals', { user: (r) => r.user, report: (r) => r.report, state: (r) => r.state }),

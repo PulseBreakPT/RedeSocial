@@ -6,7 +6,7 @@ import { rpc } from '../api/backend';
 import { fire, useDo, useGet, useGetIf, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
 import { pick, send } from '../lib/media';
-import { absolute, ago, clip, copy } from '../lib/util';
+import { absolute, ago, clip } from '../lib/util';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Go, Heading, Segments, Swatches } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
@@ -20,6 +20,7 @@ import { chatFace, MUTES, VANISH } from './chat-lib';
 import { PersonRow } from './people';
 import { pickPeople } from './pick';
 import { openReport } from './Report';
+import { CopyButton } from './ShareDialog';
 
 const link = (code: string) => absolute(`/convite/${code}`);
 export const canCall = (chat: Chat) => !chat.request && chat.canWrite && chat.kind !== 'difusao' && !chat.group;
@@ -53,7 +54,7 @@ export function ChatInfo({ id, onClose }: { id: string; onClose: () => void }) {
       {(p || own) && <Select label={t('Mensagens temporárias')} hint={t('Vale para as mensagens novas, para todos.')} value={String(chat.vanish)} options={VANISH.map(([k, n]) => [k, t(n)] as const)} onChange={(v) => up.mutate({ id, vanish: Number(v) })} />}
       {own && <CheckRow label={t('Fechar a conversa')} hint={t('Ninguém escreve, mas continua a poder ler-se.')} checked={chat.closed} onChange={(closed) => up.mutate({ id, closed })} />}
       {chat.isGroup && <Stack gap={4}><Heading action={own && <Button small icon={UserPlus} onClick={() => pickPeople({ title: t('Juntar pessoas'), yes: t('Juntar'), min: 1, onDone: (ids) => add.mutate({ id, people: ids.filter((k) => !chat.people.some((x) => x.id === k)) }) })}>{t('Juntar')}</Button>}>{t('Pessoas ({n})', { n: chat.members })}</Heading><ul>{chat.people.map((x) => <PersonRow key={x.id} who={x}>{own ? <Menu label={t('Opções de {name}', { name: x.name })} items={[{ label: t('Tornar administrador'), icon: Crown, run: () => role.mutate({ id, who: x.id, do: 'admin' }) }, { label: t('Retirar administração'), icon: Crown, run: () => role.mutate({ id, who: x.id, do: 'tirarAdmin' }) }, { label: t('Retirar da conversa'), icon: UserMinus, danger: true, run: () => role.mutate({ id, who: x.id, do: 'remover' }) }]} /> : <span />}</PersonRow>)}</ul></Stack>}
-      {own && <Stack gap={8}><Heading>{t('Ligação de convite')}</Heading>{chat.invite ? <><Text kind="muted">{link(chat.invite)}</Text><Line gap={8} wrap><Button small icon={Link2} onClick={() => void copy(link(chat.invite!)).then(() => toast(t('Ligação copiada.')))}>{t('Copiar')}</Button><Button small icon={QrCode} onClick={() => openQr(link(chat.invite!), chat.name)}>{t('Código QR')}</Button><Button small variant="text" onClick={() => invite.mutate({ id, on: false })}>{t('Desligar')}</Button></Line></> : <Button small icon={Link2} onClick={() => invite.mutate({ id, on: true })}>{t('Criar ligação')}</Button>}</Stack>}
+      {own && <Stack gap={8}><Heading>{t('Ligação de convite')}</Heading>{chat.invite ? <><Text kind="muted">{link(chat.invite)}</Text><Line gap={8} wrap><CopyButton small text={link(chat.invite)}>{t('Copiar')}</CopyButton><Button small icon={QrCode} onClick={() => openQr(link(chat.invite!), chat.name)}>{t('Código QR')}</Button><Button small variant="text" onClick={() => invite.mutate({ id, on: false })}>{t('Desligar')}</Button></Line></> : <Button small icon={Link2} onClick={() => invite.mutate({ id, on: true })}>{t('Criar ligação')}</Button>}</Stack>}
       {!chat.secret && <Stack gap={10}><Heading>{t('Partilhado')}</Heading><Segments label={t('Partilhado')} value={tab} onChange={setTab} options={[['media', t('Multimédia')], ['ficheiros', t('Ficheiros')], ['ligacoes', t('Ligações')]]} />
         {tab === 'media' ? shared?.media.length ? <Gallery media={shared.media} /> : <Text kind="muted">{t('Ainda nada.')}</Text> : tab === 'ficheiros' ? shared?.files.length ? shared.files.map((f) => <FileRow key={f.id} m={f} />) : <Text kind="muted">{t('Ainda nada.')}</Text> : shared?.links.length ? shared.links.map((x) => <a key={x} href={x} target="_blank" rel="noopener noreferrer nofollow" style={{ textDecoration: 'underline', overflowWrap: 'anywhere' }}>{x}</a>) : <Text kind="muted">{t('Ainda nada.')}</Text>}</Stack>}
     </Stack></Dialog>

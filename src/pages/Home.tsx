@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { fire, useGet, useMe } from '../api/queries';
+import { BirthdayToday } from '../features/birthdays';
 import { ComposerInvite } from '../features/Composer';
 import { Aside } from '../features/people';
 import { Columns, Feed } from '../features/PostList';
@@ -24,7 +25,7 @@ export default function Home() {
     <Page title={t('Início')} sub={<time {...stylex.props(s.date)}><Icon as={CalendarDays} size={17} />{today[0]!.toUpperCase() + today.slice(1)}</time>}
       actions={<><Menu label={t('Opções do feed')} icon={SlidersHorizontal} items={() => [{ label: t('Abrir sempre em Para ti'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem algoritmo'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Afinar o meu feed'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} /><Button variant="primary" icon={Plus} style={hideOnPhone} onClick={() => openComposer()}>{t('Publicar')}</Button></>} above={<Stories />}
       tabs={scopes} tab={scope} onTab={pick}>
-      <Columns side={<Aside />}><ComposerInvite /><Feed key={scope} scope={scope} /></Columns>
+      <Columns side={<Aside />}><ComposerInvite /><BirthdayToday /><Feed key={scope} scope={scope} /></Columns>
     </Page>
   );
 }

@@ -5,10 +5,10 @@ import { contrastDark, contrastLight, darkTheme, lightTheme } from '../theme/the
 import { c } from '../theme/tokens.stylex';
 
 export type ThemeChoice = 'auto' | 'light' | 'dark' | 'noite';
-export const CARDS = ['pedidos', 'contactos', 'eventos', 'tendencias', 'grupos', 'tempo'] as const;
+export const CARDS = ['pedidos', 'aniversarios', 'contactos', 'eventos', 'tendencias', 'grupos', 'tempo'] as const;
 export type CardName = (typeof CARDS)[number];
-export interface Prefs { theme: ThemeChoice; size: number; contrast: boolean; calm: boolean; underline: boolean; cards: CardName[]; pin?: string; lens: boolean }
-const KEY = 'largo:preferencias', START: Prefs = { theme: 'auto', size: 100, contrast: false, calm: false, underline: false, cards: ['pedidos', 'contactos', 'eventos', 'tendencias'], lens: false };
+export interface Prefs { theme: ThemeChoice; size: number; contrast: boolean; calm: boolean; underline: boolean; cards: CardName[]; pin?: string; lens: boolean; /** Menu lateral só com ícones. */ rail: boolean }
+const KEY = 'largo:preferencias', START: Prefs = { theme: 'auto', size: 100, contrast: false, calm: false, underline: false, cards: ['pedidos', 'aniversarios', 'contactos', 'eventos', 'tendencias'], lens: false, rail: false };
 const listeners = new Set<() => void>();
 const s = stylex.create({
   root: { backgroundColor: c.wash, color: c.ink, accentColor: c.solid, caretColor: c.ink },
