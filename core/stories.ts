@@ -1,7 +1,7 @@
-import { ban, changed, friendIds, has, limit, muted, need, notify, own, person, read, seesStory, write, type Ctx } from './ctx';
-import { bool, Fault, id, int, list, none, num, obj, one, opt, text, url, type Infer } from './schema';
-import { DAY, newId } from './text';
-import { REACTIONS } from './types';
+import { allows, as, ban, changed, friendIds, has, limit, muted, need, notify, own, person, read, seesStory, write, type Ctx } from './ctx';
+import { bool, color, Fault, id, int, list, none, num, obj, one, opt, text, url, type Infer } from './schema';
+import { clip, DAY, mentions, newId } from './text';
+import { PENS, REACTIONS, STICKERS } from './types';
 import type * as T from './types';
 
 export const mediaShape = {
@@ -18,40 +18,90 @@ export function useMedia(x: Ctx, m: Infer<typeof mediaShape>): T.MediaUse {
 const mine = (x: Ctx, sid: string) => { const s = need(x.db.stories.get(sid), 'Esta história já não existe.'); if (s.author !== x.me) ban('Esta história não é tua.'); return s; };
 const seen = (x: Ctx, s: T.StoryRow) => { const s2 = need(x.db.stories.get(s.id)); if (!seesStory(x, s2)) ban('Esta história não está disponível.'); return s2; };
 
+const gif = obj({ lines: list(text(40, 1), 4, 1), tone: int(0, 5), style: one('corte', 'subida', 'eco') }), place = num(-1, 2), EDIT = 15 * 6e4;
+const STORY = {
+  text: text(280), tone: int(0, 5), media: opt(mediaIn), music: opt(text(30)), audience: one('publico', 'amigos', 'proximos'), once: opt(bool), ai: opt(bool),
+  frame: opt(obj({ x: place, y: place, size: num(0.1, 10), turn: num(-360, 360), flip: opt(bool) })), back: opt(list(color, 2, 2)), ink: opt(list(obj({ pen: one(...PENS), color, w: num(1, 400), p: list(int(-2000, 4000), 1200) }), 150)),
+  stickers: list(obj({
+    id: opt(id), kind: one(...STICKERS), text: text(280), options: opt(list(text(30, 1), 4, 2)), at: opt(int(0, 9e15)), url: opt(url), y: place, x: opt(place), size: opt(num(0.1, 12)), turn: opt(num(-360, 360)), skin: opt(int(0, 12)), right: opt(int(0, 3)), emoji: opt(text(16, 1)), note: opt(text(120)), gif: opt(gif), media: opt(mediaIn), chain: opt(id),
+    font: opt(int(0, 12)), color: opt(color), back: opt(int(0, 2)), align: opt(one('esquerda', 'centro', 'direita')), move: opt(int(0, 6)),
+  }), 24),
+};
+type NewStory = Infer<typeof STORY>;
+/** O que uma história tem de ter, seja nova ou editada. */
+function compose(x: Ctx, i: NewStory, old?: T.StoryRow): Pick<T.StoryRow, 'text' | 'tone' | 'stickers' | 'audience' | 'media' | 'music' | 'frame' | 'back' | 'ink' | 'once' | 'ai'> {
+  if (!i.text && !i.media && !i.stickers.length && !i.ink?.length) throw new Fault('Escreve alguma coisa ou escolhe uma fotografia ou vídeo.');
+  if ((i.ink ?? []).reduce((n, k) => n + k.p.length, 0) > 40_000) throw new Fault('O desenho tem demasiados traços.');
+  if (i.stickers.filter((k) => k.kind === 'junta').length > 1) throw new Fault('Só cabe um «Junta o teu» em cada história.');
+  const stickers = i.stickers.map(({ id: kid, media, chain, ...k }): T.Sticker => {
+    if ((k.kind === 'sondagem' || k.kind === 'quiz') && !k.options) throw new Fault('A sondagem precisa de duas opções.');
+    if (k.kind === 'quiz' && (k.right === undefined || k.right >= k.options!.length || new Set(k.options).size < k.options!.length)) throw new Fault('Diz qual é a resposta certa, com opções diferentes.');
+    if (k.kind === 'link' && !k.url) throw new Fault('Falta o endereço da ligação.'); if (k.kind === 'contagem' && !k.at) throw new Fault('Falta a data da contagem.'); if (k.kind === 'gif' && !k.gif) throw new Fault('Falta o GIF.'); if (k.kind === 'foto' && media?.kind !== 'foto') throw new Fault('Falta a fotografia.');
+    // Mudar as opções apaga os votos, porque já não respondem à mesma pergunta.
+    const was = old?.stickers.find((o) => o.id === kid), same = was?.kind === k.kind && was.right === k.right && was.options?.join('\n') === k.options?.join('\n'), fresh = same ? kid! : newId('k');
+    const root = k.kind === 'junta' ? (chain && (chain === was?.chain || x.db.stories.by('chain', chain).some((o) => seesStory(x, o))) ? chain : fresh) : undefined;
+    return { ...k, id: fresh, ...(media && k.kind === 'foto' && { media: useMedia(x, media) }), ...(root && { chain: root }) } as T.Sticker;
+  });
+  return { text: i.text, tone: i.tone, audience: i.audience, stickers, ...(i.media && { media: useMedia(x, i.media), ...(i.frame && { frame: i.frame as T.Frame }), ...(i.back && { back: i.back }) }), ...(i.ink?.length && { ink: i.ink }), ...(i.music && { music: i.music }), ...(i.once && { once: true }), ...(i.ai && { ai: true }) };
+}
+const files = (s: Pick<T.StoryRow, 'media' | 'stickers'>) => [s.media?.id, ...s.stickers.map((k) => k.media?.id)].filter((k) => k !== undefined);
+const drop = (x: Ctx, ids: string[]) => { if (!ids.length) return; ids.forEach((k) => x.db.media.del(k)); x.env.dropMedia(ids); };
+/** Avisa quem foi mencionado e quem começou a corrente a que esta se junta. */
+function tell(x: Ctx, s: T.StoryRow, told = new Set<string>()) {
+  for (const h of new Set(s.stickers.flatMap((k) => (k.kind === 'mencao' ? [k.text.replace(/^@/, '').toLowerCase()] : k.kind === 'texto' ? mentions(k.text) : [])))) { const u = x.db.users.by('handle', h)[0]; if (u && !told.has(u.id) && allows(x, u.id, u.settings.mencoes) && seesStory(as(x, u.id), s)) notify(x, u.id, 'mencao', { href: '/', key: s.id, name: 'numa história' }); }
+  const join = s.stickers.find((k) => k.chain && k.chain !== k.id), root = join && x.db.stories.by('chain', join.chain!).sort((a, b) => a.at - b.at)[0]; if (join && root && root.author !== x.me && seesStory(as(x, root.author), s)) notify(x, root.author, 'juntou', { href: '/', key: join.chain!, name: clip(join.text, 40) });
+}
+const near = (x: Ctx) => [x.me, ...friendIds(x, x.me), ...x.db.edges.by('to', `segue:${x.me}`).map((e) => e.from)];
+const live = (x: Ctx, s: T.StoryRow) => s.until > x.now && !s.removed && seesStory(x, s);
+/** O que cada resposta soma, quando já se pode saber. */
+function tally(k: T.Sticker, all: T.StoryViewRow[]): Record<string, number> | undefined {
+  const got = all.map((a) => a.answers[k.id]).filter((a) => a !== undefined);
+  if (k.kind === 'sondagem' || k.kind === 'quiz') return Object.fromEntries((k.options ?? []).map((o) => [o, got.filter((a) => a === o).length]));
+  if (k.kind === 'escala') return { n: got.length, media: got.length ? Math.round(got.reduce((n, a) => n + Number(a), 0) / got.length) : 0 };
+  return k.kind === 'pergunta' || k.kind === 'contagem' ? { n: got.filter((a) => a !== 'nao').length } : undefined;
+}
+
 export function storyView(x: Ctx, s: T.StoryRow): T.Story {
   const v = x.db.storyViews.get(`${s.id}:${x.me}`), all = x.db.storyViews.by('story', s.id), own = s.author === x.me;
   return {
-    id: s.id, at: s.at, until: s.until, text: s.text, tone: s.tone, audience: s.audience, once: !!s.once, seen: own || !!v, ai: !!s.ai, ...(s.media && { media: s.media }), ...(s.music && { music: s.music }), ...(v?.reaction && { mine: v.reaction }), ...(own && { views: all.length }),
-    stickers: s.stickers.map((k) => { const ans = v?.answers[k.id], open = own || ans !== undefined; return { ...k, ...(ans !== undefined && { mine: ans }), ...(k.kind === 'sondagem' && open && { tally: Object.fromEntries((k.options ?? []).map((o) => [o, all.filter((a) => a.answers[k.id] === o).length])) }) }; }),
+    id: s.id, at: s.at, until: s.until, text: s.text, tone: s.tone, audience: s.audience, once: !!s.once, seen: own || !!v, ai: !!s.ai, ...(s.edited && { edited: true }), ...(s.media && { media: s.media }), ...(s.frame && { frame: s.frame }), ...(s.back && { back: s.back }), ...(s.ink && { ink: s.ink }), ...(s.music && { music: s.music }), ...(v?.reaction && { mine: v.reaction }), ...(own && { views: all.length, ...(x.now - s.at < EDIT && { fresh: true }) }),
+    stickers: s.stickers.map((k) => { const ans = v?.answers[k.id], open = own || (ans !== undefined && k.kind !== 'pergunta' && k.kind !== 'contagem'), sum = open && tally(k, all), { right, ...shown } = k, links = k.chain ? [...new Set(x.db.stories.by('chain', k.chain).filter((o) => live(x, o)).map((o) => o.author))] : [];
+      return { ...shown, ...(open && right !== undefined && { right }), ...(ans !== undefined && { mine: ans }), ...(sum && { tally: sum }), ...(k.chain && { joined: links.length, faces: links.slice(-3).map((u) => person(x, u)) }) }; }),
   };
 }
 
 export const stories = {
-  getReels: read('reels', none, (x) => {
-    const people = new Set([x.me, ...friendIds(x, x.me), ...x.db.edges.by('from', `segue:${x.me}`).map((e) => e.to)]);
+  /** A faixa: tu, os amigos e quem segues. Com `who`, só as histórias dessa pessoa, que podem ser públicas sem haver amizade. */
+  getReels: read('reels', obj({ who: opt(id) }), (x, i) => {
+    const people = new Set(i.who ? [i.who] : [x.me, ...friendIds(x, x.me), ...x.db.edges.by('from', `segue:${x.me}`).map((e) => e.to)]);
     const reels: T.Reel[] = [];
     for (const u of people) {
-      if (u !== x.me && muted(x, u)) continue;
+      if (u !== x.me && u !== i.who && muted(x, u)) continue;
       const list = x.db.stories.by('author', u).filter((s) => s.until > x.now && !s.removed && seesStory(x, s) && !(s.once && u !== x.me && x.db.storyViews.has(`${s.id}:${x.me}`))).sort((a, b) => a.at - b.at).map((s) => storyView(x, s));
       if (list.length) reels.push({ author: person(x, u), stories: list, seen: list.every((s) => s.seen), close: list.some((s) => s.audience === 'proximos') });
     }
     return reels.sort((a, b) => Number(b.author.id === x.me) - Number(a.author.id === x.me) || Number(a.seen) - Number(b.seen) || Number(has(x, 'favorito', x.me, b.author.id)) - Number(has(x, 'favorito', x.me, a.author.id)) || b.stories.at(-1)!.at - a.stories.at(-1)!.at);
   }),
-  addStory: write('reels', obj({
-    text: text(280), tone: int(0, 5), media: opt(mediaIn), music: opt(text(30)), audience: one('publico', 'amigos', 'proximos'), once: opt(bool), ai: opt(bool),
-    stickers: list(obj({ kind: one('sondagem', 'pergunta', 'contagem', 'link', 'mencao', 'local', 'emoji'), text: text(120), options: opt(list(text(30, 1), 4, 2)), at: opt(int(0, 9e15)), url: opt(url), y: num(0, 1) }), 5),
-  }), (x, i) => {
+  /** Quem respondeu ao mesmo «Junta o teu», do mais recente para o mais antigo. */
+  getChain: read('reels', obj({ chain: id }), (x, i) => {
+    const by = new Map<string, T.StoryRow[]>(); for (const s of x.db.stories.by('chain', i.chain).filter((o) => live(x, o) && !(o.once && o.author !== x.me)).sort((a, b) => a.at - b.at)) by.set(s.author, [...by.get(s.author) ?? [], s]);
+    return [...by].map(([u, list]): T.Reel => ({ author: person(x, u), stories: list.map((s) => storyView(x, s)), seen: false, close: false })).reverse();
+  }),
+  addStory: write('reels', obj(STORY), (x, i) => {
     limit(x, 'historia', 30, 36e5);
-    if (!i.text && !i.media && !i.stickers.length) throw new Fault('Escreve alguma coisa ou escolhe uma fotografia ou vídeo.');
-    if (i.stickers.some((s) => s.kind === 'sondagem' && !s.options)) throw new Fault('A sondagem precisa de duas opções.');
-    const s = x.db.stories.put({ id: newId('s'), author: x.me, at: x.now, until: x.now + DAY, text: i.text, tone: i.tone, audience: i.audience, stickers: i.stickers.map((k) => ({ id: newId('k'), ...k })), ...(i.media && { media: useMedia(x, i.media) }), ...(i.music && { music: i.music }), ...(i.once && { once: true }), ...(i.ai && { ai: true }) });
-    for (const k of s.stickers) if (k.kind === 'mencao') { const u = x.db.users.by('handle', k.text.replace(/^@/, '').toLowerCase())[0]; if (u) notify(x, u.id, 'mencao', { href: '/', key: s.id, name: 'numa história' }); }
-    changed(x, [x.me, ...friendIds(x, x.me), ...x.db.edges.by('to', `segue:${x.me}`).map((e) => e.from)], 'reels'); return { id: s.id };
+    const s = x.db.stories.put({ id: newId('s'), author: x.me, at: x.now, until: x.now + DAY, ...compose(x, i) });
+    tell(x, s); changed(x, near(x), 'reels'); return { id: s.id };
+  }),
+  /** Como no Instagram: durante 15 minutos corrige-se, sem perder quem já viu nem o que respondeu. */
+  editStory: write('reels', obj({ id, ...STORY }), (x, { id: sid, ...i }) => {
+    const old = mine(x, sid); if (x.now - old.at >= EDIT) ban('Só podes editar uma história nos primeiros 15 minutos.');
+    const next = compose(x, i, old), s = x.db.stories.put({ id: old.id, author: old.author, at: old.at, until: old.until, ...(old.removed && { removed: true }), edited: true, ...next }), keep = new Set(files(s)); drop(x, files(old).filter((k) => !keep.has(k)));
+    tell(x, s, new Set(old.stickers.flatMap((k) => (k.kind === 'mencao' ? [k.text.replace(/^@/, '').toLowerCase()] : mentions(k.text))).map((h) => x.db.users.by('handle', h)[0]?.id ?? ''))); changed(x, near(x), 'reels'); return { id: s.id };
   }),
   deleteStory: write('reels', obj({ id }), (x, i) => {
     const s = mine(x, i.id); x.db.storyViews.by('story', s.id).forEach((v) => x.db.storyViews.del(v.id)); x.db.stories.del(s.id);
     for (const h of x.db.highlights.by('user', x.me)) if (h.stories.includes(s.id)) { const left = h.stories.filter((k) => k !== s.id); if (left.length) x.db.highlights.patch(h.id, { stories: left }); else x.db.highlights.del(h.id); }
-    if (s.media) { x.db.media.del(s.media.id); x.env.dropMedia([s.media.id]); } changed(x, [x.me, ...friendIds(x, x.me)], 'reels', 'people');
+    drop(x, files(s)); changed(x, near(x), 'reels', 'people');
   }),
   viewStory: write('reels', obj({ id }), (x, i) => { const s = seen(x, { id: i.id } as T.StoryRow); if (s.author === x.me || x.db.storyViews.has(`${s.id}:${x.me}`)) return; x.db.storyViews.put({ id: `${s.id}:${x.me}`, story: s.id, user: x.me, at: x.now, answers: {} }); changed(x, [s.author], 'reels'); }),
   reactStory: write('reels', obj({ id, kind: opt(one(...REACTIONS)) }), (x, i) => {
@@ -60,12 +110,18 @@ export const stories = {
   }),
   answerSticker: write('reels', obj({ id, sticker: id, answer: text(200, 1) }), (x, i) => {
     const s = seen(x, { id: i.id } as T.StoryRow), st = need(s.stickers.find((k) => k.id === i.sticker)), k = `${s.id}:${x.me}`;
-    if (st.kind === 'sondagem' && !st.options?.includes(i.answer)) ban('Essa opção não existe.'); if (st.kind !== 'sondagem' && st.kind !== 'pergunta') ban('Este autocolante não tem resposta.');
-    const v = x.db.storyViews.get(k) ?? { id: k, story: s.id, user: x.me, at: x.now, answers: {} }; x.db.storyViews.put({ ...v, answers: { ...v.answers, [st.id]: i.answer } }); changed(x, [s.author, x.me], 'reels');
+    if (s.author === x.me) ban('Não podes responder à tua história.'); if ((st.kind === 'sondagem' || st.kind === 'quiz') && !st.options?.includes(i.answer)) ban('Essa opção não existe.');
+    if (st.kind === 'escala' && !/^(100|\d{1,2})$/.test(i.answer)) ban('Escolhe um valor de 0 a 100.'); if (st.kind === 'contagem' && !['sim', 'nao'].includes(i.answer)) ban('Resposta inválida.'); if (!['sondagem', 'quiz', 'pergunta', 'escala', 'contagem'].includes(st.kind)) ban('Este autocolante não tem resposta.');
+    if (st.kind === 'quiz' && x.db.storyViews.get(k)?.answers[st.id] !== undefined) ban('Já respondeste a este quiz.');
+    const v = x.db.storyViews.get(k) ?? { id: k, story: s.id, user: x.me, at: x.now, answers: {} }; x.db.storyViews.put({ ...v, answers: { ...v.answers, [st.id]: i.answer } }); changed(x, [s.author, x.me], 'reels'); return storyView(x, s).stickers.find((o) => o.id === st.id)!;
   }),
-  getStoryViews: read('reels', obj({ id }), (x, i) => { const s = mine(x, i.id); return x.db.storyViews.by('story', s.id).sort((a, b) => b.at - a.at).map((v) => ({ person: person(x, v.user), at: v.at, reaction: v.reaction, answers: s.stickers.filter((k) => v.answers[k.id] !== undefined).map((k) => ({ q: k.text, a: v.answers[k.id]! })) })); }),
+  getStoryViews: read('reels', obj({ id }), (x, i) => { const s = mine(x, i.id); return x.db.storyViews.by('story', s.id).sort((a, b) => b.at - a.at).map((v) => ({ person: person(x, v.user), at: v.at, reaction: v.reaction, answers: s.stickers.filter((k) => v.answers[k.id] !== undefined && v.answers[k.id] !== 'nao').map((k) => ({ q: k.text, a: k.kind === 'escala' ? `${v.answers[k.id]}%` : k.kind === 'contagem' ? 'quer ser lembrado' : v.answers[k.id]!, kind: k.kind })) })); }),
   getStoryArchive: read('reels', none, (x) => x.db.stories.by('author', x.me).sort((a, b) => b.at - a.at).slice(0, 300).map((s) => storyView(x, s))),
   getHighlight: read('people', obj({ id }), (x, i) => { const h = need(x.db.highlights.get(i.id)), s0 = x.db.stories.get(h.stories[0]); if (h.user !== x.me && s0 && !seesStory(x, s0)) ban('Este destaque não está disponível.'); return { id: h.id, name: h.name, author: person(x, h.user), stories: h.stories.map((k) => x.db.stories.get(k)).filter((s): s is T.StoryRow => !!s && !s.removed && seesStory(x, s)).map((s) => storyView(x, s)) }; }),
   saveHighlight: write('people', obj({ id: opt(id), name: text(30, 1), stories: list(id, 100, 1) }), (x, i) => { i.stories.forEach((k) => mine(x, k)); const old = x.db.highlights.get(i.id); if (old && old.user !== x.me) ban('Este destaque não é teu.'); x.db.highlights.put({ id: old?.id ?? newId('h'), user: x.me, name: i.name, stories: i.stories, at: old?.at ?? x.now }); changed(x, [x.me], 'people'); }),
   deleteHighlight: write('people', obj({ id }), (x, i) => { if (x.db.highlights.get(i.id)?.user === x.me) x.db.highlights.del(i.id); changed(x, [x.me], 'people'); }),
 };
+/** Quem carregou em «Lembrar-me» recebe um aviso quando a contagem chega ao fim. */
+export function remindCountdowns(x: Ctx) {
+  for (const s of x.db.stories.all()) if (!s.removed) for (const k of s.stickers) if (k.kind === 'contagem' && k.at && k.at <= x.now && k.at > x.now - 36e5) for (const v of x.db.storyViews.by('story', s.id)) if (v.answers[k.id] === 'sim' && !x.db.notices.by('key', `${v.user}:contagem:${k.id}`).length) notify(as(x, v.user), v.user, 'contagem', { href: '/', key: k.id, name: clip(k.text, 40) });
+}

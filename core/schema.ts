@@ -34,6 +34,7 @@ export const obj = <S extends Shape>(shape: S): Check<Infer<S>> => (v, n) => {
   for (const k in shape) { const r = shape[k]!((v as Record<string, unknown>)[k], k); if (r !== undefined) out[k] = r; }
   return out as Infer<S>;
 };
+export const color: Check<string> = (v, n) => (typeof v === 'string' && /^#[0-9a-f]{6}$/.test(v) ? v : bad(n, 'tem de ser uma cor'));
 export const none: Check<void> = () => undefined;
 export const url: Check<string> = (v, n) => {
   try { const u = new URL(String(v)); if (/^https?:$/.test(u.protocol) && u.href.length < 600) return u.href; } catch { /* cai no erro */ }

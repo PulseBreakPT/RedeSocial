@@ -56,7 +56,7 @@ export function createDb(wrote: Wrote = () => {}) {
     views: t<T.ViewRow, 'post' | 'user'>('views', { post: (r) => r.post, user: (r) => r.user }),
     hides: t<T.HideRow, 'user'>('hides', { user: (r) => r.user }),
     signals: t<T.SignalRow>('signals'),
-    stories: t<T.StoryRow, 'author'>('stories', { author: (r) => r.author }),
+    stories: t<T.StoryRow, 'author' | 'chain'>('stories', { author: (r) => r.author, chain: (r) => r.stickers.find((k) => k.chain)?.chain }),
     storyViews: t<T.StoryViewRow, 'story' | 'user'>('storyViews', { story: (r) => r.story, user: (r) => r.user }),
     highlights: t<T.HighlightRow, 'user'>('highlights', { user: (r) => r.user }),
     chats: t<T.ChatRow, 'group' | 'invite'>('chats', { group: (r) => r.group, invite: (r) => r.invite }),

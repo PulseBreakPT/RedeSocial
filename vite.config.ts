@@ -23,7 +23,7 @@ export default defineConfig({
   build: {
     target: 'es2022', manifest: true,
     // Os ícones da moldura vão num só ficheiro: soltos eram uma dezena de pedidos minúsculos no arranque.
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'moldura', test: /lucide-react\/dist\/esm\/(createLucideIcon|Icon|context|icons\/(bell|calendar-days|chevrons-up-down|clapperboard|compass|house|plus|radio|settings|shield-check|user-round-plus|users-round|user-round|message-circle|bookmark|search|moon|sun|log-out|x))\.m?js/ }] } } },
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'moldura', test: /lucide-react\/dist\/esm\/(createLucideIcon|Icon|context|icons\/(bell|coffee|hourglass|rotate-ccw-clock|calendar-days|chevrons-up-down|clapperboard|compass|house|plus|radio|settings|shield-check|user-round-plus|users-round|user-round|message-circle|bookmark|search|moon|sun|log-out|x))\.m?js/ }] } } },
   },
   test: { environment: 'jsdom', include: ['{src,core,server}/**/*.test.{ts,tsx}'] },
 });

@@ -1,0 +1,43 @@
+// A tela 9:16 de uma história: fundo, desenho e peças, sempre nas mesmas proporções.
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { Frame, MediaUse, Person, Stroke } from '../../../core/types';
+import { t } from '../../lib/i18n';
+import { PAPERS } from '../../ui/controls';
+import * as stylex from '@stylexjs/stylex';
+import { floor, floorOf } from '../../ui/floor';
+import { useMuted } from '../../lib/audio';
+import { filterCss } from '../../lib/media';
+import { useMediaUrl } from '../../ui/media-url';
+import { Photo } from '../../ui/media';
+import { frameLook, paint, ratioOf } from './looks';
+import './story.css';
+
+/** O desenho. Redesenha-se à medida do ecrã, por isso nunca fica com degraus. */
+export function Ink({ strokes }: { strokes: Stroke[] }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current!, c = cv.getContext('2d'); if (!c) return;
+    const draw = () => { const k = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * k), h = Math.round(cv.clientHeight * k); if (!w) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } else c.clearRect(0, 0, w, h); for (const s of strokes) paint(c, s, w); };
+    draw(); const eye = new ResizeObserver(draw); eye.observe(cv); return () => eye.disconnect();
+  }, [strokes]);
+  return <canvas ref={ref} aria-hidden className="h-tinta" />;
+}
+/** O vídeo de uma história. O das publicações pára quando se vê menos de metade, e aqui uma imagem aumentada passa muito para fora da tela. */
+function Clip({ m, playing, loop }: { m: MediaUse; playing: boolean; loop: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null), src = useMediaUrl(m.id), muted = useMuted(), [at, setAt] = useState(0), from = m.from ?? 0, line = m.captions?.find((k) => at >= k.at && at < k.to);
+  useEffect(() => { const v = ref.current; if (!v || !src) return; if (!playing) return v.pause(); v.muted = muted; v.play().catch(() => { v.muted = true; void v.play().catch(() => {}); }); }, [src, playing, muted]);
+  return <><video ref={ref} src={src} muted={muted} playsInline loop={loop && !m.to} preload="auto" aria-label={m.alt || t('Vídeo')} style={{ filter: filterCss(m.filter) }} onLoadedMetadata={(e) => { if (from) e.currentTarget.currentTime = from; }} onTimeUpdate={(e) => { const v = e.currentTarget; if (m.to && v.currentTime >= m.to) { if (loop) v.currentTime = from; else v.pause(); } setAt(v.currentTime); }} />{line && <p className="h-fala"><span>{line.text}</span></p>}</>;
+}
+export interface Base { media?: MediaUse | undefined; frame?: Frame | undefined; back?: string[] | undefined; tone: number; author: Pick<Person, 'name' | 'floor'>; ink?: Stroke[] | undefined }
+/** `playing` pára e retoma o vídeo onde ia. */
+export function Scene({ media: m, frame, back, tone, author, ink, playing = true, children, loop }: Base & { playing?: boolean; loop?: boolean; children?: ReactNode }) {
+  const look = frame && m ? frameLook(frame, ratioOf(m)) : undefined;
+  return <>
+    {m && <div className="h-fundo" style={{ backgroundImage: back ? `linear-gradient(${back[0]}, ${back[1]})` : 'linear-gradient(#2f292b, #131112)' }} />}
+    {!m && <Ground tone={tone} author={author} />}
+    {m && <div className="h-base" data-solta={!look || undefined} style={look}>{m.kind === 'video' ? <Clip m={m} playing={playing} loop={!!loop} /> : <Photo id={m.id} alt={m.alt ?? ''} filter={m.filter} lazy={false} />}</div>}
+    {!!ink?.length && <Ink strokes={ink} />}
+    {children}
+  </>;
+}
+const Ground = ({ tone, author }: Pick<Base, 'tone' | 'author'>) => { const p = stylex.props(PAPERS[tone] ?? PAPERS[0]); return <div data-mar="capa" className={`h-fundo ${p.className ?? ''}`} style={{ ...p.style, ...floor(floorOf(author), 2.2) } as CSSProperties} />; };
