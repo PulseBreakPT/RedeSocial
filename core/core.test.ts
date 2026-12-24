@@ -6,6 +6,7 @@ import type { Ctx, Env } from './ctx';
 import { createUser } from './people';
 import { createDb } from './store';
 import { credit, balance } from './money';
+import { party, seedWorld, welcome } from './demo/seed';
 import { tick } from './tick';
 import type { Live } from './types';
 
@@ -161,6 +162,13 @@ describe('convívio', () => {
     await w.as('rui', 'publish', { ...text, text: 'na praça' }); await w.as('eva', 'publish', { ...text, text: 'em Paris' }); await w.as('rui', 'saveEvent', { name: 'Café', about: '', at: T0 + 36e5, place: 'Praça', audience: 'publico', tone: 0 });
     const near = await w.as('ana', 'getNear', {}); expect(near.people.map((p) => p.id)).toEqual(['rui']); expect(near.events.map((e) => e.name)).toEqual(['Café']); expect(near.places).toContain('Paris'); expect(await feed(w, 'ana', 'perto:EVORA')).toEqual(['na praça']); expect(await feed(w, 'ana', 'perto:')).toEqual([]);
     await w.as('rui', 'block', { who: 'ana', on: true }); expect((await w.as('ana', 'getNear', {})).people).toEqual([]);
+  });
+  it('a demonstração volta a ter notas e respostas em cada dia, sem repetir publicações', async () => {
+    const w = world(); seedWorld(w.ctx('')); party(w.ctx('')); welcome(w.ctx('ana'), 'ana'); const notes = async () => (await w.as('ana', 'getProfile', { who: 'yara' })).note?.text, mine = () => w.db.posts.all().filter((p) => p.daily).length;
+    const first = await notes(); expect(first).toBeTruthy(); expect((await w.as('ana', 'getDaily', undefined)).count).toBe(2); expect(mine()).toBe(2);
+    w.pass(26 * 36e5); expect(await notes()).toBeUndefined(); party(w.ctx('')); party(w.ctx('')); expect(await notes()).toBeTruthy(); expect(await notes()).not.toBe(first); expect((await w.as('ana', 'getDaily', undefined)).count).toBe(2); expect(mine()).toBe(2);
+    // Uma resposta já comentada fica no dia dela.
+    await w.as('ana', 'comment', { post: w.db.posts.all().find((p) => p.daily && p.author === 'tomas')!.id, text: 'Pergunto já' }); w.pass(26 * 36e5); party(w.ctx('')); expect((await w.as('ana', 'getDaily', undefined)).count).toBe(2); expect(mine()).toBe(3);
   });
   it('só se acena a amigos, uma vez até haver resposta', async () => {
     const w = world(); await expect(w.as('ana', 'wave', { who: 'rui' })).rejects.toThrow(/amigos/); await w.befriend('ana', 'rui'); await w.as('ana', 'wave', { who: 'rui' }); expect((await w.as('rui', 'getNotices', undefined)).filter((n) => n.kind === 'aceno')).toHaveLength(1);

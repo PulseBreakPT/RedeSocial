@@ -16,7 +16,6 @@ const COORD: Record<string, [number, number]> = { ines: [41.15, -8.61], tomas: [
 export function seedWorld(x: Ctx) {
   const d = x.db, t = (m: number) => x.now - m * MIN; let n = 0; const id = (p: string) => `${p}demo${++n}`;
   for (const [pid, name, bio, work, city, tone, , seen] of P) { const c = COORD[pid]; d.users.put({ id: pid, handle: pid, name, bio, work, city, tone, links: [], kind: 'pessoal', verified: pid === 'sofia', role: 'pessoa', at: t(400 * 1440), seen: t(seen), birth: '1988-04-12', status: 'ativa', pinned: [], demo: true, settings: { ...DEFAULTS, avisos: { ...DEFAULTS.avisos }, mapa: 'amigos' }, ...(c && { place: { lat: c[0], lng: c[1], at: x.now + 365 * DAY } }) }); }
-  ([['ines', 'Prazo na sexta. Mandem café ☕', 95], ['tomas', 'Quem janta cá hoje?', 40], ['yara', 'A ouvir o mesmo disco há três horas', 20], ['rui', 'Ensaio às nove', 210], ['duarte', 'Turno da noite 🌙', 300]] as const).forEach(([u, text, min]) => d.users.patch(u, { note: { text, at: t(min) } }));
   const pair = (a: string, b: string) => { for (const [f, g] of [[a, b], [b, a]] as const) for (const k of ['amigo', 'segue'] as const) d.edges.put({ id: edgeId(k, f, g), kind: k, from: f, to: g, at: t(5000) }); };
   ['ines-tomas', 'ines-rui', 'tomas-yara', 'yara-beatriz', 'amelia-beatriz', 'sofia-beatriz', 'sofia-vasco', 'leonor-ines', 'leonor-marta', 'duarte-ines', 'kilu-tomas', 'marta-duarte', 'vasco-rui'].forEach((s) => { const [a, b] = s.split('-') as [string, string]; pair(a, b); });
 
@@ -40,7 +39,6 @@ export function seedWorld(x: Ctx) {
   p = post('yara', 52, 'Passei a tarde a corrigir um erro que afinal era um espaço a mais.\n\nUm. Espaço. A mais. #programar', [['tomas', 'riso'], ['beatriz', 'riso'], ['rui']], { group: 'codigo' }); cm(p, 'tomas', 48, 'Os meus sentimentos.', ['yara']); cm(p, 'rui', 30, 'No som é igual: é sempre o cabo.', ['yara', 'vasco', 'tomas']);
   p = post('marta', 95, 'Que dia dá mais jeito para plantar as favas?', [['leonor'], ['duarte']], { group: 'horta', event: 'favas', poll: { options: [{ id: 'a', label: 'Sábado de manhã' }, { id: 'b', label: 'Domingo de manhã' }, { id: 'c', label: 'Domingo à tarde' }] } }); [['leonor', 'a'], ['duarte', 'a'], ['ines', 'b']].forEach(([u, o]) => d.votes.put({ id: `${p}:${u}`, target: p, user: u!, options: [o!], at: t(90) })); cm(p, 'leonor', 80, 'Domingo levo pão.', ['marta']);
   p = post('rui', 170, 'Concerto na sexta, sala para sessenta pessoas. Se vierem, digam-me: há três bilhetes na porta. #concertos', [['ines', 'adoro'], ['vasco']], { event: 'concerto' }); cm(p, 'sofia', 150, 'Fico com um, se ainda houver.');
-  const daily = askOf(x.now); post('beatriz', 150, 'Levo o dia a pensar nisto e ainda não me decidi.', [['ines'], ['yara']], { daily }); post('tomas', 95, 'Perguntem à minha mãe. Ela tem uma resposta de vinte minutos.', [['yara', 'riso'], ['ines']], { daily });
   post('leonor', 260, 'Quatro da manhã, forno quente, rádio baixinho. É a melhor hora do dia e ninguém me convence do contrário.', [['ines', 'adoro'], ['marta'], ['tomas']]); p = post('duarte', 340, 'Vinte e duas subidas esta semana de bicicleta para o hospital. As pernas já não se queixam, só negoceiam.', [['ines', 'forca'], ['marta', 'forca'], ['kilu']]); cm(p, 'ines', 320, 'Vou roubar essa frase.', ['duarte']);
   p = post('beatriz', 430, 'Alguém tem uma palavra portuguesa para "serendipity" que não seja "serendipidade"?', [['amelia'], ['sofia']], { question: true }); const c2 = cm(p, 'amelia', 415, 'Acaso feliz. Duas palavras, mas chegam.', ['beatriz', 'sofia', 'yara', 'ines']); cm(p, 'yara', 400, 'Achado?', ['beatriz']); cm(p, 'beatriz', 395, 'Fico com esta!', ['amelia'], c2);
   post('kilu', 540, 'Treino de terça passa para as 19h30 por causa da iluminação do campo. Tragam água e um amigo. #treino', [['tomas'], ['duarte']]); p = post('sofia', 700, 'Linha do Douro, janela do lado direito a subir. Se só puderem fazer uma viagem de comboio este ano, é esta. #comboios', [['vasco', 'adoro'], ['beatriz'], ['ines'], ['amelia'], ['leonor', 'uau']]); cm(p, 'vasco', 660, 'Confirmo. E a descer troca-se de lado.', ['sofia', 'beatriz']); post('vasco', 640, 'Quem ainda não fez, faça.', [['sofia']], { quote: p });
@@ -54,13 +52,29 @@ export function seedWorld(x: Ctx) {
   st('ines', 40, 'Hoje a maqueta ficou de pé à primeira.', 1); st('ines', 25, 'À segunda, vá.', 4, [{ id: 'k1', kind: 'sondagem', text: 'Cola ou fita?', options: ['Cola', 'Fita'], y: 0.72 }]); st('rui', 90, 'Teste de som às 18h. Se ouvirem um apito, sou eu.', 0, [], 'pulso'); st('leonor', 200, 'Fornada das seis: centeio com nozes. Restam cinco.', 5); st('yara', 130, 'Regra do dia: não mexer em nada à sexta à tarde.', 2); st('sofia', 320, 'Comboio atrasado, livro adiantado.', 3, [{ id: 'k2', kind: 'pergunta', text: 'O que andas a ler?', y: 0.72 }]); st('sofia', 300, 'Acabei o livro. O comboio não.', 0); st('kilu', 410, 'Terça, 19h30. Quem falta paga as laranjas.', 1, [{ id: 'k3', kind: 'contagem', text: 'Próximo treino', at: x.now + 2 * DAY, y: 0.72 }]);
 }
 
-/** Dá à primeira conta amigos, conversas e avisos, para não começar num sítio vazio. */
+/** O que as pessoas fictícias dizem em cada dia: [quem, há quantos minutos, frases que vão rodando]. */
+const NOTES: [string, number, [string, string, string]][] = [['ines', 95, ['Prazo na sexta. Mandem café ☕', 'Alguém para um café?', 'Maqueta de pé. Eu, nem por isso.']], ['tomas', 40, ['Quem janta cá hoje?', 'Fiz sopa a mais', 'Procuro par para a sueca']], ['yara', 20, ['A ouvir o mesmo disco há três horas', 'Hoje saio às cinco', 'Morna o dia todo 🎶']], ['rui', 210, ['Ensaio às nove', 'Cordas novas na guitarra', 'Sem voz. Escrevam.']], ['duarte', 300, ['Turno da noite 🌙', 'De folga até sábado', 'Pernas de quem subiu Monsanto']]];
+const ANSWERS: [string, number, string, [string, T.Reaction][]][] = [['beatriz', 150, 'Levo o dia a pensar nisto e ainda não me decidi.', [['ines', 'gosto'], ['yara', 'gosto']]], ['tomas', 95, 'Perguntem à minha mãe. Ela tem uma resposta de vinte minutos.', [['yara', 'riso'], ['ines', 'gosto']]]];
+/** Notas e respostas de hoje. Umas e outras só valem um dia: sem isto, quem volta amanhã não encontrava nenhuma. */
+function today(x: Ctx) {
+  const d = x.db, ask = askOf(x.now), turn = Math.floor(x.now / DAY) % 3;
+  for (const [who, min, says] of NOTES) { const u = d.users.get(who); if (u?.demo && !(u.note && u.note.at > x.now - 20 * 60 * MIN)) d.users.patch(who, { note: { text: says[turn]!, at: x.now - min * MIN } }); }
+  for (const [who, min, text, likes] of ANSWERS) {
+    const mine = d.posts.by('author', who).filter((p) => p.daily && p.text === text); if (!d.users.get(who)?.demo || mine.some((p) => p.daily!.day === ask.day)) continue;
+    // A de ontem passa para hoje, a não ser que alguém já lhe tenha respondido.
+    const at = x.now - min * MIN, old = mine.find((p) => !d.comments.count('post', p.id)); if (old) { d.posts.patch(old.id, { daily: ask, at, created: at }); continue; }
+    const p = d.posts.put({ id: `pdia${who}${ask.day}`, author: who, at, created: at, text, audience: 'publico', status: 'publicado', media: [], tagged: [], co: [], coAsked: [], edits: [], comments: 'todos', views: 60, daily: ask });
+    likes.forEach(([u, kind]) => d.reactions.put({ id: `${p.id}:${u}`, target: p.id, user: u, kind, at: at + 5 * MIN }));
+  }
+}
 /** Datas de aniversário das pessoas fictícias, também para quem já tinha a demonstração aberta: há sempre uma no primeiro dia. */
 export function party(x: Ctx) {
   const IN: Record<string, number> = { beatriz: 0, tomas: 2, rui: 9, ines: 24, yara: 41, duarte: 73, kilu: 130, amelia: 205 };
   for (const [who, days] of Object.entries(IN)) { const u = x.db.users.get(who); if (!u?.demo || u.birth !== '1988-04-12') continue; x.db.users.patch(who, { birth: `1988-${new Date(x.now + days * DAY).toISOString().slice(5, 10)}`, settings: { ...u.settings, aniversario: 'amigos' } });
     if (!days) for (const [from, text] of [['amelia', 'Parabéns, Bia! O bolo fica por minha conta.'], ['yara', 'Muitos anos de boas traduções.']] as const) { const year = new Date(x.now).getUTCFullYear(); x.db.wishes.put({ id: `${who}:${year}:${from}`, to: who, from, year, text, at: x.now - (from === 'yara' ? 40 : 95) * MIN }); } }
+  today(x);
 }
+/** Dá à primeira conta amigos, conversas e avisos, para não começar num sítio vazio. */
 export function welcome(x: Ctx, me: string) {
   const d = x.db, t = (m: number) => x.now - m * MIN; let n = 0; const id = (p: string) => `${p}ola${++n}${me.slice(-4)}`;
   for (const u of ['ines', 'tomas', 'amelia', 'rui', 'yara', 'duarte', 'beatriz', 'kilu']) for (const [f, g] of [[me, u], [u, me]] as const) for (const k of ['amigo', 'segue'] as const) d.edges.put({ id: edgeId(k, f, g), kind: k, from: f, to: g, at: t(9000) }); for (const u of ['leonor', 'vasco']) d.edges.put({ id: edgeId('pedido', u, me), kind: 'pedido', from: u, to: me, at: t(200) }); d.edges.put({ id: edgeId('segue', me, 'sofia'), kind: 'segue', from: me, to: 'sofia', at: t(8000) });
