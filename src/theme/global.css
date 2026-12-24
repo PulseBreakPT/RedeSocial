@@ -65,6 +65,7 @@ html[data-volta] { --passo: -22px; }
 @keyframes entra { from { opacity: 0; transform: translateX(var(--passo)); } }
 html[data-calmo='1']::view-transition-old(root), html[data-calmo='1']::view-transition-new(root) { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 
+html[data-folga='1'] main p { line-height: 1.8; }
 html[data-sublinhado='1'] a { text-decoration-line: underline !important; }
 html[data-calmo='1'] *, html[data-calmo='1'] *::before, html[data-calmo='1'] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 

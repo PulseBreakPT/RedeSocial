@@ -9,7 +9,15 @@ interface Install extends Event { prompt(): Promise<void> }
 /** O convite do navegador para instalar, quando existe. */
 export const install = store<Install | null>(null);
 export const installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+/** Saiu uma versão nova enquanto a página estava aberta. */
+export const newer = store(false);
+/** Compara o ficheiro que está a correr com os que o sítio tem agora: se já não consta, há versão nova. */
+async function check() {
+  const mine = document.querySelector<HTMLScriptElement>('script[type=module][src]')?.src; if (!mine || newer.get() || !navigator.onLine) return;
+  try { const r = await fetch(`${import.meta.env.BASE_URL}ficheiros.json`, { cache: 'no-store' }); if (!r.ok) return; const list = await r.json() as string[]; if (Array.isArray(list) && list.length && !list.some((f) => mine.endsWith(f))) newer.set(true); } catch { /* sem rede: fica para a próxima */ }
+}
 export function startPwa() {
+  if (import.meta.env.PROD) { let last = Date.now(); const look = () => { if (document.visibilityState === 'visible' && Date.now() - last > 10 * 6e4) { last = Date.now(); void check(); } }; addEventListener('visibilitychange', look); setInterval(look, 30 * 6e4); addEventListener('vite:preloadError', () => void check()); }
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); install.set(e as Install); }); addEventListener('appinstalled', () => install.set(null));
   if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
 }

@@ -1,6 +1,6 @@
 // Jogos curtos dentro de uma conversa. O tabuleiro vive na própria mensagem e é o motor que diz se a jogada vale.
 import { beats, COLS, landing, LETTERS, lettersOf, lineOf, LIVES, maskOf, missesOf, ROWS } from './board';
-import { ban, changed, need, person, write, type Ctx } from './ctx';
+import { ban, changed, need, person, write, type Ctx, quiet } from './ctx';
 import { canWrite, chatIds, enter, messageView, say } from './chats';
 import { Fault, id, int, obj, one, opt, text } from './schema';
 import { GAMES } from './types';
@@ -51,7 +51,7 @@ export const games = {
     if (!g.players.includes(x.me)) { if (g.players.length > 1) ban('Este jogo já tem dois jogadores.'); g = { ...g, players: [...g.players, x.me], turn: 1 }; }
     const seat = g.players.indexOf(x.me) as 0 | 1; if (g.players.length < 2 && g.kind !== 'ppt') ban('Ainda falta alguém para jogar contigo.'); g = step(g, seat, i.move); x.db.messages.patch(m.id, { game: g }); changed(x, chatIds(x, c), 'chats');
     const other = g.players[seat ? 0 : 1], v = other ? x.db.users.get(other) : undefined, o = other ? x.db.chatMembers.get(`${c.id}:${other}`) : undefined, name = x.db.users.get(x.me)!.name;
-    if (v?.settings.avisos.mensagens && !v.memorial && !((o?.muted ?? 0) > x.now)) x.env.push(v.id, { title: name, text: g.winner !== undefined || g.draw ? 'O jogo acabou. Vê como ficou.' : 'É a tua vez de jogar.', href: `/mensagens/${c.id}`, tag: m.id, group: 'mensagens' });
+    if (v?.settings.avisos.mensagens && !quiet(x, v.settings) && !v.memorial && !((o?.muted ?? 0) > x.now)) x.env.push(v.id, { title: name, text: g.winner !== undefined || g.draw ? 'O jogo acabou. Vê como ficou.' : 'É a tua vez de jogar.', href: `/mensagens/${c.id}`, tag: m.id, group: 'mensagens' });
     return messageView(x, c, x.db.messages.get(m.id)!, x.db.chatMembers.by('chat', c.id));
   }),
 };

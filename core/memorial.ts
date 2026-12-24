@@ -11,15 +11,17 @@ const near = (x: Ctx, u: T.UserRow) => u.legacy?.who === x.me || friends(x, x.me
 const HREF = '/definicoes/confianca';
 
 export const memorial = {
-  setLegacy: write('me', obj({ who: opt(id), then: one('memoria', 'apagar') }), (x, i) => {
+  setLegacy: write('me', obj({ who: opt(id), then: one('memoria', 'apagar'), letter: opt(text(2000)) }), (x, i) => {
     const me = need(x.db.users.get(x.me)); if (!i.who) { x.db.users.patch(x.me, { legacy: undefined }); changed(x, [x.me, ...(me.legacy ? [me.legacy.who] : [])], 'me'); return; }
-    const u = user(x, i.who); if (!friends(x, x.me, u.id) || u.memorial) ban('O contacto de confiança tem de ser um amigo.'); x.db.users.patch(x.me, { legacy: { who: u.id, then: i.then, at: x.now } });
+    const u = user(x, i.who); if (!friends(x, x.me, u.id) || u.memorial) ban('O contacto de confiança tem de ser um amigo.'); 
+    // Uma carta escrita a uma pessoa não passa para outra sem se dizer.
+    const letter = i.letter ?? (me.legacy?.who === u.id ? me.legacy.letter : undefined); x.db.users.patch(x.me, { legacy: { who: u.id, then: i.then, at: x.now, ...(letter && { letter }) } });
     if (me.legacy?.who !== u.id) notify(x, u.id, 'confianca', { href: HREF, key: x.me, text: 'Não tens de fazer nada agora. Só contamos contigo se um dia for preciso.' }); changed(x, [x.me, u.id, ...(me.legacy ? [me.legacy.who] : [])], 'me');
   }, true),
   getLegacy: read('me', none, (x) => {
     const me = need(x.db.users.get(x.me)), ask = open(x, x.me);
     return {
-      ...(me.legacy && x.db.users.has(me.legacy.who) && { mine: { person: person(x, me.legacy.who), then: me.legacy.then } }), trusted: x.db.users.all().filter((u) => (u.legacy?.who === x.me || u.memorial?.keeper === x.me) && (active(x, u))).map((u) => ({ person: person(x, u), memorial: !!u.memorial })),
+      ...(me.legacy && x.db.users.has(me.legacy.who) && { mine: { person: person(x, me.legacy.who), then: me.legacy.then, letter: me.legacy.letter ?? '' } }), letters: x.db.memorials.all().filter((m) => m.letter?.to === x.me).sort((a, b) => b.at - a.at).map((m) => ({ id: m.id, name: m.letter!.name, text: m.letter!.text, at: m.at })), trusted: x.db.users.all().filter((u) => (u.legacy?.who === x.me || u.memorial?.keeper === x.me) && (active(x, u))).map((u) => ({ person: person(x, u), memorial: !!u.memorial })),
       /** Alguém pediu para pôr a minha conta em memória e eu estou cá. */
       ...(ask && ask.kind === 'memoria' && { about: { id: ask.id, by: person(x, ask.by), at: ask.at } }), sent: x.db.memorials.by('by', x.me).filter((m) => m.kind === 'memoria').sort((a, b) => b.at - a.at).slice(0, 20).map((m) => ({ id: m.id, person: person(x, m.who), at: m.at, state: m.state, ...(m.answer && { answer: m.answer }) })),
     };
@@ -40,10 +42,11 @@ export const memorial = {
     if (!isStaff(x)) ban('Só a equipa de moderação decide isto.'); const m = need(x.db.memorials.get(i.id)), u = need(x.db.users.get(m.who), 'Esta conta já não existe.'); if (m.state !== 'aberto') ban('Este pedido já foi respondido.'); if (m.by === x.me) ban('O pedido é teu: tem de ser outra pessoa da equipa a decidir.');
     if (i.on && m.kind === 'memoria' && u.seen > m.at) ban('A pessoa usou a conta depois do pedido. Não a podes pôr em memória.');
     x.db.memorials.patch(m.id, { state: i.on ? 'aceite' : 'recusado', mod: x.me, answer: i.answer, closed: x.now }); x.db.audit.put({ id: newId('au'), at: x.now, who: x.me, what: `${m.kind === 'engano' ? 'Engano numa conta em memória' : 'Conta em memória'} ${i.on ? 'aceite' : 'recusado'}: ${i.answer}`, target: u.id }); const all = [u.id, ...friendIds(x, u.id)];
-    if (m.kind === 'engano') { if (i.on) x.db.users.patch(u.id, { memorial: undefined }); notify(as(x, 'sistema'), u.id, 'memorial', { href: '/', key: m.id, text: i.answer }); }
+    if (m.kind === 'engano') { if (i.on) { x.db.users.patch(u.id, { memorial: undefined }); for (const k of x.db.memorials.by('who', u.id)) if (k.letter) x.db.memorials.del(k.id); } notify(as(x, 'sistema'), u.id, 'memorial', { href: '/', key: m.id, text: i.answer }); }
     else {
       notify(as(x, 'sistema'), m.by, 'memorial', { href: i.on && u.legacy?.then !== 'apagar' ? `/perfil/${u.handle}` : HREF, key: m.id, name: u.name, text: i.answer });
       if (i.on && u.legacy?.then === 'apagar') { eraseUser(x, u.id); x.env.closeAccount?.(u.id); } else if (i.on) { for (const k of ['pedido', 'aceno'] as const) for (const e of [...x.db.edges.by('from', `${k}:${u.id}`), ...x.db.edges.by('to', `${k}:${u.id}`)]) x.db.edges.del(e.id); x.db.users.patch(u.id, { memorial: { at: x.now, ...(u.legacy && { keeper: u.legacy.who }) }, note: undefined, place: undefined }); }
+      const to = u.legacy?.who, letter = u.legacy?.letter; if (i.on && to && letter && x.db.users.has(to)) { x.db.memorials.put({ id: newId('me'), kind: 'memoria', who: x.db.users.has(u.id) ? u.id : '', by: '', note: '', at: x.now, state: 'aceite', letter: { to, name: u.name, text: letter } }); notify(as(x, 'sistema'), to, 'memorial', { href: HREF, key: `carta:${m.id}`, text: `${u.name} deixou-te uma carta.` }); }
     }
     changed(x, [...all, m.by, x.me], 'people', 'posts', 'me', 'mod', 'chats');
   }),
