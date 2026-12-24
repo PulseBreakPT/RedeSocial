@@ -27,7 +27,7 @@ import { openReport } from './Report';
 
 const fill = stylex.keyframes({ from: { transform: 'scaleX(0)' }, to: { transform: 'scaleX(1)' } });
 const s = stylex.create({
-  row: { display: 'flex', gap: 10, marginTop: 18, marginInline: { default: -40, [bp.phone]: -16 }, paddingInline: { default: 40, [bp.phone]: 16 }, paddingBlock: 3, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity', maskImage: 'linear-gradient(to right, #000 calc(100% - 36px), transparent)' },
+  row: { display: 'flex', gap: 10, marginTop: 18, marginInline: { default: -40, [bp.phone]: -16 }, paddingInline: { default: 40, [bp.phone]: 16 }, paddingBlock: 3, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity', maskImage: { default: null, '@media (min-width: 1500px)': 'linear-gradient(to right, #000 calc(100% - 36px), transparent)' } },
   item: {
     position: 'relative', flexShrink: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10, width: { default: 196, [bp.phone]: 156 }, height: { default: 148, [bp.phone]: 152 }, padding: 15, borderRadius: 16, scrollSnapAlign: 'start', scrollMarginInline: 40,
     overflow: 'hidden', transitionProperty: 'scale', transitionDuration: '150ms', scale: { default: null, ':active': 0.98 },
