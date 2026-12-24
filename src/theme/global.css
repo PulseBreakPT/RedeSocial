@@ -24,9 +24,24 @@
   [tabindex='-1']:focus { outline: none; }
 }
 
+/* Transições entre páginas: a folha desliza, a moldura fica quieta. */
+html { overscroll-behavior-y: contain; }
+::view-transition { pointer-events: none; }
+::view-transition-old(root) { animation: sai 110ms ease-in both; }
+::view-transition-new(root) { animation: entra 240ms cubic-bezier(.2,.8,.2,1) 50ms both; }
+::view-transition-group(lado), ::view-transition-group(barra), ::view-transition-group(abas) { animation: none; z-index: 1; }
+::view-transition-old(lado), ::view-transition-old(barra), ::view-transition-old(abas) { display: none; }
+::view-transition-new(lado), ::view-transition-new(barra), ::view-transition-new(abas) { animation: none; }
+html { --passo: 22px; }
+html[data-volta] { --passo: -22px; }
+@keyframes sai { to { opacity: 0; transform: translateX(calc(var(--passo) * -.5)); } }
+@keyframes entra { from { opacity: 0; transform: translateX(var(--passo)); } }
+html[data-calmo='1']::view-transition-old(root), html[data-calmo='1']::view-transition-new(root) { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
+
 html[data-sublinhado='1'] a { text-decoration-line: underline !important; }
 html[data-calmo='1'] *, html[data-calmo='1'] *::before, html[data-calmo='1'] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

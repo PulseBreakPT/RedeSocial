@@ -1,12 +1,13 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  Archive, AtSign, Award, BadgeCheck, Ban, Bell, BellOff, Briefcase, CalendarDays, Clock, Crown, EyeOff, FilePenLine, Flag, Heart, ImagePlus, Images, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video, VolumeX, X,
+  Archive, AtSign, Award, BadgeCheck, Ban, Bell, BellOff, Briefcase, Cake, CalendarDays, Clock, Crown, EyeOff, FilePenLine, Flag, Heart, ImagePlus, Images, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video, VolumeX, X,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Me, Profile as Who } from '../../core/types';
 import type { In } from '../api/backend';
 import { useDo, useGet, useMe } from '../api/queries';
+import { dateName, Wall } from '../features/birthdays';
 import { ComposerInvite } from '../features/Composer';
 import { FollowButton, FriendButton, PersonRow, SideCard, useOpenChat } from '../features/people';
 import { Verified } from '../features/PostCard';
@@ -97,6 +98,7 @@ export default function Profile() {
         <Columns side={<div style={{ display: 'grid', gap: 20 }}><About who={who} mine={mine} /></div>}>
           {(who.highlights.length > 0 || mine) && !who.hidden && <div ref={tiltRail} role="group" aria-label={t('Destaques')} {...stylex.props(s.highlights)}>{who.highlights.map((h) => <button key={h.id} type="button" onClick={() => openHighlight(h.id)} onContextMenu={(e) => { if (mine) { e.preventDefault(); show((close) => <Highlights edit={h} onClose={close} />); } }} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}>{h.cover?.media?.kind === 'foto' ? <Photo id={h.cover.media.id} /> : <Icon as={Star} />}</span><span {...stylex.props(s.highName)}>{h.name}</span></button>)}{mine && <button type="button" onClick={() => show((close) => <Highlights onClose={close} />)} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}><Icon as={Plus} /></span>{t('Novo')}</button>}</div>}
           <div {...stylex.props(narrow.only)}><About who={who} mine={mine} /></div>
+          {!mine && who.birthday && <Wall who={who.id} name={name} />}
           {who.hidden ? <Empty icon={UsersRound} title={t('Este perfil é privado')}>{t('Adiciona {name} para veres o que publica.', { name })}</Empty> : <>{mine && tab === 'tudo' && <ComposerInvite />}<Posts key={tab + who.id} input={{ author: who.id, show: tab }} empty={<Empty icon={LayoutGrid} title={tab === 'rascunhos' ? t('Sem rascunhos') : tab === 'agendadas' ? t('Nada agendado') : tab === 'arquivo' ? t('O arquivo está vazio') : t('Ainda não há nada aqui')}>{mine ? t('O que publicares aparece aqui.') : t('Quando {name} publicar, aparece aqui.', { name })}</Empty>} /></>}
         </Columns>
       )}
@@ -112,6 +114,7 @@ function About({ who, mine }: { who: Who; mine: boolean }) {
         {who.work && <span {...stylex.props(s.fact)}><Icon as={Briefcase} />{who.work}</span>}{who.city && <span {...stylex.props(s.fact)}><Icon as={MapPin} />{who.city}</span>}
         <span {...stylex.props(s.fact)}><Icon as={CalendarDays} />{t('Por cá desde {when}', { when: new Date(who.since).toLocaleDateString(locale, { month: 'long', year: 'numeric' }) })}</span>
         {!mine && (who.online ? <span {...stylex.props(s.fact, s.live)}>{t('Online agora')}</span> : who.lastSeen && <span {...stylex.props(s.fact)}><Icon as={Clock} />{t('Visto {when}', { when: ago(who.lastSeen) })}</span>)}
+        {who.birthday && <span {...stylex.props(s.fact)}><Icon as={Cake} />{t('Faz anos a {when}', { when: dateName(who.birthday) })}</span>}
         {who.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer nofollow me" {...stylex.props(s.fact, s.link)}><Icon as={Link2} />{l.label || l.url.replace(/^https?:\/\/(www\.)?/, '')}</a>)}
       </div>
       {who.badges.length > 0 && <Line gap={6} wrap>{who.badges.map((b) => <span key={b.id} title={t(b.why)}><Tag icon={badge[b.id] ?? Award}>{t(b.name)}</Tag></span>)}</Line>}

@@ -22,6 +22,9 @@ const router = createBrowserRouter([
   { path: '/', Component: Shell, HydrateFallback: Splash, ErrorBoundary: Crash, children: appRoutes },
 ], { basename: import.meta.env.BASE_URL });
 
+// O gesto de voltar anda ao contrário: a página nova entra pela esquerda.
+addEventListener('popstate', () => { const d = document.documentElement.dataset; d.volta = '1'; setTimeout(() => { delete d.volta; }, 500); });
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>

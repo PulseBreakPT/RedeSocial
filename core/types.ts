@@ -10,7 +10,7 @@ export type NoticeGroup = 'interacoes' | 'mencoes' | 'amigos' | 'grupos' | 'even
 
 export interface Settings {
   privado: boolean; verAmigos: Quem; mensagens: Quem; mencoes: Quem; comentarios: Quem; pedidos: Quem; convites: Quem;
-  online: boolean; lidas: boolean; esconderGostos: boolean; mapa: 'ninguem' | 'amigos' | 'proximos';
+  online: boolean; lidas: boolean; esconderGostos: boolean; mapa: 'ninguem' | 'amigos' | 'proximos'; /** Quem vê o dia e o mês em que faz anos. Em falta vale 'ninguem'. */ aniversario?: 'ninguem' | 'amigos' | 'proximos';
   palavras: string[]; sensivel: boolean; feed: 'paraTi' | 'recente'; temas: Record<string, number>;
   avisos: Record<NoticeGroup, boolean>; email: boolean; resumo: boolean; silencio?: { de: number; ate: number };
   limite: number; pausa: number; anuncios: boolean; lingua: string; som: boolean; legendas: boolean; autoplay: boolean;
@@ -97,7 +97,10 @@ export interface NoticeRow {
 export type NoticeKind =
   | 'gosto' | 'comentario' | 'resposta' | 'gostoComentario' | 'mencao' | 'marcado' | 'republicou' | 'citou' | 'coautor' | 'amizade' | 'aceite' | 'seguidor'
   | 'grupoConvite' | 'grupoPedido' | 'grupoAceite' | 'grupoPublicou' | 'grupoPendente' | 'evento' | 'lembrete' | 'historia' | 'direto' | 'chamada'
-  | 'subscricao' | 'gorjeta' | 'compra' | 'encomenda' | 'moderacao' | 'recurso' | 'nota' | 'tutela' | 'memoria' | 'resumo' | 'nivel' | 'publicou';
+  | 'subscricao' | 'gorjeta' | 'compra' | 'encomenda' | 'moderacao' | 'recurso' | 'nota' | 'tutela' | 'memoria' | 'resumo' | 'nivel' | 'publicou' | 'aniversario' | 'parabens';
+export interface WishRow { id: string; to: string; from: string; year: number; text: string; at: number }
+export interface Birthday { person: Person; /** MM-DD, sem ano. */ date: string; days: number; wished: boolean }
+export interface Wall { open: boolean; today: boolean; wishes: { id: string; person: Person; text: string; at: number; canDelete: boolean }[] }
 
 export interface ReportRow { id: string; by: string; target: string; what: 'publicacao' | 'comentario' | 'pessoa' | 'mensagem' | 'historia' | 'grupo' | 'anuncio' | 'artigo'; owner: string; reason: string; note: string; proof: string; at: number; auto?: boolean; weight: number; state: 'aberta' | 'fechada'; decision?: string; mod?: string; closed?: number }
 export interface AppealRow { id: string; user: string; report: string; text: string; at: number; state: 'aberto' | 'aceite' | 'recusado'; mod?: string; answer?: string }
@@ -127,6 +130,7 @@ export interface Me extends Person {
   links: { label: string; url: string }[]; pronouns?: string; cover?: string; place?: UserRow['place'];
 }
 export interface Profile extends Person {
+  birthday?: string;
   pronouns?: string; links: { label: string; url: string }[]; cover?: string; since: number; counts: { posts: number; friends: number; followers: number; following: number };
   canMessage: boolean; hidden: boolean; blocked: boolean; muted: boolean; restricted: boolean; favorite: boolean; bell: boolean; highlights: { id: string; name: string; cover?: Story }[]; plan?: { name: string; cents: number; perks: string[]; mine: boolean }; badges: { id: string; name: string; why: string }[]; role: Role;
 }

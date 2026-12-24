@@ -24,6 +24,7 @@ import { Menu } from '../ui/kit';
 import { clearToast, toast, useToast, type Note } from '../ui/toast';
 import { openComposer, useComposer } from './composer-state';
 import { useLive, useUsage } from './live';
+import { Pull } from './Pull';
 import { Splash } from './Splash';
 import { Strips, Wellbeing } from './Wellbeing';
 
@@ -47,7 +48,7 @@ const wide = { default: 'flex', [bp.compact]: 'none' } as const;
 
 const s = stylex.create({
   skip: { position: 'fixed', left: 16, top: { default: -160, ':focus': 16 }, zIndex: 50, padding: 12, borderRadius: 10, backgroundColor: c.deck3, color: '#ffffff', fontWeight: 600 },
-  side: { position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, width: 252, display: wide, flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
+  side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, width: 252, display: wide, flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
   brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20 },
   mark: { width: 36, height: 36 },
   word: { fontFamily: font.big, fontWeight: 800, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },
@@ -69,7 +70,7 @@ const s = stylex.create({
   utilityItem: { justifySelf: 'center', color: c.muted },
   main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 } },
   mainFixed: { height: '100dvh', minHeight: 0, overflow: 'hidden' },
-  bar: { position: 'sticky', top: 0, zIndex: 5, flexShrink: 0, paddingTop: 'env(safe-area-inset-top)', backgroundColor: c.deck, color: c.ink },
+  bar: { viewTransitionName: 'barra', position: 'sticky', top: 0, zIndex: 5, flexShrink: 0, paddingTop: 'env(safe-area-inset-top)', backgroundColor: c.deck, color: c.ink },
   barIn: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', maxWidth: 1480, minHeight: 64, marginInline: 'auto', paddingInline: { default: 40, [bp.phone]: 12 } },
   home: { display: { default: 'none', [bp.compact]: 'flex' }, alignItems: 'center', gap: 10 },
   search: {
@@ -86,7 +87,7 @@ const s = stylex.create({
   me: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, marginLeft: 6, paddingBlock: 3, paddingInline: '4px 10px', borderRadius: 10, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff' },
   meName: { display: { default: 'inline', [bp.medium]: 'none' }, fontSize: 14, fontWeight: 650 },
   tabs: {
-    position: 'fixed', insetInline: 0, bottom: 0, zIndex: 7, display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center',
+    viewTransitionName: 'abas', position: 'fixed', insetInline: 0, bottom: 0, zIndex: 7, display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center',
     paddingInline: 6, paddingTop: 5, paddingBottom: 'calc(5px + env(safe-area-inset-bottom))', backgroundColor: c.deck, color: c.ink,
   },
   tabsHidden: { display: 'none' },
@@ -130,7 +131,7 @@ const find = () => document.querySelector<HTMLInputElement>('main [role=search] 
 function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean) => void; away: boolean }) {
   const [text, setText] = useState(''), navigate = useNavigate(), q = text.trim();
   return (
-    <form role="search" inert={away} onSubmit={(e) => { e.preventDefault(); setText(''); (document.activeElement as HTMLElement).blur(); void navigate(q ? `/pesquisa?q=${encodeURIComponent(q)}` : '/pesquisa'); }} style={{ display: 'contents' }}>
+    <form role="search" inert={away} onSubmit={(e) => { e.preventDefault(); setText(''); (document.activeElement as HTMLElement).blur(); void navigate(q ? `/pesquisa?q=${encodeURIComponent(q)}` : '/pesquisa', { viewTransition: true }); }} style={{ display: 'contents' }}>
       <label {...stylex.props(s.search, open && s.searchOpen, away && s.searchAway)}>
         <Icon as={Search} size={19} />
         <input id="pesquisa-topo" type="search" enterKeyHint="search" aria-label={t('Pesquisar ou perguntar')} placeholder={t('Pesquisar ou perguntar')} maxLength={80} value={text} onChange={(e) => setText(e.target.value)} onFocus={() => { onOpen(true); prefetch('/pesquisa'); }} onBlur={() => onOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); }} {...stylex.props(s.searchInput)} />
@@ -283,6 +284,7 @@ function Workspace() {
       {calls && <calls.Calls />}
       <Wellbeing /><ModalHost /><AskHost />
       <div role="status" aria-live="polite">{note && <Toast key={note.key} note={note} />}</div>
+      <Pull off={fixed} />
       <ScrollRestoration />
     </>
   );

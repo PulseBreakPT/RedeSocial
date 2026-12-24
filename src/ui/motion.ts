@@ -59,3 +59,20 @@ export function tiltRail(el: HTMLElement | null) {
   el.addEventListener('scroll', scroll, { passive: true });
   return () => { el.removeEventListener('scroll', scroll); cancelAnimationFrame(frame); };
 }
+
+/** Deslizar para a direita com o dedo. `--puxo` vai de 0 a 1 e serve para mostrar o ícone. */
+export function swipeRight(done: () => void) {
+  let x = 0, y = 0, id = -1, on = false, far = 0; const FAR = 56;
+  const back = (el: HTMLElement) => { id = -1; on = false; far = 0; el.style.transition = 'translate 260ms cubic-bezier(.2,.8,.2,1)'; el.style.translate = ''; el.style.setProperty('--puxo', '0'); };
+  return {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => { if (e.pointerType !== 'touch' || !e.isPrimary || (e.target as Element).closest('input, video, audio, [role=slider]')) return; id = e.pointerId; x = e.clientX; y = e.clientY; on = false; far = 0; },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      if (e.pointerId !== id) return; const el = e.currentTarget, dx = e.clientX - x, dy = Math.abs(e.clientY - y);
+      if (!on) { if (dy > 10 && dy > dx) { id = -1; return; } if (dx < 12) return; on = true; el.setPointerCapture(id); el.style.transition = 'none'; }
+      const was = far; far = Math.max(0, dx - 12); if (far > FAR) far = FAR + (far - FAR) * 0.2; far = Math.min(far, 78); if (was < FAR && far >= FAR) navigator.vibrate?.(10);
+      el.style.translate = `${far}px 0`; el.style.setProperty('--puxo', String(Math.min(1, far / FAR)));
+    },
+    onPointerUp: (e: PointerEvent<HTMLElement>) => { if (e.pointerId !== id) return; const go = on && far >= FAR; back(e.currentTarget); if (go) done(); },
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => { if (e.pointerId === id) back(e.currentTarget); },
+  };
+}

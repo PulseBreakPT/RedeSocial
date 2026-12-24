@@ -57,6 +57,12 @@ export function seedWorld(x: Ctx) {
 }
 
 /** Dá à primeira conta amigos, conversas e avisos, para não começar num sítio vazio. */
+/** Datas de aniversário das pessoas fictícias, também para quem já tinha a demonstração aberta: há sempre uma no primeiro dia. */
+export function party(x: Ctx) {
+  const IN: Record<string, number> = { beatriz: 0, tomas: 2, rui: 9, ines: 24, yara: 41, duarte: 73, kilu: 130, amelia: 205 };
+  for (const [who, days] of Object.entries(IN)) { const u = x.db.users.get(who); if (!u?.demo || u.birth !== '1988-04-12') continue; x.db.users.patch(who, { birth: `1988-${new Date(x.now + days * DAY).toISOString().slice(5, 10)}`, settings: { ...u.settings, aniversario: 'amigos' } });
+    if (!days) for (const [from, text] of [['amelia', 'Parabéns, Bia! O bolo fica por minha conta.'], ['yara', 'Muitos anos de boas traduções.']] as const) { const year = new Date(x.now).getUTCFullYear(); x.db.wishes.put({ id: `${who}:${year}:${from}`, to: who, from, year, text, at: x.now - (from === 'yara' ? 40 : 95) * MIN }); } }
+}
 export function welcome(x: Ctx, me: string) {
   const d = x.db, t = (m: number) => x.now - m * MIN; let n = 0; const id = (p: string) => `${p}ola${++n}${me.slice(-4)}`;
   for (const u of ['ines', 'tomas', 'amelia', 'rui', 'yara', 'duarte', 'beatriz', 'kilu']) for (const [f, g] of [[me, u], [u, me]] as const) for (const k of ['amigo', 'segue'] as const) d.edges.put({ id: edgeId(k, f, g), kind: k, from: f, to: g, at: t(9000) }); for (const u of ['leonor', 'vasco']) d.edges.put({ id: edgeId('pedido', u, me), kind: 'pedido', from: u, to: me, at: t(200) }); d.edges.put({ id: edgeId('segue', me, 'sofia'), kind: 'segue', from: me, to: 'sofia', at: t(8000) });

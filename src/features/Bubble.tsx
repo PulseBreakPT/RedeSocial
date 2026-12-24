@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Ban, Check, CheckCheck, Clock, Copy, CornerUpLeft, EyeOff, Flag, Forward, Info, Languages, Lock, MapPin, Pencil, Phone, PhoneMissed, Pin, SmilePlus, Star, Trash2, TriangleAlert, Video as VideoIcon } from 'lucide-react';
-import { memo, useEffect, useState, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Chat, MediaUse, Message } from '../../core/types';
 import { fire, useDo } from '../api/queries';
 import { useSecretFile, useUnsealed, type Secret, type SecretBody, type SecretFile } from '../lib/e2e';
@@ -17,6 +17,7 @@ import { Dialog } from '../ui/Dialog';
 import { Line, Menu, Stack, Text, type Items } from '../ui/kit';
 import { MapView } from '../ui/Map';
 import { Audio, FileRow, Gallery } from '../ui/media';
+import { swipeRight } from '../ui/motion';
 import { useMediaUrl } from '../ui/media-url';
 import { show } from '../ui/modal';
 import { Rich } from '../ui/Rich';
@@ -26,7 +27,8 @@ import { Poll } from './PostCard';
 import { openReport } from './Report';
 
 const s = stylex.create({
-  line: { display: 'flex', alignItems: 'flex-end', gap: 8, marginTop: 2 }, first: { marginTop: 12 }, mineLine: { flexDirection: 'row-reverse' }, gutter: { width: 30, flexShrink: 0 }, stack: { display: 'grid', justifyItems: 'start', maxWidth: 'min(78%, 520px)' }, mineStack: { justifyItems: 'end' }, who: { paddingInline: 13, fontSize: 12, fontWeight: 650, color: c.muted },
+  hint: { position: 'absolute', left: -44, top: '50%', display: 'grid', placeItems: 'center', width: 34, height: 34, marginTop: -17, borderRadius: '50%', backgroundColor: c.soft, color: c.link, opacity: 'var(--puxo, 0)', scale: 'calc(.5 + var(--puxo, 0) * .5)', pointerEvents: 'none' },
+  line: { position: 'relative', touchAction: 'pan-y pinch-zoom', display: 'flex', alignItems: 'flex-end', gap: 8, marginTop: 2 }, first: { marginTop: 12 }, mineLine: { flexDirection: 'row-reverse' }, gutter: { width: 30, flexShrink: 0 }, stack: { display: 'grid', justifyItems: 'start', maxWidth: 'min(78%, 520px)' }, mineStack: { justifyItems: 'end' }, who: { paddingInline: 13, fontSize: 12, fontWeight: 650, color: c.muted },
   bubble: { position: 'relative', overflow: 'hidden', maxWidth: '100%', borderRadius: 18, backgroundColor: c.hover, color: c.ink, fontSize: 15, lineHeight: 1.42, transitionProperty: 'box-shadow', transitionDuration: '300ms' }, theirs: { borderBottomLeftRadius: 5 }, mine: { backgroundColor: c.solid, color: c.onSolid, borderBottomRightRadius: 5 }, calmMine: { backgroundColor: c.soft, color: c.ink, borderBottomRightRadius: 5 }, bare: { backgroundColor: 'transparent', color: c.ink, borderRadius: 0 }, found: { boxShadow: `0 0 0 3px ${c.link}` }, off: { color: c.muted, backgroundColor: c.inset, fontStyle: 'italic' },
   text: { paddingBlock: 9, paddingInline: 13, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }, sticker: { fontSize: 58, lineHeight: 1.1, paddingBlock: 4 }, phrase: { fontSize: 30, lineHeight: 1.1, fontWeight: 800, letterSpacing: '-.03em', paddingBlock: 6 }, media: { width: { default: 300, [bp.phone]: 250 }, maxWidth: '100%' }, pad: { padding: 12, width: { default: 300, [bp.phone]: 256 }, maxWidth: '100%', display: 'grid', gap: 8 },
   quote: { display: 'block', width: 'calc(100% - 16px)', margin: 8, marginBottom: 0, paddingBlock: 6, paddingInline: 10, borderRadius: 10, borderLeftWidth: 3, borderLeftStyle: 'solid', borderLeftColor: 'currentColor', backgroundColor: 'light-dark(#1f1b1c14, #ffffff1f)', fontSize: 13, textAlign: 'left' }, quoteName: { display: 'block', fontWeight: 700 }, quoteText: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', opacity: 0.85 },
@@ -71,8 +73,10 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
   ];
   const bare = m.kind === 'autocolante' && !m.deleted, look = m.mine ? m.kind === 'sondagem' || m.kind === 'publicacao' || m.media.some((x) => x.kind === 'audio' || x.kind === 'ficheiro') || m.place || un.body?.file ? s.calmMine : s.mine : s.theirs, looks = m.media.filter((x) => x.kind === 'foto' || x.kind === 'video'), files = m.media.filter((x) => x.kind === 'ficheiro' || x.kind === 'audio');
   const Status = STATUS[m.status], tools = !m.deleted && live && <Menu label={t('Reagir')} items={KINDS.map((k) => ({ label: t(REACTION[k][0]), icon: REACTION[k][1], on: my === k, run: () => react(k) }))} trigger={(open, x) => <button type="button" aria-label={t('Reagir')} aria-haspopup="menu" aria-expanded={x} onClick={open} {...stylex.props(s.tool)}><Icon as={SmilePlus} size={17} /></button>} />;
+  const swipe = useMemo(() => swipeRight(() => acts.reply(m, said)), [m, said, acts]), canReply = live && chat.canWrite;
   return (
-    <div data-id={m.id} {...stylex.props(s.line, first && s.first, m.mine && s.mineLine)}>
+    <div data-id={m.id} {...(canReply && swipe)} {...stylex.props(s.line, first && s.first, m.mine && s.mineLine)}>
+      {canReply && <span aria-hidden {...stylex.props(s.hint)}><Icon as={CornerUpLeft} size={18} /></span>}
       {chat.isGroup && !m.mine && <span {...stylex.props(s.gutter)}>{last && <Go to={`/perfil/${m.from.handle}`} aria-label={m.from.name}><Avatar who={m.from} size={30} /></Go>}</span>}
       <div {...stylex.props(s.stack, m.mine && s.mineStack)}>
         {chat.isGroup && !m.mine && first && <span {...stylex.props(s.who)}>{chat.nicks[m.from.id] ?? m.from.name}</span>}

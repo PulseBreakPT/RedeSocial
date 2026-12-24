@@ -1,7 +1,7 @@
 // Demonstração sem servidor: o mesmo motor, a correr aqui, com os dados em IndexedDB e gente inventada a responder.
 import { authCall, createVault, sessionOf, type AuthEnv, type Vault } from '../../core/auth';
 import { react } from '../../core/demo/bots';
-import { ONLINE, seedWorld, welcome } from '../../core/demo/seed';
+import { ONLINE, party, seedWorld, welcome } from '../../core/demo/seed';
 import type { Ctx, Env } from '../../core/ctx';
 import { madeByAi, sniff } from '../../core/files';
 import { call, Fault, type Live, type MediaRow } from '../../core/index';
@@ -37,7 +37,7 @@ export async function demo(): Promise<Backend> {
     dropMedia: (ids) => { for (const i of ids) { memory.delete(i); const u = urls.get(i); if (u) URL.revokeObjectURL(u); urls.delete(i); } void store?.write('ficheiros', ids.map((i) => [i, null])); },
   };
   const ctx = (who = me): Ctx => ({ db, env, me: who, now: Date.now() });
-  if (!db.users.size) { seedWorld(ctx('')); await flush(); }
+  if (!db.users.size) seedWorld(ctx('')); party(ctx('')); await flush();
   bus?.addEventListener('message', (m: MessageEvent<{ rows?: typeof queue; to?: string[]; e?: Live }>) => { const { rows, to, e } = m.data; if (rows) { for (const r of rows) { const t = into(r.table); if (r.row === null) t?.forget(r.id); else t?.load(r.row); } } if (e && to?.includes(me)) tell(e); });
   // Só um separador faz passar o tempo.
   const loop = () => { setInterval(() => tick(ctx('sistema')), 15_000); return new Promise(() => {}); }; if (!testing) { if (navigator.locks) void navigator.locks.request('largo:tempo', loop); else void loop(); }
