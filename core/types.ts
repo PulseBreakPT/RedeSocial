@@ -21,6 +21,7 @@ export interface UserRow {
   photo?: string; cover?: string; tone: number; /** Chão de calçada escolhido para a capa. */ floor?: number; kind: AccountKind; verified: boolean; role: Role; at: number; seen: number; birth: string;
   status: 'ativa' | 'desativada' | 'suspensa'; until?: number; settings: Settings; pinned: string[]; noAds?: number; demo?: boolean;
   place?: { lat: number; lng: number; at: number; label?: string };
+  /** Vou à terra: onde e em que dias. Só os amigos veem. */ trip?: { city: string; from: string; to: string };
   /** Frase curta por cima da cara, só para amigos e só durante um dia. */
   note?: { text: string; at: number };
   /** Etiquetas que a pessoa segue. */ tags?: string[];
@@ -111,8 +112,13 @@ export interface GroupRow {
   askJoin: boolean; askPost: boolean; at: number; roles: { id: string; name: string; tone: number }[]; crowd: number;
 }
 export interface MemberRow { id: string; group: string; user: string; state: 'membro' | 'pedido' | 'convidado' | 'banido'; role: GroupRole; badge?: string; points: number; at: number; by?: string }
-export interface EventRow { id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; group?: string; host: string; audience: 'publico' | 'amigos' | 'grupo'; made: number; tone: number; cancelled?: boolean; reminded?: boolean }
-export interface RsvpRow { id: string; event: string; user: string; state: 'vou' | 'talvez' | 'nao' | 'convidado'; at: number }
+export interface EventRow { id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; group?: string; host: string; audience: 'publico' | 'amigos' | 'grupo' | 'convidados'; made: number; tone: number; cancelled?: boolean; reminded?: boolean;
+  /** Já se avisou de véspera. */ eve?: boolean; /** Dias à escolha, enquanto não há data certa. */ days?: EventDay[]; seats?: number; every?: Every; chat?: string;
+  bring?: { id: string; what: string; /** Quem juntou à lista. */ by: string; /** Quem leva. */ who?: string }[]; photos?: { media: MediaUse; by: string; at: number }[];
+}
+export interface EventDay { id: string; at: number }
+export type Every = 'semana' | 'quinzena' | 'mes'
+export interface RsvpRow { id: string; event: string; user: string; state: 'vou' | 'talvez' | 'nao' | 'convidado' | /** Está cheio: entra quando houver lugar. */ 'espera'; at: number }
 
 export type RoomKind = 'chamada' | 'sala' | 'direto' | 'voz';
 export interface RoomRow { id: string; kind: RoomKind; host: string; title: string; video: boolean; chat?: string; group?: string; audience: 'publico' | 'amigos' | 'grupo' | 'conversa'; at: number; ended?: number; record?: MediaUse; peak: number; hearts: number; gifts: number; /** Chamada aberta por uma ligação de convite. */ link?: string; /** O que se está a ver em conjunto. */ watch?: { post: string; playing: boolean; pos: number; at: number; by: string } }
@@ -126,7 +132,7 @@ export interface NoticeRow {
 }
 export type NoticeKind =
   | 'gosto' | 'comentario' | 'resposta' | 'gostoComentario' | 'mencao' | 'marcado' | 'republicou' | 'citou' | 'coautor' | 'amizade' | 'aceite' | 'seguidor'
-  | 'grupoConvite' | 'grupoPedido' | 'grupoAceite' | 'grupoPublicou' | 'grupoPendente' | 'evento' | 'lembrete' | 'historia' | 'direto' | 'chamada'
+  | 'grupoConvite' | 'grupoPedido' | 'grupoAceite' | 'grupoPublicou' | 'grupoPendente' | 'evento' | 'lembrete' | 'vespera' | 'eventoMudou' | 'vaga' | 'alinhou' | 'podeNosDias' | 'terra' | 'historia' | 'direto' | 'chamada'
   | 'subscricao' | 'gorjeta' | 'compra' | 'encomenda' | 'moderacao' | 'recurso' | 'nota' | 'tutela' | 'memoria' | 'resumo' | 'nivel' | 'publicou' | 'aniversario' | 'parabens' | 'aceno' | 'dueto' | 'somUsado' | 'chamadaMarcada' | 'confianca' | 'memorial' | 'juntou' | 'contagem';
 export interface WishRow { id: string; to: string; from: string; year: number; text: string; at: number }
 export interface Birthday { person: Person; /** MM-DD, sem ano. */ date: string; days: number; wished: boolean }
@@ -163,7 +169,7 @@ export interface Me extends Person {
 }
 export interface Profile extends Person {
   tribute?: { text: string; at: number; by?: Person }; keeper: boolean;
-  birthday?: string;
+  birthday?: string; trip?: UserRow['trip'];
   pronouns?: string; links: { label: string; url: string }[]; cover?: string; since: number; counts: { posts: number; friends: number; followers: number; following: number };
   canMessage: boolean; hidden: boolean; blocked: boolean; muted: boolean; restricted: boolean; favorite: boolean; bell: boolean; highlights: { id: string; name: string; cover?: Story }[]; plan?: { name: string; cents: number; perks: string[]; mine: boolean }; badges: { id: string; name: string; why: string }[]; role: Role;
 }
@@ -197,7 +203,9 @@ export interface Group {
   askJoin: boolean; askPost: boolean; roles: GroupRow['roles']; friends: Person[]; pending: number; canSee: boolean;
 }
 export interface GroupMember { person: Person; role: GroupRole; badge?: string; level: number; points: number; state: MemberRow['state'] }
-export interface EventView { id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; host: Person; group?: { id: string; name: string }; going: number; maybe: number; mine: RsvpRow['state'] | 'nada'; friends: Person[]; tone: number; cancelled: boolean; canEdit: boolean; audience: EventRow['audience'] }
+export interface EventView { id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; host: Person; group?: { id: string; name: string }; going: number; maybe: number; mine: RsvpRow['state'] | 'nada'; friends: Person[]; tone: number; cancelled: boolean; canEdit: boolean; audience: EventRow['audience'];
+  /** Quando deixa de contar como próximo. */ end: number; waiting: number; /** Lugar na lista de espera. */ queue?: number; seats?: number; free?: number; every?: Every; days?: { id: string; at: number; n: number; mine: boolean; best: boolean; who: Person[] }[];
+}
 export interface Room { id: string; kind: RoomKind; title: string; host: Person; video: boolean; at: number; ended: boolean; members: { person: Person; role: RoomMemberRow['role']; peer: string; mic: boolean; cam: boolean; screen: boolean; hand: boolean }[]; watching: number; hearts: number; gifts: number; mine?: RoomMemberRow['role']; lines: { id: string; who: Person; text: string; gift?: number; at: number }[]; chat?: string; group?: string; record?: MediaUse; link?: string; watch?: { post: Post | null; playing: boolean; /** Segundos no momento em que esta vista saiu. */ pos: number; by: Person; at: number } }
 export interface Notice { id: string; kind: NoticeKind; who: Person[]; more: number; at: number; read: boolean; href: string; text?: string; name?: string }
 export interface Listing { id: string; seller: Person; kind: ListingRow['kind']; name: string; about: string; cents: number; photos: string[]; category: string; state?: string; stock: number; place: string; at: number; open: boolean; mine: boolean; slots: { at: number; free: boolean }[]; rating?: { avg: number; n: number }; saved: boolean }

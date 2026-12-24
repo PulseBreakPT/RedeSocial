@@ -1,0 +1,149 @@
+// Encontros: marcar, escolher o dia em conjunto, lugares, quem leva o quê, conversa, álbum, repetição e a ida à terra.
+import { chatIds, sit, system } from './chats';
+import { active, age, allows, as, ban, blocked, canSeeGroup, changed, friendIds, friends, limit, memberOf, need, notify, own, person, rank, read, write, type Ctx } from './ctx';
+import { memberIds } from './groups';
+import { addPoints } from './points';
+import { bool, Fault, id, int, list, obj, one, opt, text, url } from './schema';
+import { mediaIn } from './stories';
+import { clip, DAY, day, fold, HOUR, newId } from './text';
+import type * as T from './types';
+
+const href = (e: T.EventRow) => `/eventos/${e.id}`, answer = (x: Ctx, e: T.EventRow, who = x.me) => x.db.rsvps.get(`${e.id}:${who}`)?.state, isHost = (x: Ctx, e: T.EventRow) => e.host === x.me || (!!e.group && rank(memberOf(x, e.group)) >= 2);
+const crowd = (x: Ctx, e: T.EventRow) => x.db.rsvps.by('event', e.id).map((r) => r.user), IN: T.RsvpRow['state'][] = ['vou', 'talvez', 'espera'];
+/** Sem hora de acabar, um encontro dura três horas. Com o dia por escolher, vale até passar o último dos dias propostos. */
+export const endOf = (e: T.EventRow) => (e.days ? Math.max(...e.days.map((d) => d.at)) + 3 * HOUR : e.until ?? e.at + 3 * HOUR);
+export const seesEvent = (x: Ctx, e: T.EventRow) => e.host === x.me || x.db.rsvps.has(`${e.id}:${x.me}`) || (!blocked(x, x.me, e.host) && active(x, x.db.users.get(e.host)) && (e.group ? !!x.db.groups.get(e.group) && canSeeGroup(x, x.db.groups.get(e.group)!) : e.audience === 'publico' || (e.audience === 'amigos' && friends(x, x.me, e.host))));
+const eventRow = (x: Ctx, eid: string) => { const e = need(x.db.events.get(eid), 'Este evento já não existe.'); if (!seesEvent(x, e)) throw new Fault('Este evento não está disponível.', 'nada'); return e; };
+export function eventView(x: Ctx, e: T.EventRow): T.EventView {
+  const all = x.db.rsvps.by('event', e.id), of = (s: T.RsvpRow['state']) => all.filter((r) => r.state === s), going = of('vou'), g = e.group ? x.db.groups.get(e.group) : undefined, wait = of('espera').sort((a, b) => a.at - b.at), place = wait.findIndex((r) => r.user === x.me) + 1;
+  return {
+    id: e.id, name: e.name, about: e.about, at: e.at, end: endOf(e), place: e.place, host: person(x, e.host), going: going.length, maybe: of('talvez').length, waiting: wait.length, mine: answer(x, e) ?? 'nada', friends: going.filter((r) => friends(x, x.me, r.user)).slice(0, 5).map((r) => person(x, r.user)), tone: e.tone, cancelled: !!e.cancelled, canEdit: isHost(x, e), audience: e.audience,
+    ...(e.until && { until: e.until }), ...(e.url && { url: e.url }), ...(g && { group: { id: g.id, name: g.name } }), ...(e.seats && { seats: e.seats, free: Math.max(0, e.seats - going.length) }), ...(place && { queue: place }), ...(e.every && { every: e.every }), ...(e.days && { days: dayViews(x, e, e.days) }),
+  };
+}
+/** Os dias propostos, com quem pode em cada um. O melhor é o que junta mais gente. */
+function dayViews(x: Ctx, e: T.EventRow, days: T.EventDay[]) {
+  const votes = x.db.votes.by('target', e.id), all = days.map((d) => { const who = votes.filter((v) => v.options.includes(d.id)); return { id: d.id, at: d.at, n: who.length, mine: who.some((v) => v.user === x.me), who: who.slice(0, 4).map((v) => person(x, v.user)) }; }), top = Math.max(...all.map((d) => d.n));
+  return all.map((d) => ({ ...d, best: top > 0 && d.n === top }));
+}
+/** Quem respondeu que vai ou talvez, e quem organiza: são eles que tratam do encontro. */
+const inside = (x: Ctx, e: T.EventRow) => { if (e.cancelled) ban('Este evento foi cancelado.'); if (e.host !== x.me && !IN.includes(answer(x, e) ?? 'nao')) ban('Diz primeiro que vais, ou que talvez vás.'); };
+const album = (x: Ctx, e: T.EventRow) => e.host === x.me || answer(x, e) === 'vou';
+const tell = (x: Ctx, e: T.EventRow, what: string) => { for (const r of x.db.rsvps.by('event', e.id)) if (IN.includes(r.state)) notify(x, r.user, 'eventoMudou', { href: href(e), key: e.id, name: e.name, text: what }); };
+const say = (x: Ctx, e: T.EventRow, ...more: T.Topic[]) => changed(x, [x.me, e.host, ...crowd(x, e), ...(e.group ? memberIds(x, e.group) : [])], 'events', ...more);
+/** Quem está à espera entra pela ordem em que chegou, assim que houver lugar. */
+function fillSeats(x: Ctx, e: T.EventRow) {
+  const all = x.db.rsvps.by('event', e.id); let free = e.seats ? e.seats - all.filter((r) => r.state === 'vou').length : Infinity;
+  for (const r of all.filter((k) => k.state === 'espera').sort((a, b) => a.at - b.at)) { if (free-- <= 0) return; x.db.rsvps.patch(r.id, { state: 'vou' }); if (r.user !== x.me) notify(as(x, 'sistema'), r.user, 'vaga', { href: href(e), key: e.id, name: e.name }); }
+}
+/** O que deixa de contar quando alguém desiste: os dias em que podia e o que ia levar. */
+function letGo(x: Ctx, e: T.EventRow, who: string) { x.db.votes.del(`${e.id}:${who}`); if (e.bring?.some((b) => b.who === who)) x.db.events.patch(e.id, { bring: e.bring.map(({ who: w, ...b }) => (w && w !== who ? { ...b, who: w } : b)) }); }
+export const forgetGuest = (x: Ctx, who: string) => { for (const r of x.db.rsvps.by('user', who)) { const e = x.db.events.get(r.event); x.db.rsvps.del(r.id); if (!e) continue; letGo(x, e, who); if (e.photos?.some((p) => p.by === who)) x.db.events.patch(e.id, { photos: e.photos.filter((p) => p.by !== who) }); if (!e.cancelled && e.at > x.now) fillSeats(x, need(x.db.events.get(e.id))); } };
+
+const EVERY = one('semana', 'quinzena', 'mes'), when = int(0, 9e15), DATE = /^\d{4}-\d{2}-\d{2}$/;
+const EVENT = { name: text(80, 3), about: text(1500), at: when, until: opt(when), place: text(120), url: opt(url), audience: one('publico', 'amigos', 'grupo', 'convidados'), group: opt(id), tone: int(0, 5), /** Vários dias à escolha. */ days: opt(list(when, 8)), /** Zero: sem limite. */ seats: opt(int(0, 5000)), every: opt(EVERY), bring: opt(list(text(60, 1), 20)) };
+
+export const events = {
+  getEvents: read('events', obj({ group: opt(id), when: opt(one('futuros', 'meus', 'passados')) }), (x, i) => x.db.events.all().filter((e) => (!i.group || e.group === i.group) && seesEvent(x, e) && (i.when === 'passados') === endOf(e) < x.now && (i.when !== 'meus' || e.host === x.me || ['vou', 'talvez', 'espera', 'convidado'].includes(answer(x, e) ?? ''))).sort((a, b) => (i.when === 'passados' ? b.at - a.at : a.at - b.at)).slice(0, 200).map((e) => eventView(x, e))),
+  getEvent: read('events', obj({ id }), (x, i) => {
+    const e = eventRow(x, i.id), order = ['vou', 'espera', 'talvez', 'convidado'], see = album(x, e), c = e.chat ? x.db.chats.get(e.chat) : undefined;
+    return {
+      ...eventView(x, e), guests: x.db.rsvps.by('event', e.id).filter((r) => r.state !== 'nao').sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.at - b.at).slice(0, 300).map((r) => ({ person: person(x, r.user), state: r.state })),
+      bring: (e.bring ?? []).map((b) => ({ id: b.id, what: b.what, mine: b.who === x.me, canDrop: b.by === x.me || isHost(x, e), ...(b.who && { who: person(x, b.who) }) })), album: see && !e.days && !e.cancelled && e.at <= x.now, photos: see ? (e.photos ?? []).map((p) => ({ media: p.media, by: person(x, p.by), canDrop: p.by === x.me || isHost(x, e) })) : [], talking: c ? chatIds(x, c).length : 0,
+    };
+  }),
+  saveEvent: write('events', obj({ id: opt(id), ...EVENT }), (x, i) => {
+    const old = i.id ? eventRow(x, i.id) : undefined, { id: _i, days, bring, seats, ...rest } = i; if (old && !isHost(x, old)) ban('Só quem organiza pode mudar o evento.'); if (i.group && !memberOf(x, i.group)) ban('Só membros criam eventos no grupo.'); if (old?.cancelled) ban('Este evento foi cancelado.');
+    const dates = [...new Set(days)].sort((a, b) => a - b), at = dates[0] ?? i.at; if (dates.length === 1) throw new Fault('Propõe pelo menos dois dias, ou marca logo o dia.'); if (i.until && i.until <= at) throw new Fault('O evento tem de acabar depois de começar.'); if ((!old || dates.length) && at < x.now) throw new Fault('Escolhe uma data no futuro.'); if (dates.length && i.every) throw new Fault('Escolhe primeiro o dia. Depois podes pôr o evento a repetir-se.'); limit(x, 'evento', 10, HOUR);
+    const moved = !old || old.at !== at || !!dates.length, eid = old?.id ?? newId('e');
+    const e = x.db.events.put({ ...(old && { chat: old.chat, photos: old.photos, bring: old.bring, ...(!moved && { reminded: old.reminded, eve: old.eve }) }), ...rest, id: eid, at, host: old?.host ?? x.me, made: old?.made ?? x.now, audience: i.group ? 'grupo' : i.audience === 'grupo' ? 'amigos' : i.audience, ...(seats && { seats }), ...(dates.length && { until: undefined, days: dates.map((d) => old?.days?.find((k) => k.at === d) ?? { id: newId('d'), at: d }) }), ...(!old && bring?.length && { bring: [...new Set(bring)].map((what) => ({ id: newId('b'), what, by: x.me })) }) } as T.EventRow);
+    if (!old) { x.db.rsvps.put({ id: `${e.id}:${x.me}`, event: e.id, user: x.me, state: 'vou', at: x.now }); if (e.days) x.db.votes.put({ id: `${e.id}:${x.me}`, target: e.id, user: x.me, options: e.days.map((d) => d.id), at: x.now }); }
+    else { if (old.days) for (const v of x.db.votes.by('target', e.id)) { const left = v.options.filter((o) => e.days?.some((d) => d.id === o)); if (left.length) x.db.votes.patch(v.id, { options: left }); else x.db.votes.del(v.id); } fillSeats(x, e); if (moved || old.place !== e.place || old.name !== e.name || old.url !== e.url) tell(x, e, moved ? 'Mudou de data.' : 'O evento foi alterado.'); }
+    say(x, e, 'posts'); return { id: e.id };
+  }),
+  cancelEvent: write('events', obj({ id }), (x, i) => { const e = eventRow(x, i.id); if (!isHost(x, e)) ban('Só quem organiza pode cancelar.'); x.db.events.patch(e.id, { cancelled: true }); for (const r of x.db.rsvps.by('event', e.id)) if (r.state !== 'nao') notify(x, r.user, 'eventoMudou', { href: href(e), key: e.id, name: e.name, text: 'O evento foi cancelado.' }); say(x, e, 'posts'); }),
+  rsvp: write('events', obj({ id, state: one('vou', 'talvez', 'nao') }), (x, i) => {
+    const e = eventRow(x, i.id), had = answer(x, e); if (e.cancelled) ban('Este evento foi cancelado.'); if (endOf(e) < x.now) ban('Este evento já passou.'); if (e.days && i.state === 'vou') ban('Escolhe primeiro os dias em que podes.');
+    if (i.state === 'vou' && had === 'vou') return { state: had };
+    const full = i.state === 'vou' && !!e.seats && x.db.rsvps.by('event', e.id).filter((r) => r.state === 'vou').length >= e.seats, state = full ? 'espera' as const : i.state;
+    x.db.rsvps.put({ id: `${e.id}:${x.me}`, event: e.id, user: x.me, state, at: had === state ? need(x.db.rsvps.get(`${e.id}:${x.me}`)).at : x.now });
+    if (state === 'nao') letGo(x, e, x.me); if (had === 'vou') fillSeats(x, e); if (e.group && state === 'vou') addPoints(x, e.group, x.me, 1); if (state === 'vou') notify(x, e.host, 'alinhou', { href: href(e), key: e.id, name: e.name });
+    say(x, e, 'posts'); return { state };
+  }),
+  inviteToEvent: write('events', obj({ id, who: list(id, 100, 1) }), (x, i) => {
+    const e = eventRow(x, i.id); if (e.audience === 'convidados' && !isHost(x, e)) ban('Neste evento, só quem organiza convida.'); if (e.cancelled) ban('Este evento foi cancelado.'); limit(x, 'convite', 60, HOUR); let n = 0;
+    for (const w of i.who) { const u = x.db.users.get(w); if (!u || x.db.rsvps.has(`${e.id}:${w}`) || blocked(x, x.me, w) || !allows(x, w, u.settings.convites) || (e.group && !memberOf(x, e.group, w) && x.db.groups.get(e.group)?.privacy !== 'publico')) continue; n++; x.db.rsvps.put({ id: `${e.id}:${w}`, event: e.id, user: w, state: 'convidado', at: x.now }); notify(x, w, 'evento', { href: href(e), key: e.id, name: e.name }); }
+    say(x, e); return { n };
+  }),
+  voteDays: write('events', obj({ id, days: list(id, 8) }), (x, i) => {
+    const e = eventRow(x, i.id), key = `${e.id}:${x.me}`, days = e.days; if (e.cancelled) ban('Este evento foi cancelado.'); if (!days) return ban('O dia deste evento já está escolhido.'); const ok = i.days.filter((d) => days.some((k) => k.id === d)), had = answer(x, e);
+    if (ok.length) x.db.votes.put({ id: key, target: e.id, user: x.me, options: ok, at: x.now }); else x.db.votes.del(key);
+    if (ok.length && !IN.includes(had ?? 'nao')) { x.db.rsvps.put({ id: key, event: e.id, user: x.me, state: 'talvez', at: x.now }); notify(x, e.host, 'podeNosDias', { href: href(e), key: e.id, name: e.name }); }
+    say(x, e, 'posts');
+  }),
+  /** Quem organiza fecha a data. Quem podia nesse dia fica logo na lista, sem ter de responder outra vez. */
+  pickDay: write('events', obj({ id, day: id }), (x, i) => {
+    const e = eventRow(x, i.id); if (!isHost(x, e)) ban('Só quem organiza escolhe o dia.'); const d = need(e.days?.find((k) => k.id === i.day), 'Esse dia já não está na lista.'); if (d.at < x.now) throw new Fault('Esse dia já passou. Escolhe outro.');
+    x.db.events.patch(e.id, { at: d.at, days: undefined, until: undefined, reminded: false, eve: false }); const now = need(x.db.events.get(e.id));
+    for (const v of x.db.votes.by('target', e.id)) { if (v.options.includes(d.id) && !['nao', 'vou'].includes(x.db.rsvps.get(v.id)?.state ?? '')) x.db.rsvps.put({ id: v.id, event: e.id, user: v.user, state: 'espera', at: v.at }); x.db.votes.del(v.id); }
+    fillSeats(x, now); tell(x, now, 'O dia está escolhido.'); say(x, now, 'posts');
+  }),
+  /** Juntar uma coisa à lista, ficar com ela, largá-la ou tirá-la de lá. */
+  bring: write('events', obj({ id, what: opt(text(60, 1)), item: opt(id), on: opt(bool), drop: opt(bool) }), (x, i) => {
+    const e = eventRow(x, i.id), all = e.bring ?? []; inside(x, e); limit(x, 'levar', 40); let next: NonNullable<T.EventRow['bring']>;
+    if (i.what) { if (all.length >= 40) throw new Fault('A lista já tem 40 coisas.', 'limite'); if (all.some((b) => fold(b.what) === fold(i.what!))) throw new Fault('Isso já está na lista.'); next = [...all, { id: newId('b'), what: i.what, by: x.me, ...(i.on && { who: x.me }) }]; }
+    else {
+      const b = need(all.find((k) => k.id === i.item), 'Isso já saiu da lista.');
+      if (i.drop) { if (b.by !== x.me && !isHost(x, e)) ban('Só quem juntou, ou quem organiza, pode retirar isto.'); next = all.filter((k) => k !== b); }
+      else { if (b.who && b.who !== x.me) ban(`${x.db.users.get(b.who)?.name ?? 'Alguém'} já leva isto.`); const { who: _w, ...free } = b; next = all.map((k) => (k === b ? { ...free, ...(i.on && { who: x.me }) } : k)); }
+    }
+    x.db.events.patch(e.id, { bring: next }); say(x, e);
+  }),
+  /** A conversa nasce quando alguém a abre, com quem organiza. Os outros entram se quiserem. */
+  eventChat: write('chats', obj({ id }), (x, i) => {
+    const e = eventRow(x, i.id); inside(x, e); let c = e.chat ? x.db.chats.get(e.chat) : undefined;
+    if (!c) { c = x.db.chats.put({ id: newId('ch'), kind: 'conversa', name: clip(e.name, 60), tone: e.tone, owner: e.host, admins: [], at: x.now, last: x.now, pinned: [], vanish: 0 }); sit(x, c.id, e.host); if (e.host !== x.me) sit(x, c.id, x.me); system(x, c, 'abriu a conversa do encontro'); x.db.events.patch(e.id, { chat: c.id }); }
+    else if (!chatIds(x, c).includes(x.me)) { sit(x, c.id, x.me); system(x, c, 'entrou na conversa'); }
+    changed(x, chatIds(x, c), 'chats'); say(x, e); return { id: c.id };
+  }),
+  addEventPhotos: write('events', obj({ id, media: list(mediaIn, 10, 1) }), (x, i) => {
+    const e = eventRow(x, i.id), all = e.photos ?? []; if (!album(x, e)) ban('O álbum é de quem foi.'); if (e.cancelled || e.days || e.at > x.now) ban('O álbum abre quando o encontro começar.'); limit(x, 'album', 30, HOUR); own(x, i.media.map((m) => m.id)); if (i.media.some((m) => m.kind !== 'foto' && m.kind !== 'video')) throw new Fault('No álbum entram fotografias e vídeos.'); if (all.length + i.media.length > 300) throw new Fault('O álbum já tem 300 fotografias.', 'limite');
+    x.db.events.patch(e.id, { photos: [...all, ...i.media.filter((m) => !all.some((p) => p.media.id === m.id)).map((m) => ({ media: m as T.MediaUse, by: x.me, at: x.now }))] }); tell(x, e, 'Há fotografias novas no álbum.'); say(x, e);
+  }),
+  dropEventPhoto: write('events', obj({ id, media: id }), (x, i) => { const e = eventRow(x, i.id), p = need(e.photos?.find((k) => k.media.id === i.media), 'Essa fotografia já não está no álbum.'); if (p.by !== x.me && !isHost(x, e)) ban('Esta fotografia não é tua.'); x.db.events.patch(e.id, { photos: e.photos!.filter((k) => k !== p) }); x.db.media.del(p.media.id); x.env.dropMedia([p.media.id]); say(x, e); }),
+  /** O tempo que se espera à hora do encontro. Nada, se ainda faltar muito ou se não se souber onde é. */
+  getEventSky: read('events', obj({ id }), async (x, i) => {
+    const e = eventRow(x, i.id), city = x.db.users.get(e.host)?.city ?? ''; if (e.days || e.cancelled || (e.url && !e.place) || e.at < x.now || e.at > x.now + 9 * DAY || !x.env.weather || (!city && !e.place)) return null; limit(x, 'tempo', 60, HOUR / 6);
+    const w = await x.env.weather(city, x.now, { at: e.at, place: e.place }); return w && !w.lost && w.hour ? { ...w.hour, city: w.city, by: w.by } : null;
+  }),
+  setTrip: write('people', obj({ city: opt(text(60, 2)), from: opt(text(10, 10)), to: opt(text(10, 10)) }), (x, i) => {
+    const me = need(x.db.users.get(x.me)), all = friendIds(x, x.me); if (!i.city) { x.db.users.patch(x.me, { trip: undefined }); changed(x, [x.me, ...all], 'people', 'me'); return; }
+    if (age(me.birth, x.now) < 16) ban('Esta opção só fica disponível a partir dos 16 anos.'); if (!i.from || !i.to || !DATE.test(i.from) || !DATE.test(i.to) || i.to < i.from) throw new Fault('O regresso tem de ser no dia da chegada ou depois.'); if (i.to < day(x.now)) throw new Fault('Essas datas já passaram.'); if (Date.parse(i.from) > x.now + 366 * DAY) throw new Fault('Só dá para dizer até um ano antes.');
+    limit(x, 'ida', 10, HOUR); const { from, to } = i, key = fold(i.city).trim(), again = !!me.trip && fold(me.trip.city).trim() === key; x.db.users.patch(x.me, { trip: { city: i.city, from, to } });
+    // Só interessa a quem lá vive ou a quem lá estará nos mesmos dias. Mudar as datas não volta a avisar.
+    if (!again) for (const f of all) { const t = x.db.users.get(f)?.trip; if (fold(x.db.users.get(f)?.city ?? '').trim() === key || (t && fold(t.city).trim() === key && t.from <= to && t.to >= from)) notify(x, f, 'terra', { href: `/perfil/${me.handle}`, key: x.me, name: i.city }); }
+    changed(x, [x.me, ...all], 'people', 'me');
+  }),
+};
+/** Quem dos meus amigos vai estar numa terra, com as datas. Só os amigos o sabem: dizer que se viaja é dizer que a casa fica vazia. */
+export const tripOf = (x: Ctx, u: T.UserRow | undefined) => (u?.trip && u.trip.to >= day(x.now) && (u.id === x.me || (active(x, u) && !u.memorial && friends(x, x.me, u.id) && !blocked(x, x.me, u.id))) ? u.trip : undefined);
+export const tripsTo = (x: Ctx, key: string) => friendIds(x, x.me).flatMap((f) => { const t = tripOf(x, x.db.users.get(f)); return t && fold(t.city).trim() === key ? [{ person: person(x, f), from: t.from, to: t.to }] : []; }).sort((a, b) => a.from.localeCompare(b.from));
+
+// ---------- o que acontece sozinho ----------
+export function remindEvents(x: Ctx) {
+  for (const e of x.db.events.all()) {
+    if (e.cancelled || e.days || e.at < x.now) continue; const soon = e.at < x.now + HOUR, eve = !soon && !e.eve && e.at < x.now + DAY && x.now - e.made > 6 * HOUR && new Date(e.at).getDate() !== new Date(x.now).getDate(); if (soon ? e.reminded : !eve) continue;
+    x.db.events.patch(e.id, soon ? { reminded: true } : { eve: true }); for (const r of x.db.rsvps.by('event', e.id)) if (r.state === 'vou' || r.state === 'talvez') notify(as(x, r.user), r.user, soon ? 'lembrete' : 'vespera', { href: href(e), key: e.id, name: clip(e.name, 40) });
+  }
+}
+function later(at: number, every: T.Every) { const d = new Date(at), n = d.getDate(); if (every === 'mes') { d.setMonth(d.getMonth() + 1, 1); d.setDate(Math.min(n, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); } else d.setDate(n + (every === 'semana' ? 7 : 14)); return +d; }
+/** O encontro que se repete: o seguinte só nasce quando o anterior acaba, com a lista por preencher e quem costuma ir já convidado. */
+export function repeatEvents(x: Ctx) {
+  for (const e of x.db.events.all()) {
+    if (!e.every || e.cancelled || endOf(e) > x.now) continue; let at = later(e.at, e.every); while (at < x.now) at = later(at, e.every);
+    const { reminded: _r, eve: _e, photos: _p, bring, ...same } = e, next = x.db.events.put({ ...same, id: newId('e'), at, made: x.now, ...(e.until && { until: at + (e.until - e.at) }), ...(bring && { bring: bring.map(({ who: _w, ...b }) => b) }) }), h = as(x, e.host);
+    x.db.events.patch(e.id, { every: undefined }); x.db.rsvps.put({ id: `${next.id}:${e.host}`, event: next.id, user: e.host, state: 'vou', at: x.now });
+    for (const r of x.db.rsvps.by('event', e.id)) if (r.user !== e.host && IN.includes(r.state)) { x.db.rsvps.put({ id: `${next.id}:${r.user}`, event: next.id, user: r.user, state: 'convidado', at: x.now }); notify(h, r.user, 'evento', { href: href(next), key: next.id, name: next.name, text: 'Outra vez, na próxima data.' }); }
+    say(h, next);
+  }
+}

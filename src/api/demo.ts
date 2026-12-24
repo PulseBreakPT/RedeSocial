@@ -36,7 +36,7 @@ export async function demo(): Promise<Backend> {
     online: (u) => ONLINE.has(u) || u === me, testMoney: true, limits: false, push: () => {}, after: (ms, fn) => { if (!testing) setTimeout(fn, ms); },
     emit: (to, e) => { if (to.includes(me)) tell(e); bus?.postMessage({ to, e }); },
     closeAccount: (u) => { purge(vault, u); },
-    ...(!testing && { weather: async (city, now) => (sky ??= (await import('../../core/weather')).forecaster({ keep: { get: () => keep.get(SKY), set: (v) => keep.set(SKY, v) } }))(city, now) }),
+    ...(!testing && { weather: async (city, now, on) => (sky ??= (await import('../../core/weather')).forecaster({ keep: { get: () => keep.get(SKY), set: (v) => keep.set(SKY, v) } }))(city, now, on) }),
     dropMedia: (ids) => { for (const i of ids) { memory.delete(i); const u = urls.get(i); if (u) URL.revokeObjectURL(u); urls.delete(i); } void store?.write('ficheiros', ids.map((i) => [i, null])); },
   };
   const ctx = (who = me): Ctx => ({ db, env, me: who, now: Date.now() });

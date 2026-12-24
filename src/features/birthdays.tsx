@@ -1,6 +1,6 @@
 // Aniversários: cartão do dia, próximos da coluna da direita e mural de parabéns.
 import * as stylex from '@stylexjs/stylex';
-import { Cake, Trash2 } from 'lucide-react';
+import { Cake, PartyPopper, Trash2 } from 'lucide-react';
 import type { Birthday } from '../../core/types';
 import { fire, useDo, useGet, useMe } from '../api/queries';
 import { locale, t } from '../lib/i18n';
@@ -9,6 +9,7 @@ import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Go, GoButton, Heading, Icon, IconButton } from '../ui/controls';
 import { Line, Pad, Row, Stack, Text } from '../ui/kit';
+import { openPlan } from './gather';
 
 const s = stylex.create({
   // Contorno que dá três voltas e para.
@@ -32,7 +33,9 @@ export function BirthdayToday() {
     {list.map((b) => <Card key={b.person.id} label={t('Aniversário de {name}', { name: b.person.name })} style={s.day}><Go to={`/perfil/${b.person.handle}`} aria-label={t('Perfil de {name}', { name: b.person.name })}><Avatar who={b.person} size={44} /></Go><div {...stylex.props(s.words)}><Text kind="strong">{t('{name} faz anos hoje', { name: b.person.name })}</Text><Line gap={6}><Icon as={Cake} size={15} /><Text kind="muted">{dateName(b.date)}</Text></Line></div><WishButton b={b} /></Card>)}
   </>;
 }
-export function BirthdayRow({ b }: { b: Birthday }) { return <Row lead={<Avatar who={b.person} size={46} />} title={b.person.name} sub={`${dateName(b.date)} · ${inDays(b.days)}`} to={`/perfil/${b.person.handle}`}>{b.days === 0 ? <WishButton b={b} small /> : undefined}</Row>; }
+export function BirthdayRow({ b }: { b: Birthday }) { return <Row lead={<Avatar who={b.person} size={46} />} title={b.person.name} sub={`${dateName(b.date)} · ${inDays(b.days)}`} to={`/perfil/${b.person.handle}`}>{b.days === 0 ? <WishButton b={b} small /> : b.days <= 60 ? <IconButton label={t('Combinar os anos de {name}', { name: b.person.name })} icon={PartyPopper} onClick={() => openParty(b)} /> : undefined}</Row>; }
+/** Só entre quem se convidar: assim também serve para uma surpresa. */
+const openParty = (b: Birthday) => { const d = new Date(); d.setDate(d.getDate() + b.days); openPlan({ what: t('Anos de {name}', { name: firstName(b.person.name) }), date: +d, who: [] }); };
 
 export function Wall({ who, name }: { who: string; name?: string }) {
   const { data } = useGet('getWall', { who }); if (!data || (!data.wishes.length && (!data.open || !name))) return null;

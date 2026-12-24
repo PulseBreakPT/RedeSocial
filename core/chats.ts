@@ -48,7 +48,7 @@ export function chatView(x: Ctx, c: T.ChatRow, s: T.ChatMemberRow): T.Chat {
     pins: c.pinned.map((p) => x.db.messages.get(p)).filter((m): m is T.MessageRow => !!m && !m.deleted).map((m) => ({ id: m.id, text: gist(m) })), nicks: Object.fromEntries(seats.filter((k) => k.nick && k.user === x.me).map((k) => [k.user, k.nick!])), ...(c.about && { about: c.about }), ...(c.group && { group: c.group }), ...(c.photo && { photo: c.photo }), ...(last && { last: messageView(x, c, last, seats) }), ...(ty && ty.who !== x.me && ty.at > x.now - 6000 && { typing: person(x, ty.who) }), ...(c.invite && isAdmin(x, c) && { invite: c.invite }), ...(room && { room: room.id }), ...(c.secret && { keys: Object.fromEntries(seats.filter((k) => k.keys).map((k) => [k.user, k.keys!])) }),
   };
 }
-const sit = (x: Ctx, chat: string, who: string, state: T.ChatMemberRow['state'] = 'ativa') => x.db.chatMembers.put({ id: mid(chat, who), chat, user: who, state, at: x.now, read: who === x.me ? x.now : 0, got: 0 });
+export const sit = (x: Ctx, chat: string, who: string, state: T.ChatMemberRow['state'] = 'ativa') => x.db.chatMembers.put({ id: mid(chat, who), chat, user: who, state, at: x.now, read: who === x.me ? x.now : 0, got: 0 });
 export const system = (x: Ctx, c: T.ChatRow, t: string) => { const at = Math.max(x.now, (x.db.chats.get(c.id)?.last ?? 0) + 1); x.db.messages.put({ id: newId('m'), chat: c.id, from: x.me, at, kind: 'sistema', text: t, media: [], opened: [], hiddenFor: [], starred: [] }); x.db.chats.patch(c.id, { last: at }); };
 
 export function openPrivate(x: Ctx, who: string, secret = false): T.ChatRow {

@@ -7,14 +7,15 @@ import { locale, t } from '../lib/i18n';
 import { setPrefs } from '../lib/prefs';
 import { deckTheme } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
-import { Button, Icon } from '../ui/controls';
+import { Button, Heading, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { floor } from '../ui/floor';
-import { Text } from '../ui/kit';
+import { Row, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
 import { CityField } from './CityField';
+import { openPlan } from './gather';
 import { degrees, skyIcon, skyName, useWeather } from './Weather';
 
 const s = stylex.create({
@@ -44,6 +45,9 @@ export function advice({ feels, sky, night, wind, slots }: Pick<Weather, 'feels'
 const clock = (at: number) => new Date(at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }), number = (n: number) => n.toLocaleString(locale);
 const Out = ({ to, children }: { to: string; children: string }) => <a href={to} target="_blank" rel="noopener noreferrer" {...stylex.props(s.link)}>{children}</a>;
 
+/** Os próximos dias, com o que está bom para se combinar alguma coisa na rua. */
+const Next = ({ days }: { days: Weather['days'] }) => { const best = days.filter((d) => d.good).sort((a, b) => Math.abs(a.high - 23) - Math.abs(b.high - 23))[0]; return <section aria-label={t('Próximos dias')}><Heading small>{t('Próximos dias')}</Heading><ul>{days.map((d, i) => <Row key={d.at} flat lead={<Icon as={skyIcon(d.sky, false)} size={26} />} title={i || new Date(d.at).getDate() !== new Date().getDate() ? new Date(d.at).toLocaleDateString(locale, { weekday: 'long', day: 'numeric' }) : t('Hoje')} sub={[`${degrees(d.low)} ${t('a')} ${degrees(d.high)}`, d.rain >= 0.5 ? `${number(d.rain)} mm` : skyName(d.sky)].join(' · ')}>{d === best && <Button small onClick={() => openPlan({ what: 'Passeio', date: d.at })}>{t('Bom para combinar')}</Button>}</Row>)}</ul></section>; };
+
 function Now({ w }: { w: Weather }) {
   const Big = skyIcon(w.sky, w.night), facts = [[Thermometer, t('Próximas 24 horas'), `${degrees(w.low)} ${t('a')} ${degrees(w.high)}`], [Wind, t('Vento'), `${w.wind} km/h`], [Droplets, t('Humidade'), `${w.humidity}%`]] as const;
   return <>
@@ -51,6 +55,7 @@ function Now({ w }: { w: Weather }) {
     <p {...stylex.props(s.say)}>{t(advice(w))}</p>
     <ol aria-label={t('Próximas horas')} tabIndex={0} {...stylex.props(s.hours)}>{w.slots.map((h, i) => <li key={h.at} {...stylex.props(s.hour)}><span>{i ? `${new Date(h.at).getHours()}h` : t('Agora')}</span><span role="img" aria-label={skyName(h.sky)}><Icon as={skyIcon(h.sky, h.night)} size={24} style={s.icons} /></span><strong {...stylex.props(s.hourTemp)}>{degrees(h.temp)}</strong>{h.rain >= 0.1 && <span {...stylex.props(s.wet)}>{number(h.rain)} mm</span>}</li>)}</ol>
     <dl {...stylex.props(s.facts)}>{facts.map(([As, name, value]) => <div key={name} {...stylex.props(s.fact)}><Icon as={As} size={18} /><dd {...stylex.props(s.big)}>{value}</dd><dt>{name}</dt></div>)}</dl>
+    {w.days.length > 1 && <Next days={w.days} />}
     <p {...stylex.props(s.source)}>{t('Previsão recebida às {at}, de', { at: clock(w.at) })} {w.by === 'MET Norway' ? <Out to="https://www.met.no/en">MET Norway</Out> : <Out to="https://open-meteo.com/">Open-Meteo</Out>} (<Out to="https://creativecommons.org/licenses/by/4.0/deed.pt">CC BY 4.0</Out>). {t('Terras:')} <Out to="https://www.geonames.org/">GeoNames</Out>. {t('Usamos a terra que escreveste no perfil, nunca o sítio onde estás.')}</p>
   </>;
 }

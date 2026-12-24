@@ -9,7 +9,9 @@ import { Menu } from '../ui/kit';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { EventCard } from './PostCard';
 import { CityField } from './CityField';
-import { PersonCard, Rail } from './people';
+import { between, openPlan } from './gather';
+import { MyTrip } from './Trip';
+import { PersonCard, PersonRow, Rail } from './people';
 import { Feed } from './PostList';
 import { TownWeather } from './Weather';
 
@@ -29,8 +31,9 @@ export function Town() {
   const places = data.places.filter((p) => p !== data.city);
   return <>
     <Card label={data.city} style={s.part}>
-      <div {...stylex.props(s.pad)}><Heading action={places.length > 0 && <Menu label={t('Ver outra terra')} icon={MapPin} items={places.map((p) => ({ label: p, run: () => set(p) }))} />}>{data.city}</Heading><TownWeather city={data.city} />{!data.people.length && <p>{t('Ainda não há mais ninguém daqui. Convida quem conheces.')}</p>}</div>
+      <div {...stylex.props(s.pad)}><Heading action={places.length > 0 && <Menu label={t('Ver outra terra')} icon={MapPin} items={places.map((p) => ({ label: p, run: () => set(p) }))} />}>{data.city}</Heading><TownWeather city={data.city} />{!data.people.length && <p>{t('Ainda não há mais ninguém daqui. Convida quem conheces.')}</p>}<div><MyTrip trip={data.trip} city={data.home ? undefined : data.city} /></div></div>
       {data.people.length > 0 && <Rail>{data.people.map((p) => <PersonCard key={p.id} who={p} rail />)}</Rail>}
+      {data.trips.length > 0 && <div {...stylex.props(s.pad)}><Heading small>{t('Amigos que vão cá estar')}</Heading><ul>{data.trips.map((k) => <PersonRow key={k.person.id} who={k.person} why={between(k.from, k.to)}><Button small onClick={() => openPlan({ who: [k.person], date: +new Date(`${k.from}T17:00`) })}>{t('Combinar')}</Button></PersonRow>)}</ul></div>}
       {data.events.length > 0 && <div {...stylex.props(s.pad)}><Heading small>{t('Encontros')}</Heading>{data.events.map((e) => <EventCard key={e.id} event={e} />)}</div>}
     </Card>
     <Feed key={data.city} scope={`perto:${data.city}`} />

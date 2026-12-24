@@ -1,9 +1,9 @@
-import { active, allows, as, ban, blocked, canSeeGroup, changed, friendIds, friends, limit, memberOf, need, notify, own, person, rank, read, write, type Ctx } from './ctx';
+import { allows, ban, blocked, canSeeGroup, changed, friendIds, limit, memberOf, need, notify, own, person, rank, read, write, type Ctx } from './ctx';
 import { eraseChat } from './chats';
 import { erasePost } from './people';
-import { addPoints, levelOf } from './points';
-import { bool, Fault, id, int, list, none, obj, one, opt, text, url } from './schema';
-import { clip, DAY, fold, newId } from './text';
+import { levelOf } from './points';
+import { bool, Fault, id, int, list, none, obj, one, opt, text } from './schema';
+import { DAY, fold, newId } from './text';
 import type * as T from './types';
 
 const groupRow = (x: Ctx, gid: string) => { const g = need(x.db.groups.get(gid), 'Este grupo já não existe.'), m = x.db.members.get(`${gid}:${x.me}`); if (m?.state === 'banido' || (g.privacy === 'secreto' && !canSeeGroup(x, g) && m?.state !== 'convidado')) throw new Fault('Este grupo não está disponível.', 'nada'); return g; };
@@ -20,15 +20,7 @@ export function groupView(x: Ctx, g: T.GroupRow): T.Group {
 }
 function enter(x: Ctx, g: T.GroupRow, who: string, role: T.GroupRole = 'membro') { const old = x.db.members.get(`${g.id}:${who}`); x.db.members.put({ id: `${g.id}:${who}`, group: g.id, user: who, state: 'membro', role, points: old?.points ?? 0, at: x.now }); }
 
-export function eventView(x: Ctx, e: T.EventRow): T.EventView {
-  const all = x.db.rsvps.by('event', e.id), g = e.group ? x.db.groups.get(e.group) : undefined;
-  return { id: e.id, name: e.name, about: e.about, at: e.at, place: e.place, host: person(x, e.host), going: all.filter((r) => r.state === 'vou').length, maybe: all.filter((r) => r.state === 'talvez').length, mine: x.db.rsvps.get(`${e.id}:${x.me}`)?.state ?? 'nada', friends: all.filter((r) => r.state === 'vou' && friends(x, x.me, r.user)).slice(0, 5).map((r) => person(x, r.user)), tone: e.tone, cancelled: !!e.cancelled, canEdit: e.host === x.me || (!!e.group && rank(memberOf(x, e.group)) >= 2), audience: e.audience, ...(e.until && { until: e.until }), ...(e.url && { url: e.url }), ...(g && { group: { id: g.id, name: g.name } }) };
-}
-export const seesEvent = (x: Ctx, e: T.EventRow) => e.host === x.me || x.db.rsvps.has(`${e.id}:${x.me}`) || (!blocked(x, x.me, e.host) && active(x, x.db.users.get(e.host)) && (e.group ? !!x.db.groups.get(e.group) && canSeeGroup(x, x.db.groups.get(e.group)!) : e.audience === 'publico' || friends(x, x.me, e.host)));
-const eventRow = (x: Ctx, eid: string) => { const e = need(x.db.events.get(eid), 'Este evento já não existe.'); if (!seesEvent(x, e)) throw new Fault('Este evento não está disponível.', 'nada'); return e; };
-
 const GROUP = { name: text(60, 3), about: text(500), topic: text(30), privacy: one('publico', 'privado', 'secreto'), rules: list(text(200, 1), 12), askJoin: bool, askPost: bool, tone: int(0, 5), floor: opt(int(0, 5)), photo: opt(text(200)), cover: opt(text(200)) };
-const EVENT = { name: text(80, 3), about: text(1500), at: int(0, 9e15), until: opt(int(0, 9e15)), place: text(120), url: opt(url), audience: one('publico', 'amigos', 'grupo'), group: opt(id), tone: int(0, 5) };
 
 export const groups = {
   getGroups: read('groups', none, (x) => x.db.groups.all().filter((g) => { const m = x.db.members.get(`${g.id}:${x.me}`); return m?.state !== 'banido' && (g.privacy !== 'secreto' || !!m); }).map((g) => groupView(x, g)).sort((a, b) => Number(b.joined) - Number(a.joined) || b.friends.length - a.friends.length || b.members - a.members).slice(0, 300)),
@@ -59,15 +51,4 @@ export const groups = {
   deleteChannel: write('chats', obj({ id }), (x, i) => { const c = need(x.db.chats.get(i.id)), { g } = lead(x, need(c.group), 2); eraseChat(x, c.id); changed(x, memberIds(x, g.id), 'chats', 'groups'); }),
 
   // ---------- eventos ----------
-  getEvents: read('events', obj({ group: opt(id), when: opt(one('futuros', 'meus', 'passados')) }), (x, i) => x.db.events.all().filter((e) => (!i.group || e.group === i.group) && seesEvent(x, e) && (i.when === 'passados' ? (e.until ?? e.at + 36e5 * 3) < x.now : (e.until ?? e.at + 36e5 * 3) >= x.now) && (i.when !== 'meus' || e.host === x.me || ['vou', 'talvez', 'convidado'].includes(x.db.rsvps.get(`${e.id}:${x.me}`)?.state ?? ''))).sort((a, b) => (i.when === 'passados' ? b.at - a.at : a.at - b.at)).slice(0, 200).map((e) => eventView(x, e))),
-  getEvent: read('events', obj({ id }), (x, i) => { const e = eventRow(x, i.id); return { ...eventView(x, e), guests: x.db.rsvps.by('event', e.id).filter((r) => r.state !== 'nao').sort((a, b) => ['vou', 'talvez', 'convidado'].indexOf(a.state) - ['vou', 'talvez', 'convidado'].indexOf(b.state)).slice(0, 300).map((r) => ({ person: person(x, r.user), state: r.state })) }; }),
-  saveEvent: write('events', obj({ id: opt(id), ...EVENT }), (x, i) => {
-    const old = i.id ? eventRow(x, i.id) : undefined; if (old && !eventView(x, old).canEdit) ban('Só quem organiza pode mudar o evento.'); if (i.until && i.until <= i.at) throw new Fault('O evento tem de acabar depois de começar.'); if (!old && i.at < x.now) throw new Fault('Escolhe uma data no futuro.'); if (i.group && !memberOf(x, i.group)) ban('Só membros criam eventos no grupo.'); limit(x, 'evento', 10, 36e5);
-    const { id: _i, ...rest } = i, e = x.db.events.put({ ...rest, id: old?.id ?? newId('e'), host: old?.host ?? x.me, made: old?.made ?? x.now, audience: i.group ? 'grupo' : i.audience } as T.EventRow); if (!old) x.db.rsvps.put({ id: `${e.id}:${x.me}`, event: e.id, user: x.me, state: 'vou', at: x.now }); else for (const r of x.db.rsvps.by('event', e.id)) if (r.state === 'vou' || r.state === 'talvez') notify(x, r.user, 'evento', { href: `/eventos/${e.id}`, key: e.id, name: e.name, text: 'O evento foi alterado.' });
-    changed(x, [x.me, ...x.db.rsvps.by('event', e.id).map((r) => r.user), ...(e.group ? memberIds(x, e.group) : [])], 'events', 'posts'); return { id: e.id };
-  }),
-  cancelEvent: write('events', obj({ id }), (x, i) => { const e = eventRow(x, i.id); if (!eventView(x, e).canEdit) ban('Só quem organiza pode cancelar.'); x.db.events.patch(e.id, { cancelled: true }); for (const r of x.db.rsvps.by('event', e.id)) if (r.state !== 'nao') notify(x, r.user, 'evento', { href: `/eventos/${e.id}`, key: e.id, name: e.name, text: 'O evento foi cancelado.' }); changed(x, x.db.rsvps.by('event', e.id).map((r) => r.user), 'events'); }),
-  rsvp: write('events', obj({ id, state: one('vou', 'talvez', 'nao') }), (x, i) => { const e = eventRow(x, i.id); if (e.cancelled) ban('Este evento foi cancelado.'); x.db.rsvps.put({ id: `${e.id}:${x.me}`, event: e.id, user: x.me, state: i.state, at: x.now }); if (e.group && i.state === 'vou') addPoints(x, e.group, x.me, 1); changed(x, [x.me, e.host], 'events', 'posts'); }),
-  inviteToEvent: write('events', obj({ id, who: list(id, 100, 1) }), (x, i) => { const e = eventRow(x, i.id); limit(x, 'convite', 60, 36e5); for (const w of i.who) { const u = x.db.users.get(w); if (!u || x.db.rsvps.has(`${e.id}:${w}`) || blocked(x, x.me, w) || !allows(x, w, u.settings.convites) || (e.group && !memberOf(x, e.group, w) && x.db.groups.get(e.group)?.privacy !== 'publico')) continue; x.db.rsvps.put({ id: `${e.id}:${w}`, event: e.id, user: w, state: 'convidado', at: x.now }); notify(x, w, 'evento', { href: `/eventos/${e.id}`, key: e.id, name: e.name }); changed(x, [w], 'events'); } }),
 };
-export function remindEvents(x: Ctx) { for (const e of x.db.events.all()) if (!e.reminded && !e.cancelled && e.at > x.now && e.at < x.now + 36e5) { x.db.events.patch(e.id, { reminded: true }); for (const r of x.db.rsvps.by('event', e.id)) if (r.state === 'vou' || r.state === 'talvez') notify(as(x, r.user), r.user, 'lembrete', { href: `/eventos/${e.id}`, key: e.id, name: clip(e.name, 40) }); } }

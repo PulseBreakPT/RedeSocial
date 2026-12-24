@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  Archive, ArrowUpDown, AtSign, Award, Flower2, HeartHandshake, BadgeCheck, Ban, Bell, BellOff, Briefcase, Cake, CalendarDays, ChevronRight, Clock, Crown, EyeOff, FilePenLine, Flag, Hand, Heart, ImagePlus, Images, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video, VolumeX, X,
+  Archive, ArrowUpDown, AtSign, Award, Flower2, HeartHandshake, BadgeCheck, Ban, Bell, BellOff, Briefcase, Cake, CalendarDays, ChevronRight, Clock, Crown, EyeOff, FilePenLine, Flag, Hand, Heart, ImagePlus, Images, Luggage, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video, VolumeX, X,
 } from 'lucide-react';
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
@@ -10,7 +10,9 @@ import { useDo, useGet, useMe } from '../api/queries';
 import { dateName, Wall } from '../features/birthdays';
 import { CityField } from '../features/CityField';
 import { ComposerInvite } from '../features/Composer';
-import { FollowButton, FriendButton, PersonRow, SideCard, useOpenChat, useWave } from '../features/people';
+import { FollowButton, FriendButton, PersonRow, SideCard, useOpenChat, useWave, waves } from '../features/people';
+import { between } from '../features/gather';
+import { MyTrip } from '../features/Trip';
 import { Verified } from '../features/PostCard';
 import { Columns, Failed, Posts } from '../features/PostList';
 import { openNote, Say } from '../features/Notes';
@@ -87,7 +89,7 @@ export default function Profile() {
         <>
           <FriendButton who={who} />{who.friendship !== 'amigo' && !who.hidden && <FollowButton who={who} />}{who.canMessage && <Button icon={MessageCircle} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button>}{who.friendship === 'amigo' && <Button icon={Hand} style={hideOnPhone} onClick={() => wave(who)}>{t('Acenar')}</Button>}
           <Menu label={t('Mais opções')} items={() => [
-            who.friendship === 'amigo' && { label: t('Acenar'), icon: Hand, run: () => wave(who) }, who.friendship === 'amigo' && { label: t('Nós os dois'), note: t('O que foram deixando um ao outro'), icon: HeartHandshake, to: `/nos/${who.handle}` }, who.friendship === 'amigo' && { label: t('Vídeos a dois'), note: t('Escolhidos pelo gosto dos dois'), icon: Video, to: `/videos?com=${who.id}` },
+            ...(who.friendship === 'amigo' ? waves(who, wave) : []), who.friendship === 'amigo' && { label: t('Nós os dois'), note: t('O que foram deixando um ao outro'), icon: HeartHandshake, to: `/nos/${who.handle}` }, who.friendship === 'amigo' && { label: t('Vídeos a dois'), note: t('Escolhidos pelo gosto dos dois'), icon: Video, to: `/videos?com=${who.id}` },
             { label: t('Partilhar perfil'), icon: Share2, run: () => openShareLink(url, who.name) }, { label: t('Código QR'), icon: QrCode, run: () => openQr(url, who.name) },
             who.friendship === 'amigo' && { label: who.close ? t('Retirar dos amigos próximos') : t('Juntar aos amigos próximos'), icon: Star, on: who.close, run: bond('proximo', !who.close, who.close ? t('Retirado dos próximos.') : t('Vê agora o que partilhas só com os próximos.')) },
             { label: who.favorite ? t('Retirar dos favoritos') : t('Pôr nos favoritos'), note: who.favorite ? undefined : t('Aparece primeiro no teu feed'), icon: Heart, on: who.favorite, run: bond('favorito', !who.favorite, t('Guardado.')) },
@@ -135,7 +137,7 @@ function Facts({ who, mine }: { who: Who; mine: boolean }) {
     <>
       {who.bio && who.cover && <Text><Rich text={who.bio} /></Text>}
       <div {...stylex.props(s.facts)}>
-        {who.work && <span {...stylex.props(s.fact)}><Icon as={Briefcase} />{who.work}</span>}{who.city && <span {...stylex.props(s.fact)}><Icon as={MapPin} />{who.city}</span>}
+        {who.work && <span {...stylex.props(s.fact)}><Icon as={Briefcase} />{who.work}</span>}{who.city && <span {...stylex.props(s.fact)}><Icon as={MapPin} />{who.city}</span>}{who.trip ? <span {...stylex.props(s.fact)}><Icon as={Luggage} />{mine ? <MyTrip trip={who.trip} /> : t('Vai estar em {city} {when}', { city: who.trip.city, when: between(who.trip.from, who.trip.to) })}</span> : mine && <span {...stylex.props(s.fact)}><Icon as={Luggage} /><MyTrip /></span>}
         <span {...stylex.props(s.fact)}><Icon as={CalendarDays} />{t('Por cá desde {when}', { when: new Date(who.since).toLocaleDateString(locale, { month: 'long', year: 'numeric' }) })}</span>
         {who.friendship === 'amigo' && !who.memorial && <Go to={`/nos/${who.handle}`} style={[s.fact, s.link]}><Icon as={HeartHandshake} />{t('Nós os dois')}</Go>}
         {!mine && (who.online ? <span {...stylex.props(s.fact, s.live)}><span {...stylex.props(s.here)} />{t('Online agora')}</span> : who.lastSeen && <span {...stylex.props(s.fact)}><Icon as={Clock} />{t('Visto {when}', { when: ago(who.lastSeen) })}</span>)}

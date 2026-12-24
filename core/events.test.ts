@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { call, type In, type OpName, type Out } from './index';
+import type { Ctx, Env } from './ctx';
+import { createUser, eraseUser } from './people';
+import { createDb } from './store';
+import { tick } from './tick';
+import { townIn, view } from './weather';
+
+const T0 = new Date(2026, 11, 1, 12).getTime(), H = 36e5, D = 864e5;
+function world(people = ['ana', 'rui', 'eva', 'gil']) {
+  const db = createDb(); let now = T0; const asked: unknown[] = [];
+  const env: Env = { online: () => false, emit: () => {}, push: () => {}, dropMedia: () => {}, testMoney: true, limits: false, after: (_, fn) => fn(), weather: async (city, _n, on) => { asked.push([city, on?.place]); return { city, place: city, temp: 1, feels: 1, sky: 'limpo', night: false, wind: 1, humidity: 1, low: 1, high: 1, slots: [], days: [], at: now, by: 'MET Norway', hour: { at: on!.at, temp: 18, sky: 'limpo', night: false, rain: 0 } }; } };
+  const ctx = (me: string): Ctx => ({ db, env, me, now }), as = <K extends OpName>(me: string, name: K, input: In<K>) => call(ctx(me), name, input) as Promise<Out<K>>;
+  people.forEach((h) => createUser(ctx(''), { name: h[0]!.toUpperCase() + h.slice(1), handle: h, birth: '1990-05-05', id: h }));
+  const befriend = async (a: string, b: string) => { await as(a, 'setFriend', { who: b, on: true }); await as(b, 'setFriend', { who: a, on: true }); };
+  const told = (who: string) => db.notices.by('user', who).map((n) => n.kind);
+  return { db, as, ctx, befriend, told, asked, pass: (ms: number) => { now += ms; tick(ctx('sistema')); }, now: () => now };
+}
+const base = { name: 'Jantar', about: '', at: T0 + 2 * D, place: 'Rua do Anjo, Braga', audience: 'publico' as const, tone: 0 };
+
+describe('encontros', () => {
+  it('cheio, entra-se para a espera e o primeiro da fila ocupa o lugar que vagar', async () => {
+    const w = world(), { id } = await w.as('ana', 'saveEvent', { ...base, seats: 2 }), go = (who: string, state: 'vou' | 'nao') => w.as(who, 'rsvp', { id, state });
+    expect(await go('rui', 'vou')).toEqual({ state: 'vou' }); w.pass(1000); expect(await go('eva', 'vou')).toEqual({ state: 'espera' }); w.pass(1000); expect(await go('gil', 'vou')).toEqual({ state: 'espera' });
+    expect(await w.as('gil', 'getEvent', { id })).toMatchObject({ going: 2, free: 0, waiting: 2, queue: 2, mine: 'espera' }); expect(w.told('ana')).toContain('alinhou');
+    await go('rui', 'nao'); expect((await w.as('eva', 'getEvent', { id })).mine).toBe('vou'); expect(w.told('eva')).toEqual(['vaga']); expect((await w.as('gil', 'getEvent', { id })).queue).toBe(1);
+    await w.as('ana', 'saveEvent', { ...base, id, seats: 0 }); expect(await w.as('gil', 'getEvent', { id })).toMatchObject({ mine: 'vou', going: 3, waiting: 0 });
+  });
+  it('vários dias: vota-se, quem organiza escolhe e quem podia fica logo na lista', async () => {
+    const w = world(), days = [T0 + 2 * D, T0 + 3 * D, T0 + 4 * D], { id } = await w.as('ana', 'saveEvent', { ...base, days }), e = await w.as('rui', 'getEvent', { id }), [a, b, c] = e.days!.map((d) => d.id) as [string, string, string];
+    await expect(w.as('rui', 'rsvp', { id, state: 'vou' })).rejects.toThrow(/dias/); await w.as('rui', 'voteDays', { id, days: [a, b] }); await w.as('eva', 'voteDays', { id, days: [b] }); await w.as('gil', 'voteDays', { id, days: [c, 'outro'] });
+    expect((await w.as('rui', 'getEvent', { id })).days!.map((d) => [d.n, d.mine, d.best])).toEqual([[2, true, false], [3, true, true], [2, false, false]]); await expect(w.as('rui', 'pickDay', { id, day: b })).rejects.toThrow(/organiza/);
+    await w.as('ana', 'pickDay', { id, day: b }); const now = await w.as('eva', 'getEvent', { id }); expect([now.at, now.days, now.going, now.mine]).toEqual([days[1], undefined, 3, 'vou']); expect((await w.as('gil', 'getEvent', { id })).mine).toBe('talvez'); expect(w.told('eva')).toContain('eventoMudou');
+    await expect(w.as('eva', 'voteDays', { id, days: [a] })).rejects.toThrow(/escolhido/); await expect(w.as('ana', 'saveEvent', { ...base, days: [T0 + D, T0 + D] })).rejects.toThrow(/dois dias/);
+  });
+  it('quem leva o quê: cada coisa tem uma pessoa, e fica livre se ela desistir', async () => {
+    const w = world(), { id } = await w.as('ana', 'saveEvent', { ...base, bring: ['Pão', 'Vinho'] }), list = async () => (await w.as('ana', 'getEvent', { id })).bring.map((b) => [b.what, b.who?.id]);
+    await expect(w.as('rui', 'bring', { id, what: 'Gelo' })).rejects.toThrow(/Diz primeiro/); await w.as('rui', 'rsvp', { id, state: 'vou' }); await w.as('eva', 'rsvp', { id, state: 'vou' });
+    const pao = (await w.as('rui', 'getEvent', { id })).bring[0]!.id; await w.as('rui', 'bring', { id, item: pao, on: true }); await w.as('rui', 'bring', { id, what: 'Gelo', on: true }); expect(await list()).toEqual([['Pão', 'rui'], ['Vinho', undefined], ['Gelo', 'rui']]);
+    await expect(w.as('eva', 'bring', { id, item: pao, on: true })).rejects.toThrow(/já leva/); await expect(w.as('eva', 'bring', { id, item: pao, drop: true })).rejects.toThrow(/retirar/); await expect(w.as('eva', 'bring', { id, what: 'pao' })).rejects.toThrow(/já está/);
+    await w.as('rui', 'rsvp', { id, state: 'nao' }); expect(await list()).toEqual([['Pão', undefined], ['Vinho', undefined], ['Gelo', undefined]]);
+  });
+  it('conversa, álbum e avisos: só para quem vai, e cada um na sua hora', async () => {
+    const w = world(), { id } = await w.as('ana', 'saveEvent', base); await w.as('rui', 'rsvp', { id, state: 'vou' }); await expect(w.as('eva', 'eventChat', { id })).rejects.toThrow(/Diz primeiro/);
+    const c = await w.as('rui', 'eventChat', { id }); expect((await w.as('ana', 'eventChat', { id })).id).toBe(c.id); expect((await w.as('ana', 'getEvent', { id })).talking).toBe(2);
+    const add = (who: string) => { const m = w.db.media.put({ id: `f-${who}`, owner: who, kind: 'foto', mime: '', name: '', size: 1, at: w.now() }); return w.as(who, 'addEventPhotos', { id, media: [{ id: m.id, kind: 'foto' }] }); };
+    await expect(add('rui')).rejects.toThrow(/abre quando/); w.pass(D + H); expect(w.told('rui')).toEqual(['vespera']); w.pass(D - H - 30 * 6e4); expect(w.told('rui').sort()).toEqual(['lembrete', 'vespera']); w.pass(H);
+    await add('rui'); expect((await w.as('ana', 'getEvent', { id })).photos.map((p) => p.by.id)).toEqual(['rui']); expect((await w.as('eva', 'getEvent', { id })).photos).toEqual([]); await expect(add('eva')).rejects.toThrow(/quem foi/);
+    eraseUser(w.ctx('sistema'), 'rui'); expect(await w.as('ana', 'getEvent', { id })).toMatchObject({ going: 1, photos: [] });
+  });
+  it('o que se repete só volta a nascer depois de acabar, com a lista limpa e a mesma gente convidada', async () => {
+    const w = world(), { id } = await w.as('ana', 'saveEvent', { ...base, every: 'semana', bring: ['Bola'] }); await w.as('rui', 'rsvp', { id, state: 'vou' }); await w.as('eva', 'rsvp', { id, state: 'nao' }); await w.as('rui', 'bring', { id, item: (await w.as('rui', 'getEvent', { id })).bring[0]!.id, on: true });
+    w.pass(2 * D); expect(w.db.events.all()).toHaveLength(1); w.pass(4 * H); const next = w.db.events.all().find((e) => e.id !== id)!; w.pass(H); expect(w.db.events.all()).toHaveLength(2);
+    const d = new Date(base.at); d.setDate(d.getDate() + 7); expect([next.at, next.every, w.db.events.get(id)!.every]).toEqual([+d, 'semana', undefined]); expect(await w.as('rui', 'getEvent', { id: next.id })).toMatchObject({ mine: 'convidado', going: 1 }); expect((await w.as('ana', 'getEvent', { id: next.id })).bring).toMatchObject([{ what: 'Bola' }]); expect(w.db.rsvps.has(`${next.id}:eva`)).toBe(false);
+  });
+  it('só para convidados: os amigos não o veem, e só quem organiza convida', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); await w.befriend('ana', 'eva'); await w.befriend('rui', 'gil'); const { id } = await w.as('ana', 'saveEvent', { ...base, audience: 'convidados' }); await expect(w.as('rui', 'getEvent', { id })).rejects.toThrow(/disponível/);
+    expect(await w.as('ana', 'inviteToEvent', { id, who: ['rui'] })).toEqual({ n: 1 }); expect((await w.as('rui', 'getEvent', { id })).mine).toBe('convidado'); expect(await w.as('eva', 'getEvents', {})).toEqual([]); await expect(w.as('rui', 'inviteToEvent', { id, who: ['gil'] })).rejects.toThrow(/só quem organiza/);
+  });
+  it('mudar um evento guarda a lista e a conversa, e avisa com as palavras certas', async () => {
+    const w = world(), { id } = await w.as('ana', 'saveEvent', { ...base, bring: ['Pão'] }); await w.as('rui', 'rsvp', { id, state: 'vou' }); const c = await w.as('rui', 'eventChat', { id }); await w.as('ana', 'saveEvent', { ...base, id, about: 'Traz amigos.' }); expect(w.told('rui')).toEqual([]);
+    await w.as('ana', 'saveEvent', { ...base, id, at: base.at + H }); expect(w.db.notices.by('user', 'rui').map((n) => [n.kind, n.text])).toEqual([['eventoMudou', 'Mudou de data.']]); expect(w.db.events.get(id)).toMatchObject({ chat: c.id, bring: [{ what: 'Pão' }] });
+  });
+  it('o tempo é o da terra escrita no sítio, e só perto da data', async () => {
+    const w = world(); await w.as('ana', 'updateProfile', { city: 'Faro' }); const { id } = await w.as('ana', 'saveEvent', base), far = await w.as('ana', 'saveEvent', { ...base, at: T0 + 20 * D }); expect(await w.as('rui', 'getEventSky', { id })).toMatchObject({ temp: 18, city: 'Faro' }); expect(w.asked).toEqual([['Faro', base.place]]); expect(await w.as('rui', 'getEventSky', { id: far.id })).toBeNull();
+    expect(['Rua do Anjo, Braga', 'Café Central, Vila Real', '4000-123 Porto', 'em minha casa', 'Largo do Carmo'].map(townIn)).toEqual(['Braga', 'Vila Real', 'Porto', undefined, undefined]);
+  });
+});
+it('vou à terra: só os amigos sabem, e só se avisa quem lá está', async () => {
+  const w = world(); await w.befriend('ana', 'rui'); await w.befriend('ana', 'gil'); await w.as('rui', 'updateProfile', { city: 'Viseu' }); await w.as('eva', 'updateProfile', { city: 'Viseu' });
+  await expect(w.as('ana', 'setTrip', { city: 'viseu', from: '2026-12-20', to: '2026-12-10' })).rejects.toThrow(/regresso/); await w.as('ana', 'setTrip', { city: 'viseu', from: '2026-12-20', to: '2026-12-28' });
+  expect((await w.as('rui', 'getNear', {})).trips).toMatchObject([{ person: { id: 'ana' }, from: '2026-12-20' }]); expect((await w.as('eva', 'getNear', {})).trips).toEqual([]); expect([w.told('rui').includes('terra'), w.told('gil').includes('terra'), w.told('eva').includes('terra')]).toEqual([true, false, false]);
+  expect((await w.as('rui', 'getProfile', { who: 'ana' })).trip?.city).toBe('viseu'); expect((await w.as('eva', 'getProfile', { who: 'ana' })).trip).toBeUndefined(); w.pass(40 * D); expect((await w.as('rui', 'getProfile', { who: 'ana' })).trip).toBeUndefined();
+});
+it('os próximos dias juntam as horas e dizem quando está bom para sair', () => {
+  const start = new Date(2026, 5, 10, 8).getTime(), steps = Array.from({ length: 64 }, (_, i) => { const at = start + i * H, d = new Date(at), second = d.getDate() === 11; return [at, 12 + d.getHours() / 2, 60, 10, second ? 'chuva' : 'limpo', false, second ? 1 : 0] as never; }), v = view({ steps, at: start, until: start, by: 'MET Norway' }, start)!;
+  expect(v.days.map((d) => [new Date(d.at).getDate(), d.high, d.sky, d.good])).toEqual([[10, 24, 'limpo', true], [11, 24, 'chuva', false], [12, 24, 'limpo', true]]);
+});

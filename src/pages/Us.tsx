@@ -1,8 +1,9 @@
 // Nós os dois: a história de uma amizade, feita do que cada um deixou ao outro.
 import * as stylex from '@stylexjs/stylex';
-import { AtSign, Cake, CalendarDays, Clapperboard, CornerDownRight, HeartHandshake, MessageCircle, type LucideIcon } from 'lucide-react';
+import { AtSign, Cake, CalendarDays, Clapperboard, Coffee, CornerDownRight, HeartHandshake, MessageCircle, type LucideIcon } from 'lucide-react';
 import { useParams } from 'react-router';
 import { useGet, useMe } from '../api/queries';
+import { openPlan } from '../features/gather';
 import { SideCard, useOpenChat } from '../features/people';
 import { Columns, Failed } from '../features/PostList';
 import { Page } from '../layout/Page';
@@ -32,12 +33,13 @@ export default function Us() {
   return (
     <Page title={t('Tu e {name}', { name })} trail={[[p.name, `/perfil/${p.handle}`]]} lead={<span {...stylex.props(s.two)}><Avatar who={me} size={92} /><span {...stylex.props(s.second)}><Avatar who={p} size={92} /></span></span>}
       sub={[t('Amigos desde {when}', { when: new Date(data.since).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) }), data.messages > 0 && plural(data.messages, 'mensagem trocada', 'mensagens trocadas')].filter(Boolean).join(' · ')}
-      actions={<><GoButton variant="primary" icon={Clapperboard} to={`/videos?com=${p.id}`}>{t('Vídeos a dois')}</GoButton><Button icon={MessageCircle} onClick={() => void chat(p.id)}>{t('Mensagem')}</Button></>}>
+      actions={p.memorial ? undefined : <><Button variant="primary" icon={Coffee} onClick={() => openPlan({ who: [p] })}>{t('Combinar')}</Button><Button icon={MessageCircle} onClick={() => void chat(p.id)}>{t('Mensagem')}</Button><GoButton icon={Clapperboard} to={`/videos?com=${p.id}`}>{t('Vídeos a dois')}</GoButton></>}>
       <Columns side={<>
         {data.common.length > 0 && <SideCard title={`${t('Amigos em comum')} · ${count(data.mutual)}`}><div {...stylex.props(s.faces)}>{data.common.map((k) => <Go key={k.id} to={`/perfil/${k.handle}`} aria-label={k.name} title={k.name}><Avatar who={k} size={46} presence /></Go>)}</div></SideCard>}
         {data.groups.length > 0 && <SideCard title={t('Comunidades dos dois')}><ul>{data.groups.map((g) => <Row key={g.id} flat to={`/grupos/${g.id}`} lead={<Avatar who={g} size={40} square />} title={g.name} sub={plural(g.members, 'membro', 'membros')} />)}</ul></SideCard>}
         {data.events.length > 0 && <SideCard title={t('Eventos a que vão os dois')}><ul>{data.events.map((e) => <Row key={e.id} flat to={`/eventos/${e.id}`} lead={<Icon as={CalendarDays} />} title={e.name} sub={fullDate(e.at)} />)}</ul></SideCard>}
       </>}>
+        <Card><ul><Row lead={<Icon as={MessageCircle} />} title={data.talked ? t('Falaram {when}', { when: ago(data.talked) }) : t('Ainda não falaram por aqui')} sub={data.talked && Date.now() - data.talked > 30 * 864e5 ? t('Já lá vai algum tempo.') : undefined} /><Row lead={<Icon as={CalendarDays} />} title={data.met ? t('Estiveram juntos {when}', { when: ago(data.met.at) }) : t('Ainda sem um encontro por aqui')} sub={data.met?.name} {...(data.met && { to: `/eventos/${data.met.id}` })} /></ul></Card>
         <Card><Pad><div {...stylex.props(s.tally)}><div {...stylex.props(s.heads)}><span>{t('De ti para {name}', { name })}</span><span>{t('De {name} para ti', { name })}</span></div>
           {rows.map(([label, a, b]) => <div key={label} {...stylex.props(s.pair)}><span {...stylex.props(s.n)}>{count(a)}</span><span {...stylex.props(s.name)}>{label}</span><span {...stylex.props(s.n, s.right)}>{count(b)}</span><span aria-hidden {...stylex.props(s.rail)}>{a > 0 && <i {...stylex.props(s.part(a), s.me)} />}{(b > 0 || !a) && <i {...stylex.props(s.part(b || 1))} />}</span></div>)}</div></Pad></Card>
         <Card style={s.list}><Pad><Heading>{t('O que deixaram um ao outro')}</Heading></Pad>

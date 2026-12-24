@@ -1,6 +1,7 @@
 import { active, age, allows, as, ban, blocked, changed, DEFAULTS, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, person, read, seesPost, streak, subscribed, unlink, user, write, type Ctx } from './ctx';
 import { balance } from './money';
 import { showsBirthday } from './birthdays';
+import { forgetGuest, tripOf } from './events';
 import { bool, Fault, id, int, list, none, num, obj, one, opt, text, url } from './schema';
 import { storyView } from './stories';
 import { DAY, day, fold, HANDLE, newId } from './text';
@@ -69,7 +70,7 @@ const profile = (x: Ctx, u: T.UserRow): T.Profile => {
     counts: { posts: posts.length, friends: x.db.edges.count('from', `amigo:${u.id}`), followers: x.db.edges.count('to', `segue:${u.id}`), following: x.db.edges.count('from', `segue:${u.id}`) },
     keeper: !!gone && gone.keeper === x.me, ...(gone?.tribute && { tribute: { ...gone.tribute, ...(gone.keeper && x.db.users.has(gone.keeper) && { by: person(x, gone.keeper) }) } }), canMessage: !mine && !gone && u.settings.mensagens !== 'ninguem' && !blocked(x, u.id, x.me) && !(minor(x, u) && !friends(x, u.id, x.me)), hidden, blocked: has(x, 'bloqueia', x.me, u.id), muted: has(x, 'silencia', x.me, u.id), restricted: has(x, 'restringe', x.me, u.id), favorite: has(x, 'favorito', x.me, u.id), bell: has(x, 'aviso', x.me, u.id),
     highlights: hidden ? [] : x.db.highlights.by('user', u.id).sort((a, b) => b.at - a.at).map((h) => { const first = x.db.stories.get(h.stories[0]); return { id: h.id, name: h.name, ...(first && { cover: storyView(x, first) }) }; }),
-    ...(plan?.on && { plan: { name: plan.name, cents: plan.cents, perks: plan.perks, mine: subscribed(x, u.id) } }), badges: badges(x, u), ...(showsBirthday(x, u) && { birthday: u.birth.slice(5, 10) }),
+    ...(plan?.on && { plan: { name: plan.name, cents: plan.cents, perks: plan.perks, mine: subscribed(x, u.id) } }), badges: badges(x, u), ...(showsBirthday(x, u) && { birthday: u.birth.slice(5, 10) }), ...(tripOf(x, u) && { trip: tripOf(x, u)! }),
   };
 };
 
@@ -253,7 +254,7 @@ export function eraseUser(x: Ctx, who: string) {
   for (const l of d.listings.by('seller', who)) d.listings.patch(l.id, { open: false });
   for (const a of d.ads.by('owner', who)) d.ads.patch(a.id, { state: 'terminado' });
   drop(d.callLinks, d.callLinks.by('user', who)); drop(d.memorials, [...d.memorials.by('who', who), ...d.memorials.by('by', who)]); for (const u of d.users.all()) if (u.legacy?.who === who || u.memorial?.keeper === who) d.users.patch(u.id, { ...(u.legacy?.who === who && { legacy: undefined }), ...(u.memorial?.keeper === who && { memorial: { ...u.memorial, keeper: undefined } }) });
-  drop(d.wishes, [...d.wishes.by('to', who), ...d.wishes.by('from', who)]); drop(d.rsvps, d.rsvps.by('user', who)); d.signals.del(who); d.plans.del(who);
+  drop(d.wishes, [...d.wishes.by('to', who), ...d.wishes.by('from', who)]); forgetGuest(x, who); d.signals.del(who); d.plans.del(who);
   const files = d.media.by('owner', who).map((m) => m.id);
   files.forEach((m) => d.media.del(m)); x.env.dropMedia(files);
   const seen = friendIds(x, who); d.users.del(who);
