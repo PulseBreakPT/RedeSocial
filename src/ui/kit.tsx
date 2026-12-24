@@ -1,13 +1,13 @@
 // Peças pequenas com que as páginas se montam: arrumação, texto, interruptores, menus e listas.
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import { Check, ChevronDown, EllipsisVertical, Search, X, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { ChevronDown, Search, X, type LucideIcon } from 'lucide-react';
+import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { t } from '../lib/i18n';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
-import { Button, fieldStyle, Go, Icon, IconButton, inputStyle } from './controls';
+export { Menu, type Item, type Items } from './Menu';
+import { Button, fieldStyle, Go, Icon, inputStyle } from './controls';
 
-const pop = stylex.keyframes({ from: { opacity: 0, transform: 'scale(.82)' } });
 // Dois iguais, com nomes diferentes: mudar de nome faz a animação recomeçar a cada toque.
 const squashOn = stylex.keyframes({ '0%': { scale: '1 1' }, '30%': { scale: '1.42 .74' }, '62%': { scale: '.86 1.12' }, '82%': { scale: '1.06 .96' }, '100%': { scale: '1 1' } });
 const squashOff = stylex.keyframes({ '0%': { scale: '1 1' }, '31%': { scale: '1.42 .74' }, '62%': { scale: '.86 1.12' }, '82%': { scale: '1.06 .96' }, '100%': { scale: '1 1' } });
@@ -29,10 +29,7 @@ const s = stylex.create({
   toOn: { '::after': { animationName: squashOn, animationDuration: '420ms', animationTimingFunction: 'ease-out' } }, toOff: { '::after': { animationName: squashOff, animationDuration: '420ms', animationTimingFunction: 'ease-out' } },
   check: { width: 20, height: 20, margin: 0, flexShrink: 0, accentColor: c.solid },
   selectBox: { position: 'relative', display: 'block' }, select: { appearance: 'none', paddingRight: 38, cursor: 'pointer' }, selectIcon: { position: 'absolute', right: 12, top: '50%', translate: '0 -50%', pointerEvents: 'none', color: c.muted }, compactSelect: { minHeight: 40, fontSize: 14, fontWeight: 600, paddingBlock: 6 },
-  quick: { display: 'flex', gap: 2, padding: 4 }, quickOne: { display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: '50%', color: { default: c.second, ':hover': c.like }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'scale', transitionDuration: '120ms', scale: { default: null, ':hover': 1.14 }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 }, quickOn: { color: c.like, backgroundColor: c.hover }, menu: { pointerEvents: 'auto', position: 'fixed', inset: 'auto', margin: 0, padding: 6, minWidth: 232, maxWidth: 'min(340px, calc(100vw - 16px))', maxHeight: 'min(70dvh, 560px)', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 14, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, animationName: pop, animationDuration: '190ms', animationTimingFunction: ease.out },
-  at: (left: number, top: number, transformOrigin: string) => ({ left, top, transformOrigin }),
-  item: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 44, paddingInline: 12, borderRadius: 9, fontSize: 15, fontWeight: 550, textAlign: 'left', color: c.ink, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
-  asRow: { textAlign: 'left', minHeight: 44, borderRadius: 8, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link }, itemRed: { color: c.danger }, itemNote: { display: 'block', fontSize: 13, fontWeight: 400, color: c.muted, lineHeight: 1.35, paddingBottom: 3 },
+  asRow: { textAlign: 'left', minHeight: 44, borderRadius: 8, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link }, 
   chips: { display: 'flex', flexWrap: 'wrap', gap: 8 }, chip: { display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: { default: 34, '@media (pointer: coarse)': 42 }, paddingInline: 13, borderRadius: 20, borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, fontSize: 14, fontWeight: 600, color: c.second, backgroundColor: c.paper, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, chipOn: { backgroundColor: c.soft, color: c.link, borderColor: { default: c.link, ':hover': c.link } },
   tag: { display: 'inline-flex', alignItems: 'center', gap: 5, paddingBlock: 2, paddingInline: 8, borderRadius: 7, backgroundColor: c.hover, color: c.second, fontSize: 12, fontWeight: 650, whiteSpace: 'nowrap' }, tagBlue: { backgroundColor: c.soft, color: c.link },
   track: { display: 'block', width: '100%', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.hover }, fill: (w: string) => ({ display: 'block', width: w, height: '100%', borderRadius: 4, backgroundColor: c.solid, transitionProperty: 'width', transitionDuration: '420ms', transitionTimingFunction: ease.spring }),
@@ -91,27 +88,5 @@ export function Words({ label, hint, value, onChange, max = 20, length = 40 }: {
       {hint && <Text as="span" kind="small">{hint}</Text>}
       {value.length > 0 && <div {...stylex.props(s.chips)}>{value.map((v) => <button key={v} type="button" aria-label={t('Retirar {v}', { v })} onClick={() => onChange(value.filter((x) => x !== v))} {...stylex.props(s.chip)}>{v}<Icon as={X} size={15} /></button>)}</div>}
     </div>
-  );
-}
-
-export interface Item { label: string; icon?: LucideIcon; note?: string; run?: () => void; to?: string; danger?: boolean; on?: boolean }
-export type Items = (Item | false | undefined | null | '' | 0)[];
-/** Menu de ações. Cresce a partir do botão que o abriu e fecha com Esc, com um clique fora ou ao escolher. */
-export function Menu({ label, icon = EllipsisVertical, items, quick, trigger, size, style }: { label: string; icon?: LucideIcon; items: Items | (() => Items); /** Só ícones, em fila, por cima do resto. */ quick?: { label: string; icon: LucideIcon; on: boolean; run: () => void }[] | false; trigger?: (open: () => void, on: boolean) => ReactNode; size?: number; style?: StyleXStyles }) {
-  const [at, setAt] = useState<{ x: number; y: number; w: number; h: number }>(), anchor = useRef<HTMLSpanElement>(null), box = useRef<HTMLDivElement>(null), [pos, setPos] = useState<[number, number, string]>([-9999, 0, '0 0']);
-  const open = () => { const r = anchor.current!.getBoundingClientRect(); setAt({ x: r.left, y: r.top, w: r.width, h: r.height }); }, close = () => { setAt(undefined); setPos([-9999, 0, '0 0']); };
-  useEffect(() => { const el = box.current; if (!at || !el) return; el.showPopover?.(); const w = el.offsetWidth, h = el.offsetHeight, left = Math.max(8, Math.min(at.x + at.w - w, innerWidth - w - 8)), top = at.y + at.h + 4 + h > innerHeight - 8 ? Math.max(8, at.y - h - 4) : at.y + at.h + 4; setPos([left, top, `${at.x + at.w / 2 - left}px ${at.y + at.h / 2 - top}px`]); el.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true }); }, [at]);
-  const list = at ? (typeof items === 'function' ? items() : items).filter((i): i is Item => !!i) : [];
-  const move = (e: React.KeyboardEvent) => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const all = [...box.current!.querySelectorAll<HTMLElement>('button, a')], i = all.indexOf(document.activeElement as HTMLElement); all[(i + d + all.length) % all.length]?.focus(); };
-  return (
-    <span ref={anchor} style={{ display: 'inline-flex' }}>
-      {trigger ? trigger(open, !!at) : <IconButton label={label} icon={icon} size={size} style={style} aria-haspopup="menu" aria-expanded={!!at} onClick={open} />}
-      {at && (
-        <div ref={box} popover="auto" role="menu" aria-label={label} onToggle={(e) => { if (e.newState === 'closed') close(); }} onKeyDown={move} {...stylex.props(s.menu, s.at(...pos))}>
-          {quick && <div role="group" aria-label={t('Reagir')} {...stylex.props(s.quick)}>{quick.map((q) => <button key={q.label} type="button" role="menuitemradio" aria-checked={q.on} aria-label={q.label} title={q.label} onClick={() => { close(); q.run(); }} {...stylex.props(s.quickOne, q.on && s.quickOn)}><Icon as={q.icon} size={24} /></button>)}</div>}
-          {list.map((i) => { const inner = <>{i.icon && <Icon as={i.icon} size={19} />}<span {...stylex.props(s.grow)}>{i.label}{i.note && <span {...stylex.props(s.itemNote)}>{i.note}</span>}</span>{i.on && <Icon as={Check} size={18} />}</>; return i.to ? <Go key={i.label} to={i.to} role="menuitem" onClick={close} style={s.item}>{inner}</Go> : <button key={i.label} type="button" role="menuitem" onClick={() => { close(); i.run?.(); }} {...stylex.props(s.item, i.danger && s.itemRed)}>{inner}</button>; })}
-        </div>
-      )}
-    </span>
   );
 }

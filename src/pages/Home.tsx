@@ -8,7 +8,7 @@ import { ComposerInvite } from '../features/Composer';
 import { Daily } from '../features/Daily';
 import { Aside, With } from '../features/people';
 import { Columns, Feed } from '../features/PostList';
-import { Stories } from '../features/Stories';
+import { Stories } from '../features/story/Rail';
 import { Town } from '../features/Town';
 import { locale, t } from '../lib/i18n';
 import { greeting } from '../lib/largo';

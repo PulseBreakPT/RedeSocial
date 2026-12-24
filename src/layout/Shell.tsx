@@ -20,12 +20,12 @@ import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { flushOutbox } from '../lib/outbox';
 import { ModalHost } from '../ui/modal';
 import { Avatar, Count, Go, Icon, IconButton, iconLink, Roll } from '../ui/controls';
-import { Menu } from '../ui/kit';
+import { Menu } from '../ui/Menu';
 import { toast, useToasts } from '../ui/toast';
 import { openComposer, useComposer } from './composer-state';
 import { useLive, useUsage } from './live';
 import { Splash } from './Splash';
-import { Strips, Wellbeing } from './Wellbeing';
+import { Strips } from './Strips';
 
 // Só fazem falta quando se carrega num botão: ficam fora do arranque e chegam com o navegador parado.
 const loadComposer = () => import('../features/Composer');
@@ -35,6 +35,7 @@ const loadAsks = () => import('../ui/AskHost');
 const loadPull = () => import('./Pull');
 const loadCalls = () => import('../features/Calls');
 const loadMini = () => import('../features/Mini');
+const loadRest = () => import('./Wellbeing');
 const loadLocked = () => import('../features/Legacy');
 
 /** Módulo pedido quando faz falta. Ao contrário de React.lazy, não atrasa a abertura se já cá estiver. */
@@ -226,7 +227,7 @@ function Workspace() {
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
   const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
   const messages = pathname.startsWith('/mensagens'), fixed = messages || pathname.startsWith('/videos') || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname);
-  const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small);
+  const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, true), dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small);
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
   useEffect(() => {
@@ -278,7 +279,7 @@ function Workspace() {
       {dock && <dock.ChatDock ids={chats} />}
       {editor && composer && <editor.Composer {...composer} />}
       {calls && <calls.Calls />}{tiny && <tiny.Mini />}
-      <Wellbeing /><ModalHost />{asks && <asks.AskHost />}
+      {rest && <rest.Wellbeing />}<ModalHost />{asks && <asks.AskHost />}
       <div role="status" aria-live="polite">{toasts && <toasts.Toasts notes={notes} />}</div>
       {pull && <pull.Pull off={fixed} />}
       <ScrollRestoration />
