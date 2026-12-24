@@ -19,7 +19,7 @@ import { toast, useToast } from '../ui/toast';
 
 const land = stylex.keyframes({ from: { opacity: 0, translate: '0 18px' } });
 const s = stylex.create({
-  page: { minHeight: '100dvh', display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1.15fr) minmax(440px, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: { default: 'auto', [bp.compact]: 'auto 1fr' }, backgroundColor: c.deck },
+  page: { minHeight: '100dvh', display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1.15fr) minmax(440px, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: { default: '1fr', [bp.compact]: 'auto 1fr' }, backgroundColor: c.deck },
   stage: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 40, padding: { default: 48, [bp.compact]: 28, [bp.phone]: '22px 20px' }, color: c.ink },
   brand: { display: 'flex', alignItems: 'center', gap: 12, fontFamily: font.big, fontWeight: 800, fontSize: { default: 34, [bp.phone]: 28 }, letterSpacing: '-.05em', lineHeight: 1 }, h1: { fontSize: { default: 'clamp(44px, 5vw, 76px)', [bp.compact]: 44, [bp.phone]: 34 }, fontWeight: 800, lineHeight: 1.02, letterSpacing: '-.05em', textWrap: 'balance', maxWidth: '12ch' },
   show: { display: { default: 'grid', [bp.compact]: 'none' }, gridTemplateColumns: 'minmax(0, 0.62fr) minmax(0, 1fr)', gap: 14, maxWidth: 640 }, col: { display: 'grid', alignContent: 'end', gap: 12 },
@@ -74,7 +74,7 @@ export default function Entry() {
   const now = FORMS[step], login = step === 'entrar' || step === 'criar', social = login && !flow && (m.google || m.apple || m.passkeys);
   return (
     <div {...stylex.props(s.page)}>
-      <div {...stylex.props(deckTheme, s.stage)}><span {...stylex.props(s.brand)}><Mark size={40} />{BRAND}</span><h1 {...stylex.props(s.h1)}>{t('Fala com quem te conhece.')}</h1><Show /></div>
+      <div data-mar="capa" {...stylex.props(deckTheme, s.stage)}><span {...stylex.props(s.brand)}><Mark size={40} />{BRAND}</span><h1 {...stylex.props(s.h1)}>{t('Fala com quem te conhece.')}</h1><Show /></div>
       <main {...stylex.props(s.sheet)}><Stack gap={18} style={s.form}>
         {login && state.accounts.length > 0 && <div><Text kind="strong">{t('Contas neste dispositivo')}</Text>{state.accounts.map((a) => <Row key={a.id} flat lead={<Avatar who={a} size={40} />} title={a.name} sub={`@${a.handle}`} onClick={() => swap.mutate({ user: a.id })} />)}</div>}
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={18}><div><h2 {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}<Wrong>{error}</Wrong><Button type="submit" variant="primary" full style={s.submit} disabled={busy}>{busy ? t('Um momento…') : now.yes}</Button></Stack></form>

@@ -36,6 +36,15 @@
 @property --volta { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes volta { to { --volta: 360deg; } }
 
+/* Assinatura: as ondas da calçada do Rossio, o "mar largo", pintadas com a cor do texto. --luz diz onde bate a luz e --onda o tamanho. */
+[data-mar] { position: relative; isolation: isolate; }
+[data-mar='capa'] { --mar: .085; --onda: 252px 84px; --luz: linear-gradient(to left, #000 20%, transparent 84%); }
+[data-mar]::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; background: currentColor; opacity: var(--mar, .06);
+  mask: var(--luz, radial-gradient(64% 92% at 90% 58%, #000 12%, transparent)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='44'%3E%3Cpath d='M-66 22c16 22 50 22 66 0s50-22 66 0 50 22 66 0 50-22 66 0' fill='none' stroke='%23000' stroke-width='21'/%3E%3C/svg%3E") 0 0 / var(--onda, 132px 44px); mask-composite: intersect;
+}
+[data-mar='nao']::before { content: none; }
+
 /* Transições entre páginas: a folha desliza, a moldura fica quieta. */
 html { overscroll-behavior-y: contain; }
 ::view-transition { pointer-events: none; }
