@@ -7,6 +7,7 @@ import { queryClient } from './api/queries';
 import { Shell } from './layout/Shell';
 import { Crash, Splash } from './layout/Splash';
 import { loadLang } from './lib/i18n';
+import { shine } from './lib/largo';
 import { applyPrefs, watchPrefs } from './lib/prefs';
 import { restore, startPwa } from './lib/pwa';
 import { appRoutes, entryRoute } from './routes';
@@ -14,7 +15,8 @@ import './theme/global.css';
 
 if (import.meta.env.DEV) void import('virtual:stylex:runtime' as string);
 
-applyPrefs(); watchPrefs(); startPwa();
+applyPrefs(); watchPrefs(); startPwa(); shine();
+addEventListener('visibilitychange', shine);
 await Promise.all([loadLang(), connect().then(restore)]);
 
 const router = createBrowserRouter([

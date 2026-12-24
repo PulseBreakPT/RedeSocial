@@ -6,6 +6,7 @@ import { TRACKS } from '../lib/audio';
 import { calm } from '../lib/util';
 import { bp, font } from '../theme/tokens.stylex';
 import { PAPERS } from '../ui/controls';
+import { floor } from '../ui/floor';
 
 const cut = stylex.keyframes({ '0%': { opacity: 0, scale: 1.08 }, '12%': { opacity: 1, scale: 1 }, '100%': { opacity: 1, scale: 1 } });
 const rise = stylex.keyframes({ '0%': { opacity: 0, transform: 'translateY(42px)' }, '22%': { opacity: 1, transform: 'none' }, '88%': { opacity: 1, transform: 'none' }, '100%': { opacity: 0, transform: 'translateY(-26px)' } });
@@ -23,7 +24,7 @@ export const beat = (music?: string) => (music && TRACKS[music] ? Math.max(1500,
 export function Words({ words, music, playing = true, onLoop, small, bare, high, every, at }: { words: Lines; music?: string | undefined; playing?: boolean; onLoop?: () => void; small?: boolean; bare?: boolean; /** Encosta a frase ao topo, onde nada a tapa. */ high?: boolean; /** Milésimos por frase, em vez do ritmo da música. */ every?: number; /** Frase certa, quando é outra coisa a mandar no tempo. */ at?: number }) {
   const [own, setI] = useState(0), ms = every ?? beat(music), n = words.lines.length, i = at === undefined ? own : at % n;
   useEffect(() => { if (!playing || at !== undefined) return; const k = setInterval(() => setI((x) => { if (x + 1 >= n) { onLoop?.(); return 0; } return x + 1; }), ms); return () => clearInterval(k); }, [playing, ms, n, onLoop, at === undefined]);
-  return <div {...stylex.props(s.box)}><div {...stylex.props(s.stage, PAPERS[words.tone] ?? PAPERS[0], small && s.low, high && s.high)}><span hidden>{words.lines.join('. ')}</span><p key={i} aria-hidden {...stylex.props(s.line, !calm() && playing && s[words.style], s.beat(`${ms}ms`), small && s.tiny, high && s.close)}>{words.lines[i] ?? ''}</p><span aria-hidden {...stylex.props(s.dots, bare && s.bare)}>{words.lines.map((_, k) => <i key={k} {...stylex.props(s.dot, k <= i && s.on)} />)}</span></div></div>;
+  return <div {...stylex.props(s.box)}><div data-mar="capa" style={floor(words.tone, small ? 1 : 2)} {...stylex.props(s.stage, PAPERS[words.tone] ?? PAPERS[0], small && s.low, high && s.high)}><span hidden>{words.lines.join('. ')}</span><p key={i} aria-hidden {...stylex.props(s.line, !calm() && playing && s[words.style], s.beat(`${ms}ms`), small && s.tiny, high && s.close)}>{words.lines[i] ?? ''}</p><span aria-hidden {...stylex.props(s.dots, bare && s.bare)}>{words.lines.map((_, k) => <i key={k} {...stylex.props(s.dot, k <= i && s.on)} />)}</span></div></div>;
 }
 /** Um GIF de palavras: a mesma frase, mais depressa e sem som. */
 export const Gif = ({ gif, fluid }: { gif: Lines; fluid?: boolean }) => <div role="img" aria-label={`GIF: ${gif.lines.join(' ')}`} {...stylex.props(s.gif, fluid && s.fluid)}><Words words={gif} every={calm() ? 2600 : 1050} small bare /></div>;

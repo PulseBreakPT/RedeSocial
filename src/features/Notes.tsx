@@ -37,7 +37,7 @@ function Mine({ me, onClose }: { me: Person; onClose: () => void }) {
   const [text, setText] = useState(me.note?.text ?? ''), set = useDo('setNote', { done: onClose }), said = text.trim();
   return <Dialog title={t('A tua nota')} onClose={onClose} foot={<>{me.note && <Button disabled={set.isPending} onClick={() => set.mutate({ text: '' })}>{t('Apagar nota')}</Button>}<Button variant="primary" disabled={!said || said === me.note?.text || set.isPending} onClick={() => set.mutate({ text: said })}>{t('Partilhar')}</Button></>}>
     <div {...stylex.props(s.stage)}><NoteFace who={me} size={96} text={said} hint={t('Nota…')} big /></div>
-    <form onSubmit={(e) => { e.preventDefault(); if (said) set.mutate({ text: said }); }}><Field label={t('Em que estás a pensar?')} value={text} maxLength={MAX} hint={t('Os teus amigos veem-na durante 24 horas. Restam {n} caracteres.', { n: MAX - text.length })} onChange={(e) => setText(e.target.value)} /></form>
+    <form onSubmit={(e) => { e.preventDefault(); if (said) set.mutate({ text: said }); }}><Field label={t('O que andas a fazer?')} value={text} maxLength={MAX} hint={t('Os teus amigos veem-na durante 24 horas. Restam {n} caracteres.', { n: MAX - text.length })} onChange={(e) => setText(e.target.value)} /></form>
   </Dialog>;
 }
 function Theirs({ who, onClose }: { who: Person; onClose: () => void }) {

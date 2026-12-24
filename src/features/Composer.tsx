@@ -51,7 +51,7 @@ export function ComposerInvite({ group, prompt }: { group?: { id: string; name: 
   const me = useMe(), more = group ? { group } : {};
   return (
     <Card label={t('Criar publicação')} style={s.invite}>
-      <Avatar who={me} size={44} /><button type="button" onClick={() => openComposer('texto', more)} {...stylex.props(s.ask)}>{prompt ?? t('Em que estás a pensar, {name}?', { name: firstName(me.name) })}</button>
+      <Avatar who={me} size={44} /><button type="button" onClick={() => openComposer('texto', more)} {...stylex.props(s.ask)}>{prompt ?? t('Conta lá, {name}…', { name: firstName(me.name) })}</button>
       <span {...stylex.props(s.quick)}>
         <IconButton label={t('Foto ou vídeo')} icon={ImagePlus} onClick={() => openComposer('foto', more)} />
         {!group && <IconButton label={t('Combinar alguma coisa')} icon={Coffee} onClick={() => void import('./Plan').then((m) => m.openPlan())} />}
@@ -111,7 +111,7 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
         <div {...stylex.props(s.who)}><Avatar who={me} size={52} /><div {...stylex.props(s.name)}>{me.name}{!group && !base?.group && !after && <Select compact label={t('Quem pode ver')} value={audience} onChange={setAudience} options={AUDIENCES.filter((a) => a !== 'subscritores').map((a) => [a, t(AUDIENCE[a][0])] as const)} />}</div></div>
         {after && <div {...stylex.props(s.quote)}><Text kind="small">{t('A seguir a')}</Text><Text>{after.text || t('Fotografia ou vídeo')}</Text></div>}{sound && <div><Tag icon={Music}>{sound.music ? t(TRACKS[sound.music]?.name ?? 'Música') : t('Som de {name}', { name: sound.author.name })}</Tag></div>}
         {daily && <div {...stylex.props(s.quote)}><Text kind="strong">{t(daily)}</Text></div>}
-        <Write ref={field} label={t('Texto da publicação')} placeholder={daily ? t('A tua resposta') : quote ? t('O que dizes sobre isto?') : options ? t('Faz a tua pergunta') : words ? t('Legenda do vídeo (opcional)') : t('Em que estás a pensar?')} autoFocus={!words} value={text} maxLength={MAX} onChange={setText} style={s.text} />
+        <Write ref={field} label={t('Texto da publicação')} placeholder={daily ? t('A tua resposta') : quote ? t('O que dizes sobre isto?') : options ? t('Faz a tua pergunta') : words ? t('Legenda do vídeo (opcional)') : t('O que contas?')} autoFocus={!words} value={text} maxLength={MAX} onChange={setText} style={s.text} />
         {quote && <div {...stylex.props(s.quote)}><Text kind="strong">{quote.author.name}</Text><Text>{quote.text || quote.words?.lines.join(' ')}</Text></div>}
         {items.length > 0 && <div ref={tiltRail} {...stylex.props(s.strip)}>{looks.map((it) => { const i = items.indexOf(it); return (
           <div key={it.key} {...stylex.props(s.item)}>{!it.m ? <Stack><span style={{ padding: '66px 18px 0' }}><Progress value={it.part} label={t('A enviar {name}', { name: it.name })} /></span></Stack> : it.m.kind === 'video' ? <Still m={it.m} /> : <Photo id={it.m.id} alt={it.m.alt} filter={it.m.filter} lazy={false} />}

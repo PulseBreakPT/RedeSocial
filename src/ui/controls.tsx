@@ -1,13 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import type { LucideIcon } from 'lucide-react';
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { prefetch } from '../routes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { initials } from '../lib/util';
 import type { Person } from '../../core/types';
 import { t } from '../lib/i18n';
+import { floor, floorOf } from './floor';
 import { useMediaUrl } from './media-url';
 import { magnet, useGlide } from './motion';
 
@@ -148,11 +149,11 @@ export function Button({ variant = 'secondary', small, full, icon, tint, done, p
 }
 
 /** Ligação que prepara o código e os dados do destino quando se aponta ou carrega nela. */
-export function Go({ to, style, ...rest }: Omit<LinkProps, 'style' | 'to'> & { to: string; style?: StyleXStyles }) {
+export function Go({ to, style, ground, ...rest }: Omit<LinkProps, 'style' | 'to'> & { to: string; style?: StyleXStyles; /** Chão de calçada, com `data-mar`. */ ground?: CSSProperties | undefined }) {
   const ready = () => prefetch(to);
   // Trocar de conversa com a lista ao lado não é mudar de página.
   const same = to.startsWith('/mensagens/') && matchMedia('(min-width: 1001px)').matches;
-  return <Link to={to} viewTransition={!same} onPointerEnter={ready} onPointerDown={ready} onFocus={ready} {...rest} {...stylex.props(style)} />;
+  return <Link to={to} viewTransition={!same} onPointerEnter={ready} onPointerDown={ready} onFocus={ready} {...rest} {...stylex.props(style)} {...(ground && { style: ground })} />;
 }
 export function GoButton({ variant = 'secondary', small, full, icon, style, children, to }: Look & { to: string }) {
   return (
@@ -174,12 +175,12 @@ export function IconButton({ label, icon, filled, count = 0, size = 21, style, .
 export const iconLink = s.icon;
 export const Count = ({ n }: { n: number }) => (n > 0 ? <span aria-hidden {...stylex.props(s.count)}><Roll n={n} max={9} /></span> : null);
 
-export type Face = Pick<Person, 'name' | 'tone' | 'photo'> & { online?: boolean };
+export type Face = Pick<Person, 'name' | 'tone' | 'photo' | 'floor'> & { online?: boolean };
 export function Avatar({ who, size = 40, square, presence }: { who: Face; size?: number; square?: boolean; presence?: boolean }) {
-  const look = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo);
+  const look = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo), big = size >= 64;
   return (
     <span data-cara {...stylex.props(s.avatarBox)}>
-      {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden {...look}>{initials(who.name)}</span>}
+      {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden data-mar={big ? 'pedra' : undefined} {...look} style={big ? { ...look.style, ...floor(floorOf(who), size / 190), '--mar': 0.08 } as CSSProperties : look.style}>{initials(who.name)}</span>}
       {presence && who.online && <span title={t('Online')} {...stylex.props(s.dot, s.at(Math.round(size * 0.146 - 7.4)))} />}
     </span>
   );
@@ -224,7 +225,7 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
 
 export function Empty({ icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div {...stylex.props(s.empty)}>
+    <div data-mar="vazio" {...stylex.props(s.empty)}>
       <span {...stylex.props(s.emptyIcon)}><Icon as={icon} size={26} /></span>
       <h2 {...stylex.props(s.h2)}>{title}</h2>
       {children && <p {...stylex.props(s.emptyText)}>{children}</p>}

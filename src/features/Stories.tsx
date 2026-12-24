@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { BarChart3, ChevronLeft, ChevronRight, Clapperboard, Eye, Flag, Hash, ImagePlus, Link2, MapPin, MessageCircleQuestion, Music, PenLine, Plus, SendHorizontal, SmilePlus, Star, Timer, Trash2, Volume2, VolumeX, VolumeX as Mute, X } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import type { MediaUse, Reel, StickerKind, Story } from '../../core/types';
 import { rpc, type In } from '../api/backend';
@@ -13,6 +13,7 @@ import { ago, calm, firstName, plural, toLocal } from '../lib/util';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Field, Icon, IconButton, inputStyle, PAPERS, Swatches } from '../ui/controls';
+import { floor, floorOf } from '../ui/floor';
 import { Dialog } from '../ui/Dialog';
 import { CheckRow, Chips, Line, Menu, Progress, Range, Row, Stack, Switch, Text, Wrong } from '../ui/kit';
 import { Photo, Still, Video } from '../ui/media';
@@ -62,7 +63,7 @@ const s = stylex.create({
   tapLeft: { left: 0 }, tapRight: { right: 0 },
   side: { width: 52, height: 52, borderRadius: '50%', backgroundColor: { default: '#2f292b', ':hover': '#473f42' }, color: '#ffffff', display: { default: 'grid', [bp.phone]: 'none' } },
   hiddenSide: { visibility: 'hidden' }, wing: { display: { default: 'flex', [bp.phone]: 'none' }, alignItems: 'center', gap: 28, width: '100%' }, wingLeft: { justifyContent: 'flex-end' },
-  near: { display: { default: 'grid', [bp.compact]: 'none' }, alignContent: 'center', justifyItems: 'center', gap: 6, width: 'min(230px, 100%)', aspectRatio: '9/15', padding: 18, borderRadius: 18, fontSize: 15, fontWeight: 700, textAlign: 'center', opacity: { default: 0.7, ':hover': 1 }, transitionProperty: 'opacity, scale', transitionDuration: '200ms', scale: { default: null, ':hover': 1.02 }, outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: 3 }, nearAgo: { fontSize: 13, fontWeight: 400 },
+  near: { display: { default: 'grid', [bp.compact]: 'none' }, alignContent: 'center', justifyItems: 'center', gap: 6, width: 'min(230px, 100%)', aspectRatio: '9/15', padding: 18, borderRadius: 18, fontSize: 15, fontWeight: 700, textAlign: 'center', opacity: { default: 0.7, ':hover': 1 }, transitionProperty: 'opacity, scale', transitionDuration: '200ms', scale: { default: null, ':hover': 1.02 }, outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: 3 }, nearAgo: { display: 'block', fontSize: 13, fontWeight: 400 },
   reply: { display: 'flex', gap: 8, zIndex: 2 },
   replyInput: { borderRadius: 23, backgroundColor: 'transparent', color: 'inherit', borderColor: 'color-mix(in srgb, currentColor 55%, transparent)', '::placeholder': { color: 'inherit', opacity: 0.85 } },
   sr: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' },
@@ -88,7 +89,7 @@ export function Stories() {
       {reels?.map((r, i) => {
         const next = r.stories.find((x) => !x.seen) ?? r.stories.at(-1)!;
         return (
-          <button key={r.author.id} type="button" aria-label={r.seen ? t('História de {name}, já vista', { name: r.author.name }) : t('História de {name}, por ver', { name: r.author.name })} onClick={() => openReels(reels, i)} {...stylex.props(s.item, PAPERS[next.tone] ?? PAPERS[0], s.card, r.seen && s.seen)}>
+          <button key={r.author.id} type="button" aria-label={r.seen ? t('História de {name}, já vista', { name: r.author.name }) : t('História de {name}, por ver', { name: r.author.name })} onClick={() => openReels(reels, i)} data-mar={next.media ? undefined : 'capa'} style={next.media ? undefined : { ...floor(floorOf(r.author), 0.9), '--mar': 0.07 } as CSSProperties} {...stylex.props(s.item, PAPERS[next.tone] ?? PAPERS[0], s.card, r.seen && s.seen)}>
             {next.media && !next.once && <span {...stylex.props(s.thumb)}>{next.media.kind === 'video' ? <Still m={next.media} /> : <Photo id={next.media.id} filter={next.media.filter} />}<span {...stylex.props(s.thumbShade)} /></span>}
             <span {...stylex.props(s.ring, r.seen && s.ringOff, !!next.media && s.thumbText)}><Avatar who={r.author} size={38} /></span>
             <span {...stylex.props(s.base, !!next.media && s.thumbText)}><span {...stylex.props(s.text)}>{next.once ? t('Para ver uma vez') : next.text || next.stickers[0]?.text}</span><span {...stylex.props(s.by)}>{r.author.friendship === 'eu' ? t('A tua') : firstName(r.author.name)}{r.close && <Icon as={Star} size={12} filled style={s.close} />} <span {...stylex.props(s.ago)}>{ago(next.at)}</span></span></span>
@@ -138,7 +139,7 @@ function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: number;
       onKeyDown={(e) => { if ((e.target as HTMLElement).tagName === 'INPUT') return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); if (e.key === ' ' && e.target === e.currentTarget) { e.preventDefault(); setPaused((p) => !p); } }}>
       <div {...stylex.props(s.stage)}>
         <div {...stylex.props(s.wing, s.wingLeft)}>{near(-1)}<IconButton label={t('História anterior')} icon={ChevronLeft} style={[s.side, first && s.hiddenSide]} onClick={() => go(-1)} /></div>
-        <div {...stylex.props(s.panel, PAPERS[story.tone], !!m && s.white)}>
+        <div data-mar={m ? undefined : 'capa'} style={m ? undefined : floor(floorOf(reel.author), 2)} {...stylex.props(s.panel, PAPERS[story.tone], !!m && s.white)}>
           {m && <div {...stylex.props(s.photo)}>{m.kind === 'video' ? <Video key={story.id} m={m} auto ratio={false} style={s.photo} /> : <Photo id={m.id} alt={m.alt} filter={m.filter} lazy={false} />}<span {...stylex.props(s.shade)} /></div>}
           <div {...stylex.props(s.bars, s.over)}>
             {reel.stories.map((x, i) => <span key={x.id} {...stylex.props(s.bar)}><span key={i === at.i ? `${x.id}-on` : x.id} onAnimationEnd={() => go(1)} style={i === at.i ? { animationDuration: `${secs}s` } : undefined} {...stylex.props(s.barFill, i > at.i && s.empty, i === at.i && !calm() && [s.barRun, paused && s.paused])} /></span>)}
