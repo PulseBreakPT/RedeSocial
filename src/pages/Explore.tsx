@@ -1,5 +1,6 @@
-import { Compass, MapPin, Radio } from 'lucide-react';
+import { Clapperboard, Compass, Image, MapPin, MessageCircle, Radio } from 'lucide-react';
 import * as stylex from '@stylexjs/stylex';
+import { useState } from 'react';
 import { useDo, useGet, useMe } from '../api/queries';
 import { Mosaic, TrendRail } from '../features/Mosaic';
 import { Aside, Cards, GroupCard, PersonCard, Rail } from '../features/people';
@@ -14,18 +15,21 @@ import { PostSkeleton } from '../ui/Skeleton';
 const s = stylex.create({
   rail: { paddingBottom: 24 }, tags: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 14 }, tag: { display: 'inline-flex', alignItems: 'center', minHeight: 40, paddingInline: 16, borderRadius: 20, backgroundColor: { default: c.soft, ':hover': c.hover }, color: c.link, fontSize: 15, fontWeight: 650, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
 });
+type What = 'tudo' | 'perto' | 'fotos' | 'videos' | 'conversas';
+const NONE: Record<What, string> = { tudo: 'Ainda ninguém pôs nada na rua. Podes ser a primeira pessoa.', perto: 'Ainda ninguém da tua terra publicou para toda a gente.', fotos: 'Ainda não há fotografias para mostrar.', videos: 'Ainda não há vídeos para mostrar.', conversas: 'Ainda não há conversas com mais do que uma resposta.' };
 export default function Explore() {
-  const me = useMe(), { data } = useGet('getExplore'), { data: people } = useGet('suggestPeople'), { data: tuning } = useGet('getTuning'), tune = useDo('tune', { also: ['me'] }), on = tuning?.topics.filter((x) => x.choice > 0).map((x) => x.name) ?? [];
+  const me = useMe(), [what, setWhat] = useState<What>('tudo'), { data } = useGet('getExplore', what === 'tudo' ? {} : { what }), { data: people } = useGet('suggestPeople'), { data: tuning } = useGet('getTuning'), tune = useDo('tune', { also: ['me'] }), on = tuning?.topics.filter((x) => x.choice > 0).map((x) => x.name) ?? [];
   return (
     <Page title={t('Explorar')} sub={t('O que se passa fora do teu círculo')} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton><GoButton icon={Radio} to="/diretos" style={tight}>{t('Diretos')}</GoButton></>}>
       <Columns side={<Aside without="tendencias" />}>
-        {me.tags.length > 0 && <Card><Pad><Heading>{t('Etiquetas que segues')}</Heading><div {...stylex.props(s.tags)}>{me.tags.map((k) => <Go key={k} to={`/etiqueta/${encodeURIComponent(k)}`} style={s.tag}>#{k}</Go>)}</div></Pad></Card>}
-        {!!data?.trends.length && <Card style={s.rail}><Pad><Heading>{t('Em alta')}</Heading></Pad><TrendRail trends={data.trends} /></Card>}
-        {!data ? <PostSkeleton /> : data.posts.length > 0 && <Card><Pad><Heading>{t('Populares agora')}</Heading></Pad><Mosaic posts={data.posts} /></Card>}
-        {!!people?.length && <Card style={s.rail}><Pad><Heading action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{t('Pessoas que talvez conheças')}</Heading></Pad><Rail>{people.slice(0, 12).map((p) => <PersonCard key={p.id} who={p} drop rail />)}</Rail></Card>}
-        {!!data?.groups.length && <Card><Pad><Heading action={<GoButton small variant="text" to="/grupos">{t('Ver todas')}</GoButton>}>{t('Comunidades a descobrir')}</Heading></Pad><Cards wide>{data.groups.slice(0, 4).map((g) => <GroupCard key={g.id} group={g} />)}</Cards></Card>}
-        {!!data?.topics.length && <Card><Pad><Heading>{t('Quero ver mais sobre')}</Heading><div style={{ paddingTop: 12 }}><Chips label={t('Temas que queres ver mais')} value={on} onChange={(k) => tune.mutate({ topic: k, choice: on.includes(k) ? 0 : 1 })} options={data.topics.map((k) => [k, t(k)])} /></div></Pad></Card>}
-        {data && !data.posts.length && !data.trends.length && <Card><Empty icon={Compass} title={t('Ainda está tudo calmo')}>{t('Ainda ninguém pôs nada na rua. Podes ser a primeira pessoa.')}</Empty></Card>}
+        <Card><Pad><Chips label={t('O que explorar')} value={what} onChange={setWhat} options={[['tudo', t('Tudo')], ['perto', t('Perto de ti'), MapPin], ['fotos', t('Fotografias'), Image], ['videos', t('Vídeos'), Clapperboard], ['conversas', t('Conversas'), MessageCircle]]} /></Pad></Card>
+        {what === 'tudo' && me.tags.length > 0 && <Card><Pad><Heading>{t('Etiquetas que segues')}</Heading><div {...stylex.props(s.tags)}>{me.tags.map((k) => <Go key={k} to={`/etiqueta/${encodeURIComponent(k)}`} style={s.tag}>#{k}</Go>)}</div></Pad></Card>}
+        {what === 'tudo' && !!data?.trends.length && <Card style={s.rail}><Pad><Heading>{t('Em alta')}</Heading></Pad><TrendRail trends={data.trends} /></Card>}
+        {!data ? <PostSkeleton /> : data.posts.length > 0 && <Card><Pad><Heading>{what === 'perto' ? t('Em {city}', { city: me.city ?? '' }) : what === 'fotos' ? t('Fotografias') : what === 'videos' ? t('Vídeos') : what === 'conversas' ? t('Onde se está a conversar') : t('Populares agora')}</Heading></Pad><Mosaic posts={data.posts} /></Card>}
+        {what === 'tudo' && !!people?.length && <Card style={s.rail}><Pad><Heading action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{t('Pessoas que talvez conheças')}</Heading></Pad><Rail>{people.slice(0, 12).map((p) => <PersonCard key={p.id} who={p} drop rail />)}</Rail></Card>}
+        {what === 'tudo' && !!data?.groups.length && <Card><Pad><Heading action={<GoButton small variant="text" to="/grupos">{t('Ver todas')}</GoButton>}>{t('Comunidades a descobrir')}</Heading></Pad><Cards wide>{data.groups.slice(0, 4).map((g) => <GroupCard key={g.id} group={g} />)}</Cards></Card>}
+        {what === 'tudo' && !!data?.topics.length && <Card><Pad><Heading>{t('Quero ver mais sobre')}</Heading><div style={{ paddingTop: 12 }}><Chips label={t('Temas que queres ver mais')} value={on} onChange={(k) => tune.mutate({ topic: k, choice: on.includes(k) ? 0 : 1 })} options={data.topics.map((k) => [k, t(k)])} /></div></Pad></Card>}
+        {data && !data.posts.length && (what !== 'tudo' || !data.trends.length) && <Card>{what === 'perto' && !me.city ? <Empty icon={MapPin} title={t('De onde és?')} action={<GoButton to="/definicoes/conta">{t('Dizer a minha terra')}</GoButton>}>{t('Põe a tua terra no perfil para veres o que se passa por lá.')}</Empty> : <Empty icon={Compass} title={t('Ainda está tudo calmo')}>{t(NONE[what])}</Empty>}</Card>}
       </Columns>
     </Page>
   );

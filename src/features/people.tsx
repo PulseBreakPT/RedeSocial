@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Check, Clock, Coffee, Hand, Heart, HeartHandshake, MessageCircle, Pencil, Star, UserRoundPlus, UserRoundX, X } from 'lucide-react';
+import { Check, Clock, Coffee, Hand, Heart, HeartHandshake, MessageCircle, Pencil, Star, UserRoundPlus, UserRoundX, UsersRound, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { Group, Person } from '../../core/types';
@@ -48,7 +48,8 @@ export function useOpenChat() {
   return async (who: string | { chat: string }, secret = false) => { try { const id = typeof who === 'string' ? (await rpc('openChat', { who, ...(secret && { secret }) })).id : who.chat; if (docks() && !secret) openChat(id); else void navigate(`/mensagens/${id}`); } catch (e) { toast((e as Error).message); } };
 }
 function useFriend(who: Person) {
-  const change = useDo('setFriend', { also: ['posts', 'reels', 'notices', 'me'] }), set = (on: boolean) => change.mutate({ who: who.id, on });
+  const change = useDo('setFriend', { also: ['posts', 'reels', 'notices', 'me'] }), set = (on: boolean) => change.mutate({ who: who.id, on }, { onSuccess: () => { if (on && who.friendship === 'nenhum') toast(t('Pedido enviado.'), { action: { label: t('Juntar uma frase'), run: () => void say() } }); } });
+  const say = async () => { const note = await ask({ title: t('Uma frase para {name}', { name: firstName(who.name) }), text: t('Ajuda a saber quem és e de onde se conhecem.'), field: { label: t('A tua frase'), max: 120, min: 1 }, yes: t('Enviar') }); if (note) change.mutate({ who: who.id, on: true, note }); };
   return { set, leave: async () => { if (await ask({ title: t('Deixar de ser amigo de {name}?', { name: who.name }), text: t('Não é avisado. Deixas de ver o que partilha só com amigos.'), yes: t('Deixar de ser amigo') })) set(false); } };
 }
 /** Um único botão que muda com o estado da amizade. */
@@ -61,12 +62,13 @@ export function FriendButton({ who, small }: { who: Person; small?: boolean }) {
 }
 export const FollowButton = ({ who, small }: { who: Person; small?: boolean }) => { const go = useDo('follow', { also: ['posts', 'reels'] }); return who.friendship === 'eu' ? null : <Button small={small} aria-pressed={who.following} onClick={() => go.mutate({ who: who.id, on: !who.following })}>{who.following ? t('A seguir') : t('Seguir')}</Button>; };
 
+export const introduce = (who: Person) => void import('./people-extras').then((m) => m.openIntroduce(who), () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.')));
 /** Um olá sem palavras. */
 type How = 'abraco' | 'saudades' | 'cafe';
 export const useWave = () => { const go = useDo('wave'); return (who: Person, done?: () => void, how?: How) => go.mutate({ who: who.id, ...(how && { how }) }, { onSuccess: () => { toast(t(how === 'abraco' ? 'O abraço já vai a caminho de {name}.' : how ? 'Já disseste a {name}.' : 'Acenaste a {name}.', { name: firstName(who.name) })); done?.(); } }); };
 /** As maneiras de dar um olá, para pôr num menu. */
 export const waves = (who: Person, wave: ReturnType<typeof useWave>) => [{ label: t('Acenar'), icon: Hand, run: () => wave(who) }, { label: t('Mandar um abraço'), icon: HeartHandshake, run: () => wave(who, undefined, 'abraco') }, { label: t('Dizer que tenho saudades'), icon: Heart, run: () => wave(who, undefined, 'saudades') }, { label: t('Perguntar se vai um café'), icon: Coffee, run: () => wave(who, undefined, 'cafe') }];
-export function PersonRow({ who, why, children }: { who: Person; why?: string; children?: ReactNode }) {
+export function PersonRow({ who, why, children }: { who: Person; why?: ReactNode; children?: ReactNode }) {
   const chat = useOpenChat();
   return (
     <li data-gente {...stylex.props(s.row)}>
@@ -77,7 +79,7 @@ export function PersonRow({ who, why, children }: { who: Person; why?: string; c
   );
 }
 export function JoinButton({ group, small }: { group: Group; small?: boolean }) {
-  const join = useDo('joinGroup', { also: ['posts', 'chats'], done: (r) => { if (r.state === 'pedido') toast(t('Pedido enviado. Avisamos quando responderem.')); } }), leave = useDo('leaveGroup', { also: ['posts', 'chats'] }), out = async () => { if (!group.joined || await ask({ title: t('Sair de {name}?', { name: group.name }), text: group.privacy === 'publico' ? undefined : t('Para voltares, alguém tem de te aceitar outra vez.'), yes: t('Sair') })) leave.mutate({ id: group.id }); };
+  const join = useDo('joinGroup', { also: ['posts', 'chats'], done: (r) => { if (r.state === 'pedido') toast(t('Pedido enviado. Avisamos quando responderem.')); else void rpc('getGroup', { id: group.id }).then((g) => (g.joined ? import('./group-extras').then((m) => m.openWelcome(g)) : undefined)).catch(() => undefined); } }), leave = useDo('leaveGroup', { also: ['posts', 'chats'] }), out = async () => { if (!group.joined || await ask({ title: t('Sair de {name}?', { name: group.name }), text: group.privacy === 'publico' ? undefined : t('Para voltares, alguém tem de te aceitar outra vez.'), yes: t('Sair') })) leave.mutate({ id: group.id }); };
   if (group.state === 'banido') return null;
   return <Button small={small} variant={group.joined || group.state === 'pedido' ? 'secondary' : 'primary'} icon={group.joined ? Check : group.state === 'pedido' ? Clock : undefined} disabled={join.isPending} onClick={() => (group.joined || group.state === 'pedido' ? void out() : join.mutate({ id: group.id }))}>{group.joined ? t('És membro') : group.state === 'pedido' ? t('Cancelar pedido') : group.state === 'convidado' ? t('Aceitar convite') : group.askJoin || group.privacy !== 'publico' ? t('Pedir para entrar') : t('Aderir')}</Button>;
 }
@@ -94,19 +96,19 @@ export function GroupRow({ group }: { group: Group }) {
 /** “Beatriz Sá, Tomás e mais 3”, com as caras à frente. */
 export const With = ({ who, of = who.length, say, deck }: { who: Person[]; of?: number; say: string; deck?: boolean }) => who.length > 0 && <span {...stylex.props(s.with)}><Faces who={who} size={22} on={deck ? 'deck' : 'sheet'} /><span>{who.slice(0, 2).map((p) => firstName(p.name)).join(of > 2 ? ', ' : ` ${t('e')} `)}{of > 2 && ` ${t('e mais {n}', { n: count(of - Math.min(2, who.length)) })}`} {say}</span></span>;
 /** Uma pessoa em cartão: a cara grande, o que têm em comum e um só gesto. `drop` deixa retirá-la das sugestões. */
-export function PersonCard({ who, drop, rail }: { who: Person; drop?: boolean; rail?: boolean }) {
+export function PersonCard({ who, drop, rail, say, by }: { who: Person; drop?: boolean; rail?: boolean; /** Em vez da última visita. */ say?: string; /** Quem temos em comum. */ by?: Person[] }) {
   const chat = useOpenChat(), hide = useDo('hideSuggestion'), bond = useDo('setLink'), wave = useWave(), { leave } = useFriend(who), friend = who.friendship === 'amigo', about = [who.work, who.city].filter(Boolean).join(' · ') || `@${who.handle}`;
   return <li data-gente {...stylex.props(s.idea, !rail && s.inGrid)}><span aria-hidden data-mar="pedra" {...stylex.props(PAPERS[who.tone] ?? PAPERS[0], s.turf)} style={floor(floorOf(who), 0.8)} />
-    <Go to={`/perfil/${who.handle}`} style={s.ideaWho}><span {...stylex.props(s.ideaFace)}><Avatar who={who} size={80} presence /></span><span {...stylex.props(s.ideaText)}><strong>{who.name}</strong><Verified on={who.verified} />{(friend || !who.mutual || !rail) && <span title={about} {...stylex.props(s.sub, s.small, s.one)}>{about}</span>}{friend ? (who.online || who.lastSeen) && <span {...stylex.props(s.sub, s.small, who.online && s.here)}>{who.online ? t('Online agora') : t('Visto {when}', { when: ago(who.lastSeen!) })}</span> : !!who.mutual && <span {...stylex.props(s.sub, s.small)}>{plural(who.mutual, 'amigo em comum', 'amigos em comum')}</span>}</span></Go>
+    <Go to={`/perfil/${who.handle}`} style={s.ideaWho}><span {...stylex.props(s.ideaFace)}><Avatar who={who} size={80} presence /></span><span {...stylex.props(s.ideaText)}><strong>{who.name}</strong><Verified on={who.verified} />{(friend || !who.mutual || !rail) && <span title={about} {...stylex.props(s.sub, s.small, s.one)}>{about}</span>}{say ? <span {...stylex.props(s.sub, s.small)}>{say}</span> : friend ? (who.online || who.lastSeen) && <span {...stylex.props(s.sub, s.small, who.online && s.here)}>{who.online ? t('Online agora') : t('Visto {when}', { when: ago(who.lastSeen!) })}</span> : !!who.mutual && <span {...stylex.props(s.sub, s.small)}>{plural(who.mutual, 'amigo em comum', 'amigos em comum')}</span>}</span>{!!by?.length && <Faces who={by} size={26} />}</Go>
     <div {...stylex.props(s.ideaActs)}>{friend ? <Button small icon={MessageCircle} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button> : <FriendButton who={who} small />}</div>
-    {friend ? <span {...stylex.props(s.ideaDrop)}><Menu label={t('Opções de {name}', { name: who.name })} size={18} items={[...waves(who, wave), { label: who.close ? t('Retirar dos amigos próximos') : t('Juntar aos amigos próximos'), icon: Star, on: who.close, run: () => bond.mutate({ who: who.id, kind: 'proximo', on: !who.close }) }, { label: t('Deixar de ser amigo'), icon: UserRoundX, danger: true, run: () => void leave() }]} /></span> : drop && <IconButton label={t('Não sugerir {name}', { name: who.name })} icon={X} size={16} style={s.ideaDrop} onClick={() => hide.mutate({ who: who.id })} />}
+    {friend ? <span {...stylex.props(s.ideaDrop)}><Menu label={t('Opções de {name}', { name: who.name })} size={18} items={[...waves(who, wave), { label: who.close ? t('Retirar dos amigos próximos') : t('Juntar aos amigos próximos'), icon: Star, on: who.close, run: () => bond.mutate({ who: who.id, kind: 'proximo', on: !who.close }) }, { label: t('Apresentar a outro amigo'), icon: UsersRound, run: () => introduce(who) }, { label: t('Deixar de ser amigo'), icon: UserRoundX, danger: true, run: () => void leave() }]} /></span> : drop && <IconButton label={t('Não sugerir {name}', { name: who.name })} icon={X} size={16} style={s.ideaDrop} onClick={() => hide.mutate({ who: who.id })} />}
   </li>;
 }
 /** Uma comunidade em cartão, com a capa. */
 export function GroupCard({ group }: { group: Group }) {
   return <li {...stylex.props(s.club)}>
     <Go to={`/grupos/${group.id}`} aria-label={group.name} data-mar={group.cover ? undefined : 'capa'} ground={group.cover ? undefined : floor(floorOf(group), 1.2)} style={[PAPERS[group.tone] ?? PAPERS[0], s.band]}>{group.cover ? <span {...stylex.props(s.bandPhoto)}><Photo id={group.cover} /></span> : <span {...stylex.props(s.bandSay)}>{group.about || group.topic || group.name}</span>}</Go>
-    <div {...stylex.props(s.clubBody)}><div><div {...stylex.props(s.clubFace)}><Avatar who={group} size={56} square /></div><Go to={`/grupos/${group.id}`} style={[s.name, s.clubName]}>{group.name}</Go><span {...stylex.props(s.sub, s.small)}>{t(PRIVACY[group.privacy])} · {plural(group.members, 'membro', 'membros')}</span><With who={group.friends} say={group.friends.length === 1 ? t('está cá') : t('estão cá')} /></div><JoinButton group={group} small /></div>
+    <div {...stylex.props(s.clubBody)}><div><div {...stylex.props(s.clubFace)}><Avatar who={group} size={56} square /></div><Go to={`/grupos/${group.id}`} style={[s.name, s.clubName]}>{group.name}</Go><span {...stylex.props(s.sub, s.small)}>{t(PRIVACY[group.privacy])} · {plural(group.members, 'membro', 'membros')}</span>{!!group.fresh && <span {...stylex.props(s.sub, s.small, s.here)}>{plural(group.fresh, 'publicação nova', 'publicações novas')}</span>}<With who={group.friends} say={group.friends.length === 1 ? t('está cá') : t('estão cá')} /></div><JoinButton group={group} small /></div>
   </li>;
 }
 /** Grelha de cartões; `wide` para os de comunidade. */

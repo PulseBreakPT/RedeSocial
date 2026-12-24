@@ -2,7 +2,7 @@ import { allows, as, ban, changed, filtered, friendIds, friends, has, isStaff, l
 import { askOf } from './ask';
 import { eventView } from './events';
 import { liveNote, screen } from './mod';
-import { erasePost } from './people';
+import { erasePost, eyes } from './people';
 import { addPoints } from './points';
 import { bool, Fault, id, int, list, none, obj, one, opt, text, type Infer } from './schema';
 import { mediaIn, useMedia } from './stories';
@@ -161,7 +161,7 @@ export const posts = {
     const rows = all.filter((p) => town !== undefined ? !!town && there(p) : lst ? lst.has(p.author) : i.scope === 'amigos' ? friends(x, x.me, p.author) || p.author === x.me : i.scope === 'grupos' ? !!p.group && !!memberOf(x, p.group) : i.scope === 'favoritos' ? has(x, 'favorito', x.me, p.author) : near(p) || tagged(p)).sort(newest), { page, next } = cut(rows, i.after);
     return { items: page.map((p) => postView(x, p)), ...(next && { next }) };
   }),
-  getPosts: read('posts', obj({ author: opt(id), group: opt(id), tag: opt(text(40)), box: opt(id), show: opt(one('tudo', 'multimedia', 'videos', 'marcado', 'guardadas', 'arquivo', 'rascunhos', 'agendadas', 'pendentes', 'ficheiros', 'memorias', 'pergunta', 'lembretes')), after: opt(id), /** Procura nos guardados. */ q: opt(text(60)), /** Dias para trás, na pergunta do dia. */ back: opt(int(0, 6)) }), (x, i) => {
+  getPosts: read('posts', obj({ author: opt(id), group: opt(id), tag: opt(text(40)), box: opt(id), show: opt(one('tudo', 'multimedia', 'videos', 'marcado', 'guardadas', 'arquivo', 'rascunhos', 'agendadas', 'pendentes', 'ficheiros', 'memorias', 'pergunta', 'lembretes')), after: opt(id), /** Procura nos guardados. */ q: opt(text(60)), /** Dias para trás, na pergunta do dia. */ back: opt(int(0, 6)), /** O meu perfil, visto por outra pessoa. */ by: opt(id) }), (x, i) => {
     let rows: T.PostRow[]; const show = i.show ?? 'tudo', saved = () => x.db.saves.by('user', x.me).filter((s) => !i.box || s.box === i.box).sort((a, b) => b.at - a.at).map((s) => x.db.posts.get(s.post)).filter((p): p is T.PostRow => !!p && seesPost(x, p));
     if (i.box && show !== 'guardadas') { const b = need(x.db.boxes.get(i.box)); if (b.user !== x.me && !b.shared.includes(x.me)) ban('Esta coleção não é tua.'); rows = x.db.saves.by('user', b.user).filter((s) => s.box === b.id).sort((m, n) => n.at - m.at).map((s) => x.db.posts.get(s.post)).filter((p): p is T.PostRow => !!p && seesPost(x, p)); }
     else if (show === 'guardadas') rows = saved(); else if (show === 'lembretes') rows = x.db.saves.by('user', x.me).filter((k) => k.remind).sort((m, n) => m.remind! - n.remind!).map((k) => x.db.posts.get(k.post)).filter((p): p is T.PostRow => !!p && seesPost(x, p));
@@ -175,7 +175,8 @@ export const posts = {
       const place = (a: T.PostRow, b: T.PostRow) => { if (!order) return 0; const at = (p: T.PostRow) => (p.at > order.at && !spot.has(p.id) ? -1 : spot.get(p.id) ?? order.ids.length); return at(a) - at(b); };
       rows = from.filter((p) => p.status === 'publicado' && p.at <= x.now && seesPost(x, p) && (!p.chain || !!tag || show !== 'tudo') && (!tag || hashtags(p.text).includes(tag)) && (show !== 'multimedia' || p.media.some((m) => m.kind === 'foto' || m.kind === 'video')) && (show !== 'videos' || !!p.short || p.media.some((m) => m.kind === 'video')) && (show !== 'ficheiros' || p.media.some((m) => m.kind === 'ficheiro'))).sort((a, b) => Number(i.author ? pins.includes(b.id) : !!i.group && !!b.pinned) - Number(i.author ? pins.includes(a.id) : !!i.group && !!a.pinned) || place(a, b) || newest(a, b));
     }
-    if (i.q && (i.box || show === 'guardadas')) { const q = fold(i.q).split(/\s+/).filter(Boolean); rows = rows.filter((p) => { const all = fold([p.text, p.words?.lines.join(' '), x.db.users.get(p.author)?.name, p.place, p.link?.title, ...p.media.map((m) => m.alt)].filter(Boolean).join(' ')); return q.every((k) => all.includes(k)); }); }
+    if (i.by && i.author === x.me) { const o = eyes(x, i.by); rows = rows.filter((p) => seesPost(o, p)); }
+    if (i.q && (i.box || i.group || show === 'guardadas')) { const q = fold(i.q).split(/\s+/).filter(Boolean); rows = rows.filter((p) => { const all = fold([p.text, p.words?.lines.join(' '), x.db.users.get(p.author)?.name, p.place, p.link?.title, ...p.media.map((m) => m.alt)].filter(Boolean).join(' ')); return q.every((k) => all.includes(k)); }); }
     const { page, next } = cut(rows, i.after, show === 'multimedia' ? 24 : PAGE); return { items: page.map((p) => postView(x, p)), ...(next && { next }) };
   }),
   /** Com `with`, a lista serve duas pessoas. Do amigo só se usa o que eu já podia ver: a quem e a que reagiu à vista de todos. */
@@ -237,6 +238,15 @@ export const posts = {
   deletePost: write('posts', obj({ id }), (x, i) => { const p = postRow(x, i.id); if (p.author !== x.me) { if (!p.group || rank(memberOf(x, p.group)) < 1) ban('Só quem publicou pode apagar.'); notify(x, p.author, 'moderacao', { href: `/grupos/${p.group}`, text: 'A tua publicação foi retirada por quem modera o grupo.' }); } erasePost(x, p.id); changed(x, [x.me, p.author], 'posts', 'people'); }),
   /** Ordem das publicações no perfil. Vazia, volta à ordem do tempo. */
   orderPosts: write('posts', obj({ ids: list(id, 300) }), (x, i) => { const ids = [...new Set(i.ids)].filter((k) => { const p = x.db.posts.get(k); return p?.author === x.me && !p.chain; }); x.db.users.patch(x.me, { order: ids.length ? { ids, at: x.now } : undefined }); changed(x, [x.me], 'posts', 'me'); }),
+  /** Arrumar várias de uma vez: as que escolhi, ou tudo o que tem mais de tantos dias. */
+  tidyPosts: write('posts', obj({ ids: opt(list(id, 300)), days: opt(int(1, 36500)), do: one('arquivar', 'publico', 'amigos', 'proximos', 'apagar') }), (x, i) => {
+    if (!i.ids && !i.days) throw new Fault('Escolhe o que queres arrumar.'); if (i.do === 'apagar' && !i.ids) ban('Para apagar, escolhe as publicações uma a uma.'); let n = 0;
+    const rows = (i.ids ? [...new Set(i.ids)].map((k) => x.db.posts.get(k)) : x.db.posts.by('author', x.me).filter((p) => p.at < x.now - i.days! * DAY)).filter((p): p is T.PostRow => !!p && p.author === x.me && !p.chain && p.status === 'publicado');
+    // Numa comunidade é a comunidade que decide quem vê. E limitar nunca abre o que já estava mais fechado.
+    const open = { publico: 0, amigos: 1, proximos: 2 } as Record<string, number>;
+    for (const p of rows) { if (i.do === 'apagar') erasePost(x, p.id); else if (i.do === 'arquivar') x.db.posts.patch(p.id, { status: 'arquivado' }); else { if (p.group || p.audience === i.do || (i.days && (open[p.audience] ?? 9) >= open[i.do]!)) continue; for (const k of [p, ...chainOf(x, p.id)]) x.db.posts.patch(k.id, { audience: i.do }); } n++; }
+    changed(x, [x.me], 'posts', 'people'); return { n };
+  }),
   setPost: write('posts', obj({ id, do: one('arquivar', 'publicar', 'recolher', 'fixar', 'desafixar', 'fixarNoGrupo', 'soltarDoGrupo', 'aprovar', 'recusar') }), (x, i) => {
     const p = postRow(x, i.id), mod = !!p.group && rank(memberOf(x, p.group)) >= 1, u = x.db.users.get(x.me)!; if (['arquivar', 'publicar', 'recolher', 'fixar', 'desafixar'].includes(i.do) ? p.author !== x.me : !mod) ban('Não podes fazer isto a esta publicação.');
     if (i.do === 'arquivar') x.db.posts.patch(p.id, { status: 'arquivado' });

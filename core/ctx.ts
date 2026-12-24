@@ -110,23 +110,27 @@ export const postRow = (x: Ctx, id: string) => { const p = x.db.posts.get(id); i
 export const filtered = (x: Ctx, t: string) => { const w = x.db.users.get(x.me)?.settings.palavras ?? []; if (!w.length) return false; const f = fold(t); return w.some((k) => f.includes(fold(k))); };
 
 // ---------- avisos ----------
-const GROUP: Record<T.NoticeKind, T.NoticeGroup> = {
+export const NOTICE_GROUP: Record<T.NoticeKind, T.NoticeGroup> = {
   gosto: 'interacoes', comentario: 'interacoes', resposta: 'interacoes', gostoComentario: 'interacoes', republicou: 'interacoes', citou: 'interacoes', escolhida: 'interacoes', sondagem: 'interacoes', guardado: 'sistema', historia: 'interacoes', mencao: 'mencoes', marcado: 'mencoes', coautor: 'mencoes',
-  amizade: 'amigos', aceite: 'amigos', seguidor: 'amigos', publicou: 'amigos', memoria: 'amigos', grupoConvite: 'grupos', grupoPedido: 'grupos', grupoAceite: 'grupos', grupoPublicou: 'grupos', grupoPendente: 'grupos', nivel: 'grupos', aniversario: 'amigos', parabens: 'amigos', aceno: 'amigos', dueto: 'interacoes', somUsado: 'interacoes', chamadaMarcada: 'mensagens', confianca: 'sistema', memorial: 'sistema',
+  amizade: 'amigos', apresentou: 'amigos', aceite: 'amigos', seguidor: 'amigos', publicou: 'amigos', memoria: 'amigos', grupoConvite: 'grupos', grupoPedido: 'grupos', grupoAceite: 'grupos', grupoPublicou: 'grupos', grupoPendente: 'grupos', nivel: 'grupos', aniversario: 'amigos', parabens: 'amigos', aceno: 'amigos', dueto: 'interacoes', somUsado: 'interacoes', chamadaMarcada: 'mensagens', confianca: 'sistema', memorial: 'sistema',
   evento: 'eventos', lembrete: 'eventos', vespera: 'eventos', eventoMudou: 'eventos', vaga: 'eventos', alinhou: 'eventos', podeNosDias: 'eventos', terra: 'amigos', juntou: 'interacoes', contagem: 'eventos', direto: 'diretos', chamada: 'mensagens', subscricao: 'dinheiro', gorjeta: 'dinheiro', compra: 'dinheiro', encomenda: 'dinheiro', moderacao: 'sistema', recurso: 'sistema', nota: 'sistema', tutela: 'sistema', resumo: 'sistema',
 };
 export const NOTICE_TEXT: Record<T.NoticeKind, string> = {
   gosto: 'reagiu à tua publicação', comentario: 'comentou a tua publicação', resposta: 'respondeu ao teu comentário', gostoComentario: 'gostou do teu comentário', mencao: 'mencionou-te', marcado: 'marcou-te numa publicação', republicou: 'republicou o que escreveste', citou: 'citou a tua publicação', escolhida: 'escolheu a tua resposta', sondagem: 'A sondagem terminou:', guardado: 'Pediste para te lembrar disto',
-  coautor: 'convidou-te para coautoria', amizade: 'enviou-te um pedido de amizade', aceite: 'aceitou o teu pedido de amizade', seguidor: 'começou a seguir-te', publicou: 'publicou', memoria: 'Tens uma memória neste dia', grupoConvite: 'convidou-te para um grupo', grupoPedido: 'quer entrar no grupo', grupoAceite: 'Já fazes parte do grupo',
+  coautor: 'convidou-te para coautoria', amizade: 'enviou-te um pedido de amizade', apresentou: 'quer apresentar-te a', aceite: 'aceitou o teu pedido de amizade', seguidor: 'começou a seguir-te', publicou: 'publicou', memoria: 'Tens uma memória neste dia', grupoConvite: 'convidou-te para um grupo', grupoPedido: 'quer entrar no grupo', grupoAceite: 'Já fazes parte do grupo',
   grupoPublicou: 'publicou no grupo', grupoPendente: 'tem uma publicação à espera de aprovação', nivel: 'Subiste de nível', evento: 'convidou-te para um evento', juntou: 'juntou uma história a', contagem: 'Chegou a hora:', lembrete: 'O evento está quase a começar', vespera: 'É amanhã:', eventoMudou: 'tem novidades sobre', vaga: 'Abriu um lugar para ti em', alinhou: 'vai ao teu encontro', podeNosDias: 'disse em que dias pode ir a', terra: 'vai estar em', historia: 'reagiu à tua história', direto: 'está em direto', chamada: 'tentou ligar-te', subscricao: 'subscreveu-te', gorjeta: 'enviou-te uma gorjeta',
   compra: 'comprou-te um artigo', encomenda: 'atualizou a tua encomenda', moderacao: 'Há uma decisão da moderação', recurso: 'O teu recurso foi analisado', nota: 'A comunidade juntou contexto à tua publicação', tutela: 'Há novidades na supervisão da conta', resumo: 'O teu resumo do dia', aniversario: 'faz anos hoje', parabens: 'deu-te os parabéns', aceno: 'acenou-te',
   dueto: 'fez um dueto com o teu vídeo', somUsado: 'usou o som do teu vídeo', chamadaMarcada: 'A chamada marcada está quase a começar', confianca: 'escolheu-te como contacto de confiança', memorial: 'Há novidades sobre uma conta em memória',
+};
+/** O mesmo, quando foi mais do que uma pessoa. */
+export const NOTICE_MANY: Partial<Record<T.NoticeKind, string>> = {
+  gosto: 'reagiram à tua publicação', comentario: 'comentaram a tua publicação', resposta: 'responderam ao teu comentário', gostoComentario: 'gostaram do teu comentário', mencao: 'mencionaram-te', marcado: 'marcaram-te numa publicação', republicou: 'republicaram o que escreveste', citou: 'citaram a tua publicação', historia: 'reagiram à tua história', seguidor: 'começaram a seguir-te', amizade: 'enviaram-te um pedido de amizade', aceite: 'aceitaram o teu pedido de amizade', parabens: 'deram-te os parabéns', grupoPedido: 'querem entrar no grupo', grupoPublicou: 'publicaram no grupo', publicou: 'publicaram', dueto: 'fizeram um dueto com o teu vídeo', somUsado: 'usaram o som do teu vídeo', juntou: 'juntaram uma história a', aceno: 'acenaram-te', evento: 'convidaram-te para um evento', grupoConvite: 'convidaram-te para um grupo',
 };
 const quiet = (x: Ctx, s: T.Settings) => { if (!s.silencio) return false; const h = new Date(x.now).getHours(), { de, ate } = s.silencio; return de <= ate ? h >= de && h < ate : h >= de || h < ate; };
 
 export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string; key?: string; text?: string; name?: string; from?: string }) {
   const from = o.from ?? x.me, u = x.db.users.get(to);
-  if (!active(x, u) || u.memorial || (from === to && !['memoria', 'resumo', 'nivel', 'lembrete', 'vespera', 'chamadaMarcada', 'contagem', 'sondagem', 'guardado'].includes(kind)) || !u.settings.avisos[GROUP[kind]]) return;
+  if (!active(x, u) || u.memorial || (from === to && !['memoria', 'resumo', 'nivel', 'lembrete', 'vespera', 'chamadaMarcada', 'contagem', 'sondagem', 'guardado'].includes(kind)) || !u.settings.avisos[NOTICE_GROUP[kind]]) return;
   if (from && from !== to && (blocked(x, from, to) || has(x, 'silencia', to, from) || has(x, 'restringe', to, from))) return;
   // Avisos iguais por ver juntam-se num só: "Inês e mais 3 gostaram".
   const key = `${kind}:${o.key ?? newId('')}`, old = x.db.notices.by('key', `${to}:${key}`).find((n) => !n.read);
@@ -136,7 +140,7 @@ export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string
   x.env.emit([to], { t: 'mudou', topics: ['notices'] });
   if (!old && !quiet(x, u.settings)) {
     x.env.emit([to], { t: 'aviso', notice: row.id, text, href: o.href });
-    x.env.push(to, { title: text, text: o.text ?? '', href: o.href, tag: key, group: GROUP[kind] });
+    x.env.push(to, { title: text, text: o.text ?? '', href: o.href, tag: key, group: NOTICE_GROUP[kind] });
   }
 }
 export const changed = (x: Ctx, to: string[], ...topics: T.Topic[]) => x.env.emit([...new Set(to)], { t: 'mudou', topics });
