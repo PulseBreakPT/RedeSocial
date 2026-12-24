@@ -5,7 +5,7 @@ import { eventView, seesEvent } from './groups';
 import { mutuals } from './people';
 import { listed } from './posts';
 import { id, none, obj, opt, text } from './schema';
-import { fold, HOUR } from './text';
+import { fold, HOUR, MIN } from './text';
 
 /** Compara localidades sem ligar a acentos nem a maiúsculas. */
 const same = (a: string | undefined, b: string) => !!a && fold(a).trim() === b;
@@ -24,6 +24,10 @@ export const convivio = {
       people: key ? seen.filter((u) => same(u.city, key)).map((u) => ({ ...person(x, u), mutual: mutuals(x, u.id).length })).sort((a, b) => Number(a.friendship === 'amigo') - Number(b.friendship === 'amigo') || b.mutual - a.mutual).slice(0, 20) : [],
       events: key ? x.db.events.all().filter((e) => !e.cancelled && (e.until ?? e.at + 3 * HOUR) >= x.now && seesEvent(x, e) && (fold(e.place).includes(key) || same(x.db.users.get(e.host)?.city, key))).sort((a, b) => a.at - b.at).slice(0, 6).map((e) => eventView(x, e)) : [],
     };
+  }),
+  /** O tempo na terra que está no perfil, ou noutra. Nunca se pergunta ao aparelho onde ele está. */
+  getWeather: read('me', obj({ city: opt(text(60)) }), async (x, i) => {
+    const city = i.city || x.db.users.get(x.me)?.city; if (!city || !x.env.weather) return null; limit(x, 'tempo', 60, 10 * MIN); return await x.env.weather(city, x.now) ?? null;
   }),
   /** Um olá sem palavras, entre amigos. Só se repete quando a outra pessoa responde ou passa meio dia. */
   wave: write('people', obj({ who: id }), (x, i) => {

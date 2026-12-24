@@ -3,6 +3,7 @@ import { Fault, type Check } from './schema';
 import type { Db } from './store';
 import { DAY, day, fold, MIN, newId } from './text';
 import type * as T from './types';
+import type { Lost, Weather } from './weather';
 
 export interface Env {
   /** Quem está ligado agora. */
@@ -15,6 +16,8 @@ export interface Env {
   /** Só existe quando o servidor tem uma chave de IA. */
   ai?(system: string, prompt: string, max?: number): Promise<string>;
   preview?(url: string): Promise<T.LinkCard | undefined>;
+  /** O tempo que faz numa terra. Vai sempre só o nome dela, nunca quem pergunta. */
+  weather?(city: string, now: number): Promise<Weather | Lost | undefined>;
   /** Dinheiro a fingir: demonstração e servidores de teste. */
   testMoney: boolean;
   limits: boolean;

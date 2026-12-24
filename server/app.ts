@@ -17,11 +17,12 @@ import { tick } from '../core/tick';
 import type { Config } from './config';
 import * as ext from './services';
 import { disk, postgres, sqlite, type Change } from './storage';
+import { forecaster } from '../core/weather';
 
 const STATUS = { invalido: 400, entrar: 401, proibido: 403, nada: 404, limite: 429, conflito: 409 } as const;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon' };
 
-export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai'] } = {}) {
+export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai']; weather?: Env['weather'] } = {}) {
   // ---------- dados ----------
   let queue: Change[] = [], busy: Promise<void> | undefined, closed = false;
   const wrote = (table: string, id: string, row: unknown) => { queue.push({ table, id, json: row === null ? null : JSON.stringify(row) }); };
@@ -34,7 +35,9 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const live = new Map<string, Set<WebSocket>>(), bySession = new Map<string, Set<WebSocket>>(), gone = new Map<string, NodeJS.Timeout>();
   const deliver = services.deliver ?? ext.deliverer(cfg), push = ext.pusher(cfg, vault), ai = services.ai ?? ext.brain(cfg), mailed = new Map<string, number>();
   const env: Env = {
-    online: (u) => live.has(u), testMoney: cfg.testMoney, limits: cfg.limits, preview: services.preview ?? ext.preview, ...(ai && { ai }), after: (ms, fn) => { setTimeout(() => { fn(); void settle(); }, ms).unref(); },
+    online: (u) => live.has(u), testMoney: cfg.testMoney, limits: cfg.limits, preview: services.preview ?? ext.preview,
+    // O servidor pede por toda a gente: quem dá o tempo não chega a ver o endereço de ninguém.
+    weather: services.weather ?? forecaster({ agent: `${cfg.site.replace(/[^\x20-\x7e]/g, '')}/1.0 (+${cfg.url})` }), ...(ai && { ai }), after: (ms, fn) => { setTimeout(() => { fn(); void settle(); }, ms).unref(); },
     emit(to, e) { const m = JSON.stringify(e); for (const u of to) for (const s of live.get(u) ?? []) if (s.bufferedAmount < 2_000_000) s.send(m); },
     push(user, n) { if (live.has(user)) return; void push.send(user, n); const u = db.users.get(user), c = vault.creds.get(user), key = `${user}:${n.tag}`, now = Date.now(); if (u?.settings.email && c?.email && c.emailOk && (cfg.smtp || services.deliver) && (mailed.get(key) ?? 0) < now - 6 * 36e5) { if (mailed.size > 50_000) mailed.clear(); mailed.set(key, now); void deliver(c.email, n.title, `${n.text}\n\n${cfg.url}${n.href}\n\nPara deixares de receber estes emails: ${cfg.url}/definicoes/avisos`).catch(() => {}); } },
     dropMedia(ids) { if (ids.length) void files.drop(ids).catch((e) => console.error('apagar ficheiros', e)); },

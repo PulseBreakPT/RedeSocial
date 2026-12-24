@@ -1,0 +1,71 @@
+import * as stylex from '@stylexjs/stylex';
+import { Droplets, EyeOff, MapPin, Thermometer, Wind } from 'lucide-react';
+import { useState } from 'react';
+import type { Weather } from '../../core/weather';
+import { useDo, useMe } from '../api/queries';
+import { locale, t } from '../lib/i18n';
+import { setPrefs } from '../lib/prefs';
+import { deckTheme } from '../theme/themes';
+import { bp, c, font } from '../theme/tokens.stylex';
+import { Button, Icon } from '../ui/controls';
+import { Dialog } from '../ui/Dialog';
+import { floor } from '../ui/floor';
+import { Text } from '../ui/kit';
+import { show } from '../ui/modal';
+import { RowsSkeleton } from '../ui/Skeleton';
+import { toast } from '../ui/toast';
+import { CityField } from './CityField';
+import { degrees, skyIcon, skyName, useWeather } from './Weather';
+
+const s = stylex.create({
+  stack: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 18 },
+  hero: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: { default: '22px 26px 24px', [bp.phone]: '18px 20px 20px' }, borderRadius: 20, backgroundColor: c.deck, color: c.ink, boxShadow: `inset 0 0 0 1px ${c.deck2}` }, words: { minWidth: 0 },
+  temp: { display: 'block', fontFamily: font.big, fontSize: { default: 76, [bp.phone]: 64 }, fontWeight: 700, lineHeight: 1, letterSpacing: '-.07em', marginLeft: -3 }, sky: { display: 'block', marginTop: 8, fontSize: 18, fontWeight: 700, letterSpacing: '-.02em' }, feels: { display: 'block', color: c.second, fontSize: 15, fontWeight: 600 }, place: { display: 'block', color: c.muted, fontSize: 14, textWrap: 'pretty' }, icon: { flexShrink: 0, color: 'var(--ceu, currentColor)', width: { default: 104, [bp.phone]: 80 }, height: 'auto' },
+  say: { fontFamily: font.big, fontSize: 20, fontWeight: 700, letterSpacing: '-.035em', lineHeight: 1.3, textWrap: 'balance' },
+  hours: { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(54px, 1fr)', overflowX: 'auto', scrollbarWidth: 'none', marginInline: -8 },
+  hour: { display: 'grid', justifyItems: 'center', alignContent: 'start', gap: 6, paddingBlock: 4, fontSize: 13, color: c.muted }, hourTemp: { fontSize: 16, fontWeight: 700, color: c.ink }, wet: { fontSize: 12, color: c.link, fontWeight: 600, whiteSpace: 'nowrap' }, icons: { color: c.ink },
+  facts: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }, fact: { display: 'grid', justifyItems: 'start', alignContent: 'start', gap: 2, padding: { default: '14px 16px', [bp.phone]: '12px 12px' }, borderRadius: 14, backgroundColor: c.inset, color: c.muted, fontSize: 13 }, big: { marginTop: 4, color: c.ink, fontSize: { default: 17, [bp.phone]: 15 }, fontWeight: 700, letterSpacing: '-.02em' },
+  source: { color: c.muted, fontSize: 13, textWrap: 'pretty' }, link: { textDecorationLine: 'underline', textUnderlineOffset: 3 }, row: { display: 'flex', flexWrap: 'wrap', gap: 8 },
+});
+/** O que o tempo quer dizer para quem quer sair e estar com gente. */
+export function advice({ feels, sky, night, wind, slots }: Pick<Weather, 'feels' | 'sky' | 'night' | 'wind' | 'slots'>) {
+  const wet = (k: Weather['slots'][number] | undefined) => !!k && k.rain >= 0.3;
+  if (sky === 'trovoada') return 'Trovoada. Fica por casa e telefona a alguém.';
+  if (sky === 'neve') return 'Neve lá fora. Dia de lareira e de companhia.';
+  if (sky === 'chuva' || sky === 'chuviscos' || wet(slots[0])) return 'Leva guarda-chuva, ou combina num café.';
+  if (wet(slots[1]) || wet(slots[2])) return 'Para já não chove, mas leva guarda-chuva.';
+  if (feels >= 33) return 'Calor a sério. Procura a sombra e leva água.';
+  if (wind >= 45) return 'Muito vento. Segura bem o chapéu.';
+  if (sky === 'nevoeiro') return 'Nevoeiro. Combinem num sítio que toda a gente conheça.';
+  if (feels <= 5) return 'Frio a sério. Casaco e um café bem quente.';
+  if (feels < 16) return night ? 'Noite de casaco e de boa companhia.' : sky === 'nublado' ? 'Fresco. Dia de café e conversa.' : 'Fresco, mas ao sol está-se bem.';
+  return night ? 'Está-se bem na rua. Boa noite para dar uma volta.' : sky === 'nublado' ? 'Está bom para dar uma volta.' : 'Bom tempo para uma esplanada.';
+}
+const clock = (at: number) => new Date(at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }), number = (n: number) => n.toLocaleString(locale);
+const Out = ({ to, children }: { to: string; children: string }) => <a href={to} target="_blank" rel="noopener noreferrer" {...stylex.props(s.link)}>{children}</a>;
+
+function Now({ w }: { w: Weather }) {
+  const Big = skyIcon(w.sky, w.night), facts = [[Thermometer, t('Próximas 24 horas'), `${degrees(w.low)} ${t('a')} ${degrees(w.high)}`], [Wind, t('Vento'), `${w.wind} km/h`], [Droplets, t('Humidade'), `${w.humidity}%`]] as const;
+  return <>
+    <div data-mar style={floor(2)} {...stylex.props(deckTheme, s.hero)}><div {...stylex.props(s.words)}><strong {...stylex.props(s.temp)}>{degrees(w.temp)}</strong><strong {...stylex.props(s.sky)}>{skyName(w.sky)}</strong>{Math.abs(w.feels - w.temp) > 1 && <span {...stylex.props(s.feels)}>{t('Sente-se {n}', { n: degrees(w.feels) })}</span>}<span {...stylex.props(s.place)}>{w.place}</span></div><Big aria-hidden strokeWidth={1.3} {...stylex.props(s.icon)} /></div>
+    <p {...stylex.props(s.say)}>{t(advice(w))}</p>
+    <ol aria-label={t('Próximas horas')} tabIndex={0} {...stylex.props(s.hours)}>{w.slots.map((h, i) => <li key={h.at} {...stylex.props(s.hour)}><span>{i ? `${new Date(h.at).getHours()}h` : t('Agora')}</span><span role="img" aria-label={skyName(h.sky)}><Icon as={skyIcon(h.sky, h.night)} size={24} style={s.icons} /></span><strong {...stylex.props(s.hourTemp)}>{degrees(h.temp)}</strong>{h.rain >= 0.1 && <span {...stylex.props(s.wet)}>{number(h.rain)} mm</span>}</li>)}</ol>
+    <dl {...stylex.props(s.facts)}>{facts.map(([As, name, value]) => <div key={name} {...stylex.props(s.fact)}><Icon as={As} size={18} /><dd {...stylex.props(s.big)}>{value}</dd><dt>{name}</dt></div>)}</dl>
+    <p {...stylex.props(s.source)}>{t('Previsão recebida às {at}, de', { at: clock(w.at) })} {w.by === 'MET Norway' ? <Out to="https://www.met.no/en">MET Norway</Out> : <Out to="https://open-meteo.com/">Open-Meteo</Out>} (<Out to="https://creativecommons.org/licenses/by/4.0/deed.pt">CC BY 4.0</Out>). {t('Terras:')} <Out to="https://www.geonames.org/">GeoNames</Out>. {t('Usamos a terra que escreveste no perfil, nunca o sítio onde estás.')}</p>
+  </>;
+}
+function Ask({ start, lost, done }: { start: string; /** O que está no perfil não vem no mapa. */ lost: boolean; done: () => void }) {
+  const [city, set] = useState(start), save = useDo('updateProfile', { also: ['people'], done });
+  return <form onSubmit={(e) => { e.preventDefault(); if (city.trim()) save.mutate({ city: city.trim() }); }} {...stylex.props(s.stack)}>
+    <Text>{lost ? t('Não encontrámos «{city}» no mapa. Escreve a cidade ou a vila e, se houver outra igual, o país: «Santarém, Brasil».', { city: start }) : t('Escreve a tua cidade ou vila, cá dentro ou lá fora. Fica escrita no teu perfil.')}</Text>
+    <CityField label={t('A tua terra')} value={city} onChange={set} /><div><Button type="submit" variant="primary" disabled={!city.trim() || save.isPending}>{t('Guardar')}</Button></div>
+  </form>;
+}
+function More({ onClose }: { onClose: () => void }) {
+  const me = useMe(), { data: w, isFetching: busy } = useWeather(), [edit, set] = useState(false), ask = edit || !me.city || !!w?.lost;
+  return <Dialog title={ask ? t('De onde és?') : t('O tempo em {city}', { city: w?.city ?? me.city ?? '' })} onClose={onClose}>
+    <div {...stylex.props(s.stack)}>{ask ? <Ask key={String(!!w?.lost)} start={me.city ?? ''} lost={!!w?.lost} done={() => set(false)} /> : w && !w.lost ? <Now w={w} /> : busy ? <RowsSkeleton /> : <Text>{t('Agora não conseguimos saber o tempo. Volta a ver daqui a uns minutos.')}</Text>}
+      <div {...stylex.props(s.row)}>{!ask && <Button small icon={MapPin} onClick={() => set(true)}>{t('Mudar de terra')}</Button>}<Button small variant="text" icon={EyeOff} onClick={() => { setPrefs({ weather: false }); onClose(); toast(t('O tempo deixou de aparecer no início.'), { to: '/definicoes/feed' }); }}>{t('Não mostrar')}</Button></div></div>
+  </Dialog>;
+}
+export const openWeather = () => show((close) => <More onClose={close} />);

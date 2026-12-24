@@ -8,11 +8,12 @@ import { call, Fault, type Live, type MediaRow } from '../../core/index';
 import { createDb, tableOf } from '../../core/store';
 import { newId } from '../../core/text';
 import { tick } from '../../core/tick';
+import type { forecaster } from '../../core/weather';
 import { openIdb, type Idb } from '../lib/idb';
 import { toast } from '../ui/toast';
 import type { Backend } from './backend';
 
-const TOKENS = 'largo:contas', VERSION = '3', MAX = 60 * 1024 * 1024;
+const TOKENS = 'largo:contas', SKY = 'largo:tempo', VERSION = '3', MAX = 60 * 1024 * 1024;
 const keep = { get: (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* navegação privada: vale só nesta visita */ } } };
 const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))), un = (s: string) => Uint8Array.from(atob(s), (k) => k.charCodeAt(0));
 const derive = async (p: string, salt: Uint8Array<ArrayBuffer>) => b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 150_000 }, await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveBits']), 256));
@@ -30,11 +31,12 @@ export async function demo(): Promise<Backend> {
 
   // ---------- motor ----------
   let tokens = keep.get(TOKENS).split('.').filter(Boolean); const mine = async () => (await sessionOf(vault, tokens[0], Date.now()))?.user ?? '', tell = (e: Live) => ears.forEach((f) => f(e));
-  let me = await mine();
+  let me = await mine(), sky: ReturnType<typeof forecaster> | undefined;
   const env: Env = {
     online: (u) => ONLINE.has(u) || u === me, testMoney: true, limits: false, push: () => {}, after: (ms, fn) => { if (!testing) setTimeout(fn, ms); },
     emit: (to, e) => { if (to.includes(me)) tell(e); bus?.postMessage({ to, e }); },
     closeAccount: (u) => { purge(vault, u); },
+    ...(!testing && { weather: async (city, now) => (sky ??= (await import('../../core/weather')).forecaster({ keep: { get: () => keep.get(SKY), set: (v) => keep.set(SKY, v) } }))(city, now) }),
     dropMedia: (ids) => { for (const i of ids) { memory.delete(i); const u = urls.get(i); if (u) URL.revokeObjectURL(u); urls.delete(i); } void store?.write('ficheiros', ids.map((i) => [i, null])); },
   };
   const ctx = (who = me): Ctx => ({ db, env, me: who, now: Date.now() });
