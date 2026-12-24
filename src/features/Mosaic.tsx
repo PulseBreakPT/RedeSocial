@@ -3,10 +3,11 @@ import * as stylex from '@stylexjs/stylex';
 import { CalendarDays, ChartNoAxesColumn, CircleHelp, Clapperboard, Heart, Images, MessageCircle } from 'lucide-react';
 import type { Post } from '../../core/types';
 import { t } from '../lib/i18n';
-import { clip, count, firstName } from '../lib/util';
+import { clip, count, firstName, plural } from '../lib/util';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Avatar, Go, Icon, PAPERS } from '../ui/controls';
 import { Photo } from '../ui/media';
+import { Rail } from './people';
 
 const s = stylex.create({
   grid: { display: 'grid', gridTemplateColumns: { default: 'repeat(3, minmax(0, 1fr))', [bp.phone]: 'repeat(2, minmax(0, 1fr))' }, gridAutoRows: { default: 204, [bp.phone]: 184 }, gridAutoFlow: 'dense', gap: { default: 10, [bp.phone]: 8 }, paddingInline: { default: 24, [bp.phone]: 16 }, paddingBottom: 24 },
@@ -18,6 +19,8 @@ const s = stylex.create({
   poll: { position: 'relative', flexGrow: 1, display: { default: 'grid', [bp.phone]: 'none' }, alignContent: 'end', gap: 6 }, option: { paddingBlock: 9, paddingInline: 14, borderRadius: 10, fontSize: 14, fontWeight: 600, backgroundColor: c.deck2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   photo: { position: 'absolute', inset: 0 }, shade: { position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(transparent 45%, #131112cc)' }, onPhoto: { color: '#ffffff' },
   kind: { position: 'absolute', top: 14, right: 14, opacity: 0.75 }, foot: { position: 'relative', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 650 }, name: { flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, n: { display: 'inline-flex', alignItems: 'center', gap: 4, fontVariantNumeric: 'tabular-nums' },
+  trend: { display: 'grid', alignContent: 'space-between', gap: 18, height: '100%', minWidth: 138, padding: 14, borderRadius: 14, backgroundColor: { default: c.inset, ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 }, item: { flexShrink: 0, scrollSnapAlign: 'start' },
+  tag: { fontFamily: font.big, fontSize: 18, fontWeight: 700, letterSpacing: '-.035em', lineHeight: 1.2 }, tagSub: { color: c.muted, fontSize: 13 },
 });
 const kindOf = (p: Post) => p.short || p.words || p.media[0]?.kind === 'video' ? Clapperboard : p.media.length > 1 ? Images : p.poll ? ChartNoAxesColumn : p.event ? CalendarDays : p.question ? CircleHelp : undefined;
 function Tile({ post, at }: { post: Post; at: number }) {
@@ -33,3 +36,5 @@ function Tile({ post, at }: { post: Post; at: number }) {
   </li>;
 }
 export const Mosaic = ({ posts }: { posts: Post[] }) => <ul {...stylex.props(s.grid)}>{posts.map((p, i) => <Tile key={p.id} post={p} at={i} />)}</ul>;
+/** Etiquetas em alta, em fila. */
+export const TrendRail = ({ trends }: { trends: { tag: string; posts: number }[] }) => <Rail>{trends.slice(0, 10).map((x) => <li key={x.tag} {...stylex.props(s.item)}><Go to={`/etiqueta/${encodeURIComponent(x.tag)}`} style={s.trend}><span {...stylex.props(s.tag)}>#{x.tag}</span><span {...stylex.props(s.tagSub)}>{plural(x.posts, 'publicação', 'publicações')}</span></Go></li>)}</Rail>;

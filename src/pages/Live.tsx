@@ -6,6 +6,8 @@ import type { Room } from '../../core/types';
 import { fire, useDo, useGet, useMe } from '../api/queries';
 import { call, joined } from '../features/call-state';
 import { Controls, Shared, Tile } from '../features/Calls';
+import { Aside, PersonCard, Rail } from '../features/people';
+import { Columns } from '../features/PostList';
 import { openReport } from '../features/Report';
 import { openShareLink } from '../features/ShareDialog';
 import { onLive } from '../layout/live';
@@ -13,7 +15,7 @@ import { Page } from '../layout/Page';
 import { t } from '../lib/i18n';
 import { session, startTape } from '../lib/rtc';
 import { absolute, ago, count, plural } from '../lib/util';
-import { bp, c } from '../theme/tokens.stylex';
+import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Empty, Field, Go, GoButton, Heading, Icon, IconButton, inputStyle, Segments } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
@@ -24,19 +26,28 @@ import { RowsSkeleton } from '../ui/Skeleton';
 
 const rise = stylex.keyframes({ from: { transform: 'translateY(0)', opacity: 1 }, to: { transform: 'translateY(-220px)', opacity: 0 } });
 const s = stylex.create({
+  ways: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: { default: 12, [bp.phone]: 8 }, paddingTop: 14 }, way: { display: 'grid', alignContent: 'space-between', gap: { default: 44, [bp.phone]: 28 }, padding: { default: 22, [bp.phone]: 16 }, borderRadius: 20, textAlign: 'left', backgroundColor: { default: c.hover, ':hover': c.edge }, transitionProperty: 'background-color', transitionDuration: '150ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 3 }, wayDeck: { backgroundColor: { default: c.deck, ':hover': c.deck2 }, color: '#ffffff', boxShadow: `inset 0 0 0 1px ${c.deck2}` },
+  wayName: { display: 'block', fontFamily: font.big, fontSize: { default: 28, [bp.phone]: 20 }, fontWeight: 750, lineHeight: 1.1, letterSpacing: '-.05em' }, waySub: { display: 'block', marginTop: 6, fontSize: 14, opacity: 0.8 }, end: { paddingBottom: 24 },
   card: { display: 'grid', gap: 12, padding: 20, borderRadius: 14, backgroundColor: { default: c.paper, ':hover': c.hover }, boxShadow: { default: `inset 0 0 0 1px ${c.edge}`, ':hover': c.float }, transitionProperty: 'transform, box-shadow, background-color', transitionDuration: '200ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link }, name: { fontWeight: 750, fontSize: 17 },
   room: { display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1fr) 360px', [bp.compact]: 'minmax(0, 1fr)' }, gap: 20, alignItems: 'start' }, stage: { position: 'relative', overflow: 'hidden', borderRadius: 18, backgroundColor: '#131112', color: '#ffffff', padding: 10 }, grid: { display: 'grid', gap: 10, gridAutoRows: { default: 'minmax(240px, 32dvh)', [bp.phone]: 'minmax(190px, 30dvh)' } }, solo: { gridAutoRows: { default: 'min(66dvh, 620px)', [bp.phone]: '52dvh' } }, cols: (n: string) => ({ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }), bar: { display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 10, paddingTop: 12 }, light: { width: 52, height: 52, borderRadius: '50%', color: '#ffffff', backgroundColor: { default: '#3a3436', ':hover': '#4b4447' } }, heart: { position: 'absolute', right: 28, bottom: 80, color: '#ff7a93', pointerEvents: 'none', animationName: rise, animationDuration: '1.8s', animationFillMode: 'forwards' },
   chat: { display: 'flex', flexDirection: 'column', height: { default: 'min(620px, 70dvh)', [bp.compact]: 360 } }, lines: { flexGrow: 1, minHeight: 0, overflowY: 'auto', display: 'grid', alignContent: 'end', gap: 10, padding: 16 }, line: { display: 'flex', gap: 9, fontSize: 14, lineHeight: 1.4 }, form: { display: 'flex', gap: 6, padding: 10, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
 });
-export const newLive = (group?: { id: string; name: string }) => show((close) => <Start group={group} onClose={close} />);
-function Start({ group, onClose }: { group?: { id: string; name: string } | undefined; onClose: () => void }) {
-  const [kind, setKind] = useState<'direto' | 'sala'>('direto'), [title, setTitle] = useState(''), [who, setWho] = useState<'publico' | 'amigos' | 'grupo'>(group ? 'grupo' : 'amigos');
+type Kind = 'direto' | 'sala';
+export const newLive = (group?: { id: string; name: string }, first?: Kind) => show((close) => <Start group={group} first={first} onClose={close} />);
+function Start({ group, first = 'direto', onClose }: { group?: { id: string; name: string } | undefined; first?: Kind | undefined; onClose: () => void }) {
+  const [kind, setKind] = useState<Kind>(first), [title, setTitle] = useState(''), [who, setWho] = useState<'publico' | 'amigos' | 'grupo'>(group ? 'grupo' : 'amigos');
   return <Dialog title={t('Começar em direto')} onClose={onClose} foot={<Button variant="primary" icon={kind === 'direto' ? Radio : Mic} onClick={() => { onClose(); call({ kind, title: title.trim(), video: kind === 'direto', audience: who, ...(group && { group: group.id }) }); }}>{t('Começar')}</Button>}><Stack><Segments label={t('Tipo')} value={kind} onChange={setKind} options={[['direto', t('Vídeo'), Radio], ['sala', t('Só áudio'), AudioLines]]} /><Field label={t('Título')} maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />{!group && <Select label={t('Quem pode entrar')} value={who} onChange={setWho} options={[['amigos', t('Amigos')], ['publico', t('Toda a gente')]]} />}<Text kind="muted">{kind === 'direto' ? t('Até 40 pessoas a ver. Podes convidar até sete para falarem contigo.') : t('Até 60 pessoas. Quem quiser falar pede a palavra.')}</Text></Stack></Dialog>;
 }
+const WAYS = [['direto', 'Vídeo em direto', 'Até 40 pessoas a ver', Radio], ['sala', 'Sala de áudio', 'Até 60 pessoas à conversa', AudioLines]] as const;
 const LiveCard = ({ r }: { r: Room }) => <Go data-inclina to={`/direto/${r.id}`} style={s.card}><Line gap={12}><Avatar who={r.host} size={46} /><Stack gap={2}><span {...stylex.props(s.name)}>{r.title}</span><Text kind="muted">{r.host.name}</Text></Stack></Line><Line gap={8} wrap>{r.ended ? <Tag icon={CirclePlay}>{t('Repetição · {when}', { when: ago(r.at) })}</Tag> : <><Tag blue icon={r.kind === 'sala' ? AudioLines : Radio}>{r.kind === 'sala' ? t('Sala de áudio') : t('Em direto')}</Tag><Tag>{plural(r.members.length, 'pessoa', 'pessoas')}</Tag></>}</Line></Go>;
 export default function Live() {
-  const { data } = useGet('getRooms'), { data: old } = useGet('getReplays');
-  return <Page title={t('Diretos')} sub={t('Vídeo e salas de conversa a acontecer agora')} actions={<Button variant="primary" icon={Radio} onClick={() => newLive()}>{t('Começar')}</Button>}><Stack gap={26}>{!data ? <RowsSkeleton /> : data.length ? <Grid min="280px">{data.map((r) => <LiveCard key={r.id} r={r} />)}</Grid> : <Card><Empty icon={Radio} title={t('Ninguém está em direto')} action={<Button onClick={() => newLive()}>{t('Começar um')}</Button>}>{t('Avisamos-te quando um amigo começar.')}</Empty></Card>}{!!old?.length && <Stack><Heading>{t('Repetições')}</Heading><Grid min="280px">{old.map((r) => <LiveCard key={r.id} r={r} />)}</Grid></Stack>}</Stack></Page>;
+  const { data } = useGet('getRooms'), { data: old } = useGet('getReplays'), { data: people } = useGet('getPeople'), here = people?.filter((p) => p.friendship === 'amigo' && p.online) ?? [];
+  return <Page title={t('Diretos')} sub={t('Vídeo e salas de conversa a acontecer agora')} actions={<Button variant="primary" icon={Radio} onClick={() => newLive()}>{t('Começar')}</Button>}><Columns side={<Aside without="contactos" />}>
+    {!data ? <RowsSkeleton /> : data.length > 0 && <Card><Pad><Heading>{t('A acontecer agora')}</Heading></Pad><Pad><Grid min="280px">{data.map((r) => <LiveCard key={r.id} r={r} />)}</Grid></Pad></Card>}
+    <Card><Pad>{data?.length === 0 && <><Heading>{t('Ninguém está em direto')}</Heading><Text kind="muted">{t('Avisamos-te quando um amigo começar. Ou começa tu:')}</Text></>}<div {...stylex.props(s.ways)}>{WAYS.map(([k, name, sub, As]) => <button key={k} type="button" onClick={() => newLive(undefined, k)} {...stylex.props(s.way, k === 'direto' && s.wayDeck)}><Icon as={As} size={30} /><span><span {...stylex.props(s.wayName)}>{t(name)}</span><span {...stylex.props(s.waySub)}>{t(sub)}</span></span></button>)}</div></Pad></Card>
+    {here.length > 0 && <Card style={s.end}><Pad><Heading>{t('Quem está por cá')}</Heading></Pad><Rail>{here.map((p) => <PersonCard key={p.id} who={p} rail />)}</Rail></Card>}
+    {!!old?.length && <Card><Pad><Heading>{t('Repetições')}</Heading></Pad><Pad><Grid min="280px">{old.map((r) => <LiveCard key={r.id} r={r} />)}</Grid></Pad></Card>}
+  </Columns></Page>;
 }
 export function LiveRoom() {
   const id = useParams().id!, me = useMe(), { data: room, error } = useGet('getRoom', { id }), now = session.use(), at = joined.use(), inside = at?.id === id && now?.room === id, [hearts, setHearts] = useState<number[]>([]), tried = useRef(''), role = useDo('setRoomRole'), del = useDo('deleteRecord'), end = useDo('closeRoom');

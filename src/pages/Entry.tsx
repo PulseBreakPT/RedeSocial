@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Fingerprint } from 'lucide-react';
+import { Fingerprint, Heart, MessageCircle } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { auth, DEMO } from '../api/backend';
@@ -9,24 +9,42 @@ import { t } from '../lib/i18n';
 import { passkeyLogin } from '../lib/passkey';
 import { fold } from '../lib/util';
 import { deckTheme } from '../theme/themes';
-import { bp, c, font } from '../theme/tokens.stylex';
+import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { AskHost } from '../ui/AskHost';
-import { Avatar, Button, Field } from '../ui/controls';
+import { Avatar, Button, Field, Icon } from '../ui/controls';
 import { Row, Stack, Text, Wrong } from '../ui/kit';
+import { Mark } from '../ui/Mark';
 import { ModalHost } from '../ui/modal';
 import { toast, useToast } from '../ui/toast';
 
+const land = stylex.keyframes({ from: { opacity: 0, translate: '0 18px' } });
 const s = stylex.create({
   page: { minHeight: '100dvh', display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1.15fr) minmax(440px, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: { default: 'auto', [bp.compact]: 'auto 1fr' }, backgroundColor: c.deck },
   stage: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 40, padding: { default: 48, [bp.compact]: 28, [bp.phone]: '22px 20px' }, color: c.ink },
-  brand: { fontFamily: font.big, fontWeight: 800, fontSize: { default: 34, [bp.phone]: 28 }, letterSpacing: '-.05em', lineHeight: 1 }, h1: { fontSize: { default: 'clamp(44px, 5vw, 76px)', [bp.compact]: 44, [bp.phone]: 34 }, fontWeight: 800, lineHeight: 1.02, letterSpacing: '-.05em', textWrap: 'balance', maxWidth: '12ch' },
-  chat: { display: { default: 'grid', [bp.compact]: 'none' }, gap: 10, maxWidth: 520 }, bubble: { width: 'fit-content', maxWidth: '86%', paddingBlock: 13, paddingInline: 18, borderRadius: 22, fontSize: 18, lineHeight: 1.4 }, left: { borderBottomLeftRadius: 6, backgroundColor: c.deck3 }, right: { justifySelf: 'end', borderBottomRightRadius: 6, backgroundColor: c.solid, color: c.onSolid },
+  brand: { display: 'flex', alignItems: 'center', gap: 12, fontFamily: font.big, fontWeight: 800, fontSize: { default: 34, [bp.phone]: 28 }, letterSpacing: '-.05em', lineHeight: 1 }, h1: { fontSize: { default: 'clamp(44px, 5vw, 76px)', [bp.compact]: 44, [bp.phone]: 34 }, fontWeight: 800, lineHeight: 1.02, letterSpacing: '-.05em', textWrap: 'balance', maxWidth: '12ch' },
+  show: { display: { default: 'grid', [bp.compact]: 'none' }, gridTemplateColumns: 'minmax(0, 0.62fr) minmax(0, 1fr)', gap: 14, maxWidth: 640 }, col: { display: 'grid', alignContent: 'end', gap: 12 },
+  piece: { animationName: land, animationDuration: '620ms', animationTimingFunction: ease.out, animationFillMode: 'backwards' }, after: (ms: string) => ({ animationDelay: ms }),
+  story: { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 24, aspectRatio: '4/5', padding: 16, borderRadius: 20, backgroundColor: c.deck2, boxShadow: `inset 0 0 0 1px ${c.deck3}` }, ring: { width: 'fit-content', padding: 2, borderRadius: '50%', borderWidth: 2, borderStyle: 'solid', borderColor: c.solid }, storyText: { fontFamily: font.big, fontSize: 21, fontWeight: 700, lineHeight: 1.18, letterSpacing: '-.04em' },
+  post: { display: 'grid', gap: 12, padding: 18, borderRadius: 20, backgroundColor: 'light-dark(#ffffff, #f7f4f4)', color: '#1f1b1c' }, by: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 700, lineHeight: 1.25 }, when: { display: 'block', fontSize: 12, fontWeight: 400, color: '#5f5a5d' }, postText: { fontFamily: font.big, fontSize: 19, fontWeight: 600, lineHeight: 1.3, letterSpacing: '-.03em' }, foot: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 650, color: '#5f5a5d' }, liked: { color: '#d42a55' }, talk: { marginLeft: 10 },
+  notice: { display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: c.deck2, fontSize: 13, lineHeight: 1.35 },
+  bubble: { width: 'fit-content', maxWidth: '92%', paddingBlock: 10, paddingInline: 16, borderRadius: 20, fontSize: 15, lineHeight: 1.4 }, left: { borderBottomLeftRadius: 6, backgroundColor: c.deck3 }, right: { justifySelf: 'end', borderBottomRightRadius: 6, backgroundColor: c.solid, color: c.onSolid },
   sheet: { display: 'grid', alignContent: { default: 'center', [bp.compact]: 'start' }, justifyItems: 'center', padding: { default: 48, [bp.phone]: '28px 20px 40px' }, borderRadius: { default: '28px 0 0 28px', [bp.compact]: '22px 22px 0 0' }, backgroundColor: c.wash, color: c.ink }, form: { display: 'grid', gap: 18, width: '100%', maxWidth: 420 }, h2: { fontSize: 28, fontWeight: 800, letterSpacing: '-.035em', lineHeight: 1.15 }, submit: { minHeight: 50, fontSize: 16 },
   or: { display: 'flex', alignItems: 'center', gap: 12, color: c.muted, fontSize: 13, '::before': { content: '""', flexGrow: 1, height: 1, backgroundColor: c.rule }, '::after': { content: '""', flexGrow: 1, height: 1, backgroundColor: c.rule } }, social: { display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 46, borderRadius: 12, fontWeight: 650, fontSize: 15, backgroundColor: { default: c.paper, ':hover': c.hover }, boxShadow: `inset 0 0 0 1px ${c.field}`, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, note: { position: 'fixed', bottom: 24, left: '50%', translate: '-50% 0', maxWidth: 'calc(100vw - 32px)', paddingBlock: 13, paddingInline: 18, borderRadius: 14, backgroundColor: c.ink, color: c.paper, fontWeight: 600, boxShadow: c.float },
 });
 const toHandle = (name: string) => fold(name).trim().split(/\s+/).slice(0, 2).join('.').replace(/[^a-z0-9_.]/g, '').slice(0, 20);
 /** Cada nome de utilizador começa com a sua cor; muda-se no perfil. */
 const toTone = (handle: string) => [...handle].reduce((n, x) => n + x.charCodeAt(0), 0) % 6;
+/** Um bocadinho da rede: uma história, uma publicação, um aviso e uma conversa. */
+const Show = () => <div aria-hidden {...stylex.props(s.show)}>
+  <div {...stylex.props(s.col)}>
+    <div {...stylex.props(s.piece, s.after('120ms'), s.story)}><span {...stylex.props(s.by)}><span {...stylex.props(s.ring)}><Avatar who={{ name: 'Rui Barroso', tone: 1 }} size={38} /></span>Rui</span><span {...stylex.props(s.storyText)}>{t('Teste de som às 18h. Se ouvirem um apito, sou eu.')}</span></div>
+    <div {...stylex.props(s.piece, s.after('360ms'), s.notice)}><Avatar who={{ name: 'Beatriz Sá', tone: 3 }} size={34} /><span><strong>Beatriz</strong> {t('aceitou o teu pedido de amizade')}</span></div>
+  </div>
+  <div {...stylex.props(s.col)}>
+    <div {...stylex.props(s.piece, s.after('240ms'), s.post)}><span {...stylex.props(s.by)}><Avatar who={{ name: 'Inês Valadares', tone: 3 }} size={40} /><span>Inês Valadares<span {...stylex.props(s.when)}>{t('há 14 min')}</span></span></span><span {...stylex.props(s.postText)}>{t('Entreguei hoje o projeto da casa de 38 m². O truque foi desistir do corredor.')}</span><span {...stylex.props(s.foot)}><Icon as={Heart} size={18} filled style={s.liked} />24<Icon as={MessageCircle} size={18} style={s.talk} />9</span></div>
+    {[t('Jantamos na quinta?'), t('O Tomás também vem')].map((x, i) => <span key={x} {...stylex.props(s.piece, s.after(`${480 + i * 90}ms`), s.bubble, s.left)}>{x}</span>)}<span {...stylex.props(s.piece, s.after('760ms'), s.bubble, s.right)}>{t('Eu trato da sobremesa')}</span>
+  </div>
+</div>;
 type Step = 'entrar' | 'criar' | 'codigo' | 'pedir' | 'segundo' | 'recuperar';
 const ERRORS: Record<string, string> = { social: 'Não foi possível confirmar essa conta. Tenta outra vez.' };
 
@@ -56,7 +74,7 @@ export default function Entry() {
   const now = FORMS[step], login = step === 'entrar' || step === 'criar', social = login && !flow && (m.google || m.apple || m.passkeys);
   return (
     <div {...stylex.props(s.page)}>
-      <div {...stylex.props(deckTheme, s.stage)}><span {...stylex.props(s.brand)}>{BRAND}</span><h1 {...stylex.props(s.h1)}>{t('Fala com quem te conhece.')}</h1><div aria-hidden {...stylex.props(s.chat)}><span {...stylex.props(s.bubble, s.left)}>{t('Jantamos na quinta?')}</span><span {...stylex.props(s.bubble, s.left)}>{t('O Tomás também vem')}</span><span {...stylex.props(s.bubble, s.right)}>{t('Eu trato da sobremesa')}</span></div></div>
+      <div {...stylex.props(deckTheme, s.stage)}><span {...stylex.props(s.brand)}><Mark size={40} />{BRAND}</span><h1 {...stylex.props(s.h1)}>{t('Fala com quem te conhece.')}</h1><Show /></div>
       <main {...stylex.props(s.sheet)}><Stack gap={18} style={s.form}>
         {login && state.accounts.length > 0 && <div><Text kind="strong">{t('Contas neste dispositivo')}</Text>{state.accounts.map((a) => <Row key={a.id} flat lead={<Avatar who={a} size={40} />} title={a.name} sub={`@${a.handle}`} onClick={() => swap.mutate({ user: a.id })} />)}</div>}
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={18}><div><h2 {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}<Wrong>{error}</Wrong><Button type="submit" variant="primary" full style={s.submit} disabled={busy}>{busy ? t('Um momento…') : now.yes}</Button></Stack></form>

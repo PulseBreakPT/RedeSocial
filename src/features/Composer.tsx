@@ -29,8 +29,8 @@ import { Words } from './Words';
 
 const MAX = 5000;
 const s = stylex.create({
-  form: { display: 'grid', gap: 16 }, who: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }, name: { fontWeight: 700, flexGrow: 1 },
-  text: { minHeight: { default: 120, [bp.phone]: 96 }, borderColor: 'transparent', paddingBlock: 0, paddingInline: 0, fontSize: 19, lineHeight: 1.5, boxShadow: 'none', outlineWidth: 0 },
+  form: { display: 'grid', gap: 16 }, who: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }, name: { display: 'grid', justifyItems: 'start', gap: 4, fontWeight: 700 },
+  text: { minHeight: { default: 172, [bp.phone]: 132 }, borderColor: 'transparent', paddingBlock: 0, paddingInline: 0, fontSize: { default: 22, [bp.phone]: 20 }, lineHeight: 1.45, boxShadow: 'none', outlineWidth: 0 },
   strip: { display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 }, item: { position: 'relative', flexShrink: 0, width: 168, height: 168, borderRadius: 14, overflow: 'hidden', backgroundColor: c.inset }, tools: { position: 'absolute', insetInline: 6, bottom: 6, display: 'flex', justifyContent: 'space-between' }, tool: { width: 34, height: 34, backgroundColor: { default: '#1f1b1cd9', ':hover': '#1f1b1c' }, color: '#ffffff' }, drop: { position: 'absolute', top: 6, right: 6 }, len: { position: 'absolute', top: 10, left: 10, paddingBlock: 2, paddingInline: 7, borderRadius: 6, backgroundColor: '#1f1b1cd9', color: '#ffffff', fontSize: 12, fontWeight: 650 },
   option: { display: 'flex', alignItems: 'end', gap: 6 }, grow: { flexGrow: 1 }, words: { aspectRatio: '4/3', borderRadius: 14, overflow: 'hidden' },
   foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, paddingTop: 12, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule }, left: { color: c.muted, fontSize: 13, marginRight: 10 }, quote: { padding: 14, borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, maxHeight: 120, overflow: 'hidden' },
@@ -92,7 +92,7 @@ export function Composer({ start, group, quote, draft: old, edit, text: first, e
   return (
     <Dialog title={title} onClose={() => void close()}>
       <form onSubmit={(e: FormEvent) => { e.preventDefault(); void go(); }} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); if (!edit) void add([...e.dataTransfer.files]); }} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length && !edit) { e.preventDefault(); void add(f); } }} {...stylex.props(s.form, over && s.over)}>
-        <div {...stylex.props(s.who)}><Avatar who={me} size={44} /><span {...stylex.props(s.name)}>{me.name}</span>{!group && !base?.group && <Select compact label={t('Quem pode ver')} value={audience} onChange={setAudience} options={AUDIENCES.filter((a) => a !== 'subscritores').map((a) => [a, t(AUDIENCE[a][0])] as const)} />}</div>
+        <div {...stylex.props(s.who)}><Avatar who={me} size={52} /><div {...stylex.props(s.name)}>{me.name}{!group && !base?.group && <Select compact label={t('Quem pode ver')} value={audience} onChange={setAudience} options={AUDIENCES.filter((a) => a !== 'subscritores').map((a) => [a, t(AUDIENCE[a][0])] as const)} />}</div></div>
         <Write ref={field} label={t('Texto da publicação')} placeholder={quote ? t('O que dizes sobre isto?') : options ? t('Faz a tua pergunta') : words ? t('Legenda do vídeo (opcional)') : t('Em que estás a pensar?')} autoFocus={!words} value={text} maxLength={MAX} onChange={setText} style={s.text} />
         {quote && <div {...stylex.props(s.quote)}><Text kind="strong">{quote.author.name}</Text><Text>{quote.text || quote.words?.lines.join(' ')}</Text></div>}
         {items.length > 0 && <div ref={tiltRail} {...stylex.props(s.strip)}>{looks.map((it) => { const i = items.indexOf(it); return (

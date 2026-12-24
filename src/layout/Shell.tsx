@@ -6,6 +6,7 @@ import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'r
 import { DEMO } from '../api/backend';
 import { useAuth, useAuthDo, useGet, useGetIf, useMe, useOnline } from '../api/queries';
 import { BRAND } from '../brand';
+import { Mark } from '../ui/Mark';
 import { joined, ringing, wish } from '../features/call-state';
 import { useOpenChats } from '../features/dock-state';
 import { t } from '../lib/i18n';
@@ -49,7 +50,6 @@ const s = stylex.create({
   skip: { position: 'fixed', left: 16, top: { default: -160, ':focus': 16 }, zIndex: 50, padding: 12, borderRadius: 10, backgroundColor: c.deck3, color: '#ffffff', fontWeight: 600 },
   side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, width: 252, transitionProperty: 'width', transitionDuration: '300ms', transitionTimingFunction: ease.out, display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
   brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20 },
-  mark: { width: 36, height: 36 },
   word: { fontFamily: font.big, fontWeight: 800, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },
   nav: { position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 16, paddingInline: 12, paddingTop: 6 },
   group: { display: 'grid', gap: 2 },
@@ -102,9 +102,6 @@ const s = stylex.create({
   drawerHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 },
 });
 
-const Mark = () => (
-  <svg viewBox="0 0 64 64" aria-hidden {...stylex.props(s.mark)}><rect width="64" height="64" rx="16" fill="#fff" /><path d="M18 14h10v26h18v10H18z" fill="#1f1b1c" /><circle cx="43" cy="21" r="7" fill="#2a5bea" /></svg>
-);
 
 function NavLink({ to, icon, label, count = 0, lead, rail }: { to: string; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));

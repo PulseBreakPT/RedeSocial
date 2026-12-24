@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
-import { bp, c } from '../theme/tokens.stylex';
-import { Accessibility, Ban, Bell, Database, Eye, Gavel, Hourglass, KeyRound, SlidersHorizontal, Trash2, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
+import { deckTheme } from '../theme/themes';
+import { bp, c, font } from '../theme/tokens.stylex';
+import { Accessibility, Ban, Bell, ChevronRight, Database, Eye, Gavel, Hourglass, KeyRound, SlidersHorizontal, Trash2, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useParams } from 'react-router';
 import type { Me, NoticeGroup, Settings as S } from '../../core/types';
@@ -16,7 +17,7 @@ import { setPrefs, usePrefs } from '../lib/prefs';
 import { install, installed, pushState, setPush } from '../lib/pwa';
 import { ago, download, minutes, shortDay } from '../lib/util';
 import { ask } from '../ui/ask';
-import { Button, Card, Go, Heading, Segments } from '../ui/controls';
+import { Avatar, Button, Card, Go, GoButton, Heading, Icon, Segments } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Line, Pad, Range, Select, Stack, Switch, Tag, Text, Words } from '../ui/kit';
 import { show } from '../ui/modal';
@@ -89,13 +90,16 @@ function Blocked() { const [kind, setKind] = useState<(typeof KINDS)[number][0]>
 function Cases() { const { data } = useGet('getMyCases'), appeal = useDo('appeal', { ok: t('Recurso enviado. Outra pessoa vai analisar.') }); return <><Block title={t('Decisões sobre ti')}>{data?.received.length ? data.received.map((r) => <Stack key={r.id} gap={6}><Text kind="strong">{t(r.decision)}</Text><Text>{r.why}</Text><Text kind="muted">{r.proof} · {ago(r.at)}</Text>{r.appeal ? <Tag>{r.appeal.state === 'aberto' ? t('Recurso em análise') : `${r.appeal.state === 'aceite' ? t('Recurso aceite') : t('Recurso recusado')}: ${r.appeal.answer ?? ''}`}</Tag> : <div><Button small onClick={async () => { const text = await ask({ title: t('Porque é que a decisão está errada?'), field: { label: t('Explicação'), long: true, max: 1000, min: 10 }, yes: t('Recorrer') }); if (text) appeal.mutate({ report: r.id, text }); }}>{t('Recorrer')}</Button></div>}</Stack>) : <Text kind="muted">{t('Nenhuma.')}</Text>}</Block><Block title={t('As tuas denúncias')}>{data?.sent.length ? data.sent.map((r) => <Line key={r.id} between><Text>{t(REASON[r.reason as keyof typeof REASON] ?? r.reason)} · {ago(r.at)}</Text><Tag>{r.state === 'aberta' ? t('Em análise') : r.acted ? t('Tomámos medidas') : t('Sem violação')}</Tag></Line>) : <Text kind="muted">{t('Nenhuma.')}</Text>}</Block></>; }
 
 const NOTES: Record<string, string> = {'conta': 'Perfil, pausa e apagar a conta', 'seguranca': 'Palavra-passe, contactos e sessões', 'privacidade': 'Quem vê o quê e quem te encontra', 'avisos': 'O que te chama e quando', 'feed': 'Ordem e assuntos do início', 'bem-estar': 'Tempo por dia e pausas', 'familia': 'Supervisão entre pais e filhos', 'acessibilidade': 'Tema, texto, contraste e movimento', 'bloqueados': 'Pessoas bloqueadas, silenciadas e favoritas', 'casos': 'O que denunciaste e as decisões', 'dados': 'Levar uma cópia do que é teu'};
+const GROUPS = [['A tua conta', ['conta', 'seguranca', 'privacidade', 'familia', 'dados']], ['A tua experiência', ['feed', 'avisos', 'acessibilidade', 'bem-estar']], ['Pessoas e apoio', ['bloqueados', 'casos']]] as const;
 const look = stylex.create({
   split: { display: 'grid', gridTemplateColumns: { default: '236px minmax(0, 780px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: 24 },
   menu: { position: 'sticky', top: 78, display: { default: 'grid', [bp.compact]: 'none' }, gap: 2, paddingTop: 14, paddingLeft: 12 },
   link: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 42, paddingInline: 12, borderRadius: 10, fontSize: 15, fontWeight: 500, color: { default: c.muted, ':hover': c.ink }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
   on: { backgroundColor: c.hover, color: c.ink, fontWeight: 650 },
-  all: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', paddingInline: { default: 8, [bp.phone]: 0 } },
-  entry: { display: 'flex', gap: 16, height: '100%', paddingBlock: { default: 20, [bp.phone]: 14 }, paddingInline: 16, borderRadius: 14, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'background-color', transitionDuration: '150ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
+  all: { display: 'grid', gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: '30px 24px', [bp.phone]: 26 }, paddingTop: 12, paddingInline: { default: 24, [bp.phone]: 16 } },
+  me: { gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px 18px', padding: { default: 22, [bp.phone]: 16 }, borderRadius: 20, backgroundColor: c.deck, color: c.ink, boxShadow: `inset 0 0 0 1px ${c.deck2}` }, myName: { display: 'block', fontFamily: font.big, fontSize: { default: 28, [bp.phone]: 22 }, fontWeight: 750, letterSpacing: '-.045em', lineHeight: 1.15 }, grow: { flexGrow: 1, flexBasis: 0, minWidth: 160 },
+  group: { display: 'grid', gap: 12 }, tall: { gridRow: { default: 'span 2', [bp.compact]: 'auto' } }, panel: { overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge }, tile: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 42, height: 42, borderRadius: 12, backgroundColor: c.hover }, go: { color: c.muted },
+  entry: { display: 'flex', alignItems: 'center', gap: 14, paddingBlock: 12, paddingInline: 14, backgroundColor: { default: 'transparent', ':hover': c.inset }, transitionProperty: 'background-color', transitionDuration: '150ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
 });
 
 export default function Settings() {
@@ -104,5 +108,8 @@ export default function Settings() {
   const at = LIST.find(([k]) => k === sec); if (sec && !at) return <Navigate to="/definicoes" replace />;
   return <Page title={at ? at[1] : t('Definições')} {...(at && { trail: [[t('Definições'), '/definicoes']] as [string, string][] })}>{at
     ? <div {...stylex.props(look.split)}><nav aria-label={t('Definições')} {...stylex.props(look.menu)}>{LIST.map(([k, name, As]) => <Go key={k} to={`/definicoes/${k}`} aria-current={k === sec ? 'page' : undefined} style={[look.link, k === sec && look.on]}><As size={19} />{name}</Go>)}</nav><div>{at[3]()}</div></div>
-    : <ul {...stylex.props(look.all)}>{LIST.map(([k, name, As]) => <li key={k}><Go to={`/definicoes/${k}`} style={look.entry}><As size={22} /><span><Text as="strong" kind="strong">{name}</Text><Text as="span" kind="muted">{t(NOTES[k]!)}</Text></span></Go></li>)}</ul>}</Page>;
+    : <div {...stylex.props(look.all)}>
+      <div {...stylex.props(deckTheme, look.me)}><Avatar who={me} size={72} /><div {...stylex.props(look.grow)}><strong {...stylex.props(look.myName)}>{me.name}</strong><Text kind="muted">@{me.handle}{me.city && ` · ${me.city}`}</Text></div><Line gap={8} wrap><Button onClick={() => show((close) => <EditProfile me={me} onClose={close} />)}>{t('Editar perfil')}</Button><GoButton to={`/perfil/${me.handle}`}>{t('Ver perfil')}</GoButton></Line></div>
+      {GROUPS.map(([name, keys], i) => <section key={name} {...stylex.props(look.group, i === 0 && look.tall)}><Heading>{t(name)}</Heading><ul {...stylex.props(look.panel)}>{keys.map((k) => { const [, label, As] = LIST.find(([x]) => x === k)!; return <li key={k}><Go to={`/definicoes/${k}`} style={look.entry}><span {...stylex.props(look.tile)}><Icon as={As} size={20} /></span><span {...stylex.props(look.grow)}><Text as="strong" kind="strong">{label}</Text><Text as="span" kind="muted">{t(NOTES[k]!)}</Text></span><Icon as={ChevronRight} size={18} style={look.go} /></Go></li>; })}</ul></section>)}
+    </div>}</Page>;
 }
