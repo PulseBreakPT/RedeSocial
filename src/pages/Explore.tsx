@@ -12,7 +12,7 @@ import { Chips, Pad } from '../ui/kit';
 import { PostSkeleton } from '../ui/Skeleton';
 
 const s = stylex.create({
-  rail: { paddingBottom: 24 }, tags: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 14 }, tag: { display: 'inline-flex', alignItems: 'center', minHeight: 40, paddingInline: 15, borderRadius: 20, backgroundColor: { default: c.soft, ':hover': c.hover }, color: c.link, fontSize: 15, fontWeight: 650, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
+  rail: { paddingBottom: 24 }, tags: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 14 }, tag: { display: 'inline-flex', alignItems: 'center', minHeight: 40, paddingInline: 16, borderRadius: 20, backgroundColor: { default: c.soft, ':hover': c.hover }, color: c.link, fontSize: 15, fontWeight: 650, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
 });
 export default function Explore() {
   const me = useMe(), { data } = useGet('getExplore'), { data: people } = useGet('suggestPeople'), { data: tuning } = useGet('getTuning'), tune = useDo('tune', { also: ['me'] }), on = tuning?.topics.filter((x) => x.choice > 0).map((x) => x.name) ?? [];

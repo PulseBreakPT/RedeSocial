@@ -5,7 +5,7 @@ import { endOf, eventView, seesEvent, tripOf, tripsTo } from './events';
 import { mutuals } from './people';
 import { listed } from './posts';
 import { id, none, obj, one, opt, text } from './schema';
-import { fold, HOUR, MIN } from './text';
+import { DAY, fold, HOUR, MIN } from './text';
 
 /** Compara localidades sem ligar a acentos nem a maiúsculas. */
 const same = (a: string | undefined, b: string) => !!a && fold(a).trim() === b;
@@ -16,7 +16,9 @@ const WAVE = { abraco: 'Manda-te um abraço.', saudades: 'Tem saudades tuas.', c
 export const convivio = {
   getDaily: read('posts', none, (x) => {
     const ask = askOf(x.now), posts = x.db.posts.all().filter((p) => p.daily?.day === ask.day && listed(x, p)), who = [...new Set(posts.map((p) => p.author))].filter((u) => u !== x.me).sort((a, b) => Number(friends(x, x.me, b)) - Number(friends(x, x.me, a)));
-    return { ...ask, count: who.length, people: who.slice(0, 3).map((u) => person(x, u)), mine: posts.some((p) => p.author === x.me) };
+    // Dias seguidos a responder, sem contar com hoje enquanto não se respondeu.
+    const days = new Set(x.db.posts.by('author', x.me).filter((p) => p.daily && p.author === x.me && p.status === 'publicado').map((p) => p.daily!.day)), mine = days.has(ask.day); let row = 0; for (let k = mine ? 0 : 1; days.has(askOf(x.now - k * DAY).day); k++) row++;
+    return { ...ask, count: who.length, people: who.slice(0, 3).map((u) => person(x, u)), mine, row, past: Array.from({ length: 6 }, (_, k) => askOf(x.now - (k + 1) * DAY).text) };
   }),
   /** Pessoas e encontros de uma terra. Só usa a localidade que cada um escreveu no perfil. */
   getNear: read('people', obj({ city: opt(text(60)) }), (x, i) => {

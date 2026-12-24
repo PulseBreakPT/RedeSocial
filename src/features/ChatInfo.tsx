@@ -28,7 +28,7 @@ import { CopyButton } from './ShareDialog';
 
 const s = stylex.create({
   themes: { display: 'grid', gridTemplateColumns: { default: 'repeat(3, 1fr)', [bp.phone]: 'repeat(3, 1fr)' }, gap: 10 }, theme: { display: 'grid', gap: 6, fontSize: 13, fontWeight: 600, textAlign: 'center', borderRadius: 14, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 3 },
-  look: { position: 'relative', display: 'grid', alignContent: 'end', gap: 5, height: 92, padding: 9, borderRadius: 14, overflow: 'hidden', backgroundColor: c.paper, boxShadow: `inset 0 0 0 1px ${c.edge}` }, chosen: { boxShadow: `inset 0 0 0 3px ${c.link}` }, theirs: { width: '58%', height: 16, borderRadius: 8, backgroundColor: c.hover }, mine: { justifySelf: 'end', width: '66%', height: 16, borderRadius: 8, backgroundColor: `var(--minha, ${c.solid})` },
+  look: { position: 'relative', display: 'grid', alignContent: 'end', gap: 4, height: 92, padding: 8, borderRadius: 14, overflow: 'hidden', backgroundColor: c.paper, boxShadow: `inset 0 0 0 1px ${c.edge}` }, chosen: { boxShadow: `inset 0 0 0 3px ${c.link}` }, theirs: { width: '58%', height: 16, borderRadius: 8, backgroundColor: c.hover }, mine: { justifySelf: 'end', width: '66%', height: 16, borderRadius: 8, backgroundColor: `var(--minha, ${c.solid})` },
 });
 const link = (code: string) => absolute(`/convite/${code}`);
 export const canCall = (chat: Chat) => !chat.request && chat.canWrite && chat.kind !== 'difusao' && !chat.group;

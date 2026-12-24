@@ -5,7 +5,10 @@ import { backend } from '../api/backend';
 import { locale, t } from './i18n';
 
 export const FILTERS: [string, string, string][] = [['', 'Original', 'none'], ['nitido', 'Nítido', 'contrast(1.14) saturate(1.12)'], ['calor', 'Calor', 'sepia(.22) saturate(1.25) brightness(1.03)'], ['frio', 'Frio', 'hue-rotate(-12deg) saturate(.92) brightness(1.04)'], ['filme', 'Filme', 'contrast(.92) saturate(.82) brightness(1.07) sepia(.1)'], ['carvao', 'Carvão', 'grayscale(1) contrast(1.12)'], ['sepia', 'Sépia', 'sepia(.7) contrast(.96)'], ['noite', 'Noite', 'brightness(.82) contrast(1.18) saturate(.9)'], ['vivo', 'Vivo', 'saturate(1.5) contrast(1.06)']];
-export const filterCss = (id?: string) => FILTERS.find(([k]) => k === id)?.[2] ?? 'none';
+/** Um filtro pode trazer acertos de luz, contraste e cor: `calor|110,95,120`. Os números vêm de outras pessoas, por isso ficam sempre entre 50 e 150. */
+export const splitFilter = (v = ''): [string, number, number, number] => { const [id = '', rest = ''] = v.split('|'), n = rest.split(',').map((k) => Math.min(150, Math.max(50, Number(k) || 100))); return [id, n[0] ?? 100, n[1] ?? 100, n[2] ?? 100]; };
+export const joinFilter = (id: string, light: number, contrast: number, color: number) => (light === 100 && contrast === 100 && color === 100 ? id : `${id}|${light},${contrast},${color}`);
+export const filterCss = (v?: string) => { const [id, a, b, c] = splitFilter(v), base = FILTERS.find(([k]) => k === id)?.[2] ?? 'none'; return a === 100 && b === 100 && c === 100 ? base : `${base === 'none' ? '' : `${base} `}brightness(${a / 100}) contrast(${b / 100}) saturate(${c / 100})`; };
 
 const event = (el: EventTarget, ok: string) => new Promise<void>((yes, no) => { el.addEventListener(ok, () => yes(), { once: true }); el.addEventListener('error', () => no(new Error(t('Não foi possível abrir esse ficheiro.'))), { once: true }); });
 async function probe(file: Blob, tag: 'video' | 'audio') {

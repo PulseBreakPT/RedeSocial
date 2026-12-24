@@ -23,7 +23,7 @@ const s = stylex.create({
   now: { display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', color: { default: c.muted, ':hover': c.ink }, borderRadius: 6, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: 'currentColor', outlineOffset: 3 },
   // A cor é a da luz a esta hora: branca de dia, âmbar ao poente, azul de noite.
   sky: { color: 'var(--ceu, currentColor)' }, temp: { color: c.ink, fontWeight: 700 }, where: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, maxWidth: { default: '18ch', [bp.phone]: '28ch' } }, wait: { minWidth: 86, minHeight: '1.5em' },
-  line: { display: 'flex', alignItems: 'center', gap: 7, color: c.muted }, lineTemp: { color: c.ink },
+  line: { display: 'flex', alignItems: 'center', gap: 8, color: c.muted }, lineTemp: { color: c.ink },
 });
 const more = () => void import('./WeatherMore').then((m) => m.openWeather(), () => toast(t('Não foi possível abrir. Verifica a ligação e tenta outra vez.')));
 

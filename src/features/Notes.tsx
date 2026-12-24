@@ -18,7 +18,7 @@ const s = stylex.create({
   // O balão nasce da cara: assenta no topo dela e a cauda são duas bolhas, como um pensamento.
   say: { position: 'absolute', zIndex: 1, bottom: 'calc(100% - 12px)', left: '50%', translate: '-50% 0', width: 'max-content', maxWidth: 100, paddingBlock: 6, paddingInline: 10, borderRadius: 14, backgroundColor: 'light-dark(#ffffff, #2f292b)', color: 'light-dark(#1f1b1c, #ffffff)', boxShadow: `0 0 0 1px ${c.edge}, 0 4px 12px -4px #1f1b1c40`, fontSize: 12, fontWeight: 600, lineHeight: 1.25, textAlign: 'center',
     '::after': { content: '""', position: 'absolute', left: 16, bottom: -5, width: 9, height: 9, borderRadius: '50%', backgroundColor: 'inherit', boxShadow: `0 1px 0 ${c.edge}` } },
-  big: { maxWidth: 190, paddingBlock: 9, paddingInline: 14, borderRadius: 18, fontSize: 15, '::after': { left: 30, bottom: -6, width: 13, height: 13 } }, empty: { color: 'light-dark(#6b6264, #bdb5b7)' },
+  big: { maxWidth: 190, paddingBlock: 8, paddingInline: 14, borderRadius: 18, fontSize: 15, '::after': { left: 30, bottom: -6, width: 13, height: 13 } }, empty: { color: 'light-dark(#6b6264, #bdb5b7)' },
   // Num perfil sai para o lado, para não tapar a frase da capa.
   side: { left: 'calc(100% - 20px)', bottom: 'calc(100% - 50px)', translate: 'none', maxWidth: 'min(200px, calc(100vw - 160px))', textAlign: 'left', '::after': { left: 4, bottom: -4 } }, clip: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' },
   tap: { cursor: 'pointer', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },

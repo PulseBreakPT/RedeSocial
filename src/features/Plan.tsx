@@ -19,7 +19,7 @@ import { pickPeople } from './pick';
 /** O que se combina, com a hora a que costuma ser e o que costuma fazer falta. */
 const WHAT: [string, LucideIcon, string, string[]][] = [['Café', Coffee, '17:00', []], ['Petisco', Wine, '18:30', ['Pão', 'Queijo', 'Bebidas', 'Gelo']], ['Almoço', Utensils, '13:00', ['Entrada', 'Bebidas', 'Pão', 'Sobremesa']], ['Jantar', Utensils, '20:00', ['Entrada', 'Bebidas', 'Pão', 'Sobremesa']], ['Passeio', Footprints, '10:00', ['Água', 'Fruta', 'Carro']], ['Bola', Goal, '19:00', ['Bola', 'Coletes', 'Água']], ['Jogos', Dices, '21:00', ['Cartas', 'Jogo de tabuleiro', 'Petiscos']], ['Praia', Sun, '10:00', ['Chapéu de sol', 'Geleira', 'Água', 'Raquetes']]];
 const s = stylex.create({
-  sum: { borderRadius: 16, padding: 18, backgroundColor: c.deck, color: c.ink }, big: { fontFamily: font.big, fontSize: 24, fontWeight: 700, lineHeight: 1.22, letterSpacing: '-.035em', textWrap: 'balance' }, sub: { display: 'block', color: c.muted, fontSize: 14 }, time: { width: 130 }, grow: { flexGrow: 1 },
+  sum: { borderRadius: 16, padding: 18, backgroundColor: c.deck, color: c.ink }, big: { fontFamily: font.big, fontSize: 24, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', textWrap: 'balance' }, sub: { display: 'block', color: c.muted, fontSize: 14 }, time: { width: 130 }, grow: { flexGrow: 1 },
 });
 const at = (days: number, hour: string) => { const d = new Date(), [h, m] = hour.split(':').map(Number); d.setDate(d.getDate() + days); d.setHours(h!, m!, 0, 0); return +d; };
 /** O sábado que vem ou, se estiver a um dia, o domingo: há sempre uma escolha para o fim de semana. */
