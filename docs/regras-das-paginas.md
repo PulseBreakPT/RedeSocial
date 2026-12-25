@@ -489,7 +489,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 1. Na Privacidade, começa por uma revisão do que está aberto.
 2. O tempo de uso compara-se com a semana anterior.
 3. «O que vês» mostra o que se aprendeu, para corrigires.
-4. As horas do tema da noite só aparecem se o escolheres.
+4. O tamanho do texto, o contraste e o movimento afinam-se por aparelho e veem-se logo.
 5. A cópia dos dados pode ser para ler ou para outro programa.
 
 **Lógica**

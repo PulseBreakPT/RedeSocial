@@ -1,7 +1,7 @@
 // Tudo o que se pode fazer ou abrir de qualquer sítio: a paleta, o botão + e os atalhos dos separadores leem daqui.
 import { Bell, Bookmark, Cake, CalendarDays, CalendarPlus, CircleDashed, Clapperboard, Compass, History, House, Image, Keyboard, LifeBuoy, MessageCircle, Moon, PenLine, Radio, Settings, Sparkles, UserRound, UserRoundPlus, UsersRound, Video, type LucideIcon } from 'lucide-react';
 import { fold } from '../lib/util';
-import { nextTone, setTone } from '../lib/prefs';
+import { MORE_TONES, nextTone, setTone } from '../lib/prefs';
 import { toast } from '../ui/toast';
 import { openComposer } from './composer-state';
 
@@ -13,7 +13,7 @@ export const DO: Command[] = [
   { id: 'historia', label: 'História', icon: CircleDashed, also: 'story stories camara tirar', run: late(() => import('../features/Stories'), (m) => m.openStoryMaker()) },
   { id: 'combinar', label: 'Combinar um encontro', icon: CalendarPlus, also: 'evento marcar cafe jantar plano', run: late(() => import('../features/Plan'), (m) => m.openPlan()) },
   { id: 'gravar', label: 'Gravar um vídeo', icon: Video, also: 'filmar reel curto', run: () => openComposer('gravar') },
-  { id: 'tema', label: 'Mudar entre misto, escuro e claro', icon: Moon, also: 'tema dark noite modo', run: () => setTone(nextTone()) },
+  ...(MORE_TONES ? [{ id: 'tema', label: 'Mudar entre misto, escuro e claro', icon: Moon, also: 'tema dark noite modo', run: () => setTone(nextTone()) }] : []),
   { id: 'atalhos', label: 'Ver os atalhos do teclado', icon: Keyboard, key: '?', also: 'teclas', run: late(() => import('../features/care-extras'), (m) => m.openShortcuts()) },
 ];
 export const PLACES = (handle: string): Command[] => [

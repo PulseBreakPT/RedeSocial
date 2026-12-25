@@ -38,7 +38,7 @@ Práticas copiadas desse mesmo artigo: código e dados pedidos ao mesmo tempo qu
 
 ## Desenho
 
-A estrutura vem do WoobzY: uma moldura numa só peça (menu, barra superior e título) e o trabalho numa folha encostada a ela, um tom acima. Há três temas: no **misto**, o de origem, a moldura e as histórias são grafite e a folha, o separador atual, os menus e a barra de baixo são brancos; no claro é tudo claro; no escuro, tudo escuro. Só ficam sempre escuros as histórias abertas, os vídeos, as chamadas e os avisos.
+A estrutura vem do WoobzY: uma moldura numa só peça (menu, barra superior e título) e o trabalho numa folha encostada a ela, um tom acima. O tema é o **misto**: a moldura e as histórias são grafite; a folha, os menus e a barra de baixo são brancos. Onde estás aparece sempre no tom contrário: branco no escuro, escuro no branco (`--pick`). O claro e o escuro estão escondidos e voltam com `MORE_TONES` em `src/lib/prefs.ts`. Só ficam sempre escuros as histórias abertas, os vídeos, as chamadas e os avisos.
 A base é neutra. A cor é rara e cada uma quer dizer uma só coisa:
 
 | Cor | Significa |

@@ -36,7 +36,7 @@ export const HELP: { id: string; title: string; asks: Ask[] }[] = [
   ] },
   { id: 'conta', title: 'A tua conta e o aparelho', asks: [
     { id: 'avisos', also: 'notificacoes push som', q: 'Estou a receber avisos a mais', a: ['Em [Definições, Notificações](/definicoes/avisos) escolhes o que te chama, marcas horas de silêncio e decides se queres avisos com o Largo fechado.'] },
-    { id: 'aspeto', also: 'escuro noite letra dark', q: 'Como mudo o tema ou o tamanho do texto?', a: ['Em [Definições, Aspeto e acessibilidade](/definicoes/acessibilidade). Vale só no aparelho em que mudares.'] },
+    { id: 'aspeto', also: 'letra contraste movimento', q: 'Como mudo o tamanho do texto ou o contraste?', a: ['Em [Definições, Aspeto e acessibilidade](/definicoes/acessibilidade). Vale só no aparelho em que mudares.'] },
     { id: 'instalar', also: 'app android iphone ios', q: 'Há uma aplicação para o telemóvel?', a: ['Instala-se a partir do navegador, sem loja: vê os passos em [Definições, Aplicação e rede](/definicoes/aplicacao). Fica com ícone próprio e abre mesmo sem rede.'] },
     { id: 'copia', also: 'exportar descarregar rgpd dados', q: 'Posso levar o que é meu?', a: ['Claro, é teu. Em [Definições, Os teus dados](/definicoes/dados) descarregas uma cópia, numa página para ler ou num ficheiro completo.'] },
     { id: 'pausa', also: 'desativar suspender ferias', q: 'Quero parar por uns tempos', a: ['Em [Definições, Conta](/definicoes/conta), «Desativar a conta» esconde o perfil e as publicações. Quando quiseres voltar, é só entrares: está tudo como deixaste.'] },

@@ -18,7 +18,7 @@ const PAD = 'clamp(16px, 4.6vw - 4px, 40px)', WIDE = { default: 1260, [bp.huge]:
 const curve = { content: '""', position: 'absolute', bottom: 0, width: 10, height: 10 } as const;
 
 const s = stylex.create({
-  frame: { flexShrink: 0, backgroundColor: c.deck, backgroundImage: 'radial-gradient(58% 76% at 90% 78%, color-mix(in srgb, var(--ceu, #ffffff) 9%, transparent), transparent)', color: c.ink },
+  frame: { flexShrink: 0, backgroundColor: c.deck, backgroundImage: 'radial-gradient(58% 76% at 90% 78%, color-mix(in srgb, var(--ceu, #ffffff) 17%, transparent), transparent)', color: c.ink },
   frameOff: { display: { default: 'block', [bp.compact]: 'none' } },
   head: { width: '100%', maxWidth: WIDE, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 14, [bp.phone]: 6, [bp.short]: 0 }, paddingBottom: 'clamp(16px, 1.8vw, 22px)' },
   headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginTop: { default: 18, [bp.phone]: 12, [bp.short]: 8 }, marginRight: { default: 0, [bp.phone]: -10 } },

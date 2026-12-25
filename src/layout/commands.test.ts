@@ -7,11 +7,11 @@ import { byUse, DO, match, PLACES, used } from './commands';
 const best = (q: string) => [...DO, ...PLACES('rita')].map((k) => ({ id: k.id, n: match(q, k.label, k.also ?? '') })).sort((a, b) => b.n - a.n)[0]!;
 beforeEach(() => localStorage.clear());
 it('a paleta percebe acentos a menos, outros nomes e uma letra trocada', () => {
-  for (const [q, id] of [['definicoes', 'definicoes'], ['config', 'definicoes'], ['grupos', 'comunidades'], ['mensagnes', 'mensagens'], ['mensgens', 'mensagens'], ['video', 'videos'], ['tema escuro', 'tema'], ['inicio', 'inicio']] as const) expect([q, best(q).id]).toEqual([q, id]);
+  for (const [q, id] of [['definicoes', 'definicoes'], ['config', 'definicoes'], ['grupos', 'comunidades'], ['mensagnes', 'mensagens'], ['mensgens', 'mensagens'], ['video', 'videos'], ['filmar', 'gravar'], ['inicio', 'inicio']] as const) expect([q, best(q).id]).toEqual([q, id]);
   expect(best('xyzw').n).toBe(0); expect(match('', 'Início')).toBe(0);
 });
 it('o que se usa mais sobe, e dados estragados não partem nada', () => {
-  expect(byUse(DO)[0]!.id).toBe('publicar'); used('tema'); used('tema'); used('foto'); expect(byUse(DO).slice(0, 3).map((k) => k.id)).toEqual(['tema', 'foto', 'publicar']);
+  expect(byUse(DO)[0]!.id).toBe('publicar'); used('atalhos'); used('atalhos'); used('foto'); expect(byUse(DO).slice(0, 3).map((k) => k.id)).toEqual(['atalhos', 'foto', 'publicar']);
   localStorage.setItem('largo:usos', '{estragado'); expect(byUse(DO)[0]!.id).toBe('publicar'); localStorage.setItem('largo:usos', 'null'); expect(byUse(DO)[0]!.id).toBe('publicar');
 });
 it('o triângulo seguro deixa ir na diagonal e fecha para o lado contrário', () => {

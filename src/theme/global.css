@@ -50,6 +50,8 @@
 html { --m: light-dark(#e6e7ec, #1b1819); } html[data-misto] { --m: #1b1819; }
 [data-misto] [data-moldura] { color-scheme: dark; }
 [data-misto] [data-moldura] :is([data-dia], [role='menu']) { color-scheme: light; }
+/* Onde estás aparece sempre no tom contrário: branco no escuro, escuro no branco. */
+html, [data-moldura], [data-dia], [role='menu'] { --pick: light-dark(#1f1b1c, #fff); --on-pick: light-dark(#fff, #1f1b1c); }
 @media (max-width: 360px) { [data-dividir] { gap: 8px; } [data-dividir] > :is(a, button):not([aria-label]) { padding-inline: 8px; } }
 
 /* Transições entre páginas: a folha desliza, a moldura fica quieta. */
@@ -62,8 +64,6 @@ html:active-view-transition [data-abas] { view-transition-name: abas; }
 ::view-transition-group(lado), ::view-transition-group(barra), ::view-transition-group(abas) { animation: none; z-index: 1; }
 ::view-transition-old(lado), ::view-transition-old(barra), ::view-transition-old(abas) { display: none; }
 ::view-transition-new(lado), ::view-transition-new(barra), ::view-transition-new(abas) { animation: none; }
-::view-transition-group(cara), ::view-transition-group(ficha) { animation-duration: 280ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
-::view-transition-old(ficha), ::view-transition-new(ficha) { height: 100%; object-fit: cover; object-position: top; overflow: clip; }
 html { --passo: 22px; }
 html[data-volta] { --passo: -22px; }
 @keyframes sai { to { opacity: 0; transform: translateX(calc(var(--passo) * -.5)); } }
