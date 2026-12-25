@@ -24,6 +24,8 @@ import { bp } from '../theme/tokens.stylex';
 import { Button, hideOnPhone, IconButton } from '../ui/controls';
 import { Menu } from '../ui/kit';
 
+/** O que não são publicações reparte-se pelo feed, um de cada vez, em vez de vir tudo junto. */
+const BETWEEN = { 1: <Today />, 3: <Return />, 6: <Start /> };
 const s = stylex.create({ now: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { default: '6px 18px', [bp.phone]: '0 18px' } }, here: { marginTop: { default: -6, [bp.phone]: 0 } }, hold: { display: { default: 'none', [bp.phone]: 'block' }, width: '100%', height: 28 }, date: { display: { default: 'inline', [bp.phone]: 'none' } } });
 const KEY = 'largo:feed', read = () => { try { return sessionStorage.getItem(KEY); } catch { return null; } };
 export default function Home() {
@@ -36,7 +38,7 @@ export default function Home() {
       lean tabEnd={<Menu label={t('Opções do feed')} icon={SlidersHorizontal} items={() => [{ label: t('Abrir sempre em Para ti'), note: t('Por partes, a tua gente primeiro'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem algoritmo'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Gerir as minhas listas'), icon: ListPlus, run: () => void navigate('/amigos?ver=listas') }, { label: t('Só o que ainda não vi'), icon: EyeOff, on: unseen, run: () => setUnseen(!unseen) }, calmOn ? { label: t('Retomar as sugestões'), note: t('Em pausa até {when}', { when: fullDate(me.settings.semSugestoes!) }), icon: Sparkles, run: () => { fire('updateSettings', { semSugestoes: 0 }); touch('posts'); } } : { label: t('Pausar sugestões por uma semana'), note: t('Em Para ti, só a tua gente e as tuas comunidades'), icon: Sparkles, run: () => { void rpc('updateSettings', { semSugestoes: Date.now() + 7 * 864e5 }).then(() => { touch('me', 'posts'); toast(t('Durante uma semana só vês a tua gente.')); }, (e: Error) => toast(e.message)); } }, { label: t('O que escondi'), icon: History, run: openHidden }, { label: t('Afinar o meu feed'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} />}
       actions={<><IconButton label={t('Atualizar')} icon={RefreshCw} style={hideOnPhone} onClick={refreshFeed} /><Button variant="primary" icon={Plus} style={hideOnPhone} onClick={() => openComposer()}>{t('Publicar')}</Button></>} above={<Stories />}
       tabs={scopes} tab={scope} onTab={pick}>
-      <Columns side={<Aside />}><ComposerInvite />{scope === 'perto' ? <Town /> : <Feed key={`${scope}${unseen}`} scope={scope} unseen={unseen} first={scope === 'paraTi' && <><Today /><Return /><Start /></>} go={(k) => { pick(k); scrollTo({ top: 0 }); }} />}</Columns>
+      <Columns side={<Aside />}><ComposerInvite />{scope === 'perto' ? <Town /> : <Feed key={`${scope}${unseen}`} scope={scope} unseen={unseen} between={scope === 'paraTi' ? BETWEEN : undefined} go={(k) => { pick(k); scrollTo({ top: 0 }); }} />}</Columns>
     </Page>
   );
 }

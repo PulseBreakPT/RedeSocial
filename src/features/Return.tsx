@@ -5,8 +5,8 @@ import type { Missed } from '../../core/types';
 import { useDo, useGet } from '../api/queries';
 import { t } from '../lib/i18n';
 import { ago, clip, firstName, fullDate, plural } from '../lib/util';
-import { Avatar, Card, GoButton, Heading, IconButton } from '../ui/controls';
-import { Pad, Row, Stack, Text } from '../ui/kit';
+import { Avatar, Card, GoButton, Heading, hideOnPhone, IconButton } from '../ui/controls';
+import { Pad, Row, Stack } from '../ui/kit';
 
 const KEY = 'largo:volta', was = () => { try { return Number(localStorage.getItem(KEY)); } catch { return 0; } };
 const names = (m: Missed) => { const [a, b] = m.who.map((p) => firstName(p.name)); return !b ? a! : m.n > 2 && m.kind === 'respostas' ? t('{a}, {b} e mais {n}', { a: a!, b, n: m.n - 2 }) : t('{a} e {b}', { a: a!, b }); };
@@ -22,6 +22,6 @@ export function Return() {
   const news = data.from && data.from !== off ? data.missed : [], open = data.open; if (!news.length && !open.length) return null;
   return <Card label={t('Para retomares')}><Pad><Stack gap={18}>
     {news.length > 0 && <section aria-label={t('Enquanto estiveste fora')}><Heading small action={<IconButton label={t('Já vi')} icon={X} size={18} onClick={() => { setOff(data.from!); try { localStorage.setItem(KEY, String(data.from)); } catch { /* só nesta página */ } }} />}>{t('Enquanto estiveste fora')}</Heading><ul>{news.map((m) => { const [title, sub] = say(m); return <Row key={m.kind + m.id} flat lead={<Avatar who={m.who[0]!} size={44} />} title={title} sub={sub} to={m.href} />; })}</ul></section>}
-    {open.length > 0 && <section aria-label={t('Conversas a meio')}><Heading small>{t('Conversas a meio')}</Heading><ul>{open.map((k) => <Row key={k.id} flat lead={<Avatar who={k.person} size={44} />} title={k.ask ? t('{name} perguntou-te', { name: firstName(k.person.name) }) : t('{name} respondeu-te', { name: firstName(k.person.name) })} sub={<>{clip(k.text, 110)}<Text as="span" kind="small">{ago(k.at)}</Text></>} to={k.href}><GoButton small to={k.href}>{t('Responder')}</GoButton><IconButton label={t('Tirar daqui a conversa com {name}', { name: k.person.name })} icon={X} size={18} onClick={() => done.mutate({ id: k.id })} /></Row>)}</ul></section>}
+    {open.length > 0 && <section aria-label={t('Conversas a meio')}><Heading small>{t('Conversas a meio')}</Heading><ul>{open.map((k) => <Row key={k.id} flat lead={<Avatar who={k.person} size={44} />} title={k.ask ? t('{name} perguntou-te', { name: firstName(k.person.name) }) : t('{name} respondeu-te', { name: firstName(k.person.name) })} sub={`${clip(k.text, 90)} · ${ago(k.at)}`} to={k.href}><GoButton small to={k.href} style={hideOnPhone}>{t('Responder')}</GoButton><IconButton label={t('Tirar daqui a conversa com {name}', { name: k.person.name })} icon={X} size={18} onClick={() => done.mutate({ id: k.id })} /></Row>)}</ul></section>}
   </Stack></Pad></Card>;
 }
