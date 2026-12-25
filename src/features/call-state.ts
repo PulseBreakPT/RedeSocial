@@ -5,6 +5,6 @@ export interface Joined { id: string; small: boolean; /** Chamada ou canal de vo
 export const joined = store<Joined | null>(null);
 export const ringing = store<string | null>(null);
 /** Pedido para começar ou entrar: o módulo das chamadas só é carregado nesta altura. */
-export interface Wish { kind?: 'chamada' | 'sala' | 'direto' | 'voz'; room?: string; chat?: string; /** Código de uma chamada aberta por ligação. */ link?: string; group?: string; title?: string; video?: boolean; audience?: 'publico' | 'amigos' | 'grupo'; key: number }
+export interface Wish { kind?: 'chamada' | 'sala' | 'direto' | 'voz'; room?: string; chat?: string; /** Código de uma chamada aberta por ligação. */ link?: string; group?: string; title?: string; video?: boolean; audience?: 'publico' | 'amigos' | 'grupo'; /** Falso: entra com isto desligado. */ mic?: boolean; cam?: boolean; key: number }
 export const wish = store<Wish | null>(null);
 export const call = (w: Omit<Wish, 'key'>) => wish.set({ ...w, key: Date.now() });
