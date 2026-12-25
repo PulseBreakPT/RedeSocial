@@ -42,7 +42,7 @@ export function Face({ story, who }: { story: Story; who: Reel['author'] }) { co
 /** Um gradiente que acaba na cor em que começa, para o aro fechar sem emenda. */
 const RING = { novo: ['#8fdcff', '#4a8cff', '#2f55f5', '#4a8cff', '#8fdcff'], ouro: ['#ffe08a', '#f2a90f', '#fff6cf', '#e09200', '#ffe08a'], visto: ['var(--visto)'] };
 /** Aro com um traço por história: azul está por ver, dourado é só para amigos chegados, cinzento já se viu. */
-function halo(stories: Story[]) {
+export function halo(stories: Story[]) {
   const list = stories.length > 12 ? [...stories.slice(-12)] : stories, step = 360 / list.length, gap = list.length > 1 ? 9 : 0;
   return `conic-gradient(${list.map((x, i) => { const tones = RING[x.seen ? 'visto' : x.audience === 'proximos' ? 'ouro' : 'novo'], from = i * step + gap / 2, size = step - gap; return `${tones.length > 1 ? tones.map((k, n) => `${k} ${from + (size * n) / (tones.length - 1)}deg`).join(', ') : `${tones[0]} ${from}deg ${from + size}deg`}, #0000 0 ${from + size + gap}deg`; }).join(', ')})`;
 }

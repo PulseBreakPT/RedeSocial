@@ -59,8 +59,8 @@ const s = stylex.create({
   },
   avatarBox: { position: 'relative', flexShrink: 0, display: 'block', width: 'fit-content' },
   avatar: {
-    display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: '50%', fontWeight: 800, letterSpacing: '-.02em', userSelect: 'none',
-    boxShadow: 'inset 0 0 0 1px light-dark(#1f1b1c1a, #ffffff1f)', objectFit: 'cover', fontFamily: font.big, backgroundImage: 'linear-gradient(155deg, light-dark(#ffffff73, #ffffff17), transparent 70%)',
+    display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: '50%', fontWeight: 700, letterSpacing: '-.04em', userSelect: 'none', color: '#ffffff',
+    boxShadow: 'inset 0 0 0 1px #ffffff2e', objectFit: 'cover', fontFamily: font.big, backgroundImage: 'radial-gradient(110% 110% at 22% 6%, #ffffff52, transparent 58%), linear-gradient(165deg, transparent 45%, #13111247)',
   },
   square: { borderRadius: '28%' },
   size: (px: number) => ({ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.33)) }),
@@ -105,12 +105,12 @@ const s = stylex.create({
 
 // Cor de identidade: seis tons calmos, com luz de cima e a letra no mesmo matiz. Reconhece-se cada pessoa sem encher a página de cor.
 const faces = stylex.create({
-  t0: { backgroundColor: 'light-dark(oklch(0.895 0.03 255), oklch(0.37 0.035 255))', color: 'light-dark(oklch(0.34 0.07 255), oklch(0.93 0.03 255))' },
-  t1: { backgroundColor: 'light-dark(oklch(0.895 0.03 320), oklch(0.37 0.035 320))', color: 'light-dark(oklch(0.34 0.07 320), oklch(0.93 0.03 320))' },
-  t2: { backgroundColor: 'light-dark(oklch(0.895 0.03 25), oklch(0.37 0.035 25))', color: 'light-dark(oklch(0.34 0.07 25), oklch(0.93 0.03 25))' },
-  t3: { backgroundColor: 'light-dark(oklch(0.895 0.03 80), oklch(0.37 0.035 80))', color: 'light-dark(oklch(0.34 0.07 80), oklch(0.93 0.03 80))' },
-  t4: { backgroundColor: 'light-dark(oklch(0.895 0.03 150), oklch(0.37 0.035 150))', color: 'light-dark(oklch(0.34 0.07 150), oklch(0.93 0.03 150))' },
-  t5: { backgroundColor: 'light-dark(oklch(0.895 0.03 205), oklch(0.37 0.035 205))', color: 'light-dark(oklch(0.34 0.07 205), oklch(0.93 0.03 205))' },
+  t0: { backgroundColor: 'oklch(0.5 0.105 258)' },
+  t1: { backgroundColor: 'oklch(0.48 0.09 325)' },
+  t2: { backgroundColor: 'oklch(0.53 0.1 32)' },
+  t3: { backgroundColor: 'oklch(0.52 0.085 75)' },
+  t4: { backgroundColor: 'oklch(0.48 0.075 155)' },
+  t5: { backgroundColor: 'oklch(0.49 0.075 210)' },
 });
 // Os mesmos matizes, fundos: servem de papel às histórias.
 const papers = stylex.create({
@@ -177,10 +177,10 @@ export const Count = ({ n }: { n: number }) => (n > 0 ? <span aria-hidden {...st
 
 export type Face = Pick<Person, 'name' | 'tone' | 'photo' | 'floor'> & { online?: boolean };
 export function Avatar({ who, size = 40, square, presence }: { who: Face; size?: number; square?: boolean; presence?: boolean }) {
-  const look = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo), big = size >= 64;
+  const look = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo), big = size >= 44;
   return (
     <span data-cara {...stylex.props(s.avatarBox)}>
-      {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden data-mar={big ? 'pedra' : undefined} {...look} style={big ? { ...look.style, ...floor(floorOf(who), size / 190), '--mar': 0.08 } as CSSProperties : look.style}>{initials(who.name)}</span>}
+      {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden data-mar={big ? 'pedra' : undefined} {...look} style={big ? { ...look.style, ...floor(floorOf(who), size / 128), '--mar': 0.17 } as CSSProperties : look.style}>{size < 28 ? initials(who.name)[0] : initials(who.name)}</span>}
       {presence && who.online && <span title={t('Online')} {...stylex.props(s.dot, s.at(Math.round(size * 0.146 - 7.4)))} />}
     </span>
   );

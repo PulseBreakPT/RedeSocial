@@ -1395,4 +1395,12 @@ export default {
   'Tecnologia': 'Technologie',
   'Abrir a cápsula': 'Ouvrir la capsule',
   'Ver o álbum': 'Voir l’album',
+  'Enquadrar': "Cadrer",
+  'Usar esta': "Utiliser celle-ci",
+  'Fotografia. As setas movem-na, mais e menos aproximam e afastam.': "Photo. Les flèches la déplacent, plus et moins zooment.",
+  'Arrasta para escolheres o que fica dentro do círculo.': "Fais glisser pour choisir ce qui reste dans le cercle.",
+  'Não deu para abrir essa imagem.': "Impossible d'ouvrir cette image.",
+  'Fotografia atualizada.': "Photo mise à jour.",
+  'Ver a fotografia de {name}': "Voir la photo de {name}",
+  'em comum': "en commun",
 } as Record<string, string>;
