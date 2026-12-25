@@ -1,0 +1,14 @@
+/* Dicas: escuras nos dois temas, com um fio claro para se destacarem também sobre a moldura. */
+.dica {
+  position: fixed; inset: auto; left: 0; top: 0; overflow: visible; margin: 0; border: 0; pointer-events: none;
+  display: none; align-items: center; gap: 8px; width: max-content; max-width: min(240px, calc(100vw - 16px)); padding: 6px 10px; border-radius: 8px;
+  background: #1f1b1c; color: #fff; box-shadow: 0 0 0 1px #ffffff38, 0 8px 20px -8px #0009; font: 600 13px/1.35 'DM Sans', system-ui, sans-serif;
+}
+.dica:popover-open, .dica[data-aberta] { display: flex; }
+.dica > span { overflow-wrap: anywhere; text-wrap: balance; }
+.dica kbd { flex: none; min-width: 20px; padding: 1px 5px; border-radius: 5px; background: #ffffff26; font: inherit; font-size: 12px; text-align: center; }
+.dica i { position: absolute; width: 8px; height: 8px; rotate: 45deg; background: inherit; }
+.dica[data-lado='cima'] i { bottom: -4px; left: calc(var(--seta) - 4px); box-shadow: 1px 1px 0 #ffffff38; }
+.dica[data-lado='baixo'] i { top: -4px; left: calc(var(--seta) - 4px); box-shadow: -1px -1px 0 #ffffff38; }
+.dica[data-lado='direita'] i { left: -4px; top: calc(var(--seta) - 4px); box-shadow: -1px 1px 0 #ffffff38; }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-calmo='1']) .dica[data-nova] { animation: dica .13s ease-out; } @keyframes dica { from { opacity: 0; scale: .96; } } }

@@ -111,10 +111,11 @@ const s = stylex.create({
 });
 
 
+const KEYS: Record<string, string> = { '/': 'H', '/notificacoes': 'A', '/mensagens': 'M' };
 function NavLink({ to, icon, label, count = 0, lead, rail }: { to: string; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
   return (
-    <Go data-nav to={to} title={rail ? label : undefined} aria-current={current ? 'page' : undefined} style={[s.link, current && s.linkOn]}>
+    <Go data-nav to={to} {...(rail && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} style={[s.link, current && s.linkOn]}>
       {icon ? <Icon as={icon} style={current && s.lit} /> : lead}<span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{label}</span>
       {count > 0 && <span {...stylex.props(s.pill, rail && s.railPill)}><span aria-hidden><Roll n={count} max={99} /></span><span hidden> {t('por ver')}</span></span>}
     </Go>
@@ -182,7 +183,7 @@ function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: bool
       <div {...stylex.props(s.utility, fold && s.utilityFour, rail && s.utilityRail)}>
         {fold && <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => setPrefs({ rail: !rail })} />}
         <IconButton label={dark ? t('Mudar para tema claro') : t('Mudar para tema escuro')} icon={dark ? Sun : Moon} style={s.utilityItem} onClick={() => setPrefs({ theme: dark ? 'light' : 'dark' })} />
-        <Go to="/definicoes" aria-label={t('Definições')} title={t('Definições')} style={[iconLink, s.utilityItem]}><Icon as={Settings} size={21} /></Go>
+        <Go to="/definicoes" aria-label={t('Definições')} data-dica={t('Definições')} style={[iconLink, s.utilityItem]}><Icon as={Settings} size={21} /></Go>
         <IconButton label={t('Sair')} icon={LogOut} style={s.utilityItem} onClick={onSignOut} />
       </div>
     </nav>
@@ -273,8 +274,8 @@ function Workspace() {
             {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark />{!finding && <span {...stylex.props(s.word, s.homeWord)}>{BRAND}</span>}</Go>}
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
-              {DEMO && <span title={t('Demonstração: as pessoas são fictícias e tudo fica guardado só neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
-              <Go to="/notificacoes" aria-label={t('Notificações ({n} por ver)', { n: count.notices })} title={t('Notificações')} style={iconLink}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
+              {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
+              <Go to="/notificacoes" aria-label={t('Notificações ({n} por ver)', { n: count.notices })} data-dica={t('Notificações')} data-tecla="A" style={iconLink}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
               <Account onSignOut={signOut} />
             </div>
           </div>

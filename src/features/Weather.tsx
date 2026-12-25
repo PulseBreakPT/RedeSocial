@@ -37,7 +37,7 @@ export function WeatherNow() {
   const me = useMe(), { weather } = usePrefs(), { data: w, isPending } = useWeather();
   // Guarda o lugar enquanto não chega, para o que está por baixo não saltar.
   if (!weather || (me.city && !w)) return weather && isPending ? <span aria-hidden {...stylex.props(s.now, s.wait)} /> : null;
-  if (!me.city || !w || w.lost) return <button type="button" onClick={more} title={t('Diz de onde és e vê o tempo da tua terra')} {...stylex.props(s.now, reach)}><Icon as={MapPin} size={17} style={s.sky} /><span {...stylex.props(s.where)}>{w ? t('Que terra é {city}?', { city: w.city }) : t('Ver o tempo')}</span></button>;
+  if (!me.city || !w || w.lost) return <button type="button" onClick={more} {...stylex.props(s.now, reach)}><Icon as={MapPin} size={17} style={s.sky} /><span {...stylex.props(s.where)}>{w ? t('Que terra é {city}?', { city: w.city }) : t('Ver o tempo')}</span></button>;
   return <button type="button" onClick={more} aria-label={`${plural(w.temp, 'grau', 'graus')} ${t('em')} ${w.city}, ${skyName(w.sky).toLowerCase()}. ${t('Ver as próximas horas')}`} {...stylex.props(s.now, reach)} style={{ '--ceu': hue(w.sky, w.night)[1] } as CSSProperties}><Icon as={skyIcon(w.sky, w.night)} size={18} style={s.sky} /><strong {...stylex.props(s.temp)}>{degrees(w.temp)}</strong><span {...stylex.props(s.where)}>{w.city}</span></button>;
 }
 /** Uma linha no topo de uma terra. */

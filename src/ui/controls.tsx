@@ -166,7 +166,7 @@ export function GoButton({ variant = 'secondary', small, full, icon, style, chil
 export function IconButton({ label, icon, filled, count = 0, size = 21, style, ...rest }:
   { label: string; icon: LucideIcon; filled?: boolean; count?: number; size?: number; style?: StyleXStyles } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
   return (
-    <button type="button" aria-label={count ? t('{label} ({n} por ver)', { label, n: count }) : label} title={label} {...rest} {...stylex.props(s.icon, style)}>
+    <button type="button" aria-label={count ? t('{label} ({n} por ver)', { label, n: count }) : label} data-dica={label} {...rest} {...stylex.props(s.icon, style)}>
       <Icon as={icon} size={size} filled={filled} />
       {count > 0 && <span aria-hidden {...stylex.props(s.count)}><Roll n={count} max={9} /></span>}
     </button>
@@ -183,7 +183,7 @@ export function Avatar({ who, size = 40, square, presence }: { who: Face; size?:
   return (
     <span data-cara {...stylex.props(s.avatarBox)}>
       {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden data-mar={big ? 'pedra' : undefined} {...look} style={big ? { ...look.style, ...floor(floorOf(who), size / 128), '--mar': 0.17 } as CSSProperties : look.style}>{size < 28 ? initials(who.name)[0] : initials(who.name)}</span>}
-      {presence && who.online && <span title={t('Por cá agora')} {...stylex.props(s.dot, s.at(size))} />}
+      {presence && who.online && <span data-dica={t('Por cá agora')} {...stylex.props(s.dot, s.at(size))} />}
     </span>
   );
 }

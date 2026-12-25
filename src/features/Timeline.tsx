@@ -35,7 +35,7 @@ export const hides = (id: string, people: { id: string; name: string }[]) => [{ 
 function One({ m, star }: { m: Moment; star: ReturnType<typeof useMarks> }) {
   const d = new Date(m.at), kind = m.kind === 'encontro' ? t('Encontro') : m.kind === 'amizade' ? t('Ficaram amigos') : m.person.friendship === 'eu' ? t('Publicaste') : t('{name} marcou-te', { name: firstName(m.person.name) });
   return <li {...stylex.props(s.one, s.thread)}>
-    <time dateTime={d.toISOString()} title={fullDate(m.at)} {...stylex.props(s.day)}><span {...stylex.props(s.n)}>{d.getDate()}</span><span {...stylex.props(s.month)}>{d.toLocaleDateString(locale, { month: 'short' }).replace('.', '')}</span></time>
+    <time dateTime={d.toISOString()} data-dica={fullDate(m.at)} {...stylex.props(s.day)}><span {...stylex.props(s.n)}>{d.getDate()}</span><span {...stylex.props(s.month)}>{d.toLocaleDateString(locale, { month: 'short' }).replace('.', '')}</span></time>
     <Go to={m.href} style={s.hit}><span><span {...stylex.props(s.kind)}>{m.kind !== 'publicacao' && <Icon as={m.kind === 'encontro' ? CalendarDays : HeartHandshake} size={14} />}{kind}</span><span {...stylex.props(s.say)}>{m.kind === 'amizade' ? m.person.name : m.text || t('Fotografia')}</span></span>{m.photo && <span {...stylex.props(s.shot)}><Photo id={m.photo} /></span>}</Go>
     <Menu label={t('Opções desta recordação')} items={[m.kind === 'publicacao' && { label: star.has(m.id) ? t('Tirar dos favoritos') : t('Pôr nos favoritos'), icon: Star, on: star.has(m.id), run: () => star.set(m.id, !star.has(m.id)) }, ...(m.kind === 'amizade' ? hides(m.id, []) : hides(m.id, m.person.friendship === 'eu' ? [] : [m.person]))]} />
   </li>;
