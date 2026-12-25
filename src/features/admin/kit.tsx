@@ -1,6 +1,6 @@
 // Peças do painel da equipa: folhas, barras, linhas e a grelha das horas. Uma só cor para os dados; o resto é tinta.
 import { Download, Table2 } from 'lucide-react';
-import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { createContext, useContext, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { locale, t } from '../../lib/i18n';
 import { count, download } from '../../lib/util';
 import { Button } from '../../ui/controls';
@@ -12,7 +12,11 @@ import './admin.css';
 export const TINTA = { '--ink': c.ink, '--second': c.second, '--muted': c.muted, '--paper': c.paper, '--inset': c.inset, '--hover': c.hover, '--edge': c.edge, '--rule': c.rule, '--field': c.field, '--link': c.link, '--soft': c.soft, '--act': c.act, '--on-act': c.onAct, '--solid': c.solid, '--live': c.live, '--danger': c.danger, '--font-big': font.big, '--ease-out': ease.out } as CSSProperties;
 
 
-export const Panel = ({ title, sub, action, calm, children }: { title: string; sub?: ReactNode; action?: ReactNode; calm?: boolean; children: ReactNode }) => <section aria-label={title} className={`a-panel ${calm ? 'a-calm' : ''}`}><header className="a-head"><div><h2 className="a-h2">{title}</h2>{sub && <Text kind="muted">{sub}</Text>}</div>{action}</header>{children}</section>;
+export const SectionTitleContext=createContext('');
+export const Panel = ({ title, sub, action, calm, children }: { title: string; sub?: ReactNode; action?: ReactNode; calm?: boolean; children: ReactNode }) => {
+ const duplicate=useContext(SectionTitleContext)===title;
+ return <section aria-label={title} className={`a-panel ${calm ? 'a-calm' : ''}`}>{(!duplicate||sub||action)&&<header className="a-head"><div>{!duplicate&&<h3 className="a-h2">{title}</h3>}{sub&&<Text kind="muted">{sub}</Text>}</div>{action}</header>}{children}</section>;
+};
 /** Números soltos, sem caixas à volta. */
 export const Facts = ({ list }: { list: (readonly [string, ReactNode, string?])[] }) => <dl className="a-facts">{list.map(([name, value, note]) => <div key={name} className="a-fact"><dt className="a-dt">{name}</dt><dd className="a-dd">{value}</dd>{note && <dd className="a-note" style={{ margin: 0 }}>{note}</dd>}</div>)}</dl>;
 

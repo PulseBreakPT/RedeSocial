@@ -1,6 +1,11 @@
 // Tabelas em memória com índices. Cada escrita é comunicada para fora, onde fica guardada:
 // no navegador em IndexedDB, no servidor em SQLite ou Postgres.
 import type * as T from './types';
+import type { AdminConfigVersion } from './adminConfig';
+import type { AccountReviewRow } from './accountCare';
+import type { TrendMeasure } from './adminTrends';
+import type { OpsRecordRow, OpsPilotRow } from './opsAdmin';
+import type { AdminRuleVersion } from './adminRules';
 
 type Keys = string | string[] | undefined;
 export type Wrote = (table: string, id: string, row: unknown | null) => void;
@@ -84,8 +89,16 @@ export function createDb(wrote: Wrote = () => {}) {
     guards: t<T.GuardRow, 'child' | 'parent'>('guards', { child: (r) => r.child, parent: (r) => r.parent }),
     usage: t<T.UsageRow, 'user'>('usage', { user: (r) => r.user }),
     audit: t<T.AuditRow>('audit'),
+    staffInvites: t<T.StaffInviteRow,'who'|'by'>('staffInvites',{who:r=>r.who,by:r=>r.by}),
+    staffRoles: t<T.StaffRoleRow>('staffRoles'),
+    accountReviews: t<AccountReviewRow,'user'>('accountReviews',{user:r=>r.user}),
     staffNotes: t<T.StaffNoteRow, 'about'>('staffNotes', { about: (r) => r.about }),
     site: t<T.SiteRow>('site'),
+    opsRecords: t<OpsRecordRow, 'kind' | 'owner'>('opsRecords', { kind: r => r.kind, owner: r => r.owner }),
+    opsPilots: t<OpsPilotRow>('opsPilots'),
+    trendMeasures: t<TrendMeasure,'tag'>('trendMeasures',{tag:r=>r.tag}),
+    adminConfig:t<AdminConfigVersion>('adminConfig'),
+    adminRules: t<AdminRuleVersion,'key'>('adminRules',{key:r=>r.key}),
   };
 }
 export type Db = ReturnType<typeof createDb>;
