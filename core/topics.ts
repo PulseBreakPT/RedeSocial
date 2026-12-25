@@ -12,7 +12,7 @@ const BY: Record<Topic, string> = {
   groups: 'getGroups getGroup createGroup updateGroup deleteGroup seeGroup pickBadge joinGroup leaveGroup inviteToGroup getMembers setMember',
   events: 'getEvents getEvent saveEvent cancelEvent rsvp inviteToEvent voteDays pickDay bring addEventPhotos dropEventPhoto getEventSky',
   rooms: 'getRooms getReplays getRoom startRoom joinRoom leaveRoom declineCall signal setMyRoom setRoomRole sayInRoom heart gift closeRoom saveRecord deleteRecord makeCallLink getCallLinks dropCallLink getCallLink enterCallLink watchTogether queueTogether lockCallLink pinLine answerLine renameRoom reactRoom',
-  mod: 'report getReports decide getMyCases appeal getAppeals answerAppeal getAudit getSuspects getPeopleAdmin liftSuspension purgePost getPayouts payPayout getMemorials decideMemorial',
+  mod: 'report getReports decide getMyCases appeal getAppeals answerAppeal getAudit getSuspects getFeedHealth getPeopleAdmin liftSuspension purgePost getPayouts payPayout getMemorials decideMemorial',
   wallet: 'getWallet topUp requestPayout tip savePlan subscribe cancelSub buyNoAds createAd setAd getAds getStats',
   market: 'getListings getListing saveListing closeListing likeListing buy getOrders setOrder rateOrder',
   search: 'search suggest ask assist',

@@ -1,5 +1,14 @@
 import { SearchX } from 'lucide-react';
+import { useLocation } from 'react-router';
 import { Page } from '../layout/Page';
 import { t } from '../lib/i18n';
+import { closest } from '../lib/sense';
 import { Card, Empty, GoButton } from '../ui/controls';
-export default function NotFound() { return <Page title={t('Página não encontrada')}><Card><Empty icon={SearchX} title={t('Por aqui não há saída')} action={<GoButton to="/" variant="primary">{t('Ir para o início')}</GoButton>}>{t('Este endereço pode ter sido apagado ou escrito com um engano.')}</Empty></Card></Page>; }
+import { Line } from '../ui/kit';
+
+const KNOWN: Record<string, string> = { videos: 'Vídeos', explorar: 'Explorar', pesquisa: 'Pesquisar', amigos: 'Amigos', aniversarios: 'Aniversários', guardados: 'Guardados', memorias: 'Memórias', notificacoes: 'Notificações', grupos: 'Comunidades', comunidades: 'Comunidades', eventos: 'Eventos', mensagens: 'Mensagens', diretos: 'Diretos', atividade: 'A tua atividade', definicoes: 'Definições', ajuda: 'Ajuda' };
+/** Quem se engana no endereço recebe a página mais parecida; se nenhuma for, fica a pesquisa. */
+export default function NotFound() {
+  const { pathname } = useLocation(), hit = closest(pathname, Object.keys(KNOWN));
+  return <Page title={t('Página não encontrada')}><Card><Empty icon={SearchX} title={t('Por aqui não há saída')} action={<Line gap={8} wrap>{hit ? <GoButton to={hit === 'comunidades' ? '/grupos' : `/${hit}`} variant="primary">{t('Querias {page}?', { page: t(KNOWN[hit]!) })}</GoButton> : <GoButton to="/pesquisa" variant="primary">{t('Pesquisar')}</GoButton>}<GoButton to="/">{t('Ir para o início')}</GoButton></Line>}>{t('Este endereço pode ter sido apagado ou escrito com um engano.')}</Empty></Card></Page>;
+}

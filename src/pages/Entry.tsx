@@ -10,6 +10,8 @@ import { LAW } from '../legal/links';
 import { t } from '../lib/i18n';
 import { passkeyLogin } from '../lib/passkey';
 import { fold } from '../lib/util';
+import { ageOn } from '../lib/sense';
+import { kept, useKeep } from '../lib/view';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { AskHost } from '../ui/AskHost';
@@ -57,9 +59,11 @@ const ERRORS: Record<string, string> = { social: 'Não foi possível confirmar e
 export default function Entry() {
   const { data: state } = useAuth(), [params] = useSearchParams(), location = useLocation(), navigate = useNavigate(), flow = params.get('novo') ?? undefined, note = useToast(), invite = params.get('convite');
   const [step, setStep] = useState<Step>(params.get('codigo') ? 'segundo' : flow || DEMO || invite ? 'criar' : 'entrar'), [second, setSecond] = useState(params.get('codigo') ?? ''), [error, setError] = useState(ERRORS[params.get('erro') ?? ''] ?? ''), [busy, setBusy] = useState(false), other = params.get('outra') === '1', from = (location.state as { from?: string } | null)?.from ?? (invite ? `/perfil/${invite}` : '/');
-  const [f, setF] = useState({ name: params.get('nome') ?? '', handle: undefined as string | undefined, birth: '', contact: '', password: '', who: '', code: '' }), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), user = f.handle ?? toHandle(f.name), swap = useAuthDo('switchTo', { done: () => void enter() });
+  const [f, setF] = useState({ name: params.get('nome') ?? '', handle: undefined as string | undefined, birth: '', contact: '', password: '', who: '', code: '', ...(!flow && kept.read<{ name: string; handle: string; birth: string; contact: string }>('registo')) }), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), user = f.handle ?? toHandle(f.name), swap = useAuthDo('switchTo', { done: () => void enter() });
   useEffect(() => { document.title = `${t('Entrar')} · ${BRAND}`; }, []);
-  async function enter() { queryClient.removeQueries({ predicate: (k) => k.queryKey[0] !== 'auth' }); await queryClient.fetchQuery({ ...authQuery, staleTime: 0 }); void navigate(from, { replace: true }); }
+  // Ler os Termos a meio não apaga o que já se escreveu. A palavra-passe nunca se guarda.
+  useKeep('registo', { name: f.name, handle: f.handle, birth: f.birth, contact: f.contact }); const age = f.birth ? ageOn(f.birth) : undefined;
+  async function enter() { kept.drop('registo'); queryClient.removeQueries({ predicate: (k) => k.queryKey[0] !== 'auth' }); await queryClient.fetchQuery({ ...authQuery, staleTime: 0 }); void navigate(from, { replace: true }); }
   useEffect(() => { if (state?.me && !other) void navigate(from, { replace: true }); }, [state?.me]);
   const [seen, setSeen] = useState(false), [said, setSaid] = useState<{ handle: string; free: boolean; ideas: string[] }>(), force = strength(f.password, user);
   useEffect(() => { if (step !== 'criar' || !/^[a-z0-9_.]{3,20}$/.test(user)) return; let on = true; const k = setTimeout(() => void auth('tryHandle', { handle: user }).then((r) => { if (on) setSaid({ handle: user, ...r }); }, () => {}), 350); return () => { on = false; clearTimeout(k); }; }, [user, step]);
@@ -72,7 +76,7 @@ export default function Entry() {
     entrar: { title: t('Entra na tua conta'), yes: t('Entrar'), go: () => auth('login', { who: f.who, password: f.password }), body: <><Field label={t('Email, telemóvel ou nome de utilizador')} autoComplete="username webauthn" autoCapitalize="none" required maxLength={200} value={f.who} onChange={(e) => set({ who: e.target.value })} />{pass(t('Palavra-passe'), false)}</> },
     criar: { title: flow ? t('Falta pouco') : t('Cria o teu perfil'), sub: t('Publica, conta histórias, junta-te a comunidades e conversa.'), yes: t('Criar conta'), go: () => auth('register', { name: f.name, handle: user, birth: f.birth, tone: toTone(user), ...(f.contact.trim() && { contact: f.contact.trim() }), ...(f.password && { password: f.password }), ...(flow && { flow }) }), body: <>
       <Field label={t('Nome')} name="name" autoComplete="name" required minLength={2} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Field label={t('Nome de utilizador')} name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={20} value={user} hint={said?.handle === user ? said.free ? t('@{handle} está livre.', { handle: user }) : t('@{handle} já tem dono.', { handle: user }) : t('3 a 20 letras sem acentos, números, ponto ou _')} onChange={(e) => set({ handle: e.target.value.toLowerCase() })} />{said?.handle === user && said.ideas.length > 0 && <Chips label={t('Nomes livres')} value={undefined} onChange={(handle) => set({ handle })} options={said.ideas.map((h) => [h, `@${h}`] as const)} />}
-      <Field label={t('Data de nascimento')} type="date" autoComplete="bday" required max={new Date().toISOString().slice(0, 10)} value={f.birth} hint={t('Os amigos veem só o dia e o mês, nunca o ano. Podes esconder nas definições.')} onChange={(e) => set({ birth: e.target.value })} />
+      <Field label={t('Data de nascimento')} type="date" autoComplete="bday" required max={new Date().toISOString().slice(0, 10)} value={f.birth} hint={age !== undefined && age >= 0 && age < 13 ? t('É preciso ter 13 anos para criar conta.') : age !== undefined && age >= 13 && age < 16 ? t('Até aos 16 anos, um responsável tem de autorizar a conta.') : t('Os amigos veem só o dia e o mês, nunca o ano. Podes esconder nas definições.')} onChange={(e) => set({ birth: e.target.value })} />
       {!flow && <>{!DEMO && <Field label={t('Email ou telemóvel')} autoComplete="email" required maxLength={200} value={f.contact} onChange={(e) => set({ contact: e.target.value })} />}{pass(t('Palavra-passe'), true)}</>}</> },
     pedir: { title: t('Entrar com um código'), sub: t('Enviamos-te um código de seis números.'), yes: t('Enviar código'), go: async () => { await send(); setStep('codigo'); }, body: to },
     codigo: { title: t('Escreve o código'), sub: t('Enviado para {to}. Vale dez minutos.', { to: f.who }), yes: t('Entrar'), go: () => auth('loginCode', { to: f.who, code: f.code }), body: code },

@@ -62,6 +62,11 @@ src/theme      cores, letras e temas claro e escuro
 src/ui         botões, campos, avatares, caixas de diálogo
 ```
 
+## Regras
+
+- [`docs/regras-das-paginas.md`](docs/regras-das-paginas.md): cinco regras de inteligência e cinco de lógica para cada página.
+- [`docs/regras-dos-motores.md`](docs/regras-dos-motores.md): as 30 regras do que trabalha por trás, e as 10 que mandam em todas.
+
 ## Ligar a um servidor a sério
 
 O resto da aplicação só conhece as funções assíncronas de `src/api/server.ts`. Para passar a uma rede com pessoas reais, essas funções

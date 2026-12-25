@@ -1,6 +1,7 @@
 // Segurança: denúncias, deteção automática, decisões humanas, recursos e contexto da comunidade.
-import { active, age, ban, blocked, changed, friends, isStaff, limit, minor, need, notify, person, read, audit, as, seesPost, write, type Ctx } from './ctx';
+import { active, age, ban, blocked, changed, friends, has, isStaff, limit, minor, need, notify, person, read, audit, as, seesPost, write, type Ctx } from './ctx';
 import { erasePost } from './people';
+import { WEIGHTS } from './posts';
 import { bool, Fault, id, int, none, obj, one, opt, text, url } from './schema';
 import { DAY, fold, HOUR, links, newId } from './text';
 import type * as T from './types';
@@ -86,6 +87,14 @@ export const mod = {
   }),
   getAudit: read('mod', none, (x) => { staff(x); return x.db.audit.all().sort((a, b) => b.at - a.at).slice(0, 200).map((a) => ({ ...a, who: person(x, a.who) })); }),
   getSuspects: read('mod', none, (x) => { staff(x); return x.db.users.all().filter((u) => u.status === 'ativa').map((u) => ({ person: person(x, u), ...suspicion(x, u) })).filter((s) => s.score >= 20).sort((a, b) => b.score - a.score).slice(0, 50); }),
+  /** As recomendações medidas pelo que as pessoas fizeram mesmo, em duas semanas. Só somas: nunca quem viu o quê. Com poucos dados não se tira conclusão nenhuma. */
+  getFeedHealth: read('mod', none, (x) => {
+    staff(x); const from = x.now - 14 * DAY, acts = new Set<string>(), rows = x.db.views.all().filter((v) => v.at > from && !v.off && x.db.posts.has(v.post)), by = new Map<string, Map<string, number>>(); let acted = 0, fresh = 0;
+    for (const r of x.db.reactions.all()) acts.add(`${r.target}:${r.user}`); for (const c of x.db.comments.all()) acts.add(`${c.post}:${c.author}`);
+    for (const v of rows) { const a = x.db.posts.get(v.post)!.author, m = by.get(v.user) ?? new Map<string, number>(); by.set(v.user, m.set(a, (m.get(a) ?? 0) + 1)); if (acts.has(`${v.post}:${v.user}`)) acted++; if (!has(x, 'amigo', v.user, a) && !has(x, 'segue', v.user, a)) fresh++; }
+    const hidden = x.db.hides.all().filter((h) => h.at > from && x.db.posts.has(h.target)).length, wide = [...by.values()].filter((m) => [...m.values()].reduce((t, n) => t + n, 0) > 4), top = wide.reduce((t, m) => t + Math.max(...m.values()) / [...m.values()].reduce((k, n) => k + n, 0), 0), pc = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
+    return { enough: rows.length >= 50 && by.size >= 5, seen: rows.length, people: by.size, acted: pc(acted, rows.length), hidden: pc(hidden, rows.length), fresh: pc(fresh, rows.length), top: pc(top, wide.length), weights: WEIGHTS };
+  }),
   getPeopleAdmin: read('mod', obj({ q: text(60) }), (x, i) => { staff(x); const f = fold(i.q); return x.db.users.all().filter((u) => !f || fold(`${u.name} ${u.handle}`).includes(f)).sort((a, b) => b.at - a.at).slice(0, 60).map((u) => ({ person: person(x, u), role: u.role, status: u.status, until: u.until, at: u.at, age: age(u.birth, x.now), minor: minor(x, u) })); }),
   liftSuspension: write('mod', obj({ who: id }), (x, i) => { staff(x); x.db.users.patch(need(x.db.users.get(i.who)).id, { status: 'ativa', until: undefined }); audit(x, 'Suspensão levantada', i.who); changed(x, [x.me, i.who], 'mod', 'me', 'people'); }),
 

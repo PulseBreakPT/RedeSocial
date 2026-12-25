@@ -112,6 +112,8 @@ export function seesPost(x: Ctx, p: T.PostRow): boolean {
   return !a.settings.privado || friends(x, p.author, x.me) || p.audience === 'subscritores';
 }
 export const postRow = (x: Ctx, id: string) => { const p = x.db.posts.get(id); if (!p || !seesPost(x, p)) throw new Fault('Esta publicação já não está disponível.', 'nada'); return p; };
+/** Até aos 16 anos, o que está marcado como sensível não é sugerido nem encontrado, a não ser que venha de um amigo. */
+export const tooSoon = (x: Ctx, p: T.PostRow) => { const me = !!p.sensitive && p.author !== x.me && x.db.users.get(x.me); return !!me && minor(x, me) && !friends(x, x.me, p.author); };
 /** Palavras que a pessoa pediu para não ver. */
 export const filtered = (x: Ctx, t: string) => { const w = x.db.users.get(x.me)?.settings.palavras ?? []; if (!w.length) return false; const f = fold(t); return w.some((k) => f.includes(fold(k))); };
 
@@ -134,12 +136,15 @@ export const NOTICE_MANY: Partial<Record<T.NoticeKind, string>> = {
 };
 export const quiet = (x: Ctx, s: T.Settings) => { if ((s.sossego ?? 0) > x.now) return true; if (!s.silencio) return false; const h = new Date(x.now).getHours(), { de, ate } = s.silencio; return de <= ate ? h >= de && h < ate : h >= de || h < ate; };
 
+const TOGGLES = new Set<T.NoticeKind>(['gosto', 'gostoComentario', 'seguidor', 'republicou', 'amizade', 'historia', 'alinhou']);
 export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string; key?: string; text?: string; name?: string; from?: string }) {
   const from = o.from ?? x.me, u = x.db.users.get(to);
   if (!active(x, u) || u.memorial || (from === to && !['memoria', 'resumo', 'nivel', 'lembrete', 'vespera', 'chamadaMarcada', 'contagem', 'sondagem', 'guardado'].includes(kind)) || !u.settings.avisos[NOTICE_GROUP[kind]]) return;
   if (from && from !== to && (blocked(x, from, to) || has(x, 'silencia', to, from) || has(x, 'restringe', to, from))) return;
   // Avisos iguais por ver juntam-se num só: "Inês e mais 3 gostaram".
-  const key = `${kind}:${o.key ?? newId('')}`, old = x.db.notices.by('key', `${to}:${key}`).find((n) => !n.read);
+  const key = `${kind}:${o.key ?? newId('')}`, past = x.db.notices.by('key', `${to}:${key}`), old = past.find((n) => !n.read);
+  // Pôr, tirar e voltar a pôr não avisa outra vez: a pessoa já soube disto hoje.
+  if (from !== to && TOGGLES.has(kind) && past.some((n) => n.at > x.now - DAY && n.who.includes(from))) return;
   const row: T.NoticeRow = { id: old?.id ?? newId('n'), user: to, kind, who: from && from !== to && from !== 'sistema' ? [from, ...(old?.who ?? []).filter((w) => w !== from)] : [], key, at: x.now, read: false, href: o.href, ...(o.text && { text: o.text }), ...(o.name && { name: o.name }) };
   x.db.notices.put(row);
   const name = row.who.length ? x.db.users.get(from)?.name ?? '' : '', text = `${name} ${NOTICE_TEXT[kind]}${o.name ? ` (${o.name})` : ''}`.trim();

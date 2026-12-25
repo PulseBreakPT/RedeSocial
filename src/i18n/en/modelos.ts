@@ -15,6 +15,7 @@ export default {
   'Denunciada por {n} pessoas este mês': 'Reported by {n} people this month',
   'O mesmo texto {n} vezes numa hora': 'The same text {n} times in an hour',
   '@{handle} já está em uso. Escolhe outro.': '@{handle} is already in use. Choose another.',
+  '@{handle} confunde-se com @{other}. Escolhe outro.': '@{handle} looks too much like @{other}. Choose another.',
   '{name} pede-te autorização para usar a conta.': '{name} is asking for your permission to use the account.',
   '{name} pede mais {n} minutos.': '{name} is asking for {n} more minutes.',
   'Tens mais {n} minutos.': 'You have {n} more minutes.',
