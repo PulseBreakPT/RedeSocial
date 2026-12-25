@@ -12,7 +12,7 @@ const href = (e: T.EventRow) => `/eventos/${e.id}`, answer = (x: Ctx, e: T.Event
 const crowd = (x: Ctx, e: T.EventRow) => x.db.rsvps.by('event', e.id).map((r) => r.user), IN: T.RsvpRow['state'][] = ['vou', 'talvez', 'espera'];
 /** Sem hora de acabar, um encontro dura três horas. Com o dia por escolher, vale até passar o último dos dias propostos. */
 export const endOf = (e: T.EventRow) => (e.days ? Math.max(...e.days.map((d) => d.at)) + 3 * HOUR : e.until ?? e.at + 3 * HOUR);
-export const seesEvent = (x: Ctx, e: T.EventRow) => e.host === x.me || x.db.rsvps.has(`${e.id}:${x.me}`) || (!blocked(x, x.me, e.host) && active(x, x.db.users.get(e.host)) && (e.group ? !!x.db.groups.get(e.group) && canSeeGroup(x, x.db.groups.get(e.group)!) : e.audience === 'publico' || (e.audience === 'amigos' && friends(x, x.me, e.host))));
+export const seesEvent = (x: Ctx, e: T.EventRow) => e.host === x.me || (x.db.rsvps.has(`${e.id}:${x.me}`) && (!blocked(x, x.me, e.host) || ['vou', 'talvez', 'espera'].includes(x.db.rsvps.get(`${e.id}:${x.me}`)!.state))) || (!blocked(x, x.me, e.host) && active(x, x.db.users.get(e.host)) && (e.group ? !!x.db.groups.get(e.group) && canSeeGroup(x, x.db.groups.get(e.group)!) : e.audience === 'publico' || (e.audience === 'amigos' && friends(x, x.me, e.host))));
 const eventRow = (x: Ctx, eid: string) => { const e = need(x.db.events.get(eid), 'Este evento já não existe.'); if (!seesEvent(x, e)) throw new Fault('Este evento não está disponível.', 'nada'); return e; };
 export function eventView(x: Ctx, e: T.EventRow): T.EventView {
   const all = x.db.rsvps.by('event', e.id), of = (s: T.RsvpRow['state']) => all.filter((r) => r.state === s), going = of('vou'), g = e.group ? x.db.groups.get(e.group) : undefined, wait = of('espera').sort((a, b) => a.at - b.at), place = wait.findIndex((r) => r.user === x.me) + 1;
@@ -48,7 +48,7 @@ export const events = {
   getEvent: read('events', obj({ id }), (x, i) => {
     const e = eventRow(x, i.id), order = ['vou', 'espera', 'talvez', 'convidado'], see = album(x, e), c = e.chat ? x.db.chats.get(e.chat) : undefined;
     return {
-      ...eventView(x, e), guests: x.db.rsvps.by('event', e.id).filter((r) => r.state !== 'nao').sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.at - b.at).slice(0, 300).map((r) => ({ person: person(x, r.user), state: r.state })),
+      ...eventView(x, e), guests: x.db.rsvps.by('event', e.id).filter((r) => r.state !== 'nao' && (e.host === x.me || !blocked(x, x.me, r.user))).sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.at - b.at).slice(0, 300).map((r) => ({ person: person(x, r.user), state: r.state })),
       bring: (e.bring ?? []).map((b) => ({ id: b.id, what: b.what, mine: b.who === x.me, canDrop: b.by === x.me || isHost(x, e), ...(b.who && { who: person(x, b.who) }) })), album: see && !e.days && !e.cancelled && e.at <= x.now, photos: see ? (e.photos ?? []).map((p) => ({ media: p.media, by: person(x, p.by), canDrop: p.by === x.me || isHost(x, e) })) : [], talking: c ? chatIds(x, c).length : 0,
     };
   }),

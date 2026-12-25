@@ -843,7 +843,7 @@ export default {
   'A pessoa vai ler isto e pode recorrer.': 'The person will read this and can appeal.',
   'Nada por ver': 'Nothing to review',
   'Detetado automaticamente': 'Detected automatically',
-  '{n} decisões anteriores': '{n} earlier decisions',
+  'Decisões anteriores: {n}': 'Earlier decisions: {n}',
   'denunciado por {name}': 'reported by {name}',
   'Ver no sítio': 'See in place',
   'Aceitar o recurso': 'Accept the appeal',

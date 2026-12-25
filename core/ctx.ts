@@ -47,6 +47,10 @@ export const edgeId = (kind: T.EdgeKind, from: string, to: string) => `${kind}:$
 export const has = (x: Ctx, kind: T.EdgeKind, from: string, to: string) => x.db.edges.has(edgeId(kind, from, to));
 export const link = (x: Ctx, kind: T.EdgeKind, from: string, to: string) => x.db.edges.put({ id: edgeId(kind, from, to), kind, from, to, at: x.now });
 export const unlink = (x: Ctx, kind: T.EdgeKind, from: string, to: string) => x.db.edges.del(edgeId(kind, from, to));
+/** Desfaz tudo o que liga duas pessoas. */
+export function part(x: Ctx, a: string, b: string) {
+  for (const [f, t] of [[a, b], [b, a]] as const) { for (const k of ['pedido', 'amigo', 'segue', 'proximo', 'favorito', 'aviso'] as const) unlink(x, k, f, t); if (x.db.users.get(f)?.legacy?.who === t) x.db.users.patch(f, { legacy: undefined }); for (const c of x.db.boxes.by('user', f)) if (c.shared.includes(t)) x.db.boxes.patch(c.id, { shared: c.shared.filter((s) => s !== t) }); }
+}
 export const friends = (x: Ctx, a: string, b: string) => has(x, 'amigo', a, b);
 export const friendIds = (x: Ctx, u: string) => x.db.edges.by('from', `amigo:${u}`).map((e) => e.to);
 export const blocked = (x: Ctx, a: string, b: string) => has(x, 'bloqueia', a, b) || has(x, 'bloqueia', b, a);

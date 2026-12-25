@@ -518,6 +518,7 @@ export default {
   'Quem criou esta chamada fechou a porta. Pede-lhe para a abrir.': 'Whoever created this call closed the door. Ask them to open it.',
   'Esta chamada está cheia.': 'This call is full.',
   'Entra primeiro.': 'Join first.',
+  'Desbloqueia primeiro esta pessoa.': 'Unblock this person first.',
   'Aqui não dá para ver vídeos em conjunto.': 'You can’t watch videos together here.',
   'Escolhe um vídeo.': 'Choose a video.',
   'Escolhe uma publicação com vídeo.': 'Choose a post with a video.',

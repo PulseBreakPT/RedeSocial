@@ -518,6 +518,7 @@ export default {
   'Quem criou esta chamada fechou a porta. Pede-lhe para a abrir.': 'Quien creó esta llamada cerró la puerta. Pídele que la abra.',
   'Esta chamada está cheia.': 'Esta llamada está llena.',
   'Entra primeiro.': 'Entra primero.',
+  'Desbloqueia primeiro esta pessoa.': 'Desbloquea primero a esta persona.',
   'Aqui não dá para ver vídeos em conjunto.': 'Aquí no se pueden ver vídeos juntos.',
   'Escolhe um vídeo.': 'Elige un vídeo.',
   'Escolhe uma publicação com vídeo.': 'Elige una publicación con vídeo.',

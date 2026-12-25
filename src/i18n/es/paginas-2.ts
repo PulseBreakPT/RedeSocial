@@ -843,7 +843,7 @@ export default {
   'A pessoa vai ler isto e pode recorrer.': 'La persona va a leer esto y puede recurrir.',
   'Nada por ver': 'Nada por ver',
   'Detetado automaticamente': 'Detectado automáticamente',
-  '{n} decisões anteriores': '{n} decisiones anteriores',
+  'Decisões anteriores: {n}': 'Decisiones anteriores: {n}',
   'denunciado por {name}': 'denunciado por {name}',
   'Ver no sítio': 'Ver en su sitio',
   'Aceitar o recurso': 'Aceptar el recurso',
