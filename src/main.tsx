@@ -34,3 +34,4 @@ root.render(
     <QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>
   </StrictMode>,
 );
+void import('./ui/tip').then((m) => m.startTips()).catch(() => {});

@@ -168,7 +168,7 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
         <Wrong>{error && t(error)}</Wrong>
         <div {...stylex.props(s.foot)}>
           {!edit && <><IconButton label={t('Juntar fotografias ou vídeos')} icon={ImagePlus} onClick={() => void pick('image/*,video/*', true).then(add)} />
-          {!words && !reel && !after && !daily && parts.length < 14 && <IconButton label={t('Juntar uma parte ao fio')} title={t('Continuar num fio')} icon={ScrollText} style={hideOnPhone} onClick={() => setParts((l) => [...l, bit()])} />}
+          {!words && !reel && !after && !daily && parts.length < 14 && <IconButton label={t('Juntar uma parte ao fio')} data-dica={t('Continuar num fio')} icon={ScrollText} style={hideOnPhone} onClick={() => setParts((l) => [...l, bit()])} />}
           <Menu label={t('Juntar mais')} icon={Plus} items={() => [
             (text.trim() || media.length > 0 || lines.length > 0) && { label: t('Ver como fica'), note: t('Como os outros a vão ver'), icon: Eye, run: () => void import('./Preview').then(({ openPreview }) => openPreview({ me, text, media, words: lines.length && words ? { ...words, lines } : undefined, music, options: poll, place, who: group?.name ?? t(AUDIENCE[audience][0]), at }), () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'))) },
             canRecord() && { label: t('Gravar vídeo'), icon: Film, run: () => openRecorder('video', (f, k) => void add([f], false, k)) }, canRecord() && { label: t('Gravar áudio'), icon: AudioLines, run: () => openRecorder('audio', (f, k) => void add([f], false, k)) },

@@ -86,7 +86,7 @@ function Slide({ post, on, near, start, pair, pal }: { post: Post; on: boolean; 
           <RepostMenu post={post} look={s.act} bare />{post.reposts > 0 && <span {...stylex.props(s.n)}>{count(post.reposts)}</span>}
           <button type="button" aria-label={t('Enviar')} onClick={() => openShare(post)} {...stylex.props(s.act)}><Icon as={SendHorizontal} size={27} /></button>
           <button type="button" aria-label={post.saved ? t('Tirar dos guardados') : t('Guardar')} aria-pressed={post.saved} onClick={() => keepPost(post, !post.saved)} {...stylex.props(s.act, post.saved && s.kept)}><Icon as={Bookmark} size={27} filled={post.saved} /></button>
-          <button type="button" aria-label={t('Janela pequena')} title={t('Continuar numa janela pequena')} onClick={small} {...stylex.props(s.act, s.roomy)}><Icon as={PictureInPicture2} size={25} /></button>
+          <button type="button" aria-label={t('Janela pequena')} data-dica={t('Continuar numa janela pequena')} onClick={small} {...stylex.props(s.act, s.roomy)}><Icon as={PictureInPicture2} size={25} /></button>
           <Menu label={t('Mais opções')} items={() => [...tools(), innerHeight <= 700 && { label: t('Janela pequena'), icon: PictureInPicture2, run: small }, ...menu()]} trigger={(open, x) => <button type="button" aria-label={t('Mais opções')} aria-haspopup="menu" aria-expanded={x} onClick={open} {...stylex.props(s.act)}><Icon as={EllipsisVertical} size={25} /></button>} />
         </div>
       </div>

@@ -170,7 +170,7 @@ function Facts({ who, mine }: { who: Who; mine: boolean }) {
         {who.birthday && <span {...stylex.props(s.fact)}><Icon as={Cake} />{t('Faz anos a {when}', { when: dateName(who.birthday) })}</span>}
         {who.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer nofollow me" {...stylex.props(s.fact, s.link)}><Icon as={Link2} />{l.label || l.url.replace(/^https?:\/\/(www\.)?/, '')}</a>)}
       </div>
-      {who.badges.length > 0 && <Line gap={6} wrap>{who.badges.map((b) => <span key={b.id} title={t(b.why)}><Tag icon={badge[b.id] ?? Award}>{t(b.name)}</Tag></span>)}</Line>}
+      {who.badges.length > 0 && <Line gap={6} wrap>{who.badges.map((b) => <span key={b.id} data-dica={t(b.why)}><Tag icon={badge[b.id] ?? Award}>{t(b.name)}</Tag></span>)}</Line>}
     </>
   );
 }
