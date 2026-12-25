@@ -739,7 +739,7 @@ export default {
   'Só áudio': 'Audio only',
   'Título': 'Title',
   'Quem pode entrar': 'Who can join',
-  'Até 40 pessoas a ver. Podes convidar até sete para falarem contigo.': 'Up to 40 people watching. You can invite up to seven to talk with you.',
+  'Até 24 pessoas a ver. Podes convidar até sete para falarem contigo.': 'Up to 24 people watching. You can invite up to seven to talk with you.',
   'Até 60 pessoas. Quem quiser falar pede a palavra.': 'Up to 60 people. Whoever wants to talk asks to speak.',
   'Repetição · {when}': 'Replay · {when}',
   'Sala de áudio': 'Audio room',

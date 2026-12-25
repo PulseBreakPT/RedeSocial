@@ -172,4 +172,6 @@ export function limit(x: Ctx, what: string, max: number, per = MIN) {
 export function own(x: Ctx, ids: string[]) {
   for (const id of ids) { const m = x.db.media.get(id); if (!m || m.owner !== x.me) throw new Fault('Esse ficheiro não é teu ou já não existe.', 'proibido'); }
 }
+/** Fica escrito na comunidade o que fez quem a modera. Guardam-se as últimas cem ações. */
+export const groupLog = (x: Ctx, gid: string, what: string, who?: string) => { const g = x.db.groups.get(gid); if (g) x.db.groups.patch(gid, { log: [...(g.log ?? []), { at: x.now, by: x.me, do: what, ...(who && { who }) }].slice(-100) }); };
 export const audit = (x: Ctx, what: string, target: string) => x.db.audit.put({ id: newId('au'), at: x.now, who: x.me, what, target });

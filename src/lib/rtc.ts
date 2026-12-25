@@ -9,6 +9,7 @@ import { toast } from '../ui/toast';
 import { sounds } from './audio';
 import { t } from './i18n';
 import { camera, record, send, use } from './media';
+import { perViewer } from './sense';
 import { store } from './store';
 
 export interface Remote { cam?: MediaStream; screen?: MediaStream; state: RTCPeerConnectionState }
@@ -30,7 +31,7 @@ function connect(peer: string): Link {
   pc.onnegotiationneeded = async () => { try { l.making = true; await pc.setLocalDescription(); tell(l, peer, { description: pc.localDescription!, screen: now()?.screen?.id ?? null }); } catch { /* a ligação fechou-se entretanto */ } finally { l.making = false; } };
   pc.onicecandidate = (e) => { if (e.candidate) tell(l, peer, { candidate: e.candidate.toJSON() }); };
   pc.ontrack = (e) => { const x = e.streams[0]; if (!x) return; l.streams.set(x.id, x); x.onremovetrack = () => { if (!x.getTracks().length) l.streams.delete(x.id); show(peer, l); }; show(peer, l); };
-  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') pc.restartIce(); if (links.get(peer) === l) show(peer, l); };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') pc.restartIce(); if (pc.connectionState === 'connected') share(l); if (links.get(peer) === l) show(peer, l); };
   give(l); if (![...l.senders].length) pc.addTransceiver('audio', { direction: 'recvonly' }); return l;
 }
 /** Põe na ligação o que estou a mostrar agora e tira o que deixei de mostrar. */
@@ -38,6 +39,12 @@ function give(l: Link) {
   const s = now(); if (!s) return; const want = new Map<string, [MediaStreamTrack, MediaStream]>(); for (const x of [s.cam, s.screen]) x?.getTracks().forEach((k) => want.set(k.id, [k, x]));
   for (const [id, sender] of l.senders) if (!want.has(id)) { try { l.pc.removeTrack(sender); } catch { /* já fechada */ } l.senders.delete(id); }
   for (const [id, [k, x]] of want) if (!l.senders.has(id)) l.senders.set(id, l.pc.addTrack(k, x));
+}
+let told = false, shared = 0;
+/** Reparte o que se envia pelas pessoas que estão a ver: com muita gente baixa a imagem, para o som nunca falhar. */
+function share(l: Link) {
+  const cap = perViewer(links.size);
+  for (const sender of l.senders.values()) { const p = sender.getParameters(), e = p.encodings?.[0]; if (!e) continue; if (sender.track?.kind === 'video') { e.maxBitrate = cap.video; e.scaleResolutionDownBy = cap.scale; } else e.maxBitrate = cap.audio; void sender.setParameters(p).catch(() => {}); }
 }
 const giveAll = () => links.forEach((l) => give(l));
 async function receive(from: string, data: Data) {
@@ -53,8 +60,10 @@ export function syncRoom(room: Room) {
   const s = now(); if (!s || s.room !== room.id) return; if (room.ended) return void hangUp(true);
   const mine = room.members.find((m) => m.peer === s.peer); if (!mine) return;
   const want = new Set(room.members.filter((m) => m.peer !== s.peer && !m.peer.startsWith('demo-') && (mine.role !== 'ouvinte' || m.role !== 'ouvinte')).map((m) => m.peer));
+  // Começou a gravar enquanto cá estou: tenho de o saber logo, e poder sair.
+  if (room.taping && !told && mine.role !== 'anfitriao') toast(t('Este direto está a ser gravado.'), { action: { label: t('Sair'), run: () => void hangUp() } }); told = !!room.taping;
   for (const [k, l] of links) if (!want.has(k)) { l.pc.close(); links.delete(k); session.set((o) => { if (!o) return o; const { [k]: _x, ...remotes } = o.remotes; return { ...o, remotes }; }); }
-  for (const k of want) if (!links.has(k)) connect(k);
+  for (const k of want) if (!links.has(k)) connect(k); if (links.size !== shared) { shared = links.size; links.forEach(share); }
   if (mine.role === 'ouvinte' && s.cam) { s.cam.getTracks().forEach((k) => k.stop()); s.screen?.getTracks().forEach((k) => k.stop()); session.set((o) => { if (!o) return o; const { cam: _c, screen: _s, ...rest } = o; return { ...rest, mic: false, video: false }; }); giveAll(); }
 }
 
@@ -64,6 +73,7 @@ export async function enter(w: Wish) {
   starting = true; let cam: MediaStream | undefined;
   try {
     if (had) await hangUp(); const before = w.room ? await rpc('getRoom', { id: w.room }) : undefined, kind = before?.kind ?? w.kind ?? 'chamada', video = before ? before.video && kind === 'chamada' : !!w.video, quiet = !!before && (kind === 'direto' || kind === 'sala') && !before.mine;
+    if (before?.taping && !before.mine && !await ask({ title: t('Este direto está a ser gravado'), text: t('A tua voz e a tua imagem podem ficar na repetição, se falares. Queres entrar?'), yes: t('Entrar'), no: t('Agora não') })) return;
     const want = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: video && { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } };
     if (!quiet) try { cam = await camera(want); } catch (e) { if (kind === 'direto' && video) throw e; try { cam = await camera({ audio: true }); } catch (x) { if (!before && kind !== 'chamada') throw x; toast(t('Sem microfone: só vais ouvir.')); } }
     const peer = crypto.randomUUID(), queue: [string, Data][] = []; let ready = false, here = '';
@@ -99,6 +109,6 @@ export async function setScreen(on: boolean) {
 }
 const mixIn = (x: MediaStream) => { if (!tape || !x.getAudioTracks().length || tape.heard.has(x.id)) return; tape.heard.add(x.id); tape.ctx.createMediaStreamSource(x).connect(tape.mix); };
 /** Grava a repetição de um direto: a tua imagem e o som de toda a gente. */
-export function startTape() { const s = now(); if (!s?.cam || tape) return; const ctx = new AudioContext(), mix = ctx.createMediaStreamDestination(), video = s.cam.getVideoTracks()[0]; tape = { ctx, mix, heard: new Set(), ...record(new MediaStream([...(video ? [video] : []), ...mix.stream.getAudioTracks()]), video ? 'video' : 'audio') }; mixIn(s.cam); links.forEach((l) => l.streams.forEach(mixIn)); patch({ recording: true }); }
-async function endTape() { const x = tape!; tape = undefined; patch({ recording: false }); const f = await x.stop(); void x.ctx.close(); return f; }
+export function startTape() { const s = now(); if (!s?.cam || tape) return; const ctx = new AudioContext(), mix = ctx.createMediaStreamDestination(), video = s.cam.getVideoTracks()[0]; tape = { ctx, mix, heard: new Set(), ...record(new MediaStream([...(video ? [video] : []), ...mix.stream.getAudioTracks()]), video ? 'video' : 'audio') }; mixIn(s.cam); links.forEach((l) => l.streams.forEach(mixIn)); patch({ recording: true }); void rpc('setTaping', { id: s.room, on: true }).catch(() => {}); }
+async function endTape() { const x = tape!; tape = undefined; patch({ recording: false }); const s = now(); if (s) void rpc('setTaping', { id: s.room, on: false }).catch(() => {}); const f = await x.stop(); void x.ctx.close(); return f; }
 if (typeof addEventListener !== 'undefined') addEventListener('pagehide', () => { const s = now(); if (s) void rpc('leaveRoom', { id: s.room }).catch(() => {}); });

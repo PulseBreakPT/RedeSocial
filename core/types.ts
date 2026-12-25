@@ -14,6 +14,7 @@ export interface Settings {
   palavras: string[]; sensivel: boolean; feed: 'paraTi' | 'recente'; temas: Record<string, number>;
   avisos: Record<NoticeGroup, boolean>; email: boolean; resumo: boolean; silencio?: { de: number; ate: number }; /** Nada toca nem vibra até esta hora. */ sossego?: number;
   limite: number; pausa: number; anuncios: boolean; lingua: string; som: boolean; legendas: boolean; autoplay: boolean;
+  /** Pessoas, publicações e encontros que não quero rever nas memórias. */ semMemorias?: string[];
   /** Aparecer com a marcação no meu perfil só depois de eu aceitar. */ marcas?: 'logo' | 'pedir'; /** Quem pode fazer duetos e usar o som dos meus vídeos. Em falta vale 'todos'. */ dueto?: Quem; /** Guardar o que vi. Em falta vale sim. */ historico?: boolean; /** Deixar que @todos me avise mesmo em conversas silenciadas. Em falta vale sim. */ todos?: boolean; /** Horas ao fim das quais desaparecem as mensagens das conversas que eu começar. Em falta vale 0: ficam. */ temporarias?: number;
 }
 /** Frase curta que os amigos veem por cima da cara. */
@@ -67,10 +68,10 @@ export interface PostRow {
   /** Continuação de um fio: `id` é a primeira publicação e `n` o lugar nele. */ chain?: { id: string; n: number };
   /** Vídeo ao lado do qual este se mostra. */ duet?: string; /** Vídeo de onde vem o som. */ sound?: string;
 }
-export interface CommentRow { id: string; post: string; parent?: string; author: string; text: string; media?: MediaUse; gif?: Words; at: number; edited?: number; pinned?: boolean; hidden?: boolean }
+export interface CommentRow { id: string; post: string; parent?: string; /** A resposta a que se respondeu, quando não é o primeiro comentário. */ reply?: string; author: string; text: string; media?: MediaUse; gif?: Words; at: number; edited?: number; pinned?: boolean; hidden?: boolean }
 export interface ReactionRow { id: string; target: string; user: string; kind: Reaction; at: number }
 export interface VoteRow { id: string; target: string; user: string; options: string[]; at: number }
-export interface SaveRow { id: string; user: string; post: string; box?: string; at: number; /** Hora a que pediu para se lembrar disto. */ remind?: number }
+export interface SaveRow { id: string; user: string; post: string; box?: string; at: number; /** Hora a que pediu para se lembrar disto. */ remind?: number; /** Nota só minha. */ note?: string }
 export interface BoxRow { id: string; user: string; name: string; at: number; shared: string[] }
 export interface ViewRow { id: string; post: string; user: string; at: number; ms: number; /** Última vez. */ last?: number; /** Fora do histórico, mas conta como vista. */ off?: boolean }
 export interface HideRow { id: string; user: string; target: string; at: number }
@@ -124,19 +125,21 @@ export type GroupRole = 'dono' | 'admin' | 'moderador' | 'membro';
 export interface GroupRow {
   id: string; name: string; about: string; rules: string[]; topic: string; tone: number; floor?: number; photo?: string; cover?: string; privacy: 'publico' | 'privado' | 'secreto';
   /** Círculo de amigos: secreto, e só quem o criou convida. */ circle?: boolean;
-  askJoin: boolean; askPost: boolean; at: number; roles: { id: string; name: string; tone: number; /** Cada membro pode escolhê-la para si. */ open?: boolean }[]; crowd: number; /** O que se diz a quem chega. */ welcome?: string;
+  askJoin: boolean; askPost: boolean; at: number; roles: { id: string; name: string; tone: number; /** Cada membro pode escolhê-la para si. */ open?: boolean }[]; crowd: number; /** O que se diz a quem chega. */ welcome?: string; /** O que fez quem modera, do mais antigo para o mais novo. */ log?: { at: number; by: string; do: string; who?: string }[];
 }
 export interface MemberRow { id: string; group: string; user: string; state: 'membro' | 'pedido' | 'convidado' | 'banido'; role: GroupRole; badge?: string; at: number; by?: string; /** Última vez que abriu a comunidade. */ seen?: number }
-export interface EventRow { id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; group?: string; host: string; audience: 'publico' | 'amigos' | 'grupo' | 'convidados'; made: number; tone: number; cancelled?: boolean; reminded?: boolean;
+export interface EventRow { id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; group?: string; host: string; audience: 'publico' | 'amigos' | 'grupo' | 'convidados'; made: number; tone: number; cancelled?: boolean; reminded?: boolean; /** A data que tinha antes de mudar. */ was?: number; plan?: EventStep[]; cover?: string;
   /** Já se avisou de véspera. */ eve?: boolean; /** Dias à escolha, enquanto não há data certa. */ days?: EventDay[]; seats?: number; every?: Every; chat?: string;
   bring?: { id: string; what: string; /** Quem juntou à lista. */ by: string; /** Quem leva. */ who?: string }[]; photos?: { media: MediaUse; by: string; at: number }[];
 }
+/** Um momento do programa, com a hora escrita como no relógio. */
+export interface EventStep { at: string; what: string }
 export interface EventDay { id: string; at: number }
 export type Every = 'semana' | 'quinzena' | 'mes'
 export interface RsvpRow { id: string; event: string; user: string; state: 'vou' | 'talvez' | 'nao' | 'convidado' | /** Está cheio: entra quando houver lugar. */ 'espera'; at: number }
 
 export type RoomKind = 'chamada' | 'sala' | 'direto' | 'voz';
-export interface RoomRow { id: string; kind: RoomKind; host: string; title: string; video: boolean; chat?: string; group?: string; audience: 'publico' | 'amigos' | 'grupo' | 'conversa'; at: number; ended?: number; record?: MediaUse; peak: number; hearts: number; gifts: number; /** Chamada aberta por uma ligação de convite. */ link?: string; /** O que se está a ver em conjunto. */ watch?: { post: string; playing: boolean; pos: number; at: number; by: string; /** Os vídeos que vêm a seguir. */ queue?: string[] }; /** Direto e sala: a frase que quem abriu deixou à vista. */ pin?: string }
+export interface RoomRow { id: string; kind: RoomKind; host: string; title: string; video: boolean; chat?: string; group?: string; audience: 'publico' | 'amigos' | 'grupo' | 'conversa'; at: number; ended?: number; /** Está a ser gravada. */ taping?: boolean; record?: MediaUse; peak: number; hearts: number; gifts: number; /** Chamada aberta por uma ligação de convite. */ link?: string; /** O que se está a ver em conjunto. */ watch?: { post: string; playing: boolean; pos: number; at: number; by: string; /** Os vídeos que vêm a seguir. */ queue?: string[] }; /** Direto e sala: a frase que quem abriu deixou à vista. */ pin?: string }
 /** Ligação permanente para uma chamada: quem a tiver pode entrar enquanto não for retirada. */
 export interface CallLinkRow { id: string; user: string; title: string; video: boolean; at: number; /** Deixa de funcionar nesta altura. */ until?: number; /** Porta fechada: só entra quem já lá está. */ locked?: boolean }
 export interface RoomMemberRow { id: string; room: string; user: string; role: 'anfitriao' | 'orador' | 'ouvinte'; peer: string; mic: boolean; cam: boolean; screen: boolean; hand: boolean; /** Quando levantou a mão: fala primeiro quem pediu primeiro. */ handAt?: number; at: number }
@@ -189,14 +192,14 @@ export interface Profile extends Person {
   pronouns?: string; links: { label: string; url: string }[]; cover?: string; since: number; counts: { posts: number; friends: number; followers: number; following: number };
   canMessage: boolean; hidden: boolean; blocked: boolean; muted: boolean; restricted: boolean; favorite: boolean; bell: boolean; highlights: { id: string; name: string; cover?: Story }[]; plan?: { name: string; cents: number; perks: string[]; mine: boolean }; badges: { id: string; name: string; why: string }[]; role: Role;
 }
-export interface Comment { id: string; author: Person; text: string; media?: MediaUse; gif?: Words; at: number; edited: boolean; pinned: boolean; hidden: boolean; parent?: string; likes: number; mine?: Reaction; canDelete: boolean; canPin: boolean; /** A resposta escolhida por quem perguntou. */ best: boolean; /** Quem publicou gostou. */ loved: boolean; replies: Comment[] }
+export interface Comment { id: string; author: Person; text: string; media?: MediaUse; gif?: Words; at: number; edited: boolean; pinned: boolean; hidden: boolean; parent?: string; /** A quem responde, dentro da mesma conversa. */ to?: { id: string; name: string }; likes: number; mine?: Reaction; canDelete: boolean; canPin: boolean; /** A resposta escolhida por quem perguntou. */ best: boolean; /** Quem publicou gostou. */ loved: boolean; replies: Comment[] }
 /** «Para ti» por partes: a minha gente, as minhas comunidades, quem ainda não conheço e, no fim, o que já vi ou é antigo. */
 export type Part = 'gente' | 'grupos' | 'novos' | 'antes';
 export interface Post {
   id: string; author: Person; co: Person[]; at: number; edited: boolean; text: string; audience: Audience; status: PostRow['status']; group?: { id: string; name: string }; /** Desafio a que responde. */ challenge?: { id: string; title: string };
   media: (MediaUse & { people?: { person: Person; x: number; y: number }[] })[]; poll?: { options: { id: string; label: string; votes: number }[]; mine: string[]; until?: number; multi: boolean; total: number; closed: boolean; open: boolean };
   link?: LinkCard; event?: EventView; question: boolean; daily?: { day: string; text: string }; place?: string; words?: Words; music?: string; short: boolean; quote?: Post | null; repostOf?: Post | null; reposts: number; reposted: boolean;
-  counts: Partial<Record<Reaction, number>>; likes: number | null; mine?: Reaction; friendsWho: Person[]; saved: boolean; commentCount: number; top: Comment[]; canComment: boolean; ai: boolean; partner?: string;
+  counts: Partial<Record<Reaction, number>>; likes: number | null; mine?: Reaction; friendsWho: Person[]; saved: boolean; /** O que escrevi para mim ao guardar. */ savedNote?: string; commentCount: number; top: Comment[]; canComment: boolean; ai: boolean; partner?: string;
   price?: number; locked: false | 'preco' | 'subscricao'; sensitive: boolean; pinned: boolean; views: number; why: string[]; /** A parte do «Para ti» onde aparece. */ part?: Part; ad?: { id: string; why: string }; note?: { id: string; text: string; source: string }; canModerate: boolean; coAsked: boolean; tagAsked: boolean; warn?: string; /** Só para quem publicou: a quem se escondeu e quem está marcado. */ but?: Person[]; tagged?: Person[]; answered: boolean; /** Já lhe tinha passado pelos olhos. */ seen: boolean; remind?: number; lang?: string; reason?: string;
   /** Fio: na primeira publicação, quantas partes tem; nas seguintes, a que fio pertence e o lugar. */ chain?: { id: string; n: number; total: number };
   duet?: Post | null; canDuet: boolean; /** Só nos vídeos: de onde vem o som e quantos mais o usam. */ sound?: Sound | null;
@@ -223,11 +226,11 @@ export interface Group {
   askJoin: boolean; askPost: boolean; roles: GroupRow['roles']; friends: Person[]; pending: number; canSee: boolean; welcome?: string; /** Publicações dos outros desde a última visita. */ fresh?: number; /** A última coisa que lá se disse. */ latest?: { id: string; who: Person; text: string; at: number }; /** Quando entrei. */ since?: number;
 }
 export interface GroupMember { person: Person; role: GroupRole; badge?: string; state: MemberRow['state']; at: number }
-export interface EventView { id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; host: Person; group?: { id: string; name: string }; going: number; maybe: number; mine: RsvpRow['state'] | 'nada'; friends: Person[]; tone: number; cancelled: boolean; canEdit: boolean; audience: EventRow['audience'];
+export interface EventView { id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; host: Person; group?: { id: string; name: string }; going: number; maybe: number; mine: RsvpRow['state'] | 'nada'; friends: Person[]; tone: number; cancelled: boolean; canEdit: boolean; audience: EventRow['audience']; was?: number; plan?: EventStep[]; cover?: string;
   /** Quando deixa de contar como próximo. */ end: number; waiting: number; /** Lugar na lista de espera. */ queue?: number; seats?: number; free?: number; every?: Every; days?: { id: string; at: number; n: number; mine: boolean; best: boolean; who: Person[] }[];
 }
-export interface Room { id: string; kind: RoomKind; title: string; host: Person; video: boolean; at: number; ended: boolean; members: { person: Person; role: RoomMemberRow['role']; peer: string; mic: boolean; cam: boolean; screen: boolean; hand: boolean; /** Lugar na fila de quem pediu a palavra. */ turn?: number }[]; watching: number; hearts: number; gifts: number; mine?: RoomMemberRow['role']; lines: { id: string; who: Person; text: string; gift?: number; at: number; ask?: boolean; done?: boolean }[]; pin?: { id: string; who: Person; text: string }; locked?: boolean; chat?: string; group?: string; record?: MediaUse; link?: string; watch?: { post: Post | null; playing: boolean; /** Segundos no momento em que esta vista saiu. */ pos: number; by: Person; at: number; next: Post[] } }
-export interface Notice { id: string; kind: NoticeKind; who: Person[]; more: number; at: number; read: boolean; href: string; text?: string; name?: string }
+export interface Room { id: string; kind: RoomKind; title: string; host: Person; video: boolean; at: number; ended: boolean; members: { person: Person; role: RoomMemberRow['role']; peer: string; mic: boolean; cam: boolean; screen: boolean; hand: boolean; /** Lugar na fila de quem pediu a palavra. */ turn?: number }[]; watching: number; hearts: number; gifts: number; mine?: RoomMemberRow['role']; lines: { id: string; who: Person; text: string; gift?: number; at: number; ask?: boolean; done?: boolean }[]; pin?: { id: string; who: Person; text: string }; locked?: boolean; chat?: string; group?: string; /** Está a ser gravada. */ taping?: boolean; record?: MediaUse; link?: string; watch?: { post: Post | null; playing: boolean; /** Segundos no momento em que esta vista saiu. */ pos: number; by: Person; at: number; next: Post[] } }
+export interface Notice { id: string; kind: NoticeKind; who: Person[]; more: number; at: number; read: boolean; href: string; text?: string; name?: string; /** Ainda espera uma resposta minha. */ open?: boolean }
 export interface Listing { id: string; seller: Person; kind: ListingRow['kind']; name: string; about: string; cents: number; photos: string[]; category: string; state?: string; stock: number; place: string; at: number; open: boolean; mine: boolean; slots: { at: number; free: boolean }[]; rating?: { avg: number; n: number }; saved: boolean }
 export interface Order { id: string; listing: Listing; buyer: Person; qty: number; cents: number; state: OrderRow['state']; at: number; slot?: number; address: string; selling: boolean; rating?: number }
 export interface Page<T> { items: T[]; next?: string }

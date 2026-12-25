@@ -338,7 +338,7 @@ export default {
   'Moderador': 'Moderador',
   'Membro': 'Miembro',
   'Vídeo em direto': 'Vídeo en directo',
-  'Até 40 pessoas a ver': 'Hasta 40 personas viendo',
+  'Até 24 pessoas a ver': 'Hasta 24 personas viendo',
   'Até 60 pessoas à conversa': 'Hasta 60 personas conversando',
   'O que escreveste magoa quem lê. Pedimos-te que tenhas isso em conta.': 'Lo que escribiste hace daño a quien lo lee. Te pedimos que lo tengas en cuenta.',
   'Repetir a mesma mensagem muitas vezes incomoda os outros.': 'Repetir el mismo mensaje muchas veces molesta a los demás.',

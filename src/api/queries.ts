@@ -20,7 +20,7 @@ export const q = <K extends OpName>(op: K, ...input: Args<In<K>>) => queryOption
 export const useGet = <K extends OpName>(op: K, ...input: Args<In<K>>) => useQuery(q(op, ...input));
 /** Só pede quando `on` é verdade: caixas de diálogo, separadores e campos ainda vazios. */
 export const useGetIf = <K extends OpName>(on: unknown, op: K, ...input: Args<In<K>>) => useQuery({ ...q(op, ...input), enabled: !!on });
-type Paged = 'getFeed' | 'getPosts' | 'getShorts';
+type Paged = 'getFeed' | 'getPosts' | 'getShorts' | 'getFound' | 'getOutside';
 export const pages = <K extends Paged>(op: K, input: Omit<In<K>, 'after'>) => infiniteQueryOptions({ queryKey: [...key(op, input), 'paginas'] as const, initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => rpc(op, ...[{ ...input, after: pageParam }] as unknown as Args<In<K>>) as Promise<Page<Post>>, getNextPageParam: (p: Page<Post>) => p.next });
 export const usePages = <K extends Paged>(op: K, input: Omit<In<K>, 'after'>) => useInfiniteQuery(pages(op, input));
 
