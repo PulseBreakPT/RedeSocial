@@ -44,7 +44,7 @@ function grow(el: HTMLElement, id: string, open: boolean, then?: () => void) {
   const to = tela.getBoundingClientRect(), now = to.width / tela.offsetWidth, k = from.width / to.width, cut = Math.max(0, (to.height - from.height / k) / 2 / now), small = { transform: `translate(${(from.left + from.width / 2 - to.left - to.width / 2) / now}px, ${(from.top + from.height / 2 - to.top - to.height / 2) / now}px) scale(${k})`, clipPath: `inset(${cut}px 0 round ${20 / k}px)` }, full = { transform: 'none', clipPath: 'inset(0 round 16px)' };
   el.dataset.voou = ''; el.dataset.voa = open ? 'abre' : 'fecha';
   const go = tela.animate(open ? [small, full] : [full, small], { duration: open ? TIME.longo : TIME.medio, easing: OUT, fill: open ? 'none' : 'forwards' });
-  go.onfinish = go.oncancel = () => { delete el.dataset.voa; then?.(); };
+  go.onfinish = go.oncancel = () => { if (open) delete el.dataset.voa; then?.(); };
 }
 export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: number; onClose: () => void }) {
   // A ordem muda quando uma história fica vista; durante a visita mantém-se a que estava.

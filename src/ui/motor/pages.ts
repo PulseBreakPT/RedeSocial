@@ -1,5 +1,4 @@
 // Ir e voltar: cada mudança de página mexe-se para o lado que faz sentido, e no telemóvel espreita-se a anterior antes de largar.
-import { flushSync } from 'react-dom';
 import { t } from '../../lib/i18n';
 import { feel } from '../../lib/touch';
 import { still } from '../motion';
@@ -68,9 +67,14 @@ export function startPages() {
   edge.className = 'm-borda'; edge.setAttribute('aria-hidden', 'true'); edge.hidden = !inside(); edge.addEventListener('pointerdown', peek); document.body.append(edge); cover();
   addEventListener('popstate', () => { if (root.dataset.rumo !== 'nada') go('fora'); }, true); addEventListener('focusin', (e) => { if (off && (e.target as Element).closest?.('[data-barra]')) lift.to(0); });
 }
-/** Só esta região muda. Onde o navegador já o sabe fazer, a transição fica presa a ela; nos outros, entra a parte nova. */
+/** Só entra o que é novo: o que fica igual nos dois separadores não se mexe. Nunca se anima uma imagem da região, porque a altura muda e ela esticava. */
 export function swap(el: HTMLElement, side: number, run: () => void) {
-  if (still()) return run(); el.style.setProperty('--lado', String(Math.sign(side))); const own = el as HTMLElement & { startViewTransition?: (f: () => void) => { finished: Promise<void> } };
-  if (own.startViewTransition) { root.dataset.regiao = ''; const end = () => { delete root.dataset.regiao; }; try { const v = own.startViewTransition(() => flushSync(run)) as { finished: Promise<void>; ready?: Promise<void> }; v.ready?.catch(() => {}); v.finished.then(end, end); return; } catch { end(); } }
-  flushSync(run); el.animate([{ opacity: 0, translate: `${Math.sign(side) * 22}px 0` }, { opacity: 1, translate: '0 0' }], { duration: TIME.medio, easing: OUT });
+  if (still()) return run();
+  const eye = new MutationObserver((list) => {
+    const fresh = list.flatMap((m) => [...m.addedNodes]).filter((n): n is HTMLElement => n instanceof HTMLElement && n.isConnected); if (!fresh.length) return; eye.disconnect(); clearTimeout(late);
+    // Sem este corte, o que entra de lado alarga a página no telemóvel e a barra de baixo salta.
+    el.style.overflowX = 'clip'; setTimeout(() => { el.style.overflowX = ''; }, TIME.medio + 60);
+    for (const n of fresh.slice(0, 12)) n.animate([{ opacity: 0, translate: `${Math.sign(side) * 14}px 0` }, { opacity: 1, translate: '0 0' }], { duration: TIME.medio, easing: OUT });
+  }), late = setTimeout(() => eye.disconnect(), 600);
+  eye.observe(el, { childList: true, subtree: true }); run();
 }
