@@ -75,7 +75,7 @@ function today(x: Ctx) {
   const d = x.db, ask = askOf(x.now), turn = Math.floor(x.now / DAY) % 3, day = Math.floor(x.now / DAY), told = new Set(d.stories.all().filter((s) => s.until > x.now).map((s) => s.author)), nth: Record<string, number> = {};
   for (const [who, min, tone, music, layers] of STORIES(x.now)) {
     if (!d.users.get(who)?.demo || told.has(who)) continue; const n = nth[who] = (nth[who] ?? -1) + 1, key = `sdia${who}${n}${day}`, at = x.now - min * MIN;
-    d.stories.put({ id: key, author: who, at, until: at + DAY, text: '', tone, audience: 'publico', ...(music && { music }), stickers: layers.map((k, i) => ({ ...k, id: `${key}k${i}`, ...(k.chain && { chain: `${k.chain}${day}` }) })) });
+    d.stories.put({ id: key, author: who, at, until: at + DAY, text: '', tone, audience: who === 'yara' ? 'proximos' : 'publico', ...(music && { music }), stickers: layers.map((k, i) => ({ ...k, id: `${key}k${i}`, ...(k.chain && { chain: `${k.chain}${day}` }) })) });
     for (const [a, i, kind, list] of SAID) if (a === who && i === n) { const at2 = layers.findIndex((k) => k.kind === kind); for (const [u, answer] of list) d.storyViews.put({ id: `${key}:${u}`, story: key, user: u, at: at + 9 * MIN, answers: { [`${key}k${at2}`]: answer } }); }
   }
   for (const [who, min, says] of NOTES) { const u = d.users.get(who); if (u?.demo && !(u.note && u.note.at > x.now - 20 * 60 * MIN)) d.users.patch(who, { note: { text: says[turn]!, at: x.now - min * MIN } }); }
@@ -116,5 +116,7 @@ export function welcome(x: Ctx, me: string) {
   chat(['sofia'], [['sofia', 260, 'Olá! Estou a escrever sobre hortas de bairro. Posso fazer-te três perguntas?']], 1); const s = d.chatMembers.all().find((m) => m.user === me && d.chatMembers.has(`${m.chat}:sofia`)); if (s) d.chatMembers.patch(s.id, { state: 'pedido' });
   const nt = (kind: T.NoticeKind, who: string, min: number, href: string, read: boolean, extra: Partial<T.NoticeRow> = {}) => d.notices.put({ id: id('n'), user: me, kind, who: [who], key: `${kind}:${who}`, at: t(min), read, href, ...extra }); nt('amizade', 'leonor', 33, '/amigos', false); nt('aceno', 'duarte', 12, '/perfil/duarte', false); nt('evento', 'marta', 95, '/eventos/favas', false, { name: 'Plantar favas' }); nt('amizade', 'vasco', 240, '/amigos', false); nt('grupoPublicou', 'yara', 1180, '/grupos/codigo', true, { name: 'Código às Claras' }); nt('aceite', 'beatriz', 2900, '/perfil/beatriz', true);
   d.capsules.put({ id: id('cs'), user: 'ines', title: 'Onde estaremos daqui a um ano?', with: [me, 'tomas'], open: x.now + 365 * DAY, at: t(4000), parts: [{ id: id('cp'), by: 'ines', text: 'Aposto que o Tomás ainda não acabou a estante.', media: [], at: t(4000) }] }); d.albums.put({ id: id('al'), user: 'amelia', name: 'Jantares cá em casa', about: 'Juntem as que tiverem no telemóvel.', with: [me, 'ines', 'rui'], photos: [], at: t(5200), last: t(5200) });
+  // A Yara guarda as histórias para os mais chegados, e a pessoa é uma delas.
+  d.edges.put({ id: edgeId('proximo', 'yara', me), kind: 'proximo', from: 'yara', to: me, at: t(9000) });
   d.rsvps.put({ id: `favas:${me}`, event: 'favas', user: me, state: 'convidado', at: t(95) });
 }
