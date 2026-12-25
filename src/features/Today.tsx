@@ -13,6 +13,7 @@ import { Avatar, Button, Card, Go, GoButton, Heading, Icon, IconButton } from '.
 import { Text } from '../ui/kit';
 import { toast } from '../ui/toast';
 import { WishButton } from './birthdays';
+import { useOpenChat } from './people';
 import { pickPeople } from './pick';
 
 const s = stylex.create({
@@ -29,13 +30,14 @@ async function greet(wish: string, done: () => void) {
   pickPeople({ title: t('Para quem?'), yes: t('Enviar'), min: 1, max: 100, onDone: (ids) => void (async () => { let n = 0; for (const who of ids) try { const k = await rpc('openChat', { who }); await rpc('sendMessage', { chat: k.id, text }); n++; } catch { /* quem não recebe mensagens fica de fora */ } touch('chats'); toast(n ? t('Enviado a {n}.', { n: plural(n, 'pessoa', 'pessoas') }) : t('Não foi possível enviar.')); if (n) done(); })() });
 }
 export function Today() {
-  const me = useMe(), { data: births } = useGet('getBirthdays'), { data: wall } = useGet('getWall', { who: me.id }), { data: plans } = useGet('getPlans'), { data: events } = useGet('getEvents', { when: 'futuros' }), go = useDo('rsvp', { also: ['posts'] });
+  const me = useMe(), { data: births } = useGet('getBirthdays'), { data: wall } = useGet('getWall', { who: me.id }), { data: plans } = useGet('getPlans'), { data: events } = useGet('getEvents', { when: 'futuros' }), { data: bonds } = useGet('getBonds', { days: 0 }), chat = useOpenChat(), go = useDo('rsvp', { also: ['posts'] });
   const [off, setOff] = useState(() => was('largo:hoje')), [sent, setSent] = useState(() => was('largo:festa')), [all, setAll] = useState(false), wish = festive(new Date()), until = new Date().setHours(48, 0, 0, 0), at = (n: number) => `${dayLabel(n)}, ${clock(n)}`;
   // Espera por tudo, para o cartão não ir crescendo à frente de quem lê.
-  if (off || !births || !wall || !plans || !events) return null;
+  if (off || !births || !wall || !plans || !events || !bonds) return null;
   const list = [
     wall.today && <Item key="eu" lead={<Disc icon={Cake} />} title={t('Parabéns, {name}!', { name: firstName(me.name) })} sub={wall.wishes.length ? plural(wall.wishes.length, 'pessoa escreveu no teu mural', 'pessoas escreveram no teu mural') : t('Que tenhas um dia bom.')}>{wall.wishes.length > 0 && <GoButton small to="/aniversarios">{t('Ver mural')}</GoButton>}</Item>,
     ...births.filter((b) => b.days === 0).map((b) => <Item key={b.person.id} lead={<Avatar who={b.person} size={44} />} title={b.person.name} sub={b.wished ? t('Já deste os parabéns') : t('Faz anos hoje')} to={`/perfil/${b.person.handle}`}>{!b.wished && <WishButton b={b} small />}</Item>),
+    ...bonds.map((b) => <Item key={`laco${b.person.id}`} lead={<Avatar who={b.person} size={44} />} title={b.person.name} sub={t('Fazem hoje {n} de amizade no Largo', { n: plural(b.years, 'ano', 'anos') })} to={`/nos/${b.person.id}`}><Button small onClick={() => void chat(b.person.id)}>{t('Dizer olá')}</Button></Item>),
     ...plans.filter((p) => p.plan.at < until).map((p) => <Item key={p.id} lead={<Disc icon={p.plan.video ? Video : Phone} />} title={p.plan.title} sub={`${at(p.plan.at)} · ${p.chat.name}`} to={`/mensagens/${p.chat.id}?em=${p.id}`} />),
     ...events.filter((e) => !e.days && !e.cancelled && e.at < until && e.mine !== 'nao' && (e.mine !== 'nada' || e.friends.length > 0)).map((e) => <Item key={e.id} lead={<Disc icon={CalendarDays} />} title={e.name} sub={`${at(e.at)}${e.place && ` · ${e.place}`}`} to={`/eventos/${e.id}`}>{e.mine !== 'vou' && e.mine !== 'espera' && e.free !== 0 && <Button small disabled={go.isPending} onClick={() => go.mutate({ id: e.id, state: 'vou' })}>{t('Vou')}</Button>}</Item>),
     !sent && wish && !wish.startsWith('Hoje é') && <Item key="festa" lead={<Disc icon={PartyPopper} />} title={t(wish)} sub={t('Diz olá a quem não vês há muito.')}><Button small onClick={() => void greet(wish, () => { setSent(true); keep('largo:festa'); })}>{t('Saudar amigos')}</Button></Item>,

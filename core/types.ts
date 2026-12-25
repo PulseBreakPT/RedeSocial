@@ -21,6 +21,7 @@ export interface Note { text: string; at: number; /** Em falta dura 24 horas. */
 export interface UserRow {
   id: string; handle: string; name: string; bio: string; work?: string; city?: string; pronouns?: string; links: { label: string; url: string }[];
   photo?: string; cover?: string; tone: number; /** Chão de calçada escolhido para a capa. */ floor?: number; kind: AccountKind; verified: boolean; role: Role; at: number; seen: number; birth: string;
+  /** Dispensou a ajuda dos primeiros dias. */ settled?: boolean; /** A última ausência: desde quando e quando voltou. */ away?: { from: number; back: number };
   /** Versão dos termos que a pessoa aceitou ou de que já foi avisada. */ terms?: { v: string; at: number };
   status: 'ativa' | 'desativada' | 'suspensa'; until?: number; settings: Settings; pinned: string[]; noAds?: number; demo?: boolean;
   place?: { lat: number; lng: number; at: number; label?: string };
@@ -35,6 +36,14 @@ export interface UserRow {
 export type EdgeKind = 'amigo' | 'pedido' | 'segue' | 'bloqueia' | 'silencia' | 'restringe' | 'proximo' | 'favorito' | 'aviso' | 'oculta' | 'aceno';
 export interface Hook { q: string; a: string }
 export interface EdgeRow { id: string; kind: EdgeKind; from: string; to: string; at: number; /** Silenciar ou restringir só por uns tempos. */ until?: number; /** A frase que foi com o pedido de amizade. */ note?: string }
+/** Álbum a várias mãos: de um grupo de amigos ou de uma comunidade. */
+export interface AlbumRow { id: string; user: string; name: string; about?: string; with: string[]; group?: string; photos: { media: MediaUse; by: string; at: number }[]; at: number; last: number }
+/** Cápsula do tempo: fica fechada até `open`, também para quem a fez. */
+export interface CapsuleRow { id: string; user: string; title: string; with: string[]; open: number; at: number; told?: boolean; parts: { id: string; by: string; text: string; media: MediaUse[]; at: number }[] }
+export interface ChallengeRow { id: string; group: string; by: string; title: string; about: string; kind: 'fotografia' | 'criatividade' | 'desporto' | 'conhecimento'; at: number; until: number; ended?: number }
+export type Why = 'amigos' | 'grupos' | 'cidade' | 'interesses' | 'novo';
+/** Uma novidade que se perdeu, com quem ela é. */
+export interface Missed { kind: 'respostas' | 'anos' | 'publicou' | 'encontro' | 'grupo'; id: string; who: Person[]; n: number; text: string; href: string; at: number }
 export interface ListRow { id: string; user: string; name: string; people: string[]; at: number }
 
 export type MediaKind = 'foto' | 'video' | 'audio' | 'ficheiro';
@@ -52,7 +61,7 @@ export interface Words { lines: string[]; tone: number; style: (typeof WORD_STYL
 
 export interface PostRow {
   id: string; author: string; at: number; created: number; text: string; audience: Audience; status: 'publicado' | 'agendado' | 'rascunho' | 'arquivado' | 'pendente' | 'removido';
-  group?: string; media: MediaUse[]; poll?: Poll; link?: LinkCard; event?: string; question?: boolean; /** Resposta à pergunta que toda a gente recebeu nesse dia. */ daily?: { day: string; text: string }; place?: string; words?: Words; music?: string;
+  group?: string; /** Desafio da comunidade a que responde. */ challenge?: string; media: MediaUse[]; poll?: Poll; link?: LinkCard; event?: string; question?: boolean; /** Resposta à pergunta que toda a gente recebeu nesse dia. */ daily?: { day: string; text: string }; place?: string; words?: Words; music?: string;
   short?: boolean; tagged: string[]; co: string[]; coAsked: string[]; quote?: string; repost?: string; edits: { at: number; text: string }[];
   comments: Quem | 'mencionados'; hideCounts?: boolean; ai?: boolean; partner?: string; price?: number; sensitive?: boolean; /** O que está tapado, nas palavras de quem publicou. */ warn?: string; /** Pessoas que não a veem, mesmo cabendo na audiência. */ but?: string[]; /** Marcados que ainda não quiseram aparecer com isto no perfil. */ tagAsked?: string[]; /** Comentário que respondeu à pergunta. */ answer?: string; pinned?: boolean; lang?: string; reason?: string; views: number;
   /** Continuação de um fio: `id` é a primeira publicação e `n` o lugar nele. */ chain?: { id: string; n: number };
@@ -114,9 +123,10 @@ export interface MessageRow {
 export type GroupRole = 'dono' | 'admin' | 'moderador' | 'membro';
 export interface GroupRow {
   id: string; name: string; about: string; rules: string[]; topic: string; tone: number; floor?: number; photo?: string; cover?: string; privacy: 'publico' | 'privado' | 'secreto';
+  /** Círculo de amigos: secreto, e só quem o criou convida. */ circle?: boolean;
   askJoin: boolean; askPost: boolean; at: number; roles: { id: string; name: string; tone: number; /** Cada membro pode escolhê-la para si. */ open?: boolean }[]; crowd: number; /** O que se diz a quem chega. */ welcome?: string;
 }
-export interface MemberRow { id: string; group: string; user: string; state: 'membro' | 'pedido' | 'convidado' | 'banido'; role: GroupRole; badge?: string; points: number; at: number; by?: string; /** Última vez que abriu a comunidade. */ seen?: number }
+export interface MemberRow { id: string; group: string; user: string; state: 'membro' | 'pedido' | 'convidado' | 'banido'; role: GroupRole; badge?: string; at: number; by?: string; /** Última vez que abriu a comunidade. */ seen?: number }
 export interface EventRow { id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; group?: string; host: string; audience: 'publico' | 'amigos' | 'grupo' | 'convidados'; made: number; tone: number; cancelled?: boolean; reminded?: boolean;
   /** Já se avisou de véspera. */ eve?: boolean; /** Dias à escolha, enquanto não há data certa. */ days?: EventDay[]; seats?: number; every?: Every; chat?: string;
   bring?: { id: string; what: string; /** Quem juntou à lista. */ by: string; /** Quem leva. */ who?: string }[]; photos?: { media: MediaUse; by: string; at: number }[];
@@ -139,7 +149,7 @@ export type NoticeKind =
   | 'termos'
   | 'gosto' | 'comentario' | 'resposta' | 'gostoComentario' | 'mencao' | 'marcado' | 'republicou' | 'citou' | 'coautor' | 'amizade' | 'aceite' | 'seguidor'
   | 'grupoConvite' | 'grupoPedido' | 'grupoAceite' | 'grupoPublicou' | 'grupoPendente' | 'evento' | 'lembrete' | 'vespera' | 'eventoMudou' | 'vaga' | 'alinhou' | 'podeNosDias' | 'terra' | 'historia' | 'direto' | 'chamada'
-  | 'subscricao' | 'gorjeta' | 'compra' | 'encomenda' | 'moderacao' | 'recurso' | 'nota' | 'tutela' | 'memoria' | 'resumo' | 'nivel' | 'publicou' | 'aniversario' | 'parabens' | 'aceno' | 'dueto' | 'somUsado' | 'chamadaMarcada' | 'confianca' | 'memorial' | 'juntou' | 'contagem' | 'escolhida' | 'sondagem' | 'guardado' | 'apresentou';
+  | 'subscricao' | 'gorjeta' | 'compra' | 'encomenda' | 'moderacao' | 'recurso' | 'nota' | 'tutela' | 'memoria' | 'resumo' | 'nivel' | 'publicou' | 'aniversario' | 'parabens' | 'aceno' | 'dueto' | 'somUsado' | 'chamadaMarcada' | 'confianca' | 'memorial' | 'juntou' | 'contagem' | 'escolhida' | 'sondagem' | 'guardado' | 'apresentou' | 'capsula' | 'capsulaCom' | 'album' | 'albumFotos';
 export interface WishRow { id: string; to: string; from: string; year: number; text: string; at: number }
 export interface Birthday { person: Person; /** MM-DD, sem ano. */ date: string; days: number; wished: boolean }
 export interface Wall { open: boolean; today: boolean; wishes: { id: string; person: Person; text: string; at: number; canDelete: boolean }[] }
@@ -170,7 +180,7 @@ export interface Person {
   friendship: Friendship; following: boolean; followsMe: boolean; close: boolean; mutual?: number; hasStory?: boolean; note?: Note; /** A conta está em memória. */ memorial?: boolean;
 }
 export interface Me extends Person {
-  settings: Settings; role: Role; birth: string; age: number; minor: boolean; guard?: 'falta' | 'pedido' | 'ativa'; /** Já pedi mais tempo e espero resposta. */ asked?: boolean; limit: number; usedToday: number; blockedNow?: string; noAds: boolean; balance: number; streak: number;
+  settings: Settings; role: Role; birth: string; age: number; minor: boolean; guard?: 'falta' | 'pedido' | 'ativa'; /** Já pedi mais tempo e espero resposta. */ asked?: boolean; limit: number; usedToday: number; blockedNow?: string; noAds: boolean; balance: number;
   links: { label: string; url: string }[]; hooks: Hook[]; pronouns?: string; cover?: string; place?: UserRow['place']; tags: string[]; ordered: boolean; /** Só numa conta em memória: o que aconteceu ao aviso de engano. */ contest?: { state: MemorialRow['state']; answer?: string };
 }
 export interface Profile extends Person {
@@ -183,7 +193,7 @@ export interface Comment { id: string; author: Person; text: string; media?: Med
 /** «Para ti» por partes: a minha gente, as minhas comunidades, quem ainda não conheço e, no fim, o que já vi ou é antigo. */
 export type Part = 'gente' | 'grupos' | 'novos' | 'antes';
 export interface Post {
-  id: string; author: Person; co: Person[]; at: number; edited: boolean; text: string; audience: Audience; status: PostRow['status']; group?: { id: string; name: string };
+  id: string; author: Person; co: Person[]; at: number; edited: boolean; text: string; audience: Audience; status: PostRow['status']; group?: { id: string; name: string }; /** Desafio a que responde. */ challenge?: { id: string; title: string };
   media: (MediaUse & { people?: { person: Person; x: number; y: number }[] })[]; poll?: { options: { id: string; label: string; votes: number }[]; mine: string[]; until?: number; multi: boolean; total: number; closed: boolean; open: boolean };
   link?: LinkCard; event?: EventView; question: boolean; daily?: { day: string; text: string }; place?: string; words?: Words; music?: string; short: boolean; quote?: Post | null; repostOf?: Post | null; reposts: number; reposted: boolean;
   counts: Partial<Record<Reaction, number>>; likes: number | null; mine?: Reaction; friendsWho: Person[]; saved: boolean; commentCount: number; top: Comment[]; canComment: boolean; ai: boolean; partner?: string;
@@ -208,10 +218,11 @@ export interface Chat {
   /** Num pedido: o que temos em comum com quem escreveu. */ meet?: { friends: Person[]; mutual: number; groups: string[]; since: number };
 }
 export interface Group {
-  id: string; name: string; about: string; rules: string[]; topic: string; tone: number; floor?: number; photo?: string; cover?: string; privacy: GroupRow['privacy']; members: number; joined: boolean; state: MemberRow['state'] | 'fora'; role?: GroupRole; badge?: string; level?: number; points?: number;
+  id: string; name: string; about: string; rules: string[]; topic: string; tone: number; floor?: number; photo?: string; cover?: string; privacy: GroupRow['privacy']; members: number; joined: boolean; state: MemberRow['state'] | 'fora'; role?: GroupRole; badge?: string;
+  /** Espaço só de alguns amigos. */ circle?: boolean; /** Porque é que me pode interessar. */ why?: Why;
   askJoin: boolean; askPost: boolean; roles: GroupRow['roles']; friends: Person[]; pending: number; canSee: boolean; welcome?: string; /** Publicações dos outros desde a última visita. */ fresh?: number; /** A última coisa que lá se disse. */ latest?: { id: string; who: Person; text: string; at: number }; /** Quando entrei. */ since?: number;
 }
-export interface GroupMember { person: Person; role: GroupRole; badge?: string; level: number; points: number; state: MemberRow['state']; at: number }
+export interface GroupMember { person: Person; role: GroupRole; badge?: string; state: MemberRow['state']; at: number }
 export interface EventView { id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; host: Person; group?: { id: string; name: string }; going: number; maybe: number; mine: RsvpRow['state'] | 'nada'; friends: Person[]; tone: number; cancelled: boolean; canEdit: boolean; audience: EventRow['audience'];
   /** Quando deixa de contar como próximo. */ end: number; waiting: number; /** Lugar na lista de espera. */ queue?: number; seats?: number; free?: number; every?: Every; days?: { id: string; at: number; n: number; mine: boolean; best: boolean; who: Person[] }[];
 }
@@ -221,7 +232,7 @@ export interface Listing { id: string; seller: Person; kind: ListingRow['kind'];
 export interface Order { id: string; listing: Listing; buyer: Person; qty: number; cents: number; state: OrderRow['state']; at: number; slot?: number; address: string; selling: boolean; rating?: number }
 export interface Page<T> { items: T[]; next?: string }
 
-export type Topic = 'me' | 'posts' | 'people' | 'chats' | 'notices' | 'groups' | 'reels' | 'events' | 'rooms' | 'market' | 'wallet' | 'mod' | 'search';
+export type Topic = 'me' | 'posts' | 'people' | 'chats' | 'notices' | 'groups' | 'albums' | 'reels' | 'events' | 'rooms' | 'market' | 'wallet' | 'mod' | 'search';
 export type Live =
   | { t: 'mudou'; topics: Topic[]; id?: string }
   | { t: 'novo'; post: string; who: Pick<Person, 'id' | 'name' | 'tone' | 'photo'> } | { t: 'escreve'; chat: string; who: string } | { t: 'mensagem'; chat: string; from: string; text: string; name: string; quiet: boolean }

@@ -58,4 +58,6 @@ export default {
   'Firefox em {name}': 'Firefox en {name}',
   'Opera em {name}': 'Opera en {name}',
   'Safari em {name}': 'Safari en {name}',
+  'Respostas: {n}. Mensagens: {m}. Da tua gente: {p}.': 'Respuestas: {n}. Mensajes: {m}. De tu gente: {p}.',
+  '{name} chegou há pouco e ainda ninguém respondeu': '{name} acaba de llegar y nadie ha respondido aún',
 } as Record<string, string>;

@@ -7,6 +7,8 @@ import { discover } from './discover';
 import { events } from './events';
 import { games } from './games';
 import { groups } from './groups';
+import { juntos } from './juntos';
+import { ligar } from './ligar';
 import { memorial } from './memorial';
 import { mod } from './mod';
 import { money } from './money';
@@ -18,7 +20,7 @@ import { rooms } from './rooms';
 import { Fault } from './schema';
 import { stories } from './stories';
 
-export const ops = { ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...money, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...memorial };
+export const ops = { ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...money, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...memorial, ...ligar, ...juntos };
 export type Ops = typeof ops;
 export type OpName = keyof Ops;
 export type In<K extends OpName> = Parameters<Ops[K]['run']>[1];

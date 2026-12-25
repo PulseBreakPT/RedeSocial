@@ -45,6 +45,9 @@ export function createDb(wrote: Wrote = () => {}) {
   return {
     users: t<T.UserRow, 'handle'>('users', { handle: (r) => r.handle }),
     edges: t<T.EdgeRow, 'from' | 'to'>('edges', { from: (r) => `${r.kind}:${r.from}`, to: (r) => `${r.kind}:${r.to}` }),
+    albums: t<T.AlbumRow, 'user' | 'group'>('albums', { user: (r) => [r.user, ...r.with], group: (r) => r.group }),
+    capsules: t<T.CapsuleRow, 'user' | 'closed'>('capsules', { user: (r) => [r.user, ...r.with], closed: (r) => (r.told ? undefined : 'sim') }),
+    challenges: t<T.ChallengeRow, 'group'>('challenges', { group: (r) => r.group }),
     lists: t<T.ListRow, 'user'>('lists', { user: (r) => r.user }),
     media: t<T.MediaRow, 'owner'>('media', { owner: (r) => r.owner }),
     posts: t<T.PostRow, 'author' | 'group' | 'repost' | 'quote' | 'status' | 'tagged' | 'chain' | 'duet' | 'sound'>('posts', { chain: (r) => r.chain?.id, duet: (r) => r.duet, sound: (r) => r.sound, author: (r) => [r.author, ...r.co], group: (r) => r.group, repost: (r) => r.repost, quote: (r) => r.quote, status: (r) => (r.status === 'publicado' ? undefined : r.status), tagged: (r) => r.tagged }),

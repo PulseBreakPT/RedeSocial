@@ -3,7 +3,7 @@ import { active, age, ban, blocked, changed, friends, has, isStaff, limit, minor
 import { erasePost } from './people';
 import { WEIGHTS } from './posts';
 import { bool, Fault, id, int, none, obj, one, opt, text, url } from './schema';
-import { DAY, fold, HOUR, links, newId } from './text';
+import { DAY, day, fold, HOUR, links, newId } from './text';
 import type * as T from './types';
 
 export const REASONS = ['spam', 'burla', 'odio', 'assedio', 'violencia', 'nudez', 'menores', 'autolesao', 'desinformacao', 'identidade', 'direitos', 'outro'] as const;
@@ -94,6 +94,16 @@ export const mod = {
     for (const v of rows) { const a = x.db.posts.get(v.post)!.author, m = by.get(v.user) ?? new Map<string, number>(); by.set(v.user, m.set(a, (m.get(a) ?? 0) + 1)); if (acts.has(`${v.post}:${v.user}`)) acted++; if (!has(x, 'amigo', v.user, a) && !has(x, 'segue', v.user, a)) fresh++; }
     const hidden = x.db.hides.all().filter((h) => h.at > from && x.db.posts.has(h.target)).length, wide = [...by.values()].filter((m) => [...m.values()].reduce((t, n) => t + n, 0) > 4), top = wide.reduce((t, m) => t + Math.max(...m.values()) / [...m.values()].reduce((k, n) => k + n, 0), 0), pc = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
     return { enough: rows.length >= 50 && by.size >= 5, seen: rows.length, people: by.size, acted: pc(acted, rows.length), hidden: pc(hidden, rows.length), fresh: pc(fresh, rows.length), top: pc(top, wide.length), weights: WEIGHTS };
+  }),
+  /** Se as pessoas voltam e se encontram com quem falar. São só somas: nunca se mostra quem voltou ou deixou de voltar. */
+  getRetention: read('mod', none, (x) => {
+    staff(x); const d = x.db, month = x.now - 30 * DAY, all = d.users.all().filter((u) => !u.demo && !u.memorial), part = (list: T.UserRow[], hit: (u: T.UserRow) => boolean) => ({ of: list.length, pc: list.length >= 10 ? Math.round((list.filter(hit).length / list.length) * 100) : null });
+    const back = (n: number) => part(all.filter((u) => u.at <= x.now - (n + 1) * DAY && u.at > x.now - 180 * DAY), (u) => d.usage.has(`${u.id}:${day(u.at + n * DAY)}`)), first = new Map<string, T.PostRow>(); for (const p of d.posts.all()) if (p.status === 'publicado' && !p.repost && (first.get(p.author)?.at ?? Infinity) > p.at) first.set(p.author, p);
+    const talk = new Map<string, Set<string>>(), pairs = new Set<string>(), tie = (a: string, b: string) => { if (a !== b) pairs.add(a < b ? `${a}|${b}` : `${b}|${a}`); };
+    for (const m of d.messages.all()) if (m.at > month && !m.due && m.kind !== 'sistema') talk.set(m.chat, (talk.get(m.chat) ?? new Set()).add(m.from)); for (const [c, who] of talk) if (d.chats.get(c)?.kind === 'privada' && who.size > 1) { const [a, b] = [...who]; tie(a!, b!); }
+    for (const c of d.comments.all()) if (c.at > month) { const p = d.posts.get(c.post); if (p) tie(c.author, p.author); } const bonds = d.edges.all().filter((e) => e.kind === 'amigo' && e.from < e.to), clubs = d.groups.all().map((g) => new Set(d.posts.by('group', g.id).filter((p) => p.at > month && p.status === 'publicado').map((p) => p.author)).size);
+    return { back: [1, 7, 30].map((n) => ({ days: n, ...back(n) })), friend: part(all.filter((u) => u.at <= x.now - 7 * DAY && u.at > x.now - 180 * DAY), (u) => d.edges.by('from', `amigo:${u.id}`).length > 0), reply: part(all.filter((u) => { const p = first.get(u.id); return !!p && p.at <= x.now - 2 * DAY && p.at > x.now - 180 * DAY; }), (u) => d.comments.by('post', first.get(u.id)!.id).some((c) => c.author !== u.id)),
+      chats: { n: [...talk.values()].filter((w) => w.size > 1).length, of: d.chats.size }, groups: { n: clubs.filter((n) => n > 2).length, of: d.groups.size }, bonds: { n: bonds.filter((e) => pairs.has(`${e.from}|${e.to}`)).length, of: bonds.length } };
   }),
   getPeopleAdmin: read('mod', obj({ q: text(60) }), (x, i) => { staff(x); const f = fold(i.q); return x.db.users.all().filter((u) => !f || fold(`${u.name} ${u.handle}`).includes(f)).sort((a, b) => b.at - a.at).slice(0, 60).map((u) => ({ person: person(x, u), role: u.role, status: u.status, until: u.until, at: u.at, age: age(u.birth, x.now), minor: minor(x, u) })); }),
   liftSuspension: write('mod', obj({ who: id }), (x, i) => { staff(x); x.db.users.patch(need(x.db.users.get(i.who)).id, { status: 'ativa', until: undefined }); audit(x, 'Suspensão levantada', i.who); changed(x, [x.me, i.who], 'mod', 'me', 'people'); }),

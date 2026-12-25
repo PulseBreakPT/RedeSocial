@@ -1,0 +1,46 @@
+// Álbuns a várias mãos: cada um junta as suas fotografias e só mexe nas suas.
+import * as stylex from '@stylexjs/stylex';
+import { ImagePlus, Images, LogOut, Pencil, Plus, Trash2, UsersRound } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import type { MediaUse } from '../../core/types';
+import type { Out } from '../api/backend';
+import { useDo, useGet } from '../api/queries';
+import { t } from '../lib/i18n';
+import { firstName, plural } from '../lib/util';
+import { ask } from '../ui/ask';
+import { Button, Card, Empty, Field, Go, Heading, Icon, PAPERS } from '../ui/controls';
+import { Dialog } from '../ui/Dialog';
+import { Grid, Line, Menu, Pad, Stack, Text } from '../ui/kit';
+import { Photo } from '../ui/media';
+import { show } from '../ui/modal';
+import { RowsSkeleton } from '../ui/Skeleton';
+import { Faces } from '../ui/Faces';
+import { Failed } from './PostList';
+import { pickPeople } from './pick';
+import { Shots, useUpload } from './shared';
+
+type Album = Out<'getAlbums'>[number];
+const s = stylex.create({ cover: { position: 'relative', aspectRatio: '1', overflow: 'hidden', borderRadius: 14 }, blank: { display: 'grid', placeItems: 'center' } });
+export const openAlbum = (o: { old?: Album; group?: string; done?: (id: string) => void } = {}) => show((close) => <Form {...o} onClose={close} />);
+function Form({ old, group, done, onClose }: { old?: Album; group?: string; done?: (id: string) => void; onClose: () => void }) {
+  const [name, setName] = useState(old?.name ?? ''), [about, setAbout] = useState(old?.about ?? ''), [who, setWho] = useState(old?.with ?? []), save = useDo('saveAlbum', { done: (r) => { onClose(); done?.(r.id); } }), shared = group ?? old?.group?.id;
+  return <Dialog title={old ? t('Editar álbum') : t('Novo álbum')} onClose={onClose} foot={<Button type="submit" form="album" variant="primary" disabled={!name.trim() || save.isPending}>{old ? t('Guardar') : t('Criar')}</Button>}><form id="album" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate({ name: name.trim(), about: about.trim(), ...(old ? { id: old.id } : group && { group }), ...(!shared && { with: who.map((p) => p.id) }) }); }}><Stack gap={18}>
+    <Field label={t('Nome')} required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /><Field label={t('De que é')} maxLength={200} value={about} onChange={(e) => setAbout(e.target.value)} />
+    {shared ? <Text kind="muted">{t('Toda a comunidade vê e pode juntar fotografias.')}</Text> : <><Button icon={UsersRound} onClick={() => pickPeople({ title: t('Com quem?'), yes: t('Escolher'), max: 50, value: who.map((p) => p.id), hint: t('Quem escolheres vê o álbum todo e pode juntar as suas fotografias.'), onDone: (ids, people) => setWho([...people, ...who.filter((p) => ids.includes(p.id) && !people.some((k) => k.id === p.id))]) })}>{who.length ? plural(who.length, 'pessoa', 'pessoas') : t('Convidar amigos')}</Button><Text kind="small">{t('Mais ninguém o vê.')}</Text></>}
+  </Stack></form></Dialog>;
+}
+export function Albums({ group, open }: { group?: string; open: (id: string) => void }) {
+  const { data, error } = useGet('getAlbums', { ...(group && { group }) }), make = () => openAlbum({ ...(group && { group }), done: open }); if (error) return <Failed error={error} />;
+  return <Card>{!data ? <RowsSkeleton /> : !data.length ? <Empty icon={Images} title={t('Ainda sem álbuns')} action={<Button icon={Plus} onClick={make}>{t('Criar álbum')}</Button>}>{t('Uma viagem, um jantar, a horta ao longo do ano: cada um junta as fotografias que tem.')}</Empty> : <Pad><Stack gap={18}><Heading action={<Button small icon={Plus} onClick={make}>{t('Criar álbum')}</Button>}>{t('Álbuns')}</Heading>
+    <Grid min="150px">{data.map((a, i) => <Go key={a.id} to={`/memorias?ver=albuns&id=${a.id}`}><Stack gap={8}><span {...stylex.props(s.cover, s.blank, PAPERS[i % 6])}>{a.cover[0] ? <Photo id={a.cover[0]} /> : <Icon as={Images} size={26} />}</span><span><Text as="strong" kind="strong">{a.name}</Text><Text as="span" kind="small">{[plural(a.count, 'fotografia', 'fotografias'), a.group?.name ?? ((mates) => (mates.length ? t('com {name}', { name: mates.slice(0, 2).map((p) => firstName(p.name)).join(', ') }) : undefined))([a.owner, ...a.with].filter((p) => p.friendship !== 'eu'))].filter(Boolean).join(' · ')}</Text></span></Stack></Go>)}</Grid></Stack></Pad>}</Card>;
+}
+export function AlbumView({ id, back }: { id: string; back: () => void }) {
+  const { data: a, error } = useGet('getAlbum', { id }), add = useDo('addToAlbum', { ok: t('Já estão no álbum.') }), drop = useDo('dropFromAlbum'), leave = useDo('leaveAlbum', { done: back }), del = useDo('deleteAlbum', { done: back }), [busy, choose] = useUpload(20);
+  if (error) return <Failed error={error} retry={back} />; if (!a) return <Card><RowsSkeleton /></Card>;
+  const up = async () => { const media: MediaUse[] = await choose(); if (media.length) add.mutate({ id, media }); }, crew = [a.owner, ...a.with];
+  return <Card><Pad><Stack gap={16}><Heading action={<Menu label={t('Opções do álbum')} items={[a.canEdit && { label: t('Editar álbum'), icon: Pencil, run: () => openAlbum({ old: a }) }, a.with.some((p) => p.friendship === 'eu') && { label: t('Sair do álbum'), icon: LogOut, run: async () => { if (await ask({ title: t('Sair de {name}?', { name: a.name }), text: t('As tuas fotografias saem contigo.'), yes: t('Sair'), danger: true })) leave.mutate({ id }); } }, a.canEdit && { label: t('Apagar álbum'), icon: Trash2, danger: true, run: async () => { if (await ask({ title: t('Apagar {name}?', { name: a.name }), text: t('Desaparece para toda a gente, com as fotografias de todos.'), yes: t('Apagar'), danger: true })) del.mutate({ id }); } }]} />}>{a.name}</Heading>
+    {a.about && <Text>{a.about}</Text>}<Line gap={10} wrap>{a.group ? <Go to={`/grupos/${a.group.id}`}><Text as="span" kind="muted">{a.group.name}</Text></Go> : <><Faces who={crew} size={28} /><Text as="span" kind="muted">{crew.length > 1 ? plural(crew.length, 'pessoa junta fotografias', 'pessoas juntam fotografias') : t('Só tu, por agora')}</Text></>}</Line>
+    {a.canAdd && <div><Button variant="primary" icon={ImagePlus} disabled={busy || add.isPending} onClick={() => void up()}>{busy ? t('A enviar…') : t('Juntar fotografias')}</Button></div>}
+    {a.photos.length ? <Shots list={a.photos} onDrop={(media) => drop.mutate({ id, media })} /> : <Text kind="muted">{t('Ainda está vazio. A primeira fotografia pode ser tua.')}</Text>}
+  </Stack></Pad></Card>;
+}

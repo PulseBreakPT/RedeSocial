@@ -15,7 +15,7 @@ import { Lightbox, Photo, Video } from '../ui/media';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 import { With } from './people';
-import { degrees, skyIcon, skyName } from './Weather';
+import { degrees, skyIcon, skyName, skyTint } from './Weather';
 
 type Meeting = Out<'getEvent'>;
 const s = stylex.create({
@@ -51,5 +51,5 @@ export function Album({ e }: { e: Meeting }) {
 /** O tempo que se espera à hora do encontro. Não se mostra enquanto a previsão não chegar lá. */
 export function SkyThere({ e }: { e: Meeting }) {
   const { data } = useGetIf(!e.cancelled && !e.days && e.at > Date.now(), 'getEventSky', { id: e.id });
-  return data ? <Line gap={12}><Icon as={skyIcon(data.sky, data.night)} /><Text>{t('{temp} e {sky} em {city}, a essa hora', { temp: degrees(data.temp), sky: skyName(data.sky).toLowerCase(), city: data.city })}</Text></Line> : null;
+  return data ? <Line gap={12}><span style={{ display: 'flex', color: skyTint(data.sky, data.night) }}><Icon as={skyIcon(data.sky, data.night)} /></span><Text>{t('{temp} e {sky} em {city}, a essa hora', { temp: degrees(data.temp), sky: skyName(data.sky).toLowerCase(), city: data.city })}</Text></Line> : null;
 }

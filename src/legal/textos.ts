@@ -19,14 +19,15 @@ const privacy: Doc = {
     { id: 'dados', title: 'Que dados guardamos', body: [{ rows: [
       ['Conta', 'Nome, nome de utilizador, data de nascimento e o email ou telemóvel com que te registas. A palavra-passe fica transformada de maneira a que ninguém a consiga ler.'],
       ['Perfil', 'O que quiseres juntar: fotografia, apresentação, terra, trabalho, pronomes e ligações.'],
-      ['O que fazes na rede', 'Publicações, histórias, comentários, reações, mensagens, ficheiros, comunidades, encontros, amizades e quem segues ou bloqueias.'],
-      ['Uso', 'As publicações e histórias que já viste, os minutos de uso por dia e a última vez que cá estiveste.'],
+      ['O que fazes na rede', 'Publicações, histórias, comentários, reações, mensagens, ficheiros, álbuns, cápsulas do tempo, interesses que escolhes, comunidades, encontros, amizades e quem segues ou bloqueias.'],
+      ['Uso', 'As publicações e histórias que já viste, os minutos de uso por dia e a última vez que cá estiveste, para te mostrar o que perdeste.'],
       ['Segurança', 'Endereço IP, dispositivo e navegador de cada sessão aberta, denúncias e decisões da moderação.'],
       ['Localização', 'Só se a partilhares: a posição que envias numa conversa ou mostras aos amigos. O tempo que aparece no Início usa a terra que escreveste no perfil, e nunca a posição do aparelho.'],
     ] }, 'A data de nascimento serve para confirmar a idade e lembrar os teus anos. Os amigos veem só o dia e o mês, e podes esconder também isso.', 'Se escreveres sobre a tua saúde, religião, política ou vida íntima, essa informação fica visível para quem escolheres. Pensa nisso antes de publicares. Não usamos esses temas para te classificar nem para te mostrar publicidade.'] },
     { id: 'porque', title: 'Para que os usamos', body: [{ rows: [
       ['Fazer funcionar a tua conta', 'Mostrar o que publicas a quem escolheste, entregar mensagens, avisar-te. Base legal: o contrato que fazes connosco ao criares conta (RGPD, art. 6.º, n.º 1, b).'],
       ['Ordenar o Início', 'Pôr primeiro a tua gente e os assuntos de que gostas. Base legal: o mesmo contrato. Podes escolher o separador Recente, que segue só a hora.'],
+      ['Perceber se a rede funciona', 'Contar quantas pessoas voltam, fazem uma amizade ou têm resposta. A equipa só vê somas de dez pessoas ou mais, nunca quem são. Base legal: o interesse legítimo de melhorar o Largo (art. 6.º, n.º 1, f). Podes opor-te por email.'],
       ['Manter a rede segura', 'Travar burlas, contas falsas e abusos, e analisar denúncias. Base legal: o interesse legítimo de proteger as pessoas (art. 6.º, n.º 1, f) e, na resposta a denúncias, a obrigação legal (alínea c).'],
       ['Localização, câmara, microfone e notificações no aparelho', 'Só com a tua autorização, que o navegador te pede e que podes retirar quando quiseres (alínea a).'],
       ['Cumprir a lei', 'Responder a ordens de tribunais e autoridades (alínea c).'],
@@ -44,6 +45,7 @@ const privacy: Doc = {
     ] }, 'Alguns destes serviços estão fora da União Europeia, sobretudo nos Estados Unidos. Nesses casos, a transferência tem de assentar numa decisão de adequação da Comissão Europeia ou em cláusulas contratuais-tipo. Podes pedir-nos mais informação sobre isso.', 'Só entregamos dados a autoridades quando a lei o exige.'] },
     { id: 'tempo', title: 'Durante quanto tempo', body: [{ rows: [
       ['Conta e o que publicas', 'Até apagares cada coisa ou a conta.'],
+      ['Álbuns e cápsulas a várias mãos', 'Até serem apagados. Se saíres ou apagares a conta, o que lá puseste sai contigo.'],
       ['Mensagens', 'Até as apagares. Se apagares a conta, as que enviaste ficam com quem as recebeu, sem o teu nome.'],
       ['Sessões, com IP e dispositivo', 'Até saíres, ou 90 dias depois da última utilização.'],
       ['Códigos de entrada', '10 minutos.'],
