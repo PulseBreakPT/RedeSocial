@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { night } from '../lib/prefs';
+import { night, nextTone, START, tone } from '../lib/prefs';
 import { strength } from '../pages/Entry';
 import { host, toPage } from './care-extras';
 
@@ -13,3 +13,9 @@ describe('os dados para ler', () => {
 it('o endereço da fonte lê-se depressa', () => { expect(host('https://www.exemplo.pt/a/b?c=1')).toBe('exemplo.pt'); expect(host('isto não')).toBe('isto não'); });
 it('o tema da noite atravessa a meia-noite', () => { expect([19, 20, 3, 7].map((h) => night({ from: 20, to: 7 }, h))).toEqual([false, true, true, false]); expect([0, 1, 5, 6].map((h) => night({ from: 1, to: 6 }, h))).toEqual([false, true, true, false]); });
 it('a força da palavra-passe conta o tamanho e a mistura', () => { expect(['curta', '12345678', 'ana.silva99', 'melancia', 'Sardinha7', 'Sardinha-na-7', 'quatro palavras soltas aqui', 'Quatro palavras 4 soltas!'].map((p) => strength(p, 'ana.silva'))).toEqual([0, 0, 0, 0, 2, 3, 3, 3]); });
+it('o tema misto é o de origem e volta a ser dia quando se escurece sozinho', () => {
+  expect(tone(START)).toBe('misto'); expect(tone({ ...START, theme: 'dark' })).toBe('dark');
+  const h = new Date().getHours(), away = { ...START, theme: 'noite' as const, from: (h + 2) % 24, to: (h + 3) % 24 };
+  expect(tone(away)).toBe('misto'); expect(tone({ ...away, day: 'light' })).toBe('light'); expect(tone({ ...away, from: h, to: (h + 1) % 24 })).toBe('dark');
+  expect((['misto', 'dark', 'light'] as const).map((theme) => nextTone({ ...START, theme }))).toEqual(['dark', 'light', 'misto']);
+});

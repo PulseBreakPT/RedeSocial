@@ -48,7 +48,7 @@ const s = stylex.create({
   },
   count: { minWidth: 24, paddingBlock: '3px 2px', paddingInline: 8, borderRadius: 99, fontFamily: font.figures, fontSize: 16, fontWeight: 600, lineHeight: 1, textAlign: 'center', backgroundColor: c.deck3, color: c.ink },
   sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: { default: '24px 24px 0 0', [bp.phone]: '16px 16px 0 0' }, backgroundColor: c.wash, color: c.ink },
-  under: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: c.deck },
+  under: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'var(--m)' },
   inner: {
     display: 'flex', flexDirection: 'column', flexGrow: 1, width: '100%', maxWidth: WIDE, marginInline: 'auto', paddingInline: { default: 16, [bp.phone]: 0 }, paddingTop: { default: 14, [bp.phone]: 4 },
     paddingBottom: { default: 56, [bp.compact]: 'calc(112px + env(safe-area-inset-bottom))' },
@@ -90,8 +90,8 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
   return (
     <>
       {cover && <div data-compacta hidden><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}
-      <header data-mar={cover ? 'nao' : ''} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(s.frame, hideHead && s.frameOff)}>
-        <div {...stylex.props(deckTheme, s.head, tabs && s.headTabs)}>
+      <header data-moldura data-mar={cover ? 'nao' : ''} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(deckTheme, s.frame, hideHead && s.frameOff)}>
+        <div {...stylex.props(s.head, tabs && s.headTabs)}>
           {cover}
           <div {...stylex.props(s.top, !!lead && s.topLead, !!cover && s.coverTop, lean && s.lean)}>
             <div {...stylex.props(s.title, !!lead && s.titleLead, !!cover && s.coverTitle)}>
@@ -129,8 +129,8 @@ function TabRow({ label, cut, now, children }: { label: string; cut: boolean; no
   const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]');
   // Quando não cabem todos, o escolhido fica ao centro, longe da margem que esbate.
   const was = useRef(now); useEffect(() => { const el = box.current, on = el?.querySelector<HTMLElement>('[aria-pressed=true]'); if (el && on && el.scrollWidth > el.clientWidth) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: was.current === now || still() ? 'auto' : 'smooth' }); was.current = now; }, [box, now]);
-  return <div ref={box} role="group" data-separadores aria-label={label} {...stylex.props(s.tabs, cut && s.tabsCut)}><span ref={pill} aria-hidden {...stylex.props(on.pill)} />{children}</div>;
+  return <div ref={box} role="group" data-separadores aria-label={label} {...stylex.props(s.tabs, cut && s.tabsCut)}><span ref={pill} data-dia aria-hidden {...stylex.props(deckTheme, on.pill)} />{children}</div>;
 }
 function TabButton({ current, onClick, children }: { current: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" aria-pressed={current} onClick={onClick} {...stylex.props(s.tab, current && on.tab, current && sheetInk.on)}>{children}</button>;
+  return <button type="button" data-dia={current || undefined} aria-pressed={current} onClick={onClick} {...stylex.props(current && deckTheme, s.tab, current && on.tab, current && sheetInk.on)}>{children}</button>;
 }

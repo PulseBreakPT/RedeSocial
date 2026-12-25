@@ -14,14 +14,14 @@ const s = stylex.create({
   text: { maxWidth: '44ch', color: c.muted },
 });
 
-export const Splash = ({ error, retry }: { error?: string; retry?: () => void }) => <div role="status" data-mar {...stylex.props(deckTheme, s.page)}><span {...stylex.props(s.brand)}>{BRAND}</span>{error && <><p {...stylex.props(s.text)}>{t(error)}</p><Button variant="primary" onClick={retry}>{t('Tentar outra vez')}</Button></>}</div>;
+export const Splash = ({ error, retry }: { error?: string; retry?: () => void }) => <div role="status" data-moldura data-mar {...stylex.props(deckTheme, s.page)}><span {...stylex.props(s.brand)}>{BRAND}</span>{error && <><p {...stylex.props(s.text)}>{t(error)}</p><Button variant="primary" onClick={retry}>{t('Tentar outra vez')}</Button></>}</div>;
 export const Loading = () => <Splash />;
 
 export function Crash() {
   const error = useRouteError(), [again] = useState(() => renew(error)); if (again) return <Splash />;
   if (import.meta.env.DEV && error instanceof Error) console.error(error);
   return (
-    <div role="alert" {...stylex.props(deckTheme, s.page)}>
+    <div role="alert" data-moldura {...stylex.props(deckTheme, s.page)}>
       <h1>{t('Algo correu mal, desculpa')}</h1>
       <p {...stylex.props(s.text)}>{t('A página não abriu, desculpa. O que escreveste e guardaste não se perdeu.')}</p>
       <Button variant="primary" onClick={() => location.reload()}>{t('Tentar outra vez')}</Button>

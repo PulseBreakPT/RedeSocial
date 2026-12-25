@@ -12,7 +12,7 @@ import { Go, GoButton } from '../ui/controls';
 import { Mark } from '../ui/Mark';
 
 const s = stylex.create({
-  page: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', backgroundColor: c.deck },
+  page: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--m)' },
   stage: { paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 24, [bp.phone]: 14 }, paddingBottom: { default: 56, [bp.phone]: 24 }, backgroundColor: c.deck, color: c.ink },
   wide: { width: '100%', maxWidth: 1100, marginInline: 'auto' },
   bar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBottom: { default: 56, [bp.phone]: 24 } },
@@ -31,7 +31,7 @@ export function Frame({ path, title, lead, children }: { path: string; title: st
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
     <div {...stylex.props(s.page)}>
-      <header data-mar="capa" {...stylex.props(deckTheme, s.stage)}><div {...stylex.props(s.wide)}>
+      <header data-moldura data-mar="capa" {...stylex.props(deckTheme, s.stage)}><div {...stylex.props(s.wide)}>
         <div {...stylex.props(s.bar)}><Link to="/" {...stylex.props(s.brand)}><Mark size={34} />{BRAND}</Link><GoButton small icon={ArrowLeft} to="/">{t('Voltar ao Largo')}</GoButton></div>
         <h1 {...stylex.props(s.h1)}>{title}</h1><p {...stylex.props(s.lead)}>{lead}</p>
       </div></header>

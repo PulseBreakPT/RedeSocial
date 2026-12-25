@@ -1,6 +1,7 @@
 // O segundo nível de um menu, ao lado da linha que o abre. Só com rato: ao toque, o próprio menu muda de conteúdo.
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { deckTheme } from '../theme/themes';
 import { c, ease } from '../theme/tokens.stylex';
 import { aiming } from './aim';
 
@@ -27,5 +28,5 @@ export function Submenu({ row, label, onLeave, children }: { row: HTMLElement; l
     if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); return onLeave(true); } const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation();
     const all = [...box.current!.querySelectorAll<HTMLElement>('button, a')], i = all.indexOf(document.activeElement as HTMLElement); all[(i + d + all.length) % all.length]?.focus();
   };
-  return <div ref={box} popover="manual" role="menu" aria-label={label} onKeyDown={key} {...stylex.props(s.box, s.at(...pos))}>{children}</div>;
+  return <div ref={box} popover="manual" role="menu" aria-label={label} onKeyDown={key} {...stylex.props(deckTheme, s.box, s.at(...pos))}>{children}</div>;
 }

@@ -38,7 +38,7 @@ Práticas copiadas desse mesmo artigo: código e dados pedidos ao mesmo tempo qu
 
 ## Desenho
 
-A estrutura vem do WoobzY: uma moldura numa só peça (menu, barra superior e título) e o trabalho numa folha encostada a ela, um tom acima. A moldura segue o tema: cinzento claro de dia, grafite à noite. Só ficam sempre escuros as histórias abertas, os vídeos, as chamadas e os avisos.
+A estrutura vem do WoobzY: uma moldura numa só peça (menu, barra superior e título) e o trabalho numa folha encostada a ela, um tom acima. Há três temas: no **misto**, o de origem, a moldura e as histórias são grafite e a folha, o separador atual, os menus e a barra de baixo são brancos; no claro é tudo claro; no escuro, tudo escuro. Só ficam sempre escuros as histórias abertas, os vídeos, as chamadas e os avisos.
 A base é neutra. A cor é rara e cada uma quer dizer uma só coisa:
 
 | Cor | Significa |
@@ -58,7 +58,7 @@ src/api        dados: tipos, exemplos, servidor simulado e consultas
 src/features   publicações, histórias, conversas, pessoas
 src/layout     moldura, página, menu
 src/pages      uma página por endereço
-src/theme      cores, letras e temas claro e escuro
+src/theme      cores, letras e temas misto, claro e escuro
 src/ui         botões, campos, avatares, caixas de diálogo
 ```
 

@@ -23,7 +23,7 @@ import { toast, useToast } from '../ui/toast';
 const land = stylex.keyframes({ from: { opacity: 0, translate: '0 18px' } });
 const s = stylex.create({
   law: { color: c.link, fontWeight: 600, textDecorationLine: 'underline', textUnderlineOffset: 3 }, small: { display: 'inline-flex', alignItems: 'center', minHeight: 32, fontSize: 13, color: { default: c.muted, ':hover': c.ink } },
-  page: { minHeight: '100dvh', display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1.15fr) minmax(440px, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: { default: '1fr', [bp.compact]: 'auto 1fr' }, backgroundColor: c.deck },
+  page: { minHeight: '100dvh', display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1.15fr) minmax(440px, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: { default: '1fr', [bp.compact]: 'auto 1fr' }, backgroundColor: 'var(--m)' },
   stage: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 40, padding: { default: 48, [bp.compact]: 28, [bp.phone]: '22px 20px' }, color: c.ink },
   brand: { display: 'flex', alignItems: 'center', gap: 12, fontFamily: font.big, fontWeight: 700, fontSize: { default: 31, [bp.phone]: 31 }, letterSpacing: '-.05em', lineHeight: 1 }, h1: { fontSize: { default: 61, [bp.compact]: 49, [bp.phone]: 31 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', maxWidth: '12ch' },
   show: { display: { default: 'grid', [bp.compact]: 'none' }, gridTemplateColumns: 'minmax(0, 0.62fr) minmax(0, 1fr)', gap: 16, maxWidth: 640 }, col: { display: 'grid', alignContent: 'end', gap: 12 },
@@ -87,7 +87,7 @@ export default function Entry() {
   const now = FORMS[step], login = step === 'entrar' || step === 'criar', social = login && !flow && (m.google || m.apple || m.passkeys);
   return (
     <div {...stylex.props(s.page)}>
-      <div data-mar="capa" {...stylex.props(deckTheme, s.stage)}><span {...stylex.props(s.brand)}><Mark size={40} />{BRAND}</span><h1 {...stylex.props(s.h1)}>{t('Entra, a\u00a0casa é\u00a0tua.')}</h1><Show /></div>
+      <div data-moldura data-mar="capa" {...stylex.props(deckTheme, s.stage)}><span {...stylex.props(s.brand)}><Mark size={40} />{BRAND}</span><h1 {...stylex.props(s.h1)}>{t('Entra, a\u00a0casa é\u00a0tua.')}</h1><Show /></div>
       <main {...stylex.props(s.sheet)}><Stack gap={24} style={s.form}>
         {login && state.accounts.length > 0 && <div><Text kind="strong">{t('Quem costuma entrar aqui')}</Text>{state.accounts.map((a) => <Row key={a.id} flat lead={<Avatar who={a} size={40} />} title={a.name} sub={`@${a.handle}`} onClick={() => swap.mutate({ user: a.id })} />)}</div>}
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={24}><div><h2 {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}{step === 'criar' && <Text kind="small">{t('Ao criares conta, aceitas:')} <Link to="/termos" {...stylex.props(s.law)}>{t('Termos')}</Link> · <Link to="/regras" {...stylex.props(s.law)}>{t('Regras da comunidade')}</Link>. {t('Vê também o que fazemos com os teus dados:')} <Link to="/privacidade" {...stylex.props(s.law)}>{t('Privacidade')}</Link>.</Text>}<Wrong>{error}</Wrong><Button type="submit" variant="primary" full style={s.submit} disabled={busy}>{busy ? t('É só um instante…') : now.yes}</Button></Stack></form>

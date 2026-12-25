@@ -33,8 +33,6 @@
 .flut :not(:focus)::placeholder { color: transparent; }
 /* As ações de uma mensagem só aparecem quando o rato está na linha dela. */
 @media (hover: hover) { :hover > [data-junto] { opacity: 1 !important; } }
-@property --volta { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-@keyframes volta { to { --volta: 360deg; } }
 
 /* Assinatura: o chão de calçada, pintado com a cor do texto ou com a luz da hora. --chao e --onda vêm de ui/floor.ts; --luz diz onde bate a luz. */
 @layer reset { [data-mar] { position: relative; isolation: isolate; } }
@@ -48,6 +46,10 @@
 [data-mar='nao']::before { content: none; }
 /* Em telemóvel, os botões com palavras do perfil e do fim das janelas repartem a largura toda. */
 @media (max-width: 640px) { [data-dividir] > :is(a, button):not([aria-label]) { flex: 1 1 auto; justify-content: center; } }
+/* Tema misto: a moldura (topo, lado, histórias) é noite; a folha, o separador atual, os menus e a barra de baixo são dia. */
+html { --m: light-dark(#e6e7ec, #1b1819); } html[data-misto] { --m: #1b1819; }
+[data-misto] [data-moldura] { color-scheme: dark; }
+[data-misto] [data-moldura] :is([data-dia], [role='menu']) { color-scheme: light; }
 @media (max-width: 360px) { [data-dividir] { gap: 8px; } [data-dividir] > :is(a, button):not([aria-label]) { padding-inline: 8px; } }
 
 /* Transições entre páginas: a folha desliza, a moldura fica quieta. */

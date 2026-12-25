@@ -5,12 +5,14 @@ import { contrast } from '../theme/themes';
 import { c } from '../theme/tokens.stylex';
 import { motor } from './motor';
 
-export type ThemeChoice = 'auto' | 'light' | 'dark' | 'noite';
+/** Misto: moldura escura em cima e ao lado, folha e separador atual em branco. */
+export type Tone = 'light' | 'misto' | 'dark';
+export type ThemeChoice = Tone | 'auto' | 'noite';
 export const CARDS = ['pedidos', 'aniversarios', 'contactos', 'eventos', 'tendencias', 'grupos', 'tempo'] as const;
 export type CardName = (typeof CARDS)[number];
-export interface Prefs { theme: ThemeChoice; size: number; contrast: boolean; calm: boolean; underline: boolean; cards: CardName[]; pin?: string; lens: boolean; /** Menu lateral só com ícones. */ rail: boolean; /** Poupar dados: 'auto' segue o que o aparelho pede. */ saver: 'auto' | 'sim' | 'nao'; /** Tamanho das fotografias que se enviam. */ send: 'alta' | 'leve'; /** Mais espaço entre as linhas. */ airy: boolean; /** Horas do tema «Só à noite». */ from: number; to: number; /** Mostrar o tempo que faz na tua terra. */ weather: boolean; /** Vibrar nos toques e avisos. */ feel: boolean; /** 'auto' alivia os efeitos quando o aparelho não aguenta. */ effects: 'auto' | 'tudo' | 'leve' }
+export interface Prefs { theme: ThemeChoice; /** O tema de dia, quando se escurece sozinho. */ day: 'light' | 'misto'; size: number; contrast: boolean; calm: boolean; underline: boolean; cards: CardName[]; pin?: string; lens: boolean; /** Menu lateral só com ícones. */ rail: boolean; /** Poupar dados: 'auto' segue o que o aparelho pede. */ saver: 'auto' | 'sim' | 'nao'; /** Tamanho das fotografias que se enviam. */ send: 'alta' | 'leve'; /** Mais espaço entre as linhas. */ airy: boolean; /** Horas do tema «Só à noite». */ from: number; to: number; /** Mostrar o tempo que faz na tua terra. */ weather: boolean; /** Vibrar nos toques e avisos. */ feel: boolean; /** 'auto' alivia os efeitos quando o aparelho não aguenta. */ effects: 'auto' | 'tudo' | 'leve' }
 const KEY = 'largo:preferencias';
-export const START: Prefs = { theme: 'auto', size: 100, contrast: false, calm: false, underline: false, cards: ['pedidos', 'aniversarios', 'contactos', 'eventos', 'tendencias'], lens: false, rail: false, saver: 'auto', weather: true, send: 'alta', airy: false, from: 20, to: 7, feel: true, effects: 'auto' };
+export const START: Prefs = { theme: 'misto', day: 'misto', size: 100, contrast: false, calm: false, underline: false, cards: ['pedidos', 'aniversarios', 'contactos', 'eventos', 'tendencias'], lens: false, rail: false, saver: 'auto', weather: true, send: 'alta', airy: false, from: 20, to: 7, feel: true, effects: 'auto' };
 const listeners = new Set<() => void>();
 const s = stylex.create({
   root: { backgroundColor: c.wash, color: c.ink, accentColor: c.solid, caretColor: c.ink },
@@ -23,15 +25,20 @@ let prefs = read();
 /** Modo noturno: escuro entre as horas escolhidas, das 20h às 7h se nada se disser. */
 export const night = (p: Pick<Prefs, 'from' | 'to'>, h = new Date().getHours()) => (p.from <= p.to ? h >= p.from && h < p.to : h >= p.from || h < p.to);
 export const isDark = (p = prefs) => p.theme === 'dark' || (p.theme === 'noite' ? night(p) : p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+/** O tema que está mesmo à vista. */
+export const tone = (p = prefs): Tone => (isDark(p) ? 'dark' : p.theme === 'light' || p.theme === 'misto' ? p.theme : p.day);
+const AFTER: Record<Tone, Tone> = { misto: 'dark', dark: 'light', light: 'misto' };
+export const nextTone = (p = prefs) => AFTER[tone(p)];
+export const setTone = (to: Tone) => setPrefs({ theme: to, ...(to !== 'dark' && { day: to }) });
 export function applyPrefs() {
-  const dark = isDark(), el = document.documentElement, look = stylex.props(s.root, dark ? s.dark : s.light, prefs.contrast && contrast, s.size(`${prefs.size}%`));
-  el.className = look.className ?? ''; el.setAttribute('style', Object.entries(look.style ?? {}).map(([k, v]) => `${k}:${v}`).join(';'));
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1b1819' : '#e6e7ec');
+  const look = tone(), dark = look === 'dark', el = document.documentElement, css = stylex.props(s.root, dark ? s.dark : s.light, prefs.contrast && contrast, s.size(`${prefs.size}%`));
+  el.className = css.className ?? ''; el.setAttribute('style', Object.entries(css.style ?? {}).map(([k, v]) => `${k}:${v}`).join(';'));
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', look === 'light' ? '#e6e7ec' : '#1b1819'); el.toggleAttribute('data-misto', look === 'misto');
   el.dataset.calmo = prefs.calm ? '1' : ''; el.dataset.sublinhado = prefs.underline ? '1' : ''; el.dataset.folga = prefs.airy ? '1' : ''; el.dataset.efeitos = prefs.effects;
 }
 export function setPrefs(change: Partial<Prefs>) {
   const next = { ...prefs, ...change }, run = () => { prefs = next; try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* vale só nesta visita */ } applyPrefs(); listeners.forEach((l) => l()); };
-  if (motor.theme && isDark(next) !== isDark()) motor.theme(run); else run();
+  if (motor.theme && tone(next) !== tone()) motor.theme(run); else run();
 }
 export const getPrefs = () => prefs;
 /** Com a poupança ligada, os vídeos não arrancam sozinhos e as fotografias só vêm quando se toca. */

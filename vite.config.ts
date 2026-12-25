@@ -31,7 +31,7 @@ export default defineConfig({
     target: 'es2022', manifest: true, sourcemap:false,
     // Os ícones da moldura vão num só ficheiro: soltos eram uma dezena de pedidos minúsculos no arranque.
     // Os que várias páginas usam vão noutro: soltos eram sessenta ficheiros, e o arranque trazia a lista de todos.
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'moldura', test: /lucide-react\/dist\/esm\/(createLucideIcon|Icon|context|icons\/(gauge|chevron-down|arrow-left|check|life-buoy|ellipsis-vertical|panel-left-close|panel-left-open|shield-exclamation-point|bell|coffee|hourglass|rotate-ccw-clock|calendar-days|chevrons-up-down|clapperboard|compass|house|plus|radio|settings|shield-check|user-round-plus|users-round|user-round|message-circle|bookmark|search|moon|sun|log-out|x))\.m?js/, priority: 2 }, { name: 'icones', test: /lucide-react\/dist\/esm\/icons\//, minShareCount: 2, priority: 1 }] } } },
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'moldura', test: /lucide-react\/dist\/esm\/(createLucideIcon|Icon|context|icons\/(gauge|chevron-down|arrow-left|check|life-buoy|ellipsis-vertical|panel-left-close|panel-left-open|shield-exclamation-point|bell|coffee|hourglass|rotate-ccw-clock|calendar-days|chevrons-up-down|clapperboard|compass|house|plus|radio|settings|shield-check|user-round-plus|users-round|user-round|message-circle|bookmark|search|moon|sun|sun-moon|log-out|x))\.m?js/, priority: 2 }, { name: 'icones', test: /lucide-react\/dist\/esm\/icons\//, minShareCount: 2, priority: 1 }] } } },
   },
   test: { environment: 'jsdom', maxWorkers:4, testTimeout:20000, hookTimeout:20000, include: ['{src,core,server}/**/*.test.{ts,tsx}'] },
 });
