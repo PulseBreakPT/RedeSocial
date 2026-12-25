@@ -11,6 +11,7 @@ import { joined, ringing, wish } from '../features/call-state';
 import { useOpenChats } from '../features/dock-state';
 import { t } from '../lib/i18n';
 import { mini } from '../lib/mini';
+import { motor } from '../lib/motor';
 import { isDark, saving, setPrefs, usePrefs } from '../lib/prefs';
 import { firstName } from '../lib/util';
 import { prefetch } from '../routes';
@@ -73,7 +74,7 @@ const s = stylex.create({
   lit: { color: c.link },
   utility: { position: 'sticky', bottom: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', marginTop: 'auto', marginInline: -12, paddingBlock: 8, paddingInline: 12, backgroundColor: c.deck, '::before': { content: '""', position: 'absolute', insetInline: 0, bottom: '100%', height: 36, pointerEvents: 'none', backgroundImage: `linear-gradient(transparent, ${c.deck})` } },
   utilityItem: { justifySelf: 'center', color: c.muted },
-  main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 }, transitionProperty: 'margin-left', transitionDuration: '280ms', transitionTimingFunction: ease.out },
+  main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 } },
   railSide: { width: 72 }, railMain: { marginLeft: { default: 72, [bp.compact]: 0 } }, faded: { opacity: 0, whiteSpace: 'nowrap' }, fade: { transitionProperty: 'opacity', transitionDuration: '180ms' }, railPill: { position: 'absolute', right: 2, top: 0, minWidth: 0, fontSize: 12 }, utilityRail: { gridTemplateColumns: '1fr' }, utilityFour: { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }, away: { opacity: 0, translate: '-6px 0' },
   mainFixed: { height: '100dvh', minHeight: 0, overflow: 'hidden' },
   // Uma conversa aberta no telemóvel fica com o ecrã todo; volta-se atrás pela seta dela.
@@ -97,8 +98,9 @@ const s = stylex.create({
   me: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, marginLeft: 6, paddingBlock: 3, paddingInline: '4px 10px', borderRadius: 12, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff' },
   meName: { display: { default: 'inline', [bp.medium]: 'none' }, fontSize: 14, fontWeight: 600 },
   tabs: {
-    viewTransitionName: 'abas', position: 'fixed', insetInline: 0, bottom: 'calc(10px + env(safe-area-inset-bottom))', zIndex: 7, width: 'calc(100% - 24px)', maxWidth: 460, marginInline: 'auto', borderRadius: 24, display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center',
-    paddingInline: 6, paddingBlock: 4, backgroundColor: 'light-dark(#1f1b1ceb, #2a2526e6)', backdropFilter: 'blur(18px) saturate(1.6)', boxShadow: 'inset 0 0 0 1px #ffffff1f, 0 18px 36px -12px #1f1b1c99', color: c.ink,
+    position: 'fixed', insetInline: 0, bottom: 'calc(10px + env(safe-area-inset-bottom))', zIndex: 7, width: 'calc(100% - 24px)', maxWidth: 460, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', paddingInline: 6, paddingBlock: 4, color: c.ink,
+    // O fundo é uma peça à parte, para poder encolher sem apertar o que leva dentro.
+    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 24, backgroundColor: 'light-dark(#1f1b1ceb, #2a2526e6)', backdropFilter: 'blur(18px) saturate(1.6)', boxShadow: 'inset 0 0 0 1px #ffffff1f, 0 18px 36px -12px #1f1b1c99' },
   },
   tabsHidden: { display: 'none' },
   tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 12, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },
@@ -179,7 +181,7 @@ export function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail
         </div>
       )}
       <div {...stylex.props(s.utility, fold && s.utilityFour, rail && s.utilityRail)}>
-        {fold && <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => setPrefs({ rail: !rail })} />}
+        {fold && <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />}
         <IconButton label={dark ? t('Mudar para tema claro') : t('Mudar para tema escuro')} icon={dark ? Sun : Moon} style={s.utilityItem} onClick={() => setPrefs({ theme: dark ? 'light' : 'dark' })} />
         <Go to="/definicoes" aria-label={t('Definições')} data-dica={t('Definições')} style={[iconLink, s.utilityItem]}><Icon as={Settings} size={21} /></Go>
         <IconButton label={t('Sair')} icon={LogOut} style={s.utilityItem} onClick={onSignOut} />
@@ -190,7 +192,7 @@ export function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail
 
 function MobileTab({ to, icon, label, dot }: { to: string; icon: LucideIcon; label: string; dot?: boolean }) {
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
-  return <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={22} style={on && s.lit} />{dot && <span data-pulso {...stylex.props(s.tabDot)} />}</span>{label}</Go>;
+  return <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={22} style={on && s.lit} />{dot && <span data-pulso {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
@@ -247,7 +249,7 @@ function Workspace() {
     <>
       <a href="#conteudo" {...stylex.props(s.skip)}>{t('Saltar para o conteúdo')}</a>
       {/* O painel da equipa é uma página à parte: traz o seu próprio topo e menu. */}
-      {!panel && <aside {...stylex.props(deckTheme, s.side, rail && s.railSide)}>
+      {!panel && <aside data-lateral {...stylex.props(deckTheme, s.side, rail && s.railSide)}>
         <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word, s.fade, rail && s.away)}>{BRAND}</span></Go>
         <SideNav onSignOut={signOut} rail={rail} fold />
       </aside>}
@@ -271,7 +273,7 @@ function Workspace() {
         <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} dot={count.messages > 0} />
-        <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} />{count.requests > 0 && <span data-pulso {...stylex.props(s.tabDot)} />}</span>{t('Menu')}</button>
+        <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} />{count.requests > 0 && <span data-pulso {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{t('Menu')}</span></button>
       </nav>}
       {menu && drawer && <drawer.Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {dock && <Guard><dock.ChatDock ids={chats} /></Guard>}

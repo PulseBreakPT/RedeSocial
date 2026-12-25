@@ -55,6 +55,8 @@ html { overscroll-behavior-y: contain; }
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root) { animation: sai 110ms ease-in both; }
 ::view-transition-new(root) { animation: entra 240ms cubic-bezier(.2,.8,.2,1) 50ms both; }
+/* Com nome fixo, o fundo da barra deixava de desfocar o que está por trás. */
+html:active-view-transition [data-abas] { view-transition-name: abas; }
 ::view-transition-group(lado), ::view-transition-group(barra), ::view-transition-group(abas) { animation: none; z-index: 1; }
 ::view-transition-old(lado), ::view-transition-old(barra), ::view-transition-old(abas) { display: none; }
 ::view-transition-new(lado), ::view-transition-new(barra), ::view-transition-new(abas) { animation: none; }
