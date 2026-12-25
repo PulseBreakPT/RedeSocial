@@ -1,11 +1,11 @@
 /* Estilos do motor de movimento. Chegam depois da página. */
 /* Mudar de página: abrir aproxima, voltar afasta, mudar de zona anda para o lado. */
-html[data-rumo='dentro']::view-transition-old(root) { animation-name: m-recua; } html[data-rumo='dentro']::view-transition-new(root) { animation-name: m-chega; }
-html[data-rumo='fora']::view-transition-old(root) { animation-name: m-parte; } html[data-rumo='fora']::view-transition-new(root) { animation-name: m-regressa; }
+html[data-rumo='dentro']::view-transition-new(root) { animation-name: m-chega; }
+html[data-rumo='fora']::view-transition-new(root) { animation-name: m-regressa; }
 html[data-rumo='esquerda'] { --passo: -22px; }
 html[data-rumo='nada']::view-transition-group(*), html[data-rumo='nada']::view-transition-old(*), html[data-rumo='nada']::view-transition-new(*) { animation: none !important; }
-@keyframes m-recua { to { opacity: 0; transform: scale(.98); } } @keyframes m-chega { from { opacity: 0; transform: translateX(28px) scale(.985); } }
-@keyframes m-parte { to { opacity: 0; transform: translateX(28px); } } @keyframes m-regressa { from { opacity: 0; transform: scale(.98); } }
+@keyframes m-chega { from { opacity: 0; transform: translateX(28px) scale(.985); } }
+@keyframes m-regressa { from { opacity: 0; transform: scale(.98); } }
 ::view-transition-group(filme), ::view-transition-group(conversa) { animation-duration: 290ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); z-index: 2; }
 ::view-transition-old(filme), ::view-transition-new(filme), ::view-transition-old(conversa), ::view-transition-new(conversa) { width: 100%; height: 100%; object-fit: cover; object-position: top; overflow: clip; border-radius: 16px; }
 /* Tema: tudo junto numa só imagem, que se abre em círculo. */
@@ -87,6 +87,7 @@ html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-abas]::be
 /* Por baixo da barra o conteúdo esbate-se na folha: nada fica meio tapado, e o que se foca pára acima dela. */
 @media (max-width: 1000px) {
   [data-veu]::after { content: ''; position: absolute; z-index: -2; inset: -30px -50vw calc(-10px - env(safe-area-inset-bottom)); pointer-events: none; background: linear-gradient(transparent, light-dark(#fff, #131112) 34px); transform: translateY(calc(var(--c, 0) * 12px)); }
+  html[data-fundo='moldura'] [data-veu]::after { background: linear-gradient(transparent, var(--m) 34px); } html[data-fundo='meio'] [data-veu]::after { display: none; }
   html:has([data-abas]) { scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 }
 
@@ -104,16 +105,19 @@ html[data-folha] :is([data-barra], [data-compacta] > button)::after { content: '
 
 /* Transições entre páginas: a folha desliza, a moldura fica quieta. */
 ::view-transition { pointer-events: none; }
-::view-transition-old(root) { animation: sai 110ms ease-in both; }
-::view-transition-new(root) { animation: entra 240ms cubic-bezier(.2,.8,.2,1) 50ms both; }
+/* A página antiga fica inteira por baixo até a nova a tapar. Se saísse primeiro, via-se o branco do fundo e a moldura ficava cinzenta. */
+::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: entra 220ms cubic-bezier(.2,.8,.2,1) both; mix-blend-mode: normal; }
 /* Com nome fixo, o fundo da barra deixava de desfocar o que está por trás. */
 html:active-view-transition [data-abas] { view-transition-name: abas; }
-::view-transition-group(lado), ::view-transition-group(barra), ::view-transition-group(abas) { animation: none; z-index: 1; }
+::view-transition-group(lado), ::view-transition-group(abas) { animation: none; z-index: 1; } ::view-transition-group(barra) { animation-duration: 220ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); z-index: 1; }
 ::view-transition-old(lado), ::view-transition-old(barra), ::view-transition-old(abas) { display: none; }
 ::view-transition-new(lado), ::view-transition-new(barra), ::view-transition-new(abas) { animation: none; }
+/* Quando só existe numa das páginas (as conversas não a têm), esbate em vez de saltar. */
+::view-transition-old(barra):only-child, ::view-transition-old(abas):only-child { display: block; animation: sai 160ms ease-in both; } ::view-transition-new(barra):only-child, ::view-transition-new(abas):only-child { animation: vem 220ms cubic-bezier(.2,.8,.2,1) both; }
 html { --passo: 22px; }
 html[data-volta] { --passo: -22px; }
-@keyframes sai { to { opacity: 0; transform: translateX(calc(var(--passo) * -.5)); } }
+@keyframes sai { to { opacity: 0; } } @keyframes vem { from { opacity: 0; } }
 @keyframes entra { from { opacity: 0; transform: translateX(var(--passo)); } }
 
 /* As ações de uma mensagem só aparecem quando o rato está na linha dela. */

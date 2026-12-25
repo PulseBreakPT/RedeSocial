@@ -30,7 +30,7 @@ import { openKeepAway, until } from '../features/care-extras';
 import { Hooks, HooksEditor, Looking, openIntroduce, openLook, Tidy } from '../features/people-extras';
 import { halo } from '../features/story/Cover';
 import { pickFace } from '../features/FaceCrop';
-import { Cover, Page } from '../layout/Page';
+import { Cover, Opening, Page } from '../layout/Page';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Area, Avatar, Button, Card, Empty, Field, Go, GoButton, hideOnPhone, Icon, IconButton, PAPERS, Swatches } from '../ui/controls';
@@ -98,7 +98,7 @@ export default function Profile() {
   // Uma ligação para um destaque ou para uma história abre-o por cima do perfil. Se já não puder ser visto, diz-se.
   useEffect(() => { if (!known || !(shared || story)) return; setParams({}, { replace: true }); if (shared) openHighlight(shared); else openStoriesOf(known); }, [known, shared, story]);
   if (error) return <Page title={t('Perfil')}><Card><Empty icon={UserRoundX} title={t('Não encontrámos este perfil')} action={<GoButton to={`/pesquisa?q=${encodeURIComponent(handle)}&ver=pessoas`}>{t('Procurar “{q}”', { q: handle })}</GoButton>}>{t(error.message)}</Empty></Card></Page>;
-  if (!who) return <Page title={`@${handle}`}><PostSkeleton /></Page>;
+  if (!who) return <Opening title={`@${handle}`}><PostSkeleton /></Opening>;
   const look = (k?: string) => { setParams(k ? { como: k } : {}, { replace: true }); scrollTo({ top: 0 }); }, mine = who.id === me.id && !by, name = firstName(who.name), url = absolute(`/perfil/${who.handle}`), bond = (kind: In<'setLink'>['kind'], on: boolean, ok: string) => () => link.mutate({ who: who.id, kind, on }, { onSuccess: () => toast(ok) });
   const list = (what: In<'getLinks'>['what'], one: string, many: string, n: number) => <button type="button" onClick={() => show((close) => <Links who={who} what={what} title={t(many).replace(/^./, (k) => k.toUpperCase())} onClose={close} />)} {...stylex.props(s.countLink)}><span data-conta {...stylex.props(s.n)}>{count(n)}</span> {t(n === 1 ? one : many)}</button>;
   // O que só o dono vê não fica ao lado do que é público: abre-se pelo cadeado e só então ganha separador.

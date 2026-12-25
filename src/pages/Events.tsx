@@ -22,7 +22,7 @@ import { Columns, Failed } from '../features/PostList';
 import { openShareLink } from '../features/ShareDialog';
 import { openComposer } from '../layout/composer-state';
 import { clashes, running } from '../lib/sense';
-import { Cover, Page } from '../layout/Page';
+import { Cover, Opening, Page } from '../layout/Page';
 import { locale, t } from '../lib/i18n';
 import { ics } from '../lib/ics';
 import { absolute, clock, download, fold, fullDate, plural } from '../lib/util';
@@ -85,7 +85,7 @@ export default function Events() {
 const before = (e: EventView): [string, number][] => [[t('Uma hora antes'), e.at - 36e5], [t('Três horas antes'), e.at - 3 * 36e5], [t('Um dia antes'), e.at - 864e5], [t('Três dias antes'), e.at - 3 * 864e5], [t('Uma semana antes'), e.at - 7 * 864e5]];
 export function EventPage() {
   const id = useParams().id!, { data: e, error } = useGet('getEvent', { id }), invite = useDo('inviteToEvent', { ok: t('Os convites já seguiram.') }), cancel = useDo('cancelEvent', { also: ['posts'] }), navigate = useNavigate(), talk = useDo('eventChat', { also: ['events'], done: (c) => void navigate(`/mensagens/${c.id}`) }), saved = useMarks('evento'), bell = useMarks('lembraEvento'), chat = useOpenChat(), arrive = useDo('checkIn'), guest = useDo('setGuest', { ok: t('Feito.') });
-  if (error) return <Page title={t('Encontro')}><Failed error={error} /></Page>; if (!e) return <Page title={t('Encontro')}><RowsSkeleton /></Page>;
+  if (error) return <Page title={t('Encontro')}><Failed error={error} /></Page>; if (!e) return <Opening title={t('Encontro')} size={96} square><RowsSkeleton /></Opening>;
   const near = !e.cancelled && !e.days && Date.now() > e.at - 36e5 && Date.now() < e.end, host = e.host.friendship === 'eu', manage = (g: (typeof e.guests)[number]) => e.canEdit && g.person.id !== e.host.id && g.person.friendship !== 'eu' && !over(e) && <Menu label={t('Opções de {name}', { name: g.person.name })} size={18} items={[g.state === 'espera' && { label: t('Arranjar-lhe lugar já'), icon: Check, run: () => guest.mutate({ id, who: g.person.id, do: 'entrar' }) }, host && (g.state === 'vou' || g.state === 'talvez') && (e.co.some((k) => k.id === g.person.id) ? { label: t('Deixar de ajudar a organizar'), icon: UsersRound, run: () => guest.mutate({ id, who: g.person.id, do: 'tirarCo' }) } : { label: t('Pôr a ajudar a organizar'), note: t('Pode mudar o encontro e tratar da lista'), icon: UsersRound, run: () => guest.mutate({ id, who: g.person.id, do: 'coorganizar' }) }), { label: t('Tirar da lista'), icon: X, danger: true, run: async () => { if (await ask({ title: t('Tirar {name} da lista?', { name: g.person.name }), yes: t('Tirar'), danger: true })) guest.mutate({ id, who: g.person.id, do: 'retirar' }); } }]} />;
   const inside = e.host.friendship === 'eu' || ['vou', 'talvez', 'espera'].includes(e.mine), groups = [['vou', t('Vão')], ['espera', t('À espera de vaga')], ['talvez', t('Talvez')], ['convidado', t('Convidados')]] as const;
   return (
