@@ -2,6 +2,7 @@ import { infiniteQueryOptions, QueryCache, QueryClient, queryOptions, useInfinit
 import { useSyncExternalStore } from 'react';
 import { topicOf } from '../../core/topics';
 import type { Page, Post, Reaction, Topic } from '../../core/types';
+import { back } from '../lib/back';
 import { toast } from '../ui/toast';
 import { auth, rpc, type AuthIn, type AuthOut, type In, type OpName, type Out } from './backend';
 import type { AuthName } from '../../core/auth';
@@ -21,7 +22,9 @@ export const useGet = <K extends OpName>(op: K, ...input: Args<In<K>>) => useQue
 /** Só pede quando `on` é verdade: caixas de diálogo, separadores e campos ainda vazios. */
 export const useGetIf = <K extends OpName>(on: unknown, op: K, ...input: Args<In<K>>) => useQuery({ ...q(op, ...input), enabled: !!on });
 type Paged = 'getFeed' | 'getPosts' | 'getShorts' | 'getFound' | 'getOutside';
-export const pages = <K extends Paged>(op: K, input: Omit<In<K>, 'after'>) => infiniteQueryOptions({ queryKey: [...key(op, input), 'paginas'] as const, initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => rpc(op, ...[{ ...input, after: pageParam }] as unknown as Args<In<K>>) as Promise<Page<Post>>, getNextPageParam: (p: Page<Post>) => p.next });
+/** Depois de recarregar, o «Para ti» vem pela mesma ordem: o que se viu há pouco não muda de sítio. */
+const again = (op: string, i: object) => (op === 'getFeed' && (i as { scope?: string }).scope === 'paraTi' && back.to?.since ? `${back.to.since}~` : undefined);
+export const pages = <K extends Paged>(op: K, input: Omit<In<K>, 'after'>) => infiniteQueryOptions({ queryKey: [...key(op, input), 'paginas'] as const, initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => rpc(op, ...[{ ...input, after: pageParam ?? again(op, input) }] as unknown as Args<In<K>>) as Promise<Page<Post>>, getNextPageParam: (p: Page<Post>) => p.next });
 export const usePages = <K extends Paged>(op: K, input: Omit<In<K>, 'after'>) => useInfiniteQuery(pages(op, input));
 
 export const authQuery = queryOptions({ queryKey: ['auth'], queryFn: () => auth('state'), staleTime: 5 * 60_000 });

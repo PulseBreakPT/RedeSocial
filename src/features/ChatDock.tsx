@@ -13,8 +13,8 @@ import { Thread } from './Thread';
 
 const up = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(16px)' } });
 const s = stylex.create({
-  dock: { position: 'fixed', right: 24, bottom: 0, zIndex: 8, display: { default: 'flex', [bp.compact]: 'none' }, flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 16 },
-  box: { width: 350, height: 'min(500px, calc(100dvh - 90px))', borderRadius: '16px 16px 0 0', overflow: 'hidden', backgroundColor: c.paper, color: c.ink, boxShadow: c.float, animationName: up, animationDuration: '180ms', animationTimingFunction: ease.out },
+  dock: { position: 'fixed', right: 96, bottom: 0, zIndex: 8, display: { default: 'flex', [bp.compact]: 'none' }, flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 16 },
+  box: { width: 'min(350px, calc((100vw - 380px) / 2))', height: 'min(500px, calc(100dvh - 90px))', borderRadius: '16px 16px 0 0', overflow: 'hidden', backgroundColor: c.paper, color: c.ink, boxShadow: c.float, animationName: up, animationDuration: '180ms', animationTimingFunction: ease.out },
   head: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 58, paddingInline: '12px 6px', backgroundColor: c.deck, color: c.ink }, who: { flexGrow: 1, lineHeight: 1.3, paddingLeft: 4 },
   name: { display: 'block', fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, status: { display: 'block', fontSize: 12, color: c.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
 });

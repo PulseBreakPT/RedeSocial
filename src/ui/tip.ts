@@ -55,6 +55,7 @@ export function startTips() {
   document.addEventListener('pointerover', over, o); document.documentElement.addEventListener('pointerleave', leave);
   document.addEventListener('pointerdown', hide, o); document.addEventListener('click', tap, true); document.addEventListener('scroll', () => { if (on || soon) hide(); }, o);
   document.addEventListener('keydown', () => { if (on || soon) hide(); }, o); addEventListener('blur', hide); addEventListener('popstate', hide);
+  // Um painel que se fecha devolve o foco a meio de sair: espera-se que acabe.
   // Pelo teclado aparece logo que se chega ao botão; Esc, ou outra tecla, fecha-a.
-  document.addEventListener('focusin', (e) => { const el = find(e); if (el && el === e.target && el.matches(':focus-visible') && !matchMedia('(hover: none)').matches) open(el); }, o); document.addEventListener('focusout', hide, o);
+  document.addEventListener('focusin', (e) => { const el = find(e); if (el && el === e.target && el.matches(':focus-visible') && !matchMedia('(hover: none)').matches) setTimeout(() => { if (document.activeElement === el) open(el); }); }, o); document.addEventListener('focusout', hide, o);
 }

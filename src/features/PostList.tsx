@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Post } from '../../core/types';
 import type { In } from '../api/backend';
 import { queryClient, usePages } from '../api/queries';
+import { back } from '../lib/back';
 import { t } from '../lib/i18n';
 import { calm, plural } from '../lib/util';
 import { fresh } from '../layout/live';
@@ -21,8 +22,8 @@ const s = stylex.create({
   slot: { display: { default: 'block', ':empty': 'none' }, overflow: 'hidden', borderWidth: { default: 1, [bp.phone]: 0 }, borderStyle: 'solid', borderColor: c.edge, borderRadius: { default: 16, [bp.phone]: 0 }, marginInline: { default: 24, [bp.phone]: 0 }, marginBlock: { default: 8, [bp.phone]: 0 }, borderBottomWidth: { default: 1, [bp.phone]: 8 }, borderBottomColor: { default: c.edge, [bp.phone]: c.hover } },
   fresh: { position: 'sticky', zIndex: 6, top: 76, justifySelf: 'center', boxShadow: c.float, borderRadius: 99 },
 });
-/** A coluna do lado acompanha a leitura: se couber fica no topo, se for mais alta do que o ecrã pára no seu fim. */
-const follow = (el: HTMLElement | null) => { if (!el) return; const set = () => { el.style.top = `${Math.min(112, innerHeight - el.offsetHeight)}px`; }, eye = new ResizeObserver(set); eye.observe(el); addEventListener('resize', set); return () => { eye.disconnect(); removeEventListener('resize', set); }; };
+/** A coluna do lado acompanha a leitura, com folga em baixo para o botão das conversas. */
+const follow = (el: HTMLElement | null) => { if (!el) return; const set = () => { el.style.top = `${Math.min(112, innerHeight - el.offsetHeight - 88)}px`; }, eye = new ResizeObserver(set); eye.observe(el); addEventListener('resize', set); return () => { eye.disconnect(); removeEventListener('resize', set); }; };
 /** Um bloco no meio das publicações, com o mesmo cartão que elas. O que não tiver nada para mostrar não deixa espaço. */
 export const Slot = ({ children }: { children: ReactNode }) => <div {...stylex.props(s.slot)}>{children}</div>;
 /** Duas colunas em ecrã largo; só o feed nos outros. */
@@ -48,6 +49,8 @@ export function useMore(q: { hasNextPage: boolean; isFetchingNextPage: boolean; 
 const before = new Map<string, boolean>();
 const Endless = ({ q, empty, end, extra: more, draw, since }: { q: ReturnType<typeof usePages>; empty: ReactNode; end?: ReactNode; /** Pode depender do que já chegou, e de já ter chegado tudo. */ extra?: Between | ((list: Post[], done: boolean) => Between); draw?: Draw; since?: boolean }) => {
   const [seek, setSeek] = useState(false), top = useRef<HTMLParagraphElement>(null), posts = q.data?.pages.flatMap((p) => p.items), seen = new Set<string>(), list = posts?.filter((p) => { const k = p.id; return !(since !== undefined && p.status !== 'publicado') && !seen.has(k) && seen.add(k); }), mark = useMore(q, posts?.length);
+  // Depois de recarregar, pede as páginas que faltarem até à publicação onde se estava.
+  useEffect(() => { const id = back.to?.post; if (id && list && !list.some((p) => p.id === id) && q.hasNextPage && !q.isFetchingNextPage && list.length < 240) void q.fetchNextPage(); }, [posts?.length, q.hasNextPage, q.isFetchingNextPage]); // eslint-disable-line react-hooks/exhaustive-deps
   const mine = (el: HTMLParagraphElement | null) => { top.current = el; };
   let extra = typeof more === 'function' ? list && more(list, !q.hasNextPage) : more; for (const p of list ?? []) if (!before.has(p.id)) before.set(p.id, (p.repostOf ?? p).seen);
   const cut = since ? list?.findIndex((p) => before.get(p.id)) ?? -1 : -1; if (cut > 0) extra = { ...extra, [cut]: <>{extra?.[cut]}<p ref={mine} {...stylex.props(s.end)} style={{ paddingBlock: 20 }}><strong>{t('Daqui para baixo já viste')}</strong></p></> };

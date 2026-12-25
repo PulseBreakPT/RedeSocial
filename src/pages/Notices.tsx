@@ -1,51 +1,22 @@
 import { useView } from '../lib/view';
-import { AlarmClock, AtSign, Award, Bell, BellOff, Bookmark, Cake, ChartNoAxesColumn, CircleCheck, CalendarCheck, CalendarDays, CheckCheck, CirclePlus, Coffee, Columns2, Timer, HeartHandshake, Flower2, Music, PhoneCall, Hand, Heart, History, Images, ListChecks, Lock, LockOpen, Luggage, MessageCircle, PhoneMissed, Radio, Repeat2, ScrollText, Settings, ShieldCheck, Trash2, UserRoundCheck, UserRoundPlus, UsersRound, X, type LucideIcon } from 'lucide-react';
+import { AtSign, Bell, CheckCheck, ListChecks, Settings, X } from 'lucide-react';
 import { useState } from 'react';
-import { NOTICE_GROUP, NOTICE_MANY, NOTICE_TEXT } from '../../core/ctx';
-import type { Notice, NoticeGroup, NoticeKind } from '../../core/types';
-import { fire, useDo, useGet, useMe } from '../api/queries';
-import { Aside, FollowButton, FriendButton, useOpenChat, useWave } from '../features/people';
-import { openPlan } from '../features/gather';
+import { NOTICE_GROUP } from '../../core/ctx';
+import type { NoticeGroup } from '../../core/types';
+import { useDo, useGet } from '../api/queries';
+import { Aside } from '../features/people';
 import { Columns, Failed } from '../features/PostList';
 import { INK } from '../features/rows';
 import { Page, tight } from '../layout/Page';
 import { t } from '../lib/i18n';
-import { subject } from '../lib/spoken';
 import { ask } from '../ui/ask';
-import { openWhen } from '../features/marks';
 import { PickBar } from '../features/PickBar';
-import { ago, clip, fullDate, sameDay } from '../lib/util';
-import { Avatar, Button, Card, Empty, Go, GoButton, Heading, Icon, IconButton } from '../ui/controls';
-import { Chips, Menu, Pad, Sr } from '../ui/kit';
+import { sameDay } from '../lib/util';
+import { Button, Card, Empty, GoButton, Heading, IconButton } from '../ui/controls';
+import { Chips, Pad } from '../ui/kit';
 import { RowsSkeleton } from '../ui/Skeleton';
-import { toast } from '../ui/toast';
-import { store } from '../lib/store';
+import { ABOUT, gone, Item } from '../features/notice-rows';
 
-const ICONS: Record<NoticeKind, LucideIcon> = { capsula: LockOpen, capsulaCom: Lock, album: Images, albumFotos: Images, termos: ScrollText, juntou: CirclePlus, contagem: Timer, dueto: Columns2, somUsado: Music, chamadaMarcada: PhoneCall, confianca: HeartHandshake, memorial: Flower2, gosto: Heart, gostoComentario: Heart, historia: Heart, comentario: MessageCircle, resposta: MessageCircle, mencao: AtSign, marcado: AtSign, coautor: AtSign, republicou: Repeat2, citou: Repeat2, publicou: ScrollText, amizade: UserRoundPlus, aceite: UserRoundCheck, seguidor: UserRoundPlus, grupoConvite: UsersRound, grupoPedido: UsersRound, grupoAceite: UsersRound, grupoPublicou: UsersRound, grupoPendente: UsersRound, evento: CalendarDays, lembrete: CalendarDays, direto: Radio, chamada: PhoneMissed, moderacao: ShieldCheck, recurso: ShieldCheck, nota: ScrollText, tutela: ShieldCheck, memoria: History, resumo: ScrollText, nivel: Award, aniversario: Cake, parabens: Cake, aceno: Hand, vespera: CalendarDays, eventoMudou: CalendarDays, vaga: CalendarCheck, alinhou: CalendarCheck, podeNosDias: CalendarDays, terra: Luggage, escolhida: CircleCheck, sondagem: ChartNoAxesColumn, guardado: Bookmark, apresentou: UsersRound };
-const LOVE = new Set<NoticeKind>(['gosto', 'gostoComentario', 'historia']);
-/** A cor do selo diz de longe do que se trata: gostos, pessoas ou datas. O resto fica a grafite. */
-const TONE: Partial<Record<NoticeGroup, string>> = { amigos: 'gente', eventos: 'data', diretos: 'data' };
-/** Aqui o texto é de uma pessoa: fica na língua em que o escreveu. */
-const SAID = new Set<NoticeKind>(['amizade', 'comentario', 'resposta', 'mencao', 'parabens', 'memoria']);
-const OPEN: Partial<Record<NoticeKind, string>> = { apresentou: 'Ver o perfil', capsula: 'Abrir a cápsula', capsulaCom: 'Juntar a tua parte', album: 'Ver o álbum', evento: 'Ver convite', vespera: 'Ver o encontro', vaga: 'Ver o encontro', podeNosDias: 'Ver os dias', grupoConvite: 'Ver comunidade', grupoPedido: 'Ver pedido', grupoPendente: 'Rever', comentario: 'Responder', resposta: 'Responder', mencao: 'Responder', direto: 'Assistir', aniversario: 'Dar os parabéns', dueto: 'Ver o dueto', somUsado: 'Ver o vídeo', chamadaMarcada: 'Abrir a conversa', confianca: 'Ver o que é', memorial: 'Ver', termos: 'Ver o que mudou' };
-const ABOUT: Partial<Record<NoticeGroup, string>> = { interacoes: 'Gostos e comentários', mencoes: 'Menções', amigos: 'Amigos', grupos: 'Comunidades', eventos: 'Eventos', diretos: 'Diretos', mensagens: 'Mensagens e chamadas', sistema: 'Segurança e moderação' };
-/** O que se apagou há instantes: só desaparece de vez quando passa a hora de voltar atrás. */
-const gone = store<string[]>([]);
-function drop(id: string) { gone.set((l) => [...l, id]); const back = () => gone.set((l) => l.filter((k) => k !== id)), k = setTimeout(() => { fire('deleteNotice', { id }); setTimeout(back, 4000); }, 6000); toast(t('A notificação já saiu.'), { action: { label: t('Voltar atrás'), run: () => { clearTimeout(k); back(); } } }); }
-/** O gesto que cada aviso pede, sem sair da lista. */
-function Acts({ n }: { n: Notice }) {
-  const a = n.who[0], [back, setBack] = useState(false), chat = useOpenChat(), wave = useWave(), seen = () => { if (!n.read) fire('readNotices', { ids: [n.id] }); };
-  if (n.kind === 'amizade' && a) return a.friendship === 'recebido' ? <div onClick={seen} className="r-gestos"><FriendButton who={a} small /></div> : a.friendship === 'amigo' ? <div className="r-gestos"><Button small icon={MessageCircle} onClick={() => void chat(a.id)}>{t('Mensagem')}</Button></div> : null;
-  if (n.kind === 'aceno' && a?.friendship === 'amigo') return <div className="r-gestos">{n.text === 'Vai um café?' ? <Button small icon={Coffee} onClick={() => { seen(); openPlan({ who: [a], what: 'Café' }); }}>{t('Combinar')}</Button> : !back && <Button small icon={Hand} onClick={() => { seen(); wave(a, () => setBack(true)); }}>{t('Acenar de volta')}</Button>}<Button small icon={MessageCircle} onClick={() => { seen(); void chat(a.id); }}>{t('Mensagem')}</Button></div>;
-  if (n.kind === 'terra' && a?.friendship === 'amigo') return <div className="r-gestos"><Button small icon={Coffee} onClick={() => { seen(); openPlan({ who: [a] }); }}>{t('Combinar')}</Button></div>;
-  if (n.kind === 'aceite' && a?.friendship === 'amigo') return <div className="r-gestos"><Button small icon={MessageCircle} onClick={() => { seen(); void chat(a.id); }}>{t('Dizer olá')}</Button></div>;
-  if (n.kind === 'seguidor' && a && !a.following && a.friendship !== 'amigo') return <div onClick={seen} className="r-gestos"><FollowButton who={a} small /></div>;
-  return OPEN[n.kind] ? <div onClick={seen} className="r-gestos"><GoButton small to={n.href}>{t(OPEN[n.kind]!)}</GoButton></div> : null;
-}
-function Item({ n, pick }: { n: Notice; pick?: { on: boolean; flip: () => void } | undefined }) {
-  const me = useMe(), avisos = useDo('updateSettings', { also: ['me'] }), about = NOTICE_GROUP[n.kind], label = ABOUT[about], hush = (on: boolean) => avisos.mutate({ avisos: { ...me.settings.avisos, [about]: on } }), [a, b] = n.who, who = a && (n.more > 1 ? t('{a}, {b} e mais {n}', { a: a.name, b: b?.name ?? '', n: n.more - 1 }) : b ? t('{a} e {b}', { a: a.name, b: b.name }) : a.name);
-  return <li className={n.read ? 'r-aviso' : 'r-aviso r-novo'}><Go to={n.href} onClick={(e) => { if (pick) { e.preventDefault(); pick.flip(); return; } if (!n.read) fire('readNotices', { ids: [n.id] }); }}>{pick && <input type="checkbox" readOnly tabIndex={-1} aria-label={t('Escolher')} checked={pick.on} style={{ width: 22, height: 22, flexShrink: 0, alignSelf: 'center', pointerEvents: 'none' }} />}<span className="r-rosto">{a ? <><Avatar who={a} size={48} /><span className="r-selo" data-tom={LOVE.has(n.kind) ? 'gosto' : n.kind === 'aceno' ? 'gente' : TONE[about]}><Icon as={ICONS[n.kind]} size={13} filled={LOVE.has(n.kind)} /></span></> : <span className="r-so"><Icon as={ICONS[n.kind]} size={22} /></span>}</span><span>{who && <strong>{who} </strong>}{t((b && NOTICE_MANY[n.kind]) || NOTICE_TEXT[n.kind])}{n.name && <strong> {subject(n.name)}</strong>}{n.text && <span className="r-citado">{clip(SAID.has(n.kind) ? n.text : t(n.text), 200)}</span>}<span className="r-quando">{!n.read && <Sr>{t('Por ver')} · </Sr>}{ago(n.at)}</span></span></Go>{!pick && <><Acts n={n} /><span className="r-mais"><Menu label={t('Opções da notificação')} size={18} items={[n.read ? { label: t('Marcar como por ver'), icon: Bell, run: () => fire('readNotices', { ids: [n.id], un: true }) } : { label: t('Marcar como vista'), icon: CheckCheck, run: () => fire('readNotices', { ids: [n.id] }) }, !!label && about !== 'sistema' && me.settings.avisos[about] && { label: t('Não me avisar disto'), note: t(label), icon: BellOff, run: () => { hush(false); toast(t('Combinado, não te avisamos mais sobre: {what}.', { what: t(label).toLowerCase() }), { action: { label: t('Voltar atrás'), run: () => hush(true) } }); } }, { label: t('Mostrar mais tarde'), icon: AlarmClock, run: () => openWhen({ title: t('Mostrar outra vez…'), max: Date.now() + 30 * 864e5, pick: (at) => { if (at) { fire('snoozeNotice', { id: n.id, until: at }); toast(t('Combinado, volta a aparecer {when}.', { when: fullDate(at) })); } } }) }, { label: t('Apagar esta notificação'), icon: Trash2, danger: true, run: () => drop(n.id) }]} /></span></>}</li>;
-}
 type View = 'todas' | 'novas' | 'responder' | 'mencoes';
 export default function Notices() {
   const { data: all, error } = useGet('getNotices'), out = gone.use(), data = all?.filter((n) => !out.includes(n.id)), [view, setView] = useView<View>('ver', 'todas', ['todas', 'novas', 'responder', 'mencoes']), [chosen, setChosen] = useState<string[]>(), wipe = useDo('deleteNotices', { done: () => setChosen(undefined) }), [picked, setKind] = useView<NoticeGroup | ''>('sobre', ''), kinds = (Object.keys(ABOUT) as NoticeGroup[]).filter((k) => data?.some((n) => NOTICE_GROUP[n.kind] === k)), kind = kinds.includes(picked as NoticeGroup) ? picked : '', read = useDo('readNotices'), fresh = data?.filter((n) => !n.read) ?? [], list = (view === 'novas' && data ? fresh : view === 'responder' ? data?.filter((n) => n.open) : view === 'mencoes' ? data?.filter((n) => ['mencao', 'marcado', 'resposta', 'coautor'].includes(n.kind)) : data)?.filter((n) => !kind || view === 'mencoes' || NOTICE_GROUP[n.kind] === kind), now = Date.now(), week = now - 7 * 864e5, wait = list?.filter((n) => n.open) ?? [], rest = list?.filter((n) => !n.open) ?? [], today = rest.filter((n) => sameDay(n.at, now)), near = rest.filter((n) => !sameDay(n.at, now) && n.at > week), old = rest.filter((n) => !sameDay(n.at, now) && n.at <= week);

@@ -8,7 +8,7 @@ import { useAuth, useAuthDo, useGet, useGetIf, useMe, useOnline } from '../api/q
 import { BRAND } from '../brand';
 import { Mark } from '../ui/Mark';
 import { joined, ringing, wish } from '../features/call-state';
-import { useOpenChats } from '../features/dock-state';
+import { docks, useOpenChats } from '../features/dock-state';
 import { t } from '../lib/i18n';
 import { mini } from '../lib/mini';
 import { motor } from '../lib/motor';
@@ -39,6 +39,7 @@ const loadCalls = () => import('../features/Calls');
 const loadDrawer = () => import('./Drawer');
 const palette = () => void import('./Command').then((m) => m.openCommand(), () => find());
 const loadMini = () => import('../features/Mini');
+const loadTalk = () => import('../features/Talk');
 const loadRest = () => import('./Wellbeing');
 const loadLocked = () => import('../features/Legacy');
 
@@ -227,20 +228,10 @@ function Workspace() {
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
   const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
   const [, zone = '', deep] = pathname.split('/'), panel = zone === 'administracao', inner = deep && zone in INNER ? zone : '', films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
-  const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, true), drawer = useOnDemand(loadDrawer, true), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small);
+  const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, true), drawer = useOnDemand(loadDrawer, true), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small), talk = useOnDemand(loadTalk, !fixed && !panel && docks());
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]'), k = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); if (!location.pathname.includes('/administracao')) palette(); }
-      if (typing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
-      if (k === 'n') { e.preventDefault(); openComposer(); } if (k === '/') { e.preventDefault(); find(); } if (k === 'm') void navigate('/mensagens'); if (k === 'h') void navigate('/'); if (k === 'a') void navigate('/notificacoes'); if (k === '?') void import('../features/care-extras').then((m) => m.openShortcuts());
-      if (!e.repeat && 'jklcs'.includes(k) || k === 'enter') void import('../lib/keys').then((m) => m.press(k));
-    };
-    addEventListener('keydown', onKey);
-    return () => removeEventListener('keydown', onKey);
-  }, [navigate]);
+  useEffect(() => { let off: (() => void) | undefined, gone = false; void import('../lib/keys').then((m) => { if (!gone) off = m.listen({ go: (to) => void navigate(to), find, palette }); }, () => {}); return () => { gone = true; off?.(); }; }, [navigate]);
   useEffect(() => { if (saving()) return; const later = setTimeout(() => { void loadComposer().catch(() => {}); void loadDock().catch(() => {}); void import('./Quick').catch(() => {}); }, 2500); return () => clearTimeout(later); }, []);
   useEffect(() => { void import('../ui/life').then((m) => { if (!alive) { alive = true; m.startLife(); } }).catch(() => {}); }, []);
   const badge = count.messages + count.notices;
@@ -262,7 +253,7 @@ function Workspace() {
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
-              <Go to="/notificacoes" aria-label={t('Notificações ({n} por ver)', { n: count.notices })} data-dica={t('Notificações')} data-tecla="A" style={iconLink}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
+              <Go to="/notificacoes" aria-label={t('Notificações ({n} por ver)', { n: count.notices })} data-dica={t('Notificações')} data-tecla="A" style={iconLink} onClick={(e) => { if (!docks() || zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
               <Account onSignOut={signOut} />
             </div>
           </div>
@@ -278,7 +269,7 @@ function Workspace() {
         <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} />{count.requests > 0 && <span data-pulso {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{t('Menu')}</span></button>
       </nav>}
       {menu && drawer && <drawer.Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
-      {dock && <Guard><dock.ChatDock ids={chats} /></Guard>}
+      {talk && <Guard><talk.Talk count={count.messages} slim={!!dock} /></Guard>}{dock && <Guard><dock.ChatDock ids={chats} /></Guard>}
       {editor && composer && <Guard onFail={closeComposer}><editor.Composer {...composer} /></Guard>}
       {calls && <Guard><calls.Calls /></Guard>}{tiny && <Guard onFail={() => mini.set(null)}><tiny.Mini /></Guard>}
       {rest && <rest.Wellbeing />}<ModalHost />{asks && <asks.AskHost />}

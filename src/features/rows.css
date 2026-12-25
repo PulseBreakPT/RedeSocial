@@ -44,10 +44,12 @@
 .r-rosto { position: relative; flex: none; }
 .r-selo { position: absolute; right: -7px; bottom: -5px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--act); color: var(--on-act); box-shadow: 0 0 0 2.5px var(--wash); }
 .r-selo[data-tom='gosto'] { background: #d42a55; color: #fff; } .r-selo[data-tom='gente'] { background: #2a5bea; color: #fff; } .r-selo[data-tom='data'] { background: #127a44; color: #fff; }
+.r-reagiu { background: none; } .r-foto { flex: none; align-self: center; margin-left: auto; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
 .r-so { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--hover); color: var(--second); }
 .r-quando { display: block; color: var(--muted); font-size: 13px; }
 .r-novo .r-quando { color: var(--link); font-weight: 600; } .r-novo .r-quando::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--link); }
 .r-citado { display: block; width: fit-content; margin: 4px 0; padding: 7px 12px; border-radius: 6px 16px 16px; background: var(--hover); color: var(--ink); font-size: 14px; }
+.r-citado[data-meu] { padding: 0 0 0 10px; border-left: 2px solid var(--edge); border-radius: 0; background: none; color: var(--second); }
 .r-gestos { display: flex; flex-wrap: wrap; gap: 8px; margin-right: -44px; padding: 0 0 12px 72px; }
 .r-mais { position: absolute; top: 14px; right: 2px; }
 @media (min-width: 641px) { .r-gestos { margin-right: 0; padding: 8px 6px 8px 12px; } }
