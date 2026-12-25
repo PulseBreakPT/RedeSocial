@@ -16,7 +16,7 @@ export function useMedia(x: Ctx, m: Infer<typeof mediaShape>): T.MediaUse {
   return { ...edit, id: mid, kind: f.kind, name: f.name, size: f.size, ...(f.w && { w: f.w }), ...(f.h && { h: f.h }), ...(f.dur && { dur: f.dur }) } as T.MediaUse;
 }
 const mine = (x: Ctx, sid: string) => { const s = need(x.db.stories.get(sid), 'Esta história já não existe.'); if (s.author !== x.me) ban('Esta história não é tua.'); return s; };
-const seen = (x: Ctx, s: T.StoryRow) => { const s2 = need(x.db.stories.get(s.id)); if (!seesStory(x, s2)) ban('Esta história não está disponível.'); return s2; };
+const seen = (x: Ctx, s: T.StoryRow) => { const s2 = need(x.db.stories.get(s.id)); if (!seesStory(x, s2)) ban('Não encontrámos esta história.'); return s2; };
 
 const gif = obj({ lines: list(text(40, 1), 4, 1), tone: int(0, 5), style: one(...WORD_STYLES) }), place = num(-1, 2), EDIT = 15 * 6e4;
 const STORY = {
@@ -30,13 +30,13 @@ const STORY = {
 type NewStory = Infer<typeof STORY>;
 /** O que uma história tem de ter, seja nova ou editada. */
 function compose(x: Ctx, i: NewStory, old?: T.StoryRow): Pick<T.StoryRow, 'text' | 'tone' | 'stickers' | 'audience' | 'media' | 'music' | 'frame' | 'back' | 'ink' | 'once' | 'ai' | 'but' | 'secs'> {
-  if (!i.text && !i.media && !i.stickers.length && !i.ink?.length) throw new Fault('Escreve qualquer coisa, ou escolhe uma fotografia ou um vídeo.');
-  if ((i.ink ?? []).reduce((n, k) => n + k.p.length, 0) > 40_000) throw new Fault('O desenho já tem traços a mais.');
+  if (!i.text && !i.media && !i.stickers.length && !i.ink?.length) throw new Fault('A história ainda está vazia. Escreve qualquer coisa ou escolhe uma fotografia ou um vídeo.');
+  if ((i.ink ?? []).reduce((n, k) => n + k.p.length, 0) > 40_000) throw new Fault('O desenho já não leva mais traços. Apaga alguns e tenta outra vez.');
   if (i.stickers.filter((k) => k.kind === 'junta').length > 1) throw new Fault('Só cabe um «Junta o teu» em cada história.');
   const stickers = i.stickers.map(({ id: kid, media, chain, ...k }): T.Sticker => {
-    if ((k.kind === 'sondagem' || k.kind === 'quiz') && !k.options) throw new Fault('A sondagem precisa de duas opções.');
-    if (k.kind === 'quiz' && (k.right === undefined || k.right >= k.options!.length || new Set(k.options).size < k.options!.length)) throw new Fault('Diz qual é a resposta certa, com opções diferentes.');
-    if (k.kind === 'link' && !k.url) throw new Fault('Falta o endereço da ligação.'); if (k.kind === 'contagem' && !k.at) throw new Fault('Falta a data da contagem.'); if (k.kind === 'gif' && !k.gif) throw new Fault('Falta o GIF.'); if (k.kind === 'foto' && media?.kind !== 'foto') throw new Fault('Falta a fotografia.');
+    if ((k.kind === 'sondagem' || k.kind === 'quiz') && !k.options) throw new Fault('Dá pelo menos duas opções à sondagem.');
+    if (k.kind === 'quiz' && (k.right === undefined || k.right >= k.options!.length || new Set(k.options).size < k.options!.length)) throw new Fault('Diz-nos qual é a resposta certa e não repitas opções.');
+    if (k.kind === 'link' && !k.url) throw new Fault('Falta dizeres o endereço da ligação.'); if (k.kind === 'contagem' && !k.at) throw new Fault('Falta dizeres para que dia é a contagem.'); if (k.kind === 'gif' && !k.gif) throw new Fault('Falta escolheres o GIF.'); if (k.kind === 'foto' && media?.kind !== 'foto') throw new Fault('Falta escolheres a fotografia.');
     // Mudar as opções apaga os votos, porque já não respondem à mesma pergunta.
     const was = old?.stickers.find((o) => o.id === kid), same = was?.kind === k.kind && was.right === k.right && was.options?.join('\n') === k.options?.join('\n'), fresh = same ? kid! : newId('k');
     const root = k.kind === 'junta' ? (chain && (chain === was?.chain || x.db.stories.by('chain', chain).some((o) => seesStory(x, o))) ? chain : fresh) : undefined;
@@ -105,7 +105,7 @@ export const stories = {
     tell(x, s, new Set(old.stickers.flatMap((k) => (k.kind === 'mencao' ? [k.text.replace(/^@/, '').toLowerCase()] : mentions(k.text))).map((h) => x.db.users.by('handle', h)[0]?.id ?? ''))); changed(x, near(x), 'reels'); return { id: s.id };
   }),
   /** Quem vê pode mudar enquanto a história está no ar. */
-  setStoryAudience: write('reels', obj({ id, audience: STORY.audience }), (x, i) => { const s = mine(x, i.id); if (s.until <= x.now) ban('Esta história já saiu do ar.'); x.db.stories.patch(s.id, { audience: i.audience }); changed(x, near(x), 'reels'); }),
+  setStoryAudience: write('reels', obj({ id, audience: STORY.audience }), (x, i) => { const s = mine(x, i.id); if (s.until <= x.now) ban('Esta história já passou das 24 horas.'); x.db.stories.patch(s.id, { audience: i.audience }); changed(x, near(x), 'reels'); }),
   /** A ordem dos destaques no perfil: o primeiro da lista fica à frente. */
   orderHighlights: write('people', obj({ ids: list(id, 100, 1) }), (x, i) => { i.ids.forEach((k, n) => { const h = need(x.db.highlights.get(k)); if (h.user !== x.me) ban('Este destaque não é teu.'); x.db.highlights.patch(k, { at: x.now - n }); }); changed(x, [x.me], 'people'); }),
   deleteStory: write('reels', obj({ id }), (x, i) => {
@@ -120,14 +120,14 @@ export const stories = {
   }),
   answerSticker: write('reels', obj({ id, sticker: id, answer: text(200, 1) }), (x, i) => {
     const s = seen(x, { id: i.id } as T.StoryRow), st = need(s.stickers.find((k) => k.id === i.sticker)), k = `${s.id}:${x.me}`;
-    if (s.author === x.me) ban('Não podes responder à tua história.'); if ((st.kind === 'sondagem' || st.kind === 'quiz') && !st.options?.includes(i.answer)) ban('Essa opção não existe.');
-    if (st.kind === 'escala' && !/^(100|\d{1,2})$/.test(i.answer)) ban('Escolhe um valor de 0 a 100.'); if (st.kind === 'contagem' && !['sim', 'nao'].includes(i.answer)) ban('Resposta inválida.'); if (!['sondagem', 'quiz', 'pergunta', 'escala', 'contagem'].includes(st.kind)) ban('Este autocolante não tem resposta.');
+    if (s.author === x.me) ban('Esta é a tua história. Deixa os outros responder.'); if ((st.kind === 'sondagem' || st.kind === 'quiz') && !st.options?.includes(i.answer)) ban('Essa opção não existe.');
+    if (st.kind === 'escala' && !/^(100|\d{1,2})$/.test(i.answer)) ban('Escolhe um valor de 0 a 100.'); if (st.kind === 'contagem' && !['sim', 'nao'].includes(i.answer)) ban('Não percebemos essa resposta. Tenta outra vez.'); if (!['sondagem', 'quiz', 'pergunta', 'escala', 'contagem'].includes(st.kind)) ban('Este autocolante não tem resposta.');
     if (st.kind === 'quiz' && x.db.storyViews.get(k)?.answers[st.id] !== undefined) ban('Já respondeste a esta pergunta.');
     const v = x.db.storyViews.get(k) ?? { id: k, story: s.id, user: x.me, at: x.now, answers: {} }; x.db.storyViews.put({ ...v, answers: { ...v.answers, [st.id]: i.answer } }); changed(x, [s.author, x.me], 'reels'); return storyView(x, s).stickers.find((o) => o.id === st.id)!;
   }),
   getStoryViews: read('reels', obj({ id }), (x, i) => { const s = mine(x, i.id); return x.db.storyViews.by('story', s.id).sort((a, b) => b.at - a.at).map((v) => ({ person: person(x, v.user), at: v.at, reaction: v.reaction, answers: s.stickers.filter((k) => v.answers[k.id] !== undefined && v.answers[k.id] !== 'nao').map((k) => ({ q: k.text, a: k.kind === 'escala' ? `${v.answers[k.id]}%` : k.kind === 'contagem' ? 'quer ser lembrado' : v.answers[k.id]!, kind: k.kind })) })); }),
   getStoryArchive: read('reels', none, (x) => x.db.stories.by('author', x.me).sort((a, b) => b.at - a.at).slice(0, 300).map((s) => storyView(x, s))),
-  getHighlight: read('people', obj({ id }), (x, i) => { const h = need(x.db.highlights.get(i.id)), s0 = x.db.stories.get(h.stories[0]); if (h.user !== x.me && s0 && !seesStory(x, s0)) ban('Este destaque não está disponível.'); return { id: h.id, name: h.name, author: person(x, h.user), ...(h.cover && { cover: h.cover }), stories: h.stories.map((k) => x.db.stories.get(k)).filter((s): s is T.StoryRow => !!s && !s.removed && seesStory(x, s)).map((s) => storyView(x, s)) }; }),
+  getHighlight: read('people', obj({ id }), (x, i) => { const h = need(x.db.highlights.get(i.id)), s0 = x.db.stories.get(h.stories[0]); if (h.user !== x.me && s0 && !seesStory(x, s0)) ban('Não encontrámos este destaque.'); return { id: h.id, name: h.name, author: person(x, h.user), ...(h.cover && { cover: h.cover }), stories: h.stories.map((k) => x.db.stories.get(k)).filter((s): s is T.StoryRow => !!s && !s.removed && seesStory(x, s)).map((s) => storyView(x, s)) }; }),
   saveHighlight: write('people', obj({ id: opt(id), name: text(30, 1), stories: list(id, 100, 1), cover: opt(id) }), (x, i) => { i.stories.forEach((k) => mine(x, k)); const old = x.db.highlights.get(i.id); if (old && old.user !== x.me) ban('Este destaque não é teu.'); x.db.highlights.put({ id: old?.id ?? newId('h'), user: x.me, name: i.name, stories: i.stories, at: old?.at ?? x.now, ...(i.cover && i.stories.includes(i.cover) && { cover: i.cover }) }); changed(x, [x.me], 'people'); }),
   deleteHighlight: write('people', obj({ id }), (x, i) => { if (x.db.highlights.get(i.id)?.user === x.me) x.db.highlights.del(i.id); changed(x, [x.me], 'people'); }),
 };

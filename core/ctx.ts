@@ -68,8 +68,8 @@ export const active = (x: Ctx, u: T.UserRow | undefined): u is T.UserRow => !!u 
 /** A pessoa existe, está ativa e não há bloqueio entre nós. */
 export const user = (x: Ctx, idOrHandle: string): T.UserRow => {
   const u = x.db.users.get(idOrHandle) ?? x.db.users.by('handle', idOrHandle.toLowerCase())[0];
-  if (u && !active(x, u) && (u as T.UserRow).id !== x.me && !isStaff(x)) throw new Fault('Este perfil não existe ou não está disponível.', 'nada');
-  if (!u || (has(x, 'bloqueia', u.id, x.me) && !isStaff(x))) throw new Fault('Este perfil não existe ou não está disponível.', 'nada');
+  if (u && !active(x, u) && (u as T.UserRow).id !== x.me && !isStaff(x)) throw new Fault('Não encontrámos este perfil.', 'nada');
+  if (!u || (has(x, 'bloqueia', u.id, x.me) && !isStaff(x))) throw new Fault('Não encontrámos este perfil.', 'nada');
   return u;
 };
 /** Uma informação do perfil que a pessoa pode ter reservado para os amigos, ou só para si. */
@@ -110,7 +110,7 @@ export function seesPost(x: Ctx, p: T.PostRow): boolean {
   if (p.audience === 'amigos') return friends(x, p.author, x.me);
   return p.audience === 'publico' && (!a.settings.privado || friends(x, p.author, x.me));
 }
-export const postRow = (x: Ctx, id: string) => { const p = x.db.posts.get(id); if (!p || !seesPost(x, p)) throw new Fault('Esta publicação já não está disponível.', 'nada'); return p; };
+export const postRow = (x: Ctx, id: string) => { const p = x.db.posts.get(id); if (!p || !seesPost(x, p)) throw new Fault('Esta publicação já não está cá.', 'nada'); return p; };
 /** Até aos 16 anos, o que está marcado como sensível não é sugerido nem encontrado, a não ser que venha de um amigo. */
 export const tooSoon = (x: Ctx, p: T.PostRow) => { const me = !!p.sensitive && p.author !== x.me && x.db.users.get(x.me); return !!me && minor(x, me) && !friends(x, x.me, p.author); };
 /** Palavras que a pessoa pediu para não ver. */
@@ -124,14 +124,14 @@ export const NOTICE_GROUP: Record<T.NoticeKind, T.NoticeGroup> = {
 };
 export const NOTICE_TEXT: Record<T.NoticeKind, string> = {
   gosto: 'reagiu à tua publicação', comentario: 'comentou a tua publicação', resposta: 'respondeu ao teu comentário', gostoComentario: 'gostou do teu comentário', mencao: 'mencionou-te', marcado: 'marcou-te numa publicação', republicou: 'republicou o que escreveste', citou: 'citou a tua publicação', escolhida: 'escolheu a tua resposta', sondagem: 'A sondagem terminou:', guardado: 'Pediste para te lembrar disto',
-  coautor: 'convidou-te para coautoria', amizade: 'enviou-te um pedido de amizade', apresentou: 'quer apresentar-te a', aceite: 'aceitou o teu pedido de amizade', seguidor: 'começou a seguir-te', publicou: 'publicou', memoria: 'Tens uma memória neste dia', grupoConvite: 'convidou-te para uma comunidade', grupoPedido: 'quer entrar na comunidade', grupoAceite: 'Já fazes parte da comunidade',
-  grupoPublicou: 'publicou no grupo', grupoPendente: 'tem uma publicação à espera de aprovação', nivel: 'Subiste de nível', evento: 'convidou-te para um encontro', juntou: 'juntou uma história a', contagem: 'Chegou a hora:', lembrete: 'Está quase a começar', vespera: 'É amanhã:', eventoMudou: 'tem novidades sobre', vaga: 'Abriu um lugar para ti em', alinhou: 'vai ao teu encontro', podeNosDias: 'disse em que dias pode ir a', terra: 'vai estar em', historia: 'reagiu à tua história', direto: 'está em direto', chamada: 'tentou ligar-te',
-  moderacao: 'Há uma decisão da moderação', recurso: 'O teu recurso foi analisado', nota: 'A comunidade juntou contexto à tua publicação', tutela: 'Há novidades na supervisão da conta', resumo: 'O teu resumo do dia', aniversario: 'faz anos hoje', parabens: 'deu-te os parabéns', aceno: 'acenou-te',
+  coautor: 'convidou-te para coautoria', amizade: 'enviou-te um pedido de amizade', apresentou: 'quer apresentar-te a', aceite: 'aceitou o teu pedido de amizade', seguidor: 'começou a seguir-te', publicou: 'publicou', memoria: 'Há uma recordação tua neste dia', grupoConvite: 'convidou-te para uma comunidade', grupoPedido: 'quer entrar na comunidade', grupoAceite: 'Já fazes parte da comunidade',
+  grupoPublicou: 'publicou na comunidade', grupoPendente: 'tem uma publicação à espera de aprovação', nivel: 'Já tens mais confiança por cá', evento: 'convidou-te para um encontro', juntou: 'juntou uma história a', contagem: 'Chegou a hora:', lembrete: 'Está quase a começar', vespera: 'É amanhã:', eventoMudou: 'tem novidades sobre', vaga: 'Abriu um lugar para ti em', alinhou: 'vai ao teu encontro', podeNosDias: 'disse em que dias pode ir a', terra: 'vai estar em', historia: 'reagiu à tua história', direto: 'está em direto', chamada: 'tentou ligar-te',
+  moderacao: 'Há uma decisão da moderação', recurso: 'Já respondemos ao teu recurso', nota: 'A comunidade juntou contexto à tua publicação', tutela: 'Há novidades na supervisão da conta', resumo: 'O teu resumo do dia', aniversario: 'faz anos hoje', parabens: 'deu-te os parabéns', aceno: 'acenou-te',
   dueto: 'fez um dueto com o teu vídeo', somUsado: 'usou o som do teu vídeo', chamadaMarcada: 'A chamada marcada está quase a começar', confianca: 'escolheu-te como contacto de confiança', memorial: 'Há novidades sobre uma conta em memória', capsula: 'Já podes abrir a cápsula do tempo', capsulaCom: 'guardou uma cápsula do tempo contigo:', album: 'partilhou um álbum contigo:', albumFotos: 'juntou fotografias a', termos: 'Mudámos os Termos ou a Política de privacidade',
 };
 /** O mesmo, quando foi mais do que uma pessoa. */
 export const NOTICE_MANY: Partial<Record<T.NoticeKind, string>> = {
-  gosto: 'reagiram à tua publicação', comentario: 'comentaram a tua publicação', resposta: 'responderam ao teu comentário', gostoComentario: 'gostaram do teu comentário', mencao: 'mencionaram-te', marcado: 'marcaram-te numa publicação', republicou: 'republicaram o que escreveste', citou: 'citaram a tua publicação', historia: 'reagiram à tua história', seguidor: 'começaram a seguir-te', albumFotos: 'juntaram fotografias a', amizade: 'enviaram-te um pedido de amizade', aceite: 'aceitaram o teu pedido de amizade', parabens: 'deram-te os parabéns', grupoPedido: 'querem entrar na comunidade', grupoPublicou: 'publicaram no grupo', publicou: 'publicaram', dueto: 'fizeram um dueto com o teu vídeo', somUsado: 'usaram o som do teu vídeo', juntou: 'juntaram uma história a', aceno: 'acenaram-te', evento: 'convidaram-te para um encontro', grupoConvite: 'convidaram-te para uma comunidade',
+  gosto: 'reagiram à tua publicação', comentario: 'comentaram a tua publicação', resposta: 'responderam ao teu comentário', gostoComentario: 'gostaram do teu comentário', mencao: 'mencionaram-te', marcado: 'marcaram-te numa publicação', republicou: 'republicaram o que escreveste', citou: 'citaram a tua publicação', historia: 'reagiram à tua história', seguidor: 'começaram a seguir-te', albumFotos: 'juntaram fotografias a', amizade: 'enviaram-te um pedido de amizade', aceite: 'aceitaram o teu pedido de amizade', parabens: 'deram-te os parabéns', grupoPedido: 'querem entrar na comunidade', grupoPublicou: 'publicaram na comunidade', publicou: 'publicaram', dueto: 'fizeram um dueto com o teu vídeo', somUsado: 'usaram o som do teu vídeo', juntou: 'juntaram uma história a', aceno: 'acenaram-te', evento: 'convidaram-te para um encontro', grupoConvite: 'convidaram-te para uma comunidade',
 };
 export const quiet = (x: Ctx, s: T.Settings) => { if ((s.sossego ?? 0) > x.now) return true; if (!s.silencio) return false; const h = new Date(x.now).getHours(), { de, ate } = s.silencio; return de <= ate ? h >= de && h < ate : h >= de || h < ate; };
 

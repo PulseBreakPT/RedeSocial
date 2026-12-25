@@ -113,7 +113,7 @@ describe('diretos', () => {
 describe('histórias e vídeos', () => {
   it('muda quem vê uma história no ar, e só quem a publicou', async () => {
     const w = world(); await w.befriend('ana', 'rui'); await w.as('ana', 'addStory', { text: 'Olá', tone: 0, stickers: [], audience: 'publico', secs: 8 }); const s = w.db.stories.all()[0]!, seen = async (h: string) => (await w.as(h, 'getReels', undefined as never)).flatMap((r) => r.stories.map((k) => k.id)); expect(s.secs).toBe(8); expect(await seen('rui')).toContain(s.id);
-    await expect(w.as('rui', 'setStoryAudience', { id: s.id, audience: 'publico' })).rejects.toThrow(); await w.as('ana', 'setStoryAudience', { id: s.id, audience: 'proximos' }); expect(await seen('rui')).not.toContain(s.id); w.pass(25 * H); await expect(w.as('ana', 'setStoryAudience', { id: s.id, audience: 'publico' })).rejects.toThrow('saiu do ar');
+    await expect(w.as('rui', 'setStoryAudience', { id: s.id, audience: 'publico' })).rejects.toThrow(); await w.as('ana', 'setStoryAudience', { id: s.id, audience: 'proximos' }); expect(await seen('rui')).not.toContain(s.id); w.pass(25 * H); await expect(w.as('ana', 'setStoryAudience', { id: s.id, audience: 'publico' })).rejects.toThrow('passou das 24 horas');
   });
   it('ordena os destaques pela ordem pedida, e só os próprios', async () => {
     const w = world(); await w.as('ana', 'addStory', { text: 'Olá', tone: 0, stickers: [], audience: 'publico' }); const s = w.db.stories.all()[0]!; for (const name of ['Um', 'Dois']) { w.pass(1000); await w.as('ana', 'saveHighlight', { name, stories: [s.id] }); }

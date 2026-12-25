@@ -14,7 +14,7 @@ function Question({ a }: { a: Pending }) {
   return (
     <Dialog title={a.title} onClose={() => end(false)} foot={<><Button onClick={() => end(false)}>{a.no ?? t('Cancelar')}</Button>{a.danger && !a.field ? <HoldButton onDone={() => end('sim')}>{a.yes ?? t('Confirmar')}</HoldButton> : <Button type="submit" form={form} variant={a.danger ? 'danger' : 'primary'}>{a.yes ?? t('Confirmar')}</Button>}</>}>
       <form id={form} onSubmit={(e) => { e.preventDefault(); end(a.field ? value.trim() : 'sim'); }}><Stack>
-        {a.text && <Text>{a.text}</Text>}{a.danger && !a.field && !still() && <Text kind="muted">{t('Mantém o botão premido para confirmares.')}</Text>}
+        {a.text && <Text>{a.text}</Text>}{a.danger && !a.field && !still() && <Text kind="muted">{t('Fica a carregar no botão para confirmares.')}</Text>}
         {input && (a.field!.long ? <Area {...input} onChange={(e) => setValue(e.target.value)} /> : <Field {...input} type={a.field!.type ?? 'text'} onChange={(e) => setValue(e.target.value)} />)}
       </Stack></form>
     </Dialog>

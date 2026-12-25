@@ -60,7 +60,7 @@ const STORIES = (now: number): [string, number, number, string | undefined, Laye
   ['duarte', 120, 5, undefined, [say('Turno acabado, serra à vista', { y: 0.3, font: 6, size: 2.3 }), { kind: 'junta', text: 'A vista da tua janela', chain: 'corrente-janela', x: 0.5, y: 0.6, size: 1 }, { kind: 'local', text: 'Monsanto', x: 0.32, y: 0.82, size: 0.9, turn: -5 }]],
   ['yara', 130, 2, undefined, [say('Regra do dia: não mexer em nada à sexta à tarde.', { font: 5, size: 1.7, back: 1, color: '#1f1b1c', align: 'esquerda' })]],
   ['tomas', 150, 3, undefined, [say('Telhados, um gato e a roupa da vizinha', { y: 0.34, font: 2, size: 2 }), { kind: 'junta', text: 'A vista da tua janela', chain: 'corrente-janela', x: 0.5, y: 0.64, size: 1, skin: 1 }]],
-  ['leonor', 200, 5, 'manha', [say('Fornada das seis: centeio com nozes', { y: 0.31, font: 2, size: 2.1 }), { kind: 'escala', text: 'Quanta fome tens?', emoji: '🍞', x: 0.5, y: 0.6, size: 1 }]],
+  ['leonor', 200, 5, 'manha', [say('Fornada das seis: centeio com nozes', { y: 0.31, font: 2, size: 2.1 }), { kind: 'escala', text: 'A fome já aperta?', emoji: '🍞', x: 0.5, y: 0.6, size: 1 }]],
   ['sofia', 320, 3, undefined, [say('Comboio atrasado, livro adiantado.', { y: 0.3, size: 1.9 }), { kind: 'pergunta', text: 'O que andas a ler?', x: 0.5, y: 0.58, size: 1 }]],
   ['kilu', 410, 1, undefined, [say('Quem falta paga as laranjas', { y: 0.3, font: 7, size: 2.2, turn: -3 }), { kind: 'contagem', text: 'Próximo treino', at: now + 2 * DAY, x: 0.5, y: 0.58, size: 1 }]],
 ];

@@ -69,7 +69,7 @@ export function reactTo(p: Post, kind?: Reaction) {
   patch(p.id, (o) => { const counts = { ...o.counts }; if (o.mine) counts[o.mine] = Math.max(0, (counts[o.mine] ?? 1) - 1); if (kind) counts[kind] = (counts[kind] ?? 0) + 1; return { mine: kind, counts, likes: o.likes === null ? null : o.likes + Number(!!kind) - Number(!!o.mine) }; });
   fire('react', { id: p.id, ...(kind && { kind }) });
 }
-export function keepPost(p: Post, on: boolean, box?: string) { patch(p.id, () => ({ saved: on })); fire('save', { id: p.id, on, ...(box && { box }) }); if (!box) toast(on ? 'Guardado.' : 'Retirado dos guardados.', on ? { to: '/guardados' } : {}); }
+export function keepPost(p: Post, on: boolean, box?: string) { patch(p.id, () => ({ saved: on })); fire('save', { id: p.id, on, ...(box && { box }) }); if (!box) toast(on ? 'Guardado.' : 'Já não está nos guardados.', on ? { to: '/guardados' } : {}); }
 
 // ---------- acontecimentos em direto ----------
 let online = true; const ears = new Set<() => void>();

@@ -20,7 +20,7 @@ const join = (text: string, chain?: string) => ({ kind: 'junta' as const, text, 
 describe('histórias', () => {
   it('esconde-se uma história, ou todas, de uma pessoa, e só quem a fez o sabe', async () => {
     const w = world(); await w.befriend('ana', 'rui'); await w.befriend('ana', 'eva'); const id = await w.story('ana', { but: ['rui', 'ana', 'ninguem'] });
-    expect(await w.as('rui', 'getReels', {})).toEqual([]); await expect(w.as('rui', 'viewStory', { id })).rejects.toThrow(/disponível/);
+    expect(await w.as('rui', 'getReels', {})).toEqual([]); await expect(w.as('rui', 'viewStory', { id })).rejects.toThrow(/Não encontrámos/);
     const [seen] = await w.as('eva', 'getReels', {}); expect(seen!.stories[0]!.but).toBeUndefined(); expect((await w.as('ana', 'getReels', {}))[0]!.stories[0]!.but!.map((p) => p.id)).toEqual(['rui']);
     await w.as('ana', 'setLink', { who: 'eva', kind: 'oculta', on: true }); expect(await w.as('eva', 'getReels', {})).toEqual([]); expect((await w.as('ana', 'getBlocked', { kind: 'oculta' })).map((p) => p.id)).toEqual(['eva']);
     await w.as('ana', 'setLink', { who: 'eva', kind: 'oculta', on: false }); expect(await w.as('eva', 'getReels', {})).toHaveLength(1);

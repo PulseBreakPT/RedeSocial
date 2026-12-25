@@ -52,7 +52,7 @@ export const activity = {
 
   /** O que não quero que me lembrem: uma pessoa, uma publicação ou um encontro. Nada se apaga, só deixa de aparecer aqui. */
   hideMemory: write('posts', obj({ id, on: bool }), (x, i) => {
-    const me = need(x.db.users.get(x.me)), now = (me.settings.semMemorias ?? []).filter((k) => k !== i.id); if (i.on && now.length >= 500) throw new Fault('Já tens 500 coisas fora das memórias.', 'limite');
+    const me = need(x.db.users.get(x.me)), now = (me.settings.semMemorias ?? []).filter((k) => k !== i.id); if (i.on && now.length >= 500) throw new Fault('Já tens 500 coisas fora das memórias. Volta a lembrar alguma primeiro.', 'limite');
     x.db.users.patch(x.me, { settings: { ...me.settings, semMemorias: i.on ? [...now, i.id] : now } }); changed(x, [x.me], 'posts', 'me');
   }),
   /** Tudo o que se viveu, ano a ano: publicações, encontros e amizades. Dá para ver só o que se viveu com uma pessoa. */
@@ -84,5 +84,5 @@ export const activity = {
   }),
 
   getTag: read('posts', obj({ tag: text(40, 1) }), (x, i) => { const tag = fold(i.tag), all = x.db.posts.all().filter((p) => p.audience === 'publico' && hashtags(p.text).includes(tag) && listed(x, p)); return { tag, following: !!x.db.users.get(x.me)?.tags?.includes(tag), posts: all.length, people: new Set(all.map((p) => p.author)).size, friends: friendIds(x, x.me).filter((f) => all.some((p) => p.author === f)).slice(0, 5).map((f) => person(x, f)), /** Publicações por semana, das mais antigas para esta. */ weeks: Array.from({ length: 8 }, (_, k) => all.filter((p) => { const ago = Math.floor((x.now - p.at) / (7 * DAY)); return ago === 7 - k; }).length), /** Etiquetas que costumam vir com esta. */ near: [...all.reduce((m, p) => { for (const h of new Set(hashtags(p.text))) if (h !== tag) m.set(h, (m.get(h) ?? 0) + 1); return m; }, new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([h]) => h) }; }),
-  followTag: write('posts', obj({ tag: text(40, 2), on: bool }), (x, i) => { const tag = fold(i.tag).replace(/^#/, ''), me = need(x.db.users.get(x.me)), tags = (me.tags ?? []).filter((t) => t !== tag); if (!/^[\p{L}\p{N}_]{2,40}$/u.test(tag)) throw new Fault('Essa etiqueta não é válida.'); if (i.on && tags.length >= 60) throw new Fault('Podes seguir até sessenta etiquetas.', 'limite'); x.db.users.patch(x.me, { tags: i.on ? [tag, ...tags] : tags }); changed(x, [x.me], 'posts', 'me'); }),
+  followTag: write('posts', obj({ tag: text(40, 2), on: bool }), (x, i) => { const tag = fold(i.tag).replace(/^#/, ''), me = need(x.db.users.get(x.me)), tags = (me.tags ?? []).filter((t) => t !== tag); if (!/^[\p{L}\p{N}_]{2,40}$/u.test(tag)) throw new Fault('Essa etiqueta não serve. Usa só letras e números.'); if (i.on && tags.length >= 60) throw new Fault('Já segues sessenta etiquetas. Deixa alguma para seguires esta.', 'limite'); x.db.users.patch(x.me, { tags: i.on ? [tag, ...tags] : tags }); changed(x, [x.me], 'posts', 'me'); }),
 };

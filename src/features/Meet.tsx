@@ -25,7 +25,7 @@ const s = stylex.create({
 export function Days({ e }: { e: Meeting }) {
   const vote = useDo('voteDays', { also: ['posts'] }), choose = useDo('pickDay', { also: ['posts'], ok: t('Dia escolhido. Avisámos toda a gente.') }), days = e.days; if (!days || e.cancelled) return null;
   const mine = days.filter((d) => d.mine).map((d) => d.id);
-  return <Card label={t('Escolher o dia')}><Pad><Stack gap={6}><Heading>{t('Em que dias podes?')}</Heading><Text kind="muted">{e.canEdit ? t('Quando te parecer, fecha o dia. Quem podia fica logo na lista.') : t('Escolhe todos os que te dão jeito. {name} fecha o dia.', { name: firstName(e.host.name) })}</Text>
+  return <Card label={t('Escolher o dia')}><Pad><Stack gap={6}><Heading>{t('Em que dias podes?')}</Heading><Text kind="muted">{e.canEdit ? t('Quando te parecer bem, fecha o dia. Quem podia fica logo na lista.') : t('Escolhe todos os que te dão jeito. Depois, {name} fecha o dia.', { name: firstName(e.host.name) })}</Text>
     {days.map((d) => <Line key={d.id} between gap={12}><CheckRow checked={d.mine} onChange={(on) => vote.mutate({ id: e.id, days: on ? [...mine, d.id] : mine.filter((k) => k !== d.id) })} label={<Stack gap={2}><strong>{fullDate(d.at)}</strong>{d.n > 0 ? <With who={d.who} of={d.n} say={d.n === 1 ? t('pode') : t('podem')} /> : <Text as="span" kind="small">{t('Ainda ninguém')}</Text>}</Stack>} />
       {e.canEdit && d.at > Date.now() ? <Button small variant={d.best ? 'primary' : 'secondary'} onClick={async () => { if (await ask({ title: t('Fica para {when}?', { when: fullDate(d.at) }), text: t('Avisamos toda a gente.'), yes: t('Marcar') })) choose.mutate({ id: e.id, day: d.id }); }}>{t('Marcar')}</Button> : d.best && <Tag blue>{t('O melhor')}</Tag>}</Line>)}
   </Stack></Pad></Card>;
@@ -41,9 +41,9 @@ export function Bring({ e, inside }: { e: Meeting; inside: boolean }) {
 }
 /** O álbum de quem lá esteve. Abre à hora marcada e só quem foi o vê. */
 export function Album({ e }: { e: Meeting }) {
-  const save = useDo('addEventPhotos', { ok: t('Já lá estão, no álbum.') }), drop = useDo('dropEventPhoto'), [busy, setBusy] = useState(false); if (!e.album && !e.photos.length) return null;
+  const save = useDo('addEventPhotos', { ok: t('Já lá estão no álbum.') }), drop = useDo('dropEventPhoto'), [busy, setBusy] = useState(false); if (!e.album && !e.photos.length) return null;
   const up = async () => { const files = (await pick('image/*,video/*', true)).slice(0, 10); if (!files.length) return; setBusy(true); try { const media: MediaUse[] = []; for (const f of files) media.push(use(await send(f))); save.mutate({ id: e.id, media }); } catch (k) { toast((k as Error).message); } setBusy(false); };
-  return <Card label={t('Álbum')}><Pad><Heading action={e.album && <Button small icon={ImagePlus} disabled={busy || save.isPending} onClick={() => void up()}>{busy ? t('A mandar…') : t('Juntar fotografias')}</Button>}>{t('Álbum')}</Heading><Text kind="muted">{e.photos.length ? t('Só quem foi é que o vê.') : t('Junta as tuas fotografias. Só quem foi é que as vê.')}</Text></Pad>
+  return <Card label={t('Álbum')}><Pad><Heading action={e.album && <Button small icon={ImagePlus} disabled={busy || save.isPending} onClick={() => void up()}>{busy ? t('A enviar…') : t('Juntar fotografias')}</Button>}>{t('Álbum')}</Heading><Text kind="muted">{e.photos.length ? t('Só quem foi é que o vê.') : t('Junta as tuas fotografias. Só quem foi é que as vê.')}</Text></Pad>
     {e.photos.length > 0 && <Pad><Grid min="104px">{e.photos.map((p, i) => <div key={p.media.id} {...stylex.props(s.shot)}><button type="button" aria-label={t('Abrir a fotografia de {name}', { name: p.by.name })} onClick={() => openPhotos(e.photos.map((k) => k.media), i)} {...stylex.props(s.open)}>{p.media.kind === 'video' ? <Video m={p.media} /> : <Photo id={p.media.id} />}</button>{p.canDrop && <IconButton label={t('Apagar do álbum')} icon={Trash2} size={16} style={s.drop} onClick={async () => { if (await ask({ title: t('Apagar do álbum?'), yes: t('Apagar'), danger: true })) drop.mutate({ id: e.id, media: p.media.id }); }} />}</div>)}</Grid></Pad>}
   </Card>;
 }

@@ -26,7 +26,7 @@ export function HoldButton({ children, onDone }: { children: string; onDone: () 
   if (still()) return <Button variant="danger" onClick={finish}>{children}</Button>;
   const key = (e: React.KeyboardEvent) => e.key === 'Enter' || e.key === ' ';
   return (
-    <Button variant="danger" style={s.btn} aria-description={t('Mantém premido para confirmares')} onPointerDown={(e) => { if (e.button === 0) hold(); }} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onBlur={stop} onContextMenu={(e) => e.preventDefault()}
+    <Button variant="danger" style={s.btn} aria-description={t('Fica a carregar para confirmares')} onPointerDown={(e) => { if (e.button === 0) hold(); }} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onBlur={stop} onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => { if (key(e)) { e.preventDefault(); hold(); } }} onKeyUp={(e) => { if (key(e)) { e.preventDefault(); stop(); } }} onClick={(e) => { if (e.detail === 0) finish(); }}>
       {children}<span ref={fill} aria-hidden {...stylex.props(s.fill)}>{children}</span>
     </Button>

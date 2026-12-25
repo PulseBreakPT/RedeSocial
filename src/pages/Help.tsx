@@ -33,7 +33,7 @@ export default function Help() {
     <Frame path="/ajuda" title={t('Ajuda')} lead={t('As dúvidas que toda a gente tem, com respostas simples. Não precisas de ter conta para as ler.')}><div {...stylex.props(s.text)}>
       <div><SearchField label={t('Procurar na ajuda')} value={q} onChange={setQ} /><div role="status"><Sr>{words.length ? plural(n, 'resultado', 'resultados') : ''}</Sr></div></div>
       {found.map((g) => <section key={g.id} id={g.id}><h2 {...stylex.props(s.h2)}>{g.title}</h2>{g.asks.map((k) => <One key={k.id} ask={k} open={k.id === at || (words.length > 0 && n < 4)} />)}</section>)}
-      <section><h2 {...stylex.props(s.h2)}>{n ? t('Não encontraste o que procuravas?') : t('Não encontrámos nada com essas palavras')}</h2><p>{n ? rich(`[${t('Escreve-nos')}](/contactos)`) : t('Tenta com outras palavras ou escreve-nos, na página Contactos.')}</p></section>
+      <section><h2 {...stylex.props(s.h2)}>{n ? t('Não encontraste o que procuravas?') : t('Não encontrámos nada com essas palavras')}</h2><p>{n ? rich(`[${t('Escreve-nos')}](/contactos)`) : t('Tenta com outras palavras. Se não der, escreve-nos na página Contactos.')}</p></section>
     </div></Frame>
   );
 }

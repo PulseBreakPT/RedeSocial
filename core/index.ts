@@ -34,7 +34,7 @@ const REMEMBERED = new Set<string>(['getMe', 'contestMemorial']);
 /** Única porta de entrada do motor. Confirma a conta, valida os dados e só depois corre a operação. */
 export async function call(x: Ctx, name: string, input: unknown): Promise<unknown> {
   const op = Object.hasOwn(ops, name) ? (ops as unknown as Record<string, Op>)[name]! : undefined;
-  if (!op) throw new Fault('Pedido desconhecido.', 'nada');
+  if (!op) throw new Fault('Alguma coisa não bateu certo. Atualiza a página.', 'nada');
   const u = x.db.users.get(x.me);
   if (!u) throw new Fault('Entra na tua conta para continuares.', 'entrar');
   if (u.status === 'suspensa' && (u.until ?? Infinity) > x.now && !SUSPENDED.has(name)) throw new Fault(u.until ? `A tua conta está suspensa até ${new Date(u.until).toLocaleDateString('pt-PT')}.` : 'A tua conta foi encerrada pela moderação.', 'proibido');

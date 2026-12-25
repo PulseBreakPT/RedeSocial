@@ -229,7 +229,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 4. O ano escolhido fica no endereço da página.
 5. Mostra as trezentas mais recentes, para abrir depressa.
 
-## Memórias · `/memorias`
+## Recordações · `/memorias`
 **Inteligência**
 1. Sem nada neste dia, procura nos dias à volta.
 2. Junta publicações, encontros e amizades do mesmo dia.

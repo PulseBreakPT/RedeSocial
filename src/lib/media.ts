@@ -20,7 +20,7 @@ async function probe(file: Blob, tag: 'video' | 'audio') {
 }
 /** Reduz fotografias grandes. Os JPEG passam sempre por aqui, para perderem a localização e o modelo da câmara. Os GIF ficam como estão, para não perderem o movimento. */
 async function shrink(file: File, wanted = 2048): Promise<{ blob: Blob; w: number; h: number }> {
-  const light = getPrefs().send === 'leve', max = light ? Math.min(wanted, 1280) : wanted, bmp = await createImageBitmap(file).catch(() => { throw new Error(t('Não deu para abrir essa imagem.')); }), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  const light = getPrefs().send === 'leve', max = light ? Math.min(wanted, 1280) : wanted, bmp = await createImageBitmap(file).catch(() => { throw new Error(t('Não conseguimos abrir essa imagem. Experimenta outra.')); }), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
   if (file.type === 'image/gif' || (k === 1 && file.size < 400_000 && file.type !== 'image/jpeg')) { bmp.close(); return { blob: file, w, h }; }
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d')!.drawImage(bmp, 0, 0, w, h); bmp.close(); return { blob: await new Promise<Blob>((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('blob'))), 'image/jpeg', light ? 0.72 : 0.86)), w, h };
 }
@@ -36,7 +36,7 @@ export const pick = (accept: string, multiple = false) => new Promise<File[]>((o
 // ---------- gravar ----------
 const TYPES = { video: ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'], audio: ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'] };
 export const canRecord = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
-export async function camera(o: MediaStreamConstraints) { try { return await navigator.mediaDevices.getUserMedia(o); } catch (e) { const n = (e as Error).name; throw new Error(n === 'NotAllowedError' ? t('Falta dares autorização ao microfone e à câmara, nas definições do navegador.') : n === 'NotFoundError' ? t('Não encontrámos um microfone ou uma câmara neste aparelho.') : t('Não deu para ligar a câmara ou o microfone.')); } }
+export async function camera(o: MediaStreamConstraints) { try { return await navigator.mediaDevices.getUserMedia(o); } catch (e) { const n = (e as Error).name; throw new Error(n === 'NotAllowedError' ? t('Falta dares autorização ao microfone e à câmara, nas definições do navegador.') : n === 'NotFoundError' ? t('Não encontrámos um microfone ou uma câmara neste aparelho.') : t('Não conseguimos ligar a câmara ou o microfone. Vê se outra aplicação os está a usar.')); } }
 export function record(stream: MediaStream, kind: 'video' | 'audio') {
   const mime = TYPES[kind].find((m) => MediaRecorder.isTypeSupported(m)), rec = new MediaRecorder(stream, { ...(mime && { mimeType: mime }), ...(kind === 'video' && { videoBitsPerSecond: 2_500_000 }) }), parts: Blob[] = []; rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); }; rec.start(1000);
   // O relógio só conta o que ficou gravado, sem as pausas.
@@ -75,4 +75,4 @@ export function captionFile(url: string, on: (list: Caption[], part: number) => 
     void v.play().catch(bad);
   });
 }
-export const where = () => new Promise<{ lat: number; lng: number }>((ok, no) => { if (!navigator.geolocation) return no(new Error(t('Este navegador não sabe onde estás.'))); navigator.geolocation.getCurrentPosition((p) => ok({ lat: Math.round(p.coords.latitude * 1e5) / 1e5, lng: Math.round(p.coords.longitude * 1e5) / 1e5 }), () => no(new Error(t('Falta dares autorização para sabermos onde estás.'))), { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 }); });
+export const where = () => new Promise<{ lat: number; lng: number }>((ok, no) => { if (!navigator.geolocation) return no(new Error(t('Este navegador não nos consegue dizer onde estás.'))); navigator.geolocation.getCurrentPosition((p) => ok({ lat: Math.round(p.coords.latitude * 1e5) / 1e5, lng: Math.round(p.coords.longitude * 1e5) / 1e5 }), () => no(new Error(t('Falta dares autorização para sabermos onde estás.'))), { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 }); });

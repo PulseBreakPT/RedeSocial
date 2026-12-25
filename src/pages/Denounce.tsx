@@ -47,7 +47,7 @@ export default function Denounce() {
           <Area label={t('Porque achas que é ilegal ou vai contra as regras?')} hint={t('Pelo menos 20 caracteres. Quanto mais concreto, mais depressa se decide.')} required minLength={20} maxLength={2000} value={f.note} onChange={(e) => set({ note: e.target.value })} />
           <Stack gap={8}><div {...stylex.props(s.two)}><Field label={free ? t('O teu nome (opcional)') : t('O teu nome')} autoComplete="name" required={!free} minLength={2} maxLength={80} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Field label={free ? t('O teu email (opcional)') : t('O teu email')} type="email" autoComplete="email" required={!free} maxLength={200} value={f.email} onChange={(e) => set({ email: e.target.value })} /></div><Text kind="muted">{free ? t('Neste motivo podes ficar anónimo.') : t('Só a equipa vê quem és. Apagamos o teu contacto seis meses depois da decisão.')}</Text></Stack>
           <CheckRow label={t('Confirmo, de boa-fé, que o que escrevi é verdade e está completo.')} checked={f.good} onChange={(good) => set({ good })} />
-          <Wrong>{error}</Wrong><div><Button type="submit" variant="primary" disabled={busy}>{busy ? t('Só um instante…') : t('Enviar denúncia')}</Button></div>
+          <Wrong>{error}</Wrong><div><Button type="submit" variant="primary" disabled={busy}>{busy ? t('É só um instante…') : t('Enviar denúncia')}</Button></div>
         </Stack></form>}
       <Follow />
     </div></Frame>

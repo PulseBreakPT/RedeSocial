@@ -16,11 +16,11 @@ export interface Shot { file: File; w: number; h: number; dur?: number; filter?:
 type Mode = 'normal' | 'vaivem' | 'mosaico' | 'cabine' | 'livre' | 'duplo';
 /** A câmara abre como ficou da última vez. */
 const kept = memo('camara', { front: true, lines: false, delay: 0, flash: false });
-const MODES: [Mode, string, LucideIcon, string][] = [['vaivem', 'Vaivém', Loop, 'Um instante que anda para a frente e para trás'], ['mosaico', 'Mosaico', LayoutGrid, 'Várias fotografias numa só'], ['cabine', 'Cabine', GalleryVerticalEnd, 'Quatro poses seguidas, como nas cabines de fotografia'], ['livre', 'Mãos livres', Hand, 'Toca para começar e toca para parar'], ['duplo', 'Duplo', PictureInPicture, 'O que vês e a tua cara, uma a seguir à outra']];
+const MODES: [Mode, string, LucideIcon, string][] = [['vaivem', 'Vaivém', Loop, 'Um instante que vai e volta'], ['mosaico', 'Mosaico', LayoutGrid, 'Juntas várias fotografias numa só'], ['cabine', 'Cabine', GalleryVerticalEnd, 'Quatro poses seguidas, como nas cabines de fotografia'], ['livre', 'Mãos livres', Hand, 'Tocas para começar e tocas para parar'], ['duplo', 'Duplo', PictureInPicture, 'Primeiro o que vês, depois a tua cara']];
 /** Colunas e linhas de cada grelha do mosaico. */
 const GRIDS: [number, number][] = [[1, 2], [2, 1], [1, 3], [2, 2], [2, 3]];
 const W = 1080, H = 1920, LONG = 60;
-const blobOf = (cv: HTMLCanvasElement, name = 'historia.jpg') => new Promise<File>((ok, no) => cv.toBlob((b) => (b ? ok(new File([b], name, { type: 'image/jpeg' })) : no(new Error(t('Não deu para guardar a fotografia.')))), 'image/jpeg', 0.92));
+const blobOf = (cv: HTMLCanvasElement, name = 'historia.jpg') => new Promise<File>((ok, no) => cv.toBlob((b) => (b ? ok(new File([b], name, { type: 'image/jpeg' })) : no(new Error(t('Não deu para guardar a fotografia. Tira outra, por favor.')))), 'image/jpeg', 0.92));
 /** Copia o centro da imagem para um retângulo, sem a deformar. */
 function fill(c: CanvasRenderingContext2D, el: CanvasImageSource, w: number, h: number, x: number, y: number, bw: number, bh: number, zoom = 1, flip = false) {
   const k = Math.max(bw / w, bh / h) * zoom, sw = bw / k, sh = bh / k; c.save(); c.beginPath(); c.rect(x, y, bw, bh); c.clip(); if (flip) { c.translate(x * 2 + bw, 0); c.scale(-1, 1); } c.drawImage(el, (w - sw) / 2, (h - sh) / 2, sw, sh, x, y, bw, bh); c.restore();
@@ -40,7 +40,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
     let here = true; setReady(false); setError(''); setTorch(false); setZoom(1);
-    if (!navigator.mediaDevices?.getUserMedia) { setError(t('Este navegador não deixa usar a câmara.')); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { setError(t('Este navegador não nos deixa usar a câmara. Podes escolher da galeria.')); return; }
     // As medidas pedem-se sempre deitadas: é o telemóvel que roda a imagem. Pedidas ao alto, o navegador corta-a, e parece zoom.
     const video = { facingMode: front ? 'user' : 'environment', width: { ideal: H }, height: { ideal: W }, resizeMode: { ideal: 'none' } } as MediaTrackConstraints;
     // Sem microfone ainda se fotografa: só se desiste quando nem a câmara abre.
@@ -82,7 +82,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   const finish = async (all: HTMLCanvasElement[]) => { const cv = canvas(W, H), c = cv.getContext('2d')!; all.forEach((k, i) => { const [x, y, w, h] = cell(i); c.drawImage(k, x, y, w, h); }); c.fillStyle = '#ffffff'; for (let i = 1; i < cols; i++) c.fillRect((W / cols) * i - 4, 0, 8, H); for (let i = 1; i < rows; i++) c.fillRect(0, (H / rows) * i - 4, W, 8); onShot({ file: await blobOf(cv), w: W, h: H, frame: { x: 0.5, y: 0.5, size: 1, turn: 0 } }); };
   /** Cabine: quatro poses com contagem pelo meio, numa folha branca com a data por baixo. */
   const booth = async () => {
-    const all: HTMLCanvasElement[] = [], [, , w, h] = cell(0); setTiles([]); setWork(t('Faz uma pose'));
+    const all: HTMLCanvasElement[] = [], [, , w, h] = cell(0); setTiles([]); setWork(t('Põe-te a jeito'));
     for (let i = 0; i < 4; i++) {
       for (let n = i ? 2 : 3; n > 0; n--) { setLeft(n); feel('passo'); await wait(750); if (!alive.current) return; } setLeft(0); if (!view.current?.videoWidth) break;
       const cv = still(w, h), out = canvas(w, h), c = out.getContext('2d')!; if ('filter' in c) c.filter = filterCss(filter); c.drawImage(cv, 0, 0); all.push(out); setTiles([...all]); setWhite(true); feel('agarra'); await wait(140); setWhite(false);
@@ -102,7 +102,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   useEffect(() => { if (!on) return; const k = setInterval(() => { const n = (Date.now() - (run.current?.at ?? Date.now())) / 1000; setSecs(n); if (n >= LONG) void stop(); }, 100); return () => clearInterval(k); }, [on]);
   /** Vaivém: vinte imagens seguidas, para a frente e para trás, gravadas num vídeo curto sem som. */
   const bounce = async () => {
-    if (!canRecord()) return toast(t('Este navegador não grava vídeo.')); setWork(t('Não pares de mexer')); const shots: HTMLCanvasElement[] = [], { w, h, frame } = snap(960);
+    if (!canRecord()) return toast(t('Este navegador não grava vídeo, mas podes tirar fotografias.')); setWork(t('Não pares de mexer')); const shots: HTMLCanvasElement[] = [], { w, h, frame } = snap(960);
     for (let i = 0; i < 20 && alive.current; i++) { shots.push(snap(960).cv); setSecs((i / 20) * LONG); await wait(55); } if (!alive.current) return; setWork(t('A preparar…')); setSecs(0);
     const cv = canvas(w, h), c = cv.getContext('2d')!, order = [...shots, ...shots.slice(1, -1).reverse()], rec = record(cv.captureStream(30), 'video'); for (let i = 0; i < order.length * 3 && alive.current; i++) { c.drawImage(order[i % order.length]!, 0, 0, w, h); await wait(38); }
     const file = await rec.stop(); setWork(''); if (alive.current) onShot({ file, w, h, dur: (order.length * 3 * 38) / 1000, frame, ...look() });
@@ -155,7 +155,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
           <button type="button" className="h-b" aria-label={delay ? t('Temporizador: {n} segundos', { n: delay }) : t('Temporizador')} aria-pressed={!!delay} disabled={busy} onClick={() => setDelay(delay === 0 ? 3 : delay === 3 ? 10 : 0)}>{delay ? <b>{delay}s</b> : <Icon as={Timer} size={24} />}</button>
         </div>
         <div className="h-disparo">
-          {!busy && mode !== 'normal' && !error && <p className="h-dica">{mode === 'duplo' && first ? t('Agora tu') : mode === 'mosaico' && tiles.length ? t('{a} de {b}. Toca numa para a tirar.', { a: tiles.length, b: cells }) : t(MODES.find(([k]) => k === mode)![3])}</p>}
+          {!busy && mode !== 'normal' && !error && <p className="h-dica">{mode === 'duplo' && first ? t('Agora tu') : mode === 'mosaico' && tiles.length ? t('{a} de {b}. Não gostas de uma? Toca nela para a tirares.', { a: tiles.length, b: cells }) : t(MODES.find(([k]) => k === mode)![3])}</p>}
           {mode === 'mosaico' && !tiles.length && <div className="h-linha" role="group" aria-label={t('Grelha')}>{GRIDS.map(([a, b], i) => <button key={i} type="button" className="h-grelha" aria-label={t('{a} por {b}', { a, b })} aria-pressed={i === grid} onClick={() => setGrid(i)} style={{ gridTemplateColumns: `repeat(${a}, 1fr)` }}>{Array.from({ length: a * b }, (_, k) => <i key={k} />)}</button>)}</div>}
           {mode === 'mosaico' && !!tiles.length && <div className="h-linha"><button type="button" className="h-pilula" onClick={() => setTiles(tiles.slice(0, -1))}><Icon as={Undo2} size={16} />{t('Tirar a última')}</button><button type="button" className="h-pilula" onClick={() => setTiles([])}><Icon as={Trash2} size={16} />{t('Recomeçar')}</button></div>}
           {!error && <button type="button" className="h-zoom" aria-label={t('Zoom {n}×', { n: times })} aria-pressed={zoom !== 1} onClick={() => setZoom(zoom !== 1 ? 1 : wide && !tiled && !first ? cover(shape) : 2)}>{times}×</button>}
@@ -174,7 +174,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
       </div>
       <div className="h-pe" data-vazio={busy || undefined}>
         <button type="button" className="h-b" aria-label={t('Galeria')} disabled={busy} onClick={() => void gallery()}><Icon as={ImagePlus} size={24} /></button>
-        <span className="h-meio">{draft ? <button type="button" className="h-pilula" onClick={onDraft}>{t('Continuar o rascunho')}</button> : <em>{mode === 'normal' ? t('Toca para fotografar, mantém para gravar') : t(MODES.find(([k]) => k === mode)![1])}</em>}</span>
+        <span className="h-meio">{draft ? <button type="button" className="h-pilula" onClick={onDraft}>{t('Continuar onde fiquei')}</button> : <em>{mode === 'normal' ? t('Toca para fotografar, mantém o dedo para gravar') : t(MODES.find(([k]) => k === mode)![1])}</em>}</span>
         <button type="button" className="h-b" aria-label={t('Trocar de câmara')} disabled={busy || !!error} onClick={() => { setFront(!front); setZoom(1); }}><Icon as={RefreshCw} size={24} /></button>
       </div>
     </>

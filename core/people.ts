@@ -101,7 +101,7 @@ export function endPauses(x: Ctx) { if ((swept.get(x.db) ?? 0) > x.now - 10 * 6e
 export const people = {
   getMe: read('me', none, (x) => meView(x)),
   getProfile: read('people', obj({ who: text(60, 1), by: opt(id) }), (x, i) => {
-    const u = user(x, i.who); if (!i.by) return profile(x, u); if (u.id !== x.me) ban('Só podes fazer isto no teu perfil.');
+    const u = user(x, i.who); if (!i.by) return profile(x, u); if (u.id !== x.me) ban('Isto só dá para fazer no teu perfil.');
     // Mostra o que a pessoa vê, nunca o que ela me fez: se me silenciou, isso é só dela.
     return { ...profile(eyes(x, i.by), u), mutual: 0, muted: false, restricted: false, favorite: false, bell: false, close: false, blocked: false, following: false, followsMe: false, mutedUntil: undefined };
   }),
@@ -138,7 +138,7 @@ export const people = {
 
   /** Dois amigos meus que ainda não se conhecem ficam a saber um do outro. */
   introduce: write('people', obj({ a: id, b: id, text: opt(text(120)) }), (x, i) => {
-    const a = user(x, i.a), b = user(x, i.b); if (a.id === b.id || !friends(x, x.me, a.id) || !friends(x, x.me, b.id)) ban('Só podes apresentar dois amigos teus.'); if (a.memorial || b.memorial) ban('Esta conta está em memória.');
+    const a = user(x, i.a), b = user(x, i.b); if (a.id === b.id || !friends(x, x.me, a.id) || !friends(x, x.me, b.id)) ban('Só dá para apresentar dois amigos teus.'); if (a.memorial || b.memorial) ban('Esta conta está em memória.');
     if (friends(x, a.id, b.id)) throw new Fault('Já são amigos um do outro.', 'conflito'); if (blocked(x, a.id, b.id) || minor(x, a) || minor(x, b)) ban('Não dá para apresentar estas duas pessoas.'); limit(x, 'apresentar', 10, HOUR);
     for (const [to, who] of [[a, b], [b, a]] as const) notify(x, to.id, 'apresentou', { href: `/perfil/${who.handle}`, key: who.id, name: who.name, ...(i.text && { text: i.text }) });
   }),
@@ -150,7 +150,7 @@ export const people = {
     if (has(x, 'pedido', u.id, x.me)) { befriend(x, x.me, u.id); notify(x, u.id, 'aceite', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: x.me }); changed(x, [x.me, u.id], 'people', 'posts', 'reels'); return; }
     if (has(x, 'pedido', x.me, u.id)) { if (i.note) x.db.edges.patch(edgeId('pedido', x.me, u.id), { note: i.note }); return; }
     limit(x, 'pedido', 30, 60 * 6e4);
-    if (u.settings.pedidos === 'ninguem' || (u.settings.pedidos === 'amigos' && !mutuals(x, u.id).length)) ban('Esta pessoa não aceita pedidos de amizade teus.');
+    if (u.settings.pedidos === 'ninguem' || (u.settings.pedidos === 'amigos' && !mutuals(x, u.id).length)) ban('Desculpa, não podes pedir amizade a esta pessoa.');
     link(x, 'pedido', x.me, u.id); if (i.note) x.db.edges.patch(edgeId('pedido', x.me, u.id), { note: i.note });
     notify(x, u.id, 'amizade', { href: '/amigos?ver=pedidos', key: x.me, ...(i.note && { text: i.note }) });
     changed(x, [x.me, u.id], 'people');
@@ -171,7 +171,7 @@ export const people = {
   }, true),
   setLink: write('people', obj({ who: id, kind: one('silencia', 'restringe', 'proximo', 'favorito', 'aviso', 'oculta'), on: bool, days: opt(int(1, 365)) }), (x, i) => {
     const u = user(x, i.who), k = toggles[i.kind];
-    if (i.on && k === 'proximo' && !friends(x, x.me, u.id)) ban('Só podes juntar amigos aos próximos.');
+    if (i.on && k === 'proximo' && !friends(x, x.me, u.id)) ban('Nos próximos só entram amigos teus.');
     (i.on ? link : unlink)(x, k, x.me, u.id); if (i.on && (k === 'silencia' || k === 'restringe')) x.db.edges.patch(edgeId(k, x.me, u.id), { until: i.days ? x.now + i.days * DAY : undefined });
     changed(x, [x.me], 'people', 'posts', 'reels');
   }),
@@ -202,7 +202,7 @@ export const people = {
     avisos: opt(obj({ interacoes: bool, mencoes: bool, amigos: bool, grupos: bool, eventos: bool, diretos: bool, mensagens: bool, sistema: bool })), email: opt(bool), resumo: opt(bool), silencio: opt(obj({ de: int(-1, 23), ate: int(-1, 23) })), sossego: opt(int(0, Number.MAX_SAFE_INTEGER)), limite: opt(int(0, 1440)), pausa: opt(int(0, 240)), lingua: opt(text(5, 2)), som: opt(bool), legendas: opt(bool), autoplay: opt(bool), marcas: opt(one('logo', 'pedir')), dueto: opt(Q), historico: opt(bool), todos: opt(bool), temporarias: opt(int(0, 90 * 24)), semSugestoes: opt(int(0, 9e15)), seguidores: opt(Q), campos: opt(obj({ cidade: opt(Q), trabalho: opt(Q), pronomes: opt(Q), ligacoes: opt(Q) })),
   }), (x, i) => {
     const u = need(x.db.users.get(x.me)), young = minor(x, u);
-    if (young && (i.privado === false || i.mensagens === 'todos' || i.pedidos === 'todos' || i.sensivel === true)) ban('Esta opção só fica disponível a partir dos 16 anos.');
+    if (young && (i.privado === false || i.mensagens === 'todos' || i.pedidos === 'todos' || i.sensivel === true)) ban('Isto é só a partir dos 16 anos.');
     const { silencio, ...rest } = i, settings: T.Settings = { ...u.settings, ...rest } as T.Settings;
     if (silencio) { if (silencio.de < 0) delete settings.silencio; else settings.silencio = silencio as { de: number; ate: number }; }
     if (i.sossego !== undefined) { if (i.sossego > x.now) settings.sossego = Math.min(i.sossego, x.now + 7 * DAY); else delete settings.sossego; }
@@ -215,8 +215,8 @@ export const people = {
   // ---------- mapa de amigos: só quem escolhe partilhar aparece, e só enquanto quiser ----------
   sharePlace: write('people', obj({ lat: num(-90, 90), lng: num(-180, 180), label: opt(text(60)) }), (x, i) => {
     const u = need(x.db.users.get(x.me));
-    if (minor(x, u)) ban('O mapa só fica disponível a partir dos 16 anos.');
-    if (u.settings.mapa === 'ninguem') ban('Primeiro escolhe com quem partilhas a tua localização.');
+    if (minor(x, u)) ban('O mapa é só a partir dos 16 anos.');
+    if (u.settings.mapa === 'ninguem') ban('Escolhe primeiro quem pode ver onde estás.');
     // Arredonda a cerca de um quilómetro: chega para saber a zona, não para saber a porta.
     x.db.users.patch(x.me, { place: { lat: Math.round(i.lat * 100) / 100, lng: Math.round(i.lng * 100) / 100, at: x.now, ...(i.label && { label: i.label }) } });
     changed(x, [x.me, ...friendIds(x, x.me)], 'people', 'me');

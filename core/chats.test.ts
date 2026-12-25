@@ -40,7 +40,7 @@ describe('mensagens', () => {
   });
   it('uma mensagem agendada muda de hora ou segue logo, e só quem a escreveu lhe mexe', async () => {
     const { w, id } = await pair(), a = await w.say('ana', id, 'bom dia', { at: T0 + D }), b = await w.say('ana', id, 'parabéns', { at: T0 + 2 * D }); expect((await w.as('ana', 'getScheduled', undefined)).map((k) => k.message.text)).toEqual(['bom dia', 'parabéns']); expect(await w.as('rui', 'getScheduled', undefined)).toEqual([]);
-    await expect(w.as('rui', 'moveScheduled', { id: a })).rejects.toThrow(); await expect(w.as('ana', 'moveScheduled', { id: a, at: T0 })).rejects.toThrow(/não passou/); await w.as('ana', 'moveScheduled', { id: a, at: T0 + 3 * D });
+    await expect(w.as('rui', 'moveScheduled', { id: a })).rejects.toThrow(); await expect(w.as('ana', 'moveScheduled', { id: a, at: T0 })).rejects.toThrow(/já lá vai/); await w.as('ana', 'moveScheduled', { id: a, at: T0 + 3 * D });
     await w.as('ana', 'moveScheduled', { id: b }); expect((await w.read('rui', id)).map((m) => m.text)).toEqual(['parabéns']); w.pass(3 * D); expect((await w.read('rui', id)).map((m) => m.text)).toEqual(['parabéns', 'bom dia']);
   });
   it('quem quer começa todas as conversas com mensagens temporárias', async () => {
