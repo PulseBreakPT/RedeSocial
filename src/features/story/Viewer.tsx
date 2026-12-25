@@ -29,7 +29,7 @@ import { Sheet } from './Sheet';
 const ACTIVE = new Set(['sondagem', 'quiz', 'pergunta', 'escala', 'contagem', 'junta', 'link']);
 /** A história cresce a partir da janela da pessoa no início e, ao fechar, volta a caber nela. */
 function grow(el: HTMLElement, id: string, open: boolean, then?: () => void) {
-  const tela = el.querySelector<HTMLElement>('.h-tela'), from = document.querySelector(`[data-janela="${CSS.escape(id)}"] .j-capa`)?.getBoundingClientRect();
+  const tela = el.querySelector<HTMLElement>('.h-tela'), from = document.querySelector(`[data-janela="${CSS.escape(id)}"] .j-aro`)?.getBoundingClientRect();
   if (!tela?.animate || !from?.width || from.right < 0 || from.left > innerWidth || from.bottom < 0 || from.top > innerHeight || calm()) return then?.();
   const to = tela.getBoundingClientRect(), now = to.width / tela.offsetWidth, k = from.width / to.width, cut = Math.max(0, (to.height - from.height / k) / 2 / now), small = { transform: `translate(${(from.left + from.width / 2 - to.left - to.width / 2) / now}px, ${(from.top + from.height / 2 - to.top - to.height / 2) / now}px) scale(${k})`, clipPath: `inset(${cut}px 0 round ${20 / k}px)` }, full = { transform: 'none', clipPath: 'inset(0 round 16px)' };
   el.dataset.voou = ''; el.dataset.voa = open ? 'abre' : 'fecha';
