@@ -1,6 +1,6 @@
 // O motor de movimento do Largo. Um só observador e poucos ouvintes, carregados depois da página. Regras em docs/motor-de-movimento.md.
 import { motor } from '../../lib/motor';
-import { press, sideways, tapped } from './nav';
+import { press, sideways, tapped, widen } from './nav';
 import { heading, scrolled, startPages, swap, turned } from './pages';
 import { landed, point, regrid, send, theme, trace, watchGrid } from './scenes';
 import { adopt, dragSheet, leave, pressed } from './sheets';
@@ -18,7 +18,7 @@ function changed(list: MutationRecord[]) {
   again.forEach(regrid);
 }
 export function startMotor() {
-  Object.assign(motor, { theme, swap, send, trace }); const quiet = { passive: true, capture: true } as const;
+  Object.assign(motor, { theme, swap, send, trace, side: widen }); const quiet = { passive: true, capture: true } as const;
   addEventListener('click', (e) => { point(e); pressed(e); heading(e); tapped(e); }, quiet); addEventListener('pointerdown', press, quiet); addEventListener('pointerdown', sideways, quiet); addEventListener('contextmenu', (e) => { if ((e.target as Element).closest?.('[data-abas]')) e.preventDefault(); }, true); addEventListener('pointerdown', dragSheet, quiet); addEventListener('pointerdown', measure, quiet); addEventListener('scroll', (e) => { if (e.target === document) { scrolled(); measure(); } }, quiet);
   startPages(); grids(document.body); document.querySelectorAll<HTMLElement>('dialog[data-folha]').forEach(adopt); new MutationObserver(changed).observe(document.body, { childList: true, subtree: true });
 }

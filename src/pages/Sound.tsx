@@ -21,7 +21,7 @@ import { Menu, Pad, Select } from '../ui/kit';
 import { Follow } from '../ui/media';
 import { PostSkeleton } from '../ui/Skeleton';
 
-const s = stylex.create({ disc: { display: 'grid', placeItems: 'center', width: 84, height: 84, borderRadius: 24, backgroundColor: c.deck2, color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: 3 }, by: { textDecorationLine: 'underline' } });
+const s = stylex.create({ disc: { display: 'grid', placeItems: 'center', width: 84, height: 84, borderRadius: 24, backgroundColor: c.deck2, color: c.ink, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: 3 }, by: { textDecorationLine: 'underline' } });
 /** Um som e todos os vídeos que o usam. */
 export default function SoundPage() {
   const id = useParams().id!, { data, error } = useGet('getSound', { id }), [on, setOn] = useState(false), [sort, setSort] = useState<'novos' | 'vistos'>('novos'), me = useMe(), kept = useMarks('som'), so = data?.sound, name = so ? so.music ? t(TRACKS[so.music]?.name ?? 'Música') : t('Som original') : t('Som');

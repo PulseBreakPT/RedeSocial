@@ -17,8 +17,8 @@ import { DO, used } from './commands';
 import { openComposer } from './composer-state';
 
 const s = stylex.create({
-  box: { position: 'fixed', inset: 'auto 0 calc(84px + env(safe-area-inset-bottom)) 0', margin: '0 auto', padding: 8, width: 'calc(100% - 24px)', maxWidth: 460, maxHeight: '70dvh', overflowY: 'auto', borderWidth: 0, borderRadius: 24, backgroundColor: 'light-dark(#1f1b1c, #2a2526)', color: c.ink, boxShadow: 'inset 0 0 0 1px #ffffff1f, 0 24px 48px -12px #131112cc', '::backdrop': { backgroundColor: '#1f1b1c66' } },
-  row: { display: 'flex', alignItems: 'center', gap: 16, width: '100%', minHeight: 52, paddingInline: 12, borderRadius: 16, fontSize: 16, fontWeight: 600, textAlign: 'left', backgroundColor: { default: 'transparent', ':hover': c.hover, ':active': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: -2 },
+  box: { position: 'fixed', inset: 'auto 0 calc(84px + env(safe-area-inset-bottom)) 0', margin: '0 auto', padding: 8, width: 'calc(100% - 24px)', maxWidth: 460, maxHeight: '70dvh', overflowY: 'auto', borderWidth: 0, borderRadius: 24, backgroundColor: c.paper, color: c.ink, boxShadow: `inset 0 0 0 1px ${c.edge}, 0 24px 48px -12px #13111299`, '::backdrop': { backgroundColor: '#13111299' } },
+  row: { display: 'flex', alignItems: 'center', gap: 16, width: '100%', minHeight: 52, paddingInline: 12, borderRadius: 16, fontSize: 16, fontWeight: 600, textAlign: 'left', backgroundColor: { default: 'transparent', ':hover': c.hover, ':active': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -2 },
   dot: { display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 12, backgroundColor: c.inset },
   first: { backgroundColor: c.solid, color: c.onSolid },
   find: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 48, marginTop: 8, paddingInline: 16, borderRadius: 16, borderWidth: 1, borderStyle: 'solid', borderColor: c.field, color: c.muted, fontSize: 16, textAlign: 'left' },

@@ -10,7 +10,7 @@ import { playTrack, setMuted, useMuted } from '../../lib/audio';
 import { t } from '../../lib/i18n';
 import { FILTERS, pick, send, use } from '../../lib/media';
 import { firstName, fold } from '../../lib/util';
-import { deckTheme } from '../../theme/themes';
+import { night } from '../../theme/themes';
 import { Avatar, Icon } from '../../ui/controls';
 import { Dialog } from '../../ui/Dialog';
 import { Menu, Row } from '../../ui/kit';
@@ -156,7 +156,7 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
   const total = loading.length ? Object.values(part).reduce((a, b) => a + b, 0) / Object.values(part).length : 1, onDrop = (then: (c?: string) => void) => setDrop({ then }), quiet = !tool && !drag && !peek, blank = !dirty, docked = DOCK.has(tool) && !drag && !peek, flip = (x: Tool) => setTool(tool === x ? undefined : x);
   const names: Record<Audience, string> = { publico: t('Toda a gente'), amigos: t('Amigos'), proximos: t('Amigos próximos') };
   return createPortal(
-    <dialog ref={dialog} aria-label={edit ? t('Editar história') : t('Criar história')} className={`h-ecra ${stylex.props(deckTheme).className ?? ''}`} onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); if (drop) setDrop(undefined); else if (sel) setSel(''); else leave(); }} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (!tool && stage === 'tela' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); rewind(e.shiftKey ? 1 : -1); } }}>
+    <dialog ref={dialog} aria-label={edit ? t('Editar história') : t('Criar história')} className={`h-ecra ${stylex.props(night).className ?? ''}`} onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); if (drop) setDrop(undefined); else if (sel) setSel(''); else leave(); }} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (!tool && stage === 'tela' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); rewind(e.shiftKey ? 1 : -1); } }}>
       <div className="h-palco">
         {stage === 'camara' ? <Suspense fallback={<><div className="h-tela" /><div className="h-pe" /></>}><Camera onShot={take} onWrite={() => { setStage('tela'); if (!items.length) write(); }} onClose={onClose} draft={!!draft} onDraft={() => { setWork({ ...EMPTY, ...draft! }); setStage('tela'); }} /></Suspense> : <>
           <div className="h-quadro"><div ref={tela} className="h-tela" data-a-criar data-arrasta={drag ? (drag.trash ? 'lixo' : 'sim') : undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>

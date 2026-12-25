@@ -4,9 +4,10 @@
 .j-fila { --w: 76px; --margem: clamp(16px, 4.6vw - 4px, 40px); display: flex; gap: clamp(4px, .8vw, 12px); margin: -10px calc(var(--margem) * -1); padding: 14px var(--margem); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--margem); }
 /* Na faixa só há caras: a pré-visualização ocupava demasiado ecrã. */
 .j-fila .j-janela { --cara: 37px; } .j-fila :is(.j-aro, .j-mais) { margin-top: 0; }
-.j-janela { --cara: 26px; --visto: #7a7275; position: relative; flex: none; display: grid; justify-items: center; align-content: start; width: var(--w); border-radius: 16px; color: #fff; font-size: calc(var(--w) * .118); text-align: center; scroll-snap-align: start; transition: scale .18s, width .3s cubic-bezier(.2,.8,.2,1); }
+.j-janela { --cara: 26px; --visto: #7a7275; position: relative; flex: none; display: grid; justify-items: center; align-content: start; width: var(--w); border-radius: 16px; color: inherit; font-size: calc(var(--w) * .118); text-align: center; scroll-snap-align: start; transition: scale .18s, width .3s cubic-bezier(.2,.8,.2,1); }
 .j-janela:active { scale: .97; }
-.j-janela:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+/* A capa é sempre escura; o nome lê-se sobre a moldura. */ .j-capa { color: #fff; }
+.j-janela:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 /* O recorte é mesmo um buraco: por trás da cara vê-se a moldura. */
 .j-capa { position: relative; display: block; width: 100%; height: var(--h); overflow: hidden; border-radius: 16px; -webkit-mask: radial-gradient(circle at 50% 100%, #0000 calc(var(--cara) + 3.5px), #000 calc(var(--cara) + 4px)); mask: radial-gradient(circle at 50% 100%, #0000 calc(var(--cara) + 3.5px), #000 calc(var(--cara) + 4px)); }
 .j-capa[data-mar]::before { inset: -14% -22% 26% 4%; --mar: .5; --luz: radial-gradient(100% 86% at 82% 12%, #000 12%, #0000 90%); mix-blend-mode: soft-light; }
@@ -38,7 +39,7 @@
 @media (hover: hover) { .j-janela:hover .j-aro::before { rotate: 90deg; } }
 .j-nome { display: flex; align-items: baseline; justify-content: center; gap: 5px; width: 100%; min-height: 20px; margin-top: 5px; font-size: 13px; line-height: 1.4; white-space: nowrap; } .j-nome b { min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; } .j-nome small { flex: none; color: #c3babd; font-size: 12px; } .j-nome svg { flex: none; align-self: center; }
 
-.j-mais { background: linear-gradient(#ffffff2e, #fff0 60%) #2a5bea; box-shadow: inset 0 1px 0 #ffffff4d; transition: scale .2s cubic-bezier(.3,1.25,.45,1); } @media (hover: hover) { .j-criar:hover .j-mais { scale: 1.08; } }
+.j-mais { color: #fff; background: linear-gradient(#ffffff2e, #fff0 60%) #2a5bea; box-shadow: inset 0 1px 0 #ffffff4d; transition: scale .2s cubic-bezier(.3,1.25,.45,1); } @media (hover: hover) { .j-criar:hover .j-mais { scale: 1.08; } }
 /* Já vista: o aro fica cinzento e o nome recua. */
 .j-fila .j-janela[data-visto] { color: #c3babd; }
 .j-aro[data-ouro] { box-shadow: 0 0 14px -2px #ffc53d8c; }

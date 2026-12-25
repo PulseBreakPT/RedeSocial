@@ -36,7 +36,7 @@ export function Dialog({ title, onClose, children, foot, wide, grow }: { title: 
     if (!el.open) el.showModal();
     el.querySelector<HTMLElement>('textarea, input:not([hidden])')?.focus();
   }, []);
-  // Fora da moldura, para não herdar as cores de grafite quando é aberta a partir dela.
+  // Fora da moldura, para não herdar as cores dela quando é aberta a partir dela.
   return createPortal(
     <dialog ref={ref} data-folha data-nasce={grow ? '' : undefined} aria-label={title} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) e.stopPropagation(); }} onPointerDown={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} {...stylex.props(dark && deckTheme, s.dialog, wide && s.wide)}>
       <div {...stylex.props(s.frame)}>

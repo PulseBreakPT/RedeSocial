@@ -37,6 +37,8 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 | 27 | Quantidade conforme o aparelho | `ui/motor/spring.ts` `measure` | |
 | 29 | Vibração | `lib/touch.ts` | |
 | 31 | Barra de baixo: encolhe, amassa e estica, manter o dedo, correr com o dedo | `ui/motor/nav.ts` | Muda logo |
+| 36 | Barra de cima e de baixo a encolher e a abrir: uma só mola, atrás do scroll, só com deslocação, escala e opacidade | `ui/motor/nav.ts` `shrink` | Muda logo |
+| 37 | Menu do computador a encolher e a alargar | `ui/motor/nav.ts` `widen` | Muda logo |
 | 32 | De lado no conteúdo: separador seguinte ou página anterior | `ui/motor/nav.ts` `sideways` | Troca imediata |
 | 33 | Botão + que cresce para um menu | `layout/Quick.tsx` | Abre no sítio |
 | 34 | Menu que empurra o ecrã | `layout/Drawer.tsx`, `motor.css` | Abre no sítio |

@@ -14,8 +14,9 @@ import { still } from '../ui/motion';
 import { Account, SideNav } from './Shell';
 
 const slide = stylex.keyframes({ from: { transform: 'translateX(-100%)' } });
+const dim = stylex.keyframes({ from: { opacity: 0 } });
 const s = stylex.create({
-  drawer: { height: '100dvh', maxHeight: 'none', width: 'min(300px, 86vw)', margin: 0, padding: 0, borderWidth: 0, touchAction: 'pan-y', backgroundColor: c.deck, color: c.ink, animationName: slide, animationDuration: '240ms', animationTimingFunction: ease.out, '::backdrop': { backgroundColor: '#1f1b1c66' } },
+  drawer: { height: '100dvh', maxHeight: 'none', width: 'min(300px, 86vw)', margin: 0, padding: 0, borderWidth: 0, touchAction: 'pan-y', backgroundColor: c.deck, color: c.ink, animationName: slide, animationDuration: '240ms', animationTimingFunction: ease.out, '::backdrop': { backgroundColor: '#131112a6', animationName: dim, animationDuration: '240ms' } },
   in: { minHeight: '100%', display: 'flex', flexDirection: 'column', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' },
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 },
   brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20 }, word: { fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },

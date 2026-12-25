@@ -5,7 +5,7 @@ import type { Sky, Weather } from '../../core/weather';
 import { useDo, useMe } from '../api/queries';
 import { locale, t } from '../lib/i18n';
 import { setPrefs } from '../lib/prefs';
-import { deckTheme } from '../theme/themes';
+import { night } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Button, Heading, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
@@ -59,7 +59,7 @@ const Next = ({ days }: { days: Weather['days'] }) => { const best = days.filter
 function Now({ w }: { w: Weather }) {
   const Big = skyIcon(w.sky, w.night), facts = [[Thermometer, t('Próximas 24 horas'), `${degrees(w.low)} ${t('a')} ${degrees(w.high)}`, 'light-dark(#c8531c, #ff9b6b)'], [Wind, t('Vento'), `${w.wind} km/h`, 'light-dark(#127d72, #6fdccb)'], [Droplets, t('Humidade'), `${w.humidity}%`, 'light-dark(#2563c9, #86b2ff)']] as const;
   return <>
-    <div data-mar data-ceu={w.sky} data-noite={w.night || undefined} style={floor(2)} className={`${stylex.props(deckTheme, s.hero).className} t-ceu`}><div {...stylex.props(s.words)}><strong {...stylex.props(s.temp)}>{degrees(w.temp)}</strong><strong {...stylex.props(s.sky)}>{skyName(w.sky)}</strong>{Math.abs(w.feels - w.temp) > 1 && <span {...stylex.props(s.feels)}>{t('Sente-se {n}', { n: degrees(w.feels) })}</span>}<span {...stylex.props(s.place)}>{w.place}</span></div><Big aria-hidden strokeWidth={1.3} {...stylex.props(s.icon)} /></div>
+    <div data-mar data-ceu={w.sky} data-noite={w.night || undefined} style={floor(2)} className={`${stylex.props(night, s.hero).className} t-ceu`}><div {...stylex.props(s.words)}><strong {...stylex.props(s.temp)}>{degrees(w.temp)}</strong><strong {...stylex.props(s.sky)}>{skyName(w.sky)}</strong>{Math.abs(w.feels - w.temp) > 1 && <span {...stylex.props(s.feels)}>{t('Sente-se {n}', { n: degrees(w.feels) })}</span>}<span {...stylex.props(s.place)}>{w.place}</span></div><Big aria-hidden strokeWidth={1.3} {...stylex.props(s.icon)} /></div>
     <p className={`${stylex.props(s.say).className} t-dica`} style={tint(skyTint(w.sky, w.night))}>{t(advice(w))}</p>
     <ol aria-label={t('Próximas horas')} tabIndex={0} {...stylex.props(s.hours)}>{w.slots.map((h, i) => <li key={h.at} {...stylex.props(s.hour)}><span>{i ? `${new Date(h.at).getHours()}h` : t('Agora')}</span><span role="img" aria-label={skyName(h.sky)}><SkyIcon sky={h.sky} night={h.night} size={26} /></span><strong {...stylex.props(s.hourTemp)}>{degrees(h.temp)}</strong><span aria-hidden className="t-calor" style={tint(heat(h.temp))} />{h.rain >= 0.1 && <span {...stylex.props(s.wet)}>{number(h.rain)} mm</span>}</li>)}</ol>
     <dl {...stylex.props(s.facts)}>{facts.map(([As, name, value, tom]) => <div key={name} {...stylex.props(s.fact)}><span style={{ display: 'flex', color: tom }}><Icon as={As} size={20} /></span><dd {...stylex.props(s.big)}>{value}</dd><dt>{name}</dt></div>)}</dl>

@@ -2,7 +2,7 @@
 import { t } from '../../lib/i18n';
 import { feel } from '../../lib/touch';
 import { still } from '../motion';
-import { shrink } from './nav';
+import { shrink, unfold } from './nav';
 import { between, OUT, pace, spring, TIME } from './spring';
 
 const root = document.documentElement, main = () => document.getElementById('conteudo'), here = () => (history.state as { idx?: number } | null)?.idx ?? 0;
@@ -24,7 +24,7 @@ const trail = new Map<number, Left>(); let at = here(), y = scrollY, title = doc
 export function turned(list: MutationRecord[]) {
   const host = main(), gone = list.filter((m) => m.target === host).flatMap((m) => [...m.removedNodes]).filter((n): n is HTMLElement => n instanceof HTMLElement), now = here();
   if (gone.length && now !== at) { if (now > at) trail.set(now - 1, { nodes: gone, y, title }); for (const k of trail.keys()) if (k >= now || k < now - 3) trail.delete(k); }
-  if (now !== at) { at = now; y = scrollY; bar(true); cover(); shrink(true); } title = document.title; edge.hidden = !inside();
+  if (now !== at) { at = now; y = scrollY; cover(); shrink(true); } title = document.title; edge.hidden = !inside();
 }
 const inside = () => at > 0 && matchMedia('(pointer: coarse)').matches && parts(location.pathname).length > 1;
 const edge = document.createElement('div');
@@ -51,26 +51,19 @@ export function peek(e: PointerEvent, now?: PointerEvent) {
   addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); if (now) move(now);
 }
 
-// ---------- a barra e a capa acompanham o dedo ----------
-let off = 0, stopped: ReturnType<typeof setTimeout> | undefined; const lift = spring(0, (n) => { off = n; const el = document.querySelector<HTMLElement>('[data-barra]'); if (el) el.style.translate = n ? `0 ${-n}px` : ''; document.body.style.setProperty('--barra-fora', `${n}px`); });
-/** No telemóvel a barra sai e volta à medida do scroll, ponto por ponto; parada a meio, decide-se pelo lado mais perto. */
-function bar(reset = false) {
-  const el = document.querySelector<HTMLElement>('[data-barra]'), dy = scrollY - y; y = scrollY; if (!el) return; const high = el.offsetHeight - parseFloat(getComputedStyle(el).paddingTop || '0');
-  if (reset || still() || innerWidth > 640 || el.contains(document.activeElement) || root.dataset.puxar !== undefined) { if (off) lift.set(0); return; }
-  lift.set(between(off + dy, 0, Math.min(high, Math.max(0, scrollY)))); clearTimeout(stopped); if (off > 0 && off < high) stopped = setTimeout(() => lift.to(off > high / 2 && scrollY > high ? high : 0), 140);
-}
+// ---------- a capa acompanha o dedo ----------
 /** Quando o nome sai por cima, passa para uma faixa estreita debaixo da barra. */
-function cover() {
+export function cover() {
   const strip = document.querySelector<HTMLElement>('[data-compacta]'), h1 = document.querySelector('#conteudo h1'), word = document.querySelector<HTMLElement>('[data-barra] [data-palavra]');
   // Sem capa, o título grande sai por cima e passa para a barra.
   if (word) { const top = word.closest('[data-barra]')!.getBoundingClientRect().bottom; if (!strip && h1 && scrollY > 0 && parts(location.pathname).length && h1.getBoundingClientRect().bottom < top + 6) word.dataset.palavra = document.title.split(' · ')[0]; else if (word.dataset.palavra) word.dataset.palavra = ''; }
   if (!strip || !h1) return; const line = strip.getBoundingClientRect().top, k = between((line + 14 - h1.getBoundingClientRect().bottom) / 44 + 1, 0, 1), show = still() ? Math.round(k) : k;
   strip.style.setProperty('--k', show.toFixed(3)); strip.inert = show < 0.5;
 }
-let frame = 0; export const scrolled = () => { frame ||= requestAnimationFrame(() => { frame = 0; bar(); cover(); shrink(); }); };
+let frame = 0; export const scrolled = () => { frame ||= requestAnimationFrame(() => { frame = 0; y = scrollY; shrink(); cover(); }); };
 export function startPages() {
   edge.className = 'm-borda'; edge.setAttribute('aria-hidden', 'true'); edge.hidden = !inside(); edge.addEventListener('pointerdown', peek); document.body.append(edge); cover();
-  addEventListener('popstate', () => { if (root.dataset.rumo !== 'nada') go('fora'); }, true); addEventListener('focusin', (e) => { if (off && (e.target as Element).closest?.('[data-barra]')) lift.to(0); });
+  addEventListener('popstate', () => { if (root.dataset.rumo !== 'nada') go('fora'); }, true); addEventListener('focusin', (e) => { if ((e.target as Element).closest?.('[data-barra], [data-abas]') && (e.target as Element).matches(':focus-visible')) unfold(); });
 }
 /** Só entra o que é novo: o que fica igual nos dois separadores não se mexe. Nunca se anima uma imagem da região, porque a altura muda e ela esticava. */
 export function swap(el: HTMLElement, side: number, run: () => void) {

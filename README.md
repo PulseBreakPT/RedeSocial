@@ -38,7 +38,7 @@ Práticas copiadas desse mesmo artigo: código e dados pedidos ao mesmo tempo qu
 
 ## Desenho
 
-A estrutura vem do WoobzY: uma moldura de grafite numa só peça (menu, barra superior e título) e o trabalho numa folha clara encostada a ela.
+A estrutura vem do WoobzY: uma moldura numa só peça (menu, barra superior e título) e o trabalho numa folha encostada a ela, um tom acima. A moldura segue o tema: cinzento claro de dia, grafite à noite. Só ficam sempre escuros as histórias abertas, os vídeos, as chamadas e os avisos.
 A base é neutra. A cor é rara e cada uma quer dizer uma só coisa:
 
 | Cor | Significa |
