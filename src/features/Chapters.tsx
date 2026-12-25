@@ -1,7 +1,7 @@
 // «Para ti» por partes: cada uma diz de quem é o que vem a seguir, e o que não são publicações tem o seu sítio.
 import * as stylex from '@stylexjs/stylex';
 import { CircleCheck } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { Part, Post } from '../../core/types';
 import { usePages } from '../api/queries';
 import { t } from '../lib/i18n';
@@ -13,9 +13,10 @@ import { Line, Pad, Text } from '../ui/kit';
 import { Photo } from '../ui/media';
 import { Daily } from './Daily';
 import { Rail, Suggestions } from './people';
+import { Slot } from './PostList';
 
 const s = stylex.create({
-  open: { paddingTop: 28, paddingBottom: 4 }, all: { marginRight: -10 }, clips: { borderTopWidth: 0, paddingBottom: 20 },
+  open: { paddingTop: 16, paddingBottom: 4 }, all: { marginRight: -10 }, bare: { borderTopWidth: 0 }, clips: { borderTopWidth: 0, paddingBottom: 16 },
   item: { flexShrink: 0, scrollSnapAlign: 'start' }, clip: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 138, height: 204, padding: 16, borderRadius: 16, color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineOffset: 2 }, photo: { position: 'absolute', inset: 0, '::after': { content: '""', position: 'absolute', inset: 0, backgroundColor: '#1311129e' } },
   say: { position: 'relative', fontFamily: font.big, fontSize: 20, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', overflowWrap: 'anywhere' }, by: { position: 'relative', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600 },
 });
@@ -29,7 +30,7 @@ const NAMES: Record<Part, [string, string, string]> = {
 };
 function Opening({ part, again, go }: { part: Part; again: boolean; go: (scope: string) => void }) {
   const [name, about, more] = NAMES[part];
-  return <Card label={t(again ? more : name)}><Pad style={s.open}><Heading action={again ? undefined : part === 'novos' ? <GoButton small variant="text" style={s.all} to="/explorar">{t('Explorar')}</GoButton> : part !== 'antes' && <Button small variant="text" style={s.all} onClick={() => go(part === 'gente' ? 'amigos' : 'grupos')}>{part === 'gente' ? t('Só amigos') : t('Ver todas')}</Button>}>{t(again ? more : name)}</Heading>{!again && <Text kind="muted">{t(about)}</Text>}</Pad></Card>;
+  return <Card label={t(again ? more : name)} style={s.bare}><Pad style={s.open}><Heading action={again ? undefined : part === 'novos' ? <GoButton small variant="text" style={s.all} to="/explorar">{t('Explorar')}</GoButton> : part !== 'antes' && <Button small variant="text" style={s.all} onClick={() => go(part === 'gente' ? 'amigos' : 'grupos')}>{part === 'gente' ? t('Só amigos') : t('Ver todas')}</Button>}>{t(again ? more : name)}</Heading>{!again && <Text kind="muted">{t(about)}</Text>}</Pad></Card>;
 }
 /** Os vídeos curtos em fila, para não encherem um ecrã cada um. */
 function Clips() {
@@ -39,14 +40,14 @@ function Clips() {
     return <li key={p.id} {...stylex.props(s.item)} style={floor(tone, 0.8)}><Go to={`/videos?v=${p.id}`} aria-label={`${p.author.name}: ${clip(text, 80)}`} data-mar="capa" style={[PAPERS[tone] ?? PAPERS[0], s.clip]}>{photo && <span {...stylex.props(s.photo)}><Photo id={photo.id} filter={photo.filter} /></span>}<span {...stylex.props(s.say)}>{clip(text, 60)}</span><span {...stylex.props(s.by)}><Avatar who={p.author} size={24} />{firstName(p.author.name)}</span></Go></li>;
   })}</Rail></div></Card>;
 }
-const BLOCKS: [string, () => ReactNode][] = [['pergunta', () => <Daily />], ['videos', () => <Clips />], ['sugestoes', () => <Suggestions />]];
+const BLOCKS: [string, () => ReactNode][] = [['pergunta', () => <Slot><Daily /></Slot>], ['videos', () => <Slot><Clips /></Slot>], ['sugestoes', () => <Slot><Suggestions /></Slot>]];
 /** O que entra entre as publicações, pela posição. A pergunta, os vídeos e as sugestões separam as partes, uma de cada vez. */
 export function chapters(list: Post[], done: boolean, go: (scope: string) => void): Record<number, ReactNode> {
-  const out: Record<number, ReactNode[]> = {}, put = (at: number, key: string, block: ReactNode) => (out[at] ??= []).push(<div key={key} style={{ display: 'contents' }}>{block}</div>), wait = [...BLOCKS], next = (at: number) => { const b = wait.shift(); if (b) put(at, b[0], b[1]()); }, had = new Set<Part>(); let last: Part | undefined, run = 0;
+  const out: Record<number, ReactNode[]> = {}, put = (at: number, key: string, block: ReactNode) => (out[at] ??= []).push(<Fragment key={key}>{block}</Fragment>), wait = [...BLOCKS], next = (at: number) => { const b = wait.shift(); if (b) put(at, b[0], b[1]()); }, had = new Set<Part>(); let last: Part | undefined, run = 0;
   list.forEach((p, i) => {
     // O que se acaba de publicar chega sem parte: é da tua gente.
     const part = p.part ?? 'gente', turn = part !== last;
-    if (!i && part !== 'gente' && list.some((k) => k.part === 'antes' && k.author.friendship === 'amigo')) put(i, 'em-dia', <Card><Pad><Line gap={12}><Icon as={CircleCheck} size={24} /><div><Text kind="strong">{t('Estás a par da tua gente')}</Text><Text kind="muted">{t('O que já viste está mais abaixo.')}</Text></div></Line></Pad></Card>);
+    if (!i && part !== 'gente' && list.some((k) => k.part === 'antes' && k.author.friendship === 'amigo')) put(i, 'em-dia', <Slot><Card><Pad><Line gap={12}><Icon as={CircleCheck} size={24} /><div><Text kind="strong">{t('Estás a par da tua gente')}</Text><Text kind="muted">{t('O que já viste está mais abaixo.')}</Text></div></Line></Pad></Card></Slot>);
     if (i ? turn || run === 5 : part !== 'gente') { next(i); run = 0; } run++;
     // O feed começa logo pela tua gente: o nome da parte só faz falta quando muda.
     if (turn) { if (i || part !== 'gente') put(i, `${part}${i}`, <Opening part={part} again={had.has(part)} go={go} />); had.add(part); last = part; }

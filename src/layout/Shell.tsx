@@ -150,8 +150,22 @@ function Back({ at }: { at: string }) {
 }
 
 export function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: boolean; /** Só no menu fixo: encolher e abrir. */ fold?: boolean }) {
-  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), after = nextTone(usePrefs()), joinedGroups = groups?.filter((g) => g.joined).slice(0, 12) ?? [];
+  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), after = nextTone(usePrefs()), joinedGroups = groups?.filter((g) => g.joined).slice(0, 5) ?? [];
   const { box, pill } = useGlide<HTMLElement>('[data-nav][aria-current]');
+  const clubs = joinedGroups.length > 0 && (
+    <div {...stylex.props(s.group)}>
+      <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('As tuas comunidades')}</div>
+      {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} rail={rail} />)}
+    </div>
+  ), own = (
+    <div {...stylex.props(s.group)}>
+      <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('Tu')}</div>
+      <NavLink to={`/perfil/${me.handle}`} icon={UserRound} label={t('Perfil')} rail={rail} />
+      <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} rail={rail} />
+      <NavLink to="/atividade" icon={History} label={t('Atividade')} rail={rail} />
+      {me.role !== 'pessoa' && <><NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} rail={rail} /><NavLink to="/administracao" icon={Gauge} label={t('Administração')} rail={rail} /></>}
+    </div>
+  );
   return (
     <nav ref={box} aria-label={t('Navegação principal')} {...stylex.props(s.nav)}>
       <span ref={pill} aria-hidden {...stylex.props(s.glide)} />
@@ -166,19 +180,8 @@ export function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail
         <NavLink to="/explorar" icon={Compass} label={t('Explorar')} rail={rail} />
         <NavLink to="/diretos" icon={Radio} label={t('Diretos')} rail={rail} />
       </div>
-      <div {...stylex.props(s.group)}>
-        <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('Tu')}</div>
-        <NavLink to={`/perfil/${me.handle}`} icon={UserRound} label={t('Perfil')} rail={rail} />
-        <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} rail={rail} />
-        <NavLink to="/atividade" icon={History} label={t('Atividade')} rail={rail} />
-        {me.role !== 'pessoa' && <><NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} rail={rail} /><NavLink to="/administracao" icon={Gauge} label={t('Administração')} rail={rail} /></>}
-      </div>
-      {joinedGroups.length > 0 && (
-        <div {...stylex.props(s.group)}>
-          <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('As tuas comunidades')}</div>
-          {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} rail={rail} />)}
-        </div>
-      )}
+      {/* Ao lado do feed, as comunidades vêm primeiro; na gaveta do telemóvel, primeiro o que é teu. */}
+      {fold ? <>{clubs}{own}</> : <>{own}{clubs}</>}
       <div {...stylex.props(s.utility, rail && s.utilityRail)}>
         {fold && <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />}
         {MORE_TONES && <IconButton label={after === 'light' ? t('Mudar para tema claro') : after === 'dark' ? t('Mudar para tema escuro') : t('Mudar para tema misto')} icon={after === 'light' ? Sun : after === 'dark' ? Moon : SunMoon} style={s.utilityItem} onClick={() => setTone(after)} />}
@@ -281,7 +284,7 @@ function Workspace() {
       {rest && <rest.Wellbeing />}<ModalHost />{asks && <asks.AskHost />}
       <div role="status" aria-live="polite">{toasts && <toasts.Toasts notes={notes} />}</div>
       {pull && <pull.Pull off={fixed} />}
-      <ScrollRestoration />
+      <ScrollRestoration getKey={(l) => l.pathname + l.key} />
     </>
   );
 }

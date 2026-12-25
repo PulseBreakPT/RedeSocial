@@ -1,16 +1,16 @@
 // A faixa de histórias do início: só a cara de cada pessoa, sem pré-visualização, primeiro as que faltam ver.
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useCallback, useRef } from 'react';
-import { useGet } from '../../api/queries';
+import { useGet, useMe } from '../../api/queries';
 import { t } from '../../lib/i18n';
 import { calm } from '../../lib/util';
-import { Icon, IconButton } from '../../ui/controls';
+import { Avatar, Icon, IconButton } from '../../ui/controls';
 import { tiltRail } from '../../ui/gesture';
 import { openReels, openStoryMaker } from '../Stories';
 import { Window } from './Cover';
 
 export function Stories() {
-  const { data: reels } = useGet('getReels', {}), row = useRef<HTMLDivElement>(null);
+  const me = useMe(), { data: reels } = useGet('getReels', {}), mine = reels?.some((r) => r.author.id === me.id), row = useRef<HTMLDivElement>(null);
   // As setas só existem para quem usa rato, e só do lado para onde ainda há janelas.
   const box = useCallback((el: HTMLDivElement | null) => {
     if (!el) return; row.current = el; const off = tiltRail(el), wrap = el.parentElement!, look = () => { wrap.toggleAttribute('data-antes', el.scrollLeft > 8); wrap.toggleAttribute('data-depois', el.scrollLeft < el.scrollWidth - el.clientWidth - 8); }, size = new ResizeObserver(look);
@@ -19,7 +19,7 @@ export function Stories() {
   return (
     <div className="j-largo">
       <div key={reels ? 'com' : 'sem'} ref={box} role="group" aria-label={t('Histórias')} className="j-fila">
-        <button type="button" className="j-janela j-criar" aria-label={t('Criar história')} onClick={() => openStoryMaker()}><span className="j-mais"><Icon as={Plus} size={24} /></span><span className="j-nome"><b>{t('Criar')}</b></span></button>
+        <button type="button" className="j-janela j-criar" aria-label={t('Criar história')} onClick={() => openStoryMaker()}><span className="j-mais"><Avatar who={me} size={64} /><i><Icon as={Plus} size={15} /></i></span><span className="j-nome"><b>{mine ? t('Juntar') : t('A tua')}</b></span></button>
         {!reels && Array.from({ length: 9 }, (_, i) => <span key={i} className="j-janela j-osso"><span className="j-aro" /><span className="j-nome" /></span>)}
         {reels?.map((r, i) => <Window key={r.author.id} reel={r} onClick={() => openReels(reels, i)} />)}
       </div>
