@@ -4,7 +4,7 @@ import { BRAND } from '../brand';
 import { OWNER } from './dono';
 
 export type Block = string | { list: string[] } | { rows: [string, string][] };
-export interface Doc { path: string; title: string; lead: string; short: string[]; parts: { id: string; title: string; body: Block[] }[] }
+export interface Doc { /** Explica, sem valor de contrato: não leva data. */ guide?: true; path: string; title: string; lead: string; short: string[]; parts: { id: string; title: string; body: Block[] }[] }
 /** Marca o que falta preencher: a página mostra-o em destaque. */
 export const MISSING = '⟦Por preencher⟧';
 const or = (...v: string[]) => v.find(Boolean) || MISSING, mail = (v: string) => (v ? `[${v}](mailto:${v})` : MISSING);
@@ -116,7 +116,7 @@ const cookies: Doc = {
 
 const contacts: Doc = {
   path: '/contactos', title: 'Contactos', lead: 'Uma pessoa lê o que nos escreves.',
-  short: ['Para denunciar conteúdo, usa o formulário: chega mais depressa a quem decide.', 'Se há perigo imediato, liga 112.'],
+  short: ['Muitas dúvidas já têm resposta na [Ajuda](/ajuda).', 'Para denunciar conteúdo, usa o formulário: chega mais depressa a quem decide.', 'Se há perigo imediato, liga 112.'],
   parts: [
     { id: 'pessoas', title: 'Para quem usa a rede', body: [`Escreve para ${CONTACT}. É o ponto único de contacto para utilizadores (Regulamento (UE) 2022/2065, art. 12.º). Quem responde é uma pessoa, não uma máquina.`, `Dados pessoais: ${PRIVACY}.`] },
     { id: 'denunciar', title: 'Para denunciar conteúdo', body: ['Com conta, usa «Denunciar» no menu de cada publicação, comentário, mensagem ou perfil. Sem conta, [usa este formulário](/denunciar).'] },
@@ -130,9 +130,39 @@ const legal: Doc = {
   short: ['A lei obriga a que estes dados estejam sempre à vista (Decreto-Lei n.º 7/2004, art. 10.º).'],
   parts: [
     { id: 'quem', title: 'Identificação', body: [{ rows: [['Nome', or(OWNER.name)], ['Morada', or(OWNER.address)], ['Email', CONTACT], ['NIF', or(OWNER.nif)], ...(OWNER.registry ? [['Registo', OWNER.registry] as [string, string]] : []), ['Alojamento', or(OWNER.host)]] }] },
-    { id: 'autores', title: 'Direitos de autor', body: [`O nome, o símbolo e o desenho do ${BRAND} pertencem ao responsável. O que cada pessoa publica pertence a essa pessoa. Se usaram uma obra tua sem autorização, [denuncia](/denunciar) com o motivo «Direitos de autor».`] },
+    { id: 'autores', title: 'Direitos de autor', body: [`O nome, o símbolo e o desenho do ${BRAND} pertencem ao responsável. O que cada pessoa publica pertence a essa pessoa. Se usaram uma obra tua sem autorização, vê [o que podes fazer](/direitos-de-autor).`] },
     { id: 'terceiros', title: 'O que usamos de outros', body: [{ list: ['Mapas: © contribuidores do [OpenStreetMap](https://www.openstreetmap.org/copyright), licença ODbL.', 'Meteorologia: [MET Norway](https://api.met.no/) e [Open-Meteo](https://open-meteo.com/), licença CC BY 4.0.', 'Nomes de terras: [GeoNames](https://www.geonames.org/), licença CC BY 4.0.', 'Letras: DM Sans, Manrope e Barlow Condensed, licença SIL Open Font.'] }] },
   ],
 };
 
-export const DOCS: Doc[] = [privacy, terms, rules, cookies, contacts, legal];
+const about: Doc = {
+  guide: true, path: '/sobre', title: `Sobre o ${BRAND}`, lead: 'Uma rede social para a comunidade portuguesa, feita para conviver.',
+  short: ['Para falar com quem conheces e combinar coisas fora do ecrã.', 'Sem publicidade, sem contas de empresa e sem nada à venda.', 'Para quem vive em Portugal e para quem está longe.'],
+  parts: [
+    { id: 'nome', title: 'Porquê este nome', body: ['O largo é onde a terra se encontra: dá para parar, conversar, ouvir as novidades e combinar o resto do dia. É essa a ideia.'] },
+    { id: 'fazer', title: 'O que podes fazer', body: [{ rows: [
+      ['Contar', 'Publicações, histórias que duram 24 horas, vídeos e notas curtas, para toda a gente, só para amigos ou só para os mais próximos.'],
+      ['Falar', 'Mensagens, chamadas de voz e vídeo, e conversas secretas cifradas entre os aparelhos.'],
+      ['Encontrar', 'Eventos para combinar o café, a festa da terra ou o jantar de anos, com quem vem e quem leva o quê.'],
+      ['Pertencer', 'Comunidades com regras próprias, administradas por quem faz parte delas.'],
+      ['Lembrar', 'Aniversários, dias festivos e memórias do que já passaram juntos.'],
+    ] }] },
+    { id: 'principios', title: 'No que não cedemos', body: [{ list: ['**As pessoas primeiro.** O Início começa pela tua gente, e ninguém pode pagar para aparecer mais.', '**Sabes sempre porquê.** Cada publicação diz porque te apareceu, e podes ver tudo só por ordem de chegada.', '**Os dados são teus.** Não os vendemos, e podes levá-los ou apagá-los quando quiseres.', '**Decide uma pessoa.** Nenhum conteúdo é apagado por um computador sozinho, e podes sempre recorrer.', '**O teu tempo conta.** Podes pôr um limite por dia, horas de silêncio e lembretes para fazer uma pausa.'] }] },
+    { id: 'quem', title: 'Quem está por trás', body: ['Está tudo no [aviso legal](/aviso-legal). Se quiseres falar connosco, vê os [contactos](/contactos).'] },
+    { id: 'comecar', title: 'Começar', body: ['É gratuito, a partir dos 13 anos. [Cria a tua conta](/entrar) ou vê primeiro as [perguntas frequentes](/ajuda).'] },
+  ],
+};
+
+const authors: Doc = {
+  guide: true, path: '/direitos-de-autor', title: 'Direitos de autor', lead: 'O que fazer quando usam uma obra tua, e o que ter em conta antes de publicares a dos outros.',
+  short: ['O que crias é teu, sem precisares de o registar.', 'Se publicaram uma obra tua sem autorização, avisa-nos e analisamos.', 'Se retirarmos algo teu por engano, podes recorrer.'],
+  parts: [
+    { id: 'avisar', title: 'Usaram uma obra minha', body: ['[Faz uma denúncia por direitos de autor](/denunciar?motivo=direitos). Não precisas de ter conta. Para decidirmos depressa, escreve:', { list: ['qual é a obra, com uma ligação para o original, se houver;', 'que és quem a criou, ou que representas essa pessoa;', 'a ligação da publicação ou do perfil onde ela está;', 'se pedes que seja retirada ou que passe a ter o teu nome.'] }, 'Uma pessoa da equipa analisa e responde-te com a decisão.'] },
+    { id: 'retirado', title: 'Retiraram uma publicação minha', body: ['Recebes o motivo em [Definições, Denúncias e recursos](/definicoes/casos), e é lá que podes recorrer. Explica porque a podias publicar: por exemplo, porque a obra é tua, tens autorização ou a lei permite esse uso.'] },
+    { id: 'antes', title: 'Antes de publicares', body: [{ list: ['**Dizer quem é o autor não chega.** Se a obra não é tua, em regra precisas de autorização.', '**Uma fotografia encontrada na internet** tem quase sempre dono.', '**Música, filmes e jogos** também estão protegidos, mesmo em partes curtas.', '**Citar, criticar ou fazer uma paródia** pode ser permitido, dentro dos limites da lei e com o nome do autor.', '**Partilhar uma ligação** para a página original é quase sempre o caminho mais simples.'] }] },
+    { id: 'repetido', title: 'Quem o faz várias vezes', body: ['Quem publicar repetidamente obras de outros sem autorização pode ver a conta suspensa ou encerrada, como dizem os [termos](/termos#moderacao).'] },
+    { id: 'falsas', title: 'Denúncias falsas', body: ['Denunciar uma obra que sabes que não é tua prejudica quem a publicou. Quem o fizer de propósito e várias vezes também pode ser suspenso.'] },
+  ],
+};
+
+export const DOCS: Doc[] = [about, privacy, terms, rules, cookies, authors, contacts, legal];

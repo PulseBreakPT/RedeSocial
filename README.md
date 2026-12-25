@@ -70,7 +70,7 @@ a moderação e a proteção de dados, que esta demonstração não tem.
 
 ## Páginas legais
 
-Privacidade, termos, regras, cookies, contactos, aviso legal e denúncia abrem-se sem conta. **Antes de abrir a rede a pessoas reais:**
+Sobre, ajuda, privacidade, termos, regras, cookies, direitos de autor, contactos, aviso legal e denúncia abrem-se sem conta. **Antes de abrir a rede a pessoas reais:**
 
 1. Preenche `src/legal/dono.ts` (nome, morada, email, NIF e alojamento). O que faltar aparece no sítio como «Por preencher».
 2. Liga o envio de emails (`SMTP_URL`), para responder a quem denuncia sem conta.
@@ -78,6 +78,17 @@ Privacidade, termos, regras, cookies, contactos, aviso legal e denúncia abrem-s
 
 Ao mudar os termos ou a privacidade de forma importante, muda a data em `core/terms.ts`: toda a gente recebe um aviso, uma só vez.
 Os contactos de quem denuncia sem conta apagam-se seis meses depois da decisão e as denúncias ao fim de dois anos (`core/mod.ts`).
+
+A ajuda está em `src/legal/ajuda.ts`. Um teste confirma que os botões e as páginas de que fala existem.
+
+## Motores de busca
+
+A construção (`scripts/spa-fallback.mjs`) escreve um ficheiro HTML para cada página aberta, com título e resumo próprios, e ainda `sitemap.xml` e
+`robots.txt`. Perfis, publicações e tudo o que pede conta ficam de fora: o servidor responde-lhes com `noindex`.
+
+- **Servidor:** usa o `PUBLIC_URL`. Não há mais nada a fazer.
+- **GitHub Pages:** usa o `SITE_URL`, já no fluxo de publicação. Os motores de busca só leem o `robots.txt` na raiz do domínio, por isso ali é
+  ignorado; o `sitemap.xml` pode ser entregue à mão na Google Search Console.
 
 ## O tempo
 

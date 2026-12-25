@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  ArrowLeft, Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+  ArrowLeft, LifeBuoy, Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
@@ -215,7 +215,7 @@ function Account({ onSignOut, row }: { onSignOut: () => void; /** Largo, no menu
     <Menu label={t('Conta')} items={() => [
       { label: me.name, note: `@${me.handle}`, icon: UserRound, to: `/perfil/${me.handle}` }, { label: t('Definições'), icon: Settings, to: '/definicoes' },
       ...data?.accounts.filter((a) => !a.current).map((a) => ({ label: a.name, note: t('Mudar para @{handle}', { handle: a.handle }), icon: UsersRound, run: () => go.mutate({ user: a.id }) })) ?? [],
-      { label: t('Termos e privacidade'), icon: ShieldCheck, to: '/privacidade' }, { label: t('Juntar outra conta'), icon: UserRoundPlus, to: '/entrar?outra=1' }, { label: t('Sair'), icon: LogOut, run: onSignOut },
+      { label: t('Ajuda'), icon: LifeBuoy, to: '/ajuda' }, { label: t('Termos e privacidade'), icon: ShieldCheck, to: '/privacidade' }, { label: t('Juntar outra conta'), icon: UserRoundPlus, to: '/entrar?outra=1' }, { label: t('Sair'), icon: LogOut, run: onSignOut },
     ]} trigger={(open, on) => <button type="button" aria-label={t('A tua conta')} aria-haspopup="menu" aria-expanded={on} onClick={open} {...stylex.props(s.me, row ? s.meRow : s.mePhone)}><Avatar who={me} size={row ? 42 : 36} />{row ? <><span {...stylex.props(s.meWide)}>{me.name}<span {...stylex.props(s.meNote)}>@{me.handle}</span></span><Icon as={ChevronsUpDown} size={18} /></> : <span {...stylex.props(s.meName)}>{firstName(me.name)}</span>}</button>} />
   );
 }

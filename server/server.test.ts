@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHmac } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -20,7 +20,7 @@ function browser(origin: string | null = ORIGIN) {
   return { send, auth: (n: string, i?: unknown) => post(`/api/auth/${n}`, i), rpc: (n: string, i?: unknown) => post(`/api/rpc/${n}`, i), post, jar: () => jar, live: (o = ORIGIN) => { const w = new WebSocket(`${base().replace('http', 'ws')}/api/vivo`, { headers: { cookie: jar }, origin: o }), got: { t: string }[] = []; w.on('message', (m) => got.push(JSON.parse(String(m)))); return { w, got, open: new Promise((ok, no) => { w.on('open', ok); w.on('error', no); }) }; } };
 }
 const until = async (f: () => unknown) => { for (let i = 0; i < 100; i++) { if (await f()) return; await new Promise((r) => setTimeout(r, 20)); } throw new Error('não aconteceu'); }, join2 = async (h: string) => { const b = browser(); await b.auth('register', { name: `Pessoa ${h}`, handle: h, birth: '1990-01-01', contact: `${h}@mail.pt`, password: `segredo-${h}` }); return { ...b, id: (await b.auth('state')).me as string }; };
-beforeAll(async () => { app = await start(cfg, opt); }); afterAll(async () => { await app.stop(); rmSync(dir, { recursive: true }); });
+beforeAll(async () => { mkdirSync(cfg.web); for (const [n, v] of [['index.html', 'moldura'], ['ajuda.html', '<link rel="canonical" href="%SITE%/ajuda">'], ['robots.txt', 'Sitemap: %SITE%/sitemap.xml'], ['sitemap.xml', '<loc>%SITE%/ajuda</loc>']] as const) writeFileSync(join(cfg.web, n), v); app = await start(cfg, opt); }); afterAll(async () => { await app.stop(); rmSync(dir, { recursive: true }); });
 
 describe('contas', () => {
   it('regista, sai, entra, e a primeira conta administra', async () => {
@@ -41,6 +41,11 @@ describe('contas', () => {
     const alvo = await join2('alvo'), fora = browser(), { code: c } = await fora.auth('denounce', { link: `${ORIGIN}/perfil/alvo`, reason: 'identidade', note: 'Usa o nome e a fotografia de outra pessoa.', name: 'Eva Lopes', email: 'eva@fora.pt', good: true });
     await until(() => mails.some((m) => m.to === 'eva@fora.pt' && m.body.includes(c))); expect(await fora.auth('denounced', { code: c })).toMatchObject({ state: 'aberta' }); await expect(fora.rpc('getReports', { state: 'aberta' })).rejects.toMatchObject({ status: 401 }); await expect(alvo.rpc('getReports', { state: 'aberta' })).rejects.toMatchObject({ status: 403 });
     await expect(browser('https://mau.pt').auth('denounce', {})).rejects.toMatchObject({ status: 403 });
+  });
+  it('motores de busca: as páginas abertas têm endereço próprio e o que pede conta fica de fora', async () => {
+    const b = browser(), get = async (path: string) => { const r = await b.send(path); return { type: r.headers.get('content-type'), robots: r.headers.get('x-robots-tag'), text: await r.text() }; };
+    expect(await get('/ajuda')).toMatchObject({ type: expect.stringContaining('text/html'), robots: null, text: `<link rel="canonical" href="${ORIGIN}/ajuda">` }); expect((await get('/ajuda/')).robots).toBeNull(); expect(await get('/perfil/ana')).toMatchObject({ robots: 'noindex', text: 'moldura' }); expect((await get('/')).robots).toBeNull();
+    expect(await get('/robots.txt')).toMatchObject({ type: expect.stringContaining('text/plain'), text: `Sitemap: ${ORIGIN}/sitemap.xml` }); expect(await get('/sitemap.xml')).toMatchObject({ type: expect.stringContaining('application/xml'), text: `<loc>${ORIGIN}/ajuda</loc>` });
   });
   it('apagar a conta exige prova e leva tudo', async () => { const a = await join2('vai'); await expect(a.auth('deleteAccount', { handle: 'vai', proof: 'x' })).rejects.toThrow(/certa/); await a.auth('deleteAccount', { handle: 'vai', proof: 'segredo-vai' }); await expect(browser().auth('login', { who: 'vai', password: 'segredo-vai' })).rejects.toThrow(); expect(app.vault.creds.get(a.id)).toBeUndefined(); });
 });

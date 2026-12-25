@@ -1,7 +1,7 @@
 // Moldura das páginas que se abrem sem conta: textos legais e denúncia. Não depende do menu nem de quem entrou.
 import * as stylex from '@stylexjs/stylex';
 import { ArrowLeft } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { BRAND } from '../brand';
 import { LAW } from './links';
@@ -21,12 +21,13 @@ const s = stylex.create({
   lead: { marginTop: 12, maxWidth: '56ch', fontSize: { default: 18, [bp.phone]: 16 }, lineHeight: 1.5, color: c.second },
   sheet: { flexGrow: 1, paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 56, [bp.phone]: 24 }, borderRadius: '22px 22px 0 0', backgroundColor: c.wash, color: c.ink },
   split: { display: 'grid', gridTemplateColumns: { default: '236px minmax(0, 780px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: 40, [bp.compact]: 24 } },
-  nav: { position: { default: 'sticky', [bp.compact]: 'relative' }, top: { default: 12, [bp.compact]: 0 }, display: 'flex', flexDirection: { default: 'column', [bp.compact]: 'row' }, flexWrap: 'wrap', gap: { default: 2, [bp.compact]: 6 } },
-  link: { display: 'flex', alignItems: 'center', minHeight: 44, paddingInline: 14, borderRadius: 10, fontSize: 15, fontWeight: 500, color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', [bp.compact]: c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
+  nav: { position: { default: 'sticky', [bp.compact]: 'relative' }, top: { default: 12, [bp.compact]: 0 }, display: 'flex', flexDirection: { default: 'column', [bp.compact]: 'row' }, gap: { default: 2, [bp.compact]: 6 }, overflowX: { default: null, [bp.compact]: 'auto' } },
+  link: { display: 'flex', alignItems: 'center', minHeight: 44, paddingInline: 14, borderRadius: 10, fontSize: 15, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', [bp.compact]: c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
   on: { backgroundColor: c.hover, color: c.ink, fontWeight: 650 },
 });
 
 export function Frame({ path, title, lead, children }: { path: string; title: string; lead: string; children: ReactNode }) {
+  const nav = useRef<HTMLElement>(null); useEffect(() => { const on = nav.current?.querySelector<HTMLElement>('[aria-current]'); if (on) nav.current!.scrollLeft = on.offsetLeft - 18; }, [path]);
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
     <div {...stylex.props(s.page)}>
@@ -35,7 +36,7 @@ export function Frame({ path, title, lead, children }: { path: string; title: st
         <h1 {...stylex.props(s.h1)}>{title}</h1><p {...stylex.props(s.lead)}>{lead}</p>
       </div></header>
       <div {...stylex.props(s.sheet)}><div {...stylex.props(s.wide, s.split)}>
-        <nav aria-label={t('Informação legal')} {...stylex.props(s.nav)}>{LAW().map(([to, name]) => <Go key={to} to={to} aria-current={to === path ? 'page' : undefined} style={[s.link, to === path && s.on]}>{name}</Go>)}</nav>
+        <nav ref={nav} aria-label={t('Informação e ajuda')} {...stylex.props(s.nav)}>{LAW().map(([to, name]) => <Go key={to} to={to} aria-current={to === path ? 'page' : undefined} style={[s.link, to === path && s.on]}>{name}</Go>)}</nav>
         <main>{children}</main>
       </div></div>
     </div>
