@@ -68,6 +68,17 @@ O resto da aplicação só conhece as funções assíncronas de `src/api/server.
 passam a chamar uma API e os avisos de `onEvent` passam a chegar por WebSocket. É também aí que entram as contas, as palavras-passe,
 a moderação e a proteção de dados, que esta demonstração não tem.
 
+## Páginas legais
+
+Privacidade, termos, regras, cookies, contactos, aviso legal e denúncia abrem-se sem conta. **Antes de abrir a rede a pessoas reais:**
+
+1. Preenche `src/legal/dono.ts` (nome, morada, email, NIF e alojamento). O que faltar aparece no sítio como «Por preencher».
+2. Liga o envio de emails (`SMTP_URL`), para responder a quem denuncia sem conta.
+3. Pede a um advogado que reveja `src/legal/textos.ts`. Os textos descrevem o que o motor faz: se um mudar, muda o outro.
+
+Ao mudar os termos ou a privacidade de forma importante, muda a data em `core/terms.ts`: toda a gente recebe um aviso, uma só vez.
+Os contactos de quem denuncia sem conta apagam-se seis meses depois da decisão e as denúncias ao fim de dois anos (`core/mod.ts`).
+
 ## O tempo
 
 O início mostra a temperatura da terra que cada pessoa escreveu no perfil. Nunca se pede a localização do aparelho. As regras estão em

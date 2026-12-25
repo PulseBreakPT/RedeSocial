@@ -918,4 +918,8 @@ export default {
   'abriu a conversa do encontro': 'abrió la conversación del encuentro',
   'entrou na conversa': 'entró en la conversación',
   'agora és tu quem administra o grupo': 'ahora administras tú el grupo',
+  'Mudámos os Termos ou a Política de privacidade': 'Hemos cambiado los Términos o la Política de privacidad',
+  'Esta ligação não leva a uma publicação, perfil, comunidade ou encontro que exista aqui. Abre o conteúdo, copia a ligação e cola-a.': 'Este enlace no lleva a una publicación, perfil, comunidad o encuentro que exista aquí. Abre el contenido, copia el enlace y pégalo.',
+  'Escreve o teu nome e o teu email, para te podermos responder.': 'Escribe tu nombre y tu correo para que podamos responderte.',
+  'Não encontrámos nenhuma denúncia com este código.': 'No hemos encontrado ninguna denuncia con este código.',
 } as Record<string, string>;

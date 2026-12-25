@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Fingerprint, Heart, MessageCircle } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { auth, DEMO } from '../api/backend';
 import { authQuery, queryClient, useAuth, useAuthDo } from '../api/queries';
 import { BRAND } from '../brand';
@@ -20,6 +20,7 @@ import { toast, useToast } from '../ui/toast';
 
 const land = stylex.keyframes({ from: { opacity: 0, translate: '0 18px' } });
 const s = stylex.create({
+  law: { color: c.link, fontWeight: 650, textDecorationLine: 'underline', textUnderlineOffset: 3 }, small: { display: 'inline-flex', alignItems: 'center', minHeight: 32, fontSize: 13, color: { default: c.muted, ':hover': c.ink } },
   page: { minHeight: '100dvh', display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1.15fr) minmax(440px, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: { default: '1fr', [bp.compact]: 'auto 1fr' }, backgroundColor: c.deck },
   stage: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 40, padding: { default: 48, [bp.compact]: 28, [bp.phone]: '22px 20px' }, color: c.ink },
   brand: { display: 'flex', alignItems: 'center', gap: 12, fontFamily: font.big, fontWeight: 800, fontSize: { default: 34, [bp.phone]: 28 }, letterSpacing: '-.05em', lineHeight: 1 }, h1: { fontSize: { default: 'clamp(44px, 5vw, 76px)', [bp.compact]: 44, [bp.phone]: 34 }, fontWeight: 800, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', maxWidth: '12ch' },
@@ -83,11 +84,12 @@ export default function Entry() {
       <div data-mar="capa" {...stylex.props(deckTheme, s.stage)}><span {...stylex.props(s.brand)}><Mark size={40} />{BRAND}</span><h1 {...stylex.props(s.h1)}>{t('Fala com quem te conhece.')}</h1><Show /></div>
       <main {...stylex.props(s.sheet)}><Stack gap={18} style={s.form}>
         {login && state.accounts.length > 0 && <div><Text kind="strong">{t('Contas neste dispositivo')}</Text>{state.accounts.map((a) => <Row key={a.id} flat lead={<Avatar who={a} size={40} />} title={a.name} sub={`@${a.handle}`} onClick={() => swap.mutate({ user: a.id })} />)}</div>}
-        <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={18}><div><h2 {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}<Wrong>{error}</Wrong><Button type="submit" variant="primary" full style={s.submit} disabled={busy}>{busy ? t('Um momento…') : now.yes}</Button></Stack></form>
+        <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={18}><div><h2 {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}{step === 'criar' && <Text kind="small">{t('Ao criares conta, aceitas:')} <Link to="/termos" {...stylex.props(s.law)}>{t('Termos')}</Link> · <Link to="/regras" {...stylex.props(s.law)}>{t('Regras da comunidade')}</Link>. {t('Vê também o que fazemos com os teus dados:')} <Link to="/privacidade" {...stylex.props(s.law)}>{t('Privacidade')}</Link>.</Text>}<Wrong>{error}</Wrong><Button type="submit" variant="primary" full style={s.submit} disabled={busy}>{busy ? t('Um momento…') : now.yes}</Button></Stack></form>
         {social && <><span {...stylex.props(s.or)}>{t('ou')}</span><Stack gap={10}>{m.google && <a href="/api/oauth/google" {...stylex.props(s.social)}>{t('Continuar com Google')}</a>}{m.apple && <a href="/api/oauth/apple" {...stylex.props(s.social)}>{t('Continuar com Apple')}</a>}{m.passkeys && <Button icon={Fingerprint} full disabled={busy} onClick={() => void run(passkeyLogin)}>{t('Entrar com chave de acesso')}</Button>}</Stack></>}
         <Stack gap={4}>{step === 'entrar' ? <><Button variant="text" onClick={go('criar')}>{t('Criar conta')}</Button>{(m.email || m.sms) && <><Button variant="text" onClick={go('pedir')}>{t('Entrar com um código')}</Button><Button variant="text" onClick={go('recuperar')}>{t('Esqueci-me da palavra-passe')}</Button></>}</> : <Button variant="text" onClick={go('entrar')}>{step === 'criar' ? t('Já tenho conta') : t('Voltar')}</Button>}</Stack>
         {DEMO && step === 'criar' && <Text kind="small">{t('Esta é uma demonstração sem servidor. O perfil fica só neste navegador e as outras pessoas são fictícias.')}</Text>}
         <LanguageLinks />
+        <nav aria-label={t('Informação legal')}><Line gap={12} wrap>{([['/privacidade', t('Privacidade')], ['/termos', t('Termos')], ['/cookies', t('Cookies')], ['/contactos', t('Contactos')], ['/aviso-legal', t('Aviso legal')], ['/denunciar', t('Denunciar')]] as const).map(([to, name]) => <Link key={to} to={to} {...stylex.props(s.small)}>{name}</Link>)}</Line></nav>
       </Stack></main>
       <ModalHost /><AskHost /><div role="status" aria-live="polite">{note && <div key={note.key} {...stylex.props(s.note)}>{note.text}</div>}</div>
     </div>

@@ -1,0 +1,138 @@
+// Os textos legais. Só está aqui o que o Largo faz mesmo: quem mudar o motor (o que guarda, por quanto tempo, com quem
+// partilha, como ordena o Início) muda também estas linhas e a data em `core/terms.ts`. Ligações: [texto](/caminho).
+import { BRAND } from '../brand';
+import { OWNER } from './dono';
+
+export type Block = string | { list: string[] } | { rows: [string, string][] };
+export interface Doc { path: string; title: string; lead: string; short: string[]; parts: { id: string; title: string; body: Block[] }[] }
+/** Marca o que falta preencher: a página mostra-o em destaque. */
+export const MISSING = '⟦Por preencher⟧';
+const or = (...v: string[]) => v.find(Boolean) || MISSING, mail = (v: string) => (v ? `[${v}](mailto:${v})` : MISSING);
+const CONTACT = mail(OWNER.email), PRIVACY = mail(OWNER.privacy || OWNER.email), AUTHORITIES = mail(OWNER.authorities || OWNER.email);
+const CNPD = '[CNPD](https://www.cnpd.pt/)', ANACOM = '[ANACOM](https://www.anacom.pt/)';
+
+const privacy: Doc = {
+  path: '/privacidade', title: 'Política de privacidade', lead: 'Que dados guardamos, para quê, durante quanto tempo e o que podes fazer com eles.',
+  short: ['Não vendemos dados, não há publicidade e não usamos estatísticas de terceiros.', 'Guardamos o que escreves e o que é preciso para a rede funcionar e ser segura.', 'Podes levar uma cópia do que é teu ou apagar a conta quando quiseres, nas Definições.'],
+  parts: [
+    { id: 'quem', title: 'Quem é responsável', body: [`O responsável pelos teus dados é ${or(OWNER.name)}, com morada em ${or(OWNER.address)}. Para qualquer assunto sobre dados pessoais, escreve para ${PRIVACY}.`] },
+    { id: 'dados', title: 'Que dados guardamos', body: [{ rows: [
+      ['Conta', 'Nome, nome de utilizador, data de nascimento e o email ou telemóvel com que te registas. A palavra-passe fica transformada de maneira a que ninguém a consiga ler.'],
+      ['Perfil', 'O que quiseres juntar: fotografia, apresentação, terra, trabalho, pronomes e ligações.'],
+      ['O que fazes na rede', 'Publicações, histórias, comentários, reações, mensagens, ficheiros, comunidades, encontros, amizades e quem segues ou bloqueias.'],
+      ['Uso', 'As publicações e histórias que já viste, os minutos de uso por dia e a última vez que cá estiveste.'],
+      ['Segurança', 'Endereço IP, dispositivo e navegador de cada sessão aberta, denúncias e decisões da moderação.'],
+      ['Localização', 'Só se a partilhares: a posição que envias numa conversa ou mostras aos amigos. O tempo que aparece no Início usa a terra que escreveste no perfil, e nunca a posição do aparelho.'],
+    ] }, 'A data de nascimento serve para confirmar a idade e lembrar os teus anos. Os amigos veem só o dia e o mês, e podes esconder também isso.', 'Se escreveres sobre a tua saúde, religião, política ou vida íntima, essa informação fica visível para quem escolheres. Pensa nisso antes de publicares. Não usamos esses temas para te classificar nem para te mostrar publicidade.'] },
+    { id: 'porque', title: 'Para que os usamos', body: [{ rows: [
+      ['Fazer funcionar a tua conta', 'Mostrar o que publicas a quem escolheste, entregar mensagens, avisar-te. Base legal: o contrato que fazes connosco ao criares conta (RGPD, art. 6.º, n.º 1, b).'],
+      ['Ordenar o Início', 'Pôr primeiro a tua gente e os assuntos de que gostas. Base legal: o mesmo contrato. Podes escolher o separador Recente, que segue só a hora.'],
+      ['Manter a rede segura', 'Travar burlas, contas falsas e abusos, e analisar denúncias. Base legal: o interesse legítimo de proteger as pessoas (art. 6.º, n.º 1, f) e, na resposta a denúncias, a obrigação legal (alínea c).'],
+      ['Localização, câmara, microfone e notificações no aparelho', 'Só com a tua autorização, que o navegador te pede e que podes retirar quando quiseres (alínea a).'],
+      ['Cumprir a lei', 'Responder a ordens de tribunais e autoridades (alínea c).'],
+    ] }, 'O nome, a data de nascimento e um contacto são obrigatórios: sem eles não conseguimos criar a conta. O resto é opcional.'] },
+    { id: 'automatico', title: 'O que é decidido por computador', body: ['A ordem do Início é calculada a partir das pessoas com quem mais falas e reages, dos assuntos em que mostras interesse e de quão recente é a publicação. Das mensagens conta só quantas trocaste com cada pessoa, nunca o que dizem.', 'Há também uma deteção automática de possíveis burlas, ameaças, spam e pessoas em risco. Nunca apaga nem suspende sozinha: só chama uma pessoa da equipa, que decide.'] },
+    { id: 'partilha', title: 'Com quem partilhamos', body: ['Com as outras pessoas da rede, conforme o público que escolhes em cada publicação e nas definições de privacidade. Além delas, alguns serviços recebem o mínimo para a rede funcionar:', { rows: [
+      ['Alojamento', `${or(OWNER.host)}, onde ficam guardados os dados.`],
+      ['Email e SMS', 'O teu contacto e o texto da mensagem, quando te enviamos um código ou um aviso.'],
+      ['Google e Apple', 'Só se escolheres entrar com uma dessas contas. Recebemos delas um identificador, o nome e o email.'],
+      ['OpenStreetMap', 'Quando abres um mapa, o teu navegador pede as imagens diretamente e esse serviço vê o teu endereço IP.'],
+      ['Meteorologia (MET Norway e Open-Meteo)', 'Recebem o nome ou as coordenadas da terra, pedidos pelo nosso servidor. Não ficam a saber quem és.'],
+      ['Notificações', 'Se as ligares, passam pelo serviço do teu navegador (Google, Apple ou Mozilla).'],
+      ['Chamadas', 'O som e a imagem vão, sempre que possível, diretamente entre os participantes, que por isso podem ver o endereço IP uns dos outros. Para ligar os aparelhos é usado um servidor da Google.'],
+      ['Inteligência artificial', 'Se a rede a tiver ligada e pedires um resumo ou uma tradução, o texto em causa é enviado à Anthropic.'],
+    ] }, 'Alguns destes serviços estão fora da União Europeia, sobretudo nos Estados Unidos. Nesses casos, a transferência tem de assentar numa decisão de adequação da Comissão Europeia ou em cláusulas contratuais-tipo. Podes pedir-nos mais informação sobre isso.', 'Só entregamos dados a autoridades quando a lei o exige.'] },
+    { id: 'tempo', title: 'Durante quanto tempo', body: [{ rows: [
+      ['Conta e o que publicas', 'Até apagares cada coisa ou a conta.'],
+      ['Mensagens', 'Até as apagares. Se apagares a conta, as que enviaste ficam com quem as recebeu, sem o teu nome.'],
+      ['Sessões, com IP e dispositivo', 'Até saíres, ou 90 dias depois da última utilização.'],
+      ['Códigos de entrada', '10 minutos.'],
+      ['Notificações', '90 dias.'],
+      ['Publicações que já viste', '60 dias.'],
+      ['Comentários em diretos', '7 dias.'],
+      ['Denúncias e decisões', '2 anos depois da decisão, mesmo que a conta seja apagada, para travar abusos repetidos e responder a recursos.'],
+      ['Contacto de quem denuncia sem conta', '6 meses depois da decisão.'],
+    ] }] },
+    { id: 'direitos', title: 'Os teus direitos', body: [{ list: ['**Ver e levar** uma cópia dos teus dados, em [Definições, Os teus dados](/definicoes/dados).', '**Corrigir** o que estiver errado, no teu perfil.', '**Apagar** a conta, em [Definições, Conta](/definicoes/conta).', '**Limitar** ou **opor-te** a um uso, incluindo ao que fazemos por interesse legítimo.', '**Retirar** uma autorização que deste, sem efeito no que já foi feito.', '**Pedir que uma pessoa reveja** uma decisão que te afete.'] }, `Para o que não der para fazer sozinho, escreve para ${PRIVACY}. Respondemos no prazo de um mês. Se achares que não tratámos bem os teus dados, podes queixar-te à ${CNPD}, a autoridade portuguesa de proteção de dados.`] },
+    { id: 'menores', title: 'Menores', body: ['Só se pode criar conta a partir dos 13 anos. Até aos 16, a conta nasce privada, só amigos podem enviar mensagens e é preciso que a mãe, o pai ou outro responsável a autorize antes de publicar ou conversar.', `Se souberes de uma conta de alguém com menos de 13 anos, [denuncia-a](/denunciar) ou escreve para ${PRIVACY} e apagamo-la.`] },
+    { id: 'seguranca', title: 'Segurança', body: ['Tens verificação em dois passos, chaves de acesso e a lista de sessões abertas nas Definições. As conversas secretas são cifradas entre os aparelhos, e nem nós as conseguimos ler. As outras mensagens ficam no servidor e não têm essa proteção.', 'Se houver uma fuga de dados com risco para as pessoas, avisamos a CNPD em 72 horas e, se o risco for elevado, avisamos-te também.'] },
+    { id: 'mudancas', title: 'Mudanças', body: ['Se mudarmos algo importante nesta política, recebes um aviso dentro da rede.'] },
+  ],
+};
+
+const terms: Doc = {
+  path: '/termos', title: 'Termos e condições', lead: `O acordo entre ti e o ${BRAND}, em português que se entende.`,
+  short: ['É gratuito e serve para conviver. Não é para vender nem para fazer publicidade.', 'O que publicas continua a ser teu.', 'Quem quebra as regras pode perder conteúdo ou a conta, sempre com explicação e direito a recurso.'],
+  parts: [
+    { id: 'servico', title: 'O serviço', body: [`O ${BRAND} é uma rede social para a comunidade portuguesa, dedicada ao convívio. É gratuita, sem publicidade e sem contas de empresa. O responsável está identificado no [aviso legal](/aviso-legal).`, 'Ao criares conta, aceitas estes termos e as [regras da comunidade](/regras), que fazem parte deles. A [política de privacidade](/privacidade) explica o que fazemos com os teus dados.'] },
+    { id: 'conta', title: 'A tua conta', body: [{ list: ['Tens de ter pelo menos 13 anos. Até aos 16, é preciso a autorização de quem é responsável por ti.', 'Dá a tua data de nascimento verdadeira e não te faças passar por outra pessoa.', 'Protege a tua palavra-passe. Se achares que alguém entrou na tua conta, termina as sessões nas Definições e muda-a.', 'Podes fazer uma pausa ou apagar a conta quando quiseres, sem dares explicações.'] }] },
+    { id: 'conteudo', title: 'O que publicas', body: ['O que publicas é teu e é da tua responsabilidade. Para o podermos mostrar, dás-nos uma autorização gratuita e não exclusiva para o guardar, adaptar ao formato de cada ecrã e apresentar a quem escolheste. Essa autorização termina quando apagas o conteúdo, exceto no que outras pessoas já receberam ou guardaram, como as mensagens.', 'Publica só o que tens direito a publicar. Pede autorização antes de mostrares outras pessoas, sobretudo crianças.'] },
+    { id: 'moderacao', title: 'O que não é permitido e como moderamos', body: ['Não é permitido conteúdo ilegal nem o que vai contra as [regras da comunidade](/regras).', { rows: [
+      ['Como sabemos', 'Por denúncias, de quem tem conta e [de quem não tem](/denunciar), e por uma deteção automática que procura sinais de burla, ameaças, spam e pessoas em risco.'],
+      ['Quem decide', 'Sempre uma pessoa da equipa. O computador só chama a atenção: não apaga nem suspende sozinho.'],
+      ['O que pode acontecer', 'Aviso, marcação como conteúdo sensível, remoção do conteúdo, suspensão de 7 ou de 30 dias, ou encerramento da conta. Pesa a gravidade, a intenção e se já aconteceu antes.'],
+      ['O que ficas a saber', 'Recebes a decisão e o motivo em [Definições, Denúncias e recursos](/definicoes/casos). Quem denunciou também sabe o resultado.'],
+    ] }, 'As comunidades têm quem as administre e podem ter regras próprias, desde que não contrariem estas.'] },
+    { id: 'recurso', title: 'Se não concordares com uma decisão', body: ['Podes recorrer, de graça, em [Definições, Denúncias e recursos](/definicoes/casos), mesmo com a conta suspensa. Sempre que a equipa tiver mais do que uma pessoa, quem analisa o recurso não é quem decidiu.', `Podes também queixar-te à ${ANACOM}, que coordena os serviços digitais em Portugal, ou ir a tribunal.`] },
+    { id: 'inicio', title: 'Como escolhemos o que vês', body: ['No separador Para ti, a ordem depende, por esta importância, de:', { list: ['quem é: amigos, favoritos, comunidades tuas e pessoas com quem mais falas e reages;', 'quando foi: o que é recente aparece antes;', 'de que fala: assuntos de que mostraste gostar, ou que pediste para ver mais ou menos;', 'a conversa que gerou, sobretudo entre amigos teus.'] }, 'Ninguém pode pagar para aparecer mais. Em cada publicação, «Porque estou a ver isto?» mostra-te os motivos. Em [Definições, O que vês](/definicoes/feed) mudas os assuntos, e o separador Recente mostra tudo por ordem de chegada, sem escolha nossa.'] },
+    { id: 'responsabilidade', title: 'O que podes esperar de nós', body: ['Fazemos o possível para que a rede funcione bem e sem falhas, mas não o podemos garantir sempre. Guarda cópia do que for importante para ti.', 'Não controlamos o que cada pessoa publica antes de aparecer. Quando nos avisam de conteúdo ilegal, analisamos e agimos. Nada nestes termos retira direitos que a lei te dá, nem afasta a nossa responsabilidade quando a lei não o permite.'] },
+    { id: 'mudancas', title: 'Mudanças e fim', body: ['Se mudarmos estes termos de forma importante, recebes um aviso dentro da rede. Se não concordares, podes apagar a conta.', 'Se um dia a rede fechar, avisamos com antecedência para poderes levar os teus dados.'] },
+    { id: 'lei', title: 'Lei aplicável', body: ['Aplica-se a lei portuguesa. Se fores consumidor e viveres noutro país da União Europeia, manténs a proteção que a lei desse país te dá, e podes recorrer aos tribunais de lá.'] },
+  ],
+};
+
+const rules: Doc = {
+  path: '/regras', title: 'Regras da comunidade', lead: 'Para que toda a gente se sinta à vontade para estar e conversar.',
+  short: ['Trata os outros como tratarias um vizinho.', 'Discordar é bem-vindo. Humilhar, ameaçar ou enganar, não.', 'Se vires alguma coisa errada, denuncia. A outra pessoa não fica a saber que foste tu.'],
+  parts: [
+    { id: 'nunca', title: 'Nunca é permitido', body: [{ rows: [
+      ['Abuso de menores', 'Qualquer conteúdo que sexualize ou ponha crianças em risco. A conta é encerrada e avisamos as autoridades.'],
+      ['Ameaças e violência', 'Ameaçar, incitar à violência, ou apoiar terrorismo.'],
+      ['Ódio', 'Atacar alguém pela origem, cor, nacionalidade, religião, sexo, orientação sexual, identidade de género, deficiência ou idade.'],
+      ['Assédio', 'Perseguir, humilhar, insultar de forma repetida ou juntar gente contra uma pessoa.'],
+      ['Imagens íntimas', 'Mostrar ou ameaçar mostrar imagens íntimas de alguém sem autorização, mesmo que sejam falsas.'],
+      ['Burlas', 'Enganar para obter dinheiro, códigos, palavras-passe ou dados.'],
+      ['Drogas, armas e outros crimes', 'Vender ou organizar o que a lei proíbe.'],
+    ] }] },
+    { id: 'evita', title: 'Também não é para aqui', body: [{ list: ['**Nudez e conteúdo sexual** explícito.', '**Violência gráfica**. Se tiver interesse público, marca-a como sensível.', '**Passar-se por outra pessoa**. Contas de humor têm de se perceber que o são.', '**Dados dos outros**, como morada, telefone ou documentos, sem autorização.', '**Informação falsa** que possa causar danos, por exemplo sobre saúde ou eleições.', '**Obras de outros** sem autorização.', '**Spam e vendas**. Esta rede é para conviver, não para fazer negócio.'] }, 'Se usares inteligência artificial para criar uma imagem ou um vídeo que pareça real, di-lo no texto da publicação.'] },
+    { id: 'risco', title: 'Quando alguém está em risco', body: ['Se há perigo imediato, liga **112**.', { list: ['**SOS Voz Amiga**, apoio emocional, das 15h30 à 0h30: 213 544 545.', '**SNS 24**, saúde e apoio psicológico: 808 24 24 24.', '**Linha Internet Segura**, da APAV, nos dias úteis: 800 21 90 90.'] }, 'Se vires na rede uma publicação de alguém que pode magoar-se, denuncia com o motivo «Suicídio ou autolesão». Essas denúncias passam à frente.'] },
+    { id: 'acontece', title: 'O que acontece a quem não cumpre', body: ['Uma pessoa da equipa analisa e decide: aviso, remoção, suspensão de 7 ou 30 dias, ou encerramento da conta nos casos graves ou repetidos. Quem for afetado recebe o motivo e pode recorrer. Está tudo nos [termos](/termos#moderacao).', 'Quem fizer denúncias falsas de propósito e várias vezes pode também ser suspenso.', 'Se percebermos que há um crime que ameaça a vida ou a segurança de alguém, avisamos as autoridades, como a lei obriga.'] },
+  ],
+};
+
+const cookies: Doc = {
+  path: '/cookies', title: 'Cookies e dados no aparelho', lead: 'O que fica guardado no teu navegador, e porquê.',
+  short: ['Só usamos o que é preciso para a rede funcionar.', 'Não há cookies de publicidade nem de estatística.', 'Por isso não te pedimos autorização com uma faixa a tapar o ecrã.'],
+  parts: [
+    { id: 'cookies', title: 'Cookies', body: [{ rows: [
+      ['contas', 'Mantém a tua sessão aberta. Dura até saíres, no máximo 90 dias.'],
+      ['ida', 'Existe só enquanto entras com Google ou Apple, para confirmar que foste tu que pediste. Dura 10 minutos.'],
+    ] }, 'Em ligações seguras os nomes começam por «__Host-».'] },
+    { id: 'aparelho', title: 'O que fica no aparelho', body: ['Além dos cookies, o navegador guarda informação que te poupa trabalho. Fica no teu aparelho:', { list: ['aspeto, tamanho do texto, língua e outras preferências;', 'rascunhos de publicações, histórias e mensagens;', 'mensagens e publicações por enviar quando ficas sem rede;', 'pesquisas recentes;', 'as chaves das conversas secretas;', 'uma cópia do sítio e do que viste há pouco, para abrir mais depressa e sem rede.'] }] },
+    { id: 'lei', title: 'Porque não pedimos autorização', body: ['A lei portuguesa (Lei n.º 41/2004, art. 5.º) dispensa o consentimento para o que é estritamente necessário ao serviço que pediste. Se um dia usarmos outra coisa, pedimos-te primeiro.'] },
+    { id: 'apagar', title: 'Como apagar', body: ['Sai da conta e limpa os dados deste sítio nas definições do navegador. Perdes os rascunhos, as preferências e, se não as tiveres noutro aparelho, as chaves das conversas secretas.'] },
+  ],
+};
+
+const contacts: Doc = {
+  path: '/contactos', title: 'Contactos', lead: 'Uma pessoa lê o que nos escreves.',
+  short: ['Para denunciar conteúdo, usa o formulário: chega mais depressa a quem decide.', 'Se há perigo imediato, liga 112.'],
+  parts: [
+    { id: 'pessoas', title: 'Para quem usa a rede', body: [`Escreve para ${CONTACT}. É o ponto único de contacto para utilizadores (Regulamento (UE) 2022/2065, art. 12.º). Quem responde é uma pessoa, não uma máquina.`, `Dados pessoais: ${PRIVACY}.`] },
+    { id: 'denunciar', title: 'Para denunciar conteúdo', body: ['Com conta, usa «Denunciar» no menu de cada publicação, comentário, mensagem ou perfil. Sem conta, [usa este formulário](/denunciar).'] },
+    { id: 'autoridades', title: 'Para autoridades', body: [`Ponto único de contacto para as autoridades dos Estados-Membros, a Comissão Europeia e o Comité Europeu dos Serviços Digitais (art. 11.º): ${AUTHORITIES}. Línguas: português e inglês.`] },
+    { id: 'queixas', title: 'Queixas a outras entidades', body: [{ rows: [['Serviços digitais e moderação', ANACOM], ['Dados pessoais', CNPD], ['Crimes na internet', '[Gabinete Cibercrime, do Ministério Público](https://cibercrime.ministeriopublico.pt/)']] }] },
+  ],
+};
+
+const legal: Doc = {
+  path: '/aviso-legal', title: 'Aviso legal', lead: 'Quem está por trás desta rede.',
+  short: ['A lei obriga a que estes dados estejam sempre à vista (Decreto-Lei n.º 7/2004, art. 10.º).'],
+  parts: [
+    { id: 'quem', title: 'Identificação', body: [{ rows: [['Nome', or(OWNER.name)], ['Morada', or(OWNER.address)], ['Email', CONTACT], ['NIF', or(OWNER.nif)], ...(OWNER.registry ? [['Registo', OWNER.registry] as [string, string]] : []), ['Alojamento', or(OWNER.host)]] }] },
+    { id: 'autores', title: 'Direitos de autor', body: [`O nome, o símbolo e o desenho do ${BRAND} pertencem ao responsável. O que cada pessoa publica pertence a essa pessoa. Se usaram uma obra tua sem autorização, [denuncia](/denunciar) com o motivo «Direitos de autor».`] },
+    { id: 'terceiros', title: 'O que usamos de outros', body: [{ list: ['Mapas: © contribuidores do [OpenStreetMap](https://www.openstreetmap.org/copyright), licença ODbL.', 'Meteorologia: [MET Norway](https://api.met.no/) e [Open-Meteo](https://open-meteo.com/), licença CC BY 4.0.', 'Nomes de terras: [GeoNames](https://www.geonames.org/), licença CC BY 4.0.', 'Letras: DM Sans, Manrope e Barlow Condensed, licença SIL Open Font.'] }] },
+  ],
+};
+
+export const DOCS: Doc[] = [privacy, terms, rules, cookies, contacts, legal];
