@@ -1,0 +1,21 @@
+# 01 — Norma de segurança do Largo
+
+**Âmbito:** rede social não comercial, sem pagamentos, contas empresariais, marketplace ou plataforma de programadores. Este documento governa alterações futuras; não é certificação de produção. Revisão inicial: 25/12/2026, PR #53.
+
+## Arquitetura e regras obrigatórias
+
+- O browser é uma origem de pedidos não confiável. A API autentica no servidor, valida esquemas e aplica autorização de operação e de objeto antes de ler/escrever. Nenhuma decisão de segurança pode depender apenas de componentes React, de campos escondidos ou da rota.
+- Segredos vivem no ambiente privado do servidor, nunca em Vite, `.env` público, logs, source maps, URL, artefactos Pages ou Git. Usar segredos distintos por ambiente e mínimo privilégio; rodar/revogar credenciais comprometidas no fornecedor. Nenhum segredo confirmado no scan anterior; não há revogação fictícia.
+- Hash de palavra-passe: scrypt v2 com salt aleatório e parâmetros N=32768, r=8, p=3; formato legado migrado ao entrar. Argon2id é uma alternativa preferida pelo OWASP; não trocar um KDF validado sem testes de migração e recursos.
+- TLS obrigatório em produção, proxy explicitamente confiável, cookies `__Host-contas` HttpOnly/Secure/SameSite=Lax, CSP, HSTS, no framing e no sniff. CORS exige origem exata; mutações JSON exigem origem autorizada. Identificadores não são credenciais.
+- SQLite/PostgreSQL só através do servidor: parâmetros SQL, armazenamento privado, TLS verificado para PostgreSQL remoto. Largo não usa Supabase ou acesso SQL direto do browser. Se no futuro usar infraestrutura com RLS, políticas deny-by-default e testes cruzados passam a ser obrigatórios; não assumir isolamento por simples presença de RLS.
+- Ficheiros têm validação de origem, tipo e tamanho, quotas concorrentes, autorização atual e janela temporal; links externos com SSRF-safe DNS e limites. Não servir pastas de dados, backups, .git, .env, source maps ou symlinks.
+- Logs e respostas de erro não podem conter códigos, tokens, palavras-passe, conteúdo privado ou stack traces de produção. Auditoria administrativa tem acesso especializado.
+- Não existem pagamentos a verificar, nem webhooks de pagamentos. Antes de introduzir qualquer webhook autorizado, exigir assinatura verificada no servidor, janela temporal, proteção replay e idempotência. OAuth usa state/nonce/PKCE; não é webhook.
+- A publicação GitHub Pages é demonstração com dados fictícios ou locais; não é ambiente de utilizadores reais. O seu frontend é público por natureza.
+
+## Evidência e procedimento
+
+`server/app.ts`, `server/services.ts`, `server/webSecurity.ts`, `core/schema.ts`, `core/mediaAccess.ts`, `server/storageSecurity.ts`. Antes de integrar cada alteração, executar `npm run check`, `npm audit --audit-level=high`, scan de histórico e build backend. Testar abuso apenas numa instância local ou de ensaio autorizada; não correr scans de carga/ataque na produção pública sem janela e autorização específicas. Não enviar código, dados ou credenciais a scanners externos não autorizados.
+
+Fontes: [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/), [OWASP Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [relatório de auditoria](../relatorio-seguranca-2026-12-25.md).
