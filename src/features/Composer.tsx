@@ -12,7 +12,7 @@ import { canRecord, pick, send, toneOf, use, where, type Caption } from '../lib/
 import { moments } from '../lib/moments';
 import { ago, clip, firstName, span, toLocal } from '../lib/util';
 import { closeComposer, openComposer, type ComposerState } from '../layout/composer-state';
-import { bp, c, font } from '../theme/tokens.stylex';
+import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Field, hideOnPhone, IconButton, Swatches } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
@@ -37,9 +37,9 @@ const s = stylex.create({
   option: { display: 'flex', alignItems: 'end', gap: 8 }, grow: { flexGrow: 1 }, words: { aspectRatio: '4/3', borderRadius: 16, overflow: 'hidden' },
   // Fica sempre à vista, mesmo com a janela cheia ou o telemóvel deitado.
   foot: { position: 'sticky', zIndex: 2, bottom: 0, paddingBottom: 4, marginBottom: -4, backgroundColor: c.paper, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, paddingTop: 12, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule }, left: { color: c.muted, fontSize: 13, marginRight: 10 }, quote: { padding: 16, borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, maxHeight: 120, overflow: 'hidden' },
-  invite: { display: 'flex', alignItems: 'center', gap: '0 16px', marginBlock: { default: '10px 6px', [bp.phone]: '12px 4px' }, marginInline: { default: 24, [bp.phone]: 16 }, paddingBlock: 12, paddingInline: '14px 10px', borderTopWidth: { default: 0, ':first-child': 0 }, borderRadius: 24, backgroundColor: c.paper, boxShadow: `0 0 0 1px ${c.edge}, 0 1px 2px #1f1b1c0a, 0 14px 28px -24px #1f1b1c40` },
+  invite: { display: 'flex', alignItems: 'center', gap: '0 12px', marginTop: { default: 14, [bp.phone]: 0 }, marginBottom: { default: 8, [bp.phone]: 0 }, marginInline: { default: 24, [bp.phone]: 0 }, paddingBlock: { default: 12, [bp.phone]: 10 }, paddingInline: { default: 14, [bp.phone]: 16 }, borderStyle: 'solid', borderColor: c.edge, borderImageSource: 'none', borderWidth: { default: 1, [bp.phone]: 0 }, borderTopWidth: { default: 1, ':first-child': 1, [bp.phone]: { default: 0, ':first-child': 0 } }, borderBottomWidth: { default: 1, [bp.phone]: 8 }, borderBottomColor: { default: c.edge, [bp.phone]: c.hover }, borderRadius: { default: 16, [bp.phone]: 0 } },
   // O convite é já o princípio da frase, no corpo em que ela vai sair.
-  ask: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 48, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', fontFamily: font.big, fontSize: { default: 20, [bp.phone]: 20 }, fontWeight: 500, lineHeight: 1.2, letterSpacing: '-.035em', color: { default: c.faint, ':hover': c.ink }, transitionProperty: 'color', transitionDuration: '150ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, borderRadius: 6 }, wide: { display: { default: 'grid', [bp.phone]: 'none' } }, roomy: { display: { default: 'grid', '@media (max-width: 350px)': 'none' } }, quick: { display: 'flex', marginRight: { default: 0, [bp.phone]: -10 } },
+  ask: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 44, paddingInline: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', fontSize: 16, fontWeight: 500, color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: c.inset, ':hover': c.hover }, transitionProperty: 'color', transitionDuration: '150ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, borderRadius: 99 }, wide: { display: { default: 'grid', [bp.phone]: 'none' } }, roomy: { display: { default: 'grid', '@media (max-width: 350px)': 'none' } }, quick: { display: 'flex', marginRight: { default: 0, [bp.phone]: -10 } },
   // As partes de um fio, ligadas por uma linha que desce da cara de quem escreve.
   part: { position: 'relative', display: 'grid', gap: 12, paddingLeft: 40, '::before': { content: '""', position: 'absolute', left: 23, top: -10, bottom: 6, width: 2, borderRadius: 99, backgroundColor: c.edge } }, partHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 40 }, partText: { minHeight: 84, fontSize: { default: 20, [bp.phone]: 16 } }, small: { width: 108, height: 108 },
   over: { outlineWidth: 2, outlineStyle: 'dashed', outlineColor: c.link, outlineOffset: 8, borderRadius: 8 },
@@ -60,7 +60,7 @@ export function ComposerInvite({ group, prompt }: { group?: { id: string; name: 
   const me = useMe(), more = group ? { group } : {};
   return (
     <Card label={t('Criar publicação')} style={s.invite}>
-      <Avatar who={me} size={48} /><button type="button" onClick={() => openComposer('texto', more)} {...stylex.props(s.ask)}>{prompt ?? t('Conta lá, {name}…', { name: firstName(me.name) })}</button>
+      <Avatar who={me} size={40} /><button type="button" onClick={() => openComposer('texto', more)} {...stylex.props(s.ask)}>{prompt ?? t('Conta lá, {name}…', { name: firstName(me.name) })}</button>
       <span {...stylex.props(s.quick)}>
         <IconButton label={t('Foto ou vídeo')} icon={ImagePlus} onClick={() => openComposer('foto', more)} />
         {!group && <IconButton label={t('Combinar alguma coisa')} icon={Coffee} style={s.roomy} onClick={() => void import('./Plan').then((m) => m.openPlan())} />}

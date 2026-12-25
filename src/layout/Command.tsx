@@ -10,6 +10,7 @@ import { bp, c } from '../theme/tokens.stylex';
 import { Avatar, Icon, IconButton } from '../ui/controls';
 import { show } from '../ui/modal';
 import { byUse, DO, match, PLACES, used, type Command } from './commands';
+import { swallow } from '../ui/swallow';
 
 const s = stylex.create({
   // Ao alcance do polegar no telemóvel, e a meio do olhar no computador.
@@ -43,7 +44,7 @@ function Palette({ start, onClose }: { start: string; onClose: () => void }) {
   useEffect(() => { list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }); if (now?.warm) prefetch(now.warm); }, [now?.id, now?.warm]);
   const key = (e: KeyboardEvent) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); setAt((Math.min(at, flat.length - 1) + d + flat.length) % flat.length); } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); now?.go(); } };
   return (
-    <dialog ref={ref} aria-label={t('Procurar ou abrir')} onClose={onClose} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} {...stylex.props(s.box)}>
+    <dialog ref={ref} aria-label={t('Procurar ou abrir')} onClose={onClose} onPointerDown={(e) => { if (e.target === e.currentTarget) { swallow(e); onClose(); } }} {...stylex.props(s.box)}>
       <div {...stylex.props(s.in)}>
         <div role="search" {...stylex.props(s.ask)}><Icon as={Search} /><input autoFocus role="combobox" aria-expanded aria-controls="paleta" aria-activedescendant={now && `paleta-${now.id}`} aria-label={t('O que procuras?')} placeholder={t('Procurar ou fazer alguma coisa')} enterKeyHint="go" autoComplete="off" maxLength={80} value={text} onChange={(e) => { setText(e.target.value); setAt(0); }} onKeyDown={key} {...stylex.props(s.input)} /><IconButton label={t('Fechar')} icon={X} onClick={onClose} /></div>
         <div ref={list} id="paleta" role="listbox" aria-label={t('Resultados')} {...stylex.props(s.list)}>

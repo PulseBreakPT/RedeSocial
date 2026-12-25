@@ -23,6 +23,8 @@ const s = stylex.create({
   head: { width: '100%', maxWidth: WIDE, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 14, [bp.phone]: 6, [bp.short]: 0 }, paddingBottom: 'clamp(16px, 1.8vw, 22px)' },
   headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginTop: { default: 18, [bp.phone]: 12, [bp.short]: 8 }, marginRight: { default: 0, [bp.phone]: -10 } },
   // O início cumprimenta em voz mais baixa no telemóvel, para as histórias subirem.
+  // No telemóvel, o que se diz por baixo do nome passa para o lado: o feed sobe uma linha.
+  leanWords: { display: { default: 'block', [bp.phone]: 'flex' }, flexGrow: 1, alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   lean: { minHeight: { default: 52, [bp.phone]: 0, [bp.short]: 0 } }, leanH1: { fontSize: { default: 39, [bp.compact]: 31, [bp.phone]: 25, [bp.short]: 25 } },
   // Quando o título e os botões não cabem lado a lado, os botões descem inteiros.
   top: { display: 'flex', flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' }, alignItems: 'center', justifyContent: 'space-between', gap: { default: 16, [bp.phone]: 12 }, minHeight: { default: 52, [bp.phone]: 44, [bp.short]: 44 } },
@@ -84,7 +86,7 @@ const GROUND: Record<string, number> = { explorar: 1, amigos: 2, grupos: 3, even
 /** Página: título e separadores na moldura, trabalho na folha encostada a ela, um tom acima. */
 export function Page<T extends string = string>({ title, say, trail, sub, lead, cover, square, actions, above, children, tabs, tab, onTab, tabEnd, style, lean, hideHead, mini, tint }: PageProps<T>) {
   const body = useRef<HTMLDivElement>(null), turn = (id: T) => { const el = body.current, i = (k?: T) => tabs?.findIndex((x) => x.id === k) ?? 0; if (motor.swap && el && id !== tab) motor.swap(el, i(id) - i(tab), () => onTab?.(id)); else onTab?.(id); };
-  const under = sub && !lead && title.length < 18;
+  const under = sub && !lead && !lean && title.length < 18;
   const at = useLocation().pathname.split('/')[1] ?? '';
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
@@ -96,7 +98,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
           <div {...stylex.props(s.top, !!lead && s.topLead, !!cover && s.coverTop, lean && s.lean)}>
             <div {...stylex.props(s.title, !!lead && s.titleLead, !!cover && s.coverTitle)}>
               {lead && <span data-lead style={{ viewTransitionName: 'cara', display: 'block', flexShrink: 0 }} {...stylex.props(!!cover && [s.coverLead, square ? s.square : s.round])}>{lead}</span>}
-              <div {...stylex.props(s.words, !!cover && s.coverText)}>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={[s.crumbLink, reach]}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1, lean && s.leanH1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></> : title}</h1>{sub && !under && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
+              <div {...stylex.props(s.words, !!cover && s.coverText, lean && s.leanWords)}>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={[s.crumbLink, reach]}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1, lean && s.leanH1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></> : title}</h1>{sub && !under && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
             </div>
             {actions && <div data-dividir={cover ? '' : undefined} {...stylex.props(s.actions, !!cover && s.coverActions)}>{actions}</div>}
           </div>

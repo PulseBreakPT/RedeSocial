@@ -48,7 +48,8 @@ export function chapters(list: Post[], done: boolean, go: (scope: string) => voi
     const part = p.part ?? 'gente', turn = part !== last;
     if (!i && part !== 'gente' && list.some((k) => k.part === 'antes' && k.author.friendship === 'amigo')) put(i, 'em-dia', <Card><Pad><Line gap={12}><Icon as={CircleCheck} size={24} /><div><Text kind="strong">{t('Estás a par da tua gente')}</Text><Text kind="muted">{t('O que já viste está mais abaixo.')}</Text></div></Line></Pad></Card>);
     if (i ? turn || run === 5 : part !== 'gente') { next(i); run = 0; } run++;
-    if (turn) { put(i, `${part}${i}`, <Opening part={part} again={had.has(part)} go={go} />); had.add(part); last = part; }
+    // O feed começa logo pela tua gente: o nome da parte só faz falta quando muda.
+    if (turn) { if (i || part !== 'gente') put(i, `${part}${i}`, <Opening part={part} again={had.has(part)} go={go} />); had.add(part); last = part; }
   });
   while (done && wait.length) next(list.length);
   return out;

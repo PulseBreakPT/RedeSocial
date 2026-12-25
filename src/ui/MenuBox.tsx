@@ -8,6 +8,7 @@ import { c, ease } from '../theme/tokens.stylex';
 import { Go, Icon } from './controls';
 import type { Item, Items, Quick, Seat } from './Menu';
 import { Submenu } from './Submenu';
+import { swallow } from './swallow';
 
 const pop = stylex.keyframes({ from: { opacity: 0, transform: 'scale(.82)' } });
 const s = stylex.create({
@@ -28,7 +29,7 @@ export function MenuBox({ at, label, items, quick, onClose: close }: { at: Seat;
   useEffect(() => { const el = box.current; if (!el) return; el.showPopover?.(); const w = el.offsetWidth, h = el.offsetHeight, left = Math.max(8, Math.min(at.x + at.w - w, innerWidth - w - 8)), top = at.y + at.h + 4 + h > innerHeight - 8 ? Math.max(8, at.y - h - 4) : at.y + at.h + 4; setPos([left, top, `${at.x + at.w / 2 - left}px ${at.y + at.h / 2 - top}px`]); el.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true }); }, [at]);
   const some = (l: Items) => l.filter((i): i is Item => !!i), all = some(typeof items === 'function' ? items() : items), list = deep ? some(deep.more ?? []) : all;
   // Tocar fora só fecha: esse toque não carrega também no que está por baixo.
-  useEffect(() => { const out = (e: PointerEvent) => { if (e.pointerType === 'mouse' || box.current?.contains(e.target as Node)) return; const eat = (k: Event) => { k.preventDefault(); k.stopPropagation(); }; addEventListener('click', eat, { capture: true, once: true }); addEventListener('pointerup', () => setTimeout(() => removeEventListener('click', eat, true), 60), { once: true }); addEventListener('pointercancel', () => removeEventListener('click', eat, true), { once: true }); }; addEventListener('pointerdown', out, true); return () => removeEventListener('pointerdown', out, true); }, []);
+  useEffect(() => { const out = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) swallow(e); }; addEventListener('pointerdown', out, true); return () => removeEventListener('pointerdown', out, true); }, []);
   // Com rato abre ao lado; ao toque, o menu passa a mostrar o segundo nível no mesmo sítio.
   const dive = (i: Item, row: HTMLElement) => { if (matchMedia('(hover: hover)').matches) setFly({ row, of: i }); else setDeep(i); };
   const move = (e: React.KeyboardEvent) => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const all = [...box.current!.querySelectorAll<HTMLElement>('button, a')], i = all.indexOf(document.activeElement as HTMLElement); all[(i + d + all.length) % all.length]?.focus(); };
