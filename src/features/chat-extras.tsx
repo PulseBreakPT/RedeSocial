@@ -52,7 +52,7 @@ export const openScheduled = (chat?: string) => show((close) => <Scheduled chat=
 function Scheduled({ chat, onClose }: { chat?: string | undefined; onClose: () => void }) {
   const { data } = useGet('getScheduled'), move = useDo('moveScheduled'), drop = useDo('deleteMessage', { ok: t('Já não segue.') }), list = data?.filter((k) => !chat || k.chat.id === chat);
   return <Dialog title={t('Mensagens agendadas')} onClose={onClose}>{!list ? null : !list.length ? <Empty icon={CalendarClock} title={t('Nada à espera')}>{t('Numa conversa, escreve a mensagem, toca em + e escolhe Agendar envio.')}</Empty> : <ul>{list.map(({ chat: k, message: m }) => <li key={m.id} {...stylex.props(s.row)}>
-    <Line gap={12}>{!chat && <Avatar who={chatFace(k)} size={38} square={k.isGroup} />}<span {...stylex.props(s.grow)}><Text as="span" kind="strong">{chat ? whenLabel(m.at) : k.name}</Text>{!chat && <Text as="span" kind="small">{whenLabel(m.at)}</Text>}</span></Line><Text style={s.cut}>{gistOf(m)}</Text>
+    <Line gap={12}>{!chat && <Avatar who={chatFace(k)} size={40} square={k.isGroup} />}<span {...stylex.props(s.grow)}><Text as="span" kind="strong">{chat ? whenLabel(m.at) : k.name}</Text>{!chat && <Text as="span" kind="small">{whenLabel(m.at)}</Text>}</span></Line><Text style={s.cut}>{gistOf(m)}</Text>
     <Line gap={8} wrap><Button small icon={Send} disabled={move.isPending} onClick={() => move.mutate({ id: m.id })}>{t('Enviar já')}</Button><Button small icon={CalendarClock} onClick={() => openWhen(t('Mudar a hora'), t('Guardar'), (at) => move.mutate({ id: m.id, at }), m.at)}>{t('Mudar a hora')}</Button><Button small variant="text" icon={Trash2} onClick={() => drop.mutate({ id: m.id, all: true })}>{t('Cancelar o envio')}</Button></Line></li>)}</ul>}</Dialog>;
 }
 

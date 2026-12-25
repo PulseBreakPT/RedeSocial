@@ -41,7 +41,7 @@ const s = stylex.create({
   // O convite é já o princípio da frase, no corpo em que ela vai sair.
   ask: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 48, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', fontFamily: font.big, fontSize: { default: 22, [bp.phone]: 18 }, fontWeight: 550, lineHeight: 1.2, letterSpacing: '-.035em', color: { default: c.faint, ':hover': c.ink }, transitionProperty: 'color', transitionDuration: '150ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, borderRadius: 6 }, wide: { display: { default: 'grid', [bp.phone]: 'none' } }, roomy: { display: { default: 'grid', '@media (max-width: 350px)': 'none' } }, quick: { display: 'flex', marginRight: { default: 0, [bp.phone]: -10 } },
   // As partes de um fio, ligadas por uma linha que desce da cara de quem escreve.
-  part: { position: 'relative', display: 'grid', gap: 10, paddingLeft: 40, '::before': { content: '""', position: 'absolute', left: 25, top: -10, bottom: 6, width: 2, borderRadius: 2, backgroundColor: c.edge } }, partHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 40 }, partText: { minHeight: 84, fontSize: { default: 18, [bp.phone]: 17 } }, small: { width: 108, height: 108 },
+  part: { position: 'relative', display: 'grid', gap: 10, paddingLeft: 40, '::before': { content: '""', position: 'absolute', left: 23, top: -10, bottom: 6, width: 2, borderRadius: 2, backgroundColor: c.edge } }, partHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 40 }, partText: { minHeight: 84, fontSize: { default: 18, [bp.phone]: 17 } }, small: { width: 108, height: 108 },
   over: { outlineWidth: 2, outlineStyle: 'dashed', outlineColor: c.link, outlineOffset: 8, borderRadius: 8 },
 });
 // O que ficou a meio espera aqui, mesmo que se feche o separador. As fotografias não: essas guardam-se como rascunho.
@@ -60,7 +60,7 @@ export function ComposerInvite({ group, prompt }: { group?: { id: string; name: 
   const me = useMe(), more = group ? { group } : {};
   return (
     <Card label={t('Criar publicação')} style={s.invite}>
-      <Avatar who={me} size={44} /><button type="button" onClick={() => openComposer('texto', more)} {...stylex.props(s.ask)}>{prompt ?? t('Conta lá, {name}…', { name: firstName(me.name) })}</button>
+      <Avatar who={me} size={48} /><button type="button" onClick={() => openComposer('texto', more)} {...stylex.props(s.ask)}>{prompt ?? t('Conta lá, {name}…', { name: firstName(me.name) })}</button>
       <span {...stylex.props(s.quick)}>
         <IconButton label={t('Foto ou vídeo')} icon={ImagePlus} onClick={() => openComposer('foto', more)} />
         {!group && <IconButton label={t('Combinar alguma coisa')} icon={Coffee} style={s.roomy} onClick={() => void import('./Plan').then((m) => m.openPlan())} />}
@@ -121,7 +121,7 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
   return (
     <Dialog grow title={title} onClose={() => void close()}>
       <form onSubmit={(e: FormEvent) => { e.preventDefault(); void go(); }} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); if (!edit) void add([...e.dataTransfer.files]); }} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length && !edit) { e.preventDefault(); void add(f); } }} {...stylex.props(s.form, over && s.over)}>
-        <div {...stylex.props(s.who)}><Avatar who={me} size={52} /><div {...stylex.props(s.name)}>{me.name}{!group && !base?.group && !after && <Select compact label={t('Quem pode ver')} value={audience} onChange={setAudience} options={AUDIENCES.map((a) => [a, t(AUDIENCE[a][0])] as const)} />}</div></div>
+        <div {...stylex.props(s.who)}><Avatar who={me} size={48} /><div {...stylex.props(s.name)}>{me.name}{!group && !base?.group && !after && <Select compact label={t('Quem pode ver')} value={audience} onChange={setAudience} options={AUDIENCES.map((a) => [a, t(AUDIENCE[a][0])] as const)} />}</div></div>
         {after && <div {...stylex.props(s.quote)}><Text kind="small">{t('A seguir a')}</Text><Text>{after.text || t('Fotografia ou vídeo')}</Text></div>}{sound && <div><Tag icon={Music}>{sound.music ? t(TRACKS[sound.music]?.name ?? 'Música') : t('Som de {name}', { name: sound.author.name })}</Tag></div>}
         {plain && !text && !items.length && !!drafts?.items.length && <div><Button small icon={Save} onClick={() => show((end) => <Dialog title={t('Rascunhos')} onClose={end}><ul>{drafts.items.map((p) => <Row key={p.id} flat title={clip(p.text || p.words?.lines.join(' ') || t('Fotografia ou vídeo'), 90)} sub={ago(p.at)} onClick={() => { end(); closeComposer(); setTimeout(() => openComposer('texto', { draft: p })); }} />)}</ul></Dialog>)}>{t('Continuar um rascunho ({n})', { n: drafts.items.length })}</Button></div>}
         {daily && <div {...stylex.props(s.quote)}><Text kind="strong">{t(daily)}</Text></div>}

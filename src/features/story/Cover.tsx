@@ -51,7 +51,7 @@ export function Window({ reel, onClick, label, big }: { reel: Reel; onClick: () 
   return (
     <button type="button" className="j-janela" data-janela={big ? undefined : author.id} data-visto={reel.seen || undefined} data-grande={big || undefined} aria-label={label ?? (reel.seen ? t('História de {name}, já vista', { name: author.name }) : t('História de {name}, por ver', { name: author.name }))} onClick={onClick}>
       {big && <span className={`j-capa ${paper.className ?? ''}`} data-mar={next.media ? undefined : 'capa'} style={next.media ? undefined : { ...ground(next.tone), ...bigFloor(floorOf(author), 'var(--w) * .64') }}><Cover story={next} /></span>}
-      <span className="j-aro" data-ouro={stories.some((x) => !x.seen && x.audience === 'proximos') || undefined} style={{ '--aro': halo(stories) } as CSSProperties}><Avatar who={author} size={big ? 44 : 56} /></span>
+      <span className="j-aro" data-ouro={stories.some((x) => !x.seen && x.audience === 'proximos') || undefined} style={{ '--aro': halo(stories) } as CSSProperties}><Avatar who={author} size={big ? 48 : 64} /></span>
       <span className="j-nome"><b>{name}</b>{reel.close && <Icon as={Star} size={12} filled />}{big && <small>{ago(next.at)}</small>}</span>
     </button>
   );

@@ -3,7 +3,7 @@
 .j-largo { position: relative; margin-top: clamp(12px, 1.6vw, 20px); }
 .j-fila { --w: 76px; --margem: clamp(16px, 4.6vw - 4px, 40px); display: flex; gap: clamp(4px, .8vw, 12px); margin: -10px calc(var(--margem) * -1); padding: 14px var(--margem); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--margem); }
 /* Na faixa só há caras: a pré-visualização ocupava demasiado ecrã. */
-.j-fila .j-janela { --cara: 33px; } .j-fila :is(.j-aro, .j-mais) { margin-top: 0; }
+.j-fila .j-janela { --cara: 37px; } .j-fila :is(.j-aro, .j-mais) { margin-top: 0; }
 .j-janela { --cara: 26px; --visto: #7a7275; position: relative; flex: none; display: grid; justify-items: center; align-content: start; width: var(--w); border-radius: 18px; color: #fff; font-size: calc(var(--w) * .118); text-align: center; scroll-snap-align: start; transition: scale .18s, width .3s cubic-bezier(.2,.8,.2,1); }
 .j-janela:active { scale: .97; }
 .j-janela:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

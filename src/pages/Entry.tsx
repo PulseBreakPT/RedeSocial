@@ -41,8 +41,8 @@ const toTone = (handle: string) => [...handle].reduce((n, x) => n + x.charCodeAt
 /** Um bocadinho da rede: uma história, uma publicação, um aviso e uma conversa. */
 const Show = () => <div aria-hidden {...stylex.props(s.show)}>
   <div {...stylex.props(s.col)}>
-    <div {...stylex.props(s.piece, s.after('120ms'), s.story)}><span {...stylex.props(s.by)}><span {...stylex.props(s.ring)}><Avatar who={{ name: 'Rui Barroso', tone: 1 }} size={38} /></span>Rui</span><span {...stylex.props(s.storyText)}>{t('Teste de som às 18h. Se ouvirem um apito, sou eu.')}</span></div>
-    <div {...stylex.props(s.piece, s.after('360ms'), s.notice)}><Avatar who={{ name: 'Beatriz Sá', tone: 3 }} size={34} /><span><strong>Beatriz</strong> {t('aceitou o teu pedido de amizade')}</span></div>
+    <div {...stylex.props(s.piece, s.after('120ms'), s.story)}><span {...stylex.props(s.by)}><span {...stylex.props(s.ring)}><Avatar who={{ name: 'Rui Barroso', tone: 1 }} size={40} /></span>Rui</span><span {...stylex.props(s.storyText)}>{t('Teste de som às 18h. Se ouvirem um apito, sou eu.')}</span></div>
+    <div {...stylex.props(s.piece, s.after('360ms'), s.notice)}><Avatar who={{ name: 'Beatriz Sá', tone: 3 }} size={32} /><span><strong>Beatriz</strong> {t('aceitou o teu pedido de amizade')}</span></div>
   </div>
   <div {...stylex.props(s.col)}>
     <div {...stylex.props(s.piece, s.after('240ms'), s.post)}><span {...stylex.props(s.by)}><Avatar who={{ name: 'Inês Valadares', tone: 3 }} size={40} /><span>Inês Valadares<span {...stylex.props(s.when)}>{t('há 14 min')}</span></span></span><span {...stylex.props(s.postText)}>{t('Entreguei hoje o projeto da casa de 38 m². O truque foi desistir do corredor.')}</span><span {...stylex.props(s.foot)}><Icon as={Heart} size={18} filled style={s.liked} />24<Icon as={MessageCircle} size={18} style={s.talk} />9</span></div>
