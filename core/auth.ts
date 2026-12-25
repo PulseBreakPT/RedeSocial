@@ -57,6 +57,9 @@ export async function sessionOf(vault: Vault, t: string | undefined, now: number
 export function purge(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); out.forEach((o) => vault.sessions.del(o)); vault.passkeys.by('user', user).forEach((p) => vault.passkeys.del(p.id)); vault.push.by('user', user).forEach((p) => vault.push.del(p.id)); vault.creds.del(user); return out; }
 /** Termina as sessões sem mexer na conta. */
 export function closeSessions(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); out.forEach((o) => vault.sessions.del(o)); vault.push.by('user', user).forEach((p) => vault.push.del(p.id)); return out; }
+/** O aparelho em poucas palavras, sem a morada de onde se entrou. */
+const deviceOf = (ua: string) => `${/iPhone|iPad/.test(ua) ? 'iPhone ou iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Outro aparelho'}, ${/Edg\//.test(ua) ? 'Edge' : /Firefox/.test(ua) ? 'Firefox' : /Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'outro navegador'}`;
+export const watchOf = (vault: Vault, team: string[]) => ({ sessions: team.flatMap((u) => vault.sessions.by('user', u)).map((s) => ({ id: s.id, user: s.user, at: s.at, seen: s.seen, device: deviceOf(s.ua) })), tries: vault.creds.all().filter((c) => c.failed >= 3 || c.locked).map((c) => ({ user: c.id, failed: c.failed, ...(c.locked && { locked: c.locked }) })) });
 export const accessOf = (vault: Vault, user: string) => ({ sessions: vault.sessions.by('user', user).length, two: !!vault.creds.get(user)?.totpOn || vault.passkeys.count('user', user) > 0 });
 export async function open(a: AuthEnv, user: string) {
   const u = a.x.db.users.get(user); if (!u) throw new Fault('Esta conta já não existe.', 'nada'); if (u.status === 'desativada') a.x.db.users.patch(user, { status: 'ativa' });

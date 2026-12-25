@@ -1,4 +1,4 @@
-import { allows, as, ban, changed, friendIds, has, limit, muted, need, notify, own, person, read, seesStory, write, type Ctx } from './ctx';
+import { allows, as, ban, changed, friendIds, has, limit, muted, need, notify, own, person, read, seesStory, write, type Ctx, dropFiles } from './ctx';
 import { bool, color, Fault, id, int, list, none, num, obj, one, opt, text, url, type Infer } from './schema';
 import { clip, DAY, mentions, newId } from './text';
 import { PENS, REACTIONS, STICKERS, WORD_STYLES } from './types';
@@ -45,7 +45,7 @@ function compose(x: Ctx, i: NewStory, old?: T.StoryRow): Pick<T.StoryRow, 'text'
   return { text: i.text, tone: i.tone, audience: i.audience, stickers, ...(i.media && { media: useMedia(x, i.media), ...(i.frame && { frame: i.frame as T.Frame }), ...(i.back && { back: i.back }) }), ...(i.ink?.length && { ink: i.ink }), ...(i.music && { music: i.music }), ...(i.once && { once: true }), ...(i.secs && { secs: i.secs }), ...(i.ai && { ai: true }), ...(i.but?.length && { but: [...new Set(i.but)].filter((u) => u !== x.me && x.db.users.has(u)) }) };
 }
 const files = (s: Pick<T.StoryRow, 'media' | 'stickers'>) => [s.media?.id, ...s.stickers.map((k) => k.media?.id)].filter((k) => k !== undefined);
-const drop = (x: Ctx, ids: string[]) => { if (!ids.length) return; ids.forEach((k) => x.db.media.del(k)); x.env.dropMedia(ids); };
+const drop = (x: Ctx, ids: string[]) => { if (!ids.length) return; ids.forEach((k) => x.db.media.del(k)); dropFiles(x, ids); };
 /** Avisa quem foi mencionado e quem começou a corrente a que esta se junta. */
 function tell(x: Ctx, s: T.StoryRow, told = new Set<string>()) {
   for (const h of new Set(s.stickers.flatMap((k) => (k.kind === 'mencao' ? [k.text.replace(/^@/, '').toLowerCase()] : k.kind === 'texto' ? mentions(k.text) : [])))) { const u = x.db.users.by('handle', h)[0]; if (u && !told.has(u.id) && allows(x, u.id, u.settings.mencoes) && seesStory(as(x, u.id), s)) notify(x, u.id, 'mencao', { href: '/', key: s.id, name: 'numa história' }); }

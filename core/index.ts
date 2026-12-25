@@ -19,23 +19,27 @@ import { paused, people } from './people';
 import { posts } from './posts';
 import { rooms } from './rooms';
 import { Fault } from './schema';
+import { fence } from './cargos';
 import { gate } from './site';
 import { stories } from './stories';
+import { OFFICE } from './topics';
 
 export const ops = { ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...memorial, ...ligar, ...juntos, ...marcas, ...adminOps };
-export type Ops = typeof ops;
+/** O escritório da equipa só se carrega quando alguém lá entra: na demonstração vai num ficheiro à parte. */
+export const office = async () => (await import('./office/index')).office;
+export type Ops = typeof ops & Awaited<ReturnType<typeof office>>;
 export type OpName = keyof Ops;
 export type In<K extends OpName> = Parameters<Ops[K]['run']>[1];
 export type Out<K extends OpName> = Awaited<ReturnType<Ops[K]['run']>>;
 
 /** O que uma conta suspensa ainda pode fazer: saber porquê, recorrer e levar os seus dados. */
-const SUSPENDED = new Set<string>(['getMe', 'getMyCases', 'appeal', 'exportData', 'getNotices', 'readNotices']);
+const SUSPENDED = new Set<string>(['getMe', 'getMyCases', 'appeal', 'exportData', 'getNotices', 'readNotices', 'getMyHelp', 'askHelp', 'replyHelp', 'addToAppeal']);
 /** E o que se pode fazer a partir de uma conta em memória: dizer que foi engano. */
 const REMEMBERED = new Set<string>(['getMe', 'contestMemorial']);
 
 /** Única porta de entrada do motor. Confirma a conta, valida os dados e só depois corre a operação. */
 export async function call(x: Ctx, name: string, input: unknown): Promise<unknown> {
-  const op = Object.hasOwn(ops, name) ? (ops as unknown as Record<string, Op>)[name]! : undefined;
+  const op = Object.hasOwn(ops, name) ? (ops as unknown as Record<string, Op>)[name]! : OFFICE.has(name) ? (await office() as unknown as Record<string, Op>)[name]! : undefined;
   if (!op) throw new Fault('Alguma coisa não bateu certo. Atualiza a página.', 'nada');
   const u = x.db.users.get(x.me);
   if (!u) throw new Fault('Entra na tua conta para continuares.', 'entrar');
@@ -43,7 +47,7 @@ export async function call(x: Ctx, name: string, input: unknown): Promise<unknow
   if (u.memorial && !REMEMBERED.has(name)) throw new Fault('Esta conta está em memória.', 'proibido');
   if (op.write && !op.free) { const why = paused(x, u); if (why) throw new Fault(why, 'proibido'); }
   const data = op.check(input ?? {}, 'pedido');
-  if (op.write) gate(x, name, data);
+  fence(x, name, data, !!op.write); if (op.write) gate(x, name, data);
   return op.run(x, data);
 }
 export { Fault, type Ctx };

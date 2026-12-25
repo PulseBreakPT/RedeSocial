@@ -86,6 +86,10 @@ export function createDb(wrote: Wrote = () => {}) {
     audit: t<T.AuditRow>('audit'),
     staffNotes: t<T.StaffNoteRow, 'about'>('staffNotes', { about: (r) => r.about }),
     site: t<T.SiteRow>('site'),
+    staff: t<T.StaffRow>('staff'), cargos: t<T.CargoRow>('cargos'), tagRules: t<T.TagRow>('tagRules'), beats: t<T.BeatRow>('beats'), gone: t<{ id: string; at: number }>('gone'),
+    work: t<T.WorkRow, 'kind' | 'who' | 'key'>('work', { kind: (r) => r.kind, who: (r) => r.who, key: (r) => r.key }),
+    docs: t<T.DocRow, 'kind'>('docs', { kind: (r) => r.kind }),
+    proofs: t<T.ProofRow, 'target' | 'file'>('proofs', { target: (r) => r.target, file: (r) => r.media.map((m) => m.id) }),
   };
 }
 export type Db = ReturnType<typeof createDb>;

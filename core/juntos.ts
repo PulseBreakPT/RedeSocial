@@ -1,11 +1,11 @@
 // O que se faz a várias mãos: álbuns, cápsulas do tempo e desafios de comunidade.
-import { as, ban, blocked, changed, friends, limit, memberOf, need, notify, own, person, rank, read, write, canSeeGroup, type Ctx } from './ctx';
+import { as, ban, blocked, changed, friends, limit, memberOf, need, notify, own, person, rank, read, write, canSeeGroup, type Ctx, dropFiles } from './ctx';
 import { Fault, id, int, list, none, obj, one, opt, text } from './schema';
 import { mediaIn, useMedia } from './stories';
 import { DAY, HOUR, newId } from './text';
 import type * as T from './types';
 
-const MAX = 300, drop = (x: Ctx, ids: string[]) => { if (!ids.length) return; ids.forEach((k) => x.db.media.del(k)); x.env.dropMedia(ids); };
+const MAX = 300, drop = (x: Ctx, ids: string[]) => { if (!ids.length) return; ids.forEach((k) => x.db.media.del(k)); dropFiles(x, ids); };
 /** Só se convidam amigos que não me bloquearam. */
 const mates = (x: Ctx, ids: string[]) => [...new Set(ids)].filter((k) => k !== x.me && friends(x, x.me, k) && !blocked(x, x.me, k));
 const looks = (media: { kind: string }[]) => { if (media.some((m) => m.kind !== 'foto' && m.kind !== 'video')) throw new Fault('No álbum entram fotografias e vídeos.'); };

@@ -26,4 +26,7 @@ export function daily(x: Ctx) {
   for (const u of x.db.users.all()) if (u.note && (u.note.until ?? u.note.at + DAY) < x.now) x.db.users.patch(u.id, { note: undefined });
   for (const n of x.db.notices.all()) if (n.at < x.now - 90 * DAY) x.db.notices.del(n.id); for (const l of x.db.roomLines.all()) if (l.at < x.now - 7 * DAY) x.db.roomLines.del(l.id); for (const v of x.db.views.all()) if (v.at < x.now - 60 * DAY) x.db.views.del(v.id); forgetReports(x);
 }
+const rounds = new WeakMap<object, number>();
+/** A ronda da equipa: só se carrega quando chega a hora, e nunca atrasa o resto. */
+export function patrol(x: Ctx) { if (x.now - (rounds.get(x.db) ?? 0) < 5 * 6e4) return; rounds.set(x.db, x.now); return import('./office/index').then((o) => o.ronda(x)).catch((e) => console.error('ronda', e)); }
 export function tick(x: Ctx) { for (const job of [releasePosts, closePolls, remindSaved, releaseMessages, remindCalls, remindEvents, repeatEvents, openCapsules, remindCountdowns, sweepRooms, endPauses, endBans, remindMarks, wakeNotices, daily]) try { job(x); } catch (e) { console.error('tarefa', job.name, e); } }

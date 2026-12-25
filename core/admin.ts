@@ -1,14 +1,14 @@
 // O painel da equipa. Mostra somas e factos sobre a conta, nunca conversas. Tudo o que aqui se muda fica no registo.
-import { active, age, as, audit, ban, changed, isStaff, minor, need, notify, person, read, write, type Ctx } from './ctx';
+import { active, age, as, audit, ban, changed, minor, need, notify, person, read, write, type Ctx, roleOf, staffIds } from './ctx';
+import { allow } from './cargos';
 import { REASONS, suspicion } from './mod';
 import { bool, Fault, id, int, none, obj, one, opt, text } from './schema';
 import { BRAKES } from './site';
-import { clip, DAY, fold, HOUR, newId } from './text';
+import { clip, DAY, day, fold, HOUR, newId } from './text';
 import type * as T from './types';
 
-const role = (x: Ctx) => x.db.users.get(x.me)?.role, boss = (x: Ctx) => role(x) === 'admin';
-const team = (x: Ctx) => { if (!isStaff(x)) ban('Só a equipa vê isto.'); }, admin = (x: Ctx) => { if (!boss(x)) ban('Só a administração pode fazer isto.'); };
-const staffIds = (x: Ctx) => x.db.users.all().filter((u) => u.role !== 'pessoa').map((u) => u.id);
+const boss = (x: Ctx) => roleOf(x) === 'admin';
+const team = (x: Ctx) => allow(x);
 const told = (x: Ctx, ...more: string[]) => changed(x, [...staffIds(x), ...more], 'mod', 'me', 'people');
 /** Em que se pode mexer: nunca na própria conta, e só a administração mexe em quem é da equipa. */
 const reach = (x: Ctx, who: string) => { const u = need(x.db.users.get(who), 'Esta conta já não existe.'); if (u.id === x.me) ban('Não podes decidir sobre ti.'); if (u.role !== 'pessoa' && !boss(x)) ban('Só a administração mexe em quem é da equipa.'); return u; };
@@ -27,8 +27,10 @@ function subject(x: Ctx, target: string): { name: string; href?: string; who?: s
 const LISBON = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', weekday: 'short', hour: '2-digit', hourCycle: 'h23' }), WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** Dia da semana e hora em Portugal, esteja o servidor onde estiver. Faz a conta uma vez por cada hora do calendário. */
 function slots() { const seen = new Map<number, [number, number]>(); return (at: number) => { const k = Math.floor(at / HOUR); let v = seen.get(k); if (!v) { const p = LISBON.formatToParts(at); seen.set(k, v = [WEEK.indexOf(p.find((o) => o.type === 'weekday')!.value), Number(p.find((o) => o.type === 'hour')!.value)]); } return v; }; }
-const line = (x: Ctx, a: T.AuditRow) => ({ id: a.id, at: a.at, what: a.what, who: person(x, a.who), on: subject(x, a.target) });
+const line = (x: Ctx, a: T.AuditRow) => ({ id: a.id, at: a.at, what: a.what, who: person(x, a.who), on: subject(x, a.target), ...(a.was !== undefined && { was: a.was, now: a.now }) });
 
+/** Sinais e números de uma conta, também para o resto do escritório. */
+export { line as auditLine, subject, middle };
 export const adminOps = {
   /** O dia da rede num relance. O período compara-se com o anterior, do mesmo tamanho. */
   getPanel: read('mod', obj({ days: int(7, 90) }), (x, i) => {
@@ -48,7 +50,7 @@ export const adminOps = {
 
   // ---------- contas ----------
   getAccounts: read('mod', obj({ q: text(60), show: one(...shows), sort: one('novas', 'vistas', 'publicacoes'), take: int(1, 1000) }), (x, i) => {
-    team(x); const f = fold(i.q.replace(/^@/, '')), all = x.db.users.all(), hit = all.filter((u) => SHOW[i.show](x, u) && (!f || fold(`${u.name} ${u.handle} ${u.city ?? ''}`).includes(f))), posts = (u: T.UserRow) => x.db.posts.count('author', u.id);
+    team(x); const f = fold(i.q.replace(/^@/, '')), all = x.db.users.all(), hit = all.filter((u) => SHOW[i.show](x, u) && (!f || fold(`${u.name} ${u.handle} ${u.city ?? ''} ${day(u.at)}`).includes(f) || u.id === i.q)), posts = (u: T.UserRow) => x.db.posts.count('author', u.id);
     hit.sort((a, b) => (i.sort === 'vistas' ? b.seen - a.seen : i.sort === 'publicacoes' ? posts(b) - posts(a) : b.at - a.at));
     return { total: hit.length, counts: Object.fromEntries(shows.map((k) => [k, all.filter((u) => SHOW[k](x, u)).length])) as Record<keyof typeof SHOW, number>, items: hit.slice(0, i.take).map((u) => ({ person: person(x, u), role: u.role, status: state(x, u), until: u.until, at: u.at, seen: u.seen, minor: minor(x, u), posts: posts(u), open: x.db.reports.by('owner', u.id).filter((r) => r.state === 'aberta').length })) };
   }),
@@ -63,16 +65,16 @@ export const adminOps = {
     };
   }),
   /** Suspende sem esperar por uma denúncia. Fica um caso fechado, para a pessoa saber porquê e poder recorrer. */
-  suspendAccount: write('mod', obj({ who: id, days: one('7', '30', 'sempre'), reason: one(...REASONS), why: text(500, 5) }), (x, i) => {
+  suspendAccount: write('mod', obj({ who: id, days: one('1', '3', '7', '30', '90', 'sempre'), reason: one(...REASONS), why: text(500, 5) }), (x, i) => {
     team(x); const u = reach(x, i.who); if (u.memorial) ban('Esta conta está em memória.'); if (shut(x, u)) throw new Fault('Esta conta já está suspensa.', 'conflito');
     const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: 0, state: 'fechada', decision: i.days === 'sempre' ? 'encerrar' : `suspender${i.days}`, mod: x.me, closed: x.now });
-    x.db.users.patch(u.id, { status: 'suspensa', until: i.days === 'sempre' ? undefined : x.now + Number(i.days) * DAY }); const label = i.days === 'sempre' ? 'Conta encerrada' : `Conta suspensa ${i.days} dias`;
+    x.db.users.patch(u.id, { status: 'suspensa', until: i.days === 'sempre' ? undefined : x.now + Number(i.days) * DAY }); const label = i.days === 'sempre' ? 'Conta encerrada' : `Conta suspensa ${i.days} ${i.days === '1' ? 'dia' : 'dias'}`;
     notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/casos', key: r.id, name: label, text: i.why }); audit(x, `${label}: ${i.why}`, u.id); told(x, u.id);
   }),
   staffNote: write('mod', obj({ who: id, text: text(600, 3) }), (x, i) => { team(x); const u = need(x.db.users.get(i.who), 'Esta conta já não existe.'); if (u.id === x.me) ban('Não podes escrever notas sobre ti.'); x.db.staffNotes.put({ id: newId('sn'), about: u.id, by: x.me, text: i.text, at: x.now }); audit(x, 'Escreveu uma nota interna', u.id); changed(x, staffIds(x), 'mod'); }),
   dropStaffNote: write('mod', obj({ id }), (x, i) => { team(x); const n = need(x.db.staffNotes.get(i.id)); if (n.by !== x.me && !boss(x)) ban('Só quem escreveu a nota a pode apagar.'); x.db.staffNotes.del(n.id); audit(x, 'Apagou uma nota interna', n.about); changed(x, staffIds(x), 'mod'); }),
   /** Fecha a conta em todos os aparelhos, por exemplo se alguém entrou nela sem autorização. */
-  endSessions: write('mod', obj({ who: id }), (x, i) => { admin(x); const u = reach(x, i.who); if (!x.env.signOut) throw new Fault('Aqui não dá para terminar sessões.'); const n = x.env.signOut(u.id); audit(x, `Terminou ${n} ${n === 1 ? 'sessão' : 'sessões'}`, u.id); notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/seguranca', key: `sessoes:${x.now}`, text: 'Terminámos as tuas sessões por segurança. Confirma a tua palavra-passe e a verificação em dois passos.' }); told(x); return { n }; }),
+  endSessions: write('mod', obj({ who: id }), (x, i) => { allow(x, 'seguranca'); const u = reach(x, i.who); if (!x.env.signOut) throw new Fault('Aqui não dá para terminar sessões.'); const n = x.env.signOut(u.id); audit(x, `Terminou ${n} ${n === 1 ? 'sessão' : 'sessões'}`, u.id); notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/seguranca', key: `sessoes:${x.now}`, text: 'Terminámos as tuas sessões por segurança. Confirma a tua palavra-passe e a verificação em dois passos.' }); told(x); return { n }; }),
 
   // ---------- comunidades ----------
   /** Os círculos de amigos ficam de fora: são um espaço só deles. */
@@ -93,11 +95,11 @@ export const adminOps = {
 
   // ---------- a rede inteira ----------
   getSite: read('mod', none, (x) => { team(x); const show = (r: T.SiteRow | undefined) => r && (r.until ?? Infinity) > x.now ? { text: r.text, href: r.href, until: r.until, at: r.at, by: person(x, r.by) } : undefined; return { notice: show(x.db.site.get('aviso')), brakes: (Object.keys(BRAKES) as T.Brake[]).map((k) => ({ id: k, name: BRAKES[k], on: show(x.db.site.get(k)) })), people: x.db.users.all().filter((u) => active(x, u)).length }; }),
-  setNotice: write('mod', obj({ text: text(200), href: opt(text(200)), hours: opt(int(1, 720)) }), (x, i) => { admin(x); if (i.href && !/^\/(?!\/)/.test(i.href)) throw new Fault('A ligação tem de ser de uma página do Largo e começar por /.'); if (i.text && i.text.length < 5) throw new Fault('Escreve o que queres dizer a toda a gente.'); if (i.text) x.db.site.put({ id: 'aviso', text: i.text, by: x.me, at: x.now, ...(i.href && { href: i.href }), ...(i.hours && { until: x.now + i.hours * HOUR }) }); else x.db.site.del('aviso'); audit(x, i.text ? `Aviso a toda a gente: ${i.text}` : 'Tirou o aviso geral', 'aviso'); changed(x, x.db.users.all().map((u) => u.id), 'me'); changed(x, staffIds(x), 'mod'); }),
-  setBrake: write('mod', obj({ id: one('contas', 'publicar', 'ficheiros', 'diretos'), on: bool, why: text(200), hours: opt(int(1, 720)) }), (x, i) => { admin(x); if (i.on && i.why.length < 5) throw new Fault('Explica porquê: é o que as pessoas vão ler.'); if (i.on) x.db.site.put({ id: i.id, text: i.why, by: x.me, at: x.now, ...(i.hours && { until: x.now + i.hours * HOUR }) }); else x.db.site.del(i.id); audit(x, `${BRAKES[i.id]}: ${i.on ? `em pausa. ${i.why}` : 'voltou ao normal'}`, i.id); changed(x, x.db.users.all().map((u) => u.id), 'me'); changed(x, staffIds(x), 'mod'); }),
+  setNotice: write('mod', obj({ text: text(200), href: opt(text(200)), hours: opt(int(1, 720)) }), (x, i) => { allow(x, 'comunicar'); if (i.href && !/^\/(?!\/)/.test(i.href)) throw new Fault('A ligação tem de ser de uma página do Largo e começar por /.'); if (i.text && i.text.length < 5) throw new Fault('Escreve o que queres dizer a toda a gente.'); if (i.text) x.db.site.put({ id: 'aviso', text: i.text, by: x.me, at: x.now, ...(i.href && { href: i.href }), ...(i.hours && { until: x.now + i.hours * HOUR }) }); else x.db.site.del('aviso'); audit(x, i.text ? `Aviso a toda a gente: ${i.text}` : 'Tirou o aviso geral', 'aviso'); changed(x, x.db.users.all().map((u) => u.id), 'me'); changed(x, staffIds(x), 'mod'); }),
+  setBrake: write('mod', obj({ id: one('contas', 'publicar', 'ficheiros', 'diretos'), on: bool, why: text(200), hours: opt(int(1, 720)) }), (x, i) => { allow(x, 'configurar'); if (i.on && i.why.length < 5) throw new Fault('Explica porquê: é o que as pessoas vão ler.'); if (i.on) x.db.site.put({ id: i.id, text: i.why, by: x.me, at: x.now, ...(i.hours && { until: x.now + i.hours * HOUR }) }); else x.db.site.del(i.id); audit(x, `${BRAKES[i.id]}: ${i.on ? `em pausa. ${i.why}` : 'voltou ao normal'}`, i.id); changed(x, x.db.users.all().map((u) => u.id), 'me'); changed(x, staffIds(x), 'mod'); }),
   /** Como está a máquina: números, nunca conteúdo, moradas ou chaves. */
   getSystem: read('mod', none, (x) => {
-    admin(x); const d = x.db, kinds = new Map<string, { n: number; size: number }>(); for (const m of d.media.all()) { const k = kinds.get(m.kind) ?? { n: 0, size: 0 }; kinds.set(m.kind, { n: k.n + 1, size: k.size + m.size }); }
+    allow(x, 'sistema'); const d = x.db, kinds = new Map<string, { n: number; size: number }>(); for (const m of d.media.all()) { const k = kinds.get(m.kind) ?? { n: 0, size: 0 }; kinds.set(m.kind, { n: k.n + 1, size: k.size + m.size }); }
     return { now: x.now, machine: x.env.status?.(), files: [...kinds].map(([kind, k]) => ({ kind, ...k })).sort((a, b) => b.size - a.size), tables: Object.values(d).map((t) => ({ name: t.name, n: t.size })).filter((t) => t.n).sort((a, b) => b.n - a.n), waiting: { posts: d.posts.by('status', 'agendado').length, messages: d.messages.by('due', 'sim').length, notices: d.notices.by('later', 'sim').length, late: d.posts.by('status', 'agendado').filter((p) => p.at < x.now - 2 * 6e4).length + d.messages.by('due', 'sim').filter((m) => m.due! < x.now - 2 * 6e4).length } };
   }),
 };

@@ -1,5 +1,5 @@
 // Chamadas, salas de áudio, canais de voz e diretos. O som e a imagem vão de pessoa a pessoa; aqui só se combina a ligação.
-import { active, ban, blocked, canSeeGroup, changed, friendIds, friends, limit, memberOf, need, notify, person, rank, read, seesPost, write, type Ctx, quiet } from './ctx';
+import { active, ban, blocked, canSeeGroup, changed, friendIds, friends, limit, memberOf, need, notify, person, rank, read, seesPost, write, type Ctx, quiet, dropFiles } from './ctx';
 import { chatIds, seat } from './chats';
 import { postView } from './posts';
 import { bool, Fault, id, none, obj, one, opt, text, type Check } from './schema';
@@ -77,7 +77,7 @@ export const rooms = {
   /** Quem está na sala tem de saber que está a ser gravado, e quem chega também. */
   setTaping: write('rooms', obj({ id, on: bool }), (x, i) => { const r = live(x, i.id); if (r.host !== x.me) ban('Só quem abriu o direto é que o pode gravar.'); x.db.rooms.patch(r.id, { taping: i.on }); changed(x, crowd(x, r), 'rooms'); }),
   saveRecord: write('rooms', obj({ id, media: mediaIn }), (x, i) => { const r = need(x.db.rooms.get(i.id)); if (r.host !== x.me) ban('Só quem abriu o direto guarda a repetição.'); x.db.rooms.patch(r.id, { record: useMedia(x, i.media) }); changed(x, [x.me, ...friendIds(x, x.me)], 'rooms'); }),
-  deleteRecord: write('rooms', obj({ id }), (x, i) => { const r = need(x.db.rooms.get(i.id)); if (r.host !== x.me || !r.record) ban('Esta repetição não é tua.'); x.db.media.del(r.record!.id); x.env.dropMedia([r.record!.id]); x.db.rooms.patch(r.id, { record: undefined }); changed(x, [x.me], 'rooms'); }),
+  deleteRecord: write('rooms', obj({ id }), (x, i) => { const r = need(x.db.rooms.get(i.id)); if (r.host !== x.me || !r.record) ban('Esta repetição não é tua.'); x.db.media.del(r.record!.id); dropFiles(x, [r.record!.id]); x.db.rooms.patch(r.id, { record: undefined }); changed(x, [x.me], 'rooms'); }),
 };
 /** Quando alguém perde a ligação de vez, sai das salas onde estava. */
 export function dropFromRooms(x: Ctx, who: string) { for (const m of x.db.roomMembers.by('user', who)) { const r = x.db.rooms.get(m.room); if (r && !r.ended) out({ ...x, me: who }, r, who); } }

@@ -7,7 +7,9 @@ import { extname, join, relative } from 'node:path';
 import { Readable } from 'node:stream';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { accessOf, authCall, closeSessions, createVault, digest, external, purge, sessionOf, sweepVault, token, type AuthEnv, type Methods } from '../core/auth';
+import { config as limitsNow } from '../core/cargos';
+import { copies } from '../core/copias';
+import { accessOf, watchOf, authCall, closeSessions, createVault, digest, external, purge, sessionOf, sweepVault, token, type AuthEnv, type Methods } from '../core/auth';
 import { as, changed, friendIds, type Ctx, type Env } from '../core/ctx';
 import { madeByAi, sniff } from '../core/files';
 import { call, Fault } from '../core/index';
@@ -15,9 +17,10 @@ import { halt } from '../core/site';
 import { dropFromRooms } from '../core/rooms';
 import { createDb, tableOf } from '../core/store';
 import { MIN, newId } from '../core/text';
-import { tick } from '../core/tick';
+import { patrol, tick } from '../core/tick';
 import type { Config } from './config';
 import * as ext from './services';
+import { shelf } from './copias';
 import { disk, postgres, sqlite, type Change } from './storage';
 import { forecaster } from '../core/weather';
 
@@ -46,12 +49,24 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     dropMedia(ids) { if (ids.length) void files.drop(ids).catch((e) => console.error('apagar ficheiros', e)); },
     closeAccount(u) { for (const s of purge(vault, u)) for (const w of bySession.get(s) ?? []) w.close(4001); },
     signOut(u) { const out = closeSessions(vault, u); for (const s of out) for (const w of bySession.get(s) ?? []) w.close(4001); return out.length; }, access: (u) => accessOf(vault, u),
+    signOutOne(id) { if (!vault.sessions.has(id)) return false; vault.sessions.del(id); for (const w of bySession.get(id) ?? []) w.close(4001); return true; }, watch: (team) => watchOf(vault, team),
+    async inspect(id) { const size = await files.size(id); if (size === undefined) return; const parts: Buffer[] = []; for await (const b of files.get(id, 0, Math.min(size, 64) - 1)) parts.push(b as Buffer); return { ...sniff(Buffer.concat(parts), db.media.get(id)?.mime), size }; },
+    async probe() {
+      const time = async (name: string, f: () => unknown, note?: string) => { const at = performance.now(); try { await f(); return { name, ok: true, ms: Math.round((performance.now() - at) * 10) / 10, ...(note && { note }) }; } catch (e) { return { name, ok: false, ms: Math.round(performance.now() - at), note: clean((e as Error).message) }; } };
+      return [await time('Base de dados', async () => { await store.save([{ table: 'sonda', id: 'sonda', json: '{"id":"sonda"}' }, { table: 'sonda', id: 'sonda', json: null }]); }), await time('Ficheiros', async () => { await files.put('sonda', Readable.from([Buffer.from('ok')]), 10); if (await files.size('sonda') !== 2) throw new Error('o ficheiro não ficou inteiro'); await files.drop(['sonda']); }), await time('Tempo real', () => { if (!wss) throw new Error('parado'); }, `${wss.clients.size} ligações`), await time('Tarefas com hora', () => { if (Date.now() - ticked > 60_000) throw new Error('não correm há mais de um minuto'); }), await time('Fila de gravação', () => { if (queue.length > 5000) throw new Error('está a acumular'); }, `${queue.length} à espera`), { name: 'Email', ok: methods.email, ms: 0, note: methods.email ? 'ligado, não se envia nada no teste' : 'não está ligado' }, { name: 'Notificações push', ok: !!push.key, ms: 0, note: push.key ? 'ligadas' : 'não estão ligadas' }];
+    },
+    copies: copies(db, vault, shelf(cfg.dir, pg && cfg.mediaInDb ? pg.files : undefined), () => as(ctx(), 'sistema')),
+    logs: () => [...faults].reverse(), routes: () => [...paths].map(([name, l]) => { const r = l.filter((k) => k.at > Date.now() - 60 * MIN), s = r.map((k) => k.ms).sort((a, b) => a - b); return { name, n: r.length, bad: r.filter((k) => k.bad).length, ms: Math.round(s.reduce((t, k) => t + k, 0) / (s.length || 1)), p95: Math.round(s[Math.floor(s.length * 0.95)] ?? 0) }; }).filter((r) => r.n),
     status: () => ({ kind: 'servidor', since: Date.now() - process.uptime() * 1000, store: pg ? 'Postgres' : 'SQLite', memory: process.memoryUsage().rss, sockets: [...live.values()].reduce((t, l) => t + l.size, 0), queue: queue.length, minutes: pulse(), services: [['Email', methods.email], ['SMS', methods.sms], ['Notificações push', !!push.key], ['Entrar com Google', methods.google], ['Entrar com Apple', methods.apple], ['Ajuda com IA', !!ai]] }),
   };
   // Quantos pedidos por minuto, quantos falharam do nosso lado e quanto demoraram. Só somas, e só da última hora.
+  /** Falhas para a equipa ler: sem moradas, contactos, chaves nem números compridos. */
+  const clean = (t: string) => t.split('\n')[0]!.replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, '[endereço]').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]').replace(/\b\d{1,3}(\.\d{1,3}){3}\b/g, '[ip]').replace(/\+?\d[\d ]{7,}\d/g, '[número]').replace(/[\w-]{20,}/g, '[…]').replace(/(\/[\w.-]+){2,}/g, '[caminho]').slice(0, 200), faults: { at: number; where: string; text: string }[] = [], fault = (where: string, e: unknown) => { faults.push({ at: Date.now(), where: where.replace(/[\w-]{20,}|\d{4,}/g, '…').slice(0, 80), text: clean(e instanceof Error ? e.message : String(e)) }); if (faults.length > 200) faults.shift(); };
+  const paths = new Map<string, { at: number; ms: number; bad: boolean }[]>(), pathOf = (name: string, ms: number, bad: boolean) => { let l = paths.get(name); if (!l) { if (paths.size > 600) return; paths.set(name, l = []); } l.push({ at: Date.now(), ms, bad }); if (l.length > 300) l.shift(); }; let ticked = Date.now();
   const beats = new Map<number, { n: number; bad: number; ms: number }>(), beatOf = (ms: number, bad: boolean) => { const k = Math.floor(Date.now() / MIN), b = beats.get(k) ?? { n: 0, bad: 0, ms: 0 }; beats.set(k, { n: b.n + 1, bad: b.bad + Number(bad), ms: b.ms + ms }); if (beats.size > 61) for (const o of beats.keys()) if (o < k - 60) beats.delete(o); }, pulse = () => { const k = Math.floor(Date.now() / MIN); return Array.from({ length: 60 }, (_, i) => { const b = beats.get(k - 59 + i); return { n: b?.n ?? 0, bad: b?.bad ?? 0, ms: b ? Math.round(b.ms / b.n) : 0 }; }); };
   const ctx = (me = ''): Ctx => ({ db, env, me, now: Date.now() });
-  const methods: Methods = { server: true, email: !!cfg.smtp || !!services.deliver, sms: !!cfg.twilio, google: !!cfg.google, apple: !!cfg.apple, passkeys: true, push: push.key, ai: !!ai, ice: cfg.ice, maxUpload: cfg.maxUpload };
+  const top = () => Math.min(cfg.maxUpload, limitsNow(ctx('')).fileMb * 1048576);
+  const methods: Methods = { server: true, email: !!cfg.smtp || !!services.deliver, sms: !!cfg.twilio, google: !!cfg.google, apple: !!cfg.apple, passkeys: true, push: push.key, ai: !!ai, ice: cfg.ice, get maxUpload() { return top(); } };
   const hits = new Map<string, number[]>(), hit = (key: string, max: number, per: number) => { if (!cfg.limits) return; const now = Date.now(), l = (hits.get(key) ?? []).filter((t) => t > now - per); if (l.length >= max) throw new Fault('Foram muitas tentativas seguidas. Espera um bocadinho e tenta outra vez.', 'limite'); l.push(now); hits.set(key, l); if (hits.size > 100_000) hits.clear(); };
 
   // ---------- pedidos ----------
@@ -74,7 +89,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     if (path === '/api/media') return upload(q, r, url, s.user); throw new Fault('Alguma coisa não bateu certo. Atualiza a página.', 'nada');
   }
   async function upload(q: IncomingMessage, r: ServerResponse, url: URL, me: string) {
-    halt(ctx(me), 'ficheiros'); hit(`ficheiro:${me}`, 60, 10 * MIN); if (Number(q.headers['content-length'] ?? 0) > cfg.maxUpload) throw new Fault(`O ficheiro passa os ${Math.round(cfg.maxUpload / 1048576)} MB.`); if (db.media.by('owner', me).reduce((t, m) => t + m.size, 0) > cfg.quota) throw new Fault('Já não tens espaço na conta. Apaga publicações com vídeo para continuares.', 'limite');
+    halt(ctx(me), 'ficheiros'); hit(`ficheiro:${me}`, 60, 10 * MIN); if (Number(q.headers['content-length'] ?? 0) > top()) throw new Fault(`O ficheiro passa os ${Math.round(top() / 1048576)} MB.`); if (db.media.by('owner', me).reduce((t, m) => t + m.size, 0) > cfg.quota) throw new Fault('Já não tens espaço na conta. Apaga publicações com vídeo para continuares.', 'limite');
     // Lê os primeiros bytes para saber o que é, e só depois guarda.
     const it = q[Symbol.asyncIterator](), head: Buffer[] = []; let n = 0; while (n < 1_000_000) { const { value, done } = await it.next(); if (done) break; head.push(value as Buffer); n += (value as Buffer).length; } const first = Buffer.concat(head), num = (k: string, max: number) => { const v = Number(url.searchParams.get(k)); return v > 0 && v <= max ? v : undefined; }; if (!first.length) throw new Fault('O ficheiro está vazio.');
     const id = newId('md'), t = sniff(first, q.headers['content-type'] ?? ''), asFile = url.searchParams.get('ficheiro') === '1', size = await files.put(id, Readable.from((async function* () { yield first; for (;;) { const { value, done } = await it.next(); if (done) return; yield value as Buffer; } })()), cfg.maxUpload).catch((e: Error) => { throw e.message === 'grande' ? new Fault(`O ficheiro passa os ${Math.round(cfg.maxUpload / 1048576)} MB.`) : e; });
@@ -103,12 +118,12 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     const head: Record<string, string> = { 'content-type': a.type, etag: a.tag, 'cache-control': a.keep ? 'public, max-age=31536000, immutable' : 'no-cache', vary: 'accept-encoding', /** O que pede conta não aparece nos motores de busca. */ ...(!own && path !== '/' && { 'x-robots-tag': 'noindex' }) }; if (q.headers['if-none-match'] === a.tag) { r.writeHead(304, head); r.end(); return; } const ae = String(q.headers['accept-encoding'] ?? ''), out = a.br && /\bbr\b/.test(ae) ? (head['content-encoding'] = 'br', a.br) : a.gz && /\bgzip\b/.test(ae) ? (head['content-encoding'] = 'gzip', a.gz) : a.raw; r.writeHead(200, { ...head, 'content-length': String(out.length) }); r.end(q.method === 'HEAD' ? undefined : out);
   }
   const server = http.createServer((q, r) => {
-    const t0 = performance.now(); if (q.url?.startsWith('/api/')) r.on('finish', () => beatOf(performance.now() - t0, r.statusCode >= 500));
+    const t0 = performance.now(); if (q.url?.startsWith('/api/')) r.on('finish', () => { const ms = performance.now() - t0, bad = r.statusCode >= 500; beatOf(ms, bad); if (r.statusCode !== 404) pathOf(q.url!.split('?')[0]!.replace(/^\/api\/(rpc\/)?/, '').slice(0, 60), ms, bad); });
     void (async () => {
       r.setHeader('content-security-policy', CSP); r.setHeader('x-content-type-options', 'nosniff'); r.setHeader('referrer-policy', 'strict-origin-when-cross-origin'); r.setHeader('permissions-policy', 'camera=(self), microphone=(self), geolocation=(self), display-capture=(), payment=()'); if (secure) r.setHeader('strict-transport-security', 'max-age=31536000');
       const url = new URL(q.url ?? '/', cfg.url), path = decodeURIComponent(url.pathname);
       try { if (path === '/saude') return json(r, 200, { ok: true, pessoas: db.users.size }); if (path.startsWith('/api/')) return await api(q, r, path, url); if (path.startsWith('/media/')) return await media(q, r, path.slice(7)); site(q, r, path); }
-      catch (e) { if (r.headersSent) { r.destroy(); return; } const f = e instanceof Fault ? e : e instanceof SyntaxError ? new Fault('Alguma coisa não bateu certo. Tenta outra vez.') : undefined; if (!f) console.error(q.method, path, e); await settle(); json(r, f ? STATUS[f.code] : 500, { error: f?.message ?? 'Algo correu mal do nosso lado, desculpa. Tenta outra vez.', code: f?.code ?? 'servidor' }); }
+      catch (e) { if (r.headersSent) { r.destroy(); return; } const f = e instanceof Fault ? e : e instanceof SyntaxError ? new Fault('Alguma coisa não bateu certo. Tenta outra vez.') : undefined; if (!f) { console.error(q.method, path, e); fault(path, e); } await settle(); json(r, f ? STATUS[f.code] : 500, { error: f?.message ?? 'Algo correu mal do nosso lado, desculpa. Tenta outra vez.', code: f?.code ?? 'servidor' }); }
     })().catch((e) => { console.error(e); r.destroy(); });
   });
   server.requestTimeout = 10 * MIN; server.headersTimeout = 20_000;
@@ -121,7 +136,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     w.alive = true; w.on('pong', () => { w.alive = true; }); w.on('message', () => { w.alive = true; }); w.on('error', () => w.terminate());
     w.on('close', () => { bySession.get(session)?.delete(w); if (!bySession.get(session)?.size) bySession.delete(session); const l = live.get(me); l?.delete(w); if (l?.size) return; live.delete(me); if (db.users.has(me)) { db.users.patch(me, { seen: Date.now() }); presence(me); } gone.set(me, setTimeout(() => { gone.delete(me); dropFromRooms(ctx(me), me); void settle(); }, 20_000).unref()); void settle(); });
   }
-  const beat = setInterval(() => { for (const w of wss.clients as Set<WebSocket & { alive?: boolean }>) { if (w.alive === false) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 25_000), clock = setInterval(() => { tick(as(ctx(), 'sistema')); sweepVault(vault, Date.now()); void settle(); }, 15_000);
+  const beat = setInterval(() => { for (const w of wss.clients as Set<WebSocket & { alive?: boolean }>) { if (w.alive === false) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 25_000), clock = setInterval(() => { ticked = Date.now(); tick(as(ctx(), 'sistema')); void patrol(as(ctx(), 'sistema'))?.then(settle); sweepVault(vault, Date.now()); void settle(); }, 15_000);
   // Ao reiniciar ninguém está em chamada: as que ficaram abertas terminam.
   for (const m of db.roomMembers.all()) dropFromRooms(ctx(m.user), m.user); await settle();
   await new Promise<void>((ok, no) => { server.once('error', no); server.listen(cfg.port, () => ok()); });

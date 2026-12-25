@@ -1,15 +1,16 @@
 // Demonstração sem servidor: o mesmo motor, a correr aqui, com os dados em IndexedDB e gente inventada a responder.
-import { accessOf, authCall, closeSessions, createVault, purge, sessionOf, type AuthEnv, type Vault } from '../../core/auth';
+import { copies, type Shelf } from '../../core/copias';
+import { accessOf, watchOf, authCall, closeSessions, createVault, purge, sessionOf, type AuthEnv, type Vault } from '../../core/auth';
 import { react } from '../../core/demo/bots';
 import { ONLINE, party, seedWorld, welcome } from '../../core/demo/seed';
 import { halt } from '../../core/site';
-import type { Ctx, Env } from '../../core/ctx';
+import type { Copy, Ctx, Env } from '../../core/ctx';
 import { madeByAi, sniff } from '../../core/files';
 import { call, Fault, type Live, type MediaRow } from '../../core/index';
 import { modern } from '../../core/antigo';
 import { createDb, tableOf } from '../../core/store';
 import { newId } from '../../core/text';
-import { tick } from '../../core/tick';
+import { patrol, tick } from '../../core/tick';
 import type { forecaster } from '../../core/weather';
 import { openIdb, type Idb } from '../lib/idb';
 import { toast } from '../ui/toast';
@@ -34,10 +35,15 @@ export async function demo(): Promise<Backend> {
   // ---------- motor ----------
   let tokens = keep.get(TOKENS).split('.').filter(Boolean); const mine = async () => (await sessionOf(vault, tokens[0], Date.now()))?.user ?? '', tell = (e: Live) => ears.forEach((f) => f(e));
   let me = await mine(), sky: ReturnType<typeof forecaster> | undefined;
+  const spare = new Map<string, unknown>(), cop = { get: async <T>(k: string) => (store ? store.get<T>('ficheiros', k) : spare.get(k) as T | undefined), put: async (k: string, v: unknown) => { if (store) await store.write('ficheiros', [[k, v]]); else if (v === null) spare.delete(k); else spare.set(k, v); } }, IDX = 'copias', read = async () => await cop.get<Copy[]>(IDX) ?? [];
+  const shelf: Shelf = { list: read, async put(c, b) { await cop.put(c.id, b); await cop.put(IDX, [...await read(), c]); }, get: (i) => cop.get(i), async note(c) { await cop.put(IDX, (await read()).map((k) => (k.id === c.id ? c : k))); }, async drop(i) { await cop.put(i, null); await cop.put(IDX, (await read()).filter((k) => k.id !== i)); } };
   const env: Env = {
     online: (u) => ONLINE.has(u) || u === me, limits: false, push: () => {}, after: (ms, fn) => { if (!testing) setTimeout(fn, ms); },
     emit: (to, e) => { if (to.includes(me)) tell(e); bus?.postMessage({ to, e }); },
     closeAccount: (u) => { purge(vault, u); }, signOut: (u) => closeSessions(vault, u).length, access: (u) => accessOf(vault, u),
+    signOutOne: (s) => { const on = vault.sessions.has(s); vault.sessions.del(s); return on; }, watch: (team) => watchOf(vault, team), copies: copies(db, vault, shelf, () => ctx('sistema')),
+    inspect: async (i) => { const b = store ? await store.get<Blob>('ficheiros', i) : memory.get(i); return b && { ...sniff(new Uint8Array(await b.slice(0, 64).arrayBuffer()), b.type), size: b.size }; },
+    probe: async () => { const at = performance.now(), ok = await (async () => { try { await cop.put('sonda', 1); await cop.put('sonda', null); return true; } catch { return false; } })(); return [{ name: 'Dados deste navegador', ok: ok && !!store, ms: Math.round((performance.now() - at) * 10) / 10, note: store ? 'IndexedDB' : 'só em memória' }, { name: 'Fila de gravação', ok: queue.length < 500, ms: 0, note: `${queue.length} à espera` }, { name: 'Email', ok: false, ms: 0, note: 'não existe na demonstração' }]; },
     status: () => ({ kind: 'demonstração', since: performance.timeOrigin, store: store ? 'IndexedDB, neste navegador' : 'Só em memória', queue: queue.length, services: [['Email', false], ['SMS', false], ['Notificações push', false], ['Ajuda com IA', false], ['Tempo que faz', true]] }),
     ...(!testing && { weather: async (city, now, on) => (sky ??= (await import('../../core/weather')).forecaster({ keep: { get: () => keep.get(SKY), set: (v) => keep.set(SKY, v) } }))(city, now, on) }),
     dropMedia: (ids) => { for (const i of ids) { memory.delete(i); const u = urls.get(i); if (u) URL.revokeObjectURL(u); urls.delete(i); } void store?.write('ficheiros', ids.map((i) => [i, null])); },
@@ -46,7 +52,7 @@ export async function demo(): Promise<Backend> {
   if (!db.users.size) seedWorld(ctx('')); party(ctx('')); await flush();
   bus?.addEventListener('message', (m: MessageEvent<{ rows?: typeof queue; to?: string[]; e?: Live }>) => { const { rows, to, e } = m.data; if (rows) { for (const r of rows) { const t = into(r.table); if (r.row === null) t?.forget(r.id); else { const k = modern(r.table, r.row); if (k) t?.load(k); } } } if (e && to?.includes(me)) tell(e); });
   // Só um separador faz passar o tempo.
-  const loop = () => { setInterval(() => tick(ctx('sistema')), 15_000); return new Promise(() => {}); }; if (!testing) { if (navigator.locks) void navigator.locks.request('largo:tempo', loop); else void loop(); }
+  const loop = () => { setInterval(() => { tick(ctx('sistema')); void patrol(ctx('sistema')); }, 15_000); return new Promise(() => {}); }; if (!testing) { if (navigator.locks) void navigator.locks.request('largo:tempo', loop); else void loop(); }
 
   const enter = (): AuthEnv => ({
     x: ctx(), vault, tokens, set(t) { tokens = t; keep.set(TOKENS, t.join('.')); }, ua: navigator.userAgent, ip: 'este aparelho', origin: location.origin, site: 'Largo',
