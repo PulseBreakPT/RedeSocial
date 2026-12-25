@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "budget": "node scripts/budget.mjs",
-    "security:test": "node --test scripts/security-scan.test.mjs",
+    "security:test": "node --test scripts/security-scan.test.mjs scripts/security-governance.test.mjs",
     "security:check": "node scripts/security-scan.mjs",
     "security:history": "node scripts/security-scan.mjs --history",
     "security:artifact": "node scripts/security-scan.mjs --artifact dist",
