@@ -215,14 +215,14 @@ export const fieldStyle = s.field;
 export const FACE_TONES = FACES;
 
 export function Segments<T extends string>({ label, value, options, answer, onChange }: { label: string; value: T; options: [T, string, LucideIcon?][]; /** Resposta a um convite: `vou` a verde, `nao` a vermelho. */ answer?: boolean; onChange: (v: T) => void }) {
-  const hue = (v: T) => (!answer ? undefined : v === 'vou' ? say.yes : v === 'nao' ? say.no : undefined), now = hue(value);
+  const pick = <K,>(v: T, yes: K, no: K) => (!answer ? undefined : v === 'vou' ? yes : v === 'nao' ? no : undefined), now = pick(value, say.yes, say.no);
   // Sem resposta dada, cada opção é um botão à espera; escolhida uma, as outras recuam.
   const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]'), free = !options.some(([v]) => v === value);
   return (
     <div ref={box} role="group" aria-label={label} {...stylex.props(s.segments)} {...(now && { style: { '--pick': now, '--on-pick': '#fff' } as CSSProperties })}>
       <span ref={pill} aria-hidden {...stylex.props(s.segmentPill)} />
       {options.map(([v, text, icon]) => (
-        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} {...stylex.props(s.segment, v === value ? s.segmentOn : free && s.segmentFree)} style={v === value ? undefined : { color: hue(v) }}>
+        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} {...stylex.props(s.segment, v === value ? s.segmentOn : free && s.segmentFree)} style={v === value ? undefined : { color: pick<string>(v, 'light-dark(#017936, #6fd492)', c.danger) }}>
           {icon && <Icon as={icon} size={16} />}{text}
         </button>
       ))}

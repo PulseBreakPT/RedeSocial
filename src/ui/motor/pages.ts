@@ -61,10 +61,12 @@ export function cover() {
   if (strip && h1) { const top = strip.getBoundingClientRect().top, k = between((top + 14 - h1.getBoundingClientRect().bottom) / 44 + 1, 0, 1); show = still() ? Math.round(k) : k; strip.style.setProperty('--k', show.toFixed(3)); strip.inert = show < 0.5; if (show >= 0.5) line = strip.firstElementChild!.getBoundingClientRect().bottom; }
   // Os cantos redondos só nascem quando a folha chega à barra. Antes disso está lá a moldura, e recortavam-na.
   const head = document.querySelector('#conteudo > header'), under = !!head && scrollY > 0 && head.getBoundingClientRect().bottom <= line + 0.5; if ('folha' in root.dataset !== under) root.toggleAttribute('data-folha', under);
+  // O véu da barra de baixo é da cor do que tapa: com a moldura até ao fundo, branco era uma faixa.
+  const low = head ? innerHeight - head.getBoundingClientRect().bottom : 999, veil = low < 34 ? 'moldura' : low < 110 ? 'meio' : ''; if ((root.dataset.fundo ?? '') !== veil) { if (veil) root.dataset.fundo = veil; else delete root.dataset.fundo; }
 }
 let frame = 0; export const scrolled = () => { frame ||= requestAnimationFrame(() => { frame = 0; y = scrollY; shrink(); cover(); }); };
 export function startPages() {
-  edge.className = 'm-borda'; edge.setAttribute('aria-hidden', 'true'); edge.hidden = !inside(); edge.addEventListener('pointerdown', peek); document.body.append(edge); cover();
+  edge.className = 'm-borda'; edge.setAttribute('aria-hidden', 'true'); edge.hidden = !inside(); edge.addEventListener('pointerdown', peek); document.body.append(edge); cover(); new ResizeObserver(cover).observe(document.body); addEventListener('resize', cover);
   addEventListener('popstate', () => { if (root.dataset.rumo !== 'nada') go('fora'); }, true); addEventListener('focusin', (e) => { if ((e.target as Element).closest?.('[data-barra], [data-abas]') && (e.target as Element).matches(':focus-visible')) unfold(); });
 }
 /** Só entra o que é novo: o que fica igual nos dois separadores não se mexe. Nunca se anima uma imagem da região, porque a altura muda e ela esticava. */

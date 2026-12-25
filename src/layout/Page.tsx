@@ -134,3 +134,5 @@ function TabRow({ label, cut, now, children }: { label: string; cut: boolean; no
 function TabButton({ current, onClick, children }: { current: boolean; onClick: () => void; children: ReactNode }) {
   return <button type="button" data-dia={current || undefined} aria-pressed={current} onClick={onClick} {...stylex.props(current && deckTheme, s.tab, current && on.tab, current && sheetInk.on)}>{children}</button>;
 }
+/** Enquanto não chega: a mesma capa e a mesma altura, para a página não saltar quando chegar. */
+export const Opening = ({ title, size = 128, square, children }: { title: string; size?: number; square?: boolean; children: ReactNode }) => <Page title={title} square={square} cover={<Cover tone={0} ground={3} />} lead={<div style={{ width: size, height: size }} />} sub=" " actions={<div style={{ height: 44 }} />}>{children}</Page>;
