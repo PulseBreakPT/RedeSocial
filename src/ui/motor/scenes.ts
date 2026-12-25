@@ -44,6 +44,7 @@ export function settle(el: Element) {
     if (Math.abs(o.x - n.x) + Math.abs(o.y - n.y) + Math.abs(o.w - n.w) + Math.abs(o.h - n.h) < 3 || !n.w || !n.h || !o.w) continue; const cx = o.x + o.w / 2 - n.x - n.w / 2, cy = o.y + o.h / 2 - n.y - n.h / 2, scale = rich() ? `scale(${o.w / n.w}, ${o.h / n.h})` : 'scale(1, 1)';
     k.animate([{ transform: `translate(${cx}px, ${cy}px) ${scale}` }, { transform: 'translate(0, 0) scale(1, 1)' }], { duration: TIME.longo, easing: OUT, composite: 'add' }); }
 }
-const grid = new ResizeObserver((all) => { for (const { target } of all) settle(target.matches('[data-fluxo]') ? target : target.parentElement!); });
+/** Quem sai da página também dá sinal, já sem pai: deixa-se de vigiar. Cada grelha arruma-se uma só vez por volta. */
+const grid = new ResizeObserver((all) => { const due = new Set<Element>(); for (const { target } of all) { const box = target.matches('[data-fluxo]') ? target : target.parentElement; if (!target.isConnected || !box) grid.unobserve(target); else due.add(box); } due.forEach(settle); });
 export const watchGrid = (el: Element) => { if (was.has(el)) return; was.set(el, measure(el)); grid.observe(el); for (const k of el.children) grid.observe(k); };
 export const regrid = (el: Element) => { for (const k of el.children) if (!was.get(el)?.has(k)) grid.observe(k); settle(el); };

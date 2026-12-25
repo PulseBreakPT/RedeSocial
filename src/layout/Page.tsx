@@ -88,6 +88,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
     <>
+      {cover && <div data-compacta hidden><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}
       <header data-mar={cover ? 'nao' : ''} style={cover ? undefined : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(deckTheme, s.head, tabs && s.headTabs)}>
           {cover}
@@ -115,7 +116,6 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
           )}
         </div>
       </header>
-      {cover && <div data-compacta hidden><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}
       <div {...stylex.props(s.under)}><div {...stylex.props(s.sheet)}><div ref={body} {...stylex.props(s.inner, style)}>{children}</div></div></div>
     </>
   );

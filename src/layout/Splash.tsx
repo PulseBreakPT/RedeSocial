@@ -1,9 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
+import { useState } from 'react';
 import { useRouteError } from 'react-router';
 import { BRAND } from '../brand';
 import { deckTheme } from '../theme/themes';
 import { c, font } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
+import { renew } from '../lib/renew';
 import { Button } from '../ui/controls';
 
 const s = stylex.create({
@@ -16,7 +18,7 @@ export const Splash = ({ error, retry }: { error?: string; retry?: () => void })
 export const Loading = () => <Splash />;
 
 export function Crash() {
-  const error = useRouteError();
+  const error = useRouteError(), [again] = useState(() => renew(error)); if (again) return <Splash />;
   if (error instanceof Error) console.error(error);
   return (
     <div role="alert" {...stylex.props(deckTheme, s.page)}>

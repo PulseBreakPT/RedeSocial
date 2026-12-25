@@ -23,7 +23,7 @@ const trail = new Map<number, Left>(); let at = here(), y = scrollY, title = doc
 export function turned(list: MutationRecord[]) {
   const host = main(), gone = list.filter((m) => m.target === host).flatMap((m) => [...m.removedNodes]).filter((n): n is HTMLElement => n instanceof HTMLElement), now = here();
   if (gone.length && now !== at) { if (now > at) trail.set(now - 1, { nodes: gone, y, title }); for (const k of trail.keys()) if (k >= now || k < now - 3) trail.delete(k); }
-  if (now !== at) { at = now; y = scrollY; bar(true); } title = document.title; edge.hidden = !inside();
+  if (now !== at) { at = now; y = scrollY; bar(true); cover(); } title = document.title; edge.hidden = !inside();
 }
 const inside = () => at > 0 && matchMedia('(pointer: coarse)').matches && parts(location.pathname).length > 1;
 const edge = document.createElement('div');

@@ -10,6 +10,7 @@ import { loadLang } from './lib/i18n';
 import { shine } from './lib/largo';
 import { applyPrefs, watchPrefs } from './lib/prefs';
 import { restore, startPwa } from './lib/pwa';
+import { renew } from './lib/renew';
 import { appRoutes, entryRoute, openRoutes } from './routes';
 import './theme/global.css';
 
@@ -17,17 +18,19 @@ if (import.meta.env.DEV) void import('virtual:stylex:runtime' as string);
 
 applyPrefs(); watchPrefs(); startPwa(); shine();
 addEventListener('visibilitychange', shine);
-await Promise.all([loadLang(), connect().then(restore)]);
+const root = createRoot(document.getElementById('root')!);
+await Promise.all([loadLang(), connect().then(restore)]).catch((e: unknown) => { root.render(<Splash {...(!renew(e) && { error: 'A página não abriu. O que escreveste e guardaste não se perdeu.', retry: () => location.reload() })} />); throw e; });
 
 const router = createBrowserRouter([
   ...[entryRoute, ...openRoutes].map((r) => ({ ...r, HydrateFallback: Splash, ErrorBoundary: Crash }) as RouteObject),
-  { path: '/', Component: Shell, HydrateFallback: Splash, ErrorBoundary: Crash, children: appRoutes },
+  // Se uma página falhar, o menu continua lá para se ir a outra.
+  { path: '/', Component: Shell, HydrateFallback: Splash, ErrorBoundary: Crash, children: [{ ErrorBoundary: Crash, children: appRoutes }] },
 ], { basename: import.meta.env.BASE_URL });
 
 // O gesto de voltar anda ao contrário: a página nova entra pela esquerda.
 addEventListener('popstate', () => { const d = document.documentElement.dataset; d.volta = '1'; setTimeout(() => { delete d.volta; }, 500); });
 
-createRoot(document.getElementById('root')!).render(
+root.render(
   <StrictMode>
     <QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>
   </StrictMode>,
