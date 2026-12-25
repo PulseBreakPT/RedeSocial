@@ -1,16 +1,17 @@
+import { canReadMedia } from '../../core/mediaAccess';
+import { effectiveUpload } from '../../core/adminConfig';
 // Demonstração sem servidor: o mesmo motor, a correr aqui, com os dados em IndexedDB e gente inventada a responder.
-import { copies, type Shelf } from '../../core/copias';
-import { accessOf, watchOf, authCall, closeSessions, createVault, purge, sessionOf, type AuthEnv, type Vault } from '../../core/auth';
+import { accessOf, authCall, closeSessions, createVault, purge, sessionOf, type AuthEnv, type Vault } from '../../core/auth';
 import { react } from '../../core/demo/bots';
 import { ONLINE, party, seedWorld, welcome } from '../../core/demo/seed';
 import { halt } from '../../core/site';
-import type { Copy, Ctx, Env } from '../../core/ctx';
+import type { Ctx, Env } from '../../core/ctx';
 import { madeByAi, sniff } from '../../core/files';
 import { call, Fault, type Live, type MediaRow } from '../../core/index';
 import { modern } from '../../core/antigo';
 import { createDb, tableOf } from '../../core/store';
 import { newId } from '../../core/text';
-import { patrol, tick } from '../../core/tick';
+import { tick } from '../../core/tick';
 import type { forecaster } from '../../core/weather';
 import { openIdb, type Idb } from '../lib/idb';
 import { toast } from '../ui/toast';
@@ -35,15 +36,10 @@ export async function demo(): Promise<Backend> {
   // ---------- motor ----------
   let tokens = keep.get(TOKENS).split('.').filter(Boolean); const mine = async () => (await sessionOf(vault, tokens[0], Date.now()))?.user ?? '', tell = (e: Live) => ears.forEach((f) => f(e));
   let me = await mine(), sky: ReturnType<typeof forecaster> | undefined;
-  const spare = new Map<string, unknown>(), cop = { get: async <T>(k: string) => (store ? store.get<T>('ficheiros', k) : spare.get(k) as T | undefined), put: async (k: string, v: unknown) => { if (store) await store.write('ficheiros', [[k, v]]); else if (v === null) spare.delete(k); else spare.set(k, v); } }, IDX = 'copias', read = async () => await cop.get<Copy[]>(IDX) ?? [];
-  const shelf: Shelf = { list: read, async put(c, b) { await cop.put(c.id, b); await cop.put(IDX, [...await read(), c]); }, get: (i) => cop.get(i), async note(c) { await cop.put(IDX, (await read()).map((k) => (k.id === c.id ? c : k))); }, async drop(i) { await cop.put(i, null); await cop.put(IDX, (await read()).filter((k) => k.id !== i)); } };
   const env: Env = {
     online: (u) => ONLINE.has(u) || u === me, limits: false, push: () => {}, after: (ms, fn) => { if (!testing) setTimeout(fn, ms); },
     emit: (to, e) => { if (to.includes(me)) tell(e); bus?.postMessage({ to, e }); },
     closeAccount: (u) => { purge(vault, u); }, signOut: (u) => closeSessions(vault, u).length, access: (u) => accessOf(vault, u),
-    signOutOne: (s) => { const on = vault.sessions.has(s); vault.sessions.del(s); return on; }, watch: (team) => watchOf(vault, team), copies: copies(db, vault, shelf, () => ctx('sistema')),
-    inspect: async (i) => { const b = store ? await store.get<Blob>('ficheiros', i) : memory.get(i); return b && { ...sniff(new Uint8Array(await b.slice(0, 64).arrayBuffer()), b.type), size: b.size }; },
-    probe: async () => { const at = performance.now(), ok = await (async () => { try { await cop.put('sonda', 1); await cop.put('sonda', null); return true; } catch { return false; } })(); return [{ name: 'Dados deste navegador', ok: ok && !!store, ms: Math.round((performance.now() - at) * 10) / 10, note: store ? 'IndexedDB' : 'só em memória' }, { name: 'Fila de gravação', ok: queue.length < 500, ms: 0, note: `${queue.length} à espera` }, { name: 'Email', ok: false, ms: 0, note: 'não existe na demonstração' }]; },
     status: () => ({ kind: 'demonstração', since: performance.timeOrigin, store: store ? 'IndexedDB, neste navegador' : 'Só em memória', queue: queue.length, services: [['Email', false], ['SMS', false], ['Notificações push', false], ['Ajuda com IA', false], ['Tempo que faz', true]] }),
     ...(!testing && { weather: async (city, now, on) => (sky ??= (await import('../../core/weather')).forecaster({ keep: { get: () => keep.get(SKY), set: (v) => keep.set(SKY, v) } }))(city, now, on) }),
     dropMedia: (ids) => { for (const i of ids) { memory.delete(i); const u = urls.get(i); if (u) URL.revokeObjectURL(u); urls.delete(i); } void store?.write('ficheiros', ids.map((i) => [i, null])); },
@@ -52,11 +48,11 @@ export async function demo(): Promise<Backend> {
   if (!db.users.size) seedWorld(ctx('')); party(ctx('')); await flush();
   bus?.addEventListener('message', (m: MessageEvent<{ rows?: typeof queue; to?: string[]; e?: Live }>) => { const { rows, to, e } = m.data; if (rows) { for (const r of rows) { const t = into(r.table); if (r.row === null) t?.forget(r.id); else { const k = modern(r.table, r.row); if (k) t?.load(k); } } } if (e && to?.includes(me)) tell(e); });
   // Só um separador faz passar o tempo.
-  const loop = () => { setInterval(() => { tick(ctx('sistema')); void patrol(ctx('sistema')); }, 15_000); return new Promise(() => {}); }; if (!testing) { if (navigator.locks) void navigator.locks.request('largo:tempo', loop); else void loop(); }
+  const loop = () => { setInterval(() => tick(ctx('sistema')), 15_000); return new Promise(() => {}); }; if (!testing) { if (navigator.locks) void navigator.locks.request('largo:tempo', loop); else void loop(); }
 
   const enter = (): AuthEnv => ({
     x: ctx(), vault, tokens, set(t) { tokens = t; keep.set(TOKENS, t.join('.')); }, ua: navigator.userAgent, ip: 'este aparelho', origin: location.origin, site: 'Largo',
-    methods: { server: false, email: true, sms: true, google: false, apple: false, passkeys: 'PublicKeyCredential' in window, ai: false, ice: [{ urls: 'stun:stun.l.google.com:19302' }], maxUpload: MAX },
+    methods: { server: false, email: true, sms: true, google: false, apple: false, passkeys: 'PublicKeyCredential' in window, ai: false, ice: [{ urls: 'stun:stun.l.google.com:19302' }], maxUpload: effectiveUpload(ctx(),MAX) },
     hash: async (p) => { const s = crypto.getRandomValues(new Uint8Array(16)); return `${b64(s)}$${await derive(p, s)}`; }, verify: async (p, h) => { const [s = '', k] = h.split('$'); return await derive(p, un(s)) === k; },
     // Aqui não sai email nenhum: mostra-se o que a mensagem diria.
     deliver: async (to, _s, body) => { const code = /Código: (\d+)/.exec(body)?.[1]; if (code) setTimeout(() => toast(`Demonstração: o código enviado para ${to} é ${code}`, { long: true }), 300); },
@@ -67,11 +63,11 @@ export async function demo(): Promise<Backend> {
     async rpc(name, input) { await pause(); const x = ctx(), out = await call(x, name, input); react(x, me, name, (input ?? {}) as Record<string, unknown>, out, keep); return structuredClone(out); },
     async auth(name, input) { await pause(); const a = enter(), out = await authCall(a, name, input), now = await mine(); if (now !== me) { me = now; if (name === 'register') welcome(ctx(), me); } await flush(); return out; },
     async upload(file, info) {
-      if (!me) throw new Fault('Entra na tua conta para continuares.', 'entrar'); halt(ctx(), 'ficheiros'); if (file.size > MAX) throw new Fault('Na demonstração os ficheiros vão até 60 MB.');
+      if (!me) throw new Fault('Entra na tua conta para continuares.', 'entrar'); halt(ctx(), 'ficheiros'); const cap=effectiveUpload(ctx(),MAX); if(file.size>cap)throw new Fault(`Na demonstração os ficheiros vão até ${Math.floor(cap/1048576)} MB.`);
       const head = new Uint8Array(await file.slice(0, 4_000_000).arrayBuffer()), t = sniff(head, file.type), id = newId('md'); if (store) await store.write('ficheiros', [[id, file]]).catch(() => { throw new Fault('O navegador não tem espaço para este ficheiro.'); }); else memory.set(id, file);
       const row: MediaRow = { id, owner: me, kind: info.asFile ? 'ficheiro' : t.kind, mime: t.mime, name: (info.name ?? 'ficheiro').slice(0, 120), size: file.size, at: Date.now(), ...(info.w && { w: info.w }), ...(info.h && { h: info.h }), ...(info.dur && { dur: info.dur }), ...((info.ai || madeByAi(head)) && { ai: true }) }; db.media.put(row); info.onProgress?.(1); return row;
     },
-    url(id) { const u = urls.get(id); if (u) return u; const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); },
+    url(id) { if(!canReadMedia(ctx(),id)){const old=urls.get(id);if(old)URL.revokeObjectURL(old);urls.delete(id);return Promise.resolve(undefined);} const u = urls.get(id); if (u) return u; const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); },
     listen(on, connected) { ears.add(on); connected(true); return () => ears.delete(on); },
   };
 }

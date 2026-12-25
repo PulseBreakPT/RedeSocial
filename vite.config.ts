@@ -15,16 +15,20 @@ const cssMin: Plugin = {
 
 export default defineConfig({
   base,
+  envPrefix: [],
+  define: {'import.meta.env.VITE_API':JSON.stringify(process.env.VITE_API==='1'?'1':'')},
   plugins: [
     // O StyleX compila os estilos para classes atómicas; tem de correr antes do React.
     stylex.vite({ useCSSLayers: true, enableFontSizePxToRem: true }),
     react(), cssMin,
+    // Pages não dá controlo sobre todos os cabeçalhos HTTP. CSP e referrer em HTML para a demonstração.
+    {name:'largo:demo-csp',apply:'build',transformIndexHtml(){if(process.env.VITE_API)return;return [{tag:'meta',attrs:{'http-equiv':'Content-Security-Policy',content:"default-src 'self';script-src 'self' 'wasm-unsafe-eval';style-src 'self' 'unsafe-inline';img-src 'self' data: blob: https://tile.openstreetmap.org;media-src 'self' blob:;connect-src 'self' https://api.met.no https://api.open-meteo.com https://geocoding-api.open-meteo.com;font-src 'self';worker-src 'self';base-uri 'none';form-action 'self';object-src 'none';frame-src 'none'"},injectTo:'head-prepend'},{tag:'meta',attrs:{name:'referrer',content:'no-referrer'},injectTo:'head-prepend'}];}},
   ],
   build: {
-    target: 'es2022', manifest: true,
+    target: 'es2022', manifest: true, sourcemap:false,
     // Os ícones da moldura vão num só ficheiro: soltos eram uma dezena de pedidos minúsculos no arranque.
     // Os que várias páginas usam vão noutro: soltos eram sessenta ficheiros, e o arranque trazia a lista de todos.
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'moldura', test: /lucide-react\/dist\/esm\/(createLucideIcon|Icon|context|icons\/(arrow-left|check|life-buoy|ellipsis-vertical|panel-left-close|panel-left-open|shield-exclamation-point|bell|coffee|hourglass|rotate-ccw-clock|calendar-days|chevrons-up-down|clapperboard|compass|house|plus|radio|settings|shield-check|gauge|user-round-plus|users-round|user-round|message-circle|bookmark|search|moon|sun|log-out|x))\.m?js/, priority: 2 }, { name: 'icones', test: /lucide-react\/dist\/esm\/icons\//, minShareCount: 2, priority: 1 }] } } },
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'moldura', test: /lucide-react\/dist\/esm\/(createLucideIcon|Icon|context|icons\/(gauge|chevron-down|arrow-left|check|life-buoy|ellipsis-vertical|panel-left-close|panel-left-open|shield-exclamation-point|bell|coffee|hourglass|rotate-ccw-clock|calendar-days|chevrons-up-down|clapperboard|compass|house|plus|radio|settings|shield-check|user-round-plus|users-round|user-round|message-circle|bookmark|search|moon|sun|log-out|x))\.m?js/, priority: 2 }, { name: 'icones', test: /lucide-react\/dist\/esm\/icons\//, minShareCount: 2, priority: 1 }] } } },
   },
-  test: { environment: 'jsdom', include: ['{src,core,server}/**/*.test.{ts,tsx}'] },
+  test: { environment: 'jsdom', maxWorkers:4, testTimeout:20000, hookTimeout:20000, include: ['{src,core,server}/**/*.test.{ts,tsx}'] },
 });

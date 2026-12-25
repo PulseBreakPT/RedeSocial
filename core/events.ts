@@ -1,6 +1,6 @@
 // Encontros: marcar, escolher o dia em conjunto, lugares, quem leva o quê, conversa, álbum, repetição e a ida à terra.
 import { chatIds, sit, system } from './chats';
-import { active, age, allows, as, ban, blocked, canSeeGroup, changed, friendIds, friends, limit, memberOf, need, notify, own, person, rank, read, write, type Ctx, dropFiles } from './ctx';
+import { active, age, allows, as, ban, blocked, canSeeGroup, changed, friendIds, friends, limit, memberOf, need, notify, own, person, rank, read, write, type Ctx } from './ctx';
 import { memberIds } from './groups';
 import { bool, Fault, id, int, list, obj, one, opt, text, url } from './schema';
 import { mediaIn } from './stories';
@@ -124,7 +124,7 @@ export const events = {
     const e = eventRow(x, i.id), all = e.photos ?? []; if (!album(x, e)) ban('O álbum é de quem foi.'); if (e.cancelled || e.days || e.at > x.now) ban('O álbum abre quando o encontro começar.'); limit(x, 'album', 30, HOUR); own(x, i.media.map((m) => m.id)); if (i.media.some((m) => m.kind !== 'foto' && m.kind !== 'video')) throw new Fault('No álbum entram fotografias e vídeos.'); if (all.length + i.media.length > 300) throw new Fault('O álbum já tem 300 fotografias.', 'limite');
     x.db.events.patch(e.id, { photos: [...all, ...i.media.filter((m) => !all.some((p) => p.media.id === m.id)).map((m) => ({ media: m as T.MediaUse, by: x.me, at: x.now }))] }); tell(x, e, 'Há fotografias novas no álbum.'); say(x, e);
   }),
-  dropEventPhoto: write('events', obj({ id, media: id }), (x, i) => { const e = eventRow(x, i.id), p = need(e.photos?.find((k) => k.media.id === i.media), 'Essa fotografia já não está no álbum.'); if (p.by !== x.me && !isHost(x, e)) ban('Esta fotografia não é tua.'); x.db.events.patch(e.id, { photos: e.photos!.filter((k) => k !== p) }); x.db.media.del(p.media.id); dropFiles(x, [p.media.id]); say(x, e); }),
+  dropEventPhoto: write('events', obj({ id, media: id }), (x, i) => { const e = eventRow(x, i.id), p = need(e.photos?.find((k) => k.media.id === i.media), 'Essa fotografia já não está no álbum.'); if (p.by !== x.me && !isHost(x, e)) ban('Esta fotografia não é tua.'); x.db.events.patch(e.id, { photos: e.photos!.filter((k) => k !== p) }); x.db.media.del(p.media.id); x.env.dropMedia([p.media.id]); say(x, e); }),
   /** O tempo que se espera à hora do encontro. Nada, se ainda faltar muito ou se não se souber onde é. */
   getEventSky: read('events', obj({ id }), async (x, i) => {
     const e = eventRow(x, i.id), city = x.db.users.get(e.host)?.city ?? ''; if (e.days || e.cancelled || (e.url && !e.place) || e.at < x.now || e.at > x.now + 9 * DAY || !x.env.weather || (!city && !e.place)) return null; limit(x, 'tempo', 60, HOUR / 6);

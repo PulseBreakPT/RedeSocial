@@ -1,4 +1,4 @@
-import { allows, as, ban, changed, friendIds, has, limit, muted, need, notify, own, person, read, seesStory, write, type Ctx, dropFiles } from './ctx';
+import { allows, as, ban, changed, friendIds, has, limit, muted, need, notify, own, person, read, seesStory, write, type Ctx } from './ctx';
 import { bool, color, Fault, id, int, list, none, num, obj, one, opt, text, url, type Infer } from './schema';
 import { clip, DAY, mentions, newId } from './text';
 import { PENS, REACTIONS, STICKERS, WORD_STYLES } from './types';
@@ -16,7 +16,7 @@ export function useMedia(x: Ctx, m: Infer<typeof mediaShape>): T.MediaUse {
   return { ...edit, id: mid, kind: f.kind, name: f.name, size: f.size, ...(f.w && { w: f.w }), ...(f.h && { h: f.h }), ...(f.dur && { dur: f.dur }) } as T.MediaUse;
 }
 const mine = (x: Ctx, sid: string) => { const s = need(x.db.stories.get(sid), 'Esta história já não existe.'); if (s.author !== x.me) ban('Esta história não é tua.'); return s; };
-const seen = (x: Ctx, s: T.StoryRow) => { const s2 = need(x.db.stories.get(s.id)); if (!seesStory(x, s2)) ban('Não encontrámos esta história.'); return s2; };
+const seen = (x: Ctx, s: T.StoryRow) => { const s2 = need(x.db.stories.get(s.id)); if (s2.removed || (s2.once && s2.until <= x.now) || !seesStory(x, s2)) ban('Não encontrámos esta história.'); return s2; };
 
 const gif = obj({ lines: list(text(40, 1), 4, 1), tone: int(0, 5), style: one(...WORD_STYLES) }), place = num(-1, 2), EDIT = 15 * 6e4;
 const STORY = {
@@ -45,7 +45,7 @@ function compose(x: Ctx, i: NewStory, old?: T.StoryRow): Pick<T.StoryRow, 'text'
   return { text: i.text, tone: i.tone, audience: i.audience, stickers, ...(i.media && { media: useMedia(x, i.media), ...(i.frame && { frame: i.frame as T.Frame }), ...(i.back && { back: i.back }) }), ...(i.ink?.length && { ink: i.ink }), ...(i.music && { music: i.music }), ...(i.once && { once: true }), ...(i.secs && { secs: i.secs }), ...(i.ai && { ai: true }), ...(i.but?.length && { but: [...new Set(i.but)].filter((u) => u !== x.me && x.db.users.has(u)) }) };
 }
 const files = (s: Pick<T.StoryRow, 'media' | 'stickers'>) => [s.media?.id, ...s.stickers.map((k) => k.media?.id)].filter((k) => k !== undefined);
-const drop = (x: Ctx, ids: string[]) => { if (!ids.length) return; ids.forEach((k) => x.db.media.del(k)); dropFiles(x, ids); };
+const drop = (x: Ctx, ids: string[]) => { if (!ids.length) return; ids.forEach((k) => x.db.media.del(k)); x.env.dropMedia(ids); };
 /** Avisa quem foi mencionado e quem começou a corrente a que esta se junta. */
 function tell(x: Ctx, s: T.StoryRow, told = new Set<string>()) {
   for (const h of new Set(s.stickers.flatMap((k) => (k.kind === 'mencao' ? [k.text.replace(/^@/, '').toLowerCase()] : k.kind === 'texto' ? mentions(k.text) : [])))) { const u = x.db.users.by('handle', h)[0]; if (u && !told.has(u.id) && allows(x, u.id, u.settings.mencoes) && seesStory(as(x, u.id), s)) notify(x, u.id, 'mencao', { href: '/', key: s.id, name: 'numa história' }); }
@@ -113,22 +113,22 @@ export const stories = {
     for (const h of x.db.highlights.by('user', x.me)) if (h.stories.includes(s.id)) { const left = h.stories.filter((k) => k !== s.id); if (left.length) x.db.highlights.patch(h.id, { stories: left, ...(h.cover === s.id && { cover: left[0]! }) }); else x.db.highlights.del(h.id); }
     drop(x, files(s)); changed(x, near(x), 'reels', 'people');
   }),
-  viewStory: write('reels', obj({ id }), (x, i) => { const s = seen(x, { id: i.id } as T.StoryRow); if (s.author === x.me || x.db.storyViews.has(`${s.id}:${x.me}`)) return; x.db.storyViews.put({ id: `${s.id}:${x.me}`, story: s.id, user: x.me, at: x.now, answers: {} }); changed(x, [s.author], 'reels'); }),
+  viewStory: write('reels', obj({ id }), (x, i) => { const s = seen(x, { id: i.id } as T.StoryRow); if (s.removed || (s.once && s.until <= x.now)) ban('Esta história já não está disponível.'); if (s.author === x.me) return; if (x.db.storyViews.has(`${s.id}:${x.me}`)) { if (s.once) ban('Esta história já foi vista.'); return; } x.db.storyViews.put({ id: `${s.id}:${x.me}`, story: s.id, user: x.me, at: x.now, answers: {} }); changed(x, [s.author], 'reels'); }),
   reactStory: write('reels', obj({ id, kind: opt(one(...REACTIONS)) }), (x, i) => {
     const s = seen(x, { id: i.id } as T.StoryRow), k = `${s.id}:${x.me}`, v = x.db.storyViews.get(k) ?? { id: k, story: s.id, user: x.me, at: x.now, answers: {} };
-    const { reaction: _r, ...rest } = v; x.db.storyViews.put(i.kind ? { ...rest, reaction: i.kind } : rest); if (i.kind) notify(x, s.author, 'historia', { href: '/', key: s.id }); changed(x, [s.author, x.me], 'reels');
+    if (s.once && s.author !== x.me && !x.db.storyViews.has(k)) ban('Abre primeiro a história.'); const { reaction: _r, ...rest } = v; x.db.storyViews.put(i.kind ? { ...rest, reaction: i.kind } : rest); if (i.kind) notify(x, s.author, 'historia', { href: '/', key: s.id }); changed(x, [s.author, x.me], 'reels');
   }),
   answerSticker: write('reels', obj({ id, sticker: id, answer: text(200, 1) }), (x, i) => {
     const s = seen(x, { id: i.id } as T.StoryRow), st = need(s.stickers.find((k) => k.id === i.sticker)), k = `${s.id}:${x.me}`;
     if (s.author === x.me) ban('Esta é a tua história. Deixa os outros responder.'); if ((st.kind === 'sondagem' || st.kind === 'quiz') && !st.options?.includes(i.answer)) ban('Essa opção não existe.');
     if (st.kind === 'escala' && !/^(100|\d{1,2})$/.test(i.answer)) ban('Escolhe um valor de 0 a 100.'); if (st.kind === 'contagem' && !['sim', 'nao'].includes(i.answer)) ban('Não percebemos essa resposta. Tenta outra vez.'); if (!['sondagem', 'quiz', 'pergunta', 'escala', 'contagem'].includes(st.kind)) ban('Este autocolante não tem resposta.');
     if (st.kind === 'quiz' && x.db.storyViews.get(k)?.answers[st.id] !== undefined) ban('Já respondeste a esta pergunta.');
-    const v = x.db.storyViews.get(k) ?? { id: k, story: s.id, user: x.me, at: x.now, answers: {} }; x.db.storyViews.put({ ...v, answers: { ...v.answers, [st.id]: i.answer } }); changed(x, [s.author, x.me], 'reels'); return storyView(x, s).stickers.find((o) => o.id === st.id)!;
+    if (s.once && !x.db.storyViews.has(k)) ban('Abre primeiro a história.'); const v = x.db.storyViews.get(k) ?? { id: k, story: s.id, user: x.me, at: x.now, answers: {} }; x.db.storyViews.put({ ...v, answers: { ...v.answers, [st.id]: i.answer } }); changed(x, [s.author, x.me], 'reels'); return storyView(x, s).stickers.find((o) => o.id === st.id)!;
   }),
   getStoryViews: read('reels', obj({ id }), (x, i) => { const s = mine(x, i.id); return x.db.storyViews.by('story', s.id).sort((a, b) => b.at - a.at).map((v) => ({ person: person(x, v.user), at: v.at, reaction: v.reaction, answers: s.stickers.filter((k) => v.answers[k.id] !== undefined && v.answers[k.id] !== 'nao').map((k) => ({ q: k.text, a: k.kind === 'escala' ? `${v.answers[k.id]}%` : k.kind === 'contagem' ? 'quer ser lembrado' : v.answers[k.id]!, kind: k.kind })) })); }),
   getStoryArchive: read('reels', none, (x) => x.db.stories.by('author', x.me).sort((a, b) => b.at - a.at).slice(0, 300).map((s) => storyView(x, s))),
-  getHighlight: read('people', obj({ id }), (x, i) => { const h = need(x.db.highlights.get(i.id)), s0 = x.db.stories.get(h.stories[0]); if (h.user !== x.me && s0 && !seesStory(x, s0)) ban('Não encontrámos este destaque.'); return { id: h.id, name: h.name, author: person(x, h.user), ...(h.cover && { cover: h.cover }), stories: h.stories.map((k) => x.db.stories.get(k)).filter((s): s is T.StoryRow => !!s && !s.removed && seesStory(x, s)).map((s) => storyView(x, s)) }; }),
-  saveHighlight: write('people', obj({ id: opt(id), name: text(30, 1), stories: list(id, 100, 1), cover: opt(id) }), (x, i) => { i.stories.forEach((k) => mine(x, k)); const old = x.db.highlights.get(i.id); if (old && old.user !== x.me) ban('Este destaque não é teu.'); x.db.highlights.put({ id: old?.id ?? newId('h'), user: x.me, name: i.name, stories: i.stories, at: old?.at ?? x.now, ...(i.cover && i.stories.includes(i.cover) && { cover: i.cover }) }); changed(x, [x.me], 'people'); }),
+  getHighlight: read('people', obj({ id }), (x, i) => { const h = need(x.db.highlights.get(i.id)), stories = h.stories.map(k => x.db.stories.get(k)).filter((s): s is T.StoryRow => !!s && !s.removed && (s.author === x.me || !s.once) && seesStory(x, s)); if (!stories.length) ban('Não encontrámos este destaque.'); return { id: h.id, name: h.name, author: person(x, h.user), ...(h.cover && stories.some(s => s.id === h.cover) && { cover: h.cover }), stories: stories.map(s => storyView(x, s)) }; }),
+  saveHighlight: write('people', obj({ id: opt(id), name: text(30, 1), stories: list(id, 100, 1), cover: opt(id) }), (x, i) => { i.stories.forEach((k) => { if (mine(x, k).once) ban('Uma história para ver uma vez não pode ser destacada.'); }); const old = x.db.highlights.get(i.id); if (old && old.user !== x.me) ban('Este destaque não é teu.'); x.db.highlights.put({ id: old?.id ?? newId('h'), user: x.me, name: i.name, stories: i.stories, at: old?.at ?? x.now, ...(i.cover && i.stories.includes(i.cover) && { cover: i.cover }) }); changed(x, [x.me], 'people'); }),
   deleteHighlight: write('people', obj({ id }), (x, i) => { if (x.db.highlights.get(i.id)?.user === x.me) x.db.highlights.del(i.id); changed(x, [x.me], 'people'); }),
 };
 /** Quem carregou em «Lembrar-me» recebe um aviso quando a contagem chega ao fim. */

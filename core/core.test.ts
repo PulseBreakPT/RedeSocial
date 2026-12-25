@@ -308,3 +308,15 @@ describe('contas em memória', () => {
   });
   it('se a pessoa pediu para apagar, a conta desaparece', async () => { const w = await setup('apagar'); w.pass(1000); await w.as('rui', 'askMemorial', { who: 'ana', note: 'Morreu ontem, lamento.' }); const [ask] = await w.as('zex', 'getMemorials', undefined); await w.as('zex', 'decideMemorial', { id: ask!.id, on: true, answer: 'Os nossos sentimentos.' }); expect(w.db.users.has('ana')).toBe(false); expect(w.db.posts.size).toBe(0); });
 });
+
+
+describe('conservação independente das notificações', () => {
+  it('limpa dados vencidos antes das nove e preserva os recentes; volta a limpar no ciclo seguinte', () => {
+    const w=world(), now=new Date(2026,11,2,2).getTime(), D=864e5, x={...w.ctx('sistema'),now};
+    const n=(id:string,at:number)=>({id,user:'ana',kind:'gosto' as const,who:[],key:id,at,read:false,href:'/'});
+    w.db.notices.put(n('old',now-91*D));w.db.notices.put(n('recent',now-89*D));
+    w.db.views.put({id:'oldview',user:'ana',post:'p',at:now-61*D,ms:100});w.db.views.put({id:'recentview',user:'ana',post:'p',at:now-59*D,ms:100});
+    tick(x);expect(w.db.notices.has('old')).toBe(false);expect(w.db.notices.has('recent')).toBe(true);expect(w.db.views.has('oldview')).toBe(false);expect(w.db.views.has('recentview')).toBe(true);
+    w.db.notices.put(n('old2',now-100*D));tick({...x,now:now+3600001});expect(w.db.notices.has('old2')).toBe(false);expect(w.db.notices.has('recent')).toBe(true);
+  });
+});

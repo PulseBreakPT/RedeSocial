@@ -1,70 +1,114 @@
-// O painel da equipa. Quem não faz parte dela nem chega a pedir os dados; e, se pedisse, o servidor não os dava.
+// Backoffice independente da navegação social. Os acessos são confirmados também pelo motor/API.
 import * as stylex from '@stylexjs/stylex';
-import { ArrowLeft, ChevronDown, ChevronsUpDown, Search, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Menu as MenuIcon, RefreshCw, Search, ShieldCheck } from 'lucide-react';
 import { lazy, Suspense, useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Navigate, useNavigate, useOutletContext, useSearchParams } from 'react-router';
-import { useGetIf, useMe } from '../api/queries';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router';
+import { touch, useGetIf, useMe } from '../api/queries';
 import { BRAND } from '../brand';
-import { Lead, TINTA } from '../features/admin/kit';
-import { conta } from '../features/admin/log';
-import { ALIAS, mapOf, type Area, type Tab } from '../features/admin/map';
+
+
+
+
+import { hasStaffPermission } from '../../core/staffAccess';
+
+
+
+import { TINTA, SectionTitleContext } from '../features/admin/kit';
+
+
+
+
+
+
+import { ADMIN_GROUPS, ADMIN_SECTIONS, adminHref, searchAdminSections, type Section } from '../features/admin/sections';
 import { t } from '../lib/i18n';
-import { count, fold } from '../lib/util';
 import { deckTheme } from '../theme/themes';
-import { Avatar, Empty, Go, GoButton, Icon, Segments } from '../ui/controls';
+import { Avatar, Empty, Go, GoButton, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { Row, SearchField, Stack, Tag, Text } from '../ui/kit';
+import { Row, SearchField, Stack, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
-import { useView } from '../lib/view';
+const AccountCare = lazy(()=>import('../features/admin/accountCare').then(m=>({default:m.AccountCare})));
+const Accounts = lazy(()=>import('../features/admin/accounts').then(m=>({default:m.Accounts})));
+const Configuration=lazy(()=>import('../features/admin/configuration').then(m=>({default:m.Configuration})));
+const Control = lazy(()=>import('../features/admin/control').then(m=>({default:m.Control})));
+const StaffAccess = lazy(()=>import('../features/admin/staffAccess').then(m=>({default:m.StaffAccess})));
+const Crew = lazy(()=>import('../features/admin/crew').then(m=>({default:m.Crew})));
+const Log=lazy(()=>import('../features/admin/log').then(m=>({default:m.Log})));
+const conta=(id:string)=>`/administracao?ver=contas&conta=${encodeURIComponent(id)}`;
+const Machine=lazy(()=>import('../features/admin/machine').then(m=>({default:m.Machine})));
+import type { ModerationSection } from './Moderation';
+const ModerationWorkspace=lazy(()=>import('./Moderation').then(m=>({default:m.ModerationWorkspace})));
+const Memorials=lazy(()=>import('./Moderation').then(m=>({default:m.Memorials})));
+const AdminTrends=lazy(()=>import('../features/admin/trends').then(m=>({default:m.AdminTrends})));
+const Rules=lazy(()=>import('../features/admin/rules').then(m=>({default:m.Rules})));
+const ModerationQuality=lazy(()=>import('../features/admin/rules').then(m=>({default:m.ModerationQuality})));
+const Operations=lazy(()=>import('../features/admin/operations').then(m=>({default:m.Operations})));
+const Overview=lazy(()=>import('../features/admin/overview').then(m=>({default:m.Overview})));
+const Places=lazy(()=>import('../features/admin/places').then(m=>({default:m.Places})));
 
-// Cada área traz o seu código só quando se abre.
-const cases = () => import('../features/admin/cases'), care = () => import('../features/admin/care'), docs = () => import('../features/admin/docs'), plant = () => import('../features/admin/plant'), crew = () => import('../features/admin/crew'), life = () => import('../features/admin/life');
-const Overview = lazy(() => import('../features/admin/overview').then((m) => ({ default: m.Overview }))), Accounts = lazy(() => import('../features/admin/accounts').then((m) => ({ default: m.Accounts }))), Places = lazy(() => import('../features/admin/places').then((m) => ({ default: m.Places }))), Control = lazy(() => import('../features/admin/control').then((m) => ({ default: m.Control }))), Machine = lazy(() => import('../features/admin/machine').then((m) => ({ default: m.Machine }))), Log = lazy(() => import('../features/admin/log').then((m) => ({ default: m.Log }))), Content = lazy(() => import('../features/admin/content').then((m) => ({ default: m.Content }))), Work = lazy(() => import('../features/admin/work').then((m) => ({ default: m.WorkBoard })));
-const Reports = lazy(() => cases().then((m) => ({ default: m.Reports }))), Appeals = lazy(() => cases().then((m) => ({ default: m.Appeals }))), Memorials = lazy(() => cases().then((m) => ({ default: m.Memorials })));
-const Tags = lazy(() => care().then((m) => ({ default: m.Tags }))), Measures = lazy(() => care().then((m) => ({ default: m.Measures }))), Proofs = lazy(() => care().then((m) => ({ default: m.Proofs }))), Kids = lazy(() => care().then((m) => ({ default: m.Kids }))), Fakes = lazy(() => care().then((m) => ({ default: m.Fakes }))), Quality = lazy(() => care().then((m) => ({ default: m.Quality }))), Triage = lazy(() => care().then((m) => ({ default: m.Triage })));
-const Docs = lazy(() => docs().then((m) => ({ default: m.Docs }))), Setup = lazy(() => docs().then((m) => ({ default: m.Setup }))), Speed = lazy(() => plant().then((m) => ({ default: m.Speed }))), Watch = lazy(() => plant().then((m) => ({ default: m.Watch }))), Copies = lazy(() => plant().then((m) => ({ default: m.Copies }))), Crew = lazy(() => crew().then((m) => ({ default: m.Crew }))), Cargos = lazy(() => crew().then((m) => ({ default: m.Cargos }))), Life = lazy(() => life().then((m) => ({ default: m.Life }))), Social = lazy(() => life().then((m) => ({ default: m.Social })));
-
-function Queue() { const [see, setSee] = useView<'aberta' | 'fechada'>('estado', 'aberta', ['aberta', 'fechada']); return <><Lead title={t('Denúncias')} sub={t('O mais grave e o mais antigo vêm primeiro.')}><Segments label={t('Quais')} value={see} onChange={setSee} options={[['aberta', t('Por decidir')], ['fechada', t('Decididas')]]} /></Lead><Reports state={see} /></>; }
-const ROOM: Record<Tab, () => ReactNode> = {
-  inicio: () => <Overview />, alertas: () => <Work kind="alerta" />, tarefas: () => <Work kind="tarefa" />, equipa: () => <Crew />, cargos: () => <Cargos />,
-  denuncias: () => <Queue />, triagem: () => <Triage />, recursos: () => <><Lead title={t('Recursos')} sub={t('Quem não concorda com uma decisão. Responde sempre outra pessoa.')} /><Appeals /></>, conteudo: () => <Content />, comunidades: () => <Places />, etiquetas: () => <Tags />, medidas: () => <Measures />, provas: () => <Proofs />, qualidade: () => <Quality />, regras: () => <Docs kind="regra" />,
-  contas: () => <Accounts />, recuperacao: () => <Work kind="recuperacao" />, suspeitas: () => <><Lead title={t('Contas falsas e spam')} sub={t('Sinais que ajudam a olhar. Nenhum deles prova nada sozinho.')} /><Fakes /></>, menores: () => <Kids />, memoria: () => <><Lead title={t('Contas em memória')} sub={t('Pedidos de famílias e amigos. Trata com cuidado.')} /><Memorials /></>,
-  apoio: () => <Work kind="apoio" />, privacidade: () => <Work kind="privacidade" />, comunicados: () => <Docs kind="comunicado" />, manuais: () => <Docs kind="artigo" />, vida: () => <Life />, estatisticas: () => <><Lead title={t('Como as pessoas se dão')} sub={t('Só somas. Ninguém é seguido nem apontado.')} /><Social /></>,
-  sistema: () => <Machine />, incidentes: () => <Work kind="incidente" />, desempenho: () => <Speed />, seguranca: () => <Watch />, copias: () => <Copies />, controlo: () => <><Lead title={t('Avisos e pausas')} sub={t('O que vale já para toda a gente, num dia normal ou num dia mau.')} /><Control /></>, configuracao: () => <Setup />, experiencias: () => <Docs kind="experiencia" />, registo: () => <Log />,
-};
-const href = (id: Tab) => (id === 'inicio' ? '/administracao' : `/administracao?ver=${id}`);
-const useCounts = (on: boolean) => { const { data } = useGetIf(on, 'getAnyWork'); return (p: Area['parts'][number]) => (data && p.n?.(data)) || 0; };
-
-/** Uma só caixa para chegar a uma secção, a uma conta ou a uma comunidade. No telemóvel, sem a caixa, é o menu. */
-function Find({ map, tab, type, onClose }: { map: Area[]; tab: Tab; type: boolean; onClose: () => void }) {
-  const me = useMe(), n = useCounts(true), [q, setQ] = useState(''), text = useDeferredValue(q.trim()), on = text.length > 1, go = useNavigate(), who = !!me.can?.includes('contas'), where = !!me.can?.includes('comunidades'), { data: people } = useGetIf(on && who, 'getAccounts', { q: text, show: 'todas', sort: 'vistas', take: 6 }), { data: clubs } = useGetIf(on && where, 'getClubs', { q: text, show: 'todas', take: 4 }), to = (v: string) => { onClose(); void go(v); }, f = fold(text), areas = map.map((a) => ({ ...a, parts: a.parts.filter((p) => fold(`${a.name} ${p.name} ${p.also}`).includes(f)) })).filter((a) => a.parts.length), parts = areas.flatMap((a) => a.parts), named = parts.find((p) => fold(p.name).startsWith(f));
-  // O Enter vai ao nome mais parecido: uma secção só ganha a uma pessoa se for mesmo o nome dela.
-  const first = !f ? undefined : named ? href(named.id) : people?.items[0] ? conta(people.items[0].person.id) : clubs?.items[0] ? `/grupos/${clubs.items[0].id}` : parts[0] && href(parts[0].id);
-  return <Dialog wide={!type} title={type ? t('Procurar no painel') : t('Secções do painel')} onClose={onClose}><div style={TINTA}><Stack>{type && <form onSubmit={(e) => { e.preventDefault(); if (first) to(first); }}><SearchField autoFocus label={t('Uma conta, uma comunidade, uma secção')} value={q} maxLength={60} onChange={setQ} /></form>}
-    {on && !!(people?.items.length || clubs?.items.length) && <ul>{people?.items.map((u) => <Row key={u.person.id} flat lead={<Avatar who={u.person} size={36} />} title={u.person.name} sub={`@${u.person.handle}`} onClick={() => to(conta(u.person.id))} />)}{clubs?.items.map((g) => <Row key={g.id} flat lead={<Avatar who={g} size={36} square />} title={g.name} sub={t('Comunidade')} onClick={() => to(`/grupos/${g.id}`)} />)}</ul>}
-    <div className="ax-all">{areas.map((a) => <section key={a.name}><h3 className="ax-group">{t(a.name)}</h3><ul>{a.parts.map((p) => <li key={p.id}><button type="button" className="ax-pick" aria-current={p.id === tab ? 'page' : undefined} onClick={() => to(href(p.id))}><Icon as={p.icon} size={19} /><span>{t(p.name)}</span>{n(p) > 0 && <Tag blue>{count(n(p))}</Tag>}</button></li>)}</ul></section>)}</div>
-    {on && !parts.length && !people?.items.length && !clubs?.items.length && <Text kind="muted">{t('Não encontrámos nada com esse nome.')}</Text>}</Stack></div></Dialog>;
+/** Uma só caixa para chegar a uma secção, uma conta ou uma comunidade autorizadas. */
+function Find({ tabs, onClose }: { tabs: readonly Section[]; onClose: () => void }) {
+  const [q, setQ] = useState(''), text = useDeferredValue(q.trim()), on = text.length > 1, go = useNavigate();
+  const has = (id: string) => tabs.some(s => s.id === id);
+  const { data: people } = useGetIf(on && has('contas'), 'getAccounts', { q: text, show: 'todas', sort: 'vistas', take: 6 });
+  const { data: clubs } = useGetIf(on && has('comunidades'), 'getClubs', { q: text, show: 'todas', take: 4 });
+  const parts = searchAdminSections(tabs, text), to = (href: string) => { onClose(); void go(href); };
+  const first = text && (parts[0] ? adminHref(parts[0].id) : people?.items[0] && has('contas') ? conta(people.items[0].person.id) : clubs?.items[0] && has('comunidades') ? `/grupos/${clubs.items[0].id}` : '');
+  return <Dialog title={t('Procurar no painel')} onClose={onClose}><Stack><form onSubmit={e => { e.preventDefault(); if (first) to(first); }}><SearchField autoFocus label={t('Uma conta, uma comunidade, uma secção')} value={q} maxLength={60} onChange={setQ} /></form>
+    <ul>{parts.map(s => <Row key={s.id} flat lead={<Icon as={s.icon} size={20} />} title={t(s.label)} sub={t(s.description)} onClick={() => to(adminHref(s.id))} />)}{on && has('contas') && people?.items.map(u => <Row key={u.person.id} flat lead={<Avatar who={u.person} size={36} />} title={u.person.name} sub={`@${u.person.handle}`} onClick={() => to(conta(u.person.id))} />)}{on && has('comunidades') && clubs?.items.map(g => <Row key={g.id} flat lead={<Avatar who={g} size={36} square />} title={g.name} sub={t('Comunidade')} onClick={() => to(`/grupos/${g.id}`)} />)}</ul>
+    {on && !parts.length && !people?.items.length && !clubs?.items.length && <Text kind="muted">{t('Não encontrámos nada com esse nome.')}</Text>}</Stack></Dialog>;
 }
-/** Uma página só da equipa, fora do site: o topo leva de volta e o menu tem apenas o que é do painel. */
-export default function Admin() {
-  const me = useMe(), staff = me.role !== 'pessoa', map = mapOf(staff ? me.can ?? [] : []), [params] = useSearchParams(), asked = params.get('ver') ?? 'inicio', want = (ALIAS[asked] ?? asked) as Tab, area = map.find((a) => a.parts.some((p) => p.id === want)) ?? map[0], part = area?.parts.find((p) => p.id === want) ?? area?.parts[0], tab: Tab = part?.id ?? 'inicio', n = useCounts(staff), [open, setOpen] = useState<Record<string, boolean>>({});
-  const find = (type: boolean) => show((close) => <Find map={map} tab={tab} type={type} onClose={close} />), latest = useRef(find); useEffect(() => { latest.current = find; });
-  useEffect(() => { document.title = `${part ? t(part.name) : t('Administração')} · ${BRAND}`; scrollTo({ top: 0 }); }, [part?.name]);
-  useEffect(() => { if (!staff) return; const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('dialog[open]')) latest.current(true); } }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, [staff]);
-  const deck = stylex.props(deckTheme).className ?? '', waiting = map.reduce((k, a) => k + a.parts.reduce((s, p) => s + (p.id === tab ? 0 : n(p)), 0), 0), outlet = useOutletContext<ReactNode>();
-  return <div className="ax-page">
-    <header className={`${deck} ax-top`} style={TINTA}>
-      <Go to="/" className="ax-back"><Icon as={ArrowLeft} size={20} />{t('Voltar ao site')}</Go>
-      <h1 className="ax-title">{t('Administração')}</h1>
-      {staff && <div className="ax-tools"><button type="button" className="ax-find" aria-label={t('Procurar no painel')} onClick={() => find(true)}><Icon as={Search} size={18} /><span>{t('Procurar')}</span><kbd>Ctrl K</kbd></button><span className="ax-me"><Avatar who={me} size={34} /></span></div>}
-    </header>
-    {staff && part && area && <>
-      <nav aria-label={t('Secções do painel')} className={`${deck} ax-nav`} style={TINTA}>{map.map((a) => { const here = a === area, on = open[a.name] ?? here, sum = a.parts.reduce((k, p) => k + n(p), 0); return <div key={a.name}><button type="button" className="ax-area" aria-expanded={on} onClick={() => setOpen((o) => ({ ...o, [a.name]: !on }))}><Icon as={a.icon} size={19} /><span>{t(a.name)}</span>{!on && sum > 0 && <b className="ax-n">{count(sum)}</b>}<Icon as={ChevronDown} size={16} /></button>{on && <ul className="ax-parts">{a.parts.map((p) => <li key={p.id}><Go to={href(p.id)} aria-current={p.id === tab ? 'page' : undefined} className="ax-tab"><span>{t(p.name)}</span>{n(p) > 0 && <b className="ax-n">{count(n(p))}</b>}</Go></li>)}</ul>}</div>; })}</nav>
-      <button type="button" className={`${deck} ax-where`} style={TINTA} aria-haspopup="dialog" onClick={() => find(false)}><Icon as={part.icon} size={20} /><span><small>{t(area.name)}</small>{t(part.name)}</span>{waiting > 0 && <b className="ax-n">{t('{n} à espera', { n: count(waiting) })}</b>}<Icon as={ChevronsUpDown} size={18} /></button>
-    </>}
-    <div className="ax-body" style={TINTA}>{outlet}
-      <div className="ax-room" data-tab={tab}>{!staff ? <Empty icon={ShieldCheck} title={t('Só a equipa vê isto.')} action={<GoButton to="/" variant="primary">{t('Voltar ao site')}</GoButton>} /> : asked !== tab && ALIAS[asked] === tab ? <Navigate replace to={`/administracao?${new URLSearchParams([...params].map(([k, v]) => [k, k === 'ver' ? tab : v]))}`} /> : <Suspense key={tab} fallback={<RowsSkeleton />}>{ROOM[tab]()}</Suspense>}</div>
+function Navigation({ tabs, current, onChoose }: { tabs: readonly Section[]; current: string; onChoose: (id: string) => void }) {
+  const currentGroup = ADMIN_GROUPS.find(g => g.items.some(s => s.id === current))?.label;
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(currentGroup ? [currentGroup] : []));
+  const [mobile, setMobile] = useState(false);
+  const nav = useRef<HTMLElement>(null);
+  const activeSection = tabs.find(s => s.id === current);
+  useEffect(() => { if (currentGroup) setExpanded(prev => new Set([...prev, currentGroup])); setMobile(false); }, [currentGroup, current]);
+  useEffect(() => { if (!mobile) return; const listener = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobile(false); }; addEventListener('keydown', listener); return () => removeEventListener('keydown', listener); }, [mobile]);
+  return <nav ref={nav} aria-label={t('Secções do painel')} className={`ax-nav ax-grouped ${mobile ? 'ax-open' : ''}`} style={TINTA}>
+    <button className="ax-current" type="button" aria-expanded={mobile} aria-controls="ax-sections" onClick={() => setMobile(!mobile)}><Icon as={MenuIcon} size={20}/><span>{activeSection?.label ?? t('Secções')}</span><Icon as={ChevronDown} size={18}/></button>
+    <div id="ax-sections" className="ax-sections">
+      {ADMIN_GROUPS.map(group => { const items = group.items.filter(s => tabs.some(v => v.id === s.id)); if (!items.length) return null; const open = expanded.has(group.label); return <section className="ax-group" key={group.label}><button type="button" className="ax-group-title" aria-expanded={open} onClick={() => setExpanded(prev => { const next = new Set(prev); if (open) next.delete(group.label); else next.add(group.label); return next; })}><span>{t(group.label)}</span><small>{items.length}</small><Icon as={ChevronDown} size={15}/></button>{open && <div className="ax-group-items">{items.map(s => <button key={s.id} type="button" aria-current={s.id === current ? 'page' : undefined} className="ax-tab" onClick={() => { onChoose(s.id); setMobile(false); }}><Icon as={s.icon} size={18}/><span>{t(s.label)}</span></button>)}</div>}</section>; })}
     </div>
+  </nav>;
+}
+function Workspace({ id }: { id: string }) {
+  const me=useMe();
+  if (id === 'inicio') return <Overview />;
+  if (id === 'estatisticas') return <Overview mode="stats" />;
+  if (id === 'qualidade') return <ModerationQuality />;
+  if (id === 'regras') return <Rules />;
+  if (id === 'tendencias') return <AdminTrends />;
+  if (id === 'contas') return <Accounts />;
+  if(id === 'verificacoes' || id === 'contas-suspeitas' || id === 'menores') return <AccountCare section={id} />;
+  if (id === 'comunidades') return <><Places />{hasStaffPermission(me,'casesRead')&&<ModerationWorkspace initial="comunidades-moderacao" />}</>;
+  if (id === 'equipa') return <Crew />;
+  if (id === 'cargos') return <StaffAccess />;
+  if (id === 'controlo') return <Control />;
+  if(id === 'configuracao')return <Configuration />;
+  if (id === 'comunicacao') return <><Control /><Operations section={id}/></>;
+  if (id === 'registo') return <Log />;
+  if (id === 'sistema') return <Machine />;
+  if (id === 'desempenho') return <Machine mode="performance" />;
+  if (['denuncias','publicacoes','comentarios','historias','media','eventos','diretos','mensagens','tendencias','sancoes','recursos'].includes(id)) return <ModerationWorkspace initial={id as ModerationSection} />;
+  if (id === 'memoria') return <Memorials />;
+  return <Operations section={id} />;
+}
+export default function Admin() {
+  const me = useMe(), staff = me.role !== 'pessoa';
+  const tabs = ADMIN_SECTIONS.filter(s => staff && hasStaffPermission(me, s.permission) && (s.id!=='verificacoes'||hasStaffPermission(me,'security')) && (s.id!=='menores'||hasStaffPermission(me,'accountsRead')) && (s.id!=='estatisticas'||hasStaffPermission(me,'overview')) && (!['backups','experiencias','comunicacao'].includes(s.id)||me.role==='admin'));
+  const [params, setParams] = useSearchParams(), requested = params.get('ver') || 'inicio', section = tabs.find(s => s.id === requested) ?? (requested === 'inicio' ? tabs[0] : undefined);
+  const current = section?.id ?? requested;
+  const choose = (id: string) => { if (id === current) return; setParams(id === 'inicio' ? {} : { ver: id }); scrollTo({ top: 0 }); };
+  const find = () => show(close => <Find tabs={tabs} onClose={close}/>), latest = useRef(find); useEffect(() => { latest.current = find; });
+  useEffect(() => { document.title = `${t('Administração')} · ${BRAND}`; }, []);
+  useEffect(() => { if (!staff) return; const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('dialog[open]')) latest.current(); } }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, [staff]);
+  const deck = stylex.props(deckTheme).className ?? '';
+  return <div className="ax-page">
+    <header className={`${deck} ax-top`} style={TINTA}><Go to="/" className="ax-back" aria-label={t('Voltar ao site')}><Icon as={ArrowLeft} size={20}/><span>{t('Voltar ao site')}</span></Go><h1 className="ax-title">{t('Administração')}</h1>{staff && <div className="ax-tools"><button type="button" className="ax-find" aria-label={t('Procurar no painel')} onClick={find}><Icon as={Search} size={18}/><span>{t('Procurar')}</span><kbd>Ctrl K</kbd></button><button type="button" className="ax-link" aria-label={t('Atualizar painel')} onClick={() => touch('mod','me')}><Icon as={RefreshCw} size={18}/><span>{t('Atualizar')}</span></button><span className="ax-me"><Avatar who={me} size={34}/></span></div>}</header>
+    {staff && tabs.length > 0 && <Navigation tabs={tabs} current={current} onChoose={choose}/>}
+    <main className="ax-body" style={TINTA}>{useOutletContext<ReactNode>()}<div className="ax-room">{!staff ? <Empty icon={ShieldCheck} title={t('Só a equipa vê isto.')} action={<GoButton to="/" variant="primary">{t('Voltar ao site')}</GoButton>}/> : me.staffSessionVerified === false ? <Empty icon={ShieldCheck} title={t('A administração exige autenticação reforçada.')} action={<GoButton to="/definicoes/seguranca" variant="primary">{t('Configurar dois passos ou chave de acesso')}</GoButton>}/> : !section ? <Empty icon={ShieldCheck} title={t('Não tens acesso a esta secção.')} action={<GoButton to={adminHref(tabs[0]?.id ?? 'inicio')} variant="primary">{t('Voltar ao painel')}</GoButton>}/> : <><div className="ax-context"><div className="ax-crumb">{t(section.group)} <span aria-hidden> / </span> {t(section.label)}</div><h2>{t(section.label)}</h2><p>{t(section.description)}</p></div><SectionTitleContext.Provider value={t(section.label)}><Suspense fallback={<RowsSkeleton/>}><div className="ax-workspace" data-admin-section={section.id}><Workspace key={section.id} id={section.id}/></div></Suspense></SectionTitleContext.Provider></>}</div></main>
   </div>;
 }

@@ -6,6 +6,7 @@ import type * as T from './types';
 import type { Lost, Weather } from './weather';
 
 export interface Env {
+  backups?: import('./backup').BackupPort;
   /** Quem está ligado agora. */
   online(user: string): boolean;
   /** Entrega um acontecimento a estas pessoas, em todos os dispositivos. */
@@ -30,25 +31,9 @@ export interface Env {
   access?(user: string): { sessions: number; two: boolean };
   /** Como está a máquina que serve isto. */
   status?(): Machine;
-  /** Experimenta cada serviço e diz quanto demorou. */
-  probe?(): Promise<{ name: string; ok: boolean; ms: number; note?: string }[]>;
-  /** As últimas falhas, sem moradas, contactos nem chaves. */
-  logs?(): { at: number; where: string; text: string }[];
-  /** Cada caminho da última hora: quantos pedidos, quantos falharam e quanto demoraram. */
-  routes?(): { name: string; n: number; bad: number; ms: number; p95: number }[];
-  /** Sessões da equipa e contas com entradas falhadas. */
-  watch?(team: string[]): Watch;
-  signOutOne?(session: string): boolean;
-  /** Lê o princípio de um ficheiro e diz o que ele é mesmo. */
-  inspect?(id: string): Promise<{ kind: T.MediaKind; mime: string; size: number } | undefined>;
-  copies?: Copies;
 }
-export interface Watch { sessions: { id: string; user: string; at: number; seen: number; device: string }[]; tries: { user: string; failed: number; locked?: number }[] }
-export interface Copy { id: string; at: number; size: number; rows: number; tables: number; auto: boolean; ok?: number; bad?: string }
-/** Onde se guardam as cópias de segurança. Repor só é chamado depois de duas pessoas concordarem. */
-export interface Copies { list(): Promise<Copy[]>; make(auto: boolean): Promise<Copy>; check(id: string): Promise<{ ok: boolean; note: string }>; rehearse(id: string): Promise<{ table: string; now: number; then: number }[]>; restore(id: string): Promise<number>; drop(id: string): Promise<void> }
-export interface Machine { kind: 'servidor' | 'demonstração'; since: number; store: string; memory?: number; sockets?: number; queue?: number; /** Os últimos sessenta minutos, do mais antigo para o mais novo. */ minutes?: { n: number; bad: number; ms: number }[]; services: [string, boolean][] }
-export interface Ctx { db: Db; env: Env; me: string; now: number }
+export interface Machine { kind: 'servidor' | 'demonstração'; since: number; store: string; memory?: number; sockets?: number; queue?: number; /** Os últimos sessenta minutos, do mais antigo para o mais novo. */ minutes?: { n: number; bad: number; ms: number; denied?:number; limited?:number }[]; services: [string, boolean][] }
+export interface Ctx { db: Db; env: Env; me: string; now: number; staffVerified?: boolean; staffScope?: string }
 export interface Op<I = unknown, O = unknown> { topic: T.Topic; check: Check<I>; run: (x: Ctx, i: I) => O; free?: boolean; write?: boolean }
 /** Leitura. */
 export const read = <I, O>(topic: T.Topic, check: Check<I>, run: (x: Ctx, i: I) => O): Op<I, O> => ({ topic, check, run });
@@ -78,10 +63,7 @@ export const friends = (x: Ctx, a: string, b: string) => has(x, 'amigo', a, b);
 export const friendIds = (x: Ctx, u: string) => x.db.edges.by('from', `amigo:${u}`).map((e) => e.to);
 export const blocked = (x: Ctx, a: string, b: string) => has(x, 'bloqueia', a, b) || has(x, 'bloqueia', b, a);
 export const muted = (x: Ctx, who: string) => has(x, 'silencia', x.me, who);
-/** O cargo de base que vale agora: com o acesso suspenso, é o de qualquer pessoa. */
-export const roleOf = (x: Ctx, who = x.me): T.Role => (x.db.staff.get(who)?.off ? 'pessoa' : x.db.users.get(who)?.role ?? 'pessoa');
-export const isStaff = (x: Ctx) => roleOf(x) !== 'pessoa';
-export const staffIds = (x: Ctx) => x.db.users.all().filter((u) => u.role !== 'pessoa' && !x.db.staff.get(u.id)?.off).map((u) => u.id);
+export const isStaff = (x: Ctx) => { const u=x.db.users.get(x.me); return !!u && active(x,u) && !u.memorial && x.staffVerified!==false && ['moderador','admin'].includes(u.role) && x.staffScope===x.me; };
 
 export const age = (birth: string, now: number) => {
   const b = new Date(birth), n = new Date(now);
@@ -120,7 +102,7 @@ export function person(x: Ctx, u: T.UserRow | string): T.Person {
 export const memberOf = (x: Ctx, group: string, who = x.me) => { const m = x.db.members.get(`${group}:${who}`); return m?.state === 'membro' ? m : undefined; };
 const RANK: Record<T.GroupRole, number> = { dono: 3, admin: 2, moderador: 1, membro: 0 };
 export const rank = (m?: T.MemberRow) => (m ? RANK[m.role] : -1);
-export const canSeeGroup = (x: Ctx, g: T.GroupRow) => g.privacy === 'publico' || !!memberOf(x, g.id) || isStaff(x);
+export const canSeeGroup = (x: Ctx, g: T.GroupRow) => isStaff(x) || (x.db.members.get(`${g.id}:${x.me}`)?.state !== 'banido' && (g.privacy === 'publico' || !!memberOf(x, g.id)));
 export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && !s.but?.includes(x.me) && !has(x, 'oculta', s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? !x.db.users.get(s.author)!.settings.privado || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : has(x, 'proximo', s.author, x.me)));
 
 export function seesPost(x: Ctx, p: T.PostRow): boolean {
@@ -134,7 +116,6 @@ export function seesPost(x: Ctx, p: T.PostRow): boolean {
   if (p.audience === 'eu') return false;
   if (p.audience === 'proximos') return has(x, 'proximo', p.author, x.me);
   if (p.audience === 'amigos') return friends(x, p.author, x.me);
-  if (p.low && !friends(x, p.author, x.me) && !has(x, 'segue', x.me, p.author) && !isStaff(x)) return false;
   return p.audience === 'publico' && (!a.settings.privado || friends(x, p.author, x.me));
 }
 export const postRow = (x: Ctx, id: string) => { const p = x.db.posts.get(id); if (!p || !seesPost(x, p)) throw new Fault('Esta publicação já não está cá.', 'nada'); return p; };
@@ -147,14 +128,14 @@ export const filtered = (x: Ctx, t: string) => { const w = x.db.users.get(x.me)?
 export const NOTICE_GROUP: Record<T.NoticeKind, T.NoticeGroup> = {
   gosto: 'interacoes', comentario: 'interacoes', resposta: 'interacoes', gostoComentario: 'interacoes', republicou: 'interacoes', citou: 'interacoes', escolhida: 'interacoes', sondagem: 'interacoes', guardado: 'sistema', historia: 'interacoes', mencao: 'mencoes', marcado: 'mencoes', coautor: 'mencoes',
   amizade: 'amigos', apresentou: 'amigos', aceite: 'amigos', seguidor: 'amigos', publicou: 'amigos', memoria: 'amigos', grupoConvite: 'grupos', grupoPedido: 'grupos', grupoAceite: 'grupos', grupoPublicou: 'grupos', grupoPendente: 'grupos', nivel: 'grupos', aniversario: 'amigos', parabens: 'amigos', aceno: 'amigos', dueto: 'interacoes', somUsado: 'interacoes', chamadaMarcada: 'mensagens', confianca: 'sistema', memorial: 'sistema', capsula: 'amigos', capsulaCom: 'amigos', album: 'amigos', albumFotos: 'amigos',
-  evento: 'eventos', lembrete: 'eventos', vespera: 'eventos', eventoMudou: 'eventos', vaga: 'eventos', alinhou: 'eventos', podeNosDias: 'eventos', terra: 'amigos', juntou: 'interacoes', contagem: 'eventos', direto: 'diretos', chamada: 'mensagens', moderacao: 'sistema', recurso: 'sistema', nota: 'sistema', tutela: 'sistema', resumo: 'sistema', termos: 'sistema', oficial: 'sistema',
+  evento: 'eventos', lembrete: 'eventos', vespera: 'eventos', eventoMudou: 'eventos', vaga: 'eventos', alinhou: 'eventos', podeNosDias: 'eventos', terra: 'amigos', juntou: 'interacoes', contagem: 'eventos', direto: 'diretos', chamada: 'mensagens', moderacao: 'sistema', recurso: 'sistema', nota: 'sistema', tutela: 'sistema', resumo: 'sistema', termos: 'sistema',
 };
 export const NOTICE_TEXT: Record<T.NoticeKind, string> = {
   gosto: 'reagiu à tua publicação', comentario: 'comentou a tua publicação', resposta: 'respondeu ao teu comentário', gostoComentario: 'gostou do teu comentário', mencao: 'mencionou-te', marcado: 'marcou-te numa publicação', republicou: 'republicou o que escreveste', citou: 'citou a tua publicação', escolhida: 'escolheu a tua resposta', sondagem: 'A sondagem terminou:', guardado: 'Pediste para te lembrar disto',
   coautor: 'convidou-te para coautoria', amizade: 'enviou-te um pedido de amizade', apresentou: 'quer apresentar-te a', aceite: 'aceitou o teu pedido de amizade', seguidor: 'começou a seguir-te', publicou: 'publicou', memoria: 'Há uma recordação tua neste dia', grupoConvite: 'convidou-te para uma comunidade', grupoPedido: 'quer entrar na comunidade', grupoAceite: 'Já fazes parte da comunidade',
   grupoPublicou: 'publicou na comunidade', grupoPendente: 'tem uma publicação à espera de aprovação', nivel: 'Já tens mais confiança por cá', evento: 'convidou-te para um encontro', juntou: 'juntou uma história a', contagem: 'Chegou a hora:', lembrete: 'Está quase a começar', vespera: 'É amanhã:', eventoMudou: 'tem novidades sobre', vaga: 'Abriu um lugar para ti em', alinhou: 'vai ao teu encontro', podeNosDias: 'disse em que dias pode ir a', terra: 'vai estar em', historia: 'reagiu à tua história', direto: 'está em direto', chamada: 'tentou ligar-te',
   moderacao: 'Há uma decisão da moderação', recurso: 'Já respondemos ao teu recurso', nota: 'A comunidade juntou contexto à tua publicação', tutela: 'Há novidades na supervisão da conta', resumo: 'O teu resumo do dia', aniversario: 'faz anos hoje', parabens: 'deu-te os parabéns', aceno: 'acenou-te',
-  dueto: 'fez um dueto com o teu vídeo', somUsado: 'usou o som do teu vídeo', chamadaMarcada: 'A chamada marcada está quase a começar', confianca: 'escolheu-te como contacto de confiança', memorial: 'Há novidades sobre uma conta em memória', capsula: 'Já podes abrir a cápsula do tempo', capsulaCom: 'guardou uma cápsula do tempo contigo:', album: 'partilhou um álbum contigo:', albumFotos: 'juntou fotografias a', termos: 'Mudámos os Termos ou a Política de privacidade', oficial: 'O Largo tem uma coisa para te dizer:',
+  dueto: 'fez um dueto com o teu vídeo', somUsado: 'usou o som do teu vídeo', chamadaMarcada: 'A chamada marcada está quase a começar', confianca: 'escolheu-te como contacto de confiança', memorial: 'Há novidades sobre uma conta em memória', capsula: 'Já podes abrir a cápsula do tempo', capsulaCom: 'guardou uma cápsula do tempo contigo:', album: 'partilhou um álbum contigo:', albumFotos: 'juntou fotografias a', termos: 'Mudámos os Termos ou a Política de privacidade',
 };
 /** O mesmo, quando foi mais do que uma pessoa. */
 export const NOTICE_MANY: Partial<Record<T.NoticeKind, string>> = {
@@ -200,6 +181,4 @@ export function own(x: Ctx, ids: string[]) {
 }
 /** Fica escrito na comunidade o que fez quem a modera. Guardam-se as últimas cem ações. */
 export const groupLog = (x: Ctx, gid: string, what: string, who?: string) => { const g = x.db.groups.get(gid); if (g) x.db.groups.patch(gid, { log: [...(g.log ?? []), { at: x.now, by: x.me, do: what, ...(who && { who }) }].slice(-100) }); };
-export const audit = (x: Ctx, what: string, target: string, diff?: { was: string; now: string }) => x.db.audit.put({ id: newId('au'), at: x.now, who: x.me, what, target, ...diff });
-/** Apaga ficheiros, menos os que estão guardados como prova: esses só saem quando a prova acabar. */
-export function dropFiles(x: Ctx, ids: string[]) { const free: string[] = []; for (const id of ids) { const m = x.db.proofs.by('file', id)[0]?.media.find((k) => k.id === id); if (m) x.db.media.put(m); else free.push(id); } x.env.dropMedia(free); }
+export const audit = (x: Ctx, what: string, target: string) => x.db.audit.put({ id: newId('au'), at: x.now, who: x.me, what, target });

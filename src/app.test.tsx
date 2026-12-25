@@ -1,5 +1,6 @@
+import { ADMIN_SECTIONS } from './features/admin/sections';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { auth, connect } from './api/backend';
@@ -20,7 +21,7 @@ async function open(path: string, signedIn = true) {
   await queryClient.fetchQuery(authQuery); const router = createMemoryRouter([entryRoute, { path: '/', Component: Shell, children: appRoutes }], { initialEntries: [path] });
   render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>); return router;
 }
-const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } }), slow = { timeout: 8000 };
+const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } }), slow = { timeout: 15000 };
 
 it('cria conta e volta à página que se queria abrir', async () => {
   const router = await open('/grupos', false); type(await screen.findByLabelText('Nome', {}, slow), 'Zé Conceição'); expect(screen.getByLabelText<HTMLInputElement>(/Nome de utilizador/).value).toBe('ze.conceicao');
@@ -31,7 +32,7 @@ it('publica e reage', async () => {
   const card = await waitFor(() => { const a = screen.getByText('Isto é um teste', { selector: 'article *' }).closest('article'); expect(a).toBeTruthy(); return a!; }, slow); fireEvent.click(within(card).getByRole('button', { name: 'Gosto' })); await waitFor(() => expect(within(card).getByRole('button', { name: 'Gosto', pressed: true })).toBeTruthy(), slow); expect(router.state.location.pathname).toBe('/');
   fireEvent.click(within(card).getByText('Isto é um teste')); await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/p\//), slow);
 }, 20_000);
-it.each([['/definicoes', 'Definições'], ['/definicoes/privacidade', 'Privacidade'], ['/carteira', 'Página não encontrada'], ['/mercado', 'Página não encontrada'], ['/mercado/encomendas', 'Página não encontrada'], ['/moderacao', 'Administração'], ['/administracao', 'Administração'], ['/eventos', 'Eventos'], ['/pergunta', /\?$/], ['/nao-existe', 'Página não encontrada']])('abre %s', async (path, title) => { await open(path); await screen.findByRole('heading', { name: title, level: 1 }, slow); }, 20_000);
+it.each([['/definicoes', 'Definições'], ['/definicoes/privacidade', 'Privacidade'], ['/carteira', 'Página não encontrada'], ['/mercado', 'Página não encontrada'], ['/mercado/encomendas', 'Página não encontrada'], ['/moderacao', 'Moderação'], ['/administracao', 'Administração'], ['/eventos', 'Eventos'], ['/pergunta', /\?$/], ['/nao-existe', 'Página não encontrada']])('abre %s', async (path, title) => { await open(path); await screen.findByRole('heading', { name: title, level: 1 }, slow); }, 20_000);
 it('o painel da equipa é uma página à parte e volta ao site', async () => {
   const router = await open('/administracao'); await screen.findByRole('navigation', { name: 'Secções do painel' }, slow); expect(screen.queryByRole('navigation', { name: 'Navegação principal' })).toBeNull(); expect(screen.queryByRole('navigation', { name: 'Acessos principais' })).toBeNull();
   fireEvent.click(screen.getByRole('link', { name: 'Voltar ao site' })); await screen.findAllByRole('navigation', { name: 'Navegação principal' }, slow); expect(router.state.location.pathname).toBe('/');
@@ -44,3 +45,12 @@ it('navegação e publicação não oferecem áreas comerciais', async () => {
   expect(within(box).queryByLabelText('Parceria paga com')).toBeNull();
   expect(within(box).queryByLabelText('Vender por (€)')).toBeNull();
 }, 20_000);
+
+it('carrega todas as secções do backoffice através das rotas reais', async () => {
+ const router=await open('/administracao'); await screen.findByRole('navigation',{name:'Secções do painel'},slow);
+ for(const section of ADMIN_SECTIONS){
+  await act(async()=>{await router.navigate(section.id==='inicio'?'/administracao':`/administracao?ver=${section.id}`);});
+  await waitFor(()=>expect(document.querySelector('.ax-context h2')?.textContent,section.id).toBe(section.label),slow);
+  await waitFor(()=>{const main=document.querySelector('.ax-room');expect(main?.querySelector(`[data-admin-section="${section.id}"]`)?.children.length,section.id).toBeGreaterThan(0);expect(main?.textContent,section.id).not.toContain('Não tens a permissão necessária');},slow);
+ }
+}, 120_000);

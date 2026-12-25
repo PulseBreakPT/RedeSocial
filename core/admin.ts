@@ -1,14 +1,15 @@
 // O painel da equipa. Mostra somas e factos sobre a conta, nunca conversas. Tudo o que aqui se muda fica no registo.
-import { active, age, as, audit, ban, changed, minor, need, notify, person, read, write, type Ctx, roleOf, staffIds } from './ctx';
-import { allow } from './cargos';
+import { active, as, audit, ban, changed, isStaff, minor, need, notify, person, read, write, type Ctx } from './ctx';
 import { REASONS, suspicion } from './mod';
 import { bool, Fault, id, int, none, obj, one, opt, text } from './schema';
 import { BRAKES } from './site';
-import { clip, DAY, day, fold, HOUR, newId } from './text';
+import { requireStaffCapability, staffAllowed } from './staffAccess';
+import { clip, DAY, fold, HOUR, newId } from './text';
 import type * as T from './types';
 
-const boss = (x: Ctx) => roleOf(x) === 'admin';
-const team = (x: Ctx) => allow(x);
+const role = (x: Ctx) => x.db.users.get(x.me)?.role, boss = (x: Ctx) => role(x) === 'admin';
+const team = (x: Ctx) => { if (!isStaff(x)) ban('Só a equipa vê isto.'); }, admin = (x: Ctx) => { if (!boss(x)) ban('Só a administração pode fazer isto.'); };
+const staffIds = (x: Ctx) => x.db.users.all().filter((u) => u.role !== 'pessoa').map((u) => u.id);
 const told = (x: Ctx, ...more: string[]) => changed(x, [...staffIds(x), ...more], 'mod', 'me', 'people');
 /** Em que se pode mexer: nunca na própria conta, e só a administração mexe em quem é da equipa. */
 const reach = (x: Ctx, who: string) => { const u = need(x.db.users.get(who), 'Esta conta já não existe.'); if (u.id === x.me) ban('Não podes decidir sobre ti.'); if (u.role !== 'pessoa' && !boss(x)) ban('Só a administração mexe em quem é da equipa.'); return u; };
@@ -27,10 +28,8 @@ function subject(x: Ctx, target: string): { name: string; href?: string; who?: s
 const LISBON = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', weekday: 'short', hour: '2-digit', hourCycle: 'h23' }), WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** Dia da semana e hora em Portugal, esteja o servidor onde estiver. Faz a conta uma vez por cada hora do calendário. */
 function slots() { const seen = new Map<number, [number, number]>(); return (at: number) => { const k = Math.floor(at / HOUR); let v = seen.get(k); if (!v) { const p = LISBON.formatToParts(at); seen.set(k, v = [WEEK.indexOf(p.find((o) => o.type === 'weekday')!.value), Number(p.find((o) => o.type === 'hour')!.value)]); } return v; }; }
-const line = (x: Ctx, a: T.AuditRow) => ({ id: a.id, at: a.at, what: a.what, who: person(x, a.who), on: subject(x, a.target), ...(a.was !== undefined && { was: a.was, now: a.now }) });
+const line = (x: Ctx, a: T.AuditRow) => ({ id: a.id, at: a.at, what: a.what, who: person(x, a.who), on: subject(x, a.target) });
 
-/** Sinais e números de uma conta, também para o resto do escritório. */
-export { line as auditLine, subject, middle };
 export const adminOps = {
   /** O dia da rede num relance. O período compara-se com o anterior, do mesmo tamanho. */
   getPanel: read('mod', obj({ days: int(7, 90) }), (x, i) => {
@@ -44,37 +43,57 @@ export const adminOps = {
       online: d.users.all().filter((u) => active(x, u) && x.env.online(u.id)).length, people: d.users.all().filter((u) => active(x, u)).length, groups: d.groups.all().filter((g) => !g.circle).length,
       queue: { open: open.length, free: open.filter((r) => !r.on).length, mine: open.filter((r) => r.on === x.me).length, grave: open.filter((r) => r.level === 3 || r.weight >= 60).length, up: open.filter((r) => r.up).length, oldest: open.length ? Math.min(...open.map((r) => r.at)) : null }, appeals: d.appeals.by('state', 'aberto').length, memorials: d.memorials.by('state', 'aberto').length,
       care: { decided: done.length, median: middle(waits), day: waits.length ? Math.round((waits.filter((w) => w <= DAY).length / waits.length) * 100) : null, answered: appeals.length, turned: appeals.filter((a) => a.state === 'aceite').length, reasons: [...why].map(([reason, k]) => ({ reason, n: k })).sort((a, b) => b.n - a.n) },
-      brakes: d.site.all().filter((r) => r.id !== 'aviso' && (r.until ?? Infinity) > x.now).map((r) => ({ id: r.id as T.Brake, name: BRAKES[r.id as T.Brake], until: r.until })), frozen: d.groups.all().filter((g) => g.frozen).length, log: d.audit.all().sort((a, b) => b.at - a.at).slice(0, 6).map((a) => line(x, a)),
+      brakes: d.site.all().filter((r) => r.id !== 'aviso' && (r.until ?? Infinity) > x.now).map((r) => ({ id: r.id as T.Brake, name: BRAKES[r.id as T.Brake], until: r.until })), frozen: d.groups.all().filter((g) => g.frozen).length, log: staffAllowed(x,'auditRead') ? d.audit.all().sort((a, b) => b.at - a.at).slice(0, 6).map((a) => line(x, a)) : [],
     };
   }),
 
   // ---------- contas ----------
-  getAccounts: read('mod', obj({ q: text(60), show: one(...shows), sort: one('novas', 'vistas', 'publicacoes'), take: int(1, 1000) }), (x, i) => {
-    team(x); const f = fold(i.q.replace(/^@/, '')), all = x.db.users.all(), hit = all.filter((u) => SHOW[i.show](x, u) && (!f || fold(`${u.name} ${u.handle} ${u.city ?? ''} ${day(u.at)}`).includes(f) || u.id === i.q)), posts = (u: T.UserRow) => x.db.posts.count('author', u.id);
+  getAccounts: read('mod', obj({ q: text(60), show: one(...shows), sort: one('novas', 'vistas', 'publicacoes'), take: int(1, 1000), skip: opt(int(0, 100000)) }), (x, i) => {
+    team(x); if (i.show === 'menores') requireStaffCapability(x, 'minors'); const canSeeMinors = staffAllowed(x, 'minors'), f = fold(i.q.replace(/^@/, '')), all = x.db.users.all(), hit = all.filter((u) => SHOW[i.show](x, u) && (!f || fold(`${u.name} ${u.handle} ${u.id}`).includes(f))), posts = (u: T.UserRow) => x.db.posts.count('author', u.id);
     hit.sort((a, b) => (i.sort === 'vistas' ? b.seen - a.seen : i.sort === 'publicacoes' ? posts(b) - posts(a) : b.at - a.at));
-    return { total: hit.length, counts: Object.fromEntries(shows.map((k) => [k, all.filter((u) => SHOW[k](x, u)).length])) as Record<keyof typeof SHOW, number>, items: hit.slice(0, i.take).map((u) => ({ person: person(x, u), role: u.role, status: state(x, u), until: u.until, at: u.at, seen: u.seen, minor: minor(x, u), posts: posts(u), open: x.db.reports.by('owner', u.id).filter((r) => r.state === 'aberta').length })) };
+    return { total: hit.length, counts: Object.fromEntries(shows.map((k) => [k, k === 'menores' && !canSeeMinors ? 0 : all.filter((u) => SHOW[k](x, u)).length])) as Record<keyof typeof SHOW, number>, items: hit.slice(i.skip ?? 0, (i.skip ?? 0) + i.take).map((u) => ({ person: person(x, u), role: u.role, status: state(x, u), until: u.until, at: u.at, seen: u.seen, minor: canSeeMinors && minor(x, u), posts: posts(u), open: x.db.reports.by('owner', u.id).filter((r) => r.state === 'aberta').length })) };
   }),
   /** Tudo o que a equipa precisa para decidir com justiça, numa folha só. */
   getAccount: read('mod', obj({ who: id }), (x, i) => {
     team(x); const d = x.db, u = need(d.users.get(i.who) ?? d.users.by('handle', i.who.toLowerCase())[0], 'Esta conta já não existe.'), against = d.reports.by('owner', u.id).sort((a, b) => b.at - a.at), made = d.reports.by('by', u.id), files = d.media.by('owner', u.id);
+    if (u.role !== 'pessoa' && u.id !== x.me && !boss(x)) ban('Só a administração consulta a ficha de outra pessoa da equipa.');
     return {
-      person: person(x, u), role: u.role, status: state(x, u), until: u.until, at: u.at, seen: u.seen, age: age(u.birth, x.now), minor: minor(x, u), mine: u.id === x.me, can: u.id !== x.me && (u.role === 'pessoa' || boss(x)), memorial: !!u.memorial,
+      person: person(x, u), role: u.role, status: state(x, u), until: u.until, at: u.at, seen: u.seen, minor: staffAllowed(x, 'minors') && minor(x, u), mine: u.id === x.me, can: u.id !== x.me && (u.role === 'pessoa' || boss(x)), memorial: !!u.memorial,
       numbers: { publicacoes: d.posts.by('author', u.id).filter((p) => p.author === u.id && p.status === 'publicado').length, comentarios: d.comments.count('author', u.id), amigos: d.edges.count('from', `amigo:${u.id}`), comunidades: d.members.count('user', `membro:${u.id}`) }, files: { n: files.length, size: files.reduce((t, m) => t + m.size, 0) },
-      signs: suspicion(x, u), cases: against.slice(0, 20).map((r) => ({ id: r.id, reason: r.reason, what: r.what, at: r.at, state: r.state, decision: r.decision, proof: clip(r.proof, 140) })), made: { n: made.length, right: made.filter((r) => r.state === 'fechada' && r.decision !== 'nada').length, wrong: made.filter((r) => r.state === 'fechada' && r.decision === 'nada').length },
-      notes: d.staffNotes.by('about', u.id).sort((a, b) => b.at - a.at).map((n) => ({ id: n.id, text: n.text, at: n.at, who: person(x, n.by), mine: n.by === x.me || boss(x) })), log: d.audit.all().filter((a) => a.target === u.id).sort((a, b) => b.at - a.at).slice(0, 20).map((a) => line(x, a)), access: boss(x) ? x.env.access?.(u.id) : undefined,
+      signs: suspicion(x, u), cases: against.slice(0, 20).map((r) => ({ id: r.id, reason: r.reason, what: r.what, at: r.at, state: r.state, decision: r.decision, proof: r.what === 'mensagem' || r.reason === 'menores' || !staffAllowed(x,'casesRead') || r.owner===x.me || r.by===x.me ? 'Evidência reservada ao caso' : clip(r.proof, 140) })), made: { n: made.length, right: made.filter((r) => r.state === 'fechada' && r.decision !== 'nada').length, wrong: made.filter((r) => r.state === 'fechada' && r.decision === 'nada').length },
+      notes: d.staffNotes.by('about', u.id).sort((a, b) => b.at - a.at).map((n) => ({ id: n.id, text: n.text, at: n.at, who: person(x, n.by), mine: n.by === x.me || boss(x) })), log: (staffAllowed(x,'auditRead') ? d.audit.all() : []).filter((a) => a.target === u.id).sort((a, b) => b.at - a.at).slice(0, 20).map((a) => line(x, a)), access: boss(x) ? x.env.access?.(u.id) : undefined,
     };
   }),
   /** Suspende sem esperar por uma denúncia. Fica um caso fechado, para a pessoa saber porquê e poder recorrer. */
-  suspendAccount: write('mod', obj({ who: id, days: one('1', '3', '7', '30', '90', 'sempre'), reason: one(...REASONS), why: text(500, 5) }), (x, i) => {
-    team(x); const u = reach(x, i.who); if (u.memorial) ban('Esta conta está em memória.'); if (shut(x, u)) throw new Fault('Esta conta já está suspensa.', 'conflito');
-    const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: 0, state: 'fechada', decision: i.days === 'sempre' ? 'encerrar' : `suspender${i.days}`, mod: x.me, closed: x.now });
-    x.db.users.patch(u.id, { status: 'suspensa', until: i.days === 'sempre' ? undefined : x.now + Number(i.days) * DAY }); const label = i.days === 'sempre' ? 'Conta encerrada' : `Conta suspensa ${i.days} ${i.days === '1' ? 'dia' : 'dias'}`;
-    notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/casos', key: r.id, name: label, text: i.why }); audit(x, `${label}: ${i.why}`, u.id); told(x, u.id);
+  suspendAccount: write('mod', obj({ who: id, days: one('7', '30', 'sempre'), reason: one(...REASONS), why: text(500, 5) }), (x, i) => {
+    team(x); const u = reach(x, i.who); if (u.memorial) ban('Esta conta está em memória.'); if (u.status === 'desativada') ban('A conta está desativada. Cria um caso para a equipa avaliar.'); if (i.days === 'sempre') ban('O encerramento permanente exige um caso de moderação e revisão.'); if (shut(x, u)) throw new Fault('Esta conta já está suspensa.', 'conflito');
+    const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: 0, state: 'fechada', decision: `suspender${i.days}`, mod: x.me, closed: x.now });
+    x.db.users.patch(u.id, { status: 'suspensa', until: x.now + Number(i.days) * DAY }); const label = `Conta suspensa ${i.days} dias`;
+    notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/casos', key: r.id, name: label, text: i.why }); audit(x, `${label} (${i.reason})`, u.id); told(x, u.id);
   }),
-  staffNote: write('mod', obj({ who: id, text: text(600, 3) }), (x, i) => { team(x); const u = need(x.db.users.get(i.who), 'Esta conta já não existe.'); if (u.id === x.me) ban('Não podes escrever notas sobre ti.'); x.db.staffNotes.put({ id: newId('sn'), about: u.id, by: x.me, text: i.text, at: x.now }); audit(x, 'Escreveu uma nota interna', u.id); changed(x, staffIds(x), 'mod'); }),
-  dropStaffNote: write('mod', obj({ id }), (x, i) => { team(x); const n = need(x.db.staffNotes.get(i.id)); if (n.by !== x.me && !boss(x)) ban('Só quem escreveu a nota a pode apagar.'); x.db.staffNotes.del(n.id); audit(x, 'Apagou uma nota interna', n.about); changed(x, staffIds(x), 'mod'); }),
+  /** Exporta apenas metadados operacionais. Nunca provas de mensagens, contactos ou notas internas. */
+  exportAccountSummary: write('mod', obj({ who: id, why: text(300, 10) }), (x, i) => {
+    admin(x); const u = reach(x, i.who), d = x.db;
+    audit(x, `Exportou resumo administrativo de conta: ${i.why}`, u.id); changed(x, staffIds(x), 'mod');
+    return { at: x.now, by: x.me, reason: i.why, account: { id: u.id, handle: u.handle, role: u.role, status: state(x, u), created: u.at }, cases: d.reports.by('owner', u.id).map((r) => ({ id: r.id, reason: r.reason, state: r.state, decision: r.decision, at: r.at, closed: r.closed })), investigations: d.accountReviews.by('user', u.id).map((r) => ({ id: r.id, kind: r.kind, state: r.state, at: r.at, updated: r.updated })) };
+  }),
+  /** Cria uma investigação na fila oficial de denúncias, sem executar uma sanção. */
+  createAccountCase: write('mod', obj({ who: id, reason: one(...REASONS), why: text(500, 10) }), (x, i) => {
+    team(x); const u = reach(x, i.who);
+    const old = x.db.reports.by('owner', u.id).find((r) => r.what === 'pessoa' && r.reason === i.reason && r.state === 'aberta'); if (old) return { id: old.id, created: false };
+    const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: ['menores', 'autolesao', 'violencia'].includes(i.reason) ? 80 : 30, state: 'aberta' });
+    audit(x, `Abriu caso de conta (${i.reason})`, u.id); told(x); return { id: r.id, created: true };
+  }),
+  warnAccount: write('mod', obj({ who: id, reason: one(...REASONS), why: text(500, 10) }), (x, i) => {
+    team(x); if (i.reason === 'menores') requireStaffCapability(x, 'minors'); const u = reach(x, i.who); if (!active(x, u) || u.memorial) ban('A conta não está disponível.');
+    const old = x.db.reports.by('owner', u.id).find((r) => r.what === 'pessoa' && r.reason === i.reason && r.note === i.why && r.decision === 'avisar' && r.closed! > x.now - DAY); if (old) return { id: old.id, created: false };
+    const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: 0, state: 'fechada', decision: 'avisar', mod: x.me, closed: x.now });
+    notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/casos', key: r.id, name: 'Aviso', text: i.why }); audit(x, `Aviso de conta (${i.reason})`, u.id); told(x, u.id); return { id: r.id, created: true };
+  }),
+  staffNote: write('mod', obj({ who: id, text: text(600, 3) }), (x, i) => { team(x); const u = reach(x, i.who); x.db.staffNotes.put({ id: newId('sn'), about: u.id, by: x.me, text: i.text, at: x.now }); audit(x, 'Escreveu uma nota interna', u.id); changed(x, staffIds(x), 'mod'); }),
+  dropStaffNote: write('mod', obj({ id }), (x, i) => { team(x); const n = need(x.db.staffNotes.get(i.id)); reach(x, n.about); if (n.by !== x.me && !boss(x)) ban('Só quem escreveu a nota a pode apagar.'); x.db.staffNotes.del(n.id); audit(x, 'Apagou uma nota interna', n.about); changed(x, staffIds(x), 'mod'); }),
   /** Fecha a conta em todos os aparelhos, por exemplo se alguém entrou nela sem autorização. */
-  endSessions: write('mod', obj({ who: id }), (x, i) => { allow(x, 'seguranca'); const u = reach(x, i.who); if (!x.env.signOut) throw new Fault('Aqui não dá para terminar sessões.'); const n = x.env.signOut(u.id); audit(x, `Terminou ${n} ${n === 1 ? 'sessão' : 'sessões'}`, u.id); notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/seguranca', key: `sessoes:${x.now}`, text: 'Terminámos as tuas sessões por segurança. Confirma a tua palavra-passe e a verificação em dois passos.' }); told(x); return { n }; }),
+  endSessions: write('mod', obj({ who: id }), (x, i) => { admin(x); const u = reach(x, i.who); if (!x.env.signOut) throw new Fault('Aqui não dá para terminar sessões.'); const n = x.env.signOut(u.id); audit(x, `Terminou ${n} ${n === 1 ? 'sessão' : 'sessões'}`, u.id); notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/seguranca', key: `sessoes:${x.now}`, text: 'Terminámos as tuas sessões por segurança. Confirma a tua palavra-passe e a verificação em dois passos.' }); told(x); return { n }; }),
 
   // ---------- comunidades ----------
   /** Os círculos de amigos ficam de fora: são um espaço só deles. */
@@ -91,15 +110,15 @@ export const adminOps = {
     team(x); const d = x.db, month = x.now - 30 * DAY, open = d.reports.by('state', 'aberta'), done = d.reports.by('state', 'fechada').filter((r) => r.mod && r.closed! > month);
     return d.users.all().filter((u) => u.role !== 'pessoa').map((u) => { const mine = done.filter((r) => r.mod === u.id), back = d.appeals.all().filter((a) => a.state === 'aceite' && a.at > month && d.reports.get(a.report)?.mod === u.id).length; return { person: person(x, u), role: u.role, seen: u.seen, me: u.id === x.me, open: open.filter((r) => r.on === u.id).length, decided: mine.length, median: middle(mine.map((r) => r.closed! - r.at)), back, access: boss(x) ? x.env.access?.(u.id) : undefined }; }).sort((a, b) => Number(b.role === 'admin') - Number(a.role === 'admin') || b.decided - a.decided);
   }),
-  getLog: read('mod', obj({ q: text(80), who: opt(id), days: opt(int(1, 3650)), take: int(1, 5000) }), (x, i) => { team(x); if (i.take > 500) allow(x, 'exportar'); const f = fold(i.q), all = x.db.audit.all(), hit = all.filter((a) => (!i.who || a.who === i.who) && (!i.days || a.at > x.now - i.days * DAY)).sort((a, b) => b.at - a.at).map((a) => line(x, a)).filter((l) => !f || fold(`${l.what} ${l.who.name} ${l.on?.name ?? ''}`).includes(f)); return { total: hit.length, items: hit.slice(0, i.take), by: [...new Set(all.map((a) => a.who))].map((w) => ({ id: w, name: person(x, w).name })) }; }),
+  getLog: read('mod', obj({ q: text(80), who: opt(id), days: opt(int(1, 3650)), take: int(1, 5000) }), (x, i) => { team(x); const f = fold(i.q), all = x.db.audit.all(), hit = all.filter((a) => (!i.who || a.who === i.who) && (!i.days || a.at > x.now - i.days * DAY)).sort((a, b) => b.at - a.at).map((a) => line(x, a)).filter((l) => !f || fold(`${l.what} ${l.who.name} ${l.on?.name ?? ''}`).includes(f)); return { total: hit.length, items: hit.slice(0, i.take), by: [...new Set(all.map((a) => a.who))].map((w) => ({ id: w, name: person(x, w).name })) }; }),
 
   // ---------- a rede inteira ----------
   getSite: read('mod', none, (x) => { team(x); const show = (r: T.SiteRow | undefined) => r && (r.until ?? Infinity) > x.now ? { text: r.text, href: r.href, until: r.until, at: r.at, by: person(x, r.by) } : undefined; return { notice: show(x.db.site.get('aviso')), brakes: (Object.keys(BRAKES) as T.Brake[]).map((k) => ({ id: k, name: BRAKES[k], on: show(x.db.site.get(k)) })), people: x.db.users.all().filter((u) => active(x, u)).length }; }),
-  setNotice: write('mod', obj({ text: text(200), href: opt(text(200)), hours: opt(int(1, 720)) }), (x, i) => { allow(x, 'comunicar'); if (i.href && !/^\/(?!\/)/.test(i.href)) throw new Fault('A ligação tem de ser de uma página do Largo e começar por /.'); if (i.text && i.text.length < 5) throw new Fault('Escreve o que queres dizer a toda a gente.'); if (i.text) x.db.site.put({ id: 'aviso', text: i.text, by: x.me, at: x.now, ...(i.href && { href: i.href }), ...(i.hours && { until: x.now + i.hours * HOUR }) }); else x.db.site.del('aviso'); audit(x, i.text ? `Aviso a toda a gente: ${i.text}` : 'Tirou o aviso geral', 'aviso'); changed(x, x.db.users.all().map((u) => u.id), 'me'); changed(x, staffIds(x), 'mod'); }),
-  setBrake: write('mod', obj({ id: one('contas', 'publicar', 'ficheiros', 'diretos'), on: bool, why: text(200), hours: opt(int(1, 720)) }), (x, i) => { allow(x, 'configurar'); if (i.on && i.why.length < 5) throw new Fault('Explica porquê: é o que as pessoas vão ler.'); if (i.on) x.db.site.put({ id: i.id, text: i.why, by: x.me, at: x.now, ...(i.hours && { until: x.now + i.hours * HOUR }) }); else x.db.site.del(i.id); audit(x, `${BRAKES[i.id]}: ${i.on ? `em pausa. ${i.why}` : 'voltou ao normal'}`, i.id); changed(x, x.db.users.all().map((u) => u.id), 'me'); changed(x, staffIds(x), 'mod'); }),
+  setNotice: write('mod', obj({ text: text(200), href: opt(text(200)), hours: opt(int(1, 720)) }), (x, i) => { admin(x); if (i.href && !/^\/(?!\/)/.test(i.href)) throw new Fault('A ligação tem de ser de uma página do Largo e começar por /.'); if (i.text && i.text.length < 5) throw new Fault('Escreve o que queres dizer a toda a gente.'); if (i.text) x.db.site.put({ id: 'aviso', text: i.text, by: x.me, at: x.now, ...(i.href && { href: i.href }), ...(i.hours && { until: x.now + i.hours * HOUR }) }); else x.db.site.del('aviso'); audit(x, i.text ? `Aviso a toda a gente: ${i.text}` : 'Tirou o aviso geral', 'aviso'); changed(x, x.db.users.all().map((u) => u.id), 'me'); changed(x, staffIds(x), 'mod'); }),
+  setBrake: write('mod', obj({ id: one('contas', 'publicar', 'ficheiros', 'diretos'), on: bool, why: text(200), hours: opt(int(1, 720)) }), (x, i) => { admin(x); if (i.on && i.why.length < 5) throw new Fault('Explica porquê: é o que as pessoas vão ler.'); if (i.on) x.db.site.put({ id: i.id, text: i.why, by: x.me, at: x.now, ...(i.hours && { until: x.now + i.hours * HOUR }) }); else x.db.site.del(i.id); audit(x, `${BRAKES[i.id]}: ${i.on ? `em pausa. ${i.why}` : 'voltou ao normal'}`, i.id); changed(x, x.db.users.all().map((u) => u.id), 'me'); changed(x, staffIds(x), 'mod'); }),
   /** Como está a máquina: números, nunca conteúdo, moradas ou chaves. */
   getSystem: read('mod', none, (x) => {
-    allow(x, 'sistema'); const d = x.db, kinds = new Map<string, { n: number; size: number }>(); for (const m of d.media.all()) { const k = kinds.get(m.kind) ?? { n: 0, size: 0 }; kinds.set(m.kind, { n: k.n + 1, size: k.size + m.size }); }
+    team(x); const d = x.db, kinds = new Map<string, { n: number; size: number }>(); for (const m of d.media.all()) { const k = kinds.get(m.kind) ?? { n: 0, size: 0 }; kinds.set(m.kind, { n: k.n + 1, size: k.size + m.size }); }
     return { now: x.now, machine: x.env.status?.(), files: [...kinds].map(([kind, k]) => ({ kind, ...k })).sort((a, b) => b.size - a.size), tables: Object.values(d).map((t) => ({ name: t.name, n: t.size })).filter((t) => t.n).sort((a, b) => b.n - a.n), waiting: { posts: d.posts.by('status', 'agendado').length, messages: d.messages.by('due', 'sim').length, notices: d.notices.by('later', 'sim').length, late: d.posts.by('status', 'agendado').filter((p) => p.at < x.now - 2 * 6e4).length + d.messages.by('due', 'sim').filter((m) => m.due! < x.now - 2 * 6e4).length } };
   }),
 };

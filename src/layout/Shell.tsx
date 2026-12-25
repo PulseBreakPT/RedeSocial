@@ -171,7 +171,7 @@ function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: bool
         <NavLink to={`/perfil/${me.handle}`} icon={UserRound} label={t('Perfil')} rail={rail} />
         <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} rail={rail} />
         <NavLink to="/atividade" icon={History} label={t('Atividade')} rail={rail} />
-        {me.role !== 'pessoa' && <NavLink to="/administracao" icon={Gauge} label={t('Administração')} rail={rail} />}
+        {me.role !== 'pessoa' && <><NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} rail={rail} /><NavLink to="/administracao" icon={Gauge} label={t('Administração')} rail={rail} /></>}
       </div>
       {joinedGroups.length > 0 && (
         <div {...stylex.props(s.group)}>

@@ -441,33 +441,33 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 
 ## Moderação · `/moderacao`
 **Inteligência**
-1. Leva logo à fila de denúncias do painel, sem passos a mais.
-2. Um aviso antigo com `?ver=recursos` abre os recursos, já no sítio novo.
-3. Na fila, o mais grave vem primeiro e, no mesmo grau, o mais antigo.
-4. Assinala o que passou do prazo e o que foi à administração.
-5. Mostra se já houve decisões anteriores sobre a mesma pessoa.
+1. O mais grave vem primeiro e, no mesmo grau, o mais antigo.
+2. Assinala o que espera há mais de um dia. (novo)
+3. Conta o que falta em cada separador. (novo)
+4. Mostra se já houve decisões anteriores.
+5. Junta as contas suspeitas, cada uma com as razões à vista.
 
 **Lógica**
-1. Só a equipa entra, e só para ela se pedem os dados.
+1. Só a equipa entra, e só para ela se pedem os dados. (novo)
 2. Nenhuma medida segue sem explicação escrita.
-3. Quem decidiu não analisa o recurso, sempre que há mais alguém na equipa.
-4. Um caso com menores só aparece a quem tem esse acesso.
+3. Quem decidiu não analisa o recurso.
+4. O separador fica no endereço. (novo)
 5. Tudo fica no registo.
 
 ## Administração · `/administracao`
 **Inteligência**
-1. Primeiro o que espera pela equipa, com o urgente à cabeça, depois os números.
-2. O menu junta as secções por áreas, abre a área onde estás e conta o que falta nas outras.
-3. Cada pessoa da equipa só vê as secções que o cargo dela deixa abrir.
-4. Uma só caixa leva a uma secção, a uma conta ou a uma comunidade; no telemóvel, a barra do topo abre o mapa todo.
-5. Alertas iguais juntam-se num só, e a triagem sugere por onde começar, sempre com os motivos à vista.
+1. Primeiro o que espera pela equipa, depois os números.
+2. Cada número compara-se com o período anterior; com poucos casos diz a diferença e não uma percentagem.
+3. Mostra a que horas há mais gente, em hora de Portugal, para a equipa saber quando faz mais falta.
+4. A ficha de uma conta junta casos, sinais, notas e o que já se fez, antes de alguém decidir.
+5. É uma página à parte, com «Voltar ao site» sempre no topo, e uma só caixa leva a uma secção, conta ou comunidade.
 
 **Lógica**
-1. Só a equipa entra, e é o servidor que confirma o cargo em cada pedido.
-2. Conversas nunca se listam: só a mensagem denunciada e três de cada lado, com motivo escrito e registo.
-3. Ninguém decide sobre si, e o registo da equipa não se apaga nem se edita.
-4. Repor uma cópia de segurança pede sempre a aprovação de outra pessoa da administração.
-5. A triagem nunca decide nem sugere encerrar uma conta: quem decide é uma pessoa.
+1. Só a equipa entra, e é o servidor que o garante em cada pedido.
+2. Cargos, selos, sessões, avisos, pausas e sistema são só da administração.
+3. Ninguém decide sobre si, e tudo o que se muda fica num registo que não se apaga.
+4. Uma suspensão leva sempre uma explicação, chega à pessoa e tem recurso.
+5. Nunca mostra conversas nem contactos: só somas e o que alguém denunciou.
 
 ## Definições · `/definicoes`
 **Inteligência**

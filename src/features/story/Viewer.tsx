@@ -52,11 +52,23 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
   // A ordem muda quando uma história fica vista; durante a visita mantém-se a que estava.
   const [reels] = useState(live), [at, setAt] = useState(() => ({ r: start, i: Math.max(0, reels[start]!.stories.findIndex((x) => !x.seen)) })), [stops, setStops] = useState(0), [held, setHeld] = useState(false), [bare, setBare] = useState(false), [typing, setTyping] = useState(false), [frozen, setFrozen] = useState(false), [text, setText] = useState(''), [gave, setGave] = useState<Record<string, Reaction | undefined>>({}), [pull, setPull] = useState(0), [told, setTold] = useState<Record<string, Shown>>({}), [list, setList] = useState(false), [burst, setBurst] = useState<{ n: number; kind: Reaction }>(), muted = useMuted();
   const [turn, setTurn] = useState<{ r: number; i: number; d: 1 | -1 }>(), face = useRef<HTMLDivElement>(null), side = useRef<HTMLDivElement>(null), roll = useRef({ d: 0 as 0 | 1 | -1, speed: pace(), lands: false });
-  const ref = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null), id = useId(), reel = reels[at.r]!, story = reel.stories[at.i]!, mine = reel.author.friendship === 'eu', m = story.media, words = story.stickers.filter((k) => k.kind === 'texto').reduce((n, k) => n + k.text.length, story.text.length), secs = story.secs && m?.kind !== 'video' ? story.secs : m?.kind === 'video' ? Math.min(60, Math.max(3, (m.to ?? m.dur ?? 6) - (m.from ?? 0))) : story.stickers.some((k) => ACTIVE.has(k.kind)) ? 10 : Math.min(12, 6 + Math.max(0, words - 90) / 30), paused = held || typing || frozen || list || !!turn || stops > 0;
+  const [onceReady, setOnceReady] = useState(''), onceRequests = useRef(new Map<string, Promise<unknown>>()), previousStory = useRef('');
+  const ref = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null), id = useId(), reel = reels[at.r]!, story = reel.stories[at.i]!, mine = reel.author.friendship === 'eu', waiting = story.once && !mine && (onceReady !== story.id || previousStory.current !== story.id), m = waiting ? undefined : story.media, words = story.stickers.filter((k) => k.kind === 'texto').reduce((n, k) => n + k.text.length, story.text.length), secs = story.secs && m?.kind !== 'video' ? story.secs : m?.kind === 'video' ? Math.min(60, Math.max(3, (m.to ?? m.dur ?? 6) - (m.from ?? 0))) : story.stickers.some((k) => ACTIVE.has(k.kind)) ? 10 : Math.min(12, 6 + Math.max(0, words - 90) / 30), paused = waiting || held || typing || frozen || list || !!turn || stops > 0;
   const reply = useDo('sendMessage', { also: ['chats'] }), del = useDo('deleteStory', { ok: t('Já apagámos a história.') }), bond = useDo('setLink', { also: ['reels'] }), tellViews = useGetIf(mine, 'getStoryViews', { id: story.id });
   useTrack(story.music, !paused);
   useLayoutEffect(() => { const el = ref.current; if (!el || el.open) return; el.showModal(); grow(el, reels[start]!.author.id, true); }, [reels, start]);
-  useEffect(() => { void rpc('viewStory', { id: story.id }).catch(() => {}); setText(''); }, [story.id]);
+  useEffect(() => {
+    let current = true; const revisiting = previousStory.current !== story.id && onceRequests.current.has(story.id); previousStory.current = story.id;
+    if (story.once && !mine) {
+      // A one-time view must first be authorized by the server, before requesting
+      // any attachment. Do not retry opening after a successful opening.
+      if (revisiting) { ref.current?.close(); return; }
+      let opening = onceRequests.current.get(story.id);
+      if (!opening) { opening = rpc('viewStory', { id: story.id }); onceRequests.current.set(story.id, opening); }
+      void opening.then(() => { if (current) setOnceReady(story.id); }, () => { if (current) ref.current?.close(); });
+    } else void rpc('viewStory', { id: story.id }).catch(() => {});
+    setText(''); return () => { current = false; };
+  }, [story.id]);
   const close = () => { touch('reels'); onClose(); }, leave = () => { const el = ref.current; if (el) grow(el, reel.author.id, false, () => el.close()); }, stop = () => { setStops((n) => n + 1); return () => setStops((n) => n - 1); };
   const person = useCallback((d: 1 | -1, last = false) => { const other = reels[at.r + d]; if (other) setAt({ r: at.r + d, i: last ? other.stories.length - 1 : Math.max(0, other.stories.findIndex((x) => !x.seen)) }); else if (d > 0) ref.current?.close(); }, [at.r, reels]);
   const go = useCallback((d: 1 | -1) => (reel.stories[at.i + d] ? setAt({ r: at.r, i: at.i + d }) : person(d, d < 0)), [at, reel, person]);
@@ -100,11 +112,11 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
       <div className="h-trio" data-lista={list || undefined}>
         <div className="h-asa">{near(-2)}{near(-1)}<IconButton label={t('História anterior')} icon={ChevronLeft} onClick={() => go(-1)} disabled={at.r === 0 && at.i === 0} /></div>
         <div className="h-palco" style={pull ? { translate: `0 ${pull * 0.6}px`, scale: String(Math.max(0.8, 1 - pull / 1600)), transition: 'none' } : undefined}>
-          {next && beside && <div ref={side} className="h-tela h-outra-face" aria-hidden inert><Scene media={next.media} frame={next.frame} back={next.back} tone={next.tone} author={beside.author} ink={next.ink} playing={false}>{next.stickers.map((k) => <div key={k.id} className="h-peca" style={placeOf(k)}><Piece k={k} live={link} /></div>)}{next.text && <p className="h-legenda" data-baixo={!!next.media || undefined}>{next.text}</p>}</Scene><span className="h-sombra" /><div className="h-topo-ver"><div className="h-autor"><Avatar who={beside.author} size={36} /><span><span><b>{beside.author.name}</b></span></span></div></div></div>}
+          {next && beside && <div ref={side} className="h-tela h-outra-face" aria-hidden inert><Scene media={next.once ? undefined : next.media} frame={next.frame} back={next.back} tone={next.tone} author={beside.author} ink={next.once ? undefined : next.ink} playing={false}>{!next.once && next.stickers.map((k) => <div key={k.id} className="h-peca" style={placeOf(k)}><Piece k={k} live={link} /></div>)}{!next.once && next.text && <p className="h-legenda" data-baixo={!!next.media || undefined}>{next.text}</p>}</Scene><span className="h-sombra" /><div className="h-topo-ver"><div className="h-autor"><Avatar who={beside.author} size={36} /><span><span><b>{beside.author.name}</b></span></span></div></div></div>}
           <div ref={face} className="h-tela" data-pousado={bare || undefined} {...pad}>
             <Scene key={story.id} media={m} frame={story.frame} back={story.back} tone={story.tone} author={reel.author} ink={story.ink} playing={!paused}>
-              {story.stickers.map((k) => <div key={k.id} className="h-peca" style={placeOf(k)} data-responde={ACTIVE.has(k.kind) || undefined}><Piece k={told[k.id] ?? k} live={link} /></div>)}
-              {story.text && <p className="h-legenda" data-baixo={!!m || undefined}>{story.text}</p>}
+              {!waiting && story.stickers.map((k) => <div key={k.id} className="h-peca" style={placeOf(k)} data-responde={ACTIVE.has(k.kind) || undefined}><Piece k={told[k.id] ?? k} live={link} /></div>)}
+              {!waiting && story.text && <p className="h-legenda" data-baixo={!!m || undefined}>{story.text}</p>}
             </Scene>
             <span aria-hidden className="h-sombra" />
             <div className="h-topo-ver">

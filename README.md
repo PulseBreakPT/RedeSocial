@@ -109,3 +109,13 @@ O início mostra a temperatura da terra que cada pessoa escreveu no perfil. Nunc
 ## Letras
 
 DM Sans, Manrope e Barlow Condensed, com licença SIL Open Font License. Ver `public/fonts`.
+
+### Cópias lógicas privadas do backoffice
+
+O serviço de servidor pode habilitar criação e validação isolada de cópias lógicas de base de dados mediante `LARGO_BACKUP_DIR` (pasta dedicada privada, permissões 0700, fora das pastas web e de media) e `LARGO_BACKUP_KEY` (chave AES-256 gerada com 32 bytes aleatórios, codificada em 64 hexadecimais). Guarda a chave como segredo do servidor, separadamente das cópias; nunca a coloques no Git, no navegador ou em logs. Sem estas duas opções válidas, os controlos de cópia de servidor ficam indisponíveis.
+
+As cópias são cifradas e autenticadas com AES-256-GCM, ficheiros privados 0600, sem transferência pelo painel. A validação verifica autenticidade, identificadores, tabelas e carregamento numa base em memória isolada. Não altera a base ativa. Limites: 64 MiB de JSON, 20 ficheiros por pasta; a conservação é responsabilidade do operador. Inclui as tabelas lógicas e informação de conta necessária à recuperação, excluindo sessões, códigos temporários e subscrições push. Não inclui binários de media, nem constitui uma cópia integral de desastre. Para recuperação integral continua a ser necessário um plano do operador para base de dados, media, chaves e armazenamento fora do servidor, testes de restauro e aprovação independente. O backoffice não executa restauro sobre produção.
+
+## Segurança desde a conceção
+
+Cinco documentos obrigatórios para evoluir o Largo sem regressões: [Segurança](docs/seguranca/01-seguranca.md), [Autenticação](docs/seguranca/02-autenticacao.md), [Proteção de dados](docs/seguranca/03-protecao-dados.md), [Mapa de ameaças](docs/seguranca/04-mapa-ameacas.md), [Checklist de lançamento](docs/seguranca/05-checklist-lancamento.md). A demo e a produção real têm gates separados; sem evidência não há aprovação de produção.

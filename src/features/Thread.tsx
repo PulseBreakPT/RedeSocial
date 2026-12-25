@@ -81,7 +81,7 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
   // Por dias. A chave é o próprio dia: ao carregar mensagens antigas nada se desmonta.
   const days = useMemo(() => { const out: { m: Message; i: number }[][] = []; list.forEach((m, i) => (i && sameDay(list[i - 1]!.at, m.at) ? out.at(-1)!.push({ m, i }) : out.push([{ m, i }]))); return out; }, [data]);
   const theme = themed(chat.theme), writer = chat.people.find((p) => p.id === writing?.who) ?? chat.typing, seen = list.findLast((m) => m.mine && !m.deleted && m.kind !== 'sistema' && (chat.isGroup ? m.readBy.length > 0 : m.status === 'lida'))?.id;
-  const submit = (o: Partial<Outgoing> & { body?: SecretBody }) => { void (async () => { const { body, ...rest } = o; try { const input: Outgoing = { chat: id, text: '', ...(reply && { reply: reply.m.id }), ...rest }; if (secret) { input.cipher = await sealFor(secret, id, body ?? { text: input.text }); input.text = ''; delete input.kind; } stick.current = true; sendLater(me.id, input); setReply(undefined); } catch (e) { toast((e as Error).message); } })(); };
+  const submit = (o: Partial<Outgoing> & { body?: SecretBody }) => { void (async () => { const { body, ...rest } = o; try { const input: Outgoing = { chat: id, text: '', ...(reply && { reply: reply.m.id }), ...rest }; if (secret) { input.cipher=await sealFor(secret,id,body??{text:input.text});input.text='';delete input.kind;if(body?.file)input.media=[{id:body.file.id,kind:'ficheiro'}]; } stick.current = true; sendLater(me.id, input); setReply(undefined); } catch (e) { toast((e as Error).message); } })(); };
   return (
     <>
       {chat.request && <Request chat={chat} say={(text) => submit({ text })} />}
