@@ -9,8 +9,9 @@ import { start } from './app';
 import { config } from './config';
 import { internal } from './services';
 
-const dir = mkdtempSync(join(tmpdir(), 'rede-')), ORIGIN = 'http://rede.test', mails: { to: string; body: string }[] = [], cfg = { ...config, port: 0, url: ORIGIN, dir, media: join(dir, 'media'), web: join(dir, 'web'), limits: false, maxUpload: 3_000_000, database: process.env.TEST_DATABASE_URL, mediaInDb: !!process.env.TEST_DATABASE_URL };
+const dir = mkdtempSync(join(tmpdir(), 'rede-')), ORIGIN = 'http://rede.test', mails: { to: string; body: string }[] = [], cfg = { ...config, port: 0, url: ORIGIN, dir, media: join(dir, 'media'), web: join(dir, 'web'), limits: false, allowFirstAdmin:true, maxUpload: 3_000_000, database: process.env.TEST_DATABASE_URL, mediaInDb: !!process.env.TEST_DATABASE_URL };
 const forecasts: string[] = [];
+let adminRecovery:string[]=[];
 const opt = { deliver: async (to: string, _s: string, body: string) => { mails.push({ to, body }); }, preview: async (url: string) => ({ url, title: 'Como se vai chamar', site: 'site' }), ai: async () => 'resposta', weather: async (city: string) => { forecasts.push(city); return { city, lost: true as const }; } };
 let app: Awaited<ReturnType<typeof start>>; const base = () => `http://127.0.0.1:${app.port}`, code = (to: string) => /Código: (\d{6})/.exec(mails.filter((m) => m.to === to).at(-1)!.body)![1]!;
 function browser(origin: string | null = ORIGIN) {
@@ -25,6 +26,13 @@ describe('contas', () => {
   it('regista, sai, entra, e a primeira conta administra', async () => {
     const a = await join2('ana'); expect((await a.rpc('getMe')).role).toBe('admin'); await a.auth('logout'); await expect(a.rpc('getMe')).rejects.toMatchObject({ status: 401 }); await expect(a.auth('login', { who: 'ana', password: 'errada123' })).rejects.toMatchObject({ status: 403 }); await a.auth('login', { who: 'ANA@mail.pt', password: 'segredo-ana' }); expect((await a.rpc('getMe')).handle).toBe('ana'); expect(JSON.stringify(app.vault.creds.all())).not.toContain('segredo-ana'); expect(JSON.stringify(app.vault.sessions.all())).not.toContain(a.jar().split('=')[1]);
     await expect(join2('ana')).rejects.toThrow(/já/i); await expect(browser().auth('register', { name: 'Eva', handle: 'evaa', birth: '1990-01-01', contact: 'eva@mail.pt', password: '12345678' })).rejects.toThrow(/adivinha/);
+  });
+  it('o painel exige uma sessão de autenticação reforçada e não apenas ser administrador', async () => {
+    const a=browser(); await a.auth('login',{who:'ana',password:'segredo-ana'}); await expect(a.rpc('getPanel',{days:7})).rejects.toMatchObject({status:403});
+    const {key}=await a.auth('totpStart',{proof:'segredo-ana'}); const {codes}=await a.auth('totpOn',{code:await totp(key,Math.floor(Date.now()/30000))}); adminRecovery=codes;
+    expect((await a.rpc('getPanel',{days:7})).people).toBeGreaterThan(0);
+    const b=browser(),r=await b.auth('login',{who:'ana',password:'segredo-ana'}); expect(r.need).toBe('codigo'); await expect(b.rpc('getPanel',{days:7})).rejects.toMatchObject({status:401});
+    await b.auth('second',{flow:r.flow,code:codes[0]}); expect((await b.rpc('getPanel',{days:7})).people).toBeGreaterThan(0);
   });
   it('confirma o email, entra com código e recupera a palavra-passe', async () => {
     const b = await join2('bia'); await until(() => mails.some((m) => m.to === 'bia@mail.pt')); await b.auth('contactConfirm', { to: 'bia@mail.pt', code: code('bia@mail.pt') }); expect((await b.auth('security')).emailOk).toBe(true); const c = browser(); await c.auth('sendCode', { to: 'bia@mail.pt', why: 'entrar' }); await expect(c.auth('loginCode', { to: 'bia@mail.pt', code: '000000' })).rejects.toThrow(/não está certo/); await c.auth('loginCode', { to: 'bia@mail.pt', code: code('bia@mail.pt') }); expect((await c.rpc('getMe')).handle).toBe('bia'); await expect(c.auth('loginCode', { to: 'bia@mail.pt', code: code('bia@mail.pt') })).rejects.toThrow(/válido/);
@@ -64,7 +72,7 @@ describe('rede', () => {
     const { id } = await a.rpc('publish', { text: '', audience: 'publico', media: [{ id: m.id, kind: 'foto' }] }); await a.rpc('deletePost', { id }); await until(async () => (await a.send(`/media/${m.id}`)).status === 404);
   });
   it('painel da equipa: só para ela, termina sessões, põe os ficheiros em pausa e mede a máquina', async () => {
-    const boss = browser(); await boss.auth('login', { who: 'ana', password: 'segredo-ana' }); const p = await join2('painel'); for (const op of ['getPanel', 'getSystem', 'getTeam', 'getSite']) await expect(p.rpc(op, op === 'getPanel' ? { days: 7 } : undefined)).rejects.toMatchObject({ status: 403 });
+    const boss = browser(); const flow=await boss.auth('login', { who: 'ana', password: 'segredo-ana' }); await boss.auth('second',{flow:flow.flow,code:adminRecovery[1]}); const p = await join2('painel'); for (const op of ['getPanel', 'getSystem', 'getTeam', 'getSite']) await expect(p.rpc(op, op === 'getPanel' ? { days: 7 } : undefined)).rejects.toMatchObject({ status: 403 });
     const up = () => p.send('/api/media?name=x.txt', { method: 'POST', body: 'olá', headers: { 'content-type': 'text/plain' } }); expect((await up()).status).toBe(200); await boss.rpc('setBrake', { id: 'ficheiros', on: true, why: 'Estamos a arrumar o armazém.' }); expect((await up()).status).toBe(403); await boss.rpc('setBrake', { id: 'ficheiros', on: false, why: '' }); expect((await up()).status).toBe(200);
     const sys = await boss.rpc('getSystem'); expect(sys.machine).toMatchObject({ kind: 'servidor', store: 'SQLite' }); expect(sys.machine.minutes).toHaveLength(60); expect(sys.machine.minutes.at(-1).n + sys.machine.minutes.at(-2).n).toBeGreaterThan(0); expect(JSON.stringify(sys)).not.toMatch(/segredo|mail\.pt/);
     expect((await boss.rpc('getAccount', { who: 'painel' })).access).toEqual({ sessions: 1, two: false }); expect(await boss.rpc('endSessions', { who: p.id })).toEqual({ n: 1 }); await expect(p.rpc('getMe')).rejects.toMatchObject({ status: 401 });

@@ -1,3 +1,4 @@
+import { forgetOpsUser, ownOpsView } from './opsAdmin';
 import { active, age, allows, as, audit, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, shows, unlink, user, write, type Ctx } from './ctx';
 import { quitAlbum, quitCapsule } from './juntos';
 import { showsBirthday } from './birthdays';
@@ -6,6 +7,7 @@ import { topicsOf } from './posts';
 import { forgetMarks } from './marcas';
 import { bool, Fault, id, int, list, none, num, obj, one, opt, text, url } from './schema';
 import { siteStrips } from './site';
+import { permissionsFor } from './staffAccess';
 import { storyView } from './stories';
 import { DAY, day, fold, HANDLE, HOUR, newId } from './text';
 import type * as T from './types';
@@ -56,7 +58,7 @@ const contest = (x: Ctx, who: string) => { const m = x.db.memorials.by('who', wh
 export function meView(x: Ctx): T.Me {
   const u = need(x.db.users.get(x.me)), g = guardOf(x, u.id), young = minor(x, u), why = paused(x, u), site = siteStrips(x);
   return {
-    ...person(x, u), settings: u.settings, role: u.role, birth: u.birth, age: age(u.birth, x.now), minor: young, ...(young && { guard: !g ? 'falta' as const : g.state, ...(g?.ask && { asked: true }) }), limit: g?.state === 'ativa' ? g.limit : u.settings.limite, usedToday: usedToday(x, u.id), ...(why && { blockedNow: why }), ...(site.length && { site }),
+    ...person(x, u), settings: u.settings, role: u.role, ...(u.role!=='pessoa' && {staffPermissions: x.staffVerified===false?[]:permissionsFor(x,u), staffSessionVerified:x.staffVerified!==false}), birth: u.birth, age: age(u.birth, x.now), minor: young, ...(young && { guard: !g ? 'falta' as const : g.state, ...(g?.ask && { asked: true }) }), limit: g?.state === 'ativa' ? g.limit : u.settings.limite, usedToday: usedToday(x, u.id), ...(why && { blockedNow: why }), ...(site.length && { site }),
     links: u.links, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), ...(u.place && { place: u.place }), tags: u.tags ?? [], hooks: u.hooks ?? [], ordered: !!u.order, ...(u.memorial && contest(x, u.id)),
   };
 }
@@ -95,7 +97,7 @@ const toggles = { silencia: 'silencia', restringe: 'restringe', proximo: 'proxim
 
 /** O que se pode levar, por partes. */
 export const PARTS = ['perfil', 'publicacoes', 'conversas', 'pessoas', 'atividade'] as const;
-const HOLDS: Record<(typeof PARTS)[number], string[]> = { perfil: ['conta', 'definicoes', 'interesses', 'etiquetas', 'ficheiros'], publicacoes: ['publicacoes', 'historias', 'comentarios', 'albuns', 'capsulas'], conversas: ['mensagens', 'ligacoesDeChamada'], pessoas: ['amigos', 'segue', 'seguidores', 'listas', 'grupos', 'eventos', 'parabensRecebidos', 'parabensDados'], atividade: ['reacoes', 'guardados', 'colecoes', 'vistos', 'tempo'] };
+const HOLDS: Record<(typeof PARTS)[number], string[]> = { perfil: ['conta', 'definicoes', 'interesses', 'etiquetas', 'ficheiros', 'pedidosDeConta'], publicacoes: ['publicacoes', 'historias', 'comentarios', 'albuns', 'capsulas'], conversas: ['mensagens', 'ligacoesDeChamada'], pessoas: ['amigos', 'segue', 'seguidores', 'listas', 'grupos', 'eventos', 'parabensRecebidos', 'parabensDados'], atividade: ['reacoes', 'guardados', 'colecoes', 'vistos', 'tempo', 'pedidosDeApoio'] };
 /** Silenciar e restringir por uns dias: passado o prazo, volta tudo ao normal sozinho. */
 const swept = new WeakMap<object, number>();
 export function endPauses(x: Ctx) { if ((swept.get(x.db) ?? 0) > x.now - 10 * 6e4) return; swept.set(x.db, x.now); for (const e of x.db.edges.all()) if (e.until && e.until <= x.now) { x.db.edges.del(e.id); changed(x, [e.from], 'people', 'posts', 'reels'); } }
@@ -271,24 +273,25 @@ export const people = {
     const all = {
       feitoEm: new Date(x.now).toISOString(), conta: account, definicoes: settings, amigos: friendIds(x, x.me).map((f) => d.users.get(f)?.handle), segue: d.edges.by('from', `segue:${x.me}`).map((e) => d.users.get(e.to)?.handle), seguidores: d.edges.by('to', `segue:${x.me}`).map((e) => d.users.get(e.from)?.handle), listas: d.lists.by('user', x.me), albuns: d.albums.by('user', x.me).map((a) => ({ ...a, photos: a.photos.filter((p) => p.by === x.me) })), capsulas: d.capsules.by('user', x.me).map((c) => ({ titulo: c.title, abre: new Date(c.open).toISOString(), partes: c.parts.filter((p) => p.by === x.me || c.open <= x.now) })),
       publicacoes: mine(d.posts.by('author', x.me)), comentarios: d.comments.by('author', x.me), reacoes: d.reactions.by('user', x.me), guardados: d.saves.by('user', x.me), colecoes: d.boxes.by('user', x.me), historias: d.stories.by('author', x.me),
-      mensagens: d.chatMembers.by('user', x.me).flatMap((m) => d.messages.by('chat', m.chat).filter((k) => k.from === x.me)), grupos: d.members.by('user', `membro:${x.me}`), eventos: d.rsvps.by('user', x.me), parabensRecebidos: d.wishes.by('to', x.me).map((w) => ({ de: d.users.get(w.from)?.handle, ano: w.year, texto: w.text })), parabensDados: d.wishes.by('from', x.me), tempo: d.usage.by('user', x.me), interesses: d.signals.get(x.me), etiquetas: account.tags ?? [], vistos: d.views.by('user', x.me).filter((v) => !v.off), ligacoesDeChamada: d.callLinks.by('user', x.me), ficheiros: d.media.by('owner', x.me),
+      mensagens: d.chatMembers.by('user', x.me).flatMap((m) => d.messages.by('chat', m.chat).filter((k) => k.from === x.me)), grupos: d.members.by('user', `membro:${x.me}`), eventos: d.rsvps.by('user', x.me), parabensRecebidos: d.wishes.by('to', x.me).map((w) => ({ de: d.users.get(w.from)?.handle, ano: w.year, texto: w.text })), parabensDados: d.wishes.by('from', x.me), tempo: d.usage.by('user', x.me), interesses: d.signals.get(x.me), etiquetas: account.tags ?? [], vistos: d.views.by('user', x.me).filter((v) => !v.off), ligacoesDeChamada: d.callLinks.by('user', x.me), ficheiros: d.media.by('owner', x.me), pedidosDeApoio: d.opsRecords.by('owner', x.me).map(ownOpsView), pedidosDeConta: d.accountReviews.by('user', x.me).filter(r=>r.source==='pessoa').map(({id,kind,state,at,updated,note,conversation})=>({id,kind,state,at,updated,note,conversation})),
     };
     if (!i.parts?.length) return all; const keep = new Set<string>(['feitoEm', ...i.parts.flatMap((p) => HOLDS[p])]); return Object.fromEntries(Object.entries(all).filter(([k]) => keep.has(k))) as Partial<typeof all>;
   }),
   deactivate: write('me', none, (x) => { x.db.users.patch(x.me, { status: 'desativada' }); changed(x, friendIds(x, x.me), 'people', 'posts', 'chats'); }, true),
-  verify: write('people', obj({ who: id, on: bool }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin') ban('Só a administração atribui selos.'); x.db.users.patch(need(x.db.users.get(i.who)).id, { verified: i.on }); audit(x, i.on ? 'Deu o selo' : 'Tirou o selo', i.who); changed(x, [i.who, x.me], 'people', 'me', 'mod'); }),
-  setRole: write('people', obj({ who: id, role: one('pessoa', 'moderador', 'admin') }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who === x.me) ban('Só a administração muda cargos, e não o próprio.'); const u = need(x.db.users.get(i.who)); if (u.role === i.role) return; if (i.role !== 'pessoa' && age(u.birth, x.now) < 18) ban('A equipa é só para maiores de 18 anos.'); if (i.role !== 'pessoa' && !active(x, u)) ban('Esta conta não está ativa.'); x.db.users.patch(u.id, { role: i.role }); /* Quem sai da equipa larga os casos que tinha. */ if (i.role === 'pessoa') for (const r of x.db.reports.by('state', 'aberta')) if (r.on === u.id) x.db.reports.patch(r.id, { on: undefined }); audit(x, i.role === 'pessoa' ? 'Saiu da equipa' : `Passou a ${i.role === 'admin' ? 'administrar' : 'moderar'}`, u.id); changed(x, x.db.users.all().filter((k) => k.role !== 'pessoa' || k.id === u.id).map((k) => k.id), 'people', 'me', 'mod'); }),
+  verify: write('people', obj({ who: id, on: bool }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who===x.me) ban('Só a administração atribui selos, nunca à própria conta.'); x.db.users.patch(need(x.db.users.get(i.who)).id, { verified: i.on }); audit(x, i.on ? 'Deu o selo' : 'Tirou o selo', i.who); changed(x, [i.who, x.me], 'people', 'me', 'mod'); }),
+  setRole: write('people', obj({ who: id, role: one('pessoa', 'moderador', 'admin') }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who === x.me) ban('Só a administração muda cargos, e não o próprio.'); const u = need(x.db.users.get(i.who)); if (u.role === i.role && u.staffRoles===undefined) return; if (i.role !== 'pessoa' && age(u.birth, x.now) < 18) ban('A equipa é só para maiores de 18 anos.'); if (i.role !== 'pessoa' && (!active(x, u)||u.memorial)) ban('Esta conta não está ativa.'); if(i.role!=='pessoa' && x.staffVerified===true && !x.env.access?.(u.id)?.two) ban('A pessoa deve proteger a conta antes de entrar na equipa.'); x.db.users.patch(u.id, { role: i.role, staffRoles:undefined }); x.env.signOut?.(u.id); /* Quem sai da equipa larga os casos que tinha. */ if (i.role === 'pessoa') for (const r of x.db.reports.by('state', 'aberta')) if (r.on === u.id) x.db.reports.patch(r.id, { on: undefined }); audit(x, i.role === 'pessoa' ? 'Saiu da equipa' : `Passou a ${i.role === 'admin' ? 'administrar' : 'moderar'}`, u.id); changed(x, x.db.users.all().filter((k) => k.role !== 'pessoa' || k.id === u.id).map((k) => k.id), 'people', 'me', 'mod'); }),
 };
 
 /** Apaga a pessoa e tudo o que é só dela. As mensagens que enviou ficam para quem as recebeu, sem autor. */
 export function eraseUser(x: Ctx, who: string) {
+  forgetOpsUser(x, who);
   const d = x.db, drop = <R extends { id: string }>(t: { del(id: string): void }, rows: R[]) => rows.forEach((r) => t.del(r.id));
   for (const p of d.posts.by('author', who)) if (p.author === who) erasePost(x, p.id); else d.posts.patch(p.id, { co: p.co.filter((c) => c !== who) });
   for (const c of d.comments.by('author', who)) d.comments.del(c.id);
   for (const k of ['amigo', 'pedido', 'segue', 'bloqueia', 'silencia', 'restringe', 'proximo', 'favorito', 'aviso'] as const) { drop(d.edges, d.edges.by('from', `${k}:${who}`)); drop(d.edges, d.edges.by('to', `${k}:${who}`)); }
   for (const a of d.albums.by('user', who)) quitAlbum(x, a, who); for (const a of d.albums.all()) if (a.photos.some((p) => p.by === who)) d.albums.patch(a.id, { photos: a.photos.filter((p) => p.by !== who) }); for (const c of d.capsules.by('user', who)) quitCapsule(x, c, who); drop(d.challenges, d.challenges.all().filter((c) => c.by === who));
   drop(d.lists, d.lists.by('user', who)); drop(d.reactions, d.reactions.by('user', who)); drop(d.saves, d.saves.by('user', who)); drop(d.boxes, d.boxes.by('user', who).filter((b) => b.user === who)); drop(d.views, d.views.by('user', who)); drop(d.hides, d.hides.by('user', who));
-  drop(d.stories, d.stories.by('author', who)); drop(d.storyViews, d.storyViews.by('user', who)); drop(d.highlights, d.highlights.by('user', who)); drop(d.notices, d.notices.by('user', who)); drop(d.usage, d.usage.by('user', who)); drop(d.staffNotes, d.staffNotes.by('about', who)); drop(d.guards, [...d.guards.by('child', who), ...d.guards.by('parent', who)]);
+  drop(d.stories, d.stories.by('author', who)); drop(d.storyViews, d.storyViews.by('user', who)); drop(d.highlights, d.highlights.by('user', who)); drop(d.notices, d.notices.by('user', who)); drop(d.usage, d.usage.by('user', who)); drop(d.staffNotes, d.staffNotes.by('about', who)); drop(d.staffInvites,d.staffInvites.by('who',who)); for(const i of d.staffInvites.by('by',who))if(i.state==='pending')d.staffInvites.patch(i.id,{state:'cancelled',answered:x.now}); drop(d.accountReviews,d.accountReviews.by('user',who)); for(const r of d.accountReviews.all())if(r.on===who)d.accountReviews.patch(r.id,{on:undefined,state:r.state==='analise'?'novo':r.state,version:r.version+1}); drop(d.guards, [...d.guards.by('child', who), ...d.guards.by('parent', who)]);
   for (const s of ['membro', 'pedido', 'convidado', 'banido']) for (const m of d.members.by('user', `${s}:${who}`)) {
     d.members.del(m.id);
     // Um grupo nunca fica sem dono: passa a quem tem mais responsabilidade ou, em igualdade, a quem lá está há mais tempo.

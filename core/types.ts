@@ -5,6 +5,8 @@ export type Reaction = (typeof REACTIONS)[number];
 export const AUDIENCES = ['publico', 'amigos', 'proximos', 'eu'] as const;
 export type Audience = (typeof AUDIENCES)[number];
 export type Role = 'pessoa' | 'moderador' | 'admin';
+export interface StaffInviteRow { id:string; who:string; by:string; roles:{id:string;version:number}[]; at:number; until:number; state:'pending'|'accepted'|'declined'|'cancelled'; answered?:number; reason:string }
+export interface StaffRoleRow { id:string; name:string; permissions: import('./staffAccess').Capability[]; at:number; by:string; version:number }
 export type NoticeGroup = 'interacoes' | 'mencoes' | 'amigos' | 'grupos' | 'eventos' | 'diretos' | 'mensagens' | 'sistema';
 
 export type Campo = 'cidade' | 'trabalho' | 'pronomes' | 'ligacoes';
@@ -21,7 +23,7 @@ export interface Settings {
 export interface Note { text: string; at: number; /** Em falta dura 24 horas. */ until?: number; /** Só para amigos próximos. */ close?: boolean }
 export interface UserRow {
   id: string; handle: string; name: string; bio: string; work?: string; city?: string; pronouns?: string; links: { label: string; url: string }[];
-  photo?: string; cover?: string; tone: number; /** Chão de calçada escolhido para a capa. */ floor?: number; verified: boolean; role: Role; at: number; seen: number; birth: string;
+  photo?: string; cover?: string; tone: number; /** Chão de calçada escolhido para a capa. */ floor?: number; verified: boolean; role: Role; staffRoles?: string[]; at: number; seen: number; birth: string;
   /** Dispensou a ajuda dos primeiros dias. */ settled?: boolean; /** A última ausência: desde quando e quando voltou. */ away?: { from: number; back: number };
   /** Versão dos termos que a pessoa aceitou ou de que já foi avisada. */ terms?: { v: string; at: number }; /** O que mudei no meu perfil, do mais antigo para o mais novo. Só eu vejo. */ changes?: { at: number; what: string; was: string }[];
   status: 'ativa' | 'desativada' | 'suspensa'; until?: number; settings: Settings; pinned: string[]; demo?: boolean;
@@ -167,7 +169,7 @@ export interface WishRow { id: string; to: string; from: string; year: number; t
 export interface Birthday { person: Person; /** MM-DD, sem ano. */ date: string; days: number; wished: boolean }
 export interface Wall { open: boolean; today: boolean; wishes: { id: string; person: Person; text: string; at: number; canDelete: boolean }[] }
 
-export interface ReportRow { id: string; by: string; target: string; what: 'publicacao' | 'comentario' | 'pessoa' | 'mensagem' | 'historia' | 'grupo' | 'evento' | 'canal'; /** Quem está a tratar disto. */ on?: string; level?: 1 | 2 | 3; /** Passou para a administração. */ up?: boolean; /** Quem decidiu da primeira vez: a segunda revisão é de outra pessoa. */ again?: string; talk?: { at: number; by: 'equipa' | 'pessoa'; text: string }[]; log?: { at: number; who: string; what: string }[]; owner: string; reason: string; note: string; proof: string; at: number; auto?: boolean; /** Denúncia de quem não tem conta: `by` é «fora». O código guarda-se cifrado; o contacto apaga-se com o tempo. */ outside?: { code: string; name?: string; email?: string }; weight: number; state: 'aberta' | 'fechada'; decision?: string; mod?: string; closed?: number }
+export interface ReportRow { id: string; by: string; target: string; what: 'publicacao' | 'comentario' | 'pessoa' | 'mensagem' | 'historia' | 'grupo' | 'evento' | 'canal' | 'sala'; /** Fase interna, nunca exposta a denunciados. */ phase?: 'triagem' | 'investigacao' | 'informacao' | 'revisao'; /** Prazo operacional. */ due?: number; decisionWhy?: string; /** A decisão que efetivamente alterou o objeto; casos relacionados apontam para ela. */ actionCase?: string; previous?: { status?: PostRow['status'] | UserRow['status']; until?: number; flag?: boolean; reason?: string; frozen?: GroupRow['frozen'] }; appliedUntil?: number; /** Quem está a tratar disto. */ on?: string; level?: 1 | 2 | 3; /** Passou para a administração. */ up?: boolean; /** Quem decidiu da primeira vez: a segunda revisão é de outra pessoa. */ again?: string; talk?: { at: number; by: 'equipa' | 'pessoa'; text: string }[]; log?: { at: number; who: string; what: string }[]; owner: string; reason: string; note: string; proof: string; at: number; auto?: boolean; /** Denúncia de quem não tem conta: `by` é «fora». O código guarda-se cifrado; o contacto apaga-se com o tempo. */ outside?: { code: string; name?: string; email?: string }; weight: number; state: 'aberta' | 'fechada'; decision?: string; mod?: string; closed?: number }
 export interface AppealRow { id: string; user: string; report: string; text: string; at: number; state: 'aberto' | 'aceite' | 'recusado'; mod?: string; answer?: string }
 /** Pedido à moderação: pôr uma conta em memória, ou desfazer um engano. */
 export interface MemorialRow { id: string; kind: 'memoria' | 'engano'; who: string; by: string; note: string; at: number; state: 'aberto' | 'aceite' | 'recusado' | 'cancelado'; mod?: string; answer?: string; closed?: number; /** Carta deixada pela pessoa ao contacto de confiança. */ letter?: { to: string; name: string; text: string } }
@@ -190,7 +192,7 @@ export interface Person {
   friendship: Friendship; following: boolean; followsMe: boolean; close: boolean; mutual?: number; hasStory?: boolean; note?: Note; /** A conta está em memória. */ memorial?: boolean;
 }
 export interface Me extends Person {
-  settings: Settings; role: Role; birth: string; age: number; minor: boolean; guard?: 'falta' | 'pedido' | 'ativa'; /** Já pedi mais tempo e espero resposta. */ asked?: boolean; limit: number; usedToday: number; blockedNow?: string; /** Recados para toda a gente. */ site?: SiteStrip[];
+  settings: Settings; role: Role; staffPermissions?: import('./staffAccess').Capability[]; staffSessionVerified?: boolean; birth: string; age: number; minor: boolean; guard?: 'falta' | 'pedido' | 'ativa'; /** Já pedi mais tempo e espero resposta. */ asked?: boolean; limit: number; usedToday: number; blockedNow?: string; /** Recados para toda a gente. */ site?: SiteStrip[];
   links: { label: string; url: string }[]; hooks: Hook[]; pronouns?: string; cover?: string; place?: UserRow['place']; tags: string[]; ordered: boolean; /** Só numa conta em memória: o que aconteceu ao aviso de engano. */ contest?: { state: MemorialRow['state']; answer?: string };
 }
 export interface Profile extends Person {

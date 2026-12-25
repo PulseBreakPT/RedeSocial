@@ -1,0 +1,14 @@
+import {describe,expect,it} from 'vitest';
+import {call} from './index';
+import {createDb} from './store';
+import {createUser} from './people';
+import {effectiveUpload} from './adminConfig';
+import type {Ctx,Env} from './ctx';
+const env: Env={online:()=>false,emit:()=>{},push:()=>{},dropMedia:()=>{},limits:false,after:()=>{}};
+function world(){const db=createDb(),now=Date.UTC(2026,11,25);for(const h of ['ana','rui','eva','gil'])createUser({db,env,me:'',now},{name:h,handle:h,birth:'1990-01-01',id:h});db.users.patch('ana',{role:'admin'});db.users.patch('eva',{role:'moderador'});const ctx=(me:string):Ctx=>({db,env,me,now});return {db,now,ctx,as:(me:string,op:string,input:unknown={})=>call(ctx(me),op,input)};}
+const values={version:0,normalHours:12,highHours:3,criticalHours:1,uploadMB:2,reason:'Configuração de segurança revista'};
+const post={text:'Olá Largo #teste',audience:'publico',media:[]};
+describe('Configuração e recomendações administrativas',()=>{
+ it('aplica limites reais sem superar a infraestrutura e protege versões',async()=>{const w=world();await expect(w.as('eva','saveAdminConfig',values)).rejects.toMatchObject({code:'proibido'});await w.as('ana','saveAdminConfig',values);expect(effectiveUpload(w.ctx('rui'),1048576)).toBe(1048576);expect(effectiveUpload(w.ctx('rui'),10*1048576)).toBe(2*1048576);await expect(w.as('ana','saveAdminConfig',values)).rejects.toMatchObject({code:'conflito'});const {id}=await w.as('rui','publish',post) as {id:string};await w.as('gil','report',{what:'publicacao',target:id,reason:'spam',note:'Repetição'});expect(w.db.reports.all()[0]?.due).toBe(w.now+12*3600000);await w.as('ana','restoreAdminConfig',{version:1,reason:'Repor configuração anterior'});expect(w.db.adminConfig.size).toBe(2);});
+ it('recomendação temporária exige denúncia decidida relacionada e não apaga conteúdo',async()=>{const w=world(),{id}=await w.as('rui','publish',post) as {id:string};await w.as('gil','report',{what:'publicacao',target:id,reason:'spam',note:'Repetição'});const r=w.db.reports.all()[0]!;const measure={tag:'teste',caseId:r.id,days:2,why:'Atividade abusiva confirmada na investigação'};await expect(w.as('ana','setAdminTrend',measure)).rejects.toMatchObject({code:'proibido'});await w.as('ana','decide',{id:r.id,do:'avisar',why:'Spam confirmado'});await expect(w.as('eva','setAdminTrend',measure)).rejects.toMatchObject({code:'proibido'});const m=await w.as('ana','setAdminTrend',measure) as {id:string};expect(await w.as('gil','getTrends')).toEqual([]);expect((await w.as('gil','getPost',{id}) as {text:string}).text).toBe(post.text);await w.as('ana','restoreAdminTrend',{id:m.id,why:'Medida revista'});expect(await w.as('gil','getTrends')).toMatchObject([{tag:'teste'}]);});
+});

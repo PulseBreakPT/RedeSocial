@@ -20,6 +20,8 @@ import type { Config } from './config';
 import * as ext from './services';
 import { disk, postgres, sqlite, type Change } from './storage';
 import { forecaster } from '../core/weather';
+import { effectiveUpload } from '../core/adminConfig';
+import { backupConfig, encryptedBackups } from './backup';
 
 const STATUS = { invalido: 400, entrar: 401, proibido: 403, nada: 404, limite: 429, conflito: 409 } as const;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.ico': 'image/x-icon' };
@@ -36,7 +38,9 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   // ---------- pessoas ligadas ----------
   const live = new Map<string, Set<WebSocket>>(), bySession = new Map<string, Set<WebSocket>>(), gone = new Map<string, NodeJS.Timeout>();
   const deliver = services.deliver ?? ext.deliverer(cfg), push = ext.pusher(cfg, vault), ai = services.ai ?? ext.brain(cfg), mailed = new Map<string, number>();
+  const backup = backupConfig(cfg.backupDir,cfg.backupKey,[cfg.web,cfg.media]);
   const env: Env = {
+    ...(backup && { backups: encryptedBackups(db,vault,backup) }),
     online: (u) => live.has(u), limits: cfg.limits, preview: services.preview ?? ext.preview,
     // O servidor pede por toda a gente: quem dá o tempo não chega a ver o endereço de ninguém.
     weather: services.weather ?? forecaster({ agent: `${cfg.site.replace(/[^\x20-\x7e]/g, '')}/1.0 (+${cfg.url})` }), ...(ai && { ai }), after: (ms, fn) => { setTimeout(() => { fn(); void settle(); }, ms).unref(); },
@@ -59,7 +63,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const cookies = (q: IncomingMessage) => Object.fromEntries((q.headers.cookie ?? '').split(';').map((c) => { const i = c.indexOf('='); return [c.slice(0, i).trim(), c.slice(i + 1).trim()]; })), tokens = (q: IncomingMessage) => (cookies(q)[NAME] ?? '').split('.').filter((t) => /^[\w-]{20,60}$/.test(t)).slice(0, 6);
   const ipOf = (q: IncomingMessage) => (cfg.trustProxy ? String(q.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim() : '') || q.socket.remoteAddress || '';
   const cookie = (r: ServerResponse, value: string) => r.appendHeader('set-cookie', `${value}; Path=/; HttpOnly${secure ? '; Secure' : ''}`), same = (q: IncomingMessage) => { const o = q.headers.origin; return !!o && origins.has(o); };
-  const authEnv = (q: IncomingMessage, r: ServerResponse): AuthEnv => ({ x: ctx(), vault, methods, tokens: tokens(q), set: (t) => cookie(r, `${NAME}=${t.join('.')}; Max-Age=${t.length ? 90 * 86400 : 0}; SameSite=Lax`), ua: q.headers['user-agent'] ?? '', ip: ipOf(q), origin: cfg.url, site: cfg.site, ...(cfg.admin && { admin: cfg.admin }), hash: ext.hash, verify: ext.verify, deliver, hit, closed: (l) => l.forEach((s) => bySession.get(s)?.forEach((w) => w.close(4001))), passkeys: () => import('../core/passkeys') });
+  const authEnv = (q: IncomingMessage, r: ServerResponse): AuthEnv => ({ x: ctx(), vault, methods: {...methods,maxUpload:effectiveUpload(ctx(),cfg.maxUpload)}, tokens: tokens(q), set: (t) => cookie(r, `${NAME}=${t.join('.')}; Max-Age=${t.length ? 90 * 86400 : 0}; SameSite=Lax`), ua: q.headers['user-agent'] ?? '', ip: ipOf(q), origin: cfg.url, site: cfg.site, ...(cfg.admin && { admin: cfg.admin }), allowFirstAdmin:cfg.allowFirstAdmin, hash: ext.hash, verify: ext.verify, deliver, hit, closed: (l) => l.forEach((s) => bySession.get(s)?.forEach((w) => w.close(4001))), passkeys: () => import('../core/passkeys') });
   const body = async (q: IncomingMessage, max = 512 * 1024) => { const all: Buffer[] = []; let n = 0; for await (const b of q) { n += (b as Buffer).length; if (n > max) throw new Fault('Isso é grande demais para enviar.'); all.push(b as Buffer); } return Buffer.concat(all).toString('utf8'); };
   const json = (r: ServerResponse, status: number, v: unknown) => { r.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); r.end(JSON.stringify(v ?? null)); };
   const go = (r: ServerResponse, to: string) => { r.writeHead(303, { location: to, 'cache-control': 'no-store' }); r.end(); };
@@ -70,14 +74,14 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     const auth = path.match(/^\/api\/auth\/(\w+)$/), rpc = path.match(/^\/api\/rpc\/(\w+)$/);
     if (auth) { const v = await authCall(authEnv(q, r), auth[1]!, JSON.parse(await body(q) || 'null')); await settle(); return json(r, 200, v); }
     const s = await sessionOf(vault, tokens(q)[0], Date.now()); if (!s) throw new Fault('Entra na tua conta para continuares.', 'entrar');
-    if (rpc) { const v = await call(ctx(s.user), rpc[1]!, JSON.parse(await body(q) || 'null') ?? undefined); await settle(); return json(r, 200, v); }
-    if (path === '/api/media') return upload(q, r, url, s.user); throw new Fault('Alguma coisa não bateu certo. Atualiza a página.', 'nada');
+    if (rpc) { const v = await call({...ctx(s.user),staffVerified:!!s.staffProof && accessOf(vault,s.user).two}, rpc[1]!, JSON.parse(await body(q) || 'null') ?? undefined); await settle(); return json(r, 200, v); }
+    if (path === '/api/media') return upload(q, r, url, s.user, !!s.staffProof && accessOf(vault,s.user).two); throw new Fault('Alguma coisa não bateu certo. Atualiza a página.', 'nada');
   }
-  async function upload(q: IncomingMessage, r: ServerResponse, url: URL, me: string) {
-    halt(ctx(me), 'ficheiros'); hit(`ficheiro:${me}`, 60, 10 * MIN); if (Number(q.headers['content-length'] ?? 0) > cfg.maxUpload) throw new Fault(`O ficheiro passa os ${Math.round(cfg.maxUpload / 1048576)} MB.`); if (db.media.by('owner', me).reduce((t, m) => t + m.size, 0) > cfg.quota) throw new Fault('Já não tens espaço na conta. Apaga publicações com vídeo para continuares.', 'limite');
+  async function upload(q: IncomingMessage, r: ServerResponse, url: URL, me: string, staffVerified:boolean) {
+    const cap=effectiveUpload(ctx(me),cfg.maxUpload); halt({...ctx(me),staffVerified}, 'ficheiros'); hit(`ficheiro:${me}`, 60, 10 * MIN); if (Number(q.headers['content-length'] ?? 0) > cap) throw new Fault(`O ficheiro passa os ${Math.round(cap / 1048576)} MB.`); if (db.media.by('owner', me).reduce((t, m) => t + m.size, 0) > cfg.quota) throw new Fault('Já não tens espaço na conta. Apaga publicações com vídeo para continuares.', 'limite');
     // Lê os primeiros bytes para saber o que é, e só depois guarda.
     const it = q[Symbol.asyncIterator](), head: Buffer[] = []; let n = 0; while (n < 1_000_000) { const { value, done } = await it.next(); if (done) break; head.push(value as Buffer); n += (value as Buffer).length; } const first = Buffer.concat(head), num = (k: string, max: number) => { const v = Number(url.searchParams.get(k)); return v > 0 && v <= max ? v : undefined; }; if (!first.length) throw new Fault('O ficheiro está vazio.');
-    const id = newId('md'), t = sniff(first, q.headers['content-type'] ?? ''), asFile = url.searchParams.get('ficheiro') === '1', size = await files.put(id, Readable.from((async function* () { yield first; for (;;) { const { value, done } = await it.next(); if (done) return; yield value as Buffer; } })()), cfg.maxUpload).catch((e: Error) => { throw e.message === 'grande' ? new Fault(`O ficheiro passa os ${Math.round(cfg.maxUpload / 1048576)} MB.`) : e; });
+    const id = newId('md'), t = sniff(first, q.headers['content-type'] ?? ''), asFile = url.searchParams.get('ficheiro') === '1', size = await files.put(id, Readable.from((async function* () { yield first; for (;;) { const { value, done } = await it.next(); if (done) return; yield value as Buffer; } })()), cap).catch((e: Error) => { throw e.message === 'grande' ? new Fault(`O ficheiro passa os ${Math.round(cap / 1048576)} MB.`) : e; });
     const w = num('w', 20000), h = num('h', 20000), dur = num('dur', 36000), row = db.media.put({ id, owner: me, kind: asFile ? 'ficheiro' : t.kind, mime: t.mime, name: (url.searchParams.get('name') ?? 'ficheiro').replace(/[\\/\0-\x1f"]/g, '_').slice(0, 120), size, at: Date.now(), ...(w && { w }), ...(h && { h }), ...(dur && { dur }), ...((url.searchParams.get('ai') === '1' || madeByAi(first)) && { ai: true }) }); await settle(); json(r, 200, row);
   }
   async function media(q: IncomingMessage, r: ServerResponse, id: string) {

@@ -6,6 +6,7 @@ import type * as T from './types';
 import type { Lost, Weather } from './weather';
 
 export interface Env {
+  backups?: import('./backup').BackupPort;
   /** Quem está ligado agora. */
   online(user: string): boolean;
   /** Entrega um acontecimento a estas pessoas, em todos os dispositivos. */
@@ -32,7 +33,7 @@ export interface Env {
   status?(): Machine;
 }
 export interface Machine { kind: 'servidor' | 'demonstração'; since: number; store: string; memory?: number; sockets?: number; queue?: number; /** Os últimos sessenta minutos, do mais antigo para o mais novo. */ minutes?: { n: number; bad: number; ms: number }[]; services: [string, boolean][] }
-export interface Ctx { db: Db; env: Env; me: string; now: number }
+export interface Ctx { db: Db; env: Env; me: string; now: number; staffVerified?: boolean; staffScope?: string }
 export interface Op<I = unknown, O = unknown> { topic: T.Topic; check: Check<I>; run: (x: Ctx, i: I) => O; free?: boolean; write?: boolean }
 /** Leitura. */
 export const read = <I, O>(topic: T.Topic, check: Check<I>, run: (x: Ctx, i: I) => O): Op<I, O> => ({ topic, check, run });
@@ -62,7 +63,7 @@ export const friends = (x: Ctx, a: string, b: string) => has(x, 'amigo', a, b);
 export const friendIds = (x: Ctx, u: string) => x.db.edges.by('from', `amigo:${u}`).map((e) => e.to);
 export const blocked = (x: Ctx, a: string, b: string) => has(x, 'bloqueia', a, b) || has(x, 'bloqueia', b, a);
 export const muted = (x: Ctx, who: string) => has(x, 'silencia', x.me, who);
-export const isStaff = (x: Ctx) => ['moderador', 'admin'].includes(x.db.users.get(x.me)?.role ?? '');
+export const isStaff = (x: Ctx) => { const u=x.db.users.get(x.me); return !!u && active(x,u) && !u.memorial && x.staffVerified!==false && ['moderador','admin'].includes(u.role) && x.staffScope===x.me; };
 
 export const age = (birth: string, now: number) => {
   const b = new Date(birth), n = new Date(now);

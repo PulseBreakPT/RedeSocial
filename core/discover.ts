@@ -1,4 +1,5 @@
 // Pesquisa, tendências e ajudas de escrita. Com uma chave de IA no servidor as respostas são geradas; sem ela, são tiradas do próprio texto.
+import { trendPaused } from './adminTrends';
 import { active, blocked, canSeeGroup, filtered, friendIds, friends, has, memberOf, need, person, read, seesPost, shows, write, limit, minor, tooSoon, type Ctx } from './ctx';
 import { seat } from './chats';
 import { endOf, seesEvent } from './events';
@@ -26,7 +27,7 @@ export function trending(x: Ctx) {
   const now = new Map<string, Set<string>>(), before = new Map<string, number>(), posts = new Map<string, number>();
   for (const p of publicPosts(x)) for (const h of new Set([...hashtags(p.text)])) { if (p.at > x.now - 72 * HOUR) { if (!now.has(h)) now.set(h, new Set()); now.get(h)!.add(p.author); } else before.set(h, (before.get(h) ?? 0) + 1); posts.set(h, (posts.get(h) ?? 0) + 1); }
   // Conta pessoas e não publicações: uma conta sozinha não faz uma tendência.
-  return [...now].filter(([tag]) => !x.db.marks.has(`${x.me}:semTendencia:${tag}`)).map(([tag, who]) => ({ tag, posts: posts.get(tag)!, people: who.size, heat: who.size / Math.sqrt((before.get(tag) ?? 0) + 1) })).sort((a, b) => b.heat - a.heat || b.posts - a.posts).slice(0, 12);
+  return [...now].filter(([tag]) => !trendPaused(x,tag) && !x.db.marks.has(`${x.me}:semTendencia:${tag}`)).map(([tag, who]) => ({ tag, posts: posts.get(tag)!, people: who.size, heat: who.size / Math.sqrt((before.get(tag) ?? 0) + 1) })).sort((a, b) => b.heat - a.heat || b.posts - a.posts).slice(0, 12);
 }
 /** Palavras que dizem quase o mesmo, para uma pesquisa perceber a intenção. */
 const ALIKE = ['comer jantar almoco almocar petisco restaurante comida', 'cafe pastelaria lanche', 'passeio passear caminhada caminhar trilho', 'praia mar areia surf', 'festa arraial romaria convivio', 'musica concerto canto banda fado', 'bola futebol jogo', 'carro boleia viagem', 'casa quarto apartamento', 'cao gato animal animais', 'ajuda ajudar preciso procuro', 'livro leitura ler', 'filme cinema serie', 'crianca filho filha escola', 'receita cozinhar bolo'].map((l) => l.split(' '));
