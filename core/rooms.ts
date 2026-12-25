@@ -37,7 +37,7 @@ export const rooms = {
   getReplays: read('rooms', none, (x) => x.db.rooms.all().filter((r) => r.ended && r.record && canEnter(x, r)).sort((a, b) => b.at - a.at).slice(0, 40).map((r) => roomView(x, r))),
   getRoom: read('rooms', obj({ id }), (x, i) => { const r = need(x.db.rooms.get(i.id), 'Este direto já não existe.'); if (!canEnter(x, r)) ban('Este direto não está disponível para ti.'); return roomView(x, r); }),
   startRoom: write('rooms', obj({ kind: one('chamada', 'sala', 'direto', 'voz'), chat: opt(id), group: opt(id), title: opt(text(80)), video: bool, audience: opt(one('publico', 'amigos', 'grupo')), peer: id }), (x, i): T.Room => {
-    limit(x, 'sala', 20, 36e5); const c = i.chat ? need(x.db.chats.get(i.chat)) : undefined; if ((i.kind === 'chamada' || i.kind === 'voz') && (!c || !seat(x, c))) ban('Escolhe a conversa a quem queres ligar.'); if (i.group && !memberOf(x, i.group)) ban('Só membros abrem salas no grupo.');
+    limit(x, 'sala', 20, 36e5); const c = i.chat ? need(x.db.chats.get(i.chat)) : undefined; if ((i.kind === 'chamada' || i.kind === 'voz') && (!c || !seat(x, c))) ban('Escolhe a conversa a quem queres ligar.'); if (i.group && !memberOf(x, i.group)) ban('Só quem é da comunidade abre salas aqui.');
     if (c?.kind === 'privada') { const o = chatIds(x, c).find((u) => u !== x.me); if (!o || blocked(x, x.me, o) || x.db.chatMembers.get(`${c.id}:${o}`)?.state === 'pedido') ban('Só dá para ligar depois de a pessoa aceitar a conversa.'); }
     // Se já há chamada nesta conversa, entra nessa em vez de abrir outra ao lado.
     const now = c && x.db.rooms.by('chat', c.id)[0]; if (now) return rooms.joinRoom.run(x, { id: now.id, peer: i.peer });

@@ -3,7 +3,7 @@ import type { Live, MediaRow } from '../../core/index';
 import type { Backend } from './backend';
 
 type Body = { error?: string; code?: Fault['code'] };
-const fail = (b: Body, status: number) => new Fault(b.error ?? (status === 0 ? 'Sem ligação à internet.' : 'Algo correu mal. Tenta outra vez.'), b.code ?? 'invalido');
+const fail = (b: Body, status: number) => new Fault(b.error ?? (status === 0 ? 'Estás sem internet.' : 'Algo correu mal, desculpa. Tenta outra vez.'), b.code ?? 'invalido');
 async function post(path: string, body: unknown): Promise<unknown> {
   const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? null) }).catch(() => { throw Object.assign(fail({}, 0), { offline: true }); });
   const j = await r.json().catch(() => ({})) as Body; if (!r.ok) throw fail(j, r.status); return j;

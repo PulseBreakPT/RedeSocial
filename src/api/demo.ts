@@ -47,7 +47,7 @@ export async function demo(): Promise<Backend> {
   const loop = () => { setInterval(() => tick(ctx('sistema')), 15_000); return new Promise(() => {}); }; if (!testing) { if (navigator.locks) void navigator.locks.request('largo:tempo', loop); else void loop(); }
 
   const enter = (): AuthEnv => ({
-    x: ctx(), vault, tokens, set(t) { tokens = t; keep.set(TOKENS, t.join('.')); }, ua: navigator.userAgent, ip: 'este dispositivo', origin: location.origin, site: 'Largo',
+    x: ctx(), vault, tokens, set(t) { tokens = t; keep.set(TOKENS, t.join('.')); }, ua: navigator.userAgent, ip: 'este aparelho', origin: location.origin, site: 'Largo',
     methods: { server: false, email: true, sms: true, google: false, apple: false, passkeys: 'PublicKeyCredential' in window, ai: false, ice: [{ urls: 'stun:stun.l.google.com:19302' }], maxUpload: MAX },
     hash: async (p) => { const s = crypto.getRandomValues(new Uint8Array(16)); return `${b64(s)}$${await derive(p, s)}`; }, verify: async (p, h) => { const [s = '', k] = h.split('$'); return await derive(p, un(s)) === k; },
     // Aqui não sai email nenhum: mostra-se o que a mensagem diria.
@@ -59,7 +59,7 @@ export async function demo(): Promise<Backend> {
     async rpc(name, input) { await pause(); const x = ctx(), out = await call(x, name, input); react(x, me, name, (input ?? {}) as Record<string, unknown>, out, keep); return structuredClone(out); },
     async auth(name, input) { await pause(); const a = enter(), out = await authCall(a, name, input), now = await mine(); if (now !== me) { me = now; if (name === 'register') welcome(ctx(), me); } await flush(); return out; },
     async upload(file, info) {
-      if (!me) throw new Fault('Entra na tua conta para continuar.', 'entrar'); if (file.size > MAX) throw new Fault('Na demonstração os ficheiros vão até 60 MB.');
+      if (!me) throw new Fault('Entra na tua conta para continuares.', 'entrar'); if (file.size > MAX) throw new Fault('Na demonstração os ficheiros vão até 60 MB.');
       const head = new Uint8Array(await file.slice(0, 4_000_000).arrayBuffer()), t = sniff(head, file.type), id = newId('md'); if (store) await store.write('ficheiros', [[id, file]]).catch(() => { throw new Fault('O navegador não tem espaço para este ficheiro.'); }); else memory.set(id, file);
       const row: MediaRow = { id, owner: me, kind: info.asFile ? 'ficheiro' : t.kind, mime: t.mime, name: (info.name ?? 'ficheiro').slice(0, 120), size: file.size, at: Date.now(), ...(info.w && { w: info.w }), ...(info.h && { h: info.h }), ...(info.dur && { dur: info.dur }), ...((info.ai || madeByAi(head)) && { ai: true }) }; db.media.put(row); info.onProgress?.(1); return row;
     },

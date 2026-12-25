@@ -43,7 +43,7 @@ const loadLocked = () => import('../features/Legacy');
 function useOnDemand<T extends object>(load: () => Promise<T>, wanted: boolean) {
   const [module, setModule] = useState<T>();
   useEffect(() => {
-    if (wanted && !module) load().then(setModule, () => toast('Sem ligação. Tenta outra vez daqui a pouco.'));
+    if (wanted && !module) load().then(setModule, () => toast('Estás sem rede. Tenta outra vez daqui a pouco.'));
   }, [wanted, module, load]);
   return wanted ? module : undefined;
 }

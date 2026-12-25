@@ -35,11 +35,11 @@ function Plan({ start, onClose }: { start: PlanStart; onClose: () => void }) {
   const choose = (k: string) => { const hour = WHAT.find((w) => w[0] === k)![2]; setWhat(k); setHour(hour); if (day === '0' && at(0, hour) < Date.now() + 18e5) setDay('1'); };
   const people = () => pickPeople({ title: t('Quem convidas?'), yes: t('Escolher'), min: 1, value: guests.map((p) => p.id), onDone: (_, l) => setGuests(l) });
   const go = async (e: FormEvent) => {
-    e.preventDefault(); setError(''); if (title.length < 3) return setError(t('Escreve o que queres combinar.')); if (many && days.length < 2) return setError(t('Escolhe pelo menos dois dias.')); if (!(when > Date.now())) return setError(t('Essa hora já passou. Escolhe outra.')); if (who === 'convidados' && !guests.length) return people(); setBusy(true);
+    e.preventDefault(); setError(''); if (title.length < 3) return setError(t('Escreve o que queres combinar.')); if (many && days.length < 2) return setError(t('Escolhe pelo menos dois dias.')); if (!(when > Date.now())) return setError(t('Essa hora já lá vai. Escolhe outra.')); if (who === 'convidados' && !guests.length) return people(); setBusy(true);
     try {
       const ev = await rpc('saveEvent', { name: usual ? t(title) : title, about: '', at: when, place: place.trim(), audience: who, tone: 0, ...(many && { days }), ...(!many && every && { every }), ...(Number(seats) > 0 && { seats: Number(seats) }), ...(bring.length && { bring }) });
       if (who === 'convidados') { await rpc('inviteToEvent', { id: ev.id, who: guests.map((p) => p.id) }); toast(t('Convites enviados.'), { to: `/eventos/${ev.id}` }); }
-      else { const post = await rpc('publish', { text: many ? t('Que dia vos dá mais jeito?') : t('Quem alinha?'), audience: who, media: [], event: ev.id }); void rpc('getPost', { id: post.id }).then(addToFeed, () => touch('posts')); toast(t('Combinado. Avisamos-te quando alguém alinhar.'), { to: `/eventos/${ev.id}` }); }
+      else { const post = await rpc('publish', { text: many ? t('Que dia vos dá mais jeito?') : t('Quem alinha?'), audience: who, media: [], event: ev.id }); void rpc('getPost', { id: post.id }).then(addToFeed, () => touch('posts')); toast(t('Combinado. Avisamos-te assim que alguém alinhar.'), { to: `/eventos/${ev.id}` }); }
       touch('events'); onClose();
     } catch (k) { setError((k as Error).message); setBusy(false); }
   };

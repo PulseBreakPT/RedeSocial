@@ -81,7 +81,7 @@ export function FileRow({ m }: { m: MediaUse }) { const src = useMediaUrl(m.id);
 
 export type Shown = Post['media'][number];
 /** Abre as fotografias em grande, a partir da que se tocou. O visualizador só se descarrega aqui. */
-export const openPhotos = (media: Shown[], start = 0, of?: Post) => { void import('./Lightbox').then(({ Lightbox }) => show((close) => <Lightbox media={media} start={start} of={of} onClose={close} />), () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.'))); };
+export const openPhotos = (media: Shown[], start = 0, of?: Post) => { void import('./Lightbox').then(({ Lightbox }) => show((close) => <Lightbox media={media} start={start} of={of} onClose={close} />), () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'))); };
 /** Grelha de fotografias e vídeos; o resto vem por baixo. */
 export function Gallery({ media, of, auto, sound, onSmall }: { media: Shown[]; of?: Post; auto?: boolean | undefined; sound?: MediaUse | undefined; onSmall?: (at: number, face?: string) => void }) {
   const setOpen = (i: number) => openPhotos(looks, i, of), looks = media.filter((m) => m.kind === 'foto' || m.kind === 'video'), rest = media.filter((m) => m.kind === 'audio' || m.kind === 'ficheiro'), shown = looks.slice(0, 4), one = looks[0];

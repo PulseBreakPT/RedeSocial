@@ -28,7 +28,7 @@ export function Tray({ onPick, onEmoji, onClose }: { onPick: (k: StickerKind) =>
       {!f && used.length > 0 && <div className="h-emojis" role="group" aria-label={t('Usados há pouco')}>{used.map((e) => <button key={e} type="button" aria-label={e} onClick={() => take(e)}>{e}</button>)}</div>}
       <div className="h-gaveta">{kinds.map(([k, name, icon]) => <div key={k}><Mini kind={k} icon={icon} /><button type="button" onClick={() => onPick(k)}>{t(name)}</button></div>)}</div>
       <div className="h-emojis" role="group" aria-label={t('Emojis')}>{faces.map(([e]) => <button key={e} type="button" aria-label={e} onClick={() => take(e)}>{e}</button>)}</div>
-      {!kinds.length && !faces.length && <p className="h-nada"><Icon as={Smile} size={26} />{t('Nada com esse nome.')}</p>}
+      {!kinds.length && !faces.length && <p className="h-nada"><Icon as={Smile} size={26} />{t('Não encontrámos nada com esse nome.')}</p>}
     </div>
   </Sheet>;
 }

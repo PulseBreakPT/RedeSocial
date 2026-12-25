@@ -31,7 +31,7 @@ const two = (n: number) => String(n).padStart(2, '0');
 function Count({ k, live }: { k: Shown; live: Live | undefined }) {
   const now = useNow(true), left = Math.max(0, Math.floor(((k.at ?? 0) - now) / 1000)), d = Math.floor(left / 86400), h = Math.floor((left % 86400) / 3600), m = Math.floor((left % 3600) / 60), cells: [number, string][] = d ? [[d, t('dias')], [h, t('horas')], [m, t('min')]] : [[h, t('horas')], [m, t('min')], [left % 60, t('seg')]];
   const go = useAnswer(k, live), [on, setOn] = useState(k.mine === 'sim'), flip = () => { setOn(!on); go(on ? 'nao' : 'sim', () => setOn(on)); };
-  return <><strong className="h-titulo">{k.text || t('Falta pouco')}</strong>{left ? <span className="h-conta">{cells.map(([v, label]) => <span key={label}><b>{two(v)}</b>{label}</span>)}</span> : <strong className="h-agora">{t('É agora!')}</strong>}
+  return <><strong className="h-titulo">{k.text || t('Estás quase em casa')}</strong>{left ? <span className="h-conta">{cells.map(([v, label]) => <span key={label}><b>{two(v)}</b>{label}</span>)}</span> : <strong className="h-agora">{t('É agora!')}</strong>}
     {live && !live.mine && left > 0 && <button type="button" className="h-acao" aria-pressed={on} onClick={flip}><Icon as={on ? BellRing : AlarmClock} size={16} />{on ? t('Vamos avisar-te') : t('Lembrar-me')}</button>}{live?.mine && !!k.tally?.n && <small>{plural(k.tally.n, 'pessoa quer ser lembrada', 'pessoas querem ser lembradas')}</small>}</>;
 }
 function Poll({ k, live }: { k: Shown; live: Live | undefined }) {

@@ -18,7 +18,7 @@ if (import.meta.env.DEV) void import('virtual:stylex:runtime' as string);
 applyPrefs(); watchPrefs(); startPwa(); shine();
 addEventListener('visibilitychange', shine);
 const root = createRoot(document.getElementById('root')!);
-await connect().then(restore).catch((e: unknown) => { root.render(<Splash {...(!renew(e) && { error: 'A página não abriu. O que escreveste e guardaste não se perdeu.', retry: () => location.reload() })} />); throw e; });
+await connect().then(restore).catch((e: unknown) => { root.render(<Splash {...(!renew(e) && { error: 'A página não abriu, desculpa. O que escreveste e guardaste não se perdeu.', retry: () => location.reload() })} />); throw e; });
 
 const router = createBrowserRouter([
   ...[entryRoute, ...openRoutes].map((r) => ({ ...r, HydrateFallback: Splash, ErrorBoundary: Crash }) as RouteObject),

@@ -31,7 +31,7 @@ function Crop({ img, onDone, onClose }: { img: HTMLImageElement; onDone: (file: 
   const save = () => {
     setBusy(true); const cv = document.createElement('canvas'), side = SIDE / (fit * at.z); cv.width = cv.height = Math.min(OUT, Math.max(160, Math.round(side))); const g = cv.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.width);
     g.drawImage(img, w / 2 - side / 2 - at.x / (fit * at.z), h / 2 - side / 2 - at.y / (fit * at.z), side, side, 0, 0, cv.width, cv.width);
-    cv.toBlob((blob) => { setBusy(false); if (!blob) return toast(t('Não deu para recortar. Tenta outra vez.')); onDone(new File([blob], 'perfil.jpg', { type: 'image/jpeg' })); }, 'image/jpeg', 0.92);
+    cv.toBlob((blob) => { setBusy(false); if (!blob) return toast(t('Não deu para recortar, desculpa. Tenta outra vez.')); onDone(new File([blob], 'perfil.jpg', { type: 'image/jpeg' })); }, 'image/jpeg', 0.92);
   };
   return <Dialog title={t('Enquadrar')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button variant="primary" disabled={busy} onClick={save}>{t('Usar esta')}</Button></>}>
     <Stack gap={16}>

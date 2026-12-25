@@ -44,7 +44,7 @@ function Mine({ me, onClose }: { me: Person; onClose: () => void }) {
 }
 function Theirs({ who, onClose }: { who: Person; onClose: () => void }) {
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), name = firstName(who.name);
-  const send = async (text: string) => { if (!text.trim() || busy) return; setBusy(true); try { const chat = await rpc('openChat', { who: who.id }); await rpc('sendMessage', { chat: chat.id, text: text.trim(), note: true }); toast(t('Resposta enviada a {name}.', { name }), { to: `/mensagens/${chat.id}` }); onClose(); } catch (e) { toast((e as Error).message); setBusy(false); } };
+  const send = async (text: string) => { if (!text.trim() || busy) return; setBusy(true); try { const chat = await rpc('openChat', { who: who.id }); await rpc('sendMessage', { chat: chat.id, text: text.trim(), note: true }); toast(t('A resposta já seguiu para {name}.', { name }), { to: `/mensagens/${chat.id}` }); onClose(); } catch (e) { toast((e as Error).message); setBusy(false); } };
   return <Dialog title={t('Nota de {name}', { name })} onClose={onClose}>
     <div {...stylex.props(s.stage)}><NoteFace who={who} size={96} big /><strong {...stylex.props(s.name)}>{who.name}</strong>{who.note && <span>{ago(who.note.at)}{who.note.close && ` · ${t('só para amigos próximos')}`}</span>}</div>
     <Line gap={4}><span role="group" aria-label={t('Responder com um toque')} {...stylex.props(s.quick)}>{QUICK.map((x) => <button key={x} type="button" aria-label={t('Responder {x}', { x })} disabled={busy} onClick={() => void send(x)} {...stylex.props(s.emoji)}>{x}</button>)}</span></Line>

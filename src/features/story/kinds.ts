@@ -5,7 +5,7 @@ import type { Sky } from '../../../core/weather';
 
 /** Nome, ícone e outras palavras por que se procura. */
 export const KINDS: [StickerKind, string, LucideIcon, string][] = [
-  ['junta', 'Junta o teu', CirclePlus, 'corrente add yours desafio'], ['local', 'Local', MapPin, 'sitio cidade onde'], ['mencao', 'Mencionar', AtSign, 'pessoa amigo arroba'], ['sondagem', 'Sondagem', BarChart3, 'votar poll'], ['quiz', 'Quiz', CircleHelp, 'certa adivinha jogo'], ['pergunta', 'Perguntas', MessageCircleQuestion, 'caixa responder'],
+  ['junta', 'Junta o teu', CirclePlus, 'corrente add yours desafio'], ['local', 'Local', MapPin, 'sitio cidade onde'], ['mencao', 'Mencionar', AtSign, 'pessoa amigo arroba'], ['sondagem', 'Sondagem', BarChart3, 'votar poll'], ['quiz', 'Adivinha', CircleHelp, 'certa adivinha jogo'], ['pergunta', 'Perguntas', MessageCircleQuestion, 'caixa responder'],
   ['escala', 'Escala', SlidersHorizontal, 'emoji arrastar slider'], ['contagem', 'Contagem', AlarmClock, 'data relogio falta'], ['musica', 'Música', Music, 'som cancao'], ['gif', 'GIF', Clapperboard, 'frase animada'], ['foto', 'Fotografia', ImagePlus, 'imagem recorte'], ['hora', 'Hora', Clock3, 'relogio data dia'], ['tempo', 'Tempo', CloudSun, 'temperatura graus chuva meteorologia'], ['link', 'Ligação', Link2, 'site endereco link'], ['tema', 'Tema', Hash, 'etiqueta hashtag'],
 ];
 /** Guarda no dispositivo pequenas escolhas: a última letra, a última caneta, a última câmara. */

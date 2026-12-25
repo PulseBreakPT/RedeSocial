@@ -30,7 +30,7 @@ const s = stylex.create({
   sky: { color: 'var(--ceu, currentColor)' }, temp: { color: c.ink, fontWeight: 700 }, where: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, maxWidth: { default: '18ch', [bp.phone]: '28ch' } }, wait: { minWidth: 86, minHeight: '1.5em' },
   line: { display: 'flex', alignItems: 'center', gap: 8, color: c.muted }, lineTemp: { color: c.ink },
 });
-const more = () => void import('./WeatherMore').then((m) => m.openWeather(), () => toast(t('Não foi possível abrir. Verifica a ligação e tenta outra vez.')));
+const more = () => void import('./WeatherMore').then((m) => m.openWeather(), () => toast(t('Não deu para abrir. Vê se tens rede e tenta outra vez.')));
 
 /** Ao lado da data: o que faz lá fora. Quem ainda não disse de onde é pode dizê-lo aqui. */
 export function WeatherNow() {

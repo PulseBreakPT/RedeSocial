@@ -85,7 +85,7 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
   const real = async (m: MediaUse): Promise<MediaUse> => { const job = jobs.current.get(m.id); if (!job) return m; const { id, kind } = await job, { alt, filter, from, to: end, captions, tags } = m; return { id, kind, ...(alt && { alt }), ...(filter && { filter }), ...(from && { from }), ...(end && { to: end }), ...(captions && { captions }), ...(tags && { tags }) }; };
   const local = (file: File, w: number, h: number, dur?: number): MediaUse => ({ id: upload(file), kind: file.type.startsWith('video/') ? 'video' : 'foto', name: file.name, size: file.size, w, h, ...(dur && { dur }) });
   const take = (s: Shot) => { const m = local(s.file, s.w, s.h, s.dur); set({ media: { ...m, ...(s.filter && { filter: s.filter }) }, frame: s.frame ?? firstFrame(m), back: undefined }); if (s.inset) insert({ kind: 'foto', text: '', media: local(s.inset.file, s.inset.w, s.inset.h), x: 0.77, y: 0.27, size: 0.62, skin: 0 }); setStage('tela'); void shades(s).then((back) => { if (back) { quietly.current = true; set({ back }); } }); };
-  const addPhoto = async () => { const [f] = await pick('image/*'); if (!f) return; try { const b = await createImageBitmap(f); insert({ kind: 'foto', text: '', media: local(f, b.width, b.height), size: 1 }); b.close(); } catch { toast(t('Não foi possível abrir essa imagem.')); } };
+  const addPhoto = async () => { const [f] = await pick('image/*'); if (!f) return; try { const b = await createImageBitmap(f); insert({ kind: 'foto', text: '', media: local(f, b.width, b.height), size: 1 }); b.close(); } catch { toast(t('Não deu para abrir essa imagem.')); } };
 
   // ---------- peças ----------
   /** O sítio mais ao centro que ainda não está ocupado. */
@@ -143,7 +143,7 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
   // ---------- sair, guardar, publicar ----------
   const leave = () => { if (tool) return setTool(undefined); if (stage === 'tela' && dirty) return setTool('sair'); onClose(); };
   const toCamera = () => { localStorage.removeItem(draftKey(me.id, true)); setBut([]); set({ ...EMPTY, tone: me.tone, media: undefined, frame: undefined, back: undefined }); setTool(undefined); setSel(''); setStage('camara'); };
-  const save = async () => { setBusy(true); try { localStorage.setItem(draftKey(me.id), JSON.stringify({ at: Date.now(), work: await pack() })); toast(t('Rascunho guardado. Fica aqui durante sete dias.')); onClose(); } catch { toast(t('Não foi possível guardar o rascunho.')); setBusy(false); } };
+  const save = async () => { setBusy(true); try { localStorage.setItem(draftKey(me.id), JSON.stringify({ at: Date.now(), work: await pack() })); toast(t('Rascunho guardado. Fica aqui durante sete dias.')); onClose(); } catch { toast(t('Não deu para guardar o rascunho.')); setBusy(false); } };
   const publish = async (seen: Audience) => {
     setBusy(true); setError('');
     try {
@@ -219,7 +219,7 @@ function ShareSheet({ names, audience, onAudience, to, onTo, once, onOnce, ai, o
       <div className="h-quem" role="radiogroup" aria-label={t('Quem pode ver')}>{(Object.keys(names) as Audience[]).map((a) => <button key={a} type="button" role="radio" aria-checked={a === audience} onClick={() => onAudience(a)}>{names[a]}</button>)}</div>
       <label className="h-troca"><span>{t('Ver só uma vez')}<small>{t('Depois de vista, desaparece para essa pessoa')}</small></span><input type="checkbox" role="switch" checked={once} onChange={(e) => onOnce(e.target.checked)} /></label>
       <label className="h-troca"><span>{t('Feito com IA')}</span><input type="checkbox" role="switch" checked={ai} onChange={(e) => onAi(e.target.checked)} /></label>
-      <div className="h-troca"><span>{t('Esconder de…')}<small>{but.length ? but.map((p) => firstName(p.name)).join(', ') : t('Não ficam a saber')}</small></span><button type="button" className="h-pilula" onClick={() => pickPeople({ title: t('Esconder de…'), yes: t('Esconder'), hint: t('Deixam de ver esta história. Não são avisadas.'), value: but.map((p) => p.id), max: 100, onDone: (_, l) => onBut(l) })}>{but.length ? t('Mudar') : t('Escolher')}</button></div>
+      <div className="h-troca"><span>{t('Esconder de…')}<small>{but.length ? but.map((p) => firstName(p.name)).join(', ') : t('Não ficam a saber')}</small></span><button type="button" className="h-pilula" onClick={() => pickPeople({ title: t('Esconder de…'), yes: t('Esconder'), hint: t('Deixam de ver esta história e não ficam a saber.'), value: but.map((p) => p.id), max: 100, onDone: (_, l) => onBut(l) })}>{but.length ? t('Mudar') : t('Escolher')}</button></div>
       {!edit && audience !== 'proximos' && <><strong className="h-sub">{t('Enviar também por mensagem')}</strong>{(people?.length ?? 0) > 8 && <label className="h-procura"><input aria-label={t('Procurar pessoas')} placeholder={t('Procurar')} value={q} onChange={(e) => setQ(e.target.value)} /></label>}<div className="h-gente" data-muitas>{friends.map((p) => <button key={p.id} type="button" aria-pressed={to.includes(p.id)} onClick={() => onTo(to.includes(p.id) ? to.filter((x) => x !== p.id) : [...to, p.id].slice(0, 20))}><Avatar who={p} size={52} />{firstName(p.name)}</button>)}</div></>}
     </div>
     {error && <p className="h-falha" role="alert">{t(error)}</p>}

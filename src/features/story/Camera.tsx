@@ -20,7 +20,7 @@ const MODES: [Mode, string, LucideIcon, string][] = [['vaivem', 'Vaivém', Loop,
 /** Colunas e linhas de cada grelha do mosaico. */
 const GRIDS: [number, number][] = [[1, 2], [2, 1], [1, 3], [2, 2], [2, 3]];
 const W = 1080, H = 1920, LONG = 60;
-const blobOf = (cv: HTMLCanvasElement, name = 'historia.jpg') => new Promise<File>((ok, no) => cv.toBlob((b) => (b ? ok(new File([b], name, { type: 'image/jpeg' })) : no(new Error(t('Não foi possível guardar a fotografia.')))), 'image/jpeg', 0.92));
+const blobOf = (cv: HTMLCanvasElement, name = 'historia.jpg') => new Promise<File>((ok, no) => cv.toBlob((b) => (b ? ok(new File([b], name, { type: 'image/jpeg' })) : no(new Error(t('Não deu para guardar a fotografia.')))), 'image/jpeg', 0.92));
 /** Copia o centro da imagem para um retângulo, sem a deformar. */
 function fill(c: CanvasRenderingContext2D, el: CanvasImageSource, w: number, h: number, x: number, y: number, bw: number, bh: number, zoom = 1, flip = false) {
   const k = Math.max(bw / w, bh / h) * zoom, sw = bw / k, sh = bh / k; c.save(); c.beginPath(); c.rect(x, y, bw, bh); c.clip(); if (flip) { c.translate(x * 2 + bw, 0); c.scale(-1, 1); } c.drawImage(el, (w - sw) / 2, (h - sh) / 2, sw, sh, x, y, bw, bh); c.restore();
@@ -40,7 +40,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
     let here = true; setReady(false); setError(''); setTorch(false); setZoom(1);
-    if (!navigator.mediaDevices?.getUserMedia) { setError(t('Este navegador não dá acesso à câmara.')); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { setError(t('Este navegador não deixa usar a câmara.')); return; }
     // As medidas pedem-se sempre deitadas: é o telemóvel que roda a imagem. Pedidas ao alto, o navegador corta-a, e parece zoom.
     const video = { facingMode: front ? 'user' : 'environment', width: { ideal: H }, height: { ideal: W }, resizeMode: { ideal: 'none' } } as MediaTrackConstraints;
     // Sem microfone ainda se fotografa: só se desiste quando nem a câmara abre.
@@ -113,7 +113,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
       if (f.type.startsWith('video/')) { const v = document.createElement('video'), url = URL.createObjectURL(f); v.preload = 'metadata'; await new Promise<void>((ok, no) => { v.onloadedmetadata = () => ok(); v.onerror = () => no(new Error()); v.src = url; }); URL.revokeObjectURL(url); return onShot({ file: f, w: v.videoWidth, h: v.videoHeight, ...(Number.isFinite(v.duration) && { dur: v.duration }) }); }
       const b = await createImageBitmap(f); if (!tiled) { onShot({ file: f, w: b.width, h: b.height }); return b.close(); }
       const [, , w, h] = cell(tiles.length), cv = canvas(w, h); fill(cv.getContext('2d')!, b, b.width, b.height, 0, 0, w, h); b.close(); const next = [...tiles, cv]; setTiles(next); if (next.length === cells) await finish(next);
-    } catch { toast(t('Não foi possível abrir esse ficheiro.')); }
+    } catch { toast(t('Não deu para abrir esse ficheiro.')); }
   };
   const choose = (m: Mode) => { setMode(mode === m ? 'normal' : m); setTiles([]); if (first) { URL.revokeObjectURL(first.url); setFirst(undefined); } };
 

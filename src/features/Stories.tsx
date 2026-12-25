@@ -8,7 +8,7 @@ import type { StudioStart } from './story/Studio';
 
 /** O que uma história diz numa linha: o texto dela ou o primeiro autocolante com palavras. */
 export const headline = (x: Pick<Story, 'text' | 'stickers'>) => x.text || (x.stickers.find((k) => k.kind === 'texto') ?? x.stickers.find((k) => k.text && k.kind !== 'musica' && k.kind !== 'emoji') ?? x.stickers.find((k) => k.kind === 'emoji'))?.text || '';
-const late = <T,>(get: () => Promise<T>, then: (m: T) => void) => void get().then(then, () => toast(t('Não foi possível abrir. Verifica a ligação e tenta outra vez.')));
+const late = <T,>(get: () => Promise<T>, then: (m: T) => void) => void get().then(then, () => toast(t('Não deu para abrir. Vê se tens rede e tenta outra vez.')));
 export const openReels = (reels: Reel[], start = 0, done?: () => void) => late(() => import('./story/Viewer'), ({ Viewer }) => show((close) => <Viewer reels={reels} start={start} onClose={() => { close(); done?.(); }} />));
 export const openStoryMaker = (o: StudioStart = {}) => late(() => (o.link || o.edit || o.answer || import('./story/Camera'), import('./story/Studio')), ({ Studio }) => show((close) => <Studio {...o} onClose={close} />));
 export const openHighlights = (edit?: { id: string; name: string }) => late(() => import('./story/Highlights'), ({ Highlights }) => show((close) => <Highlights {...(edit && { edit })} onClose={close} />));

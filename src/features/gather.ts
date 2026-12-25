@@ -5,7 +5,7 @@ import { plural } from '../lib/util';
 import { toast } from '../ui/toast';
 import type { PlanStart } from './Plan';
 
-export const openPlan = (start: PlanStart = {}) => void import('./Plan').then((m) => m.openPlan(start), () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.')));
+export const openPlan = (start: PlanStart = {}) => void import('./Plan').then((m) => m.openPlan(start), () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.')));
 export const EVERY = { semana: 'Todas as semanas', quinzena: 'De 15 em 15 dias', mes: 'Todos os meses' } as const;
 export const seatsLeft = (e: Pick<EventView, 'seats' | 'free' | 'waiting'>) => (!e.seats ? undefined : e.free ? plural(e.free, 'lugar livre', 'lugares livres') : e.waiting ? t('Cheio, com {n} à espera', { n: e.waiting }) : t('Está cheio'));
 /** «De 20 a 28 de dezembro», ou só o dia. */
