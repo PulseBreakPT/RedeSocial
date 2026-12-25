@@ -7,13 +7,16 @@ import https from 'node:https';
 import { isIP } from 'node:net';
 import nodemailer from 'nodemailer';
 import * as webpush from 'web-push';
-import type { Vault } from '../core/auth';
+import { parsePushSubscription, type Vault } from '../core/auth';
+import { ipAddress } from './webSecurity';
 import type { LinkCard } from '../core/types';
 import type { Config } from './config';
 
-const N = 2 ** 15, derive = (p: string, salt: Buffer) => new Promise<Buffer>((ok, no) => scrypt(p.normalize('NFKC'), salt, 32, { N, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => (e ? no(e) : ok(k))));
-export const hash = async (p: string) => { const s = randomBytes(16); return `scrypt$${s.toString('base64')}$${(await derive(p, s)).toString('base64')}`; };
-export const verify = async (p: string, h: string) => { const [, s, k] = h.split('$'); if (!s || !k) return false; const a = await derive(p, Buffer.from(s, 'base64')), b = Buffer.from(k, 'base64'); return a.length === b.length && timingSafeEqual(a, b); };
+// Scrypt com 32 MiB e três iterações (r=8,p=3); o formato v2 preserva a leitura dos hashes anteriores.
+const N=2**15, derive=(p:string,salt:Buffer,cost:number)=>new Promise<Buffer>((ok,no)=>scrypt(p.normalize('NFKC'),salt,32,{N,r:8,p:cost,maxmem:64*1024*1024},(e,k)=>e?no(e):ok(k)));
+export const hash=async(p:string)=>{const salt=randomBytes(16);return `scrypt$v2$${salt.toString('base64')}$${(await derive(p,salt,3)).toString('base64')}`;};
+export const verify=async(p:string,h:string)=>{const parts=h.split('$'),legacy=parts.length===3&&parts[0]==='scrypt',modern=parts.length===4&&parts[0]==='scrypt'&&parts[1]==='v2';if(!legacy&&!modern)return false;const salt=Buffer.from(parts[legacy?1:2]??'','base64'),expected=Buffer.from(parts[legacy?2:3]??'','base64');if(salt.length!==16||expected.length!==32)return false;return timingSafeEqual(await derive(p,salt,legacy?1:3),expected);};
+
 
 export function deliverer(cfg: Config) {
   const mail = cfg.smtp ? nodemailer.createTransport(cfg.smtp) : undefined;
@@ -25,7 +28,7 @@ export function deliverer(cfg: Config) {
 
 export function pusher(cfg: Config, vault: Vault) {
   let keys = vault.kv.get('vapid')?.value; if (!keys) vault.kv.put({ id: 'vapid', value: keys = JSON.stringify(webpush.generateVAPIDKeys()) }); const k = JSON.parse(keys) as { publicKey: string; privateKey: string }; const subject = cfg.url.startsWith('https://') ? cfg.url : 'https://localhost';
-  return { key: k.publicKey, async send(user: string, n: { title: string; text: string; href: string; tag: string }) { await Promise.all(vault.push.by('user', user).map((s) => webpush.sendNotification(JSON.parse(s.sub), JSON.stringify(n), { TTL: 86400, vapidDetails: { subject, publicKey: k.publicKey, privateKey: k.privateKey } }).catch((e: { statusCode?: number }) => { if (e.statusCode === 404 || e.statusCode === 410) vault.push.del(s.id); }))); } };
+  return { key: k.publicKey, async send(user: string, n: { title: string; text: string; href: string; tag: string }) { await Promise.all(vault.push.by('user', user).map(async (s) => { let sub; try { sub=parsePushSubscription(s.sub); } catch { vault.push.del(s.id); return; } return webpush.sendNotification(sub, JSON.stringify(n), { TTL: 86400, vapidDetails: { subject, publicKey: k.publicKey, privateKey: k.privateKey } }).catch((e: { statusCode?: number }) => { if (e.statusCode === 404 || e.statusCode === 410) vault.push.del(s.id); }); })); } };
 }
 
 export function brain(cfg: Config) {
@@ -38,10 +41,14 @@ export function brain(cfg: Config) {
 }
 
 // ---------- ligações: nunca se deixa um utilizador apontar o servidor para a rede interna ----------
-export const internal = (ip: string) => { const v = ip.replace(/^::ffff:/i, ''); if (isIP(v) === 4) { const [a, b] = v.split('.').map(Number) as [number, number]; return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b < 32) || (a === 192 && (b === 168 || b === 0)) || (a === 198 && (b === 18 || b === 19)) || a >= 224; } return !/^[23]/.test(v) || /^2001:(0?db8|0{0,4}:)/i.test(v) || /^2002:/i.test(v); };
+export const internal = (value:string) => {
+  const ip=ipAddress(value); if(!ip)return true; const [a,b,c]=ip.words;
+  if(ip.version===4)return a===0||a===10||a===127||a===100&&b!>=64&&b!<128||a===169&&b===254||a===172&&b!>=16&&b!<32||a===192&&(b===168||b===0||b===2||b===88&&c===99)||a===198&&(b===18||b===19||b===51&&c===100)||a===203&&b===0&&c===113||a!>=224;
+  return (a!&0xe000)!==0x2000||a===0x2001&&(b!<0x200||b===0xdb8)||a===0x2002||a===0x3fff&&b!<0x1000;
+};
 function fetchPage(u: URL, hops = 3): Promise<{ url: URL; html: string }> {
   return new Promise((ok, no) => {
-    if (!/^https?:$/.test(u.protocol) || (u.port && !['80', '443'].includes(u.port)) || u.username) return no(new Error('endereço')); if (isIP(u.hostname.replace(/^\[|\]$/g, '')) && internal(u.hostname.replace(/^\[|\]$/g, ''))) return no(new Error('interno'));
+    if (!/^https?:$/.test(u.protocol) || (u.port && !['80', '443'].includes(u.port)) || u.username || u.password) return no(new Error('endereço')); if (isIP(u.hostname.replace(/^\[|\]$/g, '')) && internal(u.hostname.replace(/^\[|\]$/g, ''))) return no(new Error('interno'));
     const req = (u.protocol === 'https:' ? https : http).get(u, { timeout: 4000, headers: { 'user-agent': 'Mozilla/5.0 (compatible; LinkPreview/1.0)', accept: 'text/html', 'accept-language': 'pt-PT,pt;q=0.9,en;q=0.5' }, lookup: (h, o, cb) => lookup(h, { ...o, all: true }, (e, list) => { if (e) return cb(e, '', 4); const good = list.filter((a) => !internal(a.address)); if (!good.length) return cb(new Error('interno') as NodeJS.ErrnoException, '', 4); if (o.all) (cb as unknown as (e: null, l: typeof good) => void)(null, good); else cb(null, good[0]!.address, good[0]!.family); }) }, (r) => {
       if (r.statusCode! >= 300 && r.statusCode! < 400 && r.headers.location && hops) { r.destroy(); let next: URL; try { next = new URL(r.headers.location, u); } catch { return no(new Error('endereço')); } return ok(fetchPage(next, hops - 1)); } if (r.statusCode !== 200 || !/html/.test(r.headers['content-type'] ?? '')) { r.destroy(); return no(new Error('tipo')); }
       let html = ''; r.setEncoding('utf8'); const end = () => ok({ url: u, html }); r.on('data', (d: string) => { html += d; if (html.length > 400_000 || /<\/head>/i.test(d)) { end(); r.destroy(); } }); r.on('end', end); r.on('error', no);

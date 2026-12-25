@@ -19,7 +19,7 @@ export const Loading = () => <Splash />;
 
 export function Crash() {
   const error = useRouteError(), [again] = useState(() => renew(error)); if (again) return <Splash />;
-  if (error instanceof Error) console.error(error);
+  if (import.meta.env.DEV && error instanceof Error) console.error(error);
   return (
     <div role="alert" {...stylex.props(deckTheme, s.page)}>
       <h1>{t('Algo correu mal, desculpa')}</h1>

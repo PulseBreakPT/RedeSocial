@@ -20,6 +20,7 @@ export function Machine({mode = 'health'}: {mode?: 'health' | 'performance'}) {
       <Facts list={[[t('A funcionar há'), m ? lasted(d.now - m.since) : '—'], [t('Dados guardados em'), m?.store ?? '—'], ...(m?.memory ? [[t('Memória'), bytes(m.memory)] as const] : []), ...(m?.sockets !== undefined ? [[t('Ligações abertas'), count(m.sockets)] as const] : []), ...(slow !== null ? [[t('Tempo de resposta'), `${slow} ms`, t('em média, na última hora')] as const] : []), [t('Por gravar'), count(m?.queue ?? 0)]]} />
       {m?.kind === 'demonstração' && <Text kind="small">{t('Isto é a demonstração: corre toda neste navegador, por isso não há pedidos nem memória de servidor para medir.')}</Text>}
     </Panel>
+    {min && <Panel title={t('Proteções de acesso')} sub={t('Contadores agregados da última hora, sem endereços IP nem conteúdo.')}><Facts list={[[t('Pedidos recusados'),count(min.reduce((n,k)=>n+(k.denied??0),0))],[t('Limites de pedidos atingidos'),count(min.reduce((n,k)=>n+(k.limited??0),0))]]}/><Text kind="muted">{t('Recusas podem ser erros normais. Um aumento súbito merece investigação.')}</Text></Panel>}
     {min && <Panel title={t('Pedidos por minuto')} sub={t('{n} na última hora', { n: plural(all, 'pedido', 'pedidos') })}><Trend low name={t('Pedidos')} now={min.map((k) => k.n)} label={(i) => new Date(d.now - (59 - i) * 6e4).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })} /></Panel>}
     {mode === 'health' && <div className="am-two">
       <div className="av-pile">

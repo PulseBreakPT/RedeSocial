@@ -21,7 +21,7 @@ async function open(path: string, signedIn = true) {
   await queryClient.fetchQuery(authQuery); const router = createMemoryRouter([entryRoute, { path: '/', Component: Shell, children: appRoutes }], { initialEntries: [path] });
   render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>); return router;
 }
-const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } }), slow = { timeout: 8000 };
+const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } }), slow = { timeout: 15000 };
 
 it('cria conta e volta à página que se queria abrir', async () => {
   const router = await open('/grupos', false); type(await screen.findByLabelText('Nome', {}, slow), 'Zé Conceição'); expect(screen.getByLabelText<HTMLInputElement>(/Nome de utilizador/).value).toBe('ze.conceicao');
