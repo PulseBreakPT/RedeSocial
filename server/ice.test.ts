@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createHmac } from 'node:crypto';
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
