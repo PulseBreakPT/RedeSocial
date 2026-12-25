@@ -28,6 +28,7 @@ import { AUDIENCE } from './PostCard';
 import { openRecorder } from './Recorder';
 import { Words } from './Words';
 import { Duo } from './Duo';
+import './plus.css';
 
 const MAX = 5000;
 const s = stylex.create({

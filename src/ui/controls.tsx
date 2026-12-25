@@ -192,7 +192,7 @@ export function Avatar({ who, size = 40, square, presence }: { who: Face; size?:
   );
 }
 
-export function Card({ as: As = 'section', style, children, label, ...rest }: { as?: 'section' | 'article' | 'div'; style?: StyleXStyles; children: ReactNode; label?: string; 'data-ficha'?: string }) {
+export function Card({ as: As = 'section', style, children, label, ...rest }: { as?: 'section' | 'article' | 'div'; style?: StyleXStyles; children: ReactNode; label?: string; 'data-ficha'?: string; 'data-tres'?: string | undefined }) {
   return <As aria-label={label} {...rest} {...stylex.props(s.card, style)}>{children}</As>;
 }
 export function Heading({ children, action, small }: { children: ReactNode; action?: ReactNode; small?: boolean }) {

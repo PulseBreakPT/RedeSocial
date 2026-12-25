@@ -12,3 +12,16 @@
 .c-abre { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s cubic-bezier(.2,.8,.2,1), opacity .2s; } @starting-style { .c-abre { grid-template-rows: 0fr; opacity: 0; } } .c-abre > * { min-height: 0; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .c-abre { transition: none; } }
 @media (min-width: 1001px) { header[data-recolhe] { display: none; } }
+/* Uma só barra no telemóvel: a seta, o nome da página e o que lá se faz, em vez da marca e de uma segunda linha. */
+.c-topo { display: none; }
+@media (max-width: 640px) {
+  .c-topo { display: flex; align-items: center; min-width: 0; } .c-topo:first-of-type > button { margin-left: -8px; } #topo-nome { min-width: 0; } #topo-gestos { flex: none; margin-left: auto; } #topo-gestos + form > label { margin-left: 0; flex: none; }
+  .c-h1 { overflow: hidden; padding-left: 4px; font-size: 20px; font-weight: 700; line-height: 1.3; letter-spacing: -.03em; white-space: nowrap; text-overflow: ellipsis; }
+  .c-gestos { display: flex; align-items: center; gap: 4px; } .c-gestos > * { min-width: 40px; } .c-gestos > :is(a, button):has(svg) { width: 40px; min-height: 40px; height: 40px; padding: 0; gap: 0; border-radius: 12px; font-size: 0; }
+  [data-zona=notificacoes] [data-tecla=A] { display: none; }
+  header[data-rasa] > div { padding-top: 0; } header[data-rasa] [data-separadores], header[data-rasa] [data-separadores] + div { margin-top: 0; } header[data-rasa] > div:not(:has([data-separadores])) { padding-bottom: 12px; } header[data-rasa] form[role=search] { padding-top: 4px !important; padding-bottom: 8px; }
+  /* Encontros: a resposta ocupa a largura toda. */
+  [data-dividir] > [role=group] { flex: 1 1 200px; } [data-dividir] > [role=group] > button { flex: 1; }
+}
+/* 2. A página em que estás: o ícone enche-se, sem perder o desenho. */
+:is([data-abas], [data-lateral]) [aria-current] svg { fill: currentColor; fill-opacity: .26; }

@@ -47,7 +47,7 @@
 .r-reagiu { background: none; } .r-foto { flex: none; align-self: center; margin-left: auto; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
 .r-so { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--hover); color: var(--second); }
 .r-quando { display: block; color: var(--muted); font-size: 13px; }
-.r-novo .r-quando { color: var(--link); font-weight: 600; } .r-novo .r-quando::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--link); }
+.r-novo { background: color-mix(in srgb, var(--link) 7%, transparent); } .r-aviso + .r-novo { margin-top: 4px; } .r-novo .r-quando { color: var(--link); font-weight: 600; } .r-novo .r-quando::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--link); }
 .r-citado { display: block; width: fit-content; margin: 4px 0; padding: 7px 12px; border-radius: 6px 16px 16px; background: var(--hover); color: var(--ink); font-size: 14px; }
 .r-citado[data-meu] { padding: 0 0 0 10px; border-left: 2px solid var(--edge); border-radius: 0; background: none; color: var(--second); }
 .r-gestos { display: flex; flex-wrap: wrap; gap: 8px; margin-right: -44px; padding: 0 0 12px 72px; }

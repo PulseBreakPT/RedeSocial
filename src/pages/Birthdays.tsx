@@ -1,7 +1,7 @@
-import { BellRing, CalendarPlus, Cake } from 'lucide-react';
+import { BellRing, CalendarPlus, Cake, Eye } from 'lucide-react';
 import type { Birthday } from '../../core/types';
 import { useGet, useMe } from '../api/queries';
-import { BirthdayRow, Wall } from '../features/birthdays';
+import { BirthdayRow, Wall, Party } from '../features/birthdays';
 import { Aside } from '../features/people';
 import { Columns, Failed } from '../features/PostList';
 import { inDays } from '../features/birthdays';
@@ -15,6 +15,7 @@ import { ics } from '../lib/ics';
 import { download } from '../lib/util';
 import { useView } from '../lib/view';
 import { RowsSkeleton } from '../ui/Skeleton';
+import '../features/plus.css';
 
 export default function Birthdays() {
   const me = useMe(), { data, error } = useGet('getBirthdays'), { data: bonds } = useGet('getBonds', { days: 30 }), bell = useMarks('lembraAnos'), [only, setOnly] = useView<string>('mes', ''), today = data?.filter((b) => b.days === 0) ?? [], months: [string, Birthday[]][] = [];
@@ -23,10 +24,10 @@ export default function Birthdays() {
   const next = data?.find((b) => b.days > 0), title = (m: string) => { const w = new Date(`2024-${m}-15T12:00`).toLocaleDateString(locale, { month: 'long' }); return w[0]!.toUpperCase() + w.slice(1); };
   const when = (b: Birthday) => { const d = new Date(); d.setHours(9, 0, 0, 0); d.setDate(d.getDate() + b.days); return +d; }, more = (b: Birthday) => { const at = bell.when(b.person.id), day = when(b), before = (n: number, label: string) => [label, day - n * 864e5] as [string, number]; return <Menu label={t('Opções dos anos de {name}', { name: b.person.name })} size={18} items={[b.days > 0 && { label: at ? t('Combinado, já está marcado') : t('Lembrar-me'), icon: BellRing, on: !!at, run: () => openWhen({ title: t('Anos de {name}', { name: firstName(b.person.name) }), now: at, options: [before(0, t('No próprio dia')), before(1, t('Na véspera')), before(7, t('Uma semana antes'))], pick: (n) => bell.set(b.person.id, n > 0, n ? t('Lembramos-te.') : t('Combinado, já não te lembramos.'), n) }) }, { label: t('Pôr no meu calendário'), note: t('Repete-se todos os anos'), icon: CalendarPlus, run: () => download('aniversario.ics', ics({ id: `anos-${b.person.id}`, at: day, until: day + 36e5, name: t('Anos de {name}', { name: b.person.name }), yearly: true })) }]} />; }, sorted = [...new Set(data?.map((b) => b.date.slice(0, 2)))].sort();
   return (
-    <Page title={t('Aniversários')} trail={[[t('Amigos'), '/amigos']]} sub={next ? t('A seguir: {name}, {when}', { name: firstName(next.person.name), when: inDays(next.days).toLowerCase() }) : t('Aparece quem quis mostrar o dia aos amigos')} actions={<GoButton to="/definicoes/privacidade">{me.settings.aniversario === 'amigos' || me.settings.aniversario === 'proximos' ? t('Quem vê o meu') : t('Mostrar o meu')}</GoButton>}>
+    <Page title={t('Aniversários')} trail={[[t('Amigos'), '/amigos']]} sub={next ? t('A seguir: {name}, {when}', { name: firstName(next.person.name), when: inDays(next.days).toLowerCase() }) : t('Aparece quem quis mostrar o dia aos amigos')} actions={<GoButton to="/definicoes/privacidade" icon={Eye}>{me.settings.aniversario === 'amigos' || me.settings.aniversario === 'proximos' ? t('Quem vê o meu') : t('Mostrar o meu')}</GoButton>}>
       <Columns side={<Aside />}>
         {error ? <Failed error={error} /> : !data ? <Card><RowsSkeleton /></Card> : <>
-          {today.length > 0 && <Card><Pad><Heading>{t('Hoje')}</Heading></Pad><ul>{today.map((b) => <BirthdayRow key={b.person.id} b={b} more={more(b)} />)}</ul></Card>}
+          {today.map((b) => <Party key={b.person.id} b={b} more={more(b)} />)}
           <Wall who={me.id} />
           {sorted.length > 2 && <Card><Pad><Select compact label={t('Mês')} value={sorted.includes(only) ? only : ''} onChange={setOnly} options={[['', t('O ano todo')], ...sorted.map((m) => [m, title(m)] as [string, string])]} /></Pad></Card>}
           {months.filter(([k]) => !sorted.includes(only) || k === only).map(([k, list], i) => <Card key={k + i}><Pad><Heading>{title(k)}</Heading></Pad><ul>{list.map((b) => <BirthdayRow key={b.person.id} b={b} more={more(b)} />)}</ul></Card>)}

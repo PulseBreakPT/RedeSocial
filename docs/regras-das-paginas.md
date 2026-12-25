@@ -186,8 +186,8 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 
 ## Aniversários · `/aniversarios`
 **Inteligência**
-1. O topo diz quem faz anos a seguir e quando. (novo)
-2. Hoje vem primeiro e à parte.
+1. O topo, ou a lista no telemóvel, diz quem faz anos a seguir e quando. (novo)
+2. Hoje vem primeiro e em grande, com os parabéns escritos e enviados ali mesmo.
 3. O resto agrupa-se por mês.
 4. Lembra também as amizades que fazem anos. (novo)
 5. O botão muda conforme já mostras o teu dia ou não.
@@ -203,7 +203,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 **Inteligência**
 1. Lembra-se se preferes mosaico ou lista. (novo)
 2. A pesquisa só aparece quando há o que procurar.
-3. Uma coleção vazia explica como se enche. (novo)
+3. Sem coleções, sugere quatro para começar; uma coleção vazia explica como se enche. (novo)
 4. Os lembretes têm separador próprio.
 5. Cada coleção mostra quantas publicações tem.
 

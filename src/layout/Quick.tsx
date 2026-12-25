@@ -16,6 +16,7 @@ import { openCommand } from './Command';
 import { DO, used } from './commands';
 import { openComposer } from './composer-state';
 import { swallow } from '../ui/swallow';
+import '../features/plus.css';
 
 const s = stylex.create({
   box: { position: 'fixed', inset: 'auto 0 calc(84px + env(safe-area-inset-bottom)) 0', margin: '0 auto', padding: 8, width: 'calc(100% - 24px)', maxWidth: 460, maxHeight: '70dvh', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 24, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, '::backdrop': { backgroundColor: '#13111299' } },
@@ -32,8 +33,7 @@ export function openQuick(from: From, seat?: DOMRect) { if (open) return; open =
 function Quick({ from, seat, onClose }: { from: From; seat: DOMRect | undefined; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null), me = useMe(), navigate = useNavigate(), make = from === 'criar';
   const LISTS: Record<From, One[]> = {
-    // O que mais se usa fica em baixo, junto ao polegar.
-    criar: ['combinar', 'historia', 'foto', 'publicar'].map((id) => { const k = DO.find((x) => x.id === id)!; return { label: t(k.label), icon: k.icon, run: () => { used(id); k.run?.(); } }; }),
+    criar: ['publicar', 'foto', 'historia', 'gravar', 'combinar', 'direto'].filter((id) => DO.some((x) => x.id === id)).map((id) => { const k = DO.find((x) => x.id === id)!; return { label: t(k.label), icon: k.icon, run: () => { used(id); k.run?.(); } }; }),
     inicio: [{ label: t('Recordações'), icon: Sparkles, to: '/memorias' }, { label: t('Explorar'), icon: Compass, to: '/explorar' }, { label: t('Eventos'), icon: CalendarDays, to: '/eventos' }],
     videos: [{ label: t('Guardados'), icon: Bookmark, to: '/guardados' }, { label: t('Diretos'), icon: CirclePlay, to: '/diretos' }, { label: t('Gravar um vídeo'), icon: Video, run: () => openComposer('gravar') }],
     mensagens: [{ label: t('Chamadas recentes'), icon: Phone, run: () => void import('../features/msg-extras').then((m) => m.openCalls(), () => {}) }, { label: t('Procurar uma pessoa'), icon: Search, run: () => openCommand() }],
@@ -49,11 +49,11 @@ function Quick({ from, seat, onClose }: { from: From; seat: DOMRect | undefined;
     }
     return () => { open = false; delete root.dataset.cria; };
   }, []);
-  const key = (e: KeyboardEvent) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const all = [...ref.current!.querySelectorAll<HTMLElement>('button')], i = all.indexOf(document.activeElement as HTMLElement); all[(i + d + all.length) % all.length]?.focus(); };
+  const key = (e: KeyboardEvent) => { const d = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const all = [...ref.current!.querySelectorAll<HTMLElement>('button')], i = all.indexOf(document.activeElement as HTMLElement); all[(i + d + all.length) % all.length]?.focus(); };
   const pick = (k: One) => () => { onClose(); if (k.to) void navigate(k.to, { viewTransition: true }); else k.run?.(); };
   return (
     <dialog ref={ref} aria-label={make ? t('Criar') : t('Atalhos')} onClose={onClose} onKeyDown={key} onPointerDown={(e) => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) { swallow(e); onClose(); } } }} {...stylex.props(deckTheme, s.box)}>
-      <div role="menu">{LISTS[from].map((k, i, l) => <button key={k.label} type="button" role="menuitem" onClick={pick(k)} {...stylex.props(s.row)}><span {...stylex.props(s.dot, make && i === l.length - 1 && s.first)}><Icon as={k.icon} /></span>{k.label}</button>)}</div>
+      <div role="menu" className={make ? 'x-criar' : undefined}>{LISTS[from].map((k, i) => <button key={k.label} type="button" role="menuitem" onClick={pick(k)} {...stylex.props(s.row)}><span {...stylex.props(s.dot, make && !i && s.first)}><Icon as={k.icon} /></span>{k.label}</button>)}</div>
       {make && <button type="button" onClick={() => { onClose(); openCommand(); }} {...stylex.props(s.find)}><Icon as={Search} size={18} />{t('Pesquisar no Largo')}</button>}
     </dialog>
   );

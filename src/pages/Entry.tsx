@@ -19,6 +19,7 @@ import { Chips, Line, Progress, Row, Stack, Text, Wrong } from '../ui/kit';
 import { Mark } from '../ui/Mark';
 import { ModalHost } from '../ui/modal';
 import { toast, useToast } from '../ui/toast';
+import '../features/plus.css';
 
 const land = stylex.keyframes({ from: { opacity: 0, translate: '0 18px' } });
 const s = stylex.create({
@@ -38,6 +39,8 @@ const s = stylex.create({
 const toHandle = (name: string) => fold(name).trim().split(/\s+/).slice(0, 2).join('.').replace(/[^a-z0-9_.]/g, '').slice(0, 20);
 /** Cada nome de utilizador começa com a sua cor; muda-se no perfil. */
 const toTone = (handle: string) => [...handle].reduce((n, x) => n + x.charCodeAt(0), 0) % 6;
+/** No telemóvel não cabe a rede toda: ficam as caras de quem está. */
+const Faces = () => <div aria-hidden className="x-caras">{['Inês Valadares', 'Rui Barroso', 'Beatriz Sá', 'Tomás Leal', 'Marta Pinho', 'Nuno Reis'].map((name, i) => <span key={name}><Avatar who={{ name, tone: (i * 2 + 3) % 6 }} size={48} /></span>)}</div>;
 /** Um bocadinho da rede: uma história, uma publicação, um aviso e uma conversa. */
 const Show = () => <div aria-hidden {...stylex.props(s.show)}>
   <div {...stylex.props(s.col)}>
@@ -87,10 +90,10 @@ export default function Entry() {
   const now = FORMS[step], login = step === 'entrar' || step === 'criar', social = login && !flow && (m.google || m.apple || m.passkeys);
   return (
     <div {...stylex.props(s.page)}>
-      <div data-moldura data-mar="capa" {...stylex.props(deckTheme, s.stage)}><span {...stylex.props(s.brand)}><Mark size={40} />{BRAND}</span><h1 {...stylex.props(s.h1)}>{t('Entra, a\u00a0casa é\u00a0tua.')}</h1><Show /></div>
+      <div data-moldura data-mar="capa" className={`x-palco ${stylex.props(deckTheme, s.stage).className}`}><span {...stylex.props(s.brand)}><Mark size={40} />{BRAND}</span><h1 {...stylex.props(s.h1)}>{t('Entra, a\u00a0casa é\u00a0tua.')}</h1><Faces /><Show /></div>
       <main {...stylex.props(s.sheet)}><Stack gap={24} style={s.form}>
         {login && state.accounts.length > 0 && <div><Text kind="strong">{t('Quem costuma entrar aqui')}</Text>{state.accounts.map((a) => <Row key={a.id} flat lead={<Avatar who={a} size={40} />} title={a.name} sub={`@${a.handle}`} onClick={() => swap.mutate({ user: a.id })} />)}</div>}
-        <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={24}><div><h2 {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}{step === 'criar' && <Text kind="small">{t('Ao criares conta, aceitas:')} <Link to="/termos" {...stylex.props(s.law)}>{t('Termos')}</Link> · <Link to="/regras" {...stylex.props(s.law)}>{t('Regras da comunidade')}</Link>. {t('Vê também o que fazemos com os teus dados:')} <Link to="/privacidade" {...stylex.props(s.law)}>{t('Privacidade')}</Link>.</Text>}<Wrong>{error}</Wrong><Button type="submit" variant="primary" full style={s.submit} disabled={busy}>{busy ? t('É só um instante…') : now.yes}</Button></Stack></form>
+        <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={24}><div><h2 {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}{step === 'criar' && <Text kind="small">{t('Ao criares conta, aceitas:')} <Link to="/termos" {...stylex.props(s.law)}>{t('Termos')}</Link> · <Link to="/regras" {...stylex.props(s.law)}>{t('Regras da comunidade')}</Link>. {t('Vê também o que fazemos com os teus dados:')} <Link to="/privacidade" {...stylex.props(s.law)}>{t('Privacidade')}</Link>.</Text>}<Wrong>{error}</Wrong><div className="x-entra"><Button type="submit" variant="primary" full style={s.submit} disabled={busy}>{busy ? t('É só um instante…') : now.yes}</Button></div></Stack></form>
         {social && <><span {...stylex.props(s.or)}>{t('ou')}</span><Stack gap={12}>{m.google && <a href="/api/oauth/google" {...stylex.props(s.social)}>{t('Continuar com Google')}</a>}{m.apple && <a href="/api/oauth/apple" {...stylex.props(s.social)}>{t('Continuar com Apple')}</a>}{m.passkeys && <Button icon={Fingerprint} full disabled={busy} onClick={() => void run(passkeyLogin)}>{t('Entrar com chave de acesso')}</Button>}</Stack></>}
         <Stack gap={4}>{step === 'entrar' ? <><Button variant="text" onClick={go('criar')}>{t('Criar conta')}</Button>{(m.email || m.sms) && <><Button variant="text" onClick={go('pedir')}>{t('Entrar com um código')}</Button><Button variant="text" onClick={go('recuperar')}>{t('Esqueci-me da palavra-passe')}</Button></>}</> : <Button variant="text" onClick={go('entrar')}>{step === 'criar' ? t('Já sou de cá, quero entrar') : t('Voltar')}</Button>}</Stack>
         {DEMO && step === 'criar' && <Text kind="small">{t('Isto é uma demonstração, sem servidor. O teu perfil fica só neste navegador e as outras pessoas são fictícias.')}</Text>}
