@@ -3,6 +3,7 @@ import type { Ctx } from './ctx';
 import { addOutside, openReport, outsideState, REASONS } from './mod';
 import { createUser, eraseUser, handleFree } from './people';
 import { active, allows, blocked, minor, person } from './ctx';
+import { halt } from './site';
 import { Fault, bool, id, list, none, obj, one, opt, raw, text, type Check } from './schema';
 import { Table, type Wrote } from './store';
 import { tellTerms, TERMS } from './terms';
@@ -54,6 +55,9 @@ const find = (a: AuthEnv, who: string): CredRow | undefined => { const k = conta
 export async function sessionOf(vault: Vault, t: string | undefined, now: number) { if (!t) return; const s = vault.sessions.get(await digest(t)); if (!s) return; if (s.seen < now - 90 * DAY) { vault.sessions.del(s.id); return; } return s; }
 /** Tira tudo o que dá acesso a uma conta. Devolve as sessões que fechou. */
 export function purge(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); out.forEach((o) => vault.sessions.del(o)); vault.passkeys.by('user', user).forEach((p) => vault.passkeys.del(p.id)); vault.push.by('user', user).forEach((p) => vault.push.del(p.id)); vault.creds.del(user); return out; }
+/** Termina as sessões sem mexer na conta. */
+export function closeSessions(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); out.forEach((o) => vault.sessions.del(o)); vault.push.by('user', user).forEach((p) => vault.push.del(p.id)); return out; }
+export const accessOf = (vault: Vault, user: string) => ({ sessions: vault.sessions.by('user', user).length, two: !!vault.creds.get(user)?.totpOn || vault.passkeys.count('user', user) > 0 });
 export async function open(a: AuthEnv, user: string) {
   const u = a.x.db.users.get(user); if (!u) throw new Fault('Esta conta já não existe.', 'nada'); if (u.status === 'desativada') a.x.db.users.patch(user, { status: 'ativa' });
   const c = a.vault.creds.get(user), known = a.vault.sessions.by('user', user), t = token(), others: string[] = []; for (const o of a.tokens) { const s = await sessionOf(a.vault, o, a.x.now); if (s && s.user !== user) others.push(o); else if (s) a.vault.sessions.del(s.id); }
@@ -87,7 +91,7 @@ export const authOps = {
   /** Diz logo se o nome de utilizador está livre e propõe outros parecidos. */
   tryHandle: op(obj({ handle: text(20) }), async (a, i) => { a.hit(`nome:${a.ip}`, 90, 10 * MIN); const free = (h: string) => { try { handleFree(a.x, h); return true; } catch { return false; } }, h = i.handle.toLowerCase(); if (free(h)) return { free: true, ideas: [] as string[] }; const base = h.replace(/[^a-z0-9_.]/g, '').slice(0, 16), year = new Date(a.x.now).getFullYear() % 100; return { free: false, ideas: base.length < 2 ? [] : [`${base}.pt`, `${base}_`, `o.${base}`, `${base}${year}`, `${base}2`, `${base}3`].filter(free).slice(0, 3) }; }),
   register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt((v) => Number(v) % 6), flow: opt(text(60)) }), async (a, i) => {
-    a.hit(`registo:${a.ip}`, 8, HOUR); let k = i.contact ? contact(i.contact) : undefined, ext: string[] = [], ok = false;
+    a.hit(`registo:${a.ip}`, 8, HOUR); halt(a.x, 'contas'); let k = i.contact ? contact(i.contact) : undefined, ext: string[] = [], ok = false;
     if (i.flow) { const r = a.vault.codes.get(`ext:${await digest(i.flow)}`); if (!r?.data || r.until < a.x.now) throw new Fault('O pedido passou do prazo. Volta a entrar da mesma maneira.'); const d = JSON.parse(r.data) as { ext: string; email?: string }; ext = [d.ext]; if (d.email) { k = { email: d.email }; ok = true; } a.vault.codes.del(r.id); } else if (a.methods.server) { if (!k) throw new Fault('Escreve o teu email ou número de telemóvel.'); if (!i.password) throw new Fault('Escolhe uma palavra-passe.'); }
     if (i.password) strong(i.password, i.handle.toLowerCase()); if (k?.email && a.vault.creds.by('email', k.email).length) { const old = a.vault.creds.by('email', k.email)[0]!; if (ok && !old.emailOk) a.vault.creds.patch(old.id, { email: undefined }); else throw new Fault('Já há uma conta com este email. Entra ou recupera a palavra-passe.', 'conflito'); } if (k?.phone && a.vault.creds.by('phone', k.phone).length) throw new Fault('Já há uma conta com este número. Entra ou recupera a palavra-passe.', 'conflito');
     const first = !a.vault.creds.size, hash = i.password ? await a.hash(i.password) : undefined, u = createUser(a.x, { name: i.name, handle: i.handle, birth: i.birth, ...(i.tone !== undefined && { tone: i.tone }) }); a.x.db.users.patch(u.id, { terms: { v: TERMS, at: a.x.now } });

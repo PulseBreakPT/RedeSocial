@@ -22,7 +22,7 @@ const privacy: Doc = {
       ['Perfil', 'O que quiseres juntar: fotografia, apresentação, terra, trabalho, pronomes e ligações.'],
       ['O que fazes na rede', 'Publicações, histórias, comentários, reações, mensagens, ficheiros, álbuns, cápsulas do tempo, interesses que escolhes, comunidades, encontros, amizades e quem segues ou bloqueias.'],
       ['Uso', 'As publicações e histórias que já viste, os minutos de uso por dia e a última vez que cá estiveste, para te mostrar o que perdeste.'],
-      ['Segurança', 'Endereço IP, dispositivo e navegador de cada sessão aberta, denúncias e decisões da moderação.'],
+      ['Segurança', 'Endereço IP, dispositivo e navegador de cada sessão aberta, denúncias, decisões da moderação e notas que a equipa tenha escrito sobre a conta. Podes pedir para as ler.'],
       ['Localização', 'Só se a partilhares: a posição que envias numa conversa ou mostras aos amigos. O tempo que aparece no Início usa a terra que escreveste no perfil, e nunca a posição do aparelho.'],
     ] }, 'A data de nascimento serve para confirmar a idade e lembrar os teus anos. Os amigos veem só o dia e o mês, e podes esconder também isso.', 'Se escreveres sobre a tua saúde, religião, política ou vida íntima, essa informação fica visível para quem escolheres. Pensa nisso antes de publicares. Não usamos esses temas para te classificar nem para te mostrar publicidade.'] },
     { id: 'porque', title: 'Para que os usamos', body: [{ rows: [

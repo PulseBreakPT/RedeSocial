@@ -1,0 +1,26 @@
+// O que vale para o Largo inteiro: um recado a toda a gente e aquilo que está em pausa. Só a administração mexe aqui.
+import { ban, isStaff, type Ctx } from './ctx';
+import type * as T from './types';
+
+/** O que se pode pôr em pausa, e o que se diz a quem bate com o nariz na porta. */
+export const BRAKES: Record<T.Brake, string> = { contas: 'Criar contas novas', publicar: 'Publicar e comentar', ficheiros: 'Enviar fotografias e vídeos', diretos: 'Diretos' };
+const running = (x: Ctx, id: string) => { const r = x.db.site.get(id); return r && (r.until ?? Infinity) > x.now ? r : undefined; };
+export const brake = (x: Ctx, k: T.Brake) => running(x, k);
+/** Para tudo o que passa por fora das operações do motor: criar conta e enviar ficheiros. */
+export function halt(x: Ctx, k: T.Brake) { const r = running(x, k); if (r && !isStaff(x)) ban(`Em pausa por agora: ${BRAKES[k].toLowerCase()}. ${r.text}`); }
+/** O que se mostra no topo de todas as páginas. */
+export const siteStrips = (x: Ctx): T.SiteStrip[] => { const a = running(x, 'aviso'); return [...(a ? [{ id: `${a.id}:${a.at}`, text: a.text, ...(a.href && { href: a.href }) }] : []), ...(['publicar', 'ficheiros', 'diretos'] as const).flatMap((k) => { const r = running(x, k); return r ? [{ id: k, text: `Em pausa: ${BRAKES[k].toLowerCase()}. ${r.text}`, fixed: true }] : []; })]; };
+
+const POSTING = new Set(['publish', 'comment', 'repost', 'addStory', 'createGroup']);
+/** A comunidade em que esta operação ia mexer, se for alguma. */
+function clubOf(x: Ctx, name: string, i: Record<string, unknown>): string | undefined {
+  const s = (k: string) => (typeof i[k] === 'string' ? i[k] as string : undefined), d = x.db;
+  if (name === 'publish') return s('group') ?? d.posts.get(s('after'))?.group; if (name === 'comment') return d.posts.get(s('post'))?.group; if (name === 'joinGroup' || name === 'inviteToGroup') return s('id');
+  if (name === 'sendMessage') return d.chats.get(s('chat'))?.group; if (['saveEvent', 'startRoom', 'planLive', 'saveChallenge', 'saveChannel'].includes(name)) return s('group') ?? d.chats.get(s('chat'))?.group; return undefined;
+}
+/** Passa por aqui tudo o que se escreve. A equipa continua a poder publicar, para explicar o que se passa. */
+export function gate(x: Ctx, name: string, data: unknown) {
+  const i = (data ?? {}) as Record<string, unknown>;
+  if ((POSTING.has(name) && !i.draft && i.on !== false) || (name === 'saveEvent' && !i.id)) halt(x, 'publicar'); if (name === 'planLive' || (name === 'startRoom' && i.kind === 'direto')) halt(x, 'diretos');
+  const g = clubOf(x, name, i), f = g && x.db.groups.get(g)?.frozen; if (f && !isStaff(x)) ban(`Esta comunidade está em pausa. ${f.why}`);
+}

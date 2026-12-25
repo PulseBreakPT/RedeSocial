@@ -84,6 +84,8 @@ export function createDb(wrote: Wrote = () => {}) {
     guards: t<T.GuardRow, 'child' | 'parent'>('guards', { child: (r) => r.child, parent: (r) => r.parent }),
     usage: t<T.UsageRow, 'user'>('usage', { user: (r) => r.user }),
     audit: t<T.AuditRow>('audit'),
+    staffNotes: t<T.StaffNoteRow, 'about'>('staffNotes', { about: (r) => r.about }),
+    site: t<T.SiteRow>('site'),
   };
 }
 export type Db = ReturnType<typeof createDb>;

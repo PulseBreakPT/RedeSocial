@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  ArrowLeft, LifeBuoy, Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+  ArrowLeft, LifeBuoy, Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, Gauge, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
@@ -171,7 +171,7 @@ function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: bool
         <NavLink to={`/perfil/${me.handle}`} icon={UserRound} label={t('Perfil')} rail={rail} />
         <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} rail={rail} />
         <NavLink to="/atividade" icon={History} label={t('Atividade')} rail={rail} />
-        {me.role !== 'pessoa' && <NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} rail={rail} />}
+        {me.role !== 'pessoa' && <><NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} rail={rail} /><NavLink to="/administracao" icon={Gauge} label={t('Administração')} rail={rail} /></>}
       </div>
       {joinedGroups.length > 0 && (
         <div {...stylex.props(s.group)}>

@@ -1,3 +1,4 @@
+import { brake } from './site';
 import { allows, as, ban, changed, filtered, friendIds, friends, groupLog, has, isStaff, limit, memberOf, minor, need, notify, person, postRow, rank, read, seesPost, tooSoon, write, blocked, type Ctx } from './ctx';
 import { askOf } from './ask';
 import { eventView, seesEvent } from './events';
@@ -365,7 +366,7 @@ export const posts = {
 };
 
 /** Publicações agendadas cuja hora chegou. */
-export function releasePosts(x: Ctx) { for (const p of x.db.posts.by('status', 'agendado')) if (p.at <= x.now) { const g = p.group ? x.db.groups.get(p.group) : undefined, y = as(x, p.author); if (p.chain) continue; const hold = g?.askPost && rank(memberOf(y, g.id)) < 1; const n = x.db.posts.patch(p.id, { status: hold ? 'pendente' : 'publicado' }); for (const k of chainOf(x, p.id)) x.db.posts.patch(k.id, { status: n.status, at: n.at }); if (!hold) announce(y, n); } }
+export function releasePosts(x: Ctx) { for (const p of x.db.posts.by('status', 'agendado')) if (p.at <= x.now) { const g = p.group ? x.db.groups.get(p.group) : undefined, y = as(x, p.author); if (p.chain) continue; /* O que está em pausa espera, e sai quando a pausa acabar. */ if ((brake(x, 'publicar') || g?.frozen) && !isStaff(y)) continue; const hold = g?.askPost && rank(memberOf(y, g.id)) < 1; const n = x.db.posts.patch(p.id, { status: hold ? 'pendente' : 'publicado' }); for (const k of chainOf(x, p.id)) x.db.posts.patch(k.id, { status: n.status, at: n.at }); if (!hold) announce(y, n); } }
 
 /** Guardados com hora marcada: quando chega, lembra uma vez. */
 export function remindSaved(x: Ctx) { for (const s of x.db.saves.all()) { if (!s.remind || s.remind > x.now) continue; const p = x.db.posts.get(s.post), y = as(x, s.user), { remind: _r, ...row } = s; x.db.saves.put(row); if (p && seesPost(y, p)) notify(y, s.user, 'guardado', { href: `/p/${p.id}`, key: p.id, text: (p.text || p.words?.lines.join(' ') || 'Fotografia ou vídeo').slice(0, 120) }); changed(x, [s.user], 'posts'); } }

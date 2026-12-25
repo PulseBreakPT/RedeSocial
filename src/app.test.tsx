@@ -31,7 +31,7 @@ it('publica e reage', async () => {
   const card = await waitFor(() => { const a = screen.getByText('Isto é um teste', { selector: 'article *' }).closest('article'); expect(a).toBeTruthy(); return a!; }, slow); fireEvent.click(within(card).getByRole('button', { name: 'Gosto' })); await waitFor(() => expect(within(card).getByRole('button', { name: 'Gosto', pressed: true })).toBeTruthy(), slow); expect(router.state.location.pathname).toBe('/');
   fireEvent.click(within(card).getByText('Isto é um teste')); await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/p\//), slow);
 }, 20_000);
-it.each([['/definicoes', 'Definições'], ['/definicoes/privacidade', 'Privacidade'], ['/carteira', 'Página não encontrada'], ['/mercado', 'Página não encontrada'], ['/mercado/encomendas', 'Página não encontrada'], ['/moderacao', 'Moderação'], ['/eventos', 'Eventos'], ['/pergunta', /\?$/], ['/nao-existe', 'Página não encontrada']])('abre %s', async (path, title) => { await open(path); await screen.findByRole('heading', { name: title, level: 1 }, slow); }, 20_000);
+it.each([['/definicoes', 'Definições'], ['/definicoes/privacidade', 'Privacidade'], ['/carteira', 'Página não encontrada'], ['/mercado', 'Página não encontrada'], ['/mercado/encomendas', 'Página não encontrada'], ['/moderacao', 'Moderação'], ['/administracao', 'Administração'], ['/eventos', 'Eventos'], ['/pergunta', /\?$/], ['/nao-existe', 'Página não encontrada']])('abre %s', async (path, title) => { await open(path); await screen.findByRole('heading', { name: title, level: 1 }, slow); }, 20_000);
 it('navegação e publicação não oferecem áreas comerciais', async () => {
   await open('/?publicar=1');
   const box = await screen.findByRole('dialog', { name: 'Criar publicação' }, slow);

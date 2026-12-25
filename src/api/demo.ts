@@ -1,7 +1,8 @@
 // Demonstração sem servidor: o mesmo motor, a correr aqui, com os dados em IndexedDB e gente inventada a responder.
-import { authCall, createVault, purge, sessionOf, type AuthEnv, type Vault } from '../../core/auth';
+import { accessOf, authCall, closeSessions, createVault, purge, sessionOf, type AuthEnv, type Vault } from '../../core/auth';
 import { react } from '../../core/demo/bots';
 import { ONLINE, party, seedWorld, welcome } from '../../core/demo/seed';
+import { halt } from '../../core/site';
 import type { Ctx, Env } from '../../core/ctx';
 import { madeByAi, sniff } from '../../core/files';
 import { call, Fault, type Live, type MediaRow } from '../../core/index';
@@ -36,7 +37,8 @@ export async function demo(): Promise<Backend> {
   const env: Env = {
     online: (u) => ONLINE.has(u) || u === me, limits: false, push: () => {}, after: (ms, fn) => { if (!testing) setTimeout(fn, ms); },
     emit: (to, e) => { if (to.includes(me)) tell(e); bus?.postMessage({ to, e }); },
-    closeAccount: (u) => { purge(vault, u); },
+    closeAccount: (u) => { purge(vault, u); }, signOut: (u) => closeSessions(vault, u).length, access: (u) => accessOf(vault, u),
+    status: () => ({ kind: 'demonstração', since: performance.timeOrigin, store: store ? 'IndexedDB, neste navegador' : 'Só em memória', queue: queue.length, services: [['Email', false], ['SMS', false], ['Notificações push', false], ['Ajuda com IA', false], ['Tempo que faz', true]] }),
     ...(!testing && { weather: async (city, now, on) => (sky ??= (await import('../../core/weather')).forecaster({ keep: { get: () => keep.get(SKY), set: (v) => keep.set(SKY, v) } }))(city, now, on) }),
     dropMedia: (ids) => { for (const i of ids) { memory.delete(i); const u = urls.get(i); if (u) URL.revokeObjectURL(u); urls.delete(i); } void store?.write('ficheiros', ids.map((i) => [i, null])); },
   };
@@ -59,7 +61,7 @@ export async function demo(): Promise<Backend> {
     async rpc(name, input) { await pause(); const x = ctx(), out = await call(x, name, input); react(x, me, name, (input ?? {}) as Record<string, unknown>, out, keep); return structuredClone(out); },
     async auth(name, input) { await pause(); const a = enter(), out = await authCall(a, name, input), now = await mine(); if (now !== me) { me = now; if (name === 'register') welcome(ctx(), me); } await flush(); return out; },
     async upload(file, info) {
-      if (!me) throw new Fault('Entra na tua conta para continuares.', 'entrar'); if (file.size > MAX) throw new Fault('Na demonstração os ficheiros vão até 60 MB.');
+      if (!me) throw new Fault('Entra na tua conta para continuares.', 'entrar'); halt(ctx(), 'ficheiros'); if (file.size > MAX) throw new Fault('Na demonstração os ficheiros vão até 60 MB.');
       const head = new Uint8Array(await file.slice(0, 4_000_000).arrayBuffer()), t = sniff(head, file.type), id = newId('md'); if (store) await store.write('ficheiros', [[id, file]]).catch(() => { throw new Fault('O navegador não tem espaço para este ficheiro.'); }); else memory.set(id, file);
       const row: MediaRow = { id, owner: me, kind: info.asFile ? 'ficheiro' : t.kind, mime: t.mime, name: (info.name ?? 'ficheiro').slice(0, 120), size: file.size, at: Date.now(), ...(info.w && { w: info.w }), ...(info.h && { h: info.h }), ...(info.dur && { dur: info.dur }), ...((info.ai || madeByAi(head)) && { ai: true }) }; db.media.put(row); info.onProgress?.(1); return row;
     },

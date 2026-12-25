@@ -13,7 +13,7 @@ const BY: Record<Topic, string> = {
   albums: 'getAlbums getAlbum saveAlbum addToAlbum dropFromAlbum leaveAlbum deleteAlbum getCapsules saveCapsule addToCapsule leaveCapsule',
   events: 'setGuest checkIn getEvents getEvent saveEvent cancelEvent rsvp inviteToEvent voteDays pickDay bring addEventPhotos dropEventPhoto getEventSky',
   rooms: 'getLives planLive dropLive tuneRoom dropLine getRooms getReplays getRoom startRoom joinRoom leaveRoom declineCall signal setMyRoom setRoomRole sayInRoom heart closeRoom setTaping saveRecord deleteRecord makeCallLink getCallLinks dropCallLink getCallLink enterCallLink watchTogether queueTogether lockCallLink pinLine answerLine renameRoom reactRoom',
-  mod: 'setCase askReporter addToReport reviewCase restoreCase report getReports decide getMyCases appeal getAppeals answerAppeal getAudit getSuspects getFeedHealth getRetention getPeopleAdmin liftSuspension purgePost getMemorials decideMemorial',
+  mod: 'setCase askReporter addToReport reviewCase restoreCase report getReports decide getMyCases appeal getAppeals answerAppeal getSuspects getFeedHealth getRetention liftSuspension getPanel getAccounts getAccount suspendAccount staffNote dropStaffNote endSessions getClubs freezeGroup getTeam getLog getSite setNotice setBrake getSystem purgePost getMemorials decideMemorial',
   search: 'search getFound suggest ask assist',
   notices: 'deleteNotices snoozeNotice getNotices readNotices deleteNotice',
 };
