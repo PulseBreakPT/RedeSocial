@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  ArrowLeft, LifeBuoy, Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Search, Settings, Gauge, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+  ArrowLeft, LifeBuoy, Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, Gauge, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
@@ -38,7 +38,6 @@ const loadCalls = () => import('../features/Calls');
 const loadMini = () => import('../features/Mini');
 const loadRest = () => import('./Wellbeing');
 const loadLocked = () => import('../features/Legacy');
-const loadMobile = () => import('./MobileNav');
 
 /** Módulo pedido quando faz falta. Ao contrário de React.lazy, não atrasa a abertura se já cá estiver. */
 function useOnDemand<T extends object>(load: () => Promise<T>, wanted: boolean) {
@@ -54,7 +53,7 @@ const wide = { default: 'flex', [bp.compact]: 'none' } as const;
 
 const s = stylex.create({
   skip: { position: 'fixed', left: 16, top: { default: -160, ':focus': 16 }, zIndex: 50, padding: 12, borderRadius: 12, backgroundColor: c.deck3, color: '#ffffff', fontWeight: 600 },
-  side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, width: 252, transitionProperty: 'width', transitionDuration: '260ms', transitionTimingFunction: ease.out, display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
+  side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, width: 252, transitionProperty: 'width', transitionDuration: '300ms', transitionTimingFunction: ease.out, display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
   brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20 },
   word: { fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },
   nav: { position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 16, paddingInline: 12, paddingTop: 6 },
@@ -67,13 +66,13 @@ const s = stylex.create({
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: -2,
   },
   linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: '#ffffff', fontWeight: 600 },
-  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: c.deck2, boxShadow: 'inset 0 0 0 1px #ffffff14', transitionProperty: 'translate, width', transitionDuration: '260ms', transitionTimingFunction: ease.spring },
+  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: c.deck2, boxShadow: 'inset 0 0 0 1px #ffffff14', transitionProperty: 'translate, width', transitionDuration: '320ms', transitionTimingFunction: ease.spring },
   linkText: { flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   pill: { minWidth: 20, color: c.link, fontSize: 14, fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
   lit: { color: c.link },
   utility: { position: 'sticky', bottom: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', marginTop: 'auto', marginInline: -12, paddingBlock: 8, paddingInline: 12, backgroundColor: c.deck, '::before': { content: '""', position: 'absolute', insetInline: 0, bottom: '100%', height: 36, pointerEvents: 'none', backgroundImage: `linear-gradient(transparent, ${c.deck})` } },
   utilityItem: { justifySelf: 'center', color: c.muted },
-  main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 }, transitionProperty: 'margin-left', transitionDuration: '260ms', transitionTimingFunction: ease.out },
+  main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 }, transitionProperty: 'margin-left', transitionDuration: '300ms', transitionTimingFunction: ease.out },
   railSide: { width: 72 }, railMain: { marginLeft: { default: 72, [bp.compact]: 0 } }, faded: { opacity: 0, whiteSpace: 'nowrap' }, fade: { transitionProperty: 'opacity', transitionDuration: '180ms' }, railPill: { position: 'absolute', right: 2, top: 0, minWidth: 0, fontSize: 12 }, utilityRail: { gridTemplateColumns: '1fr' }, utilityFour: { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }, away: { opacity: 0, translate: '-6px 0' },
   mainFixed: { height: '100dvh', minHeight: 0, overflow: 'hidden' },
   // Uma conversa aberta no telemóvel fica com o ecrã todo; volta-se atrás pela seta dela.
@@ -83,7 +82,7 @@ const s = stylex.create({
   home: { display: { default: 'none', [bp.compact]: 'flex' }, alignItems: 'center', gap: 12, minHeight: 44, minWidth: 44 },
   backWord: { fontSize: 20, lineHeight: 1.2, whiteSpace: 'nowrap' },
   search: {
-    display: 'flex', alignItems: 'center', gap: 12, width: { default: 'clamp(210px, 24vw, 290px)', [bp.phone]: 44 }, minHeight: 44, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 12, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'width, flex-grow, background-color, border-color', transitionDuration: '0ms', transitionTimingFunction: ease.out, borderRadius: 12,
+    display: 'flex', alignItems: 'center', gap: 12, width: { default: 'clamp(210px, 24vw, 290px)', [bp.phone]: 44 }, minHeight: 44, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 12, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'width, flex-grow, background-color, border-color', transitionDuration: '300ms', transitionTimingFunction: ease.out, borderRadius: 12,
     borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.field, ':hover': c.ink, [bp.phone]: 'transparent' }, backgroundColor: { default: c.inset, [bp.phone]: 'transparent' }, color: c.muted, fontSize: 14,
   },
   searchOpen: { width: { default: 'clamp(300px, 46vw, 560px)', [bp.phone]: 44 }, flexGrow: { default: 0, [bp.phone]: 1 }, marginLeft: 0, borderColor: c.link, backgroundColor: c.inset, boxShadow: `0 0 0 1px ${c.link}` },
@@ -96,6 +95,16 @@ const s = stylex.create({
   mePhone: { display: { default: 'flex', [bp.phone]: 'none' } }, homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 25 }, meRow: { width: 'calc(100% - 24px)', minHeight: 60, marginInline: 12, marginBottom: 6, paddingInline: 10, backgroundColor: { default: c.deck2, ':hover': c.deck3 }, textAlign: 'left' }, meWide: { flexGrow: 1, fontSize: 16, fontWeight: 700, lineHeight: 1.3 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, demo: { paddingInline: 24, paddingBottom: 10, color: c.faint, fontSize: 13 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
   me: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, marginLeft: 6, paddingBlock: 3, paddingInline: '4px 10px', borderRadius: 12, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff' },
   meName: { display: { default: 'inline', [bp.medium]: 'none' }, fontSize: 14, fontWeight: 600 },
+  tabs: {
+    viewTransitionName: 'abas', position: 'fixed', insetInline: 0, bottom: 'calc(10px + env(safe-area-inset-bottom))', zIndex: 7, width: 'calc(100% - 24px)', maxWidth: 460, marginInline: 'auto', borderRadius: 24, display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center',
+    paddingInline: 6, paddingBlock: 4, backgroundColor: 'light-dark(#1f1b1ceb, #2a2526e6)', backdropFilter: 'blur(18px) saturate(1.6)', boxShadow: 'inset 0 0 0 1px #ffffff1f, 0 18px 36px -12px #1f1b1c99', color: c.ink,
+  },
+  tabsHidden: { display: 'none' },
+  tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 12, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },
+  tabOn: { color: '#ffffff', fontWeight: 700 },
+  tabIcon: { position: 'relative', display: 'block' },
+  tabDot: { position: 'absolute', top: -2, right: -5, width: 9, height: 9, borderRadius: '50%', backgroundColor: c.link, boxShadow: `0 0 0 2px ${c.deck}` },
+  fab: { justifySelf: 'center', width: { default: 52, [bp.short]: 44 }, height: { default: 52, [bp.short]: 44 }, borderRadius: 16, backgroundColor: { default: c.solid, ':hover': c.solidHover }, backgroundImage: 'linear-gradient(#ffffff2e, transparent 60%)', boxShadow: 'inset 0 1px 0 #ffffff4d, 0 8px 18px -8px #3a66f0', color: c.onSolid },
   drawer: { height: '100dvh', maxHeight: 'none', width: 'min(300px, 86vw)', margin: 0, padding: 0, borderWidth: 0, backgroundColor: c.deck, color: c.ink, animationName: slide, animationDuration: '180ms', animationTimingFunction: ease.out, '::backdrop': { backgroundColor: '#1f1b1c99' } },
   drawerIn: { minHeight: '100%', display: 'flex', flexDirection: 'column' },
   drawerHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 },
@@ -124,7 +133,7 @@ function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean)
   const [text, setText] = useState(''), navigate = useNavigate(), q = text.trim();
   return (
     <form role="search" inert={away} onSubmit={(e) => { e.preventDefault(); setText(''); (document.activeElement as HTMLElement).blur(); void navigate(q ? `/pesquisa?q=${encodeURIComponent(q)}` : '/pesquisa', { viewTransition: true }); }} style={{ display: 'contents' }}>
-      <label data-top-search {...stylex.props(s.search, open && s.searchOpen, away && s.searchAway)}>
+      <label {...stylex.props(s.search, open && s.searchOpen, away && s.searchAway)}>
         <Icon as={Search} size={19} />
         <input id="pesquisa-topo" type="search" enterKeyHint="search" aria-label={t('Pesquisar ou perguntar')} placeholder={t('Pesquisar')} maxLength={80} value={text} onChange={(e) => setText(e.target.value)} onFocus={() => { onOpen(true); prefetch('/pesquisa'); }} onBlur={() => onOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); }} {...stylex.props(s.searchInput)} />
         {!open && <kbd {...stylex.props(s.kbd)}>Ctrl K</kbd>}
@@ -196,6 +205,11 @@ function Drawer({ onClose, onSignOut }: { onClose: () => void; onSignOut: () => 
   );
 }
 
+function MobileTab({ to, icon, label, dot }: { to: string; icon: LucideIcon; label: string; dot?: boolean }) {
+  const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
+  return <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={22} style={on && s.lit} />{dot && <span data-pulso {...stylex.props(s.tabDot)} />}</span>{label}</Go>;
+}
+
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
 function Account({ onSignOut, row }: { onSignOut: () => void; /** Largo, no menu do telemóvel. */ row?: boolean }) {
   const me = useMe(), { data } = useAuth(), go = useAuthDo('switchTo', { done: () => location.assign(import.meta.env.BASE_URL) });
@@ -203,7 +217,7 @@ function Account({ onSignOut, row }: { onSignOut: () => void; /** Largo, no menu
     <Menu label={t('Conta')} items={() => [
       { label: me.name, note: `@${me.handle}`, icon: UserRound, to: `/perfil/${me.handle}` }, { label: t('Definições'), icon: Settings, to: '/definicoes' },
       ...data?.accounts.filter((a) => !a.current).map((a) => ({ label: a.name, note: t('Mudar para @{handle}', { handle: a.handle }), icon: UsersRound, run: () => go.mutate({ user: a.id }) })) ?? [],
-      { label: t('Ajuda e privacidade'), icon: LifeBuoy, children: [{label:t('Ajuda'),icon:LifeBuoy,to:'/ajuda'},{label:t('Termos e privacidade'),icon:ShieldCheck,to:'/privacidade'},{label:t('Segurança'),icon:ShieldCheck,to:'/definicoes/seguranca'}] }, { label: t('Juntar outra conta'), icon: UserRoundPlus, to: '/entrar?outra=1' }, { label: t('Sair'), icon: LogOut, run: onSignOut },
+      { label: t('Ajuda'), icon: LifeBuoy, to: '/ajuda' }, { label: t('Termos e privacidade'), icon: ShieldCheck, to: '/privacidade' }, { label: t('Juntar outra conta'), icon: UserRoundPlus, to: '/entrar?outra=1' }, { label: t('Sair'), icon: LogOut, run: onSignOut },
     ]} trigger={(open, on) => <button type="button" aria-label={t('A tua conta')} aria-haspopup="menu" aria-expanded={on} onClick={open} {...stylex.props(s.me, row ? s.meRow : s.mePhone)}><Avatar who={me} size={row ? 40 : 40} />{row ? <><span {...stylex.props(s.meWide)}>{me.name}<span {...stylex.props(s.meNote)}>@{me.handle}</span></span><Icon as={ChevronsUpDown} size={18} /></> : <span {...stylex.props(s.meName)}>{firstName(me.name)}</span>}</button>} />
   );
 }
@@ -226,15 +240,15 @@ function Workspace() {
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
   const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
   const [, zone = '', deep] = pathname.split('/'), panel = zone === 'administracao', inner = deep && zone in INNER ? zone : '', films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
-  const mobile = useOnDemand(loadMobile, !panel), pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, true), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small);
+  const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, true), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small);
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]'), k = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); if (!e.repeat && !document.querySelector('dialog[open]')) void import('./CommandMenu').then(m=>m.openCommands()); return; }
+      if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); find(); }
       if (typing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
-      if (k === 'n') { e.preventDefault(); openComposer(); } if (k === '/') { e.preventDefault(); if(matchMedia('(max-width:640px)').matches)void navigate('/pesquisa');else find(); } if (k === 'm') void navigate('/mensagens'); if (k === 'h') void navigate('/'); if (k === 'a') void navigate('/notificacoes'); if (k === '?') void import('../features/care-extras').then((m) => m.openShortcuts());
+      if (k === 'n') { e.preventDefault(); openComposer(); } if (k === '/') { e.preventDefault(); find(); } if (k === 'm') void navigate('/mensagens'); if (k === 'h') void navigate('/'); if (k === 'a') void navigate('/notificacoes'); if (k === '?') void import('../features/care-extras').then((m) => m.openShortcuts());
       if (!e.repeat && 'jklcs'.includes(k) || k === 'enter') void import('../lib/keys').then((m) => m.press(k));
     };
     addEventListener('keydown', onKey);
@@ -254,7 +268,7 @@ function Workspace() {
         <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word, s.fade, rail && s.away)}>{BRAND}</span></Go>
         <SideNav onSignOut={signOut} rail={rail} fold />
       </aside>}
-      <div data-largo-workspace data-dock-ready={!!mobile || undefined} data-menu-aberto={menu || undefined} {...stylex.props(!panel && s.main, fixed && s.mainFixed, rail && !panel && s.railMain, talking && s.mainTalk)}>
+      <div {...stylex.props(!panel && s.main, fixed && s.mainFixed, rail && !panel && s.railMain, talking && s.mainTalk)}>
         {!panel && <><header data-barra {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
           <div {...stylex.props(s.barIn)}>
             {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark />{!finding && <span {...stylex.props(s.word, s.homeWord)}>{BRAND}</span>}</Go>}
@@ -269,7 +283,13 @@ function Workspace() {
         {strips}</>}
         <main id="conteudo" tabIndex={-1} style={{ display: 'contents' }}><Outlet context={strips} /></main>
       </div>
-      {!panel && (mobile ? <mobile.MobileNav hidden={inThread} onMenu={() => setMenu(true)} messages={count.messages} requests={count.requests} drawer={menu} /> : <nav className="ln-fallback" aria-label={t('Acessos principais')} hidden={inThread}><Go to="/">{t('Início')}</Go><Go to="/videos">{t('Vídeos')}</Go><button onClick={()=>openComposer()}>{t('Criar publicação')}</button><Go to="/mensagens">{t('Mensagens')}</Go><button onClick={()=>setMenu(true)}>{t('Menu')}</button></nav>)}
+      {!panel && <nav aria-label={t('Acessos principais')} {...stylex.props(deckTheme, s.tabs, inThread && s.tabsHidden)}>
+        <MobileTab to="/" icon={House} label={t('Início')} />
+        <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
+        <IconButton label={t('Criar publicação')} icon={Plus} size={24} style={s.fab} onClick={() => openComposer()} />
+        <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} dot={count.messages > 0} />
+        <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} />{count.requests > 0 && <span data-pulso {...stylex.props(s.tabDot)} />}</span>{t('Menu')}</button>
+      </nav>}
       {menu && <Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {dock && <Guard><dock.ChatDock ids={chats} /></Guard>}
       {editor && composer && <Guard onFail={closeComposer}><editor.Composer {...composer} /></Guard>}

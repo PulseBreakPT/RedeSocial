@@ -1,4 +1,3 @@
 import { Children, type ReactNode } from 'react';
-import './filters.css';
-/** Vários filtros em filas naturais, com todos os controlos legíveis no telemóvel. */
-export const Filters = ({ children }: { children: ReactNode }) => <div className="largo-filtros">{Children.map(children, (k) => k && <div>{k}</div>)}</div>;
+/** Vários filtros numa só fila, que no telemóvel desliza para o lado em vez de encher o ecrã. */
+export const Filters = ({ children }: { children: ReactNode }) => <div style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollbarWidth: 'none', paddingBlock: 2 }}>{Children.map(children, (k) => k && <div style={{ flex: 'none' }}>{k}</div>)}</div>;

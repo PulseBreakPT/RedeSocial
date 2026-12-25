@@ -14,7 +14,7 @@ const s = stylex.create({
   text: { maxWidth: '44ch', color: c.muted },
 });
 
-export const Splash = ({ error, retry }: { error?: string; retry?: () => void }) => <div role="status" aria-busy={!error} aria-label={error?undefined:t('A carregar Largo')} data-mar {...stylex.props(deckTheme, s.page)}><span {...stylex.props(s.brand)}>{BRAND}</span>{!error && <div aria-hidden className="largo-splash-bones"><div><i/><i/><i/></div><div><i/><i/></div></div>}{error && <><p {...stylex.props(s.text)}>{t(error)}</p><Button variant="primary" onClick={retry}>{t('Tentar outra vez')}</Button></>}</div>;
+export const Splash = ({ error, retry }: { error?: string; retry?: () => void }) => <div role="status" data-mar {...stylex.props(deckTheme, s.page)}><span {...stylex.props(s.brand)}>{BRAND}</span>{error && <><p {...stylex.props(s.text)}>{t(error)}</p><Button variant="primary" onClick={retry}>{t('Tentar outra vez')}</Button></>}</div>;
 export const Loading = () => <Splash />;
 
 export function Crash() {

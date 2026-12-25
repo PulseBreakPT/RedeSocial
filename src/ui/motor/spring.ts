@@ -3,7 +3,7 @@ import { getPrefs, saving } from '../../lib/prefs';
 import { still } from '../motion';
 
 /** As únicas durações e curvas do site. Curto: responder a um toque. Médio: aparecer e sair. Longo: ir de um sítio para outro. */
-export const TIME = { curto: 180, medio: 260, longo: 280 } as const;
+export const TIME = { curto: 180, medio: 260, longo: 380 } as const;
 export const OUT = 'cubic-bezier(.2,.8,.2,1)', SPRING = 'cubic-bezier(.3,1.25,.45,1)';
 export const between = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 export const mix = (a: number, b: number, k: number) => a + (b - a) * k;

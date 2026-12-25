@@ -53,7 +53,7 @@ export type MediaKind = 'foto' | 'video' | 'audio' | 'ficheiro';
 export interface MediaRow { id: string; owner: string; kind: MediaKind; mime: string; name: string; size: number; w?: number; h?: number; dur?: number; ai?: boolean; at: number }
 /** Edição não destrutiva: o ficheiro fica intacto e isto diz como o mostrar. */
 export interface MediaUse {
-  id: string; kind: MediaKind; alt?: string; name?: string; size?: number; w?: number; h?: number; dur?: number; /** Prévia apenas para publicação pública normal; nunca autorização de acesso. */ preview?: string;
+  id: string; kind: MediaKind; alt?: string; name?: string; size?: number; w?: number; h?: number; dur?: number;
   filter?: string; from?: number; to?: number; captions?: { at: number; to: number; text: string }[]; tags?: { user: string; x: number; y: number }[]; /** Segundo do vídeo que faz de capa. */ cover?: number;
 }
 export interface Poll { options: { id: string; label: string }[]; until?: number; multi?: boolean; /** Vê-se quem escolheu o quê. */ open?: boolean; /** Já se avisou que terminou. */ told?: boolean }
@@ -64,7 +64,6 @@ export interface Words { lines: string[]; tone: number; style: (typeof WORD_STYL
 
 export interface PostRow {
   id: string; author: string; at: number; created: number; text: string; audience: Audience; status: 'publicado' | 'agendado' | 'rascunho' | 'arquivado' | 'pendente' | 'removido';
-  /** Recibo de publicação (não devolvido na vista pública). */ requestDigest?: string; preview?: {id:string;hash:string}[];
   group?: string; /** Desafio da comunidade a que responde. */ challenge?: string; media: MediaUse[]; poll?: Poll; link?: LinkCard; event?: string; question?: boolean; /** Resposta à pergunta que toda a gente recebeu nesse dia. */ daily?: { day: string; text: string }; place?: string; words?: Words; music?: string;
   short?: boolean; tagged: string[]; co: string[]; coAsked: string[]; quote?: string; repost?: string; edits: { at: number; text: string }[];
   comments: Quem | 'mencionados'; hideCounts?: boolean; ai?: boolean; sensitive?: boolean; /** O que está tapado, nas palavras de quem publicou. */ warn?: string; /** Pessoas que não a veem, mesmo cabendo na audiência. */ but?: string[]; /** Marcados que ainda não quiseram aparecer com isto no perfil. */ tagAsked?: string[]; /** Comentário que respondeu à pergunta. */ answer?: string; pinned?: boolean; lang?: string; reason?: string; views: number;

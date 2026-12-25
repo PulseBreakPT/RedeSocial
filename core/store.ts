@@ -57,7 +57,6 @@ export function createDb(wrote: Wrote = () => {}) {
     lists: t<T.ListRow, 'user'>('lists', { user: (r) => r.user }),
     media: t<T.MediaRow, 'owner'>('media', { owner: (r) => r.owner }),
     posts: t<T.PostRow, 'author' | 'group' | 'repost' | 'quote' | 'status' | 'tagged' | 'chain' | 'duet' | 'sound' | 'media'>('posts', { media: r => r.media.map(m => m.id), chain: (r) => r.chain?.id, duet: (r) => r.duet, sound: (r) => r.sound, author: (r) => [r.author, ...r.co], group: (r) => r.group, repost: (r) => r.repost, quote: (r) => r.quote, status: (r) => (r.status === 'publicado' ? undefined : r.status), tagged: (r) => r.tagged }),
-    postRequests: t<{id:string;user:string;hash:string;at:number},'user'>('postRequests',{user:r=>r.user}),
     comments: t<T.CommentRow, 'post' | 'author' | 'media'>('comments', { media: r => r.media?.id, post: (r) => r.post, author: (r) => r.author }),
     reactions: t<T.ReactionRow, 'target' | 'user'>('reactions', { target: (r) => r.target, user: (r) => r.user }),
     votes: t<T.VoteRow, 'target'>('votes', { target: (r) => r.target }),

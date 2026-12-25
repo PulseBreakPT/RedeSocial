@@ -1,4 +1,3 @@
-import { keepPost } from '../api/post-actions';
 import { host, NoteProgress } from './care-extras';
 import * as stylex from '@stylexjs/stylex';
 import { BellOff, BookmarkPlus, PenLine } from 'lucide-react';
@@ -6,7 +5,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Post, Reaction } from '../../core/types';
 import { rpc } from '../api/backend';
-import { fire, touch, useDo, useGet } from '../api/queries';
+import { fire, keepPost, touch, useDo, useGet } from '../api/queries';
 import { KINDS, REACTION } from '../lib/reactions';
 import { t } from '../lib/i18n';
 import { moments } from '../lib/moments';

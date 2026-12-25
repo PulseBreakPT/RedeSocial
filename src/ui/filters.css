@@ -1,2 +1,0 @@
-.largo-filtros{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;padding-block:2px;min-width:0}.largo-filtros>div{flex:0 0 auto;max-width:100%;min-width:0}
-@media(max-width:640px){.largo-filtros{gap:8px}.largo-filtros>div{flex:1 1 auto;max-width:100%}.largo-filtros>div>:is(button,label,select){width:100%;max-width:100%}.largo-filtros>div button{white-space:normal;text-align:left;overflow-wrap:anywhere;}}
