@@ -49,7 +49,7 @@ export const marcas = {
   /** Outras publicações sobre o mesmo: pelas etiquetas, pelos assuntos, pela comunidade e por quem publicou. */
   getRelated: read('posts', obj({ id }), (x, i) => {
     const p = postRow(x, i.id), tags = new Set(hashtags(p.text)), about = new Set(topicsOf(p.text)), root = p.chain?.id ?? p.id;
-    return x.db.posts.all().filter((k) => k.id !== p.id && k.chain?.id !== root && k.id !== root && !k.repost && !k.chain && k.status === 'publicado' && k.audience !== 'eu' && !k.price && !k.partner && k.at <= x.now && seesPost(x, k) && !x.db.hides.has(`${x.me}:${k.id}`) && !x.db.edges.has(`silencia:${x.me}>${k.author}`))
+    return x.db.posts.all().filter((k) => k.id !== p.id && k.chain?.id !== root && k.id !== root && !k.repost && !k.chain && k.status === 'publicado' && k.audience !== 'eu' && k.at <= x.now && seesPost(x, k) && !x.db.hides.has(`${x.me}:${k.id}`) && !x.db.edges.has(`silencia:${x.me}>${k.author}`))
       .map((k) => ({ k, n: hashtags(k.text).filter((t) => tags.has(t)).length * 4 + topicsOf(k.text).filter((t) => about.has(t)).length * 2 + Number(!!p.group && k.group === p.group) * 1.5 + Number(k.author === p.author) })).filter((r) => r.n >= 2).sort((a, b) => b.n - a.n || b.k.at - a.k.at).slice(0, 6).map((r) => postView(x, r.k));
   }),
   /** Uma cópia para eu mexer: o texto, a sondagem e quem vê. Os ficheiros ficam só na original. */

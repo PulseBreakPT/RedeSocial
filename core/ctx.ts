@@ -20,8 +20,6 @@ export interface Env {
   preview?(url: string): Promise<T.LinkCard | undefined>;
   /** O tempo que faz numa terra. Vai sempre só o nome dela, nunca quem pergunta. */
   weather?(city: string, now: number, on?: { at: number; place: string }): Promise<Weather | Lost | undefined>;
-  /** Dinheiro a fingir: demonstração e servidores de teste. */
-  testMoney: boolean;
   limits: boolean;
   after(ms: number, fn: () => void): void;
   /** Apaga o acesso de uma conta que o motor apagou sem ser a pessoa a pedir. */
@@ -40,8 +38,8 @@ export const as = (x: Ctx, me: string): Ctx => ({ ...x, me });
 
 export const DEFAULTS: T.Settings = {
   privado: false, verAmigos: 'todos', mensagens: 'todos', mencoes: 'todos', comentarios: 'todos', pedidos: 'todos', convites: 'todos', online: true, lidas: true, esconderGostos: false, mapa: 'ninguem', aniversario: 'amigos',
-  palavras: [], sensivel: false, feed: 'paraTi', temas: {}, avisos: { interacoes: true, mencoes: true, amigos: true, grupos: true, eventos: true, diretos: true, mensagens: true, dinheiro: true, sistema: true },
-  email: false, resumo: false, limite: 0, pausa: 0, anuncios: true, lingua: 'pt', som: true, legendas: true, autoplay: true,
+  palavras: [], sensivel: false, feed: 'paraTi', temas: {}, avisos: { interacoes: true, mencoes: true, amigos: true, grupos: true, eventos: true, diretos: true, mensagens: true, sistema: true },
+  email: false, resumo: false, limite: 0, pausa: 0, lingua: 'pt', som: true, legendas: true, autoplay: true,
 };
 
 // ---------- ligações ----------
@@ -82,10 +80,10 @@ export const allows = (x: Ctx, owner: string, rule: T.Quem) => owner === x.me ||
 export const noteOf = (x: Ctx, u: T.UserRow) => (u.note && (u.note.until ?? u.note.at + DAY) > x.now && (!u.note.close || u.id === x.me || has(x, 'proximo', u.id, x.me)) && u.status === 'ativa' && !u.memorial && (u.id === x.me || friends(x, x.me, u.id)) ? u.note : undefined);
 export function person(x: Ctx, u: T.UserRow | string): T.Person {
   const r = typeof u === 'string' ? x.db.users.get(u) : u;
-  if (!r) return { id: 'apagado', handle: 'apagado', name: 'Conta apagada', tone: 2, online: false, verified: false, kind: 'pessoal', bio: '', friendship: 'nenhum', following: false, followsMe: false, close: false };
+  if (!r) return { id: 'apagado', handle: 'apagado', name: 'Conta apagada', tone: 2, online: false, verified: false, bio: '', friendship: 'nenhum', following: false, followsMe: false, close: false };
   const mine = r.id === x.me, seesOnline = mine || (!r.memorial && r.settings.online && (x.db.users.get(x.me)?.settings.online ?? true) && !blocked(x, r.id, x.me)), on = seesOnline && x.env.online(r.id), pal = !mine && friends(x, x.me, r.id), note = noteOf(x, r);
   return {
-    id: r.id, handle: r.handle, name: r.name, tone: r.tone, verified: r.verified, kind: r.kind, bio: r.bio, online: on, ...(r.floor !== undefined && { floor: r.floor }), ...(r.photo && { photo: r.photo }), ...(r.work && shows(x, r, 'trabalho') && { work: r.work }), ...(r.city && shows(x, r, 'cidade') && { city: r.city }), ...(seesOnline && { lastSeen: r.seen }),
+    id: r.id, handle: r.handle, name: r.name, tone: r.tone, verified: r.verified, bio: r.bio, online: on, ...(r.floor !== undefined && { floor: r.floor }), ...(r.photo && { photo: r.photo }), ...(r.work && shows(x, r, 'trabalho') && { work: r.work }), ...(r.city && shows(x, r, 'cidade') && { city: r.city }), ...(seesOnline && { lastSeen: r.seen }),
     friendship: mine ? 'eu' : pal ? 'amigo' : has(x, 'pedido', r.id, x.me) ? 'recebido' : has(x, 'pedido', x.me, r.id) ? 'enviado' : 'nenhum',
     following: has(x, 'segue', x.me, r.id), followsMe: has(x, 'segue', r.id, x.me), close: has(x, 'proximo', x.me, r.id),
     hasStory: x.db.stories.by('author', r.id).some((s) => s.until > x.now && !s.removed && seesStory(x, s)), ...(note && { note }), ...(r.memorial && { memorial: true }),
@@ -97,7 +95,6 @@ export const memberOf = (x: Ctx, group: string, who = x.me) => { const m = x.db.
 const RANK: Record<T.GroupRole, number> = { dono: 3, admin: 2, moderador: 1, membro: 0 };
 export const rank = (m?: T.MemberRow) => (m ? RANK[m.role] : -1);
 export const canSeeGroup = (x: Ctx, g: T.GroupRow) => g.privacy === 'publico' || !!memberOf(x, g.id) || isStaff(x);
-export const subscribed = (x: Ctx, creator: string) => x.db.subs.by('user', x.me).some((s) => s.creator === creator && s.until > x.now);
 export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && !s.but?.includes(x.me) && !has(x, 'oculta', s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? !x.db.users.get(s.author)!.settings.privado || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : has(x, 'proximo', s.author, x.me)));
 
 export function seesPost(x: Ctx, p: T.PostRow): boolean {
@@ -111,7 +108,7 @@ export function seesPost(x: Ctx, p: T.PostRow): boolean {
   if (p.audience === 'eu') return false;
   if (p.audience === 'proximos') return has(x, 'proximo', p.author, x.me);
   if (p.audience === 'amigos') return friends(x, p.author, x.me);
-  return !a.settings.privado || friends(x, p.author, x.me) || p.audience === 'subscritores';
+  return p.audience === 'publico' && (!a.settings.privado || friends(x, p.author, x.me));
 }
 export const postRow = (x: Ctx, id: string) => { const p = x.db.posts.get(id); if (!p || !seesPost(x, p)) throw new Fault('Esta publicação já não está disponível.', 'nada'); return p; };
 /** Até aos 16 anos, o que está marcado como sensível não é sugerido nem encontrado, a não ser que venha de um amigo. */
@@ -123,13 +120,13 @@ export const filtered = (x: Ctx, t: string) => { const w = x.db.users.get(x.me)?
 export const NOTICE_GROUP: Record<T.NoticeKind, T.NoticeGroup> = {
   gosto: 'interacoes', comentario: 'interacoes', resposta: 'interacoes', gostoComentario: 'interacoes', republicou: 'interacoes', citou: 'interacoes', escolhida: 'interacoes', sondagem: 'interacoes', guardado: 'sistema', historia: 'interacoes', mencao: 'mencoes', marcado: 'mencoes', coautor: 'mencoes',
   amizade: 'amigos', apresentou: 'amigos', aceite: 'amigos', seguidor: 'amigos', publicou: 'amigos', memoria: 'amigos', grupoConvite: 'grupos', grupoPedido: 'grupos', grupoAceite: 'grupos', grupoPublicou: 'grupos', grupoPendente: 'grupos', nivel: 'grupos', aniversario: 'amigos', parabens: 'amigos', aceno: 'amigos', dueto: 'interacoes', somUsado: 'interacoes', chamadaMarcada: 'mensagens', confianca: 'sistema', memorial: 'sistema', capsula: 'amigos', capsulaCom: 'amigos', album: 'amigos', albumFotos: 'amigos',
-  evento: 'eventos', lembrete: 'eventos', vespera: 'eventos', eventoMudou: 'eventos', vaga: 'eventos', alinhou: 'eventos', podeNosDias: 'eventos', terra: 'amigos', juntou: 'interacoes', contagem: 'eventos', direto: 'diretos', chamada: 'mensagens', subscricao: 'dinheiro', gorjeta: 'dinheiro', compra: 'dinheiro', encomenda: 'dinheiro', moderacao: 'sistema', recurso: 'sistema', nota: 'sistema', tutela: 'sistema', resumo: 'sistema', termos: 'sistema',
+  evento: 'eventos', lembrete: 'eventos', vespera: 'eventos', eventoMudou: 'eventos', vaga: 'eventos', alinhou: 'eventos', podeNosDias: 'eventos', terra: 'amigos', juntou: 'interacoes', contagem: 'eventos', direto: 'diretos', chamada: 'mensagens', moderacao: 'sistema', recurso: 'sistema', nota: 'sistema', tutela: 'sistema', resumo: 'sistema', termos: 'sistema',
 };
 export const NOTICE_TEXT: Record<T.NoticeKind, string> = {
   gosto: 'reagiu à tua publicação', comentario: 'comentou a tua publicação', resposta: 'respondeu ao teu comentário', gostoComentario: 'gostou do teu comentário', mencao: 'mencionou-te', marcado: 'marcou-te numa publicação', republicou: 'republicou o que escreveste', citou: 'citou a tua publicação', escolhida: 'escolheu a tua resposta', sondagem: 'A sondagem terminou:', guardado: 'Pediste para te lembrar disto',
   coautor: 'convidou-te para coautoria', amizade: 'enviou-te um pedido de amizade', apresentou: 'quer apresentar-te a', aceite: 'aceitou o teu pedido de amizade', seguidor: 'começou a seguir-te', publicou: 'publicou', memoria: 'Tens uma memória neste dia', grupoConvite: 'convidou-te para um grupo', grupoPedido: 'quer entrar no grupo', grupoAceite: 'Já fazes parte do grupo',
-  grupoPublicou: 'publicou no grupo', grupoPendente: 'tem uma publicação à espera de aprovação', nivel: 'Subiste de nível', evento: 'convidou-te para um evento', juntou: 'juntou uma história a', contagem: 'Chegou a hora:', lembrete: 'O evento está quase a começar', vespera: 'É amanhã:', eventoMudou: 'tem novidades sobre', vaga: 'Abriu um lugar para ti em', alinhou: 'vai ao teu encontro', podeNosDias: 'disse em que dias pode ir a', terra: 'vai estar em', historia: 'reagiu à tua história', direto: 'está em direto', chamada: 'tentou ligar-te', subscricao: 'subscreveu-te', gorjeta: 'enviou-te uma gorjeta',
-  compra: 'comprou-te um artigo', encomenda: 'atualizou a tua encomenda', moderacao: 'Há uma decisão da moderação', recurso: 'O teu recurso foi analisado', nota: 'A comunidade juntou contexto à tua publicação', tutela: 'Há novidades na supervisão da conta', resumo: 'O teu resumo do dia', aniversario: 'faz anos hoje', parabens: 'deu-te os parabéns', aceno: 'acenou-te',
+  grupoPublicou: 'publicou no grupo', grupoPendente: 'tem uma publicação à espera de aprovação', nivel: 'Subiste de nível', evento: 'convidou-te para um evento', juntou: 'juntou uma história a', contagem: 'Chegou a hora:', lembrete: 'O evento está quase a começar', vespera: 'É amanhã:', eventoMudou: 'tem novidades sobre', vaga: 'Abriu um lugar para ti em', alinhou: 'vai ao teu encontro', podeNosDias: 'disse em que dias pode ir a', terra: 'vai estar em', historia: 'reagiu à tua história', direto: 'está em direto', chamada: 'tentou ligar-te',
+  moderacao: 'Há uma decisão da moderação', recurso: 'O teu recurso foi analisado', nota: 'A comunidade juntou contexto à tua publicação', tutela: 'Há novidades na supervisão da conta', resumo: 'O teu resumo do dia', aniversario: 'faz anos hoje', parabens: 'deu-te os parabéns', aceno: 'acenou-te',
   dueto: 'fez um dueto com o teu vídeo', somUsado: 'usou o som do teu vídeo', chamadaMarcada: 'A chamada marcada está quase a começar', confianca: 'escolheu-te como contacto de confiança', memorial: 'Há novidades sobre uma conta em memória', capsula: 'Já podes abrir a cápsula do tempo', capsulaCom: 'guardou uma cápsula do tempo contigo:', album: 'partilhou um álbum contigo:', albumFotos: 'juntou fotografias a', termos: 'Mudámos os Termos ou a Política de privacidade',
 };
 /** O mesmo, quando foi mais do que uma pessoa. */

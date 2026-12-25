@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, Crown, EyeOff, Flag, Globe, Heart, Info, KeyRound, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Sparkles, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX } from 'lucide-react';
+import { ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Sparkles, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX } from 'lucide-react';
 import { memo, useRef, useState } from 'react';
 import type { Audience, Post, Reaction } from '../../core/types';
 import { joined } from './call-state';
@@ -72,7 +72,7 @@ const s = stylex.create({
   react: { display: 'grid', placeItems: 'center', width: { default: 44, [bp.phone]: 46 }, height: 44, borderRadius: '50%', color: { default: c.second, ':hover': c.like }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'scale', transitionDuration: '120ms', scale: { default: null, ':hover': 1.14 }, ...focus, outlineOffset: -2 }, reactOn: { color: c.like },
 });
 
-export const AUDIENCE: Record<Audience, [string, LucideIcon]> = { publico: ['Público', Globe], amigos: ['Amigos', UsersRound], proximos: ['Amigos próximos', Star], subscritores: ['Subscritores', Crown], eu: ['Só eu', Lock] };
+export const AUDIENCE: Record<Audience, [string, LucideIcon]> = { publico: ['Público', Globe], amigos: ['Amigos', UsersRound], proximos: ['Amigos próximos', Star], eu: ['Só eu', Lock] };
 export const Verified = ({ on }: { on?: boolean }) => (on ? <span role="img" aria-label={t('Conta verificada')} title={t('Conta verificada')} {...stylex.props(s.badge)}><Icon as={BadgeCheck} size={16} /></span> : null);
 export const linkOf = (p: Post) => absolute(`/p/${p.id}`);
 
@@ -95,7 +95,7 @@ export function Poll({ id, poll }: { id: string; poll: NonNullable<Post['poll']>
 }
 
 const Quoted = ({ post }: { post: Post | null }) => !post ? <div {...stylex.props(s.frame, s.frameIn)}><Text kind="muted">{t('Esta publicação já não está disponível.')}</Text></div> : (
-  <Go to={`/p/${post.id}`} style={s.frame}><span {...stylex.props(s.frameIn)}><Line gap={8}><Avatar who={post.author} size={24} /><span {...stylex.props(s.title)}>{post.author.name}</span><span {...stylex.props(s.site)}>{ago(post.at)}</span></Line>{post.locked ? <Text kind="muted">{t('Conteúdo para subscritores')}</Text> : <span {...stylex.props(s.quoteText)}>{post.text || post.words?.lines.join(' ') || (post.media.length ? t('Fotografia ou vídeo') : post.poll ? t('Sondagem') : '')}</span>}</span></Go>
+  <Go to={`/p/${post.id}`} style={s.frame}><span {...stylex.props(s.frameIn)}><Line gap={8}><Avatar who={post.author} size={24} /><span {...stylex.props(s.title)}>{post.author.name}</span><span {...stylex.props(s.site)}>{ago(post.at)}</span></Line><span {...stylex.props(s.quoteText)}>{post.text || post.words?.lines.join(' ') || (post.media.length ? t('Fotografia ou vídeo') : post.poll ? t('Sondagem') : '')}</span></span></Go>
 );
 
 /** Um encontro dentro de uma publicação. Com o dia por escolher, leva aos votos; cheio, põe na espera. */
@@ -111,7 +111,6 @@ export function PostBody({ post, full, auto }: { post: Post; full?: boolean; aut
   const me = useMe(), [shown, setShown] = useState(!post.sensitive || me.settings.sensivel), [all, setAll] = useState(!!full), [other, setOther] = useState<string>(), alone = !post.text.includes('\n') && !post.media.length && !post.link && !post.quote, short = alone && post.text.length < 80, mid = alone && !short && post.text.length < 170, long = post.text.length > 620 || post.text.split('\n').length > 9;
   const two = post.duet !== undefined && (!!post.words || !!post.short), [busy, setBusy] = useState(false), translate = async () => { setBusy(true); try { setOther(await (await import('../lib/translate')).translate(post.text, undefined, post.lang)); } catch (e) { toast((e as Error).message); } setBusy(false); };
   const foreign = post.lang && post.lang !== document.documentElement.lang.slice(0, 2);
-  if (post.locked) return <div {...stylex.props(s.cover)}><Icon as={KeyRound} size={26} /><Text kind="muted">{t('Esta publicação já não está disponível.')}</Text></div>;
   return (
     <>
       {post.text && (shown || !post.warn) && <p {...stylex.props(s.text, short && s.big, mid && s.mid, long && !all && s.clamp)}><Rich text={other ?? post.text} /></p>}
@@ -157,7 +156,7 @@ export function usePostMenu(p: Post): () => Items {
     !mine && { label: t('Não me interessa'), icon: ThumbsDown, run: () => { fire('notInterested', { id: p.id }); toast(t('Vais ver menos coisas destas.'), { action: { label: t('Anular'), run: () => { fire('notInterested', { id: p.id, undo: true }); touch('posts'); } } }); } },
     !mine && { label: t('Silenciar {name}', { name: firstName(p.author.name) }), note: t('Deixas de ver o que publica, sem que saiba'), icon: VolumeX, run: () => bond.mutate({ who: p.author.id, kind: 'silencia', on: true }, { onSuccess: () => toast(t('Silenciado. Podes desfazer nas definições.'), { action: { label: t('Só por 7 dias'), run: () => bond.mutate({ who: p.author.id, kind: 'silencia', on: true, days: 7 }) } }) }) },
     !mine && (p.co.some((x) => x.id === me.id) || p.media.some((m) => m.people?.some((x) => x.person.id === me.id))) && { label: t('Retirar o meu nome'), icon: UserRound, run: () => untag.mutate({ id: p.id }) },
-    p.audience === 'publico' && !p.locked && { label: t('Notas da comunidade'), icon: MessageSquareWarning, run: () => more((m) => m.openNotes(p)) },
+    p.audience === 'publico' && { label: t('Notas da comunidade'), icon: MessageSquareWarning, run: () => more((m) => m.openNotes(p)) },
     p.group && p.canModerate && (p.pinned ? { label: t('Soltar do topo da comunidade'), icon: PinOff, ...act('soltarDoGrupo', t('Já não está no topo.')) } : { label: t('Fixar no topo da comunidade'), icon: Pin, ...act('fixarNoGrupo', t('Fixada no topo.')) }),
     inside || !p.group ? false : p.canModerate && { label: t('Retirar da comunidade'), icon: Ban, danger: true, run: async () => { if (await ask({ title: t('Retirar esta publicação?'), text: t('Quem publicou é avisado.'), yes: t('Retirar'), danger: true })) del.mutate({ id: p.id }); } },
     !mine && { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('publicacao', p.id, p.author) },
@@ -182,7 +181,7 @@ export function ReactButton({ post, look, bare }: { post: Post; look?: stylex.St
 }
 
 export function RepostMenu({ post, look, bare }: { post: Post; look?: stylex.StyleXStyles; bare?: boolean }) {
-  const go = useDo('repost', { also: ['people'] }), can = post.audience === 'publico' && !post.price;
+  const go = useDo('repost', { also: ['people'] }), can = post.audience === 'publico';
   if (!can) return bare ? null : <button type="button" disabled title={t('Só dá para republicar publicações públicas')} {...stylex.props(s.act)} style={{ opacity: 0.5 }}><Icon as={Repeat2} size={20} /><Sr>{t('Republicar')}</Sr></button>;
   return <Menu label={t('Republicar')} items={[{ label: post.reposted ? t('Desfazer republicação') : t('Republicar'), note: post.reposted ? undefined : t('Quem te segue vê-a já'), icon: Repeat2, run: () => go.mutate({ id: post.id, on: !post.reposted }, { onSuccess: () => toast(post.reposted ? t('Republicação desfeita.') : t('Republicada.')) }) }, { label: t('Citar'), note: t('Republica com as tuas palavras'), icon: Quote, run: () => openComposer('texto', { quote: post }) }]} trigger={(open, on) => <button type="button" aria-haspopup="menu" aria-expanded={on} aria-label={post.reposted ? t('Republicado') : t('Republicar')} title={t('Republicar')} onClick={open} {...stylex.props(look ?? s.act, post.reposted && s.spread)}><Icon as={Repeat2} size={bare ? 28 : 20} />{!bare && post.reposts > 0 && count(post.reposts)}</button>} />;
 }

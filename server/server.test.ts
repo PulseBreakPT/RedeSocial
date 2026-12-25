@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { createHmac } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,9 +7,9 @@ import { WebSocket } from 'ws';
 import { totp } from '../core/auth';
 import { start } from './app';
 import { config } from './config';
-import { internal, paid } from './services';
+import { internal } from './services';
 
-const dir = mkdtempSync(join(tmpdir(), 'rede-')), ORIGIN = 'http://rede.test', mails: { to: string; body: string }[] = [], cfg = { ...config, port: 0, url: ORIGIN, dir, media: join(dir, 'media'), web: join(dir, 'web'), limits: false, testMoney: true, maxUpload: 3_000_000, database: process.env.TEST_DATABASE_URL, mediaInDb: !!process.env.TEST_DATABASE_URL, stripe: { key: 'x', hook: 'segredo' } };
+const dir = mkdtempSync(join(tmpdir(), 'rede-')), ORIGIN = 'http://rede.test', mails: { to: string; body: string }[] = [], cfg = { ...config, port: 0, url: ORIGIN, dir, media: join(dir, 'media'), web: join(dir, 'web'), limits: false, maxUpload: 3_000_000, database: process.env.TEST_DATABASE_URL, mediaInDb: !!process.env.TEST_DATABASE_URL };
 const forecasts: string[] = [];
 const opt = { deliver: async (to: string, _s: string, body: string) => { mails.push({ to, body }); }, preview: async (url: string) => ({ url, title: 'Título', site: 'site' }), ai: async () => 'resposta', weather: async (city: string) => { forecasts.push(city); return { city, lost: true as const }; } };
 let app: Awaited<ReturnType<typeof start>>; const base = () => `http://127.0.0.1:${app.port}`, code = (to: string) => /Código: (\d{6})/.exec(mails.filter((m) => m.to === to).at(-1)!.body)![1]!;
@@ -64,8 +63,8 @@ describe('rede', () => {
     const page = await (await up(Buffer.from('<script>alert(1)</script>'), 'text/html')).json(); expect(page.kind).toBe('ficheiro'); const got = await a.send(`/media/${page.id}`); expect(got.headers.get('content-type')).toBe('application/octet-stream'); expect(got.headers.get('content-disposition')).toMatch(/^attachment/); expect((await up(Buffer.alloc(3_500_000, 1))).status).toBe(400); const ai = await (await up(Buffer.concat([png, Buffer.from('digitalSourceType trainedAlgorithmicMedia')]))).json(); expect(ai.ai).toBe(true); const b = await join2('outro'); await expect(b.rpc('publish', { text: '', audience: 'publico', media: [{ id: m.id, kind: 'foto' }] })).rejects.toThrow(/não é teu/);
     const { id } = await a.rpc('publish', { text: '', audience: 'publico', media: [{ id: m.id, kind: 'foto' }] }); await a.rpc('deletePost', { id }); await until(async () => (await a.send(`/media/${m.id}`)).status === 404);
   });
-  it('IA funciona e pagamentos ficam indisponíveis', async () => {
-    const a = await join2('paga'); await a.rpc('publish', { text: 'O café da praça é bom', audience: 'publico', media: [] }); expect(await a.rpc('ask', { q: 'café bom?' })).toMatchObject({ ai: true, text: 'resposta' }); const body = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_1', payment_status: 'paid', amount_total: 2500, currency: 'eur', client_reference_id: a.id } } }), t = Math.floor(Date.now() / 1000), v1 = createHmac('sha256', 'segredo').update(`${t}.${body}`).digest('hex'), hook = (sig: string) => fetch(`${base()}/api/stripe`, { method: 'POST', body, headers: { 'stripe-signature': sig } }); expect((await hook(`t=${t},v1=${'0'.repeat(64)}`)).ok).toBe(false); expect((await hook(`t=${t},v1=${v1}`)).ok).toBe(false); await expect(a.rpc('getWallet')).rejects.toThrow(); expect((await a.send('/api/pagar', { method: 'POST', body: JSON.stringify({ cents: 1000 }) })).ok).toBe(false); expect(() => paid(cfg, body, `t=${t},v1=${v1}`, Date.now() + 6e5)).toThrow();
+  it('a IA responde com o que a pessoa pode ver', async () => {
+    const a = await join2('paga'); await a.rpc('publish', { text: 'O café da praça é bom', audience: 'publico', media: [] }); expect(await a.rpc('ask', { q: 'café bom?' })).toMatchObject({ ai: true, text: 'resposta' });
   });
   it('não deixa espreitar a rede interna', () => { for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.1.1', '172.20.0.1', '100.64.0.1', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '0.0.0.0']) expect([ip, internal(ip)]).toEqual([ip, true]); for (const ip of ['1.1.1.1', '2606:4700::1111']) expect(internal(ip)).toBe(false); });
 });

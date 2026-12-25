@@ -11,7 +11,7 @@ import { TERMS } from './terms';
 const DAY = 864e5, SITE = 'https://largo.test';
 function world() {
   const db = createDb(), vault = createVault(), mails: { to: string; subject: string; body: string }[] = []; let now = Date.UTC(2026, 5, 10, 12), tokens: string[] = [];
-  const env: Env = { online: () => false, emit: () => {}, push: () => {}, dropMedia: () => {}, testMoney: false, limits: false, after: () => {}, write: (to, subject, body) => { mails.push({ to, subject, body }); } };
+  const env: Env = { online: () => false, emit: () => {}, push: () => {}, dropMedia: () => {}, limits: false, after: () => {}, write: (to, subject, body) => { mails.push({ to, subject, body }); } };
   const ctx = (me = ''): Ctx => ({ db, env, me, now }), as = <K extends OpName>(me: string, name: K, input: In<K>) => call(ctx(me), name, input) as Promise<Out<K>>;
   const a = (): AuthEnv => ({ x: ctx(), vault, methods: { email: false } as never, tokens, set: (t) => { tokens = t; }, ua: '', ip: '1', origin: SITE, site: 'Largo', hash: async (p) => p, verify: async (p, h) => p === h, deliver: async () => {}, hit: () => {}, closed: () => {}, passkeys: () => { throw new Error('não'); } });
   const open = <K extends AuthName>(name: K, input: AuthIn<K>) => authCall(a(), name, input) as Promise<AuthOut<K>>;

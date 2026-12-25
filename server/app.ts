@@ -1,4 +1,5 @@
 // O servidor: um processo que atende pedidos, mantém as ligações abertas e entrega o site.
+import { modern } from '../core/antigo';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
@@ -27,7 +28,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   let queue: Change[] = [], busy: Promise<void> | undefined, closed = false;
   const wrote = (table: string, id: string, row: unknown) => { queue.push({ table, id, json: row === null ? null : JSON.stringify(row) }); };
   const pg = cfg.database ? await postgres(cfg) : undefined, store = pg?.store ?? await sqlite(cfg.dir), files = pg && cfg.mediaInDb ? pg.files : disk(cfg.media), db = createDb(wrote), vault = createVault(wrote);
-  await store.load((t, row) => { const table = t.startsWith('s_') ? (vault as never as Record<string, { load(r: unknown): void }>)[t.slice(2)] : tableOf(db, t); table?.load(row as never); });
+  await store.load((t, row) => { const table = t.startsWith('s_') ? (vault as never as Record<string, { load(r: unknown): void }>)[t.slice(2)] : tableOf(db, t); const k = table && modern(t, row); if (k) table.load(k as never); });
   /** Se a gravação falhar o processo termina: mais vale reiniciar com o que está gravado do que responder com dados que se vão perder. */
   const settle = async (): Promise<void> => { while (!closed && (queue.length || busy)) { if (busy) { await busy; continue; } const list = queue; queue = []; busy = store.save(list).catch((e) => { console.error('falha ao gravar', e); process.exit(1); }).finally(() => { busy = undefined; }); await busy; } };
 
@@ -35,7 +36,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const live = new Map<string, Set<WebSocket>>(), bySession = new Map<string, Set<WebSocket>>(), gone = new Map<string, NodeJS.Timeout>();
   const deliver = services.deliver ?? ext.deliverer(cfg), push = ext.pusher(cfg, vault), ai = services.ai ?? ext.brain(cfg), mailed = new Map<string, number>();
   const env: Env = {
-    online: (u) => live.has(u), testMoney: cfg.testMoney, limits: cfg.limits, preview: services.preview ?? ext.preview,
+    online: (u) => live.has(u), limits: cfg.limits, preview: services.preview ?? ext.preview,
     // O servidor pede por toda a gente: quem dá o tempo não chega a ver o endereço de ninguém.
     weather: services.weather ?? forecaster({ agent: `${cfg.site.replace(/[^\x20-\x7e]/g, '')}/1.0 (+${cfg.url})` }), ...(ai && { ai }), after: (ms, fn) => { setTimeout(() => { fn(); void settle(); }, ms).unref(); },
     emit(to, e) { const m = JSON.stringify(e); for (const u of to) for (const s of live.get(u) ?? []) if (s.bufferedAmount < 2_000_000) s.send(m); },
@@ -45,7 +46,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     closeAccount(u) { for (const s of purge(vault, u)) for (const w of bySession.get(s) ?? []) w.close(4001); },
   };
   const ctx = (me = ''): Ctx => ({ db, env, me, now: Date.now() });
-  const methods: Methods = { server: true, email: !!cfg.smtp || !!services.deliver, sms: !!cfg.twilio, google: !!cfg.google, apple: !!cfg.apple, passkeys: true, push: push.key, ai: !!ai, stripe: false, testMoney: false, ice: cfg.ice, maxUpload: cfg.maxUpload };
+  const methods: Methods = { server: true, email: !!cfg.smtp || !!services.deliver, sms: !!cfg.twilio, google: !!cfg.google, apple: !!cfg.apple, passkeys: true, push: push.key, ai: !!ai, ice: cfg.ice, maxUpload: cfg.maxUpload };
   const hits = new Map<string, number[]>(), hit = (key: string, max: number, per: number) => { if (!cfg.limits) return; const now = Date.now(), l = (hits.get(key) ?? []).filter((t) => t > now - per); if (l.length >= max) throw new Fault('Demasiadas tentativas. Espera um pouco e tenta outra vez.', 'limite'); l.push(now); hits.set(key, l); if (hits.size > 100_000) hits.clear(); };
 
   // ---------- pedidos ----------
@@ -98,7 +99,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   }
   const server = http.createServer((q, r) => {
     void (async () => {
-      r.setHeader('content-security-policy', CSP); r.setHeader('x-content-type-options', 'nosniff'); r.setHeader('referrer-policy', 'strict-origin-when-cross-origin'); r.setHeader('permissions-policy', 'camera=(self), microphone=(self), geolocation=(self), display-capture=(self), payment=()'); if (secure) r.setHeader('strict-transport-security', 'max-age=31536000');
+      r.setHeader('content-security-policy', CSP); r.setHeader('x-content-type-options', 'nosniff'); r.setHeader('referrer-policy', 'strict-origin-when-cross-origin'); r.setHeader('permissions-policy', 'camera=(self), microphone=(self), geolocation=(self), display-capture=(), payment=()'); if (secure) r.setHeader('strict-transport-security', 'max-age=31536000');
       const url = new URL(q.url ?? '/', cfg.url), path = decodeURIComponent(url.pathname);
       try { if (path === '/saude') return json(r, 200, { ok: true, pessoas: db.users.size }); if (path.startsWith('/api/')) return await api(q, r, path, url); if (path.startsWith('/media/')) return await media(q, r, path.slice(7)); site(q, r, path); }
       catch (e) { if (r.headersSent) { r.destroy(); return; } const f = e instanceof Fault ? e : e instanceof SyntaxError ? new Fault('Pedido inválido.') : undefined; if (!f) console.error(q.method, path, e); await settle(); json(r, f ? STATUS[f.code] : 500, { error: f?.message ?? 'Algo correu mal do nosso lado. Tenta outra vez.', code: f?.code ?? 'servidor' }); }

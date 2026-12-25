@@ -14,7 +14,7 @@ function waits(x: Ctx, n: T.NoticeRow, from?: string): boolean | null {
   return false;
 }
 export const notices = {
-  getNotices: read('notices', none, (x) => x.db.notices.by('user', x.me).filter(n => !((n.until ?? 0) > x.now) && !['subscricao','gorjeta','compra','encomenda'].includes(n.kind) && !/^\/(carteira|mercado)(?:[/?]|$)/.test(n.href))
+  getNotices: read('notices', none, (x) => x.db.notices.by('user', x.me).filter(n => !((n.until ?? 0) > x.now))
     // Quem entretanto ficou bloqueado sai dos avisos antigos; um aviso só dessa pessoa desaparece.
     .map((n) => ({ ...n, by: n.who.filter((w) => w !== 'sistema' && !blocked(x, x.me, w)) })).filter((n) => n.by.length || !n.who.some((w) => w !== 'sistema'))
     // O que já se resolveu noutro sítio sai da lista.

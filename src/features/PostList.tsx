@@ -42,7 +42,7 @@ export function useMore(q: { hasNextPage: boolean; isFetchingNextPage: boolean; 
 /** Se já se tinha visto, na primeira vez que apareceu nesta visita. Depois disso não muda, para a linha não fugir. */
 const before = new Map<string, boolean>();
 const Endless = ({ q, empty, end, extra: more, draw, since }: { q: ReturnType<typeof usePages>; empty: ReactNode; end?: ReactNode; /** Pode depender do que já chegou, e de já ter chegado tudo. */ extra?: Between | ((list: Post[], done: boolean) => Between); draw?: Draw; since?: boolean }) => {
-  const [seek, setSeek] = useState(false), top = useRef<HTMLParagraphElement>(null), posts = q.data?.pages.flatMap((p) => p.items), seen = new Set<string>(), list = posts?.filter((p) => { const k = p.ad ? `ad${p.id}` : p.id; return !(since !== undefined && p.status !== 'publicado') && !seen.has(k) && seen.add(k); }), mark = useMore(q, posts?.length);
+  const [seek, setSeek] = useState(false), top = useRef<HTMLParagraphElement>(null), posts = q.data?.pages.flatMap((p) => p.items), seen = new Set<string>(), list = posts?.filter((p) => { const k = p.id; return !(since !== undefined && p.status !== 'publicado') && !seen.has(k) && seen.add(k); }), mark = useMore(q, posts?.length);
   const mine = (el: HTMLParagraphElement | null) => { top.current = el; };
   let extra = typeof more === 'function' ? list && more(list, !q.hasNextPage) : more; for (const p of list ?? []) if (!before.has(p.id)) before.set(p.id, (p.repostOf ?? p).seen);
   const cut = since ? list?.findIndex((p) => before.get(p.id)) ?? -1 : -1; if (cut > 0) extra = { ...extra, [cut]: <>{extra?.[cut]}<p ref={mine} {...stylex.props(s.end)} style={{ paddingBlock: 20 }}><strong>{t('Daqui para baixo já viste')}</strong></p></> };
