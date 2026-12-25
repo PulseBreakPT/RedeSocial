@@ -4,11 +4,11 @@
 .j-fila { --w: 76px; --margem: clamp(16px, 4.6vw - 4px, 40px); display: flex; gap: clamp(4px, .8vw, 12px); margin: -10px calc(var(--margem) * -1); padding: 14px var(--margem); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--margem); }
 /* Na faixa só há caras: a pré-visualização ocupava demasiado ecrã. */
 .j-fila .j-janela { --cara: 37px; } .j-fila :is(.j-aro, .j-mais) { margin-top: 0; }
-.j-janela { --cara: 26px; --visto: #7a7275; position: relative; flex: none; display: grid; justify-items: center; align-content: start; width: var(--w); border-radius: 18px; color: #fff; font-size: calc(var(--w) * .118); text-align: center; scroll-snap-align: start; transition: scale .18s, width .3s cubic-bezier(.2,.8,.2,1); }
+.j-janela { --cara: 26px; --visto: #7a7275; position: relative; flex: none; display: grid; justify-items: center; align-content: start; width: var(--w); border-radius: 16px; color: #fff; font-size: calc(var(--w) * .118); text-align: center; scroll-snap-align: start; transition: scale .18s, width .3s cubic-bezier(.2,.8,.2,1); }
 .j-janela:active { scale: .97; }
 .j-janela:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 /* O recorte é mesmo um buraco: por trás da cara vê-se a moldura. */
-.j-capa { position: relative; display: block; width: 100%; height: var(--h); overflow: hidden; border-radius: 20px; -webkit-mask: radial-gradient(circle at 50% 100%, #0000 calc(var(--cara) + 3.5px), #000 calc(var(--cara) + 4px)); mask: radial-gradient(circle at 50% 100%, #0000 calc(var(--cara) + 3.5px), #000 calc(var(--cara) + 4px)); }
+.j-capa { position: relative; display: block; width: 100%; height: var(--h); overflow: hidden; border-radius: 16px; -webkit-mask: radial-gradient(circle at 50% 100%, #0000 calc(var(--cara) + 3.5px), #000 calc(var(--cara) + 4px)); mask: radial-gradient(circle at 50% 100%, #0000 calc(var(--cara) + 3.5px), #000 calc(var(--cara) + 4px)); }
 .j-capa[data-mar]::before { inset: -14% -22% 26% 4%; --mar: .5; --luz: radial-gradient(100% 86% at 82% 12%, #000 12%, #0000 90%); mix-blend-mode: soft-light; }
 .j-capa::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(#ffffff1f, #ffffff00 34%, #1311122e); box-shadow: inset 0 0 0 1px #ffffff24; pointer-events: none; transition: background-color .2s; }
 @media (hover: hover) { .j-janela:hover .j-capa::after { background-color: #ffffff14; } .j-janela:hover .j-frase { scale: 1.04; } }
@@ -47,14 +47,14 @@
 .j-seta { position: absolute; z-index: 2; left: -8px; top: 15px; display: none; border-radius: 50%; background: #fff; color: #1f1b1c; box-shadow: 0 6px 20px -4px #131112b3; } .j-seta[data-d] { left: auto; right: -8px; } .j-seta button, .j-seta button:hover { border-radius: 50%; background: none; color: inherit; }
 @media (hover: hover) and (pointer: fine) { [data-antes] > .j-seta:not([data-d]), [data-depois] > .j-seta[data-d] { display: block; } }
 @media (min-width: 1500px) { .j-largo[data-depois] .j-fila { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000); } }
-@media (max-width: 640px) { .j-capa { border-radius: 17px; } }
+@media (max-width: 640px) { .j-capa { border-radius: 16px; } }
 
 .j-janela[data-grande] { --w: 190px; --h: 300px; --cara: 30px; opacity: .72; transition: opacity .2s, scale .2s; } .j-janela[data-grande]:hover { opacity: 1; scale: 1.02; }
 @media (prefers-reduced-motion: reduce) { .j-janela, .j-janela * , .j-janela *::before { transition: none !important; } }
 
 /* ---------- escolher histórias pela capa ---------- */
-.j-so { --cara: 0px; --h: calc(var(--w) * 1.5); border-radius: 14px; -webkit-mask: none; mask: none; color: #fff; font-size: calc(var(--w) * .118); } .j-so .j-dentro { padding: .7em; }
-.h-prova { --w: 92px; position: relative; flex: none; display: block; width: var(--w); border-radius: 14px; transition: scale .18s; } .h-prova:active { scale: .97; } .h-prova:focus-visible { outline: 2px solid #4a72ea; outline-offset: 3px; } .h-prova[aria-pressed='true'] { box-shadow: 0 0 0 3px #2a5bea; }
+.j-so { --cara: 0px; --h: calc(var(--w) * 1.5); border-radius: 16px; -webkit-mask: none; mask: none; color: #fff; font-size: calc(var(--w) * .118); } .j-so .j-dentro { padding: .7em; }
+.h-prova { --w: 92px; position: relative; flex: none; display: block; width: var(--w); border-radius: 16px; transition: scale .18s; } .h-prova:active { scale: .97; } .h-prova:focus-visible { outline: 2px solid #4a72ea; outline-offset: 3px; } .h-prova[aria-pressed='true'] { box-shadow: 0 0 0 3px #2a5bea; }
 .h-visto { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; min-width: 24px; height: 24px; padding-inline: 6px; border-radius: 12px; background: #2a5bea; color: #fff; font-size: 12.5px; font-weight: 750; box-shadow: 0 0 0 2px #fff; }
 .h-tira { display: flex; gap: 10px; padding: 4px; margin-inline: -4px; overflow-x: auto; scrollbar-width: none; } .h-tira .h-prova { --w: 72px; }
 .h-arquivo { display: grid; grid-template-columns: repeat(auto-fill, 92px); justify-content: space-between; gap: 12px 8px; }

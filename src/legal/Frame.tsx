@@ -16,13 +16,13 @@ const s = stylex.create({
   stage: { paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 24, [bp.phone]: 14 }, paddingBottom: { default: 56, [bp.phone]: 24 }, backgroundColor: c.deck, color: c.ink },
   wide: { width: '100%', maxWidth: 1100, marginInline: 'auto' },
   bar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBottom: { default: 56, [bp.phone]: 24 } },
-  brand: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, borderRadius: 10, fontFamily: font.big, fontWeight: 800, fontSize: 24, letterSpacing: '-.05em', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 3 },
+  brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, borderRadius: 12, fontFamily: font.big, fontWeight: 800, fontSize: 24, letterSpacing: '-.05em', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 3 },
   h1: { fontSize: { default: 'clamp(44px, 5vw, 76px)', [bp.compact]: 44, [bp.phone]: 34 }, fontWeight: 800, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance' },
   lead: { marginTop: 12, maxWidth: '56ch', fontSize: { default: 18, [bp.phone]: 16 }, lineHeight: 1.5, color: c.second },
-  sheet: { flexGrow: 1, paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 56, [bp.phone]: 24 }, borderRadius: '22px 22px 0 0', backgroundColor: c.wash, color: c.ink },
+  sheet: { flexGrow: 1, paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 56, [bp.phone]: 24 }, borderRadius: '24px 24px 0 0', backgroundColor: c.wash, color: c.ink },
   split: { display: 'grid', gridTemplateColumns: { default: '236px minmax(0, 780px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: 40, [bp.compact]: 24 } },
-  nav: { position: { default: 'sticky', [bp.compact]: 'relative' }, top: { default: 12, [bp.compact]: 0 }, display: 'flex', flexDirection: { default: 'column', [bp.compact]: 'row' }, gap: { default: 2, [bp.compact]: 6 }, overflowX: { default: null, [bp.compact]: 'auto' } },
-  link: { display: 'flex', alignItems: 'center', minHeight: 44, paddingInline: 14, borderRadius: 10, fontSize: 15, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', [bp.compact]: c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
+  nav: { position: { default: 'sticky', [bp.compact]: 'relative' }, top: { default: 12, [bp.compact]: 0 }, display: 'flex', flexDirection: { default: 'column', [bp.compact]: 'row' }, gap: { default: 2, [bp.compact]: 8 }, overflowX: { default: null, [bp.compact]: 'auto' } },
+  link: { display: 'flex', alignItems: 'center', minHeight: 44, paddingInline: 14, borderRadius: 12, fontSize: 15, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', [bp.compact]: c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
   on: { backgroundColor: c.hover, color: c.ink, fontWeight: 650 },
 });
 

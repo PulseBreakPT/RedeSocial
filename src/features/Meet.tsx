@@ -18,14 +18,14 @@ import { degrees, skyIcon, skyName, skyTint } from './Weather';
 
 type Meeting = Out<'getEvent'>;
 const s = stylex.create({
-  grow: { flexGrow: 1 }, shot: { position: 'relative', aspectRatio: '1', overflow: 'hidden', borderRadius: 14 }, open: { display: 'block', width: '100%', height: '100%' }, drop: { position: 'absolute', top: 2, right: 2 },
+  grow: { flexGrow: 1 }, shot: { position: 'relative', aspectRatio: '1', overflow: 'hidden', borderRadius: 16 }, open: { display: 'block', width: '100%', height: '100%' }, drop: { position: 'absolute', top: 2, right: 2 },
 });
 
 /** Os dias propostos. Cada um diz em quais pode; quem organiza fecha com o que junta mais gente. */
 export function Days({ e }: { e: Meeting }) {
   const vote = useDo('voteDays', { also: ['posts'] }), choose = useDo('pickDay', { also: ['posts'], ok: t('Dia escolhido. Avisámos toda a gente.') }), days = e.days; if (!days || e.cancelled) return null;
   const mine = days.filter((d) => d.mine).map((d) => d.id);
-  return <Card label={t('Escolher o dia')}><Pad><Stack gap={6}><Heading>{t('Em que dias podes?')}</Heading><Text kind="muted">{e.canEdit ? t('Quando te parecer bem, fecha o dia. Quem podia fica logo na lista.') : t('Escolhe todos os que te dão jeito. Depois, {name} fecha o dia.', { name: firstName(e.host.name) })}</Text>
+  return <Card label={t('Escolher o dia')}><Pad><Stack gap={8}><Heading>{t('Em que dias podes?')}</Heading><Text kind="muted">{e.canEdit ? t('Quando te parecer bem, fecha o dia. Quem podia fica logo na lista.') : t('Escolhe todos os que te dão jeito. Depois, {name} fecha o dia.', { name: firstName(e.host.name) })}</Text>
     {days.map((d) => <Line key={d.id} between gap={12}><CheckRow checked={d.mine} onChange={(on) => vote.mutate({ id: e.id, days: on ? [...mine, d.id] : mine.filter((k) => k !== d.id) })} label={<Stack gap={2}><strong>{fullDate(d.at)}</strong>{d.n > 0 ? <With who={d.who} of={d.n} say={d.n === 1 ? t('pode') : t('podem')} /> : <Text as="span" kind="small">{t('Ainda ninguém')}</Text>}</Stack>} />
       {e.canEdit && d.at > Date.now() ? <Button small variant={d.best ? 'primary' : 'secondary'} onClick={async () => { if (await ask({ title: t('Fica para {when}?', { when: fullDate(d.at) }), text: t('Avisamos toda a gente.'), yes: t('Marcar') })) choose.mutate({ id: e.id, day: d.id }); }}>{t('Marcar')}</Button> : d.best && <Tag blue>{t('O melhor')}</Tag>}</Line>)}
   </Stack></Pad></Card>;
@@ -36,7 +36,7 @@ export function Bring({ e, inside }: { e: Meeting; inside: boolean }) {
   const add = (k: FormEvent) => { k.preventDefault(); if (what.trim()) go.mutate({ id: e.id, what: what.trim() }, { onSuccess: () => set('') }); };
   return <Card label={t('Quem leva o quê')}><Pad><Heading>{t('Quem leva o quê')}</Heading><Text kind="muted">{!e.bring.length ? t('Junta o que faz falta. Cada um fica com o que puder levar.') : left ? plural(left, 'coisa por levar', 'coisas por levar') : t('Está tudo entregue.')}</Text></Pad>
     <ul>{e.bring.map((b) => <Row key={b.id} lead={b.who && <Avatar who={b.who} size={40} />} title={b.what} sub={b.mine ? t('Levas tu') : b.who ? t('{name} leva', { name: firstName(b.who.name) }) : t('Falta quem leve')}>{inside && (!b.who || b.mine) && <Button small variant={b.mine ? 'secondary' : 'primary'} aria-pressed={b.mine} onClick={() => go.mutate({ id: e.id, item: b.id, on: !b.mine })}>{b.mine ? t('Largar') : t('Levo eu')}</Button>}{b.canDrop && <IconButton label={t('Tirar {what} da lista', { what: b.what })} icon={Trash2} size={18} onClick={() => go.mutate({ id: e.id, item: b.id, drop: true })} />}</Row>)}</ul>
-    {inside && <Pad><form onSubmit={add}><Line gap={10} end><Field label={t('Juntar à lista')} maxLength={60} value={what} style={s.grow} onChange={(k) => set(k.target.value)} /><Button type="submit" disabled={!what.trim() || go.isPending}>{t('Juntar')}</Button></Line></form></Pad>}
+    {inside && <Pad><form onSubmit={add}><Line gap={12} end><Field label={t('Juntar à lista')} maxLength={60} value={what} style={s.grow} onChange={(k) => set(k.target.value)} /><Button type="submit" disabled={!what.trim() || go.isPending}>{t('Juntar')}</Button></Line></form></Pad>}
   </Card>;
 }
 /** O álbum de quem lá esteve. Abre à hora marcada e só quem foi o vê. */

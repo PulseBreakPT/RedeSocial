@@ -14,8 +14,8 @@ import { Line, SearchField, Sr, Text } from '../ui/kit';
 
 const s = stylex.create({
   text: { display: 'grid', gap: 40, maxWidth: 780, fontSize: 16, lineHeight: 1.6 }, h2: { fontSize: { default: 24, [bp.phone]: 22 }, fontWeight: 750, lineHeight: 1.2, letterSpacing: '-.035em', marginBottom: 8 },
-  ask: { borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.edge }, q: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, paddingBlock: 10, borderRadius: 10, fontWeight: 650, lineHeight: 1.4, cursor: 'pointer', color: { default: c.ink, ':hover': c.link }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
-  a: { display: 'grid', gap: 14, paddingBottom: 20, color: c.second }, sign: { flexShrink: 0, fontSize: 22, fontWeight: 500, color: c.muted },
+  ask: { borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.edge }, q: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, paddingBlock: 10, borderRadius: 12, fontWeight: 650, lineHeight: 1.4, cursor: 'pointer', color: { default: c.ink, ':hover': c.link }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
+  a: { display: 'grid', gap: 16, paddingBottom: 20, color: c.second }, sign: { flexShrink: 0, fontSize: 22, fontWeight: 500, color: c.muted },
 });
 const said = (k: Ask) => fold(`${k.q} ${k.also ?? ''} ${JSON.stringify(k.a).replace(/\]\([^)]*\)/g, '')}`);
 

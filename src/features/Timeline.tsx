@@ -23,7 +23,7 @@ const s = stylex.create({
   // O fio que liga os momentos passa por trás do dia de cada um.
   thread: { '::before': { content: '""', position: 'absolute', left: 23, top: 0, bottom: 0, width: 2, backgroundColor: c.rule } },
   day: { position: 'relative', display: 'grid', justifyItems: 'center', paddingBlock: 4, backgroundColor: c.paper, textAlign: 'center' }, n: { fontFamily: font.figures, fontSize: 24, fontWeight: 600, lineHeight: 1 }, month: { fontSize: 12, color: c.muted },
-  hit: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 12, alignItems: 'start', minHeight: 44, textDecorationLine: { default: 'none', ':hover': 'underline' } }, kind: { display: 'flex', alignItems: 'center', gap: 6, color: c.muted, fontSize: 13 }, say: { overflowWrap: 'anywhere' }, shot: { width: 64, height: 64, borderRadius: 12, overflow: 'hidden' },
+  hit: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 12, alignItems: 'start', minHeight: 44, textDecorationLine: { default: 'none', ':hover': 'underline' } }, kind: { display: 'flex', alignItems: 'center', gap: 8, color: c.muted, fontSize: 13 }, say: { overflowWrap: 'anywhere' }, shot: { width: 64, height: 64, borderRadius: 12, overflow: 'hidden' },
 });
 /** Deixa de aparecer nas memórias. Nada se apaga e dá para voltar atrás. */
 export async function forget(id: string, on = true) {

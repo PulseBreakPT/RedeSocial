@@ -13,7 +13,7 @@ import { Pad, Row, Stack, Text } from '../ui/kit';
 import { openPlan } from './gather';
 
 const s = stylex.create({
-  wall: { display: 'grid', gap: 10 }, wish: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: 12, borderRadius: 12, backgroundColor: c.inset }, text: { flexGrow: 1 },
+  wall: { display: 'grid', gap: 12 }, wish: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: 12, borderRadius: 12, backgroundColor: c.inset }, text: { flexGrow: 1 },
 });
 /** "12 de abril", a partir de MM-DD. O ano bissexto serve para o 29 de fevereiro existir. */
 export const dateName = (d: string) => new Date(`2024-${d}T12:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' });

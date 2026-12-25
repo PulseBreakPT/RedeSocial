@@ -25,7 +25,7 @@ export const degrees = (n: number) => `${String(n).replace('-', '−')}°`;
 export const useWeather = (city?: string) => { const me = useMe(), { weather } = usePrefs(); return useQuery({ ...q('getWeather', { ...(city && { city }) }), enabled: weather && !!(city || me.city), staleTime: 10 * 6e4, refetchInterval: 15 * 6e4, refetchOnWindowFocus: true, retry: false }); };
 
 const s = stylex.create({
-  now: { display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', color: { default: c.muted, ':hover': c.ink }, borderRadius: 6, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: 'currentColor', outlineOffset: 3 },
+  now: { display: 'inline-flex', alignItems: 'center', gap: 8, maxWidth: '100%', color: { default: c.muted, ':hover': c.ink }, borderRadius: 6, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: 'currentColor', outlineOffset: 3 },
   // A cor é a da luz a esta hora: branca de dia, âmbar ao poente, azul de noite.
   sky: { color: 'var(--ceu, currentColor)' }, temp: { color: c.ink, fontWeight: 700 }, where: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, maxWidth: { default: '18ch', [bp.phone]: '28ch' } }, wait: { minWidth: 86, minHeight: '1.5em' },
   line: { display: 'flex', alignItems: 'center', gap: 8, color: c.muted }, lineTemp: { color: c.ink },

@@ -35,7 +35,7 @@ export function split(text: string): string[] {
   return out.filter(Boolean);
 }
 const s = stylex.create({
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(118px, 1fr))', gap: 8 }, one: { display: 'block', width: '100%', borderRadius: 14, overflow: 'hidden', scale: { default: null, ':active': 0.97 }, transitionProperty: 'scale', transitionDuration: '120ms', outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, own: { display: 'grid', gap: 10, paddingBottom: 6 },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(118px, 1fr))', gap: 8 }, one: { display: 'block', width: '100%', borderRadius: 16, overflow: 'hidden', scale: { default: null, ':active': 0.97 }, transitionProperty: 'scale', transitionDuration: '120ms', outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, own: { display: 'grid', gap: 12, paddingBottom: 6 },
 });
 export const pickGif = (onPick: (g: Phrase) => void) => show((close) => <GifPick onClose={close} onPick={(g) => { onPick(g); close(); }} />);
 function GifPick({ onPick, onClose }: { onPick: (g: Phrase) => void; onClose: () => void }) {

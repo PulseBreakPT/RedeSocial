@@ -11,7 +11,7 @@ import { placed, useReorder } from '../ui/reorder';
 import { NAMES } from './people';
 
 export const dragRow = stylex.create({
-  row: { position: 'relative', display: 'flex', alignItems: 'center', gap: 4, borderRadius: 10, backgroundColor: c.paper }, grow: { flexGrow: 1 },
+  row: { position: 'relative', display: 'flex', alignItems: 'center', gap: 4, borderRadius: 12, backgroundColor: c.paper }, grow: { flexGrow: 1 },
   grip: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 36, height: 44, borderRadius: 8, color: c.muted, cursor: 'grab', touchAction: 'none', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link }, none: { width: 36 },
 });
 const s = dragRow;

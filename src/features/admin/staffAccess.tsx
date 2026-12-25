@@ -47,7 +47,7 @@ export function StaffAccess() {
  if(!allowed)return <Panel title="Acesso restrito"><Text kind="muted">Não tens autorização para consultar a equipa.</Text></Panel>;
  if(error)return <Failed error={error}/>;if(!data)return <RowsSkeleton/>;
  const roles=data.roles.filter(r=>r.name.toLowerCase().includes(filter.toLowerCase()));
- return <Stack gap={20}><Panel title="Cargos e permissões" sub="Privilégios independentes por cargo, com registo de auditoria." action={data.canManage&&<Button small variant="primary" onClick={()=>show(close=><RoleForm onClose={close}/>)}>Criar cargo</Button>}>
+ return <Stack gap={24}><Panel title="Cargos e permissões" sub="Privilégios independentes por cargo, com registo de auditoria." action={data.canManage&&<Button small variant="primary" onClick={()=>show(close=><RoleForm onClose={close}/>)}>Criar cargo</Button>}>
   <Stack><SearchField label="Pesquisar cargos" value={filter} onChange={setFilter}/><ul>{roles.map(r=><Row key={r.id} lead={<ShieldCheck size={24}/>} title={r.name} sub={`${r.permissions.length} permissões · ${r.assigned} pessoas`}>
   <Button small onClick={()=>show(close=><Dialog title={r.name} onClose={close}><Stack>{r.permissions.map(p=><Text key={p}>{CAPABILITY_LABEL[p]}</Text>)}<Button onClick={close}>Fechar</Button></Stack></Dialog>)}>Pré-visualizar</Button>
   {data.canManage&&<><Button small icon={Copy} onClick={()=>show(close=><RoleForm old={r} copy onClose={close}/>)}>Duplicar</Button>{!r.builtIn&&<><Button small icon={Pencil} onClick={()=>show(close=><RoleForm old={r} onClose={close}/>)}>Editar</Button><Button small icon={Trash2} disabled={r.assigned>0} onClick={()=>show(close=><Remove role={r} onClose={close}/>)}>Eliminar</Button></>}</>}

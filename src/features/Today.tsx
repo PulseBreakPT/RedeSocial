@@ -17,8 +17,8 @@ import { useOpenChat } from './people';
 import { pickPeople } from './pick';
 
 const s = stylex.create({
-  card: { borderTopWidth: 0, paddingBlock: 16, paddingInline: { default: 24, [bp.phone]: 16 } }, box: { display: 'grid', gap: 12, padding: '16px 18px 18px', borderRadius: 20, backgroundColor: c.inset },
-  row: { display: 'flex', alignItems: 'flex-start', gap: 14 }, body: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 14px', flexGrow: 1, minHeight: 44 }, disc: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 44, height: 44, borderRadius: '50%', backgroundColor: c.soft, color: c.link }, words: { flexGrow: 1, flexBasis: 90, lineHeight: 1.4 },
+  card: { borderTopWidth: 0, paddingBlock: 16, paddingInline: { default: 24, [bp.phone]: 16 } }, box: { display: 'grid', gap: 12, padding: 16, borderRadius: 24, backgroundColor: c.inset },
+  row: { display: 'flex', alignItems: 'flex-start', gap: 12 }, body: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 12px', flexGrow: 1, minHeight: 44 }, disc: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 48, height: 48, borderRadius: '50%', backgroundColor: c.soft, color: c.link }, words: { flexGrow: 1, flexBasis: 90, lineHeight: 1.4 },
 });
 const day = () => new Date().toDateString(), was = (key: string) => { try { return localStorage.getItem(key) === day(); } catch { return false; } }, keep = (key: string) => { try { localStorage.setItem(key, day()); } catch { /* só nesta página */ } };
 const Disc = ({ icon }: { icon: LucideIcon }) => <span {...stylex.props(s.disc)}><Icon as={icon} size={22} /></span>;
@@ -42,5 +42,5 @@ export function Today() {
     ...events.filter((e) => !e.days && !e.cancelled && e.at < until && e.mine !== 'nao' && (e.mine !== 'nada' || e.friends.length > 0)).map((e) => <Item key={e.id} lead={<Disc icon={CalendarDays} />} title={e.name} sub={`${at(e.at)}${e.place && ` · ${e.place}`}`} to={`/eventos/${e.id}`}>{e.mine !== 'vou' && e.mine !== 'espera' && e.free !== 0 && <Button small disabled={go.isPending} onClick={() => go.mutate({ id: e.id, state: 'vou' })}>{t('Vou')}</Button>}</Item>),
     !sent && wish && !wish.startsWith('Hoje é') && <Item key="festa" lead={<Disc icon={PartyPopper} />} title={t(wish)} sub={t('Diz olá a quem não vês há muito.')}><Button small onClick={() => void greet(wish, () => { setSent(true); keep('largo:festa'); })}>{t('Saudar amigos')}</Button></Item>,
   ].filter((k) => !!k);
-  return list.length > 0 && <Card label={t('Hoje no largo')} style={s.card}><div {...stylex.props(s.box)}><Heading small action={<IconButton label={t('Esconder por hoje')} icon={X} size={18} onClick={() => { setOff(true); keep('largo:hoje'); }} />}>{t('Hoje no largo')}</Heading><ul style={{ display: 'grid', gap: 14 }}>{all ? list : list.slice(0, 3)}</ul>{!all && list.length > 3 && <Button small variant="text" onClick={() => setAll(true)}>{t('Ver mais {n}', { n: list.length - 3 })}</Button>}</div></Card>;
+  return list.length > 0 && <Card label={t('Hoje no largo')} style={s.card}><div {...stylex.props(s.box)}><Heading small action={<IconButton label={t('Esconder por hoje')} icon={X} size={18} onClick={() => { setOff(true); keep('largo:hoje'); }} />}>{t('Hoje no largo')}</Heading><ul style={{ display: 'grid', gap: 16 }}>{all ? list : list.slice(0, 3)}</ul>{!all && list.length > 3 && <Button small variant="text" onClick={() => setAll(true)}>{t('Ver mais {n}', { n: list.length - 3 })}</Button>}</div></Card>;
 }

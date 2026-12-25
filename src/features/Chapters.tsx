@@ -16,15 +16,15 @@ import { Rail, Suggestions } from './people';
 
 const s = stylex.create({
   open: { paddingTop: 28, paddingBottom: 4 }, all: { marginRight: -10 }, clips: { borderTopWidth: 0, paddingBottom: 20 },
-  item: { flexShrink: 0, scrollSnapAlign: 'start' }, clip: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 138, height: 204, padding: 14, borderRadius: 16, color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineOffset: 2 }, photo: { position: 'absolute', inset: 0 },
+  item: { flexShrink: 0, scrollSnapAlign: 'start' }, clip: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 138, height: 204, padding: 16, borderRadius: 16, color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineOffset: 2 }, photo: { position: 'absolute', inset: 0 },
   say: { position: 'relative', fontFamily: font.big, fontSize: 18, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', overflowWrap: 'anywhere' }, by: { position: 'relative', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 650 },
 });
 
 /** O nome da parte, o que diz por baixo e o nome quando volta a aparecer. */
 const NAMES: Record<Part, [string, string, string]> = {
-  gente: ['Da tua gente', 'Amigos e quem segues, só o que ainda não viste', 'Mais da tua gente'],
-  grupos: ['Das tuas comunidades', 'O que se anda a dizer nas comunidades onde estás', 'Mais das tuas comunidades'],
-  novos: ['Para conheceres', 'Gente que ainda não conheces, e porque ta mostramos', 'Mais para conheceres'],
+  gente: ['Novidades da tua gente', 'Amigos e quem segues, só o que ainda não viste', 'Mais novidades da tua gente'],
+  grupos: ['Comunidades onde estás', 'O que se anda a dizer por lá', 'Mais das comunidades onde estás'],
+  novos: ['Pessoas para conheceres', 'Gente que ainda não conheces, e porque ta mostramos', 'Mais pessoas para conheceres'],
   antes: ['Mais para trás', 'O que já viste e o que é mais antigo', 'Mais para trás'],
 };
 function Opening({ part, again, go }: { part: Part; again: boolean; go: (scope: string) => void }) {

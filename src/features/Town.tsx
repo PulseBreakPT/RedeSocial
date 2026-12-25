@@ -16,7 +16,7 @@ import { Feed } from './PostList';
 import { TownWeather } from './Weather';
 
 const s = stylex.create({
-  part: { display: 'grid', gap: 14, paddingBlock: 20 }, pad: { display: 'grid', gap: 14, paddingInline: { default: 24, [bp.phone]: 16 } }, form: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }, grow: { flexGrow: 1 },
+  part: { display: 'grid', gap: 16, paddingBlock: 20 }, pad: { display: 'grid', gap: 16, paddingInline: { default: 24, [bp.phone]: 16 } }, form: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12 }, grow: { flexGrow: 1 },
 });
 /** Quem escreve de onde é passa a ver o que lá se passa. */
 function Ask({ places, go }: { places: string[]; go: (city: string) => void }) {

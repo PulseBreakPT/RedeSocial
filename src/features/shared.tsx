@@ -11,7 +11,7 @@ import { Grid } from '../ui/kit';
 import { openPhotos, Photo, Video } from '../ui/media';
 import { toast } from '../ui/toast';
 
-const s = stylex.create({ shot: { position: 'relative', aspectRatio: '1', overflow: 'hidden', borderRadius: 14 }, open: { display: 'block', width: '100%', height: '100%' }, drop: { position: 'absolute', top: 2, right: 2 } });
+const s = stylex.create({ shot: { position: 'relative', aspectRatio: '1', overflow: 'hidden', borderRadius: 16 }, open: { display: 'block', width: '100%', height: '100%' }, drop: { position: 'absolute', top: 2, right: 2 } });
 
 /** Escolher e enviar fotografias e vídeos. O que falhar diz porquê e o resto segue. */
 export function useUpload(max = 10): [boolean, () => Promise<MediaUse[]>] {

@@ -20,5 +20,5 @@ function Tiles({ g }: { g: Out<'getGroup'> }) {
 }
 export function Collective({ g }: { g: Out<'getGroup'> }) {
   const [open, setOpen] = useState(false); if (g.members < 2) return null;
-  return <Card><Pad><Stack gap={14}><Heading action={<Button small icon={Grid2x2} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('Fechar o mosaico') : t('Abrir o mosaico')}</Button>}>{t('Quem faz a comunidade')}</Heading>{open ? <Tiles g={g} /> : <Text kind="muted">{t('{n} e as fotografias dos álbuns, num só mosaico.', { n: plural(g.members, 'pessoa', 'pessoas') })}</Text>}</Stack></Pad></Card>;
+  return <Card><Pad><Stack gap={16}><Heading action={<Button small icon={Grid2x2} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('Fechar o mosaico') : t('Abrir o mosaico')}</Button>}>{t('Quem faz a comunidade')}</Heading>{open ? <Tiles g={g} /> : <Text kind="muted">{t('{n} e as fotografias dos álbuns, num só mosaico.', { n: plural(g.members, 'pessoa', 'pessoas') })}</Text>}</Stack></Pad></Card>;
 }

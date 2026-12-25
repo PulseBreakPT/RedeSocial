@@ -10,10 +10,10 @@ const s = stylex.create({
   bone: { display: 'block', borderRadius: 8, backgroundColor: c.edge, animationName: pulse, animationDuration: '1.6s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
   box: (w: string, h: number) => ({ width: w, height: h }),
   round: { borderRadius: '50%', flexShrink: 0 },
-  post: { display: 'grid', gap: 18, padding: 24 },
+  post: { display: 'grid', gap: 16, padding: 24 },
   row: { display: 'flex', alignItems: 'center', gap: 12 },
   lines: { display: 'grid', gap: 8, flexGrow: 1 },
-  list: { display: 'grid', gap: 20, paddingBlock: 20, paddingInline: 24 },
+  list: { display: 'grid', gap: 24, paddingBlock: 20, paddingInline: 24 },
 });
 
 const Bone = ({ w = '100%', h = 12, round }: { w?: string; h?: number; round?: boolean }) =>

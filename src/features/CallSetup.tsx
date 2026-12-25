@@ -12,7 +12,7 @@ import { Line, Select, Stack, Switch, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 
-const s = stylex.create({ meter: { height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: c.hover }, level: (n: number) => ({ width: `${n}%`, height: '100%', borderRadius: 5, backgroundColor: c.live, transitionProperty: 'width', transitionDuration: '90ms' }), film: { width: '100%', maxHeight: 220, borderRadius: 14, backgroundColor: '#131112', transform: 'scaleX(-1)', objectFit: 'cover' } });
+const s = stylex.create({ meter: { height: 10, borderRadius: 99, overflow: 'hidden', backgroundColor: c.hover }, level: (n: number) => ({ width: `${n}%`, height: '100%', borderRadius: 99, backgroundColor: c.live, transitionProperty: 'width', transitionDuration: '90ms' }), film: { width: '100%', maxHeight: 220, borderRadius: 16, backgroundColor: '#131112', transform: 'scaleX(-1)', objectFit: 'cover' } });
 /** O som que está a entrar, de 0 a 100. */
 function Meter({ stream }: { stream: MediaStream | undefined }) {
   const [n, setN] = useState(0);
@@ -28,7 +28,7 @@ function Setup({ film, onClose }: { film: boolean; onClose: () => void }) {
   useEffect(() => { if (!now) return; const go = () => void diagnose().then(setNet); go(); const k = setInterval(go, 2000); return () => clearInterval(k); }, [!!now]);
   const of = (kind: MediaDeviceKind) => [['', t('O do sistema')] as const, ...list.filter((d) => d.kind === kind && d.deviceId && d.deviceId !== 'default').map((d, i) => [d.deviceId, d.label || t('Aparelho {n}', { n: i + 1 })] as const)];
   const beep = async () => { try { const x = new AudioContext(), o = x.createOscillator(), g = x.createGain(), out = x.createMediaStreamDestination(), a = new Audio(); a.srcObject = out.stream; if (set.out && canPickOut()) await (a as HTMLAudioElement & { setSinkId(id: string): Promise<void> }).setSinkId(set.out); g.gain.value = 0.12; o.frequency.value = 520; o.connect(g).connect(out); await a.play(); o.start(); setTimeout(() => { o.stop(); void x.close(); }, 700); } catch { toast(t('Não conseguimos pôr o som a sair por aí.')); } };
-  return <Dialog title={now ? t('Som, imagem e ligação') : t('Ver se está tudo a funcionar')} onClose={onClose}><Stack gap={18}>
+  return <Dialog title={now ? t('Som, imagem e ligação') : t('Ver se está tudo a funcionar')} onClose={onClose}><Stack gap={16}>
     {bad && <Text>{bad}</Text>}
     <Stack gap={8}><Select label={t('Microfone')} value={list.some((d) => d.deviceId === set.mic) ? set.mic : ''} onChange={(v) => void tune({ mic: v })} options={of('audioinput')} /><Meter stream={own} /><Text kind="small">{t('Diz qualquer coisa. Se a barra mexer, estamos a ouvir-te.')}</Text></Stack>
     <Switch label={t('Abafar o barulho à volta')} checked={set.noise} onChange={(noise) => void tune({ noise })} />

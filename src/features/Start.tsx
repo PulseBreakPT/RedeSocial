@@ -29,7 +29,7 @@ export function Start() {
   return <Card label={t('Para te sentires em casa')}><Pad>{!open ? <Line between gap={12}><span><Text as="span" kind="strong">{t(title)}</Text><Text as="span" kind="muted">{n ? t('{n} de {total} já feitos', { n, total: data.steps.length }) : t('Para te sentires em casa')}</Text></span><Line gap={2}><Button small onClick={() => { wide = true; setOpen(true); }}>{t('Começar')}</Button><IconButton label={t('Já me oriento')} icon={X} size={18} onClick={() => settle.mutate(undefined)} /></Line></Line> : <Stack gap={16}>
     <Stack gap={4}><Heading small action={<IconButton label={t('Já me oriento')} icon={X} size={18} onClick={() => settle.mutate(undefined)} />}>{t(title)}</Heading><Text kind="muted">{t(about)}</Text></Stack>
     <Body key={next} d={data} />
-    <Line between gap={10}><Text as="span" kind="small">{n ? t('{n} de {total} já feitos', { n, total: data.steps.length }) : t('Para te sentires em casa')}</Text><Button small variant="text" onClick={() => setSkip([...skip, next])}>{t('Agora não')}</Button></Line>
+    <Line between gap={12}><Text as="span" kind="small">{n ? t('{n} de {total} já feitos', { n, total: data.steps.length }) : t('Para te sentires em casa')}</Text><Button small variant="text" onClick={() => setSkip([...skip, next])}>{t('Agora não')}</Button></Line>
   </Stack>}</Pad></Card>;
 }
 function Body({ d }: { d: NonNullable<Out<'getStart'>> }) {

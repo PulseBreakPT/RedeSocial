@@ -5,10 +5,10 @@ import { PAPERS } from '../ui/controls';
 import { floor, FLOOR_NAMES } from '../ui/floor';
 
 const s = stylex.create({
-  box: { display: 'grid', gap: 10 }, cover: { display: 'flex', alignItems: 'end', minHeight: 124, padding: 18, borderRadius: 20, color: '#ffffff', backgroundImage: 'linear-gradient(#2f292b73, #1f1b1ca6)', fontFamily: font.big, fontSize: 20, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
+  box: { display: 'grid', gap: 12 }, cover: { display: 'flex', alignItems: 'end', minHeight: 124, padding: 16, borderRadius: 16, color: '#ffffff', backgroundImage: 'linear-gradient(#2f292b73, #1f1b1ca6)', fontFamily: font.big, fontSize: 20, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
   list: { display: 'grid', gridTemplateColumns: { default: 'repeat(6, minmax(0, 1fr))', [bp.phone]: 'repeat(3, minmax(0, 1fr))' }, gap: 8 },
-  one: { display: 'grid', gap: 6, fontSize: 12, fontWeight: 600, lineHeight: 1.25, textAlign: 'center', color: c.muted, borderRadius: 14, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, on: { color: c.ink },
-  tile: { display: 'block', height: 56, borderRadius: 14, color: '#ffffff' }, tileOn: { boxShadow: `0 0 0 2px ${c.wash}, 0 0 0 4px ${c.ink}` },
+  one: { display: 'grid', gap: 8, fontSize: 12, fontWeight: 600, lineHeight: 1.25, textAlign: 'center', color: c.muted, borderRadius: 16, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, on: { color: c.ink },
+  tile: { display: 'block', height: 56, borderRadius: 16, color: '#ffffff' }, tileOn: { boxShadow: `0 0 0 2px ${c.wash}, 0 0 0 4px ${c.ink}` },
 });
 /** Escolher o chão de calçada da capa, já com a cor e a frase de quem o vai pisar. */
 export function FloorPicker({ value, tone, say, onChange }: { value: number; tone: number; say: string; onChange: (floor: number) => void }) {

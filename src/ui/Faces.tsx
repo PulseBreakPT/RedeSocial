@@ -5,7 +5,7 @@ import { Avatar, type FaceSize } from './controls';
 type Face = { id: string; name: string; tone: number; photo?: string };
 const MAX = 4, OVER = 0.3;
 const s = stylex.create({
-  row: { display: 'inline-flex', flexShrink: 0, paddingLeft: 2 },
+  row: { display: 'inline-flex', flexShrink: 0 },
   face: (over: number) => ({ borderRadius: '50%', marginLeft: over }),
   rest: (px: number) => ({ display: 'grid', placeItems: 'center', minWidth: px, height: px, marginLeft: -px * 0.3, paddingInline: px * 0.16, borderRadius: px, backgroundColor: c.edge, color: c.ink, fontSize: Math.max(11, Math.round(px * 0.36)), fontWeight: 700, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }),
   sheet: { boxShadow: `0 0 0 2px ${c.wash}` }, deck: { boxShadow: `0 0 0 2px ${c.deck}` }, solid: { boxShadow: `0 0 0 2px ${c.solid}` },
