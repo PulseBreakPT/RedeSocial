@@ -133,7 +133,7 @@ export interface MessageRow {
 export type GroupRole = 'dono' | 'admin' | 'moderador' | 'membro';
 export interface GroupRow {
   id: string; name: string; about: string; rules: string[]; topic: string; tone: number; floor?: number; photo?: string; cover?: string; privacy: 'publico' | 'privado' | 'secreto';
-  /** Círculo de amigos: secreto, e só quem o criou convida. */ circle?: boolean;
+  /** Círculo de amigos: secreto, e só quem o criou convida. */ circle?: boolean; /** Em pausa: lê-se, mas não se escreve. */ frozen?: { at: number; by: string; why: string };
   askJoin: boolean; askPost: boolean; at: number; roles: { id: string; name: string; tone: number; /** Cada membro pode escolhê-la para si. */ open?: boolean }[]; crowd: number; /** O que se diz a quem chega. */ welcome?: string; /** O que fez quem modera, do mais antigo para o mais novo. */ log?: { at: number; by: string; do: string; who?: string }[];
 }
 export interface MemberRow { id: string; group: string; user: string; state: 'membro' | 'pedido' | 'convidado' | 'banido'; role: GroupRole; badge?: string; at: number; by?: string; /** Última vez que abriu a comunidade. */ seen?: number; /** Banido só até esta altura. */ until?: number }
@@ -174,6 +174,12 @@ export interface MemorialRow { id: string; kind: 'memoria' | 'engano'; who: stri
 export interface NoteRow { id: string; post: string; author: string; text: string; source: string; at: number }
 export interface GuardRow { id: string; child: string; parent: string; state: 'pedido' | 'ativa'; limit: number; from?: number; to?: number; at: number; /** Mais tempo que se pediu, em minutos. */ ask?: { mins: number; at: number }; /** Até quando se deu mais tempo, por cima do limite e do descanso. */ extra?: number }
 export interface UsageRow { id: string; user: string; day: string; secs: number }
+/** Nota da equipa sobre uma conta. A pessoa pode pedir para a ler: apaga-se com a conta. */
+export interface StaffNoteRow { id: string; about: string; by: string; text: string; at: number }
+export type Brake = 'contas' | 'publicar' | 'ficheiros' | 'diretos';
+/** O que vale para o Largo inteiro: o aviso geral e o que está em pausa. */
+export interface SiteRow { id: 'aviso' | Brake; text: string; by: string; at: number; until?: number; href?: string }
+export interface SiteStrip { id: string; text: string; href?: string; /** Não se fecha: explica porque é que algo não funciona. */ fixed?: boolean }
 export interface AuditRow { id: string; at: number; who: string; what: string; target: string }
 
 
@@ -184,7 +190,7 @@ export interface Person {
   friendship: Friendship; following: boolean; followsMe: boolean; close: boolean; mutual?: number; hasStory?: boolean; note?: Note; /** A conta está em memória. */ memorial?: boolean;
 }
 export interface Me extends Person {
-  settings: Settings; role: Role; birth: string; age: number; minor: boolean; guard?: 'falta' | 'pedido' | 'ativa'; /** Já pedi mais tempo e espero resposta. */ asked?: boolean; limit: number; usedToday: number; blockedNow?: string;
+  settings: Settings; role: Role; birth: string; age: number; minor: boolean; guard?: 'falta' | 'pedido' | 'ativa'; /** Já pedi mais tempo e espero resposta. */ asked?: boolean; limit: number; usedToday: number; blockedNow?: string; /** Recados para toda a gente. */ site?: SiteStrip[];
   links: { label: string; url: string }[]; hooks: Hook[]; pronouns?: string; cover?: string; place?: UserRow['place']; tags: string[]; ordered: boolean; /** Só numa conta em memória: o que aconteceu ao aviso de engano. */ contest?: { state: MemorialRow['state']; answer?: string };
 }
 export interface Profile extends Person {
@@ -224,7 +230,7 @@ export interface Chat {
 export interface Group {
   id: string; name: string; about: string; rules: string[]; topic: string; tone: number; floor?: number; photo?: string; cover?: string; privacy: GroupRow['privacy']; members: number; joined: boolean; state: MemberRow['state'] | 'fora'; role?: GroupRole; badge?: string;
   /** Espaço só de alguns amigos. */ circle?: boolean; /** Porque é que me pode interessar. */ why?: Why;
-  askJoin: boolean; askPost: boolean; roles: GroupRow['roles']; friends: Person[]; pending: number; canSee: boolean; welcome?: string; /** Publicações dos outros desde a última visita. */ fresh?: number; /** A última coisa que lá se disse. */ latest?: { id: string; who: Person; text: string; at: number }; /** Quando entrei. */ since?: number;
+  askJoin: boolean; askPost: boolean; roles: GroupRow['roles']; friends: Person[]; pending: number; canSee: boolean; /** Está em pausa, e porquê. */ frozen?: string; welcome?: string; /** Publicações dos outros desde a última visita. */ fresh?: number; /** A última coisa que lá se disse. */ latest?: { id: string; who: Person; text: string; at: number }; /** Quando entrei. */ since?: number;
 }
 export interface GroupMember { person: Person; role: GroupRole; badge?: string; state: MemberRow['state']; at: number; until?: number }
 export interface EventView { id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; host: Person; group?: { id: string; name: string }; going: number; maybe: number; mine: RsvpRow['state'] | 'nada'; friends: Person[]; tone: number; cancelled: boolean; canEdit: boolean; audience: EventRow['audience']; was?: number; plan?: EventStep[]; cover?: string; /** Guardei para depois. */ saved: boolean; co: Person[]; /** Quantas pessoas já chegaram, e se eu sou uma delas. */ here: number; mineHere: boolean;

@@ -1,10 +1,11 @@
-import { active, age, allows, as, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, shows, unlink, user, write, type Ctx } from './ctx';
+import { active, age, allows, as, audit, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, shows, unlink, user, write, type Ctx } from './ctx';
 import { quitAlbum, quitCapsule } from './juntos';
 import { showsBirthday } from './birthdays';
 import { forgetGuest, tripOf } from './events';
 import { topicsOf } from './posts';
 import { forgetMarks } from './marcas';
 import { bool, Fault, id, int, list, none, num, obj, one, opt, text, url } from './schema';
+import { siteStrips } from './site';
 import { storyView } from './stories';
 import { DAY, day, fold, HANDLE, HOUR, newId } from './text';
 import type * as T from './types';
@@ -53,9 +54,9 @@ export function paused(x: Ctx, u: T.UserRow): string | undefined {
 
 const contest = (x: Ctx, who: string) => { const m = x.db.memorials.by('who', who).filter((k) => k.kind === 'engano').sort((a, b) => b.at - a.at)[0]; return m && { contest: { state: m.state, ...(m.answer && { answer: m.answer }) } }; };
 export function meView(x: Ctx): T.Me {
-  const u = need(x.db.users.get(x.me)), g = guardOf(x, u.id), young = minor(x, u), why = paused(x, u);
+  const u = need(x.db.users.get(x.me)), g = guardOf(x, u.id), young = minor(x, u), why = paused(x, u), site = siteStrips(x);
   return {
-    ...person(x, u), settings: u.settings, role: u.role, birth: u.birth, age: age(u.birth, x.now), minor: young, ...(young && { guard: !g ? 'falta' as const : g.state, ...(g?.ask && { asked: true }) }), limit: g?.state === 'ativa' ? g.limit : u.settings.limite, usedToday: usedToday(x, u.id), ...(why && { blockedNow: why }),
+    ...person(x, u), settings: u.settings, role: u.role, birth: u.birth, age: age(u.birth, x.now), minor: young, ...(young && { guard: !g ? 'falta' as const : g.state, ...(g?.ask && { asked: true }) }), limit: g?.state === 'ativa' ? g.limit : u.settings.limite, usedToday: usedToday(x, u.id), ...(why && { blockedNow: why }), ...(site.length && { site }),
     links: u.links, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), ...(u.place && { place: u.place }), tags: u.tags ?? [], hooks: u.hooks ?? [], ordered: !!u.order, ...(u.memorial && contest(x, u.id)),
   };
 }
@@ -275,8 +276,8 @@ export const people = {
     if (!i.parts?.length) return all; const keep = new Set<string>(['feitoEm', ...i.parts.flatMap((p) => HOLDS[p])]); return Object.fromEntries(Object.entries(all).filter(([k]) => keep.has(k))) as Partial<typeof all>;
   }),
   deactivate: write('me', none, (x) => { x.db.users.patch(x.me, { status: 'desativada' }); changed(x, friendIds(x, x.me), 'people', 'posts', 'chats'); }, true),
-  verify: write('people', obj({ who: id, on: bool }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin') ban('Só a administração atribui selos.'); x.db.users.patch(need(x.db.users.get(i.who)).id, { verified: i.on }); changed(x, [i.who, x.me], 'people', 'me'); }),
-  setRole: write('people', obj({ who: id, role: one('pessoa', 'moderador', 'admin') }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who === x.me) ban('Só a administração muda cargos, e não o próprio.'); x.db.users.patch(need(x.db.users.get(i.who)).id, { role: i.role }); changed(x, [i.who, x.me], 'people', 'me'); }),
+  verify: write('people', obj({ who: id, on: bool }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin') ban('Só a administração atribui selos.'); x.db.users.patch(need(x.db.users.get(i.who)).id, { verified: i.on }); audit(x, i.on ? 'Deu o selo' : 'Tirou o selo', i.who); changed(x, [i.who, x.me], 'people', 'me', 'mod'); }),
+  setRole: write('people', obj({ who: id, role: one('pessoa', 'moderador', 'admin') }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who === x.me) ban('Só a administração muda cargos, e não o próprio.'); const u = need(x.db.users.get(i.who)); if (u.role === i.role) return; if (i.role !== 'pessoa' && age(u.birth, x.now) < 18) ban('A equipa é só para maiores de 18 anos.'); if (i.role !== 'pessoa' && !active(x, u)) ban('Esta conta não está ativa.'); x.db.users.patch(u.id, { role: i.role }); /* Quem sai da equipa larga os casos que tinha. */ if (i.role === 'pessoa') for (const r of x.db.reports.by('state', 'aberta')) if (r.on === u.id) x.db.reports.patch(r.id, { on: undefined }); audit(x, i.role === 'pessoa' ? 'Saiu da equipa' : `Passou a ${i.role === 'admin' ? 'administrar' : 'moderar'}`, u.id); changed(x, x.db.users.all().filter((k) => k.role !== 'pessoa' || k.id === u.id).map((k) => k.id), 'people', 'me', 'mod'); }),
 };
 
 /** Apaga a pessoa e tudo o que é só dela. As mensagens que enviou ficam para quem as recebeu, sem autor. */
@@ -287,7 +288,7 @@ export function eraseUser(x: Ctx, who: string) {
   for (const k of ['amigo', 'pedido', 'segue', 'bloqueia', 'silencia', 'restringe', 'proximo', 'favorito', 'aviso'] as const) { drop(d.edges, d.edges.by('from', `${k}:${who}`)); drop(d.edges, d.edges.by('to', `${k}:${who}`)); }
   for (const a of d.albums.by('user', who)) quitAlbum(x, a, who); for (const a of d.albums.all()) if (a.photos.some((p) => p.by === who)) d.albums.patch(a.id, { photos: a.photos.filter((p) => p.by !== who) }); for (const c of d.capsules.by('user', who)) quitCapsule(x, c, who); drop(d.challenges, d.challenges.all().filter((c) => c.by === who));
   drop(d.lists, d.lists.by('user', who)); drop(d.reactions, d.reactions.by('user', who)); drop(d.saves, d.saves.by('user', who)); drop(d.boxes, d.boxes.by('user', who).filter((b) => b.user === who)); drop(d.views, d.views.by('user', who)); drop(d.hides, d.hides.by('user', who));
-  drop(d.stories, d.stories.by('author', who)); drop(d.storyViews, d.storyViews.by('user', who)); drop(d.highlights, d.highlights.by('user', who)); drop(d.notices, d.notices.by('user', who)); drop(d.usage, d.usage.by('user', who)); drop(d.guards, [...d.guards.by('child', who), ...d.guards.by('parent', who)]);
+  drop(d.stories, d.stories.by('author', who)); drop(d.storyViews, d.storyViews.by('user', who)); drop(d.highlights, d.highlights.by('user', who)); drop(d.notices, d.notices.by('user', who)); drop(d.usage, d.usage.by('user', who)); drop(d.staffNotes, d.staffNotes.by('about', who)); drop(d.guards, [...d.guards.by('child', who), ...d.guards.by('parent', who)]);
   for (const s of ['membro', 'pedido', 'convidado', 'banido']) for (const m of d.members.by('user', `${s}:${who}`)) {
     d.members.del(m.id);
     // Um grupo nunca fica sem dono: passa a quem tem mais responsabilidade ou, em igualdade, a quem lá está há mais tempo.

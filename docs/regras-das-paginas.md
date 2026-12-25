@@ -445,7 +445,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 2. Assinala o que espera há mais de um dia. (novo)
 3. Conta o que falta em cada separador. (novo)
 4. Mostra se já houve decisões anteriores.
-5. Mede a qualidade do Início e se quem chega encontra pessoas, só com somas. (novo)
+5. Junta as contas suspeitas, cada uma com as razões à vista.
 
 **Lógica**
 1. Só a equipa entra, e só para ela se pedem os dados. (novo)
@@ -453,6 +453,21 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 3. Quem decidiu não analisa o recurso.
 4. O separador fica no endereço. (novo)
 5. Tudo fica no registo.
+
+## Administração · `/administracao`
+**Inteligência**
+1. Primeiro o que espera pela equipa, depois os números.
+2. Cada número compara-se com o período anterior; com poucos casos diz a diferença e não uma percentagem.
+3. Mostra a que horas há mais gente, em hora de Portugal, para a equipa saber quando faz mais falta.
+4. A ficha de uma conta junta casos, sinais, notas e o que já se fez, antes de alguém decidir.
+5. Uma só caixa leva a uma secção, a uma conta ou a uma comunidade.
+
+**Lógica**
+1. Só a equipa entra, e é o servidor que o garante em cada pedido.
+2. Cargos, selos, sessões, avisos, pausas e sistema são só da administração.
+3. Ninguém decide sobre si, e tudo o que se muda fica num registo que não se apaga.
+4. Uma suspensão leva sempre uma explicação, chega à pessoa e tem recurso.
+5. Nunca mostra conversas nem contactos: só somas e o que alguém denunciou.
 
 ## Definições · `/definicoes`
 **Inteligência**

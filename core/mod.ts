@@ -1,5 +1,5 @@
 // Segurança: denúncias, deteção automática, decisões humanas, recursos e contexto da comunidade.
-import { active, age, ban, blocked, changed, friends, has, isStaff, limit, memberOf, minor, need, notify, person, read, audit, as, seesPost, write, type Ctx } from './ctx';
+import { active, ban, blocked, changed, friends, has, isStaff, limit, memberOf, need, notify, person, read, audit, as, seesPost, write, type Ctx } from './ctx';
 import { seesEvent } from './events';
 import { erasePost } from './people';
 import { WEIGHTS } from './posts';
@@ -106,7 +106,6 @@ export const mod = {
     if (i.on) undo(x, r);
     x.db.appeals.patch(a.id, { state: i.on ? 'aceite' : 'recusado', mod: x.me, answer: i.answer }); notify(as(x, 'sistema'), a.user, 'recurso', { href: '/definicoes/casos', key: a.id, name: i.on ? 'aceite' : 'recusado', text: i.answer }); audit(x, `Recurso ${i.on ? 'aceite' : 'recusado'}: ${i.answer}`, a.report); changed(x, [x.me, a.user], 'mod', 'posts', 'me');
   }),
-  getAudit: read('mod', none, (x) => { staff(x); return x.db.audit.all().sort((a, b) => b.at - a.at).slice(0, 200).map((a) => ({ ...a, who: person(x, a.who) })); }),
   getSuspects: read('mod', none, (x) => { staff(x); return x.db.users.all().filter((u) => u.status === 'ativa').map((u) => ({ person: person(x, u), ...suspicion(x, u) })).filter((s) => s.score >= 20).sort((a, b) => b.score - a.score).slice(0, 50); }),
   /** As recomendações medidas pelo que as pessoas fizeram mesmo, em duas semanas. Só somas: nunca quem viu o quê. Com poucos dados não se tira conclusão nenhuma. */
   getFeedHealth: read('mod', none, (x) => {
@@ -126,8 +125,7 @@ export const mod = {
     return { back: [1, 7, 30].map((n) => ({ days: n, ...back(n) })), friend: part(all.filter((u) => u.at <= x.now - 7 * DAY && u.at > x.now - 180 * DAY), (u) => d.edges.by('from', `amigo:${u.id}`).length > 0), reply: part(all.filter((u) => { const p = first.get(u.id); return !!p && p.at <= x.now - 2 * DAY && p.at > x.now - 180 * DAY; }), (u) => d.comments.by('post', first.get(u.id)!.id).some((c) => c.author !== u.id)),
       chats: { n: [...talk.values()].filter((w) => w.size > 1).length, of: d.chats.size }, groups: { n: clubs.filter((n) => n > 2).length, of: d.groups.size }, bonds: { n: bonds.filter((e) => pairs.has(`${e.from}|${e.to}`)).length, of: bonds.length } };
   }),
-  getPeopleAdmin: read('mod', obj({ q: text(60) }), (x, i) => { staff(x); const f = fold(i.q); return x.db.users.all().filter((u) => !f || fold(`${u.name} ${u.handle}`).includes(f)).sort((a, b) => b.at - a.at).slice(0, 60).map((u) => ({ person: person(x, u), role: u.role, status: u.status, until: u.until, at: u.at, age: age(u.birth, x.now), minor: minor(x, u) })); }),
-  liftSuspension: write('mod', obj({ who: id }), (x, i) => { staff(x); x.db.users.patch(need(x.db.users.get(i.who)).id, { status: 'ativa', until: undefined }); audit(x, 'Suspensão levantada', i.who); changed(x, [x.me, i.who], 'mod', 'me', 'people'); }),
+  liftSuspension: write('mod', obj({ who: id }), (x, i) => { staff(x); const u = need(x.db.users.get(i.who)); if (u.status !== 'suspensa') ban('Esta conta não está suspensa.'); if (u.role !== 'pessoa' && x.db.users.get(x.me)!.role !== 'admin') ban('Só a administração mexe em quem é da equipa.'); x.db.users.patch(u.id, { status: 'ativa', until: undefined }); notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/', key: `volta:${u.id}`, text: 'A tua conta voltou ao normal.' }); audit(x, 'Suspensão levantada', u.id); tellStaff(x, u.id); changed(x, [x.me, u.id], 'people'); }),
 
   getNotes: read('posts', obj({ post: id }), (x, i) => { const p = need(x.db.posts.get(i.post)); if (!seesPost(x, p)) ban('Esta publicação já não está cá, ou não a podes ver.'); return x.db.notes.by('post', p.id).map((n) => ({ id: n.id, text: n.text, source: n.source, at: n.at, mine: n.author === x.me, vote: x.db.votes.get(`${n.id}:${x.me}`)?.options[0], ...noteStatus(x, n) })); }),
   addNote: write('posts', obj({ post: id, text: text(400, 20), source: url }), (x, i) => { limit(x, 'nota', 5, HOUR); const p = need(x.db.posts.get(i.post)); if (!seesPost(x, p) || p.audience !== 'publico' || blocked(x, x.me, p.author)) ban('Só dá para juntar contexto a publicações públicas.'); if (x.now - x.db.users.get(x.me)!.at < 7 * DAY && x.env.limits) ban('Podes escrever notas quando a tua conta tiver uma semana.'); if (x.db.notes.by('post', p.id).some((n) => n.author === x.me)) ban('Já escreveste uma nota nesta publicação.'); x.db.notes.put({ id: newId('nt'), post: p.id, author: x.me, text: i.text, source: i.source, at: x.now }); changed(x, [x.me], 'posts'); }),

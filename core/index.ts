@@ -1,3 +1,4 @@
+import { adminOps } from './admin';
 import { activity } from './activity';
 import { calls } from './calls';
 import { chats } from './chats';
@@ -18,9 +19,10 @@ import { paused, people } from './people';
 import { posts } from './posts';
 import { rooms } from './rooms';
 import { Fault } from './schema';
+import { gate } from './site';
 import { stories } from './stories';
 
-export const ops = { ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...memorial, ...ligar, ...juntos, ...marcas };
+export const ops = { ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...memorial, ...ligar, ...juntos, ...marcas, ...adminOps };
 export type Ops = typeof ops;
 export type OpName = keyof Ops;
 export type In<K extends OpName> = Parameters<Ops[K]['run']>[1];
@@ -41,6 +43,7 @@ export async function call(x: Ctx, name: string, input: unknown): Promise<unknow
   if (u.memorial && !REMEMBERED.has(name)) throw new Fault('Esta conta está em memória.', 'proibido');
   if (op.write && !op.free) { const why = paused(x, u); if (why) throw new Fault(why, 'proibido'); }
   const data = op.check(input ?? {}, 'pedido');
+  if (op.write) gate(x, name, data);
   return op.run(x, data);
 }
 export { Fault, type Ctx };

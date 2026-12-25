@@ -24,7 +24,14 @@ export interface Env {
   after(ms: number, fn: () => void): void;
   /** Apaga o acesso de uma conta que o motor apagou sem ser a pessoa a pedir. */
   closeAccount?(user: string): void;
+  /** Termina as sessões de uma conta e diz quantas eram. */
+  signOut?(user: string): number;
+  /** Como está protegida uma conta: só números, nunca contactos nem moradas. */
+  access?(user: string): { sessions: number; two: boolean };
+  /** Como está a máquina que serve isto. */
+  status?(): Machine;
 }
+export interface Machine { kind: 'servidor' | 'demonstração'; since: number; store: string; memory?: number; sockets?: number; queue?: number; /** Os últimos sessenta minutos, do mais antigo para o mais novo. */ minutes?: { n: number; bad: number; ms: number }[]; services: [string, boolean][] }
 export interface Ctx { db: Db; env: Env; me: string; now: number }
 export interface Op<I = unknown, O = unknown> { topic: T.Topic; check: Check<I>; run: (x: Ctx, i: I) => O; free?: boolean; write?: boolean }
 /** Leitura. */

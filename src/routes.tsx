@@ -10,7 +10,7 @@ const ENTRIES: [string, Loader][] = [
   ['perfil/:id', () => import('./pages/Profile')], ['amigos', () => import('./pages/Friends')], ['aniversarios', () => import('./pages/Birthdays')], ['guardados', () => import('./pages/Saved')], ['memorias', () => import('./pages/Memories')], ['arquivo', () => import('./pages/StoryArchive')], ['pergunta', () => import('./pages/Question')], ['notificacoes', () => import('./pages/Notices')],
   ['grupos', () => import('./pages/Groups')], ['grupos/:id', group], ['grupos/:id/gestao', () => group().then((m) => ({ default: m.GroupManage }))], ['grupos/:id/canais/:chat', () => group().then((m) => ({ default: m.Channel }))],
   ['eventos', events], ['eventos/:id', () => events().then((m) => ({ default: m.EventPage }))], ['mensagens', messages], ['mensagens/:id', messages], ['convite/:code', () => import('./pages/Invite')], ['diretos', live], ['direto/:id', () => live().then((m) => ({ default: m.LiveRoom }))],
-  ['moderacao', () => import('./pages/Moderation')], ['definicoes', settings], ['definicoes/:sec', settings],
+  ['moderacao', () => import('./pages/Moderation')], ['administracao', () => import('./pages/Admin')], ['definicoes', settings], ['definicoes/:sec', settings],
 ];
 const lazy = (load: Loader) => async () => ({ Component: (await load()).default });
 export const appRoutes: RouteObject[] = [...ENTRIES.map(([path, load]): RouteObject => (path ? { path, lazy: lazy(load) } : { index: true, lazy: lazy(load) })), { path: '*', lazy: lazy(() => import('./pages/NotFound')) }];
