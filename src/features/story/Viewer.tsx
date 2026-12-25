@@ -1,6 +1,6 @@
 // Ver histórias. Tocar anda para a frente ou para trás, manter pára, e deslizar muda de pessoa, fecha ou responde.
 import * as stylex from '@stylexjs/stylex';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Flag, Heart, Pencil, SendHorizontal, Star, Trash2, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Flag, Heart, Link2, Pause, Pencil, Play, SendHorizontal, Star, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router';
@@ -10,13 +10,15 @@ import { fire, touch, useDo, useGet, useGetIf } from '../../api/queries';
 import { setMuted, TRACKS, useMuted, useTrack } from '../../lib/audio';
 import { t } from '../../lib/i18n';
 import { KINDS, REACTION } from '../../lib/reactions';
-import { ago, calm, firstName, fold, plural } from '../../lib/util';
+import { absolute, ago, calm, copy, firstName, fold, plural } from '../../lib/util';
+import { pickPeople } from '../pick';
 import { ask } from '../../ui/ask';
 import { deckTheme } from '../../theme/themes';
 import { Avatar, Icon, IconButton } from '../../ui/controls';
 import { Face, Window } from './Cover';
 import { between, OUT, pace, rich, rubber, spring, TIME } from '../../ui/motor/spring';
-import { Menu } from '../../ui/kit';
+import { Dialog } from '../../ui/Dialog';
+import { Menu, Row } from '../../ui/kit';
 import { show } from '../../ui/modal';
 import { toast } from '../../ui/toast';
 import { openReport } from '../Report';
@@ -50,7 +52,7 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
   // A ordem muda quando uma história fica vista; durante a visita mantém-se a que estava.
   const [reels] = useState(live), [at, setAt] = useState(() => ({ r: start, i: Math.max(0, reels[start]!.stories.findIndex((x) => !x.seen)) })), [stops, setStops] = useState(0), [held, setHeld] = useState(false), [bare, setBare] = useState(false), [typing, setTyping] = useState(false), [frozen, setFrozen] = useState(false), [text, setText] = useState(''), [gave, setGave] = useState<Record<string, Reaction | undefined>>({}), [pull, setPull] = useState(0), [told, setTold] = useState<Record<string, Shown>>({}), [list, setList] = useState(false), [burst, setBurst] = useState<{ n: number; kind: Reaction }>(), muted = useMuted();
   const [turn, setTurn] = useState<{ r: number; i: number; d: 1 | -1 }>(), face = useRef<HTMLDivElement>(null), side = useRef<HTMLDivElement>(null), roll = useRef({ d: 0 as 0 | 1 | -1, speed: pace(), lands: false });
-  const ref = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null), id = useId(), reel = reels[at.r]!, story = reel.stories[at.i]!, mine = reel.author.friendship === 'eu', m = story.media, words = story.stickers.filter((k) => k.kind === 'texto').reduce((n, k) => n + k.text.length, story.text.length), secs = m?.kind === 'video' ? Math.min(60, Math.max(3, (m.to ?? m.dur ?? 6) - (m.from ?? 0))) : story.stickers.some((k) => ACTIVE.has(k.kind)) ? 10 : Math.min(12, 6 + Math.max(0, words - 90) / 30), paused = held || typing || frozen || list || !!turn || stops > 0;
+  const ref = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null), id = useId(), reel = reels[at.r]!, story = reel.stories[at.i]!, mine = reel.author.friendship === 'eu', m = story.media, words = story.stickers.filter((k) => k.kind === 'texto').reduce((n, k) => n + k.text.length, story.text.length), secs = story.secs && m?.kind !== 'video' ? story.secs : m?.kind === 'video' ? Math.min(60, Math.max(3, (m.to ?? m.dur ?? 6) - (m.from ?? 0))) : story.stickers.some((k) => ACTIVE.has(k.kind)) ? 10 : Math.min(12, 6 + Math.max(0, words - 90) / 30), paused = held || typing || frozen || list || !!turn || stops > 0;
   const reply = useDo('sendMessage', { also: ['chats'] }), del = useDo('deleteStory', { ok: t('História apagada.') }), bond = useDo('setLink', { also: ['reels'] }), tellViews = useGetIf(mine, 'getStoryViews', { id: story.id });
   useTrack(story.music, !paused);
   useLayoutEffect(() => { const el = ref.current; if (!el || el.open) return; el.showModal(); grow(el, reels[start]!.author.id, true); }, [reels, start]);
@@ -63,6 +65,9 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
   const given = story.id in gave ? gave[story.id] : story.mine, sound = !!story.music || m?.kind === 'video', react = (kind: Reaction) => { const next = given === kind ? undefined : kind; setGave({ ...gave, [story.id]: next }); if (next && !calm()) setBurst((o) => ({ n: (o?.n ?? 0) + 1, kind: next })); fire('reactStory', { id: story.id, ...(next && { kind: next }) }); feel('toque'); };
   const submit = async (e: FormEvent) => { e.preventDefault(); const said = text.trim(); if (!said) return; try { const { id: chat } = await rpc('openChat', { who: reel.author.id }); await reply.mutateAsync({ chat, text: said, story: story.id }); setText(''); input.current?.blur(); toast(t('Resposta enviada a {name}.', { name: firstName(reel.author.name) })); } catch { /* o aviso já apareceu */ } };
   const views = () => setList(true), keep = () => { const end = stop(); show((shut) => <Highlights story={story.id} onClose={() => { shut(); end(); }} />); }, seen = tellViews.data?.length ?? story.views ?? 0;
+  // Só se passa adiante o que é público ou nosso. Quem recebe continua a precisar de licença para ver, e a ligação morre com a história.
+  const on = story.until > Date.now(), free = on && (mine || (story.audience === 'publico' && !story.once)), shares = () => (free ? [{ label: t('Enviar por mensagem'), icon: SendHorizontal, run: () => { setFrozen(true); pickPeople({ title: t('Enviar a…'), yes: t('Enviar'), min: 1, max: 20, onDone: (ids) => { void Promise.allSettled(ids.map(async (who) => { const { id: chat } = await rpc('openChat', { who }); await rpc('sendMessage', { chat, text: t('Vê esta história'), story: story.id }); })).then((l) => { const n = l.filter((k) => k.status === 'fulfilled').length; toast(n ? t('Enviada a {n}.', { n }) : t('Não foi possível enviar.')); }); } }); } }, { label: t('Copiar ligação'), note: t('Deixa de funcionar com a história'), icon: Link2, run: () => void copy(absolute(`/perfil/${reel.author.handle}?historia=${story.id}`)).then((ok) => toast(ok ? t('Ligação copiada.') : t('Não foi possível copiar.'))) }] : []);
+  const seenBy = () => { setFrozen(true); show((shut) => <Dialog title={t('Quem vê esta história')} onClose={shut}><ul>{([['publico', t('Toda a gente')], ['amigos', t('Amigos')], ['proximos', t('Amigos próximos')]] as const).map(([k, name]) => <Row key={k} flat title={name} sub={k === story.audience ? t('Está assim agora') : undefined} onClick={() => { shut(); if (k !== story.audience) void rpc('setStoryAudience', { id: story.id, audience: k }).then(() => { story.audience = k; touch('reels'); toast(t('Mudaste quem vê.')); }, (e: Error) => toast(e.message)); }} />)}</ul></Dialog>); };
   const about = [story.edited && t('editada'), story.audience === 'proximos' && t('amigos próximos'), story.ai && t('feito com IA'), story.music && t(TRACKS[story.music]?.name ?? '')].filter(Boolean).join(' · ');
   const link: Live = { story: story.id, mine, onBusy: setTyping, onAnswer: (k: Shown) => setTold((o) => ({ ...o, [k.id]: k })), onJoin: (k: Shown) => { leave(); openStoryMaker({ join: { chain: k.chain!, text: k.text } }); }, onChain: (k: Shown) => { const end = stop(); void rpc('getChain', { chain: k.chain! }).then((l) => { if (l.length) openReels(l, 0, end); else { end(); toast(t('Já não há histórias nesta corrente.')); } }, (e: Error) => { end(); toast(e.message); }); } };
 
@@ -106,8 +111,8 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
               <div className="h-linhas">{reel.stories.map((x, i) => <span key={x.id}><i key={i === at.i ? `${x.id}-on` : x.id} data-feito={i < at.i || (i === at.i && calm()) || undefined} data-corre={(i === at.i && !calm()) || undefined} onAnimationEnd={() => go(1)} style={i === at.i ? { animationDuration: `${secs}s`, animationPlayState: paused ? 'paused' : 'running' } : undefined} /></span>)}{reel.stories.length > 1 && <Scrub reel={reel} at={at.i} onHold={setHeld} onPick={(i) => setAt({ r: at.r, i })} />}</div>
               <div className="h-autor">
                 <Avatar who={reel.author} size={36} /><span><span><b>{mine ? t('A tua história') : reel.author.name}</b><time>{ago(story.at)}</time></span>{about && <small>{about}</small>}</span>
-                {sound && <IconButton label={muted ? t('Ligar o som') : t('Desligar o som')} icon={muted ? VolumeX : Volume2} onClick={() => setMuted(!muted)} />}
-                <Menu label={t('Opções da história')} items={() => mine ? [story.fresh && { label: t('Editar'), icon: Pencil, run: () => { leave(); openStoryMaker({ edit: story }); } }, { label: t('Juntar aos destaques'), icon: Star, run: keep }, { label: t('Apagar'), icon: Trash2, danger: true, run: async () => { const end = stop(); if (await ask({ title: t('Apagar esta história?'), yes: t('Apagar'), danger: true })) { del.mutate({ id: story.id }); leave(); } else end(); } }] : [{ label: t('Silenciar {name}', { name: firstName(reel.author.name) }), icon: VolumeX, run: () => { bond.mutate({ who: reel.author.id, kind: 'silencia', on: true }); toast(t('Silenciado. Podes desfazer nas definições.')); person(1); } }, { label: t('Denunciar'), icon: Flag, danger: true, run: () => { setFrozen(true); openReport('historia', story.id, reel.author); } }]} />
+                <IconButton label={frozen ? t('Continuar') : t('Pausa')} icon={frozen ? Play : Pause} onClick={() => setFrozen(!frozen)} />{sound && <IconButton label={muted ? t('Ligar o som') : t('Desligar o som')} icon={muted ? VolumeX : Volume2} onClick={() => setMuted(!muted)} />}
+                <Menu label={t('Opções da história')} items={() => mine ? [story.fresh && { label: t('Editar'), icon: Pencil, run: () => { leave(); openStoryMaker({ edit: story }); } }, on && { label: t('Mudar quem vê'), icon: Eye, run: seenBy }, ...shares(), { label: t('Juntar aos destaques'), icon: Star, run: keep }, { label: t('Apagar'), icon: Trash2, danger: true, run: async () => { const end = stop(); if (await ask({ title: t('Apagar esta história?'), yes: t('Apagar'), danger: true })) { del.mutate({ id: story.id }); leave(); } else end(); } }] : [...shares(), { label: t('Silenciar {name}', { name: firstName(reel.author.name) }), icon: VolumeX, run: () => { bond.mutate({ who: reel.author.id, kind: 'silencia', on: true }); toast(t('Silenciado. Toca para gerir quem silenciaste.'), { to: '/definicoes/bloqueados' }); person(1); } }, { label: t('Denunciar'), icon: Flag, danger: true, run: () => { setFrozen(true); openReport('historia', story.id, reel.author); } }]} />
                 <IconButton label={t('Fechar')} icon={X} onClick={leave} />
               </div>
             </div>

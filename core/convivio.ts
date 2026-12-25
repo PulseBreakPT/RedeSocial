@@ -21,7 +21,7 @@ export const convivio = {
     const who = [...common.keys()].sort((a, b) => Number(friends(x, x.me, b)) - Number(friends(x, x.me, a)) || Number(!!common.get(b)) - Number(!!common.get(a)));
     // Uma resposta por pessoa, os amigos primeiro, para se ler logo no cartão.
     const said = who.flatMap((u) => { const p = posts.filter((k) => k.author === u && k.text).sort((a, b) => b.at - a.at)[0]; return p ? [{ id: p.id, person: person(x, u), text: p.text.slice(0, 160), ...(!friends(x, x.me, u) && common.get(u) && { common: common.get(u) }) }] : []; }).slice(0, 2);
-    return { ...ask, count: who.length, people: who.slice(0, 3).map((u) => person(x, u)), said, mine, past: Array.from({ length: 6 }, (_, k) => askOf(x.now - (k + 1) * DAY).text) };
+    return { ...ask, count: who.length, people: who.slice(0, 3).map((u) => person(x, u)), said, mine, past: Array.from({ length: 28 }, (_, k) => askOf(x.now - (k + 1) * DAY).text) };
   }),
   /** Pessoas e encontros de uma terra. Só usa a localidade que cada um escreveu no perfil. */
   getNear: read('people', obj({ city: opt(text(60)) }), (x, i) => {

@@ -8,7 +8,8 @@ export interface Doc { /** Explica, sem valor de contrato: não leva data. */ gu
 /** Marca o que falta preencher: a página mostra-o em destaque. */
 export const MISSING = '⟦Por preencher⟧';
 const or = (...v: string[]) => v.find(Boolean) || MISSING, mail = (v: string) => (v ? `[${v}](mailto:${v})` : MISSING);
-const CONTACT = mail(OWNER.email), PRIVACY = mail(OWNER.privacy || OWNER.email), AUTHORITIES = mail(OWNER.authorities || OWNER.email);
+export const CONTACT = mail(OWNER.email);
+const PRIVACY = mail(OWNER.privacy || OWNER.email), AUTHORITIES = mail(OWNER.authorities || OWNER.email);
 const CNPD = '[CNPD](https://www.cnpd.pt/)', ANACOM = '[ANACOM](https://www.anacom.pt/)';
 
 const privacy: Doc = {
@@ -110,7 +111,7 @@ const cookies: Doc = {
       ['contas', 'Mantém a tua sessão aberta. Dura até saíres, no máximo 90 dias.'],
       ['ida', 'Existe só enquanto entras com Google ou Apple, para confirmar que foste tu que pediste. Dura 10 minutos.'],
     ] }, 'Em ligações seguras os nomes começam por «__Host-».'] },
-    { id: 'aparelho', title: 'O que fica no aparelho', body: ['Além dos cookies, o navegador guarda informação que te poupa trabalho. Fica no teu aparelho:', { list: ['aspeto, tamanho do texto, língua e outras preferências;', 'rascunhos de publicações, histórias e mensagens;', 'o que escreves ao criar conta ou ao denunciar, sem palavras-passe, só até enviares ou fechares o separador;', 'mensagens e publicações por enviar quando ficas sem rede;', 'pesquisas recentes;', 'as chaves das conversas secretas;', 'uma cópia do sítio e do que viste há pouco, para abrir mais depressa e sem rede.'] }] },
+    { id: 'aparelho', title: 'O que fica no aparelho', body: ['Além dos cookies, o navegador guarda informação que te poupa trabalho. Fica no teu aparelho:', { list: ['aspeto, tamanho do texto e outras preferências;', 'rascunhos de publicações, histórias e mensagens;', 'o que escreves ao criar conta ou ao denunciar, sem palavras-passe, só até enviares ou fechares o separador;', 'mensagens e publicações por enviar quando ficas sem rede;', 'pesquisas recentes;', 'as chaves das conversas secretas;', 'uma cópia do sítio e do que viste há pouco, para abrir mais depressa e sem rede.'] }] },
     { id: 'lei', title: 'Porque não pedimos autorização', body: ['A lei portuguesa (Lei n.º 41/2004, art. 5.º) dispensa o consentimento para o que é estritamente necessário ao serviço que pediste. Se um dia usarmos outra coisa, pedimos-te primeiro.'] },
     { id: 'apagar', title: 'Como apagar', body: ['Sai da conta e limpa os dados deste sítio nas definições do navegador. Perdes os rascunhos, as preferências e, se não as tiveres noutro aparelho, as chaves das conversas secretas.'] },
   ],

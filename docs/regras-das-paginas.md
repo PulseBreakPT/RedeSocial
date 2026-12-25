@@ -214,6 +214,21 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 4. Só o dono muda, partilha ou apaga a coleção.
 5. Diz sempre quem mais a vê.
 
+## Arquivo de histórias · `/arquivo`
+**Inteligência**
+1. Junta as histórias por mês, da mais recente para a mais antiga.
+2. Ao abrir uma, segue pelas que publicaste a seguir a ela.
+3. O filtro por ano só aparece com mais de um ano de histórias.
+4. Dali cria-se um destaque com histórias antigas.
+5. Vazio, explica quando é que as histórias lá chegam.
+
+**Lógica**
+1. Só o próprio vê o seu arquivo.
+2. Uma história apagada sai também daqui.
+3. Estar arquivada não a volta a mostrar a ninguém.
+4. O ano escolhido fica no endereço da página.
+5. Mostra as trezentas mais recentes, para abrir depressa.
+
 ## Memórias · `/memorias`
 **Inteligência**
 1. Sem nada neste dia, procura nos dias à volta.
@@ -526,7 +541,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 1. Abre sem conta, porque quem mais precisa pode não conseguir entrar.
 2. Cada pergunta tem endereço próprio.
 3. Um teste confirma que os botões citados existem.
-4. Quem usa outra língua sabe que o texto é só em português.
+4. Quem diz que a resposta não ajudou é levado aos contactos.
 5. O número de resultados é dito a quem não vê o ecrã.
 
 ## Privacidade · `/privacidade`

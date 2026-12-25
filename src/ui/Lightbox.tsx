@@ -1,12 +1,18 @@
 // Ver em grande. A fotografia sai do sítio onde estava, aproxima-se com dois dedos e volta quando se arrasta.
-import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, ExternalLink, Info, RotateCw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
+import type { Post } from '../../core/types';
+import { useMe } from '../api/queries';
 import { t } from '../lib/i18n';
+import { fullDate } from '../lib/util';
 import { feel } from '../lib/touch';
 import { IconButton } from './controls';
 import { Photo, Video, type Shown } from './media';
+import { Menu } from './kit';
+import { saveMedia } from './save-media';
+import { toast } from './toast';
 import { still } from './motion';
 import { between, OUT, pace, rich, rubber, spring, TIME } from './motor/spring';
 import './lightbox.css';
@@ -21,12 +27,14 @@ function fly(img: HTMLElement, from: HTMLElement, open: boolean, now: string, th
   from.style.visibility = 'hidden'; const a = img.animate(open ? [small, full] : [full, small], { duration: open ? TIME.longo : TIME.medio, easing: OUT, fill: 'forwards' }); a.onfinish = a.oncancel = () => { from.style.visibility = ''; if (open) a.cancel(); then(); }; if (open) a.oncancel = null;
 }
 
-export function Lightbox({ media, start = 0, onClose }: { media: Shown[]; start?: number; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null), stage = useRef<HTMLDivElement>(null), item = useRef<HTMLDivElement>(null), glow = useRef<HTMLCanvasElement>(null), [i, setI] = useState(start), [names, setNames] = useState(true), [near, setNear] = useState(false), m = media[i]!, film = m.kind === 'video', came = useRef(0), first = useRef(true), out = useRef(false);
-  const at = useRef({ x: 0, y: 0, z: 1 }), draw = () => { const { x, y, z } = at.current, el = item.current; if (!el) return; el.style.transform = `translate(${x}px, ${y}px) scale(${z * (z <= 1 ? 1 - Math.min(0.2, Math.abs(y) / 1600) : 1)})`; ref.current?.style.setProperty('--fundo', String(z <= 1 ? 1 - Math.min(0.75, Math.abs(y) / 420) : 1)); };
+export function Lightbox({ media, start = 0, of, onClose }: { media: Shown[]; start?: number; /** A publicação de onde vem. */ of?: Post | undefined; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null), stage = useRef<HTMLDivElement>(null), item = useRef<HTMLDivElement>(null), glow = useRef<HTMLCanvasElement>(null), [i, setI] = useState(start), [names, setNames] = useState(true), [near, setNear] = useState(false), m = media[i]!, film = m.kind === 'video', came = useRef(0), first = useRef(true), me: { id: string } | undefined = useMe(), out = useRef(false), [info, setInfo] = useState(false), turn = useRef(0);
+  const at = useRef({ x: 0, y: 0, z: 1 }), draw = () => { const { x, y, z } = at.current, el = item.current; if (!el) return; el.style.transform = `translate(${x}px, ${y}px) scale(${z * (z <= 1 ? 1 - Math.min(0.2, Math.abs(y) / 1600) : 1)})${turn.current ? ` rotate(${turn.current}deg) scale(${fit()})` : ''}`; ref.current?.style.setProperty('--fundo', String(z <= 1 ? 1 - Math.min(0.75, Math.abs(y) / 420) : 1)); };
+  /** De lado, a fotografia encolhe até caber outra vez. */
+  const fit = () => { const img = item.current?.querySelector('img'), r = stage.current?.getBoundingClientRect(); return !img || !r || turn.current % 180 === 0 ? 1 : Math.min(1, r.width / img.offsetHeight, r.height / img.offsetWidth); }, spin = () => { turn.current = (turn.current + 90) % 360; by.x.set(0); by.y.set(0); by.z.set(1); setNear(false); draw(); };
   const by = useMemo(() => ({ x: spring(0, (n) => { at.current.x = n; draw(); }), y: spring(0, (n) => { at.current.y = n; draw(); }), z: spring(1, (n) => { at.current.z = n; draw(); }) }), []);
-  const go = (d: number) => { const k = i + d; if (k < 0 || k >= media.length) { by.x.to(0); return false; } came.current = d; by.y.set(0); by.z.set(1); by.x.set(0); setNear(false); setI(k); return true; };
-  const leave = () => { if (out.current) return; out.current = true; const img = item.current?.querySelector<HTMLElement>('img'), from = img && !still() ? thumb(m.id) : undefined, end = () => ref.current?.close(), el = ref.current!; el.dataset.sai = ''; if (!img || !from) { if (still()) return end(); const a = item.current!.animate([{ opacity: 1 }, { opacity: 0, scale: 0.94 }], { duration: TIME.curto, easing: OUT, fill: 'forwards' }); a.onfinish = a.oncancel = end; return; }
+  const go = (d: number) => { const k = i + d; if (k < 0 || k >= media.length) { by.x.to(0); return false; } came.current = d; turn.current = 0; by.y.set(0); by.z.set(1); by.x.set(0); setNear(false); setI(k); return true; };
+  const leave = () => { if (out.current) return; out.current = true; const img = item.current?.querySelector<HTMLElement>('img'), from = img && !still() && !turn.current ? thumb(m.id) : undefined, end = () => ref.current?.close(), el = ref.current!; el.dataset.sai = ''; if (!img || !from) { if (still()) return end(); const a = item.current!.animate([{ opacity: 1 }, { opacity: 0, scale: 0.94 }], { duration: TIME.curto, easing: OUT, fill: 'forwards' }); a.onfinish = a.oncancel = end; return; }
     const { x, y, z } = at.current, now = `translate(${x}px, ${y}px) scale(${z})`; item.current!.style.transform = 'none'; fly(img, from, false, now, end); };
   useLayoutEffect(() => { ref.current?.showModal(); }, []);
   // A fotografia pode ainda não ter medidas: espera-se por elas antes de a pôr a voar.
@@ -72,8 +80,8 @@ export function Lightbox({ media, start = 0, onClose }: { media: Shown[]; start?
     <dialog ref={ref} aria-label={t('Fotografia ampliada')} className="l-ecra" onClose={onClose} onCancel={(e) => { e.preventDefault(); leave(); }} onKeyDown={(e) => { if ((e.target as Element).closest('input')) return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); if (e.key === '+') zoom(at.current.z * 1.5); if (e.key === '-') zoom(at.current.z / 1.5); if (e.key === '0') zoom(1); }}>
       <canvas ref={glow} aria-hidden className="l-luz" width={24} height={16} />
       <div ref={stage} className="l-palco" {...pins} onPointerCancel={pins.onPointerUp} onWheel={wheel}><div ref={item} key={`${i}${m.id}`} className="l-peca">{film ? <Video m={m} auto whole /> : <Photo id={m.id} alt={m.alt} filter={m.filter} whole lazy={false} />}</div></div>
-      <div className="l-barra">{media.length > 1 && <span role="status">{t('{n} de {total}', { n: i + 1, total: media.length })}</span>}{!film && <IconButton label={near ? t('Afastar') : t('Aproximar')} icon={near ? ZoomOut : ZoomIn} onClick={() => zoom(near ? 1 : CLOSE)} />}<IconButton label={t('Fechar')} icon={X} onClick={leave} /></div>
+      <div className="l-barra">{media.length > 1 && <span role="status">{t('{n} de {total}', { n: i + 1, total: media.length })}</span>}{!film && <IconButton label={near ? t('Afastar') : t('Aproximar')} icon={near ? ZoomOut : ZoomIn} onClick={() => zoom(near ? 1 : CLOSE)} />}<Menu label={t('Mais opções')} items={() => [!film && { label: t('Rodar'), icon: RotateCw, run: spin }, { label: info ? t('Esconder a informação') : t('Ver informação'), icon: Info, on: info, run: () => { setInfo(!info); setNames(true); } }, of && { label: t('Ir à publicação'), icon: ExternalLink, to: `/p/${of.id}`, run: () => ref.current?.close() }, of && of.author.id === me?.id && { label: t('Guardar no aparelho'), note: t('Só no que é teu'), icon: Download, run: () => void saveMedia(m.id).catch(() => toast(t('Não foi possível guardar.'))) }]} /><IconButton label={t('Fechar')} icon={X} onClick={leave} /></div>
       {i > 0 && <span className="l-lado"><IconButton label={t('Anterior')} icon={ChevronLeft} onClick={() => go(-1)} /></span>}{i < media.length - 1 && <span className="l-lado" data-direita><IconButton label={t('Seguinte')} icon={ChevronRight} onClick={() => go(1)} /></span>}
-      {names && !near && (m.alt || !!m.people?.length) && <div className="l-texto">{m.alt && <p>{m.alt}</p>}{m.people?.map((p) => <Link key={p.person.id} to={`/perfil/${p.person.handle}`} onClick={() => ref.current?.close()}>@{p.person.handle} </Link>)}</div>}
+      {names && !near && (m.alt || !!m.people?.length || info) && <div className="l-texto">{info && <p>{[of && t('De {name}', { name: of.author.name }), of && fullDate(of.at), of?.place, m.w && m.h && `${m.w} × ${m.h}`, i + 1 + '/' + media.length].filter(Boolean).join(' · ')}</p>}{m.alt && <p>{m.alt}</p>}{m.people?.map((p) => <Link key={p.person.id} to={`/perfil/${p.person.handle}`} onClick={() => ref.current?.close()}>@{p.person.handle} </Link>)}</div>}
     </dialog>, document.body);
 }

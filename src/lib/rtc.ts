@@ -17,6 +17,11 @@ export interface Session { room: string; kind: Room['kind']; peer: string; cam?:
 export const session = store<Session | null>(null);
 type Data = { description?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; screen?: string | null };
 interface Link { pc: RTCPeerConnection; making: boolean; ignore: boolean; polite: boolean; screenId?: string | null; streams: Map<string, MediaStream>; out: Promise<unknown>; inbox: Promise<unknown>; senders: Map<string, RTCRtpSender> }
+/** O material escolhido neste dispositivo. Vazio: o do sistema. */
+export interface Gear { mic: string; cam: string; out: string; noise: boolean; blur: boolean }
+const GEAR = 'largo:chamadas', plain: Gear = { mic: '', cam: '', out: '', noise: true, blur: false };
+export const gear = store<Gear>((() => { try { return { ...plain, ...JSON.parse(localStorage.getItem(GEAR) ?? '{}') as Partial<Gear> }; } catch { return plain; } })());
+const hear = () => ({ echoCancellation: true, noiseSuppression: gear.get().noise, autoGainControl: true, ...(gear.get().mic && { deviceId: { ideal: gear.get().mic } }) });
 const links = new Map<string, Link>(); let stopListening: (() => void) | undefined, tape: { stop: () => Promise<File>; ctx: AudioContext; mix: MediaStreamAudioDestinationNode; heard: Set<string> } | undefined, starting = false;
 const patch = (x: Partial<Session>) => session.set((s) => s && { ...s, ...x });
 const now = () => session.get();
@@ -74,8 +79,8 @@ export async function enter(w: Wish) {
   try {
     if (had) await hangUp(); const before = w.room ? await rpc('getRoom', { id: w.room }) : undefined, kind = before?.kind ?? w.kind ?? 'chamada', video = before ? before.video && kind === 'chamada' : !!w.video, quiet = !!before && (kind === 'direto' || kind === 'sala') && !before.mine;
     if (before?.taping && !before.mine && !await ask({ title: t('Este direto está a ser gravado'), text: t('A tua voz e a tua imagem podem ficar na repetição, se falares. Queres entrar?'), yes: t('Entrar'), no: t('Agora não') })) return;
-    const want = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: video && { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } };
-    if (!quiet) try { cam = await camera(want); } catch (e) { if (kind === 'direto' && video) throw e; try { cam = await camera({ audio: true }); } catch (x) { if (!before && kind !== 'chamada') throw x; toast(t('Sem microfone: só vais ouvir.')); } }
+    const want = { audio: w.mic !== false && hear(), video: video && w.cam !== false && { width: { ideal: 1280 }, height: { ideal: 720 }, ...(gear.get().cam ? { deviceId: { ideal: gear.get().cam } } : { facingMode: 'user' }) } };
+    if (!quiet && (want.audio || want.video)) try { cam = await camera(want); } catch (e) { if (kind === 'direto' && video) throw e; try { if (!want.audio) throw e; cam = await camera({ audio: true }); } catch (x) { if (!before && kind !== 'chamada') throw x; toast(t('Sem microfone: só vais ouvir.')); } }
     const peer = crypto.randomUUID(), queue: [string, Data][] = []; let ready = false, here = '';
     stopListening?.(); stopListening = onLive((e) => { if (e.t === 'sinal' && e.to === peer) { if (ready) void receive(e.from, e.data as Data); else queue.push([e.from, e.data as Data]); } if (e.t === 'parou' && e.room === here) void hangUp(true); });
     const room = w.link ? await rpc('enterCallLink', { code: w.link, peer }) : w.room ? await rpc('joinRoom', { id: w.room, peer }) : await rpc('startRoom', { kind, video, peer, ...(w.chat && { chat: w.chat }), ...(w.group && { group: w.group }), ...(w.title && { title: w.title }), ...(w.audience && { audience: w.audience }) }); here = room.id;
@@ -92,14 +97,31 @@ export async function hangUp(over = false) {
 /** Fala ou cala. A primeira vez pede o microfone. */
 export async function setMic(on: boolean) {
   const s = now(); if (!s) return; let track = s.cam?.getAudioTracks()[0];
-  if (on && !track) try { track = (await camera({ audio: { echoCancellation: true, noiseSuppression: true } })).getAudioTracks()[0]!; const cam = s.cam ?? new MediaStream(); cam.addTrack(track); patch({ cam }); giveAll(); } catch (e) { toast((e as Error).message); return; }
+  if (on && !track) try { track = (await camera({ audio: hear() })).getAudioTracks()[0]!; const cam = s.cam ?? new MediaStream(); cam.addTrack(track); patch({ cam }); giveAll(); } catch (e) { toast((e as Error).message); return; }
   if (track) track.enabled = on; patch({ mic: on }); void rpc('setMyRoom', { id: s.room, mic: on }).catch((e: Error) => toast(e.message));
 }
-export async function setVideo(on: boolean, front = true) {
+export async function setVideo(on: boolean, front?: boolean) {
   const s = now(); if (!s) return; const old = s.cam?.getVideoTracks()[0];
   if (old) { old.stop(); s.cam!.removeTrack(old); }
-  if (on) try { const track = (await camera({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: front ? 'user' : 'environment' } })).getVideoTracks()[0]!, cam = s.cam ?? new MediaStream(); cam.addTrack(track); patch({ cam }); } catch (e) { toast((e as Error).message); on = false; }
+  if (on) try { const track = (await camera({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, ...(front === undefined && gear.get().cam ? { deviceId: { ideal: gear.get().cam } } : { facingMode: front === false ? 'environment' : 'user' }) } })).getVideoTracks()[0]!, cam = s.cam ?? new MediaStream(); cam.addTrack(track); patch({ cam }); } catch (e) { toast((e as Error).message); on = false; }
   patch({ video: on }); giveAll(); void rpc('setMyRoom', { id: s.room, cam: on }).catch(() => {});
+}
+export const canPickOut = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
+/** Muda o material a meio de uma chamada, sem ninguém dar por isso. */
+export async function tune(x: Partial<Gear>) {
+  gear.set((o) => ({ ...o, ...x })); try { localStorage.setItem(GEAR, JSON.stringify(gear.get())); } catch { /* fica só por agora */ }
+  const s = now(); if (!s) return;
+  if (x.mic !== undefined || x.noise !== undefined) { const old = s.cam?.getAudioTracks()[0]; if (old) try { const track = (await camera({ audio: hear() })).getAudioTracks()[0]!; track.enabled = s.mic; old.stop(); s.cam!.removeTrack(old); s.cam!.addTrack(track); patch({ cam: new MediaStream(s.cam!.getTracks()) }); giveAll(); } catch (e) { toast((e as Error).message); } }
+  if (x.cam !== undefined && s.video) await setVideo(true);
+}
+type Blurry = MediaTrackCapabilities & { backgroundBlur?: boolean[] };
+/** Só alguns dispositivos sabem desfocar o fundo. Nos outros nem se oferece. */
+export const blurs = (x?: MediaStream) => { const l = (x?.getVideoTracks()[0]?.getCapabilities?.() as Blurry | undefined)?.backgroundBlur; return !!l && l.length > 1; };
+export async function setBlur(on: boolean) { try { await now()?.cam?.getVideoTracks()[0]?.applyConstraints({ backgroundBlur: on } as MediaTrackConstraints); await tune({ blur: on }); } catch { toast(t('O teu dispositivo não deixou.')); } }
+export const reconnect = () => links.forEach((l) => l.pc.restartIce());
+/** Atraso e perdas com cada pessoa, medidos agora. */
+export async function diagnose() {
+  return Promise.all([...links].map(async ([peer, l]) => { let rtt: number | undefined, got = 0, lost = 0; (await l.pc.getStats()).forEach((r: { type: string; nominated?: boolean; currentRoundTripTime?: number; packetsReceived?: number; packetsLost?: number }) => { if (r.type === 'candidate-pair' && r.nominated && r.currentRoundTripTime !== undefined) rtt = Math.round(r.currentRoundTripTime * 1000); if (r.type === 'inbound-rtp') { got += r.packetsReceived ?? 0; lost += Math.max(0, r.packetsLost ?? 0); } }); return { peer, state: l.pc.connectionState, ...(rtt !== undefined && { rtt }), ...(got > 0 && { lost: Math.round((lost / (got + lost)) * 100) }) }; }));
 }
 export const canShare = () => !!navigator.mediaDevices && 'getDisplayMedia' in navigator.mediaDevices;
 export async function setScreen(on: boolean) {

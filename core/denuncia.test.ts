@@ -38,6 +38,11 @@ describe('denunciar sem conta', () => {
     const link = `${SITE}/perfil/rui`, { name: _n, email: _e, ...anon } = GOOD; await expect(w.open('denounce', { ...anon, link })).rejects.toThrow(/email/); await expect(w.open('denounce', { ...GOOD, link, good: false })).rejects.toThrow(/verdade/); await expect(w.open('denounce', { ...GOOD, link, email: 'errado' })).rejects.toThrow(/email/); expect(w.db.reports.size).toBe(0);
     await w.open('denounce', { ...anon, link, reason: 'menores' }); expect(w.db.reports.size).toBe(1); await expect(w.open('denounced', { code: 'AAAA-AAAA-AAAA' })).rejects.toThrow(/código/);
   });
+  it('deixa juntar informação com o código, enquanto o caso está aberto', async () => {
+    const w = world(), { code } = await w.open('denounce', { ...GOOD, link: '/perfil/rui' }), more = { code: code.toLowerCase(), text: 'Voltou a pedir dinheiro ontem.' }; await w.open('denounceMore', more);
+    const [r] = await w.as('ana', 'getReports', { state: 'aberta' }); expect(JSON.stringify(r)).toContain(more.text); await expect(w.open('denounceMore', { ...more, code: 'AAAA-AAAA-AAAA' })).rejects.toThrow('código');
+    await w.as('ana', 'decide', { id: r!.id, do: 'nada', why: '' }); await expect(w.open('denounceMore', more)).rejects.toThrow('decidida');
+  });
   it('esquece o contacto seis meses depois da decisão e a denúncia ao fim de dois anos', async () => {
     const w = world(), { code } = await w.open('denounce', { ...GOOD, link: '/perfil/rui' }), id = w.db.reports.all()[Symbol.iterator]().next().value!.id; w.pass(400); forgetReports(w.ctx()); expect(w.db.reports.get(id)!.outside!.email).toBe('eva@mail.test');
     await w.as('ana', 'decide', { id, do: 'nada', why: '' }); w.pass(183); forgetReports(w.ctx()); expect(Object.keys(w.db.reports.get(id)!.outside!)).toEqual(['code']); expect(await w.open('denounced', { code })).toMatchObject({ state: 'fechada', acted: false }); w.pass(548); forgetReports(w.ctx()); expect(w.db.reports.size).toBe(0);

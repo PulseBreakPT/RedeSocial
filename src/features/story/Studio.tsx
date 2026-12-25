@@ -1,5 +1,5 @@
 // Criar uma história: câmara, tela com gestos, ferramentas e partilha. As medidas são sempre uma parte da largura da tela.
-import { ArrowRight, Copy, Ellipsis, Layers, Music, Palette, PenLine, Pencil, Redo2, ScanText, SmilePlus, Sparkles, Star, Trash2, Type, Undo2, Volume2, VolumeX, WandSparkles, X, type LucideIcon } from 'lucide-react';
+import { AlignCenter, ArrowRight, Copy, Ellipsis, Eye, Layers, LayoutTemplate, Lock, LockOpen, Timer, Music, Palette, PenLine, Pencil, Redo2, ScanText, SmilePlus, Sparkles, Star, Trash2, Type, Undo2, Volume2, VolumeX, WandSparkles, X, type LucideIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
@@ -12,7 +12,9 @@ import { FILTERS, pick, send, use } from '../../lib/media';
 import { firstName, fold } from '../../lib/util';
 import { deckTheme } from '../../theme/themes';
 import { Avatar, Icon } from '../../ui/controls';
-import { Menu } from '../../ui/kit';
+import { Dialog } from '../../ui/Dialog';
+import { Menu, Row } from '../../ui/kit';
+import { show } from '../../ui/modal';
 import { Photo } from '../../ui/media';
 import { toast } from '../../ui/toast';
 import { pickGif } from '../GifPick';
@@ -30,7 +32,10 @@ const Camera = lazy(() => import('./Camera')), late = () => import('./Tray'), Tr
 const editMedia: typeof import('../MediaEditor').editMedia = (...a) => void import('../MediaEditor').then((m) => m.editMedia(...a)), who = memo<{ audience?: Audience }>('quem', {});
 export interface StudioStart { link?: string; edit?: Story; join?: { chain: string; text: string }; answer?: { q: string; a: string } }
 type Audience = Story['audience'];
-interface Work { items: Shown[]; ink: Stroke[]; media?: MediaUse | undefined; frame?: Frame | undefined; back?: string[] | undefined; tone: number; music: string; once: boolean; ai: boolean }
+interface Work { items: Shown[]; ink: Stroke[]; media?: MediaUse | undefined; frame?: Frame | undefined; back?: string[] | undefined; tone: number; music: string; once: boolean; ai: boolean; secs?: number | undefined }
+/** Pontos de partida: textos já no sítio, para trocar as palavras. */
+const MODELS: [string, [string, number, number][]][] = [['Bom dia', [['Bom dia', 0.3, 3], ['Hoje vou…', 0.52, 1.6]]], ['Combinar', [['Quem alinha?', 0.28, 2.6], ['Onde: ', 0.5, 1.5], ['Quando: ', 0.6, 1.5]]], ['Recomendo', [['Recomendo', 0.24, 2.6], ['O quê', 0.46, 1.8], ['Porque…', 0.6, 1.4]]], ['Antes e depois', [['Antes', 0.22, 2.2], ['Depois', 0.74, 2.2]]], ['Obrigado', [['Obrigado', 0.36, 3], ['por tudo', 0.52, 1.8]]]];
+const SPOTS: [string, Partial<Shown>][] = [['Ao centro', { x: 0.5, y: 0.5 }], ['Centrar na largura', { x: 0.5 }], ['Encostar à esquerda', { x: 0.24 }], ['Encostar à direita', { x: 0.76 }], ['Em cima', { y: 0.2 }], ['Em baixo', { y: 0.8 }], ['Endireitar', { turn: 0 }]];
 type Tool = 'texto' | 'forma' | 'desenho' | 'gaveta' | 'musica' | 'filtros' | 'partilha' | 'sair' | undefined;
 const EMPTY: Work = { items: [], ink: [], tone: 0, music: '', once: false, ai: false }, MAX = 24, FORMS = new Set<StickerKind>(['sondagem', 'quiz', 'pergunta', 'resposta', 'escala', 'contagem', 'junta', 'link', 'mencao', 'local', 'tema']), CHIPS = new Set<StickerKind>(['link', 'mencao', 'local', 'tema', 'hora', 'foto', 'musica']);
 let count = 0; const nid = () => `n${++count}`, clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -42,7 +47,7 @@ const draftKey = (me: string, auto = false) => `largo:historia${auto ? '-auto' :
 /** O rascunho mais recente: o que se guardou, ou o que ficou a meio quando a página se fechou sem querer. */
 const readDraft = (me: string): Work | undefined => { try { return [false, true].map((auto) => JSON.parse(localStorage.getItem(draftKey(me, auto)) ?? 'null') as { at: number; work: Work } | null).filter((d) => !!d && Date.now() - d.at < 7 * 864e5).sort((a, b) => b!.at - a!.at)[0]?.work; } catch { return undefined; } };
 /** Uma história publicada, ou das antigas, passa a peças soltas. */
-const fromStory = (s: Story): Work => ({ ...EMPTY, tone: s.tone, music: s.music ?? '', once: s.once, ai: s.ai, ink: s.ink ?? [], media: s.media, frame: s.frame ?? (s.media && firstFrame(s.media)), back: s.back, items: [...(s.text ? [{ id: nid(), kind: 'texto' as const, text: s.text, x: 0.5, y: s.media ? 0.78 : 0.5, size: s.media ? 1.5 : 2.2 }] : []), ...s.stickers.map((k) => (k.x === undefined ? { ...k, x: 0.5, y: clamp((20 + k.y * 58) / 100, 0.1, 0.9) } : k))] });
+const fromStory = (s: Story): Work => ({ ...EMPTY, tone: s.tone, music: s.music ?? '', secs: s.secs, once: s.once, ai: s.ai, ink: s.ink ?? [], media: s.media, frame: s.frame ?? (s.media && firstFrame(s.media)), back: s.back, items: [...(s.text ? [{ id: nid(), kind: 'texto' as const, text: s.text, x: 0.5, y: s.media ? 0.78 : 0.5, size: s.media ? 1.5 : 2.2 }] : []), ...s.stickers.map((k) => (k.x === undefined ? { ...k, x: 0.5, y: clamp((20 + k.y * 58) / 100, 0.1, 0.9) } : k))] });
 /** Duas cores médias da imagem, a de cima e a de baixo, para o que fica à volta dela. */
 async function shades(shot: Pick<Shot, 'file'>): Promise<string[] | undefined> {
   try {
@@ -55,8 +60,12 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
   const me = useMe(), author = { name: me.name, floor: me.floor }, dialog = useRef<HTMLDialogElement>(null), tela = useRef<HTMLDivElement>(null), muted = useMuted();
   const [work, setWork] = useState<Work>(() => (edit ? fromStory(edit) : { ...EMPTY, tone: me.tone, items: link ? [{ id: nid(), kind: 'link', text: t('Ver publicação'), url: link, x: 0.5, y: 0.62, size: 1 }] : join ? [{ id: nid(), kind: 'junta', text: join.text, chain: join.chain, x: 0.5, y: 0.7, size: 1 }] : answer ? [{ id: nid(), kind: 'resposta', text: answer.a, note: answer.q, x: 0.5, y: 0.45, size: 1.15 }] : [] }));
   const [stage, setStage] = useState<'camara' | 'tela'>(link || edit || answer ? 'tela' : 'camara'), [tool, setTool] = useState<Tool>(), [form, setForm] = useState<{ k: Shown; isNew: boolean }>(), [sel, setSel] = useState(''), [drop, setDrop] = useState<{ then: (c?: string) => void }>(), [drag, setDrag] = useState<{ id: string; trash: boolean; x: boolean; y: boolean; turn: boolean }>(), [audience, setAudience] = useState<Audience>(edit?.audience ?? (me.settings.privado ? 'amigos' : who.get().audience ?? 'publico')), [but, setBut] = useState<Person[]>(edit?.but ?? []), [steps, setSteps] = useState([0, 0]), [to, setTo] = useState<string[]>([]), [busy, setBusy] = useState(false), [part, setPart] = useState<Record<string, number>>({}), [error, setError] = useState(''), [draft] = useState(() => (edit || link || join || answer ? undefined : readDraft(me.id))), [hint, setHint] = useState('');
-  const { items, ink, media, frame, back, tone, music, once, ai } = work, set = (x: Partial<Work>) => setWork((o) => ({ ...o, ...x })), put = (id: string, x: Partial<Shown>) => setWork((o) => ({ ...o, items: o.items.map((k) => (k.id === id ? { ...k, ...x } : k)) })), now = useRef(work); now.current = work;
+  const { items, ink, media, frame, back, tone, music, once, ai, secs } = work, set = (x: Partial<Work>) => setWork((o) => ({ ...o, ...x })), put = (id: string, x: Partial<Shown>) => setWork((o) => ({ ...o, items: o.items.map((k) => (k.id === id ? { ...k, ...x } : k)) })), now = useRef(work); now.current = work;
   const old = useRef(new Set(edit?.stickers.map((k) => k.id))), jobs = useRef(new Map<string, Promise<MediaUse>>()), dirty = !!(items.length || ink.length || media), picked = items.find((k) => k.id === sel), loading = Object.values(part).filter((p) => p < 1), full = items.length >= MAX;
+  // Uma peça presa não se arrasta sem querer. É só durante a edição: não fica na história.
+  const [fixed, setFixed] = useState<string[]>([]), firm = useRef(fixed), [peek, setPeek] = useState(false); firm.current = fixed;
+  const model = () => show((close) => <Dialog title={t('Começar de um modelo')} onClose={close}><ul>{MODELS.map(([name, l]) => <Row key={name} flat title={t(name)} sub={l.map(([k]) => t(k)).join(' · ')} onClick={() => { close(); setWork((o) => ({ ...o, items: [...o.items, ...l.map(([text, y, size]) => ({ id: nid(), kind: 'texto' as const, x: 0.5, turn: 0, ...lastText.get(), text: t(text), y, size }))].slice(0, MAX) })); }} />)}</ul></Dialog>);
+  const time = () => show((close) => <Dialog title={t('Quanto tempo fica no ecrã?')} onClose={close}><ul>{[undefined, 3, 5, 8, 12, 20].map((n) => <Row key={n ?? 0} flat title={n ? t('{n} segundos', { n }) : t('Automático')} sub={n === secs ? t('Está assim agora') : n ? undefined : t('Conforme o que há para ler')} onClick={() => { set({ secs: n }); close(); }} />)}</ul></Dialog>);
   const add = useDo('addStory', { quiet: true }), fix = useDo('editStory', { quiet: true });
   useEffect(() => { dialog.current?.showModal(); const m = jobs.current; return () => { for (const url of m.keys()) setTimeout(() => URL.revokeObjectURL(url), 30_000); }; }, []);
   useEffect(() => { if (!hint) return; const k = setTimeout(() => setHint(''), 1100); return () => clearTimeout(k); }, [hint]);
@@ -99,18 +108,18 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
 
   // ---------- gestos: um dedo arrasta, dois aumentam e rodam, em cima do caixote apaga ----------
   const g = useRef({ pts: new Map<number, { x: number; y: number }>(), who: '', from: { x: 0.5, y: 0.5, size: 1, turn: 0 }, c: { x: 0, y: 0 }, d: 0, a: 0, moved: false, at: 0, trash: false, snap: '', pinned: false, mouse: false });
-  const spot = (who: string) => { const k = who === 'fundo' ? now.current.frame : now.current.items.find((x) => x.id === who); return { x: k?.x ?? 0.5, y: k?.y ?? 0.5, size: k?.size ?? 1, turn: k?.turn ?? 0 }; }, place = (who: string, p: { x: number; y: number; size: number; turn: number }) => (who === 'fundo' ? setWork((o) => (o.frame ? { ...o, frame: { ...o.frame, ...p } } : o)) : put(who, p));
+  const spot = (who: string) => { const k = who === 'fundo' ? now.current.frame : now.current.items.find((x) => x.id === who); return { x: k?.x ?? 0.5, y: k?.y ?? 0.5, size: k?.size ?? 1, turn: k?.turn ?? 0 }; }, place = (who: string, p: { x: number; y: number; size: number; turn: number }) => (firm.current.includes(who) ? undefined : who === 'fundo' ? setWork((o) => (o.frame ? { ...o, frame: { ...o.frame, ...p } } : o)) : put(who, p));
   const anchor = () => { const s = g.current, l = [...s.pts.values()]; s.c = centre(l); s.from = spot(s.who); const [a, b] = l; s.d = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; s.a = a && b ? Math.atan2(b.y - a.y, b.x - a.x) : 0; };
   const nearest = (p: { x: number; y: number }, r: DOMRect) => { let best = '', far = 0.22; for (const k of now.current.items) { const d = Math.hypot((k.x ?? 0.5) - (p.x - r.left) / r.width, (((k.y - (p.y - r.top) / r.height) * r.height) / r.width)); if (d < far) { far = d; best = k.id; } } return best; };
   const down = (e: PointerEvent<HTMLDivElement>) => {
-    const el = e.target as HTMLElement, s = g.current; if (e.button || el.closest('button, input, label, .h-ferramenta, .h-folha-fora')) return; const box = e.currentTarget, r = box.getBoundingClientRect(), hit = el.closest<HTMLElement>('[data-peca]')?.dataset.peca, p = { x: e.clientX, y: e.clientY }; box.setPointerCapture(e.pointerId);
+    const el = e.target as HTMLElement, s = g.current; if (peek) return setPeek(false); if (e.button || el.closest('button, input, label, .h-ferramenta, .h-folha-fora')) return; const box = e.currentTarget, r = box.getBoundingClientRect(), hit = el.closest<HTMLElement>('[data-peca]')?.dataset.peca, p = { x: e.clientX, y: e.clientY }; box.setPointerCapture(e.pointerId);
     if (!s.pts.size) { Object.assign(s, { who: hit ?? 'fundo', moved: false, at: Date.now(), trash: false, snap: '', pinned: false, mouse: e.pointerType === 'mouse' }); if (el.closest('.h-pega')) { const k = spot(s.who); s.pinned = true; s.pts.set(-1, { x: r.left + k.x * r.width, y: r.top + k.y * r.height }); } if (hit) { front(hit); if (s.mouse) setSel(hit); } }
     // Com dois dedos apanha-se também o que está entre eles, mesmo que seja pequeno.
     else if (s.pts.size === 1 && s.who === 'fundo') s.who = hit ?? (nearest(centre([...s.pts.values(), p]), r) || 'fundo');
     s.pts.set(e.pointerId, p); if (s.pts.size > 1) s.moved = true; anchor();
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
-    const s = g.current; if (!s.pts.has(e.pointerId)) return; s.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const l = [...s.pts.values()], c = centre(l), r = e.currentTarget.getBoundingClientRect(); if (!s.moved && Math.hypot(c.x - s.c.x, c.y - s.c.y) < 6) return; s.moved = true;
+    const s = g.current; if (!s.pts.has(e.pointerId)) return; s.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const l = [...s.pts.values()], c = centre(l), r = e.currentTarget.getBoundingClientRect(); if (!s.moved && Math.hypot(c.x - s.c.x, c.y - s.c.y) < 6) return; s.moved = true; if (firm.current.includes(s.who)) return;
     if (s.who === 'fundo' && (!now.current.frame || (l.length === 1 && !s.mouse))) return;
     let { x, y, size, turn } = s.from; if (!s.pinned) { x += (c.x - s.c.x) / r.width; y += (c.y - s.c.y) / r.height; } const [a, b] = l; if (a && b && s.d) { size = clamp((size * Math.hypot(a.x - b.x, a.y - b.y)) / s.d, s.who === 'fundo' ? 0.2 : 0.25, 10); turn += ((Math.atan2(b.y - a.y, b.x - a.x) - s.a) * 180) / Math.PI; }
     const right = Math.round(turn / 90) * 90, on = { x: Math.abs(x - 0.5) < 0.018, y: Math.abs(y - 0.5) < 0.012, turn: l.length > 1 && Math.abs(turn - right) < 4 }; if (on.x) x = 0.5; if (on.y) y = 0.5; if (on.turn) turn = right; turn = ((((turn + 180) % 360) + 360) % 360) - 180;
@@ -119,7 +128,7 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {
     const s = g.current; if (!s.pts.delete(e.pointerId)) return; if (s.pinned) s.pts.clear(); if (s.pts.size) return anchor(); setDrag(undefined); const dx = e.clientX - s.c.x, dy = e.clientY - s.c.y, k = now.current.items.find((x) => x.id === s.who);
-    if (s.trash) return drop1(s.who); if (s.pinned || e.type === 'pointercancel') return;
+    if (firm.current.includes(s.who)) return setSel(s.who); if (s.trash) return drop1(s.who); if (s.pinned || e.type === 'pointercancel') return;
     if (!s.moved && Date.now() - s.at < 500) { if (tool) return setTool(undefined); if (k) tapped(k); else if (sel) setSel(''); else write(); return; }
     if (k) return setSel(s.mouse ? k.id : ''); if (!s.mouse && s.d === 0) { if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) shiftFilter(dx < 0 ? 1 : -1); else if (dy < -80) setTool('gaveta'); else if (dy > 120) leave(); }
   };
@@ -127,6 +136,7 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
   useEffect(() => { const el = tela.current; if (!el || stage !== 'tela' || tool) return; const go = (e: WheelEvent) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-peca]')?.dataset.peca ?? (now.current.frame ? 'fundo' : ''); if (!id) return; e.preventDefault(); const p = spot(id), by = e.deltaY || e.deltaX; place(id, e.shiftKey ? { ...p, turn: p.turn + by / 12 } : { ...p, size: clamp(p.size * (1 - by / 700), 0.2, 10) }); }; el.addEventListener('wheel', go, { passive: false }); return () => el.removeEventListener('wheel', go); }, [stage, tool]);
   const keys = (e: React.KeyboardEvent, k: Shown) => {
     const step = e.shiftKey ? 0.05 : 0.01, p = spot(k.id), arrows: Record<string, Partial<Shown>> = { ArrowLeft: { x: p.x - step }, ArrowRight: { x: p.x + step }, ArrowUp: { y: p.y - step }, ArrowDown: { y: p.y + step }, '+': { size: clamp(p.size * 1.1, 0.25, 10) }, '-': { size: clamp(p.size / 1.1, 0.25, 10) }, '[': { turn: p.turn - 5 }, ']': { turn: p.turn + 5 } };
+    if (firm.current.includes(k.id)) return;
     if (arrows[e.key]) { e.preventDefault(); put(k.id, arrows[e.key]!); } else if (e.key === 'Enter') { e.preventDefault(); if (FORMS.has(k.kind) || k.kind === 'texto') open(k); else tapped(k); } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); drop1(k.id); }
   };
 
@@ -138,12 +148,12 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
     setBusy(true); setError('');
     try {
       const m = media && await real(media), stickers = await Promise.all(items.map(async ({ id, mine: _m, tally: _t, faces: _f, joined: _j, ...k }): Promise<In<'addStory'>['stickers'][number]> => ({ ...k, ...(old.current.has(id) && { id }), ...(k.media && { media: await real(k.media) }) })));
-      const input: In<'addStory'> = { text: '', tone, audience: seen, stickers, ...(but.length && { but: but.map((p) => p.id) }), ...(ink.length && { ink }), ...(m && { media: m, ...(frame && { frame }), ...(back && { back }) }), ...(music && { music }), ...(once && { once }), ...(ai && { ai }) };
+      const input: In<'addStory'> = { text: '', tone, audience: seen, stickers, ...(but.length && { but: but.map((p) => p.id) }), ...(ink.length && { ink }), ...(m && { media: m, ...(frame && { frame }), ...(back && { back }) }), ...(music && { music }), ...(once && { once }), ...(secs && { secs }), ...(ai && { ai }) };
       const { id } = edit ? await fix.mutateAsync({ id: edit.id, ...input }) : await add.mutateAsync(input); let sent = 0; for (const p of seen === 'proximos' ? [] : to) try { const { id: chat } = await rpc('openChat', { who: p }); await rpc('sendMessage', { chat, text: t('Vê a minha história'), story: id }); sent++; } catch { /* segue para a próxima pessoa */ }
       if (draft && !edit) localStorage.removeItem(draftKey(me.id)); if (!edit && seen !== 'proximos') who.set({ audience: seen }); onClose(); toast(edit ? t('História corrigida.') : sent ? t('História publicada e enviada a {n}.', { n: sent }) : t('História publicada. Fica visível durante 24 horas.')); if (sent < to.length && seen !== 'proximos') toast(t('Não chegou a toda a gente que escolheste.'));
     } catch (e) { setError((e as Error).message); setBusy(false); }
   };
-  const total = loading.length ? Object.values(part).reduce((a, b) => a + b, 0) / Object.values(part).length : 1, onDrop = (then: (c?: string) => void) => setDrop({ then }), quiet = !tool && !drag, blank = !dirty, docked = DOCK.has(tool) && !drag, flip = (x: Tool) => setTool(tool === x ? undefined : x);
+  const total = loading.length ? Object.values(part).reduce((a, b) => a + b, 0) / Object.values(part).length : 1, onDrop = (then: (c?: string) => void) => setDrop({ then }), quiet = !tool && !drag && !peek, blank = !dirty, docked = DOCK.has(tool) && !drag && !peek, flip = (x: Tool) => setTool(tool === x ? undefined : x);
   const names: Record<Audience, string> = { publico: t('Toda a gente'), amigos: t('Amigos'), proximos: t('Amigos próximos') };
   return createPortal(
     <dialog ref={dialog} aria-label={edit ? t('Editar história') : t('Criar história')} className={`h-ecra ${stylex.props(deckTheme).className ?? ''}`} onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); if (drop) setDrop(undefined); else if (sel) setSel(''); else leave(); }} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (!tool && stage === 'tela' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); rewind(e.shiftKey ? 1 : -1); } }}>
@@ -166,6 +176,9 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
               {(FORMS.has(picked.kind) || picked.kind === 'texto' || picked.kind === 'musica') && <button type="button" className="h-pilula" onClick={() => open(picked)}><Icon as={Pencil} size={16} />{t('Editar')}</button>}
               {picked.kind !== 'junta' && picked.kind !== 'musica' && <button type="button" className="h-pilula" disabled={full} onClick={() => { const { id: _, chain: _c, mine: _m, tally: _t, ...k } = picked; insert({ ...k, x: (k.x ?? 0.5) + 0.05, y: k.y + 0.05 }); }}><Icon as={Copy} size={16} />{t('Duplicar')}</button>}
               {items.length > 1 && <button type="button" className="h-pilula" onClick={() => behind(picked.id)}><Icon as={Layers} size={16} />{t('Para trás')}</button>}
+              {items.length > 1 && items.at(-1)!.id !== picked.id && <button type="button" className="h-pilula" onClick={() => front(picked.id)}><Icon as={Layers} size={16} />{t('Para a frente')}</button>}
+              <Menu label={t('Alinhar')} items={SPOTS.map(([name, x]) => ({ label: t(name), run: () => put(picked.id, x) }))} trigger={(openMenu, on) => <button type="button" className="h-pilula" aria-haspopup="menu" aria-expanded={on} disabled={fixed.includes(picked.id)} onClick={openMenu}><Icon as={AlignCenter} size={16} />{t('Alinhar')}</button>} />
+              <button type="button" className="h-pilula" aria-pressed={fixed.includes(picked.id)} onClick={() => setFixed((l) => (l.includes(picked.id) ? l.filter((k) => k !== picked.id) : [...l, picked.id]))}><Icon as={fixed.includes(picked.id) ? LockOpen : Lock} size={16} />{fixed.includes(picked.id) ? t('Soltar') : t('Prender')}</button>
               <button type="button" className="h-pilula" aria-label={t('Apagar')} onClick={() => drop1(picked.id)}><Icon as={Trash2} size={16} /></button>
             </div>}
             {tool === 'texto' && form && !drop && <TextTool key={form.k.id} k={form.k} onDrop={(then) => onDrop((c) => { setDrop(undefined); then(c); })} onDone={(k) => { if (drop) { setForm({ k: k!, isNew: form.isNew }); return; } setTool(undefined); setForm(undefined); if (k) keep(k); else drop1(form.k.id); }} />}
@@ -179,10 +192,10 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
             <Tec icon={PenLine} name={t('Desenhar')} onClick={() => { setSel(''); setTool('desenho'); }} />
             <Tec icon={Music} name={t('Música')} on={!!music || tool === 'musica'} onClick={() => flip('musica')} />
             {media ? <Tec icon={Sparkles} name={t('Filtros')} on={!!media.filter || tool === 'filtros'} onClick={() => flip('filtros')} /> : <Tec icon={Palette} name={t('Mudar a cor do fundo')} short={t('Fundo')} onClick={() => set({ tone: (tone + 1) % 6 })} />}
-            <Menu label={t('Mais')} items={() => [media && { label: media.kind === 'video' ? t('Cortar, legendas e descrição') : t('Descrição e pessoas'), icon: ScanText, run: () => void (async () => { try { const m = await real(media); editMedia({ ...media, ...m }, (x) => { jobs.current.delete(media.id); set({ media: x }); }); } catch { /* o aviso já apareceu */ } })() }, (media?.kind === 'video' || !!music) && { label: muted ? t('Ligar o som') : t('Desligar o som'), icon: muted ? Volume2 : VolumeX, run: () => setMuted(!muted) }, { label: ai ? t('Tirar «Feito com IA»') : t('Marcar como feito com IA'), icon: WandSparkles, run: () => set({ ai: !ai }) }, dirty && !edit && { label: t('Guardar rascunho'), icon: Copy, run: () => void save() }].filter((x) => !!x)} trigger={(openMenu, on) => <Tec icon={Ellipsis} name={t('Mais')} open={on} onClick={openMenu} />} />
+            <Menu label={t('Mais')} items={() => [dirty && { label: t('Pré-visualizar'), note: t('Toca no ecrã para voltar'), icon: Eye, run: () => { setSel(''); setPeek(true); } }, items.length < MAX - 3 && { label: t('Começar de um modelo'), icon: LayoutTemplate, run: model }, media?.kind !== 'video' && { label: t('Tempo no ecrã'), note: secs ? t('{n} segundos', { n: secs }) : t('Automático'), icon: Timer, run: time }, media && { label: media.kind === 'video' ? t('Cortar, legendas e descrição') : t('Descrição e pessoas'), icon: ScanText, run: () => void (async () => { try { const m = await real(media); editMedia({ ...media, ...m }, (x) => { jobs.current.delete(media.id); set({ media: x }); }); } catch { /* o aviso já apareceu */ } })() }, (media?.kind === 'video' || !!music) && { label: muted ? t('Ligar o som') : t('Desligar o som'), icon: muted ? Volume2 : VolumeX, run: () => setMuted(!muted) }, { label: ai ? t('Tirar «Feito com IA»') : t('Marcar como feito com IA'), icon: WandSparkles, run: () => set({ ai: !ai }) }, dirty && !edit && { label: t('Guardar rascunho'), icon: Copy, run: () => void save() }].filter((x) => !!x)} trigger={(openMenu, on) => <Tec icon={Ellipsis} name={t('Mais')} open={on} onClick={openMenu} />} />
           </div>}
           </div>
-          <div className="h-pe" data-vazio={tool === 'texto' || tool === 'forma' || tool === 'desenho' || undefined}>
+          <div className="h-pe" data-vazio={tool === 'texto' || tool === 'forma' || tool === 'desenho' || peek || undefined}>
             {edit ? <button type="button" className="h-enviar" data-forte disabled={blank || busy} onClick={() => void publish(audience)}>{busy ? t('A guardar…') : t('Guardar')}</button> : <>
               <button type="button" className="h-enviar" disabled={blank || busy} onClick={() => void publish(audience === 'proximos' ? 'publico' : audience)}><Avatar who={me} size={28} /><span><b>{busy ? (loading.length ? `${Math.round(total * 100)}%` : t('A publicar…')) : t('A tua história')}</b><small>{names[audience === 'proximos' ? 'publico' : audience]}</small></span></button>
               <button type="button" className="h-enviar" disabled={blank || busy} onClick={() => void publish('proximos')}><span className="h-estrela"><Icon as={Star} size={15} filled /></span><b>{t('Próximos')}</b></button></>}

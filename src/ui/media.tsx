@@ -81,10 +81,10 @@ export function FileRow({ m }: { m: MediaUse }) { const src = useMediaUrl(m.id);
 
 export type Shown = Post['media'][number];
 /** Abre as fotografias em grande, a partir da que se tocou. O visualizador só se descarrega aqui. */
-export const openPhotos = (media: Shown[], start = 0) => { void import('./Lightbox').then(({ Lightbox }) => show((close) => <Lightbox media={media} start={start} onClose={close} />), () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.'))); };
+export const openPhotos = (media: Shown[], start = 0, of?: Post) => { void import('./Lightbox').then(({ Lightbox }) => show((close) => <Lightbox media={media} start={start} of={of} onClose={close} />), () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.'))); };
 /** Grelha de fotografias e vídeos; o resto vem por baixo. */
-export function Gallery({ media, auto, sound, onSmall }: { media: Shown[]; auto?: boolean | undefined; sound?: MediaUse | undefined; onSmall?: (at: number, face?: string) => void }) {
-  const setOpen = (i: number) => openPhotos(looks, i), looks = media.filter((m) => m.kind === 'foto' || m.kind === 'video'), rest = media.filter((m) => m.kind === 'audio' || m.kind === 'ficheiro'), shown = looks.slice(0, 4), one = looks[0];
+export function Gallery({ media, of, auto, sound, onSmall }: { media: Shown[]; of?: Post; auto?: boolean | undefined; sound?: MediaUse | undefined; onSmall?: (at: number, face?: string) => void }) {
+  const setOpen = (i: number) => openPhotos(looks, i, of), looks = media.filter((m) => m.kind === 'foto' || m.kind === 'video'), rest = media.filter((m) => m.kind === 'audio' || m.kind === 'ficheiro'), shown = looks.slice(0, 4), one = looks[0];
   return (
     <>
       {looks.length === 1 && one && (one.kind === 'video' ? <div {...stylex.props(s.grid)}><Video m={one} auto={!!auto} sound={sound} onSmall={onSmall} /></div> : <button type="button" aria-label={one.alt ? t('Ampliar: {alt}', { alt: one.alt }) : t('Ampliar fotografia')} onClick={() => setOpen(0)} {...stylex.props(s.grid, s.cell, s.ratio(one.w && one.h ? `${Math.min(2.2, Math.max(0.8, one.w / one.h))}` : '4/3'))} style={{ width: '100%' }}><Photo id={one.id} alt={one.alt} filter={one.filter} tap /></button>)}
@@ -97,5 +97,5 @@ export function Gallery({ media, auto, sound, onSmall }: { media: Shown[]; auto?
 const pad = stylex.create({ rest: { display: 'grid', gap: 8, paddingTop: 14, paddingInline: { default: 24, [bp.phone]: 16 } } });
 const Rest = ({ children }: { children: ReactNode }) => <div {...stylex.props(pad.rest)}>{children}</div>;
 /** Imagem parada de um vídeo, para miniaturas. */
-export function Still({ m }: { m: MediaUse }) { const src = useMediaUrl(m.id), thrifty = saving(usePrefs()); return <><video src={src && `${src}#t=${(m.from ?? 0) + 0.1}`} muted playsInline preload={thrifty ? 'none' : 'metadata'} tabIndex={-1} aria-hidden {...stylex.props(s.img, s.filter(filterCss(m.filter)))} /><span {...stylex.props(s.bigPlay)} style={{ width: 44, height: 44, pointerEvents: 'none' }}><Icon as={Play} size={20} filled /></span></>; }
+export function Still({ m }: { m: MediaUse }) { const src = useMediaUrl(m.id), thrifty = saving(usePrefs()); return <><video src={src && `${src}#t=${m.cover ?? (m.from ?? 0) + 0.1}`} muted playsInline preload={thrifty ? 'none' : 'metadata'} tabIndex={-1} aria-hidden {...stylex.props(s.img, s.filter(filterCss(m.filter)))} /><span {...stylex.props(s.bigPlay)} style={{ width: 44, height: 44, pointerEvents: 'none' }}><Icon as={Play} size={20} filled /></span></>; }
 

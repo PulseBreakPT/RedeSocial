@@ -17,12 +17,13 @@ const LOOK = 2500;
 const cardOf = (x: Ctx, pid?: string) => { const p = x.db.posts.get(pid); return p && seesPost(x, p) ? postView(x, p, { depth: 0 }) : null; };
 
 export const activity = {
-  getActivity: read('posts', obj({ kind: KIND, after: opt(id), /** Procura no texto e no nome de quem publicou. */ q: opt(text(60)), /** Do mais antigo para o mais novo. */ old: opt(bool), /** Só os últimos dias. */ days: opt(int(1, 366)) }), (x, i): T.Page<T.Activity> & { total: number } => {
+  getActivity: read('posts', obj({ kind: KIND, after: opt(id), /** Procura no texto e no nome de quem publicou. */ q: opt(text(60)), /** Do mais antigo para o mais novo. */ old: opt(bool), /** Só os últimos dias. */ days: opt(int(1, 366)), /** Entre duas datas. */ from: opt(int(0, 9e15)), to: opt(int(0, 9e15)) }), (x, i): T.Page<T.Activity> & { total: number } => {
     let rows: { id: string; at: number; make: () => T.Activity }[] = [];
     if (i.kind === 'gostos') for (const r of x.db.reactions.by('user', x.me)) { const c = x.db.comments.get(r.target), p = c ? c.post : r.target; if (c || x.db.posts.has(p)) rows.push({ id: r.id, at: r.at, make: () => ({ id: r.id, at: r.at, reaction: r.kind, post: cardOf(x, p), ...(c && { comment: { id: c.id, text: clip(c.text || c.gif?.lines.join(' ') || 'Fotografia', 200) } }) }) }); }
     if (i.kind === 'comentarios') for (const c of x.db.comments.by('author', x.me)) rows.push({ id: c.id, at: c.at, make: () => ({ id: c.id, at: c.at, post: cardOf(x, c.post), comment: { id: c.id, text: c.text || c.gif?.lines.join(' ') || 'Fotografia' } }) });
     if (i.kind === 'vistos') for (const v of x.db.views.by('user', x.me)) { const p = x.db.posts.get(v.post); if (p && !v.off && (p.short || v.ms >= LOOK) && seesPost(x, p)) rows.push({ id: v.id, at: v.last ?? v.at, make: () => ({ id: v.id, at: v.last ?? v.at, post: cardOf(x, p.id) }) }); }
     if (i.days) rows = rows.filter((r) => r.at > x.now - i.days! * DAY);
+    if (i.from || i.to) rows = rows.filter((r) => r.at >= (i.from ?? 0) && r.at < (i.to ?? Infinity));
     if (i.q) { const q = fold(i.q).split(/\s+/).filter(Boolean); rows = rows.filter((r) => { const k = r.make(), all = fold(`${k.comment?.text ?? ''} ${k.post?.text ?? ''} ${k.post?.author.name ?? ''}`); return q.every((w) => all.includes(w)); }); }
     rows.sort((a, b) => (i.old ? a.at - b.at : b.at - a.at) || (a.id < b.id ? 1 : -1)); const from = i.after ? rows.findIndex((r) => r.id === i.after) + 1 : 0, page = rows.slice(from, from + PAGE);
     return { items: page.map((r) => r.make()), total: rows.length, ...(rows.length > from + PAGE && { next: page.at(-1)!.id }) };
@@ -55,13 +56,13 @@ export const activity = {
     x.db.users.patch(x.me, { settings: { ...me.settings, semMemorias: i.on ? [...now, i.id] : now } }); changed(x, [x.me], 'posts', 'me');
   }),
   /** Tudo o que se viveu, ano a ano: publicações, encontros e amizades. Dá para ver só o que se viveu com uma pessoa. */
-  getTimeline: read('posts', obj({ who: opt(id), year: opt(int(2000, 3000)), after: opt(id) }), (x, i) => {
+  getTimeline: read('posts', obj({ who: opt(id), year: opt(int(2000, 3000)), after: opt(id), /** Procura no texto e nos nomes. */ q: opt(text(60)) }), (x, i) => {
     const d = x.db, away = put(x), all: { id: string; at: number; people: string[]; make: () => { kind: 'publicacao' | 'encontro' | 'amizade'; text: string; href: string; person: T.Person; photo?: string } }[] = [];
     for (const p of [...new Set([...d.posts.by('author', x.me), ...d.posts.by('tagged', x.me)])]) if (p.status === 'publicado' && !p.repost && !p.chain && seesPost(x, p) && !away.post(p)) { const photo = p.sensitive || p.warn ? undefined : p.media.find((m) => m.kind === 'foto')?.id; all.push({ id: p.id, at: p.at, people: [p.author, ...p.co, ...p.tagged], make: () => ({ kind: 'publicacao', text: clip(p.text || p.words?.lines.join(' ') || '', 160), href: `/p/${p.id}`, person: person(x, p.author), ...(photo && { photo }) }) }); }
     for (const r of d.rsvps.by('user', x.me)) { const e = d.events.get(r.event); if (e && r.state === 'vou' && !e.cancelled && !e.days && e.at < x.now && seesEvent(x, e) && !away.event(e)) all.push({ id: e.id, at: e.at, people: [e.host, ...d.rsvps.by('event', e.id).filter((k) => k.state === 'vou').map((k) => k.user)], make: () => ({ kind: 'encontro', text: [e.name, e.place].filter(Boolean).join(' · '), href: `/eventos/${e.id}`, person: person(x, e.host) }) }); }
     for (const f of friendIds(x, x.me)) { const at = d.edges.get(`amigo:${x.me}>${f}`)?.at; if (at && !away.has(f)) all.push({ id: f, at, people: [f], make: () => ({ kind: 'amizade', text: '', href: `/nos/${d.users.get(f)?.handle}`, person: person(x, f) }) }); }
     const met = new Map<string, number>(); for (const k of all) for (const w of new Set(k.people)) if (w !== x.me && friends(x, x.me, w)) met.set(w, (met.get(w) ?? 0) + 1);
-    const year = (at: number) => new Date(at).getFullYear(), rows = all.filter((k) => (!i.who || k.people.includes(i.who)) && (!i.year || year(k.at) === i.year)).sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1)), { page, next } = cut(rows, i.after, 30);
+    const year = (at: number) => new Date(at).getFullYear(), rows = all.filter((k) => (!i.who || k.people.includes(i.who)) && (!i.year || year(k.at) === i.year) && (!i.q || ((m) => fold(`${m.text} ${m.person.name}`).includes(fold(i.q!)))(k.make()))).sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1)), { page, next } = cut(rows, i.after, 30);
     return { items: page.map((k) => ({ id: k.id, at: k.at, ...k.make() })), ...(next && { next }), years: [...new Set(all.map((k) => year(k.at)))].sort((a, b) => b - a), people: [...met].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([w]) => person(x, w)), hidden: [...away.ids].flatMap((k) => { const p = d.posts.get(k), e = d.events.get(k); return d.users.has(k) ? [{ id: k, name: person(x, k).name }] : p && seesPost(x, p) ? [{ id: k, name: clip(p.text || p.words?.lines.join(' ') || 'Publicação', 60) }] : e && seesEvent(x, e) ? [{ id: k, name: e.name }] : []; }) };
   }),
 

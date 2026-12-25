@@ -10,7 +10,7 @@ import { Chips, Stack, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 
 type R = In<'report'>;
-export const REASON: Record<R['reason'], string> = { spam: 'Spam', burla: 'Burla ou fraude', odio: 'Discurso de ódio', assedio: 'Assédio ou intimidação', violencia: 'Violência', nudez: 'Nudez ou conteúdo sexual', menores: 'Põe menores em risco', autolesao: 'Suicídio ou autolesão', desinformacao: 'Informação falsa', identidade: 'Faz-se passar por alguém', direitos: 'Direitos de autor', outro: 'Outro motivo' };
+export const REASON: Record<R['reason'], string> = { spam: 'Spam', burla: 'Burla ou fraude', odio: 'Discurso de ódio', assedio: 'Assédio ou intimidação', violencia: 'Violência', nudez: 'Nudez ou conteúdo sexual', menores: 'Põe menores em risco', autolesao: 'Suicídio ou autolesão', desinformacao: 'Informação falsa', identidade: 'Faz-se passar por alguém', direitos: 'Direitos de autor', moderacao: 'Abuso de quem modera', outro: 'Outro motivo' };
 type Who = Pick<Person, 'id' | 'name'>;
 /** Com `who`, no fim propõe logo deixar de ver a pessoa. */
 export const openReport = (what: R['what'], target: string, who?: Who) => show((close) => <Report what={what} target={target} who={who} onClose={close} />);

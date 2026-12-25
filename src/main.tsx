@@ -6,7 +6,6 @@ import { connect } from './api/backend';
 import { queryClient } from './api/queries';
 import { Shell } from './layout/Shell';
 import { Crash, Splash } from './layout/Splash';
-import { loadLang } from './lib/i18n';
 import { shine } from './lib/largo';
 import { applyPrefs, watchPrefs } from './lib/prefs';
 import { restore, startPwa } from './lib/pwa';
@@ -19,7 +18,7 @@ if (import.meta.env.DEV) void import('virtual:stylex:runtime' as string);
 applyPrefs(); watchPrefs(); startPwa(); shine();
 addEventListener('visibilitychange', shine);
 const root = createRoot(document.getElementById('root')!);
-await Promise.all([loadLang(), connect().then(restore)]).catch((e: unknown) => { root.render(<Splash {...(!renew(e) && { error: 'A página não abriu. O que escreveste e guardaste não se perdeu.', retry: () => location.reload() })} />); throw e; });
+await connect().then(restore).catch((e: unknown) => { root.render(<Splash {...(!renew(e) && { error: 'A página não abriu. O que escreveste e guardaste não se perdeu.', retry: () => location.reload() })} />); throw e; });
 
 const router = createBrowserRouter([
   ...[entryRoute, ...openRoutes].map((r) => ({ ...r, HydrateFallback: Splash, ErrorBoundary: Crash }) as RouteObject),
