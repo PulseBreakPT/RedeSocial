@@ -5,6 +5,7 @@ import { ONLINE, party, seedWorld, welcome } from '../../core/demo/seed';
 import type { Ctx, Env } from '../../core/ctx';
 import { madeByAi, sniff } from '../../core/files';
 import { call, Fault, type Live, type MediaRow } from '../../core/index';
+import { modern } from '../../core/antigo';
 import { createDb, tableOf } from '../../core/store';
 import { newId } from '../../core/text';
 import { tick } from '../../core/tick';
@@ -27,13 +28,13 @@ export async function demo(): Promise<Backend> {
   const wrote = (table: string, id: string, row: unknown) => { queue.push({ table, id, row }); timer ||= window.setTimeout(() => void flush(), 30); };
   const db = createDb(wrote), vault: Vault = createVault(wrote);
   const into = (key: string) => (key.startsWith('s_') ? (vault as never as Record<string, unknown>)[key.slice(2)] : tableOf(db, key)) as { load(r: unknown): void; forget(id: string): void } | undefined;
-  if (typeof indexedDB !== 'undefined' && !testing) try { store = await openIdb('largo', ['linhas', 'ficheiros']); if (await store.get('linhas', 'versao') !== VERSION) { await store.clear('linhas'); await store.clear('ficheiros'); await store.write('linhas', [['versao', VERSION]]); } else for (const [k, row] of await store.all<unknown>('linhas')) if (k !== 'versao') into(k.slice(0, k.indexOf('/')))?.load(row); } catch { store = undefined; }
+  if (typeof indexedDB !== 'undefined' && !testing) try { store = await openIdb('largo', ['linhas', 'ficheiros']); if (await store.get('linhas', 'versao') !== VERSION) { await store.clear('linhas'); await store.clear('ficheiros'); await store.write('linhas', [['versao', VERSION]]); } else for (const [k, row] of await store.all<unknown>('linhas')) if (k !== 'versao') { const table = k.slice(0, k.indexOf('/')), now = modern(table, row); if (now) into(table)?.load(now); } } catch { store = undefined; }
 
   // ---------- motor ----------
   let tokens = keep.get(TOKENS).split('.').filter(Boolean); const mine = async () => (await sessionOf(vault, tokens[0], Date.now()))?.user ?? '', tell = (e: Live) => ears.forEach((f) => f(e));
   let me = await mine(), sky: ReturnType<typeof forecaster> | undefined;
   const env: Env = {
-    online: (u) => ONLINE.has(u) || u === me, testMoney: true, limits: false, push: () => {}, after: (ms, fn) => { if (!testing) setTimeout(fn, ms); },
+    online: (u) => ONLINE.has(u) || u === me, limits: false, push: () => {}, after: (ms, fn) => { if (!testing) setTimeout(fn, ms); },
     emit: (to, e) => { if (to.includes(me)) tell(e); bus?.postMessage({ to, e }); },
     closeAccount: (u) => { purge(vault, u); },
     ...(!testing && { weather: async (city, now, on) => (sky ??= (await import('../../core/weather')).forecaster({ keep: { get: () => keep.get(SKY), set: (v) => keep.set(SKY, v) } }))(city, now, on) }),
@@ -41,13 +42,13 @@ export async function demo(): Promise<Backend> {
   };
   const ctx = (who = me): Ctx => ({ db, env, me: who, now: Date.now() });
   if (!db.users.size) seedWorld(ctx('')); party(ctx('')); await flush();
-  bus?.addEventListener('message', (m: MessageEvent<{ rows?: typeof queue; to?: string[]; e?: Live }>) => { const { rows, to, e } = m.data; if (rows) { for (const r of rows) { const t = into(r.table); if (r.row === null) t?.forget(r.id); else t?.load(r.row); } } if (e && to?.includes(me)) tell(e); });
+  bus?.addEventListener('message', (m: MessageEvent<{ rows?: typeof queue; to?: string[]; e?: Live }>) => { const { rows, to, e } = m.data; if (rows) { for (const r of rows) { const t = into(r.table); if (r.row === null) t?.forget(r.id); else { const k = modern(r.table, r.row); if (k) t?.load(k); } } } if (e && to?.includes(me)) tell(e); });
   // Só um separador faz passar o tempo.
   const loop = () => { setInterval(() => tick(ctx('sistema')), 15_000); return new Promise(() => {}); }; if (!testing) { if (navigator.locks) void navigator.locks.request('largo:tempo', loop); else void loop(); }
 
   const enter = (): AuthEnv => ({
     x: ctx(), vault, tokens, set(t) { tokens = t; keep.set(TOKENS, t.join('.')); }, ua: navigator.userAgent, ip: 'este dispositivo', origin: location.origin, site: 'Largo',
-    methods: { server: false, email: true, sms: true, google: false, apple: false, passkeys: 'PublicKeyCredential' in window, ai: false, stripe: false, testMoney: false, ice: [{ urls: 'stun:stun.l.google.com:19302' }], maxUpload: MAX },
+    methods: { server: false, email: true, sms: true, google: false, apple: false, passkeys: 'PublicKeyCredential' in window, ai: false, ice: [{ urls: 'stun:stun.l.google.com:19302' }], maxUpload: MAX },
     hash: async (p) => { const s = crypto.getRandomValues(new Uint8Array(16)); return `${b64(s)}$${await derive(p, s)}`; }, verify: async (p, h) => { const [s = '', k] = h.split('$'); return await derive(p, un(s)) === k; },
     // Aqui não sai email nenhum: mostra-se o que a mensagem diria.
     deliver: async (to, _s, body) => { const code = /Código: (\d+)/.exec(body)?.[1]; if (code) setTimeout(() => toast(`Demonstração: o código enviado para ${to} é ${code}`, { long: true }), 300); },
@@ -64,6 +65,5 @@ export async function demo(): Promise<Backend> {
     },
     url(id) { const u = urls.get(id); if (u) return u; const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); },
     listen(on, connected) { ears.add(on); connected(true); return () => ears.delete(on); },
-    pay: async () => { throw new Fault('Na demonstração o dinheiro é a fingir.'); },
   };
 }

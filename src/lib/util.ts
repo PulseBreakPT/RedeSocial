@@ -3,7 +3,6 @@ export { fold, clip, DAY, HOUR, MIN } from '../../core/text';
 
 export const plural = (k: number, one: string, many: string) => `${k.toLocaleString(locale)} ${t(k === 1 ? one : many)}`;
 export const count = (k: number) => new Intl.NumberFormat(locale, { notation: k > 9999 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(k);
-export const euros = (cents: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
 
 export function ago(ts: number | undefined, now = Date.now()): string {
   if (!ts) return t('há algum tempo');

@@ -84,14 +84,6 @@ export function createDb(wrote: Wrote = () => {}) {
     guards: t<T.GuardRow, 'child' | 'parent'>('guards', { child: (r) => r.child, parent: (r) => r.parent }),
     usage: t<T.UsageRow, 'user'>('usage', { user: (r) => r.user }),
     audit: t<T.AuditRow>('audit'),
-    ledger: t<T.LedgerRow, 'account' | 'ref'>('ledger', { account: (r) => [r.from, r.to], ref: (r) => r.ref }),
-    plans: t<T.PlanRow>('plans'),
-    subs: t<T.SubRow, 'user' | 'creator'>('subs', { user: (r) => r.user, creator: (r) => r.creator }),
-    unlocks: t<T.UnlockRow, 'post'>('unlocks', { post: (r) => r.post }),
-    listings: t<T.ListingRow, 'seller'>('listings', { seller: (r) => r.seller }),
-    orders: t<T.OrderRow, 'buyer' | 'seller' | 'listing'>('orders', { buyer: (r) => r.buyer, seller: (r) => r.seller, listing: (r) => r.listing }),
-    ads: t<T.AdRow, 'owner' | 'post'>('ads', { owner: (r) => r.owner, post: (r) => r.post }),
-    payouts: t<T.PayoutRow, 'user'>('payouts', { user: (r) => r.user }),
   };
 }
 export type Db = ReturnType<typeof createDb>;

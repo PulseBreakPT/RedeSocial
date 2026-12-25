@@ -12,7 +12,6 @@ import { ligar } from './ligar';
 import { marcas } from './marcas';
 import { memorial } from './memorial';
 import { mod } from './mod';
-import { money } from './money';
 import { birthdays } from './birthdays';
 import { notices } from './notices';
 import { paused, people } from './people';
@@ -21,7 +20,7 @@ import { rooms } from './rooms';
 import { Fault } from './schema';
 import { stories } from './stories';
 
-export const ops = { ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...money, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...memorial, ...ligar, ...juntos, ...marcas };
+export const ops = { ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...memorial, ...ligar, ...juntos, ...marcas };
 export type Ops = typeof ops;
 export type OpName = keyof Ops;
 export type In<K extends OpName> = Parameters<Ops[K]['run']>[1];
@@ -34,8 +33,6 @@ const REMEMBERED = new Set<string>(['getMe', 'contestMemorial']);
 
 /** Única porta de entrada do motor. Confirma a conta, valida os dados e só depois corre a operação. */
 export async function call(x: Ctx, name: string, input: unknown): Promise<unknown> {
-  const unavailable = new Set(['getWallet','topUp','requestPayout','tip','savePlan','subscribe','cancelSub','buyNoAds','createAd','setAd','getAds','getStats','unlock','clickAd','gift','getListings','getListing','saveListing','closeListing','likeListing','buy','getOrders','setOrder','rateOrder','getPayouts','payPayout']);
-  if (unavailable.has(name)) throw new Fault('Esta funcionalidade não está disponível.', 'nada');
   const op = Object.hasOwn(ops, name) ? (ops as unknown as Record<string, Op>)[name]! : undefined;
   if (!op) throw new Fault('Pedido desconhecido.', 'nada');
   const u = x.db.users.get(x.me);
@@ -44,9 +41,6 @@ export async function call(x: Ctx, name: string, input: unknown): Promise<unknow
   if (u.memorial && !REMEMBERED.has(name)) throw new Fault('Esta conta está em memória.', 'proibido');
   if (op.write && !op.free) { const why = paused(x, u); if (why) throw new Fault(why, 'proibido'); }
   const data = op.check(input ?? {}, 'pedido');
-  const v = data as Record<string, unknown> | undefined;
-  if ((name === 'publish' || name === 'editPost') && (v?.price || v?.partner || v?.audience === 'subscritores')) throw new Fault('As publicações são gratuitas e destinadas às pessoas.', 'proibido');
-  if (name === 'updateProfile' && v?.kind && v.kind !== 'pessoal') throw new Fault('Apenas contas pessoais estão disponíveis.', 'proibido');
   return op.run(x, data);
 }
 export { Fault, type Ctx };

@@ -1,7 +1,7 @@
 // Trabalho que acontece sozinho com o passar do tempo. Corre de minuto a minuto no servidor e na demonstração.
 import { forgetReports } from './mod';
 import { remindBirthdays } from './birthdays';
-import { as, changed, notify, type Ctx } from './ctx';
+import { as, notify, type Ctx } from './ctx';
 import { remindCalls } from './calls';
 import { releaseMessages } from './chats';
 import { wakeNotices } from './notices';
@@ -10,19 +10,12 @@ import { remindMarks } from './marcas';
 import { endBans } from './groups';
 import { missed } from './ligar';
 import { remindEvents, repeatEvents } from './events';
-import { balance, FEE, MONTH, move } from './money';
 import { closePolls, releasePosts, remindSaved } from './posts';
 import { endPauses } from './people';
 import { sweepRooms } from './rooms';
 import { remindCountdowns } from './stories';
 import { DAY, day } from './text';
 
-export function renewSubs(x: Ctx) {
-  for (const s of x.db.subs.all()) { if (s.until > x.now || !s.renew) continue; const plan = x.db.plans.get(s.creator), u = x.db.users.get(s.user);
-    // Se o preço subiu, não se cobra sem a pessoa voltar a aceitar.
-    if (!u || !plan?.on || plan.cents > s.cents || balance(x, s.user) < plan.cents) { x.db.subs.patch(s.id, { renew: false }); if (u) changed(x, [s.user], 'wallet', 'posts'); continue; }
-    const fee = Math.round(plan.cents * FEE); move(x, s.user, s.creator, plan.cents - fee, 'subscricao', s.creator); move(x, s.user, 'casa', fee, 'comissao', s.creator); x.db.subs.patch(s.id, { until: x.now + MONTH, cents: plan.cents }); changed(x, [s.user, s.creator], 'wallet', 'me'); }
-}
 const lastDay = new WeakMap<object, string>();
 /** Uma vez por dia, a partir das nove: aniversários, memórias e, para quem pediu, o resumo. */
 export function daily(x: Ctx) {

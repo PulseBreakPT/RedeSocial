@@ -8,7 +8,7 @@ import { tick } from './tick';
 const T0 = new Date(2026, 11, 1, 12).getTime(), H = 36e5, D = 24 * H;
 function world(people = ['ana', 'rui', 'eva', 'gil']) {
   const db = createDb(), pushed: string[] = []; let now = T0;
-  const env: Env = { online: () => true, emit: () => {}, push: (to) => { pushed.push(to); }, dropMedia: () => {}, testMoney: true, limits: false, after: (_, fn) => fn() };
+  const env: Env = { online: () => true, emit: () => {}, push: (to) => { pushed.push(to); }, dropMedia: () => {}, limits: false, after: (_, fn) => fn() };
   const ctx = (me: string): Ctx => ({ db, env, me, now }), as = <K extends OpName>(me: string, name: K, input: In<K>) => { now += 1000; return call(ctx(me), name, input) as Promise<Out<K>>; };
   const add = (h: string) => createUser(ctx(''), { name: h[0]!.toUpperCase() + h.slice(1), handle: h, birth: '1990-05-05', id: h }); people.forEach(add);
   const befriend = async (a: string, b: string) => { await as(a, 'setFriend', { who: b, on: true }); await as(b, 'setFriend', { who: a, on: true }); };

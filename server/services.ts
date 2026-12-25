@@ -1,6 +1,6 @@
-// Serviços de fora: email, SMS, avisos no telemóvel, IA, pagamentos e pré-visualização de ligações.
+// Serviços de fora: email, SMS, avisos no telemóvel, IA e pré-visualização de ligações.
 import Anthropic from '@anthropic-ai/sdk';
-import { createHmac, createPrivateKey, randomBytes, scrypt, sign, timingSafeEqual } from 'node:crypto';
+import { createPrivateKey, randomBytes, scrypt, sign, timingSafeEqual } from 'node:crypto';
 import { lookup } from 'node:dns';
 import http from 'node:http';
 import https from 'node:https';
@@ -53,17 +53,6 @@ const cards = new Map<string, LinkCard | undefined>();
 export async function preview(link: string): Promise<LinkCard | undefined> {
   if (cards.has(link)) return cards.get(link); const card = await fetchPage(new URL(link)).then(({ url, html }): LinkCard | undefined => { const tag = (n: string) => { const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${n}["'][^>]*>`, 'i'))?.[0]?.match(/content=(["'])([\s\S]*?)\1/i)?.[2]; return m && decode(m); }; const site = url.hostname.replace(/^www\./, ''), title = tag('og:title') ?? decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? ''); const about = tag('og:description') ?? tag('description'); return title ? { url: link, title: title.slice(0, 200), site: (tag('og:site_name') ?? site).slice(0, 60), ...(about && { text: about.slice(0, 300) }) } : undefined; }, () => undefined);
   if (cards.size > 2000) cards.clear(); cards.set(link, card); return card;
-}
-
-// ---------- pagamentos ----------
-export async function checkout(cfg: Config, user: string, cents: number): Promise<string> {
-  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { authorization: `Bearer ${cfg.stripe!.key}` }, signal: AbortSignal.timeout(15_000), body: new URLSearchParams({ mode: 'payment', success_url: `${cfg.url}/carteira?pago=1`, cancel_url: `${cfg.url}/carteira`, client_reference_id: user, 'metadata[user]': user, 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(cents), 'line_items[0][price_data][product_data][name]': `Carregamento da carteira ${cfg.site}` }) });
-  const j = await r.json() as { url?: string; error?: { message: string } }; if (!r.ok || !j.url) throw new Error(`stripe: ${j.error?.message ?? r.status}`); return j.url;
-}
-/** Confirma que o aviso vem mesmo do Stripe e que não é uma repetição antiga. */
-export function paid(cfg: Config, body: string, header: string, now = Date.now()): { user: string; cents: number; ref: string } | undefined {
-  const parts = header.split(',').map((p) => p.split('=') as [string, string]), t = parts.find(([k]) => k === 't')?.[1], want = createHmac('sha256', cfg.stripe!.hook).update(`${t}.${body}`).digest(); if (!t || Math.abs(now / 1000 - Number(t)) > 300 || !parts.some(([k, v]) => { const b = Buffer.from(v ?? '', 'hex'); return k === 'v1' && b.length === want.length && timingSafeEqual(b, want); })) throw new Error('assinatura');
-  const e = JSON.parse(body) as { type: string; data: { object: { id: string; payment_status: string; amount_total: number; currency: string; client_reference_id?: string } } }, o = e.data.object; return (e.type === 'checkout.session.completed' || e.type === 'checkout.session.async_payment_succeeded') && o.payment_status === 'paid' && o.currency === 'eur' && o.client_reference_id ? { user: o.client_reference_id, cents: o.amount_total, ref: `stripe:${o.id}` } : undefined;
 }
 
 // ---------- Google e Apple ----------

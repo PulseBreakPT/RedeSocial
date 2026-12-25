@@ -9,7 +9,7 @@ import { townIn, view } from './weather';
 const T0 = new Date(2026, 11, 1, 12).getTime(), H = 36e5, D = 864e5;
 function world(people = ['ana', 'rui', 'eva', 'gil']) {
   const db = createDb(); let now = T0; const asked: unknown[] = [];
-  const env: Env = { online: () => false, emit: () => {}, push: () => {}, dropMedia: () => {}, testMoney: true, limits: false, after: (_, fn) => fn(), weather: async (city, _n, on) => { asked.push([city, on?.place]); return { city, place: city, temp: 1, feels: 1, sky: 'limpo', night: false, wind: 1, humidity: 1, low: 1, high: 1, slots: [], days: [], at: now, by: 'MET Norway', hour: { at: on!.at, temp: 18, sky: 'limpo', night: false, rain: 0 } }; } };
+  const env: Env = { online: () => false, emit: () => {}, push: () => {}, dropMedia: () => {}, limits: false, after: (_, fn) => fn(), weather: async (city, _n, on) => { asked.push([city, on?.place]); return { city, place: city, temp: 1, feels: 1, sky: 'limpo', night: false, wind: 1, humidity: 1, low: 1, high: 1, slots: [], days: [], at: now, by: 'MET Norway', hour: { at: on!.at, temp: 18, sky: 'limpo', night: false, rain: 0 } }; } };
   const ctx = (me: string): Ctx => ({ db, env, me, now }), as = <K extends OpName>(me: string, name: K, input: In<K>) => call(ctx(me), name, input) as Promise<Out<K>>;
   people.forEach((h) => createUser(ctx(''), { name: h[0]!.toUpperCase() + h.slice(1), handle: h, birth: '1990-05-05', id: h }));
   const befriend = async (a: string, b: string) => { await as(a, 'setFriend', { who: b, on: true }); await as(b, 'setFriend', { who: a, on: true }); };

@@ -54,7 +54,7 @@ const steady = (k: readonly unknown[]) => k[1] === 'getFeed' || k[1] === 'getSho
 async function freshPosts() {
   void queryClient.invalidateQueries({ queryKey: ['posts'], predicate: (x) => !steady(x.queryKey) }); void queryClient.invalidateQueries({ queryKey: ['search'] });
   const lists = queryClient.getQueriesData<Pages>({ queryKey: ['posts'], predicate: (x) => steady(x.queryKey) }), ids = [...new Set(lists.flatMap(([, d]) => d?.pages.flatMap((p) => p.items.map((i) => i.id)) ?? []))];
-  for (let i = 0; i < ids.length; i += 60) { const part = ids.slice(i, i + 60), got = await rpc('getMany', { ids: part }).catch(() => undefined); if (!got) return; const now = new Map(part.map((id, k) => [id, got[k] ?? null])); mapPosts((p) => (now.has(p.id) ? now.get(p.id)! && { ...now.get(p.id)!, why: p.why, ...(p.part && { part: p.part }), ...(p.ad && { ad: p.ad }) } : p), steady); }
+  for (let i = 0; i < ids.length; i += 60) { const part = ids.slice(i, i + 60), got = await rpc('getMany', { ids: part }).catch(() => undefined); if (!got) return; const now = new Map(part.map((id, k) => [id, got[k] ?? null])); mapPosts((p) => (now.has(p.id) ? now.get(p.id)! && { ...now.get(p.id)!, why: p.why, ...(p.part && { part: p.part }) } : p), steady); }
 }
 /** Aplica uma mudança a uma publicação onde quer que ela esteja em memória. Devolver nulo tira-a das listas. */
 export function mapPosts(fn: (p: Post) => Post | null, which: (k: readonly unknown[]) => boolean = () => true) {

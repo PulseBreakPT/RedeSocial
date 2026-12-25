@@ -1,0 +1,33 @@
+/* A conversa: o chão, as bolhas e o campo de escrita. Chega só com as mensagens, para não pesar no arranque. */
+[data-conversa] { --chao: light-dark(#f3f3f5, #131112); --papel: light-dark(#fff, #262122); --tinta: light-dark(#1f1b1c, #f7f4f4); --apagada: light-dark(#5f5a5d, #b5adaf); --traco: light-dark(#e0e1e4, #383233); --azul: light-dark(#2450d3, #9db5ff); --sombra: 0 1px 1.5px light-dark(#1f1b1c1a, #0006); }
+/* As mensagens do mesmo dia vão juntas, e o dia fica no topo enquanto se leem. */
+.b-dia { display: flex; flex-direction: column; }
+.b-data { position: sticky; top: 0; z-index: 2; align-self: center; margin-block: 14px 10px; padding: 4px 12px; border-radius: 20px; background: var(--papel); color: var(--apagada); box-shadow: var(--sombra); font-size: 12px; font-weight: 650; pointer-events: none; }
+.b-novas { display: flex; align-items: center; gap: 12px; margin-block: 14px 6px; color: var(--azul); font-size: 12px; font-weight: 700; } .b-novas::before, .b-novas::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: .3; }
+.b-selo { align-self: center; max-width: 86%; margin-block: 8px; padding: 5px 13px; border-radius: 20px; background: color-mix(in srgb, var(--papel) 82%, transparent); color: var(--apagada); font-size: 13px; text-align: center; }
+
+/* Bolhas: os cantos que se tocam fecham-se, e um grupo lê-se como uma só fala. */
+.b-bolha { border-radius: 20px; } .b-outra { background-color: var(--papel); color: var(--tinta); box-shadow: var(--sombra); }
+.b-outra.b-segue { border-top-left-radius: 6px; } .b-outra.b-continua { border-bottom-left-radius: 6px; } .b-minha.b-segue { border-top-right-radius: 6px; } .b-minha.b-continua { border-bottom-right-radius: 6px; }
+/* A cor das minhas escurece até ao fundo do ecrã, como uma só luz por trás de todas. */
+.b-minha.b-cheia { background-image: linear-gradient(transparent 20%, #00000038); background-attachment: fixed; }
+.b-solta { background: none; box-shadow: none; border-radius: 0; } .b-achada { box-shadow: 0 0 0 2px var(--azul); }
+/* A hora vai dentro da bolha, no fim da última linha. */
+.b-hora { float: right; display: inline-flex; align-items: center; gap: 4px; position: relative; top: 5px; margin: 2px -3px 0 10px; font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .78; user-select: none; } .b-hora button { color: inherit; text-decoration: underline; }
+.b-texto::after { content: ''; display: block; clear: both; }
+.b-nome { display: block; padding: 7px 13px 0; font-size: 13px; font-weight: 700; line-height: 1.3; } .b-nome + .b-texto { padding-top: 1px !important; }
+.b-t0 { color: light-dark(#2450d3, #9db5ff); } .b-t1 { color: light-dark(#7a3f78, #dda6da); } .b-t2 { color: light-dark(#a03d27, #f5a590); } .b-t3 { color: light-dark(#7c5a12, #e2bd6c); } .b-t4 { color: light-dark(#2c6b3c, #8fd3a0); } .b-t5 { color: light-dark(#0f6470, #7fcfda); }
+
+[data-pontos] { border-radius: 20px; background: var(--papel); box-shadow: var(--sombra); }
+
+/* O princípio da conversa diz com quem se está a falar. */
+.b-inicio { display: grid; justify-items: center; gap: 4px; margin: 20px auto 6px; padding: 8px 20px; text-align: center; line-height: 1.4; } .b-inicio strong { margin-top: 10px; font: 750 21px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; } .b-inicio p { max-width: 320px; color: var(--apagada); font-size: 14px; } .b-inicio > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+
+/* O campo flutua sobre o mesmo chão; a resposta e as sugestões abrem-se dentro dele. */
+.b-caixa { flex-shrink: 0; margin: 4px 12px max(12px, env(safe-area-inset-bottom)); border-radius: 27px; background: var(--papel); box-shadow: 0 0 0 1px var(--traco), 0 8px 24px -12px light-dark(#1f1b1c40, #000a); transition: box-shadow .18s; }
+.b-caixa:focus-within { box-shadow: 0 0 0 1.5px var(--azul), 0 8px 24px -12px light-dark(#2a5bea66, #000a); }
+.b-caixa > form { padding: 5px; } .b-caixa textarea, .b-caixa textarea:is(:hover, :focus, :focus-visible) { border-color: transparent; background: none; box-shadow: none; outline: none; padding-inline: 6px; }
+.b-caixa > div { border-top-width: 0; padding: 10px 8px 4px 18px; } .b-enviar { animation: b-nasce .22s cubic-bezier(.2,.8,.2,1); } @keyframes b-nasce { from { scale: .5; opacity: 0; } }
+@media (max-width: 640px) { .b-caixa { margin-inline: 8px; margin-bottom: max(8px, env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .b-enviar { animation: none; } }
+@media (forced-colors: active) { .b-bolha, .b-caixa { border: 1px solid; } }

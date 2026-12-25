@@ -19,7 +19,7 @@ export const createVault = (wrote: Wrote = () => {}) => ({
   passkeys: new Table<PasskeyRow, 'user'>('s_passkeys', { user: (r) => r.user }, wrote), push: new Table<PushRow, 'user'>('s_push', { user: (r) => r.user }, wrote), kv: new Table<{ id: string; value: string }>('s_kv', {} as never, wrote),
 });
 export type Vault = ReturnType<typeof createVault>;
-export interface Methods { server: boolean; email: boolean; sms: boolean; google: boolean; apple: boolean; passkeys: boolean; push?: string; ai: boolean; stripe: boolean; testMoney: boolean; ice: { urls: string | string[]; username?: string; credential?: string }[]; maxUpload: number }
+export interface Methods { server: boolean; email: boolean; sms: boolean; google: boolean; apple: boolean; passkeys: boolean; push?: string; ai: boolean; ice: { urls: string | string[]; username?: string; credential?: string }[]; maxUpload: number }
 export interface AuthEnv {
   x: Ctx; vault: Vault; methods: Methods; tokens: string[]; set(tokens: string[]): void; ua: string; ip: string; origin: string; site: string; admin?: string;
   hash(p: string): Promise<string>; verify(p: string, h: string): Promise<boolean>; deliver(to: string, subject: string, body: string): Promise<void>; hit(key: string, max: number, per: number): void; closed(sessions: string[]): void;

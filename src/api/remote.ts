@@ -10,7 +10,6 @@ async function post(path: string, body: unknown): Promise<unknown> {
 }
 export const remote = (): Backend => ({
   rpc: (name, input) => post(`/api/rpc/${name}`, input), auth: (name, input) => post(`/api/auth/${name}`, input), url: (id) => `/media/${id}`,
-  pay: async (cents) => (await post('/api/pagar', { cents }) as { url: string }).url,
   // XMLHttpRequest porque o fetch ainda não diz quanto já subiu.
   upload: (file, { onProgress, asFile, ai, ...info }) => new Promise<MediaRow>((ok, no) => {
     const q = new URLSearchParams(Object.entries(info).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])); if (asFile) q.set('ficheiro', '1'); if (ai) q.set('ai', '1');

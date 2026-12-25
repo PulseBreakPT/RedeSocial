@@ -55,7 +55,7 @@ export function Row({ lead, title, sub, children, to, onClick, flat, label }: { 
   const inner = <>{lead}<span {...stylex.props(s.rowText)}><Text as="strong" kind="strong">{title}</Text>{sub && <Text as="span" kind="muted">{sub}</Text>}</span></>;
   if (to && !children) return <li><Go to={to} style={[s.row, s.hit, flat && s.flat]}>{inner}</Go></li>;
   if (onClick && !children) return <li><button type="button" aria-label={label} onClick={onClick} {...stylex.props(s.row, s.hit, flat && s.flat)}>{inner}</button></li>;
-  return <li {...stylex.props(s.row, flat && s.flat)}>{to ? <Go to={to} style={[s.line, s.gap(14), s.grow]}>{inner}</Go> : onClick ? <button type="button" aria-label={label} onClick={onClick} {...stylex.props(s.line, s.gap(14), s.grow, s.asRow)}>{inner}</button> : inner}{children && <Line gap={8} wrap>{children}</Line>}</li>;
+  return <li {...stylex.props(s.row, flat && s.flat)}>{to ? <Go to={to} style={[s.line, s.gap(14), s.grow, s.rowText]}>{inner}</Go> : onClick ? <button type="button" aria-label={label} onClick={onClick} {...stylex.props(s.line, s.gap(14), s.grow, s.rowText, s.asRow)}>{inner}</button> : inner}{children && <Line gap={8} wrap>{children}</Line>}</li>;
 }
 export function Switch({ label, hint, checked, onChange, disabled }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   // Muda logo ao toque; se a alteração não for aceite, volta atrás sozinho.
