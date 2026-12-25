@@ -1,3 +1,4 @@
+import { Club, Clubs } from '../features/rows';
 import { useView } from '../lib/view';
 import * as stylex from '@stylexjs/stylex';
 import { Bookmark, BookmarkCheck, CalendarDays, Clapperboard, Clock, FileText, Hash, History, Image, MessageCircle, SearchX, Sparkles, UserRound, UsersRound, X } from 'lucide-react';
@@ -8,7 +9,7 @@ import { useGet, useGetIf } from '../api/queries';
 import { Near } from '../features/Near';
 import { Trending } from '../features/Trending';
 import { INK } from '../features/ink';
-import { Aside, GroupRow, PersonCard, PersonRow, Rail } from '../features/people';
+import { Aside, GroupRow, PersonCard, PersonRow, Rail, Cards } from '../features/people';
 import { PostCard } from '../features/PostCard';
 import { pickPeople } from '../features/pick';
 import { Columns, Failed, Found } from '../features/PostList';
@@ -22,6 +23,7 @@ import { Filters } from '../ui/Filters';
 import { Chips, Grow, Line, Pad, Row, SearchField, Select, Stack, Tag, Text } from '../ui/kit';
 import { PostSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
+import '../features/plus.css';
 
 const gap = stylex.create({ on: { paddingBottom: 24 }, pick: { color: c.link, fontWeight: 700, minHeight: 44 } });
 /** Marca, no resultado, a palavra que se procurou. */
@@ -48,6 +50,8 @@ export default function Search() {
   const none = data && !data.people.length && !data.posts.length && !data.groups.length && !data.tags.length && !data.events.length && !messages?.length;
   const found: Record<Exclude<Tab, 'tudo'>, number> = { pessoas: data?.people.length ?? 0, publicacoes: data?.total ?? 0, fotos: data?.photos ?? 0, videos: data?.videos ?? 0, eventos: data?.events.length ?? 0, etiquetas: data?.tags.length ?? 0, grupos: data?.groups.length ?? 0, mensagens: messages?.length ?? 0 }, here = tab === 'tudo' || !data ? undefined : found[tab], clean = () => { setParams((old) => { const next = new URLSearchParams(old); for (const k of ['de', 'quando', 'desde', 'ate', 'por', 'grupo']) next.delete(k); return next; }, { replace: true, preventScrollReset: true }); setMore([]); };
   const posts = tab === 'publicacoes' || tab === 'fotos' || tab === 'videos', all = (k: Tab, shown: number, n: number) => tab === 'tudo' && n > shown && <Button small variant="text" onClick={() => { setTab(k); scrollTo({ top: 0 }); }}>{t('Ver todos')}</Button>;
+  // Quando um nome começa pelo que se escreveu, é quase sempre isso que se procura: vem à frente e em grande.
+  const start = (name: string) => fold(name).split(' ').some((w) => w.startsWith(fold(q.replace(/^@/, '').trim()))), best = tab === 'tudo' && q.trim().length > 1 ? data : undefined, near = best?.people.find((p) => start(p.name) || fold(p.handle).startsWith(fold(q.replace(/^@/, '')))), gang = near ? undefined : best?.groups.find((g) => start(g.name)), top = near ? { p: near, g: undefined } : gang ? { p: undefined, g: gang } : undefined;
   return (
     <Page title={t('Pesquisar')} above={<form role="search" onSubmit={ask} style={{ paddingTop: 16 }}><SearchField label={t('Pesquisar ou perguntar')} autoFocus value={text} maxLength={80} onChange={setText} /></form>} tabs={q ? [{ id: 'tudo', label: t('Tudo') }, { id: 'pessoas', label: t('Pessoas'), icon: UserRound, count: found.pessoas }, { id: 'publicacoes', label: t('Publicações'), icon: FileText, count: found.publicacoes }, { id: 'fotos', label: t('Fotografias'), icon: Image, count: found.fotos }, { id: 'videos', label: t('Vídeos'), icon: Clapperboard, count: found.videos }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound, count: found.grupos }, { id: 'eventos', label: t('Eventos'), icon: CalendarDays, count: found.eventos }, { id: 'etiquetas', label: t('Etiquetas'), icon: Hash, count: found.etiquetas }, { id: 'mensagens', label: t('Mensagens'), icon: MessageCircle, count: found.mensagens }] : undefined} tab={tab} onTab={setTab} tabEnd={q.length > 1 ? <IconButton label={keep.includes(q) ? t('Deixar de guardar esta pesquisa') : t('Guardar esta pesquisa')} icon={keep.includes(q) ? BookmarkCheck : Bookmark} aria-pressed={keep.includes(q)} onClick={() => { const n = keep.includes(q) ? keep.filter((k) => k !== q) : [q, ...keep].slice(0, 20); stored.write(n); setKeep(n); toast(n.includes(q) ? t('Guardada. Encontra-la sempre que abrires a pesquisa.') : t('Já não está guardada.')); }} /> : undefined}>
       <Columns side={<Aside without={q ? undefined : 'tendencias'} />}>
@@ -69,9 +73,10 @@ export default function Search() {
         {data?.maybe && !answer && <Card><Pad><Text>{t('Querias dizer')} <button type="button" onClick={() => setText(data.maybe!)} {...stylex.props(gap.pick)}>{data.maybe}</button>?</Text></Pad></Card>}
         {!none && here === 0 && tab !== 'mensagens' && <Card><Empty icon={SearchX} title={t('Aqui não encontrámos nada para “{q}”', { q })} action={sieved ? <Button onClick={clean}>{t('Tirar os filtros')}</Button> : <Button onClick={() => setTab('tudo')}>{t('Ver tudo o que há')}</Button>}>{sieved ? t('Se calhar são os filtros que estão a esconder o que procuras.') : t('Mas há resultados nos outros separadores.')}</Empty></Card>}
         {none && !answer && <Card><Empty icon={SearchX} title={t('Não encontrámos nada para “{q}”', { q })}>{t('Tenta com menos palavras ou escreve de outra maneira.')}</Empty></Card>}
-        {show('pessoas') && !!data?.people.length && <Card><Pad><Heading action={all('pessoas', 4, data.people.length)}>{t('Pessoas')}</Heading></Pad><ul>{data.people.slice(0, tab === 'tudo' ? 4 : 40).map((p) => <PersonRow key={p.id} who={p} />)}</ul></Card>}
+        {top && <Card><Pad><Heading>{t('O mais parecido')}</Heading></Pad>{top.p ? <div className="x-melhor"><Cards><PersonCard who={top.p} /></Cards></div> : <div className="x-melhor"><Clubs><Club group={top.g!} /></Clubs></div>}</Card>}
+        {show('pessoas') && !!data?.people.length && !(top?.p && data.people.length === 1) && <Card><Pad><Heading action={all('pessoas', 4, data.people.length)}>{t('Pessoas')}</Heading></Pad><ul>{data.people.filter((p) => p !== top?.p).slice(0, tab === 'tudo' ? 4 : 40).map((p) => <PersonRow key={p.id} who={p} />)}</ul></Card>}
         {show('etiquetas') && !!data?.tags.length && <Card><Pad><Heading action={all('etiquetas', 4, data.tags.length)}>{t('Etiquetas')}</Heading></Pad><ul>{data.tags.slice(0, tab === 'tudo' ? 4 : 60).map((x) => <Row key={x} lead={<Icon as={Hash} />} title={<Hit text={x} q={q} />} to={`/etiqueta/${encodeURIComponent(x)}`} />)}</ul></Card>}
-        {show('grupos') && !!data?.groups.length && <Card><Pad><Heading action={all('grupos', 3, data.groups.length)}>{t('Comunidades')}</Heading></Pad><ul>{data.groups.slice(0, tab === 'tudo' ? 3 : 30).map((g) => <GroupRow key={g.id} group={g} />)}</ul></Card>}
+        {show('grupos') && !!data?.groups.length && !(top?.g && data.groups.length === 1) && <Card><Pad><Heading action={all('grupos', 3, data.groups.length)}>{t('Comunidades')}</Heading></Pad><ul>{data.groups.filter((g) => g !== top?.g).slice(0, tab === 'tudo' ? 3 : 30).map((g) => <GroupRow key={g.id} group={g} />)}</ul></Card>}
         {show('eventos') && !!data?.events.length && <Card><Pad><Heading action={all('eventos', 3, data.events.length)}>{t('Eventos')}</Heading></Pad><ul>{data.events.slice(0, tab === 'tudo' ? 3 : 60).map((e) => <Row key={e.id} lead={<Icon as={CalendarDays} />} title={<Hit text={e.name} q={q} />} sub={[e.over && t('Já passou'), fullDate(e.at), e.place].filter(Boolean).join(' · ')} to={`/eventos/${e.id}`} />)}</ul></Card>}
         {show('mensagens') && !!messages?.length && <Card><Pad><Heading action={all('mensagens', 3, messages.length)}>{t('Nas tuas conversas')}</Heading></Pad><ul>{messages.slice(0, tab === 'tudo' ? 3 : 40).map((m) => <Row key={m.message.id} lead={<Avatar who={m.chat.isGroup ? m.chat : m.chat.people[0] ?? m.chat} size={40} square={m.chat.isGroup} />} title={m.chat.name} sub={<><Hit text={m.message.text} q={q} /><br />{ago(m.message.at)}</>} to={`/mensagens/${m.chat.id}?em=${m.message.id}`} />)}</ul></Card>}
         {tab === 'mensagens' && messages && !messages.length && <Card><Empty icon={MessageCircle} title={t('Não há nada nas tuas conversas')}>{t('As conversas secretas não entram na pesquisa. Nem nós as conseguimos ler.')}</Empty></Card>}

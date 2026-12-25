@@ -1,4 +1,6 @@
 // Aniversários: cartão do dia, próximos da coluna da direita e mural de parabéns.
+import { floor, floorOf } from '../ui/floor';
+import { useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { PartyPopper, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -8,11 +10,13 @@ import { locale, t } from '../lib/i18n';
 import { ago, firstName, plural } from '../lib/util';
 import { c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Go, Heading, IconButton } from '../ui/controls';
-import { Pad, Row, Stack, Text } from '../ui/kit';
+import { Avatar, Button, Card, Go, Heading, IconButton, Area, PAPERS } from '../ui/controls';
+import { Pad, Row, Stack, Text, Chips } from '../ui/kit';
 import { openPlan } from './gather';
+import './plus.css';
 
 const s = stylex.create({
+  partyFace: { display: 'block', width: 'fit-content', marginTop: -72, padding: 4, borderRadius: '50%', backgroundColor: c.paper, position: 'relative' },
   wall: { display: 'grid', gap: 12 }, wish: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: 12, borderRadius: 12, backgroundColor: c.inset }, text: { flexGrow: 1 },
 });
 /** "12 de abril", a partir de MM-DD. O ano bissexto serve para o 29 de fevereiro existir. */
@@ -24,6 +28,13 @@ export function WishButton({ b, small }: { b: Birthday; small?: boolean }) {
   return <Button small={small} done={b.wished} disabled={b.wished || go.isPending} onClick={async () => { const text = await ask({ title: t('Dar os parabéns a {name}', { name }), text: t('Fica no mural de {name}, que os amigos também veem.', { name }), field: { label: t('Mensagem'), value: t('Parabéns, {name}!', { name }), long: true, max: 500, min: 1 }, yes: t('Enviar') }); if (text) go.mutate({ who: b.person.id, text }); }}>{b.wished ? t('Já deste os parabéns') : t('Dar os parabéns')}</Button>;
 }
 export function BirthdayRow({ b, more }: { b: Birthday; more?: ReactNode }) { return <Row lead={<Avatar who={b.person} size={48} />} title={b.person.name} sub={`${dateName(b.date)} · ${inDays(b.days)}`} to={`/perfil/${b.person.handle}`}>{b.days === 0 ? <WishButton b={b} small /> : b.days <= 60 ? <IconButton label={t('Combinar os anos de {name}', { name: b.person.name })} icon={PartyPopper} onClick={() => openParty(b)} /> : undefined}{more}</Row>; }
+/** Quem faz anos hoje, em grande: escreve-se e envia-se ali mesmo. */
+export function Party({ b, more }: { b: Birthday; more?: ReactNode }) {
+  const name = firstName(b.person.name), go = useDo('wish', { ok: t('Os teus parabéns já seguiram.') }), ready = [t('Parabéns, {name}!', { name }), t('Que contes muitos!'), t('Um dia muito feliz.')], [text, setText] = useState(ready[0]!);
+  return <Card label={t('Anos de {name}', { name })}><div className="x-festa"><div aria-hidden data-mar="capa" className={`x-faixa ${stylex.props(PAPERS[b.person.tone] ?? PAPERS[0]).className}`} style={floor(floorOf(b.person), 1.6)} />
+    <Go to={`/perfil/${b.person.handle}`} aria-label={t('Perfil de {name}', { name: b.person.name })} style={s.partyFace}><Avatar who={b.person} size={128} /></Go><div className="x-mais">{more}</div>
+    <Heading>{t('{name} faz anos hoje', { name })}</Heading>{b.wished ? <Text kind="muted">{t('Já deste os parabéns. Fica no mural, à vista dos amigos.')}</Text> : <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) go.mutate({ who: b.person.id, text: text.trim() }); }}><Stack gap={12}><Chips row label={t('Começa por uma destas')} value={text} onChange={setText} options={ready.map((k) => [k, k] as const)} /><Area label={t('A tua mensagem para {name}', { name })} rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} /><div><Button type="submit" variant="primary" icon={PartyPopper} disabled={!text.trim() || go.isPending}>{t('Dar os parabéns')}</Button></div></Stack></form>}</div></Card>;
+}
 /** Só entre quem se convidar: assim também serve para uma surpresa. */
 const openParty = (b: Birthday) => { const d = new Date(); d.setDate(d.getDate() + b.days); openPlan({ what: t('Anos de {name}', { name: firstName(b.person.name) }), date: +d, who: [] }); };
 
