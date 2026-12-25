@@ -1,15 +1,19 @@
 import * as stylex from '@stylexjs/stylex';
-import { CircleCheck, CornerDownRight, EyeOff, Flag, Heart, ImagePlay, ImagePlus, Languages, Mic, PenLine, Pin, SendHorizontal, Square, Trash2, UserRoundX, X } from 'lucide-react';
+import { CircleCheck, ClipboardCopy, CornerDownRight, EyeOff, Flag, FoldVertical, Heart, History, ListChecks, Search, Share2, SlidersHorizontal, UnfoldVertical, ImagePlay, ImagePlus, Languages, Mic, PenLine, Pin, SendHorizontal, Square, Trash2, UserRoundX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { Comment, MediaUse, Post } from '../../core/types';
+import { useSearchParams } from 'react-router';
+import { KINDS, REACTION } from '../lib/reactions';
+import { Dialog } from '../ui/Dialog';
+import { show as open } from '../ui/modal';
+import type { Comment, MediaUse, Post, Reaction } from '../../core/types';
 import { fire, useDo, useGet, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
 import { camera, canRecord, pick, record, send, use } from '../lib/media';
-import { ago, clip, firstName, plural, span } from '../lib/util';
+import { absolute, ago, clip, copy, firstName, fold, fullDate, plural, span } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Go, Icon, IconButton } from '../ui/controls';
-import { Chips, Line, Menu, Tag, Text } from '../ui/kit';
+import { Chips, Line, Menu, Row, SearchField, Tag, Text } from '../ui/kit';
 import { Audio, Photo, Video } from '../ui/media';
 import { Rich } from '../ui/Rich';
 import { LiquidHeart } from '../ui/LiquidHeart';
@@ -36,36 +40,41 @@ const s = stylex.create({
 const Media = ({ m }: { m: MediaUse }) => <div {...stylex.props(s.media)}>{m.kind === 'audio' ? <Audio m={m} /> : m.kind === 'video' ? <Video m={m} /> : <Photo id={m.id} alt={m.alt} tap />}</div>;
 
 /** Leva até ao comentário a que se respondeu e dá-lhe luz por um instante. */
-function find(id: string) { const el = document.getElementById(`c-${id}`); el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el?.animate({ opacity: [1, 0.25, 1, 0.25, 1] }, 1100); }
-function One({ item, post, onReply }: { item: Comment; post: Post; onReply: (to: Comment) => void }) {
-  const me = useMe(), [mine, setMine] = useState<{ on: boolean; likes: number }>(), [editing, setEditing] = useState<string>(), [show, setShow] = useState(!item.hidden), [all, setAll] = useState(false), [other, setOther] = useState<string>(), on = mine?.on ?? !!item.mine, likes = mine?.likes ?? item.likes;
+function find(id: string) { const el = document.getElementById(`c-${id}`); if (!el) return false; el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el?.animate({ opacity: [1, 0.25, 1, 0.25, 1] }, 1100); return true; }
+/** O que se passa a todos os comentários de uma vez: abrir ou fechar as respostas, e escolher vários. */
+interface Bulk { open: boolean | undefined; picked: string[] | undefined; pick: (id: string) => void }
+const EMOTIONS = KINDS.filter((k) => k !== 'gosto');
+function One({ item, post, onReply, bulk }: { item: Comment; post: Post; onReply: (to: Comment) => void; bulk: Bulk }) {
+  const me = useMe(), [mine, setMine] = useState<{ kind?: Reaction | undefined; likes: number }>(), [editing, setEditing] = useState<string>(), [show, setShow] = useState(!item.hidden), [all, setAll] = useState(false), [other, setOther] = useState<string>(), kind = mine ? mine.kind : item.mine, on = !!kind, likes = mine?.likes ?? item.likes;
   const edit = useDo('editComment', { done: () => setEditing(undefined) }), del = useDo('deleteComment', { ok: t('Comentário apagado.') }), set = useDo('setComment'), block = useDo('block', { ok: t('Bloqueado.'), also: ['posts'] });
   useEffect(() => setMine(undefined), [item.mine, item.likes]);
-  const like = () => { setMine({ on: !on, likes: likes + (on ? -1 : 1) }); fire('react', { id: item.id, ...(!on && { kind: 'gosto' as const }) }); }, own = item.author.id === me.id, shown = all ? item.replies : item.replies.slice(0, 2);
+  const like = (k: Reaction | undefined = on ? undefined : 'gosto') => { setMine({ kind: k, likes: likes + Number(!!k) - Number(on) }); fire('react', { id: item.id, ...(k && { kind: k }) }); }, link = absolute(`/p/${post.id}?c=${item.id}`), own = item.author.id === me.id, shown = all ? item.replies : bulk.open === false ? [] : item.replies.slice(0, 2);
+  useEffect(() => { if (bulk.open !== undefined) setAll(bulk.open); }, [bulk.open]);
   if (!show) return <div {...stylex.props(s.comment)}><Button small variant="text" icon={EyeOff} onClick={() => setShow(true)}>{t('Comentário escondido. Mostrar')}</Button></div>;
   const rest = item.replies.length - shown.length;
   return (
     <div>
     <div id={`c-${item.id}`} {...stylex.props(s.comment)}>
-      <span {...stylex.props(s.side)}><Go to={`/perfil/${item.author.handle}`} aria-hidden tabIndex={-1} style={s.face}><Avatar who={item.author} size={item.parent ? 28 : 36} /></Go>{shown.length > 0 && <span {...stylex.props(s.stem)} />}</span>
+      {bulk.picked && <input type="checkbox" aria-label={t('Escolher o comentário de {name}', { name: item.author.name })} checked={bulk.picked.includes(item.id)} onChange={() => bulk.pick(item.id)} style={{ width: 20, height: 20, marginTop: 8, flexShrink: 0 }} />}<span {...stylex.props(s.side)}><Go to={`/perfil/${item.author.handle}`} aria-hidden tabIndex={-1} style={s.face}><Avatar who={item.author} size={item.parent ? 28 : 36} /></Go>{shown.length > 0 && <span {...stylex.props(s.stem)} />}</span>
       <div {...stylex.props(s.body)}>
         {editing !== undefined ? (
           <form onSubmit={(e) => { e.preventDefault(); edit.mutate({ id: item.id, text: editing }); }} {...stylex.props(s.form)}><Write label={t('Editar comentário')} value={editing} onChange={setEditing} onSend={() => edit.mutate({ id: item.id, text: editing })} style={s.input} autoFocus /><Button small type="submit" variant="primary" disabled={!editing.trim()}>{t('Guardar')}</Button><IconButton label={t('Cancelar')} icon={X} onClick={() => setEditing(undefined)} /></form>
         ) : (
           <div {...stylex.props(s.line)}><div {...stylex.props(s.bubble, item.hidden && s.faint)}><Go to={`/perfil/${item.author.handle}`} style={s.name}>{item.author.name}</Go><Verified on={item.author.verified} />{item.author.id === post.author.id && <> <Tag>{t('Autor')}</Tag></>}{item.best && <> <Tag blue icon={CircleCheck}>{t('Resposta escolhida')}</Tag></>}{item.to && <button type="button" aria-label={t('Ver o comentário de {name}', { name: item.to.name })} onClick={() => find(item.to!.id)} {...stylex.props(s.small, s.to)}><Icon as={CornerDownRight} size={13} />{item.to.name}</button>}{item.text && <p><Rich text={other ?? item.text} /></p>}</div>
-            <Menu label={t('Opções do comentário')} size={18} items={[
+            <Menu label={t('Opções do comentário')} size={18} quick={EMOTIONS.map((k) => ({ label: t(REACTION[k][0]), icon: REACTION[k][1], on: kind === k, run: () => like(kind === k ? undefined : k) }))} items={[
               own && { label: t('Editar'), icon: PenLine, run: () => setEditing(item.text) }, item.canPin && !item.parent && { label: item.pinned ? t('Soltar') : t('Fixar'), icon: Pin, run: () => set.mutate({ id: item.id, pinned: !item.pinned }) }, post.author.id === me.id && !own && (post.question || post.text.includes('?')) && { label: item.best ? t('Deixar de ser a resposta') : t('Foi esta a resposta'), note: item.best ? undefined : t('Passa para cima e avisa quem ajudou'), icon: CircleCheck, run: () => set.mutate({ id: item.id, best: !item.best }) }, item.text.length > 1 && !own && { label: other ? t('Ver original') : t('Traduzir'), icon: Languages, run: () => other ? setOther(undefined) : void import('../lib/translate').then((m) => m.translate(item.text)).then(setOther, (e: Error) => toast(e.message)) },
               item.canPin && !own && { label: item.hidden ? t('Mostrar a todos') : t('Esconder'), note: item.hidden ? undefined : t('Só tu e quem comentou o veem'), icon: EyeOff, run: () => set.mutate({ id: item.id, hidden: !item.hidden }) },
+              !!item.text && { label: t('Copiar texto'), icon: ClipboardCopy, run: () => void copy(item.text).then((ok) => toast(ok ? t('Texto copiado.') : t('Não foi possível copiar.'))) }, !item.hidden && { label: t('Partilhar ou copiar ligação'), note: t('Só abre a quem pode ver a publicação'), icon: Share2, run: () => void import('./ShareDialog').then((m) => m.openShareLink(link, t('Comentário de {name}', { name: item.author.name }))) }, !!item.was?.length && { label: t('Ver versões anteriores'), icon: History, run: () => open((close) => <Dialog title={t('Versões anteriores')} onClose={close}><ul>{[...item.was!].reverse().map((w) => <Row key={w.at} flat title={w.text} sub={fullDate(w.at)} />)}</ul></Dialog>) },
               item.likes > 0 && { label: t('Ver quem gostou'), icon: Heart, run: () => openReactors(item.id) }, !own && { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('comentario', item.id, item.author) },
               !own && post.author.id === me.id && { label: t('Bloquear {name}', { name: firstName(item.author.name) }), icon: UserRoundX, danger: true, run: async () => { if (await ask({ title: t('Bloquear {name}?', { name: item.author.name }), text: t('Deixam de se ver um ao outro em todo o lado.'), yes: t('Bloquear'), danger: true })) block.mutate({ who: item.author.id, on: true }); } },
               item.canDelete && { label: t('Apagar'), icon: Trash2, danger: true, run: async () => { if (await ask({ title: t('Apagar comentário?'), text: item.replies.length ? t('As respostas também desaparecem.') : undefined, yes: t('Apagar'), danger: true })) del.mutate({ id: item.id }); } },
             ]} /></div>
         )}
         {item.gif && <div {...stylex.props(s.media)}><Gif gif={item.gif} /></div>}{item.media && <Media m={item.media} />}
-        <div {...stylex.props(s.meta)}><span>{ago(item.at)}{item.edited && ` · ${t('editado')}`}</span><button type="button" aria-pressed={on} onClick={like} {...stylex.props(s.small, on && s.on)}><LiquidHeart on={on} size={15} />{likes || t('Gosto')}</button>{post.canComment && <button type="button" onClick={() => onReply(item)} {...stylex.props(s.small)}>{t('Responder')}</button>}{item.pinned && <span {...stylex.props(s.small)}><Icon as={Pin} size={13} />{t('Fixado')}</span>}{item.loved && <span title={t('{name} gostou', { name: post.author.name })} {...stylex.props(s.small)}><Icon as={Heart} size={13} filled />{firstName(post.author.name)}</span>}</div>
+        <div {...stylex.props(s.meta)}><span>{ago(item.at)}{item.edited && ` · ${t('editado')}`}</span><button type="button" aria-pressed={on} onClick={() => like()} {...stylex.props(s.small, on && s.on)}>{kind && kind !== 'gosto' ? <Icon as={REACTION[kind][1]} size={15} /> : <LiquidHeart on={on} size={15} />}{likes || t('Gosto')}</button>{post.canComment && <button type="button" onClick={() => onReply(item)} {...stylex.props(s.small)}>{t('Responder')}</button>}{item.pinned && <span {...stylex.props(s.small)}><Icon as={Pin} size={13} />{t('Fixado')}</span>}{item.loved && <span title={t('{name} gostou', { name: post.author.name })} {...stylex.props(s.small)}><Icon as={Heart} size={13} filled />{firstName(post.author.name)}</span>}</div>
       </div>
     </div>
-    {shown.map((r, i) => <div key={r.id} {...stylex.props(s.branch, (i < shown.length - 1 || rest > 0) && s.goes)}><One item={r} post={post} onReply={onReply} /></div>)}
+    {shown.map((r, i) => <div key={r.id} {...stylex.props(s.branch, (i < shown.length - 1 || rest > 0) && s.goes)}><One item={r} post={post} onReply={onReply} bulk={bulk} /></div>)}
     {rest > 0 && <div {...stylex.props(s.branch)}><button type="button" onClick={() => setAll(true)} {...stylex.props(s.small)}>{t('Ver mais {n}', { n: plural(rest, 'resposta', 'respostas') })}</button></div>}
     </div>
   );
@@ -75,7 +84,10 @@ function One({ item, post, onReply }: { item: Comment; post: Post; onReply: (to:
 const saved = new Map<string, string>();
 export function Comments({ post, focus }: { post: Post; focus?: boolean }) {
   const me = useMe(), [sort, setSort] = useState<'melhores' | 'recentes' | 'amigos'>('melhores'), { data, error } = useGet('getComments', { post: post.id, sort }), [text, setText] = useState(() => saved.get(post.id) ?? ''), [to, setTo] = useState<Comment>(), [media, setMedia] = useState<MediaUse>(), [busy, setBusy] = useState(false), field = useRef<WriteRef>(null), [rec, setRec] = useState<{ stop: () => void; at: number }>(), [secs, setSecs] = useState(0);
-  const add = useDo('comment', { done: () => { setText(''); setTo(undefined); setMedia(undefined); } }), list = data ?? post.top;
+  const add = useDo('comment', { done: () => { setText(''); setTo(undefined); setMedia(undefined); } }), all = data ?? post.top, [open, setOpen] = useState<boolean>(), [q, setQ] = useState<string>(), [picked, setPicked] = useState<string[]>(), many = useDo('manyComments', { done: () => setPicked(undefined) }), asked = useSearchParams()[0].get('c'), flat = all.flatMap((k) => [k, ...k.replies]), total = flat.length, hits = q?.trim() ? flat.filter((k) => fold(`${k.text} ${k.author.name}`).includes(fold(q.trim()))).map((k) => ({ ...k, replies: [] })) : undefined, list = hits ?? all, replies = total - all.length;
+  // Vindo de um aviso ou de uma ligação: abre as respostas e leva ao comentário certo.
+  const went = useRef<string>(undefined); useEffect(() => { if (!asked || !data || went.current === asked) return; went.current = asked; setOpen(true); const k = setTimeout(() => { if (!find(asked)) toast(t('Este comentário já não está disponível.')); }, 350); return () => clearTimeout(k); }, [asked, data]);
+  const bulk: Bulk = { open, picked, pick: (id) => setPicked((l) => (l?.includes(id) ? l.filter((k) => k !== id) : [...l ?? [], id])) }, act = async (what: 'esconder' | 'mostrar' | 'apagar') => { if (!picked?.length || (what === 'apagar' && !await ask({ title: t('Apagar {n}?', { n: plural(picked.length, 'comentário', 'comentários') }), text: t('As respostas também desaparecem.'), yes: t('Apagar'), danger: true }))) return; many.mutate({ post: post.id, ids: picked, do: what }, { onSuccess: (r) => toast(what === 'esconder' ? t('{n} escondidos.', { n: r.n }) : what === 'mostrar' ? t('{n} à vista.', { n: r.n }) : t('{n} apagados.', { n: r.n })) }); };
   useEffect(() => { if (focus) field.current?.focus(); }, [focus]); useEffect(() => { if (text.trim()) saved.set(post.id, text); else saved.delete(post.id); }, [text, post.id]);
   useEffect(() => { if (!rec) return; const k = setInterval(() => setSecs(Math.round((Date.now() - rec.at) / 1000)), 500); return () => clearInterval(k); }, [rec]);
   const submit = () => { if ((text.trim() || media) && !add.isPending) add.mutate({ post: post.id, text: text.trim(), ...(to && { parent: to.id }), ...(media && { media }) }); };
@@ -96,8 +108,8 @@ export function Comments({ post, focus }: { post: Post; focus?: boolean }) {
         </>
       ) : <Text kind="muted">{t('Os comentários estão limitados nesta publicação.')}</Text>}
       {error && <Text kind="muted">{error.message}</Text>}
-      {(list.length > 2 || sort !== 'melhores') && <Chips label={t('Ordenar comentários')} value={sort} onChange={setSort} options={[['melhores', t('Mais relevantes')], ['recentes', t('Mais recentes')], ['amigos', t('Dos meus amigos')]]} />}{sort === 'amigos' && data && !data.length && <Text kind="muted">{t('Nenhum amigo teu comentou ainda.')}</Text>}
-      {list.map((x) => <One key={x.id} item={x} post={post} onReply={(r) => { setTo(r); field.current?.focus(); }} />)}
+      {(all.length > 2 || replies > 2 || sort !== 'melhores') && <Line between gap={6}><Chips label={t('Ordenar comentários')} value={sort} onChange={setSort} options={[['melhores', t('Mais relevantes')], ['recentes', t('Mais recentes')], ['amigos', t('Dos meus amigos')]]} /><Menu label={t('Opções dos comentários')} icon={SlidersHorizontal} items={[total > 7 && { label: q === undefined ? t('Procurar nos comentários') : t('Fechar a procura'), icon: Search, run: () => setQ(q === undefined ? '' : undefined) }, replies > 0 && open !== true && { label: t('Abrir todas as respostas'), icon: UnfoldVertical, run: () => setOpen(true) }, replies > 0 && open !== false && { label: t('Fechar todas as respostas'), icon: FoldVertical, run: () => setOpen(false) }, post.author.id === me.id && total > 1 && { label: picked ? t('Deixar de escolher') : t('Escolher vários'), icon: ListChecks, run: () => setPicked(picked ? undefined : []) }]} /></Line>}{q !== undefined && <><SearchField autoFocus label={t('Procurar nos comentários')} value={q} onChange={setQ} />{hits && <Text kind="small">{hits.length ? plural(hits.length, 'comentário', 'comentários') : t('Nenhum comentário com isso.')}</Text>}</>}{picked && <Line gap={8} wrap><Text as="span" kind="small">{picked.length ? t('{n} escolhidos', { n: picked.length }) : t('Toca nos comentários que queres tratar.')}</Text><Button small disabled={!picked.length || many.isPending} onClick={() => void act('esconder')}>{t('Esconder')}</Button><Button small disabled={!picked.length || many.isPending} onClick={() => void act('mostrar')}>{t('Mostrar')}</Button><Button small variant="danger" disabled={!picked.length || many.isPending} onClick={() => void act('apagar')}>{t('Apagar')}</Button></Line>}{sort === 'amigos' && data && !data.length && <Text kind="muted">{t('Nenhum amigo teu comentou ainda.')}</Text>}
+      {list.map((x) => <One key={x.id} item={x} post={post} bulk={bulk} onReply={(r) => { setTo(r); field.current?.focus(); }} />)}
     </div>
   );
 }

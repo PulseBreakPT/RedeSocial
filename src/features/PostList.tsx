@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
-import { ArrowUp, TriangleAlert, UsersRound } from 'lucide-react';
-import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, TriangleAlert, UsersRound } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Post } from '../../core/types';
 import type { In } from '../api/backend';
 import { queryClient, usePages } from '../api/queries';
@@ -42,16 +42,21 @@ export function useMore(q: { hasNextPage: boolean; isFetchingNextPage: boolean; 
 /** Se já se tinha visto, na primeira vez que apareceu nesta visita. Depois disso não muda, para a linha não fugir. */
 const before = new Map<string, boolean>();
 const Endless = ({ q, empty, end, extra: more, draw, since }: { q: ReturnType<typeof usePages>; empty: ReactNode; end?: ReactNode; /** Pode depender do que já chegou, e de já ter chegado tudo. */ extra?: Between | ((list: Post[], done: boolean) => Between); draw?: Draw; since?: boolean }) => {
-  const posts = q.data?.pages.flatMap((p) => p.items), seen = new Set<string>(), list = posts?.filter((p) => { const k = p.ad ? `ad${p.id}` : p.id; return !(since !== undefined && p.status !== 'publicado') && !seen.has(k) && seen.add(k); }), mark = useMore(q, posts?.length);
+  const [seek, setSeek] = useState(false), top = useRef<HTMLParagraphElement>(null), posts = q.data?.pages.flatMap((p) => p.items), seen = new Set<string>(), list = posts?.filter((p) => { const k = p.ad ? `ad${p.id}` : p.id; return !(since !== undefined && p.status !== 'publicado') && !seen.has(k) && seen.add(k); }), mark = useMore(q, posts?.length);
+  const mine = (el: HTMLParagraphElement | null) => { top.current = el; };
   let extra = typeof more === 'function' ? list && more(list, !q.hasNextPage) : more; for (const p of list ?? []) if (!before.has(p.id)) before.set(p.id, (p.repostOf ?? p).seen);
-  const cut = since ? list?.findIndex((p) => before.get(p.id)) ?? -1 : -1; if (cut > 0) extra = { ...extra, [cut]: <>{extra?.[cut]}<p {...stylex.props(s.end)} style={{ paddingBlock: 20 }}><strong>{t('Daqui para baixo já viste')}</strong></p></> };
+  const cut = since ? list?.findIndex((p) => before.get(p.id)) ?? -1 : -1; if (cut > 0) extra = { ...extra, [cut]: <>{extra?.[cut]}<p ref={mine} {...stylex.props(s.end)} style={{ paddingBlock: 20 }}><strong>{t('Daqui para baixo já viste')}</strong></p></> };
+  // Retomar onde se ficou: desce até à marca, pedindo as páginas que faltarem.
+  const page = q.data?.pages.length ?? 0;
+  useEffect(() => { if (!seek || q.isFetchingNextPage) return; if (cut > 0) { setSeek(false); top.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); } else if (q.hasNextPage && page < 12) void q.fetchNextPage(); else setSeek(false); }, [seek, cut, page, q.isFetchingNextPage, q.hasNextPage]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (since && !draw && (cut > 3 || (cut < 0 && q.hasNextPage && (list?.length ?? 0) > 9))) extra = { ...extra, 1: <>{extra?.[1]}<p style={{ padding: '4px 16px', textAlign: 'center' }}><Button small variant="text" icon={ArrowDown} disabled={seek} onClick={() => setSeek(true)}>{t('Retomar onde fiquei')}</Button></p></> };
   if (q.error && !posts) return <Failed error={q.error} retry={() => void q.refetch()} />;
   return <>{draw && list?.length ? draw(list) : <PostList posts={list} empty={empty} extra={extra} />}<div ref={mark}>{q.isFetchingNextPage && <PostSkeleton count={1} />}</div>{!!list?.length && !q.hasNextPage && end && <p data-mar="vazio" {...stylex.props(s.end)}>{end}</p>}</>;
 };
-export function Feed({ scope, go, first }: { scope: string; /** O que vem logo a seguir à primeira publicação, para ela ser o que se vê ao entrar. */ first?: ReactNode; /** Abre outro separador do início. */ go?: (scope: string) => void }) {
-  const q = usePages('getFeed', { scope }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), news = waiting.filter((k) => !shown.has(k.post)), n = news.length, by = [...new Map(news.map((k) => [k.who.id, k.who])).values()].reverse();
-  const refresh = () => { fresh.set([]); void queryClient.resetQueries({ queryKey: ['posts', 'getFeed'] }); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); };
-  return <>{n > 0 && <Button data-pulso variant="primary" icon={ArrowUp} style={s.fresh} onClick={refresh}><Faces who={by} size={26} on="solid" />{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={scope === 'paraTi' && go ? (list, done) => { const all = chapters(list, done, go); return { ...all, 1: <>{first}{all[1]}</> }; } : scope === 'amigos' ? { 6: <Suggestions /> } : undefined} end={<><strong {...stylex.props(s.endBig)}>{t('Já deste a volta ao largo.')}</strong>{t('Está tudo visto. Vai apanhar ar, que isto não foge.')}</>} empty={<Empty icon={UsersRound} title={t('O largo ainda está vazio')}>{t('Adiciona amigos ou junta-te a uma comunidade, e isto ganha vida.')}</Empty>} /></>;
+export const refreshFeed = () => { fresh.set([]); void queryClient.resetQueries({ queryKey: ['posts', 'getFeed'] }); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); };
+export function Feed({ scope, go, first, unseen }: { scope: string; unseen?: boolean; /** O que vem logo a seguir à primeira publicação, para ela ser o que se vê ao entrar. */ first?: ReactNode; /** Abre outro separador do início. */ go?: (scope: string) => void }) {
+  const q = usePages('getFeed', { scope, ...(unseen && { fresh: true }) }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), news = waiting.filter((k) => !shown.has(k.post)), n = news.length, by = [...new Map(news.map((k) => [k.who.id, k.who])).values()].reverse();
+  return <>{n > 0 && <Button data-pulso variant="primary" icon={ArrowUp} style={s.fresh} onClick={refreshFeed}><Faces who={by} size={26} on="solid" />{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={scope === 'paraTi' && go ? (list, done) => { const all = chapters(list, done, go); return { ...all, 1: <>{first}{all[1]}</> }; } : scope === 'amigos' ? { 6: <Suggestions /> } : undefined} end={<><strong {...stylex.props(s.endBig)}>{t('Já deste a volta ao largo.')}</strong>{t('Está tudo visto. Vai apanhar ar, que isto não foge.')}</>} empty={unseen ? <Empty icon={UsersRound} title={t('Já viste tudo')}>{t('Não há nada por ver. Volta mais logo.')}</Empty> : <Empty icon={UsersRound} title={t('O largo ainda está vazio')}>{t('Adiciona amigos ou junta-te a uma comunidade, e isto ganha vida.')}</Empty>} /></>;
 }
 /** O que uma pesquisa encontra, até ao fim. */
 export const Found = ({ input, ...rest }: { input: Omit<In<'getFound'>, 'after'>; empty: ReactNode; end?: string }) => <Endless q={usePages('getFound', input)} {...rest} />;

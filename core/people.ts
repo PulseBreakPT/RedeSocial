@@ -1,9 +1,10 @@
-import { active, age, allows, as, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, subscribed, unlink, user, write, type Ctx } from './ctx';
+import { active, age, allows, as, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, shows, subscribed, unlink, user, write, type Ctx } from './ctx';
 import { quitAlbum, quitCapsule } from './juntos';
 import { balance } from './money';
 import { showsBirthday } from './birthdays';
 import { forgetGuest, tripOf } from './events';
 import { topicsOf } from './posts';
+import { forgetMarks } from './marcas';
 import { bool, Fault, id, int, list, none, num, obj, one, opt, text, url } from './schema';
 import { storyView } from './stories';
 import { DAY, day, fold, HANDLE, HOUR, newId } from './text';
@@ -76,10 +77,10 @@ export const mutuals = (x: Ctx, who: string) => { const mine = new Set(friendIds
 export const eyes = (x: Ctx, by: string) => { if (by !== 'publico' && !friends(x, x.me, by)) ban('Só podes ver o teu perfil como um amigo o vê.'); return as(x, by); };
 
 const profile = (x: Ctx, u: T.UserRow): T.Profile => {
-  const mine = u.id === x.me, hidden = u.settings.privado && !mine && !friends(x, u.id, x.me), plan = x.db.plans.get(u.id), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && !p.chain && seesPost(x, p)), gone = u.memorial;
+  const mine = u.id === x.me, hidden = u.settings.privado && !mine && !friends(x, u.id, x.me), plan = x.db.plans.get(u.id), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && !p.chain && seesPost(x, p)), gone = u.memorial, follows = allows(x, u.id, u.settings.seguidores ?? 'todos');
   return {
-    ...person(x, u), links: u.links, hooks: hidden ? [] : u.hooks ?? [], ...(x.db.edges.get(edgeId('silencia', x.me, u.id))?.until && { mutedUntil: x.db.edges.get(edgeId('silencia', x.me, u.id))!.until! }), since: u.at, role: u.role, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), mutual: mine ? 0 : mutuals(x, u.id).length,
-    counts: { posts: posts.length, friends: x.db.edges.count('from', `amigo:${u.id}`), followers: x.db.edges.count('to', `segue:${u.id}`), following: x.db.edges.count('from', `segue:${u.id}`) },
+    ...person(x, u), links: shows(x, u, 'ligacoes') ? u.links : [], hooks: hidden ? [] : u.hooks ?? [], ...(x.db.edges.get(edgeId('silencia', x.me, u.id))?.until && { mutedUntil: x.db.edges.get(edgeId('silencia', x.me, u.id))!.until! }), since: u.at, role: u.role, ...(u.pronouns && shows(x, u, 'pronomes') && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), mutual: mine ? 0 : mutuals(x, u.id).length,
+    counts: { posts: posts.length, friends: x.db.edges.count('from', `amigo:${u.id}`), followers: follows ? x.db.edges.count('to', `segue:${u.id}`) : null, following: follows ? x.db.edges.count('from', `segue:${u.id}`) : null },
     keeper: !!gone && gone.keeper === x.me, ...(gone?.tribute && { tribute: { ...gone.tribute, ...(gone.keeper && x.db.users.has(gone.keeper) && { by: person(x, gone.keeper) }) } }), canMessage: !mine && !gone && u.settings.mensagens !== 'ninguem' && !blocked(x, u.id, x.me) && !(minor(x, u) && !friends(x, u.id, x.me)), hidden, blocked: has(x, 'bloqueia', x.me, u.id), muted: has(x, 'silencia', x.me, u.id), restricted: has(x, 'restringe', x.me, u.id), favorite: has(x, 'favorito', x.me, u.id), bell: has(x, 'aviso', x.me, u.id),
     highlights: hidden ? [] : x.db.highlights.by('user', u.id).sort((a, b) => b.at - a.at).map((h) => { const first = x.db.stories.get(h.cover ?? h.stories[0]); return { id: h.id, name: h.name, ...(first && { cover: storyView(x, first) }) }; }),
     ...(plan?.on && { plan: { name: plan.name, cents: plan.cents, perks: plan.perks, mine: subscribed(x, u.id) } }), badges: badges(x, u), ...(showsBirthday(x, u) && { birthday: u.birth.slice(5, 10) }), ...(tripOf(x, u) && { trip: tripOf(x, u)! }),
@@ -131,6 +132,7 @@ export const people = {
   getLinks: read('people', obj({ who: id, what: one('amigos', 'seguidores', 'segue', 'comum') }), (x, i) => {
     const u = user(x, i.who);
     if (!allows(x, u.id, u.settings.verAmigos) || (u.settings.privado && !allows(x, u.id, 'amigos'))) ban('Esta pessoa não partilha as suas ligações.');
+    if ((i.what === 'seguidores' || i.what === 'segue') && !allows(x, u.id, u.settings.seguidores ?? 'todos')) ban('Esta pessoa não mostra quem segue nem quem a segue.');
     const ids = i.what === 'comum' ? mutuals(x, u.id) : i.what === 'seguidores' ? x.db.edges.by('to', `segue:${u.id}`).map((e) => e.from) : x.db.edges.by('from', `${i.what === 'amigos' ? 'amigo' : 'segue'}:${u.id}`).map((e) => e.to);
     return ids.map((k) => x.db.users.get(k)).filter((k) => active(x, k) && !blocked(x, x.me, k!.id)).slice(0, 500).map((k) => person(x, k!));
   }),
@@ -190,13 +192,15 @@ export const people = {
     if (i.handle !== undefined) { next.handle = i.handle.toLowerCase(); handleFree(x, next.handle, x.me); }
     own(x, [i.photo, i.cover].filter((m): m is string => !!m && m !== u.photo && m !== u.cover));
     for (const k of ['photo', 'cover', 'work', 'city', 'pronouns'] as const) if (next[k] === '') next[k] = undefined;
-    x.db.users.patch(x.me, next);
+    const was = (['name', 'handle', 'bio', 'work', 'city', 'pronouns', 'photo', 'cover'] as const).filter((k) => k in next && (next[k] ?? '') !== (u[k] ?? '')).map((what) => ({ at: x.now, what, was: what === 'photo' || what === 'cover' ? '' : u[what] ?? '' }));
+    x.db.users.patch(x.me, { ...next, ...(was.length && { changes: [...u.changes ?? [], ...was].slice(-60) }) });
     changed(x, [x.me, ...friendIds(x, x.me)], 'me', 'people', 'posts');
     return meView(x);
   }),
+  getMyChanges: read('me', none, (x) => [...need(x.db.users.get(x.me)).changes ?? []].reverse()),
   updateSettings: write('me', obj({
     privado: opt(bool), verAmigos: opt(Q), mensagens: opt(Q), mencoes: opt(Q), comentarios: opt(Q), pedidos: opt(Q), convites: opt(Q), online: opt(bool), lidas: opt(bool), esconderGostos: opt(bool), mapa: opt(one('ninguem', 'amigos', 'proximos')), aniversario: opt(one('ninguem', 'amigos', 'proximos')), palavras: opt(list(text(40, 2), 100)), sensivel: opt(bool), feed: opt(one('paraTi', 'recente')),
-    avisos: opt(obj({ interacoes: bool, mencoes: bool, amigos: bool, grupos: bool, eventos: bool, diretos: bool, mensagens: bool, dinheiro: bool, sistema: bool })), email: opt(bool), resumo: opt(bool), silencio: opt(obj({ de: int(-1, 23), ate: int(-1, 23) })), sossego: opt(int(0, Number.MAX_SAFE_INTEGER)), limite: opt(int(0, 1440)), pausa: opt(int(0, 240)), anuncios: opt(bool), lingua: opt(text(5, 2)), som: opt(bool), legendas: opt(bool), autoplay: opt(bool), marcas: opt(one('logo', 'pedir')), dueto: opt(Q), historico: opt(bool), todos: opt(bool), temporarias: opt(int(0, 90 * 24)),
+    avisos: opt(obj({ interacoes: bool, mencoes: bool, amigos: bool, grupos: bool, eventos: bool, diretos: bool, mensagens: bool, dinheiro: bool, sistema: bool })), email: opt(bool), resumo: opt(bool), silencio: opt(obj({ de: int(-1, 23), ate: int(-1, 23) })), sossego: opt(int(0, Number.MAX_SAFE_INTEGER)), limite: opt(int(0, 1440)), pausa: opt(int(0, 240)), anuncios: opt(bool), lingua: opt(text(5, 2)), som: opt(bool), legendas: opt(bool), autoplay: opt(bool), marcas: opt(one('logo', 'pedir')), dueto: opt(Q), historico: opt(bool), todos: opt(bool), temporarias: opt(int(0, 90 * 24)), semSugestoes: opt(int(0, 9e15)), seguidores: opt(Q), campos: opt(obj({ cidade: opt(Q), trabalho: opt(Q), pronomes: opt(Q), ligacoes: opt(Q) })),
   }), (x, i) => {
     const u = need(x.db.users.get(x.me)), young = minor(x, u);
     if (young && (i.privado === false || i.anuncios === true || i.mensagens === 'todos' || i.pedidos === 'todos' || i.sensivel === true)) ban('Esta opção só fica disponível a partir dos 16 anos.');
@@ -294,7 +298,7 @@ export function eraseUser(x: Ctx, who: string) {
   for (const l of d.listings.by('seller', who)) d.listings.patch(l.id, { open: false });
   for (const a of d.ads.by('owner', who)) d.ads.patch(a.id, { state: 'terminado' });
   drop(d.callLinks, d.callLinks.by('user', who)); drop(d.memorials, [...d.memorials.by('who', who), ...d.memorials.by('by', who), ...d.memorials.all().filter((m) => m.letter?.to === who)]); for (const u of d.users.all()) if (u.legacy?.who === who || u.memorial?.keeper === who) d.users.patch(u.id, { ...(u.legacy?.who === who && { legacy: undefined }), ...(u.memorial?.keeper === who && { memorial: { ...u.memorial, keeper: undefined } }) });
-  drop(d.wishes, [...d.wishes.by('to', who), ...d.wishes.by('from', who)]); forgetGuest(x, who); d.signals.del(who); d.plans.del(who);
+  drop(d.wishes, [...d.wishes.by('to', who), ...d.wishes.by('from', who)]); forgetGuest(x, who); forgetMarks(x, who); d.signals.del(who); d.plans.del(who);
   const files = d.media.by('owner', who).map((m) => m.id);
   files.forEach((m) => d.media.del(m)); x.env.dropMedia(files);
   const seen = friendIds(x, who); d.users.del(who);
