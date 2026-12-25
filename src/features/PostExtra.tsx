@@ -41,7 +41,7 @@ function Adjust({ post, onClose }: { post: Post; onClose: () => void }) {
   </ul></Dialog>;
 }
 export const openAdjust = (post: Post) => show((close) => <Adjust post={post} onClose={close} />);
-export async function endPoll(post: Post, go: () => void) { if (await ask({ title: t('Fechar a sondagem agora?'), text: t('Ninguém vota mais, e quem votou fica a saber o resultado.'), yes: t('Encerrar') })) { go(); void post; } }
+export async function endPoll(post: Post, go: () => void) { if (await ask({ title: t('Fechar a sondagem agora?'), text: t('Ninguém vota mais, e quem votou fica a saber o resultado.'), bad: true, yes: t('Encerrar') })) { go(); void post; } }
 
 /** O que mandei esconder, para mudar de ideias. */
 function Hidden({ onClose }: { onClose: () => void }) {

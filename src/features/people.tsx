@@ -49,15 +49,15 @@ export function useOpenChat() {
 export function useFriend(who: Person) {
   const change = useDo('setFriend', { also: ['posts', 'reels', 'notices', 'me'] }), [state, wish, drop] = useSoon(who.friendship), set = (on: boolean) => { wish(on ? state === 'recebido' ? 'amigo' : 'enviado' : 'nenhum'); change.mutate({ who: who.id, on }, { onError: drop, onSuccess: () => { if (on && who.friendship === 'nenhum') toast(t('O pedido já vai a caminho.'), { action: { label: t('Juntar uma frase'), run: () => void say() } }); } }); };
   const say = async () => { const note = await ask({ title: t('Uma frase para {name}', { name: firstName(who.name) }), text: t('Ajuda a saber quem és e de onde se conhecem.'), field: { label: t('A tua frase'), max: 120, min: 1 }, yes: t('Enviar') }); if (note) change.mutate({ who: who.id, on: true, note }); };
-  return { state, set, leave: async () => { if (await ask({ title: t('Deixar de ser amigo de {name}?', { name: who.name }), text: t('Não fica a saber. Deixas de ver o que partilha só com amigos.'), yes: t('Deixar de ser amigo') })) set(false); } };
+  return { state, set, leave: async () => { if (await ask({ title: t('Deixar de ser amigo de {name}?', { name: who.name }), text: t('Não fica a saber. Deixas de ver o que partilha só com amigos.'), bad: true, yes: t('Deixar de ser amigo') })) set(false); } };
 }
 /** Um único botão que muda com o estado da amizade. */
 export function FriendButton({ who, small }: { who: Person; small?: boolean }) {
   const { state, set, leave } = useFriend(who);
-  if (state === 'recebido') return <><Button small={small} variant="primary" onClick={() => set(true)}>{t('Aceitar')}</Button><Button small={small} onClick={() => set(false)}>{t('Recusar')}</Button></>;
-  if (state === 'enviado') return <Button small={small} icon={Clock} onClick={() => set(false)}>{t('Cancelar pedido')}</Button>;
+  if (state === 'recebido') return <><Button small={small} variant="yes" onClick={() => set(true)}>{t('Aceitar')}</Button><Button variant="no" small={small} onClick={() => set(false)}>{t('Recusar')}</Button></>;
+  if (state === 'enviado') return <Button variant="danger" small={small} icon={Clock} onClick={() => set(false)}>{t('Cancelar pedido')}</Button>;
   if (state === 'amigo') return <Button small={small} icon={Check} data-dica={t('Deixar de ser amigo')} onClick={() => void leave()}>{t('Amigos')}</Button>;
-  return state === 'nenhum' ? <Button small={small} variant="primary" icon={UserRoundPlus} onClick={() => set(true)}>{t('Adicionar')}</Button> : null;
+  return state === 'nenhum' ? <Button small={small} variant="yes" icon={UserRoundPlus} onClick={() => set(true)}>{t('Adicionar')}</Button> : null;
 }
 export const FollowButton = ({ who, small }: { who: Person; small?: boolean }) => { const go = useDo('follow', { also: ['posts', 'reels'] }), [on, wish, drop] = useSoon(who.following); return who.friendship === 'eu' ? null : <Button small={small} aria-pressed={on} onClick={() => { wish(!on); go.mutate({ who: who.id, on: !on }, { onError: drop }); }}>{on ? t('A seguir') : t('Seguir')}</Button>; };
 
@@ -78,9 +78,9 @@ export function PersonRow({ who, why, children }: { who: Person; why?: ReactNode
   );
 }
 export function JoinButton({ group, small }: { group: Group; small?: boolean }) {
-  const join = useDo('joinGroup', { also: ['posts', 'chats'], done: (r) => { if (r.state === 'pedido') toast(t('Pedido enviado. Avisamos-te assim que houver resposta.')); else void rpc('getGroup', { id: group.id }).then((g) => (g.joined ? import('./group-extras').then((m) => m.openWelcome(g)) : undefined)).catch(() => undefined); } }), leave = useDo('leaveGroup', { also: ['posts', 'chats'] }), out = async () => { if (!group.joined || await ask({ title: t('Sair de {name}?', { name: group.name }), text: group.privacy === 'publico' ? undefined : t('Para voltares, alguém tem de te aceitar outra vez.'), yes: t('Sair') })) leave.mutate({ id: group.id }); };
+  const join = useDo('joinGroup', { also: ['posts', 'chats'], done: (r) => { if (r.state === 'pedido') toast(t('Pedido enviado. Avisamos-te assim que houver resposta.')); else void rpc('getGroup', { id: group.id }).then((g) => (g.joined ? import('./group-extras').then((m) => m.openWelcome(g)) : undefined)).catch(() => undefined); } }), leave = useDo('leaveGroup', { also: ['posts', 'chats'] }), out = async () => { if (!group.joined || await ask({ title: t('Sair de {name}?', { name: group.name }), text: group.privacy === 'publico' ? undefined : t('Para voltares, alguém tem de te aceitar outra vez.'), bad: true, yes: t('Sair') })) leave.mutate({ id: group.id }); };
   if (group.state === 'banido') return null;
-  return <Button small={small} variant={group.joined || group.state === 'pedido' ? 'secondary' : 'primary'} icon={group.joined ? Check : group.state === 'pedido' ? Clock : undefined} disabled={join.isPending} onClick={() => (group.joined || group.state === 'pedido' ? void out() : join.mutate({ id: group.id }))}>{group.joined ? t('És membro') : group.state === 'pedido' ? t('Cancelar pedido') : group.state === 'convidado' ? t('Aceitar convite') : group.askJoin || group.privacy !== 'publico' ? t('Pedir para entrar') : t('Juntar-me')}</Button>;
+  return <Button small={small} variant={group.joined ? 'secondary' : group.state === 'pedido' ? 'danger' : 'yes'} icon={group.joined ? Check : group.state === 'pedido' ? Clock : undefined} disabled={join.isPending} onClick={() => (group.joined || group.state === 'pedido' ? void out() : join.mutate({ id: group.id }))}>{group.joined ? t('És membro') : group.state === 'pedido' ? t('Cancelar pedido') : group.state === 'convidado' ? t('Aceitar convite') : group.askJoin || group.privacy !== 'publico' ? t('Pedir para entrar') : t('Juntar-me')}</Button>;
 }
 export const PRIVACY = { publico: 'Pública', privado: 'Privada', secreto: 'Secreta' } as const;
 export function GroupRow({ group }: { group: Group }) {

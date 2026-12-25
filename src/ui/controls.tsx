@@ -4,7 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { prefetch } from '../routes';
-import { bp, c, ease, font } from '../theme/tokens.stylex';
+import { bp, c, ease, font, say } from '../theme/tokens.stylex';
 import { initials } from '../lib/util';
 import type { Person } from '../../core/types';
 import { t } from '../lib/i18n';
@@ -38,7 +38,11 @@ const s = stylex.create({
   },
   text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: { default: c.muted, ':hover': c.ink }, paddingInline: 10 },
   tint: { color: c.link },
-  danger: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: c.danger, paddingInline: 10 },
+  // Sim e não: a forma do principal, em verde ou vermelho. `danger` é o vermelho suave, para o que vai repetido em listas.
+  yes: { backgroundColor: { default: say.yes, ':hover': say.yesHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
+  no: { backgroundColor: { default: say.no, ':hover': say.noHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
+  danger: { backgroundColor: { default: say.noSoft, ':disabled': c.hover }, color: { default: c.danger, ':disabled': c.muted } },
+  bad: { color: c.danger },
   small: { minHeight: { default: 36, [TOUCH]: 44 }, paddingBlock: 6, paddingInline: 12, fontSize: 13 },
   full: { width: '100%' },
   // O recorte encolhe o botão até ficar uma barra; em repouso é maior do que ele, para não cortar o foco.
@@ -125,7 +129,7 @@ const FACES = [faces.t0, faces.t1, faces.t2, faces.t3, faces.t4, faces.t5] as co
 export const PAPERS = [papers.t0, papers.t1, papers.t2, papers.t3, papers.t4, papers.t5] as const;
 const TONE_NAMES = ['Azul', 'Malva', 'Terracota', 'Areia', 'Salva', 'Petróleo'];
 
-type Variant = 'primary' | 'secondary' | 'text' | 'danger';
+type Variant = 'primary' | 'secondary' | 'text' | 'danger' | 'yes' | 'no';
 interface Look { variant?: Variant; small?: boolean; full?: boolean; icon?: LucideIcon; /** Só o ícone leva cor. */ tint?: boolean; /** O ícone passa a um visto que se desenha. */ done?: boolean; /** Transforma o botão numa barra: 0 a 1, ou `true` sem fim conhecido. `null` em repouso. */ progress?: number | true | null; style?: StyleXStyles; children?: ReactNode }
 
 export function Icon({ as: As, size = 20, filled, style }: { as: LucideIcon; size?: number; filled?: boolean; style?: StyleXStyles | false }) {
@@ -141,7 +145,7 @@ export function Roll({ n, max }: { n: number; max: number }) {
 }
 export function Button({ variant = 'secondary', small, full, icon, tint, done, progress, style, children, type = 'button', ...rest }: Look & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
   return (
-    <button type={type} {...(variant === 'primary' && !full && magnet)} {...rest} {...stylex.props(s.btn, s[variant], small && s.small, full && s.full, progress !== undefined && s.morph, progress != null && s.bar, style)}>
+    <button type={type} {...(variant === 'primary' && !full && magnet)} {...rest} {...stylex.props(s.btn, (variant === 'yes' || variant === 'no') && s.primary, s[variant], small && s.small, full && s.full, progress !== undefined && s.morph, progress != null && s.bar, style)}>
       {done ? <Drawn /> : icon && <Icon as={icon} size={18} style={tint && s.tint} />}{children}
       {progress != null && <span role="progressbar" aria-label={t('Progresso')} {...(progress !== true && { 'aria-valuenow': Math.round(progress * 100) })} {...stylex.props(s.barFill, progress === true ? s.barSweep : s.barAt(`scaleX(${progress})`))} />}
     </button>
@@ -157,16 +161,16 @@ export function Go({ to, style, ground, ...rest }: Omit<LinkProps, 'style' | 'to
 }
 export function GoButton({ variant = 'secondary', small, full, icon, style, children, to }: Look & { to: string }) {
   return (
-    <Go to={to} {...(variant === 'primary' && !full && magnet)} style={[s.btn, s[variant], small && s.small, full && s.full, style]}>
+    <Go to={to} {...(variant === 'primary' && !full && magnet)} style={[s.btn, (variant === 'yes' || variant === 'no') && s.primary, s[variant], small && s.small, full && s.full, style]}>
       {icon && <Icon as={icon} size={18} />}{children}
     </Go>
   );
 }
 
-export function IconButton({ label, icon, filled, count = 0, size = 21, style, ...rest }:
-  { label: string; icon: LucideIcon; filled?: boolean; count?: number; size?: number; style?: StyleXStyles } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
+export function IconButton({ label, icon, bad, filled, count = 0, size = 21, style, ...rest }:
+  { label: string; icon: LucideIcon; /** Apaga ou tira. */ bad?: boolean; filled?: boolean; count?: number; size?: number; style?: StyleXStyles } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
   return (
-    <button type="button" aria-label={count ? t('{label} ({n} por ver)', { label, n: count }) : label} data-dica={label} {...rest} {...stylex.props(s.icon, style)}>
+    <button type="button" aria-label={count ? t('{label} ({n} por ver)', { label, n: count }) : label} data-dica={label} {...rest} {...stylex.props(s.icon, bad && s.bad, style)}>
       <Icon as={icon} size={size} filled={filled} />
       {count > 0 && <span aria-hidden {...stylex.props(s.count)}><Roll n={count} max={9} /></span>}
     </button>
@@ -210,14 +214,15 @@ export const inputStyle = s.input;
 export const fieldStyle = s.field;
 export const FACE_TONES = FACES;
 
-export function Segments<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string, LucideIcon?][]; onChange: (v: T) => void }) {
+export function Segments<T extends string>({ label, value, options, answer, onChange }: { label: string; value: T; options: [T, string, LucideIcon?][]; /** Resposta a um convite: `vou` a verde, `nao` a vermelho. */ answer?: boolean; onChange: (v: T) => void }) {
+  const hue = (v: T) => (!answer ? undefined : v === 'vou' ? say.yes : v === 'nao' ? say.no : undefined), now = hue(value);
   // Sem resposta dada, cada opção é um botão à espera; escolhida uma, as outras recuam.
   const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]'), free = !options.some(([v]) => v === value);
   return (
-    <div ref={box} role="group" aria-label={label} {...stylex.props(s.segments)}>
+    <div ref={box} role="group" aria-label={label} {...stylex.props(s.segments)} {...(now && { style: { '--pick': now, '--on-pick': '#fff' } as CSSProperties })}>
       <span ref={pill} aria-hidden {...stylex.props(s.segmentPill)} />
       {options.map(([v, text, icon]) => (
-        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} {...stylex.props(s.segment, v === value ? s.segmentOn : free && s.segmentFree)}>
+        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} {...stylex.props(s.segment, v === value ? s.segmentOn : free && s.segmentFree)} style={v === value ? undefined : { color: hue(v) }}>
           {icon && <Icon as={icon} size={16} />}{text}
         </button>
       ))}

@@ -9,6 +9,6 @@ export function StaffInvitationCard(){
   <Text kind="muted">{i.valid?'A administração convidou-te para estes cargos. Consulta as responsabilidades antes de aceitar.':'O convite expirou ou os cargos mudaram. Solicita um novo.'}</Text>
   {i.roles.map(r=><Stack key={r.name} gap={4}><Text kind="strong">{r.name}</Text><Text kind="small">{r.permissions.map(p=>CAPABILITY_LABEL[p]).join(' · ')}</Text></Stack>)}
   <Text kind="small">Para aceitar numa instalação real, entra com verificação em dois passos ou chave de acesso protegida.</Text>
-  <Line wrap><Button small variant="primary" disabled={!i.valid||go.isPending} onClick={()=>go.mutate({id:i.id,accept:'sim'})}>Aceitar convite</Button><Button small disabled={go.isPending} onClick={()=>go.mutate({id:i.id,accept:'nao'})}>Recusar</Button></Line>
+  <Line wrap><Button small variant="yes" disabled={!i.valid||go.isPending} onClick={()=>go.mutate({id:i.id,accept:'sim'})}>Aceitar convite</Button><Button variant="no" small disabled={go.isPending} onClick={()=>go.mutate({id:i.id,accept:'nao'})}>Recusar</Button></Line>
  </Stack>)}</Stack></Pad></Card>;
 }
