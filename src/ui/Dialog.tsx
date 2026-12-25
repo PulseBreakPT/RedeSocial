@@ -6,6 +6,7 @@ import { deckTheme } from '../theme/themes';
 import { bp, c, ease } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
 import { IconButton } from './controls';
+import { swallow } from './swallow';
 
 const rise = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(12px)' } });
 const sheet = stylex.keyframes({ '0%': { transform: 'translateY(100%)' }, '62%': { transform: 'translateY(-10px)' }, '82%': { transform: 'translateY(3px)' }, '100%': { transform: 'translateY(0)' } });
@@ -38,7 +39,7 @@ export function Dialog({ title, onClose, children, foot, wide, grow }: { title: 
   }, []);
   // Fora da moldura, para não herdar as cores dela quando é aberta a partir dela.
   return createPortal(
-    <dialog ref={ref} data-folha data-nasce={grow ? '' : undefined} aria-label={title} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) e.stopPropagation(); }} onPointerDown={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} {...stylex.props(dark && deckTheme, s.dialog, wide && s.wide)}>
+    <dialog ref={ref} data-folha data-nasce={grow ? '' : undefined} aria-label={title} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) e.stopPropagation(); }} onPointerDown={(e) => { if (e.target === e.currentTarget) { swallow(e); ref.current?.close(); } }} {...stylex.props(dark && deckTheme, s.dialog, wide && s.wide)}>
       <div {...stylex.props(s.frame)}>
         <header {...stylex.props(deckTheme, s.head)}>
           <h2 {...stylex.props(s.title)}>{title}</h2>
