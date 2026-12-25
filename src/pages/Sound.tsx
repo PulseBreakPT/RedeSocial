@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Bookmark, Clapperboard, Flag, Music, Pause, Play, Share2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
-import { useGet } from '../api/queries';
+import { useGet, useMe } from '../api/queries';
 import { Mosaic } from '../features/Mosaic';
 import { useMarks } from '../features/marks';
 import { Aside } from '../features/people';
@@ -24,13 +24,13 @@ import { PostSkeleton } from '../ui/Skeleton';
 const s = stylex.create({ disc: { display: 'grid', placeItems: 'center', width: 84, height: 84, borderRadius: 24, backgroundColor: c.deck2, color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: 3 }, by: { textDecorationLine: 'underline' } });
 /** Um som e todos os vídeos que o usam. */
 export default function SoundPage() {
-  const id = useParams().id!, { data, error } = useGet('getSound', { id }), [on, setOn] = useState(false), [sort, setSort] = useState<'novos' | 'vistos'>('novos'), kept = useMarks('som'), so = data?.sound, name = so ? so.music ? t(TRACKS[so.music]?.name ?? 'Música') : t('Som original') : t('Som');
+  const id = useParams().id!, { data, error } = useGet('getSound', { id }), [on, setOn] = useState(false), [sort, setSort] = useState<'novos' | 'vistos'>('novos'), me = useMe(), kept = useMarks('som'), so = data?.sound, name = so ? so.music ? t(TRACKS[so.music]?.name ?? 'Música') : t('Som original') : t('Som');
   useTrack(so?.music, on); useEffect(() => setOn(false), [id]);
   if (error) return <Page title={t('Som')}><Failed error={error} /></Page>;
   return (
     <Page title={name} trail={[[t('Vídeos'), '/videos']]} lead={<button type="button" aria-label={on ? t('Pausa') : t('Ouvir')} aria-pressed={on} disabled={!so} onClick={() => { setMuted(false); setOn(!on); }} {...stylex.props(s.disc)}><Icon as={on ? Pause : Play} size={34} filled /></button>}
       sub={so && data && <>{t('Começou num vídeo de')} <Go to={`/perfil/${so.author.handle}`} style={s.by}>{so.author.name}</Go>{so.uses > 0 && ` · ${plural(so.uses, 'vídeo com este som', 'vídeos com este som')}`}</>}
-      actions={data && <>{data.from.canDuet && <Button variant="primary" icon={Music} onClick={() => openComposer('frases', { sound: data.from })}>{t('Usar este som')}</Button>}<Button icon={Bookmark} aria-pressed={kept.has(data.from.id)} onClick={() => kept.set(data.from.id, !kept.has(data.from.id), kept.has(data.from.id) ? t('Retirado.') : t('Som guardado. Está em Sons, no topo da lista.'))}>{kept.has(data.from.id) ? t('Guardado') : t('Guardar')}</Button><Menu label={t('Mais opções')} items={[{ label: t('Partilhar'), icon: Share2, run: () => openShareLink(absolute(`/som/${id}`), name) }, !data.from.mine && { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('publicacao', data.from.id, data.from.author) }]} /></>}>
+      actions={data && <>{data.from.canDuet && <Button variant="primary" icon={Music} onClick={() => openComposer('frases', { sound: data.from })}>{t('Usar este som')}</Button>}<Button icon={Bookmark} aria-pressed={kept.has(data.from.id)} onClick={() => kept.set(data.from.id, !kept.has(data.from.id), kept.has(data.from.id) ? t('Retirado.') : t('Som guardado. Está em Sons, no topo da lista.'))}>{kept.has(data.from.id) ? t('Guardado') : t('Guardar')}</Button><Menu label={t('Mais opções')} items={[{ label: t('Partilhar'), icon: Share2, run: () => openShareLink(absolute(`/som/${id}`), name) }, data.from.author.id !== me.id && { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('publicacao', data.from.id, data.from.author) }]} /></>}>
       <Columns side={<Aside />}>{!data || !so ? <PostSkeleton count={1} /> : <>{!so.music && so.media && <Follow m={so.media} on={on} />}
         <Card><Pad><Heading>{t('O original')}</Heading></Pad><Mosaic posts={[data.from]} to={(p) => `/videos?v=${p.id}`} /></Card>
         <Card><Pad><Heading action={data.items.length > 2 && <Select compact label={t('Ordem')} value={sort} onChange={setSort} options={[['novos', t('Mais recentes')], ['vistos', t('Com mais reações')]]} />}>{t('Quem o usou')}</Heading></Pad>{data.items.length ? <Mosaic posts={sort === 'novos' ? data.items : [...data.items].sort((a, b) => (b.likes ?? 0) + b.commentCount - (a.likes ?? 0) - a.commentCount)} to={(p) => `/videos?v=${p.id}`} /> : <Empty icon={Clapperboard} title={t('Ainda ninguém o usou')}>{data.from.canDuet ? t('Podes ser a primeira pessoa.') : t('Quem fez este vídeo não deixa que o usem.')}</Empty>}</Card>
