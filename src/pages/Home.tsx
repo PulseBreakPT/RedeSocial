@@ -8,7 +8,7 @@ import { toast } from '../ui/toast';
 import { fire, touch, useGet, useMe } from '../api/queries';
 import { ComposerInvite } from '../features/Composer';
 import { Aside, With } from '../features/people';
-import { Columns, Feed, refreshFeed } from '../features/PostList';
+import { Columns, Feed, refreshFeed, Slot } from '../features/PostList';
 import { Return } from '../features/Return';
 import { Start } from '../features/Start';
 import { Stories } from '../features/story/Rail';
@@ -25,7 +25,7 @@ import { Button, hideOnPhone, IconButton } from '../ui/controls';
 import { Menu } from '../ui/kit';
 
 /** O que não são publicações reparte-se pelo feed, um de cada vez, em vez de vir tudo junto. */
-const BETWEEN = { 1: <Today />, 3: <Return />, 6: <Start /> };
+const BETWEEN = { 1: <Slot><Today /></Slot>, 3: <Slot><Return /></Slot>, 6: <Slot><Start /></Slot> };
 const s = stylex.create({ now: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { default: '8px 16px', [bp.phone]: '0 16px' } }, here: { marginTop: -6, display: { default: 'block', [bp.phone]: 'none' } }, date: { display: { default: 'inline', [bp.phone]: 'none' } } });
 const KEY = 'largo:feed', read = () => { try { return sessionStorage.getItem(KEY); } catch { return null; } };
 export default function Home() {

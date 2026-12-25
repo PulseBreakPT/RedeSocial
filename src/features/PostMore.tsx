@@ -1,6 +1,6 @@
 import { host, NoteProgress } from './care-extras';
 import * as stylex from '@stylexjs/stylex';
-import { BellOff, BookmarkPlus, PenLine } from 'lucide-react';
+import { BellOff, BookmarkPlus, MessageCircle, PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Post, Reaction } from '../../core/types';
@@ -12,12 +12,12 @@ import { moments } from '../lib/moments';
 import { firstName, fullDate, plural, toLocal } from '../lib/util';
 import { c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Button, Field } from '../ui/controls';
+import { Button, Field, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Row, Stack, Tag, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
-import { PersonRow } from './people';
+import { PersonRow, useOpenChat } from './people';
 import { pickPeople } from './pick';
 import { PostCard } from './PostCard';
 
@@ -26,8 +26,8 @@ type End = { onClose: () => void };
 
 // ---------- quem reagiu, republicou e votou ----------
 function Reactors({ id, onClose }: { id: string } & End) {
-  const { data, error } = useGet('getReactors', { id }), [kind, setKind] = useState<Reaction | ''>(''), kinds = KINDS.filter((k) => data?.some((r) => r.kind === k)), list = data?.filter((r) => !kind || r.kind === kind);
-  return <Dialog title={t('Reações')} onClose={onClose}>{error ? <Text>{error.message}</Text> : <Stack>{kinds.length > 1 && <Chips label={t('Tipo de reação')} value={kind} onChange={setKind} options={[['', `${t('Todas')} ${data!.length}`], ...kinds.map((k) => [k, String(data!.filter((r) => r.kind === k).length), REACTION[k][1]] as const)]} />}<ul>{list?.map((r) => <PersonRow key={r.person.id} who={r.person} why={t(REACTION[r.kind][0])} />)}</ul></Stack>}</Dialog>;
+  const chat = useOpenChat(), { data, error } = useGet('getReactors', { id }), [kind, setKind] = useState<Reaction | ''>(''), kinds = KINDS.filter((k) => data?.some((r) => r.kind === k)), list = data?.filter((r) => !kind || r.kind === kind);
+  return <Dialog title={t('Reações')} onClose={onClose}>{error ? <Text>{error.message}</Text> : <Stack>{kinds.length > 1 && <Chips label={t('Tipo de reação')} value={kind} onChange={setKind} options={[['', `${t('Todas')} ${data!.length}`], ...kinds.map((k) => [k, String(data!.filter((r) => r.kind === k).length), REACTION[k][1]] as const)]} />}<ul>{list?.map((r) => <PersonRow key={r.person.id} who={r.person} why={<Line gap={4}><Icon as={REACTION[r.kind][1]} size={18} />{t(REACTION[r.kind][0])}</Line>}>{r.person.friendship === 'amigo' ? <Button small icon={MessageCircle} onClick={() => { onClose(); void chat(r.person.id); }}>{t('Mensagem')}</Button> : undefined}</PersonRow>)}</ul></Stack>}</Dialog>;
 }
 export const openReactors = (id: string) => show((close) => <Reactors id={id} onClose={close} />);
 function Reposts({ post, onClose }: { post: Post } & End) {

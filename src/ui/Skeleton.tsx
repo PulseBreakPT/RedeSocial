@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useRef, type ReactNode } from 'react';
 import { t } from '../lib/i18n';
-import { c } from '../theme/tokens.stylex';
+import { bp, c } from '../theme/tokens.stylex';
 import { Card } from './controls';
 import { useHandoff } from './motion';
 
@@ -10,7 +10,7 @@ const s = stylex.create({
   bone: { display: 'block', borderRadius: 8, backgroundColor: c.edge, animationName: pulse, animationDuration: '1.6s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
   box: (w: string, h: number) => ({ width: w, height: h }),
   round: { borderRadius: '50%', flexShrink: 0 },
-  post: { display: 'grid', gap: 16, padding: 24 },
+  post: { display: 'grid', gap: 16, padding: { default: 24, [bp.phone]: 16 }, borderBottomWidth: { default: 0, [bp.phone]: 8 }, borderBottomStyle: 'solid', borderBottomColor: c.hover },
   row: { display: 'flex', alignItems: 'center', gap: 12 },
   lines: { display: 'grid', gap: 8, flexGrow: 1 },
   list: { display: 'grid', gap: 24, paddingBlock: 20, paddingInline: 24 },
