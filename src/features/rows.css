@@ -65,3 +65,5 @@
 }
 /* Ecrãs estreitos: a etiqueta das novas desce para baixo do nome. */
 @media (max-width: 380px) { .r-capa:has(.r-novas) { padding-bottom: 42px; } .r-novas { position: absolute; bottom: 13px; left: 88px; } }
+/* O lugar vago ao lado das minhas comunidades, só quando a grelha tem duas colunas. */
+.r-nova { display: none; } @media (min-width: 761px) { .r-nova { display: grid; } .r-nova button { display: grid; align-content: center; justify-items: center; gap: 8px; min-height: 180px; padding: 24px; border: 2px dashed var(--edge); border-radius: 16px; color: var(--second); font-size: 14px; line-height: 1.4; text-align: center; transition: background-color .15s, color .15s; } .r-nova button:hover { background: var(--inset); color: var(--ink); } .r-nova b { color: var(--ink); font-size: 16px; } .r-nova button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; } }

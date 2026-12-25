@@ -1,11 +1,15 @@
 // Avisos curtos em pilha, o mais novo à frente.
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { INK } from '../features/ink';
 import { t } from '../lib/i18n';
 import { night } from '../theme/themes';
 import { bp, c, ease } from '../theme/tokens.stylex';
-import { Go } from '../ui/controls';
+import { Avatar, Go, IconButton } from '../ui/controls';
+import { still } from '../ui/motion';
 import { clearToast, type Note } from '../ui/toast';
+import './alerts.css';
 
 const grow = stylex.keyframes({ from: { opacity: 0, gridTemplateRows: '0fr' } });
 const empty = stylex.keyframes({ to: { strokeDashoffset: 1 } });
@@ -25,9 +29,24 @@ function Countdown({ ms }: { ms: number }) {
 function Toast({ note }: { note: Note }) {
   return <div {...stylex.props(s.slot)}><div {...stylex.props(s.clip)}><div {...stylex.props(night, s.toast)}><span>{note.text}</span>{note.action && <Countdown ms={note.ms} />}{note.to && <Go to={note.to} onClick={() => clearToast(note.key)} style={s.toastAct}>{t('Abrir')}</Go>}{note.action && <button type="button" onClick={() => { note.action!.run(); clearToast(note.key); }} {...stylex.props(s.toastAct)}>{note.action.label}</button>}</div></div></div>;
 }
-/** Vai para a camada de topo, para se ver também por cima de uma caixa de diálogo aberta. Cada aviso novo abre espaço em baixo e empurra os outros. */
-export function Toasts({ notes }: { notes: Note[] }) {
-  const ref = useRef<HTMLDivElement>(null), last = notes.at(-1)?.key;
+const PAPER = { ...INK, '--float': c.float } as CSSProperties;
+/** O que alguém acabou de fazer: a cara, o nome e o que foi. Toca-se para abrir; com o dedo, atira-se para cima. */
+function Alert({ note }: { note: Note }) {
+  const who = note.who!, says = note.text.startsWith(who.name) ? note.text.slice(who.name.length).replace(/^:?\s*/, '') : note.text, from = useRef<number>(undefined), far = useRef(0);
+  const move = (e: PointerEvent<HTMLElement>) => { if (from.current === undefined) return; far.current = Math.min(0, e.clientY - from.current); e.currentTarget.style.translate = `0 ${far.current}px`; };
+  const up = (e: PointerEvent<HTMLElement>) => { if (from.current === undefined) return; from.current = undefined; const el = e.currentTarget; if (far.current > -28) { el.style.translate = ''; return; } if (still()) return clearToast(note.key); el.animate([{ translate: `0 ${far.current}px` }, { translate: '0 -140%', opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' }).onfinish = () => clearToast(note.key); };
+  return <div className="v-aviso" onPointerDown={(e) => { if (e.pointerType === 'touch') { from.current = e.clientY; far.current = 0; } }} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => { if (far.current < -8) { e.preventDefault(); e.stopPropagation(); far.current = 0; } }}>
+    <Go to={note.to ?? '/notificacoes'} draggable={false} onClick={() => clearToast(note.key)}><Avatar who={who} size={40} /><span className="v-diz"><b>{who.name}</b><span>{says}</span></span></Go><IconButton label={t('Fechar')} icon={X} size={16} onClick={() => clearToast(note.key)} />
+  </div>;
+}
+/** Vai para a camada de topo, para se ver também por cima de uma caixa de diálogo aberta. */
+function useTop(last: number | undefined) {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = ref.current; if (last === undefined || !el?.showPopover) return; if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); }, [last]);
-  return notes.length > 0 && <div ref={ref} popover="manual" data-avisos {...stylex.props(s.stack)}>{notes.map((n) => <Toast key={n.key} note={n} />)}</div>;
+  return ref;
+}
+/** O que alguém fez aparece em cima, com a cara. O que tu fizeste confirma-se em baixo, e cada aviso novo empurra os outros. */
+export function Toasts({ notes }: { notes: Note[] }) {
+  const own = notes.filter((n) => !n.who), theirs = notes.filter((n) => n.who), low = useTop(own.at(-1)?.key), high = useTop(theirs.at(-1)?.key);
+  return <>{own.length > 0 && <div ref={low} popover="manual" data-avisos {...stylex.props(s.stack)}>{own.map((n) => <Toast key={n.key} note={n} />)}</div>}{theirs.length > 0 && <div ref={high} popover="manual" className="v-pilha" style={PAPER}>{theirs.map((n) => <Alert key={n.key} note={n} />)}</div>}</>;
 }

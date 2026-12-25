@@ -18,7 +18,7 @@ export function Submenu({ row, label, onLeave, children }: { row: HTMLElement; l
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return; clearTimeout(still); const at = e.target as Node;
       if (row.contains(at) || box.current?.contains(at)) { from = [e.clientX, e.clientY]; return; }
-      if (!from) return; if (!aiming(from, [e.clientX, e.clientY], box.current!.getBoundingClientRect())) return onLeave();
+      if (!from || !box.current) return; if (!aiming(from, [e.clientX, e.clientY], box.current.getBoundingClientRect())) return onLeave();
       // Parado a meio do caminho já não vai a lado nenhum.
       still = setTimeout(() => onLeave(), 300);
     };

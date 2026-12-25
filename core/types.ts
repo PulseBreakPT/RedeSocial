@@ -187,6 +187,8 @@ export interface AuditRow { id: string; at: number; who: string; what: string; t
 
 // ---------- vistas ----------
 export type Friendship = 'eu' | 'amigo' | 'recebido' | 'enviado' | 'nenhum';
+/** O mínimo para desenhar alguém. */
+export type Face = Pick<Person, 'id' | 'name' | 'tone' | 'photo'>;
 export interface Person {
   id: string; handle: string; name: string; photo?: string; tone: number; floor?: number; online: boolean; lastSeen?: number; verified: boolean; work?: string; city?: string; bio: string;
   friendship: Friendship; following: boolean; followsMe: boolean; close: boolean; mutual?: number; hasStory?: boolean; note?: Note; /** A conta está em memória. */ memorial?: boolean;
@@ -245,6 +247,6 @@ export interface Page<T> { items: T[]; next?: string }
 export type Topic = 'me' | 'posts' | 'people' | 'chats' | 'notices' | 'groups' | 'albums' | 'reels' | 'events' | 'rooms' | 'mod' | 'search';
 export type Live =
   | { t: 'mudou'; topics: Topic[]; id?: string }
-  | { t: 'novo'; post: string; who: Pick<Person, 'id' | 'name' | 'tone' | 'photo'> } | { t: 'escreve'; chat: string; who: string } | { t: 'mensagem'; chat: string; from: string; text: string; name: string; quiet: boolean }
-  | { t: 'aviso'; notice: string; who: string; what: string; name?: string; href: string } | { t: 'toca'; room: string } | { t: 'parou'; room: string } | { t: 'sinal'; room: string; from: string; to: string; data: unknown }
+  | { t: 'novo'; post: string; who: Face } | { t: 'escreve'; chat: string; who: string } | { t: 'mensagem'; chat: string; from: string; text: string; name: string; face: Face; quiet: boolean }
+  | { t: 'aviso'; notice: string; who: string; what: string; name?: string; href: string; /** A cara de quem foi, quando foi alguém. */ face?: Face } | { t: 'toca'; room: string } | { t: 'parou'; room: string } | { t: 'sinal'; room: string; from: string; to: string; data: unknown }
   | { t: 'sala'; room: string; line?: { name: string; text: string }; heart?: number; emoji?: { who: string; e: string } } | { t: 'saiu' };

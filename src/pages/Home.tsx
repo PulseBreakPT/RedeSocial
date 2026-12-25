@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Clock, EyeOff, History, House, ListFilter, ListPlus, MapPin, Plus, RefreshCw, Sparkles, SlidersHorizontal, Star, UserRound, UsersRound } from 'lucide-react';
+import { Clock, EyeOff, History, House, ListFilter, ListPlus, MapPin, RefreshCw, Sparkles, SlidersHorizontal, Star, UserRound, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { rpc } from '../api/backend';
@@ -18,10 +18,9 @@ import { WeatherNow } from '../features/Weather';
 import { locale, t } from '../lib/i18n';
 import { greeting } from '../lib/largo';
 import { firstName, fullDate } from '../lib/util';
-import { openComposer } from '../layout/composer-state';
 import { Page } from '../layout/Page';
 import { bp } from '../theme/tokens.stylex';
-import { Button, hideOnPhone, IconButton } from '../ui/controls';
+import { hideOnPhone, IconButton } from '../ui/controls';
 import { Menu } from '../ui/kit';
 
 /** O que não são publicações reparte-se pelo feed, um de cada vez, em vez de vir tudo junto. */
@@ -36,7 +35,7 @@ export default function Home() {
   return (
     <Page title={t('Início')} say={[`${t(greeting(now))},`, firstName(me.name)]} sub={<span {...stylex.props(s.now)}><span {...stylex.props(s.date)}>{week[0]!.toUpperCase()}{week.slice(1)}, {day}</span><WeatherNow />{here.length > 0 && <span {...stylex.props(s.here)}><With deck who={here} say={here.length === 1 ? t('está no largo') : t('estão no largo')} /></span>}</span>}
       lean tabEnd={<Menu label={t('Opções do Início')} icon={SlidersHorizontal} items={() => [{ label: t('Abrir sempre em Para ti'), note: t('Primeiro a tua gente, depois o resto'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem escolhas nossas'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Gerir as minhas listas'), icon: ListPlus, run: () => void navigate('/amigos?ver=listas') }, { label: t('Só o que ainda não vi'), icon: EyeOff, on: unseen, run: () => setUnseen(!unseen) }, calmOn ? { label: t('Retomar as sugestões'), note: t('Em pausa até {when}', { when: fullDate(me.settings.semSugestoes!) }), icon: Sparkles, run: () => { fire('updateSettings', { semSugestoes: 0 }); touch('posts'); } } : { label: t('Pausar sugestões por uma semana'), note: t('Em Para ti, só a tua gente e as tuas comunidades'), icon: Sparkles, run: () => { void rpc('updateSettings', { semSugestoes: Date.now() + 7 * 864e5 }).then(() => { touch('me', 'posts'); toast(t('Durante uma semana só vês a tua gente.')); }, (e: Error) => toast(e.message)); } }, { label: t('O que escondi'), icon: History, run: openHidden }, { label: t('Acertar o que vejo'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} />}
-      actions={<><IconButton label={t('Atualizar')} icon={RefreshCw} style={hideOnPhone} onClick={refreshFeed} /><Button variant="primary" icon={Plus} data-dica={t('Criar publicação')} data-tecla="N" style={hideOnPhone} onClick={() => openComposer()}>{t('Publicar')}</Button></>} above={<Stories />}
+      actions={<IconButton label={t('Atualizar')} icon={RefreshCw} style={hideOnPhone} onClick={refreshFeed} />} above={<Stories />}
       tabs={scopes} tab={scope} onTab={pick}>
       <Columns side={<Aside />}><ComposerInvite />{scope === 'perto' ? <Town /> : <Feed key={`${scope}${unseen}`} scope={scope} unseen={unseen} between={scope === 'paraTi' ? BETWEEN : undefined} go={(k) => { pick(k); scrollTo({ top: 0 }); }} />}</Columns>
     </Page>

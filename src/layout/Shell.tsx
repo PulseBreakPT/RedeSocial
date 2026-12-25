@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  ArrowLeft, LifeBuoy, Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, Gauge, ShieldCheck, Sun, SunMoon, UserRound, UserRoundPlus, UsersRound, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { useEffect, useState } from 'react';
+  ArrowLeft, Ellipsis, LifeBuoy, Bell, Bookmark, CalendarDays, Clapperboard, Compass, History, House, LogOut, MessageCircle, Plus, Search, Settings, Gauge, ShieldCheck, UserRound, UserRoundPlus, UsersRound, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
 import { useAuth, useAuthDo, useGet, useGetIf, useMe, useOnline } from '../api/queries';
@@ -12,8 +12,7 @@ import { docks, useOpenChats } from '../features/dock-state';
 import { t } from '../lib/i18n';
 import { mini } from '../lib/mini';
 import { motor } from '../lib/motor';
-import { MORE_TONES, nextTone, saving, setPrefs, setTone, usePrefs } from '../lib/prefs';
-import { firstName } from '../lib/util';
+import { saving, setPrefs, usePrefs } from '../lib/prefs';
 import { prefetch } from '../routes';
 import { useGlide } from '../ui/motion';
 import { deckTheme, night } from '../theme/themes';
@@ -21,7 +20,7 @@ import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { flushOutbox } from '../lib/outbox';
 import { Guard } from '../ui/Guard';
 import { ModalHost } from '../ui/modal';
-import { Avatar, Count, Go, Icon, IconButton, iconLink, Roll } from '../ui/controls';
+import { Avatar, Button, Count, Go, Icon, IconButton, iconLink, Roll } from '../ui/controls';
 import { Menu } from '../ui/Menu';
 import { toast, useToasts } from '../ui/toast';
 import { closeComposer, openComposer, useComposer } from './composer-state';
@@ -37,6 +36,7 @@ const loadAsks = () => import('../ui/AskHost');
 const loadPull = () => import('./Pull');
 const loadCalls = () => import('../features/Calls');
 const loadDrawer = () => import('./Drawer');
+const loadFind = () => import('./Find');
 const palette = () => void import('./Command').then((m) => m.openCommand(), () => find());
 const loadMini = () => import('../features/Mini');
 const loadTalk = () => import('../features/Talk');
@@ -57,7 +57,7 @@ const wide = { default: 'flex', [bp.compact]: 'none' } as const;
 const s = stylex.create({
   skip: { position: 'fixed', left: 16, top: { default: -160, ':focus': 16 }, zIndex: 50, padding: 12, borderRadius: 12, backgroundColor: c.act, color: c.onAct, fontWeight: 600 },
   side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, width: 252, transitionProperty: 'width', transitionDuration: '280ms', transitionTimingFunction: ease.out, display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
-  brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20 },
+  brand: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20 },
   word: { fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },
   nav: { position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 16, paddingInline: 12, paddingTop: 6 },
   group: { display: 'grid', gap: 2 },
@@ -72,8 +72,8 @@ const s = stylex.create({
   glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: 'var(--pick)', transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
   linkText: { flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   pill: { minWidth: 20, color: c.link, fontSize: 14, fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
-  utility: { position: 'sticky', bottom: 0, display: 'flex', justifyContent: 'space-around', marginTop: 'auto', marginInline: -12, paddingBlock: 8, paddingInline: 12, backgroundColor: c.deck, '::before': { content: '""', position: 'absolute', insetInline: 0, bottom: '100%', height: 36, pointerEvents: 'none', backgroundImage: `linear-gradient(transparent, ${c.deck})` } },
-  utilityItem: { justifySelf: 'center', color: c.muted },
+  utility: { position: 'sticky', bottom: 0, display: 'flex', alignItems: 'center', gap: 4, marginTop: 'auto', marginInline: -12, paddingBlock: 8, paddingInline: 12, backgroundColor: c.deck, '::before': { content: '""', position: 'absolute', insetInline: 0, bottom: '100%', height: 36, pointerEvents: 'none', backgroundImage: `linear-gradient(transparent, ${c.deck})` } },
+  utilityItem: { justifySelf: 'center', color: c.muted }, mine: { flexGrow: 1, minWidth: 0, minHeight: 52, color: c.ink, lineHeight: 1.25 }, tight: { paddingInline: 0, gap: 0 }, top: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 },
   main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 } },
   railSide: { width: 72 }, railMain: { marginLeft: { default: 72, [bp.compact]: 0 } }, faded: { opacity: 0, whiteSpace: 'nowrap' }, fade: { transitionProperty: 'opacity', transitionDuration: '180ms' }, railPill: { position: 'absolute', right: 2, top: 0, minWidth: 0, fontSize: 12 }, utilityRail: { flexDirection: 'column', alignItems: 'center' }, away: { opacity: 0, translate: '-6px 0' },
   mainFixed: { height: '100dvh', minHeight: 0, overflow: 'hidden' },
@@ -90,13 +90,11 @@ const s = stylex.create({
   searchOpen: { width: { default: 'clamp(300px, 46vw, 560px)', [bp.phone]: 44 }, flexGrow: { default: 0, [bp.phone]: 1 }, marginLeft: 0, borderColor: c.link, backgroundColor: c.inset, boxShadow: `0 0 0 1px ${c.link}` },
   searchAway: { visibility: 'hidden' },
   searchInput: { flexGrow: 1, width: 0, minHeight: 40, padding: 0, borderWidth: 0, outline: 'none', backgroundColor: 'transparent', color: c.ink, fontSize: { default: 14, [bp.phone]: 16 }, '::placeholder': { color: c.muted, opacity: 1 } },
-  toolsAway: { display: { default: 'flex', [bp.phone]: 'none' } },
+  only: { display: { default: 'none', [bp.compact]: 'inline', [bp.phone]: 'none' } }, toolsAway: { display: { default: 'flex', [bp.phone]: 'none' } },
   kbd: { display: { default: 'inline', [bp.medium]: 'none' }, paddingBlock: 2, paddingInline: 6, borderRadius: 6, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, fontFamily: font.body, fontSize: 12 },
   tools: { display: 'flex', alignItems: 'center', gap: { default: 4, [bp.phone]: 0 } },
-  // No telemóvel a conta vive no menu de baixo, como o resto do que é teu.
-  mePhone: { display: { default: 'flex', [bp.phone]: 'none' } }, homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 25 }, meRow: { width: 'calc(100% - 24px)', minHeight: 60, marginInline: 12, marginBottom: 6, paddingInline: 10, backgroundColor: { default: c.deck2, ':hover': c.deck3 }, textAlign: 'left' }, meWide: { flexGrow: 1, fontSize: 16, fontWeight: 700, lineHeight: 1.3 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
-  me: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, marginLeft: 6, paddingBlock: 3, paddingInline: '4px 10px', borderRadius: 12, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink },
-  meName: { display: { default: 'inline', [bp.medium]: 'none' }, fontSize: 14, fontWeight: 600 },
+  homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 25 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
+  me: { display: 'flex', alignItems: 'center', minHeight: 44, padding: 3, borderRadius: 12, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink },
   tabs: {
     position: 'fixed', insetInline: 0, bottom: 'calc(10px + env(safe-area-inset-bottom))', zIndex: 7, width: 'calc(100% - 24px)', maxWidth: 460, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', paddingInline: 6, paddingBlock: 4, color: c.ink,
     // O fundo é uma peça à parte, para poder encolher sem apertar o que leva dentro.
@@ -130,14 +128,14 @@ export function useCounts() {
 const find = () => document.querySelector<HTMLInputElement>('main [role=search] input, #pesquisa-topo')?.focus();
 /** Pesquisa da barra de cima: estreita em repouso (só a lupa no telemóvel), abre ao receber o foco. */
 function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean) => void; away: boolean }) {
-  const [text, setText] = useState(''), navigate = useNavigate(), q = text.trim();
+  const [text, setText] = useState(''), navigate = useNavigate(), q = text.trim(), box = useRef<HTMLLabelElement>(null), list = useOnDemand(loadFind, open);
   return (
     <form role="search" inert={away} onSubmit={(e) => { e.preventDefault(); setText(''); (document.activeElement as HTMLElement).blur(); void navigate(q ? `/pesquisa?q=${encodeURIComponent(q)}` : '/pesquisa', { viewTransition: true }); }} style={{ display: 'contents' }}>
-      <label {...stylex.props(s.search, open && s.searchOpen, away && s.searchAway)}>
+      <label ref={box} {...stylex.props(s.search, open && s.searchOpen, away && s.searchAway)}>
         <Icon as={Search} size={19} />
         <input id="pesquisa-topo" type="search" enterKeyHint="search" aria-label={t('Pesquisar ou perguntar')} placeholder={t('Pesquisar')} maxLength={80} value={text} onChange={(e) => setText(e.target.value)} onClick={(e) => { if (innerWidth <= 640) { e.currentTarget.blur(); palette(); } }} onFocus={() => { if (innerWidth <= 640) return; onOpen(true); prefetch('/pesquisa'); }} onBlur={() => onOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); else if (e.key === 'Enter' && innerWidth <= 640) { e.preventDefault(); palette(); } }} {...stylex.props(s.searchInput)} />
         {!open && <kbd {...stylex.props(s.kbd)}>Ctrl K</kbd>}
-      </label>
+      </label>{list && <list.Find q={q} by={box.current!} done={() => { setText(''); (document.activeElement as HTMLElement).blur(); }} />}
     </form>
   );
 }
@@ -150,26 +148,14 @@ function Back({ at }: { at: string }) {
   return <button type="button" aria-label={`${t('Voltar atrás')} · ${t(INNER[at]!)}`} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate(UP[at] ?? '/'))} {...stylex.props(s.home)}><Icon as={ArrowLeft} size={22} /><span data-palavra="" {...stylex.props(s.word, s.backWord)}>{t(INNER[at]!)}</span></button>;
 }
 
-export function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: boolean; /** Só no menu fixo: encolher e abrir. */ fold?: boolean }) {
-  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), after = nextTone(usePrefs()), joinedGroups = groups?.filter((g) => g.joined).slice(0, 5) ?? [];
+/** A barra do computador: publicar primeiro, depois os sítios, e a tua conta sempre no fundo. */
+function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) {
+  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), joinedGroups = groups?.filter((g) => g.joined).slice(0, 5) ?? [];
   const { box, pill } = useGlide<HTMLElement>('[data-nav][aria-current]');
-  const clubs = joinedGroups.length > 0 && (
-    <div {...stylex.props(s.group)}>
-      <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('As tuas comunidades')}</div>
-      {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} rail={rail} />)}
-    </div>
-  ), own = (
-    <div {...stylex.props(s.group)}>
-      <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('Tu')}</div>
-      <NavLink to={`/perfil/${me.handle}`} icon={UserRound} label={t('Perfil')} rail={rail} />
-      <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} rail={rail} />
-      <NavLink to="/atividade" icon={History} label={t('Atividade')} rail={rail} />
-      {me.role !== 'pessoa' && <><NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} rail={rail} /><NavLink to="/administracao" icon={Gauge} label={t('Administração')} rail={rail} /></>}
-    </div>
-  );
   return (
     <nav ref={box} aria-label={t('Navegação principal')} {...stylex.props(s.nav)}>
       <span ref={pill} aria-hidden {...stylex.props(s.glide)} />
+      <Button variant="primary" full aria-label={t('Publicar')} data-dica={t('Criar publicação')} data-tecla="N" icon={Plus} style={rail && s.tight} onClick={() => openComposer()}>{!rail && t('Publicar')}</Button>
       <div {...stylex.props(s.group)}>
         <NavLink to="/" icon={House} label={t('Início')} rail={rail} />
         <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} rail={rail} />
@@ -181,17 +167,25 @@ export function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail
         <NavLink to="/explorar" icon={Compass} label={t('Explorar')} rail={rail} />
         <NavLink to="/diretos" icon={Radio} label={t('Diretos')} rail={rail} />
       </div>
-      {/* Ao lado do feed, as comunidades vêm primeiro; na gaveta do telemóvel, primeiro o que é teu. */}
-      {fold ? <>{clubs}{own}</> : <>{own}{clubs}</>}
+      {joinedGroups.length > 0 && <div {...stylex.props(s.group)}>
+        <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('As tuas comunidades')}</div>
+        {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} rail={rail} />)}
+      </div>}
+      <div {...stylex.props(s.group)}>
+        <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('Tu')}</div>
+        <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} rail={rail} />
+        <NavLink to="/atividade" icon={History} label={t('Atividade')} rail={rail} />
+        {me.role !== 'pessoa' && <><NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} rail={rail} /><NavLink to="/administracao" icon={Gauge} label={t('Administração')} rail={rail} /></>}
+      </div>
       <div {...stylex.props(s.utility, rail && s.utilityRail)}>
-        {fold && <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />}
-        {MORE_TONES && <IconButton label={after === 'light' ? t('Mudar para tema claro') : after === 'dark' ? t('Mudar para tema escuro') : t('Mudar para tema misto')} icon={after === 'light' ? Sun : after === 'dark' ? Moon : SunMoon} style={s.utilityItem} onClick={() => setTone(after)} />}
-        <Go to="/definicoes" aria-label={t('Definições')} data-dica={t('Definições')} style={[iconLink, s.utilityItem]}><Icon as={Settings} size={21} /></Go>
-        <IconButton label={t('Sair')} icon={LogOut} style={s.utilityItem} onClick={onSignOut} />
+        {rail ? <Fold rail /> : <Go to={`/perfil/${me.handle}`} data-nav style={[s.link, s.mine]}><Avatar who={me} size={40} /><span {...stylex.props(s.linkText)}>{me.name}<span {...stylex.props(s.meNote)}>@{me.handle}</span></span></Go>}
+        <Account onSignOut={onSignOut} slim={!rail} />
       </div>
     </nav>
   );
 }
+/** Encolher e abrir a barra. */
+const Fold = ({ rail }: { rail: boolean }) => <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />;
 
 function MobileTab({ to, icon, label, dot }: { to: string; icon: LucideIcon; label: string; dot?: boolean }) {
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
@@ -199,14 +193,14 @@ function MobileTab({ to, icon, label, dot }: { to: string; icon: LucideIcon; lab
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
-export function Account({ onSignOut, row }: { onSignOut: () => void; /** Largo, no menu do telemóvel. */ row?: boolean }) {
+export function Account({ onSignOut, slim }: { onSignOut: () => void; /** Só os três pontos, ao lado de quem já se vê. */ slim?: boolean }) {
   const me = useMe(), { data } = useAuth(), go = useAuthDo('switchTo', { done: () => location.assign(import.meta.env.BASE_URL) });
   return (
     <Menu label={t('Conta')} items={() => [
       { label: me.name, note: `@${me.handle}`, icon: UserRound, to: `/perfil/${me.handle}` }, { label: t('Definições'), icon: Settings, to: '/definicoes' },
       ...data?.accounts.filter((a) => !a.current).map((a) => ({ label: a.name, note: t('Mudar para @{handle}', { handle: a.handle }), icon: UsersRound, run: () => go.mutate({ user: a.id }) })) ?? [],
       { label: t('Ajuda'), icon: LifeBuoy, to: '/ajuda' }, { label: t('Termos e privacidade'), icon: ShieldCheck, to: '/privacidade' }, { label: t('Juntar outra conta'), icon: UserRoundPlus, to: '/entrar?outra=1' }, { label: t('Sair'), icon: LogOut, run: onSignOut },
-    ]} trigger={(open, on) => <button type="button" aria-label={t('A tua conta')} aria-haspopup="menu" aria-expanded={on} onClick={open} {...stylex.props(s.me, row ? s.meRow : s.mePhone)}><Avatar who={me} size={row ? 40 : 40} />{row ? <><span {...stylex.props(s.meWide)}>{me.name}<span {...stylex.props(s.meNote)}>@{me.handle}</span></span><Icon as={ChevronsUpDown} size={18} /></> : <span {...stylex.props(s.meName)}>{firstName(me.name)}</span>}</button>} />
+    ]} trigger={(open, on) => slim ? <IconButton label={t('A tua conta')} aria-haspopup="menu" aria-expanded={on} icon={Ellipsis} style={s.utilityItem} onClick={open} /> : <button type="button" aria-label={t('A tua conta')} aria-haspopup="menu" aria-expanded={on} onClick={open} {...stylex.props(s.me)}><Avatar who={me} size={40} /></button>} />
   );
 }
 
@@ -243,8 +237,8 @@ function Workspace() {
       <a href="#conteudo" {...stylex.props(s.skip)}>{t('Saltar para o conteúdo')}</a>
       {/* O painel da equipa é uma página à parte: traz o seu próprio topo e menu. */}
       {!panel && <aside data-moldura data-lateral {...stylex.props(deckTheme, s.side, rail && s.railSide)}>
-        <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word, s.fade, rail && s.away)}>{BRAND}</span></Go>
-        <SideNav onSignOut={signOut} rail={rail} fold />
+        <div {...stylex.props(s.top)}><Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word, s.fade, rail && s.away)}>{BRAND}</span></Go>{!rail && <Fold rail={false} />}</div>
+        <SideNav onSignOut={signOut} rail={rail} />
       </aside>}
       <div data-empurra {...stylex.props(!panel && s.main, fixed && s.mainFixed, rail && !panel && s.railMain, talking && s.mainTalk)}>
         {!panel && <><header data-moldura data-barra {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
@@ -254,7 +248,7 @@ function Workspace() {
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
               <Go to="/notificacoes" aria-label={t('Notificações ({n} por ver)', { n: count.notices })} data-dica={t('Notificações')} data-tecla="A" style={iconLink} onClick={(e) => { if (!docks() || zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
-              <Account onSignOut={signOut} />
+              <span {...stylex.props(s.only)}><Account onSignOut={signOut} /></span>
             </div>
           </div>
         </header>

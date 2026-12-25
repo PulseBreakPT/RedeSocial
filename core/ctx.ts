@@ -89,6 +89,7 @@ export const allows = (x: Ctx, owner: string, rule: T.Quem) => owner === x.me ||
 
 /** A nota de alguém, se ainda valer e se quem pergunta for a própria pessoa ou um amigo. */
 export const noteOf = (x: Ctx, u: T.UserRow) => (u.note && (u.note.until ?? u.note.at + DAY) > x.now && (!u.note.close || u.id === x.me || has(x, 'proximo', u.id, x.me)) && u.status === 'ativa' && !u.memorial && (u.id === x.me || friends(x, x.me, u.id)) ? u.note : undefined);
+export const face = ({ id, name, tone, photo }: T.UserRow): T.Face => ({ id, name, tone, ...(photo && { photo }) });
 export function person(x: Ctx, u: T.UserRow | string): T.Person {
   const r = typeof u === 'string' ? x.db.users.get(u) : u;
   if (!r) return { id: 'apagado', handle: 'apagado', name: 'Conta apagada', tone: 2, online: false, verified: false, bio: '', friendship: 'nenhum', following: false, followsMe: false, close: false };
@@ -158,10 +159,10 @@ export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string
   if (from !== to && TOGGLES.has(kind) && past.some((n) => n.at > x.now - DAY && n.who.includes(from))) return;
   const row: T.NoticeRow = { id: old?.id ?? newId('n'), user: to, kind, who: from && from !== to && from !== 'sistema' ? [from, ...(old?.who ?? []).filter((w) => w !== from)] : [], key, at: x.now, read: false, href: o.href, ...(o.text && { text: o.text }), ...(o.name && { name: o.name }) };
   x.db.notices.put(row);
-  const name = row.who.length ? x.db.users.get(from)?.name ?? '' : '', text = `${name} ${NOTICE_TEXT[kind]}${o.name ? ` (${o.name})` : ''}`.trim();
+  const by = row.who.length ? x.db.users.get(from) : undefined, name = by?.name ?? '', text = `${name} ${NOTICE_TEXT[kind]}${o.name ? ` (${o.name})` : ''}`.trim();
   x.env.emit([to], { t: 'mudou', topics: ['notices'] });
   if (!old && !quiet(x, u.settings)) {
-    x.env.emit([to], { t: 'aviso', notice: row.id, who: name, what: NOTICE_TEXT[kind], ...(o.name && { name: o.name }), href: o.href });
+    x.env.emit([to], { t: 'aviso', notice: row.id, who: name, what: NOTICE_TEXT[kind], ...(o.name && { name: o.name }), ...(by && { face: face(by) }), href: o.href });
     // Um gosto não vale interromper alguém a toda a hora: passados cinco num dia, os mais leves ficam só na lista.
     if (!SOFT.has(kind) || x.db.notices.by('user', to).filter((n) => SOFT.has(n.kind) && n.at > x.now - DAY).length <= 5) x.env.push(to, { title: text, text: o.text ?? '', href: o.href, tag: key, group: NOTICE_GROUP[kind] });
   }
