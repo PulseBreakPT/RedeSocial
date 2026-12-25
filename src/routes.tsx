@@ -1,5 +1,6 @@
 // Cada página é um ficheiro à parte: o arranque traz só a moldura e o que se vê primeiro.
 import type { ComponentType } from 'react';
+import { LAW } from './legal/links';
 import type { RouteObject } from 'react-router';
 
 type Loader = () => Promise<{ default: ComponentType }>;
@@ -14,6 +15,8 @@ const ENTRIES: [string, Loader][] = [
 const lazy = (load: Loader) => async () => ({ Component: (await load()).default });
 export const appRoutes: RouteObject[] = [...ENTRIES.map(([path, load]): RouteObject => (path ? { path, lazy: lazy(load) } : { index: true, lazy: lazy(load) })), { path: '*', lazy: lazy(() => import('./pages/NotFound')) }];
 export const entryRoute: RouteObject = { path: 'entrar', lazy: lazy(() => import('./pages/Entry')) };
+/** Abrem-se sem conta: textos legais e denúncia. */
+export const openRoutes: RouteObject[] = LAW().map(([path]) => ({ path, lazy: lazy(() => import('./pages/Legal')) }));
 /** Traz o código da página quando o rato passa pela ligação. Se falhar, a navegação volta a tentar. */
 export function prefetch(to: string) {
   const parts = to.split(/[?#]/)[0]!.split('/').filter(Boolean), hit = ENTRIES.find(([p]) => { const k = p.split('/').filter(Boolean); return k.length === parts.length && k.every((x, i) => x[0] === ':' || x === parts[i]); });

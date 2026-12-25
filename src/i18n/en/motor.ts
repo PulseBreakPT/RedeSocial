@@ -918,4 +918,8 @@ export default {
   'abriu a conversa do encontro': 'opened the meetup chat',
   'entrou na conversa': 'joined the chat',
   'agora és tu quem administra o grupo': 'you now run the group',
+  'Mudámos os Termos ou a Política de privacidade': 'We changed the Terms or the Privacy policy',
+  'Esta ligação não leva a uma publicação, perfil, comunidade ou encontro que exista aqui. Abre o conteúdo, copia a ligação e cola-a.': 'This link doesn’t lead to a post, profile, community or event that exists here. Open the content, copy the link and paste it.',
+  'Escreve o teu nome e o teu email, para te podermos responder.': 'Write your name and email so we can reply to you.',
+  'Não encontrámos nenhuma denúncia com este código.': 'We found no report with this code.',
 } as Record<string, string>;

@@ -1,4 +1,5 @@
 // Trabalho que acontece sozinho com o passar do tempo. Corre de minuto a minuto no servidor e na demonstração.
+import { forgetReports } from './mod';
 import { remindBirthdays } from './birthdays';
 import { as, changed, notify, type Ctx } from './ctx';
 import { remindCalls } from './calls';
@@ -25,6 +26,6 @@ export function daily(x: Ctx) {
     const old = x.db.posts.by('author', u.id).filter((p) => { const k = new Date(p.at); return p.author === u.id && p.status === 'publicado' && k.getDate() === d.getDate() && k.getMonth() === d.getMonth() && k.getFullYear() < d.getFullYear(); }); if (old.length) notify(y, u.id, 'memoria', { href: '/memorias', key, text: old[0]!.text.slice(0, 120) });
     if (u.settings.resumo) { const since = x.now - DAY, n = x.db.notices.by('user', u.id).filter((k) => !k.read && k.at > since).length, m = x.db.chatMembers.by('user', u.id).reduce((t, s) => t + x.db.messages.by('chat', s.chat).filter((k) => k.at > Math.max(since, s.read) && k.from !== u.id).length, 0); if (n + m) notify(y, u.id, 'resumo', { href: '/notificacoes', key, text: `${n} ${n === 1 ? 'aviso' : 'avisos'} e ${m} ${m === 1 ? 'mensagem' : 'mensagens'} por ver.` }); } }
   for (const u of x.db.users.all()) if (u.note && (u.note.until ?? u.note.at + DAY) < x.now) x.db.users.patch(u.id, { note: undefined });
-  for (const n of x.db.notices.all()) if (n.at < x.now - 90 * DAY) x.db.notices.del(n.id); for (const l of x.db.roomLines.all()) if (l.at < x.now - 7 * DAY) x.db.roomLines.del(l.id); for (const v of x.db.views.all()) if (v.at < x.now - 60 * DAY) x.db.views.del(v.id);
+  for (const n of x.db.notices.all()) if (n.at < x.now - 90 * DAY) x.db.notices.del(n.id); for (const l of x.db.roomLines.all()) if (l.at < x.now - 7 * DAY) x.db.roomLines.del(l.id); for (const v of x.db.views.all()) if (v.at < x.now - 60 * DAY) x.db.views.del(v.id); forgetReports(x);
 }
 export function tick(x: Ctx) { for (const job of [releasePosts, closePolls, remindSaved, releaseMessages, remindCalls, remindEvents, repeatEvents, remindCountdowns, sweepRooms, endPauses, daily]) try { job(x); } catch (e) { console.error('tarefa', job.name, e); } }

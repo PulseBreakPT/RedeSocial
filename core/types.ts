@@ -21,6 +21,7 @@ export interface Note { text: string; at: number; /** Em falta dura 24 horas. */
 export interface UserRow {
   id: string; handle: string; name: string; bio: string; work?: string; city?: string; pronouns?: string; links: { label: string; url: string }[];
   photo?: string; cover?: string; tone: number; /** Chão de calçada escolhido para a capa. */ floor?: number; kind: AccountKind; verified: boolean; role: Role; at: number; seen: number; birth: string;
+  /** Versão dos termos que a pessoa aceitou ou de que já foi avisada. */ terms?: { v: string; at: number };
   status: 'ativa' | 'desativada' | 'suspensa'; until?: number; settings: Settings; pinned: string[]; noAds?: number; demo?: boolean;
   place?: { lat: number; lng: number; at: number; label?: string };
   /** Vou à terra: onde e em que dias. Só os amigos veem. */ trip?: { city: string; from: string; to: string };
@@ -135,6 +136,7 @@ export interface NoticeRow {
   id: string; user: string; kind: NoticeKind; who: string[]; key: string; at: number; read: boolean; href: string; text?: string; name?: string;
 }
 export type NoticeKind =
+  | 'termos'
   | 'gosto' | 'comentario' | 'resposta' | 'gostoComentario' | 'mencao' | 'marcado' | 'republicou' | 'citou' | 'coautor' | 'amizade' | 'aceite' | 'seguidor'
   | 'grupoConvite' | 'grupoPedido' | 'grupoAceite' | 'grupoPublicou' | 'grupoPendente' | 'evento' | 'lembrete' | 'vespera' | 'eventoMudou' | 'vaga' | 'alinhou' | 'podeNosDias' | 'terra' | 'historia' | 'direto' | 'chamada'
   | 'subscricao' | 'gorjeta' | 'compra' | 'encomenda' | 'moderacao' | 'recurso' | 'nota' | 'tutela' | 'memoria' | 'resumo' | 'nivel' | 'publicou' | 'aniversario' | 'parabens' | 'aceno' | 'dueto' | 'somUsado' | 'chamadaMarcada' | 'confianca' | 'memorial' | 'juntou' | 'contagem' | 'escolhida' | 'sondagem' | 'guardado' | 'apresentou';
@@ -142,7 +144,7 @@ export interface WishRow { id: string; to: string; from: string; year: number; t
 export interface Birthday { person: Person; /** MM-DD, sem ano. */ date: string; days: number; wished: boolean }
 export interface Wall { open: boolean; today: boolean; wishes: { id: string; person: Person; text: string; at: number; canDelete: boolean }[] }
 
-export interface ReportRow { id: string; by: string; target: string; what: 'publicacao' | 'comentario' | 'pessoa' | 'mensagem' | 'historia' | 'grupo' | 'anuncio' | 'artigo'; owner: string; reason: string; note: string; proof: string; at: number; auto?: boolean; weight: number; state: 'aberta' | 'fechada'; decision?: string; mod?: string; closed?: number }
+export interface ReportRow { id: string; by: string; target: string; what: 'publicacao' | 'comentario' | 'pessoa' | 'mensagem' | 'historia' | 'grupo' | 'anuncio' | 'artigo' | 'evento'; owner: string; reason: string; note: string; proof: string; at: number; auto?: boolean; /** Denúncia de quem não tem conta: `by` é «fora». O código guarda-se cifrado; o contacto apaga-se com o tempo. */ outside?: { code: string; name?: string; email?: string }; weight: number; state: 'aberta' | 'fechada'; decision?: string; mod?: string; closed?: number }
 export interface AppealRow { id: string; user: string; report: string; text: string; at: number; state: 'aberto' | 'aceite' | 'recusado'; mod?: string; answer?: string }
 /** Pedido à moderação: pôr uma conta em memória, ou desfazer um engano. */
 export interface MemorialRow { id: string; kind: 'memoria' | 'engano'; who: string; by: string; note: string; at: number; state: 'aberto' | 'aceite' | 'recusado' | 'cancelado'; mod?: string; answer?: string; closed?: number; /** Carta deixada pela pessoa ao contacto de confiança. */ letter?: { to: string; name: string; text: string } }

@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router';
 import { connect } from './api/backend';
 import { queryClient } from './api/queries';
 import { Shell } from './layout/Shell';
@@ -10,7 +10,7 @@ import { loadLang } from './lib/i18n';
 import { shine } from './lib/largo';
 import { applyPrefs, watchPrefs } from './lib/prefs';
 import { restore, startPwa } from './lib/pwa';
-import { appRoutes, entryRoute } from './routes';
+import { appRoutes, entryRoute, openRoutes } from './routes';
 import './theme/global.css';
 
 if (import.meta.env.DEV) void import('virtual:stylex:runtime' as string);
@@ -20,7 +20,7 @@ addEventListener('visibilitychange', shine);
 await Promise.all([loadLang(), connect().then(restore)]);
 
 const router = createBrowserRouter([
-  { ...entryRoute, HydrateFallback: Splash, ErrorBoundary: Crash },
+  ...[entryRoute, ...openRoutes].map((r) => ({ ...r, HydrateFallback: Splash, ErrorBoundary: Crash }) as RouteObject),
   { path: '/', Component: Shell, HydrateFallback: Splash, ErrorBoundary: Crash, children: appRoutes },
 ], { basename: import.meta.env.BASE_URL });
 

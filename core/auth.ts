@@ -1,9 +1,11 @@
 // Entrar, sair e provar quem se é. Corre igual no servidor e na demonstração: muda só quem guarda e quem entrega os códigos.
 import type { Ctx } from './ctx';
+import { openReport, outsideState, REASONS } from './mod';
 import { createUser, eraseUser, handleFree } from './people';
 import { active, allows, blocked, minor, person } from './ctx';
-import { Fault, bool, id, list, none, obj, opt, raw, text, type Check } from './schema';
+import { Fault, bool, id, list, none, obj, one, opt, raw, text, type Check } from './schema';
 import { Table, type Wrote } from './store';
+import { tellTerms, TERMS } from './terms';
 import { DAY, fold, HOUR, MIN } from './text';
 
 export interface CredRow { id: string; email?: string; emailOk?: boolean; phone?: string; phoneOk?: boolean; hash?: string; totp?: string; totpOn?: boolean; step?: number; recovery: string[]; failed: number; locked?: number; ext: string[] }
@@ -72,14 +74,21 @@ async function prove(a: AuthEnv, c: CredRow, s: SessionRow, proof?: string) { if
 
 const op = <I, O>(check: Check<I>, run: (a: AuthEnv, i: I) => Promise<O>) => ({ check, run });
 export const authOps = {
-  state: op(none, async (a) => { const list = []; for (const t of a.tokens) { const s = await sessionOf(a.vault, t, a.x.now), u = s && a.x.db.users.get(s.user); if (s && u) list.push({ ...person({ ...a.x, me: u.id }, u), current: t === a.tokens[0] }); } const s = await sessionOf(a.vault, a.tokens[0], a.x.now); if (s && a.x.now - s.seen > HOUR) a.vault.sessions.patch(s.id, { seen: a.x.now, ip: a.ip }); return { me: s && a.x.db.users.has(s.user) ? s.user : undefined, accounts: list, methods: a.methods }; }),
+  state: op(none, async (a) => { const list = []; for (const t of a.tokens) { const s = await sessionOf(a.vault, t, a.x.now), u = s && a.x.db.users.get(s.user); if (s && u) list.push({ ...person({ ...a.x, me: u.id }, u), current: t === a.tokens[0] }); } const s = await sessionOf(a.vault, a.tokens[0], a.x.now); if (s && a.x.now - s.seen > HOUR) a.vault.sessions.patch(s.id, { seen: a.x.now, ip: a.ip }); if (s) tellTerms(a.x, s.user); return { me: s && a.x.db.users.has(s.user) ? s.user : undefined, accounts: list, methods: a.methods }; }),
+  /** Denunciar sem conta. O código de acompanhamento só aparece aqui: guarda-se apenas a sua impressão. */
+  denounce: op(obj({ link: text(600, 3), reason: one(...REASONS), note: text(2000, 20), name: opt(text(80, 2)), email: opt(text(200, 3)), good: bool }), async (a, i) => {
+    a.hit(`denuncia:${a.ip}`, 6, HOUR); if (!i.good) throw new Fault('Confirma que o que escreveste é verdade, tanto quanto sabes.'); const email = i.email && cleanEmail(i.email), code = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b, k) => `${k && k % 4 === 0 ? '-' : ''}${'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]}`).join('');
+    openReport(a.x, { link: i.link, reason: i.reason, note: i.note, name: i.name, email, origin: a.origin, code: await digest(`denuncia:${code}`) });
+    if (email) a.x.env.write?.(email, 'Recebemos a tua denúncia', `Uma pessoa da equipa vai analisá-la e respondemos-te para este email.\n\nPara veres em que pé está: ${a.origin}/denunciar\nCódigo: ${code}`); return { code };
+  }),
+  denounced: op(obj({ code: text(20, 12) }), async (a, i) => { a.hit(`denunciado:${a.ip}`, 30, 10 * MIN); return outsideState(a.x, await digest(`denuncia:${i.code.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-')}`)); }),
   /** Diz logo se o nome de utilizador está livre e propõe outros parecidos. */
   tryHandle: op(obj({ handle: text(20) }), async (a, i) => { a.hit(`nome:${a.ip}`, 90, 10 * MIN); const free = (h: string) => { try { handleFree(a.x, h); return true; } catch { return false; } }, h = i.handle.toLowerCase(); if (free(h)) return { free: true, ideas: [] as string[] }; const base = h.replace(/[^a-z0-9_.]/g, '').slice(0, 16), year = new Date(a.x.now).getFullYear() % 100; return { free: false, ideas: base.length < 2 ? [] : [`${base}.pt`, `${base}_`, `o.${base}`, `${base}${year}`, `${base}2`, `${base}3`].filter(free).slice(0, 3) }; }),
   register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt((v) => Number(v) % 6), flow: opt(text(60)) }), async (a, i) => {
     a.hit(`registo:${a.ip}`, 8, HOUR); let k = i.contact ? contact(i.contact) : undefined, ext: string[] = [], ok = false;
     if (i.flow) { const r = a.vault.codes.get(`ext:${await digest(i.flow)}`); if (!r?.data || r.until < a.x.now) throw new Fault('O pedido expirou. Volta a entrar com a mesma opção.'); const d = JSON.parse(r.data) as { ext: string; email?: string }; ext = [d.ext]; if (d.email) { k = { email: d.email }; ok = true; } a.vault.codes.del(r.id); } else if (a.methods.server) { if (!k) throw new Fault('Escreve o teu email ou número de telemóvel.'); if (!i.password) throw new Fault('Escolhe uma palavra-passe.'); }
     if (i.password) strong(i.password, i.handle.toLowerCase()); if (k?.email && a.vault.creds.by('email', k.email).length) { const old = a.vault.creds.by('email', k.email)[0]!; if (ok && !old.emailOk) a.vault.creds.patch(old.id, { email: undefined }); else throw new Fault('Já há uma conta com este email. Entra ou recupera a palavra-passe.', 'conflito'); } if (k?.phone && a.vault.creds.by('phone', k.phone).length) throw new Fault('Já há uma conta com este número. Entra ou recupera a palavra-passe.', 'conflito');
-    const first = !a.vault.creds.size, hash = i.password ? await a.hash(i.password) : undefined, u = createUser(a.x, { name: i.name, handle: i.handle, birth: i.birth, ...(i.tone !== undefined && { tone: i.tone }) });
+    const first = !a.vault.creds.size, hash = i.password ? await a.hash(i.password) : undefined, u = createUser(a.x, { name: i.name, handle: i.handle, birth: i.birth, ...(i.tone !== undefined && { tone: i.tone }) }); a.x.db.users.patch(u.id, { terms: { v: TERMS, at: a.x.now } });
     a.vault.creds.put({ id: u.id, recovery: [], failed: 0, ext, ...k, ...(ok && { emailOk: true }), ...(hash && { hash }) }); if (a.admin ? k?.email === a.admin || k?.phone === a.admin : first) a.x.db.users.patch(u.id, { role: 'admin' });
     if (k?.email && !ok && a.methods.email) void issue(a, 'contacto', k.email, '', 'Confirma o teu email para poderes recuperar a conta.', u.id).catch(() => {}); return open(a, u.id);
   }),

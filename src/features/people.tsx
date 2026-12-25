@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import type { Group, Person } from '../../core/types';
 import { rpc } from '../api/backend';
 import { useDo, useGet, useGetIf, useMe } from '../api/queries';
+import { LAW } from '../legal/links';
 import { t } from '../lib/i18n';
 import { dateName, inDays } from './birthdays';
 import { usePrefs, type CardName } from '../lib/prefs';
@@ -28,6 +29,7 @@ const s = stylex.create({
   info: { flexGrow: 1, flexBasis: 180, lineHeight: 1.4 }, name: { fontWeight: 700, fontSize: 15, textDecorationLine: { default: 'none', ':hover': 'underline' } }, sub: { display: 'block', color: c.muted, fontSize: 14 }, actions: { display: 'flex', flexWrap: 'wrap', gap: 8 },
   // Em ecrã estreito os botões descem e alinham com o nome, não com o avatar.
   rowActions: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingLeft: { default: 0, [bp.phone]: 64 } },
+  legal: { display: 'flex', flexWrap: 'wrap', gap: '0 14px', paddingInline: 12, paddingBottom: 20 }, law: { display: 'inline-flex', alignItems: 'center', minHeight: 28, fontSize: 13, color: { default: c.muted, ':hover': c.ink } },
   aside: { display: { default: 'grid', [bp.huge]: 'contents' }, alignContent: 'start' }, card: { breakInside: 'avoid', display: 'grid', gap: 12, marginBottom: 12, marginInline: { default: 0, [bp.medium]: 24, [bp.phone]: 16 }, padding: '16px 18px 18px', borderTopWidth: { default: 0, ':first-child': 0 }, borderRadius: 20, backgroundColor: c.inset }, list: { display: 'grid', gap: 2, marginInline: -8 },
   contact: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 48, paddingInline: 8, borderRadius: 10, fontSize: 15, fontWeight: 600, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
   request: { display: 'flex', gap: 12 }, requestBody: { display: 'grid', gap: 8, flexGrow: 1 }, small: { fontSize: 13, color: c.muted, textWrap: 'pretty' }, foot: { display: 'flex', justifyContent: 'center' },
@@ -125,6 +127,6 @@ const DRAW: Record<CardName, () => ReactNode> = { pedidos: Requests, aniversario
 /** Coluna da direita. Cada pessoa escolhe os cartões e a ordem. */
 export function Aside({ without }: { /** Cartão que a página já mostra. */ without?: CardName | undefined }) {
   const { cards } = usePrefs();
-  return <aside aria-label={t('Contactos e sugestões')} {...stylex.props(s.aside)}>{cards.filter((k) => k !== without).map((k) => { const Draw = DRAW[k]; return Draw && <Draw key={k} />; })}<div {...stylex.props(s.foot)}><Button small variant="text" icon={Pencil} onClick={() => void import('./Customise').then(({ Customise }) => show((close) => <Customise onClose={close} />))}>{t('Personalizar')}</Button></div></aside>;
+  return <aside aria-label={t('Contactos e sugestões')} {...stylex.props(s.aside)}>{cards.filter((k) => k !== without).map((k) => { const Draw = DRAW[k]; return Draw && <Draw key={k} />; })}<div {...stylex.props(s.foot)}><Button small variant="text" icon={Pencil} onClick={() => void import('./Customise').then(({ Customise }) => show((close) => <Customise onClose={close} />))}>{t('Personalizar')}</Button></div><nav aria-label={t('Informação legal')} {...stylex.props(s.legal)}>{LAW().map(([to, name]) => <Go key={to} to={to} style={s.law}>{name}</Go>)}</nav></aside>;
 }
 export const usePerson = (id: string | undefined) => useGetIf(id, 'getProfile', { who: id ?? '' });
