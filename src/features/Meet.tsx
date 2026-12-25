@@ -11,8 +11,7 @@ import { firstName, fullDate, plural } from '../lib/util';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Field, Heading, Icon, IconButton } from '../ui/controls';
 import { CheckRow, Grid, Line, Pad, Row, Stack, Tag, Text } from '../ui/kit';
-import { Lightbox, Photo, Video } from '../ui/media';
-import { show } from '../ui/modal';
+import { openPhotos, Photo, Video } from '../ui/media';
 import { toast } from '../ui/toast';
 import { With } from './people';
 import { degrees, skyIcon, skyName, skyTint } from './Weather';
@@ -45,7 +44,7 @@ export function Album({ e }: { e: Meeting }) {
   const save = useDo('addEventPhotos', { ok: t('Já estão no álbum.') }), drop = useDo('dropEventPhoto'), [busy, setBusy] = useState(false); if (!e.album && !e.photos.length) return null;
   const up = async () => { const files = (await pick('image/*,video/*', true)).slice(0, 10); if (!files.length) return; setBusy(true); try { const media: MediaUse[] = []; for (const f of files) media.push(use(await send(f))); save.mutate({ id: e.id, media }); } catch (k) { toast((k as Error).message); } setBusy(false); };
   return <Card label={t('Álbum')}><Pad><Heading action={e.album && <Button small icon={ImagePlus} disabled={busy || save.isPending} onClick={() => void up()}>{busy ? t('A enviar…') : t('Juntar fotografias')}</Button>}>{t('Álbum')}</Heading><Text kind="muted">{e.photos.length ? t('Só quem foi é que o vê.') : t('Junta as tuas fotografias. Só quem foi é que as vê.')}</Text></Pad>
-    {e.photos.length > 0 && <Pad><Grid min="104px">{e.photos.map((p, i) => <div key={p.media.id} {...stylex.props(s.shot)}><button type="button" aria-label={t('Abrir a fotografia de {name}', { name: p.by.name })} onClick={() => show((close) => <Lightbox media={e.photos.map((k) => k.media)} start={i} onClose={close} />)} {...stylex.props(s.open)}>{p.media.kind === 'video' ? <Video m={p.media} /> : <Photo id={p.media.id} />}</button>{p.canDrop && <IconButton label={t('Apagar do álbum')} icon={Trash2} size={16} style={s.drop} onClick={async () => { if (await ask({ title: t('Apagar do álbum?'), yes: t('Apagar'), danger: true })) drop.mutate({ id: e.id, media: p.media.id }); }} />}</div>)}</Grid></Pad>}
+    {e.photos.length > 0 && <Pad><Grid min="104px">{e.photos.map((p, i) => <div key={p.media.id} {...stylex.props(s.shot)}><button type="button" aria-label={t('Abrir a fotografia de {name}', { name: p.by.name })} onClick={() => openPhotos(e.photos.map((k) => k.media), i)} {...stylex.props(s.open)}>{p.media.kind === 'video' ? <Video m={p.media} /> : <Photo id={p.media.id} />}</button>{p.canDrop && <IconButton label={t('Apagar do álbum')} icon={Trash2} size={16} style={s.drop} onClick={async () => { if (await ask({ title: t('Apagar do álbum?'), yes: t('Apagar'), danger: true })) drop.mutate({ id: e.id, media: p.media.id }); }} />}</div>)}</Grid></Pad>}
   </Card>;
 }
 /** O tempo que se espera à hora do encontro. Não se mostra enquanto a previsão não chegar lá. */

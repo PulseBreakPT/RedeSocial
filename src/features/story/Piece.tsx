@@ -11,6 +11,7 @@ import { Photo } from '../../ui/media';
 import { Rich } from '../../ui/Rich';
 import { Gif } from '../Words';
 import { loadFont, textLook, TUNE } from './looks';
+import { feel } from '../../lib/touch';
 
 export type Shown = Story['stickers'][number];
 /** Só na história a sério é que se responde; ao criar, os toques são para arrastar. */
@@ -37,7 +38,7 @@ function Poll({ k, live }: { k: Shown; live: Live | undefined }) {
   const go = useAnswer(k, live), [sent, setSent] = useState(k.mine), quiz = k.kind === 'quiz', open = !!sent || !!live?.mine, all = Object.values(k.tally ?? {}).reduce((a, b) => a + b, 0) + (sent && !k.mine ? 1 : 0), won = quiz && sent !== undefined && k.right !== undefined && k.options?.[k.right] === sent;
   // Com duas opções, cada lado ocupa a parte que ganhou, sem apertar as palavras do outro.
   const count = (o: string) => (k.tally?.[o] ?? 0) + (sent === o && k.mine !== o ? 1 : 0) - (k.mine === o && sent !== o ? 1 : 0), duo = !quiz && k.options?.length === 2, share = (i: number) => (duo && open && all ? Math.min(66, Math.max(34, (count(k.options![i]!) / all) * 100)) : 50);
-  const give = (o: string) => { const was = sent; setSent(o); go(o, () => setSent(was)); navigator.vibrate?.(8); };
+  const give = (o: string) => { const was = sent; setSent(o); go(o, () => setSent(was)); feel('toque'); };
   return <>{k.text && <strong className={quiz ? 'h-topo' : 'h-titulo'}>{k.text}</strong>}<span className="h-opcoes" data-duas={duo || undefined} style={duo ? { gridTemplateColumns: `${share(0)}fr ${share(1)}fr` } : undefined}>{k.options?.map((o, i) => {
     const n = count(o), pct = all ? `${Math.round((n / all) * 100)}%` : '', told = quiz && open && k.right !== undefined, right = told && i === k.right, wrong = told && sent === o && !right;
     return <button key={i} type="button" className="h-opcao" disabled={!live || live.mine || (quiz && !!sent)} aria-pressed={sent === o} data-certa={right || undefined} data-errada={wrong || undefined} onClick={() => give(o)} style={{ '--parte': (open && pct) || '0%' } as CSSProperties}>{quiz && <span className="h-letra">{right ? <Icon as={Check} size={14} /> : wrong ? <Icon as={X} size={14} /> : 'ABCD'[i]}</span>}<span>{o}</span>{open && pct && <b>{pct}</b>}</button>;
@@ -45,7 +46,7 @@ function Poll({ k, live }: { k: Shown; live: Live | undefined }) {
 }
 function Slide({ k, live }: { k: Shown; live: Live | undefined }) {
   const go = useAnswer(k, live), had = k.mine === undefined ? undefined : Number(k.mine), [v, setV] = useState(had ?? (live?.mine ? k.tally?.media ?? 0 : 0)), [done, setDone] = useState(had !== undefined || !!live?.mine), [drag, setDrag] = useState(false);
-  const give = () => { setDrag(false); live?.onBusy(false); if (done || !live) return; setDone(true); go(String(v), () => setDone(false)); navigator.vibrate?.([8, 40, 12]); };
+  const give = () => { setDrag(false); live?.onBusy(false); if (done || !live) return; setDone(true); go(String(v), () => setDone(false)); feel('certo'); };
   return <>{k.text && <strong className="h-titulo">{k.text}</strong>}<span className="h-regua" data-arrasta={drag || undefined} style={{ '--v': live ? v : 32 } as CSSProperties}><i className="h-cheio" />{done && !!k.tally?.n && !live?.mine && <i className="h-media" style={{ left: `${k.tally.media}%` }} />}<span aria-hidden className="h-bola">{k.emoji ?? '😍'}</span>
     {live && <input type="range" min={0} max={100} aria-label={k.text || t('Escala')} aria-valuetext={`${v}%`} value={v} disabled={done} onChange={(e) => setV(Number(e.target.value))} onPointerDown={() => { setDrag(true); live.onBusy(true); }} onPointerUp={give} onPointerCancel={() => { setDrag(false); live.onBusy(false); }} onKeyUp={(e) => { if (e.key === 'Enter') give(); }} />}</span>
     {done && !!k.tally?.n && <small role="status">{live?.mine ? t('Média de {n}% em {v}', { n: k.tally.media!, v: plural(k.tally.n, 'resposta', 'respostas') }) : t('A média está nos {n}%', { n: k.tally.media! })}</small>}</>;

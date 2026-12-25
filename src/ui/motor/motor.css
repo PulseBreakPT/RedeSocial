@@ -1,0 +1,50 @@
+/* Estilos do motor de movimento. Chegam depois da página. */
+/* Mudar de página: abrir aproxima, voltar afasta, mudar de zona anda para o lado. */
+html[data-rumo='dentro']::view-transition-old(root) { animation-name: m-recua; } html[data-rumo='dentro']::view-transition-new(root) { animation-name: m-chega; }
+html[data-rumo='fora']::view-transition-old(root) { animation-name: m-parte; } html[data-rumo='fora']::view-transition-new(root) { animation-name: m-regressa; }
+html[data-rumo='esquerda'] { --passo: -22px; }
+html[data-rumo='nada']::view-transition-group(*), html[data-rumo='nada']::view-transition-old(*), html[data-rumo='nada']::view-transition-new(*) { animation: none !important; }
+@keyframes m-recua { to { opacity: 0; transform: scale(.98); } } @keyframes m-chega { from { opacity: 0; transform: translateX(28px) scale(.985); } }
+@keyframes m-parte { to { opacity: 0; transform: translateX(28px); } } @keyframes m-regressa { from { opacity: 0; transform: scale(.98); } }
+::view-transition-group(filme), ::view-transition-group(conversa) { animation-duration: 380ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); z-index: 2; }
+::view-transition-old(filme), ::view-transition-new(filme), ::view-transition-old(conversa), ::view-transition-new(conversa) { width: 100%; height: 100%; object-fit: cover; object-position: top; overflow: clip; border-radius: 16px; }
+/* Só uma região: a página inteira não entra na transição. */
+[data-regiao] ::view-transition-old(root) { animation: m-lado-sai 110ms ease-in both; } [data-regiao] ::view-transition-new(root) { animation: m-lado-entra 260ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes m-lado-sai { to { opacity: 0; } } @keyframes m-lado-entra { from { opacity: 0; transform: translateX(calc(var(--lado, 1) * 22px)); } }
+/* Tema: tudo junto numa só imagem, que se abre em círculo. */
+html[data-tinta] * { view-transition-name: none !important; }
+html[data-tinta]::view-transition-old(root) { animation: none; } html[data-tinta]::view-transition-new(root) { animation: none; } html[data-tinta] *, html[data-tinta] *::before, html[data-tinta] *::after { transition: none !important; }
+
+/* Janelas */
+[data-folha]::backdrop { opacity: var(--fundo, 1); animation: m-fundo 260ms ease-out; } @keyframes m-fundo { from { opacity: 0; } }
+/* Entre fechar e sair da página, continua no mesmo sítio. */
+[data-folha][data-abriu]:not([open]) { display: block; position: fixed; inset: 0; z-index: 59; pointer-events: none; }
+[data-solta] > div { height: 100%; }
+@media (max-width: 640px) {
+  [data-folha] > div > header { position: relative; touch-action: none; cursor: grab; }
+  [data-folha] > div > header::before { content: ''; position: absolute; top: 6px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 2px; background: #ffffff59; }
+}
+
+/* Voltar com o dedo */
+.m-borda { position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 22px; touch-action: pan-y; } .m-borda[hidden] { display: none; }
+.m-atras { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: #1f1b1c; color: #fff; display: flex; flex-direction: column; } .m-atras > div { display: flex; flex-direction: column; flex: 1 0 auto; transform: translateX(calc((var(--volta-k, 0) - 1) * 26%)); } .m-atras > p { margin: auto 24px; font-weight: 700; }
+.m-atras::after { content: ''; position: absolute; inset: 0; background: #131112; opacity: calc((1 - var(--volta-k, 0)) * .5); }
+html[data-puxar], [data-puxar] body { overflow-x: clip; } [data-puxar] #conteudo > * { box-shadow: -18px 0 40px #13111273; }
+
+/* A barra sai com o scroll, e a capa encolhe para uma faixa com a cara e o nome. */
+[data-compacta] { display: block !important; position: sticky; z-index: 4; top: calc(var(--barra-alta, 64px) - var(--barra-fora, 0px)); height: 0; pointer-events: none; }
+[data-compacta] > button { display: flex; align-items: center; gap: 10px; width: 100%; height: 50px; padding-inline: clamp(16px, 4.6vw - 4px, 40px); background: #1f1b1c; color: #fff; box-shadow: 0 1px 0 #ffffff1a, 0 12px 24px -16px #131112; font-weight: 700; opacity: var(--k, 0); transform: translateY(calc((1 - var(--k, 0)) * -14px)); pointer-events: auto; } [data-compacta][inert] > button { pointer-events: none; }
+[data-compacta] button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; } [data-compacta] b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { [data-compacta] { --barra-alta: calc(58px + env(safe-area-inset-top)); } }
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+  html:not([data-calmo='1']) #conteudo > header h1 { animation: m-titulo linear both; animation-timeline: view(block 64px 0px); animation-range: exit 0% exit 100%; transform-origin: 0 100%; }
+  html:not([data-calmo='1']) #conteudo > header [data-cobre] { animation: m-capa linear both; animation-timeline: view(block 64px 0px); animation-range: exit 0% exit 100%; transform-origin: 50% 100%; }
+} } @keyframes m-titulo { to { opacity: .2; transform: scale(.86); } } @keyframes m-capa { to { transform: scale(.94); filter: brightness(.6); } }
+
+/* Resposta e estado das mensagens */
+.m-linha { position: absolute; left: 0; top: 0; width: 100%; overflow: visible; pointer-events: none; z-index: 1; max-width: none; } .m-linha path { fill: none; stroke: light-dark(#2450d3, #9db5ff); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; } .m-linha circle { fill: light-dark(#2450d3, #9db5ff); transform-box: fill-box; transform-origin: center; }
+
+/* Aparelho sem folga, ou efeitos leves por escolha */
+html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) :is([data-barra], nav, dialog, [popover]) { backdrop-filter: none !important; }
+@media (prefers-reduced-motion: reduce) { [data-folha]::backdrop { animation: none; } }
+html[data-expande] [data-pagina-conversa] { view-transition-name: conversa; }

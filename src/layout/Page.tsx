@@ -1,16 +1,17 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { BRAND } from '../brand';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
+import { motor } from '../lib/motor';
 import { Go, Icon, PAPERS, reach } from '../ui/controls';
 import { floor } from '../ui/floor';
 import { Photo } from '../ui/media';
-import { useGlide } from '../ui/motion';
+import { still, useGlide } from '../ui/motion';
 import { Rich } from '../ui/Rich';
 
 const PAD = 'clamp(16px, 4.6vw - 4px, 40px)', WIDE = { default: 1260, [bp.huge]: 1560 } as const;
@@ -69,18 +70,19 @@ const on = stylex.create({
 export interface Tab<T extends string> { id: T; label: string; icon?: LucideIcon; count?: number }
 interface PageProps<T extends string> {
   title: string; /** O que se lê no topo, se não for o nome da página: a parte forte e a parte calma. */ say?: [string, string]; /** Caminho até aqui, do mais geral para o mais próximo. */ trail?: [string, string][]; sub?: ReactNode; lead?: ReactNode; /** Capa larga no topo, com `lead` por cima dela. */ cover?: ReactNode; square?: boolean; actions?: ReactNode; above?: ReactNode; children: ReactNode; style?: StyleXStyles;
-  tabs?: Tab<T>[]; tab?: T; onTab?: (id: T) => void;
+  /** Com capa: a cara pequena que fica na faixa quando o nome sai por cima. */ mini?: ReactNode; tabs?: Tab<T>[]; tab?: T; onTab?: (id: T) => void;
   /** No telemóvel o título é mais pequeno, para o que vem em `above` subir. */ lean?: boolean; /** À direita dos separadores. */ tabEnd?: ReactNode;
   /** Em ecrãs pequenos esconde o título, para o conteúdo ocupar tudo (uma conversa aberta). */
   hideHead?: boolean;
 }
 
 /** Sem fotografia, é a frase da pessoa ou da comunidade que faz de imagem. */
-export const Cover = ({ photo, say, tone, ground, children }: { photo?: string | undefined; say?: string | undefined; tone: number; ground: number; children?: ReactNode }) => <div {...(!photo && { 'data-mar': 'capa', style: floor(ground, 1.6) })} {...stylex.props(s.cover, !photo && PAPERS[tone])}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : say ? <p {...stylex.props(s.coverSay, say.length > 90 && s.coverLong)}><Rich text={say} /></p> : children}</div>;
+export const Cover = ({ photo, say, tone, ground, children }: { photo?: string | undefined; say?: string | undefined; tone: number; ground: number; children?: ReactNode }) => <div data-cobre {...(!photo && { 'data-mar': 'capa', style: floor(ground, 1.6) })} {...stylex.props(s.cover, !photo && PAPERS[tone])}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : say ? <p {...stylex.props(s.coverSay, say.length > 90 && s.coverLong)}><Rich text={say} /></p> : children}</div>;
 /** Cada zona do largo tem o seu chão; as outras ficam com o mar largo. */
 const GROUND: Record<string, number> = { explorar: 1, amigos: 2, grupos: 3, eventos: 4, mensagens: 5 };
 /** Página: título e separadores na moldura de grafite, trabalho na folha clara encostada a ela. */
-export function Page<T extends string = string>({ title, say, trail, sub, lead, cover, square, actions, above, children, tabs, tab, onTab, tabEnd, style, lean, hideHead }: PageProps<T>) {
+export function Page<T extends string = string>({ title, say, trail, sub, lead, cover, square, actions, above, children, tabs, tab, onTab, tabEnd, style, lean, hideHead, mini }: PageProps<T>) {
+  const body = useRef<HTMLDivElement>(null), turn = (id: T) => { const el = body.current, i = (k?: T) => tabs?.findIndex((x) => x.id === k) ?? 0; if (motor.swap && el && id !== tab) motor.swap(el, i(id) - i(tab), () => onTab?.(id)); else onTab?.(id); };
   const under = sub && !lead && title.length < 18;
   const at = useLocation().pathname.split('/')[1] ?? '';
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
@@ -103,7 +105,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
               {tabs.map((t) => {
                 const current = t.id === tab;
                 return (
-                  <TabButton key={t.id} current={current} onClick={() => onTab?.(t.id)}>
+                  <TabButton key={t.id} current={current} onClick={() => turn(t.id)}>
                     {t.icon && <Icon as={t.icon} size={18} style={current && on.icon} />}{t.label}
                     {!!t.count && <span {...stylex.props(s.count, current && on.count)}>{t.count}</span>}
                   </TabButton>
@@ -113,7 +115,8 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
           )}
         </div>
       </header>
-      <div {...stylex.props(s.under)}><div {...stylex.props(s.sheet)}><div {...stylex.props(s.inner, style)}>{children}</div></div></div>
+      {cover && <div data-compacta hidden><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}
+      <div {...stylex.props(s.under)}><div {...stylex.props(s.sheet)}><div ref={body} {...stylex.props(s.inner, style)}>{children}</div></div></div>
     </>
   );
 }

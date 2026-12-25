@@ -1,0 +1,6 @@
+.e-msg { overflow: visible; } .e-msg > * { transition: opacity 180ms, stroke-dashoffset 260ms cubic-bezier(.2,.8,.2,1), scale 260ms cubic-bezier(.2,.8,.2,1), rotate 260ms cubic-bezier(.2,.8,.2,1); transform-box: fill-box; transform-origin: center; }
+.e-msg > path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } .e-msg > g { opacity: 0; scale: .5; }
+.e-msg:is([data-e='espera'], [data-e='agendada']) .e-hora, .e-msg[data-e='erro'] .e-mal { opacity: 1; scale: 1; }
+.e-msg:is([data-e='enviada'], [data-e='entregue'], [data-e='lida']) .e-um, .e-msg:is([data-e='entregue'], [data-e='lida']) .e-dois { stroke-dashoffset: 0; opacity: 1; }
+.e-msg[data-fresca] .e-um { animation: e-risca 260ms 90ms cubic-bezier(.2,.8,.2,1) backwards; } .e-msg[data-fresca] .e-dois { animation: e-risca 260ms 240ms cubic-bezier(.2,.8,.2,1) backwards; } .e-msg[data-fresca]:not([data-e='agendada']) .e-hora { animation: e-vira 260ms cubic-bezier(.2,.8,.2,1); }
+@keyframes e-risca { from { stroke-dashoffset: 1; opacity: 0; } } @keyframes e-vira { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .5; rotate: 90deg; } }

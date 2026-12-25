@@ -1,5 +1,6 @@
 // Música e sons feitos aqui, com osciladores. Não há gravações: por isso não há direitos de autor a pagar.
 import { useEffect, useSyncExternalStore } from 'react';
+import { feel } from './touch';
 
 let ctx: AudioContext | undefined, muted = true; const ears = new Set<() => void>();
 const audio = () => { ctx ??= new AudioContext(); if (ctx.state === 'suspended') void ctx.resume(); return ctx; };
@@ -31,4 +32,4 @@ export function useTrack(id: string | undefined, on: boolean) { const off = useM
 const chirp = (list: [number, number][], gain = 0.12) => { try { const a = audio(); let at = a.currentTime + 0.01; for (const [n, len] of list) { note(a, a.destination, 'sine', n, at, len * 1.6, gain, 4000); at += len; } } catch { /* sem som */ } };
 export const sounds = { message: () => chirp([[79, 0.07], [84, 0.1]]), sent: () => chirp([[72, 0.05]], 0.05), notice: () => chirp([[76, 0.1], [81, 0.14]]), leave: () => chirp([[67, 0.1], [60, 0.16]]), join: () => chirp([[60, 0.1], [67, 0.16]]) };
 /** Toque de chamada, até parar. */
-export function ring() { const go = () => chirp([[76, 0.14], [79, 0.14], [84, 0.24]], 0.16); go(); const k = setInterval(go, 1900); navigator.vibrate?.([300, 200, 300]); return () => clearInterval(k); }
+export function ring() { const go = () => chirp([[76, 0.14], [79, 0.14], [84, 0.24]], 0.16); go(); const k = setInterval(go, 1900); feel('chamada'); return () => clearInterval(k); }

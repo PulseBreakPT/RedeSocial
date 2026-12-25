@@ -4,7 +4,7 @@
 .j-fila { --w: 76px; --margem: clamp(16px, 4.6vw - 4px, 40px); display: flex; gap: clamp(4px, .8vw, 12px); margin: -10px calc(var(--margem) * -1); padding: 14px var(--margem); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--margem); }
 /* Na faixa só há caras: a pré-visualização ocupava demasiado ecrã. */
 .j-fila .j-janela { --cara: 33px; } .j-fila :is(.j-aro, .j-mais) { margin-top: 0; }
-.j-janela { --cara: 26px; --visto: #7a7275; position: relative; flex: none; display: grid; justify-items: center; align-content: start; width: var(--w); border-radius: 18px; color: #fff; font-size: calc(var(--w) * .118); text-align: center; scroll-snap-align: start; transition: scale .18s, width .3s cubic-bezier(.2, .8, .2, 1); }
+.j-janela { --cara: 26px; --visto: #7a7275; position: relative; flex: none; display: grid; justify-items: center; align-content: start; width: var(--w); border-radius: 18px; color: #fff; font-size: calc(var(--w) * .118); text-align: center; scroll-snap-align: start; transition: scale .18s, width .3s cubic-bezier(.2,.8,.2,1); }
 .j-janela:active { scale: .97; }
 .j-janela:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 /* O recorte é mesmo um buraco: por trás da cara vê-se a moldura. */
@@ -16,7 +16,7 @@
 .j-dentro:not(:has(> :nth-child(2))) { grid-template-rows: 1fr; }
 .j-dentro[data-foto] { background: linear-gradient(#1311121f, #131112a6); }
 .j-foto, .j-foto > *, .j-foto :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; border-radius: 0; object-fit: cover; }
-.j-frase { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; max-width: 100%; padding: .12em .2em; font-size: 1.12em; overflow-wrap: anywhere; text-wrap: balance; transition: scale .3s cubic-bezier(.2, .8, .2, 1); }
+.j-frase { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; max-width: 100%; padding: .12em .2em; font-size: 1.12em; overflow-wrap: anywhere; text-wrap: balance; transition: scale .3s cubic-bezier(.2,.8,.2,1); }
 .j-frase[data-n='1'] { font-size: 1.5em; } .j-frase[data-n='2'] { font-size: 1.28em; } .j-frase[data-n='4'] { font-size: 1em; }
 .j-frase > span { display: block; }
 .j-frase > span > span { padding: .02em .28em .06em; border-radius: .26em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -34,11 +34,11 @@
 
 /* ---------- cara e nome ---------- */
 .j-aro, .j-mais { position: relative; display: grid; place-items: center; width: calc(var(--cara) * 2); height: calc(var(--cara) * 2); margin-top: calc(var(--cara) * -1); border-radius: 50%; }
-.j-aro::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--aro); -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(closest-side, #0000 calc(100% - 3.5px), #000 calc(100% - 3px)); transition: rotate .7s cubic-bezier(.2, .8, .2, 1); }
+.j-aro::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--aro); -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(closest-side, #0000 calc(100% - 3.5px), #000 calc(100% - 3px)); transition: rotate .7s cubic-bezier(.2,.8,.2,1); }
 @media (hover: hover) { .j-janela:hover .j-aro::before { rotate: 90deg; } }
 .j-nome { display: flex; align-items: baseline; justify-content: center; gap: 5px; width: 100%; min-height: 20px; margin-top: 5px; font-size: 13px; line-height: 1.4; white-space: nowrap; } .j-nome b { min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; } .j-nome small { flex: none; color: #c3babd; font-size: 12px; } .j-nome svg { flex: none; align-self: center; }
 
-.j-mais { background: linear-gradient(#ffffff2e, #fff0 60%) #2a5bea; box-shadow: inset 0 1px 0 #ffffff4d; transition: scale .2s cubic-bezier(.3, 1.6, .5, 1); } @media (hover: hover) { .j-criar:hover .j-mais { scale: 1.08; } }
+.j-mais { background: linear-gradient(#ffffff2e, #fff0 60%) #2a5bea; box-shadow: inset 0 1px 0 #ffffff4d; transition: scale .2s cubic-bezier(.3,1.25,.45,1); } @media (hover: hover) { .j-criar:hover .j-mais { scale: 1.08; } }
 /* Já vista: o aro fica cinzento e o nome recua. */
 .j-fila .j-janela[data-visto] { color: #c3babd; }
 .j-aro[data-ouro] { box-shadow: 0 0 14px -2px #ffc53d8c; }

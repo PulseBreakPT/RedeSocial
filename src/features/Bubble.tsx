@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Ban, Check, CheckCheck, CircleCheck, Circle, Clock, Copy, CornerUpLeft, EyeOff, Flag, Forward, Info, Languages, Lock, MapPin, Mic, Pencil, Phone, PhoneMissed, Pin, SmilePlus, Star, Trash2, TriangleAlert, Video as VideoIcon } from 'lucide-react';
+import { Ban, CircleCheck, Circle, Clock, Copy, CornerUpLeft, EyeOff, Flag, Forward, Info, Languages, Lock, MapPin, Mic, Pencil, Phone, PhoneMissed, Pin, SmilePlus, Star, Trash2, TriangleAlert, Video as VideoIcon } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Chat, MediaUse, Message } from '../../core/types';
 import { fire, useDo } from '../api/queries';
@@ -32,6 +32,7 @@ import { PlanBubble } from './PlannedCalls';
 import { Poll } from './PostCard';
 import { openReport } from './Report';
 import { Gif } from './Words';
+import { MsgState } from './MsgState';
 
 const s = stylex.create({
   hint: { position: 'absolute', left: -44, top: '50%', display: 'grid', placeItems: 'center', width: 34, height: 34, marginTop: -17, borderRadius: '50%', backgroundColor: c.soft, color: c.link, opacity: 'var(--puxo, 0)', scale: 'calc(.5 + var(--puxo, 0) * .5)', pointerEvents: 'none' },
@@ -45,9 +46,9 @@ const s = stylex.create({
   system: { alignSelf: 'center', textAlign: 'center', marginBlock: 8, paddingInline: 12, maxWidth: '80%', color: c.muted, fontSize: 13 }, open: { display: 'flex', alignItems: 'center', gap: 10, padding: 14, fontWeight: 650, color: 'inherit', textAlign: 'left' }, once: { maxWidth: '100%', maxHeight: '70dvh', marginInline: 'auto', borderRadius: 12 }, script: { fontSize: 13, opacity: 0.9, whiteSpace: 'pre-line' }, link: { fontWeight: 700, fontSize: 13, color: 'inherit', textDecorationLine: 'underline' },
   choose: { position: 'absolute', zIndex: 2, inset: 0, borderRadius: 12, backgroundColor: 'transparent', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link }, chosen: { backgroundColor: 'light-dark(#1f55ad1f, #7f9dff2e)' }, tickBox: { order: -1, flexShrink: 0, alignSelf: 'center', color: c.muted, marginInline: 2 }, tickMine: { order: 1, marginRight: 'auto' }, was: { color: 'inherit', textDecorationLine: 'underline' },
 });
-export interface Acts { reply(m: Message, text?: string): void; edit(m: Message, text: string): void; forward(m: Message): void; jump(id: string): void; /** Escolhe ou deixa de escolher, para tratar várias de uma vez. */ pick(id: string): void }
+export interface Acts { reply(m: Message, text?: string): void; edit(m: Message, text: string): void; forward(m: Message): void; /** `by` é a resposta de onde se parte. */ jump(id: string, by?: string): void; /** Escolhe ou deixa de escolher, para tratar várias de uma vez. */ pick(id: string): void }
 interface Props { m: Message; chat: Chat; first: boolean; last: boolean; found: boolean; secret?: Secret | undefined; acts: Acts; compact?: boolean | undefined; /** É a última que a outra parte já leu: mostra-se a cara de quem leu. */ seen?: boolean; /** Só existe enquanto se escolhem mensagens. */ sel?: boolean | undefined }
-const STATUS = { enviada: ['Enviada', Check], entregue: ['Entregue', CheckCheck], lida: ['Lida', CheckCheck], agendada: ['Agendada', Clock] } as const;
+const STATUS = { enviada: ['Enviada'], entregue: ['Entregue'], lida: ['Lida'], agendada: ['Agendada'] } as const;
 
 function Once({ m }: { m: Message }) {
   const voice = m.onceKind === 'audio', open = useDo('openOnce', { done: (media) => show((close) => <Dialog title={voice ? t('Ouvir uma vez') : t('Ver uma vez')} onClose={close}><Stack>{voice ? <Audio m={media} auto /> : <OnceView m={media} />}<Text kind="muted">{voice ? t('Quando fechares, desaparece. Aqui podes repetir as vezes que quiseres.') : t('Quando fechares, desaparece. Quem recebe pode sempre fotografar o ecrã.')}</Text></Stack></Dialog>) }), by = m.openedBy ?? [];
@@ -95,10 +96,10 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
       {!m.mine && (chat.isGroup || !compact) && <span {...stylex.props(s.gutter)}>{last && <Go to={`/perfil/${m.from.handle}`} aria-label={m.from.name}><Avatar who={m.from} size={30} /></Go>}</span>}
       <div {...press} {...stylex.props(s.stack, m.mine && s.mineStack)}>
         {chat.isGroup && !m.mine && first && <span {...stylex.props(s.who)}>{chat.nicks[m.from.id] ?? m.from.name}</span>}
-        <div onDoubleClick={() => { if (!m.deleted && !m.mine) react(chat.quick ?? 'gosto'); }} {...stylex.props(s.bubble, look, bare && s.bare, m.deleted && s.off, found && s.found)}>
+        <div onDoubleClick={() => { if (!m.deleted && !m.mine) react(chat.quick ?? 'gosto'); }} data-bolha data-minha={m.mine ? '' : undefined} {...stylex.props(s.bubble, look, bare && s.bare, m.deleted && s.off, found && s.found)}>
           {m.deleted ? <p {...stylex.props(s.text)}>{t('Mensagem apagada')}</p> : <>
             {m.forwarded && <span {...stylex.props(s.note)}><Icon as={Forward} size={14} />{t('Reencaminhada')}</span>}
-            {m.reply && <button type="button" onClick={() => acts.jump(m.reply!.id)} {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{m.reply.name}</span><span {...stylex.props(s.quoteText)}>{spoken(m.reply.text)}</span></button>}
+            {m.reply && <button type="button" onClick={() => acts.jump(m.reply!.id, m.id)} {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{m.reply.name}</span><span {...stylex.props(s.quoteText)}>{spoken(m.reply.text)}</span></button>}
             {m.note && <span {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{t('Resposta a uma nota')}</span><span {...stylex.props(s.quoteText)}>{m.note}</span></span>}
             {m.story !== undefined && (m.story?.sent ? <button type="button" onClick={() => void import('./Stories').then((x) => x.openStoriesOf(m.from.id))} {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{t('História')}</span><span {...stylex.props(s.quoteText)}>{m.story.text || t('Toca para ver')}</span></button> : <span {...stylex.props(s.quote)}><span {...stylex.props(s.quoteName)}>{t('Resposta a uma história')}</span><span {...stylex.props(s.quoteText)}>{m.story?.text ?? t('Já não está disponível')}</span></span>)}
             {m.kind === 'cifrada' ? <SecretBodyView body={un.body} odd={un.odd} /> : m.once ? <Once m={m} /> : chat.request && !m.mine && m.media.length > 0 ? <><p {...stylex.props(s.open)}><Icon as={EyeOff} />{t('Escondido até aceitares o pedido')}</p>{m.text && m.kind !== 'voz' && <p {...stylex.props(s.text)}>{m.text}</p>}</> : <>
@@ -113,7 +114,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
           </>}
         </div>
         {m.reactions.length > 0 && <div {...stylex.props(s.reacts)}>{m.reactions.map((r) => <button key={r.kind} type="button" aria-pressed={r.mine} aria-label={`${t(REACTION[r.kind][0])}, ${r.n}`} onClick={() => react(r.kind)} {...stylex.props(s.react, r.mine && s.reactOn)}><Icon as={REACTION[r.kind][1]} size={14} filled={r.mine && r.kind === 'gosto'} />{r.n > 1 && r.n}</button>)}</div>}
-        {(last || seen || m.starred || m.pinned || m.edited || !!m.until || !live) && <span {...stylex.props(s.foot)}>{m.starred && <Icon as={Star} size={12} filled style={s.kept} />}{m.pinned && <Icon as={Pin} size={12} />}{m.edited && (m.was ? <button type="button" onClick={() => openInfo(m, t(Status[0]))} {...stylex.props(s.was)}>{t('editada')}</button> : <span>{t('editada')}</span>)}<time>{live ? clock(m.at) : t('Sai {when}', { when: new Date(m.at).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}</time>{!!m.until && live && <span title={t('Desaparece daqui a {time}', { time: left(m.until) })} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><Icon as={Clock} size={12} />{left(m.until)}</span>}{m.mine && !m.deleted && <span role="img" aria-label={told} title={told} {...stylex.props(m.status === 'lida' && s.read)}>{seen ? <Faces who={chat.isGroup ? chat.people.filter((p) => m.readBy.includes(p.name)) : chat.people} size={18} max={5} /> : <Icon as={Status[1]} size={15} />}</span>}</span>}
+        {(last || seen || m.starred || m.pinned || m.edited || !!m.until || !live) && <span {...stylex.props(s.foot)}>{m.starred && <Icon as={Star} size={12} filled style={s.kept} />}{m.pinned && <Icon as={Pin} size={12} />}{m.edited && (m.was ? <button type="button" onClick={() => openInfo(m, t(Status[0]))} {...stylex.props(s.was)}>{t('editada')}</button> : <span>{t('editada')}</span>)}<time>{live ? clock(m.at) : t('Sai {when}', { when: new Date(m.at).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}</time>{!!m.until && live && <span title={t('Desaparece daqui a {time}', { time: left(m.until) })} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><Icon as={Clock} size={12} />{left(m.until)}</span>}{m.mine && !m.deleted && <span role="img" aria-label={told} title={told} {...stylex.props(m.status === 'lida' && s.read)}>{seen ? <Faces who={chat.isGroup ? chat.people.filter((p) => m.readBy.includes(p.name)) : chat.people} size={18} max={5} /> : <MsgState is={m.status} fresh={Date.now() - m.at < 4000} />}</span>}</span>}
       </div>
       <span ref={tray} data-junto {...stylex.props(s.tools)}>{!few && tools}<Menu label={t('Opções da mensagem')} items={menu} quick={few && quick} size={17} /></span>
     </div>

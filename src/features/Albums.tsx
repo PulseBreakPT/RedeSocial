@@ -1,6 +1,6 @@
 // Álbuns a várias mãos: cada um junta as suas fotografias e só mexe nas suas.
 import * as stylex from '@stylexjs/stylex';
-import { ImagePlus, Images, LogOut, Pencil, Plus, Trash2, UsersRound } from 'lucide-react';
+import { Film, ImagePlus, Images, LogOut, Pencil, Plus, Trash2, UsersRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { MediaUse } from '../../core/types';
 import type { Out } from '../api/backend';
@@ -10,12 +10,13 @@ import { firstName, plural } from '../lib/util';
 import { ask } from '../ui/ask';
 import { Button, Card, Empty, Field, Go, Heading, Icon, PAPERS } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { Grid, Line, Menu, Pad, Stack, Text } from '../ui/kit';
+import { Chips, Grid, Line, Menu, Pad, Stack, Text } from '../ui/kit';
 import { Photo } from '../ui/media';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { Faces } from '../ui/Faces';
 import { Failed } from './PostList';
+import { openFilm } from './Filmstrip';
 import { pickPeople } from './pick';
 import { Shots, useUpload } from './shared';
 
@@ -35,12 +36,13 @@ export function Albums({ group, open }: { group?: string; open: (id: string) => 
     <Grid min="150px">{data.map((a, i) => <Go key={a.id} to={`/memorias?ver=albuns&id=${a.id}`}><Stack gap={8}><span {...stylex.props(s.cover, s.blank, PAPERS[i % 6])}>{a.cover[0] ? <Photo id={a.cover[0]} /> : <Icon as={Images} size={26} />}</span><span><Text as="strong" kind="strong">{a.name}</Text><Text as="span" kind="small">{[plural(a.count, 'fotografia', 'fotografias'), a.group?.name ?? ((mates) => (mates.length ? t('com {name}', { name: mates.slice(0, 2).map((p) => firstName(p.name)).join(', ') }) : undefined))([a.owner, ...a.with].filter((p) => p.friendship !== 'eu'))].filter(Boolean).join(' · ')}</Text></span></Stack></Go>)}</Grid></Stack></Pad>}</Card>;
 }
 export function AlbumView({ id, back }: { id: string; back: () => void }) {
-  const { data: a, error } = useGet('getAlbum', { id }), add = useDo('addToAlbum', { ok: t('Já estão no álbum.') }), drop = useDo('dropFromAlbum'), leave = useDo('leaveAlbum', { done: back }), del = useDo('deleteAlbum', { done: back }), [busy, choose] = useUpload(20);
+  const { data: a, error } = useGet('getAlbum', { id }), add = useDo('addToAlbum', { ok: t('Já estão no álbum.') }), drop = useDo('dropFromAlbum'), leave = useDo('leaveAlbum', { done: back }), del = useDo('deleteAlbum', { done: back }), [busy, choose] = useUpload(20), [by, setBy] = useState('todos');
   if (error) return <Failed error={error} retry={back} />; if (!a) return <Card><RowsSkeleton /></Card>;
-  const up = async () => { const media: MediaUse[] = await choose(); if (media.length) add.mutate({ id, media }); }, crew = [a.owner, ...a.with];
+  const up = async () => { const media: MediaUse[] = await choose(); if (media.length) add.mutate({ id, media }); }, crew = [a.owner, ...a.with], hands = [...new Map(a.photos.map((p) => [p.by.id, p.by])).values()], list = a.photos.filter((p) => by === 'todos' || p.by.id === by), still = a.photos.filter((p) => p.media.kind === 'foto');
   return <Card><Pad><Stack gap={16}><Heading action={<Menu label={t('Opções do álbum')} items={[a.canEdit && { label: t('Editar álbum'), icon: Pencil, run: () => openAlbum({ old: a }) }, a.with.some((p) => p.friendship === 'eu') && { label: t('Sair do álbum'), icon: LogOut, run: async () => { if (await ask({ title: t('Sair de {name}?', { name: a.name }), text: t('As tuas fotografias saem contigo.'), yes: t('Sair'), danger: true })) leave.mutate({ id }); } }, a.canEdit && { label: t('Apagar álbum'), icon: Trash2, danger: true, run: async () => { if (await ask({ title: t('Apagar {name}?', { name: a.name }), text: t('Desaparece para toda a gente, com as fotografias de todos.'), yes: t('Apagar'), danger: true })) del.mutate({ id }); } }]} />}>{a.name}</Heading>
     {a.about && <Text>{a.about}</Text>}<Line gap={10} wrap>{a.group ? <Go to={`/grupos/${a.group.id}`}><Text as="span" kind="muted">{a.group.name}</Text></Go> : <><Faces who={crew} size={28} /><Text as="span" kind="muted">{crew.length > 1 ? plural(crew.length, 'pessoa junta fotografias', 'pessoas juntam fotografias') : t('Só tu, por agora')}</Text></>}</Line>
-    {a.canAdd && <div><Button variant="primary" icon={ImagePlus} disabled={busy || add.isPending} onClick={() => void up()}>{busy ? t('A enviar…') : t('Juntar fotografias')}</Button></div>}
-    {a.photos.length ? <Shots list={a.photos} onDrop={(media) => drop.mutate({ id, media })} /> : <Text kind="muted">{t('Ainda está vazio. A primeira fotografia pode ser tua.')}</Text>}
+    {(a.canAdd || still.length > 1) && <Line gap={8} wrap>{a.canAdd && <Button variant="primary" icon={ImagePlus} disabled={busy || add.isPending} onClick={() => void up()}>{busy ? t('A enviar…') : t('Juntar fotografias')}</Button>}{still.length > 1 && <Button icon={Film} onClick={() => openFilm(a.name, still.map((p) => ({ media: p.media, by: p.by.name, at: p.at })))}>{t('Ver em filme')}</Button>}</Line>}
+    {hands.length > 1 && <Chips row label={t('De quem')} value={hands.some((p) => p.id === by) ? by : 'todos'} onChange={setBy} options={[['todos', t('Todos')], ...hands.map((p) => [p.id, p.friendship === 'eu' ? t('Tu') : firstName(p.name)] as [string, string])]} />}
+    {a.photos.length ? <Shots list={list.length ? list : a.photos} onDrop={(media) => drop.mutate({ id, media })} /> : <Text kind="muted">{t('Ainda está vazio. A primeira fotografia pode ser tua.')}</Text>}
   </Stack></Pad></Card>;
 }
