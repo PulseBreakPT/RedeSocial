@@ -1357,4 +1357,5 @@ export default {
   'Completos': 'Full',
   'Leves': 'Light',
   'Ver em filme': 'Watch as a film',
+  'Isto não abriu. Tenta de novo.': 'That didn’t open. Try again.',
 } as Record<string, string>;

@@ -18,11 +18,12 @@ import { useGlide } from '../ui/motion';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { flushOutbox } from '../lib/outbox';
+import { Guard } from '../ui/Guard';
 import { ModalHost } from '../ui/modal';
 import { Avatar, Count, Go, Icon, IconButton, iconLink, Roll } from '../ui/controls';
 import { Menu } from '../ui/Menu';
 import { toast, useToasts } from '../ui/toast';
-import { openComposer, useComposer } from './composer-state';
+import { closeComposer, openComposer, useComposer } from './composer-state';
 import { useLive, useUsage } from './live';
 import { Splash } from './Splash';
 import { Strips } from './Strips';
@@ -288,9 +289,9 @@ function Workspace() {
         <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} />{count.requests > 0 && <span data-pulso {...stylex.props(s.tabDot)} />}</span>{t('Menu')}</button>
       </nav>
       {menu && <Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
-      {dock && <dock.ChatDock ids={chats} />}
-      {editor && composer && <editor.Composer {...composer} />}
-      {calls && <calls.Calls />}{tiny && <tiny.Mini />}
+      {dock && <Guard><dock.ChatDock ids={chats} /></Guard>}
+      {editor && composer && <Guard onFail={closeComposer}><editor.Composer {...composer} /></Guard>}
+      {calls && <Guard><calls.Calls /></Guard>}{tiny && <Guard onFail={() => mini.set(null)}><tiny.Mini /></Guard>}
       {rest && <rest.Wellbeing />}<ModalHost />{asks && <asks.AskHost />}
       <div role="status" aria-live="polite">{toasts && <toasts.Toasts notes={notes} />}</div>
       {pull && <pull.Pull off={fixed} />}

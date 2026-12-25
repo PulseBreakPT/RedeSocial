@@ -10,15 +10,16 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
 })()));
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
-  // Tira os ficheiros de versões antigas, que já ninguém pede.
-  const c = await caches.open(CACHE), list = await fetch(`${BASE}ficheiros.json`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : undefined)).catch(() => undefined);
-  if (list) { const keep = new Set(list.map((f) => BASE + f)); for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p.startsWith(`${BASE}assets/`) && !keep.has(p)) await c.delete(r); } }
+  // Guarda também os ficheiros da versão anterior: quem a tem aberta continua a andar pelas páginas. Só saem os de antes dela.
+  const c = await caches.open(CACHE), OLD = `${BASE}anterior.json`, before = await c.match(OLD).then((r) => r?.json()).catch(() => undefined), list = await fetch(`${BASE}ficheiros.json`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : undefined)).catch(() => undefined);
+  if (list) { await c.put(OLD, new Response(JSON.stringify(list))); if (before) { const keep = new Set([...list, ...before].map((f) => BASE + f)); for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p.startsWith(`${BASE}assets/`) && !keep.has(p)) await c.delete(r); } } }
   await self.clients.claim();
 })()));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(BASE)) return;
   const path = u.pathname.slice(BASE.length); if (path.startsWith('api/') || path.startsWith('media/')) return;
-  if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request).then(async (r) => { if (r.ok) await (await caches.open(CACHE)).put(BASE, r.clone()); return r; }).catch(async () => (await caches.match(BASE, { ignoreVary: true })) ?? Response.error())); return; }
+  // Sempre confirmada com o sítio: uma página guardada pelo navegador pode pedir ficheiros que já não existem.
+  if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(async (r) => { if (r.ok && /html/.test(r.headers.get('content-type') ?? '')) await (await caches.open(CACHE)).put(BASE, r.clone()); return r; }).catch(async () => (await caches.match(BASE, { ignoreVary: true })) ?? Response.error())); return; }
   if (path.startsWith('assets/') || path.startsWith('fonts/')) e.respondWith(caches.match(e.request, { ignoreVary: true }).then((hit) => hit ?? fetch(e.request).then(async (r) => { if (r.ok) await (await caches.open(CACHE)).put(e.request, r.clone()); return r; })));
 });
 self.addEventListener('push', (e) => e.waitUntil((async () => {
