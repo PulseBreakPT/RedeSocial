@@ -33,7 +33,7 @@ function Crop({ img, onDone, onClose }: { img: HTMLImageElement; onDone: (file: 
     g.drawImage(img, w / 2 - side / 2 - at.x / (fit * at.z), h / 2 - side / 2 - at.y / (fit * at.z), side, side, 0, 0, cv.width, cv.width);
     cv.toBlob((blob) => { setBusy(false); if (!blob) return toast(t('Não deu para recortar, desculpa. Tenta outra vez.')); onDone(new File([blob], 'perfil.jpg', { type: 'image/jpeg' })); }, 'image/jpeg', 0.92);
   };
-  return <Dialog title={t('Enquadrar')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button variant="primary" disabled={busy} onClick={save}>{t('Usar esta')}</Button></>}>
+  return <Dialog title={t('Enquadrar')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button variant="yes" disabled={busy} onClick={save}>{t('Usar esta')}</Button></>}>
     <Stack gap={16}>
       <div role="group" tabIndex={0} aria-label={t('Fotografia. As setas movem-na, mais e menos aproximam e afastam.')} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); }} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onWheel={(e) => zoom(at.z * Math.exp(-e.deltaY / 400))} onKeyDown={keys} {...stylex.props(s.stage)}>
         <img src={img.src} alt="" draggable={false} {...stylex.props(s.img)} style={{ width: w * fit, height: h * fit, transform: `translate(calc(-50% + ${at.x}px), calc(-50% + ${at.y}px)) scale(${at.z})` }} /><span aria-hidden {...stylex.props(s.hole)} />

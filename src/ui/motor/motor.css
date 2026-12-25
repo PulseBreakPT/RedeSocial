@@ -97,3 +97,20 @@ html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-abas]::be
 /* Só fazem falta depois da primeira página: a cara e a ficha que viajam de uma página para outra. */
 ::view-transition-group(cara), ::view-transition-group(ficha) { animation-duration: 280ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
 ::view-transition-old(ficha), ::view-transition-new(ficha) { height: 100%; object-fit: cover; object-position: top; overflow: clip; }
+
+/* Transições entre páginas: a folha desliza, a moldura fica quieta. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root) { animation: sai 110ms ease-in both; }
+::view-transition-new(root) { animation: entra 240ms cubic-bezier(.2,.8,.2,1) 50ms both; }
+/* Com nome fixo, o fundo da barra deixava de desfocar o que está por trás. */
+html:active-view-transition [data-abas] { view-transition-name: abas; }
+::view-transition-group(lado), ::view-transition-group(barra), ::view-transition-group(abas) { animation: none; z-index: 1; }
+::view-transition-old(lado), ::view-transition-old(barra), ::view-transition-old(abas) { display: none; }
+::view-transition-new(lado), ::view-transition-new(barra), ::view-transition-new(abas) { animation: none; }
+html { --passo: 22px; }
+html[data-volta] { --passo: -22px; }
+@keyframes sai { to { opacity: 0; transform: translateX(calc(var(--passo) * -.5)); } }
+@keyframes entra { from { opacity: 0; transform: translateX(var(--passo)); } }
+
+/* As ações de uma mensagem só aparecem quando o rato está na linha dela. */
+@media (hover: hover) { :hover > [data-junto] { opacity: 1 !important; } }

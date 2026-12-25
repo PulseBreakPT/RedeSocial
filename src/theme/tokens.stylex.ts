@@ -7,7 +7,8 @@ import * as stylex from '@stylexjs/stylex';
 //   rosa  (like)               um gosto
 //   verde (live)               está online
 //   âmbar (saved)              guardado
-//   tijolo (danger)            erro ou ação que apaga
+//   verde (yes)                dizer que sim: aceitar, confirmar, guardar, juntar-me
+//   vermelho (no, danger)      erro, ou dizer que não: recusar, apagar, tirar, terminar
 // Se um elemento não diz nenhuma destas coisas, fica neutro.
 // Cada token traz os dois temas e quem decide é o color-scheme da página (prefs.ts). Não usar aqui
 // prefers-color-scheme: dentro de um createTheme o StyleX repõe estes valores de origem, e a moldura
@@ -49,8 +50,13 @@ export const c = stylex.defineVars({
   like: 'light-dark(#d42a55, #ff7393)',
   live: 'light-dark(#127a44, #43cf89)',
   saved: 'light-dark(#a86400, #f2b93b)',
-  danger: 'light-dark(#ad2f1c, #ffb09f)',
+  danger: 'light-dark(#bc001d, #ffb09f)',
   float: '0 2px 6px light-dark(#1f1b1c12, transparent), 0 16px 40px -12px light-dark(#1f1b1c33, #0009)',
+});
+
+// Os botões que dizem sim e não. A mesma luz, saturação e contraste do azul (`solid`), só com outro tom; no verde é o máximo que o ecrã mostra.
+export const say = stylex.defineConsts({
+  yes: 'light-dark(#017936, #00843b)', yesHover: 'light-dark(#01642b, #017232)', no: 'light-dark(#d30022, #db2630)', noHover: 'light-dark(#af011b, #c41525)', noSoft: 'light-dark(#feeae7, #452422)',
 });
 
 export const font = stylex.defineConsts({

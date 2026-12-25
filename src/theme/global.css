@@ -31,8 +31,6 @@
 .flut input, .flut select, .flut textarea { min-height: 56px; padding-block: 23px 7px; }
 .flut textarea { min-height: 104px; }
 .flut :not(:focus)::placeholder { color: transparent; }
-/* As ações de uma mensagem só aparecem quando o rato está na linha dela. */
-@media (hover: hover) { :hover > [data-junto] { opacity: 1 !important; } }
 
 /* Assinatura: o chão de calçada, pintado com a cor do texto ou com a luz da hora. --chao e --onda vêm de ui/floor.ts; --luz diz onde bate a luz. */
 @layer reset { [data-mar] { position: relative; isolation: isolate; } }
@@ -54,20 +52,7 @@ html { --m: light-dark(#e6e7ec, #1b1819); } html[data-misto] { --m: #1b1819; }
 html, [data-moldura], [data-dia], [role='menu'] { --pick: light-dark(#1f1b1c, #fff); --on-pick: light-dark(#fff, #1f1b1c); }
 @media (max-width: 360px) { [data-dividir] { gap: 8px; } [data-dividir] > :is(a, button):not([aria-label]) { padding-inline: 8px; } }
 
-/* Transições entre páginas: a folha desliza, a moldura fica quieta. */
 html { overscroll-behavior-y: contain; }
-::view-transition { pointer-events: none; }
-::view-transition-old(root) { animation: sai 110ms ease-in both; }
-::view-transition-new(root) { animation: entra 240ms cubic-bezier(.2,.8,.2,1) 50ms both; }
-/* Com nome fixo, o fundo da barra deixava de desfocar o que está por trás. */
-html:active-view-transition [data-abas] { view-transition-name: abas; }
-::view-transition-group(lado), ::view-transition-group(barra), ::view-transition-group(abas) { animation: none; z-index: 1; }
-::view-transition-old(lado), ::view-transition-old(barra), ::view-transition-old(abas) { display: none; }
-::view-transition-new(lado), ::view-transition-new(barra), ::view-transition-new(abas) { animation: none; }
-html { --passo: 22px; }
-html[data-volta] { --passo: -22px; }
-@keyframes sai { to { opacity: 0; transform: translateX(calc(var(--passo) * -.5)); } }
-@keyframes entra { from { opacity: 0; transform: translateX(var(--passo)); } }
 html[data-calmo='1']::view-transition-old(root), html[data-calmo='1']::view-transition-new(root) { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 
 html[data-folga='1'] main p { line-height: 1.8; }
