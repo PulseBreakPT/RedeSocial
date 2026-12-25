@@ -22,7 +22,6 @@ describe('línguas', () => {
     const list = moulds(LANGS[0]!.shapes), en = (s: string) => { for (const [re, out] of list) { const g = re.exec(s)?.groups; if (g) return out.replace(/\{(\w+)\}/g, (_, k: string) => g[k]!); } return s; };
     expect(en('Tens mais 15 minutos.')).toBe('You have 15 more minutes.');
     expect(en('ligou as mensagens temporárias (24 h)')).toBe('turned disappearing messages on (24 h)');
-    expect(en('nível 2 em Os do Bairro')).toBe('level 2 in Os do Bairro');
     expect(en('@rita já está em uso. Escolhe outro.')).toBe('@rita is already in use. Choose another.');
     expect(en('1 aviso e 3 mensagens por ver.')).toBe('1 notice and 3 messages to see.');
     expect(en('Bons dias')).toBe('Bons dias');

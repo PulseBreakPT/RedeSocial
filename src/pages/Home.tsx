@@ -6,6 +6,8 @@ import { fire, useGet, useMe } from '../api/queries';
 import { ComposerInvite } from '../features/Composer';
 import { Aside, With } from '../features/people';
 import { Columns, Feed } from '../features/PostList';
+import { Return } from '../features/Return';
+import { Start } from '../features/Start';
 import { Stories } from '../features/story/Rail';
 import { Today } from '../features/Today';
 import { Town } from '../features/Town';
@@ -31,7 +33,7 @@ export default function Home() {
       lean tabEnd={<Menu label={t('Opções do feed')} icon={SlidersHorizontal} items={() => [{ label: t('Abrir sempre em Para ti'), note: t('Por partes, a tua gente primeiro'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem algoritmo'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Afinar o meu feed'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} />}
       actions={<Button variant="primary" icon={Plus} style={hideOnPhone} onClick={() => openComposer()}>{t('Publicar')}</Button>} above={<Stories />}
       tabs={scopes} tab={scope} onTab={pick}>
-      <Columns side={<Aside />}><ComposerInvite />{scope === 'paraTi' && <Today />}{scope === 'perto' ? <Town /> : <Feed key={scope} scope={scope} go={(k) => { pick(k); scrollTo({ top: 0 }); }} />}</Columns>
+      <Columns side={<Aside />}><ComposerInvite />{scope === 'paraTi' && <><Start /><Today /><Return /></>}{scope === 'perto' ? <Town /> : <Feed key={scope} scope={scope} go={(k) => { pick(k); scrollTo({ top: 0 }); }} />}</Columns>
     </Page>
   );
 }

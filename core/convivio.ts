@@ -2,8 +2,8 @@
 import { askOf } from './ask';
 import { active, ban, blocked, changed, edgeId, friends, limit, minor, need, notify, person, read, user, write } from './ctx';
 import { endOf, eventView, seesEvent, tripOf, tripsTo } from './events';
-import { mutuals } from './people';
-import { listed } from './posts';
+import { likesOf, mutuals } from './people';
+import { listed, topicsOf } from './posts';
 import { id, none, obj, one, opt, text } from './schema';
 import { DAY, fold, HOUR, MIN } from './text';
 
@@ -15,12 +15,13 @@ const WAVE = { abraco: 'Manda-te um abraço.', saudades: 'Tem saudades tuas.', c
 
 export const convivio = {
   getDaily: read('posts', none, (x) => {
-    const ask = askOf(x.now), posts = x.db.posts.all().filter((p) => p.daily?.day === ask.day && listed(x, p)), who = [...new Set(posts.map((p) => p.author))].filter((u) => u !== x.me).sort((a, b) => Number(friends(x, x.me, b)) - Number(friends(x, x.me, a)));
-    // Dias seguidos a responder, sem contar com hoje enquanto não se respondeu.
-    const days = new Set(x.db.posts.by('author', x.me).filter((p) => p.daily && p.author === x.me && p.status === 'publicado').map((p) => p.daily!.day)), mine = days.has(ask.day); let row = 0; for (let k = mine ? 0 : 1; days.has(askOf(x.now - k * DAY).day); k++) row++;
+    const ask = askOf(x.now), posts = x.db.posts.all().filter((p) => p.daily?.day === ask.day && listed(x, p)), likes = likesOf(x), mine = x.db.posts.by('author', x.me).some((p) => p.author === x.me && p.status === 'publicado' && p.daily?.day === ask.day);
+    // Primeiro os amigos; depois, quem costuma falar em público do mesmo que eu: é com essas pessoas que a conversa pega.
+    const common = new Map<string, string | undefined>(); for (const u of new Set(posts.map((p) => p.author))) if (u !== x.me) common.set(u, likes.size ? x.db.posts.by('author', u).filter((p) => p.author === u && p.audience === 'publico' && !p.group && p.at > x.now - 90 * DAY && listed(x, p)).flatMap((p) => topicsOf(p.text)).find((k) => likes.has(k)) : undefined);
+    const who = [...common.keys()].sort((a, b) => Number(friends(x, x.me, b)) - Number(friends(x, x.me, a)) || Number(!!common.get(b)) - Number(!!common.get(a)));
     // Uma resposta por pessoa, os amigos primeiro, para se ler logo no cartão.
-    const said = who.flatMap((u) => { const p = posts.filter((k) => k.author === u && k.text).sort((a, b) => b.at - a.at)[0]; return p ? [{ id: p.id, person: person(x, u), text: p.text.slice(0, 160) }] : []; }).slice(0, 2);
-    return { ...ask, count: who.length, people: who.slice(0, 3).map((u) => person(x, u)), said, mine, row, past: Array.from({ length: 6 }, (_, k) => askOf(x.now - (k + 1) * DAY).text) };
+    const said = who.flatMap((u) => { const p = posts.filter((k) => k.author === u && k.text).sort((a, b) => b.at - a.at)[0]; return p ? [{ id: p.id, person: person(x, u), text: p.text.slice(0, 160), ...(!friends(x, x.me, u) && common.get(u) && { common: common.get(u) }) }] : []; }).slice(0, 2);
+    return { ...ask, count: who.length, people: who.slice(0, 3).map((u) => person(x, u)), said, mine, past: Array.from({ length: 6 }, (_, k) => askOf(x.now - (k + 1) * DAY).text) };
   }),
   /** Pessoas e encontros de uma terra. Só usa a localidade que cada um escreveu no perfil. */
   getNear: read('people', obj({ city: opt(text(60)) }), (x, i) => {

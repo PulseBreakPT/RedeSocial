@@ -69,8 +69,8 @@ describe('publicações', () => {
     expect(await mine()).toBe(0); expect((await w.as('rui', 'getPost', { id })).tagAsked).toBe(true); await w.as('rui', 'answerTag', { id, on: true }); expect(await mine()).toBe(1);
     await w.as('ana', 'editPost', { id, tagged: ['rui', 'eva'] }); expect(w.told('eva')).toContain('marcado'); expect((await w.as('ana', 'getPost', { id })).tagged!.map((p) => p.id)).toEqual(['rui', 'eva']);
   });
-  it('conta os dias seguidos a responder e guarda as perguntas da semana', async () => {
-    const w = world(); await w.post('ana', 'A minha', { daily: true }); w.pass(D); await w.post('ana', 'Outra', { daily: true }); w.pass(D); const d = await w.as('ana', 'getDaily', undefined); expect(d).toMatchObject({ mine: false, row: 2 }); expect(d.past).toHaveLength(6); expect((await w.as('rui', 'getPosts', { show: 'pergunta', back: 1 })).items.map((p) => p.text)).toEqual(['Outra']);
+  it('guarda as perguntas da semana e não conta dias seguidos', async () => {
+    const w = world(); await w.post('ana', 'A minha', { daily: true }); w.pass(D); await w.post('ana', 'Outra', { daily: true }); w.pass(D); const d = await w.as('ana', 'getDaily', undefined); expect(d).toMatchObject({ mine: false }); expect(d).not.toHaveProperty('row'); expect(d.past).toHaveLength(6); expect((await w.as('rui', 'getPosts', { show: 'pergunta', back: 1 })).items.map((p) => p.text)).toEqual(['Outra']);
   });
   it('mostra quem republicou e o que se disse por cima', async () => {
     const w = world(), id = await w.post('ana', 'Olá'); await w.as('rui', 'repost', { id, on: true }); await w.post('eva', 'Subscrevo', { quote: id }); const r = await w.as('gil', 'getReposts', { id }); expect(r.people.map((p) => p.id)).toEqual(['rui']); expect(r.quotes.map((p) => p.text)).toEqual(['Subscrevo']);

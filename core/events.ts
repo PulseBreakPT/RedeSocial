@@ -2,7 +2,6 @@
 import { chatIds, sit, system } from './chats';
 import { active, age, allows, as, ban, blocked, canSeeGroup, changed, friendIds, friends, limit, memberOf, need, notify, own, person, rank, read, write, type Ctx } from './ctx';
 import { memberIds } from './groups';
-import { addPoints } from './points';
 import { bool, Fault, id, int, list, obj, one, opt, text, url } from './schema';
 import { mediaIn } from './stories';
 import { clip, DAY, day, fold, HOUR, newId } from './text';
@@ -67,7 +66,7 @@ export const events = {
     if (i.state === 'vou' && had === 'vou') return { state: had };
     const full = i.state === 'vou' && !!e.seats && x.db.rsvps.by('event', e.id).filter((r) => r.state === 'vou').length >= e.seats, state = full ? 'espera' as const : i.state;
     x.db.rsvps.put({ id: `${e.id}:${x.me}`, event: e.id, user: x.me, state, at: had === state ? need(x.db.rsvps.get(`${e.id}:${x.me}`)).at : x.now });
-    if (state === 'nao') letGo(x, e, x.me); if (had === 'vou') fillSeats(x, e); if (e.group && state === 'vou') addPoints(x, e.group, x.me, 1); if (state === 'vou') notify(x, e.host, 'alinhou', { href: href(e), key: e.id, name: e.name });
+    if (state === 'nao') letGo(x, e, x.me); if (had === 'vou') fillSeats(x, e); if (state === 'vou') notify(x, e.host, 'alinhou', { href: href(e), key: e.id, name: e.name });
     say(x, e, 'posts'); return { state };
   }),
   inviteToEvent: write('events', obj({ id, who: list(id, 100, 1) }), (x, i) => {

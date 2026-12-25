@@ -1,0 +1,27 @@
+/* O tempo, com a cor que tem lá fora. Só chega com o painel; o texto fica sempre na cor de leitura. */
+.t-ceu { background-image: radial-gradient(46% 90% at 88% 40%, var(--luz), transparent 72%), linear-gradient(155deg, var(--alto), var(--baixo)); box-shadow: none; }
+.t-ceu > svg { color: var(--astro); }
+.t-ceu span { color: rgb(255 255 255 / .92); }
+.t-ceu[data-ceu='limpo'], .t-ceu[data-ceu='poucas'] { --alto: #174f97; --baixo: #2a6fb4; --luz: rgb(255 199 84 / .42); --astro: #ffd166; }
+.t-ceu[data-ceu='poucas'] { --baixo: #3a6a9c; --luz: rgb(255 214 130 / .28); }
+.t-ceu[data-ceu='nublado'] { --alto: #3c4d63; --baixo: #56697f; --luz: rgb(226 236 247 / .2); --astro: #dbe6f2; }
+.t-ceu[data-ceu='nevoeiro'] { --alto: #47545d; --baixo: #5d6a72; --luz: rgb(240 244 246 / .24); --astro: #e3e9ed; }
+.t-ceu[data-ceu='chuviscos'] { --alto: #23506f; --baixo: #35687f; --luz: rgb(143 208 240 / .24); --astro: #a8dcf7; }
+.t-ceu[data-ceu='chuva'] { --alto: #1b3a6b; --baixo: #2b5a8a; --luz: rgb(118 168 255 / .28); --astro: #a5c8ff; }
+.t-ceu[data-ceu='neve'] { --alto: #2c6076; --baixo: #3f7386; --luz: rgb(230 250 255 / .34); --astro: #e2f8ff; }
+.t-ceu[data-ceu='trovoada'] { --alto: #33264f; --baixo: #533f7c; --luz: rgb(255 209 102 / .26); --astro: #ffd166; }
+.t-ceu[data-noite] { --alto: #131a3c; --baixo: #2c3570; --luz: rgb(185 198 255 / .24); --astro: #d5dcff; }
+.t-ceu[data-noite][data-ceu='nublado'], .t-ceu[data-noite][data-ceu='nevoeiro'] { --alto: #1f2735; --baixo: #39465a; }
+.t-ceu[data-noite][data-ceu='chuva'], .t-ceu[data-noite][data-ceu='chuviscos'] { --alto: #10213f; --baixo: #234468; }
+.t-ceu[data-noite][data-ceu='trovoada'] { --alto: #1f1636; --baixo: #42316a; --astro: #ffd166; }
+
+.t-dica { padding: 14px 18px; border-radius: 14px; background: color-mix(in srgb, var(--tom) 14%, transparent); }
+/* Cada símbolo a duas cores: a nuvem é nuvem, e o que traz com ela tem a sua. */
+.t-icone { color: var(--tom); }
+.t-icone[data-ceu='poucas']:not([data-noite]) path:last-child, .t-icone:is([data-ceu='chuviscos'], [data-ceu='chuva'], [data-ceu='neve'], [data-ceu='trovoada']) path:first-child { stroke: light-dark(#5f7896, #a9bdd6); }
+.t-icone[data-ceu='trovoada'] path:last-child { stroke: light-dark(#b87800, #ffd166); }
+.t-calor { width: 24px; height: 4px; border-radius: 2px; background: var(--tom); }
+.t-faixa { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 2.4em; align-items: center; gap: 8px; max-width: 250px; margin-top: 4px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.t-faixa > :last-child { text-align: right; }
+.t-faixa i { position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, currentColor 16%, transparent); }
+.t-faixa i::after { content: ''; position: absolute; inset-block: 0; left: var(--de); right: var(--ate); border-radius: inherit; background: linear-gradient(90deg, var(--frio), var(--quente)); }

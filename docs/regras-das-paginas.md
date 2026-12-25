@@ -10,7 +10,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 2. Diz quem dos teus amigos está cá agora.
 3. O cartão de hoje junta anos, chamadas marcadas, festas e encontros de hoje e de amanhã.
 4. A saudação muda com a hora do dia.
-5. Avisa quando estás em dia com a tua gente.
+5. Ajuda quem chega, um passo de cada vez, e junta o que se perdeu e as conversas a meio. (novo)
 
 **Lógica**
 1. Publicações novas esperam num botão: a página não salta enquanto lês.
@@ -189,7 +189,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 1. O topo diz quem faz anos a seguir e quando. (novo)
 2. Hoje vem primeiro e à parte.
 3. O resto agrupa-se por mês.
-4. Junta o mural com o que te escreveram.
+4. Lembra também as amizades que fazem anos. (novo)
 5. O botão muda conforme já mostras o teu dia ou não.
 
 **Lógica**
@@ -218,21 +218,21 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 **Inteligência**
 1. Sem nada neste dia, procura nos dias à volta.
 2. Junta publicações, encontros e amizades do mesmo dia.
-3. Oferece repetir um encontro com as mesmas pessoas.
-4. Oferece lembrar aos amigos com a publicação já citada.
-5. Sem memórias, convida a criar a primeira. (novo)
+3. Oferece repetir um encontro com as mesmas pessoas, ou lembrar aos amigos.
+4. Os álbuns juntam as fotografias de várias pessoas. (novo)
+5. A cápsula que acabou de abrir vem primeiro. (novo)
 
 **Lógica**
 1. O ano corrente não conta como memória.
 2. Os anos mais recentes vêm primeiro.
 3. Um encontro cancelado não aparece.
-4. Só entram encontros a que disseste que ias.
-5. O texto do topo diz se é mesmo de hoje ou destes dias.
+4. Uma cápsula fechada não mostra o que tem, nem a quem a fez. (novo)
+5. Quem sai de um álbum leva as suas fotografias. (novo)
 
 ## Pergunta do dia · `/pergunta`
 **Inteligência**
 1. A mesma pergunta chega a toda a gente no mesmo dia.
-2. Conta quantas pessoas responderam hoje.
+2. Diz com quem partilhas um interesse, entre quem respondeu. (novo)
 3. Depois de responderes, o botão deixa de insistir. (novo)
 4. Guarda as perguntas dos seis dias anteriores.
 5. Os dias antigos aparecem pelo nome do dia.
@@ -264,14 +264,14 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 1. Sem comunidades tuas, abre em «Descobrir».
 2. Os convites por responder vêm primeiro. (novo)
 3. Depois vêm as que têm novidades.
-4. Em «Descobrir», primeiro onde há mais amigos teus.
+4. Em «Descobrir», primeiro onde há amigos, interesses ou a tua terra. (novo)
 5. Se não existir, oferece criá-la já com esse nome. (novo)
 
 **Lógica**
 1. O separador fica no endereço. (novo)
 2. Sem resultado aqui, diz quantos há no outro separador. (novo)
 3. Procura no nome, na descrição e no tema.
-4. Uma comunidade privada ou secreta aprova sempre quem entra.
+4. Um círculo é sempre secreto e só quem o criou convida. (novo)
 5. O vazio de cada separador diz a verdade desse separador. (novo)
 
 ## Comunidade · `/grupos/:id`
@@ -430,7 +430,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 2. Assinala o que espera há mais de um dia. (novo)
 3. Conta o que falta em cada separador. (novo)
 4. Mostra se já houve decisões anteriores.
-5. Mede a qualidade do Início com o que as pessoas fizeram mesmo. (novo)
+5. Mede a qualidade do Início e se quem chega encontra pessoas, só com somas. (novo)
 
 **Lógica**
 1. Só a equipa entra, e só para ela se pedem os dados. (novo)

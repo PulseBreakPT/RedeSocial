@@ -1,4 +1,5 @@
-import { active, age, allows, as, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, streak, subscribed, unlink, user, write, type Ctx } from './ctx';
+import { active, age, allows, as, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, subscribed, unlink, user, write, type Ctx } from './ctx';
+import { quitAlbum, quitCapsule } from './juntos';
 import { balance } from './money';
 import { showsBirthday } from './birthdays';
 import { forgetGuest, tripOf } from './events';
@@ -55,19 +56,20 @@ export function meView(x: Ctx): T.Me {
   const u = need(x.db.users.get(x.me)), g = guardOf(x, u.id), young = minor(x, u), why = paused(x, u);
   return {
     ...person(x, u), settings: u.settings, role: u.role, birth: u.birth, age: age(u.birth, x.now), minor: young, ...(young && { guard: !g ? 'falta' as const : g.state, ...(g?.ask && { asked: true }) }), limit: g?.state === 'ativa' ? g.limit : u.settings.limite, usedToday: usedToday(x, u.id), ...(why && { blockedNow: why }),
-    noAds: (u.noAds ?? 0) > x.now, balance: balance(x, u.id), streak: streak(x, u.id), links: u.links, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), ...(u.place && { place: u.place }), tags: u.tags ?? [], hooks: u.hooks ?? [], ordered: !!u.order, ...(u.memorial && contest(x, u.id)),
+    noAds: (u.noAds ?? 0) > x.now, balance: balance(x, u.id), links: u.links, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), ...(u.place && { place: u.place }), tags: u.tags ?? [], hooks: u.hooks ?? [], ordered: !!u.order, ...(u.memorial && contest(x, u.id)),
   };
 }
 
 const badges = (x: Ctx, u: T.UserRow): T.Profile['badges'] => {
-  const s = streak(x, u.id), out: T.Profile['badges'] = [], posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado'), first = x.db.users.all().sort((a, b) => a.at - b.at).slice(0, 100);
+  const out: T.Profile['badges'] = [], posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado'), first = x.db.users.all().sort((a, b) => a.at - b.at).slice(0, 100);
   if (first.some((f) => f.id === u.id) && !u.demo) out.push({ id: 'fundador', name: 'Fundador', why: 'Esteve entre as primeiras 100 pessoas' });
-  if (s >= 7) out.push({ id: 'ritmo', name: `${s} dias seguidos`, why: 'Veio todos os dias' });
   if (posts.some((p) => x.db.reactions.count('target', p.id) >= 100)) out.push({ id: 'cem', name: 'Cem gostos', why: 'Uma publicação passou os 100 gostos' });
   if (x.db.members.by('user', `membro:${u.id}`).some((m) => m.role !== 'membro')) out.push({ id: 'cuida', name: 'Cuida de um grupo', why: 'Administra ou modera um grupo' });
   return out;
 };
 
+/** Do que gosto: o que escolhi, as etiquetas que sigo e os assuntos a que costumo reagir. */
+export function likesOf(x: Ctx) { const me = need(x.db.users.get(x.me)), s = x.db.signals.get(x.me); return new Set([...me.tags ?? [], ...Object.keys(me.settings.temas).filter((k) => me.settings.temas[k]! > 0), ...Object.keys(s?.topics ?? {}).filter((k) => s!.topics[k]! > 2 && !(me.settings.temas[k]! < 0))]); }
 export const mutuals = (x: Ctx, who: string) => { const mine = new Set(friendIds(x, x.me)); return friendIds(x, who).filter((f) => mine.has(f)); };
 
 /** Ver o meu perfil pelos olhos de outra pessoa: um amigo em concreto, ou quem ainda não me conhece. */
@@ -92,7 +94,7 @@ const toggles = { silencia: 'silencia', restringe: 'restringe', proximo: 'proxim
 
 /** O que se pode levar, por partes. */
 export const PARTS = ['perfil', 'publicacoes', 'conversas', 'pessoas', 'atividade'] as const;
-const HOLDS: Record<(typeof PARTS)[number], string[]> = { perfil: ['conta', 'definicoes', 'interesses', 'etiquetas', 'ficheiros'], publicacoes: ['publicacoes', 'historias', 'comentarios'], conversas: ['mensagens', 'ligacoesDeChamada'], pessoas: ['amigos', 'segue', 'seguidores', 'listas', 'grupos', 'eventos', 'parabensRecebidos', 'parabensDados'], atividade: ['reacoes', 'guardados', 'colecoes', 'vistos', 'tempo', 'movimentos', 'encomendas'] };
+const HOLDS: Record<(typeof PARTS)[number], string[]> = { perfil: ['conta', 'definicoes', 'interesses', 'etiquetas', 'ficheiros'], publicacoes: ['publicacoes', 'historias', 'comentarios', 'albuns', 'capsulas'], conversas: ['mensagens', 'ligacoesDeChamada'], pessoas: ['amigos', 'segue', 'seguidores', 'listas', 'grupos', 'eventos', 'parabensRecebidos', 'parabensDados'], atividade: ['reacoes', 'guardados', 'colecoes', 'vistos', 'tempo', 'movimentos', 'encomendas'] };
 /** Silenciar e restringir por uns dias: passado o prazo, volta tudo ao normal sozinho. */
 const swept = new WeakMap<object, number>();
 export function endPauses(x: Ctx) { if ((swept.get(x.db) ?? 0) > x.now - 10 * 6e4) return; swept.set(x.db, x.now); for (const e of x.db.edges.all()) if (e.until && e.until <= x.now) { x.db.edges.del(e.id); changed(x, [e.from], 'people', 'posts', 'reels'); } }
@@ -117,7 +119,7 @@ export const people = {
     for (const m of x.db.members.by('user', `membro:${x.me}`)) for (const o of x.db.members.by('group', `membro:${m.group}`).slice(0, 200)) add(o.user, 1, 'grupos', m.group);
     for (const u of x.db.users.all().slice(0, 3000)) if (u.id !== x.me) { if (me.city && u.city && fold(me.city) === fold(u.city)) add(u.id, 1, 'cidade'); if (me.work && u.work && fold(me.work) === fold(u.work)) add(u.id, 1, 'trabalho'); if (!score.has(u.id)) add(u.id, 0.1, 'novo'); }
     // Interesses: os meus, contra o que cada um publica à vista de toda a gente. Nada se tira do que é só para amigos.
-    const s = x.db.signals.get(x.me), likes = new Set([...me.tags ?? [], ...Object.keys(me.settings.temas).filter((k) => me.settings.temas[k]! > 0), ...Object.keys(s?.topics ?? {}).filter((k) => s!.topics[k]! > 2 && !(me.settings.temas[k]! < 0))]), met = new Map<string, Set<string>>();
+    const likes = likesOf(x), met = new Map<string, Set<string>>();
     if (likes.size) for (const p of x.db.posts.all()) if (p.author !== x.me && p.status === 'publicado' && p.audience === 'publico' && !p.group && p.at > x.now - 90 * DAY && seesPost(x, p)) for (const k of topicsOf(p.text)) if (likes.has(k)) met.set(p.author, (met.get(p.author) ?? new Set()).add(k));
     for (const [u, l] of met) add(u, Math.min(2.5, 0.8 + l.size * 0.6), 'interesses');
     return [...score].map(([u, s]) => ({ u: x.db.users.get(u), s })).filter(({ u }) => active(x, u) && !u!.memorial && u!.id !== x.me && !friends(x, x.me, u!.id) && !has(x, 'pedido', x.me, u!.id) && !has(x, 'pedido', u!.id, x.me) && !blocked(x, x.me, u!.id) && !x.db.hides.has(`${x.me}:${u!.id}`) && !minor(x, u!))
@@ -250,20 +252,20 @@ export const people = {
   giveTime: write('me', obj({ child: id, mins: int(0, 180) }), (x, i) => { const g = x.db.guards.get(`${i.child}:${x.me}`); if (g?.state !== 'ativa') return ban('Não tens supervisão desta conta.'); x.db.guards.patch(g.id, { ask: undefined, ...(i.mins && { extra: x.now + i.mins * 6e4 }) }); notify(x, i.child, 'tutela', { href: '/', key: `tempo:${x.me}`, text: i.mins ? `Tens mais ${i.mins} minutos.` : 'Hoje não há mais tempo. Fica para amanhã.' }); changed(x, [x.me, i.child], 'me'); }),
   childFriend: write('me', obj({ child: id, who: id, on: bool }), (x, i) => { if (x.db.guards.get(`${i.child}:${x.me}`)?.state !== 'ativa') ban('Não tens supervisão desta conta.'); people.setFriend.run(as(x, i.child), { who: i.who, on: i.on }); changed(x, [x.me], 'me'); }),
 
-  /** Tempo passado na aplicação, para o limite diário e a sequência de dias. */
+  /** Tempo passado na aplicação, para o limite diário. */
   usage: write('me', obj({ secs: int(0, 120) }), (x, i) => {
     const k = `${x.me}:${day(x.now)}`, r = x.db.usage.get(k);
     x.db.usage.put({ id: k, user: x.me, day: day(x.now), secs: (r?.secs ?? 0) + i.secs });
-    x.db.users.patch(x.me, { seen: x.now });
+    const was = need(x.db.users.get(x.me)).seen; x.db.users.patch(x.me, { seen: x.now, ...(x.now - was > 8 * 36e5 && { away: { from: was, back: x.now } }) });
     return { used: (r?.secs ?? 0) + i.secs };
   }, true),
-  getUsage: read('me', none, (x) => ({ streak: streak(x, x.me), /** A soma dos sete dias anteriores, para comparar. */ before: Array.from({ length: 7 }, (_, k) => x.db.usage.get(`${x.me}:${day(x.now - (7 + k) * DAY)}`)?.secs ?? 0).reduce((a, b) => a + b, 0), week: Array.from({ length: 7 }, (_, k) => { const d = day(x.now - (6 - k) * DAY); return { day: d, secs: x.db.usage.get(`${x.me}:${d}`)?.secs ?? 0 }; }) })),
+  getUsage: read('me', none, (x) => ({ /** A soma dos sete dias anteriores, para comparar. */ before: Array.from({ length: 7 }, (_, k) => x.db.usage.get(`${x.me}:${day(x.now - (7 + k) * DAY)}`)?.secs ?? 0).reduce((a, b) => a + b, 0), week: Array.from({ length: 7 }, (_, k) => { const d = day(x.now - (6 - k) * DAY); return { day: d, secs: x.db.usage.get(`${x.me}:${d}`)?.secs ?? 0 }; }) })),
 
   // ---------- sair, exportar, apagar ----------
   exportData: read('me', obj({ parts: opt(list(one(...PARTS), PARTS.length)) }), (x, i) => {
     const d = x.db, mine = <R>(rows: R[]) => rows, { settings, ...account } = need(d.users.get(x.me));
     const all = {
-      feitoEm: new Date(x.now).toISOString(), conta: account, definicoes: settings, amigos: friendIds(x, x.me).map((f) => d.users.get(f)?.handle), segue: d.edges.by('from', `segue:${x.me}`).map((e) => d.users.get(e.to)?.handle), seguidores: d.edges.by('to', `segue:${x.me}`).map((e) => d.users.get(e.from)?.handle), listas: d.lists.by('user', x.me),
+      feitoEm: new Date(x.now).toISOString(), conta: account, definicoes: settings, amigos: friendIds(x, x.me).map((f) => d.users.get(f)?.handle), segue: d.edges.by('from', `segue:${x.me}`).map((e) => d.users.get(e.to)?.handle), seguidores: d.edges.by('to', `segue:${x.me}`).map((e) => d.users.get(e.from)?.handle), listas: d.lists.by('user', x.me), albuns: d.albums.by('user', x.me).map((a) => ({ ...a, photos: a.photos.filter((p) => p.by === x.me) })), capsulas: d.capsules.by('user', x.me).map((c) => ({ titulo: c.title, abre: new Date(c.open).toISOString(), partes: c.parts.filter((p) => p.by === x.me || c.open <= x.now) })),
       publicacoes: mine(d.posts.by('author', x.me)), comentarios: d.comments.by('author', x.me), reacoes: d.reactions.by('user', x.me), guardados: d.saves.by('user', x.me), colecoes: d.boxes.by('user', x.me), historias: d.stories.by('author', x.me),
       mensagens: d.chatMembers.by('user', x.me).flatMap((m) => d.messages.by('chat', m.chat).filter((k) => k.from === x.me)), grupos: d.members.by('user', `membro:${x.me}`), eventos: d.rsvps.by('user', x.me), movimentos: d.ledger.by('account', x.me), encomendas: d.orders.by('buyer', x.me), parabensRecebidos: d.wishes.by('to', x.me).map((w) => ({ de: d.users.get(w.from)?.handle, ano: w.year, texto: w.text })), parabensDados: d.wishes.by('from', x.me), tempo: d.usage.by('user', x.me), interesses: d.signals.get(x.me), etiquetas: account.tags ?? [], vistos: d.views.by('user', x.me).filter((v) => !v.off), ligacoesDeChamada: d.callLinks.by('user', x.me), ficheiros: d.media.by('owner', x.me),
     };
@@ -280,6 +282,7 @@ export function eraseUser(x: Ctx, who: string) {
   for (const p of d.posts.by('author', who)) if (p.author === who) erasePost(x, p.id); else d.posts.patch(p.id, { co: p.co.filter((c) => c !== who) });
   for (const c of d.comments.by('author', who)) d.comments.del(c.id);
   for (const k of ['amigo', 'pedido', 'segue', 'bloqueia', 'silencia', 'restringe', 'proximo', 'favorito', 'aviso'] as const) { drop(d.edges, d.edges.by('from', `${k}:${who}`)); drop(d.edges, d.edges.by('to', `${k}:${who}`)); }
+  for (const a of d.albums.by('user', who)) quitAlbum(x, a, who); for (const a of d.albums.all()) if (a.photos.some((p) => p.by === who)) d.albums.patch(a.id, { photos: a.photos.filter((p) => p.by !== who) }); for (const c of d.capsules.by('user', who)) quitCapsule(x, c, who); drop(d.challenges, d.challenges.all().filter((c) => c.by === who));
   drop(d.lists, d.lists.by('user', who)); drop(d.reactions, d.reactions.by('user', who)); drop(d.saves, d.saves.by('user', who)); drop(d.boxes, d.boxes.by('user', who).filter((b) => b.user === who)); drop(d.views, d.views.by('user', who)); drop(d.hides, d.hides.by('user', who));
   drop(d.stories, d.stories.by('author', who)); drop(d.storyViews, d.storyViews.by('user', who)); drop(d.highlights, d.highlights.by('user', who)); drop(d.notices, d.notices.by('user', who)); drop(d.usage, d.usage.by('user', who)); drop(d.guards, [...d.guards.by('child', who), ...d.guards.by('parent', who)]);
   for (const s of ['membro', 'pedido', 'convidado', 'banido']) for (const m of d.members.by('user', `${s}:${who}`)) {
