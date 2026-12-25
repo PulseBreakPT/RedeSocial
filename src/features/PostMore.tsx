@@ -4,6 +4,7 @@ import { BellOff, BookmarkPlus, PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Post, Reaction } from '../../core/types';
+import { rpc } from '../api/backend';
 import { fire, keepPost, touch, useDo, useGet } from '../api/queries';
 import { KINDS, REACTION } from '../lib/reactions';
 import { t } from '../lib/i18n';
@@ -94,6 +95,8 @@ function Remind({ post, onClose }: { post: Post } & End) {
   return <Dialog title={t('Lembrar-me disto')} onClose={onClose} foot={<Button variant="primary" disabled={!at || go.isPending} onClick={() => set(new Date(at).getTime())}>{t('Lembrar nessa hora')}</Button>}><Stack>{post.remind && <Row flat lead={<BellOff size={20} />} title={t('Marcado para {when}', { when: fullDate(post.remind) })} sub={t('Toca para desmarcar')} onClick={() => set(0)} />}<ul>{moments().map(([label, ts]) => <Row key={label} flat title={label} onClick={() => set(ts)} />)}</ul><Field label={t('Ou escolhe a hora')} type="datetime-local" min={toLocal(Date.now() + 3e5)} value={at} onChange={(e) => setAt(e.target.value)} /></Stack></Dialog>;
 }
 export const openRemind = (post: Post) => show((close) => <Remind post={post} onClose={close} />);
+/** Porque é que se guardou isto: uma nota que mais ninguém vê. */
+export async function openMine(post: Post) { const note = await ask({ title: t('A tua nota'), text: t('Só tu a lês. Apaga o texto para a tirares.'), field: { label: t('Nota'), value: post.savedNote ?? '', long: true, max: 300 }, yes: t('Guardar') }); if (typeof note !== 'string') return; await rpc('save', { id: post.id, on: true, note: note.trim() }).catch((e: Error) => toast(e.message)); touch('posts'); }
 
 // ---------- quem não vê ----------
 export const hideFrom = (post: Post) => pickPeople({ title: t('Esconder de…'), yes: t('Guardar'), hint: t('Deixam de ver esta publicação. Não são avisadas.'), value: post.but?.map((p) => p.id) ?? [], max: 100, onDone: (but) => { fire('editPost', { id: post.id, but }); touch('posts'); toast(but.length ? t('Escondida de {n}.', { n: plural(but.length, 'pessoa', 'pessoas') }) : t('Já não está escondida de ninguém.')); } });

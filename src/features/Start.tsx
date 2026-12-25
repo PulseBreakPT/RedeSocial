@@ -21,14 +21,16 @@ const SAY: Record<Step, [string, string]> = {
   comunidade: ['Onde te sentes em casa?', 'Uma comunidade junta quem gosta do mesmo que tu.'],
   conversa: ['Alguém à espera de resposta', 'Uma frase chega para começar a conhecer alguém.'],
 };
+/** Fica aberta até sair da página, mesmo que o feed se volte a desenhar. */
+let wide = false;
 export function Start() {
-  const [skip, setSkip] = useState<Step[]>([]), { data } = useQuery({ ...q('getStart', { skip }), refetchOnMount: 'always', placeholderData: (old) => old }), settle = useDo('settle');
+  const [open, setOpen] = useState(wide), [skip, setSkip] = useState<Step[]>([]), { data } = useQuery({ ...q('getStart', { skip }), refetchOnMount: 'always', placeholderData: (old) => old }), settle = useDo('settle');
   if (!data) return null; const { next } = data, [title, about] = SAY[next], n = data.steps.filter((k) => data.done[k]).length;
-  return <Card label={t('Primeiros passos')}><Pad><Stack gap={16}>
+  return <Card label={t('Primeiros passos')}><Pad>{!open ? <Line between gap={12}><span><Text as="span" kind="strong">{t(title)}</Text><Text as="span" kind="muted">{n ? t('{n} de {total} já feitos', { n, total: data.steps.length }) : t('Primeiros passos')}</Text></span><Line gap={2}><Button small onClick={() => { wide = true; setOpen(true); }}>{t('Começar')}</Button><IconButton label={t('Dispensar os primeiros passos')} icon={X} size={18} onClick={() => settle.mutate(undefined)} /></Line></Line> : <Stack gap={16}>
     <Stack gap={4}><Heading small action={<IconButton label={t('Dispensar os primeiros passos')} icon={X} size={18} onClick={() => settle.mutate(undefined)} />}>{t(title)}</Heading><Text kind="muted">{t(about)}</Text></Stack>
     <Body key={next} d={data} />
     <Line between gap={10}><Text as="span" kind="small">{n ? t('{n} de {total} já feitos', { n, total: data.steps.length }) : t('Primeiros passos')}</Text><Button small variant="text" onClick={() => setSkip([...skip, next])}>{t('Agora não')}</Button></Line>
-  </Stack></Pad></Card>;
+  </Stack>}</Pad></Card>;
 }
 function Body({ d }: { d: NonNullable<Out<'getStart'>> }) {
   const [on, setOn] = useState<string[]>(d.temas), [city, setCity] = useState(d.city), like = useDo('setInterests', { also: ['people', 'groups', 'me'] }), save = useDo('updateProfile', { also: ['people'] }), { data: groups } = useGetIf(d.next === 'comunidade', 'getGroups');

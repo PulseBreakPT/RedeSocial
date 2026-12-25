@@ -338,7 +338,7 @@ export default {
   'Moderador': 'Moderator',
   'Membro': 'Member',
   'Vídeo em direto': 'Live video',
-  'Até 40 pessoas a ver': 'Up to 40 people watching',
+  'Até 24 pessoas a ver': 'Up to 24 people watching',
   'Até 60 pessoas à conversa': 'Up to 60 people talking',
   'O que escreveste magoa quem lê. Pedimos-te que tenhas isso em conta.': 'What you wrote hurts whoever reads it. Please keep that in mind.',
   'Repetir a mesma mensagem muitas vezes incomoda os outros.': 'Repeating the same message many times bothers others.',

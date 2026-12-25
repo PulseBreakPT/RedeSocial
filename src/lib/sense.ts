@@ -13,6 +13,8 @@ export function closest(path: string, known: readonly string[]) {
   const best = known.map((k) => ({ k, d: apart(word, k.replace(/[^a-z0-9]/g, '')) })).sort((a, b) => a.d - b.d)[0];
   return word.length > 2 && best && best.d <= Math.max(1, Math.floor(word.length / 4)) ? best.k : undefined;
 }
+/** Quanto se envia a cada pessoa, a partir de 4 Mb/s de envio, que é o que uma ligação de casa aguenta sem falhas. */
+export function perViewer(n: number) { const video = Math.round(Math.min(1_500_000, Math.max(120_000, 4_000_000 / Math.max(1, n)))); return { video, audio: n > 12 ? 24_000 : 48_000, scale: video < 350_000 ? 4 : video < 900_000 ? 2 : 1 }; }
 interface When { id: string; at: number; until?: number | undefined; days?: unknown; cancelled: boolean; mine: string }
 const stop = (e: When) => e.until ?? e.at + 2 * HOUR;
 /** Outros encontros a que se vai e que calham à mesma hora. Sem hora de fim, contam-se duas horas. */

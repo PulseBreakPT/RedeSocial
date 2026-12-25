@@ -85,7 +85,7 @@ describe('descobrir', () => {
   });
   it('explora só o que é da minha terra', async () => {
     const w = world(); await w.as('ana', 'updateProfile', { city: 'Évora' }); await w.as('rui', 'updateProfile', { city: 'evora' }); const near = await w.post('rui', 'Aqui ao lado', { audience: 'publico' }), place = await w.post('gil', 'Cheguei', { audience: 'publico', place: 'Praça do Giraldo, Évora' }); await w.post('eva', 'Longe', { audience: 'publico' });
-    expect((await w.as('ana', 'getExplore', { what: 'perto' })).posts.map((p) => p.id).sort()).toEqual([near, place].sort()); expect((await w.as('ana', 'getExplore', {})).posts).toHaveLength(3);
+    expect((await w.as('ana', 'getOutside', { what: 'perto' })).items.map((p) => p.id).sort()).toEqual([near, place].sort()); expect((await w.as('ana', 'getOutside', {})).items).toHaveLength(3);
   });
   it('um aviso volta a ficar por ver', async () => {
     const w = world(); await w.as('rui', 'follow', { who: 'ana', on: true }); const n = (await w.as('ana', 'getNotices', undefined))[0]!; await w.as('ana', 'readNotices', { ids: [n.id] }); await w.as('ana', 'readNotices', { ids: [n.id], un: true }); expect((await w.as('ana', 'getNotices', undefined))[0]!.read).toBe(false);
