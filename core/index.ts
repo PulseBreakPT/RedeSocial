@@ -2,7 +2,7 @@ import { adminOps } from './admin';
 import { activity } from './activity';
 import { calls } from './calls';
 import { chats } from './chats';
-import type { Ctx, Op } from './ctx';
+import { isStaff, type Ctx, type Op } from './ctx';
 import { convivio } from './convivio';
 import { discover } from './discover';
 import { events } from './events';
@@ -37,6 +37,9 @@ const SUSPENDED = new Set<string>(['getMe', 'getMyCases', 'appeal', 'exportData'
 /** E o que se pode fazer a partir de uma conta em memória: dizer que foi engano. */
 const REMEMBERED = new Set<string>(['getMe', 'contestMemorial']);
 
+/** Do escritório, só isto é para toda a gente: falar com a equipa e aceitar um convite para ela. */
+const ASK = new Set<string>(['askHelp', 'getMyHelp', 'replyHelp', 'answerInvite']);
+
 /** Única porta de entrada do motor. Confirma a conta, valida os dados e só depois corre a operação. */
 export async function call(x: Ctx, name: string, input: unknown): Promise<unknown> {
   const op = Object.hasOwn(ops, name) ? (ops as unknown as Record<string, Op>)[name]! : OFFICE.has(name) ? (await office() as unknown as Record<string, Op>)[name]! : undefined;
@@ -46,6 +49,7 @@ export async function call(x: Ctx, name: string, input: unknown): Promise<unknow
   if (u.status === 'suspensa' && (u.until ?? Infinity) > x.now && !SUSPENDED.has(name)) throw new Fault(u.until ? `A tua conta está suspensa até ${new Date(u.until).toLocaleDateString('pt-PT')}.` : 'A tua conta foi encerrada pela moderação.', 'proibido');
   if (u.memorial && !REMEMBERED.has(name)) throw new Fault('Esta conta está em memória.', 'proibido');
   if (op.write && !op.free) { const why = paused(x, u); if (why) throw new Fault(why, 'proibido'); }
+  if (OFFICE.has(name) && !ASK.has(name) && !isStaff(x)) throw new Fault('Só a equipa vê isto.', 'proibido');
   const data = op.check(input ?? {}, 'pedido');
   fence(x, name, data, !!op.write); if (op.write) gate(x, name, data);
   return op.run(x, data);
