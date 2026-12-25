@@ -12,7 +12,7 @@ import { useOpenChats } from '../features/dock-state';
 import { t } from '../lib/i18n';
 import { mini } from '../lib/mini';
 import { motor } from '../lib/motor';
-import { nextTone, saving, setPrefs, setTone, usePrefs } from '../lib/prefs';
+import { MORE_TONES, nextTone, saving, setPrefs, setTone, usePrefs } from '../lib/prefs';
 import { firstName } from '../lib/util';
 import { prefetch } from '../routes';
 import { useGlide } from '../ui/motion';
@@ -67,15 +67,14 @@ const s = stylex.create({
     transitionProperty: 'background-color, color', transitionDuration: '150ms',
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -2,
   },
-  linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: c.ink, fontWeight: 600 },
-  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: c.paper, boxShadow: `inset 0 0 0 1px ${c.edge}`, transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
+  linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' }, fontWeight: 600 },
+  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: 'var(--pick)', transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
   linkText: { flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   pill: { minWidth: 20, color: c.link, fontSize: 14, fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
-  lit: { color: c.link },
-  utility: { position: 'sticky', bottom: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', marginTop: 'auto', marginInline: -12, paddingBlock: 8, paddingInline: 12, backgroundColor: c.deck, '::before': { content: '""', position: 'absolute', insetInline: 0, bottom: '100%', height: 36, pointerEvents: 'none', backgroundImage: `linear-gradient(transparent, ${c.deck})` } },
+  utility: { position: 'sticky', bottom: 0, display: 'flex', justifyContent: 'space-around', marginTop: 'auto', marginInline: -12, paddingBlock: 8, paddingInline: 12, backgroundColor: c.deck, '::before': { content: '""', position: 'absolute', insetInline: 0, bottom: '100%', height: 36, pointerEvents: 'none', backgroundImage: `linear-gradient(transparent, ${c.deck})` } },
   utilityItem: { justifySelf: 'center', color: c.muted },
   main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 } },
-  railSide: { width: 72 }, railMain: { marginLeft: { default: 72, [bp.compact]: 0 } }, faded: { opacity: 0, whiteSpace: 'nowrap' }, fade: { transitionProperty: 'opacity', transitionDuration: '180ms' }, railPill: { position: 'absolute', right: 2, top: 0, minWidth: 0, fontSize: 12 }, utilityRail: { gridTemplateColumns: '1fr' }, utilityFour: { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }, away: { opacity: 0, translate: '-6px 0' },
+  railSide: { width: 72 }, railMain: { marginLeft: { default: 72, [bp.compact]: 0 } }, faded: { opacity: 0, whiteSpace: 'nowrap' }, fade: { transitionProperty: 'opacity', transitionDuration: '180ms' }, railPill: { position: 'absolute', right: 2, top: 0, minWidth: 0, fontSize: 12 }, utilityRail: { flexDirection: 'column', alignItems: 'center' }, away: { opacity: 0, translate: '-6px 0' },
   mainFixed: { height: '100dvh', minHeight: 0, overflow: 'hidden' },
   // Uma conversa aberta no telemóvel fica com o ecrã todo; volta-se atrás pela seta dela.
   barAway: { display: { default: 'block', [bp.phone]: 'none' } }, mainTalk: { paddingTop: { default: 0, [bp.phone]: 'env(safe-area-inset-top)' } },
@@ -116,8 +115,8 @@ function NavLink({ to, icon, label, count = 0, lead, rail }: { to: string; icon?
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
   return (
     <Go data-nav to={to} {...(rail && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} style={[s.link, current && s.linkOn]}>
-      {icon ? <Icon as={icon} style={current && s.lit} /> : lead}<span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{label}</span>
-      {count > 0 && <span {...stylex.props(s.pill, rail && s.railPill)}><span aria-hidden><Roll n={count} max={99} /></span><span hidden> {t('por ver')}</span></span>}
+      {icon ? <Icon as={icon} /> : lead}<span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{label}</span>
+      {count > 0 && <span {...stylex.props(s.pill, rail && s.railPill)} style={current ? { color: 'inherit' } : undefined}><span aria-hidden><Roll n={count} max={99} /></span><span hidden> {t('por ver')}</span></span>}
     </Go>
   );
 }
@@ -180,9 +179,9 @@ export function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail
           {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} rail={rail} />)}
         </div>
       )}
-      <div {...stylex.props(s.utility, fold && s.utilityFour, rail && s.utilityRail)}>
+      <div {...stylex.props(s.utility, rail && s.utilityRail)}>
         {fold && <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />}
-        <IconButton label={after === 'light' ? t('Mudar para tema claro') : after === 'dark' ? t('Mudar para tema escuro') : t('Mudar para tema misto')} icon={after === 'light' ? Sun : after === 'dark' ? Moon : SunMoon} style={s.utilityItem} onClick={() => setTone(after)} />
+        {MORE_TONES && <IconButton label={after === 'light' ? t('Mudar para tema claro') : after === 'dark' ? t('Mudar para tema escuro') : t('Mudar para tema misto')} icon={after === 'light' ? Sun : after === 'dark' ? Moon : SunMoon} style={s.utilityItem} onClick={() => setTone(after)} />}
         <Go to="/definicoes" aria-label={t('Definições')} data-dica={t('Definições')} style={[iconLink, s.utilityItem]}><Icon as={Settings} size={21} /></Go>
         <IconButton label={t('Sair')} icon={LogOut} style={s.utilityItem} onClick={onSignOut} />
       </div>
@@ -192,7 +191,7 @@ export function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail
 
 function MobileTab({ to, icon, label, dot }: { to: string; icon: LucideIcon; label: string; dot?: boolean }) {
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
-  return <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={22} style={on && s.lit} />{dot && <span data-pulso {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
+  return <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={22} />{dot && <span data-pulso {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
@@ -268,7 +267,7 @@ function Workspace() {
         {strips}</>}
         <main id="conteudo" tabIndex={-1} style={{ display: 'contents' }}><Outlet context={strips} /></main>
       </div>
-      {!panel && <nav data-abas data-veu={films ? undefined : ''} data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
+      {!panel && <nav data-abas data-moldura={films ? '' : undefined} data-veu={films ? undefined : ''} data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
         <MobileTab to="/" icon={House} label={t('Início')} />
         <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />

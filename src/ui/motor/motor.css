@@ -31,7 +31,7 @@ html[data-puxar], [data-puxar] body { overflow-x: clip; } [data-puxar] #conteudo
 
 /* A barra sai com o scroll, e a capa encolhe para uma faixa com a cara e o nome. */
 [data-compacta] { display: block !important; position: sticky; z-index: 4; top: var(--barra-alta, 64px); height: 0; pointer-events: none; }
-[data-compacta] > button { display: flex; align-items: center; gap: 12px; width: 100%; height: 50px; padding-inline: clamp(16px, 4.6vw - 4px, 40px); background: var(--m); color: var(--t); box-shadow: 0 1px 0 #8883, 0 12px 24px -16px #1311128f; font-weight: 700; opacity: var(--k, 0); transform: translateY(calc((1 - var(--k, 0)) * -14px)); pointer-events: auto; } [data-compacta][inert] > button { pointer-events: none; }
+[data-compacta] > button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 50px; padding-inline: clamp(16px, 4.6vw - 4px, 40px); background: var(--m); color: var(--t); box-shadow: 0 1px 0 #8883, 0 12px 24px -16px #1311128f; font-weight: 700; opacity: var(--k, 0); transform: translateY(calc((1 - var(--k, 0)) * -14px)); pointer-events: auto; } [data-compacta][inert] > button { pointer-events: none; }
 [data-compacta] button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; } [data-compacta] b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { [data-compacta] { --barra-alta: calc(58px + env(safe-area-inset-top)); } }
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
@@ -61,6 +61,10 @@ html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-abas]::be
   [data-abas] > button[data-dica] { transform: scale(calc(1 - var(--c, 0) * .16)); }
   [data-abas] > * > [data-rotulo] { white-space: nowrap; opacity: calc(1 - var(--c, 0) * 1.8); transform: translateY(calc(var(--c, 0) * 5px)) scale(calc(1 - var(--c, 0) * .15)); }
 }
+/* Onde estás, em baixo: a mesma pastilha do menu do lado, no tom contrário ao da barra. */
+[data-abas] > [aria-current] > :first-child { color: var(--on-pick); transition: color 150ms; }
+[data-abas] > [aria-current] > :first-child::before { content: ''; position: absolute; z-index: -1; inset: -4px -17px; border-radius: 99px; background: var(--pick); animation: pastilha 240ms cubic-bezier(.2,.8,.2,1); }
+@keyframes pastilha { from { scale: .5 1; opacity: 0; } }
 [data-abas] > [data-mira] { background-color: #8884; }
 [data-abas] > button[data-dica] > svg { transition: rotate 220ms cubic-bezier(.3,1.25,.45,1); } html[data-cria] [data-abas] > button[data-dica] > svg { rotate: 135deg; }
 
@@ -85,3 +89,11 @@ html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-abas]::be
   [data-veu]::after { content: ''; position: absolute; z-index: -2; inset: -30px -50vw calc(-10px - env(safe-area-inset-bottom)); pointer-events: none; background: linear-gradient(transparent, light-dark(#fff, #131112) 34px); transform: translateY(calc(var(--c, 0) * 12px)); }
   html:has([data-abas]) { scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 }
+
+/* A folha guarda os cantos redondos por baixo da barra do topo, por mais que se deslize. */
+[data-barra]::after, [data-compacta] > button::after { content: ''; position: absolute; inset: 100% 0 auto; height: var(--r); pointer-events: none; --r: 24px; --k1: #0000 calc(var(--r) - .5px), var(--m) var(--r); background: radial-gradient(circle at 100% 100%, var(--k1)) 0 0 / var(--r) 100% no-repeat, radial-gradient(circle at 0 100%, var(--k1)) 100% 0 / var(--r) 100% no-repeat; }
+@media (max-width: 640px) { [data-barra]::after, [data-compacta] > button::after { --r: 16px; } }
+
+/* Só fazem falta depois da primeira página: a cara e a ficha que viajam de uma página para outra. */
+::view-transition-group(cara), ::view-transition-group(ficha) { animation-duration: 280ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+::view-transition-old(ficha), ::view-transition-new(ficha) { height: 100%; object-fit: cover; object-position: top; overflow: clip; }

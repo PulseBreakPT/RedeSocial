@@ -5,6 +5,8 @@ import { contrast } from '../theme/themes';
 import { c } from '../theme/tokens.stylex';
 import { motor } from './motor';
 
+/** O Misto é o único tema à vista. O claro e o escuro ficam guardados: com `true` voltam às Definições, ao menu e aos atalhos. */
+export const MORE_TONES: boolean = false;
 /** Misto: moldura escura em cima e ao lado, folha e separador atual em branco. */
 export type Tone = 'light' | 'misto' | 'dark';
 export type ThemeChoice = Tone | 'auto' | 'noite';
@@ -26,9 +28,9 @@ let prefs = read();
 export const night = (p: Pick<Prefs, 'from' | 'to'>, h = new Date().getHours()) => (p.from <= p.to ? h >= p.from && h < p.to : h >= p.from || h < p.to);
 export const isDark = (p = prefs) => p.theme === 'dark' || (p.theme === 'noite' ? night(p) : p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 /** O tema que está mesmo à vista. */
-export const tone = (p = prefs): Tone => (isDark(p) ? 'dark' : p.theme === 'light' || p.theme === 'misto' ? p.theme : p.day);
+export const tone = (p = prefs, all = MORE_TONES): Tone => (!all ? 'misto' : isDark(p) ? 'dark' : p.theme === 'light' || p.theme === 'misto' ? p.theme : p.day);
 const AFTER: Record<Tone, Tone> = { misto: 'dark', dark: 'light', light: 'misto' };
-export const nextTone = (p = prefs) => AFTER[tone(p)];
+export const nextTone = (p = prefs) => AFTER[tone(p, true)];
 export const setTone = (to: Tone) => setPrefs({ theme: to, ...(to !== 'dark' && { day: to }) });
 export function applyPrefs() {
   const look = tone(), dark = look === 'dark', el = document.documentElement, css = stylex.props(s.root, dark ? s.dark : s.light, prefs.contrast && contrast, s.size(`${prefs.size}%`));
