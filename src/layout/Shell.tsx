@@ -238,8 +238,8 @@ function Workspace() {
   useEffect(() => { const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
   const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
-  const [, zone = '', deep] = pathname.split('/'), inner = deep && zone in INNER ? zone : '', films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
-  const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, true), dock = useOnDemand(loadDock, !messages && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small);
+  const [, zone = '', deep] = pathname.split('/'), panel = zone === 'administracao', inner = deep && zone in INNER ? zone : '', films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
+  const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, true), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small);
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
   useEffect(() => {
@@ -258,16 +258,17 @@ function Workspace() {
   const badge = count.messages + count.notices;
   useEffect(() => { void (badge ? navigator.setAppBadge?.(badge) : navigator.clearAppBadge?.())?.catch(() => {}); }, [badge]);
 
-  const signOut = () => { setMenu(false); out.mutate({}); };
+  const strips = <Strips online={online} />, signOut = () => { setMenu(false); out.mutate({}); };
   return (
     <>
       <a href="#conteudo" {...stylex.props(s.skip)}>{t('Saltar para o conteúdo')}</a>
-      <aside {...stylex.props(deckTheme, s.side, rail && s.railSide)}>
+      {/* O painel da equipa é uma página à parte: traz o seu próprio topo e menu. */}
+      {!panel && <aside {...stylex.props(deckTheme, s.side, rail && s.railSide)}>
         <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word, s.fade, rail && s.away)}>{BRAND}</span></Go>
         <SideNav onSignOut={signOut} rail={rail} fold />
-      </aside>
-      <div {...stylex.props(s.main, fixed && s.mainFixed, rail && s.railMain, talking && s.mainTalk)}>
-        <header data-barra {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
+      </aside>}
+      <div {...stylex.props(!panel && s.main, fixed && s.mainFixed, rail && !panel && s.railMain, talking && s.mainTalk)}>
+        {!panel && <><header data-barra {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
           <div {...stylex.props(s.barIn)}>
             {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark />{!finding && <span {...stylex.props(s.word, s.homeWord)}>{BRAND}</span>}</Go>}
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
@@ -278,16 +279,16 @@ function Workspace() {
             </div>
           </div>
         </header>
-        <Strips online={online} />
-        <main id="conteudo" tabIndex={-1} style={{ display: 'contents' }}><Outlet /></main>
+        {strips}</>}
+        <main id="conteudo" tabIndex={-1} style={{ display: 'contents' }}><Outlet context={strips} /></main>
       </div>
-      <nav aria-label={t('Acessos principais')} {...stylex.props(deckTheme, s.tabs, inThread && s.tabsHidden)}>
+      {!panel && <nav aria-label={t('Acessos principais')} {...stylex.props(deckTheme, s.tabs, inThread && s.tabsHidden)}>
         <MobileTab to="/" icon={House} label={t('Início')} />
         <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
         <IconButton label={t('Criar publicação')} icon={Plus} size={24} style={s.fab} onClick={() => openComposer()} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} dot={count.messages > 0} />
         <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} />{count.requests > 0 && <span data-pulso {...stylex.props(s.tabDot)} />}</span>{t('Menu')}</button>
-      </nav>
+      </nav>}
       {menu && <Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {dock && <Guard><dock.ChatDock ids={chats} /></Guard>}
       {editor && composer && <Guard onFail={closeComposer}><editor.Composer {...composer} /></Guard>}

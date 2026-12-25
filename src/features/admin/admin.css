@@ -100,7 +100,6 @@
 .am-state { display: flex; align-items: center; gap: 12px; }
 .am-ok { color: var(--live); }
 .am-bad { color: var(--danger); }
-.ax-room { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); padding-inline: 8px; padding-top: 10px; }
 @media (max-width: 1240px) {
   .av-grid { grid-template-columns: minmax(0, 1fr); }
   .av-side { order: -1; }
@@ -121,9 +120,49 @@
   .au-list { margin-inline: -16px; }
   .ap-list { margin-inline: -16px; }
   .ae-list { margin-inline: -16px; }
-  .ax-room { padding-inline: 12px; }
 }
 .a-cell { background: color-mix(in oklab, var(--solid) var(--v), var(--hover)); }
 .av-pile { display: grid; gap: 16px; }
-@media (prefers-reduced-motion: reduce) { .a-fill, .av-tile::after { transition: none; } }
+/* A página: topo em toda a largura, menu à esquerda e o trabalho ao lado. */
+.ax-page { min-height: 100dvh; display: grid; grid-template: auto 1fr / 236px minmax(0, 1fr); background: light-dark(#f4f5f7, #131112); }
+.ax-top { grid-column: 1 / -1; position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 18px; min-height: 64px; padding: env(safe-area-inset-top) 20px 0 12px; background: #1f1b1c; color: #fff; }
+.ax-back, .ax-find, .ax-link { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding-inline: 14px; border-radius: 12px; font-size: 14px; font-weight: 650; white-space: nowrap; color: #fff; box-shadow: inset 0 0 0 1px #ffffff26; transition: background-color .15s; }
+.ax-back { min-width: 212px; background: #ffffff14; }
+.ax-back:hover, .ax-find:hover, .ax-link:hover { background: #ffffff24; }
+.ax-back svg { transition: translate .2s var(--ease-out); }
+.ax-back:hover svg { translate: -3px 0; }
+.ax-top :is(a, button):focus-visible, .ax-tab:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.ax-title { flex: 1; font-size: 21px; font-weight: 750; letter-spacing: -.035em; line-height: 1.2; }
+.ax-tools { display: flex; align-items: center; gap: 8px; }
+.ax-find kbd { margin-left: 8px; font: inherit; font-size: 12px; font-weight: 500; color: #ffffffb0; }
+.ax-me { margin-left: 6px; }
+.ax-nav { position: sticky; top: calc(64px + env(safe-area-inset-top)); align-self: start; height: calc(100dvh - 64px - env(safe-area-inset-top)); display: grid; align-content: start; gap: 2px; padding: 12px; overflow: auto; background: #1f1b1c; }
+.ax-tab { display: flex; flex-shrink: 0; align-items: center; gap: 12px; min-height: 44px; padding-inline: 12px; border-radius: 10px; font-size: 15px; font-weight: 500; white-space: nowrap; text-align: left; color: #ffffffb8; transition: background-color .15s, color .15s; }
+.ax-tab:hover { background: #ffffff12; color: #fff; }
+.ax-tab[aria-current] { background: #ffffff1f; color: #fff; font-weight: 650; }
+.ax-tab[aria-current] svg { color: #9db5ff; }
+.ax-body { min-width: 0; }
+.ax-room { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 1360px; margin-inline: auto; padding: 24px 24px 56px; }
+@media (max-width: 1000px) {
+  .ax-page { grid-template: auto auto 1fr / minmax(0, 1fr); }
+  .ax-back { min-width: 0; }
+  .ax-nav { position: sticky; z-index: 5; height: auto; display: flex; gap: 4px; padding: 0 12px 10px; overflow-x: auto; scrollbar-width: none; }
+  .ax-tab { gap: 8px; font-size: 14px; }
+  .ax-find kbd { display: none; }
+  .ax-room { padding: 16px 16px calc(40px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 640px) {
+  .ax-top { gap: 8px; min-height: 60px; padding-inline: 10px; }
+  .ax-nav { top: calc(60px + env(safe-area-inset-top)); }
+  .ax-back { gap: 7px; padding-inline: 10px 12px; }
+  .ax-title { min-width: 0; font-size: 16px; text-align: center; }
+  .ax-tools { gap: 6px; }
+  .ax-find, .ax-link { width: 44px; justify-content: center; padding: 0; }
+  .ax-find span, .ax-link span { display: none; }
+  .ax-me { display: none; }
+  .ax-room { padding: 12px 12px calc(32px + env(safe-area-inset-bottom)); gap: 12px; }
+}
+/* Sem espaço para tudo, fica o botão de voltar; o nome continua lá para quem ouve a página. */
+@media (max-width: 379px) { .ax-title { opacity: 0; font-size: 1px; } }
+@media (prefers-reduced-motion: reduce) { .a-fill, .av-tile::after, .ax-back svg { transition: none; } }
 [data-calmo='1'] .a-fill, [data-calmo='1'] .av-tile::after { transition: none; }
