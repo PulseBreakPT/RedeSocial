@@ -2,6 +2,7 @@
 import { t } from '../../lib/i18n';
 import { feel } from '../../lib/touch';
 import { still } from '../motion';
+import { backSurface, swipeDirection } from '../../layout/navigation-gestures';
 import { between, OUT, pace, spring, TIME } from './spring';
 
 const root = document.documentElement, main = () => document.getElementById('conteudo'), here = () => (history.state as { idx?: number } | null)?.idx ?? 0;
@@ -17,13 +18,10 @@ export function heading(e: MouseEvent) {
 }
 
 // ---------- a página de onde se veio ----------
-interface Left { nodes: HTMLElement[]; y: number; title: string }
-const trail = new Map<number, Left>(); let at = here(), y = scrollY, title = document.title;
-/** O que o React acaba de tirar da página ainda está inteiro: guarda-se tal como estava, sem copiar nada. */
-export function turned(list: MutationRecord[]) {
-  const host = main(), gone = list.filter((m) => m.target === host).flatMap((m) => [...m.removedNodes]).filter((n): n is HTMLElement => n instanceof HTMLElement), now = here();
-  if (gone.length && now !== at) { if (now > at) trail.set(now - 1, { nodes: gone, y, title }); for (const k of trail.keys()) if (k >= now || k < now - 3) trail.delete(k); }
-  if (now !== at) { at = now; y = scrollY; bar(true); cover(); } title = document.title; edge.hidden = !inside();
+let at = here(), y = scrollY;
+/** Não conservar nós da página anterior: a privacidade pode ter mudado entretanto. */
+export function turned(_list: MutationRecord[]) {
+  const now = here(); if (now !== at) { at = now; y = scrollY; bar(true); cover(); } edge.hidden = !inside();
 }
 const inside = () => at > 0 && matchMedia('(pointer: coarse)').matches && parts(location.pathname).length > 1;
 const edge = document.createElement('div');
@@ -31,11 +29,10 @@ const edge = document.createElement('div');
 /** Arrastar da margem esquerda. Onde o sistema já tem este gesto, é ele que fica com o dedo e isto não chega a começar. */
 function peek(e: PointerEvent) {
   if (!e.isPrimary || e.button || document.querySelector('dialog[open]')) return; const host = main(), kids = [...host?.children ?? []] as HTMLElement[]; if (!kids.length) return;
-  const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, speed = pace(), wide = innerWidth, back = trail.get(at - 1), under = document.createElement('div'); let on = false, ready = false;
+  const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, speed = pace(), wide = innerWidth, under = document.createElement('div'); let on = false, ready = false;
   const draw = (x: number) => { const k = between(x / wide, 0, 1); for (const el of kids) { el.style.translate = `${Math.max(0, x)}px 0`; } under.style.setProperty('--volta-k', String(k)); };
   const slide = spring(0, draw), begin = () => {
-    on = true; edge.setPointerCapture(id); under.className = 'm-atras'; under.inert = true; under.setAttribute('aria-hidden', 'true'); const top = document.querySelector<HTMLElement>('[data-barra]')?.getBoundingClientRect().bottom ?? 0;
-    if (back) { const box = document.createElement('div'); box.style.translate = `0 ${Math.max(0, top) - back.y}px`; box.append(...back.nodes); under.append(box); } else { const p = document.createElement('p'); p.textContent = t('Voltar atrás'); under.append(p); }
+    on = true; edge.setPointerCapture(id); under.className = 'm-atras'; under.inert = true; under.setAttribute('aria-hidden', 'true'); const preview=document.createElement('section');preview.className='m-previsto';const p=document.createElement('p');p.textContent=t('Voltar atrás');preview.append(p);for(let n=0;n<3;n++){const card=document.createElement('div');card.className='m-previsto-card';card.append(document.createElement('i'),document.createElement('b'),document.createElement('b'));preview.append(card);}under.append(preview);
     for (const el of kids) { el.style.position = 'relative'; el.style.zIndex = '1'; } document.body.append(under); root.dataset.puxar = '';
   };
   const clear = () => { under.remove(); for (const el of kids) el.style.translate = el.style.position = el.style.zIndex = ''; delete root.dataset.puxar; };
@@ -59,12 +56,33 @@ function bar(reset = false) {
 }
 /** Quando o nome sai por cima, passa para uma faixa estreita debaixo da barra. */
 function cover() {
-  const strip = document.querySelector<HTMLElement>('[data-compacta]'), h1 = document.querySelector('#conteudo h1'); if (!strip || !h1) return; const line = strip.getBoundingClientRect().top, k = between((line + 14 - h1.getBoundingClientRect().bottom) / 44 + 1, 0, 1), show = still() ? Math.round(k) : k;
+  const strip = document.querySelector<HTMLElement>('[data-compacta]'), h1 = document.querySelector('#conteudo h1'); if (!strip || !h1) return; const line = strip.getBoundingClientRect().top, k = between((line - h1.getBoundingClientRect().bottom) / 28, 0, 1), show = still() ? Math.round(k) : k;
   strip.style.setProperty('--k', show.toFixed(3)); strip.inert = show < 0.5;
 }
 let frame = 0; export const scrolled = () => { frame ||= requestAnimationFrame(() => { frame = 0; bar(); cover(); }); };
+/** Voltar também no corpo da página, sem roubar gestos a carrosséis, links ou controlos. */
+let gesture: { id: number; x: number; y: number; at: number; url: string; } | undefined;
+const hint = document.createElement('div');
+function cancelBody() { gesture = undefined; hint.hidden = true; }
+function beginBody(e: PointerEvent) {
+  const host = main(), target = e.target;
+  if (!e.isPrimary || e.pointerType !== 'touch' || e.button !== 0 || !inside() || !host || !(target instanceof Element) || !backSurface(target, host) || e.clientX < 24 || document.querySelector('dialog[open], [role=menu]') || /\/(mensagens|direto|videos)(\/|$)|\/canais\//.test(location.pathname)) return;
+  gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, url: location.href };
+}
+function moveBody(e: PointerEvent) {
+  if (!gesture || gesture.id !== e.pointerId) return;
+  const dx = e.clientX - gesture.x, dy = Math.abs(e.clientY - gesture.y);
+  if (dy > 16 && dy >= dx || dx < -18 || location.href !== gesture.url) return cancelBody();
+  if (dx > 32 && dx > dy * 1.65) { hint.hidden = false; hint.style.setProperty('--back-progress', String(Math.min(1,dx/88))); }
+}
+function endBody(e: PointerEvent) {
+  if (!gesture || gesture.id !== e.pointerId) return; const g = gesture; cancelBody();
+  if(e.type==='pointerup' && g.url===location.href && !document.querySelector('dialog[open], [role=menu]') && swipeDirection(g,{x:e.clientX,y:e.clientY},e.timeStamp-g.at,88)===1) { feel('toque'); go('fora'); history.back(); }
+}
 export function startPages() {
   edge.className = 'm-borda'; edge.setAttribute('aria-hidden', 'true'); edge.hidden = !inside(); edge.addEventListener('pointerdown', peek); document.body.append(edge); cover();
+  hint.className='m-voltar-corpo'; hint.hidden=true; hint.setAttribute('aria-hidden','true'); hint.textContent='← '+t('Voltar atrás'); document.body.append(hint);
+  addEventListener('pointerdown',beginBody,{passive:true});addEventListener('pointermove',moveBody,{passive:true});addEventListener('pointerup',endBody,{passive:true});addEventListener('pointercancel',endBody,{passive:true});
   addEventListener('popstate', () => { if (root.dataset.rumo !== 'nada') go('fora'); }, true); addEventListener('focusin', (e) => { if (off && (e.target as Element).closest?.('[data-barra]')) lift.to(0); });
 }
 /** Só entra o que é novo: o que fica igual nos dois separadores não se mexe. Nunca se anima uma imagem da região, porque a altura muda e ela esticava. */

@@ -89,7 +89,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
     <>
-      {cover && <div data-compacta hidden><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}
+      {!hideHead && <div data-compacta={cover ? "capa" : "pagina"} hidden inert><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}
       <header data-mar={cover ? 'nao' : ''} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(deckTheme, s.head, tabs && s.headTabs)}>
           {cover}

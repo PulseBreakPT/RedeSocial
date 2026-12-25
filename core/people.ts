@@ -286,6 +286,7 @@ export const people = {
 export function eraseUser(x: Ctx, who: string) {
   forgetOpsUser(x, who);
   const d = x.db, drop = <R extends { id: string }>(t: { del(id: string): void }, rows: R[]) => rows.forEach((r) => t.del(r.id));
+  drop(d.postRequests,d.postRequests.by('user',who));
   for (const p of d.posts.by('author', who)) if (p.author === who) erasePost(x, p.id); else d.posts.patch(p.id, { co: p.co.filter((c) => c !== who) });
   for (const c of d.comments.by('author', who)) d.comments.del(c.id);
   for (const k of ['amigo', 'pedido', 'segue', 'bloqueia', 'silencia', 'restringe', 'proximo', 'favorito', 'aviso'] as const) { drop(d.edges, d.edges.by('from', `${k}:${who}`)); drop(d.edges, d.edges.by('to', `${k}:${who}`)); }
