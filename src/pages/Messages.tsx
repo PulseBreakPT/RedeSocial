@@ -88,7 +88,7 @@ export default function Messages() {
           {view === 'todas' && !text && <Online />}{view === 'todas' && !text && <NextPlan />}
           <div {...stylex.props(s.scroll)}>{error ? <Empty icon={MessageCircle} title={t('Não deu para abrir')}>{error.message}</Empty> : !list ? <RowsSkeleton /> : gate ? <Unlock /> : list.length ? <ul>{list.map((x) => <Row key={x.id} chat={x} on={x.id === id} pick={picked && { on: picked.includes(x.id), flip: () => flip(x.id) }} />)}</ul> : <Empty icon={MessageCircle} title={text ? t('Não tens conversas com esse nome') : view === 'porler' ? t('Não te falta ler nada') : t('Ainda não tens conversas')} action={text.trim().length > 1 ? <GoButton to={`/pesquisa?q=${encodeURIComponent(text.trim())}&ver=mensagens`}>{t('Procurar no que foi dito')}</GoButton> : view === 'porler' ? <Button onClick={() => setView('todas')}>{t('Ver todas')}</Button> : undefined} />}</div>
         </div>
-        <div data-pagina-conversa {...stylex.props(s.thread, !id && s.center)}>{id ? <Thread key={id} id={id} at={params.get('em')} header={(chat) => <ChatHead chat={chat} back="/mensagens" />} /> : <Empty icon={MessagesSquare} title={t('Escolhe uma conversa')}>{t('Ou mete conversa com alguém.')}</Empty>}</div>
+        <div data-pagina-conversa {...stylex.props(s.thread, !id && s.center)}>{id ? <Thread key={id} id={id} at={params.get('em')} header={(chat) => <ChatHead chat={chat} back="/mensagens" />} /> : <Empty icon={MessagesSquare} title={t('Com quem queres falar?')}>{t('Escolhe uma conversa ou começa outra.')}</Empty>}</div>
       </Card>
     </Page>
   );

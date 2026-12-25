@@ -48,7 +48,7 @@ export const games = {
   playGame: write('chats', obj({ id, move: int(0, 25) }), (x, i) => {
     const m = need(x.db.messages.get(i.id)), { c, m: s } = enter(x, m.chat); let g = need(m.game, 'Este jogo já não existe.'); if (!canWrite(x, c, s)) ban('Não podes jogar nesta conversa.');
     // Num grupo joga quem chegar primeiro.
-    if (!g.players.includes(x.me)) { if (g.players.length > 1) ban('Este jogo já tem dois jogadores.'); g = { ...g, players: [...g.players, x.me], turn: 1 }; }
+    if (!g.players.includes(x.me)) { if (g.players.length > 1) ban('Este jogo já está completo.'); g = { ...g, players: [...g.players, x.me], turn: 1 }; }
     const seat = g.players.indexOf(x.me) as 0 | 1; if (g.players.length < 2 && g.kind !== 'ppt') ban('Ainda falta alguém para jogar contigo.'); g = step(g, seat, i.move); x.db.messages.patch(m.id, { game: g }); changed(x, chatIds(x, c), 'chats');
     const other = g.players[seat ? 0 : 1], v = other ? x.db.users.get(other) : undefined, o = other ? x.db.chatMembers.get(`${c.id}:${other}`) : undefined, name = x.db.users.get(x.me)!.name;
     if (v?.settings.avisos.mensagens && !quiet(x, v.settings) && !v.memorial && !((o?.muted ?? 0) > x.now)) x.env.push(v.id, { title: name, text: g.winner !== undefined || g.draw ? 'O jogo acabou. Vê como ficou.' : 'É a tua vez de jogar.', href: `/mensagens/${c.id}`, tag: m.id, group: 'mensagens' });

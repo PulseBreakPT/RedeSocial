@@ -78,7 +78,7 @@ function More({ onClose }: { onClose: () => void }) {
   const me = useMe(), { data: w, isFetching: busy } = useWeather(), [edit, set] = useState(false), ask = edit || !me.city || !!w?.lost;
   return <Dialog title={ask ? t('De onde és?') : t('O tempo em {city}', { city: w?.city ?? me.city ?? '' })} onClose={onClose}>
     <div {...stylex.props(s.stack)}>{ask ? <Ask key={String(!!w?.lost)} start={me.city ?? ''} lost={!!w?.lost} done={() => set(false)} /> : w && !w.lost ? <Now w={w} /> : busy ? <RowsSkeleton /> : <Text>{t('Agora não conseguimos saber o tempo. Volta a espreitar daqui a uns minutos.')}</Text>}
-      <div {...stylex.props(s.row)}>{!ask && <Button small icon={MapPin} onClick={() => set(true)}>{t('Mudar de terra')}</Button>}<Button small variant="text" icon={EyeOff} onClick={() => { setPrefs({ weather: false }); onClose(); toast(t('O tempo deixou de aparecer no início.'), { to: '/definicoes/feed' }); }}>{t('Não mostrar')}</Button></div></div>
+      <div {...stylex.props(s.row)}>{!ask && <Button small icon={MapPin} onClick={() => set(true)}>{t('Mudar de terra')}</Button>}<Button small variant="text" icon={EyeOff} onClick={() => { setPrefs({ weather: false }); onClose(); toast(t('Combinado, já não mostramos o tempo no Início.'), { to: '/definicoes/feed' }); }}>{t('Não mostrar')}</Button></div></div>
   </Dialog>;
 }
 export const openWeather = () => show((close) => <More onClose={close} />);

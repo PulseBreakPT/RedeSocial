@@ -19,7 +19,7 @@ function world(people = ['ana', 'rui', 'eva', 'gil']) {
 describe('publicações', () => {
   it('esconder de alguém vale em todo o lado e em todas as partes do fio', async () => {
     const w = world(); await w.befriend('ana', 'rui'); await w.befriend('ana', 'eva'); const id = await w.post('ana', 'Festa surpresa do Rui', { audience: 'amigos', but: ['rui'], more: [{ text: 'Às oito', media: [] }], tagged: ['rui', 'eva'] });
-    await expect(w.as('rui', 'getPost', { id })).rejects.toThrow(/disponível/); expect((await w.as('rui', 'getPosts', { author: 'ana' })).items).toEqual([]); expect(w.told('rui')).not.toContain('marcado');
+    await expect(w.as('rui', 'getPost', { id })).rejects.toThrow(/já não está cá/); expect((await w.as('rui', 'getPosts', { author: 'ana' })).items).toEqual([]); expect(w.told('rui')).not.toContain('marcado');
     expect((await w.as('eva', 'getThread', { id })).items).toHaveLength(1); expect((await w.as('eva', 'getPost', { id })).but).toBeUndefined(); expect((await w.as('ana', 'getPost', { id })).but!.map((k) => k.id)).toEqual(['rui']);
     await w.as('ana', 'editPost', { id, but: [] }); expect((await w.as('rui', 'getThread', { id })).items).toHaveLength(1);
   });
@@ -50,7 +50,7 @@ describe('publicações', () => {
   });
   it('sondagem com nomes: só se veem depois de votar, e no fim diz-se o resultado', async () => {
     const w = world(); await w.befriend('ana', 'rui'); const id = await w.post('ana', 'Onde?', { poll: { options: ['Praia', 'Serra'], hours: 2, open: true } }), shut = await w.post('ana', 'E isto?', { poll: { options: ['Sim', 'Não'], hours: 2 } });
-    await w.as('rui', 'vote', { id, options: ['a'] }); await expect(w.as('eva', 'getVoters', { id })).rejects.toThrow(/Vota primeiro/); expect((await w.as('rui', 'getVoters', { id })).map((o) => o.people.map((p) => p.id))).toEqual([['rui'], []]); await expect(w.as('ana', 'getVoters', { id: shut })).rejects.toThrow(/anónimos/);
+    await w.as('rui', 'vote', { id, options: ['a'] }); await expect(w.as('eva', 'getVoters', { id })).rejects.toThrow(/Vota primeiro/); expect((await w.as('rui', 'getVoters', { id })).map((o) => o.people.map((p) => p.id))).toEqual([['rui'], []]); await expect(w.as('ana', 'getVoters', { id: shut })).rejects.toThrow(/ninguém sabe quem votou/);
     w.pass(3 * H); w.pass(6e4); expect(w.told('rui').filter((k) => k === 'sondagem')).toHaveLength(1); expect(w.db.notices.by('user', 'ana').find((n) => n.kind === 'sondagem')).toMatchObject({ name: 'Praia (100%)' }); expect(w.told('eva')).not.toContain('sondagem');
   });
   it('pergunta: quem perguntou escolhe a resposta, que passa para cima e é avisada', async () => {

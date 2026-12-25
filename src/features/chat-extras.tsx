@@ -44,7 +44,7 @@ function Before({ start, o, onClose }: { start: File[]; o: Parameters<typeof ope
 export const openWhen = (title: string, yes: string, done: (at: number) => void, start?: number) => show((close) => <When title={title} yes={yes} start={start} onClose={close} onDone={done} />);
 function When({ title, yes, start, onDone, onClose }: { title: string; yes: string; start?: number | undefined; onDone: (at: number) => void; onClose: () => void }) {
   const list = useMemo(() => moments(), []), [v, setV] = useState(() => toLocal(start ?? list[0]![1])), at = new Date(v).getTime();
-  return <Dialog title={title} onClose={onClose} foot={<Button variant="primary" icon={CalendarClock} disabled={!at} onClick={() => { if (at <= Date.now()) return toast(t('Escolhe uma hora que ainda não passou.')); onClose(); onDone(at); }}>{yes}</Button>}><Stack><Chips label={t('Quando')} options={list.map(([name, n]) => [String(n), name] as const)} value={String(at)} onChange={(n) => setV(toLocal(Number(n)))} /><Field label={t('Outro dia ou hora')} type="datetime-local" value={v} onChange={(e) => setV(e.target.value)} /></Stack></Dialog>;
+  return <Dialog title={title} onClose={onClose} foot={<Button variant="primary" icon={CalendarClock} disabled={!at} onClick={() => { if (at <= Date.now()) return toast(t('Essa hora já lá vai. Escolhe outra.')); onClose(); onDone(at); }}>{yes}</Button>}><Stack><Chips label={t('Quando')} options={list.map(([name, n]) => [String(n), name] as const)} value={String(at)} onChange={(n) => setV(toLocal(Number(n)))} /><Field label={t('Outro dia ou hora')} type="datetime-local" value={v} onChange={(e) => setV(e.target.value)} /></Stack></Dialog>;
 }
 export const whenLabel = (at: number) => `${dayLabel(at)}, ${clock(at)}`;
 /** O que está à espera da hora de sair, numa conversa ou em todas. */
@@ -69,7 +69,7 @@ function Lists({ chat, onClose }: { chat: Chat; onClose: () => void }) {
   const { data } = useGet('getChats'), [on, setOn] = useState(chat.lists), [extra, setExtra] = useState<string[]>([]), [name, setName] = useState(''), all = [...new Set([...(data ?? []).flatMap((k) => k.lists), ...on, ...extra])], ideas = [t('Família'), t('Amigos de casa'), t('Vizinhos')].filter((k) => !all.includes(k));
   const add = (x: string) => { const k = x.trim(); if (!k) return; setExtra([...extra, k]); setOn([...new Set([...on, k])]); setName(''); };
   return <Dialog title={t('Listas de {name}', { name: chat.name })} onClose={onClose} foot={<Button variant="primary" onClick={() => { fire('setChat', { id: chat.id, lists: name.trim() ? [...new Set([...on, name.trim()])] : on }); onClose(); }}>{t('Guardar')}</Button>}><Stack>
-    <Text kind="muted">{t('Cada lista aparece como separador nas tuas mensagens. Só tu as vês.')}</Text>{all.length > 0 && <Stack gap={2}>{all.map((k) => <CheckRow key={k} label={k} checked={on.includes(k)} onChange={(yes) => setOn(yes ? [...on, k] : on.filter((x) => x !== k))} />)}</Stack>}
+    <Text kind="muted">{t('Cada lista fica num separador das tuas mensagens. Só tu as vês.')}</Text>{all.length > 0 && <Stack gap={2}>{all.map((k) => <CheckRow key={k} label={k} checked={on.includes(k)} onChange={(yes) => setOn(yes ? [...on, k] : on.filter((x) => x !== k))} />)}</Stack>}
     <form onSubmit={(e) => { e.preventDefault(); add(name); }}><Field label={t('Nova lista')} maxLength={24} value={name} onChange={(e) => setName(e.target.value)} /></form>{ideas.length > 0 && <Line gap={8} wrap>{ideas.map((k) => <Button key={k} small icon={Plus} onClick={() => add(k)}>{k}</Button>)}</Line>}
   </Stack></Dialog>;
 }

@@ -28,7 +28,7 @@ export function Tray({ onPick, onEmoji, onClose }: { onPick: (k: StickerKind) =>
       {!f && used.length > 0 && <div className="h-emojis" role="group" aria-label={t('Usados há pouco')}>{used.map((e) => <button key={e} type="button" aria-label={e} onClick={() => take(e)}>{e}</button>)}</div>}
       <div className="h-gaveta">{kinds.map(([k, name, icon]) => <div key={k}><Mini kind={k} icon={icon} /><button type="button" onClick={() => onPick(k)}>{t(name)}</button></div>)}</div>
       <div className="h-emojis" role="group" aria-label={t('Emojis')}>{faces.map(([e]) => <button key={e} type="button" aria-label={e} onClick={() => take(e)}>{e}</button>)}</div>
-      {!kinds.length && !faces.length && <p className="h-nada"><Icon as={Smile} size={26} />{t('Não encontrámos nada com esse nome.')}</p>}
+      {!kinds.length && !faces.length && <p className="h-nada"><Icon as={Smile} size={26} />{t('Não encontrámos nada com esse nome. Tenta outra palavra.')}</p>}
     </div>
   </Sheet>;
 }
@@ -38,7 +38,7 @@ export function MusicSheet({ value, shown, onPick, onShow, onClose }: { value: s
 
 const IDEAS: Partial<Record<StickerKind, string[]>> = {
   junta: ['A vista da tua janela', 'O teu pequeno-almoço', 'A tua mesa agora', 'O teu sítio no bairro', 'O que estás a ouvir', 'O teu bicho', 'O que vai para o forno', 'Uma fotografia de 2016', 'O teu café de hoje', 'O céu aí'],
-  pergunta: ['Pergunta-me o que quiseres', 'Qual é o melhor café do bairro?', 'O que ando a perder?', 'Uma receita que nunca falha?', 'Conselhos, aceito todos'], sondagem: ['Mar ou serra?', 'Com ou sem canela?', 'Hoje saímos?', 'Natal: bacalhau ou polvo?'], quiz: ['Onde estou?', 'Quantos anos faz a minha avó?', 'O que é isto?'], escala: ['Quanta fome tens?', 'Que tal o dia?', 'Vontade de sair hoje?'], contagem: ['Passagem de ano', 'Férias', 'Jantar de sexta', 'O meu dia de anos'],
+  pergunta: ['Pergunta-me o que quiseres', 'Qual é o melhor café do bairro?', 'O que ando a perder?', 'Uma receita que nunca falha?', 'Aceito conselhos!'], sondagem: ['Mar ou serra?', 'Com ou sem canela?', 'Hoje saímos?', 'Natal: bacalhau ou polvo?'], quiz: ['Onde estou?', 'Quantos anos faz a minha avó?', 'O que é isto?'], escala: ['A fome já aperta?', 'Que tal o dia?', 'Apetece-te sair hoje?'], contagem: ['Passagem de ano', 'Férias', 'Jantar de sexta', 'Faço anos!'],
 };
 const SLIDE = ['😍', '😂', '😮', '😢', '🔥', '👏', '🎉', '☕', '💯', '🥵'];
 /** O autocolante aparece ao centro, a sério, com os campos no lugar do texto. */
@@ -55,10 +55,10 @@ export function StickerTool({ k: start, isNew, onDone, onDelete }: { k: Shown; i
     switch (k.kind) {
       case 'sondagem': return card('', <>{field(t('Faz uma pergunta…'), 120)}{options(false)}</>);
       case 'quiz': return card('h-quiz', <><span className="h-topo">{field(t('Faz uma pergunta…'), 120)}</span>{options(true)}<small>{t('Toca na letra da resposta certa.')}</small></>);
-      case 'pergunta': return card('h-postal', <>{field(t('Pergunta-me o que quiseres'), 120)}<span className="h-caixa">{t('Aqui respondem os outros')}</span></>);
+      case 'pergunta': return card('h-postal', <>{field(t('Pergunta-me o que quiseres'), 120)}<span className="h-caixa">{t('É aqui que os outros respondem')}</span></>);
       case 'escala': return card('h-escala', <>{field(t('Faz uma pergunta…'), 120)}<span className="h-regua" style={{ '--v': 32 } as CSSProperties}><i className="h-cheio" /><span className="h-bola">{k.emoji ?? '😍'}</span></span></>);
       case 'contagem': return card('', <>{field(t('O que vai acontecer?'), 60)}<input className="h-caixa" type="datetime-local" aria-label={t('Quando')} min={toLocal(Date.now())} value={k.at ? toLocal(k.at) : ''} onChange={(e) => { const at = new Date(e.target.value).getTime(); setK(({ at: _, ...o }) => (Number.isFinite(at) ? { ...o, at } : o)); }} /></>);
-      case 'junta': return card('h-junta', <><span className="h-caras"><Avatar who={me} size={34} /></span>{field(t('O que é para juntar?'), 60, { readOnly: !!k.chain })}<span className="h-acao"><Icon as={CirclePlus} size={17} />{t('Junta o teu')}</span></>);
+      case 'junta': return card('h-junta', <><span className="h-caras"><Avatar who={me} size={34} /></span>{field(t('O que queres que juntem?'), 60, { readOnly: !!k.chain })}<span className="h-acao"><Icon as={CirclePlus} size={17} />{t('Junta o teu')}</span></>);
       case 'resposta': return card('h-resposta', <><span className="h-topo">{k.note}</span>{field(t('Resposta'), 200)}</>);
       case 'link': return <>{tag(Link2, <input ref={first} className="h-campo" type="url" inputMode="url" aria-label={t('Endereço')} placeholder="largo.pt" value={k.url ?? ''} onChange={(e) => set({ url: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') done(); }} />)}<input className="h-campo h-solta" aria-label={t('Texto da ligação')} placeholder={t('Texto a mostrar (opcional)')} maxLength={40} value={k.text} onChange={(e) => set({ text: e.target.value })} /></>;
       case 'mencao': return tag(AtSign, <input ref={first} className="h-campo" aria-label={t('Nome de utilizador')} placeholder={t('nome')} autoCapitalize="none" maxLength={21} value={k.text.replace(/^@/, '')} onChange={(e) => set({ text: e.target.value.trim() })} onKeyDown={(e) => { if (e.key === 'Enter') done(); }} />);
@@ -67,8 +67,8 @@ export function StickerTool({ k: start, isNew, onDone, onDelete }: { k: Shown; i
   };
   return (
     <div className="h-ferramenta" style={{ '--teclado': `${key}px` } as CSSProperties} onPointerDown={(e) => { if (e.target === e.currentTarget && ok) done(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (isNew) onDelete(); else onDone(start); } }}>
-      <div className="h-barra"><button type="button" className="h-b" aria-label={isNew ? t('Cancelar') : t('Apagar autocolante')} onClick={onDelete}><Icon as={isNew ? X : Trash2} size={22} /></button><span className="h-linha">{!!SKINS[k.kind] && <button type="button" className="h-b" aria-label={t('Mudar o estilo')} onClick={() => set({ skin: ((k.skin ?? 0) + 1) % SKINS[k.kind]! })}><Icon as={Palette} size={22} /></button>}{ideas && !k.chain && <button type="button" className="h-b" aria-label={t('Dá-me uma ideia')} onClick={() => { set({ text: t(ideas[idea % ideas.length]!) }); setIdea(idea + 1); }}><Icon as={Dices} size={22} /></button>}</span><button type="button" className="h-feito" disabled={!ok} onClick={done}>{t('Concluído')}</button></div>
-      <div className="h-meio-tela">{body()}{twin && <p className="h-dica" role="alert">{t('As opções têm de ser diferentes.')}</p>}</div>
+      <div className="h-barra"><button type="button" className="h-b" aria-label={isNew ? t('Cancelar') : t('Apagar autocolante')} onClick={onDelete}><Icon as={isNew ? X : Trash2} size={22} /></button><span className="h-linha">{!!SKINS[k.kind] && <button type="button" className="h-b" aria-label={t('Mudar o estilo')} onClick={() => set({ skin: ((k.skin ?? 0) + 1) % SKINS[k.kind]! })}><Icon as={Palette} size={22} /></button>}{ideas && !k.chain && <button type="button" className="h-b" aria-label={t('Dá-me uma ideia')} onClick={() => { set({ text: t(ideas[idea % ideas.length]!) }); setIdea(idea + 1); }}><Icon as={Dices} size={22} /></button>}</span><button type="button" className="h-feito" disabled={!ok} onClick={done}>{t('Já está')}</button></div>
+      <div className="h-meio-tela">{body()}{twin && <p className="h-dica" role="alert">{t('Há opções repetidas. Muda uma delas.')}</p>}</div>
       <div className="h-baixo">
         {k.kind === 'escala' && <div className="h-letras" role="group" aria-label={t('Emoji')}>{SLIDE.map((e) => <button key={e} type="button" aria-label={e} aria-pressed={(k.emoji ?? '😍') === e} onClick={() => set({ emoji: e })} className="h-carinha">{e}</button>)}</div>}
         {!k.chain && !!chains?.some((c) => !c.mine) && <><p className="h-dica">{t('Ou junta-te a uma que já anda por aí')}</p><div className="h-letras">{chains.filter((c) => !c.mine).map((c) => <button key={c.chain} type="button" onClick={() => onDone({ ...k, text: c.text, chain: c.chain })}>{c.text} · {c.n}</button>)}</div></>}

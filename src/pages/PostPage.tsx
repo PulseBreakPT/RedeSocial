@@ -19,7 +19,7 @@ export default function PostPage() {
   const id = useParams().id!, me = useMe(), { data, error } = useGet('getPost', { id }), { data: fio } = useGetIf(data?.chain, 'getThread', { id }), parts = fio && [fio.root, ...fio.items], last = parts?.at(-1), n = parts?.length ?? 0;
   useEffect(() => { if (n > 1 && data?.chain?.n) document.getElementById(`parte-${data.id}`)?.scrollIntoView({ block: 'start' }); }, [data?.id, n]);
   return <Page title={data ? n > 1 ? t('Fio de {name}', { name: data.author.name }) : t('Publicação de {name}', { name: data.author.name }) : t('Publicação')} sub={n > 1 && plural(n, 'parte', 'partes')} hideHead><Columns side={<Aside />}>
-    {error ? <Card><Empty icon={FileQuestion} title={t('Não está disponível')} action={<GoButton to="/">{t('Ir para o início')}</GoButton>}>{error.message}</Empty></Card> : !data || (data.chain && !fio) ? <PostSkeleton count={1} /> : n < 2 ? <PostCard post={data} full />
+    {error ? <Card><Empty icon={FileQuestion} title={t('Não dá para abrir')} action={<GoButton to="/">{t('Ir para o início')}</GoButton>}>{error.message}</Empty></Card> : !data || (data.chain && !fio) ? <PostSkeleton count={1} /> : n < 2 ? <PostCard post={data} full />
       : <>{parts!.map((p, i) => <div key={p.id} id={`parte-${p.id}`} style={{ display: 'grid', scrollMarginTop: 80 }}><PostCard post={p} full={p.id === data.id} chained={i < n - 1} /></div>)}{last?.author.id === me.id && <Card><Pad><Button icon={ScrollText} onClick={() => openComposer('texto', { after: last })}>{t('Continuar o fio')}</Button></Pad></Card>}</>}{data && !error && data.status === 'publicado' && <Suspense fallback={null}><Related id={data.id} /></Suspense>}
   </Columns></Page>;
 }

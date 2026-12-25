@@ -91,7 +91,7 @@ export async function enter(w: Wish) {
 export async function hangUp(over = false) {
   const s = now(); if (!s) return; const file = tape && await endTape(); stopListening?.(); stopListening = undefined; session.set(null); joined.set(null); links.forEach((l) => l.pc.close()); links.clear(); s.cam?.getTracks().forEach((k) => k.stop()); sounds.leave();
   if (!over) await rpc('leaveRoom', { id: s.room }).catch(() => {}); touch('rooms', 'chats');
-  if (file && file.size > 20_000 && await ask({ title: t('Guardar a repetição?'), text: t('Quem podia ver o direto pode vê-la depois. Apagas quando quiseres.'), yes: t('Guardar'), no: t('Deitar fora') })) try { toast(t('A enviar a repetição…')); await rpc('saveRecord', { id: s.room, media: use(await send(file)) }); toast(t('Repetição guardada.'), { to: '/diretos' }); } catch (e) { toast((e as Error).message); }
+  if (file && file.size > 20_000 && await ask({ title: t('Guardar a repetição?'), text: t('Quem podia ver o direto pode vê-la depois. Apagas quando quiseres.'), yes: t('Guardar'), no: t('Deitar fora') })) try { toast(t('A enviar a repetição…')); await rpc('saveRecord', { id: s.room, media: use(await send(file)) }); toast(t('A repetição já está guardada.'), { to: '/diretos' }); } catch (e) { toast((e as Error).message); }
 }
 /** Fala ou cala. A primeira vez pede o microfone. */
 export async function setMic(on: boolean) {
@@ -116,7 +116,7 @@ export async function tune(x: Partial<Gear>) {
 type Blurry = MediaTrackCapabilities & { backgroundBlur?: boolean[] };
 /** Só alguns dispositivos sabem desfocar o fundo. Nos outros nem se oferece. */
 export const blurs = (x?: MediaStream) => { const l = (x?.getVideoTracks()[0]?.getCapabilities?.() as Blurry | undefined)?.backgroundBlur; return !!l && l.length > 1; };
-export async function setBlur(on: boolean) { try { await now()?.cam?.getVideoTracks()[0]?.applyConstraints({ backgroundBlur: on } as MediaTrackConstraints); await tune({ blur: on }); } catch { toast(t('O teu aparelho não deixou.')); } }
+export async function setBlur(on: boolean) { try { await now()?.cam?.getVideoTracks()[0]?.applyConstraints({ backgroundBlur: on } as MediaTrackConstraints); await tune({ blur: on }); } catch { toast(t('O teu aparelho não nos deixou fazer isso.')); } }
 export const reconnect = () => links.forEach((l) => l.pc.restartIce());
 /** Atraso e perdas com cada pessoa, medidos agora. */
 export async function diagnose() {

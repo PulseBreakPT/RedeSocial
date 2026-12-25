@@ -33,11 +33,11 @@ export function Calendar({ events }: { events: EventView[] }) {
 // ---------- trazer encontros de outra agenda ----------
 function Import({ list, onClose }: { list: Found[]; onClose: () => void }) {
   const [off, setOff] = useState<number[]>([]), [busy, setBusy] = useState(false), chosen = list.filter((_, i) => !off.includes(i));
-  const go = async () => { setBusy(true); let n = 0; for (const e of chosen) try { await rpc('saveEvent', { name: e.name, about: e.about, at: e.at, ...(e.until && { until: e.until }), place: e.place, audience: 'convidados', tone: 0 }); n++; } catch (x) { toast((x as Error).message); break; } setBusy(false); touch('events'); if (n) { toast(t('Trouxeste {n}. Só tu os vês até convidares alguém.', { n: plural(n, 'encontro', 'encontros') })); onClose(); } };
+  const go = async () => { setBusy(true); let n = 0; for (const e of chosen) try { await rpc('saveEvent', { name: e.name, about: e.about, at: e.at, ...(e.until && { until: e.until }), place: e.place, audience: 'convidados', tone: 0 }); n++; } catch (x) { toast((x as Error).message); break; } setBusy(false); touch('events'); if (n) { toast(t('Já cá estão {n}. Só tu os vês, até convidares alguém.', { n: plural(n, 'encontro', 'encontros') })); onClose(); } };
   return <Dialog title={t('Trazer do calendário')} onClose={onClose} foot={<Button variant="primary" disabled={busy || !chosen.length} onClick={() => void go()}>{busy ? t('A trazer…') : t('Trazer {n}', { n: chosen.length })}</Button>}><Stack><Text kind="muted">{t('Escolhe o que queres trazer. Nada é publicado: ficam só para ti e para quem convidares.')}</Text>{list.map((e, i) => <CheckRow key={i} label={e.name} hint={[fullDate(e.at), e.place].filter(Boolean).join(' · ')} checked={!off.includes(i)} onChange={(v) => setOff(v ? off.filter((k) => k !== i) : [...off, i])} />)}</Stack></Dialog>;
 }
 export async function importIcs() {
-  const [f] = await pick('.ics,text/calendar'); if (!f) return; if (f.size > 1_000_000) return toast(t('Este ficheiro é grande demais.'));
+  const [f] = await pick('.ics,text/calendar'); if (!f) return; if (f.size > 1_000_000) return toast(t('Este ficheiro é grande demais, desculpa.'));
   const list = readIcs(await f.text()).filter((e) => e.at > Date.now()).slice(0, 30); if (!list.length) return toast(t('Não há encontros futuros neste ficheiro.')); show((close) => <Import list={list} onClose={close} />);
 }
 export const IMPORT_ICON = Upload;

@@ -45,6 +45,6 @@ function Crop({ img, onDone, onClose }: { img: HTMLImageElement; onDone: (file: 
 /** Escolhe uma fotografia e enquadra-a. Sem escolha, devolve nada. */
 export async function pickFace(): Promise<File | undefined> {
   const [file] = await pick('image/*'); if (!file) return undefined; const url = URL.createObjectURL(file), img = new Image(); img.src = url;
-  try { await img.decode(); } catch { URL.revokeObjectURL(url); toast(t('Não deu para abrir essa imagem.')); return undefined; }
+  try { await img.decode(); } catch { URL.revokeObjectURL(url); toast(t('Não conseguimos abrir essa imagem. Experimenta outra.')); return undefined; }
   return new Promise((ok) => { show((close) => { const end = (out?: File) => { close(); URL.revokeObjectURL(url); ok(out); }; return <Crop img={img} onDone={end} onClose={() => end()} />; }); });
 }

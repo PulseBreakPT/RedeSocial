@@ -148,7 +148,7 @@ const about: Doc = {
       ['Falar', 'Mensagens, chamadas de voz e vídeo, e conversas secretas cifradas entre os aparelhos.'],
       ['Encontrar', 'Eventos para combinar o café, a festa da terra ou o jantar de anos, com quem vem e quem leva o quê.'],
       ['Pertencer', 'Comunidades com regras próprias, administradas por quem faz parte delas.'],
-      ['Lembrar', 'Aniversários, dias festivos e memórias do que já passaram juntos.'],
+      ['Lembrar', 'Aniversários, dias festivos e recordações do que já passaram juntos.'],
     ] }] },
     { id: 'principios', title: 'No que não cedemos', body: [{ list: ['**As pessoas primeiro.** O Início começa pela tua gente, e ninguém pode pagar para aparecer mais.', '**Sabes sempre porquê.** Cada publicação diz porque te apareceu, e podes ver tudo só por ordem de chegada.', '**Os dados são teus.** Não os vendemos, e podes levá-los ou apagá-los quando quiseres.', '**Decide uma pessoa.** Nenhum conteúdo é apagado por um computador sozinho, e podes sempre recorrer.', '**O teu tempo conta.** Podes pôr um limite por dia, horas de silêncio e lembretes para fazer uma pausa.'] }] },
     { id: 'quem', title: 'Quem está por trás', body: ['Está tudo no [aviso legal](/aviso-legal). Se quiseres falar connosco, vê os [contactos](/contactos).'] },

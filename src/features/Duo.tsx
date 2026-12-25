@@ -19,5 +19,5 @@ function Half({ p, playing, tag, high }: { p: Post; playing: boolean; tag: boole
 }
 /** `pile` põe um por cima do outro, para o ecrã ao alto. */
 export function Duo({ post, playing, pile }: { post: Post; playing: boolean; pile?: boolean }) {
-  return <div {...stylex.props(s.box, pile ? s.pile : s.side)}><Half p={post} playing={playing} tag={false} />{post.duet ? <Half p={post.duet} playing={playing} tag {...(pile && { high: true })} /> : <div {...stylex.props(s.half)}><span {...stylex.props(s.none)}>{t('O vídeo original já não está disponível.')}</span></div>}</div>;
+  return <div {...stylex.props(s.box, pile ? s.pile : s.side)}><Half p={post} playing={playing} tag={false} />{post.duet ? <Half p={post.duet} playing={playing} tag {...(pile && { high: true })} /> : <div {...stylex.props(s.half)}><span {...stylex.props(s.none)}>{t('O vídeo original já não está cá.')}</span></div>}</div>;
 }

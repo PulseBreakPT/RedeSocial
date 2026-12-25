@@ -37,7 +37,7 @@ describe('encontros', () => {
     const w = world(), { id } = await w.as('ana', 'saveEvent', { ...base, bring: ['Pão', 'Vinho'] }), list = async () => (await w.as('ana', 'getEvent', { id })).bring.map((b) => [b.what, b.who?.id]);
     await expect(w.as('rui', 'bring', { id, what: 'Gelo' })).rejects.toThrow(/Diz primeiro/); await w.as('rui', 'rsvp', { id, state: 'vou' }); await w.as('eva', 'rsvp', { id, state: 'vou' });
     const pao = (await w.as('rui', 'getEvent', { id })).bring[0]!.id; await w.as('rui', 'bring', { id, item: pao, on: true }); await w.as('rui', 'bring', { id, what: 'Gelo', on: true }); expect(await list()).toEqual([['Pão', 'rui'], ['Vinho', undefined], ['Gelo', 'rui']]);
-    await expect(w.as('eva', 'bring', { id, item: pao, on: true })).rejects.toThrow(/já leva/); await expect(w.as('eva', 'bring', { id, item: pao, drop: true })).rejects.toThrow(/retirar/); await expect(w.as('eva', 'bring', { id, what: 'pao' })).rejects.toThrow(/já está/);
+    await expect(w.as('eva', 'bring', { id, item: pao, on: true })).rejects.toThrow(/já leva/); await expect(w.as('eva', 'bring', { id, item: pao, drop: true })).rejects.toThrow(/pode tirar/); await expect(w.as('eva', 'bring', { id, what: 'pao' })).rejects.toThrow(/já está/);
     await w.as('rui', 'rsvp', { id, state: 'nao' }); expect(await list()).toEqual([['Pão', undefined], ['Vinho', undefined], ['Gelo', undefined]]);
   });
   it('conversa, álbum e avisos: só para quem vai, e cada um na sua hora', async () => {
@@ -54,7 +54,7 @@ describe('encontros', () => {
     const d = new Date(base.at); d.setDate(d.getDate() + 7); expect([next.at, next.every, w.db.events.get(id)!.every]).toEqual([+d, 'semana', undefined]); expect(await w.as('rui', 'getEvent', { id: next.id })).toMatchObject({ mine: 'convidado', going: 1 }); expect((await w.as('ana', 'getEvent', { id: next.id })).bring).toMatchObject([{ what: 'Bola' }]); expect(w.db.rsvps.has(`${next.id}:eva`)).toBe(false);
   });
   it('só para convidados: os amigos não o veem, e só quem organiza convida', async () => {
-    const w = world(); await w.befriend('ana', 'rui'); await w.befriend('ana', 'eva'); await w.befriend('rui', 'gil'); const { id } = await w.as('ana', 'saveEvent', { ...base, audience: 'convidados' }); await expect(w.as('rui', 'getEvent', { id })).rejects.toThrow(/disponível/);
+    const w = world(); await w.befriend('ana', 'rui'); await w.befriend('ana', 'eva'); await w.befriend('rui', 'gil'); const { id } = await w.as('ana', 'saveEvent', { ...base, audience: 'convidados' }); await expect(w.as('rui', 'getEvent', { id })).rejects.toThrow(/Não encontrámos/);
     expect(await w.as('ana', 'inviteToEvent', { id, who: ['rui'] })).toEqual({ n: 1 }); expect((await w.as('rui', 'getEvent', { id })).mine).toBe('convidado'); expect(await w.as('eva', 'getEvents', {})).toEqual([]); await expect(w.as('rui', 'inviteToEvent', { id, who: ['gil'] })).rejects.toThrow(/só quem organiza/);
   });
   it('mudar um evento guarda a lista e a conversa, e avisa com as palavras certas', async () => {
