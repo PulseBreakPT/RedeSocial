@@ -27,7 +27,7 @@ function Follow() {
 }
 
 export default function Denounce() {
-  const [params] = useSearchParams(), [f, setF] = useState({ link: params.get('ligacao') ?? '', reason: undefined as Why | undefined, note: '', name: '', email: '', good: false }), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), [busy, setBusy] = useState(false), [error, setError] = useState(''), [code, setCode] = useState(''), [copied, setCopied] = useState(false), free = f.reason === 'menores';
+  const [params] = useSearchParams(), [f, setF] = useState({ link: params.get('ligacao') ?? '', reason: (Object.keys(REASON) as Why[]).find((k) => k === params.get('motivo')), note: '', name: '', email: '', good: false }), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), [busy, setBusy] = useState(false), [error, setError] = useState(''), [code, setCode] = useState(''), [copied, setCopied] = useState(false), free = f.reason === 'menores';
   const send = async (e: FormEvent) => {
     e.preventDefault(); if (!f.reason) return setError(t('Escolhe um motivo.')); if (!f.good) return setError(t('Confirma que o que escreveste é verdade, tanto quanto sabes.')); setBusy(true); setError('');
     try { setCode((await auth('denounce', { link: f.link, reason: f.reason, note: f.note, good: true, ...(f.name.trim() && { name: f.name }), ...(f.email.trim() && { email: f.email }) })).code); scrollTo({ top: 0 }); } catch (x) { setError(t((x as Error).message)); } setBusy(false);

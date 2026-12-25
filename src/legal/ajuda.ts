@@ -1,0 +1,45 @@
+// Perguntas frequentes. Cada resposta diz o que o Largo faz mesmo, com os nomes que estão nos botões:
+// quem mudar um botão ou uma regra muda também a resposta. O `id` é o endereço da pergunta (/ajuda#id): não se muda.
+import type { Block } from './textos';
+
+export interface Ask { id: string; /** Outras palavras com que se procura o mesmo. */ also?: string; q: string; a: Block[] }
+export const HELP: { id: string; title: string; asks: Ask[] }[] = [
+  { id: 'entrar', title: 'Entrar na conta', asks: [
+    { id: 'palavra-passe', also: 'senha password login recuperar acesso', q: 'Esqueci-me da palavra-passe', a: ['Na página [Entrar](/entrar), escolhe «Esqueci-me da palavra-passe» e escreve o email ou o telemóvel que tens na conta. Enviamos-te um código que vale dez minutos, e com ele escolhes uma palavra-passe nova.', 'Se tiveres uma chave de acesso, podes entrar com o rosto, a impressão digital ou o código do aparelho, sem palavra-passe.'] },
+    { id: 'codigo', also: 'sms email verificacao', q: 'O código não chega', a: [{ list: ['Vê a pasta de lixo ou de spam.', 'Confirma que é o contacto que tens na conta. Por segurança, nunca dizemos se um contacto existe.', 'Usa o código mais recente: cada pedido novo substitui o anterior.'] }] },
+    { id: 'bloqueada', also: 'bloqueada senha errada password', q: 'Fiz demasiadas tentativas e não consigo entrar', a: ['Depois de oito tentativas falhadas, a entrada fica fechada durante 15 minutos. Espera e tenta outra vez, ou recupera a palavra-passe.'] },
+    { id: 'dois-passos', also: '2fa autenticacao autenticador', q: 'Perdi o telemóvel com os códigos de dois passos', a: ['No sítio do código, escreve um dos códigos de recuperação que guardaste quando ligaste a verificação em dois passos. Cada um serve uma vez.', 'Se não os tens, [escreve-nos](/contactos).'] },
+    { id: 'roubada', also: 'hackeada pirateada invadida phishing burla senha', q: 'Acho que alguém entrou na minha conta', a: [{ list: ['Em [Definições, Segurança](/definicoes/seguranca), vê as sessões abertas e escolhe «Terminar as outras».', 'Muda a palavra-passe.', 'Liga a verificação em dois passos.'] }, 'Nunca pedimos a tua palavra-passe nem os teus códigos por mensagem. Quem os pedir está a tentar enganar-te.'] },
+    { id: 'idade', also: 'menor filho crianca pais', q: 'Que idade é preciso ter?', a: ['13 anos. Até aos 16, a conta nasce privada e é preciso que um responsável, com conta e pelo menos 18 anos, a autorize. O pedido faz-se em [Definições, Família](/definicoes/familia).'] },
+  ] },
+  { id: 'publicar', title: 'Publicar e ver', asks: [
+    { id: 'quem-ve', also: 'privacidade privado audiencia', q: 'Quem vê o que publico?', a: ['Escolhes em cada publicação:', { rows: [['Público', 'Qualquer pessoa com conta.'], ['Amigos', 'Só quem aceitaste como amigo.'], ['Amigos próximos', 'Só a lista que tu fizeste. Ninguém é avisado de que está nela, nem de que não está.'], ['Só eu', 'Mais ninguém.']] }, 'Para esconder tudo de quem não é teu amigo, liga a «Conta privada» em [Definições, Privacidade](/definicoes/privacidade).'] },
+    { id: 'como-me-veem', q: 'Como vejo o meu perfil pelos olhos dos outros?', a: ['No teu perfil, carrega no olho, «Ver como os outros veem». Podes escolher alguém que ainda não te conhece ou um amigo em particular.'] },
+    { id: 'corrigir', also: 'editar post eliminar', q: 'Posso corrigir ou apagar uma publicação?', a: ['Sim. No menu da publicação tens «Editar», «Arquivar», que a guarda só para ti, e «Apagar».'] },
+    { id: 'historias', also: 'story stories', q: 'Quanto tempo dura uma história?', a: ['24 horas. Podes editá-la nos primeiros 15 minutos. Para a manteres à vista, junta-a a um destaque no teu perfil.'] },
+    { id: 'ordem', also: 'algoritmo feed', q: 'Porque vejo certas publicações primeiro?', a: ['O separador «Para ti» põe à frente a tua gente e os assuntos de que gostas. Em cada publicação, «Porque estou a ver isto?» mostra os motivos.', 'Se preferires tudo por ordem de chegada, usa o separador «Recente». Em [Definições, O que vês](/definicoes/feed) pedes mais ou menos de cada assunto.'] },
+  ] },
+  { id: 'conversar', title: 'Conversar e conviver', asks: [
+    { id: 'quem-escreve', also: 'dm desconhecido', q: 'Quem me pode escrever?', a: ['Tu decides em [Definições, Privacidade](/definicoes/privacidade): toda a gente, só amigos ou ninguém. Se alguém que não conheces te escrever, só pode continuar depois de aceitares a conversa.'] },
+    { id: 'mensagens', also: 'dm editar eliminar', q: 'Posso corrigir ou apagar uma mensagem?', a: ['Corriges nos primeiros 15 minutos. «Apagar para todos» funciona a qualquer altura nas tuas mensagens; «Apagar para mim» tira-a só do teu lado.'] },
+    { id: 'secreta', also: 'encriptada criptografia', q: 'O que é uma conversa secreta?', a: ['Uma conversa com um amigo, cifrada entre os dois aparelhos. Nem nós a conseguimos ler. As chaves ficam no aparelho: se limpares os dados do navegador, deixas de a poder ler.', 'Começa-se no menu do perfil da pessoa, em «Conversa secreta».'] },
+    { id: 'lidas', also: 'visto vistos azul online', q: 'Como escondo que li ou que estou online?', a: ['Em [Definições, Privacidade](/definicoes/privacidade), desliga «Confirmações de leitura» e «Mostrar quando estás online». Sem confirmações, também não vês as dos outros.'] },
+    { id: 'evento', also: 'encontro festa convite', q: 'Como combino um encontro?', a: ['Em [Eventos](/eventos), escolhe «Novo evento». Dizes onde e quando, convidas as pessoas e vês quem vem.'] },
+    { id: 'comunidade', also: 'grupo grupos', q: 'Como crio uma comunidade?', a: ['Em [Comunidades](/grupos), escolhe «Nova comunidade». Decides quem pode entrar, escreves as regras e podes ter outras pessoas a ajudar a administrar.'] },
+  ] },
+  { id: 'seguranca', title: 'Sentir-te à vontade', asks: [
+    { id: 'afastar', also: 'mute ignorar', q: 'Qual é a diferença entre silenciar, restringir e bloquear?', a: [{ rows: [['Silenciar', 'Deixas de ver o que a pessoa publica. Ela não fica a saber.'], ['Restringir', 'Os comentários que fizer nas tuas publicações só aparecem a ti e a ela, e deixas de receber avisos do que faz. Ela não fica a saber.'], ['Bloquear', 'Deixam de se ver, de se seguir e de poder falar. Ela não é avisada.']] }, 'Está tudo no menu do perfil da pessoa. Para voltar atrás, vai a [Definições, Bloqueados e listas](/definicoes/bloqueados).'] },
+    { id: 'denunciar', also: 'report queixa', q: 'Como denuncio alguma coisa?', a: ['Escolhe «Denunciar» no menu da publicação, do comentário, da mensagem ou do perfil. Uma pessoa da equipa analisa, e a outra pessoa não fica a saber que foste tu. O resultado aparece em [Definições, Denúncias e recursos](/definicoes/casos).', 'Se não tens conta, [usa este formulário](/denunciar).'] },
+    { id: 'recurso', also: 'removida suspensa banida moderacao', q: 'Apagaram-me uma publicação. O que posso fazer?', a: ['Em [Definições, Denúncias e recursos](/definicoes/casos) tens o motivo e o botão «Recorrer». É gratuito. As opções fora da rede estão nos [termos](/termos#recurso).'] },
+    { id: 'esconder', also: 'filtro spoiler', q: 'Como deixo de ver certos assuntos?', a: ['Em [Definições, Privacidade](/definicoes/privacidade), junta palavras a «Palavras escondidas». Numa publicação, «Não me interessa» faz aparecer menos do género.'] },
+    { id: 'ajuda-urgente', also: 'suicidio depressao emergencia perigo', q: 'Estou preocupado com alguém, ou comigo', a: ['Se há perigo imediato, liga **112**. A **SOS Voz Amiga** atende das 15h30 à 0h30, no 213 544 545, e o **SNS 24** no 808 24 24 24.'] },
+  ] },
+  { id: 'conta', title: 'A tua conta e o aparelho', asks: [
+    { id: 'avisos', also: 'notificacoes push som', q: 'Recebo avisos a mais', a: ['Em [Definições, Notificações](/definicoes/avisos) escolhes o que te chama, marcas horas de silêncio e decides se queres avisos com o Largo fechado.'] },
+    { id: 'aspeto', also: 'idioma escuro noite letra dark ingles', q: 'Como mudo a língua, o tema ou o tamanho do texto?', a: ['Em [Definições, Aspeto e acessibilidade](/definicoes/acessibilidade). Vale só no aparelho em que mudares.'] },
+    { id: 'instalar', also: 'app android iphone ios', q: 'Há uma aplicação para o telemóvel?', a: ['Instala-se a partir do navegador, sem loja: vê os passos em [Definições, Aplicação e rede](/definicoes/aplicacao). Fica com ícone próprio e abre mesmo sem rede.'] },
+    { id: 'copia', also: 'exportar descarregar rgpd dados', q: 'Posso levar o que é meu?', a: ['Sim. Em [Definições, Os teus dados](/definicoes/dados) descarregas uma cópia, numa página para ler ou num ficheiro completo.'] },
+    { id: 'pausa', also: 'desativar suspender ferias', q: 'Quero parar por uns tempos', a: ['Em [Definições, Conta](/definicoes/conta), «Desativar a conta» esconde o perfil e as publicações. Volta tudo quando entrares outra vez.'] },
+    { id: 'apagar', also: 'eliminar encerrar cancelar', q: 'Como apago a conta?', a: ['Em [Definições, Conta](/definicoes/conta), «Apagar a conta». Não tem volta. O perfil e as publicações desaparecem; as mensagens que enviaste ficam com quem as recebeu, sem o teu nome.'] },
+  ] },
+];
