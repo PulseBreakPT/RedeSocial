@@ -61,28 +61,30 @@ function cover() {
 }
 let frame = 0; export const scrolled = () => { frame ||= requestAnimationFrame(() => { frame = 0; bar(); cover(); }); };
 /** Voltar também no corpo da página, sem roubar gestos a carrosséis, links ou controlos. */
-let gesture: { id: number; x: number; y: number; at: number; url: string; } | undefined;
+let gesture: { id: number; x: number; y: number; at: number; url: string; scroll: number } | undefined;
 const hint = document.createElement('div');
 function cancelBody() { gesture = undefined; hint.hidden = true; }
-function beginBody(e: PointerEvent) {
-  const host = main(), target = e.target;
-  if (!e.isPrimary || e.pointerType !== 'touch' || e.button !== 0 || !inside() || !host || !(target instanceof Element) || !backSurface(target, host) || e.clientX < 24 || document.querySelector('dialog[open], [role=menu]') || /\/(mensagens|direto|videos)(\/|$)|\/canais\//.test(location.pathname)) return;
-  gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, url: location.href };
+// Touch events passivos: o navegador pode cancelar PointerEvents ao iniciar o pan nativo.
+function beginBody(e: TouchEvent) {
+  const host=main(), target=e.target, finger=e.touches[0];
+  if(e.touches.length!==1){cancelBody();return;}
+  if (!finger || here()<=0 || parts(location.pathname).length<2 || !host || !(target instanceof Element) || !backSurface(target,host) || finger.clientX<24 || document.querySelector('dialog[open], [role=menu]') || /\/(mensagens|direto|videos)(\/|$)|\/canais\//.test(location.pathname)) return;
+  gesture={id:finger.identifier,x:finger.clientX,y:finger.clientY,at:e.timeStamp,url:location.href,scroll:scrollY};
 }
-function moveBody(e: PointerEvent) {
-  if (!gesture || gesture.id !== e.pointerId) return;
-  const dx = e.clientX - gesture.x, dy = Math.abs(e.clientY - gesture.y);
-  if (dy > 16 && dy >= dx || dx < -18 || location.href !== gesture.url) return cancelBody();
-  if (dx > 32 && dx > dy * 1.65) { hint.hidden = false; hint.style.setProperty('--back-progress', String(Math.min(1,dx/88))); }
+function moveBody(e: TouchEvent) {
+  if(!gesture)return;const finger=[...e.touches].find(t=>t.identifier===gesture!.id);if(!finger||e.touches.length!==1)return cancelBody();
+  const dx=finger.clientX-gesture.x,dy=Math.abs(finger.clientY-gesture.y);
+  if(dy>16&&dy>=dx||dx< -18||location.href!==gesture.url||Math.abs(scrollY-gesture.scroll)>12)return cancelBody();
+  if(dx>32&&dx>dy*1.65){hint.hidden=false;hint.style.setProperty('--back-progress',String(Math.min(1,dx/88)));}
 }
-function endBody(e: PointerEvent) {
-  if (!gesture || gesture.id !== e.pointerId) return; const g = gesture; cancelBody();
-  if(e.type==='pointerup' && g.url===location.href && !document.querySelector('dialog[open], [role=menu]') && swipeDirection(g,{x:e.clientX,y:e.clientY},e.timeStamp-g.at,88)===1) { feel('toque'); go('fora'); history.back(); }
+function endBody(e: TouchEvent) {
+  if(!gesture)return;const g=gesture, finger=[...e.changedTouches].find(t=>t.identifier===g.id);cancelBody();
+  if(e.type==='touchend'&&finger&&g.url===location.href&&Math.abs(scrollY-g.scroll)<=12&&!document.querySelector('dialog[open], [role=menu]')&&document.getSelection()?.isCollapsed!==false&&swipeDirection(g,{x:finger.clientX,y:finger.clientY},e.timeStamp-g.at,88)===1){feel('toque');go('fora');history.back();}
 }
 export function startPages() {
   edge.className = 'm-borda'; edge.setAttribute('aria-hidden', 'true'); edge.hidden = !inside(); edge.addEventListener('pointerdown', peek); document.body.append(edge); cover();
   hint.className='m-voltar-corpo'; hint.hidden=true; hint.setAttribute('aria-hidden','true'); hint.textContent='← '+t('Voltar atrás'); document.body.append(hint);
-  addEventListener('pointerdown',beginBody,{passive:true});addEventListener('pointermove',moveBody,{passive:true});addEventListener('pointerup',endBody,{passive:true});addEventListener('pointercancel',endBody,{passive:true});
+  addEventListener('touchstart',beginBody,{passive:true});addEventListener('touchmove',moveBody,{passive:true});addEventListener('touchend',endBody,{passive:true});addEventListener('touchcancel',endBody,{passive:true});
   addEventListener('popstate', () => { if (root.dataset.rumo !== 'nada') go('fora'); }, true); addEventListener('focusin', (e) => { if (off && (e.target as Element).closest?.('[data-barra]')) lift.to(0); });
 }
 /** Só entra o que é novo: o que fica igual nos dois separadores não se mexe. Nunca se anima uma imagem da região, porque a altura muda e ela esticava. */
