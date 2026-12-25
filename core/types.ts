@@ -39,7 +39,7 @@ export type EdgeKind = 'amigo' | 'pedido' | 'segue' | 'bloqueia' | 'silencia' | 
 export interface Hook { q: string; a: string }
 export interface EdgeRow { id: string; kind: EdgeKind; from: string; to: string; at: number; /** Silenciar ou restringir só por uns tempos. */ until?: number; /** A frase que foi com o pedido de amizade. */ note?: string }
 /** Álbum a várias mãos: de um grupo de amigos ou de uma comunidade. */
-export interface AlbumRow { id: string; user: string; name: string; about?: string; with: string[]; group?: string; photos: { media: MediaUse; by: string; at: number }[]; at: number; last: number }
+export interface AlbumRow { id: string; user: string; name: string; about?: string; with: string[]; group?: string; photos: { media: MediaUse; by: string; at: number }[]; /** A fotografia da capa. Sem ela, a mais recente. */ cover?: string; at: number; last: number }
 /** Cápsula do tempo: fica fechada até `open`, também para quem a fez. */
 export interface CapsuleRow { id: string; user: string; title: string; with: string[]; open: number; at: number; told?: boolean; parts: { id: string; by: string; text: string; media: MediaUse[]; at: number }[] }
 export interface ChallengeRow { id: string; group: string; by: string; title: string; about: string; kind: 'fotografia' | 'criatividade' | 'desporto' | 'conhecimento'; at: number; until: number; ended?: number }

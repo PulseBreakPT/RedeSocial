@@ -1,7 +1,7 @@
 // O que fiz: gostos, comentários e o que vi, para rever, voltar a abrir ou apagar.
 import * as stylex from '@stylexjs/stylex';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { CheckCheck, Eye, Heart, History, ListChecks, MessageCircle, SearchX, Trash2, X } from 'lucide-react';
+import { CheckCheck, Download, Eye, Heart, History, ListChecks, MessageCircle, SearchX, Trash2, X } from 'lucide-react';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Activity as Did, Page as Part } from '../../core/types';
@@ -13,12 +13,14 @@ import { Page, tight } from '../layout/Page';
 import { t } from '../lib/i18n';
 import { REACTION } from '../lib/reactions';
 import { flushSeen } from '../lib/seen';
-import { ago, clip, dayLabel, plural } from '../lib/util';
+import { download } from '../lib/util';
+import { openHidden } from '../features/PostCard';
+import { ago, clip, dayLabel, fullDate, plural } from '../lib/util';
 import { deckTheme } from '../theme/themes';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Empty, Go, GoButton, Heading, Icon, IconButton, Segments } from '../ui/controls';
-import { Pad, SearchField, Select, Switch, Text } from '../ui/kit';
+import { Avatar, Button, Card, Empty, Field, Go, GoButton, Heading, Icon, IconButton, Segments } from '../ui/controls';
+import { Line, Pad, SearchField, Select, Switch, Text } from '../ui/kit';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
 
@@ -30,7 +32,7 @@ const s = stylex.create({
   box: { flexShrink: 0, width: 22, height: 22, marginLeft: 14, accentColor: c.solid }, gone: { display: 'grid', placeItems: 'center', width: 46, height: 46, borderRadius: '50%', backgroundColor: c.inset, color: c.muted },
   bar: { position: 'sticky', zIndex: 4, bottom: { default: 16, [bp.compact]: 'calc(92px + env(safe-area-inset-bottom))' }, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginInline: { default: 24, [bp.phone]: 10 }, marginTop: 14, padding: 8, paddingLeft: 18, borderRadius: 18, backgroundColor: c.deck, color: c.ink, boxShadow: c.float }, n: { flexGrow: 1, fontWeight: 650 },
 });
-type Span = '' | '7' | '30' | '365';
+type Span = '' | '7' | '30' | '365' | 'datas';
 type Kind = 'gostos' | 'comentarios' | 'vistos';
 const WORDS: Record<Kind, { title: string; drop: string; all: string; note: string; done: string; empty: string; hint: string }> = {
   gostos: { title: 'Gostos', drop: 'Retirar', all: 'Retirar todos os gostos?', note: 'Deixas de contar nas reações dessas publicações e comentários. Não dá para desfazer.', done: 'Retirado.', empty: 'Ainda não gostaste de nada', hint: 'As tuas reações a publicações e comentários ficam aqui.' },
@@ -40,8 +42,8 @@ const WORDS: Record<Kind, { title: string; drop: string; all: string; note: stri
 const about = (p: NonNullable<Did['post']>) => clip(p.text || p.words?.lines.join(' ') || p.poll?.options.map((o) => o.label).join(' · ') || (p.media.length ? t('Fotografia ou vídeo') : t('Publicação')), 160);
 
 export default function Activity() {
-  const [params, setParams] = useSearchParams(), asked = params.get('ver'), kind: Kind = asked === 'comentarios' || asked === 'vistos' ? asked : 'gostos', w = WORDS[kind], me = useMe(), [picked, setPicked] = useState<Set<string>>(), [find, setFind] = useState(''), text = useDeferredValue(find.trim()), [old, setOld] = useState<'novo' | 'velho'>('novo'), [span, setSpan] = useState<Span>(''), more = { ...(text && { q: text }), ...(span && { days: Number(span) }), ...(old === 'velho' && { old: true }) };
-  const q = useInfiniteQuery({ queryKey: ['posts', 'getActivity', kind, text, old, span, 'paginas'], initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => rpc('getActivity', { kind, ...more, ...(pageParam && { after: pageParam }) }) as Promise<Part<Did> & { total: number }>, getNextPageParam: (p) => p.next });
+  const [params, setParams] = useSearchParams(), asked = params.get('ver'), kind: Kind = asked === 'comentarios' || asked === 'vistos' ? asked : 'gostos', w = WORDS[kind], me = useMe(), [picked, setPicked] = useState<Set<string>>(), [find, setFind] = useState(''), text = useDeferredValue(find.trim()), [old, setOld] = useState<'novo' | 'velho'>('novo'), [span, setSpan] = useState<Span>(''), [from, setFrom] = useState(''), [to, setTo] = useState(''), more = { ...(text && { q: text }), ...(span === 'datas' ? { ...(from && { from: +new Date(`${from}T00:00`) }), ...(to && { to: +new Date(`${to}T00:00`) + 864e5 }) } : span && { days: Number(span) }), ...(old === 'velho' && { old: true }) };
+  const q = useInfiniteQuery({ queryKey: ['posts', 'getActivity', kind, text, old, span, from, to, 'paginas'], initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => rpc('getActivity', { kind, ...more, ...(pageParam && { after: pageParam }) }) as Promise<Part<Did> & { total: number }>, getNextPageParam: (p) => p.next });
   const items = q.data?.pages.flatMap((p) => p.items), total = q.data?.pages[0]?.total ?? 0, mark = useMore(q, items?.length), clear = useDo('clearActivity', { done: (r) => { setPicked(undefined); toast(r.n === 1 ? t(w.done) : t('{n} tratados.', { n: r.n })); } }), set = useDo('updateSettings'), keep = me.settings.historico !== false;
   useEffect(() => setPicked(undefined), [kind, text, span]);
   // O que se acabou de ver ainda pode estar por enviar.
@@ -54,13 +56,13 @@ export default function Activity() {
       actions={total > 0 && <><Button icon={picked ? X : ListChecks} style={tight} aria-pressed={!!picked} onClick={() => setPicked(picked ? undefined : new Set())}>{picked ? t('Cancelar') : t('Escolher')}</Button>{!text && !span && <Button icon={Trash2} style={tight} disabled={clear.isPending} onClick={() => void wipe()}>{t('Limpar tudo')}</Button>}</>}>
       <Columns side={<Aside />}>
         {kind === 'vistos' && <Card><Pad><Switch label={t('Guardar o que vejo')} hint={t('Desliga para fazer uma pausa. O que já cá está fica até o limpares.')} checked={keep} onChange={(historico) => set.mutate({ historico })} /></Pad></Card>}
-        {(total > 5 || !!text || old === 'velho' || !!span) && <Card><Pad><SearchField label={t('Procurar na tua atividade')} value={find} maxLength={60} onChange={setFind} /><div style={{ paddingTop: 14 }}><Segments label={t('Ordem')} value={old} onChange={setOld} options={[['novo', t('Mais recentes')], ['velho', t('Do princípio')]]} /></div><div style={{ paddingTop: 10 }}><Select compact label={t('De quando')} value={span} onChange={setSpan} options={[['', t('De sempre')], ['7', t('Desta semana')], ['30', t('Deste mês')], ['365', t('Deste ano')]]} /></div></Pad></Card>}
+        {(total > 5 || !!text || old === 'velho' || !!span) && <Card><Pad><SearchField label={t('Procurar na tua atividade')} value={find} maxLength={60} onChange={setFind} /><div style={{ paddingTop: 14 }}><Segments label={t('Ordem')} value={old} onChange={setOld} options={[['novo', t('Mais recentes')], ['velho', t('Do princípio')]]} /></div><div style={{ paddingTop: 10 }}><Select compact label={t('De quando')} value={span} onChange={setSpan} options={[['', t('De sempre')], ['7', t('Desta semana')], ['30', t('Deste mês')], ['365', t('Deste ano')], ['datas', t('Entre datas…')]]} />{span === 'datas' && <div style={{ paddingTop: 10 }}><Line gap={10} wrap><Field label={t('De')} type="date" max={to || undefined} value={from} onChange={(e) => setFrom(e.target.value)} /><Field label={t('Até')} type="date" min={from || undefined} value={to} onChange={(e) => setTo(e.target.value)} /></Line></div>}</div></Pad></Card>}
         {q.error ? <Failed error={q.error} retry={() => void q.refetch()} /> : !items ? <Card><RowsSkeleton /></Card> : !items.length ? span && !text ? <Card><Empty icon={History} title={t('Nada nesta altura')} action={<Button onClick={() => setSpan('')}>{t('Ver de sempre')}</Button>} /></Card> : text ? <Card><Empty icon={SearchX} title={t('Nada para “{q}”', { q: text })}>{t('Procura por uma palavra ou pelo nome de quem publicou.')}</Empty></Card> : <Card><Empty icon={kind === 'gostos' ? Heart : kind === 'comentarios' ? MessageCircle : History} title={t(w.empty)}>{t(kind === 'vistos' && !keep ? 'O histórico está em pausa.' : w.hint)}</Empty></Card>
           : days.map(([d, list]) => <Card key={d} style={s.day}><Pad><Heading small>{d}</Heading></Pad><ul>{list.map((i) => { const on = !!picked?.has(i.id), inner = <><span {...stylex.props(s.face)}>{i.post ? <Avatar who={i.post.author} size={46} /> : <span {...stylex.props(s.gone)}><Icon as={Eye} /></span>}{i.reaction && <span {...stylex.props(s.mark, i.reaction === 'gosto' && s.love)}><Icon as={REACTION[i.reaction][1]} size={13} filled={i.reaction === 'gosto'} /></span>}</span><span {...stylex.props(s.text)}>{i.comment && <span {...stylex.props(s.said)}>{i.comment.text}</span>}{i.post ? <><strong>{i.post.author.name}</strong><span {...stylex.props(s.what)}>{about(i.post)}</span></> : <span {...stylex.props(s.what)}>{t('A publicação já não está disponível.')}</span>}<span {...stylex.props(s.when)}>{ago(i.at)}</span></span></>;
             return <li key={i.id} {...stylex.props(s.item, on && s.on)}>{picked && <input type="checkbox" checked={on} aria-label={t('Escolher')} onChange={() => flip(i.id)} {...stylex.props(s.box)} />}{picked ? <button type="button" tabIndex={-1} onClick={() => flip(i.id)} {...stylex.props(s.row)}>{inner}</button> : i.post ? <Go to={i.post.short ? `/videos?v=${i.post.id}` : `/p/${i.post.id}`} style={s.row}>{inner}</Go> : <span {...stylex.props(s.row)}>{inner}</span>}{!picked && <IconButton label={t(w.drop)} icon={kind === 'comentarios' ? Trash2 : X} size={18} disabled={clear.isPending} onClick={() => void wipe([i.id])} />}</li>; })}</ul></Card>)}
         <div ref={mark}>{q.isFetchingNextPage && <RowsSkeleton />}</div>
-        <Card><Pad><Heading small>{t('O que conta para o que te mostramos')}</Heading><Text kind="muted">{t('Os gostos, os comentários e o tempo que passas a ler ajudam a escolher o que aparece no Para ti. Podes ver cada assunto, mudá-lo ou começar do zero.')}</Text><div style={{ paddingTop: 12 }}><GoButton to="/definicoes/feed">{t('Ver e mudar')}</GoButton></div></Pad></Card>
-        {picked && <div role="toolbar" aria-label={t('O que fazer com os escolhidos')} {...stylex.props(deckTheme, s.bar)}><span aria-live="polite" {...stylex.props(s.n)}>{plural(picked.size, 'escolhido', 'escolhidos')}</span><Button small icon={CheckCheck} onClick={() => setPicked(new Set(items?.map((i) => i.id)))}>{t('Todos')}</Button><Button small variant={kind === 'vistos' ? 'primary' : 'danger'} disabled={!picked.size || clear.isPending} onClick={() => void wipe([...picked])}>{t(w.drop)}</Button></div>}
+        <Card><Pad><Heading small>{t('O que conta para o que te mostramos')}</Heading><Text kind="muted">{t('Os gostos, os comentários e o tempo que passas a ler ajudam a escolher o que aparece no Para ti. Podes ver cada assunto, mudá-lo ou começar do zero.')}</Text><div style={{ paddingTop: 12 }}><Line gap={8} wrap><GoButton to="/definicoes/feed">{t('Ver e mudar')}</GoButton><Button onClick={openHidden}>{t('O que escondi')}</Button></Line></div></Pad></Card>
+        {picked && <div role="toolbar" aria-label={t('O que fazer com os escolhidos')} {...stylex.props(deckTheme, s.bar)}><span aria-live="polite" {...stylex.props(s.n)}>{plural(picked.size, 'escolhido', 'escolhidos')}</span><Button small icon={CheckCheck} onClick={() => setPicked(new Set(items?.map((i) => i.id)))}>{t('Todos')}</Button><Button small icon={Download} disabled={!picked.size} onClick={() => download(`largo-${kind}.txt`, new Blob([(items ?? []).filter((i) => picked.has(i.id)).map((i) => `[${fullDate(i.at)}] ${[i.reaction && t(REACTION[i.reaction][0]), i.comment?.text, i.post && `${i.post.author.name}: ${about(i.post)}`].filter(Boolean).join(' · ')}`).join('\n')], { type: 'text/plain;charset=utf-8' }))}>{t('Guardar em ficheiro')}</Button><Button small variant={kind === 'vistos' ? 'primary' : 'danger'} disabled={!picked.size || clear.isPending} onClick={() => void wipe([...picked])}>{t(w.drop)}</Button></div>}
       </Columns>
     </Page>
   );
