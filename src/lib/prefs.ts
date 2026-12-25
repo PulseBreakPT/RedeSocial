@@ -10,11 +10,11 @@ export const MORE_TONES: boolean = false;
 /** Misto: moldura escura em cima e ao lado, folha e separador atual em branco. */
 export type Tone = 'light' | 'misto' | 'dark';
 export type ThemeChoice = Tone | 'auto' | 'noite';
-export const CARDS = ['pedidos', 'aniversarios', 'contactos', 'eventos', 'tendencias', 'grupos', 'tempo'] as const;
+export const CARDS = ['pedidos', 'contactos', 'aniversarios', 'eventos', 'tendencias', 'grupos', 'tempo'] as const;
 export type CardName = (typeof CARDS)[number];
 export interface Prefs { theme: ThemeChoice; /** O tema de dia, quando se escurece sozinho. */ day: 'light' | 'misto'; size: number; contrast: boolean; calm: boolean; underline: boolean; cards: CardName[]; pin?: string; lens: boolean; /** Menu lateral só com ícones. */ rail: boolean; /** Poupar dados: 'auto' segue o que o aparelho pede. */ saver: 'auto' | 'sim' | 'nao'; /** Tamanho das fotografias que se enviam. */ send: 'alta' | 'leve'; /** Mais espaço entre as linhas. */ airy: boolean; /** Horas do tema «Só à noite». */ from: number; to: number; /** Mostrar o tempo que faz na tua terra. */ weather: boolean; /** Vibrar nos toques e avisos. */ feel: boolean; /** 'auto' alivia os efeitos quando o aparelho não aguenta. */ effects: 'auto' | 'tudo' | 'leve' }
 const KEY = 'largo:preferencias';
-export const START: Prefs = { theme: 'misto', day: 'misto', size: 100, contrast: false, calm: false, underline: false, cards: ['pedidos', 'aniversarios', 'contactos', 'eventos', 'tendencias'], lens: false, rail: false, saver: 'auto', weather: true, send: 'alta', airy: false, from: 20, to: 7, feel: true, effects: 'auto' };
+export const START: Prefs = { theme: 'misto', day: 'misto', size: 100, contrast: false, calm: false, underline: false, cards: ['pedidos', 'contactos', 'aniversarios', 'eventos', 'tendencias'], lens: false, rail: false, saver: 'auto', weather: true, send: 'alta', airy: false, from: 20, to: 7, feel: true, effects: 'auto' };
 const listeners = new Set<() => void>();
 const s = stylex.create({
   root: { backgroundColor: c.wash, color: c.ink, accentColor: c.solid, caretColor: c.ink },

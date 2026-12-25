@@ -130,6 +130,7 @@ export function PostBody({ post, full, auto }: { post: Post; full?: boolean; aut
 
 /** O que se abre a partir de uma publicação vem só quando é preciso. */
 type More = typeof import('./PostMore');
+const Word = lazy(() => import('./Word'));
 const Comments = lazy(() => import('./Comments').then((m) => ({ default: m.Comments })));
 const offline = () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'));
 const more = (go: (m: More) => void) => void import('./PostMore').then(go, offline);
@@ -212,6 +213,8 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
   };
   /** No telemóvel os comentários sobem numa folha; na página da publicação vai-se ao campo; no resto abrem aqui mesmo. */
   const talk = (say: boolean) => { const at = full && document.querySelector<HTMLElement>('.k-barra textarea'); if (at) at.focus(); else if (!full && matchMedia('(max-width: 640px)').matches) void import('./Comments').then((m) => m.openComments(p, say && !p.commentCount), offline); else { setWrite(say); setOpen(!open); } };
+  // Só quando se reage aqui e agora; o que já vinha reagido não pede nada.
+  const [moved, setMoved] = useState(false), had = useRef(p.mine); useEffect(() => { if (!had.current && p.mine) setMoved(true); if (!p.mine) setMoved(false); had.current = p.mine; }, [p.mine]);
   useSeen(ref, p.id, p.author.id !== me.id);
   if (outer.repostOf === null) return <Card as="article"><div {...stylex.props(s.lead)} style={{ paddingBottom: 14 }}><Icon as={Repeat2} size={16} />{t('{name} republicou algo que já não está cá', { name: outer.author.name })}</div></Card>;
   // De quem ainda não se conhece, o motivo vem à frente.
@@ -261,6 +264,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
           </>}
         </div>
         {p.savedNote && <button type="button" aria-label={t('Mudar a tua nota')} onClick={() => more((m) => m.openMine(p))} {...stylex.props(s.lead)}><Icon as={PenLine} size={15} /><span>{p.savedNote}</span></button>}</div>
+        {moved && !open && !full && p.canComment && p.author.id !== me.id && <Suspense fallback={null}><Word post={p} write={() => { setMoved(false); void import('./Comments').then((m) => m.openComments(p, true), offline); }} done={() => setMoved(false)} /></Suspense>}
         {!open && first && p.status === 'publicado' && <button type="button" aria-expanded={false} onClick={() => { talk(false); ref.current?.querySelector<HTMLElement>('[data-comentar]')?.focus({ preventScroll: true }); }} {...stylex.props(s.peek)}><Avatar who={first.author} size={32} /><span><span {...stylex.props(s.said)}><strong>{first.author.name}</strong><span {...stylex.props(s.saidText)}>{first.text || t('Enviou um anexo')}</span></span>{p.commentCount > 1 && <span {...stylex.props(s.more)}>{t('Ver os {n} comentários', { n: count(p.commentCount) })}</span>}</span></button>}
         {!open && p.canComment && p.status === 'publicado' && <button type="button" onClick={() => talk(true)} {...stylex.props(s.invite)}><Avatar who={me} size={32} /><span {...stylex.props(s.inviteBox)}>{p.question && !p.answered ? t('Sabes a resposta?') : p.commentCount ? t('O que tens a dizer?') : t('Diz tu a primeira palavra')}</span></button>}
         {open && p.status === 'publicado' && <div data-fica style={{ cursor: 'auto' }}><Suspense fallback={null}><Comments post={p} focus={write && !full} full={full} /></Suspense></div>}</div>

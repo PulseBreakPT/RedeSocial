@@ -1,22 +1,23 @@
 import { useView } from '../lib/view';
 import { useState } from 'react';
-import { Clapperboard, Compass, EyeOff, Image, MapPin, MessageCircle, Radio } from 'lucide-react';
+import { Clapperboard, Clock, Compass, EyeOff, Flame, Hash, Image, MapPin, MessageCircle, Radio, Search, SlidersHorizontal } from 'lucide-react';
 import * as stylex from '@stylexjs/stylex';
 import { pages, useDo, useGet, useMe } from '../api/queries';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { Mosaic, TrendRail } from '../features/Mosaic';
+import { Mosaic } from '../features/Mosaic';
+import { Trending } from '../features/Trending';
 import { Aside, PersonCard, Rail } from '../features/people';
 import { useMarks } from '../features/marks';
 import { Club, Clubs } from '../features/rows';
 import { Columns, Failed } from '../features/PostList';
+import { INK } from '../features/ink';
 import { t } from '../lib/i18n';
 import { Page, tight } from '../layout/Page';
 import { c } from '../theme/tokens.stylex';
-import { Avatar, Button, Card, Empty, Go, GoButton, Heading } from '../ui/controls';
+import { Avatar, Button, Card, Empty, Go, GoButton, Heading, Icon } from '../ui/controls';
 import { fullDate } from '../lib/util';
 import { ask } from '../ui/ask';
-import { Filters } from '../ui/Filters';
-import { Chips, Menu, Pad, Row, Select } from '../ui/kit';
+import { Chips, Menu, Pad, Row } from '../ui/kit';
 import { PostSkeleton } from '../ui/Skeleton';
 
 const s = stylex.create({
@@ -27,11 +28,12 @@ const NONE: Record<What, string> = { tudo: 'Ainda ninguém pôs nada na rua. Pod
 export default function Explore() {
   const me = useMe(), [what, setWhat] = useView<What>('ver', 'tudo', ['tudo', 'perto', 'fotos', 'videos', 'conversas']), { data } = useGet('getExplore'), [order, setOrder] = useState<'' | 'recentes'>(''), [topic, setTopic] = useState(''), off = useMarks('semTendencia'), reset = useDo('resetFeed', { ok: t('Recomeçámos do zero.') }), found = useInfiniteQuery({ ...pages('getOutside', { ...(what !== 'tudo' && { what }), ...(order && { order }), ...(topic && { topic }) }), placeholderData: keepPreviousData }), posts = [...new Map(found.data?.pages.flatMap((p) => p.items).map((p) => [p.id, p])).values()], { data: events } = useGet('getEvents', { when: 'futuros' }), near = events?.filter((e) => e.audience === 'publico' && !e.cancelled && e.mine === 'nada').slice(0, 3) ?? [], { data: people } = useGet('suggestPeople'), { data: tuning } = useGet('getTuning'), tune = useDo('tune', { also: ['me'] }), on = tuning?.topics.filter((x) => x.choice > 0).map((x) => x.name) ?? [];
   return (
-    <Page title={t('Explorar')} sub={t('O que se anda a passar por aí')} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton><GoButton icon={Radio} to="/diretos" style={tight}>{t('Diretos')}</GoButton></>}>
+    <Page title={t('Explorar')} sub={<span className="c-comp">{t('O que se anda a passar por aí')}</span>} above={<Go to="/pesquisa" className="a-procura" ground={INK} {...{ 'aria-label': t('Pesquisar') }}><Icon as={Search} size={19} />{t('Gente, comunidades, assuntos…')}</Go>}
+      tabs={[{ id: 'tudo', label: t('Tudo'), icon: Compass }, { id: 'perto', label: t('Perto de ti'), icon: MapPin }, { id: 'fotos', label: t('Fotografias'), icon: Image }, { id: 'videos', label: t('Vídeos'), icon: Clapperboard }, { id: 'conversas', label: t('Conversas'), icon: MessageCircle }]} tab={what} onTab={setWhat}
+      tabEnd={<Menu label={t('Ordem e assunto')} icon={SlidersHorizontal} items={() => [{ label: t('As mais faladas'), icon: Flame, on: !order, run: () => setOrder('') }, { label: t('Mais recentes'), icon: Clock, on: !!order, run: () => setOrder('recentes') }, ...(data?.topics.length ? [{ label: t('Todos os assuntos'), icon: Hash, on: !topic, run: () => setTopic('') }, ...data.topics.map((k) => ({ label: t(k), icon: Hash, on: topic === k, run: () => setTopic(k) }))] : [])]} />} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton><GoButton icon={Radio} to="/diretos" style={tight}>{t('Diretos')}</GoButton></>}>
       <Columns side={<Aside without="tendencias" />}>
-        <Card><Pad><Chips row label={t('O que explorar')} value={what} onChange={setWhat} options={[['tudo', t('Tudo')], ['perto', t('Perto de ti'), MapPin], ['fotos', t('Fotografias'), Image], ['videos', t('Vídeos'), Clapperboard], ['conversas', t('Conversas'), MessageCircle]]} /><div style={{ paddingTop: 12 }}><Filters><Select compact label={t('Ordem')} value={order} onChange={setOrder} options={[['', t('As mais faladas')], ['recentes', t('Mais recentes')]]} />{!!data?.topics.length && <Select compact label={t('Assunto')} value={topic} onChange={setTopic} options={[['', t('Todos os assuntos')], ...data.topics.map((k) => [k, t(k)] as const)]} />}</Filters></div></Pad></Card>
         {what === 'tudo' && me.tags.length > 0 && <Card><Pad><Heading>{t('Etiquetas que segues')}</Heading><div {...stylex.props(s.tags)}>{me.tags.map((k) => <Go key={k} to={`/etiqueta/${encodeURIComponent(k)}`} style={s.tag}>#{k}</Go>)}</div></Pad></Card>}
-        {what === 'tudo' && !!data?.trends.length && <Card style={s.rail}><Pad><Heading action={<Menu label={t('Esconder uma etiqueta em alta')} items={() => [...data.trends.slice(0, 8).map((k) => ({ label: t('Esconder #{tag}', { tag: k.tag }), icon: EyeOff, run: () => off.set(k.tag, true, t('Combinado, já não aparece Em alta.')) })), off.list.length > 0 && { label: t('Voltar a mostrar todas'), run: () => off.list.forEach((k) => off.set(k.target, false)) }]} />}>{t('Em alta')}</Heading></Pad><TrendRail trends={data.trends} /></Card>}
+        {what === 'tudo' && !!data?.trends.length && <Card><Pad><Heading action={<Menu label={t('Esconder uma etiqueta em alta')} items={() => [...data.trends.slice(0, 8).map((k) => ({ label: t('Esconder #{tag}', { tag: k.tag }), icon: EyeOff, run: () => off.set(k.tag, true, t('Combinado, já não aparece Em alta.')) })), off.list.length > 0 && { label: t('Voltar a mostrar todas'), run: () => off.list.forEach((k) => off.set(k.target, false)) }]} />}>{t('Em alta')}</Heading></Pad><Trending trends={data.trends} /></Card>}
         {found.error ? <Failed error={found.error} retry={() => void found.refetch()} /> : !found.data ? <PostSkeleton /> : posts.length > 0 && <Card><Pad><Heading>{what === 'perto' ? t('Em {city}', { city: me.city ?? '' }) : what === 'fotos' ? t('Fotografias') : what === 'videos' ? t('Vídeos') : what === 'conversas' ? t('Onde se está a conversar') : topic ? t(topic) : order ? t('Acabadinho de publicar') : t('O que mais agrada agora')}</Heading></Pad><Mosaic posts={posts} />{found.hasNextPage && <Pad><Button full disabled={found.isFetchingNextPage} onClick={() => void found.fetchNextPage()}>{found.isFetchingNextPage ? t('É só um instante…') : t('Mostrar mais')}</Button></Pad>}</Card>}
         {what === 'tudo' && near.length > 0 && <Card><Pad><Heading action={<GoButton small variant="text" to="/eventos">{t('Ver todos')}</GoButton>}>{t('A que podes ir')}</Heading></Pad><ul>{near.map((e) => <Row key={e.id} lead={<Avatar who={e.host} size={48} />} title={e.name} sub={[e.days ? t('Dia por escolher') : fullDate(e.at), e.place].filter(Boolean).join(' · ')} to={`/eventos/${e.id}`} />)}</ul></Card>}
         {what === 'tudo' && !!people?.length && <Card style={s.rail}><Pad><Heading action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{t('Pessoas que se calhar conheces')}</Heading></Pad><Rail>{people.slice(0, 12).map((p) => <PersonCard key={p.id} who={p} drop rail />)}</Rail></Card>}

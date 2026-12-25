@@ -28,8 +28,8 @@ export function useLive() {
       if (e.t === 'mudou') touch(...e.topics);
       if (e.t === 'novo') fresh.set((l) => (l.some((k) => k.post === e.post) ? l : [...l, { post: e.post, who: e.who }]));
       if (e.t === 'escreve') { typing.set((l) => ({ ...l, [e.chat]: { who: e.who, until: Date.now() + 5000 } })); setTimeout(() => typing.set((l) => { const { [e.chat]: x, ...rest } = l; return x && x.until <= Date.now() ? rest : l; }), 5100); }
-      if (e.t === 'mensagem') { typing.set(({ [e.chat]: _, ...rest }) => rest); touch('chats'); if (e.quiet || e.from === id) { ears.forEach((f) => f(e)); return; } if (sound) ring('message'); if (!seeing(`/mensagens/${e.chat}`)) { toast(`${e.name}: ${spoken(e.text)}`, { to: `/mensagens/${e.chat}`, raw: true }); outside(e.name, spoken(e.text), `/mensagens/${e.chat}`, e.chat); } }
-      if (e.t === 'aviso') { touch('notices', 'people'); if (sound) ring('notice'); const says = `${e.who} ${t(e.what)}${e.name ? ` (${subject(e.name)})` : ''}`.trim(); toast(says, { to: e.href, raw: true }); outside('Largo', says, e.href, e.notice); }
+      if (e.t === 'mensagem') { typing.set(({ [e.chat]: _, ...rest }) => rest); touch('chats'); if (e.quiet || e.from === id) { ears.forEach((f) => f(e)); return; } if (sound) ring('message'); if (!seeing(`/mensagens/${e.chat}`)) { toast(`${e.name}: ${spoken(e.text)}`, { to: `/mensagens/${e.chat}`, raw: true, who: e.face }); outside(e.name, spoken(e.text), `/mensagens/${e.chat}`, e.chat); } }
+      if (e.t === 'aviso') { touch('notices', 'people'); if (sound) ring('notice'); const says = `${e.who} ${t(e.what)}${e.name ? ` (${subject(e.name)})` : ''}`.trim(); toast(says, { to: e.href, raw: true, who: e.face }); outside('Largo', says, e.href, e.notice); }
       if (e.t === 'toca') ringing.set(e.room); if (e.t === 'parou' && ringing.get() === e.room) ringing.set(null);
       if (e.t === 'saiu') location.reload();
       ears.forEach((f) => f(e));

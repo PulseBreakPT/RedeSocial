@@ -13,6 +13,7 @@ import { floor } from '../ui/floor';
 import { Photo } from '../ui/media';
 import { still, useGlide } from '../ui/motion';
 import { Rich } from '../ui/Rich';
+import './cover.css';
 
 const PAD = 'clamp(16px, 4.6vw - 4px, 40px)', WIDE = { default: 1260, [bp.huge]: 1560 } as const;
 const curve = { content: '""', position: 'absolute', bottom: 0, width: 10, height: 10 } as const;
@@ -71,20 +72,21 @@ const on = stylex.create({
 
 export interface Tab<T extends string> { id: T; label: string; icon?: LucideIcon; count?: number }
 interface PageProps<T extends string> {
-  title: string; /** O que se lê no topo, se não for o nome da página: a parte forte e a parte calma. */ say?: [string, string]; /** Caminho até aqui, do mais geral para o mais próximo. */ trail?: [string, string][]; sub?: ReactNode; lead?: ReactNode; /** Capa larga no topo, com `lead` por cima dela. */ cover?: ReactNode; square?: boolean; actions?: ReactNode; above?: ReactNode; children: ReactNode; style?: StyleXStyles;
+  title: string; /** O que se lê no topo, se não for o nome da página: a parte forte e a parte calma. */ say?: [string, string]; /** Caminho até aqui, do mais geral para o mais próximo. */ trail?: [string, string][]; sub?: ReactNode; /** Com capa: o que fica logo por baixo do nome, e ao lado da cara no telemóvel. */ beside?: ReactNode; lead?: ReactNode; /** Capa larga no topo, com `lead` por cima dela. */ cover?: ReactNode; square?: boolean; actions?: ReactNode; above?: ReactNode; children: ReactNode; style?: StyleXStyles;
   /** Com capa: a cara pequena que fica na faixa quando o nome sai por cima. */ mini?: ReactNode; /** A cor de quem é, em luz na moldura. */ tint?: number; tabs?: Tab<T>[]; tab?: T; onTab?: (id: T) => void;
   /** No telemóvel o título é mais pequeno, para o que vem em `above` subir. */ lean?: boolean; /** À direita dos separadores. */ tabEnd?: ReactNode;
   /** Em ecrãs pequenos esconde o título, para o conteúdo ocupar tudo (uma conversa aberta). */
-  hideHead?: boolean;
+  hideHead?: boolean; /** No computador não há título por cima: a página traz o seu, dentro da coluna. */ bare?: boolean;
 }
 
 /** Sem fotografia, é a frase da pessoa ou da comunidade que faz de imagem. */
 export const Cover = ({ photo, say, tone, ground, children }: { photo?: string | undefined; say?: string | undefined; tone: number; ground: number; children?: ReactNode }) => <div data-cobre {...(!photo && { 'data-mar': 'capa', style: { ...floor(ground, 1.9), '--mar': 0.2 } as CSSProperties })} {...stylex.props(s.cover, !photo && PAPERS[tone])}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : say ? <p {...stylex.props(s.coverSay, say.length > 90 && s.coverLong)}><Rich text={say} /></p> : children}</div>;
+const cls = (name: string, p: { className?: string }) => ({ ...p, className: `${name} ${p.className ?? ''}`.trim() });
 const HUES = [258, 325, 32, 75, 155, 210];
 /** Cada zona do largo tem o seu chão; as outras ficam com o mar largo. */
 const GROUND: Record<string, number> = { explorar: 1, amigos: 2, grupos: 3, eventos: 4, mensagens: 5 };
 /** Página: título e separadores na moldura, trabalho na folha encostada a ela, um tom acima. */
-export function Page<T extends string = string>({ title, say, trail, sub, lead, cover, square, actions, above, children, tabs, tab, onTab, tabEnd, style, lean, hideHead, mini, tint }: PageProps<T>) {
+export function Page<T extends string = string>({ title, say, trail, sub, beside, lead, cover, square, actions, above, children, tabs, tab, onTab, tabEnd, style, lean, hideHead, bare, mini, tint }: PageProps<T>) {
   const body = useRef<HTMLDivElement>(null), turn = (id: T) => { const el = body.current, i = (k?: T) => tabs?.findIndex((x) => x.id === k) ?? 0; if (motor.swap && el && id !== tab) motor.swap(el, i(id) - i(tab), () => onTab?.(id)); else onTab?.(id); };
   const under = sub && !lead && !lean && title.length < 18;
   const at = useLocation().pathname.split('/')[1] ?? '';
@@ -92,13 +94,13 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
   return (
     <>
       {cover && <div data-compacta hidden><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}
-      <header data-moldura data-mar={cover ? 'nao' : ''} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(deckTheme, s.frame, hideHead && s.frameOff)}>
+      <header data-moldura data-recolhe={bare ? '' : undefined} data-mar={cover ? 'nao' : ''} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(deckTheme, s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(s.head, tabs && s.headTabs)}>
           {cover}
           <div {...stylex.props(s.top, !!lead && s.topLead, !!cover && s.coverTop, lean && s.lean)}>
-            <div {...stylex.props(s.title, !!lead && s.titleLead, !!cover && s.coverTitle)}>
+            <div data-ficha={cover ? '' : undefined} {...stylex.props(s.title, !!lead && s.titleLead, !!cover && s.coverTitle)}>
               {lead && <span data-lead style={{ viewTransitionName: 'cara', display: 'block', flexShrink: 0 }} {...stylex.props(!!cover && [s.coverLead, square ? s.square : s.round])}>{lead}</span>}
-              <div {...stylex.props(s.words, !!cover && s.coverText, lean && s.leanWords)}>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={[s.crumbLink, reach]}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1, lean && s.leanH1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></> : title}</h1>{sub && !under && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
+              <div {...cls(cover ? 'c-diz' : '', stylex.props(s.words, !!cover && s.coverText, lean && s.leanWords))}>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={[s.crumbLink, reach]}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1, lean && s.leanH1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></>: title}</h1>{beside && <div className="c-lado" style={{ '--c-calma': c.muted } as CSSProperties}>{beside}</div>}{sub && !under && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
             </div>
             {actions && <div data-dividir={cover ? '' : undefined} {...stylex.props(s.actions, !!cover && s.coverActions)}>{actions}</div>}
           </div>

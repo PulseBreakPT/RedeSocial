@@ -1,0 +1,14 @@
+/* Perfis e comunidades no telemóvel: a cara à esquerda, o nome e os números ao lado, e o que publicam começa mais acima. */
+.c-tel { display: none; }
+@media (max-width: 640px) {
+  .c-comp { display: none !important; } .c-tel { display: block; }
+  header [data-cobre] { min-height: 112px; padding-top: 16px; padding-bottom: 48px; }
+  header [data-ficha] { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; width: 100%; } [data-ficha] > .c-diz { display: contents; }
+  [data-ficha] > [data-lead] { grid-row: 1 / span 2; align-self: start; margin: -40px 0 0 -4px; } [data-ficha] > [data-lead] > :first-child { zoom: .75; }
+  [data-ficha] > .c-diz > h1 { grid-column: 2; align-self: end; padding-top: 8px; font-size: 25px; line-height: 1.1; } .c-lado { grid-column: 2; align-self: start; margin-top: 8px; } .c-diz > div:last-child:not(.c-lado) { grid-column: 1 / -1; }
+}
+.c-lado { color: var(--c-calma); font-size: 14px; }
+.c-pares { display: flex; align-items: center; gap: 12px; } .c-vista { display: flex; align-items: center; gap: 4px; margin-left: auto; } .c-vista > button { color: var(--c-calma); } .c-vista > [aria-pressed=true] { background: var(--c-fundo); color: var(--c-viva); }
+.c-abre { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s cubic-bezier(.2,.8,.2,1), opacity .2s; } @starting-style { .c-abre { grid-template-rows: 0fr; opacity: 0; } } .c-abre > * { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .c-abre { transition: none; } }
+@media (min-width: 1001px) { header[data-recolhe] { display: none; } }

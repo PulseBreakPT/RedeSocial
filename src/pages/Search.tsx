@@ -5,23 +5,25 @@ import { useDeferredValue, useEffect, useState, type FormEvent } from 'react';
 import { useNavigationType, useSearchParams } from 'react-router';
 import { rpc, type Out } from '../api/backend';
 import { useGet, useGetIf } from '../api/queries';
-import { TrendRail } from '../features/Mosaic';
+import { Near } from '../features/Near';
+import { Trending } from '../features/Trending';
+import { INK } from '../features/ink';
 import { Aside, GroupRow, PersonCard, PersonRow, Rail } from '../features/people';
 import { PostCard } from '../features/PostCard';
 import { pickPeople } from '../features/pick';
 import { Columns, Failed, Found } from '../features/PostList';
 import { t } from '../lib/i18n';
+import { past } from '../lib/past';
 import { ago, fold, fullDate } from '../lib/util';
 import { c } from '../theme/tokens.stylex';
 import { Page } from '../layout/Page';
-import { Avatar, Button, Card, Empty, Field, Go, Heading, Icon, IconButton } from '../ui/controls';
+import { Avatar, Button, Card, Empty, Field, Go, GoButton, Heading, Icon, IconButton } from '../ui/controls';
 import { Filters } from '../ui/Filters';
 import { Chips, Grow, Line, Pad, Row, SearchField, Select, Stack, Tag, Text } from '../ui/kit';
 import { PostSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
 
 const gap = stylex.create({ on: { paddingBottom: 24 }, pick: { color: c.link, fontWeight: 700, minHeight: 44 } });
-const KEY = 'largo:pesquisas', past = { read: (): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as string[]; } catch { return []; } }, write: (l: string[]) => { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { /* sem histórico */ } } };
 /** Marca, no resultado, a palavra que se procurou. */
 const Hit = ({ text, q }: { text: string; q: string }) => { const f = fold(q).replace(/^[@#]/, ''), at = f && fold(text).length === text.length ? fold(text).indexOf(f) : -1; return at < 0 ? <>{text}</> : <>{text.slice(0, at)}<mark style={{ background: 'none', color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 700 }}>{text.slice(at, at + f.length)}</mark>{text.slice(at + f.length)}</>; };
 type Who = '' | 'amigos' | 'eu'; type When = '' | '7' | '30' | '365' | 'entre';
@@ -29,8 +31,10 @@ type Tab = 'tudo' | 'pessoas' | 'publicacoes' | 'fotos' | 'videos' | 'grupos' | 
 const TABS = ['tudo', 'pessoas', 'publicacoes', 'fotos', 'videos', 'grupos', 'eventos', 'etiquetas', 'mensagens'] as const;
 const SAVED = 'largo:pesquisas-guardadas', stored = { read: (): string[] => { try { return JSON.parse(localStorage.getItem(SAVED) ?? '[]') as string[]; } catch { return []; } }, write: (l: string[]) => { try { localStorage.setItem(SAVED, JSON.stringify(l)); } catch { /* fica só agora */ } } };
 const dayStart = (v: string) => new Date(`${v}T00:00`).getTime(), DATE = /^\d{4}-\d\d-\d\d$/;
+const ASKS = ['Quem recomenda um bom café em Braga?', 'O que há para fazer este fim de semana?', 'Que comboio apanho para o Pocinho?'];
 export default function Search() {
   const [params, setParams] = useSearchParams(), [text, setText] = useState(params.get('q') ?? ''), q = useDeferredValue(text.trim()), [tab, setTab] = useView<Tab>('ver', 'tudo', TABS), [old, setOld] = useState(past.read), [answer, setAnswer] = useState<Out<'ask'>>(), [busy, setBusy] = useState(false), [who, setWho] = useView<Who>('de', '', ['', 'amigos', 'eu']), [when, setWhen] = useView<When>('quando', '', ['', '7', '30', '365', 'entre']), [from, setFrom] = useView<string>('desde', ''), [to, setTo] = useView<string>('ate', ''), [by, setBy] = useView<string>('por', ''), [club, setClub] = useView<string>('grupo', ''), [keep, setKeep] = useState(stored.read), { data: clubs } = useGet('getGroups'), how = useNavigationType(), [more, setMore] = useState<string[]>([]), sieve = { ...(who && { who }), ...(when && when !== 'entre' && { days: Number(when) }), ...(when === 'entre' && DATE.test(from) && { from: dayStart(from) }), ...(when === 'entre' && DATE.test(to) && { to: dayStart(to) + 864e5 }), ...(by && { by }), ...(club && { group: club }), ...(more.includes('media') && { media: true }), ...(more.includes('fresh') && { fresh: true }) }, sieved = Object.keys(sieve).length > 0;
+  const groups = clubs?.filter((g) => !g.joined && !g.circle && g.state !== 'banido').slice(0, 4), { data: folk } = useGet('getPeople'), known = (x: string) => { const p = folk?.find((k) => fold(k.name) === fold(x) || `@${k.handle}` === x); return p && <Avatar who={p} size={40} />; };
   const { data: trends } = useGet('getTrends'), { data: people } = useGet('suggestPeople');
   const { data: writer } = useGetIf(by, 'getProfile', { who: by || '-' }), { data, error, refetch } = useGetIf(q, 'search', { q: q || '-', ...sieve }), { data: messages } = useGetIf(q.length > 1, 'searchMessages', { q: q || '-' }), show = (k: Tab) => tab === 'tudo' || tab === k, isQuestion = q.includes('?') || q.split(/\s+/).length > 3;
   useEffect(() => { const k = setTimeout(() => { if (q.length > 2) setOld((l) => { const n = [q, ...l.filter((x) => !q.startsWith(x) && x !== q)].slice(0, 8); past.write(n); return n; }); }, 900); return () => clearTimeout(k); }, [q]);
@@ -49,9 +53,12 @@ export default function Search() {
       <Columns side={<Aside without={q ? undefined : 'tendencias'} />}>
         {!q && <>
           {keep.length > 0 && <Card style={gap.on}><Pad><Heading>{t('Pesquisas guardadas')}</Heading></Pad><ul>{keep.map((x) => <Row key={x} lead={<Icon as={Bookmark} />} title={x} onClick={() => setText(x)}><IconButton label={t('Deixar de guardar {v}', { v: x })} icon={X} size={18} onClick={() => { const n = keep.filter((o) => o !== x); stored.write(n); setKeep(n); }} /></Row>)}</ul></Card>}
-          {old.length > 0 && <Card style={gap.on}><Pad><Heading action={<Button small variant="text" onClick={() => { past.write([]); setOld([]); }}>{t('Limpar')}</Button>}>{t('Pesquisas recentes')}</Heading></Pad><ul>{old.map((x) => <Row key={x} lead={<Icon as={History} />} title={x} onClick={() => setText(x)}><IconButton label={t('Esquecer {v}', { v: x })} icon={X} size={18} onClick={() => { const n = old.filter((o) => o !== x); past.write(n); setOld(n); }} /></Row>)}</ul></Card>}
-          {!!trends?.length && <Card style={gap.on}><Pad><Heading>{t('Em alta')}</Heading></Pad><TrendRail trends={trends} /></Card>}
+          {old.length > 0 && <Card style={gap.on}><Pad><Heading action={<Button small variant="text" onClick={() => { past.write([]); setOld([]); }}>{t('Limpar')}</Button>}>{t('Pesquisas recentes')}</Heading></Pad><ul>{old.map((x) => <Row key={x} lead={known(x) ?? <Icon as={History} />} title={x} onClick={() => setText(x)}><IconButton label={t('Esquecer {v}', { v: x })} icon={X} size={18} onClick={() => { const n = old.filter((o) => o !== x); past.write(n); setOld(n); }} /></Row>)}</ul></Card>}
+          <div style={{ padding: '16px 8px 0' }}><Near small title={t('Estão por cá agora')} /></div>
+          {!!trends?.length && <Card><Pad><Heading>{t('Em alta')}</Heading></Pad><Trending trends={trends} /></Card>}
           {!!people?.length && <Card style={gap.on}><Pad><Heading>{t('Pessoas que se calhar conheces')}</Heading></Pad><Rail>{people.slice(0, 12).map((p) => <PersonCard key={p.id} who={p} drop rail />)}</Rail></Card>}
+          <Card><Pad><Heading>{t('Ou pergunta ao Largo')}</Heading></Pad><div className="a-perguntas" style={INK}>{ASKS.map((x) => <button key={x} type="button" onClick={() => setText(t(x))}><Icon as={Sparkles} size={18} />{t(x)}</button>)}</div></Card>
+          {!!groups?.length && <Card><Pad><Heading action={<GoButton small variant="text" to="/grupos?ver=descobrir">{t('Ver todas')}</GoButton>}>{t('Comunidades a descobrir')}</Heading></Pad><ul>{groups.map((g) => <GroupRow key={g.id} group={g} />)}</ul></Card>}
           {!old.length && trends?.length === 0 && people?.length === 0 && <Card><Empty icon={Sparkles} title={t('O que procuras?')}>{t('Escreve um nome, uma #etiqueta ou uma pergunta, como “quem recomenda um bom café em Braga?”.')}</Empty></Card>}
         </>}
         {q.length > 2 && tab === 'tudo' && (answer ? (

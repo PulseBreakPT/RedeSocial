@@ -1,0 +1,13 @@
+/* O menu do telemóvel: tu primeiro, depois a tua gente, as tuas comunidades e os sítios que não cabem na barra de baixo. */
+.g-topo { display: flex; align-items: center; gap: 4px; padding: 12px 8px 12px 16px; } .g-eu { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 56px; border-radius: 12px; line-height: 1.3; }
+.g-eu b, .g-eu small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .g-eu b { font-size: 20px; font-weight: 700; letter-spacing: -.02em; } .g-eu small { color: var(--muted); font-size: 14px; } .g-eu > span:last-child { min-width: 0; }
+.g-nome { padding: 16px 16px 4px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.g-corre { display: flex; gap: 4px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+.g-corre > * { flex: none; display: grid; justify-items: center; align-content: start; gap: 8px; width: 76px; padding: 8px 4px; border-radius: 12px; color: var(--second); font-size: 13px; font-weight: 500; line-height: 1.25; text-align: center; } .g-corre > :active { background: var(--hover); }
+.g-corre > * > :last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; overflow-wrap: anywhere; }
+.g-lista { display: grid; padding: 8px; } .g-lista + .g-lista { border-top: 1px solid var(--edge); }
+.g-linha { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; font-size: 16px; font-weight: 600; text-align: left; } .g-linha > svg { flex: none; color: var(--second); } .g-linha > span:first-of-type { flex: 1; } .g-linha:active { background: var(--hover); }
+.g-linha[aria-current] { background: var(--pick); color: var(--on-pick); } .g-linha[aria-current] > svg { color: inherit; }
+.g-conta { min-width: 24px; height: 24px; padding: 0 8px; border-radius: 99px; background: var(--solido); color: var(--no-solido); font-size: 13px; font-weight: 700; line-height: 24px; text-align: center; }
+.g-lista.g-fim .g-linha { color: var(--second); font-size: 14px; font-weight: 500; min-height: 44px; }
+:is(.g-eu, .g-linha, .g-corre > *):focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }

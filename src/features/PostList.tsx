@@ -23,7 +23,7 @@ const s = stylex.create({
   fresh: { position: 'sticky', zIndex: 6, top: 76, justifySelf: 'center', boxShadow: c.float, borderRadius: 99 },
 });
 /** A coluna do lado acompanha a leitura, com folga em baixo para o botão das conversas. */
-const follow = (el: HTMLElement | null) => { if (!el) return; const set = () => { el.style.top = `${Math.min(112, innerHeight - el.offsetHeight - 88)}px`; }, eye = new ResizeObserver(set); eye.observe(el); addEventListener('resize', set); return () => { eye.disconnect(); removeEventListener('resize', set); }; };
+const follow = (el: HTMLElement | null) => { if (!el) return; const set = () => { el.style.top = `${Math.min(112, innerHeight - el.offsetHeight - 56)}px`; }, eye = new ResizeObserver(set); eye.observe(el); addEventListener('resize', set); return () => { eye.disconnect(); removeEventListener('resize', set); }; };
 /** Um bloco no meio das publicações, com o mesmo cartão que elas. O que não tiver nada para mostrar não deixa espaço. */
 export const Slot = ({ children }: { children: ReactNode }) => <div {...stylex.props(s.slot)}>{children}</div>;
 /** Duas colunas em ecrã largo; só o feed nos outros. */
