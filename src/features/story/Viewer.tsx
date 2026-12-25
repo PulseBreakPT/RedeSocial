@@ -13,7 +13,7 @@ import { KINDS, REACTION } from '../../lib/reactions';
 import { absolute, ago, calm, copy, firstName, fold, plural } from '../../lib/util';
 import { pickPeople } from '../pick';
 import { ask } from '../../ui/ask';
-import { deckTheme } from '../../theme/themes';
+import { night } from '../../theme/themes';
 import { Avatar, Icon, IconButton } from '../../ui/controls';
 import { Face, Window } from './Cover';
 import { between, OUT, pace, rich, rubber, spring, TIME } from '../../ui/motor/spring';
@@ -106,7 +106,7 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
     onPointerCancel: done,
   };
   return createPortal(
-    <dialog ref={ref} aria-label={t('História de {name}', { name: reel.author.name })} className={`h-ecra ${stylex.props(deckTheme).className ?? ''}`} data-puxa={pull > 0 || undefined} style={pull ? { backgroundColor: `rgb(19 17 18 / ${Math.max(0.3, 1 - pull / 500)})` } : undefined} onClose={(e) => { if (e.target === e.currentTarget) close(); }}
+    <dialog ref={ref} aria-label={t('História de {name}', { name: reel.author.name })} className={`h-ecra ${stylex.props(night).className ?? ''}`} data-puxa={pull > 0 || undefined} style={pull ? { backgroundColor: `rgb(19 17 18 / ${Math.max(0.3, 1 - pull / 500)})` } : undefined} onClose={(e) => { if (e.target === e.currentTarget) close(); }}
       onKeyDown={(e) => { if (/INPUT|TEXTAREA/.test((e.target as HTMLElement).tagName)) return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); if (e.key === ' ' && e.target === e.currentTarget) { e.preventDefault(); setFrozen((p) => !p); } }}>
       <span aria-hidden className="h-luz" style={ground(story.tone)} />
       <div className="h-trio" data-lista={list || undefined}>

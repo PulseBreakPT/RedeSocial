@@ -16,7 +16,7 @@ import { isDark, saving, setPrefs, usePrefs } from '../lib/prefs';
 import { firstName } from '../lib/util';
 import { prefetch } from '../routes';
 import { useGlide } from '../ui/motion';
-import { deckTheme } from '../theme/themes';
+import { deckTheme, night } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { flushOutbox } from '../lib/outbox';
 import { Guard } from '../ui/Guard';
@@ -54,7 +54,7 @@ function useOnDemand<T extends object>(load: () => Promise<T>, wanted: boolean) 
 const wide = { default: 'flex', [bp.compact]: 'none' } as const;
 
 const s = stylex.create({
-  skip: { position: 'fixed', left: 16, top: { default: -160, ':focus': 16 }, zIndex: 50, padding: 12, borderRadius: 12, backgroundColor: c.deck3, color: '#ffffff', fontWeight: 600 },
+  skip: { position: 'fixed', left: 16, top: { default: -160, ':focus': 16 }, zIndex: 50, padding: 12, borderRadius: 12, backgroundColor: c.act, color: c.onAct, fontWeight: 600 },
   side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, width: 252, transitionProperty: 'width', transitionDuration: '280ms', transitionTimingFunction: ease.out, display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
   brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20 },
   word: { fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },
@@ -63,12 +63,12 @@ const s = stylex.create({
   label: { paddingInline: 12, paddingBottom: 4, fontSize: 12, fontWeight: 500, color: c.muted },
   link: {
     position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, paddingInline: 12, borderRadius: 12, fontSize: 16, fontWeight: 500,
-    color: { default: c.muted, ':hover': '#ffffff' }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
+    color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
     transitionProperty: 'background-color, color', transitionDuration: '150ms',
-    outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: -2,
+    outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -2,
   },
-  linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: '#ffffff', fontWeight: 600 },
-  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: c.deck2, boxShadow: 'inset 0 0 0 1px #ffffff14', transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
+  linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: c.ink, fontWeight: 600 },
+  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: c.paper, boxShadow: `inset 0 0 0 1px ${c.edge}`, transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
   linkText: { flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   pill: { minWidth: 20, color: c.link, fontSize: 14, fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
   lit: { color: c.link },
@@ -95,16 +95,16 @@ const s = stylex.create({
   tools: { display: 'flex', alignItems: 'center', gap: { default: 4, [bp.phone]: 0 } },
   // No telemóvel a conta vive no menu de baixo, como o resto do que é teu.
   mePhone: { display: { default: 'flex', [bp.phone]: 'none' } }, homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 25 }, meRow: { width: 'calc(100% - 24px)', minHeight: 60, marginInline: 12, marginBottom: 6, paddingInline: 10, backgroundColor: { default: c.deck2, ':hover': c.deck3 }, textAlign: 'left' }, meWide: { flexGrow: 1, fontSize: 16, fontWeight: 700, lineHeight: 1.3 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
-  me: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, marginLeft: 6, paddingBlock: 3, paddingInline: '4px 10px', borderRadius: 12, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff' },
+  me: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, marginLeft: 6, paddingBlock: 3, paddingInline: '4px 10px', borderRadius: 12, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink },
   meName: { display: { default: 'inline', [bp.medium]: 'none' }, fontSize: 14, fontWeight: 600 },
   tabs: {
     position: 'fixed', insetInline: 0, bottom: 'calc(10px + env(safe-area-inset-bottom))', zIndex: 7, width: 'calc(100% - 24px)', maxWidth: 460, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', paddingInline: 6, paddingBlock: 4, color: c.ink,
     // O fundo é uma peça à parte, para poder encolher sem apertar o que leva dentro.
-    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 24, backgroundColor: 'light-dark(#1f1b1ceb, #2a2526e6)', backdropFilter: 'blur(18px) saturate(1.6)', boxShadow: 'inset 0 0 0 1px #ffffff1f, 0 18px 36px -12px #1f1b1c99' },
+    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 24, backgroundColor: 'light-dark(#fffffff0, #2a2526e6)', backdropFilter: 'blur(18px) saturate(1.6)', boxShadow: `inset 0 0 0 1px ${c.edge}, 0 12px 28px -12px #13111273` },
   },
   tabsHidden: { display: 'none' },
   tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 12, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },
-  tabOn: { color: '#ffffff', fontWeight: 700 },
+  tabOn: { color: c.ink, fontWeight: 700 },
   tabIcon: { position: 'relative', display: 'block' },
   tabDot: { position: 'absolute', top: -2, right: -5, width: 9, height: 9, borderRadius: '50%', backgroundColor: c.link, boxShadow: `0 0 0 2px ${c.deck}` },
   fab: { justifySelf: 'center', width: { default: 52, [bp.short]: 44 }, height: { default: 52, [bp.short]: 44 }, borderRadius: 16, backgroundColor: { default: c.solid, ':hover': c.solidHover }, backgroundImage: 'linear-gradient(#ffffff2e, transparent 60%)', boxShadow: 'inset 0 1px 0 #ffffff4d, 0 8px 18px -8px #3a66f0', color: c.onSolid },
@@ -135,7 +135,7 @@ function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean)
     <form role="search" inert={away} onSubmit={(e) => { e.preventDefault(); setText(''); (document.activeElement as HTMLElement).blur(); void navigate(q ? `/pesquisa?q=${encodeURIComponent(q)}` : '/pesquisa', { viewTransition: true }); }} style={{ display: 'contents' }}>
       <label {...stylex.props(s.search, open && s.searchOpen, away && s.searchAway)}>
         <Icon as={Search} size={19} />
-        <input id="pesquisa-topo" type="search" enterKeyHint="search" aria-label={t('Pesquisar ou perguntar')} placeholder={t('Pesquisar')} maxLength={80} value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => { if (innerWidth <= 640) { e.target.blur(); return palette(); } onOpen(true); prefetch('/pesquisa'); }} onBlur={() => onOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); }} {...stylex.props(s.searchInput)} />
+        <input id="pesquisa-topo" type="search" enterKeyHint="search" aria-label={t('Pesquisar ou perguntar')} placeholder={t('Pesquisar')} maxLength={80} value={text} onChange={(e) => setText(e.target.value)} onClick={(e) => { if (innerWidth <= 640) { e.currentTarget.blur(); palette(); } }} onFocus={() => { if (innerWidth <= 640) return; onOpen(true); prefetch('/pesquisa'); }} onBlur={() => onOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); else if (e.key === 'Enter' && innerWidth <= 640) { e.preventDefault(); palette(); } }} {...stylex.props(s.searchInput)} />
         {!open && <kbd {...stylex.props(s.kbd)}>Ctrl K</kbd>}
       </label>
     </form>
@@ -268,7 +268,7 @@ function Workspace() {
         {strips}</>}
         <main id="conteudo" tabIndex={-1} style={{ display: 'contents' }}><Outlet context={strips} /></main>
       </div>
-      {!panel && <nav data-abas data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, s.tabs, inThread && s.tabsHidden)}>
+      {!panel && <nav data-abas data-veu={films ? undefined : ''} data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
         <MobileTab to="/" icon={House} label={t('Início')} />
         <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />

@@ -26,6 +26,7 @@ export const isDark = (p = prefs) => p.theme === 'dark' || (p.theme === 'noite' 
 export function applyPrefs() {
   const dark = isDark(), el = document.documentElement, look = stylex.props(s.root, dark ? s.dark : s.light, prefs.contrast && contrast, s.size(`${prefs.size}%`));
   el.className = look.className ?? ''; el.setAttribute('style', Object.entries(look.style ?? {}).map(([k, v]) => `${k}:${v}`).join(';'));
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1b1819' : '#e6e7ec');
   el.dataset.calmo = prefs.calm ? '1' : ''; el.dataset.sublinhado = prefs.underline ? '1' : ''; el.dataset.folga = prefs.airy ? '1' : ''; el.dataset.efeitos = prefs.effects;
 }
 export function setPrefs(change: Partial<Prefs>) {

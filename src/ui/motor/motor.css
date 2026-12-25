@@ -24,14 +24,15 @@ html[data-tinta]::view-transition-old(root) { animation: none; } html[data-tinta
 
 /* Voltar com o dedo */
 .m-borda { position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 22px; touch-action: pan-y; } .m-borda[hidden] { display: none; }
-.m-atras { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: #1f1b1c; color: #fff; display: flex; flex-direction: column; } .m-atras > div { display: flex; flex-direction: column; flex: 1 0 auto; transform: translateX(calc((var(--volta-k, 0) - 1) * 26%)); } .m-atras > p { margin: auto 24px; font-weight: 700; }
+html { --m: light-dark(#e6e7ec, #1b1819); --t: light-dark(#1f1b1c, #fff); }
+.m-atras { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: var(--m); color: var(--t); display: flex; flex-direction: column; } .m-atras > div { display: flex; flex-direction: column; flex: 1 0 auto; transform: translateX(calc((var(--volta-k, 0) - 1) * 26%)); } .m-atras > p { margin: auto 24px; font-weight: 700; }
 .m-atras::after { content: ''; position: absolute; inset: 0; background: #131112; opacity: calc((1 - var(--volta-k, 0)) * .5); }
 html[data-puxar], [data-puxar] body { overflow-x: clip; } [data-puxar] #conteudo > * { box-shadow: -18px 0 40px #13111273; }
 
 /* A barra sai com o scroll, e a capa encolhe para uma faixa com a cara e o nome. */
 [data-compacta] { display: block !important; position: sticky; z-index: 4; top: var(--barra-alta, 64px); height: 0; pointer-events: none; }
-[data-compacta] > button { display: flex; align-items: center; gap: 12px; width: 100%; height: 50px; padding-inline: clamp(16px, 4.6vw - 4px, 40px); background: #1f1b1c; color: #fff; box-shadow: 0 1px 0 #ffffff1a, 0 12px 24px -16px #131112; font-weight: 700; opacity: var(--k, 0); transform: translateY(calc((1 - var(--k, 0)) * -14px)); pointer-events: auto; } [data-compacta][inert] > button { pointer-events: none; }
-[data-compacta] button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; } [data-compacta] b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-compacta] > button { display: flex; align-items: center; gap: 12px; width: 100%; height: 50px; padding-inline: clamp(16px, 4.6vw - 4px, 40px); background: var(--m); color: var(--t); box-shadow: 0 1px 0 #8883, 0 12px 24px -16px #1311128f; font-weight: 700; opacity: var(--k, 0); transform: translateY(calc((1 - var(--k, 0)) * -14px)); pointer-events: auto; } [data-compacta][inert] > button { pointer-events: none; }
+[data-compacta] button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; } [data-compacta] b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { [data-compacta] { --barra-alta: calc(58px + env(safe-area-inset-top)); } }
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
   html:not([data-calmo='1']) #conteudo > header h1 { animation: m-titulo linear both; animation-timeline: view(block 64px 0px); animation-range: exit 0% exit 100%; transform-origin: 0 100%; }
@@ -58,9 +59,9 @@ html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-abas]::be
   [data-abas] > :nth-child(1) { --d: 2; } [data-abas] > :nth-child(2) { --d: 1; } [data-abas] > :nth-child(4) { --d: -1; } [data-abas] > :nth-child(5) { --d: -2; }
   [data-abas] > :not(button[data-dica]) > :first-child { transform: translateY(calc(var(--c, 0) * 9.5px)); }
   [data-abas] > button[data-dica] { transform: scale(calc(1 - var(--c, 0) * .16)); }
-  [data-abas] > * > [data-rotulo] { opacity: calc(1 - var(--c, 0) * 1.8); transform: translateY(calc(var(--c, 0) * 5px)) scale(calc(1 - var(--c, 0) * .15)); }
+  [data-abas] > * > [data-rotulo] { white-space: nowrap; opacity: calc(1 - var(--c, 0) * 1.8); transform: translateY(calc(var(--c, 0) * 5px)) scale(calc(1 - var(--c, 0) * .15)); }
 }
-[data-abas] > [data-mira] { background-color: #ffffff24; }
+[data-abas] > [data-mira] { background-color: #8884; }
 [data-abas] > button[data-dica] > svg { transition: rotate 220ms cubic-bezier(.3,1.25,.45,1); } html[data-cria] [data-abas] > button[data-dica] > svg { rotate: 135deg; }
 
 /* O menu empurra o ecrã, e o ecrã acompanha o dedo a fechar. */
@@ -72,9 +73,15 @@ html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-abas]::be
 /* O título grande passa para a barra quando sai por cima. */
 @media (max-width: 1000px) {
   [data-palavra] { position: relative; transition: color 180ms; } [data-palavra]:not([data-palavra='']) { color: transparent !important; }
-  [data-palavra]:not([data-palavra=''])::after { content: attr(data-palavra); position: absolute; left: 0; top: 50%; margin-top: -12px; color: #fff; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; line-height: 24px; animation: m-sobe 220ms cubic-bezier(.2,.8,.2,1); }
+  [data-palavra]:not([data-palavra=''])::after { content: attr(data-palavra); position: absolute; left: 0; top: 50%; margin-top: -12px; color: var(--t); max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; line-height: 24px; animation: m-sobe 220ms cubic-bezier(.2,.8,.2,1); }
 }
 @keyframes m-sobe { from { opacity: 0; transform: translateY(8px); } }
 
 /* Ao toque, os gestos de lado são da página e os de cima e baixo do navegador. */
 @media (pointer: coarse) { #conteudo > * { touch-action: pan-y pinch-zoom; } }
+
+/* Por baixo da barra o conteúdo esbate-se na folha: nada fica meio tapado, e o que se foca pára acima dela. */
+@media (max-width: 1000px) {
+  [data-veu]::after { content: ''; position: absolute; z-index: -2; inset: -30px -50vw calc(-10px - env(safe-area-inset-bottom)); pointer-events: none; background: linear-gradient(transparent, light-dark(#fff, #131112) 34px); transform: translateY(calc(var(--c, 0) * 12px)); }
+  html:has([data-abas]) { scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+}
