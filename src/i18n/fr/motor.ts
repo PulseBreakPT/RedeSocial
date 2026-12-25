@@ -922,4 +922,5 @@ export default {
   'Esta ligação não leva a uma publicação, perfil, comunidade ou encontro que exista aqui. Abre o conteúdo, copia a ligação e cola-a.': 'Ce lien ne mène pas à une publication, un profil, une communauté ou une rencontre qui existe ici. Ouvre le contenu, copie le lien et colle-le.',
   'Escreve o teu nome e o teu email, para te podermos responder.': 'Écris ton nom et ton e-mail pour que nous puissions te répondre.',
   'Não encontrámos nenhuma denúncia com este código.': 'Nous n’avons trouvé aucun signalement avec ce code.',
+  'Já enviaste esta mensagem a várias pessoas que não conheces. Escreve a cada uma o que lhe queres dizer.': 'Tu as déjà envoyé ce message à plusieurs personnes que tu ne connais pas. Écris à chacune ce que tu veux lui dire.',
 } as Record<string, string>;

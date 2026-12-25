@@ -2,16 +2,22 @@ import { active, age, allows, as, ban, blocked, changed, DEFAULTS, edgeId, frien
 import { balance } from './money';
 import { showsBirthday } from './birthdays';
 import { forgetGuest, tripOf } from './events';
+import { topicsOf } from './posts';
 import { bool, Fault, id, int, list, none, num, obj, one, opt, text, url } from './schema';
 import { storyView } from './stories';
 import { DAY, day, fold, HANDLE, HOUR, newId } from './text';
 import type * as T from './types';
 
 const Q = one('todos', 'amigos', 'ninguem');
+const TAKEN = new Set(['apagado', 'admin', 'eu', 'todos', 'moderacao', 'moderador', 'largo', 'equipa', 'suporte', 'oficial', 'ajuda', 'seguranca']);
+/** Dois nomes que se leem igual dão a mesma chave. */
+export const twinKey = (h: string) => h.replace(/[._]/g, '').replace(/0/g, 'o').replace(/[1i]/g, 'l').replace(/5/g, 's').replace(/3/g, 'e').replace(/rn/g, 'm').replace(/vv/g, 'w');
 export const handleFree = (x: Ctx, handle: string, except?: string) => {
   if (!HANDLE.test(handle)) throw new Fault('O nome de utilizador tem de 3 a 20 letras sem acentos, números, ponto ou _.');
   const u = x.db.users.by('handle', handle)[0];
-  if ((u && u.id !== except) || ['apagado', 'admin', 'eu', 'todos', 'moderacao'].includes(handle)) throw new Fault(`@${handle} já está em uso. Escolhe outro.`, 'conflito');
+  if ((u && u.id !== except) || TAKEN.has(handle)) throw new Fault(`@${handle} já está em uso. Escolhe outro.`, 'conflito');
+  // Trocar um «o» por um zero ou juntar um ponto não chega para passar por uma conta verificada ou da equipa.
+  const like = twinKey(handle), twin = x.db.users.all().find((o) => o.id !== except && (o.verified || o.role !== 'pessoa') && !o.demo && twinKey(o.handle) === like); if (twin) throw new Fault(`@${handle} confunde-se com @${twin.handle}. Escolhe outro.`, 'conflito');
 };
 
 /** Cria a pessoa. As credenciais, quando existem, vivem fora do motor. */
@@ -105,11 +111,17 @@ export const people = {
   /** Pessoas que talvez conheças: amigos em comum primeiro, depois grupos, trabalho e cidade. */
   suggestPeople: read('people', none, (x) => {
     const me = need(x.db.users.get(x.me)), score = new Map<string, { n: number; why: string; all: Set<string>; club?: string }>(), add = (u: string, n: number, why: string, club?: string) => { const s = score.get(u); score.set(u, { n: (s?.n ?? 0) + n, why: s && s.n >= n ? s.why : why, all: new Set([...s?.all ?? [], why]), ...((s?.club ?? club) && { club: s?.club ?? club! }) }); };
-    for (const f of friendIds(x, x.me)) for (const ff of friendIds(x, f)) add(ff, 3, 'amigos');
+    // Quem esconde a lista de amigos não serve de ponte: a sugestão diria com quem se dá.
+    const open = (f: string) => x.db.users.get(f)?.settings.verAmigos !== 'ninguem';
+    for (const f of friendIds(x, x.me)) if (open(f)) for (const ff of friendIds(x, f)) add(ff, 3, 'amigos');
     for (const m of x.db.members.by('user', `membro:${x.me}`)) for (const o of x.db.members.by('group', `membro:${m.group}`).slice(0, 200)) add(o.user, 1, 'grupos', m.group);
     for (const u of x.db.users.all().slice(0, 3000)) if (u.id !== x.me) { if (me.city && u.city && fold(me.city) === fold(u.city)) add(u.id, 1, 'cidade'); if (me.work && u.work && fold(me.work) === fold(u.work)) add(u.id, 1, 'trabalho'); if (!score.has(u.id)) add(u.id, 0.1, 'novo'); }
+    // Interesses: os meus, contra o que cada um publica à vista de toda a gente. Nada se tira do que é só para amigos.
+    const s = x.db.signals.get(x.me), likes = new Set([...me.tags ?? [], ...Object.keys(me.settings.temas).filter((k) => me.settings.temas[k]! > 0), ...Object.keys(s?.topics ?? {}).filter((k) => s!.topics[k]! > 2 && !(me.settings.temas[k]! < 0))]), met = new Map<string, Set<string>>();
+    if (likes.size) for (const p of x.db.posts.all()) if (p.author !== x.me && p.status === 'publicado' && p.audience === 'publico' && !p.group && p.at > x.now - 90 * DAY && seesPost(x, p)) for (const k of topicsOf(p.text)) if (likes.has(k)) met.set(p.author, (met.get(p.author) ?? new Set()).add(k));
+    for (const [u, l] of met) add(u, Math.min(2.5, 0.8 + l.size * 0.6), 'interesses');
     return [...score].map(([u, s]) => ({ u: x.db.users.get(u), s })).filter(({ u }) => active(x, u) && !u!.memorial && u!.id !== x.me && !friends(x, x.me, u!.id) && !has(x, 'pedido', x.me, u!.id) && !has(x, 'pedido', u!.id, x.me) && !blocked(x, x.me, u!.id) && !x.db.hides.has(`${x.me}:${u!.id}`) && !minor(x, u!))
-      .sort((a, b) => b.s.n - a.s.n).slice(0, 30).map(({ u, s }) => { const both = mutuals(x, u!.id), club = x.db.groups.get(s.club); return { ...person(x, u!), mutual: both.length, why: s.why, all: [...s.all], by: both.slice(0, 3).map((k) => person(x, k)), ...(club && { club: club.name }) }; });
+      .sort((a, b) => b.s.n - a.s.n).slice(0, 30).map(({ u, s }) => { const both = mutuals(x, u!.id).filter(open), club = x.db.groups.get(s.club); return { ...person(x, u!), mutual: both.length, why: s.why, all: [...s.all], by: both.slice(0, 3).map((k) => person(x, k)), ...(club && { club: club.name }) }; });
   }),
   hideSuggestion: write('people', obj({ who: id }), (x, i) => { x.db.hides.put({ id: `${x.me}:${i.who}`, user: x.me, target: i.who, at: x.now }); }),
   /** Encontra quem já cá está a partir de uma lista de contactos. Só se comparam nomes de utilizador: a lista não fica guardada. */
@@ -133,6 +145,7 @@ export const people = {
     if (!i.on) { part(x, x.me, u.id); changed(x, [x.me, u.id], 'people', 'posts'); return; }
     if (friends(x, x.me, u.id)) return; if (u.memorial) ban('Esta conta está em memória.'); if (has(x, 'bloqueia', x.me, u.id)) ban('Desbloqueia primeiro esta pessoa.');
     if (has(x, 'pedido', u.id, x.me)) { befriend(x, x.me, u.id); notify(x, u.id, 'aceite', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: x.me }); changed(x, [x.me, u.id], 'people', 'posts', 'reels'); return; }
+    if (has(x, 'pedido', x.me, u.id)) { if (i.note) x.db.edges.patch(edgeId('pedido', x.me, u.id), { note: i.note }); return; }
     limit(x, 'pedido', 30, 60 * 6e4);
     if (u.settings.pedidos === 'ninguem' || (u.settings.pedidos === 'amigos' && !mutuals(x, u.id).length)) ban('Esta pessoa não aceita pedidos de amizade teus.');
     link(x, 'pedido', x.me, u.id); if (i.note) x.db.edges.patch(edgeId('pedido', x.me, u.id), { note: i.note });
@@ -143,6 +156,7 @@ export const people = {
     const u = user(x, i.who);
     if (u.id === x.me) return; if (i.on && u.memorial) ban('Esta conta está em memória.'); if (i.on && has(x, 'bloqueia', x.me, u.id)) ban('Desbloqueia primeiro esta pessoa.');
     if (i.on && u.settings.privado && !friends(x, x.me, u.id)) ban('Este perfil é privado. Envia um pedido de amizade.');
+    if (i.on === has(x, 'segue', x.me, u.id)) return;
     if (i.on) { limit(x, 'segue', 60); link(x, 'segue', x.me, u.id); notify(x, u.id, 'seguidor', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: 'todos' }); } else unlink(x, 'segue', x.me, u.id);
     changed(x, [x.me, u.id], 'people');
   }),

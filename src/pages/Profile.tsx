@@ -14,7 +14,7 @@ import { FollowButton, FriendButton, PersonRow, SideCard, useOpenChat, useWave, 
 import { between } from '../features/gather';
 import { MyTrip } from '../features/Trip';
 import { Verified } from '../features/PostCard';
-import { Columns, Failed, Posts } from '../features/PostList';
+import { Columns, Posts } from '../features/PostList';
 import { openNote, Say } from '../features/Notes';
 import { openReport } from '../features/Report';
 import { openShareLink } from '../features/ShareDialog';
@@ -29,7 +29,7 @@ import { Hooks, HooksEditor, Looking, openIntroduce, openLook, Tidy } from '../f
 import { Cover, Page } from '../layout/Page';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Area, Avatar, Button, Empty, Field, Go, GoButton, hideOnPhone, Icon, IconButton, PAPERS, reach, Swatches } from '../ui/controls';
+import { Area, Avatar, Button, Card, Empty, Field, Go, GoButton, hideOnPhone, Icon, IconButton, PAPERS, reach, Swatches } from '../ui/controls';
 import { floor, floorOf } from '../ui/floor';
 import { FloorPicker } from '../features/FloorPicker';
 import { Dialog } from '../ui/Dialog';
@@ -79,7 +79,7 @@ function Links({ who, what, title, onClose }: { who: Who; what: In<'getLinks'>['
 
 export default function Profile() {
   const handle = useParams().id!, [params, setParams] = useSearchParams(), me = useMe(), by = handle === me.handle ? params.get('como') ?? '' : '', { data: friends } = useGetIf(by && by !== 'publico', 'getPeople'), { data: who, error } = useGet('getProfile', { who: handle, ...(by && { by }) }), chat = useOpenChat(), wave = useWave(), navigate = useNavigate(), link = useDo('setLink', { also: ['posts', 'reels', 'me'] }), block = useDo('block', { also: ['posts', 'chats', 'reels', 'notices'] }), drop = useDo('removeFollower', { ok: t('Já não te segue.') }), verify = useDo('verify'), remember = useDo('askMemorial', { done: () => toast(t('Pedido enviado. Respondemos assim que pudermos.'), { to: '/definicoes/confianca' }) });
-  if (error) return <Page title={t('Perfil')}><Failed error={error} /></Page>;
+  if (error) return <Page title={t('Perfil')}><Card><Empty icon={UserRoundX} title={t('Este perfil não está disponível')} action={<GoButton to={`/pesquisa?q=${encodeURIComponent(handle)}&ver=pessoas`}>{t('Procurar “{q}”', { q: handle })}</GoButton>}>{t(error.message)}</Empty></Card></Page>;
   if (!who) return <Page title={`@${handle}`}><PostSkeleton /></Page>;
   const look = (k?: string) => { setParams(k ? { como: k } : {}, { replace: true }); scrollTo({ top: 0 }); }, mine = who.id === me.id && !by, name = firstName(who.name), url = absolute(`/perfil/${who.handle}`), bond = (kind: In<'setLink'>['kind'], on: boolean, ok: string) => () => link.mutate({ who: who.id, kind, on }, { onSuccess: () => toast(ok) });
   const list = (what: In<'getLinks'>['what'], one: string, many: string, n: number) => <button type="button" onClick={() => show((close) => <Links who={who} what={what} title={t(many).replace(/^./, (k) => k.toUpperCase())} onClose={close} />)} {...stylex.props(s.countLink)}><span data-conta {...stylex.props(s.n)}>{count(n)}</span> {t(n === 1 ? one : many)}</button>;

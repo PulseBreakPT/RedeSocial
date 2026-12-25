@@ -8,6 +8,7 @@ import { REASON } from '../features/Report';
 import { Frame } from '../legal/Frame';
 import { t } from '../lib/i18n';
 import { shortDay } from '../lib/util';
+import { kept, useKeep } from '../lib/view';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Area, Button, Field } from '../ui/controls';
 import { CheckRow, Chips, Line, Stack, Text, Wrong } from '../ui/kit';
@@ -27,7 +28,10 @@ function Follow() {
 }
 
 export default function Denounce() {
-  const [params] = useSearchParams(), [f, setF] = useState({ link: params.get('ligacao') ?? '', reason: (Object.keys(REASON) as Why[]).find((k) => k === params.get('motivo')), note: '', name: '', email: '', good: false }), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), [busy, setBusy] = useState(false), [error, setError] = useState(''), [code, setCode] = useState(''), [copied, setCopied] = useState(false), free = f.reason === 'menores';
+  const [params] = useSearchParams(), [old] = useState(() => kept.read<{ link: string; note: string; reason: Why }>('denuncia')), [f, setF] = useState({ link: params.get('ligacao') ?? old.link ?? '', reason: (Object.keys(REASON) as Why[]).find((k) => k === (params.get('motivo') ?? old.reason)), note: old.note ?? '', name: '', email: '', good: false }), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), [busy, setBusy] = useState(false), [error, setError] = useState(''), [code, setCode] = useState(''), [copied, setCopied] = useState(false), free = f.reason === 'menores';
+  // O que se escreveu aguenta uma ida às Regras. O nome e o email não se guardam. O que vem na ligação manda.
+  useKeep('denuncia', code ? {} : { link: f.link, note: f.note, reason: f.reason });
+  let away = false; try { away = f.link.includes('://') && new URL(f.link).host !== location.host; } catch { /* ainda a escrever */ }
   const send = async (e: FormEvent) => {
     e.preventDefault(); if (!f.reason) return setError(t('Escolhe um motivo.')); if (!f.good) return setError(t('Confirma que o que escreveste é verdade, tanto quanto sabes.')); setBusy(true); setError('');
     try { setCode((await auth('denounce', { link: f.link, reason: f.reason, note: f.note, good: true, ...(f.name.trim() && { name: f.name }), ...(f.email.trim() && { email: f.email }) })).code); scrollTo({ top: 0 }); } catch (x) { setError(t((x as Error).message)); } setBusy(false);
@@ -37,7 +41,7 @@ export default function Denounce() {
       {code ? <section role="status"><Stack gap={16}><h2 {...stylex.props(s.h2)}>{t('Denúncia recebida')}</h2><Text>{t('Guarda este código: é a única forma de veres aqui o estado da denúncia, e não volta a aparecer.')}</Text><p {...stylex.props(s.code)}>{code}</p><Line gap={8} wrap><Button variant="primary" icon={Copy} onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true), () => {})}>{copied ? t('Copiado') : t('Copiar o código')}</Button><Button onClick={() => { setCode(''); setCopied(false); set({ link: '', note: '', reason: undefined, good: false }); }}>{t('Fazer outra denúncia')}</Button></Line></Stack></section>
         : <form onSubmit={(e) => void send(e)}><Stack gap={24}>
           <div {...stylex.props(s.urgent)}><Text>{t('Se alguém está em perigo agora, liga 112. A linha SOS Voz Amiga atende no 213 544 545.')}</Text></div>
-          <Field label={t('Ligação para o conteúdo')} hint={t('Abre a publicação, o perfil, a comunidade ou o encontro e copia o endereço. Se for um comentário, uma história ou uma mensagem, cola a ligação do perfil e explica em baixo.')} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={600} value={f.link} onChange={(e) => set({ link: e.target.value })} />
+          <Field label={t('Ligação para o conteúdo')} hint={t('Abre a publicação, o perfil, a comunidade ou o encontro e copia o endereço. Se for um comentário, uma história ou uma mensagem, cola a ligação do perfil e explica em baixo.')} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={600} value={f.link} onChange={(e) => set({ link: e.target.value })} />{away && <Text kind="small">{t('Este endereço não é do Largo. Só podemos agir sobre o que está aqui.')}</Text>}
           <Stack gap={10}><Text kind="strong">{t('O que se passa?')}</Text><Chips label={t('Motivo')} value={f.reason} onChange={(reason) => set({ reason })} options={(Object.keys(REASON) as Why[]).map((k) => [k, t(REASON[k])] as const)} /></Stack>
           <Area label={t('Porque achas que é ilegal ou vai contra as regras?')} hint={t('Pelo menos 20 caracteres. Quanto mais concreto, mais depressa se decide.')} required minLength={20} maxLength={2000} value={f.note} onChange={(e) => set({ note: e.target.value })} />
           <Stack gap={8}><div {...stylex.props(s.two)}><Field label={free ? t('O teu nome (opcional)') : t('O teu nome')} autoComplete="name" required={!free} minLength={2} maxLength={80} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Field label={free ? t('O teu email (opcional)') : t('O teu email')} type="email" autoComplete="email" required={!free} maxLength={200} value={f.email} onChange={(e) => set({ email: e.target.value })} /></div><Text kind="muted">{free ? t('Neste motivo podes ficar anónimo.') : t('Só a equipa vê quem és. Apagamos o teu contacto seis meses depois da decisão.')}</Text></Stack>
