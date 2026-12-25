@@ -10,10 +10,11 @@ import { canCall, ChatInfo, newChat, openStarred, useChatMenu } from '../feature
 import { openScheduled } from '../features/chat-extras';
 import { openCalls, openList, useListTools } from '../features/msg-extras';
 import { useHabit } from '../lib/view';
-import { chatFace, chatStatus, draftKey, drafts, gistOf, isOpen, unlocked } from '../features/chat-lib';
+import { chatFace, chatStatus, draftKey, drafts, isOpen, lastLine, unlocked } from '../features/chat-lib';
 import { Unlock } from '../features/chat-tools';
 import { NoteFace, openNote } from '../features/Notes';
 import { NextPlan, openCallLinks } from '../features/PlannedCalls';
+import { Near } from '../features/Near';
 import { Thread } from '../features/Thread';
 import { typing } from '../layout/live';
 import { Page } from '../layout/Page';
@@ -56,14 +57,14 @@ export function ChatHead({ chat, back, extra }: { chat: Chat | undefined; back: 
 /** As opções aparecem ao passar o rato, ou mantendo o dedo na linha. */
 function Row({ chat, on, pick }: { chat: Chat; on: boolean; /** Está-se a escolher várias. */ pick?: { on: boolean; flip: () => void } | undefined }) {
   const more = useRef<HTMLSpanElement>(null), press = useMemo(() => hold(() => more.current?.querySelector('button')?.click()), []);
-  const m = chat.last, me = useMe(), kept = drafts.use()[draftKey(me.id, chat)], draft = !on && !chat.secret && !chat.locked ? kept : undefined, menu = useChatMenu(chat), writing = !!typing.use()[chat.id] || !!chat.typing, from = m && m.kind !== 'sistema' && !m.call ? m.mine ? t('Tu: ') : chat.isGroup ? `${firstName(m.from.name)}: ` : '' : '';
+  const m = chat.last, me = useMe(), kept = drafts.use()[draftKey(me.id, chat)], draft = !on && !chat.secret && !chat.locked ? kept : undefined, menu = useChatMenu(chat), writing = !!typing.use()[chat.id] || !!chat.typing;
   return (
     <li {...stylex.props(s.item)} {...(!pick && press)}>{pick && <input type="checkbox" aria-label={t('Escolher {name}', { name: chat.name })} checked={pick.on} onChange={pick.flip} style={{ width: 22, height: 22, marginLeft: 8, flexShrink: 0 }} />}
       <Go to={`/mensagens/${chat.id}`} {...(pick && { onClick: (e: React.MouseEvent) => { e.preventDefault(); pick.flip(); } })} aria-current={on ? 'page' : undefined} style={[s.row, on && s.on]}>
         <Avatar who={chatFace(chat)} size={48} square={chat.isGroup} presence={!chat.isGroup} />
         <span {...stylex.props(s.body)}>
           <span {...stylex.props(s.line)}><strong {...stylex.props(s.name, s.cut)}>{chat.secret && <Lock size={13} style={{ display: 'inline', marginRight: 4 }} aria-label={t('Secreta')} />}{chat.kind === 'difusao' && <Megaphone size={13} style={{ display: 'inline', marginRight: 4 }} aria-label={t('Difusão')} />}{chat.name}</strong><span {...stylex.props(s.when, chat.unread > 0 && !chat.muted && s.fresh)}>{chat.muted && <Icon as={BellOff} size={13} />}{chat.pinned && <Icon as={Pin} size={13} />}{m && ago(m.at)}</span></span>
-          <span {...stylex.props(s.line)}><span {...stylex.props(s.sub, s.cut, chat.unread > 0 && s.bold, writing && s.live)}>{writing ? t('A escrever…') : draft ? <><span {...stylex.props(s.draft)}>{t('Rascunho:')}</span> {draft}</> : m ? `${from}${m.kind === 'sistema' ? t(m.text) : gistOf(m)}` : t('Ainda não há mensagens')}</span>{chat.unread > 0 && <span aria-label={t('{n} por ler', { n: chat.unread })} {...stylex.props(s.unread, chat.muted && s.hush)}>{chat.mentioned ? '@' : chat.unread}</span>}</span>
+          <span {...stylex.props(s.line)}><span {...stylex.props(s.sub, s.cut, chat.unread > 0 && s.bold, writing && s.live)}>{writing ? t('A escrever…') : draft ? <><span {...stylex.props(s.draft)}>{t('Rascunho:')}</span> {draft}</> : lastLine(chat)}</span>{chat.unread > 0 && <span aria-label={t('{n} por ler', { n: chat.unread })} {...stylex.props(s.unread, chat.muted && s.hush)}>{chat.mentioned ? '@' : chat.unread}</span>}</span>
         </span>
       </Go>{!pick && <span ref={more} data-junto {...stylex.props(s.more)}><Menu label={t('Opções de {name}', { name: chat.name })} items={menu} size={18} /></span>}
     </li>
@@ -88,7 +89,7 @@ export default function Messages() {
           {view === 'todas' && !text && <Online />}{view === 'todas' && !text && <NextPlan />}
           <div {...stylex.props(s.scroll)}>{error ? <Empty icon={MessageCircle} title={t('Não deu para abrir')}>{error.message}</Empty> : !list ? <RowsSkeleton /> : gate ? <Unlock /> : list.length ? <ul>{list.map((x) => <Row key={x.id} chat={x} on={x.id === id} pick={picked && { on: picked.includes(x.id), flip: () => flip(x.id) }} />)}</ul> : <Empty icon={MessageCircle} title={text ? t('Não tens conversas com esse nome') : view === 'porler' ? t('Não te falta ler nada') : t('Ainda não tens conversas')} action={text.trim().length > 1 ? <GoButton to={`/pesquisa?q=${encodeURIComponent(text.trim())}&ver=mensagens`}>{t('Procurar no que foi dito')}</GoButton> : view === 'porler' ? <Button onClick={() => setView('todas')}>{t('Ver todas')}</Button> : undefined} />}</div>
         </div>
-        <div data-pagina-conversa {...stylex.props(s.thread, !id && s.center)}>{id ? <Thread key={id} id={id} at={params.get('em')} header={(chat) => <ChatHead chat={chat} back="/mensagens" />} /> : <Empty icon={MessagesSquare} title={t('Com quem queres falar?')}>{t('Escolhe uma conversa ou começa outra.')}</Empty>}</div>
+        <div data-pagina-conversa {...stylex.props(s.thread, !id && s.center)}>{id ? <Thread key={id} id={id} at={params.get('em')} header={(chat) => <ChatHead chat={chat} back="/mensagens" />} /> : <Empty icon={MessagesSquare} title={t('Com quem queres falar?')}>{t('Escolhe uma conversa ou começa outra.')}</Empty>}{!id && <Near title={t('Estão por cá agora')} pick={(who) => void rpc('openChat', { who }).then((x) => navigate(`/mensagens/${x.id}`), (e: Error) => toast(e.message))} />}</div>
       </Card>
     </Page>
   );

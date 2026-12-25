@@ -214,7 +214,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
   // De quem ainda não se conhece, o motivo vem à frente.
   const hint = outer.part === 'novos' ? outer.why.find((w) => w !== 'É recente') : undefined, [label, icon] = AUDIENCE[p.audience], Aud = p.group ? UsersRound : icon;
   return (
-    <article ref={ref} aria-label={t('Publicação de {name}', { name: p.author.name })} onClick={enter} style={{ display: 'contents', cursor: full ? undefined : 'pointer' }}>
+    <article ref={ref} data-p={outer.id} aria-label={t('Publicação de {name}', { name: p.author.name })} onClick={enter} style={{ display: 'contents', cursor: full ? undefined : 'pointer' }}>
       <Card as="div" style={[s.card, full && s.sheet]} {...(full && { 'data-ficha': '' })}>
         {outer.repostOf && <Go to={`/perfil/${outer.author.handle}`} style={s.lead}><Icon as={Repeat2} size={16} />{outer.author.id === me.id ? t('Republicaste') : t('{name} republicou', { name: outer.author.name })}</Go>}
         {hint && <button type="button" data-dica={t('Porque vejo isto?')} onClick={() => more((m) => m.openWhy(p))} {...stylex.props(s.lead, reach)}><Icon as={Info} size={15} />{t(hint)}</button>}

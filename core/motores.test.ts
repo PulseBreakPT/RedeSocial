@@ -72,3 +72,18 @@ describe('proteção e pesquisa', () => {
     const w = world(); w.db.users.patch('ana', { role: 'admin' }); await expect(w.as('rui', 'getFeedHealth', undefined)).rejects.toThrow(); const id = await w.post('eva', 'olá'); await w.as('rui', 'seen', { list: [{ id, ms: 900 }] }); await w.as('rui', 'react', { id, kind: 'gosto' }); expect(await w.as('ana', 'getFeedHealth', undefined)).toMatchObject({ enough: false, seen: 1, people: 1, acted: 100, fresh: 100 });
   });
 });
+
+describe('avisos com cara e feed que se retoma', () => {
+  it('o aviso traz a reação de quem reagiu por último, e muda com ela', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); const id = await w.post('ana', 'Bolo-rei para todos');
+    await w.as('rui', 'react', { id, kind: 'riso' }); expect((await w.as('ana', 'getNotices', undefined)).find((n) => n.kind === 'gosto')).toMatchObject({ face: 'riso', text: 'Bolo-rei para todos' });
+    await w.as('rui', 'react', { id, kind: 'uau' }); expect((await w.as('ana', 'getNotices', undefined)).find((n) => n.kind === 'gosto')?.face).toBe('uau');
+    await w.as('rui', 'react', { id }); expect((await w.as('ana', 'getNotices', undefined)).find((n) => n.kind === 'gosto')?.face).toBeUndefined();
+  });
+  it('reabrir o «Para ti» com a hora de antes dá a mesma ordem, mesmo depois de ler', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); for (let i = 0; i < 14; i++) await w.post('rui', `Publicação ${i}`);
+    const one = await w.as('ana', 'getFeed', { scope: 'paraTi' }), since = one.next!.split('~')[0]!, ids = one.items.map((p) => p.id);
+    w.db.views.put({ id: `${ids[0]}:ana`, post: ids[0]!, user: 'ana', at: Number(since) + 5, ms: 2000 } as never);
+    expect((await w.as('ana', 'getFeed', { scope: 'paraTi', after: `${since}~` })).items.map((p) => p.id)).toEqual(ids);
+  });
+});

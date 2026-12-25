@@ -1,4 +1,4 @@
-import { ban, blocked, changed, need, friends, has, person, read, write, type Ctx } from './ctx';
+import { ban, blocked, changed, need, friends, has, person, read, seesPost, write, type Ctx } from './ctx';
 import { endOf } from './events';
 import { bool, Fault, id, int, list, none, obj, opt } from './schema';
 import type * as T from './types';
@@ -13,13 +13,19 @@ function waits(x: Ctx, n: T.NoticeRow, from?: string): boolean | null {
   if (n.kind === 'coautor') { const p = x.db.posts.get(n.href.replace('/p/', '').split('?')[0]!); return p ? p.coAsked.includes(x.me) : null; }
   return false;
 }
+/** A cara de quem reagiu por último e a fotografia da publicação: vê-se do que se trata sem abrir. */
+function look(x: Ctx, n: T.NoticeRow, from?: string): Pick<T.Notice, 'face' | 'pic'> {
+  const at = n.key.slice(n.kind.length + 1), face = n.kind === 'historia' ? x.db.storyViews.get(`${at}:${from}`)?.reaction : n.kind === 'gosto' || n.kind === 'gostoComentario' ? x.db.reactions.get(`${at}:${from}`)?.kind : undefined;
+  const p = n.href.startsWith('/p/') ? x.db.posts.get(n.href.slice(3).split('?')[0]!) : undefined, pic = p && seesPost(x, p) ? p.media.find((m) => m.kind === 'foto')?.id : undefined;
+  return { ...(face && { face }), ...(pic && { pic }) };
+}
 export const notices = {
   getNotices: read('notices', none, (x) => x.db.notices.by('user', x.me).filter(n => !((n.until ?? 0) > x.now))
     // Quem entretanto ficou bloqueado sai dos avisos antigos; um aviso só dessa pessoa desaparece.
     .map((n) => ({ ...n, by: n.who.filter((w) => w !== 'sistema' && !blocked(x, x.me, w)) })).filter((n) => n.by.length || !n.who.some((w) => w !== 'sistema'))
     // O que já se resolveu noutro sítio sai da lista.
     .flatMap((n) => { const open = waits(x, n, n.by[0]); return open === null ? [] : [{ ...n, open }]; })
-    .sort((a, b) => b.at - a.at).slice(0, 200).map((n): T.Notice => ({ id: n.id, kind: n.kind, who: n.by.slice(0, 3).map((w) => person(x, w)), more: Math.max(0, n.by.length - 1), at: n.at, read: n.read, href: n.href, ...(n.open && { open: true }), ...(n.text && { text: n.text }), ...(n.name && { name: n.name }) }))),
+    .sort((a, b) => b.at - a.at).slice(0, 200).map((n): T.Notice => ({ id: n.id, kind: n.kind, who: n.by.slice(0, 3).map((w) => person(x, w)), more: Math.max(0, n.by.length - 1), at: n.at, read: n.read, href: n.href, ...look(x, n, n.by[0]), ...(n.open && { open: true }), ...(n.text && { text: n.text }), ...(n.name && { name: n.name }) }))),
   readNotices: write('notices', obj({ ids: opt(list(id, 200)), /** Voltar a pôr por ver. */ un: opt(bool) }), (x, i) => { for (const n of x.db.notices.by('user', x.me)) if (n.read === !!i.un && (!i.ids || i.ids.includes(n.id))) x.db.notices.patch(n.id, { read: !i.un }); changed(x, [x.me], 'notices'); }, true),
   deleteNotices: write('notices', obj({ ids: list(id, 200, 1) }), (x, i) => { for (const k of i.ids) if (x.db.notices.get(k)?.user === x.me) x.db.notices.del(k); changed(x, [x.me], 'notices'); }, true),
   /** Sai da lista e volta a aparecer, por ver, à hora escolhida. */

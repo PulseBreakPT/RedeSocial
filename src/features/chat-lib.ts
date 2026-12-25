@@ -16,6 +16,8 @@ export const chatStatus = (chat: Chat, writing?: string) => {
 const NAMES = { voz: 'Mensagem de voz', chamada: 'Chamada', local: 'Localização', sondagem: 'Sondagem', publicacao: 'Publicação', cifrada: 'Mensagem cifrada', gif: 'GIF', jogo: 'Jogo', marcada: 'Chamada marcada' } as const, FILES = { foto: 'Fotografia', video: 'Vídeo', audio: 'Áudio', ficheiro: 'Ficheiro' } as const;
 export const ONCE = { foto: 'Fotografia para ver uma vez', video: 'Vídeo para ver uma vez', audio: 'Voz para ouvir uma vez', ficheiro: 'Ficheiro para ver uma vez' } as const;
 export const gistOf = (m: Message) => (m.deleted ? t('Mensagem apagada') : m.once ? t(ONCE[m.onceKind ?? 'foto']) : m.kind === 'cifrada' ? t(NAMES.cifrada) : m.gif ? `GIF: ${m.gif.lines.join(' ')}` : m.plan ? t('Chamada marcada: {title}', { title: m.plan.title }) : m.text || (m.media[0] ? t(FILES[m.media[0].kind]) : m.kind in NAMES ? t(NAMES[m.kind as keyof typeof NAMES]) : ''));
+/** A última coisa que se disse, e quem a disse. */
+export const lastLine = ({ last: m, isGroup }: Chat) => (!m ? t('Ainda não há mensagens') : m.kind === 'sistema' ? t(m.text) : `${m.call ? '' : m.mine ? t('Tu: ') : isGroup ? `${firstName(m.from.name)}: ` : ''}${gistOf(m)}`);
 /** Conversas trancadas: abertas durante cinco minutos depois de confirmada a palavra-passe. */
 export const unlocked = store(0);
 export const isOpen = (until: number) => until > Date.now();
