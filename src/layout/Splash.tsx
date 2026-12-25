@@ -10,7 +10,7 @@ import { Button } from '../ui/controls';
 
 const s = stylex.create({
   page: { minHeight: '100dvh', display: 'grid', placeContent: 'center', justifyItems: 'center', gap: 16, padding: 24, textAlign: 'center', backgroundColor: c.deck, color: c.ink },
-  brand: { fontFamily: font.big, fontWeight: 800, fontSize: 40, letterSpacing: '-.05em' },
+  brand: { fontFamily: font.big, fontWeight: 700, fontSize: 39, letterSpacing: '-.05em' },
   text: { maxWidth: '44ch', color: c.muted },
 });
 

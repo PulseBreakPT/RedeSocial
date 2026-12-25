@@ -23,7 +23,7 @@ import { toast } from '../ui/toast';
 const gap = stylex.create({ on: { paddingBottom: 24 }, pick: { color: c.link, fontWeight: 700, minHeight: 44 } });
 const KEY = 'largo:pesquisas', past = { read: (): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as string[]; } catch { return []; } }, write: (l: string[]) => { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { /* sem histórico */ } } };
 /** Marca, no resultado, a palavra que se procurou. */
-const Hit = ({ text, q }: { text: string; q: string }) => { const f = fold(q).replace(/^[@#]/, ''), at = f && fold(text).length === text.length ? fold(text).indexOf(f) : -1; return at < 0 ? <>{text}</> : <>{text.slice(0, at)}<mark style={{ background: 'none', color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 750 }}>{text.slice(at, at + f.length)}</mark>{text.slice(at + f.length)}</>; };
+const Hit = ({ text, q }: { text: string; q: string }) => { const f = fold(q).replace(/^[@#]/, ''), at = f && fold(text).length === text.length ? fold(text).indexOf(f) : -1; return at < 0 ? <>{text}</> : <>{text.slice(0, at)}<mark style={{ background: 'none', color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 700 }}>{text.slice(at, at + f.length)}</mark>{text.slice(at + f.length)}</>; };
 type Who = '' | 'amigos' | 'eu'; type When = '' | '7' | '30' | '365' | 'entre';
 type Tab = 'tudo' | 'pessoas' | 'publicacoes' | 'fotos' | 'videos' | 'grupos' | 'eventos' | 'etiquetas' | 'mensagens';
 const TABS = ['tudo', 'pessoas', 'publicacoes', 'fotos', 'videos', 'grupos', 'eventos', 'etiquetas', 'mensagens'] as const;

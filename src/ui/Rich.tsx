@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 import { fold } from '../../core/text';
 import { c } from '../theme/tokens.stylex';
 import { Go } from './controls';
-const s = stylex.create({ link: { color: c.link, fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' }, overflowWrap: 'anywhere' }, own: { color: 'inherit', textDecorationLine: 'underline' }, all: { fontWeight: 750 } });
+const s = stylex.create({ link: { color: c.link, fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' }, overflowWrap: 'anywhere' }, own: { color: 'inherit', textDecorationLine: 'underline' }, all: { fontWeight: 700 } });
 /** @nomes, #etiquetas e endereços passam a ligações. */
 export function Rich({ text, inherit }: { text: string; inherit?: boolean }) {
   const look = [s.link, inherit && s.own];

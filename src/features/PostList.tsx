@@ -17,7 +17,7 @@ import { PostCard } from './PostCard';
 
 const s = stylex.create({
   columns: { display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1fr) 348px', [bp.medium]: 'minmax(0, 1fr)', [bp.huge]: 'minmax(0, 1fr) 684px' }, alignItems: 'start', flexGrow: 1 },
-  feed: { display: 'grid', width: '100%' }, single: { maxWidth: 780 }, none: { borderTopWidth: { default: 0, ':first-child': 0 } }, side: { columnCount: { default: null, [bp.huge]: 2 }, columnGap: 12, paddingBlock: 10, paddingLeft: 8, display: { default: 'block', [bp.medium]: 'none' } }, end: { paddingBlock: 56, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 }, endBig: { display: 'block', marginBottom: 4, color: c.ink, fontFamily: font.big, fontSize: 22, fontWeight: 750, letterSpacing: '-.035em' },
+  feed: { display: 'grid', width: '100%' }, single: { maxWidth: 780 }, none: { borderTopWidth: { default: 0, ':first-child': 0 } }, side: { columnCount: { default: null, [bp.huge]: 2 }, columnGap: 12, paddingBlock: 10, paddingLeft: 8, display: { default: 'block', [bp.medium]: 'none' } }, end: { paddingBlock: 56, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 }, endBig: { display: 'block', marginBottom: 4, color: c.ink, fontFamily: font.big, fontSize: 20, fontWeight: 700, letterSpacing: '-.035em' },
   fresh: { position: 'sticky', zIndex: 6, top: 76, justifySelf: 'center', boxShadow: c.float, borderRadius: 99 },
 });
 /** Duas colunas em ecrã largo; só o feed nos outros. */

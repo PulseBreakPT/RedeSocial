@@ -20,7 +20,7 @@ import { Chips, Menu, Pad, Row, Select } from '../ui/kit';
 import { PostSkeleton } from '../ui/Skeleton';
 
 const s = stylex.create({
-  rail: { paddingBottom: 24 }, tags: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 14 }, tag: { display: 'inline-flex', alignItems: 'center', minHeight: 40, paddingInline: 16, borderRadius: 99, backgroundColor: { default: c.soft, ':hover': c.hover }, color: c.link, fontSize: 15, fontWeight: 650, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
+  rail: { paddingBottom: 24 }, tags: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 14 }, tag: { display: 'inline-flex', alignItems: 'center', minHeight: 40, paddingInline: 16, borderRadius: 99, backgroundColor: { default: c.soft, ':hover': c.hover }, color: c.link, fontSize: 16, fontWeight: 600, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
 });
 type What = 'tudo' | 'perto' | 'fotos' | 'videos' | 'conversas';
 const NONE: Record<What, string> = { tudo: 'Ainda ninguém pôs nada na rua. Podes começar tu.', perto: 'Da tua terra, ainda ninguém publicou para toda a gente.', fotos: 'Ainda não há fotografias por aqui.', videos: 'Ainda não há vídeos por aqui.', conversas: 'Ainda não há conversas animadas. Queres começar uma?' };

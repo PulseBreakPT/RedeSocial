@@ -16,9 +16,9 @@ import Help from './Help';
 
 const s = stylex.create({
   text: { display: 'grid', gap: 40, maxWidth: 780, fontSize: 16, lineHeight: 1.6 },
-  short: { display: 'grid', gap: 12, padding: { default: 24, [bp.phone]: 18 }, borderRadius: 16, backgroundColor: c.inset }, shortTitle: { fontFamily: font.big, fontSize: 18, fontWeight: 750, letterSpacing: '-.03em' },
+  short: { display: 'grid', gap: 12, padding: { default: 24, [bp.phone]: 18 }, borderRadius: 16, backgroundColor: c.inset }, shortTitle: { fontFamily: font.big, fontSize: 20, fontWeight: 700, letterSpacing: '-.03em' },
   list: { display: 'grid', gap: 8, paddingLeft: 18, listStyle: 'disc' }, note: { fontSize: 14, lineHeight: 1.5, color: c.muted },
-  part: { display: 'grid', gap: 16 }, h2: { fontSize: { default: 24, [bp.phone]: 22 }, fontWeight: 750, lineHeight: 1.2, letterSpacing: '-.035em' },
+  part: { display: 'grid', gap: 16 }, h2: { fontSize: { default: 25, [bp.phone]: 20 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
 });
 /** Um só ficheiro para tudo o que se abre sem conta, para o arranque não ter de conhecer mais nenhum. */
 export default function Legal() { const at = useLocation().pathname.replace(/\/+$/, ''); return at === '/denunciar' ? <Denounce /> : at === '/ajuda' ? <Help /> : <Text />; }

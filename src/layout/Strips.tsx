@@ -9,7 +9,7 @@ import { outbox } from '../lib/outbox';
 import { Button, GoButton, Icon } from '../ui/controls';
 
 const s = stylex.create({
-  strip: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', paddingBlock: 10, paddingInline: { default: 40, [bp.phone]: 16 }, backgroundColor: c.soft, color: c.ink, fontSize: 14, fontWeight: 550 }, grow: { flexGrow: 1, flexBasis: 220 },
+  strip: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', paddingBlock: 10, paddingInline: { default: 40, [bp.phone]: 16 }, backgroundColor: c.soft, color: c.ink, fontSize: 14, fontWeight: 500 }, grow: { flexGrow: 1, flexBasis: 220 },
 });
 /** O aviso que já se fechou não volta, mesmo depois de atualizar a página. */
 function useKept(key: string) { const [v, set] = useState(() => { try { return localStorage.getItem(key); } catch { return null; } }); return [v, (n: string) => { set(n); try { localStorage.setItem(key, n); } catch { /* só nesta visita */ } }] as const; }
