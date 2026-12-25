@@ -19,7 +19,7 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 | 2 | Direção ao navegar | `ui/motor/pages.ts`, `motor.css` | Troca imediata |
 | 3 | Tema a partir do botão | `ui/motor/scenes.ts` | Troca imediata |
 | 4 | Janelas com peso | `ui/motor/sheets.ts` | Arrasta e fecha sem mola |
-| 5 | Só a região que mudou | `ui/motor/pages.ts` `swap` | Troca imediata |
+| 5 | Só entra o que é novo | `ui/motor/pages.ts` `swap` | Troca imediata |
 | 6 | Editor que nasce do botão | `ui/motor/sheets.ts` | Abre no sítio |
 | 7, 8, 12 | Fotografia que cresce, dois dedos, luz | `ui/Lightbox.tsx` | Abre no sítio, zoom por botão |
 | 9, 21 | Barra e capa com o scroll | `ui/motor/pages.ts` | Barra fixa, faixa aparece inteira |

@@ -59,7 +59,7 @@ const on = stylex.create({
   tab: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, fontWeight: 700 },
   pill: {
     position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: '12px 12px 0 0', backgroundColor: c.wash,
-    transitionProperty: 'translate, width', transitionDuration: '320ms', transitionTimingFunction: ease.out,
+    transitionProperty: 'translate, width', transitionDuration: '180ms', transitionTimingFunction: ease.out,
     '::before': { ...curve, right: '100%', backgroundImage: `radial-gradient(circle at 0 0, transparent 9.5px, ${c.wash} 10px)` },
     '::after': { ...curve, left: '100%', backgroundImage: `radial-gradient(circle at 100% 0, transparent 9.5px, ${c.wash} 10px)` },
   },
@@ -127,7 +127,7 @@ const sheetInk = stylex.create({ on: { color: { default: 'light-dark(#1f1b1c, #f
 function TabRow({ label, cut, now, children }: { label: string; cut: boolean; now: string | undefined; children: ReactNode }) {
   const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]');
   // Quando não cabem todos, o escolhido fica ao centro, longe da margem que esbate.
-  useEffect(() => { const el = box.current, on = el?.querySelector<HTMLElement>('[aria-pressed=true]'); if (el && on && el.scrollWidth > el.clientWidth) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2; }, [box, now]);
+  const was = useRef(now); useEffect(() => { const el = box.current, on = el?.querySelector<HTMLElement>('[aria-pressed=true]'); if (el && on && el.scrollWidth > el.clientWidth) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: was.current === now || still() ? 'auto' : 'smooth' }); was.current = now; }, [box, now]);
   return <div ref={box} role="group" aria-label={label} {...stylex.props(s.tabs, cut && s.tabsCut)}><span ref={pill} aria-hidden {...stylex.props(on.pill)} />{children}</div>;
 }
 function TabButton({ current, onClick, children }: { current: boolean; onClick: () => void; children: ReactNode }) {

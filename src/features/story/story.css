@@ -265,7 +265,10 @@ span.h-caixa { font-size: 1em; }
 /* ---------- ver ---------- */
 /* Uma luz na cor da história atrás da tela, quando sobra ecrã. */
 .h-luz { position: absolute; inset: -10% 0; opacity: .62; -webkit-mask: radial-gradient(50% 62% at 50% 46%, #000, #0000); mask: radial-gradient(50% 62% at 50% 46%, #000, #0000); pointer-events: none; }
-.h-ecra[data-voa] { animation: h-escurece .3s; } .h-ecra[data-voa] :is(.h-pe, .h-asa, .h-luz) { animation: h-surge .38s; } .h-ecra[data-voa='fecha'] { background: #13111200; transition: background .26s; } .h-ecra[data-voa='fecha'] :is(.h-pe, .h-asa, .h-luz, .h-topo-ver) { opacity: 0; transition: opacity .14s; } .h-ecra[data-voa] .h-tela { z-index: 3; }
+.h-ecra[data-voa='abre'] { animation: h-escurece .3s; } .h-ecra[data-voa='abre'] :is(.h-pe, .h-asa, .h-luz) { animation: h-surge .38s; } .h-ecra[data-voa='fecha'] { background: #13111200 !important; transition: background .26s; }
+/* A puxar para baixo vê-se a página por trás: a cor da história não a pode tingir. */
+.h-ecra:is([data-puxa], [data-voa='fecha']) .h-luz { display: none; } @media (max-width: 640px) { .h-luz { display: none; } }
+ .h-ecra[data-voa='fecha'] :is(.h-pe, .h-asa, .h-luz, .h-topo-ver) { opacity: 0; transition: opacity .14s; } .h-ecra[data-voa] .h-tela { z-index: 3; }
 .h-trio { position: relative; height: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 26px; }
 .h-trio .h-palco { transition: translate .22s, scale .22s; } .h-vizinha[data-longe] .j-janela { --w: 132px; --h: 206px; --cara: 24px; opacity: .5; }
 .h-asa { display: flex; align-items: center; justify-content: flex-end; gap: 26px; } .h-asa:last-child { justify-content: flex-start; } .h-asa > button { flex: none; width: 52px; height: 52px; border-radius: 50%; background: #ffffff1f; color: #fff; }
