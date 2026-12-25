@@ -266,7 +266,7 @@ function Workspace() {
         <SideNav onSignOut={signOut} rail={rail} fold />
       </aside>
       <div {...stylex.props(s.main, fixed && s.mainFixed, rail && s.railMain, talking && s.mainTalk)}>
-        <header {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
+        <header data-barra {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
           <div {...stylex.props(s.barIn)}>
             {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark />{!finding && <span {...stylex.props(s.word, s.homeWord)}>{BRAND}</span>}</Go>}
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />

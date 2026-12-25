@@ -24,6 +24,7 @@ import { Scene } from './Scene';
 import { Sheet } from './Sheet';
 import { KINDS, memo, SKY } from './kinds';
 import { DrawTool, Dropper, lastText, TextTool } from './Tools';
+import { feel } from '../../lib/touch';
 
 const Camera = lazy(() => import('./Camera')), late = () => import('./Tray'), Tray = lazy(() => late().then((m) => ({ default: m.Tray }))), MusicSheet = lazy(() => late().then((m) => ({ default: m.MusicSheet }))), StickerTool = lazy(() => late().then((m) => ({ default: m.StickerTool })));
 const editMedia: typeof import('../MediaEditor').editMedia = (...a) => void import('../MediaEditor').then((m) => m.editMedia(...a)), who = memo<{ audience?: Audience }>('quem', {});
@@ -79,7 +80,7 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
 
   // ---------- peças ----------
   /** O sítio mais ao centro que ainda não está ocupado. */
-  const room = () => [0.44, 0.26, 0.64, 0.14, 0.8].find((y) => !now.current.items.some((k) => Math.abs(k.y - y) < 0.14)) ?? 0.44, insert = (k: Omit<Shown, 'id' | 'y'> & { y?: number }) => { const id = nid(), y = room(); setWork((o) => (o.items.length >= MAX ? o : { ...o, items: [...o.items, { x: 0.5, y, size: 1, turn: 0, ...k, id }] })); setSel(id); navigator.vibrate?.(8); return id; };
+  const room = () => [0.44, 0.26, 0.64, 0.14, 0.8].find((y) => !now.current.items.some((k) => Math.abs(k.y - y) < 0.14)) ?? 0.44, insert = (k: Omit<Shown, 'id' | 'y'> & { y?: number }) => { const id = nid(), y = room(); setWork((o) => (o.items.length >= MAX ? o : { ...o, items: [...o.items, { x: 0.5, y, size: 1, turn: 0, ...k, id }] })); setSel(id); feel('toque'); return id; };
   const drop1 = (id: string) => { setWork((o) => { const k = o.items.find((x) => x.id === id); return { ...o, items: o.items.filter((x) => x.id !== id), ...(k?.kind === 'musica' && { music: '' }) }; }); setSel(''); };
   const front = (id: string) => setWork((o) => (o.items.at(-1)?.id === id ? o : { ...o, items: [...o.items.filter((k) => k.id !== id), ...o.items.filter((k) => k.id === id)] })), behind = (id: string) => setWork((o) => ({ ...o, items: [...o.items.filter((k) => k.id === id), ...o.items.filter((k) => k.id !== id)] }));
   const write = (k?: Shown) => { if (!k && full) return toast(t('Já não cabe mais nada nesta história.')); setForm({ k: k ?? { id: nid(), kind: 'texto', text: '', x: 0.5, y: room(), size: 1.6, turn: 0, ...lastText.get() }, isNew: !k }); setSel(''); setTool('texto'); };
@@ -93,7 +94,7 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
   };
   const score = (k: string) => { set({ music: k }); setMuted(false); setWork((o) => { const had = o.items.find((x) => x.kind === 'musica'); return { ...o, items: !k ? o.items.filter((x) => x !== had) : had ? o.items.map((x) => (x === had ? { ...x, text: k } : x)) : [...o.items, { id: nid(), kind: 'musica', text: k, x: 0.5, y: [0.72, 0.2, 0.86].find((y) => !o.items.some((q) => Math.abs(q.y - y) < 0.12)) ?? 0.72, size: 1, turn: 0 }] }; }); };
   const open = (k: Shown) => { if (k.kind === 'texto') write(k); else if (k.kind === 'musica') setTool('musica'); else if (FORMS.has(k.kind)) shape(k); };
-  const tapped = (k: Shown) => { if (k.kind === 'texto' || (FORMS.has(k.kind) && !CHIPS.has(k.kind))) return open(k); setSel(k.id); const n = SKINS[k.kind]; if (n) { put(k.id, { skin: ((k.skin ?? 0) + 1) % n }); navigator.vibrate?.(5); } };
+  const tapped = (k: Shown) => { if (k.kind === 'texto' || (FORMS.has(k.kind) && !CHIPS.has(k.kind))) return open(k); setSel(k.id); const n = SKINS[k.kind]; if (n) { put(k.id, { skin: ((k.skin ?? 0) + 1) % n }); feel('passo'); } };
   const shiftFilter = (d: number) => { if (!media) return; const i = FILTERS.findIndex(([k]) => k === (media.filter ?? '')), [k, name] = FILTERS[(i + d + FILTERS.length) % FILTERS.length]!; set({ media: { ...media, filter: k } }); setHint(t(name)); };
 
   // ---------- gestos: um dedo arrasta, dois aumentam e rodam, em cima do caixote apaga ----------
@@ -113,7 +114,7 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
     if (s.who === 'fundo' && (!now.current.frame || (l.length === 1 && !s.mouse))) return;
     let { x, y, size, turn } = s.from; if (!s.pinned) { x += (c.x - s.c.x) / r.width; y += (c.y - s.c.y) / r.height; } const [a, b] = l; if (a && b && s.d) { size = clamp((size * Math.hypot(a.x - b.x, a.y - b.y)) / s.d, s.who === 'fundo' ? 0.2 : 0.25, 10); turn += ((Math.atan2(b.y - a.y, b.x - a.x) - s.a) * 180) / Math.PI; }
     const right = Math.round(turn / 90) * 90, on = { x: Math.abs(x - 0.5) < 0.018, y: Math.abs(y - 0.5) < 0.012, turn: l.length > 1 && Math.abs(turn - right) < 4 }; if (on.x) x = 0.5; if (on.y) y = 0.5; if (on.turn) turn = right; turn = ((((turn + 180) % 360) + 360) % 360) - 180;
-    const last = [...s.pts.values()].at(-1)!, trash = s.who !== 'fundo' && !s.pinned && Math.hypot(last.x - (r.left + r.width / 2), last.y - (r.bottom - 54)) < 52, mark = `${on.x}${on.y}${on.turn}${trash}`; if (mark !== s.snap && mark.includes('true')) navigator.vibrate?.(trash ? 18 : 7); s.snap = mark; s.trash = trash;
+    const last = [...s.pts.values()].at(-1)!, trash = s.who !== 'fundo' && !s.pinned && Math.hypot(last.x - (r.left + r.width / 2), last.y - (r.bottom - 54)) < 52, mark = `${on.x}${on.y}${on.turn}${trash}`; if (mark !== s.snap && mark.includes('true')) feel(trash ? 'agarra' : 'toque'); s.snap = mark; s.trash = trash;
     place(s.who, { x: clamp(x, -0.4, 1.4), y: clamp(y, -0.4, 1.4), size, turn }); setDrag({ id: s.who, trash, ...on });
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {

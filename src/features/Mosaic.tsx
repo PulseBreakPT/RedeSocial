@@ -39,6 +39,6 @@ function Tile({ post, at, to, end }: { post: Post; at: number; to: string; /** A
     </Go>
   </li>;
 }
-export const Mosaic = ({ posts, to = (p) => `/p/${p.id}` }: { posts: Post[]; to?: (p: Post) => string }) => <ul {...stylex.props(s.grid)}>{posts.map((p, i) => <Tile key={p.id} post={p} at={i} to={to(p)} end={i > 0 && i === posts.length - 1 ? { '--c3': fill(posts.length, 3), '--c2': fill(posts.length, 2) } as CSSProperties : undefined} />)}</ul>;
+export const Mosaic = ({ posts, to = (p) => `/p/${p.id}` }: { posts: Post[]; to?: (p: Post) => string }) => <ul data-fluxo {...stylex.props(s.grid)}>{posts.map((p, i) => <Tile key={p.id} post={p} at={i} to={to(p)} end={i > 0 && i === posts.length - 1 ? { '--c3': fill(posts.length, 3), '--c2': fill(posts.length, 2) } as CSSProperties : undefined} />)}</ul>;
 /** Etiquetas em alta, em fila. */
 export const TrendRail = ({ trends }: { trends: { tag: string; posts: number }[] }) => <Rail>{trends.slice(0, 10).map((x) => <li key={x.tag} {...stylex.props(s.item)}><Go to={`/etiqueta/${encodeURIComponent(x.tag)}`} style={s.trend}><span {...stylex.props(s.tag)}>#{x.tag}</span><span aria-label={plural(x.posts, 'publicação', 'publicações')} {...stylex.props(s.tagSub)}>{count(x.posts)}</span></Go></li>)}</Rail>;

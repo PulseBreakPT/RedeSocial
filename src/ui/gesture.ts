@@ -1,6 +1,7 @@
 // Gestos e filas que rolam. À parte, para não pesarem no arranque.
 import type { MouseEvent, PointerEvent } from 'react';
 import { clamp, still } from './motion';
+import { feel } from '../lib/touch';
 
 /** Para `ref` numa fila que rola de lado: os cartões inclinam-se com a velocidade e endireitam ao parar. */
 export function tiltRail(el: HTMLElement | null) {
@@ -21,7 +22,7 @@ export function swipeRight(done: () => void) {
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
       if (e.pointerId !== id) return; const el = e.currentTarget, dx = e.clientX - x, dy = Math.abs(e.clientY - y);
       if (!on) { if (dy > 10 && dy > dx) { id = -1; return; } if (dx < 12) return; on = true; el.setPointerCapture(id); el.style.transition = 'none'; }
-      const was = far; far = Math.max(0, dx - 12); if (far > FAR) far = FAR + (far - FAR) * 0.2; far = Math.min(far, 78); if (was < FAR && far >= FAR) navigator.vibrate?.(10);
+      const was = far; far = Math.max(0, dx - 12); if (far > FAR) far = FAR + (far - FAR) * 0.2; far = Math.min(far, 78); if (was < FAR && far >= FAR) feel('limite');
       el.style.translate = `${far}px 0`; el.style.setProperty('--puxo', String(Math.min(1, far / FAR)));
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => { if (e.pointerId !== id) return; const go = on && far >= FAR; back(e.currentTarget); if (go) done(); },
@@ -34,7 +35,7 @@ export function hold(done: () => void) {
   let x = 0, y = 0, wait: ReturnType<typeof setTimeout> | undefined, held = false, eat = false;
   const stop = (e: PointerEvent<HTMLElement>) => { clearTimeout(wait); wait = undefined; e.currentTarget.style.scale = ''; };
   return {
-    onPointerDown: (e: PointerEvent<HTMLElement>) => { held = eat = false; if (e.pointerType !== 'touch' || !e.isPrimary || (e.target as Element).closest('input, video, audio, [role=slider]')) return; const el = e.currentTarget; x = e.clientX; y = e.clientY; wait = setTimeout(() => { held = true; el.style.transition = 'scale 160ms'; el.style.scale = '.96'; navigator.vibrate?.(12); }, 380); },
+    onPointerDown: (e: PointerEvent<HTMLElement>) => { held = eat = false; if (e.pointerType !== 'touch' || !e.isPrimary || (e.target as Element).closest('input, video, audio, [role=slider]')) return; const el = e.currentTarget; x = e.clientX; y = e.clientY; wait = setTimeout(() => { held = true; el.style.transition = 'scale 160ms'; el.style.scale = '.96'; feel('agarra'); }, 380); },
     onPointerMove: (e: PointerEvent<HTMLElement>) => { if (wait && !held && Math.hypot(e.clientX - x, e.clientY - y) > 8) stop(e); },
     onPointerUp: (e: PointerEvent<HTMLElement>) => { stop(e); if (held) { held = false; eat = true; setTimeout(done); } },
     onPointerCancel: (e: PointerEvent<HTMLElement>) => { stop(e); if (held) { held = false; setTimeout(done); } },

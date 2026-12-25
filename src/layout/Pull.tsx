@@ -7,6 +7,7 @@ import { t } from '../lib/i18n';
 import { bp, c } from '../theme/tokens.stylex';
 import { Icon } from '../ui/controls';
 import { Sr } from '../ui/kit';
+import { feel } from '../lib/touch';
 
 const FAR = 72, turn = stylex.keyframes({ to: { transform: 'rotate(360deg)' } });
 const s = stylex.create({
@@ -24,7 +25,7 @@ export function Pull({ off }: { off: boolean }) {
     const move = (e: TouchEvent) => {
       if (!live) return; if (e.touches.length > 1 || scrollY > 0) { live = false; if (on) free(); return; } const dy = e.touches[0]!.clientY - y, dx = Math.abs(e.touches[0]!.clientX - x);
       if (!on) { if (dy < 8 && dx < 8) return; if (dy < 8 || dx > dy) { live = false; return; } on = true; if (disc.current) disc.current.style.transition = 'none'; }
-      if (e.cancelable) e.preventDefault(); const was = far; far = Math.max(0, Math.min(110, (dy - 8) * 0.5)); if (was < FAR && far >= FAR) navigator.vibrate?.(10); put(far);
+      if (e.cancelable) e.preventDefault(); const was = far; far = Math.max(0, Math.min(110, (dy - 8) * 0.5)); if (was < FAR && far >= FAR) feel('limite'); put(far);
     };
     const end = () => {
       if (!on) return; on = live = false; if (far < FAR) { free(); return; }

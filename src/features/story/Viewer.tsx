@@ -2,7 +2,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Flag, Heart, Pencil, SendHorizontal, Star, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router';
 import type { Reaction, Reel, Story } from '../../../core/types';
 import { rpc } from '../../api/backend';
@@ -14,7 +14,8 @@ import { ago, calm, firstName, fold, plural } from '../../lib/util';
 import { ask } from '../../ui/ask';
 import { deckTheme } from '../../theme/themes';
 import { Avatar, Icon, IconButton } from '../../ui/controls';
-import { Window } from './Cover';
+import { Face, Window } from './Cover';
+import { between, OUT, pace, rich, rubber, spring, TIME } from '../../ui/motor/spring';
 import { Menu } from '../../ui/kit';
 import { show } from '../../ui/modal';
 import { toast } from '../../ui/toast';
@@ -25,7 +26,16 @@ import { ground, placeOf } from './looks';
 import { Piece, type Live, type Shown } from './Piece';
 import { Scene } from './Scene';
 import { Sheet } from './Sheet';
+import { feel } from '../../lib/touch';
 
+/** As linhas de cima também se arrastam: mostram a história que está debaixo do dedo e só mudam ao largar. */
+function Scrub({ reel, at, onPick, onHold }: { reel: Reel; at: number; onPick: (i: number) => void; onHold: (on: boolean) => void }) {
+  const [over, setOver] = useState<number>(), n = reel.stories.length, story = over === undefined ? undefined : reel.stories[over], find = (e: PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); return between(Math.floor(((e.clientX - r.left) / r.width) * n), 0, n - 1); };
+  const move = (e: PointerEvent<HTMLElement>) => { if (over === undefined) return; const i = find(e); if (i !== over) { feel('passo'); setOver(i); } }, end = () => { setOver(undefined); onHold(false); };
+  return <div className="h-percorre" aria-hidden onPointerDown={(e) => { if (e.button || !e.isPrimary) return; e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); onHold(true); setOver(find(e)); }} onPointerMove={move} onPointerUp={() => { if (over !== undefined && over !== at) onPick(over); end(); }} onPointerCancel={end}>
+    {story && <span className="h-espreita" style={{ '--sitio': (over! + 0.5) / n } as CSSProperties}><Face key={story.id} story={story} who={reel.author} /><small>{ago(story.at)}</small></span>}
+  </div>;
+}
 const ACTIVE = new Set(['sondagem', 'quiz', 'pergunta', 'escala', 'contagem', 'junta', 'link']);
 /** A história cresce a partir da janela da pessoa no início e, ao fechar, volta a caber nela. */
 function grow(el: HTMLElement, id: string, open: boolean, then?: () => void) {
@@ -33,13 +43,14 @@ function grow(el: HTMLElement, id: string, open: boolean, then?: () => void) {
   if (!tela?.animate || !from?.width || from.right < 0 || from.left > innerWidth || from.bottom < 0 || from.top > innerHeight || calm()) return then?.();
   const to = tela.getBoundingClientRect(), now = to.width / tela.offsetWidth, k = from.width / to.width, cut = Math.max(0, (to.height - from.height / k) / 2 / now), small = { transform: `translate(${(from.left + from.width / 2 - to.left - to.width / 2) / now}px, ${(from.top + from.height / 2 - to.top - to.height / 2) / now}px) scale(${k})`, clipPath: `inset(${cut}px 0 round ${20 / k}px)` }, full = { transform: 'none', clipPath: 'inset(0 round 16px)' };
   el.dataset.voou = ''; el.dataset.voa = open ? 'abre' : 'fecha';
-  const go = tela.animate(open ? [small, full] : [full, small], { duration: open ? 380 : 260, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: open ? 'none' : 'forwards' });
+  const go = tela.animate(open ? [small, full] : [full, small], { duration: open ? TIME.longo : TIME.medio, easing: OUT, fill: open ? 'none' : 'forwards' });
   go.onfinish = go.oncancel = () => { delete el.dataset.voa; then?.(); };
 }
 export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: number; onClose: () => void }) {
   // A ordem muda quando uma história fica vista; durante a visita mantém-se a que estava.
   const [reels] = useState(live), [at, setAt] = useState(() => ({ r: start, i: Math.max(0, reels[start]!.stories.findIndex((x) => !x.seen)) })), [stops, setStops] = useState(0), [held, setHeld] = useState(false), [bare, setBare] = useState(false), [typing, setTyping] = useState(false), [frozen, setFrozen] = useState(false), [text, setText] = useState(''), [gave, setGave] = useState<Record<string, Reaction | undefined>>({}), [pull, setPull] = useState(0), [told, setTold] = useState<Record<string, Shown>>({}), [list, setList] = useState(false), [burst, setBurst] = useState<{ n: number; kind: Reaction }>(), muted = useMuted();
-  const ref = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null), id = useId(), reel = reels[at.r]!, story = reel.stories[at.i]!, mine = reel.author.friendship === 'eu', m = story.media, words = story.stickers.filter((k) => k.kind === 'texto').reduce((n, k) => n + k.text.length, story.text.length), secs = m?.kind === 'video' ? Math.min(60, Math.max(3, (m.to ?? m.dur ?? 6) - (m.from ?? 0))) : story.stickers.some((k) => ACTIVE.has(k.kind)) ? 10 : Math.min(12, 6 + Math.max(0, words - 90) / 30), paused = held || typing || frozen || list || stops > 0;
+  const [turn, setTurn] = useState<{ r: number; i: number; d: 1 | -1 }>(), face = useRef<HTMLDivElement>(null), side = useRef<HTMLDivElement>(null), roll = useRef({ d: 0 as 0 | 1 | -1, speed: pace(), lands: false });
+  const ref = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null), id = useId(), reel = reels[at.r]!, story = reel.stories[at.i]!, mine = reel.author.friendship === 'eu', m = story.media, words = story.stickers.filter((k) => k.kind === 'texto').reduce((n, k) => n + k.text.length, story.text.length), secs = m?.kind === 'video' ? Math.min(60, Math.max(3, (m.to ?? m.dur ?? 6) - (m.from ?? 0))) : story.stickers.some((k) => ACTIVE.has(k.kind)) ? 10 : Math.min(12, 6 + Math.max(0, words - 90) / 30), paused = held || typing || frozen || list || !!turn || stops > 0;
   const reply = useDo('sendMessage', { also: ['chats'] }), del = useDo('deleteStory', { ok: t('História apagada.') }), bond = useDo('setLink', { also: ['reels'] }), tellViews = useGetIf(mine, 'getStoryViews', { id: story.id });
   useTrack(story.music, !paused);
   useLayoutEffect(() => { const el = ref.current; if (!el || el.open) return; el.showModal(); grow(el, reels[start]!.author.id, true); }, [reels, start]);
@@ -48,19 +59,30 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
   const person = useCallback((d: 1 | -1, last = false) => { const other = reels[at.r + d]; if (other) setAt({ r: at.r + d, i: last ? other.stories.length - 1 : Math.max(0, other.stories.findIndex((x) => !x.seen)) }); else if (d > 0) ref.current?.close(); }, [at.r, reels]);
   const go = useCallback((d: 1 | -1) => (reel.stories[at.i + d] ? setAt({ r: at.r, i: at.i + d }) : person(d, d < 0)), [at, reel, person]);
   const near = (d: number) => { const r = reels[at.r + d]; return r && <span className="h-vizinha" data-longe={Math.abs(d) > 1 || undefined}><Window big reel={r} label={t('História de {name}', { name: r.author.name })} onClick={() => setAt({ r: at.r + d, i: Math.max(0, r.stories.findIndex((x) => !x.seen)) })} /></span>; };
-  const given = story.id in gave ? gave[story.id] : story.mine, sound = !!story.music || m?.kind === 'video', react = (kind: Reaction) => { const next = given === kind ? undefined : kind; setGave({ ...gave, [story.id]: next }); if (next && !calm()) setBurst((o) => ({ n: (o?.n ?? 0) + 1, kind: next })); fire('reactStory', { id: story.id, ...(next && { kind: next }) }); navigator.vibrate?.(8); };
+  const beside = turn && reels[turn.r], next = turn && beside?.stories[turn.i];
+  const given = story.id in gave ? gave[story.id] : story.mine, sound = !!story.music || m?.kind === 'video', react = (kind: Reaction) => { const next = given === kind ? undefined : kind; setGave({ ...gave, [story.id]: next }); if (next && !calm()) setBurst((o) => ({ n: (o?.n ?? 0) + 1, kind: next })); fire('reactStory', { id: story.id, ...(next && { kind: next }) }); feel('toque'); };
   const submit = async (e: FormEvent) => { e.preventDefault(); const said = text.trim(); if (!said) return; try { const { id: chat } = await rpc('openChat', { who: reel.author.id }); await reply.mutateAsync({ chat, text: said, story: story.id }); setText(''); input.current?.blur(); toast(t('Resposta enviada a {name}.', { name: firstName(reel.author.name) })); } catch { /* o aviso já apareceu */ } };
   const views = () => setList(true), keep = () => { const end = stop(); show((shut) => <Highlights story={story.id} onClose={() => { shut(); end(); }} />); }, seen = tellViews.data?.length ?? story.views ?? 0;
   const about = [story.edited && t('editada'), story.audience === 'proximos' && t('amigos próximos'), story.ai && t('feito com IA'), story.music && t(TRACKS[story.music]?.name ?? '')].filter(Boolean).join(' · ');
   const link: Live = { story: story.id, mine, onBusy: setTyping, onAnswer: (k: Shown) => setTold((o) => ({ ...o, [k.id]: k })), onJoin: (k: Shown) => { leave(); openStoryMaker({ join: { chain: k.chain!, text: k.text } }); }, onChain: (k: Shown) => { const end = stop(); void rpc('getChain', { chain: k.chain! }).then((l) => { if (l.length) openReels(l, 0, end); else { end(); toast(t('Já não há histórias nesta corrente.')); } }, (e: Error) => { end(); toast(e.message); }); } };
 
+  // ---------- mudar de pessoa com o dedo: duas faces de um cubo ----------
+  const [cube] = useState(() => spring(0, (k) => { const deg = rich() ? 62 : 0, set = (el: HTMLElement | null, n: number) => { if (!el) return; el.style.transform = n ? `perspective(1100px) translateX(${n * 100}%) rotateY(${n * deg}deg)` : ''; el.style.transformOrigin = n < 0 ? '100% 50%' : '0 50%'; el.style.setProperty('--longe', String(Math.min(1, Math.abs(n)))); }; set(face.current, k); set(side.current, k + (roll.current.d || 1)); }, { stiff: 260, damp: 31 }));
+  useEffect(() => () => { cube.stop(); }, [cube]); useLayoutEffect(() => { if (turn) cube.set(cube.at); /* a face do lado acabou de aparecer */ }, [turn, cube]);
+  const lean = (dx: number, stamp: number) => { const w = face.current?.offsetWidth || 1, d = dx < 0 ? 1 : -1, r = reels[at.r + d]; roll.current.speed.add(dx, stamp); if (roll.current.d !== d) { roll.current.d = d; setTurn({ r: r ? at.r + d : -1, i: r ? Math.max(0, r.stories.findIndex((x) => !x.seen)) : 0, d }); } cube.set(r ? between(dx / w, -1, 1) : rubber(dx, 60) / w); };
+  /** Largar: segue para a pessoa do lado ou volta, conforme o sítio e a velocidade. A meio pode-se agarrar outra vez. */
+  const release = (dx: number, stamp: number, keep = true) => {
+    const w = face.current?.offsetWidth || 1, d = roll.current.d as 1 | -1, v = roll.current.speed.speed(stamp), go = keep && -(dx + v * 180) * d > w * 0.35, ok = !!reels[at.r + d], end = () => { roll.current.d = 0; setTurn(undefined); };
+    if (go && !ok) { cube.to(0, v / w, end); if (d > 0) leave(); return; } if (!go) return cube.to(0, v / w, end);
+    feel('passo'); cube.to(-d, v / w, () => { roll.current.lands = true; flushSync(() => person(d)); if (face.current) { face.current.style.transform = ''; face.current.style.removeProperty('--longe'); } requestAnimationFrame(() => requestAnimationFrame(() => { roll.current.lands = false; cube.set(0); end(); })); });
+  };
   // ---------- gestos ----------
-  const g = useRef({ id: -1, x: 0, y: 0, at: 0, timer: undefined as ReturnType<typeof setTimeout> | undefined }), done = () => { clearTimeout(g.current.timer); g.current.id = -1; setHeld(false); setBare(false); setPull(0); };
+  const g = useRef({ id: -1, x: 0, y: 0, at: 0, timer: undefined as ReturnType<typeof setTimeout> | undefined }), done = () => { clearTimeout(g.current.timer); if (g.current.id >= 0 && roll.current.d && !cube.moving) cube.to(0, 0, () => { roll.current.d = 0; setTurn(undefined); }); g.current.id = -1; setHeld(false); setBare(false); setPull(0); };
   const pad = {
-    onPointerDown: (e: PointerEvent<HTMLDivElement>) => { if (e.button || !e.isPrimary || (e.target as HTMLElement).closest('button, a, input, form, [data-responde], [role="menu"]')) return; if (typing) return input.current?.blur(); e.currentTarget.setPointerCapture(e.pointerId); g.current = { id: e.pointerId, x: e.clientX, y: e.clientY, at: Date.now(), timer: setTimeout(() => setBare(true), 260) }; setHeld(true); },
-    onPointerMove: (e: PointerEvent) => { if (e.pointerId !== g.current.id) return; const dx = e.clientX - g.current.x, dy = e.clientY - g.current.y; if (dy > 12 && dy > Math.abs(dx)) setPull(dy); else if (pull) setPull(0); },
+    onPointerDown: (e: PointerEvent<HTMLDivElement>) => { if (e.button || !e.isPrimary || (e.target as HTMLElement).closest('button, a, input, form, [data-responde], [role="menu"]')) return; if (roll.current.lands) return; if (typing) return input.current?.blur(); e.currentTarget.setPointerCapture(e.pointerId); const held0 = roll.current.d ? cube.stop() * (face.current?.offsetWidth ?? 0) : 0; roll.current.speed = pace(); g.current = { id: e.pointerId, x: e.clientX - held0, y: e.clientY, at: Date.now(), timer: setTimeout(() => setBare(true), 260) }; setHeld(true); },
+    onPointerMove: (e: PointerEvent) => { if (e.pointerId !== g.current.id) return; const dx = e.clientX - g.current.x, dy = e.clientY - g.current.y; if (roll.current.d || (!calm() && !pull && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy))) return lean(dx, e.timeStamp); if (dy > 12 && dy > Math.abs(dx)) setPull(dy); else if (pull) setPull(0); },
     onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
-      const s = g.current; if (e.pointerId !== s.id) return; const dx = e.clientX - s.x, dy = e.clientY - s.y, r = e.currentTarget.getBoundingClientRect(); if (dy > 110 && dy > Math.abs(dx)) { clearTimeout(s.timer); s.id = -1; return leave(); } done();
+      const s = g.current; if (e.pointerId !== s.id) return; const dx = e.clientX - s.x, dy = e.clientY - s.y, r = e.currentTarget.getBoundingClientRect(); if (roll.current.d) { clearTimeout(s.timer); s.id = -1; setHeld(false); setBare(false); return release(dx, e.timeStamp); } if (dy > 110 && dy > Math.abs(dx)) { clearTimeout(s.timer); s.id = -1; return leave(); } done();
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.3) return person(dx < 0 ? 1 : -1); if (dy < -70 && Math.abs(dy) > Math.abs(dx)) return mine ? views() : input.current?.focus();
       if (Math.hypot(dx, dy) < 12 && Date.now() - s.at < 300) go(e.clientX - r.left < r.width * 0.32 ? -1 : 1);
     },
@@ -73,14 +95,15 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
       <div className="h-trio" data-lista={list || undefined}>
         <div className="h-asa">{near(-2)}{near(-1)}<IconButton label={t('História anterior')} icon={ChevronLeft} onClick={() => go(-1)} disabled={at.r === 0 && at.i === 0} /></div>
         <div className="h-palco" style={pull ? { translate: `0 ${pull * 0.6}px`, scale: String(Math.max(0.8, 1 - pull / 1600)), transition: 'none' } : undefined}>
-          <div className="h-tela" data-pousado={bare || undefined} {...pad}>
+          {next && beside && <div ref={side} className="h-tela h-outra-face" aria-hidden inert><Scene media={next.media} frame={next.frame} back={next.back} tone={next.tone} author={beside.author} ink={next.ink} playing={false}>{next.stickers.map((k) => <div key={k.id} className="h-peca" style={placeOf(k)}><Piece k={k} live={link} /></div>)}{next.text && <p className="h-legenda" data-baixo={!!next.media || undefined}>{next.text}</p>}</Scene><span className="h-sombra" /><div className="h-topo-ver"><div className="h-autor"><Avatar who={beside.author} size={36} /><span><span><b>{beside.author.name}</b></span></span></div></div></div>}
+          <div ref={face} className="h-tela" data-pousado={bare || undefined} {...pad}>
             <Scene key={story.id} media={m} frame={story.frame} back={story.back} tone={story.tone} author={reel.author} ink={story.ink} playing={!paused}>
               {story.stickers.map((k) => <div key={k.id} className="h-peca" style={placeOf(k)} data-responde={ACTIVE.has(k.kind) || undefined}><Piece k={told[k.id] ?? k} live={link} /></div>)}
               {story.text && <p className="h-legenda" data-baixo={!!m || undefined}>{story.text}</p>}
             </Scene>
             <span aria-hidden className="h-sombra" />
             <div className="h-topo-ver">
-              <div className="h-linhas">{reel.stories.map((x, i) => <span key={x.id}><i key={i === at.i ? `${x.id}-on` : x.id} data-feito={i < at.i || (i === at.i && calm()) || undefined} data-corre={(i === at.i && !calm()) || undefined} onAnimationEnd={() => go(1)} style={i === at.i ? { animationDuration: `${secs}s`, animationPlayState: paused ? 'paused' : 'running' } : undefined} /></span>)}</div>
+              <div className="h-linhas">{reel.stories.map((x, i) => <span key={x.id}><i key={i === at.i ? `${x.id}-on` : x.id} data-feito={i < at.i || (i === at.i && calm()) || undefined} data-corre={(i === at.i && !calm()) || undefined} onAnimationEnd={() => go(1)} style={i === at.i ? { animationDuration: `${secs}s`, animationPlayState: paused ? 'paused' : 'running' } : undefined} /></span>)}{reel.stories.length > 1 && <Scrub reel={reel} at={at.i} onHold={setHeld} onPick={(i) => setAt({ r: at.r, i })} />}</div>
               <div className="h-autor">
                 <Avatar who={reel.author} size={36} /><span><span><b>{mine ? t('A tua história') : reel.author.name}</b><time>{ago(story.at)}</time></span>{about && <small>{about}</small>}</span>
                 {sound && <IconButton label={muted ? t('Ligar o som') : t('Desligar o som')} icon={muted ? VolumeX : Volume2} onClick={() => setMuted(!muted)} />}

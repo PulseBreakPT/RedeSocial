@@ -1,7 +1,8 @@
 import { useView } from '../lib/view';
 import { Clapperboard, Compass, Image, MapPin, MessageCircle, Radio } from 'lucide-react';
 import * as stylex from '@stylexjs/stylex';
-import { useDo, useGet, useMe } from '../api/queries';
+import { useDo, useGet, useMe, q as query } from '../api/queries';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Mosaic, TrendRail } from '../features/Mosaic';
 import { Aside, PersonCard, Rail } from '../features/people';
 import { Club, Clubs } from '../features/rows';
@@ -19,7 +20,7 @@ const s = stylex.create({
 type What = 'tudo' | 'perto' | 'fotos' | 'videos' | 'conversas';
 const NONE: Record<What, string> = { tudo: 'Ainda ninguém pôs nada na rua. Podes ser a primeira pessoa.', perto: 'Ainda ninguém da tua terra publicou para toda a gente.', fotos: 'Ainda não há fotografias para mostrar.', videos: 'Ainda não há vídeos para mostrar.', conversas: 'Ainda não há conversas com mais do que uma resposta.' };
 export default function Explore() {
-  const me = useMe(), [what, setWhat] = useView<What>('ver', 'tudo', ['tudo', 'perto', 'fotos', 'videos', 'conversas']), { data } = useGet('getExplore', what === 'tudo' ? {} : { what }), { data: people } = useGet('suggestPeople'), { data: tuning } = useGet('getTuning'), tune = useDo('tune', { also: ['me'] }), on = tuning?.topics.filter((x) => x.choice > 0).map((x) => x.name) ?? [];
+  const me = useMe(), [what, setWhat] = useView<What>('ver', 'tudo', ['tudo', 'perto', 'fotos', 'videos', 'conversas']), { data } = useQuery({ ...query('getExplore', what === 'tudo' ? {} : { what }), placeholderData: keepPreviousData }), { data: people } = useGet('suggestPeople'), { data: tuning } = useGet('getTuning'), tune = useDo('tune', { also: ['me'] }), on = tuning?.topics.filter((x) => x.choice > 0).map((x) => x.name) ?? [];
   return (
     <Page title={t('Explorar')} sub={t('O que se passa fora do teu círculo')} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton><GoButton icon={Radio} to="/diretos" style={tight}>{t('Diretos')}</GoButton></>}>
       <Columns side={<Aside without="tendencias" />}>

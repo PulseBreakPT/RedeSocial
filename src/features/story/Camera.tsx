@@ -9,6 +9,7 @@ import { Icon } from '../../ui/controls';
 import { toast } from '../../ui/toast';
 import { memo } from './kinds';
 import { cover, firstFrame } from './looks';
+import { feel } from '../../lib/touch';
 
 /** O que sai da câmara ou da galeria. `inset` é a segunda fotografia do modo duplo. */
 export interface Shot { file: File; w: number; h: number; dur?: number; filter?: string; frame?: Frame; inset?: Pick<Shot, 'file' | 'w' | 'h'> }
@@ -67,10 +68,10 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
     return { cv, w: cv.width, h: cv.height, frame: { x: 0.5, y: 0.5, size: wide && !bake ? zoom : 1, turn: 0 } };
   };
   const lit = async <T,>(job: () => T | Promise<T>) => { const track = stream.current?.getVideoTracks()[0]; if (!flash) return job(); if (front || !torch) { setWhite(true); await wait(260); } else await track?.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] }).catch(() => {}); try { return await job(); } finally { setWhite(false); if (!front && torch) void track?.applyConstraints({ advanced: [{ torch: false } as MediaTrackConstraintSet] }).catch(() => {}); } };
-  const count = async () => { for (let n = delay; n > 0; n--) { setLeft(n); navigator.vibrate?.(5); await wait(1000); if (!alive.current) return false; } setLeft(0); return !!view.current?.videoWidth; };
+  const count = async () => { for (let n = delay; n > 0; n--) { setLeft(n); feel('passo'); await wait(1000); if (!alive.current) return false; } setLeft(0); return !!view.current?.videoWidth; };
   const look = () => (filter ? { filter } : {});
   const photo = async () => {
-    if (!ready || on || work || left || !await count()) return; navigator.vibrate?.(10);
+    if (!ready || on || work || left || !await count()) return; feel('limite');
     if (mode === 'mosaico') { const [, , w, h] = cell(tiles.length), next = [...tiles, await lit(() => { const cv = still(w, h); if (!filter) return cv; const out = canvas(w, h), c = out.getContext('2d')!; if ('filter' in c) c.filter = filterCss(filter); c.drawImage(cv, 0, 0); return out; })]; setTiles(next); if (next.length === cells) void finish(next); return; }
     if (mode === 'vaivem') return void bounce(); if (mode === 'cabine') return void booth();
     const { cv, ...rest } = await lit(() => snap(H, !!first)), shot = { file: await blobOf(cv), ...rest }; if (!alive.current) return;
@@ -83,8 +84,8 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   const booth = async () => {
     const all: HTMLCanvasElement[] = [], [, , w, h] = cell(0); setTiles([]); setWork(t('Faz uma pose'));
     for (let i = 0; i < 4; i++) {
-      for (let n = i ? 2 : 3; n > 0; n--) { setLeft(n); navigator.vibrate?.(5); await wait(750); if (!alive.current) return; } setLeft(0); if (!view.current?.videoWidth) break;
-      const cv = still(w, h), out = canvas(w, h), c = out.getContext('2d')!; if ('filter' in c) c.filter = filterCss(filter); c.drawImage(cv, 0, 0); all.push(out); setTiles([...all]); setWhite(true); navigator.vibrate?.(12); await wait(140); setWhite(false);
+      for (let n = i ? 2 : 3; n > 0; n--) { setLeft(n); feel('passo'); await wait(750); if (!alive.current) return; } setLeft(0); if (!view.current?.videoWidth) break;
+      const cv = still(w, h), out = canvas(w, h), c = out.getContext('2d')!; if ('filter' in c) c.filter = filterCss(filter); c.drawImage(cv, 0, 0); all.push(out); setTiles([...all]); setWhite(true); feel('agarra'); await wait(140); setWhite(false);
     }
     setWork(''); if (!alive.current || all.length < 4) return setTiles([]); const cv = canvas(W, H), c = cv.getContext('2d')!, gap = 44, foot = 210, bw = (W - gap * 3) / 2, bh = (H - gap * 3 - foot) / 2; c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
     all.forEach((k, i) => fill(c, k, k.width, k.height, gap + (i % 2) * (bw + gap), gap + Math.floor(i / 2) * (bh + gap), bw, bh)); c.fillStyle = '#1f1b1c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = "800 62px Manrope, system-ui, sans-serif"; c.fillText(new Date().toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, H - foot / 2 - 8); setTiles([]);
@@ -92,11 +93,11 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   };
   /** Tocar foca nesse ponto, onde a câmara o permite; no mosaico, tira a fotografia dessa casa. */
   const touch = (e: PointerEvent) => {
-    const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (mode === 'mosaico') { const i = Math.floor(y * rows) * cols + Math.floor(x * cols); if (tiles[i] && !work) { setTiles(tiles.filter((_, n) => n !== i)); navigator.vibrate?.(8); } return; }
+    const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (mode === 'mosaico') { const i = Math.floor(y * rows) * cols + Math.floor(x * cols); if (tiles[i] && !work) { setTiles(tiles.filter((_, n) => n !== i)); feel('toque'); } return; }
     const track = stream.current?.getVideoTracks()[0], can = track?.getCapabilities?.() as { focusMode?: string[]; exposureMode?: string[] } | undefined; if (!can?.focusMode?.some((k) => k === 'single-shot' || k === 'continuous')) return; setAim({ x, y, n: Date.now() });
     void track!.applyConstraints({ advanced: [{ pointsOfInterest: [{ x: front ? 1 - x : x, y }], focusMode: can.focusMode.includes('single-shot') ? 'single-shot' : 'continuous' } as MediaTrackConstraintSet] }).catch(() => {});
   };
-  const start = () => { const m = stream.current; if (!ready || run.current || work || !m?.active || !canRecord()) return; run.current = { ...record(m, 'video'), at: Date.now() }; setSecs(0); setOn(true); navigator.vibrate?.(14); if (flash && torch) void m.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] }).catch(() => {}); };
+  const start = () => { const m = stream.current; if (!ready || run.current || work || !m?.active || !canRecord()) return; run.current = { ...record(m, 'video'), at: Date.now() }; setSecs(0); setOn(true); feel('agarra'); if (flash && torch) void m.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] }).catch(() => {}); };
   const stop = async () => { const r = run.current, v = view.current!; if (!r) return; run.current = undefined; setOn(false); const w = v.videoWidth, h = v.videoHeight, dur = (Date.now() - r.at) / 1000, file = await r.stop(); if (alive.current && file.size) onShot({ file, w, h, dur, frame: { x: 0.5, y: 0.5, size: firstFrame({ w, h }).size * zoom, turn: 0, ...(front && { flip: true }) }, ...look() }); };
   useEffect(() => { if (!on) return; const k = setInterval(() => { const n = (Date.now() - (run.current?.at ?? Date.now())) / 1000; setSecs(n); if (n >= LONG) void stop(); }, 100); return () => clearInterval(k); }, [on]);
   /** Vaivém: vinte imagens seguidas, para a frente e para trás, gravadas num vídeo curto sem som. */
@@ -118,7 +119,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
 
   // ---------- gestos na imagem: dois dedos aproximam, dois toques trocam de câmara, deslizar muda o filtro ----------
   const pts = useRef(new Map<number, { x: number; y: number }>()), grip = useRef({ d: 0, zoom: 1, x: 0, y: 0, tap: 0, moved: false });
-  const far = () => { const [a, b] = [...pts.current.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; }, limit = (z: number) => Math.min(6, Math.max(1, z)), turn = (d: number) => { const i = FILTERS.findIndex(([k]) => k === filter); setFilter(FILTERS[(i + d + FILTERS.length) % FILTERS.length]![0]); navigator.vibrate?.(5); };
+  const far = () => { const [a, b] = [...pts.current.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; }, limit = (z: number) => Math.min(6, Math.max(1, z)), turn = (d: number) => { const i = FILTERS.findIndex(([k]) => k === filter); setFilter(FILTERS[(i + d + FILTERS.length) % FILTERS.length]![0]); feel('passo'); };
   const pad = {
     onPointerDown: (e: PointerEvent) => { pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.current.size === 1) Object.assign(grip.current, { x: e.clientX, y: e.clientY, moved: false }); else Object.assign(grip.current, { d: far(), zoom, moved: true }); },
     onPointerMove: (e: PointerEvent) => { if (!pts.current.has(e.pointerId)) return; pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.current.size === 2 && grip.current.d) setZoom(limit(grip.current.zoom * (far() / grip.current.d))); },

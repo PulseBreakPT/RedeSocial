@@ -47,7 +47,7 @@ export const Wrong = ({ children }: Kids) => (children ? <p role="alert" {...sty
 export const Sr = ({ children }: Kids) => <span {...stylex.props(s.sr)}>{children}</span>;
 export const Pad = ({ children, rule, style }: Kids & { rule?: boolean }) => <div {...stylex.props(s.pad, rule && s.rule, style)}>{children}</div>;
 export const Box = ({ children, style }: Kids) => <div {...stylex.props(s.box, style)}>{children}</div>;
-export const Grid = ({ min = '240px', children }: Kids & { min?: string }) => <div {...stylex.props(s.grid(min))}>{children}</div>;
+export const Grid = ({ min = '240px', flow, children }: Kids & { min?: string; /** O que fica arruma-se com movimento quando a lista muda. */ flow?: boolean }) => <div data-fluxo={flow ? '' : undefined} {...stylex.props(s.grid(min))}>{children}</div>;
 export const srOnly = s.sr;
 
 /** Linha de lista: imagem, título e subtítulo, ações à direita. */
