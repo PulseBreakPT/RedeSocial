@@ -35,7 +35,7 @@ export function Drawer({ onClose, onSignOut }: { onClose: () => void; onSignOut:
   };
   const up = (e: PointerEvent<HTMLDialogElement>) => { const d = drag.current; drag.current = undefined; if (!d?.on) return; const el = e.currentTarget, dx = e.clientX - d.x, fast = -dx / Math.max(1, e.timeStamp - d.at) > 0.5; delete document.documentElement.dataset.puxaMenu; document.documentElement.style.removeProperty('--gaveta'); if (e.type === 'pointerup' && (dx < -80 || fast)) return shut(Math.min(0, dx)); el.style.transform = ''; if (!still()) el.animate([{ transform: `translateX(${Math.min(0, dx)}px)` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); };
   return (
-    <dialog ref={ref} data-gaveta aria-label={t('Menu')} onCancel={(e) => { e.preventDefault(); shut(); }} onClose={onClose} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+    <dialog data-moldura ref={ref} data-gaveta aria-label={t('Menu')} onCancel={(e) => { e.preventDefault(); shut(); }} onClose={onClose} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       onPointerDown={(e) => { if (e.target === e.currentTarget && e.clientX > e.currentTarget.offsetWidth) return shut(); if (e.pointerType === 'touch' && e.isPrimary) drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false, at: e.timeStamp }; }} {...stylex.props(deckTheme, s.drawer)}>
       <div {...stylex.props(s.in)}>
         <div {...stylex.props(s.head)}><span {...stylex.props(s.brand)}><Mark /><span {...stylex.props(s.word)}>{BRAND}</span></span><IconButton label={t('Fechar menu')} icon={X} onClick={() => shut()} /></div>

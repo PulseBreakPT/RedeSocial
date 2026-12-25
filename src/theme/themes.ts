@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { c } from './tokens.stylex';
 
-/** A moldura segue o tema: cinzento claro de dia, grafite à noite. Só leva o que difere da folha: o resto o createTheme repõe. */
+/** A moldura segue o tema: cinzento claro no claro, grafite no misto e no escuro. Só leva o que difere da folha: o resto o createTheme repõe. */
 export const deckTheme = stylex.createTheme(c, {
   act: 'light-dark(#2a5bea, #3a66f0)',
   actHover: 'light-dark(#1f49c8, #2f57d8)',

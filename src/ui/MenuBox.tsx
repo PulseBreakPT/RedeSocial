@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { ArrowLeft, Check, ChevronDown } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { t } from '../lib/i18n';
+import { deckTheme } from '../theme/themes';
 import { c, ease } from '../theme/tokens.stylex';
 import { Go, Icon } from './controls';
 import type { Item, Items, Quick, Seat } from './Menu';
@@ -30,7 +31,7 @@ export function MenuBox({ at, label, items, quick, onClose: close }: { at: Seat;
   const dive = (i: Item, row: HTMLElement) => { if (matchMedia('(hover: hover)').matches) setFly({ row, of: i }); else setDeep(i); };
   const move = (e: React.KeyboardEvent) => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const all = [...box.current!.querySelectorAll<HTMLElement>('button, a')], i = all.indexOf(document.activeElement as HTMLElement); all[(i + d + all.length) % all.length]?.focus(); };
   return (
-    <div ref={box} popover="auto" role="menu" aria-label={label} onToggle={(e) => { if (e.newState === 'closed') close(); }} onKeyDown={move} {...stylex.props(s.menu, s.at(...pos))}>
+    <div ref={box} popover="auto" role="menu" aria-label={label} onToggle={(e) => { if (e.newState === 'closed') close(); }} onKeyDown={move} {...stylex.props(deckTheme, s.menu, s.at(...pos))}>
           {quick && <div role="group" aria-label={t('Reagir')} {...stylex.props(s.quick)}>{quick.map((q) => <button key={q.label} type="button" role="menuitemradio" aria-checked={q.on} aria-label={q.label} data-dica={q.label} onClick={() => { close(); q.run(); }} {...stylex.props(s.quickOne, q.on && s.quickOn)}><Icon as={q.icon} size={24} /></button>)}</div>}
           {deep && <button type="button" role="menuitem" onClick={() => setDeep(undefined)} {...stylex.props(s.item, s.back)}><Icon as={ArrowLeft} size={19} />{deep.label}</button>}
           {list.map((i) => <Row key={i.label} i={i} close={close} dive={dive} open={fly?.of.label === i.label} />)}

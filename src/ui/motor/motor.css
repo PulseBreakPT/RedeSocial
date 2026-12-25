@@ -24,7 +24,7 @@ html[data-tinta]::view-transition-old(root) { animation: none; } html[data-tinta
 
 /* Voltar com o dedo */
 .m-borda { position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 22px; touch-action: pan-y; } .m-borda[hidden] { display: none; }
-html { --m: light-dark(#e6e7ec, #1b1819); --t: light-dark(#1f1b1c, #fff); }
+html { --t: light-dark(#1f1b1c, #fff); } html[data-misto] { --t: #fff; }
 .m-atras { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: var(--m); color: var(--t); display: flex; flex-direction: column; } .m-atras > div { display: flex; flex-direction: column; flex: 1 0 auto; transform: translateX(calc((var(--volta-k, 0) - 1) * 26%)); } .m-atras > p { margin: auto 24px; font-weight: 700; }
 .m-atras::after { content: ''; position: absolute; inset: 0; background: #131112; opacity: calc((1 - var(--volta-k, 0)) * .5); }
 html[data-puxar], [data-puxar] body { overflow-x: clip; } [data-puxar] #conteudo > * { box-shadow: -18px 0 40px #13111273; }

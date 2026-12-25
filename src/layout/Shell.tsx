@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  ArrowLeft, LifeBuoy, Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, Gauge, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+  ArrowLeft, LifeBuoy, Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, Gauge, ShieldCheck, Sun, SunMoon, UserRound, UserRoundPlus, UsersRound, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
@@ -12,7 +12,7 @@ import { useOpenChats } from '../features/dock-state';
 import { t } from '../lib/i18n';
 import { mini } from '../lib/mini';
 import { motor } from '../lib/motor';
-import { isDark, saving, setPrefs, usePrefs } from '../lib/prefs';
+import { nextTone, saving, setPrefs, setTone, usePrefs } from '../lib/prefs';
 import { firstName } from '../lib/util';
 import { prefetch } from '../routes';
 import { useGlide } from '../ui/motion';
@@ -151,7 +151,7 @@ function Back({ at }: { at: string }) {
 }
 
 export function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: boolean; /** Só no menu fixo: encolher e abrir. */ fold?: boolean }) {
-  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), dark = isDark(usePrefs()), joinedGroups = groups?.filter((g) => g.joined).slice(0, 12) ?? [];
+  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), after = nextTone(usePrefs()), joinedGroups = groups?.filter((g) => g.joined).slice(0, 12) ?? [];
   const { box, pill } = useGlide<HTMLElement>('[data-nav][aria-current]');
   return (
     <nav ref={box} aria-label={t('Navegação principal')} {...stylex.props(s.nav)}>
@@ -182,7 +182,7 @@ export function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail
       )}
       <div {...stylex.props(s.utility, fold && s.utilityFour, rail && s.utilityRail)}>
         {fold && <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />}
-        <IconButton label={dark ? t('Mudar para tema claro') : t('Mudar para tema escuro')} icon={dark ? Sun : Moon} style={s.utilityItem} onClick={() => setPrefs({ theme: dark ? 'light' : 'dark' })} />
+        <IconButton label={after === 'light' ? t('Mudar para tema claro') : after === 'dark' ? t('Mudar para tema escuro') : t('Mudar para tema misto')} icon={after === 'light' ? Sun : after === 'dark' ? Moon : SunMoon} style={s.utilityItem} onClick={() => setTone(after)} />
         <Go to="/definicoes" aria-label={t('Definições')} data-dica={t('Definições')} style={[iconLink, s.utilityItem]}><Icon as={Settings} size={21} /></Go>
         <IconButton label={t('Sair')} icon={LogOut} style={s.utilityItem} onClick={onSignOut} />
       </div>
@@ -249,12 +249,12 @@ function Workspace() {
     <>
       <a href="#conteudo" {...stylex.props(s.skip)}>{t('Saltar para o conteúdo')}</a>
       {/* O painel da equipa é uma página à parte: traz o seu próprio topo e menu. */}
-      {!panel && <aside data-lateral {...stylex.props(deckTheme, s.side, rail && s.railSide)}>
+      {!panel && <aside data-moldura data-lateral {...stylex.props(deckTheme, s.side, rail && s.railSide)}>
         <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word, s.fade, rail && s.away)}>{BRAND}</span></Go>
         <SideNav onSignOut={signOut} rail={rail} fold />
       </aside>}
       <div data-empurra {...stylex.props(!panel && s.main, fixed && s.mainFixed, rail && !panel && s.railMain, talking && s.mainTalk)}>
-        {!panel && <><header data-barra {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
+        {!panel && <><header data-moldura data-barra {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
           <div {...stylex.props(s.barIn)}>
             {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark />{!finding && <span data-palavra="" {...stylex.props(s.word, s.homeWord)}>{BRAND}</span>}</Go>}
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
