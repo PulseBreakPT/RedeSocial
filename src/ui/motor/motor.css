@@ -91,8 +91,12 @@ html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-abas]::be
 }
 
 /* A folha guarda os cantos redondos por baixo da barra do topo, por mais que se deslize. */
-[data-barra]::after, [data-compacta] > button::after { content: ''; position: absolute; inset: 100% 0 auto; height: var(--r); pointer-events: none; --r: 24px; --k1: #0000 calc(var(--r) - .5px), var(--m) var(--r); background: radial-gradient(circle at 100% 100%, var(--k1)) 0 0 / var(--r) 100% no-repeat, radial-gradient(circle at 0 100%, var(--k1)) 100% 0 / var(--r) 100% no-repeat; }
-@media (max-width: 640px) { [data-barra]::after, [data-compacta] > button::after { --r: 16px; } }
+html[data-folha] :is([data-barra], [data-compacta] > button)::after { content: ''; position: absolute; inset: 100% 0 auto; height: var(--r); pointer-events: none; --r: 24px; --k1: #0000 calc(var(--r) - .5px), var(--m) var(--r); background: radial-gradient(circle at 100% 100%, var(--k1)) 0 0 / var(--r) 100% no-repeat, radial-gradient(circle at 0 100%, var(--k1)) 100% 0 / var(--r) 100% no-repeat; }
+@media (max-width: 640px) { html[data-folha] :is([data-barra], [data-compacta] > button)::after { --r: 16px; } }
+/* O lugar da barra do topo é da moldura: por trás dela nunca há branco, mesmo quando ela ainda vem a caminho. */
+[data-empurra]:not([data-abas]) { background: linear-gradient(var(--m), var(--m)) 0 0 / 100% calc(80px + env(safe-area-inset-top)) no-repeat; }
+/* No telemóvel a barra sai do caminho: o título só se apaga quando chega mesmo ao cimo. */
+@media (max-width: 640px) { html:not([data-calmo='1']) #conteudo > header :is(h1, [data-cobre]) { animation-timeline: view(block 4px 0px); } }
 
 /* Só fazem falta depois da primeira página: a cara e a ficha que viajam de uma página para outra. */
 ::view-transition-group(cara), ::view-transition-group(ficha) { animation-duration: 280ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
