@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { BRAND } from '../brand';
 import { deckTheme } from '../theme/themes';
@@ -89,7 +89,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
     <>
-      {!hideHead && <div data-compacta={cover ? "capa" : "pagina"} hidden inert><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}
+      {cover && !hideHead && <div data-compacta="capa" hidden inert><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}
       <header data-mar={cover ? 'nao' : ''} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(deckTheme, s.head, tabs && s.headTabs)}>
           {cover}
@@ -126,10 +126,11 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
 export const tight = stylex.create({ on: { fontSize: { default: 14, [bp.phone]: 0 }, gap: { default: 8, [bp.phone]: 0 }, paddingInline: { default: 16, [bp.phone]: 12 } } }).on;
 const sheetInk = stylex.create({ on: { color: { default: 'light-dark(#1f1b1c, #f7f4f4)', ':hover': 'light-dark(#1f1b1c, #f7f4f4)' } } });
 function TabRow({ label, cut, now, children }: { label: string; cut: boolean; now: string | undefined; children: ReactNode }) {
-  const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]');
+  const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]'), [edges,setEdges]=useState({start:false,end:false});
+  useEffect(()=>{const el=box.current;if(!el)return;const measure=()=>{const start=el.scrollLeft>3,end=el.scrollWidth-el.clientWidth-el.scrollLeft>3;setEdges(old=>old.start===start&&old.end===end?old:{start,end});};measure();const ro=new ResizeObserver(measure);ro.observe(el);el.addEventListener('scroll',measure,{passive:true});return()=>{ro.disconnect();el.removeEventListener('scroll',measure);};},[box,children]);
   // Quando não cabem todos, o escolhido fica ao centro, longe da margem que esbate.
   const was = useRef(now); useEffect(() => { const el = box.current, on = el?.querySelector<HTMLElement>('[aria-pressed=true]'); if (el && on && el.scrollWidth > el.clientWidth) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: was.current === now || still() ? 'auto' : 'smooth' }); was.current = now; }, [box, now]);
-  return <div ref={box} role="group" aria-label={label} {...stylex.props(s.tabs, cut && s.tabsCut)}><span ref={pill} aria-hidden {...stylex.props(on.pill)} />{children}</div>;
+  return <div ref={box} data-scroll-tabs data-respiro-inicio={edges.start||undefined} data-respiro-fim={edges.end||undefined} role="group" aria-label={label} {...stylex.props(s.tabs, cut && s.tabsCut)}><span ref={pill} aria-hidden {...stylex.props(on.pill)} />{children}</div>;
 }
 function TabButton({ current, onClick, children }: { current: boolean; onClick: () => void; children: ReactNode }) {
   return <button type="button" aria-pressed={current} onClick={onClick} {...stylex.props(s.tab, current && on.tab, current && sheetInk.on)}>{children}</button>;

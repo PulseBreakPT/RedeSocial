@@ -66,3 +66,7 @@ it('atalhos de criação e pesquisa da barra móvel usam as funções e rotas re
 it('Ctrl K abre a paleta e permite executar uma ação com o teclado',async()=>{
  const router=await open('/');await screen.findByRole('navigation',{name:'Navegação principal'},slow);fireEvent.keyDown(window,{key:'k',ctrlKey:true});const box=await screen.findByRole('dialog',{name:'Ir diretamente'},slow);const search=within(box).getByLabelText('Pesquisar comandos');type(search,'eventos');fireEvent.keyDown(search,{key:'Enter'});await waitFor(()=>expect(router.state.location.pathname).toBe('/eventos'),slow);
 },20000);
+
+it('separa pesquisa e menu na navegação e evita duplicar o título das páginas comuns',async()=>{
+ const router=await open('/definicoes');await screen.findByRole('heading',{name:'Definições',level:1},slow);const dock=await waitFor(()=>{const e=document.querySelector<HTMLElement>('.largo-dock');expect(e).toBeTruthy();return e!;},slow);expect(dock.dataset.active).toBe('menu');expect(document.querySelector('[data-compacta]')).toBeNull();await act(async()=>{await router.navigate('/pesquisa');});await waitFor(()=>expect(dock.dataset.active).toBe('search'),slow);expect(within(dock).getByRole('button',{name:'Pesquisar no Largo'}).getAttribute('aria-current')).toBe('page');
+},20000);

@@ -53,3 +53,9 @@ html[data-expande] [data-pagina-conversa] { view-transition-name: conversa; }
 .m-voltar-corpo[hidden]{display:none;}
 
 .m-previsto{padding:80px 18px 18px;display:grid;gap:12px}.m-previsto p{font-weight:700}.m-previsto-card{display:grid;grid-template-columns:42px 1fr;gap:8px;padding:16px;border:1px solid #ffffff20;background:#2f292b;border-radius:16px}.m-previsto-card i{grid-row:span 2;width:38px;height:38px;background:#ffffff20;border-radius:50%}.m-previsto-card b{height:11px;width:78%;border-radius:8px;background:#ffffff17}.m-previsto-card b:last-child{width:53%}
+
+/* Separadores que continuam para o lado: a transição esbatida indica uma fila, não um corte. */
+[data-scroll-tabs]{--fade-left:0px;--fade-right:0px;}
+[data-scroll-tabs][data-respiro-inicio]{--fade-left:16px;}[data-scroll-tabs][data-respiro-fim]{--fade-right:24px;}
+[data-scroll-tabs]:is([data-respiro-inicio],[data-respiro-fim]){mask-image:linear-gradient(to right,transparent,#000 var(--fade-left),#000 calc(100% - var(--fade-right)),transparent)!important;}
+[data-scroll-tabs]:focus-within{mask-image:none!important;}
