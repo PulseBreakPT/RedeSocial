@@ -1,18 +1,19 @@
 // Onde os dados ficam. O motor trabalha em memória e cada linha alterada é gravada antes de a resposta sair.
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream, mkdirSync } from 'node:fs';
+import { constants, createReadStream, createWriteStream, openSync } from 'node:fs';
 import { rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable, type Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { Config } from './config';
+import { postgresConnection, privateDatabaseFile, privateDir } from './storageSecurity';
 
 export type Change = { table: string; id: string; json: string | null };
 export interface Store { load(each: (table: string, row: { id: string }) => void): Promise<void>; save(list: Change[]): Promise<void>; close(): Promise<void> }
 export interface Files { put(id: string, body: Readable, max: number): Promise<number>; get(id: string, from?: number, to?: number): Readable; size(id: string): Promise<number | undefined>; drop(ids: string[]): Promise<void> }
 
 export async function sqlite(dir: string): Promise<Store> {
-  const { DatabaseSync } = await import('node:sqlite'); mkdirSync(dir, { recursive: true }); const db = new DatabaseSync(join(dir, 'rede.db'));
+  const { DatabaseSync } = await import('node:sqlite'); dir=privateDir(dir); const path=join(dir,'rede.db'); privateDatabaseFile(path); const db=new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; CREATE TABLE IF NOT EXISTS linhas (tabela TEXT NOT NULL, id TEXT NOT NULL, dados TEXT NOT NULL, PRIMARY KEY (tabela, id)) WITHOUT ROWID;');
   const put = db.prepare('INSERT INTO linhas VALUES (?, ?, ?) ON CONFLICT (tabela, id) DO UPDATE SET dados = excluded.dados'), del = db.prepare('DELETE FROM linhas WHERE tabela = ? AND id = ?');
   return {
@@ -21,8 +22,8 @@ export async function sqlite(dir: string): Promise<Store> {
   };
 }
 export async function postgres(cfg: Config): Promise<{ store: Store; files: Files }> {
-  const { default: pg } = await import('pg'), local = /@(localhost|127\.|\[::1\]|[\w-]+:\d+\/)/.test(cfg.database!), pool = new pg.Pool({ connectionString: cfg.database, max: 6, ...(cfg.databaseSsl && !local && !/sslmode=/.test(cfg.database!) && { ssl: true }) });
-  pool.on('error', (e) => console.error('ligação à base de dados', e.message));
+  const {default:pg}=await import('pg'), pool=new pg.Pool({...postgresConnection(cfg),max:6});
+  pool.on('error', () => console.error('Falha na ligação à base de dados.'));
   // Só um processo de cada vez é dono dos dados: numa atualização, o novo espera que o antigo saia.
   const lock = await pool.connect(); let waited = false; while (!(await lock.query('SELECT pg_try_advisory_lock(7203115) ok')).rows[0].ok) { if (!waited) console.log('à espera que o processo anterior termine…'); waited = true; await new Promise((r) => setTimeout(r, 1000)); }
   lock.on('error', () => { console.error('perdida a posse da base de dados'); process.exit(1); });
@@ -40,9 +41,9 @@ export async function postgres(cfg: Config): Promise<{ store: Store; files: File
   return { store, files };
 }
 export function disk(dir: string): Files {
-  mkdirSync(dir, { recursive: true }); const path = (id: string) => join(dir, createHash('sha256').update(id).digest('hex'));
+  dir=privateDir(dir); const path = (id: string) => join(dir, createHash('sha256').update(id).digest('hex'));
   return {
-    async put(id, body, max) { const p = path(id), tmp = `${p}.parte`; let size = 0; try { await pipeline(body, async function* (src: AsyncIterable<Buffer>) { for await (const b of src) { size += b.length; if (size > max) throw new Error('grande'); yield b; } }, createWriteStream(tmp) as Writable); await rename(tmp, p); return size; } catch (e) { await rm(tmp, { force: true }); throw e; } },
-    get: (id, from, to) => createReadStream(path(id), { ...(from !== undefined && { start: from }), ...(to !== undefined && { end: to }) }), size: async (id) => (await stat(path(id)).catch(() => undefined))?.size, async drop(ids) { await Promise.all(ids.map((i) => rm(path(i), { force: true }))); },
+    async put(id, body, max) { const p = path(id), tmp = `${p}.parte`; let size = 0; try { await pipeline(body, async function* (src: AsyncIterable<Buffer>) { for await (const b of src) { size += b.length; if (size > max) throw new Error('grande'); yield b; } }, createWriteStream(tmp,{flags:'wx',mode:0o600}) as Writable); await rename(tmp, p); return size; } catch (e) { await rm(tmp, { force: true }); throw e; } },
+    get: (id, from, to) => createReadStream(path(id), { fd:openSync(path(id),constants.O_RDONLY|constants.O_NOFOLLOW),autoClose:true, ...(from !== undefined && { start: from }), ...(to !== undefined && { end: to }) }), size: async (id) => (await stat(path(id)).catch(() => undefined))?.size, async drop(ids) { await Promise.all(ids.map((i) => rm(path(i), { force: true }))); },
   };
 }

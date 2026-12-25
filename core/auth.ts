@@ -5,14 +5,14 @@ import { addOutside, openReport, outsideState, REASONS } from './mod';
 import { createUser, eraseUser, handleFree } from './people';
 import { active, age, allows, blocked, minor, person } from './ctx';
 import { halt } from './site';
-import { Fault, bool, id, list, none, obj, one, opt, raw, text, type Check } from './schema';
+import { Fault, bool, id, int, list, none, obj, one, opt, raw, text, type Check } from './schema';
 import { Table, type Wrote } from './store';
 import { tellTerms, TERMS } from './terms';
 import { DAY, fold, HOUR, MIN } from './text';
 
-export interface CredRow { id: string; email?: string; emailOk?: boolean; phone?: string; phoneOk?: boolean; hash?: string; totp?: string; totpOn?: boolean; step?: number; recovery: string[]; failed: number; locked?: number; ext: string[] }
-export interface SessionRow { id: string; user: string; at: number; seen: number; ua: string; ip: string; staffProof?: true }
-export interface CodeRow { id: string; hash: string; until: number; tries: number; data?: string }
+export interface CredRow { id: string; email?: string; emailOk?: boolean; phone?: string; phoneOk?: boolean; hash?: string; totp?: string; totpOn?: boolean; step?: number; recovery: string[]; authVersion?: number; failed: number; locked?: number; ext: string[] }
+export interface SessionRow { id: string; user: string; at: number; seen: number; ua: string; ip: string; staffProof?: true; staffProofAt?: number }
+export interface CodeRow { id: string; hash: string; until: number; tries: number; data?: string; ownerVersion?: number }
 export interface PasskeyRow { id: string; user: string; key: string; counter: number; transports?: string[]; name: string; at: number }
 export interface PushRow { id: string; user: string; session: string; sub: string }
 export const createVault = (wrote: Wrote = () => {}) => ({
@@ -40,45 +40,101 @@ export async function totp(key: string, step: number) {
   let bits = ''; for (const k of key) bits += B32.indexOf(k).toString(2).padStart(5, '0'); const raw = new Uint8Array(Math.floor(bits.length / 8)).map((_, i) => parseInt(bits.slice(i * 8, i * 8 + 8), 2)), msg = new DataView(new ArrayBuffer(8)); msg.setBigUint64(0, BigInt(step));
   const k = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']), h = new DataView(await crypto.subtle.sign('HMAC', k, msg.buffer)), o = h.getUint8(19) & 15; return String((h.getUint32(o) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
-async function second(a: AuthEnv, c: CredRow, code: string): Promise<boolean> {
+/** A validação criptográfica é assíncrona; o consumo é síncrono e confirma o estado atual. */
+async function second(a: AuthEnv, c: CredRow, code: string, allowed: () => boolean): Promise<boolean> {
   const clean = code.replace(/\s/g, ''), now = Math.floor(a.x.now / 30000);
-  if (/^\d{6}$/.test(clean)) { for (const s of [now, now - 1, now + 1]) if (s > (c.step ?? 0) && await totp(c.totp!, s) === clean) { a.vault.creds.patch(c.id, { step: s }); return true; } return false; }
-  const h = await digest(clean.toLowerCase()); if (!c.recovery.includes(h)) return false; a.vault.creds.patch(c.id, { recovery: c.recovery.filter((r) => r !== h) }); return true;
+  if (/^\d{6}$/.test(clean)) {
+    if (!c.totpOn || !c.totp) return false;
+    for (const step of [now, now - 1, now + 1]) {
+      if (step <= (c.step ?? 0) || await totp(c.totp, step) !== clean) continue;
+      const current = a.vault.creds.get(c.id);
+      if (!current?.totpOn || current.totp !== c.totp || credentialVersion(current)!==credentialVersion(c) || step <= (current.step ?? 0) || !allowed()) return false;
+      a.vault.creds.patch(c.id, { step }); return true;
+    }
+    return false;
+  }
+  const h = await digest(clean.toLowerCase()), current = a.vault.creds.get(c.id);
+  if (!current?.totpOn || current.totp !== c.totp || credentialVersion(current)!==credentialVersion(c) || !current.recovery.includes(h) || !allowed()) return false;
+  a.vault.creds.patch(c.id, { recovery: current.recovery.filter((r) => r !== h) }); return true;
 }
+const validCode = (r: CodeRow | undefined, now: number): r is CodeRow => !!r && r.until > now && r.tries < 5;
+export const credentialVersion = (c: CredRow | undefined) => c?.authVersion ?? 0;
+const currentVersion = (vault: Vault, who: string) => credentialVersion(vault.creds.get(who));
+const stale = () => new Fault('O pedido passou do prazo. Entra outra vez.', 'proibido');
+function sameSession(a:AuthEnv,c:CredRow,s:SessionRow) { if(!a.vault.creds.has(c.id)||currentVersion(a.vault,c.id)!==credentialVersion(c)||!a.vault.sessions.has(s.id))throw stale(); }
+/** Avança falhas sem ressuscitar códigos entretanto usados ou substituídos. */
+function failedCode(a: AuthEnv, r: CodeRow) { const current = a.vault.codes.get(r.id); if (current && current.hash === r.hash && current.data === r.data && current.until === r.until && current.ownerVersion===r.ownerVersion) { if (current.tries >= 4) a.vault.codes.del(r.id); else a.vault.codes.patch(r.id, { tries: current.tries + 1 }); } }
+
 
 export const cleanEmail = (e: string) => { const v = e.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) || v.length > 200) throw new Fault('Esse email não parece estar certo. Vê se falta alguma coisa.'); return v; };
 export const cleanPhone = (p: string) => { let v = p.replace(/[\s().-]/g, ''); if (/^9\d{8}$/.test(v)) v = `+351${v}`; if (v.startsWith('00')) v = `+${v.slice(2)}`; if (!/^\+[1-9]\d{7,14}$/.test(v)) throw new Fault('Escreve o número com o indicativo do país, por exemplo +351 912 345 678.'); return v; };
 const contact = (t: string) => (t.includes('@') && t.trim().indexOf('@') > 0 ? { email: cleanEmail(t) } : /^[+\d\s().-]{9,}$/.test(t.trim()) ? { phone: cleanPhone(t) } : undefined);
 const COMMON = new Set(['password', '12345678', '123456789', '1234567890', 'qwertyui', 'qwerty123', 'iloveyou', 'benfica1', 'portugal', 'password1', '11111111', '00000000', 'abcd1234', 'sporting', 'fcporto1']);
-const strong = (p: string, handle: string) => { if (p.length < 8) throw new Fault('A palavra-passe precisa de pelo menos 8 caracteres.'); if (COMMON.has(p.toLowerCase()) || fold(p) === handle) throw new Fault('Essa palavra-passe adivinha-se num instante. Escolhe outra.'); };
+const strong = (p:string,handle:string,production=false) => { const clean=p.normalize('NFKC').toLowerCase(),min=production?15:8; if(COMMON.has(clean)||fold(clean)===handle||/^(.)\1+$/.test(clean)||/^(?:1234567890?|qwerty|password)+$/.test(clean))throw new Fault('Essa palavra-passe adivinha-se num instante. Escolhe outra.');if([...clean].length<min)throw new Fault(`A palavra-passe precisa de pelo menos ${min} caracteres.`); };
 
 const find = (a: AuthEnv, who: string): CredRow | undefined => { const k = contact(who); if (k?.email) return a.vault.creds.by('email', k.email)[0]; if (k?.phone) return a.vault.creds.by('phone', k.phone)[0]; const u = a.x.db.users.by('handle', who.trim().toLowerCase().replace(/^@/, ''))[0]; return u && a.vault.creds.get(u.id); };
-export async function sessionOf(vault: Vault, t: string | undefined, now: number) { if (!t) return; const s = vault.sessions.get(await digest(t)); if (!s) return; if (s.seen < now - 90 * DAY) { vault.sessions.del(s.id); return; } return s; }
+export const sessionValid = (s: SessionRow, now: number) => s.at > now - 90 * DAY && s.seen > now - 30 * DAY;
+export const staffSessionVerified = (vault: Vault, s: SessionRow, now: number) => !!s.staffProof && (s.staffProofAt ?? s.at) > now - 12 * HOUR && sessionValid(s, now) && accessOf(vault, s.user).two;
+function removeSessions(vault: Vault, ids: string[]) { const set = new Set(ids); for (const id of ids) vault.sessions.del(id); for (const p of vault.push.all()) if (set.has(p.session)) vault.push.del(p.id); }
+export async function sessionOf(vault: Vault, t: string | undefined, now: number) {
+  if (!t || !/^[A-Za-z0-9_-]{43}$/.test(t)) return;
+  const s = vault.sessions.get(await digest(t)); if (!s) return;
+  if (!sessionValid(s, now)) { removeSessions(vault, [s.id]); return; }
+  // Renova só a atividade, não a validade absoluta nem a prova reforçada.
+  return now - s.seen > HOUR ? vault.sessions.patch(s.id, { seen: now }) : s;
+}
+function invalidateCodes(vault: Vault, who: string, keep?: string) {
+  for (const r of vault.codes.all()) if (r.id !== keep && (r.data === who || r.id === `chave:${who}` || r.id.startsWith('totp:') && r.data?.startsWith(`${who}:`) || r.id.startsWith('chave:reg:') && r.data?.startsWith(`${who}:`))) vault.codes.del(r.id);
+}
+function bumpAuth(vault:Vault,who:string){const c=vault.creds.get(who);if(c)vault.creds.patch(who,{authVersion:credentialVersion(c)+1});}
+const liveContact = (c: CredRow | undefined, k: {email?:string;phone?:string} | undefined, verified = true) => !!c && !!k && (k.email ? c.email === k.email && (!verified || !!c.emailOk) : c.phone === k.phone && (!verified || !!c.phoneOk));
+
 /** Tira tudo o que dá acesso a uma conta. Devolve as sessões que fechou. */
-export function purge(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); out.forEach((o) => vault.sessions.del(o)); vault.passkeys.by('user', user).forEach((p) => vault.passkeys.del(p.id)); vault.push.by('user', user).forEach((p) => vault.push.del(p.id)); vault.creds.del(user); return out; }
+export function purge(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); removeSessions(vault,out); invalidateCodes(vault,user); vault.passkeys.by('user', user).forEach((p) => vault.passkeys.del(p.id)); vault.push.by('user', user).forEach((p) => vault.push.del(p.id)); vault.creds.del(user); return out; }
 /** Termina as sessões sem mexer na conta. */
-export function closeSessions(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); out.forEach((o) => vault.sessions.del(o)); vault.push.by('user', user).forEach((p) => vault.push.del(p.id)); return out; }
+export function closeSessions(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); removeSessions(vault,out); invalidateCodes(vault,user); bumpAuth(vault,user); return out; }
 export const accessOf = (vault: Vault, user: string) => ({ sessions: vault.sessions.by('user', user).length, two: !!vault.creds.get(user)?.totpOn || vault.passkeys.count('user', user) > 0 });
 // A instalação real só atribui o primeiro administrador ao contacto configurado e comprovado.
 function bootstrapAdmin(a:AuthEnv,user:string) { const u=a.x.db.users.get(user),c=a.vault.creds.get(user); if(!a.admin||!u||!c||age(u.birth,a.x.now)<18||a.x.db.users.all().some(k=>k.role==='admin')) return; if((c.emailOk && c.email===a.admin)||(c.phoneOk && c.phone===a.admin)) a.x.db.users.patch(u.id,{role:'admin'}); }
-export async function open(a: AuthEnv, user: string, staffProof=false) {
-  const u = a.x.db.users.get(user); if (!u) throw new Fault('Esta conta já não existe.', 'nada'); if (u.status === 'desativada') a.x.db.users.patch(user, { status: 'ativa' });
-  const c = a.vault.creds.get(user), known = a.vault.sessions.by('user', user), t = token(), others: string[] = []; for (const o of a.tokens) { const s = await sessionOf(a.vault, o, a.x.now); if (s && s.user !== user) others.push(o); else if (s) a.vault.sessions.del(s.id); }
-  a.vault.sessions.put({ id: await digest(t), user, at: a.x.now, seen: a.x.now, ua: a.ua.slice(0, 200), ip: a.ip, ...(staffProof && {staffProof:true as const}) }); a.set([t, ...others].slice(0, 6));
+export async function open(a: AuthEnv, user: string, staffProof=false, expectedVersion=currentVersion(a.vault,user)) {
+  const u = a.x.db.users.get(user); if (!u) throw new Fault('Esta conta já não existe.', 'nada');
+  const c = a.vault.creds.get(user), known = a.vault.sessions.by('user', user), t = token(), others: string[] = [], replaced: string[] = []; for (const o of a.tokens) { const s = await sessionOf(a.vault, o, a.x.now); if (s && s.user !== user) others.push(o); else if (s) replaced.push(s.id); } const hashed=await digest(t);if(!a.vault.creds.has(user)||currentVersion(a.vault,user)!==expectedVersion||!a.x.db.users.has(user))throw stale();
+  if(a.x.db.users.get(user)?.status==='desativada')a.x.db.users.patch(user,{status:'ativa'});removeSessions(a.vault,replaced);a.closed(replaced);
+  a.vault.sessions.put({ id: hashed, user, at: a.x.now, seen: a.x.now, ua: a.ua.slice(0, 200), ip: a.ip, ...(staffProof && {staffProof:true as const,staffProofAt:a.x.now}) }); a.set([t, ...others].slice(0, 6));
   if (c?.email && c.emailOk && a.methods.email && known.length && !known.some((s) => s.ua === a.ua.slice(0, 200))) void a.deliver(c.email, `Nova entrada na tua conta ${a.site}`, `Entraram na tua conta @${u.handle} num dispositivo novo: ${device(a.ua)}.\n\nSe não foste tu, muda a palavra-passe e termina as outras sessões em ${a.origin}/definicoes/seguranca`).catch(() => {});
   return { ok: true as const, user };
 }
 export const device = (ua: string) => { const b = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Navegador', o = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : ''; return o ? `${b} em ${o}` : b; };
-async function gate(a: AuthEnv, user: string) { const c = a.vault.creds.get(user); if (!c?.totpOn) return open(a, user); const f = token(18); a.vault.codes.put({ id: `2p:${await digest(f)}`, hash: '', until: a.x.now + 10 * MIN, tries: 0, data: user }); return { need: 'codigo' as const, flow: f }; }
+async function gate(a:AuthEnv,user:string){const c=a.vault.creds.get(user),version=credentialVersion(c); if(!c)throw stale();if(!c.totpOn)return open(a,user,false,version);const f=token(18),key=`2p:${await digest(f)}`;if(currentVersion(a.vault,user)!==version||!a.vault.creds.get(user)?.totpOn)throw stale();a.vault.codes.put({id:key,hash:'',until:a.x.now+10*MIN,tries:0,data:user,ownerVersion:version});return {need:'codigo' as const,flow:f};}
 
-async function issue(a: AuthEnv, purpose: string, to: string, subject: string, line: string, data?: string) { const code = digits(); a.vault.codes.put({ id: `${purpose}:${to}`, hash: await digest(`${purpose}:${to}:${code}`), until: a.x.now + 10 * MIN, tries: 0, ...(data && { data }) }); await a.deliver(to, `${code} é o teu código ${a.site}`, `${line}\n\nCódigo: ${code}\n\nVale durante 10 minutos. Nunca o partilhes: ninguém da equipa te vai pedir este código.${subject ? `\n\n${subject}` : ''}`); }
-async function redeem(a: AuthEnv, purpose: string, to: string, code: string) { const k = `${purpose}:${to}`, r = a.vault.codes.get(k); if (!r || r.until < a.x.now || r.tries >= 5) { if (r) a.vault.codes.del(k); throw new Fault('Este código já não é válido. Pede outro.'); } if (r.hash !== await digest(`${k}:${code.replace(/\s/g, '')}`)) { a.vault.codes.patch(k, { tries: r.tries + 1 }); throw new Fault('O código não está certo.'); } a.vault.codes.del(k); return r; }
+async function issue(a: AuthEnv, purpose: string, to: string, subject: string, line: string, data?: string) {
+  const version=data?currentVersion(a.vault,data):undefined,code=digits(),k=`${purpose}:${to}`,hash=await digest(`${k}:${code}`);
+  if(data&&(!a.vault.creds.has(data)||currentVersion(a.vault,data)!==version))return;
+  a.vault.codes.put({id:k,hash,until:a.x.now+10*MIN,tries:0,...(data&&{data,ownerVersion:version})});
+  // O pedido tem o mesmo percurso de resposta, mesmo sem uma conta; o transporte não bloqueia a API.
+  void a.deliver(to, `${code} é o teu código ${a.site}`, `${line}\n\nCódigo: ${code}\n\nVale durante 10 minutos. Nunca o partilhes: ninguém da equipa te vai pedir este código.${subject ? `\n\n${subject}` : ''}`).catch(() => {});
+}
+async function redeem(a: AuthEnv, purpose: string, to: string, code: string, owner?: string) {
+  const k=`${purpose}:${to}`, hash=await digest(`${k}:${code.replace(/\s/g,'')}`), r=a.vault.codes.get(k);
+  if (!validCode(r,a.x.now) || (owner && r.data!==owner) || !r.data || !a.vault.creds.has(r.data) || r.ownerVersion!==currentVersion(a.vault,r.data)) throw new Fault('Este código já não é válido. Pede outro.');
+  if (!/^\d{6}$/.test(code) || r.hash!==hash) { failedCode(a,r); throw new Fault('O código não está certo.'); }
+  // Nenhum await entre a leitura e o consumo, de modo que dois pedidos não o possam usar.
+  a.vault.codes.del(k); return r;
+}
+
 const can = (a: AuthEnv, k: { email?: string | undefined; phone?: string | undefined }) => { if (k.phone ? !a.methods.sms : !a.methods.email) throw new Fault(k.phone ? 'Ainda não conseguimos enviar SMS a partir daqui.' : 'Ainda não conseguimos enviar emails a partir daqui.', 'nada'); };
 
 const me = async (a: AuthEnv) => { const s = await sessionOf(a.vault, a.tokens[0], a.x.now); if (!s || !a.x.db.users.has(s.user)) throw new Fault('Entra na tua conta para continuares.', 'entrar'); return { s, c: a.vault.creds.get(s.user) ?? a.vault.creds.put({ id: s.user, recovery: [], failed: 0, ext: [] }), u: a.x.db.users.get(s.user)! }; };
-function staffAuthChange(a: AuthEnv,s:SessionRow,u:UserRow) { if(u.role==='pessoa'||!a.methods.server) return; if(accessOf(a.vault,u.id).two && !s.staffProof) throw new Fault('Volta a entrar com a autenticação reforçada antes de alterar os fatores de segurança.','proibido'); if(a.x.now-s.at>15*MIN) throw new Fault('Volta a entrar antes de alterar a proteção da equipa.','proibido'); }
+function sensitiveSession(a: AuthEnv,s:SessionRow,u:UserRow) {
+  if(!a.methods.server) return;
+  if(accessOf(a.vault,u.id).two && (!s.staffProof || a.x.now-(s.staffProofAt??s.at)>15*MIN)) throw new Fault('Volta a entrar com a autenticação reforçada antes de alterar a proteção da conta.','proibido');
+  if(a.x.now-s.at>15*MIN) throw new Fault('Volta a entrar antes de alterar a proteção da conta.','proibido');
+}
+function revokeOthers(a: AuthEnv,who:string,keep?:string) { const out=a.vault.sessions.by('user',who).filter(s=>s.id!==keep).map(s=>s.id); removeSessions(a.vault,out); a.closed(out);invalidateCodes(a.vault,who);bumpAuth(a.vault,who);}
+const dummy = new WeakMap<AuthEnv['hash'],Promise<string>>();
+function dummyHash(a: AuthEnv) { let d=dummy.get(a.hash); if(!d){d=a.hash(token());dummy.set(a.hash,d);} return d; }
 /** Mudanças sensíveis pedem a palavra-passe outra vez, para um telemóvel esquecido em cima da mesa não chegar. */
-async function prove(a: AuthEnv, c: CredRow, s: SessionRow, proof?: string) { if (!c.hash) { if (a.methods.server && a.x.now - s.at > 15 * MIN) throw new Fault('Por segurança, sai e volta a entrar antes de fazeres isto.', 'proibido'); return; } a.hit(`prova:${c.id}`, 8, 15 * MIN); if (!proof || !await a.verify(proof, c.hash)) throw new Fault('A palavra-passe não está certa.', 'proibido'); }
+async function prove(a: AuthEnv, c: CredRow, s: SessionRow, proof?: string) { if (!c.hash) { if(!a.vault.sessions.has(s.id)||currentVersion(a.vault,c.id)!==credentialVersion(c))throw stale(); if (a.methods.server && a.x.now - s.at > 15 * MIN) throw new Fault('Por segurança, sai e volta a entrar antes de fazeres isto.', 'proibido'); return; } a.hit(`prova:${c.id}`, 8, 15 * MIN); if (!proof || !await a.verify(proof, c.hash) || a.vault.creds.get(c.id)?.hash!==c.hash || currentVersion(a.vault,c.id)!==credentialVersion(c) || !a.vault.sessions.has(s.id)) throw new Fault('A palavra-passe não está certa.', 'proibido'); }
 
 const op = <I, O>(check: Check<I>, run: (a: AuthEnv, i: I) => Promise<O>) => ({ check, run });
 const codeKey = (code: string) => digest(`denuncia:${code.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-')}`);
@@ -94,29 +150,67 @@ export const authOps = {
   denounceMore: op(obj({ code: text(20, 12), text: text(1000, 10) }), async (a, i) => { a.hit(`denunciado:${a.ip}`, 30, 10 * MIN); addOutside(a.x, await codeKey(i.code), i.text); return { ok: true }; }),
   /** Diz logo se o nome de utilizador está livre e propõe outros parecidos. */
   tryHandle: op(obj({ handle: text(20) }), async (a, i) => { a.hit(`nome:${a.ip}`, 90, 10 * MIN); const free = (h: string) => { try { handleFree(a.x, h); return true; } catch { return false; } }, h = i.handle.toLowerCase(); if (free(h)) return { free: true, ideas: [] as string[] }; const base = h.replace(/[^a-z0-9_.]/g, '').slice(0, 16), year = new Date(a.x.now).getFullYear() % 100; return { free: false, ideas: base.length < 2 ? [] : [`${base}.pt`, `${base}_`, `o.${base}`, `${base}${year}`, `${base}2`, `${base}3`].filter(free).slice(0, 3) }; }),
-  register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt((v) => Number(v) % 6), flow: opt(text(60)) }), async (a, i) => {
-    a.hit(`registo:${a.ip}`, 8, HOUR); halt(a.x, 'contas'); let k = i.contact ? contact(i.contact) : undefined, ext: string[] = [], ok = false;
-    if (i.flow) { const r = a.vault.codes.get(`ext:${await digest(i.flow)}`); if (!r?.data || r.until < a.x.now) throw new Fault('O pedido passou do prazo. Volta a entrar da mesma maneira.'); const d = JSON.parse(r.data) as { ext: string; email?: string }; ext = [d.ext]; if (d.email) { k = { email: d.email }; ok = true; } a.vault.codes.del(r.id); } else if (a.methods.server) { if (!k) throw new Fault('Escreve o teu email ou número de telemóvel.'); if (!i.password) throw new Fault('Escolhe uma palavra-passe.'); }
-    if (i.password) strong(i.password, i.handle.toLowerCase()); if (k?.email && a.vault.creds.by('email', k.email).length) { const old = a.vault.creds.by('email', k.email)[0]!; if (ok && !old.emailOk) a.vault.creds.patch(old.id, { email: undefined }); else throw new Fault('Já há uma conta com este email. Entra ou recupera a palavra-passe.', 'conflito'); } if (k?.phone && a.vault.creds.by('phone', k.phone).length) throw new Fault('Já há uma conta com este número. Entra ou recupera a palavra-passe.', 'conflito');
-    const first = !a.vault.creds.size && (!a.methods.server || a.allowFirstAdmin===true), hash = i.password ? await a.hash(i.password) : undefined, u = createUser(a.x, { name: i.name, handle: i.handle, birth: i.birth, ...(i.tone !== undefined && { tone: i.tone }) }); a.x.db.users.patch(u.id, { terms: { v: TERMS, at: a.x.now } });
-    a.vault.creds.put({ id: u.id, recovery: [], failed: 0, ext, ...k, ...(ok && { emailOk: true }), ...(hash && { hash }) }); if (first && !a.admin && age(u.birth,a.x.now)>=18) a.x.db.users.patch(u.id,{role:'admin'}); else bootstrapAdmin(a,u.id);
-    if (k?.email && !ok && a.methods.email) void issue(a, 'contacto', k.email, '', 'Confirma o teu email para poderes recuperar a conta.', u.id).catch(() => {}); return open(a, u.id);
+  register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt(int(0,5)), flow: opt(text(60)) }), async (a, i) => {
+    a.hit(`registo:${a.ip}`,8,HOUR); halt(a.x,'contas'); let k=i.contact?contact(i.contact):undefined, ext:string[]=[], ok=false;
+    if(i.password) strong(i.password,i.handle.toLowerCase(),a.methods.server);
+    const hash=i.password?await a.hash(i.password):undefined;
+    let externalCode:CodeRow|undefined;
+    if(i.flow){ externalCode=a.vault.codes.get(`ext:${await digest(i.flow)}`); if(!validCode(externalCode,a.x.now)||!externalCode.data) throw stale(); const d=JSON.parse(externalCode.data) as {ext:string;email?:string}; ext=[d.ext]; if(!d.ext || a.vault.creds.by('ext',d.ext).length) throw stale(); if(d.email){k={email:cleanEmail(d.email)};ok=true;} }
+    else if(a.methods.server){if(!k)throw new Fault('Escreve o teu email ou número de telemóvel.'); if(!hash)throw new Fault('Escolhe uma palavra-passe.');}
+    // As verificações decorrem depois de calcular o hash, sem esperas antes da criação da conta.
+    let previous:CredRow|undefined;
+    if(k?.email){const old=a.vault.creds.by('email',k.email)[0];if(old){if(ok&&!old.emailOk) previous=old;else throw new Fault('Já há uma conta com este email. Entra ou recupera a palavra-passe.','conflito');}}
+    if(k?.phone&&a.vault.creds.by('phone',k.phone).length)throw new Fault('Já há uma conta com este número. Entra ou recupera a palavra-passe.','conflito');
+    const first=!a.vault.creds.size&&(!a.methods.server||a.allowFirstAdmin===true), u=createUser(a.x,{name:i.name,handle:i.handle,birth:i.birth,...(i.tone!==undefined&&{tone:i.tone})});
+    if(externalCode)a.vault.codes.del(externalCode.id);
+    if(previous){a.vault.creds.patch(previous.id,{email:undefined,emailOk:false});invalidateCodes(a.vault,previous.id);bumpAuth(a.vault,previous.id);}
+    a.x.db.users.patch(u.id,{terms:{v:TERMS,at:a.x.now}});
+    a.vault.creds.put({id:u.id,recovery:[],failed:0,ext,...k,...(ok&&{emailOk:true}),...(hash&&{hash})});
+    if(first&&!a.admin&&age(u.birth,a.x.now)>=18)a.x.db.users.patch(u.id,{role:'admin'});else bootstrapAdmin(a,u.id);
+    if(k?.email&&!ok&&a.methods.email) await issue(a,'contacto',k.email,'','Confirma o teu email para poderes recuperar a conta.',u.id);
+    return open(a,u.id);
+
   }),
-  login: op(obj({ who: text(200, 1), password: raw(200) }), async (a, i) => {
-    a.hit(`entrar:${a.ip}`, 20, 10 * MIN); const c = find(a, i.who), wrong = () => new Fault('O nome ou a palavra-passe não estão certos.', 'proibido'); if (!c?.hash) { await a.verify(i.password, await a.hash('igual tempo de resposta')); throw wrong(); } if ((c.locked ?? 0) > a.x.now) throw new Fault('Foram muitas tentativas seguidas. Espera uns minutinhos ou recupera a palavra-passe.', 'limite');
-    if (!await a.verify(i.password, c.hash)) { const failed = c.failed + 1; a.vault.creds.patch(c.id, { failed: failed >= 8 ? 0 : failed, ...(failed >= 8 && { locked: a.x.now + 15 * MIN }) }); throw wrong(); } a.vault.creds.patch(c.id, { failed: 0 }); return gate(a, c.id);
+  login: op(obj({who:text(200,1),password:raw(200)}),async(a,i)=>{
+    a.hit(`entrar:${a.ip}`,20,10*MIN);a.hit(`entrar-identificador:${fold(i.who.trim()).replace(/^@/,'')}`,20,10*MIN);let c:CredRow|undefined;try{c=find(a,i.who);}catch{/* mensagem genérica */}
+    const wrong=()=>new Fault('O nome ou a palavra-passe não estão certos.','proibido');
+    if(!c?.hash){await a.verify(i.password,await dummyHash(a));throw wrong();}
+    if((c.locked??0)>a.x.now)throw wrong();
+    const hash=c.hash, valid=await a.verify(i.password,hash), current=a.vault.creds.get(c.id);
+    if(!current||current.hash!==hash||credentialVersion(current)!==credentialVersion(c)||(current.locked??0)>a.x.now)throw wrong();
+    if(!valid){const failed=current.failed+1;a.vault.creds.patch(c.id,{failed:failed>=8?0:failed,...(failed>=8&&{locked:a.x.now+15*MIN})});throw wrong();}
+    // Atualiza silenciosamente os hashes antigos quando se prova a palavra-passe.
+    let upgrade:string|undefined;if(a.methods.server&&/^scrypt\$[^$]+\$[^$]+$/.test(hash))upgrade=await a.hash(i.password);
+    if(a.vault.creds.get(c.id)?.hash!==hash||currentVersion(a.vault,c.id)!==credentialVersion(c)||(a.vault.creds.get(c.id)?.locked??0)>a.x.now)throw wrong();
+    a.vault.creds.patch(c.id,{failed:0,locked:undefined,...(upgrade&&{hash:upgrade})});return gate(a,c.id);
   }),
-  second: op(obj({ flow: text(60), code: text(20) }), async (a, i) => { a.hit(`2p:${a.ip}`, 20, 10 * MIN); const k = `2p:${await digest(i.flow)}`, r = a.vault.codes.get(k), c = r?.data ? a.vault.creds.get(r.data) : undefined; if (!r || !c || r.until < a.x.now || r.tries >= 5) throw new Fault('O pedido passou do prazo. Entra outra vez.'); if (!await second(a, c, i.code)) { a.vault.codes.patch(k, { tries: r.tries + 1 }); throw new Fault('O código não está certo.'); } a.vault.codes.del(k); return open(a, c.id, true); }),
-  /** Responde sempre o mesmo, exista ou não a conta, para ninguém descobrir quem cá está. */
-  sendCode: op(obj({ to: text(200, 3), why: (v) => (v === 'recuperar' ? 'recuperar' : 'entrar') as 'recuperar' | 'entrar' }), async (a, i) => { const k = contact(i.to); if (!k) throw new Fault('Escreve o email ou o número de telemóvel da conta.'); can(a, k); const to = (k.email ?? k.phone)!; a.hit(`codigo:${a.ip}`, 10, HOUR); a.hit(`codigo:${to}`, 4, 15 * MIN); const c = find(a, to); if (c) await issue(a, i.why, to, '', i.why === 'entrar' ? 'Usa este código para entrares.' : 'Usa este código para escolheres uma palavra-passe nova.', c.id); return { to }; }),
-  loginCode: op(obj({ to: text(200, 3), code: text(10, 6) }), async (a, i) => { a.hit(`usar:${a.ip}`, 20, 10 * MIN); const k = contact(i.to), r = await redeem(a, 'entrar', (k?.email ?? k?.phone)!, i.code); a.vault.creds.patch(r.data!, k?.email ? { emailOk: true } : { phoneOk: true }); bootstrapAdmin(a,r.data!); return gate(a, r.data!); }),
-  reset: op(obj({ to: text(200, 3), code: text(10, 6), password: raw(200) }), async (a, i) => { a.hit(`usar:${a.ip}`, 20, 10 * MIN); const k = contact(i.to), to = (k?.email ?? k?.phone)!; strong(i.password, ''); const r = await redeem(a, 'recuperar', to, i.code), all = a.vault.sessions.by('user', r.data!).map((s) => s.id); all.forEach((s) => a.vault.sessions.del(s)); a.closed(all); a.vault.creds.patch(r.data!, { hash: await a.hash(i.password), failed: 0, locked: undefined, ...(k?.email ? { emailOk: true } : { phoneOk: true }) }); return gate(a, r.data!); }),
+  second:op(obj({flow:text(60),code:text(20)}),async(a,i)=>{
+    a.hit(`2p:${a.ip}`,20,10*MIN);const k=`2p:${await digest(i.flow)}`,r=a.vault.codes.get(k),c=r?.data?a.vault.creds.get(r.data):undefined;
+    if(!validCode(r,a.x.now)||!c?.totpOn||r.ownerVersion!==credentialVersion(c))throw stale();a.hit(`2p-conta:${c.id}`,20,10*MIN);
+    const claim=()=>{const current=a.vault.codes.get(k);if(!validCode(current,a.x.now)||current.data!==c.id||current.until!==r.until||current.ownerVersion!==credentialVersion(c))return false;a.vault.codes.del(k);return true;};
+    if(!await second(a,c,i.code,claim)){failedCode(a,r);throw new Fault('O código não está certo.');}return open(a,c.id,true,credentialVersion(c));
+  }),
+  /** Só contactos confirmados recuperam ou entram. O retorno não revela a existência da conta. */
+  sendCode:op(obj({to:text(200,3),why:one('recuperar','entrar')}),async(a,i)=>{
+    const k=contact(i.to);if(!k)throw new Fault('Escreve o email ou o número de telemóvel da conta.');can(a,k);const to=(k.email??k.phone)!;a.hit(`codigo:${a.ip}`,10,HOUR);a.hit(`codigo:${to}`,4,15*MIN);
+    const c=find(a,to);if(c&&liveContact(c,k))await issue(a,i.why,to,'',i.why==='entrar'?'Usa este código para entrares.':'Usa este código para escolheres uma palavra-passe nova.',c.id);else await digest(`${i.why}:${to}:${digits()}`);return {to};
+  }),
+  loginCode:op(obj({to:text(200,3),code:text(10,6)}),async(a,i)=>{
+    const k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;a.hit(`usar:${a.ip}`,20,10*MIN);a.hit(`usar-contacto:${to}`,20,10*MIN);
+    const r=await redeem(a,'entrar',to,i.code),c=a.vault.creds.get(r.data);if(!c||!liveContact(c,k)||r.ownerVersion!==credentialVersion(c))throw stale();return gate(a,c.id);
+  }),
+  reset:op(obj({to:text(200,3),code:text(10,6),password:raw(200)}),async(a,i)=>{
+    const k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;a.hit(`usar:${a.ip}`,20,10*MIN);a.hit(`usar-contacto:${to}`,20,10*MIN);strong(i.password,'',a.methods.server);
+    const r=await redeem(a,'recuperar',to,i.code),c=a.vault.creds.get(r.data);if(!c||!liveContact(c,k)||r.ownerVersion!==credentialVersion(c))throw stale();strong(i.password,a.x.db.users.get(c.id)?.handle??'',a.methods.server);
+    const hash=await a.hash(i.password),current=a.vault.creds.get(c.id);if(!current||current.hash!==c.hash||credentialVersion(current)!==credentialVersion(c)||!liveContact(current,k))throw stale();
+    revokeOthers(a,c.id);a.vault.creds.patch(c.id,{hash,failed:0,locked:undefined});return gate(a,c.id);
+  }),
 
   switchTo: op(obj({ user: id }), async (a, i) => { for (const t of a.tokens) if ((await sessionOf(a.vault, t, a.x.now))?.user === i.user) { a.set([t, ...a.tokens.filter((o) => o !== t)]); return { ok: true }; } throw new Fault('Entra outra vez nessa conta.', 'entrar'); }),
   logout: op(obj({ all: opt(bool) }), async (a, i) => { const out = i.all ? a.tokens : a.tokens.slice(0, 1), ids = []; for (const t of out) { const h = await digest(t); ids.push(h); a.vault.sessions.del(h); for (const p of a.vault.push.all()) if (p.session === h) a.vault.push.del(p.id); } a.closed(ids); a.set(i.all ? [] : a.tokens.slice(1)); return { ok: true }; }),
   security: op(none, async (a) => { const { s, c } = await me(a), hide = (e?: string) => e && (e.includes('@') ? e.replace(/^(.{2}).*(@.*)$/, '$1…$2') : `${e.slice(0, 4)} … ${e.slice(-3)}`); return { password: !!c.hash, email: hide(c.email), emailOk: !!c.emailOk, phone: hide(c.phone), phoneOk: !!c.phoneOk, totp: !!c.totpOn, recovery: c.recovery.length, google: c.ext.some((e) => e.startsWith('google:')), apple: c.ext.some((e) => e.startsWith('apple:')), passkeys: a.vault.passkeys.by('user', c.id).map((p) => ({ id: p.id, name: p.name, at: p.at })), sessions: a.vault.sessions.by('user', c.id).sort((m, n) => n.seen - m.seen).map((k) => ({ id: k.id, device: device(k.ua), ip: k.ip, at: k.at, seen: k.seen, current: k.id === s.id })) }; }),
-  revoke: op(obj({ session: opt(id) }), async (a, i) => { const { s } = await me(a), out = a.vault.sessions.by('user', s.user).filter((k) => (i.session ? k.id === i.session : k.id !== s.id)).map((k) => k.id); for (const o of out) { a.vault.sessions.del(o); for (const p of a.vault.push.all()) if (p.session === o) a.vault.push.del(p.id); } a.closed(out); return { n: out.length }; }),
-  setPassword: op(obj({ old: opt(raw(200)), password: raw(200) }), async (a, i) => { const { s, c, u } = await me(a); await prove(a, c, s, i.old); strong(i.password, u.handle); a.vault.creds.patch(c.id, { hash: await a.hash(i.password) }); const out = a.vault.sessions.by('user', c.id).filter((k) => k.id !== s.id).map((k) => k.id); out.forEach((o) => a.vault.sessions.del(o)); a.closed(out); return { ok: true }; }),
+  revoke: op(obj({ session: opt(id) }), async (a, i) => { const { s } = await me(a), out = a.vault.sessions.by('user', s.user).filter((k) => (i.session ? k.id === i.session : k.id !== s.id)).map((k) => k.id); for (const o of out) { a.vault.sessions.del(o); for (const p of a.vault.push.all()) if (p.session === o) a.vault.push.del(p.id); } a.closed(out);invalidateCodes(a.vault,s.user);bumpAuth(a.vault,s.user); return { n: out.length }; }),
+  setPassword: op(obj({ old: opt(raw(200)), password: raw(200) }), async (a, i) => { const {s,c,u}=await me(a);sensitiveSession(a,s,u);await prove(a,c,s,i.old);strong(i.password,u.handle,a.methods.server);const hash=await a.hash(i.password);if(a.vault.creds.get(c.id)?.hash!==c.hash||currentVersion(a.vault,c.id)!==credentialVersion(c)||!a.vault.sessions.has(s.id))throw stale();a.vault.creds.patch(c.id,{hash});revokeOthers(a,c.id,s.id);return {ok:true}; }),
   /** Confirma a palavra-passe sem mudar nada: abre as conversas trancadas. */
   confirm: op(obj({ proof: opt(raw(200)) }), async (a, i) => { const { s, c } = await me(a); await prove(a, c, s, i.proof); return { ok: true as const, has: !!c.hash }; }),
   /** Quem, da agenda desta pessoa, já cá está. Os contactos servem só para esta comparação e não são guardados. */
@@ -125,31 +219,62 @@ export const authOps = {
     for (const t of i.contacts) { let c: CredRow | undefined; try { const k = contact(t); c = k && find(a, t); if (!c || !(k!.email ? c.emailOk : c.phoneOk)) continue; } catch { continue; } const u = a.x.db.users.get(c.id); if (u && u.id !== s.user && active(x, u) && !blocked(x, s.user, u.id) && !minor(x, u) && allows(x, u.id, u.settings.pedidos)) out.add(u.id); }
     return [...out].map((k) => person(x, k));
   }),
-  contactStart: op(obj({ to: text(200, 3), proof: opt(raw(200)) }), async (a, i) => { const { s, c } = await me(a), k = contact(i.to); if (!k) throw new Fault('Escreve um email ou um número de telemóvel.'); can(a, k); await prove(a, c, s, i.proof); a.hit(`contacto:${c.id}`, 5, HOUR); const o = find(a, i.to); if (o && o.id !== c.id && (k.email ? o.emailOk : o.phoneOk)) throw new Fault('Esse contacto já pertence a outra conta.', 'conflito'); await issue(a, 'contacto', (k.email ?? k.phone)!, '', 'Confirma este contacto na tua conta.', c.id); return { to: (k.email ?? k.phone)! }; }),
-  contactConfirm: op(obj({ to: text(200, 3), code: text(10, 6) }), async (a, i) => { const { c } = await me(a), k = contact(i.to)!, r = await redeem(a, 'contacto', (k.email ?? k.phone)!, i.code); if (r.data !== c.id) throw new Fault('Este código é de outra conta.', 'proibido'); const o = find(a, i.to); if (o && o.id !== c.id) a.vault.creds.patch(o.id, k.email ? { email: undefined } : { phone: undefined }); a.vault.creds.patch(c.id, k.email ? { email: k.email, emailOk: true } : { phone: k.phone, phoneOk: true }); bootstrapAdmin(a,c.id); return { ok: true }; }),
-  totpStart: op(obj({ proof: opt(raw(200)) }), async (a, i) => { const { s, c, u } = await me(a); staffAuthChange(a,s,u); if (c.totpOn) throw new Fault('A verificação em dois passos já está ligada.'); await prove(a, c, s, i.proof); const key = secret(); a.vault.creds.patch(c.id, { totp: key }); return { key, uri: `otpauth://totp/${encodeURIComponent(`${a.site}:${u.handle}`)}?secret=${key}&issuer=${encodeURIComponent(a.site)}` }; }),
-  totpOn: op(obj({ code: text(10, 6) }), async (a, i) => { const { c, s } = await me(a); if (!c.totp || c.totpOn) throw new Fault('Começa de novo.'); if (!await second(a, c, i.code)) throw new Fault('O código não está certo. Confirma a hora do telemóvel.'); a.vault.sessions.patch(s.id,{staffProof:true}); return codes(a, c.id, { totpOn: true }); }),
-  recoveryCodes: op(obj({ proof: opt(raw(200)) }), async (a, i) => { const { s, c } = await me(a); if (!c.totpOn) throw new Fault('Liga primeiro a verificação em dois passos.'); await prove(a, c, s, i.proof); return codes(a, c.id); }),
-  totpOff: op(obj({ proof: opt(raw(200)) }), async (a, i) => { const { s, c, u } = await me(a); staffAuthChange(a,s,u); if(u.role!=='pessoa' && a.methods.server && !a.vault.passkeys.count('user',c.id)) throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido'); await prove(a, c, s, i.proof); a.vault.creds.patch(c.id, { totp: undefined, totpOn: false, recovery: [], step: undefined }); return { ok: true }; }),
+  contactStart:op(obj({to:text(200,3),proof:opt(raw(200))}),async(a,i)=>{
+    const {s,c,u}=await me(a),k=contact(i.to);if(!k)throw new Fault('Escreve um email ou um número de telemóvel.');can(a,k);sensitiveSession(a,s,u);await prove(a,c,s,i.proof);sameSession(a,c,s);a.hit(`contacto:${c.id}`,5,HOUR);const to=(k.email??k.phone)!;a.hit(`contacto-envio:${to}`,4,HOUR);
+    const o=find(a,i.to);if(o&&o.id!==c.id&&(k.email?o.emailOk:o.phoneOk))throw new Fault('Esse contacto já pertence a outra conta.','conflito');await issue(a,'contacto',to,'','Confirma este contacto na tua conta.',c.id);return {to};
+  }),
+  contactConfirm:op(obj({to:text(200,3),code:text(10,6)}),async(a,i)=>{
+    const {s,c,u}=await me(a),k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;sensitiveSession(a,s,u);a.hit(`contacto-confirmar:${c.id}`,20,10*MIN);
+    const r=await redeem(a,'contacto',to,i.code,c.id);if(r.data!==c.id||r.ownerVersion!==credentialVersion(c)||!a.vault.sessions.has(s.id))throw stale();
+    const o=find(a,to);if(o&&o.id!==c.id){if(k.email?o.emailOk:o.phoneOk)throw new Fault('Esse contacto já pertence a outra conta.','conflito');a.vault.creds.patch(o.id,k.email?{email:undefined,emailOk:false}:{phone:undefined,phoneOk:false});invalidateCodes(a.vault,o.id);bumpAuth(a.vault,o.id);}
+    a.vault.creds.patch(c.id,k.email?{email:k.email,emailOk:true}:{phone:k.phone,phoneOk:true});revokeOthers(a,c.id,s.id);bootstrapAdmin(a,c.id);return {ok:true};
+  }),
+  totpStart:op(obj({proof:opt(raw(200))}),async(a,i)=>{
+    const {s,c,u}=await me(a);sensitiveSession(a,s,u);if(c.totpOn)throw new Fault('A verificação em dois passos já está ligada.');await prove(a,c,s,i.proof);sameSession(a,c,s);a.hit(`totp-config:${c.id}`,5,HOUR);const key=secret();
+    a.vault.codes.put({id:`totp:${s.id}`,hash:'',until:a.x.now+10*MIN,tries:0,data:`${c.id}:${key}`,ownerVersion:credentialVersion(c)});return {key,uri:`otpauth://totp/${encodeURIComponent(`${a.site}:${u.handle}`)}?secret=${key}&issuer=${encodeURIComponent(a.site)}`};
+  }),
+  totpOn:op(obj({code:text(10,6)}),async(a,i)=>{
+    const {c,s,u}=await me(a);sensitiveSession(a,s,u);a.hit(`totp-confirmar:${c.id}`,10,10*MIN);const k=`totp:${s.id}`,r=a.vault.codes.get(k),key=r?.data?.startsWith(`${c.id}:`)?r.data.slice(c.id.length+1):undefined;
+    if(c.totpOn||!validCode(r,a.x.now)||!key||r.ownerVersion!==credentialVersion(c))throw new Fault('Começa de novo.');const now=Math.floor(a.x.now/30000);let step:number|undefined;
+    if(/^\d{6}$/.test(i.code))for(const n of [now,now-1,now+1])if(await totp(key,n)===i.code){step=n;break;}
+    if(step===undefined){failedCode(a,r);throw new Fault('O código não está certo. Confirma a hora do telemóvel.');}
+    const pending=a.vault.codes.get(k);if(!validCode(pending,a.x.now)||pending.data!==r.data||pending.ownerVersion!==currentVersion(a.vault,c.id)||a.vault.creds.get(c.id)?.totpOn||!a.vault.sessions.has(s.id))throw stale();a.vault.codes.del(k);
+    revokeOthers(a,c.id,s.id);const result=await codes(a,c.id,{totp:key,step,totpOn:true},s.id);a.vault.sessions.patch(s.id,{staffProof:true,staffProofAt:a.x.now});return result;
+  }),
+  recoveryCodes:op(obj({proof:opt(raw(200))}),async(a,i)=>{const {s,c,u}=await me(a);if(!c.totpOn)throw new Fault('Liga primeiro a verificação em dois passos.');sensitiveSession(a,s,u);await prove(a,c,s,i.proof);sameSession(a,c,s);a.hit(`codigos-recurso:${c.id}`,5,HOUR);return codes(a,c.id,{},s.id);}),
+  totpOff:op(obj({proof:opt(raw(200))}),async(a,i)=>{const {s,c,u}=await me(a);sensitiveSession(a,s,u);if(u.role!=='pessoa'&&a.methods.server&&!a.vault.passkeys.count('user',c.id))throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido');await prove(a,c,s,i.proof);sameSession(a,c,s);if(u.role!=='pessoa'&&a.methods.server&&!a.vault.passkeys.count('user',c.id))throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido');a.vault.creds.patch(c.id,{totp:undefined,totpOn:false,recovery:[],step:undefined});revokeOthers(a,c.id,s.id);return {ok:true};}),
 
-  passkeyLoginStart: op(none, async (a) => (await a.passkeys()).loginStart(a)),
-  passkeyLogin: op(obj({ flow: text(60), response: raw(20000) }), async (a, i) => { a.hit(`chave:${a.ip}`, 30, 10 * MIN); return open(a, await (await a.passkeys()).login(a, i.flow, i.response), true); }),
-  passkeyAddStart: op(none, async (a) => { const { c, u, s } = await me(a); staffAuthChange(a,s,u); return (await a.passkeys()).addStart(a, c.id, u.handle, u.name); }),
-  passkeyAdd: op(obj({ response: raw(20000), name: opt(text(40)) }), async (a, i) => { const { c, u, s } = await me(a); staffAuthChange(a,s,u); await (await a.passkeys()).add(a, c.id, i.response, i.name || device(a.ua)); return { ok: true }; }),
+  passkeyLoginStart: op(none, async (a) => { a.hit(`chave-inicio:${a.ip}`,30,10*MIN); return (await a.passkeys()).loginStart(a); }),
+  passkeyLogin: op(obj({ flow: text(60), response: raw(20000) }), async (a, i) => { a.hit(`chave:${a.ip}`, 30, 10 * MIN); const proof=await (await a.passkeys()).login(a,i.flow,i.response);return open(a,proof.user,true,proof.version); }),
+  passkeyAddStart: op(obj({proof:opt(raw(200))}), async (a,i) => { const {c,u,s}=await me(a);sensitiveSession(a,s,u);await prove(a,c,s,i.proof);sameSession(a,c,s);a.hit(`chave-config:${c.id}`,5,HOUR);return (await a.passkeys()).addStart(a,c.id,u.handle,u.name,s.id); }),
+  passkeyAdd: op(obj({ response: raw(20000), name: opt(text(40)) }), async (a, i) => { const { c, u, s } = await me(a); sensitiveSession(a,s,u);await (await a.passkeys()).add(a,c.id,i.response,i.name||device(a.ua),s.id);revokeOthers(a,c.id,s.id);return {ok:true}; }),
   passkeyName: op(obj({ id: raw(1000), name: text(40, 1) }), async (a, i) => { const { c } = await me(a), p = a.vault.passkeys.get(i.id); if (p?.user !== c.id) throw new Fault('Esta chave não é tua.', 'proibido'); a.vault.passkeys.patch(p.id, { name: i.name }); return { ok: true }; }),
-  passkeyRemove: op(obj({ id: raw(1000), proof: opt(raw(200)) }), async (a, i) => { const { s, c, u } = await me(a), p = a.vault.passkeys.get(i.id); staffAuthChange(a,s,u); if(u.role!=='pessoa' && a.methods.server && !c.totpOn && a.vault.passkeys.count('user',c.id)===1) throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido'); if (p?.user !== c.id) throw new Fault('Esta chave não é tua.', 'proibido'); if (!c.hash && !c.emailOk && !c.phoneOk && !c.ext.length && a.vault.passkeys.count('user', c.id) === 1) throw new Fault('É a tua única forma de entrar. Junta primeiro uma palavra-passe ou um email.'); await prove(a, c, s, i.proof); a.vault.passkeys.del(p.id); return { ok: true }; }),
+  passkeyRemove: op(obj({ id: raw(1000), proof: opt(raw(200)) }), async (a, i) => { const { s, c, u } = await me(a), p = a.vault.passkeys.get(i.id); sensitiveSession(a,s,u); if(u.role!=='pessoa' && a.methods.server && !c.totpOn && a.vault.passkeys.count('user',c.id)===1) throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido'); if (p?.user !== c.id) throw new Fault('Esta chave não é tua.', 'proibido'); if (!c.hash && !c.emailOk && !c.phoneOk && !c.ext.length && a.vault.passkeys.count('user', c.id) === 1) throw new Fault('É a tua única forma de entrar. Junta primeiro uma palavra-passe ou um email.'); await prove(a,c,s,i.proof);sameSession(a,c,s);if(!a.vault.passkeys.has(p.id))throw stale();a.vault.passkeys.del(p.id); revokeOthers(a,c.id,s.id); return { ok: true }; }),
 
-  pushOn: op(obj({ sub: raw(4000) }), async (a, i) => { const { s, c } = await me(a); let e = ''; try { e = String((JSON.parse(i.sub) as { endpoint: string }).endpoint); } catch { /* tratado a seguir */ } if (!e.startsWith('https://')) throw new Fault('Subscrição inválida.'); a.vault.push.put({ id: await digest(e), user: c.id, session: s.id, sub: i.sub }); return { ok: true }; }),
-  pushOff: op(obj({ endpoint: raw(2000) }), async (a, i) => { a.vault.push.del(await digest(i.endpoint)); return { ok: true }; }),
-  deleteAccount: op(obj({ proof: opt(raw(200)), handle: text(20) }), async (a, i) => { const { s, c, u } = await me(a); if (i.handle.toLowerCase().replace(/^@/, '') !== u.handle) throw new Fault('Escreve o teu nome de utilizador para confirmar.'); await prove(a, c, s, i.proof); const out = purge(a.vault, c.id); eraseUser({ ...a.x, me: c.id }, c.id); a.closed(out); a.set(a.tokens.slice(1)); return { ok: true }; }),
+  pushOn:op(obj({sub:raw(4000)}),async(a,i)=>{const {s,c}=await me(a),sub=parsePushSubscription(i.sub);a.hit(`push:${c.id}`,10,HOUR);const key=await digest(sub.endpoint),old=a.vault.push.get(key);sameSession(a,c,s);if(old&&old.user!==c.id)throw new Fault('Esta subscrição pertence a outra conta.','proibido');a.vault.push.put({id:key,user:c.id,session:s.id,sub:JSON.stringify(sub)});return {ok:true};}),
+  pushOff:op(obj({endpoint:raw(2000)}),async(a,i)=>{const {c}=await me(a),key=await digest(i.endpoint);if(a.vault.push.get(key)?.user===c.id)a.vault.push.del(key);return {ok:true};}),
+  deleteAccount: op(obj({ proof: opt(raw(200)), handle: text(20) }), async (a, i) => { const { s, c, u } = await me(a); if (i.handle.toLowerCase().replace(/^@/, '') !== u.handle) throw new Fault('Escreve o teu nome de utilizador para confirmar.'); sensitiveSession(a,s,u); await prove(a,c,s,i.proof);sameSession(a,c,s);const out = purge(a.vault, c.id); eraseUser({ ...a.x, me: c.id }, c.id); a.closed(out); a.set(a.tokens.slice(1)); return { ok: true }; }),
 };
-async function codes(a: AuthEnv, who: string, more: Partial<CredRow> = {}) { const list = Array.from({ length: 10 }, () => { const t = secret().toLowerCase(); return `${t.slice(0, 5)}-${t.slice(5, 10)}`; }); a.vault.creds.patch(who, { ...more, recovery: await Promise.all(list.map(digest)) }); return { codes: list }; }
+/** Web Push só aceita fornecedores conhecidos, sem userinfo, IP, portas alternativas ou fragmentos. */
+export function parsePushSubscription(rawSub:string) {
+  try {const sub=JSON.parse(rawSub) as {endpoint?:unknown;keys?:{auth?:unknown;p256dh?:unknown}};if(typeof sub.endpoint!=='string')throw new Error();const u=new URL(sub.endpoint),h=u.hostname;
+    const known=h==='fcm.googleapis.com'||h==='updates.push.services.mozilla.com'||h==='web.push.apple.com'||h.endsWith('.notify.windows.com');
+    if(!known||u.protocol!=='https:'||u.port||u.username||u.password||u.hash||u.pathname==='/'||sub.endpoint.length>2000)throw new Error();
+    const auth=sub.keys?.auth,p256dh=sub.keys?.p256dh,bytes=(v:string)=>Uint8Array.from(atob(v.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+    if(typeof auth!=='string'||typeof p256dh!=='string'||!/^[A-Za-z0-9_-]{22}$/.test(auth)||!/^[A-Za-z0-9_-]{87}$/.test(p256dh)||bytes(auth).length!==16||bytes(p256dh).length!==65||bytes(p256dh)[0]!==4)throw new Error();return {endpoint:sub.endpoint,keys:{auth,p256dh}};
+  }catch{throw new Fault('Subscrição inválida.');}
+}
+async function codes(a:AuthEnv,who:string,more:Partial<CredRow>={},session?:string){
+  const c=a.vault.creds.get(who);if(!c)throw stale();const list=Array.from({length:10},()=>{const t=secret().toLowerCase();return `${t.slice(0,5)}-${t.slice(5,10)}`;});const recovery=await Promise.all(list.map(digest));
+  if(a.vault.creds.get(who)!==c||session&&!a.vault.sessions.has(session))throw stale();a.vault.creds.patch(who,{...more,recovery});return {codes:list};
+}
+
 export type AuthOps = typeof authOps; export type AuthName = keyof AuthOps;
 export type AuthIn<K extends AuthName> = Parameters<AuthOps[K]['run']>[1]; export type AuthOut<K extends AuthName> = Awaited<ReturnType<AuthOps[K]['run']>>;
 export async function authCall(a: AuthEnv, name: string, input: unknown): Promise<unknown> { const o = Object.hasOwn(authOps, name) ? (authOps as unknown as Record<string, { check: Check<unknown>; run(a: AuthEnv, i: unknown): Promise<unknown> }>)[name] : undefined; if (!o) throw new Fault('Alguma coisa não bateu certo. Atualiza a página.', 'nada'); return o.run(a, o.check(input ?? {}, 'pedido')); }
 /** Entrada por Google ou Apple, já confirmada por quem chama. */
 export async function external(a: AuthEnv, provider: string, sub: string, email: string | undefined, name: string | undefined) {
-  const key = `${provider}:${sub}`, known = a.vault.creds.by('ext', key)[0]; if (known) return gate(a, known.id); const same = email ? a.vault.creds.by('email', email)[0] : undefined; if (same?.emailOk) { a.vault.creds.patch(same.id, { ext: [...same.ext, key] }); return gate(a, same.id); }
+  if(typeof sub!=='string'||!sub||sub.length>255)throw new Fault('Não deu para confirmar a conta.','proibido');const key = `${provider}:${sub}`, known = a.vault.creds.by('ext', key)[0]; if (known) return gate(a, known.id); const same = email ? a.vault.creds.by('email', email)[0] : undefined; if (same?.emailOk) { a.vault.creds.patch(same.id, { ext: [...same.ext, key] }); return gate(a, same.id); }
   const f = token(18); a.vault.codes.put({ id: `ext:${await digest(f)}`, hash: '', until: a.x.now + 30 * MIN, tries: 0, data: JSON.stringify({ ext: key, email }) }); return { register: f, name };
 }
-export function sweepVault(v: Vault, now: number) { for (const c of v.codes.all()) if (c.until < now) v.codes.del(c.id); for (const s of v.sessions.all()) if (s.seen < now - 90 * DAY) v.sessions.del(s.id); }
+export function sweepVault(v: Vault, now: number) { for (const c of v.codes.all()) if (c.until < now) v.codes.del(c.id); for (const s of v.sessions.all()) if (!sessionValid(s,now)) removeSessions(v,[s.id]); }

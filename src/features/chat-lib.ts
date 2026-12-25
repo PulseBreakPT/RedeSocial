@@ -1,3 +1,4 @@
+import { DEMO } from '../api/backend';
 import type { Chat, Message } from '../../core/types';
 import type { Face } from '../ui/controls';
 import { store } from '../lib/store';
@@ -24,7 +25,7 @@ export const VANISH: [string, string][] = [['0', 'Desligadas'], ['1', '1 hora'],
 export const left = (until: number) => { const m = Math.max(1, Math.round((until - Date.now()) / 6e4)); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.round(m / 60)} h` : t('{n} dias', { n: Math.round(m / 1440) }); };
 
 /** O que ficou por enviar em cada conversa. Fica neste aparelho; o das conversas secretas vive só na memória. */
-const KEY = 'largo:rascunhos', stored = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, string>; } catch { return {}; } };
+const KEY = 'largo:rascunhos', stored = (): Record<string, string> => { try { const raw=JSON.parse(localStorage.getItem(KEY)??'{}') as Record<string,string>;if(!DEMO)localStorage.removeItem(KEY);return raw; } catch { return {}; } };
 export const drafts = store<Record<string, string>>(stored());
 export const draftKey = (me: string, chat: Chat) => `${chat.secret ? 'secreta:' : ''}${me}:${chat.id}`;
-export function saveDraft(key: string, text: string) { if ((drafts.get()[key] ?? '') === (text.trim() ? text : '')) return; drafts.set(({ [key]: _, ...rest }) => (text.trim() ? { ...rest, [key]: text } : rest)); try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(drafts.get()).filter(([k]) => !k.startsWith('secreta:'))))); } catch { /* sem espaço: fica até fechar a página */ } }
+export function saveDraft(key: string, text: string) { if ((drafts.get()[key] ?? '') === (text.trim() ? text : '')) return; drafts.set(({ [key]: _, ...rest }) => (text.trim() ? { ...rest, [key]: text } : rest)); try { if(DEMO)localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(Object.entries(drafts.get()).filter(([k]) => !k.startsWith('secreta:'))))); } catch { /* sem espaço: fica até fechar a página */ } }

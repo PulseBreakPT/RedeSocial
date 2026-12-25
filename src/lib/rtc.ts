@@ -22,9 +22,16 @@ export interface Gear { mic: string; cam: string; out: string; noise: boolean; b
 const GEAR = 'largo:chamadas', plain: Gear = { mic: '', cam: '', out: '', noise: true, blur: false };
 export const gear = store<Gear>((() => { try { return { ...plain, ...JSON.parse(localStorage.getItem(GEAR) ?? '{}') as Partial<Gear> }; } catch { return plain; } })());
 const hear = () => ({ echoCancellation: true, noiseSuppression: gear.get().noise, autoGainControl: true, ...(gear.get().mic && { deviceId: { ideal: gear.get().mic } }) });
-const links = new Map<string, Link>(); let stopListening: (() => void) | undefined, tape: { stop: () => Promise<File>; ctx: AudioContext; mix: MediaStreamAudioDestinationNode; heard: Set<string> } | undefined, starting = false;
+const links = new Map<string, Link>(); let iceRefresh: ReturnType<typeof setInterval> | undefined;
+let stopListening: (() => void) | undefined, tape: { stop: () => Promise<File>; ctx: AudioContext; mix: MediaStreamAudioDestinationNode; heard: Set<string> } | undefined, starting = false;
 const patch = (x: Partial<Session>) => session.set((s) => s && { ...s, ...x });
 const now = () => session.get();
+/** Pede credenciais temporárias atuais antes de iniciar uma chamada e enquanto ela dura. */
+async function refreshIce() {
+  if (!queryClient.getQueryData(authQuery.queryKey)?.methods.server) return;
+  const { methods } = await queryClient.fetchQuery({ ...authQuery, staleTime: 0 });
+  for (const l of links.values()) if (l.pc.connectionState !== 'closed') l.pc.setConfiguration({ ...l.pc.getConfiguration(), iceServers: methods.ice });
+}
 
 function tell(l: Link, to: string, data: Data) { const s = now(); if (!s) return; const id = s.room; l.out = l.out.then(() => rpc('signal', { id, to, data })).catch(() => {}); }
 function show(peer: string, l: Link) {
@@ -36,7 +43,7 @@ function connect(peer: string): Link {
   pc.onnegotiationneeded = async () => { try { l.making = true; await pc.setLocalDescription(); tell(l, peer, { description: pc.localDescription! }); } catch { /* a ligação fechou-se entretanto */ } finally { l.making = false; } };
   pc.onicecandidate = (e) => { if (e.candidate) tell(l, peer, { candidate: e.candidate.toJSON() }); };
   pc.ontrack = (e) => { const x = e.streams[0]; if (!x) return; l.streams.set(x.id, x); x.onremovetrack = () => { if (!x.getTracks().length) l.streams.delete(x.id); show(peer, l); }; show(peer, l); };
-  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') pc.restartIce(); if (pc.connectionState === 'connected') share(l); if (links.get(peer) === l) show(peer, l); };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') { const retry = () => { if (pc.connectionState !== 'closed') pc.restartIce(); }; void refreshIce().then(retry, retry); } if (pc.connectionState === 'connected') share(l); if (links.get(peer) === l) show(peer, l); };
   give(l); if (![...l.senders].length) pc.addTransceiver('audio', { direction: 'recvonly' }); return l;
 }
 /** Põe na ligação o que estou a mostrar agora e tira o que deixei de mostrar. */
@@ -76,7 +83,7 @@ export async function enter(w: Wish) {
   if (typeof RTCPeerConnection === 'undefined') { toast(t('Este navegador não faz chamadas.')); return; }
   starting = true; let cam: MediaStream | undefined;
   try {
-    if (had) await hangUp(); const before = w.room ? await rpc('getRoom', { id: w.room }) : undefined, kind = before?.kind ?? w.kind ?? 'chamada', video = before ? before.video && kind === 'chamada' : !!w.video, quiet = !!before && (kind === 'direto' || kind === 'sala') && !before.mine;
+    if (had) await hangUp(); await refreshIce(); const before = w.room ? await rpc('getRoom', { id: w.room }) : undefined, kind = before?.kind ?? w.kind ?? 'chamada', video = before ? before.video && kind === 'chamada' : !!w.video, quiet = !!before && (kind === 'direto' || kind === 'sala') && !before.mine;
     if (before?.taping && !before.mine && !await ask({ title: t('Este direto está a ser gravado'), text: t('A tua voz e a tua imagem podem ficar na repetição, se falares. Queres entrar?'), yes: t('Entrar'), no: t('Agora não') })) return;
     const want = { audio: w.mic !== false && hear(), video: video && w.cam !== false && { width: { ideal: 1280 }, height: { ideal: 720 }, ...(gear.get().cam ? { deviceId: { ideal: gear.get().cam } } : { facingMode: 'user' }) } };
     if (!quiet && (want.audio || want.video)) try { cam = await camera(want); } catch (e) { if (kind === 'direto' && video) throw e; try { if (!want.audio) throw e; cam = await camera({ audio: true }); } catch (x) { if (!before && kind !== 'chamada') throw x; toast(t('Sem microfone: só vais ouvir.')); } }
@@ -84,12 +91,13 @@ export async function enter(w: Wish) {
     stopListening?.(); stopListening = onLive((e) => { if (e.t === 'sinal' && e.to === peer) { if (ready) void receive(e.from, e.data as Data); else queue.push([e.from, e.data as Data]); } if (e.t === 'parou' && e.room === here) void hangUp(true); });
     const room = w.link ? await rpc('enterCallLink', { code: w.link, peer }) : w.room ? await rpc('joinRoom', { id: w.room, peer }) : await rpc('startRoom', { kind, video, peer, ...(w.chat && { chat: w.chat }), ...(w.group && { group: w.group }), ...(w.title && { title: w.title }), ...(w.audience && { audience: w.audience }) }); here = room.id;
     session.set({ room: room.id, kind: room.kind, peer, mic: !!cam?.getAudioTracks().length, video: !!cam?.getVideoTracks().length, remotes: {}, recording: false, quality: 'boa', ...(cam && { cam }) }); joined.set({ id: room.id, small: false, talk: room.kind === 'chamada' || room.kind === 'voz' }); ready = true;
+    clearInterval(iceRefresh); iceRefresh = setInterval(() => { if (now()) void refreshIce().catch(() => {}); }, 20 * 60_000);
     syncRoom(room); for (const [f, d] of queue) await receive(f, d); sounds.join(); touch('rooms', 'chats');
     const m = room.members.find((k) => k.peer === peer), s = now()!; if (m && m.role !== 'ouvinte' && (m.mic !== s.mic || m.cam !== s.video)) void rpc('setMyRoom', { id: room.id, mic: s.mic, cam: s.video });
-  } catch (e) { cam?.getTracks().forEach((k) => k.stop()); stopListening?.(); stopListening = undefined; toast((e as Error).message); } finally { starting = false; }
+  } catch (e) { clearInterval(iceRefresh); iceRefresh = undefined; cam?.getTracks().forEach((k) => k.stop()); stopListening?.(); stopListening = undefined; toast((e as Error).message); } finally { starting = false; }
 }
 export async function hangUp(over = false) {
-  const s = now(); if (!s) return; const file = tape && await endTape(); stopListening?.(); stopListening = undefined; session.set(null); joined.set(null); links.forEach((l) => l.pc.close()); links.clear(); s.cam?.getTracks().forEach((k) => k.stop()); sounds.leave();
+  clearInterval(iceRefresh); iceRefresh = undefined; const s = now(); if (!s) return; const file = tape && await endTape(); stopListening?.(); stopListening = undefined; session.set(null); joined.set(null); links.forEach((l) => l.pc.close()); links.clear(); s.cam?.getTracks().forEach((k) => k.stop()); sounds.leave();
   if (!over) await rpc('leaveRoom', { id: s.room }).catch(() => {}); touch('rooms', 'chats');
   if (file && file.size > 20_000 && await ask({ title: t('Guardar a repetição?'), text: t('Quem podia ver o direto pode vê-la depois. Apagas quando quiseres.'), yes: t('Guardar'), no: t('Deitar fora') })) try { toast(t('A enviar a repetição…')); await rpc('saveRecord', { id: s.room, media: use(await send(file)) }); toast(t('A repetição já está guardada.'), { to: '/diretos' }); } catch (e) { toast((e as Error).message); }
 }

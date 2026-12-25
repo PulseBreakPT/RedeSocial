@@ -15,7 +15,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "budget": "node scripts/budget.mjs",
-    "check": "npm run typecheck && npm test && npm run build && npm run budget"
+    "security:test": "node --test scripts/security-scan.test.mjs",
+    "security:check": "node scripts/security-scan.mjs",
+    "security:history": "node scripts/security-scan.mjs --history",
+    "security:artifact": "node scripts/security-scan.mjs --artifact dist",
+    "check": "npm run security:test && npm run security:check && npm run typecheck && npm test && npm run build && npm run budget && npm run security:artifact"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

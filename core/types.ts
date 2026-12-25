@@ -221,7 +221,7 @@ export interface Story { id: string; at: number; until: number; text: string; to
 export interface Reel { author: Person; stories: Story[]; seen: boolean; close: boolean }
 export type Delivery = 'agendada' | 'enviada' | 'entregue' | 'lida';
 export interface Message {
-  id: string; from: Person; mine: boolean; at: number; kind: MessageKind; text: string; media: MediaUse[]; status: Delivery; readBy: string[]; edited: boolean; deleted: boolean; forwarded: boolean; starred: boolean; pinned: boolean;
+  id: string; from: Person; mine: boolean; at: number; kind: MessageKind; text: string; media: MediaUse[]; status: Delivery; encryptedAttachmentLinked?: boolean; readBy: string[]; edited: boolean; deleted: boolean; forwarded: boolean; starred: boolean; pinned: boolean;
   reply?: { id: string; name: string; text: string }; reactions: { kind: Reaction; n: number; mine: boolean }[]; poll?: Post['poll']; place?: MessageRow['place']; post?: Post | null; story?: { id: string; text: string; /** Quem escreveu enviou a sua própria história. */ sent: boolean } | null; note?: string; until?: number; once?: 'fechada' | 'aberta'; call?: MessageRow['call']; system?: string; gif?: Words; game?: GameView; plan?: PlanView; was?: MessageRow['was']; /** Ver uma vez: o que é, e quem já abriu (só para quem enviou). */ onceKind?: MediaKind; openedBy?: { who: Person; at?: number }[];
 }
 export interface Chat {

@@ -1,5 +1,5 @@
 import { forgetOpsUser, ownOpsView } from './opsAdmin';
-import { active, age, allows, as, audit, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, shows, unlink, user, write, type Ctx } from './ctx';
+import { active, age, allows, as, audit, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, seesStory, shows, unlink, user, write, type Ctx } from './ctx';
 import { quitAlbum, quitCapsule } from './juntos';
 import { showsBirthday } from './birthdays';
 import { forgetGuest, tripOf } from './events';
@@ -84,7 +84,7 @@ const profile = (x: Ctx, u: T.UserRow): T.Profile => {
     ...person(x, u), links: shows(x, u, 'ligacoes') ? u.links : [], hooks: hidden ? [] : u.hooks ?? [], ...(x.db.edges.get(edgeId('silencia', x.me, u.id))?.until && { mutedUntil: x.db.edges.get(edgeId('silencia', x.me, u.id))!.until! }), since: u.at, role: u.role, ...(u.pronouns && shows(x, u, 'pronomes') && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), mutual: mine ? 0 : mutuals(x, u.id).length,
     counts: { posts: posts.length, friends: x.db.edges.count('from', `amigo:${u.id}`), followers: follows ? x.db.edges.count('to', `segue:${u.id}`) : null, following: follows ? x.db.edges.count('from', `segue:${u.id}`) : null },
     keeper: !!gone && gone.keeper === x.me, ...(gone?.tribute && { tribute: { ...gone.tribute, ...(gone.keeper && x.db.users.has(gone.keeper) && { by: person(x, gone.keeper) }) } }), canMessage: !mine && !gone && u.settings.mensagens !== 'ninguem' && !blocked(x, u.id, x.me) && !(minor(x, u) && !friends(x, u.id, x.me)), hidden, blocked: has(x, 'bloqueia', x.me, u.id), muted: has(x, 'silencia', x.me, u.id), restricted: has(x, 'restringe', x.me, u.id), favorite: has(x, 'favorito', x.me, u.id), bell: has(x, 'aviso', x.me, u.id),
-    highlights: hidden ? [] : x.db.highlights.by('user', u.id).sort((a, b) => b.at - a.at).map((h) => { const first = x.db.stories.get(h.cover ?? h.stories[0]); return { id: h.id, name: h.name, ...(first && { cover: storyView(x, first) }) }; }),
+    highlights: hidden ? [] : x.db.highlights.by('user', u.id).sort((a, b) => b.at - a.at).flatMap((h) => { const eligible = h.stories.map(id => x.db.stories.get(id)).filter(s => !!s && !s.removed && (s.author === x.me || !s.once) && seesStory(x, s)); const first = eligible.find(s => s?.id === h.cover) ?? eligible[0]; return first ? [{ id: h.id, name: h.name, cover: storyView(x, first) }] : []; }),
     badges: badges(x, u), ...(showsBirthday(x, u) && { birthday: u.birth.slice(5, 10) }), ...(tripOf(x, u) && { trip: tripOf(x, u)! }),
   };
 };

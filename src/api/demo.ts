@@ -1,3 +1,4 @@
+import { canReadMedia } from '../../core/mediaAccess';
 import { effectiveUpload } from '../../core/adminConfig';
 // Demonstração sem servidor: o mesmo motor, a correr aqui, com os dados em IndexedDB e gente inventada a responder.
 import { accessOf, authCall, closeSessions, createVault, purge, sessionOf, type AuthEnv, type Vault } from '../../core/auth';
@@ -66,7 +67,7 @@ export async function demo(): Promise<Backend> {
       const head = new Uint8Array(await file.slice(0, 4_000_000).arrayBuffer()), t = sniff(head, file.type), id = newId('md'); if (store) await store.write('ficheiros', [[id, file]]).catch(() => { throw new Fault('O navegador não tem espaço para este ficheiro.'); }); else memory.set(id, file);
       const row: MediaRow = { id, owner: me, kind: info.asFile ? 'ficheiro' : t.kind, mime: t.mime, name: (info.name ?? 'ficheiro').slice(0, 120), size: file.size, at: Date.now(), ...(info.w && { w: info.w }), ...(info.h && { h: info.h }), ...(info.dur && { dur: info.dur }), ...((info.ai || madeByAi(head)) && { ai: true }) }; db.media.put(row); info.onProgress?.(1); return row;
     },
-    url(id) { const u = urls.get(id); if (u) return u; const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); },
+    url(id) { if(!canReadMedia(ctx(),id)){const old=urls.get(id);if(old)URL.revokeObjectURL(old);urls.delete(id);return Promise.resolve(undefined);} const u = urls.get(id); if (u) return u; const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); },
     listen(on, connected) { ears.add(on); connected(true); return () => ears.delete(on); },
   };
 }

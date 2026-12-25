@@ -32,7 +32,7 @@ export interface Env {
   /** Como está a máquina que serve isto. */
   status?(): Machine;
 }
-export interface Machine { kind: 'servidor' | 'demonstração'; since: number; store: string; memory?: number; sockets?: number; queue?: number; /** Os últimos sessenta minutos, do mais antigo para o mais novo. */ minutes?: { n: number; bad: number; ms: number }[]; services: [string, boolean][] }
+export interface Machine { kind: 'servidor' | 'demonstração'; since: number; store: string; memory?: number; sockets?: number; queue?: number; /** Os últimos sessenta minutos, do mais antigo para o mais novo. */ minutes?: { n: number; bad: number; ms: number; denied?:number; limited?:number }[]; services: [string, boolean][] }
 export interface Ctx { db: Db; env: Env; me: string; now: number; staffVerified?: boolean; staffScope?: string }
 export interface Op<I = unknown, O = unknown> { topic: T.Topic; check: Check<I>; run: (x: Ctx, i: I) => O; free?: boolean; write?: boolean }
 /** Leitura. */
@@ -102,7 +102,7 @@ export function person(x: Ctx, u: T.UserRow | string): T.Person {
 export const memberOf = (x: Ctx, group: string, who = x.me) => { const m = x.db.members.get(`${group}:${who}`); return m?.state === 'membro' ? m : undefined; };
 const RANK: Record<T.GroupRole, number> = { dono: 3, admin: 2, moderador: 1, membro: 0 };
 export const rank = (m?: T.MemberRow) => (m ? RANK[m.role] : -1);
-export const canSeeGroup = (x: Ctx, g: T.GroupRow) => g.privacy === 'publico' || !!memberOf(x, g.id) || isStaff(x);
+export const canSeeGroup = (x: Ctx, g: T.GroupRow) => isStaff(x) || (x.db.members.get(`${g.id}:${x.me}`)?.state !== 'banido' && (g.privacy === 'publico' || !!memberOf(x, g.id)));
 export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && !s.but?.includes(x.me) && !has(x, 'oculta', s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? !x.db.users.get(s.author)!.settings.privado || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : has(x, 'proximo', s.author, x.me)));
 
 export function seesPost(x: Ctx, p: T.PostRow): boolean {

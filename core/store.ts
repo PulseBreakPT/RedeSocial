@@ -8,6 +8,7 @@ import type { OpsRecordRow, OpsPilotRow } from './opsAdmin';
 import type { AdminRuleVersion } from './adminRules';
 
 type Keys = string | string[] | undefined;
+const ids = (...values: (string | undefined)[]) => values.filter((v): v is string => !!v);
 export type Wrote = (table: string, id: string, row: unknown | null) => void;
 
 export class Table<R extends { id: string }, I extends string = never> {
@@ -48,15 +49,15 @@ export class Table<R extends { id: string }, I extends string = never> {
 export function createDb(wrote: Wrote = () => {}) {
   const t = <R extends { id: string }, I extends string = never>(name: string, indexes = {} as Record<I, (r: R) => Keys>) => new Table<R, I>(name, indexes, wrote);
   return {
-    users: t<T.UserRow, 'handle'>('users', { handle: (r) => r.handle }),
+    users: t<T.UserRow,  'handle' | 'media'>('users', { media: r => ids(r.photo, r.cover), handle: (r) => r.handle }),
     edges: t<T.EdgeRow, 'from' | 'to'>('edges', { from: (r) => `${r.kind}:${r.from}`, to: (r) => `${r.kind}:${r.to}` }),
-    albums: t<T.AlbumRow, 'user' | 'group'>('albums', { user: (r) => [r.user, ...r.with], group: (r) => r.group }),
-    capsules: t<T.CapsuleRow, 'user' | 'closed'>('capsules', { user: (r) => [r.user, ...r.with], closed: (r) => (r.told ? undefined : 'sim') }),
+    albums: t<T.AlbumRow, 'user' | 'group' | 'media'>('albums', { media: r => r.photos.map(p => p.media.id), user: (r) => [r.user, ...r.with], group: (r) => r.group }),
+    capsules: t<T.CapsuleRow, 'user' | 'closed' | 'media'>('capsules', { media: r => r.parts.flatMap(p => p.media.map(m => m.id)), user: (r) => [r.user, ...r.with], closed: (r) => (r.told ? undefined : 'sim') }),
     challenges: t<T.ChallengeRow, 'group'>('challenges', { group: (r) => r.group }),
     lists: t<T.ListRow, 'user'>('lists', { user: (r) => r.user }),
     media: t<T.MediaRow, 'owner'>('media', { owner: (r) => r.owner }),
-    posts: t<T.PostRow, 'author' | 'group' | 'repost' | 'quote' | 'status' | 'tagged' | 'chain' | 'duet' | 'sound'>('posts', { chain: (r) => r.chain?.id, duet: (r) => r.duet, sound: (r) => r.sound, author: (r) => [r.author, ...r.co], group: (r) => r.group, repost: (r) => r.repost, quote: (r) => r.quote, status: (r) => (r.status === 'publicado' ? undefined : r.status), tagged: (r) => r.tagged }),
-    comments: t<T.CommentRow, 'post' | 'author'>('comments', { post: (r) => r.post, author: (r) => r.author }),
+    posts: t<T.PostRow, 'author' | 'group' | 'repost' | 'quote' | 'status' | 'tagged' | 'chain' | 'duet' | 'sound' | 'media'>('posts', { media: r => r.media.map(m => m.id), chain: (r) => r.chain?.id, duet: (r) => r.duet, sound: (r) => r.sound, author: (r) => [r.author, ...r.co], group: (r) => r.group, repost: (r) => r.repost, quote: (r) => r.quote, status: (r) => (r.status === 'publicado' ? undefined : r.status), tagged: (r) => r.tagged }),
+    comments: t<T.CommentRow, 'post' | 'author' | 'media'>('comments', { media: r => r.media?.id, post: (r) => r.post, author: (r) => r.author }),
     reactions: t<T.ReactionRow, 'target' | 'user'>('reactions', { target: (r) => r.target, user: (r) => r.user }),
     votes: t<T.VoteRow, 'target'>('votes', { target: (r) => r.target }),
     saves: t<T.SaveRow, 'user' | 'post'>('saves', { user: (r) => r.user, post: (r) => r.post }),
@@ -66,17 +67,17 @@ export function createDb(wrote: Wrote = () => {}) {
     marks: t<T.MarkRow, 'user' | 'target' | 'due'>('marks', { user: (r) => `${r.user}:${r.kind}`, target: (r) => `${r.kind}:${r.target}`, due: (r) => (r.when ? 'sim' : undefined) }),
     lives: t<T.LiveRow>('lives'),
     signals: t<T.SignalRow>('signals'),
-    stories: t<T.StoryRow, 'author' | 'chain'>('stories', { author: (r) => r.author, chain: (r) => r.stickers.find((k) => k.chain)?.chain }),
+    stories: t<T.StoryRow, 'author' | 'chain' | 'media'>('stories', { media: r => ids(r.media?.id, ...r.stickers.map(k => k.media?.id)), author: (r) => r.author, chain: (r) => r.stickers.find((k) => k.chain)?.chain }),
     storyViews: t<T.StoryViewRow, 'story' | 'user'>('storyViews', { story: (r) => r.story, user: (r) => r.user }),
-    highlights: t<T.HighlightRow, 'user'>('highlights', { user: (r) => r.user }),
-    chats: t<T.ChatRow, 'group' | 'invite'>('chats', { group: (r) => r.group, invite: (r) => r.invite }),
+    highlights: t<T.HighlightRow, 'user' | 'story'>('highlights', { story: r => r.stories, user: (r) => r.user }),
+    chats: t<T.ChatRow, 'group' | 'invite' | 'media'>('chats', { media: r => r.photo, group: (r) => r.group, invite: (r) => r.invite }),
     chatMembers: t<T.ChatMemberRow, 'chat' | 'user'>('chatMembers', { chat: (r) => r.chat, user: (r) => r.user }),
-    messages: t<T.MessageRow, 'chat' | 'due' | 'until' | 'plan'>('messages', { plan: (r) => (r.plan && !r.plan.cancelled && (!r.plan.reminded || (r.plan.every && !r.plan.next)) ? 'sim' : undefined), chat: (r) => r.chat, due: (r) => (r.due ? 'sim' : undefined), until: (r) => (r.until ? 'sim' : undefined) }),
-    groups: t<T.GroupRow>('groups'),
+    messages: t<T.MessageRow, 'chat' | 'due' | 'until' | 'plan' | 'media'>('messages', { media: r => r.media.map(m => m.id), plan: (r) => (r.plan && !r.plan.cancelled && (!r.plan.reminded || (r.plan.every && !r.plan.next)) ? 'sim' : undefined), chat: (r) => r.chat, due: (r) => (r.due ? 'sim' : undefined), until: (r) => (r.until ? 'sim' : undefined) }),
+    groups: t<T.GroupRow, 'media'>('groups', { media: r => ids(r.photo, r.cover) }),
     members: t<T.MemberRow, 'group' | 'user'>('members', { group: (r) => `${r.state}:${r.group}`, user: (r) => `${r.state}:${r.user}` }),
-    events: t<T.EventRow, 'group' | 'host'>('events', { group: (r) => r.group, host: (r) => r.host }),
+    events: t<T.EventRow, 'group' | 'host' | 'media'>('events', { media: r => ids(r.cover, ...(r.photos ?? []).map(p => p.media.id)), group: (r) => r.group, host: (r) => r.host }),
     rsvps: t<T.RsvpRow, 'event' | 'user'>('rsvps', { event: (r) => r.event, user: (r) => r.user }),
-    rooms: t<T.RoomRow, 'live' | 'chat' | 'link'>('rooms', { link: (r) => (r.ended ? undefined : r.link), live: (r) => (r.ended ? undefined : 'sim'), chat: (r) => (r.ended ? undefined : r.chat) }),
+    rooms: t<T.RoomRow, 'live' | 'chat' | 'link' | 'media'>('rooms', { media: r => r.record?.id, link: (r) => (r.ended ? undefined : r.link), live: (r) => (r.ended ? undefined : 'sim'), chat: (r) => (r.ended ? undefined : r.chat) }),
     roomMembers: t<T.RoomMemberRow, 'room' | 'user'>('roomMembers', { room: (r) => r.room, user: (r) => r.user }),
     roomLines: t<T.RoomLineRow, 'room'>('roomLines', { room: (r) => r.room }),
     callLinks: t<T.CallLinkRow, 'user'>('callLinks', { user: (r) => r.user }),
