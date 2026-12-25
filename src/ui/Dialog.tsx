@@ -29,17 +29,18 @@ const s = stylex.create({
 });
 
 /** Janela sobre a página. Usa <dialog>, que prende o foco e fecha com Esc. */
-export function Dialog({ title, onClose, children, foot, wide, grow }: { title: string; /** Nasce do botão em que se carregou e volta a ele. */ grow?: boolean; onClose: () => void; children: ReactNode; foot?: ReactNode; wide?: boolean }) {
+export function Dialog({ title, onClose, children, foot, wide, grow, quiet }: { title: string; /** Abre sem pôr o cursor no campo. */ quiet?: boolean; /** Nasce do botão em que se carregou e volta a ele. */ grow?: boolean; onClose: () => void; children: ReactNode; foot?: ReactNode; wide?: boolean }) {
   // Por cima de uma história aberta, que é sempre escura, a janela também o é.
   const ref = useRef<HTMLDialogElement>(null), [dark] = useState(() => !!document.querySelector('.h-ecra[open]'));
   useEffect(() => {
     const el = ref.current!;
     if (!el.open) el.showModal();
-    el.querySelector<HTMLElement>('textarea, input:not([hidden])')?.focus();
+    // Ao toque, um campo de procura não chama o teclado: tapava o que se veio escolher.
+    if (!quiet) el.querySelector<HTMLElement>(`textarea, input:not([hidden]${matchMedia('(pointer: coarse)').matches ? ', [type=search]' : ''})`)?.focus();
   }, []);
   // Fora da moldura, para não herdar as cores dela quando é aberta a partir dela.
   return createPortal(
-    <dialog ref={ref} data-folha data-nasce={grow ? '' : undefined} aria-label={title} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) e.stopPropagation(); }} onPointerDown={(e) => { if (e.target === e.currentTarget) { swallow(e); ref.current?.close(); } }} {...stylex.props(dark && deckTheme, s.dialog, wide && s.wide)}>
+    <dialog ref={ref} data-folha data-nasce={grow ? '' : undefined} aria-label={title} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) e.stopPropagation(); }} onPointerDown={(e) => { if (e.target === e.currentTarget) { swallow(e); ref.current?.close(); } }} onClick={(e) => { if (e.defaultPrevented && (e.target as Element).closest('a')) ref.current?.close(); /* Seguiu uma ligação: a janela não fica por cima da página nova. */ }} {...stylex.props(dark && deckTheme, s.dialog, wide && s.wide)}>
       <div {...stylex.props(s.frame)}>
         <header {...stylex.props(deckTheme, s.head)}>
           <h2 {...stylex.props(s.title)}>{title}</h2>

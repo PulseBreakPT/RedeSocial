@@ -19,8 +19,12 @@ html[data-tinta]::view-transition-old(root) { animation: none; } html[data-tinta
 [data-solta] > div { height: 100%; }
 @media (max-width: 640px) {
   [data-folha] > div > header { position: relative; touch-action: none; cursor: grab; }
-  [data-folha] > div > header::before { content: ''; position: absolute; top: 6px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 99px; background: #ffffff59; }
+  [data-folha] > div > header::before { content: ''; position: absolute; top: 6px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 99px; background: currentcolor; opacity: .28; }
+  [data-folha]:not([data-solta]) { max-height: calc(92dvh - var(--teclado, 0px)); margin-bottom: var(--teclado, 0px); }
 }
+
+/* Dentro de uma janela, as linhas de pessoas encostam à margem dela. */
+[data-folha] [data-gente] { padding-inline: 0; }
 
 /* Voltar com o dedo */
 .m-borda { position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 22px; touch-action: pan-y; } .m-borda[hidden] { display: none; }

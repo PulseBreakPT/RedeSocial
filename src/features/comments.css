@@ -1,0 +1,17 @@
+/* Comentários com o campo preso ao fundo: na folha do telemóvel e dos vídeos, e na página da publicação em ecrã estreito. */
+.k-lista { display: grid; gap: 16px; align-content: start; min-height: min(48dvh, 440px); }
+.k-pagina { min-height: 0; padding: 16px 24px 24px; border-top: 1px solid var(--edge); } .k-pagina:empty { display: none; }
+.k-nada { display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 200px; color: var(--second); font-size: 16px; text-align: center; text-wrap: balance; } .k-nada strong { color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.k-pagina .k-nada { min-height: 120px; }
+
+.k-pe { flex: 1; min-width: 0; display: grid; gap: 8px; margin-inline: -4px; color: var(--ink); }
+.k-caras { display: flex; justify-content: space-between; } .k-caras button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 25px; line-height: 1; transition: scale .12s; } .k-caras button:active { scale: .8; } .k-caras button:focus-visible { outline: 2px solid var(--link); }
+@media (hover: hover) { .k-caras button:hover { scale: 1.16; } }
+
+/* Na página da publicação ocupa o lugar da barra de baixo, com o mesmo feitio. */
+.k-barra { position: fixed; z-index: 7; inset: auto 0 max(calc(10px + env(safe-area-inset-bottom)), calc(var(--teclado, 0px) + 10px)); display: grid; gap: 8px; width: calc(100% - 24px); max-width: 640px; margin-inline: auto; padding: 8px 8px 8px 12px; color: var(--ink); }
+.k-barra::before, .k-barra::after { content: ''; position: absolute; pointer-events: none; } .k-barra::before { z-index: -2; inset: -30px -50vw calc(-10px - env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--paper) 34px); } .k-barra::after { z-index: -1; inset: 0; border-radius: 24px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge), 0 12px 28px -12px #13111273; }
+.k-barra > .k-caras { display: none; } .k-barra:focus-within > .k-caras { display: flex; }
+body:has(.k-barra) [data-abas] { display: none; }
+@media (max-width: 640px) { .k-pagina { padding-inline: 16px; } }
+:is(.k-pe, .k-barra) textarea::placeholder { white-space: nowrap; } @media (max-width: 360px) { :is(.k-pe, .k-barra) > form > span:first-child { display: none; } }
