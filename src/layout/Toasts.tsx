@@ -14,7 +14,7 @@ const s = stylex.create({
   toastAct: { flexShrink: 0, minHeight: 32, fontWeight: 700, color: c.link, textDecorationLine: { default: 'none', ':hover': 'underline' } },
   stack: { position: 'fixed', zIndex: 70, inset: 'auto', margin: 0, padding: 0, borderWidth: 0, overflow: 'visible', backgroundColor: 'transparent', left: '50%', bottom: { default: 28, [bp.compact]: 'calc(96px + env(safe-area-inset-bottom))' }, transform: 'translate(-50%, 0)', width: 'max-content', maxWidth: 'min(480px, calc(100vw - 32px))', pointerEvents: 'none' },
   slot: { display: 'grid', justifyItems: 'center', gridTemplateRows: '1fr', animationName: grow, animationDuration: '300ms', animationTimingFunction: ease.spring }, clip: { minHeight: 0, paddingTop: 8 },
-  toast: { display: 'flex', alignItems: 'center', gap: 14, paddingBlock: 12, paddingInline: 20, borderRadius: 14, borderWidth: 1, borderStyle: 'solid', borderColor: c.deck3, backgroundColor: c.deck, color: '#ffffff', fontSize: 14, fontWeight: 550, boxShadow: c.float, pointerEvents: 'auto' },
+  toast: { display: 'flex', alignItems: 'center', gap: 12, paddingBlock: 12, paddingInline: 20, borderRadius: 16, borderWidth: 1, borderStyle: 'solid', borderColor: c.deck3, backgroundColor: c.deck, color: '#ffffff', fontSize: 14, fontWeight: 550, boxShadow: c.float, pointerEvents: 'auto' },
 });
 
 /** Quanto falta para já não se poder anular: um anel que se esvazia e os segundos. */

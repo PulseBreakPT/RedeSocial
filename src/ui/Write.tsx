@@ -11,7 +11,7 @@ import { Avatar, Icon, inputStyle } from './controls';
 const s = stylex.create({
   box: { position: 'relative', flexGrow: 1, display: 'grid' }, area: { resize: 'none', fieldSizing: 'content', maxHeight: '40dvh' },
   list: { position: 'absolute', zIndex: 5, left: 0, width: 'min(320px, 100%)', padding: 6, borderRadius: 12, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge }, below: { top: 'calc(100% + 4px)' }, above: { bottom: 'calc(100% + 4px)' },
-  item: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: { default: 44, [bp.phone]: 44 }, paddingInline: 10, borderRadius: 8, textAlign: 'left', fontSize: 15, fontWeight: 600, backgroundColor: { default: 'transparent', ':hover': c.hover } }, on: { backgroundColor: c.hover }, sub: { color: c.muted, fontWeight: 400, fontSize: 13 },
+  item: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: { default: 44, [bp.phone]: 44 }, paddingInline: 10, borderRadius: 8, textAlign: 'left', fontSize: 15, fontWeight: 600, backgroundColor: { default: 'transparent', ':hover': c.hover } }, on: { backgroundColor: c.hover }, sub: { color: c.muted, fontWeight: 400, fontSize: 13 },
 });
 export interface WriteRef { focus(): void; insert(text: string): void }
 type Props = { label: string; value: string; onChange: (v: string) => void; onSend?: () => void; up?: boolean; /** Sugere @todos. */ all?: boolean | undefined; style?: StyleXStyles; ref?: Ref<WriteRef> } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange' | 'value' | 'style'>;

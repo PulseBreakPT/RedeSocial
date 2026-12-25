@@ -13,7 +13,7 @@ const s = stylex.create({
   dialog: {
     width: { default: 'min(560px, calc(100vw - 32px))', [bp.phone]: '100vw' }, maxWidth: 'none', maxHeight: { default: 'calc(100dvh - 48px)', [bp.phone]: '92dvh' },
     marginBlock: { default: 'auto', [bp.phone]: 'auto 0' }, marginInline: 'auto', padding: 0, borderWidth: 0,
-    borderRadius: { default: 20, [bp.phone]: '20px 20px 0 0' }, backgroundColor: c.deck, color: c.ink, boxShadow: c.float, overflow: 'hidden',
+    borderRadius: { default: 24, [bp.phone]: '24px 24px 0 0' }, backgroundColor: c.deck, color: c.ink, boxShadow: c.float, overflow: 'hidden',
     animationName: { default: rise, [bp.phone]: sheet }, animationDuration: { default: '200ms', [bp.phone]: '420ms' }, animationTimingFunction: ease.out,
     // O painel do telemóvel sobe um pouco mais do que precisa: a sombra tapa a folga em baixo.
     ':modal': { boxShadow: { default: null, [bp.phone]: `0 24px 0 0 ${c.paper}` } },

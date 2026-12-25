@@ -6,7 +6,7 @@ import { bp, c } from '../theme/tokens.stylex';
 import type { Block } from './textos';
 
 const s = stylex.create({
-  rows: { borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge }, row: { display: 'grid', gridTemplateColumns: { default: '236px minmax(0, 1fr)', [bp.phone]: 'minmax(0, 1fr)' }, gap: { default: 20, [bp.phone]: 4 }, paddingBlock: 14, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.edge }, term: { fontWeight: 700, lineHeight: 1.5 }, detail: { color: c.second, overflowWrap: 'anywhere' },
+  rows: { borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge }, row: { display: 'grid', gridTemplateColumns: { default: '236px minmax(0, 1fr)', [bp.phone]: 'minmax(0, 1fr)' }, gap: { default: 24, [bp.phone]: 4 }, paddingBlock: 14, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.edge }, term: { fontWeight: 700, lineHeight: 1.5 }, detail: { color: c.second, overflowWrap: 'anywhere' },
   a: { color: c.link, fontWeight: 600, textDecorationLine: 'underline', textUnderlineOffset: 3 }, missing: { paddingInline: 6, borderRadius: 6, backgroundColor: c.soft, color: c.link, fontWeight: 650 },
   list: { display: 'grid', gap: 8, paddingLeft: 18, listStyle: 'disc' },
 });

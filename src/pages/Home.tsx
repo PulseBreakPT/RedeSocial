@@ -26,7 +26,7 @@ import { Menu } from '../ui/kit';
 
 /** O que não são publicações reparte-se pelo feed, um de cada vez, em vez de vir tudo junto. */
 const BETWEEN = { 1: <Today />, 3: <Return />, 6: <Start /> };
-const s = stylex.create({ now: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { default: '6px 18px', [bp.phone]: '0 18px' } }, here: { marginTop: { default: -6, [bp.phone]: 0 } }, hold: { display: { default: 'none', [bp.phone]: 'block' }, width: '100%', height: 28 }, date: { display: { default: 'inline', [bp.phone]: 'none' } } });
+const s = stylex.create({ now: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { default: '8px 16px', [bp.phone]: '0 16px' } }, here: { marginTop: { default: -6, [bp.phone]: 0 } }, hold: { display: { default: 'none', [bp.phone]: 'block' }, width: '100%', height: 28 }, date: { display: { default: 'inline', [bp.phone]: 'none' } } });
 const KEY = 'largo:feed', read = () => { try { return sessionStorage.getItem(KEY); } catch { return null; } };
 export default function Home() {
   const me = useMe(), { data: lists } = useGet('getLists'), { data: people } = useGet('getPeople'), here = people?.filter((p) => p.friendship === 'amigo' && p.online) ?? [], navigate = useNavigate(), [unseen, setUnseen] = useState(false), calmOn = (me.settings.semSugestoes ?? 0) > Date.now(), [wanted, set] = useState(() => read() ?? (me.settings.feed === 'recente' ? 'recente' : 'paraTi')), now = new Date(), week = now.toLocaleDateString(locale, { weekday: 'long' }), day = now.toLocaleDateString(locale, { day: 'numeric', month: 'long' });

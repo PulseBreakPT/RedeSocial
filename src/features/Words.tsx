@@ -12,11 +12,11 @@ const cut = stylex.keyframes({ '0%': { opacity: 0, scale: 1.08 }, '12%': { opaci
 const rise = stylex.keyframes({ '0%': { opacity: 0, transform: 'translateY(42px)' }, '22%': { opacity: 1, transform: 'none' }, '88%': { opacity: 1, transform: 'none' }, '100%': { opacity: 0, transform: 'translateY(-26px)' } });
 const echo = stylex.keyframes({ '0%': { opacity: 0, letterSpacing: '.12em', filter: 'blur(9px)' }, '30%': { opacity: 1, letterSpacing: '-.04em', filter: 'none' }, '100%': { opacity: 1, letterSpacing: '-.04em', filter: 'none' } });
 const s = stylex.create({
-  low: { minHeight: 0, padding: '9%' }, high: { alignContent: 'start', paddingTop: { default: 58, '@media (max-height: 700px)': 44 }, paddingRight: '20%' }, tiny: { fontSize: 'clamp(13px, 9.5cqi, 40px)' }, close: { fontSize: 'clamp(13px, 7.6cqi, 34px)' }, bare: { display: 'none' }, gif: { width: { default: 240, [bp.phone]: 216 }, maxWidth: '100%', aspectRatio: '3 / 2', borderRadius: 18, overflow: 'hidden' }, fluid: { width: '100%', borderRadius: 0 },
+  low: { minHeight: 0, padding: '9%' }, high: { alignContent: 'start', paddingTop: { default: 58, '@media (max-height: 700px)': 44 }, paddingRight: '20%' }, tiny: { fontSize: 'clamp(13px, 9.5cqi, 40px)' }, close: { fontSize: 'clamp(13px, 7.6cqi, 34px)' }, bare: { display: 'none' }, gif: { width: { default: 240, [bp.phone]: 216 }, maxWidth: '100%', aspectRatio: '3 / 2', borderRadius: 16, overflow: 'hidden' }, fluid: { width: '100%', borderRadius: 0 },
   stage: { position: 'relative', display: 'grid', alignContent: 'center', width: '100%', height: '100%', minHeight: 260, padding: '11%', overflow: 'hidden' },
   line: { fontFamily: font.big, fontWeight: 800, fontSize: 'clamp(26px, 8cqi, 54px)', lineHeight: 1.1, letterSpacing: '-.04em', textWrap: 'balance', animationFillMode: 'both', animationTimingFunction: 'cubic-bezier(.2,.8,.2,1)' },
   corte: { animationName: cut }, subida: { animationName: rise }, eco: { animationName: echo }, beat: (ms: string) => ({ animationDuration: ms }), box: { containerType: 'inline-size', width: '100%', height: '100%' },
-  dots: { position: 'absolute', left: '11%', right: '11%', bottom: 24, display: 'flex', gap: 4 }, dot: { flexGrow: 1, height: 3, borderRadius: 3, backgroundColor: 'currentColor', opacity: 0.3 }, on: { opacity: 1 },
+  dots: { position: 'absolute', left: '11%', right: '11%', bottom: 24, display: 'flex', gap: 4 }, dot: { flexGrow: 1, height: 3, borderRadius: 99, backgroundColor: 'currentColor', opacity: 0.3 }, on: { opacity: 1 },
 });
 /** Tempo de cada frase: 4 batidas da música, ou o que se demora a ler. */
 export const beat = (music?: string) => (music && TRACKS[music] ? Math.max(1500, (60_000 / TRACKS[music]!.bpm) * 4) : 1900);

@@ -1,3 +1,3 @@
-.p-para { position: relative; display: flex; gap: 6px; margin-inline: -20px; padding: 2px 20px; overflow-x: auto; scrollbar-width: none; } .p-para li { flex: none; width: 66px; }
+.p-para { position: relative; display: flex; gap: 8px; margin-inline: -20px; padding: 2px 20px; overflow-x: auto; scrollbar-width: none; } .p-para li { flex: none; width: 66px; }
 .p-para button { position: relative; display: grid; justify-items: center; gap: 4px; width: 100%; padding-top: 4px; border-radius: 12px; } .p-para small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .p-para svg { position: absolute; top: 0; right: 5px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: light-dark(#1f1b1c, #f7f4f4); color: light-dark(#fff, #1f1b1c); } .p-para button:focus-visible { outline: 2px solid light-dark(#2450d3, #9db5ff); }

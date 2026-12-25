@@ -20,10 +20,10 @@ import { Verified } from './PostCard';
 
 const WIDE = 324, GAP = 8;
 const s = stylex.create({
-  card: { position: 'fixed', zIndex: 50, width: WIDE, borderRadius: 18, overflow: 'hidden', backgroundColor: c.wash, color: c.ink, boxShadow: `0 0 0 1px ${c.edge}, ${c.float}` }, at: (left: number, top: number) => ({ left, top }),
+  card: { position: 'fixed', zIndex: 50, width: WIDE, borderRadius: 16, overflow: 'hidden', backgroundColor: c.wash, color: c.ink, boxShadow: `0 0 0 1px ${c.edge}, ${c.float}` }, at: (left: number, top: number) => ({ left, top }),
   band: { position: 'relative', height: 92, overflow: 'hidden', padding: '14px 16px 0 104px', backgroundColor: c.deck, color: c.ink }, say: { fontFamily: font.big, fontSize: 15, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.025em', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }, photo: { position: 'absolute', inset: 0 },
   body: { display: 'grid', gap: 12, padding: '0 16px 16px' }, face: { position: 'relative', width: 'fit-content', marginTop: -44, padding: 4, borderRadius: '50%', backgroundColor: c.wash }, name: { fontSize: 18, fontWeight: 750, letterSpacing: '-.02em', textDecorationLine: { default: 'none', ':hover': 'underline' } }, sub: { display: 'block', color: c.muted, fontSize: 14 }, live: { color: c.live, fontWeight: 600 },
-  fact: { display: 'flex', alignItems: 'center', gap: 8, color: c.second, fontSize: 14 }, facts: { display: 'grid', gap: 6 }, acts: { display: 'flex', flexWrap: 'wrap', gap: 8 },
+  fact: { display: 'flex', alignItems: 'center', gap: 8, color: c.second, fontSize: 14 }, facts: { display: 'grid', gap: 8 }, acts: { display: 'flex', flexWrap: 'wrap', gap: 8 },
 });
 function Peek({ handle, link, onClose }: { handle: string; link: HTMLElement; onClose: () => void }) {
   const { data: who, error } = useGet('getProfile', { who: handle }), { data: common } = useGetIf(who?.mutual && who.friendship !== 'eu' ? who.id : undefined, 'getLinks', { who: who?.id ?? '', what: 'comum' }), chat = useOpenChat(), wave = useWave(), box = useRef<HTMLDivElement>(null), [spot, setSpot] = useState<[number, number]>(), { pathname } = useLocation(), first = useRef(pathname);

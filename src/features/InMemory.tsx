@@ -10,7 +10,7 @@ import { Button, Card, Icon } from '../ui/controls';
 import { Text } from '../ui/kit';
 
 const s = stylex.create({
-  box: { display: 'grid', justifyItems: 'center', gap: 12, marginInline: { default: 24, [bp.phone]: 16 }, marginBlock: 18, padding: { default: 34, [bp.phone]: 24 }, borderRadius: 20, backgroundColor: c.inset, textAlign: 'center' }, icon: { display: 'grid', placeItems: 'center', width: 52, height: 52, borderRadius: '50%', backgroundColor: c.paper, color: c.second },
+  box: { display: 'grid', justifyItems: 'center', gap: 12, marginInline: { default: 24, [bp.phone]: 16 }, marginBlock: 18, padding: { default: 34, [bp.phone]: 24 }, borderRadius: 24, backgroundColor: c.inset, textAlign: 'center' }, icon: { display: 'grid', placeItems: 'center', width: 52, height: 52, borderRadius: '50%', backgroundColor: c.paper, color: c.second },
   name: { fontFamily: font.big, fontSize: { default: 28, [bp.phone]: 22 }, fontWeight: 700, letterSpacing: '-.04em', lineHeight: 1.2, textWrap: 'balance' }, say: { maxWidth: 520, fontSize: 17, lineHeight: 1.6, whiteSpace: 'pre-line', textWrap: 'pretty' },
 });
 export function InMemory({ who }: { who: Profile }) {

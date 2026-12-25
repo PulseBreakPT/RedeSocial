@@ -38,7 +38,7 @@ export function HooksEditor({ value, onChange }: { value: Hook[]; onChange: (v: 
 export function Hooks({ who, mine }: { who: Profile; mine: boolean }) {
   const me = useMe(), chat = useOpenChat(); if (!who.hooks.length) return null;
   const reply = async (h: Hook) => { try { const { id } = await rpc('openChat', { who: who.id }); saveDraft(`${me.id}:${id}`, `“${t(h.q)} ${h.a}”\n`); void chat({ chat: id }); } catch (e) { toast((e as Error).message); } };
-  return <Card><Pad><Stack gap={14}>{who.hooks.map((h) => <Line key={h.q} between gap={14}><div style={{ minWidth: 0, overflowWrap: 'anywhere' }}><Text kind="muted">{t(h.q)}</Text><Text kind="big">{h.a}</Text></div>{!mine && who.canMessage && <Button small icon={MessageCircle} onClick={() => void reply(h)}>{t('Responder')}</Button>}</Line>)}</Stack></Pad></Card>;
+  return <Card><Pad><Stack gap={16}>{who.hooks.map((h) => <Line key={h.q} between gap={16}><div style={{ minWidth: 0, overflowWrap: 'anywhere' }}><Text kind="muted">{t(h.q)}</Text><Text kind="big">{h.a}</Text></div>{!mine && who.canMessage && <Button small icon={MessageCircle} onClick={() => void reply(h)}>{t('Responder')}</Button>}</Line>)}</Stack></Pad></Card>;
 }
 
 // ---------- ver como os outros veem ----------
@@ -46,7 +46,7 @@ export const openLook = (go: (by: string) => void) => show((close) => <Dialog ti
   <Row flat lead={<Globe size={24} />} title={t('Quem ainda não te conhece')} sub={t('O que está à vista de toda a gente')} onClick={() => { close(); go('publico'); }} />
   <Row flat lead={<UsersRound size={24} />} title={t('Um amigo à tua escolha')} sub={t('Já sem as publicações que escondeste dessa pessoa')} onClick={() => { close(); pickPeople({ title: t('Como quem?'), yes: t('Ver'), min: 1, max: 1, onDone: ([who]) => who && go(who) }); }} />
 </ul></Stack></Dialog>);
-export const Looking = ({ as, stop }: { as: string; stop: () => void }) => <Card><Pad><Line between wrap gap={12}><Line gap={10}><Eye size={20} /><Text as="span">{as}</Text></Line><Button small onClick={stop}>{t('Voltar ao meu perfil')}</Button></Line></Pad></Card>;
+export const Looking = ({ as, stop }: { as: string; stop: () => void }) => <Card><Pad><Line between wrap gap={12}><Line gap={12}><Eye size={20} /><Text as="span">{as}</Text></Line><Button small onClick={stop}>{t('Voltar ao meu perfil')}</Button></Line></Pad></Card>;
 
 // ---------- arrumar várias ----------
 type Do = 'arquivar' | 'amigos' | 'proximos' | 'publico' | 'apagar';
@@ -58,7 +58,7 @@ export function Tidy({ onClose }: { onClose: () => void }) {
   const go = useDo('tidyPosts', { also: ['people', 'me'], done: ({ n }) => { toast(n ? plural(n, 'publicação arrumada.', 'publicações arrumadas.') : t('Já estava tudo assim, não foi preciso mudar nada.'), what === 'arquivar' && n ? { to: `/perfil/${me.handle}?ver=arquivo` } : {}); onClose(); } });
   const run = async () => { if (what === 'apagar' && !await ask({ title: ids.length === 1 ? t('Apagar esta publicação?') : t('Apagar {n} publicações?', { n: ids.length }), text: t('Perdem-se também os comentários e as reações. Depois não dá para voltar atrás.'), yes: t('Apagar'), danger: true })) return; go.mutate({ do: what, ...(how === 'escolher' ? { ids } : { days: Number(age) }) }); };
   const acts: [Do, string, typeof Archive?][] = [['amigos', t('Só amigos'), UsersRound], ['proximos', t('Só próximos'), HeartHandshake], ['arquivar', t('Arquivar'), Archive], ...(how === 'escolher' ? [['publico', t('Toda a gente'), Globe], ['apagar', t('Apagar'), Trash2]] as [Do, string, typeof Archive][] : [])];
-  return <Dialog title={t('Arrumar publicações')} onClose={onClose} foot={<>{how === 'escolher' && <Text as="span" kind="muted">{plural(ids.length, 'escolhida', 'escolhidas')}</Text>}<Button variant={what === 'apagar' ? 'danger' : 'primary'} disabled={go.isPending || (how === 'escolher' && !ids.length)} onClick={() => void run()}>{t('Arrumar')}</Button></>}><Stack gap={18}>
+  return <Dialog title={t('Arrumar publicações')} onClose={onClose} foot={<>{how === 'escolher' && <Text as="span" kind="muted">{plural(ids.length, 'escolhida', 'escolhidas')}</Text>}<Button variant={what === 'apagar' ? 'danger' : 'primary'} disabled={go.isPending || (how === 'escolher' && !ids.length)} onClick={() => void run()}>{t('Arrumar')}</Button></>}><Stack gap={16}>
     <Chips label={t('Quais')} value={how} onChange={(v) => { setHow(v); if (v === 'antigas' && (what === 'apagar' || what === 'publico')) setWhat('amigos'); }} options={[['escolher', t('As que eu escolher')], ['antigas', t('Todas as antigas')]]} />
     {how === 'antigas' && <Select label={t('Publicações')} value={age} onChange={setAge} options={AGES.map(([k, n]) => [k, t(n)] as const)} hint={t('Só fecha o que está mais aberto. As das comunidades ficam como estão, a não ser que as arquives.')} />}
     <Stack gap={8}><Text kind="strong">{t('O que fazer')}</Text><Chips label={t('O que fazer')} value={what} onChange={setWhat} options={acts} /></Stack>

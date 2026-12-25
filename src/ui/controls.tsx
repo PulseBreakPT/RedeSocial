@@ -48,14 +48,14 @@ const s = stylex.create({
   barAt: (scale: string) => ({ transform: scale }),
   barSweep: { right: 'auto', width: '34%', animationName: sweep, animationDuration: '1s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
   icon: {
-    position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 10, color: c.second,
+    position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 12, color: c.second,
     backgroundColor: { default: 'transparent', ':hover': c.hover },
     transitionProperty: 'background-color, color, scale', transitionDuration: { default: '150ms, 150ms, 320ms', ':active': '150ms, 150ms, 90ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.spring}`, scale: { default: null, ':active:not(:disabled)': 0.88 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
   count: {
     position: 'absolute', top: 3, right: 1, minWidth: 19, height: 19, paddingInline: 4, borderWidth: 2, borderStyle: 'solid', borderColor: c.deck,
-    borderRadius: 20, backgroundColor: c.solid, color: c.onSolid, fontSize: 11, fontWeight: 750, lineHeight: '15px', display: 'grid', placeItems: 'center',
+    borderRadius: 99, backgroundColor: c.solid, color: c.onSolid, fontSize: 11, fontWeight: 750, lineHeight: '15px', display: 'grid', placeItems: 'center',
   },
   avatarBox: { position: 'relative', flexShrink: 0, display: 'block', width: 'fit-content' },
   avatar: {
@@ -71,10 +71,10 @@ const s = stylex.create({
   },
   // Sem caixa: as secções assentam na folha e só um fio as separa.
   card: { borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule, borderImageSource: `linear-gradient(90deg, transparent 24px, ${c.rule} 24px calc(100% - 24px), transparent calc(100% - 24px))`, borderImageSlice: 1 },
-  field: { display: 'grid', gap: 6, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
+  field: { display: 'grid', gap: 8, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
   hint: { fontSize: 13, fontWeight: 400, color: c.muted },
   input: {
-    width: '100%', minHeight: 44, paddingBlock: 10, paddingInline: 12, borderWidth: 1, borderStyle: 'solid', borderRadius: 10,
+    width: '100%', minHeight: 44, paddingBlock: 10, paddingInline: 12, borderWidth: 1, borderStyle: 'solid', borderRadius: 12,
     borderColor: { default: c.field, ':hover': c.ink, ':focus-visible': c.link }, backgroundColor: c.paper, color: c.ink,
     fontSize: 16, fontWeight: 400, lineHeight: 1.45, outline: 'none', boxShadow: { default: `0 0 0 0 ${c.soft}`, ':focus-visible': `0 0 0 4px ${c.soft}` }, transitionProperty: 'border-color, box-shadow', transitionDuration: '200ms', transitionTimingFunction: ease.out,
     '::placeholder': { color: c.faint, opacity: 1 },
@@ -91,8 +91,8 @@ const s = stylex.create({
   heading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 16px', minHeight: 32 },
   h2: { fontSize: 20, fontWeight: 750, lineHeight: 1.25, letterSpacing: '-.03em', color: c.ink },
   h2Small: { fontSize: 15, letterSpacing: '-.015em' },
-  empty: { display: 'grid', justifyItems: 'center', gap: 6, paddingBlock: 48, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
-  emptyIcon: { display: 'grid', placeItems: 'center', width: 64, height: 64, marginBottom: 10, borderRadius: 20, color: c.ink, backgroundColor: c.paper, boxShadow: `0 0 0 1px ${c.edge}, 0 1px 2px #1f1b1c0a, 0 14px 28px -24px #1f1b1c40` },
+  empty: { display: 'grid', justifyItems: 'center', gap: 8, paddingBlock: 48, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
+  emptyIcon: { display: 'grid', placeItems: 'center', width: 64, height: 64, marginBottom: 10, borderRadius: 16, color: c.ink, backgroundColor: c.paper, boxShadow: `0 0 0 1px ${c.edge}, 0 1px 2px #1f1b1c0a, 0 14px 28px -24px #1f1b1c40` },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },
   emptyAction: { marginTop: 12 },
   figure: { fontFamily: font.figures, fontWeight: 600, fontVariantNumeric: 'tabular-nums' },

@@ -1,6 +1,6 @@
 /* Linhas e cartões das páginas principais. As cores vêm do tema, por `INK` (rows.tsx). */
-.r-gente { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 292px), 1fr)); gap: 2px 8px; padding: 6px 12px 18px; }
-.r-pessoa { position: relative; display: flex; align-items: center; gap: 14px; min-height: 78px; padding: 10px 6px 10px 12px; border-radius: 18px; transition: background-color .15s; }
+.r-gente { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 292px), 1fr)); gap: 2px 8px; padding: 6px 12px 16px; }
+.r-pessoa { position: relative; display: flex; align-items: center; gap: 12px; min-height: 78px; padding: 10px 6px 10px 12px; border-radius: 16px; transition: background-color .15s; }
 .r-pessoa > a:first-child { flex: none; border-radius: 50%; }
 .r-meio { flex: 1; line-height: 1.35; }
 .r-nome { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
@@ -9,46 +9,46 @@
 .r-nome:focus-visible { outline: none; }
 .r-sub { display: block; overflow: hidden; color: var(--muted); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 /* A nota de quem está cá vem como um balão de fala. */
-.r-nota { display: block; width: fit-content; max-width: 100%; margin-top: 4px; padding: 5px 11px 6px; overflow: hidden; border-radius: 4px 14px 14px; background: var(--hover); color: var(--second); font-size: 14px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
-.r-atos { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; flex: none; }
+.r-nota { display: block; width: fit-content; max-width: 100%; margin-top: 4px; padding: 5px 11px 6px; overflow: hidden; border-radius: 6px 16px 16px; background: var(--hover); color: var(--second); font-size: 14px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.r-atos { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; flex: none; }
 .r-falar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--soft); color: var(--link); transition: background-color .15s, color .15s; }
 .r-falar:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 
 /* Comunidade: a capa diz quem é, o corpo diz o que lá se passa. */
 .r-clubes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; padding: 0 24px 24px; }
-.r-clube { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--edge); border-radius: 20px; background: var(--paper); }
-.r-capa { position: relative; display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 16px; background-image: linear-gradient(#2f292b73, #1f1b1ca6); color: #fff; }
+.r-clube { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); }
+.r-capa { position: relative; display: flex; align-items: center; gap: 12px; min-height: 92px; padding: 16px; background-image: linear-gradient(#2f292b73, #1f1b1ca6); color: #fff; }
 .r-capa:focus-visible, .r-dito:focus-visible { outline: 2px solid var(--link); outline-offset: -4px; }
 .r-capa-foto { position: absolute; z-index: -1; inset: 0; }
 .r-capa-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #131112d9, #13111273); }
-.r-cara { flex: none; padding: 3px; border-radius: 18px; background: #ffffff2e; }
+.r-cara { flex: none; padding: 3px; border-radius: 16px; background: #ffffff2e; }
 .r-titulo { display: block; font: 700 19px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; text-wrap: balance; }
 .r-conta { display: block; margin-top: 3px; color: #ffffffc9; font-size: 13px; }
-.r-novas { flex: none; align-self: flex-start; margin-left: auto; padding: 3px 9px; border-radius: 20px; background: #fff; color: #1f1b1c; font-size: 12px; font-weight: 750; white-space: nowrap; }
-.r-corpo { flex: 1; display: grid; align-content: space-between; gap: 12px; padding: 14px 16px 16px; }
-.r-dito { display: flex; gap: 11px; margin: -6px -8px; padding: 6px 8px; border-radius: 12px; font-size: 15px; line-height: 1.4; }
+.r-novas { flex: none; align-self: flex-start; margin-left: auto; padding: 3px 9px; border-radius: 99px; background: #fff; color: #1f1b1c; font-size: 12px; font-weight: 750; white-space: nowrap; }
+.r-corpo { flex: 1; display: grid; align-content: space-between; gap: 12px; padding: 16px; }
+.r-dito { display: flex; gap: 12px; margin: -6px -8px; padding: 6px 8px; border-radius: 12px; font-size: 15px; line-height: 1.4; }
 .r-dito small { display: block; color: var(--muted); font-size: 13px; } .r-dito small b { color: var(--ink); font-weight: 700; }
 .r-duas { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--second); font-size: 15px; line-height: 1.45; }
 
 /* As próximas festas: a data em grande, como nos eventos. */
-.r-festas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 24px 24px; }
-.r-festa { display: grid; justify-items: start; align-content: space-between; gap: 14px; padding: 16px; border-radius: 20px; background: var(--inset); }
-.r-dia { display: flex; align-items: baseline; gap: 7px; color: var(--muted); font-size: 14px; font-weight: 600; } .r-dia b { color: var(--ink); font: 600 44px/.9 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+.r-festas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0 24px 24px; }
+.r-festa { display: grid; justify-items: start; align-content: space-between; gap: 16px; padding: 16px; border-radius: 16px; background: var(--inset); }
+.r-dia { display: flex; align-items: baseline; gap: 8px; color: var(--muted); font-size: 14px; font-weight: 600; } .r-dia b { color: var(--ink); font: 600 44px/.9 'Barlow Condensed', 'Arial Narrow', sans-serif; }
 .r-festa strong { display: block; font-size: 16px; line-height: 1.3; }
 
 /* Notificações: uma linha cada, com o gesto ao lado quando cabe. */
 .r-avisos { padding: 0 12px 14px; }
 .r-aviso { position: relative; display: flex; flex-wrap: wrap; align-items: center; padding-right: 48px; border-radius: 16px; transition: background-color .15s; }
-.r-aviso > a { flex: 1 1 280px; display: flex; align-items: flex-start; gap: 16px; padding: 11px 12px; border-radius: 16px; font-size: 15px; line-height: 1.42; color: var(--second); }
+.r-aviso > a { flex: 1 1 280px; display: flex; align-items: flex-start; gap: 12px; padding: 11px 12px; border-radius: 16px; font-size: 15px; line-height: 1.42; color: var(--second); }
 .r-aviso > a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; } .r-aviso strong { color: var(--ink); }
 .r-rosto { position: relative; flex: none; }
 .r-selo { position: absolute; right: -7px; bottom: -5px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--act); color: var(--on-act); box-shadow: 0 0 0 2.5px var(--wash); }
 .r-selo[data-tom='gosto'] { background: #d42a55; color: #fff; } .r-selo[data-tom='gente'] { background: #2a5bea; color: #fff; } .r-selo[data-tom='data'] { background: #127a44; color: #fff; }
-.r-so { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--hover); color: var(--second); }
+.r-so { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--hover); color: var(--second); }
 .r-quando { display: block; color: var(--muted); font-size: 13px; }
 .r-novo .r-quando { color: var(--link); font-weight: 650; } .r-novo .r-quando::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--link); }
-.r-citado { display: block; width: fit-content; margin: 4px 0; padding: 7px 12px; border-radius: 4px 16px 16px; background: var(--hover); color: var(--ink); font-size: 14px; }
-.r-gestos { display: flex; flex-wrap: wrap; gap: 8px; margin-right: -44px; padding: 0 0 12px 78px; }
+.r-citado { display: block; width: fit-content; margin: 4px 0; padding: 7px 12px; border-radius: 6px 16px 16px; background: var(--hover); color: var(--ink); font-size: 14px; }
+.r-gestos { display: flex; flex-wrap: wrap; gap: 8px; margin-right: -44px; padding: 0 0 12px 72px; }
 .r-mais { position: absolute; top: 14px; right: 2px; }
 @media (min-width: 641px) { .r-gestos { margin-right: 0; padding: 8px 6px 8px 12px; } }
 
