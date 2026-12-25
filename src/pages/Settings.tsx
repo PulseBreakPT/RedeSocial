@@ -13,6 +13,7 @@ import { VANISH } from '../features/chat-lib';
 import { REASON } from '../features/Report';
 import { Page } from '../layout/Page';
 import { LanguageSelect } from '../features/Languages';
+import { LAW } from '../legal/links';
 import { t } from '../lib/i18n';
 import { passkeyAdd } from '../lib/passkey';
 import { setPrefs, usePrefs } from '../lib/prefs';
@@ -122,6 +123,6 @@ export default function Settings() {
     : <div {...stylex.props(look.all)}>
       <div data-mar {...stylex.props(deckTheme, look.me)}><Avatar who={me} size={72} /><div {...stylex.props(look.grow)}><strong {...stylex.props(look.myName)}>{me.name}</strong><Text kind="muted">@{me.handle}{me.city && ` · ${me.city}`}</Text></div><Line gap={8} wrap><Button onClick={() => show((close) => <EditProfile me={me} onClose={close} />)}>{t('Editar perfil')}</Button><GoButton to={`/perfil/${me.handle}`}>{t('Ver perfil')}</GoButton></Line></div>
       {GROUPS.map(([name, keys], i) => <section key={name} {...stylex.props(look.group, i === 0 && look.tall)}><Heading>{t(name)}</Heading><ul {...stylex.props(look.panel)}>{keys.map((k) => { const [, label, As] = LIST.find(([x]) => x === k)!; return <li key={k}><Go to={`/definicoes/${k}`} style={look.entry}><span {...stylex.props(look.tile)}><Icon as={As} size={20} /></span><span {...stylex.props(look.grow)}><Text as="strong" kind="strong">{label}</Text><Text as="span" kind="muted">{t(NOTES[k]!)}</Text></span><Icon as={ChevronRight} size={18} style={look.go} /></Go></li>; })}</ul></section>)}
-      <nav aria-label={t('Informação legal')} {...stylex.props(look.legal)}>{([['/privacidade', t('Privacidade')], ['/termos', t('Termos')], ['/regras', t('Regras da comunidade')], ['/cookies', t('Cookies')], ['/contactos', t('Contactos')], ['/aviso-legal', t('Aviso legal')]] as const).map(([to, name]) => <Go key={to} to={to} style={look.law}>{name}</Go>)}</nav>
+      <nav aria-label={t('Informação legal')} {...stylex.props(look.legal)}>{LAW().map(([to, name]) => <Go key={to} to={to} style={look.law}>{name}</Go>)}</nav>
     </div>}</Page>;
 }

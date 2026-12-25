@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import type { Group, Person } from '../../core/types';
 import { rpc } from '../api/backend';
 import { useDo, useGet, useGetIf, useMe } from '../api/queries';
+import { LAW } from '../legal/links';
 import { t } from '../lib/i18n';
 import { dateName, inDays } from './birthdays';
 import { usePrefs, type CardName } from '../lib/prefs';
@@ -126,6 +127,6 @@ const DRAW: Record<CardName, () => ReactNode> = { pedidos: Requests, aniversario
 /** Coluna da direita. Cada pessoa escolhe os cartões e a ordem. */
 export function Aside({ without }: { /** Cartão que a página já mostra. */ without?: CardName | undefined }) {
   const { cards } = usePrefs();
-  return <aside aria-label={t('Contactos e sugestões')} {...stylex.props(s.aside)}>{cards.filter((k) => k !== without).map((k) => { const Draw = DRAW[k]; return Draw && <Draw key={k} />; })}<div {...stylex.props(s.foot)}><Button small variant="text" icon={Pencil} onClick={() => void import('./Customise').then(({ Customise }) => show((close) => <Customise onClose={close} />))}>{t('Personalizar')}</Button></div><nav aria-label={t('Informação legal')} {...stylex.props(s.legal)}>{([['/privacidade', t('Privacidade')], ['/termos', t('Termos')], ['/regras', t('Regras')], ['/cookies', t('Cookies')], ['/contactos', t('Contactos')], ['/aviso-legal', t('Aviso legal')]] as const).map(([to, name]) => <Go key={to} to={to} style={s.law}>{name}</Go>)}</nav></aside>;
+  return <aside aria-label={t('Contactos e sugestões')} {...stylex.props(s.aside)}>{cards.filter((k) => k !== without).map((k) => { const Draw = DRAW[k]; return Draw && <Draw key={k} />; })}<div {...stylex.props(s.foot)}><Button small variant="text" icon={Pencil} onClick={() => void import('./Customise').then(({ Customise }) => show((close) => <Customise onClose={close} />))}>{t('Personalizar')}</Button></div><nav aria-label={t('Informação legal')} {...stylex.props(s.legal)}>{LAW().map(([to, name]) => <Go key={to} to={to} style={s.law}>{name}</Go>)}</nav></aside>;
 }
 export const usePerson = (id: string | undefined) => useGetIf(id, 'getProfile', { who: id ?? '' });

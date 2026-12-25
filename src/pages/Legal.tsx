@@ -15,7 +15,7 @@ const s = stylex.create({
   short: { display: 'grid', gap: 10, padding: { default: 24, [bp.phone]: 18 }, borderRadius: 18, backgroundColor: c.inset }, shortTitle: { fontFamily: font.big, fontSize: 18, fontWeight: 750, letterSpacing: '-.03em' },
   list: { display: 'grid', gap: 8, paddingLeft: 18, listStyle: 'disc' }, note: { fontSize: 14, lineHeight: 1.5, color: c.muted },
   part: { display: 'grid', gap: 14 }, h2: { fontSize: { default: 24, [bp.phone]: 22 }, fontWeight: 750, lineHeight: 1.2, letterSpacing: '-.035em' },
-  rows: { borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge }, row: { display: 'grid', gridTemplateColumns: { default: '190px minmax(0, 1fr)', [bp.phone]: 'minmax(0, 1fr)' }, gap: { default: 20, [bp.phone]: 2 }, paddingBlock: 14, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.edge }, term: { fontWeight: 700, lineHeight: 1.5 }, detail: { color: c.second, overflowWrap: 'anywhere' },
+  rows: { borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge }, row: { display: 'grid', gridTemplateColumns: { default: '236px minmax(0, 1fr)', [bp.phone]: 'minmax(0, 1fr)' }, gap: { default: 20, [bp.phone]: 4 }, paddingBlock: 14, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.edge }, term: { fontWeight: 700, lineHeight: 1.5 }, detail: { color: c.second, overflowWrap: 'anywhere' },
   a: { color: c.link, fontWeight: 600, textDecorationLine: 'underline', textUnderlineOffset: 3 }, missing: { paddingInline: 6, borderRadius: 6, backgroundColor: c.soft, color: c.link, fontWeight: 650 },
 });
 const TOKEN = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)]+)\)|⟦(.+?)⟧/g;
