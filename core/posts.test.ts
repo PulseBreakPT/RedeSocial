@@ -87,3 +87,16 @@ describe('editar e anular', () => {
     const old = await w.post('ana', 'Antiga'); w.pass(H); await expect(w.as('ana', 'setPost', { id: old, do: 'recolher' })).rejects.toThrow(/tempo/);
   });
 });
+
+describe('publicação idempotente e prévias protegidas',()=>{
+ it('chave por conta e corpo: simultaneidade, pedidos diferentes e repetição depois de apagar',async()=>{
+  const w=world(),key='publicacao-teste-12345',p={key,text:'A mesma publicação',audience:'publico' as const,media:[]};
+  const [a,b]=await Promise.all([w.as('ana','publish',p),w.as('ana','publish',p)]);expect(a.id).toBe(b.id);expect(w.db.posts.by('author','ana')).toHaveLength(1);
+  await expect(w.as('ana','publish',{...p,text:'Outra'})).rejects.toThrow(/chave/i);expect((await w.as('rui','publish',p)).id).not.toBe(a.id);
+  await w.as('ana','deletePost',{id:a.id});await expect(w.as('ana','publish',p)).rejects.toThrow(/apagada/);expect(w.db.posts.by('author','ana')).toHaveLength(0);
+ });
+ it('apenas fornece BlurHash de fotografia pública normal e elimina-o se a audiência mudar',async()=>{
+  const w=world(),id='foto-ana',hash='LBN17T~qfQ~q~qoffQoffQfQfQfQ';w.db.media.put({id,owner:'ana',kind:'foto',mime:'image/jpeg',name:'foto',size:10,at:T0});const {id:p}=await w.as('ana','publish',{text:'Foto',audience:'publico',media:[{id,kind:'foto'}],preview:[{id,hash}]});expect((await w.as('rui','getPost',{id:p})).media[0]?.preview).toBe(hash);await w.as('ana','editPost',{id:p,audience:'amigos'});expect(w.db.posts.get(p)?.preview).toBeUndefined();await w.befriend('rui','ana');expect((await w.as('rui','getPost',{id:p})).media[0]?.preview).toBeUndefined();
+  const {id:s}=await w.as('ana','publish',{text:'Sensível',audience:'publico',media:[{id,kind:'foto'}],sensitive:true,preview:[{id,hash}]});expect((await w.as('rui','getPost',{id:s})).media[0]?.preview).toBeUndefined();
+ });
+});

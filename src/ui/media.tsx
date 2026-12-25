@@ -31,10 +31,14 @@ const s = stylex.create({
 
 const wanted = store<ReadonlySet<string>>(new Set()), want = (id: string) => wanted.set((l) => new Set(l).add(id));
 /** Com a poupança de dados, a fotografia espera por um toque (`tap`) ou fica só com o fundo. `lazy={false}` é o que se abriu de propósito. */
-export function Photo({ id, alt = '', filter, whole, style, lazy = true, tap }: { id: string; alt?: string; filter?: string; whole?: boolean; style?: StyleXStyles; lazy?: boolean; tap?: boolean }) {
+export function Photo({ id, alt = '', filter, whole, style, lazy = true, tap, preview }: { id: string; alt?: string; filter?: string; whole?: boolean; style?: StyleXStyles; lazy?: boolean; tap?: boolean; preview?:string }) {
   const wait = saving(usePrefs()) && lazy && !/^(blob|data):/.test(id), here = wanted.use().has(id), src = useMediaUrl(wait && !here ? undefined : id);
+  const [blur,setBlur]=useState<{hash:string;url:string}>(),[loaded,setLoaded]=useState('');
+  useEffect(()=>{if(!preview||wait)return;let live=true;void import('../lib/photo-preview').then(m=>{const url=m.previewUrl(preview);if(live&&url)setBlur({hash:preview,url});},()=>{});return()=>{live=false;};},[preview,wait]);
+  const placeholder=preview&&blur?.hash===preview&&loaded!==src&&!wait?blur.url:undefined;
   if (tap && wait && !here) return <span role="img" aria-label={alt} onClick={(e) => { e.preventDefault(); e.stopPropagation(); want(id); }} {...stylex.props(s.img, s.wait, style)}><Icon as={ImageDown} size={24} />{alt || t('Toca para ver')}</span>;
-  return src ? <img src={src} alt={alt} loading={lazy ? 'lazy' : undefined} draggable={false} data-foto={id} {...stylex.props(s.img, whole && s.whole, !!filter && s.filter(filterCss(filter)), style)} /> : <span role="img" aria-label={alt} {...stylex.props(s.img, style)} />;
+  const props=stylex.props(s.img,whole&&s.whole,!!filter&&s.filter(filterCss(filter)),style),look=placeholder?{...props.style,backgroundImage:`url(${placeholder})`,backgroundSize:whole?'contain':'cover',backgroundPosition:'center',backgroundRepeat:'no-repeat'}:props.style;
+  return src ? <img src={src} alt={alt} loading={lazy ? 'lazy' : undefined} draggable={false} data-foto={id} onLoad={()=>setLoaded(src)} {...props} style={look} /> : <span role="img" aria-label={alt} {...props} style={look} />;
 }
 
 /** O som de outro vídeo, por cima deste. */
@@ -87,8 +91,8 @@ export function Gallery({ media, of, auto, sound, onSmall }: { media: Shown[]; o
   const setOpen = (i: number) => openPhotos(looks, i, of), looks = media.filter((m) => m.kind === 'foto' || m.kind === 'video'), rest = media.filter((m) => m.kind === 'audio' || m.kind === 'ficheiro'), shown = looks.slice(0, 4), one = looks[0];
   return (
     <>
-      {looks.length === 1 && one && (one.kind === 'video' ? <div {...stylex.props(s.grid)}><Video m={one} auto={!!auto} sound={sound} onSmall={onSmall} /></div> : <button type="button" aria-label={one.alt ? t('Ampliar: {alt}', { alt: one.alt }) : t('Ampliar fotografia')} onClick={() => setOpen(0)} {...stylex.props(s.grid, s.cell, s.ratio(one.w && one.h ? `${Math.min(2.2, Math.max(0.8, one.w / one.h))}` : '4/3'))} style={{ width: '100%' }}><Photo id={one.id} alt={one.alt} filter={one.filter} tap /></button>)}
-      {looks.length > 1 && <div {...stylex.props(s.grid, s.two, s.ratio(looks.length === 2 ? '2/1' : '4/3'))}>{shown.map((m, i) => <button key={m.id} type="button" aria-label={t('Abrir {n} de {total}', { n: i + 1, total: looks.length })} onClick={() => setOpen(i)} {...stylex.props(s.cell, looks.length === 3 && i === 0 && s.tall)}>{m.kind === 'video' ? <Still m={m} /> : <Photo id={m.id} alt={m.alt} filter={m.filter} tap />}{i === 3 && looks.length > 4 && <span {...stylex.props(s.more)}>+{looks.length - 4}</span>}</button>)}</div>}
+      {looks.length === 1 && one && (one.kind === 'video' ? <div {...stylex.props(s.grid)}><Video m={one} auto={!!auto} sound={sound} onSmall={onSmall} /></div> : <button type="button" aria-label={one.alt ? t('Ampliar: {alt}', { alt: one.alt }) : t('Ampliar fotografia')} onClick={() => setOpen(0)} {...stylex.props(s.grid, s.cell, s.ratio(one.w && one.h ? `${Math.min(2.2, Math.max(0.8, one.w / one.h))}` : '4/3'))} style={{ width: '100%' }}><Photo id={one.id} alt={one.alt} filter={one.filter} preview={one.preview} tap /></button>)}
+      {looks.length > 1 && <div {...stylex.props(s.grid, s.two, s.ratio(looks.length === 2 ? '2/1' : '4/3'))}>{shown.map((m, i) => <button key={m.id} type="button" aria-label={t('Abrir {n} de {total}', { n: i + 1, total: looks.length })} onClick={() => setOpen(i)} {...stylex.props(s.cell, looks.length === 3 && i === 0 && s.tall)}>{m.kind === 'video' ? <Still m={m} /> : <Photo id={m.id} alt={m.alt} filter={m.filter} preview={m.preview} tap />}{i === 3 && looks.length > 4 && <span {...stylex.props(s.more)}>+{looks.length - 4}</span>}</button>)}</div>}
       {rest.length > 0 && <Rest>{rest.map((m) => (m.kind === 'audio' ? <Audio key={m.id} m={m} /> : <FileRow key={m.id} m={m} />))}</Rest>}
       
     </>

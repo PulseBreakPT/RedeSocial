@@ -20,10 +20,10 @@ function ripple(e: PointerEvent) {
   box.setAttribute('aria-hidden', 'true'); Object.assign(box.style, { position: 'fixed', left: `${r.left - h.left}px`, top: `${r.top - h.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: getComputedStyle(el).borderRadius, overflow: 'hidden', pointerEvents: 'none', zIndex: '60', color: getComputedStyle(el).color });
   Object.assign(dot.style, { position: 'absolute', left: `${e.clientX - r.left - far}px`, top: `${e.clientY - r.top - far}px`, width: `${far * 2}px`, height: `${far * 2}px`, borderRadius: '50%', backgroundColor: 'currentColor' });
   box.append(dot); host.append(box);
-  const a = dot.animate([{ transform: 'scale(.1)', opacity: 0.2 }, { transform: 'scale(1)', opacity: 0 }], { duration: 480, easing: OUT }); a.onfinish = a.oncancel = () => box.remove();
+  const a = dot.animate([{ transform: 'scale(.1)', opacity: 0.2 }, { transform: 'scale(1)', opacity: 0 }], { duration: 240, easing: OUT }); a.onfinish = a.oncancel = () => box.remove();
 }
-const pop = (el: Element, big = 1.18) => { if (!still()) el.animate([{ scale: '.86' }, { scale: String(big), offset: 0.45 }, { scale: '.97', offset: 0.75 }, { scale: '1' }], { duration: 360, easing: 'ease-out' }); };
-const shake = (el: Element) => { if (!still()) el.animate([0, -7, 6, -4, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 340, easing: 'ease-out' }); };
+const pop = (el: Element, big = 1.18) => { if (!still()) el.animate([{ scale: '.86' }, { scale: String(big), offset: 0.45 }, { scale: '.97', offset: 0.75 }, { scale: '1' }], { duration: 260, easing: 'ease-out' }); };
+const shake = (el: Element) => { if (!still()) el.animate([0, -7, 6, -4, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 240, easing: 'ease-out' }); };
 const wrong = new WeakSet<Element>();
 /** Um campo recusado treme e fica marcado; quando passa a estar certo, o contorno muda de erro para certo. */
 function invalid(e: Event) { const el = e.target as HTMLInputElement; if (!el.matches('input, textarea, select')) return; shake(el.closest('label') ?? el); el.style.boxShadow = `0 0 0 2px ${c.danger}`; if (!wrong.has(el)) feel('erro'); wrong.add(el); }
@@ -65,7 +65,7 @@ const enter = (list: Element[], step = 28) => list.slice(0, 12).forEach((k, i) =
 function flow(list: Element) {
   const was = spots.get(list), now = place(list); spots.set(list, now); if (!was || !visible(list)) return;
   const fresh: Element[] = []; let kept = 0;
-  for (const [k, p] of now) { const o = was.get(k); if (!o) { fresh.push(k); continue; } kept++; const dx = o.x - p.x, dy = o.y - p.y; if (Math.abs(dx) + Math.abs(dy) > 2) k.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 380, easing: OUT }); }
+  for (const [k, p] of now) { const o = was.get(k); if (!o) { fresh.push(k); continue; } kept++; const dx = o.x - p.x, dy = o.y - p.y; if (Math.abs(dx) + Math.abs(dy) > 2) k.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 280, easing: OUT }); }
   enter(fresh, kept ? 0 : 28);
   // Uma linha que chega sozinha a uma lista que já lá estava é novidade: realça-se um instante.
   if (fresh.length === 1 && kept && kept === was.size) fresh[0]!.animate([{ backgroundColor: c.soft }, { backgroundColor: c.soft, offset: 0.4 }, { backgroundColor: 'transparent' }], { duration: 1600 });
@@ -74,7 +74,7 @@ function flow(list: Element) {
 function stretch(card: HTMLElement) {
   const from = tall.get(card), to = card.offsetHeight; tall.set(card, to); if (from === undefined || Math.abs(from - to) < 8 || Math.abs(from - to) > 1400 || moving.has(card) || !visible(card)) return;
   moving.add(card); const over = card.style.overflow; card.style.overflow = 'clip';
-  const a = card.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 360, easing: to > from ? SPRING : OUT }); a.onfinish = a.oncancel = () => { moving.delete(card); card.style.overflow = over; tall.set(card, card.offsetHeight); };
+  const a = card.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 260, easing: to > from ? SPRING : OUT }); a.onfinish = a.oncancel = () => { moving.delete(card); card.style.overflow = over; tall.set(card, card.offsetHeight); };
 }
 
 /** Os números sobem até ao valor. Se o valor mudar a meio, fica o novo. */

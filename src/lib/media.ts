@@ -24,13 +24,13 @@ async function shrink(file: File, wanted = 2048): Promise<{ blob: Blob; w: numbe
   if (file.type === 'image/gif' || (k === 1 && file.size < 400_000 && file.type !== 'image/jpeg')) { bmp.close(); return { blob: file, w, h }; }
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d')!.drawImage(bmp, 0, 0, w, h); bmp.close(); return { blob: await new Promise<Blob>((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('blob'))), 'image/jpeg', light ? 0.72 : 0.86)), w, h };
 }
-export async function send(file: File, o: { asFile?: boolean; onProgress?: (p: number) => void; max?: number } = {}): Promise<MediaRow> {
-  const up = { name: file.name, ...o }; if (o.asFile) return backend().upload(file, up);
-  if (file.type.startsWith('image/')) { const ai = madeByAi(new Uint8Array(await file.slice(0, 4_000_000).arrayBuffer())), { blob, w, h } = await shrink(file, o.max); return backend().upload(blob, { ...up, w, h, ai }); }
+export async function send(file: File, o: { asFile?: boolean; onProgress?: (p: number) => void; max?: number; preview?: boolean } = {}): Promise<MediaRow & {preview?: string}> {
+  const {preview,...opts}=o, up = { name: file.name, ...opts }; if (o.asFile) return backend().upload(file, up);
+  if (file.type.startsWith('image/')) { const ai = madeByAi(new Uint8Array(await file.slice(0, 4_000_000).arrayBuffer())), { blob, w, h } = await shrink(file, o.max); const result=await backend().upload(blob,{...up,w,h,ai}); const hash=preview&&result.kind==='foto'?await import('./photo-preview').then(m=>m.makePreview(blob),()=>undefined):undefined;return {...result,...(hash&&{preview:hash})}; }
   if (/^(video|audio)\//.test(file.type)) return backend().upload(file, { ...up, ...await probe(file, file.type.startsWith('video/') ? 'video' : 'audio') });
   return backend().upload(file, { ...up, asFile: true });
 }
-export const use = (m: MediaRow): MediaUse => ({ id: m.id, kind: m.kind, name: m.name, size: m.size, ...(m.w && { w: m.w }), ...(m.h && { h: m.h }), ...(m.dur && { dur: m.dur }) });
+export const use = (m: MediaRow & {preview?:string}): MediaUse => ({ id: m.id, kind: m.kind, name: m.name, size: m.size, ...(m.preview&&{preview:m.preview}), ...(m.w && { w: m.w }), ...(m.h && { h: m.h }), ...(m.dur && { dur: m.dur }) });
 export const pick = (accept: string, multiple = false) => new Promise<File[]>((ok) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = multiple; i.onchange = () => ok([...i.files ?? []]); i.oncancel = () => ok([]); i.click(); });
 
 // ---------- gravar ----------

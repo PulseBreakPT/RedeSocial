@@ -1,10 +1,11 @@
+import { reactTo, keepPost } from '../api/post-actions';
 import * as stylex from '@stylexjs/stylex';
 import { Bookmark, Captions, ChevronDown, ChevronUp, Clapperboard, EllipsisVertical, FastForward, MessageCircle, Music, PictureInPicture2, Plus, RotateCcw, SendHorizontal, SlidersHorizontal, Users, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import type { MediaUse, Person, Post } from '../../core/types';
 import { rpc } from '../api/backend';
-import { keepPost, reactTo, useGetIf, useMe, usePages } from '../api/queries';
+import { useGetIf, useMe, usePages } from '../api/queries';
 import { Comments } from '../features/Comments';
 import { Duo } from '../features/Duo';
 import { FollowButton } from '../features/people';
