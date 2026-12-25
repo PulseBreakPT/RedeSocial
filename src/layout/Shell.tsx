@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  ArrowLeft, LifeBuoy, Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, Gauge, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, X, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+  ArrowLeft, LifeBuoy, Bell, Bookmark, CalendarDays, ChevronsUpDown, Clapperboard, Compass, History, House, LogOut, MessageCircle, Moon, Plus, Search, Settings, Gauge, ShieldCheck, Sun, UserRound, UserRoundPlus, UsersRound, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
 import { useAuth, useAuthDo, useGet, useGetIf, useMe, useOnline } from '../api/queries';
@@ -35,6 +35,8 @@ const loadToasts = () => import('./Toasts');
 const loadAsks = () => import('../ui/AskHost');
 const loadPull = () => import('./Pull');
 const loadCalls = () => import('../features/Calls');
+const loadDrawer = () => import('./Drawer');
+const palette = () => void import('./Command').then((m) => m.openCommand(), () => find());
 const loadMini = () => import('../features/Mini');
 const loadRest = () => import('./Wellbeing');
 const loadLocked = () => import('../features/Legacy');
@@ -48,12 +50,11 @@ function useOnDemand<T extends object>(load: () => Promise<T>, wanted: boolean) 
   return wanted ? module : undefined;
 }
 
-const slide = stylex.keyframes({ from: { transform: 'translateX(-100%)' } });
 const wide = { default: 'flex', [bp.compact]: 'none' } as const;
 
 const s = stylex.create({
   skip: { position: 'fixed', left: 16, top: { default: -160, ':focus': 16 }, zIndex: 50, padding: 12, borderRadius: 12, backgroundColor: c.deck3, color: '#ffffff', fontWeight: 600 },
-  side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, width: 252, transitionProperty: 'width', transitionDuration: '300ms', transitionTimingFunction: ease.out, display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
+  side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, width: 252, transitionProperty: 'width', transitionDuration: '280ms', transitionTimingFunction: ease.out, display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
   brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20 },
   word: { fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },
   nav: { position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 16, paddingInline: 12, paddingTop: 6 },
@@ -66,13 +67,13 @@ const s = stylex.create({
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: -2,
   },
   linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: '#ffffff', fontWeight: 600 },
-  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: c.deck2, boxShadow: 'inset 0 0 0 1px #ffffff14', transitionProperty: 'translate, width', transitionDuration: '320ms', transitionTimingFunction: ease.spring },
+  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: c.deck2, boxShadow: 'inset 0 0 0 1px #ffffff14', transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
   linkText: { flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   pill: { minWidth: 20, color: c.link, fontSize: 14, fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
   lit: { color: c.link },
   utility: { position: 'sticky', bottom: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', marginTop: 'auto', marginInline: -12, paddingBlock: 8, paddingInline: 12, backgroundColor: c.deck, '::before': { content: '""', position: 'absolute', insetInline: 0, bottom: '100%', height: 36, pointerEvents: 'none', backgroundImage: `linear-gradient(transparent, ${c.deck})` } },
   utilityItem: { justifySelf: 'center', color: c.muted },
-  main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 }, transitionProperty: 'margin-left', transitionDuration: '300ms', transitionTimingFunction: ease.out },
+  main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 }, transitionProperty: 'margin-left', transitionDuration: '280ms', transitionTimingFunction: ease.out },
   railSide: { width: 72 }, railMain: { marginLeft: { default: 72, [bp.compact]: 0 } }, faded: { opacity: 0, whiteSpace: 'nowrap' }, fade: { transitionProperty: 'opacity', transitionDuration: '180ms' }, railPill: { position: 'absolute', right: 2, top: 0, minWidth: 0, fontSize: 12 }, utilityRail: { gridTemplateColumns: '1fr' }, utilityFour: { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }, away: { opacity: 0, translate: '-6px 0' },
   mainFixed: { height: '100dvh', minHeight: 0, overflow: 'hidden' },
   // Uma conversa aberta no telemóvel fica com o ecrã todo; volta-se atrás pela seta dela.
@@ -82,7 +83,7 @@ const s = stylex.create({
   home: { display: { default: 'none', [bp.compact]: 'flex' }, alignItems: 'center', gap: 12, minHeight: 44, minWidth: 44 },
   backWord: { fontSize: 20, lineHeight: 1.2, whiteSpace: 'nowrap' },
   search: {
-    display: 'flex', alignItems: 'center', gap: 12, width: { default: 'clamp(210px, 24vw, 290px)', [bp.phone]: 44 }, minHeight: 44, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 12, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'width, flex-grow, background-color, border-color', transitionDuration: '300ms', transitionTimingFunction: ease.out, borderRadius: 12,
+    display: 'flex', alignItems: 'center', gap: 12, width: { default: 'clamp(210px, 24vw, 290px)', [bp.phone]: 44 }, minHeight: 44, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 12, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'background-color, border-color', transitionDuration: '150ms', transitionTimingFunction: ease.out, borderRadius: 12,
     borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.field, ':hover': c.ink, [bp.phone]: 'transparent' }, backgroundColor: { default: c.inset, [bp.phone]: 'transparent' }, color: c.muted, fontSize: 14,
   },
   searchOpen: { width: { default: 'clamp(300px, 46vw, 560px)', [bp.phone]: 44 }, flexGrow: { default: 0, [bp.phone]: 1 }, marginLeft: 0, borderColor: c.link, backgroundColor: c.inset, boxShadow: `0 0 0 1px ${c.link}` },
@@ -92,7 +93,7 @@ const s = stylex.create({
   kbd: { display: { default: 'inline', [bp.medium]: 'none' }, paddingBlock: 2, paddingInline: 6, borderRadius: 6, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, fontFamily: font.body, fontSize: 12 },
   tools: { display: 'flex', alignItems: 'center', gap: { default: 4, [bp.phone]: 0 } },
   // No telemóvel a conta vive no menu de baixo, como o resto do que é teu.
-  mePhone: { display: { default: 'flex', [bp.phone]: 'none' } }, homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 25 }, meRow: { width: 'calc(100% - 24px)', minHeight: 60, marginInline: 12, marginBottom: 6, paddingInline: 10, backgroundColor: { default: c.deck2, ':hover': c.deck3 }, textAlign: 'left' }, meWide: { flexGrow: 1, fontSize: 16, fontWeight: 700, lineHeight: 1.3 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, demo: { paddingInline: 24, paddingBottom: 10, color: c.faint, fontSize: 13 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
+  mePhone: { display: { default: 'flex', [bp.phone]: 'none' } }, homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 25 }, meRow: { width: 'calc(100% - 24px)', minHeight: 60, marginInline: 12, marginBottom: 6, paddingInline: 10, backgroundColor: { default: c.deck2, ':hover': c.deck3 }, textAlign: 'left' }, meWide: { flexGrow: 1, fontSize: 16, fontWeight: 700, lineHeight: 1.3 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
   me: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, marginLeft: 6, paddingBlock: 3, paddingInline: '4px 10px', borderRadius: 12, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff' },
   meName: { display: { default: 'inline', [bp.medium]: 'none' }, fontSize: 14, fontWeight: 600 },
   tabs: {
@@ -105,9 +106,6 @@ const s = stylex.create({
   tabIcon: { position: 'relative', display: 'block' },
   tabDot: { position: 'absolute', top: -2, right: -5, width: 9, height: 9, borderRadius: '50%', backgroundColor: c.link, boxShadow: `0 0 0 2px ${c.deck}` },
   fab: { justifySelf: 'center', width: { default: 52, [bp.short]: 44 }, height: { default: 52, [bp.short]: 44 }, borderRadius: 16, backgroundColor: { default: c.solid, ':hover': c.solidHover }, backgroundImage: 'linear-gradient(#ffffff2e, transparent 60%)', boxShadow: 'inset 0 1px 0 #ffffff4d, 0 8px 18px -8px #3a66f0', color: c.onSolid },
-  drawer: { height: '100dvh', maxHeight: 'none', width: 'min(300px, 86vw)', margin: 0, padding: 0, borderWidth: 0, backgroundColor: c.deck, color: c.ink, animationName: slide, animationDuration: '180ms', animationTimingFunction: ease.out, '::backdrop': { backgroundColor: '#1f1b1c99' } },
-  drawerIn: { minHeight: '100%', display: 'flex', flexDirection: 'column' },
-  drawerHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 },
 });
 
 
@@ -135,7 +133,7 @@ function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean)
     <form role="search" inert={away} onSubmit={(e) => { e.preventDefault(); setText(''); (document.activeElement as HTMLElement).blur(); void navigate(q ? `/pesquisa?q=${encodeURIComponent(q)}` : '/pesquisa', { viewTransition: true }); }} style={{ display: 'contents' }}>
       <label {...stylex.props(s.search, open && s.searchOpen, away && s.searchAway)}>
         <Icon as={Search} size={19} />
-        <input id="pesquisa-topo" type="search" enterKeyHint="search" aria-label={t('Pesquisar ou perguntar')} placeholder={t('Pesquisar')} maxLength={80} value={text} onChange={(e) => setText(e.target.value)} onFocus={() => { onOpen(true); prefetch('/pesquisa'); }} onBlur={() => onOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); }} {...stylex.props(s.searchInput)} />
+        <input id="pesquisa-topo" type="search" enterKeyHint="search" aria-label={t('Pesquisar ou perguntar')} placeholder={t('Pesquisar')} maxLength={80} value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => { if (innerWidth <= 640) { e.target.blur(); return palette(); } onOpen(true); prefetch('/pesquisa'); }} onBlur={() => onOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); }} {...stylex.props(s.searchInput)} />
         {!open && <kbd {...stylex.props(s.kbd)}>Ctrl K</kbd>}
       </label>
     </form>
@@ -147,10 +145,10 @@ const INNER: Record<string, string> = { p: 'Publicação', grupos: 'Comunidade',
 const UP: Record<string, string> = { grupos: '/grupos', eventos: '/eventos', perfil: '/amigos', definicoes: '/definicoes' };
 function Back({ at }: { at: string }) {
   const navigate = useNavigate();
-  return <button type="button" aria-label={`${t('Voltar atrás')} · ${t(INNER[at]!)}`} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate(UP[at] ?? '/'))} {...stylex.props(s.home)}><Icon as={ArrowLeft} size={22} /><span {...stylex.props(s.word, s.backWord)}>{t(INNER[at]!)}</span></button>;
+  return <button type="button" aria-label={`${t('Voltar atrás')} · ${t(INNER[at]!)}`} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate(UP[at] ?? '/'))} {...stylex.props(s.home)}><Icon as={ArrowLeft} size={22} /><span data-palavra="" {...stylex.props(s.word, s.backWord)}>{t(INNER[at]!)}</span></button>;
 }
 
-function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: boolean; /** Só no menu fixo: encolher e abrir. */ fold?: boolean }) {
+export function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: boolean; /** Só no menu fixo: encolher e abrir. */ fold?: boolean }) {
   const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), dark = isDark(usePrefs()), joinedGroups = groups?.filter((g) => g.joined).slice(0, 12) ?? [];
   const { box, pill } = useGlide<HTMLElement>('[data-nav][aria-current]');
   return (
@@ -190,28 +188,13 @@ function SideNav({ onSignOut, rail, fold }: { onSignOut: () => void; rail?: bool
   );
 }
 
-function Drawer({ onClose, onSignOut }: { onClose: () => void; onSignOut: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null), { pathname } = useLocation(), first = useRef(pathname);
-  useEffect(() => { ref.current?.showModal(); }, []);
-  useEffect(() => { if (pathname !== first.current) onClose(); }, [pathname, onClose]);
-  return (
-    <dialog ref={ref} aria-label={t('Menu')} onClose={onClose} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} {...stylex.props(deckTheme, s.drawer)}>
-      <div {...stylex.props(s.drawerIn)}>
-        <div {...stylex.props(s.drawerHead)}><span {...stylex.props(s.brand)}><Mark /><span {...stylex.props(s.word)}>{BRAND}</span></span><IconButton label={t('Fechar menu')} icon={X} onClick={onClose} /></div>
-        <Account onSignOut={onSignOut} row />{DEMO && <p {...stylex.props(s.demo)}>{t('Demonstração: as pessoas são fictícias.')}</p>}
-        <SideNav onSignOut={onSignOut} />
-      </div>
-    </dialog>
-  );
-}
-
 function MobileTab({ to, icon, label, dot }: { to: string; icon: LucideIcon; label: string; dot?: boolean }) {
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
   return <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={22} style={on && s.lit} />{dot && <span data-pulso {...stylex.props(s.tabDot)} />}</span>{label}</Go>;
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
-function Account({ onSignOut, row }: { onSignOut: () => void; /** Largo, no menu do telemóvel. */ row?: boolean }) {
+export function Account({ onSignOut, row }: { onSignOut: () => void; /** Largo, no menu do telemóvel. */ row?: boolean }) {
   const me = useMe(), { data } = useAuth(), go = useAuthDo('switchTo', { done: () => location.assign(import.meta.env.BASE_URL) });
   return (
     <Menu label={t('Conta')} items={() => [
@@ -240,13 +223,13 @@ function Workspace() {
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
   const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
   const [, zone = '', deep] = pathname.split('/'), panel = zone === 'administracao', inner = deep && zone in INNER ? zone : '', films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
-  const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, true), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small);
+  const pull = useOnDemand(loadPull, true), toasts = useOnDemand(loadToasts, true), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, true), drawer = useOnDemand(loadDrawer, true), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useOnDemand(loadComposer, !!composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small);
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]'), k = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); find(); }
+      if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); if (!location.pathname.includes('/administracao')) palette(); }
       if (typing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
       if (k === 'n') { e.preventDefault(); openComposer(); } if (k === '/') { e.preventDefault(); find(); } if (k === 'm') void navigate('/mensagens'); if (k === 'h') void navigate('/'); if (k === 'a') void navigate('/notificacoes'); if (k === '?') void import('../features/care-extras').then((m) => m.openShortcuts());
       if (!e.repeat && 'jklcs'.includes(k) || k === 'enter') void import('../lib/keys').then((m) => m.press(k));
@@ -254,7 +237,7 @@ function Workspace() {
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, [navigate]);
-  useEffect(() => { if (saving()) return; const later = setTimeout(() => { void loadComposer().catch(() => {}); void loadDock().catch(() => {}); }, 2500); return () => clearTimeout(later); }, []);
+  useEffect(() => { if (saving()) return; const later = setTimeout(() => { void loadComposer().catch(() => {}); void loadDock().catch(() => {}); void import('./Quick').catch(() => {}); }, 2500); return () => clearTimeout(later); }, []);
   useEffect(() => { void import('../ui/life').then((m) => { if (!alive) { alive = true; m.startLife(); } }).catch(() => {}); }, []);
   const badge = count.messages + count.notices;
   useEffect(() => { void (badge ? navigator.setAppBadge?.(badge) : navigator.clearAppBadge?.())?.catch(() => {}); }, [badge]);
@@ -268,10 +251,10 @@ function Workspace() {
         <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word, s.fade, rail && s.away)}>{BRAND}</span></Go>
         <SideNav onSignOut={signOut} rail={rail} fold />
       </aside>}
-      <div {...stylex.props(!panel && s.main, fixed && s.mainFixed, rail && !panel && s.railMain, talking && s.mainTalk)}>
+      <div data-empurra {...stylex.props(!panel && s.main, fixed && s.mainFixed, rail && !panel && s.railMain, talking && s.mainTalk)}>
         {!panel && <><header data-barra {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
           <div {...stylex.props(s.barIn)}>
-            {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark />{!finding && <span {...stylex.props(s.word, s.homeWord)}>{BRAND}</span>}</Go>}
+            {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.home}><Mark />{!finding && <span data-palavra="" {...stylex.props(s.word, s.homeWord)}>{BRAND}</span>}</Go>}
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
@@ -283,14 +266,14 @@ function Workspace() {
         {strips}</>}
         <main id="conteudo" tabIndex={-1} style={{ display: 'contents' }}><Outlet context={strips} /></main>
       </div>
-      {!panel && <nav aria-label={t('Acessos principais')} {...stylex.props(deckTheme, s.tabs, inThread && s.tabsHidden)}>
+      {!panel && <nav data-abas data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, s.tabs, inThread && s.tabsHidden)}>
         <MobileTab to="/" icon={House} label={t('Início')} />
         <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
-        <IconButton label={t('Criar publicação')} icon={Plus} size={24} style={s.fab} onClick={() => openComposer()} />
+        <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} dot={count.messages > 0} />
         <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} />{count.requests > 0 && <span data-pulso {...stylex.props(s.tabDot)} />}</span>{t('Menu')}</button>
       </nav>}
-      {menu && <Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
+      {menu && drawer && <drawer.Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {dock && <Guard><dock.ChatDock ids={chats} /></Guard>}
       {editor && composer && <Guard onFail={closeComposer}><editor.Composer {...composer} /></Guard>}
       {calls && <Guard><calls.Calls /></Guard>}{tiny && <Guard onFail={() => mini.set(null)}><tiny.Mini /></Guard>}

@@ -13,11 +13,13 @@ import { store } from '../lib/store';
 import { bytes, span } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
 import { Icon, IconButton } from './controls';
+import { toneImage } from '../lib/tone';
 import { useMediaUrl } from './media-url';
 import { show } from './modal';
 import { toast } from './toast';
 
 const s = stylex.create({
+  haze: (backgroundImage: string) => ({ backgroundImage, backgroundSize: '100% 100%' }),
   img: { display: 'block', width: '100%', height: '100%', objectFit: 'cover', backgroundColor: c.inset }, whole: { objectFit: 'contain' }, filter: (f: string) => ({ filter: f }), ratio: (r: string) => ({ aspectRatio: r }), wait: { display: 'grid', placeItems: 'center', alignContent: 'center', gap: 8, minHeight: 90, padding: 8, color: c.muted, fontSize: 13, fontWeight: 600, textAlign: 'center' },
   box: { position: 'relative', overflow: 'hidden', backgroundColor: c.inset }, black: { backgroundColor: '#131112' },
   grid: { display: 'grid', gap: 4, marginTop: 14 }, two: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }, cell: { position: 'relative', overflow: 'hidden', padding: 0, outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -3 }, tall: { gridRow: 'span 2' }, more: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', backgroundColor: '#1f1b1caa', color: '#ffffff', fontSize: 31, fontWeight: 700 },
@@ -31,10 +33,10 @@ const s = stylex.create({
 
 const wanted = store<ReadonlySet<string>>(new Set()), want = (id: string) => wanted.set((l) => new Set(l).add(id));
 /** Com a poupança de dados, a fotografia espera por um toque (`tap`) ou fica só com o fundo. `lazy={false}` é o que se abriu de propósito. */
-export function Photo({ id, alt = '', filter, whole, style, lazy = true, tap }: { id: string; alt?: string; filter?: string; whole?: boolean; style?: StyleXStyles; lazy?: boolean; tap?: boolean }) {
-  const wait = saving(usePrefs()) && lazy && !/^(blob|data):/.test(id), here = wanted.use().has(id), src = useMediaUrl(wait && !here ? undefined : id);
+export function Photo({ id, tom, alt = '', filter, whole, style, lazy = true, tap }: { id: string; /** Doze cores para ver enquanto não chega. */ tom?: string | undefined; alt?: string; filter?: string; whole?: boolean; style?: StyleXStyles; lazy?: boolean; tap?: boolean }) {
+  const wait = saving(usePrefs()) && lazy && !/^(blob|data):/.test(id), here = wanted.use().has(id), src = useMediaUrl(wait && !here ? undefined : id), haze = tom && toneImage(tom), veil = !!haze && s.haze(haze);
   if (tap && wait && !here) return <span role="img" aria-label={alt} onClick={(e) => { e.preventDefault(); e.stopPropagation(); want(id); }} {...stylex.props(s.img, s.wait, style)}><Icon as={ImageDown} size={24} />{alt || t('Toca para ver')}</span>;
-  return src ? <img src={src} alt={alt} loading={lazy ? 'lazy' : undefined} draggable={false} data-foto={id} {...stylex.props(s.img, whole && s.whole, !!filter && s.filter(filterCss(filter)), style)} /> : <span role="img" aria-label={alt} {...stylex.props(s.img, style)} />;
+  return src ? <img src={src} alt={alt} loading={lazy ? 'lazy' : undefined} draggable={false} data-foto={id} {...stylex.props(s.img, whole && s.whole, veil, !!filter && s.filter(filterCss(filter)), style)} /> : <span role="img" aria-label={alt} {...stylex.props(s.img, veil, style)} />;
 }
 
 /** O som de outro vídeo, por cima deste. */
@@ -87,8 +89,8 @@ export function Gallery({ media, of, auto, sound, onSmall }: { media: Shown[]; o
   const setOpen = (i: number) => openPhotos(looks, i, of), looks = media.filter((m) => m.kind === 'foto' || m.kind === 'video'), rest = media.filter((m) => m.kind === 'audio' || m.kind === 'ficheiro'), shown = looks.slice(0, 4), one = looks[0];
   return (
     <>
-      {looks.length === 1 && one && (one.kind === 'video' ? <div {...stylex.props(s.grid)}><Video m={one} auto={!!auto} sound={sound} onSmall={onSmall} /></div> : <button type="button" aria-label={one.alt ? t('Ampliar: {alt}', { alt: one.alt }) : t('Ampliar fotografia')} onClick={() => setOpen(0)} {...stylex.props(s.grid, s.cell, s.ratio(one.w && one.h ? `${Math.min(2.2, Math.max(0.8, one.w / one.h))}` : '4/3'))} style={{ width: '100%' }}><Photo id={one.id} alt={one.alt} filter={one.filter} tap /></button>)}
-      {looks.length > 1 && <div {...stylex.props(s.grid, s.two, s.ratio(looks.length === 2 ? '2/1' : '4/3'))}>{shown.map((m, i) => <button key={m.id} type="button" aria-label={t('Abrir {n} de {total}', { n: i + 1, total: looks.length })} onClick={() => setOpen(i)} {...stylex.props(s.cell, looks.length === 3 && i === 0 && s.tall)}>{m.kind === 'video' ? <Still m={m} /> : <Photo id={m.id} alt={m.alt} filter={m.filter} tap />}{i === 3 && looks.length > 4 && <span {...stylex.props(s.more)}>+{looks.length - 4}</span>}</button>)}</div>}
+      {looks.length === 1 && one && (one.kind === 'video' ? <div {...stylex.props(s.grid)}><Video m={one} auto={!!auto} sound={sound} onSmall={onSmall} /></div> : <button type="button" aria-label={one.alt ? t('Ampliar: {alt}', { alt: one.alt }) : t('Ampliar fotografia')} onClick={() => setOpen(0)} {...stylex.props(s.grid, s.cell, s.ratio(one.w && one.h ? `${Math.min(2.2, Math.max(0.8, one.w / one.h))}` : '4/3'))} style={{ width: '100%' }}><Photo id={one.id} tom={one.tom} alt={one.alt} filter={one.filter} tap /></button>)}
+      {looks.length > 1 && <div {...stylex.props(s.grid, s.two, s.ratio(looks.length === 2 ? '2/1' : '4/3'))}>{shown.map((m, i) => <button key={m.id} type="button" aria-label={t('Abrir {n} de {total}', { n: i + 1, total: looks.length })} onClick={() => setOpen(i)} {...stylex.props(s.cell, looks.length === 3 && i === 0 && s.tall)}>{m.kind === 'video' ? <Still m={m} /> : <Photo id={m.id} tom={m.tom} alt={m.alt} filter={m.filter} tap />}{i === 3 && looks.length > 4 && <span {...stylex.props(s.more)}>+{looks.length - 4}</span>}</button>)}</div>}
       {rest.length > 0 && <Rest>{rest.map((m) => (m.kind === 'audio' ? <Audio key={m.id} m={m} /> : <FileRow key={m.id} m={m} />))}</Rest>}
       
     </>

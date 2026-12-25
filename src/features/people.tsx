@@ -7,6 +7,7 @@ import { rpc } from '../api/backend';
 import { useDo, useGet, useGetIf, useMe } from '../api/queries';
 import { LAW } from '../legal/links';
 import { t } from '../lib/i18n';
+import { useSoon } from '../lib/soon';
 import { dateName, inDays } from './birthdays';
 import { usePrefs, type CardName } from '../lib/prefs';
 import { ago, count, firstName, fullDate, minutes, plural } from '../lib/util';
@@ -46,19 +47,19 @@ export function useOpenChat() {
   return async (who: string | { chat: string }, secret = false) => { try { const id = typeof who === 'string' ? (await rpc('openChat', { who, ...(secret && { secret }) })).id : who.chat; if (docks() && !secret) openChat(id); else void navigate(`/mensagens/${id}`); } catch (e) { toast((e as Error).message); } };
 }
 export function useFriend(who: Person) {
-  const change = useDo('setFriend', { also: ['posts', 'reels', 'notices', 'me'] }), set = (on: boolean) => change.mutate({ who: who.id, on }, { onSuccess: () => { if (on && who.friendship === 'nenhum') toast(t('O pedido já vai a caminho.'), { action: { label: t('Juntar uma frase'), run: () => void say() } }); } });
+  const change = useDo('setFriend', { also: ['posts', 'reels', 'notices', 'me'] }), [state, wish, drop] = useSoon(who.friendship), set = (on: boolean) => { wish(on ? state === 'recebido' ? 'amigo' : 'enviado' : 'nenhum'); change.mutate({ who: who.id, on }, { onError: drop, onSuccess: () => { if (on && who.friendship === 'nenhum') toast(t('O pedido já vai a caminho.'), { action: { label: t('Juntar uma frase'), run: () => void say() } }); } }); };
   const say = async () => { const note = await ask({ title: t('Uma frase para {name}', { name: firstName(who.name) }), text: t('Ajuda a saber quem és e de onde se conhecem.'), field: { label: t('A tua frase'), max: 120, min: 1 }, yes: t('Enviar') }); if (note) change.mutate({ who: who.id, on: true, note }); };
-  return { set, leave: async () => { if (await ask({ title: t('Deixar de ser amigo de {name}?', { name: who.name }), text: t('Não fica a saber. Deixas de ver o que partilha só com amigos.'), yes: t('Deixar de ser amigo') })) set(false); } };
+  return { state, set, leave: async () => { if (await ask({ title: t('Deixar de ser amigo de {name}?', { name: who.name }), text: t('Não fica a saber. Deixas de ver o que partilha só com amigos.'), yes: t('Deixar de ser amigo') })) set(false); } };
 }
 /** Um único botão que muda com o estado da amizade. */
 export function FriendButton({ who, small }: { who: Person; small?: boolean }) {
-  const { set, leave } = useFriend(who);
-  if (who.friendship === 'recebido') return <><Button small={small} variant="primary" onClick={() => set(true)}>{t('Aceitar')}</Button><Button small={small} onClick={() => set(false)}>{t('Recusar')}</Button></>;
-  if (who.friendship === 'enviado') return <Button small={small} icon={Clock} onClick={() => set(false)}>{t('Cancelar pedido')}</Button>;
-  if (who.friendship === 'amigo') return <Button small={small} icon={Check} data-dica={t('Deixar de ser amigo')} onClick={() => void leave()}>{t('Amigos')}</Button>;
-  return who.friendship === 'nenhum' ? <Button small={small} variant="primary" icon={UserRoundPlus} onClick={() => set(true)}>{t('Adicionar')}</Button> : null;
+  const { state, set, leave } = useFriend(who);
+  if (state === 'recebido') return <><Button small={small} variant="primary" onClick={() => set(true)}>{t('Aceitar')}</Button><Button small={small} onClick={() => set(false)}>{t('Recusar')}</Button></>;
+  if (state === 'enviado') return <Button small={small} icon={Clock} onClick={() => set(false)}>{t('Cancelar pedido')}</Button>;
+  if (state === 'amigo') return <Button small={small} icon={Check} data-dica={t('Deixar de ser amigo')} onClick={() => void leave()}>{t('Amigos')}</Button>;
+  return state === 'nenhum' ? <Button small={small} variant="primary" icon={UserRoundPlus} onClick={() => set(true)}>{t('Adicionar')}</Button> : null;
 }
-export const FollowButton = ({ who, small }: { who: Person; small?: boolean }) => { const go = useDo('follow', { also: ['posts', 'reels'] }); return who.friendship === 'eu' ? null : <Button small={small} aria-pressed={who.following} onClick={() => go.mutate({ who: who.id, on: !who.following })}>{who.following ? t('A seguir') : t('Seguir')}</Button>; };
+export const FollowButton = ({ who, small }: { who: Person; small?: boolean }) => { const go = useDo('follow', { also: ['posts', 'reels'] }), [on, wish, drop] = useSoon(who.following); return who.friendship === 'eu' ? null : <Button small={small} aria-pressed={on} onClick={() => { wish(!on); go.mutate({ who: who.id, on: !on }, { onError: drop }); }}>{on ? t('A seguir') : t('Seguir')}</Button>; };
 
 export const introduce = (who: Person) => void import('./people-extras').then((m) => m.openIntroduce(who), () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.')));
 /** Um olá sem palavras. */

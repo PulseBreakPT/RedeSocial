@@ -30,6 +30,10 @@ export async function send(file: File, o: { asFile?: boolean; onProgress?: (p: n
   if (/^(video|audio)\//.test(file.type)) return backend().upload(file, { ...up, ...await probe(file, file.type.startsWith('video/') ? 'video' : 'audio') });
   return backend().upload(file, { ...up, asFile: true });
 }
+/** Doze cores da fotografia, para se ver desfocada antes de chegar. Só vai nas publicações: quem a recebe já podia ver a fotografia. */
+export async function toneOf(file: Blob): Promise<string | undefined> {
+  try { const bmp = await createImageBitmap(file, { resizeWidth: 4, resizeHeight: 3, resizeQuality: 'medium' }), cv = document.createElement('canvas'); cv.width = 4; cv.height = 3; const g = cv.getContext('2d')!; g.drawImage(bmp, 0, 0, 4, 3); bmp.close(); const d = g.getImageData(0, 0, 4, 3).data; let out = ''; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) out += d[i + k]!.toString(16).padStart(2, '0'); return out; } catch { return undefined; }
+}
 export const use = (m: MediaRow): MediaUse => ({ id: m.id, kind: m.kind, name: m.name, size: m.size, ...(m.w && { w: m.w }), ...(m.h && { h: m.h }), ...(m.dur && { dur: m.dur }) });
 export const pick = (accept: string, multiple = false) => new Promise<File[]>((ok) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = multiple; i.onchange = () => ok([...i.files ?? []]); i.oncancel = () => ok([]); i.click(); });
 

@@ -8,7 +8,7 @@ import { rpc, type In } from '../api/backend';
 import { addToFeed, touch, useDo, useGet, useGetIf, useMe } from '../api/queries';
 import { playTrack, TRACKS } from '../lib/audio';
 import { t } from '../lib/i18n';
-import { canRecord, pick, send, use, where, type Caption } from '../lib/media';
+import { canRecord, pick, send, toneOf, use, where, type Caption } from '../lib/media';
 import { moments } from '../lib/moments';
 import { ago, clip, firstName, span, toLocal } from '../lib/util';
 import { closeComposer, openComposer, type ComposerState } from '../layout/composer-state';
@@ -76,7 +76,7 @@ type Bit = { key: string; text: string; media: MediaUse[]; busy: number };
 const bit = (text = '', media: MediaUse[] = []): Bit => ({ key: String(Math.random()), text, media, busy: 0 });
 /** Uma das partes seguintes de um fio. */
 function Part({ b, n, onChange, onDrop }: { b: Bit; n: number; onChange: (f: (b: Bit) => Bit) => void; onDrop: () => void }) {
-  const add = async (files: File[]) => { for (const f of files.slice(0, 10 - b.media.length)) { onChange((x) => ({ ...x, busy: x.busy + 1 })); try { const m = use(await send(f)); onChange((x) => ({ ...x, media: [...x.media, m] })); } catch (e) { toast((e as Error).message); } onChange((x) => ({ ...x, busy: x.busy - 1 })); } };
+  const add = async (files: File[]) => { for (const f of files.slice(0, 10 - b.media.length)) { onChange((x) => ({ ...x, busy: x.busy + 1 })); try { const [up, tom] = await Promise.all([send(f), f.type.startsWith('image/') ? toneOf(f) : undefined]), m = { ...use(up), ...(tom && { tom }) }; onChange((x) => ({ ...x, media: [...x.media, m] })); } catch (e) { toast((e as Error).message); } onChange((x) => ({ ...x, busy: x.busy - 1 })); } };
   return <div {...stylex.props(s.part)}><div {...stylex.props(s.partHead)}><Text as="span" kind="small">{t('Parte {n}', { n })}</Text><Line gap={0}><IconButton label={t('Juntar fotografias à parte {n}', { n })} icon={ImagePlus} disabled={b.busy > 0} onClick={() => void pick('image/*,video/*', true).then(add)} /><IconButton label={t('Tirar a parte {n}', { n })} icon={X} onClick={onDrop} /></Line></div>
     <Write label={t('Texto da parte {n}', { n })} placeholder={t('E depois…')} autoFocus value={b.text} maxLength={MAX} onChange={(text) => onChange((x) => ({ ...x, text }))} style={[s.text, s.partText]} />
     {b.media.length > 0 && <div {...stylex.props(s.strip)}>{b.media.map((m) => <div key={m.id} {...stylex.props(s.item, s.small)}>{m.kind === 'video' ? <Still m={m} /> : <Photo id={m.id} lazy={false} />}<IconButton label={t('Tirar')} icon={X} size={16} style={[s.tool, s.drop]} onClick={() => onChange((x) => ({ ...x, media: x.media.filter((k) => k !== m) }))} /></div>)}</div>}</div>;
@@ -100,7 +100,7 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
     await Promise.all(room.map((f) => { const key = `${f.name}${Math.random()}`; setItems((l) => [...l, { key, part: 0, name: f.name }]); return up1(f, key, asFile, captions); }));
   };
   const up1 = async (f: File, key: string, asFile: boolean, captions: Caption[]): Promise<void> => {
-    try { const up = await send(f, { asFile, onProgress: (part) => setItems((l) => l.map((i) => (i.key === key ? { ...i, part } : i))) }), m = { ...use(up), ...(captions.length && { captions }) }; setItems((l) => l.map((i) => (i.key === key ? { ...i, m, part: 1 } : i))); if (up.ai) { setAi(true); toast(t('Este ficheiro diz que foi feito com IA. Pomos essa indicação na publicação.')); } if (m.kind === 'video' && (m.dur ?? 0) <= 90 && (m.h ?? 0) > (m.w ?? 0)) setShort(true); if (m.kind === 'video' && reel) { setShort(true); setWords(undefined); } } catch (e) { toast((e as Error).message); const again = () => { setItems((l) => l.map((i) => (i.key === key ? { key, part: 0, name: f.name } : i))); void up1(f, key, asFile, captions); }; setItems((l) => l.map((i) => (i.key === key ? { key, part: 0, name: f.name, again } : i))); }
+    try { const [up, tom] = await Promise.all([send(f, { asFile, onProgress: (part) => setItems((l) => l.map((i) => (i.key === key ? { ...i, part } : i))) }), !asFile && f.type.startsWith('image/') ? toneOf(f) : undefined]), m = { ...use(up), ...(tom && { tom }), ...(captions.length && { captions }) }; setItems((l) => l.map((i) => (i.key === key ? { ...i, m, part: 1 } : i))); if (up.ai) { setAi(true); toast(t('Este ficheiro diz que foi feito com IA. Pomos essa indicação na publicação.')); } if (m.kind === 'video' && (m.dur ?? 0) <= 90 && (m.h ?? 0) > (m.w ?? 0)) setShort(true); if (m.kind === 'video' && reel) { setShort(true); setWords(undefined); } } catch (e) { toast((e as Error).message); const again = () => { setItems((l) => l.map((i) => (i.key === key ? { key, part: 0, name: f.name } : i))); void up1(f, key, asFile, captions); }; setItems((l) => l.map((i) => (i.key === key ? { key, part: 0, name: f.name, again } : i))); }
   };
   useEffect(() => { if (start === 'video' && canRecord()) openRecorder('video', (f, k) => void add([f], false, k)); if (start === 'audio' && canRecord()) openRecorder('audio', (f, k) => void add([f], false, k)); }, []);
   const body = (isDraft: boolean): In<'publish'> => ({

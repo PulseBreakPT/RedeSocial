@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Sparkles, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX } from 'lucide-react';
+import { Ellipsis, ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Sparkles, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX } from 'lucide-react';
 import { memo, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Audience, Post, Reaction } from '../../core/types';
 import { joined } from './call-state';
@@ -9,6 +9,7 @@ import { borrowed, shrink } from '../lib/mini';
 import { KINDS, REACTION, topKinds } from '../lib/reactions';
 import { TRACKS } from '../lib/audio';
 import { useSeen } from '../lib/seen';
+import { hidePost, later } from '../lib/later';
 import { absolute, ago, clock, copy, count, firstName, fullDate, plural } from '../lib/util';
 import { openComposer } from '../layout/composer-state';
 import { bp, c, font } from '../theme/tokens.stylex';
@@ -48,7 +49,7 @@ const s = stylex.create({
   poll: { display: 'grid', gap: 8, paddingInline: PAD, paddingTop: 16 },
   option: { position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44, paddingInline: 14, borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, backgroundColor: c.paper, color: c.ink, fontSize: 16, fontWeight: 500, textAlign: 'left', ...focus, outlineOffset: 2 },
   mine: { borderColor: { default: c.link, ':hover': c.link }, fontWeight: 700 }, fillMine: { backgroundColor: c.soft },
-  fill: (pct: string) => ({ position: 'absolute', insetBlock: 0, left: 0, width: pct, backgroundColor: c.hover, transitionProperty: 'width', transitionDuration: '400ms' }),
+  fill: (pct: string) => ({ position: 'absolute', insetBlock: 0, left: 0, width: pct, backgroundColor: c.hover, transitionProperty: 'width', transitionDuration: '280ms' }),
   above: { position: 'relative' }, pct: { position: 'relative', fontSize: 20 },
   frame: { display: 'block', overflow: 'hidden', borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, ...focus, outlineOffset: 2 }, frameIn: { display: 'grid', gap: 4, padding: 16, lineHeight: 1.4 }, site: { color: c.muted, fontSize: 13 }, title: { fontWeight: 700, fontSize: 16 }, quoteText: { fontSize: 16, lineHeight: 1.5, whiteSpace: 'pre-line', display: '-webkit-box', WebkitLineClamp: 5, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
   date: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 54, height: 58, borderRadius: 12, backgroundColor: c.hover, fontFamily: font.big, fontWeight: 700, fontSize: 20, lineHeight: 1 }, month: { fontFamily: font.body, fontSize: 12, fontWeight: 600, color: c.muted },
@@ -67,7 +68,7 @@ const s = stylex.create({
   invite: { display: { default: 'flex', [bp.phone]: 'none' }, alignItems: 'center', gap: 'calc(60px - 40px)', width: 'calc(100% + 60px)', marginLeft: -60, paddingInline: PAD, paddingLeft: 32, paddingBlock: '4px 14px', textAlign: 'left', ...focus, outlineOffset: -4 }, inviteBox: { flexGrow: 1, paddingBlock: 8, paddingInline: 14, borderRadius: 16, backgroundColor: c.inset, color: c.muted, fontSize: 14 },
   bar: { position: 'relative', display: 'flex', alignItems: 'center', gap: 2, marginInline: { default: 13, [bp.phone]: 5 }, paddingTop: 4 },
   act: { display: 'flex', flexShrink: 0, alignItems: 'center', justifyContent: 'center', gap: 8, minWidth: 44, minHeight: 44, paddingInline: 12, borderRadius: 99, fontSize: 14, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'background-color, color', transitionDuration: '150ms', ...focus, outlineOffset: -2, touchAction: 'manipulation', WebkitTouchCallout: 'none', userSelect: 'none' },
-  loved: { color: { default: c.like, ':hover': c.like }, fontWeight: 700 }, kept: { color: { default: c.saved, ':hover': c.saved }, fontWeight: 700 }, spread: { color: { default: c.link, ':hover': c.link }, fontWeight: 700 }, pop: { animationName: pop, animationDuration: '320ms' }, throb: { animationName: throb, animationDuration: '620ms' },
+  loved: { color: { default: c.like, ':hover': c.like }, fontWeight: 700 }, kept: { color: { default: c.saved, ':hover': c.saved }, fontWeight: 700 }, spread: { color: { default: c.link, ':hover': c.link }, fontWeight: 700 }, pop: { animationName: pop, animationDuration: '280ms' }, throb: { animationName: throb, animationDuration: '620ms' },
   picker: { position: 'absolute', zIndex: 4, left: 0, bottom: 'calc(100% - 2px)', display: 'flex', gap: 2, padding: 4, borderRadius: 99, backgroundColor: c.paper, boxShadow: c.float, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, animationName: up, animationDuration: '180ms', transformOrigin: '28px 100%' },
   react: { display: 'grid', placeItems: 'center', width: { default: 44, [bp.phone]: 46 }, height: 44, borderRadius: '50%', color: { default: c.second, ':hover': c.like }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'scale', transitionDuration: '120ms', scale: { default: null, ':hover': 1.14 }, ...focus, outlineOffset: -2 }, reactOn: { color: c.like },
 });
@@ -150,17 +151,19 @@ export function usePostMenu(p: Post): () => Items {
     mine && p.status === 'publicado' && { label: t('Arquivar'), icon: Archive, ...act('arquivar', t('Está arquivada. Agora só tu a vês.')) },
     mine && (p.status === 'arquivado' || p.status === 'rascunho' || p.status === 'agendado') && { label: t('Publicar agora'), icon: SendHorizontal, ...act('publicar', t('Já está publicada.')) },
     { label: t('Copiar ligação'), icon: Copy, run: () => void copy(linkOf(p)).then((ok) => toast(ok ? t('Ligação copiada.') : linkOf(p))) },
-    !!p.text && { label: t('Copiar texto'), icon: ClipboardCopy, run: () => void copy(p.text).then((ok) => toast(ok ? t('Texto copiado.') : t('Não deu para copiar.'))) }, !!p.text && 'speechSynthesis' in window && { label: t('Ouvir'), note: t('Lê o texto em voz alta'), icon: Volume2, run: () => more((m) => m.listen(p)) }, { label: t('Guardar numa coleção'), icon: BookmarkPlus, run: () => more((m) => m.openBoxes(p)) }, p.saved && { label: p.savedNote ? t('Mudar a tua nota') : t('Escrever uma nota para ti'), note: t('Só tu a lês'), icon: PenLine, run: () => more((m) => m.openMine(p)) }, p.status === 'publicado' && { label: t('Lembrar-me disto'), note: p.remind ? t('Marcado para {when}', { when: fullDate(p.remind) }) : undefined, icon: BellRing, on: !!p.remind, run: () => more((m) => m.openRemind(p)) },
-    p.reposts > 0 && { label: t('Ver quem republicou'), icon: Repeat2, run: () => more((m) => m.openReposts(p)) },
     !mine && p.status === 'publicado' && { label: t('Porque estou a ver isto?'), icon: Info, run: () => more((m) => m.openWhy(p)) },
     !mine && { label: t('Não me interessa'), icon: ThumbsDown, run: () => { fire('notInterested', { id: p.id }); toast(t('Combinado, vais ver menos coisas destas.'), { action: { label: t('Voltar atrás'), run: () => { fire('notInterested', { id: p.id, undo: true }); touch('posts'); } } }); } },
     !mine && { label: t('Silenciar {name}', { name: firstName(p.author.name) }), note: t('Deixas de ver o que publica, sem que saiba'), icon: VolumeX, run: () => bond.mutate({ who: p.author.id, kind: 'silencia', on: true }, { onSuccess: () => toast(t('Combinado, já não vês. Se mudares de ideias, está nas definições.'), { action: { label: t('Só por 7 dias'), run: () => bond.mutate({ who: p.author.id, kind: 'silencia', on: true, days: 7 }) } }) }) },
     !mine && (p.co.some((x) => x.id === me.id) || p.media.some((m) => m.people?.some((x) => x.person.id === me.id))) && { label: t('Tirar o meu nome'), icon: UserRound, run: () => untag.mutate({ id: p.id }) },
-    p.audience === 'publico' && { label: t('Notas da comunidade'), icon: MessageSquareWarning, run: () => more((m) => m.openNotes(p)) },
     p.group && p.canModerate && (p.pinned ? { label: t('Soltar do topo da comunidade'), icon: PinOff, ...act('soltarDoGrupo', t('Já não está no topo.')) } : { label: t('Fixar no topo da comunidade'), icon: Pin, ...act('fixarNoGrupo', t('Fixada no topo.')) }),
+    { label: t('Outras opções'), note: t('Copiar, ouvir, guardar, lembrar…'), icon: Ellipsis, more: [
+    !!p.text && { label: t('Copiar texto'), icon: ClipboardCopy, run: () => void copy(p.text).then((ok) => toast(ok ? t('Texto copiado.') : t('Não deu para copiar.'))) }, !!p.text && 'speechSynthesis' in window && { label: t('Ouvir'), note: t('Lê o texto em voz alta'), icon: Volume2, run: () => more((m) => m.listen(p)) }, { label: t('Guardar numa coleção'), icon: BookmarkPlus, run: () => more((m) => m.openBoxes(p)) }, p.saved && { label: p.savedNote ? t('Mudar a tua nota') : t('Escrever uma nota para ti'), note: t('Só tu a lês'), icon: PenLine, run: () => more((m) => m.openMine(p)) }, p.status === 'publicado' && { label: t('Lembrar-me disto'), note: p.remind ? t('Marcado para {when}', { when: fullDate(p.remind) }) : undefined, icon: BellRing, on: !!p.remind, run: () => more((m) => m.openRemind(p)) },
+    p.reposts > 0 && { label: t('Ver quem republicou'), icon: Repeat2, run: () => more((m) => m.openReposts(p)) },
+    p.audience === 'publico' && { label: t('Notas da comunidade'), icon: MessageSquareWarning, run: () => more((m) => m.openNotes(p)) },
+    ] },
     inside || !p.group ? false : p.canModerate && { label: t('Tirar da comunidade'), icon: Ban, danger: true, run: async () => { if (await ask({ title: t('Tirar esta publicação?'), text: t('Quem publicou fica a saber.'), yes: t('Tirar'), danger: true })) del.mutate({ id: p.id }); } },
     !mine && { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('publicacao', p.id, p.author) },
-    mine && { label: t('Apagar'), icon: Trash2, danger: true, run: async () => { if (await ask({ title: t('Apagar publicação?'), text: t('Desaparece para toda a gente, com os comentários e as reações. Depois não dá para voltar atrás.'), yes: t('Apagar'), danger: true })) del.mutate({ id: p.id }); } },
+    mine && { label: t('Apagar'), icon: Trash2, danger: true, run: async () => { if (!location.pathname.endsWith(`/p/${p.id}`)) return later(t('Publicação apagada.'), () => fire('deletePost', { id: p.id }), hidePost(p.id)); if (await ask({ title: t('Apagar publicação?'), text: t('Desaparece para toda a gente, com os comentários e as reações. Depois não dá para voltar atrás.'), yes: t('Apagar'), danger: true })) del.mutate({ id: p.id }); } },
   ];
 }
 

@@ -41,3 +41,11 @@ export const firstName = (name: string) => name.split(' ')[0]!;
 export const absolute = (path: string) => new URL(import.meta.env.BASE_URL.replace(/\/$/, '') + path, location.origin).href;
 export async function copy(text: string) { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } }
 export function download(name: string, blob: Blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+
+/** Só mexe no que é mesmo um número: 912345678 passa a 912 345 678. Emails e nomes ficam como estão. */
+export function tidyPhone(v: string) {
+  const raw = v.trim(), n = raw.replace(/[\s().-]/g, '').replace(/^00/, '+'); if (!/^\+?\d{9,15}$/.test(n)) return raw; const pt = /^(?:\+351)?([29]\d{8})$/.exec(n)?.[1];
+  return pt ? `${n[0] === '+' ? '+351 ' : ''}${pt.replace(/(\d{3})(?=\d)/g, '$1 ')}` : n;
+}
+/** Um código de seis números lê-se melhor em dois grupos. Os de recuperação, com letras, ficam como estão. */
+export const inThrees = (v: string) => { const n = v.replace(/\s/g, ''); return /^\d{4,6}$/.test(n) ? `${n.slice(0, 3)} ${n.slice(3)}` : /^\d*$/.test(n) ? n : v; };
