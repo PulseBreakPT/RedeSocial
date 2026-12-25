@@ -1,4 +1,4 @@
-import { active, age, allows, as, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, person, read, seesPost, streak, subscribed, unlink, user, write, type Ctx } from './ctx';
+import { active, age, allows, as, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, streak, subscribed, unlink, user, write, type Ctx } from './ctx';
 import { balance } from './money';
 import { showsBirthday } from './birthdays';
 import { forgetGuest, tripOf } from './events';
@@ -81,9 +81,6 @@ const profile = (x: Ctx, u: T.UserRow): T.Profile => {
 function befriend(x: Ctx, a: string, b: string) {
   for (const [f, t] of [[a, b], [b, a]] as const) { unlink(x, 'pedido', f, t); link(x, 'amigo', f, t); link(x, 'segue', f, t); }
 }
-function part(x: Ctx, a: string, b: string) {
-  for (const [f, t] of [[a, b], [b, a]] as const) { for (const k of ['pedido', 'amigo', 'segue', 'proximo', 'favorito', 'aviso'] as const) unlink(x, k, f, t); if (x.db.users.get(f)?.legacy?.who === t) x.db.users.patch(f, { legacy: undefined }); }
-}
 
 const toggles = { silencia: 'silencia', restringe: 'restringe', proximo: 'proximo', favorito: 'favorito', aviso: 'aviso', oculta: 'oculta' } as const;
 
@@ -134,7 +131,7 @@ export const people = {
     const u = user(x, i.who);
     if (u.id === x.me) ban('Já és a tua melhor companhia.');
     if (!i.on) { part(x, x.me, u.id); changed(x, [x.me, u.id], 'people', 'posts'); return; }
-    if (friends(x, x.me, u.id)) return; if (u.memorial) ban('Esta conta está em memória.');
+    if (friends(x, x.me, u.id)) return; if (u.memorial) ban('Esta conta está em memória.'); if (has(x, 'bloqueia', x.me, u.id)) ban('Desbloqueia primeiro esta pessoa.');
     if (has(x, 'pedido', u.id, x.me)) { befriend(x, x.me, u.id); notify(x, u.id, 'aceite', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: x.me }); changed(x, [x.me, u.id], 'people', 'posts', 'reels'); return; }
     limit(x, 'pedido', 30, 60 * 6e4);
     if (u.settings.pedidos === 'ninguem' || (u.settings.pedidos === 'amigos' && !mutuals(x, u.id).length)) ban('Esta pessoa não aceita pedidos de amizade teus.');
@@ -144,7 +141,7 @@ export const people = {
   }),
   follow: write('people', obj({ who: id, on: bool }), (x, i) => {
     const u = user(x, i.who);
-    if (u.id === x.me) return; if (i.on && u.memorial) ban('Esta conta está em memória.');
+    if (u.id === x.me) return; if (i.on && u.memorial) ban('Esta conta está em memória.'); if (i.on && has(x, 'bloqueia', x.me, u.id)) ban('Desbloqueia primeiro esta pessoa.');
     if (i.on && u.settings.privado && !friends(x, x.me, u.id)) ban('Este perfil é privado. Envia um pedido de amizade.');
     if (i.on) { limit(x, 'segue', 60); link(x, 'segue', x.me, u.id); notify(x, u.id, 'seguidor', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: 'todos' }); } else unlink(x, 'segue', x.me, u.id);
     changed(x, [x.me, u.id], 'people');
@@ -259,8 +256,8 @@ export const people = {
     if (!i.parts?.length) return all; const keep = new Set<string>(['feitoEm', ...i.parts.flatMap((p) => HOLDS[p])]); return Object.fromEntries(Object.entries(all).filter(([k]) => keep.has(k))) as Partial<typeof all>;
   }),
   deactivate: write('me', none, (x) => { x.db.users.patch(x.me, { status: 'desativada' }); changed(x, friendIds(x, x.me), 'people', 'posts', 'chats'); }, true),
-  verify: write('people', obj({ who: id, on: bool }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin') ban('Só a administração atribui selos.'); x.db.users.patch(i.who, { verified: i.on }); changed(x, [i.who, x.me], 'people', 'me'); }),
-  setRole: write('people', obj({ who: id, role: one('pessoa', 'moderador', 'admin') }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who === x.me) ban('Só a administração muda cargos, e não o próprio.'); x.db.users.patch(i.who, { role: i.role }); changed(x, [i.who, x.me], 'people', 'me'); }),
+  verify: write('people', obj({ who: id, on: bool }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin') ban('Só a administração atribui selos.'); x.db.users.patch(need(x.db.users.get(i.who)).id, { verified: i.on }); changed(x, [i.who, x.me], 'people', 'me'); }),
+  setRole: write('people', obj({ who: id, role: one('pessoa', 'moderador', 'admin') }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who === x.me) ban('Só a administração muda cargos, e não o próprio.'); x.db.users.patch(need(x.db.users.get(i.who)).id, { role: i.role }); changed(x, [i.who, x.me], 'people', 'me'); }),
 };
 
 /** Apaga a pessoa e tudo o que é só dela. As mensagens que enviou ficam para quem as recebeu, sem autor. */

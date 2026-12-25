@@ -843,7 +843,7 @@ export default {
   'A pessoa vai ler isto e pode recorrer.': 'La personne lira ceci et peut faire appel.',
   'Nada por ver': 'Rien à examiner',
   'Detetado automaticamente': 'Détecté automatiquement',
-  '{n} decisões anteriores': '{n} décisions précédentes',
+  'Decisões anteriores: {n}': 'Décisions précédentes : {n}',
   'denunciado por {name}': 'signalé par {name}',
   'Ver no sítio': 'Voir sur place',
   'Aceitar o recurso': 'Accepter l’appel',
