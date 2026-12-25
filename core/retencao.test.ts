@@ -83,7 +83,7 @@ describe('a várias mãos', () => {
     const w = world(), g = await w.group('rui'); await w.as('ana', 'joinGroup', { id: g }); await expect(w.as('eva', 'saveChallenge', { group: g, title: 'Couves', about: '', kind: 'fotografia', days: 7 })).rejects.toThrow();
     const { id } = await w.as('ana', 'saveChallenge', { group: g, title: 'Couves', about: '', kind: 'fotografia', days: 7 }), p = await w.post('rui', 'A minha', { group: g, challenge: id } as never); await w.post('rui', 'Outra coisa', { group: g }); await expect(w.post('ana', 'Fora do grupo', { challenge: id } as never)).rejects.toThrow();
     const [c] = await w.as('ana', 'getChallenges', { group: g }); expect(c!.n).toBe(1); const list = await w.as('ana', 'getPosts', { group: g, challenge: id }); expect(list.items.map((k) => k.id)).toEqual([p]); expect(list.items[0]!.challenge?.title).toBe('Couves');
-    w.pass(8 * D); await expect(w.post('rui', 'Tarde', { group: g, challenge: id } as never)).rejects.toThrow(/terminou/);
+    w.pass(8 * D); await expect(w.post('rui', 'Tarde', { group: g, challenge: id } as never)).rejects.toThrow(/acabou/);
   });
   it('um círculo é secreto, fica secreto e só quem o criou convida', async () => {
     const w = world(); await w.befriend('ana', 'rui'); await w.befriend('rui', 'eva'); const { id } = await w.as('ana', 'createCircle', { name: 'Os do café', people: ['rui', 'gil'] }); expect(w.db.members.get(`${id}:gil`)).toBeUndefined(); await w.as('rui', 'joinGroup', { id });

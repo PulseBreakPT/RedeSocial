@@ -22,7 +22,7 @@ export function Crash() {
   if (error instanceof Error) console.error(error);
   return (
     <div role="alert" {...stylex.props(deckTheme, s.page)}>
-      <h1>{t('Algo correu mal')}</h1>
+      <h1>{t('Algo correu mal, desculpa')}</h1>
       <p {...stylex.props(s.text)}>{t('A página não abriu, desculpa. O que escreveste e guardaste não se perdeu.')}</p>
       <Button variant="primary" onClick={() => location.reload()}>{t('Tentar outra vez')}</Button>
     </div>

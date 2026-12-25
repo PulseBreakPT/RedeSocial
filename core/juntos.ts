@@ -70,7 +70,7 @@ export const juntos = {
     if (i.open < x.now + HOUR) throw new Fault('Escolhe um dia que ainda não tenha chegado.'); if (i.open > x.now + 25 * 366 * DAY) throw new Fault('Uma cápsula fecha por 25 anos, no máximo.'); limit(x, 'capsula', 10, DAY);
     const c = x.db.capsules.put({ id: newId('cs'), user: x.me, title: i.title, with: mates(x, i.with), open: i.open, at: x.now, parts: [putIn(x, i)] }); for (const k of c.with) notify(x, k, 'capsulaCom', { href: `/memorias?ver=capsulas&id=${c.id}`, key: c.id, name: c.title }); changed(x, holders(c), 'albums'); return { id: c.id };
   }),
-  addToCapsule: write('albums', obj({ id, ...PART }), (x, i) => { const c = capsuleRow(x, i.id); if (c.open <= x.now) ban('Esta cápsula já abriu.'); if (c.parts.filter((p) => p.by === x.me).length >= 5) throw new Fault('Já guardaste cinco coisas nesta cápsula.', 'limite'); x.db.capsules.patch(c.id, { parts: [...c.parts, putIn(x, i)] }); changed(x, holders(c), 'albums'); }),
+  addToCapsule: write('albums', obj({ id, ...PART }), (x, i) => { const c = capsuleRow(x, i.id); if (c.open <= x.now) ban('Esta cápsula já abriu.'); if (c.parts.filter((p) => p.by === x.me).length >= 5) throw new Fault('Já puseste cinco coisas nesta cápsula.', 'limite'); x.db.capsules.patch(c.id, { parts: [...c.parts, putIn(x, i)] }); changed(x, holders(c), 'albums'); }),
   /** Sair leva o que a pessoa lá pôs. Se não sobrar nada, a cápsula acaba. */
   leaveCapsule: write('albums', obj({ id }), (x, i) => { const c = capsuleRow(x, i.id); quitCapsule(x, c, x.me); changed(x, holders(c), 'albums'); }, true),
 

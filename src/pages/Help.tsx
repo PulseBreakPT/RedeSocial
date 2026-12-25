@@ -21,7 +21,7 @@ const said = (k: Ask) => fold(`${k.q} ${k.also ?? ''} ${JSON.stringify(k.a).repl
 
 function One({ ask, open }: { ask: Ask; open: boolean }) {
   const [on, setOn] = useState(open), [good, setGood] = useState<boolean>(); useEffect(() => setOn(open), [open]);
-  return <details id={ask.id} open={on} onToggle={(e) => setOn(e.currentTarget.open)} {...stylex.props(s.ask)}><summary {...stylex.props(s.q)}><h3>{ask.q}</h3><span aria-hidden {...stylex.props(s.sign)}>{on ? '−' : '+'}</span></summary><div {...stylex.props(s.a)}>{ask.a.map((b, i) => <Part key={i} block={b} />)}<div role="status">{good === undefined ? <Line gap={8} wrap><Text as="span" kind="small">{t('Isto ajudou?')}</Text><Button small onClick={() => setGood(true)}>{t('Sim')}</Button><Button small onClick={() => setGood(false)}>{t('Não')}</Button></Line> : good ? <Text kind="small">{t('Ainda bem.')}</Text> : <p>{rich(`[${t('Conta-nos o que falta')}](/contactos)`)}</p>}</div></div></details>;
+  return <details id={ask.id} open={on} onToggle={(e) => setOn(e.currentTarget.open)} {...stylex.props(s.ask)}><summary {...stylex.props(s.q)}><h3>{ask.q}</h3><span aria-hidden {...stylex.props(s.sign)}>{on ? '−' : '+'}</span></summary><div {...stylex.props(s.a)}>{ask.a.map((b, i) => <Part key={i} block={b} />)}<div role="status">{good === undefined ? <Line gap={8} wrap><Text as="span" kind="small">{t('Deu para perceber?')}</Text><Button small onClick={() => setGood(true)}>{t('Sim')}</Button><Button small onClick={() => setGood(false)}>{t('Não')}</Button></Line> : good ? <Text kind="small">{t('Ainda bem.')}</Text> : <p>{rich(`[${t('Conta-nos o que falta')}](/contactos)`)}</p>}</div></div></details>;
 }
 export default function Help() {
   const { hash } = useLocation(), at = hash.slice(1), [q, setQ] = useState(''), words = useMemo(() => { const all = fold(q).split(/[^a-z0-9]+/).filter(Boolean), long = all.filter((w) => w.length > 2); return long.length ? long : all; }, [q]);
@@ -30,7 +30,7 @@ export default function Help() {
   const found = HELP.map((g) => ({ ...g, asks: g.asks.filter(fits) })).filter((g) => g.asks.length), n = found.reduce((sum, g) => sum + g.asks.length, 0);
   useEffect(() => { const el = at && document.getElementById(at); if (el) el.scrollIntoView(); else scrollTo(0, 0); }, [at]);
   return (
-    <Frame path="/ajuda" title={t('Ajuda')} lead={t('Respostas às dúvidas mais comuns. Não precisas de ter conta para as ler.')}><div {...stylex.props(s.text)}>
+    <Frame path="/ajuda" title={t('Ajuda')} lead={t('As dúvidas que toda a gente tem, com respostas simples. Não precisas de ter conta para as ler.')}><div {...stylex.props(s.text)}>
       <div><SearchField label={t('Procurar na ajuda')} value={q} onChange={setQ} /><div role="status"><Sr>{words.length ? plural(n, 'resultado', 'resultados') : ''}</Sr></div></div>
       {found.map((g) => <section key={g.id} id={g.id}><h2 {...stylex.props(s.h2)}>{g.title}</h2>{g.asks.map((k) => <One key={k.id} ask={k} open={k.id === at || (words.length > 0 && n < 4)} />)}</section>)}
       <section><h2 {...stylex.props(s.h2)}>{n ? t('Não encontraste o que procuravas?') : t('Não encontrámos nada com essas palavras')}</h2><p>{n ? rich(`[${t('Escreve-nos')}](/contactos)`) : t('Tenta com outras palavras ou escreve-nos, na página Contactos.')}</p></section>

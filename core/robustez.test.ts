@@ -32,7 +32,7 @@ describe('o que já não existe', () => {
   it('apagar um canal termina a chamada que lá estava', async () => {
     const w = world(), g = await w.as('ana', 'createGroup', GROUP); await w.as('rui', 'joinGroup', { id: g.id }); await w.as('ana', 'saveChannel', { group: g.id, name: 'Voz', kind: 'voz' });
     const voice = w.db.chats.by('group', g.id).find((c) => c.kind === 'voz')!, r = await w.as('rui', 'startRoom', { kind: 'voz', chat: voice.id, video: false, peer: 'pr' }); await w.as('ana', 'deleteChannel', { id: voice.id });
-    expect(w.db.rooms.get(r.id)?.ended).toBeTruthy(); expect(w.db.roomMembers.by('room', r.id)).toEqual([]); expect(w.emitted.some((e) => e.t === 'parou' && e.to.includes('rui'))).toBe(true); await expect(w.as('rui', 'heart', { id: r.id })).rejects.toThrow(/terminou/);
+    expect(w.db.rooms.get(r.id)?.ended).toBeTruthy(); expect(w.db.roomMembers.by('room', r.id)).toEqual([]); expect(w.emitted.some((e) => e.t === 'parou' && e.to.includes('rui'))).toBe(true); await expect(w.as('rui', 'heart', { id: r.id })).rejects.toThrow(/acabou/);
   });
   it('um endereço estragado não impede de publicar', async () => {
     const w = world(); await w.as('ana', 'publish', { ...post, text: 'vejam https://[ e http://%' }); await w.as('ana', 'publish', { ...post, text: 'e este https://[ ou https://exemplo.pt/a.' });

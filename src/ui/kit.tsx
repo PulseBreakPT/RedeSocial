@@ -86,7 +86,7 @@ export function Words({ label, hint, value, onChange, max = 20, length = 40 }: {
     <div {...stylex.props(fieldStyle)}><label htmlFor={id}>{label}</label>
       <Line gap={8}><input id={id} value={text} maxLength={length} onChange={(e) => (e.target.value.endsWith(',') ? add() : setText(e.target.value))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} {...stylex.props(inputStyle)} />{text.trim() && <Button onClick={add}>{t('Juntar')}</Button>}</Line>
       {hint && <Text as="span" kind="small">{hint}</Text>}
-      {value.length > 0 && <div {...stylex.props(s.chips)}>{value.map((v) => <button key={v} type="button" aria-label={t('Retirar {v}', { v })} onClick={() => onChange(value.filter((x) => x !== v))} {...stylex.props(s.chip)}>{v}<Icon as={X} size={15} /></button>)}</div>}
+      {value.length > 0 && <div {...stylex.props(s.chips)}>{value.map((v) => <button key={v} type="button" aria-label={t('Tirar {v}', { v })} onClick={() => onChange(value.filter((x) => x !== v))} {...stylex.props(s.chip)}>{v}<Icon as={X} size={15} /></button>)}</div>}
     </div>
   );
 }
