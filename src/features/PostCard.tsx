@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Sparkles, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX } from 'lucide-react';
-import { memo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Audience, Post, Reaction } from '../../core/types';
 import { joined } from './call-state';
 import { fire, keepPost, reactTo, touch, useDo, useMe } from '../api/queries';
@@ -191,14 +191,25 @@ function Liked({ post, friend }: { post: Post; friend: string | undefined }) {
   const lead = post.mine ? t('Tu') : friend, rest = (post.likes ?? 0) - 1;
   return lead ? <span {...stylex.props(s.liked)}><strong {...stylex.props(s.strong)}>{lead}</strong>{rest > 0 && ` ${t('e mais {n}', { n: count(rest) })}`}</span> : <span>{plural(post.likes ?? 0, 'reação', 'reações')}</span>;
 }
+/** O que já faz outra coisa ao ser tocado: ali a ficha não se abre. */
+const BUSY = 'a, button, input, textarea, select, label, form, video, audio, canvas, summary, dialog, [data-fica]';
 export const PostCard = memo(function PostCard({ post: outer, full, chained }: { post: Post; full?: boolean; /** Dentro de um fio: `true` se houver mais por baixo. */ chained?: boolean }) {
   const p = outer.repostOf ?? outer, me = useMe(), ref = useRef<HTMLElement>(null), [open, setOpen] = useState(!!full), [write, setWrite] = useState(false), [loved, setLoved] = useState(0), first = p.top[0], friend = p.friendsWho[0], menu = usePostMenu(p), co = useDo('answerCo'), tag = useDo('answerTag', { also: ['people'] }), follow = useDo('follow', { also: ['posts'] }), kinds = topKinds(p.counts);
+  // Carregar em qualquer parte livre abre a ficha, pela ligação da hora: assim a transição e o Ctrl+clique são os mesmos.
+  const wait = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => () => clearTimeout(wait.current), []);
+  const enter = (e: MouseEvent<HTMLElement>) => {
+    const at = e.target as HTMLElement; clearTimeout(wait.current);
+    if (full || e.defaultPrevented || e.detail > 1 || !e.currentTarget.contains(at) || at.closest(BUSY) || getSelection()?.toString()) return;
+    const { ctrlKey, metaKey, shiftKey } = e, go = () => ref.current?.querySelector('[data-abrir] a')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }));
+    // Ao toque espera-se um instante, porque dois toques são um gosto.
+    if (matchMedia('(hover: none)').matches) wait.current = setTimeout(go, 260); else go();
+  };
   useSeen(ref, p.id, p.author.id !== me.id);
   if (outer.repostOf === null) return <Card as="article"><div {...stylex.props(s.lead)} style={{ paddingBottom: 14 }}><Icon as={Repeat2} size={16} />{t('{name} republicou algo que já não está disponível', { name: outer.author.name })}</div></Card>;
   // De quem ainda não se conhece, o motivo vem à frente.
   const hint = outer.part === 'novos' ? outer.why.find((w) => w !== 'É recente') : undefined, [label, icon] = AUDIENCE[p.audience], Aud = p.group ? UsersRound : icon;
   return (
-    <article ref={ref} aria-label={t('Publicação de {name}', { name: p.author.name })} style={{ display: 'contents' }}>
+    <article ref={ref} aria-label={t('Publicação de {name}', { name: p.author.name })} onClick={enter} style={{ display: 'contents', cursor: full ? undefined : 'pointer' }}>
       <Card as="div" style={[s.card, full && s.sheet, chained && s.chained]} {...(full && { 'data-ficha': '' })}>{chained && <span aria-hidden {...stylex.props(s.rope)} />}
         {outer.repostOf && <Go to={`/perfil/${outer.author.handle}`} style={s.lead}><Icon as={Repeat2} size={16} />{outer.author.id === me.id ? t('Republicaste') : t('{name} republicou', { name: outer.author.name })}</Go>}
         {hint && <button type="button" title={t('Porque estou a ver isto?')} onClick={() => more((m) => m.openWhy(p))} {...stylex.props(s.lead, reach)}><Icon as={Info} size={15} />{t(hint)}</button>}
@@ -210,7 +221,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
           <div {...stylex.props(s.who)}>
             <Go to={`/perfil/${p.author.handle}`} style={s.name}>{p.author.name}</Go><Verified on={p.author.verified} />{p.co.map((x, i) => <span key={x.id}> {i === p.co.length - 1 ? t('e') : ','} <Go to={`/perfil/${x.handle}`} style={s.name}>{x.name}</Go></span>)}{p.author.id !== me.id && p.author.friendship !== 'amigo' && !p.author.following && <> <span aria-hidden>·</span> <button type="button" aria-label={t('Seguir {name}', { name: p.author.name })} disabled={follow.isPending} onClick={() => follow.mutate({ who: p.author.id, on: true }, { onSuccess: () => toast(t('Estás a seguir {name}.', { name: firstName(p.author.name) })) })} {...stylex.props(s.follow, reach)}>{t('Seguir')}</button></>}{' '}
             <span {...stylex.props(s.meta)}>
-              <span aria-hidden>·</span><Go to={`/p/${p.id}`} title={fullDate(p.at)} style={[s.plainLink, reach]}>{ago(p.at)}</Go>
+              <span aria-hidden>·</span><span data-abrir><Go to={`/p/${p.id}`} title={fullDate(p.at)} style={[s.plainLink, reach]}>{ago(p.at)}</Go></span>
               {p.edited && <><span aria-hidden>·</span><button type="button" onClick={() => more((m) => m.openEdits(p))} {...stylex.props(s.plainLink)}>{t('editada')}</button></>}
               <span aria-hidden>·</span>{p.group ? <Go to={`/grupos/${p.group.id}`} style={[s.link, reach]}>{p.group.name}</Go> : <span role="img" aria-label={t(label)} title={t(label)}><Icon as={Aud} size={13} /></span>}
               {p.place && <><span aria-hidden>·</span><span>{p.place}</span></>}{p.chain && chained !== undefined && <><span aria-hidden>·</span><span>{t('{n} de {total}', { n: p.chain.n + 1, total: p.chain.total })}</span></>}
@@ -244,7 +255,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
         </div>}</div>
         {!open && first && p.status === 'publicado' && <button type="button" aria-expanded={false} onClick={() => { setWrite(false); setOpen(true); ref.current?.querySelector<HTMLElement>('[data-comentar]')?.focus({ preventScroll: true }); }} {...stylex.props(s.peek)}><Avatar who={first.author} size={32} /><span><span {...stylex.props(s.said)}><strong>{first.author.name}</strong><span {...stylex.props(s.saidText)}>{first.text || t('Enviou um anexo')}</span></span>{p.commentCount > 1 && <span {...stylex.props(s.more)}>{t('Ver os {n} comentários', { n: count(p.commentCount) })}</span>}</span></button>}
         {!open && p.canComment && p.status === 'publicado' && <button type="button" onClick={() => { setWrite(true); setOpen(true); }} {...stylex.props(s.invite)}><Avatar who={me} size={32} /><span {...stylex.props(s.inviteBox)}>{p.question && !p.answered ? t('Sabes responder?') : p.commentCount ? t('Escreve um comentário') : t('Sê a primeira pessoa a comentar')}</span></button>}
-        {open && p.status === 'publicado' && <div {...stylex.props(!full && s.out)}><Comments post={p} focus={write && !full} /></div>}</div>
+        {open && p.status === 'publicado' && <div data-fica {...stylex.props(!full && s.out)} style={{ cursor: 'auto' }}><Comments post={p} focus={write && !full} /></div>}</div>
       </Card>
     </article>
   );
