@@ -17,13 +17,13 @@ const TOUCH = '@media (pointer: coarse)';
 const sweep = stylex.keyframes({ from: { transform: 'translateX(-100%)' }, to: { transform: 'translateX(300%)' } });
 const draw = stylex.keyframes({ from: { strokeDashoffset: 1 } });
 const s = stylex.create({
-  drawn: { strokeDasharray: 1, strokeDashoffset: 0, animationName: draw, animationDuration: '280ms', animationTimingFunction: ease.out },
-  roll: { display: 'inline-flex' }, wheel: { display: 'block', height: '1lh', overflow: 'hidden' }, strip: { display: 'grid', transitionProperty: 'translate', transitionDuration: '260ms', transitionTimingFunction: ease.spring }, digit: (y: string) => ({ translate: `0 ${y}` }),
+  drawn: { strokeDasharray: 1, strokeDashoffset: 0, animationName: draw, animationDuration: '380ms', animationTimingFunction: ease.out },
+  roll: { display: 'inline-flex' }, wheel: { display: 'block', height: '1lh', overflow: 'hidden' }, strip: { display: 'grid', transitionProperty: 'translate', transitionDuration: '520ms', transitionTimingFunction: ease.spring }, digit: (y: string) => ({ translate: `0 ${y}` }),
   btn: {
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: {default:44,[TOUCH]:48}, maxWidth: '100%',
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, maxWidth: '100%',
     paddingBlock: 8, paddingInline: 16, borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', borderRadius: 12,
     fontSize: 14, fontWeight: 600, lineHeight: 1.25, textAlign: 'center', whiteSpace: 'nowrap',
-    transitionProperty: 'background-color, color, border-color, scale, translate, clip-path, background-position, box-shadow', transitionDuration: { default: '150ms, 150ms, 150ms, 240ms, 260ms, 300ms, 0ms, 200ms', ':hover': '150ms, 150ms, 150ms, 240ms, 260ms, 300ms, 240ms, 200ms', ':active': '150ms, 150ms, 150ms, 90ms, 260ms, 300ms, 240ms, 200ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.out}, ${ease.spring}, ${ease.out}, ${ease.out}, ${ease.out}, ${ease.out}`,
+    transitionProperty: 'background-color, color, border-color, scale, translate, clip-path, background-position, box-shadow', transitionDuration: { default: '150ms, 150ms, 150ms, 320ms, 260ms, 300ms, 0ms, 200ms', ':hover': '150ms, 150ms, 150ms, 320ms, 260ms, 300ms, 700ms, 200ms', ':active': '150ms, 150ms, 150ms, 90ms, 260ms, 300ms, 700ms, 200ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.out}, ${ease.spring}, ${ease.out}, ${ease.out}, ${ease.out}, ${ease.out}`,
     scale: { default: null, ':active:not(:disabled)': 0.95 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2,
   },
@@ -39,7 +39,7 @@ const s = stylex.create({
   text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: { default: c.muted, ':hover': c.ink }, paddingInline: 10 },
   tint: { color: c.link },
   danger: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: c.danger, paddingInline: 10 },
-  small: { minHeight: { default: 36, [TOUCH]: 48 }, paddingBlock: 6, paddingInline: 12, fontSize: 13 },
+  small: { minHeight: { default: 36, [TOUCH]: 44 }, paddingBlock: 6, paddingInline: 12, fontSize: 13 },
   full: { width: '100%' },
   // O recorte encolhe o botão até ficar uma barra; em repouso é maior do que ele, para não cortar o foco.
   morph: { position: 'relative', clipPath: 'inset(-6px round 14px)' },
@@ -48,14 +48,14 @@ const s = stylex.create({
   barAt: (scale: string) => ({ transform: scale }),
   barSweep: { right: 'auto', width: '34%', animationName: sweep, animationDuration: '1s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
   icon: {
-    position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: {default:44,[TOUCH]:48}, height: {default:44,[TOUCH]:48}, borderRadius: 12, color: c.second,
+    position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 12, color: c.second,
     backgroundColor: { default: 'transparent', ':hover': c.hover },
-    transitionProperty: 'background-color, color, scale', transitionDuration: { default: '150ms, 150ms, 240ms', ':active': '150ms, 150ms, 90ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.spring}`, scale: { default: null, ':active:not(:disabled)': 0.88 },
+    transitionProperty: 'background-color, color, scale', transitionDuration: { default: '150ms, 150ms, 320ms', ':active': '150ms, 150ms, 90ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.spring}`, scale: { default: null, ':active:not(:disabled)': 0.88 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
   count: {
     position: 'absolute', top: 3, right: 1, minWidth: 19, height: 19, paddingInline: 4, borderWidth: 2, borderStyle: 'solid', borderColor: c.deck,
-    borderRadius: 99, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums', lineHeight: '15px', display: 'grid', placeItems: 'center',
+    borderRadius: 99, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '15px', display: 'grid', placeItems: 'center',
   },
   avatarBox: { position: 'relative', flexShrink: 0, display: 'block', width: 'fit-content' },
   avatar: {
@@ -82,12 +82,12 @@ const s = stylex.create({
   area: { resize: 'vertical', minHeight: 96 },
   segments: { position: 'relative', display: 'flex', gap: 4, padding: 4, borderRadius: 12, backgroundColor: c.hover, overflowX: 'auto', scrollbarWidth: 'none' },
   segment: {
-    position: 'relative', flexGrow: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: { default: 40, [TOUCH]: 48 }, paddingInline: 12, borderRadius: 8,
+    position: 'relative', flexGrow: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: { default: 40, [TOUCH]: 44 }, paddingInline: 12, borderRadius: 8,
     fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: { default: c.second, ':hover': c.ink },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
   segmentOn: { color: c.ink }, segmentFree: { backgroundColor: { default: c.paper, ':hover': c.inset }, color: c.ink, boxShadow: '0 1px 2px #1f1b1c1f' },
-  segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 8, backgroundColor: c.paper, boxShadow: '0 1px 3px #1f1b1c26', transitionProperty: 'translate, width', transitionDuration: '240ms', transitionTimingFunction: ease.spring },
+  segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 8, backgroundColor: c.paper, boxShadow: '0 1px 3px #1f1b1c26', transitionProperty: 'translate, width', transitionDuration: '320ms', transitionTimingFunction: ease.spring },
   heading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 16px', minHeight: 32 },
   h2: { fontSize: 20, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.03em', color: c.ink },
   h2Small: { fontSize: 16, letterSpacing: '-.015em' },

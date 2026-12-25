@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, QueryCache, QueryClient, queryOptions, useInfiniteQuery, useMutation, useQuery, type InfiniteData } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { topicOf } from '../../core/topics';
-import type { Page, Post, Topic } from '../../core/types';
+import type { Page, Post, Reaction, Topic } from '../../core/types';
 import { toast } from '../ui/toast';
 import { auth, rpc, type AuthIn, type AuthOut, type In, type OpName, type Out } from './backend';
 import type { AuthName } from '../../core/auth';
@@ -11,7 +11,7 @@ type Args<I> = I extends void ? [] : undefined extends I ? [I?] : [I];
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({ onError: (e) => { if ((e as Failure).code === 'entrar') void queryClient.invalidateQueries({ queryKey: ['auth'] }); } }),
-  defaultOptions: { queries: { staleTime: 60_000, gcTime: 15 * 60_000, refetchOnWindowFocus: true, refetchOnReconnect: true, networkMode: 'always', retry: (n, e) => n < 2 && !!(e as Failure).offline }, mutations: { networkMode: 'always' } },
+  defaultOptions: { queries: { staleTime: 60_000, gcTime: 15 * 60_000, refetchOnWindowFocus: false, networkMode: 'always', retry: (n, e) => n < 2 && !!(e as Failure).offline }, mutations: { networkMode: 'always' } },
 });
 
 // ---------- leituras ----------
@@ -24,7 +24,7 @@ type Paged = 'getFeed' | 'getPosts' | 'getShorts' | 'getFound' | 'getOutside';
 export const pages = <K extends Paged>(op: K, input: Omit<In<K>, 'after'>) => infiniteQueryOptions({ queryKey: [...key(op, input), 'paginas'] as const, initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => rpc(op, ...[{ ...input, after: pageParam }] as unknown as Args<In<K>>) as Promise<Page<Post>>, getNextPageParam: (p: Page<Post>) => p.next });
 export const usePages = <K extends Paged>(op: K, input: Omit<In<K>, 'after'>) => useInfiniteQuery(pages(op, input));
 
-export const authQuery = queryOptions({ queryKey: ['auth'], queryFn: () => auth('state'), staleTime: 5 * 60_000, refetchOnWindowFocus:'always' });
+export const authQuery = queryOptions({ queryKey: ['auth'], queryFn: () => auth('state'), staleTime: 5 * 60_000 });
 export const useAuth = () => useQuery(authQuery);
 export const useMethods = () => useAuth().data!.methods;
 /** Só dentro da moldura, onde a conta já está carregada. */
@@ -62,7 +62,14 @@ export function mapPosts(fn: (p: Post) => Post | null, which: (k: readonly unkno
   const walk = (v: unknown): unknown => { if (Array.isArray(v)) { let same = true; const out = v.map((x) => { const y = walk(x); if (y !== x) same = false; return y; }).filter((x) => x !== null || (same = false)); return same ? v : out; } if (typeof v !== 'object' || v === null) return v; if (isPost(v)) { const r = fn(v); if (r && r === v) { const quote = v.quote && walk(v.quote), repostOf = v.repostOf && walk(v.repostOf); return quote !== v.quote || repostOf !== v.repostOf ? { ...v, quote, repostOf } : v; } return r; } let out = v as Record<string, unknown>; for (const k of ['pages', 'items', 'posts'] as const) if (k in out) { const y = walk(out[k]); if (y !== out[k]) out = { ...out, [k]: y }; } return out; };
   queryClient.setQueriesData({ predicate: (x) => (x.queryKey[0] === 'posts' || x.queryKey[0] === 'search') && which(x.queryKey) }, walk);
 }
+const patch = (id: string, change: (p: Post) => Partial<Post>) => mapPosts((p) => (p.id === id ? { ...p, ...change(p) } : p));
 export function addToFeed(p: Post) { queryClient.setQueriesData<Pages>({ queryKey: ['posts', 'getFeed'] }, (d) => d && { ...d, pages: d.pages.map((g, i) => (i ? g : { ...g, items: [p, ...g.items.filter((k) => k.id !== p.id)] })) }); }
+
+export function reactTo(p: Post, kind?: Reaction) {
+  patch(p.id, (o) => { const counts = { ...o.counts }; if (o.mine) counts[o.mine] = Math.max(0, (counts[o.mine] ?? 1) - 1); if (kind) counts[kind] = (counts[kind] ?? 0) + 1; return { mine: kind, counts, likes: o.likes === null ? null : o.likes + Number(!!kind) - Number(!!o.mine) }; });
+  fire('react', { id: p.id, ...(kind && { kind }) });
+}
+export function keepPost(p: Post, on: boolean, box?: string) { patch(p.id, () => ({ saved: on })); fire('save', { id: p.id, on, ...(box && { box }) }); if (!box) toast(on ? 'Guardado.' : 'Já não está nos guardados.', on ? { to: '/guardados' } : {}); }
 
 // ---------- acontecimentos em direto ----------
 let online = true; const ears = new Set<() => void>();

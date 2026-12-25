@@ -18,12 +18,11 @@ export const hash=async(p:string)=>{const salt=randomBytes(16);return `scrypt$v2
 export const verify=async(p:string,h:string)=>{const parts=h.split('$'),legacy=parts.length===3&&parts[0]==='scrypt',modern=parts.length===4&&parts[0]==='scrypt'&&parts[1]==='v2';if(!legacy&&!modern)return false;const salt=Buffer.from(parts[legacy?1:2]??'','base64'),expected=Buffer.from(parts[legacy?2:3]??'','base64');if(salt.length!==16||expected.length!==32)return false;return timingSafeEqual(await derive(p,salt,legacy?1:3),expected);};
 
 
-export function smsBody(subject:string,origin:string){const code=/^(\d{6}) é o teu código /.exec(subject)?.[1];try{const u=new URL(origin);if(code&&u.protocol==='https:')return `${subject}\n\n@${u.hostname} #${code}`;}catch{/* mantém a mensagem original */}return subject;}
 export function deliverer(cfg: Config) {
   const mail = cfg.smtp ? nodemailer.createTransport(cfg.smtp) : undefined;
   return async (to: string, subject: string, body: string) => {
     if (to.includes('@')) { if (!mail) throw new Error('sem email'); await mail.sendMail({ from: cfg.from || `${cfg.site} <nao-responder@${new URL(cfg.url).hostname}>`, to, subject, text: body }); return; }
-    const t = cfg.twilio; if (!t) throw new Error('sem sms'); const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${t.sid}/Messages.json`, { method: 'POST', headers: { authorization: `Basic ${Buffer.from(`${t.sid}:${t.token}`).toString('base64')}` }, body: new URLSearchParams({ To: to, From: t.from, Body: smsBody(subject,cfg.url) }), signal: AbortSignal.timeout(10_000) }); if (!r.ok) throw new Error(`sms ${r.status}`);
+    const t = cfg.twilio; if (!t) throw new Error('sem sms'); const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${t.sid}/Messages.json`, { method: 'POST', headers: { authorization: `Basic ${Buffer.from(`${t.sid}:${t.token}`).toString('base64')}` }, body: new URLSearchParams({ To: to, From: t.from, Body: subject }), signal: AbortSignal.timeout(10_000) }); if (!r.ok) throw new Error(`sms ${r.status}`);
   };
 }
 
