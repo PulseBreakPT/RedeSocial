@@ -10,7 +10,7 @@ export const chatStatus = (chat: Chat, writing?: string) => {
   if (who) return chat.isGroup ? t('{name} está a escrever…', { name: firstName(who.name) }) : t('Está a escrever…');
   if (chat.kind === 'difusao') return t('Difusão · {n}', { n: plural(chat.members, 'pessoa', 'pessoas') });
   if (chat.isGroup) return plural(chat.members, 'pessoa', 'pessoas');
-  const p = chat.people[0]; if (chat.secret) return t('Conversa secreta'); return !p ? '' : p.online ? t('Online agora') : p.lastSeen ? t('Online {when}', { when: ago(p.lastSeen) }) : `@${p.handle}`;
+  const p = chat.people[0]; if (chat.secret) return t('Conversa secreta'); return !p ? '' : p.online ? t('Está por cá') : p.lastSeen ? t('Esteve cá {when}', { when: ago(p.lastSeen) }) : `@${p.handle}`;
 };
 const NAMES = { voz: 'Mensagem de voz', chamada: 'Chamada', local: 'Localização', sondagem: 'Sondagem', publicacao: 'Publicação', cifrada: 'Mensagem cifrada', gif: 'GIF', jogo: 'Jogo', marcada: 'Chamada marcada' } as const, FILES = { foto: 'Fotografia', video: 'Vídeo', audio: 'Áudio', ficheiro: 'Ficheiro' } as const;
 export const ONCE = { foto: 'Fotografia para ver uma vez', video: 'Vídeo para ver uma vez', audio: 'Voz para ouvir uma vez', ficheiro: 'Ficheiro para ver uma vez' } as const;

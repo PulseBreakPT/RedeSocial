@@ -181,7 +181,7 @@ export function Avatar({ who, size = 40, square, presence }: { who: Face; size?:
   return (
     <span data-cara {...stylex.props(s.avatarBox)}>
       {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden data-mar={big ? 'pedra' : undefined} {...look} style={big ? { ...look.style, ...floor(floorOf(who), size / 128), '--mar': 0.17 } as CSSProperties : look.style}>{size < 28 ? initials(who.name)[0] : initials(who.name)}</span>}
-      {presence && who.online && <span title={t('Online')} {...stylex.props(s.dot, s.at(Math.round(size * 0.146 - 7.4)))} />}
+      {presence && who.online && <span title={t('Por cá agora')} {...stylex.props(s.dot, s.at(Math.round(size * 0.146 - 7.4)))} />}
     </span>
   );
 }

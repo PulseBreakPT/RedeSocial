@@ -15,9 +15,9 @@ export function Strips({ online }: { online: boolean }) {
   const me = useMe(), { server } = useMethods(), fresh = newer.use(), waiting = outbox.use().filter((w) => w.user === me.id).length;
   return (
     <>
-      {!online && <div role="status" {...stylex.props(s.strip)}><span {...stylex.props(s.grow)}>{server ? t('Sem ligação. Vês o que já estava guardado; o resto segue assim que voltar.') : t('Sem ligação.')}{waiting > 0 && ` ${t('Mensagens por enviar: {n}.', { n: waiting })}`}</span></div>}
+      {!online && <div role="status" {...stylex.props(s.strip)}><span {...stylex.props(s.grow)}>{server ? t('Sem ligação. Vês o que já estava guardado; o resto segue assim que voltar.') : t('Estás sem rede.')}{waiting > 0 && ` ${t('Mensagens por enviar: {n}.', { n: waiting })}`}</span></div>}
       {fresh && <div role="status" {...stylex.props(s.strip)}><span {...stylex.props(s.grow)}>{t('Há uma versão nova do Largo.')}</span><Button small variant="primary" onClick={() => location.reload()}>{t('Atualizar')}</Button></div>}
-      {me.blockedNow && <div role="status" {...stylex.props(s.strip)}><Icon as={me.guard === 'ativa' ? Moon : ShieldAlert} size={19} /><span {...stylex.props(s.grow)}>{t(me.blockedNow)}</span>{me.guard === 'ativa' && (me.asked ? <span>{t('Já pediste mais tempo.')}</span> : <Button small onClick={() => void import('../features/care-extras').then((m) => m.openAskTime())}>{t('Pedir mais tempo')}</Button>)}{me.guard !== 'ativa' && <GoButton small to="/definicoes/familia">{me.guard === 'pedido' ? t('Ver pedido') : t('Pedir autorização')}</GoButton>}</div>}
+      {me.blockedNow && <div role="status" {...stylex.props(s.strip)}><Icon as={me.guard === 'ativa' ? Moon : ShieldAlert} size={19} /><span {...stylex.props(s.grow)}>{t(me.blockedNow)}</span>{me.guard === 'ativa' && (me.asked ? <span>{t('Já pediste mais tempo. Agora é esperar.')}</span> : <Button small onClick={() => void import('../features/care-extras').then((m) => m.openAskTime())}>{t('Pedir mais tempo')}</Button>)}{me.guard !== 'ativa' && <GoButton small to="/definicoes/familia">{me.guard === 'pedido' ? t('Ver pedido') : t('Pedir autorização')}</GoButton>}</div>}
     </>
   );
 }

@@ -116,7 +116,7 @@ export async function tune(x: Partial<Gear>) {
 type Blurry = MediaTrackCapabilities & { backgroundBlur?: boolean[] };
 /** Só alguns dispositivos sabem desfocar o fundo. Nos outros nem se oferece. */
 export const blurs = (x?: MediaStream) => { const l = (x?.getVideoTracks()[0]?.getCapabilities?.() as Blurry | undefined)?.backgroundBlur; return !!l && l.length > 1; };
-export async function setBlur(on: boolean) { try { await now()?.cam?.getVideoTracks()[0]?.applyConstraints({ backgroundBlur: on } as MediaTrackConstraints); await tune({ blur: on }); } catch { toast(t('O teu dispositivo não deixou.')); } }
+export async function setBlur(on: boolean) { try { await now()?.cam?.getVideoTracks()[0]?.applyConstraints({ backgroundBlur: on } as MediaTrackConstraints); await tune({ blur: on }); } catch { toast(t('O teu aparelho não deixou.')); } }
 export const reconnect = () => links.forEach((l) => l.pc.restartIce());
 /** Atraso e perdas com cada pessoa, medidos agora. */
 export async function diagnose() {

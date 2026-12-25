@@ -45,9 +45,9 @@ export function paused(x: Ctx, u: T.UserRow): string | undefined {
   const g = guardOf(x, u.id);
   if (!g || g.state !== 'ativa') return 'Antes de publicares ou conversares, o teu pai, mãe ou responsável tem de autorizar a tua conta.';
   if ((g.extra ?? 0) > x.now) return;
-  if (g.limit && usedToday(x, u.id) >= g.limit * 60) return 'Chegaste ao tempo que o teu responsável definiu para hoje. Até amanhã!';
+  if (g.limit && usedToday(x, u.id) >= g.limit * 60) return 'Por hoje já chega: é o tempo que combinaste com o teu responsável. Até amanhã!';
   const h = new Date(x.now).getHours();
-  if (g.from !== undefined && g.to !== undefined && (g.from <= g.to ? h >= g.from && h < g.to : h >= g.from || h < g.to)) return 'Esta é uma hora de descanso definida pelo teu responsável.';
+  if (g.from !== undefined && g.to !== undefined && (g.from <= g.to ? h >= g.from && h < g.to : h >= g.from || h < g.to)) return 'A esta hora é para descansar, como ficou marcado pelo teu responsável.';
   return;
 }
 
@@ -64,7 +64,7 @@ const badges = (x: Ctx, u: T.UserRow): T.Profile['badges'] => {
   const out: T.Profile['badges'] = [], posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado'), first = x.db.users.all().sort((a, b) => a.at - b.at).slice(0, 100);
   if (first.some((f) => f.id === u.id) && !u.demo) out.push({ id: 'fundador', name: 'Fundador', why: 'Esteve entre as primeiras 100 pessoas' });
   if (posts.some((p) => x.db.reactions.count('target', p.id) >= 100)) out.push({ id: 'cem', name: 'Cem gostos', why: 'Uma publicação passou os 100 gostos' });
-  if (x.db.members.by('user', `membro:${u.id}`).some((m) => m.role !== 'membro')) out.push({ id: 'cuida', name: 'Cuida de um grupo', why: 'Administra ou modera um grupo' });
+  if (x.db.members.by('user', `membro:${u.id}`).some((m) => m.role !== 'membro')) out.push({ id: 'cuida', name: 'Cuida de uma comunidade', why: 'Administra ou modera uma comunidade' });
   return out;
 };
 

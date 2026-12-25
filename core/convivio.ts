@@ -41,7 +41,7 @@ export const convivio = {
   /** Um olá sem palavras, entre amigos. Só se repete quando a outra pessoa responde ou passa meio dia. */
   wave: write('people', obj({ who: id, how: opt(one('abraco', 'saudades', 'cafe')) }), (x, i) => {
     const u = user(x, i.who); if (!friends(x, x.me, u.id)) ban('Só podes acenar a amigos.'); if (u.memorial) ban('Esta conta está em memória.'); limit(x, 'aceno', 40);
-    const mine = x.db.edges.get(edgeId('aceno', x.me, u.id)), theirs = x.db.edges.get(edgeId('aceno', u.id, x.me)); if (mine && mine.at > x.now - 12 * HOUR && !(theirs && theirs.at > mine.at)) ban('Já acenaste. Espera que te respondam.');
+    const mine = x.db.edges.get(edgeId('aceno', x.me, u.id)), theirs = x.db.edges.get(edgeId('aceno', u.id, x.me)); if (mine && mine.at > x.now - 12 * HOUR && !(theirs && theirs.at > mine.at)) ban('Já acenaste. Agora é esperar que te respondam.');
     x.db.edges.put({ id: edgeId('aceno', x.me, u.id), kind: 'aceno', from: x.me, to: u.id, at: x.now });
     notify(x, u.id, 'aceno', { href: `/perfil/${need(x.db.users.get(x.me)).handle}`, key: x.me, ...(i.how && { text: WAVE[i.how] }) }); changed(x, [u.id], 'notices');
   }),

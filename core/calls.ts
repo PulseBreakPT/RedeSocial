@@ -12,7 +12,7 @@ const inRoom = (x: Ctx, room?: T.RoomRow) => (room ? x.db.roomMembers.by('room',
 
 export const calls = {
   planCall: write('chats', obj({ chat: id, at: int(0, 9e15), video: bool, title: text(60), every: opt(one('semana')) }), (x, i) => {
-    if (i.at < x.now + MIN) throw new Fault('Escolhe uma hora que ainda não passou.'); if (i.at > x.now + 365 * DAY) throw new Fault('Só dá para marcar até um ano.'); const { c } = enter(x, i.chat); if (c.group || c.kind === 'difusao') ban('Num grupo, cria um evento.');
+    if (i.at < x.now + MIN) throw new Fault('Escolhe uma hora que ainda não passou.'); if (i.at > x.now + 365 * DAY) throw new Fault('Só dá para marcar até um ano.'); const { c } = enter(x, i.chat); if (c.group || c.kind === 'difusao') ban('Num grupo, marca antes um encontro.');
     return say(x, c.id, { kind: 'marcada', plan: { at: i.at, video: i.video, title: i.title || (i.video ? 'Videochamada' : 'Chamada'), going: [x.me], not: [], ...(i.every && { every: i.every }) } });
   }),
   answerPlan: write('chats', obj({ id, on: bool }), (x, i) => { const { m, c, p } = planRow(x, i.id); if (p.cancelled) ban('Esta chamada foi desmarcada.'); const out = (l: string[]) => l.filter((u) => u !== x.me); x.db.messages.patch(m.id, { plan: { ...p, going: i.on ? [...out(p.going), x.me] : out(p.going), not: i.on ? out(p.not) : [...out(p.not), x.me] } }); changed(x, chatIds(x, c), 'chats'); return messageView(x, c, x.db.messages.get(m.id)!, []); }),

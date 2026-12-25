@@ -36,7 +36,7 @@ export async function call(x: Ctx, name: string, input: unknown): Promise<unknow
   const op = Object.hasOwn(ops, name) ? (ops as unknown as Record<string, Op>)[name]! : undefined;
   if (!op) throw new Fault('Pedido desconhecido.', 'nada');
   const u = x.db.users.get(x.me);
-  if (!u) throw new Fault('Entra na tua conta para continuar.', 'entrar');
+  if (!u) throw new Fault('Entra na tua conta para continuares.', 'entrar');
   if (u.status === 'suspensa' && (u.until ?? Infinity) > x.now && !SUSPENDED.has(name)) throw new Fault(u.until ? `A tua conta está suspensa até ${new Date(u.until).toLocaleDateString('pt-PT')}.` : 'A tua conta foi encerrada pela moderação.', 'proibido');
   if (u.memorial && !REMEMBERED.has(name)) throw new Fault('Esta conta está em memória.', 'proibido');
   if (op.write && !op.free) { const why = paused(x, u); if (why) throw new Fault(why, 'proibido'); }

@@ -49,14 +49,14 @@ const s = stylex.create({
 
 function Pending({ w, chat, secret }: { w: Waiting; chat: Chat; secret?: Secret | undefined }) {
   const un = useUnsealed(w.input.cipher ? secret : undefined, chat.id, w.input.cipher ?? '');
-  return <div {...stylex.props(s.wait)}><div data-minha {...stylex.props(s.waitBubble)}>{w.input.cipher ? <SecretBodyView body={un.body} /> : <p {...stylex.props(s.waitText)}>{w.input.text || (w.input.gif ? `GIF: ${w.input.gif.lines.join(' ')}` : w.input.media ? t('Ficheiro') : w.input.place ? t('Localização') : t('Mensagem'))}</p>}</div><span {...stylex.props(s.waitFoot)}>{w.error ? <><MsgState is="erro" /><span role="alert" {...stylex.props(s.warn)}>{t(w.error)}</span><button type="button" onClick={() => retry(w.key)} {...stylex.props(s.link)}>{t('Tentar de novo')}</button></> : <><MsgState is="espera" />{navigator.onLine ? t('A enviar…') : t('Segue quando houver rede')}</>}{(w.error || !navigator.onLine) && <button type="button" onClick={() => discard(w.key)} {...stylex.props(s.link)}>{t('Apagar')}</button>}</span></div>;
+  return <div {...stylex.props(s.wait)}><div data-minha {...stylex.props(s.waitBubble)}>{w.input.cipher ? <SecretBodyView body={un.body} /> : <p {...stylex.props(s.waitText)}>{w.input.text || (w.input.gif ? `GIF: ${w.input.gif.lines.join(' ')}` : w.input.media ? t('Ficheiro') : w.input.place ? t('Localização') : t('Mensagem'))}</p>}</div><span {...stylex.props(s.waitFoot)}>{w.error ? <><MsgState is="erro" /><span role="alert" {...stylex.props(s.warn)}>{t(w.error)}</span><button type="button" onClick={() => retry(w.key)} {...stylex.props(s.link)}>{t('Tentar outra vez')}</button></> : <><MsgState is="espera" />{navigator.onLine ? t('A enviar…') : t('Segue quando houver rede')}</>}{(w.error || !navigator.onLine) && <button type="button" onClick={() => discard(w.key)} {...stylex.props(s.link)}>{t('Apagar')}</button>}</span></div>;
 }
 
 /** Conversa completa. É a mesma peça na página de mensagens, na janela ancorada e nos canais das comunidades. */
 export function Thread({ id, compact, header, at }: { id: string; compact?: boolean; header: (chat: Chat | undefined) => ReactNode; at?: string | null }) {
   const { data: chat, error } = useGet('getChat', { id }), open = unlocked.use(), [, tick] = useState(0);
   useEffect(() => { if (!chat?.locked || !isOpen(open)) return; const k = setTimeout(() => tick((n) => n + 1), open - Date.now() + 50); return () => clearTimeout(k); }, [chat?.locked, open]);
-  return <div data-conversa {...stylex.props(s.box)}>{header(chat)}{error ? <Empty icon={Lock} title={t('Não foi possível abrir')}>{error.message}</Empty> : !chat ? <RowsSkeleton /> : chat.locked && !isOpen(open) ? <Unlock /> : <Talk key={id} chat={chat} compact={compact} at={at} />}</div>;
+  return <div data-conversa {...stylex.props(s.box)}>{header(chat)}{error ? <Empty icon={Lock} title={t('Não deu para abrir')}>{error.message}</Empty> : !chat ? <RowsSkeleton /> : chat.locked && !isOpen(open) ? <Unlock /> : <Talk key={id} chat={chat} compact={compact} at={at} />}</div>;
 }
 
 /** Seguidas, da mesma pessoa e com menos de cinco minutos: leem-se como uma só fala. */

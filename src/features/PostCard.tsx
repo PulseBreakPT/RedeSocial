@@ -39,7 +39,7 @@ const s = stylex.create({
   head: { position: 'relative', display: 'flex', alignItems: 'flex-start', marginInline: PAD, marginTop: { default: 22, [bp.phone]: 18 }, paddingLeft: 56 }, headIn: { marginTop: 10 }, face: { position: 'absolute', zIndex: 1, left: 0, top: 0, borderRadius: '50%' }, tall: { minHeight: { default: null, [bp.phone]: 44 } },
   who: { flexGrow: 1, lineHeight: 1.4 }, end: { display: 'flex', marginRight: -12, marginBlock: -11 },
   name: { fontFamily: font.big, fontWeight: 750, fontSize: 16, letterSpacing: '-.025em', textDecorationLine: { default: 'none', ':hover': 'underline' } },
-  meta: { display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 5px', color: c.muted, fontSize: 14 },
+  meta: { color: c.muted, fontSize: 14 },
   link: { textDecorationLine: { default: 'none', ':hover': 'underline' }, color: c.second, fontWeight: 600 }, plainLink: { color: c.muted, textDecorationLine: { default: 'none', ':hover': 'underline' } }, badge: { display: 'inline-block', verticalAlign: '-3px', color: c.link, marginLeft: 4 },
   text: { paddingInline: PAD, paddingTop: 4, fontSize: { default: 17, [bp.phone]: 16 }, lineHeight: 1.5, color: c.ink, whiteSpace: 'pre-line', textWrap: 'pretty', overflowWrap: 'anywhere', maxWidth: 740 }, clamp: { display: '-webkit-box', WebkitLineClamp: 8, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: 0 },
   // Frases curtas ganham corpo de título: num feed sem imagens é a escrita que marca o ritmo.
@@ -128,9 +128,9 @@ export function PostBody({ post, full, auto }: { post: Post; full?: boolean; aut
 
 /** O que se abre a partir de uma publicação vem só quando é preciso. */
 type More = typeof import('./PostMore');
-const more = (go: (m: More) => void) => void import('./PostMore').then(go, () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.')));
+const more = (go: (m: More) => void) => void import('./PostMore').then(go, () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.')));
 type Extra = typeof import('./PostExtra');
-const extra = (go: (m: Extra) => void) => void import('./PostExtra').then(go, () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.')));
+const extra = (go: (m: Extra) => void) => void import('./PostExtra').then(go, () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.')));
 export const openHidden = () => extra((m) => m.openHidden());
 export const openReactors = (id: string) => more((m) => m.openReactors(id));
 
@@ -150,7 +150,7 @@ export function usePostMenu(p: Post): () => Items {
     mine && p.status === 'publicado' && { label: t('Arquivar'), icon: Archive, ...act('arquivar', t('Arquivada. Só tu a vês.')) },
     mine && (p.status === 'arquivado' || p.status === 'rascunho' || p.status === 'agendado') && { label: t('Publicar agora'), icon: SendHorizontal, ...act('publicar', t('Publicada.')) },
     { label: t('Copiar ligação'), icon: Copy, run: () => void copy(linkOf(p)).then((ok) => toast(ok ? t('Ligação copiada.') : linkOf(p))) },
-    !!p.text && { label: t('Copiar texto'), icon: ClipboardCopy, run: () => void copy(p.text).then((ok) => toast(ok ? t('Texto copiado.') : t('Não foi possível copiar.'))) }, !!p.text && 'speechSynthesis' in window && { label: t('Ouvir'), note: t('Lê o texto em voz alta'), icon: Volume2, run: () => more((m) => m.listen(p)) }, { label: t('Guardar numa coleção'), icon: BookmarkPlus, run: () => more((m) => m.openBoxes(p)) }, p.saved && { label: p.savedNote ? t('Mudar a tua nota') : t('Escrever uma nota para ti'), note: t('Só tu a lês'), icon: PenLine, run: () => more((m) => m.openMine(p)) }, p.status === 'publicado' && { label: t('Lembrar-me disto'), note: p.remind ? t('Marcado para {when}', { when: fullDate(p.remind) }) : undefined, icon: BellRing, on: !!p.remind, run: () => more((m) => m.openRemind(p)) },
+    !!p.text && { label: t('Copiar texto'), icon: ClipboardCopy, run: () => void copy(p.text).then((ok) => toast(ok ? t('Texto copiado.') : t('Não deu para copiar.'))) }, !!p.text && 'speechSynthesis' in window && { label: t('Ouvir'), note: t('Lê o texto em voz alta'), icon: Volume2, run: () => more((m) => m.listen(p)) }, { label: t('Guardar numa coleção'), icon: BookmarkPlus, run: () => more((m) => m.openBoxes(p)) }, p.saved && { label: p.savedNote ? t('Mudar a tua nota') : t('Escrever uma nota para ti'), note: t('Só tu a lês'), icon: PenLine, run: () => more((m) => m.openMine(p)) }, p.status === 'publicado' && { label: t('Lembrar-me disto'), note: p.remind ? t('Marcado para {when}', { when: fullDate(p.remind) }) : undefined, icon: BellRing, on: !!p.remind, run: () => more((m) => m.openRemind(p)) },
     p.reposts > 0 && { label: t('Ver quem republicou'), icon: Repeat2, run: () => more((m) => m.openReposts(p)) },
     !mine && p.status === 'publicado' && { label: t('Porque estou a ver isto?'), icon: Info, run: () => more((m) => m.openWhy(p)) },
     !mine && { label: t('Não me interessa'), icon: ThumbsDown, run: () => { fire('notInterested', { id: p.id }); toast(t('Vais ver menos coisas destas.'), { action: { label: t('Anular'), run: () => { fire('notInterested', { id: p.id, undo: true }); touch('posts'); } } }); } },
@@ -221,10 +221,10 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
           <div {...stylex.props(s.who)}>
             <Go to={`/perfil/${p.author.handle}`} style={s.name}>{p.author.name}</Go><Verified on={p.author.verified} />{p.co.map((x, i) => <span key={x.id}> {i === p.co.length - 1 ? t('e') : ','} <Go to={`/perfil/${x.handle}`} style={s.name}>{x.name}</Go></span>)}{p.author.id !== me.id && p.author.friendship !== 'amigo' && !p.author.following && <> <span aria-hidden>·</span> <button type="button" aria-label={t('Seguir {name}', { name: p.author.name })} disabled={follow.isPending} onClick={() => follow.mutate({ who: p.author.id, on: true }, { onSuccess: () => toast(t('Estás a seguir {name}.', { name: firstName(p.author.name) })) })} {...stylex.props(s.follow, reach)}>{t('Seguir')}</button></>}{' '}
             <span {...stylex.props(s.meta)}>
-              <span aria-hidden>·</span><span data-abrir><Go to={`/p/${p.id}`} title={fullDate(p.at)} style={[s.plainLink, reach]}>{ago(p.at)}</Go></span>
-              {p.edited && <><span aria-hidden>·</span><button type="button" onClick={() => more((m) => m.openEdits(p))} {...stylex.props(s.plainLink)}>{t('editada')}</button></>}
-              <span aria-hidden>·</span>{p.group ? <Go to={`/grupos/${p.group.id}`} style={[s.link, reach]}>{p.group.name}</Go> : <span role="img" aria-label={t(label)} title={t(label)}><Icon as={Aud} size={13} /></span>}
-              {p.place && <><span aria-hidden>·</span><span>{p.place}</span></>}{p.chain && chained !== undefined && <><span aria-hidden>·</span><span>{t('{n} de {total}', { n: p.chain.n + 1, total: p.chain.total })}</span></>}
+              <span aria-hidden> · </span><span data-abrir><Go to={`/p/${p.id}`} title={fullDate(p.at)} style={[s.plainLink, reach]}>{ago(p.at)}</Go></span>
+              {p.edited && <><span aria-hidden> · </span><button type="button" onClick={() => more((m) => m.openEdits(p))} {...stylex.props(s.plainLink)}>{t('editada')}</button></>}
+              <span aria-hidden> · </span>{p.group ? <Go to={`/grupos/${p.group.id}`} style={[s.link, reach]}>{p.group.name}</Go> : <span role="img" aria-label={t(label)} title={t(label)} style={{ display: 'inline-block', verticalAlign: -2 }}><Icon as={Aud} size={13} /></span>}
+              {p.place && <><span aria-hidden> · </span><span>{p.place}</span></>}{p.chain && chained !== undefined && <><span aria-hidden> · </span><span>{t('{n} de {total}', { n: p.chain.n + 1, total: p.chain.total })}</span></>}
             </span>
           </div>
           <span {...stylex.props(s.end)}><Menu label={t('Mais opções')} items={menu} /></span>
@@ -254,7 +254,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
           {p.author.id === me.id && p.views > 0 && <span title={plural(p.views, 'visualização', 'visualizações')} {...stylex.props(s.countButton)}><Icon as={ChartNoAxesColumn} size={15} />{count(p.views)}<Sr>{t(p.views === 1 ? 'visualização' : 'visualizações')}</Sr></span>}
         </div>}</div>
         {!open && first && p.status === 'publicado' && <button type="button" aria-expanded={false} onClick={() => { setWrite(false); setOpen(true); ref.current?.querySelector<HTMLElement>('[data-comentar]')?.focus({ preventScroll: true }); }} {...stylex.props(s.peek)}><Avatar who={first.author} size={32} /><span><span {...stylex.props(s.said)}><strong>{first.author.name}</strong><span {...stylex.props(s.saidText)}>{first.text || t('Enviou um anexo')}</span></span>{p.commentCount > 1 && <span {...stylex.props(s.more)}>{t('Ver os {n} comentários', { n: count(p.commentCount) })}</span>}</span></button>}
-        {!open && p.canComment && p.status === 'publicado' && <button type="button" onClick={() => { setWrite(true); setOpen(true); }} {...stylex.props(s.invite)}><Avatar who={me} size={32} /><span {...stylex.props(s.inviteBox)}>{p.question && !p.answered ? t('Sabes responder?') : p.commentCount ? t('Escreve um comentário') : t('Sê a primeira pessoa a comentar')}</span></button>}
+        {!open && p.canComment && p.status === 'publicado' && <button type="button" onClick={() => { setWrite(true); setOpen(true); }} {...stylex.props(s.invite)}><Avatar who={me} size={32} /><span {...stylex.props(s.inviteBox)}>{p.question && !p.answered ? t('Sabes a resposta?') : p.commentCount ? t('O que tens a dizer?') : t('Diz tu a primeira palavra')}</span></button>}
         {open && p.status === 'publicado' && <div data-fica {...stylex.props(!full && s.out)} style={{ cursor: 'auto' }}><Comments post={p} focus={write && !full} /></div>}</div>
       </Card>
     </article>

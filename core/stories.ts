@@ -30,8 +30,8 @@ const STORY = {
 type NewStory = Infer<typeof STORY>;
 /** O que uma história tem de ter, seja nova ou editada. */
 function compose(x: Ctx, i: NewStory, old?: T.StoryRow): Pick<T.StoryRow, 'text' | 'tone' | 'stickers' | 'audience' | 'media' | 'music' | 'frame' | 'back' | 'ink' | 'once' | 'ai' | 'but' | 'secs'> {
-  if (!i.text && !i.media && !i.stickers.length && !i.ink?.length) throw new Fault('Escreve alguma coisa ou escolhe uma fotografia ou vídeo.');
-  if ((i.ink ?? []).reduce((n, k) => n + k.p.length, 0) > 40_000) throw new Fault('O desenho tem demasiados traços.');
+  if (!i.text && !i.media && !i.stickers.length && !i.ink?.length) throw new Fault('Escreve qualquer coisa, ou escolhe uma fotografia ou um vídeo.');
+  if ((i.ink ?? []).reduce((n, k) => n + k.p.length, 0) > 40_000) throw new Fault('O desenho já tem traços a mais.');
   if (i.stickers.filter((k) => k.kind === 'junta').length > 1) throw new Fault('Só cabe um «Junta o teu» em cada história.');
   const stickers = i.stickers.map(({ id: kid, media, chain, ...k }): T.Sticker => {
     if ((k.kind === 'sondagem' || k.kind === 'quiz') && !k.options) throw new Fault('A sondagem precisa de duas opções.');
@@ -122,7 +122,7 @@ export const stories = {
     const s = seen(x, { id: i.id } as T.StoryRow), st = need(s.stickers.find((k) => k.id === i.sticker)), k = `${s.id}:${x.me}`;
     if (s.author === x.me) ban('Não podes responder à tua história.'); if ((st.kind === 'sondagem' || st.kind === 'quiz') && !st.options?.includes(i.answer)) ban('Essa opção não existe.');
     if (st.kind === 'escala' && !/^(100|\d{1,2})$/.test(i.answer)) ban('Escolhe um valor de 0 a 100.'); if (st.kind === 'contagem' && !['sim', 'nao'].includes(i.answer)) ban('Resposta inválida.'); if (!['sondagem', 'quiz', 'pergunta', 'escala', 'contagem'].includes(st.kind)) ban('Este autocolante não tem resposta.');
-    if (st.kind === 'quiz' && x.db.storyViews.get(k)?.answers[st.id] !== undefined) ban('Já respondeste a este quiz.');
+    if (st.kind === 'quiz' && x.db.storyViews.get(k)?.answers[st.id] !== undefined) ban('Já respondeste a esta pergunta.');
     const v = x.db.storyViews.get(k) ?? { id: k, story: s.id, user: x.me, at: x.now, answers: {} }; x.db.storyViews.put({ ...v, answers: { ...v.answers, [st.id]: i.answer } }); changed(x, [s.author, x.me], 'reels'); return storyView(x, s).stickers.find((o) => o.id === st.id)!;
   }),
   getStoryViews: read('reels', obj({ id }), (x, i) => { const s = mine(x, i.id); return x.db.storyViews.by('story', s.id).sort((a, b) => b.at - a.at).map((v) => ({ person: person(x, v.user), at: v.at, reaction: v.reaction, answers: s.stickers.filter((k) => v.answers[k.id] !== undefined && v.answers[k.id] !== 'nao').map((k) => ({ q: k.text, a: k.kind === 'escala' ? `${v.answers[k.id]}%` : k.kind === 'contagem' ? 'quer ser lembrado' : v.answers[k.id]!, kind: k.kind })) })); }),

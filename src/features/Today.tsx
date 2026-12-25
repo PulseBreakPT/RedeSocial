@@ -27,7 +27,7 @@ const Item = ({ lead, title, sub, to, children }: { lead: ReactNode; title: stri
 /** Em dia de festa, mandar as saudações a quem se quer, de uma vez só e com as palavras de cada um. */
 async function greet(wish: string, done: () => void) {
   const text = await ask({ title: t('Mandar as tuas saudações'), text: t('Vai em mensagem privada para cada pessoa.'), field: { label: t('Mensagem'), value: `${t(wish)}!`, long: true, min: 1, max: 500 }, yes: t('Escolher a quem') }); if (!text) return;
-  pickPeople({ title: t('Para quem?'), yes: t('Enviar'), min: 1, max: 100, onDone: (ids) => void (async () => { let n = 0; for (const who of ids) try { const k = await rpc('openChat', { who }); await rpc('sendMessage', { chat: k.id, text }); n++; } catch { /* quem não recebe mensagens fica de fora */ } touch('chats'); toast(n ? t('Enviado a {n}.', { n: plural(n, 'pessoa', 'pessoas') }) : t('Não foi possível enviar.')); if (n) done(); })() });
+  pickPeople({ title: t('Para quem?'), yes: t('Enviar'), min: 1, max: 100, onDone: (ids) => void (async () => { let n = 0; for (const who of ids) try { const k = await rpc('openChat', { who }); await rpc('sendMessage', { chat: k.id, text }); n++; } catch { /* quem não recebe mensagens fica de fora */ } touch('chats'); toast(n ? t('Enviado a {n}.', { n: plural(n, 'pessoa', 'pessoas') }) : t('Não deu para enviar.')); if (n) done(); })() });
 }
 export function Today() {
   const me = useMe(), { data: births } = useGet('getBirthdays'), { data: wall } = useGet('getWall', { who: me.id }), { data: plans } = useGet('getPlans'), { data: events } = useGet('getEvents', { when: 'futuros' }), { data: bonds } = useGet('getBonds', { days: 0 }), chat = useOpenChat(), go = useDo('rsvp', { also: ['posts'] });

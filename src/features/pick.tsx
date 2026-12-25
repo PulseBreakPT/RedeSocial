@@ -17,7 +17,7 @@ export function PeoplePicker({ title, yes, value = [], max = 500, min = 0, hint,
   return (
     <Dialog title={title} onClose={onClose} foot={<><Text as="span" kind="muted">{plural(ids.length, 'escolhida', 'escolhidas')}</Text><Button variant="primary" disabled={ids.length < min} onClick={() => { onDone(ids, people.filter((p) => ids.includes(p.id))); onClose(); }}>{yes}</Button></>}>
       <Stack>{hint && <Text kind="muted">{hint}</Text>}<SearchField label={t('Procurar pessoas')} value={q} onChange={setQ} />
-        {!people.length ? <Empty icon={UsersRound} title={t('Ainda não tens amigos aqui')}>{t('Quando adicionares amigos, aparecem nesta lista.')}</Empty> : <Stack gap={2}>{list.map((p) => <CheckRow key={p.id} checked={ids.includes(p.id)} onChange={(on) => setIds(on ? (max === 1 ? [p.id] : [...ids, p.id].slice(0, max)) : ids.filter((x) => x !== p.id))} label={<Line gap={12}><Avatar who={p} size={36} presence /><span>{p.name} <Text as="span" kind="small">@{p.handle}</Text></span></Line>} />)}</Stack>}
+        {!people.length ? <Empty icon={UsersRound} title={t('Ainda não tens cá amigos')}>{t('Assim que juntares amigos, aparecem nesta lista.')}</Empty> : <Stack gap={2}>{list.map((p) => <CheckRow key={p.id} checked={ids.includes(p.id)} onChange={(on) => setIds(on ? (max === 1 ? [p.id] : [...ids, p.id].slice(0, max)) : ids.filter((x) => x !== p.id))} label={<Line gap={12}><Avatar who={p} size={36} presence /><span>{p.name} <Text as="span" kind="small">@{p.handle}</Text></span></Line>} />)}</Stack>}
       </Stack>
     </Dialog>
   );
