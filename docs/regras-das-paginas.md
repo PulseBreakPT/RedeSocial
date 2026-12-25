@@ -460,7 +460,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 2. Cada número compara-se com o período anterior; com poucos casos diz a diferença e não uma percentagem.
 3. Mostra a que horas há mais gente, em hora de Portugal, para a equipa saber quando faz mais falta.
 4. A ficha de uma conta junta casos, sinais, notas e o que já se fez, antes de alguém decidir.
-5. Uma só caixa leva a uma secção, a uma conta ou a uma comunidade.
+5. É uma página à parte, com «Voltar ao site» sempre no topo, e uma só caixa leva a uma secção, conta ou comunidade.
 
 **Lógica**
 1. Só a equipa entra, e é o servidor que o garante em cada pedido.
