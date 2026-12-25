@@ -11,7 +11,7 @@ export const WAVES = ['👏', '😂', '❤️', '😮', '👍', '🎉'] as const
 export const MAX = { chamada: 8, voz: 12, sala: 60, /** Com 24 pessoas ainda chega a cada uma uma imagem que se vê, numa ligação de casa. */ direto: 24 } as const;
 const one0: Check<number> = (v) => { if (![0, 5, 15, 30, 60].includes(v as number)) throw new Fault('Escolhe um dos tempos da lista.'); return v as number; };
 const any: Check<unknown> = (v) => { if (JSON.stringify(v ?? null).length > 60_000) throw new Fault('Sinal demasiado grande.'); return v; };
-export const live = (x: Ctx, rid: string) => { const r = need(x.db.rooms.get(rid), 'Esta chamada ou direto já terminou.'); if (r.ended) throw new Fault('Esta chamada ou direto já terminou.', 'nada'); return r; };
+export const live = (x: Ctx, rid: string) => { const r = need(x.db.rooms.get(rid), 'Já acabou.'); if (r.ended) throw new Fault('Já acabou.', 'nada'); return r; };
 const inside = (x: Ctx, r: string) => x.db.roomMembers.by('room', r);
 const canEnter = (x: Ctx, r: T.RoomRow) => { if (r.host === x.me) return true; if (blocked(x, x.me, r.host) || !active(x, x.db.users.get(r.host))) return false; if (r.link) return !x.db.callLinks.get(r.link)?.locked || x.db.callLinks.get(r.link)!.user === x.me || x.db.roomMembers.has(`${r.id}:${x.me}`); if (r.chat) { const c = x.db.chats.get(r.chat); return !!c && !!seat(x, c); } if (r.group) { const g = x.db.groups.get(r.group); return !!g && canSeeGroup(x, g) && (r.audience !== 'grupo' || !!memberOf(x, g.id)); } return r.audience === 'publico' || friends(x, x.me, r.host); };
 /** Quem pode tratar da sala: quem a abriu, quem ajuda, ou quem modera a comunidade. */

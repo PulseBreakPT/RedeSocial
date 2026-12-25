@@ -24,7 +24,7 @@ export const HELP: { id: string; title: string; asks: Ask[] }[] = [
     { id: 'mensagens', also: 'dm editar eliminar', q: 'Posso corrigir ou apagar uma mensagem?', a: ['Corriges nos primeiros 15 minutos. «Apagar para todos» funciona a qualquer altura nas tuas mensagens; «Apagar para mim» tira-a só do teu lado.'] },
     { id: 'secreta', also: 'encriptada criptografia', q: 'O que é uma conversa secreta?', a: ['Uma conversa com um amigo, cifrada entre os dois aparelhos. Nem nós a conseguimos ler. As chaves ficam no aparelho: se limpares os dados do navegador, deixas de a poder ler.', 'Começa-se no menu do perfil da pessoa, em «Conversa secreta».'] },
     { id: 'lidas', also: 'visto vistos azul online', q: 'Como escondo que li ou que estou por cá?', a: ['Em [Definições, Privacidade](/definicoes/privacidade), desliga «Confirmações de leitura» e «Mostrar quando estás por cá». Sem confirmações, também não vês as dos outros.'] },
-    { id: 'evento', also: 'encontro festa convite', q: 'Como combino um encontro?', a: ['Em [Eventos](/eventos), escolhe «Novo evento». Dizes onde e quando, convidas as pessoas e vês quem vem.'] },
+    { id: 'evento', also: 'encontro festa convite', q: 'Como combino um encontro?', a: ['Em [Eventos](/eventos), escolhe «Novo encontro». Dizes onde e quando, convidas as pessoas e vês quem vem.'] },
     { id: 'comunidade', also: 'grupo grupos', q: 'Como crio uma comunidade?', a: ['Em [Comunidades](/grupos), escolhe «Nova comunidade». Decides quem pode entrar, escreves as regras e podes ter outras pessoas a ajudar a administrar.'] },
   ] },
   { id: 'seguranca', title: 'Sentir-te à vontade', asks: [

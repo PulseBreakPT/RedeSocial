@@ -24,7 +24,7 @@ function Form({ g, onClose }: { g: Group; onClose: () => void }) {
   return <Dialog title={t('Novo desafio')} onClose={onClose} foot={<Button type="submit" form="desafio" variant="primary" disabled={title.trim().length < 3 || save.isPending}>{t('Lançar')}</Button>}><form id="desafio" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate({ group: g.id, title: title.trim(), about: about.trim(), kind, days: Number(days) }, { onError: (k) => setError(k.message) }); }}><Stack gap={18}>
     <Field label={t('O desafio')} required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} /><Area label={t('Como se participa')} maxLength={500} value={about} onChange={(e) => setAbout(e.target.value)} />
     <Chips label={t('Tipo')} value={kind} onChange={setKind} options={(Object.keys(KINDS) as Challenge['kind'][]).map((k) => [k, t(KINDS[k][0]), KINDS[k][1]])} /><Chips label={t('Quanto tempo')} value={days} onChange={setDays} options={[['3', t('Três dias')], ['7', t('Uma semana')], ['14', t('Duas semanas')], ['30', t('Um mês')]]} />
-    <Text kind="small">{t('Participa quem quiser, publicando. Não há prémios nem classificação.')}</Text><Wrong>{error}</Wrong>
+    <Text kind="small">{t('Entra quem quiser, é só publicar. Aqui não há prémios nem classificações.')}</Text><Wrong>{error}</Wrong>
   </Stack></form></Dialog>;
 }
 function One({ c, see }: { c: Challenge; see?: () => void }) {

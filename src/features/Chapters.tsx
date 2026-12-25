@@ -24,7 +24,7 @@ const s = stylex.create({
 const NAMES: Record<Part, [string, string, string]> = {
   gente: ['Da tua gente', 'Amigos e quem segues, só o que ainda não viste', 'Mais da tua gente'],
   grupos: ['Das tuas comunidades', 'O que se anda a dizer nas comunidades onde estás', 'Mais das tuas comunidades'],
-  novos: ['Para conheceres', 'Quem ainda não conheces, com o motivo à vista', 'Mais para conheceres'],
+  novos: ['Para conheceres', 'Gente que ainda não conheces, e porque ta mostramos', 'Mais para conheceres'],
   antes: ['Mais para trás', 'O que já viste e o que é mais antigo', 'Mais para trás'],
 };
 function Opening({ part, again, go }: { part: Part; again: boolean; go: (scope: string) => void }) {
@@ -46,7 +46,7 @@ export function chapters(list: Post[], done: boolean, go: (scope: string) => voi
   list.forEach((p, i) => {
     // O que se acaba de publicar chega sem parte: é da tua gente.
     const part = p.part ?? 'gente', turn = part !== last;
-    if (!i && part !== 'gente' && list.some((k) => k.part === 'antes' && k.author.friendship === 'amigo')) put(i, 'em-dia', <Card><Pad><Line gap={12}><Icon as={CircleCheck} size={24} /><div><Text kind="strong">{t('Estás a par da tua gente')}</Text><Text kind="muted">{t('O que já viste está mais para baixo.')}</Text></div></Line></Pad></Card>);
+    if (!i && part !== 'gente' && list.some((k) => k.part === 'antes' && k.author.friendship === 'amigo')) put(i, 'em-dia', <Card><Pad><Line gap={12}><Icon as={CircleCheck} size={24} /><div><Text kind="strong">{t('Estás a par da tua gente')}</Text><Text kind="muted">{t('O que já viste está mais abaixo.')}</Text></div></Line></Pad></Card>);
     if (i ? turn || run === 5 : part !== 'gente') { next(i); run = 0; } run++;
     if (turn) { put(i, `${part}${i}`, <Opening part={part} again={had.has(part)} go={go} />); had.add(part); last = part; }
   });

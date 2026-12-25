@@ -14,7 +14,7 @@ import { linkOf } from './PostCard';
 import './share.css';
 
 /** Quem já se escolheu fica à vista no topo, na ordem em que entrou. Toca-se para tirar. */
-const Picked = ({ rows, drop }: { rows: { id: string; name: string; who: Parameters<typeof Avatar>[0]['who']; group: boolean }[]; drop: (id: string) => void }) => <ul aria-label={t('Vai para')} data-fluxo className="p-para">{rows.map((r) => <li key={r.id}><button type="button" aria-label={t('Retirar {name}', { name: r.name })} onClick={() => drop(r.id)}><Avatar who={r.who} size={48} square={r.group} /><Icon as={X} size={14} /><small aria-hidden>{firstName(r.name)}</small></button></li>)}</ul>;
+const Picked = ({ rows, drop }: { rows: { id: string; name: string; who: Parameters<typeof Avatar>[0]['who']; group: boolean }[]; drop: (id: string) => void }) => <ul aria-label={t('Vai para')} data-fluxo className="p-para">{rows.map((r) => <li key={r.id}><button type="button" aria-label={t('Tirar {name}', { name: r.name })} onClick={() => drop(r.id)}><Avatar who={r.who} size={48} square={r.group} /><Icon as={X} size={14} /><small aria-hidden>{firstName(r.name)}</small></button></li>)}</ul>;
 export const openShare = (post: Post) => show((close) => <Share url={linkOf(post)} post={post.id} onClose={close} />);
 export const openShareLink = (url: string, title: string) => show((close) => <Share url={url} title={title} onClose={close} />);
 /** Enviar por mensagem a várias conversas de uma vez, copiar a ligação ou usar o menu do sistema. */

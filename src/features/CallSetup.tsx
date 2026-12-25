@@ -31,7 +31,7 @@ function Setup({ film, onClose }: { film: boolean; onClose: () => void }) {
   return <Dialog title={now ? t('Som, imagem e ligação') : t('Experimentar o microfone e a câmara')} onClose={onClose}><Stack gap={18}>
     {bad && <Text>{bad}</Text>}
     <Stack gap={8}><Select label={t('Microfone')} value={list.some((d) => d.deviceId === set.mic) ? set.mic : ''} onChange={(v) => void tune({ mic: v })} options={of('audioinput')} /><Meter stream={own} /><Text kind="small">{t('Diz qualquer coisa: a barra mexe quando te ouvimos.')}</Text></Stack>
-    <Switch label={t('Reduzir o ruído à volta')} checked={set.noise} onChange={(noise) => void tune({ noise })} />
+    <Switch label={t('Abafar o barulho à volta')} checked={set.noise} onChange={(noise) => void tune({ noise })} />
     <Stack gap={8}><Select label={t('Câmara')} value={list.some((d) => d.deviceId === set.cam) ? set.cam : ''} onChange={(v) => void tune({ cam: v })} options={of('videoinput')} />{!now && (seen ? <video ref={video} autoPlay muted playsInline {...stylex.props(s.film)} /> : <div><Button small onClick={() => setSeen(true)}>{t('Ver a minha imagem')}</Button></div>)}</Stack>
     {now?.video && blurs(now.cam) && <Switch label={t('Desfocar o fundo')} hint={t('Feito pelo teu aparelho')} checked={set.blur} onChange={(on) => void setBlur(on)} />}
     <Stack gap={8}>{canPickOut() && <Select label={t('Onde se ouve')} value={list.some((d) => d.deviceId === set.out) ? set.out : ''} onChange={(v) => void tune({ out: v })} options={of('audiooutput')} />}<div><Button small icon={Volume2} onClick={() => void beep()}>{t('Tocar um som de teste')}</Button></div></Stack>

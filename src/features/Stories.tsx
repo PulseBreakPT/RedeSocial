@@ -13,5 +13,5 @@ export const openReels = (reels: Reel[], start = 0, done?: () => void) => late((
 export const openStoryMaker = (o: StudioStart = {}) => late(() => (o.link || o.edit || o.answer || import('./story/Camera'), import('./story/Studio')), ({ Studio }) => show((close) => <Studio {...o} onClose={close} />));
 export const openHighlights = (edit?: { id: string; name: string }) => late(() => import('./story/Highlights'), ({ Highlights }) => show((close) => <Highlights {...(edit && { edit })} onClose={close} />));
 /** Abre as histórias de uma pessoa, a partir do avatar dela. */
-export const openStoriesOf = (id: string) => void rpc('getReels', { who: id }).then((l) => { if (l.length) openReels(l); else toast(t('Já não há histórias para ver.')); }, (e: Error) => toast(e.message));
+export const openStoriesOf = (id: string) => void rpc('getReels', { who: id }).then((l) => { if (l.length) openReels(l); else toast(t('Já viste as histórias todas.')); }, (e: Error) => toast(e.message));
 export const openHighlight = (id: string) => void rpc('getHighlight', { id }).then((h) => (h.stories.length ? openReels([{ author: h.author, stories: h.stories.map((x) => ({ ...x, seen: false })), seen: true, close: false }]) : toast(t('Este destaque ficou vazio.'))), (e: Error) => toast(e.message));

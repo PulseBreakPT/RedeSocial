@@ -250,7 +250,7 @@ export const posts = {
     if (head) i = { ...i, audience: head.audience, group: head.group };
     let status: T.PostRow['status'] = i.draft ? 'rascunho' : i.at && i.at > x.now ? 'agendado' : 'publicado';
     if (i.group) { const g = need(x.db.groups.get(i.group)), m = memberOf(x, g.id); if (!m) ban('Só quem é da comunidade publica aqui.'); if (g.askPost && rank(m) < 1 && status === 'publicado') status = 'pendente'; }
-    if (i.challenge) { const c = need(x.db.challenges.get(i.challenge), 'Este desafio já não existe.'); if (c.group !== i.group) ban('Este desafio é de outra comunidade.'); if (challengeOver(x, c)) ban('Este desafio já terminou.'); }
+    if (i.challenge) { const c = need(x.db.challenges.get(i.challenge), 'Este desafio já não existe.'); if (c.group !== i.group) ban('Este desafio é de outra comunidade.'); if (challengeOver(x, c)) ban('Este desafio já acabou.'); }
     if (i.short && !i.words && !i.media.some((m) => m.kind === 'video')) throw new Fault('Um vídeo curto precisa de um vídeo ou de frases.');
     if (i.at && i.at > x.now + 365 * DAY) throw new Fault('Só dá para agendar até um ano.'); if (i.quote) postRow(x, i.quote);
     const media = i.media.map((m) => useMedia(x, m)), tagged = [...new Set([...(i.tagged ?? []), ...media.flatMap((m) => m.tags?.map((t) => t.user) ?? [])])].filter((t) => { const u = x.db.users.get(t); return u && t !== x.me && !i.but?.includes(t) && !blocked(x, x.me, t) && allows(x, t, u.settings.mencoes); });

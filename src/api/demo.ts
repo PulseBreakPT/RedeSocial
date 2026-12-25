@@ -24,7 +24,7 @@ export async function demo(): Promise<Backend> {
   // ---------- dados ----------
   let store: Idb | undefined; const memory = new Map<string, Blob>(), urls = new Map<string, string>(); let queue: { table: string; id: string; row: unknown }[] = [], timer = 0;
   const bus = typeof BroadcastChannel === 'undefined' || testing ? undefined : new BroadcastChannel('largo'), ears = new Set<(e: Live) => void>();
-  const flush = async () => { timer = 0; const list = queue; queue = []; if (!list.length) return; bus?.postMessage({ rows: list }); await store?.write('linhas', list.map((c) => [`${c.table}/${c.id}`, c.row])).catch(() => toast('O navegador não deixou guardar os dados desta demonstração.')); };
+  const flush = async () => { timer = 0; const list = queue; queue = []; if (!list.length) return; bus?.postMessage({ rows: list }); await store?.write('linhas', list.map((c) => [`${c.table}/${c.id}`, c.row])).catch(() => toast('O navegador não nos deixou guardar os dados desta demonstração.')); };
   const wrote = (table: string, id: string, row: unknown) => { queue.push({ table, id, row }); timer ||= window.setTimeout(() => void flush(), 30); };
   const db = createDb(wrote), vault: Vault = createVault(wrote);
   const into = (key: string) => (key.startsWith('s_') ? (vault as never as Record<string, unknown>)[key.slice(2)] : tableOf(db, key)) as { load(r: unknown): void; forget(id: string): void } | undefined;

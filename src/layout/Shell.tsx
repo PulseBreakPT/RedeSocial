@@ -142,7 +142,7 @@ function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean)
 }
 
 /** Páginas de dentro: sem a barra do lado, mostram para onde se volta, em vez da marca. */
-const INNER: Record<string, string> = { p: 'Publicação', grupos: 'Comunidade', eventos: 'Evento', perfil: 'Perfil', etiqueta: 'Etiqueta', som: 'Som', nos: 'Nós os dois', definicoes: 'Definições' };
+const INNER: Record<string, string> = { p: 'Publicação', grupos: 'Comunidade', eventos: 'Encontro', perfil: 'Perfil', etiqueta: 'Etiqueta', som: 'Som', nos: 'Nós os dois', definicoes: 'Definições' };
 const UP: Record<string, string> = { grupos: '/grupos', eventos: '/eventos', perfil: '/amigos', definicoes: '/definicoes' };
 function Back({ at }: { at: string }) {
   const navigate = useNavigate();
