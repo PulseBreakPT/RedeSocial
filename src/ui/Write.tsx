@@ -32,7 +32,7 @@ export function Write({ label, value, onChange, onSend, up, all, style, ref, onK
   return (
     <div {...stylex.props(s.box)}>
       <textarea ref={el} rows={1} aria-label={label} placeholder={label} value={value} role="combobox" aria-expanded={items.length > 0} aria-controls={id} aria-autocomplete="list" onChange={(e) => { onChange(e.target.value); setAt(e.target.selectionStart); setPick(0); }} onSelect={(e) => setAt(e.currentTarget.selectionStart)} onKeyDown={key} {...rest} {...stylex.props(inputStyle, s.area, style)} />
-      {items.length > 0 && <div id={id} role="listbox" aria-label={t('Sugestões')} {...stylex.props(s.list, up ? s.above : s.below)}>{items.map((i, k) => <button key={i.key} type="button" role="option" aria-selected={k === pick} tabIndex={-1} onPointerDown={(e) => { e.preventDefault(); take(i.key); }} {...stylex.props(s.item, k === pick && s.on)}>{i.who ? <Avatar who={i.who} size={28} /> : <Icon as={kind === 'pessoa' ? Megaphone : Hash} size={17} />}<span>{i.text}{kind === 'pessoa' && <span {...stylex.props(s.sub)}> @{i.key}</span>}</span></button>)}</div>}
+      {items.length > 0 && <div id={id} role="listbox" aria-label={t('Sugestões')} {...stylex.props(s.list, up ? s.above : s.below)}>{items.map((i, k) => <button key={i.key} type="button" role="option" aria-selected={k === pick} tabIndex={-1} onPointerDown={(e) => { e.preventDefault(); take(i.key); }} {...stylex.props(s.item, k === pick && s.on)}>{i.who ? <Avatar who={i.who} size={32} /> : <Icon as={kind === 'pessoa' ? Megaphone : Hash} size={17} />}<span>{i.text}{kind === 'pessoa' && <span {...stylex.props(s.sub)}> @{i.key}</span>}</span></button>)}</div>}
     </div>
   );
 }

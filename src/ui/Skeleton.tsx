@@ -18,7 +18,7 @@ const s = stylex.create({
 
 const Bone = ({ w = '100%', h = 12, round }: { w?: string; h?: number; round?: boolean }) =>
   <i {...stylex.props(s.bone, s.box(w, h), round && s.round)} />;
-const Row = ({ size = 42 }: { size?: number }) =>
+const Row = ({ size = 48 }: { size?: number }) =>
   <div {...stylex.props(s.row)}><Bone w={`${size}px`} h={size} round /><div {...stylex.props(s.lines)}><Bone w="42%" /><Bone w="28%" h={10} /></div></div>;
 
 function Wait({ look, children }: { look: stylex.StyleXStyles; children: ReactNode }) { const ref = useRef<HTMLDivElement>(null); useHandoff(ref); return <div ref={ref} aria-busy="true" aria-label={t('A carregar')} {...stylex.props(look)}>{children}</div>; }

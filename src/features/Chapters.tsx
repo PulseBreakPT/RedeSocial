@@ -36,7 +36,7 @@ function Clips() {
   const list = usePages('getShorts', {}).data?.pages[0]?.items.slice(0, 8);
   return !!list?.length && <Card label={t('Vídeos curtos')} style={s.clips}><Pad style={s.open}><Heading action={<GoButton small variant="text" style={s.all} to="/videos">{t('Ver todos')}</GoButton>}>{t('Vídeos curtos')}</Heading></Pad><div style={{ paddingTop: 10 }}><Rail>{list.map((p) => {
     const photo = p.media.find((m) => m.kind === 'foto'), tone = p.words?.tone ?? p.author.tone, text = p.words?.lines[0] || p.text;
-    return <li key={p.id} {...stylex.props(s.item)} style={floor(tone, 0.8)}><Go to={`/videos?v=${p.id}`} aria-label={`${p.author.name}: ${clip(text, 80)}`} data-mar="capa" style={[PAPERS[tone] ?? PAPERS[0], s.clip]}>{photo && <span {...stylex.props(s.photo)}><Photo id={photo.id} filter={photo.filter} /></span>}<span {...stylex.props(s.say)}>{clip(text, 60)}</span><span {...stylex.props(s.by)}><Avatar who={p.author} size={26} />{firstName(p.author.name)}</span></Go></li>;
+    return <li key={p.id} {...stylex.props(s.item)} style={floor(tone, 0.8)}><Go to={`/videos?v=${p.id}`} aria-label={`${p.author.name}: ${clip(text, 80)}`} data-mar="capa" style={[PAPERS[tone] ?? PAPERS[0], s.clip]}>{photo && <span {...stylex.props(s.photo)}><Photo id={photo.id} filter={photo.filter} /></span>}<span {...stylex.props(s.say)}>{clip(text, 60)}</span><span {...stylex.props(s.by)}><Avatar who={p.author} size={24} />{firstName(p.author.name)}</span></Go></li>;
   })}</Rail></div></Card>;
 }
 const BLOCKS: [string, () => ReactNode][] = [['pergunta', () => <Daily />], ['videos', () => <Clips />], ['sugestoes', () => <Suggestions />]];

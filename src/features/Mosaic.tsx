@@ -35,7 +35,7 @@ function Tile({ post, at, to, end }: { post: Post; at: number; to: string; /** A
       {photo ? <span /> : <span {...stylex.props(s.text, big ? [s.bigText, text.length < 60 && s.huge] : at % 7 === 5 ? s.wideText : text.length > 90 && s.long)}>{text}</span>}
       {big && !photo && post.poll && <span {...stylex.props(s.poll)}>{post.poll.options.slice(0, 3).map((o) => <span key={o.id} {...stylex.props(s.option)}>{o.label}</span>)}</span>}
       {kind && <span {...stylex.props(s.kind)}><Icon as={kind} size={18} /></span>}
-      <span {...stylex.props(s.foot)}><Avatar who={post.author} size={26} /><span {...stylex.props(s.name)}>{firstName(post.author.name)}</span>{!!post.likes && <span {...stylex.props(s.n)}><Icon as={Heart} size={15} />{count(post.likes)}</span>}{post.commentCount > 0 && <span {...stylex.props(s.n)}><Icon as={MessageCircle} size={15} />{count(post.commentCount)}</span>}</span>
+      <span {...stylex.props(s.foot)}><Avatar who={post.author} size={24} /><span {...stylex.props(s.name)}>{firstName(post.author.name)}</span>{!!post.likes && <span {...stylex.props(s.n)}><Icon as={Heart} size={15} />{count(post.likes)}</span>}{post.commentCount > 0 && <span {...stylex.props(s.n)}><Icon as={MessageCircle} size={15} />{count(post.commentCount)}</span>}</span>
     </Go>
   </li>;
 }

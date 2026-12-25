@@ -7,7 +7,8 @@ import { useDo, useMe } from '../api/queries';
 import { openComposer } from '../layout/composer-state';
 import { t } from '../lib/i18n';
 import { firstName, plural } from '../lib/util';
-import { Avatar, Button, Icon, PAPERS } from '../ui/controls';
+import { Button, Icon, PAPERS } from '../ui/controls';
+import { Faces } from '../ui/Faces';
 import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Menu, Stack, Text } from '../ui/kit';
 import { show } from '../ui/modal';
@@ -23,7 +24,7 @@ function Welcome({ g, onClose }: { g: Group; onClose: () => void }) {
   const me = useMe(), hello = `${t('Olá a todos! Sou {name}', { name: firstName(me.name) })}${me.city ? ` ${t('e escrevo de {city}.', { city: me.city })}` : '.'} `;
   return <Dialog title={t('Já estás em {name}', { name: g.name })} onClose={onClose} foot={<><Button onClick={onClose}>{t('Agora não')}</Button><Button variant="primary" icon={MessageCircle} onClick={() => { onClose(); openComposer('texto', { group: { id: g.id, name: g.name }, text: hello }); }}>{t('Apresentar-me')}</Button></>}><Stack gap={18}>
     <Text>{g.welcome || t('Diz quem és e o que te traz cá.')}</Text>
-    {g.friends.length > 0 && <Line gap={10}>{g.friends.slice(0, 5).map((p) => <Avatar key={p.id} who={p} size={34} />)}<Text as="span" kind="muted">{plural(g.friends.length, 'amigo teu já cá está', 'amigos teus já cá estão')}</Text></Line>}
+    {g.friends.length > 0 && <Line gap={10}><Faces who={g.friends} size={32} /><Text as="span" kind="muted">{plural(g.friends.length, 'amigo teu já cá está', 'amigos teus já cá estão')}</Text></Line>}
     {g.rules.length > 0 && <Stack gap={8}><Text kind="strong">{t('Como nos damos aqui')}</Text>{g.rules.map((r, i) => <Text key={i}>{i + 1}. {r}</Text>)}</Stack>}
     <PickBadge g={g} />
   </Stack></Dialog>;

@@ -33,7 +33,7 @@ function Share({ url, post, title, onClose }: { url: string; post?: string; titl
         {post && <Button icon={CirclePlus} onClick={() => { onClose(); void import('./Stories').then((m) => m.openStoryMaker({ link: url })); }}>{t('Pôr na minha história')}</Button>}
         {ids.length > 0 && <><Picked rows={mates} drop={(k) => setIds(ids.filter((x) => x !== k))} /><Field label={t('Juntar uma mensagem (opcional)')} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} /></>}
         <SearchField label={t('Procurar conversas')} value={q} onChange={setQ} />
-        <Stack gap={2}>{rows.slice(0, 40).map((r) => <CheckRow key={r.id} checked={ids.includes(r.id)} onChange={(on) => setIds((ids) => on ? [...ids, r.id] : ids.filter((x) => x !== r.id))} label={<Line gap={12}><Avatar who={r.who} size={38} square={r.group} />{r.name}</Line>} />)}{!rows.length && <Text kind="muted">{t('Não tens conversas com esse nome.')}</Text>}</Stack>
+        <Stack gap={2}>{rows.slice(0, 40).map((r) => <CheckRow key={r.id} checked={ids.includes(r.id)} onChange={(on) => setIds((ids) => on ? [...ids, r.id] : ids.filter((x) => x !== r.id))} label={<Line gap={12}><Avatar who={r.who} size={40} square={r.group} />{r.name}</Line>} />)}{!rows.length && <Text kind="muted">{t('Não tens conversas com esse nome.')}</Text>}</Stack>
       </Stack>
     </Dialog>
   );
