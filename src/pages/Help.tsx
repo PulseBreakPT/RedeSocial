@@ -6,7 +6,7 @@ import { fold } from '../../core/text';
 import { Part, rich } from '../legal/Blocks';
 import { HELP, type Ask } from '../legal/ajuda';
 import { Frame } from '../legal/Frame';
-import { lang, t } from '../lib/i18n';
+import { t } from '../lib/i18n';
 import { plural } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
 import { Button } from '../ui/controls';
@@ -31,7 +31,7 @@ export default function Help() {
   useEffect(() => { const el = at && document.getElementById(at); if (el) el.scrollIntoView(); else scrollTo(0, 0); }, [at]);
   return (
     <Frame path="/ajuda" title={t('Ajuda')} lead={t('Respostas às dúvidas mais comuns. Não precisas de ter conta para as ler.')}><div {...stylex.props(s.text)}>
-      <div><SearchField label={t('Procurar na ajuda')} value={q} onChange={setQ} />{lang !== 'pt' && <Text kind="muted">{t('Este texto só existe em português.')}</Text>}<div role="status"><Sr>{words.length ? plural(n, 'resultado', 'resultados') : ''}</Sr></div></div>
+      <div><SearchField label={t('Procurar na ajuda')} value={q} onChange={setQ} /><div role="status"><Sr>{words.length ? plural(n, 'resultado', 'resultados') : ''}</Sr></div></div>
       {found.map((g) => <section key={g.id} id={g.id}><h2 {...stylex.props(s.h2)}>{g.title}</h2>{g.asks.map((k) => <One key={k.id} ask={k} open={k.id === at || (words.length > 0 && n < 4)} />)}</section>)}
       <section><h2 {...stylex.props(s.h2)}>{n ? t('Não encontraste o que procuravas?') : t('Nada com essas palavras')}</h2><p>{n ? rich(`[${t('Escreve-nos')}](/contactos)`) : t('Tenta outras palavras ou escreve-nos, na página Contactos.')}</p></section>
     </div></Frame>

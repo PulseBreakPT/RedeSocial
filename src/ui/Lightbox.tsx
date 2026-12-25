@@ -10,7 +10,7 @@ import { feel } from '../lib/touch';
 import { IconButton } from './controls';
 import { Photo, Video, type Shown } from './media';
 import { Menu } from './kit';
-import { saveMedia } from './media-url';
+import { saveMedia } from './save-media';
 import { toast } from './toast';
 import { still } from './motion';
 import { between, OUT, pace, rich, rubber, spring, TIME } from './motor/spring';

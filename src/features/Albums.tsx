@@ -19,7 +19,7 @@ import { Failed } from './PostList';
 import { openFilm } from './Filmstrip';
 import { pickPeople } from './pick';
 import { PickBar } from './PickBar';
-import { saveMedia } from '../ui/media-url';
+import { saveMedia } from '../ui/save-media';
 import { toast } from '../ui/toast';
 import { Shots, useUpload } from './shared';
 

@@ -109,3 +109,18 @@ describe('diretos', () => {
     const l = w.db.roomLines.all()[0]!; await w.as('ana', 'dropLine', { id: r.id, line: l.id }); expect(w.db.roomLines.all()).toHaveLength(0); await w.as('ana', 'tuneRoom', { id: r.id, slow: 0, hush: 'rui', on: true }); await expect(w.as('rui', 'sayInRoom', { id: r.id, text: 'Boas' })).rejects.toThrow('comentar');
   });
 });
+
+describe('histórias e vídeos', () => {
+  it('muda quem vê uma história no ar, e só quem a publicou', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); await w.as('ana', 'addStory', { text: 'Olá', tone: 0, stickers: [], audience: 'publico', secs: 8 }); const s = w.db.stories.all()[0]!, seen = async (h: string) => (await w.as(h, 'getReels', undefined as never)).flatMap((r) => r.stories.map((k) => k.id)); expect(s.secs).toBe(8); expect(await seen('rui')).toContain(s.id);
+    await expect(w.as('rui', 'setStoryAudience', { id: s.id, audience: 'publico' })).rejects.toThrow(); await w.as('ana', 'setStoryAudience', { id: s.id, audience: 'proximos' }); expect(await seen('rui')).not.toContain(s.id); w.pass(25 * H); await expect(w.as('ana', 'setStoryAudience', { id: s.id, audience: 'publico' })).rejects.toThrow('saiu do ar');
+  });
+  it('ordena os destaques pela ordem pedida, e só os próprios', async () => {
+    const w = world(); await w.as('ana', 'addStory', { text: 'Olá', tone: 0, stickers: [], audience: 'publico' }); const s = w.db.stories.all()[0]!; for (const name of ['Um', 'Dois']) { w.pass(1000); await w.as('ana', 'saveHighlight', { name, stories: [s.id] }); }
+    const names = async () => (await w.as('ana', 'getProfile', { who: 'ana' } as never)).highlights!.map((h) => h.name), ids = w.db.highlights.all().sort((a, b) => b.at - a.at).map((h) => h.id), before = await names(); await w.as('ana', 'orderHighlights', { ids: ids.reverse() }); expect(await names()).toEqual([...before].reverse()); await expect(w.as('rui', 'orderHighlights', { ids })).rejects.toThrow('não é teu');
+  });
+  it('os vídeos podem ser só de amigos ou só os guardados', async () => {
+    const w = world(); await w.befriend('ana', 'rui'); const words = { lines: ['Olá'], tone: 1, style: 'corte' }, vid = (h: string) => w.post(h, 'vídeo', { short: true, words }), a = await vid('rui'), b = await vid('eva');
+    const list = async (only?: 'amigos' | 'recentes' | 'guardados') => (await w.as('ana', 'getShorts', { ...(only && { only }) })).items.map((p) => p.id); expect((await list('recentes'))).toEqual([b, a]); expect(await list('amigos')).toEqual([a]); expect(await list('guardados')).toEqual([]); await w.as('ana', 'save', { id: b, on: true }); expect(await list('guardados')).toEqual([b]);
+  });
+});

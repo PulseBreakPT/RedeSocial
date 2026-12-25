@@ -5,7 +5,6 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { auth, DEMO } from '../api/backend';
 import { authQuery, queryClient, useAuth, useAuthDo } from '../api/queries';
 import { BRAND } from '../brand';
-import { LanguageLinks } from '../features/Languages';
 import { LAW } from '../legal/links';
 import { t } from '../lib/i18n';
 import { passkeyLogin } from '../lib/passkey';
@@ -95,7 +94,6 @@ export default function Entry() {
         {social && <><span {...stylex.props(s.or)}>{t('ou')}</span><Stack gap={10}>{m.google && <a href="/api/oauth/google" {...stylex.props(s.social)}>{t('Continuar com Google')}</a>}{m.apple && <a href="/api/oauth/apple" {...stylex.props(s.social)}>{t('Continuar com Apple')}</a>}{m.passkeys && <Button icon={Fingerprint} full disabled={busy} onClick={() => void run(passkeyLogin)}>{t('Entrar com chave de acesso')}</Button>}</Stack></>}
         <Stack gap={4}>{step === 'entrar' ? <><Button variant="text" onClick={go('criar')}>{t('Criar conta')}</Button>{(m.email || m.sms) && <><Button variant="text" onClick={go('pedir')}>{t('Entrar com um código')}</Button><Button variant="text" onClick={go('recuperar')}>{t('Esqueci-me da palavra-passe')}</Button></>}</> : <Button variant="text" onClick={go('entrar')}>{step === 'criar' ? t('Já tenho conta') : t('Voltar')}</Button>}</Stack>
         {DEMO && step === 'criar' && <Text kind="small">{t('Esta é uma demonstração sem servidor. O perfil fica só neste navegador e as outras pessoas são fictícias.')}</Text>}
-        <LanguageLinks />
         <nav aria-label={t('Informação e ajuda')}><Line gap={12} wrap>{LAW().map(([to, name]) => <Link key={to} to={to} {...stylex.props(s.small)}>{name}</Link>)}</Line></nav>
       </Stack></main>
       <ModalHost /><AskHost /><div role="status" aria-live="polite">{note && <div key={note.key} {...stylex.props(s.note)}>{note.text}</div>}</div>

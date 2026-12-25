@@ -7,7 +7,7 @@ import { DEMO } from '../api/backend';
 import { rich, Part } from '../legal/Blocks';
 import { Frame } from '../legal/Frame';
 import { CONTACT, DOCS, MISSING } from '../legal/textos';
-import { lang, t } from '../lib/i18n';
+import { t } from '../lib/i18n';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Button, GoButton } from '../ui/controls';
 import { Line } from '../ui/kit';
@@ -35,7 +35,7 @@ function Text() {
   return (
     <Frame path={doc.path} title={doc.title} lead={doc.lead}><article {...stylex.props(s.text)}>
       <div {...stylex.props(s.short)}><h2 {...stylex.props(s.shortTitle)}>{t('Em poucas palavras')}</h2><ul {...stylex.props(s.list)}>{doc.short.map((k) => <li key={k}>{rich(k)}</li>)}</ul>{(NEXT[doc.path] || doc.path === '/contactos') && <Line gap={8} wrap>{NEXT[doc.path]?.().map(([to, name]) => <GoButton key={to} small to={to}>{name}</GoButton>)}{doc.path === '/contactos' && CONTACT.includes('@') && <Copied text={CONTACT.replace(/^\[([^\]]+)\].*$/, '$1')} />}</Line>}</div>
-      {(lang !== 'pt' || (DEMO && !doc.guide) || gaps) && <div {...stylex.props(s.note)}>{lang !== 'pt' && <p>{doc.guide ? t('Este texto só existe em português.') : t('Este texto só existe em português, e é essa a versão que vale.')}</p>}{DEMO && !doc.guide && <p>{t('Estás na demonstração: não há servidor e tudo o que fazes fica só neste navegador. O texto descreve a rede com contas reais. Aqui, a meteorologia é pedida pelo teu navegador.')}</p>}{gaps && <p>{t('O que está assinalado como «Por preencher» fica completo antes de a rede abrir a pessoas reais.')}</p>}</div>}
+      {((DEMO && !doc.guide) || gaps) && <div {...stylex.props(s.note)}>{DEMO && !doc.guide && <p>{t('Estás na demonstração: não há servidor e tudo o que fazes fica só neste navegador. O texto descreve a rede com contas reais. Aqui, a meteorologia é pedida pelo teu navegador.')}</p>}{gaps && <p>{t('O que está assinalado como «Por preencher» fica completo antes de a rede abrir a pessoas reais.')}</p>}</div>}
       {doc.parts.map((p) => <section key={p.id} id={p.id} {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{p.title}</h2>{p.body.map((b, i) => <Part key={i} block={b} />)}</section>)}
       {!doc.guide && <p {...stylex.props(s.note)}>{t('Em vigor desde {date}.', { date: new Date(`${TERMS}T12:00`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>}
     </article></Frame>
