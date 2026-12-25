@@ -77,3 +77,5 @@ html[data-calmo='1'] *, html[data-calmo='1'] *::before, html[data-calmo='1'] *::
 
 /* Só durante o carregamento do motor móvel. */
 .ln-fallback{display:none}@media(max-width:1000px){.ln-fallback:not([hidden]){display:flex;position:fixed;inset:auto 8px calc(8px + env(safe-area-inset-bottom));z-index:7;justify-content:space-around;align-items:center;gap:4px;background:#242122;color:white;border-radius:24px;padding:4px;box-shadow:0 12px 30px #18141a45;font-size:12px}.ln-fallback>*{display:grid;place-items:center;min-height:48px;min-width:44px;text-align:center}}
+
+.largo-splash-bones{display:grid;width:min(300px,78vw);gap:8px}.largo-splash-bones>div{display:grid;gap:12px;padding:16px;border-radius:16px;background:#ffffff0b}.largo-splash-bones i{height:12px;border-radius:8px;background:#ffffff23;animation:largo-bone 1.4s ease-in-out infinite}.largo-splash-bones i:first-child{width:62%}@keyframes largo-bone{50%{opacity:.45}}
