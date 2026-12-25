@@ -117,7 +117,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, lead, 
           )}
         </div>
       </header>
-      <div {...stylex.props(s.under)}><div {...stylex.props(s.sheet)}><div ref={body} {...stylex.props(s.inner, style)}>{children}</div></div></div>
+      <div {...stylex.props(s.under)}><div {...stylex.props(s.sheet)}><div ref={body} data-corpo {...stylex.props(s.inner, style)}>{children}</div></div></div>
     </>
   );
 }
@@ -129,7 +129,7 @@ function TabRow({ label, cut, now, children }: { label: string; cut: boolean; no
   const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]');
   // Quando não cabem todos, o escolhido fica ao centro, longe da margem que esbate.
   const was = useRef(now); useEffect(() => { const el = box.current, on = el?.querySelector<HTMLElement>('[aria-pressed=true]'); if (el && on && el.scrollWidth > el.clientWidth) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: was.current === now || still() ? 'auto' : 'smooth' }); was.current = now; }, [box, now]);
-  return <div ref={box} role="group" aria-label={label} {...stylex.props(s.tabs, cut && s.tabsCut)}><span ref={pill} aria-hidden {...stylex.props(on.pill)} />{children}</div>;
+  return <div ref={box} role="group" data-separadores aria-label={label} {...stylex.props(s.tabs, cut && s.tabsCut)}><span ref={pill} aria-hidden {...stylex.props(on.pill)} />{children}</div>;
 }
 function TabButton({ current, onClick, children }: { current: boolean; onClick: () => void; children: ReactNode }) {
   return <button type="button" aria-pressed={current} onClick={onClick} {...stylex.props(s.tab, current && on.tab, current && sheetInk.on)}>{children}</button>;

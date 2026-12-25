@@ -10,6 +10,7 @@ import { ago, plural } from '../lib/util';
 import { deckTheme } from '../theme/themes';
 import { c, font } from '../theme/tokens.stylex';
 import { Avatar, Button, Go, Icon } from '../ui/controls';
+import { aiming } from '../ui/aim';
 import { Faces } from '../ui/Faces';
 import { Photo } from '../ui/media';
 import { show } from '../ui/modal';
@@ -34,10 +35,10 @@ function Peek({ handle, link, onClose }: { handle: string; link: HTMLElement; on
   useEffect(() => { if (wanted && !still()) box.current?.animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], { duration: 160, easing: 'ease-out' }); }, [wanted]);
   useEffect(() => {
     let leaving: ReturnType<typeof setTimeout> | undefined; const stay = () => { clearTimeout(leaving); leaving = undefined; };
-    const over = (e: PointerEvent) => { const k = e.target as Element; if (link.contains(k) || box.current?.contains(k)) stay(); else leaving ??= setTimeout(onClose, 220); };
+    let from: [number, number] | undefined; const over = (e: PointerEvent) => { const k = e.target as Element, at: [number, number] = [e.clientX, e.clientY]; if (link.contains(k) || box.current?.contains(k)) { from = at; stay(); } else if (from && box.current && aiming(from, at, box.current.getBoundingClientRect())) { stay(); leaving = setTimeout(onClose, 320); } else leaving ??= setTimeout(onClose, 160); };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }, down = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) onClose(); };
-    addEventListener('pointerover', over); addEventListener('keydown', key); addEventListener('pointerdown', down); addEventListener('scroll', onClose, true);
-    return () => { stay(); removeEventListener('pointerover', over); removeEventListener('keydown', key); removeEventListener('pointerdown', down); removeEventListener('scroll', onClose, true); };
+    addEventListener('pointermove', over); addEventListener('keydown', key); addEventListener('pointerdown', down); addEventListener('scroll', onClose, true);
+    return () => { stay(); removeEventListener('pointermove', over); removeEventListener('keydown', key); removeEventListener('pointerdown', down); removeEventListener('scroll', onClose, true); };
   }, [link, onClose]);
   if (!who || !wanted) return null;
   const to = `/perfil/${who.handle}`;

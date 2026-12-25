@@ -38,6 +38,9 @@ export interface Op<I = unknown, O = unknown> { topic: T.Topic; check: Check<I>;
 /** Leitura. */
 export const read = <I, O>(topic: T.Topic, check: Check<I>, run: (x: Ctx, i: I) => O): Op<I, O> => ({ topic, check, run });
 /** Escrita. `free` deixa passar quem ainda espera pela autorização do responsável. */
+/** Chave que o aparelho inventa para um pedido que cria algo: repetido, dá sempre no mesmo. O nome de quem pede entra nela, por isso ninguém ocupa a chave de outra pessoa. */
+export const onceKey = (v: unknown, n: string): string => { if (typeof v === 'string' && /^[\w-]{12,40}$/.test(v)) return v; throw new Fault(`${n}: chave inválida.`); };
+export const idFor = (x: Ctx, kind: string, key?: string) => (key ? `${kind}-${x.me}-${key}` : newId(kind));
 export const write = <I, O>(topic: T.Topic, check: Check<I>, run: (x: Ctx, i: I) => O, free = false): Op<I, O> => ({ topic, check, run, write: true, free });
 
 export const need = <V>(v: V | undefined | null, what = 'Isto já não existe.'): V => { if (v === undefined || v === null) throw new Fault(what, 'nada'); return v; };

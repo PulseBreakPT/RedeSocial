@@ -7,10 +7,13 @@ import { defineConfig } from 'vitest/config';
 // Em GitHub Pages o site vive em /RedeSocial/; localmente vive em /.
 const base = process.env.BASE_PATH ? `${process.env.BASE_PATH.replace(/\/+$/, '')}/` : '/';
 
+/** Cantos contínuos: a curva começa mais cedo e não se nota onde acaba a reta. Só nas peças de 12, 16 e 24; círculos e pílulas ficam como estão. */
+const smooth = (css: string) => css.replace(/border-radius:((?:(?:12|16|24)px|0)(?: (?:12px|16px|24px|0))*)(?=[;}])/g, (all, v: string) => (v === '0' ? all : `${all};corner-shape:superellipse(1.4)`));
+
 /** O StyleX junta as regras depois de o Vite minificar o CSS: aqui passa-se outra vez, já com tudo dentro. */
 const cssMin: Plugin = {
   name: 'largo:css', apply: 'build',
-  generateBundle: { order: 'post', async handler(_, bundle) { for (const f of Object.values(bundle)) if (f.type === 'asset' && f.fileName.endsWith('.css')) f.source = (await transform(String(f.source), { loader: 'css', minify: true })).code; } },
+  generateBundle: { order: 'post', async handler(_, bundle) { for (const f of Object.values(bundle)) if (f.type === 'asset' && f.fileName.endsWith('.css')) f.source = smooth((await transform(String(f.source), { loader: 'css', minify: true })).code); } },
 };
 
 export default defineConfig({

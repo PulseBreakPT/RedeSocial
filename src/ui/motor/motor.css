@@ -6,7 +6,7 @@ html[data-rumo='esquerda'] { --passo: -22px; }
 html[data-rumo='nada']::view-transition-group(*), html[data-rumo='nada']::view-transition-old(*), html[data-rumo='nada']::view-transition-new(*) { animation: none !important; }
 @keyframes m-recua { to { opacity: 0; transform: scale(.98); } } @keyframes m-chega { from { opacity: 0; transform: translateX(28px) scale(.985); } }
 @keyframes m-parte { to { opacity: 0; transform: translateX(28px); } } @keyframes m-regressa { from { opacity: 0; transform: scale(.98); } }
-::view-transition-group(filme), ::view-transition-group(conversa) { animation-duration: 380ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); z-index: 2; }
+::view-transition-group(filme), ::view-transition-group(conversa) { animation-duration: 290ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); z-index: 2; }
 ::view-transition-old(filme), ::view-transition-new(filme), ::view-transition-old(conversa), ::view-transition-new(conversa) { width: 100%; height: 100%; object-fit: cover; object-position: top; overflow: clip; border-radius: 16px; }
 /* Tema: tudo junto numa só imagem, que se abre em círculo. */
 html[data-tinta] * { view-transition-name: none !important; }
@@ -45,3 +45,26 @@ html[data-puxar], [data-puxar] body { overflow-x: clip; } [data-puxar] #conteudo
 html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) :is([data-barra], nav, dialog, [popover]) { backdrop-filter: none !important; }
 @media (prefers-reduced-motion: reduce) { [data-folha]::backdrop { animation: none; } }
 html[data-expande] [data-pagina-conversa] { view-transition-name: conversa; }
+
+/* A barra de baixo encolhe a ler e volta ao subir. */
+[data-abas], [data-abas] * { touch-action: none; -webkit-touch-callout: none; user-select: none; }
+[data-abas] { transition: max-width 240ms cubic-bezier(.2,.8,.2,1), padding 240ms cubic-bezier(.2,.8,.2,1), translate 240ms cubic-bezier(.2,.8,.2,1); }
+[data-abas] > * { transition: min-height 240ms cubic-bezier(.2,.8,.2,1), font-size 180ms cubic-bezier(.2,.8,.2,1), gap 180ms, width 240ms, height 240ms, background-color 150ms; }
+html[data-curta] [data-abas]:not(:focus-within, :has([data-mira])) { max-width: 316px; padding-block: 2px; }
+html[data-curta] [data-abas]:not(:focus-within, :has([data-mira])) > * { min-height: 44px; font-size: 0; gap: 0; }
+html[data-curta] [data-abas]:not(:focus-within, :has([data-mira])) > button[data-dica] { width: 44px; height: 40px; min-height: 40px; }
+[data-abas] > [data-mira] { background-color: #ffffff24; }
+[data-abas] > button[data-dica] > svg { transition: rotate 220ms cubic-bezier(.3,1.25,.45,1); } html[data-cria] [data-abas] > button[data-dica] > svg { rotate: 135deg; }
+
+/* O menu empurra o ecrã, e o ecrã acompanha o dedo a fechar. */
+@media (max-width: 1000px) {
+  [data-empurra]:not([data-abas]) { transition: translate 240ms cubic-bezier(.2,.8,.2,1); }
+  html:has(dialog[data-gaveta][open]:not([data-sai])) [data-empurra] { translate: var(--gaveta, min(300px, 86vw)) 0; }
+  html[data-puxa-menu] [data-empurra] { transition: none !important; }
+}
+/* O título grande passa para a barra quando sai por cima. */
+@media (max-width: 1000px) { [data-palavra]:not([data-palavra='']) { font-size: 0 !important; } [data-palavra]:not([data-palavra=''])::after { content: attr(data-palavra); display: block; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; line-height: 1.2; animation: m-sobe 180ms cubic-bezier(.2,.8,.2,1); } }
+@keyframes m-sobe { from { opacity: 0; transform: translateY(8px); } }
+
+/* Ao toque, os gestos de lado são da página e os de cima e baixo do navegador. */
+@media (pointer: coarse) { #conteudo > * { touch-action: pan-y pinch-zoom; } }

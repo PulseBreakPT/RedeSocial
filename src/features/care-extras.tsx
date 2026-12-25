@@ -102,7 +102,7 @@ export function AppAndNetwork() {
 }
 
 // ---------- atalhos ----------
-const KEYS: [string, [string, string][]][] = [['Em qualquer sítio', [['N', 'Publicar'], ['/', 'Pesquisar'], ['Ctrl K', 'Pesquisar, mesmo a escrever'], ['M', 'Mensagens'], ['H', 'Início'], ['A', 'Notificações'], ['?', 'Ver os atalhos']]], ['Nas publicações', [['J', 'Publicação seguinte'], ['K', 'Publicação anterior'], ['L', 'Gostar'], ['C', 'Comentar'], ['S', 'Guardar'], ['Enter', 'Abrir']]]];
+const KEYS: [string, [string, string][]][] = [['Em qualquer sítio', [['N', 'Publicar'], ['/', 'Pesquisar'], ['Ctrl K', 'Procurar ou abrir qualquer coisa'], ['M', 'Mensagens'], ['H', 'Início'], ['A', 'Notificações'], ['?', 'Ver os atalhos']]], ['Nas publicações', [['J', 'Publicação seguinte'], ['K', 'Publicação anterior'], ['L', 'Gostar'], ['C', 'Comentar'], ['S', 'Guardar'], ['Enter', 'Abrir']]]];
 export const openShortcuts = () => show((close) => <Dialog title={t('Atalhos do teclado')} onClose={close}><Stack gap={24}>{KEYS.map(([name, list]) => <Stack key={name} gap={8}><Text kind="strong">{t(name)}</Text>{list.map(([k, what]) => <Line key={k} between><Text>{t(what)}</Text><Tag>{k}</Tag></Line>)}</Stack>)}</Stack></Dialog>);
 /** Quanto falta para uma nota poder aparecer. */
 export const NoteProgress = ({ total, useful, state }: { total: number; useful: number; state: string }) => state !== 'em avaliação' ? <Text kind="small">{t('{n} de {total} acham útil', { n: useful, total })}</Text> : <Stack gap={8}><Progress value={total / 5} label={t('Opiniões recebidas')} /><Text kind="small">{total < 5 ? t('Tem {n} de 5 opiniões. Faltam {k}.', { n: total, k: 5 - total }) : t('Já tem opiniões que chegue, mas ainda não há acordo.')}</Text></Stack>;

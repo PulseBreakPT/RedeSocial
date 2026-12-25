@@ -5,7 +5,7 @@ import type { Backend } from './backend';
 type Body = { error?: string; code?: Fault['code'] };
 const fail = (b: Body, status: number) => new Fault(b.error ?? (status === 0 ? 'Estás sem internet.' : 'Algo correu mal, desculpa. Tenta outra vez.'), b.code ?? 'invalido');
 async function post(path:string,body:unknown,expected?:string):Promise<unknown>{
-  const r = await fetch(path, { method: 'POST', headers: { 'content-type':'application/json',...(expected&&{'x-largo-account':expected}) }, body: JSON.stringify(body ?? null) }).catch(() => { throw Object.assign(fail({}, 0), { offline: true }); });
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type':'application/json',...(expected&&{'x-largo-account':expected}) }, body: JSON.stringify(body ?? null), /* Tem de chegar mesmo com a página a fechar. */ keepalive: path.endsWith('/deletePost') }).catch(() => { throw Object.assign(fail({}, 0), { offline: true }); });
   const j=await r.json().catch(()=>({})) as Body;if(!r.ok){if(expected&&r.status===409&&j.error?.startsWith('A conta ativa mudou'))location.reload();throw fail(j,r.status);} return j;
 }
 export const remote=():Backend=>{

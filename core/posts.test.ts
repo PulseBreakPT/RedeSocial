@@ -87,3 +87,15 @@ describe('editar e anular', () => {
     const old = await w.post('ana', 'Antiga'); w.pass(H); await expect(w.as('ana', 'setPost', { id: old, do: 'recolher' })).rejects.toThrow(/tempo/);
   });
 });
+
+describe('pedidos repetidos', () => {
+  const key = 'chave-de-teste-123', post = { text: 'Só uma vez', audience: 'publico' as const, media: [] };
+  it('a mesma chave dá a mesma publicação, comunidade e encontro, mesmo ao mesmo tempo e muito depois', async () => {
+    const w = world(), [a, b] = await Promise.all([w.as('ana', 'publish', { ...post, key }), w.as('ana', 'publish', { ...post, key })]); expect(a.id).toBe(b.id); w.pass(5 * H); expect((await w.as('ana', 'publish', { ...post, key })).id).toBe(a.id); expect(w.db.posts.by('author', 'ana')).toHaveLength(1);
+    const g = { name: 'Horta', about: '', topic: '', privacy: 'publico' as const, rules: [], askJoin: false, askPost: false, tone: 1, key } as In<'createGroup'>; expect((await w.as('ana', 'createGroup', g)).id).toBe((await w.as('ana', 'createGroup', g)).id);
+    const e = { name: 'Magusto', about: '', place: 'Largo', at: T0 + 9 * H, audience: 'amigos', tone: 1, key } as unknown as In<'saveEvent'>; expect((await w.as('ana', 'saveEvent', e)).id).toBe((await w.as('ana', 'saveEvent', e)).id);
+    expect(w.db.groups.all()).toHaveLength(1); expect(w.db.events.all()).toHaveLength(1);
+  });
+  it('a chave de uma pessoa não toca no que é de outra, e uma chave estranha não entra', async () => { const w = world(); expect((await w.as('ana', 'publish', { ...post, key })).id).not.toBe((await w.as('rui', 'publish', { ...post, key })).id); await expect(w.as('ana', 'publish', { ...post, key: 'x' })).rejects.toThrow(/chave/); });
+  it('a prévia desfocada só aceita cores', async () => { const w = world(); w.db.media.put({ id: 'f1', owner: 'ana', kind: 'foto', mime: 'image/jpeg', name: 'f', size: 9, at: T0 }); const tom = '00ff80'.repeat(12), { id } = await w.as('ana', 'publish', { ...post, media: [{ id: 'f1', kind: 'foto', tom }] }); expect((await w.as('rui', 'getPost', { id })).media[0]!.tom).toBe(tom); await expect(w.as('ana', 'publish', { ...post, media: [{ id: 'f1', kind: 'foto', tom: 'url(x)' }] })).rejects.toThrow(); });
+});

@@ -18,6 +18,12 @@ export async function connect() { real = import.meta.env.VITE_API ? (await impor
 export const backend = () => real;
 
 type Args<I> = I extends void ? [] : undefined extends I ? [I?] : [I];
-export const rpc = <K extends OpName>(name: K, ...input: Args<In<K>>) => real.rpc(name, input[0]) as Promise<Out<K>>;
+/** O que cria coisas leva uma chave. O mesmo pedido, por dois toques ou por a rede cair antes da resposta, leva a mesma e não se repete. */
+const keys = new Map<string, string>();
+async function once(name: string, input: object) {
+  const same = name + JSON.stringify(input), key = keys.get(same) ?? crypto.randomUUID(); keys.set(same, key);
+  try { const out = await real.rpc(name, { ...input, key }); keys.delete(same); return out; } catch (e) { if (!(e as { offline?: boolean }).offline) keys.delete(same); throw e; }
+}
+export const rpc = <K extends OpName>(name: K, ...input: Args<In<K>>) => (/^(publish|createGroup|saveEvent)$/.test(name) ? once(name, input[0] as object) : real.rpc(name, input[0])) as Promise<Out<K>>;
 export const auth = <K extends AuthName>(name: K, ...input: Args<AuthIn<K>>) => real.auth(name, input[0]) as Promise<AuthOut<K>>;
 export type { AuthIn, AuthOut, In, Live, MediaRow, OpName, Out };

@@ -58,7 +58,7 @@ html { overscroll-behavior-y: contain; }
 ::view-transition-group(lado), ::view-transition-group(barra), ::view-transition-group(abas) { animation: none; z-index: 1; }
 ::view-transition-old(lado), ::view-transition-old(barra), ::view-transition-old(abas) { display: none; }
 ::view-transition-new(lado), ::view-transition-new(barra), ::view-transition-new(abas) { animation: none; }
-::view-transition-group(cara), ::view-transition-group(ficha) { animation-duration: 340ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+::view-transition-group(cara), ::view-transition-group(ficha) { animation-duration: 280ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
 ::view-transition-old(ficha), ::view-transition-new(ficha) { height: 100%; object-fit: cover; object-position: top; overflow: clip; }
 html { --passo: 22px; }
 html[data-volta] { --passo: -22px; }

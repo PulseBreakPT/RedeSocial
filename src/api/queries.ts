@@ -41,7 +41,9 @@ export const useAuthDo = <K extends AuthName>(op: K, o: Then<AuthIn<K>, AuthOut<
   onSuccess: (out, input) => { void queryClient.invalidateQueries({ queryKey: ['auth'] }); void queryClient.invalidateQueries({ queryKey: ['seguranca'] }); if (o.ok) toast(o.ok); o.done?.(out, input); }, onError: (e) => { if (!o.quiet) toast(e.message); },
 });
 /** Fora de um componente, ou quando o resultado não interessa. */
-export const fire = <K extends OpName>(op: K, ...input: Args<In<K>>) => void rpc(op, ...input).then(() => touch(topicOf(op)), (e: Failure) => { if (!e.offline) toast(e.message); });
+export const fire = <K extends OpName>(op: K, ...input: Args<In<K>>) => void send(op, input);
+/** Mostra-se logo; se não resultar, `undo` põe tudo como estava e diz-se porquê. */
+const send = <K extends OpName>(op: K, input: Args<In<K>>, undo?: () => void) => rpc(op, ...input).then(() => touch(topicOf(op)), (e: Failure) => { undo?.(); if (undo || !e.offline) toast(e.message); });
 
 // ---------- refrescar ----------
 const waiting = new Set<Topic>(); let timer: ReturnType<typeof setTimeout> | undefined;
@@ -67,9 +69,9 @@ export function addToFeed(p: Post) { queryClient.setQueriesData<Pages>({ queryKe
 
 export function reactTo(p: Post, kind?: Reaction) {
   patch(p.id, (o) => { const counts = { ...o.counts }; if (o.mine) counts[o.mine] = Math.max(0, (counts[o.mine] ?? 1) - 1); if (kind) counts[kind] = (counts[kind] ?? 0) + 1; return { mine: kind, counts, likes: o.likes === null ? null : o.likes + Number(!!kind) - Number(!!o.mine) }; });
-  fire('react', { id: p.id, ...(kind && { kind }) });
+  void send('react', [{ id: p.id, ...(kind && { kind }) }], () => patch(p.id, () => ({ mine: p.mine, counts: p.counts, likes: p.likes })));
 }
-export function keepPost(p: Post, on: boolean, box?: string) { patch(p.id, () => ({ saved: on })); fire('save', { id: p.id, on, ...(box && { box }) }); if (!box) toast(on ? 'Guardado.' : 'Já não está nos guardados.', on ? { to: '/guardados' } : {}); }
+export function keepPost(p: Post, on: boolean, box?: string) { patch(p.id, () => ({ saved: on })); void send('save', [{ id: p.id, on, ...(box && { box }) }], () => patch(p.id, () => ({ saved: p.saved }))); if (!box) toast(on ? 'Guardado.' : 'Já não está nos guardados.', on ? { to: '/guardados' } : {}); }
 
 // ---------- acontecimentos em direto ----------
 let online = true; const ears = new Set<() => void>();

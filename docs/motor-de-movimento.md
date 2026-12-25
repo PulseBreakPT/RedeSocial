@@ -4,7 +4,7 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 
 ## Regras
 
-1. **Três durações, duas curvas.** 180 ms responde a um toque, 260 ms aparece ou sai, 380 ms vai de um sítio para outro. `OUT` para chegar, `SPRING` para o que tem peso. Estão em `src/ui/motor/spring.ts`; `spring.test.ts` recusa outra curva.
+1. **Três durações, duas curvas.** 160 ms responde a um toque, 220 ms aparece ou sai, 290 ms vai de um sítio para outro. Nada do que se usa passa de 300 ms; o que se abre muitas vezes ao dia, como a paleta de comandos, não tem animação nenhuma. `OUT` para chegar, `SPRING` para o que tem peso. Estão em `src/ui/motor/spring.ts`; `spring.test.ts` recusa outra curva.
 2. **Quem manda é o dedo.** Durante um gesto, a peça segue o dedo ponto por ponto. Ao largar, a mola parte da velocidade que ele levava e pode agarrar-se a meio.
 3. **Só se anima o que mudou.** O resto da página continua a responder.
 4. **O aparelho decide a quantidade.** `measure()` mede as imagens enquanto se mexe na página. Duas medidas más seguidas ligam `data-leve`: saem o desfoque, a luz, a profundidade e as ondas. Quatro boas voltam a pô-los. Nas definições escolhe-se à mão.
@@ -36,6 +36,11 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 | 25, 26, 28 | Velocidade, interrupção, coerência | `ui/motor/spring.ts` | |
 | 27 | Quantidade conforme o aparelho | `ui/motor/spring.ts` `measure` | |
 | 29 | Vibração | `lib/touch.ts` | |
+| 31 | Barra de baixo: encolhe, amassa e estica, manter o dedo, correr com o dedo | `ui/motor/nav.ts` | Muda logo |
+| 32 | De lado no conteúdo: separador seguinte ou página anterior | `ui/motor/nav.ts` `sideways` | Troca imediata |
+| 33 | Botão + que cresce para um menu | `layout/Quick.tsx` | Abre no sítio |
+| 34 | Menu que empurra o ecrã | `layout/Drawer.tsx`, `motor.css` | Abre no sítio |
+| 35 | Triângulo seguro | `ui/aim.ts` | Igual |
 | 30 | Alternativas paradas | todos, com `still()` | |
 
 O motor carrega-se depois da página (`ui/life.ts`). Antes disso, ou se falhar, tudo funciona sem ele: `lib/motor.ts` só guarda ligações opcionais.

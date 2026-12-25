@@ -115,7 +115,8 @@ async function issue(a: AuthEnv, purpose: string, to: string, subject: string, l
   void a.deliver(to, `${code} é o teu código ${a.site}`, `${line}\n\nCódigo: ${code}\n\nVale durante 10 minutos. Nunca o partilhes: ninguém da equipa te vai pedir este código.${subject ? `\n\n${subject}` : ''}`).catch(() => {});
 }
 async function redeem(a: AuthEnv, purpose: string, to: string, code: string, owner?: string) {
-  const k=`${purpose}:${to}`, hash=await digest(`${k}:${code.replace(/\s/g,'')}`), r=a.vault.codes.get(k);
+  // Colado do telemóvel, o código pode trazer espaços ou um traço.
+  code=code.replace(/[\s-]/g,'');const k=`${purpose}:${to}`, hash=await digest(`${k}:${code}`), r=a.vault.codes.get(k);
   if (!validCode(r,a.x.now) || (owner && r.data!==owner) || !r.data || !a.vault.creds.has(r.data) || r.ownerVersion!==currentVersion(a.vault,r.data)) throw new Fault('Este código já não é válido. Pede outro.');
   if (!/^\d{6}$/.test(code) || r.hash!==hash) { failedCode(a,r); throw new Fault('O código não está certo.'); }
   // Nenhum await entre a leitura e o consumo, de modo que dois pedidos não o possam usar.

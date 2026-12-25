@@ -5,6 +5,7 @@ import { PENS, REACTIONS, STICKERS, WORD_STYLES } from './types';
 import type * as T from './types';
 
 export const mediaShape = {
+  /** Doze cores, três filas de quatro: o que se vê desfocado enquanto a fotografia não chega. */ tom: opt((v: unknown, n: string): string => { if (typeof v === 'string' && /^[0-9a-f]{72}$/.test(v)) return v; throw new Fault(`${n}: inválido.`); }),
   id, kind: one('foto', 'video', 'audio', 'ficheiro'), alt: opt(text(500)), filter: opt(text(200)), from: opt(num(0, 36000)), to: opt(num(0, 36000)),
   captions: opt(list(obj({ at: num(0, 36000), to: num(0, 36000), text: text(200) }), 400)), tags: opt(list(obj({ user: id, x: num(0, 1), y: num(0, 1) }), 20)), cover: opt(num(0, 36000)),
 };

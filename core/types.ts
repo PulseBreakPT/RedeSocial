@@ -54,7 +54,7 @@ export interface MediaRow { id: string; owner: string; kind: MediaKind; mime: st
 /** Edição não destrutiva: o ficheiro fica intacto e isto diz como o mostrar. */
 export interface MediaUse {
   id: string; kind: MediaKind; alt?: string; name?: string; size?: number; w?: number; h?: number; dur?: number;
-  filter?: string; from?: number; to?: number; captions?: { at: number; to: number; text: string }[]; tags?: { user: string; x: number; y: number }[]; /** Segundo do vídeo que faz de capa. */ cover?: number;
+  filter?: string; from?: number; to?: number; captions?: { at: number; to: number; text: string }[]; tags?: { user: string; x: number; y: number }[]; /** Segundo do vídeo que faz de capa. */ cover?: number; /** Doze cores para mostrar enquanto a fotografia não chega. */ tom?: string;
 }
 export interface Poll { options: { id: string; label: string }[]; until?: number; multi?: boolean; /** Vê-se quem escolheu o quê. */ open?: boolean; /** Já se avisou que terminou. */ told?: boolean }
 export interface LinkCard { url: string; title: string; text?: string; site: string }

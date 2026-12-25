@@ -1,5 +1,5 @@
 import { brake } from './site';
-import { allows, as, ban, changed, filtered, friendIds, friends, groupLog, has, isStaff, limit, memberOf, minor, need, notify, person, postRow, rank, read, seesPost, tooSoon, write, blocked, type Ctx } from './ctx';
+import { allows, as, ban, changed, filtered, friendIds, friends, groupLog, has, isStaff, limit, memberOf, minor, need, notify, person, postRow, rank, read, seesPost, tooSoon, write, blocked, idFor, onceKey, type Ctx } from './ctx';
 import { askOf } from './ask';
 import { eventView, seesEvent } from './events';
 import { liveNote, screen } from './mod';
@@ -242,7 +242,8 @@ export const posts = {
   getReposts: read('posts', obj({ id }), (x, i) => { const p = postRow(x, i.id); return { people: x.db.posts.by('repost', p.id).filter((r) => seesPost(x, r)).sort(newest).slice(0, 200).map((r) => person(x, r.author)), quotes: x.db.posts.by('quote', p.id).filter((r) => listed(x, r)).sort(newest).slice(0, 40).map((r) => postView(x, r, { depth: 0 })) }; }),
   getReactors: read('posts', obj({ id }), (x, i) => { const c = x.db.comments.get(i.id), p = postRow(x, c?.post ?? i.id); if (p.hideCounts && p.author !== x.me) ban('Quem publicou escondeu as reações.'); return x.db.reactions.by('target', i.id).filter((r) => !blocked(x, x.me, r.user)).sort((a, b) => b.at - a.at).slice(0, 500).map((r) => ({ person: person(x, r.user), kind: r.kind })); }),
 
-  publish: write('posts', obj(POST), async (x, i) => {
+  publish: write('posts', obj({ ...POST, key: opt(onceKey) }), async (x, i) => {
+    const pid = idFor(x, 'p', i.key), sent = () => (i.key ? x.db.posts.get(pid) : undefined), done = sent(); if (done) return { id: done.id, status: done.status };
     limit(x, 'publicar', 12); const up = i.after ? postRow(x, i.after) : undefined, head = up?.chain ? postRow(x, up.chain.id) : up;
     if (head && (head.author !== x.me || head.status !== 'publicado')) ban('Só dá para continuar um fio teu que já esteja publicado.'); if (head && (i.draft || i.at || i.more?.length)) throw new Fault('Para continuar um fio, publica uma parte de cada vez.');
     if (i.more?.some((k) => !k.text && !k.media.length)) throw new Fault('Há uma parte do fio sem nada.'); if (i.short && i.more?.length) throw new Fault('Um vídeo curto não leva fio.');
@@ -257,12 +258,13 @@ export const posts = {
     const media = i.media.map((m) => useMedia(x, m)), tagged = [...new Set([...(i.tagged ?? []), ...media.flatMap((m) => m.tags?.map((t) => t.user) ?? [])])].filter((t) => { const u = x.db.users.get(t); return u && t !== x.me && !i.but?.includes(t) && !blocked(x, x.me, t) && allows(x, t, u.settings.mencoes); });
     const first = i.link ?? links(i.text)[0], card = first && x.env.preview ? await x.env.preview(first).catch(() => undefined) : undefined, plain = first && !card ? { url: first, title: new URL(first).hostname.replace(/^www\./, ''), site: new URL(first).hostname.replace(/^www\./, '') } : undefined;
     const p: T.PostRow = {
-      id: newId('p'), author: x.me, at: i.at && i.at > x.now ? i.at : x.now, created: x.now, text: i.text, audience: i.group ? 'publico' : i.audience, status, media, tagged, co: [], coAsked: (i.co ?? []).filter((c) => friends(x, x.me, c) && !i.but?.includes(c)), edits: [], comments: i.comments ?? 'todos', views: 0,
+      id: pid, author: x.me, at: i.at && i.at > x.now ? i.at : x.now, created: x.now, text: i.text, audience: i.group ? 'publico' : i.audience, status, media, tagged, co: [], coAsked: (i.co ?? []).filter((c) => friends(x, x.me, c) && !i.but?.includes(c)), edits: [], comments: i.comments ?? 'todos', views: 0,
       ...(i.group && { group: i.group }), ...(i.poll && { poll: newPoll(i.poll, x.now) }), ...((card ?? plain) && { link: card ?? plain }), ...(i.event && { event: i.event }), ...(i.challenge && { challenge: i.challenge }), ...(i.question && { question: true }), ...(i.daily && !i.group && status === 'publicado' && { daily: askOf(x.now) }), ...(i.place && { place: i.place }), ...(i.words && { words: i.words as T.Words }), ...(i.music && { music: i.music }), ...((i.short || i.words) && { short: true }), ...(i.quote && { quote: i.quote }), ...(i.hideCounts && { hideCounts: true }),
       ...((i.ai || media.some((m) => x.db.media.get(m.id)?.ai)) && { ai: true }), ...((i.sensitive || i.warn) && { sensitive: true }), ...(i.warn && { warn: i.warn }), ...(!i.group && i.but?.length && { but: hidden(x, i.but) }), ...(tagged.some((k) => askTag(x, k)) && { tagAsked: tagged.filter((k) => askTag(x, k)) }), ...(i.lang && { lang: i.lang }), ...(duet && { duet: duet.id }), ...(sound && { sound: sound.id, ...(sound.music && { music: sound.music }) }), ...(head && { chain: { id: head.id, n: (chainOf(x, head.id).at(-1)?.chain!.n ?? 0) + 1 } }),
     };
     // O pedido repetido, por dois toques ou por a rede falhar a meio, devolve o que já ficou publicado.
     const same = (k: T.PostRow) => k.author === x.me && k.created > x.now - 2 * 6e4 && k.status === status && k.text === p.text && k.audience === p.audience && k.group === p.group && k.quote === p.quote && k.event === p.event && k.chain?.id === p.chain?.id && !k.repost && JSON.stringify([k.media.map((m) => m.id), k.poll?.options, k.words]) === JSON.stringify([media.map((m) => m.id), p.poll?.options, p.words]), twin = i.from ? undefined : x.db.posts.by('author', x.me).find(same); if (twin) return { id: twin.id, status };
+    const raced = sent(); if (raced) return { id: raced.id, status: raced.status };
     const more = (i.more ?? []).map((k, n): T.PostRow => ({ id: newId('p'), author: x.me, at: p.at, created: x.now, text: k.text, audience: p.audience, status, media: k.media.map((m) => useMedia(x, m)), tagged: [], co: [], coAsked: [], edits: [], comments: p.comments, views: 0, chain: { id: p.id, n: n + 1 }, ...(p.group && { group: p.group }), ...(p.but && { but: p.but }), ...(p.sensitive && { sensitive: true }), ...(p.warn && { warn: p.warn }), ...(k.media.some((m) => x.db.media.get(m.id)?.ai) && { ai: true }) }));
     for (const k of more) { x.db.posts.put(k); screen(x, k.id, 'publicacao', k.author, k.text); }
     x.db.posts.put(p); screen(x, p.id, 'publicacao', p.author, p.text);
