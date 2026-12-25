@@ -19,7 +19,7 @@ import { pickPeople } from './pick';
 
 const s = stylex.create({
   stage: { position: 'relative', width: 'fit-content', maxWidth: '100%', marginInline: 'auto', borderRadius: 16, overflow: 'hidden' }, img: { maxHeight: '44dvh', width: 'auto', maxWidth: '100%', height: 'auto' }, video: { width: 'min(420px, 100%)', marginInline: 'auto', borderRadius: 16 }, aim: { cursor: 'crosshair' },
-  dot: { position: 'absolute', translate: '-50% -50%', paddingBlock: 4, paddingInline: 8, borderRadius: 8, backgroundColor: '#1f1b1ce6', color: '#ffffff', fontSize: 13, fontWeight: 650 }, at: (x: string, y: string) => ({ left: x, top: y }),
+  dot: { position: 'absolute', translate: '-50% -50%', paddingBlock: 4, paddingInline: 8, borderRadius: 8, backgroundColor: '#1f1b1ce6', color: '#ffffff', fontSize: 13, fontWeight: 600 }, at: (x: string, y: string) => ({ left: x, top: y }),
   filters: { display: 'flex', gap: 12, overflowX: 'auto', paddingBlock: 3, paddingInline: 2 }, filter: { flexShrink: 0, display: 'grid', gap: 8, justifyItems: 'center', fontSize: 13, fontWeight: 600, color: c.second, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, sample: { position: 'relative', width: 72, height: 72, borderRadius: 12, overflow: 'hidden' }, on: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, css: (f: string) => ({ filter: f }), time: { width: 74 }, grow: { flexGrow: 1 },
 });
 /** Com `kept`, o ficheiro já está publicado: muda-se o aspeto, mas não se roda nem recorta. */

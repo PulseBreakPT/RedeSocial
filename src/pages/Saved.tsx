@@ -24,7 +24,7 @@ import { Line, Menu, Pad, Row, SearchField, Select, Stack, Text } from '../ui/ki
 
 const s = stylex.create({
   boxes: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(140px, 44%), 1fr))', gap: '16px 12px' }, box: { display: 'grid', alignContent: 'start', gap: 2, textAlign: 'left', minWidth: 0 },
-  front: { display: 'grid', placeItems: 'center', aspectRatio: '4 / 3', marginBottom: 6, borderRadius: 16, overflow: 'hidden', backgroundColor: c.inset, color: c.muted }, say: { marginInline: 12, fontSize: 14, fontWeight: 650, lineHeight: 1.3, textAlign: 'center', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere' },
+  front: { display: 'grid', placeItems: 'center', aspectRatio: '4 / 3', marginBottom: 6, borderRadius: 16, overflow: 'hidden', backgroundColor: c.inset, color: c.muted }, say: { marginInline: 12, fontSize: 14, fontWeight: 600, lineHeight: 1.3, textAlign: 'center', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere' },
 });
 type Kind = NonNullable<In<'getPosts'>['kind']>;
 /** Uma publicação guardada, para escolher. */

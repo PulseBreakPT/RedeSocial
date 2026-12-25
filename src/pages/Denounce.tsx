@@ -15,9 +15,9 @@ import { CheckRow, Chips, Line, Stack, Text, Wrong } from '../ui/kit';
 
 type Why = AuthIn<'denounce'>['reason'];
 const s = stylex.create({
-  text: { display: 'grid', gap: 40, maxWidth: 640 }, h2: { fontSize: { default: 24, [bp.phone]: 22 }, fontWeight: 750, lineHeight: 1.2, letterSpacing: '-.035em' },
+  text: { display: 'grid', gap: 40, maxWidth: 640 }, h2: { fontSize: { default: 25, [bp.phone]: 20 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
   two: { display: 'grid', gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', [bp.phone]: 'minmax(0, 1fr)' }, gap: 16 }, urgent: { padding: 16, borderRadius: 16, backgroundColor: c.inset },
-  code: { padding: 24, borderRadius: 16, backgroundColor: c.inset, fontFamily: font.big, fontSize: { default: 28, [bp.phone]: 22 }, fontWeight: 750, textAlign: 'center' }, follow: { display: 'grid', gap: 16, paddingTop: 24, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge },
+  code: { padding: 24, borderRadius: 16, backgroundColor: c.inset, fontFamily: font.big, fontSize: { default: 31, [bp.phone]: 20 }, fontWeight: 700, textAlign: 'center' }, follow: { display: 'grid', gap: 16, paddingTop: 24, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge },
 });
 
 function Follow() {

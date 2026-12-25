@@ -17,7 +17,7 @@ import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 
 const s = stylex.create({
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: { default: 8, [bp.phone]: 2 }, marginTop: 14 }, head: { textAlign: 'center', fontSize: 12, fontWeight: 650, color: c.muted, paddingBottom: 4 },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: { default: 8, [bp.phone]: 2 }, marginTop: 14 }, head: { textAlign: 'center', fontSize: 12, fontWeight: 600, color: c.muted, paddingBottom: 4 },
   day: { display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 4, minHeight: { default: 56, [bp.phone]: 46 }, borderRadius: 12, fontFamily: font.figures, fontSize: 20, fontWeight: 600, color: c.ink, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 }, out: { color: c.muted, opacity: 0.55 }, today: { boxShadow: `inset 0 0 0 2px ${c.edge}` }, on: { backgroundColor: { default: c.solid, ':hover': c.solid }, color: c.onSolid }, dot: { width: 6, height: 6, borderRadius: '50%', backgroundColor: 'currentcolor' }, none: { opacity: 0 },
 });
 const start = (d: Date) => { const k = new Date(d); k.setHours(0, 0, 0, 0); return k; }, monday = (d: Date) => { const k = start(d); k.setDate(k.getDate() - ((k.getDay() + 6) % 7)); return k; }, plus = (d: Date, n: number) => { const k = new Date(d); k.setDate(k.getDate() + n); return k; };

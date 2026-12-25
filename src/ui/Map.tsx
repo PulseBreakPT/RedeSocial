@@ -10,7 +10,7 @@ const T = 256, X = (lng: number, z: number) => ((lng + 180) / 360) * T * 2 ** z,
 const s = stylex.create({
   box: { position: 'relative', overflow: 'hidden', width: '100%', borderRadius: 16, backgroundColor: c.inset, touchAction: 'none', cursor: { default: 'grab', ':active': 'grabbing' }, userSelect: 'none' }, tall: (h: string) => ({ height: h }), tile: { position: 'absolute', width: T, height: T, maxWidth: 'none', filter: 'grayscale(.75) contrast(.94)' }, dark: { filter: 'grayscale(1) invert(.9) contrast(.85)' },
   at: (x: string, y: string) => ({ left: x, top: y }), pin: { position: 'absolute', zIndex: 2, translate: '-50% -50%', borderRadius: '50%', boxShadow: `0 0 0 3px ${c.paper}, 0 4px 14px #13111259`, outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 3 },
-  zoom: { position: 'absolute', zIndex: 3, right: 10, top: 10, display: 'grid', borderRadius: 12, backgroundColor: c.paper, boxShadow: c.float }, by: { position: 'absolute', zIndex: 3, right: 0, bottom: 0, paddingBlock: 2, paddingInline: 8, backgroundColor: c.paper, color: c.muted, fontSize: 11, borderTopLeftRadius: 6 },
+  zoom: { position: 'absolute', zIndex: 3, right: 10, top: 10, display: 'grid', borderRadius: 12, backgroundColor: c.paper, boxShadow: c.float }, by: { position: 'absolute', zIndex: 3, right: 0, bottom: 0, paddingBlock: 2, paddingInline: 8, backgroundColor: c.paper, color: c.muted, fontSize: 12, borderTopLeftRadius: 6 },
 });
 /** Mapa pequeno com mosaicos do OpenStreetMap. Arrasta-se e aproxima-se sem bibliotecas. */
 export function MapView({ spots, height = '60dvh', zoom = 15 }: { spots: Spot[]; height?: string; zoom?: number }) {

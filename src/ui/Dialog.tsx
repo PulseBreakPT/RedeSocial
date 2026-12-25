@@ -23,7 +23,7 @@ const s = stylex.create({
   foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8, paddingBlock: '12px max(12px, env(safe-area-inset-bottom))', paddingInline: 20, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, backgroundColor: c.paper },
   frame: { display: 'flex', flexDirection: 'column', maxHeight: 'inherit' },
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBlock: 10, paddingInline: '20px 10px', color: c.ink },
-  title: { fontSize: 18, fontWeight: 750, letterSpacing: '-.02em' },
+  title: { fontSize: 20, fontWeight: 700, letterSpacing: '-.02em' },
   body: { flexGrow: 1, overflowY: 'auto', backgroundColor: c.paper, borderRadius: '16px 16px 0 0', padding: 20, paddingBottom: 'max(20px, env(safe-area-inset-bottom))' },
 });
 
