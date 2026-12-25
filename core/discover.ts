@@ -57,16 +57,16 @@ function found(x: Ctx, i: { q: string; who?: 'amigos' | 'eu' | undefined; days?:
 }
 const WHAT = opt(one('perto', 'fotos', 'videos', 'conversas'));
 /** O que há fora do meu círculo, do que mais me pode interessar para o que menos. */
-function outside(x: Ctx, what?: 'perto' | 'fotos' | 'videos' | 'conversas') {
+function outside(x: Ctx, what?: 'perto' | 'fotos' | 'videos' | 'conversas', order?: 'recentes', topic?: string) {
   const city = fold(x.db.users.get(x.me)?.city ?? ''), talk = (p: T.PostRow) => x.db.comments.count('post', p.id), kinds = { perto: (p: T.PostRow) => !!city && ((fold(x.db.users.get(p.author)?.city ?? '') === city && shows(x, x.db.users.get(p.author)!, 'cidade')) || fold(p.place ?? '').includes(city)), fotos: (p: T.PostRow) => p.media.some((m) => m.kind === 'foto'), videos: (p: T.PostRow) => !!p.short || p.media.some((m) => m.kind === 'video'), conversas: (p: T.PostRow) => talk(p) > 1 };
-  return publicPosts(x).filter((p) => p.audience === 'publico' && !p.chain && (!p.group || canSeeGroup(x, x.db.groups.get(p.group)!)) && !friends(x, x.me, p.author) && p.author !== x.me && (!what || kinds[what](p))).map((p) => ({ p, id: p.id, ...rate(x, p) })).sort((a, b) => (what === 'conversas' ? talk(b.p) - talk(a.p) : 0) || b.score - a.score || (a.id < b.id ? 1 : -1));
+  return publicPosts(x).filter((p) => p.audience === 'publico' && !p.chain && (!p.group || canSeeGroup(x, x.db.groups.get(p.group)!)) && !friends(x, x.me, p.author) && p.author !== x.me && (!what || kinds[what](p)) && (!topic || topicsOf(p.text).includes(topic))).map((p) => ({ p, id: p.id, ...rate(x, p) })).sort((a, b) => (order ? b.p.at - a.p.at : 0) || (what === 'conversas' ? talk(b.p) - talk(a.p) : 0) || b.score - a.score || (a.id < b.id ? 1 : -1));
 }
 
 export const discover = {
   /** As publicações de uma pesquisa, página a página, até ao fim. */
   getFound: read('search', obj({ ...SIEVE, after: opt(id) }), (x, i): T.Page<T.Post> => { const { page, next } = cut(found(x, i), i.after, 20); return { items: page.map((p) => postView(x, p)), ...(next && { next }) }; }),
   /** O Explorar, página a página. */
-  getOutside: read('posts', obj({ what: WHAT, after: opt(id) }), (x, i): T.Page<T.Post> => { const { page, next } = cut(outside(x, i.what), i.after, 24); return { items: page.map((r) => postView(x, r.p, { why: r.why })), ...(next && { next }) }; }),
+  getOutside: read('posts', obj({ what: WHAT, order: opt(one('recentes')), topic: opt(text(40)), after: opt(id) }), (x, i): T.Page<T.Post> => { const { page, next } = cut(outside(x, i.what, i.order, i.topic), i.after, 24); return { items: page.map((r) => postView(x, r.p, { why: r.why })), ...(next && { next }) }; }),
   search: read('search', obj(SIEVE), (x, i) => {
     const f = fold(i.q).replace(/^[@#]/, ''), hit = (t: string) => fold(t).includes(f), posts = found(x, i), out = {
       people: x.db.users.all().filter((u) => active(x, u) && !blocked(x, x.me, u.id) && (hit(u.name) || hit(u.handle) || ((!minor(x, u) || friends(x, x.me, u.id)) && ((shows(x, u, 'trabalho') && hit(u.work ?? '')) || (shows(x, u, 'cidade') && hit(u.city ?? '')))))).sort((a, b) => Number(friends(x, x.me, b.id)) - Number(friends(x, x.me, a.id)) || Number(fold(b.name).startsWith(f)) - Number(fold(a.name).startsWith(f)) || x.db.edges.count('to', `segue:${b.id}`) - x.db.edges.count('to', `segue:${a.id}`)).slice(0, 40).map((u) => person(x, u)),

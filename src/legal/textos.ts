@@ -8,7 +8,8 @@ export interface Doc { /** Explica, sem valor de contrato: não leva data. */ gu
 /** Marca o que falta preencher: a página mostra-o em destaque. */
 export const MISSING = '⟦Por preencher⟧';
 const or = (...v: string[]) => v.find(Boolean) || MISSING, mail = (v: string) => (v ? `[${v}](mailto:${v})` : MISSING);
-const CONTACT = mail(OWNER.email), PRIVACY = mail(OWNER.privacy || OWNER.email), AUTHORITIES = mail(OWNER.authorities || OWNER.email);
+export const CONTACT = mail(OWNER.email);
+const PRIVACY = mail(OWNER.privacy || OWNER.email), AUTHORITIES = mail(OWNER.authorities || OWNER.email);
 const CNPD = '[CNPD](https://www.cnpd.pt/)', ANACOM = '[ANACOM](https://www.anacom.pt/)';
 
 const privacy: Doc = {

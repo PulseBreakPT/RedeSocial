@@ -53,7 +53,7 @@ export interface MediaRow { id: string; owner: string; kind: MediaKind; mime: st
 /** Edição não destrutiva: o ficheiro fica intacto e isto diz como o mostrar. */
 export interface MediaUse {
   id: string; kind: MediaKind; alt?: string; name?: string; size?: number; w?: number; h?: number; dur?: number;
-  filter?: string; from?: number; to?: number; captions?: { at: number; to: number; text: string }[]; tags?: { user: string; x: number; y: number }[];
+  filter?: string; from?: number; to?: number; captions?: { at: number; to: number; text: string }[]; tags?: { user: string; x: number; y: number }[]; /** Segundo do vídeo que faz de capa. */ cover?: number;
 }
 export interface Poll { options: { id: string; label: string }[]; until?: number; multi?: boolean; /** Vê-se quem escolheu o quê. */ open?: boolean; /** Já se avisou que terminou. */ told?: boolean }
 export interface LinkCard { url: string; title: string; text?: string; site: string }
@@ -102,7 +102,7 @@ export interface Stroke { pen: (typeof PENS)[number]; color: string; w: number; 
 export interface Frame { x: number; y: number; size: number; turn: number; flip?: boolean }
 export interface StoryRow {
   id: string; author: string; at: number; until: number; text: string; tone: number; media?: MediaUse; stickers: Sticker[]; music?: string; frame?: Frame; /** Cores por trás da fotografia, de cima para baixo. */ back?: string[]; ink?: Stroke[]; edited?: boolean;
-  audience: 'publico' | 'amigos' | 'proximos'; once?: boolean; removed?: boolean; ai?: boolean; /** Quem não vê, mesmo que pudesse. */ but?: string[];
+  audience: 'publico' | 'amigos' | 'proximos'; once?: boolean; removed?: boolean; ai?: boolean; /** Segundos no ecrã. */ secs?: number; /** Quem não vê, mesmo que pudesse. */ but?: string[];
 }
 export interface StoryViewRow { id: string; story: string; user: string; at: number; reaction?: Reaction; answers: Record<string, string> }
 export interface HighlightRow { id: string; user: string; name: string; stories: string[]; at: number; /** A história que faz de capa. */ cover?: string }
@@ -219,7 +219,7 @@ export interface Sound { id: string; author: Person; original: boolean; uses: nu
 export interface Activity { id: string; at: number; post: Post | null; reaction?: Reaction; comment?: { id: string; text: string } }
 export interface GameView { kind: GameKind; players: Person[]; board: string; mine: boolean; seat?: 0 | 1; open: boolean; over: boolean; draw: boolean; winner?: 0 | 1; line: number[]; rounds: number[][]; picked: boolean[]; turn: 0 | 1; /** Forca: letras por descobrir vêm como '_'. */ word?: string; /** Forca: letras que não estão na palavra. */ missed?: string; /** Jogos ganhos por cada um, deste tipo e nesta conversa. */ score?: [number, number] }
 export interface PlanView { at: number; video: boolean; title: string; going: Person[]; /** Quem disse que não pode. */ cant: Person[]; every?: 'semana'; mine?: 'vou' | 'nao'; cancelled: boolean; canCancel: boolean; soon: boolean; over: boolean }
-export interface Story { id: string; at: number; until: number; text: string; tone: number; media?: MediaUse; frame?: Frame; back?: string[]; ink?: Stroke[]; /** Ainda se pode editar. */ fresh?: boolean; edited?: boolean; stickers: (Sticker & { mine?: string; tally?: Record<string, number>; /** Junta o teu: quem já juntou. */ faces?: Person[]; joined?: number })[]; music?: string; seen: boolean; mine?: Reaction; audience: StoryRow['audience']; once: boolean; views?: number; ai: boolean; /** Só para quem a fez. */ but?: Person[] }
+export interface Story { id: string; at: number; until: number; text: string; tone: number; media?: MediaUse; frame?: Frame; back?: string[]; ink?: Stroke[]; /** Ainda se pode editar. */ fresh?: boolean; edited?: boolean; secs?: number; stickers: (Sticker & { mine?: string; tally?: Record<string, number>; /** Junta o teu: quem já juntou. */ faces?: Person[]; joined?: number })[]; music?: string; seen: boolean; mine?: Reaction; audience: StoryRow['audience']; once: boolean; views?: number; ai: boolean; /** Só para quem a fez. */ but?: Person[] }
 export interface Reel { author: Person; stories: Story[]; seen: boolean; close: boolean }
 export type Delivery = 'agendada' | 'enviada' | 'entregue' | 'lida';
 export interface Message {

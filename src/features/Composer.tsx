@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import {
-  AudioLines, CalendarDays, ChartNoAxesColumn, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, Clock, Coffee, EyeOff, FileText, Film, ImagePlus, LayoutTemplate, MapPin, Music, PenLine, Plus, Save, ScrollText, Settings2, SmilePlus, Sparkles, UserRoundPlus, UsersRound, WandSparkles, X,
+  AudioLines, CalendarDays, ChartNoAxesColumn, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, Clock, Coffee, Eye, EyeOff, FileText, Film, ImagePlus, LayoutTemplate, MapPin, Music, PenLine, Plus, Save, ScrollText, Settings2, SmilePlus, Sparkles, UserRoundPlus, UsersRound, WandSparkles, X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AUDIENCES, type Audience, type MediaUse, type Person, type Words as Lines } from '../../core/types';
@@ -69,7 +69,7 @@ export function ComposerInvite({ group, prompt }: { group?: { id: string; name: 
   );
 }
 
-type Item = { m?: MediaUse; key: string; part: number; name: string };
+type Item = { m?: MediaUse; key: string; part: number; name: string; /** Não chegou: fica aqui para se tentar outra vez. */ again?: () => void };
 type Bit = { key: string; text: string; media: MediaUse[]; busy: number };
 const bit = (text = '', media: MediaUse[] = []): Bit => ({ key: String(Math.random()), text, media, busy: 0 });
 /** Uma das partes seguintes de um fio. */
@@ -90,12 +90,15 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
   useEffect(() => { if (fio && !loaded.current) { loaded.current = true; setParts(fio.items.map((p) => bit(p.text, p.media.map(({ people: _, ...m }) => m)))); } }, [fio]);
   const fresh = !base && !quote && !group && !daily && !after && !reel;
   useEffect(() => { if (fresh && plain) draft.write({ text, ...(options && { options }), ...(parts.length && { parts: parts.map((b) => b.text) }) }); }, [text, options, parts, fresh, plain]);
-  const media = items.flatMap((i) => (i.m ? [i.m] : [])), busy = items.some((i) => !i.m) || parts.some((b) => b.busy > 0), poll = options?.map((o) => o.trim()).filter(Boolean), lines = words?.lines.map((l) => l.trim()).filter(Boolean) ?? [];
+  const media = items.flatMap((i) => (i.m ? [i.m] : [])), busy = items.some((i) => !i.m && !i.again) || parts.some((b) => b.busy > 0), poll = options?.map((o) => o.trim()).filter(Boolean), lines = words?.lines.map((l) => l.trim()).filter(Boolean) ?? [];
   const publish = useDo('publish', { quiet: true, also: ['people', 'groups'] }), save = useDo('editPost', { quiet: true, ok: t('Alterações guardadas.'), done: closeComposer }), setPost = useDo('setPost');
 
   const add = async (files: File[], asFile = false, captions: Caption[] = []) => {
     setError(''); const room = files.slice(0, 10 - items.length); if (files.length > room.length) toast(t('Podes juntar até 10 ficheiros.'));
-    await Promise.all(room.map(async (f) => { const key = `${f.name}${Math.random()}`; setItems((l) => [...l, { key, part: 0, name: f.name }]); try { const up = await send(f, { asFile, onProgress: (part) => setItems((l) => l.map((i) => (i.key === key ? { ...i, part } : i))) }), m = { ...use(up), ...(captions.length && { captions }) }; setItems((l) => l.map((i) => (i.key === key ? { ...i, m, part: 1 } : i))); if (up.ai) { setAi(true); toast(t('Este ficheiro traz a marca de ter sido feito com IA. A publicação fica etiquetada.')); } if (m.kind === 'video' && (m.dur ?? 0) <= 90 && (m.h ?? 0) > (m.w ?? 0)) setShort(true); if (m.kind === 'video' && reel) { setShort(true); setWords(undefined); } } catch (e) { setItems((l) => l.filter((i) => i.key !== key)); toast((e as Error).message); } }));
+    await Promise.all(room.map((f) => { const key = `${f.name}${Math.random()}`; setItems((l) => [...l, { key, part: 0, name: f.name }]); return up1(f, key, asFile, captions); }));
+  };
+  const up1 = async (f: File, key: string, asFile: boolean, captions: Caption[]): Promise<void> => {
+    try { const up = await send(f, { asFile, onProgress: (part) => setItems((l) => l.map((i) => (i.key === key ? { ...i, part } : i))) }), m = { ...use(up), ...(captions.length && { captions }) }; setItems((l) => l.map((i) => (i.key === key ? { ...i, m, part: 1 } : i))); if (up.ai) { setAi(true); toast(t('Este ficheiro traz a marca de ter sido feito com IA. A publicação fica etiquetada.')); } if (m.kind === 'video' && (m.dur ?? 0) <= 90 && (m.h ?? 0) > (m.w ?? 0)) setShort(true); if (m.kind === 'video' && reel) { setShort(true); setWords(undefined); } } catch (e) { toast((e as Error).message); const again = () => { setItems((l) => l.map((i) => (i.key === key ? { key, part: 0, name: f.name } : i))); void up1(f, key, asFile, captions); }; setItems((l) => l.map((i) => (i.key === key ? { key, part: 0, name: f.name, again } : i))); }
   };
   useEffect(() => { if (start === 'video' && canRecord()) openRecorder('video', (f, k) => void add([f], false, k)); if (start === 'audio' && canRecord()) openRecorder('audio', (f, k) => void add([f], false, k)); }, []);
   const body = (isDraft: boolean): In<'publish'> => ({
@@ -123,9 +126,9 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
         <Write ref={field} label={t('Texto da publicação')} placeholder={daily ? t('A tua resposta') : quote ? t('O que dizes sobre isto?') : options ? t('Faz a tua pergunta') : words ? t('Legenda do vídeo (opcional)') : t('O que contas?')} autoFocus={!words} value={text} maxLength={MAX} onChange={setText} style={s.text} />
         {quote && <div {...stylex.props(s.quote)}><Text kind="strong">{quote.author.name}</Text><Text>{quote.text || quote.words?.lines.join(' ')}</Text></div>}
         {items.length > 0 && <div ref={tiltRail} {...stylex.props(s.strip)}>{looks.map((it) => { const i = items.indexOf(it); return (
-          <div key={it.key} {...stylex.props(s.item)}>{!it.m ? <Stack><span style={{ padding: '66px 18px 0' }}><Progress value={it.part} label={t('A enviar {name}', { name: it.name })} /></span></Stack> : it.m.kind === 'video' ? <Still m={it.m} /> : <Photo id={it.m.id} alt={it.m.alt} filter={it.m.filter} lazy={false} />}
+          <div key={it.key} {...stylex.props(s.item)}>{it.again ? <span style={{ display: 'grid', gap: 8, justifyItems: 'start', padding: '56px 14px 0' }}><Text as="span" kind="small">{t('Não chegou')}</Text><Button small onClick={it.again}>{t('Tentar outra vez')}</Button></span> : !it.m ? <Stack><span style={{ padding: '66px 18px 0' }}><Progress value={it.part} label={t('A enviar {name}', { name: it.name })} /></span></Stack> : it.m.kind === 'video' ? <Still m={it.m} /> : <Photo id={it.m.id} alt={it.m.alt} filter={it.m.filter} lazy={false} />}
             {it.m?.dur && <span {...stylex.props(s.len)}>{span((it.m.to ?? it.m.dur) - (it.m.from ?? 0))}</span>}
-            {(!edit || items.length > 1 || !!text.trim()) && <IconButton label={t('Retirar')} icon={X} size={17} style={[s.tool, s.drop]} onClick={() => setItems((l) => l.filter((x) => x !== it))} />}
+            {(!edit || items.length > 1 || !!text.trim()) && <IconButton label={it.m || it.again ? t('Retirar') : t('Cancelar o envio')} icon={X} size={17} style={[s.tool, s.drop]} onClick={() => setItems((l) => l.filter((x) => x.key !== it.key))} />}
             {it.m && <span {...stylex.props(s.tools)}>{i > 0 ? <IconButton label={t('Mover para trás')} icon={ChevronLeft} size={17} style={s.tool} onClick={() => move(i, -1)} /> : <i />}<IconButton label={t('Editar')} icon={PenLine} size={16} style={s.tool} onClick={() => editMedia(it.m!, (m) => setItems((l) => l.map((x) => (x === it ? { ...x, m } : x))), !!edit)} />{i < items.length - 1 ? <IconButton label={t('Mover para a frente')} icon={ChevronRight} size={17} style={s.tool} onClick={() => move(i, 1)} /> : <i />}</span>}
           </div>); })}</div>}
         {items.filter((i) => i.m?.kind === 'ficheiro' || i.m?.kind === 'audio').map((i) => <Line key={i.key}><div {...stylex.props(s.grow)}><FileRow m={i.m!} /></div>{!edit && <IconButton label={t('Retirar')} icon={X} onClick={() => setItems((l) => l.filter((x) => x !== i))} />}</Line>)}
@@ -165,6 +168,7 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
           {!edit && <><IconButton label={t('Juntar fotografias ou vídeos')} icon={ImagePlus} onClick={() => void pick('image/*,video/*', true).then(add)} />
           {!words && !reel && !after && !daily && parts.length < 14 && <IconButton label={t('Juntar uma parte ao fio')} title={t('Continuar num fio')} icon={ScrollText} style={hideOnPhone} onClick={() => setParts((l) => [...l, bit()])} />}
           <Menu label={t('Juntar mais')} icon={Plus} items={() => [
+            (text.trim() || media.length > 0 || lines.length > 0) && { label: t('Pré-visualizar'), note: t('Como os outros a vão ver'), icon: Eye, run: () => void import('./Preview').then(({ openPreview }) => openPreview({ me, text, media, words: lines.length && words ? { ...words, lines } : undefined, music, options: poll, place, who: group?.name ?? t(AUDIENCE[audience][0]), at }), () => toast(t('Sem ligação. Tenta outra vez daqui a pouco.'))) },
             canRecord() && { label: t('Gravar vídeo'), icon: Film, run: () => openRecorder('video', (f, k) => void add([f], false, k)) }, canRecord() && { label: t('Gravar áudio'), icon: AudioLines, run: () => openRecorder('audio', (f, k) => void add([f], false, k)) },
             !words && !reel && !after && !daily && parts.length < 14 && { label: t('Juntar uma parte ao fio'), icon: ScrollText, run: () => setParts((l) => [...l, bit()]) }, !parts.length && { label: t('Vídeo de palavras'), icon: Clapperboard, on: !!words, run: () => { setWords(words ? undefined : { lines: [''], tone: 1, style: 'subida' }); if (!words && !music) setMusic('pulso'); } }, { label: t('Sondagem'), icon: ChartNoAxesColumn, on: !!options, run: () => setOptions(options ? undefined : ['', '']) }, { label: t('Pergunta'), note: t('As respostas aparecem primeiro'), icon: CircleHelp, on: question, run: () => setQuestion(!question) },
             { label: t('Documento'), icon: FileText, run: () => void pick('', true).then((f) => add(f, true)) }, { label: t('Música'), icon: Music, on: !!music, run: () => setMusic(music ? '' : 'manha') },

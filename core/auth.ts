@@ -1,6 +1,6 @@
 // Entrar, sair e provar quem se é. Corre igual no servidor e na demonstração: muda só quem guarda e quem entrega os códigos.
 import type { Ctx } from './ctx';
-import { openReport, outsideState, REASONS } from './mod';
+import { addOutside, openReport, outsideState, REASONS } from './mod';
 import { createUser, eraseUser, handleFree } from './people';
 import { active, allows, blocked, minor, person } from './ctx';
 import { Fault, bool, id, list, none, obj, one, opt, raw, text, type Check } from './schema';
@@ -73,6 +73,7 @@ const me = async (a: AuthEnv) => { const s = await sessionOf(a.vault, a.tokens[0
 async function prove(a: AuthEnv, c: CredRow, s: SessionRow, proof?: string) { if (!c.hash) { if (a.methods.server && a.x.now - s.at > 15 * MIN) throw new Fault('Por segurança, sai e volta a entrar antes de fazeres isto.', 'proibido'); return; } a.hit(`prova:${c.id}`, 8, 15 * MIN); if (!proof || !await a.verify(proof, c.hash)) throw new Fault('A palavra-passe não está certa.', 'proibido'); }
 
 const op = <I, O>(check: Check<I>, run: (a: AuthEnv, i: I) => Promise<O>) => ({ check, run });
+const codeKey = (code: string) => digest(`denuncia:${code.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-')}`);
 export const authOps = {
   state: op(none, async (a) => { const list = []; for (const t of a.tokens) { const s = await sessionOf(a.vault, t, a.x.now), u = s && a.x.db.users.get(s.user); if (s && u) list.push({ ...person({ ...a.x, me: u.id }, u), current: t === a.tokens[0] }); } const s = await sessionOf(a.vault, a.tokens[0], a.x.now); if (s && a.x.now - s.seen > HOUR) a.vault.sessions.patch(s.id, { seen: a.x.now, ip: a.ip }); if (s) tellTerms(a.x, s.user); return { me: s && a.x.db.users.has(s.user) ? s.user : undefined, accounts: list, methods: a.methods }; }),
   /** Denunciar sem conta. O código de acompanhamento só aparece aqui: guarda-se apenas a sua impressão. */
@@ -81,7 +82,8 @@ export const authOps = {
     openReport(a.x, { link: i.link, reason: i.reason, note: i.note, name: i.name, email, origin: a.origin, code: await digest(`denuncia:${code}`) });
     if (email) a.x.env.write?.(email, 'Recebemos a tua denúncia', `Uma pessoa da equipa vai analisá-la e respondemos-te para este email.\n\nPara veres em que pé está: ${a.origin}/denunciar\nCódigo: ${code}`); return { code };
   }),
-  denounced: op(obj({ code: text(20, 12) }), async (a, i) => { a.hit(`denunciado:${a.ip}`, 30, 10 * MIN); return outsideState(a.x, await digest(`denuncia:${i.code.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-')}`)); }),
+  denounced: op(obj({ code: text(20, 12) }), async (a, i) => { a.hit(`denunciado:${a.ip}`, 30, 10 * MIN); return outsideState(a.x, await codeKey(i.code)); }),
+  denounceMore: op(obj({ code: text(20, 12), text: text(1000, 10) }), async (a, i) => { a.hit(`denunciado:${a.ip}`, 30, 10 * MIN); addOutside(a.x, await codeKey(i.code), i.text); return { ok: true }; }),
   /** Diz logo se o nome de utilizador está livre e propõe outros parecidos. */
   tryHandle: op(obj({ handle: text(20) }), async (a, i) => { a.hit(`nome:${a.ip}`, 90, 10 * MIN); const free = (h: string) => { try { handleFree(a.x, h); return true; } catch { return false; } }, h = i.handle.toLowerCase(); if (free(h)) return { free: true, ideas: [] as string[] }; const base = h.replace(/[^a-z0-9_.]/g, '').slice(0, 16), year = new Date(a.x.now).getFullYear() % 100; return { free: false, ideas: base.length < 2 ? [] : [`${base}.pt`, `${base}_`, `o.${base}`, `${base}${year}`, `${base}2`, `${base}3`].filter(free).slice(0, 3) }; }),
   register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt((v) => Number(v) % 6), flow: opt(text(60)) }), async (a, i) => {
@@ -126,6 +128,7 @@ export const authOps = {
   passkeyLogin: op(obj({ flow: text(60), response: raw(20000) }), async (a, i) => { a.hit(`chave:${a.ip}`, 30, 10 * MIN); return open(a, await (await a.passkeys()).login(a, i.flow, i.response)); }),
   passkeyAddStart: op(none, async (a) => { const { c, u } = await me(a); return (await a.passkeys()).addStart(a, c.id, u.handle, u.name); }),
   passkeyAdd: op(obj({ response: raw(20000), name: opt(text(40)) }), async (a, i) => { const { c } = await me(a); await (await a.passkeys()).add(a, c.id, i.response, i.name || device(a.ua)); return { ok: true }; }),
+  passkeyName: op(obj({ id: raw(1000), name: text(40, 1) }), async (a, i) => { const { c } = await me(a), p = a.vault.passkeys.get(i.id); if (p?.user !== c.id) throw new Fault('Esta chave não é tua.', 'proibido'); a.vault.passkeys.patch(p.id, { name: i.name }); return { ok: true }; }),
   passkeyRemove: op(obj({ id: raw(1000), proof: opt(raw(200)) }), async (a, i) => { const { s, c } = await me(a), p = a.vault.passkeys.get(i.id); if (p?.user !== c.id) throw new Fault('Esta chave não é tua.', 'proibido'); if (!c.hash && !c.emailOk && !c.phoneOk && !c.ext.length && a.vault.passkeys.count('user', c.id) === 1) throw new Fault('É a tua única forma de entrar. Junta primeiro uma palavra-passe ou um email.'); await prove(a, c, s, i.proof); a.vault.passkeys.del(p.id); return { ok: true }; }),
 
   pushOn: op(obj({ sub: raw(4000) }), async (a, i) => { const { s, c } = await me(a); let e = ''; try { e = String((JSON.parse(i.sub) as { endpoint: string }).endpoint); } catch { /* tratado a seguir */ } if (!e.startsWith('https://')) throw new Fault('Subscrição inválida.'); a.vault.push.put({ id: await digest(e), user: c.id, session: s.id, sub: i.sub }); return { ok: true }; }),

@@ -9,7 +9,8 @@ import { Frame } from '../legal/Frame';
 import { lang, t } from '../lib/i18n';
 import { plural } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
-import { SearchField, Sr, Text } from '../ui/kit';
+import { Button } from '../ui/controls';
+import { Line, SearchField, Sr, Text } from '../ui/kit';
 
 const s = stylex.create({
   text: { display: 'grid', gap: 40, maxWidth: 780, fontSize: 16, lineHeight: 1.6 }, h2: { fontSize: { default: 24, [bp.phone]: 22 }, fontWeight: 750, lineHeight: 1.2, letterSpacing: '-.035em', marginBottom: 8 },
@@ -19,8 +20,8 @@ const s = stylex.create({
 const said = (k: Ask) => fold(`${k.q} ${k.also ?? ''} ${JSON.stringify(k.a).replace(/\]\([^)]*\)/g, '')}`);
 
 function One({ ask, open }: { ask: Ask; open: boolean }) {
-  const [on, setOn] = useState(open); useEffect(() => setOn(open), [open]);
-  return <details id={ask.id} open={on} onToggle={(e) => setOn(e.currentTarget.open)} {...stylex.props(s.ask)}><summary {...stylex.props(s.q)}><h3>{ask.q}</h3><span aria-hidden {...stylex.props(s.sign)}>{on ? '−' : '+'}</span></summary><div {...stylex.props(s.a)}>{ask.a.map((b, i) => <Part key={i} block={b} />)}</div></details>;
+  const [on, setOn] = useState(open), [good, setGood] = useState<boolean>(); useEffect(() => setOn(open), [open]);
+  return <details id={ask.id} open={on} onToggle={(e) => setOn(e.currentTarget.open)} {...stylex.props(s.ask)}><summary {...stylex.props(s.q)}><h3>{ask.q}</h3><span aria-hidden {...stylex.props(s.sign)}>{on ? '−' : '+'}</span></summary><div {...stylex.props(s.a)}>{ask.a.map((b, i) => <Part key={i} block={b} />)}<div role="status">{good === undefined ? <Line gap={8} wrap><Text as="span" kind="small">{t('Isto ajudou?')}</Text><Button small onClick={() => setGood(true)}>{t('Sim')}</Button><Button small onClick={() => setGood(false)}>{t('Não')}</Button></Line> : good ? <Text kind="small">{t('Ainda bem.')}</Text> : <p>{rich(`[${t('Conta-nos o que falta')}](/contactos)`)}</p>}</div></div></details>;
 }
 export default function Help() {
   const { hash } = useLocation(), at = hash.slice(1), [q, setQ] = useState(''), words = useMemo(() => { const all = fold(q).split(/[^a-z0-9]+/).filter(Boolean), long = all.filter((w) => w.length > 2); return long.length ? long : all; }, [q]);

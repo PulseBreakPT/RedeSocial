@@ -21,10 +21,11 @@ const s = stylex.create({
 });
 
 function Follow() {
-  const [code, setCode] = useState(''), [said, setSaid] = useState<AuthOut<'denounced'>>(), [error, setError] = useState('');
-  const look = async (e: FormEvent) => { e.preventDefault(); setError(''); setSaid(undefined); try { setSaid(await auth('denounced', { code })); } catch (x) { setError(t((x as Error).message)); } };
+  const [code, setCode] = useState(''), [said, setSaid] = useState<AuthOut<'denounced'>>(), [error, setError] = useState(''), [more, setMore] = useState(''), [sent, setSent] = useState(false);
+  const add = async (e: FormEvent) => { e.preventDefault(); setError(''); try { await auth('denounceMore', { code, text: more }); setMore(''); setSent(true); } catch (x) { setError(t((x as Error).message)); } };
+  const look = async (e: FormEvent) => { e.preventDefault(); setError(''); setSaid(undefined); setSent(false); try { setSaid(await auth('denounced', { code })); } catch (x) { setError(t((x as Error).message)); } };
   return <section {...stylex.props(s.follow)}><h2 {...stylex.props(s.h2)}>{t('Já denunciaste?')}</h2><form onSubmit={(e) => void look(e)}><Stack gap={14}><Field label={t('Código da denúncia')} hint={t('Tem doze letras e números, por exemplo ABCD-EFGH-2345.')} autoComplete="off" autoCapitalize="characters" spellCheck={false} required minLength={12} maxLength={20} value={code} onChange={(e) => setCode(e.target.value)} /><Wrong>{error}</Wrong><div><Button type="submit">{t('Ver o estado')}</Button></div></Stack></form>
-    <div role="status">{said && <div {...stylex.props(s.urgent)}><Text kind="strong">{said.state === 'aberta' ? t('Em análise') : said.acted ? t('Analisada: tomámos medidas') : t('Analisada: não encontrámos uma violação')}</Text><Text kind="muted">{t(REASON[said.reason as Why])} · {t('enviada a {date}', { date: shortDay(said.at) })}{said.closed && ` · ${t('decidida a {date}', { date: shortDay(said.closed) })}`}</Text></div>}</div></section>;
+    <div role="status">{said && <div {...stylex.props(s.urgent)}><Text kind="strong">{said.state === 'aberta' ? t('Em análise') : said.acted ? t('Analisada: tomámos medidas') : t('Analisada: não encontrámos uma violação')}</Text><Text kind="muted">{t(REASON[said.reason as Why])} · {t('enviada a {date}', { date: shortDay(said.at) })}{said.closed && ` · ${t('decidida a {date}', { date: shortDay(said.closed) })}`}</Text></div>}</div>{said?.state === 'aberta' && <form onSubmit={(e) => void add(e)}><Stack gap={14}><Area label={t('Juntar informação')} hint={t('Uma ligação, uma data ou o que faltou dizer. Junta-se à mesma denúncia.')} required minLength={10} maxLength={1000} value={more} onChange={(e) => { setMore(e.target.value); setSent(false); }} /><Line gap={12}><Button type="submit">{t('Juntar')}</Button><span role="status">{sent && t('Junto à denúncia.')}</span></Line></Stack></form>}</section>;
 }
 
 export default function Denounce() {

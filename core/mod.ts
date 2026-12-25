@@ -47,7 +47,10 @@ export function openReport(x: Ctx, i: { link: string; reason: string; note: stri
   file(x, { by: 'fora', target, what, owner: f.owner, reason: i.reason, note: i.note, proof: f.proof.slice(0, 600), outside: { code: i.code, ...(i.name && { name: i.name }), ...(i.email && { email: i.email }) } });
 }
 /** O que quem denunciou sem conta pode saber: em que pé está. Nunca de quem é nem o que foi dito à outra pessoa. */
-export const outsideState = (x: Ctx, code: string) => { const r = need(x.db.reports.by('by', 'fora').find((k) => k.outside?.code === code), 'Não encontrámos nenhuma denúncia com este código.'); return { at: r.at, reason: r.reason, state: r.state, acted: r.state === 'fechada' && r.decision !== 'nada', ...(r.closed && { closed: r.closed }) }; };
+const byCode = (x: Ctx, code: string) => need(x.db.reports.by('by', 'fora').find((k) => k.outside?.code === code), 'Não encontrámos nenhuma denúncia com este código.');
+/** Quem denunciou sem conta também pode juntar o que faltou, com o mesmo código. */
+export function addOutside(x: Ctx, code: string, said: string) { const r = byCode(x, code); if (r.state !== 'aberta') ban('Esta denúncia já foi decidida.'); x.db.reports.patch(r.id, { talk: [...r.talk ?? [], { at: x.now, by: 'pessoa' as const, text: said }].slice(-20) }); }
+export const outsideState = (x: Ctx, code: string) => { const r = byCode(x, code); return { at: r.at, reason: r.reason, state: r.state, acted: r.state === 'fechada' && r.decision !== 'nada', ...(r.closed && { closed: r.closed }) }; };
 /** O contacto de quem não tem conta sai seis meses depois da decisão; a denúncia, ao fim de dois anos. */
 export function forgetReports(x: Ctx) { for (const r of x.db.reports.by('state', 'fechada')) { const old = x.now - r.closed!; if (old > 730 * DAY) { x.db.appeals.by('report', r.id).forEach((a) => x.db.appeals.del(a.id)); x.db.reports.del(r.id); } else if (old > 182 * DAY && (r.outside?.name || r.outside?.email)) x.db.reports.patch(r.id, { outside: { code: r.outside.code } }); } }
 
