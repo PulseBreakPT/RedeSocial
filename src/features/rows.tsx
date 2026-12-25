@@ -1,23 +1,22 @@
 // As linhas e os cartões das páginas principais: amigos, comunidades, notificações e festas.
 import * as stylex from '@stylexjs/stylex';
 import { Heart, MessageCircle, Star, UserRoundX, UsersRound } from 'lucide-react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Group, Person } from '../../core/types';
 import { useDo } from '../api/queries';
 import { t } from '../lib/i18n';
 import { ago, plural } from '../lib/util';
-import { c } from '../theme/tokens.stylex';
 import { Avatar, Icon, PAPERS } from '../ui/controls';
 import { floor, floorOf } from '../ui/floor';
 import { Line, Menu, type Items } from '../ui/kit';
 import { Photo } from '../ui/media';
 import { FriendButton, introduce, JoinButton, PRIVACY, useFriend, useOpenChat, useWave, waves, With } from './people';
+import { INK } from './ink';
 import { Verified } from './PostCard';
 import './rows.css';
 
-/** As cores do tema, com nome, para as folhas de estilo à parte. */
-export const INK = { '--ink': c.ink, '--second': c.second, '--muted': c.muted, '--wash': c.wash, '--paper': c.paper, '--inset': c.inset, '--hover': c.hover, '--edge': c.edge, '--link': c.link, '--soft': c.soft, '--act': c.act, '--on-act': c.onAct } as CSSProperties;
+export { INK };
 export const Mates = ({ children, label }: { children: ReactNode; label?: string }) => <ul className="r-gente" style={INK} aria-label={label}>{children}</ul>;
 
 /** Um amigo numa linha: a cara, o que tem para dizer agora e a conversa a um toque. */

@@ -31,7 +31,7 @@ const size = new ResizeObserver((all) => { for (const { target } of all) {
   // O que está dentro cresceu ou encolheu: a janela acompanha, sem saltar.
   s.busy = true; const a = el.animate([{ height: `${was}px` }, { height: `${h}px` }], { duration: TIME.medio, easing: OUT }); a.onfinish = a.oncancel = () => { s.busy = false; s.high = el.offsetHeight; };
 } });
-export function adopt(el: HTMLElement) { if (sheets.has(el)) return; sheets.set(el, { full: 0, now: 0, high: 0, view: innerHeight, busy: false }); size.observe(el); }
+export function adopt(el: HTMLElement) { if (sheets.has(el)) return; sheets.set(el, { full: 0, now: 0, high: 0, view: innerHeight, busy: false }); size.observe(el); dragList(el as HTMLDialogElement); }
 
 /** Depois de o React a tirar, a janela fica um instante para sair pelo sítio certo. Já não se lhe pode tocar. */
 export function leave(el: HTMLElement) {
@@ -48,15 +48,40 @@ function put(el: HTMLElement, s: Sheet, p: number, floor: number) {
   s.now = p; el.dataset.solta = ''; el.style.height = `${p > s.full ? s.full + rubber(p - s.full, 60) : Math.max(p, floor)}px`; el.style.transform = p < floor ? `translateY(${floor - p}px)` : ''; el.style.setProperty('--fundo', String(between(p / s.full, 0, 1)));
 }
 const free = (el: HTMLElement, s: Sheet) => { s.now = 0; s.high = 0; delete el.dataset.solta; el.style.height = el.style.transform = ''; el.style.removeProperty('--fundo'); s.high = el.offsetHeight; };
+/** Um arrasto. Pela barra de cima, a janela também pára a meio; pela lista, volta ao sítio ou fecha, e basta um terço do caminho. */
+function grab(el: HTMLDialogElement, y0: number, list = false) {
+  const s = sheets.get(el); if (!s || s.busy) return; el.style.animationName = 'none';
+  if (!s.now) s.full = el.offsetHeight; const half = Math.round(innerHeight * 0.5), stops = list ? [0, s.now || s.full] : s.full > half + 90 ? [0, half, s.full] : [0, s.full], floor = stops[1]!, start = s.move?.moving ? s.move.stop() : s.now || s.full, speed = pace(); let on = false, held = land(start, 0, stops);
+  return {
+    move(y: number, at: number) { on = true; speed.add(y, at); const p = start - (y - y0), near = land(p, 0, stops); if (near !== held) { held = near; feel('limite'); } put(el, s, p, floor); },
+    end(at: number, off: boolean) {
+      if (!on && !s.now) return; const v = -speed.speed(at), goal = off ? stops.at(-1)! : land(s.now - (list ? s.full * 0.18 : 0), v, stops); s.move = spring(s.now, (p) => put(el, s, p, floor));
+      s.move.to(goal, on ? v : 0, () => { if (goal === s.full) free(el, s); else if (!goal) { el.dataset.saiu = ''; el.close(); } });
+    },
+  };
+}
 export function dragSheet(e: PointerEvent) {
   const head = (e.target as Element).closest?.<HTMLElement>('[data-folha][open] > div > header'); if (!head || !e.isPrimary || e.button || !phone() || (e.target as Element).closest('button, a, input')) return;
-  const el = head.closest<HTMLDialogElement>('dialog')!, s = sheets.get(el); if (!s || s.busy) return; el.style.animationName = 'none';
-  if (!s.now) s.full = el.offsetHeight; const half = Math.round(innerHeight * 0.5), stops = s.full > half + 90 ? [0, half, s.full] : [0, s.full], floor = stops[1]!, start = s.move?.moving ? s.move.stop() : s.now || s.full, speed = pace(), id = e.pointerId, y0 = e.clientY; let on = false, held = land(start, 0, stops);
-  const move = (k: PointerEvent) => { if (k.pointerId !== id) return; if (!on) { if (Math.abs(k.clientY - y0) < 5) return; on = true; head.setPointerCapture(id); } speed.add(k.clientY, k.timeStamp); const p = start - (k.clientY - y0), near = land(p, 0, stops); if (near !== held) { held = near; feel('limite'); } put(el, s, p, floor); };
-  const up = (k: PointerEvent) => {
-    if (k.pointerId !== id) return; removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (!on && !s.now) return;
-    const v = -speed.speed(k.timeStamp), goal = k.type === 'pointercancel' ? s.full : land(s.now, v, stops); s.move = spring(s.now, (p) => put(el, s, p, floor));
-    s.move.to(goal, on ? v : 0, () => { if (goal === s.full) free(el, s); else if (!goal) { el.dataset.saiu = ''; el.close(); } });
-  };
+  const id = e.pointerId, y0 = e.clientY, g = grab(head.closest<HTMLDialogElement>('dialog')!, y0); if (!g) return; let on = false;
+  const move = (k: PointerEvent) => { if (k.pointerId !== id) return; if (!on) { if (Math.abs(k.clientY - y0) < 5) return; on = true; head.setPointerCapture(id); } g.move(k.clientY, k.timeStamp); };
+  const up = (k: PointerEvent) => { if (k.pointerId !== id) return; removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); g.end(k.timeStamp, k.type === 'pointercancel'); };
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+/** O gesto é da lista, ou de uma peça que tem o seu próprio. */
+const taken = (at: Element, el: Element) => { if (at.closest('input, textarea, select, canvas, video')) return true; for (let n: Element | null = at; n && n !== el; n = n.parentElement) if (n.scrollTop > 0 || getComputedStyle(n).touchAction !== 'auto' && !n.matches('button, a')) return true; return false; };
+/** Com a lista no topo, puxá-la para baixo leva a janela atrás. Para os lados, ou para cima, a lista rola como sempre. */
+function dragList(el: HTMLDialogElement) {
+  let g: ReturnType<typeof grab>, live = false, x = 0, y = 0; const end = (e: TouchEvent) => { g?.end(e.timeStamp, e.type === 'touchcancel'); g = undefined; live = false; };
+  el.addEventListener('touchstart', (e) => { const at = e.target as Element, k = e.touches[0]!; if (g) return; x = k.clientX; y = k.clientY; live = e.touches.length === 1 && phone() && !!at.closest('[data-folha] > div > div') && !taken(at, el); }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    const k = e.touches[0]!; if (!live) return; if (!g) { const dy = k.clientY - y, dx = Math.abs(k.clientX - x); if (dy < 4 && dy > -4 && dx < 4) return; if (dy <= dx || e.touches.length > 1 || !e.cancelable || !(g = grab(el, k.clientY, true))) { live = false; return; } }
+    e.preventDefault(); g.move(k.clientY, e.timeStamp);
+  }, { passive: false });
+  el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+}
+/** O que o teclado do telemóvel tapa por baixo, para as folhas subirem com ele. */
+export function watchKeys() {
+  const v = window.visualViewport; if (!v) return; let was = 0;
+  const fit = () => { const h = v.scale > 1.05 ? 0 : Math.round(innerHeight - v.height - v.offsetTop), now = h > 60 ? h : 0; if (now !== was) document.documentElement.style.setProperty('--teclado', `${was = now}px`); };
+  v.addEventListener('resize', fit); v.addEventListener('scroll', fit);
 }

@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import type { MediaUse, Person, Post } from '../../core/types';
 import { rpc } from '../api/backend';
 import { keepPost, reactTo, useGetIf, useMe, usePages } from '../api/queries';
-import { Comments } from '../features/Comments';
+import { openComments } from '../features/Comments';
 import { Duo } from '../features/Duo';
 import { FollowButton } from '../features/people';
 import { pickPeople } from '../features/pick';
@@ -24,10 +24,8 @@ import { openComposer } from '../layout/composer-state';
 import { night } from '../theme/themes';
 import { bp, font } from '../theme/tokens.stylex';
 import { Avatar, Button, Empty, Go, Icon, IconButton, reach } from '../ui/controls';
-import { Dialog } from '../ui/Dialog';
 import { Menu, Sr, Tag } from '../ui/kit';
 import { Follow, Video } from '../ui/media';
-import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 import { Rich } from '../ui/Rich';
 import { feel } from '../lib/touch';
@@ -83,7 +81,7 @@ function Slide({ post, on, near, start, pair, pal }: { post: Post; on: boolean; 
         </div>
         <div {...stylex.props(s.side)}>
           <ReactButton post={post} look={s.act} bare />{!!post.likes && <span {...stylex.props(s.n)}>{count(post.likes)}</span>}
-          <button type="button" aria-label={t('Comentários')} onClick={() => show((close) => <Dialog title={t('Comentários')} onClose={close}><Comments post={post} /></Dialog>)} {...stylex.props(s.act)}><Icon as={MessageCircle} size={28} /></button>{post.commentCount > 0 && <span {...stylex.props(s.n)}>{count(post.commentCount)}</span>}
+          <button type="button" aria-label={t('Comentários')} onClick={() => openComments(post)} {...stylex.props(s.act)}><Icon as={MessageCircle} size={28} /></button>{post.commentCount > 0 && <span {...stylex.props(s.n)}>{count(post.commentCount)}</span>}
           <RepostMenu post={post} look={s.act} bare />{post.reposts > 0 && <span {...stylex.props(s.n)}>{count(post.reposts)}</span>}
           <button type="button" aria-label={t('Enviar')} onClick={() => openShare(post)} {...stylex.props(s.act)}><Icon as={SendHorizontal} size={27} /></button>
           <button type="button" aria-label={post.saved ? t('Tirar dos guardados') : t('Guardar')} aria-pressed={post.saved} onClick={() => keepPost(post, !post.saved)} {...stylex.props(s.act, post.saved && s.kept)}><Icon as={Bookmark} size={27} filled={post.saved} /></button>

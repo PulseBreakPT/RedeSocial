@@ -1,39 +1,45 @@
-import { CirclePlus, Copy, Share2, X } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import * as stylex from '@stylexjs/stylex';
+import { Check, CirclePlus, Copy, Share2, type LucideIcon } from 'lucide-react';
+import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import type { Post } from '../../core/types';
 import { useDo, useGet } from '../api/queries';
 import { rpc } from '../api/backend';
 import { t } from '../lib/i18n';
-import { copy, firstName, fold } from '../lib/util';
-import { Avatar, Button, Field, Icon } from '../ui/controls';
+import { feel } from '../lib/touch';
+import { copy, fold } from '../lib/util';
+import { c } from '../theme/tokens.stylex';
+import { Avatar, Button, Icon, inputStyle } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { CheckRow, Line, SearchField, Sr, Stack, Text } from '../ui/kit';
+import { SearchField, Sr, Stack, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 import { linkOf } from './PostCard';
+import { INK } from './ink';
 import './share.css';
 
-/** Quem já se escolheu fica à vista no topo, na ordem em que entrou. Toca-se para tirar. */
-const Picked = ({ rows, drop }: { rows: { id: string; name: string; who: Parameters<typeof Avatar>[0]['who']; group: boolean }[]; drop: (id: string) => void }) => <ul aria-label={t('Vai para')} data-fluxo className="p-para">{rows.map((r) => <li key={r.id}><button type="button" aria-label={t('Tirar {name}', { name: r.name })} onClick={() => drop(r.id)}><Avatar who={r.who} size={48} square={r.group} /><Icon as={X} size={14} /><small aria-hidden>{firstName(r.name)}</small></button></li>)}</ul>;
+const TINT = { ...INK, '--solid': c.solid, '--on-solid': c.onSolid } as CSSProperties;
 export const openShare = (post: Post) => show((close) => <Share url={linkOf(post)} post={post.id} onClose={close} />);
 export const openShareLink = (url: string, title: string) => show((close) => <Share url={url} title={title} onClose={close} />);
-/** Enviar por mensagem a várias conversas de uma vez, copiar a ligação ou usar o menu do sistema. */
 /** Copia e transforma-se num visto durante dois segundos. */
 export function CopyButton({ text, small, children }: { text: string; small?: boolean; children: ReactNode }) {
   const [ok, setOk] = useState(false); useEffect(() => { if (!ok) return; const k = setTimeout(() => setOk(false), 2000); return () => clearTimeout(k); }, [ok]);
   return <><Button {...(small && { small })} icon={Copy} done={ok} onClick={() => void copy(text).then((v) => (v ? setOk(true) : toast(text)))}>{ok ? t('Copiada') : children}</Button><span role="status">{ok && <Sr>{t('Ligação copiada.')}</Sr>}</span></>;
 }
+/** Um atalho redondo com o nome por baixo. */
+const Way = ({ icon, label, run, done }: { icon: LucideIcon; label: string; run: () => void; done?: boolean }) => <button type="button" onClick={run} data-feito={done || undefined}><span><Icon as={done ? Check : icon} size={22} /></span>{label}</button>;
+/** Enviar por mensagem a várias conversas de uma vez, copiar a ligação ou usar o menu do sistema. Quem já se escolheu fica à vista mesmo a procurar outro nome. */
 function Share({ url, post, title, onClose }: { url: string; post?: string; title?: string; onClose: () => void }) {
-  const { data: chats } = useGet('getChats'), { data: people } = useGet('getPeople'), [q, setQ] = useState(''), [ids, setIds] = useState<string[]>([]), [text, setText] = useState(''), [busy, setBusy] = useState(false), send = useDo('sendMessage'), f = fold(q);
-  const open = chats?.filter((c) => c.canWrite && !c.secret && !c.archived) ?? [], taken = new Set(open.filter((c) => !c.isGroup).map((c) => c.people[0]?.id)), every = [...open.map((c) => ({ id: c.id, name: c.name, who: c.isGroup ? c : c.people[0] ?? c, group: c.isGroup })), ...(people?.filter((p) => p.friendship === 'amigo' && !taken.has(p.id)) ?? []).map((p) => ({ id: `com:${p.id}`, name: p.name, who: p, group: false }))], rows = every.filter((r) => fold(r.name).includes(f)), mates = ids.flatMap((k) => every.find((r) => r.id === k) ?? []);
-  const go = async () => { setBusy(true); try { for (const id of ids) { const chat = id.startsWith('com:') ? (await rpc('openChat', { who: id.slice(4) })).id : id; await send.mutateAsync({ chat, text: post ? text : [text, url].filter(Boolean).join('\n'), ...(post && { post, kind: 'publicacao' as const }) }); } toast(ids.length === 1 ? t('Enviado.') : t('Enviado a {n} conversas.', { n: ids.length })); onClose(); } catch { setBusy(false); } };
+  const { data: chats } = useGet('getChats'), { data: people } = useGet('getPeople'), [q, setQ] = useState(''), [ids, setIds] = useState<string[]>([]), [text, setText] = useState(''), [busy, setBusy] = useState(false), [ok, setOk] = useState(false), send = useDo('sendMessage'), f = fold(q);
+  const open = chats?.filter((c) => c.canWrite && !c.secret && !c.archived) ?? [], taken = new Set(open.filter((c) => !c.isGroup).map((c) => c.people[0]?.id)), every = [...open.map((c) => ({ id: c.id, name: c.name, who: c.isGroup ? c : c.people[0] ?? c, group: c.isGroup })), ...(people?.filter((p) => p.friendship === 'amigo' && !taken.has(p.id)) ?? []).map((p) => ({ id: `com:${p.id}`, name: p.name, who: p, group: false }))], rows = every.filter((r) => ids.includes(r.id) || fold(r.name).includes(f)), none = !!f && !rows.some((r) => fold(r.name).includes(f));
+  useEffect(() => { if (!ok) return; const k = setTimeout(() => setOk(false), 2000); return () => clearTimeout(k); }, [ok]);
+  const go = async (e: FormEvent) => { e.preventDefault(); if (busy) return; setBusy(true); try { for (const id of ids) { const chat = id.startsWith('com:') ? (await rpc('openChat', { who: id.slice(4) })).id : id; await send.mutateAsync({ chat, text: post ? text : [text, url].filter(Boolean).join('\n'), ...(post && { post, kind: 'publicacao' as const }) }); } toast(ids.length === 1 ? t('Enviado.') : t('Enviado a {n} conversas.', { n: ids.length })); onClose(); } catch { setBusy(false); } };
   return (
-    <Dialog title={t('Enviar')} onClose={onClose} foot={<><CopyButton text={url}>{t('Copiar ligação')}</CopyButton>{'share' in navigator && <Button icon={Share2} onClick={() => void navigator.share({ url, ...(title && { title }) }).catch(() => {})}>{t('Outras aplicações')}</Button>}<Button variant="primary" disabled={!ids.length || busy} onClick={go}>{ids.length > 1 ? t('Enviar a {n}', { n: ids.length }) : t('Enviar')}</Button></>}>
+    <Dialog title={t('Enviar')} onClose={onClose} foot={<div className="p-pe" style={INK}>{ids.length ? <form onSubmit={go}><input aria-label={t('Juntar uma mensagem (opcional)')} placeholder={t('Junta uma mensagem…')} value={text} maxLength={500} enterKeyHint="send" onChange={(e) => setText(e.target.value)} {...stylex.props(inputStyle)} /><Button type="submit" variant="primary" disabled={busy}>{ids.length > 1 ? t('Enviar a {n}', { n: ids.length }) : t('Enviar')}</Button></form>
+      : <div className="p-vias">{post && <Way icon={CirclePlus} label={t('Na tua história')} run={() => { onClose(); void import('./Stories').then((m) => m.openStoryMaker({ link: url })); }} />}<Way icon={Copy} done={ok} label={ok ? t('Copiada') : t('Copiar ligação')} run={() => void copy(url).then((v) => (v ? setOk(true) : toast(url)))} />{'share' in navigator && <Way icon={Share2} label={t('Outras aplicações')} run={() => void navigator.share({ url, ...(title && { title }) }).catch(() => {})} />}<span role="status">{ok && <Sr>{t('Ligação copiada.')}</Sr>}</span></div>}</div>}>
       <Stack>
-        {post && <Button icon={CirclePlus} onClick={() => { onClose(); void import('./Stories').then((m) => m.openStoryMaker({ link: url })); }}>{t('Pôr na minha história')}</Button>}
-        {ids.length > 0 && <><Picked rows={mates} drop={(k) => setIds(ids.filter((x) => x !== k))} /><Field label={t('Juntar uma mensagem (opcional)')} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} /></>}
         <SearchField label={t('Procurar conversas')} value={q} onChange={setQ} />
-        <Stack gap={2}>{rows.slice(0, 40).map((r) => <CheckRow key={r.id} checked={ids.includes(r.id)} onChange={(on) => setIds((ids) => on ? [...ids, r.id] : ids.filter((x) => x !== r.id))} label={<Line gap={12}><Avatar who={r.who} size={40} square={r.group} />{r.name}</Line>} />)}{!rows.length && <Text kind="muted">{t('Não tens conversas com esse nome.')}</Text>}</Stack>
+        {none && <Text kind="muted">{t('Não tens conversas com esse nome.')}</Text>}{chats && people && !every.length && <Text kind="muted">{t('Quando tiveres amigos ou conversas, aparecem aqui. Para já, podes copiar a ligação.')}</Text>}
+        <ul className="p-grelha" style={TINT}>{rows.slice(0, 60).map((r) => { const on = ids.includes(r.id); return <li key={r.id}><label data-escolhido={on || undefined}><input type="checkbox" checked={on} onChange={() => { feel('toque'); setIds((l) => on ? l.filter((x) => x !== r.id) : [...l, r.id]); }} /><span className="p-cara"><Avatar who={r.who} size={64} square={r.group} presence={!r.group} /><i aria-hidden><Icon as={Check} size={15} /></i></span><span className="p-nome">{r.name}</span></label></li>; })}</ul>
       </Stack>
     </Dialog>
   );

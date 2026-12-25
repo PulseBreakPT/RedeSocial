@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Ellipsis, ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Sparkles, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX } from 'lucide-react';
-import { memo, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { lazy, memo, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Audience, Post, Reaction } from '../../core/types';
 import { joined } from './call-state';
 import { fire, keepPost, reactTo, touch, useDo, useMe } from '../api/queries';
@@ -21,7 +21,6 @@ import { Line, Menu, Sr, Tag, Text, type Items } from '../ui/kit';
 import { Gallery } from '../ui/media';
 import { Rich } from '../ui/Rich';
 import { toast } from '../ui/toast';
-import { Comments } from './Comments';
 import { Duo } from './Duo';
 import { openReport } from './Report';
 import { openShare } from './ShareDialog';
@@ -131,9 +130,11 @@ export function PostBody({ post, full, auto }: { post: Post; full?: boolean; aut
 
 /** O que se abre a partir de uma publicação vem só quando é preciso. */
 type More = typeof import('./PostMore');
-const more = (go: (m: More) => void) => void import('./PostMore').then(go, () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.')));
+const Comments = lazy(() => import('./Comments').then((m) => ({ default: m.Comments })));
+const offline = () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'));
+const more = (go: (m: More) => void) => void import('./PostMore').then(go, offline);
 type Extra = typeof import('./PostExtra');
-const extra = (go: (m: Extra) => void) => void import('./PostExtra').then(go, () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.')));
+const extra = (go: (m: Extra) => void) => void import('./PostExtra').then(go, offline);
 export const openHidden = () => extra((m) => m.openHidden());
 export const openReactors = (id: string) => more((m) => m.openReactors(id));
 
@@ -209,6 +210,8 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
     // Ao toque espera-se um instante, porque dois toques são um gosto.
     if (matchMedia('(hover: none)').matches) wait.current = setTimeout(go, 260); else go();
   };
+  /** No telemóvel os comentários sobem numa folha; na página da publicação vai-se ao campo; no resto abrem aqui mesmo. */
+  const talk = (say: boolean) => { const at = full && document.querySelector<HTMLElement>('.k-barra textarea'); if (at) at.focus(); else if (!full && matchMedia('(max-width: 640px)').matches) void import('./Comments').then((m) => m.openComments(p, say && !p.commentCount), offline); else { setWrite(say); setOpen(!open); } };
   useSeen(ref, p.id, p.author.id !== me.id);
   if (outer.repostOf === null) return <Card as="article"><div {...stylex.props(s.lead)} style={{ paddingBottom: 14 }}><Icon as={Repeat2} size={16} />{t('{name} republicou algo que já não está cá', { name: outer.author.name })}</div></Card>;
   // De quem ainda não se conhece, o motivo vem à frente.
@@ -228,7 +231,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
             <span {...stylex.props(s.meta)}>
               <span data-abrir><Go to={`/p/${p.id}`} data-dica={fullDate(p.at)} style={[s.plainLink, reach]}>{ago(p.at)}</Go></span>
               {p.edited && <><span aria-hidden> · </span><button type="button" onClick={() => more((m) => m.openEdits(p))} {...stylex.props(s.plainLink)}>{t('editada')}</button></>}
-              <span aria-hidden> · </span>{p.group ? <Go to={`/grupos/${p.group.id}`} style={[s.link, reach]}>{p.group.name}</Go> : <span role="img" aria-label={t(label)} data-dica={t(label)} {...stylex.props(s.aud, reach)}><Icon as={Aud} size={13} /></span>}
+              <span aria-hidden> · </span>{p.group && !location.pathname.endsWith(`/grupos/${p.group.id}`) ? <Go to={`/grupos/${p.group.id}`} style={[s.link, reach]}>{p.group.name}</Go> : <span role="img" aria-label={t(label)} data-dica={t(label)} {...stylex.props(s.aud, reach)}><Icon as={Aud} size={13} /></span>}
               {p.place && <><span aria-hidden> · </span><span>{p.place}</span></>}{p.chain && chained !== undefined && <><span aria-hidden> · </span><span>{t('{n} de {total}', { n: p.chain.n + 1, total: p.chain.total })}</span></>}
             </span>
           </div>
@@ -245,22 +248,22 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
         {(told || p.commentCount > 0 || p.reposts > 0) && <div {...stylex.props(s.social, !told && s.roomy)}>
           {p.likes === null ? p.mine && <span {...stylex.props(s.who2)}>{t('Reações escondidas')}</span> : p.likes > 0 && <button type="button" aria-label={t('Ver reações')} onClick={() => openReactors(p.id)} {...stylex.props(s.who2)}><Faces who={p.friendsWho} of={p.likes} /><span {...stylex.props(s.kinds)}>{kinds.map((k) => <span key={k} {...stylex.props(s.kind)}><Icon as={REACTION[k][1]} size={20} /></span>)}</span><Liked post={p} friend={friend?.name} /></button>}
           <span {...stylex.props(s.spacer)} />
-          {p.commentCount > 0 && <button type="button" onClick={() => { setWrite(false); setOpen(!open); }} {...stylex.props(s.countButton, s.tally)}>{plural(p.commentCount, 'comentário', 'comentários')}</button>}{p.reposts > 0 && <button type="button" onClick={() => more((m) => m.openReposts(p))} {...stylex.props(s.countButton, s.tally)}>{plural(p.reposts, 'republicação', 'republicações')}</button>}
+          {p.commentCount > 0 && <button type="button" onClick={() => talk(false)} {...stylex.props(s.countButton, s.tally)}>{plural(p.commentCount, 'comentário', 'comentários')}</button>}{p.reposts > 0 && <button type="button" onClick={() => more((m) => m.openReposts(p))} {...stylex.props(s.countButton, s.tally)}>{plural(p.reposts, 'republicação', 'republicações')}</button>}
           {p.author.id === me.id && p.views > 0 && <span data-dica={plural(p.views, 'visualização', 'visualizações')} {...stylex.props(s.countButton)}><Icon as={ChartNoAxesColumn} size={15} />{count(p.views)}<Sr>{t(p.views === 1 ? 'visualização' : 'visualizações')}</Sr></span>}
         </div>}
         <div {...stylex.props(s.bar)}>
           {p.status === 'publicado' && <>
             <ReactButton post={p} />
-            <button type="button" data-comentar aria-label={t('Comentar')} data-dica={t('Comentar')} data-tecla="C" aria-expanded={open} onClick={() => { setWrite(true); setOpen(!open); }} {...stylex.props(s.act)}><Icon as={MessageCircle} size={24} /><span {...stylex.props(s.word)}>{t('Comentar')}</span>{p.commentCount > 0 && <span {...stylex.props(s.num)}>{count(p.commentCount)}</span>}</button>
+            <button type="button" data-comentar aria-label={t('Comentar')} data-dica={t('Comentar')} data-tecla="C" aria-expanded={open} onClick={() => talk(true)} {...stylex.props(s.act)}><Icon as={MessageCircle} size={24} /><span {...stylex.props(s.word)}>{t('Comentar')}</span>{p.commentCount > 0 && <span {...stylex.props(s.num)}>{count(p.commentCount)}</span>}</button>
             <RepostMenu post={p} />
             <button type="button" aria-label={t('Enviar')} data-dica={t('Enviar')} onClick={() => openShare(p)} {...stylex.props(s.act)}><Icon as={SendHorizontal} size={24} /><span {...stylex.props(s.word)}>{t('Enviar')}</span></button>
             <button type="button" data-guardar aria-pressed={p.saved} aria-label={p.saved ? t('Tirar dos guardados') : t('Guardar')} data-dica={t('Guardar')} data-tecla="S" onClick={() => keepPost(p, !p.saved)} {...stylex.props(s.act, p.saved && s.kept)}><Icon as={Bookmark} size={24} filled={p.saved} /><span {...stylex.props(s.word)}>{p.saved ? t('Guardado') : t('Guardar')}</span></button>
           </>}
         </div>
         {p.savedNote && <button type="button" aria-label={t('Mudar a tua nota')} onClick={() => more((m) => m.openMine(p))} {...stylex.props(s.lead)}><Icon as={PenLine} size={15} /><span>{p.savedNote}</span></button>}</div>
-        {!open && first && p.status === 'publicado' && <button type="button" aria-expanded={false} onClick={() => { setWrite(false); setOpen(true); ref.current?.querySelector<HTMLElement>('[data-comentar]')?.focus({ preventScroll: true }); }} {...stylex.props(s.peek)}><Avatar who={first.author} size={32} /><span><span {...stylex.props(s.said)}><strong>{first.author.name}</strong><span {...stylex.props(s.saidText)}>{first.text || t('Enviou um anexo')}</span></span>{p.commentCount > 1 && <span {...stylex.props(s.more)}>{t('Ver os {n} comentários', { n: count(p.commentCount) })}</span>}</span></button>}
-        {!open && p.canComment && p.status === 'publicado' && <button type="button" onClick={() => { setWrite(true); setOpen(true); }} {...stylex.props(s.invite)}><Avatar who={me} size={32} /><span {...stylex.props(s.inviteBox)}>{p.question && !p.answered ? t('Sabes a resposta?') : p.commentCount ? t('O que tens a dizer?') : t('Diz tu a primeira palavra')}</span></button>}
-        {open && p.status === 'publicado' && <div data-fica style={{ cursor: 'auto' }}><Comments post={p} focus={write && !full} /></div>}</div>
+        {!open && first && p.status === 'publicado' && <button type="button" aria-expanded={false} onClick={() => { talk(false); ref.current?.querySelector<HTMLElement>('[data-comentar]')?.focus({ preventScroll: true }); }} {...stylex.props(s.peek)}><Avatar who={first.author} size={32} /><span><span {...stylex.props(s.said)}><strong>{first.author.name}</strong><span {...stylex.props(s.saidText)}>{first.text || t('Enviou um anexo')}</span></span>{p.commentCount > 1 && <span {...stylex.props(s.more)}>{t('Ver os {n} comentários', { n: count(p.commentCount) })}</span>}</span></button>}
+        {!open && p.canComment && p.status === 'publicado' && <button type="button" onClick={() => talk(true)} {...stylex.props(s.invite)}><Avatar who={me} size={32} /><span {...stylex.props(s.inviteBox)}>{p.question && !p.answered ? t('Sabes a resposta?') : p.commentCount ? t('O que tens a dizer?') : t('Diz tu a primeira palavra')}</span></button>}
+        {open && p.status === 'publicado' && <div data-fica style={{ cursor: 'auto' }}><Suspense fallback={null}><Comments post={p} focus={write && !full} full={full} /></Suspense></div>}</div>
       </Card>
     </article>
   );

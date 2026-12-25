@@ -27,9 +27,7 @@ import { Verified } from './PostCard';
 
 const s = stylex.create({
   row: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px 12px', paddingBlock: 14, paddingInline: { default: 24, [bp.phone]: 16 }, borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule },
-  info: { flexGrow: 1, flexBasis: 180, lineHeight: 1.4 }, name: { fontWeight: 700, fontSize: 16, textDecorationLine: { default: 'none', ':hover': 'underline' } }, sub: { display: 'block', color: c.muted, fontSize: 14 }, actions: { display: 'flex', flexWrap: 'wrap', gap: 8 },
-  // Em ecrã estreito os botões descem e alinham com o nome, não com o avatar.
-  rowActions: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingLeft: { default: 0, [bp.phone]: 64 } },
+  rest: { flexGrow: 1, flexBasis: 0, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px' }, info: { flexGrow: 1, flexBasis: { default: 180, [bp.phone]: 120 }, lineHeight: 1.4 }, name: { fontWeight: 700, fontSize: 16, textDecorationLine: { default: 'none', ':hover': 'underline' } }, sub: { display: 'block', color: c.muted, fontSize: 14 }, actions: { display: 'flex', flexWrap: 'wrap', gap: 8 },
   legal: { display: 'flex', flexWrap: 'wrap', gap: '0 16px', paddingInline: 12, paddingBottom: 20 }, law: { display: 'inline-flex', alignItems: 'center', minHeight: 28, fontSize: 13, color: { default: c.muted, ':hover': c.ink } },
   aside: { display: { default: 'grid', [bp.huge]: 'contents' }, alignContent: 'start' }, card: { breakInside: 'avoid', display: 'grid', gap: 12, marginBottom: 12, marginInline: { default: 0, [bp.medium]: 24, [bp.phone]: 16 }, padding: 16, borderTopWidth: { default: 0, ':first-child': 0 }, borderRadius: 24, backgroundColor: c.inset }, list: { display: 'grid', gap: 2, marginInline: -8 },
   contact: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 48, paddingInline: 8, borderRadius: 12, fontSize: 16, fontWeight: 600, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
@@ -72,8 +70,9 @@ export function PersonRow({ who, why, children }: { who: Person; why?: ReactNode
   return (
     <li data-gente {...stylex.props(s.row)}>
       <Go to={`/perfil/${who.handle}`} aria-label={t('Perfil de {name}', { name: who.name })}><Avatar who={who} size={48} presence /></Go>
-      <div {...stylex.props(s.info)}><Go to={`/perfil/${who.handle}`} style={s.name}>{who.name}</Go><Verified on={who.verified} /><span {...stylex.props(s.sub)}>{why ?? ([who.work, who.city].filter(Boolean).join(' · ') || `@${who.handle}`)}</span>{!!who.mutual && !why && who.friendship !== 'amigo' && <span {...stylex.props(s.small)}>{plural(who.mutual, 'amigo em comum', 'amigos em comum')}</span>}</div>
-      <div {...stylex.props(s.rowActions)}>{children ?? <>{who.friendship === 'amigo' && <Button small icon={MessageCircle} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button>}<FriendButton who={who} small /></>}</div>
+      {/* Se os botões não couberem ao lado, descem e alinham com o nome, não com a cara. */}
+      <div {...stylex.props(s.rest)}><div {...stylex.props(s.info)}><Go to={`/perfil/${who.handle}`} style={s.name}>{who.name}</Go><Verified on={who.verified} /><span {...stylex.props(s.sub)}>{why ?? ([who.work, who.city].filter(Boolean).join(' · ') || `@${who.handle}`)}</span>{!!who.mutual && !why && who.friendship !== 'amigo' && <span {...stylex.props(s.small)}>{plural(who.mutual, 'amigo em comum', 'amigos em comum')}</span>}</div>
+      <div {...stylex.props(s.actions)}>{children ?? <>{who.friendship === 'amigo' && <Button small icon={MessageCircle} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button>}<FriendButton who={who} small /></>}</div></div>
     </li>
   );
 }
@@ -87,8 +86,8 @@ export function GroupRow({ group }: { group: Group }) {
   return (
     <li {...stylex.props(s.row)}>
       <Go to={`/grupos/${group.id}`} aria-label={group.name}><Avatar who={group} size={48} square /></Go>
-      <div {...stylex.props(s.info)}><Go to={`/grupos/${group.id}`} style={s.name}>{group.name}</Go><span {...stylex.props(s.sub)}>{group.about}</span><span {...stylex.props(s.small)}>{t(PRIVACY[group.privacy])} · {plural(group.members, 'membro', 'membros')}</span><With who={group.friends} say={group.friends.length === 1 ? t('está cá') : t('estão cá')} /></div>
-      <div {...stylex.props(s.rowActions)}><JoinButton group={group} small /></div>
+      <div {...stylex.props(s.rest)}><div {...stylex.props(s.info)}><Go to={`/grupos/${group.id}`} style={s.name}>{group.name}</Go><span {...stylex.props(s.sub)}>{group.about}</span><span {...stylex.props(s.small)}>{t(PRIVACY[group.privacy])} · {plural(group.members, 'membro', 'membros')}</span><With who={group.friends} say={group.friends.length === 1 ? t('está cá') : t('estão cá')} /></div>
+      <div {...stylex.props(s.actions)}><JoinButton group={group} small /></div></div>
     </li>
   );
 }

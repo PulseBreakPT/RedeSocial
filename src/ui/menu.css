@@ -1,0 +1,8 @@
+/* O menu no telemóvel: uma folha que sobe do fundo, com linhas à medida do dedo. */
+.n-folha { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 82dvh; margin: 0; padding: 24px 8px max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 24px 24px 0 0; overflow-y: auto; overscroll-behavior: contain; background: var(--paper); color: var(--ink); translate: 0 100%; transition: translate .26s cubic-bezier(.2,.8,.2,1), overlay .26s allow-discrete, display .26s allow-discrete; -webkit-user-select: none; user-select: none; }
+.n-folha:popover-open { translate: 0 0; } @starting-style { .n-folha:popover-open { translate: 0 100%; } }
+.n-folha::before { content: ''; position: absolute; top: 8px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 99px; background: currentcolor; opacity: .28; }
+.n-folha::backdrop { background: #1f1b1c99; opacity: 0; transition: opacity .26s, overlay .26s allow-discrete, display .26s allow-discrete; } .n-folha:popover-open::backdrop { opacity: 1; } @starting-style { .n-folha:popover-open::backdrop { opacity: 0; } }
+.n-folha > [role^=menuitem] { min-height: 52px; gap: 16px; padding-inline: 16px; border-radius: 12px; } .n-folha > [role^=menuitem]:active { background: var(--hover); } .n-folha > [role^=menuitem] > svg:first-child { width: 22px; height: 22px; }
+.n-folha > [role=group] { justify-content: space-between; margin: 0 8px 8px; padding: 0 0 8px; border-bottom: 1px solid var(--edge); }
+@media (prefers-reduced-motion: reduce) { .n-folha, .n-folha::backdrop { transition: none; } }
