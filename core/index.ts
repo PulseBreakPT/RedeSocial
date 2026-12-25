@@ -22,7 +22,7 @@ import { Fault } from './schema';
 import { fence } from './cargos';
 import { gate } from './site';
 import { stories } from './stories';
-import { OFFICE } from './topics';
+import { OFFICE } from './escritorio';
 
 export const ops = { ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...memorial, ...ligar, ...juntos, ...marcas, ...adminOps };
 /** O escritório da equipa só se carrega quando alguém lá entra: na demonstração vai num ficheiro à parte. */

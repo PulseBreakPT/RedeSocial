@@ -69,6 +69,14 @@ describe('rede', () => {
     const sys = await boss.rpc('getSystem'); expect(sys.machine).toMatchObject({ kind: 'servidor', store: 'SQLite' }); expect(sys.machine.minutes).toHaveLength(60); expect(sys.machine.minutes.at(-1).n + sys.machine.minutes.at(-2).n).toBeGreaterThan(0); expect(JSON.stringify(sys)).not.toMatch(/segredo|mail\.pt/);
     expect((await boss.rpc('getAccount', { who: 'painel' })).access).toEqual({ sessions: 1, two: false }); expect(await boss.rpc('endSessions', { who: p.id })).toEqual({ n: 1 }); await expect(p.rpc('getMe')).rejects.toMatchObject({ status: 401 });
   });
+  it('sala das máquinas: testa serviços, limpa as falhas, faz cópias e fecha uma sessão de cada vez', async () => {
+    const boss = browser(); await boss.auth('login', { who: 'ana', password: 'segredo-ana' }); const p = await join2('maquina'); for (const op of ['getLogs', 'getCopies', 'getWatch']) await expect(p.rpc(op)).rejects.toMatchObject({ status: 403 });
+    const probe = await boss.rpc('probeServices'); expect(probe.list.length).toBeGreaterThan(2); expect(probe.list.filter((k: { name: string; ok: boolean }) => !k.ok)).toEqual([]);
+    expect(JSON.stringify(await boss.rpc('getLogs'))).not.toMatch(/segredo|mail\.pt|\d+\.\d+\.\d+\.\d+/); expect(Array.isArray((await boss.rpc('getSpeed', { hours: '24' })).routes)).toBe(true);
+    await boss.rpc('makeCopy'); const { list } = await boss.rpc('getCopies'); expect(list[0].rows).toBeGreaterThan(0); expect(await boss.rpc('checkCopy', { id: list[0].id })).toMatchObject({ ok: true }); await join2('depois'); expect((await boss.rpc('rehearseCopy', { id: list[0].id })).length).toBeGreaterThan(0); await expect(p.rpc('makeCopy')).rejects.toMatchObject({ status: 403 });
+    const ask = await boss.rpc('askRestore', { id: list[0].id, why: 'Ensaio da reposição.' }).catch((e: Error) => e); if (!(ask instanceof Error)) { const mine = (await boss.rpc('getCopies')).asks[0]; await expect(boss.rpc('answerRestore', { id: mine.id, yes: true, why: 'Sou eu a aprovar.' })).rejects.toThrow(); }
+    const watch = await boss.rpc('getWatch'); expect(watch.sessions.length).toBeGreaterThan(0); expect(JSON.stringify(watch)).not.toMatch(/segredo|token/i);
+  });
   it('a IA responde com o que a pessoa pode ver', async () => {
     const a = await join2('paga'); await a.rpc('publish', { text: 'O café da praça é bom', audience: 'publico', media: [] }); expect(await a.rpc('ask', { q: 'café bom?' })).toMatchObject({ ai: true, text: 'resposta' });
   });

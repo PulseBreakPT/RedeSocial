@@ -1,0 +1,4 @@
+// As operações do escritório da equipa. O motor usa a lista para saber o que tem de ir buscar ao ficheiro à parte.
+/** O que só a equipa usa, e o pouco que as pessoas usam para lhe falar: vive num ficheiro à parte. */
+const ESCRITORIO = 'getWork getWorkItem openWork actWork handShift askHelp getMyHelp replyHelp getClusters getAnyWork getContent getContentMap getContentItem moderate putBack setWarning saveProof getProofs openContext tellOwner tendRoom checkFile getTagWatch setTag getMeasures liftMeasure getKids getCrew setStaff inviteStaff dropInvite answerInvite setCargo pauseStaff moveWork getCargos saveCargo dropCargo getDocs saveDoc actDoc readDoc getAudience getConfig getTrial probeServices getLogs runJobs getSpeed getWatch endOneSession askLoginAgain getCopies makeCopy checkCopy rehearseCopy askRestore answerRestore getLife getSocial getQuality getSample checkCase getTriage answerHint sumUp openCluster';
+export const OFFICE = new Set(ESCRITORIO.split(' '));

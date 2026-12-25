@@ -5,7 +5,7 @@ import type { Copy, Ctx, Env } from '../ctx';
 import { call, office, ops, type In, type OpName, type Out } from '../index';
 import { createUser, eraseUser } from '../people';
 import { createDb } from '../store';
-import { OFFICE } from '../topics';
+import { OFFICE } from '../escritorio';
 import { ronda } from './index';
 
 const D = 864e5, H = 36e5, T0 = Date.UTC(2026, 11, 10, 12), nil = undefined as never;

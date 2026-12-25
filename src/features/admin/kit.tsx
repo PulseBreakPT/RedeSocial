@@ -51,3 +51,14 @@ export function Hours({ week }: { week: number[][] }) {
     <div aria-hidden className="a-week" onPointerLeave={() => setAt(undefined)}>{week.map((row, i) => [<span key={`d${i}`} className="a-day-name">{DAYS[i]!.slice(0, 3)}</span>, ...row.map((v, j) => <span key={`${i}-${j}`} onPointerEnter={() => setAt(i * 24 + j)} onPointerDown={() => setAt(i * 24 + j)} className="a-cell" style={{ '--v': `${v ? Math.round(14 + (v / top) * 86) : 0}%` } as CSSProperties} />)])}<span />{Array.from({ length: 24 }, (_, j) => <span key={j} className="a-hour">{j % 6 ? '' : `${j}h`}</span>)}</div>
     <Sr>{week.map((row, i) => `${t(DAYS[i]!)}: ${row.reduce((a, b) => a + b, 0)}`).join('. ')}</Sr></>;
 }
+
+export const list = 'au-list';
+export const Note = ({ children, who }: { children: ReactNode; who?: ReactNode }) => <div className="au-note"><div className="au-grow">{children}{who && <Text kind="small">{who}</Text>}</div></div>;
+export const Part = ({ title, children }: { title: string; children: ReactNode }) => <div className="au-part"><h3 className="au-h3">{title}</h3>{children}</div>;
+/** O que se abre por cima do painel tem de levar as cores consigo. */
+export const Inside = ({ children }: { children: ReactNode }) => <div style={TINTA}>{children}</div>;
+export const DAYS_ASK = [['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias']] as const;
+/** Quantos agora e quantos antes, dito por palavras. */
+export const than = (n: number, was?: number) => (was === undefined ? '' : was === n ? t('Igual ao período anterior') : t(n > was ? 'Mais {n} do que antes' : 'Menos {n} do que antes', { n: Math.abs(n - was).toLocaleString(locale) }));
+/** O título de uma secção que não traz o seu próprio. */
+export const Lead = ({ title, sub, children }: { title: string; sub: string; children?: ReactNode }) => <header className="ax-lead"><div><h2 className="ax-h2">{title}</h2><Text kind="muted">{sub}</Text></div>{children}</header>;
