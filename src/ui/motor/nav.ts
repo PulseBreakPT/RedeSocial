@@ -14,9 +14,10 @@ const ROOM = 72;
 let y = scrollY, want = 0, way = 0, high = 0, stopped: ReturnType<typeof setTimeout> | undefined;
 /** 0 é inteira, 1 é curta. As duas barras saem daqui, por isso andam sempre a par. Só se mexe, escala e esbate: nada muda de tamanho a sério, e a página não se volta a medir. */
 const fold = spring(0, (k) => {
+  // No cimo, a barra de cima já faz parte da página: nunca fica mais recolhida do que o que se andou, senão via-se o vazio por trás.
   bar()?.style.setProperty('--c', k.toFixed(4)); if ('curta' in root.dataset !== k > 0.5) root.toggleAttribute('data-curta', k > 0.5);
-  const top = document.querySelector<HTMLElement>('[data-barra]'), strip = document.querySelector<HTMLElement>('[data-compacta]'), up = k * high ? `0 ${(-k * high).toFixed(2)}px` : '';
-  if (top) { top.style.translate = up; (top.firstElementChild as HTMLElement).style.opacity = up ? String(between(1 - k * 1.3, 0, 1)) : ''; } if (strip) { strip.style.translate = up; cover(); }
+  const top = document.querySelector<HTMLElement>('[data-barra]'), strip = document.querySelector<HTMLElement>('[data-compacta]'), off = Math.min(k * high, Math.max(0, scrollY)), up = off ? `0 ${(-off).toFixed(2)}px` : '';
+  if (top) { top.style.translate = up; (top.firstElementChild as HTMLElement).style.opacity = up ? String(between(1 - (off / high) * 1.3, 0, 1)) : ''; } if (strip) strip.style.translate = up; cover();
 }, { stiff: 420, damp: 41 });
 /** As barras voltam inteiras, de onde estiverem. */
 export const unfold = () => { want = 0; clearTimeout(stopped); if (fold.at || fold.moving) fold.to(0); };

@@ -52,7 +52,7 @@ html { --m: light-dark(#e6e7ec, #1b1819); } html[data-misto] { --m: #1b1819; }
 html, [data-moldura], [data-dia], [role='menu'] { --pick: light-dark(#1f1b1c, #fff); --on-pick: light-dark(#fff, #1f1b1c); }
 @media (max-width: 360px) { [data-dividir] { gap: 8px; } [data-dividir] > :is(a, button):not([aria-label]) { padding-inline: 8px; } }
 
-html { overscroll-behavior-y: contain; }
+html { overscroll-behavior-y: none; }
 html[data-calmo='1']::view-transition-old(root), html[data-calmo='1']::view-transition-new(root) { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 
 html[data-folga='1'] main p { line-height: 1.8; }

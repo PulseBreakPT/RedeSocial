@@ -57,8 +57,10 @@ export function cover() {
   const strip = document.querySelector<HTMLElement>('[data-compacta]'), h1 = document.querySelector('#conteudo h1'), word = document.querySelector<HTMLElement>('[data-barra] [data-palavra]');
   // Sem capa, o título grande sai por cima e passa para a barra.
   if (word) { const top = word.closest('[data-barra]')!.getBoundingClientRect().bottom; if (!strip && h1 && scrollY > 0 && parts(location.pathname).length && h1.getBoundingClientRect().bottom < top + 6) word.dataset.palavra = document.title.split(' · ')[0]; else if (word.dataset.palavra) word.dataset.palavra = ''; }
-  if (!strip || !h1) return; const line = strip.getBoundingClientRect().top, k = between((line + 14 - h1.getBoundingClientRect().bottom) / 44 + 1, 0, 1), show = still() ? Math.round(k) : k;
-  strip.style.setProperty('--k', show.toFixed(3)); strip.inert = show < 0.5;
+  let show = 0, line = document.querySelector('[data-barra]')?.getBoundingClientRect().bottom ?? 0;
+  if (strip && h1) { const top = strip.getBoundingClientRect().top, k = between((top + 14 - h1.getBoundingClientRect().bottom) / 44 + 1, 0, 1); show = still() ? Math.round(k) : k; strip.style.setProperty('--k', show.toFixed(3)); strip.inert = show < 0.5; if (show >= 0.5) line = strip.firstElementChild!.getBoundingClientRect().bottom; }
+  // Os cantos redondos só nascem quando a folha chega à barra. Antes disso está lá a moldura, e recortavam-na.
+  const head = document.querySelector('#conteudo > header'), under = !!head && scrollY > 0 && head.getBoundingClientRect().bottom <= line + 0.5; if ('folha' in root.dataset !== under) root.toggleAttribute('data-folha', under);
 }
 let frame = 0; export const scrolled = () => { frame ||= requestAnimationFrame(() => { frame = 0; y = scrollY; shrink(); cover(); }); };
 export function startPages() {

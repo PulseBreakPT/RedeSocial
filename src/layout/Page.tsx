@@ -60,8 +60,8 @@ const on = stylex.create({
   pill: {
     position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: '12px 12px 0 0', backgroundColor: c.wash,
     transitionProperty: 'translate, width', transitionDuration: '180ms', transitionTimingFunction: ease.out,
-    '::before': { ...curve, right: '100%', backgroundImage: `radial-gradient(circle at 0 0, transparent 9.5px, ${c.wash} 10px)` },
-    '::after': { ...curve, left: '100%', backgroundImage: `radial-gradient(circle at 100% 0, transparent 9.5px, ${c.wash} 10px)` },
+    '::before': { ...curve, right: 'calc(100% - 1px)', backgroundImage: `radial-gradient(circle at 0 0, transparent 9.5px, ${c.wash} 10px)` },
+    '::after': { ...curve, left: 'calc(100% - 1px)', backgroundImage: `radial-gradient(circle at 100% 0, transparent 9.5px, ${c.wash} 10px)` },
   },
   count: { backgroundColor: c.solid, color: c.onSolid },
   icon: { color: 'light-dark(#2450d3, #9db5ff)' },
