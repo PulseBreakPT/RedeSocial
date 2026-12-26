@@ -26,8 +26,9 @@ export function Banner({ tone, ground = 1, kicker, title, icon, face, children }
 }
 const SUBJECT: Record<string, LucideIcon> = { comida: CookingPot, musica: Music, livros: BookOpen, viagens: TramFront, desporto: Dumbbell, natureza: Leaf, fotografia: Camera, cinema: Clapperboard, jogos: Gamepad2, casa: Sprout, tecnologia: Cpu };
 /** Os assuntos de que se fala. Com `pick` filtra ali mesmo; sem ele, leva ao Explorar já filtrado. */
-export function Subjects({ on, pick, title = t('Por assunto'), action }: { on?: string; pick?: (k: string) => void; title?: string; action?: ReactNode }) {
+export function Subjects({ on, pick, title = t('Por assunto'), action, slim }: { /** Numa só fila, por cima do que se está a ver. */ slim?: boolean; on?: string; pick?: (k: string) => void; title?: string; action?: ReactNode }) {
   const { data } = useGet('getExplore'); if ((data?.topics.length ?? 0) < 3) return null;
+  if (slim) return <ul className="x-temas" style={INK} aria-label={title}>{pick && <li><button type="button" aria-pressed={!on} onClick={() => pick('')}><b>{t('De tudo')}</b></button></li>}{data!.topics.map((k, i) => { const sea = paper(i, 0, .4), inner = <><i className={sea.paper} style={sea.style}><Icon as={SUBJECT[k] ?? Hash} size={16} /></i><b>{topicName(k)}</b></>; return <li key={k}>{pick ? <button type="button" aria-pressed={on === k} onClick={() => pick(on === k ? '' : k)}>{inner}</button> : <Go to={`/explorar?assunto=${encodeURIComponent(k)}`}>{inner}</Go>}</li>; })}</ul>;
   return <Card><Pad><Heading action={action}>{title}</Heading></Pad><ul className="x-assuntos">{data!.topics.map((k, i) => { const sea = paper(i, i % 5, 1.2), inner = <><Icon as={SUBJECT[k] ?? Hash} size={24} /><b>{topicName(k)}</b></>; return <li key={k}>{pick ? <button type="button" aria-pressed={on === k} data-mar="capa" style={sea.style} className={sea.paper} onClick={() => pick(on === k ? '' : k)}>{inner}</button> : <Go to={`/explorar?assunto=${encodeURIComponent(k)}`} data-mar="capa" className={sea.paper} ground={sea.style}>{inner}</Go>}</li>; })}</ul></Card>;
 }
 /** Enquanto cá se está: quem está online, o que anda a dar que falar e onde entrar. */

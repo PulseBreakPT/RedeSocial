@@ -33,7 +33,7 @@ export function Until({ at }: { at: number }) {
   const [now, setNow] = useState(Date.now); useEffect(() => { const k = setInterval(() => setNow(Date.now()), 20_000); return () => clearInterval(k); }, []);
   const left = Math.ceil((at - now) / 6e4); if (left <= 0) return null;
   const parts: [number, string, string][] = [[Math.floor(left / 1440), 'dia', 'dias'], [Math.floor(left / 60) % 24, 'hora', 'horas'], [left % 60, 'minuto', 'minutos']];
-  return <div className="x-falta" style={INK} role="timer" aria-label={t('Quanto falta')}>{parts.filter(([n], i) => i > 0 || n > 0).map(([n, one, many]) => <span key={one}><b>{String(n).padStart(2, '0')}</b><small>{t(n === 1 ? one : many)}</small></span>)}</div>;
+  return <div className="x-falta" style={INK} role="timer" aria-label={t('Quanto falta')}>{parts.filter(([n], i) => i > 0 || n > 0).map(([n, one, many]) => <span key={one}><b>{n}</b><small>{t(n === 1 ? one : many)}</small></span>)}</div>;
 }
 export const dayKey = (at: number) => { const d = new Date(at); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
 /** As próximas duas semanas: um ponto em cada dia que tem coisa marcada. Tocar num dia mostra só esse. */
