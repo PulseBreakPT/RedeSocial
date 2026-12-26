@@ -1,5 +1,6 @@
+import { INK } from '../features/ink';
 import * as stylex from '@stylexjs/stylex';
-import { Fingerprint, Heart, MessageCircle } from 'lucide-react';
+import { Fingerprint, MessageCircle, Coffee, EyeOff, UsersRound, Heart } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { auth, DEMO } from '../api/backend';
@@ -96,6 +97,7 @@ export default function Entry() {
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={24}><div><h2 {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}{step === 'criar' && <Text kind="small">{t('Ao criares conta, aceitas:')} <Link to="/termos" {...stylex.props(s.law)}>{t('Termos')}</Link> · <Link to="/regras" {...stylex.props(s.law)}>{t('Regras da comunidade')}</Link>. {t('Vê também o que fazemos com os teus dados:')} <Link to="/privacidade" {...stylex.props(s.law)}>{t('Privacidade')}</Link>.</Text>}<Wrong>{error}</Wrong><div className="x-entra"><Button type="submit" variant="primary" full style={s.submit} disabled={busy}>{busy ? t('É só um instante…') : now.yes}</Button></div></Stack></form>
         {social && <><span {...stylex.props(s.or)}>{t('ou')}</span><Stack gap={12}>{m.google && <a href="/api/oauth/google" {...stylex.props(s.social)}>{t('Continuar com Google')}</a>}{m.apple && <a href="/api/oauth/apple" {...stylex.props(s.social)}>{t('Continuar com Apple')}</a>}{m.passkeys && <Button icon={Fingerprint} full disabled={busy} onClick={() => void run(passkeyLogin)}>{t('Entrar com chave de acesso')}</Button>}</Stack></>}
         <Stack gap={4}>{step === 'entrar' ? <><Button variant="text" onClick={go('criar')}>{t('Criar conta')}</Button>{(m.email || m.sms) && <><Button variant="text" onClick={go('pedir')}>{t('Entrar com um código')}</Button><Button variant="text" onClick={go('recuperar')}>{t('Esqueci-me da palavra-passe')}</Button></>}</> : <Button variant="text" onClick={go('entrar')}>{step === 'criar' ? t('Já sou de cá, quero entrar') : t('Voltar')}</Button>}</Stack>
+        {login && <ul className="x-tres" style={INK}>{([[UsersRound, 'Sem contas de empresa'], [EyeOff, 'Sem publicidade'], [Coffee, 'Para combinar cá fora']] as const).map(([icon, k]) => <li key={k}><Icon as={icon} size={20} />{t(k)}</li>)}</ul>}
         {DEMO && step === 'criar' && <Text kind="small">{t('Isto é uma demonstração, sem servidor. O teu perfil fica só neste navegador e as outras pessoas são fictícias.')}</Text>}
         <nav aria-label={t('Informação e ajuda')}><Line gap={12} wrap>{LAW().map(([to, name]) => <Link key={to} to={to} {...stylex.props(s.small)}>{name}</Link>)}</Line></nav>
       </Stack></main>

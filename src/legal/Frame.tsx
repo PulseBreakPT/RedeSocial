@@ -1,14 +1,17 @@
 // Moldura das páginas que se abrem sem conta: textos legais e denúncia. Não depende do menu nem de quem entrou.
+import { paper } from '../features/paper';
+import { absolute } from '../lib/util';
+import { INK } from '../features/ink';
 import * as stylex from '@stylexjs/stylex';
-import { ArrowLeft } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { ArrowLeft, ArrowUp, Check, Cookie, Copyright, Flag, Handshake, HeartHandshake, House, LifeBuoy, Lock, Mail, Scale, Share2, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef, type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { BRAND } from '../brand';
 import { LAW } from './links';
 import { t } from '../lib/i18n';
 import { deckTheme } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
-import { Go, GoButton } from '../ui/controls';
+import { Go, GoButton, Button, Icon } from '../ui/controls';
 import { Mark } from '../ui/Mark';
 
 const s = stylex.create({
@@ -22,22 +25,33 @@ const s = stylex.create({
   sheet: { flexGrow: 1, paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 56, [bp.phone]: 24 }, borderRadius: '24px 24px 0 0', backgroundColor: c.wash, color: c.ink },
   split: { display: 'grid', gridTemplateColumns: { default: '236px minmax(0, 780px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: 40, [bp.compact]: 24 } },
   nav: { position: { default: 'sticky', [bp.compact]: 'relative' }, top: { default: 12, [bp.compact]: 0 }, display: 'flex', flexDirection: { default: 'column', [bp.compact]: 'row' }, gap: { default: 2, [bp.compact]: 8 }, overflowX: { default: null, [bp.compact]: 'auto' } },
-  link: { display: 'flex', alignItems: 'center', minHeight: 44, paddingInline: 14, borderRadius: 12, fontSize: 16, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', [bp.compact]: c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
+  link: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, paddingInline: 14, borderRadius: 12, fontSize: 16, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', [bp.compact]: c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
   on: { backgroundColor: 'var(--pick)', color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' }, fontWeight: 600 },
 });
 
-export function Frame({ path, title, lead, children }: { path: string; title: string; lead: string; children: ReactNode }) {
+const LOOK: Record<string, LucideIcon> = { '/sobre': House, '/ajuda': LifeBuoy, '/privacidade': Lock, '/termos': Handshake, '/regras': HeartHandshake, '/cookies': Cookie, '/direitos-de-autor': Copyright, '/contactos': Mail, '/aviso-legal': Scale, '/denunciar': Flag };
+/** Manda a página a alguém pelo menu do aparelho; onde não há, copia o endereço. */
+function Send({ path, title }: { path: string; title: string }) {
+  const [done, setDone] = useState(false), url = absolute(path);
+  return <Button small icon={done ? Check : Share2} onClick={() => { if (navigator.share) navigator.share({ title, url }).catch(() => {}); else void navigator.clipboard.writeText(url).then(() => setDone(true), () => {}); }}>{done ? t('Ligação copiada') : t('Partilhar')}</Button>;
+}
+export function Frame({ path, title, lead, facts = [], parts = [], children }: { path: string; title: string; lead: string; /** O que convém saber antes de ler: tempo de leitura, data. */ facts?: string[]; /** O que há na página, para saltar logo para lá. */ parts?: { id: string; title: string }[]; children: ReactNode }) {
+  const law = LAW(), i = law.findIndex(([to]) => to === path), next = [1, 2, 3].map((n) => law[(i + n) % law.length]!);
   const nav = useRef<HTMLElement>(null); useEffect(() => { const on = nav.current?.querySelector<HTMLElement>('[aria-current]'); if (on) nav.current!.scrollLeft = on.offsetLeft - 18; }, [path]);
   useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
   return (
     <div {...stylex.props(s.page)}>
+      <i aria-hidden className="x-lido" />
       <header data-moldura data-mar="capa" {...stylex.props(deckTheme, s.stage)}><div {...stylex.props(s.wide)}>
         <div {...stylex.props(s.bar)}><Link to="/" {...stylex.props(s.brand)}><Mark size={34} />{BRAND}</Link><GoButton small icon={ArrowLeft} to="/">{t('Voltar ao Largo')}</GoButton></div>
         <h1 {...stylex.props(s.h1)}>{title}</h1><p {...stylex.props(s.lead)}>{lead}</p>
+        <div className="x-factos">{facts.map((k) => <span key={k}>{k}</span>)}<Send path={path} title={title} /></div>
       </div></header>
       <div {...stylex.props(s.sheet)}><div {...stylex.props(s.wide, s.split)}>
-        <nav ref={nav} aria-label={t('Informação e ajuda')} {...stylex.props(s.nav)}>{LAW().map(([to, name]) => <Go key={to} to={to} aria-current={to === path ? 'page' : undefined} style={[s.link, to === path && s.on]}>{name}</Go>)}</nav>
-        <main>{children}</main>
+        <nav ref={nav} aria-label={t('Informação e ajuda')} {...stylex.props(s.nav)}>{LAW().map(([to, name]) => <Go key={to} to={to} aria-current={to === path ? 'page' : undefined} style={[s.link, to === path && s.on]}><Icon as={LOOK[to]!} size={18} />{name}</Go>)}</nav>
+        <main>{parts.length > 2 && <nav className="x-indice" style={INK} aria-label={t('Nesta página')}>{parts.map((p) => <Link key={p.id} to={`#${p.id}`}>{p.title}</Link>)}</nav>}{children}
+          <section className="x-seguinte"><h2>{t('Continua por aqui')}</h2><ul>{next.map(([to, name], k) => { const sea = paper(i + k, (i + k) % 6, 1.2); return <li key={to}><Go to={to} data-mar="capa" className={sea.paper} ground={sea.style}><Icon as={LOOK[to]!} size={24} /><b>{name}</b></Go></li>; })}</ul><Button icon={ArrowUp} onClick={() => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{t('Voltar ao topo')}</Button></section>
+        </main>
       </div></div>
     </div>
   );

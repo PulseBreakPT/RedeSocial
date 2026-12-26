@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Clock, EyeOff, History, House, ListFilter, ListPlus, MapPin, RefreshCw, Sparkles, SlidersHorizontal, Star, UserRound, UsersRound } from 'lucide-react';
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router';
 import { rpc } from '../api/backend';
 import { openHidden } from '../features/PostCard';
@@ -24,7 +24,7 @@ import { hideOnPhone, IconButton } from '../ui/controls';
 import { Menu } from '../ui/kit';
 
 /** O que não são publicações reparte-se pelo feed, um de cada vez, em vez de vir tudo junto. */
-const BETWEEN = { 1: <Slot><Today /></Slot>, 3: <Slot><Return /></Slot>, 6: <Slot><Start /></Slot> };
+const Topics = lazy(() => import('../features/society').then((m) => ({ default: m.Subjects }))), BETWEEN = { 1: <Slot><Today /></Slot>, 3: <Slot><Return /></Slot>, 6: <Slot><Start /></Slot>, 9: <Suspense fallback={null}><Topics title="Explora por assunto" /></Suspense> };
 const s = stylex.create({ now: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { default: '8px 16px', [bp.phone]: '0 16px' } }, here: { marginTop: -6, display: { default: 'block', [bp.phone]: 'none' } }, date: { display: { default: 'inline', [bp.phone]: 'none' } } });
 const KEY = 'largo:feed', read = () => { try { return sessionStorage.getItem(KEY); } catch { return null; } };
 export default function Home() {

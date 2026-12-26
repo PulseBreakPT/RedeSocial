@@ -1,3 +1,4 @@
+import { INK } from './ink';
 import * as stylex from '@stylexjs/stylex';
 import { ArrowDown, BarChart3, CalendarClock, CalendarPlus, Camera, Clock, Copy, EyeOff, FileText, Forward, Image as Pic, ImagePlay, Lock, MapPin, Pin, Plus, SendHorizontal, Smile, Sparkles, Star, Sticker, Trash2, X } from 'lucide-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -35,6 +36,7 @@ import { VoiceNote } from './VoiceNote';
 import { MsgState } from './MsgState';
 import { motor } from '../lib/motor';
 import { still } from '../ui/motion';
+import './plus.css';
 
 const blink = stylex.keyframes({ '0%, 60%, 100%': { opacity: 0.25 }, '30%': { opacity: 1 } });
 const s = stylex.create({
@@ -89,7 +91,7 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
       {secret && <SecretBar secret={secret} chat={chat} />}
       <div {...stylex.props(s.area, theme.style)} style={theme.vars}><div {...stylex.props(s.area)}>{secret && <Away />}
         <div ref={box} role="log" aria-label={t('Mensagens com {name}', { name: chat.name })} tabIndex={0} onScroll={scroll} {...stylex.props(s.scroll, compact && s.compact)}>
-          <span {...stylex.props(s.push)} />{!data && <RowsSkeleton />}{data && !data.next && !chat.request && <Beginning chat={chat} secret={!!secret} compact={compact} wave={!list.length && !waiting.length && chat.canWrite && !secret ? () => submit({ text: '👋' }) : undefined} />}{chat.vanish > 0 && !data?.next && <span {...stylex.props(s.note)}><Icon as={Clock} size={14} />{t('Aqui as mensagens desaparecem ao fim de {time}', { time: vanishName(chat.vanish).toLowerCase() })}</span>}
+          <span {...stylex.props(s.push)} />{!data && <RowsSkeleton />}{data && !data.next && !chat.request && <Beginning chat={chat} secret={!!secret} compact={compact} wave={!list.length && !waiting.length && chat.canWrite && !secret ? (text) => submit({ text }) : undefined} />}{chat.vanish > 0 && !data?.next && <span {...stylex.props(s.note)}><Icon as={Clock} size={14} />{t('Aqui as mensagens desaparecem ao fim de {time}', { time: vanishName(chat.vanish).toLowerCase() })}</span>}
           {days.map((l) => <section key={new Date(l[0]!.m.at).toDateString()} aria-label={dayLabel(l[0]!.m.at)} className="b-dia"><span className="b-data">{dayLabel(l[0]!.m.at)}</span>
             {l.map(({ m, i }) => <Fragment key={m.id}>{m.id === firstNew && <span className="b-novas">{t('Novas')}</span>}<Bubble m={m} chat={chat} first={!near(list[i - 1], m) || m.id === firstNew} last={!near(m, list[i + 1]) || list[i + 1]?.id === firstNew} found={found === m.id} secret={secret} acts={acts} compact={compact} seen={m.id === seen} sel={sel && sel.includes(m.id)} /></Fragment>)}</section>)}
           {waiting.filter((w) => !w.sent || !list.some((m) => m.id === w.sent)).map((w) => <Pending key={w.key} w={w} chat={chat} secret={secret} />)}
@@ -105,11 +107,11 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
   );
 }
 /** O princípio da conversa: com quem se está a falar e, se ainda ninguém disse nada, um aceno à mão. */
-function Beginning({ chat, secret, compact, wave }: { chat: Chat; secret: boolean; compact?: boolean | undefined; wave?: (() => void) | undefined }) {
+function Beginning({ chat, secret, compact, wave }: { chat: Chat; secret: boolean; compact?: boolean | undefined; wave?: ((text: string) => void) | undefined }) {
   const p = chat.isGroup ? undefined : chat.people[0];
-  return <div className="b-inicio"><Avatar who={chatFace(chat)} size={compact ? 64 : 64} square={chat.isGroup} /><strong>{chat.name}</strong>
+  return <div className="b-inicio">{chat.isGroup && !chat.photo && chat.people.length > 1 ? <span className="x-monte" aria-hidden style={INK}>{chat.people.slice(0, 5).map((k) => <Avatar key={k.id} who={k} size={48} />)}</span> : <Avatar who={chatFace(chat)} size={64} square={chat.isGroup} />}<strong>{chat.name}</strong>
     <p>{secret ? t('Só vocês os dois conseguem ler o que aqui escreverem.') : p ? [p.work, p.city].filter(Boolean).join(' · ') || `@${p.handle}` : chat.about || plural(chat.people.length + 1, 'pessoa', 'pessoas')}</p>
-    {(p || wave) && <div>{p && !compact && <GoButton small to={`/perfil/${p.handle}`}>{t('Ver perfil')}</GoButton>}{wave && <Button small variant="primary" onClick={wave}>{t('Dizer olá')} 👋</Button>}</div>}</div>;
+    {(p || wave) && <div>{p && !compact && <GoButton small to={`/perfil/${p.handle}`}>{t('Ver perfil')}</GoButton>}{wave && <Button small variant="primary" onClick={() => wave('👋')}>{t('Dizer olá')} 👋</Button>}</div>}{wave && <div className="x-frases" style={INK}>{(p ? ['Então, tudo bem?', 'Um café esta semana?', 'Como tens passado?'] : ['Olá a todos!', 'Quem anda por aí?', 'Bora combinar qualquer coisa?']).map((k) => <button key={k} type="button" onClick={() => wave(t(k))}>{t(k)}</button>)}</div>}</div>;
 }
 /** Só interessa responder a quem se conhece: mostra-se o que há em comum antes de decidir. */
 function Request({ chat, say }: { chat: Chat; say: (text: string) => void }) {

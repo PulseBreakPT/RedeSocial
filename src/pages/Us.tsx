@@ -1,8 +1,10 @@
 // Nós os dois: a história de uma amizade, feita do que cada um deixou ao outro.
-import { howLong, paper } from '../features/social';
+import { DeadEnd, MoreOf } from '../features/society';
+import { howLong } from '../features/social';
+import { paper } from '../features/paper';
 import { floorOf } from '../ui/floor';
 import * as stylex from '@stylexjs/stylex';
-import { AtSign, Cake, CalendarDays, Clapperboard, Coffee, CornerDownRight, Download, HeartHandshake, Hourglass, Images, MessageCircle, type LucideIcon } from 'lucide-react';
+import { AtSign, Cake, CalendarDays, Clapperboard, Coffee, CornerDownRight, Download, HeartHandshake, Hourglass, Images, MessageCircle, type LucideIcon, DoorClosed } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useGet, useMe } from '../api/queries';
@@ -10,7 +12,7 @@ import { rpc } from '../api/backend';
 import { openAlbum } from '../features/Albums';
 import { openPlan } from '../features/gather';
 import { SideCard, useOpenChat } from '../features/people';
-import { Columns, Failed } from '../features/PostList';
+import { Columns } from '../features/PostList';
 import { Page, Cover } from '../layout/Page';
 import { locale, t } from '../lib/i18n';
 import { REACTION } from '../lib/reactions';
@@ -35,7 +37,7 @@ const KIND: Record<string, [string, LucideIcon]> = { comentario: ['Comentou', Me
 
 export default function Us() {
   const id = useParams().id!, me = useMe(), chat = useOpenChat(), { data, error } = useGet('getUs', { who: id }), [year, setYear] = useState(''), navigate = useNavigate();
-  if (error) return <Page title={t('Nós os dois')}><Failed error={error} /></Page>;
+  if (error) return <DeadEnd page={t('Nós os dois')} icon={DoorClosed} title={t('Não dá para abrir')}>{error.message}</DeadEnd>;
   if (!data) return <Page title={t('Nós os dois')}><Card><RowsSkeleton /></Card></Page>;
   const p = data.person, long = howLong(data.since), sea = paper(p.tone, floorOf(p), 1.9), name = firstName(p.name), rows: [string, number, number][] = [[t('Reações'), data.mine.reactions, data.theirs.reactions], [t('Comentários'), data.mine.comments, data.theirs.comments], [t('Marcações'), data.mine.tags, data.theirs.tags]], yearOf = (at: number) => String(new Date(at).getFullYear()), years = [...new Set(data.moments.map((m) => yearOf(m.at)))].sort().reverse(), moments = data.moments.filter((m) => !year || yearOf(m.at) === year);
   const photos = async () => { try { const l = await rpc('getTimeline', { who: p.id }), looks = l.items.flatMap((k) => (k.photo ? [{ id: k.photo, kind: 'foto' as const, alt: k.text }] : [])); if (looks.length) openPhotos(looks); else toast(t('Ainda não há fotografias dos dois. Falta marcarem um café.')); } catch (e) { toast((e as Error).message); } };
@@ -57,6 +59,7 @@ export default function Us() {
         <Card style={s.list}><Pad><Heading>{t('Recordações dos dois')}</Heading>{years.length > 1 && <Chips row label={t('Ano')} value={year} onChange={setYear} options={[['', t('Todos')], ...years.map((y) => [y, y] as const)]} />}</Pad>
           {moments.length ? <ul>{moments.map((m) => { const [label, icon] = m.reaction ? REACTION[m.reaction] : KIND[m.kind] ?? KIND.comentario!; return <li key={m.id} {...stylex.props(s.line, m.mine && s.mine)}><Avatar who={m.mine ? me : p} size={40} /><Go to={m.href} style={[s.say, m.mine && s.sayMine]}><span {...stylex.props(s.kind)}><Icon as={icon} size={14} filled={m.reaction === 'gosto'} style={!!m.reaction && s.love} />{t(label)} · {ago(m.at)}</span>{m.text}</Go></li>; })}</ul>
             : <Empty icon={HeartHandshake} title={t('Ainda está tudo por contar')}>{t('O que forem dizendo e partilhando os dois vai ficando aqui.')}</Empty>}</Card>
+        <MoreOf who={p} skip="" />
       </Columns>
     </Page>
   );

@@ -142,8 +142,8 @@ function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean)
 }
 
 /** Páginas de dentro: sem a barra do lado, mostram para onde se volta, em vez da marca. */
-const INNER: Record<string, string> = { p: 'Publicação', grupos: 'Comunidade', eventos: 'Encontro', perfil: 'Perfil', etiqueta: 'Etiqueta', som: 'Som', nos: 'Nós os dois', definicoes: 'Definições' };
-const UP: Record<string, string> = { grupos: '/grupos', eventos: '/eventos', perfil: '/amigos', definicoes: '/definicoes' };
+const INNER: Record<string, string> = { p: 'Publicação', grupos: 'Comunidade', eventos: 'Encontro', perfil: 'Perfil', etiqueta: 'Etiqueta', som: 'Som', nos: 'Nós os dois', definicoes: 'Definições', direto: 'Direto', chamada: 'Chamada', convite: 'Convite' };
+const UP: Record<string, string> = { grupos: '/grupos', eventos: '/eventos', perfil: '/amigos', definicoes: '/definicoes', direto: '/diretos', chamada: '/mensagens', convite: '/mensagens' };
 function Back({ at }: { at: string }) {
   const navigate = useNavigate(), who = decodeURIComponent(useLocation().pathname.split('/')[2] ?? ''), mark = { perfil: '@', etiqueta: '#' }[at];
   return <button type="button" aria-label={`${t('Voltar atrás')} · ${t(INNER[at]!)}`} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate(UP[at] ?? '/'))} {...stylex.props(s.home)}><Icon as={ArrowLeft} size={22} /><span data-palavra="" {...stylex.props(s.word, s.backWord)}>{mark ? mark + who : t(INNER[at]!)}</span></button>;

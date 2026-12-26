@@ -1,0 +1,321 @@
+# Inventário das rotas
+
+Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
+
+São 45 rotas, 63 melhorias diferentes e 167 contando cada uma em todas as páginas onde se vê.
+
+## Início e descobrir
+
+### Início · `/`
+
+- A meio das publicações aparecem os assuntos de que se fala, em mosaicos de cor.
+
+### Vídeos · `/videos`
+
+- Por cima do vídeo vê-se que amigos gostaram, com as caras.
+
+### Explorar · `/explorar`
+
+- O assunto escolhido fica no endereço: abrir uma publicação e voltar não o perde.
+
+### Pesquisar · `/pesquisa`
+
+- Antes de escrever, dá para ir direto a um assunto.
+
+### Etiqueta · `/etiqueta/:tag`
+
+- Mostra as caras de quem mais fala da etiqueta.
+- No fim, os outros assuntos de que se fala.
+
+### Publicação · `/p/:id`
+
+- A seguir aos comentários, um mosaico com mais publicações da mesma pessoa.
+- Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
+- No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+
+### Som · `/som/:id`
+
+- Mostra as caras de quem já usou o som.
+- Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
+- No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+
+## Tu
+
+### Perfil · `/perfil/:id`
+
+- Num perfil que ainda não é teu amigo, as caras de quem têm em comum.
+- Com um pedido por responder, os botões no telemóvel cabem numa só linha.
+- Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
+- No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+
+### A tua atividade · `/atividade`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+- Um cartão de cor diz há quanto tempo estás no Largo e o que já juntaste.
+
+### Guardados · `/guardados`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+- Sem nada guardado, mostra publicações que talvez queiras guardar.
+
+### Arquivo de histórias · `/arquivo`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+- Sem histórias, mostra o que se anda a contar.
+
+### Recordações · `/memorias`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+- Um cartão de cor com o teu tempo no Largo, amigos e publicações.
+
+### Pergunta do dia · `/pergunta`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+- Enquanto ninguém respondeu, mostra o que há para ver.
+
+### Notificações · `/notificacoes`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+- Mostra quem mais te procurou nos últimos sete dias, e quantas vezes.
+- Diz quantas estão por ver logo no topo.
+
+## Pessoas
+
+### Amigos · `/amigos`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+
+### Aniversários · `/aniversarios`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+- Quem faz anos a seguir aparece em fila, com os dias que faltam.
+- Um cartão com o teu dia, quantos dias faltam e quem o pode ver.
+- A faixa do cartão de festa deixou de estar vazia.
+
+### Nós os dois · `/nos/:id`
+
+- No fim, um mosaico com publicações da outra pessoa.
+- Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
+- No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+
+## Comunidades e encontros
+
+### Comunidades · `/grupos`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+- As caras dos amigos que estão nas tuas comunidades, com botão de mensagem.
+- O topo diz quantas comunidades são tuas.
+
+### Comunidade · `/grupos/:id`
+
+- Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
+- No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+
+### Gerir comunidade · `/grupos/:id/gestao`
+
+- Um cartão com a cor da comunidade diz quantas pessoas querem entrar.
+- No mesmo cartão, as caras de quem trata da comunidade contigo.
+- Quem não administra tem um botão para voltar à comunidade.
+- Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
+- No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+
+### Canal · `/grupos/:id/canais/:chat`
+
+- Um canal vazio mostra as caras de quem lá está.
+- Três frases prontas para começar a conversa.
+
+### Eventos · `/eventos`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+- As caras de quem anda a combinar, com o número de encontros de cada um.
+- O topo diz quantos encontros há à vista.
+
+### Evento · `/eventos/:id`
+
+- No fim, publicações de quem organiza.
+- Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
+- No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+
+## Conversas
+
+### Mensagens · `/mensagens`
+
+- No computador, sem conversa aberta, três atalhos: nova conversa, combinar e ver amigos.
+
+### Conversa · `/mensagens/:id`
+
+- Uma conversa vazia tem três frases prontas para começar.
+- Um grupo sem fotografia mostra as caras de quem lá está.
+
+### Convite para conversa · `/convite/:code`
+
+- O botão de voltar no telemóvel leva às mensagens.
+- Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
+- No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+
+### Convite para chamada · `/chamada/:code`
+
+- Um cartão com a cor e a cara de quem te convida.
+- Diz logo se é com câmara ou só voz.
+- O botão de voltar no telemóvel leva às mensagens.
+- Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
+- No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+
+### Diretos · `/diretos`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+- O topo diz quantos diretos estão a acontecer.
+
+### Direto · `/direto/:id`
+
+- Quando o direto acaba, mostra quem está por cá e o que há para ver.
+- O botão de voltar no telemóvel leva aos diretos.
+- Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
+- No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+
+## Conta e equipa
+
+### Definições · `/definicoes`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+
+### Uma definição · `/definicoes/:sec`
+
+- Cada definição abre com um cartão de cor, ícone e uma frase que a explica.
+- Em Conta, o cartão tem o teu nome e a tua cara.
+- No fim, botões para a definição anterior e a seguinte.
+
+### Entrar · `/entrar`
+
+- Três pontos dizem ao que se vem: sem contas de empresa, sem publicidade, para combinar cá fora.
+
+### Moderação · `/moderacao`
+
+- Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+- Sem casos, uma mensagem calma em vez de um espaço vazio.
+- Os botões de mudar de página só aparecem quando há mais páginas.
+
+### Administração · `/administracao`
+
+- As caras de quem chegou há pouco, com há quanto tempo.
+
+### Página que não existe · `*`
+
+- Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
+- No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+
+## Textos que se abrem sem conta
+
+### Sobre · `/sobre`
+
+- O menu dos textos tem um ícone por página.
+- Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
+- Botão para partilhar a página, ou copiar a ligação.
+- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, um botão volta ao topo.
+- Diz quantos minutos demora a ler.
+- Uma fila de atalhos salta para cada parte.
+- Cada título tem uma ligação própria.
+
+### Ajuda · `/ajuda`
+
+- O menu dos textos tem um ícone por página.
+- Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
+- Botão para partilhar a página, ou copiar a ligação.
+- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, um botão volta ao topo.
+- Diz quantas respostas há.
+- Uma fila de atalhos salta para cada tema.
+
+### Privacidade · `/privacidade`
+
+- O menu dos textos tem um ícone por página.
+- Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
+- Botão para partilhar a página, ou copiar a ligação.
+- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, um botão volta ao topo.
+- Diz quantos minutos demora a ler.
+- A data de entrada em vigor passou para o cabeçalho.
+- Uma fila de atalhos salta para cada parte.
+- Cada título tem uma ligação própria.
+
+### Termos · `/termos`
+
+- O menu dos textos tem um ícone por página.
+- Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
+- Botão para partilhar a página, ou copiar a ligação.
+- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, um botão volta ao topo.
+- Diz quantos minutos demora a ler.
+- A data de entrada em vigor passou para o cabeçalho.
+- Uma fila de atalhos salta para cada parte.
+- Cada título tem uma ligação própria.
+
+### Regras da comunidade · `/regras`
+
+- O menu dos textos tem um ícone por página.
+- Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
+- Botão para partilhar a página, ou copiar a ligação.
+- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, um botão volta ao topo.
+- Diz quantos minutos demora a ler.
+- A data de entrada em vigor passou para o cabeçalho.
+- Uma fila de atalhos salta para cada parte.
+- Cada título tem uma ligação própria.
+
+### Cookies · `/cookies`
+
+- O menu dos textos tem um ícone por página.
+- Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
+- Botão para partilhar a página, ou copiar a ligação.
+- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, um botão volta ao topo.
+- Diz quantos minutos demora a ler.
+- A data de entrada em vigor passou para o cabeçalho.
+- Uma fila de atalhos salta para cada parte.
+- Cada título tem uma ligação própria.
+
+### Direitos de autor · `/direitos-de-autor`
+
+- O menu dos textos tem um ícone por página.
+- Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
+- Botão para partilhar a página, ou copiar a ligação.
+- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, um botão volta ao topo.
+- Diz quantos minutos demora a ler.
+- Uma fila de atalhos salta para cada parte.
+- Cada título tem uma ligação própria.
+
+### Contactos · `/contactos`
+
+- O menu dos textos tem um ícone por página.
+- Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
+- Botão para partilhar a página, ou copiar a ligação.
+- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, um botão volta ao topo.
+- Diz quantos minutos demora a ler.
+- A data de entrada em vigor passou para o cabeçalho.
+- Uma fila de atalhos salta para cada parte.
+- Cada título tem uma ligação própria.
+
+### Aviso legal · `/aviso-legal`
+
+- O menu dos textos tem um ícone por página.
+- Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
+- Botão para partilhar a página, ou copiar a ligação.
+- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, um botão volta ao topo.
+- Diz quantos minutos demora a ler.
+- A data de entrada em vigor passou para o cabeçalho.
+- Uma fila de atalhos salta para cada parte.
+- Cada título tem uma ligação própria.
+
+### Denunciar · `/denunciar`
+
+- O menu dos textos tem um ícone por página.
+- Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
+- Botão para partilhar a página, ou copiar a ligação.
+- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, um botão volta ao topo.
+- Três passos explicam o que acontece à denúncia.
+- Diz logo que não é preciso conta e que uma pessoa a lê.
