@@ -15,6 +15,25 @@ function world() {
   return {d,run,report,post,ctx,advance:(ms:number)=>now+=ms};
 }
 describe('Backoffice de moderação',()=>{
+  it('quem denunciou pode recorrer de não agir, com controlo de acesso e nova revisão humana', async()=>{
+    const w=world(),p=await w.post(),r=await w.report(p.id);
+    await w.run('eva','decide',{id:r,do:'nada',why:'Não há infração'});
+    await expect(w.run('luz','appeal',{report:r,text:'Não concordo com esta decisão'})).rejects.toThrow();
+    await expect(w.run('rui','appeal',{report:r,text:'Não concordo com esta decisão'})).rejects.toThrow();
+    await w.run('gil','appeal',{report:r,text:'Falta rever este contexto'});
+    await expect(w.run('gil','appeal',{report:r,text:'Falta rever novamente'})).rejects.toThrow();
+    expect((await w.run('gil','getMyCases',undefined)).sent[0]).toMatchObject({why:'Não há infração',appeal:{state:'aberto'}});
+    const [a]=await w.run('ana','getAppeals',undefined); expect(a).toMatchObject({reporter:true,user:'gil'});
+    await expect(w.run('eva','answerAppeal',{id:a!.id,on:true,answer:'Rever novamente'})).rejects.toThrow();
+    await w.run('ana','answerAppeal',{id:a!.id,on:true,answer:'Rever novamente'});
+    expect(w.d.reports.get(r)).toMatchObject({state:'aberta',phase:'revisao',again:'eva'});
+    expect(w.d.posts.get(p.id)?.status).toBe('publicado');
+    expect((await w.run('rui','getMyCases',undefined)).received).toEqual([]);
+    await w.run('ana','decide',{id:r,do:'remover',why:'Infração confirmada após revisão'});
+    await w.run('rui','appeal',{report:r,text:'A decisão sobre o meu conteúdo está errada'});
+    expect((await w.run('rui','getMyCases',undefined)).received[0]?.appeal?.state).toBe('aberto');
+    expect((await w.run('gil','getMyCases',undefined)).sent[0]?.appeal?.state).toBe('aceite');
+  });
   it('não permite denunciar por adivinhação publicações privadas, histórias, comentários e mensagens de canal',async()=>{
     const w=world(),p=await w.post('eu'); await expect(w.report(p.id)).rejects.toThrow('acesso');
     w.d.stories.put({id:'priv',author:'rui',at:T0,until:T0+H,text:'história reservada',tone:0,stickers:[],audience:'amigos'});
