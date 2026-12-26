@@ -37,6 +37,31 @@ describe('sossego', () => {
 });
 
 describe('menores', () => {
+  it('um pedido pendente não revela o histórico de utilização nem permite dirigir a conta', async () => {
+    const w = world(['ana', 'tia'], { ana: '2012-05-05' });
+    await w.as('ana', 'usage', { secs: 120 }); await w.as('ana', 'askGuard', { parent: 'tia' });
+    const [g] = (await w.as('tia', 'getFamily', undefined)).children;
+    expect(g).toMatchObject({ state: 'pedido', usedToday: 0, week: [], friends: [], pending: [] });
+    await expect(w.as('tia', 'giveTime', { child: 'ana', mins: 30 })).rejects.toThrow();
+    await w.as('tia', 'setGuard', { child: 'ana', on: true });
+    expect((await w.as('tia', 'getFamily', undefined)).children[0]!.usedToday).toBe(120);
+  });
+  it('chegar aos 18 anos termina imediatamente o acesso à família e os poderes anteriores', async () => {
+    const w = world(['ana', 'tia', 'rui'], { ana: '2008-06-11' });
+    await w.as('ana', 'askGuard', { parent: 'tia' }); await w.as('tia', 'setGuard', { child: 'ana', on: true, limit: 1 });
+    w.pass(DAY); expect((await w.as('ana', 'getMe', undefined)).minor).toBe(false);
+    expect((await w.as('tia', 'getFamily', undefined)).children).toEqual([]);
+    await expect(w.as('tia', 'setGuard', { child: 'ana', on: true })).rejects.toThrow();
+    await expect(w.as('tia', 'giveTime', { child: 'ana', mins: 30 })).rejects.toThrow();
+    await expect(w.as('tia', 'childFriend', { child: 'ana', who: 'rui', on: true })).rejects.toThrow();
+  });
+  it('um responsável inativo deixa de ter acesso, mesmo com uma ligação antiga', async () => {
+    const w = world(['ana', 'tia'], { ana: '2012-05-05' });
+    await w.as('ana', 'askGuard', { parent: 'tia' }); await w.as('tia', 'setGuard', { child: 'ana', on: true });
+    w.db.users.patch('tia', { status: 'desativada' });
+    expect((await w.as('ana', 'getFamily', undefined)).parents).toEqual([]);
+    expect((await w.as('ana', 'getMe', undefined)).guard).toBe('falta');
+  });
   it('pede mais tempo e só continua se quem supervisiona deixar', async () => {
     const w = world(['ana', 'tia'], { ana: '2012-05-05' }); await w.as('ana', 'askGuard', { parent: 'tia' }); await w.as('tia', 'setGuard', { child: 'ana', on: true, limit: 1, from: -1, to: -1 }); await w.as('ana', 'usage', { secs: 60 }); await expect(w.post('ana', 'Olá')).rejects.toThrow(/tempo/);
     await w.as('ana', 'askTime', { mins: 15 }); expect((await w.as('ana', 'getMe', undefined)).asked).toBe(true); expect((await w.as('tia', 'getNotices', undefined))[0]).toMatchObject({ kind: 'tutela', text: 'Ana pede mais 15 minutos.' }); expect((await w.as('tia', 'getFamily', undefined)).children[0]!.ask).toMatchObject({ mins: 15 });
