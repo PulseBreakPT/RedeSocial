@@ -17,7 +17,7 @@ import { CheckRow, Chips, Line, Menu, Row, SearchField, Select, Stack, Text, typ
 import { Audio, FileRow, Gallery } from '../ui/media';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
-import { openQr } from '../pages/Profile';
+import { openQr } from './qr';
 import { call } from './call-state';
 import { openLists, openScheduled, openVanish } from './chat-extras';
 import { chatFace, MUTES, VANISH } from './chat-lib';

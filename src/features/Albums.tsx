@@ -8,13 +8,14 @@ import { useDo, useGet } from '../api/queries';
 import { t } from '../lib/i18n';
 import { firstName, plural } from '../lib/util';
 import { ask } from '../ui/ask';
-import { Button, Card, Empty, Field, Go, Heading, Icon, PAPERS } from '../ui/controls';
+import { Button, Card, Empty, Field, Go, Heading, PAPERS } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Chips, Grid, Line, Menu, Pad, Stack, Text } from '../ui/kit';
 import { Photo } from '../ui/media';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { Faces } from '../ui/Faces';
+import { floor } from '../ui/floor';
 import { Failed } from './PostList';
 import { openFilm } from './Filmstrip';
 import { pickPeople } from './pick';
@@ -36,7 +37,7 @@ function Form({ old, group, who: first, done, onClose }: { old?: Album; group?: 
 export function Albums({ group, open }: { group?: string; open: (id: string) => void }) {
   const { data, error } = useGet('getAlbums', { ...(group && { group }) }), make = () => openAlbum({ ...(group && { group }), done: open }); if (error) return <Failed error={error} />;
   return <Card>{!data ? <RowsSkeleton /> : !data.length ? <Empty icon={Images} title={t('Ainda não há álbuns')} action={<Button icon={Plus} onClick={make}>{t('Criar álbum')}</Button>}>{t('Uma viagem, um jantar, a horta ao longo do ano: cada um junta as fotografias que tem.')}</Empty> : <Pad><Stack gap={16}><Heading action={<Button small icon={Plus} onClick={make}>{t('Criar álbum')}</Button>}>{t('Álbuns')}</Heading>
-    <Grid min="150px">{data.map((a, i) => <Go key={a.id} to={`/memorias?ver=albuns&id=${a.id}`}><Stack gap={8}><span {...stylex.props(s.cover, s.blank, PAPERS[i % 6])}>{a.cover[0] ? <Photo id={a.cover[0]} /> : <Icon as={Images} size={26} />}</span><span><Text as="strong" kind="strong">{a.name}</Text><Text as="span" kind="small">{[plural(a.count, 'fotografia', 'fotografias'), a.group?.name ?? ((mates) => (mates.length ? t('com {name}', { name: mates.slice(0, 2).map((p) => firstName(p.name)).join(', ') }) : undefined))([a.owner, ...a.with].filter((p) => p.friendship !== 'eu'))].filter(Boolean).join(' · ')}</Text></span></Stack></Go>)}</Grid></Stack></Pad>}</Card>;
+    <Grid min="150px">{data.map((a, i) => <Go key={a.id} to={`/memorias?ver=albuns&id=${a.id}`}><Stack gap={8}><span {...stylex.props(s.cover, s.blank, PAPERS[i % 6])} {...(!a.cover[0] && { 'data-mar': 'capa', style: floor(i + 1, 1) })}>{a.cover[0] ? <Photo id={a.cover[0]} /> : <Faces who={[a.owner, ...a.with].slice(0, 3)} of={a.with.length + 1} size={48} />}</span><span><Text as="strong" kind="strong">{a.name}</Text><Text as="span" kind="small">{[a.count ? plural(a.count, 'fotografia', 'fotografias') : t('À espera da primeira fotografia'), a.group?.name ?? ((mates) => (mates.length ? t('com {name}', { name: mates.slice(0, 2).map((p) => firstName(p.name)).join(', ') }) : undefined))([a.owner, ...a.with].filter((p) => p.friendship !== 'eu'))].filter(Boolean).join(' · ')}</Text></span></Stack></Go>)}</Grid></Stack></Pad>}</Card>;
 }
 export function AlbumView({ id, back }: { id: string; back: () => void }) {
   const { data: a, error } = useGet('getAlbum', { id }), add = useDo('addToAlbum', { ok: t('Já lá estão no álbum.') }), drop = useDo('dropFromAlbum'), leave = useDo('leaveAlbum', { done: back }), del = useDo('deleteAlbum', { done: back }), [busy, choose] = useUpload(20), [by, setBy] = useState('todos'), [sort, setSort] = useState<'novas' | 'antigas' | 'pessoa'>('novas'), [on, setOn] = useState<string[]>(), save = useDo('saveAlbum');

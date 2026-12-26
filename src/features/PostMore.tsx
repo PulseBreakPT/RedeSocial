@@ -1,7 +1,7 @@
 import { When } from '../ui/When';
 import { host, NoteProgress } from './care-extras';
 import * as stylex from '@stylexjs/stylex';
-import { BellOff, BookmarkPlus, MessageCircle, PenLine } from 'lucide-react';
+import { BellOff, BellRing, Bookmark, BookmarkPlus, Clock, Hash, Heart, MessageCircle, PenLine, Sparkles, Star, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Post, Reaction } from '../../core/types';
@@ -18,12 +18,17 @@ import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Row, Stack, Tag, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
+import { INK } from './ink';
 import { PersonRow, useOpenChat } from './people';
+import './plus.css';
 import { pickPeople } from './pick';
 import { PostCard } from './PostCard';
 
 const s = stylex.create({ link: { textDecorationLine: { default: 'none', ':hover': 'underline' }, color: c.second, fontWeight: 600 } });
 type End = { onClose: () => void };
+const Tile = ({ as }: { as: LucideIcon }) => <i className="x-tijolo" style={INK}><Icon as={as} size={20} /></i>;
+/** Um ícone para cada razão, pelo que ela diz. */
+const WHY: [RegExp, LucideIcon][] = [[/favoritos/, Star], [/reagi/, Heart], [/coment|pergunta|respondeu|conversa|Falas/, MessageCircle], [/#|Interessas|Pediste/, Hash], [/amigo|Segues/, UserRound], [/Fazes parte/, UsersRound], [/recente/, Clock]];
 
 // ---------- quem reagiu, republicou e votou ----------
 function Reactors({ id, onClose }: { id: string } & End) {
@@ -47,7 +52,7 @@ export const openVoters = (id: string) => show((close) => <Voters id={id} onClos
 function Why({ post, onClose }: { post: Post } & End) {
   const { data } = useGet('getWhy', { id: post.id }), tune = useDo('tune'), bond = useDo('setLink', { also: ['posts'] }), navigate = useNavigate(), name = firstName(post.author.name), a = data?.author, link = (kind: 'favorito' | 'silencia', on: boolean, said: string) => bond.mutate({ who: post.author.id, kind, on }, { onSuccess: () => toast(said) });
   return <Dialog title={t('Porque estás a ver isto')} onClose={onClose} foot={<Button onClick={() => { onClose(); void navigate('/definicoes/feed'); }}>{t('Acertar o que vejo')}</Button>}>{data && <Stack gap={24}>
-    <ul>{data.reasons.map((r) => <Row key={r.text} flat title={t(r.text)} />)}{!data.reasons.length && <Row flat title={t('É pública e foi publicada há pouco')} />}</ul>
+    <ul>{data.reasons.map((r) => <Row key={r.text} flat lead={<Tile as={(WHY.find(([k]) => k.test(r.text)) ?? [0, Sparkles] as const)[1]} />} title={t(r.text)} />)}{!data.reasons.length && <Row flat lead={<Tile as={Clock} />} title={t('É pública e foi publicada há pouco')} />}</ul>
     {data.topics.length > 0 && <Stack gap={12}><Text kind="strong">{t('Assuntos desta publicação')}</Text>{data.topics.map((k) => <Line key={k.name} between wrap><Text as="span">#{k.name}</Text><Chips label={k.name} value={String(k.choice)} onChange={(v) => tune.mutate({ topic: k.name, choice: Number(v) })} options={[['-1', t('Menos')], ['0', t('Normal')], ['1', t('Mais')]]} /></Line>)}</Stack>}
     {a && <Stack gap={12}><Text kind="strong">{a.name}</Text><Line gap={8} wrap><Button small aria-pressed={a.favorite} onClick={() => link('favorito', !a.favorite, a.favorite ? t('{name} saiu dos favoritos.', { name }) : t('Vais ver {name} primeiro.', { name }))}>{a.favorite ? t('Tirar dos favoritos') : t('Ver primeiro')}</Button><Button small aria-pressed={a.muted} onClick={() => link('silencia', !a.muted, a.muted ? t('Voltas a ver {name}.', { name }) : t('Combinado, já não vês. Se mudares de ideias, está nas definições.'))}>{a.muted ? t('Deixar de silenciar') : t('Silenciar')}</Button></Line></Stack>}
     <Text kind="small">{t('São estas as contas que fazemos. Não há mais nada escondido, e ninguém paga para aparecer.')}</Text>
@@ -88,12 +93,12 @@ export const openNotes = (post: Post) => show((close) => <Notes post={post} onCl
 // ---------- guardar e lembrar ----------
 function Boxes({ post, onClose }: { post: Post } & End) {
   const { data } = useGet('getBoxes'), make = useDo('saveBox', { done: (b) => { keepPost(post, true, b.id); toast(t('Guardado na nova coleção.')); onClose(); } });
-  return <Dialog title={t('Guardar em…')} onClose={onClose} foot={<Button icon={BookmarkPlus} onClick={async () => { const name = await ask({ title: t('Nova coleção'), field: { label: t('Nome'), max: 40, min: 1 }, yes: t('Criar') }); if (name) make.mutate({ name }); }}>{t('Nova coleção')}</Button>}><ul><Row flat title={t('Guardados')} sub={t('Sem coleção')} onClick={() => { keepPost(post, true); onClose(); }} />{data?.map((b) => <Row key={b.id} flat title={b.name} sub={plural(b.count, 'publicação', 'publicações')} onClick={() => { keepPost(post, true, b.id); toast(t('Guardado em {name}.', { name: b.name })); onClose(); }} />)}</ul></Dialog>;
+  return <Dialog title={t('Guardar em…')} onClose={onClose} foot={<Button icon={BookmarkPlus} onClick={async () => { const name = await ask({ title: t('Nova coleção'), field: { label: t('Nome'), max: 40, min: 1 }, yes: t('Criar') }); if (name) make.mutate({ name }); }}>{t('Nova coleção')}</Button>}><ul><Row flat lead={<Tile as={Bookmark} />} title={t('Guardados')} sub={t('Sem coleção')} onClick={() => { keepPost(post, true); onClose(); }} />{data?.map((b) => <Row key={b.id} flat lead={<Tile as={BookmarkPlus} />} title={b.name} sub={plural(b.count, 'publicação', 'publicações')} onClick={() => { keepPost(post, true, b.id); toast(t('Guardado em {name}.', { name: b.name })); onClose(); }} />)}</ul></Dialog>;
 }
 export const openBoxes = (post: Post) => show((close) => <Boxes post={post} onClose={close} />);
 function Remind({ post, onClose }: { post: Post } & End) {
   const [at, setAt] = useState(''), go = useDo('save'), set = (remind: number) => go.mutate({ id: post.id, on: true, remind }, { onSuccess: () => { toast(remind ? t('Damos-te um toque {when}. Fica nos Guardados.', { when: fullDate(remind) }) : t('Combinado, já não te lembramos.')); onClose(); } });
-  return <Dialog title={t('Lembrar-me disto')} onClose={onClose} foot={<Button variant="primary" disabled={!at || go.isPending} onClick={() => set(new Date(at).getTime())}>{t('Lembrar nessa hora')}</Button>}><Stack>{post.remind && <Row flat lead={<BellOff size={20} />} title={t('Marcado para {when}', { when: fullDate(post.remind) })} sub={t('Toca para desmarcar')} onClick={() => set(0)} />}<ul>{moments().map(([label, ts]) => <Row key={label} flat title={label} onClick={() => set(ts)} />)}</ul><When label={t('Ou escolhe a hora')} min={toLocal(Date.now() + 3e5)} value={at} onChange={(e) => setAt(e)} /></Stack></Dialog>;
+  return <Dialog title={t('Lembrar-me disto')} onClose={onClose} foot={<Button variant="primary" disabled={!at || go.isPending} onClick={() => set(new Date(at).getTime())}>{t('Lembrar nessa hora')}</Button>}><Stack>{post.remind && <Row flat lead={<Tile as={BellOff} />} title={t('Marcado para {when}', { when: fullDate(post.remind) })} sub={t('Toca para desmarcar')} onClick={() => set(0)} />}<ul>{moments().map(([label, ts]) => <Row key={label} flat lead={<Tile as={BellRing} />} title={label} sub={fullDate(ts)} onClick={() => set(ts)} />)}</ul><When label={t('Ou escolhe a hora')} min={toLocal(Date.now() + 3e5)} value={at} onChange={(e) => setAt(e)} /></Stack></Dialog>;
 }
 export const openRemind = (post: Post) => show((close) => <Remind post={post} onClose={close} />);
 /** Porque é que se guardou isto: uma nota que mais ninguém vê. */

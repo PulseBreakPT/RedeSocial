@@ -1,20 +1,22 @@
+import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import * as stylex from '@stylexjs/stylex';
 import { t } from '../lib/i18n';
-import { bp, c, font } from '../theme/tokens.stylex';
-import { PAPERS } from '../ui/controls';
-import { floor, FLOOR_NAMES } from '../ui/floor';
+import { Avatar, IconButton, PAPERS, Swatches } from '../ui/controls';
+import { floor as lay, FLOOR_NAMES } from '../ui/floor';
+import { Menu } from '../ui/kit';
+import { Photo } from '../ui/media';
+import { INK } from './ink';
+import './molde.css';
 
-const s = stylex.create({
-  box: { display: 'grid', gap: 12 }, cover: { display: 'flex', alignItems: 'end', minHeight: 124, padding: 16, borderRadius: 16, color: '#ffffff', backgroundImage: 'linear-gradient(#2f292b73, #1f1b1ca6)', fontFamily: font.big, fontSize: 20, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
-  list: { display: 'grid', gridTemplateColumns: { default: 'repeat(6, minmax(0, 1fr))', [bp.phone]: 'repeat(3, minmax(0, 1fr))' }, gap: 8 },
-  one: { display: 'grid', gap: 8, fontSize: 12, fontWeight: 600, lineHeight: 1.25, textAlign: 'center', color: c.muted, borderRadius: 16, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, on: { color: c.ink },
-  tile: { display: 'block', height: 56, borderRadius: 16, color: '#ffffff' }, tileOn: { boxShadow: `0 0 0 2px ${c.wash}, 0 0 0 4px ${c.ink}` },
-});
-/** Escolher o chão de calçada da capa, já com a cor e a frase de quem o vai pisar. */
-export function FloorPicker({ value, tone, say, onChange }: { value: number; tone: number; say: string; onChange: (floor: number) => void }) {
-  const paper = PAPERS[tone] ?? PAPERS[0];
-  return <div {...stylex.props(s.box)}>
-    <div data-mar="capa" {...stylex.props(paper, s.cover)} style={floor(value, 1.4)}>{say}</div>
-    <div role="group" aria-label={t('O teu chão')} {...stylex.props(s.list)}>{FLOOR_NAMES.map((name, i) => <button key={name} type="button" aria-pressed={i === value} onClick={() => onChange(i)} {...stylex.props(s.one, i === value && s.on)}><span data-mar="pedra" {...stylex.props(paper, s.tile, i === value && s.tileOn)} style={{ ...floor(i, 0.5), '--mar': 0.3 } as never} />{t(name)}</button>)}</div>
-  </div>;
+type Look = { tone?: number; floor?: number; photo?: string; cover?: string };
+/** A ficha tal como os outros a vão ver. É nela que se troca a fotografia, a capa, a cor e o chão. */
+export function Mold({ name, line, tone = 0, floor = 0, photo, cover, square, busy, onPick, onChange }: { name: string; line?: string | undefined; tone?: number | undefined; floor?: number | undefined; photo?: string | undefined; cover?: string | undefined; /** Uma comunidade: a imagem é um quadrado. */ square?: boolean; busy: boolean; onPick: (what: 'photo' | 'cover') => void; onChange: (x: Look) => void }) {
+  const paper = stylex.props(PAPERS[tone] ?? PAPERS[0]).className ?? '';
+  const change = (what: 'photo' | 'cover', add: string, swap: string, drop: string, has: boolean) => has ? <Menu label={swap} icon={Camera} items={[{ label: swap, icon: ImagePlus, run: () => onPick(what) }, { label: drop, icon: Trash2, danger: true, run: () => onChange({ [what]: '' }) }]} /> : <IconButton label={add} icon={Camera} disabled={busy} onClick={() => onPick(what)} />;
+  return <section className="x-molde" style={INK} aria-label={t('Como vai ficar')}>
+    <div className={cover ? undefined : paper} {...(!cover && { 'data-mar': 'capa' })} style={cover ? undefined : lay(floor, 1.4)}>{cover && <Photo id={cover} />}{change('cover', t('Juntar capa'), t('Trocar capa'), t('Tirar capa'), !!cover)}</div>
+    <div><span data-quadrado={square || undefined}><Avatar who={{ name: name || '?', tone, ...(photo && { photo }) }} size={96} square={!!square} />{change('photo', t('Juntar fotografia'), t('Trocar fotografia'), t('Tirar fotografia'), !!photo)}</span><p><b>{name || t('O nome fica aqui')}</b>{line && <small>{line}</small>}</p></div>
+    {(!photo || !cover) && <Swatches label={t('Cor')} soft value={tone} onChange={(n) => onChange({ tone: n })} />}
+    {!cover && <div role="group" className="x-chaos" aria-label={t('Desenho da capa')}>{FLOOR_NAMES.map((k, i) => <button key={k} type="button" aria-label={t(k)} data-dica={t(k)} aria-pressed={i === floor} onClick={() => onChange({ floor: i })}><span data-mar="pedra" className={paper} style={{ ...lay(i, 0.4), '--mar': 0.3 } as never} /></button>)}</div>}
+  </section>;
 }
