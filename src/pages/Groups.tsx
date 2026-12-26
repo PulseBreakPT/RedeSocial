@@ -1,7 +1,7 @@
 import { FaceRail } from '../features/social';
 import { useHabit, useView } from '../lib/view';
 import { useMarks } from '../features/marks';
-import { Bookmark, CircleDashed, Compass, EyeOff, ImagePlus, MessagesSquare, Plus, UsersRound } from 'lucide-react';
+import { Bookmark, CircleDashed, Compass, EyeOff, MessagesSquare, Plus, UsersRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import type { Group } from '../../core/types';
@@ -17,12 +17,12 @@ import { Page } from '../layout/Page';
 import { t } from '../lib/i18n';
 import { pick, send } from '../lib/media';
 import { fold, plural } from '../lib/util';
-import { Area, Avatar, Button, Card, Empty, Field, Go, Heading, Icon, Swatches } from '../ui/controls';
+import { Area, Avatar, Button, Card, Empty, Field, Go, Heading, Icon } from '../ui/controls';
 import { floorOf } from '../ui/floor';
-import { FloorPicker } from '../features/FloorPicker';
+import { Mold } from '../features/FloorPicker';
 import { Dialog } from '../ui/Dialog';
 import { Filters } from '../ui/Filters';
-import { Line, Pad, SearchField, Select, Stack, Switch, Text, Words, Wrong } from '../ui/kit';
+import { Pad, SearchField, Select, Stack, Switch, Text, Words, Wrong } from '../ui/kit';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
@@ -32,8 +32,8 @@ function GroupForm({ g, name, done, onClose }: { name: string; g?: Group | undef
   const [f, setF] = useState<In<'createGroup'>>({ name: g?.name ?? name, about: g?.about ?? '', topic: g?.topic ?? '', privacy: g?.privacy ?? 'publico', rules: g?.rules ?? [], askJoin: g?.askJoin ?? false, askPost: g?.askPost ?? false, welcome: g?.welcome ?? '', tone: g?.tone ?? 0, floor: g ? floorOf(g) : 3, ...(g?.photo && { photo: g.photo }), ...(g?.cover && { cover: g.cover }) }), [error, setError] = useState(''), [busy, setBusy] = useState(false), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x }));
   const make = useDo('createGroup', { quiet: true, done: (r) => { onClose(); done?.(r.id); } }), save = useDo('updateGroup', { quiet: true, also: ['posts', 'chats'], ok: t('Guardado.'), done: onClose }), bad = { onError: (e: Error) => setError(t(e.message)) };
   const up = async (k: 'photo' | 'cover') => { const [x] = await pick('image/*'); if (!x) return; setBusy(true); try { set({ [k]: (await send(x, { max: k === 'photo' ? 512 : 1800 })).id }); } catch (e) { toast((e as Error).message); } setBusy(false); };
-  return <Dialog title={g ? t('Editar comunidade') : t('Nova comunidade')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button type="submit" form="grupo" variant="yes" disabled={busy || make.isPending || save.isPending}>{g ? t('Guardar') : t('Criar')}</Button></>}><form id="grupo" onSubmit={(e: FormEvent) => { e.preventDefault(); setError(''); if (g) save.mutate({ id: g.id, ...f }, bad); else make.mutate(f, bad); }}><Stack gap={16}>
-    <Line gap={12} wrap><Avatar who={{ name: f.name || '?', tone: f.tone, ...(f.photo && { photo: f.photo }) }} size={64} square /><Button small icon={ImagePlus} disabled={busy} onClick={() => void up('photo')}>{t('Fotografia')}</Button><Button small icon={ImagePlus} disabled={busy} onClick={() => void up('cover')}>{f.cover ? t('Trocar capa') : t('Juntar capa')}</Button></Line>{(!f.photo || !f.cover) && <Swatches label={t('Cor')} soft value={f.tone} onChange={(tone) => set({ tone })} />}{!f.cover && <FloorPicker value={f.floor ?? 0} tone={f.tone} say={f.about || f.name || t('O vosso chão')} onChange={(n) => set({ floor: n })} />}
+  return <Dialog quiet={!!g} title={g ? t('Editar comunidade') : t('Nova comunidade')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button type="submit" form="grupo" variant="yes" disabled={busy || make.isPending || save.isPending}>{g ? t('Guardar') : t('Criar')}</Button></>}><form id="grupo" onSubmit={(e: FormEvent) => { e.preventDefault(); setError(''); if (g) save.mutate({ id: g.id, ...f }, bad); else make.mutate(f, bad); }}><Stack gap={16}>
+    <Mold square name={f.name} line={f.about || f.topic} tone={f.tone} floor={f.floor} photo={f.photo} cover={f.cover} busy={busy} onPick={(k) => void up(k)} onChange={set} />
     <Field label={t('Nome')} required minLength={3} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Area label={t('Sobre o que é')} maxLength={500} value={f.about} onChange={(e) => set({ about: e.target.value })} /><Field label={t('Tema')} maxLength={30} value={f.topic} onChange={(e) => set({ topic: e.target.value })} />
     <Select label={t('Privacidade')} value={f.privacy} onChange={(privacy) => set({ privacy, ...(privacy !== 'publico' && { askJoin: true }) })} hint={{ publico: t('Toda a gente a encontra e pode ler.'), privado: t('Toda a gente a encontra, mas só lê quem lá está.'), secreto: t('Só sabe que existe quem for convidado.') }[f.privacy]} options={[['publico', t('Pública')], ['privado', t('Privada')], ['secreto', t('Secreta')]]} />
     <Switch label={t('Aprovar quem quer entrar')} checked={f.askJoin || f.privacy !== 'publico'} disabled={f.privacy !== 'publico'} onChange={(askJoin) => set({ askJoin })} /><Switch label={t('Aprovar as publicações antes de aparecerem')} checked={f.askPost} onChange={(askPost) => set({ askPost })} /><Words label={t('Regras')} hint={t('Uma de cada vez. Carrega em Enter para juntar.')} value={f.rules} max={12} length={200} onChange={(rules) => set({ rules })} /><Area label={t('Boas-vindas')} hint={t('Quem entra lê isto antes de tudo o resto.')} maxLength={300} value={f.welcome ?? ''} onChange={(e) => set({ welcome: e.target.value })} /><Wrong>{error}</Wrong>

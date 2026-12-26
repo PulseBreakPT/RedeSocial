@@ -30,17 +30,17 @@ const s = stylex.create({
   primary: {
     // Um brilho atravessa o botão quando o rato entra.
     backgroundImage: { default: 'linear-gradient(105deg, transparent 42%, #ffffff40 50%, transparent 58%)', ':disabled': 'none' }, backgroundSize: '260% 100%', backgroundRepeat: 'no-repeat', backgroundPosition: { default: '130% 0', ':hover': '-60% 0' }, boxShadow: { default: 'inset 0 1px 0 #ffffff33, 0 1px 2px #1f1b1c4d', ':hover:not(:disabled)': 'inset 0 1px 0 #ffffff33, 0 10px 20px -10px #1f1b1ccc', ':disabled': 'none' },
-    backgroundColor: { default: c.act, ':hover': c.actHover, ':disabled': c.hover },
+    backgroundColor: { default: c.act, ':hover:not(:disabled)': c.actHover, ':disabled': c.hover },
     color: { default: c.onAct, ':disabled': c.muted },
   },
   secondary: {
-    backgroundColor: { default: c.paper, ':hover': c.hover }, color: { default: c.ink, ':disabled': c.muted }, borderColor: { default: c.edge, ':hover': c.field }, boxShadow: '0 1px 2px #1f1b1c1f',
+    backgroundColor: { default: c.paper, ':hover:not(:disabled)': c.hover }, color: { default: c.ink, ':disabled': c.muted }, borderColor: { default: c.edge, ':hover': c.field }, boxShadow: '0 1px 2px #1f1b1c1f',
   },
   text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: { default: c.muted, ':hover': c.ink }, paddingInline: 10 },
   tint: { color: c.link },
   // Sim e não: a forma do principal, em verde ou vermelho. `danger` é o vermelho suave, para o que vai repetido em listas.
-  yes: { backgroundColor: { default: say.yes, ':hover': say.yesHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
-  no: { backgroundColor: { default: say.no, ':hover': say.noHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
+  yes: { backgroundColor: { default: say.yes, ':hover:not(:disabled)': say.yesHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
+  no: { backgroundColor: { default: say.no, ':hover:not(:disabled)': say.noHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
   danger: { backgroundColor: { default: say.noSoft, ':disabled': c.hover }, color: { default: c.danger, ':disabled': c.muted } },
   bad: { color: c.danger },
   small: { minHeight: { default: 36, [TOUCH]: 44 }, paddingBlock: 6, paddingInline: 12, fontSize: 13 },

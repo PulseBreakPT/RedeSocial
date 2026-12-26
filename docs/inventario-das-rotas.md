@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 45 rotas, 94 melhorias diferentes e 198 contando cada uma em todas as páginas onde se vê.
+São 45 rotas, 102 melhorias diferentes e 206 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -12,6 +12,8 @@ São 45 rotas, 94 melhorias diferentes e 198 contando cada uma em todas as pági
 - O dia de hoje e as conversas a meio vêm juntos, depois das duas primeiras publicações.
 - O menu de cada publicação começa por quatro ícones: copiar, coleções, lembrar e ouvir.
 - Nas conversas a meio, o tempo vem antes do texto.
+- Denunciar faz-se em dois passos: escolhes o motivo e contas o que quiseres.
+- Cada razão para veres uma publicação tem o seu ícone.
 
 ### Vídeos · `/videos`
 
@@ -57,6 +59,7 @@ São 45 rotas, 94 melhorias diferentes e 198 contando cada uma em todas as pági
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
 - A frase da capa muda-se carregando nela, com a letra que vai ter.
 - A nota de quem visitas já não toca no nome.
+- Ao editar, a capa, a cara, o nome e a frase veem-se logo como vão ficar.
 
 ### A tua atividade · `/atividade`
 
@@ -80,6 +83,7 @@ São 45 rotas, 94 melhorias diferentes e 198 contando cada uma em todas as pági
 - Um cartão de cor com o teu tempo no Largo, amigos e publicações.
 - Enquanto não há recordações, as pessoas com quem já tens história vêm primeiro, com há quanto tempo.
 - Na linha do tempo, as amizades do mesmo dia vêm juntas, com as caras.
+- Um álbum ainda sem fotografias mostra as caras de quem o faz.
 
 ### Pergunta do dia · `/pergunta`
 
@@ -100,6 +104,7 @@ São 45 rotas, 94 melhorias diferentes e 198 contando cada uma em todas as pági
 
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
 - Os pedidos vêm em linhas, com os botões ao lado, também no computador.
+- Sem listas, há quatro ideias prontas a começar.
 
 ### Aniversários · `/aniversarios`
 
@@ -125,6 +130,7 @@ São 45 rotas, 94 melhorias diferentes e 198 contando cada uma em todas as pági
 - O topo diz quantas comunidades são tuas.
 - Abre em «Novidades», com as publicações de todas as tuas comunidades numa só lista.
 - Cada comunidade diz, no canto, quantas publicações novas tem.
+- Uma comunidade nova vai-se vendo pronta enquanto se escreve o nome.
 
 ### Comunidade · `/grupos/:id`
 
@@ -134,6 +140,8 @@ São 45 rotas, 94 melhorias diferentes e 198 contando cada uma em todas as pági
 - O mosaico de quem faz a comunidade abre-se ao lado do título.
 - Cada canal mostra o que lá se disse por último, e há quanto tempo.
 - A coluna do lado não repete o separador aberto.
+- Para convidar, escolhes as pessoas pela cara, com um visto redondo.
+- Os filtros de membros e de ficheiros ficam numa só fila.
 
 ### Gerir comunidade · `/grupos/:id/gestao`
 

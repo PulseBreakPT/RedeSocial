@@ -3,7 +3,7 @@ import { Bond, FaceRail } from '../features/social';
 import { Nook } from '../features/Nook';
 import * as stylex from '@stylexjs/stylex';
 import { Grid3x3, Rows3, UserRoundSearch,
-  Archive, ArrowUpDown, CircleDashed, Camera, AtSign, Award, Flower2, HeartHandshake, History, Lock, BadgeCheck, Ban, Bell, BellOff, Bookmark, Briefcase, Cake, CalendarDays, ChevronRight, Clock, Crown, Eye, EyeOff, ListChecks, FilePenLine, Flag, Hand, Heart, ImagePlus, Images, Luggage, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video, X,
+  Archive, ArrowUpDown, CircleDashed, Camera, AtSign, Award, Flower2, HeartHandshake, History, Lock, BadgeCheck, Ban, Bell, BellOff, Bookmark, Briefcase, Cake, CalendarDays, ChevronRight, Clock, Crown, Eye, EyeOff, ListChecks, FilePenLine, Flag, Hand, Heart, Images, Luggage, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video, X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
@@ -39,9 +39,9 @@ import { pickFace } from '../features/FaceCrop';
 import { Cover, Opening, Page, tight } from '../layout/Page';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Area, Avatar, Button, Card, Empty, Field, Go, GoButton, hideOnPhone, Icon, IconButton, PAPERS, Swatches } from '../ui/controls';
+import { Area, Avatar, Button, Card, Empty, Field, Go, GoButton, hideOnPhone, Icon, IconButton, PAPERS } from '../ui/controls';
 import { floor, floorOf } from '../ui/floor';
-import { FloorPicker } from '../features/FloorPicker';
+import { Mold } from '../features/FloorPicker';
 import { Dialog } from '../ui/Dialog';
 import { Filters } from '../ui/Filters';
 import { Line, Menu, Pad, Row, SearchField, Select, Stack, Tag, Text, Wrong, Chips } from '../ui/kit';
@@ -62,7 +62,7 @@ const s = stylex.create({
   counts: { display: 'flex', flexWrap: 'wrap', gap: { default: '8px 32px', [bp.phone]: '8px clamp(8px, 11vw - 27px, 24px)' }, marginTop: { default: 14, [bp.phone]: 0 } }, n: { display: 'block', fontSize: 20, fontWeight: 700, lineHeight: 1.1, letterSpacing: '-.03em', color: c.ink }, countLink: { color: { default: 'inherit', ':hover': c.ink }, textAlign: 'left', fontSize: { default: 14, [bp.phone]: 13 }, borderRadius: 6, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: 4 },
   facts: { display: 'grid', gap: 12, color: c.second, fontSize: 16 }, fact: { display: 'flex', alignItems: 'center', gap: 12 }, link: { color: c.link, fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' } }, live: { color: c.live, fontWeight: 600 }, here: { width: 10, height: 10, marginInline: 5, borderRadius: '50%', backgroundColor: c.live },
   highlights: { display: 'flex', gap: 16, overflowX: 'auto', paddingBlock: 16, paddingInline: { default: 24, [bp.phone]: 16 }, scrollbarWidth: 'none' }, high: { flexShrink: 0, display: 'grid', justifyItems: 'center', gap: 8, width: 78, fontSize: 13, fontWeight: 600, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, halo: { display: 'block', padding: 3, borderRadius: '50%', boxShadow: `inset 0 0 0 2px ${c.edge}` }, full: { width: 64, height: 64, fontSize: 31, boxShadow: 'none', color: '#ffffff' }, disc: { width: 70, height: 70, display: 'grid', placeItems: 'center', borderRadius: '50%', overflow: 'hidden', backgroundColor: c.paper, boxShadow: `inset 0 0 0 1px ${c.edge}`, color: c.second }, highName: { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  form: { display: 'grid', gap: 16 }, edit: { height: 110, borderRadius: 12, overflow: 'hidden', backgroundColor: c.inset, display: 'grid', placeItems: 'center' }, grow: { flexGrow: 1 },
+  form: { display: 'grid', gap: 16 }, grow: { flexGrow: 1 },
 });
 const VIEW = { '--c-calma': c.muted, '--c-fundo': c.soft, '--c-viva': c.link } as CSSProperties;
 type Tab = 'tudo' | 'multimedia' | 'videos' | 'marcado' | 'arquivo' | 'rascunhos' | 'agendadas' | 'marcas';
@@ -79,12 +79,9 @@ export function EditProfile({ me, onClose }: { me: Me; onClose: () => void }) {
   const [f, setF] = useState<In<'updateProfile'>>({ name: me.name, handle: me.handle, bio: me.bio, work: me.work ?? '', city: me.city ?? '', pronouns: me.pronouns ?? '', links: me.links, hooks: me.hooks, photo: me.photo ?? '', cover: me.cover ?? '', tone: me.tone, floor: floorOf(me) }), [error, setError] = useState(''), [busy, setBusy] = useState(false), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), links = f.links ?? [];
   const save = useDo('updateProfile', { quiet: true, ok: t('O teu perfil já está como querias.'), also: ['people', 'posts', 'reels', 'chats'], done: onClose }), up = async (k: 'photo' | 'cover', max: number) => { const file = k === 'photo' ? await pickFace() : (await pick('image/*'))[0]; if (!file) return; setBusy(true); try { set({ [k]: (await send(file, { max })).id }); } catch (e) { toast((e as Error).message); } setBusy(false); };
   return (
-    <Dialog title={t('Editar perfil')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button type="submit" form="perfil" variant="yes" disabled={busy || save.isPending}>{t('Guardar')}</Button></>}>
+    <Dialog quiet title={t('Editar perfil')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button type="submit" form="perfil" variant="yes" disabled={busy || save.isPending}>{t('Guardar')}</Button></>}>
       <form id="perfil" onSubmit={(e: FormEvent) => { e.preventDefault(); setError(''); save.mutate({ ...f, hooks: (f.hooks ?? []).filter((h) => h.a.trim()), links: links.filter((l) => l.url.trim()).map((l) => ({ label: l.label.trim(), url: /^https?:/.test(l.url) ? l.url : `https://${l.url}` })) }, { onError: (x) => setError(x.message) }); }} {...stylex.props(s.form)}>
-        {f.cover ? <div {...stylex.props(s.edit)}><Photo id={f.cover} /></div> : <FloorPicker value={f.floor ?? 0} tone={f.tone ?? 0} say={f.bio || t('O teu chão')} onChange={(n) => set({ floor: n })} />}
-        <Line gap={8} wrap><Button small icon={Images} disabled={busy} onClick={() => void up('cover', 1800)}>{f.cover ? t('Trocar capa') : t('Juntar capa')}</Button>{f.cover && <Button small variant="danger" onClick={() => set({ cover: '' })}>{t('Tirar capa')}</Button>}</Line>
-        <Line gap={12} wrap><Avatar who={{ name: f.name ?? '', tone: f.tone ?? 0, ...(f.photo && { photo: f.photo }) }} size={64} /><Button icon={ImagePlus} disabled={busy} onClick={() => void up('photo', 640)}>{f.photo ? t('Trocar fotografia') : t('Juntar fotografia')}</Button>{f.photo && <Button variant="danger" onClick={() => set({ photo: '' })}>{t('Tirar')}</Button>}</Line>
-        {(!f.photo || !f.cover) && <Swatches label={t('A tua cor')} soft value={f.tone ?? 0} onChange={(tone) => set({ tone })} />}
+        <Mold name={f.name ?? ''} line={f.bio || `@${f.handle}`} tone={f.tone} floor={f.floor} photo={f.photo} cover={f.cover} busy={busy} onPick={(k) => void up(k, k === 'photo' ? 640 : 1800)} onChange={set} />
         <Field label={t('Nome')} required maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} />
         <Field label={t('Nome de utilizador')} required maxLength={20} pattern="[a-z0-9_.]{3,20}" hint={absolute(`/perfil/${f.handle}`)} value={f.handle} onChange={(e) => set({ handle: e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, '') })} />
         <Area label={t('Sobre ti')} maxLength={200} value={f.bio} onChange={(e) => set({ bio: e.target.value })} />
