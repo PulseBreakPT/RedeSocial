@@ -1,0 +1,25 @@
+// Criar ou editar uma comunidade. Só se descarrega quando se abre.
+import { useState, type FormEvent } from 'react';
+import type { Group } from '../../core/types';
+import type { In } from '../api/backend';
+import { useDo } from '../api/queries';
+import { t } from '../lib/i18n';
+import { pick, send } from '../lib/media';
+import { Area, Button, Field } from '../ui/controls';
+import { Dialog } from '../ui/Dialog';
+import { floorOf } from '../ui/floor';
+import { Select, Stack, Switch, Words, Wrong } from '../ui/kit';
+import { toast } from '../ui/toast';
+import { Mold } from './FloorPicker';
+
+export function GroupForm({ g, name, done, onClose }: { name: string; g?: Group | undefined; done?: ((id: string) => void) | undefined; onClose: () => void }) {
+  const [f, setF] = useState<In<'createGroup'>>({ name: g?.name ?? name, about: g?.about ?? '', topic: g?.topic ?? '', privacy: g?.privacy ?? 'publico', rules: g?.rules ?? [], askJoin: g?.askJoin ?? false, askPost: g?.askPost ?? false, welcome: g?.welcome ?? '', tone: g?.tone ?? 0, floor: g ? floorOf(g) : 3, ...(g?.photo && { photo: g.photo }), ...(g?.cover && { cover: g.cover }) }), [error, setError] = useState(''), [busy, setBusy] = useState(false), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x }));
+  const make = useDo('createGroup', { quiet: true, done: (r) => { onClose(); done?.(r.id); } }), save = useDo('updateGroup', { quiet: true, also: ['posts', 'chats'], ok: t('Guardado.'), done: onClose }), bad = { onError: (e: Error) => setError(t(e.message)) };
+  const up = async (k: 'photo' | 'cover') => { const [x] = await pick('image/*'); if (!x) return; setBusy(true); try { set({ [k]: (await send(x, { max: k === 'photo' ? 512 : 1800 })).id }); } catch (e) { toast((e as Error).message); } setBusy(false); };
+  return <Dialog quiet={!!g} title={g ? t('Editar comunidade') : t('Nova comunidade')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button type="submit" form="grupo" variant="yes" disabled={busy || make.isPending || save.isPending}>{g ? t('Guardar') : t('Criar')}</Button></>}><form id="grupo" onSubmit={(e: FormEvent) => { e.preventDefault(); setError(''); if (g) save.mutate({ id: g.id, ...f }, bad); else make.mutate(f, bad); }}><Stack gap={16}>
+    <Mold square name={f.name} line={f.about || f.topic} tone={f.tone} floor={f.floor} photo={f.photo} cover={f.cover} busy={busy} onPick={(k) => void up(k)} onChange={set} />
+    <Field label={t('Nome')} required minLength={3} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Area label={t('Sobre o que é')} maxLength={500} value={f.about} onChange={(e) => set({ about: e.target.value })} /><Field label={t('Tema')} maxLength={30} value={f.topic} onChange={(e) => set({ topic: e.target.value })} />
+    <Select label={t('Privacidade')} value={f.privacy} onChange={(privacy) => set({ privacy, ...(privacy !== 'publico' && { askJoin: true }) })} hint={{ publico: t('Toda a gente a encontra e pode ler.'), privado: t('Toda a gente a encontra, mas só lê quem lá está.'), secreto: t('Só sabe que existe quem for convidado.') }[f.privacy]} options={[['publico', t('Pública')], ['privado', t('Privada')], ['secreto', t('Secreta')]]} />
+    <Switch label={t('Aprovar quem quer entrar')} checked={f.askJoin || f.privacy !== 'publico'} disabled={f.privacy !== 'publico'} onChange={(askJoin) => set({ askJoin })} /><Switch label={t('Aprovar as publicações antes de aparecerem')} checked={f.askPost} onChange={(askPost) => set({ askPost })} /><Words label={t('Regras')} hint={t('Uma de cada vez. Carrega em Enter para juntar.')} value={f.rules} max={12} length={200} onChange={(rules) => set({ rules })} /><Area label={t('Boas-vindas')} hint={t('Quem entra lê isto antes de tudo o resto.')} maxLength={300} value={f.welcome ?? ''} onChange={(e) => set({ welcome: e.target.value })} /><Wrong>{error}</Wrong>
+  </Stack></form></Dialog>;
+}

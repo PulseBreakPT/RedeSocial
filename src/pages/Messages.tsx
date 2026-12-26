@@ -1,21 +1,21 @@
 import { openPlan } from '../features/gather';
 import { Shortcuts } from '../features/society';
 import * as stylex from '@stylexjs/stylex';
-import { ArrowDownWideNarrow, ArrowLeft, BellOff, CalendarClock, CheckCheck, EllipsisVertical, History, Link2, ListChecks, ListPlus, Lock, Megaphone, MessageCircle, MessagesSquare, Pencil, Phone, Pin, SquarePen, Star, Trash2, Video, Coffee, UsersRound } from 'lucide-react';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowDownWideNarrow, BellOff, CalendarClock, CheckCheck, EllipsisVertical, History, Link2, ListChecks, ListPlus, Lock, Megaphone, MessageCircle, MessagesSquare, Pencil, Pin, SquarePen, Star, Trash2, Coffee, UsersRound } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Chat } from '../../core/types';
 import { rpc } from '../api/backend';
 import { useDo, useGet, useMe } from '../api/queries';
-import { call } from '../features/call-state';
-import { canCall, ChatDetails, ChatInfo, newChat, openStarred, useChatMenu } from '../features/ChatInfo';
+import { ChatDetails, newChat, openStarred, useChatMenu } from '../features/ChatInfo';
 import { openScheduled } from '../features/chat-extras';
 import { openCalls, openList, useListTools } from '../features/msg-extras';
 import { useHabit, useWide } from '../lib/view';
-import { chatFace, chatStatus, draftKey, drafts, isOpen, lastLine, unlocked } from '../features/chat-lib';
+import { chatFace, draftKey, drafts, isOpen, lastLine, unlocked } from '../features/chat-lib';
 import { Unlock } from '../features/chat-tools';
 import { NoteFace, openNote } from '../features/Notes';
 import { NextPlan, openCallLinks } from '../features/PlannedCalls';
+import { ChatHead } from '../features/ChatHead';
 import { Near } from '../features/Near';
 import { Thread } from '../features/Thread';
 import { typing } from '../layout/live';
@@ -23,10 +23,9 @@ import { Page, type Tab } from '../layout/Page';
 import { t } from '../lib/i18n';
 import { ago, firstName, fold, plural } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
-import { Avatar, Button, Card, Empty, Go, GoButton, hideOnPhone, Icon, IconButton, iconLink } from '../ui/controls';
+import { Avatar, Button, Card, Empty, Go, GoButton, hideOnPhone, Icon, IconButton } from '../ui/controls';
 import { hold } from '../ui/gesture';
 import { Chips, Line, Menu, SearchField, Text } from '../ui/kit';
-import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
 
@@ -38,24 +37,10 @@ const s = stylex.create({
   inner: { minHeight: 0, display: 'flex', flexDirection: 'column', paddingInline: 0, paddingBottom: 0 }, innerThread: { paddingTop: { default: 14, [bp.compact]: 0 }, paddingBottom: 0 },
   frame: { flexGrow: 1, flexBasis: 0, minHeight: 0, display: 'grid', gridTemplateColumns: { default: 'clamp(292px, 34%, 400px) minmax(0, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: 'minmax(0, 1fr)', overflow: 'hidden' }, list: { display: 'flex', flexDirection: 'column', minHeight: 0, borderRightWidth: { default: 1, [bp.compact]: 0 }, borderRightStyle: 'solid', borderRightColor: c.rule }, thread: { minHeight: 0 }, offCompact: { display: { default: null, [bp.compact]: 'none' } },
   searchBox: { paddingBlock: 10, paddingRight: 16, paddingLeft: { default: 40, [bp.phone]: 16 } }, scroll: { overflowY: 'auto', flexGrow: 1, paddingLeft: { default: 30, [bp.phone]: 6 }, paddingRight: 8, paddingBottom: { default: 8, [bp.compact]: 'calc(96px + env(safe-area-inset-bottom))' }, display: 'flex', flexDirection: 'column' },
-  row: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 72, minWidth: 0, paddingBlock: 10, paddingInline: 10, borderRadius: 12, flexGrow: 1, flexBasis: 0, backgroundColor: { default: 'transparent', ':hover': c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 }, on: { backgroundColor: { default: c.hover, ':hover': c.hover } }, item: { position: 'relative', display: 'flex', alignItems: 'center' }, more: { position: 'absolute', right: 6, opacity: 0, pointerEvents: { default: 'auto', '@media (pointer: coarse)': 'none' }, borderRadius: 12, backgroundColor: c.hover }, live: { color: c.live, fontWeight: 600 }, draft: { color: c.danger, fontWeight: 600 }, fresh: { color: c.link, fontWeight: 600 }, body: { flexGrow: 1, minWidth: 0 }, line: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, name: { fontWeight: 600, fontSize: 16 }, line2: { display: 'block' }, bold: { fontWeight: 700, color: c.ink }, cut: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, sub: { color: c.muted, fontSize: 14 }, when: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4, color: c.muted, fontSize: 12 },
+  row: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 72, minWidth: 0, paddingBlock: 10, paddingInline: 10, borderRadius: 12, flexGrow: 1, flexBasis: 0, backgroundColor: { default: 'transparent', ':hover': c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 }, on: { backgroundColor: { default: c.hover, ':hover': c.hover } }, item: { position: 'relative', display: 'flex', alignItems: 'center' }, more: { position: 'absolute', right: 6, opacity: 0, pointerEvents: { default: 'auto', '@media (pointer: coarse)': 'none' }, borderRadius: 12, backgroundColor: c.hover }, live: { color: c.live, fontWeight: 600 }, draft: { color: c.danger, fontWeight: 600 }, fresh: { color: c.link, fontWeight: 600 }, body: { flexGrow: 1, minWidth: 0 }, line: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, name: { fontWeight: 600, fontSize: 16 }, bold: { fontWeight: 700, color: c.ink }, cut: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, sub: { color: c.muted, fontSize: 14 }, when: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4, color: c.muted, fontSize: 12 },
   online: { flexShrink: 0, display: 'flex', overflowX: 'auto', scrollbarWidth: 'none', paddingBlock: '2px 10px', paddingLeft: { default: 34, [bp.phone]: 10 }, paddingRight: 12 }, there: { display: 'grid', justifyItems: 'center', gap: 8, width: 110, paddingBlock: '38px 8px', borderRadius: 12, fontSize: 12, fontWeight: 600, color: c.second, backgroundColor: { default: 'transparent', ':hover': c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
   spot: { flexShrink: 0 }, unread: { flexShrink: 0, minWidth: 22, height: 22, paddingInline: 6, borderRadius: 12, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '22px', textAlign: 'center' }, hush: { backgroundColor: c.muted, color: c.paper }, flat: { borderRadius: { default: 16, [bp.phone]: 0 } }, center: { display: { default: 'grid', [bp.compact]: 'none' }, alignContent: 'center' },
 });
-const head = stylex.create({
-  box: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: { default: 8, [bp.phone]: 2 }, minHeight: 68, paddingInline: { default: 20, [bp.phone]: 6 }, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule }, back: { display: { default: 'none', [bp.compact]: 'grid' } }, who: { display: 'flex', alignItems: 'center', gap: 12, flexGrow: 1, minWidth: 0, textAlign: 'left', lineHeight: 1.35, borderRadius: 12, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
-});
-/** Topo de uma conversa em página inteira, também usado nos canais das comunidades. */
-export function ChatHead({ chat, back, extra, info }: { chat: Chat | undefined; back: string; extra?: ReactNode; /** Há uma coluna ao lado para os detalhes: diz se ficou com eles. */ info?: () => boolean }) {
-  const menu = useChatMenu(chat), writing = typing.use()[chat?.id ?? ''], busy = !!writing || !!chat?.typing;
-  return (
-    <header {...stylex.props(head.box)}>
-      <Go to={back} aria-label={t('Voltar às conversas')} style={[iconLink, head.back]}><Icon as={ArrowLeft} size={22} /></Go>
-      {chat && <><button type="button" aria-label={t('Detalhes de {name}', { name: chat.name })} onClick={() => { if (!info?.()) show((close) => <ChatInfo id={chat.id} onClose={close} />); }} {...stylex.props(head.who)}><Avatar who={chatFace(chat)} size={40} square={chat.isGroup} presence={!chat.isGroup} /><span {...stylex.props(s.body)}><strong {...stylex.props(s.name, s.cut, s.line2)}>{chat.name}</strong><span aria-live="polite" style={{ display: 'block' }} {...stylex.props(s.sub, s.cut, (busy || (!chat.isGroup && !chat.secret && chat.people[0]?.online)) && s.live)}>{chatStatus(chat, writing?.who)}</span></span></button>
-        {extra}{canCall(chat) && (chat.room ? <Button small variant="yes" icon={Phone} onClick={() => call({ kind: 'chamada', chat: chat.id })}>{t('Entrar na chamada')}</Button> : <><IconButton label={t('Chamada de voz')} icon={Phone} onClick={() => call({ kind: 'chamada', chat: chat.id })} /><IconButton label={t('Videochamada')} icon={Video} onClick={() => call({ kind: 'chamada', chat: chat.id, video: true })} /></>)}<Menu label={t('Opções da conversa')} items={menu} /></>}
-    </header>
-  );
-}
 /** As opções aparecem ao passar o rato, ou mantendo o dedo na linha. */
 function Row({ chat, on, pick }: { chat: Chat; on: boolean; /** Está-se a escolher várias. */ pick?: { on: boolean; flip: () => void } | undefined }) {
   const more = useRef<HTMLSpanElement>(null), press = useMemo(() => hold(() => more.current?.querySelector('button')?.click()), []);

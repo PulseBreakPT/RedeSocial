@@ -37,10 +37,10 @@ import { RowsSkeleton } from '../ui/Skeleton';
 import { Albums } from '../features/Albums';
 import { Challenges } from '../features/Challenges';
 import { EventList } from './Events';
-import { openGroupForm } from './Groups';
+import { openGroupForm } from '../features/forms';
 import { newLive } from './Live';
-import { ChatHead } from './Messages';
-import { openQr } from './Profile';
+import { ChatHead } from '../features/ChatHead';
+import { openQr } from '../features/qr';
 
 const s = stylex.create({
   news: { paddingBottom: 0 },

@@ -35,7 +35,7 @@ import { StaffInvitationCard } from '../features/StaffInvitation';
 import { HelpRequests } from '../features/HelpRequests';
 import { Week } from '../features/Week';
 import { AppAndNetwork, Checkup, Compared, GiveTime, openShortcuts, OpenNotes, Quiet, toPage, until } from '../features/care-extras';
-import { EditProfile, openChanges } from './Profile';
+import { openChanges, openEditProfile } from '../features/forms';
 
 const Block = ({ title, sub, children, action }: { title: string; sub?: string; children?: ReactNode; action?: ReactNode }) => <Card><Pad><Stack gap={16}><div><Heading action={action}>{title}</Heading>{sub && <Text kind="muted">{sub}</Text>}</div>{children}</Stack></Pad></Card>;
 const useSet = () => { const go = useDo('updateSettings', { also: ['posts'] }); return (x: In<'updateSettings'>) => go.mutate(x); };
@@ -44,7 +44,7 @@ const home = () => location.assign(import.meta.env.BASE_URL);
 
 function Account() {
   const me = useMe(), off = useDo('deactivate', { done: () => void auth('logout', {}).then(home) });
-  return <><Block title={t('Perfil')} sub={`@${me.handle}`} action={<Button small onClick={() => show((close) => <EditProfile me={me} onClose={close} />)}>{t('Editar')}</Button>} />
+  return <><Block title={t('Perfil')} sub={`@${me.handle}`} action={<Button small onClick={() => openEditProfile(me)}>{t('Editar')}</Button>} />
     <Block title={t('Fazer uma pausa')} sub={t('Escondemos o perfil e as publicações. Quando quiseres voltar, é só entrares: está tudo como deixaste.')}><div><Button variant="danger" onClick={async () => { if (await ask({ title: t('Desativar a conta?'), bad: true, yes: t('Desativar') })) off.mutate(undefined); }}>{t('Desativar a conta')}</Button></div></Block>
     <Block title={t('Apagar a conta')} sub={t('Apaga de vez o perfil e as publicações. As mensagens que enviaste ficam com quem as recebeu, sem o teu nome. Se quiseres ficar com os teus dados, leva primeiro uma cópia.')}><div><Button variant="danger" icon={Trash2} onClick={async () => { const handle = await ask({ title: t('Apagar a conta de vez?'), text: t('Escreve @{handle} para confirmares.', { handle: me.handle }), field: { label: t('Nome de utilizador') }, yes: t('Apagar'), danger: true }); if (!handle) return; const p = await prove(t('Depois não dá para voltar atrás.')); if (p) await tryIt(async () => { await auth('deleteAccount', { handle, ...p }); home(); }); }}>{t('Apagar a conta')}</Button></div></Block></>;
 }
@@ -138,7 +138,7 @@ export default function Settings() {
   return <Page title={at ? at[1] : t('Definições')} sub={at ? t(NOTES[at[0]]!) : `@${me.handle}`} {...(at && { trail: [[t('Definições'), '/definicoes']] as [string, string][] })}>{at
     ? <div {...stylex.props(look.split)}><nav aria-label={t('Definições')} {...stylex.props(look.menu)}>{LIST.map(([k, name, As]) => <Go key={k} to={`/definicoes/${k}`} aria-current={k === sec ? 'page' : undefined} style={[look.link, k === sec && look.on]}><As size={19} />{name}</Go>)}</nav><div>{sec === 'conta' && <Banner tone={me.tone} face={me} kicker={`@${me.handle}`} title={me.name} />}{at[3]()}<Steps at={`/definicoes/${at[0]}`} list={GROUPS.flatMap(([, keys]) => keys.map((k) => [`/definicoes/${k}`, LIST.find(([x]) => x === k)![1]] as [string, string]))} /></div></div>
     : <div {...stylex.props(look.all)}>
-      <div data-mar="capa" style={sea.style} className={`x-eu ${stylex.props(deckTheme, look.me, PAPERS[me.tone % 6]).className}`}><Avatar who={me} size={64} /><div {...stylex.props(look.grow)}><strong {...stylex.props(look.myName)}>{me.name}</strong><Text kind="muted">@{me.handle}{me.city && ` · ${me.city}`}</Text></div><Line gap={8} wrap><Button onClick={() => show((close) => <EditProfile me={me} onClose={close} />)}>{t('Editar perfil')}</Button><GoButton to={`/perfil/${me.handle}`}>{t('Ver perfil')}</GoButton></Line></div>
+      <div data-mar="capa" style={sea.style} className={`x-eu ${stylex.props(deckTheme, look.me, PAPERS[me.tone % 6]).className}`}><Avatar who={me} size={64} /><div {...stylex.props(look.grow)}><strong {...stylex.props(look.myName)}>{me.name}</strong><Text kind="muted">@{me.handle}{me.city && ` · ${me.city}`}</Text></div><Line gap={8} wrap><Button onClick={() => openEditProfile(me)}>{t('Editar perfil')}</Button><GoButton to={`/perfil/${me.handle}`}>{t('Ver perfil')}</GoButton></Line></div>
       <div {...stylex.props(look.legal)}><div {...stylex.props(look.grow)}><SearchField label={t('Procurar nas definições')} value={q} onChange={setQ} /></div></div>
       {words.length > 0 && !hits.length && <Text kind="muted">{t('Não encontrámos nada com essas palavras')}</Text>}
       {(words.length ? hits.length ? [[t('Encontrado'), hits] as const] : [] : GROUPS).map(([name, keys], i) => <section key={name} {...stylex.props(look.group, i === 0 && look.tall)}><Heading>{t(name)}</Heading><ul {...stylex.props(look.panel)}>{keys.map((k) => { const [, label, As] = LIST.find(([x]) => x === k)!; return <li key={k}><Go to={`/definicoes/${k}`} style={look.entry}><span {...stylex.props(look.tile)}><Icon as={As} size={20} /></span><span {...stylex.props(look.grow)}><Text as="strong" kind="strong">{label}</Text><Text as="span" kind="muted">{t(NOTES[k]!)}</Text></span><Icon as={ChevronRight} size={18} style={look.go} /></Go></li>; })}</ul></section>)}

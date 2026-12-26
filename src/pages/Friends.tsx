@@ -27,7 +27,7 @@ import { MapView } from '../ui/Map';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
-import { openQr } from './Profile';
+import { openQr } from '../features/qr';
 import '../features/plus.css';
 
 const s = stylex.create({ flat: { borderTopWidth: 0 }, near: { paddingBlock: 4 } });

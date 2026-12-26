@@ -1,0 +1,2 @@
+/* Os motivos de uma denúncia, um por linha. */
+.x-razoes li + li { border-top: 1px solid var(--edge); } .x-razoes button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; color: var(--ink); font-size: 16px; font-weight: 500; text-align: left; } .x-razoes svg { flex: none; color: var(--muted); transition: translate .15s; } .x-razoes button:hover svg { translate: 4px 0; }

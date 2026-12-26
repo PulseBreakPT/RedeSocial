@@ -6,7 +6,7 @@ import { t } from '../lib/i18n';
 import { firstName } from '../lib/util';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { INK } from './ink';
-import './plus.css';
+import './razoes.css';
 import { Area, Button, GoButton, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Stack, Text } from '../ui/kit';

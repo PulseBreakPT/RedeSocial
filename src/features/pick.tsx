@@ -10,7 +10,7 @@ import { show } from '../ui/modal';
 import { Check, UsersRound } from 'lucide-react';
 import { Faces } from '../ui/Faces';
 import { INK } from './ink';
-import './plus.css';
+import './escolher.css';
 
 interface Pick { title: string; yes: string; value?: string[]; max?: number; min?: number; hint?: string; from?: Person[]; onDone: (ids: string[], people: Person[]) => void; extra?: ReactNode }
 export const pickPeople = (p: Pick) => show((close) => <PeoplePicker {...p} onClose={close} />);
