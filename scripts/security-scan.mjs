@@ -41,6 +41,9 @@ export function secretKinds(bytes) {
   return [...kinds];
 }
 const git = (args, root, options = {}) => execFileSync('git', args, { cwd: root, maxBuffer: 128 * 1024 * 1024, ...options });
+// Falso positivo revisto em 26/12/2026, PR #96: exclusivamente DSN da base descartável do runner.
+ // Não permite qualquer URL atual, outro blob/caminho ou outro tipo de segredo; o histórico continua integralmente inspecionado.
+export const reviewedHistoricalFixture = (path, blob, kind) => path === '.github/workflows/site.yml' && blob === '4d29a8aa385be1f9fcd72e533757e14d80f5bd7e' && kind === 'credencial em URL';
 export function scan(root, { history = false, artifact = false } = {}) {
   const findings = [], seen = new Set(), found = (path, kind, blob) => {
     // Um nome de ficheiro também pode transportar um segredo: em caso de dúvida, só a impressão do nome sai no relatório.
@@ -49,7 +52,7 @@ export function scan(root, { history = false, artifact = false } = {}) {
     if (!seen.has(tag)) { seen.add(tag); findings.push({ path, kind, ...(blob ? { blob } : {}) }); }
   };
   let files = 0, bytes = 0, blobs = 0, commits = 0;
-  const examine = (p, data, blob) => { files++; bytes += data.length; if (forbiddenPath(p, artifact)) found(p, 'ficheiro privado/exposto', blob); for (const type of secretKinds(Buffer.from(p))) found(p, `nome contém ${type}`, blob); for (const type of secretKinds(data)) found(p, type, blob); };
+  const examine = (p, data, blob) => { files++; bytes += data.length; if (forbiddenPath(p, artifact)) found(p, 'ficheiro privado/exposto', blob); for (const type of secretKinds(Buffer.from(p))) found(p, `nome contém ${type}`, blob); for (const type of secretKinds(data)) if (!reviewedHistoricalFixture(p, blob, type)) found(p, type, blob); };
   if (artifact) {
     if (!existsSync(root)) throw new Error('Diretório do artefacto inexistente. Faz primeiro o build.');
     const walk = (dir) => { for (const name of readdirSync(dir)) { const path = resolve(dir, name), rel = relative(root, path), stats = lstatSync(path); if (stats.isSymbolicLink()) { found(rel, 'ligação simbólica no artefacto'); continue; } if (stats.isDirectory()) { if (forbiddenPath(rel, true)) found(rel, 'diretório privado no artefacto'); walk(path); } else if (stats.isFile()) examine(rel, readFileSync(path)); } };
