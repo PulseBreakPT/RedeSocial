@@ -33,7 +33,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **Que dados:** fotografia, apresentação, terra, trabalho, pronomes, ligações, nota do dia; amizades, pedidos, quem se segue, bloqueia, silencia ou põe nos próximos; listas; parabéns.
 - **Base legal:** contrato (b).
 - **Quem recebe:** as pessoas que cada um escolhe; alojamento.
-- **Até quando:** até a pessoa mudar ou apagar. A nota do dia sai ao fim de 24 horas, se não tiver outro prazo.
+- **Até quando:** até a pessoa mudar ou apagar. A nota do dia sai ao fim de 24 horas, se não tiver outro prazo. Um pedido de amizade sem resposta sai ao fim de 60 dias e um recusado ao fim de 30. O @ antigo fica reservado 30 dias.
 
 ### 3. Publicações, histórias, comunidades e encontros
 
@@ -84,9 +84,9 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 
 - **Para quê:** proteger quem tem entre 13 e 15 anos.
 - **De quem:** a pessoa menor e quem a supervisiona.
-- **Que dados:** a ligação entre as duas contas, o limite de tempo, o descanso e os pedidos de mais tempo.
+- **Que dados:** a ligação entre as duas contas, o limite de tempo, o descanso e os pedidos de mais tempo. Também o nome, o dia e o sítio de um encontro a que a pessoa menor diga que vai, se quem o marcou não for seu amigo.
 - **Base legal:** contrato (b) com autorização de quem é responsável. Em Portugal, a Lei n.º 58/2019 (art. 16.º) fixa os 13 anos para o consentimento dado diretamente; o Largo pede a autorização até aos 16 por prudência.
-- **Quem recebe:** quem supervisiona vê os tempos e os pedidos, nunca as mensagens; alojamento.
+- **Quem recebe:** quem supervisiona vê os tempos, os pedidos e esses encontros, nunca as mensagens; alojamento.
 - **Até quando:** até a supervisão acabar ou uma das contas ser apagada.
 
 ### 9. Apoio, equipa e registo de ações

@@ -1,8 +1,8 @@
-import { allows, ban, blocked, canSeeGroup, changed, friendIds, friends, groupLog, limit, memberOf, need, notify, own, person, rank, read, seesPost, write, idFor, onceKey, type Ctx } from './ctx';
+import { allows, as, ban, blocked, canSeeGroup, changed, friendIds, friends, groupLog, limit, memberOf, need, notify, own, person, rank, read, seesPost, write, idFor, onceKey, type Ctx } from './ctx';
 import { eraseChat } from './chats';
 import { eraseAlbum } from './juntos';
 import { erasePost, likesOf } from './people';
-import { topicsOf } from './posts';
+import { mustAgree, topicsOf } from './posts';
 import { bool, Fault, id, int, list, none, obj, one, opt, text } from './schema';
 import { DAY, fold, newId } from './text';
 import type * as T from './types';
@@ -17,7 +17,7 @@ function latest(x: Ctx, gid: string) { const p = x.db.posts.by('group', gid).fil
 export function groupView(x: Ctx, g: T.GroupRow): T.Group {
   const m = x.db.members.get(`${g.id}:${x.me}`), inside = m?.state === 'membro', mod = inside && rank(m) >= 1;
   return {
-    id: g.id, name: g.name, about: g.about, ...(inside && latest(x, g.id)), rules: g.rules, topic: g.topic, tone: g.tone, privacy: g.privacy, ...(g.circle && { circle: true }), members: g.crowd + x.db.members.count('group', `membro:${g.id}`), joined: inside, state: m?.state ?? 'fora', askJoin: g.askJoin, askPost: g.askPost, roles: g.roles, canSee: canSeeGroup(x, g), ...(g.frozen && { frozen: g.frozen.why }), ...(inside && { since: m.at, fresh: x.db.posts.by('group', g.id).filter((p) => p.status === 'publicado' && !p.chain && p.author !== x.me && p.at > (m.seen ?? m.at) && seesPost(x, p)).length }), ...(g.welcome && (inside || m?.state === 'convidado') && { welcome: g.welcome }), ...(g.floor !== undefined && { floor: g.floor }), ...(g.photo && { photo: g.photo }), ...(g.cover && { cover: g.cover }),
+    id: g.id, name: g.name, about: g.about, ...(inside && latest(x, g.id)), rules: g.rules, topic: g.topic, tone: g.tone, privacy: g.privacy, ...(g.circle && { circle: true }), members: g.crowd + x.db.members.count('group', `membro:${g.id}`), joined: inside, state: m?.state ?? 'fora', askJoin: g.askJoin, askPost: g.askPost, roles: g.roles, canSee: canSeeGroup(x, g), ...(g.frozen && { frozen: g.frozen.why }), ...(inside && mustAgree(x, g, m) && { agree: true }), ...(inside && { since: m.at, fresh: x.db.posts.by('group', g.id).filter((p) => p.status === 'publicado' && !p.chain && p.author !== x.me && p.at > (m.seen ?? m.at) && seesPost(x, p)).length }), ...(g.welcome && (inside || m?.state === 'convidado') && { welcome: g.welcome }), ...(g.floor !== undefined && { floor: g.floor }), ...(g.photo && { photo: g.photo }), ...(g.cover && { cover: g.cover }),
     ...(inside && { role: m.role, ...(m.badge && { badge: m.badge }) }), friends: friendIds(x, x.me).filter((f) => memberOf(x, g.id, f)).slice(0, 5).map((f) => person(x, f)), pending: mod ? x.db.members.count('group', `pedido:${g.id}`) + x.db.posts.by('group', g.id).filter((p) => p.status === 'pendente' && (!p.chain || x.db.posts.get(p.chain.id)?.status === 'publicado')).length : 0,
   };
 }
@@ -51,6 +51,8 @@ export const groups = {
     if (m?.state !== 'convidado' && (g.askJoin || g.privacy !== 'publico')) { x.db.members.put({ id: `${g.id}:${x.me}`, group: g.id, user: x.me, state: 'pedido', role: 'membro', at: x.now }); for (const s of staffIds(x, g.id)) notify(x, s, 'grupoPedido', { href: `/grupos/${g.id}/gestao`, key: g.id, name: g.name }); changed(x, [x.me, ...staffIds(x, g.id)], 'groups'); return { state: 'pedido' as const }; }
     enter(x, g, x.me); changed(x, [x.me], 'groups', 'posts', 'chats'); return { state: 'membro' as const };
   }),
+  /** Li as regras e alinho nelas. Só se pergunta uma vez, antes da primeira publicação. */
+  agreeRules: write('groups', obj({ id }), (x, i) => { const m = memberOf(x, i.id); if (!m) return ban('Só quem é da comunidade publica aqui.'); x.db.members.patch(m.id, { agreed: x.now }); changed(x, [x.me], 'groups'); }),
   leaveGroup: write('groups', obj({ id }), (x, i) => {
     const m = x.db.members.get(`${i.id}:${x.me}`); if (!m || m.state === 'banido') return; if (m.role === 'dono') { const next = x.db.members.by('group', `membro:${i.id}`).filter((k) => k.user !== x.me).sort((a, b) => rank(b) - rank(a) || a.at - b.at)[0]; if (next) { x.db.members.patch(next.id, { role: 'dono' }); notify(x, next.user, 'grupoAceite', { href: `/grupos/${i.id}`, name: 'agora és tu quem administra a comunidade' }); } else { groups.deleteGroup.run(x, i); return; } }
     x.db.members.del(m.id); changed(x, [x.me, ...staffIds(x, i.id)], 'groups', 'posts', 'chats');
@@ -59,7 +61,7 @@ export const groups = {
   getMembers: read('groups', obj({ id }), (x, i) => { const g = groupRow(x, i.id); if (!canSeeGroup(x, g)) ban('Só quem é da comunidade vê quem cá está.'); const mod = rank(memberOf(x, g.id)) >= 1; return ['membro', ...(mod ? ['pedido', 'convidado', 'banido'] : [])].flatMap((s) => x.db.members.by('group', `${s}:${g.id}`)).filter((m) => mod || !blocked(x, x.me, m.user)).sort((a, b) => rank(b) - rank(a) || Number(friends(x, x.me, b.user)) - Number(friends(x, x.me, a.user)) || a.at - b.at).slice(0, 1000).map((m): T.GroupMember => ({ person: person(x, m.user), role: m.role, state: m.state, at: m.at, ...(m.badge && { badge: m.badge }), ...(m.until && { until: m.until }) })); }),
   setMember: write('groups', obj({ id, who: id, do: one('aceitar', 'recusar', 'remover', 'banir', 'perdoar', 'membro', 'moderador', 'admin', 'dono', 'cargo'), badge: opt(text(30)), /** Banir só por estes dias. */ days: opt(int(1, 365)) }), (x, i) => {
     const { g, m: mine } = lead(x, i.id, 1), m = need(x.db.members.get(`${g.id}:${i.who}`), 'Esta pessoa não está na comunidade.'), role = ['membro', 'moderador', 'admin', 'dono'].includes(i.do); if (m.state === 'membro' && rank(m) >= rank(mine)) ban('Não podes mudar quem tem o mesmo cargo que tu ou acima.'); if (role && rank(mine) < (i.do === 'admin' || i.do === 'dono' ? 3 : 2)) ban('Para isto é preciso administrar a comunidade.');
-    if (i.do === 'aceitar') { enter(x, g, i.who); notify(x, i.who, 'grupoAceite', { href: `/grupos/${g.id}`, name: g.name }); } else if (i.do === 'banir') x.db.members.patch(m.id, { state: 'banido', role: 'membro', until: i.days ? x.now + i.days * DAY : undefined }); else if (i.do === 'cargo') x.db.members.patch(m.id, { badge: g.roles.some((r) => r.id === i.badge) ? i.badge : undefined }); else if (role) { x.db.members.patch(m.id, { role: i.do as T.GroupRole }); if (i.do === 'dono') x.db.members.patch(mine.id, { role: 'admin' }); } else x.db.members.del(m.id); groupLog(x, g.id, i.do, i.who);
+    if (i.do === 'aceitar') { enter(x, g, i.who); notify(x, i.who, 'grupoAceite', { href: `/grupos/${g.id}`, name: g.name }); } else if (i.do === 'banir' && rank(mine) < 2 && (i.days ?? Infinity) > 7) ban('Quem modera pode afastar alguém até 7 dias. Mais do que isso, ou para sempre, só quem administra.'); else if (i.do === 'banir') x.db.members.patch(m.id, { state: 'banido', role: 'membro', until: i.days ? x.now + i.days * DAY : undefined }); else if (i.do === 'cargo') x.db.members.patch(m.id, { badge: g.roles.some((r) => r.id === i.badge) ? i.badge : undefined }); else if (role) { x.db.members.patch(m.id, { role: i.do as T.GroupRole }); if (i.do === 'dono') x.db.members.patch(mine.id, { role: 'admin' }); } else x.db.members.del(m.id); groupLog(x, g.id, i.do, i.who);
     changed(x, [x.me, i.who, ...staffIds(x, g.id)], 'groups', 'posts', 'chats');
   }),
   /** O mesmo para várias pessoas. Quem já não estiver à espera fica como está. */
@@ -72,3 +74,14 @@ export const groups = {
 };
 /** Quem foi banido por uns dias pode voltar a aderir quando o prazo passa. */
 export function endBans(x: Ctx) { for (const m of x.db.members.all()) if (m.state === 'banido' && m.until && m.until <= x.now) { x.db.members.del(m.id); changed(x, [m.user, ...staffIds(x, m.group)], 'groups'); } }
+/** Pedidos para entrar e convites que ninguém viu num mês deixam de estar pendurados. */
+export function endWaits(x: Ctx) { for (const m of x.db.members.all()) if ((m.state === 'pedido' || m.state === 'convidado') && m.at < x.now - 30 * DAY) { x.db.members.del(m.id); changed(x, [m.user, ...staffIds(x, m.group)], 'groups'); } }
+/** Uma comunidade não pode ficar sem ninguém ao leme: três meses de ausência e passa para quem já ajudava a tratar dela. */
+export function handOver(x: Ctx) {
+  for (const g of x.db.groups.all()) {
+    if (g.circle) continue; const team = x.db.members.by('group', `membro:${g.id}`).filter((m) => rank(m) >= 1), boss = team.find((m) => m.role === 'dono'), who = boss && x.db.users.get(boss.user); if (!boss || !who || who.demo || who.seen > x.now - 90 * DAY) continue;
+    const next = team.filter((m) => m !== boss && (x.db.users.get(m.user)?.seen ?? 0) > x.now - 30 * DAY).sort((a, b) => rank(b) - rank(a) || a.at - b.at)[0]; if (!next) continue;
+    x.db.members.patch(next.id, { role: 'dono' }); x.db.members.patch(boss.id, { role: 'admin' }); const s = as(x, 'sistema'); groupLog(as(x, next.user), g.id, 'herdou', boss.user);
+    notify(s, next.user, 'grupoAceite', { href: `/grupos/${g.id}`, key: `leme:${g.id}`, name: g.name, text: 'Quem a administrava não aparece há três meses. Agora és tu quem administra.' }); notify(s, boss.user, 'grupoAceite', { href: `/grupos/${g.id}`, key: `leme:${g.id}`, name: g.name, text: 'Estiveste fora três meses, e outra pessoa da equipa passou a administrar. Continuas na equipa.' }); changed(x, [boss.user, next.user], 'groups');
+  }
+}

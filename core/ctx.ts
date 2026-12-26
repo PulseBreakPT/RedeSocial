@@ -1,7 +1,7 @@
 // O que uma operação recebe, e as regras de quem pode ver e fazer o quê. Nenhuma outra peça decide permissões.
 import { Fault, type Check } from './schema';
 import type { Db } from './store';
-import { DAY, fold, MIN, newId } from './text';
+import { DAY, fold, HANDLE, HOUR, MIN, newId } from './text';
 import type * as T from './types';
 import type { Lost, Weather } from './weather';
 
@@ -77,8 +77,11 @@ export const guardOf = (x: Ctx, child: string) => x.db.guards.by('child', child)
 
 export const active = (x: Ctx, u: T.UserRow | undefined): u is T.UserRow => !!u && u.status !== 'desativada' && !(u.status === 'suspensa' && (u.until ?? Infinity) > x.now);
 /** A pessoa existe, está ativa e não há bloqueio entre nós. */
+/** Quem mudou de @ há menos de um mês continua a ser encontrado pelo antigo, que entretanto ninguém pode usar. */
+export const OLD_HANDLE = 30 * DAY;
+export const wasCalled = (x: Ctx, handle: string) => (HANDLE.test(handle) ? x.db.users.all().find((u) => u.changes?.some((c) => c.what === 'handle' && c.was === handle && c.at > x.now - OLD_HANDLE)) : undefined);
 export const user = (x: Ctx, idOrHandle: string): T.UserRow => {
-  const u = x.db.users.get(idOrHandle) ?? x.db.users.by('handle', idOrHandle.toLowerCase())[0];
+  const u = x.db.users.get(idOrHandle) ?? x.db.users.by('handle', idOrHandle.toLowerCase())[0] ?? wasCalled(x, idOrHandle.toLowerCase());
   if (u && !active(x, u) && (u as T.UserRow).id !== x.me && !isStaff(x)) throw new Fault('Não encontrámos este perfil.', 'nada');
   if (!u || (has(x, 'bloqueia', u.id, x.me) && !isStaff(x))) throw new Fault('Não encontrámos este perfil.', 'nada');
   return u;
@@ -130,12 +133,12 @@ export const filtered = (x: Ctx, t: string) => { const w = x.db.users.get(x.me)?
 
 // ---------- avisos ----------
 export const NOTICE_GROUP: Record<T.NoticeKind, T.NoticeGroup> = {
-  gosto: 'interacoes', comentario: 'interacoes', resposta: 'interacoes', gostoComentario: 'interacoes', republicou: 'interacoes', citou: 'interacoes', escolhida: 'interacoes', sondagem: 'interacoes', guardado: 'sistema', historia: 'interacoes', mencao: 'mencoes', marcado: 'mencoes', coautor: 'mencoes',
+  gosto: 'interacoes', comentario: 'interacoes', resposta: 'interacoes', gostoComentario: 'interacoes', republicou: 'interacoes', citou: 'interacoes', escolhida: 'interacoes', rajada: 'interacoes', sondagem: 'interacoes', guardado: 'sistema', historia: 'interacoes', mencao: 'mencoes', marcado: 'mencoes', coautor: 'mencoes',
   amizade: 'amigos', apresentou: 'amigos', aceite: 'amigos', seguidor: 'amigos', publicou: 'amigos', memoria: 'amigos', grupoConvite: 'grupos', grupoPedido: 'grupos', grupoAceite: 'grupos', grupoPublicou: 'grupos', grupoPendente: 'grupos', nivel: 'grupos', aniversario: 'amigos', parabens: 'amigos', aceno: 'amigos', dueto: 'interacoes', somUsado: 'interacoes', chamadaMarcada: 'mensagens', confianca: 'sistema', memorial: 'sistema', capsula: 'amigos', capsulaCom: 'amigos', album: 'amigos', albumFotos: 'amigos',
   evento: 'eventos', lembrete: 'eventos', vespera: 'eventos', eventoMudou: 'eventos', vaga: 'eventos', alinhou: 'eventos', podeNosDias: 'eventos', terra: 'amigos', juntou: 'interacoes', contagem: 'eventos', direto: 'diretos', chamada: 'mensagens', moderacao: 'sistema', recurso: 'sistema', nota: 'sistema', tutela: 'sistema', resumo: 'sistema', termos: 'sistema',
 };
 export const NOTICE_TEXT: Record<T.NoticeKind, string> = {
-  gosto: 'reagiu à tua publicação', comentario: 'comentou a tua publicação', resposta: 'respondeu ao teu comentário', gostoComentario: 'reagiu ao teu comentário', mencao: 'mencionou-te', marcado: 'marcou-te numa publicação', republicou: 'republicou o que escreveste', citou: 'citou a tua publicação', escolhida: 'escolheu a tua resposta', sondagem: 'A sondagem terminou:', guardado: 'Pediste para te lembrar disto',
+  gosto: 'reagiu à tua publicação', comentario: 'comentou a tua publicação', resposta: 'respondeu ao teu comentário', gostoComentario: 'reagiu ao teu comentário', mencao: 'mencionou-te', marcado: 'marcou-te numa publicação', republicou: 'republicou o que escreveste', citou: 'citou a tua publicação', escolhida: 'escolheu a tua resposta', rajada: 'reagiu a várias publicações tuas', sondagem: 'A sondagem terminou:', guardado: 'Pediste para te lembrar disto',
   coautor: 'convidou-te para coautoria', amizade: 'enviou-te um pedido de amizade', apresentou: 'quer apresentar-te a', aceite: 'aceitou o teu pedido de amizade', seguidor: 'começou a seguir-te', publicou: 'publicou', memoria: 'Há uma recordação tua neste dia', grupoConvite: 'convidou-te para uma comunidade', grupoPedido: 'quer entrar na comunidade', grupoAceite: 'Já fazes parte da comunidade',
   grupoPublicou: 'publicou na comunidade', grupoPendente: 'tem uma publicação à espera de aprovação', nivel: 'Já tens mais confiança por cá', evento: 'convidou-te para um encontro', juntou: 'juntou uma história a', contagem: 'Chegou a hora:', lembrete: 'Está quase a começar', vespera: 'É amanhã:', eventoMudou: 'tem novidades sobre', vaga: 'Abriu um lugar para ti em', alinhou: 'vai ao teu encontro', podeNosDias: 'disse em que dias pode ir a', terra: 'vai estar em', historia: 'reagiu à tua história', direto: 'está em direto', chamada: 'tentou ligar-te',
   moderacao: 'Há uma decisão da moderação', recurso: 'Já respondemos ao teu recurso', nota: 'A comunidade juntou contexto à tua publicação', tutela: 'Há novidades na supervisão da conta', resumo: 'O teu resumo do dia', aniversario: 'faz anos hoje', parabens: 'deu-te os parabéns', aceno: 'acenou-te',
@@ -148,7 +151,7 @@ export const NOTICE_MANY: Partial<Record<T.NoticeKind, string>> = {
 export const quiet = (x: Ctx, s: T.Settings) => { if ((s.sossego ?? 0) > x.now) return true; if (!s.silencio) return false; const h = new Date(x.now).getHours(), { de, ate } = s.silencio; return de <= ate ? h >= de && h < ate : h >= de || h < ate; };
 
 const TOGGLES = new Set<T.NoticeKind>(['gosto', 'gostoComentario', 'seguidor', 'republicou', 'amizade', 'historia', 'alinhou']);
-const SOFT = new Set<T.NoticeKind>(['gosto', 'gostoComentario', 'seguidor', 'republicou', 'publicou', 'grupoPublicou', 'somUsado', 'albumFotos']);
+const SOFT = new Set<T.NoticeKind>(['gosto', 'rajada', 'gostoComentario', 'seguidor', 'republicou', 'publicou', 'grupoPublicou', 'somUsado', 'albumFotos']);
 export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string; key?: string; text?: string; name?: string; from?: string }) {
   const from = o.from ?? x.me, u = x.db.users.get(to);
   if (!active(x, u) || u.memorial || (from === to && !['memoria', 'resumo', 'nivel', 'lembrete', 'vespera', 'chamadaMarcada', 'contagem', 'sondagem', 'guardado'].includes(kind)) || !u.settings.avisos[NOTICE_GROUP[kind]]) return;
@@ -157,6 +160,8 @@ export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string
   const key = `${kind}:${o.key ?? newId('')}`, past = x.db.notices.by('key', `${to}:${key}`), old = past.find((n) => !n.read);
   // Pôr, tirar e voltar a pôr não avisa outra vez: a pessoa já soube disto hoje.
   if (from !== to && TOGGLES.has(kind) && past.some((n) => n.at > x.now - DAY && n.who.includes(from))) return;
+  // Quem percorre o meu perfil a reagir a tudo dá um aviso, não uma dúzia.
+  if (kind === 'gosto' && from !== to) { const more = x.db.notices.by('user', to).filter((n) => !n.read && n.at > x.now - HOUR && n.who[0] === from && ((n.kind === 'gosto' && n.who.length === 1 && n.key !== key) || n.kind === 'rajada')); if (more.length >= 2 || more.some((n) => n.kind === 'rajada')) { more.filter((n) => n.kind === 'gosto').forEach((n) => x.db.notices.del(n.id)); if (old?.who.length === 1 && old.who[0] === from) x.db.notices.del(old.id); return notify(x, to, 'rajada', { href: `/perfil/${u.handle}`, key: from, from }); } }
   const row: T.NoticeRow = { id: old?.id ?? newId('n'), user: to, kind, who: from && from !== to && from !== 'sistema' ? [from, ...(old?.who ?? []).filter((w) => w !== from)] : [], key, at: x.now, read: false, href: o.href, ...(o.text && { text: o.text }), ...(o.name && { name: o.name }) };
   x.db.notices.put(row);
   const by = row.who.length ? x.db.users.get(from) : undefined, name = by?.name ?? '', text = `${name} ${NOTICE_TEXT[kind]}${o.name ? ` (${o.name})` : ''}`.trim();
@@ -171,8 +176,11 @@ export const changed = (x: Ctx, to: string[], ...topics: T.Topic[]) => x.env.emi
 
 // ---------- limites de abuso ----------
 const hits = new WeakMap<Db, Map<string, number[]>>();
+const REACH = new Set(['pedido', 'segue', 'desconhecidos', 'convite', 'reencaminhar', 'evento']);
 export function limit(x: Ctx, what: string, max: number, per = MIN) {
   if (!x.env.limits) return;
+  // No primeiro dia de uma conta, chegar a muita gente de seguida leva mais tempo. A conversa com amigos não muda.
+  if (REACH.has(what) && (x.db.users.get(x.me)?.at ?? 0) > x.now - DAY) max = Math.ceil(max / 3);
   let m = hits.get(x.db); if (!m) hits.set(x.db, m = new Map());
   const key = `${what}:${x.me}`, list = (m.get(key) ?? []).filter((t) => t > x.now - per);
   if (list.length >= max) throw new Fault('Calma, vais depressa demais. Espera um bocadinho e tenta outra vez.', 'limite');

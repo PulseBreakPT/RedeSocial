@@ -83,7 +83,7 @@ export function createDb(wrote: Wrote = () => {}) {
     callLinks: t<T.CallLinkRow, 'user'>('callLinks', { user: (r) => r.user }),
     memorials: t<T.MemorialRow, 'who' | 'by' | 'state'>('memorials', { who: (r) => r.who, by: (r) => r.by, state: (r) => r.state }),
     wishes: t<T.WishRow, 'to' | 'from'>('wishes', { to: (r) => r.to, from: (r) => r.from }),
-    notices: t<T.NoticeRow, 'user' | 'key' | 'later'>('notices', { user: (r) => r.user, key: (r) => `${r.user}:${r.key}`, later: (r) => (r.until ? 'sim' : undefined) }),
+    notices: t<T.NoticeRow, 'user' | 'key' | 'later' | 'post'>('notices', { post: (r) => /^\/p\/([^?]+)/.exec(r.href)?.[1], user: (r) => r.user, key: (r) => `${r.user}:${r.key}`, later: (r) => (r.until ? 'sim' : undefined) }),
     reports: t<T.ReportRow, 'state' | 'target' | 'by' | 'owner'>('reports', { state: (r) => r.state, target: (r) => r.target, by: (r) => r.by, owner: (r) => r.owner }),
     appeals: t<T.AppealRow, 'user' | 'report' | 'state'>('appeals', { user: (r) => r.user, report: (r) => r.report, state: (r) => r.state }),
     notes: t<T.NoteRow, 'post'>('notes', { post: (r) => r.post }),

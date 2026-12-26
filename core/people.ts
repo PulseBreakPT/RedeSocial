@@ -1,5 +1,5 @@
 import { forgetOpsUser, ownOpsView } from './opsAdmin';
-import { active, age, allows, as, audit, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, seesStory, shows, unlink, user, write, type Ctx } from './ctx';
+import { NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
 import { quitAlbum, quitCapsule } from './juntos';
 import { showsBirthday } from './birthdays';
 import { forgetGuest, tripOf } from './events';
@@ -20,6 +20,7 @@ export const handleFree = (x: Ctx, handle: string, except?: string) => {
   if (!HANDLE.test(handle)) throw new Fault('O nome de utilizador tem de 3 a 20 letras sem acentos, números, ponto ou _.');
   const u = x.db.users.by('handle', handle)[0];
   if ((u && u.id !== except) || TAKEN.has(handle)) throw new Fault(`@${handle} já está em uso. Escolhe outro.`, 'conflito');
+  const past = wasCalled(x, handle); if (past && past.id !== except) throw new Fault(`@${handle} esteve em uso até há pouco. Escolhe outro.`, 'conflito');
   // Trocar um «o» por um zero ou juntar um ponto não chega para passar por uma conta verificada ou da equipa.
   const like = twinKey(handle), twin = x.db.users.all().find((o) => o.id !== except && (o.verified || o.role !== 'pessoa') && !o.demo && twinKey(o.handle) === like); if (twin) throw new Fault(`@${handle} confunde-se com @${twin.handle}. Escolhe outro.`, 'conflito');
 };
@@ -78,6 +79,10 @@ export const mutuals = (x: Ctx, who: string) => { const mine = new Set(friendIds
 /** Ver o meu perfil pelos olhos de outra pessoa: um amigo em concreto, ou quem ainda não me conhece. */
 export const eyes = (x: Ctx, by: string) => { if (by !== 'publico' && !friends(x, x.me, by)) ban('Só podes ver o teu perfil como um amigo o vê.'); return as(x, by); };
 
+/** Alguém que não é meu amigo e usa o nome de um amigo meu: diz-se, para não haver enganos. */
+export const twinOf = (x: Ctx, u: T.UserRow) => { if (u.id === x.me || friends(x, x.me, u.id)) return; const k = fold(u.name).trim(); return friendIds(x, x.me).map((f) => x.db.users.get(f)).find((f) => !!f && fold(f.name).trim() === k)?.handle; };
+/** Mudou de nome nas últimas duas semanas. Diz-se que mudou, nunca o nome que tinha: esse é de quem o deixou. */
+const renamed = (x: Ctx, u: T.UserRow) => { const c = u.id === x.me ? undefined : u.changes?.findLast((k) => k.what === 'name'); return c && c.at > x.now - 14 * DAY ? c.at : undefined; };
 const profile = (x: Ctx, u: T.UserRow): T.Profile => {
   const mine = u.id === x.me, hidden = u.settings.privado && !mine && !friends(x, u.id, x.me), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && !p.chain && seesPost(x, p)), gone = u.memorial, follows = allows(x, u.id, u.settings.seguidores ?? 'todos');
   return {
@@ -85,7 +90,7 @@ const profile = (x: Ctx, u: T.UserRow): T.Profile => {
     counts: { posts: posts.length, friends: x.db.edges.count('from', `amigo:${u.id}`), followers: follows ? x.db.edges.count('to', `segue:${u.id}`) : null, following: follows ? x.db.edges.count('from', `segue:${u.id}`) : null },
     keeper: !!gone && gone.keeper === x.me, ...(gone?.tribute && { tribute: { ...gone.tribute, ...(gone.keeper && x.db.users.has(gone.keeper) && { by: person(x, gone.keeper) }) } }), canMessage: !mine && !gone && u.settings.mensagens !== 'ninguem' && !blocked(x, u.id, x.me) && !(minor(x, u) && !friends(x, u.id, x.me)), hidden, blocked: has(x, 'bloqueia', x.me, u.id), muted: has(x, 'silencia', x.me, u.id), restricted: has(x, 'restringe', x.me, u.id), favorite: has(x, 'favorito', x.me, u.id), bell: has(x, 'aviso', x.me, u.id),
     highlights: hidden ? [] : x.db.highlights.by('user', u.id).sort((a, b) => b.at - a.at).flatMap((h) => { const eligible = h.stories.map(id => x.db.stories.get(id)).filter(s => !!s && !s.removed && (s.author === x.me || !s.once) && seesStory(x, s)); const first = eligible.find(s => s?.id === h.cover) ?? eligible[0]; return first ? [{ id: h.id, name: h.name, cover: storyView(x, first) }] : []; }),
-    badges: badges(x, u), ...(showsBirthday(x, u) && { birthday: u.birth.slice(5, 10) }), ...(tripOf(x, u) && { trip: tripOf(x, u)! }),
+    badges: badges(x, u), ...(showsBirthday(x, u) && { birthday: u.birth.slice(5, 10) }), ...(tripOf(x, u) && { trip: tripOf(x, u)! }), ...(renamed(x, u) && { renamed: renamed(x, u)! }), ...(twinOf(x, u) && { twin: twinOf(x, u)! }),
   };
 };
 
@@ -100,7 +105,7 @@ export const PARTS = ['perfil', 'publicacoes', 'conversas', 'pessoas', 'atividad
 const HOLDS: Record<(typeof PARTS)[number], string[]> = { perfil: ['conta', 'definicoes', 'interesses', 'etiquetas', 'ficheiros', 'pedidosDeConta'], publicacoes: ['publicacoes', 'historias', 'comentarios', 'albuns', 'capsulas'], conversas: ['mensagens', 'ligacoesDeChamada'], pessoas: ['amigos', 'segue', 'seguidores', 'listas', 'grupos', 'eventos', 'parabensRecebidos', 'parabensDados'], atividade: ['reacoes', 'guardados', 'colecoes', 'vistos', 'tempo', 'pedidosDeApoio'] };
 /** Silenciar e restringir por uns dias: passado o prazo, volta tudo ao normal sozinho. */
 const swept = new WeakMap<object, number>();
-export function endPauses(x: Ctx) { if ((swept.get(x.db) ?? 0) > x.now - 10 * 6e4) return; swept.set(x.db, x.now); for (const e of x.db.edges.all()) if (e.until && e.until <= x.now) { x.db.edges.del(e.id); changed(x, [e.from], 'people', 'posts', 'reels'); } }
+export function endPauses(x: Ctx) { if ((swept.get(x.db) ?? 0) > x.now - 10 * 6e4) return; swept.set(x.db, x.now); for (const e of x.db.edges.all()) if ((e.until && e.until <= x.now) || (/* Um pedido sem resposta há dois meses já não é um pedido. */ e.kind === 'pedido' && e.at < x.now - 60 * DAY)) { x.db.edges.del(e.id); changed(x, e.kind === 'pedido' ? [e.from, e.to] : [e.from], 'people', 'posts', 'reels'); } }
 export const people = {
   getMe: read('me', none, (x) => meView(x)),
   getProfile: read('people', obj({ who: text(60, 1), by: opt(id) }), (x, i) => {
@@ -148,10 +153,11 @@ export const people = {
   setFriend: write('people', obj({ who: id, on: bool, note: opt(text(120)) }), (x, i) => {
     const u = user(x, i.who);
     if (u.id === x.me) ban('Já és a tua melhor companhia.');
-    if (!i.on) { part(x, x.me, u.id); changed(x, [x.me, u.id], 'people', 'posts'); return; }
+    if (!i.on) { /* Um «não» fica guardado um mês, sem dizer nada a ninguém: quem pediu não pode insistir já. */ if (has(x, 'pedido', u.id, x.me)) { link(x, 'recusou', x.me, u.id); x.db.edges.patch(edgeId('recusou', x.me, u.id), { until: x.now + 30 * DAY }); } part(x, x.me, u.id); changed(x, [x.me, u.id], 'people', 'posts'); return; }
     if (friends(x, x.me, u.id)) return; if (u.memorial) ban('Esta conta está em memória.'); if (has(x, 'bloqueia', x.me, u.id)) ban('Desbloqueia primeiro esta pessoa.');
     if (has(x, 'pedido', u.id, x.me)) { befriend(x, x.me, u.id); notify(x, u.id, 'aceite', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: x.me }); changed(x, [x.me, u.id], 'people', 'posts', 'reels'); return; }
     if (has(x, 'pedido', x.me, u.id)) { if (i.note) x.db.edges.patch(edgeId('pedido', x.me, u.id), { note: i.note }); return; }
+    if (has(x, 'recusou', u.id, x.me)) ban('Já fizeste este pedido há pouco tempo. Dá tempo ao tempo e tenta mais tarde.'); unlink(x, 'recusou', x.me, u.id);
     limit(x, 'pedido', 30, 60 * 6e4);
     if (u.settings.pedidos === 'ninguem' || (u.settings.pedidos === 'amigos' && !mutuals(x, u.id).length)) ban('Desculpa, não podes pedir amizade a esta pessoa.');
     link(x, 'pedido', x.me, u.id); if (i.note) x.db.edges.patch(edgeId('pedido', x.me, u.id), { note: i.note });
@@ -191,7 +197,7 @@ export const people = {
 
   updateProfile: write('me', obj({ name: opt(text(60, 2)), handle: opt(text(20)), bio: opt(text(200)), work: opt(text(60)), city: opt(text(60)), pronouns: opt(text(30)), links: opt(list(obj({ label: text(40), url }), 5)), hooks: opt(list(obj({ q: text(60, 1), a: text(140, 1) }), 3)), photo: opt(text(200)), cover: opt(text(200)), tone: opt(int(0, 5)), floor: opt(int(0, 5)) }), (x, i) => {
     const u = need(x.db.users.get(x.me)), next: Partial<T.UserRow> = { ...i };
-    if (i.handle !== undefined) { next.handle = i.handle.toLowerCase(); handleFree(x, next.handle, x.me); }
+    if (i.handle !== undefined) { next.handle = i.handle.toLowerCase(); handleFree(x, next.handle, x.me); if (next.handle !== u.handle && (u.changes ?? []).filter((c) => c.what === 'handle' && c.at > x.now - 14 * DAY).length >= 2) throw new Fault('Já mudaste de @ duas vezes nas últimas duas semanas. Fica com este mais uns dias, para quem te procura não se perder.', 'limite'); }
     own(x, [i.photo, i.cover].filter((m): m is string => !!m && m !== u.photo && m !== u.cover));
     for (const k of ['photo', 'cover', 'work', 'city', 'pronouns'] as const) if (next[k] === '') next[k] = undefined;
     const was = (['name', 'handle', 'bio', 'work', 'city', 'pronouns', 'photo', 'cover'] as const).filter((k) => k in next && (next[k] ?? '') !== (u[k] ?? '')).map((what) => ({ at: x.now, what, was: what === 'photo' || what === 'cover' ? '' : u[what] ?? '' }));
@@ -288,7 +294,7 @@ export function eraseUser(x: Ctx, who: string) {
   const d = x.db, drop = <R extends { id: string }>(t: { del(id: string): void }, rows: R[]) => rows.forEach((r) => t.del(r.id));
   for (const p of d.posts.by('author', who)) if (p.author === who) erasePost(x, p.id); else d.posts.patch(p.id, { co: p.co.filter((c) => c !== who) });
   for (const c of d.comments.by('author', who)) d.comments.del(c.id);
-  for (const k of ['amigo', 'pedido', 'segue', 'bloqueia', 'silencia', 'restringe', 'proximo', 'favorito', 'aviso'] as const) { drop(d.edges, d.edges.by('from', `${k}:${who}`)); drop(d.edges, d.edges.by('to', `${k}:${who}`)); }
+  for (const k of ['amigo', 'pedido', 'segue', 'bloqueia', 'silencia', 'restringe', 'proximo', 'favorito', 'aviso', 'recusou', 'aceno', 'oculta'] as const) { drop(d.edges, d.edges.by('from', `${k}:${who}`)); drop(d.edges, d.edges.by('to', `${k}:${who}`)); }
   for (const a of d.albums.by('user', who)) quitAlbum(x, a, who); for (const a of d.albums.all()) if (a.photos.some((p) => p.by === who)) d.albums.patch(a.id, { photos: a.photos.filter((p) => p.by !== who) }); for (const c of d.capsules.by('user', who)) quitCapsule(x, c, who); drop(d.challenges, d.challenges.all().filter((c) => c.by === who));
   drop(d.lists, d.lists.by('user', who)); drop(d.reactions, d.reactions.by('user', who)); drop(d.saves, d.saves.by('user', who)); drop(d.boxes, d.boxes.by('user', who).filter((b) => b.user === who)); drop(d.views, d.views.by('user', who)); drop(d.hides, d.hides.by('user', who));
   drop(d.stories, d.stories.by('author', who)); drop(d.storyViews, d.storyViews.by('user', who)); drop(d.highlights, d.highlights.by('user', who)); drop(d.notices, d.notices.by('user', who)); drop(d.usage, d.usage.by('user', who)); drop(d.staffNotes, d.staffNotes.by('about', who)); drop(d.staffInvites,d.staffInvites.by('who',who)); for(const i of d.staffInvites.by('by',who))if(i.state==='pending')d.staffInvites.patch(i.id,{state:'cancelled',answered:x.now}); drop(d.accountReviews,d.accountReviews.by('user',who)); for(const r of d.accountReviews.all())if(r.on===who)d.accountReviews.patch(r.id,{on:undefined,state:r.state==='analise'?'novo':r.state,version:r.version+1}); drop(d.guards, [...d.guards.by('child', who), ...d.guards.by('parent', who)]);
@@ -305,11 +311,13 @@ export function eraseUser(x: Ctx, who: string) {
   const seen = friendIds(x, who); d.users.del(who);
   changed(x, seen, 'people', 'posts', 'chats');
 }
+/** Os avisos de uma publicação ou de um comentário que já não existe saem da lista. O que a moderação decidiu fica. */
+export function dropNotices(x: Ctx, href: string) { const [path = '', q] = href.split('?'); for (const n of x.db.notices.by('post', path.slice(3))) if ((!q || n.href === href) && NOTICE_GROUP[n.kind] !== 'sistema') { x.db.notices.del(n.id); changed(x, [n.user], 'notices'); } }
 export function erasePost(x: Ctx, postId: string) {
   const d = x.db, p = d.posts.get(postId); if (!p) return;
   for (const c of d.comments.by('post', postId)) { d.reactions.by('target', c.id).forEach((r) => d.reactions.del(r.id)); d.comments.del(c.id); }
   d.reactions.by('target', postId).forEach((r) => d.reactions.del(r.id)); d.votes.by('target', postId).forEach((r) => d.votes.del(r.id)); d.saves.by('post', postId).forEach((r) => d.saves.del(r.id)); d.views.by('post', postId).forEach((r) => d.views.del(r.id)); d.notes.by('post', postId).forEach((r) => d.notes.del(r.id));
   d.posts.by('repost', postId).forEach((r) => d.posts.del(r.id));
   const files = p.media.map((m) => m.id); files.forEach((m) => d.media.del(m)); x.env.dropMedia(files);
-  d.posts.del(postId); if (!p.chain) d.posts.by('chain', postId).forEach((k) => erasePost(x, k.id));
+  dropNotices(x, `/p/${postId}`); d.posts.del(postId); if (!p.chain) d.posts.by('chain', postId).forEach((k) => erasePost(x, k.id));
 }

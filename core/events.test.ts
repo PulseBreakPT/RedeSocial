@@ -59,7 +59,7 @@ describe('encontros', () => {
   });
   it('mudar um evento guarda a lista e a conversa, e avisa com as palavras certas', async () => {
     const w = world(), { id } = await w.as('ana', 'saveEvent', { ...base, bring: ['Pão'] }); await w.as('rui', 'rsvp', { id, state: 'vou' }); const c = await w.as('rui', 'eventChat', { id }); await w.as('ana', 'saveEvent', { ...base, id, about: 'Traz amigos.' }); expect(w.told('rui')).toEqual([]);
-    await w.as('ana', 'saveEvent', { ...base, id, at: base.at + H }); expect(w.db.notices.by('user', 'rui').map((n) => [n.kind, n.text])).toEqual([['eventoMudou', 'Mudou de data.']]); expect(w.db.events.get(id)).toMatchObject({ chat: c.id, bring: [{ what: 'Pão' }] });
+    await w.as('ana', 'saveEvent', { ...base, id, at: base.at + H }); expect(w.db.notices.by('user', 'rui').map((n) => [n.kind, n.text])).toEqual([['eventoMudou', 'Mudou de data. Confirma se ainda vais.']]); expect(w.db.events.get(id)).toMatchObject({ chat: c.id, bring: [{ what: 'Pão' }] });
   });
   it('o tempo é o da terra escrita no sítio, e só perto da data', async () => {
     const w = world(); await w.as('ana', 'updateProfile', { city: 'Faro' }); const { id } = await w.as('ana', 'saveEvent', base), far = await w.as('ana', 'saveEvent', { ...base, at: T0 + 20 * D }); expect(await w.as('rui', 'getEventSky', { id })).toMatchObject({ temp: 18, city: 'Faro' }); expect(w.asked).toEqual([['Faro', base.place]]); expect(await w.as('rui', 'getEventSky', { id: far.id })).toBeNull();
