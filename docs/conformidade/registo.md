@@ -62,6 +62,9 @@
 
 - 26/12 23:03 Lisboa — LARGO-30/26: auditoria encontrou inferência de cidades/trabalho ocultos em recomendações, pesquisa e descoberta. Correção por autorização central e testes sintéticos nesta revisão, ainda sem conclusão de CI. [Auditoria](../rgpd/auditoria-descoberta-2026-12-26.md). Próxima revisão: CI e próxima ronda Moderação/Auditoria.
 
+- 26/12 23:06 Lisboa — LARGO-30/26: [PR #98](https://github.com/PulseBreakPT/RedeSocial/pull/98) integrado, [CI 52022137055](https://github.com/PulseBreakPT/RedeSocial/actions/runs/52022137055), 610 testes gerais, 18 PostgreSQL e 8 verificações. Visibilidade de metadados em descoberta corrigida; localização total ainda PENDENTE.
+- 26/12 23:06 Lisboa — LARGO-24: via sem conta por código de acompanhamento implementada nesta revisão, sem resultado de CI ainda. [Auditoria](../rgpd/auditoria-recurso-sem-conta-2026-12-26.md). Revisão seguinte após CI e próxima ronda Moderação.
+
 ## Prazos que exigem tratamento contextual
 
 - RGPD art. 33: contar a partir do conhecimento de violação de dados pelo responsável; notificar autoridade sem demora injustificada e, quando possível, em 72 h, salvo risco improvável. Documentar também não notificação; art. 34, informar titulares sem demora indevida se risco elevado, nas condições do artigo. RGPD art. 12(3): pedido de direitos, regra de um mês a partir da receção, extensão de dois meses se necessário por complexidade/número, informação e motivos durante o primeiro mês.
