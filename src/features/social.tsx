@@ -26,7 +26,7 @@ export function howLong(since: number, now = Date.now()) {
 /** No perfil de um amigo: o que já vos une, e o caminho para a página dos dois. */
 export function Bond({ who }: { who: Person & { mutual?: number } }) {
   const me = useMe(), { data } = useGet('getPeople'), since = data?.find((p) => p.id === who.id)?.since;
-  return <Go to={`/nos/${who.id}`} className="x-laco" ground={INK}><span className="x-dois"><Avatar who={me} size={40} /><Avatar who={who} size={40} /></span><span><b>{t('Tu e {name}', { name: firstName(who.name) })}</b><small>{[since && t('Amigos desde {when}', { when: new Date(since).toLocaleDateString(locale, { month: 'long', year: 'numeric' }) }), !!who.mutual && plural(who.mutual, 'amigo em comum', 'amigos em comum')].filter(Boolean).join(' · ') || t('O que foram deixando um ao outro')}</small></span><Icon as={ChevronRight} size={18} /></Go>;
+  return <Go to={`/nos/${who.id}`} className="x-laco" ground={INK}><span className="x-dois"><Avatar who={me} size={40} /><Avatar who={who} size={40} /></span><span><b>{t('Tu e {name}', { name: firstName(who.name) })}</b><small>{[since && t('Amigos desde {when}', { when: new Date(since).toLocaleDateString(locale, { month: 'long', year: 'numeric' }) }), !!who.mutual && plural(who.mutual, 'amigo em comum', 'amigos em comum')].filter(Boolean).join(', ') || t('O que foram deixando um ao outro')}</small></span><Icon as={ChevronRight} size={18} /></Go>;
 }
 /** Quanto falta, sempre certo enquanto se olha. */
 export function Until({ at }: { at: number }) {

@@ -10,10 +10,45 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preload" href="/fonts/Manrope.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/DMSans.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* O que se vê antes de a aplicação chegar: a moldura, a marca e as barras, nos sítios onde vão ficar. Quem a mostra é o arranque.js. */
+      @font-face { font-family: Manrope; src: url(/fonts/Manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
+      html[data-abre]:not([class]) { background: #1b1819 }
+      html[data-abre]:not([class]) body { margin: 0 }
+      [data-abertura] { display: none; min-height: 100dvh; overflow: hidden; background: #1b1819; color: #fff; font: 700 25px/1 Manrope, system-ui, sans-serif; letter-spacing: -.05em; -webkit-text-size-adjust: 100% }
+      [data-abre] [data-abertura] { display: block; position: relative }
+      [data-abertura] * { box-sizing: border-box }
+      [data-abertura] > * { position: absolute; display: none }
+      [data-abertura] .a-meio { inset: 0; place-content: center; font-size: 39px }
+      [data-abre=marca] .a-meio { display: grid }
+      [data-abre^=dentro] :is(.a-marca, .a-folha, .a-barra) { display: flex }
+      [data-abertura] .a-marca { left: 20px; top: 14px; align-items: center; gap: 12px; height: 36px }
+      [data-abertura] .a-folha { inset: 210px 0 0 252px; flex-direction: column; gap: 32px; padding: 32px clamp(24px, 4vw, 56px); border-radius: 24px 24px 0 0; background: #fff }
+      [data-abre~=inicio] .a-folha { top: 338px }
+      [data-abertura] .a-barra { left: 12px; top: 70px; width: 228px; height: 44px; border-radius: 12px; background: #3a66f0 }
+      [data-abertura] .a-linha { height: 52px; max-width: 560px; background: linear-gradient(#ececf0 0 0) 60px 8px / 38% 12px no-repeat, linear-gradient(#ececf0 0 0) 60px 32px / 100% 12px no-repeat, radial-gradient(circle 22px at 22px 26px, #ececf0 98%, #0000) }
+      [data-abre~=estreita] .a-folha { left: 72px }
+      [data-abre~=estreita] .a-marca span { display: none }
+      [data-abre~=estreita] .a-barra { width: 48px }
+      @media (max-width: 1000px) {
+        [data-abertura] .a-marca, [data-abre~=estreita] .a-marca { left: clamp(16px, 4.6vw - 4px, 40px) }
+        [data-abertura] .a-marca span, [data-abre~=estreita] .a-marca span { display: none }
+        [data-abertura] .a-folha, [data-abre~=estreita] .a-folha { left: 0 }
+        [data-abre~=inicio] .a-folha { top: 323px }
+        [data-abertura] .a-barra, [data-abre~=estreita] .a-barra { left: 50%; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100% - 24px); max-width: 460px; height: 60px; translate: -50%; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px #1f1b1c1f, 0 12px 28px -12px #13111273 }
+        [data-abertura] .a-barra::before { content: ""; position: absolute; inset: 4px calc(50% - 26px); border-radius: 16px; background: #3a66f0 }
+      }
+      @media (max-width: 640px) {
+        [data-abertura] .a-marca, [data-abre~=estreita] .a-marca { left: 12px; top: calc(11px + env(safe-area-inset-top)) }
+        [data-abertura] .a-marca span, [data-abre~=estreita] .a-marca span { display: inline }
+        [data-abertura] .a-folha { top: 150px; border-radius: 16px 16px 0 0; padding: 24px 16px }
+        [data-abre~=inicio] .a-folha { top: 265px }
+      }
+    </style>
     <script src="/arranque.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div data-abertura role="status" aria-label="A abrir o Largo"><div class="a-meio">Largo</div><div class="a-folha"><div class="a-linha"></div><div class="a-linha"></div><div class="a-linha"></div><div class="a-linha"></div></div><div class="a-marca"><svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#fff"/><path d="M15 11h11.500v26c4.200 2 7.800.9 11.700-1.100 4.100-2.100 7.900-2.600 11.800-.6v12.300c-3.900-2-7.700-1.500-11.800.6-5 2.600-8.700 3.800-13.700 3.800H15z" fill="#1f1b1c"/><circle cx="42.500" cy="19" r="7.500" fill="#2a5bea"/></svg><span>Largo</span></div><div class="a-barra"></div></div></div>
     <noscript>Para entrares no Largo, liga o JavaScript no navegador.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

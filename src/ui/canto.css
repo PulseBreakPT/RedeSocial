@@ -1,0 +1,35 @@
+/* O canto que se abre à volta do selo. Tudo sai de duas medidas, o tamanho do selo e a folga: a curva fica sempre à mesma distância dele. */
+
+/* Cartões e fotografias que se escolhem: o canto de cima, à direita, recolhe e abraça o visto. */
+.f-escolha button, .h-prova, .x-chaos button, .j-juntar button {
+  --selo: 22px; --folga: 4px; --canto: 12px; --r: calc(var(--selo) / 2 + var(--folga)); --c: calc(var(--r) * sqrt(2)); --lado: calc(var(--c) - var(--selo) / 2);
+  --corte: shape(from 0 var(--canto), arc to var(--canto) 0 of var(--canto) cw,
+    hline to calc(100% - var(--c) - var(--r)), arc to calc(100% - var(--c) * 1.5) calc(var(--c) * .5) of calc(var(--r) * .414) cw,
+    arc to calc(100% - var(--c) * .5) calc(var(--c) * 1.5) of var(--r) ccw, arc to 100% calc(var(--c) + var(--r)) of calc(var(--r) * .414) cw,
+    vline to calc(100% - var(--canto)), arc to calc(100% - var(--canto)) 100% of var(--canto) cw, hline to var(--canto), arc to 0 calc(100% - var(--canto)) of var(--canto) cw, close);
+  position: relative;
+}
+.x-chaos button { --selo: 16px; --folga: 3px; } .j-juntar button { --selo: 18px; --folga: 4px; padding-right: 32px; } .h-prova { --canto: 16px; }
+:is(.x-chaos, .j-juntar) button::after, .f-escolha button::after { content: ''; position: absolute; top: var(--lado); right: var(--lado); width: var(--selo); height: var(--selo); border-radius: 50%; }
+:is(.x-chaos, .j-juntar) button::after { background: #2a5bea url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 74% no-repeat; scale: 0; transition: scale .22s cubic-bezier(.3,1.25,.45,1); }
+:is(.x-chaos, .j-juntar) [aria-pressed=true]::after { scale: 1; }
+.h-visto { top: var(--lado); right: var(--lado); }
+/* Sem recorte no navegador, fica o anel de sempre. */
+.x-chaos [aria-pressed=true] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--link); } .j-juntar [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--link); } .h-prova[aria-pressed=true] { box-shadow: 0 0 0 3px #2a5bea; }
+@supports (clip-path: shape(from 0 0, line to 1px 1px)) {
+  .f-escolha [aria-pressed=true] img, .h-prova[aria-pressed=true] > :first-child, .x-chaos [aria-pressed=true] > span { clip-path: var(--corte); }
+  .f-escolha [aria-pressed=true], .h-prova[aria-pressed=true], .x-chaos [aria-pressed=true] { overflow: visible; box-shadow: none; }
+  .f-escolha [aria-pressed=true]::after { border: 0; } .h-prova[aria-pressed=true] .h-visto { box-shadow: none; }
+}
+/* Num cartão com contorno é o próprio contorno que dobra. */
+@supports (border-shape: shape(from 0 0, line to 1px 1px)) {
+  .j-juntar button { border: 2px solid #0000; } .j-juntar [aria-pressed=true] { border-color: var(--link); border-shape: var(--corte); box-shadow: none; }
+}
+
+/* Uma cara com selo: tira-se um círculo mesmo por baixo dele, em vez de um anel a fingir o fundo. */
+.r-rosto, .p-cara, .x-casas a, .j-mais { --selo: 24px; --folga: 3px; }
+.r-rosto > [data-cara], [data-escolhido] .p-cara > [data-cara], .x-casas a:has(> em) > [data-cara], .j-mais > [data-cara] {
+  -webkit-mask: radial-gradient(circle calc(var(--selo) / 2 + var(--folga)) at calc(100% - var(--x)) var(--y), #0000 calc(100% - .5px), #000);
+  mask: radial-gradient(circle calc(var(--selo) / 2 + var(--folga)) at calc(100% - var(--x)) var(--y), #0000 calc(100% - .5px), #000);
+}
+.r-rosto { --x: 5px; --y: calc(100% - 7px); } .p-cara { --x: 9px; --y: calc(100% - 9px); } .j-mais { --selo: 22px; --x: 11px; --y: calc(100% - 11px); } .x-casas a { --selo: 22px; --x: 5px; --y: 5px; }

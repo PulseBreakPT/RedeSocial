@@ -1,11 +1,12 @@
 // Depois do Vite: o que cada endereço devolve antes de a aplicação arrancar.
 import { build } from 'esbuild';
 import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { licences } from './licencas.mjs';
 
 /** Endereço público, sem barra no fim. Sem ele fica a marca %SITE%, que o servidor troca pelo `PUBLIC_URL` ao arrancar. */
 const SITE = process.env.SITE_URL ? new URL(process.env.SITE_URL).href.replace(/\/+$/, '') : '%SITE%';
 const load = async (path) => import(`data:text/javascript;base64,${Buffer.from((await build({ entryPoints: [path], bundle: true, format: 'esm', write: false, logLevel: 'error' })).outputFiles[0].contents).toString('base64')}`);
-const { DOCS } = await load('src/legal/textos.ts'), { HELP } = await load('src/legal/ajuda.ts');
+const { DOCS } = await load('src/legal/textos.ts'), { HELP } = await load('src/legal/ajuda.ts'), { LETTERS } = await load('src/legal/letras.ts');
 
 // ---------- as páginas que se abrem sem conta ----------
 // Cada uma tem o seu ficheiro: assim o motor de busca recebe 200 (e não o 404 do GitHub Pages), com título e resumo próprios,
@@ -16,6 +17,7 @@ const block = (b) => (typeof b === 'string' ? `<p>${rich(b)}</p>` : b.list ? `<u
 const PAGES = [
   ...DOCS.map((d) => ({ ...d, html: d.parts.map((p) => `<h2>${esc(p.title)}</h2>${p.body.map(block).join('')}`).join('') })),
   { path: '/ajuda', title: 'Ajuda', lead: 'Respostas às dúvidas mais comuns sobre entrar, publicar, conversar e gerir a conta.', html: HELP.map((g) => `<h2>${esc(g.title)}</h2>${g.asks.map((k) => `<h3>${esc(k.q)}</h3>${k.a.map(block).join('')}`).join('')}`).join('') },
+  { path: '/licencas', title: 'Licenças', lead: 'O Largo também se faz com o que outras pessoas criaram e partilharam. Aqui está quem são.', html: `<h2>Letras</h2><ul>${LETTERS.map((k) => `<li><a href="${k.url}">${esc(k.name)}</a>: ${esc(k.by)}. SIL Open Font License 1.1.</li>`).join('')}</ul><h2>Código</h2><ul>${licences().list.map((k) => `<li><a href="${k.url}">${esc(k.name)}</a> ${esc(k.version)}, ${esc(k.licence)}. ${esc(k.by.join(' '))}</li>`).join('')}</ul>` },
   { path: '/denunciar', title: 'Denunciar conteúdo', lead: 'Denuncia conteúdo ilegal ou que quebra as regras, mesmo sem teres conta.', html: '<p>Este formulário precisa de JavaScript.</p>' },
 ];
 const swap = (html, from, to) => { if (!html.includes(from)) throw new Error(`index.html mudou: falta ${from}`); return html.replace(from, () => to); };
@@ -23,7 +25,7 @@ const shell = readFileSync('dist/index.html', 'utf8'), titled = /<title>([^<]*)<
 /** A imagem e o resumo que aparecem quando se envia a ligação a alguém. */
 const card = (title, text) => `<meta property="og:site_name" content="${brand}" /><meta property="og:locale" content="pt_PT" /><meta property="og:type" content="website" /><meta property="og:title" content="${esc(title)}" /><meta property="og:description" content="${esc(text)}" /><meta property="og:image" content="${SITE}/icon-512.png" />`;
 for (const p of PAGES) {
-  let html = swap(shell, titled, `<title>${esc(p.title)} · ${brand}</title>\n    <link rel="canonical" href="${SITE}${p.path}" />\n    ${card(p.title, p.lead)}`);
+  let html = swap(shell, titled, `<title>${esc(p.title)} | ${brand}</title>\n    <link rel="canonical" href="${SITE}${p.path}" />\n    ${card(p.title, p.lead)}`);
   html = swap(html, `content="${about}"`, `content="${esc(p.lead)}"`);
   html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, () => `<noscript><main><h1>${esc(p.title)}</h1><p>${esc(p.lead)}</p>${p.html}</main></noscript>`);
   writeFileSync(`dist${p.path}.html`, html);

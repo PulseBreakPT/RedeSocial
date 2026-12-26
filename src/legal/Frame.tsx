@@ -1,9 +1,8 @@
 // Moldura das páginas que se abrem sem conta: textos legais e denúncia. Não depende do menu nem de quem entrou.
-import { paper } from '../features/paper';
 import { absolute } from '../lib/util';
 import { INK } from '../features/ink';
 import * as stylex from '@stylexjs/stylex';
-import { ArrowLeft, ArrowUp, Check, Cookie, Copyright, Flag, Handshake, HeartHandshake, House, LifeBuoy, Lock, Mail, Scale, type LucideIcon, Link2 } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Check, Cookie, Copyright, Flag, Handshake, HeartHandshake, House, LifeBuoy, Lock, Mail, Scale, ScrollText, type LucideIcon, Link2 } from 'lucide-react';
 import { useEffect, useRef, type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { BRAND } from '../brand';
@@ -29,7 +28,7 @@ const s = stylex.create({
   on: { backgroundColor: 'var(--pick)', color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' }, fontWeight: 600 },
 });
 
-const LOOK: Record<string, LucideIcon> = { '/sobre': House, '/ajuda': LifeBuoy, '/privacidade': Lock, '/termos': Handshake, '/regras': HeartHandshake, '/cookies': Cookie, '/direitos-de-autor': Copyright, '/contactos': Mail, '/aviso-legal': Scale, '/denunciar': Flag };
+const LOOK: Record<string, LucideIcon> = { '/sobre': House, '/ajuda': LifeBuoy, '/privacidade': Lock, '/termos': Handshake, '/regras': HeartHandshake, '/cookies': Cookie, '/direitos-de-autor': Copyright, '/contactos': Mail, '/aviso-legal': Scale, '/licencas': ScrollText, '/denunciar': Flag };
 /** Copia o endereço da página, para o mandar a quem se quiser. */
 function Send({ path }: { path: string }) {
   const [done, setDone] = useState(false), url = absolute(path);
@@ -38,19 +37,19 @@ function Send({ path }: { path: string }) {
 export function Frame({ path, title, lead, facts = [], parts = [], children }: { path: string; title: string; lead: string; /** O que convém saber antes de ler: tempo de leitura, data. */ facts?: string[]; /** O que há na página, para saltar logo para lá. */ parts?: { id: string; title: string }[]; children: ReactNode }) {
   const law = LAW(), i = law.findIndex(([to]) => to === path), next = [1, 2, 3].map((n) => law[(i + n) % law.length]!);
   const nav = useRef<HTMLElement>(null); useEffect(() => { const on = nav.current?.querySelector<HTMLElement>('[aria-current]'); if (on) nav.current!.scrollLeft = on.offsetLeft - 18; }, [path]);
-  useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
+  useEffect(() => { document.title = `${title} | ${BRAND}`; }, [title]);
   return (
     <div {...stylex.props(s.page)}>
       <i aria-hidden className="x-lido" />
       <header data-moldura data-mar="capa" {...stylex.props(deckTheme, s.stage)}><div {...stylex.props(s.wide)}>
         <div {...stylex.props(s.bar)}><Link to="/" {...stylex.props(s.brand)}><Mark size={34} />{BRAND}</Link><GoButton small icon={ArrowLeft} to="/">{t('Voltar ao Largo')}</GoButton></div>
         <h1 {...stylex.props(s.h1)}>{title}</h1><p {...stylex.props(s.lead)}>{lead}</p>
-        <div className="x-factos">{facts.map((k) => <span key={k}>{k}</span>)}<Send path={path} /></div>
+        <div className="x-factos">{facts.length > 0 && <span>{facts.join(', ')}</span>}<Send path={path} /></div>
       </div></header>
       <div {...stylex.props(s.sheet)}><div {...stylex.props(s.wide, s.split)}>
         <nav ref={nav} aria-label={t('Informação e ajuda')} {...stylex.props(s.nav)}>{LAW().map(([to, name]) => <Go key={to} to={to} aria-current={to === path ? 'page' : undefined} style={[s.link, to === path && s.on]}><Icon as={LOOK[to]!} size={18} />{name}</Go>)}</nav>
         <main>{parts.length > 2 && <nav className="x-indice" style={INK} aria-label={t('Nesta página')}>{parts.map((p) => <Link key={p.id} to={`#${p.id}`}>{p.title}</Link>)}</nav>}{children}
-          <section className="x-seguinte"><h2>{t('Continua por aqui')}</h2><ul>{next.map(([to, name], k) => { const sea = paper(i + k, (i + k) % 6, 1.2); return <li key={to}><Go to={to} data-mar="capa" className={sea.paper} ground={sea.style}><Icon as={LOOK[to]!} size={24} /><b>{name}</b></Go></li>; })}</ul><Button icon={ArrowUp} onClick={() => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{t('Voltar ao topo')}</Button></section>
+          <section className="x-seguinte" style={INK}><h2>{t('Continua por aqui')}</h2><ul>{next.map(([to, name]) => <li key={to}><Go to={to}>{name}</Go></li>)}</ul><Button icon={ArrowUp} onClick={() => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{t('Voltar ao topo')}</Button></section>
         </main>
       </div></div>
     </div>

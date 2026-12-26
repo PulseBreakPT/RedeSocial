@@ -71,7 +71,7 @@ const s = stylex.create({
   // Um quarto da cara, com o centro em cima da borda do círculo.
   at: (px: number) => ({ width: px / 4, height: px / 4, right: px * 0.0215, bottom: px * 0.0215 }),
   dot: {
-    position: 'absolute', borderRadius: '50%', backgroundColor: c.live, boxShadow: `0 0 0 2px ${c.paper}`,
+    position: 'absolute', borderRadius: '50%', backgroundColor: c.live,
   },
   // Sem caixa: as secções assentam na folha e só um fio as separa.
   card: { borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule, borderImageSource: `linear-gradient(90deg, transparent 24px, ${c.rule} 24px calc(100% - 24px), transparent calc(100% - 24px))`, borderImageSlice: 1 },
@@ -183,11 +183,13 @@ export type Face = Pick<Person, 'name' | 'tone' | 'photo' | 'floor'> & { online?
 /** Os seis tamanhos de uma cara. O maior é o das capas: perfil, comunidade, nós dois. */
 export type FaceSize = 24 | 32 | 40 | 48 | 64 | 96 | 128;
 export function Avatar({ who, size = 40, square, presence }: { who: Face; size?: FaceSize; square?: boolean; presence?: boolean }) {
-  const look = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo), big = size >= 48;
+  const here = presence && who.online, shape = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo), big = size >= 48;
+  // Debaixo do ponto tira-se um círculo à cara: assenta bem em qualquer fundo, sem um anel a fingir a cor dele.
+  const look = here ? { ...shape, style: { ...shape.style, maskImage: `radial-gradient(circle ${size / 8 + 2}px at 85.35% 85.35%, #0000 calc(100% - .5px), #000)` } } : shape;
   return (
     <span data-cara {...stylex.props(s.avatarBox)}>
       {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden data-mar={big ? 'pedra' : undefined} {...look} style={big ? { ...look.style, ...floor(floorOf(who), size / 128), '--mar': 0.17 } as CSSProperties : look.style}>{size < 28 ? initials(who.name)[0] : initials(who.name)}</span>}
-      {presence && who.online && <span data-dica={t('Por cá agora')} {...stylex.props(s.dot, s.at(size))} />}
+      {here && <span data-dica={t('Por cá agora')} {...stylex.props(s.dot, s.at(size))} />}
     </span>
   );
 }

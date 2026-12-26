@@ -16,6 +16,7 @@ import { toast } from '../ui/toast';
 import { linkOf } from './PostCard';
 import { INK } from './ink';
 import './share.css';
+import '../ui/canto.css';
 
 const TINT = { ...INK, '--solid': c.solid, '--on-solid': c.onSolid } as CSSProperties;
 export const openShare = (post: Post) => show((close) => <Share url={linkOf(post)} post={post.id} onClose={close} />);

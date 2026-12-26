@@ -7,6 +7,7 @@ import { Menu } from '../ui/kit';
 import { Photo } from '../ui/media';
 import { INK } from './ink';
 import './molde.css';
+import '../ui/canto.css';
 
 type Look = { tone?: number; floor?: number; photo?: string; cover?: string };
 /** A ficha tal como os outros a vão ver. É nela que se troca a fotografia, a capa, a cor e o chão. */

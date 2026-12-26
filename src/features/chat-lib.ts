@@ -9,7 +9,7 @@ export const chatFace = (chat: Chat): Face => (chat.isGroup ? { name: chat.name,
 export const chatStatus = (chat: Chat, writing?: string) => {
   const who = writing ? chat.people.find((p) => p.id === writing) : chat.typing;
   if (who) return chat.isGroup ? t('{name} está a escrever…', { name: firstName(who.name) }) : t('Está a escrever…');
-  if (chat.kind === 'difusao') return t('Difusão · {n}', { n: plural(chat.members, 'pessoa', 'pessoas') });
+  if (chat.kind === 'difusao') return t('Difusão, {n}', { n: plural(chat.members, 'pessoa', 'pessoas') });
   if (chat.isGroup) return plural(chat.members, 'pessoa', 'pessoas');
   const p = chat.people[0]; if (chat.secret) return t('Conversa secreta'); return !p ? '' : p.online ? t('Está por cá') : p.lastSeen ? t('Esteve cá {when}', { when: ago(p.lastSeen) }) : `@${p.handle}`;
 };

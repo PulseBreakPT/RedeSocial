@@ -65,6 +65,6 @@ export function rateLimiter(enabled: boolean, maximumKeys = 50_000, now = Date.n
 
 // Apenas os artefactos esperados da build; nada de fontes, mapas, ficheiros .env,
 // .git, bases de dados, backups, diretórios privados ou ligações simbólicas.
-const roots = new Set(['index.html','404.html','privacidade.html','termos.html','regras.html','cookies.html','ajuda.html','contactos.html','sobre.html','denunciar.html','acessibilidade.html','direitos-de-autor.html','aviso-legal.html','robots.txt','sitemap.xml','ficheiros.json','manifest.webmanifest','favicon.svg','icon-192.png','icon-512.png','icon-mask.png','sw.js','arranque.js']);
+const roots = new Set(['index.html','404.html','privacidade.html','termos.html','regras.html','cookies.html','ajuda.html','contactos.html','sobre.html','denunciar.html','acessibilidade.html','direitos-de-autor.html','aviso-legal.html','licencas.html','robots.txt','sitemap.xml','ficheiros.json','manifest.webmanifest','favicon.svg','icon-192.png','icon-512.png','icon-mask.png','sw.js','arranque.js']);
 export const publicArtifact = (path: string) => roots.has(path) || /^(?:assets\/[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:js|css|woff2|png|jpe?g|webp|avif|svg|wasm)|fonts\/[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:woff2|txt))$/.test(path) && !path.includes('..');
 export const privatePath = (path: string) => path.split('/').some(s => s.startsWith('.')) || /^\/(?:node_modules|server|core|src|dados|backups?|secrets?)(?:\/|$)/i.test(path) || /^\/(?:assets\/|fonts\/)?[^/]+\.(?:map|env|sqlite3?|db|sql|pem|key|bak|ts|tsx|log)$/i.test(path);

@@ -33,7 +33,7 @@ export default function Birthdays() {
           <Wall who={me.id} />{data.length > 0 && <FaceRail title={t('A seguir')} people={data.filter((b) => b.days > 0).slice(0, 12).map((b) => b.person)} say={(p) => inDays(data.find((b) => b.person.id === p.id)!.days)} />}<MyDay />
           {sorted.length > 2 && <Card><Pad><Select compact label={t('Mês')} value={sorted.includes(only) ? only : ''} onChange={setOnly} options={[['', t('O ano todo')], ...sorted.map((m) => [m, title(m)] as [string, string])]} /></Pad></Card>}
           {months.filter(([k]) => !sorted.includes(only) || k === only).map(([k, list], i) => <Card key={k + i}><Pad><Heading>{title(k)}</Heading></Pad><ul>{list.map((b) => <BirthdayRow key={b.person.id} b={b} more={more(b)} />)}</ul></Card>)}
-          {!!bonds?.length && <Card><Pad><Heading>{t('Amizades que fazem anos')}</Heading></Pad><ul>{bonds.map((b) => <Row key={b.person.id} lead={<Avatar who={b.person} size={48} />} title={b.person.name} sub={`${plural(b.years, 'ano', 'anos')} · ${inDays(b.days)}`} to={`/nos/${b.person.id}`} />)}</ul></Card>}
+          {!!bonds?.length && <Card><Pad><Heading>{t('Amizades que fazem anos')}</Heading></Pad><ul>{bonds.map((b) => <Row key={b.person.id} lead={<Avatar who={b.person} size={48} />} title={b.person.name} sub={`${plural(b.years, 'ano', 'anos')}, ${inDays(b.days)}`} to={`/nos/${b.person.id}`} />)}</ul></Card>}
           {!data.length && <Card><Empty icon={Cake} title={t('Ainda não há aniversários')}>{t('Assim que os teus amigos mostrarem o dia em que fazem anos, aparecem aqui, para não te esqueceres de nenhum.')}</Empty></Card>}
         </>}
       </Columns>

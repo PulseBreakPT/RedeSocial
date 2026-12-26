@@ -1,5 +1,5 @@
 // Ferramentas que tapam a tela enquanto se usam: escrever, desenhar e apanhar uma cor.
-import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Eraser, Highlighter, Pen, Pipette, Redo2, Sparkles, SprayCan, Undo2, type LucideIcon, ChevronLeft } from 'lucide-react';
+import { Play, AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Eraser, Highlighter, Pen, Pipette, Redo2, SprayCan, Undo2, type LucideIcon, ChevronLeft } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
 import type { Frame, Stroke } from '../../../core/types';
 import { useGet } from '../../api/queries';
@@ -63,7 +63,7 @@ export function TextTool({ k: start, onDone, onDrop }: { k: Shown; onDone: (k: S
           <button type="button" className="h-b" aria-label={t('Alinhar: {v}', { v: t(align) })} onClick={() => set({ align: ALIGN[(ALIGN.indexOf(align) + 1) % 3]! })}><Icon as={ALIGN_ICON[align]} size={22} /></button>
           <button type="button" className="h-b" aria-label={t('Cor do texto')} aria-pressed={panel === 'cor'} onClick={() => setPanel(panel === 'cor' ? 'letra' : 'cor')}><span className="h-roseta" /></button>
           <button type="button" className="h-b" aria-label={t('Fundo do texto')} aria-pressed={!!k.back} onClick={() => set({ back: (((k.back ?? 0) + 1) % 4) as 0 | 1 | 2 | 3 })}><b className="h-a" data-fundo={k.back ?? 0}>A</b></button>
-          <button type="button" className="h-b" aria-label={t('Movimento do texto')} aria-pressed={panel === 'jeito'} onClick={() => setPanel(panel === 'jeito' ? 'letra' : 'jeito')}><Icon as={Sparkles} size={22} /></button>
+          <button type="button" className="h-b" aria-label={t('Movimento do texto')} aria-pressed={panel === 'jeito'} onClick={() => setPanel(panel === 'jeito' ? 'letra' : 'jeito')}><Icon as={Play} size={22} /></button>
         </span>
         <button type="button" className="h-feito" onClick={done}>{t('Já está')}</button>
       </div>

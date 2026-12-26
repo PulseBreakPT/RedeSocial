@@ -1,5 +1,5 @@
 // Tudo o que se pode fazer ou abrir de qualquer sítio: a paleta, o botão + e os atalhos dos separadores leem daqui.
-import { Bell, Bookmark, Cake, CalendarDays, CalendarPlus, CircleDashed, Clapperboard, Compass, History, House, Image, Keyboard, LifeBuoy, MessageCircle, Moon, PenLine, Radio, Settings, Sparkles, UserRound, UserRoundPlus, UsersRound, Video, type LucideIcon } from 'lucide-react';
+import { Images, Bell, Bookmark, Cake, CalendarDays, CalendarPlus, CircleDashed, Clapperboard, Compass, History, House, Image, Keyboard, LifeBuoy, MessageCircle, Moon, PenLine, Radio, Settings, UserRound, UserRoundPlus, UsersRound, Video, type LucideIcon } from 'lucide-react';
 import { fold } from '../lib/util';
 import { MORE_TONES, nextTone, setTone } from '../lib/prefs';
 import { toast } from '../ui/toast';
@@ -22,7 +22,7 @@ export const PLACES = (handle: string): Command[] => [
   { id: 'comunidades', label: 'Comunidades', icon: UsersRound, to: '/grupos', also: 'grupos' }, { id: 'eventos', label: 'Eventos', icon: CalendarDays, to: '/eventos', also: 'encontros agenda calendario' },
   { id: 'videos', label: 'Vídeos', icon: Clapperboard, to: '/videos', also: 'reels shorts' }, { id: 'explorar', label: 'Explorar', icon: Compass, to: '/explorar', also: 'descobrir tendencias' }, { id: 'diretos', label: 'Diretos', icon: Radio, to: '/diretos', also: 'live emissao' },
   { id: 'perfil', label: 'O teu perfil', icon: UserRound, to: `/perfil/${handle}`, also: 'eu conta' }, { id: 'guardados', label: 'Guardados', icon: Bookmark, to: '/guardados', also: 'colecoes favoritos' }, { id: 'atividade', label: 'A tua atividade', icon: History, to: '/atividade', also: 'historico gostos' },
-  { id: 'recordacoes', label: 'Recordações', icon: Sparkles, to: '/memorias', also: 'memorias neste dia' }, { id: 'aniversarios', label: 'Aniversários', icon: Cake, to: '/aniversarios', also: 'parabens anos' }, { id: 'definicoes', label: 'Definições', icon: Settings, to: '/definicoes', also: 'configuracoes privacidade seguranca preferencias' }, { id: 'ajuda', label: 'Ajuda', icon: LifeBuoy, to: '/ajuda', also: 'suporte duvidas' },
+  { id: 'recordacoes', label: 'Recordações', icon: Images, to: '/memorias', also: 'memorias neste dia' }, { id: 'aniversarios', label: 'Aniversários', icon: Cake, to: '/aniversarios', also: 'parabens anos' }, { id: 'definicoes', label: 'Definições', icon: Settings, to: '/definicoes', also: 'configuracoes privacidade seguranca preferencias' }, { id: 'ajuda', label: 'Ajuda', icon: LifeBuoy, to: '/ajuda', also: 'suporte duvidas' },
 ];
 
 /** Quanto mais alto, melhor. Aceita acentos a menos, palavras fora de ordem e uma letra trocada, a mais ou a menos. */

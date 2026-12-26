@@ -28,7 +28,7 @@ export function Legacy() {
 /** O que vê quem entra numa conta que está em memória. */
 export function Locked() {
   const me = useMe(), [note, setNote] = useState(''), send = useDo('contestMemorial', { done: () => setNote('') }), out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) }), c = me.contest;
-  useEffect(() => { document.title = `${t('Conta em memória')} · Largo`; }, []);
+  useEffect(() => { document.title = `${t('Conta em memória')} | Largo`; }, []);
   return <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24 }}><div style={{ width: 'min(520px, 100%)' }}><Stack gap={24}>
     <Empty icon={Flower2} title={t('Esta conta está em memória')}>{t('Alguém próximo disse-nos que {name} morreu. O perfil fica guardado e ninguém o pode usar.', { name: firstName(me.name) })}</Empty>
     {c?.state === 'aberto' ? <Text>{t('Recebemos a tua mensagem. Uma pessoa da equipa vai lê-la e responde aqui.')}</Text> : <form onSubmit={(e) => { e.preventDefault(); if (note.trim().length >= 10) send.mutate({ note: note.trim() }); }}><Stack>{c?.state === 'recusado' && c.answer && <Text>{t('Resposta da equipa: {text}', { text: c.answer })}</Text>}<Area label={t('És tu e estás cá? Conta-nos')} hint={t('Pelo menos 10 letras. Uma pessoa vai ler.')} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} /><Button type="submit" variant="yes" disabled={note.trim().length < 10 || send.isPending}>{t('Foi engano')}</Button></Stack></form>}

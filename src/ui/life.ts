@@ -62,12 +62,13 @@ type Spot = { x: number; y: number }; const spots = new WeakMap<Element, Map<Ele
 const place = (list: Element) => new Map([...list.children].slice(0, 80).map((k) => [k, { x: (k as HTMLElement).offsetLeft, y: (k as HTMLElement).offsetTop - (list as HTMLElement).offsetTop }]));
 const eye = new ResizeObserver((all) => { for (const { target } of all) if (target.matches('ul, ol')) spots.set(target, place(target)); else if (!moving.has(target)) tall.set(target, (target as HTMLElement).offsetHeight); });
 const moving = new WeakSet<Element>();
-const enter = (list: Element[], step = 28) => list.slice(0, 12).forEach((k, i) => k.animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { duration: 280, delay: i * step, easing: OUT, fill: 'backwards' }));
+const enter = (list: Element[]) => list.forEach((k) => k.animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { duration: 280, easing: OUT }));
 function flow(list: Element) {
   const was = spots.get(list), now = place(list); spots.set(list, now); if (!was || !visible(list)) return;
   const fresh: Element[] = []; let kept = 0;
   for (const [k, p] of now) { const o = was.get(k); if (!o) { fresh.push(k); continue; } kept++; const dx = o.x - p.x, dy = o.y - p.y; if (Math.abs(dx) + Math.abs(dy) > 2) k.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 280, easing: OUT }); }
-  enter(fresh, kept ? 0 : 28);
+  // Só o que se junta a uma lista que já se estava a ver. O que chega ao abrir a página ou ao descer aparece logo, sem subir.
+  if (kept && fresh.length < 4) enter(fresh);
   // Uma linha que chega sozinha a uma lista que já lá estava é novidade: realça-se um instante.
   if (fresh.length === 1 && kept && kept === was.size) fresh[0]!.animate([{ backgroundColor: c.soft }, { backgroundColor: c.soft, offset: 0.4 }, { backgroundColor: 'transparent' }], { duration: 1600 });
 }
@@ -84,14 +85,13 @@ function tally(el: Element) {
   const end = node.data, goal = Number(end.replace(/\D/g, '')), at = performance.now(); if (goal < 2) return; let last = end;
   const run = (now: number) => { if (node.data !== last || !node.isConnected) return; const k = Math.min(1, Math.max(0, now - at) / 700); last = k < 1 ? String(Math.round(goal * (1 - (1 - k) ** 3))) : end; node.data = last; if (k < 1) requestAnimationFrame(run); }; requestAnimationFrame(run);
 }
-const pulse = (el: Element) => el.animate([{ boxShadow: `0 0 0 0 ${c.link}` }, { boxShadow: '0 0 0 9px transparent' }], { duration: 900, iterations: 2, easing: 'ease-out' });
 
 function welcome(el: Element) {
   if (el.matches('[role=menu]')) [...el.children].slice(0, 14).forEach((k, i) => k.animate([{ opacity: 0, translate: '0 -6px' }, { opacity: 1, translate: '0 0' }], { duration: 200, delay: 20 + i * 24, easing: OUT, fill: 'backwards' }));
   if (el.matches('[role=alert]')) { shake(el); feel('erro'); }
   const all = (q: string) => (el.matches(q) ? [el] : [...el.querySelectorAll(q)]);
-  all('[data-conta]').forEach(tally); all('[data-pulso]').slice(0, 4).forEach(pulse);
-  all('main ul, main ol').forEach((l) => { if (spots.has(l)) return; spots.set(l, place(l)); eye.observe(l); if (l.closest('#conteudo header') || l.parentElement?.closest('ul')) { if (l.closest('nav')) enter([...l.children], 70); } else if (visible(l)) enter([...l.children]); });
+  all('[data-conta]').forEach(tally);
+  all('main ul, main ol').forEach((l) => { if (spots.has(l)) return; spots.set(l, place(l)); eye.observe(l); });
   all('main article').forEach((a) => { const k = a.firstElementChild; if (k) eye.observe(k); });
 }
 function changed(list: MutationRecord[]) {

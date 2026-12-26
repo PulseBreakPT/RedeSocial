@@ -13,6 +13,7 @@ import { Button, GoButton } from '../ui/controls';
 import { Line } from '../ui/kit';
 import Denounce from './Denounce';
 import Help from './Help';
+import Licences from './Licences';
 
 const s = stylex.create({
   text: { display: 'grid', gap: 40, maxWidth: 780, fontSize: 16, lineHeight: 1.6 },
@@ -21,7 +22,7 @@ const s = stylex.create({
   part: { display: 'grid', gap: 16 }, h2: { fontSize: { default: 25, [bp.phone]: 20 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
 });
 /** Um só ficheiro para tudo o que se abre sem conta, para o arranque não ter de conhecer mais nenhum. */
-export default function Legal() { const at = useLocation().pathname.replace(/\/+$/, ''); return at === '/denunciar' ? <Denounce /> : at === '/ajuda' ? <Help /> : <Text />; }
+export default function Legal() { const at = useLocation().pathname.replace(/\/+$/, ''); return at === '/denunciar' ? <Denounce /> : at === '/ajuda' ? <Help /> : at === '/licencas' ? <Licences /> : <Text />; }
 /** O que se pode fazer já em cada página, sem ter de procurar no texto. */
 const NEXT: Record<string, () => [string, string][]> = {
   '/privacidade': () => [['/definicoes/dados', t('Levar os meus dados')], ['/definicoes/privacidade', t('Escolher quem vê')], ['/definicoes/conta', t('Apagar a conta')]],
@@ -35,7 +36,7 @@ function Text() {
   return (
     <Frame path={doc.path} title={doc.title} lead={doc.lead} facts={[t('{n} min de leitura', { n: Math.max(1, Math.round(JSON.stringify(doc.parts).split(/\s+/).length / 200)) }), ...(doc.guide ? [] : [t('Em vigor desde {date}', { date: new Date(`${TERMS}T12:00`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }) })])]} parts={doc.parts}><article {...stylex.props(s.text)}>
       <div {...stylex.props(s.short)}><h2 {...stylex.props(s.shortTitle)}>{t('Em poucas palavras')}</h2><ul {...stylex.props(s.list)}>{doc.short.map((k) => <li key={k}>{rich(k)}</li>)}</ul>{(NEXT[doc.path] || doc.path === '/contactos') && <Line gap={8} wrap>{NEXT[doc.path]?.().map(([to, name]) => <GoButton key={to} small to={to}>{name}</GoButton>)}{doc.path === '/contactos' && CONTACT.includes('@') && <Copied text={CONTACT.replace(/^\[([^\]]+)\].*$/, '$1')} />}</Line>}</div>
-      {((DEMO && !doc.guide) || gaps) && <div {...stylex.props(s.note)}>{DEMO && !doc.guide && <p>{t('Estás na demonstração: não há servidor e tudo o que fazes fica só neste navegador. O texto descreve a rede com contas reais. Aqui, a meteorologia é pedida pelo teu navegador.')}</p>}{gaps && <p>{t('O que está assinalado como «Por preencher» fica completo antes de a rede abrir a pessoas reais.')}</p>}</div>}
+      {((DEMO && !doc.guide) || gaps) && <div {...stylex.props(s.note)}>{DEMO && !doc.guide && <p>{t('Estás na demonstração: não há servidor e tudo o que fazes fica só neste navegador. O texto descreve a rede com servidor. Aqui, a meteorologia é pedida pelo teu navegador.')}</p>}{gaps && <p>{t('O que está assinalado como «Por preencher» fica completo antes de a rede abrir a pessoas reais.')}</p>}</div>}
       {doc.parts.map((p) => <section key={p.id} id={p.id} {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{p.title} <Link to={`#${p.id}`} className="x-ancora" aria-label={t('Ligação para {name}', { name: p.title })}>#</Link></h2>{p.body.map((b, i) => <Part key={i} block={b} />)}</section>)}
     </article></Frame>
   );

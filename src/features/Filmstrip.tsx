@@ -13,6 +13,7 @@ import { Photo } from '../ui/media';
 import { show } from '../ui/modal';
 import { still } from '../ui/motion';
 import './filmstrip.css';
+import '../ui/canto.css';
 
 export interface Shot { media: MediaUse; by: string; at: number }
 const LONG = 4600, day = (at: number) => new Intl.DateTimeFormat(document.documentElement.lang || 'pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }).format(at);

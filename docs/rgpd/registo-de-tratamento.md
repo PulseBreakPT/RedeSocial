@@ -1,0 +1,149 @@
+# Registo das atividades de tratamento (RGPD, art. 30.º)
+
+> **Rascunho.** Foi escrito a partir do que o código guarda e apaga de facto, em dezembro de 2026. Falta o que só o responsável sabe, assinalado com **Por preencher**, e a revisão de um advogado. Não é parecer jurídico.
+>
+> A demonstração pública não tem servidor: tudo fica no navegador de quem a usa, e nada do que está aqui se aplica a ela, a não ser o pedido de mapas e de meteorologia. O registo descreve a rede com contas reais, que ainda não abriu.
+
+## Quem responde
+
+| | |
+|---|---|
+| Responsável pelo tratamento | **Por preencher** (nome, morada e NIF, os mesmos de `src/legal/dono.ts`) |
+| Contacto para dados pessoais | **Por preencher** |
+| Encarregado da proteção de dados | **Por decidir.** O art. 37.º obriga a ter um quando a atividade principal é seguir pessoas de forma regular e em grande escala. Uma rede social com muita gente pode lá chegar: decidir com o advogado antes de abrir e escrever aqui a razão. |
+| Alojamento (subcontratante) | **Por preencher** (empresa, país e contrato do art. 28.º) |
+
+## Atividades
+
+A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade estão no fim.
+
+### 1. Conta e entrada
+
+- **Para quê:** criar a conta, confirmar a idade e deixar entrar só quem é dono dela.
+- **De quem:** pessoas com conta, a partir dos 13 anos.
+- **Que dados:** nome, nome de utilizador, data de nascimento, email ou telemóvel, palavra-passe transformada (scrypt), segundo passo, chaves de acesso, e, por cada sessão, IP, navegador e horas.
+- **Base legal:** contrato (b). Segurança das sessões: interesse legítimo (f).
+- **Quem recebe:** alojamento; serviço de email e de SMS (o contacto e o texto do código); Google e Apple, só se a pessoa entrar por lá.
+- **Até quando:** conta, até a pessoa a apagar. Sessões, 30 dias sem uso ou 90 no máximo. Códigos, 10 minutos nos casos habituais.
+
+### 2. Perfil e relações
+
+- **Para quê:** mostrar quem se é e a quem se está ligado.
+- **De quem:** pessoas com conta.
+- **Que dados:** fotografia, apresentação, terra, trabalho, pronomes, ligações, nota do dia; amizades, pedidos, quem se segue, bloqueia, silencia ou põe nos próximos; listas; parabéns.
+- **Base legal:** contrato (b).
+- **Quem recebe:** as pessoas que cada um escolhe; alojamento.
+- **Até quando:** até a pessoa mudar ou apagar. A nota do dia sai ao fim de 24 horas, se não tiver outro prazo.
+
+### 3. Publicações, histórias, comunidades e encontros
+
+- **Para quê:** publicar para a audiência escolhida e combinar coisas.
+- **De quem:** pessoas com conta e quem aparece no que elas publicam.
+- **Que dados:** textos, fotografias, vídeos, sons, comentários, reações, votos, identificações, lugares escritos, álbuns, cápsulas, desafios, presença em encontros, pertença a comunidades.
+- **Base legal:** contrato (b). Se alguém contar algo sobre saúde, religião, política ou vida íntima, é a própria pessoa que o torna visível a quem escolhe; confirmar com o advogado o enquadramento no art. 9.º.
+- **Quem recebe:** a audiência escolhida; alojamento; Anthropic, só se a inteligência artificial estiver ligada e a pessoa pedir um resumo ou uma tradução.
+- **Até quando:** até se apagar cada coisa ou a conta. As histórias deixam de se ver ao fim de 24 horas e ficam no arquivo de quem as fez.
+
+### 4. Mensagens e chamadas
+
+- **Para quê:** conversar por escrito, por voz e por vídeo.
+- **De quem:** pessoas com conta; quem entra numa chamada.
+- **Que dados:** mensagens, ficheiros, reações, posição partilhada numa conversa, quem entrou em cada chamada e quando, comentários de diretos e gravações que o anfitrião decida guardar. As conversas secretas chegam cifradas e o servidor não as consegue ler; as outras não têm essa proteção.
+- **Base legal:** contrato (b). Posição, câmara e microfone: autorização dada no navegador (a).
+- **Quem recebe:** quem está na conversa; alojamento; um servidor da Google (STUN), que vê o IP para ligar os aparelhos. Numa chamada direta, os participantes podem ver o IP uns dos outros.
+- **Até quando:** até se apagarem, ou no prazo que a conversa tiver. Se a conta for apagada, o que enviou fica com quem recebeu, sem autor. Comentários de diretos, 7 dias.
+
+### 5. Ordem do Início, vistos e tempo de uso
+
+- **Para quê:** pôr primeiro a gente e os assuntos de cada um, mostrar o que se perdeu e respeitar limites de tempo.
+- **De quem:** pessoas com conta.
+- **Que dados:** pontos por pessoa e por assunto, publicações e histórias vistas, guardados, lembretes, o que se pediu para não ver, minutos por dia, última visita.
+- **Base legal:** contrato (b). O separador Recente segue só a hora.
+- **Quem recebe:** alojamento. A equipa só vê somas de dez pessoas ou mais.
+- **Até quando:** publicações vistas, 60 dias. Os pontos podem ser limpos pela pessoa. **Falta prazo** para os minutos por dia e para quem viu cada história: hoje ficam até se apagar a conta ou a história.
+
+### 6. Notificações
+
+- **Para quê:** avisar do que diz respeito a cada um.
+- **De quem:** pessoas com conta.
+- **Que dados:** o aviso, quem o causou e, se a pessoa as ligar no aparelho, o endereço de envio do navegador.
+- **Base legal:** contrato (b); no aparelho, autorização (a).
+- **Quem recebe:** o serviço do navegador (Google, Apple ou Mozilla); serviço de email, no resumo que a pessoa ligar.
+- **Até quando:** 90 dias.
+
+### 7. Denúncias, moderação e segurança
+
+- **Para quê:** travar abusos, responder a denúncias e a recursos, cumprir o Regulamento dos Serviços Digitais.
+- **De quem:** quem denuncia (com ou sem conta), quem é denunciado e a equipa.
+- **Que dados:** motivo, texto, conteúdo em causa, decisão e recurso; contacto de quem denuncia sem conta; notas da equipa; sinais automáticos de burla, ameaça, spam ou pessoa em risco.
+- **Base legal:** obrigação legal (c) na resposta a denúncias; interesse legítimo (f) na segurança.
+- **Quem recebe:** a equipa com permissão para casos; autoridades, quando a lei obriga; alojamento.
+- **Até quando:** 730 dias depois da decisão; o contacto de quem não tem conta, 182 dias.
+
+### 8. Contas de menores
+
+- **Para quê:** proteger quem tem entre 13 e 15 anos.
+- **De quem:** a pessoa menor e quem a supervisiona.
+- **Que dados:** a ligação entre as duas contas, o limite de tempo, o descanso e os pedidos de mais tempo.
+- **Base legal:** contrato (b) com autorização de quem é responsável. Em Portugal, a Lei n.º 58/2019 (art. 16.º) fixa os 13 anos para o consentimento dado diretamente; o Largo pede a autorização até aos 16 por prudência.
+- **Quem recebe:** quem supervisiona vê os tempos e os pedidos, nunca as mensagens; alojamento.
+- **Até quando:** até a supervisão acabar ou uma das contas ser apagada.
+
+### 9. Apoio, equipa e registo de ações
+
+- **Para quê:** responder a pedidos, gerir a equipa e poder provar quem fez o quê.
+- **De quem:** quem pede apoio; pessoas da equipa.
+- **Que dados:** pedidos e respostas, convites e cargos, avisos do site, e uma linha por cada ação da equipa (quem, o quê, sobre quem, quando).
+- **Base legal:** contrato (b) no apoio; interesse legítimo (f) no registo de ações.
+- **Quem recebe:** a equipa, conforme a permissão; alojamento.
+- **Até quando:** pedidos, até a conta ser apagada. **Falta prazo** para o registo de ações, que hoje não se apaga.
+
+### 10. Contas em memória
+
+- **Para quê:** guardar a página de alguém que morreu, a pedido de quem essa pessoa escolheu.
+- **De quem:** quem morreu (o RGPD não se aplica, mas o art. 17.º da Lei n.º 58/2019 protege alguns destes dados) e quem faz o pedido.
+- **Que dados:** o pedido, a prova apresentada, quem cuida da página e a carta que a pessoa tenha deixado.
+- **Base legal:** interesse legítimo (f); confirmar com o advogado.
+- **Quem recebe:** a equipa que decide; alojamento.
+- **Até quando:** enquanto a página existir. **Falta prazo** para a prova apresentada depois de decidido o pedido.
+
+## Para fora da União Europeia
+
+| Serviço | Quando | O que recebe | Em que assenta |
+|---|---|---|---|
+| Google e Apple | Entrar com essas contas; notificações no aparelho | Identificador, nome e email; endereço de envio | **Por confirmar** (decisão de adequação ou cláusulas-tipo) |
+| Google (STUN) | Chamadas | Endereço IP | **Por confirmar**, ou trocar por um servidor na União Europeia |
+| Mozilla | Notificações no Firefox | Endereço de envio | **Por confirmar** |
+| Anthropic | Resumo ou tradução pedidos pela pessoa, se estiver ligado | O texto em causa | **Por confirmar** (contrato de subcontratação) |
+| Email e SMS | Códigos e avisos | Contacto e texto | **Por preencher** (depende da empresa escolhida) |
+
+O OpenStreetMap (Reino Unido) vê o IP de quem abre um mapa. A MET Norway (Noruega) e o Open-Meteo (Suíça) recebem só a terra, pedida pelo servidor.
+
+## Segurança (art. 32.º)
+
+Palavras-passe com scrypt; segundo passo e chaves de acesso; sessões que acabam sozinhas; permissões verificadas no servidor em cada pedido; conversas secretas cifradas entre aparelhos; cópias da base de dados cifradas com AES-256-GCM, sem sessões nem ficheiros; a equipa entra com segundo passo e tudo o que faz fica escrito. O pormenor está em [docs/seguranca](../seguranca/01-seguranca.md).
+
+## O que falta decidir antes de abrir
+
+1. Preencher o responsável, o contacto, o alojamento e as empresas de email e SMS.
+2. Dar prazo aos minutos de uso, a quem viu cada história, ao registo de ações da equipa e às provas das contas em memória. Proposta: 190 dias, 60 dias, 2 anos e 90 dias depois da decisão.
+3. Decidir se é preciso encarregado da proteção de dados.
+4. Assinar os contratos com quem trata dados por conta do Largo e escrever aqui a data de cada um.
+5. Dizer durante quanto tempo ficam as cópias de segurança e como se apaga nelas uma conta que já saiu.
+
+## Onde está cada coisa
+
+Um teste (`src/legal/registo.test.ts`) falha se aparecer uma tabela nova que não esteja aqui: assim o registo não fica para trás.
+
+| Atividade | Tabelas |
+|---|---|
+| 1. Conta e entrada | `users`, `creds`, `sessions`, `codes`, `passkeys`, `accountReviews` |
+| 2. Perfil e relações | `edges`, `lists`, `wishes`, `highlights` |
+| 3. Publicações, histórias, comunidades e encontros | `posts`, `comments`, `reactions`, `votes`, `stories`, `albums`, `capsules`, `challenges`, `media`, `groups`, `members`, `events`, `rsvps`, `notes`, `boxes` |
+| 4. Mensagens e chamadas | `chats`, `chatMembers`, `messages`, `rooms`, `roomMembers`, `roomLines`, `callLinks`, `lives` |
+| 5. Ordem do Início, vistos e tempo de uso | `signals`, `views`, `storyViews`, `hides`, `saves`, `marks`, `usage` |
+| 6. Notificações | `notices`, `push` |
+| 7. Denúncias, moderação e segurança | `reports`, `appeals`, `staffNotes` |
+| 8. Contas de menores | `guards` |
+| 9. Apoio, equipa e registo de ações | `opsRecords`, `opsPilots`, `staffInvites`, `staffRoles`, `audit`, `site`, `adminConfig`, `adminRules`, `trendMeasures`, `kv` (chaves do próprio serviço) |
+| 10. Contas em memória | `memorials` |

@@ -43,5 +43,5 @@ export function WeatherNow() {
 /** Uma linha no topo de uma terra. */
 export function TownWeather({ city }: { city: string }) {
   const w = useWeather(city).data; if (!w || w.lost) return null;
-  return <p {...stylex.props(s.line)}><span style={{ display: 'flex', color: skyTint(w.sky, w.night) }}><Icon as={skyIcon(w.sky, w.night)} size={18} /></span><span><strong {...stylex.props(s.lineTemp)}>{degrees(w.temp)}</strong> · {skyName(w.sky)}</span></p>;
+  return <p {...stylex.props(s.line)}><span style={{ display: 'flex', color: skyTint(w.sky, w.night) }}><Icon as={skyIcon(w.sky, w.night)} size={18} /></span><span><strong {...stylex.props(s.lineTemp)}>{degrees(w.temp)}</strong>, {skyName(w.sky).toLowerCase()}</span></p>;
 }

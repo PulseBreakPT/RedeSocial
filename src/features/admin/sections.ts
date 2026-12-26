@@ -1,5 +1,5 @@
 import type { Capability } from '../../../core/staffAccess';
-import { Activity, BellRing, BookOpen, CalendarDays, ClipboardCheck, Database, Eye, FileText, Flag, Gauge, Gavel, Hash, HeartPulse, Image, LayoutDashboard, LifeBuoy, ListTodo, LockKeyhole, Megaphone, MessageCircle, Radio, ScrollText, Settings, Shield, ShieldAlert, ShieldCheck, ShieldHalf, SlidersHorizontal, Sparkles, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
+import { Radar, FlaskConical, Activity, BellRing, BookOpen, CalendarDays, ClipboardCheck, Database, Eye, FileText, Flag, Gauge, Gavel, Hash, HeartPulse, Image, LayoutDashboard, LifeBuoy, ListTodo, LockKeyhole, Megaphone, MessageCircle, Radio, ScrollText, Settings, Shield, ShieldAlert, ShieldCheck, ShieldHalf, SlidersHorizontal, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
 
 // A ficha individual é uma sub-rota da pesquisa de contas (conta=ID). Não duplica dados.
 export type Section = { id: string; label: string; icon: LucideIcon; permission: Capability; description: string };
@@ -45,10 +45,10 @@ export const ADMIN_GROUPS: readonly SectionGroup[] = [
     item('desempenho','Desempenho',Gauge,'systemRead','Latência, erros e capacidade.'),
     item('backups','Cópias de segurança',Database,'systemRead','Verificar cópias e organizar recuperações autorizadas.'),
     item('configuracao','Configuração',Settings,'siteRead','Parâmetros operacionais e alterações protegidas.'),
-    item('experiencias','Experiências',Sparkles,'operations','Testar novas funcionalidades com controlo e reversão.'),
+    item('experiencias','Experiências',FlaskConical,'operations','Testar novas funcionalidades com controlo e reversão.'),
     item('comunicacao','Comunicação oficial',Megaphone,'siteRead','Publicar avisos claros para os utilizadores.'),
     item('estatisticas','Estatísticas sociais',Activity,'insights','Métricas agregadas da saúde da rede.'),
-    item('inteligencia','Inteligência operacional',Sparkles,'insights','Análise de sinais, prioridades e evidência.'),
+    item('inteligencia','Inteligência operacional',Radar,'insights','Análise de sinais, prioridades e evidência.'),
     item('conhecimento','Conhecimento interno',BookOpen,'training','Procedimentos, formação e manuais da equipa.'),
   ] },
   { label: 'Administração', items: [

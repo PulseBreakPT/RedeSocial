@@ -1,8 +1,6 @@
 import { When } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
-import {
-  AudioLines, CalendarDays, ChartNoAxesColumn, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, Clock, Coffee, Eye, EyeOff, FileText, Film, ImagePlus, LayoutTemplate, MapPin, MessageCircle, Music, PenLine, Plus, Save, ScrollText, Settings2, SmilePlus, Sparkles, UserRoundPlus, UsersRound, WandSparkles, X,
-} from 'lucide-react';
+import { LoaderCircle, SpellCheck, AudioLines, CalendarDays, ChartNoAxesColumn, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, Clock, Eye, EyeOff, FileText, Film, ImagePlus, LayoutTemplate, MapPin, MessageCircle, Music, PenLine, Plus, Save, ScrollText, Settings2, SmilePlus, UserRoundPlus, UsersRound, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AUDIENCES, type Audience, type MediaUse, type Person, type Words as Lines } from '../../core/types';
 import { rpc, type In } from '../api/backend';
@@ -15,7 +13,7 @@ import { ago, clip, firstName, span, toLocal } from '../lib/util';
 import { closeComposer, openComposer, type ComposerState } from '../layout/composer-state';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Field, hideOnPhone, Icon, IconButton, Swatches } from '../ui/controls';
+import { Avatar, Button, Field, hideOnPhone, Icon, IconButton, Swatches } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Menu, Progress, Row, Select, Stack, Switch, Tag, Text, Wrong } from '../ui/kit';
 import { FileRow, Photo, Still } from '../ui/media';
@@ -26,6 +24,7 @@ import { toast } from '../ui/toast';
 import { Write, type WriteRef } from '../ui/Write';
 import { INK } from './ink';
 import './janelas.css';
+import '../ui/canto.css';
 import { editMedia } from './MediaEditor';
 import { pickPeople } from './pick';
 import { AUDIENCE } from './PostCard';
@@ -42,9 +41,6 @@ const s = stylex.create({
   option: { display: 'flex', alignItems: 'end', gap: 8 }, grow: { flexGrow: 1 }, words: { aspectRatio: '4/3', borderRadius: 16, overflow: 'hidden' },
   // Fica sempre à vista, mesmo com a janela cheia ou o telemóvel deitado.
   foot: { position: 'sticky', zIndex: 2, bottom: 0, paddingBottom: 4, marginBottom: -4, backgroundColor: c.paper, '::after': { content: "''", position: 'absolute', insetInline: 0, top: '100%', height: 'max(20px, env(safe-area-inset-bottom))', backgroundColor: c.paper }, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, paddingTop: 12, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule }, left: { color: c.muted, fontSize: 13, marginRight: 10 }, quote: { padding: 16, borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, maxHeight: 120, overflow: 'hidden' },
-  invite: { display: 'flex', alignItems: 'center', gap: '0 12px', marginTop: { default: 14, [bp.phone]: 0 }, marginBottom: { default: 8, [bp.phone]: 0 }, marginInline: { default: 24, [bp.phone]: 0 }, paddingBlock: { default: 12, [bp.phone]: 10 }, paddingInline: { default: 14, [bp.phone]: 16 }, borderStyle: 'solid', borderColor: c.edge, borderImageSource: 'none', borderWidth: { default: 1, [bp.phone]: 0 }, borderTopWidth: { default: 1, ':first-child': 1, [bp.phone]: { default: 0, ':first-child': 0 } }, borderBottomWidth: { default: 1, [bp.phone]: 8 }, borderBottomColor: { default: c.edge, [bp.phone]: c.hover }, borderRadius: { default: 16, [bp.phone]: 0 } },
-  // O convite é já o princípio da frase, no corpo em que ela vai sair.
-  ask: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 44, paddingInline: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', fontSize: 16, fontWeight: 500, color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: c.inset, ':hover': c.hover }, transitionProperty: 'color', transitionDuration: '150ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, borderRadius: 99 }, wide: { display: { default: 'grid', [bp.phone]: 'none' } }, roomy: { display: { default: 'grid', '@media (max-width: 350px)': 'none' } }, quick: { display: 'flex', marginRight: { default: 0, [bp.phone]: -10 } },
   // As partes de um fio, ligadas por uma linha que desce da cara de quem escreve.
   part: { position: 'relative', display: 'grid', gap: 12, paddingLeft: 40, '::before': { content: '""', position: 'absolute', left: 23, top: -10, bottom: 6, width: 2, borderRadius: 99, backgroundColor: c.edge } }, partHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 40 }, partText: { minHeight: 84, fontSize: { default: 20, [bp.phone]: 16 } }, small: { width: 108, height: 108 },
   over: { outlineWidth: 2, outlineStyle: 'dashed', outlineColor: c.link, outlineOffset: 8, borderRadius: 8 },
@@ -58,23 +54,9 @@ const draft={read:(user:string):Half=>drafts.get(user)??{text:''},write:(user:st
 const last = { read: () => { try { const v = localStorage.getItem(WHO) as Audience | null; return v && AUDIENCES.includes(v) ? v : undefined; } catch { return undefined; } }, write: (v: Audience) => { try { localStorage.setItem(WHO, v); } catch { /* escolhe-se outra vez */ } } };
 /** Divide um texto comprido em partes que se leem bem, sem cortar frases. */
 export function split(text: string, size = 420): string[] { const out: string[] = []; for (const bit of text.trim().split(/\n{2,}/).flatMap((p) => (p.length > size ? p.match(/[^.!?…]+[.!?…]*\s*/g) ?? [p] : [p]).map((k, i) => [k.trim(), i === 0] as const))) { const [k, fresh] = bit, at = out.at(-1); if (at !== undefined && at.length + k.length < size) out[out.length - 1] = `${at}${fresh ? '\n\n' : ' '}${k}`; else out.push(k); } return out.slice(0, 15); }
-const TEXTS: [string, string][] = [['Três coisas que aprendi', 'Três coisas que aprendi esta semana:\n\n1. \n2. \n3. '], ['Receita', 'Receita de \n\nPreciso de:\n· \n· \n\nComo se faz:\n1. \n2. '], ['Procuro', 'Procuro \n\nOnde: \nAté quando: \nQuem souber de alguma coisa, que me diga.'], ['Antes e depois', 'Antes: \nDepois: \n\nO que mudou: '], ['Recomendo', 'Recomendo \n\nPorquê: \nPara quem: '], ['Agradecimento', 'Obrigado a @ \n\npor ']];
+const TEXTS: [string, string][] = [['Três coisas que aprendi', 'Três coisas que aprendi esta semana:\n\n1. \n2. \n3. '], ['Receita', 'Receita de \n\nPreciso de:\n- \n- \n\nComo se faz:\n1. \n2. '], ['Procuro', 'Procuro \n\nOnde: \nAté quando: \nQuem souber de alguma coisa, que me diga.'], ['Antes e depois', 'Antes: \nDepois: \n\nO que mudou: '], ['Recomendo', 'Recomendo \n\nPorquê: \nPara quem: '], ['Agradecimento', 'Obrigado a @ \n\npor ']];
 const REELS: [string, Lines][] = [['Lista rápida', { lines: ['Três sítios para ir a pé', '1. O jardim, cedo', '2. O miradouro, ao fim da tarde', '3. O rio, à noite'], tone: 3, style: 'corte' }], ['Pergunta', { lines: ['Uma pergunta', 'E se fizéssemos menos', 'mas melhor?', 'Responde aqui em baixo'], tone: 1, style: 'subida' }], ['Convite', { lines: ['Está quase', 'Este sábado', 'às 18h', 'Aparece'], tone: 4, style: 'eco' }], ['Citação', { lines: ['Alguém me disse:', '“Devagar também se chega.”', 'Tinha razão.'], tone: 2, style: 'subida' }]];
 
-export function ComposerInvite({ group, prompt }: { group?: { id: string; name: string }; prompt?: string }) {
-  const me = useMe(), more = group ? { group } : {};
-  return (
-    <Card label={t('Criar publicação')} style={s.invite}>
-      <Avatar who={me} size={40} /><button type="button" onClick={() => openComposer('texto', more)} {...stylex.props(s.ask)}>{prompt ?? t('Conta lá, {name}…', { name: firstName(me.name) })}</button>
-      <span {...stylex.props(s.quick)}>
-        <IconButton label={t('Foto ou vídeo')} icon={ImagePlus} onClick={() => openComposer('foto', more)} />
-        {!group && <IconButton label={t('Combinar alguma coisa')} icon={Coffee} style={s.roomy} onClick={() => void import('./Plan').then((m) => m.openPlan())} />}
-        <IconButton label={t('Vídeo curto')} icon={Clapperboard} style={s.wide} onClick={() => openComposer('frases', more)} />
-        <IconButton label={t('Sondagem')} icon={ChartNoAxesColumn} style={s.wide} onClick={() => openComposer('sondagem', more)} />
-      </span>
-    </Card>
-  );
-}
 
 type Item = { m?: MediaUse; key: string; part: number; name: string; /** Não chegou: fica aqui para se tentar outra vez. */ again?: () => void };
 type Bit = { key: string; text: string; media: MediaUse[]; busy: number };
@@ -191,7 +173,7 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
           {!words && !reel && !after && !daily && parts.length < 14 && <IconButton label={t('Juntar uma parte ao fio')} data-dica={t('Continuar num fio')} icon={ScrollText} style={hideOnPhone} onClick={() => setParts((l) => [...l, bit()])} />}
           <Menu label={t('Juntar mais')} icon={Plus} items={extras} />
           <IconButton label={t('Emojis')} icon={SmilePlus} onClick={() => show((end) => <EmojiPick onPick={(e) => { field.current?.insert(e); end(); }} onClose={end} />)} />
-          <Menu label={t('Ajuda para escrever')} icon={helping ? Sparkles : WandSparkles} items={() => [!words && !reel && !after && !daily && !parts.length && text.length > 420 && { label: t('Dividir num fio'), note: t('Em partes que se leem bem'), icon: ScrollText, run: () => { const [a, ...rest] = split(text), was = text; if (!rest.length) return; setText(a!); setParts(rest.map((k) => bit(k))); toast(t('Dividido em {n} partes.', { n: rest.length + 1 }), { action: { label: t('Voltar atrás'), run: () => { setText(was); setParts([]); } } }); } }, { label: t('Melhorar o texto'), icon: WandSparkles, run: () => void improve('melhorar') }, { label: t('Traduzir para inglês'), icon: Sparkles, run: () => void improve('traduzir') }, ...TEXTS.map(([n, v]) => ({ label: t(n), note: t('Modelo'), icon: LayoutTemplate, run: () => { setText(text ? `${text}\n\n${t(v)}` : t(v)); field.current?.focus(); } }))]} /></>}
+          <Menu label={t('Ajuda para escrever')} icon={helping ? LoaderCircle : SpellCheck} items={() => [!words && !reel && !after && !daily && !parts.length && text.length > 420 && { label: t('Dividir num fio'), note: t('Em partes que se leem bem'), icon: ScrollText, run: () => { const [a, ...rest] = split(text), was = text; if (!rest.length) return; setText(a!); setParts(rest.map((k) => bit(k))); toast(t('Dividido em {n} partes.', { n: rest.length + 1 }), { action: { label: t('Voltar atrás'), run: () => { setText(was); setParts([]); } } }); } }, { label: t('Melhorar o texto'), icon: SpellCheck, run: () => void improve('melhorar') }, { label: t('Traduzir para inglês'), icon: SpellCheck, run: () => void improve('traduzir') }, ...TEXTS.map(([n, v]) => ({ label: t(n), note: t('Modelo'), icon: LayoutTemplate, run: () => { setText(text ? `${text}\n\n${t(v)}` : t(v)); field.current?.focus(); } }))]} /></>}
           <IconButton label={t('Mais opções')} icon={Settings2} aria-expanded={more} onClick={() => setMore(!more)} />
           <span {...stylex.props(s.grow)} />{text.length > MAX - 300 && <span {...stylex.props(s.left)}>{MAX - text.length}</span>}
           {!edit && !after && (text.trim() || media.length > 0) && <IconButton label={t('Guardar rascunho')} icon={Save} style={hideOnPhone} disabled={busy || pending} onClick={() => void go(true)} />}
