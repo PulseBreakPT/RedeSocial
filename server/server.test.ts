@@ -9,6 +9,8 @@ import { start } from './app';
 import { config } from './config';
 import { internal } from './services';
 
+// Tests use synthetic records; never point them at a remote or production database.
+if (process.env.TEST_DATABASE_URL) { const u = new URL(process.env.TEST_DATABASE_URL); if (!['localhost','127.0.0.1','[::1]'].includes(u.hostname) || u.pathname !== '/largo_test') throw Error('Base descartável local largo_test obrigatória.'); }
 const dir = mkdtempSync(join(tmpdir(), 'rede-')), ORIGIN = 'http://rede.test', mails: { to: string; body: string }[] = [], cfg = { ...config, port: 0, url: ORIGIN, dir, media: join(dir, 'media'), web: join(dir, 'web'), limits: false, allowFirstAdmin:true, maxUpload: 3_000_000, database: process.env.TEST_DATABASE_URL, mediaInDb: !!process.env.TEST_DATABASE_URL };
 const forecasts: string[] = [];
 let adminRecovery:string[]=[];
@@ -74,7 +76,7 @@ describe('rede', () => {
   it('painel da equipa: só para ela, termina sessões, põe os ficheiros em pausa e mede a máquina', async () => {
     const boss = browser(); const flow=await boss.auth('login', { who: 'ana', password: 'segredo-forte-fiavel-ana' }); await boss.auth('second',{flow:flow.flow,code:adminRecovery[1]}); const p = await join2('painel'); for (const op of ['getPanel', 'getSystem', 'getTeam', 'getSite']) await expect(p.rpc(op, op === 'getPanel' ? { days: 7 } : undefined)).rejects.toMatchObject({ status: 403 });
     const up = () => p.send('/api/media?name=x.txt', { method: 'POST', body: 'olá', headers: { 'content-type': 'text/plain' } }); expect((await up()).status).toBe(200); await boss.rpc('setBrake', { id: 'ficheiros', on: true, why: 'Estamos a arrumar o armazém.' }); expect((await up()).status).toBe(403); await boss.rpc('setBrake', { id: 'ficheiros', on: false, why: '' }); expect((await up()).status).toBe(200);
-    const sys = await boss.rpc('getSystem'); expect(sys.machine).toMatchObject({ kind: 'servidor', store: 'SQLite' }); expect(sys.machine.minutes).toHaveLength(60); expect(sys.machine.minutes.at(-1).n + sys.machine.minutes.at(-2).n).toBeGreaterThan(0); expect(JSON.stringify(sys)).not.toMatch(/segredo|mail\.pt/);
+    const sys = await boss.rpc('getSystem'); expect(sys.machine).toMatchObject({ kind: 'servidor', store: cfg.database ? 'Postgres' : 'SQLite' }); expect(sys.machine.minutes).toHaveLength(60); expect(sys.machine.minutes.at(-1).n + sys.machine.minutes.at(-2).n).toBeGreaterThan(0); expect(JSON.stringify(sys)).not.toMatch(/segredo|mail\.pt/);
     expect((await boss.rpc('getAccount', { who: 'painel' })).access).toEqual({ sessions: 1, two: false }); expect(await boss.rpc('endSessions', { who: p.id })).toEqual({ n: 1 }); await expect(p.rpc('getMe')).rejects.toMatchObject({ status: 401 });
   });
   it('a IA responde com o que a pessoa pode ver', async () => {
