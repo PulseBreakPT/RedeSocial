@@ -105,7 +105,8 @@ const s = stylex.create({
   tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 12, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },
   tabOn: { color: c.ink, fontWeight: 700 },
   tabIcon: { position: 'relative', display: 'block' },
-  tabDot: { position: 'absolute', top: -2, right: -5, width: 9, height: 9, borderRadius: '50%', backgroundColor: c.link, boxShadow: `0 0 0 2px ${c.deck}` },
+  // O ícone abre-se à volta do ponto, tal como as caras.
+  tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 21px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
   fab: { justifySelf: 'center', width: { default: 52, [bp.short]: 44 }, height: { default: 52, [bp.short]: 44 }, borderRadius: 16, backgroundColor: { default: c.solid, ':hover': c.solidHover }, backgroundImage: 'linear-gradient(#ffffff2e, transparent 60%)', boxShadow: 'inset 0 1px 0 #ffffff4d, 0 8px 18px -8px #13111273', color: c.onSolid },
 });
 
@@ -195,7 +196,7 @@ function MobileTab({ to, icon, label, dot }: { to: string; icon: LucideIcon; lab
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
   // A primeira já lá está quando a barra aparece; só as seguintes entram com movimento.
   const [first, setFirst] = useState(on); if (first && !on) setFirst(false);
-  return <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)} style={{ zIndex: 0, ...(on && { color: 'var(--on-pick)' }) }}>{on && <span data-pastilha={first ? '' : 'nova'} style={PILL} />}<Icon as={icon} size={22} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
+  return <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)} style={{ zIndex: 0, ...(on && { color: 'var(--on-pick)' }) }}>{on && <span data-pastilha={first ? '' : 'nova'} style={PILL} />}<Icon as={icon} size={22} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
@@ -271,7 +272,7 @@ function Workspace() {
         <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} dot={count.messages > 0} />
-        <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} />{count.requests > 0 && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{t('Menu')}</span></button>
+        <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} up px={9} gap={2} seal={count.requests > 0 && <span {...stylex.props(s.dot)} />} /></span><span data-rotulo>{t('Menu')}</span></button>
       </nav>}
       {menu && drawer && <drawer.Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {talk && <Guard><talk.Talk count={count.messages} slim={!!dock} /></Guard>}{dock && <Guard><dock.ChatDock ids={chats} /></Guard>}

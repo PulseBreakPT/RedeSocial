@@ -17,10 +17,19 @@ import { Rich } from '../ui/Rich';
 import './cover.css';
 
 const PAD = 'clamp(16px, 4.6vw - 4px, 40px)', WIDE = { default: 1260, [bp.huge]: 1560 } as const;
-const curve = { content: '""', position: 'absolute', bottom: 0, width: 10, height: 10 } as const;
+// Quanto o separador entra pela folha, para não se ver a emenda entre os dois.
+const DIP = 1.25;
+const curve = { content: '""', position: 'absolute', bottom: -DIP, width: 10, height: 10 + DIP } as const;
+/** Perto do canto da folha a curva do separador desce um pouco, até tocar na curva do canto: uma linha só, sem ponta no ar. */
+const dip = (gap: number, round: number) => { const side = round - (gap - 10); return side > 0 ? Math.max(0, 10 + round - Math.sqrt((round + 10) ** 2 - side * side)) : 0; };
+const foot = (pill: HTMLElement, on: HTMLElement, row: HTMLElement) => {
+  const r = row.getBoundingClientRect(), all = row.closest('header')!.getBoundingClientRect(), round = matchMedia('(max-width: 640px)').matches ? 16 : 24;
+  pill.style.setProperty('--e', `${dip(r.left - all.left + on.offsetLeft, round)}px`); pill.style.setProperty('--d', `${dip(all.right - r.right + row.scrollWidth - on.offsetLeft - on.offsetWidth, round)}px`);
+};
 
 const s = stylex.create({
-  frame: { flexShrink: 0, backgroundColor: c.deck, backgroundImage: 'radial-gradient(58% 76% at 90% 78%, color-mix(in srgb, var(--ceu, #ffffff) 17%, transparent), transparent)', color: c.ink },
+  // Continua por trás da folha, para os cantos dela mostrarem a mesma moldura, sem emenda.
+  frame: { flexShrink: 0, paddingBottom: { default: 24, [bp.phone]: 16 }, marginBottom: { default: -24, [bp.phone]: -16 }, backgroundColor: c.deck, backgroundImage: 'radial-gradient(58% 76% at 90% 78%, color-mix(in srgb, var(--ceu, #ffffff) 17%, transparent), transparent)', color: c.ink },
   frameOff: { display: { default: 'block', [bp.compact]: 'none' } },
   head: { width: '100%', maxWidth: WIDE, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 14, [bp.phone]: 6, [bp.short]: 0 }, paddingBottom: 'clamp(16px, 1.8vw, 22px)' },
   headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginTop: { default: 18, [bp.phone]: 12, [bp.short]: 8 }, marginRight: { default: 0, [bp.phone]: -10 } },
@@ -42,7 +51,7 @@ const s = stylex.create({
   h1: { fontSize: { default: 49, [bp.compact]: 39, [bp.phone]: 31, [bp.short]: 25 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
   sub: { marginTop: { default: 6, [bp.phone]: 4 }, color: c.muted, fontSize: { default: 16, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
   quiet: { color: c.faint, display: 'inline-block' }, actions: { display: 'flex', flexShrink: 0, flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 8 },
-  tabs: { position: 'relative', flexGrow: 1, display: 'flex', gap: 2, marginTop: { default: 18, [bp.phone]: 12, [bp.short]: 8 }, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none' },
+  tabs: { position: 'relative', flexGrow: 1, display: 'flex', gap: 2, marginTop: { default: 18, [bp.phone]: 12, [bp.short]: 8 }, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 2, marginBottom: -2 },
   tabsCut: { minWidth: 0, marginRight: 0, paddingRight: 0, maskImage: 'linear-gradient(90deg, #000 calc(100% - 28px), transparent)' },
   tab: {
     position: 'relative', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, paddingInline: { default: 16, [bp.phone]: 12 },
@@ -52,7 +61,7 @@ const s = stylex.create({
   },
   count: { minWidth: 24, paddingBlock: '3px 2px', paddingInline: 8, borderRadius: 99, fontFamily: font.figures, fontSize: 16, fontWeight: 600, lineHeight: 1, textAlign: 'center', backgroundColor: c.deck3, color: c.ink },
   sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: { default: '24px 24px 0 0', [bp.phone]: '16px 16px 0 0' }, backgroundColor: c.wash, color: c.ink },
-  under: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'var(--m)' },
+  under: { position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }, alone: { backgroundColor: 'var(--m)' },
   inner: {
     display: 'flex', flexDirection: 'column', flexGrow: 1, width: '100%', maxWidth: WIDE, marginInline: 'auto', paddingInline: { default: 16, [bp.phone]: 0 }, paddingTop: { default: 14, [bp.phone]: 4 },
     paddingBottom: { default: 56, [bp.compact]: 'calc(112px + env(safe-area-inset-bottom))' },
@@ -62,10 +71,10 @@ const s = stylex.create({
 const on = stylex.create({
   tab: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, fontWeight: 700 },
   pill: {
-    position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: '12px 12px 0 0', backgroundColor: c.wash,
+    position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: '12px 12px 0 0', backgroundColor: c.wash, boxShadow: `0 ${DIP}px ${c.wash}`,
     transitionProperty: 'translate, width', transitionDuration: '180ms', transitionTimingFunction: ease.out,
-    '::before': { ...curve, right: 'calc(100% - 1px)', backgroundImage: `radial-gradient(circle at 0 0, transparent 9.5px, ${c.wash} 10px)` },
-    '::after': { ...curve, left: 'calc(100% - 1px)', backgroundImage: `radial-gradient(circle at 100% 0, transparent 9.5px, ${c.wash} 10px)` },
+    '::before': { ...curve, right: 'calc(100% - 1px)', backgroundImage: `radial-gradient(circle at 0 var(--e, 0px), transparent 9.5px, ${c.wash} 10px)` },
+    '::after': { ...curve, left: 'calc(100% - 1px)', backgroundImage: `radial-gradient(circle at 100% var(--d, 0px), transparent 9.5px, ${c.wash} 10px)` },
   },
   count: { backgroundColor: c.solid, color: c.onSolid },
   icon: { color: 'light-dark(#2450d3, #9db5ff)' },
@@ -126,7 +135,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
           )}
         </div>
       </header>
-      <div {...stylex.props(s.under)}><div {...stylex.props(s.sheet)}><div ref={body} data-corpo {...stylex.props(s.inner, style)}>{children}</div></div></div>
+      <div {...stylex.props(s.under, (hideHead || bare) && s.alone)}><div {...stylex.props(s.sheet)}><div ref={body} data-corpo {...stylex.props(s.inner, style)}>{children}</div></div></div>
     </>
   );
 }
@@ -135,7 +144,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
 export const tight = stylex.create({ on: { fontSize: { default: 14, [bp.phone]: 0 }, gap: { default: 8, [bp.phone]: 0 }, paddingInline: { default: 16, [bp.phone]: 12 } } }).on;
 const sheetInk = stylex.create({ on: { color: { default: 'light-dark(#1f1b1c, #f7f4f4)', ':hover': 'light-dark(#1f1b1c, #f7f4f4)' } } });
 function TabRow({ label, cut, now, children }: { label: string; cut: boolean; now: string | undefined; children: ReactNode }) {
-  const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]');
+  const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]', foot);
   // Quando não cabem todos, o escolhido fica ao centro, longe da margem que esbate.
   const was = useRef(now); useEffect(() => { const el = box.current, on = el?.querySelector<HTMLElement>('[aria-pressed=true]'); if (el && on && el.scrollWidth > el.clientWidth) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: was.current === now || still() ? 'auto' : 'smooth' }); was.current = now; }, [box, now]);
   return <div ref={box} role="group" data-separadores aria-label={label} {...stylex.props(s.tabs, cut && s.tabsCut)}><span ref={pill} data-dia aria-hidden {...stylex.props(deckTheme, on.pill)} />{children}</div>;

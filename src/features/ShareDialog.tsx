@@ -40,7 +40,7 @@ function Share({ url, post, title, onClose }: { url: string; post?: string; titl
       <Stack>
         <SearchField label={t('Procurar conversas')} value={q} onChange={setQ} />
         {none && <Text kind="muted">{t('Não tens conversas com esse nome.')}</Text>}{chats && people && !every.length && <Text kind="muted">{t('Quando tiveres amigos ou conversas, aparecem aqui. Para já, podes copiar a ligação.')}</Text>}
-        <ul className="p-grelha" style={TINT}>{rows.slice(0, 60).map((r) => { const on = ids.includes(r.id); return <li key={r.id}><label data-escolhido={on || undefined}><input type="checkbox" checked={on} onChange={() => { feel('toque'); setIds((l) => on ? l.filter((x) => x !== r.id) : [...l, r.id]); }} /><span className="p-cara"><Avatar who={r.who} size={64} square={r.group} presence={!r.group} /><i aria-hidden><Icon as={Check} size={15} /></i></span><span className="p-nome">{r.name}</span></label></li>; })}</ul>
+        <ul className="p-grelha" style={TINT}>{rows.slice(0, 60).map((r) => { const on = ids.includes(r.id); return <li key={r.id}><label data-escolhido={on || undefined}><input type="checkbox" checked={on} onChange={() => { feel('toque'); setIds((l) => on ? l.filter((x) => x !== r.id) : [...l, r.id]); }} /><span className="p-cara"><Avatar who={r.who} size={64} square={r.group} presence={!r.group} px={24} shut={!on} seal={<i aria-hidden><Icon as={Check} size={15} /></i>} /></span><span className="p-nome">{r.name}</span></label></li>; })}</ul>
       </Stack>
     </Dialog>
   );

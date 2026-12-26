@@ -15,16 +15,16 @@ export const magnet = {
   onPointerLeave: (e: PointerEvent<HTMLElement>) => { e.currentTarget.style.translate = ''; },
 };
 
-/** Indicador que desliza até à opção marcada com `selector`. A caixa tem de ter position: relative. */
-export function useGlide<T extends HTMLElement>(selector: string) {
+/** Indicador que desliza até à opção marcada com `selector`. A caixa tem de ter position: relative. `fit` acerta-o ao sítio onde ficou. */
+export function useGlide<T extends HTMLElement>(selector: string, fit?: (pill: HTMLElement, on: HTMLElement, box: HTMLElement) => void) {
   const box = useRef<T>(null), pill = useRef<HTMLSpanElement>(null);
   const place = useCallback((snap: boolean) => {
     const p = pill.current, on = box.current?.querySelector<HTMLElement>(selector); if (!p) return;
     if (!on) { p.style.opacity = '0'; return; }
     const jump = snap || p.style.opacity !== '1'; if (jump) p.style.transition = 'none';
-    Object.assign(p.style, { opacity: '1', width: `${on.offsetWidth}px`, height: `${on.offsetHeight}px`, translate: `${on.offsetLeft}px ${on.offsetTop}px` });
+    Object.assign(p.style, { opacity: '1', width: `${on.offsetWidth}px`, height: `${on.offsetHeight}px`, translate: `${on.offsetLeft}px ${on.offsetTop}px` }); fit?.(p, on, box.current!);
     if (jump) { void p.offsetWidth; p.style.transition = ''; }
-  }, [selector]);
+  }, [selector, fit]);
   useLayoutEffect(() => place(false));
   // Ao mudar de tamanho acompanha logo, sem deslizar. A primeira chamada do observador é só o tamanho inicial.
   useEffect(() => { let first = true; const eye = new ResizeObserver(() => { if (!first) place(true); first = false; }); eye.observe(box.current!); void document.fonts?.ready.then(() => place(true)); return () => eye.disconnect(); }, [place]);

@@ -26,10 +26,5 @@
   .j-juntar button { border: 2px solid #0000; } .j-juntar [aria-pressed=true] { border-color: var(--link); border-shape: var(--corte); box-shadow: none; }
 }
 
-/* Uma cara com selo: tira-se um círculo mesmo por baixo dele, em vez de um anel a fingir o fundo. */
-.r-rosto, .p-cara, .x-casas a, .j-mais { --selo: 24px; --folga: 3px; }
-.r-rosto > [data-cara], [data-escolhido] .p-cara > [data-cara], .x-casas a:has(> em) > [data-cara], .j-mais > [data-cara] {
-  -webkit-mask: radial-gradient(circle calc(var(--selo) / 2 + var(--folga)) at calc(100% - var(--x)) var(--y), #0000 calc(100% - .5px), #000);
-  mask: radial-gradient(circle calc(var(--selo) / 2 + var(--folga)) at calc(100% - var(--x)) var(--y), #0000 calc(100% - .5px), #000);
-}
-.r-rosto { --x: 5px; --y: calc(100% - 7px); } .p-cara { --x: 9px; --y: calc(100% - 9px); } .j-mais { --selo: 22px; --x: 11px; --y: calc(100% - 11px); } .x-casas a { --selo: 22px; --x: 5px; --y: 5px; }
+/* O que se encosta à borda de uma cara: o sítio e o recorte saem os dois de cut.ts. */
+[data-selo] > * { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; }
