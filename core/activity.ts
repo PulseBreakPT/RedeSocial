@@ -3,7 +3,7 @@ import { ban, changed, friendIds, friends, memberOf, need, person, read, seesPos
 import { endOf, eventView, seesEvent } from './events';
 import { groupView } from './groups';
 import { mutuals } from './people';
-import { cut, listed, postView } from './posts';
+import { cut, fond, listed, postView } from './posts';
 import { bool, Fault, id, int, list, none, obj, one, opt, text } from './schema';
 import { clip, DAY, fold, hashtags } from './text';
 import type * as T from './types';
@@ -42,7 +42,7 @@ export const activity = {
   getMemories: read('posts', none, (x) => {
     const d = x.db, now = new Date(x.now), away = put(x), gather = (slack: number) => {
       const years = new Map<number, { year: number; posts: T.PostRow[]; events: T.EventRow[]; friends: string[] }>(), of = (at: number) => { const k = new Date(at), same = new Date(k.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(); if (k.getFullYear() >= now.getFullYear() || Math.abs(new Date(k).setHours(12, 0, 0, 0) - same) > slack * DAY + 36e5) return; const y = years.get(k.getFullYear()) ?? { year: k.getFullYear(), posts: [], events: [], friends: [] }; years.set(y.year, y); return y; };
-      for (const p of [...d.posts.by('author', x.me), ...d.posts.by('tagged', x.me).filter((k) => k.author !== x.me)]) if (p.status === 'publicado' && seesPost(x, p) && !away.post(p)) of(p.at)?.posts.push(p);
+      for (const p of [...d.posts.by('author', x.me), ...d.posts.by('tagged', x.me).filter((k) => k.author !== x.me)]) if (p.status === 'publicado' && seesPost(x, p) && !away.post(p) && fond(x, p)) of(p.at)?.posts.push(p);
       for (const r of d.rsvps.by('user', x.me)) { const e = d.events.get(r.event); if (e && r.state === 'vou' && !e.cancelled && !e.days && seesEvent(x, e) && !away.event(e)) of(e.at)?.events.push(e); } for (const f of friendIds(x, x.me)) { const at = d.edges.get(`amigo:${x.me}>${f}`)?.at; if (at && !away.has(f)) of(at)?.friends.push(f); }
       return [...years.values()].sort((a, b) => b.year - a.year);
     };

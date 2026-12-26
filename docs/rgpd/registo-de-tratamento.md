@@ -75,7 +75,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 
 - **Para quê:** travar abusos, responder a denúncias e a recursos, cumprir o Regulamento dos Serviços Digitais.
 - **De quem:** quem denuncia (com ou sem conta), quem é denunciado e a equipa.
-- **Que dados:** motivo, texto, conteúdo em causa, decisão e recurso; contacto de quem denuncia sem conta; notas da equipa; sinais automáticos de burla, ameaça, spam ou pessoa em risco.
+- **Que dados:** motivo, texto, conteúdo em causa, decisão e recurso; contacto de quem denuncia sem conta; notas da equipa; sinais automáticos tirados do texto de publicações, comentários e histórias (burla, ameaça, ódio, ataque a uma pessoa, perigo para menores, conteúdo sexual, desinformação, venda proibida, spam ou pessoa em risco), nunca das mensagens; se as últimas denúncias de quem denuncia tiveram razão e se vieram combinadas, só para ordenar a fila.
 - **Base legal:** obrigação legal (c) na resposta a denúncias; interesse legítimo (f) na segurança.
 - **Quem recebe:** a equipa com permissão para casos; autoridades, quando a lei obriga; alojamento.
 - **Até quando:** 730 dias depois da decisão; o contacto de quem não tem conta, 182 dias.

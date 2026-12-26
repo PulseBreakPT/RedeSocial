@@ -1,8 +1,8 @@
-# As 50 regras novas
+# As 80 regras novas
 
 Regras acrescentadas a 26 de dezembro de 2026, além das que já estão em [regras das páginas](regras-das-paginas.md), [regras dos motores](regras-dos-motores.md) e [motores de retenção](motores-de-retencao.md). Cada uma muda alguma coisa de verdade: o que se vê, a quem chega ou o que se pode fazer.
 
-O que se percebe só de ler um texto, uma data ou um endereço vive em `core/sinais.ts` e `core/ligacoes.ts`. Nada disto guarda o que leu nem sai do Largo. As regras do motor têm testes em `core/regras.test.ts` e `core/sinais.test.ts`.
+O que se percebe só de ler um texto, uma data ou um endereço vive em `core/sinais.ts`, `core/palavras.ts` e `core/ligacoes.ts`. Nada disto guarda o que leu nem sai do Largo. As regras do motor têm testes em `core/regras.test.ts` (1 a 50), `core/regras2.test.ts` (51 a 80), `core/sinais.test.ts` e `core/palavras.test.ts`.
 
 ## Publicar
 
@@ -83,3 +83,72 @@ O que se percebe só de ler um texto, uma data ou um endereço vive em `core/sin
 48. **Ligações que enganam.** Um endereço parecido com o de um banco ou serviço conhecido, só com números, com letras trocadas ou que esconde para onde vai: avisa-se antes de abrir.
 49. **Códigos por mensagem.** Um código ou uma palavra-passe numa mensagem: pergunta-se antes de enviar.
 50. **Primeiro dia.** Numa conta com menos de um dia, os limites de pedidos de amizade, convites, mensagens a desconhecidos, reencaminhar, seguir e marcar encontros são três vezes mais apertados.
+
+## Histórias
+
+51. **Faz anos hoje.** A história de quem faz anos vem logo a seguir à tua, se a pessoa deixar que os amigos saibam o dia.
+52. **Está quase a acabar.** As dos favoritos e dos amigos próximos a que faltam menos de duas horas passam à frente.
+53. **As que nunca abres.** Cinco histórias ou mais em quinze dias sem abrir nenhuma: as dessa pessoa ficam para o fim das que faltam ver. Favoritos e próximos ficam de fora desta regra.
+54. **O que deu a pergunta.** Quando a história acaba, quem fez a sondagem ou o quiz recebe o resultado, uma vez.
+55. **Contagem para a frente.** Um dia que já passou não serve para uma contagem.
+56. **Dados à vista.** Um telefone, uma morada ou um NIF numa história para toda a gente: pergunta-se antes de sair.
+
+## Vídeos
+
+57. **Variedade.** A mesma pessoa, o mesmo som e o mesmo assunto não vêm a seguir, sempre que houver alternativa.
+58. **Som que já cansa.** Três vídeos passados à frente com o mesmo som numa semana: esse som vai para o fim, até veres um com calma.
+59. **Os teus no fim.** Em Para ti, os teus próprios vídeos ficam para o fim.
+
+## Pesquisa e Explorar
+
+60. **A altura.** «Ontem», «semana passada», «agosto» ou «2025» passam a datas. O filtro fica à vista e desfaz-se com um toque. «25 de abril» continua a ser um nome.
+61. **Fotografias e vídeos.** «Fotos da Inês» procura Inês e mostra só fotografias.
+62. **Quem procura ajuda.** Uma pesquisa que mostra sofrimento abre com os contactos de apoio e não entra nas pesquisas recentes.
+63. **A tua gente primeiro.** Comunidades de que fazes parte ou com amigos teus, e etiquetas que eles usam, vêm antes das outras.
+64. **O que não é montra.** Luto e textos de quem está em risco não aparecem no Explorar nem contam para as tendências.
+
+## Apoio
+
+65. **Com quem falar.** Quem publica, comenta ou põe numa história algo que preocupa vê logo os contactos de apoio. Só essa pessoa os vê, uma vez por visita. «Morrer de riso» não conta. Quem tem medo de alguém em casa vê outros contactos.
+
+## Recordações, cápsulas, desafios e guardados
+
+66. **Sem luto de surpresa.** As recordações não trazem publicações de luto. Uma publicação com alguém cuja conta está em memória também não dá aviso.
+67. **Quem ainda é da tua vida.** Também não trazem publicações com pessoas que já não são tuas amigas.
+68. **Falta a tua parte.** A uma semana de a cápsula abrir, quem ainda não pôs nada recebe um aviso, uma vez.
+69. **O desafio acabou.** Quem participou fica a saber quantas pessoas e publicações houve. Não há vencedores.
+70. **Guardaste e não disseste nada.** Um encontro guardado lembra na véspera a quem ainda não respondeu.
+71. **A coleção certa.** Ao guardar, propõe-se a coleção onde já tens três ou mais da mesma pessoa ou do mesmo assunto.
+
+## Pessoas
+
+72. **O perfil também é público.** Um telefone ou uma morada em «Sobre ti»: pergunta-se antes de gravar.
+73. **Conta nova.** Um pedido de amizade de uma conta com menos de duas semanas e sem ninguém em comum di-lo.
+74. **Não insistir.** Quem deixaste de ter como amigo não te volta a ser sugerido.
+75. **Noites sossegadas.** Uma conta de quem tem menos de 16 anos nasce com os avisos calados das 22h às 7h. Muda-se nas definições.
+
+## Moderação e ajuda
+
+76. **Denúncias combinadas.** Amigos que denunciam a mesma coisa na mesma hora contam como um só no peso do caso. As denúncias ficam todas registadas.
+77. **Denúncias sem razão.** Quem já teve cinco ou mais em meio ano, quase todas sem razão, passa menos à frente. Menores, autolesão e violência nunca perdem a vez.
+78. **Não voltar a ver.** A publicação que denuncias deixa de te aparecer. Se o motivo for autolesão, continua à vista, para poderes estar por perto.
+79. **Uma palavra a quem pode estar mal.** Quem é denunciado por risco recebe os contactos de apoio, no máximo uma vez por mês e sem saber de quem veio.
+80. **O mesmo pedido.** Um segundo pedido de apoio sobre o mesmo assunto, no mesmo dia, junta-se ao que já está aberto. Os de privacidade ficam sempre separados, porque contam prazos.
+
+## As palavras que pedem atenção
+
+A lista vive toda em `core/palavras.ts` e serve duas coisas diferentes.
+
+**Contactos de apoio**, mostrados só a quem escreveu ou pesquisou:
+
+| O que se percebe | Contactos | Chama a equipa? |
+| --- | --- | --- |
+| Quem diz que quer morrer, desaparecer ou magoar-se | 1411, 112, SNS 24 | Sim, se publicou |
+| Quem está muito em baixo, tem crises de ansiedade, sofre de bullying ou teme por outra pessoa | 1411, 112, SNS 24 | Não |
+| Quem é vítima de violência ou tem medo de alguém em casa | 800 202 148 (e SMS 3060), 112, APAV 116 006 | Não |
+
+**Fila da moderação**, para uma pessoa da equipa decidir: burla, ameaça, ódio, ataque a uma pessoa, perigo para menores, conteúdo sexual, mentiras perigosas sobre saúde ou eleições, venda de drogas, armas ou documentos falsos, e spam. Lê-se o texto das publicações, dos cartões, das sondagens, dos comentários e das histórias. As mensagens nunca.
+
+- Os acentos, as maiúsculas e os truques («m4t4r», «m.a.t.a.r», «mataaar») não escondem nada.
+- As maneiras de falar passam: «morrer de riso», «matar saudades», «partir tudo na festa». Cada uma tem teste.
+- Uma palavra nova entra com dois exemplos em `core/palavras.test.ts`: um que deve apanhar e um parecido que deve passar.

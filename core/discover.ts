@@ -6,6 +6,7 @@ import { endOf, seesEvent } from './events';
 import { groupView } from './groups';
 import { cut, postView, rate, showComment, topicsOf } from './posts';
 import { bool, Fault, id, int, none, obj, one, opt, text } from './schema';
+import { sore } from './sinais';
 import { clip, fold, hashtags, HOUR } from './text';
 import type * as T from './types';
 
@@ -26,7 +27,7 @@ const score = (q: string[], t: string) => { const f = fold(t); return q.reduce((
 export function trending(x: Ctx) {
   const now = new Map<string, Set<string>>(), before = new Map<string, number>(), posts = new Map<string, number>();
   // Só o que se escreveu para toda a gente: o que é para amigos ou de uma comunidade fechada não anda na praça, mesmo para quem o pode ler.
-  const open = publicPosts(x).filter((p) => p.audience === 'publico' && (!p.group || x.db.groups.get(p.group)?.privacy === 'publico'));
+  const open = publicPosts(x).filter((p) => p.audience === 'publico' && !sore(p.text) && (!p.group || x.db.groups.get(p.group)?.privacy === 'publico'));
   for (const p of open) for (const h of new Set([...hashtags(p.text)])) { if (p.at > x.now - 72 * HOUR) { if (!now.has(h)) now.set(h, new Set()); now.get(h)!.add(p.author); } else before.set(h, (before.get(h) ?? 0) + 1); posts.set(h, (posts.get(h) ?? 0) + 1); }
   // Conta pessoas e não publicações: uma conta sozinha não faz uma tendência.
   return [...now].filter(([tag]) => !trendPaused(x,tag) && !x.db.marks.has(`${x.me}:semTendencia:${tag}`)).map(([tag, who]) => ({ tag, posts: posts.get(tag)!, people: who.size, who: [...who].sort((a, b) => Number(friends(x, x.me, b)) - Number(friends(x, x.me, a))).slice(0, 3).flatMap((u) => { const r = x.db.users.get(u); return r ? [face(r)] : []; }), heat: who.size / Math.sqrt((before.get(tag) ?? 0) + 1) })).sort((a, b) => b.heat - a.heat || b.posts - a.posts).slice(0, 12);
@@ -58,11 +59,16 @@ function found(x: Ctx, i: { q: string; who?: 'amigos' | 'eu' | undefined; days?:
   const f = fold(i.q).replace(/^[@#]/, ''), fine = (p: T.PostRow) => (!i.who || (i.who === 'eu' ? p.author === x.me : friends(x, x.me, p.author))) && (!i.days || p.at > x.now - i.days * 24 * HOUR) && (!i.media || p.media.some((m) => m.kind === 'foto' || m.kind === 'video')) && (!i.by || p.author === i.by || p.co.includes(i.by)) && (!i.group || p.group === i.group) && (!i.from || p.at >= i.from) && (!i.to || p.at < i.to) && (!i.kind || p.media.some((m) => m.kind === i.kind) || (i.kind === 'video' && !!p.short)), byTime = (a: T.PostRow, b: T.PostRow) => b.at - a.at || (a.id < b.id ? 1 : -1);
   const all = (i.q.startsWith('#') ? publicPosts(x).filter((p) => hashtags(p.text).includes(f)).sort(byTime) : find(x, i.q, 500)).filter(fine); return i.fresh ? all.sort(byTime) : all;
 }
+/** Etiquetas parecidas com o que se escreveu: primeiro as da tua gente, depois as mais usadas. */
+function tagsLike(x: Ctx, f: string) {
+  const all = new Map<string, { mine: Set<string>; who: Set<string> }>(); for (const p of publicPosts(x)) for (const t of hashtags(p.text)) if (t.includes(f)) { const k = all.get(t) ?? { mine: new Set(), who: new Set() }; all.set(t, k); k.who.add(p.author); if (p.author === x.me || friends(x, x.me, p.author)) k.mine.add(p.author); }
+  return [...all].sort(([a, m], [b, n]) => Number(b === f) - Number(a === f) || n.mine.size - m.mine.size || n.who.size - m.who.size || a.localeCompare(b, 'pt')).slice(0, 60).map(([t]) => t);
+}
 const WHAT = opt(one('perto', 'fotos', 'videos', 'conversas'));
 /** O que há fora do meu círculo, do que mais me pode interessar para o que menos. */
 function outside(x: Ctx, what?: 'perto' | 'fotos' | 'videos' | 'conversas', order?: 'recentes', topic?: string) {
   const city = fold(x.db.users.get(x.me)?.city ?? ''), talk = (p: T.PostRow) => x.db.comments.count('post', p.id), kinds = { perto: (p: T.PostRow) => !!city && ((fold(x.db.users.get(p.author)?.city ?? '') === city && shows(x, x.db.users.get(p.author)!, 'cidade')) || fold(p.place ?? '').includes(city)), fotos: (p: T.PostRow) => p.media.some((m) => m.kind === 'foto'), videos: (p: T.PostRow) => !!p.short || p.media.some((m) => m.kind === 'video'), conversas: (p: T.PostRow) => talk(p) > 1 };
-  return publicPosts(x).filter((p) => p.audience === 'publico' && !p.chain && (!p.group || canSeeGroup(x, x.db.groups.get(p.group)!)) && !friends(x, x.me, p.author) && p.author !== x.me && (!what || kinds[what](p)) && (!topic || topicsOf(p.text).includes(topic))).map((p) => ({ p, id: p.id, ...rate(x, p) })).sort((a, b) => (order ? b.p.at - a.p.at : 0) || (what === 'conversas' ? talk(b.p) - talk(a.p) : 0) || b.score - a.score || (a.id < b.id ? 1 : -1));
+  return publicPosts(x).filter((p) => p.audience === 'publico' && !p.chain && !sore(p.text) && (!p.group || canSeeGroup(x, x.db.groups.get(p.group)!)) && !friends(x, x.me, p.author) && p.author !== x.me && (!what || kinds[what](p)) && (!topic || topicsOf(p.text).includes(topic))).map((p) => ({ p, id: p.id, ...rate(x, p) })).sort((a, b) => (order ? b.p.at - a.p.at : 0) || (what === 'conversas' ? talk(b.p) - talk(a.p) : 0) || b.score - a.score || (a.id < b.id ? 1 : -1));
 }
 
 export const discover = {
@@ -73,8 +79,8 @@ export const discover = {
   search: read('search', obj(SIEVE), (x, i) => {
     const f = fold(i.q).replace(/^[@#]/, ''), hit = (t: string) => fold(t).includes(f), posts = found(x, i), out = {
       people: x.db.users.all().filter((u) => active(x, u) && !blocked(x, x.me, u.id) && (hit(u.name) || hit(u.handle) || ((!minor(x, u) || friends(x, x.me, u.id)) && ((shows(x, u, 'trabalho') && hit(u.work ?? '')) || (shows(x, u, 'cidade') && hit(u.city ?? '')))))).sort((a, b) => Number(friends(x, x.me, b.id)) - Number(friends(x, x.me, a.id)) || Number(fold(b.name).startsWith(f)) - Number(fold(a.name).startsWith(f)) || x.db.edges.count('to', `segue:${b.id}`) - x.db.edges.count('to', `segue:${a.id}`)).slice(0, 40).map((u) => person(x, u)),
-      groups: x.db.groups.all().filter((g) => (g.privacy !== 'secreto' || !!memberOf(x, g.id)) && (hit(g.name) || hit(g.about) || hit(g.topic))).slice(0, 30).map((g) => groupView(x, g)), posts: posts.slice(0, 6).map((p) => postView(x, p)), total: posts.length, photos: posts.filter((p) => p.media.some((m) => m.kind === 'foto')).length, videos: posts.filter((p) => p.short || p.media.some((m) => m.kind === 'video')).length,
-      tags: [...new Set(publicPosts(x).flatMap((p) => hashtags(p.text)))].filter((t) => t.includes(f)).slice(0, 60), events: x.db.events.all().filter((e) => !e.cancelled && seesEvent(x, e) && (hit(e.name) || hit(e.place) || hit(e.about))).sort((a, b) => Number(b.at > x.now) - Number(a.at > x.now) || Math.abs(a.at - x.now) - Math.abs(b.at - x.now)).slice(0, 60).map((e) => ({ id: e.id, name: e.name, at: e.at, place: e.place, over: endOf(e) < x.now })),
+      groups: x.db.groups.all().filter((g) => (g.privacy !== 'secreto' || !!memberOf(x, g.id)) && (hit(g.name) || hit(g.about) || hit(g.topic))).map((g) => groupView(x, g)).sort((a, b) => Number(b.joined) - Number(a.joined) || Number(fold(b.name).startsWith(f)) - Number(fold(a.name).startsWith(f)) || b.friends.length - a.friends.length || b.members - a.members).slice(0, 30), posts: posts.slice(0, 6).map((p) => postView(x, p)), total: posts.length, photos: posts.filter((p) => p.media.some((m) => m.kind === 'foto')).length, videos: posts.filter((p) => p.short || p.media.some((m) => m.kind === 'video')).length,
+      tags: tagsLike(x, f), events: x.db.events.all().filter((e) => !e.cancelled && seesEvent(x, e) && (hit(e.name) || hit(e.place) || hit(e.about))).sort((a, b) => Number(b.at > x.now) - Number(a.at > x.now) || Math.abs(a.at - x.now) - Math.abs(b.at - x.now)).slice(0, 60).map((e) => ({ id: e.id, name: e.name, at: e.at, place: e.place, over: endOf(e) < x.now })),
     }, none = !out.people.length && !out.groups.length && !find(x, i.q, 1, true).length && !out.tags.length && !out.events.length, maybe = none ? meant(x, i.q) : undefined;
     return { ...out, ...(maybe && { maybe }) };
   }),

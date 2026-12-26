@@ -37,7 +37,7 @@ export function createUser(x: Ctx, i: { name: string; handle: string; birth: str
   const row = x.db.users.put({
     id: i.id ?? newId('u'), handle, name, bio: '', links: [], tone: i.tone ?? [...handle].reduce((t, k) => t + k.charCodeAt(0), 0) % 6, verified: false, role: 'pessoa', at: x.now, seen: x.now, birth: i.birth.slice(0, 10), status: 'ativa', pinned: [], ...(i.demo && { demo: true }),
     // Até aos 16 a conta nasce fechada: perfil privado, só amigos falam com ela, sem anúncios personalizados.
-    settings: { ...DEFAULTS, avisos: { ...DEFAULTS.avisos }, ...(young && { privado: true, mensagens: 'amigos' as const, mencoes: 'amigos' as const, comentarios: 'amigos' as const, pedidos: 'amigos' as const, limite: 60, aniversario: 'ninguem' as const }) },
+    settings: { ...DEFAULTS, avisos: { ...DEFAULTS.avisos }, ...(young && { privado: true, mensagens: 'amigos' as const, mencoes: 'amigos' as const, comentarios: 'amigos' as const, pedidos: 'amigos' as const, limite: 60, aniversario: 'ninguem' as const, /* À noite nada toca. Muda-se nas definições. */ silencio: { de: 22, ate: 7 } }) },
   });
   return row;
 }
@@ -116,7 +116,7 @@ export const people = {
   getPeople: read('people', none, (x) => {
     const talked = new Map<string, number>(); for (const m of x.db.chatMembers.by('user', x.me)) { const c = x.db.chats.get(m.chat); if (c?.kind === 'privada') for (const o of x.db.chatMembers.by('chat', c.id)) if (o.user !== x.me && x.db.messages.count('chat', c.id)) talked.set(o.user, Math.max(talked.get(o.user) ?? 0, c.last)); }
     const ids = new Set([...friendIds(x, x.me), ...x.db.edges.by('to', `pedido:${x.me}`).map((e) => e.from), ...x.db.edges.by('from', `pedido:${x.me}`).map((e) => e.to)]);
-    return [...ids].map((i) => x.db.users.get(i)).filter((u) => active(x, u)).map((u) => { const e = x.db.edges.get(edgeId('amigo', x.me, u!.id)), ask = x.db.edges.get(edgeId('pedido', u!.id, x.me)); return { ...person(x, u!), mutual: mutuals(x, u!.id).length, ...(e && { since: e.at, talked: talked.get(u!.id) ?? 0 }), ...(ask?.note && { ask: ask.note }) }; }).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+    return [...ids].map((i) => x.db.users.get(i)).filter((u) => active(x, u)).map((u) => { const e = x.db.edges.get(edgeId('amigo', x.me, u!.id)), ask = x.db.edges.get(edgeId('pedido', u!.id, x.me)); return { ...person(x, u!), mutual: mutuals(x, u!.id).length, ...(ask && x.now - u!.at < 14 * DAY && !u!.demo && !mutuals(x, u!.id).length && { fresh: true }), ...(e && { since: e.at, talked: talked.get(u!.id) ?? 0 }), ...(ask?.note && { ask: ask.note }) }; }).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
   }),
   /** Pessoas que talvez conheças: amigos em comum primeiro, depois grupos, trabalho e cidade. */
   suggestPeople: read('people', none, (x) => {
@@ -153,7 +153,7 @@ export const people = {
   setFriend: write('people', obj({ who: id, on: bool, note: opt(text(120)) }), (x, i) => {
     const u = user(x, i.who);
     if (u.id === x.me) ban('Já és a tua melhor companhia.');
-    if (!i.on) { /* Um «não» fica guardado um mês, sem dizer nada a ninguém: quem pediu não pode insistir já. */ if (has(x, 'pedido', u.id, x.me)) { link(x, 'recusou', x.me, u.id); x.db.edges.patch(edgeId('recusou', x.me, u.id), { until: x.now + 30 * DAY }); } part(x, x.me, u.id); changed(x, [x.me, u.id], 'people', 'posts'); return; }
+    if (!i.on) { /* Um «não» fica guardado um mês, sem dizer nada a ninguém: quem pediu não pode insistir já. */ if (has(x, 'pedido', u.id, x.me)) { link(x, 'recusou', x.me, u.id); x.db.edges.patch(edgeId('recusou', x.me, u.id), { until: x.now + 30 * DAY }); } if (friends(x, x.me, u.id)) x.db.hides.put({ id: `${x.me}:${u.id}`, user: x.me, target: u.id, at: x.now }); /* Quem deixei de ter como amigo não me volta a ser sugerido. */ part(x, x.me, u.id); changed(x, [x.me, u.id], 'people', 'posts'); return; }
     if (friends(x, x.me, u.id)) return; if (u.memorial) ban('Esta conta está em memória.'); if (has(x, 'bloqueia', x.me, u.id)) ban('Desbloqueia primeiro esta pessoa.');
     if (has(x, 'pedido', u.id, x.me)) { befriend(x, x.me, u.id); notify(x, u.id, 'aceite', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: x.me }); changed(x, [x.me, u.id], 'people', 'posts', 'reels'); return; }
     if (has(x, 'pedido', x.me, u.id)) { if (i.note) x.db.edges.patch(edgeId('pedido', x.me, u.id), { note: i.note }); return; }

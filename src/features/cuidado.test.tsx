@@ -2,6 +2,8 @@ import { cleanup, createEvent, fireEvent, render, screen } from '@testing-librar
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { answer, usePending } from '../ui/ask';
 import { wary } from '../ui/wary';
+import { ModalHost } from '../ui/modal';
+import { offerCare } from './Amparo';
 import { sureToShow, sureToTell } from './cuidado';
 
 const calls = vi.hoisted(() => ({ rpc: vi.fn() }));
@@ -26,4 +28,11 @@ it('um telefone à vista pergunta antes de sair, e um texto normal não', async 
 });
 it('as regras só se perguntam quando falta aceitá-las', async () => {
   const { readRules } = await import('./cuidado'); calls.rpc.mockResolvedValueOnce({ name: 'Horta', rules: ['Quem rega, avisa.'] }); expect(await readRules('horta')).toBe(true); expect(calls.rpc).toHaveBeenCalledExactlyOnceWith('getGroup', { id: 'horta' });
+});
+it('os contactos de apoio aparecem a quem escreve algo que preocupa, uma vez e só nesse caso', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} })); HTMLDialogElement.prototype.showModal = function () { this.open = true; }; HTMLDialogElement.prototype.close = function () { this.open = false; };
+  render(<ModalHost />); offerCare('Vou morrer de riso'); expect(document.querySelector('dialog')).toBeNull();
+  offerCare('Não quero viver'); expect((await screen.findByRole('link', { name: /1411/, hidden: true })).getAttribute('href')).toBe('tel:1411'); expect(screen.getByRole('link', { name: /808 24 24 24/, hidden: true }).getAttribute('href')).toBe('tel:808242424');
+  fireEvent.click(screen.getAllByText('Fechar').at(-1)!); await vi.waitFor(() => expect(screen.queryByText(/sem companhia/)).toBeNull()); offerCare('Não quero viver'); await Promise.resolve(); expect(screen.queryByText(/sem companhia/)).toBeNull();
+  const then = vi.fn(); offerCare('Tenho medo do meu namorado', then); expect((await screen.findByRole('link', { name: /800 202 148/, hidden: true })).getAttribute('href')).toBe('tel:800202148'); expect(then).not.toHaveBeenCalled(); fireEvent.click(screen.getAllByText('Fechar').at(-1)!); await vi.waitFor(() => expect(then).toHaveBeenCalledOnce()); offerCare('Bom dia', then); expect(then).toHaveBeenCalledTimes(2);
 });

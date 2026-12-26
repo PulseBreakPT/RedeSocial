@@ -43,7 +43,7 @@ export interface EdgeRow { id: string; kind: EdgeKind; from: string; to: string;
 export interface AlbumRow { id: string; user: string; name: string; about?: string; with: string[]; group?: string; photos: { media: MediaUse; by: string; at: number }[]; /** A fotografia da capa. Sem ela, a mais recente. */ cover?: string; at: number; last: number }
 /** Cápsula do tempo: fica fechada até `open`, também para quem a fez. */
 export interface CapsuleRow { id: string; user: string; title: string; with: string[]; open: number; at: number; told?: boolean; parts: { id: string; by: string; text: string; media: MediaUse[]; at: number }[] }
-export interface ChallengeRow { id: string; group: string; by: string; title: string; about: string; kind: 'fotografia' | 'criatividade' | 'desporto' | 'conhecimento'; at: number; until: number; ended?: number }
+export interface ChallengeRow { id: string; group: string; by: string; title: string; about: string; kind: 'fotografia' | 'criatividade' | 'desporto' | 'conhecimento'; at: number; until: number; ended?: number; /** Já se disse a quem participou que acabou. */ told?: boolean }
 export type Why = 'amigos' | 'grupos' | 'cidade' | 'interesses' | 'novo';
 /** Uma novidade que se perdeu, com quem ela é. */
 export interface Missed { kind: 'respostas' | 'anos' | 'publicou' | 'encontro' | 'grupo'; id: string; who: Person[]; n: number; text: string; href: string; at: number }
@@ -103,7 +103,7 @@ export interface Stroke { pen: (typeof PENS)[number]; color: string; w: number; 
 export interface Frame { x: number; y: number; size: number; turn: number; flip?: boolean }
 export interface StoryRow {
   id: string; author: string; at: number; until: number; text: string; tone: number; media?: MediaUse; stickers: Sticker[]; music?: string; frame?: Frame; /** Cores por trás da fotografia, de cima para baixo. */ back?: string[]; ink?: Stroke[]; edited?: boolean;
-  audience: 'publico' | 'amigos' | 'proximos'; once?: boolean; removed?: boolean; ai?: boolean; /** Segundos no ecrã. */ secs?: number; /** Quem não vê, mesmo que pudesse. */ but?: string[];
+  audience: 'publico' | 'amigos' | 'proximos'; once?: boolean; removed?: boolean; ai?: boolean; /** Segundos no ecrã. */ secs?: number; /** Quem não vê, mesmo que pudesse. */ but?: string[]; /** Já se disse o resultado das perguntas a quem as fez. */ told?: boolean;
 }
 export interface StoryViewRow { id: string; story: string; user: string; at: number; reaction?: Reaction; answers: Record<string, string> }
 export interface HighlightRow { id: string; user: string; name: string; stories: string[]; at: number; /** A história que faz de capa. */ cover?: string }
@@ -164,7 +164,7 @@ export type NoticeKind =
   | 'termos' | 'rajada'
   | 'gosto' | 'comentario' | 'resposta' | 'gostoComentario' | 'mencao' | 'marcado' | 'republicou' | 'citou' | 'coautor' | 'amizade' | 'aceite' | 'seguidor'
   | 'grupoConvite' | 'grupoPedido' | 'grupoAceite' | 'grupoPublicou' | 'grupoPendente' | 'evento' | 'lembrete' | 'vespera' | 'eventoMudou' | 'vaga' | 'alinhou' | 'podeNosDias' | 'terra' | 'historia' | 'direto' | 'chamada'
-  | 'moderacao' | 'recurso' | 'nota' | 'tutela' | 'memoria' | 'resumo' | 'nivel' | 'publicou' | 'aniversario' | 'parabens' | 'aceno' | 'dueto' | 'somUsado' | 'chamadaMarcada' | 'confianca' | 'memorial' | 'juntou' | 'contagem' | 'escolhida' | 'sondagem' | 'guardado' | 'apresentou' | 'capsula' | 'capsulaCom' | 'album' | 'albumFotos';
+  | 'moderacao' | 'recurso' | 'nota' | 'tutela' | 'memoria' | 'resumo' | 'nivel' | 'publicou' | 'aniversario' | 'parabens' | 'aceno' | 'dueto' | 'somUsado' | 'chamadaMarcada' | 'confianca' | 'memorial' | 'juntou' | 'contagem' | 'escolhida' | 'sondagem' | 'guardado' | 'apresentou' | 'capsula' | 'capsulaCom' | 'capsulaFalta' | 'desafioFim' | 'apoio' | 'album' | 'albumFotos';
 export interface WishRow { id: string; to: string; from: string; year: number; text: string; at: number }
 export interface Birthday { person: Person; /** MM-DD, sem ano. */ date: string; days: number; wished: boolean }
 export interface Wall { open: boolean; today: boolean; wishes: { id: string; person: Person; text: string; at: number; canDelete: boolean }[] }

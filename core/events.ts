@@ -155,6 +155,8 @@ export function remindEvents(x: Ctx) {
   for (const e of x.db.events.all()) {
     if (e.cancelled || e.days || e.at < x.now) continue; const soon = e.at < x.now + HOUR, eve = !soon && !e.eve && e.at < x.now + DAY && x.now - e.made > 6 * HOUR && new Date(e.at).getDate() !== new Date(x.now).getDate(); if (soon ? e.reminded : !eve) continue;
     x.db.events.patch(e.id, soon ? { reminded: true } : { eve: true }); for (const r of x.db.rsvps.by('event', e.id)) if (r.state === 'vou' || r.state === 'talvez') notify(as(x, r.user), r.user, soon ? 'lembrete' : 'vespera', { href: href(e), key: e.id, name: clip(e.name, 40) });
+    // Quem o guardou e ainda não disse nada também gosta de saber que é amanhã.
+    if (!soon) for (const u of new Set(x.db.posts.all().filter((p) => p.event === e.id).flatMap((p) => x.db.saves.by('post', p.id).map((s) => s.user)))) { const y = as(x, u); if (u !== e.host && !x.db.rsvps.by('event', e.id).some((r) => r.user === u) && seesEvent(y, e)) notify(y, u, 'vespera', { href: href(e), key: e.id, name: clip(e.name, 40), text: 'Guardaste este encontro e ainda não disseste se vais.' }); }
   }
 }
 /** Nas vésperas: quem hesita sabe que restam poucos lugares, quem vai sabe que há gente à espera, e quem organiza sabe se ainda não vem ninguém. */

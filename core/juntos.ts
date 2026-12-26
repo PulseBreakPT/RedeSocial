@@ -41,6 +41,16 @@ export function openCapsules(x: Ctx) { for (const c of x.db.capsules.by('closed'
 
 // ---------- desafios ----------
 export const CHALLENGES = ['fotografia', 'criatividade', 'desporto', 'conhecimento'] as const;
+/** Falta uma semana para abrir e ainda há quem não pôs lá nada: um toque, uma vez. */
+export function nudgeCapsules(x: Ctx) {
+  for (const c of x.db.capsules.by('closed', 'sim')) if (c.open > x.now && c.open <= x.now + 7 * DAY && c.at < x.now - DAY) for (const u of holders(c)) if (!c.parts.some((p) => p.by === u) && !x.db.notices.by('key', `${u}:capsulaFalta:${c.id}`).length) notify(as(x, 'sistema'), u, 'capsulaFalta', { href: `/memorias?ver=capsulas&id=${c.id}`, key: c.id, name: c.title });
+}
+/** Quando um desafio acaba, quem participou fica a saber quantos foram. Sem vencedores: a graça é ter estado. */
+export function closeChallenges(x: Ctx) {
+  for (const c of x.db.challenges.all()) { const end = c.ended ?? c.until; if (c.told || end > x.now) continue; x.db.challenges.patch(c.id, { told: true }); if (end < x.now - 2 * DAY) continue;
+    const posts = x.db.posts.by('group', c.group).filter((p) => p.challenge === c.id && p.status === 'publicado'), who = [...new Set(posts.map((p) => p.author))]; if (who.length < 2) continue;
+    for (const u of who) notify(as(x, 'sistema'), u, 'desafioFim', { href: `/grupos/${c.group}?ver=desafios`, key: c.id, name: c.title, text: `Participaram ${who.length} pessoas, com ${posts.length} publicações. Vai ver o que fizeram.` }); }
+}
 export const challengeOver = (x: Ctx, c: T.ChallengeRow) => !!c.ended || c.until <= x.now;
 function challengeView(x: Ctx, c: T.ChallengeRow) {
   const g = need(x.db.groups.get(c.group)), posts = x.db.posts.by('group', g.id).filter((p) => p.challenge === c.id && p.status === 'publicado' && !blocked(x, x.me, p.author)), who = [...new Set(posts.map((p) => p.author))].filter((u) => u !== x.me).sort((a, b) => Number(friends(x, x.me, b)) - Number(friends(x, x.me, a)));

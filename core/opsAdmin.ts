@@ -110,6 +110,8 @@ export const opsAdmin = {
   openHelpRequest: write('me',obj({kind:one('support','privacidade'),category:one(...SUPPORT_TYPES,...PRIVACY_TYPES.filter(k=>k!=='outro')),title:titleText,body:bodyText}),(x,i)=>{
     const categories:readonly string[]=i.kind==='support'?SUPPORT_TYPES:PRIVACY_TYPES;if(!categories.includes(i.category))throw new Fault('Escolhe uma categoria válida.');
     const existing=x.db.opsRecords.by('owner',x.me);if(existing.filter(r=>!closed(r)).length>=10)throw new Fault('Já tens dez pedidos abertos. Responde aos anteriores primeiro.','limite');const same=existing.find(r=>r.kind===i.kind&&!closed(r)&&r.title===i.title&&r.body===i.body);if(same)return{id:same.id};
+    // O mesmo assunto no mesmo dia continua no pedido que já está aberto: a equipa lê tudo de seguida. Os de privacidade contam prazos, por isso ficam cada um por si.
+    const near=i.kind==='support'&&i.category!=='outro'?existing.find(r=>r.kind==='support'&&r.category===i.category&&!closed(r)&&r.at>x.now-DAY):undefined;if(near){change(x,near,{},'Mais pormenores do titular',`${i.title}\n${i.body}`,true);return{id:near.id,joined:true};}
     const r=make(x,i.kind,i.title,i.body,i.kind==='privacidade'||i.category==='seguranca'?'alta':'normal',{owner:x.me,category:i.category,due:x.now+(i.kind==='privacidade'?30:3)*DAY});return{id:r.id};
   },true),
   getMyHelpRequests: read('me',none,(x)=>x.db.opsRecords.by('owner',x.me).sort((a,b)=>b.updated-a.updated).map(ownOpsView)),
