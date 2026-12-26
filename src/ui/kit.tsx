@@ -2,9 +2,10 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { ChevronDown, Search, X, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { t } from '../lib/i18n';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
+import { Menu } from './Menu';
 export { Menu, type Item, type Items } from './Menu';
 import { Button, fieldStyle, Go, Icon, inputStyle } from './controls';
 
@@ -28,7 +29,7 @@ const s = stylex.create({
   switchOn: { '::after': { translate: '18px 0' } },
   toOn: { '::after': { animationName: squashOn, animationDuration: '280ms', animationTimingFunction: 'ease-out' } }, toOff: { '::after': { animationName: squashOff, animationDuration: '280ms', animationTimingFunction: 'ease-out' } },
   check: { width: 20, height: 20, margin: 0, flexShrink: 0, accentColor: c.solid },
-  selectBox: { position: 'relative', display: 'block' }, select: { appearance: 'none', paddingRight: 38, cursor: 'pointer' }, selectIcon: { position: 'absolute', right: 12, top: '50%', translate: '0 -50%', pointerEvents: 'none', color: c.muted }, compactSelect: { minHeight: 40, fontSize: 14, fontWeight: 600, paddingBlock: 6 },
+  select: { position: 'relative', paddingRight: 38, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, selectIcon: { position: 'absolute', right: 12, top: '50%', translate: '0 -50%', pointerEvents: 'none', color: c.muted }, compactSelect: { minHeight: 40, fontSize: 14, fontWeight: 600, paddingBlock: 6 },
   asRow: { textAlign: 'left', minHeight: 44, borderRadius: 8, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link }, 
   chips: { display: 'flex', flexWrap: 'wrap', gap: 8 }, chipRow: { flexWrap: { default: 'wrap', [bp.phone]: 'nowrap' }, overflowX: 'auto', scrollbarWidth: 'none', marginInline: { default: 0, [bp.phone]: -16 }, paddingInline: { default: 0, [bp.phone]: 16 } }, whole: { flexShrink: 0 }, chip: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: { default: 34, '@media (pointer: coarse)': 44 }, paddingInline: 12, borderRadius: 99, borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, fontSize: 14, fontWeight: 600, color: c.second, backgroundColor: c.paper, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, chipOn: { backgroundColor: 'var(--pick)', color: 'var(--on-pick)', borderColor: { default: 'transparent', ':hover': 'transparent' } },
   tag: { display: 'inline-flex', alignItems: 'center', gap: 4, paddingBlock: 2, paddingInline: 8, borderRadius: 8, backgroundColor: c.hover, color: c.second, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }, tagBlue: { backgroundColor: c.soft, color: c.link },
@@ -64,9 +65,10 @@ export function Switch({ label, hint, checked, onChange, disabled }: { label: st
   return <label {...stylex.props(s.switchRow)}><span><Text as="span" kind="strong">{label}</Text>{hint && <Text as="span" kind="muted">{hint}</Text>}</span><input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={(e) => { setTouched(true); setWant(e.target.checked); onChange(e.target.checked); }} {...stylex.props(s.switch, on && s.switchOn, touched && (on ? s.toOn : s.toOff))} /></label>;
 }
 export const CheckRow = ({ label, hint, checked, onChange }: { label: ReactNode; hint?: string; checked: boolean; onChange: (v: boolean) => void }) => <label {...stylex.props(s.line, s.gap(12), s.switchRow, s.top)} style={{ justifyContent: 'flex-start', alignItems: 'center' }}><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} {...stylex.props(s.check)} /><span><Text as="span" kind="body">{label}</Text>{hint && <Text as="span" kind="small">{hint}</Text>}</span></label>;
-export function Select<V extends string>({ label, value, options, onChange, compact, hint, ...rest }: { label: string; value: V; options: (readonly [V, string])[]; onChange: (v: V) => void; compact?: boolean; hint?: string } & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange' | 'value' | 'style'>) {
-  const field = <span {...stylex.props(s.selectBox)}><select value={value} aria-label={compact ? label : undefined} onChange={(e) => onChange(e.target.value as V)} {...rest} {...stylex.props(inputStyle, s.select, compact && s.compactSelect)}>{options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}</select><Icon as={ChevronDown} size={18} style={s.selectIcon} /></span>;
-  return compact ? field : <label {...stylex.props(fieldStyle)}><span className="flut"><span>{label}</span>{field}</span>{hint && <Text as="span" kind="small">{hint}</Text>}</label>;
+/** Lista de escolha do próprio site. Nunca a do navegador, que no telemóvel abre um menu do sistema. */
+export function Select<V extends string>({ label, value, options, onChange, compact, hint, disabled }: { label: string; value: V; options: (readonly [V, string])[]; onChange: (v: V) => void; compact?: boolean; hint?: string; disabled?: boolean }) {
+  const field = <Menu pick label={label} items={() => options.map(([v, text]) => ({ label: text, on: v === value, run: () => v !== value && onChange(v) }))} trigger={(open, on) => <button type="button" role="combobox" aria-label={label} aria-haspopup="listbox" aria-expanded={on} disabled={disabled} onClick={open} onKeyDown={(e) => { if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); open(); } }} {...stylex.props(inputStyle, s.select, compact && s.compactSelect)}>{options.find(([v]) => v === value)?.[1]}<Icon as={ChevronDown} size={18} style={s.selectIcon} /></button>} />;
+  return compact ? field : <div {...stylex.props(fieldStyle)}><div className="flut"><span>{label}</span>{field}</div>{hint && <Text as="span" kind="small">{hint}</Text>}</div>;
 }
 export function Chips<V extends string>({ label, options, value, onChange, row }: { /** No telemóvel desliza numa fila só, em vez de ocupar várias linhas. Só dentro de um `Pad`. */ row?: boolean; label: string; options: (readonly [V, string, LucideIcon?])[]; value: V | V[] | undefined; onChange: (v: V) => void }) {
   return <div role="group" data-escolhas aria-label={label} {...stylex.props(s.chips, row && s.chipRow)}>{options.map(([v, text, icon]) => { const on = Array.isArray(value) ? value.includes(v) : v === value; return <button key={v} type="button" aria-pressed={on} onClick={() => onChange(v)} {...stylex.props(s.chip, on && s.chipOn, row && s.whole)}>{icon && <Icon as={icon} size={16} />}{text}</button>; })}</div>;

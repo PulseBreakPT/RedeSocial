@@ -1,3 +1,4 @@
+import { When } from '../ui/When';
 import { DeadEnd, Elsewhere } from '../features/society';
 import { paper } from '../features/paper';
 import * as stylex from '@stylexjs/stylex';
@@ -50,7 +51,7 @@ const THEMES: [LiveTopic, string][] = [['conversa', 'Conversa'], ['musica', 'Mú
 const planLive = () => show((close) => <PlanLive onClose={close} />);
 function PlanLive({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState(''), [at, setAt] = useState(''), [who, setWho] = useState<'publico' | 'amigos'>('amigos'), [topic, setTopic] = useState<LiveTopic>('conversa'), go = useDo('planLive', { ok: t('Direto marcado. Damos-te um toque à hora certa.'), done: onClose }), when = at ? +new Date(at) : 0;
-  return <Dialog title={t('Marcar um direto')} onClose={onClose} foot={<Button variant="yes" disabled={title.trim().length < 3 || !(when > Date.now()) || go.isPending} onClick={() => go.mutate({ title: title.trim(), at: when, audience: who, topic })}>{t('Marcar')}</Button>}><Stack><Field label={t('Como se vai chamar')} maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} /><Field label={t('Quando')} type="datetime-local" min={toLocal(Date.now() + 3e5)} max={toLocal(Date.now() + 90 * 864e5)} value={at} onChange={(e) => setAt(e.target.value)} /><Select label={t('Tema')} value={topic} onChange={setTopic} options={THEMES.map(([k, n]) => [k, t(n)] as const)} /><Select label={t('Quem pode entrar')} value={who} onChange={setWho} options={[['amigos', t('Amigos')], ['publico', t('Toda a gente')]]} /></Stack></Dialog>;
+  return <Dialog title={t('Marcar um direto')} onClose={onClose} foot={<Button variant="yes" disabled={title.trim().length < 3 || !(when > Date.now()) || go.isPending} onClick={() => go.mutate({ title: title.trim(), at: when, audience: who, topic })}>{t('Marcar')}</Button>}><Stack><Field label={t('Como se vai chamar')} maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} /><When label={t('Quando')} min={toLocal(Date.now() + 3e5)} max={toLocal(Date.now() + 90 * 864e5)} value={at} onChange={(e) => setAt(e)} /><Select label={t('Tema')} value={topic} onChange={setTopic} options={THEMES.map(([k, n]) => [k, t(n)] as const)} /><Select label={t('Quem pode entrar')} value={who} onChange={setWho} options={[['amigos', t('Amigos')], ['publico', t('Toda a gente')]]} /></Stack></Dialog>;
 }
 /** O que está marcado para os próximos dias. */
 function Planned() {

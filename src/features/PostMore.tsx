@@ -1,3 +1,4 @@
+import { When } from '../ui/When';
 import { host, NoteProgress } from './care-extras';
 import * as stylex from '@stylexjs/stylex';
 import { BellOff, BookmarkPlus, MessageCircle, PenLine } from 'lucide-react';
@@ -12,7 +13,7 @@ import { moments } from '../lib/moments';
 import { firstName, fullDate, plural, toLocal } from '../lib/util';
 import { c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Button, Field, Icon } from '../ui/controls';
+import { Button, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Row, Stack, Tag, Text } from '../ui/kit';
 import { show } from '../ui/modal';
@@ -92,7 +93,7 @@ function Boxes({ post, onClose }: { post: Post } & End) {
 export const openBoxes = (post: Post) => show((close) => <Boxes post={post} onClose={close} />);
 function Remind({ post, onClose }: { post: Post } & End) {
   const [at, setAt] = useState(''), go = useDo('save'), set = (remind: number) => go.mutate({ id: post.id, on: true, remind }, { onSuccess: () => { toast(remind ? t('Damos-te um toque {when}. Fica nos Guardados.', { when: fullDate(remind) }) : t('Combinado, já não te lembramos.')); onClose(); } });
-  return <Dialog title={t('Lembrar-me disto')} onClose={onClose} foot={<Button variant="primary" disabled={!at || go.isPending} onClick={() => set(new Date(at).getTime())}>{t('Lembrar nessa hora')}</Button>}><Stack>{post.remind && <Row flat lead={<BellOff size={20} />} title={t('Marcado para {when}', { when: fullDate(post.remind) })} sub={t('Toca para desmarcar')} onClick={() => set(0)} />}<ul>{moments().map(([label, ts]) => <Row key={label} flat title={label} onClick={() => set(ts)} />)}</ul><Field label={t('Ou escolhe a hora')} type="datetime-local" min={toLocal(Date.now() + 3e5)} value={at} onChange={(e) => setAt(e.target.value)} /></Stack></Dialog>;
+  return <Dialog title={t('Lembrar-me disto')} onClose={onClose} foot={<Button variant="primary" disabled={!at || go.isPending} onClick={() => set(new Date(at).getTime())}>{t('Lembrar nessa hora')}</Button>}><Stack>{post.remind && <Row flat lead={<BellOff size={20} />} title={t('Marcado para {when}', { when: fullDate(post.remind) })} sub={t('Toca para desmarcar')} onClick={() => set(0)} />}<ul>{moments().map(([label, ts]) => <Row key={label} flat title={label} onClick={() => set(ts)} />)}</ul><When label={t('Ou escolhe a hora')} min={toLocal(Date.now() + 3e5)} value={at} onChange={(e) => setAt(e)} /></Stack></Dialog>;
 }
 export const openRemind = (post: Post) => show((close) => <Remind post={post} onClose={close} />);
 /** Porque é que se guardou isto: uma nota que mais ninguém vê. */

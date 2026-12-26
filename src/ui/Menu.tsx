@@ -12,15 +12,15 @@ type Box = typeof import('./MenuBox'); let box: Box | undefined;
 const load = () => import('./MenuBox').then((m) => (box = m));
 if (import.meta.env.MODE !== 'test') setTimeout(() => void load().catch(() => {}), 1200);
 /** Cresce a partir do botão que o abriu e fecha com Esc, com um clique fora ou ao escolher. */
-export function Menu({ label, icon = EllipsisVertical, items, quick, trigger, size, style, onOpen }: { label: string; icon?: LucideIcon; items: Items | (() => Items); /** Só ícones, em fila, por cima do resto. */ quick?: Quick; trigger?: (open: () => void, on: boolean) => ReactNode; size?: number; style?: StyleXStyles; /** Avisa quando abre e quando fecha. */ onOpen?: (on: boolean) => void }) {
+export function Menu({ label, icon = EllipsisVertical, items, quick, pick, trigger, size, style, onOpen }: { /** Lista de onde se escolhe uma coisa; ocupa a largura toda. */ pick?: boolean;  label: string; icon?: LucideIcon; items: Items | (() => Items); /** Só ícones, em fila, por cima do resto. */ quick?: Quick; trigger?: (open: () => void, on: boolean) => ReactNode; size?: number; style?: StyleXStyles; /** Avisa quando abre e quando fecha. */ onOpen?: (on: boolean) => void }) {
   const [at, setAt] = useState<Seat>(), [, setReady] = useState(box), anchor = useRef<HTMLSpanElement>(null), M = box?.MenuBox;
   const open = () => { const r = anchor.current!.getBoundingClientRect(); setAt({ x: r.left, y: r.top, w: r.width, h: r.height }); };
   useEffect(() => { if (at && !box) load().then(setReady, () => setAt(undefined)); }, [at]);
   useEffect(() => { if (!at) return; onOpen?.(true); return () => onOpen?.(false); }, [!!at]);
   return (
-    <span ref={anchor} style={{ display: 'inline-flex' }}>
+    <span ref={anchor} style={{ display: pick ? 'block' : 'inline-flex' }}>
       {trigger ? trigger(open, !!at) : <IconButton label={label} icon={icon} size={size} style={style} aria-haspopup="menu" aria-expanded={!!at} onClick={open} />}
-      {at && M && <M at={at} label={label} items={items} quick={quick} onClose={() => setAt(undefined)} />}
+      {at && M && <M at={at} label={label} items={items} quick={quick} pick={pick} onClose={() => setAt(undefined)} />}
     </span>
   );
 }

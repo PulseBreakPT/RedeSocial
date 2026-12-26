@@ -1,4 +1,5 @@
 // O que se faz às conversas de vez em quando: saltar para uma data, exportar, ver chamadas e arrumar em listas.
+import { When } from '../ui/When';
 import { ArrowUpToLine, BellRing, CalendarSearch, Copy, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Pin, Video } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -22,7 +23,7 @@ import { openWhen, useMarks } from './marks';
 const base = (c: Chat) => (c.group ? `/grupos/${c.group}/canais/${c.id}` : `/mensagens/${c.id}`);
 function Jump({ chat, onClose }: { chat: Chat; onClose: () => void }) {
   const [day, setDay] = useState(''), navigate = useNavigate(), go = async (where: 'inicio' | 'porLer' | 'dia', at?: number) => { try { const { id } = await rpc('findMessage', { chat: chat.id, where, ...(at && { at }) }); if (!id) return toast(where === 'porLer' ? t('Já leste tudo.') : where === 'dia' ? t('Não há mensagens nesse dia nem depois.') : t('Ainda não há mensagens')); onClose(); void navigate(`${base(chat)}?em=${id}`); } catch (e) { toast((e as Error).message); } };
-  return <Dialog title={t('Ir para…')} onClose={onClose} foot={<Button variant="primary" disabled={!day} onClick={() => void go('dia', new Date(`${day}T00:00`).getTime())}>{t('Ir para esse dia')}</Button>}><Stack><ul><Row flat lead={<Icon as={BellRing} />} title={t('Primeira por ler')} onClick={() => void go('porLer')} /><Row flat lead={<Icon as={ArrowUpToLine} />} title={t('Primeira mensagem de todas')} onClick={() => void go('inicio')} /></ul><Field label={t('Um dia em concreto')} type="date" max={toLocal(Date.now()).slice(0, 10)} value={day} onChange={(e) => setDay(e.target.value)} /></Stack></Dialog>;
+  return <Dialog title={t('Ir para…')} onClose={onClose} foot={<Button variant="primary" disabled={!day} onClick={() => void go('dia', new Date(`${day}T00:00`).getTime())}>{t('Ir para esse dia')}</Button>}><Stack><ul><Row flat lead={<Icon as={BellRing} />} title={t('Primeira por ler')} onClick={() => void go('porLer')} /><Row flat lead={<Icon as={ArrowUpToLine} />} title={t('Primeira mensagem de todas')} onClick={() => void go('inicio')} /></ul><When label={t('Um dia em concreto')} kind="dia" max={toLocal(Date.now()).slice(0, 10)} value={day} onChange={(e) => setDay(e)} /></Stack></Dialog>;
 }
 export const openJump = (chat: Chat) => show((close) => <Jump chat={chat} onClose={close} />);
 function Pinned({ chat, onClose }: { chat: Chat; onClose: () => void }) {

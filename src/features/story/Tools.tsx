@@ -1,5 +1,5 @@
 // Ferramentas que tapam a tela enquanto se usam: escrever, desenhar e apanhar uma cor.
-import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Eraser, Highlighter, Pen, Pipette, Redo2, Sparkles, SprayCan, Undo2, type LucideIcon } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Eraser, Highlighter, Pen, Pipette, Redo2, Sparkles, SprayCan, Undo2, type LucideIcon, ChevronLeft } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
 import type { Frame, Stroke } from '../../../core/types';
 import { useGet } from '../../api/queries';
@@ -17,11 +17,15 @@ import { feel } from '../../lib/touch';
 
 const Tall = ({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) => <span className="h-alto"><input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} /></span>;
 
+/** Tom e luz, à mão: a roda de cores do sistema tapava a história toda. */
+const hue = (h: number, l: number) => { const f = (n: number) => { const k = (n + h / 30) % 12, v = l / 100 - 0.82 * Math.min(l / 100, 1 - l / 100) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(v * 255).toString(16).padStart(2, '0'); }; return `#${f(0)}${f(8)}${f(4)}`; };
 export function Colors({ value, onPick, onDrop }: { value: string; onPick: (c: string) => void; onDrop?: () => void }) {
+  const [own, setOwn] = useState<[number, number]>(), mix = (h: number, l: number) => { setOwn([h, l]); onPick(hue(h, l)); };
+  if (own) return <div className="h-cores h-mistura" role="group" aria-label={t('Outra cor')}><button type="button" className="h-b" aria-label={t('Voltar às cores')} onClick={() => setOwn(undefined)}><Icon as={ChevronLeft} size={20} /></button><input type="range" aria-label={t('Tom')} min={0} max={359} value={own[0]} onChange={(e) => mix(Number(e.target.value), own[1])} /><input type="range" data-luz="" aria-label={t('Luz')} min={10} max={92} value={own[1]} style={{ '--tom': hue(own[0], 50) } as CSSProperties} onChange={(e) => mix(own[0], Number(e.target.value))} /></div>;
   return <div className="h-cores" role="group" aria-label={t('Cores')}>
     {onDrop && <button type="button" className="h-b" aria-label={t('Apanhar uma cor da história')} onClick={onDrop}><Icon as={Pipette} size={20} /></button>}
     {COLORS.map((c) => <button key={c} type="button" className="h-cor" aria-label={t('Cor {c}', { c })} aria-pressed={c === value} onClick={() => onPick(c)} style={{ backgroundColor: c }} />)}
-    <label className="h-cor h-livre" aria-label={t('Outra cor')} data-on={!COLORS.includes(value) || undefined}><input type="color" value={value} onChange={(e) => onPick(e.target.value)} /></label>
+    <button type="button" className="h-cor h-livre" aria-label={t('Outra cor')} data-on={!COLORS.includes(value) || undefined} onClick={() => mix(212, 55)} />
   </div>;
 }
 /** Conta-gotas: uma lupa segue o dedo e a cor fica escolhida ao levantá-lo. */

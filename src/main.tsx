@@ -36,3 +36,4 @@ root.render(
 );
 void import('./lib/place').then((m) => m.goBack()).catch(() => {});
 void import('./ui/tip').then((m) => m.startTips()).catch(() => {});
+void import('./ui/native').then((m) => m.startOwn()).catch(() => {});

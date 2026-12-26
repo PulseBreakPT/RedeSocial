@@ -1,4 +1,5 @@
 // A gaveta dos autocolantes e o preenchimento de cada um, feito dentro do próprio autocolante.
+import { When } from '../../ui/When';
 import { AtSign, Check, CirclePlus, Dices, Hash, Link2, MapPin, Palette, Search, Smile, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { StickerKind } from '../../../core/types';
@@ -57,7 +58,7 @@ export function StickerTool({ k: start, isNew, onDone, onDelete }: { k: Shown; i
       case 'quiz': return card('h-quiz', <><span className="h-topo">{field(t('Faz uma pergunta…'), 120)}</span>{options(true)}<small>{t('Toca na letra da resposta certa.')}</small></>);
       case 'pergunta': return card('h-postal', <>{field(t('Pergunta-me o que quiseres'), 120)}<span className="h-caixa">{t('É aqui que os outros respondem')}</span></>);
       case 'escala': return card('h-escala', <>{field(t('Faz uma pergunta…'), 120)}<span className="h-regua" style={{ '--v': 32 } as CSSProperties}><i className="h-cheio" /><span className="h-bola">{k.emoji ?? '😍'}</span></span></>);
-      case 'contagem': return card('', <>{field(t('O que vai acontecer?'), 60)}<input className="h-caixa" type="datetime-local" aria-label={t('Quando')} min={toLocal(Date.now())} value={k.at ? toLocal(k.at) : ''} onChange={(e) => { const at = new Date(e.target.value).getTime(); setK(({ at: _, ...o }) => (Number.isFinite(at) ? { ...o, at } : o)); }} /></>);
+      case 'contagem': return card('', <>{field(t('O que vai acontecer?'), 60)}<When bare="h-caixa" label={t('Quando')} min={toLocal(Date.now())} value={k.at ? toLocal(k.at) : ''} onChange={(v) => { const at = new Date(v).getTime(); setK(({ at: _, ...o }) => (Number.isFinite(at) ? { ...o, at } : o)); }} /></>);
       case 'junta': return card('h-junta', <><span className="h-caras"><Avatar who={me} size={32} /></span>{field(t('O que queres que juntem?'), 60, { readOnly: !!k.chain })}<span className="h-acao"><Icon as={CirclePlus} size={17} />{t('Junta o teu')}</span></>);
       case 'resposta': return card('h-resposta', <><span className="h-topo">{k.note}</span>{field(t('Resposta'), 200)}</>);
       case 'link': return <>{tag(Link2, <input ref={first} className="h-campo" type="url" inputMode="url" aria-label={t('Endereço')} placeholder="largo.pt" value={k.url ?? ''} onChange={(e) => set({ url: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') done(); }} />)}<input className="h-campo h-solta" aria-label={t('Texto da ligação')} placeholder={t('Texto a mostrar (opcional)')} maxLength={40} value={k.text} onChange={(e) => set({ text: e.target.value })} /></>;
