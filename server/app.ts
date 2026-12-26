@@ -102,7 +102,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     if ((auth || rpc) && !jsonContent(q)) { json(r,415,{error:'O pedido deve usar application/json.',code:'invalido'}); return; }
     if (auth) {
       hit(`auth-ip:${ip}`, 180, MIN); if (authenticating >= 8) throw new Fault('O serviço está bastante ocupado. Tenta novamente mais tarde.','limite');
-      const publicAuth = ['state','denounce','denounced','denounceMore','tryHandle','register','login','second','sendCode','loginCode','reset','passkeyLoginStart','passkeyLogin','switchTo'];
+      const publicAuth = ['state','denounce','denounced','denounceMore','denounceAppeal','tryHandle','register','login','second','sendCode','loginCode','reset','passkeyLoginStart','passkeyLogin','switchTo'];
       authenticating++; try { if(expected!==undefined&&!publicAuth.includes(auth[1]!))checkActor((await sessionOf(vault,tokens(q)[0],Date.now()))?.user); const v = await authCall(authEnv(q, r), auth[1]!, JSON.parse(await body(q) || 'null')); await settle(); if(auth[1]==='state'){const state=v as import('../core/auth').AuthOut<'state'>,who=state.me&&db.users.get(state.me);return json(r,200,{...state,methods:{...state.methods,ice:sessionIce(methods.ice,cfg.turn,who&&!who.memorial&&active(ctx(who.id),who)?who.id:undefined,Date.now())}});}return json(r,200,v); } finally { authenticating--; }
     }
     const s = await sessionOf(vault, tokens(q)[0], Date.now()); if (!s || !db.users.has(s.user)) throw new Fault('Entra na tua conta para continuares.', 'entrar');

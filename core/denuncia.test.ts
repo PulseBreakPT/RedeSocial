@@ -43,6 +43,23 @@ describe('denunciar sem conta', () => {
     const [r] = await w.as('ana', 'getReports', { state: 'aberta' }); expect(JSON.stringify(r)).toContain(more.text); await expect(w.open('denounceMore', { ...more, code: 'AAAA-AAAA-AAAA' })).rejects.toThrow('código');
     await w.as('ana', 'decide', { id: r!.id, do: 'nada', why: '' }); await expect(w.open('denounceMore', more)).rejects.toThrow('decidida');
   });
+  it('permite um recurso sem conta só pelo código, preserva a confidencialidade e reabre sem sanção', async () => {
+    const w=world(); createUser(w.ctx(),{id:'sol',handle:'sol',birth:'1990-01-01',name:'Sol'}); w.db.users.patch('sol',{role:'admin'});
+    const {id:post}=await w.as('rui','publish',{text:'Texto sintético',audience:'publico',media:[]});
+    const {code}=await w.open('denounce',{...GOOD,link:`/p/${post}`});
+    const id=w.db.reports.by('by','fora')[0]!.id, text='Existe contexto que falta analisar.';
+    await expect(w.open('denounceAppeal',{code,text})).rejects.toThrow();
+    await w.as('ana','decide',{id,do:'nada',why:'Não identificámos infração'});
+    await expect(w.open('denounceAppeal',{code:'AAAA-AAAA-AAAA',text})).rejects.toThrow(/código/);
+    expect(await w.open('denounceAppeal',{code,text})).toMatchObject({why:'Não identificámos infração',appeal:{state:'aberto'}});
+    await expect(w.open('denounceAppeal',{code,text})).rejects.toThrow(/Já recorreste/);
+    const [a]=await w.as('sol','getAppeals',undefined as never); expect(a).toMatchObject({reporter:true,external:true,report:id});
+    await expect(w.as('ana','answerAppeal',{id:a!.id,on:true,answer:'Rever novamente'})).rejects.toThrow();
+    await w.as('sol','answerAppeal',{id:a!.id,on:true,answer:'Rever novamente'});
+    const state=await w.open('denounced',{code}); expect(state).toMatchObject({state:'aberta',acted:false,appeal:{state:'aceite'}});
+    expect(JSON.stringify(state)).not.toMatch(/Eva Lopes|eva@mail|Text[oO] sintético/);
+    expect(w.db.posts.get(post)?.status).toBe('publicado'); expect((await w.as('rui','getMyCases',undefined as never)).received).toEqual([]);
+  });
   it('esquece o contacto seis meses depois da decisão e a denúncia ao fim de dois anos', async () => {
     const w = world(), { code } = await w.open('denounce', { ...GOOD, link: '/perfil/rui' }), id = w.db.reports.all()[Symbol.iterator]().next().value!.id; w.pass(400); forgetReports(w.ctx()); expect(w.db.reports.get(id)!.outside!.email).toBe('eva@mail.test');
     await w.as('ana', 'decide', { id, do: 'nada', why: '' }); w.pass(183); forgetReports(w.ctx()); expect(Object.keys(w.db.reports.get(id)!.outside!)).toEqual(['code']); expect(await w.open('denounced', { code })).toMatchObject({ state: 'fechada', acted: false }); w.pass(548); forgetReports(w.ctx()); expect(w.db.reports.size).toBe(0);

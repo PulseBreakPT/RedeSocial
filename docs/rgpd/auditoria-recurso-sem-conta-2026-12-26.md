@@ -1,0 +1,7 @@
+# LARGO-24 — Recurso sem conta, com código de acompanhamento (26/12/2026)
+
+A via sem conta permitia consultar o estado e juntar informação só até à decisão. A nova operação usa exclusivamente o código aleatório já existente (apenas hash guardado, limite por IP e normalização), não aceita ID de denúncia, nem exige conta ou nova identificação. Apenas uma reclamação por denúncia sem medida. Quem a analisa vê indicação de denúncia sem conta sem link de perfil fictício. Uma aceitação reabre o caso para revisão humana e não sanciona automaticamente. O estado e resposta ficam disponíveis pelo código, sem expor o conteúdo denunciado ou contactos. O formulário vincula operações ao código que foi efetivamente consultado e limpa resultados se o código mudar.
+
+Teste sintético: estado pendente, código errado, duplicado, revisão por outra pessoa, reabertura e ausência de sanção e dados de terceiros na resposta. A prova de disponibilidade operacional, prazo de resposta, fundamentação completa, recursos extrajudiciais e aplicação do DSA conforme âmbito e exceções continuam em avaliação.
+
+Fontes verificadas em 26/12/2026: [Regulamento DSA arts. 16, 19, 20, 21](https://eur-lex.europa.eu/eli/reg/2022/2065/pt), [ANACOM — reclamação](https://anacom.pt/render.jsp?categoryId=431110). Não afirma conformidade jurídica, não envia denúncia ou comunicação real.
