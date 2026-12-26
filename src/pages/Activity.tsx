@@ -1,4 +1,5 @@
 // O que fiz: gostos, comentários e o que vi, para rever, voltar a abrir ou apagar.
+import { MyTime } from '../features/society';
 import { FaceRail } from '../features/social';
 import { Mosaic } from '../features/Mosaic';
 import * as stylex from '@stylexjs/stylex';
@@ -68,6 +69,7 @@ export default function Activity() {
         {!q.error && items && !items.length && !text && !span && !!fresh?.length && <Card><Pad><Heading>{t('Se calhar gostas disto')}</Heading></Pad><Mosaic posts={fresh.slice(0, 7)} /></Card>}
         <div ref={mark}>{q.isFetchingNextPage && <RowsSkeleton />}</div>
         <Card><Pad><Heading small>{t('Como escolhemos o que te mostramos')}</Heading><Text kind="muted">{t('Os gostos, os comentários e o tempo que passas a ler dizem-nos do que gostas. Podes ver cada assunto, mudá-lo ou começar do zero.')}</Text><div style={{ paddingTop: 12 }}><Line gap={8} wrap><GoButton to="/definicoes/feed">{t('Ver e mudar')}</GoButton><Button onClick={openHidden}>{t('O que escondi')}</Button></Line></div></Pad></Card>
+        {!picked && <MyTime />}
         {picked && <div role="toolbar" aria-label={t('O que fazer com os escolhidos')} {...stylex.props(night, s.bar)}><span aria-live="polite" {...stylex.props(s.n)}>{plural(picked.size, 'escolhido', 'escolhidos')}</span><Button small icon={CheckCheck} onClick={() => setPicked(new Set(items?.map((i) => i.id)))}>{t('Todos')}</Button><Button small icon={Download} disabled={!picked.size} onClick={() => download(`largo-${kind}.txt`, new Blob([(items ?? []).filter((i) => picked.has(i.id)).map((i) => `[${fullDate(i.at)}] ${[i.reaction && t(REACTION[i.reaction][0]), i.comment?.text, i.post && `${i.post.author.name}: ${about(i.post)}`].filter(Boolean).join(' · ')}`).join('\n')], { type: 'text/plain;charset=utf-8' }))}>{t('Guardar em ficheiro')}</Button><Button small variant={kind === 'vistos' ? 'yes' : 'danger'} disabled={!picked.size || clear.isPending} onClick={() => void wipe([...picked])}>{t(w.drop)}</Button></div>}
       </Columns>
     </Page>

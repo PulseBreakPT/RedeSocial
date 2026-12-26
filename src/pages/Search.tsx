@@ -1,3 +1,4 @@
+import { Subjects } from '../features/society';
 import { Club, Clubs } from '../features/rows';
 import { useView } from '../lib/view';
 import * as stylex from '@stylexjs/stylex';
@@ -61,6 +62,7 @@ export default function Search() {
           <div style={{ padding: '16px 8px 0' }}><Near small title={t('Estão por cá agora')} /></div>
           {!!trends?.length && <Card><Pad><Heading>{t('Em alta')}</Heading></Pad><Trending trends={trends} /></Card>}
           {!!people?.length && <Card style={gap.on}><Pad><Heading>{t('Pessoas que se calhar conheces')}</Heading></Pad><Rail>{people.slice(0, 12).map((p) => <PersonCard key={p.id} who={p} drop rail />)}</Rail></Card>}
+          <Subjects title={t('Ou escolhe um assunto')} />
           <Card><Pad><Heading>{t('Ou pergunta ao Largo')}</Heading></Pad><div className="a-perguntas" style={INK}>{ASKS.map((x) => <button key={x} type="button" onClick={() => setText(t(x))}><Icon as={Sparkles} size={18} />{t(x)}</button>)}</div></Card>
           {!!groups?.length && <Card><Pad><Heading action={<GoButton small variant="text" to="/grupos?ver=descobrir">{t('Ver todas')}</GoButton>}>{t('Comunidades a descobrir')}</Heading></Pad><ul>{groups.map((g) => <GroupRow key={g.id} group={g} />)}</ul></Card>}
           {!old.length && trends?.length === 0 && people?.length === 0 && <Card><Empty icon={Sparkles} title={t('O que procuras?')}>{t('Escreve um nome, uma #etiqueta ou uma pergunta, como “quem recomenda um bom café em Braga?”.')}</Empty></Card>}

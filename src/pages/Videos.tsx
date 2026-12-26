@@ -8,7 +8,7 @@ import { keepPost, reactTo, useGetIf, useMe, usePages } from '../api/queries';
 import { Comments, openComments } from '../features/Comments';
 import { INK } from '../features/ink';
 import { Duo } from '../features/Duo';
-import { FollowButton } from '../features/people';
+import { FollowButton, With } from '../features/people';
 import { pickPeople } from '../features/pick';
 import { ReactButton, RepostMenu, SoundLink, usePostMenu, Verified } from '../features/PostCard';
 import { Failed, useMore } from '../features/PostList';
@@ -77,7 +77,7 @@ function Slide({ post, on, near, start, pair, pal, talk, talking }: { post: Post
         <div {...stylex.props(s.info)}>
           <div {...stylex.props(s.by)}><Go to={`/perfil/${post.author.handle}`} aria-hidden tabIndex={-1}><Avatar who={post.author} size={40} /></Go><span><Go to={`/perfil/${post.author.handle}`} style={[s.name, reach]}>{post.author.name}</Go><Verified on={post.author.verified} /></span>{!post.author.following && post.author.friendship !== 'amigo' && post.author.id !== me.id && <FollowButton who={post.author} small />}</div>
           {post.text && <p onClick={() => setAll(!all)} {...stylex.props(s.text, all && s.open)}><Rich text={post.text} inherit /></p>}
-          {pair && <span {...stylex.props(s.by)}>{post.why[0] && <Tag>{t(post.why[0])}</Tag>}{pal && post.author.id !== pal.id && <Button small icon={SendHorizontal} onClick={() => void hand()}>{t('Mostrar a {name}', { name: firstName(pal.name) })}</Button>}</span>}<span><SoundLink post={post} style={s.music} />{post.ai && <span {...stylex.props(s.music)}> · {t('Feito com IA')}</span>}</span>
+          {pair && <span {...stylex.props(s.by)}>{post.why[0] && <Tag>{t(post.why[0])}</Tag>}{pal && post.author.id !== pal.id && <Button small icon={SendHorizontal} onClick={() => void hand()}>{t('Mostrar a {name}', { name: firstName(pal.name) })}</Button>}</span>}{!!post.friendsWho.length && <span className="x-claro"><With deck who={post.friendsWho} of={post.likes ?? undefined} say={post.friendsWho.length === 1 ? t('gostou') : t('gostaram')} /></span>}<span><SoundLink post={post} style={s.music} />{post.ai && <span {...stylex.props(s.music)}> · {t('Feito com IA')}</span>}</span>
         </div>
       </div>
         <div {...side}>

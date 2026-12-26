@@ -1,7 +1,7 @@
 // Privacidade, termos, regras, cookies, contactos e aviso legal: a mesma página, com o texto que o endereço pede.
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, Link } from 'react-router';
 import { TERMS } from '../../core/terms';
 import { DEMO } from '../api/backend';
 import { rich, Part } from '../legal/Blocks';
@@ -33,11 +33,10 @@ function Text() {
   const { pathname, hash } = useLocation(), doc = DOCS.find((d) => d.path === pathname.replace(/\/+$/, '')) ?? DOCS[0]!, gaps = JSON.stringify(doc).includes(MISSING);
   useEffect(() => { const el = hash && document.getElementById(hash.slice(1)); if (el) el.scrollIntoView(); else scrollTo(0, 0); }, [pathname, hash]);
   return (
-    <Frame path={doc.path} title={doc.title} lead={doc.lead}><article {...stylex.props(s.text)}>
+    <Frame path={doc.path} title={doc.title} lead={doc.lead} facts={[t('{n} min de leitura', { n: Math.max(1, Math.round(JSON.stringify(doc.parts).split(/\s+/).length / 200)) }), ...(doc.guide ? [] : [t('Em vigor desde {date}', { date: new Date(`${TERMS}T12:00`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }) })])]} parts={doc.parts}><article {...stylex.props(s.text)}>
       <div {...stylex.props(s.short)}><h2 {...stylex.props(s.shortTitle)}>{t('Em poucas palavras')}</h2><ul {...stylex.props(s.list)}>{doc.short.map((k) => <li key={k}>{rich(k)}</li>)}</ul>{(NEXT[doc.path] || doc.path === '/contactos') && <Line gap={8} wrap>{NEXT[doc.path]?.().map(([to, name]) => <GoButton key={to} small to={to}>{name}</GoButton>)}{doc.path === '/contactos' && CONTACT.includes('@') && <Copied text={CONTACT.replace(/^\[([^\]]+)\].*$/, '$1')} />}</Line>}</div>
       {((DEMO && !doc.guide) || gaps) && <div {...stylex.props(s.note)}>{DEMO && !doc.guide && <p>{t('Estás na demonstração: não há servidor e tudo o que fazes fica só neste navegador. O texto descreve a rede com contas reais. Aqui, a meteorologia é pedida pelo teu navegador.')}</p>}{gaps && <p>{t('O que está assinalado como «Por preencher» fica completo antes de a rede abrir a pessoas reais.')}</p>}</div>}
-      {doc.parts.map((p) => <section key={p.id} id={p.id} {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{p.title}</h2>{p.body.map((b, i) => <Part key={i} block={b} />)}</section>)}
-      {!doc.guide && <p {...stylex.props(s.note)}>{t('Em vigor desde {date}.', { date: new Date(`${TERMS}T12:00`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>}
+      {doc.parts.map((p) => <section key={p.id} id={p.id} {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{p.title} <Link to={`#${p.id}`} className="x-ancora" aria-label={t('Ligação para {name}', { name: p.title })}>#</Link></h2>{p.body.map((b, i) => <Part key={i} block={b} />)}</section>)}
     </article></Frame>
   );
 }

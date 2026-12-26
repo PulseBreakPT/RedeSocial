@@ -1,13 +1,15 @@
-import { paper } from '../features/social';
+import { DeadEnd } from '../features/society';
+import { FaceRail } from '../features/social';
+import { paper } from '../features/paper';
 import * as stylex from '@stylexjs/stylex';
-import { Bookmark, Clapperboard, Flag, Music, Pause, Play, Share2 } from 'lucide-react';
+import { Bookmark, Clapperboard, Flag, Music, Pause, Play, Share2, DoorClosed } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { useGet, useMe } from '../api/queries';
 import { Mosaic } from '../features/Mosaic';
 import { useMarks } from '../features/marks';
 import { Aside } from '../features/people';
-import { Columns, Failed } from '../features/PostList';
+import { Columns } from '../features/PostList';
 import { openReport } from '../features/Report';
 import { openShareLink } from '../features/ShareDialog';
 import { SoundList } from '../features/Sounds';
@@ -27,7 +29,7 @@ const s = stylex.create({ disc: { display: 'grid', placeItems: 'center', width: 
 export default function SoundPage() {
   const id = useParams().id!, { data, error } = useGet('getSound', { id }), [on, setOn] = useState(false), [sort, setSort] = useState<'novos' | 'vistos'>('novos'), me = useMe(), kept = useMarks('som'), so = data?.sound, name = so ? so.music ? t(TRACKS[so.music]?.name ?? 'Música') : t('Som original') : t('Som');
   useTrack(so?.music, on); useEffect(() => setOn(false), [id]);
-  if (error) return <Page title={t('Som')}><Failed error={error} /></Page>;
+  if (error) return <DeadEnd page={t('Som')} icon={DoorClosed} title={t('Não dá para abrir')}>{error.message}</DeadEnd>;
   return (
     <Page tint={so?.author.tone ?? 0} cover={<Cover tone={so?.author.tone ?? 0} ground={2} />} title={name} trail={[[t('Vídeos'), '/videos']]} lead={<button type="button" aria-label={on ? t('Pausa') : t('Ouvir')} aria-pressed={on} disabled={!so} onClick={() => { setMuted(false); setOn(!on); }} className={`x-vinil ${stylex.props(s.disc).className}`}><i className={paper(so?.author.tone ?? 0, 1).paper} /><Icon as={on ? Pause : Play} size={32} filled /></button>}
       sub={so && data && <>{t('Começou num vídeo de')} <Go to={`/perfil/${so.author.handle}`} style={s.by}>{so.author.name}</Go>{so.uses > 0 && ` · ${plural(so.uses, 'vídeo com este som', 'vídeos com este som')}`}</>}
@@ -35,6 +37,7 @@ export default function SoundPage() {
       <Columns side={<Aside />}>{!data || !so ? <PostSkeleton count={1} /> : <>{!so.music && so.media && <Follow m={so.media} on={on} />}
         <Card><Pad><Heading>{t('O original')}</Heading></Pad><Mosaic posts={[data.from]} to={(p) => `/videos?v=${p.id}`} /></Card>
         <Card><Pad><Heading action={data.items.length > 2 && <Select compact label={t('Ordem')} value={sort} onChange={setSort} options={[['novos', t('Mais recentes')], ['vistos', t('Com mais reações')]]} />}>{t('Quem o usou')}</Heading></Pad>{data.items.length ? <Mosaic posts={sort === 'novos' ? data.items : [...data.items].sort((a, b) => (b.likes ?? 0) + b.commentCount - (a.likes ?? 0) - a.commentCount)} to={(p) => `/videos?v=${p.id}`} /> : <Empty icon={Clapperboard} title={t('Ainda ninguém pegou nele')}>{data.from.canDuet ? t('Podes ser tu a estreá-lo.') : t('Quem fez este vídeo prefere que não o usem.')}</Empty>}</Card>
+        <FaceRail title={t('Quem já o usou')} people={[...new Map(data.items.map((k) => [k.author.id, k.author])).values()]} />
         <Card><Pad><Heading>{t('Outros sons')}</Heading><SoundList skip={so.id} /></Pad></Card></>}</Columns>
     </Page>
   );

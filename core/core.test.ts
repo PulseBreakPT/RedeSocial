@@ -200,7 +200,7 @@ describe('fios, duetos, sons e etiquetas', () => {
   });
   it('seguir uma etiqueta traz o que se publica nela, com a razão à vista', async () => {
     const w = world(); await w.as('rui', 'publish', { ...text, text: 'bacalhau #receitas' }); expect(await feed(w, 'ana')).toEqual([]); await w.as('ana', 'followTag', { tag: '#Receitas', on: true }); expect(await feed(w, 'ana')).toEqual(['bacalhau #receitas']);
-    expect((await w.as('ana', 'getFeed', { scope: 'paraTi' })).items[0]!.why).toContain('Segues #receitas'); expect(await w.as('ana', 'getTag', { tag: 'receitas' })).toMatchObject({ following: true, posts: 1, people: 1 }); expect((await w.as('ana', 'getMe', undefined)).tags).toEqual(['receitas']); await w.as('ana', 'followTag', { tag: 'receitas', on: false }); expect(await feed(w, 'ana')).toEqual([]);
+    expect((await w.as('ana', 'getFeed', { scope: 'paraTi' })).items[0]!.why).toContain('Segues #receitas'); expect(await w.as('ana', 'getTag', { tag: 'receitas' })).toMatchObject({ following: true, posts: 1, people: 1 }); expect((await w.as('ana', 'getTag', { tag: 'receitas' })).voices).toHaveLength(1); expect((await w.as('ana', 'getMe', undefined)).tags).toEqual(['receitas']); await w.as('ana', 'followTag', { tag: 'receitas', on: false }); expect(await feed(w, 'ana')).toEqual([]);
   });
   it('a ordem do perfil fica como a pessoa quis e o que é novo aparece antes', async () => {
     const w = world(), ids: string[] = []; for (const t of ['a', 'b', 'c']) { ids.push((await w.as('ana', 'publish', { ...text, text: t })).id); w.pass(1000); } const see = async () => (await w.as('rui', 'getPosts', { author: 'ana' })).items.map((p) => p.text).join('');

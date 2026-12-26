@@ -1,3 +1,5 @@
+import { MyDay } from '../features/society';
+import { FaceRail } from '../features/social';
 import { BellRing, CalendarPlus, Cake, Eye } from 'lucide-react';
 import type { Birthday } from '../../core/types';
 import { useGet, useMe } from '../api/queries';
@@ -28,7 +30,7 @@ export default function Birthdays() {
       <Columns side={<Aside />}>
         {error ? <Failed error={error} /> : !data ? <Card><RowsSkeleton /></Card> : <>
           {today.map((b) => <Party key={b.person.id} b={b} more={more(b)} />)}
-          <Wall who={me.id} />
+          <Wall who={me.id} />{data.length > 0 && <FaceRail title={t('A seguir')} people={data.filter((b) => b.days > 0).slice(0, 12).map((b) => b.person)} say={(p) => inDays(data.find((b) => b.person.id === p.id)!.days)} />}<MyDay />
           {sorted.length > 2 && <Card><Pad><Select compact label={t('Mês')} value={sorted.includes(only) ? only : ''} onChange={setOnly} options={[['', t('O ano todo')], ...sorted.map((m) => [m, title(m)] as [string, string])]} /></Pad></Card>}
           {months.filter(([k]) => !sorted.includes(only) || k === only).map(([k, list], i) => <Card key={k + i}><Pad><Heading>{title(k)}</Heading></Pad><ul>{list.map((b) => <BirthdayRow key={b.person.id} b={b} more={more(b)} />)}</ul></Card>)}
           {!!bonds?.length && <Card><Pad><Heading>{t('Amizades que fazem anos')}</Heading></Pad><ul>{bonds.map((b) => <Row key={b.person.id} lead={<Avatar who={b.person} size={48} />} title={b.person.name} sub={`${plural(b.years, 'ano', 'anos')} · ${inDays(b.days)}`} to={`/nos/${b.person.id}`} />)}</ul></Card>}

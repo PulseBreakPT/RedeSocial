@@ -98,7 +98,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
   return (
     <>
       {cover && <div data-compacta hidden><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}
-      {bar && createPortal(<h1 className="c-h1">{title}</h1>, bar[0])}{bar && actions && createPortal(<div className="c-gestos">{actions}</div>, bar[1])}
+      {bar && createPortal(<><h1 className="c-h1">{title}</h1>{sub && <div className="c-sub">{sub}</div>}</>, bar[0])}{bar && actions && createPortal(<div className="c-gestos">{actions}</div>, bar[1])}
       <header data-moldura data-rasa={bar ? '' : undefined} data-recolhe={bare ? '' : undefined} data-mar={cover ? 'nao' : ''} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(deckTheme, s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(s.head, tabs && s.headTabs)}>
           {cover}

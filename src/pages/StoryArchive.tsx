@@ -1,4 +1,5 @@
 // Todas as minhas histórias, mesmo as que já passaram das 24 horas. Só eu as vejo.
+import { Elsewhere } from '../features/society';
 import { INK } from '../features/ink';
 import { dayKey } from '../features/social';
 import { Archive, CirclePlus, Star, CalendarDays, LayoutGrid, MapPin, MessageCircleQuestion, Sun, type LucideIcon } from 'lucide-react';
@@ -32,5 +33,5 @@ export default function StoryArchive() {
       {years.length > 1 && <Card><Pad><Select compact label={t('Ano')} value={year} onChange={setYear} options={[['', t('Todos os anos')], ...years.map((y) => [y, y] as const)]} /></Pad></Card>}
       {months.map((m) => <Card key={m}><Pad><Heading action={m === months[0] && <IconButton label={grid ? t('Ver no calendário') : t('Ver em mosaico')} icon={grid ? CalendarDays : LayoutGrid} onClick={() => setLook(grid ? 'calendario' : 'mosaico')} />}>{m}</Heading>{!grid && <Month at={list.find((s) => month(s.at) === m)!.at} list={list.filter((s) => month(s.at) === m)} who={me} open={open} />}{grid && <div className="h-arquivo" style={{ paddingTop: 12 }}>{list.filter((s) => month(s.at) === m).map((s) => <button key={s.id} type="button" className="h-prova" aria-label={`${headline(s) || t('Fotografia ou vídeo')}, ${ago(s.at)}`} onClick={() => open(s)}><Face story={s} who={me} /></button>)}</div>}</Pad></Card>)}
     </>}
-  </Columns></Page>;
+  {data?.length === 0 && <Elsewhere alone title={t('O que se anda a contar')} />}</Columns></Page>;
 }

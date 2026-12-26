@@ -1,6 +1,7 @@
 // Denunciar conteúdo sem ter conta, e saber depois em que pé está (Regulamento (UE) 2022/2065, art. 16.º).
+import { INK } from '../features/ink';
 import * as stylex from '@stylexjs/stylex';
-import { Copy } from 'lucide-react';
+import { Copy, KeyRound, Send, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { auth, type AuthIn, type AuthOut } from '../api/backend';
@@ -10,8 +11,9 @@ import { t } from '../lib/i18n';
 import { shortDay } from '../lib/util';
 import { kept, useKeep } from '../lib/view';
 import { bp, c, font } from '../theme/tokens.stylex';
-import { Area, Button, Field } from '../ui/controls';
+import { Area, Button, Field, Icon } from '../ui/controls';
 import { CheckRow, Chips, Line, Stack, Text, Wrong } from '../ui/kit';
+import '../features/plus.css';
 
 type Why = AuthIn<'denounce'>['reason'];
 const s = stylex.create({
@@ -38,9 +40,9 @@ export default function Denounce() {
     try { setCode((await auth('denounce', { link: f.link, reason: f.reason, note: f.note, good: true, ...(f.name.trim() && { name: f.name }), ...(f.email.trim() && { email: f.email }) })).code); scrollTo({ top: 0 }); } catch (x) { setError(t((x as Error).message)); } setBusy(false);
   };
   return (
-    <Frame path="/denunciar" title={t('Denunciar conteúdo')} lead={t('Não precisas de ter conta. Uma pessoa da equipa analisa e responde-te.')}><div {...stylex.props(s.text)}>
+    <Frame path="/denunciar" title={t('Denunciar conteúdo')} lead={t('Não precisas de ter conta. Uma pessoa da equipa analisa e responde-te.')} facts={[t('Sem conta'), t('Lido por uma pessoa')]}><div {...stylex.props(s.text)}>
       {code ? <section role="status"><Stack gap={16}><h2 {...stylex.props(s.h2)}>{t('Denúncia recebida')}</h2><Text>{t('Guarda este código: é a única forma de veres aqui o estado da denúncia, e não volta a aparecer.')}</Text><p {...stylex.props(s.code)}>{code}</p><Line gap={8} wrap><Button variant="primary" icon={Copy} onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true), () => {})}>{copied ? t('Copiado') : t('Copiar o código')}</Button><Button onClick={() => { setCode(''); setCopied(false); set({ link: '', note: '', reason: undefined, good: false }); }}>{t('Fazer outra denúncia')}</Button></Line></Stack></section>
-        : <form onSubmit={(e) => void send(e)}><Stack gap={24}>
+        : <><ol className="x-tres" style={INK}>{([[Send, 'Contas o que viste'], [UserRound, 'Uma pessoa analisa'], [KeyRound, 'Vês a resposta com o código']] as const).map(([icon, k]) => <li key={k}><Icon as={icon} size={20} />{t(k)}</li>)}</ol><form onSubmit={(e) => void send(e)}><Stack gap={24}>
           <div {...stylex.props(s.urgent)}><Text>{t('Se alguém está em perigo agora, liga 112. A linha SOS Voz Amiga atende no 213 544 545.')}</Text></div>
           <Field label={t('Ligação para o conteúdo')} hint={t('Abre a publicação, o perfil, a comunidade ou o encontro e copia o endereço. Se for um comentário, uma história ou uma mensagem, cola a ligação do perfil e explica em baixo.')} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={600} value={f.link} onChange={(e) => set({ link: e.target.value })} />{away && <Text kind="small">{t('Este endereço não é do Largo. Só podemos agir sobre o que está aqui.')}</Text>}
           <Stack gap={12}><Text kind="strong">{t('O que se passa?')}</Text><Chips label={t('Motivo')} value={f.reason} onChange={(reason) => set({ reason })} options={(Object.keys(REASON) as Why[]).map((k) => [k, t(REASON[k])] as const)} /></Stack>
@@ -48,7 +50,7 @@ export default function Denounce() {
           <Stack gap={8}><div {...stylex.props(s.two)}><Field label={free ? t('O teu nome (opcional)') : t('O teu nome')} autoComplete="name" required={!free} minLength={2} maxLength={80} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Field label={free ? t('O teu email (opcional)') : t('O teu email')} type="email" autoComplete="email" required={!free} maxLength={200} value={f.email} onChange={(e) => set({ email: e.target.value })} /></div><Text kind="muted">{free ? t('Neste motivo podes ficar anónimo.') : t('Só a equipa vê quem és. Apagamos o teu contacto seis meses depois da decisão.')}</Text></Stack>
           <CheckRow label={t('Confirmo, de boa-fé, que o que escrevi é verdade e está completo.')} checked={f.good} onChange={(good) => set({ good })} />
           <Wrong>{error}</Wrong><div><Button type="submit" variant="primary" disabled={busy}>{busy ? t('É só um instante…') : t('Enviar denúncia')}</Button></div>
-        </Stack></form>}
+        </Stack></form></>}
       <Follow />
     </div></Frame>
   );

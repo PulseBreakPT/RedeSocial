@@ -1,24 +1,21 @@
 // Peças que põem as pessoas à frente: caras em fila, o que une duas pessoas, o que falta para um encontro e a semana à vista.
-import * as stylex from '@stylexjs/stylex';
 import { ChevronRight, MessageCircle } from 'lucide-react';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Person } from '../../core/types';
 import { useGet, useMe } from '../api/queries';
 import { locale, t } from '../lib/i18n';
 import { firstName, plural } from '../lib/util';
-import { Avatar, Card, Go, Heading, Icon, PAPERS } from '../ui/controls';
-import { floor } from '../ui/floor';
+import { Avatar, Card, Go, Heading, Icon } from '../ui/controls';
 import { Pad } from '../ui/kit';
 import { INK } from './ink';
 import { useOpenChat } from './people';
 import './plus.css';
 
-/** O chão de cada tom, para o que é só capa. */
-export const paper = (tone: number, ground: number, scale = 1.4) => ({ 'data-mar': 'capa', style: floor(ground, scale) as CSSProperties, paper: stylex.props(PAPERS[tone % PAPERS.length] ?? PAPERS[0]).className ?? '' });
 /** Caras em fila. Quem deixou uma nota tem-na por cima; com `talk`, fala-se com a pessoa logo dali. */
-export function FaceRail({ title, action, people, say, talk, gold }: { title: string; action?: ReactNode; people: Person[]; say?: (p: Person) => string | undefined; talk?: boolean; /** Os amigos próximos, a dourado. */ gold?: boolean }) {
+export function FaceRail({ title, action, people, say, talk, gold, bare }: { title?: string; /** Só as caras, dentro de outro cartão. */ bare?: boolean; action?: ReactNode; people: Person[]; say?: (p: Person) => string | undefined; talk?: boolean; /** Os amigos próximos, a dourado. */ gold?: boolean }) {
   const chat = useOpenChat(), notes = talk && people.some((p) => p.note);
-  return people.length ? <Card label={title}><Pad><Heading action={action}>{title}</Heading></Pad><ul className="x-fila" style={INK} data-notas={notes || undefined} data-ouro={gold || undefined}>{people.map((p) => { const word = say?.(p); return <li key={p.id}>{notes && p.note && <span className="x-dito">{p.note.text}</span>}<Go to={`/perfil/${p.handle}`} aria-label={p.name}><Avatar who={p} size={64} presence /><b>{firstName(p.name)}</b>{word && <small>{word}</small>}</Go>{talk && <button type="button" aria-label={t('Mensagem a {name}', { name: p.name })} onClick={() => void chat(p.id)}><Icon as={MessageCircle} size={18} /></button>}</li>; })}</ul></Card> : null;
+  const list = people.length ? <ul className="x-fila" style={INK} data-notas={notes || undefined} data-ouro={gold || undefined}>{people.map((p) => { const word = say?.(p); return <li key={p.id}>{notes && p.note && <span className="x-dito">{p.note.text}</span>}<Go to={`/perfil/${p.handle}`} aria-label={p.name}><Avatar who={p} size={64} presence /><b>{firstName(p.name)}</b>{word && <small>{word}</small>}</Go>{talk && <button type="button" aria-label={t('Mensagem a {name}', { name: p.name })} onClick={() => void chat(p.id)}><Icon as={MessageCircle} size={18} /></button>}</li>; })}</ul> : null;
+  return !list || bare ? list : <Card {...(title && { label: title })}><Pad><Heading action={action}>{title}</Heading></Pad>{list}</Card>;
 }
 /** Há quanto tempo, em anos, meses ou dias, e quando se faz a próxima conta redonda. */
 export function howLong(since: number, now = Date.now()) {
