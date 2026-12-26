@@ -40,6 +40,9 @@ it('o painel da equipa é uma página à parte e volta ao site', async () => {
   const router = await open('/administracao'); await screen.findByRole('navigation', { name: 'Secções do painel' }, slow); expect(screen.queryByRole('navigation', { name: 'Navegação principal' })).toBeNull(); expect(screen.queryByRole('navigation', { name: 'Acessos principais' })).toBeNull();
   fireEvent.click(screen.getByRole('link', { name: 'Voltar ao site' })); await screen.findAllByRole('navigation', { name: 'Navegação principal' }, slow); expect(router.state.location.pathname).toBe('/');
 }, 20_000);
+it('as contas deste aparelho aparecem numa lista, sem pontinhos soltos', async () => {
+  await open('/entrar?outra=1'); const one = await screen.findByRole('button', { name: /@joana\.t/ }, slow); expect(one.closest('li')?.parentElement?.tagName).toBe('UL');
+}, 20_000);
 it('navegação e publicação não oferecem áreas comerciais', async () => {
   await open('/?publicar=1');
   const box = await screen.findByRole('dialog', { name: 'Criar publicação' }, slow);
