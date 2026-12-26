@@ -1,4 +1,5 @@
 // O que se pergunta antes de um gesto de que alguém se podia arrepender. Pergunta-se uma vez, e quem decide é sempre a pessoa.
+import { hurts } from '../../core/palavras';
 import { EXPOSED, exposes, givesKey } from '../../core/sinais';
 import { rpc } from '../api/backend';
 import { touch } from '../api/queries';
@@ -15,6 +16,8 @@ export async function sureToShow(text: string, yes: string) {
   const found = exposes(text); if (!found.length) return true;
   return (await ask({ title: t('Isto fica à vista de muita gente'), text: t('Escreveste {what}. Se era só para uma pessoa, manda-lhe antes por mensagem.', { what: and(found.map((k) => t(EXPOSED[k]))) }), yes, no: t('Rever') })) !== false;
 }
+/** Um texto que parece um ataque a alguém: uma pausa antes de sair. Quem decide é quem escreve. */
+export const sureToSay = async (text: string, yes: string) => !hurts(text) || (await ask({ title: t('Queres mesmo dizer isto?'), text: t('Do outro lado há uma pessoa, e isto pode magoar. Se estás com a cabeça quente, respira e volta cá daqui a pouco.'), yes, no: t('Rever'), bad: true })) !== false;
 /** Um código ou uma palavra-passe numa mensagem: é assim que se roubam contas. */
 export const sharesKey = givesKey;
 export const sureToTell = async (name: string) => (await ask({ title: t('Isto parece um código ou uma palavra-passe'), text: t('Ninguém de confiança te pede isto por mensagem, nem que diga que é {name}. Quem o tiver pode entrar nas tuas contas.', { name }), yes: t('Enviar na mesma'), no: t('Não enviar'), bad: true })) !== false;

@@ -1,8 +1,8 @@
-# As 80 regras novas
+# As 86 regras novas
 
 Regras acrescentadas a 26 de dezembro de 2026, além das que já estão em [regras das páginas](regras-das-paginas.md), [regras dos motores](regras-dos-motores.md) e [motores de retenção](motores-de-retencao.md). Cada uma muda alguma coisa de verdade: o que se vê, a quem chega ou o que se pode fazer.
 
-O que se percebe só de ler um texto, uma data ou um endereço vive em `core/sinais.ts`, `core/palavras.ts` e `core/ligacoes.ts`. Nada disto guarda o que leu nem sai do Largo. As regras do motor têm testes em `core/regras.test.ts` (1 a 50), `core/regras2.test.ts` (51 a 80), `core/sinais.test.ts` e `core/palavras.test.ts`.
+O que se percebe só de ler um texto, uma data ou um endereço vive em `core/sinais.ts`, `core/palavras.ts` e `core/ligacoes.ts`. Nada disto guarda o que leu nem sai do Largo. As regras do motor têm testes em `core/regras.test.ts` (1 a 50), `core/regras2.test.ts` (51 a 80), `core/sinais.test.ts` e `core/palavras.test.ts` (81 a 86).
 
 ## Publicar
 
@@ -135,6 +135,15 @@ O que se percebe só de ler um texto, uma data ou um endereço vive em `core/sin
 79. **Uma palavra a quem pode estar mal.** Quem é denunciado por risco recebe os contactos de apoio, no máximo uma vez por mês e sem saber de quem veio.
 80. **O mesmo pedido.** Um segundo pedido de apoio sobre o mesmo assunto, no mesmo dia, junta-se ao que já está aberto. Os de privacidade ficam sempre separados, porque contam prazos.
 
+## Bullying
+
+81. **O contacto certo.** Quem escreve ou pesquisa que é gozado, humilhado ou posto de parte, ou que isso acontece a um filho, vê com quem falar. A quem é menor aparece primeiro o 116 111; aos outros, a APAV.
+82. **Provas primeiro.** O cartão diz o que fazer já, por ordem: guardar provas, não responder à letra, contar a alguém de confiança.
+83. **Fechar a porta.** Um toque deixa só os amigos escrever, comentar, marcar e convidar. Só aperta o que está aberto a toda a gente, nunca abre nada, e dá para voltar atrás.
+84. **Uma pausa antes.** Um comentário, uma publicação ou uma história que parece um ataque pergunta «Queres mesmo dizer isto?» antes de sair. Quem decide é quem escreve.
+85. **Vários contra um.** Três comentários que parecem ataques, de duas pessoas ou mais, no mesmo dia e à mesma pessoa: os casos passam à frente na fila da equipa, e quem os recebeu fica a saber o que pode fazer. No máximo uma vez por semana.
+86. **Denunciar não é o fim.** Depois de uma denúncia por bullying ou por ódio, propõe-se falar com alguém.
+
 ## As palavras que pedem atenção
 
 A lista vive toda em `core/palavras.ts` e serve duas coisas diferentes.
@@ -144,8 +153,9 @@ A lista vive toda em `core/palavras.ts` e serve duas coisas diferentes.
 | O que se percebe | Contactos | Chama a equipa? |
 | --- | --- | --- |
 | Quem diz que quer morrer, desaparecer ou magoar-se | 1411, 112, SNS 24 | Sim, se publicou |
-| Quem está muito em baixo, tem crises de ansiedade, sofre de bullying ou teme por outra pessoa | 1411, 112, SNS 24 | Não |
+| Quem está muito em baixo, tem crises de ansiedade ou teme por outra pessoa | 1411, 112, SNS 24 | Não |
 | Quem é vítima de violência ou tem medo de alguém em casa | 800 202 148 (e SMS 3060), 112, APAV 116 006 | Não |
+| Quem sofre bullying, ou tem alguém seu a sofrer | SOS Criança 116 111, APAV 116 006, Linha Internet Segura 800 21 90 90, 112 | Não |
 
 **Fila da moderação**, para uma pessoa da equipa decidir: burla, ameaça, ódio, ataque a uma pessoa, perigo para menores, conteúdo sexual, mentiras perigosas sobre saúde ou eleições, venda de drogas, armas ou documentos falsos, e spam. Lê-se o texto das publicações, dos cartões, das sondagens, dos comentários e das histórias. As mensagens nunca.
 
