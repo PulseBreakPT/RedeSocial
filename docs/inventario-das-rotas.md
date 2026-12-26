@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 45 rotas, 87 melhorias diferentes e 191 contando cada uma em todas as páginas onde se vê.
+São 45 rotas, 94 melhorias diferentes e 198 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -10,6 +10,8 @@ São 45 rotas, 87 melhorias diferentes e 191 contando cada uma em todas as pági
 
 - A meio das publicações aparecem os assuntos de que se fala, em mosaicos de cor.
 - O dia de hoje e as conversas a meio vêm juntos, depois das duas primeiras publicações.
+- O menu de cada publicação começa por quatro ícones: copiar, coleções, lembrar e ouvir.
+- Nas conversas a meio, o tempo vem antes do texto.
 
 ### Vídeos · `/videos`
 
@@ -54,6 +56,7 @@ São 45 rotas, 87 melhorias diferentes e 191 contando cada uma em todas as pági
 - Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
 - A frase da capa muda-se carregando nela, com a letra que vai ter.
+- A nota de quem visitas já não toca no nome.
 
 ### A tua atividade · `/atividade`
 
@@ -76,6 +79,7 @@ São 45 rotas, 87 melhorias diferentes e 191 contando cada uma em todas as pági
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
 - Um cartão de cor com o teu tempo no Largo, amigos e publicações.
 - Enquanto não há recordações, as pessoas com quem já tens história vêm primeiro, com há quanto tempo.
+- Na linha do tempo, as amizades do mesmo dia vêm juntas, com as caras.
 
 ### Pergunta do dia · `/pergunta`
 
@@ -128,6 +132,8 @@ São 45 rotas, 87 melhorias diferentes e 191 contando cada uma em todas as pági
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
 - As publicações começam mais acima: os próximos encontros passam a cartões pequenos.
 - O mosaico de quem faz a comunidade abre-se ao lado do título.
+- Cada canal mostra o que lá se disse por último, e há quanto tempo.
+- A coluna do lado não repete o separador aberto.
 
 ### Gerir comunidade · `/grupos/:id/gestao`
 
@@ -168,6 +174,7 @@ São 45 rotas, 87 melhorias diferentes e 191 contando cada uma em todas as pági
 - Um grupo sem fotografia mostra as caras de quem lá está.
 - Uma conversa que não abre mostra o aviso ao centro do espaço dela.
 - Quando uma conversa não abre, há um botão para voltar às outras.
+- O botão «+» abre uma grelha com o que mais se junta a uma mensagem.
 
 ### Convite para conversa · `/convite/:code`
 
@@ -205,7 +212,7 @@ São 45 rotas, 87 melhorias diferentes e 191 contando cada uma em todas as pági
 
 ### Uma definição · `/definicoes/:sec`
 
-- Cada definição abre com um cartão de cor, ícone e uma frase que a explica.
+- Cada definição diz, por baixo do nome, para que serve.
 - Em Conta, o cartão tem o teu nome e a tua cara.
 - No fim, botões para a definição anterior e a seguinte.
 

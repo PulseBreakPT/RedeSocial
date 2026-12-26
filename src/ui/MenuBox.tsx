@@ -24,7 +24,7 @@ const s = stylex.create({
 /** `pick`: em vez de ações, uma lista de onde se escolhe uma coisa. */
 export function MenuBox({ at, label, items, quick, pick, onClose }: { at: Seat; label: string; items: Items | (() => Items); quick: Quick; pick?: boolean | undefined; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null), typed = useRef({ text: '', at: 0 }), [deep, setDeep] = useState<Item>(), [fly, setFly] = useState<{ row: HTMLElement; of: Item }>(), leave = useCallback((focus?: boolean) => setFly((f) => { if (focus) f?.row.focus(); return undefined; }), []);
-  const some = (l: Items) => l.filter((i): i is Item => !!i), all = some(typeof items === 'function' ? items() : items), list = deep ? some(deep.more ?? []) : all;
+  const some = (l: Items) => l.filter((i): i is Item => !!i), all = some(typeof items === 'function' ? items() : items), list = deep ? some(deep.more ?? []) : all, big = list.filter((i) => i.tile), tiles = big.length > 2 ? big : [];
   // Com rato abre ao lado; ao toque, o menu passa a mostrar o segundo nível no mesmo sítio.
   const dive = (i: Item, row: HTMLElement) => { if (matchMedia('(hover: hover)').matches) setFly({ row, of: i }); else setDeep(i); };
   const move = (e: React.KeyboardEvent) => {
@@ -39,7 +39,8 @@ export function MenuBox({ at, label, items, quick, pick, onClose }: { at: Seat; 
           {pick && low && <b className="n-nome">{label}</b>}
           {quick && <div role="group" aria-label={t('Reagir')} {...stylex.props(s.quick)}>{quick.map((q) => <button key={q.label} type="button" role="menuitemradio" aria-checked={q.on} aria-label={q.label} data-dica={q.label} onClick={() => { close(); q.run(); }} {...stylex.props(s.quickOne, q.on && s.quickOn)}><Icon as={q.icon} size={24} /></button>)}</div>}
           {deep && <button type="button" role="menuitem" onClick={() => setDeep(undefined)} {...stylex.props(s.item, s.back)}><Icon as={ArrowLeft} size={19} />{deep.label}</button>}
-          {list.map((i, n) => <Row key={pick ? n : i.label} i={i} pick={pick} close={close} dive={dive} open={fly?.of.label === i.label} />)}
+          {tiles.length > 0 && <div role="group" aria-label={t('Mais usadas')} className="n-grelha">{tiles.map((i) => <button key={i.label} type="button" role="menuitem" data-dica={i.note} data-on={i.on || undefined} onClick={() => { close(); i.run?.(); }}><i>{i.icon && <Icon as={i.icon} size={24} />}</i>{i.label}</button>)}</div>}
+          {list.filter((i) => !tiles.includes(i)).map((i, n) => <Row key={pick ? n : i.label} i={i} pick={pick} close={close} dive={dive} open={fly?.of.label === i.label} />)}
           {fly && <Submenu row={fly.row} label={fly.of.label} onLeave={leave}>{some(fly.of.more ?? []).map((i) => <Row key={i.label} i={i} close={close} dive={dive} />)}</Submenu>}
         </>}</Drop>
   );

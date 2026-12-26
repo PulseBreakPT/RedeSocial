@@ -38,8 +38,8 @@ function Form({ c, onClose }: { c?: Capsule | undefined; onClose: () => void }) 
 }
 export function Capsules({ at }: { at?: string | undefined }) {
   const { data, error } = useGet('getCapsules'); if (error) return <Failed error={error} />; if (!data) return <Card><RowsSkeleton /></Card>;
-  if (!data.length) return <Card><Empty icon={PackagePlus} title={t('Ainda não há cápsulas')} action={<Button variant="yes" icon={Plus} onClick={() => openCapsule()}>{t('Criar cápsula')}</Button>}>{t('Escreve hoje e descobre daqui a uns meses ou anos, a sós ou com amigos.')}</Empty></Card>;
-  return <><Card><Pad><Heading action={<Button variant="yes" small icon={Plus} onClick={() => openCapsule()}>{t('Criar cápsula')}</Button>}>{t('Cápsulas do tempo')}</Heading></Pad></Card>{[...data].sort((a, b) => Number(b.id === at) - Number(a.id === at)).map((c) => <One key={c.id} c={c} />)}</>;
+  if (!data.length) return <Card><Empty icon={PackagePlus} title={t('Ainda não há cápsulas')} action={<Button variant="primary" icon={Plus} onClick={() => openCapsule()}>{t('Criar cápsula')}</Button>}>{t('Escreve hoje e descobre daqui a uns meses ou anos, a sós ou com amigos.')}</Empty></Card>;
+  return <><Card><Pad><Heading action={<Button variant="primary" small icon={Plus} onClick={() => openCapsule()}>{t('Criar cápsula')}</Button>}>{t('Cápsulas do tempo')}</Heading></Pad></Card>{[...data].sort((a, b) => Number(b.id === at) - Number(a.id === at)).map((c) => <One key={c.id} c={c} />)}</>;
 }
 function One({ c }: { c: Capsule }) {
   const leave = useDo('leaveCapsule'), n = c.with.length + 1, days = Math.max(1, Math.ceil((c.open - Date.now()) / 864e5));
