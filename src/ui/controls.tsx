@@ -10,6 +10,7 @@ import type { Person } from '../../core/types';
 import { t } from '../lib/i18n';
 import { floor, floorOf } from './floor';
 import { useMediaUrl } from './media-url';
+import { bite, spot } from './cut';
 import { magnet, useGlide } from './motion';
 
 const TOUCH = '@media (pointer: coarse)';
@@ -68,11 +69,7 @@ const s = stylex.create({
   },
   square: { borderRadius: '28%' },
   size: (px: number) => ({ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.4)) }),
-  // Um quarto da cara, com o centro em cima da borda do círculo.
-  at: (px: number) => ({ width: px / 4, height: px / 4, right: px * 0.0215, bottom: px * 0.0215 }),
-  dot: {
-    position: 'absolute', borderRadius: '50%', backgroundColor: c.live,
-  },
+  dot: { borderRadius: '50%', backgroundColor: c.live },
   // Sem caixa: as secções assentam na folha e só um fio as separa.
   card: { borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule, borderImageSource: `linear-gradient(90deg, transparent 24px, ${c.rule} 24px calc(100% - 24px), transparent calc(100% - 24px))`, borderImageSlice: 1 },
   field: { display: 'grid', gap: 8, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
@@ -182,14 +179,15 @@ export const Count = ({ n }: { n: number }) => (n > 0 ? <span aria-hidden {...st
 export type Face = Pick<Person, 'name' | 'tone' | 'photo' | 'floor'> & { online?: boolean };
 /** Os seis tamanhos de uma cara. O maior é o das capas: perfil, comunidade, nós dois. */
 export type FaceSize = 24 | 32 | 40 | 48 | 64 | 96 | 128;
-export function Avatar({ who, size = 40, square, presence }: { who: Face; size?: FaceSize; square?: boolean; presence?: boolean }) {
-  const here = presence && who.online, shape = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo), big = size >= 48;
-  // Debaixo do ponto tira-se um círculo à cara: assenta bem em qualquer fundo, sem um anel a fingir a cor dele.
-  const look = here ? { ...shape, style: { ...shape.style, maskImage: `radial-gradient(circle ${size / 8 + 2}px at 85.35% 85.35%, #0000 calc(100% - .5px), #000)` } } : shape;
+export function Avatar({ who, size = 40, square, presence, seal, px = 22, gap = 3, up, shut }: { who: Face; size?: FaceSize; square?: boolean; presence?: boolean; /** O que se encosta à borda, com `px` de diâmetro. */ seal?: ReactNode; px?: number; gap?: number; up?: boolean; /** O selo está escondido: a cara fica inteira. */ shut?: boolean }) {
+  const here = presence && who.online && (!seal || shut), shape = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo), big = size >= 48;
+  // A cara abre-se à volta do que leva encostado: assenta bem em qualquer fundo, sem um anel a fingir a cor dele.
+  const mark = { size, px, gap, square, up }, dot = { size, px: size / 4, gap: 2 }, cut = here ? dot : seal && !shut ? mark : undefined;
+  const look = cut ? { ...shape, style: { ...shape.style, clipPath: bite(cut) } } : shape;
   return (
     <span data-cara {...stylex.props(s.avatarBox)}>
       {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden data-mar={big ? 'pedra' : undefined} {...look} style={big ? { ...look.style, ...floor(floorOf(who), size / 128), '--mar': 0.17 } as CSSProperties : look.style}>{size < 28 ? initials(who.name)[0] : initials(who.name)}</span>}
-      {here && <span data-dica={t('Por cá agora')} {...stylex.props(s.dot, s.at(size))} />}
+      {here && <span data-dica={t('Por cá agora')} {...stylex.props(s.dot)} style={spot(dot)} />}{seal && <span data-selo style={spot(mark)}>{seal}</span>}
     </span>
   );
 }

@@ -19,7 +19,7 @@ export function Stories() {
   return (
     <div className="j-largo">
       <div key={reels ? 'com' : 'sem'} ref={box} role="group" aria-label={t('Histórias')} className="j-fila">
-        <button type="button" className="j-janela j-criar" aria-label={t('Criar história')} onClick={() => openStoryMaker()}><span className="j-mais"><Avatar who={me} size={64} /><i><Icon as={Plus} size={15} /></i></span><span className="j-nome"><b>{mine ? t('Juntar') : t('A tua')}</b></span></button>
+        <button type="button" className="j-janela j-criar" aria-label={t('Criar história')} onClick={() => openStoryMaker()}><span className="j-mais"><Avatar who={me} size={64} px={24} seal={<i><Icon as={Plus} size={16} /></i>} /></span><span className="j-nome"><b>{mine ? t('Juntar') : t('A tua')}</b></span></button>
         {!reels && Array.from({ length: 9 }, (_, i) => <span key={i} className="j-janela j-osso"><span className="j-aro" /><span className="j-nome" /></span>)}
         {reels?.map((r, i) => <Window key={r.author.id} reel={r} onClick={() => openReels(reels, i)} />)}
       </div>

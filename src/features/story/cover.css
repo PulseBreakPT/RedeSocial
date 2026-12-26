@@ -39,7 +39,7 @@
 @media (hover: hover) { .j-janela:hover .j-aro::before { rotate: 90deg; } }
 .j-nome { display: flex; align-items: baseline; justify-content: center; gap: 5px; width: 100%; min-height: 20px; margin-top: 5px; font-size: 13px; line-height: 1.4; white-space: nowrap; } .j-nome b { min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; } .j-nome small { flex: none; color: #c3babd; font-size: 12px; } .j-nome svg { flex: none; align-self: center; }
 
-.j-mais i { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; background: #2a5bea; } .j-mais svg { stroke-width: 3; } .j-mais { transition: scale .2s cubic-bezier(.3,1.25,.45,1); } @media (hover: hover) { .j-criar:hover .j-mais { scale: 1.08; } }
+.j-mais i { color: #fff; background: #2a5bea; } .j-mais svg { stroke-width: 3; } .j-mais { transition: scale .2s cubic-bezier(.3,1.25,.45,1); } @media (hover: hover) { .j-criar:hover .j-mais { scale: 1.08; } }
 /* Já vista: o aro fica cinzento e o nome recua. */
 .j-fila .j-janela[data-visto] { color: #c3babd; }
 .j-aro[data-ouro] { box-shadow: 0 0 14px -2px #ffc53d8c; }

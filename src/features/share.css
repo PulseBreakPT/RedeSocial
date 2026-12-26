@@ -3,7 +3,7 @@
 .p-grelha label { position: relative; display: grid; justify-items: center; gap: 8px; padding: 8px 2px; border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; } .p-grelha input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .p-grelha label:has(:focus-visible) { outline: 2px solid var(--link); } @media (hover: hover) { .p-grelha label:hover { background: var(--inset); } }
 .p-cara { position: relative; display: grid; border-radius: 50%; transition: scale .22s cubic-bezier(.3,1.25,.45,1); } .p-grelha label:active .p-cara { scale: .94; } [data-escolhido] .p-cara { scale: .9; }
-.p-cara i { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--solid); color: var(--on-solid); opacity: 0; scale: .4; transition: scale .22s cubic-bezier(.3,1.25,.45,1), opacity .15s; } [data-escolhido] .p-cara i { opacity: 1; scale: 1; }
+.p-cara i { background: var(--solid); color: var(--on-solid); opacity: 0; scale: .4; transition: scale .22s cubic-bezier(.3,1.25,.45,1), opacity .15s; } [data-escolhido] .p-cara i { opacity: 1; scale: 1; }
 .p-nome { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--second); font-size: 13px; font-weight: 500; line-height: 1.3; text-align: center; overflow-wrap: anywhere; } [data-escolhido] .p-nome { color: var(--ink); font-weight: 700; }
 
 .p-pe { flex: 1; min-width: 0; color: var(--ink); } .p-pe form { display: flex; align-items: center; gap: 8px; } .p-pe input { flex: 1; min-width: 0; }

@@ -45,7 +45,8 @@ const RING = { novo: ['#8fdcff', '#4a8cff', '#2f55f5', '#4a8cff', '#8fdcff'], ou
 /** Aro com um traço por história: azul está por ver, dourado é só para amigos chegados, cinzento já se viu. */
 export function halo(stories: Story[]) {
   const list = stories.length > 12 ? [...stories.slice(-12)] : stories, step = 360 / list.length, gap = list.length > 1 ? 9 : 0;
-  return `conic-gradient(${list.map((x, i) => { const tones = RING[x.seen ? 'visto' : x.audience === 'proximos' ? 'ouro' : 'novo'], from = i * step + gap / 2, size = step - gap; return `${tones.length > 1 ? tones.map((k, n) => `${k} ${from + (size * n) / (tones.length - 1)}deg`).join(', ') : `${tones[0]} ${from}deg ${from + size}deg`}, #0000 0 ${from + size + gap}deg`; }).join(', ')})`;
+  // Começa vazio meio intervalo, para o de cima ficar igual aos outros.
+  return `conic-gradient(#0000 ${gap / 2}deg, ${list.map((x, i) => { const tones = RING[x.seen ? 'visto' : x.audience === 'proximos' ? 'ouro' : 'novo'], from = i * step + gap / 2, size = step - gap; return `${tones.length > 1 ? tones.map((k, n) => `${k} ${from + (size * n) / (tones.length - 1)}deg`).join(', ') : `${tones[0]} ${from}deg ${from + size}deg`}, #0000 0 ${from + size + gap}deg`; }).join(', ')})`;
 }
 export function Window({ reel, onClick, label, big }: { reel: Reel; onClick: () => void; label?: string; /** Ao lado da história aberta. */ big?: boolean }) {
   const { author, stories } = reel, next = stories.find((x) => !x.seen) ?? stories.at(-1)!, paper = stylex.props(PAPERS[next.tone] ?? PAPERS[0]), name = author.friendship === 'eu' ? t('A tua') : firstName(author.name);

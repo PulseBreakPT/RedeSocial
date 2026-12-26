@@ -42,7 +42,7 @@
 .r-aviso > a { flex: 1 1 280px; display: flex; align-items: flex-start; gap: 12px; padding: 11px 12px; border-radius: 16px; font-size: 16px; line-height: 1.42; color: var(--second); }
 .r-aviso > a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; } .r-aviso strong { color: var(--ink); }
 .r-rosto { position: relative; flex: none; }
-.r-selo { position: absolute; right: -7px; bottom: -5px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--act); color: var(--on-act); }
+.r-selo { background: var(--act); color: var(--on-act); }
 .r-selo[data-tom='gosto'] { background: #d42a55; color: #fff; } .r-selo[data-tom='gente'] { background: #2a5bea; color: #fff; } .r-selo[data-tom='data'] { background: #127a44; color: #fff; }
 .r-reagiu { background: none; } .r-foto { flex: none; align-self: center; margin-left: auto; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
 .r-so { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--hover); color: var(--second); }
