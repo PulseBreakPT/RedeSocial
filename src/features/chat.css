@@ -1,5 +1,5 @@
 /* A conversa: o chão, as bolhas e o campo de escrita. Chega só com as mensagens, para não pesar no arranque. */
-[data-conversa] { --chao: light-dark(#f3f3f5, #131112); --papel: light-dark(#fff, #262122); --tinta: light-dark(#1f1b1c, #f7f4f4); --apagada: light-dark(#5f5a5d, #b5adaf); --traco: light-dark(#e0e1e4, #383233); --azul: light-dark(#2450d3, #9db5ff); --sombra: 0 1px 1.5px light-dark(#1f1b1c1a, #0006); }
+[data-conversa] { --sala: light-dark(#f3f3f5, #131112); --papel: light-dark(#fff, #262122); --tinta: light-dark(#1f1b1c, #f7f4f4); --apagada: light-dark(#5f5a5d, #b5adaf); --traco: light-dark(#e0e1e4, #383233); --azul: light-dark(#2450d3, #9db5ff); --sombra: 0 1px 1.5px light-dark(#1f1b1c1a, #0006); }
 /* As mensagens do mesmo dia vão juntas, e o dia fica no topo enquanto se leem. */
 .b-dia { display: flex; flex-direction: column; }
 .b-data { position: sticky; top: 0; z-index: 2; align-self: center; margin-block: 14px 10px; padding: 4px 12px; border-radius: 99px; background: var(--papel); color: var(--apagada); box-shadow: var(--sombra); font-size: 12px; font-weight: 600; pointer-events: none; }

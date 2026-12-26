@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 45 rotas, 78 melhorias diferentes e 182 contando cada uma em todas as páginas onde se vê.
+São 45 rotas, 87 melhorias diferentes e 191 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -64,6 +64,7 @@ São 45 rotas, 78 melhorias diferentes e 182 contando cada uma em todas as pági
 
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
 - Sem nada guardado, mostra publicações que talvez queiras guardar.
+- Sem nada guardado, primeiro explica como se guarda; as coleções sugeridas vêm depois, em etiquetas.
 
 ### Arquivo de histórias · `/arquivo`
 
@@ -74,11 +75,13 @@ São 45 rotas, 78 melhorias diferentes e 182 contando cada uma em todas as pági
 
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
 - Um cartão de cor com o teu tempo no Largo, amigos e publicações.
+- Enquanto não há recordações, as pessoas com quem já tens história vêm primeiro, com há quanto tempo.
 
 ### Pergunta do dia · `/pergunta`
 
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
 - Enquanto ninguém respondeu, mostra o que há para ver.
+- A procura abre-se por um botão ao lado dos dias, e as respostas começam mais acima.
 
 ### Notificações · `/notificacoes`
 
@@ -100,12 +103,14 @@ São 45 rotas, 78 melhorias diferentes e 182 contando cada uma em todas as pági
 - Quem faz anos a seguir aparece em fila, com os dias que faltam.
 - Um cartão com o teu dia, quantos dias faltam e quem o pode ver.
 - A faixa do cartão de festa deixou de estar vazia.
+- Os parabéns escrevem-se como um comentário: cara, campo e «Enviar» na mesma linha.
 
 ### Nós os dois · `/nos/:id`
 
 - No fim, um mosaico com publicações da outra pessoa.
 - Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+- As duas caras vêm em grande, e os botões cabem numa só linha no telemóvel.
 
 ## Comunidades e encontros
 
@@ -122,6 +127,7 @@ São 45 rotas, 78 melhorias diferentes e 182 contando cada uma em todas as pági
 - Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
 - As publicações começam mais acima: os próximos encontros passam a cartões pequenos.
+- O mosaico de quem faz a comunidade abre-se ao lado do título.
 
 ### Gerir comunidade · `/grupos/:id/gestao`
 
@@ -161,6 +167,7 @@ São 45 rotas, 78 melhorias diferentes e 182 contando cada uma em todas as pági
 - Uma conversa vazia tem três frases prontas para começar.
 - Um grupo sem fotografia mostra as caras de quem lá está.
 - Uma conversa que não abre mostra o aviso ao centro do espaço dela.
+- Quando uma conversa não abre, há um botão para voltar às outras.
 
 ### Convite para conversa · `/convite/:code`
 
@@ -180,6 +187,8 @@ São 45 rotas, 78 melhorias diferentes e 182 contando cada uma em todas as pági
 
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
 - O topo diz quantos diretos estão a acontecer.
+- As maneiras de começar vêm em linhas, com a de marcar para depois.
+- Os amigos que estão por cá aparecem em fila, com a nota de cada um e botão de mensagem.
 
 ### Direto · `/direto/:id`
 
