@@ -221,7 +221,7 @@ export const people = {
       if(i.on){if(x.db.users.has(id))part(x,x.me,id);link(x,'bloqueia',x.me,id);}
       else unlink(x,'bloqueia',x.me,id);
     }
-    changed(x, [x.me, i.who], 'people', 'posts', 'chats', 'reels');
+    changed(x, [x.me, i.who], 'people', 'posts', 'chats', 'reels', 'albums');
   }, true),
   setLink: write('people', obj({ who: id, kind: one('silencia', 'restringe', 'proximo', 'favorito', 'aviso', 'oculta'), on: bool, days: opt(int(1, 365)) }), (x, i) => {
     const u = user(x, i.who), k = toggles[i.kind];
@@ -324,7 +324,7 @@ export const people = {
   exportData: read('me', obj({ parts: opt(list(one(...PARTS), PARTS.length)) }), (x, i) => {
     const d = x.db, mine = <R>(rows: R[]) => rows, { settings, ...account } = need(d.users.get(x.me));
     const all = {
-      feitoEm: new Date(x.now).toISOString(), conta: account, definicoes: settings, amigos: friendIds(x, x.me).map((f) => d.users.get(f)?.handle), segue: d.edges.by('from', `segue:${x.me}`).map((e) => d.users.get(e.to)?.handle), seguidores: d.edges.by('to', `segue:${x.me}`).map((e) => d.users.get(e.from)?.handle), listas: d.lists.by('user', x.me), albuns: d.albums.by('user', x.me).map((a) => ({ ...a, photos: a.photos.filter((p) => p.by === x.me) })), capsulas: d.capsules.by('user', x.me).map((c) => ({ titulo: c.title, abre: new Date(c.open).toISOString(), partes: c.parts.filter((p) => p.by === x.me || c.open <= x.now) })),
+      feitoEm: new Date(x.now).toISOString(), conta: account, definicoes: settings, amigos: friendIds(x, x.me).map((f) => d.users.get(f)?.handle), segue: d.edges.by('from', `segue:${x.me}`).map((e) => d.users.get(e.to)?.handle), seguidores: d.edges.by('to', `segue:${x.me}`).map((e) => d.users.get(e.from)?.handle), listas: d.lists.by('user', x.me), albuns: d.albums.by('user', x.me).map((a) => ({ ...a, photos: a.photos.filter((p) => p.by === x.me) })), capsulas: d.capsules.by('user', x.me).map((c) => ({ titulo: c.title, abre: new Date(c.open).toISOString(), partes: c.parts.filter((p) => p.by === x.me || c.open <= x.now && !blocked(x, x.me, p.by)) })),
       publicacoes: mine(d.posts.by('author', x.me)), comentarios: d.comments.by('author', x.me), reacoes: d.reactions.by('user', x.me), guardados: d.saves.by('user', x.me), colecoes: d.boxes.by('user', x.me), historias: d.stories.by('author', x.me),
       mensagens: d.chatMembers.by('user', x.me).flatMap((m) => d.messages.by('chat', m.chat).filter((k) => k.from === x.me)), grupos: d.members.by('user', `membro:${x.me}`), eventos: d.rsvps.by('user', x.me), parabensRecebidos: d.wishes.by('to', x.me).map((w) => ({ de: d.users.get(w.from)?.handle, ano: w.year, texto: w.text })), parabensDados: d.wishes.by('from', x.me), tempo: d.usage.by('user', x.me), interesses: d.signals.get(x.me), etiquetas: account.tags ?? [], vistos: d.views.by('user', x.me).filter((v) => !v.off), historiasVistas: d.storyViews.by('user', x.me), ligacoesDeChamada: d.callLinks.by('user', x.me), ficheiros: d.media.by('owner', x.me), pedidosDeApoio: d.opsRecords.by('owner', x.me).map(ownOpsView), pedidosDeConta: d.accountReviews.by('user', x.me).filter(r=>r.source==='pessoa').map(({id,kind,state,at,updated,note,conversation})=>({id,kind,state,at,updated,note,conversation})),
     };

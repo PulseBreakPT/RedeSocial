@@ -55,6 +55,11 @@
 - [#93 — supervisão de menores](https://github.com/PulseBreakPT/RedeSocial/pull/93): 606 testes + 7 verificações, [CI e publicação](https://github.com/PulseBreakPT/RedeSocial/actions/runs/52018796642). A prova parental permanece pendente; [auditoria](../rgpd/auditoria-supervisao-2026-12-26.md).
 - [#94 — recurso de denúncia rejeitada](https://github.com/PulseBreakPT/RedeSocial/pull/94): 607 testes + 7 verificações; [CI e publicação](https://github.com/PulseBreakPT/RedeSocial/actions/runs/52019491054). Via sem conta por resolver; [auditoria](../rgpd/auditoria-recursos-2026-12-26.md).
 
+## Revisões incrementais
+
+- 26/12 23:00 Lisboa — LARGO-17/19: PR [#96](https://github.com/PulseBreakPT/RedeSocial/pull/96) integrado; CI [52021276105](https://github.com/PulseBreakPT/RedeSocial/actions/runs/52021276105) com 607 testes gerais, 2 novos testes PostgreSQL e 16 testes HTTP repetidos em PostgreSQL, 8 verificações. Escrita atómica, falha/duplicação/reinício/eliminação de media no armazenamento testados em ambiente descartável, não restauro integral nem segurança operacional. Estados globais permanecem PENDENTE / BLOQUEADO EXTERNAMENTE. [Auditoria](../seguranca/auditoria-postgres-2026-12-26.md). Próxima revisão: próxima ronda Segurança/Auditoria.
+- 26/12 23:00 Lisboa — LARGO-10/21: exportação de cápsulas aplicava regra de abertura mas omitira bloqueio; correção e teste sintético em preparação nesta revisão, sem reivindicar aprovação. [Auditoria](../rgpd/auditoria-capsulas-2026-12-26.md). Próxima revisão: CI e próxima ronda Privacidade.
+
 ## Prazos que exigem tratamento contextual
 
 - RGPD art. 33: contar a partir do conhecimento de violação de dados pelo responsável; notificar autoridade sem demora injustificada e, quando possível, em 72 h, salvo risco improvável. Documentar também não notificação; art. 34, informar titulares sem demora indevida se risco elevado, nas condições do artigo. RGPD art. 12(3): pedido de direitos, regra de um mês a partir da receção, extensão de dois meses se necessário por complexidade/número, informação e motivos durante o primeiro mês.
