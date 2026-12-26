@@ -1,5 +1,5 @@
 // Chamadas, salas de áudio, canais de voz e diretos. O som e a imagem vão de pessoa a pessoa; aqui só se combina a ligação.
-import { active, ban, blocked, canSeeGroup, changed, friendIds, friends, has, limit, memberOf, need, notify, person, rank, read, seesPost, write, type Ctx, quiet } from './ctx';
+import { minor, active, ban, blocked, canSeeGroup, changed, friendIds, friends, has, limit, memberOf, need, notify, person, rank, read, seesPost, write, type Ctx, quiet } from './ctx';
 import { chatIds, seat } from './chats';
 import { postView } from './posts';
 import { bool, Fault, id, none, obj, one, opt, text, type Check } from './schema';
@@ -13,7 +13,9 @@ const one0: Check<number> = (v) => { if (![0, 5, 15, 30, 60].includes(v as numbe
 const any: Check<unknown> = (v) => { if (JSON.stringify(v ?? null).length > 60_000) throw new Fault('A ligação falhou, desculpa. Tenta outra vez.'); return v; };
 export const live = (x: Ctx, rid: string) => { const r = need(x.db.rooms.get(rid), 'Já acabou.'); if (r.ended) throw new Fault('Já acabou.', 'nada'); return r; };
 const inside = (x: Ctx, r: string) => x.db.roomMembers.by('room', r);
-export const canEnter = (x: Ctx, r: T.RoomRow) => { if (r.host === x.me) return true; if (blocked(x, x.me, r.host) || !active(x, x.db.users.get(r.host))) return false; if (r.link) { const l = x.db.callLinks.get(r.link); return !!l && (!l.locked || l.user === x.me || x.db.roomMembers.has(`${r.id}:${x.me}`)); } if (r.chat) { const c = x.db.chats.get(r.chat); return !!c && !!seat(x, c); } if (r.group) { const g = x.db.groups.get(r.group); return !!g && canSeeGroup(x, g) && (r.audience !== 'grupo' || !!memberOf(x, g.id)); } return r.audience === 'publico' || friends(x, x.me, r.host); };
+export const canEnter = (x: Ctx, r: T.RoomRow) => { if (r.host === x.me) return true;
+  const host = x.db.users.get(r.host);
+  if (r.kind === 'direto' && host && minor(x,host) && !friends(x,x.me,r.host)) return false; if (blocked(x, x.me, r.host) || !active(x, x.db.users.get(r.host))) return false; if (r.link) { const l = x.db.callLinks.get(r.link); return !!l && (!l.locked || l.user === x.me || x.db.roomMembers.has(`${r.id}:${x.me}`)); } if (r.chat) { const c = x.db.chats.get(r.chat); return !!c && !!seat(x, c); } if (r.group) { const g = x.db.groups.get(r.group); return !!g && canSeeGroup(x, g) && (r.audience !== 'grupo' || !!memberOf(x, g.id)); } return r.audience === 'publico' || friends(x, x.me, r.host); };
 export const canSeeRecording = (x: Ctx, r: T.RoomRow) => canEnter(x, r) && (!r.link || r.host === x.me || x.db.roomMembers.has(`${r.id}:${x.me}`));
 /** Quem pode tratar da sala: quem a abriu, quem ajuda, ou quem modera a comunidade. */
 const leads = (x: Ctx, r: T.RoomRow) => r.host === x.me || !!r.co?.includes(x.me) || (!!r.group && rank(memberOf(x, r.group)) >= 1);
@@ -44,6 +46,10 @@ export const rooms = {
     if (c?.kind === 'privada') { const o = chatIds(x, c).find((u) => u !== x.me); if (!o || blocked(x, x.me, o) || x.db.chatMembers.get(`${c.id}:${o}`)?.state === 'pedido') ban('Só dá para ligar depois de a pessoa aceitar a conversa.'); }
     // Se já há chamada nesta conversa, entra nessa em vez de abrir outra ao lado.
     const now = c && x.db.rooms.by('chat', c.id)[0]; if (now) return rooms.joinRoom.run(x, { id: now.id, peer: i.peer });
+    if (i.kind === 'direto' && minor(x, x.db.users.get(x.me)!)) {
+      if (c || i.group) ban('Até aos 18 anos só podes fazer diretos para amigos.');
+      i.audience = 'amigos';
+    }
     const r = x.db.rooms.put({ id: newId('rm'), kind: i.kind, host: x.me, title: i.title || (i.kind === 'direto' ? 'Em direto' : i.kind === 'sala' ? 'Sala de conversa' : c?.name ?? 'Chamada'), video: i.video, audience: c ? 'conversa' : i.group ? 'grupo' : i.audience ?? 'amigos', at: x.now, peak: 1, hearts: 0, ...(i.chat && { chat: i.chat }), ...(i.group && { group: i.group }) });
     x.db.roomMembers.put({ id: `${r.id}:${x.me}`, room: r.id, user: x.me, role: 'anfitriao', peer: i.peer, mic: true, cam: i.video, hand: false, at: x.now });
     if (r.kind === 'chamada') { const to = chatIds(x, c!).filter((u) => u !== x.me && !((x.db.chatMembers.get(`${c!.id}:${u}`)?.muted ?? 0) > x.now)); x.env.emit(to, { t: 'toca', room: r.id }); for (const u of to) if (!quiet(x, x.db.users.get(u)!.settings) || urgent(x, c!, u)) x.env.push(u, { title: `${x.db.users.get(x.me)!.name} está a ligar-te`, text: r.video ? 'Videochamada' : 'Chamada de voz', href: `/mensagens/${c!.id}`, tag: r.id, group: 'mensagens' }); }

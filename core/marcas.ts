@@ -1,6 +1,6 @@
 // Marcas pessoais: o que cada um guarda, põe à frente, cala ou pede para lhe lembrarem. Só o próprio as vê.
 import { seat } from './chats';
-import { active, as, ban, blocked, canSeeGroup, changed, friends, limit, need, notify, person, rank, memberOf, read, seesPost, seesStory, postRow, write, type Ctx } from './ctx';
+import { minor, active, as, ban, blocked, canSeeGroup, changed, friends, limit, need, notify, person, rank, memberOf, read, seesPost, seesStory, postRow, write, type Ctx } from './ctx';
 import { seesEvent } from './events';
 import { postView, topicsOf } from './posts';
 import { bool, Fault, id, int, list, none, obj, one, opt, text } from './schema';
@@ -23,7 +23,7 @@ function behind(x: Ctx, kind: T.MarkKind, target: string): { name: string; href:
   if (kind === 'responder') { const m = d.messages.get(target), c = m && d.chats.get(m.chat); return m && c && !m.deleted && !m.hiddenFor.includes(x.me) && seat(x, c) ? { name: d.users.get(m.from)?.name ?? '', href: `${c.group ? `/grupos/${c.group}/canais/${c.id}` : `/mensagens/${c.id}`}?em=${m.id}` } : undefined; }
   const l = d.lives.get(target); return l && seesLive(x, l) ? { name: l.title, href: '/diretos' } : undefined;
 }
-const seesLive = (x: Ctx, l: T.LiveRow) => l.host === x.me || (!blocked(x, x.me, l.host) && active(x, x.db.users.get(l.host)) && (l.group ? !!memberOf(x, l.group) : l.audience === 'publico' || friends(x, x.me, l.host)));
+const seesLive = (x: Ctx, l: T.LiveRow) => l.host === x.me || (!blocked(x, x.me, l.host) && active(x, x.db.users.get(l.host)) && (!minor(x,x.db.users.get(l.host)!) || friends(x,x.me,l.host)) && (l.group ? !!memberOf(x, l.group) : l.audience === 'publico' || friends(x, x.me, l.host)));
 const liveView = (x: Ctx, l: T.LiveRow) => ({ id: l.id, title: l.title, at: l.at, host: person(x, l.host), audience: l.audience, mine: l.host === x.me, remind: marked(x, 'direto', l.id), waiting: x.db.marks.by('target', `direto:${l.id}`).length, ...(l.topic && { topic: l.topic }), ...(l.group && x.db.groups.has(l.group) && { group: { id: l.group, name: x.db.groups.get(l.group)!.name } }) });
 const WHEN = new Set<T.MarkKind>(['lembraEvento', 'lembraAnos', 'responder', 'direto']);
 const TOPICS: Partial<Record<T.MarkKind, T.Topic[]>> = { evento: ['events'], lembraEvento: ['events'], lembraAnos: ['people'], pessoa: ['people'], semTendencia: ['posts'], direto: ['rooms'], som: ['posts'], responder: ['chats'], canal: ['chats'] };
@@ -55,7 +55,7 @@ export const marcas = {
   /** Uma cópia para eu mexer: o texto, a sondagem e quem vê. Os ficheiros ficam só na original. */
   copyPost: write('posts', obj({ id }), (x, i) => {
     limit(x, 'publicar', 12); const p = postRow(x, i.id); if (p.author !== x.me) ban('Só dá para duplicar o que é teu.'); if (!p.text && !p.poll && !p.words) throw new Fault('Esta publicação só tem ficheiros: não há texto para duplicar.');
-    const n = x.db.posts.put({ id: newId('p'), author: x.me, at: x.now, created: x.now, text: p.text, audience: p.audience, status: 'rascunho', media: [], tagged: [], co: [], coAsked: [], edits: [], comments: p.comments, views: 0, ...(p.poll && { poll: { options: p.poll.options, ...(p.poll.multi && { multi: true }), ...(p.poll.open && { open: true }) } }), ...(p.words && { words: p.words, short: true }), ...(p.music && { music: p.music }), ...(p.place && { place: p.place }), ...(p.group && memberOf(x, p.group) && { group: p.group }), ...(p.question && { question: true }), ...(p.warn && { warn: p.warn, sensitive: true }), ...(p.but && { but: p.but }) });
+    const n = x.db.posts.put({ id: newId('p'), author: x.me, at: x.now, created: x.now, text: p.text, audience: p.audience, status: 'rascunho', media: [], tagged: [], co: [], coAsked: [], edits: [], comments: p.comments, views: 0, ...(p.poll && { poll: { options: p.poll.options, ...(p.poll.multi && { multi: true }), ...(p.poll.open && { open: true }) } }), ...(p.words && { words: p.words, short: true }), ...(p.music && { music: p.music }), ...((p.pendingPlace || p.place) && { pendingPlace: p.pendingPlace || p.place }), ...(p.group && memberOf(x, p.group) && { group: p.group }), ...(p.question && { question: true }), ...(p.warn && { warn: p.warn, sensitive: true }), ...(p.but && { but: p.but }) });
     changed(x, [x.me], 'posts'); return postView(x, n);
   }),
   /** Se uma pessoa em concreto vê uma publicação minha, e porquê. */
@@ -68,6 +68,10 @@ export const marcas = {
   getLives: read('rooms', none, (x) => x.db.lives.all().filter((l) => l.at > x.now - 3 * 36e5 && seesLive(x, l)).sort((a, b) => a.at - b.at).slice(0, 60).map((l) => liveView(x, l))),
   planLive: write('rooms', obj({ title: text(80, 3), at: int(0, 9e15), audience: one('publico', 'amigos'), group: opt(id), topic: opt(one(...LIVE_TOPICS)) }), (x, i) => {
     limit(x, 'evento', 10, 36e5); if (i.at <= x.now || i.at > x.now + 90 * DAY) throw new Fault('Escolhe uma hora nos próximos 90 dias.'); if (i.group && !memberOf(x, i.group)) ban('Só quem é da comunidade marca diretos aqui.'); if (x.db.lives.all().filter((l) => l.host === x.me && l.at > x.now).length >= 10) throw new Fault('Já tens dez diretos marcados. Faz primeiro algum.', 'limite');
+    if(minor(x,x.db.users.get(x.me)!)){
+      if(i.group)ban('Até aos 18 anos só podes marcar diretos para amigos.');
+      i.audience='amigos';
+    }
     const l = x.db.lives.put({ id: newId('lv'), host: x.me, title: i.title, at: i.at, audience: i.audience, ...(i.group && { group: i.group }), ...(i.topic && { topic: i.topic }) }); x.db.marks.put({ id: `${x.me}:direto:${l.id}`, user: x.me, kind: 'direto', target: l.id, at: x.now, when: l.at }); changed(x, [x.me], 'rooms'); return { id: l.id };
   }),
   dropLive: write('rooms', obj({ id }), (x, i) => { const l = need(x.db.lives.get(i.id), 'Este direto já não está marcado.'); if (l.host !== x.me && !(l.group && rank(memberOf(x, l.group)) >= 1)) ban('Este direto não é teu.'); const who = x.db.marks.by('target', `direto:${l.id}`); who.forEach((m) => x.db.marks.del(m.id)); x.db.lives.del(l.id); for (const m of who) if (m.user !== x.me) notify(x, m.user, 'eventoMudou', { href: '/diretos', key: l.id, name: l.title, text: 'O direto foi desmarcado.' }); changed(x, [x.me, ...who.map((m) => m.user)], 'rooms'); }),

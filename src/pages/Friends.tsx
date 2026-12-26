@@ -2,13 +2,13 @@ import { INK } from '../features/ink';
 import { FaceRail } from '../features/social';
 import * as stylex from '@stylexjs/stylex';
 import { ArrowDownWideNarrow, Cake, Coffee, ContactRound, DoorOpen, FileUp, Heart, House, ListPlus, MapPin, Navigation, Pencil, QrCode, ShieldCheck, Star, Trash2, UserRoundPlus, UsersRound, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import type { Person } from '../../core/types';
-import { auth, DEMO, type Out } from '../api/backend';
+import { rpc, auth, DEMO, type Out } from '../api/backend';
 import { useDo, useGet, useMe } from '../api/queries';
 import { openPlan } from '../features/gather';
-import { Aside, Cards, PersonCard, PersonRow } from '../features/people';
+import { Hello, Aside, Cards, PersonCard, PersonRow } from '../features/people';
 import { paper } from '../features/paper';
 import { pickPeople } from '../features/pick';
 import { PickBar, Tick } from '../features/PickBar';
@@ -58,17 +58,34 @@ function Lists() {
   return <Card><Pad><Heading action={<Button small icon={ListPlus} onClick={() => void create()}>{t('Nova lista')}</Button>}>{t('Listas')}</Heading><Text kind="muted">{t('Cada lista mostra só o que essas pessoas publicam. Ninguém sabe em que listas está.')}</Text></Pad><ul className="x-listas" style={INK}>{data?.map((l) => <li key={l.id}><span className="x-monte" aria-hidden>{l.people.slice(0, 5).map((p) => <Avatar key={p.id} who={p} size={40} />)}</span><span><b>{l.name}</b><small>{l.people.length ? l.people.map((p) => firstName(p.name)).join(', ') : t('Vazia')}</small></span><Menu label={t('Opções da lista')} items={[{ label: t('Escolher pessoas'), icon: UsersRound, run: () => pickPeople({ title: l.name, yes: t('Guardar'), value: l.people.map((p) => p.id), onDone: (people) => save.mutate({ id: l.id, name: l.name, people }) }) }, { label: t('Mudar o nome'), icon: Pencil, run: async () => { const name = await ask({ title: t('Mudar o nome'), field: { label: t('Nome'), value: l.name, max: 40, min: 1 } }); if (name) save.mutate({ id: l.id, name, people: l.people.map((p) => p.id) }); } }, { label: t('Apagar lista'), icon: Trash2, danger: true, run: () => void ask({ title: t('Apagar a lista {name}?', { name: l.name }), text: t('As pessoas continuam tuas amigas.'), yes: t('Apagar'), danger: true }).then((ok) => { if (ok) del.mutate({ id: l.id }); }) }]} /></li>)}</ul>{data && !data.length && <><Pad><Text>{t('Ainda não tens listas. Começa por uma destas.')}</Text></Pad><ul className="x-temas x-alta" style={INK}>{LISTS.map(([name, icon], i) => { const sea = paper(i, 0, .4); return <li key={name}><button type="button" onClick={() => void create(t(name))}><i className={sea.paper} style={sea.style}><Icon as={icon} size={16} /></i><b>{t(name)}</b></button></li>; })}</ul></>}</Card>;
 }
 type Mate = Out<'getPeople'>[number]; type Sort = 'proximos' | 'nome' | 'recentes' | 'calados'; type Only = 'todos' | 'online' | 'proximos' | 'terra';
-const WHY = [['amigos', 'Amigos em comum'], ['grupos', 'Comunidades'], ['cidade', 'Da tua terra'], ['interesses', 'Interesses em comum'], ['trabalho', 'O mesmo trabalho']] as const;
+function Viewed({id,children}:{id:string;children:React.ReactNode}) {
+  const ref=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!ref.current || !window.IntersectionObserver) return;
+    const io=new IntersectionObserver(([e])=>{if(e.isIntersecting){io.disconnect();void rpc('seenSuggestion',{who:id}).catch(()=>{});}},{threshold:0.6});
+    io.observe(ref.current);return ()=>io.disconnect();
+  },[id]);
+  return <div ref={ref}>{children}</div>;
+}
+const WHY = [['encontro','Encontros'], ['amigos', 'Amigos em comum'], ['grupos', 'Comunidades'], ['cidade', 'Da tua terra'], ['interesses', 'Interesses em comum'], ['trabalho', 'O mesmo trabalho']] as const;
 const ORDER: [Sort, string][] = [['proximos', 'Próximos primeiro'], ['nome', 'Por nome'], ['recentes', 'Mais recentes'], ['calados', 'Há mais tempo sem falar']];
 const SORTS: Record<Sort, (a: Mate, b: Mate) => number> = { proximos: (a, b) => Number(b.close) - Number(a.close), nome: () => 0, recentes: (a, b) => (b.since ?? 0) - (a.since ?? 0), calados: (a, b) => (a.talked ?? 0) - (b.talked ?? 0) };
 export default function Friends() {
   const me = useMe(), [sort, setSort] = useState<Sort>('proximos'), [only, setOnly] = useState<Only>('todos'), [why, setWhy] = useState('');
   const { data } = useGet('getPeople'), { data: ideas } = useGet('suggestPeople'), { data: tops } = useGet('getBlocked', { kind: 'favorito' }), { data: kept } = useGet('getKeptPeople'), [out, setOut] = useState<string[]>([]), cancel = useDo('setFriend', { also: ['posts', 'me'] }), up = (p: Person) => !!tops?.some((k) => k.id === p.id), [params, setParams] = useSearchParams(), [q, setQ] = useState(''), got = data?.filter((p) => p.friendship === 'recebido') ?? [], sent = data?.filter((p) => p.friendship === 'enviado') ?? [], friends = data?.filter((p) => p.friendship === 'amigo') ?? [], tab = (['todos', 'pedidos', 'enviados', 'sugestoes', 'listas', 'mapa'] as const).find((k) => k === params.get('ver')) ?? (got.length ? 'pedidos' : 'todos'), bond = useDo('setLink'), f = fold(q), list = friends.filter((p) => fold(`${p.name} ${p.handle}`).includes(f) && (only === 'todos' || (only === 'online' ? p.online : only === 'proximos' ? p.close : !!me.city && fold(p.city ?? '') === fold(me.city)))).sort(SORTS[sort]), said = (p: Mate) => (sort === 'recentes' && p.since ? t('Amigos desde {when}', { when: new Date(p.since).toLocaleDateString(locale, { month: 'long', year: 'numeric' }) }) : sort === 'calados' ? p.talked ? t('Falaram {when}', { when: ago(p.talked) }) : t('Ainda não conversaram') : undefined);
-  const reasons = WHY.filter(([k]) => ideas?.some((p) => p.all.includes(k))), shown = ideas?.filter((p) => !why || p.all.includes(why)), about = (p: Out<'suggestPeople'>[number]) => (p.mutual ? undefined : p.club ? t('Também está em {name}', { name: p.club }) : p.all.includes('cidade') ? t('Da tua terra') : p.all.includes('interesses') ? t('Interesses em comum') : p.all.includes('trabalho') ? t('O mesmo trabalho') : undefined);
+  const reasons = WHY.filter(([k]) => ideas?.some((p) => p.all.includes(k))), shown = ideas?.filter((p) => !why || p.all.includes(why)), about = (p: Out<'suggestPeople'>[number]) => (p.all.includes('encontro') ? 'Estiveram no mesmo encontro' : p.mutual ? undefined : p.club ? t('Também está em {name}', { name: p.club }) : p.all.includes('cidade') ? t('Da tua terra') : p.all.includes('interesses') ? t('Interesses em comum') : p.all.includes('trabalho') ? t('O mesmo trabalho') : undefined);
   // Com a ordem de sempre, quem está cá agora vem à frente e à parte.
   const parts = sort === 'proximos' && !q && only !== 'online' ? [[t('No topo'), list.filter(up)] as const, [t('Os teus amigos'), list.filter((p) => !up(p))] as const].filter(([, l]) => l.length) : [['', list] as const];
   const near = <Button small icon={Star} onClick={() => pickPeople({ title: t('Amigos próximos'), yes: t('Guardar'), value: friends.filter((p) => p.close).map((p) => p.id), hint: t('Veem as histórias e publicações que marcares para os próximos, e não ficam a saber que estão nesta lista.'), onDone: (ids) => { for (const p of friends) if (p.close !== ids.includes(p.id)) bond.mutate({ who: p.id, kind: 'proximo', on: ids.includes(p.id) }); } })}>{t('Escolher')}</Button>;
-  const hints = <Card>{!!ideas?.length && <Pad><Heading>{t('Pessoas que se calhar conheces')}</Heading><Text kind="muted">{t('Têm amigos, comunidades ou a terra em comum contigo.')}</Text>{reasons.length > 1 && <div style={{ paddingTop: 14 }}><Chips row label={t('Porque é que se haviam de conhecer')} value={why} onChange={setWhy} options={[['', t('Todas')], ...reasons.map(([k, n]) => [k, t(n)] as [string, string])]} /></div>}</Pad>}{shown?.length ? <Cards>{shown.map((p) => { const say = about(p); return <PersonCard key={p.id} who={p} drop by={p.by} {...(say && { say })} />; })}</Cards> : <Empty icon={UsersRound} title={t('Já conheces toda a gente')}>{t('Assim que chegar alguém novo, apresentamos-vos aqui.')}</Empty>}</Card>;
+  const {data:ties}=useGet('friendships'), close=useDo('setLink'), intro=useDo('introduce',{ok:'Apresentação enviada.'});
+  const byId=(id?:string)=>friends.find(p=>p.id===id);
+  const old=byId(ties?.hello), fresh=byId(ties?.newest), best=byId(ties?.close), a=byId(ties?.pair?.[0]), b=byId(ties?.pair?.[1]);
+  const hints = <Card><Pad><Stack gap={8}>
+    {best && <Button small onClick={()=>close.mutate({who:best.id,kind:'proximo',on:true})}>Adicionar {best.name} aos próximos</Button>}
+    {old && <Line gap={8}><Text>Há muito que não falas com {old.name}.</Text><Hello who={old}/></Line>}
+    {fresh && <Text>Já falaste com {fresh.name}? Que tal combinar um café num lugar público?</Text>}
+    {a && b && !intro.isSuccess && <Button small onClick={async()=>{if(await ask({title:'Apresentar estes amigos?',text:'Ambos vão receber um aviso.',yes:'Apresentar'}))intro.mutate({a:a.id,b:b.id});}}>Apresentar {a.name} e {b.name}</Button>}
+  </Stack></Pad>{!!ideas?.length && <Pad><Heading>{t('Pessoas que se calhar conheces')}</Heading><Text kind="muted">{t('Têm amigos, comunidades ou a terra em comum contigo.')}</Text>{reasons.length > 1 && <div style={{ paddingTop: 14 }}><Chips row label={t('Porque é que se haviam de conhecer')} value={why} onChange={setWhy} options={[['', t('Todas')], ...reasons.map(([k, n]) => [k, t(n)] as [string, string])]} /></div>}</Pad>}{shown?.length ? <Cards>{shown.map((p) => { const say = about(p); return <Viewed key={p.id} id={p.id}><PersonCard who={p} drop by={p.by} {...(say && { say })} /></Viewed>; })}</Cards> : <Empty icon={UsersRound} title={t('Já conheces toda a gente')}>{t('Assim que chegar alguém novo, apresentamos-vos aqui.')}</Empty>}</Card>;
   return (
     <Page title={t('Amigos')} sub={data && plural(friends.length, 'amigo', 'amigos')} actions={<><GoButton to="/aniversarios" icon={Cake} style={tight}>{t('Aniversários')}</GoButton><Button variant="primary" icon={UserRoundPlus} style={tight} onClick={() => show((close) => <Import onClose={close} />)}>{t('Procurar gente')}</Button></>} tabs={[{ id: 'todos', label: t('Todos') }, { id: 'pedidos', label: t('Pedidos'), count: got.length }, ...(sent.length || tab === 'enviados' ? [{ id: 'enviados' as const, label: t('Enviados') }] : []), { id: 'sugestoes', label: t('Sugestões') }, { id: 'listas', label: t('Listas') }, { id: 'mapa', label: t('Mapa') }] satisfies { id: Tab; label: string; count?: number }[]} tab={tab} onTab={(v) => setParams({ ver: v }, { replace: true })}>
       <Columns side={<Aside without="pedidos" />}>

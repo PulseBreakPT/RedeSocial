@@ -1,4 +1,5 @@
 // O servidor: um processo que atende pedidos, mantém as ligações abertas e entrega o site.
+import { annualReport, checkExposure, inactiveAccounts } from './trust';
 import { modern } from '../core/antigo';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, lstatSync } from 'node:fs';
@@ -45,8 +46,15 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const live = new Map<string, Set<WebSocket>>(), bySession = new Map<string, Set<WebSocket>>(), gone = new Map<string, NodeJS.Timeout>();
   const deliver = services.deliver ?? ext.deliverer(cfg), push = ext.pusher(cfg, vault), ai = services.ai ?? ext.brain(cfg), mailed = new Map<string, number>();
   const backup = backupConfig(cfg.backupDir,cfg.backupKey,[cfg.web,cfg.media]);
+  const identities=new Map<string,string[]>();
+  for (const line of (process.env.LARGO_CONFIRMED_ACCOUNTS??'').split(';')) {
+    const ids=line.split(',').map(s=>s.trim()).filter(Boolean);
+    for(const id of ids) identities.set(id,ids);
+  }
   const env: Env = {
+    linkedAccounts:id=>identities.get(id)??[id],
     ...(backup && { backups: encryptedBackups(db,vault,backup) }),
+    trustedReporters: new Set((process.env.LARGO_TRUSTED_REPORTERS??'').split(',').map(k=>k.trim()).filter(Boolean)),
     online: (u) => live.has(u), limits: cfg.limits, preview: services.preview ?? ext.preview,
     // O servidor pede por toda a gente: quem dá o tempo não chega a ver o endereço de ninguém.
     weather: services.weather ?? forecaster({ agent: `${cfg.site.replace(/[^\x20-\x7e]/g, '')}/1.0 (+${cfg.url})` }), ...(ai && { ai }), after: (ms, fn) => { setTimeout(() => { fn(); void settle(); }, ms).unref(); },
@@ -70,7 +78,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const cookies = (q: IncomingMessage) => Object.fromEntries((q.headers.cookie ?? '').split(';').map((c) => { const i = c.indexOf('='); return [c.slice(0, i).trim(), c.slice(i + 1).trim()]; })), tokens = (q: IncomingMessage) => (cookies(q)[NAME] ?? '').split('.').filter((t) => /^[\w-]{20,60}$/.test(t)).slice(0, 6);
   const ipOf = (q: IncomingMessage) => clientIP(q, cfg);
   const cookie = (r: ServerResponse, value: string) => r.appendHeader('set-cookie', `${value}; Path=/; HttpOnly${secure ? '; Secure' : ''}`), same = (q: IncomingMessage) => { const o = q.headers.origin; return !!o && origins.has(o); };
-  const authEnv = (q: IncomingMessage, r: ServerResponse): AuthEnv => ({ x: ctx(), vault, methods: {...methods,maxUpload:effectiveUpload(ctx(),cfg.maxUpload)}, tokens: tokens(q), set: (t) => cookie(r, `${NAME}=${t.join('.')}; Max-Age=${t.length ? 90 * 86400 : 0}; SameSite=Lax`), ua: q.headers['user-agent'] ?? '', ip: ipOf(q), origin, site: cfg.site, ...(cfg.admin && { admin: cfg.admin }), allowFirstAdmin:cfg.allowFirstAdmin, hash: ext.hash, verify: ext.verify, deliver, hit, closed: (l) => l.forEach((s) => bySession.get(s)?.forEach((w) => w.close(4001))), passkeys: () => import('../core/passkeys') });
+  const authEnv = (q: IncomingMessage, r: ServerResponse): AuthEnv => ({ x: ctx(), vault, methods: {...methods,maxUpload:effectiveUpload(ctx(),cfg.maxUpload)}, tokens: tokens(q), set: (t) => cookie(r, `${NAME}=${t.join('.')}; Max-Age=${t.length ? 90 * 86400 : 0}; SameSite=Lax`), ua: q.headers['user-agent'] ?? '', ip: ipOf(q), origin, site: cfg.site, ...(cfg.admin && { admin: cfg.admin }), allowFirstAdmin:cfg.allowFirstAdmin, ...(process.env.LARGO_EXPOSURE_DIR && {checkExposure:(p:string)=>checkExposure(p,process.env.LARGO_EXPOSURE_DIR!)}), hash: ext.hash, verify: ext.verify, deliver, hit, closed: (l) => l.forEach((s) => bySession.get(s)?.forEach((w) => w.close(4001))), passkeys: () => import('../core/passkeys') });
   const body = async (q: IncomingMessage, max = 512 * 1024) => { if (Number(q.headers['content-length'] ?? 0) > max) throw new Fault('Isso é grande demais para enviar.'); const all: Buffer[] = []; let n = 0; for await (const b of q) { n += (b as Buffer).length; if (n > max) throw new Fault('Isso é grande demais para enviar.'); all.push(b as Buffer); } return Buffer.concat(all).toString('utf8'); };
   const json = (r: ServerResponse, status: number, v: unknown) => { r.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); r.end(JSON.stringify(v ?? null)); };
   const go = (r: ServerResponse, to: string) => { r.writeHead(303, { location: to, 'cache-control': 'no-store' }); r.end(); };
@@ -155,6 +163,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
         const {url,path}=requestTarget(q.url,origin), tls=secureTransport(q,cfg);
         if(secure&&!tls){if(q.method==='GET'||q.method==='HEAD'){r.writeHead(308,{location:`${origin}${url.pathname}${url.search}`});r.end();return;}throw new Fault('Usa uma ligação HTTPS segura.','proibido');}
         if(secure)r.setHeader('strict-transport-security','max-age=31536000');
+        if(path==='/transparencia.json' && q.method==='GET') return json(r,200,annualReport(ctx()));
         if(path==='/saude'){if(q.method!=='GET'&&q.method!=='HEAD')throw new Fault('Método inválido.');return json(r,200,{ok:true});}
         if(path.startsWith('/api/'))return await api(q,r,path,url);
         if(path.startsWith('/media/')){if(q.method!=='GET'&&q.method!=='HEAD'){r.writeHead(405,{allow:'GET, HEAD'});r.end();return;}hit(`media-ip:${ipOf(q)}`,2400,MIN);return await media(q,r,path.slice(7));}
@@ -181,7 +190,13 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     w.alive = true; w.on('pong', () => { w.alive = true; }); w.on('message', () => { if(!authorisedSocket(w)){w.close(4001);return;}try{hit(`ws-msg:${me}`,60,MIN);w.alive=true;}catch{w.close(1008);}}); w.on('error', () => w.terminate());
     w.on('close', () => { connections.delete(w); bySession.get(session)?.delete(w); if (!bySession.get(session)?.size) bySession.delete(session); const l = live.get(me); l?.delete(w); if (l?.size) return; live.delete(me); if (db.users.has(me)) { db.users.patch(me, { seen: Date.now() }); presence(me); } gone.set(me, setTimeout(() => { gone.delete(me); dropFromRooms(ctx(me), me); void settle(); }, 20_000).unref()); void settle(); });
   }
-  const beat = setInterval(() => { for (const w of wss.clients as Set<WebSocket & { alive?: boolean }>) { if (!authorisedSocket(w)) { w.close(4001); continue; } if (w.alive === false) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 25_000), clock = setInterval(() => { tick(as(ctx(), 'sistema')); sweepVault(vault, Date.now()); void settle(); }, 15_000);
+  let nextReview=0;
+  const beat = setInterval(() => { for (const w of wss.clients as Set<WebSocket & { alive?: boolean }>) { if (!authorisedSocket(w)) { w.close(4001); continue; } if (w.alive === false) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 25_000), clock = setInterval(() => { tick(as(ctx(), 'sistema'));
+    if(process.env.LARGO_INACTIVE_CLEANUP==='1' && cfg.smtp && Date.now()>=nextReview){
+      nextReview=Date.now()+86400000;
+      void inactiveAccounts(as(ctx(),'sistema'),vault,deliver).then(settle).catch(()=>console.error('Falha na revisão de contas inativas.'));
+    }
+    sweepVault(vault, Date.now()); void settle(); }, 15_000);
   // Ao reiniciar ninguém está em chamada: as que ficaram abertas terminam.
   for (const m of db.roomMembers.all()) dropFromRooms(ctx(m.user), m.user); await settle();
   await new Promise<void>((ok, no) => { server.once('error', no); server.listen(cfg.port, () => ok()); });

@@ -13,13 +13,13 @@ import { Dialog } from '../ui/Dialog';
 import { SearchField, Sr, Stack, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
-import { linkOf } from './PostCard';
+import { beforeShare, linkOf } from './PostCard';
 import { INK } from './ink';
 import './share.css';
 import '../ui/canto.css';
 
 const TINT = { ...INK, '--solid': c.solid, '--on-solid': c.onSolid } as CSSProperties;
-export const openShare = (post: Post) => show((close) => <Share url={linkOf(post)} post={post.id} onClose={close} />);
+export const openShare = async (post: Post) => await beforeShare(post) && show((close) => <Share url={linkOf(post)} post={post.id} onClose={close} />);
 export const openShareLink = (url: string, title: string) => show((close) => <Share url={url} title={title} onClose={close} />);
 /** Copia e transforma-se num visto durante dois segundos. */
 export function CopyButton({ text, small, children }: { text: string; small?: boolean; children: ReactNode }) {

@@ -6,6 +6,8 @@ import type * as T from './types';
 import type { Lost, Weather } from './weather';
 
 export interface Env {
+  linkedAccounts?(id:string):readonly string[];
+  trustedReporters?: ReadonlySet<string>;
   backups?: import('./backup').BackupPort;
   /** Quem está ligado agora. */
   online(user: string): boolean;
@@ -64,7 +66,9 @@ export function part(x: Ctx, a: string, b: string) {
 }
 export const friends = (x: Ctx, a: string, b: string) => has(x, 'amigo', a, b);
 export const friendIds = (x: Ctx, u: string) => x.db.edges.by('from', `amigo:${u}`).map((e) => e.to);
-export const blocked = (x: Ctx, a: string, b: string) => has(x, 'bloqueia', a, b) || has(x, 'bloqueia', b, a);
+const blocks = (x:Ctx,from:string,to:string) => has(x,'bloqueia',from,to) ||
+  !!x.env.linkedAccounts?.(to).some(id=>id!==to && has(x,'bloqueia',from,id));
+export const blocked = (x: Ctx, a: string, b: string) => blocks(x,a,b) || blocks(x,b,a);
 export const muted = (x: Ctx, who: string) => has(x, 'silencia', x.me, who);
 export const isStaff = (x: Ctx) => { const u=x.db.users.get(x.me); return !!u && active(x,u) && !u.memorial && x.staffVerified!==false && ['moderador','admin'].includes(u.role) && x.staffScope===x.me; };
 
@@ -72,7 +76,7 @@ export const age = (birth: string, now: number) => {
   const b = new Date(birth), n = new Date(now);
   return n.getUTCFullYear() - b.getUTCFullYear() - Number(n.getUTCMonth() < b.getUTCMonth() || (n.getUTCMonth() === b.getUTCMonth() && n.getUTCDate() < b.getUTCDate()));
 };
-export const minor = (x: Ctx, u: T.UserRow) => age(u.birth, x.now) < 16;
+export const minor = (x: Ctx, u: T.UserRow) => age(u.birth, x.now) < 18;
 export const guardOf = (x: Ctx, child: string) => x.db.guards.by('child', child).find((g) => g.state === 'ativa') ?? x.db.guards.by('child', child)[0];
 
 export const active = (x: Ctx, u: T.UserRow | undefined): u is T.UserRow => !!u && u.status !== 'desativada' && !(u.status === 'suspensa' && (u.until ?? Infinity) > x.now);
@@ -110,8 +114,15 @@ export const memberOf = (x: Ctx, group: string, who = x.me) => { const m = x.db.
 const RANK: Record<T.GroupRole, number> = { dono: 3, admin: 2, moderador: 1, membro: 0 };
 export const rank = (m?: T.MemberRow) => (m ? RANK[m.role] : -1);
 export const canSeeGroup = (x: Ctx, g: T.GroupRow) => isStaff(x) || (x.db.members.get(`${g.id}:${x.me}`)?.state !== 'banido' && (g.privacy === 'publico' || !!memberOf(x, g.id)));
-export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && !s.but?.includes(x.me) && !has(x, 'oculta', s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? !x.db.users.get(s.author)!.settings.privado || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : has(x, 'proximo', s.author, x.me)));
+export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && !s.but?.includes(x.me) && !has(x, 'oculta', s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? (!minor(x,x.db.users.get(s.author)!) && !x.db.users.get(s.author)!.settings.privado) || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : has(x, 'proximo', s.author, x.me)));
 
+export function communityWords(x:Ctx, group:string|undefined, value:string) {
+  const muted = group && x.db.groups.get(group)?.excluded;
+  if(!muted) return;
+  const normalize=(s:string)=>' '+fold(s).replace(/[^a-z0-9]+/g,' ').trim()+' ';
+  const body=normalize(value);
+  if(muted.split(',').some(term=>normalize(term).trim() && body.includes(normalize(term)))) ban('Este texto contém uma expressão que a comunidade não permite.');
+}
 export function seesPost(x: Ctx, p: T.PostRow): boolean {
   if (p.author === x.me || p.co.includes(x.me)) return p.status !== 'removido';
   if (p.status === 'pendente' && p.group) return rank(memberOf(x, p.group)) >= 1;
@@ -123,21 +134,22 @@ export function seesPost(x: Ctx, p: T.PostRow): boolean {
   if (p.audience === 'eu') return false;
   if (p.audience === 'proximos') return has(x, 'proximo', p.author, x.me);
   if (p.audience === 'amigos') return friends(x, p.author, x.me);
-  return p.audience === 'publico' && (!a.settings.privado || friends(x, p.author, x.me));
+  return p.audience === 'publico' && ((!minor(x,a) && !a.settings.privado) || friends(x, p.author, x.me));
 }
 export const postRow = (x: Ctx, id: string) => { const p = x.db.posts.get(id); if (!p || !seesPost(x, p)) throw new Fault('Esta publicação já não está cá.', 'nada'); return p; };
-/** Até aos 16 anos, o que está marcado como sensível não é sugerido nem encontrado, a não ser que venha de um amigo. */
+/** Até aos 18 anos, o que está marcado como sensível não é sugerido nem encontrado, a não ser que venha de um amigo. */
 export const tooSoon = (x: Ctx, p: T.PostRow) => { const me = !!p.sensitive && p.author !== x.me && x.db.users.get(x.me); return !!me && minor(x, me) && !friends(x, x.me, p.author); };
 /** Palavras que a pessoa pediu para não ver. */
 export const filtered = (x: Ctx, t: string) => { const w = x.db.users.get(x.me)?.settings.palavras ?? []; if (!w.length) return false; const f = fold(t); return w.some((k) => f.includes(fold(k))); };
 
 // ---------- avisos ----------
 export const NOTICE_GROUP: Record<T.NoticeKind, T.NoticeGroup> = {
-  gosto: 'interacoes', comentario: 'interacoes', resposta: 'interacoes', gostoComentario: 'interacoes', republicou: 'interacoes', citou: 'interacoes', escolhida: 'interacoes', rajada: 'interacoes', sondagem: 'interacoes', guardado: 'sistema', historia: 'interacoes', mencao: 'mencoes', marcado: 'mencoes', coautor: 'mencoes',
+  edicao:'interacoes', acolher:'grupos', gosto: 'interacoes', comentario: 'interacoes', resposta: 'interacoes', gostoComentario: 'interacoes', republicou: 'interacoes', citou: 'interacoes', escolhida: 'interacoes', rajada: 'interacoes', sondagem: 'interacoes', guardado: 'sistema', historia: 'interacoes', mencao: 'mencoes', marcado: 'mencoes', coautor: 'mencoes',
   amizade: 'amigos', apresentou: 'amigos', aceite: 'amigos', seguidor: 'amigos', publicou: 'amigos', memoria: 'amigos', grupoConvite: 'grupos', grupoPedido: 'grupos', grupoAceite: 'grupos', grupoPublicou: 'grupos', grupoPendente: 'grupos', nivel: 'grupos', aniversario: 'amigos', parabens: 'amigos', aceno: 'amigos', dueto: 'interacoes', somUsado: 'interacoes', chamadaMarcada: 'mensagens', confianca: 'sistema', memorial: 'sistema', capsula: 'amigos', capsulaCom: 'amigos', capsulaFalta: 'amigos', desafioFim: 'grupos', apoio: 'sistema', escudo: 'sistema', album: 'amigos', albumFotos: 'amigos',
   evento: 'eventos', lembrete: 'eventos', vespera: 'eventos', eventoMudou: 'eventos', vaga: 'eventos', alinhou: 'eventos', podeNosDias: 'eventos', terra: 'amigos', juntou: 'interacoes', contagem: 'eventos', direto: 'diretos', chamada: 'mensagens', moderacao: 'sistema', recurso: 'sistema', nota: 'sistema', tutela: 'sistema', resumo: 'sistema', termos: 'sistema',
 };
 export const NOTICE_TEXT: Record<T.NoticeKind, string> = {
+  edicao:'editou uma publicação que partilhaste', acolher:'entrou na comunidade',
   gosto: 'reagiu à tua publicação', comentario: 'comentou a tua publicação', resposta: 'respondeu ao teu comentário', gostoComentario: 'reagiu ao teu comentário', mencao: 'mencionou-te', marcado: 'marcou-te numa publicação', republicou: 'republicou o que escreveste', citou: 'citou a tua publicação', escolhida: 'escolheu a tua resposta', rajada: 'reagiu a várias publicações tuas', sondagem: 'A sondagem terminou:', guardado: 'Pediste para te lembrar disto',
   coautor: 'convidou-te para coautoria', amizade: 'enviou-te um pedido de amizade', apresentou: 'quer apresentar-te a', aceite: 'aceitou o teu pedido de amizade', seguidor: 'começou a seguir-te', publicou: 'publicou', memoria: 'Há uma recordação tua neste dia', grupoConvite: 'convidou-te para uma comunidade', grupoPedido: 'quer entrar na comunidade', grupoAceite: 'Já fazes parte da comunidade',
   grupoPublicou: 'publicou na comunidade', grupoPendente: 'tem uma publicação à espera de aprovação', nivel: 'Já tens mais confiança por cá', evento: 'convidou-te para um encontro', juntou: 'juntou uma história a', contagem: 'Chegou a hora:', lembrete: 'Está quase a começar', vespera: 'É amanhã:', eventoMudou: 'tem novidades sobre', vaga: 'Abriu um lugar para ti em', alinhou: 'vai ao teu encontro', podeNosDias: 'disse em que dias pode ir a', terra: 'vai estar em', historia: 'reagiu à tua história', direto: 'está em direto', chamada: 'tentou ligar-te',
@@ -163,10 +175,18 @@ export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string
   // Quem percorre o meu perfil a reagir a tudo dá um aviso, não uma dúzia.
   if (kind === 'gosto' && from !== to) { const more = x.db.notices.by('user', to).filter((n) => !n.read && n.at > x.now - HOUR && n.who[0] === from && ((n.kind === 'gosto' && n.who.length === 1 && n.key !== key) || n.kind === 'rajada')); if (more.length >= 2 || more.some((n) => n.kind === 'rajada')) { more.filter((n) => n.kind === 'gosto').forEach((n) => x.db.notices.del(n.id)); if (old?.who.length === 1 && old.who[0] === from) x.db.notices.del(old.id); return notify(x, to, 'rajada', { href: `/perfil/${u.handle}`, key: from, from }); } }
   const row: T.NoticeRow = { id: old?.id ?? newId('n'), user: to, kind, who: from && from !== to && from !== 'sistema' ? [from, ...(old?.who ?? []).filter((w) => w !== from)] : [], key, at: x.now, read: false, href: o.href, ...(o.text && { text: o.text }), ...(o.name && { name: o.name }) };
+  const hour=u.settings.resumoHora??-1;
+  if(SOFT.has(kind) && hour>=0) {
+    const due=new Date(x.now);
+    due.setHours(hour,0,0,0);
+    if(+due<=x.now)due.setDate(due.getDate()+1);
+    row.until=+due;
+    row.digest=true;
+  }
   x.db.notices.put(row);
   const by = row.who.length ? x.db.users.get(from) : undefined, name = by?.name ?? '', text = `${name} ${NOTICE_TEXT[kind]}${o.name ? ` (${o.name})` : ''}`.trim();
   x.env.emit([to], { t: 'mudou', topics: ['notices'] });
-  if (!old && !quiet(x, u.settings)) {
+  if (!old && !row.digest && (!u.settings.soProximos || from==='sistema' || has(x,'proximo',to,from)) && !quiet(x, u.settings)) {
     x.env.emit([to], { t: 'aviso', notice: row.id, who: name, what: NOTICE_TEXT[kind], ...(o.name && { name: o.name }), ...(by && { face: face(by) }), href: o.href });
     // Um gosto não vale interromper alguém a toda a hora: passados cinco num dia, os mais leves ficam só na lista.
     if (!SOFT.has(kind) || x.db.notices.by('user', to).filter((n) => SOFT.has(n.kind) && n.at > x.now - DAY).length <= 5) x.env.push(to, { title: text, text: o.text ?? '', href: o.href, tag: key, group: NOTICE_GROUP[kind] });

@@ -87,7 +87,7 @@ export function Poll({ id, poll }: { id: string; poll: NonNullable<Post['poll']>
         const pct = `${poll.total ? Math.round((o.votes / poll.total) * 100) : 0}%`, mine = poll.mine.includes(o.id) || sel.includes(o.id);
         return (
           <button key={o.id} type="button" aria-pressed={mine} disabled={poll.closed} onClick={() => { if (poll.multi && !done) setSel(sel.includes(o.id) ? sel.filter((x) => x !== o.id) : [...sel, o.id]); else if (!poll.mine.includes(o.id)) vote.mutate({ id, options: poll.multi ? [...poll.mine, o.id] : [o.id] }); else if (poll.multi) vote.mutate({ id, options: poll.mine.filter((x) => x !== o.id) }); }} {...stylex.props(s.option, mine && s.mine)}>
-            {shown && <span {...stylex.props(s.fill(pct), mine && s.fillMine)} />}<span {...stylex.props(s.above)}>{o.label}</span>{shown && <Figure style={s.pct}>{pct}</Figure>}
+            {shown && poll.total >= 10 && <span {...stylex.props(s.fill(pct), mine && s.fillMine)} />}<span {...stylex.props(s.above)}>{o.label}</span>{shown && <Figure style={s.pct}>{poll.total < 10 ? o.votes : pct}</Figure>}
           </button>
         );
       })}
@@ -120,6 +120,8 @@ export function PostBody({ post, full, auto }: { post: Post; full?: boolean; aut
       {long && !all && <div {...stylex.props(s.block)} style={{ paddingTop: 2 }}><button type="button" onClick={() => setAll(true)} {...stylex.props(s.small)}>{t('Ver mais')}</button></div>}
       {foreign && post.text && <div {...stylex.props(s.block)} style={{ paddingTop: 2 }}><button type="button" onClick={() => (other ? setOther(undefined) : void translate())} {...stylex.props(s.small)}>{other ? t('Ver original') : busy ? t('A traduzir…') : t('Traduzir')}</button></div>}
       {shown ? <>{post.media.length > 0 && !two && <Gallery media={post.media} of={post} auto={auto} sound={borrowed(post)} onSmall={(at, face) => shrink(post, at, face, `/p/${post.id}`)} />}{two ? <div {...stylex.props(s.words)}><Duo post={post} playing={false} /></div> : post.words && <div {...stylex.props(s.words)}><Words words={post.words} music={post.music} playing={false} /></div>}{post.sound && <div {...stylex.props(s.block)} style={{ paddingTop: 8 }}><SoundLink post={post} style={s.sound} /></div>}</> : (post.media.length > 0 || post.words || post.warn) && <div {...stylex.props(s.cover)}><Icon as={EyeOff} size={26} /><Text kind="strong">{post.warn ?? t('Pode incomodar alguém')}</Text><Text kind="muted">{post.warn ? t('Quem publicou quis avisar antes.') : t('Quem publicou, ou a moderação, avisa que isto pode incomodar.')}</Text><Button onClick={() => setShown(true)}>{t('Mostrar')}</Button></div>}
+      {post.survey && <Worth id={post.id} />}
+      {post.pendingPlace && <div {...stylex.props(s.block)}><Button small onClick={async()=>{if(await ask({title:'Já saíste deste sítio?', text:'Depois de confirmares, quem vê a publicação também vê o local.',yes:'Mostrar local'})) fire('revealPlace',{id:post.id});}}>Mostrar {post.pendingPlace} depois de sair</Button></div>}
       {post.poll && <Poll id={post.id} poll={post.poll} />}
       {post.link && !post.media.length && <div {...stylex.props(s.block)}><a href={post.link.url} target="_blank" rel="noopener noreferrer nofollow" {...wary(post.link.url)} {...stylex.props(s.frame, s.frameIn)}><span {...stylex.props(s.site)}>{post.link.site}</span><span {...stylex.props(s.title)}>{post.link.title}</span>{post.link.text && <Text as="span" kind="muted">{post.link.text}</Text>}</a></div>}
       {post.event && <div {...stylex.props(s.block)}><EventCard event={post.event} /></div>}
@@ -163,10 +165,11 @@ export function usePostMenu(p: Post): () => Items {
     p.group && p.canModerate && (p.pinned ? { label: t('Soltar do topo da comunidade'), icon: PinOff, ...act('soltarDoGrupo', t('Já não está no topo.')) } : { label: t('Fixar no topo da comunidade'), icon: Pin, ...act('fixarNoGrupo', t('Fixada no topo.')) }),
     { label: t('Outras opções'), note: t('Copiar texto, ver quem republicou…'), icon: Ellipsis, more: [
     !!p.text && { label: t('Copiar texto'), icon: ClipboardCopy, run: () => void copy(p.text).then((ok) => toast(ok ? t('Texto copiado.') : t('Não deu para copiar.'))) }, p.saved && { label: p.savedNote ? t('Mudar a tua nota') : t('Escrever uma nota para ti'), note: t('Só tu a lês'), icon: PenLine, run: () => more((m) => m.openMine(p)) },
+    p.quote?.author.id === me.id && {label:'Retirar a minha publicação desta citação', icon: Quote, run:async()=>{if(await ask({title:'Retirar a citação?',text:'As palavras da outra pessoa ficam.',yes:'Retirar'})) fire('detachQuote',{id:p.id});}},
     p.reposts > 0 && { label: t('Ver quem republicou'), icon: Repeat2, run: () => more((m) => m.openReposts(p)) },
     p.audience === 'publico' && { label: t('Notas da comunidade'), icon: MessageSquareWarning, run: () => more((m) => m.openNotes(p)) },
     ] },
-    inside || !p.group ? false : p.canModerate && { label: t('Tirar da comunidade'), icon: Ban, danger: true, run: async () => { if (await ask({ title: t('Tirar esta publicação?'), text: t('Quem publicou fica a saber.'), yes: t('Tirar'), danger: true })) del.mutate({ id: p.id }); } },
+    inside || !p.group ? false : p.canModerate && { label: t('Tirar da comunidade'), icon: Ban, danger: true, run: async () => { const reason=await ask({title:'Tirar esta publicação?',field:{label:'Razão a enviar ao autor',min:4,max:300},yes:'Tirar',danger:true}); if(reason) del.mutate({id:p.id,reason}); } },
     !mine && { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('publicacao', p.id, p.author) },
     mine && { label: t('Apagar'), icon: Trash2, danger: true, run: async () => { if (!location.pathname.endsWith(`/p/${p.id}`)) return later(t('Publicação apagada.'), () => fire('deletePost', { id: p.id }), hidePost(p.id)); if (await ask({ title: t('Apagar publicação?'), text: t('Desaparece para toda a gente, com os comentários e as reações. Depois não dá para voltar atrás.'), yes: t('Apagar'), danger: true })) del.mutate({ id: p.id }); } },
   ];
@@ -188,10 +191,24 @@ export function ReactButton({ post, look, bare }: { post: Post; look?: stylex.St
   );
 }
 
+function Worth({id}:{id:string}) {
+  const vote = useDo('answerWorth');
+  if (vote.isSuccess) return null;
+  return <div {...stylex.props(s.block)}><Line gap={8}><Text>Valeu a pena?</Text>{[true,false].map(yes=><Button key={String(yes)} small disabled={vote.isPending} onClick={()=>vote.mutate({id,yes})}>{yes?'Sim':'Não'}</Button>)}</Line></div>;
+}
+export async function beforeShare(post:Post) {
+  const date = post.link?.published;
+  if (!post.link) return true;
+  const age = date && Date.now()-date > 30*86400000 ? 'Artigo de '+new Date(date).toLocaleDateString('pt-PT')+'. ' : '';
+  return (await ask({title:'Já leste a ligação?',text:age+post.link.title,yes:'Já li, continuar',no:'Voltar à publicação'})) !== false;
+}
 export function RepostMenu({ post, look, bare }: { post: Post; look?: stylex.StyleXStyles; bare?: boolean }) {
   const go = useDo('repost', { also: ['people'] }), can = post.audience === 'publico';
   if (!can) return bare ? null : <button type="button" aria-disabled data-dica={t('Só as públicas se republicam')} onClick={() => toast(t('Só dá para republicar publicações públicas.'))} {...stylex.props(s.act)} style={{ opacity: 0.5 }}><Icon as={Repeat2} size={24} /><span {...stylex.props(s.word)}>{t('Republicar')}</span></button>;
-  return <Menu label={t('Republicar')} items={[{ label: post.reposted ? t('Desfazer republicação') : t('Republicar'), note: post.reposted ? undefined : t('Quem te segue vê-a já'), icon: Repeat2, run: () => go.mutate({ id: post.id, on: !post.reposted }, { onSuccess: () => toast(post.reposted ? t('Já não a estás a republicar.') : t('Já a passaste a quem te segue.')) }) }, { label: t('Citar'), note: t('Republica com as tuas palavras'), icon: Quote, run: () => openComposer('texto', { quote: post }) }]} trigger={(open, on) => <button type="button" aria-haspopup="menu" aria-expanded={on} aria-label={post.reposted ? t('Republicado') : t('Republicar')} data-dica={t('Republicar')} onClick={open} {...stylex.props(look ?? s.act, post.reposted && s.spread)}><Icon as={Repeat2} size={bare ? 28 : 24} />{!bare && <><span {...stylex.props(s.word)}>{t('Republicar')}</span>{post.reposts > 0 && <span {...stylex.props(s.num)}>{count(post.reposts)}</span>}</>}</button>} />;
+  return <Menu label={t('Republicar')} items={[{ label: post.reposted ? t('Desfazer republicação') : t('Republicar'), note: post.reposted ? undefined : t('Quem te segue vê-a já'), icon: Repeat2, run: async () => {
+    if (!post.reposted && !await beforeShare(post)) return;
+    if (!post.reposted && post.reposts>=2) { toast('Acrescenta palavras tuas.'); openComposer('texto',{quote:post}); return; }
+    go.mutate({ id: post.id, on: !post.reposted }, { onSuccess: () => toast(post.reposted ? t('Já não a estás a republicar.') : t('Já a passaste a quem te segue.')) }); } }, { label: t('Citar'), note: t('Republica com as tuas palavras'), icon: Quote, run: async () => { if(await beforeShare(post)) openComposer('texto', { quote: post }); } }]} trigger={(open, on) => <button type="button" aria-haspopup="menu" aria-expanded={on} aria-label={post.reposted ? t('Republicado') : t('Republicar')} data-dica={t('Republicar')} onClick={open} {...stylex.props(look ?? s.act, post.reposted && s.spread)}><Icon as={Repeat2} size={bare ? 28 : 24} />{!bare && <><span {...stylex.props(s.word)}>{t('Republicar')}</span>{post.reposts > 0 && <span {...stylex.props(s.num)}>{count(post.reposts)}</span>}</>}</button>} />;
 }
 
 /** “Beatriz Sá e mais 2”, ou “Tu e mais 3” quando também reagiste. */
@@ -227,7 +244,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
         {hint && <button type="button" data-dica={t('Porque vejo isto?')} onClick={() => more((m) => m.openWhy(p))} {...stylex.props(s.lead, reach)}><Icon as={Info} size={15} />{t(hint)}</button>}
         {p.pinned && !outer.repostOf && <div {...stylex.props(s.lead)}><Icon as={Pin} size={15} />{t('Fixada')}</div>}
         {p.status !== 'publicado' && <div {...stylex.props(s.lead)}><Icon as={p.status === 'agendado' ? Clock : Archive} size={15} />{p.status === 'agendado' ? t('Sai {when}', { when: fullDate(p.at) }) : t({ rascunho: 'Rascunho', arquivado: 'Arquivada', pendente: 'À espera de aprovação', removido: 'Removida pela moderação', publicado: '' }[p.status])}{p.reason && `, ${p.reason}`}</div>}
-        {p.status === 'pendente' && p.canModerate && <Line gap={8} style={s.lead}><Button small variant="yes" onClick={() => fire('setPost', { id: p.id, do: 'aprovar' })}>{t('Aprovar')}</Button><Button variant="no" small onClick={() => fire('setPost', { id: p.id, do: 'recusar' })}>{t('Recusar')}</Button></Line>}
+        {p.status === 'pendente' && p.canModerate && <Line gap={8} style={s.lead}>{p.awaitingReview?<Text kind="small">Segunda opinião pedida</Text>:<Button small onClick={()=>fire('requestPeerReview',{id:p.id})}>Segunda opinião</Button>}<Button small variant="yes" onClick={() => fire('setPost', { id: p.id, do: 'aprovar' })}>{t('Aprovar')}</Button><Button variant="no" small onClick={async()=>{const reason=await ask({title:'Recusar publicação',field:{label:'Razão a enviar ao autor',min:4,max:300}});if(reason) fire('setPost',{id:p.id,do:'recusar',reason});}}>{t('Recusar')}</Button></Line>}
         <header {...stylex.props(s.head, (!!outer.repostOf || p.pinned || !!hint) && s.headIn)}>
           <Go to={`/perfil/${p.author.handle}`} aria-label={t('Perfil de {name}', { name: p.author.name })} style={s.face}><Avatar who={p.author} size={48} presence /></Go>
           <div {...stylex.props(s.who)}>

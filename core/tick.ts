@@ -31,6 +31,10 @@ export function daily(x: Ctx) {
 const lastRetention = new WeakMap<object, number>();
 export function privacyRetention(x: Ctx) {
   const previous = lastRetention.get(x.db); if (previous !== undefined && x.now >= previous && x.now - previous < HOUR) return;
+  for(const u of x.db.users.all()) {
+    if(u.status==='suspensa' && u.until && u.until<=x.now) x.db.users.patch(u.id,{status:'ativa',until:undefined});
+    if(u.recentRequests?.length) x.db.users.patch(u.id,{recentRequests:u.recentRequests.filter(r=>r.at>x.now-DAY)});
+  }
   for (const u of x.db.users.all()) if (u.note && (u.note.until ?? u.note.at + DAY) < x.now) x.db.users.patch(u.id, { note: undefined });
   for (const n of x.db.notices.all()) if (n.at < x.now - 90 * DAY) x.db.notices.del(n.id); for (const l of x.db.roomLines.all()) if (l.at < x.now - 7 * DAY) x.db.roomLines.del(l.id); for (const v of x.db.views.all()) if (v.at < x.now - 60 * DAY) x.db.views.del(v.id); forgetReports(x); lastRetention.set(x.db, x.now);
 }

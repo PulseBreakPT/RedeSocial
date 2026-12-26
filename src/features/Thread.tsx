@@ -34,7 +34,7 @@ import { openPlanCall } from './PlannedCalls';
 import { openRecorder } from './Recorder';
 import { VoiceNote } from './VoiceNote';
 import { morning, smallHours, whenIn } from '../../core/sinais';
-import { sharesKey, sureToTell } from './cuidado';
+import { sureToSay, sharesKey, sureToTell } from './cuidado';
 import { openEventForm } from './event-form';
 import { MsgState } from './MsgState';
 import { motor } from '../lib/motor';
@@ -89,6 +89,9 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
   const submit = (o: Partial<Outgoing> & { body?: SecretBody }) => { void (async () => { const { body, ...rest } = o; try { const input: Outgoing = { chat: id, text: '', ...(reply && { reply: reply.m.id }), ...rest }; if (secret) { input.cipher=await sealFor(secret,id,body??{text:input.text});input.text='';delete input.kind;if(body?.file)input.media=[{id:body.file.id,kind:'ficheiro'}]; } stick.current = true; sendLater(me.id, input); setReply(undefined); } catch (e) { toast((e as Error).message); } })(); };
   return (
     <>
+      {!chat.isGroup && list.slice(-10).some(m=>!m.mine && /(foto|imagem|v[ií]deo)/i.test(m.text) && /(paga|divulg|public|espalh|ameaç|envio)/i.test(m.text)) && <Text kind="small">Chantagem com imagens? Não pagues nem envies mais. Guarda as mensagens, denuncia, bloqueia e fala com alguém de confiança ou com a APAV.</Text>}
+      {chat.request && list.some(m=>!m.mine && /whats?app|telegram|snapchat|instagram|signal|wa\.me|t\.me/i.test(m.text)) && <Text kind="small">Estão a pedir-te para mudar de aplicação. Evita partilhar o teu número com desconhecidos.</Text>}
+      {list.at(-1)?.call?.state==='perdida' && !list.at(-1)?.mine && chat.canWrite && !chat.request && <Button small onClick={()=>void import('./PlannedCalls').then(m=>m.openPlanCall(chat.id))}>Propor uma hora para ligar de volta</Button>}
       {chat.request && <Request chat={chat} say={(text) => submit({ text })} />}
       {chat.pins[0] && <Pins chat={chat} jump={acts.jump} />}
       {secret && <SecretBar secret={secret} chat={chat} />}
@@ -162,7 +165,7 @@ function Writer({ chat, secret, compact, submit, reply, edit, clear }: WriterPro
   // O rascunho guarda-se quando se para de escrever e ao sair da conversa.
   useEffect(() => { if (edit) return; const k = setTimeout(() => saveDraft(key, text), 500); return () => clearTimeout(k); }, [text, key, edit]); useEffect(() => { if (!edit) return () => saveDraft(key, now.current); }, [key]);
   const done = () => { setText(''); now.current = ''; saveDraft(key, ''); setIdeas(undefined); };
-  const go = async (e?: FormEvent) => { e?.preventDefault(); const v = text.trim(); if (!v) return; if (!edit && sharesKey(v) && !await sureToTell(chat.name)) return; if (edit) { void (async () => { try { save.mutate({ id: edit.m.id, text: secret ? '.' : v, ...(secret && { cipher: await sealFor(secret, id, { text: v }) }) }); } catch (x) { toast((x as Error).message); } })(); return; } const typed = form.current?.querySelector('textarea'); if (typed) motor.send?.(typed); submit({ text: v }); done(); field.current?.focus(); };
+  const go = async (e?: FormEvent) => { e?.preventDefault(); const v = text.trim(); if (!v) return; if (!await sureToSay(v,t('Enviar na mesma'))) return; if (!edit && sharesKey(v) && !await sureToTell(chat.name)) return; if (edit) { void (async () => { try { save.mutate({ id: edit.m.id, text: secret ? '.' : v, ...(secret && { cipher: await sealFor(secret, id, { text: v }) }) }); } catch (x) { toast((x as Error).message); } })(); return; } const typed = form.current?.querySelector('textarea'); if (typed) motor.send?.(typed); submit({ text: v }); done(); field.current?.focus(); };
   /** Fotografias e vídeos veem-se antes de seguir. O que estava escrito vai como legenda. */
   const preview = (list: File[], once = false) => { if (!list.length) return; if (list.some((f) => !/^(image|video)\//.test(f.type))) return void files(list); openBeforeSend(list, { text: now.current, once, plain: !!secret, to: chat.name, send: (x) => void files(x.files, { once: x.once, asFile: x.asFile, text: x.text }) }); };
   const files = async (list: File[], o: { once?: boolean; asFile?: boolean; text?: string } = {}) => {

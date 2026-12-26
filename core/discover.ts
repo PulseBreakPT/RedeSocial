@@ -4,6 +4,7 @@ import { active, blocked, canSeeGroup, face, filtered, friendIds, friends, has, 
 import { seat } from './chats';
 import { endOf, seesEvent } from './events';
 import { groupView } from './groups';
+import { recommendable } from './ordering';
 import { cut, postView, rate, showComment, topicsOf } from './posts';
 import { bool, Fault, id, int, none, obj, one, opt, text } from './schema';
 import { sore } from './sinais';
@@ -21,7 +22,7 @@ export function replies(last: string): string[] {
   const f = fold(last); if (/parabens|consegui|boa noticia|passei/.test(f)) return ['Parabéns!', 'Que boa notícia!', 'Mereces 👏']; if (/obrigad/.test(f)) return ['De nada!', 'Sempre às ordens', 'Ora essa']; if (/desculpa|atrasad/.test(f)) return ['Não faz mal', 'Sem pressa', 'Tudo bem, avisa quando chegares'];
   if (/jant|almoc|cafe|encontr|combin|vens|vamos/.test(f) && f.includes('?')) return ['Sim, conta comigo', 'Desta vez não consigo', 'A que horas?']; if (/que horas|quando/.test(f)) return ['Logo à noite?', 'Amanhã dá-me jeito', 'Digo-te já']; if (f.includes('?')) return ['Sim', 'Acho que não', 'Deixa-me ver e já te digo']; return ['Combinado', 'Boa ideia', 'Conta-me mais'];
 }
-const publicPosts = (x: Ctx) => x.db.posts.all().filter((p) => p.status === 'publicado' && !p.repost && p.at <= x.now && seesPost(x, p) && !has(x, 'silencia', x.me, p.author) && !tooSoon(x, p) && !filtered(x, p.text) && !x.db.hides.has(`${x.me}:${p.id}`));
+const publicPosts = (x: Ctx) => x.db.posts.all().filter((p) => p.status === 'publicado' && !p.repost && recommendable(x,p) && p.at <= x.now && seesPost(x, p) && !has(x, 'silencia', x.me, p.author) && !tooSoon(x, p) && !filtered(x, p.text) && !x.db.hides.has(`${x.me}:${p.id}`));
 const score = (q: string[], t: string) => { const f = fold(t); return q.reduce((n, w) => n + (f.includes(w) ? 1 : 0), 0) / Math.max(1, q.length); };
 
 export function trending(x: Ctx) {
