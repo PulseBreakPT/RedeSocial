@@ -12,3 +12,6 @@
 .dica[data-lado='baixo'] i { top: -4px; left: calc(var(--seta) - 4px); box-shadow: -1px -1px 0 #ffffff38; }
 .dica[data-lado='direita'] i { left: -4px; top: calc(var(--seta) - 4px); box-shadow: -1px 1px 0 #ffffff38; }
 @media (prefers-reduced-motion: no-preference) { :root:not([data-calmo='1']) .dica[data-nova] { animation: dica .13s ease-out; } @keyframes dica { from { opacity: 0; scale: .96; } } }
+/* O que falta num campo, por baixo dele. */
+.aviso { position: fixed; inset: auto; margin: 0; border: 0; max-width: min(320px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 12px; background: #1f1b1c; color: #fff; box-shadow: 0 0 0 1px #ffffff38, 0 8px 20px -8px #0009; font: 600 14px/1.35 'DM Sans', system-ui, sans-serif; }
+.aviso::before { content: ''; position: absolute; left: 20px; top: -4px; width: 8px; height: 8px; rotate: 45deg; background: inherit; }

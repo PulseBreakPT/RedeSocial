@@ -3,7 +3,7 @@ import { paper } from '../features/paper';
 import { absolute } from '../lib/util';
 import { INK } from '../features/ink';
 import * as stylex from '@stylexjs/stylex';
-import { ArrowLeft, ArrowUp, Check, Cookie, Copyright, Flag, Handshake, HeartHandshake, House, LifeBuoy, Lock, Mail, Scale, Share2, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Check, Cookie, Copyright, Flag, Handshake, HeartHandshake, House, LifeBuoy, Lock, Mail, Scale, type LucideIcon, Link2 } from 'lucide-react';
 import { useEffect, useRef, type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { BRAND } from '../brand';
@@ -30,10 +30,10 @@ const s = stylex.create({
 });
 
 const LOOK: Record<string, LucideIcon> = { '/sobre': House, '/ajuda': LifeBuoy, '/privacidade': Lock, '/termos': Handshake, '/regras': HeartHandshake, '/cookies': Cookie, '/direitos-de-autor': Copyright, '/contactos': Mail, '/aviso-legal': Scale, '/denunciar': Flag };
-/** Manda a página a alguém pelo menu do aparelho; onde não há, copia o endereço. */
-function Send({ path, title }: { path: string; title: string }) {
+/** Copia o endereço da página, para o mandar a quem se quiser. */
+function Send({ path }: { path: string }) {
   const [done, setDone] = useState(false), url = absolute(path);
-  return <Button small icon={done ? Check : Share2} onClick={() => { if (navigator.share) navigator.share({ title, url }).catch(() => {}); else void navigator.clipboard.writeText(url).then(() => setDone(true), () => {}); }}>{done ? t('Ligação copiada') : t('Partilhar')}</Button>;
+  return <Button small icon={done ? Check : Link2} onClick={() => { void navigator.clipboard.writeText(url).then(() => setDone(true), () => {}); }}>{done ? t('Ligação copiada') : t('Copiar ligação')}</Button>;
 }
 export function Frame({ path, title, lead, facts = [], parts = [], children }: { path: string; title: string; lead: string; /** O que convém saber antes de ler: tempo de leitura, data. */ facts?: string[]; /** O que há na página, para saltar logo para lá. */ parts?: { id: string; title: string }[]; children: ReactNode }) {
   const law = LAW(), i = law.findIndex(([to]) => to === path), next = [1, 2, 3].map((n) => law[(i + n) % law.length]!);
@@ -45,7 +45,7 @@ export function Frame({ path, title, lead, facts = [], parts = [], children }: {
       <header data-moldura data-mar="capa" {...stylex.props(deckTheme, s.stage)}><div {...stylex.props(s.wide)}>
         <div {...stylex.props(s.bar)}><Link to="/" {...stylex.props(s.brand)}><Mark size={34} />{BRAND}</Link><GoButton small icon={ArrowLeft} to="/">{t('Voltar ao Largo')}</GoButton></div>
         <h1 {...stylex.props(s.h1)}>{title}</h1><p {...stylex.props(s.lead)}>{lead}</p>
-        <div className="x-factos">{facts.map((k) => <span key={k}>{k}</span>)}<Send path={path} title={title} /></div>
+        <div className="x-factos">{facts.map((k) => <span key={k}>{k}</span>)}<Send path={path} /></div>
       </div></header>
       <div {...stylex.props(s.sheet)}><div {...stylex.props(s.wide, s.split)}>
         <nav ref={nav} aria-label={t('Informação e ajuda')} {...stylex.props(s.nav)}>{LAW().map(([to, name]) => <Go key={to} to={to} aria-current={to === path ? 'page' : undefined} style={[s.link, to === path && s.on]}><Icon as={LOOK[to]!} size={18} />{name}</Go>)}</nav>

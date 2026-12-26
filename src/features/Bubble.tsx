@@ -19,7 +19,7 @@ import { Dialog } from '../ui/Dialog';
 import { Faces } from '../ui/Faces';
 import { Line, Menu, Stack, Text, type Items } from '../ui/kit';
 import { MapView } from '../ui/Map';
-import { Audio, FileRow, Gallery } from '../ui/media';
+import { Audio, FileRow, Gallery, Video } from '../ui/media';
 import { hold, swipeRight } from '../ui/gesture';
 import { useMediaUrl } from '../ui/media-url';
 import { show } from '../ui/modal';
@@ -59,7 +59,7 @@ function Once({ m }: { m: Message }) {
   const voice = m.onceKind === 'audio', open = useDo('openOnce', { done: (media) => show((close) => <Dialog title={voice ? t('Ouvir uma vez') : t('Ver uma vez')} onClose={close}><Stack>{voice ? <Audio m={media} auto /> : <OnceView m={media} />}<Text kind="muted">{voice ? t('Quando fechares, desaparece. Aqui podes repetir as vezes que quiseres.') : t('Quando fechares, desaparece. Quem recebe pode sempre fotografar o ecrã.')}</Text></Stack></Dialog>) }), by = m.openedBy ?? [];
   return <button type="button" disabled={m.once === 'aberta' || m.mine || open.isPending} onClick={() => open.mutate({ id: m.id })} {...stylex.props(s.open)}><Icon as={voice ? Mic : EyeOff} /><span>{m.mine ? t(ONCE[m.onceKind ?? 'foto']) : m.once === 'aberta' ? voice ? t('Já foi ouvida') : t('Já foi vista') : voice ? t('Ouvir uma única vez') : t('Abrir uma única vez')}{m.mine && <span {...stylex.props(s.script)} style={{ display: 'block', fontWeight: 400 }}>{by.length ? by.length === 1 ? by[0]!.at ? t('{name} abriu às {time}', { name: by[0]!.who.name, time: clock(by[0]!.at) }) : t('{name} abriu', { name: by[0]!.who.name }) : t('{n} pessoas abriram', { n: by.length }) : t('Ainda por abrir')}</span>}</span></button>;
 }
-function OnceView({ m }: { m: MediaUse }) { const src = useMediaUrl(m.id); return !src ? null : m.kind === 'video' ? <video src={src} controls autoPlay playsInline {...stylex.props(s.once)} /> : <img src={src} alt="" {...stylex.props(s.once)} />; }
+function OnceView({ m }: { m: MediaUse }) { const src = useMediaUrl(m.id); return !src ? null : m.kind === 'video' ? <Video m={m} auto whole style={s.once} /> : <img src={src} alt="" {...stylex.props(s.once)} />; }
 function Place({ m }: { m: Message }) {
   const p = m.place!, live = !!p.live && p.live > Date.now(), stop = useDo('movePlace');
   useEffect(() => { if (live && m.mine) followPlace(m.id, p.live!); }, [live, m.id]);

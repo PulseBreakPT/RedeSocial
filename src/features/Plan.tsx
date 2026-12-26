@@ -1,3 +1,4 @@
+import { When } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
 import { ChevronDown, Coffee, Dices, Footprints, Goal, Sun, Utensils, Wine, type LucideIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -49,7 +50,7 @@ function Plan({ start, onClose }: { start: PlanStart; onClose: () => void }) {
       <Stack gap={8}><Text kind="strong">{t('O quê')}</Text><Chips label={t('O quê')} value={what} onChange={choose} options={WHAT.map(([k, icon]) => [k, t(k), icon] as const)} /><Field label={t('Ou escreve tu')} value={usual ? '' : what} maxLength={80} onChange={(e) => setWhat(e.target.value)} /></Stack>
       <Stack gap={8}><Text kind="strong">{t('Quando')}</Text>
         {many ? <Chips label={t('Dias à escolha')} value={picks} onChange={(k) => setPicks((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k].slice(-8)))} options={Array.from({ length: 12 }, (_, n) => [String(n), dayName(n)] as const).filter(([n]) => at(Number(n), hour) > Date.now())} /> : <Chips label={t('Quando')} value={day} onChange={setDay} options={[['0', t('Hoje')], ['1', t('Amanhã')], [String(soon), t(name)], ['data', t('Outro dia')]]} />}
-        <Line gap={12}>{!many && day === 'data' && <Field label={t('Dia')} type="date" required value={date} min={toLocal(Date.now()).slice(0, 10)} style={s.grow} onChange={(e) => setDate(e.target.value)} />}<Field label={t('Hora')} type="time" required value={hour} style={s.time} onChange={(e) => setHour(e.target.value)} /></Line>
+        <Line gap={12}>{!many && day === 'data' && <When label={t('Dia')} kind="dia" required value={date} min={toLocal(Date.now()).slice(0, 10)} style={s.grow} onChange={(e) => setDate(e)} />}<When label={t('Hora')} kind="hora" required value={hour} style={s.time} onChange={(e) => setHour(e)} /></Line>
         <Switch label={t('Escolhemos o dia em conjunto')} hint={t('Propões vários e cada um diz em quais pode.')} checked={many} onChange={setMany} /></Stack>
       <Field label={t('Onde')} value={place} maxLength={120} onChange={(e) => setPlace(e.target.value)} />
       <Stack gap={8}><Text kind="strong">{t('Quem pode vir')}</Text><Chips label={t('Quem pode vir')} value={who} onChange={(k) => { setWho(k); if (k === 'convidados' && !guests.length) people(); }} options={[['amigos', t('Os meus amigos')], ['convidados', t('Só quem eu escolher')], ['publico', t('Quem quiser')]]} />{who === 'convidados' && guests.length > 0 && <Line between gap={12}><Text kind="muted">{guests.map((p) => p.name).join(', ')}</Text><Button small onClick={people}>{t('Mudar')}</Button></Line>}</Stack>

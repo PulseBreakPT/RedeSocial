@@ -54,6 +54,7 @@ html[data-expande] [data-pagina-conversa] { view-transition-name: conversa; }
 html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-abas]::before { backdrop-filter: none !important; }
 
 /* A barra de baixo encolhe a ler e volta ao subir. `--c` vai de 0 a 1 e vem de nav.ts: só há deslocação, escala e opacidade. */
+a, img, video { -webkit-touch-callout: none; }
 [data-abas], [data-abas] * { touch-action: none; -webkit-touch-callout: none; user-select: none; }
 [data-abas] { transition: translate 240ms cubic-bezier(.2,.8,.2,1); } html[data-curta] [data-abas] { pointer-events: none; } html[data-curta] [data-abas] > * { pointer-events: auto; }
 [data-abas] > * { transition: background-color 150ms; }

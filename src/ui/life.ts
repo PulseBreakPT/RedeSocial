@@ -27,7 +27,7 @@ const pop = (el: Element, big = 1.18) => { if (!still()) el.animate([{ scale: '1
 const shake = (el: Element) => { if (!still()) el.animate([0, -7, 6, -4, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 280, easing: 'ease-out' }); };
 const wrong = new WeakSet<Element>();
 /** Um campo recusado treme e fica marcado; quando passa a estar certo, o contorno muda de erro para certo. */
-function invalid(e: Event) { const el = e.target as HTMLInputElement; if (!el.matches('input, textarea, select')) return; shake(el.closest('label') ?? el); el.style.boxShadow = `0 0 0 2px ${c.danger}`; if (!wrong.has(el)) feel('erro'); wrong.add(el); }
+function invalid(e: Event) { const el = e.target as HTMLInputElement; if (!el.matches('input, textarea')) return; shake(el.closest('label, [data-campo]') ?? el); el.style.boxShadow = `0 0 0 2px ${c.danger}`; if (!wrong.has(el)) feel('erro'); wrong.add(el); }
 function mended(e: Event) {
   const el = e.target as HTMLInputElement; if (!wrong.has(el) || !el.validity?.valid) return; wrong.delete(el); el.style.boxShadow = '';
   if (!still()) el.animate([{ boxShadow: `0 0 0 2px ${c.danger}` }, { boxShadow: `0 0 0 3px ${c.live}`, offset: 0.35 }, { boxShadow: '0 0 0 0 transparent' }], { duration: 900, easing: OUT });

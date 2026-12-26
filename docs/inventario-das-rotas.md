@@ -210,7 +210,7 @@ São 45 rotas, 63 melhorias diferentes e 167 contando cada uma em todas as pági
 
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
-- Botão para partilhar a página, ou copiar a ligação.
+- Botão para copiar a ligação da página.
 - No fim, três cartões de cor levam às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
@@ -221,7 +221,7 @@ São 45 rotas, 63 melhorias diferentes e 167 contando cada uma em todas as pági
 
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
-- Botão para partilhar a página, ou copiar a ligação.
+- Botão para copiar a ligação da página.
 - No fim, três cartões de cor levam às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantas respostas há.
@@ -231,7 +231,7 @@ São 45 rotas, 63 melhorias diferentes e 167 contando cada uma em todas as pági
 
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
-- Botão para partilhar a página, ou copiar a ligação.
+- Botão para copiar a ligação da página.
 - No fim, três cartões de cor levam às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
@@ -243,7 +243,7 @@ São 45 rotas, 63 melhorias diferentes e 167 contando cada uma em todas as pági
 
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
-- Botão para partilhar a página, ou copiar a ligação.
+- Botão para copiar a ligação da página.
 - No fim, três cartões de cor levam às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
@@ -255,7 +255,7 @@ São 45 rotas, 63 melhorias diferentes e 167 contando cada uma em todas as pági
 
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
-- Botão para partilhar a página, ou copiar a ligação.
+- Botão para copiar a ligação da página.
 - No fim, três cartões de cor levam às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
@@ -267,7 +267,7 @@ São 45 rotas, 63 melhorias diferentes e 167 contando cada uma em todas as pági
 
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
-- Botão para partilhar a página, ou copiar a ligação.
+- Botão para copiar a ligação da página.
 - No fim, três cartões de cor levam às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
@@ -279,7 +279,7 @@ São 45 rotas, 63 melhorias diferentes e 167 contando cada uma em todas as pági
 
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
-- Botão para partilhar a página, ou copiar a ligação.
+- Botão para copiar a ligação da página.
 - No fim, três cartões de cor levam às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
@@ -290,7 +290,7 @@ São 45 rotas, 63 melhorias diferentes e 167 contando cada uma em todas as pági
 
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
-- Botão para partilhar a página, ou copiar a ligação.
+- Botão para copiar a ligação da página.
 - No fim, três cartões de cor levam às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
@@ -302,7 +302,7 @@ São 45 rotas, 63 melhorias diferentes e 167 contando cada uma em todas as pági
 
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
-- Botão para partilhar a página, ou copiar a ligação.
+- Botão para copiar a ligação da página.
 - No fim, três cartões de cor levam às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
@@ -314,7 +314,7 @@ São 45 rotas, 63 melhorias diferentes e 167 contando cada uma em todas as pági
 
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
-- Botão para partilhar a página, ou copiar a ligação.
+- Botão para copiar a ligação da página.
 - No fim, três cartões de cor levam às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Três passos explicam o que acontece à denúncia.

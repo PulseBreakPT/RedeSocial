@@ -1,4 +1,5 @@
 // Cápsulas do tempo: fecham-se hoje e só se abrem no dia marcado, também para quem as fez.
+import { When } from '../ui/When';
 import { Clock, ImagePlus, Lock, LockOpen, LogOut, PackagePlus, Plus, UsersRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { MediaUse, Person } from '../../core/types';
@@ -30,7 +31,7 @@ function Form({ c, onClose }: { c?: Capsule | undefined; onClose: () => void }) 
     <Area label={t('O que queres lembrar?')} rows={5} maxLength={3000} value={text} onChange={(e) => setText(e.target.value)} />
     <Line gap={12} wrap><Button small icon={ImagePlus} disabled={busy || media.length >= 10} onClick={async () => { const up = await choose(); setMedia((m) => [...m, ...up].slice(0, 10)); }}>{busy ? t('A enviar…') : t('Juntar fotografias')}</Button>{media.length > 0 && <><Text as="span" kind="muted">{plural(media.length, 'ficheiro', 'ficheiros')}</Text><Button small variant="danger" onClick={() => setMedia([])}>{t('Tirar')}</Button></>}</Line>
     {!c && <><Chips label={t('Quando se abre')} value={span} onChange={(k) => { setSpan(k); if (k !== 'data') setDate(ahead(k)); }} options={[['mes', t('Daqui a um mês')], ['meio', t('Seis meses')], ['ano', t('Um ano')], ['cinco', t('Cinco anos')], ['data', t('Outro dia')]]} />
-      {span === 'data' ? <Field label={t('Dia')} type="date" required min={toLocal(Date.now() + 864e5).slice(0, 10)} value={date} onChange={(e) => setDate(e.target.value)} /> : <Text kind="muted">{t('Abre a {date}.', { date: when(new Date(`${date}T09:00`).getTime()) })}</Text>}
+      {span === 'data' ? <When label={t('Dia')} kind="dia" required min={toLocal(Date.now() + 864e5).slice(0, 10)} value={date} onChange={(e) => setDate(e)} /> : <Text kind="muted">{t('Abre a {date}.', { date: when(new Date(`${date}T09:00`).getTime()) })}</Text>}
       <Button icon={UsersRound} onClick={() => pickPeople({ title: t('Com quem?'), yes: t('Escolher'), max: 30, value: who.map((p) => p.id), hint: t('Cada um pode juntar a sua parte até ao dia de abrir.'), onDone: (_, people) => setWho(people) })}>{who.length ? plural(who.length, 'pessoa', 'pessoas') : t('Fazer com os amigos')}</Button></>}
     <Text kind="small">{t('Depois de fechada, ninguém lê o que lá está até ao dia, nem tu.')}</Text><Wrong>{error}</Wrong>
   </Stack></form></Dialog>;

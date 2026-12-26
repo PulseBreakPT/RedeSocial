@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Check, CirclePlus, Copy, Share2, type LucideIcon } from 'lucide-react';
+import { Check, CirclePlus, Copy, type LucideIcon, MessageCircle } from 'lucide-react';
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import type { Post } from '../../core/types';
 import { useDo, useGet } from '../api/queries';
@@ -35,7 +35,7 @@ function Share({ url, post, title, onClose }: { url: string; post?: string; titl
   const go = async (e: FormEvent) => { e.preventDefault(); if (busy) return; setBusy(true); try { for (const id of ids) { const chat = id.startsWith('com:') ? (await rpc('openChat', { who: id.slice(4) })).id : id; await send.mutateAsync({ chat, text: post ? text : [text, url].filter(Boolean).join('\n'), ...(post && { post, kind: 'publicacao' as const }) }); } toast(ids.length === 1 ? t('Enviado.') : t('Enviado a {n} conversas.', { n: ids.length })); onClose(); } catch { setBusy(false); } };
   return (
     <Dialog title={t('Enviar')} onClose={onClose} foot={<div className="p-pe" style={INK}>{ids.length ? <form onSubmit={go}><input aria-label={t('Juntar uma mensagem (opcional)')} placeholder={t('Junta uma mensagem…')} value={text} maxLength={500} enterKeyHint="send" onChange={(e) => setText(e.target.value)} {...stylex.props(inputStyle)} /><Button type="submit" variant="primary" disabled={busy}>{ids.length > 1 ? t('Enviar a {n}', { n: ids.length }) : t('Enviar')}</Button></form>
-      : <div className="p-vias">{post && <Way icon={CirclePlus} label={t('Na tua história')} run={() => { onClose(); void import('./Stories').then((m) => m.openStoryMaker({ link: url })); }} />}<Way icon={Copy} done={ok} label={ok ? t('Copiada') : t('Copiar ligação')} run={() => void copy(url).then((v) => (v ? setOk(true) : toast(url)))} />{'share' in navigator && <Way icon={Share2} label={t('Outras aplicações')} run={() => void navigator.share({ url, ...(title && { title }) }).catch(() => {})} />}<span role="status">{ok && <Sr>{t('Ligação copiada.')}</Sr>}</span></div>}</div>}>
+      : <div className="p-vias">{post && <Way icon={CirclePlus} label={t('Na tua história')} run={() => { onClose(); void import('./Stories').then((m) => m.openStoryMaker({ link: url })); }} />}<Way icon={Copy} done={ok} label={ok ? t('Copiada') : t('Copiar ligação')} run={() => void copy(url).then((v) => (v ? setOk(true) : toast(url)))} /><Way icon={MessageCircle} label={t('No WhatsApp')} run={() => void window.open(`https://wa.me/?text=${encodeURIComponent([title, url].filter(Boolean).join(' '))}`, '_blank', 'noopener')} /><span role="status">{ok && <Sr>{t('Ligação copiada.')}</Sr>}</span></div>}</div>}>
       <Stack>
         <SearchField label={t('Procurar conversas')} value={q} onChange={setQ} />
         {none && <Text kind="muted">{t('Não tens conversas com esse nome.')}</Text>}{chats && people && !every.length && <Text kind="muted">{t('Quando tiveres amigos ou conversas, aparecem aqui. Para já, podes copiar a ligação.')}</Text>}
