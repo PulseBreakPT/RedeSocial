@@ -1,3 +1,5 @@
+import { floorOf } from '../ui/floor';
+import { paper } from '../features/social';
 import * as stylex from '@stylexjs/stylex';
 import { deckTheme } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
@@ -20,7 +22,7 @@ import { MORE_TONES, setPrefs, setTone, START, usePrefs, type Prefs } from '../l
 import { pushState, setPush } from '../lib/pwa';
 import { ago, clock, download, firstName, fold, minutes, shortDay } from '../lib/util';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Go, GoButton, Heading, Icon, Segments } from '../ui/controls';
+import { Avatar, Button, Card, Go, GoButton, Heading, Icon, Segments, PAPERS } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { CheckRow, Line, Pad, Range, SearchField, Select, Stack, Switch, Tag, Text, Words } from '../ui/kit';
 import { show } from '../ui/modal';
@@ -131,11 +133,11 @@ export default function Settings() {
   const { sec } = useParams(), me = useMe(), s = me.settings, [q, setQ] = useState(''), words = fold(q).split(/\s+/).filter(Boolean);
   const LIST: [string, string, LucideIcon, () => ReactNode][] = [['conta', t('Conta'), UserRound, () => <Account />], ['seguranca', t('Segurança'), KeyRound, () => <Security />], ['privacidade', t('Privacidade'), Eye, () => <Privacy s={s} />], ['avisos', t('Notificações'), Bell, () => <Notify s={s} />], ['feed', t('O que vês'), SlidersHorizontal, () => <Tuning s={s} />], ['bem-estar', t('Bem-estar'), Hourglass, () => <Wellness me={me} />], ['familia', t('Família'), UsersRound, () => <Family me={me} />], ['confianca', t('Contacto de confiança'), HeartHandshake, () => <Legacy />], ['acessibilidade', t('Aspeto e acessibilidade'), Accessibility, () => <Look />], ['aplicacao', t('Aplicação e rede'), Smartphone, () => <AppAndNetwork />], ['bloqueados', t('Bloqueados e listas'), Ban, () => <Blocked />], ['casos', t('Denúncias e recursos'), Gavel, () => <Cases />], ['dados', t('Os teus dados'), Database, () => <Data />], ['apoio', t('Apoio e pedidos'), HeartHandshake, () => <HelpRequests />]];
   const hits = LIST.filter(([k, name]) => { const all = fold(`${name} ${t(NOTES[k]!)} ${ALSO[k]}`); return words.every((w) => all.includes(w)); }).map(([k]) => k);
-  const at = LIST.find(([k]) => k === sec); if (sec && !at) return <Navigate to="/definicoes" replace />;
+  const sea = paper(me.tone, floorOf(me), 1.8), at = LIST.find(([k]) => k === sec); if (sec && !at) return <Navigate to="/definicoes" replace />;
   return <Page title={at ? at[1] : t('Definições')} {...(at && { trail: [[t('Definições'), '/definicoes']] as [string, string][] })}>{at
     ? <div {...stylex.props(look.split)}><nav aria-label={t('Definições')} {...stylex.props(look.menu)}>{LIST.map(([k, name, As]) => <Go key={k} to={`/definicoes/${k}`} aria-current={k === sec ? 'page' : undefined} style={[look.link, k === sec && look.on]}><As size={19} />{name}</Go>)}</nav><div>{at[3]()}</div></div>
     : <div {...stylex.props(look.all)}>
-      <div data-mar {...stylex.props(deckTheme, look.me)}><Avatar who={me} size={64} /><div {...stylex.props(look.grow)}><strong {...stylex.props(look.myName)}>{me.name}</strong><Text kind="muted">@{me.handle}{me.city && ` · ${me.city}`}</Text></div><Line gap={8} wrap><Button onClick={() => show((close) => <EditProfile me={me} onClose={close} />)}>{t('Editar perfil')}</Button><GoButton to={`/perfil/${me.handle}`}>{t('Ver perfil')}</GoButton></Line></div>
+      <div data-mar="capa" style={sea.style} className={`x-eu ${stylex.props(deckTheme, look.me, PAPERS[me.tone % 6]).className}`}><Avatar who={me} size={64} /><div {...stylex.props(look.grow)}><strong {...stylex.props(look.myName)}>{me.name}</strong><Text kind="muted">@{me.handle}{me.city && ` · ${me.city}`}</Text></div><Line gap={8} wrap><Button onClick={() => show((close) => <EditProfile me={me} onClose={close} />)}>{t('Editar perfil')}</Button><GoButton to={`/perfil/${me.handle}`}>{t('Ver perfil')}</GoButton></Line></div>
       <div {...stylex.props(look.legal)}><div {...stylex.props(look.grow)}><SearchField label={t('Procurar nas definições')} value={q} onChange={setQ} /></div></div>
       {words.length > 0 && !hits.length && <Text kind="muted">{t('Não encontrámos nada com essas palavras')}</Text>}
       {(words.length ? hits.length ? [[t('Encontrado'), hits] as const] : [] : GROUPS).map(([name, keys], i) => <section key={name} {...stylex.props(look.group, i === 0 && look.tall)}><Heading>{t(name)}</Heading><ul {...stylex.props(look.panel)}>{keys.map((k) => { const [, label, As] = LIST.find(([x]) => x === k)!; return <li key={k}><Go to={`/definicoes/${k}`} style={look.entry}><span {...stylex.props(look.tile)}><Icon as={As} size={20} /></span><span {...stylex.props(look.grow)}><Text as="strong" kind="strong">{label}</Text><Text as="span" kind="muted">{t(NOTES[k]!)}</Text></span><Icon as={ChevronRight} size={18} style={look.go} /></Go></li>; })}</ul></section>)}

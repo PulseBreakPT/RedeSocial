@@ -1,3 +1,4 @@
+import { Bond } from '../features/social';
 import { Nook } from '../features/Nook';
 import * as stylex from '@stylexjs/stylex';
 import { Grid3x3, Rows3, UserRoundSearch,
@@ -42,7 +43,7 @@ import { floor, floorOf } from '../ui/floor';
 import { FloorPicker } from '../features/FloorPicker';
 import { Dialog } from '../ui/Dialog';
 import { Filters } from '../ui/Filters';
-import { Line, Menu, Pad, Row, SearchField, Select, Stack, Tag, Text, Wrong } from '../ui/kit';
+import { Line, Menu, Pad, Row, SearchField, Select, Stack, Tag, Text, Wrong, Chips } from '../ui/kit';
 import { openPhotos, Photo } from '../ui/media';
 import { show } from '../ui/modal';
 import { Qr } from '../ui/Qr';
@@ -95,7 +96,7 @@ export function EditProfile({ me, onClose }: { me: Me; onClose: () => void }) {
     </Dialog>
   );
 }
-function Links({ who, what, title, onClose }: { who: Who; what: In<'getLinks'>['what']; title: string; onClose: () => void }) { const me = useMe(), { data, error } = useGet('getLinks', { who: who.id, what }), [q, setQ] = useState(''), drop = useDo('removeFollower', { ok: t('Já não te segue.') }), list = data?.filter((p) => fold(`${p.name} ${p.handle}`).includes(fold(q))); return <Dialog title={title} onClose={onClose}>{error ? <Text>{error.message}</Text> : !data?.length ? <Text>{data ? t('Para já, ninguém.') : ''}</Text> : <Stack>{data.length > 7 && <SearchField label={t('Procurar pessoas')} value={q} onChange={setQ} />}<ul>{list!.map((p) => (who.id === me.id && what === 'seguidores' && p.friendship !== 'amigo' ? <PersonRow key={p.id} who={p}><FriendButton who={p} small /><Button variant="danger" small onClick={() => drop.mutate({ who: p.id })}>{t('Tirar')}</Button></PersonRow> : <PersonRow key={p.id} who={p} />))}</ul></Stack>}</Dialog>; }
+function Links({ who, what: first, title, onClose }: { who: Who; what: In<'getLinks'>['what']; title: string; onClose: () => void }) { const [what, setWhat] = useState(first), me = useMe(), n = who.counts, ways = ([['amigos', t('Amigos'), n.friends], ['seguidores', t('Seguidores'), n.followers], ['segue', t('A seguir'), n.following], ['comum', t('Em comum'), who.id === me.id ? 0 : who.mutual ?? 0]] as [typeof first, string, number | null][]).filter(([k, , c]) => k === first || c), { data, error } = useGet('getLinks', { who: who.id, what }), [q, setQ] = useState(''), drop = useDo('removeFollower', { ok: t('Já não te segue.') }), list = data?.filter((p) => fold(`${p.name} ${p.handle}`).includes(fold(q))); return <Dialog title={ways.length > 1 ? firstName(who.name) : title} onClose={onClose}>{ways.length > 1 && <div style={{ paddingBottom: 16 }}><Chips row label={t('Ver')} value={what} onChange={(k) => { setWhat(k); setQ(''); }} options={ways.map(([k, name, c]) => [k, c ? `${name} · ${count(c)}` : name] as const)} /></div>}{error ? <Text>{error.message}</Text> : !data?.length ? <Text>{data ? t('Para já, ninguém.') : ''}</Text> : <Stack>{data.length > 7 && <SearchField label={t('Procurar pessoas')} value={q} onChange={setQ} />}<ul>{list!.map((p) => (who.id === me.id && what === 'seguidores' && p.friendship !== 'amigo' ? <PersonRow key={p.id} who={p}><FriendButton who={p} small /><Button variant="danger" small onClick={() => drop.mutate({ who: p.id })}>{t('Tirar')}</Button></PersonRow> : <PersonRow key={p.id} who={p} />))}</ul></Stack>}</Dialog>; }
 
 export default function Profile() {
   const handle = useParams().id!, [params, setParams] = useSearchParams(), me = useMe(), by = handle === me.handle ? params.get('como') ?? '' : '', { data: friends } = useGetIf(by && by !== 'publico', 'getPeople'), { data: who, error } = useGet('getProfile', { who: handle, ...(by && { by }) }), { data: reels } = useGetIf(who?.hasStory, 'getReels', { who: who?.id ?? '' }), { data: common } = useGetIf(who && who.id !== me.id && who.mutual, 'getLinks', { who: who?.id ?? '', what: 'comum' }), reface = useDo('updateProfile', { quiet: true, ok: t('Ficaste bem na fotografia.'), also: ['people', 'posts', 'reels', 'chats'] }), chat = useOpenChat(), wave = useWave(), navigate = useNavigate(), link = useDo('setLink', { also: ['posts', 'reels', 'me'] }), block = useDo('block', { also: ['posts', 'chats', 'reels', 'notices'] }), drop = useDo('removeFollower', { ok: t('Já não te segue.') }), verify = useDo('verify'), remember = useDo('askMemorial', { done: () => toast(t('Pedido enviado. Respondemos assim que pudermos.'), { to: '/definicoes/confianca' }) });
@@ -144,6 +145,7 @@ export default function Profile() {
         <Columns side={<><About who={who} mine={mine} />{!who.hidden && !by && <Circle who={who} />}</>}>
           {by && <Looking as={by === 'publico' ? t('É isto que vê quem ainda não te conhece.') : t('É isto que {name} vê.', { name: friends?.find((p) => p.id === by)?.name ?? t('um amigo') })} stop={() => look()} />}
           {kin === who.id && !mine && <Kin who={who} onClose={() => setKin('')} />}
+          {who.friendship === 'amigo' && !mine && !by && <Bond who={who} />}
           <Hooks who={who} mine={mine || !!by} />
           {(who.highlights.length > 0 || mine) && !who.hidden && <div ref={tiltRail} role="group" aria-label={t('Destaques')} {...stylex.props(s.highlights)}>{who.highlights.map((h) => <button key={h.id} type="button" onClick={() => openHighlight(h.id)} onContextMenu={(e) => { if (mine) { e.preventDefault(); openHighlights(h); } }} {...stylex.props(s.high)}><span {...stylex.props(s.halo)}><span data-mar="capa" style={floor(floorOf(who), .6) as CSSProperties} {...stylex.props(s.disc, s.full, PAPERS[h.cover?.tone ?? who.tone])}>{h.cover?.media?.kind === 'foto' ? <Photo id={h.cover.media.id} /> : emojiOf(h.cover) ?? <Icon as={Star} />}</span></span><span {...stylex.props(s.highName)}>{h.name}</span></button>)}{mine && <button type="button" onClick={() => openHighlights()} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}><Icon as={Plus} /></span>{t('Novo')}</button>}</div>}
                     {who.memorial && <InMemory who={who} />}

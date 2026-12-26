@@ -1,3 +1,4 @@
+import { paper } from '../features/social';
 import * as stylex from '@stylexjs/stylex';
 import { AudioLines, BellOff, BellRing, CalendarPlus, Check, Expand, MessageCircleOff, Share2, ShieldCheck, SlidersHorizontal, CircleHelp, CirclePlay, Flag, Hand, Heart, Mic, Pencil, Pin, PinOff, Radio, SendHorizontal, Trash2, UserMinus } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -21,7 +22,7 @@ import { toast } from '../ui/toast';
 import { absolute, ago, count, fullDate, plural, toLocal } from '../lib/util';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Empty, Field, Go, GoButton, Heading, Icon, IconButton, inputStyle, Segments } from '../ui/controls';
+import { Avatar, Button, Card, Empty, Field, Go, GoButton, Heading, Icon, IconButton, inputStyle, Segments, PAPERS } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Chips, Grid, Line, Menu, Pad, Row, Select, Stack, Tag, Text } from '../ui/kit';
 import { Audio, Video } from '../ui/media';
@@ -63,7 +64,7 @@ export default function Live() {
   const mine = (r: Room) => [r.host, ...r.members.map((m) => m.person)].filter((p) => p.friendship === 'amigo').length, rooms = data && [...data].sort((a, b) => mine(b) - mine(a) || b.members.length - a.members.length);
   return <Page title={t('Diretos')} sub={t('Vídeos e salas de conversa, agora mesmo')} actions={<Button variant="primary" icon={Radio} onClick={() => newLive()}>{t('Começar')}</Button>}><Columns side={<Aside without="contactos" />}>
     {!data ? <RowsSkeleton /> : data.length > 0 && <Card><Pad><Heading>{t('A acontecer agora')}</Heading></Pad><Pad><Grid min="280px">{rooms!.map((r) => <LiveCard key={r.id} r={r} />)}</Grid></Pad></Card>}
-    <Card><Pad>{data?.length === 0 && <><Heading>{t('Para já, ninguém está em direto')}</Heading><Text kind="muted">{t('Avisamos-te assim que um amigo começar. Ou começa tu:')}</Text></>}<div {...stylex.props(s.ways)}>{WAYS.map(([k, name, sub, As]) => <button key={k} type="button" onClick={() => newLive(undefined, k)} {...stylex.props(s.way, k === 'direto' && s.wayDeck)}><Icon as={As} size={30} /><span><span {...stylex.props(s.wayName)}>{t(name)}</span><span {...stylex.props(s.waySub)}>{t(sub)}</span></span></button>)}</div></Pad></Card>
+    <Card><Pad>{data?.length === 0 && <><Heading>{t('Para já, ninguém está em direto')}</Heading><Text kind="muted">{t('Avisamos-te assim que um amigo começar. Ou começa tu:')}</Text></>}<div {...stylex.props(s.ways)}>{WAYS.map(([k, name, sub, As], i) => { const sea = paper(i ? 3 : 1, i ? 1 : 2, 1.6); return <button key={k} type="button" onClick={() => newLive(undefined, k)} data-mar="capa" style={sea.style} className={`x-modo ${stylex.props(s.way, PAPERS[i ? 3 : 1]).className}`}><Icon as={As} size={30} /><span><span {...stylex.props(s.wayName)}>{t(name)}</span><span {...stylex.props(s.waySub)}>{t(sub)}</span></span></button>; })}</div></Pad></Card>
     <Planned />
     {here.length > 0 && <Card style={s.end}><Pad><Heading>{t('Quem está por cá')}</Heading></Pad><Rail>{here.map((p) => <PersonCard key={p.id} who={p} rail />)}</Rail></Card>}
     {!!old?.length && <Card><Pad><Heading>{t('Repetições')}</Heading></Pad><Pad><Grid min="280px">{old.map((r) => <LiveCard key={r.id} r={r} />)}</Grid></Pad></Card>}
