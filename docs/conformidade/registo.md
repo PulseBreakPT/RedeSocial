@@ -58,7 +58,9 @@
 ## Revisões incrementais
 
 - 26/12 23:00 Lisboa — LARGO-17/19: PR [#96](https://github.com/PulseBreakPT/RedeSocial/pull/96) integrado; CI [52021276105](https://github.com/PulseBreakPT/RedeSocial/actions/runs/52021276105) com 607 testes gerais, 2 novos testes PostgreSQL e 16 testes HTTP repetidos em PostgreSQL, 8 verificações. Escrita atómica, falha/duplicação/reinício/eliminação de media no armazenamento testados em ambiente descartável, não restauro integral nem segurança operacional. Estados globais permanecem PENDENTE / BLOQUEADO EXTERNAMENTE. [Auditoria](../seguranca/auditoria-postgres-2026-12-26.md). Próxima revisão: próxima ronda Segurança/Auditoria.
-- 26/12 23:00 Lisboa — LARGO-10/21: exportação de cápsulas aplicava regra de abertura mas omitira bloqueio; correção e teste sintético em preparação nesta revisão, sem reivindicar aprovação. [Auditoria](../rgpd/auditoria-capsulas-2026-12-26.md). Próxima revisão: CI e próxima ronda Privacidade.
+- 26/12 23:00 Lisboa — LARGO-10/21: exportação de cápsulas aplicava regra de abertura mas omitira bloqueio; [PR #97](https://github.com/PulseBreakPT/RedeSocial/pull/97) integrado; [CI 52021680478](https://github.com/PulseBreakPT/RedeSocial/actions/runs/52021680478), 608 testes gerais, 18 PostgreSQL e 8 verificações. Estado global PENDENTE; [Auditoria](../rgpd/auditoria-capsulas-2026-12-26.md). Próxima revisão: CI e próxima ronda Privacidade.
+
+- 26/12 23:03 Lisboa — LARGO-30/26: auditoria encontrou inferência de cidades/trabalho ocultos em recomendações, pesquisa e descoberta. Correção por autorização central e testes sintéticos nesta revisão, ainda sem conclusão de CI. [Auditoria](../rgpd/auditoria-descoberta-2026-12-26.md). Próxima revisão: CI e próxima ronda Moderação/Auditoria.
 
 ## Prazos que exigem tratamento contextual
 

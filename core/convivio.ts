@@ -1,6 +1,6 @@
 // O que junta pessoas fora do feed: a pergunta que todos recebem no mesmo dia, quem vive na mesma terra e um aceno.
 import { askOf } from './ask';
-import { active, ban, blocked, changed, edgeId, friends, limit, minor, need, notify, person, read, user, write } from './ctx';
+import { active, ban, blocked, changed, edgeId, friends, limit, minor, need, notify, person, read, shows, visibleCity, user, write } from './ctx';
 import { endOf, eventView, seesEvent, tripOf, tripsTo } from './events';
 import { likesOf, mutuals } from './people';
 import { listed, topicsOf } from './posts';
@@ -25,12 +25,12 @@ export const convivio = {
   }),
   /** Pessoas e encontros de uma terra. Só usa a localidade que cada um escreveu no perfil. */
   getNear: read('people', obj({ city: opt(text(60)) }), (x, i) => {
-    const city = i.city || x.db.users.get(x.me)?.city || '', key = fold(city).trim(), seen = x.db.users.all().filter((u) => u.id !== x.me && u.city && active(x, u) && !u.memorial && !blocked(x, x.me, u.id) && !minor(x, u)), all = new Map<string, { name: string; n: number }>();
+    const city = i.city || x.db.users.get(x.me)?.city || '', key = fold(city).trim(), seen = x.db.users.all().filter((u) => u.id !== x.me && u.city && active(x, u) && !u.memorial && !blocked(x, x.me, u.id) && !minor(x, u) && shows(x,u,'cidade')), all = new Map<string, { name: string; n: number }>();
     for (const u of seen) { const k = fold(u.city!).trim(), o = all.get(k); all.set(k, { name: o?.name ?? u.city!, n: (o?.n ?? 0) + 1 }); }
     return {
       city: all.get(key)?.name ?? city, places: [...all.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'pt')).slice(0, 12).map((p) => p.name),
       people: key ? seen.filter((u) => same(u.city, key)).map((u) => ({ ...person(x, u), mutual: mutuals(x, u.id).length })).sort((a, b) => Number(a.friendship === 'amigo') - Number(b.friendship === 'amigo') || b.mutual - a.mutual).slice(0, 20) : [],
-      events: key ? x.db.events.all().filter((e) => !e.cancelled && endOf(e) >= x.now && seesEvent(x, e) && (fold(e.place).includes(key) || same(x.db.users.get(e.host)?.city, key))).sort((a, b) => a.at - b.at).slice(0, 6).map((e) => eventView(x, e)) : [],
+      events: key ? x.db.events.all().filter((e) => !e.cancelled && endOf(e) >= x.now && seesEvent(x, e) && (fold(e.place).includes(key) || same(visibleCity(x,e.host), key))).sort((a, b) => a.at - b.at).slice(0, 6).map((e) => eventView(x, e)) : [],
       /** Amigos que vão cá estar, e a minha própria ida, seja a que terra for. */ trips: key ? tripsTo(x, key) : [], trip: tripOf(x, x.db.users.get(x.me)) ?? null, home: same(x.db.users.get(x.me)?.city, key),
     };
   }),

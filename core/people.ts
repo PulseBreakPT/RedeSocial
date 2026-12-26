@@ -130,7 +130,7 @@ export const people = {
       for(const who of e.here) add(who,4,'encontro');
     }
     for (const m of x.db.members.by('user', `membro:${x.me}`)) for (const o of x.db.members.by('group', `membro:${m.group}`).slice(0, 200)) add(o.user, 1, 'grupos', m.group);
-    for (const u of x.db.users.all().slice(0, 3000)) if (u.id !== x.me) { if (me.city && u.city && fold(me.city) === fold(u.city)) add(u.id, 1, 'cidade'); if (me.work && u.work && fold(me.work) === fold(u.work)) add(u.id, 1, 'trabalho'); if (!score.has(u.id)) add(u.id, 0.1, 'novo'); }
+    for (const u of x.db.users.all().slice(0, 3000)) if (u.id !== x.me) { if (me.city && u.city && shows(x,u,'cidade') && fold(me.city) === fold(u.city)) add(u.id, 1, 'cidade'); if (me.work && u.work && shows(x,u,'trabalho') && fold(me.work) === fold(u.work)) add(u.id, 1, 'trabalho'); if (!score.has(u.id)) add(u.id, 0.1, 'novo'); }
     // Interesses: os meus, contra o que cada um publica à vista de toda a gente. Nada se tira do que é só para amigos.
     const likes = likesOf(x), met = new Map<string, Set<string>>();
     if (likes.size) for (const p of x.db.posts.all()) if (p.author !== x.me && p.status === 'publicado' && p.audience === 'publico' && !p.group && p.at > x.now - 90 * DAY && seesPost(x, p)) for (const k of topicsOf(p.text)) if (likes.has(k)) met.set(p.author, (met.get(p.author) ?? new Set()).add(k));

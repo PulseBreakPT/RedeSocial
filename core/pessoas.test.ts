@@ -77,6 +77,29 @@ describe('comunidades', () => {
 });
 
 describe('descobrir', () => {
+  it('uma localidade ou trabalho ocultos não servem de chave de pesquisa, recomendação ou filtro local', async () => {
+    const w=world(), town='Privaterra'; await w.as('ana','updateProfile',{city:town,work:'Oficina'});
+    await w.as('rui','updateProfile',{city:town,work:'Oficina'});
+    const post=await w.post('rui','Texto sem localidade');
+    await w.as('rui','updateSettings',{campos:{cidade:'ninguem',trabalho:'ninguem'}});
+    expect((await w.as('ana','getFeed',{scope:'perto:Privaterra'})).items.map(p=>p.id)).not.toContain(post);
+    const near=await w.as('ana','getNear',{city:town}); expect(near.people.map(p=>p.id)).not.toContain('rui');
+    expect((await w.as('gil','search',{q:'privaterar'})).maybe).toBe('Privaterra'); // A localidade da Ana ainda é pública.
+    await w.as('ana','updateSettings',{campos:{cidade:'ninguem'}});
+    expect((await w.as('gil','search',{q:'privaterar'})).maybe).toBeUndefined();
+    const suggestion=(await w.as('ana','suggestPeople',undefined)).find(p=>p.id==='rui');
+    expect(suggestion?.all ?? []).not.toContain('cidade'); expect(suggestion?.all ?? []).not.toContain('trabalho');
+    await w.as('rui','updateSettings',{campos:{cidade:'todos',trabalho:'todos'}});
+    expect((await w.as('ana','getFeed',{scope:'perto:Privaterra'})).items.map(p=>p.id)).toContain(post);
+    expect((await w.as('ana','getNear',{city:town})).people.map(p=>p.id)).toContain('rui');
+    expect((await w.as('gil','search',{q:'privaterar'})).maybe).toBe('Privaterra');
+  });
+  it('um perfil de menor não revela terra nem trabalho a desconhecidos nem em pesquisa aproximada', async () => {
+    const w=world(); const u=w.db.users.get('eva')!;
+    w.db.users.patch('eva',{birth:'2012-01-01',city:'TerraMinora',work:'EscolaTeste',settings:{...u.settings,campos:{cidade:'todos',trabalho:'todos'}}});
+    const result=await w.as('ana','search',{q:'eva'}); expect(result.people.find(p=>p.id==='eva')).not.toHaveProperty('city'); expect(result.people.find(p=>p.id==='eva')).not.toHaveProperty('work');
+    expect((await w.as('ana','search',{q:'terraminorae'})).maybe).toBeUndefined();
+  });
   it('mede enganos de escrita', () => { expect([apart('braga', 'braga'), apart('brega', 'braga'), apart('barga', 'braga'), apart('porto', 'lisboa')]).toEqual([0, 1, 1, 3]); });
   it('filtra as publicações por pessoa e por data, e sugere o que se queria escrever', async () => {
     const w = world(['ana', 'rui', 'beatriz']); await w.befriend('ana', 'rui'); const old = await w.post('rui', 'Pão de mafra', { audience: 'publico' }); w.pass(40 * DAY); const mine = await w.post('ana', 'Pão de casa', { audience: 'publico' }), hers = await w.post('beatriz', 'Pão com chouriço', { audience: 'publico' });

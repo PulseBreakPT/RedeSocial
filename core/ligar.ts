@@ -1,6 +1,6 @@
 // Ajuda cada pessoa a fazer as primeiras ligações e a retomar as que já tem. Sugere uma coisa de cada vez, diz porquê
 // e cala-se quando lho pedem: aqui não há sequências de dias, pontos nem prémios.
-import { blocked, changed, friendIds, friends, memberOf, minor, need, person, read, seesPost, write, type Ctx } from './ctx';
+import { blocked, changed, friendIds, friends, memberOf, minor, need, person, read, seesPost, shows, write, type Ctx } from './ctx';
 import { showsBirthday } from './birthdays';
 import { endOf, seesEvent } from './events';
 import { likesOf, people } from './people';
@@ -21,7 +21,7 @@ function openTalks(x: Ctx, n: number) {
   for (const p of x.db.posts.all()) {
     if (p.author === x.me || p.short || p.repost || p.chain || p.at < x.now - FRESH || !listed(x, p) || !canComment(x, p) || (p.group ? !memberOf(x, p.group) : p.audience !== 'publico' && !friends(x, x.me, p.author))) continue;
     const a = x.db.users.get(p.author)!, pal = friends(x, x.me, a.id), said = x.db.comments.by('post', p.id); if (a.memorial || (!pal && minor(x, a)) || said.some((c) => c.author === x.me)) continue;
-    const topic = topicsOf(p.text).some((k) => likes.has(k)), town = !!me.city && !!a.city && fold(me.city) === fold(a.city), score = Number(topic) * 3 + Number(town) * 2.5 + Number(pal) * 2 + Number(!!p.group) * 1.5 + Number(asks(p)) * 3 + Number(!said.length) * 2 - (x.now - p.at) / (4 * DAY);
+    const topic = topicsOf(p.text).some((k) => likes.has(k)), town = !!me.city && !!a.city && shows(x,a,'cidade') && fold(me.city) === fold(a.city), score = Number(topic) * 3 + Number(town) * 2.5 + Number(pal) * 2 + Number(!!p.group) * 1.5 + Number(asks(p)) * 3 + Number(!said.length) * 2 - (x.now - p.at) / (4 * DAY);
     if (asks(p) || !said.length) rows.push({ p, score, why: topic ? 'interesses' : town ? 'cidade' : pal ? 'amigos' : p.group ? 'grupos' : 'novo' });
   }
   const met = new Set<string>(); return rows.sort((a, b) => b.score - a.score).filter(({ p }) => !met.has(p.author) && met.add(p.author)).slice(0, n).map(({ p, why }) => ({ id: p.id, person: person(x, p.author), text: line(p), why, first: !x.db.comments.count('post', p.id) }));

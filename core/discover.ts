@@ -47,7 +47,7 @@ export function apart(a: string, b: string): number {
 /** O nome ou a palavra mais parecida com o que se escreveu. */
 function meant(x: Ctx, q: string) {
   const f = fold(q).replace(/^[@#]/, ''); if (f.length < 4) return; const all = new Map<string, string>(), put = (k: string) => { const w = fold(k); if (w.length > 3 && !all.has(w)) all.set(w, k); };
-  for (const u of x.db.users.all().slice(0, 3000)) if (active(x, u) && !blocked(x, x.me, u.id)) { put(u.name); u.name.split(' ').forEach(put); if (u.city) put(u.city); } for (const g of x.db.groups.all()) if (g.privacy !== 'secreto') put(g.name); for (const p of publicPosts(x)) for (const w of [...hashtags(p.text), ...words(p.text)]) put(w);
+  for (const u of x.db.users.all().slice(0, 3000)) if (active(x, u) && !blocked(x, x.me, u.id)) { put(u.name); u.name.split(' ').forEach(put); if (u.city && shows(x, u, 'cidade')) put(u.city); } for (const g of x.db.groups.all()) if (g.privacy !== 'secreto') put(g.name); for (const p of publicPosts(x)) for (const w of [...hashtags(p.text), ...words(p.text)]) put(w);
   let best: string | undefined, d = f.length > 6 ? 3 : 2; for (const [w, k] of all) { const n = apart(f, w); if (n && n < d) { d = n; best = k; } } return best;
 }
 const LANG: Record<string, string> = { pt: 'português europeu', en: 'inglês', es: 'espanhol', fr: 'francês', de: 'alemão', it: 'italiano' };

@@ -1,6 +1,6 @@
 // Encontros: marcar, escolher o dia em conjunto, lugares, quem leva o quê, conversa, álbum, repetição e a ida à terra.
 import { chatIds, sit, system } from './chats';
-import { active, age, allows, as, ban, blocked, canSeeGroup, changed, friendIds, friends, guardOf, limit, minor, memberOf, need, notify, own, person, rank, read, write, idFor, onceKey, type Ctx } from './ctx';
+import { active, age, allows, as, ban, blocked, canSeeGroup, changed, friendIds, friends, guardOf, limit, minor, memberOf, need, notify, own, person, rank, read, write, idFor, onceKey, visibleCity, type Ctx } from './ctx';
 import { memberIds } from './groups';
 import { bool, Fault, id, int, list, obj, one, opt, text, url } from './schema';
 import { mediaIn } from './stories';
@@ -148,7 +148,7 @@ export const events = {
   dropEventPhoto: write('events', obj({ id, media: id }), (x, i) => { const e = eventRow(x, i.id), p = need(e.photos?.find((k) => k.media.id === i.media), 'Essa fotografia já não está no álbum.'); if (p.by !== x.me && !isHost(x, e)) ban('Esta fotografia não é tua.'); x.db.events.patch(e.id, { photos: e.photos!.filter((k) => k !== p) }); x.db.media.del(p.media.id); x.env.dropMedia([p.media.id]); say(x, e); }),
   /** O tempo que se espera à hora do encontro. Nada, se ainda faltar muito ou se não se souber onde é. */
   getEventSky: read('events', obj({ id }), async (x, i) => {
-    const e = eventRow(x, i.id), city = x.db.users.get(e.host)?.city ?? ''; if (e.days || e.cancelled || (e.url && !e.place) || e.at < x.now || e.at > x.now + 9 * DAY || !x.env.weather || (!city && !e.place)) return null; limit(x, 'tempo', 60, HOUR / 6);
+    const e = eventRow(x, i.id), city = visibleCity(x,e.host) ?? ''; if (e.days || e.cancelled || (e.url && !e.place) || e.at < x.now || e.at > x.now + 9 * DAY || !x.env.weather || (!city && !e.place)) return null; limit(x, 'tempo', 60, HOUR / 6);
     const w = await x.env.weather(city, x.now, { at: e.at, place: e.place }); return w && !w.lost && w.hour ? { ...w.hour, city: w.city, by: w.by } : null;
   }),
   setTrip: write('people', obj({ city: opt(text(60, 2)), from: opt(text(10, 10)), to: opt(text(10, 10)) }), (x, i) => {
