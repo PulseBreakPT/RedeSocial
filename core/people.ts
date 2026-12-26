@@ -1,5 +1,5 @@
 import { forgetOpsUser, ownOpsView } from './opsAdmin';
-import { NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
+import { NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, guardEligible, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
 import { quitAlbum, quitCapsule } from './juntos';
 import { showsBirthday } from './birthdays';
 import { forgetGuest, tripOf } from './events';
@@ -285,20 +285,22 @@ export const people = {
     const me = need(x.db.users.get(x.me)), p = user(x, i.parent.replace(/^@/, ''));
     if (!minor(x, me)) ban('Só contas de menores de 18 anos precisam de responsável.');
     if (age(p.birth, x.now) < 18) ban('O responsável tem de ter 18 anos ou mais.');
+    if (!guardEligible(x, { child: me.id, parent: p.id })) ban('Não é possível pedir supervisão a esta conta.');
     for (const g of x.db.guards.by('child', x.me)) if (g.state === 'pedido') x.db.guards.del(g.id);
     x.db.guards.put({ id: `${x.me}:${p.id}`, child: x.me, parent: p.id, state: 'pedido', limit: 60, from: 22, to: 7, at: x.now });
     notify(x, p.id, 'tutela', { href: '/definicoes/familia', key: x.me, text: `${me.name} pede-te autorização para usar a conta.` });
     changed(x, [x.me, p.id], 'me');
   }, true),
   getFamily: read('me', none, (x) => ({
-    parents: x.db.guards.by('child', x.me).map((g) => ({ ...g, person: person(x, g.parent) })),
-    children: x.db.guards.by('parent', x.me).map((g) => ({
-      ...g, person: person(x, g.child), usedToday: usedToday(x, g.child), week: Array.from({ length: 7 }, (_, k) => { const d = day(x.now - (6 - k) * DAY); return { day: d, secs: x.db.usage.get(`${g.child}:${d}`)?.secs ?? 0 }; }),
+    parents: x.db.guards.by('child', x.me).filter(g => guardEligible(x, g)).map((g) => ({ ...g, person: person(x, g.parent) })),
+    children: x.db.guards.by('parent', x.me).filter(g => guardEligible(x, g)).map((g) => ({
+      ...g, person: person(x, g.child), usedToday: g.state === 'ativa' ? usedToday(x, g.child) : 0, week: g.state === 'ativa' ? Array.from({ length: 7 }, (_, k) => { const d = day(x.now - (6 - k) * DAY); return { day: d, secs: x.db.usage.get(`${g.child}:${d}`)?.secs ?? 0 }; }) : [],
       friends: g.state === 'ativa' ? friendIds(x, g.child).map((f) => person(x, f)) : [], pending: g.state === 'ativa' ? x.db.edges.by('to', `pedido:${g.child}`).map((e) => person(x, e.from)) : [],
     })),
   })),
   setGuard: write('me', obj({ child: id, on: bool, limit: opt(int(0, 1440)), from: opt(int(-1, 23)), to: opt(int(-1, 23)) }), (x, i) => {
     const g = need(x.db.guards.get(`${i.child}:${x.me}`), 'Não tens supervisão desta conta.');
+    if (!guardEligible(x, g)) { if (!i.on) { x.db.guards.del(g.id); return; } ban('Esta supervisão já não é permitida.'); }
     if (!i.on) x.db.guards.del(g.id);
     else x.db.guards.put({ ...g, state: 'ativa', limit: i.limit ?? g.limit, from: i.from === undefined ? g.from : i.from < 0 ? undefined : i.from, to: i.to === undefined ? g.to : i.to < 0 ? undefined : i.to });
     notify(x, i.child, 'tutela', { href: '/definicoes/familia', key: x.me, text: i.on ? 'O teu responsável atualizou a supervisão da conta.' : 'O teu responsável retirou a autorização.' });
@@ -306,8 +308,8 @@ export const people = {
   }),
   /** Quem está parado pelo limite ou pelo descanso pede mais um bocado; quem supervisiona responde. */
   askTime: write('me', obj({ mins: int(5, 120) }), (x, i) => { const g = guardOf(x, x.me); if (g?.state !== 'ativa') return ban('Ninguém supervisiona esta conta.'); limit(x, 'mais-tempo', 3, HOUR); x.db.guards.patch(g.id, { ask: { mins: i.mins, at: x.now } }); notify(x, g.parent, 'tutela', { href: '/definicoes/familia', key: `tempo:${x.me}`, text: `${x.db.users.get(x.me)!.name} pede mais ${i.mins} minutos.` }); changed(x, [x.me, g.parent], 'me'); }, true),
-  giveTime: write('me', obj({ child: id, mins: int(0, 180) }), (x, i) => { const g = x.db.guards.get(`${i.child}:${x.me}`); if (g?.state !== 'ativa') return ban('Não tens supervisão desta conta.'); x.db.guards.patch(g.id, { ask: undefined, ...(i.mins && { extra: x.now + i.mins * 6e4 }) }); notify(x, i.child, 'tutela', { href: '/', key: `tempo:${x.me}`, text: i.mins ? `Tens mais ${i.mins} minutos.` : 'Hoje não há mais tempo. Fica para amanhã.' }); changed(x, [x.me, i.child], 'me'); }),
-  childFriend: write('me', obj({ child: id, who: id, on: bool }), (x, i) => { if (x.db.guards.get(`${i.child}:${x.me}`)?.state !== 'ativa') ban('Não tens supervisão desta conta.'); people.setFriend.run(as(x, i.child), { who: i.who, on: i.on }); changed(x, [x.me], 'me'); }),
+  giveTime: write('me', obj({ child: id, mins: int(0, 180) }), (x, i) => { const g = x.db.guards.get(`${i.child}:${x.me}`); if (g?.state !== 'ativa' || !guardEligible(x, g)) return ban('Não tens supervisão desta conta.'); x.db.guards.patch(g.id, { ask: undefined, ...(i.mins && { extra: x.now + i.mins * 6e4 }) }); notify(x, i.child, 'tutela', { href: '/', key: `tempo:${x.me}`, text: i.mins ? `Tens mais ${i.mins} minutos.` : 'Hoje não há mais tempo. Fica para amanhã.' }); changed(x, [x.me, i.child], 'me'); }),
+  childFriend: write('me', obj({ child: id, who: id, on: bool }), (x, i) => { const g = x.db.guards.get(`${i.child}:${x.me}`); if (g?.state !== 'ativa' || !guardEligible(x, g)) ban('Não tens supervisão desta conta.'); people.setFriend.run(as(x, i.child), { who: i.who, on: i.on }); changed(x, [x.me], 'me'); }),
 
   /** Tempo passado na aplicação, para o limite diário. */
   usage: write('me', obj({ secs: int(0, 120) }), (x, i) => {

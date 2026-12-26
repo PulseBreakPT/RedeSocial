@@ -77,7 +77,12 @@ export const age = (birth: string, now: number) => {
   return n.getUTCFullYear() - b.getUTCFullYear() - Number(n.getUTCMonth() < b.getUTCMonth() || (n.getUTCMonth() === b.getUTCMonth() && n.getUTCDate() < b.getUTCDate()));
 };
 export const minor = (x: Ctx, u: T.UserRow) => age(u.birth, x.now) < 18;
-export const guardOf = (x: Ctx, child: string) => x.db.guards.by('child', child).find((g) => g.state === 'ativa') ?? x.db.guards.by('child', child)[0];
+/** Uma supervisão nunca dá acesso depois de maioridade, suspensão, desativação ou bloqueio. Não comprova parentesco. */
+export function guardEligible(x: Ctx, g: Pick<T.GuardRow, 'child' | 'parent'>) {
+  const child = x.db.users.get(g.child), parent = x.db.users.get(g.parent);
+  return g.child !== g.parent && active(x, child) && active(x, parent) && !child.memorial && !parent.memorial && minor(x, child) && age(parent.birth, x.now) >= 18 && !blocked(x, g.child, g.parent);
+}
+export const guardOf = (x: Ctx, child: string) => { const eligible = x.db.guards.by('child', child).filter(g => guardEligible(x, g)); return eligible.find(g => g.state === 'ativa') ?? eligible[0]; };
 
 export const active = (x: Ctx, u: T.UserRow | undefined): u is T.UserRow => !!u && u.status !== 'desativada' && !(u.status === 'suspensa' && (u.until ?? Infinity) > x.now);
 /** A pessoa existe, está ativa e não há bloqueio entre nós. */

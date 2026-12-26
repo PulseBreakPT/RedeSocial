@@ -82,12 +82,12 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 
 ### 8. Contas de menores
 
-- **Para quê:** proteger quem tem entre 13 e 15 anos.
+- **Para quê:** proteger contas dos 13 aos 17 anos (até completarem 18).
 - **De quem:** a pessoa menor e quem a supervisiona.
 - **Que dados:** a ligação entre as duas contas, o limite de tempo, o descanso e os pedidos de mais tempo. Também o nome, o dia e o sítio de um encontro a que a pessoa menor diga que vai, se quem o marcou não for seu amigo.
 - **Base legal:** contrato (b) com autorização de quem é responsável. Em Portugal, a Lei n.º 58/2019 (art. 16.º) fixa os 13 anos para o consentimento dado diretamente; o Largo pede a autorização até aos 18 por prudência.
-- **Quem recebe:** quem supervisiona vê os tempos, os pedidos e esses encontros, nunca as mensagens; alojamento.
-- **Até quando:** até a supervisão acabar ou uma das contas ser apagada.
+- **Quem recebe:** só uma ligação de supervisão ativa e elegível vê os tempos, pedidos e esses encontros, nunca as mensagens; alojamento. Pedidos pendentes não mostram o tempo de uso nem o histórico. A maioridade, inatividade ou bloqueio impedem o acesso. A legitimidade do vínculo parental ainda não é verificada por evidência independente: a funcionalidade de demonstração não é prova de consentimento válido.
+- **Até quando:** até a supervisão acabar ou uma das contas ser apagada. Uma ligação antiga deixa de conceder acesso aos 18 anos, mas falta definir a eliminação automática e o prazo de conservação de registos de supervisão.
 
 ### 9. Apoio, equipa e registo de ações
 
