@@ -181,7 +181,7 @@ export const Count = ({ n }: { n: number }) => (n > 0 ? <span aria-hidden {...st
 
 export type Face = Pick<Person, 'name' | 'tone' | 'photo' | 'floor'> & { online?: boolean };
 /** Os seis tamanhos de uma cara. O maior é o das capas: perfil, comunidade, nós dois. */
-export type FaceSize = 24 | 32 | 40 | 48 | 64 | 128;
+export type FaceSize = 24 | 32 | 40 | 48 | 64 | 96 | 128;
 export function Avatar({ who, size = 40, square, presence }: { who: Face; size?: FaceSize; square?: boolean; presence?: boolean }) {
   const look = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo), big = size >= 48;
   return (

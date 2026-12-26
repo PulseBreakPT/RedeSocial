@@ -1,3 +1,4 @@
+import { howLong } from '../features/social';
 import { MyTime } from '../features/society';
 import { EyeOff, Film, History, Images, Lock, MessageCircle, Milestone, Share2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -10,7 +11,7 @@ import { openPlan } from '../features/gather';
 import { Aside, PersonRow, useOpenChat } from '../features/people';
 import { Columns, Failed } from '../features/PostList';
 import { openComposer } from '../layout/composer-state';
-import { t, locale } from '../lib/i18n';
+import { t } from '../lib/i18n';
 import { firstName, plural } from '../lib/util';
 import { useView } from '../lib/view';
 import { Page } from '../layout/Page';
@@ -22,14 +23,15 @@ import '../features/plus.css';
 
 type Tab = 'dia' | 'linha' | 'albuns' | 'capsulas';
 /** Enquanto não há um ano de publicações, há as pessoas: da amizade mais antiga para a mais nova. */
+const ago = (since: number) => { const n = howLong(since).text; return n === t('Desde hoje') ? n : t('Há {n}', { n }); };
 function Old() {
   const { data } = useGet('getPeople'), list = data?.filter((p) => p.friendship === 'amigo').sort((a, b) => (a.since ?? Infinity) - (b.since ?? Infinity)).slice(0, 6) ?? [];
-  return list.length ? <Card><Pad><Heading>{t('Com quem já tens história')}</Heading></Pad><ul className="x-amigos">{list.map((p) => <li key={p.id}><Go to={`/nos/${p.id}`}><Avatar who={p} size={64} presence /><b>{firstName(p.name)}</b><small>{p.since ? t('Desde {when}', { when: new Date(p.since).toLocaleDateString(locale, { month: 'long', year: 'numeric' }) }) : t('Ver o que têm em comum')}</small></Go></li>)}</ul></Card> : null;
+  return list.length ? <Card><Pad><Heading>{t('Com quem já tens história')}</Heading></Pad><ul className="x-amigos">{list.map((p) => <li key={p.id}><Go to={`/nos/${p.id}`}><Avatar who={p} size={64} presence /><b>{firstName(p.name)}</b><small>{p.since ? ago(p.since) : t('Ver o que têm em comum')}</small></Go></li>)}</ul></Card> : null;
 }
 export default function Memories() {
   const [at, setAt] = useView<Tab>('ver', 'dia', ['dia', 'linha', 'albuns', 'capsulas']), id = useSearchParams()[0].get('id') ?? undefined, go = useNavigate(), { data, error } = useGetIf(at === 'dia', 'getMemories'), chat = useOpenChat(), now = new Date().getFullYear();
   return <Page title={t('Recordações')} trail={[[t('Início'), '/']]} tab={at} onTab={(k) => (id ? void go(k === 'dia' ? '/memorias' : `/memorias?ver=${k}`) : setAt(k))} tabs={[{ id: 'dia', label: t('Neste dia'), icon: History }, { id: 'linha', label: t('Linha do tempo'), icon: Milestone }, { id: 'albuns', label: t('Álbuns'), icon: Images }, { id: 'capsulas', label: t('Cápsulas'), icon: Lock }]} sub={at === 'linha' ? t('O que já viveste por cá, ano a ano') : at === 'albuns' ? t('Fotografias que se juntam a várias mãos') : at === 'capsulas' ? t('O que guardas hoje para descobrir mais tarde') : !data || data.today || !data.years.length ? t('Neste dia, noutros anos') : t('Por estes dias, noutros anos')}><Columns side={<Aside />}>{at === 'dia' && <MyTime />}
-    {at === 'linha' ? <Timeline /> : at === 'albuns' ? id ? <AlbumView key={id} id={id} back={() => void go('/memorias?ver=albuns')} /> : <Albums open={(k) => void go(`/memorias?ver=albuns&id=${k}`)} /> : at === 'capsulas' ? <Capsules at={id} /> : error ? <Failed error={error} /> : !data ? <PostSkeleton /> : !data.years.length ? <><Card><Empty icon={History} title={t('Por estes dias ainda não há recordações')} action={<Button onClick={() => openComposer('texto')}>{t('Publicar')}</Button>}>{t('Publica, marca amigos e vai a encontros. Daqui a um ano, voltas a encontrá-los aqui.')}</Empty></Card><Old /></> : data.years.map((y) => <section key={y.year} aria-label={String(y.year)}>
+    {at === 'linha' ? <Timeline /> : at === 'albuns' ? id ? <AlbumView key={id} id={id} back={() => void go('/memorias?ver=albuns')} /> : <Albums open={(k) => void go(`/memorias?ver=albuns&id=${k}`)} /> : at === 'capsulas' ? <Capsules at={id} /> : error ? <Failed error={error} /> : !data ? <PostSkeleton /> : !data.years.length ? <><Old /><Card><Empty icon={History} title={t('Por estes dias ainda não há recordações')} action={<Button onClick={() => openComposer('texto')}>{t('Publicar')}</Button>}>{t('Publica, marca amigos e vai a encontros. Daqui a um ano, voltas a encontrá-los aqui.')}</Empty></Card></> : data.years.map((y) => <section key={y.year} aria-label={String(y.year)}>
       <Card><Pad><Stack><Heading>{t('Há {n}', { n: plural(now - y.year, 'ano', 'anos') })}, {y.year}</Heading>
         {((shots) => shots.length > 1 && <div><Button small icon={Film} onClick={() => openFilm(String(y.year), shots)}>{t('Ver em filme')}</Button></div>)(y.posts.flatMap((p) => p.media.filter((m) => m.kind === 'foto').map((media) => ({ media, by: p.author.name, at: p.at }))))}
         {y.friends.map((p) => <PersonRow key={p.id} who={p} why={t('Ficaram amigos neste dia')}><Button small icon={MessageCircle} onClick={() => void chat(p.id)}>{t('Dizer olá')}</Button></PersonRow>)}

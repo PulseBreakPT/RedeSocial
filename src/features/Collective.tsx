@@ -1,5 +1,4 @@
 // O mosaico da comunidade: as caras de quem lá está e as capas dos álbuns, a formar-se do centro para fora. Só aparece a quem o abre.
-import { Grid2x2 } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useGet, useGetIf } from '../api/queries';
 import type { Out } from '../api/backend';
@@ -20,5 +19,5 @@ function Tiles({ g }: { g: Out<'getGroup'> }) {
 }
 export function Collective({ g }: { g: Out<'getGroup'> }) {
   const [open, setOpen] = useState(false); if (g.members < 2) return null;
-  return <Card><Pad><Stack gap={16}><Heading action={<Button small icon={Grid2x2} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('Fechar o mosaico') : t('Abrir o mosaico')}</Button>}>{t('Quem faz a comunidade')}</Heading>{open ? <Tiles g={g} /> : <Text kind="muted">{t('{n} e as fotografias dos álbuns, num só mosaico.', { n: plural(g.members, 'pessoa', 'pessoas') })}</Text>}</Stack></Pad></Card>;
+  return <Card><Pad><Stack gap={16}><Heading action={<Button small variant="text" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('Fechar') : t('Ver mosaico')}</Button>}>{t('Quem faz a comunidade')}</Heading>{open ? <Tiles g={g} /> : <Text kind="muted">{t('{n} e as fotografias dos álbuns, num só mosaico.', { n: plural(g.members, 'pessoa', 'pessoas') })}</Text>}</Stack></Pad></Card>;
 }

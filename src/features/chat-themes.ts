@@ -20,6 +20,6 @@ const s = stylex.create({
   on: { isolation: 'isolate', backgroundColor: 'var(--fundo)', '::before': { content: '""', position: 'absolute', zIndex: -1, inset: 0, pointerEvents: 'none', backgroundColor: 'var(--linha)', maskImage: 'var(--malha)', maskSize: 'var(--passo)' } },
 });
 /** Sem tema escolhido: o chão neutro da conversa, com as ondas da calçada a mal se verem. */
-const PLAIN: Omit<Theme, 'mine' | 'name'> = { back: 'var(--chao)', line: 'light-dark(#eeeef1, #181516)', tile: THEMES.calcada.tile };
+const PLAIN: Omit<Theme, 'mine' | 'name'> = { back: 'var(--sala)', line: 'light-dark(#eeeef1, #181516)', tile: THEMES.calcada.tile };
 /** Põe-se no elemento que envolve as mensagens. As bolhas leem `--minha`. */
 export const themed = (theme: ChatTheme | undefined) => { const own = theme && THEMES[theme], x = own ?? PLAIN; return { style: s.on, vars: { '--fundo': x.back, '--linha': x.line, ...(own && { '--minha': own.mine }), '--malha': x.tile[0], '--passo': x.tile[1] } as CSSProperties }; };

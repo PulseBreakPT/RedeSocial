@@ -58,7 +58,7 @@ function Pending({ w, chat, secret }: { w: Waiting; chat: Chat; secret?: Secret 
 export function Thread({ id, compact, header, at }: { id: string; compact?: boolean; header: (chat: Chat | undefined) => ReactNode; at?: string | null }) {
   const { data: chat, error } = useGet('getChat', { id }), open = unlocked.use(), [, tick] = useState(0);
   useEffect(() => { if (!chat?.locked || !isOpen(open)) return; const k = setTimeout(() => tick((n) => n + 1), open - Date.now() + 50); return () => clearTimeout(k); }, [chat?.locked, open]);
-  return <div data-conversa {...stylex.props(s.box)}>{header(chat)}{error ? <Empty icon={Lock} title={t('Não deu para abrir')}>{error.message}</Empty> : !chat ? <RowsSkeleton /> : chat.locked && !isOpen(open) ? <Unlock /> : <Talk key={id} chat={chat} compact={compact} at={at} />}</div>;
+  return <div data-conversa {...stylex.props(s.box)}>{header(chat)}{error ? <Empty icon={Lock} title={t('Não deu para abrir')} action={!compact && <GoButton to="/mensagens">{t('Ver as tuas conversas')}</GoButton>}>{error.message}</Empty> : !chat ? <RowsSkeleton /> : chat.locked && !isOpen(open) ? <Unlock /> : <Talk key={id} chat={chat} compact={compact} at={at} />}</div>;
 }
 
 /** Seguidas, da mesma pessoa e com menos de cinco minutos: leem-se como uma só fala. */
