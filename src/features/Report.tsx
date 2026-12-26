@@ -4,7 +4,7 @@ import type { Person } from '../../core/types';
 import type { In } from '../api/backend';
 import { t } from '../lib/i18n';
 import { firstName } from '../lib/util';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronRight, HeartHandshake } from 'lucide-react';
 import { INK } from './ink';
 import './razoes.css';
 import { Area, Button, GoButton, Icon } from '../ui/controls';
@@ -13,14 +13,14 @@ import { Stack, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 
 type R = In<'report'>;
-export const REASON: Record<R['reason'], string> = { spam: 'Spam', burla: 'Burla ou fraude', odio: 'Discurso de ódio', assedio: 'Assédio ou intimidação', violencia: 'Violência', nudez: 'Nudez ou conteúdo sexual', menores: 'Põe menores em risco', autolesao: 'Suicídio ou autolesão', desinformacao: 'Informação falsa', identidade: 'Faz-se passar por alguém', direitos: 'Direitos de autor', moderacao: 'Abuso de quem modera', outro: 'Outro motivo' };
+export const REASON: Record<R['reason'], string> = { spam: 'Spam', burla: 'Burla ou fraude', odio: 'Discurso de ódio', assedio: 'Bullying ou assédio', violencia: 'Violência', nudez: 'Nudez ou conteúdo sexual', menores: 'Põe menores em risco', autolesao: 'Suicídio ou autolesão', desinformacao: 'Informação falsa', identidade: 'Faz-se passar por alguém', direitos: 'Direitos de autor', moderacao: 'Abuso de quem modera', outro: 'Outro motivo' };
 const HELP = () => t('Se alguém está em perigo agora, liga 112. A linha 1411 é gratuita e atende a qualquer hora.');
 type Who = Pick<Person, 'id' | 'name'>;
 /** Com `who`, no fim propõe logo deixar de ver a pessoa. */
 export const openReport = (what: R['what'], target: string, who?: Who) => show((close) => <Report what={what} target={target} who={who} onClose={close} />);
 function Report({ what, target, who, onClose }: { what: R['what']; target: string; who: Who | undefined; onClose: () => void }) {
   const [reason, setReason] = useState<R['reason']>(), [note, setNote] = useState(''), [sent, setSent] = useState(false), go = useDo('report', { done: () => setSent(true) });
-  if (sent) return <Dialog title={t('Denúncia recebida')} onClose={onClose} foot={<><GoButton to="/definicoes/casos">{t('Acompanhar')}</GoButton><Button variant="primary" onClick={onClose}>{t('Fechar')}</Button></>}><Stack><Text>{t('Uma pessoa vai ver isto. A outra parte não fica a saber que foste tu.')}{what === 'publicacao' && reason !== 'autolesao' && ` ${t('Esta publicação já não te volta a aparecer.')}`}</Text>{who && reason !== 'autolesao' && <div><Button variant="danger" onClick={() => { onClose(); void import('./care-extras').then((m) => m.openKeepAway(who)); }}>{t('Deixar de ver {name}', { name: firstName(who.name) })}</Button></div>}{reason === 'autolesao' && <Text>{HELP()}</Text>}</Stack></Dialog>;
+  if (sent) return <Dialog title={t('Denúncia recebida')} onClose={onClose} foot={<><GoButton to="/definicoes/casos">{t('Acompanhar')}</GoButton><Button variant="primary" onClick={onClose}>{t('Fechar')}</Button></>}><Stack><Text>{t('Uma pessoa vai ver isto. A outra parte não fica a saber que foste tu.')}{what === 'publicacao' && reason !== 'autolesao' && ` ${t('Esta publicação já não te volta a aparecer.')}`}</Text>{who && reason !== 'autolesao' && <div><Button variant="danger" onClick={() => { onClose(); void import('./care-extras').then((m) => m.openKeepAway(who)); }}>{t('Deixar de ver {name}', { name: firstName(who.name) })}</Button></div>}{reason === 'autolesao' && <Text>{HELP()}</Text>}{(reason === 'assedio' || reason === 'odio') && <><Text>{t('Se é contigo, não tens de lidar com isto sem ajuda.')}</Text><div><Button icon={HeartHandshake} onClick={() => { onClose(); void import('./Amparo').then((m) => m.openCare('bullying')); }}>{t('Com quem falar')}</Button></div></>}</Stack></Dialog>;
   if (!reason) return <Dialog title={t('Denunciar')} onClose={onClose}><Stack gap={8}><Text kind="strong">{t('O que se passa?')}</Text><Text kind="muted">{t('Escolhe o que mais se parece. A outra parte não fica a saber que foste tu.')}</Text><ul className="x-razoes" style={INK}>{(Object.keys(REASON) as R['reason'][]).map((k) => <li key={k}><button type="button" onClick={() => setReason(k)}>{t(REASON[k])}<Icon as={ChevronRight} size={20} /></button></li>)}</ul></Stack></Dialog>;
   return (
     <Dialog key="nota" quiet title={t(REASON[reason])} onClose={onClose} foot={<><Button icon={ArrowLeft} onClick={() => setReason(undefined)}>{t('Outro motivo')}</Button><Button variant="primary" disabled={go.isPending} onClick={() => go.mutate({ what, target, reason, note })}>{t('Enviar denúncia')}</Button></>}>

@@ -8,7 +8,7 @@ import { endRoom } from './rooms';
 import { erasePost } from './people';
 import { WEIGHTS } from './posts';
 import { bool, Fault, id, int, none, obj, one, opt, text, url } from './schema';
-import { flags } from './palavras';
+import { flags, HURTS } from './palavras';
 import { reader } from './stories';
 import { DAY, day, fold, HOUR, links, newId } from './text';
 import type * as T from './types';
@@ -48,9 +48,16 @@ const voices = (x: Ctx, l: { by: string; at: number }[]) => { const out: { by: s
 /** Quem já denunciou cinco vezes ou mais em meio ano, quase sempre sem razão, passa menos à frente. O que põe alguém em risco nunca perde a vez. */
 const doubtful = (x: Ctx, r: { by: string; reason: string }) => { if (['menores', 'autolesao', 'violencia'].includes(r.reason)) return false; const past = x.db.reports.by('by', r.by).filter((k) => !k.auto && !k.outside && k.state === 'fechada' && k.at > x.now - 180 * DAY); return past.length >= 5 && past.filter((k) => k.decision === 'nada').length >= past.length * 0.8; };
 const file = (x: Ctx, r: Omit<T.ReportRow, 'id' | 'at' | 'state' | 'weight'>) => { const open = x.db.reports.by('target', r.target).filter((k) => k.state === 'aberta'); if (r.auto && open.some((k) => k.auto && k.reason === r.reason)) return; x.db.reports.put({ ...r, id: newId('rp'), at: x.now, state: 'aberta', phase: 'triagem', due: x.now + deadlineFor(x, WEIGHT[r.reason] ?? 10), weight: Math.round((WEIGHT[r.reason] ?? 10) * (doubtful(x, r) ? 0.5 : 1)) + (voices(x, [...open, { by: r.by, at: x.now }]) - 1) * 15 }); for (const u of x.db.users.all()) if (u.role !== 'pessoa') changed(x, [u.id], 'mod'); };
+/** Vários contra um: três comentários que parecem ataques, de duas pessoas ou mais, no mesmo dia e às publicações da mesma pessoa. Os casos passam à frente e quem os recebe fica a saber o que pode fazer. */
+function crowd(x: Ctx, target: string) {
+  const on = (id: string) => { const c = x.db.comments.get(id); return c && x.db.posts.get(c.post)?.author; }, hit = on(target); if (!hit) return;
+  const l = x.db.reports.all().filter((r) => r.auto && r.what === 'comentario' && HURTS.includes(r.reason) && r.at > x.now - DAY && r.owner !== hit && on(r.target) === hit); if (new Set(l.map((r) => r.target)).size < 3 || new Set(l.map((r) => r.owner)).size < 2) return;
+  for (const r of l) if (r.state === 'aberta' && r.weight < 70) x.db.reports.patch(r.id, { weight: 70, due: Math.min(r.due ?? Infinity, x.now + deadlineFor(x, 70)), note: `${r.note}. Várias pessoas contra a mesma, no mesmo dia` });
+  if (!x.db.notices.by('user', hit).some((n) => n.kind === 'escudo' && n.at > x.now - 7 * DAY)) notify(as(x, 'sistema'), hit, 'escudo', { href: '/ajuda#bullying', key: `escudo:${x.now}`, text: 'Se não estás à vontade com o que te têm escrito, vê o que podes fazer já.' });
+}
 /** Deteção automática. Nunca apaga sozinha: põe na fila para uma pessoa decidir. */
 export function screen(x: Ctx, target: string, what: 'publicacao' | 'comentario' | 'historia', owner: string, t: string, /** O que também se lê: cartões, opções de uma sondagem. */ more: string[] = []) {
-  const f = fold(t), all = [t, ...more].filter(Boolean).join('\n'), put = (reason: string, note: string) => file(x, { by: 'sistema', target, what, owner, reason, note, proof: all.slice(0, 600), auto: true }); for (const k of flags(all)) put(k.reason, k.note);
+  const f = fold(t), found = flags([t, ...more].filter(Boolean).join('\n')), all = [t, ...more].filter(Boolean).join('\n'), put = (reason: string, note: string) => file(x, { by: 'sistema', target, what, owner, reason, note, proof: all.slice(0, 600), auto: true }); for (const k of found) put(k.reason, k.note); if (what === 'comentario' && found.some((k) => HURTS.includes(k.reason))) crowd(x, target);
   if (links(t).length > 4) put('spam', 'Muitas ligações na mesma publicação'); const same = f.length > 25 ? [...x.db.posts.by('author', owner), ...x.db.comments.by('author', owner)].filter((p) => p.id !== target && p.at > x.now - HOUR && fold(p.text) === f).length : 0; if (same >= 2) put('spam', `O mesmo texto ${same + 1} vezes numa hora`);
 }
 reader.story = (x, s) => screen(x, s.id, 'historia', s.author, s.text, s.stickers.flatMap((k) => [k.text, ...(k.options ?? [])]));

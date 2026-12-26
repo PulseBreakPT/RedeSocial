@@ -24,7 +24,7 @@ import { openReactors, Verified } from './PostCard';
 import { openReport } from './Report';
 import { INK } from './ink';
 import { offerCare } from './Amparo';
-import { sureToShow } from './cuidado';
+import { sureToSay, sureToShow } from './cuidado';
 import { useOpenChat } from './people';
 import { Gif } from './Words';
 import './comments.css';
@@ -112,7 +112,7 @@ export function Comments({ post, focus, foot, full }: { post: Post; focus?: bool
   useEffect(() => { const id = fresh.current; if (!id || !low || !flat.some((k) => k.id === id)) return; fresh.current = undefined; requestAnimationFrame(() => find(id)); }, [data]);
   useEffect(() => { if (text.trim()) saved.set(post.id, text); else saved.delete(post.id); }, [text, post.id]);
   useEffect(() => { if (!rec) return; const k = setInterval(() => setSecs(Math.round((Date.now() - rec.at) / 1000)), 500); return () => clearInterval(k); }, [rec]);
-  const submit = async () => { if ((!text.trim() && !media) || add.isPending) return; if (post.audience === 'publico' && !await sureToShow(text, t('Comentar na mesma'))) return; add.mutate({ post: post.id, text: text.trim(), ...(to && { parent: to.id }), ...(media && { media }) }); };
+  const submit = async () => { if ((!text.trim() && !media) || add.isPending) return; if (!await sureToSay(text, t('Comentar na mesma'))) return; if (post.audience === 'publico' && !await sureToShow(text, t('Comentar na mesma'))) return; add.mutate({ post: post.id, text: text.trim(), ...(to && { parent: to.id }), ...(media && { media }) }); };
   // Uma conversa comprida só entre dois amigos já não é um comentário: propõe-se levá-la para as mensagens.
   const chat = useOpenChat(), line = to && all.find((k) => k.id === (to.parent ?? to.id)), late = line ? [line, ...line.replies].slice(-8) : [], pair = late.length === 8 && to && to.author.friendship === 'amigo' && late.every((k) => k.author.id === me.id || k.author.id === to.author.id) && late.some((k) => k.author.id === me.id) ? to.author : undefined;
   const months = Math.floor((Date.now() - post.at) / (30 * 864e5)), old = months >= 6 && (!!text.trim() || !!to);

@@ -18,7 +18,7 @@ import { show } from '../../ui/modal';
 import { Photo } from '../../ui/media';
 import { toast } from '../../ui/toast';
 import { offerCare } from '../Amparo';
-import { sureToShow } from '../cuidado';
+import { sureToSay, sureToShow } from '../cuidado';
 import { pickGif } from '../GifPick';
 import { pickPeople } from '../pick';
 import type { Shot } from './Camera';
@@ -147,7 +147,7 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
   const toCamera = () => { localStorage.removeItem(draftKey(me.id, true)); setBut([]); set({ ...EMPTY, tone: me.tone, media: undefined, frame: undefined, back: undefined }); setTool(undefined); setSel(''); setStage('camara'); };
   const save = async () => { setBusy(true); try { localStorage.setItem(draftKey(me.id), JSON.stringify({ at: Date.now(), work: await pack() })); toast(t('Guardámos o rascunho. Tens sete dias para voltar a ele.')); onClose(); } catch { toast(t('Desculpa, não deu para guardar o rascunho.')); setBusy(false); } };
   const publish = async (seen: Audience) => {
-    const said = items.flatMap((k) => [k.text, ...(k.options ?? [])]).join('\n'); if (seen === 'publico' && !await sureToShow(said, t('Publicar na mesma'))) return;
+    const said = items.flatMap((k) => [k.text, ...(k.options ?? [])]).join('\n'); if (!await sureToSay(said, t('Publicar na mesma'))) return; if (seen === 'publico' && !await sureToShow(said, t('Publicar na mesma'))) return;
     setBusy(true); setError('');
     try {
       const m = media && await real(media), stickers = await Promise.all(items.map(async ({ id, mine: _m, tally: _t, faces: _f, joined: _j, ...k }): Promise<In<'addStory'>['stickers'][number]> => ({ ...k, ...(old.current.has(id) && { id }), ...(k.media && { media: await real(k.media) }) })));
