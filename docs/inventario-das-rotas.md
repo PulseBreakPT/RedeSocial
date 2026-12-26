@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 45 rotas, 111 melhorias diferentes e 215 contando cada uma em todas as páginas onde se vê.
+São 45 rotas, 117 melhorias diferentes e 221 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -15,6 +15,8 @@ São 45 rotas, 111 melhorias diferentes e 215 contando cada uma em todas as pág
 - Denunciar faz-se em dois passos: escolhes o motivo e contas o que quiseres.
 - Cada razão para veres uma publicação tem o seu ícone.
 - Combinar escolhe-se por ícones, e a capa mostra logo como vai ficar.
+- Com a folha em branco, publicar mostra logo seis coisas que podes juntar.
+- As opções de uma publicação são linhas com ícone, e agendar tem as horas à mão.
 
 ### Vídeos · `/videos`
 
@@ -62,6 +64,8 @@ São 45 rotas, 111 melhorias diferentes e 215 contando cada uma em todas as pág
 - A nota de quem visitas já não toca no nome.
 - Ao editar, a capa, a cara, o nome e a frase veem-se logo como vão ficar.
 - Nas listas de amigos, cada pessoa cabe numa linha, com a mensagem num ícone.
+- O botão «Amigos» abre o que podes fazer com essa amizade, em vez de perguntar logo se a queres desfazer.
+- O menu do perfil começa por acenar, abraço, saudades e café.
 
 ### A tua atividade · `/atividade`
 
@@ -164,6 +168,8 @@ São 45 rotas, 111 melhorias diferentes e 215 contando cada uma em todas as pág
 - As caras de quem anda a combinar, com o número de encontros de cada um.
 - O topo diz quantos encontros há à vista.
 - A data de cada encontro fica no canto da capa, e o texto ocupa a largura toda.
+- Marcar um encontro mostra a capa ao vivo, com o dia, o nome e o sítio.
+- Primeiro o essencial; hora de acabar, programa e lugares abrem a seguir.
 
 ### Evento · `/eventos/:id`
 
