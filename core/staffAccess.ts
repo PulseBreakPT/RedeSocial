@@ -41,7 +41,7 @@ export function hasStaffPermission(me:{role:UserRow['role'];staffPermissions?:Ca
  return me.staffPermissions ? me.staffPermissions.includes(cap) : me.role==='admin' || (me.role==='moderador' && BASIC.includes(cap));
 }
 const PUBLIC_MOD = new Set(['report','getMyCases','addToReport','appeal','getMyStaffInvites','answerStaffInvite','getMyAccountReviews','requestAccountReview','replyAccountReview','openHelpRequest','getMyHelpRequests','replyHelpRequest','setOpsPilot','getOpsPilot']);
-const DYNAMIC = new Set(['getOpsRecords','createOpsRecord','updateOpsRecord','exportOpsRecords','getOpsSignals','getOpsBackups','runOpsBackup']);
+const DYNAMIC = new Set(['getOpsRecords','createLegalIntake','createOpsRecord','updateOpsRecord','exportOpsRecords','getOpsSignals','getOpsBackups','runOpsBackup']);
 const ADMIN_ONLY = new Set(['saveAdminConfig','restoreAdminConfig','exportAccountSummary','setRole','verify','setNotice','setBrake','endSessions','purgePost','saveStaffRole','deleteStaffRole','setStaffRoles','inviteStaff','cancelStaffInvite','proposeAdminRule','decideAdminRule','archiveAdminRule','setAdminTrend','restoreAdminTrend']);
 const MAP: Record<string,Capability> = {
  getAdminConfig:'siteRead',
