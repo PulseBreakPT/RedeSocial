@@ -70,6 +70,20 @@ describe('a várias mãos', () => {
     await expect(w.as('eva', 'addToCapsule', { id, text: 'x', media: [] })).rejects.toThrow(); await expect(w.as('ana', 'saveCapsule', { title: 'Já', open: T0, with: [], text: 'x', media: [] })).rejects.toThrow();
     w.pass(31 * D); w.tick(); w.tick(); expect(w.told('rui', 'capsula')).toBe(1); expect((await w.as('rui', 'getCapsules', undefined as never))[0]!.parts).toHaveLength(2); await expect(w.as('rui', 'addToCapsule', { id, text: 'tarde', media: [] })).rejects.toThrow();
   });
+  it('o ficheiro de exportação respeita abertura e bloqueios das cápsulas, preservando o contributo próprio', async () => {
+    const w=world(); await w.befriend('ana','rui'); await w.befriend('ana','eva');
+    const {id}=await w.as('ana','saveCapsule',{title:'Três vozes',open:T0+2*D,with:['rui','eva'],text:'contributo próprio',media:[]});
+    await w.as('rui','addToCapsule',{id,text:'texto que ficará bloqueado',media:[]});
+    await w.as('eva','addToCapsule',{id,text:'texto autorizado',media:[]});
+    const exported=async()=>JSON.stringify((await w.as('ana','exportData',{parts:['publicacoes']})).capsulas);
+    expect(await exported()).toContain('contributo próprio'); expect(await exported()).not.toContain('texto autorizado');
+    w.pass(3*D); w.tick(); expect(await exported()).toContain('texto que ficará bloqueado');
+    await w.as('rui','block',{who:'ana',on:true});
+    const view=JSON.stringify(await w.as('ana','getCapsules',undefined as never));
+    expect(view).not.toContain('texto que ficará bloqueado'); expect(await exported()).not.toContain('texto que ficará bloqueado');
+    expect(await exported()).toContain('contributo próprio'); expect(await exported()).toContain('texto autorizado');
+    await w.as('ana','block',{who:'eva',on:true}); expect(await exported()).not.toContain('texto autorizado');
+  });
   it('no álbum só entram amigos, cada um só apaga o que é seu e quem sai leva as suas', async () => {
     const w = world(); await w.befriend('ana', 'rui'); const { id } = await w.as('ana', 'saveAlbum', { name: 'Praia', with: ['rui', 'eva'] }); await expect(w.as('eva', 'getAlbum', { id })).rejects.toThrow();
     await w.as('ana', 'addToAlbum', { id, media: [w.media('ana', 'f1')] }); await w.as('rui', 'addToAlbum', { id, media: [w.media('rui', 'f2')] }); await expect(w.as('rui', 'dropFromAlbum', { id, media: 'f1' })).rejects.toThrow(); await expect(w.as('ana', 'addToAlbum', { id, media: [w.media('rui', 'f3')] })).rejects.toThrow();

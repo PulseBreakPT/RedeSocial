@@ -1,0 +1,7 @@
+# Privacidade relacional: cápsulas e exportação — LARGO-10/21 (26/12/2026)
+
+A regra de visualização das cápsulas (`core/juntos.ts`) excluía contributos de pessoas bloqueadas, mas a exportação de atividade/publicações (`core/people.ts`) devolvia todos os contributos de uma cápsula aberta. Isto contrariava o bloqueio e permitia obter texto e referências de anexos que já não apareciam na interface. Desde a correção, o exportador conserva os próprios contributos mesmo antes da abertura e aplica o mesmo predicado de bloqueio a contributos alheios depois da abertura. O bloqueio também sinaliza invalidação das vistas de álbuns/cápsulas.
+
+A regressão sintética verifica cápsula fechada, aberta, bloqueio nos dois sentidos, contributos próprios e de um terceiro autorizado. Não remove informação de um pedido formal de acesso que deva ser tratado caso a caso: questões relacionais remanescentes precisam de ponderação apropriada. Não garante revogação de cópias já legitimamente descarregadas. Sem dados reais nem alteração do design.
+
+Fontes consultadas: [RGPD art. 5.º/15.º(4)/25.º](https://eur-lex.europa.eu/eli/reg/2016/679/pt), [EDPB orientações direito de acesso, secção 6.2](https://www.edpb.europa.eu/system/files/documents/2023-04/edpb_guidelines_202201_data_subject_rights_access_v2_en.pdf) e [CNPD direito de acesso](https://www.cnpd.pt/cidadaos/direitos/direito-de-acesso-aos-dados/). A cópia não deve prejudicar direitos de outras pessoas; distinguir exportação automática voluntária e resposta abrangente a direitos, sem recusa automática generalizada.
