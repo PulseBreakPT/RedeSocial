@@ -65,6 +65,9 @@
 - 26/12 23:06 Lisboa — LARGO-30/26: [PR #98](https://github.com/PulseBreakPT/RedeSocial/pull/98) integrado, [CI 52022137055](https://github.com/PulseBreakPT/RedeSocial/actions/runs/52022137055), 610 testes gerais, 18 PostgreSQL e 8 verificações. Visibilidade de metadados em descoberta corrigida; localização total ainda PENDENTE.
 - 26/12 23:06 Lisboa — LARGO-24: via sem conta por código de acompanhamento implementada nesta revisão, sem resultado de CI ainda. [Auditoria](../rgpd/auditoria-recurso-sem-conta-2026-12-26.md). Revisão seguinte após CI e próxima ronda Moderação.
 
+- 26/12 23:12 Lisboa — LARGO-24: [PR #99](https://github.com/PulseBreakPT/RedeSocial/pull/99) integrado, [CI 52022773065](https://github.com/PulseBreakPT/RedeSocial/actions/runs/52022773065): 611 testes gerais, 18 PostgreSQL, 8 verificações. Recurso sem conta funcional no código, operação real/limitações e prazos continuam pendentes.
+- 26/12 23:12 Lisboa — LARGO-13/14/15/16: ficha de triagem legal com prazo condicional, histórico e revisão por segunda pessoa proposta nesta revisão. [Procedimento](../seguranca/procedimentos-legais-2026-12-26.md). Sem aprovação de CI ainda, próximo check após testes e próxima ronda Legislação/Segurança.
+
 ## Prazos que exigem tratamento contextual
 
 - RGPD art. 33: contar a partir do conhecimento de violação de dados pelo responsável; notificar autoridade sem demora injustificada e, quando possível, em 72 h, salvo risco improvável. Documentar também não notificação; art. 34, informar titulares sem demora indevida se risco elevado, nas condições do artigo. RGPD art. 12(3): pedido de direitos, regra de um mês a partir da receção, extensão de dois meses se necessário por complexidade/número, informação e motivos durante o primeiro mês.
