@@ -11,7 +11,7 @@ import { internal } from './services';
 
 // Tests use synthetic records; never point them at a remote or production database.
 if (process.env.TEST_DATABASE_URL) { const u = new URL(process.env.TEST_DATABASE_URL); if (!['localhost','127.0.0.1','[::1]'].includes(u.hostname) || u.pathname !== '/largo_test') throw Error('Base descartável local largo_test obrigatória.'); }
-const dir = mkdtempSync(join(tmpdir(), 'rede-')), ORIGIN = 'http://rede.test', mails: { to: string; body: string }[] = [], cfg = { ...config, port: 0, url: ORIGIN, dir, media: join(dir, 'media'), web: join(dir, 'web'), limits: false, allowFirstAdmin:true, maxUpload: 3_000_000, database: process.env.TEST_DATABASE_URL, mediaInDb: !!process.env.TEST_DATABASE_URL };
+const dir = mkdtempSync(join(tmpdir(), 'rede-')), ORIGIN = 'http://rede.test', mails: { to: string; body: string }[] = [], cfg = { ...config, port: 0, bindHost: '127.0.0.1', url: ORIGIN, dir, media: join(dir, 'media'), web: join(dir, 'web'), limits: false, allowFirstAdmin:true, maxUpload: 3_000_000, database: process.env.TEST_DATABASE_URL, mediaInDb: !!process.env.TEST_DATABASE_URL };
 const forecasts: string[] = [];
 let adminRecovery:string[]=[];
 const opt = { deliver: async (to: string, _s: string, body: string) => { mails.push({ to, body }); }, preview: async (url: string) => ({ url, title: 'Como se vai chamar', site: 'site' }), ai: async () => 'resposta', weather: async (city: string) => { forecasts.push(city); return { city, lost: true as const }; } };
@@ -23,6 +23,8 @@ function browser(origin: string | null = ORIGIN) {
 }
 const until = async (f: () => unknown) => { for (let i = 0; i < 100; i++) { if (await f()) return; await new Promise((r) => setTimeout(r, 20)); } throw new Error('não aconteceu'); }, join2 = async (h: string) => { const b = browser(); await b.auth('register', { name: `Pessoa ${h}`, handle: h, birth: '1990-01-01', contact: `${h}@mail.pt`, password: `segredo-forte-fiavel-${h}` }); return { ...b, id: (await b.auth('state')).me as string }; };
 beforeAll(async () => { mkdirSync(cfg.web); for (const [n, v] of [['index.html', 'moldura'], ['ajuda.html', '<link rel="canonical" href="%SITE%/ajuda">'], ['robots.txt', 'Sitemap: %SITE%/sitemap.xml'], ['sitemap.xml', '<loc>%SITE%/ajuda</loc>']] as const) writeFileSync(join(cfg.web, n), v); app = await start(cfg, opt); }); afterAll(async () => { await app.stop(); rmSync(dir, { recursive: true }); });
+
+it('liga explicitamente ao loopback e recusa um endereço de bind inválido',async()=>{expect(app.address).toBe('127.0.0.1');await expect(start({...cfg,bindHost:'example.invalid'},opt)).rejects.toThrow(/LARGO_BIND_HOST/);});
 
 describe('contas', () => {
   it('regista, sai, entra, e a primeira conta administra', async () => {
