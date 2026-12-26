@@ -17,6 +17,21 @@ jobs:
   verificar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Base descartável local à CI; não usa dados ou credenciais de produção.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: largo_test
+          POSTGRES_USER: largo_test
+          POSTGRES_PASSWORD: local_ci_only
+        options: >-
+          --health-cmd "pg_isready -U largo_test -d largo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432/tcp
     steps:
       - uses: actions/checkout@v5
         with:
@@ -32,6 +47,12 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm test
+      - name: Testar transações, ficheiros e API em PostgreSQL isolado
+        env:
+          TEST_DATABASE_URL: postgres://largo_test:local_ci_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/largo_test
+        run: |
+          npm test -- server/storage-postgres.test.ts
+          npm test -- server/server.test.ts
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}

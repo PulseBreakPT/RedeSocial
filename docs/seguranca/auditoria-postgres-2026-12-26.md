@@ -1,0 +1,7 @@
+# PostgreSQL — atomicidade dos ficheiros (LARGO-17, LARGO-19)
+
+Revisão 26/12/2026. A antiga escrita em blocos usava transações individuais e, em falha, apagava todos os blocos com o mesmo identificador. Um envio repetido poderia apagar bytes preexistentes e um ficheiro parcial podia existir no armazenamento antes da conclusão. A transação da escrita toda torna a operação indivisível, com rollback em vez de apagar versões prévias. Mantém o limite de tamanho; limitações de ligação/carga precisam de ensaio separado.
+
+A CI passa a usar PostgreSQL 17 descartável e local ao runner, sem segredos/dados de produção, para executar regressão de escrita, falha, duplicação, visibilidade concorrente, reinício e reexecutar a suite HTTP do servidor (a suite normal SQLite continua). O teste de armazenamento recusa host externo. A CI deve confirmar a execução; não prova produção, migrações reais, cópias completas nem recuperação pós-restauro.
+
+Fontes lidas em 26/12/2026: [PostgreSQL 17 — transações](https://www.postgresql.org/docs/17/tutorial-transactions.html), [GitHub — serviços descartáveis PostgreSQL](https://docs.github.com/en/actions/tutorials/use-containerized-services/create-postgresql-service-containers) e [RGPD art. 32.º](https://eur-lex.europa.eu/eli/reg/2016/679/pt).
