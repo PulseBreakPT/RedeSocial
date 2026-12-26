@@ -1,6 +1,6 @@
 // O que nasce da barra de baixo: o botão + cresce para um menu, e manter o dedo num separador mostra os atalhos dele.
 import * as stylex from '@stylexjs/stylex';
-import { Bookmark, CalendarDays, CirclePlay, Compass, Phone, Search, Settings, Sparkles, UserRound, Video, type LucideIcon } from 'lucide-react';
+import { Images, Bookmark, CalendarDays, CirclePlay, Compass, Phone, Search, Settings, UserRound, Video, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useMe } from '../api/queries';
@@ -34,7 +34,7 @@ function Quick({ from, seat, onClose }: { from: From; seat: DOMRect | undefined;
   const ref = useRef<HTMLDialogElement>(null), me = useMe(), navigate = useNavigate(), make = from === 'criar';
   const LISTS: Record<From, One[]> = {
     criar: ['publicar', 'foto', 'historia', 'gravar', 'combinar', 'direto'].filter((id) => DO.some((x) => x.id === id)).map((id) => { const k = DO.find((x) => x.id === id)!; return { label: t(k.label), icon: k.icon, run: () => { used(id); k.run?.(); } }; }),
-    inicio: [{ label: t('Recordações'), icon: Sparkles, to: '/memorias' }, { label: t('Explorar'), icon: Compass, to: '/explorar' }, { label: t('Eventos'), icon: CalendarDays, to: '/eventos' }],
+    inicio: [{ label: t('Recordações'), icon: Images, to: '/memorias' }, { label: t('Explorar'), icon: Compass, to: '/explorar' }, { label: t('Eventos'), icon: CalendarDays, to: '/eventos' }],
     videos: [{ label: t('Guardados'), icon: Bookmark, to: '/guardados' }, { label: t('Diretos'), icon: CirclePlay, to: '/diretos' }, { label: t('Gravar um vídeo'), icon: Video, run: () => openComposer('gravar') }],
     mensagens: [{ label: t('Chamadas recentes'), icon: Phone, run: () => void import('../features/msg-extras').then((m) => m.openCalls(), () => {}) }, { label: t('Procurar uma pessoa'), icon: Search, run: () => openCommand() }],
     menu: [{ label: t('Definições'), icon: Settings, to: '/definicoes' }, { label: t('Guardados'), icon: Bookmark, to: '/guardados' }, { label: t('O teu perfil'), icon: UserRound, to: `/perfil/${me.handle}` }],

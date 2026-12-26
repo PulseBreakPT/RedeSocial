@@ -34,7 +34,7 @@ export function Tray({ onPick, onEmoji, onClose }: { onPick: (k: StickerKind) =>
   </Sheet>;
 }
 export function MusicSheet({ value, shown, onPick, onShow, onClose }: { value: string; shown: boolean; onPick: (k: string) => void; onShow: (on: boolean) => void; onClose: () => void }) {
-  return <Sheet title={t('Música')} low onClose={onClose}><div className="h-rolo"><ul className="h-lista">{Object.entries(TRACKS).map(([k, m]) => <li key={k}><button type="button" aria-pressed={value === k} onClick={() => onPick(value === k ? '' : k)}><Vinyl k={k} /><span><b>{t(m.name)}</b><small>{m.bpm < 80 ? t('Calma') : m.bpm < 105 ? t('Leve') : t('Mexida')} · {t('{n} batidas por minuto', { n: m.bpm })}</small></span>{value === k && <span aria-hidden className="h-barras"><i /><i /><i /><i /></span>}</button></li>)}</ul></div>{value && <label className="h-troca"><span>{t('Mostrar o autocolante da música')}</span><input type="checkbox" role="switch" checked={shown} onChange={(e) => onShow(e.target.checked)} /></label>}</Sheet>;
+  return <Sheet title={t('Música')} low onClose={onClose}><div className="h-rolo"><ul className="h-lista">{Object.entries(TRACKS).map(([k, m]) => <li key={k}><button type="button" aria-pressed={value === k} onClick={() => onPick(value === k ? '' : k)}><Vinyl k={k} /><span><b>{t(m.name)}</b><small>{m.bpm < 80 ? t('Calma') : m.bpm < 105 ? t('Leve') : t('Mexida')}, {t('{n} batidas por minuto', { n: m.bpm })}</small></span>{value === k && <span aria-hidden className="h-barras"><i /><i /><i /><i /></span>}</button></li>)}</ul></div>{value && <label className="h-troca"><span>{t('Mostrar o autocolante da música')}</span><input type="checkbox" role="switch" checked={shown} onChange={(e) => onShow(e.target.checked)} /></label>}</Sheet>;
 }
 
 const IDEAS: Partial<Record<StickerKind, string[]>> = {
@@ -72,7 +72,7 @@ export function StickerTool({ k: start, isNew, onDone, onDelete }: { k: Shown; i
       <div className="h-meio-tela">{body()}{twin && <p className="h-dica" role="alert">{t('Há opções repetidas. Muda uma delas.')}</p>}</div>
       <div className="h-baixo">
         {k.kind === 'escala' && <div className="h-letras" role="group" aria-label={t('Emoji')}>{SLIDE.map((e) => <button key={e} type="button" aria-label={e} aria-pressed={(k.emoji ?? '😍') === e} onClick={() => set({ emoji: e })} className="h-carinha">{e}</button>)}</div>}
-        {!k.chain && !!chains?.some((c) => !c.mine) && <><p className="h-dica">{t('Ou junta-te a uma que já anda por aí')}</p><div className="h-letras">{chains.filter((c) => !c.mine).map((c) => <button key={c.chain} type="button" onClick={() => onDone({ ...k, text: c.text, chain: c.chain })}>{c.text} · {c.n}</button>)}</div></>}
+        {!k.chain && !!chains?.some((c) => !c.mine) && <><p className="h-dica">{t('Ou junta-te a uma que já anda por aí')}</p><div className="h-letras">{chains.filter((c) => !c.mine).map((c) => <button key={c.chain} type="button" onClick={() => onDone({ ...k, text: c.text, chain: c.chain })}>{c.text}, {c.n}</button>)}</div></>}
         {who.length > 0 && <div className="h-gente">{who.map((p) => <button key={p.id} type="button" onClick={() => onDone({ ...k, text: p.handle })}><Avatar who={p} size={48} />{p.handle}</button>)}</div>}
         {places.length > 0 && <div className="h-letras">{places.map((p) => <button key={p} type="button" onClick={() => onDone({ ...k, text: p })}>{p}</button>)}</div>}
       </div>

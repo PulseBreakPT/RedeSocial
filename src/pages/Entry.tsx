@@ -1,7 +1,6 @@
 import { BirthDay } from '../ui/When';
-import { INK } from '../features/ink';
 import * as stylex from '@stylexjs/stylex';
-import { Fingerprint, MessageCircle, Coffee, EyeOff, UsersRound, Heart } from 'lucide-react';
+import { Fingerprint, MessageCircle, Heart } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { auth, DEMO } from '../api/backend';
@@ -64,7 +63,7 @@ export default function Entry() {
   const { data: state } = useAuth(), [params] = useSearchParams(), location = useLocation(), navigate = useNavigate(), flow = params.get('novo') ?? undefined, note = useToast(), invite = params.get('convite');
   const [step, setStep] = useState<Step>(params.get('codigo') ? 'segundo' : flow || DEMO || invite ? 'criar' : 'entrar'), [second, setSecond] = useState(params.get('codigo') ?? ''), [error, setError] = useState(ERRORS[params.get('erro') ?? ''] ?? ''), [busy, setBusy] = useState(false), other = params.get('outra') === '1', from = (location.state as { from?: string } | null)?.from ?? (invite ? `/perfil/${invite}` : '/');
   const [f, setF] = useState({ name: params.get('nome') ?? '', handle: undefined as string | undefined, birth: '', contact: '', password: '', who: '', code: '', ...(!flow && kept.read<{ name: string; handle: string; birth: string; contact: string }>('registo')) }), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), user = f.handle ?? toHandle(f.name), swap = useAuthDo('switchTo', { done: () => void enter() });
-  useEffect(() => { document.title = `${t('Entrar')} · ${BRAND}`; }, []);
+  useEffect(() => { document.title = `${t('Entrar')} | ${BRAND}`; }, []);
   // Ler os Termos a meio não apaga o que já se escreveu. A palavra-passe nunca se guarda.
   useKeep('registo', { name: f.name, handle: f.handle, birth: f.birth, contact: f.contact }); const age = f.birth ? ageOn(f.birth) : undefined;
   async function enter() { kept.drop('registo'); queryClient.removeQueries({ predicate: (k) => k.queryKey[0] !== 'auth' }); await queryClient.fetchQuery({ ...authQuery, staleTime: 0 }); void navigate(from, { replace: true }); }
@@ -95,10 +94,10 @@ export default function Entry() {
       <div data-moldura data-mar="capa" className={`x-palco ${stylex.props(deckTheme, s.stage).className}`}><span {...stylex.props(s.brand)}><Mark size={40} />{BRAND}</span><h1 {...stylex.props(s.h1)}>{t('Entra, a\u00a0casa é\u00a0tua.')}</h1><Faces /><Show /></div>
       <main {...stylex.props(s.sheet)}><Stack gap={24} style={s.form}>
         {login && state.accounts.length > 0 && <div><Text kind="strong">{t('Quem costuma entrar aqui')}</Text>{state.accounts.map((a) => <Row key={a.id} flat lead={<Avatar who={a} size={40} />} title={a.name} sub={`@${a.handle}`} onClick={() => swap.mutate({ user: a.id })} />)}</div>}
-        <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={24}><div><h2 {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}{step === 'criar' && <Text kind="small">{t('Ao criares conta, aceitas:')} <Link to="/termos" {...stylex.props(s.law)}>{t('Termos')}</Link> · <Link to="/regras" {...stylex.props(s.law)}>{t('Regras da comunidade')}</Link>. {t('Vê também o que fazemos com os teus dados:')} <Link to="/privacidade" {...stylex.props(s.law)}>{t('Privacidade')}</Link>.</Text>}<Wrong>{error}</Wrong><div className="x-entra"><Button type="submit" variant="primary" full style={s.submit} disabled={busy}>{busy ? t('É só um instante…') : now.yes}</Button></div></Stack></form>
+        <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={24}><div><h2 {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}{step === 'criar' && <Text kind="small">{t('Ao criares conta, aceitas:')} <Link to="/termos" {...stylex.props(s.law)}>{t('Termos')}</Link>, <Link to="/regras" {...stylex.props(s.law)}>{t('Regras da comunidade')}</Link>. {t('Vê também o que fazemos com os teus dados:')} <Link to="/privacidade" {...stylex.props(s.law)}>{t('Privacidade')}</Link>.</Text>}<Wrong>{error}</Wrong><div className="x-entra"><Button type="submit" variant="primary" full style={s.submit} disabled={busy}>{busy ? t('É só um instante…') : now.yes}</Button></div></Stack></form>
         {social && <><span {...stylex.props(s.or)}>{t('ou')}</span><Stack gap={12}>{m.google && <a href="/api/oauth/google" {...stylex.props(s.social)}>{t('Continuar com Google')}</a>}{m.apple && <a href="/api/oauth/apple" {...stylex.props(s.social)}>{t('Continuar com Apple')}</a>}{m.passkeys && <Button icon={Fingerprint} full disabled={busy} onClick={() => void run(passkeyLogin)}>{t('Entrar com chave de acesso')}</Button>}</Stack></>}
         <Stack gap={4}>{step === 'entrar' ? <><Button variant="text" onClick={go('criar')}>{t('Criar conta')}</Button>{(m.email || m.sms) && <><Button variant="text" onClick={go('pedir')}>{t('Entrar com um código')}</Button><Button variant="text" onClick={go('recuperar')}>{t('Esqueci-me da palavra-passe')}</Button></>}</> : <Button variant="text" onClick={go('entrar')}>{step === 'criar' ? t('Já sou de cá, quero entrar') : t('Voltar')}</Button>}</Stack>
-        {login && <ul className="x-tres" style={INK}>{([[UsersRound, 'Sem contas de empresa'], [EyeOff, 'Sem publicidade'], [Coffee, 'Para combinar cá fora']] as const).map(([icon, k]) => <li key={k}><Icon as={icon} size={20} />{t(k)}</li>)}</ul>}
+        {login && <Text kind="muted">{t('Aqui não há publicidade nem contas de empresa. Há gente com quem combinar um café.')}</Text>}
         {DEMO && step === 'criar' && <Text kind="small">{t('Isto é uma demonstração, sem servidor. O teu perfil fica só neste navegador e as outras pessoas são fictícias.')}</Text>}
         <nav aria-label={t('Informação e ajuda')}><Line gap={12} wrap>{LAW().map(([to, name]) => <Link key={to} to={to} {...stylex.props(s.small)}>{name}</Link>)}</Line></nav>
       </Stack></main>

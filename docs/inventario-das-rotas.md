@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 45 rotas, 125 melhorias diferentes e 229 contando cada uma em todas as páginas onde se vê.
+São 46 rotas, 127 melhorias diferentes e 237 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -248,7 +248,7 @@ São 45 rotas, 125 melhorias diferentes e 229 contando cada uma em todas as pág
 
 ### Entrar · `/entrar`
 
-- Três pontos dizem ao que se vem: sem contas de empresa, sem publicidade, para combinar cá fora.
+- Uma frase diz ao que se vem: sem publicidade nem contas de empresa, com gente para combinar um café.
 
 ### Moderação · `/moderacao`
 
@@ -273,7 +273,7 @@ São 45 rotas, 125 melhorias diferentes e 229 contando cada uma em todas as pág
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
 - Botão para copiar a ligação da página.
-- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, uma lista leva às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
 - Uma fila de atalhos salta para cada parte.
@@ -284,7 +284,7 @@ São 45 rotas, 125 melhorias diferentes e 229 contando cada uma em todas as pág
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
 - Botão para copiar a ligação da página.
-- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, uma lista leva às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantas respostas há.
 - Uma fila de atalhos salta para cada tema.
@@ -294,7 +294,7 @@ São 45 rotas, 125 melhorias diferentes e 229 contando cada uma em todas as pág
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
 - Botão para copiar a ligação da página.
-- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, uma lista leva às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
 - A data de entrada em vigor passou para o cabeçalho.
@@ -306,7 +306,7 @@ São 45 rotas, 125 melhorias diferentes e 229 contando cada uma em todas as pág
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
 - Botão para copiar a ligação da página.
-- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, uma lista leva às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
 - A data de entrada em vigor passou para o cabeçalho.
@@ -318,7 +318,7 @@ São 45 rotas, 125 melhorias diferentes e 229 contando cada uma em todas as pág
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
 - Botão para copiar a ligação da página.
-- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, uma lista leva às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
 - A data de entrada em vigor passou para o cabeçalho.
@@ -330,7 +330,7 @@ São 45 rotas, 125 melhorias diferentes e 229 contando cada uma em todas as pág
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
 - Botão para copiar a ligação da página.
-- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, uma lista leva às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
 - A data de entrada em vigor passou para o cabeçalho.
@@ -342,7 +342,7 @@ São 45 rotas, 125 melhorias diferentes e 229 contando cada uma em todas as pág
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
 - Botão para copiar a ligação da página.
-- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, uma lista leva às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
 - Uma fila de atalhos salta para cada parte.
@@ -353,7 +353,7 @@ São 45 rotas, 125 melhorias diferentes e 229 contando cada uma em todas as pág
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
 - Botão para copiar a ligação da página.
-- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, uma lista leva às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
 - A data de entrada em vigor passou para o cabeçalho.
@@ -365,19 +365,30 @@ São 45 rotas, 125 melhorias diferentes e 229 contando cada uma em todas as pág
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
 - Botão para copiar a ligação da página.
-- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, uma lista leva às páginas seguintes.
 - No fim, um botão volta ao topo.
 - Diz quantos minutos demora a ler.
 - A data de entrada em vigor passou para o cabeçalho.
 - Uma fila de atalhos salta para cada parte.
 - Cada título tem uma ligação própria.
 
+### Licenças · `/licencas`
+
+- O menu dos textos tem um ícone por página.
+- Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
+- Botão para copiar a ligação da página.
+- No fim, uma lista leva às páginas seguintes.
+- No fim, um botão volta ao topo.
+- Uma fila de atalhos salta para cada parte.
+- Página nova com o autor e a licença de todas as letras e de todo o código.
+- Cada peça abre o aviso e o texto da licença no próprio sítio.
+
 ### Denunciar · `/denunciar`
 
 - O menu dos textos tem um ícone por página.
 - Uma barra no topo mostra quanto falta ler, nos navegadores que o permitem.
 - Botão para copiar a ligação da página.
-- No fim, três cartões de cor levam às páginas seguintes.
+- No fim, uma lista leva às páginas seguintes.
 - No fim, um botão volta ao topo.
-- Três passos explicam o que acontece à denúncia.
+- Um parágrafo explica o que acontece à denúncia e para que serve o código.
 - Diz logo que não é preciso conta e que uma pessoa a lê.

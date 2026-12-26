@@ -11,6 +11,7 @@ import { bigFloor, floorOf } from '../../ui/floor';
 import { Photo, Still } from '../../ui/media';
 import { ground, loadFont, textLook } from './looks';
 import './cover.css';
+import '../../ui/canto.css';
 
 type Shown = Story['stickers'][number];
 const ACTS = new Set(['sondagem', 'quiz', 'pergunta', 'escala', 'contagem', 'junta']);

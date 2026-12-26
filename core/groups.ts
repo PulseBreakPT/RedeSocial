@@ -13,7 +13,7 @@ export const memberIds = (x: Ctx, gid: string) => x.db.members.by('group', `memb
 const staffIds = (x: Ctx, gid: string) => x.db.members.by('group', `membro:${gid}`).filter((m) => rank(m) >= 1).map((m) => m.user);
 
 /** A última publicação que esta pessoa lá pode ler, numa linha. */
-function latest(x: Ctx, gid: string) { const p = x.db.posts.by('group', gid).filter((k) => k.status === 'publicado' && !k.chain && k.at <= x.now && !x.db.hides.has(`${x.me}:${k.id}`) && seesPost(x, k)).reduce<T.PostRow | undefined>((a, b) => (a && a.at >= b.at ? a : b), undefined); return p && { latest: { id: p.id, who: person(x, p.author), text: (p.text || p.words?.lines[0] || p.poll?.options.map((o) => o.label).join(' · ') || '').slice(0, 200), at: p.at } }; }
+function latest(x: Ctx, gid: string) { const p = x.db.posts.by('group', gid).filter((k) => k.status === 'publicado' && !k.chain && k.at <= x.now && !x.db.hides.has(`${x.me}:${k.id}`) && seesPost(x, k)).reduce<T.PostRow | undefined>((a, b) => (a && a.at >= b.at ? a : b), undefined); return p && { latest: { id: p.id, who: person(x, p.author), text: (p.text || p.words?.lines[0] || p.poll?.options.map((o) => o.label).join(', ') || '').slice(0, 200), at: p.at } }; }
 export function groupView(x: Ctx, g: T.GroupRow): T.Group {
   const m = x.db.members.get(`${g.id}:${x.me}`), inside = m?.state === 'membro', mod = inside && rank(m) >= 1;
   return {

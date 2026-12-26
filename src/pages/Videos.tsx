@@ -77,7 +77,7 @@ function Slide({ post, on, near, start, pair, pal, talk, talking }: { post: Post
         <div {...stylex.props(s.info)}>
           <div {...stylex.props(s.by)}><Go to={`/perfil/${post.author.handle}`} aria-hidden tabIndex={-1}><Avatar who={post.author} size={40} /></Go><span><Go to={`/perfil/${post.author.handle}`} style={[s.name, reach]}>{post.author.name}</Go><Verified on={post.author.verified} /></span>{!post.author.following && post.author.friendship !== 'amigo' && post.author.id !== me.id && <FollowButton who={post.author} small />}</div>
           {post.text && <p onClick={() => setAll(!all)} {...stylex.props(s.text, all && s.open)}><Rich text={post.text} inherit /></p>}
-          {pair && <span {...stylex.props(s.by)}>{post.why[0] && <Tag>{t(post.why[0])}</Tag>}{pal && post.author.id !== pal.id && <Button small icon={SendHorizontal} onClick={() => void hand()}>{t('Mostrar a {name}', { name: firstName(pal.name) })}</Button>}</span>}{!!post.friendsWho.length && <span className="x-claro"><With deck who={post.friendsWho} of={post.likes ?? undefined} say={post.friendsWho.length === 1 ? t('gostou') : t('gostaram')} /></span>}<span><SoundLink post={post} style={s.music} />{post.ai && <span {...stylex.props(s.music)}> · {t('Feito com IA')}</span>}</span>
+          {pair && <span {...stylex.props(s.by)}>{post.why[0] && <Tag>{t(post.why[0])}</Tag>}{pal && post.author.id !== pal.id && <Button small icon={SendHorizontal} onClick={() => void hand()}>{t('Mostrar a {name}', { name: firstName(pal.name) })}</Button>}</span>}{!!post.friendsWho.length && <span className="x-claro"><With deck who={post.friendsWho} of={post.likes ?? undefined} say={post.friendsWho.length === 1 ? t('gostou') : t('gostaram')} /></span>}<span><SoundLink post={post} style={s.music} />{post.ai && <span {...stylex.props(s.music)}>, {t('feito com IA')}</span>}</span>
         </div>
       </div>
         <div {...side}>
@@ -104,7 +104,7 @@ export default function Videos() {
   const [only, setOnly] = useState<'' | 'amigos' | 'recentes' | 'guardados'>(''), pick = (v: typeof only) => { setOnly(v); setAt(0); box.current?.scrollTo({ top: 0 }); };
   const q = usePages('getShorts', { ...(only && !other && { only }), ...(other && { with: other }), ...(first && { first }) }), posts = q.data?.pages.flatMap((p) => p.items) ?? [], [at, setAt] = useState(0), box = useRef<HTMLDivElement>(null), mark = useMore(q, posts.length, '1200px'), muted = useMuted();
   const [talk, setTalk] = useState(false), now = posts[at];
-  useEffect(() => { document.title = `${t('Vídeos')} · Largo`; mini.set(null); return () => resume.set(null); }, []);
+  useEffect(() => { document.title = `${t('Vídeos')}, Largo`; mini.set(null); return () => resume.set(null); }, []);
   const go = (d: number) => { const el = box.current; if (el) el.scrollTo({ top: Math.max(0, at + d) * el.clientHeight, behavior: calm() ? 'auto' : 'smooth' }); };
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.target as HTMLElement).closest('input, textarea, dialog, [role=menu]')) return; if (e.key === 'ArrowDown') { e.preventDefault(); go(1); } if (e.key === 'ArrowUp') { e.preventDefault(); go(-1); } if (e.key.toLowerCase() === 's') setMuted(!muted); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   if (q.error) return <Failed error={q.error} retry={() => void q.refetch()} />;

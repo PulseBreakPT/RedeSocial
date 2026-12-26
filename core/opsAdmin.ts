@@ -32,11 +32,11 @@ const titleText = text(120, 4), bodyText = text(3000, 5), notes = text(1000, 3);
 const nextStates: Record<OpsState, OpsState[]> = { novo: ['em_curso','aguarda','em_revisao'], em_curso: ['aguarda','em_revisao','resolvido'], aguarda: ['em_curso','em_revisao'], em_revisao: ['em_curso','resolvido'], resolvido: ['em_curso','arquivado'], arquivado: ['em_curso','rascunho'], rascunho: ['publicado','agendado','ativo','arquivado'], publicado: ['rascunho','arquivado'], agendado: ['rascunho','publicado','arquivado'], ativo: ['pausado','resolvido'], pausado: ['ativo','resolvido'] };
 function make(x: Ctx, kind: OpsKind, title: string, body: string, priority: OpsPriority, extras: Partial<OpsRecordRow> = {}) {
   const r = x.db.opsRecords.put({ id: newId('op'), kind, title, body, priority, state: ['conhecimento','comunicacao','experiencias'].includes(kind) ? 'rascunho' : 'novo', at: x.now, updated: x.now, rev: 1, author: x.me, history: [{at:x.now,by:x.me,action:'Criado',note:'Registo aberto.', ...(ownerKind(kind) && { public: true })}], ...extras });
-  audit(x, `Operações · ${kind}: abriu registo`, r.id); refresh(x,r); return r;
+  audit(x, `Operações, ${kind}: abriu registo`, r.id); refresh(x,r); return r;
 }
 function change(x: Ctx, r: OpsRecordRow, patch: Partial<OpsRecordRow>, action: string, note: string, publicly = false) {
   const next = x.db.opsRecords.patch(r.id, { ...patch, rev:r.rev+1, updated:x.now, history:[...r.history,{ at:x.now, by:x.me, action, note, ...(publicly && {public:true}) }] });
-  audit(x, `Operações · ${r.kind}: ${action}`, r.id); refresh(x,next); return next;
+  audit(x, `Operações, ${r.kind}: ${action}`, r.id); refresh(x,next); return next;
 }
 /** Torna o comunicado visível somente se não sobrescrever outro aviso vigente. */
 function publishNotice(x: Ctx, r: OpsRecordRow) {
@@ -72,7 +72,7 @@ const signals=(x:Ctx)=>{
 
 export const opsAdmin = {
   getOpsBackups: read('mod',none,async(x)=>{allowed(x,'backups');return {configured:!!x.env.backups,items:x.env.backups?await x.env.backups.list():[]};}),
-  runOpsBackup: write('mod',obj({action:one('criar','validar'),id:opt(id),why:notes}),(x,i)=>{allowed(x,'backups');const port=need(x.env.backups,'O operador ainda não configurou uma pasta e chave privadas de cópia.');return (async()=>{const result=i.action==='criar'?await port.create():await port.verify(need(i.id,'Escolhe uma cópia.'));audit(x,`Cópia de base de dados: ${i.action} · ${i.why}`,result.id);changed(x,staffFor(x,'backups').map(u=>u.id),'mod');return result;})();}),
+  runOpsBackup: write('mod',obj({action:one('criar','validar'),id:opt(id),why:notes}),(x,i)=>{allowed(x,'backups');const port=need(x.env.backups,'O operador ainda não configurou uma pasta e chave privadas de cópia.');return (async()=>{const result=i.action==='criar'?await port.create():await port.verify(need(i.id,'Escolhe uma cópia.'));audit(x,`Cópia de base de dados: ${i.action}, ${i.why}`,result.id);changed(x,staffFor(x,'backups').map(u=>u.id),'mod');return result;})();}),
   getOpsRecords: read('mod',obj({kind:kindSchema,q:text(80),state:opt(one(...OPS_STATES)),offset:int(0,100000),take:int(1,100)}),(x,i)=>{
     allowed(x,i.kind); const f=fold(i.q), rows=x.db.opsRecords.by('kind',i.kind).filter(r=>i.kind!=='conhecimento'||boss(x)||r.state==='publicado').filter(r=>!f||fold(`${r.id} ${r.title} ${r.body}`).includes(f)).sort((a,b)=>Number(closed(a))-Number(closed(b))||OPS_PRIORITIES.indexOf(b.priority)-OPS_PRIORITIES.indexOf(a.priority)||b.updated-a.updated||a.id.localeCompare(b.id));
     const hit=rows.filter(r=>!i.state||r.state===i.state); return {total:hit.length, open:rows.filter(r=>!closed(r)).length, overdue: rows.filter(r=>!closed(r)&&r.due!==undefined&&r.due<x.now).length, items:hit.slice(i.offset,i.offset+i.take).map(r=>i.kind==='conhecimento'&&!boss(x)?{...r,versions:undefined,history:r.history.filter(h=>h.by===x.me&&h.action==='Leitura confirmada'),readBy:r.readBy?.filter(id=>id===x.me)}:r), staff:staffFor(x,i.kind).map(u=>({id:u.id,name:u.name})), me:x.me,canEdit:i.kind!=='conhecimento'||boss(x),pilot: i.kind==='experiencias'?{volunteers:x.db.opsPilots.all().filter(p=>p.on).length,implemented:'Pré-visualização do resumo de pedidos'}:undefined};

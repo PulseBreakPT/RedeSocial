@@ -32,3 +32,6 @@ credentials.json
 secrets.json
 .npmrc.local
 backups/
+
+# Prints das verificações
+/shots/

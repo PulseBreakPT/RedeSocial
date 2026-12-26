@@ -14,7 +14,9 @@ const s = stylex.create({
   text: { maxWidth: '44ch', color: c.muted },
 });
 
-export const Splash = ({ error, retry }: { error?: string; retry?: () => void }) => <div role="status" data-moldura data-mar {...stylex.props(deckTheme, s.page)}><span {...stylex.props(s.brand)}>{BRAND}</span>{error && <><p {...stylex.props(s.text)}>{t(error)}</p><Button variant="primary" onClick={retry}>{t('Tentar outra vez')}</Button></>}</div>;
+/** A moldura que o index.html já trouxe desenhada: enquanto se espera continua a mesma, sem piscar. */
+const opening = typeof document === 'undefined' ? undefined : document.querySelector('[data-abertura]')?.outerHTML;
+export const Splash = ({ error, retry }: { error?: string; retry?: () => void }) => (opening && !error ? <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: opening }} /> : <div role="status" data-moldura data-mar {...stylex.props(deckTheme, s.page)}><span {...stylex.props(s.brand)}>{BRAND}</span>{error && <><p {...stylex.props(s.text)}>{t(error)}</p><Button variant="primary" onClick={retry}>{t('Tentar outra vez')}</Button></>}</div>);
 export const Loading = () => <Splash />;
 
 export function Crash() {

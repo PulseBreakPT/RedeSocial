@@ -103,7 +103,7 @@ export default function Admin() {
   const current = section?.id ?? requested;
   const choose = (id: string) => { if (id === current) return; setParams(id === 'inicio' ? {} : { ver: id }); scrollTo({ top: 0 }); };
   const find = () => show(close => <Find tabs={tabs} onClose={close}/>), latest = useRef(find); useEffect(() => { latest.current = find; });
-  useEffect(() => { document.title = `${t('Administração')} · ${BRAND}`; }, []);
+  useEffect(() => { document.title = `${t('Administração')} | ${BRAND}`; }, []);
   useEffect(() => { if (!staff) return; const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('dialog[open]')) latest.current(); } }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, [staff]);
   const deck = stylex.props(deckTheme).className ?? '';
   return <div className="ax-page">

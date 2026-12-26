@@ -13,7 +13,7 @@ export const INTERESTS = ['comida', 'musica', 'livros', 'viagens', 'desporto', '
 const STEPS = ['interesses', 'terra', 'pessoas', 'comunidade', 'conversa'] as const;
 /** Até quando se ajuda quem chegou, e quanto tempo fora já merece um resumo. */
 const NEW = 30 * DAY, AWAY = 8 * HOUR, FRESH = 14 * DAY;
-const line = (p: T.PostRow) => clip(p.text || p.words?.lines[0] || p.poll?.options.map((o) => o.label).join(' · ') || 'Fotografia', 140), asks = (p: { text: string; question?: boolean }) => !!p.question || p.text.trim().endsWith('?');
+const line = (p: T.PostRow) => clip(p.text || p.words?.lines[0] || p.poll?.options.map((o) => o.label).join(', ') || 'Fotografia', 140), asks = (p: { text: string; question?: boolean }) => !!p.question || p.text.trim().endsWith('?');
 
 /** Conversas onde faz sentido entrar: perguntas e publicações sem resposta, de gente com quem há alguma coisa em comum. */
 function openTalks(x: Ctx, n: number) {

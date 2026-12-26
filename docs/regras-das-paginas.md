@@ -664,6 +664,21 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 4. O que cada pessoa publica pertence a essa pessoa.
 5. As licenças de terceiros estão identificadas.
 
+## Licenças · `/licencas`
+**Inteligência**
+1. A lista de código faz-se sozinha em cada publicação.
+2. Separa o que chega ao navegador do que só corre no servidor.
+3. O texto de cada licença só se abre quando se pede.
+4. Diz para que serve cada letra.
+5. Leva à origem de cada peça.
+
+**Lógica**
+1. Abre sem conta e também sem JavaScript.
+2. Um pacote sem texto de licença faz falhar os testes.
+3. Só entram licenças que alguém já leu e aceitou.
+4. Cada letra tem o autor na página e junto do ficheiro.
+5. Textos iguais guardam-se uma só vez.
+
 ## Denunciar · `/denunciar`
 **Inteligência**
 1. Avisa se a ligação não é do Largo. (novo)

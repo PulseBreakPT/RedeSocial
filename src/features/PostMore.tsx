@@ -1,7 +1,7 @@
 import { When } from '../ui/When';
 import { host, NoteProgress } from './care-extras';
 import * as stylex from '@stylexjs/stylex';
-import { BellOff, BellRing, Bookmark, BookmarkPlus, Clock, Hash, Heart, MessageCircle, PenLine, Sparkles, Star, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
+import { Info, BellOff, BellRing, Bookmark, BookmarkPlus, Clock, Hash, Heart, MessageCircle, PenLine, Star, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Post, Reaction } from '../../core/types';
@@ -52,7 +52,7 @@ export const openVoters = (id: string) => show((close) => <Voters id={id} onClos
 function Why({ post, onClose }: { post: Post } & End) {
   const { data } = useGet('getWhy', { id: post.id }), tune = useDo('tune'), bond = useDo('setLink', { also: ['posts'] }), navigate = useNavigate(), name = firstName(post.author.name), a = data?.author, link = (kind: 'favorito' | 'silencia', on: boolean, said: string) => bond.mutate({ who: post.author.id, kind, on }, { onSuccess: () => toast(said) });
   return <Dialog title={t('Porque estás a ver isto')} onClose={onClose} foot={<Button onClick={() => { onClose(); void navigate('/definicoes/feed'); }}>{t('Acertar o que vejo')}</Button>}>{data && <Stack gap={24}>
-    <ul>{data.reasons.map((r) => <Row key={r.text} flat lead={<Tile as={(WHY.find(([k]) => k.test(r.text)) ?? [0, Sparkles] as const)[1]} />} title={t(r.text)} />)}{!data.reasons.length && <Row flat lead={<Tile as={Clock} />} title={t('É pública e foi publicada há pouco')} />}</ul>
+    <ul>{data.reasons.map((r) => <Row key={r.text} flat lead={<Tile as={(WHY.find(([k]) => k.test(r.text)) ?? [0, Info] as const)[1]} />} title={t(r.text)} />)}{!data.reasons.length && <Row flat lead={<Tile as={Clock} />} title={t('É pública e foi publicada há pouco')} />}</ul>
     {data.topics.length > 0 && <Stack gap={12}><Text kind="strong">{t('Assuntos desta publicação')}</Text>{data.topics.map((k) => <Line key={k.name} between wrap><Text as="span">#{k.name}</Text><Chips label={k.name} value={String(k.choice)} onChange={(v) => tune.mutate({ topic: k.name, choice: Number(v) })} options={[['-1', t('Menos')], ['0', t('Normal')], ['1', t('Mais')]]} /></Line>)}</Stack>}
     {a && <Stack gap={12}><Text kind="strong">{a.name}</Text><Line gap={8} wrap><Button small aria-pressed={a.favorite} onClick={() => link('favorito', !a.favorite, a.favorite ? t('{name} saiu dos favoritos.', { name }) : t('Vais ver {name} primeiro.', { name }))}>{a.favorite ? t('Tirar dos favoritos') : t('Ver primeiro')}</Button><Button small aria-pressed={a.muted} onClick={() => link('silencia', !a.muted, a.muted ? t('Voltas a ver {name}.', { name }) : t('Combinado, já não vês. Se mudares de ideias, está nas definições.'))}>{a.muted ? t('Deixar de silenciar') : t('Silenciar')}</Button></Line></Stack>}
     <Text kind="small">{t('São estas as contas que fazemos. Não há mais nada escondido, e ninguém paga para aparecer.')}</Text>

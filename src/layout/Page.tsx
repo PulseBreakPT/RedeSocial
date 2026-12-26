@@ -94,7 +94,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
   // No telemóvel, as páginas principais não gastam uma linha com o nome: ele e os botões sobem para a barra.
   const [bar, setBar] = useState<[Element, Element]>();
   useLayoutEffect(() => { const phone = matchMedia('(max-width: 640px)'), put = () => { const a = document.getElementById('topo-nome'), b = document.getElementById('topo-gestos'); setBar(flat && phone.matches && a && b ? [a, b] : undefined); }; put(); phone.addEventListener('change', put); return () => phone.removeEventListener('change', put); }, [flat, at]);
-  useEffect(() => { document.title = `${title} · ${BRAND}`; }, [title]);
+  useEffect(() => { document.title = `${title} | ${BRAND}`; }, [title]);
   return (
     <>
       {cover && <div data-compacta hidden><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}

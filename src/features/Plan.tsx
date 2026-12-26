@@ -1,6 +1,6 @@
 import { When } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
-import { ChevronDown, Coffee, Dices, Footprints, Goal, Sparkles, Sun, Utensils, Wine, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChevronDown, Coffee, Dices, Footprints, Goal, Sun, Utensils, Wine, type LucideIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Every, Person } from '../../core/types';
 import { rpc } from '../api/backend';
@@ -47,7 +47,7 @@ function Plan({ start, onClose }: { start: PlanStart; onClose: () => void }) {
   };
   return <Dialog quiet title={t('Combinar')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button type="submit" form="combinar" variant="primary" disabled={busy}>{who === 'convidados' ? t('Convidar') : many ? t('Perguntar o dia') : t('Perguntar quem alinha')}</Button></>}>
     <form id="combinar" onSubmit={(e) => void go(e)}><Stack gap={16}>
-      <div aria-live="polite" data-mar="capa" className={`${sea.paper} j-capa`} style={sea.style}><i><Icon as={usual?.[1] ?? Sparkles} size={24} /></i><div><strong>{title ? t(title) : t('Outra coisa')}{place.trim() && `, ${place.trim()}`}</strong><small>{many ? days.length ? plural(days.length, 'dia à escolha', 'dias à escolha') : t('Escolhe os dias') : Number.isFinite(when) && fullDate(when)}{who === 'convidados' && guests.length > 0 && ` · ${t('com {names}', { names: guests.map((p) => firstName(p.name)).join(', ') })}`}</small></div></div>
+      <div aria-live="polite" data-mar="capa" className={`${sea.paper} j-capa`} style={sea.style}><i><Icon as={usual?.[1] ?? CalendarDays} size={24} /></i><div><strong>{title ? t(title) : t('Outra coisa')}{place.trim() && `, ${place.trim()}`}</strong><small>{many ? days.length ? plural(days.length, 'dia à escolha', 'dias à escolha') : t('Escolhe os dias') : Number.isFinite(when) && fullDate(when)}{who === 'convidados' && guests.length > 0 && `, ${t('com {names}', { names: guests.map((p) => firstName(p.name)).join(', ') })}`}</small></div></div>
       <Stack gap={8}><Text kind="strong">{t('O quê')}</Text><div role="group" aria-label={t('O quê')} className="j-ideias" style={INK}>{WHAT.map(([k, icon]) => <button key={k} type="button" aria-pressed={k === what} onClick={() => choose(k)}><Icon as={icon} size={24} />{t(k)}</button>)}</div><Field label={t('Ou escreve tu')} value={usual ? '' : what} maxLength={80} onChange={(e) => setWhat(e.target.value)} /></Stack>
       <Stack gap={8}><Text kind="strong">{t('Quando')}</Text>
         {many ? <Chips label={t('Dias à escolha')} value={picks} onChange={(k) => setPicks((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k].slice(-8)))} options={Array.from({ length: 12 }, (_, n) => [String(n), dayName(n)] as const).filter(([n]) => at(Number(n), hour) > Date.now())} /> : <Chips label={t('Quando')} value={day} onChange={setDay} options={[['0', t('Hoje')], ['1', t('Amanhã')], [String(soon), t(name)], ['data', t('Outro dia')]]} />}

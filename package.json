@@ -14,6 +14,7 @@
     "start": "node dist-server/main.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "velocidade": "node scripts/velocidade.mjs",
     "budget": "node scripts/budget.mjs",
     "security:test": "node --test scripts/security-scan.test.mjs scripts/security-governance.test.mjs",
     "security:check": "node scripts/security-scan.mjs",
