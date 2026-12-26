@@ -82,6 +82,6 @@ function dragList(el: HTMLDialogElement) {
 /** O que o teclado do telemóvel tapa por baixo, para as folhas subirem com ele. */
 export function watchKeys() {
   const v = window.visualViewport; if (!v) return; let was = 0;
-  const fit = () => { const h = v.scale > 1.05 ? 0 : Math.round(innerHeight - v.height - v.offsetTop), now = h > 60 ? h : 0; if (now !== was) document.documentElement.style.setProperty('--teclado', `${was = now}px`); };
+  const fit = () => { const h = v.scale > 1.05 ? 0 : Math.round(innerHeight - v.height - v.offsetTop), now = h > 60 ? h : 0; if (now !== was) { const r = document.documentElement; r.style.setProperty('--teclado', `${was = now}px`); r.toggleAttribute('data-teclado', !!now); } };
   v.addEventListener('resize', fit); v.addEventListener('scroll', fit);
 }
