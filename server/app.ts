@@ -32,6 +32,7 @@ const STATUS = { invalido: 400, entrar: 401, proibido: 403, nada: 404, limite: 4
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.ico': 'image/x-icon' };
 
 export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai']; weather?: Env['weather'] } = {}) {
+  if(cfg.bindHost&&!['127.0.0.1','::1','0.0.0.0','::'].includes(cfg.bindHost))throw new Error('LARGO_BIND_HOST deve ser um endereço local ou wildcard explícito.');
   const origin = assertWebConfig(cfg);
   // ---------- dados ----------
   let queue: Change[] = [], busy: Promise<void> | undefined, closed = false;
@@ -199,6 +200,6 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     sweepVault(vault, Date.now()); void settle(); }, 15_000);
   // Ao reiniciar ninguém está em chamada: as que ficaram abertas terminam.
   for (const m of db.roomMembers.all()) dropFromRooms(ctx(m.user), m.user); await settle();
-  await new Promise<void>((ok, no) => { server.once('error', no); server.listen(cfg.port, () => ok()); });
-  return { db, vault, settle, port: (server.address() as { port: number }).port, async stop() { clearInterval(beat); clearInterval(clock); gone.forEach((t) => clearTimeout(t)); await Promise.all([...wss.clients].map((c) => new Promise<void>((ok) => { c.once('close', () => ok()); c.close(1012); setTimeout(() => c.terminate(), 300).unref(); }))); server.closeAllConnections(); await new Promise((ok) => server.close(ok)); await settle(); closed = true; await store.close(); } };
+  await new Promise<void>((ok, no) => { server.once('error', no); server.listen({port:cfg.port,host:cfg.bindHost}, () => ok()); });
+  return { db, vault, settle, address: (server.address() as { address: string }).address, port: (server.address() as { port: number }).port, async stop() { clearInterval(beat); clearInterval(clock); gone.forEach((t) => clearTimeout(t)); await Promise.all([...wss.clients].map((c) => new Promise<void>((ok) => { c.once('close', () => ok()); c.close(1012); setTimeout(() => c.terminate(), 300).unref(); }))); server.closeAllConnections(); await new Promise((ok) => server.close(ok)); await settle(); closed = true; await store.close(); } };
 }
