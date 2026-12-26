@@ -73,7 +73,7 @@ export function PersonRow({ who, why, children }: { who: Person; why?: ReactNode
       <Go to={`/perfil/${who.handle}`} aria-label={t('Perfil de {name}', { name: who.name })}><Avatar who={who} size={48} presence /></Go>
       {/* Se os botões não couberem ao lado, descem e alinham com o nome, não com a cara. */}
       <div {...stylex.props(s.rest)}><div {...stylex.props(s.info)}><Go to={`/perfil/${who.handle}`} style={s.name}>{who.name}</Go><Verified on={who.verified} /><span {...stylex.props(s.sub)}>{why ?? ([who.work, who.city].filter(Boolean).join(' · ') || `@${who.handle}`)}</span>{!!who.mutual && !why && who.friendship !== 'amigo' && <span {...stylex.props(s.small)}>{plural(who.mutual, 'amigo em comum', 'amigos em comum')}</span>}</div>
-      <div {...stylex.props(s.actions)}>{children ?? <>{who.friendship === 'amigo' && <Button small icon={MessageCircle} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button>}<FriendButton who={who} small /></>}</div></div>
+      <div {...stylex.props(s.actions)}>{children ?? <>{who.friendship === 'amigo' && <IconButton label={t('Mandar mensagem a {name}', { name: who.name })} icon={MessageCircle} onClick={() => void chat(who.id)} />}<FriendButton who={who} small /></>}</div></div>
     </li>
   );
 }

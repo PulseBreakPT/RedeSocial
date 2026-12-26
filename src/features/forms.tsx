@@ -8,3 +8,4 @@ const missed = () => toast(t('Não deu para abrir. Vê se tens rede e tenta outr
 export const openEditProfile = (me: Me) => void import('./profile-form').then(({ EditProfile }) => show((close) => <EditProfile me={me} onClose={close} />), missed);
 export const openChanges = () => void import('./profile-form').then(({ Changes }) => show((close) => <Changes onClose={close} />), missed);
 export const openGroupForm = (g?: Group, done?: (id: string) => void, name = '') => void import('./group-form').then(({ GroupForm }) => show((close) => <GroupForm g={g} name={name} done={done} onClose={close} />), missed);
+export const newChat = (go: (id: string) => void) => void import('./new-chat').then(({ NewChat }) => show((close) => <NewChat go={go} onClose={close} />), missed);

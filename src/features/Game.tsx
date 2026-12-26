@@ -10,8 +10,10 @@ import { firstName } from '../lib/util';
 import { bp, c, ease } from '../theme/tokens.stylex';
 import { Avatar, Button, Field, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { Line, Row, Stack, Text } from '../ui/kit';
+import { Line, Stack, Text } from '../ui/kit';
 import { show } from '../ui/modal';
+import './janelas.css';
+import { paper } from './paper';
 
 const drop = stylex.keyframes({ from: { translate: '0 -160%' }, '70%': { translate: '0 0' }, '84%': { translate: '0 -10%' } }), mark = stylex.keyframes({ from: { opacity: 0, scale: 0.4 } });
 const s = stylex.create({
@@ -53,7 +55,7 @@ export function GameBubble({ m, chat, canPlay }: { m: Message; chat: string; can
   </div>;
 }
 export const openGames = (chat: string) => show((close) => <Games chat={chat} onClose={close} />);
-function Games({ chat, onClose }: { chat: string; onClose: () => void }) { const go = useDo('startGame', { done: onClose }); return <Dialog title={t('Jogar')} onClose={onClose}><ul>{(Object.keys(GAME) as GameKind[]).map((k) => <Row key={k} flat lead={<Icon as={GAME[k][2]} size={24} />} title={t(GAME[k][0])} sub={t(GAME[k][1])} onClick={() => { if (k === 'forca') { onClose(); openWord(chat); } else if (!go.isPending) go.mutate({ chat, kind: k }); }} />)}</ul></Dialog>; }
+function Games({ chat, onClose }: { chat: string; onClose: () => void }) { const go = useDo('startGame', { done: onClose }); return <Dialog title={t('Jogar')} onClose={onClose}><ul className="j-jogos">{(Object.keys(GAME) as GameKind[]).map((k, i) => { const sea = paper(i + 1, i, 1.2); return <li key={k}><button type="button" data-mar="capa" className={sea.paper} style={sea.style} onClick={() => { if (k === 'forca') { onClose(); openWord(chat); } else if (!go.isPending) go.mutate({ chat, kind: k }); }}><Icon as={GAME[k][2]} size={32} /><b>{t(GAME[k][0])}</b><small>{t(GAME[k][1])}</small></button></li>; })}</ul></Dialog>; }
 const openWord = (chat: string) => show((close) => <Word chat={chat} onClose={close} />);
 /** A palavra escolhe-se antes de começar; quem adivinha só vê quantas letras tem. */
 function Word({ chat, onClose }: { chat: string; onClose: () => void }) {

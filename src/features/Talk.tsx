@@ -12,7 +12,7 @@ import { c } from '../theme/tokens.stylex';
 import { Avatar, Button, Go, Icon, IconButton, iconLink } from '../ui/controls';
 import { Faces } from '../ui/Faces';
 import { chatFace, chatStatus, lastLine } from './chat-lib';
-import { newChat } from './ChatInfo';
+import { newChat } from './forms';
 import { openChat } from './dock-state';
 import { Near } from './Near';
 import { INK } from './rows';

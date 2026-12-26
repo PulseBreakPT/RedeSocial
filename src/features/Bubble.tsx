@@ -28,6 +28,7 @@ import { toast } from '../ui/toast';
 import { call } from './call-state';
 import { openInfo } from './chat-extras';
 import { left, ONCE } from './chat-lib';
+import { colante } from './colante';
 import { GameBubble } from './Game';
 import { PlanBubble } from './PlannedCalls';
 import { Poll } from './PostCard';
@@ -39,7 +40,7 @@ const s = stylex.create({
   hint: { position: 'absolute', left: -44, top: '50%', display: 'grid', placeItems: 'center', width: 34, height: 34, marginTop: -17, borderRadius: '50%', backgroundColor: c.soft, color: c.link, opacity: 'var(--puxo, 0)', scale: 'calc(.5 + var(--puxo, 0) * .5)', pointerEvents: 'none' },
   line: { position: 'relative', touchAction: 'pan-y pinch-zoom', display: 'flex', alignItems: 'flex-end', gap: 8, marginTop: 2 }, first: { marginTop: 12 }, mineLine: { flexDirection: 'row-reverse' }, gutter: { width: 30, flexShrink: 0 }, gutterUp: { marginBottom: 22 }, stack: { display: 'grid', justifyItems: 'start', maxWidth: 'min(78%, 520px)', userSelect: { default: null, '@media (pointer: coarse)': 'none' }, WebkitTouchCallout: 'none' }, mineStack: { justifyItems: 'end' },
   bubble: { position: 'relative', overflow: 'hidden', maxWidth: '100%', color: c.ink, fontSize: 16, lineHeight: 1.4, transitionProperty: 'box-shadow', transitionDuration: '300ms' }, mine: { backgroundColor: `var(--minha, ${c.solid})`, color: c.onSolid }, calmMine: { backgroundColor: c.soft, color: c.ink }, off: { fontStyle: 'italic', opacity: 0.75 },
-  text: { paddingBlock: 8, paddingInline: 13, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }, sticker: { fontSize: 61, lineHeight: 1.1, paddingBlock: 4 }, phrase: { fontSize: 31, lineHeight: 1.1, fontWeight: 700, letterSpacing: '-.03em', paddingBlock: 6 }, media: { width: { default: 300, [bp.phone]: 250 }, marginTop: -14, maxWidth: '100%' }, pad: { padding: 12, width: { default: 300, [bp.phone]: 256 }, maxWidth: '100%', display: 'grid', gap: 8 },
+  text: { paddingBlock: 8, paddingInline: 13, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }, sticker: { fontSize: 61, lineHeight: 1.1, paddingBlock: 4 }, media: { width: { default: 300, [bp.phone]: 250 }, marginTop: -14, maxWidth: '100%' }, pad: { padding: 12, width: { default: 300, [bp.phone]: 256 }, maxWidth: '100%', display: 'grid', gap: 8 },
   quote: { display: 'block', width: 'calc(100% - 16px)', margin: 8, marginBottom: 0, paddingBlock: 6, paddingInline: 10, borderRadius: 12, borderLeftWidth: 3, borderLeftStyle: 'solid', borderLeftColor: 'currentColor', backgroundColor: 'light-dark(#1f1b1c14, #ffffff1f)', fontSize: 13, textAlign: 'left' }, quoteName: { display: 'block', fontWeight: 700 }, quoteText: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', opacity: 0.85 },
   note: { display: 'flex', alignItems: 'center', gap: 8, paddingInline: 12, paddingTop: 8, fontSize: 12, fontWeight: 600, opacity: 0.8 }, foot: { display: 'flex', alignItems: 'center', gap: 4, minHeight: 20, paddingInline: 6, color: c.muted, fontSize: 12 }, read: { color: c.link }, kept: { color: c.saved },
   reacts: { display: 'flex', gap: 4, marginTop: -8, zIndex: 1, paddingInline: 8 }, react: { display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 28, paddingInline: 6, borderRadius: 99, backgroundColor: c.paper, color: c.second, boxShadow: `0 0 0 1px ${c.edge}`, fontSize: 12, fontWeight: 600 }, reactOn: { color: c.link, backgroundColor: c.soft },
@@ -89,6 +90,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
     live && { label: t('Lembrete ou ligação'), icon: BellRing, run: () => void import('./msg-extras').then((k) => k.openMore(m, chat)) }, !m.mine && m.kind !== 'cifrada' && { label: t('Denunciar'), icon: Flag, run: () => openReport('mensagem', m.id) }, live && { label: t('Apagar para mim'), icon: Trash2, danger: true, run: drop },
     (m.mine || (chat.isGroup && chat.admin)) && { label: live ? t('Apagar para todos') : t('Cancelar o envio'), icon: Ban, danger: true, run: async () => { if (!live || await ask({ title: t('Apagar para todos?'), text: t('Deixa de se ver em todos os aparelhos.'), yes: t('Apagar'), danger: true })) del.mutate({ id: m.id, all: true }); } },
   ];
+  const glue = m.kind === 'autocolante' && !m.deleted && /\p{L}/u.test(m.text) ? colante(m.text) : undefined;
   const pure = m.kind === 'texto' && !m.reply && !m.note && !m.forwarded && !m.media.length && onlyEmoji(m.text), bare = (m.kind === 'autocolante' || m.kind === 'gif' || pure) && !m.deleted, look = m.mine ? m.kind === 'sondagem' || m.kind === 'publicacao' || m.game || m.plan || m.media.some((x) => x.kind === 'audio' || x.kind === 'ficheiro') || m.place || un.body?.file ? s.calmMine : s.mine : undefined, looks = m.media.filter((x) => x.kind === 'foto' || x.kind === 'video'), files = m.media.filter((x) => x.kind === 'ficheiro' || x.kind === 'audio');
   // Ao toque não há rato para mostrar as ações: mantém-se o dedo na mensagem e abre o menu, com as reações lá dentro.
   const few = compact || matchMedia('(pointer: coarse)').matches;
@@ -116,7 +118,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
               {m.kind === 'voz' && m.media[0] ? <Voice m={m.media[0]} text={m.text} /> : files.length > 0 && <div {...stylex.props(s.pad)}>{files.map((x) => (x.kind === 'audio' ? <Audio key={x.id} m={x} /> : <FileRow key={x.id} m={x} />))}</div>}
               {m.gif && <Gif gif={m.gif} />}{m.game && <GameBubble m={m} chat={chat.id} canPlay={chat.canWrite && !chat.request} />}{m.plan && <PlanBubble m={m} chat={chat.id} />}
               {m.place && <Place m={m} />}
-              {m.kind === 'sondagem' && m.poll ? <div {...stylex.props(s.pad)}><strong>{m.text}</strong><Poll id={m.id} poll={m.poll} /></div> : m.kind !== 'voz' && m.text && <p {...skin(stylex.props(s.text, bare && (/\p{L}/u.test(m.text) ? s.phrase : s.sticker)), [inside && 'b-texto'])}><Rich text={m.text} inherit />{inside && <span className="b-hora">{facts}{step}</span>}</p>}
+              {m.kind === 'sondagem' && m.poll ? <div {...stylex.props(s.pad)}><strong>{m.text}</strong><Poll id={m.id} poll={m.poll} /></div> : m.kind !== 'voz' && m.text && <p {...(glue ?? skin(stylex.props(s.text, bare && s.sticker), [inside && 'b-texto']))}><Rich text={m.text} inherit />{inside && <span className="b-hora">{facts}{step}</span>}</p>}
               {m.post !== undefined && <Shared post={m.post} />}
               {other && <p {...stylex.props(s.text)} style={{ paddingTop: 0, opacity: 0.85 }}>{other}</p>}
             </>}

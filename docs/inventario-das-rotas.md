@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 45 rotas, 102 melhorias diferentes e 206 contando cada uma em todas as páginas onde se vê.
+São 45 rotas, 111 melhorias diferentes e 215 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -14,6 +14,7 @@ São 45 rotas, 102 melhorias diferentes e 206 contando cada uma em todas as pág
 - Nas conversas a meio, o tempo vem antes do texto.
 - Denunciar faz-se em dois passos: escolhes o motivo e contas o que quiseres.
 - Cada razão para veres uma publicação tem o seu ícone.
+- Combinar escolhe-se por ícones, e a capa mostra logo como vai ficar.
 
 ### Vídeos · `/videos`
 
@@ -60,6 +61,7 @@ São 45 rotas, 102 melhorias diferentes e 206 contando cada uma em todas as pág
 - A frase da capa muda-se carregando nela, com a letra que vai ter.
 - A nota de quem visitas já não toca no nome.
 - Ao editar, a capa, a cara, o nome e a frase veem-se logo como vão ficar.
+- Nas listas de amigos, cada pessoa cabe numa linha, com a mensagem num ícone.
 
 ### A tua atividade · `/atividade`
 
@@ -175,6 +177,8 @@ São 45 rotas, 102 melhorias diferentes e 206 contando cada uma em todas as pág
 ### Mensagens · `/mensagens`
 
 - No computador, sem conversa aberta, três atalhos: nova conversa, combinar e ver amigos.
+- Começar uma conversa é tocar na cara de um amigo; quem está por cá vem primeiro.
+- Grupo, canal, ligação e conversa secreta são quatro ícones por cima dos amigos.
 
 ### Conversa · `/mensagens/:id`
 
@@ -183,6 +187,11 @@ São 45 rotas, 102 melhorias diferentes e 206 contando cada uma em todas as pág
 - Uma conversa que não abre mostra o aviso ao centro do espaço dela.
 - Quando uma conversa não abre, há um botão para voltar às outras.
 - O botão «+» abre uma grelha com o que mais se junta a uma mensagem.
+- Os autocolantes de palavras são de papel colorido, na janela e na conversa.
+- Os jogos escolhem-se em cartões, cada um com a sua cor.
+- Numa sondagem, a opção seguinte aparece sozinha quando se escreve na última.
+- O menu da conversa começa por quatro ícones: detalhes, procurar, fixar e silenciar.
+- Na chamada, microfone, câmara e desligar ficam juntos, na fila de baixo.
 
 ### Convite para conversa · `/convite/:code`
 

@@ -1,4 +1,4 @@
-import { Lock, Plus, X } from 'lucide-react';
+import { Lock, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Chat, Message } from '../../core/types';
 import { useAuthDo, useDo, useGet } from '../api/queries';
@@ -11,6 +11,9 @@ import { CheckRow, Line, SearchField, Stack, Switch, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 import { chatFace, unlocked } from './chat-lib';
+import { colante } from './colante';
+import { INK } from './ink';
+import './janelas.css';
 import { memo } from './story/kinds';
 
 export function Unlock({ onOpen }: { onOpen?: () => void }) {
@@ -24,11 +27,24 @@ function ForwardTo({ list, onClose }: { list: Message[]; onClose: () => void }) 
   const send = async () => { const to = ids.filter((k) => !k.startsWith('com:')), who = ids.filter((k) => k.startsWith('com:')).map((k) => k.slice(4)); try { for (const m of list) { if (to.length) await go.mutateAsync({ id: m.id, to }); if (who.length) await go.mutateAsync({ id: m.id, to: who, kind: 'pessoa' }); } toast(list.length > 1 ? t('{n} mensagens reencaminhadas.', { n: list.length }) : t('Reencaminhada.')); onClose(); } catch { /* o aviso já apareceu */ } };
   return <Dialog title={list.length > 1 ? t('Reencaminhar {n} mensagens para', { n: list.length }) : t('Reencaminhar para')} onClose={onClose} foot={<Button variant="primary" disabled={!ids.length || go.isPending} onClick={() => void send()}>{t('Enviar')}</Button>}><Stack><SearchField label={t('Procurar conversas')} value={q} onChange={setQ} /><Stack gap={2}>{rows.slice(0, 40).map((r) => <CheckRow key={r.id} checked={ids.includes(r.id)} onChange={(on) => setIds(on ? [...ids, r.id].slice(0, 20) : ids.filter((x) => x !== r.id))} label={<Line gap={12}><Avatar who={r.who} size={40} square={r.group} />{r.name}</Line>} />)}</Stack></Stack></Dialog>;
 }
+const MAX = 6;
 export function PollMaker({ onDone, onClose }: { onDone: (q: string, poll: { options: string[]; multi: boolean }) => void; onClose: () => void }) {
   const [q, setQ] = useState(''), [list, setList] = useState(['', '']), [multi, setMulti] = useState(false), ok = list.map((x) => x.trim()).filter(Boolean);
-  return <Dialog title={t('Nova sondagem')} onClose={onClose} foot={<Button variant="primary" disabled={!q.trim() || ok.length < 2} onClick={() => { onDone(q.trim(), { options: ok, multi }); onClose(); }}>{t('Enviar')}</Button>}><Stack><Field label={t('Pergunta')} maxLength={200} value={q} onChange={(e) => setQ(e.target.value)} />{list.map((x, i) => <Line key={i} end gap={8}><Field label={t('Opção {n}', { n: i + 1 })} maxLength={60} value={x} onChange={(e) => setList(list.map((o, k) => (k === i ? e.target.value : o)))} />{list.length > 2 && <IconButton label={t('Tirar opção')} icon={X} onClick={() => setList(list.filter((_, k) => k !== i))} />}</Line>)}{list.length < 6 && <Button small variant="text" icon={Plus} onClick={() => setList([...list, ''])}>{t('Juntar opção')}</Button>}<Switch label={t('Deixar escolher várias')} checked={multi} onChange={setMulti} /></Stack></Dialog>;
+  // A linha seguinte aparece sozinha assim que se escreve na última.
+  const write = (i: number, v: string) => setList((l) => { const next = l.map((o, k) => (k === i ? v : o)); return next.at(-1) && next.length < MAX ? [...next, ''] : next; });
+  return <Dialog title={t('Nova sondagem')} onClose={onClose} foot={<Button variant="primary" disabled={!q.trim() || ok.length < 2} onClick={() => { onDone(q.trim(), { options: ok, multi }); onClose(); }}>{t('Enviar')}</Button>}><Stack>
+    <Field label={t('Pergunta')} maxLength={200} value={q} onChange={(e) => setQ(e.target.value)} />
+    <Stack gap={8}>{list.map((x, i) => <div key={i} className="j-opcao"><Field label={t('Opção {n}', { n: i + 1 })} maxLength={60} value={x} onChange={(e) => write(i, e.target.value)} />{list.length > 2 && !!x && <IconButton label={t('Tirar opção')} icon={X} onClick={() => setList((l) => { const next = l.filter((_, k) => k !== i); return next.at(-1) ? [...next, ''] : next; })} />}</div>)}</Stack>
+    <Switch label={t('Deixar escolher várias')} checked={multi} onChange={setMulti} />
+  </Stack></Dialog>;
 }
 export const PHRASES = ['Bom dia', 'Boa noite', 'A caminho', 'Já cheguei', 'Parabéns', 'Obrigado', 'Café?', 'Saudades', 'Boa sorte', 'Tudo certo', 'Vou-me atrasar', 'Até logo'];
+const FACES = '❤️ 😂 😍 👍 🎉 👏 🙏 😭 🔥 🤗 😴 🥳 ☕ 🍕 🌧️ ☀️ 🐶 🐱'.split(' ');
 const used = memo<{ list: string[] }>('autocolantes', { list: [] });
-export function StickerPick({ onPick, onClose }: { onPick: (x: string) => void; onClose: () => void }) { const last = used.get().list, take = (x: string) => { used.set({ list: [x, ...last.filter((k) => k !== x)].slice(0, 6) }); onPick(x); onClose(); }; return <Dialog title={t('Autocolantes')} onClose={onClose}><Stack>{last.length > 0 && <Stack gap={4}><Text kind="strong">{t('Usados há pouco')}</Text><Line wrap gap={8}>{last.map((x) => <button key={x} type="button" aria-label={t('{x}, usado há pouco', { x })} onClick={() => take(x)} style={/\p{L}/u.test(x) ? { padding: '8px 14px', fontSize: 20, fontWeight: 700, letterSpacing: '-.03em' } : { fontSize: 39, width: 64, height: 64, textAlign: 'center' }}>{x}</button>)}</Line></Stack>}<Line wrap gap={8}>{PHRASES.map((x) => <button key={x} type="button" onClick={() => take(t(x))} style={{ padding: '8px 14px', fontSize: 20, fontWeight: 700, letterSpacing: '-.03em' }}>{t(x)}</button>)}</Line><Line wrap gap={2}>{'❤️ 😂 😍 👍 🎉 👏 🙏 😭 🔥 🤗 😴 🥳 ☕ 🍕 🌧️ ☀️ 🐶 🐱'.split(' ').map((x) => <button key={x} type="button" aria-label={x} onClick={() => take(x)} style={{ fontSize: 39, width: 64, height: 64, textAlign: 'center' }}>{x}</button>)}</Line></Stack></Dialog>; }
+export function StickerPick({ onPick, onClose }: { onPick: (x: string) => void; onClose: () => void }) {
+  const last = used.get().list, take = (x: string) => { used.set({ list: [x, ...last.filter((k) => k !== x)].slice(0, 6) }); onPick(x); onClose(); };
+  const word = (x: string, again?: boolean) => <button key={x} type="button" aria-label={again ? t('{x}, usado há pouco', { x }) : undefined} onClick={() => take(x)} {...colante(x)}>{x}</button>, face = (x: string, again?: boolean) => <button key={x} type="button" aria-label={again ? t('{x}, usado há pouco', { x }) : x} onClick={() => take(x)}>{x}</button>;
+  const set = (l: string[], again?: boolean) => { const words = l.filter((x) => /\p{L}/u.test(x)), faces = l.filter((x) => !words.includes(x)); return <>{words.length > 0 && <div className="j-colantes">{words.map((x) => word(x, again))}</div>}{faces.length > 0 && <div className="j-emojis" style={INK}>{faces.map((x) => face(x, again))}</div>}</>; };
+  return <Dialog title={t('Autocolantes')} onClose={onClose}><Stack gap={24}>{last.length > 0 && <Stack gap={8}><Text kind="strong">{t('Usados há pouco')}</Text>{set(last, true)}</Stack>}<Stack gap={16}>{set([...PHRASES.map((x) => t(x)), ...FACES])}</Stack></Stack></Dialog>;
+}
 export const openSafety = (secret: Secret, chat: Chat) => show((close) => <Dialog title={t('Código de segurança')} onClose={close} foot={<><Button variant="no" onClick={() => { secret.check(false); close(); }}>{t('Não é igual')}</Button><Button variant="yes" onClick={() => { secret.check(true); close(); }}>{t('É igual, confirmar')}</Button></>}><Stack><Text>{t('Compara estes números com os do aparelho de {name}, ao vivo ou por telefone. Se forem iguais, ninguém está no meio.', { name: chat.name })}</Text><div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, fontSize: 20, fontWeight: 700, fontVariantNumeric: 'tabular-nums', textAlign: 'center' }}>{secret.code?.map((x, i) => <span key={i}>{x}</span>)}</div></Stack></Dialog>);
