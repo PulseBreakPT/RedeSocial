@@ -11,6 +11,7 @@
 | Conteúdo, mensagens, anexos | Comunicar com a audiência escolhida | Até eliminação; mensagens de destinatários podem continuar acessíveis sem identidade pública do autor. Cópias já recebidas fora do serviço não são revogáveis. |
 | Notificações | Informar | 90 dias. |
 | Vistas de publicações | Histórico/relevância | 60 dias. |
+| Vistas, reações e respostas a histórias | Histórico e interações | Até eliminação da história ou da conta de quem viu; limpeza horária de órfãos. Exportação individual pela atividade. Rever prazo máximo de arquivo. |
 | Comentários de direto | Interação em direto | 7 dias. |
 | Denúncias encerradas | Segurança, decisões e recursos | 730 dias após decisão; contacto externo removido após 182 dias. |
 | Backups | Continuidade e recuperação | Cópias lógicas opcionais cifradas, sem sessões nem binários de media; máximo 20 por diretório. Conservação, cobertura de media, cópia externa e eliminação/restauro ainda exigem política operacional real. |

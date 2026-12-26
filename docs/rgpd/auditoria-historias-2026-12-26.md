@@ -1,0 +1,8 @@
+# Privacidade de histórias — revisão de 26 de dezembro de 2026
+
+Âmbito: demonstração e código do núcleo; não certifica conformidade nem prova operação em produção real.
+
+- A revisão de `core/people.ts`, `core/stories.ts` e `core/tick.ts` encontrou dois pontos: a exportação omitira os vistos, respostas e reações a histórias; apagar a conta de quem criou uma história deixava os vistos dos outros sem referência.
+- A correção inclui estes registos da própria pessoa na exportação de atividade, elimina os dependentes quando a história desaparece por eliminação da conta e limpa registos órfãos antigos na rotina de conservação. Preserva os registos de outras histórias existentes. Não apaga a história arquivada por decurso das 24 horas nem impõe artificialmente um prazo sem análise das finalidades.
+- Os testes sintéticos cobrem exportação completa e seletiva, isolamento entre contas, apagamento de dependências e limpeza de órfãos. A CI deve validar a integração; resta a confirmação de retenção e eliminação no ambiente real, incluindo backups.
+- Fontes oficiais consultadas em 26/12/2026: [RGPD (UE) 2016/679, arts. 5.º, 15.º e 17.º](https://eur-lex.europa.eu/eli/reg/2016/679/pt) e [Orientações EDPB 01/2022 sobre direito de acesso, versão 2.0](https://www.edpb.europa.eu/system/files/documents/2023-04/edpb_guidelines_202201_data_subject_rights_access_v2_en.pdf). A minimização/conservação depende das finalidades; a cópia deve refletir dados pessoais efetivamente tratados sem lesar direitos de terceiros. O recorte técnico não resolve, por si, todo o direito de acesso nem as exceções legais.
