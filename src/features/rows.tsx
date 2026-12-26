@@ -28,7 +28,7 @@ export function Mate({ who, say, top }: { who: Person; /** Está no topo da minh
   </li>;
 }
 
-export const Clubs = ({ children }: { children: ReactNode }) => <ul className="r-clubes" style={INK}>{children}</ul>;
+export const Clubs = ({ children, big }: { children: ReactNode; /** A primeira em destaque. */ big?: boolean }) => <ul className="r-clubes" data-destaque={big || undefined} style={INK}>{children}</ul>;
 /** Uma comunidade: nas minhas, a última coisa que lá se disse; nas outras, do que se trata e a porta de entrada. */
 export function Club({ group: g, tools }: { group: Group; tools?: Items | undefined }) {
   const to = `/grupos/${g.id}`;

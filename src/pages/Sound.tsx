@@ -1,3 +1,4 @@
+import { paper } from '../features/social';
 import * as stylex from '@stylexjs/stylex';
 import { Bookmark, Clapperboard, Flag, Music, Pause, Play, Share2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -11,7 +12,7 @@ import { openReport } from '../features/Report';
 import { openShareLink } from '../features/ShareDialog';
 import { SoundList } from '../features/Sounds';
 import { openComposer } from '../layout/composer-state';
-import { Page } from '../layout/Page';
+import { Page, Cover } from '../layout/Page';
 import { setMuted, TRACKS, useTrack } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { absolute, plural } from '../lib/util';
@@ -28,7 +29,7 @@ export default function SoundPage() {
   useTrack(so?.music, on); useEffect(() => setOn(false), [id]);
   if (error) return <Page title={t('Som')}><Failed error={error} /></Page>;
   return (
-    <Page title={name} trail={[[t('Vídeos'), '/videos']]} lead={<button type="button" aria-label={on ? t('Pausa') : t('Ouvir')} aria-pressed={on} disabled={!so} onClick={() => { setMuted(false); setOn(!on); }} {...stylex.props(s.disc)}><Icon as={on ? Pause : Play} size={34} filled /></button>}
+    <Page tint={so?.author.tone ?? 0} cover={<Cover tone={so?.author.tone ?? 0} ground={2} />} title={name} trail={[[t('Vídeos'), '/videos']]} lead={<button type="button" aria-label={on ? t('Pausa') : t('Ouvir')} aria-pressed={on} disabled={!so} onClick={() => { setMuted(false); setOn(!on); }} className={`x-vinil ${stylex.props(s.disc).className}`}><i className={paper(so?.author.tone ?? 0, 1).paper} /><Icon as={on ? Pause : Play} size={32} filled /></button>}
       sub={so && data && <>{t('Começou num vídeo de')} <Go to={`/perfil/${so.author.handle}`} style={s.by}>{so.author.name}</Go>{so.uses > 0 && ` · ${plural(so.uses, 'vídeo com este som', 'vídeos com este som')}`}</>}
       actions={data && <>{data.from.canDuet && <Button variant="primary" icon={Music} onClick={() => openComposer('frases', { sound: data.from })}>{t('Usar este som')}</Button>}<Button icon={Bookmark} aria-pressed={kept.has(data.from.id)} onClick={() => kept.set(data.from.id, !kept.has(data.from.id), kept.has(data.from.id) ? t('Já saiu.') : t('Som guardado. Está em Sons, logo em cima.'))}>{kept.has(data.from.id) ? t('Guardado') : t('Guardar')}</Button><Menu label={t('Mais opções')} items={[{ label: t('Partilhar'), icon: Share2, run: () => openShareLink(absolute(`/som/${id}`), name) }, data.from.author.id !== me.id && { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('publicacao', data.from.id, data.from.author) }]} /></>}>
       <Columns side={<Aside />}>{!data || !so ? <PostSkeleton count={1} /> : <>{!so.music && so.media && <Follow m={so.media} on={on} />}
