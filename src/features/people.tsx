@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Check, Clock, Coffee, Hand, Heart, HeartHandshake, MessageCircle, Pencil, Star, UserRoundPlus, UserRoundX, UsersRound, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useLocation } from 'react-router';
 import type { Group, Person } from '../../core/types';
 import { rpc } from '../api/backend';
 import { useDo, useGet, useGetIf, useMe } from '../api/queries';
@@ -127,7 +127,8 @@ function Time() { const me = useMe(), { data } = useGet('getUsage'), { used } = 
 const DRAW: Record<CardName, () => ReactNode> = { pedidos: Requests, aniversarios: Cakes, contactos: Contacts, eventos: Coming, tendencias: Trends, grupos: Discover, tempo: Time };
 /** Coluna da direita. Cada pessoa escolhe os cartões e a ordem. */
 export function Aside({ without }: { /** Cartão que a página já mostra. */ without?: CardName | undefined }) {
-  const { cards } = usePrefs();
-  return <aside aria-label={t('Contactos e sugestões')} {...stylex.props(s.aside)}>{cards.filter((k) => k !== without).map((k) => { const Draw = DRAW[k]; return Draw && <Draw key={k} />; })}<div {...stylex.props(s.foot)}><Button small variant="text" icon={Pencil} onClick={() => void import('./Customise').then(({ Customise }) => show((close) => <Customise onClose={close} />))}>{t('Personalizar')}</Button></div><nav aria-label={t('Informação e ajuda')} {...stylex.props(s.legal)}>{LAW().map(([to, name]) => <Go key={to} to={to} style={s.law}>{name}</Go>)}</nav></aside>;
+  const { cards } = usePrefs(), { pathname } = useLocation();
+  // Os pedidos por responder só pedem atenção no Início: nas outras páginas, o número no menu chega.
+  return <aside aria-label={t('Contactos e sugestões')} {...stylex.props(s.aside)}>{cards.filter((k) => k !== without && (k !== 'pedidos' || pathname === '/')).map((k) => { const Draw = DRAW[k]; return Draw && <Draw key={k} />; })}<div {...stylex.props(s.foot)}><Button small variant="text" icon={Pencil} onClick={() => void import('./Customise').then(({ Customise }) => show((close) => <Customise onClose={close} />))}>{t('Personalizar')}</Button></div><nav aria-label={t('Informação e ajuda')} {...stylex.props(s.legal)}>{LAW().map(([to, name]) => <Go key={to} to={to} style={s.law}>{name}</Go>)}</nav></aside>;
 }
 export const usePerson = (id: string | undefined) => useGetIf(id, 'getProfile', { who: id ?? '' });

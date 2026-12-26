@@ -24,7 +24,7 @@ html[data-tinta]::view-transition-old(root) { animation: none; } html[data-tinta
 }
 
 /* Dentro de uma janela, as linhas de pessoas encostam à margem dela. */
-[data-folha] [data-gente] { padding-inline: 0; }
+dialog [data-gente] { padding-inline: 0; }
 
 /* Voltar com o dedo */
 .m-borda { position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 22px; touch-action: pan-y; } .m-borda[hidden] { display: none; }

@@ -47,7 +47,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 2. Um filtro vazio oferece sempre a volta a «Tudo». (novo)
 3. Só entram publicações para toda a gente.
 4. Sem etiquetas seguidas, essa parte não aparece.
-5. As tendências não se repetem na coluna do lado.
+5. As tendências não se repetem na coluna do lado, e o mosaico não repete o que já mostrou.
 
 ## Pesquisar · `/pesquisa`
 **Inteligência**
@@ -276,7 +276,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 
 ## Comunidades · `/grupos`
 **Inteligência**
-1. Sem comunidades tuas, abre em «Descobrir».
+1. Abre nas novidades das tuas comunidades; sem nenhuma, abre em «Descobrir».
 2. Os convites por responder vêm primeiro. (novo)
 3. Depois vêm as que têm novidades.
 4. Em «Descobrir», primeiro onde há amigos, interesses ou a tua terra. (novo)

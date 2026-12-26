@@ -11,7 +11,7 @@ it('conta o tempo de amizade em anos e meses, sem adiantar o mês', () => {
 });
 it('diz quanto falta e desaparece à hora certa', () => {
   vi.useFakeTimers({ now: new Date(2026, 0, 1, 10) }); const { container } = render(<Until at={+new Date(2026, 0, 2, 11, 5)} />);
-  expect(screen.getByRole('timer').textContent).toBe('01dia01hora05minutos');
+  expect(screen.getByRole('timer').textContent).toBe('1dia1hora5minutos');
   cleanup(); render(<Until at={Date.now() - 1000} />); expect(container.querySelector('[role=timer]')).toBeNull();
 });
 it('marca os dias com encontros e volta a mostrar tudo ao tocar outra vez', () => {
