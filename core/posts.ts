@@ -1,5 +1,5 @@
 import { bridge, bucket, control, launch, decay, friction, hiddenLikes, readingTime, recommendable } from './ordering';
-import { communityWords, shows } from './ctx';
+import { communityWords, shows, visibleCity } from './ctx';
 import { brake } from './site';
 import { allows, as, ban, changed, filtered, friendIds, friends, groupLog, has, isStaff, limit, memberOf, minor, need, notify, person, postRow, rank, read, seesPost, tooSoon, write, blocked, idFor, onceKey, type Ctx } from './ctx';
 import { askOf } from './ask';
@@ -323,7 +323,7 @@ export const posts = {
       const [from, last] = i.after?.split('~') ?? [], since = Number(from) || x.now, { page, next } = cut(byPart(x, all, near, since), last), items = page.map((r) => postView(x, r.p, { why: r.why, part: r.part, ...(r.same && { same: r.same }) }));
       return { items, ...(next && { next: `${since}~${next}` }) };
     }
-    const town = i.scope.startsWith('perto:') ? fold(i.scope.slice(6)).trim() : undefined, there = (p: T.PostRow) => !p.repost && !p.group && (fold(x.db.users.get(p.author)?.city ?? '').trim() === town || fold(p.place ?? '').includes(town!));
+    const town = i.scope.startsWith('perto:') ? fold(i.scope.slice(6)).trim() : undefined, there = (p: T.PostRow) => !p.repost && !p.group && (fold(visibleCity(x, p.author) ?? '').trim() === town || fold(p.place ?? '').includes(town!));
     const lst = i.scope.startsWith('lista:') ? of(i.scope.slice(6)) : undefined;
     const rows = all.filter((p) => town !== undefined ? !!town && there(p) : lst ? lst.has(p.author) : i.scope === 'amigos' ? friends(x, x.me, p.author) || p.author === x.me : i.scope === 'grupos' ? !!p.group && !!memberOf(x, p.group) : i.scope === 'favoritos' ? has(x, 'favorito', x.me, p.author) : near(p) || tagged(p)).sort(newest), { page, next } = cut(rows, i.after);
     return { items: page.map((p) => postView(x, p)), ...(next && { next }) };

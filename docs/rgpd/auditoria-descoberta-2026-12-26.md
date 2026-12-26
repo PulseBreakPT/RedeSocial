@@ -1,0 +1,7 @@
+# LARGO-30/26 — Invariante de campos privados em descoberta (26/12/2026)
+
+A cidade e trabalho são dados de perfil controlados por audiência. O filtro Perto, a descoberta geográfica, a pesquisa aproximada, o acolhimento, as sugestões e a meteorologia de encontros tinham caminhos que consultavam diretamente o campo, mesmo quando não autorizado. Um resultado de filtro ou uma razão de recomendação também é divulgação indireta. A política central de visibilidade agora impede cidade/trabalho de menores para não amigos, mantém preferências mais restritivas e não permite revelar campos a pessoas bloqueadas; o filtro Perto, eventos e meteorologia passam a usar a cidade visível do autor anfitrião. As localidades explicitamente publicadas pelo autor permanecem sujeitas à audiência do conteúdo.
+
+Regressões sintéticas verificam campos ocultos em recomendações, pesquisa aproximada e vistas geográficas, manutenção dos campos públicos autorizados, e proteção de cidade/trabalho de menores. É mitigação, não validação completa de localização (mensagens, fotografias, partilhas de local e outros fluxos ainda requerem testes). Não usa dados reais.
+
+Fontes: [RGPD art. 25.º](https://eur-lex.europa.eu/eli/reg/2016/679/pt), [EDPB orientações 4/2019](https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_201904_dataprotection_by_design_and_by_default_v2.0_en.pdf), consultadas 26/12/2026. A política de proteção reforçada de menores é medida interna proporcional; não presume a aplicação de todos os requisitos DSA.
