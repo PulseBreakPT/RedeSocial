@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 45 rotas, 117 melhorias diferentes e 221 contando cada uma em todas as páginas onde se vê.
+São 45 rotas, 125 melhorias diferentes e 229 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -17,6 +17,7 @@ São 45 rotas, 117 melhorias diferentes e 221 contando cada uma em todas as pág
 - Combinar escolhe-se por ícones, e a capa mostra logo como vai ficar.
 - Com a folha em branco, publicar mostra logo seis coisas que podes juntar.
 - As opções de uma publicação são linhas com ícone, e agendar tem as horas à mão.
+- Com o teclado aberto, os atalhos de publicar passam a uma fila que desliza, e o texto fica à vista.
 
 ### Vídeos · `/videos`
 
@@ -126,6 +127,7 @@ São 45 rotas, 117 melhorias diferentes e 221 contando cada uma em todas as pág
 - Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
 - As duas caras vêm em grande, e os botões cabem numa só linha no telemóvel.
+- Só conta as reações e os comentários que já houve; sem nenhum, não mostra zeros.
 
 ## Comunidades e encontros
 
@@ -148,6 +150,10 @@ São 45 rotas, 117 melhorias diferentes e 221 contando cada uma em todas as pág
 - A coluna do lado não repete o separador aberto.
 - Para convidar, escolhes as pessoas pela cara, com um visto redondo.
 - Os filtros de membros e de ficheiros ficam numa só fila.
+- «És membro» abre o que podes fazer estando dentro; sair fica no fim e diz o que acontece à comunidade.
+- O separador Sobre mostra quem a vê, como se entra, as regras numeradas e quem cuida da casa.
+- Uma comunidade nova mostra os primeiros passos a quem a criou: convidar, fotografia e regras.
+- Na lista de membros, um só gesto ao lado de cada pessoa: falar com quem é amigo, adicionar quem não é.
 
 ### Gerir comunidade · `/grupos/:id/gestao`
 
@@ -226,6 +232,7 @@ São 45 rotas, 117 melhorias diferentes e 221 contando cada uma em todas as pág
 - O botão de voltar no telemóvel leva aos diretos.
 - Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+- Gravar é um botão redondo como os outros, em vez de uma faixa de texto a meio dos comandos.
 
 ## Conta e equipa
 
@@ -248,6 +255,7 @@ São 45 rotas, 117 melhorias diferentes e 221 contando cada uma em todas as pág
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
 - Sem casos, uma mensagem calma em vez de um espaço vazio.
 - Os botões de mudar de página só aparecem quando há mais páginas.
+- Os filtros ficam todos numa fila, e «Limpar filtros» só aparece quando há algum escolhido.
 
 ### Administração · `/administracao`
 

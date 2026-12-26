@@ -6,6 +6,7 @@ import { t } from '../lib/i18n';
 import { firstName, plural } from '../lib/util';
 import { Avatar, Button, Card, Go, Heading } from '../ui/controls';
 import { Pad, Stack, Text } from '../ui/kit';
+import { Faces } from '../ui/Faces';
 import { Photo } from '../ui/media';
 import './collective.css';
 
@@ -18,6 +19,6 @@ function Tiles({ g }: { g: Out<'getGroup'> }) {
   return <><ul className="c-mosaico" style={{ '--colunas': cols } as CSSProperties}>{list.map((x, i) => { const far = Math.hypot((i % cols) - (cols - 1) / 2, Math.floor(i / cols) - (Math.ceil(list.length / cols) - 1) / 2); return <li key={x.id} style={{ '--i': far.toFixed(2) } as CSSProperties}><Go to={x.to} aria-label={x.name}>{x.photo ? <Photo id={x.photo} /> : <Avatar who={x.who!} size={64} square />}<span aria-hidden>{x.who ? firstName(x.name) : x.name}</span></Go></li>; })}</ul>{all.length > 60 && <Text kind="small">{t('Aqui estão as primeiras 60 pessoas.')}</Text>}</>;
 }
 export function Collective({ g }: { g: Out<'getGroup'> }) {
-  const [open, setOpen] = useState(false); if (g.members < 2) return null;
-  return <Card><Pad><Stack gap={16}><Heading action={<Button small variant="text" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('Fechar') : t('Ver mosaico')}</Button>}>{t('Quem faz a comunidade')}</Heading>{open ? <Tiles g={g} /> : <Text kind="muted">{t('{n} e as fotografias dos álbuns, num só mosaico.', { n: plural(g.members, 'pessoa', 'pessoas') })}</Text>}</Stack></Pad></Card>;
+  const [open, setOpen] = useState(false), { data } = useGet('getMembers', { id: g.id }), who = data?.filter((m) => m.state === 'membro').map((m) => m.person) ?? []; if (g.members < 2) return null;
+  return <Card><Pad><Stack gap={16}><Heading action={<Button small variant="text" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('Fechar') : t('Ver mosaico')}</Button>}>{t('Quem faz a comunidade')}</Heading>{open ? <Tiles g={g} /> : <button type="button" className="c-caras" onClick={() => setOpen(true)}><Faces who={who} of={g.members} size={40} /><Text as="span" kind="muted">{t('{n} e as fotografias dos álbuns, num só mosaico.', { n: plural(g.members, 'pessoa', 'pessoas') })}</Text></button>}</Stack></Pad></Card>;
 }
