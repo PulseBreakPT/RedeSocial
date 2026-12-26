@@ -1,6 +1,6 @@
 # 05 — Checklist de lançamento
 
-**Estado: NO-GO para utilizadores reais.** A demo em GitHub Pages pode ser publicada após CI. A aprovação de código não equivale a aprovação operacional. Não lançar utilizadores reais enquanto itens críticos não tiverem prova.
+**Estado: NO-GO para utilizadores reais.** A demo em GitHub Pages pode ser publicada após CI. A aprovação de código não equivale a aprovação operacional. Não lançar utilizadores reais enquanto itens críticos não tiverem prova. O acompanhamento dos 34 requisitos, fontes e evidências está no [registo central de conformidade](../conformidade/registo.md).
 
 ## Gate de cada PR
 
