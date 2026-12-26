@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import made from 'virtual:licencas';
 import { describe, expect, it } from 'vitest';
-import { LETTERS } from './letras';
+import { flow, LETTERS } from './letras';
 
 /** Licenças que deixam usar o código num site sem obrigar a publicar o do Largo. Uma nova tem de ser lida por alguém antes de entrar aqui. */
 const KNOWN = ['MIT', 'MIT-0', 'ISC', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'Unlicense', 'MPL-2.0'];
@@ -15,5 +15,10 @@ describe('licenças', () => {
   it('todas as letras têm autor, na página e junto dos ficheiros', () => {
     const files = readdirSync('public/fonts').filter((f) => f.endsWith('.woff2')).map((f) => f.replace('.woff2', '')), text = readFileSync('public/fonts/LICENCAS.txt', 'utf8');
     expect(files.sort()).toEqual(LETTERS.map((k) => k.file).sort()); expect(LETTERS.filter((k) => !text.includes(k.by)).map((k) => k.name)).toEqual([]);
+  });
+  it('juntar as linhas não muda uma palavra e deixa os parágrafos no sítio', () => {
+    const all = [...Object.values(made.texts), readFileSync('public/fonts/LICENCAS.txt', 'utf8')];
+    for (const k of all) { expect(flow(k).split(/\s+/)).toEqual(k.split(/\s+/)); expect(flow(k).split(/\n\s*\n/).length).toBe(k.split(/\n\s*\n/).length); }
+    expect(flow('Permission is hereby granted, free of charge, to any person obtaining a copy\nof this software')).not.toContain('\n');
   });
 });

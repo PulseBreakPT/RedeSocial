@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ChevronDown, ScrollText } from 'lucide-react';
 import { rich, Part } from '../legal/Blocks';
 import { Frame } from '../legal/Frame';
-import { LETTERS } from '../legal/letras';
+import { flow, LETTERS } from '../legal/letras';
 import { t } from '../lib/i18n';
 import { plural } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
@@ -22,7 +22,7 @@ const s = stylex.create({
 function Row({ name, note, by, text, url }: { name: string; note: string; by: string[]; text: string; url: string }) {
   const [open, setOpen] = useState(false);
   return <li {...stylex.props(s.row)}><button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.head)}><span {...stylex.props(s.name)}>{name}</span><span {...stylex.props(s.small)}>{note}</span><Icon as={ChevronDown} size={18} style={[s.turn, open && s.up]} /></button>
-    {open && <div {...stylex.props(s.open)}>{by.map((k) => <p key={k} {...stylex.props(s.small)}>{k}</p>)}<pre tabIndex={0} aria-label={t('Licença de {name}', { name })} {...stylex.props(s.licence)}>{text}</pre><p>{rich(`[${t('Ver a origem')}](${url})`)}</p></div>}</li>;
+    {open && <div {...stylex.props(s.open)}>{by.map((k) => <p key={k} {...stylex.props(s.small)}>{k}</p>)}<pre tabIndex={0} aria-label={t('Licença de {name}', { name })} {...stylex.props(s.licence)}>{flow(text)}</pre><p>{rich(`[${t('Ver a origem')}](${url})`)}</p></div>}</li>;
 }
 const DATA = [{ list: ['Mapas: © contribuidores do [OpenStreetMap](https://www.openstreetmap.org/copyright), licença ODbL.', 'Meteorologia: [MET Norway](https://api.met.no/) e [Open-Meteo](https://open-meteo.com/), licença CC BY 4.0.', 'Nomes de terras: [GeoNames](https://www.geonames.org/), licença CC BY 4.0.'] }];
 export default function Licences() {

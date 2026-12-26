@@ -11,3 +11,5 @@ export const LETTERS: { name: string; file: string; by: string; url: string; use
   { name: 'Pacifico', file: 'Pacifico', by: 'Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)', url: 'https://github.com/googlefonts/Pacifico', use: 'Histórias' },
   { name: 'Playfair Display', file: 'Playfair-700', by: 'Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display"', url: 'https://github.com/clauseggers/Playfair-Display', use: 'Histórias' },
 ];
+/** Os textos das licenças vêm cortados aos 70 e tal caracteres e partiam-se a meio das frases no telemóvel. Junta essas linhas sem mexer nas palavras, nas listas nem nos parágrafos. */
+export const flow = (text: string) => text.replace(/([^\n]{45,})\n(?:[ \t]*(?=[a-z](?![.)]))|(?!\s|[-*•(\d]|[A-Z][.)]|Copyright|$))/g, '$1 ');
