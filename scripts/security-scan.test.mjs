@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { forbiddenPath, scan, secretKinds } from './security-scan.mjs';
+import { forbiddenPath, reviewedHistoricalFixture, scan, secretKinds } from './security-scan.mjs';
 
 // Valores inteiramente sintéticos e construídos de forma a não parecerem segredos do projeto no Git.
 const fakeToken = ['ghp', '_', 'Q'.repeat(36)].join('');
@@ -18,6 +18,15 @@ test('deteta tokens, chaves e credenciais literais sem devolver valores', () => 
   assert.deepEqual(secretKinds(Buffer.from(fakeConfig)), ['configuração literal sensível']);
   assert.deepEqual(secretKinds(Buffer.from(fakeUrl)), ['credencial em URL']);
   assert.deepEqual(secretKinds(Buffer.from('ANTHROPIC_API_KEY=\nLARGO_BACKUP_KEY=${PLACEHOLDER}')), []);
+});
+test('a exceção histórica da fixture CI não exclui outros blobs, caminhos, sinais ou a árvore atual', () => {
+  const blob = '4d29a8aa385be1f9fcd72e533757e14d80f5bd7e', file = '.github/workflows/site.yml';
+  assert.equal(reviewedHistoricalFixture(file, blob, 'credencial em URL'), true);
+  assert.equal(reviewedHistoricalFixture(file, undefined, 'credencial em URL'), false);
+  assert.equal(reviewedHistoricalFixture(file, '0'.repeat(40), 'credencial em URL'), false);
+  assert.equal(reviewedHistoricalFixture('server/config.ts', blob, 'credencial em URL'), false);
+  assert.equal(reviewedHistoricalFixture(file, blob, 'GitHub token'), false);
+  assert.deepEqual(secretKinds(Buffer.from(fakeUrl)), ['credencial em URL']);
 });
 test('bloqueia env e bases/cópias privadas, aceita modelos no Git mas não no artefacto', () => {
   for (const f of ['.env', 'server/.env.local', 'foo.db-wal', 'dados.sqlite', 'a.lgbak', 'a.key']) assert.equal(forbiddenPath(f), true, f);
