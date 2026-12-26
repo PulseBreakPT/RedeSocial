@@ -1,5 +1,6 @@
 // O que se percebe só de ler um texto, uma data ou um endereço. Nada disto fala com o motor nem guarda o que leu: serve ao ecrã e às regras.
 import { feast } from './feasts';
+import { distress } from './palavras';
 import { DAY, fold, HOUR, MIN } from './text';
 
 // ---------- dados pessoais à vista ----------
@@ -59,3 +60,35 @@ export const holiday = (at: number) => { const d = new Date(at), m = d.getMonth(
 /** Uma pergunta sem resposta há mais de um dia: nem tão depressa que aperte, nem tão tarde que já não importe. */
 export const waiting = (text: string, at: number, now: number) => /\?\s*[\p{Extended_Pictographic}\s)]*$/u.test(text) && now - at > DAY && now - at < 14 * DAY;
 export const LATE = 3 * HOUR;
+
+// ---------- fora da montra ----------
+/** Luto e desespero não são para mostrar a quem anda só a passear. */
+export const sore = (text: string) => tender(text) || distress(text);
+
+// ---------- o que se pede numa pesquisa ----------
+export interface Sought { /** O que sobra para procurar. */ q: string; from?: number; to?: number; kind?: 'foto' | 'video'; /** A altura, como foi escrita. */ when?: string }
+const TIES = '(?:de|do|da|dos|das|em|no|na|nos|nas|desde|com|sobre)';
+/** «Fotos da Inês em agosto»: percebe a altura e o que se quer ver, e procura só o resto. */
+export function seek(text: string, now: number): Sought | undefined {
+  const q = text.normalize('NFC').trim(), f = fold(q); if (/^[@#]/.test(q) || f.length !== q.length) return;
+  const d = new Date(now), y = d.getFullYear(), m = d.getMonth(), k = d.getDate(), at = (yy: number, mm: number, dd: number) => +new Date(yy, mm, dd), monday = k - ((d.getDay() + 6) % 7);
+  const month = (hit: RegExpExecArray): [number, number] => { const n = MONTHS.indexOf(hit[1]!), yy = hit[2] ? Number(hit[2]) : n <= m ? y : y - 1; return [at(yy, n, 1), at(yy, n + 1, 1)]; };
+  const TIMES: [string, (hit: RegExpExecArray) => [number, number]][] = [
+    ['anteontem', () => [at(y, m, k - 2), at(y, m, k - 1)]], ['ontem', () => [at(y, m, k - 1), at(y, m, k)]], ['hoje', () => [at(y, m, k), at(y, m, k + 1)]],
+    ['semana passada', () => [at(y, m, monday - 7), at(y, m, monday)]], ['(?:n?esta|desta) semana', () => [at(y, m, monday), at(y, m, monday + 7)]],
+    ['mes passado', () => [at(y, m - 1, 1), at(y, m, 1)]], ['(?:n?este|deste) mes', () => [at(y, m, 1), at(y, m + 1, 1)]],
+    ['ano passado', () => [at(y - 1, 0, 1), at(y, 0, 1)]], ['(?:n?este|deste) ano', () => [at(y, 0, 1), at(y + 1, 0, 1)]],
+    // «25 de abril» é um nome, não uma altura.
+    [`(?<!\\d\\s(?:de\\s)?)(${MONTHS.join('|')})(?: (?:de )?(20\\d\\d))?`, month], ['(20[0-3]\\d)', (hit) => [at(Number(hit[1]), 0, 1), at(Number(hit[1]) + 1, 0, 1)]],
+  ];
+  const cut: [number, number][] = [], out: Omit<Sought, 'q'> = {};
+  for (const [re, span] of TIMES) {
+    const hit = new RegExp(`(?<![\\p{L}\\p{N}-])${re}(?![\\p{L}\\p{N}-])`, 'u').exec(f); if (!hit) continue; const [from, to] = span(hit); if (from > now) continue;
+    const lead = new RegExp(`(?:^|\\s)${TIES}\\s$`).exec(f.slice(0, hit.index)); cut.push([hit.index - (lead ? lead[0].length : 0), hit.index + hit[0].length]); Object.assign(out, { from, to, when: q.slice(hit.index, hit.index + hit[0].length) }); break;
+  }
+  // «Fotografia», no singular, é muitas vezes o assunto; no plural é o que se quer ver.
+  const sort = new RegExp(`(?<![\\p{L}\\p{N}-])(fotos|fotografias|imagens|videos)(?![\\p{L}\\p{N}-])(?:\\s${TIES}(?=\\s))?`, 'u').exec(f); if (sort) { cut.push([sort.index, sort.index + sort[0].length]); out.kind = sort[1] === 'videos' ? 'video' : 'foto'; }
+  if (!cut.length) return;
+  const rest = [...q].length === q.length ? q.split('').filter((_, n) => !cut.some(([a, b]) => n >= a && n < b)).join('') : ''; const left = rest.replace(/\s+/g, ' ').trim().replace(new RegExp(`^(?:${TIES}\\s)+|(?:\\s${TIES})+$`, 'gi'), '').trim();
+  return left.length > 1 && !new RegExp(`^${TIES}$`, 'i').test(left) ? { q: left, ...out } : undefined;
+}

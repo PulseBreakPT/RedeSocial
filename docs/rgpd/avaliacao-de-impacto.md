@@ -10,7 +10,7 @@
 |---|---|
 | Pessoas vulneráveis | Aceita contas a partir dos 13 anos |
 | Dados muito pessoais | Mensagens privadas, posição partilhada, o que cada um conta sobre si |
-| Avaliação de pessoas | A ordem do Início dá pontos a pessoas e assuntos; há sinais automáticos de burla, spam e pessoa em risco |
+| Avaliação de pessoas | A ordem do Início dá pontos a pessoas e assuntos; há sinais automáticos no texto do que se publica: burla, ameaça, ódio, ataques, perigo para menores, conteúdo sexual, spam e pessoa em risco |
 | Grande escala | É o objetivo de uma rede social |
 
 Confirmar também na lista de tratamentos que a CNPD sujeita a avaliação (Regulamento n.º 1/2018 da CNPD).

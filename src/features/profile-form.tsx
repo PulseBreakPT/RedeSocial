@@ -14,6 +14,7 @@ import { floorOf } from '../ui/floor';
 import { Line, Row, Stack, Text, Wrong } from '../ui/kit';
 import { toast } from '../ui/toast';
 import { CityField } from './CityField';
+import { sureToShow } from './cuidado';
 import { pickFace } from './FaceCrop';
 import { Mold } from './FloorPicker';
 import { HooksEditor } from './people-extras';
@@ -27,7 +28,7 @@ export function EditProfile({ me, onClose }: { me: Me; onClose: () => void }) {
   const save = useDo('updateProfile', { quiet: true, ok: t('O teu perfil já está como querias.'), also: ['people', 'posts', 'reels', 'chats'], done: onClose }), up = async (k: 'photo' | 'cover', max: number) => { const file = k === 'photo' ? await pickFace() : (await pick('image/*'))[0]; if (!file) return; setBusy(true); try { set({ [k]: (await send(file, { max })).id }); } catch (e) { toast((e as Error).message); } setBusy(false); };
   return (
     <Dialog quiet title={t('Editar perfil')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button type="submit" form="perfil" variant="yes" disabled={busy || save.isPending}>{t('Guardar')}</Button></>}>
-      <form id="perfil" onSubmit={(e: FormEvent) => { e.preventDefault(); setError(''); save.mutate({ ...f, hooks: (f.hooks ?? []).filter((h) => h.a.trim()), links: links.filter((l) => l.url.trim()).map((l) => ({ label: l.label.trim(), url: /^https?:/.test(l.url) ? l.url : `https://${l.url}` })) }, { onError: (x) => setError(x.message) }); }} {...stylex.props(s.form)}>
+      <form id="perfil" onSubmit={async (e: FormEvent) => { e.preventDefault(); setError(''); if (f.bio !== me.bio && !await sureToShow(f.bio ?? '', t('Guardar na mesma'))) return; save.mutate({ ...f, hooks: (f.hooks ?? []).filter((h) => h.a.trim()), links: links.filter((l) => l.url.trim()).map((l) => ({ label: l.label.trim(), url: /^https?:/.test(l.url) ? l.url : `https://${l.url}` })) }, { onError: (x) => setError(x.message) }); }} {...stylex.props(s.form)}>
         <Mold name={f.name ?? ''} line={f.bio || `@${f.handle}`} tone={f.tone} floor={f.floor} photo={f.photo} cover={f.cover} busy={busy} onPick={(k) => void up(k, k === 'photo' ? 640 : 1800)} onChange={set} />
         <Field label={t('Nome')} required maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} />
         <Field label={t('Nome de utilizador')} required maxLength={20} pattern="[a-z0-9_.]{3,20}" hint={absolute(`/perfil/${f.handle}`)} value={f.handle} onChange={(e) => set({ handle: e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, '') })} />

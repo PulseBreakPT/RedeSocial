@@ -6,7 +6,7 @@ import { liveNote, screen } from './mod';
 import { challengeOver } from './juntos';
 import { dropNotices, erasePost, eyes } from './people';
 import { showsBirthday } from './birthdays';
-import { tender } from './sinais';
+import { sore, tender } from './sinais';
 import { bool, Fault, id, int, list, none, obj, one, opt, text, url, type Infer } from './schema';
 import { mediaIn, useMedia } from './stories';
 import { clip, DAY, day, fold, hashtags, HOUR, links, mentions, newId } from './text';
@@ -157,6 +157,22 @@ export function mix<R extends { p: T.PostRow }>(rated: R[], by: (p: T.PostRow) =
   }
   return out;
 }
+const soundOf = (p: T.PostRow) => p.sound ?? p.music ?? p.id;
+/** Vídeos com variedade: nem a mesma pessoa, nem o mesmo som, nem o mesmo assunto a seguir. O som que já cansa e os meus ficam para o fim. */
+function vary<R extends { id: string; p: T.PostRow }>(x: Ctx, rows: R[], since: number, first?: string): R[] {
+  const left = new Map<string, number>(), kept = new Set<string>(); for (const v of x.db.views.by('user', x.me)) if (v.at < since && v.at > since - 7 * DAY) { const p = x.db.posts.get(v.post); if (!p?.short) continue; if (v.ms < 1500 && !x.db.reactions.has(`${v.post}:${x.me}`)) left.set(soundOf(p), (left.get(soundOf(p)) ?? 0) + 1); else kept.add(soundOf(p)); }
+  const last = (r: R) => r.id !== first && (r.p.author === x.me ? 2 : (left.get(soundOf(r.p)) ?? 0) >= 3 && !kept.has(soundOf(r.p)) ? 1 : 0), out: R[] = [];
+  for (const part of [0, 1, 2]) { const wait = rows.filter((r) => Number(last(r)) === part); while (wait.length) { const a = out.at(-1)?.p, about = a ? topicsOf(a.text) : [], k = a ? wait.slice(0, 8).findIndex(({ p }) => p.author !== a.author && soundOf(p) !== soundOf(a) && !topicsOf(p.text).some((t) => about.includes(t))) : 0; out.push(...wait.splice(Math.max(0, k), 1)); } }
+  return out;
+}
+/** Uma recordação é para saber bem: fica de fora o luto, e quem já não é da nossa vida. */
+export const fond = (x: Ctx, p: T.PostRow) => !sore(p.text) && [p.author, ...p.co, ...p.tagged].every((u) => u === x.me || friends(x, x.me, u));
+/** A coleção onde isto fica bem: três ou mais guardados da mesma pessoa ou do mesmo assunto, e pelo menos metade do que lá está. */
+function boxFor(x: Ctx, p: T.PostRow) {
+  const about = topicsOf(p.text), all = x.db.saves.by('user', x.me); let best: { id: string; name: string; n: number } | undefined;
+  for (const b of x.db.boxes.by('user', x.me)) { if (b.user !== x.me) continue; const has = all.filter((s) => s.box === b.id && s.post !== p.id).map((s) => x.db.posts.get(s.post)).filter((k): k is T.PostRow => !!k), n = has.filter((k) => k.author === p.author || topicsOf(k.text).some((t) => about.includes(t))).length; if (n >= 3 && n * 2 >= has.length && n > (best?.n ?? 0)) best = { id: b.id, name: b.name, n }; }
+  return best && { id: best.id, name: best.name };
+}
 /** Quantas publicações de cada parte se mostram de seguida, antes de passar à próxima. O que sobra volta na ronda seguinte. */
 const TURN = [['gente', 5], ['grupos', 3], ['novos', 3]] as const, OLD = 10 * DAY;
 /** «Para ti» arrumado por partes, para se perceber de quem é o que se lê e onde acabam as novidades. */
@@ -259,7 +275,7 @@ export const posts = {
     const { page, next } = cut(rows, i.after, show === 'multimedia' ? 24 : PAGE); return { items: page.map((p) => postView(x, p)), ...(next && { next }) };
   }),
   /** Com `with`, a lista serve duas pessoas. Do amigo só se usa o que eu já podia ver: a quem e a que reagiu à vista de todos. */
-  getShorts: read('posts', obj({ after: opt(id), with: opt(id), first: opt(id), only: opt(one('amigos', 'recentes', 'guardados')) }), (x, i) => { if (i.with && !friends(x, x.me, i.with)) ban('Os vídeos a dois são só entre amigos.'); const [from, last] = i.after?.split('~') ?? [], since = Number(from) || x.now, both = i.with ? pairTaste(x, i.with) : undefined, kept = new Set(i.only === 'guardados' ? x.db.saves.by('user', x.me).map((k) => k.post) : []), rows = x.db.posts.all().filter((p) => p.short && listed(x, p) && (!i.with || seesPost(as(x, i.with), p)) && (i.only !== 'amigos' || friends(x, x.me, p.author)) && (i.only !== 'guardados' || kept.has(p.id))).map((p) => { const v = x.db.views.get(`${p.id}:${x.me}`), r = rate(x, p, !!v && v.at < since, since); return { id: p.id, p, ...(both ? both(p, r) : r), ...(i.only === 'recentes' && { score: p.at }), ...(p.id === i.first && { score: Infinity }) }; }).sort((a, b) => b.score - a.score), { page, next } = cut(rows, last, 6); return { items: page.map((r) => postView(x, r.p, { why: r.why })), ...(next && { next: `${since}~${next}` }) }; }),
+  getShorts: read('posts', obj({ after: opt(id), with: opt(id), first: opt(id), only: opt(one('amigos', 'recentes', 'guardados')) }), (x, i) => { if (i.with && !friends(x, x.me, i.with)) ban('Os vídeos a dois são só entre amigos.'); const [from, last] = i.after?.split('~') ?? [], since = Number(from) || x.now, both = i.with ? pairTaste(x, i.with) : undefined, kept = new Set(i.only === 'guardados' ? x.db.saves.by('user', x.me).map((k) => k.post) : []), rows = x.db.posts.all().filter((p) => p.short && listed(x, p) && (!i.with || seesPost(as(x, i.with), p)) && (i.only !== 'amigos' || friends(x, x.me, p.author)) && (i.only !== 'guardados' || kept.has(p.id))).map((p) => { const v = x.db.views.get(`${p.id}:${x.me}`), r = rate(x, p, !!v && v.at < since, since); return { id: p.id, p, ...(both ? both(p, r) : r), ...(i.only === 'recentes' && { score: p.at }), ...(p.id === i.first && { score: Infinity }) }; }).sort((a, b) => b.score - a.score), { page, next } = cut(i.only ? rows : vary(x, rows, since, i.first), last, 6); return { items: page.map((r) => postView(x, r.p, { why: r.why })), ...(next && { next: `${since}~${next}` }) }; }),
   /** Um fio inteiro, a partir de qualquer uma das partes. */
   getThread: read('posts', obj({ id }), (x, i) => { const p = postRow(x, i.id), root = p.chain ? postRow(x, p.chain.id) : p; return { root: postView(x, root), items: chainOf(x, root.id).filter((k) => seesPost(x, k) && k.status === root.status).map((k) => postView(x, k)) }; }),
   getSound: read('posts', obj({ id }), (x, i) => { const p = postRow(x, i.id), from = p.sound ? postRow(x, p.sound) : p; if (!from.short) throw new Fault('Esta publicação não tem som.', 'nada'); return { sound: need(soundView(x, from)), from: postView(x, from), items: x.db.posts.by('sound', from.id).filter((k) => listed(x, k)).sort(newest).slice(0, 60).map((k) => postView(x, k)) }; }),
@@ -309,7 +325,7 @@ export const posts = {
     const raced = sent(); if (raced) return { id: raced.id, status: raced.status };
     const more = (i.more ?? []).map((k, n): T.PostRow => ({ id: newId('p'), author: x.me, at: p.at, created: x.now, text: k.text, audience: p.audience, status, media: k.media.map((m) => useMedia(x, m)), tagged: [], co: [], coAsked: [], edits: [], comments: p.comments, views: 0, chain: { id: p.id, n: n + 1 }, ...(p.group && { group: p.group }), ...(p.but && { but: p.but }), ...(p.sensitive && { sensitive: true }), ...(p.warn && { warn: p.warn }), ...(k.media.some((m) => x.db.media.get(m.id)?.ai) && { ai: true }) }));
     for (const k of more) { x.db.posts.put(k); screen(x, k.id, 'publicacao', k.author, k.text); }
-    x.db.posts.put(p); screen(x, p.id, 'publicacao', p.author, p.text);
+    x.db.posts.put(p); screen(x, p.id, 'publicacao', p.author, p.text, [...(p.words?.lines ?? []), ...(p.poll?.options.map((o) => o.label) ?? [])]);
     // Um rascunho que se publica dá lugar à publicação e os ficheiros passam para ela.
     const old = i.from ? x.db.posts.get(i.from) : undefined; if (old?.author === x.me && (old.status === 'rascunho' || old.status === 'agendado')) { const kept = new Set([p, ...more].flatMap((k) => k.media.map((m) => m.id))); for (const o of [old, ...chainOf(x, old.id)]) x.db.posts.patch(o.id, { media: o.media.filter((m) => !kept.has(m.id)) }); erasePost(x, old.id); }
     if (status === 'publicado') { announce(x, p, !!head); } else { changed(x, [x.me], 'posts'); if (status === 'pendente') for (const m of x.db.members.by('group', `membro:${p.group}`)) if (rank(m) >= 1) notify(x, m.user, 'grupoPendente', { href: `/grupos/${p.group}/gestao`, key: p.group! }); }
@@ -389,7 +405,7 @@ export const posts = {
     for (const k of i.ids) { const s = x.db.saves.get(`${x.me}:${k}`); if (!s) continue; n++; if (i.do === 'retirar') x.db.saves.del(s.id); else { const { box: _b, ...r } = s; x.db.saves.put({ ...r, ...(i.do === 'mover' && { box: i.box! }) }); } }
     changed(x, [x.me, ...(x.db.boxes.get(i.box)?.shared ?? [])], 'posts'); return { n };
   }),
-  save: write('posts', obj({ id, on: bool, box: opt(id), /** Zero desfaz o lembrete. */ remind: opt(int(0, 9e15)), /** Uma nota só minha. Vazia, apaga-se. */ note: opt(text(300)) }), (x, i) => { const p = postRow(x, i.id), old = x.db.saves.get(`${x.me}:${p.id}`), remind = i.remind ?? old?.remind, note = i.note ?? old?.note, same = i.remind !== undefined || i.note !== undefined; if (i.remind && (i.remind <= x.now || i.remind > x.now + 365 * DAY)) throw new Fault('Escolhe uma hora no próximo ano.'); if (i.box && x.db.boxes.get(i.box)?.user !== x.me) ban('Esta coleção não é tua.'); if (i.on) { const box = i.box ?? (same ? old?.box : undefined); x.db.saves.put({ id: `${x.me}:${p.id}`, user: x.me, post: p.id, at: old && same ? old.at : x.now, ...(box && { box }), ...(remind && { remind }), ...(note && { note }) }); if (!old) learn(x, p, 2); } else x.db.saves.del(`${x.me}:${p.id}`); changed(x, [x.me], 'posts'); }),
+  save: write('posts', obj({ id, on: bool, box: opt(id), /** Zero desfaz o lembrete. */ remind: opt(int(0, 9e15)), /** Uma nota só minha. Vazia, apaga-se. */ note: opt(text(300)) }), (x, i) => { const p = postRow(x, i.id), old = x.db.saves.get(`${x.me}:${p.id}`), remind = i.remind ?? old?.remind, note = i.note ?? old?.note, same = i.remind !== undefined || i.note !== undefined; if (i.remind && (i.remind <= x.now || i.remind > x.now + 365 * DAY)) throw new Fault('Escolhe uma hora no próximo ano.'); if (i.box && x.db.boxes.get(i.box)?.user !== x.me) ban('Esta coleção não é tua.'); if (i.on) { const box = i.box ?? (same ? old?.box : undefined); x.db.saves.put({ id: `${x.me}:${p.id}`, user: x.me, post: p.id, at: old && same ? old.at : x.now, ...(box && { box }), ...(remind && { remind }), ...(note && { note }) }); if (!old) learn(x, p, 2); } else x.db.saves.del(`${x.me}:${p.id}`); changed(x, [x.me], 'posts'); const fit = i.on && !old && !i.box ? boxFor(x, p) : undefined; return { ...(fit && { fit }) }; }),
   /** O que guardei e entretanto deixou de se poder ver: arquivado, fechado a outras pessoas ou de quem me bloqueou. */
   getLostSaves: read('posts', none, (x) => lost(x).map((s) => ({ id: s.post, at: s.at, ...(s.note && { note: s.note }) }))),
   dropLostSaves: write('posts', none, (x) => { const all = lost(x); for (const s of all) x.db.saves.del(s.id); changed(x, [x.me], 'posts'); return { n: all.length }; }),

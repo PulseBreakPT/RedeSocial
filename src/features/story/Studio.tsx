@@ -17,6 +17,8 @@ import { Menu, Row } from '../../ui/kit';
 import { show } from '../../ui/modal';
 import { Photo } from '../../ui/media';
 import { toast } from '../../ui/toast';
+import { offerCare } from '../Amparo';
+import { sureToShow } from '../cuidado';
 import { pickGif } from '../GifPick';
 import { pickPeople } from '../pick';
 import type { Shot } from './Camera';
@@ -145,12 +147,13 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
   const toCamera = () => { localStorage.removeItem(draftKey(me.id, true)); setBut([]); set({ ...EMPTY, tone: me.tone, media: undefined, frame: undefined, back: undefined }); setTool(undefined); setSel(''); setStage('camara'); };
   const save = async () => { setBusy(true); try { localStorage.setItem(draftKey(me.id), JSON.stringify({ at: Date.now(), work: await pack() })); toast(t('Guardámos o rascunho. Tens sete dias para voltar a ele.')); onClose(); } catch { toast(t('Desculpa, não deu para guardar o rascunho.')); setBusy(false); } };
   const publish = async (seen: Audience) => {
+    const said = items.flatMap((k) => [k.text, ...(k.options ?? [])]).join('\n'); if (seen === 'publico' && !await sureToShow(said, t('Publicar na mesma'))) return;
     setBusy(true); setError('');
     try {
       const m = media && await real(media), stickers = await Promise.all(items.map(async ({ id, mine: _m, tally: _t, faces: _f, joined: _j, ...k }): Promise<In<'addStory'>['stickers'][number]> => ({ ...k, ...(old.current.has(id) && { id }), ...(k.media && { media: await real(k.media) }) })));
       const input: In<'addStory'> = { text: '', tone, audience: seen, stickers, ...(but.length && { but: but.map((p) => p.id) }), ...(ink.length && { ink }), ...(m && { media: m, ...(frame && { frame }), ...(back && { back }) }), ...(music && { music }), ...(once && { once }), ...(secs && { secs }), ...(ai && { ai }) };
       const { id } = edit ? await fix.mutateAsync({ id: edit.id, ...input }) : await add.mutateAsync(input); let sent = 0; for (const p of seen === 'proximos' ? [] : to) try { const { id: chat } = await rpc('openChat', { who: p }); await rpc('sendMessage', { chat, text: t('Anda ver a minha história'), story: id }); sent++; } catch { /* segue para a próxima pessoa */ }
-      if (draft && !edit) localStorage.removeItem(draftKey(me.id)); if (!edit && seen !== 'proximos') who.set({ audience: seen }); onClose(); toast(edit ? t('Já está corrigida.') : sent ? t('Já está no ar e mandámo-la a {n}.', { n: sent }) : t('Já está no ar, durante 24 horas.')); if (sent < to.length && seen !== 'proximos') toast(t('Não chegou a toda a gente que escolheste. Tenta mandar outra vez.'));
+      if (draft && !edit) localStorage.removeItem(draftKey(me.id)); if (!edit && seen !== 'proximos') who.set({ audience: seen }); onClose(); offerCare(said, () => toast(edit ? t('Já está corrigida.') : sent ? t('Já está no ar e mandámo-la a {n}.', { n: sent }) : t('Já está no ar, durante 24 horas.'))); if (sent < to.length && seen !== 'proximos') toast(t('Não chegou a toda a gente que escolheste. Tenta mandar outra vez.'));
     } catch (e) { setError((e as Error).message); setBusy(false); }
   };
   const total = loading.length ? Object.values(part).reduce((a, b) => a + b, 0) / Object.values(part).length : 1, onDrop = (then: (c?: string) => void) => setDrop({ then }), quiet = !tool && !drag && !peek, blank = !dirty, docked = DOCK.has(tool) && !drag && !peek, flip = (x: Tool) => setTool(tool === x ? undefined : x);

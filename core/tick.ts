@@ -6,15 +6,15 @@ import { as, notify, type Ctx } from './ctx';
 import { remindCalls } from './calls';
 import { hushEventChats, releaseMessages } from './chats';
 import { wakeNotices } from './notices';
-import { openCapsules } from './juntos';
+import { closeChallenges, nudgeCapsules, openCapsules } from './juntos';
 import { remindMarks } from './marcas';
 import { endBans, endWaits, handOver } from './groups';
 import { missed } from './ligar';
 import { nudgeEvents, remindEvents, repeatEvents, rescueEvents } from './events';
-import { closePolls, releasePosts, remindSaved } from './posts';
+import { closePolls, fond, releasePosts, remindSaved } from './posts';
 import { endPauses } from './people';
 import { sweepRooms } from './rooms';
-import { remindCountdowns } from './stories';
+import { closeStories, remindCountdowns } from './stories';
 import { DAY, HOUR, day } from './text';
 
 const lastDay = new WeakMap<object, string>();
@@ -22,7 +22,7 @@ const lastDay = new WeakMap<object, string>();
 export function daily(x: Ctx) {
   const today = day(x.now), h = new Date(x.now).getHours(); if (h < 9 || lastDay.get(x.db) === today) return; lastDay.set(x.db, today); const d = new Date(x.now);
   for (const u of x.db.users.all()) { if (u.status !== 'ativa' || u.demo || u.memorial) continue; remindBirthdays(x, u.id); const y = as(x, u.id), key = `dia:${today}`; if (x.db.notices.by('key', `${u.id}:memoria:${key}`).length || x.db.notices.by('key', `${u.id}:resumo:${key}`).length) continue;
-    const old = x.db.posts.by('author', u.id).filter((p) => { const k = new Date(p.at); return p.author === u.id && p.status === 'publicado' && k.getDate() === d.getDate() && k.getMonth() === d.getMonth() && k.getFullYear() < d.getFullYear() && !(u.settings.semMemorias ?? []).some((m) => m === p.id || p.co.includes(m) || p.tagged.includes(m)); }); if (old.length) notify(y, u.id, 'memoria', { href: '/memorias', key, text: old[0]!.text.slice(0, 120) });
+    const old = x.db.posts.by('author', u.id).filter((p) => { const k = new Date(p.at); return p.author === u.id && p.status === 'publicado' && k.getDate() === d.getDate() && k.getMonth() === d.getMonth() && k.getFullYear() < d.getFullYear() && fond(y, p) && ![...p.co, ...p.tagged].some((m) => x.db.users.get(m)?.memorial) && !(u.settings.semMemorias ?? []).some((m) => m === p.id || p.co.includes(m) || p.tagged.includes(m)); }); if (old.length) notify(y, u.id, 'memoria', { href: '/memorias', key, text: old[0]!.text.slice(0, 120) });
     if (u.settings.resumo) { const since = x.now - DAY, news = u.seen < since ? missed(y, since) : [], n = news.filter((k) => k.kind === 'respostas').reduce((t, k) => t + k.n, 0), p = news.filter((k) => k.kind === 'publicou').length, m = x.db.chatMembers.by('user', u.id).reduce((t, s) => t + x.db.messages.by('chat', s.chat).filter((k) => k.at > Math.max(since, s.read) && k.from !== u.id).length, 0); if (n + m + p) notify(y, u.id, 'resumo', { href: '/', key, text: `Respostas: ${n}. Mensagens: ${m}. Da tua gente: ${p}.` }); } }
 }
 
@@ -36,5 +36,5 @@ export function privacyRetention(x: Ctx) {
 }
 const lastSlow = new WeakMap<object, number>();
 /** O que não tem pressa: arrumar conversas, convites e comunidades sem ninguém. De hora a hora chega. */
-function slow(x: Ctx) { if ((lastSlow.get(x.db) ?? 0) > x.now - HOUR) return; lastSlow.set(x.db, x.now); hushEventChats(x); endWaits(x); handOver(x); }
-export function tick(x: Ctx) { for (const job of [releasePosts, closePolls, remindSaved, releaseMessages, remindCalls, rescueEvents, remindEvents, nudgeEvents, repeatEvents, openCapsules, remindCountdowns, sweepRooms, endPauses, endBans, slow, remindMarks, wakeNotices, tickOps, privacyRetention, daily]) try { job(x); } catch { console.error('Falha em tarefa',job.name); } }
+function slow(x: Ctx) { if ((lastSlow.get(x.db) ?? 0) > x.now - HOUR) return; lastSlow.set(x.db, x.now); hushEventChats(x); endWaits(x); handOver(x); nudgeCapsules(x); closeChallenges(x); }
+export function tick(x: Ctx) { for (const job of [releasePosts, closePolls, remindSaved, releaseMessages, remindCalls, rescueEvents, remindEvents, nudgeEvents, repeatEvents, openCapsules, remindCountdowns, closeStories, sweepRooms, endPauses, endBans, slow, remindMarks, wakeNotices, tickOps, privacyRetention, daily]) try { job(x); } catch { console.error('Falha em tarefa',job.name); } }

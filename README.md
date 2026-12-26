@@ -66,7 +66,7 @@ src/ui         botões, campos, avatares, caixas de diálogo
 
 - [`docs/regras-das-paginas.md`](docs/regras-das-paginas.md): cinco regras de inteligência e cinco de lógica para cada página.
 - [`docs/regras-dos-motores.md`](docs/regras-dos-motores.md): as 30 regras do que trabalha por trás, e as 10 que mandam em todas.
-- [`docs/50-regras-novas.md`](docs/50-regras-novas.md): mais 50 regras em todo o site, de publicar até à segurança.
+- [`docs/regras-novas.md`](docs/regras-novas.md): mais 80 regras em todo o site, de publicar até à moderação.
 
 ## Ligar a um servidor a sério
 

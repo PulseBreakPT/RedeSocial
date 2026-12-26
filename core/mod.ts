@@ -8,6 +8,8 @@ import { endRoom } from './rooms';
 import { erasePost } from './people';
 import { WEIGHTS } from './posts';
 import { bool, Fault, id, int, none, obj, one, opt, text, url } from './schema';
+import { flags } from './palavras';
+import { reader } from './stories';
 import { DAY, day, fold, HOUR, links, newId } from './text';
 import type * as T from './types';
 
@@ -41,17 +43,17 @@ const dueFor = (at: number, weight: number) => at + (weight >= 80 ? HOUR : weigh
 const casePhase = (r: T.ReportRow) => r.state === 'fechada' ? 'resolvido' : r.phase ?? (r.again ? 'revisao' : r.on ? 'investigacao' : 'triagem');
 const caseDue = (r: T.ReportRow) => r.due ?? dueFor(r.at, r.level === 3 ? 80 : r.weight);
 
-const RISK: [string, RegExp, string][] = [
-  ['burla', /(ganha|ganhe|lucro|rendimento)\D{0,20}\d+\s?(€|eur|euros|%)\D{0,20}(dia|semana|hora)|(envia|manda|transfere)\D{0,25}(mb ?way|codigo|pin|iban)|investimento garantido|duplica o teu dinheiro/, 'Parece uma burla com dinheiro'],
-  ['autolesao', /(quero|vou|penso em|pensar em) (morrer|matar-me|acabar com tudo|desaparecer para sempre)|nao quero viver/, 'Pode haver alguém em risco'],
-  ['violencia', /(vou|vamos|deviam) (matar|esfaquear|dar-te um tiro|queimar)/, 'Parece uma ameaça'],
-];
-const file = (x: Ctx, r: Omit<T.ReportRow, 'id' | 'at' | 'state' | 'weight'>) => { const open = x.db.reports.by('target', r.target).filter((k) => k.state === 'aberta'); if (r.auto && open.some((k) => k.auto && k.reason === r.reason)) return; x.db.reports.put({ ...r, id: newId('rp'), at: x.now, state: 'aberta', phase: 'triagem', due: x.now + deadlineFor(x, WEIGHT[r.reason] ?? 10), weight: (WEIGHT[r.reason] ?? 10) + open.length * 15 }); for (const u of x.db.users.all()) if (u.role !== 'pessoa') changed(x, [u.id], 'mod'); };
+/** Vozes diferentes: amigos que denunciam a mesma coisa na mesma hora contam como uma só. Juntar gente não faz uma denúncia mais certa. */
+const voices = (x: Ctx, l: { by: string; at: number }[]) => { const out: { by: string; at: number }[][] = []; for (const r of [...l].sort((a, b) => a.at - b.at)) { const same = out.find((g) => g.some((k) => Math.abs(k.at - r.at) < HOUR && friends(x, k.by, r.by))); if (same) same.push(r); else out.push([r]); } return out.length; };
+/** Quem já denunciou cinco vezes ou mais em meio ano, quase sempre sem razão, passa menos à frente. O que põe alguém em risco nunca perde a vez. */
+const doubtful = (x: Ctx, r: { by: string; reason: string }) => { if (['menores', 'autolesao', 'violencia'].includes(r.reason)) return false; const past = x.db.reports.by('by', r.by).filter((k) => !k.auto && !k.outside && k.state === 'fechada' && k.at > x.now - 180 * DAY); return past.length >= 5 && past.filter((k) => k.decision === 'nada').length >= past.length * 0.8; };
+const file = (x: Ctx, r: Omit<T.ReportRow, 'id' | 'at' | 'state' | 'weight'>) => { const open = x.db.reports.by('target', r.target).filter((k) => k.state === 'aberta'); if (r.auto && open.some((k) => k.auto && k.reason === r.reason)) return; x.db.reports.put({ ...r, id: newId('rp'), at: x.now, state: 'aberta', phase: 'triagem', due: x.now + deadlineFor(x, WEIGHT[r.reason] ?? 10), weight: Math.round((WEIGHT[r.reason] ?? 10) * (doubtful(x, r) ? 0.5 : 1)) + (voices(x, [...open, { by: r.by, at: x.now }]) - 1) * 15 }); for (const u of x.db.users.all()) if (u.role !== 'pessoa') changed(x, [u.id], 'mod'); };
 /** Deteção automática. Nunca apaga sozinha: põe na fila para uma pessoa decidir. */
-export function screen(x: Ctx, target: string, what: 'publicacao' | 'comentario', owner: string, t: string) {
-  const f = fold(t), put = (reason: string, note: string) => file(x, { by: 'sistema', target, what, owner, reason, note, proof: t.slice(0, 600), auto: true }); for (const [reason, re, note] of RISK) if (re.test(f)) put(reason, note);
+export function screen(x: Ctx, target: string, what: 'publicacao' | 'comentario' | 'historia', owner: string, t: string, /** O que também se lê: cartões, opções de uma sondagem. */ more: string[] = []) {
+  const f = fold(t), all = [t, ...more].filter(Boolean).join('\n'), put = (reason: string, note: string) => file(x, { by: 'sistema', target, what, owner, reason, note, proof: all.slice(0, 600), auto: true }); for (const k of flags(all)) put(k.reason, k.note);
   if (links(t).length > 4) put('spam', 'Muitas ligações na mesma publicação'); const same = f.length > 25 ? [...x.db.posts.by('author', owner), ...x.db.comments.by('author', owner)].filter((p) => p.id !== target && p.at > x.now - HOUR && fold(p.text) === f).length : 0; if (same >= 2) put('spam', `O mesmo texto ${same + 1} vezes numa hora`);
 }
+reader.story = (x, s) => screen(x, s.id, 'historia', s.author, s.text, s.stickers.flatMap((k) => [k.text, ...(k.options ?? [])]));
 /** Sinais de conta falsa, cada um com a sua razão. */
 export function suspicion(x: Ctx, u: T.UserRow) {
   if (u.demo) return { score: 0, why: [] as string[] }; const why: string[] = []; let score = 0; const add = (n: number, w: string) => { score += n; why.push(w); }, asked = x.db.edges.by('from', `pedido:${u.id}`).length, fr = x.db.edges.count('from', `amigo:${u.id}`), young = x.now - u.at < 3 * DAY, posts = x.db.posts.by('author', u.id);
@@ -132,6 +134,10 @@ export const mod = {
     if (!reportable(x, i.what, i.target)) ban(i.what === 'canal' ? 'Só quem faz parte pode denunciar este canal.' : 'Não tens acesso a este conteúdo.');
     const f = need(find(x, i.what, i.target), 'Isto já não existe.'); if (f.owner === x.me) ban('Isto é teu: podes apagá-lo.');
     if (x.db.reports.by('by', x.me).some((r) => r.target === i.target && r.state === 'aberta')) return; file(x, { by: x.me, target: i.target, what: i.what, owner: f.owner, reason: i.reason, note: i.note, proof: f.proof.slice(0, 600) });
+    // Quem denuncia não tem de voltar a ver. Se a preocupação é com a pessoa, fica à vista, para se poder estar por perto.
+    if (i.reason !== 'autolesao') { if (i.what === 'publicacao') { x.db.hides.put({ id: `${x.me}:${i.target}`, user: x.me, target: i.target, at: x.now }); changed(x, [x.me], 'posts'); } }
+    // Uma palavra amiga a quem pode estar mal, sem dizer que alguém denunciou. No máximo uma vez por mês.
+    else if (!x.db.notices.by('user', f.owner).some((n) => n.kind === 'apoio' && n.at > x.now - 30 * DAY)) notify(as(x, 'sistema'), f.owner, 'apoio', { href: '/regras#risco', key: `apoio:${x.now}`, text: 'Se estás a passar por um mau bocado, fala com alguém. A linha 1411 é gratuita e atende a qualquer hora.' });
   }, true),
   getReports: read('mod', obj({ state: one('aberta', 'fechada'), what: opt(one(...WHATS)), media: opt(bool), reason: opt(one(...REASONS)), q: opt(text(100)), take: opt(int(1, 200)), skip: opt(int(0, 100000)) }), (x, i) => { staff(x); const q = fold(i.q ?? ''); return x.db.reports.by('state', i.state).filter(r => r.owner !== x.me && r.by !== x.me && (r.reason!=='menores'||staffAllowed(x,'minors')) && (!i.what || r.what === i.what) && (!i.reason || r.reason === i.reason) && (!q || fold(`${r.id} ${r.proof} ${r.note} ${r.owner}`).includes(q)) && (!i.media || (r.what === 'publicacao' && !!x.db.posts.get(r.target)?.media.length) || (r.what === 'historia' && !!x.db.stories.get(r.target)?.media) || (r.what === 'comentario' && !!x.db.comments.get(r.target)?.media))).sort((a, b) => (i.state === 'aberta' ? b.weight - a.weight || a.at - b.at : b.closed! - a.closed!)).slice(i.skip ?? 0, (i.skip ?? 0) + (i.take ?? 200)).map((r) => ({ ...r, previous: undefined, phase: casePhase(r), due: caseDue(r), related: x.db.reports.by('target',r.target).filter(q => q.id !== r.id && q.what === r.what).map(q => ({ id: q.id, reason: q.reason, state: q.state })), by: r.by === 'sistema' || r.by === 'fora' ? undefined : person(x, r.by), outside: r.outside && { name: r.outside.name, email: r.outside.email }, owner: person(x, r.owner), mod: r.mod ? person(x, r.mod) : undefined, on: r.on ? person(x, r.on) : undefined, log: (r.log ?? []).map((l) => ({ ...l, who: person(x, l.who) })), again: !!r.again, history: x.db.reports.by('owner', r.owner).filter((k) => k.state === 'fechada' && k.decision !== 'nada').length, href: r.what === 'publicacao' ? `/p/${r.target}` : r.what === 'comentario' ? (x.db.comments.has(r.target) ? `/p/${x.db.comments.get(r.target)!.post}` : undefined) : r.what === 'pessoa' ? (x.db.users.has(r.target) ? `/perfil/${x.db.users.get(r.target)!.handle}` : undefined) : r.what === 'grupo' ? `/grupos/${r.target}` : r.what === 'evento' ? `/eventos/${r.target}` : r.what === 'sala' ? `/direto/${r.target}` : undefined })); }),
   decide: write('mod', obj({ id, do: one(...DO), why: text(500) }), (x, i) => {
