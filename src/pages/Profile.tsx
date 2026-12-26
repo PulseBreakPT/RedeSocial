@@ -52,6 +52,7 @@ import { Rich } from '../ui/Rich';
 import { PostSkeleton } from '../ui/Skeleton';
 import { tiltRail } from '../ui/gesture';
 import { toast } from '../ui/toast';
+import { wary } from '../ui/wary';
 
 const s = stylex.create({
   // O mesmo aro da faixa de histórias: azul por ver, dourado de amigos chegados, cinzento já visto.
@@ -78,6 +79,8 @@ export default function Profile() {
   const kept = useMarks('pessoa'), [q, setQ] = useState(''), [sort, setSort] = useState<Sort>(''), shared = params.get('destaque'), story = params.get('historia'), known = who?.id;
   // Uma ligação para um destaque ou para uma história abre-o por cima do perfil. Se já não puder ser visto, diz-se.
   useEffect(() => { if (!known || !(shared || story)) return; setParams({}, { replace: true }); if (shared) openHighlight(shared); else openStoriesOf(known); }, [known, shared, story]);
+  // Quem chega pelo @ antigo fica com o endereço certo.
+  useEffect(() => { if (who && handle !== who.handle && handle !== who.id) void navigate(`/perfil/${who.handle}${location.search}`, { replace: true }); }, [who?.handle, handle]);
   if (error) return <DeadEnd page={t('Perfil')} icon={UserRoundX} title={t('Não encontrámos este perfil')} action={<GoButton to={`/pesquisa?q=${encodeURIComponent(handle)}&ver=pessoas`}>{t('Procurar “{q}”', { q: handle })}</GoButton>}>{t(error.message)}</DeadEnd>;
   if (!who) return <Opening title={`@${handle}`}><PostSkeleton /></Opening>;
   const look = (k?: string) => { setParams(k ? { como: k } : {}, { replace: true }); scrollTo({ top: 0 }); }, mine = who.id === me.id && !by, name = firstName(who.name), lens = mine ? { size: who.hasStory ? 142 : 128, px: 44, gap: 4 } : undefined, open = lens && { clipPath: bite(lens) }, url = absolute(`/perfil/${who.handle}`), tie = (kind: In<'setLink'>['kind'], on: boolean, ok: string) => () => link.mutate({ who: who.id, kind, on }, { onSuccess: () => toast(ok) });
@@ -156,8 +159,10 @@ function Facts({ who, mine }: { who: Who; mine: boolean }) {
         <span {...stylex.props(s.fact)}><Icon as={CalendarDays} />{t('Por cá desde {when}', { when: new Date(who.since).toLocaleDateString(locale, { month: 'long', year: 'numeric' }) })}</span>
         {who.friendship === 'amigo' && !who.memorial && <Go to={`/nos/${who.handle}`} style={[s.fact, s.link]}><Icon as={HeartHandshake} />{t('Nós os dois')}</Go>}
         {!mine && (who.online ? <span {...stylex.props(s.fact, s.live)}><span {...stylex.props(s.here)} />{t('Está por cá')}</span> : who.lastSeen && <span {...stylex.props(s.fact)}><Icon as={Clock} />{t('Visto {when}', { when: ago(who.lastSeen) })}</span>)}
+        {who.renamed && <span {...stylex.props(s.fact)}><Icon as={History} />{t('Mudou de nome {when}', { when: ago(who.renamed) })}</span>}
+        {who.twin && <Go to={`/perfil/${who.twin}`} style={[s.fact, s.link]}><Icon as={UsersRound} />{t('Tem o mesmo nome que um amigo teu. Não é a mesma conta')}</Go>}
         {who.birthday && <span {...stylex.props(s.fact)}><Icon as={Cake} />{t('Faz anos a {when}', { when: dateName(who.birthday) })}</span>}
-        {who.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer nofollow me" {...stylex.props(s.fact, s.link)}><Icon as={Link2} />{l.label || l.url.replace(/^https?:\/\/(www\.)?/, '')}</a>)}
+        {who.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer nofollow me" {...wary(l.url)} {...stylex.props(s.fact, s.link)}><Icon as={Link2} />{l.label || l.url.replace(/^https?:\/\/(www\.)?/, '')}</a>)}
       </div>
       {who.badges.length > 0 && <Line gap={8} wrap>{who.badges.map((b) => <span key={b.id} data-dica={t(b.why)}><Tag icon={badge[b.id] ?? Award}>{t(b.name)}</Tag></span>)}</Line>}
     </>

@@ -1,4 +1,4 @@
-import { ban, blocked, changed, need, friends, has, person, read, seesPost, write, type Ctx } from './ctx';
+import { NOTICE_GROUP, ban, blocked, changed, need, friends, has, person, read, seesPost, write, type Ctx } from './ctx';
 import { endOf } from './events';
 import { bool, Fault, id, int, list, none, obj, opt } from './schema';
 import type * as T from './types';
@@ -26,8 +26,14 @@ export const notices = {
     // O que já se resolveu noutro sítio sai da lista.
     .flatMap((n) => { const open = waits(x, n, n.by[0]); return open === null ? [] : [{ ...n, open }]; })
     .sort((a, b) => b.at - a.at).slice(0, 200).map((n): T.Notice => ({ id: n.id, kind: n.kind, who: n.by.slice(0, 3).map((w) => person(x, w)), more: Math.max(0, n.by.length - 1), at: n.at, read: n.read, href: n.href, ...look(x, n, n.by[0]), ...(n.open && { open: true }), ...(n.text && { text: n.text }), ...(n.name && { name: n.name }) }))),
-  readNotices: write('notices', obj({ ids: opt(list(id, 200)), /** Voltar a pôr por ver. */ un: opt(bool) }), (x, i) => { for (const n of x.db.notices.by('user', x.me)) if (n.read === !!i.un && (!i.ids || i.ids.includes(n.id))) x.db.notices.patch(n.id, { read: !i.un }); changed(x, [x.me], 'notices'); }, true),
+  readNotices: write('notices', obj({ ids: opt(list(id, 200)), /** Voltar a pôr por ver. */ un: opt(bool), /** Foi aberto mesmo, com um toque. */ open: opt(bool) }), (x, i) => { for (const n of x.db.notices.by('user', x.me)) if (n.read === !!i.un && (!i.ids || i.ids.includes(n.id))) x.db.notices.patch(n.id, { read: !i.un, ...(i.open && { opened: true }) }); else if (i.open && i.ids?.includes(n.id)) x.db.notices.patch(n.id, { opened: true }); changed(x, [x.me], 'notices'); }, true),
   deleteNotices: write('notices', obj({ ids: list(id, 200, 1) }), (x, i) => { for (const k of i.ids) if (x.db.notices.get(k)?.user === x.me) x.db.notices.del(k); changed(x, [x.me], 'notices'); }, true),
+  /** Um tipo de aviso que recebo muito e nunca abro. Propõe-se calá-lo; quem decide é a pessoa. */
+  getNoisy: read('notices', none, (x): { group: T.NoticeGroup; n: number } | null => {
+    const all = x.db.notices.by('user', x.me).filter((n) => n.at > x.now - 30 * 864e5), first = Math.min(...all.filter((n) => n.opened).map((n) => n.at)), on = x.db.users.get(x.me)?.settings.avisos; if (!Number.isFinite(first) || !on) return null;
+    const sum = new Map<T.NoticeGroup, { n: number; used: boolean }>(); for (const n of all) { const g = NOTICE_GROUP[n.kind]; if (n.at < first || g === 'sistema' || g === 'mensagens' || !on[g]) continue; const s = sum.get(g) ?? { n: 0, used: false }; s.n++; s.used ||= !!n.opened; sum.set(g, s); }
+    const [top] = [...sum].filter(([, s]) => !s.used && s.n >= 15).sort((a, b) => b[1].n - a[1].n); return top ? { group: top[0], n: top[1].n } : null;
+  }),
   /** Sai da lista e volta a aparecer, por ver, à hora escolhida. */
   snoozeNotice: write('notices', obj({ id, until: int(0, 9e15) }), (x, i) => { const n = need(x.db.notices.get(i.id)); if (n.user !== x.me) ban('Este aviso não é teu.'); if (i.until <= x.now || i.until > x.now + 30 * 864e5) throw new Fault('Escolhe uma hora nos próximos 30 dias.'); x.db.notices.patch(n.id, { until: i.until, at: i.until, read: false }); changed(x, [x.me], 'notices'); }, true),
   deleteNotice: write('notices', obj({ id }), (x, i) => { if (x.db.notices.get(i.id)?.user === x.me) x.db.notices.del(i.id); changed(x, [x.me], 'notices'); }, true),
