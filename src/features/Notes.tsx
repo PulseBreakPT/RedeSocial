@@ -6,7 +6,7 @@ import { rpc } from '../api/backend';
 import { useDo } from '../api/queries';
 import { t } from '../lib/i18n';
 import { ago, firstName } from '../lib/util';
-import { c } from '../theme/tokens.stylex';
+import { bp, c } from '../theme/tokens.stylex';
 import { Avatar, Button, Field, GoButton, IconButton, type FaceSize } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Stack, Switch, Text } from '../ui/kit';
@@ -21,7 +21,7 @@ const s = stylex.create({
     '::after': { content: '""', position: 'absolute', left: 16, bottom: -5, width: 9, height: 9, borderRadius: '50%', backgroundColor: 'inherit', boxShadow: `0 1px 0 ${c.edge}` } },
   big: { maxWidth: 190, paddingBlock: 8, paddingInline: 14, borderRadius: 16, fontSize: 16, '::after': { left: 30, bottom: -6, width: 13, height: 13 } }, empty: { color: 'light-dark(#6b6264, #bdb5b7)' },
   // Num perfil sai para o lado, para não tapar a frase da capa.
-  side: { left: 'calc(100% - 20px)', bottom: 'calc(100% - 50px)', translate: 'none', maxWidth: 'min(200px, calc(100vw - 160px))', textAlign: 'left', '::after': { left: 4, bottom: -4 } }, clip: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' },
+  side: { left: 'calc(100% - 20px)', bottom: { default: 'calc(100% - 50px)', [bp.phone]: 'calc(100% - 45px)' }, translate: 'none', maxWidth: 'min(200px, calc(100vw - 160px))', textAlign: 'left', '::after': { left: 4, bottom: -4 } }, clip: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' },
   tap: { cursor: 'pointer', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
   stage: { display: 'grid', justifyItems: 'center', gap: 12, paddingTop: 58, paddingBottom: 18, color: c.muted, fontSize: 14 }, name: { color: c.ink, fontSize: 16 }, form: { display: 'flex', alignItems: 'center', gap: 8 }, grow: { flexGrow: 1 }, quick: { flexGrow: 1, display: 'flex', justifyContent: 'center', gap: 2 }, emoji: { width: 46, height: 46, borderRadius: '50%', fontSize: 25, lineHeight: 1, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
 });

@@ -4,7 +4,7 @@ import { EllipsisVertical, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconButton } from './controls';
 
-export interface Item { label: string; icon?: LucideIcon; note?: string; run?: () => void; to?: string; danger?: boolean; on?: boolean; /** Segundo nível: o que se usa menos. */ more?: Items }
+export interface Item { label: string; icon?: LucideIcon; note?: string; run?: () => void; to?: string; danger?: boolean; on?: boolean; /** Em ícone grande, na grelha por cima da lista: o que se usa mais. */ tile?: boolean; /** Segundo nível: o que se usa menos. */ more?: Items }
 export type Items = (Item | false | undefined | null | '' | 0)[];
 export type Quick = { label: string; icon: LucideIcon; on: boolean; run: () => void }[] | false | undefined;
 export interface Seat { x: number; y: number; w: number; h: number }
