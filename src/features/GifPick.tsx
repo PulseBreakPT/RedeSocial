@@ -44,7 +44,7 @@ function GifPick({ onPick, onClose }: { onPick: (g: Phrase) => void; onClose: ()
   const mine = split(q), own: Phrase[] = mine.length ? ([0, 1, 2, 3] as const).map((k) => ({ lines: mine, tone: (k + turn) % 6, style: WORD_STYLES[(k + turn) % 5]! })) : [];
   const draw = (g: Phrase, k: string) => <li key={k}><button type="button" aria-label={t('Enviar «{text}»', { text: g.lines.join(' ') })} onClick={() => onPick(g)} {...stylex.props(s.one)}><Gif gif={g} fluid /></button></li>;
   return <Dialog title={t('GIFs')} onClose={onClose}><Stack><SearchField label={t('Procura, ou escreve a tua frase')} value={q} onChange={setQ} maxLength={140} autoFocus />
-    {!f && <Chips label={t('Sentimentos')} value={mood} onChange={setMood} options={MOODS.map(([k, n]) => [k, t(n)] as const)} />}
+    {!f && <div><Chips row label={t('Sentimentos')} value={mood} onChange={setMood} options={MOODS.map(([k, n]) => [k, t(n)] as const)} /></div>}
     {own.length > 0 && <div {...stylex.props(s.own)}><Text kind="strong">{t('Feito com as tuas palavras')}</Text><ul {...stylex.props(s.grid)}>{own.map((g, k) => draw(g, `m${k}${g.lines.length}`))}</ul><div><Button small icon={Shuffle} onClick={() => setTurn(turn + 1)}>{t('Outras cores')}</Button></div></div>}
     {list.length > 0 && <>{f && <Text kind="strong">{t('Encontrados')}</Text>}<ul {...stylex.props(s.grid)}>{list.map((g) => draw(g, g.lines.join()))}</ul></>}
   </Stack></Dialog>;
