@@ -52,10 +52,14 @@ export function useFriend(who: Person) {
 }
 /** Um único botão que muda com o estado da amizade. */
 export function FriendButton({ who, small }: { who: Person; small?: boolean }) {
-  const { state, set, leave } = useFriend(who);
+  const { state, set, leave } = useFriend(who), bond = useDo('setLink');
   if (state === 'recebido') return <><Button small={small} variant="yes" onClick={() => set(true)}>{t('Aceitar')}</Button><Button variant="no" small={small} onClick={() => set(false)}>{t('Recusar')}</Button></>;
   if (state === 'enviado') return <Button variant="danger" small={small} icon={Clock} onClick={() => set(false)}>{t('Cancelar pedido')}</Button>;
-  if (state === 'amigo') return <Button small={small} icon={Check} data-dica={t('Deixar de ser amigo')} onClick={() => void leave()}>{t('Amigos')}</Button>;
+  if (state === 'amigo') return <Menu label={t('A tua amizade com {name}', { name: firstName(who.name) })} trigger={(open, on) => <Button small={small} icon={Check} aria-haspopup="menu" aria-expanded={on} onClick={open}>{t('Amigos')}</Button>} items={[
+    { label: who.close ? t('Tirar dos amigos próximos') : t('Juntar aos amigos próximos'), note: who.close ? undefined : t('Veem o que partilhas só com os próximos'), icon: Star, on: who.close, run: () => bond.mutate({ who: who.id, kind: 'proximo', on: !who.close }) },
+    { label: t('Nós os dois'), note: t('O que foram deixando um ao outro'), icon: HeartHandshake, to: `/nos/${who.handle}` }, { label: t('Apresentar a outro amigo'), icon: UsersRound, run: () => introduce(who) },
+    { label: t('Deixar de ser amigo'), icon: UserRoundX, danger: true, run: () => void leave() },
+  ]} />;
   return state === 'nenhum' ? <Button small={small} variant="yes" icon={UserRoundPlus} onClick={() => set(true)}>{t('Adicionar')}</Button> : null;
 }
 export const FollowButton = ({ who, small }: { who: Person; small?: boolean }) => { const go = useDo('follow', { also: ['posts', 'reels'] }), [on, wish, drop] = useSoon(who.following); return who.friendship === 'eu' ? null : <Button small={small} aria-pressed={on} onClick={() => { wish(!on); go.mutate({ who: who.id, on: !on }, { onError: drop }); }}>{on ? t('A seguir') : t('Seguir')}</Button>; };
@@ -65,7 +69,7 @@ export const introduce = (who: Person) => void import('./people-extras').then((m
 type How = 'abraco' | 'saudades' | 'cafe';
 export const useWave = () => { const go = useDo('wave'); return (who: Person, done?: () => void, how?: How) => go.mutate({ who: who.id, ...(how && { how }) }, { onSuccess: () => { toast(t(how === 'abraco' ? 'O abraço já vai a caminho de {name}.' : how ? 'Já disseste a {name}.' : 'Acenaste a {name}.', { name: firstName(who.name) })); done?.(); } }); };
 /** As maneiras de dar um olá, para pôr num menu. */
-export const waves = (who: Person, wave: ReturnType<typeof useWave>) => [{ label: t('Acenar'), icon: Hand, run: () => wave(who) }, { label: t('Mandar um abraço'), icon: HeartHandshake, run: () => wave(who, undefined, 'abraco') }, { label: t('Dizer que já tenho saudades'), icon: Heart, run: () => wave(who, undefined, 'saudades') }, { label: t('Perguntar se vai um café'), icon: Coffee, run: () => wave(who, undefined, 'cafe') }];
+export const waves = (who: Person, wave: ReturnType<typeof useWave>) => [{ label: t('Acenar'), tile: true, icon: Hand, run: () => wave(who) }, { label: t('Abraço'), note: t('Mandar um abraço'), tile: true, icon: HeartHandshake, run: () => wave(who, undefined, 'abraco') }, { label: t('Saudades'), note: t('Dizer que já tenho saudades'), tile: true, icon: Heart, run: () => wave(who, undefined, 'saudades') }, { label: t('Um café?'), note: t('Perguntar se vai um café'), tile: true, icon: Coffee, run: () => wave(who, undefined, 'cafe') }];
 export function PersonRow({ who, why, children }: { who: Person; why?: ReactNode; children?: ReactNode }) {
   const chat = useOpenChat();
   return (

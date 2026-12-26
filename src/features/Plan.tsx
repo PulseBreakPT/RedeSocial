@@ -9,7 +9,6 @@ import { locale, t } from '../lib/i18n';
 import { firstName, fullDate, plural, toLocal } from '../lib/util';
 import { Button, Field, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { floorOf } from '../ui/floor';
 import { Chips, Line, Select, Stack, Switch, Text, Words, Wrong } from '../ui/kit';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
@@ -34,7 +33,7 @@ export interface PlanStart { /** Com quem. Fica só entre essas pessoas. */ who?
 function Plan({ start, onClose }: { start: PlanStart; onClose: () => void }) {
   const [what, setWhat] = useState(start.what ?? 'Café'), [hour, setHour] = useState(WHAT.find(([k]) => k === start.what)?.[2] ?? (start.what ? '20:00' : '17:00')), [soon, name] = weekend(), [day, setDay] = useState(() => (start.date ? 'data' : at(0, '17:00') > Date.now() + 18e5 ? '0' : '1')), [date, setDate] = useState(() => toLocal(start.date ?? at(3, '12:00')).slice(0, 10)), [place, setPlace] = useState(start.place ?? ''), [who, setWho] = useState<'amigos' | 'publico' | 'convidados'>(start.who ? 'convidados' : 'amigos'), [guests, setGuests] = useState(start.who ?? []), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [many, setMany] = useState(false), [picks, setPicks] = useState<string[]>([]), [more, setMore] = useState(false), [every, setEvery] = useState<Every | ''>(''), [seats, setSeats] = useState(''), [bring, setBring] = useState<string[]>([]);
-  const days = many ? picks.map((k) => at(Number(k), hour)).filter((k) => k > Date.now()).sort((a, b) => a - b) : [], when = many ? days[0] ?? 0 : day === 'data' ? +new Date(`${date}T${hour}`) : at(Number(day), hour), title = what.trim(), usual = WHAT.find(([k]) => k === what), tone = Math.max(0, WHAT.findIndex(([k]) => k === what)) % 6, sea = paper(tone, floorOf({ name: title }));
+  const days = many ? picks.map((k) => at(Number(k), hour)).filter((k) => k > Date.now()).sort((a, b) => a - b) : [], when = many ? days[0] ?? 0 : day === 'data' ? +new Date(`${date}T${hour}`) : at(Number(day), hour), title = what.trim(), usual = WHAT.find(([k]) => k === what), tone = Math.max(0, WHAT.findIndex(([k]) => k === what)) % 6, sea = paper(tone, tone);
   const choose = (k: string) => { const hour = WHAT.find((w) => w[0] === k)![2]; setWhat(k); setHour(hour); if (day === '0' && at(0, hour) < Date.now() + 18e5) setDay('1'); };
   const people = () => pickPeople({ title: t('Quem convidas?'), yes: t('Escolher'), min: 1, value: guests.map((p) => p.id), onDone: (_, l) => setGuests(l) });
   const go = async (e: FormEvent) => {
