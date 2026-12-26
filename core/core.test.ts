@@ -47,7 +47,7 @@ describe('contas e ligações', () => {
   });
   it('conta de menor fica parada até o responsável autorizar e respeita o limite de tempo', async () => {
     const w = world(); w.add('mia', '2011-06-01'); await expect(w.as('mia', 'publish', { ...text, text: 'oi' })).rejects.toThrow(/responsável/); await w.as('mia', 'askGuard', { parent: 'ana' }); await w.as('ana', 'setGuard', { child: 'mia', on: true, limit: 1, from: -1, to: -1 });
-    await w.as('mia', 'publish', { ...text, text: 'oi' }); expect(await feed(w, 'rui', 'paraTi')).toEqual([]); await expect(w.as('mia', 'updateSettings', { privado: false })).rejects.toThrow(/16 anos/); await expect(w.as('rui', 'openChat', { who: 'mia' })).rejects.toThrow(/amigos/); await w.as('mia', 'usage', { secs: 90 }); await expect(w.as('mia', 'publish', { ...text, text: 'mais' })).rejects.toThrow(/tempo/);
+    await w.as('mia', 'publish', { ...text, text: 'oi' }); expect(await feed(w, 'rui', 'paraTi')).toEqual([]); await expect(w.as('mia', 'updateSettings', { privado: false })).rejects.toThrow(/18 anos/); await expect(w.as('rui', 'openChat', { who: 'mia' })).rejects.toThrow(/amigos/); await w.as('mia', 'usage', { secs: 90 }); await expect(w.as('mia', 'publish', { ...text, text: 'mais' })).rejects.toThrow(/tempo/);
   });
   it('apagar a conta leva as publicações e não deixa grupos sem dono', async () => {
     const w = world(), { eraseUser } = await import('./people'); await w.befriend('ana', 'rui'); const g = await w.as('ana', 'createGroup', { name: 'Horta', about: '', topic: '', privacy: 'publico', rules: [], askJoin: false, askPost: false, tone: 1 }); await w.as('rui', 'joinGroup', { id: g.id }); await w.as('ana', 'publish', { ...text, text: 'adeus', media: [w.file('ana')] });
@@ -90,7 +90,7 @@ describe('mensagens', () => {
     const w = world(); await w.befriend('ana', 'rui'); const { id } = await w.as('ana', 'openChat', { who: 'rui' }), once = await w.as('ana', 'sendMessage', { chat: id, text: '', media: [w.file('ana')], once: true }); expect((await w.as('rui', 'getMessages', { chat: id })).items[0]).toMatchObject({ once: 'fechada', media: [] }); await expect(w.as('ana', 'openOnce', { id: once.id })).rejects.toThrow(); expect((await w.as('rui', 'openOnce', { id: once.id })).kind).toBe('foto'); await expect(w.as('rui', 'openOnce', { id: once.id })).rejects.toThrow(/já foi vista/); expect(w.dropped).toHaveLength(1); await w.as('ana', 'sendMessage', { chat: id, text: 'mais logo', at: T0 + 36e5 }); expect((await w.as('rui', 'getMessages', { chat: id })).items).toHaveLength(1); w.pass(37e5); expect((await w.as('rui', 'getMessages', { chat: id })).items.at(-1)!.text).toBe('mais logo'); await w.as('rui', 'updateChat', { id, vanish: 24 }); await w.as('ana', 'sendMessage', { chat: id, text: 'puf' }); w.pass(25 * 36e5); expect((await w.as('rui', 'getMessages', { chat: id })).items.map((m) => m.text)).not.toContain('puf');
   });
   it('conversa secreta só aceita texto cifrado e não serve para ajudas', async () => { const w = world(); await w.befriend('ana', 'rui'); const { id } = await w.as('ana', 'openChat', { who: 'rui', secret: true }); await expect(w.as('ana', 'sendMessage', { chat: id, text: 'às claras' })).rejects.toThrow(/cifradas/); await w.as('ana', 'sendMessage', { chat: id, text: '', cipher: 'AAAA' }); expect((await w.as('rui', 'getChats', undefined))[0]!.last).toMatchObject({ kind: 'cifrada' }); await expect(w.as('rui', 'assist', { do: 'resumir', chat: id })).rejects.toThrow(/secretas/); });
-  it('conversa de grupo: criar, administrar, sair e convite', async () => { const w = world(); await w.befriend('ana', 'rui'); const { id } = await w.as('ana', 'createChat', { name: 'Jantar', people: ['rui', 'eva'] }); expect((await w.as('ana', 'getChat', { id })).members).toBe(2); await expect(w.as('rui', 'updateChat', { id, name: 'Outro' })).rejects.toThrow(); const { invite } = await w.as('ana', 'inviteLink', { id, on: true }); await w.as('eva', 'joinInvite', { invite: invite! }); await w.as('ana', 'leaveChat', { id }); expect((await w.as('rui', 'getChat', { id })).admin).toBe(true); await w.as('ana', 'getChats', undefined); await expect(w.as('ana', 'getChat', { id })).rejects.toThrow(); });
+  it('conversa de grupo: criar, administrar, sair e convite', async () => { const w = world(); await w.befriend('ana', 'rui'); const { id } = await w.as('ana', 'createChat', { name: 'Jantar', people: ['rui', 'eva'] }); await expect(w.as('rui','getChat',{id})).rejects.toThrow(); await w.as('rui','answerGroupChat',{id,on:true}); expect((await w.as('ana', 'getChat', { id })).members).toBe(2); await expect(w.as('rui', 'updateChat', { id, name: 'Outro' })).rejects.toThrow(); const { invite } = await w.as('ana', 'inviteLink', { id, on: true }); await w.as('eva', 'joinInvite', { invite: invite! }); await w.as('ana', 'leaveChat', { id }); expect((await w.as('rui', 'getChat', { id })).admin).toBe(true); await w.as('ana', 'getChats', undefined); await expect(w.as('ana', 'getChat', { id })).rejects.toThrow(); });
 });
 
 describe('comunidades, eventos e salas', () => {
@@ -227,7 +227,7 @@ describe('atividade e nós os dois', () => {
 });
 
 describe('conversas: jogos, temas, todos e chamadas marcadas', () => {
-  const talk = async (w: ReturnType<typeof world>, who = ['rui']) => { for (const u of who) await w.befriend('ana', u); return who.length > 1 ? (await w.as('ana', 'createChat', { name: 'Turma', people: who })).id : (await w.as('ana', 'openChat', { who: who[0]! })).id; };
+  const talk = async (w: ReturnType<typeof world>, who = ['rui']) => { for (const u of who) await w.befriend('ana', u); if(who.length>1){ const {id}=await w.as('ana','createChat',{name:'Turma',people:who}); for(const u of who) await w.as(u,'answerGroupChat',{id,on:true}); return id; } return (await w.as('ana', 'openChat', { who: who[0]! })).id; };
   it('galo: joga-se à vez, sem repetir casas, e acaba quando alguém faz linha', async () => {
     const w = world(), chat = await talk(w), m = await w.as('ana', 'startGame', { chat, kind: 'galo' }); expect(m.game!.mine).toBe(false); await expect(w.as('ana', 'playGame', { id: m.id, move: 0 })).rejects.toThrow(/tua vez/); const go = (u: string, move: number) => w.as(u, 'playGame', { id: m.id, move });
     await go('rui', 0); await expect(go('ana', 0)).rejects.toThrow(/ocupada/); await go('ana', 4); await go('rui', 1); await go('ana', 8); const end = await go('rui', 2); expect(end.game).toMatchObject({ over: true, winner: 1, line: [0, 1, 2] }); await expect(go('ana', 5)).rejects.toThrow(/acabou/); await expect(w.as('eva', 'playGame', { id: m.id, move: 5 })).rejects.toThrow();
@@ -285,7 +285,7 @@ describe('conversas: jogos, temas, todos e chamadas marcadas', () => {
   });
   it('a ligação de chamada deixa entrar quem a tem, até ser retirada', async () => {
     const w = world(), { code } = await w.as('ana', 'makeCallLink', { title: 'Primos', video: true }); expect(await w.as('eva', 'getCallLink', { code })).toMatchObject({ title: 'Primos', people: [] }); const r = await w.as('eva', 'enterCallLink', { code, peer: 'e1' }); w.pass(6e4); const two = await w.as('ana', 'enterCallLink', { code, peer: 'a1' }); expect(two.id).toBe(r.id); expect(two.members).toHaveLength(2);
-    await w.as('eva', 'leaveRoom', { id: r.id }); expect((await w.as('ana', 'getRoom', { id: r.id })).ended).toBe(false); await w.as('rui', 'block', { who: 'ana', on: true }); await expect(w.as('rui', 'getCallLink', { code })).rejects.toThrow(/não funciona/); w.add('miudo', '2013-01-01'); w.db.guards.put({ id: 'miudo:eva', child: 'miudo', parent: 'eva', state: 'ativa', limit: 0, at: T0 }); await expect(w.as('miudo', 'enterCallLink', { code, peer: 'm' })).rejects.toThrow(/16 anos/);
+    await w.as('eva', 'leaveRoom', { id: r.id }); expect((await w.as('ana', 'getRoom', { id: r.id })).ended).toBe(false); await w.as('rui', 'block', { who: 'ana', on: true }); await expect(w.as('rui', 'getCallLink', { code })).rejects.toThrow(/não funciona/); w.add('miudo', '2013-01-01'); w.db.guards.put({ id: 'miudo:eva', child: 'miudo', parent: 'eva', state: 'ativa', limit: 0, at: T0 }); await expect(w.as('miudo', 'enterCallLink', { code, peer: 'm' })).rejects.toThrow(/18 anos/);
     await w.as('ana', 'dropCallLink', { code }); await expect(w.as('eva', 'enterCallLink', { code, peer: 'e2' })).rejects.toThrow(/não funciona/);
   });
   it('ver em conjunto: todos ficam no mesmo segundo', async () => {
@@ -318,5 +318,79 @@ describe('conservação independente das notificações', () => {
     w.db.views.put({id:'oldview',user:'ana',post:'p',at:now-61*D,ms:100});w.db.views.put({id:'recentview',user:'ana',post:'p',at:now-59*D,ms:100});
     tick(x);expect(w.db.notices.has('old')).toBe(false);expect(w.db.notices.has('recent')).toBe(true);expect(w.db.views.has('oldview')).toBe(false);expect(w.db.views.has('recentview')).toBe(true);
     w.db.notices.put(n('old2',now-100*D));tick({...x,now:now+3600001});expect(w.db.notices.has('old2')).toBe(false);expect(w.db.notices.has('recent')).toBe(true);
+  });
+});
+
+describe('Largo · regras de convívio',()=>{
+  it('um convite não dá acesso, nem à última mensagem do mesmo milissegundo',async()=>{
+    const w=world();
+    await w.befriend('ana','rui');
+    const {id}=await w.as('ana','createChat',{name:'Festa',people:['rui']});
+    await w.as('ana','sendMessage',{chat:id,text:'antes'});
+    await expect(w.as('rui','getMessages',{chat:id})).rejects.toThrow();
+    await w.as('rui','answerGroupChat',{id,on:true});
+    await w.as('ana','sendMessage',{chat:id,text:'depois'});
+    expect((await w.as('rui','getMessages',{chat:id})).items.map(m=>m.text)).toEqual(['depois']);
+    await w.as('ana','updateChat',{id,slow:true,expires:T0+60000});
+    await expect(w.as('ana','sendMessage',{chat:id,text:'outra'})).rejects.toThrow(/lento/);
+    w.pass(61000);
+    await expect(w.as('rui','getChat',{id})).rejects.toThrow();
+    expect(await w.as('rui','getChats',undefined)).toEqual([]);
+  });
+  it('aos 17 anos não há reprodução automática, recibos nem contagens',async()=>{
+    const w=world();w.add('bia','2009-01-02');
+    const me=await w.as('bia','getMe',undefined);
+    expect(me).toMatchObject({minor:true,settings:{autoplay:false,lidas:false,esconderGostos:true,privado:true}});
+    const {id}=await w.as('ana','publish',{...text,text:'Olá'});
+    expect((await w.as('bia','getPost',{id})).likes).toBeNull();
+    await expect(w.as('bia','getReactors',{id})).rejects.toThrow();
+    expect((await w.as('bia','getFeed',{scope:'paraTi'})).items).toHaveLength(0);
+  });
+  it('o último lugar inclui o acompanhante e a morada não chega à fila de espera',async()=>{
+    const w=world();
+    const {id}=await w.as('ana','saveEvent',{name:'Passeio',about:'',place:'Porta 3',at:T0+2*86400000,audience:'publico',tone:1,seats:2});
+    await w.as('ana','tripOptions',{id,guest:true,solo:false,ride:''});
+    expect(await w.as('rui','rsvp',{id,state:'vou'})).toEqual({state:'espera'});
+    expect(await w.as('rui','getEvent',{id})).toMatchObject({place:'',free:0,going:2});
+    await w.as('ana','tripOptions',{id,guest:false,solo:false,ride:''});
+    expect(await w.as('rui','getEvent',{id})).toMatchObject({mine:'vou',place:'Porta 3'});
+  });
+  it('esconde as contagens durante uma hora e impede comentários tardios de desconhecidos',async()=>{
+    const w=world(),p=await w.as('ana','publish',{...text,text:'Café?'});
+    const {id}=await w.as('rui','comment',{post:p.id,text:'Sim'});
+    await w.as('ana','react',{id,kind:'gosto'});
+    const rows=()=>w.as('eva','getComments',{post:p.id});
+    expect((await rows())[0]?.likes).toBe(0);
+    await expect(w.as('eva','getReactors',{id})).rejects.toThrow();
+    w.pass(3600000);
+    expect((await rows())[0]?.likes).toBe(1);
+    w.pass(31*86400000);
+    await expect(w.as('eva','comment',{post:p.id,text:'Ainda dá?'})).rejects.toThrow();
+  });
+  it('as respostas de entrada só ficam visíveis para quem modera',async()=>{
+    const w=world();
+    const {id}=await w.as('ana','createGroup',{name:'Passeios',topic:'',about:'',tone:1,privacy:'publico',askJoin:false,askPost:false,rules:[],question:'Porquê?',excluded:'ruído'});
+    await expect(w.as('rui','joinGroup',{id})).rejects.toThrow();
+    await w.as('rui','joinGroup',{id,answer:'Caminhar'});
+    expect((await w.as('ana','getMembers',{id})).some(m=>m.answer==='Caminhar')).toBe(true);
+    expect((await w.as('eva','getMembers',{id})).some(m=>m.answer)).toBe(false);
+    await w.as('ana','setMember',{id,who:'rui',do:'aceitar'});
+    await expect(w.as('rui','publish',{...text,text:'Ruido!',group:id})).rejects.toThrow(/expressão/);
+  });
+  it('um aviso de direto caduca no fim e um gosto espera pela hora escolhida',async()=>{
+    const w=world();
+    await w.befriend('ana','rui');
+    await w.as('ana','updateSettings',{resumoHora:13});
+    const {id}=await w.as('ana','publish',{...text,text:'Passeio'});
+    await w.as('rui','react',{id,kind:'gosto'});
+    const likes=async()=> (await w.as('ana','getNotices',undefined)).filter(n=>n.kind==='gosto');
+    expect(await likes()).toHaveLength(0);
+    w.pass(3600001);
+    expect(await likes()).toHaveLength(1);
+    const room=await w.as('rui','startRoom',{kind:'direto',video:false,peer:'teste'});
+    const live=async()=> (await w.as('ana','getNotices',undefined)).filter(n=>n.kind==='direto');
+    expect(await live()).toHaveLength(1);
+    w.db.rooms.patch(room.id,{ended:T0+3600002});
+    expect(await live()).toHaveLength(0);
   });
 });

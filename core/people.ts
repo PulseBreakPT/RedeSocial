@@ -33,11 +33,11 @@ export function createUser(x: Ctx, i: { name: string; handle: string; birth: str
   handleFree(x, handle);
   if (Number.isNaN(+born) || +born > x.now || age(i.birth, x.now) > 120) throw new Fault('Escreve a tua data de nascimento.');
   if (age(i.birth, x.now) < 13) throw new Fault('É preciso ter pelo menos 13 anos para criar conta.', 'proibido');
-  const young = age(i.birth, x.now) < 16;
+  const young = age(i.birth, x.now) < 18;
   const row = x.db.users.put({
     id: i.id ?? newId('u'), handle, name, bio: '', links: [], tone: i.tone ?? [...handle].reduce((t, k) => t + k.charCodeAt(0), 0) % 6, verified: false, role: 'pessoa', at: x.now, seen: x.now, birth: i.birth.slice(0, 10), status: 'ativa', pinned: [], ...(i.demo && { demo: true }),
-    // Até aos 16 a conta nasce fechada: perfil privado, só amigos falam com ela, sem anúncios personalizados.
-    settings: { ...DEFAULTS, avisos: { ...DEFAULTS.avisos }, ...(young && { privado: true, mensagens: 'amigos' as const, mencoes: 'amigos' as const, comentarios: 'amigos' as const, pedidos: 'amigos' as const, limite: 60, aniversario: 'ninguem' as const, /* À noite nada toca. Muda-se nas definições. */ silencio: { de: 22, ate: 7 } }) },
+    // Até aos 18 a conta nasce fechada: perfil privado, só amigos falam com ela, sem anúncios personalizados.
+    settings: { ...DEFAULTS, avisos: { ...DEFAULTS.avisos }, ...(young && { autoplay: false, lidas: false, esconderGostos: true, privado: true, mensagens: 'amigos' as const, mencoes: 'amigos' as const, comentarios: 'amigos' as const, pedidos: 'amigos' as const, limite: 60, aniversario: 'ninguem' as const, /* À noite nada toca. Muda-se nas definições. */ silencio: { de: 22, ate: 7 } }) },
   });
   return row;
 }
@@ -59,7 +59,7 @@ const contest = (x: Ctx, who: string) => { const m = x.db.memorials.by('who', wh
 export function meView(x: Ctx): T.Me {
   const u = need(x.db.users.get(x.me)), g = guardOf(x, u.id), young = minor(x, u), why = paused(x, u), site = siteStrips(x);
   return {
-    ...person(x, u), settings: u.settings, role: u.role, ...(u.role!=='pessoa' && {staffPermissions: x.staffVerified===false?[]:permissionsFor(x,u), staffSessionVerified:x.staffVerified!==false}), birth: u.birth, age: age(u.birth, x.now), minor: young, ...(young && { guard: !g ? 'falta' as const : g.state, ...(g?.ask && { asked: true }) }), limit: g?.state === 'ativa' ? g.limit : u.settings.limite, usedToday: usedToday(x, u.id), ...(why && { blockedNow: why }), ...(site.length && { site }),
+    ...person(x, u), settings: young ? { ...u.settings, privado: true, autoplay: false, lidas: false, esconderGostos: true, sensivel: false, mapa: 'ninguem' } : u.settings, role: u.role, ...(u.role!=='pessoa' && {staffPermissions: x.staffVerified===false?[]:permissionsFor(x,u), staffSessionVerified:x.staffVerified!==false}), birth: u.birth, age: age(u.birth, x.now), minor: young, ...(young && { guard: !g ? 'falta' as const : g.state, ...(g?.ask && { asked: true }) }), limit: g?.state === 'ativa' ? g.limit : u.settings.limite, usedToday: usedToday(x, u.id), ...(why && { blockedNow: why }), ...(site.length && { site }),
     links: u.links, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), ...(u.place && { place: u.place }), tags: u.tags ?? [], hooks: u.hooks ?? [], ordered: !!u.order, ...(u.memorial && contest(x, u.id)),
   };
 }
@@ -84,7 +84,7 @@ export const twinOf = (x: Ctx, u: T.UserRow) => { if (u.id === x.me || friends(x
 /** Mudou de nome nas últimas duas semanas. Diz-se que mudou, nunca o nome que tinha: esse é de quem o deixou. */
 const renamed = (x: Ctx, u: T.UserRow) => { const c = u.id === x.me ? undefined : u.changes?.findLast((k) => k.what === 'name'); return c && c.at > x.now - 14 * DAY ? c.at : undefined; };
 const profile = (x: Ctx, u: T.UserRow): T.Profile => {
-  const mine = u.id === x.me, hidden = u.settings.privado && !mine && !friends(x, u.id, x.me), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && !p.chain && seesPost(x, p)), gone = u.memorial, follows = allows(x, u.id, u.settings.seguidores ?? 'todos');
+  const mine = u.id === x.me, hidden = (minor(x,u) || u.settings.privado) && !mine && !friends(x, u.id, x.me), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && !p.chain && seesPost(x, p)), gone = u.memorial, follows = allows(x, u.id, u.settings.seguidores ?? 'todos');
   return {
     ...person(x, u), links: shows(x, u, 'ligacoes') ? u.links : [], hooks: hidden ? [] : u.hooks ?? [], ...(x.db.edges.get(edgeId('silencia', x.me, u.id))?.until && { mutedUntil: x.db.edges.get(edgeId('silencia', x.me, u.id))!.until! }), since: u.at, role: u.role, ...(u.pronouns && shows(x, u, 'pronomes') && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), mutual: mine ? 0 : mutuals(x, u.id).length,
     counts: { posts: posts.length, friends: x.db.edges.count('from', `amigo:${u.id}`), followers: follows ? x.db.edges.count('to', `segue:${u.id}`) : null, following: follows ? x.db.edges.count('from', `segue:${u.id}`) : null },
@@ -123,15 +123,45 @@ export const people = {
     const me = need(x.db.users.get(x.me)), score = new Map<string, { n: number; why: string; all: Set<string>; club?: string }>(), add = (u: string, n: number, why: string, club?: string) => { const s = score.get(u); score.set(u, { n: (s?.n ?? 0) + n, why: s && s.n >= n ? s.why : why, all: new Set([...s?.all ?? [], why]), ...((s?.club ?? club) && { club: s?.club ?? club! }) }); };
     // Quem esconde a lista de amigos não serve de ponte: a sugestão diria com quem se dá.
     const open = (f: string) => x.db.users.get(f)?.settings.verAmigos !== 'ninguem';
-    for (const f of friendIds(x, x.me)) if (open(f)) for (const ff of friendIds(x, f)) add(ff, 3, 'amigos');
+    for (const f of friendIds(x, x.me)) if (open(f)) {const circle=friendIds(x,f);for(const ff of circle)add(ff, 3 / Math.log2(2+circle.length), 'amigos');}
+    for (const r of x.db.rsvps.by('user',x.me)) {
+      const e=x.db.events.get(r.event);
+      if(!e || e.cancelled || e.at>x.now || !e.here?.includes(x.me)) continue;
+      for(const who of e.here) add(who,4,'encontro');
+    }
     for (const m of x.db.members.by('user', `membro:${x.me}`)) for (const o of x.db.members.by('group', `membro:${m.group}`).slice(0, 200)) add(o.user, 1, 'grupos', m.group);
     for (const u of x.db.users.all().slice(0, 3000)) if (u.id !== x.me) { if (me.city && u.city && fold(me.city) === fold(u.city)) add(u.id, 1, 'cidade'); if (me.work && u.work && fold(me.work) === fold(u.work)) add(u.id, 1, 'trabalho'); if (!score.has(u.id)) add(u.id, 0.1, 'novo'); }
     // Interesses: os meus, contra o que cada um publica à vista de toda a gente. Nada se tira do que é só para amigos.
     const likes = likesOf(x), met = new Map<string, Set<string>>();
     if (likes.size) for (const p of x.db.posts.all()) if (p.author !== x.me && p.status === 'publicado' && p.audience === 'publico' && !p.group && p.at > x.now - 90 * DAY && seesPost(x, p)) for (const k of topicsOf(p.text)) if (likes.has(k)) met.set(p.author, (met.get(p.author) ?? new Set()).add(k));
     for (const [u, l] of met) add(u, Math.min(2.5, 0.8 + l.size * 0.6), 'interesses');
+    for(const [who,s] of score) {
+      const seen=me.impressions?.[who];
+      if(seen && seen.count>=5 && x.now-seen.at<30*DAY) score.delete(who);
+      else s.n+=1/(1+x.db.edges.count('from','amigo:'+who)/20);
+    }
     return [...score].map(([u, s]) => ({ u: x.db.users.get(u), s })).filter(({ u }) => active(x, u) && !u!.memorial && u!.id !== x.me && !friends(x, x.me, u!.id) && !has(x, 'pedido', x.me, u!.id) && !has(x, 'pedido', u!.id, x.me) && !blocked(x, x.me, u!.id) && !x.db.hides.has(`${x.me}:${u!.id}`) && !minor(x, u!))
       .sort((a, b) => b.s.n - a.s.n).slice(0, 30).map(({ u, s }) => { const both = mutuals(x, u!.id).filter(open), club = x.db.groups.get(s.club); return { ...person(x, u!), mutual: both.length, why: s.why, all: [...s.all], by: both.slice(0, 3).map((k) => person(x, k)), ...(club && { club: club.name }) }; });
+  }),
+  seenSuggestion: write('people',obj({who:id}),(x,i)=>{
+    const u=need(x.db.users.get(x.me)), old=u.impressions?.[i.who];
+    if(!x.db.users.has(i.who) || (old && x.now-old.at<HOUR)) return;
+    const entries=Object.entries(u.impressions??{}).filter(([k,v])=>k!==i.who && v.at>x.now-30*DAY).slice(-499);
+    x.db.users.patch(x.me,{impressions:{...Object.fromEntries(entries),[i.who]:{at:x.now,count:old && old.at>x.now-30*DAY?old.count+1:1}}});
+  }),
+  friendships: read('people',none,x=>{
+    const ids=friendIds(x,x.me).filter(id=>active(x,x.db.users.get(id)) && !blocked(x,id,x.me) && !x.db.users.get(id)?.memorial);
+    const rows=ids.map(id=>{
+      const since=x.db.edges.get(edgeId('amigo',x.me,id))!.at;
+      const chats=x.db.chatMembers.by('user',id).filter(m=>m.state==='ativa' && x.db.chats.get(m.chat)?.kind==='privada' && x.db.chatMembers.by('chat',m.chat).some(s=>s.user===x.me && s.state==='ativa'));
+      const messages=chats.flatMap(m=>x.db.messages.by('chat',m.chat)).filter(m=>!m.deleted && !m.due && !m.hiddenFor.includes(x.me) && m.kind!=='sistema');
+      return {id,since,last:messages.reduce((a,m)=>Math.max(a,m.at),since),n:messages.filter(m=>m.at>x.now-30*DAY).length};
+    });
+    const quiet=rows.filter(r=>r.last<x.now-60*DAY).sort((a,b)=>a.id.localeCompare(b.id));
+    const close=rows.filter(r=>r.n>=8 && !has(x,'proximo',x.me,r.id)).sort((a,b)=>b.n-a.n)[0];
+    const adults=ids.filter(id=>!minor(x,x.db.users.get(id)!)).slice(0,40);
+    const pair=minor(x,x.db.users.get(x.me)!)?undefined:adults.flatMap(a=>adults.filter(b=>b>a && !friends(x,a,b) && !blocked(x,a,b)).map(b=>[a,b]))[0];
+    return {close:close?.id,hello:quiet[Math.floor(x.now/(7*DAY))%quiet.length]?.id,newest:rows.find(r=>r.since>x.now-30*DAY && r.n<4)?.id,pair,week:rows.filter(r=>r.last>x.now-7*DAY && r.last>r.since).length};
   }),
   hideSuggestion: write('people', obj({ who: id }), (x, i) => { x.db.hides.put({ id: `${x.me}:${i.who}`, user: x.me, target: i.who, at: x.now }); }),
   /** Encontra quem já cá está a partir de uma lista de contactos. Só se comparam nomes de utilizador: a lista não fica guardada. */
@@ -160,6 +190,17 @@ export const people = {
     if (has(x, 'recusou', u.id, x.me)) ban('Já fizeste este pedido há pouco tempo. Dá tempo ao tempo e tenta mais tarde.'); unlink(x, 'recusou', x.me, u.id);
     limit(x, 'pedido', 30, 60 * 6e4);
     if (u.settings.pedidos === 'ninguem' || (u.settings.pedidos === 'amigos' && !mutuals(x, u.id).length)) ban('Desculpa, não podes pedir amizade a esta pessoa.');
+    const sender=need(x.db.users.get(x.me));
+    const pending=x.db.edges.by('from','pedido:'+x.me);
+    if(pending.length>=15 && pending.some(k=>k.at>x.now-DAY)) ban('Ainda há muitos pedidos sem resposta. Espera um dia.');
+    if(!minor(x,sender) && minor(x,u)) {
+      const recentRequests=[...(sender.recentRequests??[]).filter(r=>r.at>x.now-DAY && r.who!==u.id),{who:u.id,at:x.now}];
+      x.db.users.patch(x.me,{recentRequests});
+      if(recentRequests.length>=5 && !x.db.reports.by('target',x.me).some(r=>r.reason==='menores' && r.state==='aberta')) {
+        x.db.reports.put({id:newId('rp'),by:'sistema',owner:x.me,what:'pessoa',target:x.me,reason:'menores',at:x.now,state:'aberta',weight:95,auto:true,due:x.now+HOUR,proof:'',note:'Vários pedidos de amizade a menores em 24 horas. Rever o contexto.'});
+        changed(x,x.db.users.all().filter(k=>k.role!=='pessoa').map(k=>k.id),'mod');
+      }
+    }
     link(x, 'pedido', x.me, u.id); if (i.note) x.db.edges.patch(edgeId('pedido', x.me, u.id), { note: i.note });
     notify(x, u.id, 'amizade', { href: '/amigos?ver=pedidos', key: x.me, ...(i.note && { text: i.note }) });
     changed(x, [x.me, u.id], 'people');
@@ -175,7 +216,11 @@ export const people = {
   removeFollower: write('people', obj({ who: id }), (x, i) => { unlink(x, 'segue', i.who, x.me); changed(x, [x.me], 'people'); }),
   block: write('people', obj({ who: id, on: bool }), (x, i) => {
     if (i.who === x.me) return;
-    if (i.on) { part(x, x.me, i.who); link(x, 'bloqueia', x.me, i.who); } else unlink(x, 'bloqueia', x.me, i.who);
+    for(const id of x.env.linkedAccounts?.(i.who)??[i.who]){
+      if(id===x.me)continue;
+      if(i.on){if(x.db.users.has(id))part(x,x.me,id);link(x,'bloqueia',x.me,id);}
+      else unlink(x,'bloqueia',x.me,id);
+    }
     changed(x, [x.me, i.who], 'people', 'posts', 'chats', 'reels');
   }, true),
   setLink: write('people', obj({ who: id, kind: one('silencia', 'restringe', 'proximo', 'favorito', 'aviso', 'oculta'), on: bool, days: opt(int(1, 365)) }), (x, i) => {
@@ -207,11 +252,11 @@ export const people = {
   }),
   getMyChanges: read('me', none, (x) => [...need(x.db.users.get(x.me)).changes ?? []].reverse()),
   updateSettings: write('me', obj({
-    privado: opt(bool), verAmigos: opt(Q), mensagens: opt(Q), mencoes: opt(Q), comentarios: opt(Q), pedidos: opt(Q), convites: opt(Q), online: opt(bool), lidas: opt(bool), esconderGostos: opt(bool), mapa: opt(one('ninguem', 'amigos', 'proximos')), aniversario: opt(one('ninguem', 'amigos', 'proximos')), palavras: opt(list(text(40, 2), 100)), sensivel: opt(bool), feed: opt(one('paraTi', 'recente')),
+    prioridade: opt(one('equilibrio','amigos','assuntos','terra')), resumoHora: opt(int(-1,23)), soProximos: opt(bool), privado: opt(bool), verAmigos: opt(Q), mensagens: opt(Q), mencoes: opt(Q), comentarios: opt(Q), pedidos: opt(Q), convites: opt(Q), online: opt(bool), lidas: opt(bool), esconderGostos: opt(bool), mapa: opt(one('ninguem', 'amigos', 'proximos')), aniversario: opt(one('ninguem', 'amigos', 'proximos')), palavras: opt(list(text(40, 2), 100)), sensivel: opt(bool), feed: opt(one('paraTi', 'recente')),
     avisos: opt(obj({ interacoes: bool, mencoes: bool, amigos: bool, grupos: bool, eventos: bool, diretos: bool, mensagens: bool, sistema: bool })), email: opt(bool), resumo: opt(bool), silencio: opt(obj({ de: int(-1, 23), ate: int(-1, 23) })), sossego: opt(int(0, Number.MAX_SAFE_INTEGER)), limite: opt(int(0, 1440)), pausa: opt(int(0, 240)), lingua: opt(text(5, 2)), som: opt(bool), legendas: opt(bool), autoplay: opt(bool), marcas: opt(one('logo', 'pedir')), dueto: opt(Q), historico: opt(bool), todos: opt(bool), temporarias: opt(int(0, 90 * 24)), semSugestoes: opt(int(0, 9e15)), seguidores: opt(Q), campos: opt(obj({ cidade: opt(Q), trabalho: opt(Q), pronomes: opt(Q), ligacoes: opt(Q) })),
   }), (x, i) => {
     const u = need(x.db.users.get(x.me)), young = minor(x, u);
-    if (young && (i.privado === false || i.mensagens === 'todos' || i.pedidos === 'todos' || i.sensivel === true)) ban('Isto é só a partir dos 16 anos.');
+    if (young && (i.privado === false || i.mensagens === 'todos' || i.pedidos === 'todos' || i.sensivel === true || i.autoplay || i.lidas || i.esconderGostos === false || (i.mapa && i.mapa !== 'ninguem'))) ban('Isto é só a partir dos 18 anos.');
     const { silencio, ...rest } = i, settings: T.Settings = { ...u.settings, ...rest } as T.Settings;
     if (silencio) { if (silencio.de < 0) delete settings.silencio; else settings.silencio = silencio as { de: number; ate: number }; }
     if (i.sossego !== undefined) { if (i.sossego > x.now) settings.sossego = Math.min(i.sossego, x.now + 7 * DAY); else delete settings.sossego; }
@@ -224,7 +269,7 @@ export const people = {
   // ---------- mapa de amigos: só quem escolhe partilhar aparece, e só enquanto quiser ----------
   sharePlace: write('people', obj({ lat: num(-90, 90), lng: num(-180, 180), label: opt(text(60)) }), (x, i) => {
     const u = need(x.db.users.get(x.me));
-    if (minor(x, u)) ban('O mapa é só a partir dos 16 anos.');
+    if (minor(x, u)) ban('O mapa é só a partir dos 18 anos.');
     if (u.settings.mapa === 'ninguem') ban('Escolhe primeiro quem pode ver onde estás.');
     // Arredonda a cerca de um quilómetro: chega para saber a zona, não para saber a porta.
     x.db.users.patch(x.me, { place: { lat: Math.round(i.lat * 100) / 100, lng: Math.round(i.lng * 100) / 100, at: x.now, ...(i.label && { label: i.label }) } });
@@ -238,7 +283,7 @@ export const people = {
   // ---------- supervisão de menores ----------
   askGuard: write('me', obj({ parent: text(20, 3) }), (x, i) => {
     const me = need(x.db.users.get(x.me)), p = user(x, i.parent.replace(/^@/, ''));
-    if (!minor(x, me)) ban('Só contas de menores de 16 anos precisam de responsável.');
+    if (!minor(x, me)) ban('Só contas de menores de 18 anos precisam de responsável.');
     if (age(p.birth, x.now) < 18) ban('O responsável tem de ter 18 anos ou mais.');
     for (const g of x.db.guards.by('child', x.me)) if (g.state === 'pedido') x.db.guards.del(g.id);
     x.db.guards.put({ id: `${x.me}:${p.id}`, child: x.me, parent: p.id, state: 'pedido', limit: 60, from: 22, to: 7, at: x.now });

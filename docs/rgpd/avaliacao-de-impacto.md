@@ -24,7 +24,7 @@ Uma pessoa cria conta, diz a idade, escreve, publica e conversa. O servidor guar
 | Pergunta | Resposta |
 |---|---|
 | Pede-se só o que faz falta? | Obrigatórios: nome, data de nascimento e um contacto. O resto é opcional. |
-| Porquê a data inteira e não só a idade? | Para confirmar os 13 e os 16 anos e lembrar os anos. Os amigos veem só o dia e o mês, e pode esconder-se. |
+| Porquê a data inteira e não só a idade? | Para confirmar os 13 e os 18 anos e lembrar os anos. Os amigos veem só o dia e o mês, e pode esconder-se. |
 | Dá para usar sem ordem automática? | Sim, no separador Recente. Os pontos podem ser limpos. |
 | Os sinais automáticos decidem alguma coisa? | Não. Chamam uma pessoa da equipa, que decide e tem de dar o motivo. Há recurso. |
 | Como se exercem os direitos? | Exportar, corrigir, limitar quem vê e apagar a conta, tudo nas Definições. O resto, pelo contacto de privacidade. |

@@ -23,6 +23,7 @@ export const createVault = (wrote: Wrote = () => {}) => ({
 export type Vault = ReturnType<typeof createVault>;
 export interface Methods { server: boolean; email: boolean; sms: boolean; google: boolean; apple: boolean; passkeys: boolean; push?: string; ai: boolean; ice: { urls: string | string[]; username?: string; credential?: string }[]; maxUpload: number }
 export interface AuthEnv {
+  checkExposure?(value:string):Promise<void>;
   x: Ctx; vault: Vault; methods: Methods; tokens: string[]; set(tokens: string[]): void; ua: string; ip: string; origin: string; site: string; admin?: string; allowFirstAdmin?: boolean;
   hash(p: string): Promise<string>; verify(p: string, h: string): Promise<boolean>; deliver(to: string, subject: string, body: string): Promise<void>; hit(key: string, max: number, per: number): void; closed(sessions: string[]): void;
   passkeys(): Promise<typeof import('./passkeys')>;
@@ -100,6 +101,7 @@ export async function open(a: AuthEnv, user: string, staffProof=false, expectedV
   const u = a.x.db.users.get(user); if (!u) throw new Fault('Esta conta já não existe.', 'nada');
   const c = a.vault.creds.get(user), known = a.vault.sessions.by('user', user), t = token(), others: string[] = [], replaced: string[] = []; for (const o of a.tokens) { const s = await sessionOf(a.vault, o, a.x.now); if (s && s.user !== user) others.push(o); else if (s) replaced.push(s.id); } const hashed=await digest(t);if(!a.vault.creds.has(user)||currentVersion(a.vault,user)!==expectedVersion||!a.x.db.users.has(user))throw stale();
   if(a.x.db.users.get(user)?.status==='desativada')a.x.db.users.patch(user,{status:'ativa'});removeSessions(a.vault,replaced);a.closed(replaced);
+  if(a.x.db.users.get(user)?.inactiveWarning) a.x.db.users.patch(user,{seen:a.x.now,inactiveWarning:undefined});
   a.vault.sessions.put({ id: hashed, user, at: a.x.now, seen: a.x.now, ua: a.ua.slice(0, 200), ip: a.ip, ...(staffProof && {staffProof:true as const,staffProofAt:a.x.now}) }); a.set([t, ...others].slice(0, 6));
   if (c?.email && c.emailOk && a.methods.email && known.length && !known.some((s) => s.ua === a.ua.slice(0, 200))) void a.deliver(c.email, `Nova entrada na tua conta ${a.site}`, `Entraram na tua conta @${u.handle} num dispositivo novo: ${device(a.ua)}.\n\nSe não foste tu, muda a palavra-passe e termina as outras sessões em ${a.origin}/definicoes/seguranca`).catch(() => {});
   return { ok: true as const, user };
@@ -153,7 +155,7 @@ export const authOps = {
   tryHandle: op(obj({ handle: text(20) }), async (a, i) => { a.hit(`nome:${a.ip}`, 90, 10 * MIN); const free = (h: string) => { try { handleFree(a.x, h); return true; } catch { return false; } }, h = i.handle.toLowerCase(); if (free(h)) return { free: true, ideas: [] as string[] }; const base = h.replace(/[^a-z0-9_.]/g, '').slice(0, 16), year = new Date(a.x.now).getFullYear() % 100; return { free: false, ideas: base.length < 2 ? [] : [`${base}.pt`, `${base}_`, `o.${base}`, `${base}${year}`, `${base}2`, `${base}3`].filter(free).slice(0, 3) }; }),
   register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt(int(0,5)), flow: opt(text(60)) }), async (a, i) => {
     a.hit(`registo:${a.ip}`,8,HOUR); halt(a.x,'contas'); let k=i.contact?contact(i.contact):undefined, ext:string[]=[], ok=false;
-    if(i.password) strong(i.password,i.handle.toLowerCase(),a.methods.server);
+    if(i.password) {strong(i.password,i.handle.toLowerCase(),a.methods.server);await a.checkExposure?.(i.password);}
     const hash=i.password?await a.hash(i.password):undefined;
     let externalCode:CodeRow|undefined;
     if(i.flow){ externalCode=a.vault.codes.get(`ext:${await digest(i.flow)}`); if(!validCode(externalCode,a.x.now)||!externalCode.data) throw stale(); const d=JSON.parse(externalCode.data) as {ext:string;email?:string}; ext=[d.ext]; if(!d.ext || a.vault.creds.by('ext',d.ext).length) throw stale(); if(d.email){k={email:cleanEmail(d.email)};ok=true;} }
@@ -201,7 +203,7 @@ export const authOps = {
     const r=await redeem(a,'entrar',to,i.code),c=a.vault.creds.get(r.data);if(!c||!liveContact(c,k)||r.ownerVersion!==credentialVersion(c))throw stale();return gate(a,c.id);
   }),
   reset:op(obj({to:text(200,3),code:text(10,6),password:raw(200)}),async(a,i)=>{
-    const k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;a.hit(`usar:${a.ip}`,20,10*MIN);a.hit(`usar-contacto:${to}`,20,10*MIN);strong(i.password,'',a.methods.server);
+    const k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;a.hit(`usar:${a.ip}`,20,10*MIN);a.hit(`usar-contacto:${to}`,20,10*MIN);strong(i.password,'',a.methods.server);await a.checkExposure?.(i.password);
     const r=await redeem(a,'recuperar',to,i.code),c=a.vault.creds.get(r.data);if(!c||!liveContact(c,k)||r.ownerVersion!==credentialVersion(c))throw stale();strong(i.password,a.x.db.users.get(c.id)?.handle??'',a.methods.server);
     const hash=await a.hash(i.password),current=a.vault.creds.get(c.id);if(!current||current.hash!==c.hash||credentialVersion(current)!==credentialVersion(c)||!liveContact(current,k))throw stale();
     revokeOthers(a,c.id);a.vault.creds.patch(c.id,{hash,failed:0,locked:undefined});return gate(a,c.id);
@@ -211,7 +213,7 @@ export const authOps = {
   logout: op(obj({ all: opt(bool) }), async (a, i) => { const out = i.all ? a.tokens : a.tokens.slice(0, 1), ids = []; for (const t of out) { const h = await digest(t); ids.push(h); a.vault.sessions.del(h); for (const p of a.vault.push.all()) if (p.session === h) a.vault.push.del(p.id); } a.closed(ids); a.set(i.all ? [] : a.tokens.slice(1)); return { ok: true }; }),
   security: op(none, async (a) => { const { s, c } = await me(a), hide = (e?: string) => e && (e.includes('@') ? e.replace(/^(.{2}).*(@.*)$/, '$1…$2') : `${e.slice(0, 4)} … ${e.slice(-3)}`); return { password: !!c.hash, email: hide(c.email), emailOk: !!c.emailOk, phone: hide(c.phone), phoneOk: !!c.phoneOk, totp: !!c.totpOn, recovery: c.recovery.length, google: c.ext.some((e) => e.startsWith('google:')), apple: c.ext.some((e) => e.startsWith('apple:')), passkeys: a.vault.passkeys.by('user', c.id).map((p) => ({ id: p.id, name: p.name, at: p.at })), sessions: a.vault.sessions.by('user', c.id).sort((m, n) => n.seen - m.seen).map((k) => ({ id: k.id, device: device(k.ua), ip: k.ip, at: k.at, seen: k.seen, current: k.id === s.id })) }; }),
   revoke: op(obj({ session: opt(id) }), async (a, i) => { const { s } = await me(a), out = a.vault.sessions.by('user', s.user).filter((k) => (i.session ? k.id === i.session : k.id !== s.id)).map((k) => k.id); for (const o of out) { a.vault.sessions.del(o); for (const p of a.vault.push.all()) if (p.session === o) a.vault.push.del(p.id); } a.closed(out);invalidateCodes(a.vault,s.user);bumpAuth(a.vault,s.user); return { n: out.length }; }),
-  setPassword: op(obj({ old: opt(raw(200)), password: raw(200) }), async (a, i) => { const {s,c,u}=await me(a);sensitiveSession(a,s,u);await prove(a,c,s,i.old);strong(i.password,u.handle,a.methods.server);const hash=await a.hash(i.password);if(a.vault.creds.get(c.id)?.hash!==c.hash||currentVersion(a.vault,c.id)!==credentialVersion(c)||!a.vault.sessions.has(s.id))throw stale();a.vault.creds.patch(c.id,{hash});revokeOthers(a,c.id,s.id);return {ok:true}; }),
+  setPassword: op(obj({ old: opt(raw(200)), password: raw(200) }), async (a, i) => { const {s,c,u}=await me(a);sensitiveSession(a,s,u);await prove(a,c,s,i.old);strong(i.password,u.handle,a.methods.server);await a.checkExposure?.(i.password);const hash=await a.hash(i.password);if(a.vault.creds.get(c.id)?.hash!==c.hash||currentVersion(a.vault,c.id)!==credentialVersion(c)||!a.vault.sessions.has(s.id))throw stale();a.vault.creds.patch(c.id,{hash});revokeOthers(a,c.id,s.id);return {ok:true}; }),
   /** Confirma a palavra-passe sem mudar nada: abre as conversas trancadas. */
   confirm: op(obj({ proof: opt(raw(200)) }), async (a, i) => { const { s, c } = await me(a); await prove(a, c, s, i.proof); return { ok: true as const, has: !!c.hash }; }),
   /** Quem, da agenda desta pessoa, já cá está. Os contactos servem só para esta comparação e não são guardados. */

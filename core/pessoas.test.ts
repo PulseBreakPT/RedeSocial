@@ -85,6 +85,8 @@ describe('descobrir', () => {
   });
   it('explora só o que é da minha terra', async () => {
     const w = world(); await w.as('ana', 'updateProfile', { city: 'Évora' }); await w.as('rui', 'updateProfile', { city: 'evora' }); const near = await w.post('rui', 'Aqui ao lado', { audience: 'publico' }), place = await w.post('gil', 'Cheguei', { audience: 'publico', place: 'Praça do Giraldo, Évora' }); await w.post('eva', 'Longe', { audience: 'publico' });
+    expect((await w.as('ana','getPost',{id:place})).place).toBeUndefined();
+    await w.as('gil','revealPlace',{id:place});
     expect((await w.as('ana', 'getOutside', { what: 'perto' })).items.map((p) => p.id).sort()).toEqual([near, place].sort()); expect((await w.as('ana', 'getOutside', {})).items).toHaveLength(3);
   });
   it('um aviso volta a ficar por ver', async () => {

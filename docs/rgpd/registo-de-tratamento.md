@@ -57,10 +57,10 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 
 - **Para quê:** pôr primeiro a gente e os assuntos de cada um, mostrar o que se perdeu e respeitar limites de tempo.
 - **De quem:** pessoas com conta.
-- **Que dados:** pontos por pessoa e por assunto, publicações e histórias vistas, guardados, lembretes, o que se pediu para não ver, minutos por dia, última visita.
+- **Que dados:** pontos por pessoa e por assunto, publicações e histórias vistas, guardados, lembretes, o que se pediu para não ver, minutos por dia, última visita. As respostas opcionais a «Valeu a pena?» ficam associadas à visualização. A comparação de pesos guarda apenas totais por variante, sem identificadores de conta ou publicação.
 - **Base legal:** contrato (b). O separador Recente segue só a hora.
 - **Quem recebe:** alojamento. A equipa só vê somas de dez pessoas ou mais.
-- **Até quando:** publicações vistas, 60 dias. Os pontos podem ser limpos pela pessoa. **Falta prazo** para os minutos por dia e para quem viu cada história: hoje ficam até se apagar a conta ou a história.
+- **Até quando:** publicações vistas, 60 dias. Os pontos podem ser limpos pela pessoa. O ensaio termina em 26 de dezembro de 2027. Os totais agregados ficam para comparação. **Falta prazo** para os minutos por dia e para quem viu cada história: hoje ficam até se apagar a conta ou a história.
 
 ### 6. Notificações
 
@@ -85,7 +85,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **Para quê:** proteger quem tem entre 13 e 15 anos.
 - **De quem:** a pessoa menor e quem a supervisiona.
 - **Que dados:** a ligação entre as duas contas, o limite de tempo, o descanso e os pedidos de mais tempo. Também o nome, o dia e o sítio de um encontro a que a pessoa menor diga que vai, se quem o marcou não for seu amigo.
-- **Base legal:** contrato (b) com autorização de quem é responsável. Em Portugal, a Lei n.º 58/2019 (art. 16.º) fixa os 13 anos para o consentimento dado diretamente; o Largo pede a autorização até aos 16 por prudência.
+- **Base legal:** contrato (b) com autorização de quem é responsável. Em Portugal, a Lei n.º 58/2019 (art. 16.º) fixa os 13 anos para o consentimento dado diretamente; o Largo pede a autorização até aos 18 por prudência.
 - **Quem recebe:** quem supervisiona vê os tempos, os pedidos e esses encontros, nunca as mensagens; alojamento.
 - **Até quando:** até a supervisão acabar ou uma das contas ser apagada.
 
@@ -141,7 +141,7 @@ Um teste (`src/legal/registo.test.ts`) falha se aparecer uma tabela nova que nã
 | 2. Perfil e relações | `edges`, `lists`, `wishes`, `highlights` |
 | 3. Publicações, histórias, comunidades e encontros | `posts`, `comments`, `reactions`, `votes`, `stories`, `albums`, `capsules`, `challenges`, `media`, `groups`, `members`, `events`, `rsvps`, `notes`, `boxes` |
 | 4. Mensagens e chamadas | `chats`, `chatMembers`, `messages`, `rooms`, `roomMembers`, `roomLines`, `callLinks`, `lives` |
-| 5. Ordem do Início, vistos e tempo de uso | `signals`, `views`, `storyViews`, `hides`, `saves`, `marks`, `usage` |
+| 5. Ordem do Início, vistos e tempo de uso | `signals`, `feedStudy`, `views`, `storyViews`, `hides`, `saves`, `marks`, `usage` |
 | 6. Notificações | `notices`, `push` |
 | 7. Denúncias, moderação e segurança | `reports`, `appeals`, `staffNotes` |
 | 8. Contas de menores | `guards` |

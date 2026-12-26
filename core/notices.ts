@@ -1,15 +1,24 @@
-import { NOTICE_GROUP, ban, blocked, changed, need, friends, has, person, read, seesPost, write, type Ctx } from './ctx';
+import { quiet, NOTICE_GROUP, ban, blocked, changed, need, friends, has, person, read, seesPost, write, type Ctx } from './ctx';
 import { endOf } from './events';
 import { bool, Fault, id, int, list, none, obj, opt } from './schema';
 import type * as T from './types';
 /** Se um aviso ainda espera por mim. Nada, quando deixou de fazer sentido: o pedido foi retirado, o encontro passou, outra pessoa já tratou do assunto. */
 function waits(x: Ctx, n: T.NoticeRow, from?: string): boolean | null {
+  const target=n.key.startsWith(n.kind+':')?n.key.slice(n.kind.length+1):n.key;
+  if(n.kind==='direto'){
+    const room=x.db.rooms.get(target);
+    if(!room || room.ended)return null;
+  }
+  if(['vespera','lembrete','vaga'].includes(n.kind)){
+    const e=x.db.events.get(target);
+    if(e && (e.cancelled || endOf(e)<x.now))return null;
+  }
   if (n.kind === 'amizade' && from) return has(x, 'pedido', from, x.me) ? true : friends(x, x.me, from) ? false : null;
-  if (n.kind === 'evento') { const e = x.db.events.get(n.key), mine = x.db.rsvps.get(`${n.key}:${x.me}`)?.state; return !e || (mine === 'convidado' && (e.cancelled || endOf(e) < x.now)) ? null : mine === 'convidado'; }
-  if (n.kind === 'grupoConvite') { const m = x.db.members.get(`${n.key}:${x.me}`); return !m || !x.db.groups.has(n.key) ? null : m.state === 'convidado'; }
-  if (n.kind === 'grupoPedido' && x.db.chats.has(n.key)) return x.db.chats.get(n.key)!.asks?.length ? true : null;
-  if (n.kind === 'grupoPedido') return x.db.members.count('group', `pedido:${n.key}`) > 0 ? true : null;
-  if (n.kind === 'grupoPendente') return x.db.posts.by('group', n.key).some((p) => p.status === 'pendente') ? true : null;
+  if (n.kind === 'evento') { const e = x.db.events.get(target), mine = x.db.rsvps.get(`${target}:${x.me}`)?.state; return !e || (mine === 'convidado' && (e.cancelled || endOf(e) < x.now)) ? null : mine === 'convidado'; }
+  if (n.kind === 'grupoConvite') { const m = x.db.members.get(`${target}:${x.me}`); return !m || !x.db.groups.has(target) ? null : m.state === 'convidado'; }
+  if (n.kind === 'grupoPedido' && x.db.chats.has(target)) return x.db.chats.get(target)!.asks?.length ? true : null;
+  if (n.kind === 'grupoPedido') return x.db.members.count('group', `pedido:${target}`) > 0 ? true : null;
+  if (n.kind === 'grupoPendente') return x.db.posts.by('group', target).some((p) => p.status === 'pendente') ? true : null;
   if (n.kind === 'coautor') { const p = x.db.posts.get(n.href.replace('/p/', '').split('?')[0]!); return p ? p.coAsked.includes(x.me) : null; }
   return false;
 }
@@ -26,7 +35,7 @@ export const notices = {
     // O que já se resolveu noutro sítio sai da lista.
     .flatMap((n) => { const open = waits(x, n, n.by[0]); return open === null ? [] : [{ ...n, open }]; })
     .sort((a, b) => b.at - a.at).slice(0, 200).map((n): T.Notice => ({ id: n.id, kind: n.kind, who: n.by.slice(0, 3).map((w) => person(x, w)), more: Math.max(0, n.by.length - 1), at: n.at, read: n.read, href: n.href, ...look(x, n, n.by[0]), ...(n.open && { open: true }), ...(n.text && { text: n.text }), ...(n.name && { name: n.name }) }))),
-  readNotices: write('notices', obj({ ids: opt(list(id, 200)), /** Voltar a pôr por ver. */ un: opt(bool), /** Foi aberto mesmo, com um toque. */ open: opt(bool) }), (x, i) => { for (const n of x.db.notices.by('user', x.me)) if (n.read === !!i.un && (!i.ids || i.ids.includes(n.id))) x.db.notices.patch(n.id, { read: !i.un, ...(i.open && { opened: true }) }); else if (i.open && i.ids?.includes(n.id)) x.db.notices.patch(n.id, { opened: true }); changed(x, [x.me], 'notices'); }, true),
+  readNotices: write('notices', obj({ ids: opt(list(id, 200)), /** Voltar a pôr por ver. */ un: opt(bool), /** Foi aberto mesmo, com um toque. */ open: opt(bool) }), (x, i) => { for (const n of x.db.notices.by('user', x.me)) if ((n.until??0)<=x.now && n.read === !!i.un && (!i.ids || i.ids.includes(n.id))) x.db.notices.patch(n.id, { read: !i.un, ...(i.open && { opened: true }) }); else if (i.open && i.ids?.includes(n.id)) x.db.notices.patch(n.id, { opened: true }); changed(x, [x.me], 'notices'); }, true),
   deleteNotices: write('notices', obj({ ids: list(id, 200, 1) }), (x, i) => { for (const k of i.ids) if (x.db.notices.get(k)?.user === x.me) x.db.notices.del(k); changed(x, [x.me], 'notices'); }, true),
   /** Um tipo de aviso que recebo muito e nunca abro. Propõe-se calá-lo; quem decide é a pessoa. */
   getNoisy: read('notices', none, (x): { group: T.NoticeGroup; n: number } | null => {
@@ -39,4 +48,17 @@ export const notices = {
   deleteNotice: write('notices', obj({ id }), (x, i) => { if (x.db.notices.get(i.id)?.user === x.me) x.db.notices.del(i.id); changed(x, [x.me], 'notices'); }, true),
 };
 /** Avisos adiados cuja hora chegou. */
-export function wakeNotices(x: Ctx) { for (const n of x.db.notices.by('later', 'sim')) if (n.until! <= x.now) { const { until: _u, ...row } = n; x.db.notices.put(row); changed(x, [n.user], 'notices'); } }
+export function wakeNotices(x: Ctx) {
+  const batches=new Map<string,number>();
+  for (const n of x.db.notices.by('later','sim')) if(n.until!<=x.now){
+    const {until:_u,digest,...row}=n;
+    x.db.notices.put(row);
+    if(digest && !n.read) batches.set(n.user,(batches.get(n.user)??0)+1);
+    else changed(x,[n.user],'notices');
+  }
+  for(const [id,count] of batches){
+    changed(x,[id],'notices');
+    const u=x.db.users.get(id);
+    if(u && !quiet(x,u.settings) && !u.settings.soProximos) x.env.push(id,{title:'Resumo do Largo',text:count+' avisos por ver',group:'interacoes',tag:'resumo',href:'/avisos'});
+  }
+}

@@ -96,6 +96,7 @@ export function createDb(wrote: Wrote = () => {}) {
     staffNotes: t<T.StaffNoteRow, 'about'>('staffNotes', { about: (r) => r.about }),
     site: t<T.SiteRow>('site'),
     opsRecords: t<OpsRecordRow, 'kind' | 'owner'>('opsRecords', { kind: r => r.kind, owner: r => r.owner }),
+    feedStudy:t<{id:string;views:number;yes:number;no:number;participants:number}>('feedStudy'),
     opsPilots: t<OpsPilotRow>('opsPilots'),
     trendMeasures: t<TrendMeasure,'tag'>('trendMeasures',{tag:r=>r.tag}),
     adminConfig:t<AdminConfigVersion>('adminConfig'),

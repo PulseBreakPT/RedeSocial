@@ -24,7 +24,7 @@ import { openReactors, Verified } from './PostCard';
 import { openReport } from './Report';
 import { INK } from './ink';
 import { offerCare } from './Amparo';
-import { sureToSay, sureToShow } from './cuidado';
+import { readRules, sureToSay, sureToShow } from './cuidado';
 import { useOpenChat } from './people';
 import { Gif } from './Words';
 import './comments.css';
@@ -51,7 +51,7 @@ function find(id: string) { const el = document.getElementById(`c-${id}`); if (!
 interface Bulk { open: boolean | undefined; picked: string[] | undefined; pick: (id: string) => void }
 const EMOTIONS = KINDS.filter((k) => k !== 'gosto');
 function One({ item, post, onReply, bulk }: { item: Comment; post: Post; onReply: (to: Comment) => void; bulk: Bulk }) {
-  const me = useMe(), [mine, setMine] = useState<{ kind?: Reaction | undefined; likes: number }>(), [editing, setEditing] = useState<string>(), [show, setShow] = useState(!item.hidden), [all, setAll] = useState(false), [other, setOther] = useState<string>(), kind = mine ? mine.kind : item.mine, on = !!kind, likes = mine?.likes ?? item.likes;
+  const me = useMe(), [mine, setMine] = useState<{ kind?: Reaction | undefined; likes: number }>(), [editing, setEditing] = useState<string>(), [show, setShow] = useState(!item.hidden && !item.folded), [all, setAll] = useState(false), [other, setOther] = useState<string>(), kind = mine ? mine.kind : item.mine, on = !!kind, likes = mine?.likes ?? item.likes;
   const edit = useDo('editComment', { done: () => setEditing(undefined) }), del = useDo('deleteComment', { ok: t('Comentário apagado.') }), set = useDo('setComment'), block = useDo('block', { ok: t('Combinado, já não se veem um ao outro.'), also: ['posts'] });
   useEffect(() => setMine(undefined), [item.mine, item.likes]);
   const like = (k: Reaction | undefined = on ? undefined : 'gosto') => { setMine({ kind: k, likes: likes + Number(!!k) - Number(on) }); fire('react', { id: item.id, ...(k && { kind: k }) }); }, link = absolute(`/p/${post.id}?c=${item.id}`), own = item.author.id === me.id, shown = all ? item.replies : bulk.open === false ? [] : item.replies.slice(0, 2);
@@ -77,7 +77,7 @@ function One({ item, post, onReply, bulk }: { item: Comment; post: Post; onReply
             ]} /></div>
         )}
         {item.gif && <div {...stylex.props(s.media)}><Gif gif={item.gif} /></div>}{item.media && <Media m={item.media} />}
-        <div {...stylex.props(s.meta)}><span>{ago(item.at)}{item.edited && `, ${t('editado')}`}</span><button type="button" aria-pressed={on} onClick={() => like()} {...stylex.props(s.small, on && s.on)}>{kind && kind !== 'gosto' ? <Icon as={REACTION[kind][1]} size={15} /> : <LiquidHeart on={on} size={15} />}{likes || t('Gosto')}</button>{post.canComment && <button type="button" onClick={() => onReply(item)} {...stylex.props(s.small)}>{t('Responder')}</button>}{!!item.same && <span>{item.same === 1 ? t('mais uma pessoa escreveu o mesmo') : t('mais {n} pessoas escreveram o mesmo', { n: item.same })}</span>}{item.pinned && <span {...stylex.props(s.small)}><Icon as={Pin} size={13} />{t('Fixado')}</span>}{item.loved && <span data-dica={t('{name} gostou', { name: post.author.name })} {...stylex.props(s.small)}><Icon as={Heart} size={13} filled />{firstName(post.author.name)}</span>}</div>
+        <div {...stylex.props(s.meta)}><span>{ago(item.at)}{item.edited && `, ${t('editado')}`}</span><button type="button" aria-pressed={on} onClick={() => like()} {...stylex.props(s.small, on && s.on)}>{kind && kind !== 'gosto' ? <Icon as={REACTION[kind][1]} size={15} /> : <LiquidHeart on={on} size={15} />}{(!item.hideLikes && likes) || t('Gosto')}</button>{post.canComment && <button type="button" onClick={() => onReply(item)} {...stylex.props(s.small)}>{t('Responder')}</button>}{!!item.same && <span>{item.same === 1 ? t('mais uma pessoa escreveu o mesmo') : t('mais {n} pessoas escreveram o mesmo', { n: item.same })}</span>}{item.pinned && <span {...stylex.props(s.small)}><Icon as={Pin} size={13} />{t('Fixado')}</span>}{item.loved && <span data-dica={t('{name} gostou', { name: post.author.name })} {...stylex.props(s.small)}><Icon as={Heart} size={13} filled />{firstName(post.author.name)}</span>}</div>
       </div>
     </div>
     {shown.map((r, i) => <div key={r.id} {...stylex.props(s.branch, (i < shown.length - 1 || rest > 0) && s.goes)}><One item={r} post={post} onReply={onReply} bulk={bulk} /></div>)}
@@ -112,7 +112,9 @@ export function Comments({ post, focus, foot, full }: { post: Post; focus?: bool
   useEffect(() => { const id = fresh.current; if (!id || !low || !flat.some((k) => k.id === id)) return; fresh.current = undefined; requestAnimationFrame(() => find(id)); }, [data]);
   useEffect(() => { if (text.trim()) saved.set(post.id, text); else saved.delete(post.id); }, [text, post.id]);
   useEffect(() => { if (!rec) return; const k = setInterval(() => setSecs(Math.round((Date.now() - rec.at) / 1000)), 500); return () => clearInterval(k); }, [rec]);
-  const submit = async () => { if ((!text.trim() && !media) || add.isPending) return; if (!await sureToSay(text, t('Comentar na mesma'))) return; if (post.audience === 'publico' && !await sureToShow(text, t('Comentar na mesma'))) return; add.mutate({ post: post.id, text: text.trim(), ...(to && { parent: to.id }), ...(media && { media }) }); };
+  const submit = async () => { if ((!text.trim() && !media) || add.isPending) return; if (post.group && !await readRules(post.group.id)) return;
+    if (post.text.length > 1200 && !await ask({title:'Já leste até ao fim?',text:'O final pode mudar o sentido da publicação.',yes:'Já li',no:'Voltar a ler'})) return;
+    if (!await sureToSay(text, t('Comentar na mesma'))) return; if (post.audience === 'publico' && !await sureToShow(text, t('Comentar na mesma'))) return; add.mutate({ post: post.id, text: text.trim(), ...(to && { parent: to.id }), ...(media && { media }) }); };
   // Uma conversa comprida só entre dois amigos já não é um comentário: propõe-se levá-la para as mensagens.
   const chat = useOpenChat(), line = to && all.find((k) => k.id === (to.parent ?? to.id)), late = line ? [line, ...line.replies].slice(-8) : [], pair = late.length === 8 && to && to.author.friendship === 'amigo' && late.every((k) => k.author.id === me.id || k.author.id === to.author.id) && late.some((k) => k.author.id === me.id) ? to.author : undefined;
   const months = Math.floor((Date.now() - post.at) / (30 * 864e5)), old = months >= 6 && (!!text.trim() || !!to);
