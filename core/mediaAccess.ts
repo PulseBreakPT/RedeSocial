@@ -1,4 +1,4 @@
-import { active, blocked, memberOf, seesPost, seesStory, tooSoon, type Ctx } from './ctx';
+import { active, blocked, memberOf, validGroupInvite, seesPost, seesStory, tooSoon, type Ctx } from './ctx';
 import { seat, visible } from './chats';
 import { showComment } from './posts';
 import { eventPhotoVisible, seesEvent } from './events';
@@ -34,7 +34,7 @@ export function canReadMedia(context: Ctx, id: string): boolean {
     }
     return s.until > x.now || db.highlights.by('story', s.id).some(h => h.user === s.author);
   })) return true;
-  if (db.groups.by('media', id).some(g => allowedGroup(g.id) && (g.privacy !== 'secreto' || !!memberOf(x, g.id) || db.members.get(`${g.id}:${x.me}`)?.state === 'convidado'))) return true;
+  if (db.groups.by('media', id).some(g => allowedGroup(g.id) && (g.privacy !== 'secreto' || !!memberOf(x, g.id) || validGroupInvite(x,g)))) return true;
   if (db.chats.by('media', id).some(c => allowedGroup(c.group) && seat(x, c)?.state === 'ativa')) return true;
   if (db.messages.by('media', id).some(m => {
     const c = db.chats.get(m.chat), access = c && seat(x, c);

@@ -1,4 +1,4 @@
-import { active, as, ban, blocked, canInvitePerson, canSeeGroup, changed, friendIds, friends, groupAssociationVisible, groupLog, limit, memberOf, need, notify, own, person, rank, read, seesPost, write, idFor, onceKey, type Ctx } from './ctx';
+import { active, as, ban, blocked, canInvitePerson, canSeeGroup, changed, friendIds, friends, groupAssociationVisible, groupLog, limit, memberOf, need, notify, own, person, rank, read, seesPost, write, idFor, onceKey, validGroupInvite, type Ctx } from './ctx';
 import { eraseChat } from './chats';
 import { eraseAlbum } from './juntos';
 import { erasePost, likesOf } from './people';
@@ -7,7 +7,7 @@ import { bool, Fault, id, int, list, none, obj, one, opt, text } from './schema'
 import { DAY, fold, newId } from './text';
 import type * as T from './types';
 
-const groupRow = (x: Ctx, gid: string) => { const g = need(x.db.groups.get(gid), 'Esta comunidade já não existe.'), m = x.db.members.get(`${gid}:${x.me}`); if (m?.state === 'banido' || (g.privacy === 'secreto' && !canSeeGroup(x, g) && m?.state !== 'convidado')) throw new Fault('Não encontrámos esta comunidade.', 'nada'); return g; };
+const groupRow = (x: Ctx, gid: string) => { const g = need(x.db.groups.get(gid), 'Esta comunidade já não existe.'), m = x.db.members.get(`${gid}:${x.me}`); if (m?.state === 'banido' || (g.privacy === 'secreto' && !canSeeGroup(x, g) && !validGroupInvite(x,g))) throw new Fault('Não encontrámos esta comunidade.', 'nada'); return g; };
 const lead = (x: Ctx, gid: string, min: number) => { const g = groupRow(x, gid), m = memberOf(x, gid); if (rank(m) < min) ban(min >= 2 ? 'Só quem administra a comunidade é que pode fazer isto.' : 'Só quem modera a comunidade pode fazer isto.'); return { g, m: m! }; };
 export const memberIds = (x: Ctx, gid: string) => x.db.members.by('group', `membro:${gid}`).map((m) => m.user);
 const staffIds = (x: Ctx, gid: string) => x.db.members.by('group', `membro:${gid}`).filter((m) => rank(m) >= 1).map((m) => m.user);
@@ -17,7 +17,7 @@ function latest(x: Ctx, gid: string) { const p = x.db.posts.by('group', gid).fil
 export function groupView(x: Ctx, g: T.GroupRow): T.Group {
   const m = x.db.members.get(`${g.id}:${x.me}`), inside = m?.state === 'membro', mod = inside && rank(m) >= 1;
   return {
-    id: g.id, name: g.name, about: g.about, question:g.question, ...(mod && {excluded:g.excluded,helpers:staffIds(x,g.id).length}), ...(inside && latest(x, g.id)), rules: g.rules, topic: g.topic, tone: g.tone, privacy: g.privacy, ...(g.circle && { circle: true }), members: g.crowd + x.db.members.count('group', `membro:${g.id}`), joined: inside, state: m?.state ?? 'fora', askJoin: g.askJoin, askPost: g.askPost, roles: g.roles, canSee: canSeeGroup(x, g), ...(g.frozen && { frozen: g.frozen.why }), ...(inside && mustAgree(x, g, m) && { agree: true }), ...(inside && { since: m.at, fresh: x.db.posts.by('group', g.id).filter((p) => p.status === 'publicado' && !p.chain && p.author !== x.me && p.at > (m.seen ?? m.at) && seesPost(x, p)).length }), ...(g.welcome && (inside || m?.state === 'convidado') && { welcome: g.welcome }), ...(g.floor !== undefined && { floor: g.floor }), ...(g.photo && { photo: g.photo }), ...(g.cover && { cover: g.cover }),
+    id: g.id, name: g.name, about: g.about, question:g.question, ...(mod && {excluded:g.excluded,helpers:staffIds(x,g.id).length}), ...(inside && latest(x, g.id)), rules: g.rules, topic: g.topic, tone: g.tone, privacy: g.privacy, ...(g.circle && { circle: true }), members: g.crowd + x.db.members.count('group', `membro:${g.id}`), joined: inside, state: m?.state==='convidado'&&!validGroupInvite(x,g)?'fora':m?.state ?? 'fora', askJoin: g.askJoin, askPost: g.askPost, roles: g.roles, canSee: canSeeGroup(x, g), ...(g.frozen && { frozen: g.frozen.why }), ...(inside && mustAgree(x, g, m) && { agree: true }), ...(inside && { since: m.at, fresh: x.db.posts.by('group', g.id).filter((p) => p.status === 'publicado' && !p.chain && p.author !== x.me && p.at > (m.seen ?? m.at) && seesPost(x, p)).length }), ...(g.welcome && (inside || validGroupInvite(x,g)) && { welcome: g.welcome }), ...(g.floor !== undefined && { floor: g.floor }), ...(g.photo && { photo: g.photo }), ...(g.cover && { cover: g.cover }),
     ...(inside && { role: m.role, ...(m.badge && { badge: m.badge }) }), friends: friendIds(x, x.me).filter((f) => groupAssociationVisible(x,g,f)).slice(0, 5).map((f) => person(x, f)), pending: mod ? x.db.members.count('group', `pedido:${g.id}`) + x.db.posts.by('group', g.id).filter((p) => p.status === 'pendente' && (!p.chain || x.db.posts.get(p.chain.id)?.status === 'publicado')).length : 0,
   };
 }
@@ -43,7 +43,7 @@ const MEMBER_STATES={
 const GROUP = { question:opt(text(160)), excluded:opt(text(300)), name: text(60, 3), about: text(500), topic: text(30), privacy: one('publico', 'privado', 'secreto'), rules: list(text(200, 1), 12), askJoin: bool, askPost: bool, tone: int(0, 5), floor: opt(int(0, 5)), photo: opt(text(200)), cover: opt(text(200)), welcome: opt(text(300)) };
 
 export const groups = {
-  getGroups: read('groups', none, (x) => x.db.groups.all().filter((g) => { const m = x.db.members.get(`${g.id}:${x.me}`); return m?.state !== 'banido' && (g.privacy !== 'secreto' || !!m); }).map((g) => ({ ...groupView(x, g), ...fit(x, g) })).sort((a, b) => Number(b.joined) - Number(a.joined) || b.fit - a.fit || b.members - a.members).slice(0, 300).map(({ fit: _f, ...g }): T.Group => g)),
+  getGroups: read('groups', none, (x) => x.db.groups.all().filter((g) => { const m = x.db.members.get(`${g.id}:${x.me}`); return m?.state !== 'banido' && (g.privacy !== 'secreto' || m?.state==='membro' || validGroupInvite(x,g)); }).map((g) => ({ ...groupView(x, g), ...fit(x, g) })).sort((a, b) => Number(b.joined) - Number(a.joined) || b.fit - a.fit || b.members - a.members).slice(0, 300).map(({ fit: _f, ...g }): T.Group => g)),
   getGroupLog: read('groups', obj({ id }), (x, i) => { const { g } = lead(x, i.id, 1); return [...(g.log ?? [])].reverse().map((l) => ({ at: l.at, do: l.do, by: person(x, l.by), ...(l.who && { who: person(x, l.who) }) })); }),
   getGroup: read('groups', obj({ id }), (x, i) => groupView(x, groupRow(x, i.id))),
   /** Um espaço só de alguns amigos: ninguém o encontra e só quem o criou convida. */
@@ -60,9 +60,9 @@ export const groups = {
   pickBadge: write('groups', obj({ id, badge: opt(text(30)) }), (x, i) => { const g = groupRow(x, i.id), m = memberOf(x, g.id); if (!m) return ban('Isto é só para quem é da comunidade.'); const now = g.roles.find((r) => r.id === m.badge), next = g.roles.find((r) => r.id === i.badge); if ((i.badge && !next?.open) || (now && !now.open)) ban('Essa etiqueta é dada por quem administra.'); x.db.members.patch(m.id, { badge: next?.id }); changed(x, memberIds(x, g.id), 'groups'); }),
   joinGroup: write('groups', obj({ id, answer:opt(text(400,1)) }), (x, i) => {
     const g = groupRow(x, i.id), m = x.db.members.get(`${g.id}:${x.me}`); if (m?.state === 'membro') return { state: 'membro' as const };
-    if (g.question && !i.answer && m?.state!=='convidado') throw new Fault('Responde à pergunta para entrar.');
+    const invited=validGroupInvite(x,g); if (g.question && !i.answer && !invited) throw new Fault('Responde à pergunta para entrar.');
     const rush = x.db.members.by('group','membro:'+g.id).filter(k=>k.at>x.now-600000).length>=15;
-    if (m?.state !== 'convidado' && (rush || !!g.question || g.askJoin || g.privacy !== 'publico')) { x.db.members.put({ id: `${g.id}:${x.me}`, group: g.id, user: x.me, answer:i.answer, state: 'pedido', role: 'membro', at: x.now }); for (const s of staffIds(x, g.id)) notify(x, s, 'grupoPedido', { href: `/grupos/${g.id}/gestao`, key: g.id, name: g.name }); changed(x, [x.me, ...staffIds(x, g.id)], 'groups'); return { state: 'pedido' as const }; }
+    if (!invited && (rush || !!g.question || g.askJoin || g.privacy !== 'publico')) { x.db.members.put({ id: `${g.id}:${x.me}`, group: g.id, user: x.me, answer:i.answer, state: 'pedido', role: 'membro', at: x.now }); for (const s of staffIds(x, g.id)) notify(x, s, 'grupoPedido', { href: `/grupos/${g.id}/gestao`, key: g.id, name: g.name }); changed(x, [x.me, ...staffIds(x, g.id)], 'groups'); return { state: 'pedido' as const }; }
     enter(x, g, x.me); changed(x, [x.me], 'groups', 'posts', 'chats'); return { state: 'membro' as const };
   }),
   /** Li as regras e alinho nelas. Só se pergunta uma vez, antes da primeira publicação. */
@@ -73,7 +73,7 @@ export const groups = {
   }),
   inviteToGroup: write('groups', obj({ id, who: list(id, 50, 1) }), (x, i) => { const g = groupRow(x, i.id); if (!memberOf(x, g.id)) ban('Só quem é da comunidade pode convidar.'); if (g.circle && rank(memberOf(x, g.id)) < 2) ban('Num círculo, só convida quem o criou.'); limit(x, 'convite', 60, 36e5); for (const w of i.who) {
     // An unsolicited invitation cannot replace an existing request or approve it.
-    if(x.db.members.has(`${g.id}:${w}`)||!canInvitePerson(x,w))continue;
+    const prior=x.db.members.get(`${g.id}:${w}`);if((prior&&(prior.state!=='convidado'||validGroupInvite(x,g,w)))||!canInvitePerson(x,w))continue;
     x.db.members.put({ id: `${g.id}:${w}`, group: g.id, user: w, state: 'convidado', role: 'membro', at: x.now, by: x.me }); notify(x, w, 'grupoConvite', { href: `/grupos/${g.id}`, key: g.id, name: g.name }); changed(x, [w], 'groups');
   } }),
   getMembers: read('groups', obj({ id }), (x, i) => { const g = groupRow(x, i.id); if (g.privacy!=='publico'&&!memberOf(x,g.id)) ban('Só quem é da comunidade vê quem cá está.'); const mod = rank(memberOf(x, g.id)) >= 1; return ['membro', ...(mod ? ['pedido', 'convidado', 'banido'] : [])].flatMap((s) => x.db.members.by('group', `${s}:${g.id}`)).filter((m) => mod || groupAssociationVisible(x,g,m.user)).sort((a, b) => rank(b) - rank(a) || Number(friends(x, x.me, b.user)) - Number(friends(x, x.me, a.user)) || a.at - b.at).slice(0, 1000).map((m): T.GroupMember => ({ person: person(x, m.user), ...(mod && m.state==='pedido' && {answer:m.answer}), role: m.role, state: m.state, at: m.at, ...(m.badge && { badge: m.badge }), ...(m.until && { until: m.until }) })); }),
