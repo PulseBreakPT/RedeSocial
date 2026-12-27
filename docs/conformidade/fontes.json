@@ -2005,6 +2005,24 @@
       "reviewScope": "Secção Set lock screen visibility, alternativas sem conteúdo privado e controlo pelo utilizador.",
       "finding": "As notificações visíveis no ecrã bloqueado podem expor conteúdo e o utilizador controla a visibilidade.",
       "application": "Referência de desenho, não API PWA: evitar envio externo de dados processuais; preservar a lista interna autenticada."
+    },
+    {
+      "id": "edpb-design-default-glance-2026",
+      "url": "https://www.edpb.europa.eu/system/files_en?file=2026-11%2Fedpb-guidelines-at-a-glance-gdpr-data-protection-design-default_en.pdf",
+      "title": "EDPB — Guidelines at a glance: data protection by design and by default",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "menores",
+        "governacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Página 2: acessibilidade dos dados e necessidade de tratamento por defeito, avaliação de risco.",
+      "finding": "Restringir acessos segundo necessidade, evitar disponibilização indiscriminada de dados pessoais.",
+      "application": "Usar a autorização de pertença a comunidades e privacidade em diretórios, sugestões e pré-visualizações."
     }
   ]
 }

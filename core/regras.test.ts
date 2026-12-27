@@ -222,3 +222,18 @@ describe('avisos', () => {
     const one = w.db.notices.by('user', 'ana').find((n) => n.kind === 'comentario')!; await w.as('ana', 'readNotices', { ids: [one.id], open: true }); expect(await w.as('ana', 'getNoisy', undefined)).toBeNull();
   });
 });
+
+it('diretórios e sugestões comunitárias não expõem membros privados ou menores a desconhecidos',async()=>{
+ const w=world();w.add('mia','2012-01-01');w.set('rui',{privado:true});w.set('eva',{privado:false});
+ const {id}=await w.as('ana','createGroup',{...group,rules:[]});
+ // Dados sintéticos de adesão anterior, incluindo menor que tem restrições de publicação.
+ for(const who of ['rui','eva','mia'])w.db.members.put({id:id+':'+who,group:id,user:who,state:'membro',role:'membro',at:w.now()});
+ const listing=await w.as('gil','getMembers',{id});expect(listing.map(m=>m.person.id)).toContain('eva');expect(listing.map(m=>m.person.id)).not.toContain('rui');expect(listing.map(m=>m.person.id)).not.toContain('mia');
+ expect((await w.as('ana','getMembers',{id})).map(m=>m.person.id)).toEqual(expect.arrayContaining(['rui','mia']));
+ await w.befriend('gil','rui');expect((await w.as('gil','getMembers',{id})).map(m=>m.person.id)).toContain('rui');
+ await w.as('eva','joinGroup',{id});const suggested=await w.as('eva','suggestPeople',undefined);
+ expect(suggested.find(p=>p.id==='rui')?.club).toBeUndefined();expect(suggested.some(p=>p.id==='mia')).toBe(false);
+ await w.as('ana','updateGroup',{id,privacy:'privado'});expect((await w.as('gil','getGroup',{id})).friends).toEqual([]);
+ expect((await w.as('gil','search',{q:'Vizinhos'})).groups.find(g=>g.id===id)?.friends).toEqual([]);
+ await expect(w.as('gil','getMembers',{id})).rejects.toThrow();
+});
