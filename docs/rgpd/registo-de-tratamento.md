@@ -32,7 +32,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **De quem:** pessoas com conta.
 - **Que dados:** fotografia, apresentação, terra, trabalho, pronomes, ligações, nota do dia; amizades, pedidos, quem se segue, bloqueia, silencia ou põe nos próximos; listas; parabéns; localização aproximada optativa no mapa de amigos (adultos).
 - **Base legal:** contrato (b).
-- **Quem recebe:** as pessoas que cada um escolhe; alojamento.
+- **Quem recebe:** as pessoas que cada um escolhe; alojamento. No perfil/pesquisa a apresentação, presença e campos pessoais de menores ou idade indeterminada só são revelados ao titular e amigos mútuos sem bloqueio, segundo as preferências aplicáveis; identidade básica, foto e capa podem permanecer visíveis. As sugestões por encontros verificam a participação e associação atuais, e não apenas a presença histórica.
 - **Até quando:** até a pessoa mudar ou apagar. A nota do dia sai ao fim de 24 horas, se não tiver outro prazo. O mapa de amigos oculta a localização logo após 24 horas (ou antes por revogação/idade/estado), eliminando no ciclo seguinte; cópias de segurança seguem protocolo de recuperação e conservação próprio. Um pedido de amizade sem resposta sai ao fim de 60 dias e um recusado ao fim de 30. O @ antigo fica reservado 30 dias.
 
 ### 3. Publicações, histórias, comunidades e encontros

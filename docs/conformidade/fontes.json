@@ -2655,6 +2655,42 @@
       "reviewScope": "Consulta parcial de fonte oficial; interpretação conforme âmbito e exceções, requer validação especializada.",
       "finding": "Consentimento livre, específico, informado, inequívoco e revogável, sem condicionar serviço desnecessariamente.",
       "application": "Requerer autorização verificável de cada participante antes de captação e revisão de revogação."
+    },
+    {
+      "id": "ec-tiktok-minors-preliminary-2026",
+      "url": "https://digital-strategy.ec.europa.eu/en/news/commission-preliminary-finds-tiktok-breach-digital-services-act-failing-ensure-safe-accounts-minors",
+      "title": "Comissão Europeia — conclusões preliminares sobre contas seguras de menores no TikTok",
+      "authority": "Comissão Europeia",
+      "kind": "documentacao",
+      "topics": [
+        "menores",
+        "privacidade",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Resumo público do procedimento; conclusões preliminares, não decisão final.",
+      "finding": "A Comissão considera preliminarmente insuficiente a exposição por defeito de conteúdo de menores e salienta controlos de audiência.",
+      "application": "Auditar campos, fotografias e outras vias de exposição para aplicar medidas proporcionais; não presumir aplicação individual ao Lusorae."
+    },
+    {
+      "id": "edpb-children-key-concepts",
+      "url": "https://www.edpb.europa.eu/topics/key-gdpr-concepts/children_en",
+      "title": "EDPB — Children, key GDPR concepts",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "privacidade",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Resumo oficial da proteção específica de crianças; informação adequada à idade.",
+      "finding": "A informação sobre tratamento de dados deve ser compreensível e apropriada à idade.",
+      "application": "Explicar em textos curtos as limitações reais de perfil, proteção e acesso, sem prometer anonimato."
     }
   ]
 }

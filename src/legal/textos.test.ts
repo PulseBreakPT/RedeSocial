@@ -28,6 +28,8 @@ describe('textos legais', () => {
     expect(body).toContain('não ativa supervisões');
     expect(body).toContain('/definicoes/apoio');
     expect(body).toContain('demonstração com dados fictícios');
+    expect(body).toContain('idade indeterminada'); expect(body).toContain('fotografia de perfil e a capa podem continuar visíveis');
+    expect(JSON.stringify(DOCS.find(d=>d.path==='/privacidade')?.parts.find(p=>p.id==='por-defeito'))).toContain('ter confirmado presença no passado não basta');
     expect(JSON.stringify(HELP)).toContain('declaração de idade adulta não chega');
     expect(JSON.stringify(DOCS.find(d=>d.path==='/termos'))).toContain('validação da responsabilidade parental');
     expect(OWNER.host).toContain('Hostinger');
