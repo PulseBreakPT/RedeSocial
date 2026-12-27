@@ -91,8 +91,21 @@ describe('rede', () => {
     const a = await join2('tempo'); expect(await a.rpc('getWeather', {})).toBeNull(); expect(forecasts).toEqual([]); await a.rpc('updateProfile', { city: 'Braga' }); expect(await a.rpc('getWeather', {})).toEqual({ city: 'Braga', lost: true }); await a.rpc('getWeather', { city: 'Évora' }); expect(forecasts).toEqual(['Braga', 'Évora']);
     await expect(browser().rpc('getWeather', { city: 'Braga' })).rejects.toMatchObject({ status: 401 });
   });
+  it('contas reais novas limitam a exposição e alterações parciais preservam os outros campos', async () => {
+    const a=await join2('privacidadebase'), b=await join2('curiosidadebase');
+    expect((await a.rpc('getMe')).settings).toMatchObject({privado:true,online:false,lidas:false,mensagens:'amigos',campos:{cidade:'ninguem',trabalho:'ninguem',pronomes:'ninguem',ligacoes:'ninguem'}});
+    await a.rpc('updateProfile',{city:'Faro',work:'Local sintético'});
+    expect(await b.rpc('getProfile',{who:a.id})).toMatchObject({hidden:true,canMessage:false});
+    expect(await b.rpc('getProfile',{who:a.id})).not.toHaveProperty('city');
+    await a.rpc('updateSettings',{campos:{cidade:'todos'}});
+    expect((await a.rpc('getMe')).settings.campos).toMatchObject({cidade:'todos',trabalho:'ninguem',pronomes:'ninguem',ligacoes:'ninguem'});
+    expect(await b.rpc('getProfile',{who:a.id})).toHaveProperty('city','Faro');
+    expect(await b.rpc('getProfile',{who:a.id})).not.toHaveProperty('work');
+    await a.rpc('publish',{text:'Publicação sintética',audience:'amigos',media:[]});
+    expect((await b.rpc('getProfile',{who:a.id})).counts.posts).toBe(0);
+  });
   it('duas pessoas veem-se em tempo real e nada se perde ao reiniciar', async () => {
-    const a = await join2('rita'), b = await join2('joao'), wa = a.live(), wb = b.live(); await Promise.all([wa.open, wb.open]); await a.rpc('setFriend', { who: b.id, on: true }); await until(() => wb.got.some((e) => e.t === 'aviso')); await b.rpc('setFriend', { who: a.id, on: true }); expect((await a.rpc('getPeople'))[0].online).toBe(true); await a.rpc('publish', { text: 'Olá https://exemplo.pt', audience: 'amigos', media: [] }); await until(() => wb.got.some((e) => e.t === 'novo')); expect((await b.rpc('getFeed', { scope: 'recente' })).items[0].link.title).toBe('Como se vai chamar'); const { id } = await a.rpc('openChat', { who: b.id }); await a.rpc('sendMessage', { chat: id, text: 'então?' }); await until(() => wb.got.some((e) => e.t === 'mensagem')); await b.rpc('typing', { id }); await until(() => wa.got.some((e) => e.t === 'escreve')); wa.w.close(); wb.w.close();
+    const a = await join2('rita'), b = await join2('joao'), wa = a.live(), wb = b.live(); await Promise.all([wa.open, wb.open]); await a.rpc('setFriend', { who: b.id, on: true }); await until(() => wb.got.some((e) => e.t === 'aviso')); await b.rpc('setFriend', { who: a.id, on: true }); await a.rpc('updateSettings',{online:true}); await b.rpc('updateSettings',{online:true}); expect((await a.rpc('getPeople'))[0].online).toBe(true); await a.rpc('publish', { text: 'Olá https://exemplo.pt', audience: 'amigos', media: [] }); await until(() => wb.got.some((e) => e.t === 'novo')); expect((await b.rpc('getFeed', { scope: 'recente' })).items[0].link.title).toBe('Como se vai chamar'); const { id } = await a.rpc('openChat', { who: b.id }); await a.rpc('sendMessage', { chat: id, text: 'então?' }); await until(() => wb.got.some((e) => e.t === 'mensagem')); await b.rpc('typing', { id }); await until(() => wa.got.some((e) => e.t === 'escreve')); wa.w.close(); wb.w.close();
     await app.stop(); app = await start(cfg, opt); expect((await b.rpc('getMessages', { chat: id })).items.at(-1).text).toBe('então?'); expect((await b.rpc('getFeed', { scope: 'recente' })).items).toHaveLength(1);
   });
   it('ficheiros: tipo pelo conteúdo, partes, limites e dono', async () => {

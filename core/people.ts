@@ -26,7 +26,7 @@ export const handleFree = (x: Ctx, handle: string, except?: string) => {
 };
 
 /** Cria a pessoa. As credenciais, quando existem, vivem fora do motor. */
-export function createUser(x: Ctx, i: { name: string; handle: string; birth: string; tone?: number; id?: string; demo?: boolean }): T.UserRow {
+export function createUser(x: Ctx, i: { name: string; handle: string; birth: string; tone?: number; id?: string; demo?: boolean; privateByDefault?: boolean }): T.UserRow {
   const name = i.name.trim(), handle = i.handle.trim().toLowerCase(), born = new Date(i.birth);
   if (name.length < 2) throw new Fault('Escreve o teu nome.');
   if (name.length > 60) throw new Fault('O nome tem mais de 60 caracteres.');
@@ -37,7 +37,7 @@ export function createUser(x: Ctx, i: { name: string; handle: string; birth: str
   const row = x.db.users.put({
     id: i.id ?? newId('u'), handle, name, bio: '', links: [], tone: i.tone ?? [...handle].reduce((t, k) => t + k.charCodeAt(0), 0) % 6, verified: false, role: 'pessoa', at: x.now, seen: x.now, birth: i.birth.slice(0, 10), status: 'ativa', pinned: [], ...(i.demo && { demo: true }),
     // Até aos 18 a conta nasce fechada: perfil privado, só amigos falam com ela, sem anúncios personalizados.
-    settings: { ...DEFAULTS, avisos: { ...DEFAULTS.avisos }, ...(young && { autoplay: false, lidas: false, esconderGostos: true, privado: true, mensagens: 'amigos' as const, mencoes: 'amigos' as const, comentarios: 'amigos' as const, pedidos: 'amigos' as const, limite: 60, aniversario: 'ninguem' as const, /* À noite nada toca. Muda-se nas definições. */ silencio: { de: 22, ate: 7 } }) },
+    settings: { ...DEFAULTS, avisos: { ...DEFAULTS.avisos }, ...(i.privateByDefault && { privado:true, verAmigos:'amigos' as const, seguidores:'amigos' as const, mensagens:'amigos' as const, mencoes:'amigos' as const, convites:'amigos' as const, online:false, lidas:false, aniversario:'ninguem' as const, campos:{ cidade:'ninguem' as const, trabalho:'ninguem' as const, pronomes:'ninguem' as const, ligacoes:'ninguem' as const } }), ...(young && { autoplay: false, lidas: false, esconderGostos: true, privado: true, mensagens: 'amigos' as const, mencoes: 'amigos' as const, comentarios: 'amigos' as const, pedidos: 'amigos' as const, limite: 60, aniversario: 'ninguem' as const, /* À noite nada toca. Muda-se nas definições. */ silencio: { de: 22, ate: 7 } }) },
   });
   return row;
 }
@@ -95,7 +95,7 @@ const profile = (x: Ctx, u: T.UserRow): T.Profile => {
   return {
     ...person(x, u), links: shows(x, u, 'ligacoes') ? u.links : [], hooks: hidden ? [] : u.hooks ?? [], ...(x.db.edges.get(edgeId('silencia', x.me, u.id))?.until && { mutedUntil: x.db.edges.get(edgeId('silencia', x.me, u.id))!.until! }), since: u.at, role: u.role, ...(u.pronouns && shows(x, u, 'pronomes') && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), mutual: mine ? 0 : mutuals(x, u.id).length,
     counts: { posts: posts.length, friends: x.db.edges.count('from', `amigo:${u.id}`), followers: follows ? x.db.edges.count('to', `segue:${u.id}`) : null, following: follows ? x.db.edges.count('from', `segue:${u.id}`) : null },
-    keeper: !!gone && gone.keeper === x.me, ...(gone?.tribute && { tribute: { ...gone.tribute, ...(gone.keeper && x.db.users.has(gone.keeper) && { by: person(x, gone.keeper) }) } }), canMessage: !mine && !gone && u.settings.mensagens !== 'ninguem' && !blocked(x, u.id, x.me) && !(minor(x, u) && !friends(x, u.id, x.me)), hidden, blocked: has(x, 'bloqueia', x.me, u.id), muted: has(x, 'silencia', x.me, u.id), restricted: has(x, 'restringe', x.me, u.id), favorite: has(x, 'favorito', x.me, u.id), bell: has(x, 'aviso', x.me, u.id),
+    keeper: !!gone && gone.keeper === x.me, ...(gone?.tribute && { tribute: { ...gone.tribute, ...(gone.keeper && x.db.users.has(gone.keeper) && { by: person(x, gone.keeper) }) } }), canMessage: !mine && !gone && allows(x,u.id,u.settings.mensagens) && !blocked(x, u.id, x.me) && !(minor(x, u) && !friends(x, u.id, x.me)), hidden, blocked: has(x, 'bloqueia', x.me, u.id), muted: has(x, 'silencia', x.me, u.id), restricted: has(x, 'restringe', x.me, u.id), favorite: has(x, 'favorito', x.me, u.id), bell: has(x, 'aviso', x.me, u.id),
     highlights: hidden ? [] : x.db.highlights.by('user', u.id).sort((a, b) => b.at - a.at).flatMap((h) => { const eligible = h.stories.map(id => x.db.stories.get(id)).filter(s => !!s && !s.removed && (s.author === x.me || !s.once) && seesStory(x, s)); const first = eligible.find(s => s?.id === h.cover) ?? eligible[0]; return first ? [{ id: h.id, name: h.name, cover: storyView(x, first) }] : []; }),
     badges: badges(x, u), ...(showsBirthday(x, u) && { birthday: u.birth.slice(5, 10) }), ...(tripOf(x, u) && { trip: tripOf(x, u)! }), ...(renamed(x, u) && { renamed: renamed(x, u)! }), ...(twinOf(x, u) && { twin: twinOf(x, u)! }),
   };
@@ -264,7 +264,7 @@ export const people = {
   }), (x, i) => {
     const u = need(x.db.users.get(x.me)), young = minor(x, u);
     if (young && (i.privado === false || i.mensagens === 'todos' || i.pedidos === 'todos' || i.sensivel === true || i.autoplay || i.lidas || i.esconderGostos === false || (i.mapa && i.mapa !== 'ninguem'))) ban('Isto é só a partir dos 18 anos.');
-    const { silencio, ...rest } = i, settings: T.Settings = { ...u.settings, ...rest } as T.Settings;
+    const { silencio, campos, ...rest } = i, settings: T.Settings = { ...u.settings, ...rest, ...(campos && { campos: { ...u.settings.campos, ...campos } }) } as T.Settings;
     if (silencio) { if (silencio.de < 0) delete settings.silencio; else settings.silencio = silencio as { de: number; ate: number }; }
     if (i.sossego !== undefined) { if (i.sossego > x.now) settings.sossego = Math.min(i.sossego, x.now + 7 * DAY); else delete settings.sossego; }
     if (settings.mapa === 'ninguem' && u.place) x.db.users.patch(x.me, { place: undefined });

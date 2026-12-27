@@ -50,6 +50,8 @@ it('checks current audience, staff and unauthenticated access before returning a
   app.db.posts.patch(post.id, { audience: 'eu' });
   expect((await b.send(path)).status).toBe(404);
   app.db.posts.patch(post.id, { audience: 'publico' });
+  expect((await c.send(path)).status).toBe(404);
+  await a.rpc('updateSettings', { privado: false });
   expect((await c.send(path)).status).toBe(200);
   await a.rpc('block', { who: c.id, on: true });
   expect((await c.send(path)).status).toBe(404);
