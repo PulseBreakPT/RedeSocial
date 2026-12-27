@@ -4,14 +4,20 @@ import { pathToFileURL } from 'node:url';
 
 const exec = promisify(execFile);
 const canonical = 'https://lusorae.pt/';
+const demo = 'https://demo.lusorae.pt/';
 export const checks = [
-  { name: 'beta', url: canonical, gate: true },
+  { name: 'beta', url: canonical + 'entrar', gate: true },
   { name: 'www', url: 'https://www.lusorae.pt/', secure: true },
   { name: 'http', url: 'http://lusorae.pt/' },
   // Check distinct reverse-proxy location classes, without account IDs, data or credentials.
   { name: 'api', url: canonical + 'api/auth/state', gate: true },
   { name: 'media', url: canonical + 'media/lusorae-beta-probe-not-a-real-id', gate: true },
   { name: 'static', url: canonical + 'sw.js', gate: true },
+  { name: 'showcase-entry', url: canonical, secure: true, showcaseRedirect: true },
+  { name: 'showcase', url: demo, secure: true, demoStatus: 200 },
+  { name: 'showcase-api', url: demo + 'api/auth/state', secure: true, demoStatus: 404 },
+  { name: 'showcase-media', url: demo + 'media/lusorae-beta-probe-not-a-real-id', secure: true, demoStatus: 404 },
+  { name: 'showcase-secret', url: demo + '.env', secure: true, demoStatus: 404 },
 ];
 
 // A proxy CONNECT and informational responses can precede the origin headers.
@@ -47,9 +53,15 @@ export function assess(check, response) {
     else if (status !== 401) issues.push('unexpected-gate-status');
     if (!values('www-authenticate').some(value => /^Basic\s+realm="Lusorae - Beta privada"(?:\s*,|$)/i.test(value))) issues.push('beta-auth-header');
     if (!values('cache-control').some(value => /(?:^|,)\s*no-store\s*(?:,|$)/i.test(value))) issues.push('beta-cache-control');
+  } else if (check.demoStatus !== undefined) {
+    if (check.demoStatus === 404 && status >= 200 && status < 300) issues.push('gate-open');
+    else if (status !== check.demoStatus) issues.push('unexpected-demo-status');
+    if (values('set-cookie').length) issues.push('demo-cookie');
   } else {
-    if (![301, 308].includes(status)) issues.push('redirect-status');
-    if (values('location').length !== 1 || values('location')[0] !== canonical) issues.push('redirect-target');
+    const accepted = check.showcaseRedirect ? [302] : [301, 308];
+    if (!accepted.includes(status)) issues.push('redirect-status');
+    if (values('location').length !== 1 || values('location')[0] !== (check.showcaseRedirect ? demo : canonical)) issues.push('redirect-target');
+    if (check.showcaseRedirect && status >= 200 && status < 300) issues.push('gate-open');
   }
   if (check.gate || check.secure) {
     const hsts = values('strict-transport-security');
