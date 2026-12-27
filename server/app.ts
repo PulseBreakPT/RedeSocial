@@ -13,7 +13,8 @@ import { active, as, changed, friendIds, type Ctx, type Env } from '../core/ctx'
 import { canReadMedia } from '../core/mediaAccess';
 import { madeByAi, sniff } from '../core/files';
 import { privatePng } from './pngPrivacy';
-import { privateWebp, WEBP_MAX } from './webpPrivacy';
+import { privateWebp, WEBP_MAX as PHOTO_MAX } from './webpPrivacy';
+import { privateJpeg } from './jpegPrivacy';
 import { call, Fault } from '../core/index';
 import { halt } from '../core/site';
 import { dropFromRooms } from '../core/rooms';
@@ -76,7 +77,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const ctx = (me = ''): Ctx => ({ db, env, me, now: Date.now() });
   const methods: Methods = { server: true, email: !!cfg.smtp || !!services.deliver, sms: !!cfg.twilio, google: !!cfg.google, apple: !!cfg.apple, passkeys: true, push: push.key, ai: !!ai, ice: publicIce(cfg.ice), maxUpload: cfg.maxUpload };
   const hit = rateLimiter(cfg.limits);
-  const uploads = new Map<string, { n: number; bytes: number }>(); let uploading = 0, authenticating = 0, webpProcessing=0;
+  const uploads = new Map<string, { n: number; bytes: number }>(); let uploading = 0, authenticating = 0, photoProcessing=0;
 
   // ---------- pedidos ----------
   const secure = origin.startsWith('https://'), NAME = secure ? '__Host-contas' : 'contas', origins = new Set([origin, ...cfg.extraOrigins.map(canonicalOrigin)]);
@@ -136,20 +137,20 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     const budget = length ?? Math.min(cap,remaining); if (budget < 1 || budget > remaining) throw new Fault('Já não tens espaço na conta. Apaga publicações com vídeo para continuares.','limite');
     if (current.n >= 2 || uploading >= 24) throw new Fault('Há ficheiros a serem enviados. Espera que terminem.','limite');
     // Reservar o tamanho antes do primeiro await: dois uploads em paralelo não excedem a quota.
-    current.n++; current.bytes += budget; uploads.set(me,current); uploading++;let webpReserved=false;
+    current.n++; current.bytes += budget; uploads.set(me,current); uploading++;let photoReserved=false;
     try {
       const it=q[Symbol.asyncIterator](), head: Buffer[]= []; let n=0;
       while (n < Math.min(1_000_000,budget)) { const {value,done}=await it.next(); if(done)break; head.push(value as Buffer); n+=(value as Buffer).length; if(n>budget)throw new Fault('O ficheiro excede o limite.'); }
       const first=Buffer.concat(head); if (!first.length) throw new Fault('O ficheiro está vazio.');
       const num=(k:string,max:number)=>{const v=Number(url.searchParams.get(k));return Number.isFinite(v)&&v>0&&v<=max?v:undefined;}, id=newId('md'), t=sniff(first,q.headers['content-type']??''), asFile=url.searchParams.get('ficheiro')==='1';
       const incoming=(async function*(){let received=first.length;try{yield first;for(;;){const {value,done}=await it.next();if(done)return;received+=(value as Buffer).length;if(received>budget)throw new Fault('O ficheiro excede o limite.');yield value as Buffer;}}finally{await it.return?.();}})();
-      const isWebp=t.mime==='image/webp'&&!asFile;if(isWebp){if(length!==undefined&&length>WEBP_MAX)throw new Fault('As fotografias WebP podem ter até 12 MB. Reduz a imagem antes de a enviar.','limite');if(webpProcessing>=4)throw new Fault('Há imagens WebP em processamento. Tenta novamente em breve.','limite');webpProcessing++;webpReserved=true;}
-      const safe=t.mime==='image/png'&&!asFile?privatePng(incoming,budget):isWebp?privateWebp(incoming,budget):incoming;
+      const isWebp=t.mime==='image/webp'&&!asFile,isJpeg=t.mime==='image/jpeg'&&!asFile;if(isWebp||isJpeg){if(length!==undefined&&length>PHOTO_MAX)throw new Fault('As fotografias JPEG e WebP podem ter até 12 MB. Reduz a imagem antes de a enviar.','limite');if(photoProcessing>=4)throw new Fault('Há fotografias em processamento. Tenta novamente em breve.','limite');photoProcessing++;photoReserved=true;}
+      const safe=t.mime==='image/png'&&!asFile?privatePng(incoming,budget):isWebp?privateWebp(incoming,budget):isJpeg?privateJpeg(incoming,budget):incoming;
       const size=await files.put(id,Readable.from(safe),budget).catch((e:Error)=>{throw e.message==='grande'?new Fault('O ficheiro excede o limite.'):e;});
       try { halt(authorised(),'ficheiros'); if(size>effectiveUpload(ctx(me),cfg.maxUpload)) throw new Fault('O ficheiro excede o limite.'); }
       catch(e){await files.drop([id]);throw e;}
       const w=num('w',20000),h=num('h',20000),dur=num('dur',36000),row=db.media.put({id,owner:me,kind:asFile?'ficheiro':t.kind,mime:t.mime,name:(url.searchParams.get('name')??'ficheiro').replace(/[\\/\0-\x1f"]/g,'_').slice(0,120),size,at:Date.now(),...(w&&{w}),...(h&&{h}),...(dur&&{dur}),...((url.searchParams.get('ai')==='1'||madeByAi(first))&&{ai:true})}); await settle(); json(r,200,row);
-    } finally { if(webpReserved)webpProcessing--; current.n--; current.bytes-=budget; uploading--; if(!current.n)uploads.delete(me); }
+    } finally { if(photoReserved)photoProcessing--; current.n--; current.bytes-=budget; uploading--; if(!current.n)uploads.delete(me); }
   }
   async function media(q: IncomingMessage, r: ServerResponse, id: string) {
     const m = db.media.get(id), s = await sessionOf(vault, tokens(q)[0], Date.now()); if (!m || !s || !canReadMedia(ctx(s.user), id) || !['GET', 'HEAD'].includes(q.method ?? '')) { r.writeHead(404, { 'cache-control': 'no-store' }); r.end(); return; }
