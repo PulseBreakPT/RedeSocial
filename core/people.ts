@@ -89,7 +89,12 @@ const badges = (x: Ctx, u: T.UserRow): T.Profile['badges'] => {
 
 /** Do que gosto: o que escolhi, as etiquetas que sigo e os assuntos a que costumo reagir. */
 export function likesOf(x: Ctx) { const me = need(x.db.users.get(x.me)), s = x.db.signals.get(x.me); return new Set([...me.tags ?? [], ...Object.keys(me.settings.temas).filter((k) => me.settings.temas[k]! > 0), ...Object.keys(s?.topics ?? {}).filter((k) => s!.topics[k]! > 2 && !(me.settings.temas[k]! < 0))]); }
-export const mutuals = (x: Ctx, who: string) => { const mine = new Set(friendIds(x, x.me)); return friendIds(x, who).filter((f) => mine.has(f)); };
+// An association belongs to both people. A legacy public setting cannot expose a
+// protected profile's graph, and another person's list cannot reveal a hidden peer.
+const canSeeLinks=(x:Ctx,u:T.UserRow|undefined):u is T.UserRow=>active(x,u)&&!blocked(x,x.me,u.id)&&!protectedProfile(x,u)&&allows(x,u.id,u.settings.verAmigos)&&(!u.settings.privado||allows(x,u.id,'amigos'));
+const visibleRelation=(x:Ctx,owner:string,id:string)=>{const u=x.db.users.get(id);return active(x,u)&&!blocked(x,x.me,id)&&(owner===x.me||id===x.me||canSeeLinks(x,u));};
+const linkIds=(x:Ctx,u:T.UserRow,what:'amigos'|'seguidores'|'segue')=>(what==='seguidores'?x.db.edges.by('to',`segue:${u.id}`).map(e=>e.from):x.db.edges.by('from',`${what==='amigos'?'amigo':'segue'}:${u.id}`).map(e=>e.to)).filter(id=>visibleRelation(x,u.id,id));
+export const mutuals = (x: Ctx, who: string) => { const o=x.db.users.get(who);if(!canSeeLinks(x,o))return [];const mine=new Set(friendIds(x,x.me));return linkIds(x,o,'amigos').filter(f=>mine.has(f)&&canSeeLinks(x,x.db.users.get(f))); };
 
 /** Ver o meu perfil pelos olhos de outra pessoa: um amigo em concreto, ou quem ainda não me conhece. */
 export const eyes = (x: Ctx, by: string) => { if (by !== 'publico' && !friends(x, x.me, by)) ban('Só podes ver o teu perfil como um amigo o vê.'); return as(x, by); };
@@ -99,10 +104,10 @@ export const twinOf = (x: Ctx, u: T.UserRow) => { if (u.id === x.me || friends(x
 /** Mudou de nome nas últimas duas semanas. Diz-se que mudou, nunca o nome que tinha: esse é de quem o deixou. */
 const renamed = (x: Ctx, u: T.UserRow) => { const c = u.id === x.me ? undefined : u.changes?.findLast((k) => k.what === 'name'); return c && c.at > x.now - 14 * DAY ? c.at : undefined; };
 const profile = (x: Ctx, u: T.UserRow): T.Profile => {
-  const mine = u.id === x.me, hidden = protectedProfile(x,u) || (u.settings.privado && !mine && !friends(x, u.id, x.me)), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && !p.chain && seesPost(x, p)), gone = u.memorial, follows = allows(x, u.id, u.settings.seguidores ?? 'todos');
+  const mine = u.id === x.me, hidden = protectedProfile(x,u) || (u.settings.privado && !mine && !friends(x, u.id, x.me)), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && !p.chain && seesPost(x, p)), gone = u.memorial, showLinks=canSeeLinks(x,u), follows = showLinks&&allows(x,u.id,u.settings.seguidores??'todos');
   return {
     ...person(x, u), links: shows(x, u, 'ligacoes') ? u.links : [], hooks: hidden ? [] : u.hooks ?? [], ...(x.db.edges.get(edgeId('silencia', x.me, u.id))?.until && { mutedUntil: x.db.edges.get(edgeId('silencia', x.me, u.id))!.until! }), since: u.at, role: u.role, ...(u.pronouns && shows(x, u, 'pronomes') && { pronouns: u.pronouns }), ...(u.cover && !protectedProfile(x,u) && { cover: u.cover }), mutual: mine ? 0 : mutuals(x, u.id).length,
-    counts: { posts: posts.length, friends: x.db.edges.count('from', `amigo:${u.id}`), followers: follows ? x.db.edges.count('to', `segue:${u.id}`) : null, following: follows ? x.db.edges.count('from', `segue:${u.id}`) : null },
+    counts: { posts: posts.length, friends: showLinks ? linkIds(x,u,'amigos').length : null, followers: follows ? linkIds(x,u,'seguidores').length : null, following: follows ? linkIds(x,u,'segue').length : null },
     keeper: !!gone && gone.keeper === x.me, ...(gone?.tribute && { tribute: { ...gone.tribute, ...(gone.keeper && x.db.users.has(gone.keeper) && { by: person(x, gone.keeper) }) } }), canMessage: !mine && !gone && allows(x,u.id,u.settings.mensagens) && !blocked(x, u.id, x.me) && !(minor(x, u) && !friends(x, u.id, x.me)), hidden, blocked: has(x, 'bloqueia', x.me, u.id), muted: has(x, 'silencia', x.me, u.id), restricted: has(x, 'restringe', x.me, u.id), favorite: has(x, 'favorito', x.me, u.id), bell: has(x, 'aviso', x.me, u.id),
     highlights: hidden ? [] : x.db.highlights.by('user', u.id).sort((a, b) => b.at - a.at).flatMap((h) => { const eligible = h.stories.map(id => x.db.stories.get(id)).filter(s => !!s && !s.removed && (s.author === x.me || !s.once) && seesStory(x, s)); const first = eligible.find(s => s?.id === h.cover) ?? eligible[0]; return first ? [{ id: h.id, name: h.name, cover: storyView(x, first) }] : []; }),
     badges: badges(x, u), ...(!protectedProfile(x,u) && showsBirthday(x, u) && { birthday: u.birth.slice(5, 10) }), ...(tripOf(x, u) && { trip: tripOf(x, u)! }), ...(renamed(x, u) && { renamed: renamed(x, u)! }), ...(twinOf(x, u) && { twin: twinOf(x, u)! }),
@@ -147,8 +152,8 @@ export const people = {
   suggestPeople: read('people', none, (x) => {
     const me = need(x.db.users.get(x.me)), score = new Map<string, { n: number; why: string; all: Set<string>; club?: string }>(), add = (u: string, n: number, why: string, club?: string) => { const s = score.get(u); score.set(u, { n: (s?.n ?? 0) + n, why: s && s.n >= n ? s.why : why, all: new Set([...s?.all ?? [], why]), ...((s?.club ?? club) && { club: s?.club ?? club! }) }); };
     // Quem esconde a lista de amigos não serve de ponte: a sugestão diria com quem se dá.
-    const open = (f: string) => x.db.users.get(f)?.settings.verAmigos !== 'ninguem';
-    for (const f of friendIds(x, x.me)) if (open(f)) {const circle=friendIds(x,f);for(const ff of circle)add(ff, 3 / Math.log2(2+circle.length), 'amigos');}
+    const open = (f:string) => {const u=x.db.users.get(f);return canSeeLinks(x,u)&&!minor(x,u);};
+    for (const f of friendIds(x, x.me)) if (open(f)) {const circle=linkIds(x,x.db.users.get(f)!,'amigos');for(const ff of circle)add(ff, 3 / Math.log2(2+circle.length), 'amigos');}
     for (const r of x.db.rsvps.by('user',x.me)) {
       const e=x.db.events.get(r.event);
       if(!e || e.cancelled || e.at>x.now || !e.here?.includes(x.me) || !eligibleParticipation(x,e,x.me) || !['vou','talvez'].includes(r.state)) continue;
@@ -163,7 +168,7 @@ export const people = {
     for(const [who,s] of score) {
       const seen=me.impressions?.[who];
       if(seen && seen.count>=5 && x.now-seen.at<30*DAY) score.delete(who);
-      else s.n+=1/(1+x.db.edges.count('from','amigo:'+who)/20);
+      else {const u=x.db.users.get(who);if(canSeeLinks(x,u))s.n+=1/(1+linkIds(x,u,'amigos').length/20);}
     }
     return [...score].map(([u, s]) => ({ u: x.db.users.get(u), s })).filter(({ u }) => active(x, u) && !u!.memorial && u!.id !== x.me && !friends(x, x.me, u!.id) && !has(x, 'pedido', x.me, u!.id) && !has(x, 'pedido', u!.id, x.me) && !blocked(x, x.me, u!.id) && !x.db.hides.has(`${x.me}:${u!.id}`) && !minor(x, u!))
       .sort((a, b) => b.s.n - a.s.n).slice(0, 30).map(({ u, s }) => { const both = mutuals(x, u!.id).filter(open), club = x.db.groups.get(s.club); return { ...person(x, u!), mutual: both.length, why: s.why, all: [...s.all], by: both.slice(0, 3).map((k) => person(x, k)), ...(club && { club: club.name }) }; });
@@ -193,9 +198,9 @@ export const people = {
   findContacts: read('people', obj({ handles: list(text(60), 2000) }), (x, i) => i.handles.map((h) => x.db.users.by('handle', h.toLowerCase().replace(/^@/, ''))[0]).filter((u) => active(x, u) && u!.id !== x.me && !blocked(x, x.me, u!.id)).map((u) => person(x, u!))),
   getLinks: read('people', obj({ who: id, what: one('amigos', 'seguidores', 'segue', 'comum') }), (x, i) => {
     const u = user(x, i.who);
-    if (!allows(x, u.id, u.settings.verAmigos) || (u.settings.privado && !allows(x, u.id, 'amigos'))) ban('Esta pessoa não partilha as suas ligações.');
+    if (!canSeeLinks(x,u)) ban('Esta pessoa não partilha as suas ligações.');
     if ((i.what === 'seguidores' || i.what === 'segue') && !allows(x, u.id, u.settings.seguidores ?? 'todos')) ban('Esta pessoa não mostra quem segue nem quem a segue.');
-    const ids = i.what === 'comum' ? mutuals(x, u.id) : i.what === 'seguidores' ? x.db.edges.by('to', `segue:${u.id}`).map((e) => e.from) : x.db.edges.by('from', `${i.what === 'amigos' ? 'amigo' : 'segue'}:${u.id}`).map((e) => e.to);
+    const ids = i.what==='comum'?mutuals(x,u.id):linkIds(x,u,i.what);
     return ids.map((k) => x.db.users.get(k)).filter((k) => active(x, k) && !blocked(x, x.me, k!.id)).slice(0, 500).map((k) => person(x, k!));
   }),
 
