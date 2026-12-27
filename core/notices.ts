@@ -1,5 +1,6 @@
 import { quiet, NOTICE_GROUP, ban, blocked, changed, need, friends, has, person, read, seesPost, validGroupInvite, write, type Ctx } from './ctx';
 import { endOf, seesEvent, validEventInvite } from './events';
+import { canEnter } from './rooms';
 import { validChatLinkApplicant } from './chats';
 import { bool, Fault, id, int, list, none, obj, opt } from './schema';
 import type * as T from './types';
@@ -8,7 +9,7 @@ function waits(x: Ctx, n: T.NoticeRow, from?: string): boolean | null {
   const target=n.key.startsWith(n.kind+':')?n.key.slice(n.kind.length+1):n.key;
   if(n.kind==='direto'){
     const room=x.db.rooms.get(target);
-    if(!room || room.ended)return null;
+    if(!room || room.ended || !canEnter(x,room))return null;
   }
   if(['vespera','lembrete','vaga'].includes(n.kind)){
     const e=x.db.events.get(target);

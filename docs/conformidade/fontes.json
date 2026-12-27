@@ -2210,6 +2210,25 @@
       "reviewScope": "Excerto indexado da orientação britânica a famílias sobre contactos e visibilidade.",
       "finding": "Definições de contactos e privacidade podem reduzir a exposição a desconhecidos e ao assédio.",
       "application": "Referência comparativa não vinculativa em Portugal: aplicar preferências atuais também aos convites antigos."
+    },
+    {
+      "id": "mdn-webrtc-peer-close",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/close",
+      "title": "MDN — RTCPeerConnection.close()",
+      "authority": "MDN",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "engenharia",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto oficial sobre encerramento de ligações e recursos ICE no cliente.",
+      "finding": "Fechar a ligação no cliente liberta recursos e termina as emissões; não basta fechar a autorização do servidor.",
+      "application": "Notificar contas removidas e terminar a sala se anfitrião perde pertença; validar clientes separadamente, sem promessa de corte P2P instantâneo."
     }
   ]
 }
