@@ -11,9 +11,6 @@ import { t } from '../lib/i18n';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Button, GoButton } from '../ui/controls';
 import { Line } from '../ui/kit';
-import Denounce from './Denounce';
-import Help from './Help';
-import Licences from './Licences';
 
 const s = stylex.create({
   text: { display: 'grid', gap: 40, maxWidth: 780, fontSize: 16, lineHeight: 1.6 },
@@ -21,8 +18,8 @@ const s = stylex.create({
   list: { display: 'grid', gap: 8, paddingLeft: 18, listStyle: 'disc' }, note: { fontSize: 14, lineHeight: 1.5, color: c.muted },
   part: { display: 'grid', gap: 16 }, h2: { fontSize: { default: 25, [bp.phone]: 20 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
 });
-/** Um só ficheiro para tudo o que se abre sem conta, para o arranque não ter de conhecer mais nenhum. */
-export default function Legal() { const at = useLocation().pathname.replace(/\/+$/, ''); return at === '/denunciar' ? <Denounce /> : at === '/ajuda' ? <Help /> : at === '/licencas' ? <Licences /> : <Text />; }
+/** Só os documentos legais partilham este módulo; ajuda, denúncias e licenças têm rotas próprias. */
+export default function Legal() { return <Text />; }
 /** O que se pode fazer já em cada página, sem ter de procurar no texto. */
 const NEXT: Record<string, () => [string, string][]> = {
   '/privacidade': () => [['/definicoes/dados', t('Levar os meus dados')], ['/definicoes/privacidade', t('Escolher quem vê')], ['/definicoes/conta', t('Apagar a conta')]],

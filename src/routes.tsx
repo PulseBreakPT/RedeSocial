@@ -17,10 +17,15 @@ export const appRoutes: RouteObject[] = [...ENTRIES.map(([path, load]): RouteObj
 const entry = () => import('./pages/Entry'), legal = () => import('./pages/Legal');
 export const entryRoute: RouteObject = { path: 'entrar', lazy: lazy(entry) };
 /** Abrem-se sem conta: textos legais e denúncia. */
-export const openRoutes: RouteObject[] = LAW().map(([path]) => ({ path, lazy: lazy(legal) }));
+// Denúncias, ajuda e licenças não carregam todos os textos legais nem as outras ferramentas.
+const publicLoaders: Record<string, Loader> = {
+  '/denunciar': () => import('./pages/Denounce'), '/ajuda': () => import('./pages/Help'), '/licencas': () => import('./pages/Licences'),
+};
+const openLoader = (path: string) => publicLoaders[path] ?? legal;
+export const openRoutes: RouteObject[] = LAW().map(([path]) => ({ path, lazy: lazy(openLoader(path)) }));
 /** Traz o código da página quando o rato passa pela ligação. Se falhar, a navegação volta a tentar. `out`: ainda ninguém entrou, por isso vai dar à entrada. */
 export function prefetch(to: string, out = false) {
-  if (out) { void (LAW().some(([path]) => path === to) ? legal : entry)().catch(() => {}); return; }
+  if (out) { const path = to.split(/[?#]/)[0]!.replace(/\/+$/, ''); void (LAW().some(([p]) => p === path) ? openLoader(path) : entry)().catch(() => {}); return; }
   const parts = to.split(/[?#]/)[0]!.split('/').filter(Boolean), hit = ENTRIES.find(([p]) => { const k = p.split('/').filter(Boolean); return k.length === parts.length && k.every((x, i) => x[0] === ':' || x === parts[i]); });
   void hit?.[1]().catch(() => {});
 }
