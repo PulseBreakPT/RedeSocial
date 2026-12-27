@@ -29,6 +29,11 @@ export function annualReport(x:Ctx) {
     recursos:x.db.appeals.all().filter(a=>new Date(a.at).getUTCFullYear()===year).length};
 }
 
+// A expiração automática não deve impedir resposta ou recurso através da conta.
+export function hasUnresolvedAccountCase(x:Ctx,user:string){
+ const d=x.db;
+ return d.reports.by('owner',user).some(r=>r.state==='aberta')||d.reports.by('by',user).some(r=>r.state==='aberta')||d.appeals.by('user',user).some(a=>a.state==='aberto')||d.opsRecords.by('owner',user).some(r=>(r.kind==='privacidade'||r.kind==='support')&&!['resolvido','arquivado'].includes(r.state));
+}
 export async function inactiveAccounts(x:Ctx,vault:Vault,send:(to:string,subject:string,body:string)=>Promise<void>) {
   for(const u of x.db.users.all()) {
     if(u.role!=='pessoa'||u.memorial||u.demo||u.status!=='ativa'||x.env.online(u.id)) continue;
@@ -41,10 +46,10 @@ export async function inactiveAccounts(x:Ctx,vault:Vault,send:(to:string,subject
     }
     if(!u.inactiveWarning) {
       try {
-        await send(c.email,'Conta inativa no Largo','Entra no Largo nos próximos 180 dias para manteres a conta. Depois desse prazo, a conta e os seus dados serão apagados.');
+        await send(c.email,'Conta inativa no Largo','Entra no Largo nos próximos 180 dias para manteres a conta. Depois desse prazo, a conta poderá ser apagada, salvo se existir um processo por concluir ou outra condição de proteção aplicável.');
         if(x.db.users.get(u.id)===u)x.db.users.patch(u.id,{inactiveWarning:x.now});
       } catch { /* Sem aviso enviado, nunca arranca o prazo. */ }
-    } else if(u.inactiveWarning<=x.now-180*DAY && x.env.closeAccount && !x.db.reports.by('owner',u.id).some(r=>r.state==='aberta')) {
+    } else if(u.inactiveWarning<=x.now-180*DAY && x.env.closeAccount && !hasUnresolvedAccountCase(x,u.id)) {
       if(x.db.users.get(u.id)!==u || x.env.online(u.id))continue;
       eraseUser(x,u.id);
       x.env.closeAccount(u.id);
