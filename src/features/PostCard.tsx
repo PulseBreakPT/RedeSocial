@@ -112,7 +112,7 @@ export const SoundLink = ({ post, style }: { post: Post; style: stylex.StyleXSty
 /** Tudo o que a publicação leva dentro: texto, multimédia, sondagem, ligação, evento e citação. */
 export function PostBody({ post, full, auto }: { post: Post; full?: boolean; auto?: boolean }) {
   const me = useMe(), [shown, setShown] = useState(!post.sensitive || me.settings.sensivel), [all, setAll] = useState(!!full), [other, setOther] = useState<string>(), alone = !post.text.includes('\n') && !post.media.length && !post.link && !post.quote, short = alone && post.text.length < 80, mid = alone && !short && post.text.length < 170, long = post.text.length > 620 || post.text.split('\n').length > 9;
-  const two = post.duet !== undefined && (!!post.words || !!post.short), [busy, setBusy] = useState(false), translate = async () => { setBusy(true); try { setOther(await (await import('../lib/translate')).translate(post.text, undefined, post.lang)); } catch (e) { toast((e as Error).message); } setBusy(false); };
+  const two = post.duet !== undefined && (!!post.words || !!post.short), [busy, setBusy] = useState(false), translate = async () => { setBusy(true); try { setOther(await (await import('../lib/translate')).translate(post.text, undefined, post.lang, post.id)); } catch (e) { toast((e as Error).message); } setBusy(false); };
   const foreign = post.lang && post.lang !== document.documentElement.lang.slice(0, 2);
   return (
     <>
