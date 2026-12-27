@@ -33,6 +33,13 @@ describe('textos legais', () => {
     expect(OWNER.host).toContain('Hostinger');
   });
 
+  it('não promete contactos oficiais nem identificação enquanto faltam dados do responsável',()=>{
+    const docs=(path:string)=>JSON.stringify(DOCS.find(d=>d.path===path));
+    if(!OWNER.email){expect(docs('/contactos')).toContain('ainda não está configurado');expect(docs('/contactos')).toContain('não substitui um contacto oficial');expect(docs('/contactos')).not.toContain('Escreve para');}
+    if(!OWNER.name||!OWNER.address||!OWNER.email){expect(docs('/termos')).toContain('identificação do responsável continua por completar');expect(docs('/privacidade')).toContain('antes da abertura da rede a utilizadores reais');}
+    expect(docs('/termos')).toContain('só quem a administra pode');expect(docs('/termos')).toContain('não há ainda um recurso específico');
+  });
+
   it('só têm ligações para páginas e secções que existem', () => {
     const open = [...DOCS.map((d) => d.path), '/denunciar', '/ajuda', '/licencas', '/entrar', '/eventos', '/grupos'], bad: string[] = [];
     for (const d of [...DOCS, { ...DOCS[0]!, path: '/ajuda', parts: HELP }]) for (const m of JSON.stringify(d).matchAll(/\]\((\/[^)]*)\)/g)) { const [path, id] = m[1]!.replace(/\?[^#]*/, '').split('#'); const doc = DOCS.find((x) => x.path === path); if (!(open.includes(path!) || settings.includes(path!)) || (id && !(path === '/ajuda' ? HELP.some((g) => g.id === id || g.asks.some((k) => k.id === id)) : doc?.parts.some((p) => p.id === id)))) bad.push(`${d.path}: ${m[1]}`); }
