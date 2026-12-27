@@ -993,6 +993,41 @@
       "reviewScope": "Definição de privilégio mínimo do glossário, excerto indexado.",
       "finding": "Restringir privilégios aos recursos e autorizações necessários à tarefa.",
       "application": "Atalho de levantamento exige accountsWrite e casesWrite; proteção de casos de menores, escalamento e conflitos mantida."
+    },
+    {
+      "id": "edpb-lia-guidelines-v2-2026",
+      "url": "https://www.edpb.europa.eu/system/files/2026-11/edpb_guidelines_202401_legitimateinterest_v2_en.pdf",
+      "title": "EDPB — Guidelines 1/2024 on Article 6(1)(f), version 2.0",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "conformidade",
+        "ia"
+      ],
+      "versionDate": "2026-11-10",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Página oficial de publicação 10/11/2026 (versão 2.0, consulta encerrada), exemplos 5–6 e ponderação na p. 21 do PDF indexado; não lido integralmente.",
+      "finding": "Dados publicados online não autorizam automaticamente novos tratamentos; avaliar necessidade, impacto, expectativas e ponderação dos direitos.",
+      "application": "Pesquisa sem transferência de perguntas ou fontes; futura tradução externa exige validação da base, contratos e contexto. Rever restantes finalidades na próxima ronda."
+    },
+    {
+      "id": "edpb-process-lawfully-sme",
+      "url": "https://www.edpb.europa.eu/sme/be-compliant/process-personal-data-lawfully_en",
+      "title": "EDPB — Process personal data lawfully",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Secções indexadas sobre base jurídica, consentimento e interesse legítimo.",
+      "finding": "A base jurídica depende da finalidade e dos requisitos; consentimento livre, específico e revogável não se presume.",
+      "application": "Não tratar a opção de publicar como consentimento para transferir a pergunta a IA; rever cada finalidade separadamente."
     }
   ]
 }

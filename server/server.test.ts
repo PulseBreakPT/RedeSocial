@@ -141,19 +141,20 @@ describe('rede', () => {
     const sys = await boss.rpc('getSystem'); expect(sys.machine).toMatchObject({ kind: 'servidor', store: cfg.database ? 'Postgres' : 'SQLite' }); expect(sys.machine.minutes).toHaveLength(60); expect(sys.machine.minutes.at(-1).n + sys.machine.minutes.at(-2).n).toBeGreaterThan(0); expect(JSON.stringify(sys)).not.toMatch(/segredo|mail\.pt/);
     expect((await boss.rpc('getAccount', { who: 'painel' })).access).toEqual({ sessions: 1, two: false }); expect(await boss.rpc('endSessions', { who: p.id })).toEqual({ n: 1 }); await expect(p.rpc('getMe')).rejects.toMatchObject({ status: 401 });
   });
-  it('distingue leitura autorizada, fontes públicas e procuras de apoio antes de consultar a IA', async () => {
+  it('mantém todas as perguntas livres e fontes da pesquisa no próprio servidor', async () => {
     const a = await join2('paga'), before=aiRequests.length;
     await a.rpc('publish', { text: 'O café da praça é bom', audience: 'publico', media: [] });
     // Uma conta real nasce privada: o autor lê o texto, mas não o transfere ao fornecedor.
     expect(await a.rpc('ask', { q: 'café bom?' })).toMatchObject({ ai: false, text: 'O café da praça é bom' });
     expect(aiRequests).toHaveLength(before);
     await a.rpc('updateSettings',{privado:false});
-    expect(await a.rpc('ask', { q: 'café bom?' })).toMatchObject({ ai: true, text: 'resposta' });
-    expect(aiRequests).toHaveLength(before+1);
+    expect(await a.rpc('ask', { q: 'café bom?' })).toMatchObject({ ai: false, text: 'O café da praça é bom' });
+    expect(await a.rpc('ask', { q:'café bom? Pessoa Exemplo pessoa@example.invalid' })).toMatchObject({ ai:false });
+    expect(aiRequests).toHaveLength(before);
     await a.rpc('publish',{text:'Café bom: relato reservado para mim',audience:'eu',media:[]});
     expect(await a.rpc('ask',{q:'café bom?'})).toMatchObject({ai:false});
     expect(await a.rpc('ask',{q:'apoio psicológico'})).toMatchObject({ai:false,sources:[]});
-    expect(aiRequests).toHaveLength(before+1);
+    expect(aiRequests).toHaveLength(before);
   });
   it('protege chats, texto avulso, publicações privadas e mensagens não entregues nas ajudas',async()=>{
     const a=await join2('ajuda1'),b=await join2('ajuda2'),before=aiRequests.length;
