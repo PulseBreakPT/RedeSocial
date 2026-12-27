@@ -15,6 +15,7 @@ import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
 import { saveDraft } from './chat-lib';
+import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { useOpenChat } from './people';
 import { pickPeople } from './pick';
 
@@ -38,7 +39,7 @@ export function HooksEditor({ value, onChange }: { value: Hook[]; onChange: (v: 
 }
 export function Hooks({ who, mine }: { who: Profile; mine: boolean }) {
   const me = useMe(), chat = useOpenChat(); if (!who.hooks.length) return null;
-  const reply = async (h: Hook) => { try { const { id } = await rpc('openChat', { who: who.id }); saveDraft(`${me.id}:${id}`, `“${t(h.q)} ${h.a}”\n`); void chat({ chat: id }); } catch (e) { toast((e as Error).message); } };
+  const reply = async (h: Hook) => { const epoch=sessionDraftEpoch(); try { const { id } = await rpc('openChat', { who: who.id }); if(epoch!==sessionDraftEpoch())return; saveDraft(epoch,`${me.id}:${id}`, `“${t(h.q)} ${h.a}”\n`); void chat({ chat: id }); } catch (e) { toast((e as Error).message); } };
   return <Card><Pad><Stack gap={16}>{who.hooks.map((h) => <Line key={h.q} between gap={16}><div style={{ minWidth: 0, overflowWrap: 'anywhere' }}><Text kind="muted">{t(h.q)}</Text><Text kind="big">{h.a}</Text></div>{!mine && who.canMessage && <Button small icon={MessageCircle} onClick={() => void reply(h)}>{t('Responder')}</Button>}</Line>)}</Stack></Pad></Card>;
 }
 

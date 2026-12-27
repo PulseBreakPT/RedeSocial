@@ -1,6 +1,7 @@
 // Dados de formulários e pesquisas da sessão. Sem armazenamento persistente partilhado.
 import { past, savedSearches } from './past';
 import { clearCommandUsage } from './commandUsage';
+import { clearDraftSession } from './sessionDrafts';
 // Rascunhos anónimos só servem para uma breve ida aos textos legais.
 // Expiram por inatividade; a aba em edição continua a poder ser usada.
 export const FORM_DRAFT_TTL = 15 * 60_000;
@@ -23,7 +24,7 @@ export const kept = {
 };
 // Os dados legados eram globais, sem proprietário verificável; nunca os importar para outra conta.
 export function clearPrivateBrowserState() {
-  for(const key of formDrafts.keys())forget(key); past.write([]); savedSearches.write([]); clearCommandUsage();
+  for(const key of formDrafts.keys())forget(key); past.write([]); savedSearches.write([]); clearCommandUsage(); clearDraftSession();
   for (const key of OLD) {
     try { localStorage.removeItem(key); } catch { /* armazenamento indisponível */ }
     try { sessionStorage.removeItem(key); } catch { /* armazenamento indisponível */ }
