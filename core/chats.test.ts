@@ -5,20 +5,20 @@ import { call, type In, type OpName, type Out } from './index';
 import type { Ctx, Env } from './ctx';
 import { createUser } from './people';
 import { createDb } from './store';
-import { tick } from './tick';
+import { daily, tick } from './tick';
 import type { Live } from './types';
 
 const T0 = Date.UTC(2026, 5, 10, 12), H = 36e5, D = 24 * H;
 function world(people = ['ana', 'rui', 'eva', 'gil']) {
-  const db = createDb(), sent: { to: string[]; e: Live }[] = []; let now = T0;
-  const env: Env = { online: () => false, emit: (to, e) => void sent.push({ to, e }), push: () => {}, dropMedia: () => {}, limits: false, after: () => {} };
+  const db = createDb(), pushed:string[]=[], sent: { to: string[]; e: Live }[] = []; let now = T0;
+  const env: Env = { online: () => false, emit: (to, e) => void sent.push({ to, e }), push: (to) => void pushed.push(to), dropMedia: () => {}, limits: false, after: () => {} };
   const ctx = (me: string): Ctx => ({ db, env, me, now }), as = <K extends OpName>(me: string, name: K, input: In<K>) => call(ctx(me), name, input) as Promise<Out<K>>;
   people.forEach((h) => createUser(ctx(''), { name: h[0]!.toUpperCase() + h.slice(1), handle: h, birth: '1990-05-05', id: h }));
   const befriend = async (a: string, b: string) => { await as(a, 'setFriend', { who: b, on: true }); await as(b, 'setFriend', { who: a, on: true }); };
   const file = (owner: string, kind: 'foto' | 'video' | 'audio' = 'foto') => { const id = `ficheiro${db.media.size}`; db.media.put({ id, owner, kind, mime: '', name: 'x', size: 9, at: now }); return { id, kind }; };
   const say = async (who: string, chat: string, text: string, more: Partial<In<'sendMessage'>> = {}) => { now += 1000; return (await as(who, 'sendMessage', { chat, text, ...more })).id; };
   const read = async (who: string, chat: string) => (await as(who, 'getMessages', { chat })).items;
-  return { db, as, befriend, file, say, read, sent, now: () => now, pass: (ms: number) => { now += ms; tick(ctx('')); } };
+  return { db, as, befriend, file, say, read, sent, pushed, daily:()=>daily(ctx('')), now: () => now, pass: (ms: number) => { now += ms; tick(ctx('')); } };
 }
 const pair = async () => { const w = world(); await w.befriend('ana', 'rui'); return { w, id: (await w.as('ana', 'openChat', { who: 'rui' })).id }; };
 
@@ -282,4 +282,65 @@ it('uma chamada privada requer permissões atuais nos dois sentidos',async()=>{
  await w.as('rui','updateSettings',{mensagens:'ninguem'});await expect(w.as('ana','getRoom',{id:r.id})).rejects.toThrow();
  const before=w.sent.length;await w.as('ana','signal',{id:r.id,to:'pr',data:{test:true}});expect(w.sent.slice(before).some(s=>s.e.t==='sinal')).toBe(false);
  await expect(w.as('ana','startRoom',{kind:'chamada',chat:id,video:false,peer:'pa'})).rejects.toThrow();w.pass(1000);expect(w.db.rooms.get(r.id)?.ended).toBeTruthy();
+});
+
+describe('bloqueio em conversas partilhadas', () => {
+  it('não conta mensagens bloqueadas no resumo diário nem faz push ao destinatário', async()=>{
+    const w=world();await w.befriend('eva','ana');await w.befriend('eva','rui');
+    const {id}=await w.as('eva','createChat',{name:'Grupo resumo',people:['ana','rui']});
+    await w.as('ana','answerGroupChat',{id,on:true});await w.as('rui','answerGroupChat',{id,on:true});
+    await w.as('ana','readAll',undefined);
+    await w.as('ana','updateSettings',{resumo:true});
+    await w.as('ana','block',{who:'rui',on:true});
+    w.pushed.length=0; await w.say('rui',id,'Só mensagem bloqueada');
+    expect(w.pushed).not.toContain('ana'); expect(w.pushed).toContain('eva');
+    w.daily();
+    expect(w.db.notices.by('user','ana').filter(n=>n.kind==='resumo')).toEqual([]);
+  });
+  it('isola a entrega, pesquisa, histórico e interações em ambos os sentidos, sem impedir terceiros nem denúncias legítimas', async () => {
+    const w=world(); await w.befriend('eva','ana'); await w.befriend('eva','rui'); await w.befriend('ana','rui');
+    const {id}=await w.as('eva','createChat',{name:'Grupo de teste',people:['ana','rui']});
+    await w.as('ana','answerGroupChat',{id,on:true}); await w.as('rui','answerGroupChat',{id,on:true});
+    const old=await w.say('rui',id,'Histórico sintético');
+    const reportId=await w.say('rui',id,'Denúncia anterior sintética');
+    await w.as('ana','report',{what:'mensagem',target:reportId,reason:'assedio',note:'Teste sintético'});
+    const direct=(await w.as('ana','openChat',{who:'rui'})).id;
+    const oldDirect=await w.say('rui',direct,'Prova privada antiga');
+    w.pass(1000); await w.as('ana','block',{who:'rui',on:true});
+    const before=(await w.as('ana','getChat',{id})).unread;
+    w.sent.length=0; w.pushed.length=0;
+    const hidden=await w.say('rui',id,'Mensagem invisível @ana @todos');
+    expect(w.sent.filter(v=>v.e.t==='mensagem').flatMap(v=>v.to)).toEqual(['eva']);
+    expect(w.pushed).not.toContain('ana');
+    expect((await w.read('ana',id)).map(m=>m.id)).not.toContain(hidden);
+    expect((await w.read('ana',id)).map(m=>m.id)).not.toContain(old);
+    expect((await w.read('eva',id)).map(m=>m.id)).toContain(hidden);
+    expect((await w.as('ana','getChat',{id})).unread).toBe(before);
+    expect(await w.as('ana','searchMessages',{q:'invisível',chat:id})).toEqual([]);
+    await expect(w.as('ana','reactMessage',{id:hidden,kind:'gosto'})).rejects.toThrow();
+    await expect(w.as('ana','sendMessage',{chat:id,text:'Resposta',reply:hidden})).rejects.toThrow();
+    await expect(w.as('ana','report',{what:'mensagem',target:hidden,reason:'assedio',note:'Identificador adivinhado'})).rejects.toThrow();
+    expect((await w.as('ana','getMessages',{chat:id,before:hidden})).items).toEqual([]);
+    await w.as('ana','block',{who:'rui',on:true});
+    await expect(w.as('ana','report',{what:'mensagem',target:hidden,reason:'assedio',note:'Continua vedado'})).rejects.toThrow();
+    await w.as('ana','report',{what:'mensagem',target:old,reason:'assedio',note:'Já conhecida antes do bloqueio'});
+    expect((await w.as('ana','getMyCases',undefined)).sent.length).toBe(2);
+    expect((await w.read('ana',direct)).map(m=>m.id)).toContain(oldDirect);
+    await expect(w.as('rui','editMessage',{id:oldDirect,text:'Edição depois do bloqueio'})).rejects.toThrow();
+    await expect(w.as('ana','reactMessage',{id:oldDirect,kind:'gosto'})).rejects.toThrow();
+    w.sent.length=0; const reverse=await w.say('ana',id,'Sentido inverso');
+    expect(w.sent.filter(v=>v.e.t==='mensagem').flatMap(v=>v.to)).toEqual(['eva']);
+    expect((await w.read('rui',id)).map(m=>m.id)).not.toContain(reverse);
+    const neutral=await w.say('eva',id,'Terceira pessoa');
+    expect((await w.read('rui',id)).map(m=>m.id)).toContain(neutral);
+    expect((await w.read('ana',id)).map(m=>m.id)).toContain(neutral);
+    await w.as('ana','reactMessage',{id:neutral,kind:'gosto'});
+    expect((await w.read('rui',id)).find(m=>m.id===neutral)?.reactions).toEqual([]);
+    expect((await w.read('eva',id)).find(m=>m.id===neutral)?.reactions).toMatchObject([{n:1}]);
+    const poll=await w.say('eva',id,'Pergunta sintética',{poll:{options:['A','B']}});
+    const options=(await w.read('ana',id)).find(m=>m.id===poll)!.poll!.options;
+    await w.as('ana','vote',{id:poll,options:[options[0]!.id]});
+    expect((await w.read('rui',id)).find(m=>m.id===poll)?.poll?.total).toBe(0);
+    expect((await w.read('eva',id)).find(m=>m.id===poll)?.poll?.total).toBe(1);
+  });
 });
