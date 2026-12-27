@@ -30,3 +30,18 @@ export function transferWindow(origin){
     snapshot(){return {revision,pending:[...pending].map(id=>names.get(id)[0]),got:[...got],aborted:[...aborted]};},
   };
 }
+
+// The result must refer to a real new document and an observed paint. Missing
+// values are not zero cost or zero latency.
+export function documentLoader(name,nav){
+  if(typeof nav?.errorText==='string'&&nav.errorText)throw Error('Navegação falhou ('+name+'): '+nav.errorText);
+  if(typeof nav?.loaderId!=='string'||!nav.loaderId.trim())throw Error('Navegação não confirmou novo documento: '+name+' (loader ausente)');
+  return nav.loaderId;
+}
+export function assertVisitEvidence(name, snapshot, paint){
+  if(snapshot.pending.length||!snapshot.got.length||
+     snapshot.got.some(([,size,at,end])=>!Number.isFinite(size)||size<0||!Number.isFinite(at)||!Number.isFinite(end)||end<at)||
+     !snapshot.got.some(([,size])=>size>0))throw Error('Medição de rede incompleta: '+name);
+  if(!Number.isFinite(paint.pintura)||paint.pintura<=0||!Number.isFinite(paint.maior)||paint.maior<=0||
+     !Number.isFinite(paint.salto)||paint.salto<0)throw Error('Medição de pintura incompleta: '+name);
+}
