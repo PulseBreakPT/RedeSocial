@@ -3,6 +3,9 @@
 import { execFileSync } from 'node:child_process';
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { appendDeletion, initializeDeletionJournal, selectDeletedAccounts } from './deletionJournal';
 import { describe, expect, it } from 'vitest';
 import { createDb, tableOf, type Wrote } from '../core/store';
 import { createVault, closeSessions, purge } from '../core/auth';
@@ -50,6 +53,7 @@ describe.skipIf(!container)('recuperação PostgreSQL isolada (sem acesso a prod
     const made:string[]=[];const changes:Change[]=[];const wrote:Wrote=(table,id,row)=>changes.push({table,id,json:row===null?null:JSON.stringify(row)});
     const db=createDb(wrote),vault=createVault(wrote),dropped=new Set<string>(),now=Date.UTC(2026,11,27);
     const ctx:Ctx={db,me:'',now,env:{online:()=>false,emit:()=>{},push:()=>{},dropMedia:(files)=>files.forEach(id=>dropped.add(id)),limits:false,after:()=>{}}};
+    const journalDir=mkdtempSync(tmpdir()+'/lusorae-dr-journal-'),journalKey=randomBytes(32);
     const old='dr_apagada',keep='dr_preservada',media='dr_media',other='dr_media_keep',bits=Buffer.concat([Buffer.alloc(1024*1024,23),Buffer.from('fim')]);
     try {
       for(const name of [source,restored]){run(['createdb','-U','largo_test',name]);made.push(name);}
@@ -72,6 +76,7 @@ describe.skipIf(!container)('recuperação PostgreSQL isolada (sem acesso a prod
       const original=run(['pg_dump','-U','largo_test','--format=custom','--no-owner','--no-acl','--dbname='+source]);
       const e=envelope(original),authenticated=e.open(e.bytes);expect(authenticated).toEqual(original);
       // Aplicação de uma eliminação na origem DEPOIS da cópia, sem gerar dados reais.
+      const initialAnchor=initializeDeletionJournal(journalDir,journalKey),latestAnchor=appendDeletion(journalDir,journalKey,initialAnchor,old,now+1);
       eraseUser(ctx,old);purge(vault,old);closeSessions(vault,keep);await src.files.drop([...dropped]);await src.store.save(changes.splice(0));
       expect(await src.files.size(media)).toBeUndefined();await src.store.close();src=undefined;
       run(['pg_restore','-U','largo_test','--single-transaction','--exit-on-error','--no-owner','--no-acl','--dbname='+restored],authenticated);
@@ -84,10 +89,10 @@ describe.skipIf(!container)('recuperação PostgreSQL isolada (sem acesso a prod
       expect(restoredDb.votes.has('dr_vote_old')).toBe(true);
       expect(restoredDb.notes.has(oldNote)).toBe(true);
       expect(restoredDb.boxes.get('dr_box')?.shared).toEqual([old]);
-      // Simulação de uma lista externa de eliminação conhecida e política de revogação de todas as sessões.
-      // Não constitui um diário durável de eliminações de produção.
+      // O diário sintético e a âncora ficam fora da cópia da base; não existe ainda ligação à produção.
       const replayCtx={...ctx,db:restoredDb,env:{...ctx.env,dropMedia:(files:string[])=>files.forEach(id=>drop.add(id))}};
-      for(let attempt=0;attempt<2;attempt++){eraseUser(replayCtx,old);purge(restoredVault,old);}
+      const selected=selectDeletedAccounts(journalDir,journalKey,latestAnchor,restoredDb.users.all().map(u=>u.id));expect(selected).toEqual([old]);
+      for(let attempt=0;attempt<2;attempt++){for(const who of selected){eraseUser(replayCtx,who);purge(restoredVault,who);}}
       for(const u of restoredDb.users.all())closeSessions(restoredVault,u.id);
       for(const c of restoredVault.codes.all())restoredVault.codes.del(c.id);for(const p of restoredVault.push.all())restoredVault.push.del(p.id);
       await dst.files.drop([...drop]);await dst.store.save(changes.splice(0));await dst.store.close();dst=await connect(restored);
@@ -96,6 +101,6 @@ describe.skipIf(!container)('recuperação PostgreSQL isolada (sem acesso a prod
       for(const key of ['users:'+keep,'media:'+other,'s_creds:'+keep,'posts:'+post,'notes:'+keepNote,'votes:dr_vote_keep','boxes:dr_box'])expect(after.has(key)).toBe(true);
       expect(restoredBoxes).toEqual([[]]);
       expect(await dst.files.size(media)).toBeUndefined();expect(await read(dst.files.get(other))).toEqual(bits);
-    } finally {await src?.store.close();await dst?.store.close();for(const name of made.reverse())run(['dropdb','-U','largo_test','--if-exists',name]);}
+    } finally {rmSync(journalDir,{recursive:true,force:true});await src?.store.close();await dst?.store.close();for(const name of made.reverse())run(['dropdb','-U','largo_test','--if-exists',name]);}
   },60000);
 });
