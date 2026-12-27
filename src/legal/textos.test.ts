@@ -40,6 +40,17 @@ describe('textos legais', () => {
     expect(docs('/termos')).toContain('só quem a administra pode');expect(docs('/termos')).toContain('não há ainda um recurso específico');expect(docs('/termos')).toContain('sem push, email nem aviso flutuante');
   });
 
+  it('distingue sinais locais de casos formais e não presume base legal ou contacto operacional',()=>{
+    const privacy=JSON.stringify(DOCS.find(d=>d.path==='/privacidade'));
+    const terms=JSON.stringify(DOCS.find(d=>d.path==='/termos'));
+    expect(privacy).toContain('art. 6.º, n.º 3');
+    expect(privacy).toContain('art. 9.º do RGPD');
+    expect(privacy).toContain('não é automaticamente uma denúncia de ilegalidade');
+    expect(privacy).toContain('sem identidade de quem denunciou');
+    expect(terms).toContain('Um sinal de spam não é uma conclusão');
+    if(!OWNER.privacy&&!OWNER.email){expect(privacy).not.toContain('escreve para ⟦Por preencher⟧');expect(privacy).not.toContain('Podes opor-te por email');expect(privacy).toContain('/definicoes/apoio');}
+  });
+
   it('só têm ligações para páginas e secções que existem', () => {
     const open = [...DOCS.map((d) => d.path), '/denunciar', '/ajuda', '/licencas', '/entrar', '/eventos', '/grupos'], bad: string[] = [];
     for (const d of [...DOCS, { ...DOCS[0]!, path: '/ajuda', parts: HELP }]) for (const m of JSON.stringify(d).matchAll(/\]\((\/[^)]*)\)/g)) { const [path, id] = m[1]!.replace(/\?[^#]*/, '').split('#'); const doc = DOCS.find((x) => x.path === path); if (!(open.includes(path!) || settings.includes(path!)) || (id && !(path === '/ajuda' ? HELP.some((g) => g.id === id || g.asks.some((k) => k.id === id)) : doc?.parts.some((p) => p.id === id)))) bad.push(`${d.path}: ${m[1]}`); }
