@@ -1,3 +1,4 @@
+import {welcomeEmail,verificationSubject} from './emailTemplates';
 import type { UserRow } from './types';
 // Entrar, sair e provar quem se é. Corre igual no servidor e na demonstração: muda só quem guarda e quem entrega os códigos.
 import type { Ctx } from './ctx';
@@ -10,7 +11,7 @@ import { Table, type Wrote } from './store';
 import { tellTerms, TERMS } from './terms';
 import { DAY, fold, HOUR, MIN } from './text';
 
-export interface CredRow { id: string; email?: string; emailOk?: boolean; phone?: string; phoneOk?: boolean; hash?: string; totp?: string; totpOn?: boolean; step?: number; recovery: string[]; authVersion?: number; failed: number; locked?: number; ext: string[] }
+export interface CredRow { id: string; email?: string; emailOk?: boolean; welcomePending?: boolean; phone?: string; phoneOk?: boolean; hash?: string; totp?: string; totpOn?: boolean; step?: number; recovery: string[]; authVersion?: number; failed: number; locked?: number; ext: string[] }
 export interface SessionRow { id: string; user: string; at: number; seen: number; ua: string; ip: string; staffProof?: true; staffProofAt?: number }
 export interface CodeRow { id: string; hash: string; until: number; tries: number; data?: string; ownerVersion?: number }
 export interface PasskeyRow { id: string; user: string; key: string; counter: number; transports?: string[]; name: string; at: number }
@@ -129,7 +130,7 @@ async function issue(a: AuthEnv, purpose: string, to: string, subject: string, l
   if(data&&(!a.vault.creds.has(data)||currentVersion(a.vault,data)!==version))return;
   a.vault.codes.put({id:k,hash,until:a.x.now+10*MIN,tries:0,...(data&&{data,ownerVersion:version})});
   // O pedido tem o mesmo percurso de resposta, mesmo sem uma conta; o transporte não bloqueia a API.
-  void a.deliver(to, `${code} é o teu código ${a.site}`, `${line}\n\nCódigo: ${code}\n\nVale durante 10 minutos. Nunca o partilhes: ninguém da equipa te vai pedir este código.${subject ? `\n\n${subject}` : ''}`).catch(() => {});
+  void a.deliver(to, to.includes('@')?verificationSubject(a.site,purpose):`${code} é o teu código ${a.site}`, `${line}\n\nCódigo: ${code}\n\nVale durante 10 minutos. Nunca o partilhes: ninguém da equipa te vai pedir este código.${subject ? `\n\n${subject}` : ''}`).catch(() => {});
 }
 async function redeem(a: AuthEnv, purpose: string, to: string, code: string, owner?: string) {
   // Colado do telemóvel, o código pode trazer espaços ou um traço.
@@ -158,6 +159,8 @@ const dummy = new WeakMap<AuthEnv['hash'],Promise<string>>();
 export function warmLoginDummy(hash:AuthEnv['hash']) { let d=dummy.get(hash); if(!d){d=hash(token());dummy.set(hash,d);} return d; }
 function dummyHash(a:AuthEnv){return warmLoginDummy(a.hash);}
 /** Aviso fora da sessão, exclusivamente a um contacto que já estava verificado. Nunca contém o novo contacto ou credenciais. */
+/** Uma única tentativa de boas-vindas por novo registo com email confirmado. Não reenvia após falha ambígua. */
+function sendWelcome(a:AuthEnv,user:string){const c=a.vault.creds.get(user);if(!a.methods.server||!a.methods.email||!c?.welcomePending||!c.email||!c.emailOk)return; a.vault.creds.patch(user,{welcomePending:false});const msg=welcomeEmail(a.site,a.origin);void a.deliver(c.email,msg.subject,msg.body).catch(()=>{});}
 function credentialNotice(a:AuthEnv,c:CredRow,title:string){if(c.emailOk&&c.email&&a.methods.email)void a.deliver(c.email,title,`${title} na tua conta ${a.site}. Se não foste tu, muda a palavra-passe e termina as outras sessões em ${a.origin}/definicoes/seguranca. Se não conseguires entrar, contacta o suporte por um canal oficial.`).catch(()=>{});}
 /** Mudanças sensíveis pedem a palavra-passe outra vez, para um telemóvel esquecido em cima da mesa não chegar. */
 async function prove(a: AuthEnv, c: CredRow, s: SessionRow, proof?: string) { if (!c.hash) { if(!a.vault.sessions.has(s.id)||currentVersion(a.vault,c.id)!==credentialVersion(c))throw stale(); if (a.methods.server && a.x.now - s.at > 15 * MIN) throw new Fault('Por segurança, sai e volta a entrar antes de fazeres isto.', 'proibido'); return; } a.hit(`prova:${c.id}`, 8, 15 * MIN); if (!proof || !await a.verify(proof, c.hash) || a.vault.creds.get(c.id)?.hash!==c.hash || currentVersion(a.vault,c.id)!==credentialVersion(c) || !a.vault.sessions.has(s.id)) throw new Fault('A palavra-passe não está certa.', 'proibido'); }
@@ -192,10 +195,10 @@ export const authOps = {
     if(externalCode)a.vault.codes.del(externalCode.id);
     if(previous){a.vault.creds.patch(previous.id,{email:undefined,emailOk:false});invalidateCodes(a.vault,previous.id);bumpAuth(a.vault,previous.id);}
     if(i.termsVersion===TERMS) a.x.db.users.patch(u.id,{termsAccepted:{v:TERMS,at:a.x.now}});
-    a.vault.creds.put({id:u.id,recovery:[],failed:0,ext,...k,...(ok&&{emailOk:true}),...(hash&&{hash})});
+    a.vault.creds.put({id:u.id,recovery:[],failed:0,ext,...k,...(a.methods.server&&k?.email&&{welcomePending:true}),...(ok&&{emailOk:true}),...(hash&&{hash})});
     if(first&&!a.admin&&age(u.birth,a.x.now)>=18)a.x.db.users.patch(u.id,{role:'admin'});else bootstrapAdmin(a,u.id);
     if(k?.email&&!ok&&a.methods.email) await issue(a,'contacto',k.email,'','Confirma o teu email para poderes recuperar a conta.',u.id);
-    return open(a,u.id);
+    const opened=await open(a,u.id);if(ok)sendWelcome(a,u.id);return opened;
 
   }),
   login: op(obj({who:text(200,1),password:raw(200)}),async(a,i)=>{
@@ -257,7 +260,7 @@ export const authOps = {
     const purpose=a.vault.codes.has(`${scoped}:${to}`)||!registering?scoped:'contacto';
     const r=await redeem(a,purpose,to,i.code,c.id);if(r.data!==c.id||r.ownerVersion!==credentialVersion(c)||!a.vault.sessions.has(s.id))throw stale();
     const o=find(a,to);if(o&&o.id!==c.id){if(k.email?o.emailOk:o.phoneOk)throw new Fault('Esse contacto já pertence a outra conta.','conflito');a.vault.creds.patch(o.id,k.email?{email:undefined,emailOk:false}:{phone:undefined,phoneOk:false});invalidateCodes(a.vault,o.id);bumpAuth(a.vault,o.id);}
-    a.vault.creds.patch(c.id,k.email?{email:k.email,emailOk:true}:{phone:k.phone,phoneOk:true});revokeOthers(a,c.id,s.id);bootstrapAdmin(a,c.id);if(k.email&&c.email!==k.email)credentialNotice(a,c,'Email da conta alterado');return {ok:true};
+    a.vault.creds.patch(c.id,k.email?{email:k.email,emailOk:true}:{phone:k.phone,phoneOk:true});revokeOthers(a,c.id,s.id);bootstrapAdmin(a,c.id);if(k.email&&c.email!==k.email)credentialNotice(a,c,'Email da conta alterado');if(k.email)sendWelcome(a,c.id);return {ok:true};
   }),
   totpStart:op(obj({proof:opt(raw(200))}),async(a,i)=>{
     const {s,c,u}=await me(a);sensitiveSession(a,s,u);if(c.totpOn)throw new Fault('A verificação em dois passos já está ligada.');await prove(a,c,s,i.proof);sameSession(a,c,s);a.hit(`totp-config:${c.id}`,5,HOUR);const key=secret();

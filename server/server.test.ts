@@ -18,7 +18,7 @@ const dir = mkdtempSync(join(tmpdir(), 'rede-')), ORIGIN = 'http://rede.test', m
 const forecasts: string[] = [], aiRequests: string[] = [], previewWaits=new Map<string,()=>Promise<void>>();
 let adminRecovery:string[]=[];
 const opt = { deliver: async (to: string, _s: string, body: string) => { mails.push({ to, body }); }, preview: async (url: string) => {await previewWaits.get(url)?.();return {url,title:'Como se vai chamar',site:'site'};}, ai: async (_system:string, input:string) => { aiRequests.push(input); return 'resposta'; }, weather: async (city: string) => { forecasts.push(city); return { city, lost: true as const }; } };
-let app: Awaited<ReturnType<typeof start>>; const base = () => `http://127.0.0.1:${app.port}`, code = (to: string) => /Código: (\d{6})/.exec(mails.filter((m) => m.to === to).at(-1)!.body)![1]!;
+let app: Awaited<ReturnType<typeof start>>; const base = () => `http://127.0.0.1:${app.port}`, code = (to: string) => /Código: (\d{6})/.exec(mails.filter((m) => m.to === to && /Código: \d{6}/.test(m.body)).at(-1)!.body)![1]!;
 function browser(origin: string | null = ORIGIN) {
   let jar = ''; const send = async (path: string, init: RequestInit = {}) => { const r = await fetch(base() + path, { redirect: 'manual', ...init, headers: { ...(origin && { origin }), cookie: jar, ...init.headers as Record<string, string> } }); for (const c of r.headers.getSetCookie()) jar = c.split(';')[0]!; return r; };
   const post = async (path: string, body?: unknown) => { const r = await send(path, { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify(body ?? null) }), j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error), { status: r.status }); return j; };

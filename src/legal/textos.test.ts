@@ -106,7 +106,8 @@ describe('textos legais', () => {
 
 it('não implica contacto oficial só porque um email foi preenchido', async()=>{
  const {verifiedContact}=await import('./dono');
- const candidate={...OWNER,email:'contacto@example.invalid'};
+ const candidate={...OWNER,email:'contacto@example.invalid',privacy:'',authorities:'',childSafety:''};
+ for(const role of ['utilizadores','privacidade','autoridades','seguranca-infantil'] as const)expect(verifiedContact(OWNER,{},role)).toBe('');
  const proof={address:candidate.email,reviewDate:'2026-12-27',humanResponse:true};
  expect(verifiedContact(candidate,{},'utilizadores')).toBe('');
  expect(verifiedContact(candidate,{utilizadores:proof},'utilizadores')).toBe(candidate.email);

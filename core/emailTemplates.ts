@@ -1,0 +1,4 @@
+/** Modelos transacionais sem rastreadores, HTML externo ou dados do perfil. */
+export const welcomeSubject=(site:string)=>`Bem-vindo ao ${site}`;
+export const welcomeEmail=(site:string,origin:string)=>({subject:welcomeSubject(site),body:`Bem-vindo ao ${site}!\n\nO teu endereço de email foi confirmado. A rede é um espaço para conviver, conhecer pessoas e participar em comunidades, ao teu ritmo.\n\nComeça por rever a privacidade da tua conta: ${origin}/definicoes/privacidade\nConsulta as regras da comunidade: ${origin}/regras\nSe precisares de ajuda: ${origin}/ajuda\n\nNunca partilhes a palavra-passe ou os códigos de verificação. Se não esperavas esta mensagem, não respondas com dados pessoais.\n\n${site}`});
+export const verificationSubject=(site:string,purpose:string)=>`${purpose==='recuperar'?'Recuperação da palavra-passe':purpose==='entrar'?'Código de entrada':'Confirmação de contacto'} | ${site}`;
