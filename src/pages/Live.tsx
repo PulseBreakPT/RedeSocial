@@ -4,7 +4,7 @@ import { INK } from '../features/ink';
 import { paper } from '../features/paper';
 import { FaceRail } from '../features/social';
 import * as stylex from '@stylexjs/stylex';
-import { AudioLines, BellOff, BellRing, CalendarPlus, Check, Expand, MessageCircleOff, Share2, ShieldCheck, SlidersHorizontal, CircleHelp, CirclePlay, Disc, Flag, Hand, Heart, Mic, Pencil, Pin, PinOff, Radio, SendHorizontal, Trash2, UserMinus } from 'lucide-react';
+import { AudioLines, Ban, BellOff, BellRing, CalendarPlus, Check, Expand, MessageCircleOff, Share2, ShieldCheck, SlidersHorizontal, CircleHelp, CirclePlay, Disc, Flag, Hand, Heart, Mic, Pencil, Pin, PinOff, Radio, SendHorizontal, Trash2, UserMinus } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 import type { LiveTopic, Room } from '../../core/types';
@@ -99,14 +99,20 @@ export function LiveRoom() {
   );
 }
 /** Conversa ao lado do direto. As perguntas ficam marcadas, para nenhuma se perder no meio do resto. */
-function Talk({ room, on }: { room: Room; on: boolean }) {
+export function Talk({ room, on }: { room: Room; on: boolean }) {
   const [text, setText] = useState(''), [asking, setAsking] = useState(false), [view, setView] = useState<'tudo' | 'perguntas'>('tudo'), me = useMe(), lead = room.lead ?? room.host.id === me.id, cut = useDo('dropLine'), say = useDo('sayInRoom'), pin = useDo('pinLine'), done = useDo('answerLine'), box = useRef<HTMLDivElement>(null), all = room.lines, asks = all.filter((l) => l.ask), open = asks.filter((l) => !l.done).length, list = view === 'perguntas' ? [...asks].sort((a, b) => Number(!!a.done) - Number(!!b.done)) : all;
+  // Denunciar a conta é diferente de denunciar a sala ou um comentário individual.
+  // Nunca anexar automaticamente texto de diretos privados à denúncia da conta.
+  const safety = (who: Room['host']) => on && !room.ended && who.id !== me.id ? [
+    { label: t('Denunciar esta pessoa'), icon: Flag, danger: true, run: () => openReport('pessoa', who.id, who) },
+    { label: t('Afastar ou bloquear'), icon: Ban, run: () => void import('../features/care-extras').then(m => m.openKeepAway(who)) },
+  ] : [];
   useEffect(() => { const el = box.current; if (el) el.scrollTop = view === 'tudo' ? el.scrollHeight : 0; }, [room.lines.length, view]);
   const go = (e: FormEvent) => { e.preventDefault(); if (!text.trim()) return; say.mutate({ id: room.id, text: text.trim(), ...(asking && { ask: true }) }); setText(''); setAsking(false); };
   return <Card style={s.chat} label={t('Conversa do direto')}>
-    {room.pin && <div {...stylex.props(s.pinned)}><Icon as={Pin} size={17} /><span {...stylex.props(s.grow)}><strong>{room.pin.who.name}</strong> {room.pin.text}</span>{lead && <IconButton label={t('Tirar do topo')} icon={PinOff} onClick={() => pin.mutate({ id: room.id })} />}</div>}
+    {room.pin && <div {...stylex.props(s.pinned)}><Icon as={Pin} size={17} /><span {...stylex.props(s.grow)}><strong>{room.pin.who.name}</strong> {room.pin.text}</span>{safety(room.pin.who).length > 0 && <Menu label={t('Opções da mensagem fixada de {name}', { name: room.pin.who.name })} items={safety(room.pin.who)} />}{lead && <IconButton label={t('Tirar do topo')} icon={PinOff} onClick={() => pin.mutate({ id: room.id })} />}</div>}
     {asks.length > 0 && <div {...stylex.props(s.asks)}><Segments label={t('O que mostrar')} value={view} onChange={setView} options={[['tudo', t('Tudo')], ['perguntas', open ? t('Perguntas ({n})', { n: open }) : t('Perguntas')]]} /></div>}
-    <div ref={box} role="log" {...stylex.props(s.lines)}>{list.length ? list.map((l) => <div key={l.id} {...stylex.props(s.line)}><Avatar who={l.who} size={32} /><span {...stylex.props(s.grow)}><strong>{l.who.name}</strong>{l.ask && <span {...stylex.props(s.mark, l.done && s.over)}><Icon as={l.done ? Check : CircleHelp} size={14} />{l.done ? t('respondida') : t('pergunta')}</span>} {l.text}</span>{(lead || l.who.id === me.id) && <Menu label={t('Opções da mensagem de {name}', { name: l.who.name })} items={[lead && l.ask && { label: l.done ? t('Marcar por responder') : t('Marcar como respondida'), icon: Check, run: () => done.mutate({ id: room.id, line: l.id, on: !l.done }) }, lead && { label: t('Pôr no topo'), icon: Pin, run: () => pin.mutate({ id: room.id, line: l.id }) }, { label: t('Apagar este comentário'), icon: Trash2, danger: true, run: () => cut.mutate({ id: room.id, line: l.id }) }]} />}</div>) : <Text kind="muted">{t('Ainda ninguém escreveu.')}</Text>}</div>
+    <div ref={box} role="log" {...stylex.props(s.lines)}>{list.length ? list.map((l) => <div key={l.id} {...stylex.props(s.line)}><Avatar who={l.who} size={32} /><span {...stylex.props(s.grow)}><strong>{l.who.name}</strong>{l.ask && <span {...stylex.props(s.mark, l.done && s.over)}><Icon as={l.done ? Check : CircleHelp} size={14} />{l.done ? t('respondida') : t('pergunta')}</span>} {l.text}</span>{(lead || l.who.id === me.id || safety(l.who).length > 0) && <Menu label={t('Opções da mensagem de {name}', { name: l.who.name })} items={[lead && l.ask && { label: l.done ? t('Marcar por responder') : t('Marcar como respondida'), icon: Check, run: () => done.mutate({ id: room.id, line: l.id, on: !l.done }) }, lead && { label: t('Pôr no topo'), icon: Pin, run: () => pin.mutate({ id: room.id, line: l.id }) }, (lead || l.who.id === me.id) && { label: t('Apagar este comentário'), icon: Trash2, danger: true, run: () => cut.mutate({ id: room.id, line: l.id }) }, ...safety(l.who)]} />}</div>) : <Text kind="muted">{t('Ainda ninguém escreveu.')}</Text>}</div>
     {!!room.slow && <Text kind="small">{t('Modo lento: um comentário a cada {n} segundos.', { n: room.slow })}</Text>}
     <form onSubmit={go} {...stylex.props(s.form)}><IconButton label={asking ? t('Escrever uma mensagem normal') : t('Fazer uma pergunta')} icon={CircleHelp} aria-pressed={asking} filled={asking} disabled={!on} onClick={() => setAsking(!asking)} /><input aria-label={asking ? t('Escreve a tua pergunta') : t('Escrever no direto')} placeholder={asking ? t('Escreve a tua pergunta') : t('Escrever no direto')} maxLength={300} disabled={!on} value={text} onChange={(e) => setText(e.target.value)} {...stylex.props(inputStyle)} /><IconButton type="submit" label={t('Enviar')} icon={SendHorizontal} disabled={!on || !text.trim()} /></form></Card>;
 }
