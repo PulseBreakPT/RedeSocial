@@ -1,7 +1,7 @@
 // Segurança: denúncias, deteção automática, decisões humanas, recursos e contexto da comunidade.
 import { staffAllowed, permissionsFor, requireStaffCapability } from './staffAccess';
 import { deadlineFor } from './adminConfig';
-import { active, ban, blocked, changed, friends, has, isStaff, limit, memberOf, need, notify, person, read, audit, as, seesPost, seesStory, write, type Ctx } from './ctx';
+import { active, ban, blocked, changed, friends, has, isStaff, limit, memberOf, minor, need, notify, person, read, audit, as, seesPost, seesStory, write, type Ctx } from './ctx';
 import { seesEvent } from './events';
 import { seat, gist } from './chats';
 import { endRoom } from './rooms';
@@ -153,12 +153,24 @@ const assigned = (x: Ctx, r: T.ReportRow) => { if (r.on && r.on !== x.me && !bos
 const addLog = (x: Ctx, r: T.ReportRow, what: string) => [...r.log ?? [], { at: x.now, who: x.me, what }];
 
 
+// Uma nota de contexto não altera a audiência da publicação nem os bloqueios.
+function notePost(x:Ctx,p:T.PostRow|undefined):p is T.PostRow{
+  if(!p||p.status!=='publicado'||p.at>x.now||p.audience!=='publico')return false;
+  const a=x.db.users.get(p.author);return active(x,a)&&!a.memorial&&!minor(x,a)&&!a.settings.privado&&(!p.group||x.db.groups.get(p.group)?.privacy==='publico');
+}
+function noteVisible(x:Ctx,n:T.NoteRow,p:T.PostRow|undefined):p is T.PostRow{
+  const a=x.db.users.get(n.author);return notePost(x,p)&&seesPost(x,p)&&active(x,a)&&!a.memorial&&!blocked(x,x.me,n.author);
+}
+const canVoteNote=(x:Ctx,n:T.NoteRow,p:T.PostRow|undefined)=>noteVisible(x,n,p)&&n.author!==x.me&&p.author!==x.me&&!p.co.includes(x.me);
 /** Uma nota só aparece quando pessoas sem ligação entre si a acham útil, para nenhum grupo decidir sozinho. */
 export function noteStatus(x: Ctx, n: T.NoteRow): { state: 'visivel' | 'em avaliação' | 'recusada'; useful: number; total: number } {
-  const v = x.db.votes.by('target', n.id), yes = v.filter((r) => r.options[0] === 'util').map((r) => r.user), apart: string[] = []; for (const u of yes) if (!friends(x, u, n.author) && apart.every((a) => !friends(x, a, u))) apart.push(u);
+  const p=x.db.posts.get(n.post),author=x.db.users.get(n.author);
+  if(!notePost(x,p)||!active(x,author)||author.memorial)return {state:'em avaliação',useful:0,total:0};
+  const v=[...new Map(x.db.votes.by('target', n.id).filter(r=>{const u=x.db.users.get(r.user);return active(x,u)&&!u.memorial&&r.user!==n.author&&r.user!==p.author&&!p.co.includes(r.user)&&r.options.length===1&&['util','nao'].includes(r.options[0]!);}).map(r=>[r.user,r])).values()],yes=v.filter(r=>r.options[0]==='util').map(r=>r.user),apart:string[]=[];
+  for(const u of yes)if(!friends(x,u,n.author)&&apart.every(a=>!friends(x,a,u)))apart.push(u);
   return { useful: yes.length, total: v.length, state: v.length >= 5 && yes.length / v.length >= 0.7 && apart.length >= 3 ? 'visivel' : v.length >= 8 && yes.length / v.length < 0.4 ? 'recusada' : 'em avaliação' };
 }
-export const liveNote = (x: Ctx, post: string) => { const n = x.db.notes.by('post', post).find((k) => noteStatus(x, k).state === 'visivel'); return n && { id: n.id, text: n.text, source: n.source }; };
+export const liveNote = (x: Ctx, post: string) => {const p=x.db.posts.get(post);if(!notePost(x,p))return;const n=x.db.notes.by('post',post).find(k=>noteVisible(x,k,p)&&noteStatus(x,k).state==='visivel');return n&&{id:n.id,text:n.text,source:n.source};};
 
 const tellStaff = (x: Ctx, ...more: string[]) => changed(x, [...x.db.users.all().filter((u) => u.role !== 'pessoa').map((u) => u.id), ...more], 'mod', 'posts', 'me');
 /** Põe as coisas como estavam antes da decisão. O que foi apagado numa conversa já não existe e não volta. */
@@ -310,11 +322,11 @@ export const mod = {
     audit(x, `Suspensão levantada: ${i.why}`, r.id); tellStaff(x, u.id); changed(x, [x.me, u.id], 'people');
   }),
 
-  getNotes: read('posts', obj({ post: id }), (x, i) => { const p = need(x.db.posts.get(i.post)); if (!seesPost(x, p)) ban('Esta publicação já não está cá, ou não a podes ver.'); return x.db.notes.by('post', p.id).map((n) => ({ id: n.id, text: n.text, source: n.source, at: n.at, mine: n.author === x.me, vote: x.db.votes.get(`${n.id}:${x.me}`)?.options[0], ...noteStatus(x, n) })); }),
-  addNote: write('posts', obj({ post: id, text: text(400, 20), source: url }), (x, i) => { limit(x, 'nota', 5, HOUR); const p = need(x.db.posts.get(i.post)); if (!seesPost(x, p) || p.audience !== 'publico' || blocked(x, x.me, p.author)) ban('Só dá para juntar contexto a publicações públicas.'); if (x.now - x.db.users.get(x.me)!.at < 7 * DAY && x.env.limits) ban('Podes escrever notas quando a tua conta tiver uma semana.'); if (x.db.notes.by('post', p.id).some((n) => n.author === x.me)) ban('Já escreveste uma nota nesta publicação.'); x.db.notes.put({ id: newId('nt'), post: p.id, author: x.me, text: i.text, source: i.source, at: x.now }); changed(x, [x.me], 'posts'); }),
-  deleteNote: write('posts', obj({ id }), (x, i) => { const n = need(x.db.notes.get(i.id)); if (n.author !== x.me && !isStaff(x)) ban('Esta nota não é tua.'); for (const v of x.db.votes.by('target', n.id)) x.db.votes.del(v.id); x.db.notes.del(n.id); changed(x, [x.me], 'posts'); }),
+  getNotes: read('posts', obj({ post: id }), (x, i) => { const p = need(x.db.posts.get(i.post)); if (!seesPost(x, p)) ban('Esta publicação já não está cá, ou não a podes ver.'); return x.db.notes.by('post', p.id).filter(n=>noteVisible(x,n,p)).map((n) => ({ canVote:canVoteNote(x,n,p), id: n.id, text: n.text, source: n.source, at: n.at, mine: n.author === x.me, vote: x.db.votes.get(`${n.id}:${x.me}`)?.options[0], ...noteStatus(x, n) })); }),
+  addNote: write('posts', obj({ post: id, text: text(400, 20), source: url }), (x, i) => { limit(x, 'nota', 5, HOUR); const p = need(x.db.posts.get(i.post)); if (!notePost(x,p) || !seesPost(x, p) || blocked(x, x.me, p.author)) ban('Só dá para juntar contexto a publicações públicas.'); if (x.now - x.db.users.get(x.me)!.at < 7 * DAY && x.env.limits) ban('Podes escrever notas quando a tua conta tiver uma semana.'); if (x.db.notes.by('post', p.id).some((n) => n.author === x.me)) ban('Já escreveste uma nota nesta publicação.'); x.db.notes.put({ id: newId('nt'), post: p.id, author: x.me, text: i.text, source: i.source, at: x.now }); changed(x, [x.me], 'posts'); }),
+  deleteNote: write('posts', obj({ id }), (x, i) => { const n = need(x.db.notes.get(i.id)); if (n.author !== x.me && !staffAllowed(x,'communityWrite')) ban('Esta nota não é tua.'); if(n.author!==x.me)audit(x,'Nota de contexto retirada pela equipa',n.id); for (const v of x.db.votes.by('target', n.id)) x.db.votes.del(v.id); x.db.notes.del(n.id); changed(x, [x.me], 'posts'); }),
   /** Notas de outras publicações que ainda precisam de opiniões. Nunca as dos próprios nem as já avaliadas. */
-  getOpenNotes: read('posts', none, (x) => x.db.notes.all().filter((n) => { const p = x.db.posts.get(n.post); return n.author !== x.me && !!p && p.author !== x.me && p.audience === 'publico' && seesPost(x, p) && !x.db.votes.has(`${n.id}:${x.me}`) && noteStatus(x, n).state === 'em avaliação'; }).sort((a, b) => b.at - a.at).slice(0, 20).map((n) => { const p = x.db.posts.get(n.post)!; return { id: n.id, text: n.text, source: n.source, post: { id: p.id, who: person(x, p.author), text: (p.text || p.words?.lines.join(' ') || 'Fotografia ou vídeo').slice(0, 160) } }; })),
-  rateNote: write('posts', obj({ id, on: bool }), (x, i) => { const n = need(x.db.notes.get(i.id)), was = noteStatus(x, n).state; if (n.author === x.me) ban('Não podes avaliar a tua nota.'); x.db.votes.put({ id: `${n.id}:${x.me}`, target: n.id, user: x.me, options: [i.on ? 'util' : 'nao'], at: x.now }); const p = x.db.posts.get(n.post); if (was !== 'visivel' && noteStatus(x, n).state === 'visivel' && p) notify(as(x, 'sistema'), p.author, 'nota', { href: `/p/${p.id}`, key: p.id }); changed(x, [x.me, n.author], 'posts'); }),
+  getOpenNotes: read('posts', none, (x) => x.db.notes.all().filter((n) => { const p = x.db.posts.get(n.post); return canVoteNote(x,n,p) && !x.db.votes.has(`${n.id}:${x.me}`) && noteStatus(x, n).state === 'em avaliação'; }).sort((a, b) => b.at - a.at).slice(0, 20).map((n) => { const p = x.db.posts.get(n.post)!; return { id: n.id, text: n.text, source: n.source, post: { id: p.id, who: person(x, p.author), text: (p.text || p.words?.lines.join(' ') || 'Fotografia ou vídeo').slice(0, 160) } }; })),
+  rateNote: write('posts', obj({ id, on: bool }), (x, i) => { const n=x.db.notes.get(i.id),p=n&&x.db.posts.get(n.post);if(!n||!canVoteNote(x,n,p))throw new Fault('Esta nota não está disponível para avaliação.','proibido');limit(x,'nota-voto',60,HOUR);const was=noteStatus(x,n).state; x.db.votes.put({ id: `${n.id}:${x.me}`, target: n.id, user: x.me, options: [i.on ? 'util' : 'nao'], at: x.now }); if (was !== 'visivel' && noteStatus(x, n).state === 'visivel' && p) notify(as(x, 'sistema'), p.author, 'nota', { href: `/p/${p.id}`, key: p.id }); changed(x, [x.me, n.author], 'posts'); }),
   purgePost: write('mod', obj({ id, days: opt(int(0, 1)) }), (x, i) => { staff(x); if (x.db.posts.get(i.id)?.status !== 'removido') ban('Só dá para apagar de vez o que já foi removido.'); erasePost(x, i.id); audit(x, 'Apagado de vez', i.id); changed(x, [x.me], 'mod'); }),
 };
