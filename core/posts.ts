@@ -1,12 +1,12 @@
 import { bridge, bucket, control, launch, decay, friction, hiddenLikes, readingTime, recommendable } from './ordering';
 import { communityWords, shows, visibleCity } from './ctx';
-import { brake } from './site';
-import { allows, as, ban, changed, filtered, friendIds, friends, groupLog, has, isStaff, limit, memberOf, minor, need, notify, person, postRow, rank, read, seesPost, tooSoon, write, blocked, idFor, onceKey, type Ctx } from './ctx';
+import { brake, gate } from './site';
+import { active, allows, as, ban, changed, filtered, friendIds, friends, groupLog, has, isStaff, limit, memberOf, minor, need, notify, person, postRow, rank, read, seesPost, tooSoon, write, blocked, idFor, onceKey, type Ctx } from './ctx';
 import { askOf } from './ask';
 import { endOf, eventView, seesEvent } from './events';
 import { liveNote, screen } from './mod';
 import { challengeOver } from './juntos';
-import { dropNotices, erasePost, eyes } from './people';
+import { dropNotices, erasePost, eyes, paused } from './people';
 import { showsBirthday } from './birthdays';
 import { sore, tender } from './sinais';
 import { bool, Fault, id, int, list, none, obj, one, opt, text, url, type Infer } from './schema';
@@ -377,7 +377,23 @@ export const posts = {
 
   publish: write('posts', obj({ ...POST, key: opt(onceKey) }), async (x, i) => {
     const pid = idFor(x, 'p', i.key), sent = () => (i.key ? x.db.posts.get(pid) : undefined), done = sent(); if (done) return { id: done.id, status: done.status };
-    limit(x, 'publicar', 12); const up = i.after ? postRow(x, i.after) : undefined, head = up?.chain ? postRow(x, up.chain.id) : up;
+    limit(x, 'publicar', 12);
+    // Antes de contactar o destino, confirma as permissões dos recursos referenciados; repete depois do I/O.
+    const checkPreview = () => {
+      const up = i.after ? postRow(x, i.after) : undefined, head = up?.chain ? postRow(x, up.chain.id) : up;
+      if (head && (head.author !== x.me || head.status !== 'publicado')) ban('Só dá para continuar um fio teu que já esteja publicado.');
+      const group = head ? head.group : i.group;
+      if (group) { const g = need(x.db.groups.get(group)), m = memberOf(x, group); if (!m) ban('Só quem é da comunidade publica aqui.'); if (!i.draft && mustAgree(x,g,m)) throw new Fault('Antes da primeira publicação, lê as regras da comunidade e diz que alinhas.', 'conflito'); }
+      if (i.quote) postRow(x,i.quote);
+      for (const id of [i.duet,i.sound]) if (id) { const p=postRow(x,id), sound=id===i.sound&&p.sound?postRow(x,p.sound):p; if(!canReuse(x,sound)) ban('Quem fez este vídeo prefere que não o usem.'); }
+      communityWords(x,group,[i.text,...(i.poll?.options??[])].join(' '));
+      for(const m of [...i.media,...(i.more??[]).flatMap(k=>k.media)]) useMedia(x,m);
+    };
+    checkPreview();
+    const first = i.link ?? links(i.text)[0], card = first && x.env.preview ? await x.env.preview(first).catch(() => undefined) : undefined, plain = first && !card ? { url: first, title: new URL(first).hostname.replace(/^www\./, ''), site: new URL(first).hostname.replace(/^www\./, '') } : undefined;
+    // Depois do único I/O externo, verifica novamente a sessão, conta e restrições, antes das validações e escritas.
+    if(first && x.env.preview){ x=x.refreshSession?.()??x; const u=need(x.db.users.get(x.me));if(!active(x,u)||u.memorial)ban('Esta conta não pode publicar.');const why=paused(x,u);if(why)ban(why);gate(x,'publish',i); }
+    const up = i.after ? postRow(x, i.after) : undefined, head = up?.chain ? postRow(x, up.chain.id) : up;
     if (head && (head.author !== x.me || head.status !== 'publicado')) ban('Só dá para continuar um fio teu que já esteja publicado.'); if (head && (i.draft || i.at || i.more?.length)) throw new Fault('Para continuar um fio, publica uma parte de cada vez.');
     if (i.more?.some((k) => !k.text && !k.media.length)) throw new Fault('Há uma parte do fio sem nada.'); if (i.short && i.more?.length) throw new Fault('Um vídeo curto não leva fio.');
     const duet = i.duet ? postRow(x, i.duet) : undefined, heard = i.sound ? postRow(x, i.sound) : undefined, sound = heard?.sound ? postRow(x, heard.sound) : heard; for (const k of [duet, sound]) if (k && !canReuse(x, k)) ban('Quem fez este vídeo prefere que não o usem.'); if ((duet || sound) && !i.short && !i.words) throw new Fault('Duetos e sons são para vídeos curtos.');
@@ -392,7 +408,6 @@ export const posts = {
     const media = i.media.map((m) => useMedia(x, m)), tagged = [...new Set([...(i.tagged ?? []), ...media.flatMap((m) => m.tags?.map((t) => t.user) ?? [])])].filter((t) => { const u = x.db.users.get(t); return u && t !== x.me && !i.but?.includes(t) && !blocked(x, x.me, t) && allows(x, t, u.settings.mencoes); });
     // Com menores de 18 marcados, o que era para toda a gente fica entre amigos.
     const kids = !i.group && !head && i.audience === 'publico' && tagged.some((t) => minor(x, x.db.users.get(t)!)); if (kids) i = { ...i, audience: 'amigos' };
-    const first = i.link ?? links(i.text)[0], card = first && x.env.preview ? await x.env.preview(first).catch(() => undefined) : undefined, plain = first && !card ? { url: first, title: new URL(first).hostname.replace(/^www\./, ''), site: new URL(first).hostname.replace(/^www\./, '') } : undefined;
     const p: T.PostRow = {
       id: pid, author: x.me, at: i.at && i.at > x.now ? i.at : x.now, created: x.now, text: i.text, audience: i.group ? 'publico' : i.audience, status, media, tagged, co: [], coAsked: (i.co ?? []).filter((c) => friends(x, x.me, c) && !i.but?.includes(c)), edits: [], comments: i.comments ?? 'todos', views: 0,
       ...(i.group && { group: i.group }), ...(i.poll && { poll: newPoll(i.poll, x.now) }), ...((card ?? plain) && { link: card ?? plain }), ...(i.event && { event: i.event }), ...(i.challenge && { challenge: i.challenge }), ...(i.question && { question: true }), ...(i.daily && !i.group && status === 'publicado' && { daily: askOf(x.now) }), ...(i.place && { pendingPlace: i.place }), ...(i.words && { words: i.words as T.Words }), ...(i.music && { music: i.music }), ...((i.short || i.words) && { short: true }), ...(i.quote && { quote: i.quote }), ...(i.hideCounts && { hideCounts: true }),
