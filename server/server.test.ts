@@ -13,9 +13,9 @@ import { internal } from './services';
 // Tests use synthetic records; never point them at a remote or production database.
 if (process.env.TEST_DATABASE_URL) { const u = new URL(process.env.TEST_DATABASE_URL); if (!['localhost','127.0.0.1','[::1]'].includes(u.hostname) || u.pathname !== '/largo_test') throw Error('Base descartável local largo_test obrigatória.'); }
 const dir = mkdtempSync(join(tmpdir(), 'rede-')), ORIGIN = 'http://rede.test', mails: { to: string; body: string }[] = [], cfg = { ...config, port: 0, bindHost: '127.0.0.1', url: ORIGIN, dir, media: join(dir, 'media'), web: join(dir, 'web'), limits: false, allowFirstAdmin:true, maxUpload: 3_000_000, database: process.env.TEST_DATABASE_URL, mediaInDb: !!process.env.TEST_DATABASE_URL };
-const forecasts: string[] = [];
+const forecasts: string[] = [], aiRequests: string[] = [];
 let adminRecovery:string[]=[];
-const opt = { deliver: async (to: string, _s: string, body: string) => { mails.push({ to, body }); }, preview: async (url: string) => ({ url, title: 'Como se vai chamar', site: 'site' }), ai: async () => 'resposta', weather: async (city: string) => { forecasts.push(city); return { city, lost: true as const }; } };
+const opt = { deliver: async (to: string, _s: string, body: string) => { mails.push({ to, body }); }, preview: async (url: string) => ({ url, title: 'Como se vai chamar', site: 'site' }), ai: async (_system:string, input:string) => { aiRequests.push(input); return 'resposta'; }, weather: async (city: string) => { forecasts.push(city); return { city, lost: true as const }; } };
 let app: Awaited<ReturnType<typeof start>>; const base = () => `http://127.0.0.1:${app.port}`, code = (to: string) => /Código: (\d{6})/.exec(mails.filter((m) => m.to === to).at(-1)!.body)![1]!;
 function browser(origin: string | null = ORIGIN) {
   let jar = ''; const send = async (path: string, init: RequestInit = {}) => { const r = await fetch(base() + path, { redirect: 'manual', ...init, headers: { ...(origin && { origin }), cookie: jar, ...init.headers as Record<string, string> } }); for (const c of r.headers.getSetCookie()) jar = c.split(';')[0]!; return r; };
@@ -141,8 +141,19 @@ describe('rede', () => {
     const sys = await boss.rpc('getSystem'); expect(sys.machine).toMatchObject({ kind: 'servidor', store: cfg.database ? 'Postgres' : 'SQLite' }); expect(sys.machine.minutes).toHaveLength(60); expect(sys.machine.minutes.at(-1).n + sys.machine.minutes.at(-2).n).toBeGreaterThan(0); expect(JSON.stringify(sys)).not.toMatch(/segredo|mail\.pt/);
     expect((await boss.rpc('getAccount', { who: 'painel' })).access).toEqual({ sessions: 1, two: false }); expect(await boss.rpc('endSessions', { who: p.id })).toEqual({ n: 1 }); await expect(p.rpc('getMe')).rejects.toMatchObject({ status: 401 });
   });
-  it('a IA responde com o que a pessoa pode ver', async () => {
-    const a = await join2('paga'); await a.rpc('publish', { text: 'O café da praça é bom', audience: 'publico', media: [] }); expect(await a.rpc('ask', { q: 'café bom?' })).toMatchObject({ ai: true, text: 'resposta' });
+  it('distingue leitura autorizada, fontes públicas e procuras de apoio antes de consultar a IA', async () => {
+    const a = await join2('paga'), before=aiRequests.length;
+    await a.rpc('publish', { text: 'O café da praça é bom', audience: 'publico', media: [] });
+    // Uma conta real nasce privada: o autor lê o texto, mas não o transfere ao fornecedor.
+    expect(await a.rpc('ask', { q: 'café bom?' })).toMatchObject({ ai: false, text: 'O café da praça é bom' });
+    expect(aiRequests).toHaveLength(before);
+    await a.rpc('updateSettings',{privado:false});
+    expect(await a.rpc('ask', { q: 'café bom?' })).toMatchObject({ ai: true, text: 'resposta' });
+    expect(aiRequests).toHaveLength(before+1);
+    await a.rpc('publish',{text:'Café bom: relato reservado para mim',audience:'eu',media:[]});
+    expect(await a.rpc('ask',{q:'café bom?'})).toMatchObject({ai:false});
+    expect(await a.rpc('ask',{q:'apoio psicológico'})).toMatchObject({ai:false,sources:[]});
+    expect(aiRequests).toHaveLength(before+1);
   });
   it('não deixa espreitar a rede interna', () => { for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.1.1', '172.20.0.1', '100.64.0.1', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '0.0.0.0']) expect([ip, internal(ip)]).toEqual([ip, true]); for (const ip of ['1.1.1.1', '2606:4700::1111']) expect(internal(ip)).toBe(false); });
 });
