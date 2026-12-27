@@ -1,3 +1,4 @@
+import { sharedMediaName } from './mediaName';
 import { showsBirthday } from './birthdays';
 import { allows, as, ban, changed, edgeId, friendIds, has, limit, muted, need, notify, own, person, read, seesStory, write, type Ctx } from './ctx';
 import { bool, color, Fault, id, int, list, none, num, obj, one, opt, text, url, type Infer } from './schema';
@@ -12,11 +13,11 @@ export const mediaShape = {
 };
 export const mediaIn = obj(mediaShape);
 /** Junta o que a pessoa escolheu ao que o servidor sabe do ficheiro (tipo, tamanho, medidas). */
-export function withoutMediaTags(m:T.MediaUse):T.MediaUse {const {tags:_tags,people:_people,...rest}=m as T.MediaUse & {people?:unknown};return rest;}
+export function withoutMediaTags(m:T.MediaUse):T.MediaUse {const {tags:_tags,people:_people,...rest}=m as T.MediaUse & {people?:unknown};return {...rest,name:sharedMediaName(m.kind,m.name)};}
 export function useMedia(x: Ctx, m: Infer<typeof mediaShape>, postTags=false): T.MediaUse {
   own(x, [m.id]); const f = x.db.media.get(m.id)!;
   const { id: mid, kind: _k, tags, ...edit } = m;
-  return { ...edit, ...(postTags&&f.kind==='foto'&&tags?.length&&{tags}), id: mid, kind: f.kind, name: f.name, size: f.size, ...(f.w && { w: f.w }), ...(f.h && { h: f.h }), ...(f.dur && { dur: f.dur }) } as T.MediaUse;
+  return { ...edit, ...(postTags&&f.kind==='foto'&&tags?.length&&{tags}), id: mid, kind: f.kind, name: sharedMediaName(f.kind,f.name,f.mime), size: f.size, ...(f.w && { w: f.w }), ...(f.h && { h: f.h }), ...(f.dur && { dur: f.dur }) } as T.MediaUse;
 }
 const mine = (x: Ctx, sid: string) => { const s = need(x.db.stories.get(sid), 'Esta história já não existe.'); if (s.author !== x.me) ban('Esta história não é tua.'); return s; };
 const seen = (x: Ctx, s: T.StoryRow) => { const s2 = need(x.db.stories.get(s.id)); if (s2.removed || (s2.once && s2.until <= x.now) || !seesStory(x, s2)) ban('Não encontrámos esta história.'); return s2; };

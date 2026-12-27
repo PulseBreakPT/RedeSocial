@@ -12,6 +12,7 @@ import { accessOf, authCall, closeSessions, createVault, digest, external, purge
 import { active, as, changed, friendIds, type Ctx, type Env } from '../core/ctx';
 import { canReadMedia } from '../core/mediaAccess';
 import { madeByAi, sniff } from '../core/files';
+import { sharedMediaName } from '../core/mediaName';
 import { privatePng } from './pngPrivacy';
 import { privateWebp, WEBP_MAX as PHOTO_MAX } from './webpPrivacy';
 import { privateJpeg } from './jpegPrivacy';
@@ -149,7 +150,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
       const size=await files.put(id,Readable.from(safe),budget).catch((e:Error)=>{throw e.message==='grande'?new Fault('O ficheiro excede o limite.'):e;});
       try { halt(authorised(),'ficheiros'); if(size>effectiveUpload(ctx(me),cfg.maxUpload)) throw new Fault('O ficheiro excede o limite.'); }
       catch(e){await files.drop([id]);throw e;}
-      const w=num('w',20000),h=num('h',20000),dur=num('dur',36000),row=db.media.put({id,owner:me,kind:asFile?'ficheiro':t.kind,mime:t.mime,name:(url.searchParams.get('name')??'ficheiro').replace(/[\\/\0-\x1f"]/g,'_').slice(0,120),size,at:Date.now(),...(w&&{w}),...(h&&{h}),...(dur&&{dur}),...((url.searchParams.get('ai')==='1'||madeByAi(first))&&{ai:true})}); await settle(); json(r,200,row);
+      const w=num('w',20000),h=num('h',20000),dur=num('dur',36000),row=db.media.put({id,owner:me,kind:asFile?'ficheiro':t.kind,mime:t.mime,name:sharedMediaName(asFile?'ficheiro':t.kind,url.searchParams.get('name')??undefined,t.mime),size,at:Date.now(),...(w&&{w}),...(h&&{h}),...(dur&&{dur}),...((url.searchParams.get('ai')==='1'||madeByAi(first))&&{ai:true})}); await settle(); json(r,200,row);
     } finally { if(photoReserved)photoProcessing--; current.n--; current.bytes-=budget; uploading--; if(!current.n)uploads.delete(me); }
   }
   async function media(q: IncomingMessage, r: ServerResponse, id: string) {

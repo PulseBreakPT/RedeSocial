@@ -72,7 +72,7 @@ export const chainOf = (x: Ctx, root: string) => x.db.posts.by('chain', root).so
 export const canReuse = (x: Ctx, p: T.PostRow) => { const a = x.db.users.get(p.author); return !!p.short && p.status === 'publicado' && p.audience === 'publico' && !!a && !a.memorial && (p.author === x.me || (!a.settings.privado && !blocked(x, x.me, a.id) && allows(x, a.id, a.settings.dueto ?? 'todos') && (!p.group || x.db.groups.get(p.group)?.privacy === 'publico'))); };
 function soundView(x: Ctx, p: T.PostRow): T.Sound | null {
   const from = p.sound ? x.db.posts.get(p.sound) : p; if (!from || !seesPost(x, from)) return null; const media = from.media.find((m) => m.kind === 'video');
-  return { id: from.id, author: person(x, from.author), original: !p.sound, uses: x.db.posts.count('sound', from.id), ...(from.music && { music: from.music }), ...(media && { media: { ...media, tags: undefined, captions: undefined } }) };
+  return { id: from.id, author: person(x, from.author), original: !p.sound, uses: x.db.posts.count('sound', from.id), ...(from.music && { music: from.music }), ...(media && { media: { ...withoutMediaTags(media), captions: undefined } }) };
 }
 /** A primeira publicação desta pessoa nesta comunidade. */
 const debut = (x: Ctx, p: T.PostRow) => !!p.group && p.status === 'publicado' && !p.chain && !x.db.posts.by('author', p.author).some((k) => k.group === p.group && k.id !== p.id && k.status === 'publicado' && (k.at < p.at || (k.at === p.at && k.id < p.id)));
