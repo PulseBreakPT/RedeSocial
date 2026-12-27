@@ -158,7 +158,7 @@ const about: Doc = {
   guide: true, path: '/sobre', title: `Sobre o ${BRAND}`, lead: 'Uma rede social para a comunidade portuguesa, feita para conviver.',
   short: ['Para falar com quem conheces e combinar coisas fora do ecrã.', 'Sem publicidade, sem contas de empresa e sem nada à venda.', 'Para quem vive em Portugal e para quem está longe.'],
   parts: [
-    { id: 'nome', title: 'A ideia do Lusorae', body: ['A ideia é a de um largo onde a comunidade se encontra: dá para parar, conversar, ouvir as novidades e combinar o resto do dia.'] },
+    { id: 'nome', title: 'A ideia do Lusorae', body: ['A ideia é criar um ponto de encontro para a comunidade: dá para parar, conversar, ouvir as novidades e combinar o resto do dia.'] },
     { id: 'fazer', title: 'O que podes fazer', body: [{ rows: [
       ['Contar', 'Publicações, histórias que duram 24 horas, vídeos e notas curtas, para toda a gente, só para amigos ou só para os mais próximos.'],
       ['Falar', 'Mensagens, chamadas de voz e vídeo, e conversas secretas cifradas entre os aparelhos.'],

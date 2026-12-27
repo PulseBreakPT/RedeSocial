@@ -38,7 +38,7 @@ export function Overview({mode = 'overview'}: {mode?: 'overview' | 'stats'}) {
     <div className={mode === 'overview' ? "av-grid" : "av-pile"}>
       <Panel title={t('Movimento')} sub={t('{a} cá agora, de {b}', { a: plural(d.online, 'pessoa', 'pessoas'), b: plural(d.people, 'conta ativa', 'contas ativas') })} action={<Segments label={t('Período')} value={days} onChange={setDays} options={PERIODS.map((k) => [k, t('{n} dias', { n: k })])} />}>
         <div role="group" aria-label={t('Escolher o número')} className="av-tiles">{d.metrics.map((k) => <button key={k.id} type="button" aria-pressed={k.id === pick} onClick={() => setPick(k.id)} className={`av-tile ${k.id === pick ? 'av-on' : ''}`}><span className="av-name">{t(NAME[k.id])}</span><span className="av-total">{count(k.total)}</span><Delta now={k.total} before={k.before} /></button>)}</div>
-        <Trend key={`${pick}${n}`} name={t(NAME[pick])} now={m.now} was={m.was} label={today} legend={[t('Últimos {n} dias', { n }), t('{n} dias antes', { n })]} file={`largo-${pick}-${days}-dias.csv`} />
+        <Trend key={`${pick}${n}`} name={t(NAME[pick])} now={m.now} was={m.was} label={today} legend={[t('Últimos {n} dias', { n }), t('{n} dias antes', { n })]} file={`lusorae-${pick}-${days}-dias.csv`} />
         {pick === 'ativas' && <Text kind="small">{t('Soma de quem cá esteve em cada dia: quem vem todos os dias conta uma vez por dia.')}</Text>}
       </Panel>
       {mode === 'overview' && <div className="av-side"><Todo d={d} />{audit && <div className="av-late"><Panel title={t('Últimos passos')} calm action={<Go to="/administracao?ver=registo" className="av-more">{t('Ver tudo')}</Go>}><Lines list={d.log.slice(0, 4)} small /></Panel></div>}</div>}
