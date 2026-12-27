@@ -1,5 +1,6 @@
 // O site fala sempre com esta interface. Há duas realizações: o servidor (VITE_API=1) e, sem servidor,
 // a demonstração, que corre o mesmo motor dentro do navegador. A que não se usa não entra na compilação.
+import { clearPrivateBrowserState } from '../lib/privateBrowser';
 import type { AuthIn, AuthName, AuthOut } from '../../core/auth';
 import type { In, Live, MediaRow, OpName, Out } from '../../core/index';
 
@@ -25,5 +26,13 @@ async function once(name: string, input: object) {
   try { const out = await real.rpc(name, { ...input, key }); keys.delete(same); return out; } catch (e) { if (!(e as { offline?: boolean }).offline) keys.delete(same); throw e; }
 }
 export const rpc = <K extends OpName>(name: K, ...input: Args<In<K>>) => (/^(publish|createGroup|saveEvent)$/.test(name) ? once(name, input[0] as object) : real.rpc(name, input[0])) as Promise<Out<K>>;
-export const auth = <K extends AuthName>(name: K, ...input: Args<AuthIn<K>>) => real.auth(name, input[0]) as Promise<AuthOut<K>>;
+const SESSION_CHANGES = new Set<string>(['register','login','second','loginCode','reset','passkeyLogin','switchTo','logout','deleteAccount']);
+let knownAccount: string | undefined, accountKnown = false;
+export const auth = async <K extends AuthName>(name: K, ...input: Args<AuthIn<K>>) => {
+  const result = await real.auth(name, input[0]) as AuthOut<K>;
+  const r = result as { ok?: boolean; me?: string; user?: string };
+  if (name === 'state') { if (accountKnown && knownAccount !== r.me) { clearPrivateBrowserState(); keys.clear(); } knownAccount = r.me; accountKnown = true; }
+  else if (r?.ok && SESSION_CHANGES.has(name)) { clearPrivateBrowserState(); keys.clear(); accountKnown = false; }
+  return result;
+};
 export type { AuthIn, AuthOut, In, Live, MediaRow, OpName, Out };

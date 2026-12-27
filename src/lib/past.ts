@@ -1,7 +1,11 @@
-// As últimas pesquisas, só neste aparelho.
-const KEY = 'largo:pesquisas';
-export const past = {
-  read: (): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as string[]; } catch { return []; } },
-  write: (l: string[]) => { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { /* sem histórico */ } },
-  add: (q: string) => { if (q.trim().length > 2) past.write([q, ...past.read().filter((x) => x !== q)].slice(0, 8)); },
-};
+// Pesquisas recentes e guardadas, apenas em memória durante a sessão do separador.
+import { seeksHelp } from '../../core/palavras';
+const permitted = (q: unknown): q is string => typeof q === 'string' && q.trim().length > 2 && !seeksHelp(q);
+function list(max: number) {
+  let values: string[] = [];
+  const read = () => [...values];
+  const write = (items: string[]) => { values = [...new Set(items.filter(permitted))].slice(0, max); return read(); };
+  return { read, write, add: (q: string) => permitted(q) ? write([q, ...values.filter(x => x !== q)]) : read() };
+}
+export const past = list(8);
+export const savedSearches = list(20);
