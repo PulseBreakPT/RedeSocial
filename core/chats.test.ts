@@ -153,3 +153,22 @@ it('ligações de convite não admitem menores desconhecidos nem pedidos antigos
  expect((await w.as('gil','joinInvite',{invite:second})).waiting).toBe(true);
  w.pass(2*D);await w.as('ana','answerJoin',{id,who:['gil'],on:true});expect(w.db.chatMembers.has(id+':gil')).toBe(false);
 });
+
+it('a sala comunitária revoga lugares, avisos e sinalização de quem foi afastado',async()=>{
+ const w=world();const g=await w.as('ana','createGroup',{name:'Grupo sala',about:'',topic:'teste',privacy:'publico',rules:[],askJoin:false,askPost:false,tone:1});
+ for(const who of ['rui','eva'])await w.as(who,'joinGroup',{id:g.id});
+ const room=await w.as('ana','startRoom',{kind:'sala',group:g.id,title:'Sala reservada',video:false,peer:'pa'});
+ for(const [who,peer] of [['rui','pr'],['eva','pe']] as const)await w.as(who,'joinRoom',{id:room.id,peer});
+ await w.as('ana','signal',{id:room.id,to:'pr',data:{test:true}});expect(w.sent.some(s=>s.e.t==='sinal'&&s.to.includes('rui'))).toBe(true);
+ await w.as('ana','setMember',{id:g.id,who:'rui',do:'banir',reason:'Teste sintético'});
+ await expect(w.as('rui','getRoom',{id:room.id})).rejects.toThrow();
+ await expect(w.as('rui','sayInRoom',{id:room.id,text:'Não autorizado'})).rejects.toThrow();
+ await expect(w.as('ana','setRoomRole',{id:room.id,who:'rui',do:'orador'})).rejects.toThrow();
+ const n=w.sent.length;await w.as('ana','signal',{id:room.id,to:'pr',data:{test:true}});await w.as('rui','signal',{id:room.id,to:'pa',data:{test:true}});expect(w.sent.slice(n).some(s=>s.e.t==='sinal')).toBe(false);
+ expect((await w.as('eva','getRoom',{id:room.id})).members.map(m=>m.person.id)).not.toContain('rui');
+ expect((await w.as('rui','getNotices',undefined)).some(n=>n.kind==='direto')).toBe(false);
+ w.pass(1000);expect(w.db.roomMembers.has(room.id+':rui')).toBe(false);expect(w.sent.some(s=>s.e.t==='parou'&&s.to.includes('rui'))).toBe(true);
+ // Simula remoção da pertença do anfitrião; não pode preservar poderes de anfitrião.
+ w.db.members.del(g.id+':ana');await expect(w.as('ana','getRoom',{id:room.id})).rejects.toThrow();await expect(w.as('eva','getRoom',{id:room.id})).rejects.toThrow();
+ w.pass(1000);expect(w.db.rooms.get(room.id)?.ended).toBeTruthy();expect(w.sent.some(s=>s.e.t==='parou'&&s.to.includes('eva'))).toBe(true);
+});
