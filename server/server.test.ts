@@ -25,7 +25,7 @@ function browser(origin: string | null = ORIGIN) {
   return { send, auth: (n: string, i?: unknown) => post(`/api/auth/${n}`, i), rpc: (n: string, i?: unknown) => post(`/api/rpc/${n}`, i), post, jar: () => jar, live: (o = ORIGIN) => { const w = new WebSocket(`${base().replace('http', 'ws')}/api/vivo`, { headers: { cookie: jar }, origin: o }), got: { t: string }[] = []; w.on('message', (m) => got.push(JSON.parse(String(m)))); return { w, got, open: new Promise((ok, no) => { w.on('open', ok); w.on('error', no); }) }; } };
 }
 const until = async (f: () => unknown) => { for (let i = 0; i < 100; i++) { if (await f()) return; await new Promise((r) => setTimeout(r, 20)); } throw new Error('não aconteceu'); }, join2 = async (h: string) => { const b = browser(); await b.auth('register', { termsVersion:TERMS, name: `Pessoa ${h}`, handle: h, birth: '1990-01-01', contact: `${h}@mail.pt`, password: `segredo-forte-fiavel-${h}` }); return { ...b, id: (await b.auth('state')).me as string }; };
-beforeAll(async () => { mkdirSync(cfg.web); for (const [n, v] of [['index.html', 'moldura'], ['ajuda.html', '<link rel="canonical" href="%SITE%/ajuda">'], ['robots.txt', 'Sitemap: %SITE%/sitemap.xml'], ['sitemap.xml', '<loc>%SITE%/ajuda</loc>']] as const) writeFileSync(join(cfg.web, n), v); app = await start(cfg, opt); }); afterAll(async () => { await app.stop(); rmSync(dir, { recursive: true }); });
+beforeAll(async () => { mkdirSync(cfg.web); for (const [n, v] of [['index.html', 'moldura'], ['ajuda.html', '<link rel="canonical" href="%SITE%/ajuda">'], ['apagar-conta.html','<link rel="canonical" href="%SITE%/apagar-conta"><h1>Apagar conta Lusorae</h1>'], ['robots.txt', 'Sitemap: %SITE%/sitemap.xml'], ['sitemap.xml', '<loc>%SITE%/ajuda</loc>']] as const) writeFileSync(join(cfg.web, n), v); app = await start(cfg, opt); }); afterAll(async () => { await app.stop(); rmSync(dir, { recursive: true }); });
 
 it('liga explicitamente ao loopback e recusa um endereço de bind inválido',async()=>{expect(app.address).toBe('127.0.0.1');await expect(start({...cfg,bindHost:'example.invalid'},opt)).rejects.toThrow(/LARGO_BIND_HOST/);});
 
@@ -123,6 +123,17 @@ describe('contas', () => {
     const b = browser(), get = async (path: string) => { const r = await b.send(path); return { type: r.headers.get('content-type'), robots: r.headers.get('x-robots-tag'), text: await r.text() }; };
     expect(await get('/ajuda')).toMatchObject({ type: expect.stringContaining('text/html'), robots: null, text: `<link rel="canonical" href="${ORIGIN}/ajuda">` }); expect((await get('/ajuda/')).robots).toBeNull(); expect(await get('/perfil/ana')).toMatchObject({ robots: 'noindex', text: 'moldura' }); expect((await get('/')).robots).toBeNull();
     expect(await get('/robots.txt')).toMatchObject({ type: expect.stringContaining('text/plain'), text: `Sitemap: ${ORIGIN}/sitemap.xml` }); expect(await get('/sitemap.xml')).toMatchObject({ type: expect.stringContaining('application/xml'), text: `<loc>${ORIGIN}/ajuda</loc>` });
+  });
+  it('a ligação web de apagamento abre sem sessão mas não autoriza mutações anónimas ou de terceiros',async()=>{
+    const anonymous=browser(),page=await anonymous.send('/apagar-conta');expect(page.status).toBe(200);
+    expect(await page.text()).toContain(ORIGIN+'/apagar-conta');
+    const a=await join2('apagarweb'),b=await join2('outroapagarweb');
+    await expect(anonymous.auth('deleteAccount',{handle:'apagarweb',proof:'segredo-forte-fiavel-apagarweb'})).rejects.toMatchObject({status:401});
+    await expect(a.auth('deleteAccount',{handle:'outroapagarweb',proof:'segredo-forte-fiavel-apagarweb'})).rejects.toMatchObject({status:400});
+    await expect(a.auth('deleteAccount',{handle:'apagarweb',proof:'errada'})).rejects.toMatchObject({status:403});
+    expect(app.db.users.has(a.id)).toBe(true);expect(app.db.users.has(b.id)).toBe(true);
+    await a.auth('deleteAccount',{handle:'apagarweb',proof:'segredo-forte-fiavel-apagarweb'});
+    expect(app.db.users.has(a.id)).toBe(false);expect(app.vault.creds.has(a.id)).toBe(false);expect(app.db.users.has(b.id)).toBe(true);
   });
   it('apagar a conta exige prova e leva tudo', async () => { const a = await join2('vai'); await expect(a.auth('deleteAccount', { handle: 'vai', proof: 'x' })).rejects.toThrow(/certa/); await a.auth('deleteAccount', { handle: 'vai', proof: 'segredo-forte-fiavel-vai' }); await expect(browser().auth('login', { who: 'vai', password: 'segredo-forte-fiavel-vai' })).rejects.toThrow(); expect(app.vault.creds.get(a.id)).toBeUndefined(); });
 });
