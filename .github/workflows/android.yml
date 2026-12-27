@@ -52,3 +52,14 @@ jobs:
           bash android/check.sh --compile
           sha256sum android/app/build/outputs/bundle/release/app-release.aab
           echo "AAB sem assinatura verificado; não submetível à Google Play." >> "$GITHUB_STEP_SUMMARY"
+      - name: Inventário de exportação do candidato Android
+        run: |
+          set -euo pipefail
+          # As dependências já foram resolvidas pela compilação; não são instalados novos serviços.
+          bash android/build.sh --offline --console=plain :app:dependencies --configuration releaseRuntimeClasspath | tee "$RUNNER_TEMP/lusorae-runtime-deps.txt"
+          if grep -Eq 'FAILED|Could not resolve' "$RUNNER_TEMP/lusorae-runtime-deps.txt"; then
+            echo 'Inventário incompleto: dependência não resolvida.' >&2
+            exit 2
+          fi
+          python3 -B android/verify_bundle.py inventory android/app/build/outputs/bundle/release/app-release.aab
+          echo 'Inventário técnico de dependências e DEX registado; não constitui classificação de exportação.' >> "$GITHUB_STEP_SUMMARY"

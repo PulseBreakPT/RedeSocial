@@ -130,6 +130,20 @@ class TestArchive(unittest.TestCase):
                     with self.assertRaises(gate.GateError):gate.verify_archive(target)
                 else:gate.verify_archive(target)
 
+    def test_inventory_contains_only_artifact_facts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target=Path(folder)/'synthetic.aab'
+            with zipfile.ZipFile(target,'w') as archive:
+                archive.writestr('base/manifest/AndroidManifest.xml',b'synthetic')
+                archive.writestr('base/dex/classes.dex',b'synthetic-dex')
+            self.assertEqual(gate.inventory_archive(target),{
+                'aab_sha256':hashlib.sha256(target.read_bytes()).hexdigest(),
+                'native_libraries':0,'signature':False,
+                'dex':[{'filename':'base/dex/classes.dex','bytes':13,'sha256':hashlib.sha256(b'synthetic-dex').hexdigest()}]})
+            with zipfile.ZipFile(target,'w') as archive:
+                archive.writestr('base/manifest/AndroidManifest.xml',b'synthetic')
+            with self.assertRaises(gate.GateError):gate.inventory_archive(target)
+
     def test_reject_extra_feature_and_path_traversal(self):
         with tempfile.TemporaryDirectory() as folder:
             target=Path(folder)/'synthetic.aab'
