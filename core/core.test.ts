@@ -469,3 +469,11 @@ describe('Largo · regras de convívio',()=>{
     expect(await live()).toHaveLength(0);
   });
 });
+
+it('a exportação de mensagens não revela guardados, vistos, escolhas nem respostas privadas de terceiros',async()=>{
+ const w=world();await w.befriend('ana','rui');const {id}=await w.as('ana','openChat',{who:'rui'}),m=await w.as('ana','sendMessage',{chat:id,text:'Texto próprio'});
+ w.db.messages.patch(m.id,{opened:['ana','rui'],openedAt:{ana:T0,rui:T0+1000},hiddenFor:['rui'],starred:['ana','rui'],plan:{at:T0+864e5,video:false,title:'Plano',going:['ana','rui'],not:['eva']},game:{kind:'ppt',players:['ana','rui'],turn:1,board:'',picks:[0,2],rounds:[[1,2]]}});
+ const data=await w.as('ana','exportData',{parts:['conversas']}),row=data.mensagens?.find(m=>m.text==='Texto próprio');
+ expect(row).toMatchObject({text:'Texto próprio',opened:['ana'],openedAt:{ana:T0},hiddenFor:[],starred:['ana'],plan:{going:['ana'],not:[]},game:{pick:0,rounds:[1]}});
+ expect(JSON.stringify(row)).not.toMatch(/"rui"|"eva"|"picks"|"players"/);expect(row?.openedAt).not.toHaveProperty('rui');
+});
