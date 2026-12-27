@@ -2993,6 +2993,219 @@
       "reviewScope": "Validação de destino, protocolo, parsing e riscos de redirecionamento em pedidos iniciados pelo servidor.",
       "finding": "Evitar pedidos externos controlados pelo utilizador se não forem necessários; verificar protocolos e redirecionamentos caso reativados.",
       "application": "Desativar pré-visualização automática de links e manter cartão local sem pedidos."
+    },
+    {
+      "id": "google-play-ugc-moderation-guidance",
+      "url": "https://support.google.com/googleplay/android-developer/answer/12923286",
+      "title": "Google Play — Understanding moderation requirements",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Secções sobre denúncia e bloqueio facilmente acessíveis e resposta atempada.",
+      "finding": "Os mecanismos devem ser funcionalmente acessíveis na aplicação e agir perante denúncias.",
+      "application": "PR #221 abre denúncia de mensagens protegidas com relato voluntário e bloqueio; linhas de diretos continuam a exigir cobertura."
+    },
+    {
+      "id": "google-play-ai-generated-content",
+      "url": "https://support.google.com/googleplay/android-developer/answer/13985936",
+      "title": "Google Play — AI-Generated Content",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "ia",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Âmbito, conteúdos restritos, denúncia de saídas ofensivas.",
+      "finding": "Apps de geração por modelos devem prevenir conteúdos proibidos e disponibilizar denúncia na app.",
+      "application": "Auditoria não encontrou geração externa ativa; reavaliar se for reativada. PR #222 suprime sugestões de concordância em contextos sensíveis."
+    },
+    {
+      "id": "google-play-ai-generated-policy-scope",
+      "url": "https://support.google.com/googleplay/android-developer/answer/14094294",
+      "title": "Google Play — Understanding AI-Generated Content policy",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "ia",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Orientação sobre geração por entradas e delimitação do âmbito.",
+      "finding": "Distinguir funcionalidades generativas de classificação, extração, templates e mera hospedagem de UGC.",
+      "application": "Não declarar conformidade generativa nem ausência de risco; PR #222 e auditoria de capacidades existentes."
+    },
+    {
+      "id": "google-play-sdk-requirements",
+      "url": "https://support.google.com/googleplay/android-developer/answer/13323374",
+      "title": "Google Play — SDK Requirements",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "privacidade",
+        "android"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Responsabilidade por código terceiro, dados e consentimento.",
+      "finding": "O inventário deve refletir práticas efetivas do SDK e evidências da divulgação quando exigida.",
+      "application": "Validar manifesto fundido, comportamento real da TWA, concessão de permissões e Data Safety; PR #220."
+    },
+    {
+      "id": "android-quality-core",
+      "url": "https://developer.android.com/develop/adaptive-apps/quality-guidelines/core-app-quality",
+      "title": "Android Developers — Core app quality guidelines",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "android",
+        "google-play",
+        "qualidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Critérios de estabilidade, compatibilidade e resposta a interrupções.",
+      "finding": "Testar a aplicação real e observar estabilidade e interação, não apenas artefacto compilado.",
+      "application": "AAB não assinado validado; arranque/retoma, interrupções e instalação continuam pendentes."
+    },
+    {
+      "id": "android-exported-components",
+      "url": "https://developer.android.com/privacy-and-security/risks/android-exported",
+      "title": "Android Developers — android:exported",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "android",
+        "seguranca",
+        "google-play"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Semântica de componentes exportados e valores implícitos.",
+      "finding": "Exportação deve ser explícita e necessária; componentes externos aumentam superfície de acesso.",
+      "application": "PR #220 recusa componentes exportados inesperados no manifesto real."
+    },
+    {
+      "id": "android-permission-exported-components",
+      "url": "https://developer.android.com/privacy-and-security/risks/access-control-to-exported-components",
+      "title": "Android Developers — Permission-based access to exported components",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "android",
+        "seguranca"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Proteção de componentes, permissões e validação no servidor/app.",
+      "finding": "Restringir componentes externos e usar permissões proporcionais; não confundir exportação com vulnerabilidade comprovada.",
+      "application": "PR #220 mantém gate restritivo e remove receiver de benchmarking confirmado por CI."
+    },
+    {
+      "id": "android-manifest-merge",
+      "url": "https://developer.android.com/build/manage-manifests",
+      "title": "Android Developers — Manage manifest files",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "android",
+        "seguranca",
+        "qualidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Fusão de manifestos e marca de remoção dirigida nas dependências.",
+      "finding": "Inspecionar o manifesto efetivamente compilado; remoção só de componentes identificados.",
+      "application": "PR #220 confirma e remove receiver de profiling sem alterar outros componentes."
+    },
+    {
+      "id": "android-profile-install-receiver",
+      "url": "https://developer.android.com/reference/androidx/profileinstaller/ProfileInstallReceiver",
+      "title": "AndroidX — ProfileInstallReceiver",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "android",
+        "seguranca"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Função instrumental de profiling/benchmark da classe.",
+      "finding": "A aplicação de produção não precisa do receiver de ferramenta, distinto do inicializador automático.",
+      "application": "CI real identificou o receiver protegido DUMP; PR #220 retirou apenas esse elemento."
+    },
+    {
+      "id": "android-lint-targeted",
+      "url": "https://developer.android.com/studio/write/lint",
+      "title": "Android Developers — Improve your code with lint",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "android",
+        "seguranca",
+        "qualidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Supressão XML localizada e lint de projeto.",
+      "finding": "Evitar desativar análise ampla; exceção apenas quando justificada por efeito real.",
+      "application": "PR #220 limita MissingClass ao elemento marcado para remoção e confirma ausência desse receiver no AAB."
+    },
+    {
+      "id": "android-bundletool",
+      "url": "https://developer.android.com/tools/bundletool",
+      "title": "Android Developers — bundletool",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "android",
+        "google-play",
+        "qualidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Validação e inspeção da estrutura de Android App Bundle.",
+      "finding": "AAB válido não prova instalação/assinatura ou revisão de políticas.",
+      "application": "CI #220 validou AAB sem assinatura com ferramenta oficial fixada."
+    },
+    {
+      "id": "android-16kb-page-sizes",
+      "url": "https://developer.android.com/guide/practices/page-sizes",
+      "title": "Android Developers — Support 16 KB page sizes",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "android",
+        "google-play",
+        "qualidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Compatibilidade de bibliotecas nativas e alinhamento de páginas.",
+      "finding": "Bibliotecas .so exigem análise específica; sem .so no AAB atual não presumir toda a compatibilidade.",
+      "application": "PR #220 rejeita bibliotecas nativas inesperadas antes de reutilizar o pacote."
     }
   ]
 }

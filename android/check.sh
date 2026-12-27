@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 bash -n build.sh
+bash -n smoke-device.sh
 node --test wrapper.test.mjs
 python3 -B -m unittest -v test_verify_bundle
 python3 - <<'PY'
