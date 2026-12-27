@@ -1,8 +1,14 @@
 // Local session data. Do not recover legacy private message text in the real app.
 import { store } from './store';
+import type { Audience } from '../../core/types';
 
 const DEMO = !import.meta.env.VITE_API;
 const CHAT_KEY = 'largo:rascunhos';
+const AUDIENCE_KEY = 'largo:quem';
+export function clearLegacyAudience(demo:boolean, source:()=>Pick<Storage,'removeItem'>=()=>localStorage){
+  try{if(!demo)source().removeItem(AUDIENCE_KEY);}catch{/* armazenamento indisponível */}
+}
+clearLegacyAudience(DEMO);
 type StorageSource = () => Pick<Storage,'getItem'|'removeItem'>;
 export function readLegacyChatDrafts(demo:boolean, source:StorageSource=()=>localStorage):Record<string,string> {
   try {
@@ -19,7 +25,17 @@ let generation=0;
 export const sessionDraftEpoch=()=>generation;
 export const messageDrafts=store<Record<string,string>>(readLegacyChatDrafts(DEMO));
 export const unlocked=store(0);
-const posts=new Map<string,PostDraft>();
+const posts=new Map<string,PostDraft>(), audiences=new Map<string,Audience>();
+// Uma audiência pública tem de ser escolhida nesta publicação real. A demo
+// fictícia mantém a possibilidade de abrir com a audiência pública.
+export function nextPostAudience(user:string,privateAccount:boolean,demo=DEMO):Audience {
+  const prior=audiences.get(user);
+  if(privateAccount||!demo)return prior==='eu'||prior==='proximos'?prior:'amigos';
+  return prior??'publico';
+}
+export function rememberPostAudience(epoch:number,user:string,audience:Audience){
+  if(epoch===generation)audiences.set(user,audience);
+}
 export const postDraft={read:(user:string):PostDraft=>posts.get(user)??{text:''},write:(epoch:number,user:string,x:PostDraft)=>{
   if(epoch!==generation)return;
   if(x.text||x.options?.some(Boolean)||x.parts?.some(Boolean))posts.set(user,x);else posts.delete(user);
@@ -35,5 +51,5 @@ export function unlockForSession(epoch:number){
   unlocked.set(Date.now()+5*60_000);return true;
 }
 export function clearDraftSession(demo=DEMO){
-  generation++; posts.clear();messageDrafts.set(readLegacyChatDrafts(demo));unlocked.set(0);
+  generation++; posts.clear();audiences.clear();clearLegacyAudience(demo);messageDrafts.set(readLegacyChatDrafts(demo));unlocked.set(0);
 }
