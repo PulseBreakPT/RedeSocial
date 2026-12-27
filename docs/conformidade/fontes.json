@@ -1064,6 +1064,41 @@
       "reviewScope": "Excerto indexado da documentação da versão 17: transação única e erro explícito, âmbito de restauração.",
       "finding": "A recuperação pode ser testada numa base vazia com falha imediata em vez de aceitar resultados parciais.",
       "application": "Restore em base descartável de destino distinta, teste de linhas e bytes após reinício e limpeza."
+    },
+    {
+      "id": "coe-intermediaries-recommendation-2018",
+      "url": "https://rm.coe.int/1680790e14",
+      "title": "Council of Europe — CM/Rec(2018)2, roles and responsibilities of internet intermediaries",
+      "authority": "Conselho da Europa",
+      "kind": "orientacao",
+      "topics": [
+        "moderacao",
+        "conformidade",
+        "governacao"
+      ],
+      "versionDate": "2018-03-07",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto indexado da p. 7 sobre revisão transparente e reparação, secção 2.5.",
+      "finding": "As pessoas afetadas devem dispor de vias efetivas de revisão e reparação proporcionais.",
+      "application": "Preservar reversões no historial; recurso de medida agrupada com estado coerente e sem exposição de informação privada."
+    },
+    {
+      "id": "coe-effective-remedies",
+      "url": "https://www.coe.int/en/web/freedom-expression/effective-remedies",
+      "title": "Council of Europe — Effective remedies",
+      "authority": "Conselho da Europa",
+      "kind": "orientacao",
+      "topics": [
+        "moderacao",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto indexado sobre vias de reparação e acesso a informação compreensível.",
+      "finding": "Explicar possibilidades de recurso e reparação; distinguir mecanismos da plataforma de vias oficiais.",
+      "application": "Evitar caso resolvido invisível e recursos paralelos permanentemente pendentes; fundamentação compreensível."
     }
   ]
 }

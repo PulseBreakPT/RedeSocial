@@ -34,6 +34,32 @@ describe('Backoffice de moderação',()=>{
     expect((await w.run('rui','getMyCases',undefined)).received[0]?.appeal?.state).toBe('aberto');
     expect((await w.run('gil','getMyCases',undefined)).sent[0]?.appeal?.state).toBe('aceite');
   });
+  it('reversões formais permanecem no historial e não expõem a resposta privada de um recurso',async()=>{
+    const w=world(),p=await w.post(),r=await w.report(p.id),linked=await w.report(p.id,'publicacao','luz');
+    await w.run('eva','decide',{id:r,do:'remover',why:'Fundamento original público'});
+    expect(w.d.reports.get(linked)?.actionCase).toBe(r);
+    await w.run('rui','appeal',{report:r,text:'Revisão da medida comum por favor'});
+    await expect(w.run('rui','appeal',{report:linked,text:'Revisão repetida da medida comum'})).rejects.toThrow('medida comum');
+    expect((await w.run('rui','getMyCases',undefined)).received.every(k=>k.appeal?.state==='aberto')).toBe(true);
+    // Simula duplicação legada anterior à nova restrição.
+    w.d.appeals.put({id:'recurso-legado',user:'rui',report:linked,text:'Pedido antigo',at:T0,state:'aberto'});
+    await expect(w.run('ana','restoreCase',{id:r,why:'Rever a decisão anterior'})).rejects.toThrow('recurso pendente');
+    const a=w.d.appeals.by('report',r)[0]!;
+    await w.run('ana','answerAppeal',{id:a.id,on:true,answer:'Informação pessoal do recorrente, teste'});
+    expect(w.d.posts.get(p.id)?.status).toBe('publicado');
+    expect(w.d.appeals.get('recurso-legado')).toMatchObject({state:'aceite'});
+    expect((await w.run('rui','getMyCases',undefined)).received).toHaveLength(2);
+    expect((await w.run('rui','getMyCases',undefined)).received.every(k=>k.restored&&k.decision==='Decisão anterior anulada')).toBe(true);
+    for(const who of ['gil','luz']) {const sent=(await w.run(who,'getMyCases',undefined)).sent[0]!;expect(sent.acted).toBe(false);expect(sent.why).toContain('anulada');expect(JSON.stringify(sent)).not.toContain('Informação pessoal');}
+  });
+  it('um restauro independente sem recurso mantém nova fundamentação e o registo original',async()=>{
+    const w=world(),p=await w.post(),r=await w.report(p.id);
+    await w.run('eva','decide',{id:r,do:'remover',why:'Fundamento anterior'});
+    await w.run('ana','restoreCase',{id:r,why:'Erro comprovado na análise'});
+    expect((await w.run('rui','getMyCases',undefined)).received[0]).toMatchObject({restored:true,decision:'Decisão anterior anulada',why:'Erro comprovado na análise'});
+    expect(w.d.reports.get(r)?.log?.map(k=>k.what).join(' ')).toContain('Fundamento anterior');
+    expect((await w.run('gil','getMyCases',undefined)).sent[0]).toMatchObject({acted:false,why:'Erro comprovado na análise'});
+  });
   it('não permite denunciar por adivinhação publicações privadas, histórias, comentários e mensagens de canal',async()=>{
     const w=world(),p=await w.post('eu'); await expect(w.report(p.id)).rejects.toThrow('acesso');
     w.d.stories.put({id:'priv',author:'rui',at:T0,until:T0+H,text:'história reservada',tone:0,stickers:[],audience:'amigos'});
