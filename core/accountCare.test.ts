@@ -42,6 +42,27 @@ describe('ajuda à conta e investigações', () => {
     await expect(w.as('ana', 'openAccountReview', { who: 'cri', kind: 'menores', note: 'Referência incompatível.', evidence: r.evidence[0]!.id })).rejects.toMatchObject({ code: 'proibido' });
     await expect(w.as('eva', 'getAccounts', { q: '', show: 'menores', sort: 'novas', take: 20 })).rejects.toMatchObject({ code: 'proibido' }); const ficha = await w.as('eva', 'getAccount', { who: 'cri' }); expect(ficha.minor).toBe(false); expect(ficha).not.toHaveProperty('age');
   });
+  it('aplica a autorização de casos também às fichas, contagens e operações diretas de menores', async () => {
+    const w=world(), i={who:'gil',reason:'menores',why:'Situação de proteção sob avaliação.'} as const;
+    await w.as('rui','report',{what:'pessoa',target:'gil',reason:'menores',note:'Nota reservada.'});
+    const child=w.db.reports.by('owner','gil')[0]!;
+    expect((await w.as('eva','getAccount',{who:'gil'})).cases).toEqual([]);
+    expect((await w.as('eva','getAccount',{who:'rui'})).made.n).toBe(0);
+    expect((await w.as('sec','getAccount',{who:'gil'})).cases).toEqual([]);
+    const filter={q:'',show:'denunciadas',sort:'novas',take:20} as const;
+    expect((await w.as('eva','getAccounts',filter)).total).toBe(0);
+    expect((await w.as('ana','getAccounts',filter)).items[0]?.open).toBe(1);
+    expect((await w.as('ana','getAccount',{who:'gil'})).cases[0]?.id).toBe(child.id);
+    for(const actor of ['eva','sec']){
+      await expect(w.as(actor,'createAccountCase',i)).rejects.toMatchObject({code:'proibido'});
+      await expect(w.as(actor,'warnAccount',i)).rejects.toMatchObject({code:'proibido'});
+      await expect(w.as(actor,'suspendAccount',{...i,days:'7'})).rejects.toMatchObject({code:'proibido'});
+    }
+    expect(w.db.reports.size).toBe(1);expect(w.db.users.get('gil')?.status).toBe('ativa');
+    expect(await w.as('ana','createAccountCase',i)).toEqual({id:child.id,created:false});
+    await w.as('ana','suspendAccount',{...i,days:'7'});
+    expect(w.db.users.get('gil')?.status).toBe('suspensa');
+  });
   it('advertências têm motivo, direito a recurso e idempotência; encerramento exige revisão', async () => {
     const w = world(), i = { who: 'rui', reason: 'spam', why: 'Evita mensagens repetidas.' } as const;
     const a = await w.as('eva', 'warnAccount', i); expect(await w.as('eva', 'warnAccount', i)).toEqual({ id: a.id, created: false }); expect((await w.as('rui', 'getMyCases', nil)).received[0]).toMatchObject({ id: a.id, why: i.why });

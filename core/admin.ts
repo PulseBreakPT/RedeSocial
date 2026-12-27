@@ -1,6 +1,6 @@
 // O painel da equipa. Mostra somas e factos sobre a conta, nunca conversas. Tudo o que aqui se muda fica no registo.
 import { active, as, audit, ban, changed, isStaff, minor, need, notify, person, read, write, type Ctx } from './ctx';
-import { REASONS, suspicion } from './mod';
+import { canReadCase, REASONS, suspicion } from './mod';
 import { bool, Fault, id, int, none, obj, one, opt, text } from './schema';
 import { BRAKES } from './site';
 import { requireStaffCapability, staffAllowed } from './staffAccess';
@@ -16,7 +16,8 @@ const reach = (x: Ctx, who: string) => { const u = need(x.db.users.get(who), 'Es
 const shut = (x: Ctx, u: T.UserRow) => u.status === 'suspensa' && (u.until ?? Infinity) > x.now, state = (x: Ctx, u: T.UserRow): T.UserRow['status'] => (u.status === 'suspensa' && !shut(x, u) ? 'ativa' : u.status);
 const middle = (list: number[]) => { if (!list.length) return null; const s = [...list].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2; };
 
-const SHOW = { todas: () => true, novas: (x, u) => u.at > x.now - 7 * DAY, equipa: (_, u) => u.role !== 'pessoa', suspensas: shut, denunciadas: (x, u) => x.db.reports.by('owner', u.id).some((r) => r.state === 'aberta'), menores: (x, u) => minor(x, u), verificadas: (_, u) => u.verified, desativadas: (_, u) => u.status === 'desativada', memoria: (_, u) => !!u.memorial } satisfies Record<string, (x: Ctx, u: T.UserRow) => boolean>;
+const accountCaseVisible = (x: Ctx, r: T.ReportRow) => staffAllowed(x, 'casesRead') && canReadCase(x, r);
+const SHOW = { todas: () => true, novas: (x, u) => u.at > x.now - 7 * DAY, equipa: (_, u) => u.role !== 'pessoa', suspensas: shut, denunciadas: (x, u) => x.db.reports.by('owner', u.id).some((r) => r.state === 'aberta' && accountCaseVisible(x, r)), menores: (x, u) => minor(x, u), verificadas: (_, u) => u.verified, desativadas: (_, u) => u.status === 'desativada', memoria: (_, u) => !!u.memorial } satisfies Record<string, (x: Ctx, u: T.UserRow) => boolean>;
 const shows = Object.keys(SHOW) as (keyof typeof SHOW)[];
 const LINE = { ativas: 0, novas: 1, publicacoes: 2, comentarios: 3, mensagens: 4, encontros: 5 }, METRICS = Object.keys(LINE) as (keyof typeof LINE)[];
 
@@ -51,11 +52,11 @@ export const adminOps = {
   getAccounts: read('mod', obj({ q: text(60), show: one(...shows), sort: one('novas', 'vistas', 'publicacoes'), take: int(1, 1000), skip: opt(int(0, 100000)) }), (x, i) => {
     team(x); if (i.show === 'menores') requireStaffCapability(x, 'minors'); const canSeeMinors = staffAllowed(x, 'minors'), f = fold(i.q.replace(/^@/, '')), all = x.db.users.all(), hit = all.filter((u) => SHOW[i.show](x, u) && (!f || fold(`${u.name} ${u.handle} ${u.id}`).includes(f))), posts = (u: T.UserRow) => x.db.posts.count('author', u.id);
     hit.sort((a, b) => (i.sort === 'vistas' ? b.seen - a.seen : i.sort === 'publicacoes' ? posts(b) - posts(a) : b.at - a.at));
-    return { total: hit.length, counts: Object.fromEntries(shows.map((k) => [k, k === 'menores' && !canSeeMinors ? 0 : all.filter((u) => SHOW[k](x, u)).length])) as Record<keyof typeof SHOW, number>, items: hit.slice(i.skip ?? 0, (i.skip ?? 0) + i.take).map((u) => ({ person: person(x, u), role: u.role, status: state(x, u), until: u.until, at: u.at, seen: u.seen, minor: canSeeMinors && minor(x, u), posts: posts(u), open: x.db.reports.by('owner', u.id).filter((r) => r.state === 'aberta').length })) };
+    return { total: hit.length, counts: Object.fromEntries(shows.map((k) => [k, k === 'menores' && !canSeeMinors ? 0 : all.filter((u) => SHOW[k](x, u)).length])) as Record<keyof typeof SHOW, number>, items: hit.slice(i.skip ?? 0, (i.skip ?? 0) + i.take).map((u) => ({ person: person(x, u), role: u.role, status: state(x, u), until: u.until, at: u.at, seen: u.seen, minor: canSeeMinors && minor(x, u), posts: posts(u), open: x.db.reports.by('owner', u.id).filter((r) => r.state === 'aberta' && accountCaseVisible(x, r)).length })) };
   }),
   /** Tudo o que a equipa precisa para decidir com justiça, numa folha só. */
   getAccount: read('mod', obj({ who: id }), (x, i) => {
-    team(x); const d = x.db, u = need(d.users.get(i.who) ?? d.users.by('handle', i.who.toLowerCase())[0], 'Esta conta já não existe.'), against = d.reports.by('owner', u.id).sort((a, b) => b.at - a.at), made = d.reports.by('by', u.id), files = d.media.by('owner', u.id);
+    team(x); const d = x.db, u = need(d.users.get(i.who) ?? d.users.by('handle', i.who.toLowerCase())[0], 'Esta conta já não existe.'), against = d.reports.by('owner', u.id).filter(r => accountCaseVisible(x, r)).sort((a, b) => b.at - a.at), made = d.reports.by('by', u.id).filter(r => accountCaseVisible(x, r)), files = d.media.by('owner', u.id);
     if (u.role !== 'pessoa' && u.id !== x.me && !boss(x)) ban('Só a administração consulta a ficha de outra pessoa da equipa.');
     return {
       person: person(x, u), role: u.role, status: state(x, u), until: u.until, at: u.at, seen: u.seen, minor: staffAllowed(x, 'minors') && minor(x, u), mine: u.id === x.me, can: u.id !== x.me && (u.role === 'pessoa' || boss(x)), memorial: !!u.memorial,
@@ -66,7 +67,7 @@ export const adminOps = {
   }),
   /** Suspende sem esperar por uma denúncia. Fica um caso fechado, para a pessoa saber porquê e poder recorrer. */
   suspendAccount: write('mod', obj({ who: id, days: one('7', '30', 'sempre'), reason: one(...REASONS), why: text(500, 5) }), (x, i) => {
-    team(x); const u = reach(x, i.who); if (u.memorial) ban('Esta conta está em memória.'); if (u.status === 'desativada') ban('A conta está desativada. Cria um caso para a equipa avaliar.'); if (i.days === 'sempre') ban('O encerramento permanente exige um caso de moderação e revisão.'); if (shut(x, u)) throw new Fault('Esta conta já está suspensa.', 'conflito');
+    team(x); if (i.reason === 'menores') requireStaffCapability(x, 'minors'); const u = reach(x, i.who); if (u.memorial) ban('Esta conta está em memória.'); if (u.status === 'desativada') ban('A conta está desativada. Cria um caso para a equipa avaliar.'); if (i.days === 'sempre') ban('O encerramento permanente exige um caso de moderação e revisão.'); if (shut(x, u)) throw new Fault('Esta conta já está suspensa.', 'conflito');
     const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: 0, state: 'fechada', decision: `suspender${i.days}`, decisionWhy: i.why, mod: x.me, closed: x.now });
     x.db.users.patch(u.id, { status: 'suspensa', until: x.now + Number(i.days) * DAY }); const label = `Conta suspensa ${i.days} dias`;
     notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/casos', key: r.id, text: 'Há uma decisão da equipa. Consulta a fundamentação no teu historial.' }); audit(x, `${label} (${i.reason})`, u.id); told(x, u.id);
@@ -79,7 +80,7 @@ export const adminOps = {
   }),
   /** Cria uma investigação na fila oficial de denúncias, sem executar uma sanção. */
   createAccountCase: write('mod', obj({ who: id, reason: one(...REASONS), why: text(500, 10) }), (x, i) => {
-    team(x); const u = reach(x, i.who);
+    team(x); if (i.reason === 'menores') requireStaffCapability(x, 'minors'); const u = reach(x, i.who);
     const old = x.db.reports.by('owner', u.id).find((r) => r.what === 'pessoa' && r.reason === i.reason && r.state === 'aberta'); if (old) return { id: old.id, created: false };
     const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: ['menores', 'autolesao', 'violencia'].includes(i.reason) ? 80 : 30, state: 'aberta' });
     audit(x, `Abriu caso de conta (${i.reason})`, u.id); told(x); return { id: r.id, created: true };
