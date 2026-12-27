@@ -527,6 +527,42 @@
       "reviewScope": "Descrição dos controlos de deployment e necessidade de aprovações.",
       "finding": "As proteções de ambiente podem exigir aprovação e avaliação antes da execução; não são substituídas por sucesso de testes.",
       "application": "Preservar gate estrutural; preparar revisão de release exata fora do checkout, com aprovação operacional e validação de compatibilidade."
+    },
+    {
+      "id": "nist-ssdf-1-1",
+      "url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "title": "NIST SP 800-218 — Secure Software Development Framework v1.1",
+      "authority": "NIST",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "engenharia",
+        "fiabilidade"
+      ],
+      "versionDate": "2022-02-03",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Resumo oficial da publicação final e objetivos do SSDF; não foi integralmente revisto o catálogo de práticas.",
+      "finding": "Integra práticas de segurança no ciclo de desenvolvimento e resposta a vulnerabilidades para reduzir riscos e recorrência.",
+      "application": "Exigir evidência de testes, compatibilidade e recuperação em promoção de releases, preservando bloqueios."
+    },
+    {
+      "id": "owasp-asvs-5",
+      "url": "https://owasp.org/projects/ASVS",
+      "title": "OWASP Application Security Verification Standard — versão estável 5.0.0",
+      "authority": "OWASP",
+      "kind": "norma",
+      "topics": [
+        "seguranca",
+        "engenharia",
+        "governacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Página oficial do projeto e confirmação da versão estável no repositório oficial; requisitos individuais ainda não mapeados.",
+      "finding": "O ASVS fornece requisitos verificáveis de segurança aplicacional e dos controlos relevantes do ambiente.",
+      "application": "Associar cada garantia crítica a evidência verificável e critérios de regressão; não afirmar conformidade ASVS apenas com a presença do gate."
     }
   ]
 }
