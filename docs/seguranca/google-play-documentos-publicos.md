@@ -1,0 +1,50 @@
+# Google Play — informação legal autónoma da aplicação
+
+Estado: **artefactos preparados e testados localmente; publicação e submissão bloqueadas**. Não instala serviços, não altera Nginx, DNS, VPS, repositório remoto ou acesso à beta.
+
+## Fonte de verdade
+
+A política de privacidade é gerada integralmente a partir de `/privacidade` no arquivo legal identificado por `core/terms.ts`. As normas de segurança infantil reproduzem a secção `/regras#seguranca-infantil` e o ponto de contacto correspondente de `/contactos#seguranca-infantil`. A orientação de apagamento remete para a secção legal de direitos e reproduz o estado de contacto da mesma política. Não existe uma segunda cópia manual das políticas. A geração recusa alteração do arquivo, identificador inválido ou divergência entre a versão arquivada e os textos legais usados atualmente pela aplicação.
+
+O nome de aplicação apresentado é Lusorae (Largo), conforme a transição da beta; confirmar o nome definitivo da ficha da Google Play. A identidade e os contactos em falta continuam por preencher de forma explícita. Não há dados de contas ou utilizadores, contactos inventados nem segredos nos artefactos; apenas os textos públicos versionados e ligações oficiais já constantes desses textos. A identificação legal verdadeiramente aprovada para publicação deverá eventualmente constar da política, sem incluir informação de produção indevida.
+
+## Build separado, sem publicação automática
+
+Executar no checkout autorizado, depois de atualizar e rever a versão legal:
+
+```sh
+OUT=$(mktemp -d)
+node --test scripts/public-legal.test.mjs
+node scripts/public-legal.mjs "$OUT"
+node scripts/security-scan.mjs --artifact "$OUT"
+```
+
+O diretório de saída tem de estar vazio e não simbólico. São produzidos exatamente três ficheiros HTML. O comando apresenta a versão e SHA-256 de cada ficheiro, útil para confirmar o pacote publicado futuramente. Não é invocado pelo build normal, não é copiado para `dist` da SPA e não escreve nenhum ficheiro de servidor, serviço ou credencial. A comparação com o arquivo garante regeneração em versões futuras, mas não dispensa revisão jurídica nem verificação operacional.
+
+URLs **candidatos**, ainda não publicados nem registados na loja:
+
+| Artefacto | URL HTTPS prevista | Finalidade |
+|---|---|---|
+| `privacidade.html` | `https://lusorae.pt/informacao-publica/privacidade.html` | Política integral, com âncoras de conservação e direitos. |
+| `seguranca-infantil.html` | `https://lusorae.pt/informacao-publica/seguranca-infantil.html` | Normas explícitas CSAE/CSAM e contacto de segurança infantil conforme estado real. |
+| `apagar-conta.html` | `https://lusorae.pt/informacao-publica/apagar-conta.html` | **Orientação estática apenas**, remete para `https://lusorae.pt/apagar-conta`, a via interativa autenticada; não recebe pedidos. |
+
+## Separação técnica exigida antes de disponibilizar
+
+1. Rever a necessidade e autorização de tornar públicos apenas os três documentos. Conferir a versão legal, o conteúdo e os hashes. Os documentos têm de refletir a realidade. Não declarar cumprimento da política da loja enquanto a identificação/contactos/medidas em falta estiverem por concluir.
+2. Servir apenas os três caminhos **exatos** acima a partir de diretório estático separado, controlado pelo operador, sem listagem, ligações simbólicas, fallback para SPA, proxy para aplicação, acesso à base de dados ou execução de scripts. Não abrir um prefixo genérico, outros ficheiros, API, autenticação, multimédia ou áreas privadas. A autorização do operador é necessária antes de modificar a configuração em produção.
+3. Restringir a leitura HTTP a GET/HEAD. Manter HTTPS e validação normal do host, resposta estática independente de identidade e do conteúdo de cookies enviados pelo cliente. Não emitir `Set-Cookie`, não redirecionar para uma página de sessão e não conservar cookies/credenciais em logs. Definir `Cache-Control: no-store`, `Content-Type: text/html; charset=utf-8`, `X-Content-Type-Options: nosniff`, política de referrer sem envio e cabeçalhos CSP de defesa em profundidade; o HTML contém também CSP restritiva com hash da única folha de estilos local. Rever proteção contra enquadramento ao nível de cabeçalhos HTTP, uma vez que `frame-ancestors` não é suportado em meta CSP. Validar sintaxe e recuperação antes de qualquer recarregamento Nginx.
+4. Estes ficheiros não têm script, manifesto, formulário, imagem, fontes externas, recursos incorporados, analytics, armazenamento nem registo de service worker. **Limite de origem partilhada:** um navegador que já tenha o service worker da aplicação no escopo raiz pode interceptar a navegação; cookies de sessão previamente emitidos com Path=/ podem acompanhar um pedido same-origin, mesmo que a página não os utilize. `no-store` impede que a resposta seja guardada pelo worker atual, mas não garante que este não intercepte nem apresente fallback offline. O servidor estático deve ignorar cookies e manter os documentos fora de qualquer cache da aplicação. Para garantia de não interceptação no mesmo domínio, é necessária exclusão explícita dos caminhos no service worker e validação da atualização do worker já instalado; uma origem separada sem cookies/SW é alternativa sujeita à autorização e configuração real. Não foi feita nenhuma dessas alterações nesta preparação.
+5. Depois de uma publicação expressamente autorizada, testar em navegador limpo, sem cookie e com JavaScript desligado: HTTP 200 dos três documentos, zero pedidos automáticos de subrecursos, ausência de `Set-Cookie`, ausência de sessão/armazenamento, links e âncoras corretos, cabeçalhos, zoom e navegação de teclado. Testar também com sessão e worker previamente instalados, cache offline e falha de ligação: não confundir a informação antiga nem a moldura da SPA com o documento. Validar pedidos GET/HEAD e recusa dos restantes métodos, caminhos irmãos/variações e que o restante domínio/API continuam sob o gate privado 401. Verificar os bytes servidos contra os hashes da versão aprovada. Se uma verificação falhar, não publicar os links na loja.
+6. Os links para outras funcionalidades da beta não foram abertos. O próprio HTML informa que a beta é privada e que as ligações para funcionalidades podem exigir acesso autorizado.
+
+## Limites de conformidade e critérios de lançamento
+
+- A [política de dados da Google Play](https://support.google.com/googleplay/android-developer/answer/10144311) e a [preparação para revisão](https://support.google.com/googleplay/android-developer/answer/9859455) exigem política de privacidade acessível num URL ativo e conteúdo factual; estes artefactos preparados não são uma confirmação do acesso ou conformidade jurídica.
+- A [política de segurança infantil](https://support.google.com/googleplay/android-developer/answer/9878809?hl=en) exige normas públicas explícitas contra CSAE e mecanismos adicionais, incluindo denúncia, resposta a CSAM, autoridades/canal aplicável e contacto designado. A parte documental não demonstra que estas operações funcionem, não valida a equipa humana nem preenche o ponto de contacto ausente.
+- A [orientação sobre apagamento de contas](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en) exige uma via web funcional de pedido sem reinstalação. A página estática de orientação **não é essa via e não pode ser declarada como tal**. O formulário real em `/apagar-conta` foi preparado separadamente, mas o gate privado ainda impede o acesso público. A recuperação de acesso e o contacto de privacidade também permanecem não demonstrados. A URL informativa não elimina estes bloqueios.
+- Não enviar declarações, preencher formulários da Play Console, divulgar URLs como operacionais nem abrir a plataforma apenas porque o build ou os testes passam. A decisão de disponibilização, contacto legal/segurança infantil, dados do responsável e a avaliação operacional/jurídica continuam pendentes de validação real.
+
+## Evidências locais
+
+Os testes verificam todos os blocos da política de privacidade, secção CSAE/CSAM e contacto contra o arquivo; a orientação aponta para a via real de apagamento e identifica o seu limite. Verificam idioma, títulos, único H1 e main, navegação explícita, links HTTPS/permitidos, ausência de formulários/scripts/subrecursos/manifesto, CSP e hash do CSS, cookies numa instância de DOM limpa, regeneração determinística e falha segura perante arquivo alterado. Estes são testes do documento e não medições do host ou do navegador real de produção, nem prova de acessibilidade universal.

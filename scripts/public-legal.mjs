@@ -1,0 +1,99 @@
+// HTML autónomo para disponibilização deliberada de informação legal, fora da SPA.
+// Não publica, não depende de dados reais, não instala service worker, não escreve no dist da aplicação.
+import {createHash} from 'node:crypto';
+import {mkdirSync,readFileSync,readdirSync,writeFileSync,lstatSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {build} from 'esbuild';
+
+const ORIGIN='https://lusorae.pt', PREFIX='/informacao-publica';
+export const PUBLIC_LEGAL_FILES=['privacidade.html','seguranca-infantil.html','apagar-conta.html'];
+const path=(file,fragment='')=>ORIGIN+PREFIX+'/'+file+fragment;
+const escape=value=>String(value).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+const plain=value=>escape(value.replace(/[⟦⟧]/g,''));
+const CSS=':root{color-scheme:light dark}body{font-family:system-ui,sans-serif;line-height:1.6;margin:0;padding:1.2rem}header,main,footer{max-width:76ch;margin:auto}nav ul{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;padding-left:1.4rem}h1,h2,h3{line-height:1.25}a{overflow-wrap:anywhere;text-decoration:underline}a:focus-visible{outline:3px solid currentColor;outline-offset:3px}dd{margin:0 0 1rem}dt{font-weight:bold}.notice{border:2px solid currentColor;padding:.75rem;margin:1rem 0}section{margin-block:2rem}li{margin-block:.35rem}';
+const styleHash=createHash('sha256').update(CSS).digest('base64');
+
+function validatedHref(target){
+ if(target.startsWith('/')&&!target.startsWith('//')&&!/[\\\u0000-\u0020\u007f]/.test(target)){
+  const u=new URL(target,ORIGIN);if(u.origin!==ORIGIN)throw Error('Ligação interna inválida.');
+  if(u.pathname==='/privacidade')return path('privacidade.html',u.hash);
+  if(u.pathname==='/regras'&&u.hash==='#seguranca-infantil')return path('seguranca-infantil.html','#seguranca-infantil');
+  if(u.pathname==='/contactos'&&u.hash==='#seguranca-infantil')return path('seguranca-infantil.html','#contacto-seguranca-infantil');
+  return u.href;
+ }
+ if(/^mailto:[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(target))return target;
+ const u=new URL(target);if(u.protocol!=='https:'||u.username||u.password||/[\\\u0000-\u0020\u007f]/.test(target))throw Error('Ligação externa inválida.');
+ return u.href;
+}
+function rich(value){
+ let position=0,out='';
+ // Renderização mínima dos únicos formatos usados pelo arquivo: nenhum HTML de origem é executado.
+ for(const m of value.matchAll(/\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)]+)\)/g)){
+  out+=plain(value.slice(position,m.index));position=m.index+m[0].length;
+  out+=m[1]!==undefined?`<strong>${plain(m[1])}</strong>`:`<a href="${escape(validatedHref(m[3]))}" rel="noreferrer">${plain(m[2])}</a>`;
+ }
+ return out+plain(value.slice(position));
+}
+function block(b){
+ if(typeof b==='string')return `<p>${rich(b)}</p>`;
+ if(Array.isArray(b.list))return `<ul>${b.list.map(v=>`<li>${rich(v)}</li>`).join('')}</ul>`;
+ if(Array.isArray(b.rows))return `<dl>${b.rows.map(([k,v])=>`<dt>${rich(k)}</dt><dd>${rich(v)}</dd>`).join('')}</dl>`;
+ throw Error('Bloco legal desconhecido; não publicar.');
+}
+function section(id,title,body){if(!/^[a-z0-9-]+$/.test(id))throw Error('Identificador de secção inválido.');return `<section id="${id}"><h2>${plain(title)}</h2>${body.map(block).join('')}</section>`;}
+function frame(file,title,version,body,lead=''){
+ const names={'privacidade.html':'Política de privacidade','seguranca-infantil.html':'Normas de segurança infantil','apagar-conta.html':'Orientação para apagamento'};
+ return `<!doctype html>
+<html lang="pt-PT"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-${styleHash}'; base-uri 'none'; form-action 'none'; connect-src 'none'; worker-src 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>${plain(title)} | Lusorae (Largo)</title><link rel="canonical" href="${path(file)}">
+<style>${CSS}</style></head><body>
+<header><p>Lusorae (Largo)</p><nav aria-label="Informação pública"><ul>${PUBLIC_LEGAL_FILES.map(f=>`<li><a href="${path(f)}"${f===file?' aria-current="page"':''}>${names[f]}</a></li>`).join('')}</ul></nav>
+<h1>${plain(title)}</h1>${lead?`<p>${plain(lead)}</p>`:''}
+<p>Versão dos textos legais de origem: ${escape(version)}.</p>
+<p class="notice">A rede está em beta privada. Esta página autónoma é apenas informação: não inicia sessão, não altera dados e não abre o serviço. As ligações a funcionalidades da rede podem exigir acesso autorizado à beta.</p></header>
+<main id="conteudo">${body}</main>
+<footer><p>Documento gerado a partir dos textos legais versionados do Lusorae.</p></footer>
+</body></html>\n`;
+}
+const pick=(documents,route)=>{const d=documents.find(d=>d.path===route);if(!d)throw Error('Documento de origem em falta.');return d;};
+const part=(document,id)=>{const p=document.parts.find(p=>p.id===id);if(!p)throw Error('Secção de origem em falta.');return p;};
+
+export async function buildPublicLegal(out,root=process.cwd()){
+ if(!out)throw Error('Indica diretório de saída próprio e vazio.');
+ const target=resolve(out),terms=readFileSync(join(root,'core/terms.ts'),'utf8'),version=terms.match(/export const TERMS = '([0-9]{4}-[0-9]{2}-[0-9]{2}\.[a-f0-9]{16})';/)?.[1];
+ if(!version)throw Error('Identificador legal não reconhecido.');
+ const archive=JSON.parse(readFileSync(join(root,'docs/conformidade/versoes-legais',version+'.json'),'utf8'));
+ if(archive.version!==version||archive.date!==version.split('.')[0]||archive.version!==archive.date+'.'+createHash('sha256').update(JSON.stringify(archive.documents)).digest('hex').slice(0,16))throw Error('Arquivo legal inválido; não publicar.');
+ // A comparação impede gerar uma versão arquivada que já não seja a usada pela aplicação.
+ const live=await build({entryPoints:[join(root,'src/legal/textos.ts')],bundle:true,format:'esm',write:false,logLevel:'error'});
+ const {DOCS}=await import(`data:text/javascript;base64,${Buffer.from(live.outputFiles[0].contents).toString('base64')}`);
+ if(JSON.stringify(DOCS.filter(d=>!d.guide))!==JSON.stringify(archive.documents))throw Error('Textos atuais e arquivo legal divergem; não publicar.');
+ const privacy=pick(archive.documents,'/privacidade'),rules=pick(archive.documents,'/regras'),contacts=pick(archive.documents,'/contactos');
+ const child=part(rules,'seguranca-infantil'),childContact=part(contacts,'seguranca-infantil'),rights=part(privacy,'direitos'),who=part(privacy,'quem');
+ const deletion=rights.body.find(b=>Array.isArray(b.list))?.list?.find(line=>line.startsWith('**Apagar**'));
+ if(!deletion)throw Error('Direito de apagamento não encontrado no documento de origem.');
+ const pages={
+  'privacidade.html':frame('privacidade.html',privacy.title,version,section('resumo','Em poucas palavras',[{list:privacy.short}])+privacy.parts.map(p=>section(p.id,p.title,p.body)).join(''),privacy.lead),
+  'seguranca-infantil.html':frame('seguranca-infantil.html',child.title,version,section(child.id,child.title,child.body)+section('contacto-seguranca-infantil',childContact.title,childContact.body)),
+  'apagar-conta.html':frame('apagar-conta.html','Orientação para apagar conta e dados',version,section('orientacao','Como pedir o apagamento',[
+   'Esta página estática não recebe nem executa pedidos de apagamento. A via interativa prevista é [Apagar conta e dados](/apagar-conta), no navegador, com autenticação legítima e confirmação da conta própria. Não é necessário reinstalar a aplicação. A beta privada ainda restringe o acesso a essa via; esta página informativa não o substitui.',
+   deletion,
+   'Consulta a [Política de privacidade — conservação](/privacidade#tempo) e os [direitos](/privacidade#direitos) para conhecer os dados e limites aplicáveis. Não envies palavras-passe, códigos ou documentos.',
+  ])+section('contacto','Contacto e perda de acesso',who.body)),
+ };
+ // Diretório separado: impede misturar páginas públicas com a SPA ou sobrescrever ficheiros existentes.
+ try{mkdirSync(target,{recursive:false});}catch(e){if(e.code!=='EEXIST')throw e;}
+ const stat=lstatSync(target);if(!stat.isDirectory()||stat.isSymbolicLink()||readdirSync(target).length!==0)throw Error('Diretório de saída tem de ser próprio, vazio e não simbólico.');
+ for(const file of PUBLIC_LEGAL_FILES)writeFileSync(join(target,file),pages[file],{flag:'wx',mode:0o644});
+ return {version,files:PUBLIC_LEGAL_FILES.map(file=>({file,sha256:createHash('sha256').update(pages[file]).digest('hex')}))};
+}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+ try{
+  if(process.argv.length!==3)throw Error('Uso: node scripts/public-legal.mjs DIRETORIO_VAZIO');
+  const result=await buildPublicLegal(process.argv[2]);process.stdout.write(JSON.stringify(result,null,2)+'\n');
+ }catch(e){console.error('Build legal autónomo recusado:',e instanceof Error?e.message:'erro');process.exitCode=1;}
+}

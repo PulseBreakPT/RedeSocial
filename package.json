@@ -16,7 +16,7 @@
     "test": "vitest run",
     "velocidade": "node scripts/velocidade.mjs",
     "budget": "node scripts/budget.mjs",
-    "security:test": "node --test scripts/security-scan.test.mjs scripts/security-governance.test.mjs scripts/private-beta-check.test.mjs scripts/source-catalog.test.mjs scripts/structural-review.test.mjs scripts/lusorae-dns-watch.test.mjs && bash android/check.sh",
+    "security:test": "node --test scripts/security-scan.test.mjs scripts/security-governance.test.mjs scripts/private-beta-check.test.mjs scripts/source-catalog.test.mjs scripts/structural-review.test.mjs scripts/lusorae-dns-watch.test.mjs scripts/public-legal.test.mjs && bash android/check.sh",
     "ops:beta:check": "node scripts/private-beta-check.mjs",
     "sources:summary": "node scripts/source-catalog.mjs",
     "security:check": "node scripts/security-scan.mjs",
