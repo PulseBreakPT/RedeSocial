@@ -6,7 +6,7 @@ import type { Chat, MediaUse, Message } from '../../core/types';
 import { fire, useDo } from '../api/queries';
 import { useSecretFile, useUnsealed, type Secret, type SecretBody, type SecretFile } from '../lib/e2e';
 import { stopPlace } from '../lib/live-place';
-import { captionFile, canListen, peaks } from '../lib/media';
+import { peaks } from '../lib/media';
 import { KINDS, REACTION } from '../lib/reactions';
 import { translate } from '../lib/translate';
 import { clock, copy, span } from '../lib/util';
@@ -73,10 +73,9 @@ function Place({ m }: { m: Message }) {
 /** Quando uma mensagem de voz acaba e a seguinte também é de voz, toca-se logo essa. */
 const onward = (e: { currentTarget: HTMLElement }) => { const here = e.currentTarget.closest('[data-id]'), all = [...here?.closest('[role=log]')?.querySelectorAll('[data-id]') ?? []], next = all[all.indexOf(here!) + 1]; next?.querySelector<HTMLButtonElement>('[data-voz] button')?.click(); };
 function Voice({ m, text }: { m: MediaUse; text: string }) {
-  const [on, setOn] = useState(false), [wave, setWave] = useState<number[]>(), [own, setOwn] = useState(''), [busy, setBusy] = useState(false), src = useMediaUrl(m.id), words = text || own;
-  const read = async () => { setBusy(true); try { setOwn((await captionFile(src!, (l) => setOwn(l.map((x) => x.text).join(' ')))).map((x) => x.text).join(' ') || t('Não se percebeu nenhuma palavra.')); setOn(true); } catch (e) { toast((e as Error).message); } setBusy(false); };
+  const [on, setOn] = useState(false), [wave, setWave] = useState<number[]>(), src = useMediaUrl(m.id), words = text;
   useEffect(() => { if (!src) return; let live = true; void peaks(m.id, src).then((l) => { if (live) setWave(l); }); return () => { live = false; }; }, [src, m.id]);
-  return <div data-voz onEndedCapture={onward} {...stylex.props(s.pad)}><Audio m={m} wave={wave} />{words ? <>{on && <p {...stylex.props(s.script)}>{words}</p>}<button type="button" onClick={() => setOn(!on)} {...stylex.props(s.link)}>{on ? t('Esconder transcrição') : t('Ler transcrição')}</button></> : canListen() && src && <button type="button" disabled={busy} onClick={() => void read()} {...stylex.props(s.link)}>{busy ? t('A transcrever…') : t('Transcrever')}</button>}</div>;
+  return <div data-voz onEndedCapture={onward} {...stylex.props(s.pad)}><Audio m={m} wave={wave} />{words ? <>{on && <p {...stylex.props(s.script)}>{words}</p>}<button type="button" onClick={() => setOn(!on)} {...stylex.props(s.link)}>{on ? t('Esconder transcrição') : t('Ler transcrição')}</button></> : null}</div>;
 }
 function SecretFileView({ f }: { f: SecretFile }) { const m = useSecretFile(f); return m === null ? <p {...stylex.props(s.text)}>{t('Não deu para abrir este ficheiro.')}</p> : !m ? <p {...stylex.props(s.text)}>{t('A abrir…')}</p> : m.kind === 'audio' ? <Voice m={m} text="" /> : m.kind === 'ficheiro' ? <div {...stylex.props(s.pad)}><FileRow m={m} /></div> : <div {...stylex.props(s.media)}><Gallery media={[m]} /></div>; }
 export function SecretBodyView({ body, odd }: { body: SecretBody | null | undefined; odd?: boolean }) { return body === undefined ? <p {...stylex.props(s.text)}>{t('A abrir…')}</p> : body === null ? <p {...stylex.props(s.note)} style={{ paddingBottom: 8 }}><Icon as={Lock} size={14} />{t('Cifrada para outro aparelho. Não se consegue abrir aqui.')}</p> : <>{odd && <span {...stylex.props(s.note)}><Icon as={TriangleAlert} size={14} />{t('Chave desconhecida: confirma o código')}</span>}{body.file && <SecretFileView f={body.file} />}{body.text && <p {...stylex.props(s.text)}><Rich text={body.text} inherit /></p>}</>; }
