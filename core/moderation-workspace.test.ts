@@ -147,6 +147,17 @@ describe('Backoffice de moderação',()=>{
     expect(w.d.reports.get(b)?.state).toBe('aberta'); expect(JSON.stringify(await w.run('rui','getMyCases',undefined))).not.toContain('Nota reservada');
   });
 
+  it('não deixa volume de spam ultrapassar risco infantil ou de violência; alegações não classificam contas como falsas',async()=>{
+    const w=world(),p=await w.post();
+    await w.report(p.id,'publicacao','gil','spam');
+    for(let i=0;i<30;i++)w.d.reports.put({id:'repetida-'+i,by:'voz-'+i,owner:'rui',target:p.id,what:'publicacao',reason:'spam',note:'Relato sintético',proof:'prova',at:T0,state:'aberta',weight:900});
+    await w.run('luz','report',{target:p.id,what:'publicacao',reason:'menores',note:'Relato sintético'});
+    await w.run('luz','report',{target:p.id,what:'publicacao',reason:'violencia',note:'Relato sintético'});
+    const sorted=await w.run('ana','getReports',{state:'aberta'});
+    expect(sorted.slice(0,2).map(r=>r.reason).sort()).toEqual(['menores','violencia']);
+    expect((await w.run('ana','getSuspects',undefined)).find(r=>r.person.id==='rui')).toBeUndefined();
+  });
+
   it('uma denúncia posterior de risco distinto não desaparece nem multiplica o mesmo motivo', async()=>{
     const w=world(),p=await w.post();
     const send=(reason:In<'report'>['reason'])=>w.run('gil','report',{target:p.id,what:'publicacao',reason,note:'Relato sintético'});

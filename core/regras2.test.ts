@@ -141,9 +141,9 @@ describe('moderação e ajuda', () => {
     const w = world(); await w.befriend('rui', 'eva'); const id = await w.post('ana', 'Vendo tudo'); await report(w, 'rui', id); const base = heavy(w, 'rui'); await report(w, 'eva', id); expect(heavy(w, 'eva')).toBe(base); await report(w, 'gil', id); expect(heavy(w, 'gil')).toBe(base + 15);
     const other = await w.post('ana', 'Outra coisa'); await report(w, 'rui', other); w.pass(5 * H); await report(w, 'eva', other); expect(heavy(w, 'eva')).toBe(base + 15);
   });
-  it('quem denuncia sempre sem razão passa menos à frente, menos quando há perigo', async () => {
+  it('denúncias sem medida anteriores não reduzem prioridade de novas denúncias', async () => {
     const w = world(); await report(w, 'gil', await w.post('ana', 'zero')); const base = heavy(w, 'gil'); for (let k = 0; k < 5; k++) await report(w, 'rui', await w.post('ana', `texto ${k}`)); for (const r of w.db.reports.by('by', 'rui')) w.db.reports.patch(r.id, { state: 'fechada', decision: 'nada', closed: w.now() });
-    const id = await w.post('ana', 'mais uma'); await report(w, 'rui', id); expect(heavy(w, 'rui')).toBe(Math.round(base / 2)); const risk = await w.post('ana', 'outra ainda'); await report(w, 'rui', risk, 'violencia'); expect(heavy(w, 'rui')).toBeGreaterThanOrEqual(60);
+    const id = await w.post('ana', 'mais uma'); await report(w, 'rui', id); expect(heavy(w, 'rui')).toBe(base); const risk = await w.post('ana', 'outra ainda'); await report(w, 'rui', risk, 'violencia'); expect(heavy(w, 'rui')).toBeGreaterThanOrEqual(60);
   });
   it('denúncias abertas impedem a sugestão mas mantêm o acesso direto', async () => {
     const w = world(), a = await w.post('ana', 'Compra já'), b = await w.post('ana', 'Dia difícil'); await report(w, 'gil', a); await report(w, 'gil', b, 'autolesao'); const ids = (await w.as('gil', 'getFeed', { scope: 'paraTi' })).items.map((p) => p.id); expect(ids).not.toContain(b); expect(ids).not.toContain(a); expect((await w.as('gil','getPost',{id:b})).id).toBe(b);
