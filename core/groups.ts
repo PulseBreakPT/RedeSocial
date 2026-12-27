@@ -84,6 +84,7 @@ export const groups = {
       const term=i.do==='remover'?'Podes voltar a pedir entrada.':i.days?'Até '+new Date(x.now+i.days*DAY).toLocaleDateString('pt-PT')+'.':'Sem prazo.';
       notify(x,i.who,'moderacao',{from:'sistema',href:'/grupos',name:g.name,text:'Afastamento de '+g.name+'. '+(i.reason ?? 'Consulta as regras da comunidade.')+' '+term});
     }
+    if(i.do==='perdoar')notify(as(x,'sistema'),i.who,'moderacao',{href:'/grupos',name:g.name,text:'O afastamento de '+g.name+' foi levantado. Podes voltar a pedir entrada.'});
     changed(x, [x.me, i.who, ...staffIds(x, g.id)], 'groups', 'posts', 'chats');
   }),
   /** O mesmo para várias pessoas. Quem já não estiver à espera fica como está. */

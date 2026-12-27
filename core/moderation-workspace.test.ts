@@ -5,14 +5,14 @@ import { createUser } from './people';
 import { createDb } from './store';
 const T0 = Date.UTC(2026, 11, 25), H = 36e5;
 function world() {
-  const d = createDb(); let now = T0;
-  const env: Env = { online: () => false, emit: () => {}, push: () => {}, dropMedia: () => {}, limits: false, after: (_, fn) => fn() };
+  const d = createDb(),pushes: unknown[]=[],emitted: {to:string[];event:unknown}[]=[]; let now = T0;
+  const env: Env = { online: () => false, emit: (to,event)=>{emitted.push({to,event});}, push: (to,event)=>{pushes.push({to,event});}, dropMedia: () => {}, limits: false, after: (_, fn) => fn() };
   const ctx = (me: string): Ctx => ({ db: d, env, me, now }), run = <K extends OpName>(me: string, method: K, input: In<K>) => { now += 1; return call(ctx(me), method, input) as Promise<Out<K>>; };
   for (const id of ['ana','rui','eva','gil','sol','luz']) createUser(ctx(''),{id,handle:id,name:id,birth:'1990-05-05'});
   d.users.patch('ana',{role:'admin'}); d.users.patch('sol',{role:'admin'}); d.users.patch('eva',{role:'moderador'});
   const report = async (target: string, what: In<'report'>['what']='publicacao', who='gil', reason:In<'report'>['reason']='spam') => { await run(who,'report',{target,what,reason,note:'Relato original'}); return d.reports.by('by',who).find(r=>r.target===target)!.id; };
   const post = (audience:In<'publish'>['audience']='publico') => run('rui','publish',{text:'Texto de teste',media:[],audience});
-  return {d,run,report,post,ctx,advance:(ms:number)=>now+=ms};
+  return {d,run,report,post,ctx,pushes,emitted,advance:(ms:number)=>now+=ms};
 }
 describe('Backoffice de moderação',()=>{
   it('quem denunciou pode recorrer de não agir, com controlo de acesso e nova revisão humana', async()=>{
@@ -33,6 +33,22 @@ describe('Backoffice de moderação',()=>{
     await w.run('rui','appeal',{report:r,text:'A decisão sobre o meu conteúdo está errada'});
     expect((await w.run('rui','getMyCases',undefined)).received[0]?.appeal?.state).toBe('aberto');
     expect((await w.run('gil','getMyCases',undefined)).sent[0]?.appeal?.state).toBe('aceite');
+  });
+  it('decisão em conta suspensa e resposta a recurso ficam só na lista privada mesmo com avisos desligados',async()=>{
+    const w=world(),p=await w.post(),r=await w.report(p.id);
+    for(const id of ['rui','gil']){const u=w.d.users.get(id)!;w.d.users.patch(id,{settings:{...u.settings,avisos:{...u.settings.avisos,sistema:false}}});}
+    w.pushes.length=0;w.emitted.length=0;
+    await w.run('eva','decide',{id:r,do:'suspender7',why:'Fundamento para teste'});
+    expect(w.d.users.get('rui')?.status).toBe('suspensa');
+    const mine=await w.run('rui','getNotices',undefined),reporter=await w.run('gil','getNotices',undefined);
+    expect(mine).toEqual(expect.arrayContaining([expect.objectContaining({kind:'moderacao',who:[],href:'/definicoes/casos'})]));
+    expect(reporter).toEqual(expect.arrayContaining([expect.objectContaining({kind:'moderacao',who:[],href:'/definicoes/casos'})]));
+    expect((await w.run('luz','getNotices',undefined)).some(n=>n.kind==='moderacao')).toBe(false);
+    await w.run('rui','appeal',{report:r,text:'Rever a decisão de suspensão'});
+    const [a]=await w.run('ana','getAppeals',undefined);
+    await w.run('ana','answerAppeal',{id:a!.id,on:false,answer:'Mantida após revisão'});
+    expect((await w.run('rui','getNotices',undefined)).some(n=>n.kind==='recurso')).toBe(true);
+    expect(w.pushes).toEqual([]);expect(w.emitted.some(e=>(e.event as {t?:string}).t==='aviso')).toBe(false);
   });
   it('reversões formais permanecem no historial e não expõem a resposta privada de um recurso',async()=>{
     const w=world(),p=await w.post(),r=await w.report(p.id),linked=await w.report(p.id,'publicacao','luz');
