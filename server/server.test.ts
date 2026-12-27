@@ -70,6 +70,18 @@ describe('contas', () => {
     for(const result of [known,missing,locked])expect(result.ms).toBeGreaterThanOrEqual(550);
     for(const to of ['uniforme@mail.pt','ausente@mail.pt']){const result=await call('sendCode',{to,why:'recuperar'});expect({status:result.status,data:result.data}).toEqual({status:200,data:{to}});expect(result.ms).toBeGreaterThanOrEqual(220);}
   });
+  it('a identidade oficial é reservada na API de registo, consulta e perfil',async()=>{
+    const b=browser(),state=await b.auth('state');
+    for(const handle of ['LuSoRaE',' Lusorae.PT ','LARGO']){
+      expect(await b.auth('tryHandle',{handle})).toEqual({free:false,ideas:[]});
+      await expect(b.auth('register',{termsVersion:TERMS,name:'Teste marca',handle,birth:'1990-01-01',contact:'marca-sintetica@example.invalid',password:'credencial-sintetica-987'})).rejects.toThrow(/já está em uso/);
+    }
+    expect((await b.auth('state')).me).toBe(state.me);
+    const a=await join2('marca_teste');
+    await expect(a.rpc('updateProfile',{handle:'LUSORAE'})).rejects.toThrow(/já está em uso/);
+    expect((await a.rpc('getMe')).handle).toBe('marca_teste');
+    expect(await b.auth('tryHandle',{handle:'lusorae_fan'})).toEqual({free:true,ideas:[]});
+  });
   it('diz se o nome está livre antes de criar a conta', async () => { await join2('nuno'); const b = browser(); expect(await b.auth('tryHandle', { handle: 'nuno_livre' })).toEqual({ free: true, ideas: [] }); const r = await b.auth('tryHandle', { handle: 'NUNO' }); expect(r.free).toBe(false); expect(r.ideas).toHaveLength(3); for (const h of r.ideas) expect((await b.auth('tryHandle', { handle: h })).free).toBe(true); });
   it('dois passos: liga, exige o código, não aceita o mesmo duas vezes, e há códigos de recurso', async () => {
     const a = await join2('tito'), { key } = await a.auth('totpStart', { proof: 'segredo-forte-fiavel-tito' }), step = () => Math.floor(Date.now() / 30000); await expect(a.auth('totpStart', { proof: 'nao' })).rejects.toThrow(/certa/); const now = await totp(key, step()), { codes } = await a.auth('totpOn', { code: now }), b = browser(), r = await b.auth('login', { who: 'tito', password: 'segredo-forte-fiavel-tito' }); expect(r.need).toBe('codigo'); await expect(b.rpc('getMe')).rejects.toMatchObject({ status: 401 }); await expect(b.auth('second', { flow: r.flow, code: now })).rejects.toThrow(); await b.auth('second', { flow: r.flow, code: codes[0] }); expect((await b.rpc('getMe')).handle).toBe('tito'); expect((await b.auth('security')).recovery).toBe(9);

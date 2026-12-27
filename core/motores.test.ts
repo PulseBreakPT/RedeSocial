@@ -17,6 +17,28 @@ function world(people = ['ana', 'rui', 'eva', 'gil']) {
 }
 
 describe('identidade e relações', () => {
+  it('reserva a identidade pública e histórica nas novas contas e mudanças de @, sem bloquear nomes relacionados', async()=>{
+    const w=world();
+    for(const h of ['lusorae','LUSORAE',' Lusorae.PT ','LARGO']){
+      expect(()=>w.add(h)).toThrow(/já está em uso/);
+      await expect(w.as('ana','updateProfile',{handle:h})).rejects.toThrow(/já está em uso/);
+    }
+    expect(w.db.users.get('ana')?.handle).toBe('ana');
+    for(const h of ['lusorae_fan','largo_faro','lusorae2']) expect(()=>w.add(h)).not.toThrow();
+    await w.as('ana','updateProfile',{name:'Lusorae admiradora',handle:'ANA.LUSORAE'});
+    expect(w.db.users.get('ana')).toMatchObject({name:'Lusorae admiradora',handle:'ana.lusorae',verified:false,role:'pessoa'});
+  });
+  it('mantém uma conta antiga sem a promover e não volta a atribuir a identidade depois de mudança voluntária',async()=>{
+    const w=world(); w.db.users.patch('ana',{handle:'lusorae'});
+    await w.as('ana','updateProfile',{handle:'LUSORAE',bio:'Perfil antigo'});
+    expect(w.db.users.get('ana')).toMatchObject({id:'ana',handle:'lusorae',bio:'Perfil antigo',verified:false,role:'pessoa'});
+    await expect(w.as('rui','updateProfile',{handle:'lusorae'})).rejects.toThrow(/já está em uso/);
+    await w.as('ana','updateProfile',{handle:'ana_novo'});
+    await expect(w.as('ana','updateProfile',{handle:'lusorae'})).rejects.toThrow(/já está em uso/);
+    w.pass(31*24*H);
+    expect(()=>w.add('lusorae')).toThrow(/já está em uso/);
+    expect(w.db.users.get('ana')?.handle).toBe('ana_novo');
+  });
   it('um nome que se lê como o de uma conta verificada não se pode usar', () => {
     const w = world(['ana', 'rui.costa']); expect(() => handleFree(w.ctx('ana'), 'ruicosta')).not.toThrow(); w.db.users.patch('rui.costa', { verified: true });
     for (const h of ['ruicosta', 'ru1.c0sta', 'rui_costa']) expect(() => handleFree(w.ctx('ana'), h)).toThrow(/confunde-se/); expect(() => handleFree(w.ctx('rui.costa'), 'ruicosta', 'rui.costa')).not.toThrow(); expect(() => handleFree(w.ctx('ana'), 'suporte')).toThrow();
