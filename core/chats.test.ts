@@ -117,6 +117,41 @@ describe('mensagens', () => {
     await w.as('ana', 'manyMessages', { ids, do: 'repor' }); expect(await w.read('ana', id)).toHaveLength(2); await w.as('ana', 'manyMessages', { ids, do: 'estrela' }); expect(await w.as('ana', 'getStarred', undefined)).toHaveLength(2); await w.as('ana', 'manyMessages', { ids, do: 'semEstrela' }); expect(await w.as('ana', 'getStarred', undefined)).toEqual([]);
     await expect(w.as('eva', 'manyMessages', { ids, do: 'estrela' })).rejects.toThrow();
   });
+  it('não altera parte de uma seleção que contém mensagens sem acesso ou inexistentes',async()=>{
+    const {w,id}=await pair(), visible=await w.say('ana',id,'Visível');
+    await w.befriend('rui','eva');const other=(await w.as('rui','openChat',{who:'eva'})).id, foreign=await w.say('rui',other,'Reservada');
+    for(const bad of [foreign,'inexistente']) {
+      await expect(w.as('ana','manyMessages',{ids:[visible,bad],do:'estrela'})).rejects.toThrow('Uma mensagem já não está disponível.');
+      expect(w.db.messages.get(visible)?.starred).toEqual([]);
+      await expect(w.as('ana','manyMessages',{ids:[visible,bad],do:'apagar'})).rejects.toThrow('Uma mensagem já não está disponível.');
+      expect(w.db.messages.get(visible)?.hiddenFor).toEqual([]);
+    }
+    await w.as('ana','manyMessages',{ids:[visible,visible],do:'estrela'});
+    expect(w.db.messages.get(visible)?.starred).toEqual(['ana']);
+    await w.as('ana','manyMessages',{ids:[visible],do:'apagar'});
+    await expect(w.as('ana','manyMessages',{ids:[visible],do:'estrela'})).rejects.toThrow();
+    await w.as('ana','manyMessages',{ids:[visible],do:'semEstrela'});
+    expect(w.db.messages.get(visible)?.starred).toEqual([]);
+    await w.as('ana','manyMessages',{ids:[visible],do:'repor'});
+    expect(await w.read('ana',id)).toHaveLength(1);
+    await w.as('ana','setChat',{id,clear:true});
+    await expect(w.as('ana','manyMessages',{ids:[visible],do:'repor'})).rejects.toThrow();
+    expect(await w.read('ana',id)).toEqual([]);
+  });
+  it('autoriza a fixação antes de alterar estrelas e sinaliza estrelas apenas ao próprio',async()=>{
+    const w=world();await w.befriend('eva','ana');await w.befriend('eva','rui');
+    const {id}=await w.as('eva','createChat',{name:'Grupo de teste',people:['ana','rui']});
+    await w.as('ana','answerGroupChat',{id,on:true});await w.as('rui','answerGroupChat',{id,on:true});
+    const message=await w.say('rui',id,'Sintético');w.db.chats.patch(id,{can:{...w.db.chats.get(id)?.can,fixar:false}});
+    await expect(w.as('ana','setMessage',{id:message,starred:true,pinned:true})).rejects.toThrow();
+    expect(w.db.messages.get(message)?.starred).toEqual([]);expect(w.db.chats.get(id)?.pinned).toEqual([]);
+    w.sent.length=0;await w.as('ana','setMessage',{id:message,starred:true});
+    expect(w.db.messages.get(message)?.starred).toEqual(['ana']);expect(w.sent.flatMap(e=>e.to)).not.toContain('rui');
+    await w.as('ana','block',{who:'rui',on:true});
+    await expect(w.as('ana','manyMessages',{ids:[message],do:'estrela'})).rejects.toThrow();
+    await expect(w.as('ana','manyMessages',{ids:[message],do:'repor'})).rejects.toThrow();
+    await w.as('ana','manyMessages',{ids:[message],do:'semEstrela'});expect(w.db.messages.get(message)?.starred).toEqual([]);
+  });
   it('uma mensagem agendada muda de hora ou segue logo, e só quem a escreveu lhe mexe', async () => {
     const { w, id } = await pair(), a = await w.say('ana', id, 'bom dia', { at: T0 + D }), b = await w.say('ana', id, 'parabéns', { at: T0 + 2 * D }); expect((await w.as('ana', 'getScheduled', undefined)).map((k) => k.message.text)).toEqual(['bom dia', 'parabéns']); expect(await w.as('rui', 'getScheduled', undefined)).toEqual([]);
     await expect(w.as('rui', 'moveScheduled', { id: a })).rejects.toThrow(); await expect(w.as('ana', 'moveScheduled', { id: a, at: T0 })).rejects.toThrow(/já lá vai/); await w.as('ana', 'moveScheduled', { id: a, at: T0 + 3 * D });
