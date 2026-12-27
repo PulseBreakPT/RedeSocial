@@ -437,6 +437,42 @@
       "reviewScope": "Página 24, parágrafo 112, proteção de dados desde conceção e por defeito.",
       "finding": "As medidas concretas devem ser adequadas ao tratamento, com limitação real da acessibilidade por defeito; decisão dirigida ao caso TikTok, não determinação individual sobre o Lusorae.",
       "application": "Verificar de forma independente a aplicação das preferências de comunicação no servidor e evitar garantias só na interface."
+    },
+    {
+      "id": "sns24-1411",
+      "url": "https://www.sns24.gov.pt/pt/servico/linha-nacional-de-prevencao-do-suicidio/",
+      "title": "SNS 24 — Linha Nacional de Prevenção do Suicídio",
+      "authority": "SNS 24",
+      "kind": "orientacao",
+      "topics": [
+        "moderacao",
+        "menores",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_integralmente",
+      "reviewScope": "Página de perguntas e respostas, texto extraído integralmente; número, destinatários, profissionais, menores, urgência, confidencialidade, horário e custo.",
+      "finding": "1411 é serviço nacional gratuito e contínuo, especializado em intervenção breve em crise; para menores, a prestação de cuidados envolve condições de consentimento, e situações graves são encaminhadas para o INEM.",
+      "application": "Dar prioridade a ajuda imediata em emergência, distinguir apoio da plataforma e profissional, preservar a informação sensível no aviso autenticado."
+    },
+    {
+      "id": "who-preventing-suicide-media-2023",
+      "url": "https://www.who.int/publications/i/item/9789240076846",
+      "title": "Preventing suicide: a resource for media professionals, update 2023",
+      "authority": "OMS",
+      "kind": "orientacao",
+      "topics": [
+        "moderacao",
+        "menores",
+        "governacao"
+      ],
+      "versionDate": "2023-09-12",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Resumo oficial e excerto da secção de considerações específicas para meios digitais e sociais, p. 25.",
+      "finding": "A divulgação responsável destaca recuperação, procurar ajuda e recursos de apoio; plataformas devem avaliar riscos da propagação de conteúdo prejudicial sem estigmatizar pedidos de ajuda.",
+      "application": "Manter linguagem não punitiva, avisos privados, recursos verificados e denúncia com triagem humana; não tratar classificação como diagnóstico."
     }
   ]
 }

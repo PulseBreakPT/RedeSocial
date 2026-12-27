@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { call, type In, type OpName, type Out } from './index';
-import type { Ctx, Env } from './ctx';
+import { notify, type Ctx, type Env } from './ctx';
 import { createUser } from './people';
 import { distress, seeksHelp } from './palavras';
 import { seek, sore } from './sinais';
@@ -139,6 +139,23 @@ describe('moderação e ajuda', () => {
   it('quem pode estar mal recebe uma palavra, no máximo uma vez por mês e sem saber de quem veio', async () => {
     const w = world(), one = await w.post('ana', 'Dia difícil'), two = await w.post('ana', 'Outro dia difícil'); await report(w, 'gil', one, 'autolesao'); await report(w, 'eva', two, 'autolesao'); const l = w.got('ana', 'apoio'); expect(l).toHaveLength(1); expect(l[0]!.text).toContain('1411'); expect(JSON.stringify(await w.as('ana', 'getNotices', undefined))).not.toMatch(/gil|denúnci/i);
     w.pass(31 * D); await report(w, 'rui', two, 'autolesao'); expect(w.got('ana', 'apoio')).toHaveLength(2);
+  });
+  it('apoio e proteção não revelam sofrimento ou vitimização fora da lista privada', async () => {
+    const w=world(), push: unknown[]=[], live: unknown[]=[];
+    const env=w.ctx('ana').env; env.push=(to,n)=>push.push({to,n}); env.emit=(to,e)=>live.push({to,e});
+    const p=await w.post('ana','Hoje está difícil');
+    push.length=0; live.length=0;
+    await report(w,'gil',p,'autolesao');
+    expect(w.got('ana','apoio')).toHaveLength(1);
+    expect(w.got('ana','apoio')[0]!.text).toContain('112');
+    expect(w.db.users.get('ana')!.status).toBe('ativa');
+    expect(push).toEqual([]);
+    expect(JSON.stringify(live)).not.toMatch(/1411|Há quem te queira ouvir|\/regras#risco/);
+    notify(w.ctx('sistema'),'ana','escudo',{href:'/ajuda#bullying',text:'Apoio individual'});
+    expect(w.got('ana','escudo')).toHaveLength(1); expect(push).toEqual([]);
+    expect(JSON.stringify(live)).not.toContain('Não tens de aguentar isto');
+    notify(w.ctx('sistema'),'ana','termos',{href:'/termos'});
+    expect(push).toHaveLength(1);
   });
   it('o mesmo assunto no mesmo dia continua no pedido aberto', async () => {
     const w = world(), help = (title: string, more: Partial<In<'openHelpRequest'>> = {}) => w.as('ana', 'openHelpRequest', { kind: 'support', category: 'conta', title, body: 'Não consigo mudar o nome do perfil.', ...more }), a = await help('Mudar o nome'); expect(await help('Ainda o nome')).toEqual({ id: a.id, joined: true }); expect((await w.as('ana', 'getMyHelpRequests', undefined))).toHaveLength(1); expect(JSON.stringify(w.db.opsRecords.get(a.id)!.history)).toContain('Ainda o nome');
