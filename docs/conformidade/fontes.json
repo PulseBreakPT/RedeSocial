@@ -1789,6 +1789,24 @@
       "reviewScope": "Formato estruturado, leitura automática e âmbito",
       "finding": "Portabilidade aplica-se sob condições específicas de fundamento e tratamento automatizado.",
       "application": "Preservar exportação JSON sem alegar que satisfaz todo o direito de acesso."
+    },
+    {
+      "id": "cisa-stopransomware-recuperacao",
+      "url": "https://www.cisa.gov/sites/default/files/2025-03/StopRansomware-Guide%20508.pdf",
+      "title": "CISA #StopRansomware Guide",
+      "authority": "CISA",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "fiabilidade",
+        "infraestrutura"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "p. 5: backups cifrados offline e validação de disponibilidade e integridade",
+      "finding": "A recuperação deve ser exercitada regularmente e uma cópia offline ajuda a preservar a capacidade de recuperação.",
+      "application": "Ensaio isolado de restauro com relações dependentes e verificação persistente; cópia independente ainda bloqueada."
     }
   ]
 }

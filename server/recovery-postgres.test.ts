@@ -56,6 +56,18 @@ describe.skipIf(!container)('recuperação PostgreSQL isolada (sem acesso a prod
       src=await connect(source);
       for(const id of [old,keep]){createUser(ctx,{id,handle:id,name:'Pessoa sintética '+id,birth:'1990-01-01'});vault.creds.put({id,recovery:[],ext:[],failed:0});vault.sessions.put({id:'s_'+id,user:id,at:now,seen:now,ua:'teste',ip:'127.0.0.1'});}
       for(const [id,owner] of [[media,old],[other,keep]] as const){db.media.put({id,owner,kind:'foto',mime:'image/png',name:'sintetico.png',size:bits.length,at:now});await src.files.put(id,Readable.from([bits]),bits.length);}
+      // Registos relacionados reais: o restauro antigo também os ressuscita.
+      const post='dr_post_keep', oldNote='dr_note_old', keepNote='dr_note_keep', oldComment='dr_comment_old';
+      db.posts.put({id:post,author:keep,at:now,created:now,text:'Publicação sintética preservada',audience:'publico',status:'publicado',media:[],tagged:[],co:[],coAsked:[],edits:[],comments:'todos',views:0});
+      db.comments.put({id:oldComment,post,author:old,text:'Comentário sintético',at:now});
+      db.reactions.put({id:'dr_react_old',target:oldComment,user:keep,kind:'gosto',at:now});
+      db.notes.put({id:oldNote,post,author:old,text:'Nota sintética apagada',source:'https://example.test',at:now});
+      db.notes.put({id:keepNote,post,author:keep,text:'Nota sintética preservada',source:'https://example.test',at:now});
+      db.votes.put({id:'dr_vote_old',target:post,user:old,options:['sintetica'],at:now});
+      db.votes.put({id:'dr_vote_keep',target:post,user:keep,options:['sintetica'],at:now});
+      db.votes.put({id:'dr_vote_old_note',target:oldNote,user:keep,options:['util'],at:now});
+      db.votes.put({id:'dr_vote_keep_note',target:keepNote,user:old,options:['util'],at:now});
+      db.boxes.put({id:'dr_box',user:keep,name:'Coleção sintética preservada',at:now,shared:[old]});
       await src.store.save(changes.splice(0));
       const original=run(['pg_dump','-U','largo_test','--format=custom','--no-owner','--no-acl','--dbname='+source]);
       const e=envelope(original),authenticated=e.open(e.bytes);expect(authenticated).toEqual(original);
@@ -69,15 +81,20 @@ describe.skipIf(!container)('recuperação PostgreSQL isolada (sem acesso a prod
       expect(restoredDb.users.has(old)).toBe(true);expect(restoredVault.sessions.size).toBe(2); // Prova de que restauro sozinho ressuscita estado antigo.
       expect(await read(dst.files.get(media))).toEqual(bits);expect(await read(dst.files.get(other))).toEqual(bits);
       expect(restoredDb.media.get(other)?.size).toBe(bits.length);
+      expect(restoredDb.votes.has('dr_vote_old')).toBe(true);
+      expect(restoredDb.notes.has(oldNote)).toBe(true);
+      expect(restoredDb.boxes.get('dr_box')?.shared).toEqual([old]);
       // Simulação de uma lista externa de eliminação conhecida e política de revogação de todas as sessões.
       // Não constitui um diário durável de eliminações de produção.
-      eraseUser({...ctx,db:restoredDb,env:{...ctx.env,dropMedia:(files)=>files.forEach(id=>drop.add(id))}},old);purge(restoredVault,old);
+      const replayCtx={...ctx,db:restoredDb,env:{...ctx.env,dropMedia:(files:string[])=>files.forEach(id=>drop.add(id))}};
+      for(let attempt=0;attempt<2;attempt++){eraseUser(replayCtx,old);purge(restoredVault,old);}
       for(const u of restoredDb.users.all())closeSessions(restoredVault,u.id);
       for(const c of restoredVault.codes.all())restoredVault.codes.del(c.id);for(const p of restoredVault.push.all())restoredVault.push.del(p.id);
       await dst.files.drop([...drop]);await dst.store.save(changes.splice(0));await dst.store.close();dst=await connect(restored);
-      const after=new Set<string>();await dst.store.load((table,row)=>after.add(table+':'+row.id));
-      for(const key of ['users:'+old,'media:'+media,'s_creds:'+old,'s_sessions:s_'+old,'s_sessions:s_'+keep])expect(after.has(key)).toBe(false);
-      for(const key of ['users:'+keep,'media:'+other,'s_creds:'+keep])expect(after.has(key)).toBe(true);
+      const after=new Set<string>(), restoredBoxes:string[][]=[];await dst.store.load((table,row)=>{after.add(table+':'+row.id);if(table==='boxes'&&row.id==='dr_box')restoredBoxes.push((row as unknown as {shared:string[]}).shared);});
+      for(const key of ['users:'+old,'media:'+media,'s_creds:'+old,'s_sessions:s_'+old,'s_sessions:s_'+keep,'votes:dr_vote_old','votes:dr_vote_old_note','votes:dr_vote_keep_note','notes:'+oldNote,'comments:'+oldComment,'reactions:dr_react_old'])expect(after.has(key)).toBe(false);
+      for(const key of ['users:'+keep,'media:'+other,'s_creds:'+keep,'posts:'+post,'notes:'+keepNote,'votes:dr_vote_keep','boxes:dr_box'])expect(after.has(key)).toBe(true);
+      expect(restoredBoxes).toEqual([[]]);
       expect(await dst.files.size(media)).toBeUndefined();expect(await read(dst.files.get(other))).toEqual(bits);
     } finally {await src?.store.close();await dst?.store.close();for(const name of made.reverse())run(['dropdb','-U','largo_test','--if-exists',name]);}
   },60000);
