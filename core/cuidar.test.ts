@@ -37,6 +37,27 @@ describe('sossego', () => {
 });
 
 describe('menores', () => {
+  it('no servidor sem verificação parental, um adulto não consegue ativar supervisão nem ler dados', async () => {
+    const w = world(['ana', 'tia', 'rui'], { ana: '2012-05-05' });
+    w.ctx('ana').env.requireGuardianVerification = true;
+    await w.as('ana', 'usage', { secs: 120 });
+    await w.as('ana', 'askGuard', { parent: 'tia' });
+    const family = await w.as('tia', 'getFamily', undefined);
+    expect(family.verificationRequired).toBe(true);
+    expect(family.children[0]).toMatchObject({ state: 'pedido', usedToday: 0, week: [], friends: [], pending: [] });
+    await expect(w.as('tia', 'setGuard', { child: 'ana', on: true })).rejects.toThrow(/validação/);
+    await expect(w.post('ana', 'Olá')).rejects.toThrow(/responsabilidade parental/);
+    // Mesmo um estado ativo legado não é prova de legitimidade.
+    w.db.guards.patch('ana:tia', { state: 'ativa', limit: 1 });
+    expect((await w.as('tia', 'getFamily', undefined)).children).toEqual([]);
+    expect((await w.as('ana', 'getMe', undefined)).guard).toBe('falta');
+    await expect(w.as('tia', 'giveTime', { child: 'ana', mins: 30 })).rejects.toThrow();
+    await expect(w.as('tia', 'childFriend', { child: 'ana', who: 'rui', on: true })).rejects.toThrow();
+    await expect(w.post('ana', 'Olá')).rejects.toThrow(/responsabilidade parental/);
+    await w.as('tia', 'setGuard', { child: 'ana', on: false });
+    expect(w.db.guards.has('ana:tia')).toBe(false);
+  });
+
   it('um pedido pendente não revela o histórico de utilização nem permite dirigir a conta', async () => {
     const w = world(['ana', 'tia'], { ana: '2012-05-05' });
     await w.as('ana', 'usage', { secs: 120 }); await w.as('ana', 'askGuard', { parent: 'tia' });

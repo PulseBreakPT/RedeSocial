@@ -47,7 +47,7 @@ export const usedToday = (x: Ctx, u: string) => x.db.usage.get(`${u}:${day(x.now
 export function paused(x: Ctx, u: T.UserRow): string | undefined {
   if (!minor(x, u)) return;
   const g = guardOf(x, u.id);
-  if (!g || g.state !== 'ativa') return 'Antes de publicares ou conversares, o teu pai, mãe ou responsável tem de autorizar a tua conta.';
+  if (!g || g.state !== 'ativa') return x.env.requireGuardianVerification ? 'Antes de publicares ou conversares, é necessário validar a responsabilidade parental. Podes usar os canais de apoio enquanto aguardas.' : 'Antes de publicares ou conversares, o teu pai, mãe ou responsável tem de autorizar a tua conta.';
   if ((g.extra ?? 0) > x.now) return;
   if (g.limit && usedToday(x, u.id) >= g.limit * 60) return 'Por hoje já chega: é o tempo que combinaste com o teu responsável. Até amanhã!';
   const h = new Date(x.now).getHours();
@@ -292,6 +292,7 @@ export const people = {
     changed(x, [x.me, p.id], 'me');
   }, true),
   getFamily: read('me', none, (x) => ({
+    verificationRequired: !!x.env.requireGuardianVerification,
     parents: x.db.guards.by('child', x.me).filter(g => guardEligible(x, g)).map((g) => ({ ...g, person: person(x, g.parent) })),
     children: x.db.guards.by('parent', x.me).filter(g => guardEligible(x, g)).map((g) => ({
       ...g, person: person(x, g.child), usedToday: g.state === 'ativa' ? usedToday(x, g.child) : 0, week: g.state === 'ativa' ? Array.from({ length: 7 }, (_, k) => { const d = day(x.now - (6 - k) * DAY); return { day: d, secs: x.db.usage.get(`${g.child}:${d}`)?.secs ?? 0 }; }) : [],
@@ -300,6 +301,7 @@ export const people = {
   })),
   setGuard: write('me', obj({ child: id, on: bool, limit: opt(int(0, 1440)), from: opt(int(-1, 23)), to: opt(int(-1, 23)) }), (x, i) => {
     const g = need(x.db.guards.get(`${i.child}:${x.me}`), 'Não tens supervisão desta conta.');
+    if (i.on && x.env.requireGuardianVerification) ban('A responsabilidade parental ainda precisa de validação. O pedido não dá acesso à conta.');
     if (!guardEligible(x, g)) { if (!i.on) { x.db.guards.del(g.id); return; } ban('Esta supervisão já não é permitida.'); }
     if (!i.on) x.db.guards.del(g.id);
     else x.db.guards.put({ ...g, state: 'ativa', limit: i.limit ?? g.limit, from: i.from === undefined ? g.from : i.from < 0 ? undefined : i.from, to: i.to === undefined ? g.to : i.to < 0 ? undefined : i.to });

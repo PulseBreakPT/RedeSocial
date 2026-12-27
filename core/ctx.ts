@@ -7,6 +7,8 @@ import type { Lost, Weather } from './weather';
 
 export interface Env {
   linkedAccounts?(id:string):readonly string[];
+  /** Contas reais: nunca ativar nem usar supervisão sem um mecanismo validado de responsabilidade parental. */
+  requireGuardianVerification?: boolean;
   trustedReporters?: ReadonlySet<string>;
   backups?: import('./backup').BackupPort;
   /** Quem está ligado agora. */
@@ -78,9 +80,9 @@ export const age = (birth: string, now: number) => {
 };
 export const minor = (x: Ctx, u: T.UserRow) => age(u.birth, x.now) < 18;
 /** Uma supervisão nunca dá acesso depois de maioridade, suspensão, desativação ou bloqueio. Não comprova parentesco. */
-export function guardEligible(x: Ctx, g: Pick<T.GuardRow, 'child' | 'parent'>) {
+export function guardEligible(x: Ctx, g: Pick<T.GuardRow, 'child' | 'parent'> & Partial<Pick<T.GuardRow, 'state'>>) {
   const child = x.db.users.get(g.child), parent = x.db.users.get(g.parent);
-  return g.child !== g.parent && active(x, child) && active(x, parent) && !child.memorial && !parent.memorial && minor(x, child) && age(parent.birth, x.now) >= 18 && !blocked(x, g.child, g.parent);
+  return !(x.env.requireGuardianVerification && g.state === 'ativa') && g.child !== g.parent && active(x, child) && active(x, parent) && !child.memorial && !parent.memorial && minor(x, child) && age(parent.birth, x.now) >= 18 && !blocked(x, g.child, g.parent);
 }
 export const guardOf = (x: Ctx, child: string) => { const eligible = x.db.guards.by('child', child).filter(g => guardEligible(x, g)); return eligible.find(g => g.state === 'ativa') ?? eligible[0]; };
 

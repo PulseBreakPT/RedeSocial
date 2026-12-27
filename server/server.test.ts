@@ -62,6 +62,25 @@ describe('contas', () => {
 });
 
 describe('rede', () => {
+  it('um servidor real não ativa supervisão sem validação e mantém o apoio acessível', async () => {
+    const adult = await join2('adultoguard'), minor = browser();
+    const birth = new Date(Date.UTC(new Date().getUTCFullYear()-15,0,1)).toISOString().slice(0,10);
+    await minor.auth('register', { name: 'Pessoa Menor Teste', handle: 'menorguard', birth, contact: 'menorguard@mail.pt', password: 'segredo-forte-fiavel-menorguard' });
+    const me = await minor.rpc('getMe'); expect(me.minor).toBe(true);
+    await minor.rpc('askGuard', { parent: 'adultoguard' });
+    expect(await adult.rpc('getFamily')).toMatchObject({ verificationRequired:true, children:[{ state:'pedido', usedToday:0, week:[], friends:[], pending:[] }] });
+    await expect(adult.rpc('setGuard', { child:me.id, on:true })).rejects.toMatchObject({ status:403 });
+    await expect(minor.rpc('publish', { text:'Teste', audience:'amigos', media:[] })).rejects.toMatchObject({ status:403 });
+    app.db.guards.patch(`${me.id}:${adult.id}`, { state:'ativa' });
+    expect((await adult.rpc('getFamily')).children).toEqual([]);
+    expect((await minor.rpc('getMe')).guard).toBe('falta');
+    await expect(adult.rpc('giveTime', { child:me.id, mins:30 })).rejects.toMatchObject({ status:403 });
+    await expect(adult.rpc('childFriend', { child:me.id, who:adult.id, on:true })).rejects.toMatchObject({ status:403 });
+    expect(await minor.rpc('openHelpRequest',{kind:'support',category:'seguranca',title:'Pedido de apoio de teste',body:'Preciso de ajuda com este pedido sintético.'})).toHaveProperty('id');
+    await adult.rpc('setGuard', { child:me.id, on:false });
+    expect(app.db.guards.has(`${me.id}:${adult.id}`)).toBe(false);
+  });
+
   it('o tempo é o da terra do perfil, e para fora só vai o nome dela', async () => {
     const a = await join2('tempo'); expect(await a.rpc('getWeather', {})).toBeNull(); expect(forecasts).toEqual([]); await a.rpc('updateProfile', { city: 'Braga' }); expect(await a.rpc('getWeather', {})).toEqual({ city: 'Braga', lost: true }); await a.rpc('getWeather', { city: 'Évora' }); expect(forecasts).toEqual(['Braga', 'Évora']);
     await expect(browser().rpc('getWeather', { city: 'Braga' })).rejects.toMatchObject({ status: 401 });
