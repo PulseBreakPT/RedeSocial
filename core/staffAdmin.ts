@@ -36,7 +36,7 @@ export const staffAdminOps={
   if(u.id===x.me || u.role==='admin') ban('Não podes alterar os próprios privilégios nem os de outro administrador por aqui.');
   const roles=[...new Set(i.roles)];
   if(roles.some(r=>!roleById(x,r))) throw new Fault('Há um cargo que já não existe.');
-  if(roles.length && (!active(x,u)||u.memorial||age(u.birth,x.now)<18)) ban('A equipa é só para contas ativas de maiores de 18 anos.');
+  if(roles.length && (!active(x,u)||u.memorial||!(age(u.birth,x.now)>=18))) ban('A equipa é só para contas ativas de maiores de 18 anos.');
   if(roles.length && x.staffVerified===true && !x.env.access?.(u.id)?.two) ban('A pessoa deve ativar autenticação em dois passos ou uma chave de acesso antes de entrar na equipa.');
   const before=u.staffRoles?.map(r=>roleById(x,r)?.name??r).join(', ')??u.role, after=roles.map(r=>roleById(x,r)!.name).join(', ');
   if(u.staffRoles!==undefined && [...u.staffRoles].sort().join()===roles.sort().join()) return;
@@ -47,7 +47,7 @@ export const staffAdminOps={
  }),
  inviteStaff:write('mod',obj({who:id,roles:list(id,12,1),reason:text(300,5)}),(x,i)=>{
   boss(x);const u=need(x.db.users.get(i.who));
-  if(u.id===x.me||u.role!=='pessoa'||!active(x,u)||u.memorial||age(u.birth,x.now)<18)ban('O convite destina-se a uma conta ativa de uma pessoa adulta fora da equipa.');
+  if(u.id===x.me||u.role!=='pessoa'||!active(x,u)||u.memorial||!(age(u.birth,x.now)>=18))ban('O convite destina-se a uma conta ativa de uma pessoa adulta fora da equipa.');
   const roles=[...new Set(i.roles)].map(id=>{const r=need(roleById(x,id),'Este cargo já não existe.');return {id:r.id,version:r.version};});
   const pending=x.db.staffInvites.by('who',u.id).find(r=>validInvite(x,r));
   if(pending)throw new Fault('Esta pessoa já tem um convite pendente. Cancela o anterior antes de substituir.','conflito');
@@ -64,7 +64,7 @@ export const staffAdminOps={
   const r=need(x.db.staffInvites.get(i.id));if(r.who!==x.me||r.state!=='pending')ban('Não tens este convite pendente.');
   if(i.accept==='nao'){x.db.staffInvites.patch(r.id,{state:'declined',answered:x.now});audit(x,'Recusou convite para a equipa',r.id);invalidate(x,[x.me]);return;}
   if(!validInvite(x,r))throw new Fault('O convite expirou ou os cargos mudaram. Pede outro à administração.','conflito');
-  const u=need(x.db.users.get(x.me));if(u.role!=='pessoa'||!active(x,u)||u.memorial||age(u.birth,x.now)<18)ban('A conta já não pode aceitar este convite.');
+  const u=need(x.db.users.get(x.me));if(u.role!=='pessoa'||!active(x,u)||u.memorial||!(age(u.birth,x.now)>=18))ban('A conta já não pode aceitar este convite.');
   if(x.staffVerified===false)ban('Antes de aceitar, entra com verificação em dois passos ou uma chave de acesso protegida.');
   x.db.users.patch(u.id,{role:'moderador',staffRoles:r.roles.map(k=>k.id)});
   x.db.staffInvites.patch(r.id,{state:'accepted',answered:x.now});

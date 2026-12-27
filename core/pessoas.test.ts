@@ -131,6 +131,18 @@ describe('descobrir', () => {
     w.db.users.patch('eva',{birth:'1990-05-05'}); await w.befriend('ana','eva'); w.db.users.patch('eva',{birth:'2012-01-01'});
     expect(await w.as('ana','getProfile',{who:'eva'})).toMatchObject({bio:'Escola em texto livre',hidden:false});
   });
+  it('uma idade inválida protege conteúdo histórico e mantém ajuda e direitos disponíveis',async()=>{
+    const w=world(),post=await w.post('eva','Publicação anterior');
+    expect(await w.as('ana','getPost',{id:post})).toMatchObject({id:post});
+    w.db.users.patch('eva',{birth:'1990-02-31'});
+    await expect(w.as('ana','getPost',{id:post})).rejects.toThrow();
+    await expect(w.post('eva','Nova publicação')).rejects.toThrow(/idade/);
+    await expect(w.as('eva','setFriend',{who:'ana',on:true})).rejects.toThrow(/idade/);
+    expect(await w.as('eva','getMe',undefined)).toMatchObject({minor:true,blockedNow:expect.stringMatching(/idade/)});
+    await expect(w.as('eva','openHelpRequest',{kind:'privacidade',category:'correcao',title:'Corrigir a idade',body:'A data de nascimento precisa de correção.'})).resolves.toHaveProperty('id');
+    expect(await w.as('eva','exportData',{})).toBeTruthy();
+    await expect(w.as('eva','askGuard',{parent:'ana'})).rejects.toThrow();
+  });
   it('um perfil de menor não revela terra nem trabalho a desconhecidos nem em pesquisa aproximada', async () => {
     const w=world(); const u=w.db.users.get('eva')!;
     w.db.users.patch('eva',{birth:'2012-01-01',city:'TerraMinora',work:'EscolaTeste',settings:{...u.settings,campos:{cidade:'todos',trabalho:'todos'}}});

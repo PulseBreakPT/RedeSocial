@@ -20,6 +20,23 @@ describe('cargos administrativos',()=>{
   await expect(as('ana','setStaffRoles',{who:'ana',roles:['preset-mod'],reason})).rejects.toMatchObject({code:'proibido'});
   expect(db.staffRoles.size).toBe(0);
  });
+ it('uma idade inválida não permite receber, aceitar ou conservar cargos administrativos',async()=>{
+   const {as,db}=world();
+   for(const birth of ['','1990-02-31','1800-01-01','2027-01-01']){
+     db.users.patch('rui',{birth});
+     await expect(as('ana','setRole',{who:'rui',role:'moderador'})).rejects.toMatchObject({code:'proibido'});
+     await expect(as('ana','inviteStaff',{who:'rui',roles:['preset-audit'],reason})).rejects.toMatchObject({code:'proibido'});
+   }
+   db.users.patch('rui',{birth:'1990-01-01'});
+   const {id}=await as('ana','inviteStaff',{who:'rui',roles:['preset-audit'],reason}) as {id:string};
+   db.users.patch('rui',{birth:'inválida'});await expect(as('rui','answerStaffInvite',{id,accept:'sim'})).rejects.toMatchObject({code:'proibido'});
+   db.users.patch('eva',{birth:'inválida'});
+   await expect(as('eva','getPanel',{days:7})).rejects.toMatchObject({code:'proibido'});
+   db.users.patch('ana',{birth:'inválida'});
+   await expect(as('ana','getPanel',{days:7})).rejects.toMatchObject({code:'proibido'});
+   await expect(as('ana','setRole',{who:'gil',role:'moderador'})).rejects.toMatchObject({code:'proibido'});
+   await expect(as('ana','getMe')).resolves.toMatchObject({staffPermissions:[],minor:true});
+ });
  it('cria, duplica, atribui, modifica e revoga apenas os privilégios pedidos',async()=>{
   const {as,db,ended}=world();
   const {id}=await as('ana','saveStaffRole',{name:'Analista Faro',permissions:['overview'],reason}) as {id:string};

@@ -1,5 +1,5 @@
 // Administrative permissions. No role grants access to private conversations.
-import type { Ctx } from './ctx';
+import { age, type Ctx } from './ctx';
 import { Fault } from './schema';
 import type { StaffRoleRow, UserRow } from './types';
 export const CAPABILITIES = ['overview','accountsRead','accountsWrite','casesRead','casesWrite','appealsRead','appealsWrite','communityRead','communityWrite','staffRead','auditRead','systemRead','siteRead','privacy','support','security','operations','insights','training','minors'] as const;
@@ -26,7 +26,7 @@ export const PRESETS = [
 export const allRoles = (x:Ctx) => [...PRESETS,...x.db.staffRoles.all()];
 export const roleById = (x:Ctx,id:string) => PRESETS.find(r=>r.id===id) ?? x.db.staffRoles.get(id);
 export function permissionsFor(x:Ctx,u:UserRow|undefined): Capability[] {
- if (!u || u.role==='pessoa' || u.memorial || u.status==='desativada' || (u.status==='suspensa' && (u.until??Infinity)>x.now)) return [];
+ if (!u || !(age(u.birth,x.now)>=18) || u.role==='pessoa' || u.memorial || u.status==='desativada' || (u.status==='suspensa' && (u.until??Infinity)>x.now)) return [];
  if(u.role==='admin') return [...CAPABILITIES];
  if(u.staffRoles===undefined) return [...BASIC];
  const out = new Set(u.staffRoles.flatMap(id=>roleById(x,id)?.permissions??[]));
@@ -59,6 +59,7 @@ export function staffScope(x:Ctx,name:string,topic:string):Ctx {
  if(PUBLIC_MOD.has(name)) return x;
  const cap=MAP[name], administrative=!!cap || ADMIN_ONLY.has(name) || DYNAMIC.has(name) || topic==='mod';
  if(!administrative) return x;
+ if(!u||!(age(u.birth,x.now)>=18))throw new Fault('A administração exige uma conta adulta com idade válida.','proibido');
  if(x.staffVerified===false && u?.role!=='pessoa') throw new Fault('A administração exige uma sessão autenticada em dois passos.','proibido');
  if(ADMIN_ONLY.has(name)) {if(u?.role!=='admin') throw new Fault('Só a administração pode fazer isto.','proibido');}
  else if(cap) requireStaffCapability(x,cap);
