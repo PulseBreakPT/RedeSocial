@@ -87,6 +87,16 @@ class TestManifest(unittest.TestCase):
         self.assertIn('filtros=1',str(error.exception))
         self.assertNotIn('secret',str(error.exception).lower())
 
+    def test_launcher_never_opens_public_demonstration(self):
+        for url in ('https://lusorae.pt/', 'https://demo.lusorae.pt/',
+                    'https://demo.lusorae.pt/entrar', 'http://lusorae.pt/entrar',
+                    'https://lusorae.pt/entrar?next=https://demo.lusorae.pt/'):
+            manifest=fixture()
+            metadata=next(m for m in manifest.find('application/activity').findall('meta-data')
+                          if m.get(A+'name')=='android.support.customtabs.trusted.DEFAULT_URL')
+            metadata.set(A+'value',url)
+            with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+
     def test_origins_and_fallback_stay_restricted(self):
         for field,value in [('scheme','http'),('host','other.invalid'),('port','8443')]:
             manifest=fixture();node=manifest.find('.//activity/intent-filter/data');node.set(A+field,value)

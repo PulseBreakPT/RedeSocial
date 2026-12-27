@@ -15,7 +15,7 @@
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
             android:exported="true">
             <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL"
-                android:value="https://lusorae.pt/" />
+                android:value="https://lusorae.pt/entrar" />
             <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR"
                 android:resource="@color/lusorae_bar" />
             <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR"
