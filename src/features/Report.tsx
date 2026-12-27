@@ -14,7 +14,7 @@ import { show } from '../ui/modal';
 
 type R = In<'report'>;
 export const REASON: Record<R['reason'], string> = { spam: 'Spam', burla: 'Burla ou fraude', odio: 'Discurso de ódio', assedio: 'Bullying ou assédio', violencia: 'Violência', nudez: 'Nudez ou conteúdo sexual', menores: 'Põe menores em risco', autolesao: 'Suicídio ou autolesão', desinformacao: 'Informação falsa', identidade: 'Faz-se passar por alguém', direitos: 'Direitos de autor', moderacao: 'Abuso de quem modera', outro: 'Outro motivo' };
-const HELP = () => t('Se alguém está em perigo agora, liga 112. A linha 1411 é gratuita e atende a qualquer hora.');
+const HELP = () => t('Se alguém está em perigo agora, em Portugal liga 112. A linha 1411 é gratuita e atende a qualquer hora. Não esperes pela análise da denúncia numa emergência.');
 type Who = Pick<Person, 'id' | 'name'>;
 /** Com `who`, no fim propõe logo deixar de ver a pessoa. */
 export const openReport = (what: R['what'], target: string, who?: Who) => show((close) => <Report what={what} target={target} who={who} onClose={close} />);

@@ -51,6 +51,10 @@
 | LARGO-33 | Legislação | P2 | Sinalizadores de confiança | DSA 22 cond. | EM INVESTIGAÇÃO | Função a confirmar no código; sem certificação provada | Validar registo autoridade, não autoatribuir estatuto; fluxo prioritário auditável |
 | LARGO-34 | Privacidade | P1 | Inatividade | RGPD 5/17/25 | PENDENTE | Registo prazos incompletos; sem política aprovada | Prazo justificado, aviso/recuperação, exceções legítimas, eliminação e restauro testados |
 
+## Segurança de apoio individual (27/12/2026)
+
+- **LARGO-35**, Moderação/Privacidade, P0, **TESTADO localmente**: uma sugestão de apoio resultante de denúncia ou possível vitimização não deve revelar inferências sensíveis em notificações do sistema operativo, email ou toast. O aviso mantém-se na lista autenticada, sem conteúdo externo; não altera a conta, não diagnostica, não substitui ajuda de emergência. Fonte: RGPD 5/25, orientação OMS e SNS 24 1411 (catálogo). Evidência: `core/regras2.test.ts`; implantação e validação no servidor ainda por confirmar. Rever no próximo ensaio de notificações e quando a informação oficial de apoio sofrer alterações. A equipa real de moderação continua por validar.
+
 ## Evidência recente (não equivale a conformidade)
 
 - [#92 — exportação e conservação de histórias](https://github.com/PulseBreakPT/RedeSocial/pull/92): 603 testes + 7 verificações; [CI e publicação](https://github.com/PulseBreakPT/RedeSocial/actions/runs/52018261810). Ver [auditoria](../rgpd/auditoria-historias-2026-12-26.md).

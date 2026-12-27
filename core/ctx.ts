@@ -195,6 +195,9 @@ export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string
   x.db.notices.put(row);
   const by = row.who.length ? x.db.users.get(from) : undefined, name = by?.name ?? '', text = `${name} ${NOTICE_TEXT[kind]}${o.name ? ` (${o.name})` : ''}`.trim();
   x.env.emit([to], { t: 'mudou', topics: ['notices'] });
+  // A sugestão de apoio pode revelar saúde mental ou vitimização, até num ecrã bloqueado.
+  // Fica na lista autenticada, sem toast, push nem email (nem conteúdo nem indicação sensível).
+  if (kind === 'apoio' || kind === 'escudo') return;
   if (!old && !row.digest && (!u.settings.soProximos || from==='sistema' || has(x,'proximo',to,from)) && !quiet(x, u.settings)) {
     x.env.emit([to], { t: 'aviso', notice: row.id, who: name, what: NOTICE_TEXT[kind], ...(o.name && { name: o.name }), ...(by && { face: face(by) }), href: o.href });
     // Um gosto não vale interromper alguém a toda a hora: passados cinco num dia, os mais leves ficam só na lista.
