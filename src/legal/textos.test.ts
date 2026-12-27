@@ -64,6 +64,20 @@ describe('textos legais', () => {
     if(!PRIVACY_CONTACT){expect(privacy).not.toContain('escreve para ⟦Por preencher⟧');expect(privacy).not.toContain('Podes opor-te por email');expect(privacy).toContain('/definicoes/apoio');}
   });
 
+
+  it('descreve retenção local, limites offline e denúncias de mensagens protegidas sem promessas excessivas',()=>{
+    const docs=(path:string,id:string)=>JSON.stringify(DOCS.find(d=>d.path===path)?.parts.find(p=>p.id===id));
+    const retention=docs('/privacidade','tempo'), device=docs('/cookies','aparelho'), deletion=docs('/cookies','apagar'), protectedReport=docs('/privacidade','seguranca'), sharing=docs('/privacidade','partilha');
+    expect(retention).toContain('sete dias');expect(retention).toContain('armazenamento bloqueado');
+    expect(device).toContain('fila de mensagens por enviar fica em memória');expect(device).toContain('não guarda uma cópia offline');expect(device).not.toContain('do que viste há pouco');
+    expect(deletion).toContain('rascunhos locais de histórias associados à conta neste navegador');
+    for(const text of ['referência da mensagem','relato que escolheres escrever','não são enviados automaticamente','não nos dá acesso às chaves']) {
+      if(text==='não nos dá acesso às chaves') expect(protectedReport).toContain('não são enviados automaticamente nem a denúncia nos dá acesso às chaves');
+      else expect(protectedReport).toContain(text);
+    }
+    expect(sharing).toContain('omitidas perante sinais reconhecidos');expect(sharing).toContain('não cria uma denúncia');
+  });
+
   it('só têm ligações para páginas e secções que existem', () => {
     const open = [...DOCS.map((d) => d.path), '/denunciar', '/apagar-conta', '/ajuda', '/licencas', '/entrar', '/eventos', '/grupos'], bad: string[] = [];
     for (const d of [...DOCS, { ...DOCS[0]!, path: '/ajuda', parts: HELP }]) for (const m of JSON.stringify(d).matchAll(/\]\((\/[^)]*)\)/g)) { const [path, id] = m[1]!.replace(/\?[^#]*/, '').split('#'); const doc = DOCS.find((x) => x.path === path); if (!(open.includes(path!) || settings.includes(path!)) || (id && !(path === '/ajuda' ? HELP.some((g) => g.id === id || g.asks.some((k) => k.id === id)) : doc?.parts.some((p) => p.id === id)))) bad.push(`${d.path}: ${m[1]}`); }
