@@ -1,5 +1,6 @@
 // Som e imagem de pessoa a pessoa (WebRTC). O servidor só passa os recados para se encontrarem.
-import type { Room } from '../../core/types';
+import type { Live, Room } from '../../core/types';
+import { ACCESS_POLL_MS, accessExpired, ownRoomSeat, signalFor } from './rtcGuard';
 import { rpc } from '../api/backend';
 import { authQuery, queryClient, touch } from '../api/queries';
 import { joined, type Wish } from '../features/call-state';
@@ -13,7 +14,7 @@ import { perViewer } from './sense';
 import { store } from './store';
 
 export interface Remote { cam?: MediaStream; state: RTCPeerConnectionState }
-export interface Session { room: string; kind: Room['kind']; peer: string; cam?: MediaStream; mic: boolean; video: boolean; remotes: Record<string, Remote>; recording: boolean; quality: 'boa' | 'fraca' }
+export interface Session { room: string; openedAt:number; kind: Room['kind']; peer: string; cam?: MediaStream; mic: boolean; video: boolean; remotes: Record<string, Remote>; recording: boolean; quality: 'boa' | 'fraca' }
 export const session = store<Session | null>(null);
 type Data = { description?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit };
 interface Link { pc: RTCPeerConnection; making: boolean; ignore: boolean; polite: boolean; streams: Map<string, MediaStream>; out: Promise<unknown>; inbox: Promise<unknown>; senders: Map<string, RTCRtpSender> }
@@ -22,7 +23,7 @@ export interface Gear { mic: string; cam: string; out: string; noise: boolean; b
 const GEAR = 'largo:chamadas', plain: Gear = { mic: '', cam: '', out: '', noise: true, blur: false };
 export const gear = store<Gear>((() => { try { return { ...plain, ...JSON.parse(localStorage.getItem(GEAR) ?? '{}') as Partial<Gear> }; } catch { return plain; } })());
 const hear = () => ({ echoCancellation: true, noiseSuppression: gear.get().noise, autoGainControl: true, ...(gear.get().mic && { deviceId: { ideal: gear.get().mic } }) });
-const links = new Map<string, Link>(); let iceRefresh: ReturnType<typeof setInterval> | undefined;
+const links = new Map<string, Link>(); let iceRefresh:ReturnType<typeof setInterval>|undefined,accessWatch:ReturnType<typeof setInterval>|undefined;
 let stopListening: (() => void) | undefined, tape: { stop: () => Promise<File>; ctx: AudioContext; mix: MediaStreamAudioDestinationNode; heard: Set<string> } | undefined, starting = false;
 const patch = (x: Partial<Session>) => session.set((s) => s && { ...s, ...x });
 const now = () => session.get();
@@ -33,8 +34,9 @@ async function refreshIce() {
   for (const l of links.values()) if (l.pc.connectionState !== 'closed') l.pc.setConfiguration({ ...l.pc.getConfiguration(), iceServers: methods.ice });
 }
 
-function tell(l: Link, to: string, data: Data) { const s = now(); if (!s) return; const id = s.room; l.out = l.out.then(() => rpc('signal', { id, to, data })).catch(() => {}); }
+function tell(l: Link, to:string,data:Data){const s=now();if(!s||links.get(to)!==l)return;const id=s.room,peer=s.peer;l.out=l.out.then(()=>now()?.room===id&&now()?.peer===peer&&links.get(to)===l?rpc('signal',{id,to,data}):undefined).catch(()=>{});}
 function show(peer: string, l: Link) {
+  if(links.get(peer)!==l)return;
   const all = [...l.streams.values()], cam = all[0];
   session.set((s) => s && { ...s, remotes: { ...s.remotes, [peer]: { state: l.pc.connectionState, ...(cam && { cam }) } } }); if (tape) for (const x of all) mixIn(x);
 }
@@ -60,7 +62,7 @@ function share(l: Link) {
 }
 const giveAll = () => links.forEach((l) => give(l));
 async function receive(from: string, data: Data) {
-  const l = links.get(from) ?? connect(from), { pc } = l;
+  const l=links.get(from);if(!l)return;const {pc}=l;
   l.inbox = l.inbox.then(async () => {
     if (data.description) { const clash = data.description.type === 'offer' && (l.making || pc.signalingState !== 'stable'); l.ignore = !l.polite && clash; if (l.ignore) return; await pc.setRemoteDescription(data.description); if (data.description.type === 'offer') { await pc.setLocalDescription(); tell(l, from, { description: pc.localDescription! }); } }
     else if (data.candidate) try { await pc.addIceCandidate(data.candidate); } catch (e) { if (!l.ignore) throw e; }
@@ -69,7 +71,7 @@ async function receive(from: string, data: Data) {
 /** Quem ouve só se liga a quem fala: assim uma sala grande não obriga toda a gente a falar com toda a gente. */
 export function syncRoom(room: Room) {
   const s = now(); if (!s || s.room !== room.id) return; if (room.ended) return void hangUp(true);
-  const mine = room.members.find((m) => m.peer === s.peer); if (!mine) return;
+  const mine=ownRoomSeat(room,s.peer);if(!mine)return void hangUp(true,true);
   const want = new Set(room.members.filter((m) => m.peer !== s.peer && !m.peer.startsWith('demo-') && (mine.role !== 'ouvinte' || m.role !== 'ouvinte')).map((m) => m.peer));
   // Começou a gravar enquanto cá estou: tenho de o saber logo, e poder sair.
   if (room.taping && !told && mine.role !== 'anfitriao') toast(t('Este direto está a ser gravado.'), { action: { label: t('Sair'), run: () => void hangUp() } }); told = !!room.taping;
@@ -87,39 +89,51 @@ export async function enter(w: Wish) {
     if (before?.taping && !before.mine && !await ask({ title: t('Este direto está a ser gravado'), text: t('A tua voz e a tua imagem podem ficar na repetição, se falares. Queres entrar?'), yes: t('Entrar'), no: t('Agora não') })) return;
     const want = { audio: w.mic !== false && hear(), video: video && w.cam !== false && { width: { ideal: 1280 }, height: { ideal: 720 }, ...(gear.get().cam ? { deviceId: { ideal: gear.get().cam } } : { facingMode: 'user' }) } };
     if (!quiet && (want.audio || want.video)) try { cam = await camera(want); } catch (e) { if (kind === 'direto' && video) throw e; try { if (!want.audio) throw e; cam = await camera({ audio: true }); } catch (x) { if (!before && kind !== 'chamada') throw x; toast(t('Sem microfone: só vais ouvir.')); } }
-    const peer = crypto.randomUUID(), queue: [string, Data][] = []; let ready = false, here = '';
-    stopListening?.(); stopListening = onLive((e) => { if (e.t === 'sinal' && e.to === peer) { if (ready) void receive(e.from, e.data as Data); else queue.push([e.from, e.data as Data]); } if (e.t === 'parou' && e.room === here) void hangUp(true); });
+    const peer=crypto.randomUUID(),queue:Extract<Live,{t:'sinal'}>[]=[];let ready=false,here='';
+    stopListening?.();stopListening=onLive(e=>{if(e.t==='sinal'&&e.to===peer){if(ready){if(signalFor(e,here,peer))void receive(e.from,e.data as Data);}else if(queue.length<64)queue.push(e);}if(e.t==='parou'&&e.room===here)void hangUp(true);});
     const room = w.link ? await rpc('enterCallLink', { code: w.link, peer }) : w.room ? await rpc('joinRoom', { id: w.room, peer }) : await rpc('startRoom', { kind, video, peer, ...(w.chat && { chat: w.chat }), ...(w.group && { group: w.group }), ...(w.title && { title: w.title }), ...(w.audience && { audience: w.audience }) }); here = room.id;
-    session.set({ room: room.id, kind: room.kind, peer, mic: !!cam?.getAudioTracks().length, video: !!cam?.getVideoTracks().length, remotes: {}, recording: false, quality: 'boa', ...(cam && { cam }) }); joined.set({ id: room.id, small: false, talk: room.kind === 'chamada' || room.kind === 'voz' }); ready = true;
+    session.set({ room: room.id, openedAt:Date.now(),kind: room.kind, peer, mic: !!cam?.getAudioTracks().length, video: !!cam?.getVideoTracks().length, remotes: {}, recording: false, quality: 'boa', ...(cam && { cam }) }); joined.set({ id: room.id, small: false, talk: room.kind === 'chamada' || room.kind === 'voz' }); ready = true;
     clearInterval(iceRefresh); iceRefresh = setInterval(() => { if (now()) void refreshIce().catch(() => {}); }, 20 * 60_000);
-    syncRoom(room); for (const [f, d] of queue) await receive(f, d); sounds.join(); touch('rooms', 'chats');
+    // WebSocket events may be lost. Revalidate independently while an audiovisual session is open.
+    clearInterval(accessWatch);let lastConfirmed=Date.now(),checking=false;
+    accessWatch=setInterval(()=>{
+      if(now()?.peer!==peer||now()?.room!==room.id)return;
+      if(accessExpired(lastConfirmed,Date.now())){void hangUp(true,true);return;}
+      if(checking)return;checking=true;
+      void rpc('getRoom',{id:room.id}).then(fresh=>{
+        if(now()?.peer!==peer||now()?.room!==room.id)return;
+        lastConfirmed=Date.now();syncRoom(fresh);
+      }).catch((e:unknown)=>{if(now()?.peer===peer&&now()?.room===room.id&&!(e as {offline?:boolean})?.offline)void hangUp(true,true);}).finally(()=>{checking=false;});
+    },ACCESS_POLL_MS);
+
+    syncRoom(room); if(!now())return; for(const e of queue)if(signalFor(e,room.id,peer)&&now()?.peer===peer)await receive(e.from,e.data as Data); sounds.join(); touch('rooms', 'chats');
     const m = room.members.find((k) => k.peer === peer), s = now()!; if (m && m.role !== 'ouvinte' && (m.mic !== s.mic || m.cam !== s.video)) void rpc('setMyRoom', { id: room.id, mic: s.mic, cam: s.video });
-  } catch (e) { clearInterval(iceRefresh); iceRefresh = undefined; cam?.getTracks().forEach((k) => k.stop()); stopListening?.(); stopListening = undefined; toast((e as Error).message); } finally { starting = false; }
+  } catch (e) { clearInterval(iceRefresh);clearInterval(accessWatch);iceRefresh=undefined;accessWatch=undefined; if(now())void hangUp(true,true);cam?.getTracks().forEach((k) => k.stop()); stopListening?.(); stopListening = undefined; toast((e as Error).message); } finally { starting = false; }
 }
-export async function hangUp(over = false) {
-  clearInterval(iceRefresh); iceRefresh = undefined; const s = now(); if (!s) return; const file = tape && await endTape(); stopListening?.(); stopListening = undefined; session.set(null); joined.set(null); links.forEach((l) => l.pc.close()); links.clear(); s.cam?.getTracks().forEach((k) => k.stop()); sounds.leave();
+export async function hangUp(over=false,revoked=false){
+  clearInterval(iceRefresh);clearInterval(accessWatch);iceRefresh=undefined;accessWatch=undefined;const s=now();if(!s)return;const recording=tape?endTape().catch(()=>undefined):undefined;stopListening?.();stopListening=undefined;session.set(null);joined.set(null);links.forEach(l=>l.pc.close());links.clear();s.cam?.getTracks().forEach(k=>k.stop());sounds.leave();
   if (!over) await rpc('leaveRoom', { id: s.room }).catch(() => {}); touch('rooms', 'chats');
-  if (file && file.size > 20_000 && await ask({ title: t('Guardar a repetição?'), text: t('Quem podia ver o direto pode vê-la depois. Apagas quando quiseres.'), yes: t('Guardar'), no: t('Deitar fora') })) try { toast(t('A enviar a repetição…')); await rpc('saveRecord', { id: s.room, media: use(await send(file)) }); toast(t('A repetição já está guardada.'), { to: '/diretos' }); } catch (e) { toast((e as Error).message); }
+  const file=await recording;if(!revoked&&file&&file.size > 20_000 && await ask({ title: t('Guardar a repetição?'), text: t('Quem podia ver o direto pode vê-la depois. Apagas quando quiseres.'), yes: t('Guardar'), no: t('Deitar fora') })) try { toast(t('A enviar a repetição…')); await rpc('saveRecord', { id: s.room, media: use(await send(file)) }); toast(t('A repetição já está guardada.'), { to: '/diretos' }); } catch (e) { toast((e as Error).message); }
 }
 /** Fala ou cala. A primeira vez pede o microfone. */
 export async function setMic(on: boolean) {
   const s = now(); if (!s) return; let track = s.cam?.getAudioTracks()[0];
-  if (on && !track) try { track = (await camera({ audio: hear() })).getAudioTracks()[0]!; const cam = s.cam ?? new MediaStream(); cam.addTrack(track); patch({ cam }); giveAll(); } catch (e) { toast((e as Error).message); return; }
+  if (on && !track) try { track=(await camera({audio:hear()})).getAudioTracks()[0]!;if(now()?.peer!==s.peer){track.stop();return;}const cam=now()?.cam??new MediaStream(); cam.addTrack(track); patch({ cam }); giveAll(); } catch (e) { toast((e as Error).message); return; }
   if (track) track.enabled = on; patch({ mic: on }); void rpc('setMyRoom', { id: s.room, mic: on }).catch((e: Error) => toast(e.message));
 }
 export async function setVideo(on: boolean, front?: boolean) {
   const s = now(); if (!s) return; const old = s.cam?.getVideoTracks()[0];
   if (old) { old.stop(); s.cam!.removeTrack(old); }
-  if (on) try { const track = (await camera({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, ...(front === undefined && gear.get().cam ? { deviceId: { ideal: gear.get().cam } } : { facingMode: front === false ? 'environment' : 'user' }) } })).getVideoTracks()[0]!, cam = s.cam ?? new MediaStream(); cam.addTrack(track); patch({ cam }); } catch (e) { toast((e as Error).message); on = false; }
-  patch({ video: on }); giveAll(); void rpc('setMyRoom', { id: s.room, cam: on }).catch(() => {});
+  if (on) try { const track = (await camera({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, ...(front === undefined && gear.get().cam ? { deviceId: { ideal: gear.get().cam } } : { facingMode: front === false ? 'environment' : 'user' }) } })).getVideoTracks()[0]!;if(now()?.peer!==s.peer){track.stop();return;}const cam=now()?.cam??new MediaStream();cam.addTrack(track); patch({ cam }); } catch (e) { toast((e as Error).message); on = false; }
+  if(now()?.peer!==s.peer)return;patch({video:on});giveAll(); void rpc('setMyRoom', { id: s.room, cam: on }).catch(() => {});
 }
 export const canPickOut = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
 /** Muda o material a meio de uma chamada, sem ninguém dar por isso. */
 export async function tune(x: Partial<Gear>) {
   gear.set((o) => ({ ...o, ...x })); try { localStorage.setItem(GEAR, JSON.stringify(gear.get())); } catch { /* fica só por agora */ }
   const s = now(); if (!s) return;
-  if (x.mic !== undefined || x.noise !== undefined) { const old = s.cam?.getAudioTracks()[0]; if (old) try { const track = (await camera({ audio: hear() })).getAudioTracks()[0]!; track.enabled = s.mic; old.stop(); s.cam!.removeTrack(old); s.cam!.addTrack(track); patch({ cam: new MediaStream(s.cam!.getTracks()) }); giveAll(); } catch (e) { toast((e as Error).message); } }
-  if (x.cam !== undefined && s.video) await setVideo(true);
+  if (x.mic !== undefined || x.noise !== undefined) { const old = s.cam?.getAudioTracks()[0]; if (old) try { const track=(await camera({audio:hear()})).getAudioTracks()[0]!;if(now()?.peer!==s.peer){track.stop();return;}track.enabled=now()!.mic; old.stop(); s.cam!.removeTrack(old); s.cam!.addTrack(track); patch({ cam: new MediaStream(s.cam!.getTracks()) }); giveAll(); } catch (e) { toast((e as Error).message); } }
+  if(x.cam!==undefined&&s.video&&now()?.peer===s.peer)await setVideo(true);
 }
 type Blurry = MediaTrackCapabilities & { backgroundBlur?: boolean[] };
 /** Só alguns dispositivos sabem desfocar o fundo. Nos outros nem se oferece. */

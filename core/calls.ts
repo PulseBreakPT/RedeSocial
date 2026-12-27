@@ -1,7 +1,7 @@
 // À volta das chamadas: marcá-las com hora, abri-las por ligação e ver vídeos em conjunto lá dentro.
 import { as, ban, changed, limit, need, notify, person, postRow, read, write, type Ctx } from './ctx';
 import { chatIds, chatView, enter, isAdmin, messageView, say, seat } from './chats';
-import { callLinkAllowed, callPairAllowed, canEnter, crowd, endRoom, live, MAX, roomView } from './rooms';
+import { assertPeerAvailable, callLinkAllowed, callPairAllowed, canEnter, crowd, endRoom, live, MAX, roomView } from './rooms';
 import { bool, Fault, id, int, none, num, obj, one, opt, text } from './schema';
 import { DAY, HOUR, MIN, newId } from './text';
 import type * as T from './types';
@@ -31,7 +31,7 @@ export const calls = {
     limit(x, 'sala', 20, HOUR); const l = linkRow(x, i.code); 
     const r = x.db.rooms.by('link', l.id)[0] ?? x.db.rooms.put({ id: newId('rm'), kind: 'chamada', host: x.me, title: l.title, video: l.video, audience: 'conversa', at: x.now, peak: 0, hearts: 0, link: l.id }), all = inRoom(x, r), old = all.find((m) => m.user === x.me);
     if (!callPairAllowed(x,x.me,r.host)||all.some((m) => !callPairAllowed(x,x.me,m.user))) ban('Desculpa, não podes entrar nesta chamada.'); if (l.locked && !old && l.user !== x.me) ban('Quem criou esta chamada fechou a porta. Bate-lhe à porta com uma mensagem.'); if (!old && all.length >= MAX.chamada) throw new Fault('Já não cabe mais ninguém nesta chamada.', 'limite');
-    x.db.roomMembers.put({ id: `${r.id}:${x.me}`, room: r.id, user: x.me, role: old?.role ?? (all.length ? 'orador' : 'anfitriao'), peer: i.peer, mic: true, cam: r.video, hand: false, at: old?.at ?? x.now }); x.db.rooms.patch(r.id, { peak: Math.max(r.peak, inRoom(x, r).length) }); const now = x.db.rooms.get(r.id)!; changed(x, [...crowd(x, now), l.user], 'rooms'); return roomView(x, now);
+    assertPeerAvailable(x,r.id,i.peer);x.db.roomMembers.put({ id: `${r.id}:${x.me}`, room: r.id, user: x.me, role: old?.role ?? (all.length ? 'orador' : 'anfitriao'), peer: i.peer, mic: true, cam: r.video, hand: false, at: old?.at ?? x.now }); x.db.rooms.patch(r.id, { peak: Math.max(r.peak, inRoom(x, r).length) }); const now = x.db.rooms.get(r.id)!; changed(x, [...crowd(x, now), l.user], 'rooms'); return roomView(x, now);
   }),
 
   /** Ver o mesmo vídeo ao mesmo tempo. Guarda-se onde ia e a que horas: cada dispositivo acerta-se por aí. */

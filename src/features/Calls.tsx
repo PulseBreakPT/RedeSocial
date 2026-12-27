@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { Room } from '../../core/types';
 import { rpc } from '../api/backend';
-import { fire, useGetIf, useMe } from '../api/queries';
+import { fire, useGetIf, useMe, type Failure } from '../api/queries';
 import { ring } from '../lib/audio';
 import { toast } from '../ui/toast';
 import { WaveButton, Waves } from './Waves';
@@ -47,9 +47,10 @@ function Clock({ from }: { from: number }) { const [, go] = useState(0); useEffe
 
 /** Vive por cima de todas as páginas: a chamada continua enquanto se navega. */
 export function Calls() {
-  const want = wish.use(), at = joined.use(), now = session.use(), called = ringing.use(), me = useMe(), { data: room } = useGetIf(at, 'getRoom', { id: at?.id ?? '' }), { pathname } = useLocation(), navigate = useNavigate(), again = useRef(0);
+  const want = wish.use(), at = joined.use(), now = session.use(), called = ringing.use(), me = useMe(), { data:room,dataUpdatedAt,error,errorUpdatedAt }=useGetIf(at,'getRoom',{id:at?.id??''}),{pathname}=useLocation(),navigate=useNavigate();
   useEffect(() => { if (want) { wish.set(null); if (want.room && want.room === ringing.get()) ringing.set(null); void enter(want).then(() => { const s = session.get(); if (s && (s.kind === 'direto' || s.kind === 'sala')) void navigate(`/direto/${s.room}`); }); } }, [want]);
-  useEffect(() => { if (!room || !now || room.id !== now.room) return; syncRoom(room); if (!room.ended && !room.mine && Date.now() - again.current > 5000) { again.current = Date.now(); void (room.link ? rpc('enterCallLink', { code: room.link, peer: now.peer }) : rpc('joinRoom', { id: room.id, peer: now.peer })).catch(() => void hangUp(true)); } }, [room, now?.room]);
+  // A perda de um lugar não é um pedido de reentrada. Uma nova entrada exige ação da pessoa.
+  useEffect(()=>{if(!now||at?.id!==now.room)return;if(error&&errorUpdatedAt>=now.openedAt&&!(error as Failure).offline){void hangUp(true,true);return;}if(room&&room.id===now.room&&dataUpdatedAt>=now.openedAt)syncRoom(room);},[room,dataUpdatedAt,error,errorUpdatedAt,now?.room,now?.peer,at?.id]);
   // Passar de ouvinte a orador liga o microfone, com autorização de quem vai falar.
   const role = room?.members.find((m) => m.peer === now?.peer)?.role, was = useRef(role); useEffect(() => { if (was.current === 'ouvinte' && role === 'orador') void setMic(true); was.current = role; }, [role]);
   const [large, setLarge] = useState<string>(), [view, setView] = useHabit<'mosaico' | 'orador'>('chamada', 'mosaico', ['mosaico', 'orador']), main = room?.members.find((m) => m.peer === large)?.peer, order = room?.members.slice().sort((a, b) => Number(b.peer === main) - Number(a.peer === main)) ?? [];

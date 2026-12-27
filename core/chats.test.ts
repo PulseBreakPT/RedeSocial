@@ -208,3 +208,16 @@ it('diretos em beta e lembretes planeados não ignoram idade ou pertença atual'
  await w.as('ana','setMember',{id:g.id,who:'rui',do:'banir',reason:'Teste sintético'});expect(await w.as('rui','getLives',undefined)).toEqual([]);w.db.members.del(g.id+':ana');expect(await w.as('ana','getLives',undefined)).toEqual([]);w.pass(H+1);expect(w.db.notices.by('user','rui').some(n=>n.name==='Direto reservado')).toBe(false);
  const publicRoom=await w.as('ana','startRoom',{kind:'direto',audience:'publico',video:false,peer:'pa'});w.db.users.patch('eva',{birth:'2012-01-01'});expect((await w.as('eva','getRooms',undefined)).some(r=>r.id===publicRoom.id)).toBe(false);
 });
+it('um identificador de ligação audiovisual pertence a um único lugar da sala',async()=>{
+ const w=world(),r=await w.as('ana','startRoom',{kind:'sala',audience:'publico',video:false,peer:'pa'});
+ await expect(w.as('rui','joinRoom',{id:r.id,peer:'pa'})).rejects.toThrow(/ocupada/);
+ await w.as('rui','joinRoom',{id:r.id,peer:'pr'});await w.as('rui','joinRoom',{id:r.id,peer:'pr'});
+ await expect(w.as('rui','joinRoom',{id:r.id,peer:'pa'})).rejects.toThrow();
+ // Dados legados ambíguos não podem atribuir sinalização a um destinatário arbitrário.
+ w.db.roomMembers.patch(r.id+':rui',{peer:'pa'});const n=w.sent.length;
+ await w.as('ana','signal',{id:r.id,to:'pa',data:{test:true}});expect(w.sent.slice(n).some(s=>s.e.t==='sinal')).toBe(false);
+ expect((await w.as('ana','getRoom',{id:r.id})).members).toEqual([]);
+ await w.as('rui','joinRoom',{id:r.id,peer:'pr'});await w.as('ana','signal',{id:r.id,to:'pr',data:{test:true}});expect(w.sent.some(s=>s.e.t==='sinal'&&s.to.includes('rui'))).toBe(true);
+ const {code}=await w.as('ana','makeCallLink',{title:'Teste',video:false});await w.as('ana','enterCallLink',{code,peer:'pa'});
+ await expect(w.as('rui','enterCallLink',{code,peer:'pa'})).rejects.toThrow(/ocupada/);
+});

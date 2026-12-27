@@ -2304,6 +2304,25 @@
       "reviewScope": "Excerto oficial sobre contacto claro, denúncia, queixa e fundamentação.",
       "finding": "É relevante distinguir contacto da plataforma, denúncia e vias de reparação quando aplicáveis.",
       "application": "Identificar contacto humano real e link público para reclamação à autoridade, sem substituir direitos de recurso."
+    },
+    {
+      "id": "mdn-mediastreamtrack-stop",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/MediaStreamTrack/stop",
+      "title": "MDN — MediaStreamTrack.stop()",
+      "authority": "MDN",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "engenharia",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto oficial sobre cessação de uma faixa multimédia e fonte potencialmente partilhada.",
+      "finding": "Parar uma faixa liberta a ligação da aplicação à fonte, mas não garante cessação de todas as outras capturas do dispositivo.",
+      "application": "Encerrar faixas e conexões após revogação, evitar reentrada e capturas tardias; testes reais de dispositivos ainda necessários."
     }
   ]
 }
