@@ -150,4 +150,4 @@ describe('a carta', () => {
   });
 });
 
-it('leva só as partes que se escolhem', async () => { const w = world(); await w.post('ana', 'Minha'); expect(Object.keys(await w.as('ana', 'exportData', { parts: ['publicacoes'] })).sort()).toEqual(['albuns', 'capsulas', 'comentarios', 'feitoEm', 'historias', 'publicacoes']); expect(Object.keys(await w.as('ana', 'exportData', {}))).toContain('mensagens'); });
+it('leva só as partes que se escolhem', async () => { const w = world(); await w.post('ana', 'Minha'); expect(Object.keys(await w.as('ana', 'exportData', { parts: ['publicacoes'] })).sort()).toEqual(['albuns', 'capsulas', 'comentarios', 'feitoEm', 'historias', 'notasDeContexto', 'publicacoes']); expect(Object.keys(await w.as('ana', 'exportData', {}))).toContain('mensagens'); });
