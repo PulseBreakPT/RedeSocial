@@ -298,3 +298,22 @@ it('convites de comunidades não contactam menores ou idades desconhecidas sem a
  const next=await w.as('ana','createGroup',{...group,name:'Outro grupo'});
  await w.as('ana','inviteToGroup',{id:next.id,who:['mia']});expect(w.db.members.get(next.id+':mia')?.state).toBe('convidado');
 });
+
+it('convite antigo deixa de divulgar comunidade secreta ou contornar a entrada quando perde autorização',async()=>{
+ const w=world();w.add('mia','2012-06-01');w.db.guards.put({id:'mia:eva',child:'mia',parent:'eva',state:'ativa',limit:0,at:T0});
+ for(const [from,to] of [['ana','mia'],['mia','ana']] as const)w.db.edges.put({id:`amigo:${from}>${to}`,kind:'amigo',from,to,at:T0});
+ const {id}=await w.as('ana','createGroup',{...group,privacy:'secreto',askJoin:true});
+ await w.as('ana','inviteToGroup',{id,who:['mia']});
+ expect((await w.as('mia','getGroup',{id})).state).toBe('convidado');
+ expect((await w.as('mia','getGroups',undefined)).some(g=>g.id===id)).toBe(true);
+ expect((await w.as('mia','getNotices',undefined)).some(n=>n.kind==='grupoConvite')).toBe(true);
+ await w.as('mia','setFriend',{who:'ana',on:false});
+ await expect(w.as('mia','getGroup',{id})).rejects.toThrow();await expect(w.as('mia','joinGroup',{id})).rejects.toThrow();
+ expect((await w.as('mia','getGroups',undefined)).some(g=>g.id===id)).toBe(false);
+ expect((await w.as('mia','getNotices',undefined)).some(n=>n.kind==='grupoConvite')).toBe(false);
+ for(const [from,to] of [['ana','mia'],['mia','ana']] as const)w.db.edges.put({id:`amigo:${from}>${to}`,kind:'amigo',from,to,at:T0});
+ await w.as('ana','inviteToGroup',{id,who:['mia']});expect((await w.as('mia','joinGroup',{id})).state).toBe('membro');
+ const next=await w.as('ana','createGroup',{...group,privacy:'privado',name:'Outro grupo',askJoin:true});
+ await w.as('ana','inviteToGroup',{id:next.id,who:['mia']});await w.as('mia','setFriend',{who:'ana',on:false});
+ expect((await w.as('mia','getGroup',{id:next.id})).state).toBe('fora');expect((await w.as('mia','joinGroup',{id:next.id})).state).toBe('pedido');
+});

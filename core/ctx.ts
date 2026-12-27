@@ -131,6 +131,14 @@ export function person(x: Ctx, u: T.UserRow | string): T.Person {
 export const memberOf = (x: Ctx, group: string, who = x.me) => { const m = x.db.members.get(`${group}:${who}`); return m?.state === 'membro' ? m : undefined; };
 const RANK: Record<T.GroupRole, number> = { dono: 3, admin: 2, moderador: 1, membro: 0 };
 export const rank = (m?: T.MemberRow) => (m ? RANK[m.role] : -1);
+// Um convite pendente não é uma capacidade permanente: valida a origem e a preferência atual.
+export function validGroupInvite(x:Ctx,g:T.GroupRow|undefined,who=x.me){
+ if(!g)return false;
+ const m=x.db.members.get(g.id+':'+who);
+ if(m?.state!=='convidado'||!m.by||m.at>x.now||m.at<=x.now-30*DAY)return false;
+ const from=memberOf(x,g.id,m.by);
+ return !!from&&(!g.circle||rank(from)>=2)&&canInvitePerson(as(x,m.by),who);
+}
 export const canSeeGroup = (x: Ctx, g: T.GroupRow) => isStaff(x) || (x.db.members.get(`${g.id}:${x.me}`)?.state !== 'banido' && (g.privacy === 'publico' || !!memberOf(x, g.id)));
 // A associação a uma comunidade não equivale a uma autorização para divulgar a identidade de todos os membros.
 // A gestão local tem uma via separada; recomendações e diretórios normais usam a mesma decisão.

@@ -107,3 +107,15 @@ it('revoga também o álbum e os anexos da conversa do encontro quando muda a au
  f.db.events.patch(id,{at:f.now+864e5});expect(f.see('eva',photo.id)).toBe(false);
  f.db.events.patch(id,{at:f.now-1000,cancelled:true});expect(f.see('eva',photo.id)).toBe(false);
 });
+
+it('revoga capa de comunidade secreta quando a origem ou preferência do convite deixa de permitir acesso',async()=>{
+ const f=fixture(),run=(who:string,op:string,input:unknown)=>call(f.ctx(who),op,input),cover=f.image('cover-invite');
+ await run('ana','setFriend',{who:'rui',on:true});await run('rui','setFriend',{who:'ana',on:true});
+ const {id}=await run('ana','createGroup',{name:'Grupo secreto',about:'',topic:'teste',privacy:'secreto',rules:[],askJoin:true,askPost:false,tone:1,cover:cover.id}) as {id:string};
+ await run('ana','inviteToGroup',{id,who:['rui']});expect(f.see('rui',cover.id)).toBe(true);
+ f.db.users.patch('rui',{settings:{...f.db.users.get('rui')!.settings,convites:'ninguem'}});
+ expect(f.see('rui',cover.id)).toBe(false);
+ f.db.users.patch('rui',{settings:{...f.db.users.get('rui')!.settings,convites:'amigos'}});
+ expect(f.see('rui',cover.id)).toBe(true);expect(f.see('rui',cover.id,30*864e5)).toBe(false);f.db.members.patch(id+':rui',{by:undefined});expect(f.see('rui',cover.id)).toBe(false);
+ await run('ana','inviteToGroup',{id,who:['rui']});expect(f.see('rui',cover.id)).toBe(true);f.db.members.patch(id+':ana',{state:'banido'});expect(f.see('rui',cover.id)).toBe(false);
+});
