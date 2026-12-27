@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { gzipSync } from 'node:zlib';
+import { transferWindow } from './transfer-window.mjs';
 
 /** Segundos, exceto `pedidos`, `kB` e `salto` (quanto o conteúdo se mexe sozinho; acima de 0,1 nota-se). */
 const LIMITS = {
@@ -34,13 +35,22 @@ await new Promise((ok) => server.listen(0, ok)); const url = `https://localhost:
 const chrome = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--ignore-certificate-errors', '--remote-debugging-port=0', '--window-size=390,844', `--user-data-dir=${dir}/perfil`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const at = await new Promise((ok, no) => { let all = ''; chrome.stderr.on('data', (d) => { all += d; const m = /ws:\/\/[^\s/]+/.exec(all); if (m) ok(m[0].replace('ws:', 'http:')); }); chrome.on('exit', () => no(new Error(`O navegador não abriu: ${all.slice(-300)}`))); });
 const tab = (await (await fetch(`${at}/json/list`)).json()).find((k) => k.type === 'page'), ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((ok) => { ws.onopen = ok; });
-const waiting = new Map(); let n = 0, got = [], names = new Map();
-ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { const k = waiting.get(m.id); waiting.delete(m.id); if (m.error) k.no(new Error(m.error.message)); else k.ok(m.result); } else if (m.method === 'Network.requestWillBeSent') names.set(m.params.requestId, [m.params.request.url, m.params.timestamp]); else if (m.method === 'Network.loadingFinished' && names.has(m.params.requestId)) { const [u, t] = names.get(m.params.requestId); if (u.startsWith('https://localhost')) got.push([u.split('/').pop() || '/', m.params.encodedDataLength, t, m.params.timestamp]); } };
+const waiting = new Map(); let n = 0; const transfers=transferWindow(url);
+ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { const k = waiting.get(m.id); waiting.delete(m.id); if (m.error) k.no(new Error(m.error.message)); else k.ok(m.result); } else if(m.method?.startsWith('Network.')) transfers.observe(m.method,m.params); };
 const cdp = (method, params = {}) => new Promise((ok, no) => { waiting.set(++n, { ok, no }); ws.send(JSON.stringify({ id: n, method, params })); });
 const run = async (expression) => { const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
 const until = async (what, test, ms = 20000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(100)) if (await run(test).catch(() => false)) return; throw new Error(`Não apareceu: ${what}`); };
-/** Pára de contar quando a rede fica um segundo e meio sem pedir nada. */
-const quiet = async () => { for (let last = -1, same = 0; same < 15; await wait(100)) { same = names.size === last ? same + 1 : 0; last = names.size; } };
+/** Não terminar antes de acabarem os recursos. Tempo limitado para evitar bloquear a CI. */
+const quiet = async () => {
+  let last=-1,same=0;const deadline=Date.now()+30_000;
+  while(Date.now()<deadline){
+    const t=transfers.snapshot();
+    same=t.pending.length===0&&t.revision===last?same+1:0;last=t.revision;
+    if(same>=15)return;
+    await wait(100);
+  }
+  throw Error('A rede não estabilizou; transferências pendentes: '+transfers.snapshot().pending.join(', '));
+};
 
 let failed = false;
 try {
@@ -49,10 +59,10 @@ try {
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(navigator,'connection',{value:{saveData:true,addEventListener(){},removeEventListener(){}}});window.__v={maior:0,salto:0,de:''};new PerformanceObserver(l=>{for(const e of l.getEntries()){__v.maior=e.startTime;__v.de=(e.element?.textContent??'').slice(0,40)}}).observe({type:'largest-contentful-paint',buffered:true});new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)__v.salto+=e.value}).observe({type:'layout-shift',buffered:true})" });
   const slow = async (on) => { await cdp('Emulation.setCPUThrottlingRate', { rate: on ? CPU : 1 }); await cdp('Network.emulateNetworkConditions', on ? NET : { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); };
   const visit = async (name, path, ready) => {
-    await cdp('Network.setCacheDisabled', { cacheDisabled: true }); await slow(true); got = []; names = new Map(); await cdp('Page.navigate', { url: url + path }); await wait(300); await until(name, ready); await quiet();
-    const m = await run("({...__v,pintura:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0})"), out = { pedidos: got.length, kB: Math.round(got.reduce((t, k) => t + k[1], 0) / 1000), pintura: +(m.pintura / 1000).toFixed(1), maior: +(m.maior / 1000).toFixed(1), salto: +m.salto.toFixed(3) };
+    await cdp('Network.setCacheDisabled', { cacheDisabled: true }); await slow(true); transfers.reset(); await cdp('Page.navigate', { url: url + path }); await wait(300); await until(name, ready); await quiet();
+    const {got,aborted}=transfers.snapshot(), m = await run("({...__v,pintura:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0})"), out = { pedidos: got.length, kB: Math.round(got.reduce((t, k) => t + k[1], 0) / 1000), pintura: +(m.pintura / 1000).toFixed(1), maior: +(m.maior / 1000).toFixed(1), salto: +m.salto.toFixed(3) };
     for (const [k, v] of Object.entries(out)) { const ok = v <= LIMITS[name][k]; failed ||= !ok; console.log(`${ok ? 'ok  ' : 'ERRO'} ${`${name}: ${k}`.padEnd(24)} ${String(v).padStart(7)} / ${LIMITS[name][k]}`); }
-    if (list) { const t0 = Math.min(...got.map((k) => k[2])); console.log(`     maior: «${m.de}»`); for (const [f, size, a, b] of got.sort((x, y) => x[2] - y[2])) console.log(`     ${(a - t0).toFixed(2)}–${(b - t0).toFixed(2)} s ${(size / 1000).toFixed(1).padStart(6)} kB ${f}`); }
+    if (list||Object.entries(out).some(([k,v])=>v>LIMITS[name][k])) { if(aborted.length)console.log('     cancelados/falhados: '+aborted.join(', ')); const t0 = Math.min(...got.map((k) => k[2])); console.log(`     maior: «${m.de}»`); for (const [f, size, a, b] of got.sort((x, y) => x[2] - y[2])) console.log(`     ${(a - t0).toFixed(2)}–${(b - t0).toFixed(2)} s ${(size / 1000).toFixed(1).padStart(6)} kB ${f}`); }
     await slow(false); await cdp('Network.setCacheDisabled', { cacheDisabled: false });
   };
   await visit('entrar', 'entrar', "!!document.querySelector('h1')&&[...document.querySelectorAll('button')].some(b=>b.textContent==='Criar conta')");
