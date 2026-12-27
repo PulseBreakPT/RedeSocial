@@ -1,3 +1,4 @@
+import {welcomeSubject} from './emailTemplates';
 import { TERMS, TERMS_DATE } from './terms';
 import {describe,expect,it} from 'vitest';
 import {accessOf,authCall,closeSessions,createVault,digest,sessionOf,staffSessionVerified,sweepVault,totp,parsePushSubscription,type AuthEnv,type AuthIn,type AuthName,type AuthOut} from './auth';
@@ -9,22 +10,23 @@ import {Fault} from './schema';
 const password='Uma palavra segura e extensa 123';
 const replacement='Outra palavra segura e extensa 456';
 function world(admin?:string){
- const db=createDb(),vault=createVault(),mails:{to:string;code:string}[]=[],notices:{to:string;subject:string;body:string}[]=[],closed:string[]=[],hits:string[]=[];let now=Date.UTC(2026,0,1,12);
+ const db=createDb(),vault=createVault(),mails:{to:string;code:string}[]=[],notices:{to:string;subject:string;body:string}[]=[],welcomes:{to:string;subject:string;body:string}[]=[],closed:string[]=[],hits:string[]=[];let now=Date.UTC(2026,0,1,12);
  const env:Env={online:()=>false,emit:()=>{},push:()=>{},dropMedia:()=>{},limits:false,after:()=>{}};
  env.signOut=u=>{const out=closeSessions(vault,u);closed.push(...out);return out.length;};
  let verifyHook:(()=>void)|undefined,hitHook:((key:string)=>void)|undefined;let verifications=0;const hash=(p:string)=>digest(`teste:${p}`),verify=async(p:string,h:string)=>{verifications++;const valid=await hash(p)===h;verifyHook?.();return valid;};
- function browser(){let tokens:string[]=[];const a=():AuthEnv=>({x:{db,env,me:'',now} satisfies Ctx,vault,methods:{server:true,email:true,sms:true} as AuthEnv['methods'],tokens,set:x=>{tokens=x;},ua:'Teste',ip:'127.0.0.1',origin:'https://largo.test',site:'Largo',admin,hash,verify,deliver:async(to,_subject,body)=>{const code=/Código: (\d{6})/.exec(body)?.[1];if(code)mails.push({to,code});else notices.push({to,subject:_subject,body});},hit:(key)=>{hits.push(key);hitHook?.(key);},closed:x=>closed.push(...x),passkeys:()=>import('./passkeys')});
+ function browser(){let tokens:string[]=[];const a=():AuthEnv=>({x:{db,env,me:'',now} satisfies Ctx,vault,methods:{server:true,email:true,sms:true} as AuthEnv['methods'],tokens,set:x=>{tokens=x;},ua:'Teste',ip:'127.0.0.1',origin:'https://largo.test',site:'Largo',admin,hash,verify,deliver:async(to,_subject,body)=>{const code=/Código: (\d{6})/.exec(body)?.[1];if(code)mails.push({to,code});else if(_subject===welcomeSubject('Largo'))welcomes.push({to,subject:_subject,body});else notices.push({to,subject:_subject,body});},hit:(key)=>{hits.push(key);hitHook?.(key);},closed:x=>closed.push(...x),passkeys:()=>import('./passkeys')});
  const run=<K extends AuthName>(name:K,i:AuthIn<K>)=>authCall(a(),name,i) as Promise<AuthOut<K>>;
  return {run,tokens:()=>[...tokens],session:()=>sessionOf(vault,tokens[0],now)};
  }
  async function join(handle:string,confirmed=true){const b=browser(),email=`${handle}@largo.test`,answer=await b.run('register',{ termsVersion:TERMS,name:handle,handle,birth:'1990-01-01',contact:email,password});if(confirmed)await b.run('contactConfirm',{to:email,code:code(email)});return {...b,id:answer.user,email};}
  const code=(to:string)=>mails.filter(m=>m.to===to).at(-1)!.code;
- return {db,vault,env,mails,notices,verifications:()=>verifications,closed,hits,browser,join,code,onVerify:(hook:()=>void)=>{verifyHook=hook;},onHit:(hook?: (key:string)=>void)=>{hitHook=hook;},advance:(n:number)=>{now+=n;},now:()=>now};
+ return {db,vault,env,mails,notices,welcomes,verifications:()=>verifications,closed,hits,browser,join,code,onVerify:(hook:()=>void)=>{verifyHook=hook;},onHit:(hook?: (key:string)=>void)=>{hitHook=hook;},advance:(n:number)=>{now+=n;},now:()=>now};
 }
 const successes=(r:PromiseSettledResult<unknown>[])=>r.filter(x=>x.status==='fulfilled').length;
 const nil=undefined as never;
 
 describe('Autenticação: recuperação e códigos',()=>{
+ it('boas-vindas apenas após confirmar o email e não são repetidas ao mudar o contacto',async()=>{const w=world(),a=await w.join('ana',false);expect(w.welcomes).toHaveLength(0);const code=w.code(a.email);const results=await Promise.allSettled([a.run('contactConfirm',{to:a.email,code}),a.run('contactConfirm',{to:a.email,code})]);expect(successes(results)).toBe(1);expect(w.welcomes).toHaveLength(1);expect(w.welcomes[0]).toMatchObject({to:a.email,subject:welcomeSubject('Largo'),body:expect.stringContaining('/definicoes/privacidade')});expect(w.welcomes[0]!.body).not.toContain(code);const next='novo@largo.test';await a.run('contactStart',{to:next,proof:password});await a.run('contactConfirm',{to:next,code:w.code(next)});expect(w.welcomes).toHaveLength(1);});
  it('contactos não confirmados não recebem códigos de entrada nem de recuperação; resposta permanece igual',async()=>{const w=world(),a=await w.join('ana',false),b=w.browser(),n=w.mails.length;expect(await b.run('sendCode',{to:a.email,why:'entrar'})).toEqual({to:a.email});expect(await b.run('sendCode',{to:a.email,why:'recuperar'})).toEqual({to:a.email});expect(w.mails).toHaveLength(n);await b.run('sendCode',{to:'inexistente@largo.test',why:'entrar'});expect(w.mails).toHaveLength(n);});
  it('código de seis dígitos, prazo exato de 10 minutos e cinco erros concorrentes',async()=>{const w=world(),a=await w.join('ana'),b=w.browser();await b.run('sendCode',{to:a.email,why:'entrar'});const code=w.code(a.email);expect(code).toMatch(/^\d{6}$/);expect(w.vault.codes.get(`entrar:${a.email}`)?.hash).not.toContain(code);const wrong=code==='000000'?'111111':'000000';expect(successes(await Promise.allSettled(Array.from({length:5},()=>b.run('loginCode',{to:a.email,code:wrong}))))).toBe(0);await expect(b.run('loginCode',{to:a.email,code})).rejects.toThrow();await b.run('sendCode',{to:a.email,why:'entrar'});const expired=w.code(a.email);w.advance(10*MIN);await expect(b.run('loginCode',{to:a.email,code:expired})).rejects.toThrow();});
  it('só um pedido concorrente pode consumir o mesmo código de entrada',async()=>{const w=world(),a=await w.join('ana'),b=w.browser(),c=w.browser();await b.run('sendCode',{to:a.email,why:'entrar'});const code=w.code(a.email),results=await Promise.allSettled([b.run('loginCode',{to:a.email,code}),c.run('loginCode',{to:a.email,code})]);expect(successes(results)).toBe(1);expect(w.vault.codes.has(`entrar:${a.email}`)).toBe(false);expect(w.hits).toContain(`usar-codigo-conta:${a.id}`);});

@@ -22,7 +22,7 @@ it('Host, X-Forwarded-Host e Forwarded não alteram ligações de segurança nem
    expect(mails.find(m=>m.subject.startsWith('Nova entrada'))?.body).toContain(origin+'/definicoes/seguranca');
    await b.auth('sendCode',{to:email,why:'recuperar'});
    const recovery=mails.at(-1)!;
-   expect(recovery.body).toContain('Código: '+lastCode());expect(recovery.body).not.toContain('http');
+   expect(recovery.subject).not.toContain(lastCode());expect(recovery.body).toContain('Código: '+lastCode());expect(recovery.body).not.toContain('http');
    await b.auth('reset',{to:email,code:lastCode(),password:'Nova palavra passe sintética 654'});
    const done=mails.find(m=>m.subject==='Recuperação da palavra-passe concluída')!;
    expect(done.body).toContain(origin+'/definicoes/seguranca');expect(done.body).toContain('termina as outras sessões');expect(done.body).not.toContain('Código:');expect(done.body).not.toContain(recovery.body.match(/Código: (\d{6})/)![1]);

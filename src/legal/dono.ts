@@ -3,7 +3,7 @@
  * RGPD 13/14; DSA 11/12 e DL 7/2004 art. 10.º quando aplicáveis.
  */
 export const OWNER = {
-  name: '', address: '', email: '', authorities: '', privacy: '', childSafety: '', nif: '', registry: '',
+  name: '', address: '', email: 'geral@lusorae.pt', authorities: 'autoridades@lusorae.pt', privacy: 'privacidade@lusorae.pt', childSafety: 'seguranca-infantil@lusorae.pt', nif: '', registry: '',
   host: 'Hostinger — VPS em França (Paris), beta privada; demonstração estática no GitHub Pages.',
 };
 /** A disponibilidade é diferente da configuração. Uma caixa comum pode servir vários fins
@@ -13,6 +13,7 @@ export const OWNER = {
 export type ContactRole = 'utilizadores'|'privacidade'|'autoridades'|'seguranca-infantil';
 export type ContactProof = { address:string; reviewDate:string; humanResponse:boolean; languages?:readonly string[] };
 export type PublicContactProofs = Partial<Record<ContactRole,ContactProof>>;
+// Caixa e aliases criados; entrega técnica não substitui responsável humano validado, nem prova de resposta por finalidade.
 export const CONTACT_PROOFS:PublicContactProofs = {};
 export function verifiedContact(owner:typeof OWNER,proofs:PublicContactProofs,role:ContactRole){
  const address=(role==='utilizadores'?owner.email:role==='privacidade'?owner.privacy||owner.email:role==='seguranca-infantil'?owner.childSafety:owner.authorities||owner.email).trim();
