@@ -117,6 +117,31 @@ describe('publicações', () => {
   it('editar guarda o histórico; agendar só aparece na hora', async () => {
     const w = world(); await w.befriend('ana', 'rui'); const { id } = await w.as('ana', 'publish', { ...text, text: 'primeira' }); await w.as('ana', 'editPost', { id, text: 'segunda' }); expect(await w.as('rui', 'getEdits', { id })).toMatchObject([{ text: 'primeira' }]); await expect(w.as('rui', 'editPost', { id, text: 'x' })).rejects.toThrow(); const s = await w.as('ana', 'publish', { ...text, text: 'depois', at: T0 + 36e5 }); expect(s.status).toBe('agendado'); expect(await feed(w, 'rui')).toEqual(['segunda']); w.pass(37e5); expect(await feed(w, 'rui')).toEqual(['depois', 'segunda']);
   });
+  it('agendamento revalida a conta e não publica enquanto a idade ou a suspensão impedem', async () => {
+    const w=world(); await w.befriend('ana','rui');
+    const p=await w.as('ana','publish',{...text,text:'depois',at:T0+36e5,more:[{text:'continuação',media:[]}]});
+    w.db.users.patch('ana',{birth:'2026-02-31'});
+    w.pass(37e5); expect(w.db.posts.get(p.id)?.status).toBe('agendado'); expect(await feed(w,'rui')).toEqual([]);
+    w.db.users.patch('ana',{birth:'1990-05-05',status:'suspensa',until:T0+72e5});
+    w.pass(1000); expect(w.db.posts.get(p.id)?.status).toBe('agendado');
+    w.db.users.patch('ana',{status:'ativa',until:undefined});
+    w.pass(1000); expect(w.db.posts.by('author','ana').map(k=>k.status)).toEqual(['publicado','publicado']);
+    expect(await feed(w,'rui')).toEqual(['depois']); w.pass(1000); expect(await feed(w,'rui')).toEqual(['depois']);
+  });
+  it('um agendamento de comunidade perde autorização após expulsão ou novas regras', async () => {
+    const w=world(); const g=await w.as('ana','createGroup',{name:'Clube',about:'',topic:'',privacy:'publico',rules:[],askJoin:false,askPost:false,tone:1});
+    await w.as('rui','joinGroup',{id:g.id});
+    const p=await w.as('rui','publish',{...text,text:'agendada',group:g.id,at:T0+36e5,more:[{text:'continuação',media:[]}]});
+    await w.as('ana','setMember',{id:g.id,who:'rui',do:'banir'});
+    w.pass(37e5); expect(w.db.posts.by('author','rui').map(k=>k.status)).toEqual(['rascunho','rascunho']); expect(await feed(w,'ana','grupos')).toEqual([]);
+    await expect(w.as('rui','setPost',{id:p.id,do:'publicar'})).rejects.toThrow();
+    await w.as('eva','joinGroup',{id:g.id});
+    const q=await w.as('eva','publish',{...text,text:'regras',group:g.id,at:T0+72e5});
+    w.db.groups.patch(g.id,{rules:['Respeita as pessoas']});
+    w.pass(37e5); expect(w.db.posts.get(q.id)?.status).toBe('rascunho');
+    await expect(w.as('eva','setPost',{id:q.id,do:'publicar'})).rejects.toThrow();
+    await w.as('eva','agreeRules',{id:g.id}); await w.as('eva','setPost',{id:q.id,do:'publicar'}); expect(w.db.posts.get(q.id)?.status).toBe('publicado');
+  });
   it('reações, republicar, citar e coautoria', async () => {
     const w = world(); await w.befriend('ana', 'rui'); const { id } = await w.as('ana', 'publish', { ...text, text: 'boa', co: ['rui'] }); await w.as('rui', 'react', { id, kind: 'adoro' }); await w.as('rui', 'react', { id, kind: 'riso' }); let p = await w.as('ana', 'getPost', { id }); expect(p.counts).toEqual({ riso: 1 }); expect(p.friendsWho.map((f) => f.name)).toEqual(['Rui']); await w.as('rui', 'answerCo', { id, on: true }); await w.as('rui', 'repost', { id, on: true }); await w.as('rui', 'repost', { id, on: true }); await w.as('eva', 'publish', { ...text, text: 'vejam', quote: id }); p = await w.as('ana', 'getPost', { id }); expect(p.co[0]?.name).toBe('Rui'); expect(p.reposts).toBe(2);
     const priv = await w.as('ana', 'publish', { media: [], audience: 'amigos', text: 'cá entre nós' }); await expect(w.as('rui', 'repost', { id: priv.id, on: true })).rejects.toThrow(/públicas/);
