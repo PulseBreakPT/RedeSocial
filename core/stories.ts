@@ -12,10 +12,11 @@ export const mediaShape = {
 };
 export const mediaIn = obj(mediaShape);
 /** Junta o que a pessoa escolheu ao que o servidor sabe do ficheiro (tipo, tamanho, medidas). */
-export function useMedia(x: Ctx, m: Infer<typeof mediaShape>): T.MediaUse {
+export function withoutMediaTags(m:T.MediaUse):T.MediaUse {const {tags:_tags,people:_people,...rest}=m as T.MediaUse & {people?:unknown};return rest;}
+export function useMedia(x: Ctx, m: Infer<typeof mediaShape>, postTags=false): T.MediaUse {
   own(x, [m.id]); const f = x.db.media.get(m.id)!;
-  const { id: mid, kind: _k, ...edit } = m;
-  return { ...edit, id: mid, kind: f.kind, name: f.name, size: f.size, ...(f.w && { w: f.w }), ...(f.h && { h: f.h }), ...(f.dur && { dur: f.dur }) } as T.MediaUse;
+  const { id: mid, kind: _k, tags, ...edit } = m;
+  return { ...edit, ...(postTags&&f.kind==='foto'&&tags?.length&&{tags}), id: mid, kind: f.kind, name: f.name, size: f.size, ...(f.w && { w: f.w }), ...(f.h && { h: f.h }), ...(f.dur && { dur: f.dur }) } as T.MediaUse;
 }
 const mine = (x: Ctx, sid: string) => { const s = need(x.db.stories.get(sid), 'Esta história já não existe.'); if (s.author !== x.me) ban('Esta história não é tua.'); return s; };
 const seen = (x: Ctx, s: T.StoryRow) => { const s2 = need(x.db.stories.get(s.id)); if (s2.removed || (s2.once && s2.until <= x.now) || !seesStory(x, s2)) ban('Não encontrámos esta história.'); return s2; };
@@ -72,9 +73,9 @@ function tally(k: T.Sticker, all: T.StoryViewRow[]): Record<string, number> | un
 export function storyView(x: Ctx, s: T.StoryRow): T.Story {
   const v = x.db.storyViews.get(`${s.id}:${x.me}`), all = x.db.storyViews.by('story', s.id), own = s.author === x.me;
   return {
-    id: s.id, at: s.at, until: s.until, text: s.text, tone: s.tone, audience: s.audience, once: !!s.once, seen: own || !!v, ai: !!s.ai, ...(s.secs && { secs: s.secs }), ...(s.edited && { edited: true }), ...(s.media && { media: s.media }), ...(s.frame && { frame: s.frame }), ...(s.back && { back: s.back }), ...(s.ink && { ink: s.ink }), ...(s.music && { music: s.music }), ...(v?.reaction && { mine: v.reaction }), ...(own && { views: all.length, ...(s.but?.length && { but: s.but.filter((u) => x.db.users.has(u)).map((u) => person(x, u)) }), ...(x.now - s.at < EDIT && { fresh: true }) }),
+    id: s.id, at: s.at, until: s.until, text: s.text, tone: s.tone, audience: s.audience, once: !!s.once, seen: own || !!v, ai: !!s.ai, ...(s.secs && { secs: s.secs }), ...(s.edited && { edited: true }), ...(s.media && { media: withoutMediaTags(s.media) }), ...(s.frame && { frame: s.frame }), ...(s.back && { back: s.back }), ...(s.ink && { ink: s.ink }), ...(s.music && { music: s.music }), ...(v?.reaction && { mine: v.reaction }), ...(own && { views: all.length, ...(s.but?.length && { but: s.but.filter((u) => x.db.users.has(u)).map((u) => person(x, u)) }), ...(x.now - s.at < EDIT && { fresh: true }) }),
     stickers: s.stickers.map((k) => { const ans = v?.answers[k.id], open = own || (ans !== undefined && k.kind !== 'pergunta' && k.kind !== 'contagem'), sum = open && tally(k, all), { right, ...shown } = k, links = k.chain ? [...new Set(x.db.stories.by('chain', k.chain).filter((o) => live(x, o)).map((o) => o.author))] : [];
-      return { ...shown, ...(open && right !== undefined && { right }), ...(ans !== undefined && { mine: ans }), ...(sum && { tally: sum }), ...(k.chain && { joined: links.length, faces: links.slice(-3).map((u) => person(x, u)) }) }; }),
+      return { ...shown, ...(shown.media&&{media:withoutMediaTags(shown.media)}), ...(open && right !== undefined && { right }), ...(ans !== undefined && { mine: ans }), ...(sum && { tally: sum }), ...(k.chain && { joined: links.length, faces: links.slice(-3).map((u) => person(x, u)) }) }; }),
   };
 }
 

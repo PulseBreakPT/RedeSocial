@@ -3,13 +3,13 @@ import { ban, changed, friendIds, friends, memberOf, need, person, read, seesPos
 import { endOf, eventView, seesEvent } from './events';
 import { groupView } from './groups';
 import { mutuals } from './people';
-import { cut, fond, listed, postView } from './posts';
+import { canSeePostTag, cut, fond, listed, postView } from './posts';
 import { bool, Fault, id, int, list, none, obj, one, opt, text } from './schema';
 import { clip, DAY, fold, hashtags } from './text';
 import type * as T from './types';
 
 /** O que a pessoa pediu para não rever: serve para pessoas, publicações e encontros. */
-function put(x: Ctx) { const ids = new Set(x.db.users.get(x.me)?.settings.semMemorias ?? []); return { ids, has: (k: string) => ids.has(k), post: (p: T.PostRow) => ids.has(p.id) || [p.author, ...p.co, ...p.tagged].some((k) => ids.has(k)), event: (e: T.EventRow) => ids.has(e.id) || ids.has(e.host) }; }
+function put(x: Ctx) { const ids = new Set(x.db.users.get(x.me)?.settings.semMemorias ?? []); return { ids, has: (k: string) => ids.has(k), post: (p: T.PostRow) => ids.has(p.id) || [p.author, ...p.co, ...p.tagged.filter(k=>canSeePostTag(x,p,k)&&!p.tagAsked?.includes(k))].some((k) => ids.has(k)), event: (e: T.EventRow) => ids.has(e.id) || ids.has(e.host) }; }
 const PAGE = 24;
 const KIND = one('gostos', 'comentarios', 'vistos');
 /** Uma publicação só passa a vista se se parou nela, ou se é um vídeo. */
@@ -42,7 +42,7 @@ export const activity = {
   getMemories: read('posts', none, (x) => {
     const d = x.db, now = new Date(x.now), away = put(x), gather = (slack: number) => {
       const years = new Map<number, { year: number; posts: T.PostRow[]; events: T.EventRow[]; friends: string[] }>(), of = (at: number) => { const k = new Date(at), same = new Date(k.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(); if (k.getFullYear() >= now.getFullYear() || Math.abs(new Date(k).setHours(12, 0, 0, 0) - same) > slack * DAY + 36e5) return; const y = years.get(k.getFullYear()) ?? { year: k.getFullYear(), posts: [], events: [], friends: [] }; years.set(y.year, y); return y; };
-      for (const p of [...d.posts.by('author', x.me), ...d.posts.by('tagged', x.me).filter((k) => k.author !== x.me)]) if (p.status === 'publicado' && seesPost(x, p) && !away.post(p) && fond(x, p)) of(p.at)?.posts.push(p);
+      for (const p of [...d.posts.by('author', x.me), ...d.posts.by('tagged', x.me).filter((k) => k.author !== x.me && canSeePostTag(x,k,x.me)&&!k.tagAsked?.includes(x.me))]) if (p.status === 'publicado' && seesPost(x, p) && !away.post(p) && fond(x, p)) of(p.at)?.posts.push(p);
       for (const r of d.rsvps.by('user', x.me)) { const e = d.events.get(r.event); if (e && r.state === 'vou' && !e.cancelled && !e.days && seesEvent(x, e) && !away.event(e)) of(e.at)?.events.push(e); } for (const f of friendIds(x, x.me)) { const at = d.edges.get(`amigo:${x.me}>${f}`)?.at; if (at && !away.has(f)) of(at)?.friends.push(f); }
       return [...years.values()].sort((a, b) => b.year - a.year);
     };
@@ -58,7 +58,7 @@ export const activity = {
   /** Tudo o que se viveu, ano a ano: publicações, encontros e amizades. Dá para ver só o que se viveu com uma pessoa. */
   getTimeline: read('posts', obj({ who: opt(id), year: opt(int(2000, 3000)), after: opt(id), /** Procura no texto e nos nomes. */ q: opt(text(60)) }), (x, i) => {
     const d = x.db, away = put(x), all: { id: string; at: number; people: string[]; make: () => { kind: 'publicacao' | 'encontro' | 'amizade'; text: string; href: string; person: T.Person; photo?: string } }[] = [];
-    for (const p of [...new Set([...d.posts.by('author', x.me), ...d.posts.by('tagged', x.me)])]) if (p.status === 'publicado' && !p.repost && !p.chain && seesPost(x, p) && !away.post(p)) { const photo = p.sensitive || p.warn ? undefined : p.media.find((m) => m.kind === 'foto')?.id; all.push({ id: p.id, at: p.at, people: [p.author, ...p.co, ...p.tagged], make: () => ({ kind: 'publicacao', text: clip(p.text || p.words?.lines.join(' ') || '', 160), href: `/p/${p.id}`, person: person(x, p.author), ...(photo && { photo }) }) }); }
+    for (const p of [...new Set([...d.posts.by('author', x.me), ...d.posts.by('tagged', x.me).filter(p=>canSeePostTag(x,p,x.me)&&!p.tagAsked?.includes(x.me))])]) if (p.status === 'publicado' && !p.repost && !p.chain && seesPost(x, p) && !away.post(p)) { const photo = p.sensitive || p.warn ? undefined : p.media.find((m) => m.kind === 'foto')?.id; all.push({ id: p.id, at: p.at, people: [p.author, ...p.co, ...p.tagged.filter(k=>canSeePostTag(x,p,k)&&!p.tagAsked?.includes(k))], make: () => ({ kind: 'publicacao', text: clip(p.text || p.words?.lines.join(' ') || '', 160), href: `/p/${p.id}`, person: person(x, p.author), ...(photo && { photo }) }) }); }
     for (const r of d.rsvps.by('user', x.me)) { const e = d.events.get(r.event); if (e && r.state === 'vou' && !e.cancelled && !e.days && e.at < x.now && seesEvent(x, e) && !away.event(e)) all.push({ id: e.id, at: e.at, people: [e.host, ...d.rsvps.by('event', e.id).filter((k) => k.state === 'vou').map((k) => k.user)], make: () => ({ kind: 'encontro', text: [e.name, e.place].filter(Boolean).join(', '), href: `/eventos/${e.id}`, person: person(x, e.host) }) }); }
     for (const f of friendIds(x, x.me)) { const at = d.edges.get(`amigo:${x.me}>${f}`)?.at; if (at && !away.has(f)) all.push({ id: f, at, people: [f], make: () => ({ kind: 'amizade', text: '', href: `/nos/${d.users.get(f)?.handle}`, person: person(x, f) }) }); }
     const met = new Map<string, number>(); for (const k of all) for (const w of new Set(k.people)) if (w !== x.me && friends(x, x.me, w)) met.set(w, (met.get(w) ?? 0) + 1);
@@ -74,7 +74,7 @@ export const activity = {
       const t = tally[mine ? 'mine' : 'theirs'];
       for (const r of d.reactions.by('user', a)) { const c = d.comments.get(r.target), p = d.posts.get(c?.post ?? r.target); if (!p || (c ?? p).author !== b || !seesPost(x, p)) continue; t.reactions++; moments.push({ id: r.id, at: r.at, mine, kind: 'reacao', reaction: r.kind, text: c ? clip(c.text || 'Comentário', 110) : label(p), href: `/p/${p.id}` }); }
       for (const c of d.comments.by('author', a)) { const p = d.posts.get(c.post), up = d.comments.get(c.parent); if (!p || c.hidden || !seesPost(x, p) || (p.author !== b && up?.author !== b)) continue; t.comments++; moments.push({ id: c.id, at: c.at, mine, kind: up?.author === b && p.author !== b ? 'resposta' : 'comentario', text: clip(c.text || c.gif?.lines.join(' ') || 'Fotografia', 140), href: `/p/${p.id}` }); }
-      for (const p of d.posts.by('tagged', b)) if (p.author === a && p.status === 'publicado' && seesPost(x, p)) { t.tags++; moments.push({ id: p.id, at: p.at, mine, kind: 'marcacao', text: label(p), href: `/p/${p.id}` }); }
+      for (const p of d.posts.by('tagged', b)) if (p.author === a && p.status === 'publicado' && seesPost(x, p) && canSeePostTag(x,p,b)&&!p.tagAsked?.includes(b)) { t.tags++; moments.push({ id: p.id, at: p.at, mine, kind: 'marcacao', text: label(p), href: `/p/${p.id}` }); }
       for (const w of d.wishes.by('to', b)) if (w.from === a) moments.push({ id: w.id, at: w.at, mine, kind: 'mural', text: clip(w.text, 140), href: '/aniversarios' });
     }
     const mine = d.members.by('user', `membro:${x.me}`).filter((m) => memberOf(x, m.group, u.id)).map((m) => d.groups.get(m.group)).filter((g): g is T.GroupRow => !!g), events = d.rsvps.by('user', x.me).filter((r) => r.state === 'vou' && d.rsvps.get(`${r.event}:${u.id}`)?.state === 'vou').map((r) => d.events.get(r.event)).filter((e): e is T.EventRow => !!e && !e.cancelled && seesEvent(x, e)).sort((a, b) => b.at - a.at);

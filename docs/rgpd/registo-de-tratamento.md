@@ -39,7 +39,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 
 - **Para quê:** publicar para a audiência escolhida e combinar coisas.
 - **De quem:** pessoas com conta e quem aparece no que elas publicam.
-- **Que dados:** textos, fotografias, vídeos, sons, comentários, reações, votos, identificações, lugares escritos (local estruturado só para adultos sem pessoas menores ou idade desconhecida identificadas, coordenadas aproximadas e revelação separada), álbuns, cápsulas, desafios, presença em encontros, pertença a comunidades.
+- **Que dados:** textos, fotografias, vídeos, sons, comentários, reações, votos, identificações (marcas em fotos dependem da audiência, relações, bloqueios e aceitação; marcas pendentes não expõem a identidade a terceiros; novas marcas de menores exigem confirmação), lugares escritos (local estruturado só para adultos sem pessoas menores ou idade desconhecida identificadas, coordenadas aproximadas e revelação separada), álbuns, cápsulas, desafios, presença em encontros, pertença a comunidades.
 - **Base legal:** contrato (b). Se alguém contar algo sobre saúde, religião, política ou vida íntima, é a própria pessoa que o torna visível a quem escolhe; confirmar com o advogado o enquadramento no art. 9.º.
 - **Quem recebe:** a audiência escolhida; alojamento; Anthropic, se o serviço estiver ligado, apenas texto de publicação pública elegível para tradução; perguntas, fontes da pesquisa, rascunhos, conversas e comentários não são enviados para estas ajudas. A base jurídica, contrato e transferências continuam por verificar.
 - **Até quando:** até se apagar cada coisa ou a conta. As histórias deixam de se ver ao fim de 24 horas e ficam no arquivo de quem as fez.

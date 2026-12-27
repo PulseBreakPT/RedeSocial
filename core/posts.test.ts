@@ -69,6 +69,15 @@ describe('publicações', () => {
     expect(await mine()).toBe(0); expect((await w.as('rui', 'getPost', { id })).tagAsked).toBe(true); await w.as('rui', 'answerTag', { id, on: true }); expect(await mine()).toBe(1);
     await w.as('ana', 'editPost', { id, tagged: ['rui', 'eva'] }); expect(w.told('eva')).toContain('marcado'); expect((await w.as('ana', 'getPost', { id })).tagged!.map((p) => p.id)).toEqual(['rui', 'eva']);
   });
+  it('marcações em imagem respeitam pedido de aceitação, bloqueios e edição',async()=>{
+    const w=world();await w.as('rui','updateSettings',{marcas:'pedir'});w.db.media.put({id:'tag-photo',owner:'ana',kind:'foto',mime:'image/jpeg',name:'foto',size:1,at:w.now()});
+    const m={id:'tag-photo',kind:'foto' as const,tags:[{user:'rui',x:0.4,y:0.5},{user:'desconhecido',x:0.2,y:0.3}]};const id=await w.post('ana','Foto',{media:[m]});
+    const see=async(who:string)=>(await w.as(who,'getPost',{id})).media[0]!;
+    expect((await see('eva')).people).toBeUndefined();expect((await see('eva')).tags).toBeUndefined();expect((await see('ana')).tags?.map(k=>k.user)).toEqual(['rui']);expect((await see('rui')).people?.map(k=>k.person.id)).toEqual(['rui']);
+    await w.as('rui','answerTag',{id,on:true});expect((await see('eva')).people?.map(k=>k.person.id)).toEqual(['rui']);expect((await see('eva')).tags).toBeUndefined();
+    await w.as('eva','block',{who:'rui',on:true});expect((await see('eva')).people).toBeUndefined();expect((await w.as('eva','getPosts',{author:'rui',show:'marcado'})).items).toEqual([]);
+    await w.befriend('ana','gil');w.db.users.patch('gil',{birth:'2012-01-01'});await w.as('ana','editPost',{id,media:[{...m,tags:[{user:'gil',x:0.5,y:0.5}]}]});expect((await w.as('ana','getPost',{id})).audience).toBe('amigos');expect(w.db.posts.get(id)?.tagAsked).toContain('gil');expect((await w.as('gil','getMe',undefined)).settings.marcas).toBe('pedir');await expect(w.as('gil','updateSettings',{marcas:'logo'})).rejects.toThrow();
+  });
   it('guarda as perguntas da semana e não conta dias seguidos', async () => {
     const w = world(); await w.post('ana', 'A minha', { daily: true }); w.pass(D); await w.post('ana', 'Outra', { daily: true }); w.pass(D); const d = await w.as('ana', 'getDaily', undefined); expect(d).toMatchObject({ mine: false }); expect(d).not.toHaveProperty('row'); expect(d.past).toHaveLength(28); expect((await w.as('rui', 'getPosts', { show: 'pergunta', back: 1 })).items.map((p) => p.text)).toEqual(['Outra']);
   });
