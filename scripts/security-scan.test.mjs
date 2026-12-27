@@ -17,17 +17,21 @@ test('deteta tokens, chaves e credenciais literais sem devolver valores', () => 
   assert.deepEqual(secretKinds(Buffer.from(fakePem)), ['chave privada']);
   assert.deepEqual(secretKinds(Buffer.from(fakeConfig)), ['configuração literal sensível']);
   assert.deepEqual(secretKinds(Buffer.from(['LARGO_OTP_KEY', '=', 'c'.repeat(64)].join(''))), ['configuração literal sensível']);
+  assert.deepEqual(secretKinds(Buffer.from(['LARGO_TOTP_KEY', '=', 'd'.repeat(64)].join(''))), ['configuração literal sensível']);
   assert.deepEqual(secretKinds(Buffer.from(fakeUrl)), ['credencial em URL']);
   assert.deepEqual(secretKinds(Buffer.from('ANTHROPIC_API_KEY=\nLARGO_BACKUP_KEY=${PLACEHOLDER}')), []);
 });
-test('a exceção histórica da fixture CI não exclui outros blobs, caminhos, sinais ou a árvore atual', () => {
-  const blob = '4d29a8aa385be1f9fcd72e533757e14d80f5bd7e', file = '.github/workflows/site.yml';
-  assert.equal(reviewedHistoricalFixture(file, blob, 'credencial em URL'), true);
-  assert.equal(reviewedHistoricalFixture(file, undefined, 'credencial em URL'), false);
-  assert.equal(reviewedHistoricalFixture(file, '0'.repeat(40), 'credencial em URL'), false);
-  assert.equal(reviewedHistoricalFixture('server/config.ts', blob, 'credencial em URL'), false);
-  assert.equal(reviewedHistoricalFixture(file, blob, 'GitHub token'), false);
-  assert.deepEqual(secretKinds(Buffer.from(fakeUrl)), ['credencial em URL']);
+test('as exceções históricas de fixtures não excluem outros blobs, caminhos, sinais ou a árvore atual', () => {
+  const fixtures=[['.github/workflows/site.yml','4d29a8aa385be1f9fcd72e533757e14d80f5bd7e'],['server/deliveryAdapter.test.ts','fda391f0e782d82af3ce9a30fa4738a7e4715d71'],['server/deliveryBudget.test.ts','a129d2cd4a553f54f8f00a5a9f1de9a8970d1500']];
+  for(const [file,blob] of fixtures){
+    assert.equal(reviewedHistoricalFixture(file,blob,'credencial em URL'),true);
+    assert.equal(reviewedHistoricalFixture(file,undefined,'credencial em URL'),false);
+    assert.equal(reviewedHistoricalFixture(file,'0'.repeat(40),'credencial em URL'),false);
+    assert.equal(reviewedHistoricalFixture('server/config.ts',blob,'credencial em URL'),false);
+    assert.equal(reviewedHistoricalFixture(file,blob,'GitHub token'),false);
+    for(const [other,otherBlob] of fixtures)if(other!==file)assert.equal(reviewedHistoricalFixture(file,otherBlob,'credencial em URL'),false);
+  }
+  assert.deepEqual(secretKinds(Buffer.from(fakeUrl)),['credencial em URL']);
 });
 test('bloqueia env e bases/cópias privadas, aceita modelos no Git mas não no artefacto', () => {
   for (const f of ['.env', 'server/.env.local', 'foo.db-wal', 'dados.sqlite', 'a.lgbak', 'a.key']) assert.equal(forbiddenPath(f), true, f);

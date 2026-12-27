@@ -1,9 +1,10 @@
 // Backoffice independente da navegação social. Os acessos são confirmados também pelo motor/API.
 import * as stylex from '@stylexjs/stylex';
 import { ArrowLeft, ChevronDown, Menu as MenuIcon, RefreshCw, Search, ShieldCheck } from 'lucide-react';
-import { lazy, Suspense, useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router';
 import { touch, useGetIf, useMe } from '../api/queries';
+import {useRemoteTerm} from '../lib/remoteSearch';
 import { BRAND } from '../brand';
 
 
@@ -49,15 +50,15 @@ const Places=lazy(()=>import('../features/admin/places').then(m=>({default:m.Pla
 
 /** Uma só caixa para chegar a uma secção, uma conta ou uma comunidade autorizadas. */
 function Find({ tabs, onClose }: { tabs: readonly Section[]; onClose: () => void }) {
-  const [q, setQ] = useState(''), text = useDeferredValue(q.trim()), on = text.length > 1, go = useNavigate();
+  const [q, setQ] = useState(''), text=q.trim(), remoteQ=useRemoteTerm(text), on=(remoteQ?.length??0)>1, go = useNavigate();
   const has = (id: string) => tabs.some(s => s.id === id);
-  const { data: people } = useGetIf(on && has('contas'), 'getAccounts', { q: text, show: 'todas', sort: 'vistas', take: 6 });
-  const { data: clubs } = useGetIf(on && has('comunidades'), 'getClubs', { q: text, show: 'todas', take: 4 });
+  const foundPeople=useGetIf(on&&has('contas'),'getAccounts',{q:remoteQ??'',show:'todas',sort:'vistas',take:6}),people=on?foundPeople.data:undefined;
+  const foundClubs=useGetIf(on&&has('comunidades'),'getClubs',{q:remoteQ??'',show:'todas',take:4}),clubs=on?foundClubs.data:undefined;
   const parts = searchAdminSections(tabs, text), to = (href: string) => { onClose(); void go(href); };
   const first = text && (parts[0] ? adminHref(parts[0].id) : people?.items[0] && has('contas') ? conta(people.items[0].person.id) : clubs?.items[0] && has('comunidades') ? `/grupos/${clubs.items[0].id}` : '');
   return <Dialog title={t('Procurar no painel')} onClose={onClose}><Stack><form onSubmit={e => { e.preventDefault(); if (first) to(first); }}><SearchField autoFocus label={t('Uma conta, uma comunidade, uma secção')} value={q} maxLength={60} onChange={setQ} /></form>
     <ul>{parts.map(s => <Row key={s.id} flat lead={<Icon as={s.icon} size={20} />} title={t(s.label)} sub={t(s.description)} onClick={() => to(adminHref(s.id))} />)}{on && has('contas') && people?.items.map(u => <Row key={u.person.id} flat lead={<Avatar who={u.person} size={40} />} title={u.person.name} sub={`@${u.person.handle}`} onClick={() => to(conta(u.person.id))} />)}{on && has('comunidades') && clubs?.items.map(g => <Row key={g.id} flat lead={<Avatar who={g} size={40} square />} title={g.name} sub={t('Comunidade')} onClick={() => to(`/grupos/${g.id}`)} />)}</ul>
-    {on && !parts.length && !people?.items.length && !clubs?.items.length && <Text kind="muted">{t('Não encontrámos nada com esse nome.')}</Text>}</Stack></Dialog>;
+    {on && !foundPeople.isFetching && !foundClubs.isFetching && !parts.length && !people?.items.length && !clubs?.items.length && <Text kind="muted">{t('Não encontrámos nada com esse nome.')}</Text>}</Stack></Dialog>;
 }
 function Navigation({ tabs, current, onChoose }: { tabs: readonly Section[]; current: string; onChoose: (id: string) => void }) {
   const currentGroup = ADMIN_GROUPS.find(g => g.items.some(s => s.id === current))?.label;

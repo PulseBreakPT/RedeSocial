@@ -36,7 +36,7 @@ export function secretKinds(bytes) {
   }
   // Valores literais atribuídos à configuração de produção. Ignora referências a variáveis,
   // valores ilustrativos e chaves nomeadas dentro do README. A combinação chave+valor é analisada em todas as fontes.
-  const assign = /(?:^|\n)[ \t]*(?:export[ \t]+)?(?:ANTHROPIC_API_KEY|OPENAI_API_KEY|DATABASE_URL|SMTP_URL|TWILIO_AUTH_TOKEN|GOOGLE_CLIENT_SECRET|APPLE_PRIVATE_KEY|LARGO_BACKUP_KEY|LARGO_OTP_KEY|TURN_PASSWORD|TURN_SHARED_SECRET|GITHUB_TOKEN|NPM_TOKEN|AWS_SECRET_ACCESS_KEY|SESSION_SECRET|JWT_SECRET|AZURE_STORAGE_CONNECTION_STRING)[ \t]*=[ \t]*["']?([^\s"'`\r\n#]+)["']?/g;
+  const assign = /(?:^|\n)[ \t]*(?:export[ \t]+)?(?:ANTHROPIC_API_KEY|OPENAI_API_KEY|DATABASE_URL|SMTP_URL|TWILIO_AUTH_TOKEN|GOOGLE_CLIENT_SECRET|APPLE_PRIVATE_KEY|LARGO_BACKUP_KEY|LARGO_OTP_KEY|LARGO_TOTP_KEY|TURN_PASSWORD|TURN_SHARED_SECRET|GITHUB_TOKEN|NPM_TOKEN|AWS_SECRET_ACCESS_KEY|SESSION_SECRET|JWT_SECRET|AZURE_STORAGE_CONNECTION_STRING)[ \t]*=[ \t]*["']?([^\s"'`\r\n#]+)["']?/g;
   for (const m of s.matchAll(assign)) if (m[1].length >= 16 && !FAKE.test(m[1]) && !/^(?:<|\$|\.{2,}|your[-_]|example[-_]|https?:\/\/example\.)/i.test(m[1])) kinds.add('configuração literal sensível');
   // npm aceita autenticação por registry em .npmrc; o ficheiro só pode conter referências ao ambiente.
   const npmAuth = /(?:^|\n)[ \t]*(?:\/\/[^\s=]+:)?(?:_authToken|_auth|_password)[ \t]*=[ \t]*["']?([^\s"'`\r\n#]+)/gi;
@@ -46,7 +46,13 @@ export function secretKinds(bytes) {
 const git = (args, root, options = {}) => execFileSync('git', args, { cwd: root, maxBuffer: 128 * 1024 * 1024, ...options });
 // Falso positivo revisto em 26/12/2026, PR #96: exclusivamente DSN da base descartável do runner.
  // Não permite qualquer URL atual, outro blob/caminho ou outro tipo de segredo; o histórico continua integralmente inspecionado.
-export const reviewedHistoricalFixture = (path, blob, kind) => path === '.github/workflows/site.yml' && blob === '4d29a8aa385be1f9fcd72e533757e14d80f5bd7e' && kind === 'credencial em URL';
+// PR #204: apenas dois blobs de testes SMTP sintéticos para o domínio reservado example.invalid.
+// A árvore atual usa composição da URL. Nunca excluir outros blobs, caminhos ou categorias.
+export const reviewedHistoricalFixture = (path, blob, kind) => kind === 'credencial em URL' && (
+  path === '.github/workflows/site.yml' && blob === '4d29a8aa385be1f9fcd72e533757e14d80f5bd7e' ||
+  path === 'server/deliveryAdapter.test.ts' && blob === 'fda391f0e782d82af3ce9a30fa4738a7e4715d71' ||
+  path === 'server/deliveryBudget.test.ts' && blob === 'a129d2cd4a553f54f8f00a5a9f1de9a8970d1500'
+);
 export function scan(root, { history = false, artifact = false } = {}) {
   const findings = [], seen = new Set(), found = (path, kind, blob) => {
     // Um nome de ficheiro também pode transportar um segredo: em caso de dúvida, só a impressão do nome sai no relatório.
