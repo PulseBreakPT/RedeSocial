@@ -1,0 +1,54 @@
+name: Android — validação sem assinatura
+
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'public/icon-*.png'
+      - '.github/workflows/android.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'public/icon-*.png'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    # Este workflow destina-se exclusivamente ao repositório público e a
+    # runners standard gratuitos; nunca tenta instalar/aceitar novas licenças.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Confirmar SDK Android 36 pré-instalado
+        run: |
+          test -d "$ANDROID_HOME/licenses"
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          test -n "$JAVA_HOME_17_X64"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+      - name: Preparar bundletool oficial verificado
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/lusorae-bundletool.jar"
+          curl --proto '=https' --proto-redir '=https' --fail --location --retry 2 -o "$jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          printf '%s  %s\n' a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29 "$jar" | sha256sum -c -
+          echo "BUNDLETOOL_JAR=$jar" >> "$GITHUB_ENV"
+      - name: Compilar e validar AAB sem assinatura
+        run: |
+          bash android/check.sh --compile
+          sha256sum android/app/build/outputs/bundle/release/app-release.aab
+          echo "AAB sem assinatura verificado; não submetível à Google Play." >> "$GITHUB_STEP_SUMMARY"
