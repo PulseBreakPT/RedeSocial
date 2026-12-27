@@ -120,6 +120,15 @@ class TestArchive(unittest.TestCase):
                     with self.assertRaises(gate.GateError):gate.verify_archive(target)
                 else:gate.verify_archive(target)
 
+    def test_reject_extra_feature_and_path_traversal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target=Path(folder)/'synthetic.aab'
+            for added in ('extra/manifest/AndroidManifest.xml','base/../secret','/base/file','base\\file','base//file'):
+                with zipfile.ZipFile(target,'w') as archive:
+                    archive.writestr('base/manifest/AndroidManifest.xml',b'synthetic')
+                    archive.writestr(added,b'synthetic')
+                with self.assertRaises(gate.GateError):gate.verify_archive(target)
+
     def test_verify_bundletool_before_execution(self):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/'synthetic.jar';data=b'not-a-real-jar';path.write_bytes(data)
