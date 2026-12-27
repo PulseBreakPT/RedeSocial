@@ -2,14 +2,17 @@
 // Apenas o servidor sintético local é medido; nada de URLs de terceiros ou dados privados.
 export function transferWindow(origin){
   const wanted=new URL(origin).origin;
-  let names=new Map(),pending=new Set(),got=[],aborted=[],revision=0;
+  let names=new Map(),pending=new Set(),got=[],aborted=[],revision=0,loader;
   function local(url){try{return new URL(url).origin===wanted;}catch{return false;}}
   const label=url=>{const p=new URL(url).pathname; return p.split('/').pop()||'/';};
   return {
-    reset(){names=new Map();pending=new Set();got=[];aborted=[];revision=0;},
+    reset(currentLoader){names=new Map();pending=new Set();got=[];aborted=[];revision=0;loader=currentLoader;},
     observe(method,p){
       const id=p.requestId;
       if(method==='Network.requestWillBeSent'){
+        // Pedidos com loader explicitamente de outro documento não pertencem a esta visita.
+        // Eventos sem loader continuam a ser observados; não omitir pedidos por conveniência.
+        if(loader&&p.loaderId&&p.loaderId!==loader)return;
         // CDP pode reutilizar um identificador ao redirecionar. Não perder bytes do salto.
         const old=names.get(id);
         if(old&&p.redirectResponse&&Number.isFinite(p.redirectResponse.encodedDataLength))

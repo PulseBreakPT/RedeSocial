@@ -16,3 +16,12 @@ test('redirecionamentos locais contam os dois pedidos e reset isola a próxima p
  const t=transferWindow('https://localhost:1234');request(t,'a','https://localhost:1234/a');request(t,'a','https://localhost:1234/b',2,{encodedDataLength:30});done(t,'a',50,3);
  assert.deepEqual(t.snapshot().got.map(v=>v.slice(0,2)),[['a',30],['b',50]]);t.reset();done(t,'a',200);assert.deepEqual(t.snapshot(),{revision:0,pending:[],got:[],aborted:[]});
 });
+
+test('isola o loader novo, sem ignorar pedidos do documento atual ou loader ausente',()=>{
+ const t=transferWindow('https://localhost:1234');t.reset('novo');
+ t.observe('Network.requestWillBeSent',{requestId:'old',request:{url:'https://localhost:1234/old.js'},timestamp:1,loaderId:'anterior'});
+ t.observe('Network.requestWillBeSent',{requestId:'new',request:{url:'https://localhost:1234/new.js'},timestamp:1,loaderId:'novo'});
+ request(t,'worker','https://localhost:1234/worker.js');done(t,'new',50);done(t,'old',100);
+ assert.deepEqual(t.snapshot().pending,['worker.js']);done(t,'worker',40);
+ assert.deepEqual(t.snapshot().got.map(v=>v.slice(0,2)),[['new.js',50],['worker.js',40]]);
+});
