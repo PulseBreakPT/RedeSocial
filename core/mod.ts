@@ -7,7 +7,7 @@ import { seat, gist, chatBlockSince } from './chats';
 import { tombstone } from './messagePrivacy';
 import { canEnter, endRoom } from './rooms';
 import { erasePost } from './people';
-import { WEIGHTS } from './posts';
+import { showComment, WEIGHTS } from './posts';
 import { bool, Fault, id, int, none, obj, one, opt, text, url } from './schema';
 import { flags, HURTS } from './palavras';
 import { reader } from './stories';
@@ -28,7 +28,18 @@ function reportable(x: Ctx, what: What, target: string): boolean {
   const d = x.db, group = (g: T.GroupRow | undefined) => !!g && (g.privacy === 'publico' || !!memberOf(x, g.id));
   const post = (p: T.PostRow | undefined) => !!p && p.status === 'publicado' && p.at <= x.now && (!p.group || group(d.groups.get(p.group))) && seesPost(x, p);
   if (what === 'publicacao') return post(d.posts.get(target));
-  if (what === 'comentario') { const c = d.comments.get(target); return !!c && !c.hidden && post(d.posts.get(c.post)); }
+  if (what === 'comentario') {
+    const c=d.comments.get(target), p=c&&d.posts.get(c.post); if(!c||!p||!post(p))return false;
+    // A reply in an invisible branch is not shown in the thread. Respect
+    // restrictions and blocks, but allow the post owner to report a comment
+    // they already hid (it remains visible to them). Fail closed on cycles.
+    const seen=new Set<string>(); let current:T.CommentRow|undefined=c;
+    while(current){
+      if(current.post!==p.id||seen.has(current.id)||!showComment(x,p,current))return false;
+      seen.add(current.id); current=current.parent?d.comments.get(current.parent):undefined;
+    }
+    return true;
+  }
   if (what === 'pessoa') return !!d.users.get(target);
   if (what === 'historia') { const a = d.stories.get(target); return !!a && !a.removed && a.until > x.now && seesStory(x, a); }
   if (what === 'grupo') return group(d.groups.get(target));
