@@ -1,0 +1,27 @@
+import {expect,it} from 'vitest';
+import {call,type In,type OpName,type Out} from './index';
+import type {Ctx,Env} from './ctx';
+import {createUser} from './people';
+import {createDb} from './store';
+import type {Live} from './types';
+it('eventos de novas publicações divulgam a imagem apenas à audiência autorizada',async()=>{
+ const db=createDb(),now=Date.UTC(2026,11,1,12),sent:{to:string[];e:Live}[]=[];
+ const env:Env={online:()=>false,emit:(to,e)=>void sent.push({to,e}),push:()=>{},dropMedia:()=>{},limits:false,after:(_,fn)=>fn()};
+ const ctx=(me:string):Ctx=>({db,env,me,now});
+ const as=<K extends OpName>(me:string,name:K,input:In<K>)=>call(ctx(me),name,input) as Promise<Out<K>>;
+ for(const id of ['ana','rui','eva','gil'])createUser(ctx(''),{id,handle:id,name:id,birth:'1990-05-05'});
+ await as('ana','setFriend',{who:'eva',on:true});await as('eva','setFriend',{who:'ana',on:true});
+ const g=await as('rui','createGroup',{name:'Clube',about:'',topic:'',privacy:'publico',rules:[],askJoin:false,askPost:false,tone:1});
+ for(const id of ['ana','eva','gil'])await as(id,'joinGroup',{id:g.id});
+ db.users.patch('ana',{birth:'2012-01-01',photo:'avatar-sintetico'});
+ db.guards.put({id:'ana:eva',child:'ana',parent:'eva',state:'ativa',limit:0,at:now});
+ db.users.patch('gil',{status:'desativada'});
+ const p=await as('ana','publish',{text:'Olá grupo',group:g.id,audience:'publico',media:[]});
+ const events=sent.filter(k=>k.e.t==='novo'&&k.e.post===p.id);
+ const to=(id:string)=>events.find(k=>k.to.includes(id))?.e;
+ expect(to('eva')).toMatchObject({t:'novo',who:{id:'ana',photo:'avatar-sintetico'}});
+ expect(to('rui')).toMatchObject({t:'novo',who:{id:'ana'}});
+ expect(to('rui')?.t==='novo'&&(to('rui') as Extract<Live,{t:'novo'}>).who.photo).toBeUndefined();
+ expect(to('gil')).toBeUndefined();
+ expect(events.flatMap(k=>k.to).sort()).toEqual(['eva','rui']);
+});
