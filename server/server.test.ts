@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
+import { request } from 'node:http';
 import { totp } from '../core/auth';
 import { start } from './app';
 import { config } from './config';
@@ -13,9 +14,9 @@ import { internal } from './services';
 // Tests use synthetic records; never point them at a remote or production database.
 if (process.env.TEST_DATABASE_URL) { const u = new URL(process.env.TEST_DATABASE_URL); if (!['localhost','127.0.0.1','[::1]'].includes(u.hostname) || u.pathname !== '/largo_test') throw Error('Base descartável local largo_test obrigatória.'); }
 const dir = mkdtempSync(join(tmpdir(), 'rede-')), ORIGIN = 'http://rede.test', mails: { to: string; body: string }[] = [], cfg = { ...config, port: 0, bindHost: '127.0.0.1', url: ORIGIN, dir, media: join(dir, 'media'), web: join(dir, 'web'), limits: false, allowFirstAdmin:true, maxUpload: 3_000_000, database: process.env.TEST_DATABASE_URL, mediaInDb: !!process.env.TEST_DATABASE_URL };
-const forecasts: string[] = [], aiRequests: string[] = [];
+const forecasts: string[] = [], aiRequests: string[] = [], previewWaits=new Map<string,()=>Promise<void>>();
 let adminRecovery:string[]=[];
-const opt = { deliver: async (to: string, _s: string, body: string) => { mails.push({ to, body }); }, preview: async (url: string) => ({ url, title: 'Como se vai chamar', site: 'site' }), ai: async (_system:string, input:string) => { aiRequests.push(input); return 'resposta'; }, weather: async (city: string) => { forecasts.push(city); return { city, lost: true as const }; } };
+const opt = { deliver: async (to: string, _s: string, body: string) => { mails.push({ to, body }); }, preview: async (url: string) => {await previewWaits.get(url)?.();return {url,title:'Como se vai chamar',site:'site'};}, ai: async (_system:string, input:string) => { aiRequests.push(input); return 'resposta'; }, weather: async (city: string) => { forecasts.push(city); return { city, lost: true as const }; } };
 let app: Awaited<ReturnType<typeof start>>; const base = () => `http://127.0.0.1:${app.port}`, code = (to: string) => /Código: (\d{6})/.exec(mails.filter((m) => m.to === to).at(-1)!.body)![1]!;
 function browser(origin: string | null = ORIGIN) {
   let jar = ''; const send = async (path: string, init: RequestInit = {}) => { const r = await fetch(base() + path, { redirect: 'manual', ...init, headers: { ...(origin && { origin }), cookie: jar, ...init.headers as Record<string, string> } }); for (const c of r.headers.getSetCookie()) jar = c.split(';')[0]!; return r; };
@@ -48,6 +49,38 @@ describe('contas', () => {
     const a = await join2('tito'), { key } = await a.auth('totpStart', { proof: 'segredo-forte-fiavel-tito' }), step = () => Math.floor(Date.now() / 30000); await expect(a.auth('totpStart', { proof: 'nao' })).rejects.toThrow(/certa/); const now = await totp(key, step()), { codes } = await a.auth('totpOn', { code: now }), b = browser(), r = await b.auth('login', { who: 'tito', password: 'segredo-forte-fiavel-tito' }); expect(r.need).toBe('codigo'); await expect(b.rpc('getMe')).rejects.toMatchObject({ status: 401 }); await expect(b.auth('second', { flow: r.flow, code: now })).rejects.toThrow(); await b.auth('second', { flow: r.flow, code: codes[0] }); expect((await b.rpc('getMe')).handle).toBe('tito'); expect((await b.auth('security')).recovery).toBe(9);
   });
   it('várias contas no mesmo navegador, trocar e terminar sessões', async () => { const a = await join2('um1'); await a.auth('register', { termsVersion:TERMS, name: 'Dois', handle: 'dois', birth: '1990-01-01', contact: 'dois@mail.pt', password: 'segredo-forte-fiavel-dois' }); const st = await a.auth('state'); expect(st.accounts.map((k: { handle: string }) => k.handle)).toEqual(['dois', 'um1']); await a.auth('switchTo', { user: a.id }); expect((await a.rpc('getMe')).handle).toBe('um1'); const o = browser(); await o.auth('login', { who: 'um1', password: 'segredo-forte-fiavel-um1' }); await o.auth('revoke', {}); await expect(a.rpc('getMe')).rejects.toMatchObject({ status: 401 }); });
+  it('pedido RPC em receção não sobrevive à revogação da sessão nem da prova administrativa',async()=>{
+    const a=await join2('devagar'),stream=(path:string,body:string)=>{
+      let finish!: (data?:string)=>void;
+      const response=new Promise<{status:number;body:string}>((ok,no)=>{
+        const req=request(base()+path,{method:'POST',headers:{origin:ORIGIN,cookie:a.jar(),'content-type':'application/json','content-length':Buffer.byteLength(body)}},r=>{let out='';r.setEncoding('utf8');r.on('data',t=>out+=t);r.on('end',()=>ok({status:r.statusCode!,body:out}));});
+        req.on('error',no);req.setTimeout(3000,()=>req.destroy(new Error('tempo do ensaio excedido')));req.write(body.slice(0,1));finish=()=>req.end(body.slice(1));
+      });
+      return {response,finish};
+    };
+    const get=()=>app.vault.sessions.by('user',a.id)[0]!;
+    const seen=Date.now()-2*3600000;
+    app.vault.sessions.patch(get().id,{seen});
+    const result=stream('/api/rpc/publish',JSON.stringify({text:'Não pode ser publicado depois de sair',audience:'amigos',media:[]}));
+    await until(()=>get().seen>seen);
+    await a.auth('logout');result.finish();expect((await result.response).status).toBe(401);
+    expect(app.db.posts.by('author',a.id)).toHaveLength(0);
+    await a.auth('login',{who:'devagar',password:'segredo-forte-fiavel-devagar'});
+    app.db.users.patch(a.id,{role:'admin'});app.vault.creds.patch(a.id,{totpOn:true});
+    const sid=get().id;app.vault.sessions.patch(sid,{seen,staffProof:true,staffProofAt:Date.now()});
+    const admin=stream('/api/rpc/getPanel',JSON.stringify({days:7}));
+    await until(()=>get().seen>seen);
+    app.vault.sessions.patch(sid,{staffProof:undefined,staffProofAt:undefined});
+    admin.finish();expect((await admin.response).status).toBe(403);
+  });
+  it('publicação em espera por pré-visualização não escreve depois de sessão retirada',async()=>{
+    const a=await join2('previewlento'),link='https://example.invalid/sintetico';let arrived=false,release!:()=>void;
+    const wait=new Promise<void>(ok=>{release=ok;});
+    previewWaits.set(link,()=>{arrived=true;return wait;});
+    const sending=a.rpc('publish',{text:'Publicação a aguardar '+link,audience:'amigos',media:[]});
+    try {await until(()=>arrived);await a.auth('logout');release();await expect(sending).rejects.toMatchObject({status:401});expect(app.db.posts.by('author',a.id)).toHaveLength(0);}
+    finally{release();previewWaits.delete(link);await sending.catch(()=>{});}
+  });
   it('recusa outra origem, pedidos sem origem e corpos inválidos', async () => { const a = await join2('orig'), cookie = a.jar(), hit = (origin: string | undefined, body = 'null') => fetch(`${base()}/api/rpc/getMe`, { method: 'POST', headers: { cookie, 'content-type':'application/json', ...(origin && { origin }) }, body }); expect((await hit('https://mau.pt')).status).toBe(403); expect((await hit(undefined)).status).toBe(403); expect((await hit(ORIGIN, '{')).status).toBe(400); expect((await hit(ORIGIN)).status).toBe(200); const w = a.live('https://mau.pt'); await expect(w.open).rejects.toThrow(/401/); });
   it('denuncia sem conta: recebe o código por email, e as páginas legais abrem-se sem entrar', async () => {
     const alvo = await join2('alvo'), fora = browser(), { code: c } = await fora.auth('denounce', { link: `${ORIGIN}/perfil/alvo`, reason: 'identidade', note: 'Usa o nome e a fotografia de outra pessoa.', name: 'Eva Lopes', email: 'eva@fora.pt', good: true });

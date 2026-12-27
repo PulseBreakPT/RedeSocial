@@ -1153,6 +1153,56 @@
       "reviewScope": "Redação publicada e excerto da versão consolidada dos arts. 19.º-A e 19.º-B; âmbito específico dos prestadores e sítios.",
       "finding": "Comunicação imediata nas condições aplicáveis e bloqueio em 48 h dos sítios abrangidos, com garantias proporcionais; não universal a cada denúncia.",
       "application": "Manter categorias condicionais e encaminhamento urgente; não tratar a meta como ordem automática."
+    },
+    {
+      "id": "owasp-session-management",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+      "title": "OWASP — Session Management Cheat Sheet",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos indexados sobre revogação no servidor, expiração e logout.",
+      "finding": "Invalidar a sessão no servidor; mudanças de privilégio e operações críticas exigem controlo efetivo.",
+      "application": "Revalidar sessão depois de receber corpo e prova reforçada atual antes de RPC; revalidar após I/O."
+    },
+    {
+      "id": "owasp-transaction-authorization",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html",
+      "title": "OWASP — Transaction Authorization Cheat Sheet",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "engenharia"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Secções sobre TOCTOU e controlo final antes da execução, excerto indexado; aplicação do princípio a operações sociais não financeiras.",
+      "finding": "Validação anterior não garante autorização no momento do efeito se o estado mudou.",
+      "application": "Impedir pedido lento, upload ou publicação pendente de pré-visualização de reutilizar prova/sessão revogada."
+    },
+    {
+      "id": "nist-800-63-4-session-management",
+      "url": "https://pages.nist.gov/800-63-4/sp800-63b/session/",
+      "title": "NIST SP 800-63B-4 — Session Management",
+      "authority": "NIST",
+      "kind": "norma",
+      "topics": [
+        "seguranca"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos sobre limites absoluto e de inatividade, separação RP/IdP e reautenticação.",
+      "finding": "Avaliar no serviço a duração e revogação de cada sessão; nenhuma equivalência AAL alegada.",
+      "application": "Usar a hora atual e a sessão efetiva em vez de snapshot anterior à receção do pedido."
     }
   ]
 }

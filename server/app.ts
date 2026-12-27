@@ -106,17 +106,28 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     if (auth) {
       hit(`auth-ip:${ip}`, 180, MIN); if (authenticating >= 8) throw new Fault('O serviço está bastante ocupado. Tenta novamente mais tarde.','limite');
       const publicAuth = ['state','denounce','denounced','denounceMore','denounceAppeal','tryHandle','register','login','second','sendCode','loginCode','reset','passkeyLoginStart','passkeyLogin','switchTo'];
-      authenticating++; try { if(expected!==undefined&&!publicAuth.includes(auth[1]!))checkActor((await sessionOf(vault,tokens(q)[0],Date.now()))?.user); const v = await authCall(authEnv(q, r), auth[1]!, JSON.parse(await body(q) || 'null')); await settle(); if(auth[1]==='state'){const state=v as import('../core/auth').AuthOut<'state'>,who=state.me&&db.users.get(state.me);return json(r,200,{...state,methods:{...state.methods,ice:sessionIce(methods.ice,cfg.turn,who&&!who.memorial&&active(ctx(who.id),who)?who.id:undefined,Date.now())}});}return json(r,200,v); } finally { authenticating--; }
+      authenticating++; try { const input=JSON.parse(await body(q)||'null'); if(expected!==undefined&&!publicAuth.includes(auth[1]!))checkActor((await sessionOf(vault,tokens(q)[0],Date.now()))?.user); const v = await authCall(authEnv(q, r), auth[1]!, input); await settle(); if(auth[1]==='state'){const state=v as import('../core/auth').AuthOut<'state'>,who=state.me&&db.users.get(state.me);return json(r,200,{...state,methods:{...state.methods,ice:sessionIce(methods.ice,cfg.turn,who&&!who.memorial&&active(ctx(who.id),who)?who.id:undefined,Date.now())}});}return json(r,200,v); } finally { authenticating--; }
     }
     const s = await sessionOf(vault, tokens(q)[0], Date.now()); if (!s || !db.users.has(s.user)) throw new Fault('Entra na tua conta para continuares.', 'entrar');
     checkActor(s.user);
     hit(`api-user:${s.user}`, 300, MIN);
-    if (rpc) { if (['ask','assist'].includes(rpc[1]!)) hit(`ai:${s.user}`,15,MIN); const v = await call({...ctx(s.user),staffVerified:staffSessionVerified(vault,s,Date.now())}, rpc[1]!, JSON.parse(await body(q) || 'null') ?? undefined); await settle(); return json(r, 200, v); }
-    return upload(q, r, url, s.user, s.id, staffSessionVerified(vault,s,Date.now()));
+    if (rpc) {
+      if (['ask','assist'].includes(rpc[1]!)) hit(`ai:${s.user}`,15,MIN);
+      const input=JSON.parse(await body(q)||'null')??undefined;
+      // A receção pode demorar. A autorização anterior ao corpo JSON não vale para sempre.
+      const refreshSession=():Ctx=>{
+        const current=vault.sessions.get(s.id), now=Date.now();
+        if(!current||current.user!==s.user||!sessionValid(current,now)||!db.users.has(current.user))throw new Fault('Entra na tua conta para continuares.','entrar');
+        checkActor(current.user);
+        return {...ctx(current.user),staffVerified:staffSessionVerified(vault,current,now),refreshSession};
+      };
+      const v=await call(refreshSession(),rpc[1]!, input); await settle(); return json(r,200,v);
+    }
+    return upload(q,r,url,s.user,s.id);
   }
-  async function upload(q: IncomingMessage, r: ServerResponse, url: URL, me: string, session: string, staffVerified:boolean) {
-    const x = ctx(me), usable = () => { const u = db.users.get(me); const ses=vault.sessions.get(session); if (!active(ctx(me),u) || u.memorial || !ses || ses.user!==me || !sessionValid(ses,Date.now())) throw new Fault('Esta conta não pode enviar ficheiros.', 'proibido'); };
-    usable(); halt({...x,staffVerified}, 'ficheiros'); hit(`ficheiro:${me}`, 60, 10 * MIN);
+  async function upload(q: IncomingMessage, r: ServerResponse, url: URL, me: string, session: string) {
+    const x=ctx(me), authorised=()=>{const u=db.users.get(me),ses=vault.sessions.get(session),now=Date.now();if(!active(ctx(me),u)||u.memorial||!ses||ses.user!==me||!sessionValid(ses,now))throw new Fault('Esta conta não pode enviar ficheiros.','proibido');return {...ctx(me),staffVerified:staffSessionVerified(vault,ses,now)};};
+    halt(authorised(),'ficheiros'); hit(`ficheiro:${me}`, 60, 10 * MIN);
     const cap = effectiveUpload(x,cfg.maxUpload), length = q.headers['content-length'] === undefined ? undefined : Number(q.headers['content-length']);
     if (length !== undefined && (!Number.isSafeInteger(length) || length < 1 || length > cap)) throw new Fault('O tamanho do ficheiro é inválido ou excede o limite.');
     const current = uploads.get(me) ?? { n: 0, bytes: 0 }, remaining = cfg.quota - db.media.by('owner',me).reduce((t,m)=>t+m.size,0) - current.bytes;
@@ -130,7 +141,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
       const first=Buffer.concat(head); if (!first.length) throw new Fault('O ficheiro está vazio.');
       const num=(k:string,max:number)=>{const v=Number(url.searchParams.get(k));return Number.isFinite(v)&&v>0&&v<=max?v:undefined;}, id=newId('md'), t=sniff(first,q.headers['content-type']??''), asFile=url.searchParams.get('ficheiro')==='1';
       const size=await files.put(id,Readable.from((async function*(){yield first;for(;;){const {value,done}=await it.next();if(done)return;yield value as Buffer;}})()),budget).catch((e:Error)=>{throw e.message==='grande'?new Fault('O ficheiro excede o limite.'):e;});
-      try { usable(); halt({...ctx(me),staffVerified},'ficheiros'); if(size>effectiveUpload(ctx(me),cfg.maxUpload)) throw new Fault('O ficheiro excede o limite.'); }
+      try { halt(authorised(),'ficheiros'); if(size>effectiveUpload(ctx(me),cfg.maxUpload)) throw new Fault('O ficheiro excede o limite.'); }
       catch(e){await files.drop([id]);throw e;}
       const w=num('w',20000),h=num('h',20000),dur=num('dur',36000),row=db.media.put({id,owner:me,kind:asFile?'ficheiro':t.kind,mime:t.mime,name:(url.searchParams.get('name')??'ficheiro').replace(/[\\/\0-\x1f"]/g,'_').slice(0,120),size,at:Date.now(),...(w&&{w}),...(h&&{h}),...(dur&&{dur}),...((url.searchParams.get('ai')==='1'||madeByAi(first))&&{ai:true})}); await settle(); json(r,200,row);
     } finally { current.n--; current.bytes-=budget; uploading--; if(!current.n)uploads.delete(me); }
