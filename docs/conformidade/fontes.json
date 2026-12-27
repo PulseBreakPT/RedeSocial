@@ -3452,6 +3452,60 @@
       "reviewScope": "Excertos de associação recíproca origem-app, certificado e verificação em aparelho.",
       "finding": "A aplicação e a origem web devem estar associadas; validação por dispositivo é distinta da estrutura do AAB.",
       "application": "Não declarar TWA verificada só pela compilação sem assinatura nem expor a beta para validar DAL."
+    },
+    {
+      "id": "android-developer-verification",
+      "url": "https://developer.android.com/developer-verification",
+      "title": "Android Developers — Android developer verification",
+      "authority": "Google",
+      "kind": "guia_tecnico",
+      "topics": [
+        "google-play",
+        "android",
+        "seguranca"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Calendário, consolas e requisitos atuais.",
+      "finding": "Primeira aplicação regional em 30/09/2026, Android 8+ certificado; expansão global em 2027, sem data portuguesa indicada.",
+      "application": "Confirmar identidade e registo do pacote na Play Console existente."
+    },
+    {
+      "id": "android-developer-verification-guides",
+      "url": "https://developer.android.com/developer-verification/guides",
+      "title": "Android Developers — Developer verification guides",
+      "authority": "Google",
+      "kind": "guia_tecnico",
+      "topics": [
+        "google-play",
+        "android",
+        "seguranca"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Âmbito, conceitos, lojas participantes e distribuição.",
+      "finding": "Registo liga conta, identificador do pacote e chaves; ADB e distribuição têm regras próprias.",
+      "application": "Não confundir registo, assinatura, instalação de teste ou aprovação."
+    },
+    {
+      "id": "android-developer-play-console-guide",
+      "url": "https://developer.android.com/developer-verification/guides/pdf-guides/pdc-guide.pdf",
+      "title": "Google — Updates to Play Console for Android developer verification",
+      "authority": "Google",
+      "kind": "guia_tecnico",
+      "topics": [
+        "google-play",
+        "android",
+        "seguranca"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Páginas 5, 11, 21–26: identidade e registo manual/automático; documento de março de 2026 sem dia confirmado.",
+      "finding": "Um pacote novo desconhecido é registado na criação; instalação anterior em aparelho certificado pode exigir prova da chave original.",
+      "application": "Limitar teste com chave efémera a AOSP offline; validar registo e assinatura real antes de ensaios certificados."
     }
   ]
 }
