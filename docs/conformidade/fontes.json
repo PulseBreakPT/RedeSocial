@@ -599,6 +599,24 @@
       "reviewScope": "Excerto público indexado sobre denúncia, bloqueios e restrição de interações; leitura integral não disponível.",
       "finding": "Mecanismos de ajuda e denúncia claros e ferramentas de proteção acessíveis são medidas complementares.",
       "application": "Permitir motivos distintos sem perder sinal de risco; impedir fuga de informação de casos restritos para a fila comum."
+    },
+    {
+      "id": "ec-dsa-transparency-qa",
+      "url": "https://digital-strategy.ec.europa.eu/pt/faqs/dsa-transparency-database-questions-and-answers",
+      "title": "Comissão Europeia — Base de dados de transparência do RSD, perguntas e respostas",
+      "authority": "Comissão Europeia",
+      "kind": "orientacao",
+      "topics": [
+        "moderacao",
+        "conformidade",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos oficiais sobre a exposição de motivos do artigo 17 e a remoção de dados pessoais no mecanismo do artigo 24(5).",
+      "finding": "A comunicação individual de fundamentos não é a mesma coisa que publicação de dados de transparência; as obrigações têm âmbito distinto.",
+      "application": "Exigir fundamentação própria da equipa, não expor notas de denunciantes nem motivos sensíveis por push, preservar via de acompanhamento/recurso."
     }
   ]
 }

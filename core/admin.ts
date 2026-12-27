@@ -67,9 +67,9 @@ export const adminOps = {
   /** Suspende sem esperar por uma denúncia. Fica um caso fechado, para a pessoa saber porquê e poder recorrer. */
   suspendAccount: write('mod', obj({ who: id, days: one('7', '30', 'sempre'), reason: one(...REASONS), why: text(500, 5) }), (x, i) => {
     team(x); const u = reach(x, i.who); if (u.memorial) ban('Esta conta está em memória.'); if (u.status === 'desativada') ban('A conta está desativada. Cria um caso para a equipa avaliar.'); if (i.days === 'sempre') ban('O encerramento permanente exige um caso de moderação e revisão.'); if (shut(x, u)) throw new Fault('Esta conta já está suspensa.', 'conflito');
-    const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: 0, state: 'fechada', decision: `suspender${i.days}`, mod: x.me, closed: x.now });
+    const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: 0, state: 'fechada', decision: `suspender${i.days}`, decisionWhy: i.why, mod: x.me, closed: x.now });
     x.db.users.patch(u.id, { status: 'suspensa', until: x.now + Number(i.days) * DAY }); const label = `Conta suspensa ${i.days} dias`;
-    notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/casos', key: r.id, name: label, text: i.why }); audit(x, `${label} (${i.reason})`, u.id); told(x, u.id);
+    notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/casos', key: r.id, text: 'Há uma decisão da equipa. Consulta a fundamentação no teu historial.' }); audit(x, `${label} (${i.reason})`, u.id); told(x, u.id);
   }),
   /** Exporta apenas metadados operacionais. Nunca provas de mensagens, contactos ou notas internas. */
   exportAccountSummary: write('mod', obj({ who: id, why: text(300, 10) }), (x, i) => {
@@ -87,8 +87,8 @@ export const adminOps = {
   warnAccount: write('mod', obj({ who: id, reason: one(...REASONS), why: text(500, 10) }), (x, i) => {
     team(x); if (i.reason === 'menores') requireStaffCapability(x, 'minors'); const u = reach(x, i.who); if (!active(x, u) || u.memorial) ban('A conta não está disponível.');
     const old = x.db.reports.by('owner', u.id).find((r) => r.what === 'pessoa' && r.reason === i.reason && r.note === i.why && r.decision === 'avisar' && r.closed! > x.now - DAY); if (old) return { id: old.id, created: false };
-    const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: 0, state: 'fechada', decision: 'avisar', mod: x.me, closed: x.now });
-    notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/casos', key: r.id, name: 'Aviso', text: i.why }); audit(x, `Aviso de conta (${i.reason})`, u.id); told(x, u.id); return { id: r.id, created: true };
+    const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: 0, state: 'fechada', decision: 'avisar', decisionWhy: i.why, mod: x.me, closed: x.now });
+    notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/casos', key: r.id, text: 'Há uma decisão da equipa. Consulta a fundamentação no teu historial.' }); audit(x, `Aviso de conta (${i.reason})`, u.id); told(x, u.id); return { id: r.id, created: true };
   }),
   staffNote: write('mod', obj({ who: id, text: text(600, 3) }), (x, i) => { team(x); const u = reach(x, i.who); x.db.staffNotes.put({ id: newId('sn'), about: u.id, by: x.me, text: i.text, at: x.now }); audit(x, 'Escreveu uma nota interna', u.id); changed(x, staffIds(x), 'mod'); }),
   dropStaffNote: write('mod', obj({ id }), (x, i) => { team(x); const n = need(x.db.staffNotes.get(i.id)); reach(x, n.about); if (n.by !== x.me && !boss(x)) ban('Só quem escreveu a nota a pode apagar.'); x.db.staffNotes.del(n.id); audit(x, 'Apagou uma nota interna', n.about); changed(x, staffIds(x), 'mod'); }),

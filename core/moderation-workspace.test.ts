@@ -109,4 +109,19 @@ describe('Backoffice de moderação',()=>{
     await w.run('ana','decide',{id:minors.id,do:'avisar',why:'Análise humana concluída'});
     expect((await w.run('eva','getReports',{state:'aberta'}))[0]!.history).toBe(0);
   });
+
+  it('exige fundamento mesmo sem medida e não divulga notas originais em decisões legadas', async()=>{
+    const w=world(),p=await w.post();
+    await w.run('gil','report',{target:p.id,what:'publicacao',reason:'spam',note:'Nota confidencial da pessoa que denunciou'});
+    const r=w.d.reports.by('by','gil')[0]!.id;
+    await expect(w.run('eva','decide',{id:r,do:'nada',why:'   '})).rejects.toThrow('Explica a decisão');
+    expect(w.d.reports.get(r)?.state).toBe('aberta');
+    await w.run('eva','decide',{id:r,do:'avisar',why:'Explicação específica após análise'});
+    expect((await w.run('rui','getMyCases',undefined)).received[0]?.why).toBe('Explicação específica após análise');
+    expect(JSON.stringify(w.d.notices.by('user','rui'))).not.toContain('Explicação específica');
+    w.d.reports.patch(r,{decisionWhy:undefined});
+    const legacy=await w.run('rui','getMyCases',undefined);
+    expect(legacy.received[0]?.why).toContain('não tem uma fundamentação registada');
+    expect(JSON.stringify(legacy)).not.toContain('Nota confidencial');
+  });
 });
