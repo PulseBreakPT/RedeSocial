@@ -11,5 +11,5 @@ export const OWNER = {
   /** Email para pedidos sobre dados pessoais. Vazio: usa-se o de cima. */ privacy: '',
   /** Número de identificação fiscal. */ nif: '',
   /** Registos públicos e o respetivo número, se houver. */ registry: '',
-  /** Empresa que aloja o servidor, e em que país. */ host: '',
+  /** Empresa que aloja o servidor, e em que país. */ host: 'Hostinger — VPS em França (Paris), beta privada; demonstração estática no GitHub Pages.',
 };

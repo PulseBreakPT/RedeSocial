@@ -85,8 +85,8 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **Para quê:** proteger contas dos 13 aos 17 anos (até completarem 18).
 - **De quem:** a pessoa menor e quem a supervisiona.
 - **Que dados:** a ligação entre as duas contas, o limite de tempo, o descanso e os pedidos de mais tempo. Também o nome, o dia e o sítio de um encontro a que a pessoa menor diga que vai, se quem o marcou não for seu amigo.
-- **Base legal:** contrato (b) com autorização de quem é responsável. Em Portugal, a Lei n.º 58/2019 (art. 16.º) fixa os 13 anos para o consentimento dado diretamente; o Largo pede a autorização até aos 18 por prudência.
-- **Quem recebe:** só uma ligação de supervisão ativa e elegível vê os tempos, pedidos e esses encontros, nunca as mensagens; alojamento. Pedidos pendentes não mostram o tempo de uso nem o histórico. A maioridade, inatividade ou bloqueio impedem o acesso. A legitimidade do vínculo parental ainda não é verificada por evidência independente: a funcionalidade de demonstração não é prova de consentimento válido.
+- **Base legal:** validar separadamente cada finalidade, o fundamento contratual aplicável e os tratamentos com base em consentimento. O artigo 16.º da Lei n.º 58/2019 permite consentimento autónomo aos 13 anos no âmbito do artigo 8.º do RGPD; a proteção interna até aos 18 anos é distinta. #107 bloqueia supervisões reais não verificadas.
+- **Quem recebe:** na beta real, pedidos pendentes não dão acesso aos tempos, histórico, amigos ou encontros; ligações ativas antigas sem prova também não concedem poderes (PR #107). A demonstração fictícia simula a supervisão. Uma futura ativação exige prova de responsabilidade parental legítima, revisão da AIPD, controlo de acesso, revogação e avaliação das notificações. O alojamento real é a VPS Hostinger em França; os contratos e restantes transferências continuam por verificar.
 - **Até quando:** até a supervisão acabar ou uma das contas ser apagada. Uma ligação antiga deixa de conceder acesso aos 18 anos, mas falta definir a eliminação automática e o prazo de conservação de registos de supervisão.
 
 ### 9. Apoio, equipa e registo de ações
