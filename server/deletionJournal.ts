@@ -80,17 +80,20 @@ function advance(states:Map<string,PhaseState>,phase:Phase,t:string,at:number){
  if(phase==='P'){if(current)throw fail();states.set(t,{prepared:at});}
  else{if(!current||current.confirmed!==undefined||at<current.prepared)throw fail();current.confirmed=at;}
 }
-function verifyLifecycle(fd:number,key:Buffer){
+function verifyLifecycle(fd:number,key:Buffer,checkpoint?:DeletionAnchor){
  const st=regular(fd),raw=readFileSync(fd);if(raw.length!==st.size||raw.length>LIMIT)throw fail();
  const anchor=lifecycleInitial(key),states=new Map<string,PhaseState>(),value=raw.toString('utf8');
+ let checkpointMatches=checkpoint===undefined||sameAnchor(anchor,checkpoint),firstAfter:Phase|undefined;
  if(value&&!value.endsWith('\n'))throw fail();
  for(const line of value.split('\n').slice(0,-1)){
   const [phase,stamp,t,signature,extra]=line.split(' ');
   if(extra!==undefined||(phase!=='P'&&phase!=='C')||!stamp||!/^(0|[1-9]\d{0,15})$/.test(stamp)||!Number.isSafeInteger(Number(stamp))||!t||!HEX.test(t)||!signature)throw fail();
   if(!safeEqual(phaseSignature(key,anchor.last,phase,stamp,t),signature))throw fail();
   advance(states,phase,t,Number(stamp));anchor.count++;anchor.last=signature;
+  if(checkpoint){if(anchor.count===checkpoint.count)checkpointMatches=sameAnchor(anchor,checkpoint);
+   if(anchor.count===checkpoint.count+1)firstAfter=phase;}
  }
- return {anchor,states,size:raw.length};
+ return {anchor,states,size:raw.length,checkpointMatches,firstAfter};
 }
 export function initializeErasureLifecycle(dir:string,key:Buffer):DeletionAnchor{
  checkKey(key);const path=lifecyclePath(dir);
@@ -127,5 +130,28 @@ export function planErasureRecovery(dir:string,key:Buffer,expected:DeletionAncho
   const ids=[...new Set(restoredIds)].map(id=>({id,state:states.get(lifecycleToken(key,id))}));
   if(pendingCount)return {readyForReplay:false,pendingCount,pendingInBackup:ids.filter(x=>x.state&&x.state.confirmed===undefined).map(x=>x.id)};
   return {readyForReplay:true,confirmedInBackup:ids.filter(x=>x.state?.confirmed!==undefined).map(x=>x.id)};
+ }finally{closeSync(fd);}});
+}
+
+
+// Read-only diagnosis of the crash window between fsync on the journal and
+// publication of its independent anchor. The diagnosis must NOT advance it,
+// approve deletion, free a stale lock, or permit replay.
+export type ErasureAnchorDiagnosis =
+ | { state:'coincide';pendingCount:number }
+ | { state:'adiantado';unanchoredCount:number;pendingCount:number;singlePhase?:'preparacao'|'confirmacao' };
+export function diagnoseErasureAnchor(dir:string,key:Buffer,expected:DeletionAnchor):ErasureAnchorDiagnosis {
+ checkKey(key);
+ if(!expected||!Number.isSafeInteger(expected.count)||expected.count<0||!HEX.test(expected.last))throw fail();
+ const path=lifecyclePath(dir);
+ return locked(path,()=>{const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+ try{
+  const {anchor,states,checkpointMatches,firstAfter}=verifyLifecycle(fd,key,expected);
+  // A valid suffix is insufficient if the authenticated independent prefix is absent.
+  if(!checkpointMatches||anchor.count<expected.count)throw fail();
+  let pendingCount=0;for(const state of states.values())if(state.confirmed===undefined)pendingCount++;
+  const unanchoredCount=anchor.count-expected.count;
+  if(!unanchoredCount)return {state:'coincide',pendingCount};
+  return {state:'adiantado',unanchoredCount,pendingCount,...(unanchoredCount===1&&firstAfter?{singlePhase:firstAfter==='P'?'preparacao':'confirmacao'}:{})};
  }finally{closeSync(fd);}});
 }

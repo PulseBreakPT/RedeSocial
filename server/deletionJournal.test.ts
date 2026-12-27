@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { expect,it } from 'vitest';
-import { appendDeletion, initializeDeletionJournal, selectDeletedAccounts, initializeErasureLifecycle, prepareErasure, confirmErasure, planErasureRecovery } from './deletionJournal';
+import { appendDeletion, initializeDeletionJournal, selectDeletedAccounts, initializeErasureLifecycle, prepareErasure, confirmErasure, planErasureRecovery, diagnoseErasureAnchor } from './deletionJournal';
 const fixture=()=>{const dir=mkdtempSync(join(tmpdir(),'largo-deletion-test-'));chmodSync(dir,0o700);return {dir,key:randomBytes(32),path:join(dir,'deletions.v1'),close:()=>rmSync(dir,{recursive:true,force:true})};};
 it('persiste apenas tokens autenticados, recupera IDs conhecidos e repete sem duplicação',()=>{const f=fixture();try{
  let a=initializeDeletionJournal(f.dir,f.key);expect(a.count).toBe(0);
@@ -57,3 +57,36 @@ it('v2 rejeita âncora v1, fase adulterada, cauda truncada e chave incorreta',()
  expect(()=>planErasureRecovery(f.dir,f.key,b,['a'])).toThrow();
  writeFileSync(path,raw.subarray(0,-1));expect(()=>planErasureRecovery(f.dir,f.key,b,['a'])).toThrow();
 }finally{f.close();}});
+
+
+it('diagnostica a janela de falha entre apêndice e âncora sem promover nem permitir replay',()=>{
+ const f=fixture();try{
+  const genesis=initializeErasureLifecycle(f.dir,f.key);
+  expect(diagnoseErasureAnchor(f.dir,f.key,genesis)).toEqual({state:'coincide',pendingCount:0});
+  const a=prepareErasure(f.dir,f.key,genesis,'id-sintetico',1),path=join(f.dir,'erasure.v2');
+  const bytes=readFileSync(path);
+  expect(diagnoseErasureAnchor(f.dir,f.key,genesis)).toEqual({state:'adiantado',unanchoredCount:1,pendingCount:1,singlePhase:'preparacao'});
+  expect(()=>planErasureRecovery(f.dir,f.key,genesis,['id-sintetico'])).toThrow();
+  expect(()=>confirmErasure(f.dir,f.key,genesis,'id-sintetico',2)).toThrow();
+  expect(readFileSync(path)).toEqual(bytes);
+  const c=confirmErasure(f.dir,f.key,a,'id-sintetico',2);
+  expect(diagnoseErasureAnchor(f.dir,f.key,a)).toEqual({state:'adiantado',unanchoredCount:1,pendingCount:0,singlePhase:'confirmacao'});
+  expect(diagnoseErasureAnchor(f.dir,f.key,genesis)).toEqual({state:'adiantado',unanchoredCount:2,pendingCount:0});
+  expect(()=>planErasureRecovery(f.dir,f.key,a,['id-sintetico'])).toThrow();
+  expect(diagnoseErasureAnchor(f.dir,f.key,c)).toEqual({state:'coincide',pendingCount:0});
+ }finally{f.close();}
+});
+
+it('o diagnóstico recusa rollback, bifurcação válida mas distinta, cauda parcial e âncora inválida',()=>{
+ const f=fixture(),other=fixture();try{
+  const genesis=initializeErasureLifecycle(f.dir,f.key),a=prepareErasure(f.dir,f.key,genesis,'a',1);
+  const g=initializeErasureLifecycle(other.dir,f.key),b=prepareErasure(other.dir,f.key,g,'b',1);
+  expect(()=>diagnoseErasureAnchor(f.dir,f.key,b)).toThrow();
+  const c=confirmErasure(f.dir,f.key,a,'a',2),path=join(f.dir,'erasure.v2');
+  const all=readFileSync(path);
+  expect(()=>diagnoseErasureAnchor(f.dir,f.key,{count:-1,last:c.last})).toThrow();
+  writeFileSync(path,all.subarray(0,-1));expect(()=>diagnoseErasureAnchor(f.dir,f.key,a)).toThrow();
+  writeFileSync(path,all.toString().split('\n')[0]+'\n');expect(()=>diagnoseErasureAnchor(f.dir,f.key,c)).toThrow();
+  writeFileSync(path+'.lock','',{mode:0o600});expect(()=>diagnoseErasureAnchor(f.dir,f.key,genesis)).toThrow();
+ }finally{other.close();f.close();}
+});
