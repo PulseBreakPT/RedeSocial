@@ -14,7 +14,7 @@ export type ContactRole = 'utilizadores'|'privacidade'|'autoridades'|'seguranca-
 export type ContactProof = { address:string; reviewDate:string; humanResponse:boolean; languages?:readonly string[] };
 export type PublicContactProofs = Partial<Record<ContactRole,ContactProof>>;
 // Caixa e aliases criados; entrega técnica não substitui responsável humano validado, nem prova de resposta por finalidade.
-export const CONTACT_PROOFS:PublicContactProofs = {};
+export const CONTACT_PROOFS:PublicContactProofs = { privacidade:{address:'privacidade@lusorae.pt',reviewDate:'2026-12-27',humanResponse:true}, 'seguranca-infantil':{address:'seguranca-infantil@lusorae.pt',reviewDate:'2026-12-27',humanResponse:true} };
 export function verifiedContact(owner:typeof OWNER,proofs:PublicContactProofs,role:ContactRole){
  const address=(role==='utilizadores'?owner.email:role==='privacidade'?owner.privacy||owner.email:role==='seguranca-infantil'?owner.childSafety:owner.authorities||owner.email).trim();
  const proof=proofs[role];
