@@ -190,3 +190,19 @@ it('historial processual permite chegar a decisões e denúncias além das prime
  await expect(w.run('gil','getMyCases',{take:101})).rejects.toThrow();
  await expect(w.run('gil','getMyCases',{sentSkip:-1})).rejects.toThrow();
 });
+
+it('recurso não pode ser decidido pelo moderador original mesmo que seja o único elegível',async()=>{
+ const w=world(),p=await w.post(),r=await w.report(p.id);
+ w.d.users.patch('ana',{role:'pessoa'});w.d.users.patch('sol',{role:'pessoa'});
+ await w.run('eva','decide',{id:r,do:'nada',why:'Sem infração na primeira análise'});
+ await w.run('gil','appeal',{report:r,text:'Falta verificar o contexto'});
+ const a=w.d.appeals.by('report',r)[0]!;
+ expect((await w.run('eva','getAppeals',undefined))[0]?.mine).toBe(true);
+ for(const on of [true,false])await expect(w.run('eva','answerAppeal',{id:a.id,on,answer:'Revisão própria indevida'})).rejects.toThrow(/outra pessoa/);
+ expect(w.d.appeals.get(a.id)?.state).toBe('aberto');
+ expect((await w.run('gil','getMyCases',undefined)).sent[0]?.appeal?.state).toBe('aberto');
+ w.d.users.patch('ana',{role:'admin'});
+ await w.run('ana','answerAppeal',{id:a.id,on:true,answer:'Reabrir para revisão independente'});
+ expect(w.d.appeals.get(a.id)?.state).toBe('aceite');
+ expect(w.d.reports.get(r)).toMatchObject({state:'aberta',again:'eva'});
+});

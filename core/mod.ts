@@ -1,5 +1,5 @@
 // Segurança: denúncias, deteção automática, decisões humanas, recursos e contexto da comunidade.
-import { staffAllowed, permissionsFor, requireStaffCapability } from './staffAccess';
+import { staffAllowed, requireStaffCapability } from './staffAccess';
 import { deadlineFor } from './adminConfig';
 import { active, ban, blocked, changed, friends, has, isStaff, limit, memberOf, minor, need, notify, person, read, audit, as, seesPost, seesStory, write, type Ctx } from './ctx';
 import { seesEvent } from './events';
@@ -133,7 +133,9 @@ const independent = (x: Ctx, r: T.ReportRow, reviewer?: string) => {
   if(r.reason==='menores') requireStaffCapability(x,'minors');
   if (r.owner === x.me || r.by === x.me) ban('Não podes decidir um caso em que és parte.');
   if ((r.up || x.db.users.get(r.owner)?.role !== 'pessoa' && !!x.db.users.get(r.owner)) && !boss(x)) ban('Só a administração decide este caso.');
-  if (reviewer === x.me && x.db.users.all().some((u) => u.id !== x.me && u.id !== r.by && u.id !== r.owner && u.role !== 'pessoa' && active(x, u) && permissionsFor(x,u).some(p=>p==='casesWrite'||p==='appealsWrite') && (r.reason!=='menores'||permissionsFor(x,u).includes('minors')))) ban('A segunda revisão é de outra pessoa da equipa.');
+  // The original decision-maker must not review their own decision, even if
+  // nobody else is currently available. Keep the case pending for staffing.
+  if (reviewer === x.me) ban('A segunda revisão é de outra pessoa da equipa.');
 };
 // Uma suspensão só pode ser levantada pelo atalho quando a medida atual está inequivocamente identificada.
 const finiteSuspension = (r: T.ReportRow) => r.decision === 'suspender7' || r.decision === 'suspender30';
