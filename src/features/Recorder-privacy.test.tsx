@@ -1,0 +1,23 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { Recorder } from './Recorder';
+const { camera, record, listen, halt } = vi.hoisted(() => ({ camera: vi.fn(), record: vi.fn(), listen: vi.fn(), halt: vi.fn() }));
+vi.mock('../lib/media', async orig => ({ ...await orig<typeof import('../lib/media')>(), camera, record, listen, canListen: () => true }));
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
+it.each([false, true])('captions are only requested if the person affirmatively opts in (%s)', async optIn => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  camera.mockResolvedValue({ active: true, getTracks: () => [{ stop: vi.fn() }] });
+  record.mockReturnValue({ stop: vi.fn(async () => new File(['synthetic'], 'test.webm')) }); listen.mockReturnValue(halt);
+  render(<Recorder kind="audio" onClose={() => {}} onDone={() => {}} />);
+  const toggle = screen.getByRole<HTMLInputElement>('switch', { name: /Legendas automáticas/ });
+  expect(toggle.checked).toBe(false); expect(listen).not.toHaveBeenCalled();
+  if (optIn) fireEvent.click(toggle);
+  expect(listen).not.toHaveBeenCalled();
+  const start = screen.getByRole<HTMLButtonElement>('button', { name: 'Gravar' });
+  await waitFor(() => expect(start.disabled).toBe(false)); fireEvent.click(start);
+  await screen.findByRole('button', { name: 'Parar e usar' });
+  expect(listen).toHaveBeenCalledTimes(optIn ? 1 : 0); expect(record).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Parar e usar' }));
+  expect(halt).toHaveBeenCalledTimes(optIn ? 1 : 0);
+});

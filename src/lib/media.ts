@@ -52,23 +52,17 @@ export function record(stream: MediaStream, kind: 'video' | 'audio') {
 export const peaks=(id:string,src:string)=>import('./waveform').then(m=>m.peaks(id,src),()=>undefined);
 
 // ---------- transcrever ----------
-interface Speech { lang: string; continuous: boolean; interimResults: boolean; start(track?: MediaStreamTrack): void; stop(): void; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null }
+interface Speech { processLocally?: boolean; lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null }
 const Maker = () => (globalThis as unknown as Record<string, new () => Speech>).SpeechRecognition ?? (globalThis as unknown as Record<string, new () => Speech>).webkitSpeechRecognition;
-export const canListen = () => !!Maker();
-/** Passa a fala a texto com o reconhecimento do navegador. `track` transcreve um ficheiro em vez do microfone, onde houver suporte. */
+export const canListen = () => { const M = Maker(); return !!M && 'processLocally' in M.prototype; };
+/** Só para legendas pedidas explicitamente durante uma gravação de microfone. Não tentar transcrever ficheiros: um browser pode ignorar o argumento de pista e abrir o microfone. */
 export function listen(on: (text: string, final: boolean) => void, track?: MediaStreamTrack) {
-  const M = Maker(); if (!M) return; let over = false; const r = new M(); r.lang = locale; r.continuous = true; r.interimResults = true;
-  r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i]!; on(x[0]!.transcript.trim(), x.isFinal); } }; r.onend = () => { if (!over) try { r.start(track); } catch { over = true; } }; r.onerror = (e) => { if (e.error !== 'no-speech') over = true; };
-  try { r.start(track); } catch { return; } return () => { over = true; r.stop(); };
+  if (track !== undefined || !canListen()) return;
+  try {
+    const r = new (Maker()!)(); let over = false; r.processLocally = true; if (r.processLocally !== true) return; r.lang = locale; r.continuous = true; r.interimResults = true;
+    r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i]!; on(x[0]!.transcript.trim(), x.isFinal); } }; r.onend = () => { if (!over && r.processLocally === true) try { r.start(); } catch { over = true; } }; r.onerror = (e) => { if (e.error !== 'no-speech') over = true; };
+    r.start(); return () => { over = true; try { r.stop(); } catch { /* já terminou */ } };
+  } catch { /* motor local indisponível: nunca recorrer a um serviço remoto */ }
 }
 export type Caption = { at: number; to: number; text: string };
-/** Legendas de um ficheiro já gravado: toca-se em silêncio e ouve-se a pista de som. */
-export function captionFile(url: string, on: (list: Caption[], part: number) => void): Promise<Caption[]> {
-  return new Promise((ok, no) => {
-    const v = document.createElement('video') as HTMLVideoElement & { captureStream?(): MediaStream }; v.src = url; v.crossOrigin = 'anonymous'; const list: Caption[] = []; let from = 0, stop: (() => void) | undefined; const bad = () => { stop?.(); v.pause(); no(new Error(t('Este navegador não faz legendas automáticas de ficheiros. Podes escrevê-las à mão.'))); };
-    v.onerror = bad; v.onended = () => { setTimeout(() => { stop?.(); ok(list); }, 1500); }; v.ontimeupdate = () => on(list, v.duration ? v.currentTime / v.duration : 0);
-    v.onplaying = () => { if (stop) return; const track = v.captureStream?.().getAudioTracks()[0], a = new AudioContext(), src = a.createMediaElementSource(v); src.connect(a.createGain()); if (!track) return bad(); stop = listen((text, final) => { if (!final || !text) return; list.push({ at: from, to: v.currentTime, text }); from = v.currentTime; on([...list], v.currentTime / v.duration); }, track); if (!stop) bad(); };
-    void v.play().catch(bad);
-  });
-}
 export const where = () => new Promise<{ lat: number; lng: number }>((ok, no) => { if (!navigator.geolocation) return no(new Error(t('Este navegador não nos consegue dizer onde estás.'))); navigator.geolocation.getCurrentPosition((p) => ok({ lat: Math.round(p.coords.latitude * 1e5) / 1e5, lng: Math.round(p.coords.longitude * 1e5) / 1e5 }), () => no(new Error(t('Falta dares autorização para sabermos onde estás.'))), { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 }); });

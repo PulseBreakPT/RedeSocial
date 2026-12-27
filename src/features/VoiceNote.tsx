@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Mic, Pause, Play, SendHorizontal, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../lib/i18n';
-import { camera, canListen, listen, record } from '../lib/media';
+import { camera, record } from '../lib/media';
 import { span } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
 import { IconButton } from '../ui/controls';
@@ -27,18 +27,18 @@ function LiveWave({ node, on, levels }: { node: AnalyserNode | undefined; on: bo
   }, [node, on, levels]);
   return <canvas ref={ref} aria-hidden {...stylex.props(s.wave)} />;
 }
-interface Run { rec: ReturnType<typeof record>; quiet?: () => void; stream: MediaStream; words: string[]; meter: AudioContext | undefined; node: AnalyserNode | undefined }
+interface Run { rec: ReturnType<typeof record>; stream: MediaStream; meter: AudioContext | undefined; node: AnalyserNode | undefined }
 export function VoiceNote({ busy, once: canOnce, onLive, onDone }: { busy: boolean; once: boolean; /** Enquanto se grava, o resto da barra dá-lhe o lugar. */ onLive: (on: boolean) => void; onDone: (f: File, dur: number, words: string, once: boolean) => void }) {
   const run = useRef<Run>(undefined), [state, setState] = useState<'nada' | 'grava' | 'pausa'>('nada'), [secs, setSecs] = useState(0), levels = useRef<number[]>([]), [once, setOnce] = useState(false), heard = useRef<HTMLAudioElement>(undefined), [playing, setPlaying] = useState(false);
   const hush = () => { heard.current?.pause(); heard.current = undefined; setPlaying(false); };
-  const end = async (keep: boolean) => { const r = run.current; if (!r) return; run.current = undefined; hush(); r.quiet?.(); const f = await r.rec.stop(), dur = r.rec.secs(), only = once; r.stream.getTracks().forEach((k) => k.stop()); void r.meter?.close(); setState('nada'); levels.current = []; setSecs(0); setOnce(false); if (!keep) return; if (dur < 0.7) toast(t('Foi tão curtinha que não a apanhámos. Fala e volta a tocar para enviar.')); else onDone(f, dur, r.words.join(' '), only); };
+  const end = async (keep: boolean) => { const r = run.current; if (!r) return; run.current = undefined; hush(); const f = await r.rec.stop(), dur = r.rec.secs(), only = once; r.stream.getTracks().forEach((k) => k.stop()); void r.meter?.close(); setState('nada'); levels.current = []; setSecs(0); setOnce(false); if (!keep) return; if (dur < 0.7) toast(t('Foi tão curtinha que não a apanhámos. Fala e volta a tocar para enviar.')); else onDone(f, dur, '', only); };
   const last = useRef(end); last.current = end; useEffect(() => () => { void last.current(false); }, []); useEffect(() => onLive(state !== 'nada'), [state !== 'nada']);
   useEffect(() => { if (state !== 'grava') return; const k = setInterval(() => { const r = run.current; if (!r) return; const n = r.rec.secs(); setSecs(n); if (n > 600) return void last.current(true); }, 120); return () => clearInterval(k); }, [state]);
   const start = async () => {
     try {
-      const stream = await camera({ audio: { echoCancellation: true, noiseSuppression: true } }), words: string[] = [], quiet = canListen() ? listen((x, final) => { if (final && x) words.push(x); }) : undefined; let meter: AudioContext | undefined, node: AnalyserNode | undefined;
+      const stream = await camera({ audio: { echoCancellation: true, noiseSuppression: true } }); let meter: AudioContext | undefined, node: AnalyserNode | undefined;
       try { meter = new AudioContext(); node = meter.createAnalyser(); node.fftSize = 512; meter.createMediaStreamSource(stream).connect(node); } catch { /* sem medidor: grava na mesma */ }
-      run.current = { rec: record(stream, 'audio'), stream, words, meter, node, ...(quiet && { quiet }) }; setState('grava');
+      run.current = { rec: record(stream, 'audio'), stream, meter, node }; setState('grava');
     } catch (e) { toast((e as Error).message); }
   };
   const rest = () => { const r = run.current; if (!r) return; if (state === 'grava') { r.rec.pause(); setState('pausa'); } else { hush(); r.rec.resume(); setState('grava'); } };

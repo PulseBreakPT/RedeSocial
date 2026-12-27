@@ -1,0 +1,20 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { VoiceNote } from './VoiceNote';
+const { camera, record, listen, send, close, stop } = vi.hoisted(() => ({ camera: vi.fn(), record: vi.fn(), listen: vi.fn(), send: vi.fn(), close: vi.fn(), stop: vi.fn() }));
+vi.mock('../lib/media', async (orig) => ({ ...await orig<typeof import('../lib/media')>(), camera, record, listen, send, canListen: () => true }));
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); });
+it.each([true, false])('records only the requested voice (once option available=%s), never automatic transcription/upload', async once => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  const file = new File(['synthetic'], 'test.webm', { type:'audio/webm' });
+  camera.mockResolvedValue({ getTracks: () => [{ stop: close }] });
+  stop.mockResolvedValue(file); record.mockReturnValue({ stop, secs: () => 1.5 });
+  const onDone = vi.fn(); render(<VoiceNote busy={false} once={once} onLive={() => {}} onDone={onDone} />);
+  expect(camera).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Gravar mensagem de voz' }));
+  await screen.findByRole('button', { name: 'Enviar mensagem de voz' });
+  expect(camera).toHaveBeenCalledOnce(); expect(listen).not.toHaveBeenCalled(); expect(send).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar mensagem de voz' }));
+  await waitFor(() => expect(onDone).toHaveBeenCalledWith(file, 1.5, '', false));
+  expect(close).toHaveBeenCalledOnce(); expect(listen).not.toHaveBeenCalled(); expect(send).not.toHaveBeenCalled();
+});
