@@ -2691,6 +2691,24 @@
       "reviewScope": "Resumo oficial da proteção específica de crianças; informação adequada à idade.",
       "finding": "A informação sobre tratamento de dados deve ser compreensível e apropriada à idade.",
       "application": "Explicar em textos curtos as limitações reais de perfil, proteção e acesso, sem prometer anonimato."
+    },
+    {
+      "id": "cnpd-direito-retificacao",
+      "url": "https://www.cnpd.pt/cidadaos/direitos/direito-de-retificacao-dos-dados/",
+      "title": "CNPD — Direito de retificação dos dados",
+      "authority": "CNPD",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "conformidade",
+        "menores"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Página da autoridade portuguesa sobre exercício do direito e conservação de prova do pedido.",
+      "finding": "A pessoa pode pedir correção ao responsável identificando informação a retificar; deve poder conservar prova do pedido e correspondência.",
+      "application": "Encaminhar a correção de idade para pedido privado, rastreável, sem alteração automática de dados nem recolha excessiva."
     }
   ]
 }
