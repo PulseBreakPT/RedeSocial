@@ -1367,6 +1367,82 @@
       "reviewScope": "Excerto de requisitos de utilização, atribuição, referrer e limites de disponibilidade.",
       "finding": "Capacidade limitada, melhor esforço; não fazer prefetch/bulk.",
       "application": "Mapa só ao pedido e sem prefetch; rever uso real antes da abertura."
+    },
+    {
+      "id": "edpb-art25-v2-pt",
+      "url": "https://www.edpb.europa.eu/system/files/documents/2021-04/edpb_guidelines_201904_dataprotection_by_design_and_by_default_v2.0_pt.pdf",
+      "title": "CEPD — Orientações 4/2019, artigo 25, v2.0 PT",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "menores",
+        "localizacao",
+        "conservacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto p.12–14 sobre minimização, conservação e acessibilidade.",
+      "finding": "Limitar dados, acessibilidade e conservação por finalidade; apagamento integrado.",
+      "application": "Restringir localização de conversas e interromper acesso imediatamente; rever exportações e backups."
+    },
+    {
+      "id": "ico-geolocation-child",
+      "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/childrens-information/childrens-code-guidance-and-resources/how-to-use-our-guidance-for-standard-one-best-interests-of-the-child/best-interests-framework/geolocation-tracking/",
+      "title": "ICO — Geolocation tracking",
+      "authority": "ICO",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "menores",
+        "localizacao",
+        "conservacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto do código britânico de design adequado à idade.",
+      "finding": "Risco de perseguição e assédio; desligar geolocalização por defeito, permitir interromper. Não vincula diretamente Portugal.",
+      "application": "Restringir GPS a adultos amigos e revogar partilha em tempo real; manter alternativas de comunicação."
+    },
+    {
+      "id": "w3c-geolocation-2024",
+      "url": "https://www.w3.org/TR/2024/REC-geolocation-20240613/",
+      "title": "W3C Geolocation API Recommendation (13 June 2024)",
+      "authority": "W3C",
+      "kind": "norma",
+      "topics": [
+        "privacidade",
+        "seguranca",
+        "menores",
+        "localizacao"
+      ],
+      "versionDate": "2024-06-13",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto da secção de privacidade da recomendação identificada.",
+      "finding": "Recolher localização apenas se necessária, informar finalidade, retenção e controlos; não transmitir a terceiros sem autorização.",
+      "application": "Partilhas de GPS explícitas, revogação/expiração, mapa externo facultativo e sem reencaminhamento."
+    },
+    {
+      "id": "w3c-geolocation-current",
+      "url": "https://www.w3.org/TR/geolocation/",
+      "title": "W3C Geolocation (página de versão atual)",
+      "authority": "W3C",
+      "kind": "documentacao",
+      "topics": [
+        "privacidade",
+        "seguranca",
+        "menores",
+        "localizacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto sobre privacidade, finalidade e permissões; estado/versão atual deve ser revisto antes de depender de nova API.",
+      "finding": "Controlo visível e revogação; a autorização do navegador não prova consentimento jurídico ou finalidade ilimitada.",
+      "application": "Captura em direto iniciada só pelo envio autorizado, relógio e fim em página oculta."
     }
   ]
 }

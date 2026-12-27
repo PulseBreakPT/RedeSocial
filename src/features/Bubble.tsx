@@ -5,7 +5,7 @@ import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import type { Chat, MediaUse, Message } from '../../core/types';
 import { fire, useDo } from '../api/queries';
 import { useSecretFile, useUnsealed, type Secret, type SecretBody, type SecretFile } from '../lib/e2e';
-import { followPlace, stopPlace } from '../lib/live-place';
+import { stopPlace } from '../lib/live-place';
 import { captionFile, canListen, peaks } from '../lib/media';
 import { KINDS, REACTION } from '../lib/reactions';
 import { translate } from '../lib/translate';
@@ -62,10 +62,14 @@ function Once({ m }: { m: Message }) {
 }
 function OnceView({ m }: { m: MediaUse }) { const src = useMediaUrl(m.id); return !src ? null : m.kind === 'video' ? <Video m={m} auto whole style={s.once} /> : <img src={src} alt="" {...stylex.props(s.once)} />; }
 function Place({ m }: { m: Message }) {
-  const p = m.place!, live = !!p.live && p.live > Date.now(), stop = useDo('movePlace');
-  useEffect(() => { if (live && m.mine) followPlace(m.id, p.live!); }, [live, m.id]);
-  return <div {...stylex.props(s.pad)}><MapView height="170px" key={`${p.lat},${p.lng}`} spots={[{ id: m.id, lat: p.lat, lng: p.lng, label: p.label ?? m.from.name, draw: <Avatar who={m.from} size={32} /> }]} /><Line gap={8}><Icon as={MapPin} size={16} /><strong>{p.label || (p.live ? t('Onde estou agora') : t('Localização'))}</strong></Line>{!!p.live && <span {...stylex.props(s.script)}>{live ? t('Até às {time}', { time: clock(p.live) }) : t('A partilha acabou')}</span>}<a href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=17/${p.lat}/${p.lng}`} target="_blank" rel="noopener noreferrer" {...stylex.props(s.link)}>{t('Abrir no mapa')}</a>{live && m.mine && <Button variant="danger" small onClick={() => { stopPlace(m.id); stop.mutate({ id: m.id, lat: p.lat, lng: p.lng, stop: true }); }}>{t('Parar de partilhar')}</Button>}</div>;
+  const p=m.place!,deadline=Math.min(p.live??Infinity,m.at+86400000),[now,setNow]=useState(Date.now()),[mapOn,setMapOn]=useState(false),[stopped,setStopped]=useState(false),expired=stopped||deadline<=now,stop=useDo('movePlace');
+  useEffect(()=>{const timer=setTimeout(()=>setNow(Date.now()),Math.max(0,deadline-Date.now())+10);return ()=>clearTimeout(timer)},[deadline]);
+  // Não retomar GPS automaticamente ao reabrir a aplicação. A captura em direto começa na ação de envio.
+  useEffect(()=>{if(m.mine&&p.live&&expired)stopPlace(m.id)},[m.id,expired]);
+  if(expired)return <div {...stylex.props(s.pad)}>{t('A partilha de localização terminou.')}</div>;
+  return <div {...stylex.props(s.pad)}><Line gap={8}><Icon as={MapPin} size={16}/><strong>{p.label||(p.live?t('Onde estou agora'):t('Localização'))}</strong></Line><span {...stylex.props(s.script)}>{t('Até às {time}',{time:clock(deadline)})}</span>{mapOn?<><MapView height="170px" zoom={9} maxZoom={11} key={`${p.lat},${p.lng}`} spots={[{id:m.id,lat:p.lat,lng:p.lng,label:p.label??m.from.name,draw:<Avatar who={m.from} size={32}/>}]}/><Button small onClick={()=>setMapOn(false)}>{t('Fechar mapa externo')}</Button></>:<><span {...stylex.props(s.script)}>{t('Abrir o mapa comunica o IP e a região consultada ao OpenStreetMap.')}</span><Button small onClick={()=>setMapOn(true)}>{t('Mostrar mapa externo')}</Button></>}{m.mine&&<Button variant="danger" small onClick={()=>{stopPlace(m.id);setStopped(true);stop.mutate({id:m.id,stop:true},{onError:()=>setStopped(false)});}}>{t('Retirar localização')}</Button>}</div>;
 }
+
 /** Quando uma mensagem de voz acaba e a seguinte também é de voz, toca-se logo essa. */
 const onward = (e: { currentTarget: HTMLElement }) => { const here = e.currentTarget.closest('[data-id]'), all = [...here?.closest('[role=log]')?.querySelectorAll('[data-id]') ?? []], next = all[all.indexOf(here!) + 1]; next?.querySelector<HTMLButtonElement>('[data-voz] button')?.click(); };
 function Voice({ m, text }: { m: MediaUse; text: string }) {
@@ -84,7 +88,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
   const react = (kind: (typeof KINDS)[number]) => fire('reactMessage', { id: m.id, ...(my !== kind && { kind }) }), live = m.status !== 'agendada', editable = m.mine && !m.deleted && !!said && (m.kind === 'texto' || m.kind === 'cifrada') && (Date.now() - m.at < 15 * 6e4 || !live);
   const drop = () => { del.mutate({ id: m.id, all: false }); toast(t('Apagada só para ti.'), { action: { label: t('Voltar atrás'), run: () => fire('manyMessages', { ids: [m.id], do: 'repor' }) } }); };
   const menu = (): Items => m.deleted ? [{ label: t('Apagar para mim'), icon: Trash2, run: drop }] : [
-    live && chat.canWrite && { label: t('Responder'), icon: CornerUpLeft, run: () => acts.reply(m, said) }, live && m.kind !== 'cifrada' && !m.once && !m.game && !m.plan && { label: t('Reencaminhar'), icon: Forward, run: () => acts.forward(m) }, !!said && { label: t('Copiar texto'), icon: Copy, run: () => void copy(said).then(() => toast(t('Copiado.'))) },
+    live && chat.canWrite && { label: t('Responder'), icon: CornerUpLeft, run: () => acts.reply(m, said) }, live && m.kind !== 'cifrada' && m.kind !== 'local' && !m.place && !m.once && !m.game && !m.plan && { label: t('Reencaminhar'), icon: Forward, run: () => acts.forward(m) }, !!said && { label: t('Copiar texto'), icon: Copy, run: () => void copy(said).then(() => toast(t('Copiado.'))) },
     !!said && !m.mine && m.kind !== 'cifrada' && { label: t('Traduzir'), icon: Languages, run: () => void translate(said).then(setOther, (e: Error) => toast(e.message)) }, editable && { label: t('Editar'), icon: Pencil, run: () => acts.edit(m, said) }, live && { label: t('Escolher várias'), icon: CircleCheck, run: () => acts.pick(m.id) }, live && { label: m.starred ? t('Tirar a estrela') : t('Marcar com estrela'), icon: Star, on: m.starred, run: () => fire('setMessage', { id: m.id, starred: !m.starred }) },
     live && (!chat.isGroup || chat.admin || chat.can.fixar) && { label: m.pinned ? t('Soltar') : t('Fixar na conversa'), icon: Pin, on: m.pinned, run: () => fire('setMessage', { id: m.id, pinned: !m.pinned }) }, live && (m.mine || !!m.was) && { label: m.was ? t('Informação e versões antigas') : t('Informação'), icon: Info, run: () => openInfo(m, t(STATUS[m.status][0])) },
     live && { label: t('Lembrete ou ligação'), icon: BellRing, run: () => void import('./msg-extras').then((k) => k.openMore(m, chat)) }, !m.mine && m.kind !== 'cifrada' && { label: t('Denunciar'), icon: Flag, run: () => openReport('mensagem', m.id) }, live && { label: t('Apagar para mim'), icon: Trash2, danger: true, run: drop },
@@ -117,7 +121,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
               {looks.length > 0 && <div {...stylex.props(s.media)}><Gallery media={looks} /></div>}
               {m.kind === 'voz' && m.media[0] ? <Voice m={m.media[0]} text={m.text} /> : files.length > 0 && <div {...stylex.props(s.pad)}>{files.map((x) => (x.kind === 'audio' ? <Audio key={x.id} m={x} /> : <FileRow key={x.id} m={x} />))}</div>}
               {m.gif && <Gif gif={m.gif} />}{m.game && <GameBubble m={m} chat={chat.id} canPlay={chat.canWrite && !chat.request} />}{m.plan && <PlanBubble m={m} chat={chat.id} />}
-              {m.place && <Place m={m} />}
+              {m.place && <Place m={m} />}{m.kind==='local'&&!m.place&&!m.deleted&&<Text kind="muted">{t('A partilha de localização terminou.')}</Text>}
               {m.kind === 'sondagem' && m.poll ? <div {...stylex.props(s.pad)}><strong>{m.text}</strong><Poll id={m.id} poll={m.poll} /></div> : m.kind !== 'voz' && m.text && <p {...(glue ?? skin(stylex.props(s.text, bare && s.sticker), [inside && 'b-texto']))}><Rich text={m.text} inherit />{inside && <span className="b-hora">{facts}{step}</span>}</p>}
               {m.post !== undefined && <Shared post={m.post} />}
               {other && <p {...stylex.props(s.text)} style={{ paddingTop: 0, opacity: 0.85 }}>{other}</p>}
