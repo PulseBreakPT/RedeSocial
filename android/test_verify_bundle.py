@@ -1,0 +1,100 @@
+"""Só fixtures sintéticas XML/ZIP; não exige SDK, Java, rede nem chave."""
+import hashlib
+from pathlib import Path
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+import zipfile
+import verify_bundle as gate
+
+HERE=Path(__file__).parent
+A=gate.ANDROID
+
+
+def fixture():
+    # Aproxima o manifesto após fusão, sem afirmar que é o artefacto efetivamente construído.
+    root=ET.parse(HERE/'app/src/main/AndroidManifest.xml').getroot()
+    root.set('package',gate.PKG)
+    ET.SubElement(root,'uses-sdk',{A+'minSdkVersion':'24',A+'targetSdkVersion':'36'})
+    app=root.find('application')
+    app.find('provider').set(A+'authorities',gate.PROVIDER_AUTHORITY)
+    for item in list(app):
+        if item.get('{http://schemas.android.com/tools}node')=='remove':
+            app.remove(item)
+    return root
+
+
+class TestManifest(unittest.TestCase):
+    def test_normal_e_androidx_signature_permission(self):
+        manifest=fixture()
+        gate.verify_manifest(manifest)
+        ET.SubElement(manifest,'permission',{A+'name':gate.SELF_PERMISSION,A+'protectionLevel':'signature'})
+        ET.SubElement(manifest,'uses-permission',{A+'name':gate.SELF_PERMISSION})
+        gate.verify_manifest(manifest)
+
+    def test_permissions_merge(self):
+        for tag,name in [('uses-permission','android.permission.READ_CONTACTS'),
+                         ('uses-permission-sdk-23','android.permission.ACCESS_FINE_LOCATION'),
+                         ('permission',gate.PKG+'.plain')]:
+            manifest=fixture();ET.SubElement(manifest,tag,{A+'name':name})
+            with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+        manifest=fixture()
+        ET.SubElement(manifest,'permission',{A+'name':gate.SELF_PERMISSION,A+'protectionLevel':'normal'})
+        with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+        manifest=fixture()
+        ET.SubElement(manifest,'uses-permission',{A+'name':gate.SELF_PERMISSION})
+        with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+
+    def test_exported_or_new_filter(self):
+        for tag in ('activity','service','receiver','provider','activity-alias'):
+            manifest=fixture()
+            ET.SubElement(manifest.find('application'),tag,{A+'name':'synthetic.invalid',A+'exported':'true'})
+            with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+        manifest=fixture()
+        service=ET.SubElement(manifest.find('application'),'service',{A+'name':'synthetic.invalid'})
+        ET.SubElement(service,'intent-filter')
+        with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+
+    def test_origins_and_fallback_stay_restricted(self):
+        for field,value in [('scheme','http'),('host','other.invalid'),('port','8443')]:
+            manifest=fixture();node=manifest.find('.//activity/intent-filter/data');node.set(A+field,value)
+            with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+        for label in ('ShortcutTrampolineActivity','ColdShortcutActivity','WebViewFallbackActivity'):
+            manifest=fixture()
+            ET.SubElement(manifest.find('application'),'activity',{A+'name':'synthetic.'+label,A+'exported':'false'})
+            with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+        manifest=fixture();manifest.find('application').set(A+'networkSecurityConfig','@xml/synthetic')
+        with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+        manifest=fixture();launcher=manifest.find('application/activity')
+        ET.SubElement(launcher,'meta-data',{A+'name':'android.support.customtabs.trusted.ADDITIONAL_TRUSTED_ORIGINS',A+'value':'https://other.invalid'})
+        with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+
+    def test_provider_restricted(self):
+        manifest=fixture();manifest.find('application/provider').set(A+'authorities','synthetic.invalid')
+        with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+        manifest=fixture();ET.SubElement(manifest.find('application'),'provider',{A+'name':'synthetic.Provider',A+'exported':'false',A+'grantUriPermissions':'true'})
+        with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+
+
+class TestArchive(unittest.TestCase):
+    def test_unsigned_no_native_libraries(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target=Path(folder)/'synthetic.aab'
+            for added in (None,'base/lib/arm64-v8a/libsynthetic.so','META-INF/SYNTHETIC.RSA'):
+                with zipfile.ZipFile(target,'w') as archive:
+                    archive.writestr('base/manifest/AndroidManifest.xml',b'synthetic')
+                    if added:archive.writestr(added,b'synthetic')
+                if added:
+                    with self.assertRaises(gate.GateError):gate.verify_archive(target)
+                else:gate.verify_archive(target)
+
+    def test_verify_bundletool_before_execution(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'synthetic.jar';data=b'not-a-real-jar';path.write_bytes(data)
+            # O programa não executa esta coisa; o digest sintético apenas exerce o comparador.
+            gate.verify_bundletool(path,hashlib.sha256(data).hexdigest())
+            with self.assertRaises(gate.GateError):gate.verify_bundletool(path)
+
+
+if __name__=='__main__':
+    unittest.main()
