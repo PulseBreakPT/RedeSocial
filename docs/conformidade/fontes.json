@@ -1969,6 +1969,24 @@
       "reviewScope": "Durabilidade e riscos de armazenamento volátil, falhas de alimentação e escrita parcial.",
       "finding": "As garantias dependem da permanência efetiva do armazenamento e das condições de falha.",
       "application": "Distinguir fsync e confirmação de uma prova de restauração completa; conservar âncora atual independente."
+    },
+    {
+      "id": "anacom-dsa-reclamacao",
+      "url": "https://anacom.pt/render.jsp?categoryId=431110",
+      "title": "ANACOM — Apresentar uma reclamação (serviços digitais)",
+      "authority": "ANACOM",
+      "kind": "orientacao",
+      "topics": [
+        "conformidade",
+        "moderacao",
+        "governacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Informação sobre os destinatários e a via de reclamação por alegada infração ao RSD.",
+      "finding": "A via perante o coordenador de serviços digitais não é o mesmo que a revisão interna de uma medida comunitária.",
+      "application": "Separar decisões locais, apoio interno, reclamações da plataforma e vias externas quando aplicáveis."
     }
   ]
 }
