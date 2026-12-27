@@ -14,7 +14,7 @@ function checkBlock(element,b){
  const expected=typeof b==='string'?[b]:b.list??b.rows.flat();
  for(const t of expected)assert.ok(textOf(element).includes(unmarked(t)),`Texto versionado não encontrado na secção ${element.id}`);
 }
-test('gera exclusivamente três documentos autónomos, acessíveis e derivados do arquivo legal atual',async()=>{
+test('gera exclusivamente quatro documentos autónomos, acessíveis e derivados do arquivo legal atual',async()=>{
  const root=mkdtempSync(join(tmpdir(),'public-legal-test-')),out=join(root,'artifacts'),copy=join(root,'copy');
  try{
   const result=await buildPublicLegal(out);
@@ -40,6 +40,9 @@ test('gera exclusivamente três documentos autónomos, acessíveis e derivados d
    // Nenhuma alteração/armazenamento de cookies é programada nem possível nesta página sem JS.
    assert.equal(d.cookie,'');
   }
+  const terms=a.documents.find(d=>d.path==='/termos'),termsPage=documents['termos.html'];
+  for(const section of terms.parts){const e=termsPage.getElementById(section.id);assert.ok(e);for(const b of section.body)checkBlock(e,b);}
+  for(const document of Object.values(documents))assert.ok(document.querySelector('nav a[href="'+origin+'termos.html"]'));
   const p=a.documents.find(d=>d.path==='/privacidade'),privacy=documents['privacidade.html'];
   for(const section of p.parts){const e=privacy.getElementById(section.id);assert.ok(e);for(const b of section.body)checkBlock(e,b);}
   const c=a.documents.find(d=>d.path==='/regras').parts.find(p=>p.id==='seguranca-infantil'),child=documents['seguranca-infantil.html'];
