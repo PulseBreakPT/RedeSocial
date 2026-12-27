@@ -51,7 +51,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **Que dados:** mensagens, ficheiros, reações, posição partilhada numa conversa, quem entrou em cada chamada e quando, comentários de diretos e gravações que o anfitrião decida guardar. As conversas secretas chegam cifradas e o servidor não as consegue ler; as outras não têm essa proteção.
 - **Base legal:** contrato (b). Posição, câmara e microfone: autorização dada no navegador (a).
 - **Quem recebe:** quem está na conversa; alojamento; um servidor da Google (STUN), que vê o IP para ligar os aparelhos. Numa chamada direta, os participantes podem ver o IP uns dos outros.
-- **Até quando:** até se apagarem, ou no prazo que a conversa tiver. Se a conta for apagada, o que enviou fica com quem recebeu, sem autor. Comentários de diretos, 7 dias.
+- **Até quando:** até se apagarem, ou no prazo que a conversa tiver. Se a conta for apagada, o que enviou fica com quem recebeu, sem autor. Comentários de diretos, 7 dias. Coordenadas de localização nas conversas privadas entre amigos adultos: pontual 24 horas; em direto até ao prazo escolhido, máximo 8 horas; revogação/expiração e eliminação no ciclo seguinte. Não reencaminháveis pela aplicação, sem fila de reenvio automático. O mapa externo é facultativo e comunica apenas a região dos mosaicos, não uma rota individual.
 
 ### 5. Ordem do Início, vistos e tempo de uso
 
