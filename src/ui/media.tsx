@@ -27,16 +27,20 @@ const s = stylex.create({
   bigPlay: { position: 'absolute', inset: 0, margin: 'auto', width: 68, height: 68, display: 'grid', placeItems: 'center', borderRadius: '50%', backgroundColor: '#1f1b1cd9', color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: '#ffffff' },
   bar: { flexGrow: 1, height: 24, margin: 0, accentColor: '#ffffff' }, time: { fontSize: 13, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', flexShrink: 0 },
   caption: { position: 'absolute', zIndex: 1, insetInline: 16, bottom: 60, textAlign: 'center', pointerEvents: 'none' }, captionText: { display: 'inline', paddingBlock: 4, paddingInline: 8, borderRadius: 6, backgroundColor: '#131112d9', color: '#ffffff', fontSize: 16, lineHeight: 1.6, boxDecorationBreak: 'clone' },
-  audio: { display: 'flex', alignItems: 'center', gap: 12, minWidth: 210, paddingBlock: 6, paddingInline: '6px 14px' }, play: { width: 40, height: 40, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '50%', backgroundColor: 'color-mix(in srgb, currentColor 16%, transparent)', color: 'inherit', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: 'currentColor' }, wave: { flexGrow: 1, display: 'flex', alignItems: 'center', gap: 2, height: 30, minWidth: 96, cursor: 'pointer' }, tick: (h: string, o: number) => ({ flexGrow: 1, height: h, borderRadius: 99, backgroundColor: 'currentColor', opacity: o }), speed: { fontSize: 12, fontWeight: 700, minWidth: 28, color: 'inherit' },
+  audio: { display: 'flex', alignItems: 'center', gap: 12, minWidth: 210, paddingBlock: 6, paddingInline: '6px 14px' }, play: { width: 40, height: 40, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '50%', backgroundColor: 'color-mix(in srgb, currentColor 16%, transparent)', color: 'inherit', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: 'currentColor' }, wave: { flexGrow: 1, display: 'flex', alignItems: 'center', gap: 2, height: 30, minWidth: 96, cursor: 'pointer', position:'relative', outlineWidth: {default:0, ':focus-within':2}, outlineStyle:'solid', outlineColor:'currentColor' }, seek:{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0,margin:0,cursor:'pointer'}, tick: (h: string, o: number) => ({ flexGrow: 1, height: h, borderRadius: 99, backgroundColor: 'currentColor', opacity: o }), speed: { fontSize: 12, fontWeight: 700, minWidth: 28, color: 'inherit' },
   file: { display: 'flex', alignItems: 'center', gap: 12, paddingBlock: 10, paddingInline: 12, borderRadius: 8, color: 'inherit', backgroundColor: { default: 'color-mix(in srgb, currentColor 7%, transparent)', ':hover': 'color-mix(in srgb, currentColor 12%, transparent)' } }, fileText: { flexGrow: 1, lineHeight: 1.35 }, fileName: { display: 'block', fontWeight: 600, fontSize: 16 }, fileSize: { display: 'block', fontSize: 13, opacity: 0.8 },
 });
 
+const photoLabel=(action:string,alt?:string)=>alt?`${action}: ${alt}`:action;
 const wanted = store<ReadonlySet<string>>(new Set()), want = (id: string) => wanted.set((l) => new Set(l).add(id));
 /** Com a poupança de dados, a fotografia espera por um toque (`tap`) ou fica só com o fundo. `lazy={false}` é o que se abriu de propósito. */
-export function Photo({ id, tom, alt = '', filter, whole, style, lazy = true, tap }: { id: string; /** Doze cores para ver enquanto não chega. */ tom?: string | undefined; alt?: string; filter?: string; whole?: boolean; style?: StyleXStyles; lazy?: boolean; tap?: boolean }) {
+export function Photo({ id, tom, alt = '', filter, whole, style, lazy = true, tap }: { id: string; /** Doze cores para ver enquanto não chega. */ tom?: string | undefined; alt?: string; filter?: string; whole?: boolean; style?: StyleXStyles; lazy?: boolean; tap?: boolean | 'parent' }) {
   const wait = saving(usePrefs()) && lazy && !/^(blob|data):/.test(id), here = wanted.use().has(id), src = useMediaUrl(wait && !here ? undefined : id), haze = tom && toneImage(tom), veil = !!haze && s.haze(haze);
-  if (tap && wait && !here) return <span role="img" aria-label={alt} onClick={(e) => { e.preventDefault(); e.stopPropagation(); want(id); }} {...stylex.props(s.img, s.wait, style)}><Icon as={ImageDown} size={24} />{alt || t('Toca para ver')}</span>;
-  return src ? <img src={src} alt={alt} loading={lazy ? 'lazy' : undefined} draggable={false} data-foto={id} {...stylex.props(s.img, whole && s.whole, veil, !!filter && s.filter(filterCss(filter)), style)} /> : <span role="img" aria-label={alt} {...stylex.props(s.img, veil, style)} />;
+  if (tap && wait && !here) {
+    const Tag=tap==='parent'?'span':'button',parent=Tag==='span';
+    return <Tag {...(parent?{'aria-hidden':true}:{type:'button' as const,'aria-label':photoLabel(t('Carregar fotografia'),alt),onClick:()=>want(id)})} {...stylex.props(s.img,s.wait,!parent&&s.cell,style)}><Icon as={ImageDown} size={24}/>{alt||t('Toca para ver')}</Tag>;
+  }
+  return src ? <img src={src} alt={alt} loading={lazy ? 'lazy' : undefined} draggable={false} data-foto={id} {...stylex.props(s.img, whole && s.whole, veil, !!filter && s.filter(filterCss(filter)), style)} /> : <span {...(alt?{role:"img","aria-label":alt}:{"aria-hidden":true})} {...stylex.props(s.img, veil, style)} />;
 }
 
 /** O som de outro vídeo, por cima deste. */
@@ -68,12 +72,13 @@ const bars = (seed: string) => { let h = 7; for (const k of seed) h = (h * 31 + 
 /** A velocidade escolhida vale para tudo o que se ouvir a seguir. */
 let pace = 1;
 export function Audio({ m, wave, auto }: { m: MediaUse; wave?: number[] | undefined; auto?: boolean }) {
-  const ref = useRef<HTMLAudioElement>(null), src = useMediaUrl(m.id), [on, setOn] = useState(false), [at, setAt] = useState(0), [rate, setRate] = useState(pace), len = m.dur || 1;
+  const ref = useRef<HTMLAudioElement>(null), src = useMediaUrl(m.id), [on, setOn] = useState(false), [at, setAt] = useState(0), [rate, setRate] = useState(pace),[duration,setDuration]=useState(0), len=Number.isFinite(duration)&&duration>0?duration:m.dur||1;
+
   return (
     <div {...stylex.props(s.audio)}>
-      {src && <audio ref={ref} src={src} preload="metadata" autoPlay={auto} onPlay={(e) => { setOn(true); setRate(pace); e.currentTarget.playbackRate = pace; }} onPause={() => setOn(false)} onEnded={() => setAt(0)} onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)} />}
+      {src && <audio ref={ref} src={src} preload="metadata" autoPlay={auto} onPlay={(e) => { setOn(true); setRate(pace); e.currentTarget.playbackRate = pace; }} onPause={() => setOn(false)} onLoadedMetadata={e=>{setDuration(e.currentTarget.duration||0);}} onEnded={() => setAt(0)} onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)} />}
       <button type="button" aria-label={on ? t('Pausa') : t('Ouvir')} onClick={() => (on ? ref.current?.pause() : void ref.current?.play())} {...stylex.props(s.play)}><Icon as={on ? Pause : Play} size={18} filled /></button>
-      <span aria-hidden onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); if (ref.current) ref.current.currentTime = ((e.clientX - r.left) / r.width) * len; }} {...stylex.props(s.wave)}>{(wave ?? bars(m.id)).map((h, i) => <i key={i} {...stylex.props(s.tick(`${h}%`, i / 28 < at / len ? 1 : 0.38))} />)}</span>
+      <span {...stylex.props(s.wave)}><input type="range" min={0} max={len} value={Math.min(at,len)} disabled={!src} aria-label={t('Posição do áudio')} aria-valuetext={span(at)+' / '+span(len)} onChange={e=>{if(ref.current)setAt(ref.current.currentTime=+e.target.value);}} {...stylex.props(s.seek)}/>{(wave ?? bars(m.id)).map((h,i)=><i aria-hidden key={i} {...stylex.props(s.tick(`${h}%`,i/28<at/len?1:0.38))}/>)}</span>
       <span {...stylex.props(s.time)}>{span(on || at ? at : len)}</span>
       <button type="button" aria-label={t('Velocidade')} onClick={() => { const n = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1; setRate(pace = n); if (ref.current) ref.current.playbackRate = n; }} {...stylex.props(s.speed)}>{rate}×</button>
     </div>
@@ -86,11 +91,13 @@ export type Shown = Post['media'][number];
 export const openPhotos = (media: Shown[], start = 0, of?: Post) => { void import('./Lightbox').then(({ Lightbox }) => show((close) => <Lightbox media={media} start={start} of={of} onClose={close} />), () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'))); };
 /** Grelha de fotografias e vídeos; o resto vem por baixo. */
 export function Gallery({ media, of, auto, sound, onSmall }: { media: Shown[]; of?: Post; auto?: boolean | undefined; sound?: MediaUse | undefined; onSmall?: (at: number, face?: string) => void }) {
-  const setOpen = (i: number) => openPhotos(looks, i, of), looks = media.filter((m) => m.kind === 'foto' || m.kind === 'video'), rest = media.filter((m) => m.kind === 'audio' || m.kind === 'ficheiro'), shown = looks.slice(0, 4), one = looks[0];
+  const saver=saving(usePrefs()), loaded=wanted.use(), waits=(m:Shown)=>m.kind==='foto'&&saver&&!/^(blob|data):/.test(m.id)&&!loaded.has(m.id);
+  const setOpen=(i:number)=>waits(looks[i]!)?want(looks[i]!.id):openPhotos(looks,i,of), looks = media.filter((m) => m.kind === 'foto' || m.kind === 'video'), rest = media.filter((m) => m.kind === 'audio' || m.kind === 'ficheiro'), shown = looks.slice(0, 4), one = looks[0];
+  const tile=(m:Shown,i:number,single=false)=><button key={m.id} type="button" aria-label={photoLabel(single?t(waits(m)?'Carregar fotografia':'Ampliar fotografia'):t(waits(m)?'Carregar {n} de {total}':'Abrir {n} de {total}',{n:i+1,total:looks.length}),m.alt||(!single?t(m.kind==='video'?'Vídeo':'Fotografia sem descrição'):undefined))} onClick={()=>setOpen(i)} {...stylex.props(single&&s.grid,s.cell,single&&s.ratio(m.w&&m.h?`${Math.min(2.2,Math.max(0.8,m.w/m.h))}`:'4/3'),looks.length===3&&i===0&&s.tall)} style={single?{width:'100%'}:undefined}>{m.kind==='video'?<Still m={m}/>:<Photo id={m.id} tom={m.tom} alt={m.alt} filter={m.filter} tap="parent"/>}{i===3&&looks.length>4&&<span {...stylex.props(s.more)}>+{looks.length-4}</span>}</button>;
   return (
     <>
-      {looks.length === 1 && one && (one.kind === 'video' ? <div {...stylex.props(s.grid)}><Video m={one} auto={!!auto} sound={sound} onSmall={onSmall} /></div> : <button type="button" aria-label={one.alt ? t('Ampliar: {alt}', { alt: one.alt }) : t('Ampliar fotografia')} onClick={() => setOpen(0)} {...stylex.props(s.grid, s.cell, s.ratio(one.w && one.h ? `${Math.min(2.2, Math.max(0.8, one.w / one.h))}` : '4/3'))} style={{ width: '100%' }}><Photo id={one.id} tom={one.tom} alt={one.alt} filter={one.filter} tap /></button>)}
-      {looks.length > 1 && <div {...stylex.props(s.grid, s.two, s.ratio(looks.length === 2 ? '2/1' : '4/3'))}>{shown.map((m, i) => <button key={m.id} type="button" aria-label={t('Abrir {n} de {total}', { n: i + 1, total: looks.length })} onClick={() => setOpen(i)} {...stylex.props(s.cell, looks.length === 3 && i === 0 && s.tall)}>{m.kind === 'video' ? <Still m={m} /> : <Photo id={m.id} tom={m.tom} alt={m.alt} filter={m.filter} tap />}{i === 3 && looks.length > 4 && <span {...stylex.props(s.more)}>+{looks.length - 4}</span>}</button>)}</div>}
+      {looks.length===1&&one&&(one.kind==='video'?<div {...stylex.props(s.grid)}><Video m={one} auto={!!auto} sound={sound} onSmall={onSmall}/></div>:tile(one,0,true))}
+      {looks.length>1&&<div {...stylex.props(s.grid,s.two,s.ratio(looks.length===2?'2/1':'4/3'))}>{shown.map((m,i)=>tile(m,i))}</div>}
       {rest.length > 0 && <Rest>{rest.map((m) => (m.kind === 'audio' ? <Audio key={m.id} m={m} /> : <FileRow key={m.id} m={m} />))}</Rest>}
       
     </>

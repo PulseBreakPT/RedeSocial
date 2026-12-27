@@ -34,6 +34,7 @@ export default function Licences() {
       parts={[{ id: 'letras', title: t('Letras') }, { id: 'dados', title: t('Mapas e dados') }, { id: 'navegador', title: t('No teu navegador') }, { id: 'servidor', title: t('No servidor') }]}>
       <article {...stylex.props(s.text)}>
         <section id="letras" {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{t('Letras')}</h2><p>{t('Todas com a licença SIL Open Font 1.1. Carrega numa para veres o aviso e o texto.')}</p><ul {...stylex.props(s.list)}>{LETTERS.map((k) => <Row key={k.name} name={k.name} note={t(k.use)} by={[k.by]} text={font} url={k.url} />)}</ul></section>
+        <p><a href={`${import.meta.env.BASE_URL}fonts/LICENCAS-CODIGO.txt`}>{t('Consultar os avisos originais completos e licenças do código (texto)')}</a></p>
         <section id="dados" {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{t('Mapas e dados')}</h2>{DATA.map((k, i) => <Part key={i} block={k} />)}</section>
         {lost ? <Empty icon={ScrollText} title={t('A lista não abriu')}>{t('Vê a ligação e tenta outra vez daqui a nada.')}</Empty> : <>{code('navegador', t('No teu navegador'), t('O código que chega ao teu aparelho quando abres o Largo.'), true)}{code('servidor', t('No servidor'), t('O código que só corre do nosso lado.'), false)}</>}
       </article>

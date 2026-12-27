@@ -90,3 +90,26 @@ it('retira comentários GIF antes de persistir sem alterar a imagem',async()=>{
  const a=await account('gifseg'),gif=Buffer.from('R0lGODlhAQABAPAAABFmqgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==','base64'),data=Buffer.from('coordenadas sinteticas'),raw=Buffer.concat([gif.subarray(0,-1),Buffer.from([33,254,data.length]),data,Buffer.from([0]),gif.subarray(-1)]);
  const response=await a.send('/api/media?name=test.gif',{method:'POST',body:new Uint8Array(raw),headers:{'content-type':'image/gif'}});expect(response.status).toBe(200);const row=await response.json();expect(row.name).toBe('fotografia.gif');expect(Buffer.from(await (await a.send('/media/'+row.id)).arrayBuffer())).toEqual(gif);
 });
+
+it('a API só devolve o marcador de mensagem apagada e não revela os campos de versões antigas',async()=>{
+ const a=await account('aliceapag'),b=await account('bobapag'),c=await account('carolapag');
+ await a.rpc('setFriend',{who:b.id,on:true});await b.rpc('setFriend',{who:a.id,on:true});
+ const {id:chat}=await a.rpc('openChat',{who:b.id}),file=await a.upload();
+ const old=await a.rpc('sendMessage',{chat,text:'segredo sintético na mensagem',media:[{id:file,kind:'foto'}]});
+ await b.rpc('reactMessage',{id:old.id,kind:'riso'});await a.rpc('setMessage',{id:old.id,starred:true,pinned:true});
+ await a.rpc('deleteMessage',{id:old.id,all:true});
+ expect(app.db.messages.get(old.id)).toMatchObject({deleted:true,text:'',media:[],starred:[],opened:[]});
+ expect((await b.send('/media/'+file)).status).toBe(404);
+ // Simula um registo histórico incompleto, sem propagar dados reais.
+ app.db.messages.patch(old.id,{text:'SEGREDO_ALICE_LEGADO',note:'SEGREDO_ALICE_NOTA',reply:old.id,story:'SEGREDO_ALICE_HISTORIA',was:[{text:'SEGREDO_ALICE_ANTIGO',at:1}],call:{room:'SEGREDO_ALICE_CHAMADA',video:true,secs:5,state:'feita'},starred:[a.id],once:true,opened:[b.id]});
+ const responses=[await b.rpc('getMessages',{chat}),await b.rpc('getChat',{id:chat}),await a.rpc('getStarred'),await a.rpc('exportData',{parts:['conversas']}),await b.rpc('getShared',{id:chat})];
+ expect(JSON.stringify(responses)).not.toContain('SEGREDO_ALICE');
+ const message=responses[0].items.find((m:{id:string})=>m.id===old.id);
+ expect(message).toMatchObject({deleted:true,text:'',media:[],reactions:[],starred:false,pinned:false});for(const key of ['reply','story','note','call','was','once','openedBy'])expect(message).not.toHaveProperty(key);
+ await expect(c.rpc('getMessages',{chat})).rejects.toMatchObject({status:403});
+ await expect(b.rpc('reactMessage',{id:old.id,kind:'riso'})).rejects.toMatchObject({status:403});
+ await expect(b.rpc('setMessage',{id:old.id,pinned:true})).rejects.toMatchObject({status:403});
+ const scheduled=await a.rpc('sendMessage',{chat,text:'Agendada',at:Date.now()+3600000});
+ await expect(b.rpc('reactMessage',{id:scheduled.id,kind:'riso'})).rejects.toMatchObject({status:403});
+ await expect(b.rpc('setMessage',{id:scheduled.id,pinned:true})).rejects.toMatchObject({status:403});
+});

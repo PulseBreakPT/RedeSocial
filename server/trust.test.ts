@@ -79,3 +79,13 @@ it('não elimina automaticamente a conta que tem denúncia, recurso ou pedido em
  await inactiveAccounts(x,vault,send);expect(db.users.has('ana')).toBe(true);expect(x.env.closeAccount).not.toHaveBeenCalled();
  db.opsRecords.patch('p',{state:'resolvido'});await inactiveAccounts(x,vault,send);expect(db.users.has('ana')).toBe(false);expect(x.env.closeAccount).toHaveBeenCalledWith('ana');
 });
+
+it('variantes Unicode equivalentes à password conhecida na lista local não passam pela normalização NFKC',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'exposure-normalized-'));
+ try{
+   const candidate='Ｐalavra de teste artificial 123',normalized=candidate.normalize('NFKC'),hash=(v:string)=>createHash('sha1').update(v).digest('hex').toUpperCase(),raw=hash(candidate),canonical=hash(normalized);
+   await writeFile(join(dir,raw.slice(0,5)+'.txt'),raw.slice(5)+':0\n');
+   await writeFile(join(dir,canonical.slice(0,5)+'.txt'),canonical.slice(5)+':1\n');
+   await expect(checkExposure(candidate,dir)).rejects.toThrow(/fuga/);
+ }finally{await rm(dir,{recursive:true});}
+});

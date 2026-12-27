@@ -96,7 +96,7 @@ const liveContact = (c: CredRow | undefined, k: {email?:string;phone?:string} | 
 export function purge(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); removeSessions(vault,out); invalidateCodes(vault,user); vault.passkeys.by('user', user).forEach((p) => vault.passkeys.del(p.id)); vault.push.by('user', user).forEach((p) => vault.push.del(p.id)); vault.creds.del(user); return out; }
 /** Termina as sessões sem mexer na conta. */
 export function closeSessions(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); removeSessions(vault,out); invalidateCodes(vault,user); bumpAuth(vault,user); return out; }
-export const accessOf = (vault: Vault, user: string) => ({ sessions: vault.sessions.by('user', user).length, two: !!vault.creds.get(user)?.totpOn || vault.passkeys.count('user', user) > 0 });
+export const accessOf = (vault: Vault, user: string, now=Date.now()) => {const sessions=vault.sessions.by('user',user).filter(s=>sessionValid(s,now));return {sessions:sessions.length,two:!!vault.creds.get(user)?.totpOn||vault.passkeys.count('user',user)>0,...(sessions.length&&{lastAccess:Math.max(...sessions.map(s=>s.seen))})};};
 // A instalação real só atribui o primeiro administrador ao contacto configurado e comprovado.
 function bootstrapAdmin(a:AuthEnv,user:string) { const u=a.x.db.users.get(user),c=a.vault.creds.get(user); if(!a.admin||!u||!c||!(age(u.birth,a.x.now)>=18)||a.x.db.users.all().some(k=>k.role==='admin')) return; if((c.emailOk && c.email===a.admin)||(c.phoneOk && c.phone===a.admin)) a.x.db.users.patch(u.id,{role:'admin'}); }
 export async function open(a: AuthEnv, user: string, staffProof=false, expectedVersion=currentVersion(a.vault,user)) {
@@ -139,7 +139,10 @@ function sensitiveSession(a: AuthEnv,s:SessionRow,u:UserRow) {
 }
 function revokeOthers(a: AuthEnv,who:string,keep?:string) { const out=a.vault.sessions.by('user',who).filter(s=>s.id!==keep).map(s=>s.id); removeSessions(a.vault,out); a.closed(out);invalidateCodes(a.vault,who);bumpAuth(a.vault,who);}
 const dummy = new WeakMap<AuthEnv['hash'],Promise<string>>();
-function dummyHash(a: AuthEnv) { let d=dummy.get(a.hash); if(!d){d=a.hash(token());dummy.set(a.hash,d);} return d; }
+export function warmLoginDummy(hash:AuthEnv['hash']) { let d=dummy.get(hash); if(!d){d=hash(token());dummy.set(hash,d);} return d; }
+function dummyHash(a:AuthEnv){return warmLoginDummy(a.hash);}
+/** Aviso fora da sessão, exclusivamente a um contacto que já estava verificado. Nunca contém o novo contacto ou credenciais. */
+function credentialNotice(a:AuthEnv,c:CredRow,title:string){if(c.emailOk&&c.email&&a.methods.email)void a.deliver(c.email,title,`${title} na tua conta ${a.site}. Se não foste tu, muda a palavra-passe e termina as outras sessões em ${a.origin}/definicoes/seguranca. Se não conseguires entrar, contacta o suporte por um canal oficial.`).catch(()=>{});}
 /** Mudanças sensíveis pedem a palavra-passe outra vez, para um telemóvel esquecido em cima da mesa não chegar. */
 async function prove(a: AuthEnv, c: CredRow, s: SessionRow, proof?: string) { if (!c.hash) { if(!a.vault.sessions.has(s.id)||currentVersion(a.vault,c.id)!==credentialVersion(c))throw stale(); if (a.methods.server && a.x.now - s.at > 15 * MIN) throw new Fault('Por segurança, sai e volta a entrar antes de fazeres isto.', 'proibido'); return; } a.hit(`prova:${c.id}`, 8, 15 * MIN); if (!proof || !await a.verify(proof, c.hash) || a.vault.creds.get(c.id)?.hash!==c.hash || currentVersion(a.vault,c.id)!==credentialVersion(c) || !a.vault.sessions.has(s.id)) throw new Fault('A palavra-passe não está certa.', 'proibido'); }
 
@@ -182,8 +185,7 @@ export const authOps = {
   login: op(obj({who:text(200,1),password:raw(200)}),async(a,i)=>{
     a.hit(`entrar:${a.ip}`,20,10*MIN);a.hit(`entrar-identificador:${fold(i.who.trim()).replace(/^@/,'')}`,20,10*MIN);let c:CredRow|undefined;try{c=find(a,i.who);}catch{/* mensagem genérica */}
     const wrong=()=>new Fault('O nome ou a palavra-passe não estão certos.','proibido');
-    if(!c?.hash){await a.verify(i.password,await dummyHash(a));throw wrong();}
-    if((c.locked??0)>a.x.now)throw wrong();
+    if(!c?.hash||(c.locked??0)>a.x.now){await a.verify(i.password,await dummyHash(a));throw wrong();}
     const hash=c.hash, valid=await a.verify(i.password,hash), current=a.vault.creds.get(c.id);
     if(!current||current.hash!==hash||credentialVersion(current)!==credentialVersion(c)||(current.locked??0)>a.x.now)throw wrong();
     if(!valid){const failed=current.failed+1;a.vault.creds.patch(c.id,{failed:failed>=8?0:failed,...(failed>=8&&{locked:a.x.now+15*MIN})});throw wrong();}
@@ -210,15 +212,15 @@ export const authOps = {
   reset:op(obj({to:text(200,3),code:text(10,6),password:raw(200)}),async(a,i)=>{
     const k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;a.hit(`usar:${a.ip}`,20,10*MIN);a.hit(`usar-contacto:${to}`,20,10*MIN);strong(i.password,'',a.methods.server);await a.checkExposure?.(i.password);
     const r=await redeem(a,'recuperar',to,i.code),c=a.vault.creds.get(r.data);if(!c||!liveContact(c,k)||r.ownerVersion!==credentialVersion(c))throw stale();strong(i.password,a.x.db.users.get(c.id)?.handle??'',a.methods.server);
-    const hash=await a.hash(i.password),current=a.vault.creds.get(c.id);if(!current||current.hash!==c.hash||credentialVersion(current)!==credentialVersion(c)||!liveContact(current,k))throw stale();
-    revokeOthers(a,c.id);a.vault.creds.patch(c.id,{hash,failed:0,locked:undefined});return gate(a,c.id);
+    if(c.hash&&await a.verify(i.password,c.hash))throw new Fault('Escolhe uma palavra-passe diferente da atual.');const hash=await a.hash(i.password),current=a.vault.creds.get(c.id);if(!current||current.hash!==c.hash||credentialVersion(current)!==credentialVersion(c)||!liveContact(current,k))throw stale();
+    revokeOthers(a,c.id);a.vault.creds.patch(c.id,{hash,failed:0,locked:undefined});credentialNotice(a,c,'Recuperação da palavra-passe concluída');return gate(a,c.id);
   }),
 
   switchTo: op(obj({ user: id }), async (a, i) => { for (const t of a.tokens) if ((await sessionOf(a.vault, t, a.x.now))?.user === i.user) { a.set([t, ...a.tokens.filter((o) => o !== t)]); return { ok: true }; } throw new Fault('Entra outra vez nessa conta.', 'entrar'); }),
   logout: op(obj({ all: opt(bool) }), async (a, i) => { const out = i.all ? a.tokens : a.tokens.slice(0, 1), ids = []; for (const t of out) { const h = await digest(t); ids.push(h); a.vault.sessions.del(h); for (const p of a.vault.push.all()) if (p.session === h) a.vault.push.del(p.id); } a.closed(ids); a.set(i.all ? [] : a.tokens.slice(1)); return { ok: true }; }),
   security: op(none, async (a) => { const { s, c } = await me(a), hide = (e?: string) => e && (e.includes('@') ? e.replace(/^(.{2}).*(@.*)$/, '$1…$2') : `${e.slice(0, 4)} … ${e.slice(-3)}`); return { password: !!c.hash, email: hide(c.email), emailOk: !!c.emailOk, phone: hide(c.phone), phoneOk: !!c.phoneOk, totp: !!c.totpOn, recovery: c.recovery.length, google: c.ext.some((e) => e.startsWith('google:')), apple: c.ext.some((e) => e.startsWith('apple:')), passkeys: a.vault.passkeys.by('user', c.id).map((p) => ({ id: p.id, name: p.name, at: p.at })), sessions: a.vault.sessions.by('user', c.id).sort((m, n) => n.seen - m.seen).map((k) => ({ id: k.id, device: device(k.ua), ip: k.ip, at: k.at, seen: k.seen, current: k.id === s.id })) }; }),
   revoke: op(obj({ session: opt(id) }), async (a, i) => { const { s } = await me(a), out = a.vault.sessions.by('user', s.user).filter((k) => (i.session ? k.id === i.session : k.id !== s.id)).map((k) => k.id); for (const o of out) { a.vault.sessions.del(o); for (const p of a.vault.push.all()) if (p.session === o) a.vault.push.del(p.id); } a.closed(out);invalidateCodes(a.vault,s.user);bumpAuth(a.vault,s.user); return { n: out.length }; }),
-  setPassword: op(obj({ old: opt(raw(200)), password: raw(200) }), async (a, i) => { const {s,c,u}=await me(a);sensitiveSession(a,s,u);await prove(a,c,s,i.old);strong(i.password,u.handle,a.methods.server);await a.checkExposure?.(i.password);const hash=await a.hash(i.password);if(a.vault.creds.get(c.id)?.hash!==c.hash||currentVersion(a.vault,c.id)!==credentialVersion(c)||!a.vault.sessions.has(s.id))throw stale();a.vault.creds.patch(c.id,{hash});revokeOthers(a,c.id,s.id);return {ok:true}; }),
+  setPassword: op(obj({ old: opt(raw(200)), password: raw(200) }), async (a, i) => { const {s,c,u}=await me(a);sensitiveSession(a,s,u);await prove(a,c,s,i.old);if(c.hash&&i.old?.normalize('NFKC')===i.password.normalize('NFKC'))throw new Fault('Escolhe uma palavra-passe diferente da atual.');strong(i.password,u.handle,a.methods.server);await a.checkExposure?.(i.password);const hash=await a.hash(i.password);if(a.vault.creds.get(c.id)?.hash!==c.hash||currentVersion(a.vault,c.id)!==credentialVersion(c)||!a.vault.sessions.has(s.id))throw stale();a.vault.creds.patch(c.id,{hash});revokeOthers(a,c.id,s.id);credentialNotice(a,c,'Palavra-passe alterada');return {ok:true}; }),
   /** Confirma a palavra-passe sem mudar nada: abre as conversas trancadas. */
   confirm: op(obj({ proof: opt(raw(200)) }), async (a, i) => { const { s, c } = await me(a); await prove(a, c, s, i.proof); return { ok: true as const, has: !!c.hash }; }),
   /** Quem, da agenda desta pessoa, já cá está. Os contactos servem só para esta comparação e não são guardados. */
@@ -229,13 +231,13 @@ export const authOps = {
   }),
   contactStart:op(obj({to:text(200,3),proof:opt(raw(200))}),async(a,i)=>{
     const {s,c,u}=await me(a),k=contact(i.to);if(!k)throw new Fault('Escreve um email ou um número de telemóvel.');can(a,k);sensitiveSession(a,s,u);await prove(a,c,s,i.proof);sameSession(a,c,s);a.hit(`contacto:${c.id}`,5,HOUR);const to=(k.email??k.phone)!;a.hit(`contacto-envio:${to}`,4,HOUR);
-    const o=find(a,i.to);if(o&&o.id!==c.id&&(k.email?o.emailOk:o.phoneOk))throw new Fault('Esse contacto já pertence a outra conta.','conflito');await issue(a,'contacto',to,'','Confirma este contacto na tua conta.',c.id);return {to};
+    const o=find(a,i.to);if(o&&o.id!==c.id&&(k.email?o.emailOk:o.phoneOk))throw new Fault('Esse contacto já pertence a outra conta.','conflito');await issue(a,'contacto',to,'','Confirma este contacto na tua conta.',c.id);if(k.email&&c.email!==k.email&&currentVersion(a.vault,c.id)===credentialVersion(c)&&a.vault.sessions.has(s.id))credentialNotice(a,c,'Pedido de alteração de email');return {to};
   }),
   contactConfirm:op(obj({to:text(200,3),code:text(10,6)}),async(a,i)=>{
     const {s,c,u}=await me(a),k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;sensitiveSession(a,s,u);a.hit(`contacto-confirmar:${c.id}`,20,10*MIN);
     const r=await redeem(a,'contacto',to,i.code,c.id);if(r.data!==c.id||r.ownerVersion!==credentialVersion(c)||!a.vault.sessions.has(s.id))throw stale();
     const o=find(a,to);if(o&&o.id!==c.id){if(k.email?o.emailOk:o.phoneOk)throw new Fault('Esse contacto já pertence a outra conta.','conflito');a.vault.creds.patch(o.id,k.email?{email:undefined,emailOk:false}:{phone:undefined,phoneOk:false});invalidateCodes(a.vault,o.id);bumpAuth(a.vault,o.id);}
-    a.vault.creds.patch(c.id,k.email?{email:k.email,emailOk:true}:{phone:k.phone,phoneOk:true});revokeOthers(a,c.id,s.id);bootstrapAdmin(a,c.id);return {ok:true};
+    a.vault.creds.patch(c.id,k.email?{email:k.email,emailOk:true}:{phone:k.phone,phoneOk:true});revokeOthers(a,c.id,s.id);bootstrapAdmin(a,c.id);if(k.email&&c.email!==k.email)credentialNotice(a,c,'Email da conta alterado');return {ok:true};
   }),
   totpStart:op(obj({proof:opt(raw(200))}),async(a,i)=>{
     const {s,c,u}=await me(a);sensitiveSession(a,s,u);if(c.totpOn)throw new Fault('A verificação em dois passos já está ligada.');await prove(a,c,s,i.proof);sameSession(a,c,s);a.hit(`totp-config:${c.id}`,5,HOUR);const key=secret();

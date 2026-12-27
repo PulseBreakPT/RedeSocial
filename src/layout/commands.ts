@@ -4,6 +4,8 @@ import { fold } from '../lib/util';
 import { MORE_TONES, nextTone, setTone } from '../lib/prefs';
 import { toast } from '../ui/toast';
 import { openComposer } from './composer-state';
+import { commandScore } from '../lib/commandUsage';
+export { used } from '../lib/commandUsage';
 
 export interface Command { id: string; label: string; icon: LucideIcon; /** Tecla que faz o mesmo. */ key?: string; note?: string; to?: string; run?: () => void; /** Outras maneiras de lhe chamar. */ also?: string }
 const late = <M,>(load: () => Promise<M>, then: (m: M) => void) => () => void load().then(then, () => toast('Estás sem rede. Tenta outra vez daqui a pouco.'));
@@ -38,8 +40,5 @@ export function near(a: string, b: string): boolean {
   return !x || y.startsWith(x.slice(1)) || y.slice(1).startsWith(x) || y.slice(1).startsWith(x.slice(1)) || (x[0] === y[1] && x[1] === y[0] && y.slice(2).startsWith(x.slice(2)));
 }
 
-const KEY = 'largo:usos';
-const read = (): Record<string, number> => { try { const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return v && typeof v === 'object' ? v as Record<string, number> : {}; } catch { return {}; } };
-/** O que se usa mais sobe. Só guarda o nome da ação, neste aparelho, e o que é antigo vai pesando menos. */
-export function used(id: string) { const all = read(); for (const k of Object.keys(all)) all[k] = Math.round(Number(all[k]) * 95) / 100; all[id] = (all[id] || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* sem espaço: fica a ordem de origem */ } }
-export function byUse(list: Command[]) { const all = read(); return list.map((c, i) => ({ c, i })).sort((a, b) => (Number(all[b.c.id]) || 0) - (Number(all[a.c.id]) || 0) || a.i - b.i).map(({ c }) => c); }
+// A ordenação aprende apenas enquanto esta sessão/tab está em utilização.
+export function byUse(list: Command[]) { return list.map((c, i) => ({ c, i })).sort((a, b) => commandScore(b.c.id)-commandScore(a.c.id) || a.i-b.i).map(({ c }) => c); }

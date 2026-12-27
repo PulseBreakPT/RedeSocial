@@ -12,6 +12,7 @@ export const config = {
   admin: e.ADMIN_CONTACT?.toLowerCase(), allowFirstAdmin: false, limits: e.RATE_LIMITS !== '0',
   smtp: e.SMTP_URL, from: e.MAIL_FROM ?? '', twilio: e.TWILIO_ACCOUNT_SID && e.TWILIO_AUTH_TOKEN && e.TWILIO_FROM ? { sid: e.TWILIO_ACCOUNT_SID, token: e.TWILIO_AUTH_TOKEN, from: e.TWILIO_FROM } : undefined,
   google: e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET ? { id: e.GOOGLE_CLIENT_ID, secret: e.GOOGLE_CLIENT_SECRET } : undefined, apple: e.APPLE_CLIENT_ID && e.APPLE_TEAM_ID && e.APPLE_KEY_ID && e.APPLE_PRIVATE_KEY ? { id: e.APPLE_CLIENT_ID, team: e.APPLE_TEAM_ID, key: e.APPLE_KEY_ID, pem: e.APPLE_PRIVATE_KEY.replaceAll('\\n', '\n') } : undefined,
+  // Configuração legada, conservada para compatibilidade; o adaptador externo está desativado.
   ai: e.ANTHROPIC_API_KEY && e.AI_MODEL ? { model: e.AI_MODEL } : undefined,
   ice:[{urls:e.STUN_URL??'stun:stun.l.google.com:19302'}],
   turn:turnConfig(e.TURN_URL,e.TURN_SHARED_SECRET),

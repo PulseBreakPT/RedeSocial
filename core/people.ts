@@ -1,3 +1,4 @@
+import { deletedMessageExport } from './messagePrivacy';
 import { forgetOpsUser, ownOpsView } from './opsAdmin';
 import { NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, canRequestFriend, changed, DEFAULTS, edgeId, friendIds, friends, groupAssociationVisible, guardEligible, guardOf, has, limit, link, minor, need, notify, own, part, person, protectedProfile, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
 import { quitAlbum, quitCapsule } from './juntos';
@@ -126,6 +127,7 @@ const toggles = { silencia: 'silencia', restringe: 'restringe', proximo: 'proxim
 export const PARTS = ['perfil', 'publicacoes', 'conversas', 'pessoas', 'atividade'] as const;
 // A exportação dos textos enviados não exporta escolhas privadas dos destinatários.
 function exportMessage(m:T.MessageRow,who:string){
+ if(m.deleted)return deletedMessageExport(m);
  const {opened,openedAt,hiddenFor,starred,plan,game,...sent}=m;
  const own=(items:string[]|undefined)=>(items??[]).filter(id=>id===who);
  const seat=game?.players.indexOf(who)??-1;
