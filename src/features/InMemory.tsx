@@ -1,7 +1,7 @@
 // O que se lê no perfil de quem morreu: uma frase calma e a mensagem de quem ficou com a conta.
 import * as stylex from '@stylexjs/stylex';
 import { Flower2, PenLine } from 'lucide-react';
-import type { Profile } from '../../core/types';
+import type { ProfileView as Profile } from '../../core/profileView';
 import { useDo } from '../api/queries';
 import { t } from '../lib/i18n';
 import { bp, c, font } from '../theme/tokens.stylex';

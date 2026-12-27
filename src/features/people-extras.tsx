@@ -1,7 +1,8 @@
 // O que só se abre de vez em quando sobre pessoas e perfis: apresentar amigos, puxar conversa, ver como os outros veem e arrumar várias publicações.
 import { Archive, Eye, Globe, HeartHandshake, MessageCircle, Plus, Trash2, UsersRound, X } from 'lucide-react';
 import { useState } from 'react';
-import type { Hook, Person, Post, Profile } from '../../core/types';
+import type { Hook, Person, Post } from '../../core/types';
+import type { ProfileView as Profile } from '../../core/profileView';
 import { rpc } from '../api/backend';
 import { useDo, useMe, usePages } from '../api/queries';
 import { t } from '../lib/i18n';
