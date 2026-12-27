@@ -10,7 +10,7 @@ export function useView<T extends string>(key: string, first: T, valid?: readonl
 }
 /** Formulários sensíveis ficam em memória, nunca no armazenamento partilhado do navegador. */
 export { kept };
-export function useKeep(key:string,value:Record<string,unknown>){const data=JSON.stringify(value);useEffect(()=>kept.write(key,JSON.parse(data)),[key,data]);}
+export function useKeep(key:string,value:Record<string,unknown>,enabled=true){const data=JSON.stringify(value);useEffect(()=>{if(enabled)kept.write(key,JSON.parse(data));},[key,data,enabled]);}
 /** Uma escolha de aspeto que vale para as próximas visitas, neste aparelho. */
 export function useHabit<T extends string>(key: string, first: T, valid: readonly T[]): [T, (v: T) => void] {
   const [v, set] = useState<T>(() => { try { const old = localStorage.getItem(`largo:${key}`) as T | null; return old && valid.includes(old) ? old : first; } catch { return first; } });
