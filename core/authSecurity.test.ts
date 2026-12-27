@@ -29,6 +29,24 @@ describe('Autenticação: recuperação e códigos',()=>{
  it('código de seis dígitos, prazo exato de 10 minutos e cinco erros concorrentes',async()=>{const w=world(),a=await w.join('ana'),b=w.browser();await b.run('sendCode',{to:a.email,why:'entrar'});const code=w.code(a.email);expect(code).toMatch(/^\d{6}$/);expect(w.vault.codes.get(`entrar:${a.email}`)?.hash).not.toContain(code);const wrong=code==='000000'?'111111':'000000';expect(successes(await Promise.allSettled(Array.from({length:5},()=>b.run('loginCode',{to:a.email,code:wrong}))))).toBe(0);await expect(b.run('loginCode',{to:a.email,code})).rejects.toThrow();await b.run('sendCode',{to:a.email,why:'entrar'});const expired=w.code(a.email);w.advance(10*MIN);await expect(b.run('loginCode',{to:a.email,code:expired})).rejects.toThrow();});
  it('só um pedido concorrente pode consumir o mesmo código de entrada',async()=>{const w=world(),a=await w.join('ana'),b=w.browser(),c=w.browser();await b.run('sendCode',{to:a.email,why:'entrar'});const code=w.code(a.email),results=await Promise.allSettled([b.run('loginCode',{to:a.email,code}),c.run('loginCode',{to:a.email,code})]);expect(successes(results)).toBe(1);expect(w.vault.codes.has(`entrar:${a.email}`)).toBe(false);expect(w.hits).toContain(`usar-codigo-conta:${a.id}`);});
  it('só um reset concorrente, termina sessões e invalida códigos pendentes',async()=>{const w=world(),a=await w.join('ana'),b=w.browser(),c=w.browser();await b.run('sendCode',{to:a.email,why:'entrar'});const old=w.code(a.email);await b.run('sendCode',{to:a.email,why:'recuperar'});const code=w.code(a.email),results=await Promise.allSettled([b.run('reset',{to:a.email,code,password:replacement}),c.run('reset',{to:a.email,code,password:replacement})]);expect(successes(results)).toBe(1);expect(await a.session()).toBeUndefined();expect(w.closed.length).toBeGreaterThan(0);await expect(w.browser().run('loginCode',{to:a.email,code:old})).rejects.toThrow();await expect(w.browser().run('login',{who:a.email,password})).rejects.toThrow();expect((await w.browser().run('login',{who:a.email,password:replacement}))).toMatchObject({ok:true});});
+ it('a alteração de contacto exige a sessão que comprovou a palavra-passe e não consome o código através de outra',async()=>{
+   const w=world(),a=await w.join('ana'),b=w.browser(),to='novo@largo.test';
+   await b.run('login',{who:a.email,password});
+   await a.run('contactStart',{to,proof:password});const code=w.code(to);
+   await expect(b.run('contactConfirm',{to,code})).rejects.toThrow();
+   expect(w.vault.creds.get(a.id)?.email).toBe(a.email);
+   await a.run('contactConfirm',{to,code});expect(w.vault.creds.get(a.id)?.email).toBe(to);
+   expect(await b.session()).toBeUndefined();
+ });
+ it('um código de alteração de contacto não sobrevive à sessão e códigos antigos não mudam endereço',async()=>{
+   const w=world(),a=await w.join('ana'),to='novo@largo.test';
+   await a.run('contactStart',{to,proof:password});const code=w.code(to);await a.run('logout',{});
+   await a.run('login',{who:a.email,password});
+   await expect(a.run('contactConfirm',{to,code})).rejects.toThrow();
+   w.vault.codes.put({id:`contacto:${to}`,hash:await digest(`contacto:${to}:${code}`),until:w.now()+10*MIN,tries:0,data:a.id,ownerVersion:w.vault.creds.get(a.id)?.authVersion??0});
+   await expect(a.run('contactConfirm',{to,code})).rejects.toThrow();
+   expect(w.vault.creds.get(a.id)?.email).toBe(a.email);
+ });
  it('mudar contacto invalida códigos e não permite remover contacto confirmado de outra conta',async()=>{const w=world(),a=await w.join('ana'),b=w.browser();await b.run('sendCode',{to:a.email,why:'recuperar'});const recover=w.code(a.email),newEmail='nova@largo.test';await a.run('contactStart',{to:newEmail,proof:password});await a.run('contactConfirm',{to:newEmail,code:w.code(newEmail)});await expect(b.run('reset',{to:a.email,code:recover,password:replacement})).rejects.toThrow();const other=await w.join('bia');const target='disputa@largo.test';await a.run('contactStart',{to:target,proof:password});const pending=w.code(target);w.vault.creds.patch(other.id,{email:target,emailOk:true});await expect(a.run('contactConfirm',{to:target,code:pending})).rejects.toThrow(/pertence/);expect(w.vault.creds.get(other.id)?.email).toBe(target);});
  it('registo real sem versão explícita ou com versão vencida não cria utilizador',async()=>{
    const w=world(), b=w.browser(), base={name:'Teste',handle:'termos1',birth:'1990-01-01',contact:'termos1@largo.test',password};
