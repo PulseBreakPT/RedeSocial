@@ -125,6 +125,14 @@ export const memberOf = (x: Ctx, group: string, who = x.me) => { const m = x.db.
 const RANK: Record<T.GroupRole, number> = { dono: 3, admin: 2, moderador: 1, membro: 0 };
 export const rank = (m?: T.MemberRow) => (m ? RANK[m.role] : -1);
 export const canSeeGroup = (x: Ctx, g: T.GroupRow) => isStaff(x) || (x.db.members.get(`${g.id}:${x.me}`)?.state !== 'banido' && (g.privacy === 'publico' || !!memberOf(x, g.id)));
+// A associação a uma comunidade não equivale a uma autorização para divulgar a identidade de todos os membros.
+// A gestão local tem uma via separada; recomendações e diretórios normais usam a mesma decisão.
+export function groupAssociationVisible(x:Ctx,g:T.GroupRow|undefined,who:string){
+ const u=x.db.users.get(who);
+ if(!g||!active(x,u)||u.memorial||blocked(x,x.me,who)||!memberOf(x,g.id,who))return false;
+ if(x.db.members.get(g.id+':'+x.me)?.state==='banido'||(g.privacy!=='publico'&&!memberOf(x,g.id)))return false;
+ return who===x.me||friends(x,x.me,who)||(age(u.birth,x.now)>=18&&!u.settings.privado);
+}
 export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && !s.but?.includes(x.me) && !has(x, 'oculta', s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? (!minor(x,x.db.users.get(s.author)!) && !x.db.users.get(s.author)!.settings.privado) || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : has(x, 'proximo', s.author, x.me)));
 
 export function communityWords(x:Ctx, group:string|undefined, value:string) {
