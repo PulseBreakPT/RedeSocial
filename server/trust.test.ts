@@ -69,3 +69,13 @@ it('conta inativa não perde acesso ou dados quando a preparação durável falh
  await inactiveAccounts(x,vault,send);expect(x.env.prepareAccountErasure).toHaveBeenCalledWith('ana',x.now);
  expect(db.users.has('ana')).toBe(false);expect(x.env.closeAccount).toHaveBeenCalledWith('ana');
 });
+
+it('não elimina automaticamente a conta que tem denúncia, recurso ou pedido em curso',async()=>{
+ const {x,vault,db}=setup(),send=vi.fn().mockResolvedValue(undefined);await inactiveAccounts(x,vault,send);x.now+=181*DAY;
+ db.reports.put({id:'r',by:'ana',owner:'outra',target:'outra',what:'pessoa',reason:'burla',note:'Teste',proof:'Teste',at:x.now-1000,weight:10,state:'aberta'});
+ await inactiveAccounts(x,vault,send);expect(db.users.has('ana')).toBe(true);db.reports.patch('r',{state:'fechada',closed:x.now,decision:'nada'});
+ db.appeals.put({id:'a',user:'ana',report:'r',text:'Teste',at:x.now,state:'aberto'});await inactiveAccounts(x,vault,send);expect(db.users.has('ana')).toBe(true);db.appeals.patch('a',{state:'recusado',answer:'Recebido'});
+ db.opsRecords.put({id:'p',kind:'privacidade',title:'Teste',body:'Teste',at:x.now,updated:x.now,rev:1,author:'ana',owner:'ana',state:'novo',priority:'alta',history:[]});
+ await inactiveAccounts(x,vault,send);expect(db.users.has('ana')).toBe(true);expect(x.env.closeAccount).not.toHaveBeenCalled();
+ db.opsRecords.patch('p',{state:'resolvido'});await inactiveAccounts(x,vault,send);expect(db.users.has('ana')).toBe(false);expect(x.env.closeAccount).toHaveBeenCalledWith('ana');
+});
