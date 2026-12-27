@@ -1572,6 +1572,42 @@
       "reviewScope": "embedding manifests in RIFF-compatible assets; PNG caBX",
       "finding": "A credencial pode estar num bloco C2PA em WebP ou caBX em PNG. Alterar bytes pode invalidar a associação criptográfica.",
       "application": "Recusa sanitização de WebP/PNG que alteraria imagem com bloco de credenciais; presença não prova autenticidade."
+    },
+    {
+      "id": "itu-t86-appn-2024",
+      "url": "https://www.itu.int/epublications/publication/itu-t-t-86-v2-2024-02-information-technology-digital-compression-and-coding-of-continuous-tone-still-images-appn-markers",
+      "title": "ITU-T T.86 (V2), 02/2024, JPEG APPn Markers",
+      "authority": "ITU",
+      "kind": "norma",
+      "topics": [
+        "privacidade",
+        "seguranca",
+        "multimedia"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "identificadores APP0/1/2 e função da tabela A.1",
+      "finding": "Marcadores JPEG APPn transportam informação de aplicação, incluindo JFIF, EXIF e ICC; remoção indiscriminada pode comprometer uso.",
+      "application": "Recusa os segmentos conhecidos para informação privada sem alterar bytes de JPEG aceites; mantém ICC/JUMBF identificados."
+    },
+    {
+      "id": "iptc-photo-metadata-guide",
+      "url": "https://www.iptc.org/std//photometadata/documentation/userguide/",
+      "title": "IPTC Photo Metadata User Guide",
+      "authority": "IPTC",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "direitos-autor",
+        "multimedia"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "IPTC-IIM, XMP, cabeçalhos JPEG APP1/APP13, autoria e licença",
+      "finding": "Metadados IPTC/XMP também podem conter autoria e licenciamento; retirada indiscriminada pode afetar direitos.",
+      "application": "Informar sobre efeito das transformações em permissões e créditos; não publicar cópia alterada quando a licença exigir conservação."
     }
   ]
 }
