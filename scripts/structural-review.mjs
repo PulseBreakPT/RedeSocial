@@ -1,6 +1,7 @@
 // Verificação de uma revisão operacional específica, executada pelo administrador do VPS.
 // Não gera aprovações: a autorização tem de existir fora do checkout, em ficheiro privado de root.
-// Alterações de esquema, armazenamento ou migrações continuam sempre bloqueadas.
+// Alterações do motor de armazenamento, esquema ou dados continuam sempre bloqueadas.
+// Revisões da fronteira de segurança do armazenamento exigem classificação própria e autorização exata.
 import { constants, openSync, fstatSync, readFileSync, closeSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const sha = /^[0-9a-f]{40}$/;
@@ -9,9 +10,12 @@ const pathGate = /^(?:core\/(?:store|schema|types)\.|server\/storage)|(?:^|\/)(?
 export function verifyReview({from,to,changed}, record, now=Date.now()) {
   if (!sha.test(from) || !sha.test(to) || from === to || typeof changed !== 'string') return false;
   const structural=changed.split('\n').filter(x=>pathGate.test(x));
-  // Só a revisão de tipos, sem alteração das estruturas persistidas, pode seguir por esta via.
-  if (structural.length !== 1 || structural[0] !== 'core/types.ts') return false;
-  if (!record || record.from!==from || record.to!==to || record.classification!=='optional-json-fields-only') return false;
+  if (!record || record.from!==from || record.to!==to) return false;
+  const typesOnly=structural.length===1 && structural[0]==='core/types.ts';
+  // A fronteira de armazenamento é distinta do motor e das migrações. Não admite outros caminhos estruturais.
+  // O teste tem de fazer parte da alteração revista; a classificação não é uma prova automática de compatibilidade.
+  const boundaryOnly=structural.length===2 && structural.includes('server/storageSecurity.ts') && structural.includes('server/storageSecurity.test.ts');
+  if (!(typesOnly && record.classification==='optional-json-fields-only') && !(boundaryOnly && record.classification==='storage-boundary-validation-only')) return false;
   if (typeof record.ticket!=='string' || !/^PR-[1-9][0-9]{0,8}$/.test(record.ticket)) return false;
   if (!Number.isSafeInteger(record.expiresAt) || record.expiresAt<=now || record.expiresAt>now+2*3600000) return false;
   return true;
@@ -21,7 +25,7 @@ export function readRootReview(path) {
   const fd=openSync(path, constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
   try {
     const s=fstatSync(fd);
-    if(!s.isFile() || s.uid!==0 || (s.mode&0o077)!==0 || s.size>4096) throw Error('A revisão não é privada de root.');
+    if(!s.isFile() || s.nlink!==1 || s.uid!==0 || (s.mode&0o077)!==0 || s.size<1 || s.size>4096) throw Error('A revisão não é privada de root.');
     return JSON.parse(readFileSync(fd,'utf8'));
   } finally { closeSync(fd); }
 }
