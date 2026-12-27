@@ -1,0 +1,34 @@
+// Verificação de uma revisão operacional específica, executada pelo administrador do VPS.
+// Não gera aprovações: a autorização tem de existir fora do checkout, em ficheiro privado de root.
+// Alterações de esquema, armazenamento ou migrações continuam sempre bloqueadas.
+import { constants, openSync, fstatSync, readFileSync, closeSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const sha = /^[0-9a-f]{40}$/;
+const pathGate = /^(?:core\/(?:store|schema|types)\.|server\/storage)|(?:^|\/)(?:migration|migrations|schema)\//;
+
+export function verifyReview({from,to,changed}, record, now=Date.now()) {
+  if (!sha.test(from) || !sha.test(to) || from === to || typeof changed !== 'string') return false;
+  const structural=changed.split('\n').filter(x=>pathGate.test(x));
+  // Só a revisão de tipos, sem alteração das estruturas persistidas, pode seguir por esta via.
+  if (structural.length !== 1 || structural[0] !== 'core/types.ts') return false;
+  if (!record || record.from!==from || record.to!==to || record.classification!=='optional-json-fields-only') return false;
+  if (typeof record.ticket!=='string' || !/^PR-[1-9][0-9]{0,8}$/.test(record.ticket)) return false;
+  if (!Number.isSafeInteger(record.expiresAt) || record.expiresAt<=now || record.expiresAt>now+2*3600000) return false;
+  return true;
+}
+export function readRootReview(path) {
+  if (process.getuid?.()!==0) throw Error('A revisão requer administração autorizada.');
+  const fd=openSync(path, constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+  try {
+    const s=fstatSync(fd);
+    if(!s.isFile() || s.uid!==0 || (s.mode&0o077)!==0 || s.size>4096) throw Error('A revisão não é privada de root.');
+    return JSON.parse(readFileSync(fd,'utf8'));
+  } finally { closeSync(fd); }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const [from,to,changed,file]=process.argv.slice(2);
+    if(!verifyReview({from,to,changed},readRootReview(file))) throw Error('Revisão em falta ou incompatível.');
+    process.stdout.write('Revisão estrutural específica válida.\n');
+  } catch { process.stderr.write('Alteração estrutural exige revisão e estratégia de migração.\n');process.exitCode=1; }
+}

@@ -118,7 +118,17 @@ describe('rede', () => {
   });
   it('duas pessoas veem-se em tempo real e nada se perde ao reiniciar', async () => {
     const a = await join2('rita'), b = await join2('joao'), wa = a.live(), wb = b.live(); await Promise.all([wa.open, wb.open]); await a.rpc('setFriend', { who: b.id, on: true }); await until(() => wb.got.some((e) => e.t === 'aviso')); await b.rpc('setFriend', { who: a.id, on: true }); await a.rpc('updateSettings',{online:true}); await b.rpc('updateSettings',{online:true}); expect((await a.rpc('getPeople'))[0].online).toBe(true); await a.rpc('publish', { text: 'Olá https://exemplo.pt', audience: 'amigos', media: [] }); await until(() => wb.got.some((e) => e.t === 'novo')); expect((await b.rpc('getFeed', { scope: 'recente' })).items[0].link.title).toBe('Como se vai chamar'); const { id } = await a.rpc('openChat', { who: b.id }); await a.rpc('sendMessage', { chat: id, text: 'então?' }); await until(() => wb.got.some((e) => e.t === 'mensagem')); await b.rpc('typing', { id }); await until(() => wa.got.some((e) => e.t === 'escreve')); wa.w.close(); wb.w.close();
-    await app.stop(); app = await start(cfg, opt); expect((await b.rpc('getMessages', { chat: id })).items.at(-1).text).toBe('então?'); expect((await b.rpc('getFeed', { scope: 'recente' })).items).toHaveLength(1);
+    // Simula uma linha de utilizador gravada por uma versão antiga, e outra pela nova.
+    const accepted=app.db.users.get(b.id)!.termsAccepted, legacy={v:'2020-01-01',at:1};
+    expect(accepted?.v).toBe(TERMS);
+    app.db.users.patch(a.id,{terms:legacy,termsAccepted:undefined,termsNotice:undefined});
+    await a.auth('state'); expect(app.db.users.get(a.id)!.termsNotice?.v).toBe(TERMS);
+    await app.stop(); app = await start(cfg, opt);
+    expect(app.db.users.get(a.id)).toMatchObject({terms:legacy,termsNotice:{v:TERMS}});
+    expect(app.db.users.get(a.id)!.termsAccepted).toBeUndefined();
+    expect(app.db.users.get(b.id)!.termsAccepted).toEqual(accepted);
+    expect((await a.rpc('getMe')).id).toBe(a.id);
+    expect((await b.rpc('getMessages', { chat: id })).items.at(-1).text).toBe('então?'); expect((await b.rpc('getFeed', { scope: 'recente' })).items).toHaveLength(1);
   });
   it('ficheiros: tipo pelo conteúdo, partes, limites e dono', async () => {
     const a = await join2('foto'), up = (b: Buffer, type = 'image/png') => a.send('/api/media?name=x.png&w=10&h=10', { method: 'POST', body: new Uint8Array(b), headers: { 'content-type': type } }), png = Buffer.concat([Buffer.from([0x89]), Buffer.from('PNG....'), Buffer.alloc(2000, 7)]), m = await (await up(png)).json(); expect(m).toMatchObject({ kind: 'foto', mime: 'image/png', size: png.length }); const part = await a.send(`/media/${m.id}`, { headers: { range: 'bytes=1-3' } }); expect([part.status, await part.text()]).toEqual([206, 'PNG']); expect((await a.send(`/media/${m.id}`, { headers: { range: 'bytes=9999-' } })).status).toBe(416); expect((await browser().send(`/media/${m.id}`)).status).toBe(404);

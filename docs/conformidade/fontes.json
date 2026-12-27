@@ -509,6 +509,24 @@
       "reviewScope": "Secções 2.2 (proteção por defeito), acessibilidade e transparência, pp. 11, 13 e 15 da consulta anterior.",
       "finding": "As medidas por defeito devem limitar acessibilidade, extensão, quantidade e conservação; a transparência deve corresponder ao efeito real das escolhas.",
       "application": "Registo e comunicações separados, sem transformar um aviso em aceitação; confirmar valores e autorizações no servidor."
+    },
+    {
+      "id": "github-deployment-protection",
+      "url": "https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments",
+      "title": "GitHub Docs — Deployment environments",
+      "authority": "GitHub",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "engenharia",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Descrição dos controlos de deployment e necessidade de aprovações.",
+      "finding": "As proteções de ambiente podem exigir aprovação e avaliação antes da execução; não são substituídas por sucesso de testes.",
+      "application": "Preservar gate estrutural; preparar revisão de release exata fora do checkout, com aprovação operacional e validação de compatibilidade."
     }
   ]
 }
