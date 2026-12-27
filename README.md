@@ -1,7 +1,7 @@
 # RedeSocial
 
 Rede social para pessoas, sem publicidade, monetização, carteira, marketplace ou contas comerciais: publicações, histórias, sondagens, comentários, amigos, grupos, mensagens e notificações.
-O nome que aparece no site, **Largo**, é provisório e muda-se em `src/brand.ts`.
+O nome que aparece no site é **Lusorae**, definido em `src/brand.ts`.
 
 > **A versão GitHub Pages é uma demonstração.** O repositório também contém servidor Node.js, com armazenamento SQLite ou PostgreSQL, autenticação e WebSockets. A demonstração guarda os dados no navegador. Nenhuma operação comercial está disponível no motor ou no servidor.
 
@@ -119,4 +119,4 @@ As cópias são cifradas e autenticadas com AES-256-GCM, ficheiros privados 0600
 
 ## Segurança desde a conceção
 
-Cinco documentos obrigatórios para evoluir o Largo sem regressões: [Segurança](docs/seguranca/01-seguranca.md), [Autenticação](docs/seguranca/02-autenticacao.md), [Proteção de dados](docs/seguranca/03-protecao-dados.md), [Mapa de ameaças](docs/seguranca/04-mapa-ameacas.md), [Checklist de lançamento](docs/seguranca/05-checklist-lancamento.md). A demo e a produção real têm gates separados; sem evidência não há aprovação de produção.
+Cinco documentos obrigatórios para evoluir o Lusorae sem regressões: [Segurança](docs/seguranca/01-seguranca.md), [Autenticação](docs/seguranca/02-autenticacao.md), [Proteção de dados](docs/seguranca/03-protecao-dados.md), [Mapa de ameaças](docs/seguranca/04-mapa-ameacas.md), [Checklist de lançamento](docs/seguranca/05-checklist-lancamento.md). A demo e a produção real têm gates separados; sem evidência não há aprovação de produção.

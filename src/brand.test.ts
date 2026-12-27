@@ -14,8 +14,30 @@ describe('identidade pública Lusorae',()=>{
   const manifest=JSON.parse(read('public/manifest.webmanifest'));
   expect(manifest.name).toBe(BRAND);expect(manifest.short_name).toBe(BRAND);
   expect(read('android/app/src/main/res/values/strings.xml')).toContain('>Lusorae</string>');
-  expect(JSON.stringify(DOCS)).not.toMatch(/\bLargo\b/);
+  expect(JSON.stringify(DOCS)).not.toMatch(/\blargo\b/i);
   expect(read('scripts/public-legal.mjs')).not.toContain('Lusorae (Largo)');
+ });
+ it('a marca está também nos rótulos do feed, miniaturas das histórias e ficheiros exportados',()=>{
+  const texts = [
+   ['src/features/Today.tsx','Hoje no Lusorae','Hoje no largo'],
+   ['src/features/PostList.tsx','O Lusorae ainda está sossegado','O largo ainda está sossegado'],
+   ['src/features/story/Tray.tsx','lusorae.pt','largo.pt'],
+   ['src/pages/Settings.tsx','codigos-lusorae.txt','codigos-largo.txt'],
+   ['src/pages/Settings.tsx','lusorae-dados.html','largo-dados.html'],
+   ['src/pages/Settings.tsx','lusorae-dados.json','largo-dados.json'],
+   ['src/pages/Activity.tsx','download(`lusorae-${kind}.txt','download(`largo-${kind}.txt'],
+   ['src/pages/Us.tsx','download(`lusorae-${p.handle}.txt','download(`largo-${p.handle}.txt'],
+   ['src/ui/save-media.ts','a.download = `lusorae-','a.download = `largo-'],
+   ['src/features/admin/accounts.tsx','download(`lusorae-conta-','download(`largo-conta-'],
+   ['src/features/admin/log.tsx','lusorae-registo.csv','largo-registo.csv'],
+   ['src/features/admin/operations.tsx','csv(`lusorae-','csv(`largo-'],
+   ['src/features/admin/overview.tsx','file={`lusorae-','file={`largo-'],
+   ['src/ui/floor.ts','Mar aberto','Mar largo'],
+   ['src/lib/ics.ts','PRODID:-//Lusorae//PT','PRODID:-//Largo//PT'],
+  ];
+  for(const [path,correct,legacy] of texts){const text=read(path!);expect(text,path).toContain(correct!);expect(text,path).not.toContain(legacy!);}
+  expect(read('src/features/PostList.tsx')).not.toContain('Já deste a volta ao largo.');
+  expect(read('src/features/story/Tray.tsx')).not.toContain("text: 'largo'");
  });
  it('não muda a API, identidade PWA nem os identificadores persistentes',()=>{
   const manifest=JSON.parse(read('public/manifest.webmanifest'));
