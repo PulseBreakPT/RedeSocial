@@ -3632,6 +3632,78 @@
       "reviewScope": "Plano gratuito nos centros de dados EUA/UE/Índia, capacidade e limitações.",
       "finding": "Até cinco caixas em um domínio; acesso web, disponibilidade regional a validar.",
       "application": "Alternativa potencial, fornecedor e tratamento sujeitos a autorização e validação; SMTP não presumido."
+    },
+    {
+      "id": "hostinger-mailboxes",
+      "url": "https://www.hostinger.com/support/1583217-how-to-create-and-manage-mailboxes-for-hostinger-email/",
+      "title": "Hostinger — Create mailboxes",
+      "authority": "Hostinger",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Requisitos do plano e criação de caixas",
+      "finding": "Confirmar caixa existente antes de divulgar contacto.",
+      "application": "Validar no serviço contratado e testar; não declarar configuração concluída."
+    },
+    {
+      "id": "hostinger-mail-dns",
+      "url": "https://www.hostinger.com/support/8671319-set-up-a-domain-for-hostinger-email-manually/",
+      "title": "Hostinger — Set up domain manually",
+      "authority": "Hostinger",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "MX, SPF, DKIM e DMARC",
+      "finding": "Utilizar valores do plano; preservar registos existentes.",
+      "application": "Validar no serviço contratado e testar; não declarar configuração concluída."
+    },
+    {
+      "id": "hostinger-mail-config",
+      "url": "https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/",
+      "title": "Hostinger — Email configuration",
+      "authority": "Hostinger",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "SMTP TLS 465 e alternativa 587",
+      "finding": "Configurar transporte autenticado após validar plano e caixa.",
+      "application": "Validar no serviço contratado e testar; não declarar configuração concluída."
+    },
+    {
+      "id": "hostinger-mail-app-password",
+      "url": "https://www.hostinger.com/support/how-to-create-an-app-password-for-hostinger-email/",
+      "title": "Hostinger — Third-party app password",
+      "authority": "Hostinger",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Credenciais de aplicação separadas e revogáveis",
+      "finding": "Guardar credencial exclusiva na VPS, sem expor a palavra-passe principal.",
+      "application": "Validar no serviço contratado e testar; não declarar configuração concluída."
     }
   ]
 }
