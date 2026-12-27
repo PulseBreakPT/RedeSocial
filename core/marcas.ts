@@ -1,7 +1,8 @@
 // Marcas pessoais: o que cada um guarda, põe à frente, cala ou pede para lhe lembrarem. Só o próprio as vê.
 import { seat } from './chats';
-import { minor, active, as, ban, blocked, canSeeGroup, changed, friends, limit, need, notify, person, rank, memberOf, read, seesPost, seesStory, postRow, write, type Ctx } from './ctx';
+import { age, active, as, ban, blocked, canSeeGroup, changed, limit, need, notify, person, rank, memberOf, read, seesPost, seesStory, postRow, write, type Ctx } from './ctx';
 import { seesEvent } from './events';
+import { callPairAllowed, liveAudienceAllowed } from './rooms';
 import { postView, topicsOf, allowsPostPlace, safePostPlace } from './posts';
 import { bool, Fault, id, int, list, none, obj, one, opt, text } from './schema';
 import { clip, DAY, hashtags, newId } from './text';
@@ -23,7 +24,7 @@ function behind(x: Ctx, kind: T.MarkKind, target: string): { name: string; href:
   if (kind === 'responder') { const m = d.messages.get(target), c = m && d.chats.get(m.chat); return m && c && !m.deleted && !m.hiddenFor.includes(x.me) && seat(x, c) ? { name: d.users.get(m.from)?.name ?? '', href: `${c.group ? `/grupos/${c.group}/canais/${c.id}` : `/mensagens/${c.id}`}?em=${m.id}` } : undefined; }
   const l = d.lives.get(target); return l && seesLive(x, l) ? { name: l.title, href: '/diretos' } : undefined;
 }
-const seesLive = (x: Ctx, l: T.LiveRow) => l.host === x.me || (!blocked(x, x.me, l.host) && active(x, x.db.users.get(l.host)) && (!minor(x,x.db.users.get(l.host)!) || friends(x,x.me,l.host)) && (l.group ? !!memberOf(x, l.group) : l.audience === 'publico' || friends(x, x.me, l.host)));
+export const seesLive = (x:Ctx,l:T.LiveRow)=>liveAudienceAllowed(x,l.host,l.group,l.audience);
 const liveView = (x: Ctx, l: T.LiveRow) => ({ id: l.id, title: l.title, at: l.at, host: person(x, l.host), audience: l.audience, mine: l.host === x.me, remind: marked(x, 'direto', l.id), waiting: x.db.marks.by('target', `direto:${l.id}`).length, ...(l.topic && { topic: l.topic }), ...(l.group && x.db.groups.has(l.group) && { group: { id: l.group, name: x.db.groups.get(l.group)!.name } }) });
 const WHEN = new Set<T.MarkKind>(['lembraEvento', 'lembraAnos', 'responder', 'direto']);
 const TOPICS: Partial<Record<T.MarkKind, T.Topic[]>> = { evento: ['events'], lembraEvento: ['events'], lembraAnos: ['people'], pessoa: ['people'], semTendencia: ['posts'], direto: ['rooms'], som: ['posts'], responder: ['chats'], canal: ['chats'] };
@@ -68,13 +69,14 @@ export const marcas = {
   getLives: read('rooms', none, (x) => x.db.lives.all().filter((l) => l.at > x.now - 3 * 36e5 && seesLive(x, l)).sort((a, b) => a.at - b.at).slice(0, 60).map((l) => liveView(x, l))),
   planLive: write('rooms', obj({ title: text(80, 3), at: int(0, 9e15), audience: one('publico', 'amigos'), group: opt(id), topic: opt(one(...LIVE_TOPICS)) }), (x, i) => {
     limit(x, 'evento', 10, 36e5); if (i.at <= x.now || i.at > x.now + 90 * DAY) throw new Fault('Escolhe uma hora nos próximos 90 dias.'); if (i.group && !memberOf(x, i.group)) ban('Só quem é da comunidade marca diretos aqui.'); if (x.db.lives.all().filter((l) => l.host === x.me && l.at > x.now).length >= 10) throw new Fault('Já tens dez diretos marcados. Faz primeiro algum.', 'limite');
-    if(minor(x,x.db.users.get(x.me)!)){
+    if(!callPairAllowed(x,x.me,x.me))ban('Os diretos não estão disponíveis para a tua conta.');
+    if(!(age(x.db.users.get(x.me)!.birth,x.now)>=18)){
       if(i.group)ban('Até aos 18 anos só podes marcar diretos para amigos.');
       i.audience='amigos';
     }
     const l = x.db.lives.put({ id: newId('lv'), host: x.me, title: i.title, at: i.at, audience: i.audience, ...(i.group && { group: i.group }), ...(i.topic && { topic: i.topic }) }); x.db.marks.put({ id: `${x.me}:direto:${l.id}`, user: x.me, kind: 'direto', target: l.id, at: x.now, when: l.at }); changed(x, [x.me], 'rooms'); return { id: l.id };
   }),
-  dropLive: write('rooms', obj({ id }), (x, i) => { const l = need(x.db.lives.get(i.id), 'Este direto já não está marcado.'); if (l.host !== x.me && !(l.group && rank(memberOf(x, l.group)) >= 1)) ban('Este direto não é teu.'); const who = x.db.marks.by('target', `direto:${l.id}`); who.forEach((m) => x.db.marks.del(m.id)); x.db.lives.del(l.id); for (const m of who) if (m.user !== x.me) notify(x, m.user, 'eventoMudou', { href: '/diretos', key: l.id, name: l.title, text: 'O direto foi desmarcado.' }); changed(x, [x.me, ...who.map((m) => m.user)], 'rooms'); }),
+  dropLive: write('rooms', obj({ id }), (x, i) => { const l = need(x.db.lives.get(i.id), 'Este direto já não está marcado.'); if (l.host !== x.me && !(l.group && rank(memberOf(x, l.group)) >= 1)) ban('Este direto não é teu.'); const who = x.db.marks.by('target', `direto:${l.id}`); who.forEach((m) => x.db.marks.del(m.id)); x.db.lives.del(l.id); for (const m of who) if (m.user!==x.me&&seesLive(as(x,m.user),l)) notify(x, m.user, 'eventoMudou', { href: '/diretos', key: l.id, name: l.title, text: 'O direto foi desmarcado.' }); changed(x, [x.me, ...who.map((m) => m.user)], 'rooms'); }),
   /** Os lembretes que pedi e ainda não chegaram. */
   getReminders: read('me', none, (x) => (['lembraEvento', 'lembraAnos', 'responder', 'direto'] as const).flatMap((kind) => marksOf(x, kind).flatMap((m) => { const b = behind(x, kind, m.target); return b && m.when ? [{ kind, target: m.target, when: m.when, ...b }] : []; })).sort((a, b) => a.when - b.when)),
   unhideAll: write('posts', obj({ ids: list(id, 100, 1) }), (x, i) => { for (const k of i.ids) x.db.hides.del(`${x.me}:${k}`); changed(x, [x.me], 'posts', 'people'); }),
