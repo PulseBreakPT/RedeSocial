@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {JSDOM} from 'jsdom';
+import {build} from 'esbuild';
 import {buildPublicLegal,PUBLIC_LEGAL_FILES,deletionRequestContact} from './public-legal.mjs';
 
 const origin='https://lusorae.pt/informacao-publica/';
@@ -57,6 +58,8 @@ test('gera exclusivamente quatro documentos autónomos, acessíveis e derivados 
   assert.match(textOf(guide.body),/não recebe nem executa pedidos/);
   const who=p.parts.find(p=>p.id==='quem');
   const verified=who.body.find(b=>typeof b==='string'&&b.startsWith('Para assuntos sobre dados pessoais:'))?.match(/mailto:([^)]*)/)?.[1];
+  assert.equal(result.accountDeletion.publicAvailability,'not-verified-by-build');assert.equal(result.accountDeletion.path,'/informacao-publica/apagar-conta.html');
+  assert.equal(result.accountDeletion.requestChannel,verified?'email-contact-validated-in-source':'blocked-unverified-contact');
   if(verified){assert.ok(guide.querySelector('#orientacao a[href="mailto:'+verified+'"]'));assert.doesNotMatch(textOf(guide.body),/não constitui uma via de pedido funcional/);}
   else{assert.equal(guide.querySelector('#orientacao a[href^="mailto:"]'),null);assert.match(textOf(guide.body),/não constitui uma via de pedido funcional/);}
   assert.ok(guide.querySelector('a[href="https://lusorae.pt/apagar-conta"]'));
@@ -75,4 +78,40 @@ test('recusa arquivo alterado antes de escrever artefactos',async()=>{
   writeFileSync(join(fixture,'docs/conformidade/versoes-legais',version+'.json'),JSON.stringify(a));
   await assert.rejects(buildPublicLegal(out,fixture),/Arquivo legal inválido/);assert.equal(existsSync(out),false);
  }finally{rmSync(fixture,{recursive:true,force:true});}
+});
+
+// Fixture isolada: um domínio .invalid e prova fictícia não são evidência humana nem publicação.
+test('gera a via externa destacada apenas com prova correspondente na fonte, sem rede',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'public-deletion-fixture-'));
+ try{
+  mkdirSync(join(root,'src/legal'),{recursive:true});mkdirSync(join(root,'core'));mkdirSync(join(root,'docs/conformidade/versoes-legais'),{recursive:true});
+  for(const file of ['src/brand.ts','src/legal/textos.ts','src/legal/onlineSafety.ts'])writeFileSync(join(root,file),readFileSync(file));
+  const address='privacidade@example.invalid',base=readFileSync('src/legal/dono.ts','utf8').replace(/privacy: '[^']*'/,`privacy: '${address}'`);
+  for(const verified of [false,true]){
+   const proofs=JSON.stringify({privacidade:{address,reviewDate:'2026-12-27',humanResponse:verified}});
+   const source=base.replace(/export const CONTACT_PROOFS:PublicContactProofs = .*?;/,`export const CONTACT_PROOFS:PublicContactProofs = ${proofs};`);
+   assert.notEqual(source,base);writeFileSync(join(root,'src/legal/dono.ts'),source);
+   const live=await build({entryPoints:[join(root,'src/legal/textos.ts')],bundle:true,format:'esm',write:false,logLevel:'error'});
+   const mod=await import(`data:text/javascript;base64,${Buffer.from(live.outputFiles[0].contents).toString('base64')}`);
+   assert.equal(mod.PRIVACY_CONTACT,verified?address:'');
+   const documents=mod.DOCS.filter(d=>!d.guide),date='2026-12-27',version=date+'.'+createHash('sha256').update(JSON.stringify(documents)).digest('hex').slice(0,16);
+   writeFileSync(join(root,'core/termsVersion.ts'),`export const TERMS = '${version}';`);
+   writeFileSync(join(root,'docs/conformidade/versoes-legais',version+'.json'),JSON.stringify({version,date,documents}));
+   const out=join(root,verified?'valid':'pending'),result=await buildPublicLegal(out,root);
+   const d=new JSDOM(readFileSync(join(out,'apagar-conta.html'),'utf8'),{url:origin+'apagar-conta.html'}).window.document;
+   assert.equal(result.accountDeletion.requestChannel,verified?'email-contact-validated-in-source':'blocked-unverified-contact');
+   assert.equal(result.accountDeletion.publicAvailability,'not-verified-by-build');
+   assert.equal(d.querySelectorAll('script,form,iframe,img,source,[src],[srcset]').length,0);
+   if(verified){
+    assert.equal(d.querySelector('#orientacao > p:first-of-type a').getAttribute('href'),'mailto:'+address);
+    assert.match(textOf(d.querySelector('#orientacao > p:first-of-type')),/nome de utilizador/);
+    assert.match(textOf(d.querySelector('#orientacao > p:first-of-type')),/Nunca envies palavras-passe, códigos, documentos/);
+    assert.match(textOf(d.querySelector('.notice')),/sem entrar na beta/);
+    assert.doesNotMatch(textOf(d.body),/não constitui uma via de pedido funcional/);
+   }else{
+    assert.equal(d.querySelector('#orientacao a[href^="mailto:"]'),null);
+    assert.match(textOf(d.querySelector('#orientacao > p:first-of-type')),/não constitui uma via de pedido funcional/);
+   }
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

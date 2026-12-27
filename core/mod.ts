@@ -106,8 +106,15 @@ export function openReport(x: Ctx, i: { link: string; reason: string; note: stri
 }
 /** O que quem denunciou sem conta pode saber: em que pé está. Nunca de quem é nem o que foi dito à outra pessoa. */
 const byCode = (x: Ctx, code: string) => need(x.db.reports.by('by', 'fora').find((k) => k.outside?.code === code), 'Não encontrámos nenhuma denúncia com este código. Vê se o escreveste bem.');
+/** Uma nova informação não cria outro caso, não repete o mesmo relato e não interrompe uma revisão independente. */
+function appendReporterContext(x:Ctx,r:T.ReportRow,said:string){
+  if(!said.trim()||said===r.note||r.talk?.some(k=>k.by==='pessoa'&&k.text===said))return;
+  x.db.reports.patch(r.id,{phase:r.phase==='revisao'||r.again?'revisao':'investigacao',talk:[...r.talk??[],{at:x.now,by:'pessoa' as const,text:said}].slice(-20)});
+  const readers=x.db.users.all().filter(u=>active(x,u)&&!u.memorial&&u.role!=='pessoa'&&staffAllowed(as(x,u.id),'casesRead')&&canReadCase(as(x,u.id),r)).map(u=>u.id);
+  changed(x,[...readers,...(x.db.users.has(r.by)?[r.by]:[])],'mod');
+}
 /** Quem denunciou sem conta também pode juntar o que faltou, com o mesmo código. */
-export function addOutside(x: Ctx, code: string, said: string) { const r = byCode(x, code); if (r.state !== 'aberta') ban('Esta denúncia já foi decidida.'); x.db.reports.patch(r.id, { phase: 'investigacao', talk: [...r.talk ?? [], { at: x.now, by: 'pessoa' as const, text: said }].slice(-20) }); }
+export function addOutside(x: Ctx, code: string, said: string) { const r = byCode(x, code); if (r.state !== 'aberta') ban('Esta denúncia já foi decidida.'); appendReporterContext(x,r,said); }
 /** Reclamação autenticada pelo código de alta entropia da denúncia; nunca por ID de caso. */
 export function appealOutside(x: Ctx, code: string, said: string) {
   const r = byCode(x, code);
@@ -253,7 +260,7 @@ export const mod = {
     limit(x, 'denuncia', 20, HOUR);
     if (!reportable(x, i.what, i.target)) ban(i.what === 'canal' ? 'Só quem faz parte pode denunciar este canal.' : 'Não tens acesso a este conteúdo.');
     const f = need(find(x, i.what, i.target), 'Isto já não existe.'); if (f.owner === x.me) ban('Isto é teu: podes apagá-lo.');
-    const already=x.db.reports.by('by', x.me).some((r) => r.target === i.target && r.what === i.what && r.reason === i.reason && r.state === 'aberta'); if(!already) file(x, { by: x.me, target: i.target, what: i.what, owner: f.owner, reason: i.reason, note: i.note, proof: f.proof.slice(0, 600) });
+    const already=x.db.reports.by('by', x.me).find((r) => r.target === i.target && r.what === i.what && r.reason === i.reason && r.state === 'aberta'); if(already)appendReporterContext(x,already,i.note); else file(x, { by: x.me, target: i.target, what: i.what, owner: f.owner, reason: i.reason, note: i.note, proof: f.proof.slice(0, 600) });
     // Quem denuncia não tem de voltar a ver. Se a preocupação é com a pessoa, fica à vista, para se poder estar por perto.
     if (i.reason !== 'autolesao') { if (i.what === 'publicacao') { x.db.hides.put({ id: `${x.me}:${i.target}`, user: x.me, target: i.target, at: x.now }); changed(x, [x.me], 'posts'); } }
     // Uma palavra amiga a quem pode estar mal, sem dizer que alguém denunciou. No máximo uma vez por mês.
@@ -307,7 +314,7 @@ export const mod = {
   /** Pedir mais informação a quem denunciou. A pergunta chega sem o nome de quem a faz. */
   askReporter: write('mod', obj({ id, text: text(300, 5) }), (x, i) => { staff(x); const r = need(x.db.reports.get(i.id)); independent(x,r); assigned(x,r); if (r.state !== 'aberta' || !x.db.users.has(r.by)) ban('Não há a quem perguntar.'); x.db.reports.patch(r.id, { phase: 'informacao', talk: [...r.talk ?? [], { at: x.now, by: 'equipa' as const, text: i.text }].slice(-20), log: [...r.log ?? [], { at: x.now, who: x.me, what: 'Pediu mais informação' }].slice(-50) }); notify(as(x, 'sistema'), r.by, 'moderacao', { href: '/definicoes/casos', key: `pergunta:${r.id}`, text: 'Precisamos de saber mais sobre a tua denúncia.' }); tellStaff(x, r.by); }),
   /** Quem denunciou responde, ou junta o que faltava, enquanto o caso está aberto. */
-  addToReport: write('mod', obj({ id, text: text(600, 3) }), (x, i) => { limit(x, 'denuncia', 20, HOUR); const r = need(x.db.reports.get(i.id)); if (r.by !== x.me) ban('Esta denúncia não é tua.'); if (r.state !== 'aberta') ban('Esta denúncia já foi decidida.'); x.db.reports.patch(r.id, { phase: 'investigacao', talk: [...r.talk ?? [], { at: x.now, by: 'pessoa' as const, text: i.text }].slice(-20) }); tellStaff(x, x.me); }, true),
+  addToReport: write('mod', obj({ id, text: text(600, 3) }), (x, i) => { limit(x, 'denuncia', 20, HOUR); const r = need(x.db.reports.get(i.id)); if (r.by !== x.me) ban('Esta denúncia não é tua.'); if (r.state !== 'aberta') ban('Esta denúncia já foi decidida.'); appendReporterContext(x,r,i.text); }, true),
   /** Voltar a abrir um caso decidido, para outra pessoa da equipa o ver. */
   reviewCase: write('mod', obj({ id, why: text(300, 5) }), (x, i) => { staff(x); const r = need(x.db.reports.get(i.id)); if (r.state !== 'fechada') ban('Este caso ainda está aberto.'); independent(x,r,r.mod); suspensionReview(x,r); if (r.actionCase) ban('Revê a decisão original.'); if (r.decision === 'remover' && (r.what === 'mensagem' || r.what === 'sala')) ban('Não é possível recriar este conteúdo.'); if (x.db.appeals.by('report',r.id).some(a => a.state === 'aberto')) ban('Existe recurso pendente.'); x.db.reports.patch(r.id, { state: 'aberta', phase: 'revisao', again: r.mod, on: undefined, decision: undefined, closed: undefined, log: [...r.log ?? [], { at: x.now, who: x.me, what: `Pediu segunda revisão: ${i.why}` }].slice(-50) }); undo(x, r); audit(x, `Segunda revisão: ${i.why}`, r.target); tellStaff(x, r.owner); }),
   /** Desfaz a decisão e devolve o conteúdo. A pessoa é avisada. */

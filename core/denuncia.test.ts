@@ -10,13 +10,13 @@ import { TERMS } from './terms';
 
 const DAY = 864e5, SITE = 'https://largo.test';
 function world() {
-  const db = createDb(), vault = createVault(), mails: { to: string; subject: string; body: string }[] = []; let now = Date.UTC(2026, 5, 10, 12), tokens: string[] = [];
-  const env: Env = { online: () => false, emit: () => {}, push: () => {}, dropMedia: () => {}, limits: false, after: () => {}, write: (to, subject, body) => { mails.push({ to, subject, body }); } };
+  const emitted:string[][]=[],db = createDb(), vault = createVault(), mails: { to: string; subject: string; body: string }[] = []; let now = Date.UTC(2026, 5, 10, 12), tokens: string[] = [];
+  const env: Env = { online: () => false, emit: (to) => {emitted.push(to);}, push: () => {}, dropMedia: () => {}, limits: false, after: () => {}, write: (to, subject, body) => { mails.push({ to, subject, body }); } };
   const ctx = (me = ''): Ctx => ({ db, env, me, now }), as = <K extends OpName>(me: string, name: K, input: In<K>) => call(ctx(me), name, input) as Promise<Out<K>>;
   const a = (): AuthEnv => ({ x: ctx(), vault, methods: { email: false } as never, tokens, set: (t) => { tokens = t; }, ua: '', ip: '1', origin: SITE, site: 'Largo', hash: async (p) => p, verify: async (p, h) => p === h, deliver: async () => {}, hit: () => {}, closed: () => {}, passkeys: () => { throw new Error('não'); } });
   const open = <K extends AuthName>(name: K, input: AuthIn<K>) => authCall(a(), name, input) as Promise<AuthOut<K>>;
   ['ana', 'rui'].forEach((h) => createUser(ctx(), { name: h[0]!.toUpperCase() + h.slice(1), handle: h, birth: '1990-05-05', id: h })); db.users.patch('ana', { role: 'admin' });
-  return { db, as, open, mails, ctx, pass: (d: number) => { now += d * DAY; } };
+  return { db, as, open, mails, emitted, ctx, pass: (d: number) => { now += d * DAY; } };
 }
 const GOOD = { reason: 'burla' as const, note: 'Pede dinheiro em nome de outra pessoa.', name: 'Eva Lopes', email: 'eva@mail.test', good: true };
 
@@ -42,6 +42,17 @@ describe('denunciar sem conta', () => {
     const w = world(), { code } = await w.open('denounce', { ...GOOD, link: '/perfil/rui' }), more = { code: code.toLowerCase(), text: 'Voltou a pedir dinheiro ontem.' }; await w.open('denounceMore', more);
     const [r] = await w.as('ana', 'getReports', { state: 'aberta' }); expect(JSON.stringify(r)).toContain(more.text); await expect(w.open('denounceMore', { ...more, code: 'AAAA-AAAA-AAAA' })).rejects.toThrow('código');
     await w.as('ana', 'decide', { id: r!.id, do: 'nada', why: 'Sem evidência suficiente após análise' }); await expect(w.open('denounceMore', more)).rejects.toThrow('decidida');
+  });
+  it('juntar informação anónima de proteção infantil atualiza só fila autorizada sem duplicar, revelar código ou enviar email',async()=>{
+    const w=world();createUser(w.ctx(),{name:'Eva',handle:'eva',birth:'1990-01-01',id:'eva'});w.db.users.patch('eva',{role:'moderador'});
+    const {code}=await w.open('denounce',{reason:'menores',note:'Relato sintético inicial de proteção infantil',good:true,link:'/perfil/rui'});
+    const initial=w.db.reports.by('by','fora')[0]!;w.emitted.length=0;
+    const info={code,text:'Informação sintética adicional sem contacto pessoal'};
+    await w.open('denounceMore',info);await w.open('denounceMore',info);
+    expect(w.emitted).toEqual([['ana']]);expect(w.mails).toEqual([]);
+    expect(w.db.reports.by('by','fora')).toHaveLength(1);expect(w.db.reports.get(initial.id)).toMatchObject({due:initial.due,weight:initial.weight,talk:[{by:'pessoa',text:info.text}]});
+    expect(await w.as('eva','getReports',{state:'aberta'})).toEqual([]);
+    expect(JSON.stringify(await w.open('denounced',{code}))).not.toContain(info.text);
   });
   it('permite um recurso sem conta só pelo código, preserva a confidencialidade e reabre sem sanção', async () => {
     const w=world(); createUser(w.ctx(),{id:'sol',handle:'sol',birth:'1990-01-01',name:'Sol'}); w.db.users.patch('sol',{role:'admin'});
