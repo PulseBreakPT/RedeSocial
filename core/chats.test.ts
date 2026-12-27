@@ -23,6 +23,43 @@ function world(people = ['ana', 'rui', 'eva', 'gil']) {
 const pair = async () => { const w = world(); await w.befriend('ana', 'rui'); return { w, id: (await w.as('ana', 'openChat', { who: 'rui' })).id }; };
 
 describe('mensagens', () => {
+  it('repetição de envio não devolve uma mensagem que foi ocultada ou cujo histórico foi limpo',async()=>{
+    const {w,id}=await pair(),input={chat:id,text:'Texto sintético',key:'repeticao-sintetica-123'};
+    const first=await w.as('ana','sendMessage',input);
+    expect((await w.as('ana','sendMessage',input)).id).toBe(first.id);
+    await w.as('ana','deleteMessage',{id:first.id,all:false});
+    expect(await w.read('ana',id)).toEqual([]);
+    await expect(w.as('ana','sendMessage',input)).rejects.toMatchObject({code:'nada'});
+    await expect(w.as('ana','editMessage',{id:first.id,text:'Não editar'})).rejects.toThrow();
+    expect((await w.read('rui',id))[0]?.text).toBe(input.text);
+    await w.as('ana','manyMessages',{ids:[first.id],do:'repor'});
+    expect((await w.as('ana','sendMessage',input)).id).toBe(first.id);
+    await w.as('ana','setChat',{id,clear:true});
+    await expect(w.as('ana','sendMessage',input)).rejects.toMatchObject({code:'nada'});
+    expect(w.db.messages.by('chat',id).filter(m=>m.id===first.id)).toHaveLength(1);
+  });
+  it('não devolve texto de uma mensagem temporária expirada antes da limpeza periódica',async()=>{
+    const {w,id}=await pair(),input={chat:id,text:'Mensagem sintética',key:'temporaria-sintetica-123'};
+    const m=await w.as('ana','sendMessage',input);w.db.messages.patch(m.id,{until:w.now()});
+    expect((await w.read('ana',id)).some(x=>x.id===m.id)).toBe(false);
+    await expect(w.as('ana','sendMessage',input)).rejects.toMatchObject({code:'nada'});
+    await expect(w.as('ana','editMessage',{id:m.id,text:'Não editar'})).rejects.toThrow();
+  });
+  it('não permite reagendar depois de a conversa revogar autorização',async()=>{
+    const {w,id}=await pair(),m=await w.say('ana',id,'Agendada',{at:w.now()+H});
+    await w.as('rui','updateSettings',{mensagens:'ninguem'});
+    await expect(w.as('ana','moveScheduled',{id:m,at:w.now()+2*H})).rejects.toThrow();
+    await expect(w.as('ana','moveScheduled',{id:m})).rejects.toThrow();
+    expect(w.db.messages.get(m)?.due).toBe(w.now()-1000+H);
+    expect((await w.read('rui',id)).some(x=>x.id===m)).toBe(false);
+  });
+  it('não permite reagendar por identificador depois de sair do grupo',async()=>{
+    const w=world();await w.befriend('ana','rui');const {id}=await w.as('ana','createChat',{name:'Grupo de teste',people:['rui']});await w.as('rui','answerGroupChat',{id,on:true});
+    const m=await w.say('ana',id,'Mensagem de teste',{at:w.now()+H});await w.as('ana','leaveChat',{id});
+    await expect(w.as('ana','moveScheduled',{id:m,at:w.now()+2*H})).rejects.toThrow();
+    await expect(w.as('ana','moveScheduled',{id:m})).rejects.toThrow();
+    expect(await w.as('ana','getScheduled',undefined)).toEqual([]);
+  });
   it('localização de conversa nunca é reenviada e expira ou é revogada',async()=>{const {w,id}=await pair();const loc={lat:37.0123,lng:-7.0123,live:1};const m=await w.say('ana',id,'',{place:loc});expect((await w.read('rui',id)).find(k=>k.id===m)?.place).toBeTruthy();await expect(w.as('rui','forward',{id:m,to:[id]})).rejects.toThrow();w.pass(60e3);expect((await w.read('rui',id)).find(k=>k.id===m)?.place).toBeUndefined();expect(w.db.messages.get(m)?.place).toBeUndefined();const n=await w.say('ana',id,'',{place:loc});await w.as('ana','movePlace',{id:n,lat:0,lng:0,stop:true});expect(w.db.messages.get(n)?.place).toBeUndefined();await expect(w.as('ana','movePlace',{id:n,lat:1,lng:1})).rejects.toThrow();const staticId=await w.say('ana',id,'',{place:{lat:1,lng:2}});await expect(w.as('rui','forward',{id:staticId,to:[id]})).rejects.toThrow();await expect(w.as('ana','sendMessage',{chat:id,text:'',place:loc,at:w.now()+H})).rejects.toThrow();await w.as('ana','movePlace',{id:staticId,stop:true});expect(w.db.messages.get(staticId)?.place).toBeUndefined();const stale=await w.say('ana',id,'',{place:{lat:1,lng:2}});w.db.users.patch('rui',{birth:'2012-01-01'});expect((await w.read('rui',id)).find(k=>k.id===stale)?.place).toBeUndefined();await expect(w.say('ana',id,'',{place:loc})).rejects.toThrow();w.pass(1);expect(w.db.messages.get(stale)?.place).toBeUndefined();});
   it('revogar mensagens diretas bloqueia a escrita, reenvio e entrega agendada sem apagar a conversa', async () => {
     const {w,id}=await pair();
