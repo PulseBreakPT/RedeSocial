@@ -959,6 +959,40 @@
       "reviewScope": "Excerto oficial sobre controlo de alterações ou princípios de moderação e revisão.",
       "finding": "Proporcionalidade, transparência, salvaguardas e mecanismos de revisão independente.",
       "application": "Conservar evidência da autorização operacional específica e impedir atalhos administrativos para reverter sanções sem revisão."
+    },
+    {
+      "id": "nist-separation-of-duty",
+      "url": "https://csrc.nist.gov/glossary/term/separation_of_duty",
+      "title": "NIST CSRC — Separation of Duty",
+      "authority": "NIST",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Definição e distinção de separação estática, dinâmica e baseada em histórico, excerto indexado.",
+      "finding": "As autorizações devem considerar quem executou a decisão anterior; uma conta não deve poder concentrar poderes incompatíveis.",
+      "application": "Revisor diferente da pessoa que aplicou a suspensão, incluindo a via administrativa direta."
+    },
+    {
+      "id": "nist-least-privilege-glossary",
+      "url": "https://csrc.nist.gov/glossary/term/least_privilege",
+      "title": "NIST CSRC — Least privilege",
+      "authority": "NIST",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Definição de privilégio mínimo do glossário, excerto indexado.",
+      "finding": "Restringir privilégios aos recursos e autorizações necessários à tarefa.",
+      "application": "Atalho de levantamento exige accountsWrite e casesWrite; proteção de casos de menores, escalamento e conflitos mantida."
     }
   ]
 }

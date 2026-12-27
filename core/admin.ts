@@ -1,6 +1,6 @@
 // O painel da equipa. Mostra somas e factos sobre a conta, nunca conversas. Tudo o que aqui se muda fica no registo.
 import { active, as, audit, ban, changed, isStaff, minor, need, notify, person, read, write, type Ctx } from './ctx';
-import { canReadCase, REASONS, suspicion } from './mod';
+import { canReadCase, liftableSuspension, REASONS, suspicion } from './mod';
 import { bool, Fault, id, int, none, obj, one, opt, text } from './schema';
 import { BRAKES } from './site';
 import { requireStaffCapability, staffAllowed } from './staffAccess';
@@ -59,7 +59,7 @@ export const adminOps = {
     team(x); const d = x.db, u = need(d.users.get(i.who) ?? d.users.by('handle', i.who.toLowerCase())[0], 'Esta conta já não existe.'), against = d.reports.by('owner', u.id).filter(r => accountCaseVisible(x, r)).sort((a, b) => b.at - a.at), made = d.reports.by('by', u.id).filter(r => accountCaseVisible(x, r)), files = d.media.by('owner', u.id);
     if (u.role !== 'pessoa' && u.id !== x.me && !boss(x)) ban('Só a administração consulta a ficha de outra pessoa da equipa.');
     return {
-      person: person(x, u), role: u.role, status: state(x, u), until: u.until, at: u.at, seen: u.seen, minor: staffAllowed(x, 'minors') && minor(x, u), mine: u.id === x.me, can: u.id !== x.me && (u.role === 'pessoa' || boss(x)), memorial: !!u.memorial,
+      person: person(x, u), role: u.role, status: state(x, u), until: u.until, at: u.at, seen: u.seen, minor: staffAllowed(x, 'minors') && minor(x, u), mine: u.id === x.me, can: u.id !== x.me && (u.role === 'pessoa' || boss(x)), memorial: !!u.memorial, canLiftSuspension: !!liftableSuspension(x, u),
       numbers: { publicacoes: d.posts.by('author', u.id).filter((p) => p.author === u.id && p.status === 'publicado').length, comentarios: d.comments.count('author', u.id), amigos: d.edges.count('from', `amigo:${u.id}`), comunidades: d.members.count('user', `membro:${u.id}`) }, files: { n: files.length, size: files.reduce((t, m) => t + m.size, 0) },
       signs: suspicion(x, u), cases: against.slice(0, 20).map((r) => ({ id: r.id, reason: r.reason, what: r.what, at: r.at, state: r.state, decision: r.decision, proof: r.what === 'mensagem' || r.reason === 'menores' || !staffAllowed(x,'casesRead') || r.owner===x.me || r.by===x.me ? 'Evidência reservada ao caso' : clip(r.proof, 140) })), made: { n: made.length, right: made.filter((r) => r.state === 'fechada' && r.decision !== 'nada').length, wrong: made.filter((r) => r.state === 'fechada' && r.decision === 'nada').length },
       notes: d.staffNotes.by('about', u.id).sort((a, b) => b.at - a.at).map((n) => ({ id: n.id, text: n.text, at: n.at, who: person(x, n.by), mine: n.by === x.me || boss(x) })), log: (staffAllowed(x,'auditRead') ? d.audit.all() : []).filter((a) => a.target === u.id).sort((a, b) => b.at - a.at).slice(0, 20).map((a) => line(x, a)), access: boss(x) ? x.env.access?.(u.id) : undefined,
@@ -68,7 +68,7 @@ export const adminOps = {
   /** Suspende sem esperar por uma denúncia. Fica um caso fechado, para a pessoa saber porquê e poder recorrer. */
   suspendAccount: write('mod', obj({ who: id, days: one('7', '30', 'sempre'), reason: one(...REASONS), why: text(500, 5) }), (x, i) => {
     team(x); if (i.reason === 'menores') requireStaffCapability(x, 'minors'); const u = reach(x, i.who); if (u.memorial) ban('Esta conta está em memória.'); if (u.status === 'desativada') ban('A conta está desativada. Cria um caso para a equipa avaliar.'); if (i.days === 'sempre') ban('O encerramento permanente exige um caso de moderação e revisão.'); if (shut(x, u)) throw new Fault('Esta conta já está suspensa.', 'conflito');
-    const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: 0, state: 'fechada', decision: `suspender${i.days}`, decisionWhy: i.why, mod: x.me, closed: x.now });
+    const r = x.db.reports.put({ id: newId('rp'), by: 'sistema', target: u.id, what: 'pessoa', owner: u.id, reason: i.reason, note: i.why, proof: `@${u.handle}: ${u.name}`, at: x.now, weight: 0, state: 'fechada', decision: `suspender${i.days}`, decisionWhy: i.why, mod: x.me, closed: x.now, appliedUntil: x.now + Number(i.days) * DAY });
     x.db.users.patch(u.id, { status: 'suspensa', until: x.now + Number(i.days) * DAY }); const label = `Conta suspensa ${i.days} dias`;
     notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/casos', key: r.id, text: 'Há uma decisão da equipa. Consulta a fundamentação no teu historial.' }); audit(x, `${label} (${i.reason})`, u.id); told(x, u.id);
   }),

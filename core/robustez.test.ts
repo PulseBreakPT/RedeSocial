@@ -20,7 +20,7 @@ const post = { text: '', audience: 'publico' as const, media: [] }, GROUP = { na
 describe('o que já não existe', () => {
   it('a administração não cria contas ao mexer numa que já não há', async () => {
     const w = world(); w.db.users.patch('ana', { role: 'admin' });
-    for (const go of [w.as('ana', 'verify', { who: 'nada', on: true }), w.as('ana', 'setRole', { who: 'nada', role: 'moderador' }), w.as('ana', 'liftSuspension', { who: 'nada' })]) await expect(go).rejects.toThrow(Fault);
+    for (const go of [w.as('ana', 'verify', { who: 'nada', on: true }), w.as('ana', 'setRole', { who: 'nada', role: 'moderador' }), w.as('ana', 'liftSuspension', { who: 'nada', why: 'Revisão do caso' })]) await expect(go).rejects.toThrow(Fault);
     expect(w.db.users.size).toBe(4); expect(await w.as('rui', 'search', { q: 'a' })).toBeTruthy();
   });
   it('só se muda o papel de quem está na conversa ou na sala', async () => {
