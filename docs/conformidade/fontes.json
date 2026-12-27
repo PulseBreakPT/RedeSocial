@@ -563,6 +563,42 @@
       "reviewScope": "Página oficial do projeto e confirmação da versão estável no repositório oficial; requisitos individuais ainda não mapeados.",
       "finding": "O ASVS fornece requisitos verificáveis de segurança aplicacional e dos controlos relevantes do ambiente.",
       "application": "Associar cada garantia crítica a evidência verificável e critérios de regressão; não afirmar conformidade ASVS apenas com a presença do gate."
+    },
+    {
+      "id": "eurlex-dsa-menores-5519",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A52025XC05519",
+      "title": "Comunicação da Comissão C/2025/5519 — orientações de proteção de menores em linha",
+      "authority": "Comissão Europeia",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "moderacao",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos oficiais indexados das orientações, incluindo apresentação de denúncias e urgência; documento completo indisponível nesta leitura.",
+      "finding": "A Comissão recomenda meios de denúncia acessíveis, ajustados à idade e capazes de comunicar urgência. Aplicabilidade do art. 28 depende do enquadramento do serviço.",
+      "application": "Preservar sinal de risco distinto, sem agravar automaticamente por número de denúncias; proteção reforçada de metadados."
+    },
+    {
+      "id": "bik-reporting-youth",
+      "url": "https://better-internet-for-kids.europa.eu/en/dsaforyouth-toolkit/reporting-making-it-easy-speak-and-get-help",
+      "title": "Better Internet for Kids — Reporting: making it easy to speak up and get help",
+      "authority": "Better Internet for Kids",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "moderacao",
+        "acessibilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto público indexado sobre denúncia, bloqueios e restrição de interações; leitura integral não disponível.",
+      "finding": "Mecanismos de ajuda e denúncia claros e ferramentas de proteção acessíveis são medidas complementares.",
+      "application": "Permitir motivos distintos sem perder sinal de risco; impedir fuga de informação de casos restritos para a fila comum."
     }
   ]
 }
