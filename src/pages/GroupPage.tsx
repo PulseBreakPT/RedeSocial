@@ -5,7 +5,7 @@ import { useHabit, useView } from '../lib/view';
 import * as stylex from '@stylexjs/stylex';
 import { ArrowUpDown, AudioLines, Bell, BellOff, Bookmark, ClipboardCopy, Copy, Flag, Pin, Star, CalendarDays, Camera, Images, CheckCheck, CalendarPlus, FileText, Hash, History, Info, LayoutGrid, Megaphone, MessageCircle, Pencil, Phone, Plus, QrCode, Radio, Search, Settings, Share2, Trash2, UserPlus, UsersRound, X, DoorClosed, DoorOpen } from 'lucide-react';
 import { useMarks } from '../features/marks';
-import { openReport, REASON } from '../features/Report';
+import { openReport } from '../features/Report';
 import { lazy, Suspense, useDeferredValue, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { Collective } from '../features/Collective';
@@ -122,7 +122,7 @@ function Bulk({ people, hint, acts }: { people: GroupMember[]; hint: string; act
 /** O que se denunciou cá dentro. Não diz quem denunciou. */
 function Reports({ id }: { id: string }) {
   const { data, error } = useGet('getGroupReports', { id }); if (error) return <Failed error={error} />; if (!data) return <RowsSkeleton />;
-  return <Card>{data.length ? <ul>{data.map((r) => <Row key={r.id} lead={<Icon as={Flag} />} title={r.text || t('Publicação')} sub={[t(REASON[r.reason as keyof typeof REASON]), fullDate(r.at), r.open ? t('Por decidir') : r.acted ? t('A equipa atuou') : t('Sem motivo para atuar')].join(', ')} to={r.href} />)}</ul> : <Empty icon={Flag} title={t('Não há denúncias')}>{t('O que for denunciado nesta comunidade aparece aqui, sem dizer quem o fez.')}</Empty>}</Card>;
+  return <Card>{data.length ? <ul>{data.map((r) => <Row key={r.id} lead={<Icon as={Flag} />} title={r.what === 'comentario' ? t('Comentário sinalizado') : t('Publicação sinalizada')} sub={t('Possível spam · não é uma decisão')} to={r.href} />)}</ul> : <Empty icon={Flag} title={t('Sem sinalizações locais')}>{t('Aqui aparecem apenas sinais de spam em conteúdo que ainda podes ver. A equipa da plataforma trata os restantes casos em privado.')}</Empty>}</Card>;
 }
 export function GroupManage() {
   const id = useParams().id!, { data: g, error } = useGet('getGroup', { id }), { data: members } = useGet('getMembers', { id }), [chosen, setTab] = useView<'' | 'pedidos' | 'convites' | 'publicacoes' | 'cargos' | 'banidos' | 'denuncias' | 'historico'>('ver', '', ['pedidos', 'convites', 'publicacoes', 'cargos', 'banidos', 'denuncias', 'historico']), up = useDo('updateGroup'), navigate = useNavigate(), del = useDo('deleteGroup', { done: () => void navigate('/grupos', { replace: true }) }), asks = members?.filter((m) => m.state === 'pedido') ?? [], out = members?.filter((m) => m.state === 'banido') ?? [], sent = members?.filter((m) => m.state === 'convidado') ?? [], many = useDo('setMembers', { also: ['posts'] }), pull = useDo('setMember');

@@ -2,7 +2,7 @@ import { active, allows, as, ban, blocked, canSeeGroup, changed, friendIds, frie
 import { eraseChat } from './chats';
 import { eraseAlbum } from './juntos';
 import { erasePost, likesOf } from './people';
-import { mustAgree, topicsOf } from './posts';
+import { mustAgree, showComment, topicsOf } from './posts';
 import { bool, Fault, id, int, list, none, obj, one, opt, text } from './schema';
 import { DAY, fold, newId } from './text';
 import type * as T from './types';
@@ -90,7 +90,22 @@ export const groups = {
   /** O mesmo para várias pessoas. Quem já não estiver à espera fica como está. */
   setMembers: write('groups', obj({ id, who: list(id, 200, 1), do: one('aceitar', 'recusar', 'cargo'), badge: opt(text(30)) }), (x, i) => { lead(x, i.id, 1); let n = 0; for (const who of new Set(i.who)) { const m = x.db.members.get(`${i.id}:${who}`); if (!m || (i.do === 'cargo' ? m.state !== 'membro' : m.state !== 'pedido')) continue; try { groups.setMember.run(x, { id: i.id, who, do: i.do, badge: i.badge, days: undefined }); n++; } catch { /* quem tem cargo igual ou acima fica de fora */ } } return { n }; }),
   /** O que se denunciou dentro desta comunidade e em que pé está. Nunca quem denunciou. */
-  getGroupReports: read('groups', obj({ id }), (x, i) => { lead(x, i.id, 1); return x.db.reports.all().flatMap((r) => { const p = r.what === 'publicacao' ? x.db.posts.get(r.target) : r.what === 'comentario' ? x.db.posts.get(x.db.comments.get(r.target)?.post) : undefined; return p?.group === i.id ? [{ id: r.id, what: r.what, reason: r.reason, at: r.at, text: r.proof.slice(0, 160), href: `/p/${p.id}`, open: r.state === 'aberta', acted: r.state === 'fechada' && r.decision !== 'nada' }] : []; }).sort((a, b) => b.at - a.at).slice(0, 100); }),
+  // Local community staff are not platform case handlers: expose only a minimal
+  // actionable spam signal about content they can still see, never case evidence.
+  getGroupReports: read('groups', obj({ id }), (x, i) => {
+    lead(x, i.id, 1);
+    const visible = new Map<string, { id: string; what: 'publicacao' | 'comentario'; href: string }>();
+    for (const r of x.db.reports.by('state', 'aberta')) {
+      if (r.reason !== 'spam' || r.auto || r.outside || r.by === 'fora' || r.by === 'sistema' || r.owner === x.me || r.by === x.me) continue;
+      const c = r.what === 'comentario' ? x.db.comments.get(r.target) : undefined;
+      const p = r.what === 'publicacao' ? x.db.posts.get(r.target) : c ? x.db.posts.get(c.post) : undefined;
+      if (!p || p.group !== i.id || p.status !== 'publicado' || p.at > x.now || p.sensitive || p.author === x.me || x.db.hides.has(`${x.me}:${p.id}`) || !seesPost(x, p)) continue;
+      if (c && (c.hidden || !showComment(x,p,c) || !active(x,x.db.users.get(c.author)) || (c.parent && (!x.db.comments.get(c.parent) || x.db.comments.get(c.parent)!.hidden || !showComment(x,p,x.db.comments.get(c.parent)!))))) continue;
+      const what = c ? 'comentario' : 'publicacao', key = `${what}:${r.target}`;
+      visible.set(key, { id: key, what, href: `/p/${p.id}${c ? '?c='+c.id : ''}` });
+    }
+    return [...visible.values()].sort((a,b)=>a.id.localeCompare(b.id)).slice(0,100);
+  }),
   saveChannel: write('chats', obj({ group: id, id: opt(id), name: text(30, 1), kind: one('canal', 'voz', 'difusao'), about: opt(text(120)) }), (x, i) => { const { g } = lead(x, i.group, 2), old = i.id ? need(x.db.chats.get(i.id)) : undefined; if (old && old.group !== g.id) ban('Esse canal é de outra comunidade.'); if (!old && x.db.chats.by('group', g.id).length >= 50) throw new Fault('Uma comunidade leva até 50 canais, e esta já os tem.', 'limite'); const name = fold(i.name).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, ''); const c = x.db.chats.put({ ...(old ?? { id: newId('ch'), tone: g.tone, group: g.id, owner: x.me, admins: [], at: x.now, last: x.now, pinned: [], vanish: 0 }), name: name || 'canal', kind: i.kind, ...(i.about && { about: i.about }) }); changed(x, memberIds(x, g.id), 'chats', 'groups'); return { id: c.id }; }),
   orderChannels: write('chats', obj({ group: id, ids: list(id, 50, 1) }), (x, i) => { const { g } = lead(x, i.group, 2); i.ids.forEach((k, n) => { if (x.db.chats.get(k)?.group === g.id) x.db.chats.patch(k, { order: n }); }); changed(x, memberIds(x, g.id), 'chats'); }),
   deleteChannel: write('chats', obj({ id }), (x, i) => { const c = need(x.db.chats.get(i.id)), { g } = lead(x, need(c.group), 2); eraseChat(x, c.id); changed(x, memberIds(x, g.id), 'chats', 'groups'); }),
