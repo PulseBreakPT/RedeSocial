@@ -129,3 +129,27 @@ it('revoga também a sala e sinalização quando o lugar na conversa de encontro
  w.pass(61_000);expect(w.db.notices.by('user','rui').some(n=>n.kind==='chamadaMarcada'&&n.key?.includes(plan.id))).toBe(false);expect(w.db.roomMembers.has(room.id+':rui')).toBe(false);expect(w.sent.some(s=>s.e.t==='parou'&&s.to.includes('rui'))).toBe(true);
  expect((await w.as('eva','getRoom',{id:room.id})).members.map(m=>m.person.id)).toEqual(expect.arrayContaining(['ana','eva']));
 });
+
+it('revalida convites pendentes para conversas quando mudam contacto, preferência ou idade',async()=>{
+ const w=world();await w.befriend('ana','rui');await w.befriend('ana','eva');
+ const {id}=await w.as('ana','createChat',{name:'Grupo teste',people:['rui','eva']});
+ expect((await w.as('rui','chatInvites',undefined)).some(c=>c.id===id)).toBe(true);
+ w.db.users.patch('rui',{settings:{...w.db.users.get('rui')!.settings,convites:'ninguem'}});
+ expect((await w.as('rui','chatInvites',undefined)).some(c=>c.id===id)).toBe(false);await expect(w.as('rui','answerGroupChat',{id,on:true})).rejects.toThrow();
+ w.db.users.patch('rui',{settings:{...w.db.users.get('rui')!.settings,convites:'amigos'}});
+ await w.as('rui','answerGroupChat',{id,on:true});
+ w.db.users.patch('eva',{birth:'2012-06-01'});w.db.guards.put({id:'eva:gil',child:'eva',parent:'gil',state:'ativa',limit:0,at:T0});
+ await w.as('eva','setFriend',{who:'ana',on:false});
+ expect((await w.as('eva','chatInvites',undefined)).some(c=>c.id===id)).toBe(false);await expect(w.as('eva','answerGroupChat',{id,on:true})).rejects.toThrow();
+ await w.as('eva','answerGroupChat',{id,on:false});expect(w.db.chats.get(id)?.invited).not.toContain('eva');
+});
+it('ligações de convite não admitem menores desconhecidos nem pedidos antigos após rotação ou expiração',async()=>{
+ const w=world();await w.befriend('ana','rui');const {id}=await w.as('ana','createChat',{name:'Grupo teste',people:['rui']});await w.as('rui','answerGroupChat',{id,on:true});
+ w.db.users.patch('eva',{birth:'2012-06-01'});w.db.guards.put({id:'eva:gil',child:'eva',parent:'gil',state:'ativa',limit:0,at:T0});
+ const first=(await w.as('ana','inviteLink',{id,on:true,days:1})).invite!;await w.as('ana','updateChat',{id,ask:true});
+ await expect(w.as('eva','joinInvite',{invite:first})).rejects.toThrow();expect((await w.as('gil','joinInvite',{invite:first})).waiting).toBe(true);
+ const second=(await w.as('ana','inviteLink',{id,on:true,days:1})).invite!;
+ await w.as('ana','answerJoin',{id,who:['gil'],on:true});expect(w.db.chatMembers.has(id+':gil')).toBe(false);
+ expect((await w.as('gil','joinInvite',{invite:second})).waiting).toBe(true);
+ w.pass(2*D);await w.as('ana','answerJoin',{id,who:['gil'],on:true});expect(w.db.chatMembers.has(id+':gil')).toBe(false);
+});
