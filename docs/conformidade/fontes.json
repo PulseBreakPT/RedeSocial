@@ -2726,6 +2726,23 @@
       "reviewScope": "Introdução e recomendação de testes de autorização por combinação de pontos de vista.",
       "finding": "Alterações de funcionalidades podem introduzir regressões transversais; automatizar a avaliação de autorização em cada release.",
       "application": "Manter testes de autorização adversarial e fixtures de amizades históricas separadas de novos pedidos, validando todo o percurso de encontros."
+    },
+    {
+      "id": "nginx-auth-basic",
+      "url": "https://nginx.org/en/docs/http/ngx_http_auth_basic_module.html",
+      "title": "NGINX — ngx_http_auth_basic_module",
+      "authority": "NGINX",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Documentação da diretiva auth_basic e respetiva herança em contextos de configuração.",
+      "finding": "A proteção pode ser cancelada numa localização específica por configuração explícita, independentemente do servidor virtual.",
+      "application": "Verificar separadamente raiz, API, média sintética e recurso estático sem autenticação, em vez de inferir todas as rotas a partir da raiz."
     }
   ]
 }

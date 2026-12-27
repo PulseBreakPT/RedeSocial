@@ -22,3 +22,16 @@ test('www redirects only to the exact canonical HTTPS address', () => {
 });
 test('HTTP redirects without requiring HTTPS-only headers', () => assert.deepEqual(assess(http,response(301,'Location: https://lusorae.pt/\r\n')).issues, []));
 test('transient error requires investigation, not a confirmed public gate', () => assert.equal(assess(gate,response(503,'')).issues.includes('gate-open'), false));
+
+test('all protected location classes require the same closed gate', () => {
+  const additional = checks.filter(c=>['api','media','static'].includes(c.name));
+  assert.equal(additional.length,3);
+  assert.equal(new Set(checks.map(c=>c.url)).size,checks.length);
+  for(const c of additional){
+    assert.equal(c.gate,true);
+    assert.deepEqual(assess(c,response(401,auth)).issues,[]);
+    assert.ok(assess(c,response(200,auth)).issues.includes('gate-open'));
+    assert.ok(assess(c,response(405,'')).issues.includes('unexpected-gate-status'));
+    assert.ok(assess(c,response(401,auth.replace('no-store','public'))).issues.includes('beta-cache-control'));
+  }
+});
