@@ -24,18 +24,27 @@ const eventRow = (x: Ctx, eid: string) => { const e = need(x.db.events.get(eid),
 export function eventLocationVisible(x:Ctx,e:T.EventRow){
  return seesEvent(x,e)&&(isHost(x,e)||answer(x,e)==='vou');
 }
+// Presença num encontro não autoriza por si só a divulgação da associação.
+export function eventAssociationVisible(x:Ctx,e:T.EventRow,who:string){
+ if(!seesEvent(x,e))return false;
+ if(who===x.me||isHost(x,e))return true;
+ const u=x.db.users.get(who),state=answer(x,e,who);
+ return active(x,u)&&!u.memorial&&!blocked(x,x.me,who)&&seesEvent(as(x,who),e)
+   &&(state==='vou'||state==='talvez')
+   &&((friends(x,x.me,who)&&friends(x,who,x.me))||(age(u.birth,x.now)>=18&&!u.settings.privado));
+}
 const occupied = (rows:T.RsvpRow[]) => rows.reduce((n,r)=>n+(r.state==='vou'?1+Number(!!r.guest):0),0);
 export function eventView(x: Ctx, e: T.EventRow): T.EventView {
   const confirmed = eventLocationVisible(x,e), own = x.db.rsvps.get(e.id+':'+x.me);
   const all = x.db.rsvps.by('event', e.id), of = (s: T.RsvpRow['state']) => all.filter((r) => r.state === s), going = of('vou'), g = e.group ? x.db.groups.get(e.group) : undefined, wait = of('espera').sort((a, b) => a.at - b.at), place = wait.findIndex((r) => r.user === x.me) + 1;
   return {
-    id: e.id, name: e.name, about: e.about, at: e.at, end: endOf(e), place: confirmed ? e.place : '', minimum:e.minimum, access:e.access, ...(confirmed && {rain:e.rain, guest:own?.guest, solo:own?.solo, ride:own?.ride}), host: person(x, e.host), going: occupied(going), maybe: of('talvez').length, waiting: wait.length, mine: answer(x, e) ?? 'nada', friends: going.filter((r) => friends(x, x.me, r.user)).slice(0, 5).map((r) => person(x, r.user)), tone: e.tone, cancelled: !!e.cancelled, canEdit: isHost(x, e), audience: e.audience, saved: x.db.marks.has(`${x.me}:evento:${e.id}`), co: (e.co ?? []).filter((u) => x.db.users.has(u)).map((u) => person(x, u)), here: e.here?.length ?? 0, mineHere: !!e.here?.includes(x.me),
+    id: e.id, name: e.name, about: e.about, at: e.at, end: endOf(e), place: confirmed ? e.place : '', minimum:e.minimum, access:e.access, ...(confirmed && {rain:e.rain, guest:own?.guest, solo:own?.solo, ride:own?.ride}), host: person(x, e.host), going: occupied(going), maybe: of('talvez').length, waiting: wait.length, mine: answer(x, e) ?? 'nada', friends: going.filter((r) => friends(x, x.me, r.user)&&eventAssociationVisible(x,e,r.user)).slice(0, 5).map((r) => person(x, r.user)), tone: e.tone, cancelled: !!e.cancelled, canEdit: isHost(x, e), audience: e.audience, saved: x.db.marks.has(`${x.me}:evento:${e.id}`), co: (e.co ?? []).filter((u) => x.db.users.has(u)).map((u) => person(x, u)), here: e.here?.length ?? 0, mineHere: !!e.here?.includes(x.me),
     ...(e.until && { until: e.until }), ...(confirmed && e.url && { url: e.url }), ...(g && { group: { id: g.id, name: g.name } }), ...(e.seats && { seats: e.seats, free: Math.max(0, e.seats - occupied(going)) }), ...(place && { queue: place }), ...(!e.cancelled && e.at > x.now && { ...(x.db.rsvps.get(`${e.id}:${x.me}`)?.ask && { confirm: true }), ...(isHost(x, e) && all.some((r) => r.ask) && { unsure: all.filter((r) => r.ask).length }), ...(!e.days && holiday(e.at) && { holiday: holiday(e.at)! }) }), ...(e.every && { every: e.every }), ...(e.was && { was: e.was }), ...(e.cover && { cover: e.cover }), ...(e.plan?.length && { plan: e.plan }), ...(e.days && { days: dayViews(x, e, e.days) }),
   };
 }
 /** Os dias propostos, com quem pode em cada um. O melhor é o que junta mais gente. */
 function dayViews(x: Ctx, e: T.EventRow, days: T.EventDay[]) {
-  const votes = x.db.votes.by('target', e.id), all = days.map((d) => { const who = votes.filter((v) => v.options.includes(d.id)); return { id: d.id, at: d.at, n: who.length, mine: who.some((v) => v.user === x.me), who: who.slice(0, 4).map((v) => person(x, v.user)) }; }), top = Math.max(...all.map((d) => d.n));
+  const votes = x.db.votes.by('target', e.id), all = days.map((d) => { const who = votes.filter((v) => v.options.includes(d.id)); return { id: d.id, at: d.at, n: who.length, mine: who.some((v) => v.user === x.me), who: who.filter(v=>eventAssociationVisible(x,e,v.user)).slice(0, 4).map((v) => person(x, v.user)) }; }), top = Math.max(...all.map((d) => d.n));
   return all.map((d) => ({ ...d, best: top > 0 && d.n === top }));
 }
 /** Quem respondeu que vai ou talvez, e quem organiza: são eles que tratam do encontro. */
@@ -62,10 +71,10 @@ export const events = {
   getEvent: read('events', obj({ id }), (x, i) => {
     const e = eventRow(x, i.id), order = ['vou', 'espera', 'talvez', 'convidado'], see = album(x, e), c = e.chat ? x.db.chats.get(e.chat) : undefined;
     return {
-      ...eventView(x, e), log: [...(e.log ?? [])].reverse().map((l) => ({ at: l.at, what: l.what, by: person(x, l.by) })), once: !!e.base, guests: x.db.rsvps.by('event', e.id).filter((r) => r.state !== 'nao' && (e.host === x.me || !blocked(x, x.me, r.user))).sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.at - b.at).slice(0, 300).map((r) => ({ person: person(x, r.user), state: r.state,
+      ...eventView(x, e), log: [...(e.log ?? [])].reverse().map((l) => ({ at: l.at, what: l.what, by: person(x, l.by) })), once: !!e.base, guests: x.db.rsvps.by('event', e.id).filter((r) => r.state !== 'nao' && eventAssociationVisible(x,e,r.user)).sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.at - b.at).slice(0, 300).map((r) => ({ person: person(x, r.user), state: r.state,
         ...(r.state==='vou' && isHost(x,e) && {solo:r.solo, absent:endOf(e)<x.now && !e.here?.includes(r.user)}),
         ...(r.state==='vou' && (isHost(x,e)||answer(x,e)==='vou') && {ride:r.ride}) })),
-      bring: (e.bring ?? []).map((b) => ({ id: b.id, what: b.what, mine: b.who === x.me, canDrop: b.by === x.me || isHost(x, e), ...(b.who && { who: person(x, b.who) }) })), album: see && !e.days && !e.cancelled && e.at <= x.now, photos: see ? (e.photos ?? []).map((p) => ({ media: withoutMediaTags(p.media), by: person(x, p.by), canDrop: p.by === x.me || isHost(x, e) })) : [], talking: c ? chatIds(x, c).length : 0,
+      bring: (e.bring ?? []).map((b) => ({ id: b.id, what: b.what, mine: b.who === x.me, canDrop: b.by === x.me || isHost(x, e), taken:!!b.who, ...(b.who && eventAssociationVisible(x,e,b.who) && { who: person(x, b.who) }) })), album: see && !e.days && !e.cancelled && e.at <= x.now, photos: see ? (e.photos ?? []).map((p) => ({ media: withoutMediaTags(p.media), by: person(x, p.by), canDrop: p.by === x.me || isHost(x, e) })) : [], talking: c ? chatIds(x, c).length : 0,
     };
   }),
   saveEvent: write('events', obj({ id: opt(id), ...EVENT, /** Num encontro que se repete: mudar só esta data. */ only: opt(bool), key: opt(onceKey) }), (x, i) => {
@@ -140,7 +149,7 @@ export const events = {
     else {
       const b = need(all.find((k) => k.id === i.item), 'Isso já saiu da lista.');
       if (i.drop) { if (b.by !== x.me && !isHost(x, e)) ban('Só quem juntou isto, ou quem organiza, é que o pode tirar.'); next = all.filter((k) => k !== b); }
-      else { if (b.who && b.who !== x.me) ban(`${x.db.users.get(b.who)?.name ?? 'Alguém'} já leva isto.`); const { who: _w, ...free } = b; next = all.map((k) => (k === b ? { ...free, ...(i.on && { who: x.me }) } : k)); }
+      else { if (b.who && b.who !== x.me) ban(`${eventAssociationVisible(x,e,b.who)?x.db.users.get(b.who)?.name??'Alguém':'Alguém'} já leva isto.`); const { who: _w, ...free } = b; next = all.map((k) => (k === b ? { ...free, ...(i.on && { who: x.me }) } : k)); }
     }
     x.db.events.patch(e.id, { bring: next }); say(x, e);
   }),

@@ -154,3 +154,33 @@ it('a conversa de encontro não conserva permissões de uma comunidade revogada 
  await w.as('ana','sendMessage',{chat:c.id,text:'Ainda aqui'});
  expect((await w.as('ana','getChat',{id:c.id})).people.map(p=>p.id)).not.toContain('rui');
 });
+
+it('protege a identidade dos convidados, votantes e participantes sem esconder totais',async()=>{
+ const w=world(['ana','rui','eva','gil','leo']);w.db.users.patch('rui',{settings:{...w.db.users.get('rui')!.settings,privado:true}});w.db.users.patch('eva',{birth:'2012-06-01',settings:{...w.db.users.get('eva')!.settings,privado:false}});w.db.guards.put({id:'eva:ana',child:'eva',parent:'ana',state:'ativa',limit:0,at:T0});
+ await w.befriend('ana','leo');await w.befriend('leo','eva');
+ const {id}=await w.as('ana','saveEvent',{...base,days:[T0+2*D,T0+3*D]});
+ const a=(await w.as('ana','getEvent',{id})).days![0]!.id;
+ for(const u of ['rui','eva','gil'])await w.as(u,'voteDays',{id,days:[a]});
+ await w.as('ana','inviteToEvent',{id,who:['leo']});
+ const mine=await w.as('gil','getEvent',{id});
+ expect(mine.days![0]!.n).toBe(4);expect(mine.days![0]!.who.map(p=>p.id)).not.toContain('rui');expect(mine.days![0]!.who.map(p=>p.id)).not.toContain('eva');
+ expect(mine.guests.map(g=>g.person.id)).not.toContain('leo');expect(mine.guests.map(g=>g.person.id)).not.toContain('eva');expect(mine.guests.map(g=>g.person.id)).not.toContain('rui');
+ expect((await w.as('ana','getEvent',{id})).guests.map(g=>g.person.id)).toEqual(expect.arrayContaining(['eva','rui','leo']));
+ expect((await w.as('leo','getEvent',{id})).guests.map(g=>g.person.id)).toContain('eva');
+ await w.as('ana','pickDay',{id,day:a});w.pass(3*D);
+ expect((await w.as('gil','getTimeline',{who:'eva'})).items.some(e=>e.id===id)).toBe(false);
+ expect((await w.as('gil','getTimeline',{})).items.some(e=>e.id===id)).toBe(true);
+});
+
+it('reserva de artigo não revela identidade privada nem permite dupla atribuição',async()=>{
+ const w=world();w.db.users.patch('rui',{settings:{...w.db.users.get('rui')!.settings,privado:true}});
+ const {id}=await w.as('ana','saveEvent',{...base,bring:['Pão']});
+ for(const u of ['rui','eva'])await w.as(u,'rsvp',{id,state:'vou'});
+ const item=(await w.as('rui','getEvent',{id})).bring[0]!.id;
+ await w.as('rui','bring',{id,item,on:true});
+ const b=(await w.as('eva','getEvent',{id})).bring[0]!;
+ expect(b.taken).toBe(true);expect(b.who).toBeUndefined();
+ await expect(w.as('eva','bring',{id,item,on:true})).rejects.toThrow('Alguém já leva isto.');
+ expect((await w.as('ana','getEvent',{id})).bring[0]!.who?.id).toBe('rui');
+ await w.as('rui','bring',{id,item,on:false});expect((await w.as('eva','getEvent',{id})).bring[0]!.taken).toBe(false);
+});
