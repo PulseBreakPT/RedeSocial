@@ -100,6 +100,24 @@ describe('contas', () => {
     const a = await join2('tito'), { key } = await a.auth('totpStart', { proof: 'segredo-forte-fiavel-tito' }), step = () => Math.floor(Date.now() / 30000); await expect(a.auth('totpStart', { proof: 'nao' })).rejects.toThrow(/certa/); const now = await totp(key, step()), { codes } = await a.auth('totpOn', { code: now }), b = browser(), r = await b.auth('login', { who: 'tito', password: 'segredo-forte-fiavel-tito' }); expect(r.need).toBe('codigo'); await expect(b.rpc('getMe')).rejects.toMatchObject({ status: 401 }); await expect(b.auth('second', { flow: r.flow, code: now })).rejects.toThrow(); await b.auth('second', { flow: r.flow, code: codes[0] }); expect((await b.rpc('getMe')).handle).toBe('tito'); expect((await b.auth('security')).recovery).toBe(9);
   });
   it('várias contas no mesmo navegador, trocar e terminar sessões', async () => { const a = await join2('um1'); await a.auth('register', { termsVersion:TERMS, name: 'Dois', handle: 'dois', birth: '1990-01-01', contact: 'dois@mail.pt', password: 'segredo-forte-fiavel-dois' }); const st = await a.auth('state'); expect(st.accounts.map((k: { handle: string }) => k.handle)).toEqual(['dois', 'um1']); await a.auth('switchTo', { user: a.id }); expect((await a.rpc('getMe')).handle).toBe('um1'); const o = browser(); await o.auth('login', { who: 'um1', password: 'segredo-forte-fiavel-um1' }); await o.auth('revoke', {}); await expect(a.rpc('getMe')).rejects.toMatchObject({ status: 401 }); });
+  it('desativar fecha todas as sessões HTTP e WebSocket sem reativar tokens antigos',async()=>{
+    const a=await join2('pausa_teste'),b=browser();
+    await b.auth('login',{who:'pausa_teste',password:'segredo-forte-fiavel-pausa_teste'});
+    const sa=a.live(),sb=b.live();await Promise.all([sa.open,sb.open]);
+    const closed=(w:WebSocket)=>new Promise<number>(resolve=>w.once('close',code=>resolve(code)));
+    const ca=closed(sa.w),cb=closed(sb.w);
+    await a.rpc('deactivate',undefined);
+    expect(await Promise.all([ca,cb])).toEqual([4001,4001]);
+    expect(app.db.users.get(a.id)?.status).toBe('desativada');
+    expect(app.vault.sessions.by('user',a.id)).toEqual([]);
+    await expect(b.rpc('getMe')).rejects.toMatchObject({status:401});
+    expect((await b.auth('state')).me).toBeUndefined();
+    const logout=await a.send('/api/auth/logout',{method:'POST',headers:{'content-type':'application/json','x-largo-account':a.id},body:'{}'});
+    expect(logout.status).toBe(200);
+    const c=browser();await c.auth('login',{who:'pausa_teste',password:'segredo-forte-fiavel-pausa_teste'});
+    expect((await c.rpc('getMe')).handle).toBe('pausa_teste');
+    await expect(b.rpc('getMe')).rejects.toMatchObject({status:401});
+  });
   it('pedido RPC em receção não sobrevive à revogação da sessão nem da prova administrativa',async()=>{
     const a=await join2('devagar'),stream=(path:string,body:string)=>{
       let finish!: (data?:string)=>void;
