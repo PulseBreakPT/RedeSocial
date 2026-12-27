@@ -1,5 +1,5 @@
 import { forgetOpsUser, ownOpsView } from './opsAdmin';
-import { NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, groupAssociationVisible, guardEligible, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
+import { NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, groupAssociationVisible, guardEligible, guardOf, has, limit, link, minor, need, notify, own, part, person, protectedProfile, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
 import { quitAlbum, quitCapsule } from './juntos';
 import { showsBirthday } from './birthdays';
 import { eligibleParticipation, eventAssociationVisible, forgetGuest, tripOf } from './events';
@@ -98,13 +98,13 @@ export const twinOf = (x: Ctx, u: T.UserRow) => { if (u.id === x.me || friends(x
 /** Mudou de nome nas últimas duas semanas. Diz-se que mudou, nunca o nome que tinha: esse é de quem o deixou. */
 const renamed = (x: Ctx, u: T.UserRow) => { const c = u.id === x.me ? undefined : u.changes?.findLast((k) => k.what === 'name'); return c && c.at > x.now - 14 * DAY ? c.at : undefined; };
 const profile = (x: Ctx, u: T.UserRow): T.Profile => {
-  const mine = u.id === x.me, hidden = (minor(x,u) || u.settings.privado) && !mine && !friends(x, u.id, x.me), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && !p.chain && seesPost(x, p)), gone = u.memorial, follows = allows(x, u.id, u.settings.seguidores ?? 'todos');
+  const mine = u.id === x.me, hidden = protectedProfile(x,u) || (u.settings.privado && !mine && !friends(x, u.id, x.me)), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && !p.chain && seesPost(x, p)), gone = u.memorial, follows = allows(x, u.id, u.settings.seguidores ?? 'todos');
   return {
     ...person(x, u), links: shows(x, u, 'ligacoes') ? u.links : [], hooks: hidden ? [] : u.hooks ?? [], ...(x.db.edges.get(edgeId('silencia', x.me, u.id))?.until && { mutedUntil: x.db.edges.get(edgeId('silencia', x.me, u.id))!.until! }), since: u.at, role: u.role, ...(u.pronouns && shows(x, u, 'pronomes') && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), mutual: mine ? 0 : mutuals(x, u.id).length,
     counts: { posts: posts.length, friends: x.db.edges.count('from', `amigo:${u.id}`), followers: follows ? x.db.edges.count('to', `segue:${u.id}`) : null, following: follows ? x.db.edges.count('from', `segue:${u.id}`) : null },
     keeper: !!gone && gone.keeper === x.me, ...(gone?.tribute && { tribute: { ...gone.tribute, ...(gone.keeper && x.db.users.has(gone.keeper) && { by: person(x, gone.keeper) }) } }), canMessage: !mine && !gone && allows(x,u.id,u.settings.mensagens) && !blocked(x, u.id, x.me) && !(minor(x, u) && !friends(x, u.id, x.me)), hidden, blocked: has(x, 'bloqueia', x.me, u.id), muted: has(x, 'silencia', x.me, u.id), restricted: has(x, 'restringe', x.me, u.id), favorite: has(x, 'favorito', x.me, u.id), bell: has(x, 'aviso', x.me, u.id),
     highlights: hidden ? [] : x.db.highlights.by('user', u.id).sort((a, b) => b.at - a.at).flatMap((h) => { const eligible = h.stories.map(id => x.db.stories.get(id)).filter(s => !!s && !s.removed && (s.author === x.me || !s.once) && seesStory(x, s)); const first = eligible.find(s => s?.id === h.cover) ?? eligible[0]; return first ? [{ id: h.id, name: h.name, cover: storyView(x, first) }] : []; }),
-    badges: badges(x, u), ...(showsBirthday(x, u) && { birthday: u.birth.slice(5, 10) }), ...(tripOf(x, u) && { trip: tripOf(x, u)! }), ...(renamed(x, u) && { renamed: renamed(x, u)! }), ...(twinOf(x, u) && { twin: twinOf(x, u)! }),
+    badges: badges(x, u), ...(!protectedProfile(x,u) && showsBirthday(x, u) && { birthday: u.birth.slice(5, 10) }), ...(tripOf(x, u) && { trip: tripOf(x, u)! }), ...(renamed(x, u) && { renamed: renamed(x, u)! }), ...(twinOf(x, u) && { twin: twinOf(x, u)! }),
   };
 };
 

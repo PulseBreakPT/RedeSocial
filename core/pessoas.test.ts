@@ -116,6 +116,21 @@ describe('descobrir', () => {
     w.db.members.put(own); expect(await reasons()).toContain('encontro');
     await w.as('rui','rsvp',{id:e,state:'nao'}); expect(await reasons()).not.toContain('encontro');
   });
+  it('biografia, presença e ligações pessoais de menores ou idade indeterminada não chegam a desconhecidos', async () => {
+    const w=world();
+    for(const birth of ['2012-01-01','']) {
+      const row=w.db.users.get('eva')!;
+      w.db.users.patch('eva',{birth,bio:'Escola em texto livre',links:[{label:'Pessoal',url:'https://example.com/'}],pronouns:'ela',seen:T0,settings:{...row.settings,online:true,campos:{cidade:'todos',trabalho:'todos',ligacoes:'todos',pronomes:'todos'}}});
+      const p=await w.as('ana','getProfile',{who:'eva'});
+      expect(p).toMatchObject({bio:'',online:false,links:[],hidden:true}); expect(p).not.toHaveProperty('lastSeen'); expect(p).not.toHaveProperty('pronouns');
+      const s=(await w.as('ana','search',{q:'eva'})).people.find(p=>p.id==='eva')!;
+      expect(s.bio).toBe(''); expect(s).not.toHaveProperty('lastSeen');
+    }
+    w.db.users.patch('eva',{birth:'2012-01-01'});
+    expect((await w.as('eva','getProfile',{who:'eva'})).bio).toBe('Escola em texto livre');
+    w.db.users.patch('eva',{birth:'1990-05-05'}); await w.befriend('ana','eva'); w.db.users.patch('eva',{birth:'2012-01-01'});
+    expect(await w.as('ana','getProfile',{who:'eva'})).toMatchObject({bio:'Escola em texto livre',hidden:false});
+  });
   it('um perfil de menor não revela terra nem trabalho a desconhecidos nem em pesquisa aproximada', async () => {
     const w=world(); const u=w.db.users.get('eva')!;
     w.db.users.patch('eva',{birth:'2012-01-01',city:'TerraMinora',work:'EscolaTeste',settings:{...u.settings,campos:{cidade:'todos',trabalho:'todos'}}});
