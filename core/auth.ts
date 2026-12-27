@@ -123,8 +123,9 @@ export const device = (ua: string) => { const b = /Edg\//.test(ua) ? 'Edge' : /O
 async function gate(a:AuthEnv,user:string){const c=a.vault.creds.get(user),version=credentialVersion(c); if(!c)throw stale();if(!c.totpOn)return open(a,user,false,version);const f=token(18),key=`2p:${await digest(f)}`;if(currentVersion(a.vault,user)!==version||!a.vault.creds.get(user)?.totpOn)throw stale();a.vault.codes.put({id:key,hash:'',until:a.x.now+10*MIN,tries:0,data:user,ownerVersion:version});return {need:'codigo' as const,flow:f};}
 
 const codeDigest=(a:AuthEnv,value:string)=>a.codeDigest?a.codeDigest(value):digest(value);
-async function issue(a: AuthEnv, purpose: string, to: string, subject: string, line: string, data?: string) {
+async function issue(a: AuthEnv, purpose: string, to: string, subject: string, line: string, data?: string, session?: string) {
   const version=data?currentVersion(a.vault,data):undefined,code=digits(),k=`${purpose}:${to}`,hash=await codeDigest(a,`${k}:${code}`);
+  if(session){const current=a.vault.sessions.get(session);if(!current||current.user!==data||!sessionValid(current,a.x.now)||currentVersion(a.vault,data!)!==version)throw stale();}
   if(data&&(!a.vault.creds.has(data)||currentVersion(a.vault,data)!==version))return;
   a.vault.codes.put({id:k,hash,until:a.x.now+10*MIN,tries:0,...(data&&{data,ownerVersion:version})});
   // O pedido tem o mesmo percurso de resposta, mesmo sem uma conta; o transporte não bloqueia a API.
@@ -246,11 +247,15 @@ export const authOps = {
   }),
   contactStart:op(obj({to:text(200,3),proof:opt(raw(200))}),async(a,i)=>{
     const {s,c,u}=await me(a),k=contact(i.to);if(!k)throw new Fault('Escreve um email ou um número de telemóvel.');can(a,k);sensitiveSession(a,s,u);await prove(a,c,s,i.proof);sameSession(a,c,s);a.hit(`contacto:${c.id}`,5,HOUR);const to=(k.email??k.phone)!;a.hit(`contacto-envio:${to}`,4,HOUR);
-    const o=find(a,i.to);if(o&&o.id!==c.id&&(k.email?o.emailOk:o.phoneOk))throw new Fault('Esse contacto já pertence a outra conta.','conflito');await issue(a,'contacto',to,'','Confirma este contacto na tua conta.',c.id);if(k.email&&c.email!==k.email&&currentVersion(a.vault,c.id)===credentialVersion(c)&&a.vault.sessions.has(s.id))credentialNotice(a,c,'Pedido de alteração de email');return {to};
+    const o=find(a,i.to);if(o&&o.id!==c.id&&(k.email?o.emailOk:o.phoneOk))throw new Fault('Esse contacto já pertence a outra conta.','conflito');await issue(a,`contacto-alteracao:${s.id}`,to,'','Confirma este contacto na tua conta.',c.id,s.id);if(k.email&&c.email!==k.email&&currentVersion(a.vault,c.id)===credentialVersion(c)&&a.vault.sessions.has(s.id))credentialNotice(a,c,'Pedido de alteração de email');return {to};
   }),
   contactConfirm:op(obj({to:text(200,3),code:text(10,6)}),async(a,i)=>{
     const {s,c,u}=await me(a),k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;sensitiveSession(a,s,u);a.hit(`contacto-confirmar:${c.id}`,20,10*MIN);
-    const r=await redeem(a,'contacto',to,i.code,c.id);if(r.data!==c.id||r.ownerVersion!==credentialVersion(c)||!a.vault.sessions.has(s.id))throw stale();
+    // A prova da palavra-passe feita numa sessão não autoriza outra sessão a mudar o contacto.
+    // Códigos antigos sem vínculo só podem confirmar o próprio endereço ainda não verificado do registo.
+    const scoped=`contacto-alteracao:${s.id}`, registering=liveContact(c,k,false)&&!liveContact(c,k);
+    const purpose=a.vault.codes.has(`${scoped}:${to}`)||!registering?scoped:'contacto';
+    const r=await redeem(a,purpose,to,i.code,c.id);if(r.data!==c.id||r.ownerVersion!==credentialVersion(c)||!a.vault.sessions.has(s.id))throw stale();
     const o=find(a,to);if(o&&o.id!==c.id){if(k.email?o.emailOk:o.phoneOk)throw new Fault('Esse contacto já pertence a outra conta.','conflito');a.vault.creds.patch(o.id,k.email?{email:undefined,emailOk:false}:{phone:undefined,phoneOk:false});invalidateCodes(a.vault,o.id);bumpAuth(a.vault,o.id);}
     a.vault.creds.patch(c.id,k.email?{email:k.email,emailOk:true}:{phone:k.phone,phoneOk:true});revokeOthers(a,c.id,s.id);bootstrapAdmin(a,c.id);if(k.email&&c.email!==k.email)credentialNotice(a,c,'Email da conta alterado');return {ok:true};
   }),
