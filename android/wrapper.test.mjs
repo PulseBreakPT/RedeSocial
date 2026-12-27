@@ -58,3 +58,13 @@ test('CI não cria chaves, não instala SDK e nunca executa envio',()=>{
   assert.doesNotMatch(check,/assembleDebug|keytool|sdkmanager|publishBundle|uploadBundle/);
   assert.match(check,/bundletool|BUNDLETOOL_JAR/);
 });
+
+test('smoke exige confirmação offline e imagem não certificada antes de criar a chave',()=>{
+  const script=read('./smoke-device.sh'), gate=script.indexOf('LUSORAE_UNCERTIFIED_OFFLINE_EMULATOR');
+  const inventory=script.indexOf('pm list packages'), key=script.indexOf('keytool -genkeypair'), install=script.indexOf('adb_cmd install');
+  assert.ok(gate>0&&inventory>gate&&inventory<key&&key<install);
+  assert.match(script,/com\\\.android\\\.vending\|com\\\.google\\\.android\\\.gms/);
+  const path=fileURLToPath(new URL('./smoke-device.sh',import.meta.url));
+  const result=spawnSync('bash',[path,'emulator-5554','/nonexistent.aab','/nonexistent.jar'],{env:{...process.env,LUSORAE_ISOLATED_EMULATOR:'1',LUSORAE_UNCERTIFIED_OFFLINE_EMULATOR:''},encoding:'utf8'});
+  assert.equal(result.status,2);assert.match(result.stderr,/imagem AOSP não certificada/);
+});
