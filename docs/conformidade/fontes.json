@@ -3380,6 +3380,78 @@
       "reviewScope": "Excertos sobre momento de primeira pintura e diferenças de medição.",
       "finding": "FCP mede primeira renderização de texto/imagem; a entrada pode faltar em certos contextos.",
       "application": "Exigir evidência de pintura no teste de carregamento."
+    },
+    {
+      "id": "google-play-age-restricted",
+      "url": "https://support.google.com/googleplay/android-developer/answer/16302250",
+      "title": "Google Play — Age-Restricted Content and Functionality",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "google-play",
+        "menores",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_integralmente",
+      "reviewScope": "Secção integral da política atual: categorias que exigem ferramentas Play Console para bloquear menores.",
+      "finding": "A função central de chat aleatório ou comunicação anónima entra no âmbito; a exceção expressa de matchmaking incidental não equivale a exceção para chat.",
+      "application": "Auditar função central e experiência real; a categoria Social continua sujeita a segurança infantil; não declarar público-alvo artificial."
+    },
+    {
+      "id": "google-play-policy-july-2026",
+      "url": "https://support.google.com/googleplay/android-developer/answer/17134731",
+      "title": "Google Play — anúncio de atualização das políticas de julho de 2026",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "google-play",
+        "menores",
+        "privacidade"
+      ],
+      "versionDate": "2026-07-15",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos do anúncio referentes a chat anónimo/aleatório, Families, permissões e integração IA.",
+      "finding": "Foram anunciadas alterações; distinguir anúncio, política em vigor e prazo concreto aplicável.",
+      "application": "Usar o texto vigente para validar funcionalidades e rever alterações antes da submissão."
+    },
+    {
+      "id": "android-app-links-config",
+      "url": "https://developer.android.com/training/app-links/configure-assetlinks",
+      "title": "Android Developers — Configure website associations and dynamic rules",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "android",
+        "seguranca"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Configuração da declaração DAL, HTTPS, Content-Type e certificados Play App Signing.",
+      "finding": "Certificados de upload/debug não equivalem à assinatura distribuída; declaração pública no host exato.",
+      "application": "PR #242 valida a resposta e a declaração com dados sintéticos; publicação real depende de certificados oficiais e autorização."
+    },
+    {
+      "id": "chrome-twa-integration",
+      "url": "https://developer.chrome.com/docs/android/trusted-web-activity/integration-guide",
+      "title": "Chrome Developers — Trusted Web Activity integration guide",
+      "authority": "Google",
+      "kind": "guia_tecnico",
+      "topics": [
+        "google-play",
+        "android",
+        "seguranca"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos de associação recíproca origem-app, certificado e verificação em aparelho.",
+      "finding": "A aplicação e a origem web devem estar associadas; validação por dispositivo é distinta da estrutura do AAB.",
+      "application": "Não declarar TWA verificada só pela compilação sem assinatura nem expor a beta para validar DAL."
     }
   ]
 }
