@@ -14,9 +14,14 @@ const crowd = (x: Ctx, e: T.EventRow) => x.db.rsvps.by('event', e.id).map((r) =>
 export const endOf = (e: T.EventRow) => (e.days ? Math.max(...e.days.map((d) => d.at)) + 3 * HOUR : e.until ?? e.at + 3 * HOUR);
 export const seesEvent = (x: Ctx, e: T.EventRow) => e.host === x.me || (x.db.rsvps.has(`${e.id}:${x.me}`) && (!blocked(x, x.me, e.host) || ['vou', 'talvez', 'espera'].includes(x.db.rsvps.get(`${e.id}:${x.me}`)!.state))) || (!blocked(x, x.me, e.host) && active(x, x.db.users.get(e.host)) && (e.group ? !!x.db.groups.get(e.group) && canSeeGroup(x, x.db.groups.get(e.group)!) : e.audience === 'publico' || (e.audience === 'amigos' && friends(x, x.me, e.host))));
 const eventRow = (x: Ctx, eid: string) => { const e = need(x.db.events.get(eid), 'Este encontro já não existe.'); if (!seesEvent(x, e)) throw new Fault('Não encontrámos este encontro.', 'nada'); return e; };
+// O endereço e a ligação do encontro têm audiência mais restrita que a ficha.
+export function eventLocationVisible(x:Ctx,e:T.EventRow){
+ if(e.group){const g=x.db.groups.get(e.group);if(!g||x.db.members.get(g.id+':'+x.me)?.state==='banido'||(g.privacy!=='publico'&&!memberOf(x,g.id)))return false;}
+ return seesEvent(x,e)&&(isHost(x,e)||answer(x,e)==='vou');
+}
 const occupied = (rows:T.RsvpRow[]) => rows.reduce((n,r)=>n+(r.state==='vou'?1+Number(!!r.guest):0),0);
 export function eventView(x: Ctx, e: T.EventRow): T.EventView {
-  const confirmed = isHost(x,e) || answer(x,e)==='vou', own = x.db.rsvps.get(e.id+':'+x.me);
+  const confirmed = eventLocationVisible(x,e), own = x.db.rsvps.get(e.id+':'+x.me);
   const all = x.db.rsvps.by('event', e.id), of = (s: T.RsvpRow['state']) => all.filter((r) => r.state === s), going = of('vou'), g = e.group ? x.db.groups.get(e.group) : undefined, wait = of('espera').sort((a, b) => a.at - b.at), place = wait.findIndex((r) => r.user === x.me) + 1;
   return {
     id: e.id, name: e.name, about: e.about, at: e.at, end: endOf(e), place: confirmed ? e.place : '', minimum:e.minimum, access:e.access, ...(confirmed && {rain:e.rain, guest:own?.guest, solo:own?.solo, ride:own?.ride}), host: person(x, e.host), going: occupied(going), maybe: of('talvez').length, waiting: wait.length, mine: answer(x, e) ?? 'nada', friends: going.filter((r) => friends(x, x.me, r.user)).slice(0, 5).map((r) => person(x, r.user)), tone: e.tone, cancelled: !!e.cancelled, canEdit: isHost(x, e), audience: e.audience, saved: x.db.marks.has(`${x.me}:evento:${e.id}`), co: (e.co ?? []).filter((u) => x.db.users.has(u)).map((u) => person(x, u)), here: e.here?.length ?? 0, mineHere: !!e.here?.includes(x.me),
@@ -148,7 +153,7 @@ export const events = {
   dropEventPhoto: write('events', obj({ id, media: id }), (x, i) => { const e = eventRow(x, i.id), p = need(e.photos?.find((k) => k.media.id === i.media), 'Essa fotografia já não está no álbum.'); if (p.by !== x.me && !isHost(x, e)) ban('Esta fotografia não é tua.'); x.db.events.patch(e.id, { photos: e.photos!.filter((k) => k !== p) }); x.db.media.del(p.media.id); x.env.dropMedia([p.media.id]); say(x, e); }),
   /** O tempo que se espera à hora do encontro. Nada, se ainda faltar muito ou se não se souber onde é. */
   getEventSky: read('events', obj({ id }), async (x, i) => {
-    const e = eventRow(x, i.id), city = visibleCity(x,e.host) ?? ''; if (e.days || e.cancelled || (e.url && !e.place) || e.at < x.now || e.at > x.now + 9 * DAY || !x.env.weather || (!city && !e.place)) return null; limit(x, 'tempo', 60, HOUR / 6);
+    const e = eventRow(x, i.id), city = visibleCity(x,e.host) ?? ''; if (!eventLocationVisible(x,e) || e.days || e.cancelled || (e.url && !e.place) || e.at < x.now || e.at > x.now + 9 * DAY || !x.env.weather || (!city && !e.place)) return null; limit(x, 'tempo', 60, HOUR / 6);
     const w = await x.env.weather(city, x.now, { at: e.at, place: e.place }); return w && !w.lost && w.hour ? { ...w.hour, city: w.city, by: w.by } : null;
   }),
   setTrip: write('people', obj({ city: opt(text(60, 2)), from: opt(text(10, 10)), to: opt(text(10, 10)) }), (x, i) => {

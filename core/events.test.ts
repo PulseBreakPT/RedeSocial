@@ -62,7 +62,7 @@ describe('encontros', () => {
     await w.as('ana', 'saveEvent', { ...base, id, at: base.at + H }); expect(w.db.notices.by('user', 'rui').map((n) => [n.kind, n.text])).toEqual([['eventoMudou', 'Mudou de data. Confirma se ainda vais.']]); expect(w.db.events.get(id)).toMatchObject({ chat: c.id, bring: [{ what: 'Pão' }] });
   });
   it('o tempo é o da terra escrita no sítio, e só perto da data', async () => {
-    const w = world(); await w.as('ana', 'updateProfile', { city: 'Faro' }); const { id } = await w.as('ana', 'saveEvent', base), far = await w.as('ana', 'saveEvent', { ...base, at: T0 + 20 * D }); expect(await w.as('rui', 'getEventSky', { id })).toMatchObject({ temp: 18, city: 'Faro' }); expect(w.asked).toEqual([['Faro', base.place]]); expect(await w.as('rui', 'getEventSky', { id: far.id })).toBeNull();
+    const w = world(); await w.as('ana', 'updateProfile', { city: 'Faro' }); const { id } = await w.as('ana', 'saveEvent', base), far = await w.as('ana', 'saveEvent', { ...base, at: T0 + 20 * D }); expect(await w.as('rui', 'getEventSky', { id })).toBeNull(); expect(w.asked).toEqual([]); await w.as('rui','rsvp',{id,state:'vou'}); expect(await w.as('rui', 'getEventSky', { id })).toMatchObject({ temp: 18, city: 'Faro' }); expect(w.asked).toEqual([['Faro', base.place]]); expect(await w.as('rui', 'getEventSky', { id: far.id })).toBeNull();
     expect(['Rua do Anjo, Braga', 'Café Central, Vila Real', '4000-123 Porto', 'em minha casa', 'Largo do Carmo'].map(townIn)).toEqual(['Braga', 'Vila Real', 'Porto', undefined, undefined]);
   });
 });
@@ -75,4 +75,31 @@ it('vou à terra: só os amigos sabem, e só se avisa quem lá está', async () 
 it('os próximos dias juntam as horas e dizem quando está bom para sair', () => {
   const start = new Date(2026, 5, 10, 8).getTime(), steps = Array.from({ length: 64 }, (_, i) => { const at = start + i * H, d = new Date(at), second = d.getDate() === 11; return [at, 12 + d.getHours() / 2, 60, 10, second ? 'chuva' : 'limpo', false, second ? 1 : 0] as never; }), v = view({ steps, at: start, until: start, by: 'MET Norway' }, start)!;
   expect(v.days.map((d) => [new Date(d.at).getDate(), d.high, d.sky, d.good])).toEqual([[10, 24, 'limpo', true], [11, 24, 'chuva', false], [12, 24, 'limpo', true]]);
+});
+
+
+describe('localização estruturada dos encontros',()=>{
+ it('pesquisa, Perto e meteorologia respeitam a mesma autorização antes e depois de confirmar',async()=>{
+  const w=world(),place='Morada sintética 92851', {id}=await w.as('ana','saveEvent',{...base,place});
+  const byName=async()=> (await w.as('rui','search',{q:base.name})).events.find(e=>e.id===id);
+  const byPlace=async()=> (await w.as('rui','search',{q:place})).events.some(e=>e.id===id);
+  const near=async()=> (await w.as('rui','getNear',{city:place})).events.some(e=>e.id===id);
+  expect(await byName()).toMatchObject({place:''});expect(await byPlace()).toBe(false);expect(await near()).toBe(false);
+  expect(await w.as('rui','getEventSky',{id})).toBeNull();expect(w.asked).toEqual([]);
+  await w.as('rui','rsvp',{id,state:'vou'});
+  expect(await byName()).toMatchObject({place});expect(await byPlace()).toBe(true);expect(await near()).toBe(true);
+  expect(await w.as('rui','getEventSky',{id})).not.toBeNull();
+  await w.as('rui','rsvp',{id,state:'nao'});
+  expect(await byName()).toMatchObject({place:''});expect(await byPlace()).toBe(false);expect(await near()).toBe(false);
+  expect(await w.as('rui','getEventSky',{id})).toBeNull();
+ });
+ it('um afastamento comunitário revoga a morada mesmo com RSVP antigo',async()=>{
+  const w=world(),g=await w.as('ana','createGroup',{name:'Comunidade teste',about:'',topic:'teste',privacy:'publico',rules:[],askJoin:false,askPost:false,tone:1});
+  await w.as('rui','joinGroup',{id:g.id});const {id}=await w.as('ana','saveEvent',{...base,group:g.id});await w.as('rui','rsvp',{id,state:'vou'});
+  expect((await w.as('rui','getEvent',{id})).place).toBe(base.place);
+  await w.as('ana','setMember',{id:g.id,who:'rui',do:'banir',reason:'Teste sintético'});
+  expect((await w.as('rui','getEvent',{id})).place).toBe('');
+  expect((await w.as('rui','search',{q:base.place})).events.some(e=>e.id===id)).toBe(false);
+  expect(await w.as('rui','getEventSky',{id})).toBeNull();
+ });
 });
