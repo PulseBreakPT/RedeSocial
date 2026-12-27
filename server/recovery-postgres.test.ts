@@ -5,7 +5,7 @@ import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:
 import { Readable } from 'node:stream';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { appendDeletion, initializeDeletionJournal, selectDeletedAccounts } from './deletionJournal';
+import { initializeErasureLifecycle, prepareErasure, confirmErasure, planErasureRecovery } from './deletionJournal';
 import { describe, expect, it } from 'vitest';
 import { createDb, tableOf, type Wrote } from '../core/store';
 import { createVault, closeSessions, purge } from '../core/auth';
@@ -76,9 +76,11 @@ describe.skipIf(!container)('recuperação PostgreSQL isolada (sem acesso a prod
       const original=run(['pg_dump','-U','largo_test','--format=custom','--no-owner','--no-acl','--dbname='+source]);
       const e=envelope(original),authenticated=e.open(e.bytes);expect(authenticated).toEqual(original);
       // Aplicação de uma eliminação na origem DEPOIS da cópia, sem gerar dados reais.
-      const initialAnchor=initializeDeletionJournal(journalDir,journalKey),latestAnchor=appendDeletion(journalDir,journalKey,initialAnchor,old,now+1);
+      const initialAnchor=initializeErasureLifecycle(journalDir,journalKey),pendingAnchor=prepareErasure(journalDir,journalKey,initialAnchor,old,now+1);
+      expect(planErasureRecovery(journalDir,journalKey,pendingAnchor,[old,keep])).toEqual({readyForReplay:false,pendingCount:1,pendingInBackup:[old]});
       eraseUser(ctx,old);purge(vault,old);closeSessions(vault,keep);await src.files.drop([...dropped]);await src.store.save(changes.splice(0));
       expect(await src.files.size(media)).toBeUndefined();await src.store.close();src=undefined;
+      const latestAnchor=confirmErasure(journalDir,journalKey,pendingAnchor,old,now+2);
       run(['pg_restore','-U','largo_test','--single-transaction','--exit-on-error','--no-owner','--no-acl','--dbname='+restored],authenticated);
       dst=await connect(restored);
       const restoredDb=createDb(wrote),restoredVault=createVault(wrote),drop=new Set<string>();
@@ -91,7 +93,8 @@ describe.skipIf(!container)('recuperação PostgreSQL isolada (sem acesso a prod
       expect(restoredDb.boxes.get('dr_box')?.shared).toEqual([old]);
       // O diário sintético e a âncora ficam fora da cópia da base; não existe ainda ligação à produção.
       const replayCtx={...ctx,db:restoredDb,env:{...ctx.env,dropMedia:(files:string[])=>files.forEach(id=>drop.add(id))}};
-      const selected=selectDeletedAccounts(journalDir,journalKey,latestAnchor,restoredDb.users.all().map(u=>u.id));expect(selected).toEqual([old]);
+      const plan=planErasureRecovery(journalDir,journalKey,latestAnchor,restoredDb.users.all().map(u=>u.id));expect(plan).toEqual({readyForReplay:true,confirmedInBackup:[old]});
+      if(!plan.readyForReplay)throw Error('Recuperação bloqueada');const selected=plan.confirmedInBackup;
       for(let attempt=0;attempt<2;attempt++){for(const who of selected){eraseUser(replayCtx,who);purge(restoredVault,who);}}
       for(const u of restoredDb.users.all())closeSessions(restoredVault,u.id);
       for(const c of restoredVault.codes.all())restoredVault.codes.del(c.id);for(const p of restoredVault.push.all())restoredVault.push.del(p.id);
