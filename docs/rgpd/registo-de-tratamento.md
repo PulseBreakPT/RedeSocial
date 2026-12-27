@@ -59,7 +59,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **De quem:** pessoas com conta.
 - **Que dados:** pontos por pessoa e por assunto, publicações e histórias vistas, guardados, lembretes, o que se pediu para não ver, minutos por dia, última visita. As respostas opcionais a «Valeu a pena?» ficam associadas à visualização. A comparação de pesos guarda apenas totais por variante, sem identificadores de conta ou publicação.
 - **Base legal:** contrato (b). O separador Recente segue só a hora.
-- **Quem recebe:** alojamento. A equipa só vê somas de dez pessoas ou mais.
+- **Quem recebe:** alojamento. Os painéis de qualidade restringem totais a amostras de pelo menos dez pessoas distintas; os acessos operacionais de gestão são separados. Agregação não prova anonimização; falta avaliação de inferência por comparação temporal e células raras.
 - **Até quando:** publicações vistas, 60 dias. Os pontos podem ser limpos pela pessoa. O ensaio termina em 26 de dezembro de 2027. Os totais agregados ficam para comparação. **Falta prazo** para os minutos por dia. Vistos, respostas e reações a histórias ficam enquanto existirem tanto a conta de quem viu como a história (incluindo arquivo); saem ao apagar qualquer uma delas. A limpeza horária elimina registos órfãos antigos. A exportação de atividade inclui os dados da própria pessoa. A necessidade de um prazo máximo mesmo no arquivo ainda exige avaliação.
 
 ### 6. Notificações
