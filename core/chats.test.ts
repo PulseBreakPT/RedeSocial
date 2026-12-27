@@ -238,3 +238,22 @@ it('um identificador de ligação audiovisual pertence a um único lugar da sala
  const {code}=await w.as('ana','makeCallLink',{title:'Teste',video:false});await w.as('ana','enterCallLink',{code,peer:'pa'});
  await expect(w.as('rui','enterCallLink',{code,peer:'pa'})).rejects.toThrow(/ocupada/);
 });
+
+// A conversa de grupo não equivale a consentimento para chamadas individuais.
+it('revalida lugares ativos e bloqueios entre todos os participantes de uma chamada de grupo',async()=>{
+ const w=world();await w.befriend('ana','rui');await w.befriend('ana','eva');
+ const {id}=await w.as('ana','createChat',{name:'Grupo',people:['rui','eva']});await w.as('rui','answerGroupChat',{id,on:true});await w.as('eva','answerGroupChat',{id,on:true});
+ w.db.chatMembers.patch(id+':eva',{state:'pedido'});await expect(w.as('eva','startRoom',{kind:'chamada',chat:id,video:false,peer:'pe'})).rejects.toThrow();
+ const mark=w.sent.length,r=await w.as('ana','startRoom',{kind:'chamada',chat:id,video:false,peer:'pa'});expect(w.sent.slice(mark).filter(s=>s.e.t==='toca').flatMap(s=>s.to)).not.toContain('eva');
+ await expect(w.as('eva','joinRoom',{id:r.id,peer:'pe'})).rejects.toThrow();w.db.chatMembers.patch(id+':eva',{state:'ativa'});
+ await w.as('rui','joinRoom',{id:r.id,peer:'pr'});await w.as('eva','joinRoom',{id:r.id,peer:'pe'});
+ await w.as('rui','sayInRoom',{id:r.id,text:'Antes do bloqueio'});await w.as('rui','block',{who:'eva',on:true});
+ const v=await w.as('eva','getRoom',{id:r.id});expect(v.members.map(m=>m.person.id)).toEqual(expect.arrayContaining(['ana','eva']));expect(v.members.map(m=>m.person.id)).not.toContain('rui');expect(v.lines.map(l=>l.who.id)).not.toContain('rui');
+ const before=w.sent.length;await w.as('rui','signal',{id:r.id,to:'pe',data:{test:true}});await w.as('rui','reactRoom',{id:r.id,emoji:'👍'});expect(w.sent.slice(before).some(s=>s.to.includes('eva')&&(s.e.t==='sinal'||s.e.t==='sala'))).toBe(false);
+});
+it('uma chamada privada requer permissões atuais nos dois sentidos',async()=>{
+ const {w,id}=await pair();const r=await w.as('ana','startRoom',{kind:'chamada',chat:id,video:false,peer:'pa'});await w.as('rui','joinRoom',{id:r.id,peer:'pr'});
+ await w.as('rui','updateSettings',{mensagens:'ninguem'});await expect(w.as('ana','getRoom',{id:r.id})).rejects.toThrow();
+ const before=w.sent.length;await w.as('ana','signal',{id:r.id,to:'pr',data:{test:true}});expect(w.sent.slice(before).some(s=>s.e.t==='sinal')).toBe(false);
+ await expect(w.as('ana','startRoom',{kind:'chamada',chat:id,video:false,peer:'pa'})).rejects.toThrow();w.pass(1000);expect(w.db.rooms.get(r.id)?.ended).toBeTruthy();
+});
