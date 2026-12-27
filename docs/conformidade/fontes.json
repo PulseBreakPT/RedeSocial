@@ -1257,6 +1257,44 @@
       "reviewScope": "Excerto sobre risco contextual de identificação e agregação.",
       "finding": "Risco depende da informação disponível a quem recebe; orientação do Reino Unido, não fonte vinculativa PT.",
       "application": "Revisão suplementar da supressão de amostras e cautela com resultados extremos."
+    },
+    {
+      "id": "edpb-consent-at-glance-2026",
+      "url": "https://www.edpb.europa.eu/system/files_en?file=2026-11%2Fedpb_guidelines-at-a-glance_consent-regulation_en.pdf",
+      "title": "EDPB — Consent under GDPR: When to act and what to do",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "algoritmos",
+        "menores",
+        "experimentacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto de resumo sobre escolha livre, granularidade e retirada sem prejuízo.",
+      "finding": "Quando a base é consentimento, a adesão tem de ser ativa e revogável; outras bases exigem avaliação própria.",
+      "application": "Suspende comparação algorítmica automática até validar finalidade, base, opção e riscos."
+    },
+    {
+      "id": "ec-digital-fairness-2026",
+      "url": "https://commission.europa.eu/document/download/59e648ac-aa19-489d-a3a7-0e8a5ded6d91_en",
+      "title": "Comissão Europeia — documento sobre equidade digital (excerto p.178)",
+      "authority": "Comissão Europeia",
+      "kind": "documentacao",
+      "topics": [
+        "privacidade",
+        "algoritmos",
+        "menores",
+        "experimentacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto relativo a recomendação para menores e sinais explícitos. Documento de contexto; estatuto jurídico por confirmar.",
+      "finding": "A prioridade a sinais explícitos e a avaliação de efeitos para menores é pertinente; não é obrigação universal por si só.",
+      "application": "Preservar os menores fora de experiências de risco; rever critérios de reativação e alternativas não intrusivas."
     }
   ]
 }

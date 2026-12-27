@@ -1,4 +1,4 @@
-import { bridge, bucket, control, launch, decay, friction, hiddenLikes, readingTime, recommendable } from './ordering';
+import { bridge, bucket, control, launch, FEED_STUDY_ENABLED, decay, friction, hiddenLikes, readingTime, recommendable } from './ordering';
 import { communityWords, shows, visibleCity } from './ctx';
 import { brake, gate } from './site';
 import { active, allows, as, ban, changed, filtered, friendIds, friends, groupLog, has, isStaff, limit, memberOf, minor, need, notify, person, postRow, rank, read, seesPost, tooSoon, write, blocked, idFor, onceKey, type Ctx } from './ctx';
@@ -269,7 +269,7 @@ export function announce(x: Ctx, p: T.PostRow, quiet = false) {
 }
 
 function measure(x:Ctx, field:'views'|'yes'|'no') {
-  if (x.now<launch || x.now>=launch+365*DAY || minor(x,x.db.users.get(x.me)!))return;
+  if (!FEED_STUDY_ENABLED || x.now<launch || x.now>=launch+365*DAY || minor(x,x.db.users.get(x.me)!))return;
   const id=control(x)?'referencia':'nova';
   const base=x.db.feedStudy.get(id)??{id,views:0,yes:0,no:0,participants:0};
   const u=x.db.users.get(x.me)!;
@@ -521,7 +521,7 @@ export const posts = {
   /** Tempo passado em cada publicação. Serve para ordenar o Início e para as estatísticas de quem publicou. */
   seen: write('posts', obj({ list: list(obj({ id, ms: int(0, 600_000) }), 50) }), (x, i) => { const keep = x.db.users.get(x.me)!.settings.historico !== false; for (const { id: pid, ms } of i.list) { const p = x.db.posts.get(pid); if (!p || p.author === x.me || !seesPost(x, p)) continue; const k = `${pid}:${x.me}`, v = x.db.views.get(k); if (!v) {x.db.posts.patch(pid, { views: p.views + 1 });measure(x,'views');} x.db.views.put({ ...v, id: k, post: pid, user: x.me, at: v?.at ?? x.now, last: x.now, ms: (v?.off ? 0 : v?.ms ?? 0) + ms, ...(keep ? {} : { off: true }) }); const threshold = readingTime(p.text); if (keep && (v?.ms ?? 0) < threshold && (v?.ms ?? 0) + ms >= threshold) learn(x, p, 0.4); } }),
   notInterested: write('posts', obj({ id, undo: opt(bool) }), (x, i) => { const p = postRow(x, i.id); if (i.undo) x.db.hides.del(`${x.me}:${p.id}`); else x.db.hides.put({ id: `${x.me}:${p.id}`, user: x.me, target: p.id, at: x.now }); learn(x, p, i.undo ? 3 : -3); changed(x, [x.me], 'posts'); }),
-  getTuning: read('posts', none, (x) => { const s = decay(x.db.signals.get(x.me),x.now), t = x.db.users.get(x.me)!.settings.temas, names = new Set([...Object.keys(TOPICS), ...Object.keys(s?.topics ?? {}), ...Object.keys(t)]); return { topics: [...names].map((n) => ({ name: n, learned: s?.topics[n] ?? 0, choice: t[n] ?? 0 })).sort((a, b) => Math.abs(b.choice) - Math.abs(a.choice) || b.learned - a.learned).slice(0, 40), people: Object.entries(s?.authors ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 8).filter(([u, n]) => n > 0 && x.db.users.has(u) && !blocked(x, x.me, u)).map(([u]) => person(x, u)) }; }),
+  getTuning: read('posts', none, (x) => { const s = decay(x.db.signals.get(x.me),x.now), t = x.db.users.get(x.me)!.settings.temas, names = new Set([...Object.keys(TOPICS), ...Object.keys(s?.topics ?? {}), ...Object.keys(t)]); return { studyActive: FEED_STUDY_ENABLED, topics: [...names].map((n) => ({ name: n, learned: s?.topics[n] ?? 0, choice: t[n] ?? 0 })).sort((a, b) => Math.abs(b.choice) - Math.abs(a.choice) || b.learned - a.learned).slice(0, 40), people: Object.entries(s?.authors ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 8).filter(([u, n]) => n > 0 && x.db.users.has(u) && !blocked(x, x.me, u)).map(([u]) => person(x, u)) }; }),
   tune: write('posts', obj({ topic: text(40, 1), choice: int(-1, 1) }), (x, i) => { const u = x.db.users.get(x.me)!, temas = { ...u.settings.temas }; if (i.choice) temas[i.topic] = i.choice; else delete temas[i.topic]; x.db.users.patch(x.me, { settings: { ...u.settings, temas } }); changed(x, [x.me], 'posts', 'me'); }),
   resetFeed: write('posts', none, (x) => { x.db.signals.del(x.me); x.db.hides.by('user', x.me).forEach((h) => x.db.hides.del(h.id)); const u = x.db.users.get(x.me)!; x.db.users.patch(x.me, { settings: { ...u.settings, temas: {} } }); changed(x, [x.me], 'posts', 'me'); }),
   answerCo: write('posts', obj({ id, on: bool }), (x, i) => { const p = need(x.db.posts.get(i.id)); if (!p.coAsked.includes(x.me)) ban('Este convite já não existe.'); x.db.posts.patch(p.id, { coAsked: p.coAsked.filter((c) => c !== x.me), co: i.on ? [...p.co, x.me] : p.co }); changed(x, [x.me, p.author], 'posts', 'people'); }),
