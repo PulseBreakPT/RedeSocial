@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "edpb-design-default",
+      "url": "https://www.edpb.europa.eu/sme/be-compliant/be-compliant_en",
+      "title": "EDPB — Be compliant",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Secções proteção desde conceção e avaliação de impacto",
+      "finding": "Minimizar campos, visibilidade e conservação por finalidade; manter evidência de medidas.",
+      "application": "Auditar os valores predefinidos de contas e novos formulários."
+    },
+    {
+      "id": "ec-dsa-guidelines",
+      "url": "https://digital-strategy.ec.europa.eu/en/policies/dsa-guidelines",
+      "title": "Guidelines under the Digital Services Act",
+      "authority": "Comissão Europeia",
+      "kind": "orientacao",
+      "topics": [
+        "conformidade",
+        "menores",
+        "governacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Introdução e secção menores",
+      "finding": "As orientações não vinculativas informam avaliação, mas não garantem conformidade.",
+      "application": "Registar aplicabilidade concreta e exceções antes de alterar políticas."
+    },
+    {
+      "id": "ec-dsa-minors",
+      "url": "https://digital-strategy.ec.europa.eu/en/library/commission-publishes-guidelines-protection-minors",
+      "title": "Commission publishes guidelines on the protection of minors",
+      "authority": "Comissão Europeia",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "moderacao",
+        "algoritmos"
+      ],
+      "versionDate": "2025-07-14",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Resumo oficial e principais recomendações",
+      "finding": "Medidas proporcionais incluem privacidade por defeito, contactos inesperados e exposição nociva.",
+      "application": "Criar testes de idade, audiência e recomendações; avaliar as exceções de dimensão."
+    },
+    {
+      "id": "ec-dsa-faq",
+      "url": "https://digital-strategy.ec.europa.eu/en/faqs/digital-services-act-questions-and-answers",
+      "title": "Digital Services Act: Questions and Answers",
+      "authority": "Comissão Europeia",
+      "kind": "orientacao",
+      "topics": [
+        "conformidade",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Perguntas sobre cobertura e processos de denúncia",
+      "finding": "Distinguir obrigações gerais de regras para plataformas de determinada dimensão.",
+      "application": "Validar ciclo de denúncia e fundamentação sem declarar certificação."
+    },
+    {
+      "id": "owasp-logging",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+      "title": "OWASP Logging Cheat Sheet",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Secções armazenamento e eventos a registar",
+      "finding": "Registar eventos de segurança proporcionalmente e restringir acessos; evitar ruído e dados excessivos.",
+      "application": "Auditar logs de autenticação, administração e incidentes."
+    },
+    {
+      "id": "owasp-authorization",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+      "title": "OWASP Authorization Cheat Sheet",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Objetivos e verificação por recurso",
+      "finding": "Autorizar cada pedido e objeto no servidor, não só a rota ou interface.",
+      "application": "Testar pesquisas, perfis, ficheiros e ações de staff entre contas."
+    },
+    {
+      "id": "w3c-wcag22",
+      "url": "https://www.w3.org/TR/WCAG22/",
+      "title": "Web Content Accessibility Guidelines 2.2",
+      "authority": "W3C",
+      "kind": "norma",
+      "topics": [
+        "acessibilidade",
+        "qualidade"
+      ],
+      "versionDate": "2024-12-12",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Identificação da Recommendation e âmbito",
+      "finding": "Critérios verificáveis oferecem base para testes de acessibilidade.",
+      "application": "Medir formulários críticos, teclado, reflow, leitores de ecrã e denúncia acessível."
+    },
+    {
+      "id": "nist-incident-response",
+      "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+      "title": "NIST SP 800-61 Rev. 3",
+      "authority": "NIST",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "fiabilidade",
+        "governacao"
+      ],
+      "versionDate": "2025-04-03",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Ficha da publicação e resumo",
+      "finding": "Integrar preparação, deteção, resposta e recuperação na gestão de risco.",
+      "application": "Rever procedimentos, alertas, ensaios e escalonamento."
+    },
+    {
+      "id": "postgresql-sql-dump",
+      "url": "https://www.postgresql.org/docs/16/backup-dump.html",
+      "title": "PostgreSQL 16 — SQL Dump",
+      "authority": "PostgreSQL",
+      "kind": "documentacao",
+      "topics": [
+        "dados",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Restauro, consistência e objetos globais",
+      "finding": "Um dump lógico consistente não inclui automaticamente funções de recuperação globais como roles.",
+      "application": "Disaster recovery deve recriar roles e testar restauração fora da base ativa."
+    },
+    {
+      "id": "postgresql-pgdump",
+      "url": "https://www.postgresql.org/docs/16/app-pgdump.html",
+      "title": "PostgreSQL 16 — pg_dump",
+      "authority": "PostgreSQL",
+      "kind": "documentacao",
+      "topics": [
+        "dados",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Descrição, formato custom e aviso sobre origem de dumps",
+      "finding": "Validar proveniência dos arquivos, compatibilidade e restauração de objetos.",
+      "application": "Testar ficheiros e dados com pg_restore em ambiente sintético e isolado."
+    },
+    {
+      "id": "github-actions-secure",
+      "url": "https://docs.github.com/en/actions/reference/security/secure-use",
+      "title": "GitHub Actions — Secure use reference",
+      "authority": "GitHub",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "engenharia"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Índice e âmbito das práticas de segurança de workflows",
+      "finding": "Usar referência oficial para riscos de checkout não confiável e actions externas.",
+      "application": "Rever permissões, origens e concorrência de CI/CD antes de alterações críticas."
+    },
+    {
+      "id": "curl-manual",
+      "url": "https://curl.se/docs/manpage.html",
+      "title": "curl — manpage",
+      "authority": "curl",
+      "kind": "documentacao",
+      "topics": [
+        "engenharia",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Manual e opções HEAD/timeout/headers localizadas em 27/12",
+      "finding": "Sondas HTTP devem limitar tempo, não seguir redirecionamentos e manter validação TLS.",
+      "application": "PR #105: verificações sem credenciais, validação do 401/301/301."
+    },
+    {
+      "id": "owasp-hsts",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet",
+      "title": "OWASP HTTP Strict Transport Security Cheat Sheet",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Descrição e âmbito HSTS antes de includeSubDomains",
+      "finding": "Restringir HSTS ao domínio validado; subdomínios devem estar preparados antes de política global.",
+      "application": "PR #104: HSTS sete dias em raiz/www sem afetar serviços legados."
+    },
+    {
+      "id": "cnpd-aipd",
+      "url": "https://www.cnpd.pt/organizacoes/outras-obrigacoes/avaliacao-de-impacto/",
+      "title": "CNPD — Avaliação de impacto sobre a proteção de dados",
+      "authority": "CNPD",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Página sobre art. 35 e consulta prévia condicionada",
+      "finding": "Avaliar riscos elevados e condições legais para AIPD e eventual consulta prévia.",
+      "application": "Atualizar AIPD com evidência real; decisões formais e taxas não são automatizadas."
+    },
+    {
+      "id": "hostinger-backup",
+      "url": "https://www.hostinger.com/support/1583232-how-to-back-up-or-restore-a-vps-at-hostinger/",
+      "title": "Hostinger — How to back up or restore a VPS",
+      "authority": "Hostinger",
+      "kind": "documentacao",
+      "topics": [
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Descrição e excertos sobre periodicidade e impacto do restauro",
+      "finding": "Backups do fornecedor e snapshots têm limites e restauro pode reverter alterações.",
+      "application": "Rever backup incluído, testar recuperação isolada, sem contratar add-ons."
+    },
+    {
+      "id": "letsencrypt-caa",
+      "url": "https://letsencrypt.org/docs/caa/",
+      "title": "Let's Encrypt — Certification Authority Authorization",
+      "authority": "Let's Encrypt",
+      "kind": "documentacao",
+      "topics": [
+        "infraestrutura",
+        "seguranca"
+      ],
+      "versionDate": "2026-10-04",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Secções utilização e posição do registo; data de última revisão",
+      "finding": "CAA pode ser herdado; o registo mais próximo tem prioridade.",
+      "application": "Preservar subdomínios legados e restringir emissão apenas onde validado."
+    },
+    {
+      "id": "eurlex-rgpd",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/pt",
+      "title": "Regulamento (UE) 2016/679",
+      "authority": "União Europeia",
+      "kind": "legislacao",
+      "topics": [
+        "conformidade",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "bloqueada",
+      "reviewScope": "Consulta noutro dia documentada no registo central; nesta ronda o servidor exige verificação de navegador.",
+      "finding": "Não revalidado nesta ronda.",
+      "application": "Usar texto oficial consolidado quando acessível; não inventar artigos."
+    },
+    {
+      "id": "eurlex-dsa",
+      "url": "https://eur-lex.europa.eu/eli/reg/2022/2065/pt",
+      "title": "Regulamento (UE) 2022/2065",
+      "authority": "União Europeia",
+      "kind": "legislacao",
+      "topics": [
+        "conformidade",
+        "moderacao",
+        "menores"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "bloqueada",
+      "reviewScope": "Referência anterior documentada; tentativa de acesso atual devolveu erro da ferramenta.",
+      "finding": "Não revalidado nesta ronda.",
+      "application": "Revalidar texto e aplicabilidade; não confundir orientações com obrigação vinculativa."
+    }
+  ]
+}
