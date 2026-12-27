@@ -59,21 +59,13 @@ Numa rotação legítima, confirmar os certificados novos e quais os anteriores 
 
 ### Validação do ficheiro após publicação autorizada
 
-A associação exige HTTPS, estado **200**, conteúdo JSON, acesso sem autenticação e sem redirecionamentos no endereço exato. Antes de declarar o DAL operacional, verificar a resposta sem cookies ou credenciais, sem seguir redirecionamentos e sem reutilizar configurações pessoais do curl:
+A associação exige HTTPS, estado **200**, conteúdo JSON, acesso sem autenticação e sem redirecionamentos no endereço exato. Depois de publicar o ficheiro autorizado, repetir a verificação independente com as mesmas impressões oficiais (nunca executar com valores de exemplo):
 
 ```sh
-observed=$(mktemp)
-status=$(curl -q --proto '=https' --max-time 15 --max-filesize 32768 --silent --show-error \
-  --output "$observed" --write-out '%{http_code} %{content_type}' \
-  'https://lusorae.pt/.well-known/assetlinks.json') || { rm -f "$observed"; exit 1; }
-case "$status" in
-  '200 application/json'|'200 application/json;'*) ;;
-  *) printf 'DAL indisponível: %s\n' "$status" >&2; rm -f "$observed"; exit 1 ;;
-esac
-# Compara a resposta com a proposta local confirmada, sem aceitar declarações adicionais.
-node -e 'const fs=require("node:fs"),a=require("node:assert/strict");a.deepEqual(JSON.parse(fs.readFileSync(process.argv[2],"utf8")),JSON.parse(fs.readFileSync(process.argv[1],"utf8")));console.log("DAL corresponde à proposta.");' "$candidate" "$observed" || { rm -f "$observed"; exit 1; }
-rm -f "$observed"
+node android/verify-assetlinks.mjs --play-app-signing "$PLAY_PRE17_SHA256" "$PLAY_17_CLASSICAL_SHA256" "$PLAY_17_PQC_SHA256"
 ```
+
+O verificador efetua uma única leitura HTTPS, sem credenciais ou redirecionamentos; rejeita tipos de dados, tamanho, cabeçalhos, relações, pacote e certificados inesperados. Aceita apenas a declaração gerada e revista, exceto espaços de formatação; rejeita propriedades JSON repetidas. A CI usa exclusivamente respostas sintéticas, sem aceder ao domínio nem ativar a associação. O resultado HTTP não prova a origem dos certificados indicados nem a verificação no dispositivo.
 
 Confirmar a associação exata do pacote, o conjunto esperado de certificados oficiais e a ausência de declarações não autorizadas. Não publicar `/.well-known/assetlinks.json` a partir de uma amostra.
 
