@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { expect,it } from 'vitest';
-import { appendDeletion, initializeDeletionJournal, selectDeletedAccounts } from './deletionJournal';
+import { appendDeletion, initializeDeletionJournal, selectDeletedAccounts, initializeErasureLifecycle, prepareErasure, confirmErasure, planErasureRecovery } from './deletionJournal';
 const fixture=()=>{const dir=mkdtempSync(join(tmpdir(),'largo-deletion-test-'));chmodSync(dir,0o700);return {dir,key:randomBytes(32),path:join(dir,'deletions.v1'),close:()=>rmSync(dir,{recursive:true,force:true})};};
 it('persiste apenas tokens autenticados, recupera IDs conhecidos e repete sem duplicação',()=>{const f=fixture();try{
  let a=initializeDeletionJournal(f.dir,f.key);expect(a.count).toBe(0);
@@ -30,4 +30,30 @@ it('recusa permissões alargadas, links e escrita concorrente não coordenada',(
  chmodSync(f.path,0o600);linkSync(f.path,join(f.dir,'alias'));expect(()=>appendDeletion(f.dir,f.key,a,'a',1)).toThrow();rmSync(join(f.dir,'alias'));
  writeFileSync(f.path+'.lock','', {mode:0o600});expect(()=>appendDeletion(f.dir,f.key,a,'a',1)).toThrow();rmSync(f.path+'.lock');
  rmSync(f.path);writeFileSync(join(f.dir,'alvo'),'');symlinkSync(join(f.dir,'alvo'),f.path);expect(()=>selectDeletedAccounts(f.dir,f.key,a,[])).toThrow();
+}finally{f.close();}});
+
+it('v2 distingue preparação e confirmação: nunca seleciona uma intenção para replay',()=>{const f=fixture();try{
+ let a=initializeErasureLifecycle(f.dir,f.key);expect(planErasureRecovery(f.dir,f.key,a,['a'])).toEqual({readyForReplay:true,confirmedInBackup:[]});
+ expect(()=>confirmErasure(f.dir,f.key,a,'a',1)).toThrow();
+ a=prepareErasure(f.dir,f.key,a,'a',5);expect(a.count).toBe(1);
+ expect(prepareErasure(f.dir,f.key,a,'a',6)).toEqual(a);
+ expect(()=>confirmErasure(f.dir,f.key,a,'a',4)).toThrow();
+ expect(planErasureRecovery(f.dir,f.key,a,['a','b'])).toEqual({readyForReplay:false,pendingCount:1,pendingInBackup:['a']});
+ const old=a;a=confirmErasure(f.dir,f.key,a,'a',6);
+ expect(()=>planErasureRecovery(f.dir,f.key,old,['a'])).toThrow();
+ expect(confirmErasure(f.dir,f.key,a,'a',7)).toEqual(a);
+ expect(planErasureRecovery(f.dir,f.key,a,['a','a','b'])).toEqual({readyForReplay:true,confirmedInBackup:['a']});
+ a=prepareErasure(f.dir,f.key,a,'ausente-da-copia',20);
+ expect(planErasureRecovery(f.dir,f.key,a,['a','b'])).toEqual({readyForReplay:false,pendingCount:1,pendingInBackup:[]});
+ expect(readFileSync(join(f.dir,'erasure.v2'),'utf8')).not.toContain('ausente-da-copia');
+ expect(()=>initializeErasureLifecycle(f.dir,f.key)).toThrow();
+}finally{f.close();}});
+it('v2 rejeita âncora v1, fase adulterada, cauda truncada e chave incorreta',()=>{const f=fixture();try{
+ const original=initializeErasureLifecycle(f.dir,f.key),a=prepareErasure(f.dir,f.key,original,'a',1),b=confirmErasure(f.dir,f.key,a,'a',2);
+ const path=join(f.dir,'erasure.v2'),raw=readFileSync(path);const old=initializeDeletionJournal(f.dir,f.key);
+ expect(()=>planErasureRecovery(f.dir,f.key,old,['a'])).toThrow();
+ expect(()=>planErasureRecovery(f.dir,randomBytes(32),b,['a'])).toThrow();
+ const tampered=Buffer.from(raw);tampered[0]=67;writeFileSync(path,tampered);
+ expect(()=>planErasureRecovery(f.dir,f.key,b,['a'])).toThrow();
+ writeFileSync(path,raw.subarray(0,-1));expect(()=>planErasureRecovery(f.dir,f.key,b,['a'])).toThrow();
 }finally{f.close();}});

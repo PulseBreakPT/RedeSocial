@@ -13,10 +13,10 @@ function safeEqual(a:string,b:string){return HEX.test(a)&&HEX.test(b)&&timingSaf
 function token(key:Buffer,id:string){if(typeof id!=='string'||!id||id.length>256||id.includes('\0'))throw fail();return mac(key,'lusorae-deletion-token-v1',id);}
 function initial(key:Buffer):DeletionAnchor{return {count:0,last:mac(key,'lusorae-deletion-genesis-v1')};}
 function sameAnchor(a:DeletionAnchor,b:DeletionAnchor){return b&&Number.isSafeInteger(b.count)&&b.count>=0&&a.count===b.count&&safeEqual(a.last,b.last);}
-function journalPath(dir:string){
+function journalPath(dir:string,name='deletions.v1'){
  const p=resolve(dir);if(p===dirname(p)||p===resolve('.')||realpathSync(p)!==p)throw fail();
  const st=lstatSync(p);if(!st.isDirectory()||st.mode%512!==448||(typeof process.getuid==='function'&&st.uid!==process.getuid()))throw fail();
- return join(p,'deletions.v1');
+ return join(p,name);
 }
 function regular(fd:number){
  const st=fstatSync(fd);if(!st.isFile()||st.nlink!==1||st.mode%512!==384||st.size>LIMIT||(typeof process.getuid==='function'&&st.uid!==process.getuid()))throw fail();
@@ -62,4 +62,70 @@ export function selectDeletedAccounts(dir:string,key:Buffer,expected:DeletionAnc
  checkKey(key);const path=journalPath(dir);
  return locked(path,()=>{const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
  try{const {anchor,tokens}=verify(fd,key);if(!sameAnchor(anchor,expected))throw fail();return [...new Set(restoredIds)].filter(id=>tokens.has(token(key,id)));}finally{closeSync(fd);}});
+}
+
+
+// Protocolo v2: intenção e confirmação são factos diferentes. Nunca interpretar uma intenção como sucesso.
+// A confirmação é responsabilidade futura de um adaptador com prova de durabilidade e limpeza; não está ligado à app.
+type Phase='P'|'C';
+type PhaseState={prepared:number;confirmed?:number};
+const lifecycleInitial=(key:Buffer):DeletionAnchor=>({count:0,last:mac(key,'lusorae-erasure-lifecycle-genesis-v2')});
+const lifecyclePath=(dir:string)=>journalPath(dir,'erasure.v2');
+function lifecycleToken(key:Buffer,id:string){if(typeof id!=='string'||!id||id.length>256||id.includes('\0'))throw fail();return mac(key,'lusorae-erasure-lifecycle-token-v2',id);}
+function phaseSignature(key:Buffer,last:string,phase:Phase,stamp:string,t:string){
+ return mac(key,'lusorae-erasure-lifecycle-record-v2',last,phase,stamp,t);
+}
+function advance(states:Map<string,PhaseState>,phase:Phase,t:string,at:number){
+ const current=states.get(t);
+ if(phase==='P'){if(current)throw fail();states.set(t,{prepared:at});}
+ else{if(!current||current.confirmed!==undefined||at<current.prepared)throw fail();current.confirmed=at;}
+}
+function verifyLifecycle(fd:number,key:Buffer){
+ const st=regular(fd),raw=readFileSync(fd);if(raw.length!==st.size||raw.length>LIMIT)throw fail();
+ const anchor=lifecycleInitial(key),states=new Map<string,PhaseState>(),value=raw.toString('utf8');
+ if(value&&!value.endsWith('\n'))throw fail();
+ for(const line of value.split('\n').slice(0,-1)){
+  const [phase,stamp,t,signature,extra]=line.split(' ');
+  if(extra!==undefined||(phase!=='P'&&phase!=='C')||!stamp||!/^(0|[1-9]\d{0,15})$/.test(stamp)||!Number.isSafeInteger(Number(stamp))||!t||!HEX.test(t)||!signature)throw fail();
+  if(!safeEqual(phaseSignature(key,anchor.last,phase,stamp,t),signature))throw fail();
+  advance(states,phase,t,Number(stamp));anchor.count++;anchor.last=signature;
+ }
+ return {anchor,states,size:raw.length};
+}
+export function initializeErasureLifecycle(dir:string,key:Buffer):DeletionAnchor{
+ checkKey(key);const path=lifecyclePath(dir);
+ return locked(path,()=>{const fd=openSync(path,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);
+ try{regular(fd);fsyncSync(fd);}finally{closeSync(fd);}
+ const parent=openSync(dirname(path),constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW);
+ try{fsyncSync(parent);}finally{closeSync(parent);}
+ return lifecycleInitial(key);});
+}
+function lifecycleAppend(dir:string,key:Buffer,expected:DeletionAnchor,id:string,at:number,phase:Phase){
+ checkKey(key);if(!Number.isSafeInteger(at)||at<0)throw fail();const path=lifecyclePath(dir),t=lifecycleToken(key,id);
+ return locked(path,()=>{const fd=openSync(path,constants.O_RDWR|constants.O_APPEND|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+ try{
+  const {anchor,states,size}=verifyLifecycle(fd,key);if(!sameAnchor(anchor,expected))throw fail();
+  const current=states.get(t);
+  if(current&&(phase==='P'||current.confirmed!==undefined))return anchor;
+  advance(states,phase,t,at);
+  const stamp=String(at),last=phaseSignature(key,anchor.last,phase,stamp,t),line=Buffer.from(phase+' '+stamp+' '+t+' '+last+'\n');
+  if(size+line.length>LIMIT)throw fail();let written=0;while(written<line.length){const n=writeSync(fd,line,written,line.length-written,null);if(n<=0)throw fail();written+=n;}fsyncSync(fd);
+  return {count:anchor.count+1,last};
+ }finally{closeSync(fd);}});
+}
+export const prepareErasure=(dir:string,key:Buffer,expected:DeletionAnchor,id:string,at:number)=>lifecycleAppend(dir,key,expected,id,at,'P');
+/** Chamar só após prova de que a eliminação autorizada foi duravelmente concluída. A função não verifica a BD. */
+export const confirmErasure=(dir:string,key:Buffer,expected:DeletionAnchor,id:string,at:number)=>lifecycleAppend(dir,key,expected,id,at,'C');
+export type ErasureRecoveryPlan={readyForReplay:false;pendingCount:number;pendingInBackup:string[]}|{readyForReplay:true;confirmedInBackup:string[]};
+/** Não devolve IDs para replay se existir qualquer intenção incerta, mesmo se não constar dos utilizadores restaurados. */
+export function planErasureRecovery(dir:string,key:Buffer,expected:DeletionAnchor,restoredIds:readonly string[]):ErasureRecoveryPlan{
+ checkKey(key);const path=lifecyclePath(dir);
+ return locked(path,()=>{const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+ try{
+  const {anchor,states}=verifyLifecycle(fd,key);if(!sameAnchor(anchor,expected))throw fail();
+  let pendingCount=0;for(const state of states.values())if(state.confirmed===undefined)pendingCount++;
+  const ids=[...new Set(restoredIds)].map(id=>({id,state:states.get(lifecycleToken(key,id))}));
+  if(pendingCount)return {readyForReplay:false,pendingCount,pendingInBackup:ids.filter(x=>x.state&&x.state.confirmed===undefined).map(x=>x.id)};
+  return {readyForReplay:true,confirmedInBackup:ids.filter(x=>x.state?.confirmed!==undefined).map(x=>x.id)};
+ }finally{closeSync(fd);}});
 }

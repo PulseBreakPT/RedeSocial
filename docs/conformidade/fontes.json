@@ -1933,6 +1933,42 @@
       "reviewScope": "Secção 3.4, atomicidade, durabilidade, rollback e isolamento de transações.",
       "finding": "As operações de uma transação na BD são confirmadas juntas; os efeitos de ficheiros externos não pertencem automaticamente à transação.",
       "application": "Preparar apagamento antes de efeitos, reconciliar intenção e execução durável e validar falhas antes de ligar o diário externo."
+    },
+    {
+      "id": "postgres17-wal-intro",
+      "url": "https://www.postgresql.org/docs/17/wal-intro.html",
+      "title": "PostgreSQL 17 — 28.3 Write-Ahead Logging",
+      "authority": "PostgreSQL Global Development Group",
+      "kind": "documentacao",
+      "topics": [
+        "recuperacao",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Introdução: WAL, registos duráveis, recuperação após crash.",
+      "finding": "WAL permite reexecutar alterações gravadas na BD após falha, não demonstra por si só efeitos externos.",
+      "application": "Só confirmar a fase de apagamento após guardar e validar efeitos e reconciliar os casos pendentes."
+    },
+    {
+      "id": "postgres17-wal-reliability",
+      "url": "https://www.postgresql.org/docs/17/wal-reliability.html",
+      "title": "PostgreSQL 17 — 28.1 Reliability",
+      "authority": "PostgreSQL Global Development Group",
+      "kind": "documentacao",
+      "topics": [
+        "recuperacao",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Durabilidade e riscos de armazenamento volátil, falhas de alimentação e escrita parcial.",
+      "finding": "As garantias dependem da permanência efetiva do armazenamento e das condições de falha.",
+      "application": "Distinguir fsync e confirmação de uma prova de restauração completa; conservar âncora atual independente."
     }
   ]
 }
