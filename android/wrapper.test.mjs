@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {assetlinks} from './assetlinks.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 
@@ -18,11 +20,24 @@ test('wrapper fixa API 36 e dependências; sem permissões sensíveis ou WebView
   assert.match(read('./app/src/main/res/xml/splash_paths.xml'),/<files-path name="twa_splash" path="twa_splash\/"/);
   assert.doesNotMatch(read('./app/src/main/res/xml/splash_paths.xml'),/root-path|external-path/);
 });
-test('DAL só nasce de certificado fornecido, sem placeholders ou associação a outro domínio',()=>{
-  const synthetic=Array.from({length:32},(_,i)=>i.toString(16).padStart(2,'0')).join(':');
-  assert.deepEqual(assetlinks(synthetic),[{relation:['delegate_permission/common.handle_all_urls'],target:{namespace:'android_app',package_name:'pt.lusorae.app',sha256_cert_fingerprints:[synthetic.toUpperCase()]}}]);
-  for(const bad of [undefined,'PREENCHER','00',Array(32).fill('00').join(':'),'AB:CD'])assert.throws(()=>assetlinks(bad));
+const synthetic=(start)=>Array.from({length:32},(_,i)=>(i+start).toString(16).padStart(2,'0')).join(':');
+test('DAL suporta certificados diferentes, numa só declaração determinística, sem duplicados',()=>{
+  const legacy=synthetic(0),classical=synthetic(32),postQuantum=synthetic(64);
+  const expected=[{relation:['delegate_permission/common.handle_all_urls'],target:{namespace:'android_app',package_name:'pt.lusorae.app',sha256_cert_fingerprints:[legacy,classical,postQuantum].map(s=>s.toUpperCase())}}];
+  assert.deepEqual(assetlinks(postQuantum,legacy,classical,legacy.toUpperCase()),expected);
+  assert.deepEqual(assetlinks(legacy),[{...expected[0],target:{...expected[0].target,sha256_cert_fingerprints:[legacy.toUpperCase()]}}]);
+  assert.throws(()=>assetlinks());
+  for(const bad of [undefined,'PREENCHER','00',Array(32).fill('00').join(':'),Array(32).fill('FF').join(':'),'AB:CD',' '+legacy,legacy+' ',legacy+'\n',legacy+'\r\n'])assert.throws(()=>assetlinks(legacy,bad));
   const statements=read('./app/src/main/res/values/strings.xml');assert.match(statements,/https:\/\/lusorae\.pt/);
+});
+test('CLI exige declaração explícita de origem e só envia JSON válido para stdout',()=>{
+  const script=fileURLToPath(new URL('./assetlinks.mjs',import.meta.url)),valid=synthetic(0),second=synthetic(32);
+  const run=(args)=>spawnSync(process.execPath,[script,...args],{encoding:'utf8'});
+  for(const args of [[],[valid],['--debug',valid],['--upload-key',valid],['--play-app-signing'],['--play-app-signing',valid,'PREENCHER']]){
+    const result=run(args);assert.equal(result.status,2);assert.equal(result.stdout,'');assert.ok(result.stderr);
+  }
+  const result=run(['--play-app-signing',second,valid,valid.toUpperCase()]);
+  assert.equal(result.status,0);assert.equal(result.stderr,'');assert.deepEqual(JSON.parse(result.stdout),assetlinks(valid,second));
 });
 test('ícones provêm da PWA e não alteram a proteção da beta',()=>{
   const build=read('./app/build.gradle');
