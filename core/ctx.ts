@@ -177,8 +177,11 @@ const TOGGLES = new Set<T.NoticeKind>(['gosto', 'gostoComentario', 'seguidor', '
 const SOFT = new Set<T.NoticeKind>(['gosto', 'rajada', 'gostoComentario', 'seguidor', 'republicou', 'publicou', 'grupoPublicou', 'somUsado', 'albumFotos']);
 export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string; key?: string; text?: string; name?: string; from?: string }) {
   const from = o.from ?? x.me, u = x.db.users.get(to);
-  if (!active(x, u) || u.memorial || (from === to && !['memoria', 'resumo', 'nivel', 'lembrete', 'vespera', 'chamadaMarcada', 'contagem', 'sondagem', 'guardado'].includes(kind)) || (kind!=='termos' && !u.settings.avisos[NOTICE_GROUP[kind]])) return;
-  if (from && from !== to && (blocked(x, from, to) || has(x, 'silencia', to, from) || has(x, 'restringe', to, from))) return;
+  // Decisões e respostas processuais do sistema têm uma entrada privada, mesmo numa conta suspensa
+  // ou com interrupções desligadas. Não dão acesso a outras funções nem enviam texto fora da aplicação.
+  const procedural = from==='sistema' && (kind==='moderacao'||kind==='recurso');
+  if (!u || u.memorial || (!procedural && !active(x, u)) || (from === to && !['memoria', 'resumo', 'nivel', 'lembrete', 'vespera', 'chamadaMarcada', 'contagem', 'sondagem', 'guardado'].includes(kind)) || (!procedural && kind!=='termos' && !u.settings.avisos[NOTICE_GROUP[kind]])) return;
+  if (!procedural && from && from !== to && (blocked(x, from, to) || has(x, 'silencia', to, from) || has(x, 'restringe', to, from))) return;
   // Avisos iguais por ver juntam-se num só: "Inês e mais 3 gostaram".
   const key = `${kind}:${o.key ?? newId('')}`, past = x.db.notices.by('key', `${to}:${key}`), old = past.find((n) => !n.read);
   // Pôr, tirar e voltar a pôr não avisa outra vez: a pessoa já soube disto hoje.
@@ -197,9 +200,9 @@ export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string
   x.db.notices.put(row);
   const by = row.who.length ? x.db.users.get(from) : undefined, name = by?.name ?? '', text = `${name} ${NOTICE_TEXT[kind]}${o.name ? ` (${o.name})` : ''}`.trim();
   x.env.emit([to], { t: 'mudou', topics: ['notices'] });
-  // A sugestão de apoio pode revelar saúde mental ou vitimização, até num ecrã bloqueado.
+  // A sugestão de apoio e as decisões processuais podem revelar informação privada, até num ecrã bloqueado.
   // Fica na lista autenticada, sem toast, push nem email (nem conteúdo nem indicação sensível).
-  if (kind === 'apoio' || kind === 'escudo' || (kind==='termos' && !u.settings.avisos.sistema)) return;
+  if (procedural || kind === 'apoio' || kind === 'escudo' || (kind==='termos' && !u.settings.avisos.sistema)) return;
   if (!old && !row.digest && (!u.settings.soProximos || from==='sistema' || has(x,'proximo',to,from)) && !quiet(x, u.settings)) {
     x.env.emit([to], { t: 'aviso', notice: row.id, who: name, what: NOTICE_TEXT[kind], ...(o.name && { name: o.name }), ...(by && { face: face(by) }), href: o.href });
     // Um gosto não vale interromper alguém a toda a hora: passados cinco num dia, os mais leves ficam só na lista.

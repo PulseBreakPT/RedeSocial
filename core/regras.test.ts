@@ -143,6 +143,15 @@ describe('comunidades', () => {
   it('quem modera afasta até uma semana; para sempre, só quem administra', async () => {
     const w = world(), { id } = await w.as('ana', 'createGroup', group); for (const u of ['rui', 'eva']) await w.as(u, 'joinGroup', { id }); await w.as('ana', 'setMember', { id, who: 'rui', do: 'moderador' }); await expect(w.as('rui', 'setMember', { id, who: 'eva', do: 'banir' })).rejects.toThrow(/7 dias/); await expect(w.as('rui', 'setMember', { id, who: 'eva', do: 'banir', days: 30 })).rejects.toThrow(/7 dias/); await w.as('rui', 'setMember', { id, who: 'eva', do: 'banir', days: 7 }); await w.as('ana', 'setMember', { id, who: 'eva', do: 'banir' }); expect(w.db.members.get(`${id}:eva`)).toMatchObject({ state: 'banido', until: undefined });
   });
+  it('afastamento comunitário deixa aviso privado sem revelar o decisor nem enviar push',async()=>{
+    const w=world(),{id}=await w.as('ana','createGroup',group);await w.as('eva','joinGroup',{id});
+    const u=w.db.users.get('eva')!;w.set('eva',{avisos:{...u.settings.avisos,sistema:false}});
+    await w.as('eva','block',{who:'ana',on:true});w.pushed.length=0;
+    await w.as('ana','setMember',{id,who:'eva',do:'banir',reason:'Razão de teste'});
+    expect((await w.as('eva','getNotices',undefined)).find(n=>n.kind==='moderacao')).toMatchObject({who:[],text:expect.stringContaining('Razão de teste')});
+    expect(w.pushed).toEqual([]);
+    await w.as('ana','setMember',{id,who:'eva',do:'perdoar'});expect((await w.as('eva','getNotices',undefined)).some(n=>n.kind==='moderacao'&&n.text?.includes('foi levantado'))).toBe(true);expect(w.pushed).toEqual([]);
+  });
   it('estados de membros impedem contornar banimento, aceitar convites por terceiros e promover não membros',async()=>{
     const w=world(),{id}=await w.as('ana','createGroup',group);
     for(const who of ['rui','eva'])await w.as(who,'joinGroup',{id});

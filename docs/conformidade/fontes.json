@@ -1987,6 +1987,24 @@
       "reviewScope": "Informação sobre os destinatários e a via de reclamação por alegada infração ao RSD.",
       "finding": "A via perante o coordenador de serviços digitais não é o mesmo que a revisão interna de uma medida comunitária.",
       "application": "Separar decisões locais, apoio interno, reclamações da plataforma e vias externas quando aplicáveis."
+    },
+    {
+      "id": "android-notifications-visibility",
+      "url": "https://developer.android.com/develop/ui/compose/notifications/create-notification",
+      "title": "Android Developers — Create a notification (lock screen visibility)",
+      "authority": "Google Android Developers",
+      "kind": "documentacao",
+      "topics": [
+        "privacidade",
+        "seguranca",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Secção Set lock screen visibility, alternativas sem conteúdo privado e controlo pelo utilizador.",
+      "finding": "As notificações visíveis no ecrã bloqueado podem expor conteúdo e o utilizador controla a visibilidade.",
+      "application": "Referência de desenho, não API PWA: evitar envio externo de dados processuais; preservar a lista interna autenticada."
     }
   ]
 }

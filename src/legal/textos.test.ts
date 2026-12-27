@@ -37,7 +37,7 @@ describe('textos legais', () => {
     const docs=(path:string)=>JSON.stringify(DOCS.find(d=>d.path===path));
     if(!OWNER.email){expect(docs('/contactos')).toContain('ainda não está configurado');expect(docs('/contactos')).toContain('não substitui um contacto oficial');expect(docs('/contactos')).not.toContain('Escreve para');}
     if(!OWNER.name||!OWNER.address||!OWNER.email){expect(docs('/termos')).toContain('identificação do responsável continua por completar');expect(docs('/privacidade')).toContain('antes da abertura da rede a utilizadores reais');}
-    expect(docs('/termos')).toContain('só quem a administra pode');expect(docs('/termos')).toContain('não há ainda um recurso específico');
+    expect(docs('/termos')).toContain('só quem a administra pode');expect(docs('/termos')).toContain('não há ainda um recurso específico');expect(docs('/termos')).toContain('sem push, email nem aviso flutuante');
   });
 
   it('só têm ligações para páginas e secções que existem', () => {
