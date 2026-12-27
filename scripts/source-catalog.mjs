@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const allowedKinds = new Set(['legislacao','orientacao','norma','documentacao','guia_tecnico','estudo','decisao','politica','outro']);
+const allowedKinds = new Set(['legislacao','proposta_legislativa','orientacao','norma','documentacao','guia_tecnico','estudo','decisao','politica','outro']);
 const allowedStatuses = new Set(['localizada','consultada_parcialmente','consultada_integralmente','bloqueada','desatualizada']);
 const date = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
 const nonempty = s => typeof s === 'string' && s.trim().length > 0;
@@ -53,7 +53,7 @@ export function summarize(catalog) {
     if (e.status === 'consultada_integralmente') topics[t].integrais++;
     if (e.status === 'bloqueada') topics[t].bloqueadas++;
   }
-  return { documentos: catalog.entries.length, consultados:docs.length, integrais:docs.filter(e=>e.status==='consultada_integralmente').length, autoridades:new Set(docs.map(e=>e.authority)).size, dominios:new Set(docs.map(e=>new URL(e.url).hostname)).size, bloqueados:catalog.entries.filter(e=>e.status==='bloqueada').length, temas:Object.fromEntries(Object.entries(topics).sort(([a],[b])=>a.localeCompare(b))) };
+  return { documentos: catalog.entries.length, propostas:catalog.entries.filter(e=>e.kind==='proposta_legislativa').length, consultados:docs.length, integrais:docs.filter(e=>e.status==='consultada_integralmente').length, autoridades:new Set(docs.map(e=>e.authority)).size, dominios:new Set(docs.map(e=>new URL(e.url).hostname)).size, bloqueados:catalog.entries.filter(e=>e.status==='bloqueada').length, temas:Object.fromEntries(Object.entries(topics).sort(([a],[b])=>a.localeCompare(b))) };
 }
 
 export function readCatalog() { return JSON.parse(readFileSync(new URL('../docs/conformidade/fontes.json', import.meta.url), 'utf8')); }

@@ -2041,6 +2041,82 @@
       "reviewScope": "Excertos sobre risco de encontros com contactos online e apoio parental.",
       "finding": "Encontros presenciais com contactos online exigem atenção a segurança e contexto; uma amizade digital não comprova identidade.",
       "application": "Restringir convites de encontros com menores e reavaliar convites recorrentes; não presumir supervisão legítima."
+    },
+    {
+      "id": "eu-kids-act-com-2026-681",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A52026PC0681",
+      "title": "Proposta EU KIDS Act — COM(2026)681 final",
+      "authority": "Comissão Europeia",
+      "kind": "proposta_legislativa",
+      "topics": [
+        "menores",
+        "conformidade",
+        "governacao",
+        "privacidade"
+      ],
+      "versionDate": "2026-09-17",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos oficiais arts. 2, 6, 8, 26–29, 32 e 43.",
+      "finding": "Proposta prevê restrições para menores de 15 em serviços com riscos definidos, opção parental limitada a partir de 13, garantias de idade e segurança por defeito. Texto ainda não adotado.",
+      "application": "Avaliar cenários, sem mudar automaticamente idade, recolher documentos ou desativar contas."
+    },
+    {
+      "id": "ep-kids-procedure-2026-0286",
+      "url": "https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2026%2F0286%28COD%29",
+      "title": "Parlamento Europeu — processo EU KIDS Act 2026/0286(COD)",
+      "authority": "Parlamento Europeu",
+      "kind": "documentacao",
+      "topics": [
+        "menores",
+        "conformidade",
+        "governacao",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Estado e cronologia oficiais de tramitação em 27/12, incluindo previsão de prazo de emendas.",
+      "finding": "Aguarda decisão em comissão; proposta 17/09/2026, encaminhamento 22/10/2026, previsão de emendas 16/02/2027.",
+      "application": "Acompanhar evolução; não afirmar vigência."
+    },
+    {
+      "id": "ep-digital-fairness-procedure-2026-0356",
+      "url": "https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2026%2F0356%28COD%29",
+      "title": "Parlamento Europeu — processo Digital Fairness Act 2026/0356(COD)",
+      "authority": "Parlamento Europeu",
+      "kind": "documentacao",
+      "topics": [
+        "menores",
+        "conformidade",
+        "governacao",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos indexados do processo e data da proposta.",
+      "finding": "Proposta COM(2026)1100 publicada a 11/11/2026, processo legislativo ordinário.",
+      "application": "Monitorizar padrões manipulativos e aplicabilidade comercial, distinta do KIDS Act."
+    },
+    {
+      "id": "ec-digital-fairness-act",
+      "url": "https://commission.europa.eu/law/law-topic/consumer-protection-law/digital-fairness-act_en",
+      "title": "Comissão Europeia — proposta Digital Fairness Act",
+      "authority": "Comissão Europeia",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "conformidade",
+        "governacao",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos oficiais relativos a design compulsivo, escolhas e práticas comerciais.",
+      "finding": "A proposta atualizaria regras de proteção do consumidor; não é norma em vigor.",
+      "application": "Manter produto sem monetização e evitar padrões manipulativos como boa prática; determinar enquadramento económico antes de aplicar obrigações."
     }
   ]
 }
