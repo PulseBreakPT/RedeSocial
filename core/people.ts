@@ -19,13 +19,18 @@ import type * as T from './types';
 import type { ProfileView } from './profileView';
 
 const Q = one('todos', 'amigos', 'ninguem');
-const TAKEN = new Set(['apagado', 'admin', 'eu', 'todos', 'moderacao', 'moderador', 'largo', 'equipa', 'suporte', 'oficial', 'ajuda', 'seguranca']);
+// Reserva exata da identidade pública; o identificador histórico não volta ao mercado.
+const BRAND_HANDLES = new Set(['lusorae', 'lusorae.pt', 'largo']);
+export const isReservedBrandHandle = (handle: string) => BRAND_HANDLES.has(handle.trim().toLowerCase());
+const TAKEN = new Set(['apagado', 'admin', 'eu', 'todos', 'moderacao', 'moderador', ...BRAND_HANDLES, 'equipa', 'suporte', 'oficial', 'ajuda', 'seguranca']);
 /** Dois nomes que se leem igual dão a mesma chave. */
 export const twinKey = (h: string) => h.replace(/[._]/g, '').replace(/0/g, 'o').replace(/[1i]/g, 'l').replace(/5/g, 's').replace(/3/g, 'e').replace(/rn/g, 'm').replace(/vv/g, 'w');
 export const handleFree = (x: Ctx, handle: string, except?: string) => {
   if (!HANDLE.test(handle)) throw new Fault('O nome de utilizador tem de 3 a 20 letras sem acentos, números, ponto ou _.');
   const u = x.db.users.by('handle', handle)[0];
-  if ((u && u.id !== except) || TAKEN.has(handle)) throw new Fault(`@${handle} já está em uso. Escolhe outro.`, 'conflito');
+  // Não retirar identificadores de contas legadas nem impedir a gravação
+  // do perfil sem mudança de nome. A reserva impede apenas novas atribuições.
+  if ((u && u.id !== except) || (TAKEN.has(handle) && !(except && u?.id === except))) throw new Fault(`@${handle} já está em uso. Escolhe outro.`, 'conflito');
   const past = wasCalled(x, handle); if (past && past.id !== except) throw new Fault(`@${handle} esteve em uso até há pouco. Escolhe outro.`, 'conflito');
   // Trocar um «o» por um zero ou juntar um ponto não chega para passar por uma conta verificada ou da equipa.
   const like = twinKey(handle), twin = x.db.users.all().find((o) => o.id !== except && (o.verified || o.role !== 'pessoa') && !o.demo && twinKey(o.handle) === like); if (twin) throw new Fault(`@${handle} confunde-se com @${twin.handle}. Escolhe outro.`, 'conflito');
