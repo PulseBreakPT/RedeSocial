@@ -59,3 +59,9 @@ O eCFR apresenta o Título 15 atualizado em **22/12/2026** (compilação eletró
 ### Evidência técnica por compilação
 
 O workflow Android produz o inventário de `releaseRuntimeClasspath` resolvido e SHA-256 do AAB e de cada DEX, sem publicar o pacote, assinar, revelar chaves ou instalar novos serviços. O controlo existente rejeita bibliotecas nativas e assinatura no AAB de ensaio. A análise depende dos resultados efetivos da CI e não atribui classificação ao código gerido ou às dependências.
+
+### Distinguir autenticação e confidencialidade no AAB
+
+Segundo o [BIS — Cryptography for Data Confidentiality](https://www.bis.gov/learn-support/encryption-controls/cryptography-for-data-confidentiality), autenticação, assinatura digital e integridade, por si sós, não significam controlo em 5A002.a; é necessário analisar também as restantes categorias. A CI agora inspeciona a tabela de referências de métodos DEX no AAB, conforme o [formato AOSP](https://source.android.com/docs/core/runtime/dex-format), limitada a namespaces criptográficos conhecidos. Presença de referência numa dependência não comprova uso por uma funcionalidade; ausência não prova inexistência de código, reflexão ou criptografia no browser. O browser abre a aplicação remota e não é empacotado no AAB. Esta evidência permite avaliar a hipótese de invólucro sem função de confidencialidade própria, mas não estende essa hipótese ao código WebCrypto da rede.
+
+A CI do PR #260 validou o AAB de ensaio (run 52174466465, job 161337041452): um DEX, 8 966 952 bytes, sem assinatura nem biblioteca nativa. Dependência direta Android Browser Helper 2.8.0, AndroidX Browser resolvida 1.10.0. O inventário não é autorização de exportação. O titular decidiu não enviar pedido de orientação BIS; nenhuma comunicação foi efetuada.

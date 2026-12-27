@@ -2,6 +2,7 @@
 import hashlib
 from pathlib import Path
 import tempfile
+import struct
 import unittest
 import xml.etree.ElementTree as ET
 import zipfile
@@ -131,15 +132,31 @@ class TestArchive(unittest.TestCase):
                 else:gate.verify_archive(target)
 
     def test_inventory_contains_only_artifact_facts(self):
+        # Fixture mínima de tabelas do formato DEX, não bytecode executável.
+        values=[b'Ljava/security/MessageDigest;',b'getInstance',b'Ljavax/crypto/Cipher;',b'doFinal',b'NOT_AN_API_SECRET_CANARY']
+        data=bytearray(112+4*len(values)+8+16)
+        data[:8]=b'dex\n035\x00'
+        struct.pack_into('<II',data,36,112,0x12345678)
+        struct.pack_into('<II',data,56,len(values),112)
+        start=112+4*len(values);struct.pack_into('<II',data,64,2,start)
+        struct.pack_into('<II',data,start,0,2)
+        struct.pack_into('<II',data,88,2,start+8)
+        struct.pack_into('<HHIHHI',data,start+8,0,0,1,1,0,3)
+        for i,value in enumerate(values):
+            struct.pack_into('<I',data,112+4*i,len(data));data.extend(bytes([len(value)])+value+b'\x00')
+        struct.pack_into('<I',data,32,len(data))
+        expected=['Ljava/security/MessageDigest;->getInstance','Ljavax/crypto/Cipher;->doFinal']
+        self.assertEqual(gate.dex_crypto_references(data),expected)
+        with self.assertRaises(gate.GateError):gate.dex_crypto_references(data[:100])
         with tempfile.TemporaryDirectory() as folder:
             target=Path(folder)/'synthetic.aab'
             with zipfile.ZipFile(target,'w') as archive:
                 archive.writestr('base/manifest/AndroidManifest.xml',b'synthetic')
-                archive.writestr('base/dex/classes.dex',b'synthetic-dex')
+                archive.writestr('base/dex/classes.dex',data)
             self.assertEqual(gate.inventory_archive(target),{
                 'aab_sha256':hashlib.sha256(target.read_bytes()).hexdigest(),
                 'native_libraries':0,'signature':False,
-                'dex':[{'filename':'base/dex/classes.dex','bytes':13,'sha256':hashlib.sha256(b'synthetic-dex').hexdigest()}]})
+                'dex':[{'filename':'base/dex/classes.dex','bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'crypto_api_references':expected}]})
             with zipfile.ZipFile(target,'w') as archive:
                 archive.writestr('base/manifest/AndroidManifest.xml',b'synthetic')
             with self.assertRaises(gate.GateError):gate.inventory_archive(target)

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import struct
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -77,6 +78,54 @@ def verify_archive(path):
         require(archive.testzip() is None, 'Entrada AAB corrompida.')
 
 
+# Referências de métodos no DEX, segundo o formato AOSP; não é análise de alcance/execução.
+# Imprime apenas nomes de APIs em namespaces fixos, nunca strings livres do programa.
+CRYPTO_PREFIXES = ('Ljavax/crypto/', 'Ljavax/net/ssl/', 'Ljava/security/',
+                   'Landroid/security/', 'Lorg/bouncycastle/', 'Lorg/conscrypt/',
+                   'Lcom/google/crypto/', 'Lorg/spongycastle/')
+
+
+def dex_crypto_references(data):
+    require(len(data)>=112 and re.fullmatch(rb'dex\n0(?:35|37|38|39|40)\x00',data[:8]) is not None,
+            'Formato DEX não reconhecido para inventário de cifragem.')
+    u32=lambda offset:struct.unpack_from('<I',data,offset)[0]
+    require(u32(32)==len(data) and u32(36)==112 and u32(40)==0x12345678,
+            'Cabeçalho DEX fora do formato suportado.')
+    def table(offset,width):
+        count,start=u32(offset),u32(offset+4)
+        require((count==0 and start==0) or (start>=112 and start+count*width<=len(data)),
+                'Tabela DEX fora dos limites.')
+        return count,start
+    strings,so=table(56,4); types,to=table(64,4); methods,mo=table(88,8)
+    memo={}
+    def ascii_string(index):
+        require(index<strings,'Índice de string DEX inválido.')
+        if index in memo:return memo[index]
+        start=u32(so+4*index)
+        require(112<=start<len(data),'Offset de string DEX inválido.')
+        # Ignora o tamanho UTF-16 (ULEB128), depois lê só descritores ASCII curtos.
+        for _ in range(5):
+            require(start<len(data),'Comprimento DEX inválido.')
+            byte=data[start];start+=1
+            if not byte&128:break
+        else:raise GateError('Comprimento DEX inválido.')
+        end=data.find(b'\x00',start,min(start+512,len(data)))
+        value=data[start:end].decode('ascii','ignore') if end>=0 else ''
+        memo[index]=value
+        return value
+    def descriptor(index):
+        require(index<types,'Índice de tipo DEX inválido.')
+        return ascii_string(u32(to+4*index))
+    found=set()
+    for index in range(methods):
+        class_index,_,name_index=struct.unpack_from('<HHI',data,mo+8*index)
+        name=descriptor(class_index)
+        if name.startswith(CRYPTO_PREFIXES) and re.fullmatch(r'L[A-Za-z0-9_$/]+;',name):
+            method=ascii_string(name_index)
+            if re.fullmatch(r'[A-Za-z0-9_$<>]+',method):found.add(name+'->'+method)
+    return sorted(found)
+
+
 # Evidência objetiva de composição do candidato, não uma classificação jurídica.
 def inventory_archive(path):
     verify_archive(path)
@@ -92,7 +141,9 @@ def inventory_archive(path):
                 with archive.open(entry) as stream:
                     for chunk in iter(lambda: stream.read(1024 * 1024), b''):
                         sha.update(chunk)
-                dex.append({'filename': entry.filename, 'bytes':entry.file_size, 'sha256':sha.hexdigest()})
+                require(entry.file_size<=64*1024*1024,'DEX acima do limite de inventário.')
+                references=dex_crypto_references(archive.read(entry))
+                dex.append({'filename': entry.filename, 'bytes':entry.file_size, 'sha256':sha.hexdigest(), 'crypto_api_references':references})
         require(bool(dex), 'Inventário: não foi encontrado código DEX no módulo base.')
     return {'aab_sha256':digest.hexdigest(), 'native_libraries':0, 'signature':False,
             'dex':sorted(dex,key=lambda item:item['filename'])}
