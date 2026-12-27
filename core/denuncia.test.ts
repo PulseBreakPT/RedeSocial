@@ -82,7 +82,7 @@ describe('termos', () => {
     expect(w.db.users.get(user)!.termsAccepted!.v).toBe(TERMS); await w.open('state', undefined as never); expect(await told(user)).toBe(0);
     const old={v:'antiga',at:0}; w.db.users.patch(user,{termsAccepted:old,terms:{v:TERMS,at:0},settings:{...w.db.users.get(user)!.settings,avisos:{...w.db.users.get(user)!.settings.avisos,sistema:false}}});
     await w.open('state', undefined as never); await w.open('state', undefined as never);
-    expect(await told(user)).toBe(1); expect(w.db.users.get(user)!.termsAccepted).toEqual(old); expect(w.db.users.get(user)!.termsNotice?.v).toBe(TERMS);
+    expect(await told(user)).toBe(1); expect(w.db.notices.by('user',user).find(n=>n.kind==='termos')?.href).toBe('/termos?desde=antiga#alteracoes'); expect(w.db.users.get(user)!.termsAccepted).toEqual(old); expect(w.db.users.get(user)!.termsNotice?.v).toBe(TERMS);
     w.db.users.patch(user,{termsAccepted:undefined,termsNotice:undefined});
     await w.open('state', undefined as never); expect(w.db.users.get(user)!.termsAccepted).toBeUndefined();
   });
