@@ -383,6 +383,24 @@
       "reviewScope": "Artigo 16.º, n.os 1 e 2 (consentimento de menores).",
       "finding": "Os 13 anos dizem respeito ao consentimento previsto no artigo 8.º do RGPD para oferta direta de serviços; não constituem, por si sós, idade geral de acesso.",
       "application": "Indicar a distinção entre idade interna e idade de consentimento, e avaliar prova de responsabilidade parental conforme risco."
+    },
+    {
+      "id": "owasp-api6-2023",
+      "url": "https://api-security.owasp.org/editions/2023/en/0xa6-unrestricted-access-to-sensitive-business-flows/",
+      "title": "OWASP API6:2023 Unrestricted Access to Sensitive Business Flows",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "moderacao",
+        "menores"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Descrição do risco e exemplos de automatização de fluxos sociais.",
+      "finding": "Operações legítimas repetidas ou automatizadas podem causar abuso; limitar o fluxo sensível segundo o seu impacto.",
+      "application": "Deduplicar pedidos parentais e limitar novos pedidos em janela temporal; retirar pedidos pendentes sem manter alertas ativos."
     }
   ]
 }
