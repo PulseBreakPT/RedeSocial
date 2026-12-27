@@ -135,3 +135,22 @@ it('convites de encontros e recorrência respeitam contactos atuais, idade, cont
  const next=w.db.events.all().find(e=>e.id!==id)!;expect(next).toBeDefined();
  expect(w.db.rsvps.has(next.id+':rui')).toBe(false);expect(w.db.rsvps.has(next.id+':eva')).toBe(false);
 });
+
+it('a conversa de encontro não conserva permissões de uma comunidade revogada nem aceita convites genéricos',async()=>{
+ const w=world(), group={name:'Grupo de teste',about:'',topic:'teste',privacy:'publico' as const,rules:[],askJoin:false,askPost:false,tone:1};
+ const g=await w.as('ana','createGroup',group);await w.as('rui','joinGroup',{id:g.id});await w.as('eva','joinGroup',{id:g.id});
+ const {id}=await w.as('ana','saveEvent',{...base,group:g.id});
+ for(const u of ['rui','eva'])await w.as(u,'rsvp',{id,state:'vou'});
+ const c=await w.as('rui','eventChat',{id});await w.as('eva','eventChat',{id});
+ await w.as('ana','sendMessage',{chat:c.id,text:'mensagem de teste'});
+ await expect(w.as('ana','inviteLink',{id:c.id,on:true})).rejects.toThrow();
+ await w.as('ana','updateGroup',{id:g.id,privacy:'privado'});await w.as('ana','setMember',{id:g.id,who:'rui',do:'banir',reason:'Teste sintético'});
+ await expect(w.as('rui','getChat',{id:c.id})).rejects.toThrow();
+ await expect(w.as('rui','getMessages',{chat:c.id})).rejects.toThrow();
+ await expect(w.as('rui','sendMessage',{chat:c.id,text:'Não autorizado'})).rejects.toThrow();
+ expect((await w.as('rui','getChats',undefined)).some(chat=>chat.id===c.id)).toBe(false);
+ expect((await w.as('rui','searchMessages',{q:'mensagem de teste'})).some(k=>k.chat.id===c.id)).toBe(false);
+ expect((await w.as('eva','getMessages',{chat:c.id})).items.some(m=>m.text==='mensagem de teste')).toBe(true);
+ await w.as('ana','sendMessage',{chat:c.id,text:'Ainda aqui'});
+ expect((await w.as('ana','getChat',{id:c.id})).people.map(p=>p.id)).not.toContain('rui');
+});
