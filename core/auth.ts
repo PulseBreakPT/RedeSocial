@@ -165,7 +165,7 @@ export const authOps = {
     let previous:CredRow|undefined;
     if(k?.email){const old=a.vault.creds.by('email',k.email)[0];if(old){if(ok&&!old.emailOk) previous=old;else throw new Fault('Já há uma conta com este email. Entra ou recupera a palavra-passe.','conflito');}}
     if(k?.phone&&a.vault.creds.by('phone',k.phone).length)throw new Fault('Já há uma conta com este número. Entra ou recupera a palavra-passe.','conflito');
-    const first=!a.vault.creds.size&&(!a.methods.server||a.allowFirstAdmin===true), u=createUser(a.x,{name:i.name,handle:i.handle,birth:i.birth,...(i.tone!==undefined&&{tone:i.tone})});
+    const first=!a.vault.creds.size&&(!a.methods.server||a.allowFirstAdmin===true), u=createUser(a.x,{name:i.name,handle:i.handle,birth:i.birth,privateByDefault:a.methods.server,...(i.tone!==undefined&&{tone:i.tone})});
     if(externalCode)a.vault.codes.del(externalCode.id);
     if(previous){a.vault.creds.patch(previous.id,{email:undefined,emailOk:false});invalidateCodes(a.vault,previous.id);bumpAuth(a.vault,previous.id);}
     a.x.db.users.patch(u.id,{terms:{v:TERMS,at:a.x.now}});

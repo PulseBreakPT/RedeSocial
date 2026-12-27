@@ -14,9 +14,9 @@
       "versionDate": null,
       "reviewedAt": "2026-12-27",
       "status": "consultada_parcialmente",
-      "reviewScope": "Secções proteção desde conceção e avaliação de impacto",
+      "reviewScope": "Secções de proteção desde a conceção, avaliação de impacto e §2.2.2.4 (acessibilidade dos dados, art. 25.º, n.º 2)",
       "finding": "Minimizar campos, visibilidade e conservação por finalidade; manter evidência de medidas.",
-      "application": "Auditar os valores predefinidos de contas e novos formulários."
+      "application": "Novas contas reais com perfil privado e campos opcionais próprios; preservar definições existentes e testar alterações parciais no servidor."
     },
     {
       "id": "ec-dsa-guidelines",
@@ -104,7 +104,7 @@
       "status": "consultada_parcialmente",
       "reviewScope": "Objetivos e verificação por recurso",
       "finding": "Autorizar cada pedido e objeto no servidor, não só a rota ou interface.",
-      "application": "Testar pesquisas, perfis, ficheiros e ações de staff entre contas."
+      "application": "Testar pesquisas, perfis, ficheiros, ações de staff e permissões de escrita em conversas existentes, incluindo reenvios e mensagens agendadas."
     },
     {
       "id": "w3c-wcag22",
@@ -401,6 +401,42 @@
       "reviewScope": "Descrição do risco e exemplos de automatização de fluxos sociais.",
       "finding": "Operações legítimas repetidas ou automatizadas podem causar abuso; limitar o fluxo sensível segundo o seu impacto.",
       "application": "Deduplicar pedidos parentais e limitar novos pedidos em janela temporal; retirar pedidos pendentes sem manter alertas ativos."
+    },
+    {
+      "id": "edpb-deceptive-design-2023",
+      "url": "https://www.edpb.europa.eu/documents/guideline/guidelines-032022-on-deceptive-design-patterns-in-social-media-platform_pt",
+      "title": "Diretrizes 03/2022 sobre modelos de conceção enganosos nas interfaces das redes sociais, versão final",
+      "authority": "CEPD",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "conformidade",
+        "acessibilidade"
+      ],
+      "versionDate": "2023-02-24",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Página de publicação oficial da versão final; os trechos de consulta pública foram identificados como anteriores à versão final.",
+      "finding": "Orientações específicas para identificar e evitar interfaces enganosas em redes sociais; não confundir a consulta pública com a versão final.",
+      "application": "Informar no registo sobre valores predefinidos, disponibilizar controlos visíveis e testar que mudanças pontuais não alargam outras permissões."
+    },
+    {
+      "id": "dpc-tiktok-final-2023",
+      "url": "https://www.edpb.europa.eu/system/files/2023-09/final_decision_tiktok_in-21-9-1_-_redacted_8_september_2023.pdf",
+      "title": "Decisão final da autoridade irlandesa sobre TikTok, IN-21-9-1",
+      "authority": "Data Protection Commission (Irlanda)",
+      "kind": "decisao",
+      "topics": [
+        "privacidade",
+        "menores",
+        "conformidade"
+      ],
+      "versionDate": "2023-09-08",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Página 24, parágrafo 112, proteção de dados desde conceção e por defeito.",
+      "finding": "As medidas concretas devem ser adequadas ao tratamento, com limitação real da acessibilidade por defeito; decisão dirigida ao caso TikTok, não determinação individual sobre o Lusorae.",
+      "application": "Verificar de forma independente a aplicação das preferências de comunicação no servidor e evitar garantias só na interface."
     }
   ]
 }
