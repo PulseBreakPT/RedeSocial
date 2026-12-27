@@ -1,4 +1,4 @@
-import { TERMS } from '../../core/terms';
+import { TERMS } from '../../core/termsVersion';
 import { BirthDay } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
 import { Fingerprint, MessageCircle, Heart } from 'lucide-react';

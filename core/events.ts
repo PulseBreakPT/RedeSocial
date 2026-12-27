@@ -1,3 +1,4 @@
+import { termsPending } from './termsGate';
 // Encontros: marcar, escolher o dia em conjunto, lugares, quem leva o quê, conversa, álbum, repetição e a ida à terra.
 import { chatIds, sit, system } from './chats';
 import { active, age, as, ban, blocked, canInvitePerson, canSeeGroup, changed, friendIds, friends, guardOf, limit, minor, memberOf, need, notify, own, person, rank, read, write, idFor, onceKey, visibleCity, type Ctx } from './ctx';
@@ -238,7 +239,7 @@ function later(at: number, every: T.Every) { const d = new Date(at), n = d.getDa
 /** O encontro que se repete: o seguinte só nasce quando o anterior acaba, com a lista por preencher e quem costuma ir já convidado. */
 export function repeatEvents(x: Ctx) {
   for (const e of x.db.events.all()) {
-    if (!e.every || e.cancelled || endOf(e) > x.now) continue; let at = later(e.base?.at ?? e.at, e.every); while (at < x.now) at = later(at, e.every);
+    if (!e.every || e.cancelled || endOf(e) > x.now || termsPending(x,e.host)) continue; let at = later(e.base?.at ?? e.at, e.every); while (at < x.now) at = later(at, e.every);
     // Uma data mudada só daquela vez não passa para a seguinte.
     const { reminded: _r, eve: _e, nudged: _n, lone: _o, hushed: _u, photos: _p, was: _w, here: _h, log: _l, base, bring, ...kept } = e, same = base ? { ...kept, ...base } : kept, end = base ? base.until && base.until - base.at : e.until && e.until - e.at, next = x.db.events.put({ ...same, id: newId('e'), at, made: x.now, until: end ? at + end : undefined, ...(bring && { bring: bring.map(({ who: _q, ...b }) => b) }) }), h = as(x, e.host);
     x.db.events.patch(e.id, { every: undefined }); x.db.rsvps.put({ id: `${next.id}:${e.host}`, event: next.id, user: e.host, state: 'vou', at: x.now });

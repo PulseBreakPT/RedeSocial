@@ -524,3 +524,50 @@ it('a exportação de mensagens não revela guardados, vistos, escolhas nem resp
  expect(row).toMatchObject({text:'Texto próprio',opened:['ana'],openedAt:{ana:T0},hiddenFor:[],starred:['ana'],plan:{going:['ana'],not:[]},game:{pick:0,rounds:[1]}});
  expect(JSON.stringify(row)).not.toMatch(/"rui"|"eva"|"picks"|"players"/);expect(row?.openedAt).not.toHaveProperty('rui');
 });
+
+it('agendamentos anteriores sem aceitação não publicam nem são enviados ao aceitar termos',async()=>{
+  const w=world();await w.befriend('ana','rui');const chat=(await w.as('ana','openChat',{who:'rui'})).id;
+  const p=await w.as('ana','publish',{...text,text:'Agendamento sintético',at:T0+3600000});
+  const m=await w.as('ana','sendMessage',{chat,text:'Mensagem sintética agendada',at:T0+3600000});
+  w.ctx('ana').env.requireTermsForUgc=true;
+  w.pass(3600001);
+  expect(w.db.posts.get(p.id)?.status).toBe('rascunho');expect(w.db.messages.get(m.id)?.termsHold).toBe(true);
+  // O predicado do escalonador anterior não considera uma mensagem retida como vencida.
+  expect(w.db.messages.get(m.id)!.due!).toBeGreaterThan(T0+3600001);
+  const {TERMS}=await import('./terms');
+  await w.as('ana','acceptTerms',{version:TERMS,accepted:true});w.pass(60_000);
+  expect(w.db.posts.get(p.id)?.status).toBe('rascunho');expect(w.db.messages.get(m.id)?.due).toBeDefined();
+  await w.as('ana','moveScheduled',{id:m.id});expect(w.db.messages.get(m.id)?.due).toBeUndefined();
+});
+
+it('exceções sem termos só permitem operações protetoras, leitura ou metadados pessoais, sem publicação lateral',async()=>{
+  const w=world();await w.befriend('ana','rui');
+  const post=await w.as('ana','publish',{...text,text:'Antes'});
+  const chat=(await w.as('ana','openChat',{who:'rui'})).id;
+  const secret=(await w.as('ana','openChat',{who:'rui',secret:true})).id;
+  w.ctx('ana').env.requireTermsForUgc=true;
+  const {permittedWithoutTerms}=await import('./termsGate');
+  const x=w.ctx('ana');
+  expect(permittedWithoutTerms(x,'setLink',{kind:'silencia',on:true})).toBe(true);
+  expect(permittedWithoutTerms(x,'setLink',{kind:'proximo',on:true})).toBe(false);
+  expect(permittedWithoutTerms(x,'setLink',{kind:'proximo',on:false})).toBe(true);
+  expect(permittedWithoutTerms(x,'editPost',{id:post.id,audience:'amigos'})).toBe(true);
+  expect(permittedWithoutTerms(x,'editPost',{id:post.id,text:'novo'})).toBe(false);
+  expect(permittedWithoutTerms(x,'updateProfile',{bio:''})).toBe(true);
+  expect(permittedWithoutTerms(x,'updateProfile',{bio:'nova bio'})).toBe(false);
+  expect(permittedWithoutTerms(x,'manyMessages',{do:'repor'})).toBe(true);
+  expect(permittedWithoutTerms(x,'setChat',{nick:'apelido privado'})).toBe(true);
+  expect(permittedWithoutTerms(x,'ask',{q:'pesquisa local'})).toBe(true);
+  expect(permittedWithoutTerms(x,'assist',{text:'texto local'})).toBe(true);
+  expect(permittedWithoutTerms(x,'agreeRules',{id:'comunidade'})).toBe(true);
+  w.db.users.patch('ana',{role:'admin'});
+  expect(permittedWithoutTerms({...x,staffScope:'ana'},'setNotice',{})).toBe(true);
+  expect(permittedWithoutTerms({...x,staffScope:'ana'},'publish',{})).toBe(false);
+  expect(permittedWithoutTerms({...x,staffScope:'ana'},'novaRotaNaoClassificada',{})).toBe(false);
+  await w.as('ana','setChat',{id:chat,nick:'Só para mim'});
+  await expect(w.as('ana','putKey',{id:secret,key:'texto arbitrário indevido'})).rejects.toThrow(/Chave pública inválida/);
+  expect(w.db.chatMembers.get(secret+':ana')?.keys).toBeUndefined();
+  await w.as('ana','editPost',{id:post.id,audience:'amigos'});
+  await expect(w.as('ana','editPost',{id:post.id,audience:'publico'})).rejects.toThrow(/aceita/);
+  await expect(w.as('ana','setLink',{who:'rui',kind:'proximo',on:true})).rejects.toThrow(/aceita/);
+});

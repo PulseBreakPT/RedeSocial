@@ -64,7 +64,7 @@ const part=(document,id)=>{const p=document.parts.find(p=>p.id===id);if(!p)throw
 
 export async function buildPublicLegal(out,root=process.cwd()){
  if(!out)throw Error('Indica diretório de saída próprio e vazio.');
- const target=resolve(out),terms=readFileSync(join(root,'core/terms.ts'),'utf8'),version=terms.match(/export const TERMS = '([0-9]{4}-[0-9]{2}-[0-9]{2}\.[a-f0-9]{16})';/)?.[1];
+ const target=resolve(out),terms=readFileSync(join(root,'core/termsVersion.ts'),'utf8'),version=terms.match(/export const TERMS = '([0-9]{4}-[0-9]{2}-[0-9]{2}\.[a-f0-9]{16})';/)?.[1];
  if(!version)throw Error('Identificador legal não reconhecido.');
  const archive=JSON.parse(readFileSync(join(root,'docs/conformidade/versoes-legais',version+'.json'),'utf8'));
  if(archive.version!==version||archive.date!==version.split('.')[0]||archive.version!==archive.date+'.'+createHash('sha256').update(JSON.stringify(archive.documents)).digest('hex').slice(0,16))throw Error('Arquivo legal inválido; não publicar.');

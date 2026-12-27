@@ -1,3 +1,5 @@
+import { termsPending } from './termsGate';
+import { TERMS } from './terms';
 import { deletedMessageExport } from './messagePrivacy';
 import { forgetOpsUser, ownOpsView } from './opsAdmin';
 import { NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, canRequestFriend, changed, DEFAULTS, edgeId, friendIds, friends, groupAssociationVisible, guardEligible, guardOf, has, limit, link, minor, need, notify, own, part, person, protectedProfile, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
@@ -77,7 +79,7 @@ export function mapPlace(x: Ctx, u: T.UserRow | undefined) {
 export function meView(x: Ctx): T.Me {
   const u = need(x.db.users.get(x.me)), g = guardOf(x, u.id), young = minor(x, u), why = paused(x, u), site = siteStrips(x), place=mapPlace(x,u);
   return {
-    ...person(x, u), settings: young ? { ...u.settings, privado: true, autoplay: false, lidas: false, esconderGostos: true, sensivel: false, mapa: 'ninguem', marcas: 'pedir' } : u.settings, role: u.role, ...(u.role!=='pessoa' && {staffPermissions: x.staffVerified===false?[]:permissionsFor(x,u), staffSessionVerified:x.staffVerified!==false}), birth: u.birth, age: age(u.birth, x.now), minor: young, ...(young && { guard: !g ? 'falta' as const : g.state, ...(g?.ask && { asked: true }) }), limit: g?.state === 'ativa' ? g.limit : u.settings.limite, usedToday: usedToday(x, u.id), ...(why && { blockedNow: why }), ...(site.length && { site }),
+    ...person(x, u), ...(termsPending(x,u.id)&&{pendingTerms:TERMS}), settings: young ? { ...u.settings, privado: true, autoplay: false, lidas: false, esconderGostos: true, sensivel: false, mapa: 'ninguem', marcas: 'pedir' } : u.settings, role: u.role, ...(u.role!=='pessoa' && {staffPermissions: x.staffVerified===false?[]:permissionsFor(x,u), staffSessionVerified:x.staffVerified!==false}), birth: u.birth, age: age(u.birth, x.now), minor: young, ...(young && { guard: !g ? 'falta' as const : g.state, ...(g?.ask && { asked: true }) }), limit: g?.state === 'ativa' ? g.limit : u.settings.limite, usedToday: usedToday(x, u.id), ...(why && { blockedNow: why }), ...(site.length && { site }),
     links: u.links, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), ...(place && { place }), tags: u.tags ?? [], hooks: u.hooks ?? [], ordered: !!u.order, ...(u.memorial && contest(x, u.id)),
   };
 }

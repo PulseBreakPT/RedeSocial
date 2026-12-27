@@ -82,7 +82,7 @@ Sobre, ajuda, privacidade, termos, regras, cookies, direitos de autor, contactos
 2. Liga o envio de emails (`SMTP_URL`), para responder a quem denuncia sem conta.
 3. Pede a um advogado que reveja `src/legal/textos.ts`. Os textos descrevem o que o motor faz: se um mudar, muda o outro.
 
-Ao mudar os termos ou a privacidade de forma importante, muda a data em `core/terms.ts`: toda a gente recebe um aviso, uma só vez.
+Ao mudar os textos legais, atualiza a data e o hash em `core/termsVersion.ts` e conserva o arquivo legal correspondente. `core/terms.ts` usa esse identificador único para registar a aceitação e enviar o aviso uma só vez.
 Os contactos de quem denuncia sem conta apagam-se seis meses depois da decisão e as denúncias ao fim de dois anos (`core/mod.ts`).
 
 A ajuda está em `src/legal/ajuda.ts`. Um teste confirma que os botões e as páginas de que fala existem.
