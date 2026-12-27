@@ -617,6 +617,60 @@
       "reviewScope": "Excertos oficiais sobre a exposição de motivos do artigo 17 e a remoção de dados pessoais no mecanismo do artigo 24(5).",
       "finding": "A comunicação individual de fundamentos não é a mesma coisa que publicação de dados de transparência; as obrigações têm âmbito distinto.",
       "application": "Exigir fundamentação própria da equipa, não expor notas de denunciantes nem motivos sensíveis por push, preservar via de acompanhamento/recurso."
+    },
+    {
+      "id": "linux-fsync-6-20",
+      "url": "https://man7.org/linux/man-pages/man2/fsync.2.html",
+      "title": "Linux man-pages 6.20 — fsync(2)",
+      "authority": "Linux man-pages",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "fiabilidade",
+        "engenharia"
+      ],
+      "versionDate": "2026-02-08",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Descrição e diferenças entre sincronização do ficheiro e entrada de diretório, e erros de sincronização.",
+      "finding": "Sincronizar o ficheiro por si só não garante a persistência da entrada no diretório; é necessária sincronização explícita do diretório.",
+      "application": "Após publicação da cópia cifrada por rename, confirmar fsync do diretório antes de anunciar sucesso."
+    },
+    {
+      "id": "node24-fs",
+      "url": "https://nodejs.org/download/docs/v24.5.0/api/fs.html",
+      "title": "Node.js v24.5.0 — File system API",
+      "authority": "Node.js",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "fiabilidade",
+        "engenharia"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Documentação da série Node 24, flags O_DIRECTORY e O_NOFOLLOW; diferenças de suporte por plataforma.",
+      "finding": "As flags permitem verificar tipo diretorio e rejeitar ligações simbólicas ao abrir o descritor.",
+      "application": "No Linux da VPS, validar proprietário e permissões da pasta de cópias e sincronizar o descritor privado."
+    },
+    {
+      "id": "pg16-restore",
+      "url": "https://www.postgresql.org/docs/16/app-pgrestore.html",
+      "title": "PostgreSQL 16 — pg_restore",
+      "authority": "PostgreSQL",
+      "kind": "documentacao",
+      "topics": [
+        "fiabilidade",
+        "dados",
+        "seguranca"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Descrição do restauro lógico e opção de transação única; comparação com validação de arquivo, sem reproduzir operações na base ativa.",
+      "finding": "Restauro de um dump num destino isolado distingue-se da mera inspeção e permite fechar a transação em caso de falha.",
+      "application": "Manter bloqueio de lançamento para restauro integral e reconciliação de eliminações em ambiente descartável."
     }
   ]
 }
