@@ -53,8 +53,8 @@ function Reports({ state, what, media, sanctions = false, changeState }: { state
 const LEVELS = ['baixa', 'média', 'alta'];
 /** Tudo o que se faz a um caso além de o decidir. Cada passo fica no registo, com quem o deu. */
 function Assign({r,onClose}:{r:Case;onClose:()=>void}) {
-  const {data}=useGet('getTeam'), [to,setTo]=useState(''), put=useDo('setCase',{ok:t('Caso atribuído.'),done:onClose});
-  return <Dialog title={t('Atribuir caso')} onClose={onClose} foot={<Button variant="yes" disabled={!to||put.isPending} onClick={()=>put.mutate({id:r.id,to})}>{t('Atribuir')}</Button>}><Select label={t('Pessoa responsável')} value={to} onChange={setTo} options={[['',t('Escolher')],...data?.filter(a=>a.person.id!==r.owner.id&&a.person.id!==r.by?.id&&(!r.up||a.role==='admin')).map(a=>[a.person.id,`${a.person.name}, ${a.open} ${t('casos')}`] as const)??[]]}/></Dialog>;
+  const {data}=useGet('getTeam'), roles=useGet('getStaffRoles'), [to,setTo]=useState(''), put=useDo('setCase',{ok:t('Caso atribuído.'),done:onClose});
+  return <Dialog title={t('Atribuir caso')} onClose={onClose} foot={<Button variant="yes" disabled={!to||put.isPending} onClick={()=>put.mutate({id:r.id,to})}>{t('Atribuir')}</Button>}><Select label={t('Pessoa responsável')} value={to} onChange={setTo} options={[['',t('Escolher')],...data?.filter(a=>{const u=roles.data?.team.find(k=>k.person.id===a.person.id),needsAdmin=r.up||data.some(k=>k.person.id===r.owner.id);return !!u&&u.status==='ativa'&&u.protected!==false&&u.permissions.includes('casesWrite')&&(r.reason!=='menores'||u.permissions.includes('minors'))&&a.person.id!==r.owner.id&&a.person.id!==r.by?.id&&(!needsAdmin||a.role==='admin');}).map(a=>[a.person.id,`${a.person.name}, ${a.open} ${t('casos')}`] as const)??[]]}/></Dialog>;
 }
 function CaseMenu({r}:{r:Case}) {
   const me=useMe(), set=useDo('setCase',{ok:t('Feito.')}), query=useDo('askReporter',{ok:t('Pergunta enviada.')}), review=useDo('reviewCase',{ok:t('Voltou à fila para revisão.')}),
