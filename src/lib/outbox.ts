@@ -4,12 +4,11 @@ import { DEMO, rpc } from '../api/backend';
 import { queryClient, touch, type Failure } from '../api/queries';
 import { ring } from './ring';
 import { store } from './store';
+import { readLegacyOutbox, OUTBOX_KEY as KEY } from './outboxStorage';
 
 export type Outgoing = Omit<In<'sendMessage'>, 'key'|'actor'>;
 export interface Waiting { key: string; user: string; at: number; input: Outgoing; error?: string; /** Já chegou, com este nome. */ sent?: string }
-const KEY = 'largo:porenviar';
-const read=():Waiting[]=>{try{const raw=JSON.parse(localStorage.getItem(KEY)??'[]') as Waiting[];if(!Array.isArray(raw))return [];if(!DEMO)localStorage.removeItem(KEY);return raw.filter(w=>w&&typeof w.user==='string'&&typeof w.key==='string'&&w.input&&!w.input.place&&typeof w.input.chat==='string');}catch{return [];}};
-export const outbox = store<Waiting[]>(read());
+export const outbox = store<Waiting[]>(readLegacyOutbox<Waiting>(DEMO).filter(w=>w&&typeof w.user==='string'&&typeof w.key==='string'&&w.input&&!w.input.place&&typeof w.input.chat==='string'));
 const set = (fn: (l: Waiting[]) => Waiting[]) => { outbox.set(fn); try { if(DEMO)localStorage.setItem(KEY,JSON.stringify(outbox.get())); } catch { /* só enquanto a página estiver aberta */ } };
 let busy = false, user = '';
 export async function flushOutbox(me = user) {
