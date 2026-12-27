@@ -1,4 +1,4 @@
-import { allows, as, ban, blocked, canSeeGroup, changed, friendIds, friends, groupLog, limit, memberOf, need, notify, own, person, rank, read, seesPost, write, idFor, onceKey, type Ctx } from './ctx';
+import { active, allows, as, ban, blocked, canSeeGroup, changed, friendIds, friends, groupLog, limit, memberOf, need, notify, own, person, rank, read, seesPost, write, idFor, onceKey, type Ctx } from './ctx';
 import { eraseChat } from './chats';
 import { eraseAlbum } from './juntos';
 import { erasePost, likesOf } from './people';
@@ -34,6 +34,12 @@ function enter(x: Ctx, g: T.GroupRow, who: string, role: T.GroupRole = 'membro')
   }
 }
 
+// As ações de gestão são autorizadas pelo estado atual, não pelo botão mostrado no cliente.
+const MEMBER_STATES={
+  aceitar:['pedido'],recusar:['pedido'],remover:['membro','convidado'],
+  banir:['membro','banido'],perdoar:['banido'],membro:['membro'],
+  moderador:['membro'],admin:['membro'],dono:['membro'],cargo:['membro'],
+} satisfies Record<string,T.MemberRow['state'][]>;
 const GROUP = { question:opt(text(160)), excluded:opt(text(300)), name: text(60, 3), about: text(500), topic: text(30), privacy: one('publico', 'privado', 'secreto'), rules: list(text(200, 1), 12), askJoin: bool, askPost: bool, tone: int(0, 5), floor: opt(int(0, 5)), photo: opt(text(200)), cover: opt(text(200)), welcome: opt(text(300)) };
 
 export const groups = {
@@ -65,10 +71,14 @@ export const groups = {
     const m = x.db.members.get(`${i.id}:${x.me}`); if (!m || m.state === 'banido') return; if (m.role === 'dono') { const next = x.db.members.by('group', `membro:${i.id}`).filter((k) => k.user !== x.me).sort((a, b) => rank(b) - rank(a) || a.at - b.at)[0]; if (next) { x.db.members.patch(next.id, { role: 'dono' }); notify(x, next.user, 'grupoAceite', { href: `/grupos/${i.id}`, name: 'agora és tu quem administra a comunidade' }); } else { groups.deleteGroup.run(x, i); return; } }
     x.db.members.del(m.id); changed(x, [x.me, ...staffIds(x, i.id)], 'groups', 'posts', 'chats');
   }),
-  inviteToGroup: write('groups', obj({ id, who: list(id, 50, 1) }), (x, i) => { const g = groupRow(x, i.id); if (!memberOf(x, g.id)) ban('Só quem é da comunidade pode convidar.'); if (g.circle && rank(memberOf(x, g.id)) < 2) ban('Num círculo, só convida quem o criou.'); limit(x, 'convite', 60, 36e5); for (const w of i.who) { const u = x.db.users.get(w), m = x.db.members.get(`${g.id}:${w}`); if (!u || (m && m.state !== 'pedido') || blocked(x, x.me, w) || !allows(x, w, u.settings.convites)) continue; if (m?.state === 'pedido' && rank(memberOf(x, g.id)) >= 1) enter(x, g, w); else x.db.members.put({ id: `${g.id}:${w}`, group: g.id, user: w, state: 'convidado', role: 'membro', at: x.now, by: x.me }); notify(x, w, 'grupoConvite', { href: `/grupos/${g.id}`, key: g.id, name: g.name }); changed(x, [w], 'groups'); } }),
+  inviteToGroup: write('groups', obj({ id, who: list(id, 50, 1) }), (x, i) => { const g = groupRow(x, i.id); if (!memberOf(x, g.id)) ban('Só quem é da comunidade pode convidar.'); if (g.circle && rank(memberOf(x, g.id)) < 2) ban('Num círculo, só convida quem o criou.'); limit(x, 'convite', 60, 36e5); for (const w of i.who) { const u = x.db.users.get(w), m = x.db.members.get(`${g.id}:${w}`); if (!active(x,u) || u.memorial || (m && m.state !== 'pedido') || blocked(x, x.me, w) || !allows(x, w, u.settings.convites)) continue; if (m?.state === 'pedido' && rank(memberOf(x, g.id)) >= 1) enter(x, g, w); else x.db.members.put({ id: `${g.id}:${w}`, group: g.id, user: w, state: 'convidado', role: 'membro', at: x.now, by: x.me }); notify(x, w, 'grupoConvite', { href: `/grupos/${g.id}`, key: g.id, name: g.name }); changed(x, [w], 'groups'); } }),
   getMembers: read('groups', obj({ id }), (x, i) => { const g = groupRow(x, i.id); if (!canSeeGroup(x, g)) ban('Só quem é da comunidade vê quem cá está.'); const mod = rank(memberOf(x, g.id)) >= 1; return ['membro', ...(mod ? ['pedido', 'convidado', 'banido'] : [])].flatMap((s) => x.db.members.by('group', `${s}:${g.id}`)).filter((m) => mod || !blocked(x, x.me, m.user)).sort((a, b) => rank(b) - rank(a) || Number(friends(x, x.me, b.user)) - Number(friends(x, x.me, a.user)) || a.at - b.at).slice(0, 1000).map((m): T.GroupMember => ({ person: person(x, m.user), ...(mod && m.state==='pedido' && {answer:m.answer}), role: m.role, state: m.state, at: m.at, ...(m.badge && { badge: m.badge }), ...(m.until && { until: m.until }) })); }),
   setMember: write('groups', obj({ id, reason:opt(text(300,4)), who: id, do: one('aceitar', 'recusar', 'remover', 'banir', 'perdoar', 'membro', 'moderador', 'admin', 'dono', 'cargo'), badge: opt(text(30)), /** Banir só por estes dias. */ days: opt(int(1, 365)) }), (x, i) => {
     const { g, m: mine } = lead(x, i.id, 1), m = need(x.db.members.get(`${g.id}:${i.who}`), 'Esta pessoa não está na comunidade.'), role = ['membro', 'moderador', 'admin', 'dono'].includes(i.do); if (m.state === 'membro' && rank(m) >= rank(mine)) ban('Não podes mudar quem tem o mesmo cargo que tu ou acima.'); if (role && rank(mine) < (i.do === 'admin' || i.do === 'dono' ? 3 : 2)) ban('Para isto é preciso administrar a comunidade.');
+    if (!(MEMBER_STATES[i.do] as T.MemberRow['state'][]).includes(m.state)) ban('Esta ação não está disponível no estado atual da adesão.');
+    // Sem origem de banimento verificável nos registos antigos, só administradores podem levantar ou alterar um afastamento existente.
+    if (m.state==='banido' && rank(mine)<2) ban('Só quem administra pode alterar ou levantar um afastamento existente.');
+    if (i.do==='aceitar'||role||i.do==='cargo') { const u=x.db.users.get(m.user);if(!active(x,u)||u.memorial)ban('Esta conta não está ativa.'); }
     if (i.do === 'aceitar') { enter(x, g, i.who); notify(x, i.who, 'grupoAceite', { href: `/grupos/${g.id}`, name: g.name }); } else if (i.do === 'banir' && rank(mine) < 2 && (i.days ?? Infinity) > 7) ban('Quem modera pode afastar alguém até 7 dias. Mais do que isso, ou para sempre, só quem administra.'); else if (i.do === 'banir') x.db.members.patch(m.id, { state: 'banido', role: 'membro', until: i.days ? x.now + i.days * DAY : undefined }); else if (i.do === 'cargo') x.db.members.patch(m.id, { badge: g.roles.some((r) => r.id === i.badge) ? i.badge : undefined }); else if (role) { x.db.members.patch(m.id, { role: i.do as T.GroupRole }); if (i.do === 'dono') x.db.members.patch(mine.id, { role: 'admin' }); } else x.db.members.del(m.id); groupLog(x, g.id, i.do, i.who);
     if (i.do==='banir' || (i.do==='remover' && m.state==='membro')) {
       const term=i.do==='remover'?'Podes voltar a pedir entrada.':i.days?'Até '+new Date(x.now+i.days*DAY).toLocaleDateString('pt-PT')+'.':'Sem prazo.';
