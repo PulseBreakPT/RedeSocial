@@ -231,7 +231,14 @@ it('diretórios e sugestões comunitárias não expõem membros privados ou meno
  const listing=await w.as('gil','getMembers',{id});expect(listing.map(m=>m.person.id)).toContain('eva');expect(listing.map(m=>m.person.id)).not.toContain('rui');expect(listing.map(m=>m.person.id)).not.toContain('mia');
  expect((await w.as('ana','getMembers',{id})).map(m=>m.person.id)).toEqual(expect.arrayContaining(['rui','mia']));
  await w.befriend('gil','rui');expect((await w.as('gil','getMembers',{id})).map(m=>m.person.id)).toContain('rui');
- await w.as('eva','joinGroup',{id});const suggested=await w.as('eva','suggestPeople',undefined);
+ await w.as('eva','joinGroup',{id});const channel=(await w.as('eva','getChannels',{group:id}))[0]!;
+ expect(channel.people.map(p=>p.id)).not.toContain('rui');expect(channel.people.map(p=>p.id)).not.toContain('mia');
+ expect((await w.as('ana','getChannels',{group:id}))[0]!.people.map(p=>p.id)).toEqual(expect.arrayContaining(['rui','mia']));
+ w.set('rui',{online:true});await w.as('rui','typing',{id:channel.id});
+ expect((await w.as('eva','getChat',{id:channel.id})).typing).toBeUndefined();
+ const direct=(await w.as('rui','openChat',{who:'eva'})).id;await w.as('rui','sendMessage',{chat:direct,text:'Olá, teste de privacidade'});
+ expect((await w.as('eva','getChat',{id:direct})).meet?.groups).toEqual([]);
+ const suggested=await w.as('eva','suggestPeople',undefined);
  expect(suggested.find(p=>p.id==='rui')?.club).toBeUndefined();expect(suggested.some(p=>p.id==='mia')).toBe(false);
  await w.as('ana','updateGroup',{id,privacy:'privado'});expect((await w.as('gil','getGroup',{id})).friends).toEqual([]);
  expect((await w.as('gil','search',{q:'Vizinhos'})).groups.find(g=>g.id===id)?.friends).toEqual([]);
