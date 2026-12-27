@@ -477,6 +477,13 @@ export const posts = {
   }),
   setPost: write('posts', obj({ id, reason:opt(text(300,4)), do: one('arquivar', 'publicar', 'recolher', 'fixar', 'desafixar', 'fixarNoGrupo', 'soltarDoGrupo', 'aprovar', 'recusar', 'encerrar') }), (x, i) => {
     const p = postRow(x, i.id), mod = !!p.group && rank(memberOf(x, p.group)) >= 1, u = x.db.users.get(x.me)!; if (['arquivar', 'publicar', 'recolher', 'fixar', 'desafixar', 'encerrar'].includes(i.do) ? p.author !== x.me : !mod) ban('Não podes fazer isto a esta publicação.'); if(p.reviewBy && (p.reviewBy===x.me || p.author===x.me) && (i.do==='aprovar'||i.do==='recusar')) ban('A decisão cabe a outra pessoa que modera.');
+    if (i.do === 'aprovar') {
+      if (p.status !== 'pendente') return;
+      if (p.chain) ban('A decisão tem de abranger a publicação completa.');
+      const author=x.db.users.get(p.author), y=as(x,p.author), g=p.group?x.db.groups.get(p.group):undefined, m=g&&memberOf(y,g.id);
+      if (!active(x,author)||author.memorial||paused(y,author)||!g||!m||mustAgree(y,g,m))return ban('A publicação já não reúne as condições para ser aprovada.');
+      if (brake(x,'publicar')||g.frozen)ban('A publicação da comunidade está em pausa.');
+    }
     if (p.group && ['fixarNoGrupo', 'soltarDoGrupo', 'aprovar', 'recusar'].includes(i.do)) groupLog(x, p.group, `${i.do}Pub`, p.author);
     // O resultado chega a quem votou pelo mesmo caminho de uma sondagem que termina sozinha.
     if (i.do === 'encerrar') { if (!p.poll || p.status !== 'publicado') throw new Fault('Esta publicação não tem sondagem.'); if (!p.poll.until || p.poll.until > x.now) { x.db.posts.patch(p.id, { poll: { ...p.poll, until: x.now - 1, extra: true } }); closePolls(x); } }
