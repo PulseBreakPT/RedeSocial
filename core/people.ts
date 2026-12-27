@@ -240,7 +240,8 @@ export const people = {
   follow: write('people', obj({ who: id, on: bool }), (x, i) => {
     const u = user(x, i.who);
     if (u.id === x.me) return; if (i.on && u.memorial) ban('Esta conta está em memória.'); if (i.on && has(x, 'bloqueia', x.me, u.id)) ban('Desbloqueia primeiro esta pessoa.');
-    if (i.on && u.settings.privado && !friends(x, x.me, u.id)) ban('Este perfil é privado. Envia um pedido de amizade.');
+    if (i.on && (!active(x,u) || blocked(x,x.me,u.id))) ban('Este perfil não está disponível.');
+    if (i.on && (protectedProfile(x,u) || (u.settings.privado && !(friends(x,x.me,u.id)&&friends(x,u.id,x.me))))) ban('Este perfil é privado. Envia um pedido de amizade.');
     if (i.on === has(x, 'segue', x.me, u.id)) return;
     if (i.on) { limit(x, 'segue', 60); link(x, 'segue', x.me, u.id); notify(x, u.id, 'seguidor', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: 'todos' }); } else unlink(x, 'segue', x.me, u.id);
     changed(x, [x.me, u.id], 'people');
