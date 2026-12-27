@@ -35,3 +35,22 @@ test('all protected location classes require the same closed gate', () => {
     assert.ok(assess(c,response(401,auth.replace('no-store','public'))).issues.includes('beta-cache-control'));
   }
 });
+
+test('only the anonymous root redirects to the isolated showcase', () => {
+  const c=checks.find(x=>x.name==='showcase-entry');
+  const secure='Strict-Transport-Security: max-age=604800\r\nX-Robots-Tag: noindex, nofollow\r\n';
+  assert.equal(gate.url,'https://lusorae.pt/entrar');
+  assert.deepEqual(assess(c,response(302,'Location: https://demo.lusorae.pt/\r\n'+secure)).issues,[]);
+  assert.ok(assess(c,response(302,'Location: https://demo.lusorae.pt.example/\r\n'+secure)).issues.includes('redirect-target'));
+  assert.ok(assess(c,response(200,secure)).issues.includes('gate-open'));
+});
+test('public demo is available but never exposes APIs, media, secrets or cookies', () => {
+  const c=checks.find(x=>x.name==='showcase');
+  const secure='Strict-Transport-Security: max-age=604800\r\nX-Robots-Tag: noindex, nofollow\r\n';
+  assert.deepEqual(assess(c,response(200,secure)).issues,[]);
+  assert.ok(assess(c,response(200,secure+'Set-Cookie: id=test\r\n')).issues.includes('demo-cookie'));
+  for(const p of checks.filter(x=>x.demoStatus===404)){
+    assert.deepEqual(assess(p,response(404,secure)).issues,[]);
+    assert.ok(assess(p,response(200,secure)).issues.includes('gate-open'));
+  }
+});
