@@ -23,6 +23,26 @@ describe('denunciar', () => {
     expect(w.db.reports.all().map((r) => [r.what, r.owner]).sort()).toEqual([['evento', 'rui'], ['grupo', 'rui']]);
     const c = w.db.chats.by('group', g.id)[0]!; await expect(w.as('ana', 'report', { what: 'canal', target: c.id, reason: 'spam', note: '' })).rejects.toThrow('faz parte');
   });
+  it('repor recomendações respeita as ocultações de denúncias e permite desfazer expressamente',async()=>{
+    const w=world(),p=await w.post('rui','Relato sintético'),other=await w.post('eva','Outra publicação');
+    await w.befriend('ana','rui');await w.befriend('ana','eva');
+    await w.as('ana','report',{what:'publicacao',target:p,reason:'assedio',note:'Relato'});
+    await w.as('ana','notInterested',{id:other});
+    await w.as('ana','resetFeed',undefined as never);
+    expect((await w.as('ana','getHidden',undefined)).posts.map(x=>x.id)).toEqual([p]);
+    expect((await w.as('ana','getFeed',{scope:'paraTi'})).items.some(x=>x.id===p)).toBe(false);
+    expect((await w.as('ana','getPost',{id:p})).id).toBe(p); // acesso deliberado, não recomendação
+    await w.as('ana','notInterested',{id:p,undo:true});await w.as('ana','resetFeed',undefined as never);
+    expect((await w.as('ana','getHidden',undefined)).posts).toEqual([]);
+    await w.as('ana','report',{what:'publicacao',target:p,reason:'assedio',note:'Relato'});
+    expect(w.db.reports.by('by','ana').filter(r=>r.target===p)).toHaveLength(1);
+    expect((await w.as('ana','getHidden',undefined)).posts.map(x=>x.id)).toEqual([p]);
+  });
+  it('denúncias de preocupação com autolesão não ocultam automaticamente a publicação',async()=>{
+    const w=world(),p=await w.post('rui','Pedido de apoio de teste');
+    await w.as('ana','report',{what:'publicacao',target:p,reason:'autolesao',note:''});await w.as('ana','resetFeed',undefined as never);
+    expect((await w.as('ana','getHidden',undefined)).posts).toEqual([]);
+  });
   it('um evento só para convidados não se denuncia por adivinhação', async () => { const w = world(), e = await w.event('rui', { audience: 'convidados' }); await expect(w.as('ana', 'report', { what: 'evento', target: e.id, reason: 'spam', note: '' })).rejects.toThrow(); });
   it('a equipa pergunta, a pessoa responde, e a segunda revisão é de outra pessoa', async () => {
     const w = world(); w.db.users.patch('eva', { role: 'moderador' }); w.db.users.patch('gil', { role: 'moderador' }); const p = await w.post('rui', 'Compra aqui'); await w.as('ana', 'report', { what: 'publicacao', target: p, reason: 'spam', note: '' }); const r = w.db.reports.all()[0]!.id;
