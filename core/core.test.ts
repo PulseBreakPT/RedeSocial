@@ -48,6 +48,26 @@ it('apagar conta elimina votos, notas, reações a comentários e relações de 
   expect(w.db.boxes.get(box)?.shared).toEqual([]); expect(w.db.posts.has(post)).toBe(true);
   expect(w.sent.some(e=>e.to.includes('rui')&&e.e.t==='mudou')).toBe(true);
 });
+it('apagar conta revoga salas, ligações e referências sem apagar contribuições alheias',async()=>{
+ const w=world(),{eraseUser}=await import('./people');
+ const own=await w.as('ana','startRoom',{kind:'sala',audience:'publico',title:'Título privado',video:false,peer:'pa'});
+ await w.as('rui','joinRoom',{id:own.id,peer:'pr'}); await w.as('ana','sayInRoom',{id:own.id,text:'Remover este texto'});
+ const other=await w.as('rui','startRoom',{kind:'sala',audience:'publico',video:false,peer:'pr2'});
+ await w.as('ana','joinRoom',{id:other.id,peer:'pa2'}); await w.as('eva','joinRoom',{id:other.id,peer:'pe2'});
+ await w.as('ana','sayInRoom',{id:other.id,text:'Comentário da conta'}); await w.as('eva','sayInRoom',{id:other.id,text:'Comentário alheio'});
+ const ownLine=w.db.roomLines.by('room',other.id).find(l=>l.user==='ana')!,file=w.file('ana','video');
+ w.db.rooms.patch(other.id,{pin:ownLine.id,co:['ana','eva'],hush:['ana','rui'],record:file,watch:{post:'p',playing:true,pos:1,at:T0,by:'ana'}});
+ const {code}=await w.as('ana','makeCallLink',{title:'Título reservado',video:false});const linked=await w.as('rui','enterCallLink',{code,peer:'link-rui'});await w.as('eva','enterCallLink',{code,peer:'link-eva'});
+ w.ctx('ana').env.prepareAccountErasure=()=>{throw Error('falha');};expect(()=>eraseUser(w.ctx('ana'),'ana')).toThrow();expect(w.db.rooms.get(own.id)?.ended).toBeUndefined();expect(w.db.roomLines.has(ownLine.id)).toBe(true);
+ w.ctx('ana').env.prepareAccountErasure=()=>undefined;w.sent.length=0;eraseUser(w.ctx('ana'),'ana');
+ expect(w.db.roomMembers.by('user','ana')).toEqual([]);expect(w.db.roomLines.all().map(l=>l.user)).toEqual(['eva']);expect(w.db.rooms.get(own.id)).toMatchObject({ended:T0,host:'apagado',title:'Sala encerrada'});
+ expect(w.db.rooms.get(linked.id)).toMatchObject({ended:T0,link:code});expect(w.db.callLinks.has(code)).toBe(false);await expect(w.as('rui','getRoom',{id:linked.id})).rejects.toThrow();
+ expect(w.db.rooms.get(other.id)).toMatchObject({co:['eva'],hush:['rui']});expect(w.db.rooms.get(other.id)?.pin).toBeUndefined();expect(w.db.rooms.get(other.id)?.record).toBeUndefined();expect(w.db.rooms.get(other.id)?.watch).toBeUndefined();expect(w.db.rooms.get(other.id)?.ended).toBeUndefined();expect(w.db.roomMembers.by('room',other.id).map(m=>m.user)).toEqual(['rui','eva']);expect(w.dropped).toContain(file.id);expect(w.sent.some(e=>e.e.t==='parou'&&e.to.includes('rui'))).toBe(true);
+});
+it('exporta apenas comentários próprios em salas sem dados de ligação ou conteúdos alheios',async()=>{
+ const w=world(),r=await w.as('ana','startRoom',{kind:'sala',audience:'publico',title:'Título da sala',video:false,peer:'identificador-privado'});await w.as('rui','joinRoom',{id:r.id,peer:'pr'});await w.as('ana','sayInRoom',{id:r.id,text:'Comentário próprio'});await w.as('rui','sayInRoom',{id:r.id,text:'Comentário alheio'});await w.as('ana','closeRoom',{id:r.id});
+ const selected=await w.as('ana','exportData',{parts:['conversas']});expect(selected.comentariosDeSalas?.map(l=>l.text)).toEqual(['Comentário próprio']);expect(JSON.stringify(selected)).not.toContain('identificador-privado');expect(JSON.stringify(selected)).not.toContain('Comentário alheio');expect((await w.as('ana','exportData',{parts:['perfil']})).comentariosDeSalas).toBeUndefined();
+});
 it('exporta apenas os próprios votos e notas, nas partes selecionadas',async()=>{
  const w=world(),post=(await w.as('rui','publish',{...text,text:'Publicação'})).id;
  for(const user of ['ana','eva']){

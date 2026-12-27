@@ -125,6 +125,31 @@ export const rooms = {
 };
 /** Quando alguém perde a ligação de vez, sai das salas onde estava. */
 export function dropFromRooms(x: Ctx, who: string) { for (const m of x.db.roomMembers.by('user', who)) { const r = x.db.rooms.get(m.room); if (r && !r.ended) out({ ...x, me: who }, r, who); } }
+/** Apagamento: retirar dados e autorizações da pessoa, sem alargar a audiência de uma sala antiga. */
+export function forgetRoomUser(x:Ctx,who:string){
+ const d=x.db, links=new Set(d.callLinks.by('user',who).map(l=>l.id)), files=new Set(d.media.by('owner',who).map(m=>m.id));
+ const lines=new Set<string>(), touched=new Set<string>();
+ for(const l of d.roomLines.all())if(l.user===who){lines.add(l.id);touched.add(l.room);d.roomLines.del(l.id);}
+ for(const r of d.rooms.all()){
+  const seats=inside(x,r.id),mine=seats.filter(m=>m.user===who),owned=r.host===who,created=!!r.link&&links.has(r.link);
+  const patch:Partial<T.RoomRow>={};
+  if(owned){patch.host='apagado';patch.title='Sala encerrada';}
+  if(created)patch.title='Sala encerrada'; // Manter referência revogada, nunca converter a audiência.
+  if(r.pin&&lines.has(r.pin))patch.pin=undefined;
+  if(r.co?.includes(who))patch.co=r.co.filter(u=>u!==who);
+  if(r.hush?.includes(who))patch.hush=r.hush.filter(u=>u!==who);
+  if(r.record&&files.has(r.record.id))patch.record=undefined;
+  if(r.watch){const ownPost=(id:string)=>d.posts.get(id)?.author===who;
+   if(r.watch.by===who||ownPost(r.watch.post))patch.watch=undefined;
+   else if(r.watch.queue?.some(ownPost))patch.watch={...r.watch,queue:r.watch.queue.filter(id=>!ownPost(id))};}
+  const close=!r.ended&&(owned||created||(mine.length>0&&(seats.length===mine.length||(r.kind==='chamada'&&!r.link&&seats.length-mine.length===1))));
+  if(close){patch.ended=x.now;patch.taping=false;seats.forEach(m=>d.roomMembers.del(m.id));x.env.emit([...new Set(seats.map(m=>m.user))],{t:'parou',room:r.id});}
+  else {mine.forEach(m=>d.roomMembers.del(m.id));if(mine.length&&!r.ended)x.env.emit([who],{t:'parou',room:r.id});}
+  if(Object.keys(patch).length)d.rooms.patch(r.id,patch);
+  if(close||mine.length||touched.has(r.id)||Object.keys(patch).length)changed(x,[...new Set(seats.map(m=>m.user).filter(u=>u!==who&&d.users.has(u)))],'rooms','chats');
+ }
+ for(const m of d.roomMembers.by('user',who))d.roomMembers.del(m.id);
+}
 export function sweepRooms(x: Ctx) { for (const l of x.db.callLinks.all()) if ((l.until ?? Infinity) <= x.now && !x.db.rooms.by('link', l.id).length) x.db.callLinks.del(l.id); for (let r of x.db.rooms.by('live', 'sim')) {
   if((standalone(r)&&!callPairAllowed(x,r.host,r.host))||(r.group&&!communityRoomAccess(x,r,r.host))||(r.link&&!callLinkAllowed(x,x.db.callLinks.get(r.link),r.host))){
    const previous=inside(x,r.id).map(m=>m.user);
