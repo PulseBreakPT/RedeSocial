@@ -28,6 +28,18 @@ const poll = (options: string[], right?: number) => ({ kind: (right === undefine
 const event = { name: 'Jantar', about: '', at: T0 + 2 * D, place: 'Braga', audience: 'publico' as const, tone: 1 };
 const group = { name: 'Vizinhos', about: '', rules: [], topic: 'bairro', privacy: 'publico' as const, askJoin: false, askPost: false, tone: 1 };
 
+describe('privacidade do mapa',()=>{
+  it('limita o mapa a adultos, aplica bloqueios e expira também os dados persistidos',async()=>{
+    const w=world();w.add('lia','1990-01-01');await w.befriend('ana','rui');await w.befriend('ana','lia');w.db.users.patch('lia',{birth:'2012-01-01'});
+    w.set('ana',{mapa:'amigos'});const place={lat:37.012345,lng:-7.987654,at:w.now()};w.db.users.patch('ana',{place});
+    expect(await w.as('lia','getMap',undefined as never)).toEqual([]);expect((await w.as('rui','getMap',undefined as never))[0]).toMatchObject({lat:37.01,lng:-7.99});
+    w.db.users.patch('ana',{birth:'2012-01-01'});expect(await w.as('rui','getMap',undefined as never)).toEqual([]);expect((await w.as('ana','getMe',undefined as never)).place).toBeUndefined();w.tick();expect(w.db.users.get('ana')?.place).toBeUndefined();
+    w.db.users.patch('ana',{birth:'1990-01-01',place:{...place,at:w.now()}});await w.as('rui','block',{who:'ana',on:true});expect(await w.as('rui','getMap',undefined as never)).toEqual([]);
+    w.pass(D);expect((await w.as('ana','getMe',undefined as never)).place).toBeUndefined();w.tick();expect(w.db.users.get('ana')?.place).toBeUndefined();
+    w.set('ana',{mapa:'proximos'});w.db.users.patch('ana',{place:{...place,at:w.now()}});await w.as('ana','updateSettings',{mapa:'amigos'});expect(w.db.users.get('ana')?.place).toBeUndefined();
+    w.db.users.patch('ana',{birth:'invalid',place:{...place,at:w.now()}});expect((await w.as('ana','getMe',undefined as never)).place).toBeUndefined();w.tick();expect(w.db.users.get('ana')?.place).toBeUndefined();
+  });
+});
 describe('histórias', () => {
   it('quem faz anos vem à frente, se deixar que se saiba', async () => {
     const w = world(); w.add('ivo', '1988-12-01'); for (const u of ['ivo', 'eva']) await w.befriend('ana', u); await w.story('ivo'); await w.story('eva');

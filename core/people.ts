@@ -63,11 +63,17 @@ export function paused(x: Ctx, u: T.UserRow): string | undefined {
 }
 
 const contest = (x: Ctx, who: string) => { const m = x.db.memorials.by('who', who).filter((k) => k.kind === 'engano').sort((a, b) => b.at - a.at)[0]; return m && { contest: { state: m.state, ...(m.answer && { answer: m.answer }) } }; };
+/** Localização do mapa: vigência, idade, estatuto e consentimento válidos no instante da leitura. */
+export function mapPlace(x: Ctx, u: T.UserRow | undefined) {
+  const p=u?.place;
+  if(!u||!p||u.status!=='ativa'||u.memorial||!(age(u.birth,x.now)>=18)||!['amigos','proximos'].includes(u.settings.mapa)||!Number.isFinite(p.at)||p.at>x.now||p.at<=x.now-DAY||!Number.isFinite(p.lat)||Math.abs(p.lat)>90||!Number.isFinite(p.lng)||Math.abs(p.lng)>180)return undefined;
+  return {...p,lat:Math.round(p.lat*100)/100,lng:Math.round(p.lng*100)/100};
+}
 export function meView(x: Ctx): T.Me {
-  const u = need(x.db.users.get(x.me)), g = guardOf(x, u.id), young = minor(x, u), why = paused(x, u), site = siteStrips(x);
+  const u = need(x.db.users.get(x.me)), g = guardOf(x, u.id), young = minor(x, u), why = paused(x, u), site = siteStrips(x), place=mapPlace(x,u);
   return {
     ...person(x, u), settings: young ? { ...u.settings, privado: true, autoplay: false, lidas: false, esconderGostos: true, sensivel: false, mapa: 'ninguem' } : u.settings, role: u.role, ...(u.role!=='pessoa' && {staffPermissions: x.staffVerified===false?[]:permissionsFor(x,u), staffSessionVerified:x.staffVerified!==false}), birth: u.birth, age: age(u.birth, x.now), minor: young, ...(young && { guard: !g ? 'falta' as const : g.state, ...(g?.ask && { asked: true }) }), limit: g?.state === 'ativa' ? g.limit : u.settings.limite, usedToday: usedToday(x, u.id), ...(why && { blockedNow: why }), ...(site.length && { site }),
-    links: u.links, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), ...(u.place && { place: u.place }), tags: u.tags ?? [], hooks: u.hooks ?? [], ordered: !!u.order, ...(u.memorial && contest(x, u.id)),
+    links: u.links, ...(u.pronouns && { pronouns: u.pronouns }), ...(u.cover && { cover: u.cover }), ...(place && { place }), tags: u.tags ?? [], hooks: u.hooks ?? [], ordered: !!u.order, ...(u.memorial && contest(x, u.id)),
   };
 }
 
@@ -267,7 +273,8 @@ export const people = {
     const { silencio, campos, ...rest } = i, settings: T.Settings = { ...u.settings, ...rest, ...(campos && { campos: { ...u.settings.campos, ...campos } }) } as T.Settings;
     if (silencio) { if (silencio.de < 0) delete settings.silencio; else settings.silencio = silencio as { de: number; ate: number }; }
     if (i.sossego !== undefined) { if (i.sossego > x.now) settings.sossego = Math.min(i.sossego, x.now + 7 * DAY); else delete settings.sossego; }
-    if (settings.mapa === 'ninguem' && u.place) x.db.users.patch(x.me, { place: undefined });
+    // Nunca amplia silenciosamente a audiência de uma localização já partilhada.
+    if (u.place && (settings.mapa === 'ninguem' || (i.mapa==='amigos' && u.settings.mapa!=='amigos'))) x.db.users.patch(x.me, { place: undefined });
     x.db.users.patch(x.me, { settings });
     changed(x, [x.me], 'me', 'people', 'posts');
     return meView(x);
@@ -276,8 +283,8 @@ export const people = {
   // ---------- mapa de amigos: só quem escolhe partilhar aparece, e só enquanto quiser ----------
   sharePlace: write('people', obj({ lat: num(-90, 90), lng: num(-180, 180), label: opt(text(60)) }), (x, i) => {
     const u = need(x.db.users.get(x.me));
-    if (minor(x, u)) ban('O mapa é só a partir dos 18 anos.');
-    if (u.settings.mapa === 'ninguem') ban('Escolhe primeiro quem pode ver onde estás.');
+    if (!(age(u.birth,x.now)>=18)||u.status!=='ativa'||u.memorial) ban('O mapa é só para contas ativas a partir dos 18 anos.');
+    if (!['amigos','proximos'].includes(u.settings.mapa)) ban('Escolhe primeiro quem pode ver onde estás.');
     // Arredonda a cerca de um quilómetro: chega para saber a zona, não para saber a porta.
     x.db.users.patch(x.me, { place: { lat: Math.round(i.lat * 100) / 100, lng: Math.round(i.lng * 100) / 100, at: x.now, ...(i.label && { label: i.label }) } });
     changed(x, [x.me, ...friendIds(x, x.me)], 'people', 'me');
@@ -285,7 +292,10 @@ export const people = {
   /** Uma frase por cima da cara durante um dia. Vazia, apaga a que lá estiver. */
   setNote: write('people', obj({ text: text(60), hours: opt(int(1, 24)), close: opt(bool) }), (x, i) => { limit(x, 'nota', 30); x.db.users.patch(x.me, { note: i.text ? { text: i.text, at: x.now, ...(i.hours && { until: x.now + i.hours * HOUR }), ...(i.close && { close: true }) } : undefined }); changed(x, [x.me, ...friendIds(x, x.me)], 'people', 'me', 'chats'); }),
   stopPlace: write('people', none, (x) => { x.db.users.patch(x.me, { place: undefined }); changed(x, [x.me, ...friendIds(x, x.me)], 'people', 'me'); }, true),
-  getMap: read('people', none, (x) => [x.me, ...friendIds(x, x.me)].map((f) => x.db.users.get(f)!).filter((u) => u?.place && u.place.at > x.now - DAY && (u.id === x.me || u.settings.mapa === 'amigos' || (u.settings.mapa === 'proximos' && has(x, 'proximo', u.id, x.me)))).map((u) => ({ person: person(x, u), ...u.place! }))),
+  getMap: read('people', none, (x) => {
+    const me=need(x.db.users.get(x.me));if(me.status!=='ativa'||me.memorial||!(age(me.birth,x.now)>=18))return [];
+    return [x.me,...new Set(friendIds(x,x.me))].flatMap(id=>{const u=x.db.users.get(id),p=mapPlace(x,u);if(!u||!p)return [];if(id!==x.me&&(!friends(x,id,x.me)||blocked(x,id,x.me)||(u.settings.mapa!=='amigos'&&!(u.settings.mapa==='proximos'&&has(x,'proximo',id,x.me)))))return [];return [{person:person(x,u),...p}];});
+  }),
 
   // ---------- supervisão de menores ----------
   askGuard: write('me', obj({ parent: text(20, 3) }), (x, i) => {
