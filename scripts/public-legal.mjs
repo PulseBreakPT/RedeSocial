@@ -7,7 +7,8 @@ import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
 
 const ORIGIN='https://lusorae.pt', PREFIX='/informacao-publica';
-export const PUBLIC_LEGAL_FILES=['privacidade.html','seguranca-infantil.html','apagar-conta.html'];
+import { PUBLIC_LEGAL_FILES } from './public-legal-files.mjs';
+export { PUBLIC_LEGAL_FILES };
 const path=(file,fragment='')=>ORIGIN+PREFIX+'/'+file+fragment;
 const escape=value=>String(value).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const plain=value=>escape(value.replace(/[⟦⟧]/g,''));
@@ -18,6 +19,7 @@ function validatedHref(target){
  if(target.startsWith('/')&&!target.startsWith('//')&&!/[\\\u0000-\u0020\u007f]/.test(target)){
   const u=new URL(target,ORIGIN);if(u.origin!==ORIGIN)throw Error('Ligação interna inválida.');
   if(u.pathname==='/privacidade')return path('privacidade.html',u.hash);
+  if(u.pathname==='/termos')return path('termos.html',u.hash);
   if(u.pathname==='/regras'&&u.hash==='#seguranca-infantil')return path('seguranca-infantil.html','#seguranca-infantil');
   if(u.pathname==='/contactos'&&u.hash==='#seguranca-infantil')return path('seguranca-infantil.html','#contacto-seguranca-infantil');
   return u.href;
@@ -43,7 +45,7 @@ function block(b){
 }
 function section(id,title,body){if(!/^[a-z0-9-]+$/.test(id))throw Error('Identificador de secção inválido.');return `<section id="${id}"><h2>${plain(title)}</h2>${body.map(block).join('')}</section>`;}
 function frame(file,title,version,body,lead=''){
- const names={'privacidade.html':'Política de privacidade','seguranca-infantil.html':'Normas de segurança infantil','apagar-conta.html':'Orientação para apagamento'};
+ const names={'termos.html':'Termos e condições','privacidade.html':'Política de privacidade','seguranca-infantil.html':'Normas de segurança infantil','apagar-conta.html':'Orientação para apagamento'};
  return `<!doctype html>
 <html lang="pt-PT"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -78,11 +80,12 @@ export async function buildPublicLegal(out,root=process.cwd()){
  const live=await build({entryPoints:[join(root,'src/legal/textos.ts')],bundle:true,format:'esm',write:false,logLevel:'error'});
  const {DOCS,PRIVACY_CONTACT}=await import(`data:text/javascript;base64,${Buffer.from(live.outputFiles[0].contents).toString('base64')}`);
  if(JSON.stringify(DOCS.filter(d=>!d.guide))!==JSON.stringify(archive.documents))throw Error('Textos atuais e arquivo legal divergem; não publicar.');
- const privacy=pick(archive.documents,'/privacidade'),rules=pick(archive.documents,'/regras'),contacts=pick(archive.documents,'/contactos');
+ const termsDoc=pick(archive.documents,'/termos'),privacy=pick(archive.documents,'/privacidade'),rules=pick(archive.documents,'/regras'),contacts=pick(archive.documents,'/contactos');
  const child=part(rules,'seguranca-infantil'),childContact=part(contacts,'seguranca-infantil'),rights=part(privacy,'direitos'),who=part(privacy,'quem');
  const deletion=rights.body.find(b=>Array.isArray(b.list))?.list?.find(line=>line.startsWith('**Apagar**'));
  if(!deletion)throw Error('Direito de apagamento não encontrado no documento de origem.');
  const pages={
+  'termos.html':frame('termos.html',termsDoc.title,version,section('resumo','Em poucas palavras',[{list:termsDoc.short}])+termsDoc.parts.map(p=>section(p.id,p.title,p.body)).join(''),termsDoc.lead),
   'privacidade.html':frame('privacidade.html',privacy.title,version,section('resumo','Em poucas palavras',[{list:privacy.short}])+privacy.parts.map(p=>section(p.id,p.title,p.body)).join(''),privacy.lead),
   'seguranca-infantil.html':frame('seguranca-infantil.html',child.title,version,section(child.id,child.title,child.body)+section('contacto-seguranca-infantil',childContact.title,childContact.body)),
   'apagar-conta.html':frame('apagar-conta.html','Orientação para apagar conta e dados',version,section('orientacao','Como pedir o apagamento',[
