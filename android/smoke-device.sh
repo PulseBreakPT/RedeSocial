@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Só um emulador descartável já iniciado e sem contas reais. Não instala SDK ou publica.
+# Só um emulador descartável, não certificado, isolado da Internet e sem contas reais. Não instala SDK ou publica.
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
@@ -14,6 +14,9 @@ fi
 [[ $# == 3 ]] || fail 'Uso: smoke-device.sh emulator-<porta> /caminho/app-release.aab /caminho/bundletool.jar'
 serial=$1; aab=$2; jar=$3
 [[ ${LUSORAE_ISOLATED_EMULATOR:-} == 1 ]] || fail 'Confirma primeiro que o emulador é descartável, não contém contas/dados reais e a rede é controlada.'
+# Um identificador observado em Android certificado antes da criação da app pode
+# exigir prova da chave original. Nunca permitir que a chave efémera se torne essa chave.
+[[ ${LUSORAE_UNCERTIFIED_OFFLINE_EMULATOR:-} == 1 ]] || fail 'Confirma isolamento da Internet ao nível do host e imagem AOSP não certificada, sem serviços Google Play.'
 [[ $serial =~ ^emulator-[0-9]{4,5}$ ]] || fail 'Apenas emulador local explícito; nunca um aparelho real.'
 [[ $aab == /* && $jar == /* && -f $aab && -f $jar ]] || fail 'Usa artefactos locais existentes e caminhos absolutos.'
 for tool in adb java keytool python3 openssl timeout; do command -v "$tool" >/dev/null || blocked "$tool indisponível."; done
@@ -24,7 +27,14 @@ adb_cmd() { timeout 30 adb -s "$serial" "$@"; }
 [[ $(adb_cmd get-state) == device ]] || blocked 'Emulador não disponível.'
 [[ $(adb_cmd shell getprop ro.kernel.qemu | tr -d '\r') == 1 || $(adb_cmd shell getprop ro.boot.qemu | tr -d '\r') == 1 ]] || blocked 'Dispositivo não confirmado como emulador.'
 [[ $(adb_cmd shell getprop sys.boot_completed | tr -d '\r') == 1 ]] || blocked 'Arranque Android ainda incompleto.'
-if adb_cmd shell pm path pt.lusorae.app 2>/dev/null | grep -q '^package:'; then fail 'Lusorae já instalada; não remover nem substituir.'; fi
+# A confirmação explícita acima é indispensável; ausência destes pacotes sozinha
+# não prova que o dispositivo não é certificado nem que está offline.
+packages=$(adb_cmd shell pm list packages | tr -d '\r') || blocked 'Não foi possível verificar pacotes do emulador.'
+[[ -n $packages ]] || blocked 'Inventário de pacotes vazio.'
+if grep -Eq '^package:(com\.android\.vending|com\.google\.android\.gms)$' <<< "$packages"; then
+  blocked 'Imagem com Google Play/Google Play Services; usar AOSP offline, sem chave de distribuição.'
+fi
+if grep -qx 'package:pt.lusorae.app' <<< "$packages"; then fail 'Lusorae já instalada; não remover nem substituir.'; fi
 # Copiar os inputs para trabalho privado e conferir antes de executar bundletool.
 tmp=$(mktemp -d); installed=0
 cleanup() {
