@@ -104,6 +104,13 @@ export const user = (x: Ctx, idOrHandle: string): T.UserRow => {
 export const shows = (x: Ctx, u: T.UserRow, k: T.Campo) => (u.id === x.me || !blocked(x, x.me, u.id) && (!(k === 'cidade' || k === 'trabalho') || !minor(x, u) || friends(x, x.me, u.id))) && allows(x, u.id, u.settings.campos?.[k] ?? 'todos');
 export const visibleCity = (x: Ctx, who: string) => { const u = x.db.users.get(who); return u && active(x,u) && shows(x,u,'cidade') ? u.city : undefined; };
 export const allows = (x: Ctx, owner: string, rule: T.Quem) => owner === x.me || rule === 'todos' || (rule === 'amigos' && friends(x, owner, x.me));
+// Independent of legacy settings: an unknown or under-age participant needs mutual friendship.
+export function canInvitePerson(x:Ctx,who:string){
+ const from=x.db.users.get(x.me),to=x.db.users.get(who);
+ return who!==x.me && active(x,from)&&active(x,to)&&!from.memorial&&!to.memorial&&!blocked(x,x.me,who)
+  &&allows(x,who,to.settings.convites)&&((age(from.birth,x.now)>=18&&age(to.birth,x.now)>=18)||(friends(x,x.me,who)&&friends(x,who,x.me)));
+}
+
 
 /** A nota de alguém, se ainda valer e se quem pergunta for a própria pessoa ou um amigo. */
 export const noteOf = (x: Ctx, u: T.UserRow) => (u.note && (u.note.until ?? u.note.at + DAY) > x.now && (!u.note.close || u.id === x.me || has(x, 'proximo', u.id, x.me)) && u.status === 'ativa' && !u.memorial && (u.id === x.me || friends(x, x.me, u.id)) ? u.note : undefined);

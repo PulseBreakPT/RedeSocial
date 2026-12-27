@@ -2023,6 +2023,24 @@
       "reviewScope": "Página 2: acessibilidade dos dados e necessidade de tratamento por defeito, avaliação de risco.",
       "finding": "Restringir acessos segundo necessidade, evitar disponibilização indiscriminada de dados pessoais.",
       "application": "Usar a autorização de pertença a comunidades e privacidade em diretórios, sugestões e pré-visualizações."
+    },
+    {
+      "id": "bik-meeting-online-friends",
+      "url": "https://better-internet-for-kids.europa.eu/en/news/can-my-child-meet-online-friend",
+      "title": "Better Internet for Kids — Can my child meet an online friend?",
+      "authority": "Better Internet for Kids",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "moderacao",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos sobre risco de encontros com contactos online e apoio parental.",
+      "finding": "Encontros presenciais com contactos online exigem atenção a segurança e contexto; uma amizade digital não comprova identidade.",
+      "application": "Restringir convites de encontros com menores e reavaliar convites recorrentes; não presumir supervisão legítima."
     }
   ]
 }

@@ -1,6 +1,6 @@
 // Encontros: marcar, escolher o dia em conjunto, lugares, quem leva o quê, conversa, álbum, repetição e a ida à terra.
 import { chatIds, sit, system } from './chats';
-import { active, age, allows, as, ban, blocked, canSeeGroup, changed, friendIds, friends, guardOf, limit, minor, memberOf, need, notify, own, person, rank, read, write, idFor, onceKey, visibleCity, type Ctx } from './ctx';
+import { active, age, as, ban, blocked, canInvitePerson, canSeeGroup, changed, friendIds, friends, guardOf, limit, minor, memberOf, need, notify, own, person, rank, read, write, idFor, onceKey, visibleCity, type Ctx } from './ctx';
 import { memberIds } from './groups';
 import { bool, Fault, id, int, list, obj, one, opt, text, url } from './schema';
 import { mediaIn, useMedia, withoutMediaTags } from './stories';
@@ -117,7 +117,7 @@ export const events = {
   }),
   inviteToEvent: write('events', obj({ id, who: list(id, 100, 1) }), (x, i) => {
     const e = eventRow(x, i.id); if (e.audience === 'convidados' && !isHost(x, e)) ban('Neste encontro, só quem organiza convida.'); if (e.cancelled) ban('Este encontro foi cancelado.'); limit(x, 'convite', 60, HOUR); let n = 0;
-    for (const w of i.who) { const u = x.db.users.get(w); if (!u || x.db.rsvps.has(`${e.id}:${w}`) || blocked(x, x.me, w) || !allows(x, w, u.settings.convites) || (e.group && !memberOf(x, e.group, w) && x.db.groups.get(e.group)?.privacy !== 'publico')) continue; n++; x.db.rsvps.put({ id: `${e.id}:${w}`, event: e.id, user: w, state: 'convidado', at: x.now }); notify(x, w, 'evento', { href: href(e), key: e.id, name: e.name }); }
+    for (const w of i.who) { if (x.db.rsvps.has(`${e.id}:${w}`) || !canInvitePerson(x,w) || !groupEventAccess(as(x,w),e)) continue; n++; x.db.rsvps.put({ id: `${e.id}:${w}`, event: e.id, user: w, state: 'convidado', at: x.now }); notify(x, w, 'evento', { href: href(e), key: e.id, name: e.name }); }
     say(x, e); return { n };
   }),
   voteDays: write('events', obj({ id, days: list(id, 8) }), (x, i) => {
@@ -215,7 +215,7 @@ export function repeatEvents(x: Ctx) {
     // Uma data mudada só daquela vez não passa para a seguinte.
     const { reminded: _r, eve: _e, nudged: _n, lone: _o, hushed: _u, photos: _p, was: _w, here: _h, log: _l, base, bring, ...kept } = e, same = base ? { ...kept, ...base } : kept, end = base ? base.until && base.until - base.at : e.until && e.until - e.at, next = x.db.events.put({ ...same, id: newId('e'), at, made: x.now, until: end ? at + end : undefined, ...(bring && { bring: bring.map(({ who: _q, ...b }) => b) }) }), h = as(x, e.host);
     x.db.events.patch(e.id, { every: undefined }); x.db.rsvps.put({ id: `${next.id}:${e.host}`, event: next.id, user: e.host, state: 'vou', at: x.now });
-    for (const r of x.db.rsvps.by('event', e.id)) if (r.user !== e.host && IN.includes(r.state)) { x.db.rsvps.put({ id: `${next.id}:${r.user}`, event: next.id, user: r.user, state: 'convidado', at: x.now }); notify(h, r.user, 'evento', { href: href(next), key: next.id, name: next.name, text: 'Outra vez, na próxima data.' }); }
+    for (const r of x.db.rsvps.by('event', e.id)) if (r.user !== e.host && IN.includes(r.state) && canInvitePerson(h,r.user) && groupEventAccess(as(x,r.user),next)) { x.db.rsvps.put({ id: `${next.id}:${r.user}`, event: next.id, user: r.user, state: 'convidado', at: x.now }); notify(h, r.user, 'evento', { href: href(next), key: next.id, name: next.name, text: 'Outra vez, na próxima data.' }); }
     say(h, next);
   }
 }
