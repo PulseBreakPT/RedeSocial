@@ -34,7 +34,7 @@ export function eventAssociationVisible(x:Ctx,e:T.EventRow,who:string){
    &&((friends(x,x.me,who)&&friends(x,who,x.me))||(age(u.birth,x.now)>=18&&!u.settings.privado));
 }
 // Uma decisão automática não deve transformar uma participação histórica em nova autorização.
-const eligibleParticipation=(x:Ctx,e:T.EventRow,who:string)=>{
+export const eligibleParticipation=(x:Ctx,e:T.EventRow,who:string)=>{
  const u=x.db.users.get(who),h=x.db.users.get(e.host);
  return active(x,u)&&!u.memorial&&active(x,h)&&!h.memorial&&(!x.env.requireGuardianVerification||(age(u.birth,x.now)>=18&&age(h.birth,x.now)>=18))&&seesEvent(as(x,who),e)
    &&(who===e.host||!blocked(x,who,e.host));
@@ -54,8 +54,10 @@ function dayViews(x: Ctx, e: T.EventRow, days: T.EventDay[]) {
   return all.map((d) => ({ ...d, best: top > 0 && d.n === top }));
 }
 /** Quem respondeu que vai ou talvez, e quem organiza: são eles que tratam do encontro. */
-const inside = (x: Ctx, e: T.EventRow) => { if (e.cancelled) ban('Este encontro foi cancelado.'); if (e.host !== x.me && !IN.includes(answer(x, e) ?? 'nao')) ban('Diz primeiro se vais, ou se talvez vás.'); };
-const album = (x: Ctx, e: T.EventRow) => e.host === x.me || answer(x, e) === 'vou';
+const inside = (x: Ctx, e: T.EventRow) => { if (e.cancelled) ban('Este encontro foi cancelado.'); if(!eligibleParticipation(x,e,x.me))ban('Já não podes participar neste encontro.'); if (e.host !== x.me && !IN.includes(answer(x, e) ?? 'nao')) ban('Diz primeiro se vais, ou se talvez vás.'); };
+const album = (x: Ctx, e: T.EventRow) => eligibleParticipation(x,e,x.me)&&(e.host === x.me || answer(x, e) === 'vou');
+export const eventAlbumVisible=(x:Ctx,e:T.EventRow)=>album(x,e)&&!e.days&&!e.cancelled&&e.at<=x.now;
+export const eventPhotoVisible=(x:Ctx,e:T.EventRow,by:string)=>eventAlbumVisible(x,e)&&active(x,x.db.users.get(by))&&!blocked(x,x.me,by);
 const tell = (x: Ctx, e: T.EventRow, what: string, cancelled=false) => { for (const r of x.db.rsvps.by('event', e.id)) if (IN.includes(r.state) && (cancelled || eligibleParticipation(x,e,r.user))) notify(x, r.user, 'eventoMudou', { href: href(e), key: e.id, name: e.name, text: what }); };
 const say = (x: Ctx, e: T.EventRow, ...more: T.Topic[]) => changed(x, [x.me, e.host, ...crowd(x, e), ...(e.group ? memberIds(x, e.group) : [])], 'events', ...more);
 /** Quem está à espera entra pela ordem em que chegou, assim que houver lugar. */
@@ -75,12 +77,12 @@ const EVENT = { minimum:opt(int(0,5000)), access:opt(text(240)), rain:opt(text(2
 export const events = {
   getEvents: read('events', obj({ group: opt(id), when: opt(one('futuros', 'meus', 'passados', 'convites', 'guardados')) }), (x, i) => x.db.events.all().filter((e) => (i.when !== 'convites' || (answer(x, e) === 'convidado' && !e.cancelled)) && (i.when !== 'guardados' || x.db.marks.has(`${x.me}:evento:${e.id}`)) && (!i.group || e.group === i.group) && seesEvent(x, e) && (i.when === 'guardados' || (i.when === 'passados') === endOf(e) < x.now) && (i.when !== 'meus' || e.host === x.me || ['vou', 'talvez', 'espera', 'convidado'].includes(answer(x, e) ?? ''))).sort((a, b) => (i.when === 'passados' ? b.at - a.at : a.at - b.at)).slice(0, 200).map((e) => eventView(x, e))),
   getEvent: read('events', obj({ id }), (x, i) => {
-    const e = eventRow(x, i.id), order = ['vou', 'espera', 'talvez', 'convidado'], see = album(x, e), c = e.chat ? x.db.chats.get(e.chat) : undefined;
+    const e = eventRow(x, i.id), order = ['vou', 'espera', 'talvez', 'convidado'], see = eventAlbumVisible(x, e), c = e.chat ? x.db.chats.get(e.chat) : undefined;
     return {
       ...eventView(x, e), log: [...(e.log ?? [])].reverse().map((l) => ({ at: l.at, what: l.what, by: person(x, l.by) })), once: !!e.base, guests: x.db.rsvps.by('event', e.id).filter((r) => r.state !== 'nao' && eventAssociationVisible(x,e,r.user)).sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.at - b.at).slice(0, 300).map((r) => ({ person: person(x, r.user), state: r.state,
         ...(r.state==='vou' && isHost(x,e) && {solo:r.solo, absent:endOf(e)<x.now && !e.here?.includes(r.user)}),
         ...(r.state==='vou' && (isHost(x,e)||answer(x,e)==='vou') && {ride:r.ride}) })),
-      bring: (e.bring ?? []).map((b) => ({ id: b.id, what: b.what, mine: b.who === x.me, canDrop: b.by === x.me || isHost(x, e), taken:!!b.who, ...(b.who && eventAssociationVisible(x,e,b.who) && { who: person(x, b.who) }) })), album: see && !e.days && !e.cancelled && e.at <= x.now, photos: see ? (e.photos ?? []).map((p) => ({ media: withoutMediaTags(p.media), by: person(x, p.by), canDrop: p.by === x.me || isHost(x, e) })) : [], talking: c ? chatIds(x, c).length : 0,
+      bring: (e.bring ?? []).map((b) => ({ id: b.id, what: b.what, mine: b.who === x.me, canDrop: b.by === x.me || isHost(x, e), taken:!!b.who, ...(b.who && eventAssociationVisible(x,e,b.who) && { who: person(x, b.who) }) })), album: see, photos: see ? (e.photos ?? []).filter(p=>eventPhotoVisible(x,e,p.by)).map((p) => ({ media: withoutMediaTags(p.media), by: person(x, p.by), canDrop: p.by === x.me || isHost(x, e) })) : [], talking: c&&eligibleParticipation(x,e,x.me) ? chatIds(x, c).length : 0,
     };
   }),
   saveEvent: write('events', obj({ id: opt(id), ...EVENT, /** Num encontro que se repete: mudar só esta data. */ only: opt(bool), key: opt(onceKey) }), (x, i) => {

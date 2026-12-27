@@ -84,3 +84,26 @@ it('bounds opaque encrypted attachments to the original message and never leaks 
  const old=await run('ana','sendMessage',{chat,text:'',cipher:'BBBB'}) as {id:string};expect(f.see('rui',b.id)).toBe(false);await expect(run('rui','bindSecretAttachment',{message:old.id,file:b.id})).rejects.toMatchObject({code:'proibido'});
  await run('ana','bindSecretAttachment',{message:old.id,file:b.id});expect(f.see('rui',b.id)).toBe(true);await expect(run('ana','bindSecretAttachment',{message:old.id,file:a.id})).rejects.toMatchObject({code:'conflito'});
 });
+
+it('revoga também o álbum e os anexos da conversa do encontro quando muda a autorização atual',async()=>{
+ const f=fixture(),run=(who:string,op:string,input:unknown)=>call(f.ctx(who),op,input);
+ const {id}=await run('ana','saveEvent',{name:'Encontro teste',about:'',at:f.now+864e5,place:'Local teste',audience:'publico',tone:0}) as {id:string};
+ for(const u of ['rui','eva'])await run(u,'rsvp',{id,state:'vou'});
+ const c=await run('ana','eventChat',{id}) as {id:string};for(const u of ['rui','eva'])await run(u,'eventChat',{id});
+ const photo=f.image('album-evento'),attach=f.image('anexo-evento');
+ f.db.events.patch(id,{photos:[{media:photo,by:'ana',at:f.now}],at:f.now-1000});
+ await run('ana','sendMessage',{chat:c.id,text:'Foto',media:[attach]});
+ expect(f.see('rui',photo.id)).toBe(true);expect(f.see('rui',attach.id)).toBe(true);expect(f.see('eva',photo.id)).toBe(true);expect(f.see('mod',photo.id)).toBe(false);
+ await run('ana','block',{who:'rui',on:true});
+ expect(f.see('rui',photo.id)).toBe(false);expect(f.see('rui',attach.id)).toBe(false);
+ await expect(run('rui','getChat',{id:c.id})).rejects.toThrow();
+ expect((await run('rui','getEvent',{id}) as {photos:unknown[]}).photos).toEqual([]);
+ f.db.users.patch('eva',{birth:'2012-06-01'});f.ctx('ana').env.requireGuardianVerification=true;
+ expect(f.see('eva',photo.id)).toBe(false);expect(f.see('eva',attach.id)).toBe(false);
+ expect((await run('eva','getEvent',{id}) as {photos:unknown[]}).photos).toEqual([]);
+ await expect(run('eva','getChat',{id:c.id})).rejects.toThrow();expect(f.see('ana',photo.id)).toBe(true);
+ f.db.users.patch('eva',{birth:'1990-05-05'});
+ expect(f.see('eva',photo.id)).toBe(true);
+ f.db.events.patch(id,{at:f.now+864e5});expect(f.see('eva',photo.id)).toBe(false);
+ f.db.events.patch(id,{at:f.now-1000,cancelled:true});expect(f.see('eva',photo.id)).toBe(false);
+});
