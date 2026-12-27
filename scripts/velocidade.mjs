@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { gzipSync } from 'node:zlib';
-import { transferWindow } from './transfer-window.mjs';
+import { assertVisitEvidence, documentLoader, transferWindow } from './transfer-window.mjs';
 
 /** Segundos, exceto `pedidos`, `kB` e `salto` (quanto o conteúdo se mexe sozinho; acima de 0,1 nota-se). */
 const LIMITS = {
@@ -60,13 +60,15 @@ try {
   const slow = async (on) => { await cdp('Emulation.setCPUThrottlingRate', { rate: on ? CPU : 1 }); await cdp('Network.emulateNetworkConditions', on ? NET : { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); };
   const visit = async (name, path, ready) => {
     await cdp('Network.setCacheDisabled', { cacheDisabled: true }); await slow(true); navEvents=[];const nav=await cdp('Page.navigate', { url: url + path });
-    if(!nav.loaderId||nav.errorText)throw Error('Navegação não confirmou novo documento: '+name);
+    const loader=documentLoader(name,nav);
     // Continua a medir todo o novo documento, mesmo os eventos que chegaram
     // antes da resposta Page.navigate. Não misturar o carregamento anterior.
-    const buffered=navEvents;navEvents=null;transfers.reset(nav.loaderId);
+    const buffered=navEvents;navEvents=null;transfers.reset(loader);
     for(const [method,params] of buffered)transfers.observe(method,params);
     await wait(300); await until(name, ready); await quiet();
-    const {got,aborted}=transfers.snapshot(), m = await run("({...__v,pintura:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0})"), out = { pedidos: got.length, kB: Math.round(got.reduce((t, k) => t + k[1], 0) / 1000), pintura: +(m.pintura / 1000).toFixed(1), maior: +(m.maior / 1000).toFixed(1), salto: +m.salto.toFixed(3) };
+    const snapshot=transfers.snapshot(), {got,aborted}=snapshot, m = await run("({...__v,pintura:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0})");
+    assertVisitEvidence(name,snapshot,m);
+    const out = { pedidos: got.length, kB: Math.round(got.reduce((t, k) => t + k[1], 0) / 1000), pintura: +(m.pintura / 1000).toFixed(1), maior: +(m.maior / 1000).toFixed(1), salto: +m.salto.toFixed(3) };
     for (const [k, v] of Object.entries(out)) { const ok = v <= LIMITS[name][k]; failed ||= !ok; console.log(`${ok ? 'ok  ' : 'ERRO'} ${`${name}: ${k}`.padEnd(24)} ${String(v).padStart(7)} / ${LIMITS[name][k]}`); }
     if (list||Object.entries(out).some(([k,v])=>v>LIMITS[name][k])) { if(aborted.length)console.log('     cancelados/falhados: '+aborted.join(', ')); const t0 = Math.min(...got.map((k) => k[2])); console.log(`     maior: «${m.de}»`); for (const [f, size, a, b] of got.sort((x, y) => x[2] - y[2])) console.log(`     ${(a - t0).toFixed(2)}–${(b - t0).toFixed(2)} s ${(size / 1000).toFixed(1).padStart(6)} kB ${f}`); }
     await slow(false); await cdp('Network.setCacheDisabled', { cacheDisabled: false });
