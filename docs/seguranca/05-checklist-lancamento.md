@@ -25,3 +25,5 @@
 - [ ] Registo final das evidências (data, ambiente, revisão, teste, resultado, responsável) e decisão explícita go/no-go. Não marcar itens com hipóteses ou resultados inventados.
 
 Pagamentos, marketplace e webhooks financeiros são N/A. A auditoria anterior encontra-se no [relatório de 25/12](../relatorio-seguranca-2026-12-25.md).
+
+- [ ] Demonstrar pelo menos dois membros reais, independentes e devidamente autorizados para revisão de decisões, incluindo capacidades específicas para casos de menores; testar a disponibilidade e escalonamento de recursos pendentes antes de abrir ao público. A decisão original não pode ser revista pela mesma conta; a falta de pessoal não é uma resolução. (NO-GO operacional, não atribuir cargos ou identidade fictícios.)
