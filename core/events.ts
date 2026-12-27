@@ -12,11 +12,16 @@ const href = (e: T.EventRow) => `/eventos/${e.id}`, answer = (x: Ctx, e: T.Event
 const crowd = (x: Ctx, e: T.EventRow) => x.db.rsvps.by('event', e.id).map((r) => r.user), IN: T.RsvpRow['state'][] = ['vou', 'talvez', 'espera'];
 /** Sem hora de acabar, um encontro dura três horas. Com o dia por escolher, vale até passar o último dos dias propostos. */
 export const endOf = (e: T.EventRow) => (e.days ? Math.max(...e.days.map((d) => d.at)) + 3 * HOUR : e.until ?? e.at + 3 * HOUR);
-export const seesEvent = (x: Ctx, e: T.EventRow) => e.host === x.me || (x.db.rsvps.has(`${e.id}:${x.me}`) && (!blocked(x, x.me, e.host) || ['vou', 'talvez', 'espera'].includes(x.db.rsvps.get(`${e.id}:${x.me}`)!.state))) || (!blocked(x, x.me, e.host) && active(x, x.db.users.get(e.host)) && (e.group ? !!x.db.groups.get(e.group) && canSeeGroup(x, x.db.groups.get(e.group)!) : e.audience === 'publico' || (e.audience === 'amigos' && friends(x, x.me, e.host))));
+function groupEventAccess(x:Ctx,e:T.EventRow){
+ if(!e.group)return true;
+ const g=x.db.groups.get(e.group);
+ return !!g && x.db.members.get(g.id+':'+x.me)?.state!=='banido' && (g.privacy==='publico'||!!memberOf(x,g.id));
+}
+// Um RSVP histórico ou um coorganizador não conserva acesso a uma comunidade revogada.
+export const seesEvent = (x: Ctx, e: T.EventRow) => groupEventAccess(x,e) && (e.host === x.me || (x.db.rsvps.has(`${e.id}:${x.me}`) && (!blocked(x, x.me, e.host) || ['vou', 'talvez', 'espera'].includes(x.db.rsvps.get(`${e.id}:${x.me}`)!.state))) || (!blocked(x, x.me, e.host) && active(x, x.db.users.get(e.host)) && (e.group ? !!x.db.groups.get(e.group) && canSeeGroup(x, x.db.groups.get(e.group)!) : e.audience === 'publico' || (e.audience === 'amigos' && friends(x, x.me, e.host)))));
 const eventRow = (x: Ctx, eid: string) => { const e = need(x.db.events.get(eid), 'Este encontro já não existe.'); if (!seesEvent(x, e)) throw new Fault('Não encontrámos este encontro.', 'nada'); return e; };
 // O endereço e a ligação do encontro têm audiência mais restrita que a ficha.
 export function eventLocationVisible(x:Ctx,e:T.EventRow){
- if(e.group){const g=x.db.groups.get(e.group);if(!g||x.db.members.get(g.id+':'+x.me)?.state==='banido'||(g.privacy!=='publico'&&!memberOf(x,g.id)))return false;}
  return seesEvent(x,e)&&(isHost(x,e)||answer(x,e)==='vou');
 }
 const occupied = (rows:T.RsvpRow[]) => rows.reduce((n,r)=>n+(r.state==='vou'?1+Number(!!r.guest):0),0);
