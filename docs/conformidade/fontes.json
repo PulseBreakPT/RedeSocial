@@ -851,6 +851,42 @@
       "reviewScope": "Excerto oficial sobre ficheiros, ligações, WAL e descritores.",
       "finding": "A validação e as permissões por descritor reduzem a dependência de caminhos; O_NONBLOCK e O_NOFOLLOW limitam tipos inesperados.",
       "application": "Verificar proprietário, tipo e ligações dos auxiliares SQLite existentes antes de abrir a base, e permissões da pasta pelo descritor."
+    },
+    {
+      "id": "chrome-local-translation",
+      "url": "https://developer.chrome.com/docs/ai/translator-api",
+      "title": "Chrome for Developers — Translation with built-in AI",
+      "authority": "Chrome for Developers",
+      "kind": "documentacao",
+      "topics": [
+        "privacidade",
+        "ia",
+        "acessibilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto oficial sobre funcionamento no dispositivo e disponibilidade dependente do navegador.",
+      "finding": "A tradução/deteção no cliente permite limitar a transferência a terceiros, mas pode não estar disponível em todos os dispositivos.",
+      "application": "Preferir tradução local; alternativa externa apenas com referência de publicação pública validada no servidor; não enviar texto livre."
+    },
+    {
+      "id": "chrome-local-language-detection",
+      "url": "https://developer.chrome.com/docs/ai/language-detection",
+      "title": "Chrome for Developers — Language detection with built-in AI",
+      "authority": "Chrome for Developers",
+      "kind": "documentacao",
+      "topics": [
+        "privacidade",
+        "ia",
+        "acessibilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto oficial sobre funcionamento no dispositivo e disponibilidade dependente do navegador.",
+      "finding": "A tradução/deteção no cliente permite limitar a transferência a terceiros, mas pode não estar disponível em todos os dispositivos.",
+      "application": "Preferir tradução local; alternativa externa apenas com referência de publicação pública validada no servidor; não enviar texto livre."
     }
   ]
 }

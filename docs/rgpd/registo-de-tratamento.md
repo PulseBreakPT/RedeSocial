@@ -41,7 +41,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **De quem:** pessoas com conta e quem aparece no que elas publicam.
 - **Que dados:** textos, fotografias, vídeos, sons, comentários, reações, votos, identificações, lugares escritos, álbuns, cápsulas, desafios, presença em encontros, pertença a comunidades.
 - **Base legal:** contrato (b). Se alguém contar algo sobre saúde, religião, política ou vida íntima, é a própria pessoa que o torna visível a quem escolhe; confirmar com o advogado o enquadramento no art. 9.º.
-- **Quem recebe:** a audiência escolhida; alojamento; Anthropic, só se a inteligência artificial estiver ligada e a pessoa pedir um resumo ou uma tradução.
+- **Quem recebe:** a audiência escolhida; alojamento; Anthropic, se o serviço estiver ligado, apenas texto de publicação pública elegível para tradução ou pergunta e fontes públicas elegíveis na pesquisa; não envia rascunhos, conversas ou comentários para estas ajudas. A base jurídica, contrato e transferências continuam por verificar.
 - **Até quando:** até se apagar cada coisa ou a conta. As histórias deixam de se ver ao fim de 24 horas e ficam no arquivo de quem as fez.
 
 ### 4. Mensagens e chamadas
@@ -114,7 +114,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 | Google e Apple | Entrar com essas contas; notificações no aparelho | Identificador, nome e email; endereço de envio | **Por confirmar** (decisão de adequação ou cláusulas-tipo) |
 | Google (STUN) | Chamadas | Endereço IP | **Por confirmar**, ou trocar por um servidor na União Europeia |
 | Mozilla | Notificações no Firefox | Endereço de envio | **Por confirmar** |
-| Anthropic | Resumo ou tradução pedidos pela pessoa, se estiver ligado | O texto em causa | **Por confirmar** (contrato de subcontratação) |
+| Anthropic | Tradução de publicação pública elegível ou pergunta com fontes públicas elegíveis, se estiver ligado | Texto da publicação e, na pesquisa, a pergunta | **Por confirmar** (contrato de subcontratação) |
 | Email e SMS | Códigos e avisos | Contacto e texto | **Por preencher** (depende da empresa escolhida) |
 
 O OpenStreetMap (Reino Unido) vê o IP de quem abre um mapa. A MET Norway (Noruega) e o Open-Meteo (Suíça) recebem só a terra, pedida pelo servidor.
