@@ -85,6 +85,37 @@ describe('Backoffice de moderação',()=>{
     w.d.messages.put({id:'m1',chat:'xx',from:'rui',text:'segredo',at:T0,kind:'texto',media:[],starred:[],opened:[],hiddenFor:[]});
     await expect(w.report('m1','mensagem')).rejects.toThrow('acesso'); expect(w.d.reports.size).toBe(0);
   });
+  it('exige visibilidade da cadeia de comentários e mantém denúncia pelo autor após ocultar',async()=>{
+    const w=world(),p=await w.post();
+    w.d.comments.put({id:'c-root',post:p.id,author:'eva',text:'Comentário sintético',at:T0});
+    w.d.comments.put({id:'c-reply',post:p.id,author:'luz',text:'Resposta sintética',parent:'c-root',at:T0});
+    await w.run('rui','setLink',{who:'eva',kind:'restringe',on:true});
+    await expect(w.report('c-root','comentario','gil')).rejects.toThrow('acesso');
+    await expect(w.report('c-reply','comentario','gil')).rejects.toThrow('acesso');
+    expect(w.d.reports.size).toBe(0);
+    await w.run('rui','setComment',{id:'c-root',hidden:true});
+    await w.report('c-root','comentario','rui','assedio');
+    await w.report('c-reply','comentario','rui','assedio');
+    expect(w.d.reports.size).toBe(2);
+    await w.run('rui','setLink',{who:'eva',kind:'restringe',on:false});
+    await w.run('rui','setComment',{id:'c-root',hidden:false});
+    await w.run('gil','block',{who:'eva',on:true});
+    await expect(w.report('c-reply','comentario','gil')).rejects.toThrow('acesso');
+    await w.report('eva','pessoa','gil','assedio'); // não é preciso desbloquear para denunciar a conta
+    await w.run('gil','block',{who:'eva',on:false});
+    await w.report('c-reply','comentario','gil');
+    expect(w.d.reports.size).toBe(4);
+  });
+  it('recusa cadeia inconsistente ou cíclica em vez de copiar prova sem acesso',async()=>{
+    const w=world(),p=await w.post(),other=await w.run('rui','publish',{text:'Segundo texto distinto para teste',media:[],audience:'publico'});
+    expect(other.id).not.toBe(p.id);
+    w.d.comments.put({id:'loop',post:p.id,author:'eva',text:'Teste',parent:'loop',at:T0});
+    w.d.comments.put({id:'parent-other',post:other.id,author:'eva',text:'Teste',at:T0});
+    w.d.comments.put({id:'cross',post:p.id,author:'eva',text:'Teste',parent:'parent-other',at:T0});
+    await expect(w.report('loop','comentario')).rejects.toThrow('acesso');
+    await expect(w.report('cross','comentario')).rejects.toThrow('acesso');
+    expect(w.d.reports.size).toBe(0);
+  });
   it('assignment, prazo, investigação, nota e proposta de revisão auditáveis; terceiros não alteram casos alheios',async()=>{
     const w=world(), p=await w.post(), r=await w.report(p.id);
     await expect(w.run('luz','getReports',{state:'aberta'})).rejects.toMatchObject({code:'proibido'});
