@@ -1,5 +1,6 @@
 import {afterEach,expect,it,vi} from 'vitest';
 import {Agent} from 'node:https';
+import nodemailer from 'nodemailer';
 import {boundedPush,boundedSmtpUrl,SMTP_BUDGET,MAIL_DEADLINE,PUSH_DEADLINE,PUSH_IDLE} from './deliveryBudget';
 
 afterEach(()=>vi.useRealTimers());
@@ -12,6 +13,26 @@ it('impõe limites SMTP, mesmo a parâmetros antigos ou repetidos; mantém crede
   expect(url.searchParams.get('logger')).toBe('false');expect(url.searchParams.get('debug')).toBe('false');
   expect(()=>boundedSmtpUrl('not a url private-example')).toThrow('Configuração SMTP inválida.');
   expect(MAIL_DEADLINE).toBeLessThan(30_000);
+});
+it('impede degradação de TLS, substituição de servidor e opções inseguras, mantendo SMTP autenticado',()=>{
+  const uri=new URL(['smtp://','synthetic-user',':','synthetic-pass','@mail.example.invalid:587/?ignoreTLS=true&requireTLS=false&opportunisticTLS=true&tls.rejectUnauthorized=false&tls.minVersion=TLSv1&tls.servername=other.example.invalid&service=gmail&proxy=http%3A%2F%2Fother.example.invalid&lmtp=true&forceAuth=false'].join(''));
+  const safe=new URL(boundedSmtpUrl(uri.href));
+  expect(safe.protocol).toBe('smtp:');expect(safe.hostname).toBe('mail.example.invalid');expect(safe.port).toBe('587');
+  expect(safe.username).toBe(uri.username);expect(safe.password).toBe(uri.password);
+  expect(Object.fromEntries(safe.searchParams)).toMatchObject({requireTLS:'true',ignoreTLS:'false',opportunisticTLS:'false',forceAuth:'true','tls.rejectUnauthorized':'true','tls.minVersion':'TLSv1.2'});
+  for(const key of ['tls.servername','service','proxy','lmtp'])expect(safe.searchParams.has(key)).toBe(false);
+});
+it('o Nodemailer interpreta efetivamente as opções de TLS sem ligar à rede',()=>{
+  for(const [scheme,port,secure] of [['smtp','587',false],['smtps','465',true]] as const){
+    const uri=[scheme,'://','synthetic-user',':','synthetic-pass','@mail.example.invalid:',port,'/?tls.rejectUnauthorized=false&ignoreTLS=true'].join('');
+    const mail=nodemailer.createTransport(boundedSmtpUrl(uri));
+    const options=(mail as unknown as {transporter:{options:unknown}}).transporter.options;
+    expect(options).toMatchObject({host:'mail.example.invalid',port:Number(port),secure,requireTLS:true,ignoreTLS:false,opportunisticTLS:false,forceAuth:true,tls:{rejectUnauthorized:true,minVersion:'TLSv1.2'},logger:false,debug:false});
+    mail.close();
+  }
+});
+it('recusa transportes não SMTP e configurações sem autenticação, sem expor segredos',()=>{
+  for(const invalid of ['https://mail.example.invalid','direct://mail.example.invalid','smtp://mail.example.invalid','smtps://synthetic-user@mail.example.invalid',['smtps://','synthetic-user',':','synthetic-pass','@mail.example.invalid/secret'].join('')])expect(()=>boundedSmtpUrl(invalid)).toThrow('Configuração SMTP inválida.');
 });
 it('cancela envio pendente por prazo absoluto, com agente exclusivo e limpeza, sem ligações de rede',async()=>{
   vi.useFakeTimers();let agent:Agent|undefined;
