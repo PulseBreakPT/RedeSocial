@@ -67,8 +67,13 @@ describe('denunciar sem conta', () => {
 });
 
 describe('termos', () => {
-  it('ficam aceites ao criar conta, e quem já cá estava é avisado uma só vez', async () => {
-    const w = world(), told = async (h: string) => w.db.notices.by('user', h).filter((n) => n.kind === 'termos').length, { user } = await w.open('register', { name: 'Gil', handle: 'gil', birth: '1990-01-01', contact: 'gil@mail.test', password: 'segredo-gil' }) as { user: string };
-    expect(w.db.users.get(user)!.terms!.v).toBe(TERMS); await w.open('state', undefined as never); expect(await told(user)).toBe(0); w.db.users.patch(user, { terms: { v: 'antiga', at: 0 } }); await w.open('state', undefined as never); await w.open('state', undefined as never); expect(await told(user)).toBe(1);
+  it('aceitação explícita e aviso de alteração são registos diferentes', async () => {
+    const w = world(), told = async (h: string) => w.db.notices.by('user', h).filter((n) => n.kind === 'termos').length, { user } = await w.open('register', { name: 'Gil', handle: 'gil', birth: '1990-01-01', contact: 'gil@mail.test', password: 'segredo-gil', termsVersion:TERMS }) as { user: string };
+    expect(w.db.users.get(user)!.termsAccepted!.v).toBe(TERMS); await w.open('state', undefined as never); expect(await told(user)).toBe(0);
+    const old={v:'antiga',at:0}; w.db.users.patch(user,{termsAccepted:old,terms:{v:TERMS,at:0},settings:{...w.db.users.get(user)!.settings,avisos:{...w.db.users.get(user)!.settings.avisos,sistema:false}}});
+    await w.open('state', undefined as never); await w.open('state', undefined as never);
+    expect(await told(user)).toBe(1); expect(w.db.users.get(user)!.termsAccepted).toEqual(old); expect(w.db.users.get(user)!.termsNotice?.v).toBe(TERMS);
+    w.db.users.patch(user,{termsAccepted:undefined,termsNotice:undefined});
+    await w.open('state', undefined as never); expect(w.db.users.get(user)!.termsAccepted).toBeUndefined();
   });
 });

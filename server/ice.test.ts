@@ -1,3 +1,4 @@
+import { TERMS } from '../core/terms';
 // @vitest-environment node
 import { createHmac } from 'node:crypto';
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -39,7 +40,7 @@ describe('TURN privado e temporário', () => {
     const auth = async (op: string, value?: unknown) => { const response = await fetch(`${url}/api/auth/${op}`, { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json', cookie: jar }, body: JSON.stringify(value ?? null) }); const cookie = response.headers.getSetCookie().at(0); if (cookie) jar = cookie.split(';')[0]!; expect(response.ok).toBe(true); return response.json(); };
     try {
       const anon = await auth('state'); expect(anon.methods.ice).toEqual(publicIce(publicServers));
-      await auth('register', { name: 'Pessoa teste TURN', handle: 'turnteste', birth: '1990-01-01', contact: 'turn@mail.pt', password: 'Teste-expiracao-938' });
+      await auth('register', { termsVersion:TERMS, name: 'Pessoa teste TURN', handle: 'turnteste', birth: '1990-01-01', contact: 'turn@mail.pt', password: 'Teste-expiracao-938' });
       const logged = await auth('state'); expect(logged.methods.ice).toHaveLength(2); expect(logged.methods.ice[1].credential).toBe(createHmac('sha1', secret).update(logged.methods.ice[1].username).digest('base64'));
       expect(JSON.stringify(logged)).not.toContain(secret); expect(JSON.stringify(logged)).not.toContain(fakeLegacy);
       app.db.users.patch(logged.me, { status: 'suspensa', until: Date.now() + 60_000 }); expect((await auth('state')).methods.ice).toEqual(publicIce(publicServers));
