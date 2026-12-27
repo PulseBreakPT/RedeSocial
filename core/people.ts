@@ -3,7 +3,8 @@ import { NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, canRequestF
 import { quitAlbum, quitCapsule } from './juntos';
 import { showsBirthday } from './birthdays';
 import { eligibleParticipation, eventAssociationVisible, forgetGuest, tripOf } from './events';
-import { topicsOf } from './posts';
+import { topicsOf, visibleReaction } from './posts';
+import { hiddenLikes } from './ordering';
 import { forgetMarks } from './marcas';
 import { bool, Fault, id, int, list, none, num, obj, one, opt, text, url } from './schema';
 import { siteStrips } from './site';
@@ -80,10 +81,10 @@ export function meView(x: Ctx): T.Me {
 }
 
 const badges = (x: Ctx, u: T.UserRow): T.Profile['badges'] => {
-  const out: T.Profile['badges'] = [], posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado'), first = x.db.users.all().sort((a, b) => a.at - b.at).slice(0, 100);
+  const out: T.Profile['badges'] = [], posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && seesPost(x,p)), first = x.db.users.all().sort((a, b) => a.at - b.at).slice(0, 100);
   if (first.some((f) => f.id === u.id) && !u.demo) out.push({ id: 'fundador', name: 'Fundador', why: 'Esteve entre as primeiras 100 pessoas' });
-  if (posts.some((p) => x.db.reactions.count('target', p.id) >= 100)) out.push({ id: 'cem', name: 'Cem gostos', why: 'Uma publicação passou os 100 gostos' });
-  if (x.db.members.by('user', `membro:${u.id}`).some((m) => m.role !== 'membro')) out.push({ id: 'cuida', name: 'Cuida de uma comunidade', why: 'Administra ou modera uma comunidade' });
+  if (x.db.users.has(x.me)&&!hiddenLikes(x,u.id)&&posts.some(p=>(!p.hideCounts||u.id===x.me)&&x.db.reactions.by('target',p.id).filter(r=>visibleReaction(x,r.user)).length>=100)) out.push({ id: 'cem', name: 'Cem gostos', why: 'Uma publicação passou os 100 gostos' });
+  if (x.db.members.by('user', `membro:${u.id}`).some(m=>m.role!=='membro'&&groupAssociationVisible(x,x.db.groups.get(m.group),u.id))) out.push({ id: 'cuida', name: 'Cuida de uma comunidade', why: 'Administra ou modera uma comunidade' });
   return out;
 };
 
