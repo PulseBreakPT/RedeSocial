@@ -101,7 +101,9 @@ export const user = (x: Ctx, idOrHandle: string): T.UserRow => {
 };
 /** Uma informação do perfil que a pessoa pode ter reservado para os amigos, ou só para si. */
 // Os campos de localização/estabelecimento de menores nunca são visíveis a desconhecidos.
-export const shows = (x: Ctx, u: T.UserRow, k: T.Campo) => (u.id === x.me || !blocked(x, x.me, u.id) && (!(k === 'cidade' || k === 'trabalho') || !minor(x, u) || friends(x, x.me, u.id))) && allows(x, u.id, u.settings.campos?.[k] ?? 'todos');
+// Idade indeterminada recebe a mesma proteção dos campos pessoais que uma conta menor.
+export const protectedProfile = (x:Ctx,u:T.UserRow) => !(age(u.birth,x.now)>=18) && u.id!==x.me && !(friends(x,u.id,x.me)&&friends(x,x.me,u.id)&&!blocked(x,x.me,u.id));
+export const shows = (x: Ctx, u: T.UserRow, k: T.Campo) => (u.id === x.me || !blocked(x, x.me, u.id) && !protectedProfile(x,u)) && allows(x, u.id, u.settings.campos?.[k] ?? 'todos');
 export const visibleCity = (x: Ctx, who: string) => { const u = x.db.users.get(who); return u && active(x,u) && shows(x,u,'cidade') ? u.city : undefined; };
 export const allows = (x: Ctx, owner: string, rule: T.Quem) => owner === x.me || rule === 'todos' || (rule === 'amigos' && friends(x, owner, x.me));
 // Independent of legacy settings: an unknown or under-age participant needs mutual friendship.
@@ -118,9 +120,9 @@ export const face = ({ id, name, tone, photo }: T.UserRow): T.Face => ({ id, nam
 export function person(x: Ctx, u: T.UserRow | string): T.Person {
   const r = typeof u === 'string' ? x.db.users.get(u) : u;
   if (!r) return { id: 'apagado', handle: 'apagado', name: 'Conta apagada', tone: 2, online: false, verified: false, bio: '', friendship: 'nenhum', following: false, followsMe: false, close: false };
-  const mine = r.id === x.me, seesOnline = mine || (!r.memorial && r.settings.online && (x.db.users.get(x.me)?.settings.online ?? true) && !blocked(x, r.id, x.me)), on = seesOnline && x.env.online(r.id), pal = !mine && friends(x, x.me, r.id), note = noteOf(x, r);
+  const mine = r.id === x.me, protectedFromViewer=protectedProfile(x,r), seesOnline = mine || (!protectedFromViewer && !r.memorial && r.settings.online && (x.db.users.get(x.me)?.settings.online ?? true) && !blocked(x, r.id, x.me)), on = seesOnline && x.env.online(r.id), pal = !mine && friends(x, x.me, r.id), note = noteOf(x, r);
   return {
-    id: r.id, handle: r.handle, name: r.name, tone: r.tone, verified: r.verified, bio: r.bio, online: on, ...(r.floor !== undefined && { floor: r.floor }), ...(r.photo && { photo: r.photo }), ...(r.work && shows(x, r, 'trabalho') && { work: r.work }), ...(r.city && shows(x, r, 'cidade') && { city: r.city }), ...(seesOnline && { lastSeen: r.seen }),
+    id: r.id, handle: r.handle, name: r.name, tone: r.tone, verified: r.verified, bio: protectedFromViewer ? '' : r.bio, online: on, ...(r.floor !== undefined && { floor: r.floor }), ...(r.photo && { photo: r.photo }), ...(r.work && shows(x, r, 'trabalho') && { work: r.work }), ...(r.city && shows(x, r, 'cidade') && { city: r.city }), ...(seesOnline && { lastSeen: r.seen }),
     friendship: mine ? 'eu' : pal ? 'amigo' : has(x, 'pedido', r.id, x.me) ? 'recebido' : has(x, 'pedido', x.me, r.id) ? 'enviado' : 'nenhum',
     following: has(x, 'segue', x.me, r.id), followsMe: has(x, 'segue', r.id, x.me), close: has(x, 'proximo', x.me, r.id),
     hasStory: x.db.stories.by('author', r.id).some((s) => s.until > x.now && !s.removed && seesStory(x, s)), ...(note && { note }), ...(r.memorial && { memorial: true }),
