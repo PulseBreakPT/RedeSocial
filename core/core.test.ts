@@ -571,3 +571,31 @@ it('exceções sem termos só permitem operações protetoras, leitura ou metada
   await expect(w.as('ana','editPost',{id:post.id,audience:'publico'})).rejects.toThrow(/aceita/);
   await expect(w.as('ana','setLink',{who:'rui',kind:'proximo',on:true})).rejects.toThrow(/aceita/);
 });
+
+describe('sugestões de respostas locais em contexto sensível', () => {
+  it.each(['Quero morrer.', 'Não aguento mais?', 'Fazem-me bullying.', 'Estou de luto.'])('não sugere concordância perante %s', async (message) => {
+    const w=world(), calls: string[]=[];
+    const x=w.ctx('ana'); x.env.ai=async (_system, prompt)=>{calls.push(prompt);return 'resposta externa';};
+    expect(await w.as('ana','assist',{do:'responder',text:message})).toEqual({ai:false,text:'',options:[]});
+    expect(calls).toEqual([]);
+  });
+  it('mantém sugestões em mensagens banais', async()=>{
+    const w=world();
+    expect((await w.as('ana','assist',{do:'responder',text:'Jantamos amanhã?'})).options).toContain('Sim, conta comigo');
+  });
+  it('protege conversas sem ocultar a mensagem ou criar uma nova denúncia', async()=>{
+    const w=world();await w.befriend('ana','rui');
+    const {id}=await w.as('ana','openChat',{who:'rui'});
+    await w.as('rui','sendMessage',{chat:id,text:'Estou de luto.'});
+    const notices=w.db.notices.size,reports=w.db.reports.size;
+    expect((await w.as('ana','assist',{do:'responder',chat:id})).options).toEqual([]);
+    expect(w.db.messages.by('chat',id).some(m=>m.text==='Estou de luto.')).toBe(true);
+    expect(w.db.notices.size).toBe(notices);expect(w.db.reports.size).toBe(reports);
+  });
+  it('não sugere uma resposta se ainda ninguém respondeu na conversa', async()=>{
+    const w=world();await w.befriend('ana','rui');
+    const {id}=await w.as('ana','openChat',{who:'rui'});
+    await w.as('ana','sendMessage',{chat:id,text:'Olá, tudo bem?'});
+    expect((await w.as('ana','assist',{do:'responder',chat:id})).options).toEqual([]);
+  });
+});
