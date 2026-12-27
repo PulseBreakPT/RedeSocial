@@ -156,10 +156,66 @@ class TestArchive(unittest.TestCase):
             self.assertEqual(gate.inventory_archive(target),{
                 'aab_sha256':hashlib.sha256(target.read_bytes()).hexdigest(),
                 'native_libraries':0,'signature':False,
-                'dex':[{'filename':'base/dex/classes.dex','bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'crypto_api_references':expected}]})
+                'dex':[{'filename':'base/dex/classes.dex','bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'crypto_api_references':expected,'invoke_scan':'not-run'}],
+                'archive_sections':{'base/dex':1,'base/manifest':1},
+                'additional_code_entries':[],
+                'additional_code_detection':'filename-extension-only; nested archives not inspected'})
             with zipfile.ZipFile(target,'w') as archive:
                 archive.writestr('base/manifest/AndroidManifest.xml',b'synthetic')
             with self.assertRaises(gate.GateError):gate.inventory_archive(target)
+
+    def test_dexdump_invoke_attribution_and_no_free_strings(self):
+        # Exemplo sintético do formato de saída AOSP; não é disassembly real.
+        refs={0:'Ljava/security/MessageDigest;->getInstance',1:'Ljavax/crypto/Cipher;->doFinal',2:'Ljavax/crypto/Mac;->init'}
+        listing=[
+            '000100:                                        |[000100] androidx.synthetic.Digest.run-abc:()V\n',
+            '000110: 7110 0000 0000                         |0000: invoke-static {v0}, Ljava/security/MessageDigest;.getInstance:()V // method@0000\n',
+            '000116: 7110 0000 0000                         |0003: invoke-static {v0}, Ljava/security/MessageDigest;.getInstance:()V // method@0000\n',
+            '00011c: 1a00 0000                              |0006: const-string v0, "SECRET_CANARY invoke-virtual // method@0002" // string@0003\n',
+            '000200:                                        |[000200] org.synthetic.Other.next:()V\n',
+            '000210: 7400 0100 0000                         |0000: invoke-virtual/range {v0 .. v1}, Ljavax/crypto/Cipher;.doFinal:()V // method@0001\n',
+            '000216: 7110 0000 0000                         |0003: invoke-static {v0}, Ljava/lang/Object;.fake:()V // method@0009\n',
+        ]
+        expected=[
+            {'caller':'androidx.synthetic.Digest.run-abc:()V','opcode':'invoke-static','target':refs[0],'instruction_count':2},
+            {'caller':'org.synthetic.Other.next:()V','opcode':'invoke-virtual/range','target':refs[1],'instruction_count':1},
+        ]
+        stats={}
+        self.assertEqual(gate.dex_invoke_sites(listing,refs,stats),expected)
+        self.assertEqual(stats,{'method_headers':2,'direct_method_invokes':4,'dynamic_invokes_not_attributed':{}})
+        dynamic='000300: fc00 0000 0000                         |0000: invoke-custom {}, synthetic // call_site@0000\n'
+        stats={}
+        self.assertEqual(gate.dex_invoke_sites([listing[0],dynamic],refs,stats),[])
+        self.assertEqual(stats['dynamic_invokes_not_attributed'],{'invoke-custom':1})
+        with self.assertRaises(gate.GateError):gate.dex_invoke_sites([listing[0],listing[1].replace('method@','unknown@')],refs)
+        self.assertNotIn('SECRET_CANARY',str(expected))
+        with self.assertRaises(gate.GateError):gate.dex_invoke_sites(listing[1:],refs)
+        unknown=['000300:                                        |[000300] malformed header\n',listing[1]]
+        with self.assertRaises(gate.GateError):gate.dex_invoke_sites(unknown,refs)
+        self.assertEqual(gate.dex_invoke_sites([listing[0],listing[3]],refs),[])
+        with self.assertRaises(gate.GateError):gate.dex_invoke_sites([],refs)
+
+    def test_additional_payload_and_runtime_report(self):
+        # Usa uma fixture mínima DEX sem method_ids; nenhuma chamada executada.
+        data=bytearray(112);data[:8]=b'dex\n035\x00'
+        struct.pack_into('<III',data,32,len(data),112,0x12345678)
+        with tempfile.TemporaryDirectory() as folder:
+            target=Path(folder)/'synthetic.aab';dependencies=Path(folder)/'runtime.txt'
+            dependencies.write_text('releaseRuntimeClasspath\nsynthetic:dependency:1\n')
+            with zipfile.ZipFile(target,'w') as archive:
+                archive.writestr('base/manifest/AndroidManifest.xml',b'synthetic')
+                archive.writestr('base/dex/classes.dex',data)
+                archive.writestr('base/assets/app.js',b'SECRET_CANARY')
+                archive.writestr('base/assets/protocol.wasm',b'wasm')
+                archive.writestr('base/assets/nested.jar',b'archive')
+                archive.writestr('base/root/unused.kt',b'kotlin')
+            result=gate.inventory_archive(target,dependencies=dependencies)
+            self.assertEqual([x['filename'] for x in result['additional_code_entries']],
+                ['base/assets/app.js','base/assets/nested.jar','base/assets/protocol.wasm','base/root/unused.kt'])
+            self.assertNotIn('SECRET_CANARY',str(result))
+            self.assertEqual(result['runtime_dependencies_report']['sha256'],hashlib.sha256(dependencies.read_bytes()).hexdigest())
+            dependencies.write_text('releaseRuntimeClasspath\nFAILED')
+            with self.assertRaises(gate.GateError):gate.inventory_archive(target,dependencies=dependencies)
 
     def test_reject_extra_feature_and_path_traversal(self):
         with tempfile.TemporaryDirectory() as folder:

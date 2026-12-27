@@ -7,6 +7,9 @@ from pathlib import Path
 import re
 import sys
 import struct
+import subprocess
+import tempfile
+from collections import Counter
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -85,7 +88,7 @@ CRYPTO_PREFIXES = ('Ljavax/crypto/', 'Ljavax/net/ssl/', 'Ljava/security/',
                    'Lcom/google/crypto/', 'Lorg/spongycastle/')
 
 
-def dex_crypto_references(data):
+def dex_crypto_method_indexes(data):
     require(len(data)>=112 and re.fullmatch(rb'dex\n0(?:35|37|38|39|40)\x00',data[:8]) is not None,
             'Formato DEX não reconhecido para inventário de cifragem.')
     u32=lambda offset:struct.unpack_from('<I',data,offset)[0]
@@ -116,37 +119,128 @@ def dex_crypto_references(data):
     def descriptor(index):
         require(index<types,'Índice de tipo DEX inválido.')
         return ascii_string(u32(to+4*index))
-    found=set()
+    found={}
     for index in range(methods):
         class_index,_,name_index=struct.unpack_from('<HHI',data,mo+8*index)
         name=descriptor(class_index)
         if name.startswith(CRYPTO_PREFIXES) and re.fullmatch(r'L[A-Za-z0-9_$/]+;',name):
             method=ascii_string(name_index)
-            if re.fullmatch(r'[A-Za-z0-9_$<>]+',method):found.add(name+'->'+method)
-    return sorted(found)
+            if re.fullmatch(r'[A-Za-z0-9_$<>]+',method):found[index]=name+'->'+method
+    return found
+
+
+def dex_crypto_references(data):
+    return sorted(set(dex_crypto_method_indexes(data).values()))
+
+
+# O formato de saída de dexdump -d vem do AOSP (dumpBytecodes/dumpInstruction).
+# Só instruções invoke com referência a method_id, nunca pesquisa de strings.
+CALLER = re.compile(r'^[0-9a-f]+:\s+\|\[[0-9a-f]+\] ([A-Za-z0-9_$.]{1,250}\.[A-Za-z0-9_$<>-]{1,150}):([A-Za-z0-9_$/;\[\]().]{1,512})\s*$',re.I)
+INVOKE = re.compile(r'^[0-9a-f]+:[ 0-9a-f.]+\|([0-9a-f]+): (invoke-(?:virtual|super|direct|static|interface)(?:/range)?) (?:[^\n]*?)// method@([0-9a-f]+)\s*$',re.I)
+ANY_INVOKE = re.compile(r'^[0-9a-f]+:[ 0-9a-f.]+\|[0-9a-f]+: (invoke-[a-z/-]+)\b',re.I)
+HEADER = re.compile(r'^[0-9a-f]+:\s+\|\[[0-9a-f]+\]',re.I)
+CODE_ENTRY = re.compile(r'\.(?:java|kt|kts|class|jar|aar|apk|aab|zip|dex|js|mjs|cjs|jsx|ts|tsx|wasm|html?|css)$',re.I)
+
+
+def dex_invoke_sites(lines,references,statistics=None):
+    current=None
+    headers=0
+    recognised=0
+    other=Counter()
+    calls=Counter()
+    for line in lines:
+        if HEADER.match(line):
+            headers+=1
+            header=CALLER.match(line)
+            # Nunca reatribuir ao método anterior uma instrução após cabeçalho desconhecido.
+            current=header.group(1)+':'+header.group(2) if header else None
+            continue
+        invocation=INVOKE.match(line)
+        if not invocation:
+            candidate=ANY_INVOKE.match(line)
+            if candidate:
+                opcode=candidate.group(1).lower()
+                require(opcode in ('invoke-custom','invoke-custom/range','invoke-polymorphic','invoke-polymorphic/range'),
+                        'Instrução invoke não reconhecida no disassembly.')
+                other[opcode]+=1
+            continue
+        recognised+=1
+        offset,opcode,index=invocation.groups()
+        target=references.get(int(index,16))
+        if target is None:continue
+        require(current is not None,'Origem invoke criptográfico não reconhecida no dexdump.')
+        # O índice é obtido diretamente da tabela DEX; não confiar em nomes livres.
+        calls[(current,opcode.lower(),target)]+=1
+    require(headers>0,'Saída de disassembly sem cabeçalhos de código.')
+    if statistics is not None:statistics.update({'method_headers':headers,'direct_method_invokes':recognised,
+                                                 'dynamic_invokes_not_attributed':dict(sorted(other.items()))})
+    return [{'caller':caller,'opcode':opcode,'target':target,'instruction_count':count}
+            for (caller,opcode,target),count in sorted(calls.items())]
+
+
+def scan_dex_invokes(data,references,dexdump):
+    # dexdump provém da instalação SDK já existente. O disassembly completo
+    # pode conter strings do programa, pelo que fica temporário e nunca é publicado.
+    with tempfile.TemporaryDirectory(prefix='lusorae-dex-') as folder:
+        source=Path(folder)/'classes.dex';source.write_bytes(data)
+        listing=Path(folder)/'classes.txt'
+        with listing.open('wb') as out:
+            result=subprocess.run([str(dexdump),'-d',str(source)],stdout=out,
+                                  stderr=subprocess.DEVNULL,timeout=120,check=False)
+        require(result.returncode==0 and 0<listing.stat().st_size<=512*1024*1024,
+                'Disassembly dexdump incompleto ou acima do limite.')
+        with listing.open(encoding='utf-8',errors='replace') as lines:
+            statistics={}
+            sites=dex_invoke_sites(lines,references,statistics)
+            return sites,statistics
+
+
+def hash_entry(archive,entry):
+    sha=hashlib.sha256()
+    with archive.open(entry) as stream:
+        for chunk in iter(lambda:stream.read(1024*1024),b''):sha.update(chunk)
+    return {'filename':entry.filename,'bytes':entry.file_size,'sha256':sha.hexdigest()}
 
 
 # Evidência objetiva de composição do candidato, não uma classificação jurídica.
-def inventory_archive(path):
+def inventory_archive(path,dexdump=None,dependencies=None):
     verify_archive(path)
-    digest = hashlib.sha256()
+    digest=hashlib.sha256()
     with Path(path).open('rb') as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
-            digest.update(chunk)
+        for chunk in iter(lambda:stream.read(1024*1024),b''):digest.update(chunk)
     with zipfile.ZipFile(path) as archive:
-        dex = []
+        dex=[];payload=[];sections=Counter()
         for entry in archive.infolist():
-            if re.fullmatch(r'base/dex/classes(?:[1-9][0-9]*)?\.dex', entry.filename):
-                sha = hashlib.sha256()
-                with archive.open(entry) as stream:
-                    for chunk in iter(lambda: stream.read(1024 * 1024), b''):
-                        sha.update(chunk)
+            if entry.is_dir():continue
+            category=entry.filename.split('/')[:2]
+            sections['/'.join(category)]+=1
+            if re.fullmatch(r'base/dex/classes(?:[1-9][0-9]*)?\.dex',entry.filename):
                 require(entry.file_size<=64*1024*1024,'DEX acima do limite de inventário.')
-                references=dex_crypto_references(archive.read(entry))
-                dex.append({'filename': entry.filename, 'bytes':entry.file_size, 'sha256':sha.hexdigest(), 'crypto_api_references':references})
-        require(bool(dex), 'Inventário: não foi encontrado código DEX no módulo base.')
-    return {'aab_sha256':digest.hexdigest(), 'native_libraries':0, 'signature':False,
-            'dex':sorted(dex,key=lambda item:item['filename'])}
+                data=archive.read(entry);references=dex_crypto_method_indexes(data)
+                evidence=hash_entry(archive,entry)
+                evidence['crypto_api_references']=sorted(set(references.values()))
+                evidence['invoke_scan']='not-run' if dexdump is None else 'dexdump-static-instructions'
+                if dexdump is not None:evidence['crypto_invoke_sites'],evidence['invoke_scan_statistics']=scan_dex_invokes(data,references,dexdump)
+                dex.append(evidence)
+            elif CODE_ENTRY.search(entry.filename):
+                # Inclui conteúdo web, fontes, bytecode e arquivos aninhados por extensão.
+                # Não declara ausência de código disfarçado nem analisa arquivos aninhados.
+                require(re.fullmatch(r'[A-Za-z0-9_.$+@/ -]{1,400}',entry.filename),
+                        'Nome de entrada de código fora do inventário estrutural.')
+                payload.append(hash_entry(archive,entry))
+        require(bool(dex),'Inventário: não foi encontrado código DEX no módulo base.')
+    evidence={'aab_sha256':digest.hexdigest(),'native_libraries':0,'signature':False,
+              'dex':sorted(dex,key=lambda item:item['filename']),
+              'archive_sections':dict(sorted(sections.items())),
+              'additional_code_entries':sorted(payload,key=lambda item:item['filename']),
+              'additional_code_detection':'filename-extension-only; nested archives not inspected'}
+    if dependencies is not None:
+        data=Path(dependencies).read_bytes()
+        require(len(data)<=4*1024*1024 and b'releaseRuntimeClasspath' in data and
+                b'FAILED' not in data and b'Could not resolve' not in data,
+                'Relatório de dependências em falta ou não resolvido.')
+        evidence['runtime_dependencies_report']={'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}
+    return evidence
 
 
 def verify_manifest(root):
@@ -239,6 +333,8 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('kind',choices=('bundletool','archive','manifest','inventory'))
     parser.add_argument('path')
+    parser.add_argument('--dexdump',type=Path)
+    parser.add_argument('--dependencies',type=Path)
     args=parser.parse_args()
     try:
         if args.kind=='bundletool':
@@ -246,14 +342,14 @@ def main():
         elif args.kind=='archive':
             verify_archive(args.path)
         elif args.kind=='inventory':
-            print(json.dumps(inventory_archive(args.path),sort_keys=True))
+            print(json.dumps(inventory_archive(args.path,args.dexdump,args.dependencies),sort_keys=True))
         else:
             verify_manifest(ET.parse(args.path).getroot())
     except GateError as error:
         # Mensagens constantes, exceto identificadores estruturais de componentes validados.
         print('Verificação Android recusada: '+str(error),file=sys.stderr)
         return 2
-    except (OSError,ET.ParseError,zipfile.BadZipFile,RuntimeError,ValueError):
+    except (OSError,ET.ParseError,zipfile.BadZipFile,RuntimeError,ValueError,subprocess.TimeoutExpired):
         # Paths fornecidos e dados do manifesto podem ser sensíveis; não os imprimir.
         print('Verificação Android recusada. Formato ou acesso inválido: '+args.kind+'.',file=sys.stderr)
         return 2
