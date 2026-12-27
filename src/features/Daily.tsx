@@ -14,15 +14,15 @@ const s = stylex.create({
     padding: { default: 24, [bp.phone]: 16 }, color: c.link, backgroundColor: c.paper,
     backgroundImage: `linear-gradient(110deg, transparent, ${c.soft})`,
   },
-  head: { display: 'grid', gap: 6 },
-  label: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700 },
+  head: { display: 'grid', gap: 8 },
+  label: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700 },
   title: {
-    color: c.ink, fontFamily: font.big, fontSize: { default: 25, [bp.phone]: 22 }, fontWeight: 700,
+    color: c.ink, fontFamily: font.big, fontSize: { default: 25, [bp.phone]: 20 }, fontWeight: 700,
     lineHeight: 1.2, letterSpacing: '-.035em', textWrap: 'balance',
   },
   link: {
     textDecorationLine: { default: 'none', ':hover': 'underline' },
-    outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 4, borderRadius: 4,
+    outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 4, borderRadius: 6,
   },
   foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   status: { color: c.muted, fontSize: 14, fontWeight: 500 },
@@ -30,7 +30,7 @@ const s = stylex.create({
   reply: { borderRadius: 99, paddingInline: 16 },
   list: { display: 'grid', gap: 12, color: c.ink },
   said: { display: 'flex', alignItems: 'flex-start', gap: 12 },
-  words: { paddingBlock: 8, paddingInline: 12, borderRadius: '6px 16px 16px', backgroundColor: c.inset, fontSize: 15, lineHeight: 1.4, overflowWrap: 'anywhere' },
+  words: { paddingBlock: 8, paddingInline: 12, borderRadius: '6px 16px 16px', backgroundColor: c.inset, fontSize: 16, lineHeight: 1.4, overflowWrap: 'anywhere' },
   text: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
 });
 
