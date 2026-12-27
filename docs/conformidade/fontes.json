@@ -2229,6 +2229,25 @@
       "reviewScope": "Excerto oficial sobre encerramento de ligações e recursos ICE no cliente.",
       "finding": "Fechar a ligação no cliente liberta recursos e termina as emissões; não basta fechar a autorização do servidor.",
       "application": "Notificar contas removidas e terminar a sala se anfitrião perde pertença; validar clientes separadamente, sem promessa de corte P2P instantâneo."
+    },
+    {
+      "id": "ietf-rfc8827-webrtc-security",
+      "url": "https://datatracker.ietf.org/doc/html/rfc8827",
+      "title": "IETF RFC 8827 — WebRTC Security Architecture",
+      "authority": "IETF",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "engenharia",
+        "menores"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos indexados sobre identidade, consentimento e limites da proteção de dados em comunicações diretas.",
+      "finding": "A autorização da sinalização não garante revogar uma sessão direta, nem controla cópias feitas pelo outro extremo.",
+      "application": "Separar token de entrada e identificador da sala; validade e destinatário atual obrigatórios em sinalização, sem prometer segurança absoluta."
     }
   ]
 }

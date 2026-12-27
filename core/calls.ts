@@ -1,14 +1,14 @@
 // À volta das chamadas: marcá-las com hora, abri-las por ligação e ver vídeos em conjunto lá dentro.
-import { active, as, ban, blocked, changed, friends, limit, minor, need, notify, person, postRow, read, write, type Ctx } from './ctx';
+import { as, ban, changed, limit, need, notify, person, postRow, read, write, type Ctx } from './ctx';
 import { chatIds, chatView, enter, isAdmin, messageView, say, seat } from './chats';
-import { crowd, live, MAX, roomView } from './rooms';
+import { callLinkAllowed, callPairAllowed, canEnter, crowd, endRoom, live, MAX, roomView } from './rooms';
 import { bool, Fault, id, int, none, num, obj, one, opt, text } from './schema';
 import { DAY, HOUR, MIN, newId } from './text';
 import type * as T from './types';
 
 const planRow = (x: Ctx, mid: string) => { const m = need(x.db.messages.get(mid), 'Esta chamada já acabou.'), { c } = enter(x, m.chat), p = need(m.plan, 'Esta chamada já acabou.'); return { m, c, p }; };
-const linkRow = (x: Ctx, code: string) => { const l = need(x.db.callLinks.get(code), 'Esta ligação já não funciona. Pede outra a quem te convidou.'); if (l.user !== x.me && (blocked(x, x.me, l.user) || !active(x, x.db.users.get(l.user))) || (l.until ?? Infinity) <= x.now) throw new Fault('Esta ligação já não funciona. Pede outra a quem te convidou.', 'nada'); return l; };
-const inRoom = (x: Ctx, room?: T.RoomRow) => (room ? x.db.roomMembers.by('room', room.id).sort((a, b) => a.at - b.at) : []);
+const linkRow = (x: Ctx, code: string) => {const l=x.db.callLinks.get(code); if(!l||!callLinkAllowed(x,l))throw new Fault('Esta ligação já não funciona. Pede outra a quem te convidou.', 'nada');return l; };
+const inRoom = (x: Ctx, room?: T.RoomRow) => (room ? x.db.roomMembers.by('room', room.id).filter(m=>canEnter(as(x,m.user),room)).sort((a, b) => a.at - b.at) : []);
 
 export const calls = {
   planCall: write('chats', obj({ chat: id, at: int(0, 9e15), video: bool, title: text(60), every: opt(one('semana')) }), (x, i) => {
@@ -21,16 +21,16 @@ export const calls = {
   getPlans: read('chats', none, (x) => x.db.chatMembers.by('user', x.me).flatMap((s) => { const c = x.db.chats.get(s.chat); return !c || !seat(x, c) ? [] : x.db.messages.by('chat', c.id).filter((m) => m.plan && !m.deleted && !m.plan.cancelled && m.plan.at + HOUR > x.now && !m.plan.not.includes(x.me) && !m.hiddenFor.includes(x.me)).map((m) => ({ id: m.id, chat: chatView(x, c, s), plan: messageView(x, c, m, []).plan! })); }).sort((a, b) => a.plan.at - b.plan.at).slice(0, 10)),
 
   // ---------- chamada por ligação: entra quem a tiver, enquanto quem a criou não a retirar ----------
-  makeCallLink: write('rooms', obj({ title: text(60), video: bool, hours: opt(int(1, 24 * 30)) }), (x, i) => { limit(x, 'ligacaoChamada', 20, HOUR); if (x.db.callLinks.by('user', x.me).filter((l) => (l.until ?? Infinity) > x.now).length >= 20) throw new Fault('Já tens vinte ligações. Tira uma que já não uses.', 'limite'); const l = x.db.callLinks.put({ id: newId(''), user: x.me, title: i.title || 'Chamada', video: i.video, at: x.now, ...(i.hours && { until: x.now + i.hours * HOUR }) }); changed(x, [x.me], 'rooms'); return { code: l.id }; }),
+  makeCallLink: write('rooms', obj({ title: text(60), video: bool, hours: opt(int(1, 24 * 30)) }), (x, i) => { if(!callPairAllowed(x,x.me,x.me))ban('Não podes criar ligações de chamada.'); limit(x, 'ligacaoChamada', 20, HOUR); if (x.db.callLinks.by('user', x.me).filter((l) => (l.until ?? Infinity) > x.now).length >= 20) throw new Fault('Já tens vinte ligações. Tira uma que já não uses.', 'limite'); const l = x.db.callLinks.put({ id: newId(''), user: x.me, title: i.title || 'Chamada', video: i.video, at: x.now, ...(i.hours && { until: x.now + i.hours * HOUR }) }); changed(x, [x.me], 'rooms'); return { code: l.id }; }),
   getCallLinks: read('rooms', none, (x) => x.db.callLinks.by('user', x.me).filter((l) => (l.until ?? Infinity) > x.now).sort((a, b) => b.at - a.at).map((l) => ({ code: l.id, title: l.title, video: l.video, at: l.at, locked: !!l.locked, ...(l.until && { until: l.until }), inside: inRoom(x, x.db.rooms.by('link', l.id)[0]).length }))),
-  dropCallLink: write('rooms', obj({ code: id }), (x, i) => { if (x.db.callLinks.get(i.code)?.user !== x.me) ban('Esta ligação não é tua.'); x.db.callLinks.del(i.code); changed(x, [x.me], 'rooms'); }),
+  dropCallLink: write('rooms', obj({ code: id }), (x, i) => { if (x.db.callLinks.get(i.code)?.user !== x.me) ban('Esta ligação não é tua.'); const r=x.db.rooms.by('link',i.code)[0];if(r){const previous=x.db.roomMembers.by('room',r.id).map(m=>m.user);endRoom(x,r);x.env.emit(previous,{t:'parou',room:r.id});changed(x,previous,'rooms');}x.db.callLinks.del(i.code); changed(x, [x.me], 'rooms'); }),
   /** Fecha ou abre a porta: com ela fechada, só entra quem já lá está. */
   lockCallLink: write('rooms', obj({ code: id, on: bool }), (x, i) => { const l = x.db.callLinks.get(i.code); if (l?.user !== x.me) ban('Esta ligação não é tua.'); x.db.callLinks.patch(i.code, { locked: i.on }); const r = x.db.rooms.by('link', i.code)[0]; changed(x, [x.me, ...(r ? crowd(x, r) : [])], 'rooms'); }),
-  getCallLink: read('rooms', obj({ code: id }), (x, i) => { const l = linkRow(x, i.code), r = x.db.rooms.by('link', l.id)[0]; return { code: l.id, title: l.title, video: l.video, by: person(x, l.user), mine: l.user === x.me, locked: !!l.locked && l.user !== x.me && !inRoom(x, r).some((m) => m.user === x.me), ...(l.until && { until: l.until }), people: inRoom(x, r).map((m) => person(x, m.user)), full: inRoom(x, r).length >= MAX.chamada, max: MAX.chamada }; }),
+  getCallLink: read('rooms', obj({ code: id }), (x, i) => { const l=linkRow(x,i.code),r=x.db.rooms.by('link',l.id)[0],all=inRoom(x,r),locked=!!l.locked&&l.user!==x.me&&!all.some(m=>m.user===x.me); return {code:l.id,title:l.title,video:l.video,by:person(x,l.user),mine:l.user===x.me,locked,...(l.until&&{until:l.until}),people:locked?[]:all.filter(m=>callPairAllowed(x,x.me,m.user)).map(m=>person(x,m.user)),full:!locked&&all.length>=MAX.chamada,max:MAX.chamada}; }),
   enterCallLink: write('rooms', obj({ code: id, peer: id }), (x, i): T.Room => {
-    limit(x, 'sala', 20, HOUR); const l = linkRow(x, i.code); if (minor(x, x.db.users.get(x.me)!) && l.user !== x.me && !friends(x, x.me, l.user)) ban('Até aos 18 anos só podes entrar em chamadas de amigos.');
+    limit(x, 'sala', 20, HOUR); const l = linkRow(x, i.code); 
     const r = x.db.rooms.by('link', l.id)[0] ?? x.db.rooms.put({ id: newId('rm'), kind: 'chamada', host: x.me, title: l.title, video: l.video, audience: 'conversa', at: x.now, peak: 0, hearts: 0, link: l.id }), all = inRoom(x, r), old = all.find((m) => m.user === x.me);
-    if (all.some((m) => m.user !== x.me && blocked(x, x.me, m.user))) ban('Desculpa, não podes entrar nesta chamada.'); if (l.locked && !old && l.user !== x.me) ban('Quem criou esta chamada fechou a porta. Bate-lhe à porta com uma mensagem.'); if (!old && all.length >= MAX.chamada) throw new Fault('Já não cabe mais ninguém nesta chamada.', 'limite');
+    if (!callPairAllowed(x,x.me,r.host)||all.some((m) => !callPairAllowed(x,x.me,m.user))) ban('Desculpa, não podes entrar nesta chamada.'); if (l.locked && !old && l.user !== x.me) ban('Quem criou esta chamada fechou a porta. Bate-lhe à porta com uma mensagem.'); if (!old && all.length >= MAX.chamada) throw new Fault('Já não cabe mais ninguém nesta chamada.', 'limite');
     x.db.roomMembers.put({ id: `${r.id}:${x.me}`, room: r.id, user: x.me, role: old?.role ?? (all.length ? 'orador' : 'anfitriao'), peer: i.peer, mic: true, cam: r.video, hand: false, at: old?.at ?? x.now }); x.db.rooms.patch(r.id, { peak: Math.max(r.peak, inRoom(x, r).length) }); const now = x.db.rooms.get(r.id)!; changed(x, [...crowd(x, now), l.user], 'rooms'); return roomView(x, now);
   }),
 

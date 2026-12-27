@@ -93,7 +93,7 @@ describe('chamadas e salas', () => {
   });
   it('uma ligação para chamadas pode acabar e pode fechar a porta', async () => {
     const w = world(), { code } = await w.as('ana', 'makeCallLink', { title: 'Primos', video: false, hours: 2 }); await w.as('ana', 'enterCallLink', { code, peer: 'pa' }); const r = await w.as('rui', 'enterCallLink', { code, peer: 'pr' }); await expect(w.as('rui', 'lockCallLink', { code, on: true })).rejects.toThrow(); await w.as('ana', 'lockCallLink', { code, on: true });
-    expect((await w.as('eva', 'getCallLink', { code })).locked).toBe(true); await expect(w.as('eva', 'enterCallLink', { code, peer: 'pe' })).rejects.toThrow(/porta/); await expect(w.as('eva', 'joinRoom', { id: r.id, peer: 'pe' })).rejects.toThrow(); expect((await w.as('rui', 'enterCallLink', { code, peer: 'p2' })).locked).toBe(true);
+    expect(await w.as('eva', 'getCallLink', { code })).toMatchObject({locked:true,people:[]}); await expect(w.as('eva', 'enterCallLink', { code, peer: 'pe' })).rejects.toThrow(/porta/); await expect(w.as('eva', 'joinRoom', { id: r.id, peer: 'pe' })).rejects.toThrow(); expect((await w.as('rui', 'enterCallLink', { code, peer: 'p2' })).locked).toBe(true);
     await w.as('ana', 'lockCallLink', { code, on: false }); expect((await w.as('eva', 'enterCallLink', { code, peer: 'pe' })).members).toHaveLength(3); w.pass(3 * H); await expect(w.as('gil', 'getCallLink', { code })).rejects.toThrow(/já não funciona/); expect(await w.as('ana', 'getCallLinks', undefined)).toEqual([]);
   });
   it('a fila de vídeos avança uma vez, mesmo que dois aparelhos peçam', async () => {
@@ -171,4 +171,22 @@ it('a sala comunitária revoga lugares, avisos e sinalização de quem foi afast
  // Simula remoção da pertença do anfitrião; não pode preservar poderes de anfitrião.
  w.db.members.del(g.id+':ana');await expect(w.as('ana','getRoom',{id:room.id})).rejects.toThrow();await expect(w.as('eva','getRoom',{id:room.id})).rejects.toThrow();
  w.pass(1000);expect(w.db.rooms.get(room.id)?.ended).toBeTruthy();expect(w.sent.some(s=>s.e.t==='parou'&&s.to.includes('eva'))).toBe(true);
+});
+
+it('a ligação da chamada não pode ser substituída pelo identificador da sala e a revogação fecha-a',async()=>{
+ const w=world(),{code}=await w.as('ana','makeCallLink',{title:'Chamada reservada',video:false,hours:2});
+ const room=await w.as('ana','enterCallLink',{code,peer:'pa'});
+ await expect(w.as('rui','getRoom',{id:room.id})).rejects.toThrow();await expect(w.as('rui','joinRoom',{id:room.id,peer:'pr'})).rejects.toThrow();
+ await w.as('rui','enterCallLink',{code,peer:'pr'});expect((await w.as('rui','getRoom',{id:room.id})).members).toHaveLength(2);
+ await w.as('ana','dropCallLink',{code});expect(w.db.rooms.get(room.id)?.ended).toBeTruthy();await expect(w.as('rui','getRoom',{id:room.id})).rejects.toThrow();await expect(w.as('ana','getRoom',{id:room.id})).rejects.toThrow();
+ expect(w.sent.some(s=>s.e.t==='parou'&&s.to.includes('rui'))).toBe(true);
+});
+it('ligações expiradas e relações revogadas não autorizam sinalização',async()=>{
+ const w=world();await w.befriend('ana','rui');
+ const {code}=await w.as('ana','makeCallLink',{title:'Chamada',video:false,hours:1});const r=await w.as('ana','enterCallLink',{code,peer:'pa'});await w.as('rui','enterCallLink',{code,peer:'pr'});
+ w.db.users.patch('rui',{birth:'2012-01-01'});w.db.guards.put({id:'rui:eva',child:'rui',parent:'eva',state:'ativa',limit:0,at:T0});
+ await w.as('rui','setFriend',{who:'ana',on:false});
+ await expect(w.as('rui','getCallLink',{code})).rejects.toThrow();await expect(w.as('rui','getRoom',{id:r.id})).rejects.toThrow();
+ const n=w.sent.length;await w.as('ana','signal',{id:r.id,to:'pr',data:{test:true}});expect(w.sent.slice(n).some(s=>s.e.t==='sinal')).toBe(false);
+ w.pass(H+1);expect(w.db.rooms.get(r.id)?.ended).toBeTruthy();await expect(w.as('ana','getRoom',{id:r.id})).rejects.toThrow();
 });

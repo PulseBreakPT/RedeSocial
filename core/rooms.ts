@@ -1,5 +1,5 @@
 // Chamadas, salas de áudio, canais de voz e diretos. O som e a imagem vão de pessoa a pessoa; aqui só se combina a ligação.
-import { minor, active, as, ban, blocked, canSeeGroup, changed, friendIds, friends, has, limit, memberOf, need, notify, person, rank, read, seesPost, write, type Ctx, quiet } from './ctx';
+import { age, minor, active, as, ban, blocked, canSeeGroup, changed, friendIds, friends, has, limit, memberOf, need, notify, person, rank, read, seesPost, write, type Ctx, quiet } from './ctx';
 import { chatIds, seat } from './chats';
 import { postView } from './posts';
 import { bool, Fault, id, none, obj, one, opt, text, type Check } from './schema';
@@ -11,7 +11,7 @@ export const WAVES = ['👏', '😂', '❤️', '😮', '👍', '🎉'] as const
 export const MAX = { chamada: 8, voz: 12, sala: 60, /** Com 24 pessoas ainda chega a cada uma uma imagem que se vê, numa ligação de casa. */ direto: 24 } as const;
 const one0: Check<number> = (v) => { if (![0, 5, 15, 30, 60].includes(v as number)) throw new Fault('Escolhe um dos tempos da lista.'); return v as number; };
 const any: Check<unknown> = (v) => { if (JSON.stringify(v ?? null).length > 60_000) throw new Fault('A ligação falhou, desculpa. Tenta outra vez.'); return v; };
-export const live = (x: Ctx, rid: string) => { const r = need(x.db.rooms.get(rid), 'Já acabou.'); if (r.ended) throw new Fault('Já acabou.', 'nada'); if((r.chat||r.group)&&!canEnter(x,r))ban('Já não tens acesso a esta conversa ou comunidade.'); return r; };
+export const live = (x: Ctx, rid: string) => { const r = need(x.db.rooms.get(rid), 'Já acabou.'); if (r.ended) throw new Fault('Já acabou.', 'nada'); if((r.chat||r.group||r.link)&&!canEnter(x,r))ban('Já não tens acesso a esta conversa ou comunidade.'); return r; };
 const inside = (x: Ctx, r: string) => x.db.roomMembers.by('room', r);
 // Uma sala ligada a conversa nunca concede acesso independente do lugar atual.
 const chatRoomAccess=(x:Ctx,r:T.RoomRow,who=x.me)=>{
@@ -25,17 +25,30 @@ const communityRoomAccess=(x:Ctx,r:T.RoomRow,who=x.me)=>{
  const u=x.db.users.get(who),h=x.db.users.get(r.host);
  return !!x.db.groups.get(r.group)&&active(x,u)&&!u.memorial&&active(x,h)&&!h.memorial&&!!memberOf(x,r.group,who)&&!!memberOf(x,r.group,r.host);
 };
-export const canEnter = (x: Ctx, r: T.RoomRow) => { if(!chatRoomAccess(x,r)||!communityRoomAccess(x,r))return false; if (r.host === x.me) return true;
+// A ligação é uma autorização distinta do identificador interno da sala.
+export const callPairAllowed=(x:Ctx,a:string,b:string)=>{
+ const u=x.db.users.get(a),v=x.db.users.get(b);
+ if(!active(x,u)||!active(x,v)||u.memorial||v.memorial)return false;
+ const adults=age(u.birth,x.now)>=18&&age(v.birth,x.now)>=18;
+ return (!x.env.requireGuardianVerification||adults)&&(a===b||(!blocked(x,a,b)&&(adults||(friends(x,a,b)&&friends(x,b,a)))));
+};
+export const callLinkAllowed=(x:Ctx,l:T.CallLinkRow|undefined,who=x.me)=>!!l&&(l.until??Infinity)>x.now&&callPairAllowed(x,l.user,who);
+const linkRoomAccess=(x:Ctx,r:T.RoomRow,who=x.me)=>{
+ if(!r.link)return true;
+ const l=x.db.callLinks.get(r.link);
+ return callLinkAllowed(x,l,who)&&callLinkAllowed(x,l,r.host)&&callPairAllowed(x,who,r.host)&&(l!.user===who||x.db.roomMembers.has(`${r.id}:${who}`));
+};
+export const canEnter = (x: Ctx, r: T.RoomRow) => { if(!chatRoomAccess(x,r)||!communityRoomAccess(x,r)||!linkRoomAccess(x,r))return false; if(r.link)return true; if (r.host === x.me) return true;
   const host = x.db.users.get(r.host);
-  if (r.kind === 'direto' && host && minor(x,host) && !friends(x,x.me,r.host)) return false; if (blocked(x, x.me, r.host) || !active(x, x.db.users.get(r.host))) return false; if (r.link) { const l = x.db.callLinks.get(r.link); return !!l && (!l.locked || l.user === x.me || x.db.roomMembers.has(`${r.id}:${x.me}`)); } if (r.chat) { const c = x.db.chats.get(r.chat); return !!c && !!seat(x, c); } if (r.group) { const g = x.db.groups.get(r.group); return !!g && canSeeGroup(x, g) && (r.audience !== 'grupo' || !!memberOf(x, g.id)); } return r.audience === 'publico' || friends(x, x.me, r.host); };
+  if (r.kind === 'direto' && host && minor(x,host) && !friends(x,x.me,r.host)) return false; if (blocked(x, x.me, r.host) || !active(x, x.db.users.get(r.host))) return false; if (r.chat) { const c = x.db.chats.get(r.chat); return !!c && !!seat(x, c); } if (r.group) { const g = x.db.groups.get(r.group); return !!g && canSeeGroup(x, g) && (r.audience !== 'grupo' || !!memberOf(x, g.id)); } return r.audience === 'publico' || friends(x, x.me, r.host); };
 export const canSeeRecording = (x: Ctx, r: T.RoomRow) => canEnter(x, r) && (!r.link || r.host === x.me || x.db.roomMembers.has(`${r.id}:${x.me}`));
 /** Quem pode tratar da sala: quem a abriu, quem ajuda, ou quem modera a comunidade. */
-const roomAccess=(x:Ctx,r:T.RoomRow,who=x.me)=>r.group?canEnter(as(x,who),r):chatRoomAccess(x,r,who);
+const roomAccess=(x:Ctx,r:T.RoomRow,who=x.me)=>(r.group||r.link)?canEnter(as(x,who),r):chatRoomAccess(x,r,who);
 const leads = (x: Ctx, r: T.RoomRow) => roomAccess(x,r)&&(r.host === x.me || !!r.co?.includes(x.me) || (!!r.group && rank(memberOf(x, r.group)) >= 1));
 export const crowd = (x: Ctx, r: T.RoomRow) => [...new Set([r.host, ...inside(x, r.id).map((m) => m.user), ...(r.chat && x.db.chats.has(r.chat) ? chatIds(x, x.db.chats.get(r.chat)!) : [])])].filter(u=>roomAccess(x,r,u));
 export function roomView(x: Ctx, r: T.RoomRow): T.Room {
-  const all = inside(x, r.id).filter(m=>roomAccess(x,r,m.user)).sort((a, b) => a.at - b.at), mine = all.find((m) => m.user === x.me), pin = x.db.roomLines.get(r.pin), hands = all.filter((m) => m.hand).sort((a, b) => /* Quem ainda não falou passa à frente de quem já teve a palavra. */ Number(!!a.spoke) - Number(!!b.spoke) || (a.handAt ?? 0) - (b.handAt ?? 0)), line = (l: T.RoomLineRow) => ({ id: l.id, who: person(x, l.user), text: l.text, at: l.at, ...(l.ask && { ask: true, done: !!l.done }) });
-  return { id: r.id, kind: r.kind, title: r.title, host: person(x, r.host), video: r.video, at: r.at, ended: !!r.ended, members: all.map((m) => ({ person: person(x, m.user), role: m.role, peer: m.peer, mic: m.mic, cam: m.cam, hand: m.hand, ...(m.hand && { turn: hands.indexOf(m) + 1 }) })), ...(pin && { pin: { id: pin.id, who: person(x, pin.user), text: pin.text } }), ...(r.link && { locked: !!x.db.callLinks.get(r.link)?.locked }), watching: all.filter((m) => m.role === 'ouvinte').length, hearts: r.hearts, ...(r.slow && { slow: r.slow }), ...(leads(x, r) && { hush: r.hush ?? [], lead: true }), ...(r.co?.length && { co: r.co }), lines: x.db.roomLines.by('room', r.id).sort((a, b) => a.at - b.at).slice(-80).map(line), ...(mine && { mine: mine.role }), ...(r.chat && { chat: r.chat }), ...(r.group && { group: r.group }), ...(r.taping && !r.ended && { taping: true }), ...(r.record && { record: withoutMediaTags(r.record) }), ...(r.link && { link: r.link }), ...(r.watch && { watch: watching(x, r.watch) }) };
+  const all = inside(x, r.id).filter(m=>roomAccess(x,r,m.user)&&(!r.link||callPairAllowed(x,x.me,m.user))).sort((a, b) => a.at - b.at), mine = all.find((m) => m.user === x.me), pin = x.db.roomLines.get(r.pin), hands = all.filter((m) => m.hand).sort((a, b) => /* Quem ainda não falou passa à frente de quem já teve a palavra. */ Number(!!a.spoke) - Number(!!b.spoke) || (a.handAt ?? 0) - (b.handAt ?? 0)), line = (l: T.RoomLineRow) => ({ id: l.id, who: person(x, l.user), text: l.text, at: l.at, ...(l.ask && { ask: true, done: !!l.done }) });
+  return { id: r.id, kind: r.kind, title: r.title, host: person(x, r.host), video: r.video, at: r.at, ended: !!r.ended, members: all.map((m) => ({ person: person(x, m.user), role: m.role, peer: m.peer, mic: m.mic, cam: m.cam, hand: m.hand, ...(m.hand && { turn: hands.indexOf(m) + 1 }) })), ...(pin && (!r.link||callPairAllowed(x,x.me,pin.user)) && { pin: { id: pin.id, who: person(x, pin.user), text: pin.text } }), ...(r.link && { locked: !!x.db.callLinks.get(r.link)?.locked }), watching: all.filter((m) => m.role === 'ouvinte').length, hearts: r.hearts, ...(r.slow && { slow: r.slow }), ...(leads(x, r) && { hush: r.hush ?? [], lead: true }), ...(r.co?.length && { co: r.co }), lines: x.db.roomLines.by('room', r.id).filter(l=>!r.link||callPairAllowed(x,x.me,l.user)).sort((a, b) => a.at - b.at).slice(-80).map(line), ...(mine && { mine: mine.role }), ...(r.chat && { chat: r.chat }), ...(r.group && { group: r.group }), ...(r.taping && !r.ended && { taping: true }), ...(r.record && { record: withoutMediaTags(r.record) }), ...(r.link && { link: r.link }), ...(r.watch && { watch: watching(x, r.watch) }) };
 }
 const watching = (x: Ctx, w: NonNullable<T.RoomRow['watch']>): NonNullable<T.Room['watch']> => { const p = x.db.posts.get(w.post); return { post: p && seesPost(x, p) ? postView(x, p, { depth: 0 }) : null, playing: w.playing, pos: w.pos + (w.playing ? Math.max(0, x.now - w.at) / 1000 : 0), at: w.at, by: person(x, w.by), next: (w.queue ?? []).flatMap((k) => { const q = x.db.posts.get(k); return q && seesPost(x, q) ? [postView(x, q, { depth: 0 })] : []; }) }; };
 /** Quem me é próximo e volta a ligar em três minutos passa por cima do sossego: pode ser a sério. */
@@ -75,7 +88,7 @@ export const rooms = {
   }),
   leaveRoom: write('rooms', obj({ id }), (x, i) => { const r = x.db.rooms.get(i.id); if (r && !r.ended) out(x, r, x.me); }, true),
   declineCall: write('rooms', obj({ id }), (x, i) => { const r = live(x, i.id); if (!canEnter(x, r)) return; const c = r.chat ? x.db.chats.get(r.chat) : undefined; if (c?.kind === 'privada' && inside(x, r.id).length < 2) endRoom(x, r, 'recusada'); else x.env.emit([x.me], { t: 'parou', room: r.id }); }, true),
-  signal: write('rooms', obj({ id, to: id, data: any }), (x, i) => { const r=x.db.rooms.get(i.id);if(!r||r.ended||((r.chat||r.group)&&!canEnter(x,r)))return; const all = inside(x, i.id), me = all.find((m) => m.user === x.me), to = all.find((m) => m.peer === i.to); if (me && to && (!(r.chat||r.group)||canEnter(as(x,to.user),r))) x.env.emit([to.user], { t: 'sinal', room: i.id, from: me.peer, to: to.peer, data: i.data }); }),
+  signal: write('rooms', obj({ id, to: id, data: any }), (x, i) => { const r=x.db.rooms.get(i.id);if(!r||r.ended||((r.chat||r.group||r.link)&&!canEnter(x,r)))return; const all = inside(x, i.id), me = all.find((m) => m.user === x.me), to = all.find((m) => m.peer === i.to); if (me && to && (!(r.chat||r.group||r.link)||canEnter(as(x,to.user),r))&&(!r.link||callPairAllowed(x,x.me,to.user))) x.env.emit([to.user], { t: 'sinal', room: i.id, from: me.peer, to: to.peer, data: i.data }); }),
   setMyRoom: write('rooms', obj({ id, mic: opt(bool), cam: opt(bool), hand: opt(bool) }), (x, i) => { const r = live(x, i.id), m = need(x.db.roomMembers.get(`${r.id}:${x.me}`)); if (m.role === 'ouvinte' && (i.mic || i.cam)) ban('Pede a palavra primeiro.'); const { id: _i, ...s } = i; x.db.roomMembers.patch(m.id, { ...s, ...(i.hand && !m.hand && { handAt: x.now }) }); changed(x, crowd(x, r), 'rooms'); }),
   setRoomRole: write('rooms', obj({ id, who: id, do: one('orador', 'ouvinte', 'tirar') }), (x, i) => { const r = live(x, i.id), lead = leads(x, r); if (!lead || i.who === r.host) ban('Só quem abriu a sala é que dá a palavra.'); need(x.db.roomMembers.get(`${r.id}:${i.who}`)); if(!roomAccess(x,r,i.who)&&i.do!=='tirar')ban('Esta pessoa já não tem acesso à sala.'); if (i.do === 'tirar') { out(x, r, i.who); x.env.emit([i.who], { t: 'parou', room: r.id }); return; } if (i.do === 'orador' && inside(x, r.id).filter((m) => m.role !== 'ouvinte').length >= 8) throw new Fault('Podem falar até oito pessoas ao mesmo tempo.', 'limite'); x.db.roomMembers.patch(`${r.id}:${i.who}`, { role: i.do, hand: false, mic: i.do === 'orador', cam: false, ...(i.do === 'orador' && { spoke: true }) }); changed(x, crowd(x, r), 'rooms'); }),
   sayInRoom: write('rooms', obj({ id, text: text(300, 1), ask: opt(bool) }), (x, i) => { limit(x, 'chatDireto', 40); const r = live(x, i.id); need(x.db.roomMembers.get(`${r.id}:${x.me}`), 'Entra primeiro.'); if (!leads(x, r)) { if (r.hush?.includes(x.me)) ban('Quem abriu o direto não te deixa comentar.'); if (r.slow) { const last = Math.max(0, ...x.db.roomLines.by('room', r.id).filter((l) => l.user === x.me).map((l) => l.at)), left = Math.ceil((last + r.slow * 1000 - x.now) / 1000); if (left > 0) throw new Fault(`Modo lento: podes voltar a comentar daqui a ${left} s.`, 'limite'); } } if (x.db.roomLines.by('room', r.id).some((l) => l.user === x.me && l.at > x.now - 30_000 && fold(l.text).trim() === fold(i.text).trim())) throw new Fault('Já disseste isso agora mesmo. Toda a gente viu.', 'limite'); x.db.roomLines.put({ id: newId('rl'), room: r.id, user: x.me, text: i.text, at: x.now, ...(i.ask && { ask: true }) }); changed(x, crowd(x, r), 'rooms'); }),
@@ -104,11 +117,11 @@ export const rooms = {
 /** Quando alguém perde a ligação de vez, sai das salas onde estava. */
 export function dropFromRooms(x: Ctx, who: string) { for (const m of x.db.roomMembers.by('user', who)) { const r = x.db.rooms.get(m.room); if (r && !r.ended) out({ ...x, me: who }, r, who); } }
 export function sweepRooms(x: Ctx) { for (const l of x.db.callLinks.all()) if ((l.until ?? Infinity) <= x.now && !x.db.rooms.by('link', l.id).length) x.db.callLinks.del(l.id); for (let r of x.db.rooms.by('live', 'sim')) {
-  if(r.group&&!communityRoomAccess(x,r,r.host)){
+  if((r.group&&!communityRoomAccess(x,r,r.host))||(r.link&&!callLinkAllowed(x,x.db.callLinks.get(r.link),r.host))){
    const previous=inside(x,r.id).map(m=>m.user);
    endRoom(x,r);x.env.emit(previous,{t:'parou',room:r.id});changed(x,previous,'rooms');continue;
   }
-  if(r.chat||r.group){
+  if(r.chat||r.group||r.link){
    for(const m of inside(x,r.id))if(!roomAccess(x,r,m.user)){
     out(as(x,m.user),r,m.user);x.env.emit([m.user],{t:'parou',room:r.id});
     r=x.db.rooms.get(r.id)!;if(r.ended)break;
