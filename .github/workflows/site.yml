@@ -63,6 +63,13 @@ jobs:
         env:
           BASE_PATH: /${{ github.event.repository.name }}
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      - name: Confirmar documentos legais autónomos na demonstração
+        run: |
+          test -f dist/informacao-publica/termos.html
+          test -f dist/informacao-publica/privacidade.html
+          test -f dist/informacao-publica/seguranca-infantil.html
+          test -f dist/informacao-publica/apagar-conta.html
+          test "$(find dist/informacao-publica -type f | wc -l)" -eq 4
       - run: npm run budget
       - run: npm run velocidade
       - run: npm run security:artifact
@@ -72,6 +79,8 @@ jobs:
           path: dist
       # O build do servidor sobrescreve dist: só depois de guardar a demonstração Pages.
       - run: npm run build:server
+      - name: Confirmar ausência da exceção pública na rede real
+        run: test ! -e dist/informacao-publica
       - run: npm run security:artifact
 
   # Precisa de Settings → Pages → Source: GitHub Actions.

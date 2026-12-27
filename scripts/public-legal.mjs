@@ -7,6 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
 
 const ORIGIN='https://lusorae.pt', PREFIX='/informacao-publica';
+export const SHOWCASE_ORIGIN='https://demo.lusorae.pt';
 import { PUBLIC_LEGAL_FILES } from './public-legal-files.mjs';
 export { PUBLIC_LEGAL_FILES };
 const path=(file,fragment='')=>ORIGIN+PREFIX+'/'+file+fragment;
@@ -53,7 +54,7 @@ function frame(file,title,version,body,lead='',notice='A rede está em beta priv
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
 <title>${plain(title)} | Lusorae</title><link rel="canonical" href="${path(file)}">
 <style>${CSS}</style></head><body>
-<header><p>Lusorae</p><nav aria-label="Informação pública"><ul>${PUBLIC_LEGAL_FILES.map(f=>`<li><a href="${path(f)}"${f===file?' aria-current="page"':''}>${names[f]}</a></li>`).join('')}</ul></nav>
+<header><p>Lusorae Rede Social Portuguesa</p><nav aria-label="Informação pública"><ul>${PUBLIC_LEGAL_FILES.map(f=>`<li><a href="${path(f)}"${f===file?' aria-current="page"':''}>${names[f]}</a></li>`).join('')}</ul></nav>
 <h1>${plain(title)}</h1>${lead?`<p>${plain(lead)}</p>`:''}
 <p>Versão dos textos legais de origem: ${escape(version)}.</p>
 <p class="notice">${plain(notice)}</p></header>
@@ -70,7 +71,8 @@ export function deletionRequestContact(address){
  if(!/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(address))throw Error('Contacto verificado inválido.');
  return `Para iniciar um pedido de apagamento de conta e dados do Lusorae sem reinstalar a aplicação, escreve para [${address}](mailto:${address}) com o assunto «Apagar conta Lusorae». Indica apenas o nome de utilizador (@) e um contacto para resposta, se for diferente do remetente. Não é necessário justificar o pedido. O email inicia o pedido, não apaga imediatamente a conta: a equipa verifica a identidade por uma via adequada antes de apagar dados e informa sobre o resultado e eventuais retenções legítimas. Nunca envies palavras-passe, códigos, documentos ou informação sensível por email.`;
 }
-export async function buildPublicLegal(out,root=process.cwd()){
+export async function buildPublicLegal(out,root=process.cwd(),publicOrigin=ORIGIN){
+ if(![ORIGIN,SHOWCASE_ORIGIN].includes(publicOrigin))throw Error('Origem pública não autorizada.');
  if(!out)throw Error('Indica diretório de saída próprio e vazio.');
  const target=resolve(out),terms=readFileSync(join(root,'core/termsVersion.ts'),'utf8'),version=terms.match(/export const TERMS = '([0-9]{4}-[0-9]{2}-[0-9]{2}\.[a-f0-9]{16})';/)?.[1];
  if(!version)throw Error('Identificador legal não reconhecido.');
@@ -96,11 +98,14 @@ export async function buildPublicLegal(out,root=process.cwd()){
    'Consulta a [Política de privacidade — conservação](/privacidade#tempo) e os [direitos](/privacidade#direitos) para conhecer os dados e limites aplicáveis. Não envies palavras-passe, códigos ou documentos.',
   ])+section('contacto','Contacto e perda de acesso',who.body),'Lusorae — conta e dados associados.',PRIVACY_CONTACT?'A rede está em beta privada. A via por email abaixo permite iniciar o pedido sem entrar na beta. Esta página não inicia sessão, não altera dados e não abre o serviço.':undefined),
  };
+ // Na demonstração, só as ligações aos quatro documentos estáticos mudam de origem.
+ // Acessos funcionais e pedido interativo continuam na rede real protegida.
+ if(publicOrigin!==ORIGIN)for(const file of PUBLIC_LEGAL_FILES)pages[file]=pages[file].replaceAll(ORIGIN+PREFIX+'/',publicOrigin+PREFIX+'/');
  // Diretório separado: impede misturar páginas públicas com a SPA ou sobrescrever ficheiros existentes.
  try{mkdirSync(target,{recursive:false});}catch(e){if(e.code!=='EEXIST')throw e;}
  const stat=lstatSync(target);if(!stat.isDirectory()||stat.isSymbolicLink()||readdirSync(target).length!==0)throw Error('Diretório de saída tem de ser próprio, vazio e não simbólico.');
  for(const file of PUBLIC_LEGAL_FILES)writeFileSync(join(target,file),pages[file],{flag:'wx',mode:0o644});
- return {version,accountDeletion:{path:PREFIX+'/apagar-conta.html',requestChannel:PRIVACY_CONTACT?'email-contact-validated-in-source':'blocked-unverified-contact',publicAvailability:'not-verified-by-build'},files:PUBLIC_LEGAL_FILES.map(file=>({file,sha256:createHash('sha256').update(pages[file]).digest('hex')}))};
+ return {version,publicOrigin,accountDeletion:{path:PREFIX+'/apagar-conta.html',requestChannel:PRIVACY_CONTACT?'email-contact-validated-in-source':'blocked-unverified-contact',publicAvailability:'not-verified-by-build'},files:PUBLIC_LEGAL_FILES.map(file=>({file,sha256:createHash('sha256').update(pages[file]).digest('hex')}))};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  try{

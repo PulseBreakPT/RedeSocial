@@ -4,9 +4,10 @@ import {mkdtempSync,readFileSync,readdirSync,writeFileSync,mkdirSync,rmSync,exis
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
+import {runInNewContext} from 'node:vm';
 import {JSDOM} from 'jsdom';
 import {build} from 'esbuild';
-import {buildPublicLegal,PUBLIC_LEGAL_FILES,deletionRequestContact} from './public-legal.mjs';
+import {buildPublicLegal,PUBLIC_LEGAL_FILES,deletionRequestContact,SHOWCASE_ORIGIN} from './public-legal.mjs';
 
 const origin='https://lusorae.pt/informacao-publica/';
 const unmarked=text=>text.replace(/[⟦⟧]/g,'').replace(/\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)]+)\)/g,(_,$1,$2)=>$1??$2).replace(/\s+/g,' ').trim();
@@ -114,4 +115,35 @@ test('gera a via externa destacada apenas com prova correspondente na fonte, sem
    }
   }
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test('demonstração aponta para documentos autónomos, sem redirecionar ações reais para a demo',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'public-legal-demo-'));
+ try{
+  const out=join(root,'artifacts'),result=await buildPublicLegal(out,process.cwd(),SHOWCASE_ORIGIN);
+  assert.equal(result.publicOrigin,SHOWCASE_ORIGIN);
+  for(const file of PUBLIC_LEGAL_FILES){
+   const html=readFileSync(join(out,file),'utf8'),d=new JSDOM(html).window.document;
+   assert.equal(d.querySelector('link[rel=canonical]').href,SHOWCASE_ORIGIN+'/informacao-publica/'+file);
+   for(const link of d.querySelectorAll('nav a')) assert.ok(link.href.startsWith(SHOWCASE_ORIGIN+'/informacao-publica/'));
+   assert.doesNotMatch(html,/https:\/\/lusorae\.pt\/informacao-publica\//);
+   assert.match(d.body.textContent,/Lusorae Rede Social Portuguesa/);
+   assert.equal(result.files.find(f=>f.file===file).sha256,createHash('sha256').update(html).digest('hex'));
+  }
+  const guide=new JSDOM(readFileSync(join(out,'apagar-conta.html'),'utf8')).window.document;
+  assert.ok(guide.querySelector('a[href="https://lusorae.pt/apagar-conta"]'));
+  await assert.rejects(buildPublicLegal(join(root,'other'),process.cwd(),'https://example.invalid'),/não autorizada/);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test('service worker não responde nem usa caches para documentos legais autónomos',()=>{
+ for(const scope of ['https://demo.lusorae.pt/','https://pulsebreakpt.github.io/RedeSocial/']){
+  const hooks={}, denied=()=>{throw Error('não deve tocar na cache/rede/fallback')};
+  runInNewContext(readFileSync('public/sw.js','utf8'),{URL,location:{origin:new URL(scope).origin},self:{registration:{scope},addEventListener:(name,fn)=>{hooks[name]=fn}},caches:{open:denied},fetch:denied});
+  for(const path of ['informacao-publica','informacao-publica/','informacao-publica/termos.html','informacao-publica/apagar-conta.html?x=1']){
+   assert.doesNotThrow(()=>hooks.fetch({request:{method:'GET',mode:'navigate',url:scope+path},respondWith:denied}));
+  }
+ }
 });
