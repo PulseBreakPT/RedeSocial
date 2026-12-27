@@ -17,12 +17,13 @@ function useKept(key: string) { const [v, set] = useState(() => { try { return l
 export function Strips({ online }: { online: boolean }) {
   const me = useMe(), { server } = useMethods(), fresh = newer.use(), waiting = outbox.use().filter((w) => w.user === me.id).length;
   const [shut, setShut] = useKept('largo:aviso');
+  const ageNeedsReview=!Number.isFinite(me.age)||me.age<13;
   return (
     <>
       {!online && <div role="status" {...stylex.props(s.strip)}><span {...stylex.props(s.grow)}>{server ? t('Sem ligação. Vês o que já estava guardado; o resto segue assim que voltar.') : t('Ficaste sem rede.')}{waiting > 0 && ` ${t('Mensagens por enviar: {n}.', { n: waiting })}`}</span></div>}
       {fresh && <div role="status" {...stylex.props(s.strip)}><span {...stylex.props(s.grow)}>{t('Há uma versão nova do Largo.')}</span><Button small variant="primary" onClick={() => location.reload()}>{t('Atualizar')}</Button></div>}
       {me.site?.map((k) => (k.fixed || shut !== k.id) && <div key={k.id} role="status" {...stylex.props(s.strip)}><span {...stylex.props(s.grow)}>{k.text}</span>{k.href && <GoButton small to={k.href}>{t('Ver')}</GoButton>}{!k.fixed && <Button small onClick={() => setShut(k.id)}>{t('Fechar')}</Button>}</div>)}
-      {me.blockedNow && <div role="status" {...stylex.props(s.strip)}><Icon as={me.guard === 'ativa' ? Moon : ShieldAlert} size={19} /><span {...stylex.props(s.grow)}>{t(me.blockedNow)}</span>{me.guard === 'ativa' && (me.asked ? <span>{t('Já pediste mais tempo. Agora é esperar.')}</span> : <Button small onClick={() => void import('../features/care-extras').then((m) => m.openAskTime())}>{t('Pedir mais tempo')}</Button>)}{me.guard !== 'ativa' && <GoButton small to="/definicoes/familia">{me.guard === 'pedido' ? t('Ver pedido') : t('Pedir autorização')}</GoButton>}</div>}
+      {me.blockedNow && <div role="status" {...stylex.props(s.strip)}><Icon as={me.guard === 'ativa' ? Moon : ShieldAlert} size={19} /><span {...stylex.props(s.grow)}>{t(me.blockedNow)}</span>{me.guard === 'ativa' && (me.asked ? <span>{t('Já pediste mais tempo. Agora é esperar.')}</span> : <Button small onClick={() => void import('../features/care-extras').then((m) => m.openAskTime())}>{t('Pedir mais tempo')}</Button>)}{ageNeedsReview ? <GoButton small to="/definicoes/apoio?pedido=correcao-idade">{t('Pedir correção da idade')}</GoButton> : me.guard !== 'ativa' && <GoButton small to="/definicoes/familia">{me.guard === 'pedido' ? t('Ver pedido') : t('Pedir autorização')}</GoButton>}</div>}
     </>
   );
 }
