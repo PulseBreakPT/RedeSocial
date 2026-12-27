@@ -2267,6 +2267,43 @@
       "reviewScope": "Excertos indexados sobre emissão em direto, contactos inesperados e riscos de audiência desconhecida.",
       "finding": "A transmissão em direto pode criar exposição a pessoas desconhecidas e persistência de gravações.",
       "application": "Orientação comparativa australiana não vinculativa em Portugal. Revalidar audiência de salas e diretos marcados, contatos e acesso antes de novas operações."
+    },
+    {
+      "id": "anacom-intermediary-providers",
+      "url": "https://anacom.pt/render.jsp?categoryId=431109",
+      "title": "ANACOM — Prestadores de serviços intermediários",
+      "authority": "ANACOM",
+      "kind": "orientacao",
+      "topics": [
+        "conformidade",
+        "governacao",
+        "identificacao",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos indexados: classificação, representação fora UE e diretório de contactos art. 18.º RSD; abertura direta indisponível.",
+      "finding": "A via e entidade competentes variam segundo o tipo de comunicação; não presumir acesso ao diretório nem necessidade de representante extra-UE.",
+      "application": "Preparar designações e documentação, verificar elegibilidade, sem enviar comunicações ou declarar registo concluído."
+    },
+    {
+      "id": "ec-dsa-user-rights",
+      "url": "https://digital-strategy.ec.europa.eu/en/factpages/user-rights-under-digital-services-act",
+      "title": "Comissão Europeia — User rights under the Digital Services Act",
+      "authority": "Comissão Europeia",
+      "kind": "orientacao",
+      "topics": [
+        "conformidade",
+        "moderacao",
+        "identificacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto oficial sobre contacto claro, denúncia, queixa e fundamentação.",
+      "finding": "É relevante distinguir contacto da plataforma, denúncia e vias de reparação quando aplicáveis.",
+      "application": "Identificar contacto humano real e link público para reclamação à autoridade, sem substituir direitos de recurso."
     }
   ]
 }
