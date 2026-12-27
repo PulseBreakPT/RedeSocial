@@ -1,12 +1,12 @@
 import { active, age, as, audit, ban, changed, need, notify, person, read, write, type Ctx } from './ctx';
-import { CAPABILITIES, allRoles, permissionsFor, roleById, requireStaffCapability } from './staffAccess';
+import { CAPABILITIES, allRoles, permissionsFor, roleById, requireStaffCapability, eligibleCaseAssignee } from './staffAccess';
 import { id, list, none, obj, one, opt, text, int, Fault } from './schema';
 import { DAY, fold, newId } from './text';
 const boss=(x:Ctx)=>{if(x.db.users.get(x.me)?.role!=='admin') ban('Só a administração gere os cargos.');};
 const invalidate=(x:Ctx,extra:string[]=[])=>
  changed(x,[...x.db.users.all().filter(u=>u.role!=='pessoa').map(u=>u.id),...extra],'mod','me','people');
 const validInvite=(x:Ctx,i:import('./types').StaffInviteRow)=>i.state==='pending' && i.until>x.now && active(x,x.db.users.get(i.by)) && x.db.users.get(i.by)?.role==='admin' && i.roles.every(r=>roleById(x,r.id)?.version===r.version);
-const release=(x:Ctx,who:string)=>{for(const r of x.db.reports.by('state','aberta')) if(r.on===who) x.db.reports.patch(r.id,{on:undefined});};
+const release=(x:Ctx,who:string)=>{for(const r of x.db.reports.by('state','aberta')) if(r.on===who&&!eligibleCaseAssignee(x,r,who)) x.db.reports.patch(r.id,{on:undefined,log:[...r.log??[],{at:x.now,who:x.me,what:'Responsável deixou de ter autorização para o caso'}].slice(-50)});};
 export const staffAdminOps={
  getStaffRoles:read('mod',none,x=>{
   requireStaffCapability(x,'staffRead');
@@ -21,7 +21,7 @@ export const staffAdminOps={
   if(allRoles(x).some(r=>r.id!==old?.id && fold(r.name)===fold(i.name))) throw new Fault('Já existe um cargo com esse nome.','conflito');
   const permissions=[...new Set(i.permissions)];
   const row=x.db.staffRoles.put({id:old?.id??newId('cargo'),name:i.name,permissions,at:x.now,by:x.me,version:(old?.version??0)+1});
-  if(old) for(const u of x.db.users.all().filter(u=>u.staffRoles?.includes(row.id))) {if(!permissionsFor(x,u).includes('casesWrite')) release(x,u.id); x.env.signOut?.(u.id);}
+  if(old) for(const u of x.db.users.all().filter(u=>u.staffRoles?.includes(row.id))) {release(x,u.id); x.env.signOut?.(u.id);}
   audit(x,old?`Cargo editado: ${old.name} → ${row.name}; ${old.permissions.join(',')} → ${permissions.join(',')}. ${i.reason}`:`Cargo criado: ${row.name}; ${permissions.join(',')}. ${i.reason}`,row.id);
   invalidate(x);return {id:row.id};
  }),
@@ -41,7 +41,7 @@ export const staffAdminOps={
   const before=u.staffRoles?.map(r=>roleById(x,r)?.name??r).join(', ')??u.role, after=roles.map(r=>roleById(x,r)!.name).join(', ');
   if(u.staffRoles!==undefined && [...u.staffRoles].sort().join()===roles.sort().join()) return;
   x.db.users.patch(u.id,{role:roles.length?'moderador':'pessoa',staffRoles:roles.length?roles:undefined});
-  if(!permissionsFor(x,x.db.users.get(u.id)).includes('casesWrite')) release(x,u.id);
+  release(x,u.id);
   x.env.signOut?.(u.id);
   audit(x,`Cargos: ${before} → ${after||'sem cargo'}. ${i.reason}`,u.id);invalidate(x,[u.id]);
  }),

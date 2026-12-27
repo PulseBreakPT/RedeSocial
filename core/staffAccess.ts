@@ -1,7 +1,7 @@
 // Administrative permissions. No role grants access to private conversations.
 import { age, type Ctx } from './ctx';
 import { Fault } from './schema';
-import type { StaffRoleRow, UserRow } from './types';
+import type { ReportRow, StaffRoleRow, UserRow } from './types';
 export const CAPABILITIES = ['overview','accountsRead','accountsWrite','casesRead','casesWrite','appealsRead','appealsWrite','communityRead','communityWrite','staffRead','auditRead','systemRead','siteRead','privacy','support','security','operations','insights','training','minors'] as const;
 export type Capability = typeof CAPABILITIES[number];
 export const CAPABILITY_LABEL: Record<Capability,string> = {
@@ -34,6 +34,16 @@ export function permissionsFor(x:Ctx,u:UserRow|undefined): Capability[] {
  for(const [w,r] of [['accountsWrite','accountsRead'],['casesWrite','casesRead'],['appealsWrite','appealsRead'],['communityWrite','communityRead']] as const) if(out.has(w)) out.add(r);
  return [...out];
 }
+/** Eligibility depends on the case, not only on a generic staff role. */
+export function eligibleCaseAssignee(x:Ctx,r:ReportRow,who:string|undefined,up=r.up){
+ if(!who||who===r.owner||who===r.by||who===r.again)return false;
+ const u=x.db.users.get(who),caps=permissionsFor(x,u),owner=x.db.users.get(r.owner);
+ if(!u||!caps.includes('casesWrite')||r.reason==='menores'&&!caps.includes('minors'))return false;
+ if((up||owner&&owner.role!=='pessoa')&&u.role!=='admin')return false;
+ // In real authenticated staff contexts the account must retain strong auth.
+ return x.staffVerified!==true||!!x.env.access?.(who)?.two;
+}
+export const currentCaseAssignee=(x:Ctx,r:ReportRow)=>eligibleCaseAssignee(x,r,r.on)?r.on:undefined;
 export const staffAllowed = (x:Ctx,cap:Capability) => x.staffVerified!==false && permissionsFor(x,x.db.users.get(x.me)).includes(cap);
 export const requireStaffCapability = (x:Ctx,cap:Capability) => {if(!staffAllowed(x,cap)) throw new Fault('Não tens a permissão necessária para esta operação administrativa.','proibido');};
 /** For UI. An omitted staffPermissions is the legacy response. */

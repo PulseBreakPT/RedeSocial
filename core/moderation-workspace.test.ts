@@ -215,6 +215,24 @@ describe('Backoffice de moderação',()=>{
     expect((await w.run('eva','getReports',{state:'aberta'}))[0]!.history).toBe(0);
   });
 
+  it('atribui casos de menores só a pessoas com capacidade atual e liberta-os ao perder essa capacidade',async()=>{
+    const w=world(),p=await w.post(),r=await w.report(p.id,'publicacao','gil','menores');
+    await expect(w.run('ana','setCase',{id:r,to:'eva'})).rejects.toThrow('autorização atual');
+    w.d.users.patch('eva',{staffRoles:['preset-menores']});
+    await w.run('ana','setCase',{id:r,to:'eva'}); expect(w.d.reports.get(r)?.on).toBe('eva');
+    await w.run('ana','setStaffRoles',{who:'eva',roles:['preset-mod'],reason:'Alteração de funções no teste'});
+    expect(w.d.reports.get(r)?.on).toBeUndefined();
+    await expect(w.run('eva','decide',{id:r,do:'nada',why:'Sem autorização'})).rejects.toThrow();
+    await w.run('sol','setCase',{id:r,take:true});expect(w.d.reports.get(r)?.on).toBe('sol');
+  });
+  it('escalonar retira atribuição incompatível e um responsável já inelegível não bloqueia a fila',async()=>{
+    const w=world(),p=await w.post(),r=await w.report(p.id);
+    await w.run('ana','setCase',{id:r,to:'eva'});await w.run('eva','setCase',{id:r,up:true});expect(w.d.reports.get(r)).toMatchObject({up:true,on:undefined});
+    await w.run('ana','setCase',{id:r,up:false,to:'eva'});expect(w.d.reports.get(r)?.on).toBe('eva');
+    w.d.users.patch('eva',{staffRoles:['preset-sup']}); // simula revogação/estado legado
+    expect((await w.run('sol','getReports',{state:'aberta'}))[0]?.on).toBeUndefined();
+    await w.run('sol','setCase',{id:r,take:true});expect(w.d.reports.get(r)?.on).toBe('sol');
+  });
   it('exige fundamento mesmo sem medida e não divulga notas originais em decisões legadas', async()=>{
     const w=world(),p=await w.post();
     await w.run('gil','report',{target:p.id,what:'publicacao',reason:'spam',note:'Nota confidencial da pessoa que denunciou'});
