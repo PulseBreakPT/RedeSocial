@@ -2709,6 +2709,23 @@
       "reviewScope": "Página da autoridade portuguesa sobre exercício do direito e conservação de prova do pedido.",
       "finding": "A pessoa pode pedir correção ao responsável identificando informação a retificar; deve poder conservar prova do pedido e correspondência.",
       "application": "Encaminhar a correção de idade para pedido privado, rastreável, sem alteração automática de dados nem recolha excessiva."
+    },
+    {
+      "id": "owasp-authorization-testing-automation",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Testing_Automation_Cheat_Sheet.html",
+      "title": "OWASP Authorization Testing Automation Cheat Sheet",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Introdução e recomendação de testes de autorização por combinação de pontos de vista.",
+      "finding": "Alterações de funcionalidades podem introduzir regressões transversais; automatizar a avaliação de autorização em cada release.",
+      "application": "Manter testes de autorização adversarial e fixtures de amizades históricas separadas de novos pedidos, validando todo o percurso de encontros."
     }
   ]
 }
