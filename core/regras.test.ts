@@ -244,3 +244,44 @@ it('diretórios e sugestões comunitárias não expõem membros privados ou meno
  expect((await w.as('gil','search',{q:'Vizinhos'})).groups.find(g=>g.id===id)?.friends).toEqual([]);
  await expect(w.as('gil','getMembers',{id})).rejects.toThrow();
 });
+
+describe('separação entre gestão comunitária e casos da plataforma', () => {
+  it('só mostra sinais locais de spam deduplicados sem provas, estado ou identidade do caso', async () => {
+    const w=world(), {id}=await w.as('ana','createGroup',group);
+    for(const u of ['rui','eva','gil'])await w.as(u,'joinGroup',{id});
+    await w.as('rui','agreeRules',{id});
+    const p=await w.post('rui','Texto inicial privado da prova',{group:id});
+    await w.as('eva','report',{what:'publicacao',target:p,reason:'spam',note:'Nota confidencial'});
+    await w.as('gil','report',{what:'publicacao',target:p,reason:'spam',note:''});
+    await w.as('eva','report',{what:'publicacao',target:p,reason:'menores',note:''});
+    await w.as('rui','editPost',{id:p,text:'Texto atual'});
+    expect(await w.as('ana','getGroupReports',{id})).toEqual([{id:'publicacao:'+p,what:'publicacao',href:'/p/'+p}]);
+    await expect(w.as('eva','getGroupReports',{id})).rejects.toThrow();
+    await w.as('ana','block',{who:'rui',on:true});
+    expect(await w.as('ana','getGroupReports',{id})).toEqual([]);
+  });
+  it('exclui casos sensíveis, próprios, externos, resolvidos e conteúdo retirado', async()=>{
+    const w=world(), {id}=await w.as('ana','createGroup',group);
+    for(const u of ['rui','eva','gil'])await w.as(u,'joinGroup',{id});
+    await w.as('rui','agreeRules',{id});await w.as('ana','agreeRules',{id});
+    const a=await w.post('rui','Caso sensível',{group:id}),b=await w.post('rui','Caso próprio',{group:id}),c=await w.post('rui','Caso fechado',{group:id}),d=await w.post('rui','Caso removido',{group:id}),e=await w.post('ana','Publicação própria',{group:id});
+    for(const [who,target,reason] of [['eva',a,'autolesao'],['ana',b,'spam'],['eva',c,'spam'],['eva',d,'spam'],['eva',e,'spam']] as const) await w.as(who,'report',{what:'publicacao',target,reason,note:''});
+    const closed=w.db.reports.all().find(r=>r.target===c)!;w.db.reports.patch(closed.id,{state:'fechada',decision:'nada'});
+    w.db.posts.patch(d,{status:'removido'});
+    const external=w.db.reports.all().find(r=>r.target===b)!;w.db.reports.put({...external,id:'external',by:'fora'});
+    expect(await w.as('ana','getGroupReports',{id})).toEqual([]);
+    expect(w.db.reports.all()).toHaveLength(6);
+  });
+  it('um comentário denunciado só aparece enquanto o comentário e a conversa estão visíveis', async()=>{
+    const w=world(), {id}=await w.as('ana','createGroup',group);
+    for(const u of ['rui','eva','gil'])await w.as(u,'joinGroup',{id});
+    await w.as('rui','agreeRules',{id});
+    const p=await w.post('rui','Publicação',{group:id});
+    const c=await w.as('eva','comment',{post:p,text:'Comentário'});
+    await w.as('gil','report',{what:'comentario',target:c.id,reason:'spam',note:''});
+    expect(await w.as('ana','getGroupReports',{id})).toEqual([{id:'comentario:'+c.id,what:'comentario',href:'/p/'+p+'?c='+c.id}]);
+    w.db.comments.patch(c.id,{hidden:true});
+    expect(await w.as('ana','getGroupReports',{id})).toEqual([]);
+  });
+
+});
