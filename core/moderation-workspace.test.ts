@@ -120,6 +120,27 @@ describe('Backoffice de moderação',()=>{
     const r=await w.report('sala','sala'); await w.run('eva','decide',{id:r,do:'remover',why:'Interrompido por abuso'});
     expect(w.d.rooms.get('sala')?.ended).toBeGreaterThan(T0); await expect(w.run('ana','restoreCase',{id:r,why:'Outra decisão'})).rejects.toThrow('recriar');
   });
+  it('nega a denúncia por assento histórico quando o acesso à sala foi revogado, ou a sala terminou', async()=>{
+    const w=world(), room={id:'privada',kind:'direto' as const,host:'rui',video:true,title:'Título privado sintético',audience:'amigos' as const,at:T0,peak:2,hearts:0};
+    w.d.rooms.put(room); w.d.roomMembers.put({id:'privada:gil',room:'privada',user:'gil',role:'ouvinte',peer:'x',mic:false,cam:false,hand:false,at:T0});
+    await expect(w.report(room.id,'sala')).rejects.toThrow('acesso'); expect(w.d.reports.size).toBe(0);
+    await w.run('rui','setFriend',{who:'gil',on:true}); await w.run('gil','setFriend',{who:'rui',on:true});
+    await w.run('rui','block',{who:'gil',on:true}); // reproduz também o assento legado, caso o bloqueio tenha feito limpeza
+    w.d.roomMembers.put({id:'privada:gil',room:'privada',user:'gil',role:'ouvinte',peer:'x',mic:false,cam:false,hand:false,at:T0});
+    await expect(w.report(room.id,'sala')).rejects.toThrow('acesso'); expect(w.d.reports.size).toBe(0);
+    w.d.rooms.patch(room.id,{audience:'publico',ended:T0+1});
+    w.d.roomMembers.put({id:'privada:luz',room:'privada',user:'luz',role:'ouvinte',peer:'y',mic:false,cam:false,hand:false,at:T0});
+    await expect(w.report(room.id,'sala','luz')).rejects.toThrow('acesso'); expect(w.d.reports.size).toBe(0);
+  });
+  it('a pertença à comunidade é verificada de novo mesmo quando existe um assento de direto legado', async()=>{
+    const w=world(), group=await w.run('rui','createGroup',{name:'Grupo de teste',about:'',topic:'teste',tone:0,privacy:'publico',rules:[],askJoin:false,askPost:false});
+    await w.run('gil','joinGroup',{id:group.id});
+    const room=await w.run('rui','startRoom',{kind:'sala',group:group.id,video:false,peer:'host'});
+    await w.run('gil','joinRoom',{id:room.id,peer:'gil'});
+    const seat=w.d.roomMembers.get(`${room.id}:gil`)!;
+    await w.run('gil','leaveGroup',{id:group.id}); w.d.roomMembers.put(seat);
+    await expect(w.report(room.id,'sala')).rejects.toThrow('acesso'); expect(w.d.reports.size).toBe(0);
+  });
   it('não fecha denúncias sobre motivos distintos nem expõe notas administrativas a utilizadores',async()=>{
     const w=world(),p=await w.post(),a=await w.report(p.id),b=await w.report(p.id,'publicacao','luz','odio');
     await w.run('eva','setCase',{id:a,note:'Nota reservada'}); await w.run('eva','decide',{id:a,do:'nada',why:'Não há infração'});

@@ -3,6 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {accessOf,authCall,closeSessions,createVault,digest,sessionOf,staffSessionVerified,sweepVault,totp,parsePushSubscription,type AuthEnv,type AuthIn,type AuthName,type AuthOut} from './auth';
 import type {Ctx,Env} from './ctx';
 import {createDb} from './store';
+import {call} from './index';
 import {DAY,HOUR,MIN} from './text';
 import {Fault} from './schema';
 const password='Uma palavra segura e extensa 123';
@@ -10,6 +11,7 @@ const replacement='Outra palavra segura e extensa 456';
 function world(admin?:string){
  const db=createDb(),vault=createVault(),mails:{to:string;code:string}[]=[],notices:{to:string;subject:string;body:string}[]=[],closed:string[]=[],hits:string[]=[];let now=Date.UTC(2026,0,1,12);
  const env:Env={online:()=>false,emit:()=>{},push:()=>{},dropMedia:()=>{},limits:false,after:()=>{}};
+ env.signOut=u=>{const out=closeSessions(vault,u);closed.push(...out);return out.length;};
  let verifyHook:(()=>void)|undefined,hitHook:((key:string)=>void)|undefined;let verifications=0;const hash=(p:string)=>digest(`teste:${p}`),verify=async(p:string,h:string)=>{verifications++;const valid=await hash(p)===h;verifyHook?.();return valid;};
  function browser(){let tokens:string[]=[];const a=():AuthEnv=>({x:{db,env,me:'',now} satisfies Ctx,vault,methods:{server:true,email:true,sms:true} as AuthEnv['methods'],tokens,set:x=>{tokens=x;},ua:'Teste',ip:'127.0.0.1',origin:'https://largo.test',site:'Largo',admin,hash,verify,deliver:async(to,_subject,body)=>{const code=/Código: (\d{6})/.exec(body)?.[1];if(code)mails.push({to,code});else notices.push({to,subject:_subject,body});},hit:(key)=>{hits.push(key);hitHook?.(key);},closed:x=>closed.push(...x),passkeys:()=>import('./passkeys')});
  const run=<K extends AuthName>(name:K,i:AuthIn<K>)=>authCall(a(),name,i) as Promise<AuthOut<K>>;
@@ -176,4 +178,40 @@ it('entrada/recuperação por código uniformizam inexistente, errado, expirado 
    expect(await failure(op,a.email,usable)).toEqual(same);
  }
  expect(await b.run('login',{who:a.email,password:replacement})).toMatchObject({ok:true});
+});
+
+it('desativar elimina autorizações antigas, códigos e push; apenas nova autenticação reativa', async()=>{
+ const w=world(),a=await w.join('ana'),b=w.browser();await b.run('login',{who:a.email,password});
+ const sa=(await a.session())!,sb=(await b.session())!;await b.run('sendCode',{to:a.email,why:'entrar'});
+ w.vault.push.put({id:'sintetica',user:a.id,session:sb.id,sub:'sintetica'});
+ const x=()=>({db:w.db,env:w.env,me:a.id,now:w.now()});
+ await call(x(),'deactivate',undefined);
+ expect(w.db.users.get(a.id)?.status).toBe('desativada');
+ expect(w.vault.sessions.by('user',a.id)).toEqual([]);expect(w.closed).toEqual(expect.arrayContaining([sa.id,sb.id]));
+ expect(w.vault.push.by('user',a.id)).toEqual([]);expect(w.vault.codes.all().some(r=>r.data===a.id)).toBe(false);
+ await expect(call(x(),'getMe',undefined)).rejects.toMatchObject({code:'entrar'});
+ await expect(call(x(),'publish',{text:'Teste',media:[],audience:'publico'})).rejects.toMatchObject({code:'entrar'});
+ await expect(b.run('security',nil)).rejects.toMatchObject({code:'entrar'});
+ // Simula uma linha de sessão antiga presente antes da correção.
+ w.vault.sessions.put(sb);
+ expect((await b.run('state',nil)).me).toBeUndefined();
+ await expect(b.run('switchTo',{user:a.id})).rejects.toMatchObject({code:'entrar'});
+ await expect(b.run('security',nil)).rejects.toMatchObject({code:'entrar'});
+ const c=w.browser();await c.run('login',{who:a.email,password});
+ expect(w.db.users.get(a.id)?.status).toBe('ativa');expect(await b.session()).toBeUndefined();expect(await c.session()).toBeDefined();
+});
+it('contas suspensas ou em memória não descobrem contactos nem ativam push, mas podem gerir a segurança',async()=>{
+ const w=world(),a=await w.join('ana'),b=await w.join('bia');
+ const enc=(n:number,v=1)=>btoa(String.fromCharCode(...new Uint8Array(n).fill(v))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+ const sub=JSON.stringify({endpoint:'https://fcm.googleapis.com/fcm/send/sintetico',keys:{auth:enc(16),p256dh:enc(65,4)}});
+ // O contacto conhecido é visível em condições normais, depois não é pesquisável.
+ expect(await a.run('matchContacts',{contacts:[b.email]})).toHaveLength(1);
+ w.db.users.patch(a.id,{status:'suspensa'});
+ await expect(a.run('matchContacts',{contacts:[b.email]})).rejects.toMatchObject({code:'proibido'});
+ await expect(a.run('pushOn',{sub})).rejects.toMatchObject({code:'proibido'});
+ expect(await a.run('security',nil)).toMatchObject({password:true});
+ w.db.users.patch(a.id,{status:'ativa',memorial:{at:w.now()}});
+ await expect(a.run('matchContacts',{contacts:[b.email]})).rejects.toMatchObject({code:'proibido'});
+ await expect(a.run('pushOn',{sub})).rejects.toMatchObject({code:'proibido'});
+ expect(w.vault.push.by('user',a.id)).toEqual([]);
 });
