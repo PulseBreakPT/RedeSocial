@@ -71,7 +71,7 @@ reader.story = (x, s) => screen(x, s.id, 'historia', s.author, s.text, s.sticker
 export function suspicion(x: Ctx, u: T.UserRow) {
   if (u.demo) return { score: 0, why: [] as string[] }; const why: string[] = []; let score = 0; const add = (n: number, w: string) => { score += n; why.push(w); }, asked = x.db.edges.by('from', `pedido:${u.id}`).length, fr = x.db.edges.count('from', `amigo:${u.id}`), young = x.now - u.at < 3 * DAY, posts = x.db.posts.by('author', u.id);
   if (young && asked > 15) add(35, `${asked} pedidos de amizade por aceitar em poucos dias`); if (fr === 0 && posts.length > 15) add(20, 'Muitas publicações e nenhum amigo'); const texts = posts.map((p) => fold(p.text)).filter((t) => t.length > 25); if (texts.length > 3 && new Set(texts).size < texts.length / 2) add(30, 'Repete o mesmo texto'); if (posts.length > 3 && posts.filter((p) => links(p.text).length).length > posts.length * 0.8) add(20, 'Quase tudo o que publica são ligações');
-  const twin = x.db.users.all().find((o) => o.id !== u.id && o.verified && fold(o.name) === fold(u.name)); if (twin && !u.verified) add(45, `Tem o mesmo nome que a conta verificada @${twin.handle}`); const rep = new Set(x.db.reports.by('owner', u.id).filter((r) => !r.auto && r.at > x.now - 30 * DAY).map((r) => r.by)).size; if (rep > 2) add(rep * 6, `Denunciada por ${rep} pessoas este mês`); return { score, why };
+  const twin = x.db.users.all().find((o) => o.id !== u.id && o.verified && fold(o.name) === fold(u.name)); if (twin && !u.verified) add(45, `Tem o mesmo nome que a conta verificada @${twin.handle}`); const rep = new Set(x.db.reports.by('owner', u.id).filter((r) => !r.auto && r.at > x.now - 30 * DAY && staffAllowed(x, 'casesRead') && canReadCase(x, r)).map((r) => r.by)).size; if (rep > 2) add(rep * 6, `Denunciada por ${rep} pessoas este mês`); return { score, why };
 }
 // ---------- denúncias de quem não tem conta ----------
 const PLACES: Record<string, What> = { p: 'publicacao', perfil: 'pessoa', grupos: 'grupo', eventos: 'evento' };
@@ -157,7 +157,7 @@ const DO = ['nada', 'avisar', 'sensivel', 'remover', 'suspender7', 'suspender30'
 const LABEL: Record<(typeof DO)[number], string> = { nada: 'Sem problema', avisar: 'Aviso', sensivel: 'Marcado como sensível', remover: 'Conteúdo removido', suspender7: 'Conta suspensa 7 dias', suspender30: 'Conta suspensa 30 dias', encerrar: 'Conta encerrada' };
 
 // A autorização é aplicada também a metadados de casos relacionados: a triagem não é uma via lateral para casos de menores.
-const canReadCase = (x: Ctx, r: T.ReportRow) => r.owner !== x.me && r.by !== x.me && (r.reason !== 'menores' || staffAllowed(x, 'minors'));
+export const canReadCase = (x: Ctx, r: T.ReportRow) => r.owner !== x.me && r.by !== x.me && (r.reason !== 'menores' || staffAllowed(x, 'minors'));
 
 export const mod = {
   report: write('mod', obj({ what: one(...WHATS), target: id, reason: one(...REASONS), note: text(500) }), (x, i) => {
