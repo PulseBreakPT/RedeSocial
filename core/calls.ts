@@ -1,24 +1,24 @@
 // À volta das chamadas: marcá-las com hora, abri-las por ligação e ver vídeos em conjunto lá dentro.
 import { as, ban, changed, limit, need, notify, person, postRow, read, write, type Ctx } from './ctx';
-import { chatIds, chatView, enter, isAdmin, messageView, say, seat } from './chats';
+import { callPlanEligible, canScheduleCall, chatIds, chatView, enter, isAdmin, messageView, say, seat, visible } from './chats';
 import { assertPeerAvailable, callLinkAllowed, callPairAllowed, canEnter, crowd, endRoom, live, MAX, roomView } from './rooms';
 import { bool, Fault, id, int, none, num, obj, one, opt, text } from './schema';
 import { DAY, HOUR, MIN, newId } from './text';
 import type * as T from './types';
 
-const planRow = (x: Ctx, mid: string) => { const m = need(x.db.messages.get(mid), 'Esta chamada já acabou.'), { c } = enter(x, m.chat), p = need(m.plan, 'Esta chamada já acabou.'); return { m, c, p }; };
+const planRow = (x: Ctx, mid: string) => { const m = need(x.db.messages.get(mid), 'Esta chamada já acabou.'), { c, m:member } = enter(x, m.chat), p = need(m.plan, 'Esta chamada já acabou.'); if(member.state!=='ativa'||m.deleted||!visible(x,m,member))ban('Esta chamada já não está disponível.'); return { m, c, p }; };
 const linkRow = (x: Ctx, code: string) => {const l=x.db.callLinks.get(code); if(!l||!callLinkAllowed(x,l))throw new Fault('Esta ligação já não funciona. Pede outra a quem te convidou.', 'nada');return l; };
 const inRoom = (x: Ctx, room?: T.RoomRow) => (room ? x.db.roomMembers.by('room', room.id).filter(m=>canEnter(as(x,m.user),room)).sort((a, b) => a.at - b.at) : []);
 
 export const calls = {
   planCall: write('chats', obj({ chat: id, at: int(0, 9e15), video: bool, title: text(60), every: opt(one('semana')) }), (x, i) => {
-    if (i.at < x.now + MIN) throw new Fault('Essa hora já lá vai. Escolhe outra.'); if (i.at > x.now + 365 * DAY) throw new Fault('Só dá para marcar até daqui a um ano.'); const { c } = enter(x, i.chat); if (c.group || c.kind === 'difusao') ban('Com tanta gente, marca antes um encontro.');
+    if (i.at < x.now + MIN) throw new Fault('Essa hora já lá vai. Escolhe outra.'); if (i.at > x.now + 365 * DAY) throw new Fault('Só dá para marcar até daqui a um ano.'); const { c } = enter(x, i.chat); if (c.group || c.kind === 'difusao') ban('Com tanta gente, marca antes um encontro.'); if(!canScheduleCall(x,c))ban('Esta chamada não está disponível para os participantes atuais.');
     return say(x, c.id, { kind: 'marcada', plan: { at: i.at, video: i.video, title: i.title || (i.video ? 'Videochamada' : 'Chamada'), going: [x.me], not: [], ...(i.every && { every: i.every }) } });
   }),
-  answerPlan: write('chats', obj({ id, on: bool }), (x, i) => { const { m, c, p } = planRow(x, i.id); if (p.cancelled) ban('Esta chamada foi desmarcada.'); const out = (l: string[]) => l.filter((u) => u !== x.me); x.db.messages.patch(m.id, { plan: { ...p, going: i.on ? [...out(p.going), x.me] : out(p.going), not: i.on ? out(p.not) : [...out(p.not), x.me] } }); changed(x, chatIds(x, c), 'chats'); return messageView(x, c, x.db.messages.get(m.id)!, []); }),
-  cancelPlan: write('chats', obj({ id }), (x, i) => { const { m, c, p } = planRow(x, i.id); if (m.from !== x.me && !isAdmin(x, c)) ban('Só quem marcou a chamada é que a pode desmarcar.'); if (p.cancelled) return; x.db.messages.patch(m.id, { plan: { ...p, cancelled: true } }); if (p.at > x.now) for (const u of p.going) if (u !== x.me && seat(x,c,u)) notify(x, u, 'chamadaMarcada', { href: `/mensagens/${c.id}`, key: `x${m.id}`, name: p.title, text: 'Foi desmarcada.' }); changed(x, chatIds(x, c), 'chats'); }),
+  answerPlan: write('chats', obj({ id, on: bool }), (x, i) => { const { m, c, p } = planRow(x, i.id); if (p.cancelled||p.at+3*HOUR<=x.now||!callPlanEligible(x,c,m)) ban('Esta chamada já não está disponível.'); const out = (l: string[]) => l.filter((u) => u !== x.me); x.db.messages.patch(m.id, { plan: { ...p, going: i.on ? [...out(p.going), x.me] : out(p.going), not: i.on ? out(p.not) : [...out(p.not), x.me] } }); changed(x, chatIds(x, c), 'chats'); return messageView(x, c, x.db.messages.get(m.id)!, []); }),
+  cancelPlan: write('chats', obj({ id }), (x, i) => { const { m, c, p } = planRow(x, i.id); if (m.from !== x.me && !isAdmin(x, c)) ban('Só quem marcou a chamada é que a pode desmarcar.'); if (p.cancelled) return; x.db.messages.patch(m.id, { plan: { ...p, cancelled: true } }); if (p.at > x.now) for (const u of p.going) if (u !== x.me && callPlanEligible(x,c,m,u)) notify(x, u, 'chamadaMarcada', { href: `/mensagens/${c.id}`, key: `x${m.id}`, name: p.title, text: 'Foi desmarcada.' }); changed(x, chatIds(x, c), 'chats'); }),
   /** As próximas chamadas marcadas, de todas as conversas. */
-  getPlans: read('chats', none, (x) => x.db.chatMembers.by('user', x.me).flatMap((s) => { const c = x.db.chats.get(s.chat); return !c || !seat(x, c) ? [] : x.db.messages.by('chat', c.id).filter((m) => m.plan && !m.deleted && !m.plan.cancelled && m.plan.at + HOUR > x.now && !m.plan.not.includes(x.me) && !m.hiddenFor.includes(x.me)).map((m) => ({ id: m.id, chat: chatView(x, c, s), plan: messageView(x, c, m, []).plan! })); }).sort((a, b) => a.plan.at - b.plan.at).slice(0, 10)),
+  getPlans: read('chats', none, (x) => x.db.chatMembers.by('user', x.me).flatMap((s) => { const c = x.db.chats.get(s.chat); return !c || !seat(x, c) ? [] : x.db.messages.by('chat', c.id).filter((m) => m.plan && !m.deleted && !m.plan.cancelled && m.plan.at + HOUR > x.now && !m.plan.not.includes(x.me) && callPlanEligible(x,c,m)).map((m) => ({ id: m.id, chat: chatView(x, c, s), plan: messageView(x, c, m, []).plan! })); }).sort((a, b) => a.plan.at - b.plan.at).slice(0, 10)),
 
   // ---------- chamada por ligação: entra quem a tiver, enquanto quem a criou não a retirar ----------
   makeCallLink: write('rooms', obj({ title: text(60), video: bool, hours: opt(int(1, 24 * 30)) }), (x, i) => { if(!callPairAllowed(x,x.me,x.me))ban('Não podes criar ligações de chamada.'); limit(x, 'ligacaoChamada', 20, HOUR); if (x.db.callLinks.by('user', x.me).filter((l) => (l.until ?? Infinity) > x.now).length >= 20) throw new Fault('Já tens vinte ligações. Tira uma que já não uses.', 'limite'); const l = x.db.callLinks.put({ id: newId(''), user: x.me, title: i.title || 'Chamada', video: i.video, at: x.now, ...(i.hours && { until: x.now + i.hours * HOUR }) }); changed(x, [x.me], 'rooms'); return { code: l.id }; }),
@@ -51,6 +51,10 @@ export const calls = {
 /** Uma semana depois, à mesma hora do relógio, mesmo que pelo meio mude a hora. */
 const nextWeek = (at: number, now: number) => { const d = new Date(at); do d.setDate(d.getDate() + 7); while (+d <= now); return +d; };
 /** Dez minutos antes, avisa quem disse que ia. As que se repetem deixam a seguinte na conversa quando acabam. */
-export function remindCalls(x: Ctx) { for (const m of x.db.messages.by('plan', 'sim')) { const p = m.plan!;
-  if (p.reminded) { if (p.at + HOUR > x.now) continue; x.db.messages.patch(m.id, { plan: { ...p, next: true } }); if (m.deleted) continue; try { say(as(x, m.from), m.chat, { kind: 'marcada', plan: { at: nextWeek(p.at, x.now), video: p.video, title: p.title, going: p.going, not: [], every: 'semana' } }); } catch { /* quem marcou já não pode escrever nesta conversa: a série acaba aqui */ } continue; }
-  if (p.at - 10 * MIN > x.now) continue; x.db.messages.patch(m.id, { plan: { ...p, reminded: true } }); if (p.at + HOUR < x.now) continue; const c=x.db.chats.get(m.chat); if(!c)continue; for (const u of p.going) if (seat(x,c,u)) notify({ ...x, me: u }, u, 'chamadaMarcada', { href: `/mensagens/${m.chat}`, key: m.id, name: p.title }); } }
+export function remindCalls(x:Ctx){for(const m of x.db.messages.by('plan','sim')){
+ const p=m.plan!,c=x.db.chats.get(m.chat);
+ if(!c||!callPlanEligible(x,c,m,m.from)){x.db.messages.patch(m.id,{plan:{...p,cancelled:true}});continue;}
+ const eligible=(u:string)=>callPlanEligible(x,c,m,u),going=[...new Set(p.going)].filter(eligible),not=[...new Set(p.not)].filter(eligible);
+ if(p.reminded){if(p.at+HOUR>x.now)continue;x.db.messages.patch(m.id,{plan:{...p,going,not,next:true}});if(p.every!=='semana'||!canScheduleCall(x,c,m.from))continue;try{say(as(x,m.from),m.chat,{kind:'marcada',plan:{at:nextWeek(p.at,x.now),video:p.video,title:p.title,going,not:[],every:'semana'}});}catch{/* A série termina quando a autorização falha. */}continue;}
+ if(p.at-10*MIN>x.now)continue;x.db.messages.patch(m.id,{plan:{...p,going,not,reminded:true}});if(p.at+HOUR<x.now)continue;for(const u of going)notify({...x,me:u},u,'chamadaMarcada',{href:`/mensagens/${m.chat}`,key:m.id,name:p.title});
+}}

@@ -91,6 +91,23 @@ describe('chamadas e salas', () => {
     w.pass(H); w.pass(H + 1); const [next] = await w.as('ana', 'getPlans', undefined); expect(next!.plan).toMatchObject({ title: 'Avós', every: 'semana', cant: [] }); expect(new Date(next!.plan.at).getDate()).toBe(new Date(at + 7 * D).getDate());
     await w.as('ana', 'cancelPlan', { id: next!.id }); w.pass(8 * D); expect(await w.as('ana', 'getPlans', undefined)).toEqual([]);
   });
+  it('uma autorização revogada interrompe lembretes, respostas e repetição sem apagar o histórico',async()=>{
+    const {w,id}=await pair(),m=await w.as('ana','planCall',{chat:id,at:T0+H,video:false,title:'Conversa reservada',every:'semana'});
+    await w.as('rui','answerPlan',{id:m.id,on:true});w.pass(H-9*60e3);
+    expect((await w.as('rui','getNotices',undefined)).some(n=>n.kind==='chamadaMarcada')).toBe(true);
+    await w.as('rui','block',{who:'ana',on:true});
+    expect((await w.as('rui','getPlans',undefined)).some(p=>p.id===m.id)).toBe(false);expect((await w.as('rui','getNotices',undefined)).some(n=>n.kind==='chamadaMarcada')).toBe(false);
+    await expect(w.as('rui','answerPlan',{id:m.id,on:false})).rejects.toThrow();expect((await w.read('rui',id)).find(k=>k.id===m.id)?.plan).toMatchObject({cancelled:true,going:[],cant:[]});
+    w.pass(2*H);expect(w.db.messages.get(m.id)?.plan?.cancelled).toBe(true);expect(w.db.messages.by('chat',id).filter(k=>k.plan)).toHaveLength(1);
+  });
+  it('um lugar novo ou histórico limpo não revela uma chamada antiga nem aceita operação por ID',async()=>{
+    const w=world();await w.befriend('ana','rui');const {id}=await w.as('ana','createChat',{name:'Grupo',people:['rui']});await w.as('rui','answerGroupChat',{id,on:true});
+    const m=await w.as('ana','planCall',{chat:id,at:T0+H,video:false,title:'Título não autorizado'});await w.as('rui','answerPlan',{id:m.id,on:true});
+    const row=w.db.messages.get(m.id)!;w.db.chatMembers.put({id:id+':eva',chat:id,user:'eva',state:'ativa',at:T0,cleared:row.at,read:0,got:0});
+    expect(await w.as('eva','getPlans',undefined)).toEqual([]);await expect(w.as('eva','answerPlan',{id:m.id,on:true})).rejects.toThrow();
+    w.db.chatMembers.patch(id+':rui',{cleared:row.at});expect(await w.as('rui','getPlans',undefined)).toEqual([]);w.pass(H-9*60e3);expect(w.db.notices.by('user','rui').some(n=>n.kind==='chamadaMarcada')).toBe(false);
+    expect((await w.as('ana','getPlans',undefined))[0]?.plan.going.map(u=>u.id)).toEqual(['ana']);
+  });
   it('uma ligação para chamadas pode acabar e pode fechar a porta', async () => {
     const w = world(), { code } = await w.as('ana', 'makeCallLink', { title: 'Primos', video: false, hours: 2 }); await w.as('ana', 'enterCallLink', { code, peer: 'pa' }); const r = await w.as('rui', 'enterCallLink', { code, peer: 'pr' }); await expect(w.as('rui', 'lockCallLink', { code, on: true })).rejects.toThrow(); await w.as('ana', 'lockCallLink', { code, on: true });
     expect(await w.as('eva', 'getCallLink', { code })).toMatchObject({locked:true,people:[]}); await expect(w.as('eva', 'enterCallLink', { code, peer: 'pe' })).rejects.toThrow(/porta/); await expect(w.as('eva', 'joinRoom', { id: r.id, peer: 'pe' })).rejects.toThrow(); expect((await w.as('rui', 'enterCallLink', { code, peer: 'p2' })).locked).toBe(true);

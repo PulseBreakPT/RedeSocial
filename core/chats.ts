@@ -71,7 +71,27 @@ export const gist = (m: T.MessageRow) => (m.deleted ? 'Mensagem apagada' : m.onc
 
 /** Ao fim de tantas conversas seguidas, uma mensagem já não é entre pessoas: é uma corrente. */
 export const FAR = 5;
-const planView = (x: Ctx, c: T.ChatRow, m: T.MessageRow, p: T.CallPlan): T.PlanView => ({ at: p.at, video: p.video, title: p.title, going: p.going.filter(u=>!!seat(x,c,u)).map((u) => person(x, u)), cant: p.not.filter(u=>!!seat(x,c,u)).map((u) => person(x, u)), ...(p.every && { every: p.every }), ...(p.going.includes(x.me) ? { mine: 'vou' as const } : p.not.includes(x.me) && { mine: 'nao' as const }), cancelled: !!p.cancelled, canCancel: !p.cancelled && p.at + 3 * HOUR > x.now && (m.from === x.me || isAdmin(x, c)), soon: p.at - 10 * 6e4 <= x.now, over: p.at + 3 * HOUR <= x.now });
+// A marcação é uma autorização atual, distinta do direito de ler mensagens antigas.
+const callPlanSeat=(x:Ctx,c:T.ChatRow,who:string)=>{
+ const u=x.db.users.get(who),s=seat(as(x,who),c);
+ return !c.closed&&!c.secret&&!c.group&&(c.kind==='privada'||c.kind==='conversa')&&active(x,u)&&!u.memorial&&s?.state==='ativa'?s:undefined;
+};
+const planPair=(x:Ctx,a:string,b:string)=>{
+ const u=x.db.users.get(a),v=x.db.users.get(b);if(!active(x,u)||!active(x,v)||u.memorial||v.memorial)return false;
+ const adults=age(u.birth,x.now)>=18&&age(v.birth,x.now)>=18;
+ return (adults||(!x.env.requireGuardianVerification&&(a===b||friends(x,a,b)&&friends(x,b,a))))&&(a===b||!blocked(x,a,b));
+};
+export const canScheduleCall=(x:Ctx,c:T.ChatRow,host=x.me)=>{
+ const s=callPlanSeat(x,c,host);return !!s&&canWrite(as(x,host),c,s)&&chatIds(x,c).every(who=>{const target=callPlanSeat(x,c,who);return !!target&&planPair(x,host,who)&&(c.kind!=='privada'||canWrite(as(x,who),c,target));});
+};
+export const callPlanEligible=(x:Ctx,c:T.ChatRow,m:T.MessageRow,who=x.me)=>{
+ const target=callPlanSeat(x,c,who),host=callPlanSeat(x,c,m.from);
+ return !!m.plan&&!m.deleted&&!m.due&&!!target&&!!host&&visible(as(x,who),m,target)&&visible(as(x,m.from),m,host)&&canWrite(as(x,m.from),c,host)&&planPair(x,m.from,who)&&(c.kind!=='privada'||canWrite(as(x,who),c,target));
+};
+const planView = (x: Ctx, c: T.ChatRow, m: T.MessageRow, p: T.CallPlan): T.PlanView => {
+ const eligible=callPlanEligible(x,c,m),people=(ids:string[])=>eligible?[...new Set(ids)].filter(u=>callPlanEligible(x,c,m,u)&&planPair(x,x.me,u)).map(u=>person(x,u)):[];
+ return { at:p.at,video:p.video,title:p.title,going:people(p.going),cant:people(p.not),...(p.every&&{every:p.every}),...(eligible&&(p.going.includes(x.me)?{mine:'vou' as const}:p.not.includes(x.me)&&{mine:'nao' as const})),cancelled:!!p.cancelled||!eligible,canCancel:!!callPlanSeat(x,c,x.me)&&!p.cancelled&&p.at+3*HOUR>x.now&&(m.from===x.me||isAdmin(x,c)),soon:p.at-10*6e4<=x.now,over:p.at+3*HOUR<=x.now };
+};
 export function messageView(x: Ctx, c: T.ChatRow, m: T.MessageRow, seats: T.ChatMemberRow[]): T.Message {
   const mine = m.from === x.me, others = seats.filter((s) => s.user !== m.from && s.state !== 'saiu'), shows = (u: string) => !minor(x,x.db.users.get(x.me)!) && !!x.db.users.get(u) && !minor(x,x.db.users.get(u)!) && x.db.users.get(u)?.settings.lidas !== false && x.db.users.get(x.me)?.settings.lidas !== false, read = others.filter((s) => s.read >= m.at && shows(s.user)).map((s) => s.user), re = m.reply ? x.db.messages.get(m.reply) : undefined, post = m.post ? x.db.posts.get(m.post) : undefined, st = m.story ? x.db.stories.get(m.story) : undefined, opened = m.once && (m.opened.length > 0 && mine ? true : m.opened.includes(x.me));
   const kinds = new Map<T.Reaction, { kind: T.Reaction; n: number; mine: boolean }>(); for (const r of x.db.reactions.by('target', m.id)) { const k = kinds.get(r.kind) ?? { kind: r.kind, n: 0, mine: false }; k.n++; k.mine ||= r.user === x.me; kinds.set(r.kind, k); }
