@@ -367,12 +367,23 @@ export const people = {
 /** Apaga a pessoa e tudo o que é só dela. As mensagens que enviou ficam para quem as recebeu, sem autor. */
 export function eraseUser(x: Ctx, who: string) {
   forgetOpsUser(x, who);
-  const d = x.db, drop = <R extends { id: string }>(t: { del(id: string): void }, rows: R[]) => rows.forEach((r) => t.del(r.id));
+  const d = x.db, seen = new Set(friendIds(x, who)), drop = <R extends { id: string }>(t: { del(id: string): void }, rows: R[]) => rows.forEach((r) => t.del(r.id));
   for (const p of d.posts.by('author', who)) if (p.author === who) erasePost(x, p.id); else d.posts.patch(p.id, { co: p.co.filter((c) => c !== who) });
-  for (const c of d.comments.by('author', who)) d.comments.del(c.id);
+  for (const c of d.comments.by('author', who)) {
+    const post = d.posts.get(c.post); if (post) seen.add(post.author);
+    drop(d.reactions, d.reactions.by('target', c.id)); d.comments.del(c.id); dropNotices(x, `/p/${c.post}?c=${c.id}`);
+  }
+  for (const n of d.notes.all()) if (n.author === who) {
+    const post = d.posts.get(n.post); if(post) seen.add(post.author);
+    drop(d.votes, d.votes.by('target', n.id)); d.notes.del(n.id);
+  }
+  for (const v of d.votes.all()) if (v.user === who) {
+    const owner = d.posts.get(v.target)?.author ?? d.notes.get(v.target)?.author ?? d.events.get(v.target)?.host;
+    if(owner) seen.add(owner); d.votes.del(v.id);
+  }
   for (const k of ['amigo', 'pedido', 'segue', 'bloqueia', 'silencia', 'restringe', 'proximo', 'favorito', 'aviso', 'recusou', 'aceno', 'oculta'] as const) { drop(d.edges, d.edges.by('from', `${k}:${who}`)); drop(d.edges, d.edges.by('to', `${k}:${who}`)); }
   for (const a of d.albums.by('user', who)) quitAlbum(x, a, who); for (const a of d.albums.all()) if (a.photos.some((p) => p.by === who)) d.albums.patch(a.id, { photos: a.photos.filter((p) => p.by !== who) }); for (const c of d.capsules.by('user', who)) quitCapsule(x, c, who); drop(d.challenges, d.challenges.all().filter((c) => c.by === who));
-  drop(d.lists, d.lists.by('user', who)); drop(d.reactions, d.reactions.by('user', who)); drop(d.saves, d.saves.by('user', who)); drop(d.boxes, d.boxes.by('user', who).filter((b) => b.user === who)); drop(d.views, d.views.by('user', who)); drop(d.hides, d.hides.by('user', who));
+  drop(d.lists, d.lists.by('user', who)); drop(d.reactions, d.reactions.by('user', who)); drop(d.saves, d.saves.by('user', who)); for(const b of d.boxes.by('user', who)) { if(b.user===who){for(const member of b.shared)seen.add(member); d.boxes.del(b.id);}else {seen.add(b.user); d.boxes.patch(b.id,{shared:b.shared.filter(s=>s!==who)});} } drop(d.views, d.views.by('user', who)); drop(d.hides, d.hides.by('user', who));
   for (const s of d.stories.by('author', who)) { drop(d.storyViews, d.storyViews.by('story', s.id)); d.stories.del(s.id); } drop(d.storyViews, d.storyViews.by('user', who)); drop(d.highlights, d.highlights.by('user', who)); drop(d.notices, d.notices.by('user', who)); drop(d.usage, d.usage.by('user', who)); drop(d.staffNotes, d.staffNotes.by('about', who)); drop(d.staffInvites,d.staffInvites.by('who',who)); for(const i of d.staffInvites.by('by',who))if(i.state==='pending')d.staffInvites.patch(i.id,{state:'cancelled',answered:x.now}); drop(d.accountReviews,d.accountReviews.by('user',who)); for(const r of d.accountReviews.all())if(r.on===who)d.accountReviews.patch(r.id,{on:undefined,state:r.state==='analise'?'novo':r.state,version:r.version+1}); drop(d.guards, [...d.guards.by('child', who), ...d.guards.by('parent', who)]);
   for (const s of ['membro', 'pedido', 'convidado', 'banido']) for (const m of d.members.by('user', `${s}:${who}`)) {
     d.members.del(m.id);
@@ -384,15 +395,15 @@ export function eraseUser(x: Ctx, who: string) {
   drop(d.wishes, [...d.wishes.by('to', who), ...d.wishes.by('from', who)]); forgetGuest(x, who); forgetMarks(x, who); d.signals.del(who);
   const files = d.media.by('owner', who).map((m) => m.id);
   files.forEach((m) => d.media.del(m)); x.env.dropMedia(files);
-  const seen = friendIds(x, who); d.users.del(who);
-  changed(x, seen, 'people', 'posts', 'chats');
+  d.users.del(who);
+  changed(x, [...seen].filter(id=>id!==who&&d.users.has(id)), 'people', 'posts', 'chats', 'events');
 }
 /** Os avisos de uma publicação ou de um comentário que já não existe saem da lista. O que a moderação decidiu fica. */
 export function dropNotices(x: Ctx, href: string) { const [path = '', q] = href.split('?'); for (const n of x.db.notices.by('post', path.slice(3))) if ((!q || n.href === href) && NOTICE_GROUP[n.kind] !== 'sistema') { x.db.notices.del(n.id); changed(x, [n.user], 'notices'); } }
 export function erasePost(x: Ctx, postId: string) {
   const d = x.db, p = d.posts.get(postId); if (!p) return;
   for (const c of d.comments.by('post', postId)) { d.reactions.by('target', c.id).forEach((r) => d.reactions.del(r.id)); d.comments.del(c.id); }
-  d.reactions.by('target', postId).forEach((r) => d.reactions.del(r.id)); d.votes.by('target', postId).forEach((r) => d.votes.del(r.id)); d.saves.by('post', postId).forEach((r) => d.saves.del(r.id)); d.views.by('post', postId).forEach((r) => d.views.del(r.id)); d.notes.by('post', postId).forEach((r) => d.notes.del(r.id));
+  d.reactions.by('target', postId).forEach((r) => d.reactions.del(r.id)); d.votes.by('target', postId).forEach((r) => d.votes.del(r.id)); d.saves.by('post', postId).forEach((r) => d.saves.del(r.id)); d.views.by('post', postId).forEach((r) => d.views.del(r.id)); d.notes.by('post', postId).forEach((r) => {d.votes.by('target',r.id).forEach(v=>d.votes.del(v.id));d.notes.del(r.id);});
   d.posts.by('repost', postId).forEach((r) => d.posts.del(r.id));
   const files = p.media.map((m) => m.id); files.forEach((m) => d.media.del(m)); x.env.dropMedia(files);
   dropNotices(x, `/p/${postId}`); d.posts.del(postId); if (!p.chain) d.posts.by('chain', postId).forEach((k) => erasePost(x, k.id));

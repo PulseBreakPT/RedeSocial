@@ -25,6 +25,28 @@ const feed = async (w: ReturnType<typeof world>, me: string, scope = 'recente') 
 
 it('o mapa de assuntos está igual às operações', () => { for (const [k, o] of Object.entries(ops)) expect([k, topicOf(k)]).toEqual([k, (o as { topic: string }).topic]); });
 
+it('apagar conta elimina votos, notas, reações a comentários e relações de coleções sem apagar dados alheios',async()=>{
+  const w=world(), {eraseUser}=await import('./people'), post=(await w.as('rui','publish',{...text,text:'Publicação alheia'})).id;
+  await w.befriend('rui','ana');
+  const {id:box}=await w.as('rui','saveBox',{name:'Coleção partilhada',shared:['ana']});
+  w.db.comments.put({id:'c1',post,author:'ana',text:'Comentário',at:T0});
+  w.db.comments.put({id:'c2',post,author:'eva',text:'Outro comentário',at:T0});
+  w.db.reactions.put({id:'r1',target:'c1',user:'eva',kind:'gosto',at:T0});
+  w.db.reactions.put({id:'r2',target:'c2',user:'eva',kind:'gosto',at:T0});
+  w.db.notes.put({id:'n1',post,author:'ana',text:'Nota',source:'https://example.test',at:T0});
+  w.db.notes.put({id:'n2',post,author:'eva',text:'Outra nota',source:'https://example.test',at:T0});
+  for(const [target,user] of [[post,'ana'],[post,'eva'],['n1','eva'],['n2','ana'],['n2','rui']] as const) w.db.votes.put({id:target+':'+user,target,user,options:['util'],at:T0});
+  const own=(await w.as('ana','publish',{...text,text:'Publicação própria'})).id;
+  w.db.notes.put({id:'n3',post:own,author:'eva',text:'Contexto da publicação eliminada',source:'https://example.test',at:T0});
+  w.db.votes.put({id:'n3:rui',target:'n3',user:'rui',options:['util'],at:T0});
+  w.sent.length=0; eraseUser(w.ctx('ana'),'ana'); eraseUser(w.ctx('ana'),'ana');
+  expect(w.db.votes.all().map(v=>v.id).sort()).toEqual([post+':eva','n2:rui'].sort());
+  expect(w.db.notes.all().map(n=>n.id)).toEqual(['n2']);
+  expect(w.db.comments.all().map(c=>c.id)).toEqual(['c2']);
+  expect(w.db.reactions.all().map(r=>r.id)).toEqual(['r2']);
+  expect(w.db.boxes.get(box)?.shared).toEqual([]); expect(w.db.posts.has(post)).toBe(true);
+  expect(w.sent.some(e=>e.to.includes('rui')&&e.e.t==='mudou')).toBe(true);
+});
 describe('contas e ligações', () => {
   it('uma nota só se mostra aos amigos, sai ao fim de um dia e a resposta leva o texto dela', async () => {
     const w = world(); await w.befriend('ana', 'rui'); await w.as('ana', 'setNote', { text: '  a ler ' }); const see = async (me: string) => (await w.as(me, 'getProfile', { who: 'ana' })).note?.text;

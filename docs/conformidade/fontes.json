@@ -1698,6 +1698,43 @@
       "reviewScope": "estrutura de blocos/sub-blocos e extensões de comentário/aplicação",
       "finding": "GIF pode conter comentários e extensões de aplicação independentes dos pixels.",
       "application": "Filtrar comentários e XMP sem decodificar quadros, conservar extensões de apresentação reconhecidas e validar limites."
+    },
+    {
+      "id": "cnpd-direito-apagamento",
+      "url": "https://www.cnpd.pt/cidadaos/direitos/direito-ao-apagamento-dos-dados/",
+      "title": "CNPD — Direito ao apagamento dos dados",
+      "authority": "CNPD",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "dados",
+        "conservacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Condições, exceções e exercício do direito",
+      "finding": "O apagamento não é absoluto; exceções dependem de fundamento e necessidade.",
+      "application": "Eliminar atividade social ordinária sem apagar automaticamente evidências de moderação ou comunicações relacionais."
+    },
+    {
+      "id": "edpb-cef-2025-apagamento",
+      "url": "https://www.edpb.europa.eu/system/files/documents/2026-02/edpb_cef-report_2025_right-to-erasure_en.pdf",
+      "title": "EDPB — CEF 2025: Right to erasure",
+      "authority": "EDPB",
+      "kind": "estudo",
+      "topics": [
+        "privacidade",
+        "dados",
+        "conservacao",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos pp. 14 e 22: critérios de apagamento e backups",
+      "finding": "Falta de procedimentos, sistemas antigos e backups dificultam demonstrar apagamento completo.",
+      "application": "Testar dados dependentes e distinguir eliminação ativa de reconciliação após restauro."
     }
   ]
 }
