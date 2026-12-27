@@ -7,10 +7,12 @@ export const MAIL_DEADLINE=20_000, PUSH_DEADLINE=12_000, PUSH_IDLE=8_000;
 /** A configuração SMTP é reservada: nunca devolver URL/credenciais em logs ou erros. */
 export function boundedSmtpUrl(value:string) {
   let uri:URL;try{uri=new URL(value);}catch{throw new Error('Configuração SMTP inválida.');}
-  // Substituir parâmetros repetidos/zerados. O URL mantém a autenticação e opções TLS escolhidas.
+  if(!['smtp:','smtps:'].includes(uri.protocol)||!uri.hostname||!uri.username||!uri.password||uri.hash||!['','/'].includes(uri.pathname))throw new Error('Configuração SMTP inválida.');
+  // Apenas o servidor, a porta e as credenciais são configuráveis. Opções antigas
+  // não podem mudar o destino, desativar TLS ou a validação do certificado.
+  uri.search='';
   for(const [key,value] of Object.entries(SMTP_BUDGET))uri.searchParams.set(key,String(value));
-  // Impedir que configurações legadas exponham o diálogo SMTP e a carga útil nos logs.
-  uri.searchParams.set('logger','false');uri.searchParams.set('debug','false');
+  for(const [key,value] of Object.entries({requireTLS:'true',ignoreTLS:'false',opportunisticTLS:'false',forceAuth:'true','tls.rejectUnauthorized':'true','tls.minVersion':'TLSv1.2',logger:'false',debug:'false'}))uri.searchParams.set(key,value);
   return uri.toString();
 }
 
