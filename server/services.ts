@@ -1,5 +1,4 @@
 // Serviços de fora: email, SMS, avisos no telemóvel, IA e pré-visualização de ligações.
-import Anthropic from '@anthropic-ai/sdk';
 import { createPrivateKey, randomBytes, scrypt, sign, timingSafeEqual } from 'node:crypto';
 import { lookup } from 'node:dns';
 import http from 'node:http';
@@ -32,14 +31,13 @@ export function pusher(cfg: Config, vault: Vault) {
   return { key: k.publicKey, async send(user: string, n: { title: string; text: string; href: string; tag: string }) { await Promise.all(vault.push.by('user', user).map(async (s) => { let sub; try { sub=parsePushSubscription(s.sub); } catch { vault.push.del(s.id); return; } return webpush.sendNotification(sub, JSON.stringify(n), { TTL: 86400, vapidDetails: { subject, publicKey: k.publicKey, privateKey: k.privateKey } }).catch((e: { statusCode?: number }) => { if (e.statusCode === 404 || e.statusCode === 410) vault.push.del(s.id); }); })); } };
 }
 
-export function brain(cfg: Config) {
-  if (!cfg.ai) return; const client = new Anthropic({ timeout: 45_000, maxRetries: 1 }), model = cfg.ai.model;
-  return async (system: string, prompt: string) => {
-    // `fallbacks`: se o filtro de segurança do modelo recusar por engano, o pedido segue para o modelo recomendado.
-    const r = await client.beta.messages.create({ model, max_tokens: 8000, output_config: { effort: 'low' }, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', system, messages: [{ role: 'user', content: prompt }] });
-    if (r.stop_reason === 'refusal' || r.stop_reason === 'max_tokens') throw new Error(`ia: ${r.stop_reason}`); const t = r.content.map((b) => (b.type === 'text' ? b.text : '')).join('').trim(); if (!t) throw new Error('ia: resposta vazia'); return t;
-  };
-}
+/**
+ * Orçamento de chamadas IA externas = zero. Chaves/configurações antigas não são
+ * autorização para enviar dados ou incorrer em custos. Não instanciar o SDK.
+ * Reativação exige uma alteração expressamente autorizada, avaliação de privacidade
+ * e provas de limites, nunca apenas a presença de uma variável de ambiente.
+ */
+export function brain(_cfg: Config): import('../core/ctx').Env['ai'] { return undefined; }
 
 // ---------- ligações: nunca se deixa um utilizador apontar o servidor para a rede interna ----------
 export const internal = (value:string) => {

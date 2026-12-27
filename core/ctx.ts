@@ -20,7 +20,7 @@ export interface Env {
   dropMedia(ids: string[]): void;
   /** Email a quem não tem conta: a resposta a uma denúncia. Só existe quando o servidor envia emails. */
   write?(to: string, subject: string, body: string): void;
-  /** Só existe quando o servidor tem uma chave de IA. */
+  /** Interface legada / testes de isolamento; o adaptador externo está desativado. */
   ai?(system: string, prompt: string, max?: number): Promise<string>;
   preview?(url: string): Promise<T.LinkCard | undefined>;
   /** O tempo que faz numa terra. Vai sempre só o nome dela, nunca quem pergunta. */
@@ -34,7 +34,7 @@ export interface Env {
   /** Termina as sessões de uma conta e diz quantas eram. */
   signOut?(user: string): number;
   /** Como está protegida uma conta: só números, nunca contactos nem moradas. */
-  access?(user: string): { sessions: number; two: boolean };
+  access?(user: string): { sessions: number; two: boolean; lastAccess?: number };
   /** Como está a máquina que serve isto. */
   status?(): Machine;
 }

@@ -4,6 +4,7 @@ import { deadlineFor } from './adminConfig';
 import { active, ban, blocked, changed, friends, has, isStaff, limit, memberOf, minor, need, notify, person, read, audit, as, seesPost, seesStory, write, type Ctx } from './ctx';
 import { seesEvent } from './events';
 import { seat, gist } from './chats';
+import { tombstone } from './messagePrivacy';
 import { endRoom } from './rooms';
 import { erasePost } from './people';
 import { WEIGHTS } from './posts';
@@ -253,7 +254,7 @@ export const mod = {
       if (r.what === 'publicacao') { const p = need(d.posts.get(r.target)); previous = { status: p.status, reason: p.reason }; if (p.status === 'removido') ban('Esta publicação já está removida.'); d.posts.patch(r.target, { status: 'removido', reason: i.why }); }
       if (r.what === 'comentario') { const c = need(d.comments.get(r.target)); previous = { flag: !!c.hidden }; d.comments.patch(c.id, { hidden: true }); }
       if (r.what === 'historia') { const h = need(d.stories.get(r.target)); previous = { flag: !!h.removed }; d.stories.patch(h.id, { removed: true }); }
-      if (r.what === 'mensagem') { const m = need(d.messages.get(r.target)); if (m.deleted) ban('Esta mensagem já foi apagada.'); d.messages.patch(m.id, { deleted: true, text: '', media: [], poll: undefined, post: undefined, story: undefined, was: undefined, place: undefined, note: undefined, gif: undefined, game: undefined, plan: undefined, call: undefined }); const c = d.chats.get(m.chat); if (c) changed(x, d.chatMembers.by('chat', c.id).map(a => a.user), 'chats'); }
+      if (r.what === 'mensagem') { const m = need(d.messages.get(r.target)); if (m.deleted) ban('Esta mensagem já foi apagada.'); d.messages.patch(m.id,tombstone); d.reactions.by('target',m.id).forEach(a=>d.reactions.del(a.id)); const c = d.chats.get(m.chat); if (c) changed(x, d.chatMembers.by('chat', c.id).map(a => a.user), 'chats'); }
       if (r.what === 'canal') { const c = need(d.chats.get(r.target)); previous = { flag: !!c.closed }; d.chats.patch(c.id, { closed: true }); }
       if (r.what === 'evento') { const e = need(d.events.get(r.target)); previous = { flag: !!e.cancelled }; d.events.patch(e.id, { cancelled: true }); }
       if (r.what === 'grupo') { const g = need(d.groups.get(r.target)); previous = { frozen: g.frozen }; if (g.frozen) ban('A comunidade já está em pausa.'); d.groups.patch(g.id, { frozen: { at: x.now, by: x.me, why: i.why } }); }

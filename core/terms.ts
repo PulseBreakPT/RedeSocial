@@ -3,7 +3,7 @@
 import { as, notify, type Ctx } from './ctx';
 
 export const TERMS_DATE = '2026-12-27';
-export const TERMS = '2026-12-27.438734f96430d6f9';
+export const TERMS = '2026-12-27.b221c9db89cd78bc';
 export function tellTerms(x: Ctx, id: string) {
   const u=x.db.users.get(id);
   if (!u || u.demo || u.termsAccepted?.v===TERMS || u.termsNotice?.v===TERMS) return;

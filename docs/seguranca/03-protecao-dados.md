@@ -36,3 +36,7 @@ Após preparação segura de eliminação, retirar os lugares e comentários pr�
 
 ### Inatividade e processos pendentes
 A revisão automática atual apenas considera contas comuns ativas, sem sessão em utilização, email verificado, 730 dias sem atividade e 180 dias após envio bem-sucedido de aviso. Não elimina automaticamente quando a conta tem denúncia em aberto (como titular ou denunciante), recurso pendente ou pedido de privacidade/apoio ainda não resolvido. Após resolução, o ciclo revalida o histórico de atividade e as condições de eliminação; não impede pedido voluntário do titular. A entrega real do aviso, integração durável do diário de eliminações, necessidade dos prazos e tratamento operacional de processos pendentes ainda exigem validação antes do lançamento.
+
+### Apagamento real e exceções
+
+O pedido de eliminação exige prova atual e retira credenciais, sessões, códigos pendentes, passkeys, subscrições push e os dados da conta abrangidos pelo motor, não apenas uma marca de desativação. Os testes usam contas sintéticas e verificam também que outra conta não é eliminada. A conservação de provas, decisões ou mensagens legítimas de terceiros deve ficar limitada à finalidade necessária e à base jurídica aplicável, com retenção e revisão documentadas; não equivale a conservar toda a conta. O artigo 17.º, n.º 3, do RGPD contém exceções condicionais, não uma autorização geral de conservação. A eliminação física de ficheiros, caches, cópias externas e restauros de produção requer validação operacional separada.

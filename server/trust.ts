@@ -10,16 +10,18 @@ import {join} from 'node:path';
 
 // Índice local separado por prefixo. Nenhum dado sai do servidor.
 export async function checkExposure(value:string, directory:string) {
-  const digest=createHash('sha1').update(value,'utf8').digest('hex').toUpperCase();
-  let hit=false;
-  try {
-    const rows=(await readFile(join(directory,digest.slice(0,5)+'.txt'),'utf8')).trim().split(/\r?\n/);
-    if(rows.some(line=>!(/^[A-F0-9]{35}:\d+$/i.test(line)))) throw new Error();
-    hit=rows.some(line=>line.slice(0,35).toUpperCase()===digest.slice(5) && Number(line.slice(36))>0);
-  } catch {
-    throw new Fault('Não foi possível verificar a segurança da palavra-passe. Volta a tentar.');
+  // O verificador de palavras-passe usa NFKC; uma variante Unicode equivalente
+  // não pode escapar à lista local só por ter representação diferente.
+  for(const candidate of new Set([value,value.normalize('NFKC')])){
+    const digest=createHash('sha1').update(candidate,'utf8').digest('hex').toUpperCase();
+    let hit=false;
+    try {
+      const rows=(await readFile(join(directory,digest.slice(0,5)+'.txt'),'utf8')).trim().split(/\r?\n/);
+      if(rows.some(line=>!(/^[A-F0-9]{35}:\d+$/i.test(line)))) throw new Error();
+      hit=rows.some(line=>line.slice(0,35).toUpperCase()===digest.slice(5) && Number(line.slice(36))>0);
+    } catch {throw new Fault('Não foi possível verificar a segurança da palavra-passe. Volta a tentar.');}
+    if(hit)throw new Fault('Esta palavra-passe já apareceu numa fuga de dados. Escolhe outra.');
   }
-  if(hit) throw new Fault('Esta palavra-passe já apareceu numa fuga de dados. Escolhe outra.');
 }
 export function annualReport(x:Ctx) {
   const year=new Date(x.now).getUTCFullYear()-1;

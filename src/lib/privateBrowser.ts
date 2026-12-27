@@ -1,5 +1,6 @@
 // Dados de formulários e pesquisas da sessão. Sem armazenamento persistente partilhado.
 import { past, savedSearches } from './past';
+import { clearCommandUsage } from './commandUsage';
 const formDrafts = new Map<string, Record<string, unknown>>();
 const OLD = ['largo:registo', 'largo:denuncia', 'largo:pesquisas', 'largo:pesquisas-guardadas'];
 export const kept = {
@@ -9,7 +10,7 @@ export const kept = {
 };
 // Os dados legados eram globais, sem proprietário verificável; nunca os importar para outra conta.
 export function clearPrivateBrowserState() {
-  formDrafts.clear(); past.write([]); savedSearches.write([]);
+  formDrafts.clear(); past.write([]); savedSearches.write([]); clearCommandUsage();
   for (const key of OLD) {
     try { localStorage.removeItem(key); } catch { /* armazenamento indisponível */ }
     try { sessionStorage.removeItem(key); } catch { /* armazenamento indisponível */ }

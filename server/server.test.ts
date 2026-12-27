@@ -34,6 +34,21 @@ describe('contas', () => {
     const a = await join2('ana'); expect((await a.rpc('getMe')).role).toBe('admin'); await a.auth('logout'); await expect(a.rpc('getMe')).rejects.toMatchObject({ status: 401 }); await expect(a.auth('login', { who: 'ana', password: 'errada123' })).rejects.toMatchObject({ status: 403 }); await a.auth('login', { who: 'ANA@mail.pt', password: 'segredo-forte-fiavel-ana' }); expect((await a.rpc('getMe')).handle).toBe('ana'); expect(JSON.stringify(app.vault.creds.all())).not.toContain('segredo-forte-fiavel-ana'); expect(JSON.stringify(app.vault.sessions.all())).not.toContain(a.jar().split('=')[1]);
     await expect(join2('ana')).rejects.toThrow(/já/i); await expect(browser().auth('register', { termsVersion:TERMS, name: 'Eva', handle: 'evaa', birth: '1990-01-01', contact: 'eva@mail.pt', password: '12345678' })).rejects.toThrow(/adivinha/);
   });
+  it('campos extra do cliente, cabeçalhos e pedidos anónimos não atribuem nem simulam administração',async()=>{
+    const b=browser(),admin=app.db.users.by('handle','ana')[0]!.id,
+      fields={role:'admin',staffRoles:['preset-admin'],staffVerified:true,staffScope:admin,admin:true,verified:true,user:admin};
+    const answer=await b.auth('register',{termsVersion:TERMS,name:'Teste autorização',handle:'spoofstaff',birth:'1990-01-01',contact:'spoofstaff@example.invalid',password:'segredo-sintetico-987',...fields});
+    expect(app.db.users.get(answer.user)).toMatchObject({role:'pessoa',verified:false});
+    expect(app.db.users.get(answer.user)?.staffRoles).toBeUndefined();
+    await b.rpc('updateProfile',{bio:'Teste',...fields});
+    expect((await b.rpc('getMe')).role).toBe('pessoa');
+    await expect(b.rpc('getPanel',{days:7,...fields})).rejects.toMatchObject({status:403});
+    await expect(b.rpc('setRole',{...fields,who:answer.user,role:'admin'})).rejects.toMatchObject({status:403});
+    const body=JSON.stringify({...fields,who:answer.user,role:'admin'});
+    const anonymous=await browser().send('/api/rpc/setRole',{method:'POST',headers:{'content-type':'application/json','x-largo-account':admin,'x-role':'admin'},body});expect(anonymous.status).toBe(401);
+    const forged=await b.send('/api/rpc/setRole',{method:'POST',headers:{'content-type':'application/json','x-largo-account':admin,'x-role':'admin'},body});expect(forged.status).toBe(409);
+    expect(app.db.users.get(answer.user)?.role).toBe('pessoa');
+  });
   it('o painel exige uma sessão de autenticação reforçada e não apenas ser administrador', async () => {
     const a=browser(); await a.auth('login',{who:'ana',password:'segredo-forte-fiavel-ana'}); await expect(a.rpc('getPanel',{days:7})).rejects.toMatchObject({status:403});
     const {key}=await a.auth('totpStart',{proof:'segredo-forte-fiavel-ana'}); const {codes}=await a.auth('totpOn',{code:await totp(key,Math.floor(Date.now()/30000))}); adminRecovery=codes;
@@ -44,6 +59,16 @@ describe('contas', () => {
   it('confirma o email, entra com código e recupera a palavra-passe', async () => {
     const b = await join2('bia'); await until(() => mails.some((m) => m.to === 'bia@mail.pt')); await b.auth('contactConfirm', { to: 'bia@mail.pt', code: code('bia@mail.pt') }); expect((await b.auth('security')).emailOk).toBe(true); const c = browser(); await c.auth('sendCode', { to: 'bia@mail.pt', why: 'entrar' }); expect(app.vault.codes.get('entrar:bia@mail.pt')?.hash).not.toBe(await digest(`entrar:bia@mail.pt:${code('bia@mail.pt')}`)); await expect(c.auth('loginCode', { to: 'bia@mail.pt', code: '000000' })).rejects.toThrow(/não está certo/); await c.auth('loginCode', { to: 'bia@mail.pt', code: code('bia@mail.pt') }); expect((await c.rpc('getMe')).handle).toBe('bia'); await expect(c.auth('loginCode', { to: 'bia@mail.pt', code: code('bia@mail.pt') })).rejects.toThrow(/válido/);
     const n = mails.length; expect(await c.auth('sendCode', { to: 'ninguem@mail.pt', why: 'recuperar' })).toEqual({ to: 'ninguem@mail.pt' }); expect(mails).toHaveLength(n); const d = browser(); await d.auth('sendCode', { to: 'bia@mail.pt', why: 'recuperar' }); await d.auth('reset', { to: 'bia@mail.pt', code: code('bia@mail.pt'), password: 'nova-segura-mais-longa-1' }); await expect(b.rpc('getMe')).rejects.toMatchObject({ status: 401 });
+  });
+  it('login e recuperação uniformizam respostas e limitam diferenças de tempo em contas desconhecidas e bloqueadas',async()=>{
+    const a=await join2('uniforme'),b=browser();
+    await a.auth('contactConfirm',{to:'uniforme@mail.pt',code:code('uniforme@mail.pt')});
+    const call=async(name:string,input:unknown)=>{const at=performance.now(),res=await b.send('/api/auth/'+name,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)}),data=await res.json();return {status:res.status,data,ms:performance.now()-at};};
+    const known=await call('login',{who:'uniforme@mail.pt',password:'errada'}),missing=await call('login',{who:'ausente@mail.pt',password:'errada'});
+    app.vault.creds.patch(a.id,{locked:Date.now()+900000});const locked=await call('login',{who:'uniforme@mail.pt',password:'errada'});
+    for(const result of [missing,locked])expect({status:result.status,data:result.data}).toEqual({status:known.status,data:known.data});
+    for(const result of [known,missing,locked])expect(result.ms).toBeGreaterThanOrEqual(550);
+    for(const to of ['uniforme@mail.pt','ausente@mail.pt']){const result=await call('sendCode',{to,why:'recuperar'});expect({status:result.status,data:result.data}).toEqual({status:200,data:{to}});expect(result.ms).toBeGreaterThanOrEqual(220);}
   });
   it('diz se o nome está livre antes de criar a conta', async () => { await join2('nuno'); const b = browser(); expect(await b.auth('tryHandle', { handle: 'nuno_livre' })).toEqual({ free: true, ideas: [] }); const r = await b.auth('tryHandle', { handle: 'NUNO' }); expect(r.free).toBe(false); expect(r.ideas).toHaveLength(3); for (const h of r.ideas) expect((await b.auth('tryHandle', { handle: h })).free).toBe(true); });
   it('dois passos: liga, exige o código, não aceita o mesmo duas vezes, e há códigos de recurso', async () => {
@@ -179,7 +204,7 @@ describe('rede', () => {
     const boss = browser(); const flow=await boss.auth('login', { who: 'ana', password: 'segredo-forte-fiavel-ana' }); await boss.auth('second',{flow:flow.flow,code:adminRecovery[1]}); const p = await join2('painel'); for (const op of ['getPanel', 'getSystem', 'getTeam', 'getSite']) await expect(p.rpc(op, op === 'getPanel' ? { days: 7 } : undefined)).rejects.toMatchObject({ status: 403 });
     const up = () => p.send('/api/media?name=x.txt', { method: 'POST', body: 'olá', headers: { 'content-type': 'text/plain' } }); expect((await up()).status).toBe(200); await boss.rpc('setBrake', { id: 'ficheiros', on: true, why: 'Estamos a arrumar o armazém.' }); expect((await up()).status).toBe(403); await boss.rpc('setBrake', { id: 'ficheiros', on: false, why: '' }); expect((await up()).status).toBe(200);
     const sys = await boss.rpc('getSystem'); expect(sys.machine).toMatchObject({ kind: 'servidor', store: cfg.database ? 'Postgres' : 'SQLite' }); expect(sys.machine.minutes).toHaveLength(60); expect(sys.machine.minutes.at(-1).n + sys.machine.minutes.at(-2).n).toBeGreaterThan(0); expect(JSON.stringify(sys)).not.toMatch(/segredo|mail\.pt/);
-    expect((await boss.rpc('getAccount', { who: 'painel' })).access).toEqual({ sessions: 1, two: false }); expect(await boss.rpc('endSessions', { who: p.id })).toEqual({ n: 1 }); await expect(p.rpc('getMe')).rejects.toMatchObject({ status: 401 });
+    expect((await boss.rpc('getAccount', { who: 'painel' })).access).toEqual({ sessions: 1, two: false,lastAccess:expect.any(Number) }); expect(await boss.rpc('endSessions', { who: p.id })).toEqual({ n: 1 }); await expect(p.rpc('getMe')).rejects.toMatchObject({ status: 401 });
   });
   it('mantém todas as perguntas livres e fontes da pesquisa no próprio servidor', async () => {
     const a = await join2('paga'), before=aiRequests.length;
@@ -213,13 +238,16 @@ describe('rede', () => {
     await expect(a.rpc('assist',{do:'traduzir',post:post.id,lang:'en'})).rejects.toThrow();
     expect(aiRequests).toHaveLength(before);
     await a.rpc('updateSettings',{privado:false});
-    expect(await a.rpc('assist',{do:'traduzir',post:post.id,lang:'en'})).toMatchObject({ai:true});
-    expect(aiRequests).toHaveLength(before+1);expect(aiRequests.at(-1)).not.toContain('MARCADOR');
+    await expect(a.rpc('assist',{do:'traduzir',post:post.id,lang:'en'})).rejects.toThrow();
+    await expect(b.rpc('assist',{do:'traduzir',post:post.id,lang:'en'})).rejects.toThrow();
+    const publicPost=await a.rpc('publish',{text:'Contacto de terceiro pessoa@example.invalid em texto público.',audience:'publico',media:[]});
+    await expect(b.rpc('assist',{do:'traduzir',post:publicPost.id,lang:'en'})).rejects.toThrow();
+    expect(aiRequests).toHaveLength(before);
     await expect(a.rpc('assist',{do:'traduzir',post:post.id,text:'mistura privada',lang:'en'})).rejects.toThrow();
     app.db.posts.patch(post.id,{sensitive:true});
     await expect(a.rpc('assist',{do:'traduzir',post:post.id,lang:'en'})).rejects.toThrow();
     expect(await a.rpc('ask',{q:'Texto a traduzir'})).toMatchObject({ai:false});
-    expect(aiRequests).toHaveLength(before+1);
+    expect(aiRequests).toHaveLength(before);
   });
   it('não deixa espreitar a rede interna', () => { for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.1.1', '172.20.0.1', '100.64.0.1', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '0.0.0.0']) expect([ip, internal(ip)]).toEqual([ip, true]); for (const ip of ['1.1.1.1', '2606:4700::1111']) expect(internal(ip)).toBe(false); });
 });

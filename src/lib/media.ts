@@ -31,10 +31,7 @@ export async function send(file: File, o: { asFile?: boolean; onProgress?: (p: n
   if (/^(video|audio)\//.test(file.type)) return backend().upload(file, { ...up, name:file.type.startsWith('video/')?'video':'audio', ...await probe(file, file.type.startsWith('video/') ? 'video' : 'audio') });
   return backend().upload(file, { ...up, asFile: true });
 }
-/** Doze cores da fotografia, para se ver desfocada antes de chegar. Só vai nas publicações: quem a recebe já podia ver a fotografia. */
-export async function toneOf(file: Blob): Promise<string | undefined> {
-  try { const bmp = await createImageBitmap(file, { resizeWidth: 4, resizeHeight: 3, resizeQuality: 'medium' }), cv = document.createElement('canvas'); cv.width = 4; cv.height = 3; const g = cv.getContext('2d')!; g.drawImage(bmp, 0, 0, 4, 3); bmp.close(); const d = g.getImageData(0, 0, 4, 3).data; let out = ''; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) out += d[i + k]!.toString(16).padStart(2, '0'); return out; } catch { return undefined; }
-}
+export const toneOf=(file:Blob)=>import('./imageTone').then(m=>m.toneOf(file),()=>undefined);
 export const use = (m: MediaRow): MediaUse => ({ id: m.id, kind: m.kind, name: m.name, size: m.size, ...(m.w && { w: m.w }), ...(m.h && { h: m.h }), ...(m.dur && { dur: m.dur }) });
 export const pick = (accept: string, multiple = false) => new Promise<File[]>((ok) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = multiple; i.onchange = () => ok([...i.files ?? []]); i.oncancel = () => ok([]); i.click(); });
 
@@ -52,13 +49,7 @@ export function record(stream: MediaStream, kind: 'video' | 'audio') {
     stop: () => new Promise<File>((ok) => { rec.onstop = () => { const type = (rec.mimeType || mime || `${kind}/webm`).split(';')[0]!; ok(new File(parts, `${kind === 'video' ? t('video') : t('voz')}.${type.includes('mp4') ? 'mp4' : type.includes('ogg') ? 'ogg' : 'webm'}`, { type })); }; if (rec.state === 'recording') before += Date.now() - from; if (rec.state === 'inactive') rec.onstop(new Event('stop')); else rec.stop(); }) };
 }
 
-const drawn = new Map<string, Promise<number[] | undefined>>();
-/** A forma do som, em 28 barras. Sem ela, quem mostra usa uma inventada. */
-export function peaks(id: string, src: string): Promise<number[] | undefined> {
-  let job = drawn.get(id); if (job) return job;
-  job = (async () => { try { const data = await (await fetch(src)).arrayBuffer(); if (data.byteLength > 6e6) return; const wave = (await new OfflineAudioContext(1, 1, 16_000).decodeAudioData(data)).getChannelData(0), n = 28, step = Math.floor(wave.length / n); if (!step) return; const list = Array.from({ length: n }, (_, i) => { let sum = 0; for (let k = i * step; k < (i + 1) * step; k += 8) sum += wave[k]! ** 2; return Math.sqrt(sum / (step / 8)); }), top = Math.max(...list, 0.01); return list.map((x) => 14 + (x / top) * 86); } catch { return undefined; } })();
-  drawn.set(id, job); return job;
-}
+export const peaks=(id:string,src:string)=>import('./waveform').then(m=>m.peaks(id,src),()=>undefined);
 
 // ---------- transcrever ----------
 interface Speech { lang: string; continuous: boolean; interimResults: boolean; start(track?: MediaStreamTrack): void; stop(): void; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null }
