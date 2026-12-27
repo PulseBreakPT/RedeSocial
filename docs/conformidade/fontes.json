@@ -1518,6 +1518,41 @@
       "reviewScope": "p. 2, limites profissionais e controlo de etiquetas em fotografias",
       "finding": "A orientação recomenda impedir etiquetas sem permissão; é dirigida a educadores, não uma obrigação legal universal.",
       "application": "Não apresentar a terceiros etiquetas fotográficas pendentes; reforçar confirmação de menores e distinguir autorização de etiqueta de autorização da imagem."
+    },
+    {
+      "id": "w3c-png3-privacy",
+      "url": "https://www.w3.org/TR/2025/REC-png-3-20250624/",
+      "title": "Portable Network Graphics (PNG) Specification (Third Edition)",
+      "authority": "W3C",
+      "kind": "norma",
+      "topics": [
+        "privacidade",
+        "seguranca",
+        "multimedia"
+      ],
+      "versionDate": "2025-06-24",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "sec. 11.3.4.5 eXIf; blocos iTXt e propriedades estruturais",
+      "finding": "eXIf pode conter coordenadas GPS da fotografia; os blocos de texto podem incluir metadados XMP.",
+      "application": "Remover EXIF e texto nos uploads de imagens PNG antes de persistência; conservar estrutura e verificar integridade e limite."
+    },
+    {
+      "id": "webp-riff-container",
+      "url": "https://developers.google.com/speed/webp/docs/riff_container",
+      "title": "WebP Container Specification",
+      "authority": "Google Developers",
+      "kind": "documentacao",
+      "topics": [
+        "privacidade",
+        "multimedia"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "estrutura RIFF e blocos EXIF/XMP",
+      "finding": "WebP também contém metadados EXIF/XMP, incluindo imagens animadas.",
+      "application": "Investigar a sanitização futura de WebP sem perder animação; não está coberto pelo filtro PNG."
     }
   ]
 }
