@@ -37,6 +37,7 @@ jobs:
           test -d "$ANDROID_HOME/licenses"
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
           test -x "$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/dexdump"
           test -n "$JAVA_HOME_17_X64"
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
@@ -61,5 +62,7 @@ jobs:
             echo 'Inventário incompleto: dependência não resolvida.' >&2
             exit 2
           fi
-          python3 -B android/verify_bundle.py inventory android/app/build/outputs/bundle/release/app-release.aab
+          python3 -B android/verify_bundle.py inventory android/app/build/outputs/bundle/release/app-release.aab \
+            --dexdump "$ANDROID_HOME/build-tools/36.0.0/dexdump" \
+            --dependencies "$RUNNER_TEMP/lusorae-runtime-deps.txt"
           echo 'Inventário técnico de dependências e DEX registado; não constitui classificação de exportação.' >> "$GITHUB_STEP_SUMMARY"
