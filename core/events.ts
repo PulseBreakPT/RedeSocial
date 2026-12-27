@@ -8,7 +8,7 @@ import { holiday, LATE } from './sinais';
 import { clip, DAY, day, fold, HOUR, newId } from './text';
 import type * as T from './types';
 
-const href = (e: T.EventRow) => `/eventos/${e.id}`, answer = (x: Ctx, e: T.EventRow, who = x.me) => x.db.rsvps.get(`${e.id}:${who}`)?.state, isHost = (x: Ctx, e: T.EventRow) => e.host === x.me || !!e.co?.includes(x.me) || (!!e.group && rank(memberOf(x, e.group)) >= 2);
+const href = (e: T.EventRow) => `/eventos/${e.id}`, answer = (x: Ctx, e: T.EventRow, who = x.me) => {const state=x.db.rsvps.get(`${e.id}:${who}`)?.state;return state==='convidado'&&!validEventInvite(x,e,who)?undefined:state;}, isHost = (x: Ctx, e: T.EventRow) => e.host === x.me || !!e.co?.includes(x.me) || (!!e.group && rank(memberOf(x, e.group)) >= 2);
 const crowd = (x: Ctx, e: T.EventRow) => x.db.rsvps.by('event', e.id).map((r) => r.user), IN: T.RsvpRow['state'][] = ['vou', 'talvez', 'espera'];
 /** Sem hora de acabar, um encontro dura três horas. Com o dia por escolher, vale até passar o último dos dias propostos. */
 export const endOf = (e: T.EventRow) => (e.days ? Math.max(...e.days.map((d) => d.at)) + 3 * HOUR : e.until ?? e.at + 3 * HOUR);
@@ -17,8 +17,18 @@ function groupEventAccess(x:Ctx,e:T.EventRow){
  const g=x.db.groups.get(e.group);
  return !!g && x.db.members.get(g.id+':'+x.me)?.state!=='banido' && (g.privacy==='publico'||!!memberOf(x,g.id));
 }
+// Convites antigos não conservam autorização. O RSVP não guarda o autor do convite,
+// pelo que a autorização atual do organizador é também necessária.
+function eventInviteAllowed(x:Ctx,e:T.EventRow,who:string){
+ const y=as(x,who),u=x.db.users.get(who),h=x.db.users.get(e.host);
+ return !e.cancelled&&endOf(e)>=x.now&&groupEventAccess(y,e)&&groupEventAccess(as(x,e.host),e)&&canInvitePerson(as(x,e.host),who)
+   &&(!x.env.requireGuardianVerification||(age(u?.birth??'',x.now)>=18&&age(h?.birth??'',x.now)>=18));
+}
+export function validEventInvite(x:Ctx,e:T.EventRow,who=x.me){
+ return x.db.rsvps.get(`${e.id}:${who}`)?.state==='convidado'&&eventInviteAllowed(x,e,who);
+}
 // Um RSVP histórico ou um coorganizador não conserva acesso a uma comunidade revogada.
-export const seesEvent = (x: Ctx, e: T.EventRow) => groupEventAccess(x,e) && (e.host === x.me || (x.db.rsvps.has(`${e.id}:${x.me}`) && (!blocked(x, x.me, e.host) || ['vou', 'talvez', 'espera'].includes(x.db.rsvps.get(`${e.id}:${x.me}`)!.state))) || (!blocked(x, x.me, e.host) && active(x, x.db.users.get(e.host)) && (e.group ? !!x.db.groups.get(e.group) && canSeeGroup(x, x.db.groups.get(e.group)!) : e.audience === 'publico' || (e.audience === 'amigos' && friends(x, x.me, e.host)))));
+export const seesEvent = (x: Ctx, e: T.EventRow) => groupEventAccess(x,e) && (e.host === x.me || (!!answer(x,e) && (!blocked(x, x.me, e.host) || IN.includes(answer(x,e)!))) || (!blocked(x, x.me, e.host) && active(x, x.db.users.get(e.host)) && (e.group ? !!x.db.groups.get(e.group) && canSeeGroup(x, x.db.groups.get(e.group)!) : e.audience === 'publico' || (e.audience === 'amigos' && friends(x, x.me, e.host)))));
 const eventRow = (x: Ctx, eid: string) => { const e = need(x.db.events.get(eid), 'Este encontro já não existe.'); if (!seesEvent(x, e)) throw new Fault('Não encontrámos este encontro.', 'nada'); return e; };
 // O endereço e a ligação do encontro têm audiência mais restrita que a ficha.
 export function eventLocationVisible(x:Ctx,e:T.EventRow){
@@ -79,7 +89,7 @@ export const events = {
   getEvent: read('events', obj({ id }), (x, i) => {
     const e = eventRow(x, i.id), order = ['vou', 'espera', 'talvez', 'convidado'], see = eventAlbumVisible(x, e), c = e.chat ? x.db.chats.get(e.chat) : undefined;
     return {
-      ...eventView(x, e), log: [...(e.log ?? [])].reverse().map((l) => ({ at: l.at, what: l.what, by: person(x, l.by) })), once: !!e.base, guests: x.db.rsvps.by('event', e.id).filter((r) => r.state !== 'nao' && eventAssociationVisible(x,e,r.user)).sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.at - b.at).slice(0, 300).map((r) => ({ person: person(x, r.user), state: r.state,
+      ...eventView(x, e), log: [...(e.log ?? [])].reverse().map((l) => ({ at: l.at, what: l.what, by: person(x, l.by) })), once: !!e.base, guests: x.db.rsvps.by('event', e.id).filter((r) => r.state !== 'nao' && (r.state!=='convidado'||validEventInvite(x,e,r.user)) && eventAssociationVisible(x,e,r.user)).sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.at - b.at).slice(0, 300).map((r) => ({ person: person(x, r.user), state: r.state,
         ...(r.state==='vou' && isHost(x,e) && {solo:r.solo, absent:endOf(e)<x.now && !e.here?.includes(r.user)}),
         ...(r.state==='vou' && (isHost(x,e)||answer(x,e)==='vou') && {ride:r.ride}) })),
       bring: (e.bring ?? []).map((b) => ({ id: b.id, what: b.what, mine: b.who === x.me, canDrop: b.by === x.me || isHost(x, e), taken:!!b.who, ...(b.who && eventAssociationVisible(x,e,b.who) && { who: person(x, b.who) }) })), album: see, photos: see ? (e.photos ?? []).filter(p=>eventPhotoVisible(x,e,p.by)).map((p) => ({ media: withoutMediaTags(p.media), by: person(x, p.by), canDrop: p.by === x.me || isHost(x, e) })) : [], talking: c&&eligibleParticipation(x,e,x.me) ? chatIds(x, c).length : 0,
@@ -114,7 +124,7 @@ export const events = {
   }),
   /** Já cheguei. Abre uma hora antes e fecha quando o encontro acaba. */
   checkIn: write('events', obj({ id, on: bool }), (x, i) => { const e = eventRow(x, i.id); inside(x, e); if (e.days || x.now < e.at - HOUR || x.now > endOf(e)) ban('Só dá para dizer que chegaste a partir de uma hora antes.'); const here = (e.here ?? []).filter((u) => u !== x.me); x.db.events.patch(e.id, { here: i.on ? [...here, x.me] : here }); say(x, e); }),
-  cancelEvent: write('events', obj({ id }), (x, i) => { const e = eventRow(x, i.id); if (!isHost(x, e)) ban('Só quem organiza pode cancelar.'); x.db.events.patch(e.id, { cancelled: true }); for (const r of x.db.rsvps.by('event', e.id)) if (r.state !== 'nao') notify(x, r.user, 'eventoMudou', { href: href(e), key: e.id, name: e.name, text: e.at > x.now && e.at - x.now < LATE ? 'Foi cancelado em cima da hora. Já não vás.' : 'O encontro foi cancelado.' }); say(x, e, 'posts'); }),
+  cancelEvent: write('events', obj({ id }), (x, i) => { const e = eventRow(x, i.id); if (!isHost(x, e)) ban('Só quem organiza pode cancelar.'); const recipients=x.db.rsvps.by('event',e.id).filter(r=>r.state!=='nao'&&(r.state!=='convidado'||validEventInvite(x,e,r.user))); x.db.events.patch(e.id, { cancelled: true }); for (const r of recipients) notify(x, r.user, 'eventoMudou', { href: href(e), key: e.id, name: e.name, text: e.at > x.now && e.at - x.now < LATE ? 'Foi cancelado em cima da hora. Já não vás.' : 'O encontro foi cancelado.' }); say(x, e, 'posts'); }),
   tripOptions: write('events',obj({id,guest:bool,solo:bool,ride:text(100)}),(x,i)=>{
     const e=eventRow(x,i.id), m=need(x.db.rsvps.get(e.id+':'+x.me));
     if (e.cancelled || e.at<=x.now || m.state!=='vou') ban('Confirma a presença antes do encontro.');
@@ -134,7 +144,7 @@ export const events = {
   }),
   inviteToEvent: write('events', obj({ id, who: list(id, 100, 1) }), (x, i) => {
     const e = eventRow(x, i.id); if (e.audience === 'convidados' && !isHost(x, e)) ban('Neste encontro, só quem organiza convida.'); if (e.cancelled) ban('Este encontro foi cancelado.'); limit(x, 'convite', 60, HOUR); let n = 0;
-    for (const w of i.who) { if (x.db.rsvps.has(`${e.id}:${w}`) || !canInvitePerson(x,w) || !groupEventAccess(as(x,w),e)) continue; n++; x.db.rsvps.put({ id: `${e.id}:${w}`, event: e.id, user: w, state: 'convidado', at: x.now }); notify(x, w, 'evento', { href: href(e), key: e.id, name: e.name }); }
+    for (const w of i.who) { const prior=x.db.rsvps.get(`${e.id}:${w}`); if ((prior&&(prior.state!=='convidado'||validEventInvite(x,e,w))) || !canInvitePerson(x,w) || !eventInviteAllowed(x,e,w)) continue; n++; x.db.rsvps.put({ id: `${e.id}:${w}`, event: e.id, user: w, state: 'convidado', at: x.now }); notify(x, w, 'evento', { href: href(e), key: e.id, name: e.name }); }
     say(x, e); return { n };
   }),
   voteDays: write('events', obj({ id, days: list(id, 8) }), (x, i) => {
@@ -232,7 +242,7 @@ export function repeatEvents(x: Ctx) {
     // Uma data mudada só daquela vez não passa para a seguinte.
     const { reminded: _r, eve: _e, nudged: _n, lone: _o, hushed: _u, photos: _p, was: _w, here: _h, log: _l, base, bring, ...kept } = e, same = base ? { ...kept, ...base } : kept, end = base ? base.until && base.until - base.at : e.until && e.until - e.at, next = x.db.events.put({ ...same, id: newId('e'), at, made: x.now, until: end ? at + end : undefined, ...(bring && { bring: bring.map(({ who: _q, ...b }) => b) }) }), h = as(x, e.host);
     x.db.events.patch(e.id, { every: undefined }); x.db.rsvps.put({ id: `${next.id}:${e.host}`, event: next.id, user: e.host, state: 'vou', at: x.now });
-    for (const r of x.db.rsvps.by('event', e.id)) if (r.user !== e.host && IN.includes(r.state) && canInvitePerson(h,r.user) && groupEventAccess(as(x,r.user),next)) { x.db.rsvps.put({ id: `${next.id}:${r.user}`, event: next.id, user: r.user, state: 'convidado', at: x.now }); notify(h, r.user, 'evento', { href: href(next), key: next.id, name: next.name, text: 'Outra vez, na próxima data.' }); }
+    for (const r of x.db.rsvps.by('event', e.id)) if (r.user !== e.host && IN.includes(r.state) && eventInviteAllowed(x,next,r.user)) { x.db.rsvps.put({ id: `${next.id}:${r.user}`, event: next.id, user: r.user, state: 'convidado', at: x.now }); notify(h, r.user, 'evento', { href: href(next), key: next.id, name: next.name, text: 'Outra vez, na próxima data.' }); }
     say(h, next);
   }
 }

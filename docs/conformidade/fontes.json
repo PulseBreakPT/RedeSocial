@@ -2193,6 +2193,23 @@
       "reviewScope": "Excerto indexado p. 12, definições e limiar de autonomia.",
       "finding": "Propõe autonomia aos 16; não constitui lei aprovada nem vigente.",
       "application": "Separar limiares etários, prova e consentimento; acompanhar texto final."
+    },
+    {
+      "id": "ico-privacy-settings-children",
+      "url": "https://ico.org.uk/switched-on-to-privacy/choosing-settings/privacy-settings/",
+      "title": "ICO — Privacy settings",
+      "authority": "ICO",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto indexado da orientação britânica a famílias sobre contactos e visibilidade.",
+      "finding": "Definições de contactos e privacidade podem reduzir a exposição a desconhecidos e ao assédio.",
+      "application": "Referência comparativa não vinculativa em Portugal: aplicar preferências atuais também aos convites antigos."
     }
   ]
 }
