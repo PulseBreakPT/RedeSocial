@@ -121,3 +121,17 @@ it('revalida audiência comunitária em pesquisa, ficha, memórias e ações com
  expect((await w.as('eva','getTimeline',{})).items.some(e=>e.id===id)).toBe(false);
  expect((await w.as('ana','getTimeline',{})).items.find(e=>e.id===id)?.text).toContain(base.place);
 });
+
+it('convites de encontros e recorrência respeitam contactos atuais, idade, contas ativas e bloqueios',async()=>{
+ const w=world();w.db.users.patch('rui',{birth:'2012-06-01'});w.db.guards.put({id:'rui:eva',child:'rui',parent:'eva',state:'ativa',limit:0,at:T0});w.db.users.patch('gil',{birth:'desconhecida'});
+ const {id}=await w.as('ana','saveEvent',{...base,every:'semana'});
+ expect(await w.as('ana','inviteToEvent',{id,who:['rui','gil','eva']})).toEqual({n:1});
+ expect(w.db.rsvps.has(id+':rui')).toBe(false);expect(w.db.rsvps.has(id+':gil')).toBe(false);
+ for(const [from,to] of [['ana','rui'],['rui','ana']] as const)w.db.edges.put({id:`amigo:${from}>${to}`,kind:'amigo',from,to,at:T0});
+ expect(await w.as('ana','inviteToEvent',{id,who:['rui']})).toEqual({n:1});
+ await w.as('rui','rsvp',{id,state:'vou'});await w.as('eva','rsvp',{id,state:'vou'});
+ await w.as('ana','block',{who:'rui',on:true});w.db.users.patch('eva',{status:'desativada'});
+ w.pass(3*D);
+ const next=w.db.events.all().find(e=>e.id!==id)!;expect(next).toBeDefined();
+ expect(w.db.rsvps.has(next.id+':rui')).toBe(false);expect(w.db.rsvps.has(next.id+':eva')).toBe(false);
+});

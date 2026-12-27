@@ -285,3 +285,16 @@ describe('separação entre gestão comunitária e casos da plataforma', () => {
   });
 
 });
+
+it('convites de comunidades não contactam menores ou idades desconhecidas sem amizade mútua nem substituem pedidos',async()=>{
+ const w=world();w.add('mia','2012-06-01');w.db.guards.put({id:'mia:eva',child:'mia',parent:'eva',state:'ativa',limit:0,at:T0});w.db.users.patch('gil',{birth:'idade-desconhecida'});
+ const {id}=await w.as('ana','createGroup',{...group,askJoin:true});
+ await w.as('ana','inviteToGroup',{id,who:['mia','gil','rui']});
+ expect(w.db.members.has(id+':mia')).toBe(false);expect(w.db.members.has(id+':gil')).toBe(false);expect(w.db.members.get(id+':rui')?.state).toBe('convidado');
+ await w.as('mia','joinGroup',{id});await w.as('ana','inviteToGroup',{id,who:['mia']});
+ expect(w.db.members.get(id+':mia')?.state).toBe('pedido');
+ await w.as('ana','setMember',{id,who:'mia',do:'aceitar'});expect(w.db.members.get(id+':mia')?.state).toBe('membro');
+ for(const [from,to] of [['ana','mia'],['mia','ana']] as const)w.db.edges.put({id:`amigo:${from}>${to}`,kind:'amigo',from,to,at:T0});
+ const next=await w.as('ana','createGroup',{...group,name:'Outro grupo'});
+ await w.as('ana','inviteToGroup',{id:next.id,who:['mia']});expect(w.db.members.get(next.id+':mia')?.state).toBe('convidado');
+});
