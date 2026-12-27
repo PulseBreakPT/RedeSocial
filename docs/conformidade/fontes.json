@@ -2743,6 +2743,256 @@
       "reviewScope": "Documentação da diretiva auth_basic e respetiva herança em contextos de configuração.",
       "finding": "A proteção pode ser cancelada numa localização específica por configuração explícita, independentemente do servidor virtual.",
       "application": "Verificar separadamente raiz, API, média sintética e recurso estático sem autenticação, em vez de inferir todas as rotas a partir da raiz."
+    },
+    {
+      "id": "google-play-data-safety",
+      "url": "https://support.google.com/googleplay/android-developer/answer/10787469",
+      "title": "Google Play — Data safety",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "privacidade",
+        "google-play",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Definições de recolha, transmissão, exceções de partilha e tratamento efémero, WebView e responsabilidade por SDK.",
+      "finding": "Cada fluxo e fornecedor tem de ser avaliado; uma TWA não dispensa as declarações.",
+      "application": "Dossier dos 35 tipos Data Safety sem declarações definitivas automáticas."
+    },
+    {
+      "id": "google-play-user-data",
+      "url": "https://support.google.com/googleplay/android-developer/answer/10144311",
+      "title": "Google Play — User Data",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "privacidade",
+        "google-play",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Requisitos de política de privacidade, recolha, informação e eliminação.",
+      "finding": "Política acessível, informação factual e tratamento coerente.",
+      "application": "Preparar documentos autónomos e validar contactos e acesso externo antes de submissão."
+    },
+    {
+      "id": "google-play-account-deletion",
+      "url": "https://support.google.com/googleplay/android-developer/answer/13327111",
+      "title": "Google Play — Account deletion requirements",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "privacidade",
+        "google-play"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Recurso de eliminação dentro da aplicação e via web, sem reinstalação.",
+      "finding": "A rota informativa não basta: a pessoa deve poder pedir eliminação e conhecer retenções legítimas.",
+      "application": "Rota apagar-conta implementada; gate da beta e recuperação/contactos continuam a validar."
+    },
+    {
+      "id": "google-play-ugc",
+      "url": "https://support.google.com/googleplay/android-developer/answer/9876937",
+      "title": "Google Play — User-generated content",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "moderacao",
+        "google-play",
+        "menores"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Aceitação prévia de regras, denúncia, bloqueio e moderação.",
+      "finding": "Contas antigas e operações de upload precisam da mesma proteção.",
+      "application": "Aceitação explícita, versionada e testes de exceções de segurança/direitos."
+    },
+    {
+      "id": "google-play-child-safety",
+      "url": "https://support.google.com/googleplay/android-developer/answer/9878809",
+      "title": "Google Play — Child Endangerment",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "menores",
+        "google-play",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Normas de segurança infantil para redes sociais e procedimentos de resposta.",
+      "finding": "Proibição pública, denúncia in-app, atuação, reporte aplicável e contacto real.",
+      "application": "Normas CSAE/CSAM e ponto de contacto próprio; revisão operacional e pública pendentes."
+    },
+    {
+      "id": "google-play-child-safety-details",
+      "url": "https://support.google.com/googleplay/android-developer/answer/14747720",
+      "title": "Google Play — Child Safety Standards",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "menores",
+        "google-play",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Identificação explícita da app nas normas públicas, URL na Console e mecanismo de comunicação.",
+      "finding": "Existência de link e contacto não certifica procedimentos de atuação.",
+      "application": "Documento estático isolado e contacto designado ainda por verificar."
+    },
+    {
+      "id": "google-play-target-api",
+      "url": "https://support.google.com/googleplay/android-developer/answer/11926878",
+      "title": "Google Play — Target API level requirements",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "android",
+        "google-play",
+        "seguranca"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Requisito de target SDK para novas aplicações em dezembro de 2026.",
+      "finding": "O build preparado usa API 36; verificar a versão final do pacote.",
+      "application": "Gradle target/compile SDK 36 e validação bundletool em CI."
+    },
+    {
+      "id": "google-play-test-personal",
+      "url": "https://support.google.com/googleplay/android-developer/answer/14151465",
+      "title": "Google Play — App testing requirements for new personal developer accounts",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "android",
+        "google-play",
+        "qualidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Condição de conta pessoal nova e teste fechado antes de produção.",
+      "finding": "12 testadores inscritos continuamente durante 14 dias quando aplicável à data de criação da conta.",
+      "application": "Não contornar teste; data de criação e elegibilidade continuam por confirmar."
+    },
+    {
+      "id": "google-play-trader-status",
+      "url": "https://support.google.com/googleplay/android-developer/answer/17594752",
+      "title": "Google Play — Trader status declaration",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "google-play",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Definição, declaração ao nível de conta e condições para comerciante.",
+      "finding": "Projeto gratuito/pessoal pode enquadrar-se como não-comerciante, mas é necessário declarar de forma fiel, considerando toda a conta.",
+      "application": "Não preencher sem confirmação do titular; Lusorae permanece gratuito, sem planos."
+    },
+    {
+      "id": "google-play-app-content",
+      "url": "https://support.google.com/googleplay/android-developer/answer/9859455",
+      "title": "Google Play — Prepare your app for review",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "google-play",
+        "moderacao",
+        "qualidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Acesso à revisão, conteúdo, política, declarações e informação necessária.",
+      "finding": "A credencial de ensaio deve ter acesso suficiente ao candidato sem poderes de produção.",
+      "application": "Preparar revisão isolada, classificação e Data Safety baseados em evidências."
+    },
+    {
+      "id": "android-twa",
+      "url": "https://developer.android.com/develop/ui/views/layout/webapps/trusted-web-activities",
+      "title": "Android Developers — Trusted Web Activities",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "android",
+        "google-play",
+        "seguranca"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Invólucro TWA e relação com a origem web.",
+      "finding": "Associação digital e integração com navegador devem ser validadas no dispositivo.",
+      "application": "AAB preparado; DAL com impressão real da chave de assinatura ainda pendente."
+    },
+    {
+      "id": "github-actions-billing",
+      "url": "https://docs.github.com/en/actions/concepts/billing-and-usage",
+      "title": "GitHub Actions — Billing and usage",
+      "authority": "GitHub",
+      "kind": "documentacao",
+      "topics": [
+        "infraestrutura",
+        "android",
+        "qualidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Uso de runners standard em repositórios públicos.",
+      "finding": "Computação standard pública gratuita; consumo de armazenamento deve ser avaliado separadamente.",
+      "application": "Validação Android condicional a repo público, sem novas licenças nem armazenamento de AAB cobrável."
+    },
+    {
+      "id": "github-runner-ubuntu24-android",
+      "url": "https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md",
+      "title": "GitHub runner images — Ubuntu 24.04",
+      "authority": "GitHub",
+      "kind": "documentacao",
+      "topics": [
+        "infraestrutura",
+        "android",
+        "qualidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Inventário Android SDK plataforma 36 e Build Tools 36.0.0 instalados.",
+      "finding": "Não instalar SDK nem aceitar licenças automaticamente no trabalho.",
+      "application": "Runner gratuito confirmou o SDK e compilou bundle sem assinatura."
+    },
+    {
+      "id": "owasp-ssrf-prevention",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html",
+      "title": "OWASP — SSRF Prevention",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "google-play"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Validação de destino, protocolo, parsing e riscos de redirecionamento em pedidos iniciados pelo servidor.",
+      "finding": "Evitar pedidos externos controlados pelo utilizador se não forem necessários; verificar protocolos e redirecionamentos caso reativados.",
+      "application": "Desativar pré-visualização automática de links e manter cartão local sem pedidos."
     }
   ]
 }

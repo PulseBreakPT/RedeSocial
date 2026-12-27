@@ -68,7 +68,8 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     linkedAccounts:id=>identities.get(id)??[id],
     ...(backup && { backups: encryptedBackups(db,vault,backup) }),
     trustedReporters: new Set((process.env.LARGO_TRUSTED_REPORTERS??'').split(',').map(k=>k.trim()).filter(Boolean)),
-    online: (u) => live.has(u), limits: cfg.limits, preview: services.preview ?? ext.preview,
+    // Não contactar destinos externos ao produzir cartões de ligações. A injeção explícita é só para ensaios controlados.
+    online: (u) => live.has(u), limits: cfg.limits, ...(services.preview && {preview:services.preview}),
     // O servidor pede por toda a gente: quem dá o tempo não chega a ver o endereço de ninguém.
     weather: services.weather ?? forecaster({ agent: `${cfg.site.replace(/[^\x20-\x7e]/g, '')}/1.0 (+${cfg.url})` }), ...(ai && { ai }), after: (ms, fn) => { setTimeout(() => { fn(); void settle(); }, ms).unref(); },
     emit(to, e) { const m = JSON.stringify(e); for (const u of to) for (const s of live.get(u) ?? []) if(!authorisedSocket(s))s.close(4001); else if(s.readyState===1&&s.bufferedAmount<2_000_000)s.send(m); },
