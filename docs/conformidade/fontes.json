@@ -815,6 +815,42 @@
       "reviewScope": "Obrigações de identificação do prestador na versão consolidada.",
       "finding": "Identificação, endereço e contacto, registo e NIF quando aplicáveis; dados reais em falta não podem ser inventados.",
       "application": "Avaliar enquadramento económico e operador real antes de abertura; conservar bloqueio de lançamento e prova versionada das condições."
+    },
+    {
+      "id": "sqlite-corruption",
+      "url": "https://sqlite.org/howtocorrupt.html",
+      "title": "SQLite — How To Corrupt An SQLite Database File",
+      "authority": "SQLite",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "dados"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto oficial sobre ficheiros, ligações, WAL e descritores.",
+      "finding": "O diário e WAL estão associados ao nome; ligações e acessos incoerentes podem causar corrupção.",
+      "application": "Verificar proprietário, tipo e ligações dos auxiliares SQLite existentes antes de abrir a base, e permissões da pasta pelo descritor."
+    },
+    {
+      "id": "node-fs-descriptors",
+      "url": "https://nodejs.org/api/fs.html",
+      "title": "Node.js — File system",
+      "authority": "Node.js",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "dados"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto oficial sobre ficheiros, ligações, WAL e descritores.",
+      "finding": "A validação e as permissões por descritor reduzem a dependência de caminhos; O_NONBLOCK e O_NOFOLLOW limitam tipos inesperados.",
+      "application": "Verificar proprietário, tipo e ligações dos auxiliares SQLite existentes antes de abrir a base, e permissões da pasta pelo descritor."
     }
   ]
 }

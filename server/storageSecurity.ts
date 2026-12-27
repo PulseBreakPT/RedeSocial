@@ -1,5 +1,5 @@
 // A pasta publicada e a base de dados são fronteiras de confiança distintas.
-import { chmodSync, closeSync, constants, fchmodSync, fstatSync, lstatSync, mkdirSync, openSync, realpathSync } from 'node:fs';
+import { closeSync, constants, fchmodSync, fstatSync, lstatSync, mkdirSync, openSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import type { Config } from './config';
 
@@ -23,12 +23,19 @@ export function assertPrivateStorage(cfg: Pick<Config,'dir'|'media'|'web'|'backu
 export function privateDir(dir: string){
   const path=resolve(dir);if(path===dirname(path)||path===resolve('.'))throw new Error('Usa uma pasta dedicada ao armazenamento.');
   mkdirSync(path,{recursive:true,mode:0o700});
-  const st=lstatSync(path);if(!st.isDirectory()||st.isSymbolicLink())throw new Error('Pasta de armazenamento inválida.');
-  chmodSync(path,0o700);return path;
+  const fd=openSync(path,constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+  try {const st=fstatSync(fd);if(!st.isDirectory()||(typeof process.getuid==='function'&&st.uid!==process.getuid()))throw new Error('Pasta de armazenamento inválida ou de outro proprietário.');fchmodSync(fd,0o700);}finally{closeSync(fd);}
+  return path;
 }
 export function privateDatabaseFile(path:string){
-  const fd=openSync(path,constants.O_CREAT|constants.O_RDWR|constants.O_NOFOLLOW,0o600);
-  try {const st=fstatSync(fd);if(!st.isFile()||st.nlink!==1)throw new Error('O ficheiro da base de dados deve ser um ficheiro regular exclusivo.');fchmodSync(fd,0o600);}finally{closeSync(fd);}
+  const validate=(name:string,create:boolean)=>{
+    let fd:number;
+    try{fd=openSync(name,constants.O_RDWR|constants.O_NOFOLLOW|constants.O_NONBLOCK|(create?constants.O_CREAT:0),0o600);}catch(e){if(!create&&(e as NodeJS.ErrnoException).code==='ENOENT')return;throw e;}
+    try {const st=fstatSync(fd);if(!st.isFile()||st.nlink!==1||(typeof process.getuid==='function'&&st.uid!==process.getuid()))throw new Error('A base de dados e os seus ficheiros auxiliares devem ser ficheiros regulares exclusivos do processo.');fchmodSync(fd,0o600);}finally{closeSync(fd);}
+  };
+  // WAL/SHM/journal podem conter dados sensíveis; nunca criar, apagar ou seguir um auxiliar inesperado.
+  for(const suffix of ['-wal','-shm','-journal'])validate(path+suffix,false);
+  validate(path,true);
 }
 export function postgresConnection(cfg: Pick<Config,'database'|'databaseSsl'|'url'> & {production?:boolean}){
   let uri:URL;try{uri=new URL(cfg.database??'');}catch{throw new Error('DATABASE_URL inválido.');}
