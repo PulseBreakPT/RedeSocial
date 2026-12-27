@@ -235,7 +235,7 @@ export const people = {
       if(i.on){if(x.db.users.has(id))part(x,x.me,id);link(x,'bloqueia',x.me,id);}
       else unlink(x,'bloqueia',x.me,id);
     }
-    changed(x, [x.me, i.who], 'people', 'posts', 'chats', 'reels', 'albums');
+    changed(x, [x.me, i.who, ...(x.env.linkedAccounts?.(i.who)??[])], 'people', 'posts', 'chats', 'reels', 'albums', 'rooms');
   }, true),
   setLink: write('people', obj({ who: id, kind: one('silencia', 'restringe', 'proximo', 'favorito', 'aviso', 'oculta'), on: bool, days: opt(int(1, 365)) }), (x, i) => {
     const u = user(x, i.who), k = toggles[i.kind];
