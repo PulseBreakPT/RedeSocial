@@ -2,7 +2,7 @@
 import { trendPaused } from './adminTrends';
 import { active, blocked, canSeeGroup, face, filtered, friendIds, friends, has, memberOf, need, person, read, seesPost, shows, write, limit, minor, tooSoon, type Ctx } from './ctx';
 import { seat, visible } from './chats';
-import { endOf, seesEvent } from './events';
+import { endOf, eventLocationVisible, seesEvent } from './events';
 import { groupView } from './groups';
 import { recommendable } from './ordering';
 import { cut, postView, rate, showComment, topicsOf, visiblePostPlace } from './posts';
@@ -84,7 +84,7 @@ export const discover = {
     const f = fold(i.q).replace(/^[@#]/, ''), hit = (t: string) => fold(t).includes(f), posts = found(x, i), out = {
       people: x.db.users.all().filter((u) => active(x, u) && !blocked(x, x.me, u.id) && (hit(u.name) || hit(u.handle) || ((!minor(x, u) || friends(x, x.me, u.id)) && ((shows(x, u, 'trabalho') && hit(u.work ?? '')) || (shows(x, u, 'cidade') && hit(u.city ?? '')))))).sort((a, b) => Number(friends(x, x.me, b.id)) - Number(friends(x, x.me, a.id)) || Number(fold(b.name).startsWith(f)) - Number(fold(a.name).startsWith(f)) || x.db.edges.count('to', `segue:${b.id}`) - x.db.edges.count('to', `segue:${a.id}`)).slice(0, 40).map((u) => person(x, u)),
       groups: x.db.groups.all().filter((g) => x.db.members.get(g.id+':'+x.me)?.state!=='banido' && (g.privacy !== 'secreto' || !!memberOf(x, g.id)) && (hit(g.name) || hit(g.about) || hit(g.topic))).map((g) => groupView(x, g)).sort((a, b) => Number(b.joined) - Number(a.joined) || Number(fold(b.name).startsWith(f)) - Number(fold(a.name).startsWith(f)) || b.friends.length - a.friends.length || b.members - a.members).slice(0, 30), posts: posts.slice(0, 6).map((p) => postView(x, p)), total: posts.length, photos: posts.filter((p) => p.media.some((m) => m.kind === 'foto')).length, videos: posts.filter((p) => p.short || p.media.some((m) => m.kind === 'video')).length,
-      tags: tagsLike(x, f), events: x.db.events.all().filter((e) => !e.cancelled && seesEvent(x, e) && (hit(e.name) || hit(e.place) || hit(e.about))).sort((a, b) => Number(b.at > x.now) - Number(a.at > x.now) || Math.abs(a.at - x.now) - Math.abs(b.at - x.now)).slice(0, 60).map((e) => ({ id: e.id, name: e.name, at: e.at, place: e.place, over: endOf(e) < x.now })),
+      tags: tagsLike(x, f), events: x.db.events.all().filter((e) => !e.cancelled && seesEvent(x, e) && (hit(e.name) || (eventLocationVisible(x,e) && hit(e.place)) || hit(e.about))).sort((a, b) => Number(b.at > x.now) - Number(a.at > x.now) || Math.abs(a.at - x.now) - Math.abs(b.at - x.now)).slice(0, 60).map((e) => ({ id: e.id, name: e.name, at: e.at, place: eventLocationVisible(x,e) ? e.place : '', over: endOf(e) < x.now })),
     }, none = !out.people.length && !out.groups.length && !find(x, i.q, 1, true).length && !out.tags.length && !out.events.length, maybe = none ? meant(x, i.q) : undefined;
     return { ...out, ...(maybe && { maybe }) };
   }),
