@@ -1807,6 +1807,42 @@
       "reviewScope": "p. 5: backups cifrados offline e validação de disponibilidade e integridade",
       "finding": "A recuperação deve ser exercitada regularmente e uma cópia offline ajuda a preservar a capacidade de recuperação.",
       "application": "Ensaio isolado de restauro com relações dependentes e verificação persistente; cópia independente ainda bloqueada."
+    },
+    {
+      "id": "owasp-authorization-decisions-output",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Decisions_And_Output_Handling_Cheat_Sheet.html",
+      "title": "OWASP — Authorization Decisions and Output Handling",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "moderacao",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Autorização de ações e recursos, fail closed, filtros e listas",
+      "finding": "Ter autorização de listar não implica autorização de mutação; a regra deve ser aplicada a cada recurso e ação.",
+      "application": "Aplicar política de notas e votos no servidor, na publicação, lista e mutação."
+    },
+    {
+      "id": "owasp-business-logic-security",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html",
+      "title": "OWASP — Business Logic Security",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "moderacao",
+        "engenharia"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Validação de permissões e estado do recurso em cada operação",
+      "finding": "A autorização geral de uma funcionalidade não garante a legitimidade de uma ação específica; recalcular as regras no servidor.",
+      "application": "Bloquear votação por ID em notas inacessíveis, titulares envolvidos e votos anómalos; testes de mudança de audiência."
     }
   ]
 }

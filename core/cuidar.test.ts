@@ -136,6 +136,29 @@ describe('notas da comunidade', () => {
   });
 });
 
+it('notas respeitam bloqueios, audiência atual, autoria e votação independente',async()=>{
+ const w=world(),post=await w.post('rui','A ponte abriu em 1970');
+ await w.as('ana','addNote',{post,text:'A ponte abriu em 1966, em agosto.',source:'https://example.test/ponte'});
+ const n=w.db.notes.all()[0]!.id;
+ expect((await w.as('rui','getNotes',{post}))[0]?.canVote).toBe(false);
+ await expect(w.as('rui','rateNote',{id:n,on:true})).rejects.toThrow(/disponível/);
+ await expect(w.as('ana','rateNote',{id:n,on:true})).rejects.toThrow(/disponível/);
+ w.db.users.patch('eva',{role:'moderador',staffRoles:[]});await expect(w.as('eva','deleteNote',{id:n})).rejects.toThrow(/não é tua/);w.db.users.patch('eva',{role:'pessoa',staffRoles:undefined});
+ await w.as('eva','block',{who:'ana',on:true});
+ expect(await w.as('eva','getNotes',{post})).toEqual([]);
+ expect(await w.as('eva','getOpenNotes',undefined)).toEqual([]);
+ await expect(w.as('eva','rateNote',{id:n,on:true})).rejects.toThrow(/disponível/);
+ await w.as('eva','block',{who:'ana',on:false});
+ await w.as('eva','rateNote',{id:n,on:true});
+ expect(w.db.votes.by('target',n)).toHaveLength(1);
+ w.db.posts.patch(post,{audience:'amigos'});
+ await w.as('rui','setFriend',{who:'eva',on:true});await w.as('eva','setFriend',{who:'rui',on:true});
+ expect(await w.as('eva','getNotes',{post})).toEqual([]);
+ await expect(w.as('eva','rateNote',{id:n,on:false})).rejects.toThrow(/disponível/);
+ expect(w.db.votes.by('target',n)[0]?.options).toEqual(['util']);
+ w.db.posts.patch(post,{audience:'publico',status:'rascunho'});
+ await expect(w.as('rui','addNote',{post,text:'Uma nota que nunca pode aparecer.',source:'https://example.test'})).rejects.toThrow(/públicas/);
+});
 describe('a carta', () => {
   const setup = async (then: 'memoria' | 'apagar') => { const w = world(['ana', 'rui', 'eva', 'mod']); w.db.users.patch('mod', { role: 'moderador' }); await w.befriend('ana', 'rui'); await w.befriend('ana', 'eva'); await w.as('ana', 'setLegacy', { who: 'rui', then, letter: 'Rega as plantas.' }); return w; };
   it('só chega depois de a conta ficar em memória, e a mais ninguém', async () => {
