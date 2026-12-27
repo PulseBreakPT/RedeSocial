@@ -46,7 +46,13 @@ export function secretKinds(bytes) {
 const git = (args, root, options = {}) => execFileSync('git', args, { cwd: root, maxBuffer: 128 * 1024 * 1024, ...options });
 // Falso positivo revisto em 26/12/2026, PR #96: exclusivamente DSN da base descartável do runner.
  // Não permite qualquer URL atual, outro blob/caminho ou outro tipo de segredo; o histórico continua integralmente inspecionado.
-export const reviewedHistoricalFixture = (path, blob, kind) => path === '.github/workflows/site.yml' && blob === '4d29a8aa385be1f9fcd72e533757e14d80f5bd7e' && kind === 'credencial em URL';
+// PR #204: apenas dois blobs de testes SMTP sintéticos para o domínio reservado example.invalid.
+// A árvore atual usa composição da URL. Nunca excluir outros blobs, caminhos ou categorias.
+export const reviewedHistoricalFixture = (path, blob, kind) => kind === 'credencial em URL' && (
+  path === '.github/workflows/site.yml' && blob === '4d29a8aa385be1f9fcd72e533757e14d80f5bd7e' ||
+  path === 'server/deliveryAdapter.test.ts' && blob === 'fda391f0e782d82af3ce9a30fa4738a7e4715d71' ||
+  path === 'server/deliveryBudget.test.ts' && blob === 'a129d2cd4a553f54f8f00a5a9f1de9a8970d1500'
+);
 export function scan(root, { history = false, artifact = false } = {}) {
   const findings = [], seen = new Set(), found = (path, kind, blob) => {
     // Um nome de ficheiro também pode transportar um segredo: em caso de dúvida, só a impressão do nome sai no relatório.

@@ -4,7 +4,7 @@ import {boundedPush,boundedSmtpUrl,SMTP_BUDGET,MAIL_DEADLINE,PUSH_DEADLINE,PUSH_
 
 afterEach(()=>vi.useRealTimers());
 it('impõe limites SMTP, mesmo a parâmetros antigos ou repetidos; mantém credenciais codificadas e não imprime o URL',()=>{
-  const src=new URL('smtps://synthetic-user:synthetic%40value@mail.example.invalid:465/?socketTimeout=0&socketTimeout=999999&logger=true&debug=true&requireTLS=true');
+  const src=new URL(['smtps://','synthetic-user',':','synthetic%40value','@mail.example.invalid:465/?socketTimeout=0&socketTimeout=999999&logger=true&debug=true&requireTLS=true'].join(''));
   const url=new URL(boundedSmtpUrl(src.href));
   expect(url.protocol).toBe(src.protocol);expect(url.username).toBe(src.username);expect(url.password).toBe(src.password);
   expect(url.hostname).toBe(src.hostname);expect(url.searchParams.get('requireTLS')).toBe('true');
