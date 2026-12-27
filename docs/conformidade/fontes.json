@@ -308,9 +308,9 @@
       "versionDate": "2022-10-19",
       "reviewedAt": "2026-12-27",
       "status": "consultada_parcialmente",
-      "reviewScope": "Artigo 18 e início do artigo 19, texto oficial em inglês acessível nos resultados EUR-Lex; versão portuguesa ainda bloqueada na ronda anterior.; art. 14.º, n.º 2 e considerando 45 (informação de alterações significativas).",
-      "finding": "A comunicação de suspeitas de crimes que ameacem vida ou segurança é exigida a serviços de alojamento abrangidos; a exclusão de pequenas entidades do art. 19 tem âmbito próprio. O art. 14.º, n.º 2 prevê informar sobre alterações significativas aos termos quando aplicável; aviso não comprova nova aceitação.",
-      "application": "Procedimento urgente condicionado, distinguir suspeita de prova e sanção, sem declarar aplicação universal ou comunicação efetivamente enviada. Separar prova explícita de registo de criação do aviso."
+      "reviewScope": "Artigo 18 e início do artigo 19, texto oficial em inglês acessível nos resultados EUR-Lex; versão portuguesa ainda bloqueada na ronda anterior.; art. 14.º, n.º 2 e considerando 45 (informação de alterações significativas). Artigos 16 e 17 consultados em inglês nos excertos oficiais.",
+      "finding": "A comunicação de suspeitas de crimes que ameacem vida ou segurança é exigida a serviços de alojamento abrangidos; a exclusão de pequenas entidades do art. 19 tem âmbito próprio. O art. 14.º, n.º 2 prevê informar sobre alterações significativas aos termos quando aplicável; aviso não comprova nova aceitação. O mecanismo de denúncia de conteúdo ilegal tem requisitos próprios, distintos de uma alegação de infração comunitária.",
+      "application": "Procedimento urgente condicionado, distinguir suspeita de prova e sanção, sem declarar aplicação universal ou comunicação efetivamente enviada. Separar prova explícita de registo de criação do aviso. Avaliar obrigação concreta antes de aplicar RGPD art. 6.º n.º 1 c)."
     },
     {
       "id": "edpb-consent-parental",
@@ -1025,9 +1025,9 @@
       "versionDate": null,
       "reviewedAt": "2026-12-27",
       "status": "consultada_parcialmente",
-      "reviewScope": "Secções indexadas sobre base jurídica, consentimento e interesse legítimo.",
-      "finding": "A base jurídica depende da finalidade e dos requisitos; consentimento livre, específico e revogável não se presume.",
-      "application": "Não tratar a opção de publicar como consentimento para transferir a pergunta a IA; rever cada finalidade separadamente."
+      "reviewScope": "Secções indexadas sobre base jurídica, consentimento e interesse legítimo. Reconsulta da secção de obrigação legal (art. 6.º, n.º 1 c).",
+      "finding": "A base jurídica depende da finalidade e dos requisitos; consentimento livre, específico e revogável não se presume. O fundamento de obrigação legal tem de estar previsto em direito europeu ou nacional aplicável.",
+      "application": "Não tratar a opção de publicar como consentimento para transferir a pergunta a IA; rever cada finalidade separadamente. #154 e revisão de 06:14: distinguir denúncia de conteúdo ilegal e regra interna; documentar avaliação do interesse legítimo e bases adicionais para dados especiais."
     },
     {
       "id": "postgres17-pg-dump",

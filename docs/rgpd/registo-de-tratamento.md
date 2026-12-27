@@ -73,11 +73,11 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 
 ### 7. Denúncias, moderação e segurança
 
-- **Para quê:** travar abusos, responder a denúncias e a recursos, cumprir o Regulamento dos Serviços Digitais.
+- **Para quê:** travar abusos, responder a denúncias e a recursos, cumprir as obrigações concretas do Regulamento dos Serviços Digitais quando aplicáveis.
 - **De quem:** quem denuncia (com ou sem conta), quem é denunciado e a equipa.
 - **Que dados:** motivo, texto, conteúdo em causa, decisão e recurso; contacto de quem denuncia sem conta; notas da equipa; sinais automáticos tirados do texto de publicações, comentários e histórias (burla, ameaça, ódio, ataque a uma pessoa, perigo para menores, conteúdo sexual, desinformação, venda proibida, spam ou pessoa em risco), nunca das mensagens; se várias pessoas atacam a mesma no mesmo dia, só para ordenar a fila e avisar quem recebe; se as últimas denúncias de quem denuncia tiveram razão e se vieram combinadas, só para ordenar a fila.
-- **Base legal:** obrigação legal (c) na resposta a denúncias; interesse legítimo (f) na segurança.
-- **Quem recebe:** a equipa com permissão para casos; autoridades, quando a lei obriga; alojamento.
+- **Base legal:** art. 6.º, n.º 1, c) e n.º 3, quando existir obrigação legal concreta (p. ex., art. 16.º do RSD para denúncias de conteúdo ilegal se aplicável); alínea f) para segurança e aplicação das regras internas, com avaliação documentada de necessidade e equilíbrio. A denúncia de uma regra interna não prova ilegalidade. A presença de dados de categorias especiais ou relativos a infrações exige avaliação adicional dos arts. 9.º e 10.º; esta validação é um bloqueio de lançamento, não uma base presumida.
+- **Quem recebe:** a equipa da plataforma com permissão para casos; autoridades, quando a obrigação concreta e a autenticidade/competência forem verificadas; alojamento. A equipa comunitária recebe só sinais de possível spam interno sobre conteúdo atualmente acessível, sem dados do caso formal, prova, identidade de quem denuncia ou estado da decisão (#154).
 - **Até quando:** 730 dias depois da decisão; o contacto de quem não tem conta, 182 dias.
 
 ### 8. Contas de menores
