@@ -190,7 +190,7 @@ export const events = {
   }),
   setTrip: write('people', obj({ city: opt(text(60, 2)), from: opt(text(10, 10)), to: opt(text(10, 10)) }), (x, i) => {
     const me = need(x.db.users.get(x.me)), all = friendIds(x, x.me); if (!i.city) { x.db.users.patch(x.me, { trip: undefined }); changed(x, [x.me, ...all], 'people', 'me'); return; }
-    if (age(me.birth, x.now) < 18) ban('Isto é só a partir dos 18 anos.'); if (!i.from || !i.to || !DATE.test(i.from) || !DATE.test(i.to) || i.to < i.from) throw new Fault('O regresso tem de ser no dia da chegada ou depois.'); if (i.to < day(x.now)) throw new Fault('Essas datas já lá vão.'); if (Date.parse(i.from) > x.now + 366 * DAY) throw new Fault('Ainda falta muito. Só dá para dizer com um ano de antecedência.');
+    if (!(age(me.birth,x.now)>=18)) ban('Isto é só a partir dos 18 anos.'); if (!i.from || !i.to || !DATE.test(i.from) || !DATE.test(i.to) || i.to < i.from) throw new Fault('O regresso tem de ser no dia da chegada ou depois.'); if (i.to < day(x.now)) throw new Fault('Essas datas já lá vão.'); if (Date.parse(i.from) > x.now + 366 * DAY) throw new Fault('Ainda falta muito. Só dá para dizer com um ano de antecedência.');
     limit(x, 'ida', 10, HOUR); const { from, to } = i, key = fold(i.city).trim(), again = !!me.trip && fold(me.trip.city).trim() === key; x.db.users.patch(x.me, { trip: { city: i.city, from, to } });
     // Só interessa a quem lá vive ou a quem lá estará nos mesmos dias. Mudar as datas não volta a avisar.
     if (!again) for (const f of all) { const t = x.db.users.get(f)?.trip; if (fold(x.db.users.get(f)?.city ?? '').trim() === key || (t && fold(t.city).trim() === key && t.from <= to && t.to >= from)) notify(x, f, 'terra', { href: `/perfil/${me.handle}`, key: x.me, name: i.city }); }

@@ -37,6 +37,11 @@ describe('Autenticação: recuperação e códigos',()=>{
    const v=await b.run('register',{...base,termsVersion:TERMS}); expect(w.db.users.get(v.user)!.termsAccepted).toMatchObject({v:TERMS});
    expect(w.db.users.get(v.user)!.termsNotice).toBeUndefined();
  });
+ it('datas de nascimento impossíveis ou fora dos limites não criam conta',async()=>{
+   const w=world(), b=w.browser(), base={termsVersion:TERMS,name:'Teste',handle:'idade1',contact:'idade1@largo.test',password};
+   for(const birth of ['1990-02-31','1990-13-01','1800-01-01','2027-01-01'])await expect(b.run('register',{...base,birth})).rejects.toThrow();
+   expect(w.db.users.size).toBe(0);
+ });
  it('registos concorrentes para o mesmo contacto não criam duplicados',async()=>{const w=world(),a=w.browser(),b=w.browser(),common={birth:'1990-01-01',contact:'igual@largo.test',password};expect(successes(await Promise.allSettled([a.run('register',{ termsVersion:TERMS,...common,name:'Ana',handle:'ana'}),b.run('register',{ termsVersion:TERMS,...common,name:'Bia',handle:'bia'})]))).toBe(1);expect(w.vault.creds.by('email',common.contact)).toHaveLength(1);});
  it('limite por identificação e conta: oito tentativas concorrentes bloqueiam a conta',async()=>{const w=world(),a=await w.join('ana'),b=w.browser();expect(successes(await Promise.allSettled(Array.from({length:10},()=>b.run('login',{who:a.email,password:'errada'}))))).toBe(0);expect(w.vault.creds.get(a.id)?.locked).toBe(w.now()+15*MIN);expect(w.hits).toContain(`entrar-identificador:${a.email}`);await expect(b.run('login',{who:a.email,password})).rejects.toThrow();w.advance(15*MIN);expect(await b.run('login',{who:a.email,password})).toMatchObject({ok:true});});
  it('novas palavras-passe reais exigem 15 caracteres, sem impedir login legado',async()=>{const w=world();await expect(w.browser().run('register',{ termsVersion:TERMS,name:'Ana',handle:'ana',birth:'1990-01-01',contact:'ana@largo.test',password:'curta-abc'})).rejects.toThrow(/15 caracteres/);const a=await w.join('bia');w.vault.creds.patch(a.id,{hash:await digest('teste:segredo1')});await expect(w.browser().run('login',{who:'bia',password:'segredo1'})).resolves.toMatchObject({ok:true});});

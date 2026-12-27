@@ -32,7 +32,7 @@ export function createUser(x: Ctx, i: { name: string; handle: string; birth: str
   if (name.length < 2) throw new Fault('Escreve o teu nome.');
   if (name.length > 60) throw new Fault('O nome tem mais de 60 caracteres.');
   handleFree(x, handle);
-  if (Number.isNaN(+born) || +born > x.now || age(i.birth, x.now) > 120) throw new Fault('Escreve a tua data de nascimento.');
+  if (!Number.isFinite(age(i.birth,x.now)) || Number.isNaN(+born) || +born > x.now) throw new Fault('Escreve a tua data de nascimento.');
   if (age(i.birth, x.now) < 13) throw new Fault('É preciso ter pelo menos 13 anos para criar conta.', 'proibido');
   const young = age(i.birth, x.now) < 18;
   const row = x.db.users.put({
@@ -53,6 +53,7 @@ function withdrawGuardRequest(x: Ctx, g: T.GuardRow) {
 export const usedToday = (x: Ctx, u: string) => x.db.usage.get(`${u}:${day(x.now)}`)?.secs ?? 0;
 /** Porque é que a conta está parada agora, se estiver: autorização em falta, limite de tempo ou hora de dormir. */
 export function paused(x: Ctx, u: T.UserRow): string | undefined {
+  if(!(age(u.birth,x.now)>=13))return 'A idade desta conta precisa de validação. Podes usar os canais de apoio e exercer os teus direitos.';
   if (!minor(x, u)) return;
   const g = guardOf(x, u.id);
   if (!g || g.state !== 'ativa') return x.env.requireGuardianVerification ? 'Antes de publicares ou conversares, é necessário validar a responsabilidade parental. Podes usar os canais de apoio enquanto aguardas.' : 'Antes de publicares ou conversares, o teu pai, mãe ou responsável tem de autorizar a tua conta.';
@@ -312,7 +313,7 @@ export const people = {
   askGuard: write('me', obj({ parent: text(20, 3) }), (x, i) => {
     const me = need(x.db.users.get(x.me)), p = user(x, i.parent.replace(/^@/, ''));
     if (!minor(x, me)) ban('Só contas de menores de 18 anos precisam de responsável.');
-    if (age(p.birth, x.now) < 18) ban('O responsável tem de ter 18 anos ou mais.');
+    if (!(age(p.birth,x.now)>=18)) ban('O responsável tem de ter 18 anos ou mais.');
     if (!guardEligible(x, { child: me.id, parent: p.id })) ban('Não é possível pedir supervisão a esta conta.');
     const existing = x.db.guards.by('child', x.me);
     if (existing.some(g => g.state === 'ativa' && guardEligible(x, g))) ban('Já tens uma supervisão ativa. Usa o apoio se precisares de a alterar.');
@@ -372,7 +373,7 @@ export const people = {
   }),
   deactivate: write('me', none, (x) => { x.db.users.patch(x.me, { status: 'desativada' }); changed(x, friendIds(x, x.me), 'people', 'posts', 'chats'); }, true),
   verify: write('people', obj({ who: id, on: bool }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who===x.me) ban('Só a administração atribui selos, nunca à própria conta.'); x.db.users.patch(need(x.db.users.get(i.who)).id, { verified: i.on }); audit(x, i.on ? 'Deu o selo' : 'Tirou o selo', i.who); changed(x, [i.who, x.me], 'people', 'me', 'mod'); }),
-  setRole: write('people', obj({ who: id, role: one('pessoa', 'moderador', 'admin') }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who === x.me) ban('Só a administração muda cargos, e não o próprio.'); const u = need(x.db.users.get(i.who)); if (u.role === i.role && u.staffRoles===undefined) return; if (i.role !== 'pessoa' && age(u.birth, x.now) < 18) ban('A equipa é só para maiores de 18 anos.'); if (i.role !== 'pessoa' && (!active(x, u)||u.memorial)) ban('Esta conta não está ativa.'); if(i.role!=='pessoa' && x.staffVerified===true && !x.env.access?.(u.id)?.two) ban('A pessoa deve proteger a conta antes de entrar na equipa.'); x.db.users.patch(u.id, { role: i.role, staffRoles:undefined }); x.env.signOut?.(u.id); /* Quem sai da equipa larga os casos que tinha. */ if (i.role === 'pessoa') for (const r of x.db.reports.by('state', 'aberta')) if (r.on === u.id) x.db.reports.patch(r.id, { on: undefined }); audit(x, i.role === 'pessoa' ? 'Saiu da equipa' : `Passou a ${i.role === 'admin' ? 'administrar' : 'moderar'}`, u.id); changed(x, x.db.users.all().filter((k) => k.role !== 'pessoa' || k.id === u.id).map((k) => k.id), 'people', 'me', 'mod'); }),
+  setRole: write('people', obj({ who: id, role: one('pessoa', 'moderador', 'admin') }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who === x.me) ban('Só a administração muda cargos, e não o próprio.'); const u = need(x.db.users.get(i.who)); if (u.role === i.role && u.staffRoles===undefined) return; if (i.role !== 'pessoa' && !(age(u.birth,x.now)>=18)) ban('A equipa é só para maiores de 18 anos.'); if (i.role !== 'pessoa' && (!active(x, u)||u.memorial)) ban('Esta conta não está ativa.'); if(i.role!=='pessoa' && x.staffVerified===true && !x.env.access?.(u.id)?.two) ban('A pessoa deve proteger a conta antes de entrar na equipa.'); x.db.users.patch(u.id, { role: i.role, staffRoles:undefined }); x.env.signOut?.(u.id); /* Quem sai da equipa larga os casos que tinha. */ if (i.role === 'pessoa') for (const r of x.db.reports.by('state', 'aberta')) if (r.on === u.id) x.db.reports.patch(r.id, { on: undefined }); audit(x, i.role === 'pessoa' ? 'Saiu da equipa' : `Passou a ${i.role === 'admin' ? 'administrar' : 'moderar'}`, u.id); changed(x, x.db.users.all().filter((k) => k.role !== 'pessoa' || k.id === u.id).map((k) => k.id), 'people', 'me', 'mod'); }),
 };
 
 /** Apaga a pessoa e tudo o que é só dela. As mensagens que enviou ficam para quem as recebeu, sem autor. */

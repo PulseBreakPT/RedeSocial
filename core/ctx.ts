@@ -74,17 +74,21 @@ const blocks = (x:Ctx,from:string,to:string) => has(x,'bloqueia',from,to) ||
   !!x.env.linkedAccounts?.(to).some(id=>id!==to && has(x,'bloqueia',from,id));
 export const blocked = (x: Ctx, a: string, b: string) => blocks(x,a,b) || blocks(x,b,a);
 export const muted = (x: Ctx, who: string) => has(x, 'silencia', x.me, who);
-export const isStaff = (x: Ctx) => { const u=x.db.users.get(x.me); return !!u && active(x,u) && !u.memorial && x.staffVerified!==false && ['moderador','admin'].includes(u.role) && x.staffScope===x.me; };
+export const isStaff = (x: Ctx) => { const u=x.db.users.get(x.me); return !!u && active(x,u) && !u.memorial && age(u.birth,x.now)>=18 && x.staffVerified!==false && ['moderador','admin'].includes(u.role) && x.staffScope===x.me; };
 
 export const age = (birth: string, now: number) => {
-  const b = new Date(birth), n = new Date(now);
-  return n.getUTCFullYear() - b.getUTCFullYear() - Number(n.getUTCMonth() < b.getUTCMonth() || (n.getUTCMonth() === b.getUTCMonth() && n.getUTCDate() < b.getUTCDate()));
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(birth)) return NaN;
+  const b = new Date(birth+'T00:00:00Z'), n = new Date(now);
+  if(!Number.isFinite(+b)||!Number.isFinite(+n)||b>n||b.toISOString().slice(0,10)!==birth)return NaN;
+  const years=n.getUTCFullYear()-b.getUTCFullYear()-Number(n.getUTCMonth()<b.getUTCMonth()||(n.getUTCMonth()===b.getUTCMonth()&&n.getUTCDate()<b.getUTCDate()));
+  return years<=120?years:NaN;
 };
-export const minor = (x: Ctx, u: T.UserRow) => age(u.birth, x.now) < 18;
+// NaN não é prova de maioridade. Todas as restrições de proteção aplicam-se também nessa situação.
+export const minor = (x: Ctx, u: T.UserRow) => !(age(u.birth, x.now) >= 18);
 /** Uma supervisão nunca dá acesso depois de maioridade, suspensão, desativação ou bloqueio. Não comprova parentesco. */
 export function guardEligible(x: Ctx, g: Pick<T.GuardRow, 'child' | 'parent'> & Partial<Pick<T.GuardRow, 'state'>>) {
   const child = x.db.users.get(g.child), parent = x.db.users.get(g.parent);
-  return !(x.env.requireGuardianVerification && g.state === 'ativa') && g.child !== g.parent && active(x, child) && active(x, parent) && !child.memorial && !parent.memorial && minor(x, child) && age(parent.birth, x.now) >= 18 && !blocked(x, g.child, g.parent);
+  return !(x.env.requireGuardianVerification && g.state === 'ativa') && g.child !== g.parent && active(x, child) && active(x, parent) && !child.memorial && !parent.memorial && age(child.birth,x.now)>=13 && age(child.birth,x.now)<18 && age(parent.birth, x.now) >= 18 && !blocked(x, g.child, g.parent);
 }
 export const guardOf = (x: Ctx, child: string) => { const eligible = x.db.guards.by('child', child).filter(g => guardEligible(x, g)); return eligible.find(g => g.state === 'ativa') ?? eligible[0]; };
 
