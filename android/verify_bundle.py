@@ -59,7 +59,14 @@ def verify_archive(path):
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
         require(bool(names) and len(names) == len(set(names)), 'AAB vazio ou com entradas duplicadas.')
-        require('base/manifest/AndroidManifest.xml' in names, 'Manifesto base em falta.')
+        require(all(n and not n.startswith('/') and '\\' not in n
+                    and all(part not in ('.','..','') for part in n.removesuffix('/').split('/'))
+                    for n in names), 'Caminho ZIP inválido.')
+        manifests=[n for n in names if n.lower().endswith('/manifest/androidmanifest.xml')]
+        # A arquitetura atual tem um único módulo. Um segundo módulo requer
+        # revisão de permissões e componentes; não validar apenas o manifesto base.
+        require(manifests==['base/manifest/AndroidManifest.xml'],
+                'Manifesto base em falta ou módulo adicional inesperado.')
         require(not any(re.search(r'^META-INF/[^/]+\.(?:RSA|DSA|EC|SF)$', n, re.I) for n in names),
                 'O AAB de ensaio não deve estar assinado.')
         # Este wrapper não declara código NDK. Uma biblioteca nativa inesperada

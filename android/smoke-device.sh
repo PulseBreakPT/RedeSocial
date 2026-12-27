@@ -39,6 +39,11 @@ trap cleanup EXIT
 cp -- "$aab" "$tmp/input.aab"; cp -- "$jar" "$tmp/bundletool.jar"
 python3 -B verify_bundle.py bundletool "$tmp/bundletool.jar"
 python3 -B verify_bundle.py archive "$tmp/input.aab"
+# O ensaio instala apenas o mesmo perfil de pacote validado na CI release.
+# Verificar conteúdo e manifesto antes de gerar qualquer chave ou instalar APK.
+java -jar "$tmp/bundletool.jar" validate --bundle="$tmp/input.aab" >/dev/null
+java -jar "$tmp/bundletool.jar" dump manifest --bundle="$tmp/input.aab" --module=base > "$tmp/manifest.xml"
+python3 -B verify_bundle.py manifest "$tmp/manifest.xml"
 # Chave exclusivamente local e secreta efémera; nunca usar chave de upload/Play.
 openssl rand -hex 32 > "$tmp/pass"
 export SMOKE_KEY_PASSWORD="$(cat "$tmp/pass")"

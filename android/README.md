@@ -148,3 +148,5 @@ O AAB unsigned validado em CI não comprova instalação/arranque. Em 27-12-2026
 5. Encerrar o emulador descartável sem salvar snapshot. Reportar API e browser, commit, resultado instalação/arranque/manual, limitações, sem publicar logs integrais. A assinatura real, Digital Asset Links, experiência TWA verificada e teste Play permanecem independentes.
 
 O script está preparado, mas não foi efetivamente executado num Android nesta ronda. `--check-only` devolveu BLOQUEADO por ausência de ADB; sintaxe Bash validada. Nenhuma compra, instalação ou alteração de workflow.
+
+Antes do ensaio em emulador, o script volta a validar o AAB e a extrair o manifesto efetivamente fundido com o bundletool de hash fixado, antes de criar a chave efémera ou instalar. A arquitetura atual tem apenas o módulo base; módulos adicionais e caminhos ZIP não normalizados são recusados para revisão. Não confundir o ensaio de arranque parcial com um teste funcional da TWA, nem instalar artefactos de origem não comprovada.
