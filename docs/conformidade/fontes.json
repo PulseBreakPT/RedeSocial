@@ -923,6 +923,42 @@
       "reviewScope": "Excerto oficial sobre controlo de alterações, avaliação de impacto e implantação condicionada.",
       "finding": "As regras de proteção do deployment podem exigir análise independente da integração do código e impedir acesso a segredos antes da satisfação do gate.",
       "application": "Separar testes/CI de aprovação operacional precisa, negar alterações de dados e validar recuperação antes de promoção."
+    },
+    {
+      "id": "nist-security-config-management",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-128.pdf",
+      "title": "NIST SP 800-128 — Security-focused configuration management",
+      "authority": "NIST",
+      "kind": "norma",
+      "topics": [
+        "conformidade",
+        "seguranca",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto oficial sobre controlo de alterações ou princípios de moderação e revisão.",
+      "finding": "Avaliar impacto, testar, aprovar e verificar a mudança efetivamente instalada.",
+      "application": "Conservar evidência da autorização operacional específica e impedir atalhos administrativos para reverter sanções sem revisão."
+    },
+    {
+      "id": "coe-content-moderation-guidance",
+      "url": "https://www.coe.int/en/web/freedom-expression/-/guidance-note-on-content-moderation",
+      "title": "Conselho da Europa — Guidance Note on Content Moderation",
+      "authority": "Conselho da Europa",
+      "kind": "orientacao",
+      "topics": [
+        "conformidade",
+        "seguranca",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto oficial sobre controlo de alterações ou princípios de moderação e revisão.",
+      "finding": "Proporcionalidade, transparência, salvaguardas e mecanismos de revisão independente.",
+      "application": "Conservar evidência da autorização operacional específica e impedir atalhos administrativos para reverter sanções sem revisão."
     }
   ]
 }
