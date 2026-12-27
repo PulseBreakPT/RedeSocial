@@ -132,14 +132,15 @@ describe('descobrir', () => {
 });
 
 describe('convívio', () => {
-  it('procuras de apoio e fontes privadas não são transferidas a um fornecedor de IA', async()=>{
+  it('perguntas livres, mesmo com fontes públicas, nunca são transferidas a um fornecedor de IA', async()=>{
     const w=world(), calls:string[]=[];w.ctx('rui').env.ai=async(_rule,body)=>{calls.push(body);return 'resposta sintética';};
     await w.befriend('ana','rui');
     await w.as('ana','publish',{...text,text:'Café em Braga tem uma esplanada pública.'});
-    const publicAnswer=await w.as('rui','ask',{q:'café Braga'});expect(publicAnswer.ai).toBe(true);expect(calls).toHaveLength(1);
+    const publicAnswer=await w.as('rui','ask',{q:'café Braga'});expect(publicAnswer.ai).toBe(false);expect(publicAnswer.text).toContain('esplanada');expect(calls).toHaveLength(0);
     await w.as('ana','publish',{media:[],audience:'amigos',text:'Café Braga: relato reservado para amigos.'});
-    const privateAnswer=await w.as('rui','ask',{q:'café Braga'});expect(privateAnswer.ai).toBe(false);expect(calls).toHaveLength(1);expect(privateAnswer.sources.some(p=>p.text.includes('reservado'))).toBe(true);
-    const help=await w.as('rui','ask',{q:'apoio psicológico'});expect(help.ai).toBe(false);expect(help.sources).toEqual([]);expect(help.text).toContain('112');expect(calls).toHaveLength(1);
+    const privateAnswer=await w.as('rui','ask',{q:'café Braga'});expect(privateAnswer.ai).toBe(false);expect(calls).toHaveLength(0);expect(privateAnswer.sources.some(p=>p.text.includes('reservado'))).toBe(true);
+    const help=await w.as('rui','ask',{q:'apoio psicológico'});expect(help.ai).toBe(false);expect(help.sources).toEqual([]);expect(help.text).toContain('112');expect(calls).toHaveLength(0);
+    const personal=await w.as('rui','ask',{q:'café Braga contacto privado de Pessoa Exemplo: pessoa@example.invalid'});expect(personal.ai).toBe(false);expect(calls).toHaveLength(0);
   });
   it('a pergunta é a mesma para todos, conta quem respondeu e muda no dia seguinte', async () => {
     const w = world(); await w.befriend('ana', 'rui'); const ask = await w.as('ana', 'getDaily', undefined); expect((await w.as('eva', 'getDaily', undefined)).text).toBe(ask.text); expect(ask).toMatchObject({ count: 0, mine: false });
