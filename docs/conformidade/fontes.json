@@ -2575,6 +2575,86 @@
       "reviewScope": "Consulta parcial de fonte oficial, investigação e validação da operação.",
       "finding": "Renovação automática e ensaio dry-run.",
       "application": "Validar certificado Lusorae em staging sem substituir certificado real."
+    },
+    {
+      "id": "cp-consolidado-art199",
+      "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34437675",
+      "title": "Código Penal consolidado — gravações e fotografias ilícitas",
+      "authority": "Diário da República",
+      "kind": "legislacao",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "conformidade",
+        "multimedia",
+        "menores"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial; interpretação conforme âmbito e exceções, requer validação especializada.",
+      "finding": "Art. 199.º regula gravação de palavras não destinadas ao público e determinadas utilizações de gravações/imagens sem autorização.",
+      "application": "Avaliar aplicação a cada contexto; suspender captação nativa de outras pessoas sem prova individual."
+    },
+    {
+      "id": "dr-lexico-gravacoes",
+      "url": "https://diariodarepublica.pt/dr/lexionario/termo/crime-gravacoes-fotografias-ilicitas",
+      "title": "Diário da República — crime de gravações e fotografias ilícitas",
+      "authority": "Diário da República",
+      "kind": "orientacao",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "conformidade",
+        "multimedia",
+        "menores"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial; interpretação conforme âmbito e exceções, requer validação especializada.",
+      "finding": "Explicação institucional do art. 199.º e bens jurídicos de privacidade/imagem.",
+      "application": "Distinguir informação oficial explicativa da lei e avaliar contexto jurídico."
+    },
+    {
+      "id": "lei41-2004-consolidada",
+      "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2004-106523049",
+      "title": "Lei n.º 41/2004 consolidada — inviolabilidade das comunicações",
+      "authority": "Diário da República",
+      "kind": "legislacao",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "conformidade",
+        "multimedia",
+        "menores"
+      ],
+      "versionDate": "2022-08-16",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial; interpretação conforme âmbito e exceções, requer validação especializada.",
+      "finding": "Art. 4.º prevê inviolabilidade e limita interceção/armazenamento por terceiros, com exceções.",
+      "application": "Avaliar âmbito concreto do serviço e evitar gravações sem autorização verificável."
+    },
+    {
+      "id": "edpb-consent-at-glance",
+      "url": "https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf",
+      "title": "EDPB — Consent under GDPR",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "conformidade",
+        "multimedia",
+        "menores"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial; interpretação conforme âmbito e exceções, requer validação especializada.",
+      "finding": "Consentimento livre, específico, informado, inequívoco e revogável, sem condicionar serviço desnecessariamente.",
+      "application": "Requerer autorização verificável de cada participante antes de captação e revisão de revogação."
     }
   ]
 }

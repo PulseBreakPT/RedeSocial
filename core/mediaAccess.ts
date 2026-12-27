@@ -19,6 +19,11 @@ export function canReadMedia(context: Ctx, id: string): boolean {
     return !!root && allowedGroup(root.group) && seesPost(x, root) && !tooSoon(x, root);
   };
 
+  // Legacy recordings can contain the voices/images of other participants. Their
+  // current room authorization overrides uploader ownership and all other references.
+  const recordings = db.rooms.by('media', id);
+  if (recordings.length) return recordings.every(r => allowedGroup(r.group) && canSeeRecording(x, r));
+
   // A sealed capsule deliberately hides its own contributor's content until opening.
   const capsules = db.capsules.by('media', id);
   const sealed = capsules.some(c => c.open > x.now && c.parts.some(p => p.by === x.me && p.media.some(m => m.id === id)));
@@ -44,7 +49,6 @@ export function canReadMedia(context: Ctx, id: string): boolean {
     return !!opened && m.opened.includes(x.me) && opened + 60_000 > x.now;
   })) return true;
   if (db.events.by('media', id).some(e => allowedGroup(e.group) && author(e.host) && seesEvent(x, e) && (e.cover === id || e.photos?.some(p => p.media.id === id && eventPhotoVisible(x,e,p.by))))) return true;
-  if (db.rooms.by('media', id).some(r => allowedGroup(r.group) && canSeeRecording(x, r))) return true;
   if (db.albums.by('media', id).some(a => allowedGroup(a.group) && author(a.user) && (a.user === x.me || a.with.includes(x.me) || !!a.group && !!memberOf(x, a.group)) && a.photos.some(p => p.media.id === id && author(p.by)))) return true;
   return capsules.some(c => c.open <= x.now && (c.user === x.me || c.with.includes(x.me)) && c.parts.some(p => author(p.by) && p.media.some(m => m.id === id)));
 }
