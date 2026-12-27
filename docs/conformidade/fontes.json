@@ -1915,6 +1915,24 @@
       "reviewScope": "Resumo oficial e finalidade de gestão de logs",
       "finding": "A gestão de registos requer processos, proteção e manutenção; o guia é geral, não uma especificação do diário.",
       "application": "Separar diário, chaves e âncoras de cópias e explicitar operação, retenção, limites e revisão."
+    },
+    {
+      "id": "postgres17-transactions",
+      "url": "https://www.postgresql.org/docs/17/tutorial-transactions.html",
+      "title": "PostgreSQL 17 — 3.4 Transactions",
+      "authority": "PostgreSQL Global Development Group",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "recuperacao",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Secção 3.4, atomicidade, durabilidade, rollback e isolamento de transações.",
+      "finding": "As operações de uma transação na BD são confirmadas juntas; os efeitos de ficheiros externos não pertencem automaticamente à transação.",
+      "application": "Preparar apagamento antes de efeitos, reconciliar intenção e execução durável e validar falhas antes de ligar o diário externo."
     }
   ]
 }

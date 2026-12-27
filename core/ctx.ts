@@ -27,6 +27,8 @@ export interface Env {
   weather?(city: string, now: number, on?: { at: number; place: string }): Promise<Weather | Lost | undefined>;
   limits: boolean;
   after(ms: number, fn: () => void): void;
+  /** Porta síncrona opcional para preparar, de forma durável, um apagamento autorizado antes de qualquer efeito. Sem acesso a dados além do ID e instante; lançamento depende de custódia validada. */
+  prepareAccountErasure?(user: string, at: number): undefined;
   /** Apaga o acesso de uma conta que o motor apagou sem ser a pessoa a pedir. */
   closeAccount?(user: string): void;
   /** Termina as sessões de uma conta e diz quantas eram. */

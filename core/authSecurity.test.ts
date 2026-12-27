@@ -16,7 +16,7 @@ function world(){
  }
  async function join(handle:string,confirmed=true){const b=browser(),email=`${handle}@largo.test`,answer=await b.run('register',{ termsVersion:TERMS,name:handle,handle,birth:'1990-01-01',contact:email,password});if(confirmed)await b.run('contactConfirm',{to:email,code:code(email)});return {...b,id:answer.user,email};}
  const code=(to:string)=>mails.filter(m=>m.to===to).at(-1)!.code;
- return {db,vault,mails,closed,hits,browser,join,code,advance:(n:number)=>{now+=n;},now:()=>now};
+ return {db,vault,env,mails,closed,hits,browser,join,code,advance:(n:number)=>{now+=n;},now:()=>now};
 }
 const successes=(r:PromiseSettledResult<unknown>[])=>r.filter(x=>x.status==='fulfilled').length;
 const nil=undefined as never;
@@ -48,4 +48,20 @@ describe('MFA, sessões e notificações push',()=>{
  it('sessões têm prazo de inatividade de 30d e absoluto de 90d, revogação invalida desafios',async()=>{const w=world(),a=await w.join('ana'),b=w.browser();await b.run('sendCode',{to:a.email,why:'entrar'});const code=w.code(a.email);const session=await a.session();w.vault.sessions.patch(session!.id,{seen:w.now()-30*DAY});expect(await a.session()).toBeUndefined();const c=w.browser();await c.run('login',{who:a.email,password});const active=await c.session();w.vault.sessions.patch(active!.id,{at:w.now()-90*DAY,seen:w.now()});expect(await c.session()).toBeUndefined();closeSessions(w.vault,a.id);await expect(b.run('loginCode',{to:a.email,code})).rejects.toThrow();sweepVault(w.vault,w.now());expect(w.vault.sessions.size).toBe(0);});
  it('push só permite endpoints conhecidos e nunca mexe na subscrição de outra conta',async()=>{const w=world(),a=await w.join('ana'),b=await w.join('bia'),enc=(n:number,v=1)=>btoa(String.fromCharCode(...new Uint8Array(n).fill(v))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');const keys={auth:enc(16),p256dh:enc(65,4)},endpoint='https://fcm.googleapis.com/fcm/send/id';expect(()=>parsePushSubscription(JSON.stringify({endpoint:'https://127.0.0.1/push',keys}))).toThrow();expect(()=>parsePushSubscription(JSON.stringify({endpoint:'https://fcm.googleapis.com.evil.test/push',keys}))).toThrow();expect(()=>parsePushSubscription(JSON.stringify({endpoint,keys:{auth:'x',p256dh:'x'}}))).toThrow();await a.run('pushOn',{sub:JSON.stringify({endpoint,keys})});await expect(b.run('pushOn',{sub:JSON.stringify({endpoint,keys})})).rejects.toThrow();await b.run('pushOff',{endpoint});expect(w.vault.push.size).toBe(1);await expect(w.browser().run('pushOff',{endpoint})).rejects.toThrow();await a.run('pushOff',{endpoint});expect(w.vault.push.size).toBe(0);});
  it('a conta normal não pode elevar a MFA só por usar o código de configuração de outra sessão',async()=>{const w=world(),a=await w.join('ana'),setup=await a.run('totpStart',{proof:password});await a.run('totpOn',{code:await totp(setup.key,Math.floor(w.now()/30000))});expect((await a.run('security',nil)).totp).toBe(true);await expect(w.browser().run('totpOn',{code:'123456'})).rejects.toThrow();});
+});
+
+it('a falha da preparação do apagamento não apaga credenciais, sessões nem perfil',async()=>{
+ const w=world(),a=await w.join('ana'), credentials=w.vault.creds.get(a.id),session=(await a.session())!;
+ let attempts=0;
+ w.env.prepareAccountErasure=(user,at)=>{
+  expect(user).toBe(a.id);expect(at).toBe(w.now());expect(w.vault.creds.get(user)).toBe(credentials);expect(w.vault.sessions.has(session.id)).toBe(true);
+  if(++attempts===1)throw new Error('detalhe interno');return undefined;
+ };
+ await expect(a.run('deleteAccount',{handle:'bia',proof:password})).rejects.toThrow();
+ await expect(a.run('deleteAccount',{handle:'ana',proof:'errada'})).rejects.toThrow();expect(attempts).toBe(0);
+ await expect(a.run('deleteAccount',{handle:'ana',proof:password})).rejects.toThrow(/preparar o apagamento/);
+ expect(w.db.users.has(a.id)).toBe(true);expect(w.vault.creds.get(a.id)).toBe(credentials);
+ expect(w.vault.sessions.has(session.id)).toBe(true);expect(w.closed).toEqual([]);expect(a.tokens()).toHaveLength(1);
+ await expect(a.run('deleteAccount',{handle:'ana',proof:password})).resolves.toEqual({ok:true});
+ expect(w.db.users.has(a.id)).toBe(false);expect(w.vault.creds.has(a.id)).toBe(false);expect(w.vault.sessions.has(session.id)).toBe(false);expect(attempts).toBe(2);
 });

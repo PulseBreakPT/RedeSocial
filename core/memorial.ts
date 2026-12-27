@@ -41,11 +41,14 @@ export const memorial = {
   decideMemorial: write('mod', obj({ id, on: bool, answer: text(500, 5) }), (x, i) => {
     if (!isStaff(x)) ban('Só a equipa de moderação decide isto.'); const m = need(x.db.memorials.get(i.id)), u = need(x.db.users.get(m.who), 'Esta conta já não existe.'); if (m.state !== 'aberto') ban('Este pedido já foi respondido.'); if (m.by === x.me) ban('O pedido é teu: tem de ser outra pessoa da equipa a decidir.');
     if (i.on && m.kind === 'memoria' && u.seen > m.at) ban('A pessoa usou a conta depois do pedido. Não a podes pôr em memória.');
-    x.db.memorials.patch(m.id, { state: i.on ? 'aceite' : 'recusado', mod: x.me, answer: i.answer, closed: x.now }); x.db.audit.put({ id: newId('au'), at: x.now, who: x.me, what: `${m.kind === 'engano' ? 'Engano numa conta em memória' : 'Conta em memória'} ${i.on ? 'aceite' : 'recusado'}: ${i.answer}`, target: u.id }); const all = [u.id, ...friendIds(x, u.id)];
+    const decision = () => { x.db.memorials.patch(m.id, { state: i.on ? 'aceite' : 'recusado', mod: x.me, answer: i.answer, closed: x.now }); x.db.audit.put({ id: newId('au'), at: x.now, who: x.me, what: `${m.kind === 'engano' ? 'Engano numa conta em memória' : 'Conta em memória'} ${i.on ? 'aceite' : 'recusado'}: ${i.answer}`, target: u.id }); }; const all = [u.id, ...friendIds(x, u.id)];
+    const erase = i.on && m.kind === 'memoria' && u.legacy?.then === 'apagar';
+    if (!erase) decision();
     if (m.kind === 'engano') { if (i.on) { x.db.users.patch(u.id, { memorial: undefined }); for (const k of x.db.memorials.by('who', u.id)) if (k.letter) x.db.memorials.del(k.id); } notify(as(x, 'sistema'), u.id, 'memorial', { href: '/', key: m.id, text: i.answer }); }
     else {
-      notify(as(x, 'sistema'), m.by, 'memorial', { href: i.on && u.legacy?.then !== 'apagar' ? `/perfil/${u.handle}` : HREF, key: m.id, name: u.name, text: i.answer });
-      if (i.on && u.legacy?.then === 'apagar') { eraseUser(x, u.id); x.env.closeAccount?.(u.id); } else if (i.on) { for (const k of ['pedido', 'aceno'] as const) for (const e of [...x.db.edges.by('from', `${k}:${u.id}`), ...x.db.edges.by('to', `${k}:${u.id}`)]) x.db.edges.del(e.id); x.db.users.patch(u.id, { memorial: { at: x.now, ...(u.legacy && { keeper: u.legacy.who }) }, note: undefined, place: undefined }); }
+      const tell = () => notify(as(x, 'sistema'), m.by, 'memorial', { href: i.on && u.legacy?.then !== 'apagar' ? `/perfil/${u.handle}` : HREF, key: m.id, name: u.name, text: i.answer });
+      if (!erase) tell();
+      if (erase) { eraseUser(x, u.id, () => { decision(); tell(); }); x.env.closeAccount?.(u.id); } else if (i.on) { for (const k of ['pedido', 'aceno'] as const) for (const e of [...x.db.edges.by('from', `${k}:${u.id}`), ...x.db.edges.by('to', `${k}:${u.id}`)]) x.db.edges.del(e.id); x.db.users.patch(u.id, { memorial: { at: x.now, ...(u.legacy && { keeper: u.legacy.who }) }, note: undefined, place: undefined }); }
       const to = u.legacy?.who, letter = u.legacy?.letter; if (i.on && to && letter && x.db.users.has(to)) { x.db.memorials.put({ id: newId('me'), kind: 'memoria', who: x.db.users.has(u.id) ? u.id : '', by: '', note: '', at: x.now, state: 'aceite', letter: { to, name: u.name, text: letter } }); notify(as(x, 'sistema'), to, 'memorial', { href: HREF, key: `carta:${m.id}`, text: `${u.name} deixou-te uma carta.` }); }
     }
     changed(x, [...all, m.by, x.me], 'people', 'posts', 'me', 'mod', 'chats');
