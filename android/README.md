@@ -39,13 +39,43 @@ A configuração Android inclui a declaração do domínio. A reciprocidade prec
 
 `https://lusorae.pt/.well-known/assetlinks.json`
 
-Quando o proprietário tiver a impressão digital SHA-256 do certificado de assinatura da app distribuída, a ferramenta gera uma proposta JSON local:
+### Certificados oficiais, incluindo Android 17 e futuras rotações
+
+Na secção App signing key da Play Console, selecionar **a aplicação correta** (`pt.lusorae.app` quando confirmada) e copiar os SHA-256 dos certificados que o Google indica para os APK distribuídos. Não copiar o certificado de upload, o certificado debug ou chaves de testes internos. A impressão digital é pública; a chave privada, passwords e keystore nunca entram neste ficheiro.
+
+A [documentação atual de Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756) explica que o modo de assinatura híbrida resistente a computação quântica pode usar três certificados: clássico para Android ≤16, outro clássico para Android ≥17 e o certificado pós-quântico para Android ≥17. Nas novas apps a Google indica essa modalidade como predefinida. Confirmar sempre a configuração e as impressões **reais desta aplicação**, não assumir três certificados se ela usar outro esquema de assinatura. A aplicação continua a visar API 36; a distribuição por versões Android e a assinatura são questões separadas.
+
+Quando os valores oficiais estiverem disponíveis, gerar uma proposta nova fora do repositório, com todos os certificados de assinatura aplicáveis:
 
 ```sh
-node android/assetlinks.mjs "$PLAY_APP_SIGNING_SHA256" > /tmp/lusorae-assetlinks.json
+candidate=$(mktemp)
+# Nesta modalidade, apenas se a Play Console indicar os três certificados:
+node android/assetlinks.mjs --play-app-signing "$PLAY_PRE17_SHA256" "$PLAY_17_CLASSICAL_SHA256" "$PLAY_17_PQC_SHA256" > "$candidate" || { rm -f "$candidate"; exit 1; }
 ```
 
-O valor provém da Play Console em Integridade da app / assinatura da app, **não** de uma chave inventada ou de debug. O JSON tem de estar acessível com HTTPS, estado 200, tipo `application/json` e sem redirecionamentos. Antes de publicar, confirmar exatamente a app, domínio e certificado. Não adicionar certificados de debug à origem de produção. Não publicar `/.well-known/assetlinks.json` a partir de uma amostra.
+Para uma aplicação com apenas um certificado, fornecer só esse SHA-256 oficial, após `--play-app-signing`. A ferramenta aceita uma ou várias impressões válidas, normaliza maiúsculas, remove duplicados e emite uma declaração DAL única e ordenada para revisão. Qualquer entrada inválida bloqueia o resultado completo; nunca escreve automaticamente no domínio. O argumento explícito sinaliza a origem declarada pelo operador, não constitui prova de autenticidade: uma sequência hexadecimal válida, isoladamente, não distingue certificados de produção, debug ou upload. A origem tem de ser conferida na consola e na app instalada.
+
+Numa rotação legítima, confirmar os certificados novos e quais os anteriores que ainda assinam instalações suportadas. Preparar e testar a declaração com a união estritamente necessária antes da transição e voltar a validar em aparelhos de cada geração (Android ≤16, Android ≥17, utilizadores atualizados). Retirar uma impressão apenas com confirmação de que deixou de ser válida/necessária, ou imediatamente em caso de comprometimento confirmado, segundo plano de incidentes e orientação da Google. Não eliminar a antiga por rotina nem manter certificados revogados indiscriminadamente. A troca da chave de upload, por si só, não altera os certificados dos APK entregues. A Google documenta também diferenças de imposição da rotação nas versões 7–12, 13–16 e 17+; não aplicar uma regra única a todas.
+
+### Validação do ficheiro após publicação autorizada
+
+A associação exige HTTPS, estado **200**, conteúdo JSON, acesso sem autenticação e sem redirecionamentos no endereço exato. Antes de declarar o DAL operacional, verificar a resposta sem cookies ou credenciais, sem seguir redirecionamentos e sem reutilizar configurações pessoais do curl:
+
+```sh
+observed=$(mktemp)
+status=$(curl -q --proto '=https' --max-time 15 --max-filesize 32768 --silent --show-error \
+  --output "$observed" --write-out '%{http_code} %{content_type}' \
+  'https://lusorae.pt/.well-known/assetlinks.json') || { rm -f "$observed"; exit 1; }
+case "$status" in
+  '200 application/json'|'200 application/json;'*) ;;
+  *) printf 'DAL indisponível: %s\n' "$status" >&2; rm -f "$observed"; exit 1 ;;
+esac
+# Compara a resposta com a proposta local confirmada, sem aceitar declarações adicionais.
+node -e 'const fs=require("node:fs"),a=require("node:assert/strict");a.deepEqual(JSON.parse(fs.readFileSync(process.argv[2],"utf8")),JSON.parse(fs.readFileSync(process.argv[1],"utf8")));console.log("DAL corresponde à proposta.");' "$candidate" "$observed" || { rm -f "$observed"; exit 1; }
+rm -f "$observed"
+```
+
+Confirmar a associação exata do pacote, o conjunto esperado de certificados oficiais e a ausência de declarações não autorizadas. Não publicar `/.well-known/assetlinks.json` a partir de uma amostra.
 
 A beta privada atual está protegida por autenticação externa e o servidor não expõe arbitrariamente caminhos iniciados por ponto. Não se alteraram as regras existentes de Nginx/API neste trabalho. A entrega real da declaração exige aprovação do momento em que a associação deve ficar ativa e configuração restrita a este ficheiro, nunca uma exceção para a rede, API, autenticação ou dados privados. Não contornar o controlo de qualidade do TWA nem desativar a verificação de origem. O acesso privado e a indicação de indisponibilidade devem ser preservados até a plataforma estar preparada.
 
@@ -54,7 +84,7 @@ Em dispositivo Android, depois de publicar a declaração real:
 adb shell pm verify-app-links --re-verify pt.lusorae.app
 adb shell pm get-app-links pt.lusorae.app
 ```
-Confirmar abertura do domínio, fallback seguro de outros sites, login/logout, recuperação, Deep Links, interações sociais, mensagens, uploads, chamadas, notificações, teclado, barras do sistema, predictive-back, rotação e acessibilidade. Testar no mínimo Android 16 (API 36) e um aparelho compatível antigo. Não atribuir classificação SSS nem afirmar publicação com base apenas na compilação.
+Confirmar abertura do domínio, fallback seguro de outros sites, login/logout, recuperação, Deep Links, interações sociais, mensagens, uploads, chamadas, notificações, teclado, barras do sistema, predictive-back, rotação e acessibilidade. Testar no mínimo Android 16 (API 36), Android 17 (API 37) e um aparelho compatível antigo, se disponíveis, incluindo a associação com as assinaturas distribuídas pelo Google Play. Não atribuir classificação SSS nem afirmar publicação com base apenas na compilação.
 
 ## Estado
 
@@ -71,7 +101,9 @@ A validação profunda do AAB usa a distribuição oficial [bundletool 1.18.3](h
 - [Chrome: Trusted Web Activity / Quick start](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start/)
 - [Chrome: conceitos Android e chaves de assinatura](https://developer.chrome.com/docs/android/trusted-web-activity/android-for-web-devs)
 - [Android Browser Helper 2.8.0, release de novembro de 2026](https://github.com/GoogleChrome/android-browser-helper/releases/tag/android-browser-helper-2.8.0)
-- [Android: Digital Asset Links](https://developer.android.com/training/app-links/configure-assetlinks)
+- [Google Play: Play App Signing, híbrido e rotação](https://support.google.com/googleplay/android-developer/answer/9842756)
+- [Android: Digital Asset Links e múltiplas impressões](https://developer.android.com/training/app-links/configure-assetlinks)
+- [Google DAL: requisitos HTTP e HTTPS](https://developers.google.com/digital-asset-links/v1/create-statement)
 - [Android: comportamento Android 16](https://developer.android.com/about/versions/16/behavior-changes-16)
 - [Android: sdkmanager e licenças de SDK](https://developer.android.com/tools/sdkmanager)
 - [Android: AGP 8.11, suporte API 36](https://developer.android.com/build/releases/agp-8-11-0-release-notes)
