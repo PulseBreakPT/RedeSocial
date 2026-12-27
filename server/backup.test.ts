@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtemp, readFile, rm, writeFile, stat, chmod, link, symlink, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createDecipheriv } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { createDb } from '../core/store';
 import { createVault } from '../core/auth';
@@ -12,6 +13,27 @@ const dirs:string[]=[];afterEach(async()=>{for(const path of dirs.splice(0))awai
 async function setup(){const path=await mkdtemp(join(tmpdir(),'largo-backup-'));dirs.push(path);const db=createDb(),vault=createVault(),ctx:Ctx={db,me:'',now:Date.now(),env:{online:()=>false,emit:()=>{},push:()=>{},dropMedia:()=>{},limits:false,after:()=>{}}};createUser(ctx,{id:'ana',handle:'ana',name:'Pessoa secreta',birth:'1990-01-01'});const dir=join(path,'private'),key='ab'.repeat(32),cfg=backupConfig(dir,key,[join(path,'web'),join(path,'media')])!;return{db,vault,dir,path,key,port:encryptedBackups(db,vault,cfg)};}
 describe('cópias lógicas cifradas',()=>{
  it('guarda cifrado, metadados sem conteúdo, permite validar sem alterar os dados atuais',async()=>{const s=await setup(),b=await s.port.create();expect(await s.port.list()).toEqual([b]);const path=join(s.dir,`${b.id}.lgbak`),bytes=await readFile(path);expect(bytes.includes(Buffer.from('Pessoa secreta'))).toBe(false);expect((await stat(path)).mode&0o777).toBe(0o600);s.db.users.patch('ana',{name:'Alterada entretanto'});const checked=await s.port.verify(b.id);expect(checked.scope).toBe('base-de-dados-sem-media-nem-sessoes');expect(checked.rows).toBeGreaterThan(0);expect(s.db.users.get('ana')?.name).toBe('Alterada entretanto');expect(JSON.stringify(checked)).not.toContain('Pessoa secreta');});
+ it('exclui autorizações efémeras da cópia lógica e recusa a recuperação com outra chave',async()=>{
+  const s=await setup(),now=Date.now();
+  s.vault.creds.put({id:'ana',recovery:[],ext:[],failed:0,hash:'credencial-sintetica'});
+  s.vault.passkeys.put({id:'passkey-test',user:'ana',key:'chave-publica-sintetica',counter:0,name:'Teste',at:now});
+  s.vault.sessions.put({id:'sessao-test',user:'ana',at:now,seen:now,ua:'Teste',ip:'127.0.0.1'});
+  s.vault.codes.put({id:'codigo-test',hash:'codigo-sintetico',until:now+60000,tries:0});
+  s.vault.push.put({id:'push-test',user:'ana',session:'sessao-test',sub:'subscricao-sintetica'});
+  const b=await s.port.create(),bytes=await readFile(join(s.dir,`${b.id}.lgbak`)),magic=Buffer.from('LARGO-BACKUP-01\n');
+  expect(bytes.subarray(0,magic.length)).toEqual(magic);
+  const dec=createDecipheriv('aes-256-gcm',Buffer.from(s.key,'hex'),bytes.subarray(magic.length,magic.length+12));
+  dec.setAAD(magic);dec.setAuthTag(bytes.subarray(magic.length+12,magic.length+28));
+  const clear=Buffer.concat([dec.update(bytes.subarray(magic.length+28)),dec.final()]);
+  const snapshot=JSON.parse(clear.toString('utf8'));clear.fill(0);
+  expect(snapshot.tables.s_creds).toEqual([{id:'ana',recovery:[],ext:[],failed:0,hash:'credencial-sintetica'}]);
+  expect(snapshot.tables.s_passkeys).toHaveLength(1);
+  for(const name of ['s_sessions','s_codes','s_push'])expect(Object.hasOwn(snapshot.tables,name)).toBe(false);
+  const wrong=encryptedBackups(s.db,s.vault,backupConfig(s.dir,'cd'.repeat(32),[join(s.path,'web')])!);
+  await expect(wrong.verify(b.id)).rejects.toThrow(/criptográfica/);
+  expect((await s.port.verify(b.id)).scope).toBe('base-de-dados-sem-media-nem-sessoes');
+  expect(s.vault.sessions.has('sessao-test')).toBe(true);expect(s.vault.codes.has('codigo-test')).toBe(true);expect(s.vault.push.has('push-test')).toBe(true);
+ });
  it('recusa cópias com permissões indevidas ou hard links, sem tocar na cópia',async()=>{const s=await setup(),b=await s.port.create(),path=join(s.dir,`${b.id}.lgbak`),before=await readFile(path);await chmod(path,0o644);await expect(s.port.verify(b.id)).rejects.toThrow(/inseguras/);await expect(s.port.list()).rejects.toThrow(/inseguras/);await chmod(path,0o600);const extra=join(s.path,'duplicado');await link(path,extra);await expect(s.port.verify(b.id)).rejects.toThrow(/inseguras/);await expect(s.port.create()).rejects.toThrow(/inseguras/);await rm(extra);expect(await s.port.verify(b.id)).toMatchObject({scope:'base-de-dados-sem-media-nem-sessoes'});expect(await readFile(path)).toEqual(before);});
  it('deteta corrupção, proíbe identificadores arbitrários, bloqueia pastas públicas e chaves inválidas',async()=>{const s=await setup(),b=await s.port.create(),path=join(s.dir,`${b.id}.lgbak`),bytes=await readFile(path);bytes[bytes.length-1]^=1;await writeFile(path,bytes);await expect(s.port.verify(b.id)).rejects.toThrow(/criptográfica/);await expect(s.port.verify('../publico')).rejects.toThrow(/inválido/);expect(backupConfig(join(s.path,'web','backups'),s.key,[join(s.path,'web')])).toBeUndefined();expect(backupConfig('/',s.key,[join(s.path,'web')])).toBeUndefined();expect(backupConfig(s.dir,'x',[join(s.path,'web')])).toBeUndefined();});
 

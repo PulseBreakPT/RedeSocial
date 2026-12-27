@@ -9,14 +9,14 @@ const replacement='Outra palavra segura e extensa 456';
 function world(){
  const db=createDb(),vault=createVault(),mails:{to:string;code:string}[]=[],closed:string[]=[],hits:string[]=[];let now=Date.UTC(2026,0,1,12);
  const env:Env={online:()=>false,emit:()=>{},push:()=>{},dropMedia:()=>{},limits:false,after:()=>{}};
- const hash=(p:string)=>digest(`teste:${p}`),verify=async(p:string,h:string)=>await hash(p)===h;
+ let verifyHook:(()=>void)|undefined;const hash=(p:string)=>digest(`teste:${p}`),verify=async(p:string,h:string)=>{const valid=await hash(p)===h;verifyHook?.();return valid;};
  function browser(){let tokens:string[]=[];const a=():AuthEnv=>({x:{db,env,me:'',now} satisfies Ctx,vault,methods:{server:true,email:true,sms:true} as AuthEnv['methods'],tokens,set:x=>{tokens=x;},ua:'Teste',ip:'127.0.0.1',origin:'https://largo.test',site:'Largo',hash,verify,deliver:async(to,_subject,body)=>{const code=/Código: (\d{6})/.exec(body)?.[1];if(code)mails.push({to,code});},hit:(key)=>{hits.push(key);},closed:x=>closed.push(...x),passkeys:()=>import('./passkeys')});
  const run=<K extends AuthName>(name:K,i:AuthIn<K>)=>authCall(a(),name,i) as Promise<AuthOut<K>>;
  return {run,tokens:()=>[...tokens],session:()=>sessionOf(vault,tokens[0],now)};
  }
  async function join(handle:string,confirmed=true){const b=browser(),email=`${handle}@largo.test`,answer=await b.run('register',{ termsVersion:TERMS,name:handle,handle,birth:'1990-01-01',contact:email,password});if(confirmed)await b.run('contactConfirm',{to:email,code:code(email)});return {...b,id:answer.user,email};}
  const code=(to:string)=>mails.filter(m=>m.to===to).at(-1)!.code;
- return {db,vault,env,mails,closed,hits,browser,join,code,advance:(n:number)=>{now+=n;},now:()=>now};
+ return {db,vault,env,mails,closed,hits,browser,join,code,onVerify:(hook:()=>void)=>{verifyHook=hook;},advance:(n:number)=>{now+=n;},now:()=>now};
 }
 const successes=(r:PromiseSettledResult<unknown>[])=>r.filter(x=>x.status==='fulfilled').length;
 const nil=undefined as never;
@@ -24,7 +24,7 @@ const nil=undefined as never;
 describe('Autenticação: recuperação e códigos',()=>{
  it('contactos não confirmados não recebem códigos de entrada nem de recuperação; resposta permanece igual',async()=>{const w=world(),a=await w.join('ana',false),b=w.browser(),n=w.mails.length;expect(await b.run('sendCode',{to:a.email,why:'entrar'})).toEqual({to:a.email});expect(await b.run('sendCode',{to:a.email,why:'recuperar'})).toEqual({to:a.email});expect(w.mails).toHaveLength(n);await b.run('sendCode',{to:'inexistente@largo.test',why:'entrar'});expect(w.mails).toHaveLength(n);});
  it('código de seis dígitos, prazo exato de 10 minutos e cinco erros concorrentes',async()=>{const w=world(),a=await w.join('ana'),b=w.browser();await b.run('sendCode',{to:a.email,why:'entrar'});const code=w.code(a.email);expect(code).toMatch(/^\d{6}$/);expect(w.vault.codes.get(`entrar:${a.email}`)?.hash).not.toContain(code);const wrong=code==='000000'?'111111':'000000';expect(successes(await Promise.allSettled(Array.from({length:5},()=>b.run('loginCode',{to:a.email,code:wrong}))))).toBe(0);await expect(b.run('loginCode',{to:a.email,code})).rejects.toThrow();await b.run('sendCode',{to:a.email,why:'entrar'});const expired=w.code(a.email);w.advance(10*MIN);await expect(b.run('loginCode',{to:a.email,code:expired})).rejects.toThrow();});
- it('só um pedido concorrente pode consumir o mesmo código de entrada',async()=>{const w=world(),a=await w.join('ana'),b=w.browser(),c=w.browser();await b.run('sendCode',{to:a.email,why:'entrar'});const code=w.code(a.email),results=await Promise.allSettled([b.run('loginCode',{to:a.email,code}),c.run('loginCode',{to:a.email,code})]);expect(successes(results)).toBe(1);expect(w.vault.codes.has(`entrar:${a.email}`)).toBe(false);});
+ it('só um pedido concorrente pode consumir o mesmo código de entrada',async()=>{const w=world(),a=await w.join('ana'),b=w.browser(),c=w.browser();await b.run('sendCode',{to:a.email,why:'entrar'});const code=w.code(a.email),results=await Promise.allSettled([b.run('loginCode',{to:a.email,code}),c.run('loginCode',{to:a.email,code})]);expect(successes(results)).toBe(1);expect(w.vault.codes.has(`entrar:${a.email}`)).toBe(false);expect(w.hits).toContain(`usar-codigo-conta:${a.id}`);});
  it('só um reset concorrente, termina sessões e invalida códigos pendentes',async()=>{const w=world(),a=await w.join('ana'),b=w.browser(),c=w.browser();await b.run('sendCode',{to:a.email,why:'entrar'});const old=w.code(a.email);await b.run('sendCode',{to:a.email,why:'recuperar'});const code=w.code(a.email),results=await Promise.allSettled([b.run('reset',{to:a.email,code,password:replacement}),c.run('reset',{to:a.email,code,password:replacement})]);expect(successes(results)).toBe(1);expect(await a.session()).toBeUndefined();expect(w.closed.length).toBeGreaterThan(0);await expect(w.browser().run('loginCode',{to:a.email,code:old})).rejects.toThrow();await expect(w.browser().run('login',{who:a.email,password})).rejects.toThrow();expect((await w.browser().run('login',{who:a.email,password:replacement}))).toMatchObject({ok:true});});
  it('mudar contacto invalida códigos e não permite remover contacto confirmado de outra conta',async()=>{const w=world(),a=await w.join('ana'),b=w.browser();await b.run('sendCode',{to:a.email,why:'recuperar'});const recover=w.code(a.email),newEmail='nova@largo.test';await a.run('contactStart',{to:newEmail,proof:password});await a.run('contactConfirm',{to:newEmail,code:w.code(newEmail)});await expect(b.run('reset',{to:a.email,code:recover,password:replacement})).rejects.toThrow();const other=await w.join('bia');const target='disputa@largo.test';await a.run('contactStart',{to:target,proof:password});const pending=w.code(target);w.vault.creds.patch(other.id,{email:target,emailOk:true});await expect(a.run('contactConfirm',{to:target,code:pending})).rejects.toThrow(/pertence/);expect(w.vault.creds.get(other.id)?.email).toBe(target);});
  it('registo real sem versão explícita ou com versão vencida não cria utilizador',async()=>{
@@ -69,4 +69,20 @@ it('a falha da preparação do apagamento não apaga credenciais, sessões nem p
  expect(w.vault.sessions.has(session.id)).toBe(true);expect(w.closed).toEqual([]);expect(a.tokens()).toHaveLength(1);
  await expect(a.run('deleteAccount',{handle:'ana',proof:password})).resolves.toEqual({ok:true});
  expect(w.db.users.has(a.id)).toBe(false);expect(w.vault.creds.has(a.id)).toBe(false);expect(w.vault.sessions.has(session.id)).toBe(false);expect(attempts).toBe(2);
+});
+
+it('a promoção concorrente para a equipa impede remover a última passkey',async()=>{
+ const w=world(),a=await w.join('ana'),s=(await a.session())!;
+ w.vault.passkeys.put({id:'simulada',user:a.id,key:'simulada',counter:0,name:'Teste',at:w.now()});
+ w.vault.sessions.patch(s.id,{staffProof:true,staffProofAt:w.now()});
+ w.onVerify(()=>w.db.users.patch(a.id,{role:'moderador'}));
+ await expect(a.run('passkeyRemove',{id:'simulada',proof:password})).rejects.toThrow(/reforçada/);
+ expect(w.vault.passkeys.has('simulada')).toBe(true);
+});
+it('a promoção concorrente para a equipa impede desligar o último TOTP',async()=>{
+ const w=world(),a=await w.join('ana'),setup=await a.run('totpStart',{proof:password});
+ await a.run('totpOn',{code:await totp(setup.key,Math.floor(w.now()/30000))});
+ w.onVerify(()=>w.db.users.patch(a.id,{role:'moderador'}));
+ await expect(a.run('totpOff',{proof:password})).rejects.toThrow(/reforçada/);
+ expect(w.vault.creds.get(a.id)?.totpOn).toBe(true);
 });
