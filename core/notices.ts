@@ -1,5 +1,5 @@
 import { quiet, NOTICE_GROUP, ban, blocked, changed, need, friends, has, person, read, seesPost, validGroupInvite, write, type Ctx } from './ctx';
-import { endOf } from './events';
+import { endOf, seesEvent, validEventInvite } from './events';
 import { validChatLinkApplicant } from './chats';
 import { bool, Fault, id, int, list, none, obj, opt } from './schema';
 import type * as T from './types';
@@ -15,7 +15,7 @@ function waits(x: Ctx, n: T.NoticeRow, from?: string): boolean | null {
     if(e && (e.cancelled || endOf(e)<x.now))return null;
   }
   if (n.kind === 'amizade' && from) return has(x, 'pedido', from, x.me) ? true : friends(x, x.me, from) ? false : null;
-  if (n.kind === 'evento') { const e = x.db.events.get(target), mine = x.db.rsvps.get(`${target}:${x.me}`)?.state; return !e || (mine === 'convidado' && (e.cancelled || endOf(e) < x.now)) ? null : mine === 'convidado'; }
+  if (n.kind === 'evento') { const e = x.db.events.get(target), mine = x.db.rsvps.get(`${target}:${x.me}`)?.state; return !e || !mine || !seesEvent(x,e) ? null : mine==='convidado' ? (validEventInvite(x,e)?true:null) : false; }
   if (n.kind === 'grupoConvite') { const m = x.db.members.get(`${target}:${x.me}`); return !m || !x.db.groups.has(target) ? null : m.state==='convidado'?(validGroupInvite(x,x.db.groups.get(target))?true:null):m.state==='membro'?false:null; }
   if (n.kind === 'grupoPedido' && x.db.chats.has(target)) return x.db.chats.get(target)!.asks?.some(u=>validChatLinkApplicant(x,x.db.chats.get(target)!,u)) ? true : null;
   if (n.kind === 'grupoPedido') return x.db.members.count('group', `pedido:${target}`) > 0 ? true : null;

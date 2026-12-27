@@ -219,3 +219,37 @@ it('a fila automática não contorna a suspensão de supervisões na beta real',
  expect(w.db.rsvps.get(id+':eva')?.state).toBe('espera');expect(w.db.rsvps.get(id+':gil')?.state).toBe('vou');expect(w.told('eva')).not.toContain('vaga');expect(w.told('gil')).not.toContain('tutela');
  w.db.rsvps.patch(id+':eva',{state:'vou'});expect((await w.as('eva','getEvent',{id})).place).toBe('');expect(await w.as('eva','getEventSky',{id})).toBeNull();
 });
+
+it('convite pendente privado não mantém acesso após mudar os contactos',async()=>{
+ const w=world();w.db.users.patch('rui',{birth:'2012-06-01',settings:{...w.db.users.get('rui')!.settings,convites:'todos'}});w.db.guards.put({id:'rui:gil',child:'rui',parent:'gil',state:'ativa',limit:0,at:T0});
+ await w.befriend('ana','rui');
+ const {id}=await w.as('ana','saveEvent',{...base,name:'Encontro reservado',audience:'convidados'});
+ expect(await w.as('ana','inviteToEvent',{id,who:['rui']})).toEqual({n:1});
+ expect((await w.as('rui','getEvent',{id})).mine).toBe('convidado');
+ expect((await w.as('rui','getNotices',undefined)).some(n=>n.kind==='evento')).toBe(true);
+ await w.as('rui','setFriend',{who:'ana',on:false});
+ await expect(w.as('rui','getEvent',{id})).rejects.toThrow();
+ await expect(w.as('rui','rsvp',{id,state:'vou'})).rejects.toThrow();
+ expect(await w.as('rui','getEvents',{when:'convites'})).toEqual([]);
+ expect((await w.as('rui','getNotices',undefined)).some(n=>n.kind==='evento')).toBe(false);
+ expect((await w.as('rui','search',{q:'Encontro reservado'})).events.some(e=>e.id===id)).toBe(false);
+ expect((await w.as('ana','getEvent',{id})).guests.map(g=>g.person.id)).not.toContain('rui');
+});
+it('preferência de convites não impede participação voluntária de adulto em evento público',async()=>{
+ const w=world();const {id}=await w.as('ana','saveEvent',base);
+ expect(await w.as('ana','inviteToEvent',{id,who:['rui']})).toEqual({n:1});
+ w.db.users.patch('rui',{settings:{...w.db.users.get('rui')!.settings,convites:'ninguem'}});
+ expect((await w.as('rui','getEvent',{id})).mine).toBe('nada');
+ expect(await w.as('rui','getEvents',{when:'convites'})).toEqual([]);
+ expect((await w.as('rui','getNotices',undefined)).some(n=>n.kind==='evento')).toBe(false);
+ expect(await w.as('rui','rsvp',{id,state:'vou'})).toEqual({state:'vou'});
+ expect(await w.as('ana','inviteToEvent',{id,who:['rui']})).toEqual({n:0});
+});
+it('um convite pendente não ultrapassa a suspensão da supervisão na beta',async()=>{
+ const w=world();w.db.users.patch('rui',{birth:'2012-06-01'});w.db.guards.put({id:'rui:gil',child:'rui',parent:'gil',state:'ativa',limit:0,at:T0});await w.befriend('ana','rui');
+ const {id}=await w.as('ana','saveEvent',{...base,audience:'convidados'});expect(await w.as('ana','inviteToEvent',{id,who:['rui']})).toEqual({n:1});
+ w.ctx('ana').env.requireGuardianVerification=true;
+ expect(await w.as('ana','inviteToEvent',{id,who:['rui']})).toEqual({n:0});
+ await expect(w.as('rui','getEvent',{id})).rejects.toThrow();
+ expect(await w.as('rui','getEvents',{when:'convites'})).toEqual([]);
+});
