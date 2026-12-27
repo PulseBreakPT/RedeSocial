@@ -25,7 +25,7 @@ function checkPublic(response,check,record,manifest){
  for(const name of ['set-cookie','set-cookie2','location','www-authenticate','authorization','proxy-authorization'])if(values(name).length)issues.push('unexpected-'+name);
  if(values('x-content-type-options').length!==1||values('x-content-type-options')[0].toLowerCase()!=='nosniff')issues.push('nosniff');
  if(values('referrer-policy').length!==1||values('referrer-policy')[0].toLowerCase()!=='no-referrer')issues.push('referrer-policy');
- if(!values('content-security-policy').some(v=>{const d=directives(v);return d&&['default-src','frame-ancestors','base-uri','form-action','connect-src'].every(k=>none(d,k))&&(!d.has('script-src')||none(d,'script-src'));}))issues.push('csp');
+ if(!values('content-security-policy').some(v=>{const d=directives(v);return d&&['default-src','frame-ancestors','base-uri','form-action'].every(k=>none(d,k))&&(!d.has('connect-src')||none(d,'connect-src'))&&(!d.has('script-src')||none(d,'script-src'));}))issues.push('csp');
  if(values('strict-transport-security').length!==1||!values('strict-transport-security').some(v=>{const m=/(?:^|;)\s*max-age=(\d+)\s*(?:;|$)/i.exec(v);return m&&Number(m[1])>=604800;}))issues.push('hsts');
  if(check.method==='GET'){
   const approved=manifest?.[check.file];
@@ -43,7 +43,7 @@ export function assessReviewBoundary(phase,observations,manifest={}){
   let response;try{response=parseOriginHeaders(record.headers);}catch{return {name:check.name,status:null,issues:['invalid-evidence']};}
   let issues;
   if(check.kind==='showcase'){
-   issues=assess({name:check.name,secure:true,showcaseRedirect:true},response).issues;
+   issues=assess({name:check.name,secure:true,...(phase==='informative'?{publicDocument:true}:{showcaseRedirect:true})},response).issues;
    for(const name of ['set-cookie','set-cookie2','www-authenticate','authorization','proxy-authorization'])if(response.headers.has(name))issues.push('unexpected-'+name);
   }else if(check.kind==='gate'||(phase==='closed'&&check.kind==='legal')){
    issues=assess({name:check.name,gate:true},response).issues;

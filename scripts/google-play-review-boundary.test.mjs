@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { assessReviewBoundary, reviewBoundaryChecks, legalFiles } from './google-play-review-boundary.mjs';
 const hash='a'.repeat(64), manifest=Object.fromEntries(legalFiles.map(file=>[file,hash]));
 const closed='HTTP/2 401 Unauthorized\r\nWWW-Authenticate: Basic realm="Lusorae - Beta privada"\r\nCache-Control: no-store\r\nStrict-Transport-Security: max-age=604800\r\nX-Robots-Tag: noindex\r\n\r\n';
-const informative='HTTP/2 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src \'none\'; frame-ancestors \'none\'; base-uri \'none\'; form-action \'none\'; connect-src \'none\'\r\nStrict-Transport-Security: max-age=604800\r\n\r\n';
+const informative='HTTP/2 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src \'none\'; frame-ancestors \'none\'; base-uri \'none\'; form-action \'none\'; connect-src \'none\'\r\nStrict-Transport-Security: max-age=604800\r\nX-Robots-Tag: noindex\r\n\r\n';
 const showcase='HTTP/2 302 Found\r\nLocation: https://demo.lusorae.pt/\r\nStrict-Transport-Security: max-age=604800\r\nX-Robots-Tag: noindex\r\n\r\n';
 const denied='HTTP/2 403 Forbidden\r\n\r\n';
-const fixture=phase=>Object.fromEntries(reviewBoundaryChecks.map(c=>[c.name,{headers:c.kind==='showcase'?showcase:c.kind==='refuse'?denied:phase==='informative'&&c.kind==='legal'?informative:closed,bodySha256:hash}]));
+const fixture=phase=>Object.fromEntries(reviewBoundaryChecks.map(c=>[c.name,{headers:c.kind==='showcase'?(phase==='informative'?informative:showcase):c.kind==='refuse'?denied:phase==='informative'&&c.kind==='legal'?informative:closed,bodySha256:hash}]));
 const assess=(phase,data)=>assessReviewBoundary(phase,data,manifest);
 test('a fase fechada continua fechada, incluindo os quatro documentos preparados',()=>{
  const data=fixture('closed');assert.equal(assess('closed',data).verdict,'observations-consistent');
@@ -19,7 +19,7 @@ test('a fase informativa aceita exclusivamente os documentos demonstrados e exig
  const query=fixture('informative');query['legal-query:apagar-conta.html:GET'].bodySha256='c'.repeat(64);assert.equal(assess('informative',query).verdict,'investigate');
 });
 test('deteta rota funcional, método proibido ou caminho semelhante inadvertidamente público',()=>{
- for(const key of ['showcase-entry','gate-post:/','gate:/apagar-conta','gate:/api/auth/state','legal:seguranca-infantil.html:POST','legal:termos.html:POST','other:/informacao-publica/termos.html.bak','other:/informacao-publica/%74ermos.html','other:/informacao-publica/privacidade.html.bak','other:/informacao-publica/%70rivacidade.html','legal:apagar-conta.html:DELETE','legal:privacidade.html:OPTIONS','legal-method-override:privacidade.html:POST','gate-post:/api/rpc/getMe']){
+ for(const key of ['gate-post:/','gate:/apagar-conta','gate:/api/auth/state','legal:seguranca-infantil.html:POST','legal:termos.html:POST','other:/informacao-publica/termos.html.bak','other:/informacao-publica/%74ermos.html','other:/informacao-publica/privacidade.html.bak','other:/informacao-publica/%70rivacidade.html','legal:apagar-conta.html:DELETE','legal:privacidade.html:OPTIONS','legal-method-override:privacidade.html:POST','gate-post:/api/rpc/getMe']){
   const data=fixture('informative');data[key].headers=informative;assert.equal(assess('informative',data).verdict,'investigate');
  }
 });
@@ -35,3 +35,5 @@ test('aceita só o redirecionamento público autorizado; não aceita o gate aber
   const data=fixture('closed');data['showcase-entry'].headers=headers;assert.equal(assess('closed',data).verdict,'investigate');
  }
 });
+
+test('current informative phase rejects the previous demo redirect and unexpected state',()=>{ for(const headers of [showcase,closed,informative.replace('no-store','public'),informative.replace('frame-ancestors','other')]){ const data=fixture('informative');data['showcase-entry'].headers=headers;assert.equal(assess('informative',data).verdict,'investigate'); }});

@@ -36,21 +36,40 @@ test('all protected location classes require the same closed gate', () => {
   }
 });
 
-test('only the anonymous root redirects to the isolated showcase', () => {
-  const c=checks.find(x=>x.name==='showcase-entry');
-  const secure='Strict-Transport-Security: max-age=604800\r\nX-Robots-Tag: noindex, nofollow\r\n';
+const secure='Strict-Transport-Security: max-age=604800\r\nX-Robots-Tag: noindex, nofollow\r\n';
+const publicHeaders='Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src \'none\'; frame-ancestors \'none\'\r\n'+secure;
+test('canonical root is public only as a static document; legacy entry redirects to canonical', () => {
+  const c=checks.find(x=>x.name==='canonical-entry'), legacy=checks.find(x=>x.name==='legacy-entry');
   assert.equal(gate.url,'https://lusorae.pt/entrar');
-  assert.deepEqual(assess(c,response(302,'Location: https://demo.lusorae.pt/\r\n'+secure)).issues,[]);
-  assert.ok(assess(c,response(302,'Location: https://demo.lusorae.pt.example/\r\n'+secure)).issues.includes('redirect-target'));
-  assert.ok(assess(c,response(200,secure)).issues.includes('gate-open'));
+  assert.deepEqual(assess(c,response(200,publicHeaders)).issues,[]);
+  assert.ok(assess(c,response(302,'Location: https://demo.lusorae.pt/\r\n'+secure)).issues.includes('unexpected-document-status'));
+  assert.ok(assess(c,response(200,publicHeaders+'Set-Cookie: synthetic=1\r\n')).issues.includes('legal-unexpected-state'));
+  assert.deepEqual(assess(legacy,response(302,'Location: https://lusorae.pt/\r\n'+secure)).issues,[]);
+  assert.ok(assess(legacy,response(200,secure)).issues.includes('gate-open'));
 });
-test('public demo is available but never exposes APIs, media, secrets or cookies', () => {
-  const c=checks.find(x=>x.name==='showcase');
-  const secure='Strict-Transport-Security: max-age=604800\r\nX-Robots-Tag: noindex, nofollow\r\n';
-  assert.deepEqual(assess(c,response(200,secure)).issues,[]);
-  assert.ok(assess(c,response(200,secure+'Set-Cookie: id=test\r\n')).issues.includes('demo-cookie'));
+test('legacy host still denies APIs, media and secrets', () => {
   for(const p of checks.filter(x=>x.demoStatus===404)){
     assert.deepEqual(assess(p,response(404,secure)).issues,[]);
     assert.ok(assess(p,response(200,secure)).issues.includes('gate-open'));
   }
+});
+test('four exact legal paths serve direct canonical documents; legacy paths redirect exactly', () => {
+  const redirects=checks.filter(c=>c.name.startsWith('legacy-legal:')), documents=checks.filter(c=>c.name.startsWith('legal-document:'));
+  assert.equal(redirects.length,4); assert.equal(documents.length,4);
+  for(const c of redirects){
+    const headers='Location: '+c.legacyRedirect+'\r\n'+secure;
+    assert.deepEqual(assess(c,response(302,headers)).issues,[]);
+    assert.ok(assess(c,response(302,headers.replace(c.legacyRedirect,'https://lusorae.pt.example/'))).issues.includes('redirect-target'));
+    assert.ok(assess(c,response(302,headers+'Set-Cookie: synthetic=1\r\n')).issues.includes('legacy-unexpected-state'));
+    assert.ok(assess(c,response(200,headers)).issues.includes('gate-open'));
+  }
+  for(const c of documents){
+    assert.ok(c.url.startsWith('https://lusorae.pt/'));
+    assert.deepEqual(assess(c,response(200,publicHeaders)).issues,[]);
+    assert.ok(assess(c,response(200,publicHeaders.replace('text/html','application/json'))).issues.includes('legal-content-type'));
+    assert.ok(assess(c,response(200,publicHeaders.replace('no-store','public'))).issues.includes('legal-cache-control'));
+    assert.ok(assess(c,response(200,publicHeaders+'Set-Cookie2: synthetic=1\r\n')).issues.includes('legal-unexpected-state'));
+  }
+  const real=checks.find(c=>c.name==='real-denounce');
+  assert.equal(real.gate,true); assert.deepEqual(assess(real,response(401,auth)).issues,[]);
 });

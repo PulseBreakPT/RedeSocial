@@ -2,7 +2,7 @@
 import { build } from 'esbuild';
 import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { licences, noticesText } from './licencas.mjs';
-import { buildPublicLegal, SHOWCASE_ORIGIN } from './public-legal.mjs';
+import { buildPublicLegal } from './public-legal.mjs';
 
 /** Endereço público, sem barra no fim. Sem ele fica a marca %SITE%, que o servidor troca pelo `PUBLIC_URL` ao arrancar. */
 const SITE = process.env.SITE_URL ? new URL(process.env.SITE_URL).href.replace(/\/+$/, '') : '%SITE%';
@@ -52,6 +52,6 @@ writeFileSync('dist/fonts/LICENCAS-CODIGO.txt', noticesText());
 // Publica apenas os quatro HTML autónomos na demonstração estática já autorizada.
 // A compilação da rede real não recebe estes ficheiros; o gate permanece fechado.
 if (!process.env.VITE_API) {
-  const info=await buildPublicLegal('dist/informacao-publica',process.cwd(),SHOWCASE_ORIGIN);
-  console.log('Documentos autónomos da demonstração:', JSON.stringify(info));
+  const info=await buildPublicLegal('dist/informacao-publica',process.cwd());
+  console.log('Documentos autónomos do domínio canónico:', JSON.stringify(info));
 }

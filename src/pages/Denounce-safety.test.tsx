@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import Denounce from './Denounce';
 import { kept } from '../lib/view';
 const { auth }=vi.hoisted(()=>({auth:vi.fn()}));
-vi.mock('../api/backend',async real=>({...await real<typeof import('../api/backend')>(),auth}));
+vi.mock('../api/backend',async real=>({...await real<typeof import('../api/backend')>(),DEMO:false,auth}));
 vi.mock('../legal/Frame',()=>({Frame:({children}:{children:React.ReactNode})=><main>{children}</main>}));
 afterEach(()=>{cleanup();kept.drop('denuncia');vi.clearAllMocks();});
 it('mostra o aviso de proteção infantil antes de juntar informação a uma denúncia anónima',async()=>{
