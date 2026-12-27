@@ -42,7 +42,7 @@ function copied(p: T.PostRow, all: T.CommentRow[]) {
   const again = new Set<string>(), first = new Map<string, number>(); for (const l of by.values()) { const who = new Set(l.map((c) => c.author)).size; if (who < 3) continue; const [one, ...rest] = l.sort((a, b) => a.at - b.at); first.set(one!.id, who - 1); rest.forEach((c) => again.add(c.id)); }
   copies.set(p, first); return again;
 }
-function visibleReaction(x:Ctx, id:string) {
+export function visibleReaction(x:Ctx, id:string) {
   const who=x.db.users.get(id);
   return !!who && !blocked(x,x.me,id) && (!minor(x,who) || x.me===id || friends(x,x.me,id));
 }

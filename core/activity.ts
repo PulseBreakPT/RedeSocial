@@ -1,13 +1,20 @@
 // O que cada um fez e viu, as etiquetas que segue e a história entre dois amigos.
-import { ban, changed, friendIds, friends, memberOf, need, person, read, seesPost, user, write, type Ctx } from './ctx';
+import { as, ban, blocked, changed, friendIds, friends, groupAssociationVisible, memberOf, need, person, read, seesPost, user, write, type Ctx } from './ctx';
 import { endOf, eventAssociationVisible, eventLocationVisible, eventView, seesEvent } from './events';
 import { groupView } from './groups';
 import { mutuals } from './people';
-import { canSeePostTag, cut, fond, listed, postView } from './posts';
+import { canSeePostTag, cut, fond, listed, postView, showComment } from './posts';
+import { seat, visible } from './chats';
 import { bool, Fault, id, int, list, none, obj, one, opt, text } from './schema';
 import { clip, DAY, fold, hashtags } from './text';
 import type * as T from './types';
 
+// History must not expose comments whose parent is hidden or no longer accessible.
+function visibleThreadComment(x:Ctx,p:T.PostRow,c:T.CommentRow){
+  const seen=new Set<string>();let part:T.CommentRow|undefined=c;
+  while(part){if(seen.has(part.id)||part.post!==p.id||!showComment(x,p,part))return false;seen.add(part.id);if(!part.parent)return true;part=x.db.comments.get(part.parent);}
+  return false;
+}
 /** O que a pessoa pediu para não rever: serve para pessoas, publicações e encontros. */
 function put(x: Ctx) { const ids = new Set(x.db.users.get(x.me)?.settings.semMemorias ?? []); return { ids, has: (k: string) => ids.has(k), post: (p: T.PostRow) => ids.has(p.id) || [p.author, ...p.co, ...p.tagged.filter(k=>canSeePostTag(x,p,k)&&!p.tagAsked?.includes(k))].some((k) => ids.has(k)), event: (e: T.EventRow) => ids.has(e.id) || ids.has(e.host) }; }
 const PAGE = 24;
@@ -68,18 +75,18 @@ export const activity = {
 
   /** A história entre dois amigos: só o que os dois já podem ver. */
   getUs: read('people', obj({ who: text(60, 1) }), (x, i) => {
-    const u = user(x, i.who); if (u.id === x.me || !friends(x, x.me, u.id)) ban('Esta página é só entre amigos.'); const d = x.db, moments: { id: string; at: number; mine: boolean; kind: 'reacao' | 'comentario' | 'marcacao' | 'mural' | 'resposta'; reaction?: T.Reaction; text: string; href: string }[] = [], label = (p: T.PostRow) => clip(p.text || p.words?.lines.join(' ') || (p.media.length ? 'Fotografia' : 'Publicação'), 110);
+    const u = user(x, i.who); if (u.id === x.me || !friends(x, x.me, u.id) || !friends(x,u.id,x.me) || blocked(x,x.me,u.id)) ban('Esta página é só entre amigos.'); const d = x.db, moments: { id: string; at: number; mine: boolean; kind: 'reacao' | 'comentario' | 'marcacao' | 'mural' | 'resposta'; reaction?: T.Reaction; text: string; href: string }[] = [], label = (p: T.PostRow) => clip(p.text || p.words?.lines.join(' ') || (p.media.length ? 'Fotografia' : 'Publicação'), 110);
     const tally = { mine: { reactions: 0, comments: 0, tags: 0 }, theirs: { reactions: 0, comments: 0, tags: 0 } };
     for (const [a, b, mine] of [[x.me, u.id, true], [u.id, x.me, false]] as const) {
       const t = tally[mine ? 'mine' : 'theirs'];
-      for (const r of d.reactions.by('user', a)) { const c = d.comments.get(r.target), p = d.posts.get(c?.post ?? r.target); if (!p || (c ?? p).author !== b || !seesPost(x, p)) continue; t.reactions++; moments.push({ id: r.id, at: r.at, mine, kind: 'reacao', reaction: r.kind, text: c ? clip(c.text || 'Comentário', 110) : label(p), href: `/p/${p.id}` }); }
-      for (const c of d.comments.by('author', a)) { const p = d.posts.get(c.post), up = d.comments.get(c.parent); if (!p || c.hidden || !seesPost(x, p) || (p.author !== b && up?.author !== b)) continue; t.comments++; moments.push({ id: c.id, at: c.at, mine, kind: up?.author === b && p.author !== b ? 'resposta' : 'comentario', text: clip(c.text || c.gif?.lines.join(' ') || 'Fotografia', 140), href: `/p/${p.id}` }); }
+      for (const r of d.reactions.by('user', a)) { const c = d.comments.get(r.target), p = d.posts.get(c?.post ?? r.target); if (!p || (c ?? p).author !== b || !seesPost(x, p) || (c&&!visibleThreadComment(x,p,c))) continue; t.reactions++; moments.push({ id: r.id, at: r.at, mine, kind: 'reacao', reaction: r.kind, text: c ? clip(c.text || 'Comentário', 110) : label(p), href: `/p/${p.id}` }); }
+      for (const c of d.comments.by('author', a)) { const p = d.posts.get(c.post), up = d.comments.get(c.parent); if (!p || c.hidden || !seesPost(x,p) || !visibleThreadComment(x,p,c) || (p.author !== b && up?.author !== b)) continue; t.comments++; moments.push({ id: c.id, at: c.at, mine, kind: up?.author === b && p.author !== b ? 'resposta' : 'comentario', text: clip(c.text || c.gif?.lines.join(' ') || 'Fotografia', 140), href: `/p/${p.id}` }); }
       for (const p of d.posts.by('tagged', b)) if (p.author === a && p.status === 'publicado' && seesPost(x, p) && canSeePostTag(x,p,b)&&!p.tagAsked?.includes(b)) { t.tags++; moments.push({ id: p.id, at: p.at, mine, kind: 'marcacao', text: label(p), href: `/p/${p.id}` }); }
       for (const w of d.wishes.by('to', b)) if (w.from === a) moments.push({ id: w.id, at: w.at, mine, kind: 'mural', text: clip(w.text, 140), href: '/aniversarios' });
     }
-    const mine = d.members.by('user', `membro:${x.me}`).filter((m) => memberOf(x, m.group, u.id)).map((m) => d.groups.get(m.group)).filter((g): g is T.GroupRow => !!g), events = d.rsvps.by('user', x.me).filter((r) => r.state === 'vou' && d.rsvps.get(`${r.event}:${u.id}`)?.state === 'vou').map((r) => d.events.get(r.event)).filter((e): e is T.EventRow => !!e && !e.cancelled && seesEvent(x, e) && eventAssociationVisible(x,e,u.id)).sort((a, b) => b.at - a.at);
-    const chat = d.chatMembers.by('user', x.me).map((m) => d.chats.get(m.chat)).find((c) => c?.kind === 'privada' && !c.secret && d.chatMembers.has(`${c.id}:${u.id}`)), common = mutuals(x, u.id);
-    const said = chat ? d.messages.by('chat', chat.id).filter((m) => m.kind !== 'sistema' && !m.deleted && !m.due) : [], met = events.find((e) => !e.days && endOf(e) < x.now);
+    const mine = d.members.by('user', `membro:${x.me}`).filter((m) => memberOf(x, m.group, u.id)).map((m) => d.groups.get(m.group)).filter((g): g is T.GroupRow => !!g&&groupAssociationVisible(x,g,u.id)), events = d.rsvps.by('user', x.me).filter((r) => r.state === 'vou' && d.rsvps.get(`${r.event}:${u.id}`)?.state === 'vou').map((r) => d.events.get(r.event)).filter((e): e is T.EventRow => !!e && !e.cancelled && seesEvent(x, e) && eventAssociationVisible(x,e,u.id)).sort((a, b) => b.at - a.at);
+    const chat = d.chatMembers.by('user', x.me).map((m) => d.chats.get(m.chat)).find((c) => c?.kind==='privada'&&!c.secret&&seat(x,c)?.state==='ativa'&&seat(as(x,u.id),c)?.state==='ativa'), ownSeat=chat&&seat(x,chat), common = mutuals(x, u.id);
+    const said = chat&&ownSeat ? d.messages.by('chat',chat.id).filter(m=>m.kind!=='sistema'&&!m.deleted&&!m.due&&visible(x,m,ownSeat)) : [], met = events.find((e) => !e.days && endOf(e) < x.now);
     return { person: person(x, u), since: d.edges.get(`amigo:${x.me}>${u.id}`)!.at, /** A última vez que falaram e que estiveram juntos num encontro. */ talked: said.reduce((n, m) => Math.max(n, m.at), 0), ...(met && { met: { id: met.id, name: met.name, at: met.at } }), ...tally, messages: said.length, moments: moments.sort((a, b) => b.at - a.at).slice(0, 60), groups: mine.map((g) => groupView(x, g)).slice(0, 12), events: events.slice(0, 12).map((e) => eventView(x, e)), mutual: common.length, common: common.slice(0, 8).map((k) => person(x, k)) };
   }),
 

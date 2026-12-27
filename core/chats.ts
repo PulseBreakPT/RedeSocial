@@ -1,7 +1,7 @@
-import { communityWords, active, age, allows, as, ban, blocked, canInvitePerson, changed, face, friendIds, friends, groupAssociationVisible, has, limit, link, memberOf, minor, need, noteOf, notify, own, part, person, rank, read, seesPost, seesStory, user, write, type Ctx, quiet } from './ctx';
+import { communityWords, active, age, allows, as, ban, blocked, canInvitePerson, changed, face, friends, groupAssociationVisible, has, limit, link, memberOf, minor, need, noteOf, notify, own, part, person, rank, read, seesPost, seesStory, user, write, type Ctx, quiet } from './ctx';
 import { eligibleParticipation, seesEvent } from './events';
 import { gameView, scoreOf } from './games';
-import { paused, twinOf } from './people';
+import { mutuals, paused, twinOf } from './people';
 import { gifIn, newPoll, pollView, postView } from './posts';
 import { waiting } from './sinais';
 import { bool, Fault, id, int, list, none, num, obj, one, opt, raw, text } from './schema';
@@ -102,7 +102,7 @@ export function messageView(x: Ctx, c: T.ChatRow, m: T.MessageRow, seats: T.Chat
 }
 const THEME: Record<T.ChatTheme, string> = { azulejo: 'Azulejo', calcada: 'Calçada', mar: 'Mar', vinha: 'Vinha', renda: 'Renda', cortica: 'Cortiça', serra: 'Serra', noite: 'Noite' };
 /** Para decidir sobre um pedido: amigos e comunidades em comum, e há quanto tempo a conta existe. */
-const meet = (x: Ctx, who: string): NonNullable<T.Chat['meet']> => { const both = friendIds(x, x.me).filter((f) => friends(x, f, who)), mine = new Set(x.db.members.by('user', `membro:${x.me}`).map((m) => m.group)); return { friends: both.slice(0, 3).map((f) => person(x, f)), mutual: both.length, groups: x.db.members.by('user', `membro:${who}`).filter((m) => mine.has(m.group)&&groupAssociationVisible(x,x.db.groups.get(m.group),who)).map((m) => x.db.groups.get(m.group)?.name ?? '').filter(Boolean).slice(0, 3), since: x.db.users.get(who)!.at, ...(twinOf(x, x.db.users.get(who)!) && { twin: twinOf(x, x.db.users.get(who)!)! }) }; };
+const meet = (x: Ctx, who: string): NonNullable<T.Chat['meet']> => { const both = mutuals(x,who), mine = new Set(x.db.members.by('user', `membro:${x.me}`).map((m) => m.group)); return { friends: both.slice(0, 3).map((f) => person(x, f)), mutual: both.length, groups: x.db.members.by('user', `membro:${who}`).filter((m) => mine.has(m.group)&&groupAssociationVisible(x,x.db.groups.get(m.group),who)).map((m) => x.db.groups.get(m.group)?.name ?? '').filter(Boolean).slice(0, 3), since: x.db.users.get(who)!.at, ...(twinOf(x, x.db.users.get(who)!) && { twin: twinOf(x, x.db.users.get(who)!)! }) }; };
 const typing = new WeakMap<object, Map<string, { who: string; at: number }>>();
 /** O sossego que um amigo ligou à mão. As horas de silêncio de todos os dias são só dele e não se mostram, nem isto a quem ele esconde se está ligado. */
 const resting = (x: Ctx, o: string) => { const u = x.db.users.get(o); return !!u && !u.memorial && u.settings.online && (u.settings.sossego ?? 0) > x.now && friends(x, x.me, o); };
