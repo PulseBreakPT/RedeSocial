@@ -887,6 +887,42 @@
       "reviewScope": "Excerto oficial sobre funcionamento no dispositivo e disponibilidade dependente do navegador.",
       "finding": "A tradução/deteção no cliente permite limitar a transferência a terceiros, mas pode não estar disponível em todos os dispositivos.",
       "application": "Preferir tradução local; alternativa externa apenas com referência de publicação pública validada no servidor; não enviar texto livre."
+    },
+    {
+      "id": "nist-config-change-control",
+      "url": "https://csrc.nist.gov/CSRC/media/Projects/risk-management/800-53%20Downloads/800-53r5/SP_800-53_v5_1-derived-OSCAL.pdf",
+      "title": "NIST SP 800-53 — Configuration change control",
+      "authority": "NIST",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "automacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto oficial sobre controlo de alterações, avaliação de impacto e implantação condicionada.",
+      "finding": "Avaliar impacto de segurança e privacidade, testar e rever alterações controladas antes da integração operacional.",
+      "application": "Separar testes/CI de aprovação operacional precisa, negar alterações de dados e validar recuperação antes de promoção."
+    },
+    {
+      "id": "github-deployment-protection-reference",
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments",
+      "title": "GitHub — Deployments and environments",
+      "authority": "GitHub",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "automacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto oficial sobre controlo de alterações, avaliação de impacto e implantação condicionada.",
+      "finding": "As regras de proteção do deployment podem exigir análise independente da integração do código e impedir acesso a segredos antes da satisfação do gate.",
+      "application": "Separar testes/CI de aprovação operacional precisa, negar alterações de dados e validar recuperação antes de promoção."
     }
   ]
 }
