@@ -109,3 +109,23 @@ describe('chamadas e salas', () => {
     w.sent.length = 0; await w.as('rui', 'reactRoom', { id: r, emoji: '👏' }); expect(w.sent.map((k) => ({ ...k, to: k.to.sort() }))).toEqual([{ to: ['ana', 'eva', 'gil', 'rui'], e: { t: 'sala', room: r, emoji: { who: 'rui', e: '👏' } } }]);
   });
 });
+
+it('revoga também a sala e sinalização quando o lugar na conversa de encontro deixa de ser válido',async()=>{
+ const w=world(), group={name:'Grupo de teste',about:'',topic:'teste',privacy:'publico' as const,rules:[],askJoin:false,askPost:false,tone:1};
+ const g=await w.as('ana','createGroup',group);for(const who of ['rui','eva'])await w.as(who,'joinGroup',{id:g.id});
+ const {id}=await w.as('ana','saveEvent',{name:'Encontro teste',about:'',at:T0+2*D,place:'Local de teste',audience:'grupo',group:g.id,tone:0});
+ for(const who of ['rui','eva'])await w.as(who,'rsvp',{id,state:'vou'});
+ const c=await w.as('ana','eventChat',{id});for(const who of ['rui','eva'])await w.as(who,'eventChat',{id});
+ await expect(w.as('gil','startRoom',{kind:'sala',chat:c.id,video:false,peer:'pg'})).rejects.toThrow();
+ const room=await w.as('rui','startRoom',{kind:'chamada',chat:c.id,video:false,peer:'prui'});
+ await w.as('ana','joinRoom',{id:room.id,peer:'pa'});await w.as('eva','joinRoom',{id:room.id,peer:'peva'});
+ const plan=await w.as('ana','planCall',{chat:c.id,at:T0+11*60e3,title:'Chamada teste',video:false});await w.as('rui','answerPlan',{id:plan.id,on:true});
+ await w.as('rui','signal',{id:room.id,to:'pa',data:{test:true}});expect(w.sent.some(s=>s.e.t==='sinal'&&s.to.includes('ana'))).toBe(true);
+ await w.as('ana','setMember',{id:g.id,who:'rui',do:'banir',reason:'Teste sintético'});
+ await expect(w.as('rui','getRoom',{id:room.id})).rejects.toThrow();await expect(w.as('rui','sayInRoom',{id:room.id,text:'Não autorizado'})).rejects.toThrow();
+ const count=w.sent.length;await w.as('rui','signal',{id:room.id,to:'pa',data:{test:true}});await w.as('ana','signal',{id:room.id,to:'prui',data:{test:true}});expect(w.sent.slice(count).some(s=>s.e.t==='sinal')).toBe(false);
+ expect((await w.as('eva','getRoom',{id:room.id})).members.map(m=>m.person.id)).not.toContain('rui');
+ expect((await w.as('rui','getPlans',undefined)).some(p=>p.id===plan.id)).toBe(false);
+ w.pass(61_000);expect(w.db.notices.by('user','rui').some(n=>n.kind==='chamadaMarcada'&&n.key?.includes(plan.id))).toBe(false);expect(w.db.roomMembers.has(room.id+':rui')).toBe(false);expect(w.sent.some(s=>s.e.t==='parou'&&s.to.includes('rui'))).toBe(true);
+ expect((await w.as('eva','getRoom',{id:room.id})).members.map(m=>m.person.id)).toEqual(expect.arrayContaining(['ana','eva']));
+});
