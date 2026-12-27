@@ -98,8 +98,26 @@ describe('localização estruturada dos encontros',()=>{
   await w.as('rui','joinGroup',{id:g.id});const {id}=await w.as('ana','saveEvent',{...base,group:g.id});await w.as('rui','rsvp',{id,state:'vou'});
   expect((await w.as('rui','getEvent',{id})).place).toBe(base.place);
   await w.as('ana','setMember',{id:g.id,who:'rui',do:'banir',reason:'Teste sintético'});
-  expect((await w.as('rui','getEvent',{id})).place).toBe('');
+  await expect(w.as('rui','getEvent',{id})).rejects.toThrow();
   expect((await w.as('rui','search',{q:base.place})).events.some(e=>e.id===id)).toBe(false);
-  expect(await w.as('rui','getEventSky',{id})).toBeNull();
+  await expect(w.as('rui','getEventSky',{id})).rejects.toThrow();
  });
+});
+
+it('revalida audiência comunitária em pesquisa, ficha, memórias e ações com RSVPs legados',async()=>{
+ const w=world(), group={name:'Grupo de teste',about:'',topic:'teste',privacy:'publico' as const,rules:[],askJoin:false,askPost:false,tone:1};
+ const g=await w.as('ana','createGroup',group);await w.as('rui','joinGroup',{id:g.id});
+ const {id}=await w.as('ana','saveEvent',{...base,group:g.id});
+ await w.as('rui','rsvp',{id,state:'vou'}); await w.as('eva','rsvp',{id,state:'vou'});
+ await w.as('ana','updateGroup',{id:g.id,privacy:'privado'});
+ expect((await w.as('rui','getEvent',{id})).place).toBe(base.place);
+ await expect(w.as('eva','getEvent',{id})).rejects.toThrow();await expect(w.as('eva','rsvp',{id,state:'vou'})).rejects.toThrow();
+ expect((await w.as('eva','getEvents',{when:'meus'})).some(e=>e.id===id)).toBe(false);
+ expect((await w.as('eva','search',{q:base.name})).events.some(e=>e.id===id)).toBe(false);
+ await w.as('rui','leaveGroup',{id:g.id});
+ await expect(w.as('rui','getEvent',{id})).rejects.toThrow();
+ w.pass(3*D);
+ expect((await w.as('rui','getTimeline',{})).items.some(e=>e.id===id)).toBe(false);
+ expect((await w.as('eva','getTimeline',{})).items.some(e=>e.id===id)).toBe(false);
+ expect((await w.as('ana','getTimeline',{})).items.find(e=>e.id===id)?.text).toContain(base.place);
 });
