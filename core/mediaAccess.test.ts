@@ -72,6 +72,15 @@ it('keeps secret community artwork and invite-link recordings private', () => {
   expect(f.see('mod',recording.id)).toBe(false);
 });
 
+it('suspende gravação de diretos sem consentimento verificável e limita repetições antigas ao titular',async()=>{
+ const f=fixture(),run=(who:string,op:string,input:unknown)=>call(f.ctx(who),op,input);
+ const room=await run('ana','startRoom',{kind:'direto',audience:'publico',video:true,peer:'pa'}) as {id:string};await run('rui','joinRoom',{id:room.id,peer:'pr'});
+ await expect(run('ana','setTaping',{id:room.id,on:true})).rejects.toThrow(/indisponível/);
+ const file=f.image('legacy');await expect(run('ana','saveRecord',{id:room.id,media:file})).rejects.toThrow(/indisponível/);expect(f.db.rooms.get(room.id)?.record).toBeUndefined();
+ await run('ana','closeRoom',{id:room.id});f.db.rooms.patch(room.id,{record:file});
+ expect(f.see('rui',file.id)).toBe(false);expect(f.see('ana',file.id)).toBe(true);expect(await run('rui','getReplays',undefined)).toEqual([]);await expect(run('rui','getRoom',{id:room.id})).rejects.toThrow();
+ expect((await run('ana','getReplays',undefined) as unknown[])).toHaveLength(1);await run('ana','deleteRecord',{id:room.id});expect(f.db.media.has(file.id)).toBe(false);
+});
 it('bounds opaque encrypted attachments to the original message and never leaks them in clear metadata',async()=>{
  const f=fixture(),run=(who:string,op:string,input:unknown)=>call(f.ctx(who),op,input);
  await run('ana','setFriend',{who:'rui',on:true}); await run('rui','setFriend',{who:'ana',on:true});

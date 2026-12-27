@@ -1,5 +1,6 @@
 // Som e imagem de pessoa a pessoa (WebRTC). O servidor só passa os recados para se encontrarem.
 import type { Live, Room } from '../../core/types';
+import { ROOM_RECORDING_AVAILABLE } from '../../core/recordingPolicy';
 import { ACCESS_POLL_MS, accessExpired, ownRoomSeat, signalFor } from './rtcGuard';
 import { rpc } from '../api/backend';
 import { authQuery, queryClient, touch } from '../api/queries';
@@ -113,7 +114,7 @@ export async function enter(w: Wish) {
 export async function hangUp(over=false,revoked=false){
   clearInterval(iceRefresh);clearInterval(accessWatch);iceRefresh=undefined;accessWatch=undefined;const s=now();if(!s)return;const recording=tape?endTape().catch(()=>undefined):undefined;stopListening?.();stopListening=undefined;session.set(null);joined.set(null);links.forEach(l=>l.pc.close());links.clear();s.cam?.getTracks().forEach(k=>k.stop());sounds.leave();
   if (!over) await rpc('leaveRoom', { id: s.room }).catch(() => {}); touch('rooms', 'chats');
-  const file=await recording;if(!revoked&&file&&file.size > 20_000 && await ask({ title: t('Guardar a repetição?'), text: t('Quem podia ver o direto pode vê-la depois. Apagas quando quiseres.'), yes: t('Guardar'), no: t('Deitar fora') })) try { toast(t('A enviar a repetição…')); await rpc('saveRecord', { id: s.room, media: use(await send(file)) }); toast(t('A repetição já está guardada.'), { to: '/diretos' }); } catch (e) { toast((e as Error).message); }
+  const file=await recording;if(ROOM_RECORDING_AVAILABLE&&!revoked&&file&&file.size > 20_000 && await ask({ title: t('Guardar a repetição?'), text: t('Quem podia ver o direto pode vê-la depois. Apagas quando quiseres.'), yes: t('Guardar'), no: t('Deitar fora') })) try { toast(t('A enviar a repetição…')); await rpc('saveRecord', { id: s.room, media: use(await send(file)) }); toast(t('A repetição já está guardada.'), { to: '/diretos' }); } catch (e) { toast((e as Error).message); }
 }
 /** Fala ou cala. A primeira vez pede o microfone. */
 export async function setMic(on: boolean) {
@@ -146,6 +147,13 @@ export async function diagnose() {
 }
 const mixIn = (x: MediaStream) => { if (!tape || !x.getAudioTracks().length || tape.heard.has(x.id)) return; tape.heard.add(x.id); tape.ctx.createMediaStreamSource(x).connect(tape.mix); };
 /** Grava a repetição de um direto: a tua imagem e o som de toda a gente. */
-export function startTape() { const s = now(); if (!s?.cam || tape) return; const ctx = new AudioContext(), mix = ctx.createMediaStreamDestination(), video = s.cam.getVideoTracks()[0]; tape = { ctx, mix, heard: new Set(), ...record(new MediaStream([...(video ? [video] : []), ...mix.stream.getAudioTracks()]), video ? 'video' : 'audio') }; mixIn(s.cam); links.forEach((l) => l.streams.forEach(mixIn)); patch({ recording: true }); void rpc('setTaping', { id: s.room, on: true }).catch(() => {}); }
+export async function startTape() {
+ if(!ROOM_RECORDING_AVAILABLE){toast(t('A gravação de salas está temporariamente indisponível.'));return;}
+ const s=now();if(!s?.cam||tape)return;
+ try { await rpc('setTaping',{id:s.room,on:true}); } catch(e){toast((e as Error).message);return;}
+ if(now()?.peer!==s.peer||now()?.room!==s.room){void rpc('setTaping',{id:s.room,on:false}).catch(()=>{});return;}if(tape)return;
+ try { const ctx=new AudioContext(),mix=ctx.createMediaStreamDestination(),video=s.cam.getVideoTracks()[0]; tape={ctx,mix,heard:new Set(),...record(new MediaStream([...(video?[video]:[]),...mix.stream.getAudioTracks()]),video?'video':'audio')};mixIn(s.cam);links.forEach(l=>l.streams.forEach(mixIn));patch({recording:true}); }
+ catch(e){void rpc('setTaping',{id:s.room,on:false}).catch(()=>{});toast((e as Error).message);}
+}
 async function endTape() { const x = tape!; tape = undefined; patch({ recording: false }); const s = now(); if (s) void rpc('setTaping', { id: s.room, on: false }).catch(() => {}); const f = await x.stop(); void x.ctx.close(); return f; }
 if (typeof addEventListener !== 'undefined') addEventListener('pagehide', () => { const s = now(); if (s) void rpc('leaveRoom', { id: s.room }).catch(() => {}); });

@@ -418,7 +418,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 5. Diz quantas pessoas cabem em cada tipo.
 
 **Lógica**
-1. As repetições ficam separadas do que está a acontecer.
+1. As repetições antigas ficam separadas do que está a acontecer e são reservadas ao titular autorizado; novas gravações suspensas até haver autorização verificável.
 2. Uma secção vazia não aparece.
 3. Escolhe-se quem pode entrar antes de começar.
 4. Começa por «Amigos», e não por toda a gente.
@@ -437,7 +437,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 2. Terminar para todos pede confirmação.
 3. Só escreve quem já entrou.
 4. Se já estás noutra chamada, não entra sozinho.
-5. Terminado, mostra a repetição ou diz que não há.
+5. Terminado, só o titular autorizado vê uma repetição antiga; novas gravações ficam suspensas.
 
 ## Moderação · `/moderacao`
 **Inteligência**
