@@ -1500,6 +1500,24 @@
       "reviewScope": "Excerto sobre desligar localização não usada, evitar identificação de moradas/escolas e partilha em tempo real.",
       "finding": "Localização e planos detalhados introduzem riscos, especialmente para famílias.",
       "application": "Arredondar GPS de posts, confirmação separada, revogar quando audiência muda."
+    },
+    {
+      "id": "bik-educadores-marcas",
+      "url": "https://better-internet-for-kids.europa.eu/sites/default/files/imported_files/20200109_100702601_594_Guidelines%2520for%2520Educators%2520booklet.pdf",
+      "title": "Guidelines for Educators",
+      "authority": "Better Internet for Kids (repositório)",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "privacidade",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "p. 2, limites profissionais e controlo de etiquetas em fotografias",
+      "finding": "A orientação recomenda impedir etiquetas sem permissão; é dirigida a educadores, não uma obrigação legal universal.",
+      "application": "Não apresentar a terceiros etiquetas fotográficas pendentes; reforçar confirmação de menores e distinguir autorização de etiqueta de autorização da imagem."
     }
   ]
 }

@@ -1,7 +1,7 @@
 // O que se faz a várias mãos: álbuns, cápsulas do tempo e desafios de comunidade.
 import { as, ban, blocked, changed, friends, limit, memberOf, need, notify, own, person, rank, read, write, canSeeGroup, type Ctx } from './ctx';
 import { Fault, id, int, list, none, obj, one, opt, text } from './schema';
-import { mediaIn, useMedia } from './stories';
+import { mediaIn, useMedia, withoutMediaTags } from './stories';
 import { DAY, HOUR, newId } from './text';
 import type * as T from './types';
 
@@ -29,7 +29,7 @@ export function quitAlbum(x: Ctx, a: T.AlbumRow, who: string) {
 const holders = (c: T.CapsuleRow) => [c.user, ...c.with];
 const capsuleRow = (x: Ctx, cid: string) => { const c = x.db.capsules.get(cid); if (!c || !holders(c).includes(x.me)) throw new Fault('Esta cápsula já não existe ou não é para ti.', 'nada'); return c; };
 /** Fechada, diz só quem lá pôs alguma coisa e quando abre. Nem quem a fez volta a ler antes do dia. */
-const capsuleView = (x: Ctx, c: T.CapsuleRow) => { const open = c.open <= x.now, parts = c.parts.filter((p) => !blocked(x, x.me, p.by)); return { id: c.id, title: c.title, at: c.at, open: c.open, opened: open, mine: c.user === x.me, owner: person(x, c.user), with: c.with.map((k) => person(x, k)), from: [...new Set(parts.map((p) => p.by))].map((k) => person(x, k)), added: c.parts.some((p) => p.by === x.me), parts: open ? parts.map((p) => ({ id: p.id, person: person(x, p.by), text: p.text, media: p.media, at: p.at })) : [] }; };
+const capsuleView = (x: Ctx, c: T.CapsuleRow) => { const open = c.open <= x.now, parts = c.parts.filter((p) => !blocked(x, x.me, p.by)); return { id: c.id, title: c.title, at: c.at, open: c.open, opened: open, mine: c.user === x.me, owner: person(x, c.user), with: c.with.map((k) => person(x, k)), from: [...new Set(parts.map((p) => p.by))].map((k) => person(x, k)), added: c.parts.some((p) => p.by === x.me), parts: open ? parts.map((p) => ({ id: p.id, person: person(x, p.by), text: p.text, media: p.media.map(withoutMediaTags), at: p.at })) : [] }; };
 const PART = { text: text(3000), media: list(mediaIn, 10) };
 function putIn(x: Ctx, i: { text: string; media: { id: string }[] }): T.CapsuleRow['parts'][number] { if (!i.text && !i.media.length) throw new Fault('Escreve qualquer coisa ou junta fotografias para guardar.'); const media = i.media.map((m) => useMedia(x, m as never)); looks(media); return { id: newId('cp'), by: x.me, text: i.text, media, at: x.now }; }
 export function quitCapsule(x: Ctx, c: T.CapsuleRow, who: string) {
@@ -59,7 +59,7 @@ function challengeView(x: Ctx, c: T.ChallengeRow) {
 
 export const juntos = {
   getAlbums: read('albums', obj({ group: opt(id) }), (x, i) => (i.group ? (memberOf(x, i.group) ? x.db.albums.by('group', i.group) : []) : [...new Map([...x.db.albums.by('user', x.me), ...x.db.members.by('user', `membro:${x.me}`).flatMap((m) => x.db.albums.by('group', m.group))].map((a) => [a.id, a])).values()]).filter((a) => !blocked(x, x.me, a.user)).sort((a, b) => b.last - a.last).map((a) => albumView(x, a))),
-  getAlbum: read('albums', obj({ id }), (x, i) => { const a = albumRow(x, i.id); return { ...albumView(x, a), canAdd: a.photos.length < MAX, member: crew(a).includes(x.me), photos: shots(x, a).map((p) => ({ media: p.media, by: person(x, p.by), at: p.at, canDrop: p.by === x.me || runs(x, a) })).reverse() }; }),
+  getAlbum: read('albums', obj({ id }), (x, i) => { const a = albumRow(x, i.id); return { ...albumView(x, a), canAdd: a.photos.length < MAX, member: crew(a).includes(x.me), photos: shots(x, a).map((p) => ({ media: withoutMediaTags(p.media), by: person(x, p.by), at: p.at, canDrop: p.by === x.me || runs(x, a) })).reverse() }; }),
   saveAlbum: write('albums', obj({ id: opt(id), name: text(60, 1), about: opt(text(200)), with: opt(list(id, 50)), group: opt(id), cover: opt(id) }), (x, i) => {
     const old = i.id ? albumRow(x, i.id) : undefined; if (old && !runs(x, old)) ban('Só quem criou o álbum o pode mudar.'); if (!old) limit(x, 'novoalbum', 10, DAY); const group = old ? old.group : i.group; if (group && !memberOf(x, group)) ban('Só quem é da comunidade junta álbuns.');
     // Quem já lá está fica, mesmo que entretanto a amizade tenha acabado; de novo só entram amigos.
