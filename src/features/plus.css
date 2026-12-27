@@ -37,13 +37,6 @@
 .x-amigos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 16px 8px; padding: 0 24px 24px; } .x-amigos a { display: grid; justify-items: center; gap: 4px; padding: 8px 0; border-radius: 16px; text-align: center; } .x-amigos b { margin-top: 4px; font-size: 14px; } .x-amigos small { color: #6b6467; font-size: 12px; } .x-amigos a:focus-visible { outline: 2px solid #2450d3; }
 .x-festa { position: relative; display: grid; gap: 12px; padding: 0 24px 24px; } .x-faixa { height: 120px; margin-top: 16px; border-radius: 16px; } .x-mais { position: absolute; top: 144px; right: 16px; }
 @media (max-width: 640px) { .x-canto, .x-amigos, .x-festa { padding-inline: 16px; } .x-faixa { height: 96px; } .x-mais { top: 120px; right: 8px; } }
-/* A entrada: caras no telemóvel, o botão sempre à mão e a montra inteira nos ecrãs baixos. */
-.x-caras { display: none; }
-@media (max-width: 1000px) { .x-palco { gap: 16px; } .x-caras { display: flex; gap: 8px; } .x-caras > span { border-radius: 50%; padding: 2px; background: linear-gradient(135deg, #6d8cff, #2450d3); } .x-caras > span > * { border-radius: 50%; box-shadow: 0 0 0 2px #1f1b1c; } }
-@media (max-width: 640px) { .x-entra { position: sticky; z-index: 2; bottom: 0; margin-inline: -20px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #f1efef 14px); } }
-@media (min-width: 1001px) { .x-palco { position: sticky; top: 0; height: 100dvh; } }
-@media (min-width: 1001px) and (max-height: 960px) { .x-palco { gap: 24px; } .x-palco > h1 { font-size: 49px; } .x-palco > div:last-child { zoom: .82; } }
-@media (min-width: 1001px) and (max-height: 720px) { .x-palco > div:last-child { zoom: .64; } }
 /* Capas de cor com letra branca: a pergunta do dia, o tempo de amizade, os modos de direto, os assuntos e o meu cartão. */
 .x-pergunta, .x-tempo { position: relative; display: grid; justify-items: start; gap: 12px; margin: 16px 24px; padding: 24px; overflow: hidden; border-radius: 24px; color: #fff; } .x-pergunta small { font-size: 14px; font-weight: 600; opacity: .85; } .x-pergunta h2, .x-tempo p { max-width: 18ch; font-size: 39px; font-weight: 700; line-height: 1.1; letter-spacing: -.04em; text-wrap: balance; } .x-pergunta > span, .x-pergunta > span * { color: #fff; } .x-tempo > span { font-size: 14px; }
 .x-pergunta > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin-top: 8px; padding: 8px; border-radius: 99px; background: #ffffff24; color: #fff; font-size: 16px; text-align: left; transition: background-color .15s; } .x-pergunta > button:hover { background: #ffffff38; }
