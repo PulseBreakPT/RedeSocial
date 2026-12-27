@@ -1861,6 +1861,60 @@
       "reviewScope": "Acórdão de 4 maio 2023, n.os 40–45 e dispositivo sobre art. 15(3)",
       "finding": "Direito de cópia exige reprodução fiel e compreensível; contexto ou documentos podem ser necessários para exercício efetivo dos direitos, salvaguardando terceiros.",
       "application": "Informar da limitação do autosserviço e manter via de acesso mais amplo, sem prometer binários ou dados de terceiros automaticamente."
+    },
+    {
+      "id": "rfc6234-hmac-sha",
+      "url": "https://www.rfc-editor.org/info/rfc6234/",
+      "title": "RFC 6234 — SHA and SHA-based HMAC and HKDF",
+      "authority": "RFC Editor",
+      "kind": "norma",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "engenharia"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Resumo e secção HMAC baseado em SHA",
+      "finding": "HMAC autentica uma mensagem mediante chave; SHA-256 é uma função definida na referência.",
+      "application": "Usar implementação Node consolidada de HMAC-SHA256 com chave aleatória 32 bytes e separação de domínio, sem informação pessoal em claro."
+    },
+    {
+      "id": "node24-fs-journal",
+      "url": "https://nodejs.org/download/release/v24.22.1/docs/api/fs.html",
+      "title": "Node.js 24.22.1 — File system",
+      "authority": "Node.js",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "fiabilidade",
+        "engenharia"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Constantes de abertura O_APPEND e O_DIRECTORY, operações por descritor",
+      "finding": "Abertura por descritor e flags distintas permitem restringir o tipo de acesso e acrescentar dados.",
+      "application": "Ficheiro regular exclusivo, caminho privado, lock de escrita e sincronização durável; validar limites no Linux e em testes."
+    },
+    {
+      "id": "nist-sp800-92-log-management",
+      "url": "https://csrc.nist.gov/pubs/sp/800/92/final",
+      "title": "NIST SP 800-92 — Guide to Computer Security Log Management",
+      "authority": "NIST",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "fiabilidade",
+        "governacao"
+      ],
+      "versionDate": "2006-09-13",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Resumo oficial e finalidade de gestão de logs",
+      "finding": "A gestão de registos requer processos, proteção e manutenção; o guia é geral, não uma especificação do diário.",
+      "application": "Separar diário, chaves e âncoras de cópias e explicitar operação, retenção, limites e revisão."
     }
   ]
 }
