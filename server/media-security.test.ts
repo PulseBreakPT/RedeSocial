@@ -22,7 +22,7 @@ function browser() {
     const data = await r.json(); if (!r.ok) throw Object.assign(new Error(data.error), { status: r.status }); return data;
   }
   const upload = async () => {
-    const bytes = Buffer.concat([Buffer.from([0x89]), Buffer.from('PNG....'), Buffer.alloc(20, 7)]);
+    const bytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQTFv1HwADzgIhJrqDlAAAAABJRU5ErkJggg==','base64');
     const r = await send('/api/media?name=test.png', { method: 'POST', body: new Uint8Array(bytes), headers: { 'content-type': 'image/png' } });
     expect(r.status).toBe(200); return (await r.json()).id as string;
   };

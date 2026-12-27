@@ -36,7 +36,7 @@ function Before({ start, o, onClose }: { start: File[]; o: Parameters<typeof ope
       {!once && files.length === 1 && <div><Button small variant="text" icon={Plus} onClick={() => void pick('image/*,video/*', true).then((l) => setFiles([...files, ...l].slice(0, 10)))}>{t('Juntar mais')}</Button></div>}
       {!once && <Field label={t('Legenda')} placeholder={t('Diz alguma coisa sobre isto')} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} />}
       {!o.plain && files.length === 1 && <Switch label={t('Ver uma vez')} hint={t('Desaparece depois de aberta')} checked={once} onChange={setOnce} />}
-      {!o.plain && !once && <Switch label={t('Sem perder qualidade')} hint={t('Segue como ficheiro, com {size}', { size: bytes(size) })} checked={asFile} onChange={setAsFile} />}
+      {o.plain && <Text kind="small">{t('Os ficheiros podem conter localização e outros metadados. Revê-os antes de enviar.')}</Text>}{!o.plain && !once && <Switch label={t('Sem perder qualidade')} hint={t('Segue como ficheiro original ({size}). Pode incluir a localização e outros metadados.', { size: bytes(size) })} checked={asFile} onChange={setAsFile} />}
     </Stack></form>
   </Dialog>;
 }

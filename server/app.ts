@@ -12,6 +12,7 @@ import { accessOf, authCall, closeSessions, createVault, digest, external, purge
 import { active, as, changed, friendIds, type Ctx, type Env } from '../core/ctx';
 import { canReadMedia } from '../core/mediaAccess';
 import { madeByAi, sniff } from '../core/files';
+import { privatePng } from './pngPrivacy';
 import { call, Fault } from '../core/index';
 import { halt } from '../core/site';
 import { dropFromRooms } from '../core/rooms';
@@ -140,7 +141,9 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
       while (n < Math.min(1_000_000,budget)) { const {value,done}=await it.next(); if(done)break; head.push(value as Buffer); n+=(value as Buffer).length; if(n>budget)throw new Fault('O ficheiro excede o limite.'); }
       const first=Buffer.concat(head); if (!first.length) throw new Fault('O ficheiro está vazio.');
       const num=(k:string,max:number)=>{const v=Number(url.searchParams.get(k));return Number.isFinite(v)&&v>0&&v<=max?v:undefined;}, id=newId('md'), t=sniff(first,q.headers['content-type']??''), asFile=url.searchParams.get('ficheiro')==='1';
-      const size=await files.put(id,Readable.from((async function*(){yield first;for(;;){const {value,done}=await it.next();if(done)return;yield value as Buffer;}})()),budget).catch((e:Error)=>{throw e.message==='grande'?new Fault('O ficheiro excede o limite.'):e;});
+      const incoming=(async function*(){let received=first.length;try{yield first;for(;;){const {value,done}=await it.next();if(done)return;received+=(value as Buffer).length;if(received>budget)throw new Fault('O ficheiro excede o limite.');yield value as Buffer;}}finally{await it.return?.();}})();
+      const safe=t.mime==='image/png'&&!asFile?privatePng(incoming,budget):incoming;
+      const size=await files.put(id,Readable.from(safe),budget).catch((e:Error)=>{throw e.message==='grande'?new Fault('O ficheiro excede o limite.'):e;});
       try { halt(authorised(),'ficheiros'); if(size>effectiveUpload(ctx(me),cfg.maxUpload)) throw new Fault('O ficheiro excede o limite.'); }
       catch(e){await files.drop([id]);throw e;}
       const w=num('w',20000),h=num('h',20000),dur=num('dur',36000),row=db.media.put({id,owner:me,kind:asFile?'ficheiro':t.kind,mime:t.mime,name:(url.searchParams.get('name')??'ficheiro').replace(/[\\/\0-\x1f"]/g,'_').slice(0,120),size,at:Date.now(),...(w&&{w}),...(h&&{h}),...(dur&&{dur}),...((url.searchParams.get('ai')==='1'||madeByAi(first))&&{ai:true})}); await settle(); json(r,200,row);
