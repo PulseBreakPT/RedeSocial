@@ -8,7 +8,7 @@ import { recommendable } from './ordering';
 import { cut, postView, rate, showComment, topicsOf, visiblePostPlace } from './posts';
 import { bool, Fault, id, int, none, obj, one, opt, text } from './schema';
 import { sore } from './sinais';
-import { seeksHelp } from './palavras';
+import { flags, seeksHelp } from './palavras';
 import { clip, fold, hashtags, HOUR } from './text';
 import type * as T from './types';
 
@@ -100,7 +100,9 @@ export const discover = {
     limit(x, 'ajuda', 30, 10 * 6e4); if ([i.text!==undefined,!!i.chat,!!i.post].filter(Boolean).length!==1) throw new Fault('Escolhe uma única origem de texto.'); let body = i.text ?? '', last = body, lines: string[] = [];
     if (i.chat) { const c = need(x.db.chats.get(i.chat)), s = seat(x, c); if (!s) throw new Fault('Não estás nesta conversa.', 'proibido'); if (c.secret) throw new Fault('As conversas secretas não saem deste aparelho, por isso não há ajudas aqui.', 'proibido'); const ms = x.db.messages.by('chat', c.id).filter((m) => m.text && !m.deleted && !m.due && m.kind !== 'sistema' && visible(x,m,s)).sort((a, b) => a.at - b.at).slice(-60); last = ms.filter((m) => m.from !== x.me).at(-1)?.text ?? ''; lines = ms.map((m) => `${m.from === x.me ? 'Eu' : x.db.users.get(m.from)?.name.split(' ')[0]}: ${m.text}`); body = lines.join('\n'); }
     if (i.post) { const p = need(x.db.posts.get(i.post)); if (!seesPost(x, p)) throw new Fault('Esta publicação já não está cá, ou não a podes ver.', 'nada'); lines = [p.text, ...x.db.comments.by('post', p.id).filter((c) => showComment(x, p, c) && !c.hidden).map((c) => c.text)]; body = i.do === 'traduzir' ? p.text : lines.join('\n'); last = p.text; } if (!body.trim()) throw new Fault('Não há texto para trabalhar.');
-    if (i.do === 'responder') return { ai: false, text: '', options: replies(last) }; if (i.do === 'resumir') return { ai: false, text: extract(lines.length ? lines : [body], 3).join('\n') || clip(body, 200), options: [] };
+    // Sugestões de concordância não são seguras perante sinais de crise ou abuso.
+    // Isto só retira sugestões: não restringe a conversa, não denuncia nem classifica a pessoa.
+    if (i.do === 'responder') return { ai: false, text: '', options: !last.trim() || seeksHelp(last.replace(/[?!]+(?=\s*$)/u, '.')) || sore(last) || flags(last).length ? [] : replies(last) }; if (i.do === 'resumir') return { ai: false, text: extract(lines.length ? lines : [body], 3).join('\n') || clip(body, 200), options: [] };
     if (i.do === 'melhorar') return { ai: false, text: body.trim().replace(/ +/g, ' ').replace(/ ([,.;:!?])/g, '$1').replace(/(^|[.!?…]\s+)(\p{Ll})/gu, (_, a: string, b: string) => a + b.toUpperCase()), options: [] }; throw new Fault(i.do==='traduzir' ? 'A tradução local não está disponível neste dispositivo. Nenhum texto é enviado a uma IA externa.' : 'Esta ajuda não está disponível sem enviar texto a um fornecedor externo.', 'nada');
   }),
 };

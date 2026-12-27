@@ -55,6 +55,17 @@ class TestManifest(unittest.TestCase):
         ET.SubElement(service,'intent-filter')
         with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
 
+    def test_profile_removal_marker_only_lint_exception(self):
+        source=ET.parse(HERE/'app/src/main/AndroidManifest.xml').getroot()
+        tools='{http://schemas.android.com/tools}'
+        ignored=[e for e in source.iter() if e.get(tools+'ignore')]
+        self.assertEqual(len(ignored),1)
+        element=ignored[0]
+        self.assertEqual(element.tag,'receiver')
+        self.assertEqual(element.get(A+'name'),'androidx.profileinstaller.ProfileInstallReceiver')
+        self.assertEqual(element.get(tools+'node'),'remove')
+        self.assertEqual(element.get(tools+'ignore'),'MissingClass')
+
     def test_unnecessary_profile_installer_receiver_rejected(self):
         for exported in ('true','false'):
             manifest=fixture()
