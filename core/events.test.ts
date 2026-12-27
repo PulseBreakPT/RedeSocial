@@ -184,3 +184,38 @@ it('reserva de artigo não revela identidade privada nem permite dupla atribuiç
  expect((await w.as('ana','getEvent',{id})).bring[0]!.who?.id).toBe('rui');
  await w.as('rui','bring',{id,item,on:false});expect((await w.as('eva','getEvent',{id})).bring[0]!.taken).toBe(false);
 });
+
+it('a fila não promove uma conta afastada e respeita capacidade e aviso ao responsável',async()=>{
+ const w=world(['ana','rui','eva','gil','leo']);
+ w.db.users.patch('gil',{birth:'2012-06-01'});w.db.guards.put({id:'gil:leo',child:'gil',parent:'leo',state:'ativa',limit:0,at:T0});
+ const g=await w.as('ana','createGroup',{name:'Grupo fila',about:'',topic:'teste',privacy:'publico',rules:[],askJoin:false,askPost:false,tone:1});
+ for(const u of ['rui','eva','gil'])await w.as(u,'joinGroup',{id:g.id});
+ const {id}=await w.as('ana','saveEvent',{...base,group:g.id,seats:2});
+ await w.as('rui','rsvp',{id,state:'vou'});await w.as('eva','rsvp',{id,state:'vou'});w.pass(1000);await w.as('gil','rsvp',{id,state:'vou'});
+ await expect(w.as('ana','setGuest',{id,who:'eva',do:'entrar'})).rejects.toThrow(/lugares/);
+ await w.as('ana','setMember',{id:g.id,who:'eva',do:'banir',reason:'Teste sintético'});
+ await expect(w.as('ana','setGuest',{id,who:'eva',do:'entrar'})).rejects.toThrow(/participar/);expect((await w.as('gil','getEvent',{id})).queue).toBe(1);
+ await w.as('rui','rsvp',{id,state:'nao'});
+ expect(w.db.rsvps.get(id+':eva')?.state).toBe('espera');expect(w.db.rsvps.get(id+':gil')?.state).toBe('vou');
+ expect(w.told('eva')).not.toContain('vaga');expect(w.told('gil')).toContain('vaga');expect(w.told('leo')).toContain('tutela');
+});
+it('a escolha automática de dia não confirma votantes que perderam acesso',async()=>{
+ const w=world();const g=await w.as('ana','createGroup',{name:'Grupo datas',about:'',topic:'teste',privacy:'publico',rules:[],askJoin:false,askPost:false,tone:1});
+ for(const u of ['rui','eva'])await w.as(u,'joinGroup',{id:g.id});
+ const {id}=await w.as('ana','saveEvent',{...base,group:g.id,days:[T0+2*D,T0+3*D]});
+ const a=(await w.as('ana','getEvent',{id})).days![0]!.id;for(const u of ['rui','eva'])await w.as(u,'voteDays',{id,days:[a]});
+ await w.as('ana','setMember',{id:g.id,who:'rui',do:'banir',reason:'Teste sintético'});
+ expect((await w.as('ana','getEvent',{id})).days![0]!.n).toBe(2);
+ await w.as('ana','pickDay',{id,day:a});
+ expect(w.db.rsvps.get(id+':rui')?.state).toBe('talvez');expect(w.db.rsvps.get(id+':eva')?.state).toBe('vou');
+ expect(w.told('rui')).not.toContain('vaga');expect(w.told('rui')).not.toContain('eventoMudou');w.pass(D+H);expect(w.told('rui')).not.toContain('vespera');
+});
+
+it('a fila automática não contorna a suspensão de supervisões na beta real',async()=>{
+ const w=world();w.db.users.patch('eva',{birth:'2012-06-01'});w.db.guards.put({id:'eva:gil',child:'eva',parent:'gil',state:'ativa',limit:0,at:T0});
+ const {id}=await w.as('ana','saveEvent',{...base,seats:2});await w.as('rui','rsvp',{id,state:'vou'});await w.as('eva','rsvp',{id,state:'vou'});w.pass(1000);await w.as('gil','rsvp',{id,state:'vou'});
+ w.ctx('ana').env.requireGuardianVerification=true;
+ await w.as('rui','rsvp',{id,state:'nao'});
+ expect(w.db.rsvps.get(id+':eva')?.state).toBe('espera');expect(w.db.rsvps.get(id+':gil')?.state).toBe('vou');expect(w.told('eva')).not.toContain('vaga');expect(w.told('gil')).not.toContain('tutela');
+ w.db.rsvps.patch(id+':eva',{state:'vou'});expect((await w.as('eva','getEvent',{id})).place).toBe('');expect(await w.as('eva','getEventSky',{id})).toBeNull();
+});
