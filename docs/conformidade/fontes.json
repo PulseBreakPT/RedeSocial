@@ -3506,6 +3506,204 @@
       "reviewScope": "Páginas 5, 11, 21–26: identidade e registo manual/automático; documento de março de 2026 sem dia confirmado.",
       "finding": "Um pacote novo desconhecido é registado na criação; instalação anterior em aparelho certificado pode exigir prova da chave original.",
       "application": "Limitar teste com chave efémera a AOSP offline; validar registo e assinatura real antes de ensaios certificados."
+    },
+    {
+      "id": "google-play-export-compliance",
+      "url": "https://support.google.com/googleplay/android-developer/answer/113770",
+      "title": "Google Play — Export compliance",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Âmbito da declaração para distribuição por Google Play.",
+      "finding": "Software pode estar sujeito às regras de exportação, independentemente da nacionalidade do programador.",
+      "application": "Bloqueio explícito de criação; confirmar aplicabilidade antes de declarar."
+    },
+    {
+      "id": "bis-encryption-mass-market",
+      "url": "https://www.bis.gov/learn-support/encryption-controls/mass-market",
+      "title": "BIS — Mass market encryption",
+      "authority": "US Bureau of Industry and Security",
+      "kind": "orientacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Nota 3, mercado de massas e classificação.",
+      "finding": "Autoclassificação ou pedido de classificação dependem da elegibilidade real.",
+      "application": "Investigar candidato Android e criptografia; não atribuir ECCN por suposição."
+    },
+    {
+      "id": "bis-ear-740",
+      "url": "https://www.bis.gov/regulations/ear/740",
+      "title": "BIS — EAR Part 740",
+      "authority": "US Bureau of Industry and Security",
+      "kind": "legislacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Exceções e condições relativas a ENC.",
+      "finding": "A autorização depende de classificação, condições e relatórios aplicáveis.",
+      "application": "Determinar fundamento antes de submeter."
+    },
+    {
+      "id": "bis-ear-742",
+      "url": "https://www.bis.gov/regulations/ear/742",
+      "title": "BIS — EAR Part 742",
+      "authority": "US Bureau of Industry and Security",
+      "kind": "legislacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Restrições de exportação e elementos de classificação de encriptação.",
+      "finding": "A classificação depende das funções criptográficas e arquitetura.",
+      "application": "Inventário técnico e determinação de âmbito."
+    },
+    {
+      "id": "bis-ear-734",
+      "url": "https://www.bis.gov/regulations/ear/734",
+      "title": "BIS — EAR Part 734",
+      "authority": "US Bureau of Industry and Security",
+      "kind": "legislacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Âmbito dos EAR, código publicamente disponível e exportação.",
+      "finding": "Disponibilidade pública e origem estrangeira não são exclusões automáticas.",
+      "application": "Investigar material efetivamente distribuído."
+    },
+    {
+      "id": "hostinger-mail-trial",
+      "url": "https://www.hostinger.com/support/how-the-hostinger-mail-trial-works/",
+      "title": "Hostinger — How Business Email free trial works",
+      "authority": "Hostinger",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Elegibilidade, duração e renovação automática.",
+      "finding": "Período experimental pode converter-se em plano pago.",
+      "application": "Não ativar oferta com risco de cobranças."
+    },
+    {
+      "id": "zoho-mail-plan-free",
+      "url": "https://www.zoho.com/mail/compare/overview.html",
+      "title": "Zoho Mail — Compare editions and free tier",
+      "authority": "Zoho",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Plano gratuito nos centros de dados EUA/UE/Índia, capacidade e limitações.",
+      "finding": "Até cinco caixas em um domínio; acesso web, disponibilidade regional a validar.",
+      "application": "Alternativa potencial, fornecedor e tratamento sujeitos a autorização e validação; SMTP não presumido."
+    },
+    {
+      "id": "hostinger-mailboxes",
+      "url": "https://www.hostinger.com/support/1583217-how-to-create-and-manage-mailboxes-for-hostinger-email/",
+      "title": "Hostinger — Create mailboxes",
+      "authority": "Hostinger",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Requisitos do plano e criação de caixas",
+      "finding": "Confirmar caixa existente antes de divulgar contacto.",
+      "application": "Validar no serviço contratado e testar; não declarar configuração concluída."
+    },
+    {
+      "id": "hostinger-mail-dns",
+      "url": "https://www.hostinger.com/support/8671319-set-up-a-domain-for-hostinger-email-manually/",
+      "title": "Hostinger — Set up domain manually",
+      "authority": "Hostinger",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "MX, SPF, DKIM e DMARC",
+      "finding": "Utilizar valores do plano; preservar registos existentes.",
+      "application": "Validar no serviço contratado e testar; não declarar configuração concluída."
+    },
+    {
+      "id": "hostinger-mail-config",
+      "url": "https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/",
+      "title": "Hostinger — Email configuration",
+      "authority": "Hostinger",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "SMTP TLS 465 e alternativa 587",
+      "finding": "Configurar transporte autenticado após validar plano e caixa.",
+      "application": "Validar no serviço contratado e testar; não declarar configuração concluída."
+    },
+    {
+      "id": "hostinger-mail-app-password",
+      "url": "https://www.hostinger.com/support/how-to-create-an-app-password-for-hostinger-email/",
+      "title": "Hostinger — Third-party app password",
+      "authority": "Hostinger",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "seguranca",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Credenciais de aplicação separadas e revogáveis",
+      "finding": "Guardar credencial exclusiva na VPS, sem expor a palavra-passe principal.",
+      "application": "Validar no serviço contratado e testar; não declarar configuração concluída."
     }
   ]
 }
