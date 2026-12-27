@@ -116,13 +116,13 @@ export function canInvitePerson(x:Ctx,who:string){
 
 /** A nota de alguém, se ainda valer e se quem pergunta for a própria pessoa ou um amigo. */
 export const noteOf = (x: Ctx, u: T.UserRow) => (u.note && (u.note.until ?? u.note.at + DAY) > x.now && (!u.note.close || u.id === x.me || has(x, 'proximo', u.id, x.me)) && u.status === 'ativa' && !u.memorial && (u.id === x.me || friends(x, x.me, u.id)) ? u.note : undefined);
-export const face = ({ id, name, tone, photo }: T.UserRow): T.Face => ({ id, name, tone, ...(photo && { photo }) });
+export const face = (x:Ctx,u:T.UserRow): T.Face => ({ id:u.id, name:u.name, tone:u.tone, ...(u.photo && !protectedProfile(x,u) && { photo:u.photo }) });
 export function person(x: Ctx, u: T.UserRow | string): T.Person {
   const r = typeof u === 'string' ? x.db.users.get(u) : u;
   if (!r) return { id: 'apagado', handle: 'apagado', name: 'Conta apagada', tone: 2, online: false, verified: false, bio: '', friendship: 'nenhum', following: false, followsMe: false, close: false };
   const mine = r.id === x.me, protectedFromViewer=protectedProfile(x,r), seesOnline = mine || (!protectedFromViewer && !r.memorial && r.settings.online && (x.db.users.get(x.me)?.settings.online ?? true) && !blocked(x, r.id, x.me)), on = seesOnline && x.env.online(r.id), pal = !mine && friends(x, x.me, r.id), note = noteOf(x, r);
   return {
-    id: r.id, handle: r.handle, name: r.name, tone: r.tone, verified: r.verified, bio: protectedFromViewer ? '' : r.bio, online: on, ...(r.floor !== undefined && { floor: r.floor }), ...(r.photo && { photo: r.photo }), ...(r.work && shows(x, r, 'trabalho') && { work: r.work }), ...(r.city && shows(x, r, 'cidade') && { city: r.city }), ...(seesOnline && { lastSeen: r.seen }),
+    id: r.id, handle: r.handle, name: r.name, tone: r.tone, verified: r.verified, bio: protectedFromViewer ? '' : r.bio, online: on, ...(r.floor !== undefined && { floor: r.floor }), ...(r.photo && !protectedFromViewer && { photo: r.photo }), ...(r.work && shows(x, r, 'trabalho') && { work: r.work }), ...(r.city && shows(x, r, 'cidade') && { city: r.city }), ...(seesOnline && { lastSeen: r.seen }),
     friendship: mine ? 'eu' : pal ? 'amigo' : has(x, 'pedido', r.id, x.me) ? 'recebido' : has(x, 'pedido', x.me, r.id) ? 'enviado' : 'nenhum',
     following: has(x, 'segue', x.me, r.id), followsMe: has(x, 'segue', r.id, x.me), close: has(x, 'proximo', x.me, r.id),
     hasStory: x.db.stories.by('author', r.id).some((s) => s.until > x.now && !s.removed && seesStory(x, s)), ...(note && { note }), ...(r.memorial && { memorial: true }),
@@ -229,7 +229,7 @@ export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string
   // Fica na lista autenticada, sem toast, push nem email (nem conteúdo nem indicação sensível).
   if (procedural || kind === 'apoio' || kind === 'escudo' || (kind==='termos' && !u.settings.avisos.sistema)) return;
   if (!old && !row.digest && (!u.settings.soProximos || from==='sistema' || has(x,'proximo',to,from)) && !quiet(x, u.settings)) {
-    x.env.emit([to], { t: 'aviso', notice: row.id, who: name, what: NOTICE_TEXT[kind], ...(o.name && { name: o.name }), ...(by && { face: face(by) }), href: o.href });
+    x.env.emit([to], { t: 'aviso', notice: row.id, who: name, what: NOTICE_TEXT[kind], ...(o.name && { name: o.name }), ...(by && { face: face(as(x,to),by) }), href: o.href });
     // Um gosto não vale interromper alguém a toda a hora: passados cinco num dia, os mais leves ficam só na lista.
     if (!SOFT.has(kind) || x.db.notices.by('user', to).filter((n) => SOFT.has(n.kind) && n.at > x.now - DAY).length <= 5) x.env.push(to, { title: text, text: o.text ?? '', href: o.href, tag: key, group: NOTICE_GROUP[kind] });
   }
