@@ -85,3 +85,8 @@ it('recusa JPEG direto com EXIF antes de persistir, aceita cópia limpa e anexo 
  const good=await upload(clean);expect(good.status).toBe(200);const row=await good.json();expect(row.name).toBe('fotografia.jpg');expect(Buffer.from(await (await a.send('/media/'+row.id)).arrayBuffer())).toEqual(clean);
  const file=await upload(raw,true);expect(file.status).toBe(200);const original=await file.json();expect(original.kind).toBe('ficheiro');expect(original.name).toBe('test.jpg');expect(Buffer.from(await (await a.send('/media/'+original.id)).arrayBuffer())).toEqual(raw);
 });
+
+it('retira comentários GIF antes de persistir sem alterar a imagem',async()=>{
+ const a=await account('gifseg'),gif=Buffer.from('R0lGODlhAQABAPAAABFmqgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==','base64'),data=Buffer.from('coordenadas sinteticas'),raw=Buffer.concat([gif.subarray(0,-1),Buffer.from([33,254,data.length]),data,Buffer.from([0]),gif.subarray(-1)]);
+ const response=await a.send('/api/media?name=test.gif',{method:'POST',body:new Uint8Array(raw),headers:{'content-type':'image/gif'}});expect(response.status).toBe(200);const row=await response.json();expect(row.name).toBe('fotografia.gif');expect(Buffer.from(await (await a.send('/media/'+row.id)).arrayBuffer())).toEqual(gif);
+});
