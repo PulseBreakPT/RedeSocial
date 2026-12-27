@@ -1,15 +1,28 @@
-/**
- * Quem responde por esta rede. PREENCHER ANTES DE ABRIR A PESSOAS REAIS: a lei portuguesa e a europeia obrigam a mostrar
- * estes dados (Decreto-Lei 7/2004, art. 10.º; RGPD, art. 13.º; Regulamento (UE) 2022/2065, arts. 11.º e 12.º).
- * O que ficar vazio aparece no sítio como «Por preencher».
+/** Dados estritamente públicos aprovados para divulgação. Nunca introduzir dados pessoais
+ * não autorizados, credenciais, mensagens de teste ou provas privadas neste ficheiro.
+ * RGPD 13/14; DSA 11/12 e DL 7/2004 art. 10.º quando aplicáveis.
  */
 export const OWNER = {
-  /** Nome da pessoa ou da associação responsável. */ name: '',
-  /** Morada completa. */ address: '',
-  /** Email lido por pessoas, para quem usa a rede. */ email: '',
-  /** Email para autoridades. Vazio: usa-se o de cima. */ authorities: '',
-  /** Email para pedidos sobre dados pessoais. Vazio: usa-se o de cima. */ privacy: '',
-  /** Número de identificação fiscal. */ nif: '',
-  /** Registos públicos e o respetivo número, se houver. */ registry: '',
-  /** Empresa que aloja o servidor, e em que país. */ host: 'Hostinger — VPS em França (Paris), beta privada; demonstração estática no GitHub Pages.',
+  name: '', address: '', email: '', authorities: '', privacy: '', nif: '', registry: '',
+  host: 'Hostinger — VPS em França (Paris), beta privada; demonstração estática no GitHub Pages.',
 };
+/** A disponibilidade é diferente da configuração. Uma caixa comum pode servir vários fins
+ * mas requer confirmação explícita por finalidade, correspondente ao endereço publicado.
+ * Uma referência de revisão não comprova por si só entrega, resposta ou conformidade.
+ */
+export type ContactRole = 'utilizadores'|'privacidade'|'autoridades';
+export type ContactProof = { address:string; reviewDate:string; humanResponse:boolean; languages?:readonly string[] };
+export type PublicContactProofs = Partial<Record<ContactRole,ContactProof>>;
+export const CONTACT_PROOFS:PublicContactProofs = {};
+export function verifiedContact(owner:typeof OWNER,proofs:PublicContactProofs,role:ContactRole){
+ const address=(role==='utilizadores'?owner.email:role==='privacidade'?owner.privacy||owner.email:owner.authorities||owner.email).trim();
+ const proof=proofs[role];
+ if(!/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(address)||!proof||proof.address!==address||!proof.humanResponse||!/^\d{4}-\d{2}-\d{2}$/.test(proof.reviewDate))return '';
+ const at=new Date(proof.reviewDate+'T00:00:00Z');if(!Number.isFinite(+at)||at.toISOString().slice(0,10)!==proof.reviewDate)return '';
+ if(role==='autoridades'&&(!proof.languages?.includes('Português')||!proof.languages.includes('Inglês')))return '';
+ return address;
+}
+export const USER_CONTACT=verifiedContact(OWNER,CONTACT_PROOFS,'utilizadores');
+export const PRIVACY_CONTACT=verifiedContact(OWNER,CONTACT_PROOFS,'privacidade');
+export const AUTHORITY_CONTACT=verifiedContact(OWNER,CONTACT_PROOFS,'autoridades');
+export const AUTHORITY_LANGUAGES=AUTHORITY_CONTACT?CONTACT_PROOFS.autoridades?.languages??[]:[];

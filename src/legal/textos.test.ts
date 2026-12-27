@@ -3,7 +3,7 @@ import { TERMS, TERMS_DATE } from '../../core/terms';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HELP } from './ajuda';
-import { OWNER } from './dono';
+import { OWNER, USER_CONTACT, PRIVACY_CONTACT, AUTHORITY_CONTACT } from './dono';
 import { DOCS } from './textos';
 
 /** As secções das Definições, lidas da própria página. */
@@ -35,8 +35,9 @@ describe('textos legais', () => {
 
   it('não promete contactos oficiais nem identificação enquanto faltam dados do responsável',()=>{
     const docs=(path:string)=>JSON.stringify(DOCS.find(d=>d.path===path));
-    if(!OWNER.email){expect(docs('/contactos')).toContain('ainda não está configurado');expect(docs('/contactos')).toContain('não substitui um contacto oficial');expect(docs('/contactos')).not.toContain('Escreve para');}
-    if(!OWNER.name||!OWNER.address||!OWNER.email){expect(docs('/termos')).toContain('identificação do responsável continua por completar');expect(docs('/privacidade')).toContain('antes da abertura da rede a utilizadores reais');}
+    if(!USER_CONTACT){expect(docs('/contactos')).toContain('ainda não está configurado');expect(docs('/contactos')).toContain('não substitui um contacto oficial');expect(docs('/contactos')).not.toContain('Escreve para');}
+    if(!OWNER.name||!OWNER.address){expect(docs('/termos')).toContain('identificação do responsável continua por completar');expect(docs('/privacidade')).toContain('antes da abertura da rede a utilizadores reais');}
+    if(!USER_CONTACT||!PRIVACY_CONTACT||!AUTHORITY_CONTACT)expect(docs('/termos')).toContain('a rede não está aberta a utilizadores reais');
     expect(docs('/termos')).toContain('só quem a administra pode');expect(docs('/termos')).toContain('não há ainda um recurso específico');expect(docs('/termos')).toContain('sem push, email nem aviso flutuante');
   });
 
@@ -48,7 +49,7 @@ describe('textos legais', () => {
     expect(privacy).toContain('não é automaticamente uma denúncia de ilegalidade');
     expect(privacy).toContain('sem identidade de quem denunciou');
     expect(terms).toContain('Um sinal de spam não é uma conclusão');
-    if(!OWNER.privacy&&!OWNER.email){expect(privacy).not.toContain('escreve para ⟦Por preencher⟧');expect(privacy).not.toContain('Podes opor-te por email');expect(privacy).toContain('/definicoes/apoio');}
+    if(!PRIVACY_CONTACT){expect(privacy).not.toContain('escreve para ⟦Por preencher⟧');expect(privacy).not.toContain('Podes opor-te por email');expect(privacy).toContain('/definicoes/apoio');}
   });
 
   it('só têm ligações para páginas e secções que existem', () => {
@@ -61,4 +62,20 @@ describe('textos legais', () => {
     const ids = HELP.flatMap((g) => [g.id, ...g.asks.map((k) => k.id)]); expect(new Set(ids).size).toBe(ids.length);
     const lost = [...JSON.stringify(HELP).matchAll(/«([^»]+)»/g)].map((m) => m[1]!).filter((w) => !code.includes(`'${w}'`) && !code.includes(`'${w}…'`)); expect(lost).toEqual([]);
   });
+});
+
+it('não implica contacto oficial só porque um email foi preenchido', async()=>{
+ const {verifiedContact}=await import('./dono');
+ const candidate={...OWNER,email:'contacto@example.invalid'};
+ const proof={address:candidate.email,reviewDate:'2026-12-27',humanResponse:true};
+ expect(verifiedContact(candidate,{},'utilizadores')).toBe('');
+ expect(verifiedContact(candidate,{utilizadores:proof},'utilizadores')).toBe(candidate.email);
+ expect(verifiedContact(candidate,{utilizadores:proof},'privacidade')).toBe('');
+ expect(verifiedContact(candidate,{privacidade:proof},'privacidade')).toBe(candidate.email);
+ expect(verifiedContact(candidate,{autoridades:proof},'autoridades')).toBe('');
+ expect(verifiedContact(candidate,{autoridades:{...proof,languages:['Português','Inglês']}},'autoridades')).toBe(candidate.email);
+ expect(verifiedContact({...candidate,email:'outro@example.invalid'},{utilizadores:proof},'utilizadores')).toBe('');
+ expect(verifiedContact(candidate,{utilizadores:{...proof,humanResponse:false}},'utilizadores')).toBe('');
+ expect(verifiedContact(candidate,{utilizadores:{...proof,reviewDate:'2026-02-31'}},'utilizadores')).toBe('');
+ expect(verifiedContact({...candidate,email:'a?bcc=x@example.invalid'},{utilizadores:{...proof,address:'a?bcc=x@example.invalid'}},'utilizadores')).toBe('');
 });
