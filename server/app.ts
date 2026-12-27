@@ -16,6 +16,7 @@ import { sharedMediaName } from '../core/mediaName';
 import { privatePng } from './pngPrivacy';
 import { privateWebp, WEBP_MAX as PHOTO_MAX } from './webpPrivacy';
 import { privateJpeg } from './jpegPrivacy';
+import { privateGif } from './gifPrivacy';
 import { call, Fault } from '../core/index';
 import { halt } from '../core/site';
 import { dropFromRooms } from '../core/rooms';
@@ -145,8 +146,8 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
       const first=Buffer.concat(head); if (!first.length) throw new Fault('O ficheiro está vazio.');
       const num=(k:string,max:number)=>{const v=Number(url.searchParams.get(k));return Number.isFinite(v)&&v>0&&v<=max?v:undefined;}, id=newId('md'), t=sniff(first,q.headers['content-type']??''), asFile=url.searchParams.get('ficheiro')==='1';
       const incoming=(async function*(){let received=first.length;try{yield first;for(;;){const {value,done}=await it.next();if(done)return;received+=(value as Buffer).length;if(received>budget)throw new Fault('O ficheiro excede o limite.');yield value as Buffer;}}finally{await it.return?.();}})();
-      const isWebp=t.mime==='image/webp'&&!asFile,isJpeg=t.mime==='image/jpeg'&&!asFile;if(isWebp||isJpeg){if(length!==undefined&&length>PHOTO_MAX)throw new Fault('As fotografias JPEG e WebP podem ter até 12 MB. Reduz a imagem antes de a enviar.','limite');if(photoProcessing>=4)throw new Fault('Há fotografias em processamento. Tenta novamente em breve.','limite');photoProcessing++;photoReserved=true;}
-      const safe=t.mime==='image/png'&&!asFile?privatePng(incoming,budget):isWebp?privateWebp(incoming,budget):isJpeg?privateJpeg(incoming,budget):incoming;
+      const isWebp=t.mime==='image/webp'&&!asFile,isJpeg=t.mime==='image/jpeg'&&!asFile,isGif=t.mime==='image/gif'&&!asFile;if(isWebp||isJpeg||isGif){if(length!==undefined&&length>PHOTO_MAX)throw new Fault('As fotografias JPEG, WebP e GIF podem ter até 12 MB. Reduz a imagem antes de a enviar.','limite');if(photoProcessing>=4)throw new Fault('Há fotografias em processamento. Tenta novamente em breve.','limite');photoProcessing++;photoReserved=true;}
+      const safe=t.mime==='image/png'&&!asFile?privatePng(incoming,budget):isWebp?privateWebp(incoming,budget):isJpeg?privateJpeg(incoming,budget):isGif?privateGif(incoming,budget):incoming;
       const size=await files.put(id,Readable.from(safe),budget).catch((e:Error)=>{throw e.message==='grande'?new Fault('O ficheiro excede o limite.'):e;});
       try { halt(authorised(),'ficheiros'); if(size>effectiveUpload(ctx(me),cfg.maxUpload)) throw new Fault('O ficheiro excede o limite.'); }
       catch(e){await files.drop([id]);throw e;}

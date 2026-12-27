@@ -1680,6 +1680,24 @@
       "reviewScope": "variáveis request_uri e uri",
       "finding": "request_uri contém argumentos; uri reflete o caminho normalizado do pedido.",
       "application": "Registar método, caminho normalizado, estado, duração e IP sem argumentos, origem ou agente; manter erro e Fail2Ban."
+    },
+    {
+      "id": "w3c-gif89a-spec",
+      "url": "https://www.w3.org/Graphics/GIF/spec-gif89a.txt",
+      "title": "GIF89a Programming Reference (31 July 1990)",
+      "authority": "CompuServe, arquivo W3C",
+      "kind": "norma",
+      "topics": [
+        "privacidade",
+        "multimedia",
+        "seguranca"
+      ],
+      "versionDate": "1990-07-31",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "estrutura de blocos/sub-blocos e extensões de comentário/aplicação",
+      "finding": "GIF pode conter comentários e extensões de aplicação independentes dos pixels.",
+      "application": "Filtrar comentários e XMP sem decodificar quadros, conservar extensões de apresentação reconhecidas e validar limites."
     }
   ]
 }
