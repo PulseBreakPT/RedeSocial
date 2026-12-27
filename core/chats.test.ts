@@ -344,3 +344,21 @@ describe('bloqueio em conversas partilhadas', () => {
     expect((await w.read('eva',id)).find(m=>m.id===poll)?.poll?.total).toBe(1);
   });
 });
+
+it('permite denunciar uma mensagem cifrada sem revelar texto cifrado, decifrado ou anexos e sem acesso de terceiros', async () => {
+  const w = world(); await w.befriend('ana', 'rui'); w.db.users.patch('eva', { role:'moderador' });
+  const {id} = await w.as('ana', 'openChat', {who:'rui', secret:true});
+  const cipher = 'AAABBBCCCDDDEEE';
+  const m = await w.say('ana', id, '', {cipher});
+  const input = {what:'mensagem',target:m,reason:'assedio',note:'Relato voluntário sintético'} as const;
+  await expect(w.as('gil','report',input)).rejects.toThrow();
+  await expect(w.as('ana','report',input)).rejects.toThrow();
+  await w.as('rui','report',input); await w.as('rui','report',input);
+  expect(w.db.reports.by('target',m)).toHaveLength(1);
+  const [r] = await w.as('eva','getReports',{state:'aberta'});
+  expect(r).toMatchObject({what:'mensagem',target:m,note:input.note,proof:'Mensagem protegida — só o relato de quem denunciou'});
+  expect(JSON.stringify(r)).not.toContain(cipher);
+  await expect(w.as('eva','getMessages',{chat:id})).rejects.toThrow();
+  await w.as('rui','block',{who:'ana',on:true});
+  expect((await w.as('rui','getMyCases',undefined)).sent).toHaveLength(1);
+});

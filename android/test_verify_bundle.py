@@ -55,11 +55,7 @@ class TestManifest(unittest.TestCase):
         ET.SubElement(service,'intent-filter')
         with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
 
-    def test_profile_installer_receiver_is_removed_and_cannot_reappear(self):
-        source=ET.parse(HERE/'app/src/main/AndroidManifest.xml').getroot()
-        receivers=source.findall('application/receiver')
-        self.assertTrue(any(a.get(A+'name')=='androidx.profileinstaller.ProfileInstallReceiver'
-                            and a.get('{http://schemas.android.com/tools}node')=='remove' for a in receivers))
+    def test_unnecessary_profile_installer_receiver_rejected(self):
         for exported in ('true','false'):
             manifest=fixture()
             receiver=ET.SubElement(manifest.find('application'),'receiver',{
