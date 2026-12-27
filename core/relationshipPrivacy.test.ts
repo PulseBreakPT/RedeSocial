@@ -1,0 +1,26 @@
+import {expect,it} from 'vitest';
+import {call,type In,type OpName,type Out} from './index';
+import type {Ctx,Env} from './ctx';
+import {createUser} from './people';
+import {createDb} from './store';
+it('listas e contagens de relações respeitam ambos os perfis e a idade atual',async()=>{
+ const db=createDb(),now=Date.UTC(2026,11,1,12),env:Env={online:()=>false,emit:()=>{},push:()=>{},dropMedia:()=>{},limits:false,after:(_,fn)=>fn()};
+ const ctx=(me:string):Ctx=>({db,env,me,now});
+ const as=<K extends OpName>(me:string,name:K,input:In<K>)=>call(ctx(me),name,input) as Promise<Out<K>>;
+ for(const id of ['ana','rui','eva','gil'])createUser(ctx(''),{id,handle:id,name:id,birth:'1990-05-05'});
+ await as('ana','setFriend',{who:'rui',on:true});await as('rui','setFriend',{who:'ana',on:true});
+ await as('ana','setFriend',{who:'eva',on:true});await as('eva','setFriend',{who:'ana',on:true});
+ expect((await as('gil','getLinks',{who:'ana',what:'amigos'})).map(p=>p.id)).toContain('rui');
+ db.users.patch('rui',{birth:'2012-01-01'});
+ for(const what of ['amigos','segue','seguidores','comum'] as const)await expect(as('gil','getLinks',{who:'rui',what})).rejects.toThrow();
+ expect((await as('gil','getProfile',{who:'rui'})).counts).toMatchObject({friends:null,followers:null,following:null});
+ expect((await as('gil','getLinks',{who:'ana',what:'amigos'})).map(p=>p.id)).toEqual(['eva']);
+ expect((await as('gil','getProfile',{who:'ana'})).counts.friends).toBe(1);
+ expect((await as('ana','getLinks',{who:'ana',what:'amigos'})).map(p=>p.id)).toContain('rui');
+ expect((await as('ana','getProfile',{who:'rui'})).counts.friends).toBe(1);
+ db.users.patch('rui',{birth:'2026-02-31'});
+ await expect(as('gil','getLinks',{who:'rui',what:'amigos'})).rejects.toThrow();
+ db.users.patch('eva',{settings:{...db.users.get('eva')!.settings,verAmigos:'ninguem'}});
+ expect(await as('gil','getLinks',{who:'ana',what:'amigos'})).toEqual([]);
+ expect((await as('gil','getProfile',{who:'ana'})).counts.friends).toBe(0);
+});
