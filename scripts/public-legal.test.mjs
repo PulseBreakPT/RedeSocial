@@ -57,9 +57,9 @@ test('gera exclusivamente três documentos autónomos, acessíveis e derivados d
 test('recusa arquivo alterado antes de escrever artefactos',async()=>{
  const fixture=mkdtempSync(join(tmpdir(),'public-legal-invalid-')),out=join(fixture,'artifacts');
  try{
-  const version=readFileSync('core/terms.ts','utf8').match(/export const TERMS = '([^']+)'/)[1];
+  const version=readFileSync('core/termsVersion.ts','utf8').match(/export const TERMS = '([^']+)'/)[1];
   mkdirSync(join(fixture,'core'));mkdirSync(join(fixture,'docs/conformidade/versoes-legais'),{recursive:true});
-  writeFileSync(join(fixture,'core/terms.ts'),`export const TERMS = '${version}';`);
+  writeFileSync(join(fixture,'core/termsVersion.ts'),`export const TERMS = '${version}';`);
   const a=JSON.parse(readFileSync('docs/conformidade/versoes-legais/'+version+'.json','utf8'));a.documents[0].title='Alteração não arquivada';
   writeFileSync(join(fixture,'docs/conformidade/versoes-legais',version+'.json'),JSON.stringify(a));
   await assert.rejects(buildPublicLegal(out,fixture),/Arquivo legal inválido/);assert.equal(existsSync(out),false);

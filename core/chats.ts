@@ -1,3 +1,5 @@
+import { termsPending } from './termsGate';
+import { HELD_TERMS_DUE } from './terms';
 import { communityWords, active, age, allows, as, ban, blocked, canInvitePerson, changed, face, friends, groupAssociationVisible, has, limit, link, memberOf, minor, need, noteOf, notify, own, part, person, rank, read, seesPost, seesStory, user, write, type Ctx, quiet } from './ctx';
 import { eligibleParticipation, seesEvent } from './events';
 import { tombstone } from './messagePrivacy';
@@ -100,7 +102,7 @@ export function messageView(x: Ctx, c: T.ChatRow, m: T.MessageRow, seats: T.Chat
   if(m.deleted)return {id:m.id,from:person(x,m.from),mine,at:m.at,kind:'texto',text:'',media:[],status:'enviada',readBy:[],edited:false,deleted:true,forwarded:false,starred:false,pinned:false,reactions:[],...(m.until&&{until:m.until})};
   const kinds = new Map<T.Reaction, { kind: T.Reaction; n: number; mine: boolean }>(); for (const r of x.db.reactions.by('target', m.id)) { const k = kinds.get(r.kind) ?? { kind: r.kind, n: 0, mine: false }; k.n++; k.mine ||= r.user === x.me; kinds.set(r.kind, k); }
   return {
-    id: m.id, from: person(x, m.from), mine, at: m.at, kind: m.kind, text: m.deleted ? '' : m.text, media: m.deleted || m.once || m.kind==='cifrada' ? [] : m.media.map(withoutMediaTags), ...(m.kind==='cifrada'&&mine&&{encryptedAttachmentLinked:!!m.media.length}), status: m.due ? 'agendada' : !others.length ? 'enviada' : (c.kind === 'privada' ? read.length > 0 : read.length === others.length) ? 'lida' : others.some((s) => s.got >= m.at || s.read >= m.at) ? 'entregue' : 'enviada', readBy: mine && c.kind !== 'privada' ? read.filter(u=>visibleChannelAssociation(x,c,u)).map((u) => x.db.users.get(u)?.name ?? '').slice(0, 50) : [],
+    id: m.id, from: person(x, m.from), mine, at: m.at, kind: m.kind, text: m.deleted ? '' : m.text, media: m.deleted || m.once || m.kind==='cifrada' ? [] : m.media.map(withoutMediaTags), ...(m.kind==='cifrada'&&mine&&{encryptedAttachmentLinked:!!m.media.length}), ...(mine&&m.due&&m.termsHold&&{termsHold:true}), status: m.due ? 'agendada' : !others.length ? 'enviada' : (c.kind === 'privada' ? read.length > 0 : read.length === others.length) ? 'lida' : others.some((s) => s.got >= m.at || s.read >= m.at) ? 'entregue' : 'enviada', readBy: mine && c.kind !== 'privada' ? read.filter(u=>visibleChannelAssociation(x,c,u)).map((u) => x.db.users.get(u)?.name ?? '').slice(0, 50) : [],
     edited: !!m.edited, deleted: !!m.deleted, forwarded: !!m.forwarded, ...((m.hops ?? 0) >= FAR && { far: true }), starred: m.starred.includes(x.me), pinned: c.pinned.includes(m.id), reactions: [...kinds.values()], ...(re && re.chat === c.id && !re.due && !!seat(x, c) && visible(x, re, seat(x, c)!) && { reply: { id: re.id, name: x.db.users.get(re.from)?.name ?? 'Conta apagada', text: gist(re) } }), ...(m.poll && { poll: pollView(x, m.id, m.poll, m.from) }), ...(seat(x,c)?.state==='ativa' && currentChatPlace(x,c,m) && { place: currentChatPlace(x,c,m) }), ...(m.post && { post: post && seesPost(x, post) ? postView(x, post, { depth: 0 }) : null }), ...(m.story && { story: st && st.until > x.now && seesStory(x, st) ? { id: st.id, text: st.text || st.stickers.find((k) => k.text && k.kind !== 'emoji')?.text || 'História', sent: st.author === m.from } : null }), ...(m.note && !m.deleted && { note: m.note }), ...(m.until && { until: m.until }), ...(m.once && { once: opened ? 'aberta' : 'fechada', onceKind: m.media[0]?.kind ?? 'foto', ...(mine && { openedBy: m.opened.map((u) => ({ who: person(x, u), ...(m.openedAt?.[u] && { at: m.openedAt[u]! }) })) }) }), ...(m.was && !m.deleted && { was: m.was }), ...(m.call && { call: m.call }), ...(m.gif && !m.deleted && { gif: m.gif }), ...(m.game && !m.deleted && { game: gameView(x, m.game, canWrite(x, c, seat(x, c) ?? { state: 'saiu' } as T.ChatMemberRow), scoreOf(x, m)) }), ...(m.plan && !m.deleted && { plan: planView(x, c, m, m.plan) }),
   };
 }
@@ -233,7 +235,7 @@ export const chats = {
   /** O que ainda não saiu, de todas as conversas. */
   getScheduled: read('chats', none, (x) => x.db.messages.by('due', 'sim').filter((m) => m.from === x.me).flatMap((m) => { const c = x.db.chats.get(m.chat), s = c && seat(x, c); return c && s ? [{ chat: chatView(x, c, s), message: messageView(x, c, m, []) }] : []; }).sort((a, b) => a.message.at - b.message.at)),
   /** Muda a hora de uma mensagem agendada. Sem hora, segue já. */
-  moveScheduled: write('chats', obj({ id, at: opt(int(0, 9e15)) }), (x, i) => { const m = need(x.db.messages.get(i.id)); if (m.from !== x.me || !m.due) ban('Esta mensagem já seguiu.'); if (i.at === undefined) return void release(x, m); if (i.at <= x.now) throw new Fault('Essa hora já lá vai. Escolhe outra.'); if (i.at > x.now + 365 * DAY) throw new Fault('Só dá para agendar até um ano.'); const c = need(x.db.chats.get(m.chat)); const lifetime=scheduledLifetime(m,c); x.db.messages.patch(m.id, { due: i.at, at: i.at, until:Number.isFinite(lifetime)?i.at+lifetime:undefined }); changed(x, [x.me], 'chats'); }),
+  moveScheduled: write('chats', obj({ id, at: opt(int(0, 9e15)) }), (x, i) => { const m = need(x.db.messages.get(i.id)); if (m.from !== x.me || !m.due) ban('Esta mensagem já seguiu.'); if (i.at === undefined) return void release(x, m,true); if (i.at <= x.now) throw new Fault('Essa hora já lá vai. Escolhe outra.'); if (i.at > x.now + 365 * DAY) throw new Fault('Só dá para agendar até um ano.'); const c = need(x.db.chats.get(m.chat)); const lifetime=scheduledLifetime(m,c); x.db.messages.patch(m.id, { due: i.at, at: i.at, termsHold:undefined, until:Number.isFinite(lifetime)?i.at+lifetime:undefined }); changed(x, [x.me], 'chats'); }),
   reactMessage: write('chats', obj({ id, kind: opt(one(...REACTIONS)) }), (x, i) => { const m = need(x.db.messages.get(i.id)), { c,m:access } = enter(x, m.chat), k = `${m.id}:${x.me}`; if(access.state!=='ativa'||m.deleted||m.due||!visible(x,m,access))ban('Esta mensagem não está disponível.'); if (i.kind) x.db.reactions.put({ id: k, target: m.id, user: x.me, kind: i.kind, at: x.now }); else x.db.reactions.del(k); changed(x, chatIds(x, c), 'chats'); }),
   setMessage: write('chats', obj({ id, starred: opt(bool), pinned: opt(bool) }), (x, i) => { const m = need(x.db.messages.get(i.id)), { c,m:access } = enter(x, m.chat); if(access.state!=='ativa'||m.deleted||m.due||!visible(x,m,access))ban('Esta mensagem não está disponível.'); if (i.starred !== undefined) x.db.messages.patch(m.id, { starred: i.starred ? [...new Set([...m.starred, x.me])] : m.starred.filter((u) => u !== x.me) }); if (i.pinned !== undefined) { if (c.kind !== 'privada' && !isAdmin(x, c) && !c.can?.fixar) ban('Só quem administra fixa mensagens.'); x.db.chats.patch(c.id, { pinned: i.pinned ? [m.id, ...c.pinned.filter((p) => p !== m.id)].slice(0, 5) : c.pinned.filter((p) => p !== m.id) }); } changed(x, chatIds(x, c), 'chats'); }),
   /** Localização em tempo real: a posição muda na própria mensagem até ao fim do prazo. */
@@ -248,18 +250,32 @@ export const chats = {
   inviteLink: write('chats', obj({ id, on: bool, /** Dias que a ligação dura. Sem número, não acaba. */ days: opt(int(1, 90)) }), (x, i) => { const { c } = enter(x, i.id); if (eventChatRefs(x,c).length || c.group || c.kind === 'privada' || !isAdmin(x, c)) ban('Esta conversa não permite ligações gerais de convite.'); const invite = i.on ? newId('') : undefined; x.db.chats.patch(c.id, { invite, inviteUntil: i.on && i.days ? x.now + i.days * DAY : undefined, asks:[] }); changed(x, [x.me,...c.asks??[]], 'chats','notices'); return { invite }; }),
   joinInvite: write('chats', obj({ invite: id }), (x, i) => { const c = need(x.db.chats.by('invite', i.invite)[0], 'Esta ligação de convite já não funciona.'); if (!chatAdmission(x,c,x.me)) ban('Não podes entrar nesta conversa.'); if (!seat(x, c) && (c.inviteUntil ?? Infinity) <= x.now) ban('Esta ligação de convite já passou do prazo. Pede uma nova.'); if (!seat(x, c) && c.ask) { if (!c.asks?.includes(x.me)) { x.db.chats.patch(c.id, { asks: [...c.asks ?? [], x.me].slice(-200) }); for (const u of [c.owner, ...c.admins]) notify(x, u, 'grupoPedido', { href: `/mensagens/${c.id}`, key: c.id, name: c.name ?? '' }); changed(x, [c.owner, ...c.admins], 'chats'); } return { id: c.id, waiting: true }; } if (!seat(x, c)) { sit(x, c.id, x.me); system(x, c, 'entrou pela ligação de convite'); changed(x, chatIds(x, c), 'chats'); } return { id: c.id }; }),
   /** Conversa secreta: aqui só passa a chave pública de cada dispositivo. As privadas nunca saem de lá. */
-  putKey: write('chats', obj({ id, key: raw(2000) }), (x, i) => { const { c, m } = enter(x, i.id); if (!c.secret) ban('Esta conversa não é secreta.'); if (m.keys === i.key) return; if (m.keys) system(x, c, 'mudou de aparelho: confirmem de novo o código de segurança'); x.db.chatMembers.patch(m.id, { keys: i.key }); changed(x, chatIds(x, c), 'chats'); }),
+  putKey: write('chats', obj({ id, key: raw(2000) }), async (x, i) => {
+    // Para ler conversas cifradas, permitir só a chave pública real, não texto arbitrário
+    // disfarçado como chave. Nunca receber a chave privada ou alterar o formato ECDH.
+    if(termsPending(x)){
+      try {
+        if(!/^[A-Za-z0-9+/]{87}=$/.test(i.key))throw Error();
+        const raw=Uint8Array.from(atob(i.key),k=>k.charCodeAt(0));
+        if(raw.length!==65||raw[0]!==4||btoa(String.fromCharCode(...raw))!==i.key)throw Error();
+        await crypto.subtle.importKey('raw',raw,{name:'ECDH',namedCurve:'P-256'},false,[]);
+      }catch{throw new Fault('Chave pública inválida.');}
+      x=x.refreshSession?.()??x;
+    }
+    const { c, m } = enter(x, i.id); if (!c.secret) ban('Esta conversa não é secreta.'); if (m.keys === i.key) return; if (m.keys) system(x, c, 'mudou de aparelho: confirmem de novo o código de segurança'); x.db.chatMembers.patch(m.id, { keys: i.key }); changed(x, chatIds(x, c), 'chats'); }),
 };
 
 const scheduledLifetime = (m:T.MessageRow,c:T.ChatRow) => Math.min(m.until === undefined ? Infinity : Math.max(0,m.until-m.at),c.vanish ? c.vanish*HOUR : Infinity);
-function release(x: Ctx, m: T.MessageRow) {
+function release(x: Ctx, m: T.MessageRow, deliberate=false) {
   const c = x.db.chats.get(m.chat), y = as(x, m.from), author = x.db.users.get(m.from);
   if (!c || !author) return x.db.messages.del(m.id);
+  if(termsPending(y)){if(!m.termsHold){x.db.messages.patch(m.id,{termsHold:true,due:HELD_TERMS_DUE});changed(y,[m.from],'chats');}return;}
+  if(m.termsHold&&!deliberate)return;
   if (!active(x, author) || author.memorial || paused(y, author)) return;
   const s = seat(y,c);
   if (!s || !canWrite(y,c,s)) return x.db.messages.del(m.id);
   if (c.group && x.db.groups.get(c.group)?.frozen) return;
-  const { due: _d, until, ...rest } = m, at = Math.max(x.now, c.last + 1);
+  const { due: _d, termsHold:_h, until, ...rest } = m, at = Math.max(x.now, c.last + 1);
   // A delay does not consume the lifetime of an undelivered temporary message.
   // Never extend a shorter lifetime requested at scheduling time.
   const lifetime = scheduledLifetime(m,c);

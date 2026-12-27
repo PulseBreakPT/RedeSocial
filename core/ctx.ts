@@ -6,6 +6,8 @@ import type * as T from './types';
 import type { Lost, Weather } from './weather';
 
 export interface Env {
+  /** Gate de aceitação explícita para criação/envio de UGC no servidor real. */
+  requireTermsForUgc?: boolean;
   linkedAccounts?(id:string):readonly string[];
   /** Contas reais: nunca ativar nem usar supervisão sem um mecanismo validado de responsabilidade parental. */
   requireGuardianVerification?: boolean;

@@ -1,3 +1,4 @@
+import { termsPending } from './termsGate';
 import { bridge, bucket, control, launch, FEED_STUDY_ENABLED, decay, friction, hiddenLikes, readingTime, recommendable } from './ordering';
 import { communityWords, shows, visibleCity } from './ctx';
 import { brake, gate } from './site';
@@ -582,7 +583,7 @@ export function releasePosts(x: Ctx) {
     if (!active(x, author) || author.memorial || paused(y, author)) continue;
     const g = p.group ? x.db.groups.get(p.group) : undefined, m = g && memberOf(y, g.id);
     // Loss of membership or newly applicable rules requires a fresh deliberate publication.
-    const draft = !!p.group && (!g || !m || mustAgree(y, g, m));
+    const draft = termsPending(y) || !!p.group && (!g || !m || mustAgree(y, g, m));
     if (!draft && (brake(x, 'publicar') || g?.frozen) && !isStaff(y)) continue;
     const review = !draft && g?.askPost && rank(m) < 1;
     const n = x.db.posts.patch(p.id, { status: draft ? 'rascunho' : review ? 'pendente' : 'publicado' });

@@ -30,7 +30,7 @@ export interface UserRow {
   id: string; handle: string; name: string; bio: string; work?: string; city?: string; pronouns?: string; links: { label: string; url: string }[];
   photo?: string; cover?: string; tone: number; /** Chão de calçada escolhido para a capa. */ floor?: number; verified: boolean; role: Role; staffRoles?: string[]; at: number; seen: number; birth: string;
   /** Dispensou a ajuda dos primeiros dias. */ settled?: boolean; /** A última ausência: desde quando e quando voltou. */ away?: { from: number; back: number };
-  /** Registo legado ambíguo: nunca serve de prova de aceitação. */ terms?: { v: string; at: number }; /** Aceitação explícita da versão dos termos no registo. */ termsAccepted?: { v: string; at: number }; /** Versão do aviso criado na lista autenticada, não aceitação. */ termsNotice?: { v: string; at: number }; /** O que mudei no meu perfil, do mais antigo para o mais novo. Só eu vejo. */ changes?: { at: number; what: string; was: string }[];
+  /** Registo legado ambíguo: nunca serve de prova de aceitação. */ terms?: { v: string; at: number }; /** Aceitação explícita da versão dos termos no registo ou reconfirmação deliberada. */ termsAccepted?: { v: string; at: number }; /** Versão do aviso criado na lista autenticada, não aceitação. */ termsNotice?: { v: string; at: number }; /** O que mudei no meu perfil, do mais antigo para o mais novo. Só eu vejo. */ changes?: { at: number; what: string; was: string }[];
   status: 'ativa' | 'desativada' | 'suspensa'; until?: number; settings: Settings; pinned: string[]; demo?: boolean;
   place?: { lat: number; lng: number; at: number; label?: string };
   /** Vou à terra: onde e em que dias. Só os amigos veem. */ trip?: { city: string; from: string; to: string };
@@ -134,7 +134,7 @@ export interface CallPlan { at: number; video: boolean; title: string; going: st
 export interface MessageRow {
   id: string; chat: string; from: string; at: number; kind: MessageKind; text: string; media: MediaUse[]; reply?: string; forwarded?: boolean; edited?: number; deleted?: boolean;
   poll?: Poll; place?: { lat: number; lng: number; label?: string; live?: number }; post?: string; story?: string; note?: string; /** Quantas vezes já passou de conversa em conversa. */ hops?: number; until?: number; once?: boolean; opened: string[]; hiddenFor: string[]; starred: string[];
-  call?: { room: string; video: boolean; secs: number; state: 'perdida' | 'recusada' | 'feita' }; due?: number; gif?: Words; game?: GameRow; plan?: CallPlan; /** O que dizia antes de cada correção. */ was?: { text: string; at: number }[]; /** Ver uma vez: a que horas cada pessoa abriu. */ openedAt?: Record<string, number>;
+  call?: { room: string; video: boolean; secs: number; state: 'perdida' | 'recusada' | 'feita' }; due?: number; /** Agendamento não libertado por termos em falta; exige reagendamento/envio explícito. */ termsHold?: boolean; gif?: Words; game?: GameRow; plan?: CallPlan; /** O que dizia antes de cada correção. */ was?: { text: string; at: number }[]; /** Ver uma vez: a que horas cada pessoa abriu. */ openedAt?: Record<string, number>;
 }
 
 export type GroupRole = 'dono' | 'admin' | 'moderador' | 'membro';
@@ -199,6 +199,7 @@ export interface Person {
   friendship: Friendship; following: boolean; followsMe: boolean; close: boolean; mutual?: number; hasStory?: boolean; note?: Note; /** A conta está em memória. */ memorial?: boolean;
 }
 export interface Me extends Person {
+  /** Versão do servidor que necessita de aceitação explícita, se aplicável. */ pendingTerms?:string;
   settings: Settings; role: Role; staffPermissions?: import('./staffAccess').Capability[]; staffSessionVerified?: boolean; birth: string; age: number; minor: boolean; guard?: 'falta' | 'pedido' | 'ativa'; /** Já pedi mais tempo e espero resposta. */ asked?: boolean; limit: number; usedToday: number; blockedNow?: string; /** Recados para toda a gente. */ site?: SiteStrip[];
   links: { label: string; url: string }[]; hooks: Hook[]; pronouns?: string; cover?: string; place?: UserRow['place']; tags: string[]; ordered: boolean; /** Só numa conta em memória: o que aconteceu ao aviso de engano. */ contest?: { state: MemorialRow['state']; answer?: string };
 }
@@ -229,7 +230,7 @@ export interface Story { id: string; at: number; until: number; text: string; to
 export interface Reel { author: Person; stories: Story[]; seen: boolean; close: boolean }
 export type Delivery = 'agendada' | 'enviada' | 'entregue' | 'lida';
 export interface Message {
-  id: string; from: Person; mine: boolean; at: number; kind: MessageKind; text: string; media: MediaUse[]; status: Delivery; encryptedAttachmentLinked?: boolean; readBy: string[]; edited: boolean; deleted: boolean; forwarded: boolean; /** Já passou por muitas conversas. */ far?: boolean; starred: boolean; pinned: boolean;
+  id: string; from: Person; mine: boolean; at: number; kind: MessageKind; text: string; media: MediaUse[]; status: Delivery; termsHold?:boolean; encryptedAttachmentLinked?: boolean; readBy: string[]; edited: boolean; deleted: boolean; forwarded: boolean; /** Já passou por muitas conversas. */ far?: boolean; starred: boolean; pinned: boolean;
   reply?: { id: string; name: string; text: string }; reactions: { kind: Reaction; n: number; mine: boolean }[]; poll?: Post['poll']; place?: MessageRow['place']; post?: Post | null; story?: { id: string; text: string; /** Quem escreveu enviou a sua própria história. */ sent: boolean } | null; note?: string; until?: number; once?: 'fechada' | 'aberta'; call?: MessageRow['call']; system?: string; gif?: Words; game?: GameView; plan?: PlanView; was?: MessageRow['was']; /** Ver uma vez: o que é, e quem já abriu (só para quem enviou). */ onceKind?: MediaKind; openedBy?: { who: Person; at?: number }[];
 }
 export interface Chat { expires?: number; slow?: boolean; history?: boolean;

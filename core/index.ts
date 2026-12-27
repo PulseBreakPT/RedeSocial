@@ -28,15 +28,17 @@ import { rooms } from './rooms';
 import { Fault } from './schema';
 import { gate } from './site';
 import { stories } from './stories';
+import { termsOps } from './terms';
+import { permittedWithoutTerms, requireTermsForUgc, termsPending } from './termsGate';
 
-export const ops = { ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...memorial, ...ligar, ...juntos, ...marcas, ...adminOps, ...adminRuleOps, ...staffAdminOps, ...opsAdmin, ...adminTrendOps, ...accountCareOps, ...adminConfigOps };
+export const ops = { ...termsOps, ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...memorial, ...ligar, ...juntos, ...marcas, ...adminOps, ...adminRuleOps, ...staffAdminOps, ...opsAdmin, ...adminTrendOps, ...accountCareOps, ...adminConfigOps };
 export type Ops = typeof ops;
 export type OpName = keyof Ops;
 export type In<K extends OpName> = Parameters<Ops[K]['run']>[1];
 export type Out<K extends OpName> = Awaited<ReturnType<Ops[K]['run']>>;
 
 /** O que uma conta suspensa ainda pode fazer: saber porquê, recorrer e levar os seus dados. */
-const SUSPENDED = new Set<string>(['getMe', 'getMyCases', 'appeal', 'exportData', 'getNotices', 'readNotices', 'openHelpRequest', 'getMyHelpRequests', 'replyHelpRequest', 'getMyAccountReviews', 'requestAccountReview', 'replyAccountReview']);
+const SUSPENDED = new Set<string>(['getMe', 'acceptTerms', 'getMyCases', 'appeal', 'exportData', 'getNotices', 'readNotices', 'openHelpRequest', 'getMyHelpRequests', 'replyHelpRequest', 'getMyAccountReviews', 'requestAccountReview', 'replyAccountReview']);
 /** E o que se pode fazer a partir de uma conta em memória: dizer que foi engano. */
 const REMEMBERED = new Set<string>(['getMe', 'contestMemorial']);
 
@@ -51,7 +53,7 @@ export async function call(x: Ctx, name: string, input: unknown): Promise<unknow
   if (op.write && !op.free) { const why = paused(x, u); if (why) throw new Fault(why, 'proibido'); }
   x = staffScope(x, name, op.topic);
   const data = op.check(input ?? {}, 'pedido');
-  if (op.write) gate(x, name, data);
+  if (op.write) { if(termsPending(x)&&!permittedWithoutTerms(x,name,data))requireTermsForUgc(x); gate(x, name, data); }
   return op.run(x, data);
 }
 export { Fault, type Ctx };

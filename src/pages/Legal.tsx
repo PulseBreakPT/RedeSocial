@@ -2,7 +2,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState } from 'react';
 import { useLocation, Link } from 'react-router';
-import { TERMS, TERMS_DATE } from '../../core/terms';
+import { TERMS, TERMS_DATE } from '../../core/termsVersion';
 import { DEMO } from '../api/backend';
 import { rich, Part } from '../legal/Blocks';
 import { Frame } from '../legal/Frame';

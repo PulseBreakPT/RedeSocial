@@ -1,3 +1,4 @@
+import { requireTermsForUgc } from '../core/termsGate';
 // O servidor: um processo que atende pedidos, mantém as ligações abertas e entrega o site.
 import { annualReport, checkExposure, inactiveAccounts } from './trust';
 import { modern } from '../core/antigo';
@@ -63,7 +64,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   }
   const env: Env = {
     // O servidor real não dispõe ainda de prova de relação parental. O motor simulado não é evidência.
-    requireGuardianVerification: true,
+    requireGuardianVerification: true, requireTermsForUgc:true,
     linkedAccounts:id=>identities.get(id)??[id],
     ...(backup && { backups: encryptedBackups(db,vault,backup) }),
     trustedReporters: new Set((process.env.LARGO_TRUSTED_REPORTERS??'').split(',').map(k=>k.trim()).filter(Boolean)),
@@ -135,7 +136,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     return upload(q,r,url,s.user,s.id);
   }
   async function upload(q: IncomingMessage, r: ServerResponse, url: URL, me: string, session: string) {
-    const x=ctx(me), authorised=()=>{const u=db.users.get(me),ses=vault.sessions.get(session),now=Date.now();if(!active(ctx(me),u)||u.memorial||!ses||ses.user!==me||!sessionValid(ses,now))throw new Fault('Esta conta não pode enviar ficheiros.','proibido');return {...ctx(me),staffVerified:staffSessionVerified(vault,ses,now)};};
+    const x=ctx(me), authorised=()=>{const u=db.users.get(me),ses=vault.sessions.get(session),now=Date.now();if(!active(ctx(me),u)||u.memorial||!ses||ses.user!==me||!sessionValid(ses,now))throw new Fault('Esta conta não pode enviar ficheiros.','proibido');const current={...ctx(me),staffVerified:staffSessionVerified(vault,ses,now)};requireTermsForUgc(current);return current;};
     halt(authorised(),'ficheiros'); hit(`ficheiro:${me}`, 60, 10 * MIN);
     const cap = effectiveUpload(x,cfg.maxUpload), length = q.headers['content-length'] === undefined ? undefined : Number(q.headers['content-length']);
     if (length !== undefined && (!Number.isSafeInteger(length) || length < 1 || length > cap)) throw new Fault('O tamanho do ficheiro é inválido ou excede o limite.');
