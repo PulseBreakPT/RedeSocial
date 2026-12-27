@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {call,type In,type OpName,type Out} from './index';
-import type {Ctx,Env} from './ctx';
+import {edgeId,groupAssociationVisible,type Ctx,type Env} from './ctx';
 import {createUser} from './people';
 import {createDb} from './store';
 function setup(){
@@ -10,7 +10,7 @@ function setup(){
  const as=<K extends OpName>(me:string,name:K,input:In<K>)=>call(ctx(me),name,input) as Promise<Out<K>>;
  for(const id of ['ana','rui','eva','gil'])createUser(ctx(''),{id,handle:id,name:id,birth:'1990-05-05'});
  const friend=async(a:string,b:string)=>{await as(a,'setFriend',{who:b,on:true});await as(b,'setFriend',{who:a,on:true});};
- return {db,as,friend,pass:()=>now+=1000};
+ return {db,as,ctx,friend,pass:()=>now+=1000};
 }
 it('um pedido de mensagem não revela amigos em comum reservados',async()=>{
  const w=setup();await w.friend('ana','rui');await w.friend('eva','rui');
@@ -45,4 +45,34 @@ it('história entre amigos não recupera o texto de comentários ocultados por q
  expect((await w.as('ana','getUs',{who:'rui'})).moments.some(m=>m.text==='Comentário reservado')).toBe(true);
  await w.as('eva','setComment',{id:c.id,hidden:true});
  expect((await w.as('ana','getUs',{who:'rui'})).moments.some(m=>m.text==='Comentário reservado')).toBe(false);
+});
+
+it('novos seguidores respeitam a idade efetiva e a amizade mútua, sem criar avisos inválidos',async()=>{
+ const w=setup();await w.friend('ana','rui');
+ await w.as('eva','follow',{who:'ana',on:true});
+ w.db.users.patch('ana',{birth:'2012-01-01',settings:{...w.db.users.get('ana')!.settings,privado:false}});
+ await expect(w.as('gil','follow',{who:'ana',on:true})).rejects.toThrow(/privado/);
+ expect(w.db.edges.has(edgeId('segue','gil','ana'))).toBe(false);
+ expect(w.db.notices.by('user','ana').filter(n=>n.kind==='seguidor')).toHaveLength(1);
+ await w.as('rui','follow',{who:'ana',on:true});
+ expect(w.db.edges.has(edgeId('segue','rui','ana'))).toBe(true);
+ w.db.users.patch('ana',{birth:'2026-02-31'});
+ await expect(w.as('gil','follow',{who:'ana',on:true})).rejects.toThrow(/privado/);
+ await w.as('eva','follow',{who:'ana',on:false});
+ expect(w.db.edges.has(edgeId('segue','eva','ana'))).toBe(false);
+ w.db.edges.del(edgeId('amigo','ana','rui'));
+ await w.as('rui','follow',{who:'ana',on:false});
+ await expect(w.as('rui','follow',{who:'ana',on:true})).rejects.toThrow(/privado/);
+ w.db.users.patch('ana',{birth:'1990-05-05'});
+ await w.as('gil','follow',{who:'ana',on:true});
+ expect(w.db.edges.has(edgeId('segue','gil','ana'))).toBe(true);
+});
+it('associação protegida a comunidade exige amizade recíproca mesmo em dados legados',async()=>{
+ const w=setup();await w.friend('ana','rui');
+ const g=await w.as('ana','createGroup',{name:'Pública',about:'',topic:'',privacy:'publico',rules:[],askJoin:false,askPost:false,tone:1});
+ w.db.users.patch('ana',{birth:'2012-01-01'});
+ expect(groupAssociationVisible(w.ctx('rui'),w.db.groups.get(g.id),'ana')).toBe(true);
+ w.db.edges.del(edgeId('amigo','ana','rui'));
+ expect(groupAssociationVisible(w.ctx('rui'),w.db.groups.get(g.id),'ana')).toBe(false);
+ expect(groupAssociationVisible(w.ctx('ana'),w.db.groups.get(g.id),'ana')).toBe(true);
 });

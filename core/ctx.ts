@@ -160,7 +160,7 @@ export function groupAssociationVisible(x:Ctx,g:T.GroupRow|undefined,who:string)
  const u=x.db.users.get(who);
  if(!g||!active(x,u)||u.memorial||blocked(x,x.me,who)||!memberOf(x,g.id,who))return false;
  if(x.db.members.get(g.id+':'+x.me)?.state==='banido'||(g.privacy!=='publico'&&!memberOf(x,g.id)))return false;
- return who===x.me||friends(x,x.me,who)||(age(u.birth,x.now)>=18&&!u.settings.privado);
+ return who===x.me||(friends(x,x.me,who)&&friends(x,who,x.me))||(age(u.birth,x.now)>=18&&!u.settings.privado);
 }
 export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && !s.but?.includes(x.me) && !has(x, 'oculta', s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? (!minor(x,x.db.users.get(s.author)!) && !x.db.users.get(s.author)!.settings.privado) || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : has(x, 'proximo', s.author, x.me)));
 
