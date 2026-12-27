@@ -3278,6 +3278,108 @@
       "reviewScope": "Em Portugal, a menoridade termina aos 18 anos; distinguir consentimento RGPD e acesso à plataforma.",
       "finding": "Em Portugal, a menoridade termina aos 18 anos; distinguir consentimento RGPD e acesso à plataforma.",
       "application": "Não excluir a política Families por o projeto admitir apenas 13+; validação jurídica/Console pendente."
+    },
+    {
+      "id": "play-verificacao-portugal",
+      "url": "https://support.google.com/googleplay/android-developer/answer/15633622?co=GENIE.CountryCode%3DPT&hl=pt",
+      "title": "Google Play — Documentação de verificação em Portugal",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Secção EEE; país do perfil, documentos individuais e comprovativo de morada.",
+      "finding": "Identificação com foto e prova de morada válidas; a morada deve coincidir e prova emitida nos últimos 90 dias.",
+      "application": "Orientar o titular a entregar diretamente à Console, sem armazenar dados pessoais ou efetuar pagamento."
+    },
+    {
+      "id": "play-dados-identidade-verificacao",
+      "url": "https://support.google.com/googleplay/android-developer/answer/10841920",
+      "title": "Google Play — Verificar a identidade de programador",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos sobre canais de contacto, validação e consequências de dados não verificados.",
+      "finding": "Email de programador verificado, etapas distintas de identidade e contacto; revisão após alterações.",
+      "application": "Não inventar contacto ou declarar conta aprovada; acompanhar passos reais da Console."
+    },
+    {
+      "id": "bik-competencias-seguranca",
+      "url": "https://better-internet-for-kids.europa.eu/en/learning-corner/parents-and-caregivers/what-skills-are-needed-be-safe-online",
+      "title": "Better Internet for Kids — Competências de segurança online",
+      "authority": "Better Internet for Kids",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "moderacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos de gestão de contactos, privacidade e denúncia.",
+      "finding": "Bloqueio, sinalização e denúncia são mecanismos distintos; proteger contra contacto indesejado.",
+      "application": "Preservar ocultações de denúncias em reset de recomendação, sem impedir escolha individual."
+    },
+    {
+      "id": "cdp-page-navigate",
+      "url": "https://chromedevtools.github.io/devtools-protocol/tot/Page/",
+      "title": "Chrome DevTools Protocol — Page",
+      "authority": "Chromium",
+      "kind": "documentacao",
+      "topics": [
+        "qualidade",
+        "desempenho"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Page.navigate: loaderId e errorText.",
+      "finding": "Em navegação do mesmo documento o loaderId é omitido; erro deve ser identificado.",
+      "application": "Gate de desempenho deve exigir documento novo e distinguir erro de navegação."
+    },
+    {
+      "id": "web-dev-lcp",
+      "url": "https://web.dev/articles/lcp",
+      "title": "web.dev — Largest Contentful Paint",
+      "authority": "Google",
+      "kind": "guia_tecnico",
+      "topics": [
+        "qualidade",
+        "desempenho"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos de medição com PerformanceObserver e limites de recolha.",
+      "finding": "Ausência de entrada LCP não representa carregamento instantâneo.",
+      "application": "Falhar medições incompletas em vez de aprovar zeros fictícios."
+    },
+    {
+      "id": "web-dev-fcp",
+      "url": "https://web.dev/articles/fcp",
+      "title": "web.dev — First Contentful Paint",
+      "authority": "Google",
+      "kind": "guia_tecnico",
+      "topics": [
+        "qualidade",
+        "desempenho"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos sobre momento de primeira pintura e diferenças de medição.",
+      "finding": "FCP mede primeira renderização de texto/imagem; a entrada pode faltar em certos contextos.",
+      "application": "Exigir evidência de pintura no teste de carregamento."
     }
   ]
 }
