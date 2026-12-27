@@ -16,5 +16,5 @@ addEventListener('error', (e) => {
   const root = document.getElementById('root'); if (!root || root.querySelector(':scope > :not([data-abertura])')) return; root.textContent = '';
   const box = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button'); box.setAttribute('role', 'alert');
   box.style.cssText = 'min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:#1f1b1c;color:#fff;font:500 1rem/1.5 system-ui,sans-serif'; b.style.cssText = 'min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#fff;color:#1f1b1c;font:inherit;font-weight:700';
-  p.style.margin = '0'; p.textContent = 'O Largo não abriu. Vê a ligação e tenta de novo.'; b.type = 'button'; b.textContent = 'Tentar de novo'; b.onclick = () => location.reload(); box.append(p, b); root.append(box);
+  p.style.margin = '0'; p.textContent = 'O Lusorae não abriu. Vê a ligação e tenta de novo.'; b.type = 'button'; b.textContent = 'Tentar de novo'; b.onclick = () => location.reload(); box.append(p, b); root.append(box);
 }, true);

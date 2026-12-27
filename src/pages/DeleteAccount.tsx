@@ -45,7 +45,7 @@ export default function DeleteAccount(){
  const {data:state}=useAuth(),[done,setDone]=useState(false);
  const who=state?.accounts.find(a=>a.id===state.me);
  const complete=()=>{setDone(true);queryClient.removeQueries({predicate:q=>q.queryKey[0]!=='auth'});void queryClient.invalidateQueries({queryKey:['auth']});};
- return <Frame path={PATH} title="Apagar conta e dados — Lusorae (Largo)" lead="Podes apagar a tua conta e pedir a eliminação dos dados associados diretamente neste navegador, sem reinstalar a aplicação.">
+ return <Frame path={PATH} title="Apagar conta e dados — Lusorae" lead="Podes apagar a tua conta e pedir a eliminação dos dados associados diretamente neste navegador, sem reinstalar a aplicação.">
   <Stack gap={24}>
    {DEMO&&<Text kind="muted">Estás na demonstração: aqui só podes apagar dados locais de demonstração. Para a tua conta no serviço real, usa <a href="https://lusorae.pt/apagar-conta">lusorae.pt/apagar-conta</a>.</Text>}
    {done?<div role="status"><Heading>Apagamento confirmado</Heading><Text>O pedido de apagamento da conta foi executado. Consulta abaixo os limites e a conservação necessária.</Text></div>:who?<DeleteForm key={who.id} who={who} onDone={complete}/>:<Stack gap={12}><Heading>Pedir apagamento da conta</Heading><Text>A autenticação é necessária para te proteger de pedidos feitos por outra pessoa. Podes entrar com o método que já utilizas e voltar a esta página. Não precisas de criar uma nova conta nem de justificar a decisão.</Text><Link to="/entrar?apagar=1">Entrar para apagar a conta</Link></Stack>}

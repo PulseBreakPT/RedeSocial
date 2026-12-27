@@ -51,7 +51,7 @@ export function MoreOf({ who, skip }: { who: Person; skip: string }) {
 export function MyTime() {
   const me = useMe(), { data } = useGet('getProfile', { who: me.handle }); if (!data) return null;
   const n = data.counts, long = howLong(data.since);
-  return <Banner tone={me.tone} ground={floorOf(me)} face={me} title={t('{time} no Largo', { time: long.text })}>{[n.friends!==null && n.friends > 0 && plural(n.friends, 'amigo', 'amigos'), n.posts > 0 && plural(n.posts, 'publicação', 'publicações')].filter(Boolean).join(', ') || t('A tua história começa agora')}</Banner>;
+  return <Banner tone={me.tone} ground={floorOf(me)} face={me} title={t('{time} no Lusorae', { time: long.text })}>{[n.friends!==null && n.friends > 0 && plural(n.friends, 'amigo', 'amigos'), n.posts > 0 && plural(n.posts, 'publicação', 'publicações')].filter(Boolean).join(', ') || t('A tua história começa agora')}</Banner>;
 }
 /** O meu dia de anos: quanto falta e quem o sabe. */
 export function MyDay() {

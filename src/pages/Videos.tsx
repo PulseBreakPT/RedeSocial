@@ -104,7 +104,7 @@ export default function Videos() {
   const [only, setOnly] = useState<'' | 'amigos' | 'recentes' | 'guardados'>(''), pick = (v: typeof only) => { setOnly(v); setAt(0); box.current?.scrollTo({ top: 0 }); };
   const q = usePages('getShorts', { ...(only && !other && { only }), ...(other && { with: other }), ...(first && { first }) }), posts = q.data?.pages.flatMap((p) => p.items) ?? [], [at, setAt] = useState(0), box = useRef<HTMLDivElement>(null), mark = useMore(q, posts.length, '1200px'), muted = useMuted();
   const [talk, setTalk] = useState(false), now = posts[at];
-  useEffect(() => { document.title = `${t('Vídeos')}, Largo`; mini.set(null); return () => resume.set(null); }, []);
+  useEffect(() => { document.title = `${t('Vídeos')}, Lusorae`; mini.set(null); return () => resume.set(null); }, []);
   const go = (d: number) => { const el = box.current; if (el) el.scrollTo({ top: Math.max(0, at + d) * el.clientHeight, behavior: calm() ? 'auto' : 'smooth' }); };
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.target as HTMLElement).closest('input, textarea, dialog, [role=menu]')) return; if (e.key === 'ArrowDown') { e.preventDefault(); go(1); } if (e.key === 'ArrowUp') { e.preventDefault(); go(-1); } if (e.key.toLowerCase() === 's') setMuted(!muted); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   if (q.error) return <Failed error={q.error} retry={() => void q.refetch()} />;

@@ -49,9 +49,9 @@ function frame(file,title,version,body,lead=''){
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-${styleHash}'; base-uri 'none'; form-action 'none'; connect-src 'none'; worker-src 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
-<title>${plain(title)} | Lusorae (Largo)</title><link rel="canonical" href="${path(file)}">
+<title>${plain(title)} | Lusorae</title><link rel="canonical" href="${path(file)}">
 <style>${CSS}</style></head><body>
-<header><p>Lusorae (Largo)</p><nav aria-label="Informação pública"><ul>${PUBLIC_LEGAL_FILES.map(f=>`<li><a href="${path(f)}"${f===file?' aria-current="page"':''}>${names[f]}</a></li>`).join('')}</ul></nav>
+<header><p>Lusorae</p><nav aria-label="Informação pública"><ul>${PUBLIC_LEGAL_FILES.map(f=>`<li><a href="${path(f)}"${f===file?' aria-current="page"':''}>${names[f]}</a></li>`).join('')}</ul></nav>
 <h1>${plain(title)}</h1>${lead?`<p>${plain(lead)}</p>`:''}
 <p>Versão dos textos legais de origem: ${escape(version)}.</p>
 <p class="notice">A rede está em beta privada. Esta página autónoma é apenas informação: não inicia sessão, não altera dados e não abre o serviço. As ligações a funcionalidades da rede podem exigir acesso autorizado à beta.</p></header>

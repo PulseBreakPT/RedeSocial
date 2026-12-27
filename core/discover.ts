@@ -91,7 +91,7 @@ export const discover = {
 
   /** Pergunta em linguagem normal, respondida só com o que esta pessoa pode ver, e com as fontes à vista. */
   ask: write('search', obj({ q: text(300, 3) }), async (x, i) => {
-    limit(x, 'perguntar', 20, 10 * 6e4); if(seeksHelp(i.q)) return {text:'Para procuras de apoio, consulta a ajuda do Largo e os recursos de apoio humano. Em Portugal, se existe perigo imediato, liga 112.',sources:[],ai:false}; const posts = find(x, i.q, 8), sources = posts.map((p) => ({ id: p.id, who: x.db.users.get(p.author)?.name ?? '', text: clip(p.text || p.words?.lines.join(' ') || 'Publicação', 140) })); if (!posts.length) return { text: 'Não encontrei nada sobre isso. Tenta com outras palavras.', sources, ai: false };
+    limit(x, 'perguntar', 20, 10 * 6e4); if(seeksHelp(i.q)) return {text:'Para procuras de apoio, consulta a ajuda do Lusorae e os recursos de apoio humano. Em Portugal, se existe perigo imediato, liga 112.',sources:[],ai:false}; const posts = find(x, i.q, 8), sources = posts.map((p) => ({ id: p.id, who: x.db.users.get(p.author)?.name ?? '', text: clip(p.text || p.words?.lines.join(' ') || 'Publicação', 140) })); if (!posts.length) return { text: 'Não encontrei nada sobre isso. Tenta com outras palavras.', sources, ai: false };
     // A pergunta é texto livre, podendo conter dados pessoais mesmo quando as fontes são públicas.
     // Não existe um filtro capaz de provar que esse texto pode sair do serviço com segurança.
     return { text: extract(posts.map(p => p.text), 3).join(' ') || sources[0]!.text, sources, ai: false };

@@ -48,7 +48,7 @@ export async function inactiveAccounts(x:Ctx,vault:Vault,send:(to:string,subject
     }
     if(!u.inactiveWarning) {
       try {
-        await send(c.email,'Conta inativa no Largo','Entra no Largo nos próximos 180 dias para manteres a conta. Depois desse prazo, a conta poderá ser apagada, salvo se existir um processo por concluir ou outra condição de proteção aplicável.');
+        await send(c.email,'Conta inativa no Lusorae','Entra no Lusorae nos próximos 180 dias para manteres a conta. Depois desse prazo, a conta poderá ser apagada, salvo se existir um processo por concluir ou outra condição de proteção aplicável.');
         if(x.db.users.get(u.id)===u)x.db.users.patch(u.id,{inactiveWarning:x.now});
       } catch { /* Sem aviso enviado, nunca arranca o prazo. */ }
     } else if(u.inactiveWarning<=x.now-180*DAY && x.env.closeAccount && !hasUnresolvedAccountCase(x,u.id)) {
