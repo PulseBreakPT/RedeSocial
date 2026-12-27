@@ -1,7 +1,7 @@
 import { bridge, bucket, control, launch, FEED_STUDY_ENABLED, decay, friction, hiddenLikes, readingTime, recommendable } from './ordering';
 import { communityWords, shows, visibleCity } from './ctx';
 import { brake, gate } from './site';
-import { active, age, allows, as, ban, changed, filtered, friendIds, friends, groupLog, has, isStaff, limit, memberOf, minor, need, notify, person, postRow, rank, read, seesPost, tooSoon, write, blocked, idFor, onceKey, type Ctx } from './ctx';
+import { active, age, allows, as, ban, changed, filtered, face, friendIds, friends, groupLog, has, isStaff, limit, memberOf, minor, need, notify, person, postRow, rank, read, seesPost, tooSoon, write, blocked, idFor, onceKey, type Ctx } from './ctx';
 import { askOf } from './ask';
 import { endOf, eventView, seesEvent } from './events';
 import { liveNote, screen } from './mod';
@@ -286,8 +286,18 @@ export function announce(x: Ctx, p: T.PostRow, quiet = false) {
   if (quiet) { changed(x, [p.author], 'posts', 'people'); return; }
   for (const e of x.db.edges.by('to', `aviso:${p.author}`)) if (!p.group || !x.db.marks.has(`${e.from}:calaGrupo:${p.group}`)) tell(e.from, 'publicou');
   const crowd = p.group ? x.db.members.by('group', `membro:${p.group}`).map((m) => m.user) : [...friendIds(x, p.author), ...x.db.edges.by('to', `segue:${p.author}`).map((e) => e.from)];
-  const { id: aid, name, tone, photo } = need(x.db.users.get(p.author));
-  x.env.emit([...new Set(crowd)].filter((u) => u !== p.author && seesPost(as(x, u), p)), { t: 'novo', post: p.id, who: { id: aid, name, tone, ...(photo && { photo }) } }); changed(x, [p.author, ...p.co], 'posts', 'people');
+  const author=need(x.db.users.get(p.author));
+  // A group post may be visible to strangers, but its author's protected avatar
+  // is a separate permission. Batch recipients by the actual face projection.
+  const audiences=new Map<string|undefined,{to:string[];who:T.Face}>();
+  for(const id of new Set(crowd)){
+    const viewer=x.db.users.get(id),y=as(x,id);
+    if(id===p.author||!active(x,viewer)||viewer.memorial||!seesPost(y,p))continue;
+    const who=face(y,author),key=who.photo,batch=audiences.get(key);
+    if(batch)batch.to.push(id);else audiences.set(key,{to:[id],who});
+  }
+  for(const {to,who} of audiences.values())x.env.emit(to,{t:'novo',post:p.id,who});
+  changed(x,[p.author,...p.co],'posts','people');
 }
 
 function measure(x:Ctx, field:'views'|'yes'|'no') {
