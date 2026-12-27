@@ -156,8 +156,10 @@ it('a conversa de encontro não conserva permissões de uma comunidade revogada 
 });
 
 it('protege a identidade dos convidados, votantes e participantes sem esconder totais',async()=>{
- const w=world(['ana','rui','eva','gil','leo']);w.db.users.patch('rui',{settings:{...w.db.users.get('rui')!.settings,privado:true}});w.db.users.patch('eva',{birth:'2012-06-01',settings:{...w.db.users.get('eva')!.settings,privado:false}});w.db.guards.put({id:'eva:ana',child:'eva',parent:'ana',state:'ativa',limit:0,at:T0});
+ const w=world(['ana','rui','eva','gil','leo']);
+ // A friendship already present when a legacy date of birth is corrected.
  await w.befriend('ana','leo');await w.befriend('leo','eva');
+ w.db.users.patch('rui',{settings:{...w.db.users.get('rui')!.settings,privado:true}});w.db.users.patch('eva',{birth:'2012-06-01',settings:{...w.db.users.get('eva')!.settings,privado:false}});w.db.guards.put({id:'eva:ana',child:'eva',parent:'ana',state:'ativa',limit:0,at:T0});
  const {id}=await w.as('ana','saveEvent',{...base,days:[T0+2*D,T0+3*D]});
  const a=(await w.as('ana','getEvent',{id})).days![0]!.id;
  for(const u of ['rui','eva','gil'])await w.as(u,'voteDays',{id,days:[a]});
@@ -221,8 +223,8 @@ it('a fila automática não contorna a suspensão de supervisões na beta real',
 });
 
 it('convite pendente privado não mantém acesso após mudar os contactos',async()=>{
- const w=world();w.db.users.patch('rui',{birth:'2012-06-01',settings:{...w.db.users.get('rui')!.settings,convites:'todos'}});w.db.guards.put({id:'rui:gil',child:'rui',parent:'gil',state:'ativa',limit:0,at:T0});
- await w.befriend('ana','rui');
+ const w=world();await w.befriend('ana','rui'); // established before age correction
+ w.db.users.patch('rui',{birth:'2012-06-01',settings:{...w.db.users.get('rui')!.settings,convites:'todos'}});w.db.guards.put({id:'rui:gil',child:'rui',parent:'gil',state:'ativa',limit:0,at:T0});
  const {id}=await w.as('ana','saveEvent',{...base,name:'Encontro reservado',audience:'convidados'});
  expect(await w.as('ana','inviteToEvent',{id,who:['rui']})).toEqual({n:1});
  expect((await w.as('rui','getEvent',{id})).mine).toBe('convidado');
@@ -246,7 +248,8 @@ it('preferência de convites não impede participação voluntária de adulto em
  expect(await w.as('ana','inviteToEvent',{id,who:['rui']})).toEqual({n:0});
 });
 it('um convite pendente não ultrapassa a suspensão da supervisão na beta',async()=>{
- const w=world();w.db.users.patch('rui',{birth:'2012-06-01'});w.db.guards.put({id:'rui:gil',child:'rui',parent:'gil',state:'ativa',limit:0,at:T0});await w.befriend('ana','rui');
+ const w=world();await w.befriend('ana','rui'); // established before age correction
+ w.db.users.patch('rui',{birth:'2012-06-01'});w.db.guards.put({id:'rui:gil',child:'rui',parent:'gil',state:'ativa',limit:0,at:T0});
  const {id}=await w.as('ana','saveEvent',{...base,audience:'convidados'});expect(await w.as('ana','inviteToEvent',{id,who:['rui']})).toEqual({n:1});
  w.ctx('ana').env.requireGuardianVerification=true;
  expect(await w.as('ana','inviteToEvent',{id,who:['rui']})).toEqual({n:0});
