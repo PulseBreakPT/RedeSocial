@@ -3,6 +3,7 @@ import { auth, DEMO } from '../api/backend';
 import { authQuery, queryClient } from '../api/queries';
 import { openIdb } from './idb';
 import { store } from './store';
+import { pruneStoryDrafts } from './storyDrafts';
 
 interface Install extends Event { prompt(): Promise<void> }
 /** O convite do navegador para instalar, quando existe. */
@@ -32,6 +33,7 @@ export async function setPush(on: boolean, key?: string) {
 
 // A aplicação pode abrir sem rede, mas nunca apresenta uma sessão antiga ou grava conteúdo privado em disco.
 export async function restore() {
+  pruneStoryDrafts();
   if (!DEMO && typeof indexedDB !== 'undefined') {
     // Migração explícita da cache privada antiga. Não toca nos dados demo, chaves E2E ou rascunhos do servidor.
     try {const old=await openIdb('largo-visto',['visto']);await old.clear('visto');} catch { /* armazenamento indisponível */ }

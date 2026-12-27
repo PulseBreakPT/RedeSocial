@@ -1,6 +1,6 @@
 // Criar uma história: câmara, tela com gestos, ferramentas e partilha. As medidas são sempre uma parte da largura da tela.
 import { Blend, Bot, AlignCenter, ArrowRight, Copy, Ellipsis, Eye, Layers, LayoutTemplate, Lock, LockOpen, Timer, Music, Palette, PenLine, Pencil, Redo2, ScanText, SmilePlus, Star, Trash2, Type, Undo2, Volume2, VolumeX, X, type LucideIcon } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
 import type { Frame, MediaUse, Person, Story, StickerKind, Stroke } from '../../../core/types';
@@ -29,6 +29,7 @@ import { Sheet } from './Sheet';
 import { KINDS, memo, SKY } from './kinds';
 import { DrawTool, Dropper, lastText, TextTool } from './Tools';
 import { feel } from '../../lib/touch';
+import { readStoryDraft, saveStoryDraft, dropStoryDraft, storyDraftGeneration } from '../../lib/storyDrafts';
 
 const Camera = lazy(() => import('./Camera')), late = () => import('./Tray'), Tray = lazy(() => late().then((m) => ({ default: m.Tray }))), MusicSheet = lazy(() => late().then((m) => ({ default: m.MusicSheet }))), StickerTool = lazy(() => late().then((m) => ({ default: m.StickerTool })));
 const editMedia: typeof import('../MediaEditor').editMedia = (...a) => void import('../MediaEditor').then((m) => m.editMedia(...a)), who = memo<{ audience?: Audience }>('quem', {});
@@ -45,9 +46,6 @@ const centre = (l: { x: number; y: number }[]) => ({ x: l.reduce((n, p) => n + p
 /** Folhas que, com espaço, ficam ao lado da tela, com tudo à vista. */
 const DOCK = new Set<Tool>(['gaveta', 'musica', 'filtros', 'partilha']);
 const Tec = ({ icon, name, short, on, open, onClick }: { icon: LucideIcon; name: string; /** O nome curto, à vista ao lado do ícone. */ short?: string; on?: boolean; open?: boolean; onClick: () => void }) => <button type="button" className="h-tec" aria-label={name} aria-pressed={on} aria-expanded={open} onClick={onClick}><span className="h-b"><Icon as={icon} size={22} /></span><em>{short ?? name}</em></button>;
-const draftKey = (me: string, auto = false) => `largo:historia${auto ? '-auto' : ''}:${me}`;
-/** O rascunho mais recente: o que se guardou, ou o que ficou a meio quando a página se fechou sem querer. */
-const readDraft = (me: string): Work | undefined => { try { return [false, true].map((auto) => JSON.parse(localStorage.getItem(draftKey(me, auto)) ?? 'null') as { at: number; work: Work } | null).filter((d) => !!d && Date.now() - d.at < 7 * 864e5).sort((a, b) => b!.at - a!.at)[0]?.work; } catch { return undefined; } };
 /** Uma história publicada, ou das antigas, passa a peças soltas. */
 const fromStory = (s: Story): Work => ({ ...EMPTY, tone: s.tone, music: s.music ?? '', secs: s.secs, once: s.once, ai: s.ai, ink: s.ink ?? [], media: s.media, frame: s.frame ?? (s.media && firstFrame(s.media)), back: s.back, items: [...(s.text ? [{ id: nid(), kind: 'texto' as const, text: s.text, x: 0.5, y: s.media ? 0.78 : 0.5, size: s.media ? 1.5 : 2.2 }] : []), ...s.stickers.map((k) => (k.x === undefined ? { ...k, x: 0.5, y: clamp((20 + k.y * 58) / 100, 0.1, 0.9) } : k))] });
 /** Duas cores médias da imagem, a de cima e a de baixo, para o que fica à volta dela. */
@@ -58,10 +56,17 @@ async function shades(shot: Pick<Shot, 'file'>): Promise<string[] | undefined> {
   } catch { return undefined; }
 }
 
-export function Studio({ link, edit, join, answer, onClose }: StudioStart & { onClose: () => void }) {
+export function Studio(props: StudioStart & { onClose: () => void }) {
+  const me = useMe(), openedFor = useRef(me.id);
+  const changed = openedFor.current !== me.id;
+  useLayoutEffect(() => { if (changed) props.onClose(); }, [changed]);
+  // Nem o conteúdo nem as operações do editor atravessam uma mudança de conta.
+  return changed ? null : <StudioEditor {...props} />;
+}
+function StudioEditor({ link, edit, join, answer, onClose: closeEditor }: StudioStart & { onClose: () => void }) {
   const me = useMe(), author = { name: me.name, floor: me.floor }, dialog = useRef<HTMLDialogElement>(null), tela = useRef<HTMLDivElement>(null), muted = useMuted();
   const [work, setWork] = useState<Work>(() => (edit ? fromStory(edit) : { ...EMPTY, tone: me.tone, items: link ? [{ id: nid(), kind: 'link', text: t('Ver publicação'), url: link, x: 0.5, y: 0.62, size: 1 }] : join ? [{ id: nid(), kind: 'junta', text: join.text, chain: join.chain, x: 0.5, y: 0.7, size: 1 }] : answer ? [{ id: nid(), kind: 'resposta', text: answer.a, note: answer.q, x: 0.5, y: 0.45, size: 1.15 }] : [] }));
-  const [stage, setStage] = useState<'camara' | 'tela'>(link || edit || answer ? 'tela' : 'camara'), [tool, setTool] = useState<Tool>(), [form, setForm] = useState<{ k: Shown; isNew: boolean }>(), [sel, setSel] = useState(''), [drop, setDrop] = useState<{ then: (c?: string) => void }>(), [drag, setDrag] = useState<{ id: string; trash: boolean; x: boolean; y: boolean; turn: boolean }>(), [audience, setAudience] = useState<Audience>(edit?.audience ?? (me.settings.privado ? 'amigos' : who.get().audience ?? 'publico')), [but, setBut] = useState<Person[]>(edit?.but ?? []), [steps, setSteps] = useState([0, 0]), [to, setTo] = useState<string[]>([]), [busy, setBusy] = useState(false), [part, setPart] = useState<Record<string, number>>({}), [error, setError] = useState(''), [draft] = useState(() => (edit || link || join || answer ? undefined : readDraft(me.id))), [hint, setHint] = useState('');
+  const [stage, setStage] = useState<'camara' | 'tela'>(link || edit || answer ? 'tela' : 'camara'), [tool, setTool] = useState<Tool>(), [form, setForm] = useState<{ k: Shown; isNew: boolean }>(), [sel, setSel] = useState(''), [drop, setDrop] = useState<{ then: (c?: string) => void }>(), [drag, setDrag] = useState<{ id: string; trash: boolean; x: boolean; y: boolean; turn: boolean }>(), [audience, setAudience] = useState<Audience>(edit?.audience ?? (me.settings.privado ? 'amigos' : who.get().audience ?? 'publico')), [but, setBut] = useState<Person[]>(edit?.but ?? []), [steps, setSteps] = useState([0, 0]), [to, setTo] = useState<string[]>([]), [busy, setBusy] = useState(false), [part, setPart] = useState<Record<string, number>>({}), [error, setError] = useState(''), [draft] = useState(() => (edit || link || join || answer ? undefined : readStoryDraft<Work>(me.id))), [hint, setHint] = useState('');
   const { items, ink, media, frame, back, tone, music, once, ai, secs } = work, set = (x: Partial<Work>) => setWork((o) => ({ ...o, ...x })), put = (id: string, x: Partial<Shown>) => setWork((o) => ({ ...o, items: o.items.map((k) => (k.id === id ? { ...k, ...x } : k)) })), now = useRef(work); now.current = work;
   const old = useRef(new Set(edit?.stickers.map((k) => k.id))), jobs = useRef(new Map<string, Promise<MediaUse>>()), dirty = !!(items.length || ink.length || media), picked = items.find((k) => k.id === sel), loading = Object.values(part).filter((p) => p < 1), full = items.length >= MAX;
   // Uma peça presa não se arrasta sem querer. É só durante a edição: não fica na história.
@@ -79,8 +84,10 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
   useEffect(() => { if (stage !== 'tela' || work === base.current) return; if (quietly.current) { quietly.current = false; base.current = work; return; } const k = setTimeout(() => { past.current = [...past.current.slice(-39), base.current]; ahead.current = []; base.current = work; mark(); }, 350); return () => clearTimeout(k); }, [work, stage]);
   const rewind = (d: 1 | -1) => { if (d < 0 && now.current !== base.current) { past.current.push(base.current); base.current = now.current; } const [from, into] = d < 0 ? [past, ahead] : [ahead, past], w = from.current.pop(); if (!w) return; into.current.push(base.current); base.current = w; setWork(w); setSel(''); mark(); };
   const pack = async (): Promise<Work> => { const m = media && await real(media), list = await Promise.all(items.map(async (k) => (k.media ? { ...k, media: { ...k.media, ...await real(k.media) } } : k))); return { ...work, items: list, ...(m && media && { media: { ...media, ...m } }) }; };
-  useEffect(() => { if (stage !== 'tela' || edit || link || answer || !dirty || loading.length) return; const k = setTimeout(() => void pack().then((w) => localStorage.setItem(draftKey(me.id, true), JSON.stringify({ at: Date.now(), work: w }))).catch(() => {}), 1200); return () => clearTimeout(k); }, [work, stage, loading.length]);
-  useEffect(() => () => localStorage.removeItem(draftKey(me.id, true)), [me.id]);
+  const [generation] = useState(storyDraftGeneration);
+  useLayoutEffect(() => { generation.open(); return () => { generation.close(); dropStoryDraft(me.id, true); }; }, [generation, me.id]);
+  const onClose = () => { generation.close(); dropStoryDraft(me.id, true); closeEditor(); };
+  useEffect(() => { if (stage !== 'tela' || edit || link || answer || !dirty || loading.length) return; let active = true; const current = generation.ticket(); const k = setTimeout(() => void pack().then((w) => { if (active && current()) saveStoryDraft(me.id, w, true); }).catch(() => {}), 1200); return () => { active = false; clearTimeout(k); }; }, [work, stage, loading.length, me.id, generation]);
 
   // ---------- ficheiros: vê-se logo, e o envio corre por trás ----------
   const upload = (file: File) => { const url = URL.createObjectURL(file), job = send(file, { onProgress: (p) => setPart((o) => ({ ...o, [url]: p })) }).then((m) => { setPart((o) => ({ ...o, [url]: 1 })); if (m.ai) set({ ai: true }); return use(m); }); job.catch((e: Error) => { setPart(({ [url]: _, ...o }) => o); toast(e.message); }); jobs.current.set(url, job); return url; };
@@ -144,17 +151,19 @@ export function Studio({ link, edit, join, answer, onClose }: StudioStart & { on
 
   // ---------- sair, guardar, publicar ----------
   const leave = () => { if (tool) return setTool(undefined); if (stage === 'tela' && dirty) return setTool('sair'); onClose(); };
-  const toCamera = () => { localStorage.removeItem(draftKey(me.id, true)); setBut([]); set({ ...EMPTY, tone: me.tone, media: undefined, frame: undefined, back: undefined }); setTool(undefined); setSel(''); setStage('camara'); };
-  const save = async () => { setBusy(true); try { localStorage.setItem(draftKey(me.id), JSON.stringify({ at: Date.now(), work: await pack() })); toast(t('Guardámos o rascunho. Tens sete dias para voltar a ele.')); onClose(); } catch { toast(t('Desculpa, não deu para guardar o rascunho.')); setBusy(false); } };
+  const toCamera = () => { generation.invalidate(); setBusy(false); dropStoryDraft(me.id, true); setBut([]); set({ ...EMPTY, tone: me.tone, media: undefined, frame: undefined, back: undefined }); setTool(undefined); setSel(''); setStage('camara'); };
+  const save = async () => { const current = generation.ticket(); if (!current()) return; setBusy(true); try { const w = await pack(); if (!current()) return; saveStoryDraft(me.id, w); toast(t('Guardámos o rascunho. Tens sete dias para voltar a ele.')); onClose(); } catch { if (current()) { toast(t('Desculpa, não deu para guardar o rascunho.')); setBusy(false); } } };
   const publish = async (seen: Audience) => {
-    const said = items.flatMap((k) => [k.text, ...(k.options ?? [])]).join('\n'); if (!await sureToSay(said, t('Publicar na mesma'))) return; if (seen === 'publico' && !await sureToShow(said, t('Publicar na mesma'))) return;
-    setBusy(true); setError('');
+    const confirmed = generation.ticket(), said = items.flatMap((k) => [k.text, ...(k.options ?? [])]).join('\n'); if (!confirmed() || !await sureToSay(said, t('Publicar na mesma')) || !confirmed()) return; if (seen === 'publico' && !await sureToShow(said, t('Publicar na mesma'))) return; if (!confirmed()) return;
+    generation.invalidate(); const current = generation.ticket(); setBusy(true); setError('');
     try {
       const m = media && await real(media), stickers = await Promise.all(items.map(async ({ id, mine: _m, tally: _t, faces: _f, joined: _j, ...k }): Promise<In<'addStory'>['stickers'][number]> => ({ ...k, ...(old.current.has(id) && { id }), ...(k.media && { media: await real(k.media) }) })));
+      if (!current()) return;
       const input: In<'addStory'> = { text: '', tone, audience: seen, stickers, ...(but.length && { but: but.map((p) => p.id) }), ...(ink.length && { ink }), ...(m && { media: m, ...(frame && { frame }), ...(back && { back }) }), ...(music && { music }), ...(once && { once }), ...(secs && { secs }), ...(ai && { ai }) };
-      const { id } = edit ? await fix.mutateAsync({ id: edit.id, ...input }) : await add.mutateAsync(input); let sent = 0; for (const p of seen === 'proximos' ? [] : to) try { const { id: chat } = await rpc('openChat', { who: p }); await rpc('sendMessage', { chat, text: t('Anda ver a minha história'), story: id }); sent++; } catch { /* segue para a próxima pessoa */ }
-      if (draft && !edit) localStorage.removeItem(draftKey(me.id)); if (!edit && seen !== 'proximos') who.set({ audience: seen }); onClose(); offerCare(said, () => toast(edit ? t('Já está corrigida.') : sent ? t('Já está no ar e mandámo-la a {n}.', { n: sent }) : t('Já está no ar, durante 24 horas.'))); if (sent < to.length && seen !== 'proximos') toast(t('Não chegou a toda a gente que escolheste. Tenta mandar outra vez.'));
-    } catch (e) { setError((e as Error).message); setBusy(false); }
+      const { id } = edit ? await fix.mutateAsync({ id: edit.id, ...input }) : await add.mutateAsync(input); if (!current()) return; let sent = 0; for (const p of seen === 'proximos' ? [] : to) try { if (!current()) return; const { id: chat } = await rpc('openChat', { who: p }); if (!current()) return; await rpc('sendMessage', { chat, text: t('Anda ver a minha história'), story: id }); sent++; } catch { /* segue para a próxima pessoa */ }
+      if (!current()) return;
+      if (draft && !edit) dropStoryDraft(me.id); if (!edit && seen !== 'proximos') who.set({ audience: seen }); onClose(); offerCare(said, () => toast(edit ? t('Já está corrigida.') : sent ? t('Já está no ar e mandámo-la a {n}.', { n: sent }) : t('Já está no ar, durante 24 horas.'))); if (sent < to.length && seen !== 'proximos') toast(t('Não chegou a toda a gente que escolheste. Tenta mandar outra vez.'));
+    } catch (e) { if (current()) { setError((e as Error).message); setBusy(false); } }
   };
   const total = loading.length ? Object.values(part).reduce((a, b) => a + b, 0) / Object.values(part).length : 1, onDrop = (then: (c?: string) => void) => setDrop({ then }), quiet = !tool && !drag && !peek, blank = !dirty, docked = DOCK.has(tool) && !drag && !peek, flip = (x: Tool) => setTool(tool === x ? undefined : x);
   const names: Record<Audience, string> = { publico: t('Toda a gente'), amigos: t('Amigos'), proximos: t('Amigos próximos') };

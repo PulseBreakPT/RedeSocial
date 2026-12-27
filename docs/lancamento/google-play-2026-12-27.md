@@ -120,3 +120,5 @@ As fontes e os requisitos da Console podem mudar; revalidar antes de submissão.
 
 - **PR #223:** correção de enumeração nos códigos públicos de entrada e recuperação, 60 testes dirigidos e CI de PR aprovada. Integrado, aguarda confirmação da instalação na VPS.
 - **Protocolo de arranque Android:** `android/smoke-device.sh` prepara teste de APK sintético exclusivamente em emulador descartável já instalado. Sintaxe e pré-requisitos verificados; sem ADB/SDK/emulador local, teste de aparelho bloqueado. Não confundir com teste funcional da TWA, APK/AAB Play assinado ou publicação.
+
+- **PR #224:** rascunhos das histórias expirados eliminados no navegador, limpeza após apagamento confirmado da conta e prevenção de gravações assíncronas antigas; 12 testes locais e CI geral aprovados. Integrado, aguarda confirmação de instalação. Limpeza em outros dispositivos/offline não é garantida.

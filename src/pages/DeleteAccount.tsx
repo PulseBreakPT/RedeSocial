@@ -8,6 +8,7 @@ import {PRIVACY_CONTACT} from '../legal/dono';
 import {Button,Field,Heading} from '../ui/controls';
 import {Stack,Text,Wrong} from '../ui/kit';
 import {t} from '../lib/i18n';
+import {clearStoryDrafts} from '../lib/storyDrafts';
 
 const PATH='/apagar-conta';
 function DeleteForm({who,onDone}:{who:{id:string;handle:string};onDone:()=>void}){
@@ -21,6 +22,7 @@ function DeleteForm({who,onDone}:{who:{id:string;handle:string};onDone:()=>void}
   try{
    const r=await auth('deleteAccount',{handle:handle.trim(),...(proof.data.password&&{proof:password})});
    if(!r.ok)throw new Error('Não foi possível confirmar o apagamento.');
+   clearStoryDrafts(who.id);
    setHandle('');setPassword('');onDone();
   }catch(e){setError(t((e as Error).message));setPassword('');}
   finally{pending.current=false;setBusy(false);}
