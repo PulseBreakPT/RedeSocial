@@ -13,6 +13,7 @@ import { storyView } from './stories';
 import { forgetRoomUser } from './rooms';
 import { DAY, day, fold, HANDLE, HOUR, newId } from './text';
 import type * as T from './types';
+import type { ProfileView } from './profileView';
 
 const Q = one('todos', 'amigos', 'ninguem');
 const TAKEN = new Set(['apagado', 'admin', 'eu', 'todos', 'moderacao', 'moderador', 'largo', 'equipa', 'suporte', 'oficial', 'ajuda', 'seguranca']);
@@ -104,7 +105,7 @@ export const eyes = (x: Ctx, by: string) => { if (by !== 'publico' && !friends(x
 export const twinOf = (x: Ctx, u: T.UserRow) => { if (u.id === x.me || friends(x, x.me, u.id)) return; const k = fold(u.name).trim(); return friendIds(x, x.me).map((f) => x.db.users.get(f)).find((f) => !!f && fold(f.name).trim() === k)?.handle; };
 /** Mudou de nome nas últimas duas semanas. Diz-se que mudou, nunca o nome que tinha: esse é de quem o deixou. */
 const renamed = (x: Ctx, u: T.UserRow) => { const c = u.id === x.me ? undefined : u.changes?.findLast((k) => k.what === 'name'); return c && c.at > x.now - 14 * DAY ? c.at : undefined; };
-const profile = (x: Ctx, u: T.UserRow): T.Profile => {
+const profile = (x: Ctx, u: T.UserRow): ProfileView => {
   const mine = u.id === x.me, hidden = protectedProfile(x,u) || (u.settings.privado && !mine && !friends(x, u.id, x.me)), posts = x.db.posts.by('author', u.id).filter((p) => p.status === 'publicado' && !p.chain && seesPost(x, p)), gone = u.memorial, showLinks=canSeeLinks(x,u), follows = showLinks&&allows(x,u.id,u.settings.seguidores??'todos');
   return {
     ...person(x, u), links: shows(x, u, 'ligacoes') ? u.links : [], hooks: hidden ? [] : u.hooks ?? [], ...(x.db.edges.get(edgeId('silencia', x.me, u.id))?.until && { mutedUntil: x.db.edges.get(edgeId('silencia', x.me, u.id))!.until! }), since: u.at, role: u.role, ...(u.pronouns && shows(x, u, 'pronomes') && { pronouns: u.pronouns }), ...(u.cover && !protectedProfile(x,u) && { cover: u.cover }), mutual: mine ? 0 : mutuals(x, u.id).length,

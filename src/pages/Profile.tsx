@@ -7,7 +7,8 @@ import { Grid3x3, Rows3, UserRoundSearch,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import type { Profile as Who, Story } from '../../core/types';
+import type { Story } from '../../core/types';
+import type { ProfileView as Who } from '../../core/profileView';
 import type { In } from '../api/backend';
 import { useDo, useGet, useGetIf, useMe } from '../api/queries';
 import { dateName, Wall } from '../features/birthdays';
