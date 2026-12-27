@@ -28,3 +28,7 @@ Os riscos abaixo são cenários defensivos, não declaração de exploração em
 5. Registar o teste, resultado, revisão e risco residual no PR; impedir promoção se teste obrigatório falhar.
 
 Usar [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) como referencial, sem declarar cumprimento integral antes de avaliação independente.
+
+### Operações de mensagens em massa e fixação
+
+As operações pessoais de ocultação, reposição e estrelas verificam toda a seleção atual antes de escrever (incluindo pertença, expiração, limpeza de histórico e bloqueios). Uma mensagem escondida pela própria conta só volta à vista se ainda for autorizada; a remoção de uma estrela antiga continua permitida enquanto a conta tem acesso à conversa. IDs inexistentes ou não autorizados recusam a seleção inteira sem efeitos parciais. O pedido combinado de fixar e marcar com estrela valida primeiro a permissão de fixação; uma estrela pessoal só invalida o estado da própria conta. Não modifica mensagens de terceiros nem promete recuperar cópias eliminadas. Base técnica: [OWASP API1:2023, autorização ao nível do objeto](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/).
