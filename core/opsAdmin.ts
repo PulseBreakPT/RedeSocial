@@ -3,6 +3,7 @@ import { active, as, audit, ban, changed, need, notify, read, write, type Ctx } 
 import { staffAllowed, permissionsFor } from './staffAccess';
 import { bool, Fault, id, int, none, obj, one, opt, text } from './schema';
 import { DAY, fold, HOUR, newId } from './text';
+import { privacyResponseTarget } from './privacyDeadlines';
 import { LEGAL_INTAKE, LEGAL_INTAKE_KINDS, legalIntakeDeadline, isLegalIntake } from './legalDeadlines';
 
 export const OPS_KINDS = ['alertas', 'tarefas', 'support', 'privacidade', 'seguranca', 'incidentes', 'backups', 'experiencias', 'comunicacao', 'conhecimento'] as const;
@@ -27,7 +28,9 @@ const allowed = (x: Ctx, kind: OpsKind) => { if (!can(x, kind)) ban('Não tens p
 const staffFor = (x: Ctx, kind: OpsKind) => x.db.users.all().filter(u=>active(x,u)&&permissionsFor(x,u).includes(K[kind])&&(!['backups','experiencias','comunicacao'].includes(kind)||u.role==='admin'));
 const boss = (x:Ctx) => x.db.users.get(x.me)?.role==='admin';
 function refresh(x: Ctx, r: OpsRecordRow) { changed(x, [...new Set([...staffFor(x,r.kind).map((u)=>u.id), ...(r.owner ? [r.owner] : [])])], 'mod', 'me'); }
-export function ownOpsView(r: OpsRecordRow) { const { id, kind, title, body, state, category, at, updated, due, rev } = r; return { id, kind, title, body, state, category, at, updated, due, rev, history: r.history.filter((h)=>h.public).map(({ at, action, note })=>({ at, action, note })) }; }
+const effectiveDue=(r:OpsRecordRow)=>r.kind==='privacidade'?Math.min(r.due??Infinity,privacyResponseTarget(r.at)):r.due;
+const overdueAt=(r:OpsRecordRow,now:number)=>{const due=effectiveDue(r);return !closed(r)&&due!==undefined&&due<=now;};
+export function ownOpsView(r: OpsRecordRow) { const { id, kind, title, body, state, category, at, updated, rev } = r; return { id, kind, title, body, state, category, at, updated, due:effectiveDue(r), rev, history: r.history.filter((h)=>h.public).map(({ at, action, note })=>({ at, action, note })) }; }
 const closed = (r: OpsRecordRow) => ['resolvido','arquivado'].includes(r.state);
 const titleText = text(120, 4), bodyText = text(3000, 5), notes = text(1000, 3);
 const nextStates: Record<OpsState, OpsState[]> = { novo: ['em_curso','aguarda','em_revisao'], em_curso: ['aguarda','em_revisao','resolvido'], aguarda: ['em_curso','em_revisao'], em_revisao: ['em_curso','resolvido'], resolvido: ['em_curso','arquivado'], arquivado: ['em_curso','rascunho'], rascunho: ['publicado','agendado','ativo','arquivado'], publicado: ['rascunho','arquivado'], agendado: ['rascunho','publicado','arquivado'], ativo: ['pausado','resolvido'], pausado: ['ativo','resolvido'] };
@@ -61,7 +64,7 @@ const kindSchema = one(...OPS_KINDS), prioritySchema=one(...OPS_PRIORITIES);
 const signals=(x:Ctx)=>{
   const d=x.db, open=d.reports.by('state','aberta'), late=open.filter(r=>x.now-r.at>DAY), critical=open.filter(r=>r.level===3||r.up||r.weight>=60), machine=x.env.status?.(), metrics=machine?.minutes;
   const queue=d.posts.by('status','agendado').filter(p=>p.at<x.now-2*6e4).length+d.messages.by('due','sim').filter(m=>m.due!<x.now-2*6e4).length;
-  const failures=metrics?.reduce((a,b)=>a+b.bad,0), all=metrics?.reduce((a,b)=>a+b.n,0), due=d.opsRecords.all().filter(r=>can(x,r.kind)&&!closed(r)&&r.due!==undefined&&r.due<=x.now);
+  const failures=metrics?.reduce((a,b)=>a+b.bad,0), all=metrics?.reduce((a,b)=>a+b.n,0), due=d.opsRecords.all().filter(r=>can(x,r.kind)&&overdueAt(r,x.now));
   return [
     {id:'denuncias-graves', title:'Denúncias a priorizar', value:critical.length, detail:'Gravidade alta, escalamento ou peso de triagem ≥ 60.',href:'/moderacao', priority:'critica'},
     {id:'denuncias-atrasadas',title:'Denúncias há mais de 24 h',value:late.length,detail:'Tempo desde a abertura; não é um julgamento de culpa.',href:'/moderacao',priority:'alta'},
@@ -77,7 +80,7 @@ export const opsAdmin = {
   runOpsBackup: write('mod',obj({action:one('criar','validar'),id:opt(id),why:notes}),(x,i)=>{allowed(x,'backups');const port=need(x.env.backups,'O operador ainda não configurou uma pasta e chave privadas de cópia.');return (async()=>{const result=i.action==='criar'?await port.create():await port.verify(need(i.id,'Escolhe uma cópia.'));audit(x,`Cópia de base de dados: ${i.action}, ${i.why}`,result.id);changed(x,staffFor(x,'backups').map(u=>u.id),'mod');return result;})();}),
   getOpsRecords: read('mod',obj({kind:kindSchema,q:text(80),state:opt(one(...OPS_STATES)),offset:int(0,100000),take:int(1,100)}),(x,i)=>{
     allowed(x,i.kind); const f=fold(i.q), rows=x.db.opsRecords.by('kind',i.kind).filter(r=>i.kind!=='conhecimento'||boss(x)||r.state==='publicado').filter(r=>!f||fold(`${r.id} ${r.title} ${r.body}`).includes(f)).sort((a,b)=>Number(closed(a))-Number(closed(b))||OPS_PRIORITIES.indexOf(b.priority)-OPS_PRIORITIES.indexOf(a.priority)||b.updated-a.updated||a.id.localeCompare(b.id));
-    const hit=rows.filter(r=>!i.state||r.state===i.state); return {total:hit.length, open:rows.filter(r=>!closed(r)).length, overdue: rows.filter(r=>!closed(r)&&r.due!==undefined&&r.due<=x.now).length, items:hit.slice(i.offset,i.offset+i.take).map(r=>i.kind==='conhecimento'&&!boss(x)?{...r,versions:undefined,history:r.history.filter(h=>h.by===x.me&&h.action==='Leitura confirmada'),readBy:r.readBy?.filter(id=>id===x.me)}:r), staff:staffFor(x,i.kind).map(u=>({id:u.id,name:u.name})), me:x.me,canEdit:i.kind!=='conhecimento'||boss(x),pilot: i.kind==='experiencias'?{volunteers:x.db.opsPilots.all().filter(p=>p.on).length,implemented:'Pré-visualização do resumo de pedidos'}:undefined};
+    const hit=rows.filter(r=>!i.state||r.state===i.state); return {total:hit.length, open:rows.filter(r=>!closed(r)).length, overdue: rows.filter(r=>overdueAt(r,x.now)).length, items:hit.slice(i.offset,i.offset+i.take).map(r=>i.kind==='conhecimento'&&!boss(x)?{...r,versions:undefined,history:r.history.filter(h=>h.by===x.me&&h.action==='Leitura confirmada'),readBy:r.readBy?.filter(id=>id===x.me)}:r.kind==='privacidade'?{...r,due:effectiveDue(r)}:r), staff:staffFor(x,i.kind).map(u=>({id:u.id,name:u.name})), me:x.me,canEdit:i.kind!=='conhecimento'||boss(x),pilot: i.kind==='experiencias'?{volunteers:x.db.opsPilots.all().filter(p=>p.on).length,implemented:'Pré-visualização do resumo de pedidos'}:undefined};
   }),
   /** Registo reservado de sinal/ordem alegada. O relógio parte do evento comunicado, não do momento de abrir a ficha. */
   createLegalIntake: write('mod',obj({kind:one(...LEGAL_INTAKE_KINDS),trigger:int(0,9e15),reference:text(48,4)}),(x,i)=>{
@@ -101,7 +104,7 @@ export const opsAdmin = {
     if(isLegalIntake(r.category)&&['editar','repor-versao','prazo','priorizar'].includes(i.action))ban('O evento, prazo indicativo e prioridade do registo legal ficam preservados. Regista correções fundamentadas num novo registo relacionado.');
     if(i.action==='assumir'||i.action==='atribuir'||i.action==='desatribuir') {const who=i.action==='assumir'?x.me:i.action==='atribuir'?i.assigned:undefined; if(who===r.owner)ban('O titular não pode ser responsável pelo próprio pedido.');if(who&&!staffFor(x,r.kind).some(u=>u.id===who))ban('O responsável não tem permissão para esta área.');if(i.action==='atribuir'&&!who)throw new Fault('Escolhe o responsável.');return change(x,r,{assigned:who,...(who&&r.state==='novo'&&{state:'em_curso' as const})},'Responsabilidade alterada',i.note);}
     if(i.action==='priorizar'){if(!i.priority)throw new Fault('Escolhe a prioridade.');return change(x,r,{priority:i.priority},'Prioridade alterada',i.note);}
-    if(i.action==='prazo'){if(i.due!==undefined&&i.due<=x.now)throw new Fault('O prazo tem de ser futuro.');return change(x,r,{due:i.due},'Prazo alterado',i.note);}
+    if(i.action==='prazo'){if(r.kind==='privacidade'&&(i.due===undefined||i.due>privacyResponseTarget(r.at)))ban('A meta interna inicial de resposta não pode ser removida ou adiada além da referência conservadora. Regista prorrogações jurídicas fundamentadas sem apagar o alerta original.');if(i.due!==undefined&&i.due<=x.now)throw new Fault('O prazo tem de ser futuro.');return change(x,r,{due:i.due},'Prazo alterado',i.note);}
     if(i.action==='nota')return change(x,r,{},'Nota interna',i.note);
     if(i.action==='responder'){if(!ownerKind(r.kind)||!r.owner)ban('Este registo não é um pedido de utilizador.');const n=change(x,r,{},'Resposta da equipa',i.note,true);notify(as(x,'sistema'),r.owner!,'moderacao',{href:'/definicoes/apoio',key:`ops:${r.id}:${n.rev}`,text:'Tens uma resposta a um pedido de apoio.'});return n;}
     if(i.action==='confirmar-leitura'){if(r.kind!=='conhecimento'||r.state!=='publicado')ban('Só se confirma a leitura de um artigo publicado.');if(r.readBy?.includes(x.me))return r;return change(x,r,{readBy:[...r.readBy??[],x.me]},'Leitura confirmada','');}
@@ -124,7 +127,7 @@ export const opsAdmin = {
     const existing=x.db.opsRecords.by('owner',x.me);if(existing.filter(r=>!closed(r)).length>=10)throw new Fault('Já tens dez pedidos abertos. Responde aos anteriores primeiro.','limite');const same=existing.find(r=>r.kind===i.kind&&!closed(r)&&r.title===i.title&&r.body===i.body);if(same)return{id:same.id};
     // O mesmo assunto no mesmo dia continua no pedido que já está aberto: a equipa lê tudo de seguida. Os de privacidade contam prazos, por isso ficam cada um por si.
     const near=i.kind==='support'&&i.category!=='outro'?existing.find(r=>r.kind==='support'&&r.category===i.category&&!closed(r)&&r.at>x.now-DAY):undefined;if(near){change(x,near,{},'Mais pormenores do titular',`${i.title}\n${i.body}`,true);return{id:near.id,joined:true};}
-    const r=make(x,i.kind,i.title,i.body,i.kind==='privacidade'||i.category==='seguranca'?'alta':'normal',{owner:x.me,category:i.category,due:x.now+(i.kind==='privacidade'?30:3)*DAY});return{id:r.id};
+    const r=make(x,i.kind,i.title,i.body,i.kind==='privacidade'||i.category==='seguranca'?'alta':'normal',{owner:x.me,category:i.category,due:i.kind==='privacidade'?privacyResponseTarget(x.now):x.now+3*DAY});return{id:r.id};
   },true),
   getMyHelpRequests: read('me',none,(x)=>x.db.opsRecords.by('owner',x.me).sort((a,b)=>b.updated-a.updated).map(ownOpsView)),
   replyHelpRequest: write('me',obj({id,rev:int(1,1e9),text:notes}),(x,i)=>{const r=need(x.db.opsRecords.get(i.id));if(r.owner!==x.me)ban('Este pedido não é teu.');if(r.rev!==i.rev)throw new Fault('Atualiza o pedido primeiro.','conflito');if(r.state==='arquivado')ban('Este pedido está arquivado. Abre um novo.');return ownOpsView(change(x,r,{state:'em_curso'},'Resposta do titular',i.text,true));},true),
