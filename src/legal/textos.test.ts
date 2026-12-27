@@ -5,12 +5,26 @@ import { describe, expect, it } from 'vitest';
 import { HELP } from './ajuda';
 import { OWNER, USER_CONTACT, PRIVACY_CONTACT, AUTHORITY_CONTACT, CHILD_SAFETY_CONTACT } from './dono';
 import { DOCS } from './textos';
+import { ONLINE_SAFETY_REMINDER } from './onlineSafety';
 
 /** As secções das Definições, lidas da própria página. */
 const settings = [...readFileSync('src/pages/Settings.tsx', 'utf8').matchAll(/\['([a-z-]+)', t\('[^']+'\), [A-Z]\w+, \(\)/g)].map((m) => `/definicoes/${m[1]}`);
 const code = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/^(legal|i18n)/.test(f)).map((f) => readFileSync(`src/${f}`, 'utf8')).join('\n');
 
 describe('textos legais', () => {
+  it('apresenta o aviso de segurança antes da troca de conteúdos, também nas regras versionadas', () => {
+    const section=DOCS.find(d=>d.path==='/regras')?.parts.find(p=>p.id==='seguranca-infantil');
+    expect(section?.body).toContain(ONLINE_SAFETY_REMINDER);
+    for(const file of ['src/pages/Entry.tsx','src/layout/TermsPrompt.tsx']){
+      const text=readFileSync(file,'utf8');
+      expect(text.indexOf('t(ONLINE_SAFETY_REMINDER)')).toBeGreaterThan(0);
+      expect(text.indexOf('t(ONLINE_SAFETY_REMINDER)')).toBeLessThan(text.indexOf("<CheckRow label={t('Aceito os Termos"));
+    }
+    const entry=readFileSync('src/pages/Entry.tsx','utf8');
+    expect(entry).not.toContain('É preciso ter 13 anos para criar conta.');
+    expect(entry).not.toContain('Até aos 18 anos, um responsável tem de autorizar a conta.');
+  });
+
   it('identifica o conteúdo exato de cada versão e conserva as versões anteriores', () => {
     const dir='docs/conformidade/versoes-legais', current=DOCS.filter(d=>!d.guide);
     expect(TERMS).toBe(TERMS_DATE+'.'+createHash('sha256').update(JSON.stringify(current)).digest('hex').slice(0,16));
