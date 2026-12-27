@@ -69,3 +69,5 @@ describe('comunidades e diretos', () => {
   });
   it('a imagem baixa com muita gente e o som nunca desaparece', () => { expect(perViewer(1)).toEqual({ video: 1_500_000, audio: 48_000, scale: 1 }); expect(perViewer(5).video).toBe(800_000); expect(perViewer(24)).toEqual({ video: 166_667, audio: 24_000, scale: 4 }); expect(perViewer(0).video).toBe(1_500_000); });
 });
+
+it('a cronologia não revela marcações pendentes de terceiros',async()=>{const w=world();await w.befriend('ana','rui');await w.befriend('ana','eva');await w.befriend('rui','eva');await w.as('eva','updateSettings',{marcas:'pedir'});const post=await w.post('ana','Com amigos',{tagged:['rui','eva']});const pending=await w.as('rui','getTimeline',{who:'eva'});expect(pending.items.map(p=>p.id)).not.toContain(post);await w.as('eva','answerTag',{id:post,on:true});expect((await w.as('rui','getTimeline',{who:'eva'})).items.map(p=>p.id)).toContain(post);});
