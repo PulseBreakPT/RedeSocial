@@ -311,6 +311,60 @@
       "reviewScope": "Referência anterior documentada; tentativa de acesso atual devolveu erro da ferramenta.",
       "finding": "Não revalidado nesta ronda.",
       "application": "Revalidar texto e aplicabilidade; não confundir orientações com obrigação vinculativa."
+    },
+    {
+      "id": "edpb-consent-parental",
+      "url": "https://www.edpb.europa.eu/sites/default/files/files/file1/edpb_guidelines_202005_consent_pt.pdf",
+      "title": "CEPD — Orientações 05/2020 relativas ao consentimento",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "privacidade",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Pontos 132–150 e secção 7.1.4 em português.",
+      "finding": "A verificação de quem autoriza o consentimento infantil deve ser proporcional ao risco e minimizar dados.",
+      "application": "Não aceitar a idade adulta declarada como prova de responsabilidade parental; preservar apoio."
+    },
+    {
+      "id": "edpb-age-assurance",
+      "url": "https://www.edpb.europa.eu/system/files/documents/2025-04/edpb_statement_20250211ageassurance_v1-2_en.pdf",
+      "title": "EDPB — Statement on Age Assurance",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "privacidade",
+        "governacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Secções 2.1, 2.2, 2.4 e 2.5 consultadas por excertos.",
+      "finding": "Escolher mecanismos de idade eficazes e proporcionais com alternativas acessíveis e dados estritamente necessários.",
+      "application": "AIPD e avaliação de alternativas antes de implementar prova de idade ou responsabilidade parental."
+    },
+    {
+      "id": "ec-kids-act-proposal",
+      "url": "https://digital-strategy.ec.europa.eu/pt/faqs/kids-act-explained",
+      "title": "Comissão Europeia — A Lei KIDS explicada",
+      "authority": "Comissão Europeia",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "conformidade",
+        "governacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Introdução e secções sobre escalões etários; a própria página identifica a medida como proposta.",
+      "finding": "A Comissão descreve uma proposta de regulamento com escalões de acesso e garantias de idade; não é prova de direito em vigor.",
+      "application": "Monitorizar tramitação e cenários arquiteturais, sem impor os requisitos da proposta como obrigação atual."
     }
   ]
 }

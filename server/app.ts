@@ -53,6 +53,8 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     for(const id of ids) identities.set(id,ids);
   }
   const env: Env = {
+    // O servidor real não dispõe ainda de prova de relação parental. O motor simulado não é evidência.
+    requireGuardianVerification: true,
     linkedAccounts:id=>identities.get(id)??[id],
     ...(backup && { backups: encryptedBackups(db,vault,backup) }),
     trustedReporters: new Set((process.env.LARGO_TRUSTED_REPORTERS??'').split(',').map(k=>k.trim()).filter(Boolean)),
