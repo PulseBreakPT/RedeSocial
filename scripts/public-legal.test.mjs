@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {JSDOM} from 'jsdom';
-import {buildPublicLegal,PUBLIC_LEGAL_FILES} from './public-legal.mjs';
+import {buildPublicLegal,PUBLIC_LEGAL_FILES,deletionRequestContact} from './public-legal.mjs';
 
 const origin='https://lusorae.pt/informacao-publica/';
 const unmarked=text=>text.replace(/[⟦⟧]/g,'').replace(/\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)]+)\)/g,(_,$1,$2)=>$1??$2).replace(/\s+/g,' ').trim();
@@ -47,7 +47,15 @@ test('gera exclusivamente três documentos autónomos, acessíveis e derivados d
   assert.match(textOf(child.body),/CSAE/);assert.match(textOf(child.body),/CSAM/);
   const cp=a.documents.find(d=>d.path==='/contactos').parts.find(p=>p.id==='seguranca-infantil');
   for(const b of cp.body)checkBlock(child.getElementById('contacto-seguranca-infantil'),b);
-  const guide=documents['apagar-conta.html'];assert.match(textOf(guide.body),/não recebe nem executa pedidos/);
+  const guide=documents['apagar-conta.html']; const candidate=deletionRequestContact('');
+  assert.match(candidate,/não constitui uma via de pedido funcional/);
+  assert.match(deletionRequestContact('privacidade@example.invalid'),/mailto:privacidade@example.invalid/);
+  assert.throws(()=>deletionRequestContact('privacidade@example.invalid?body=token'),/inválido/);
+  assert.match(textOf(guide.body),/não recebe nem executa pedidos/);
+  const who=p.parts.find(p=>p.id==='quem');
+  const verified=who.body.find(b=>typeof b==='string'&&b.startsWith('Para assuntos sobre dados pessoais:'))?.match(/mailto:([^)]*)/)?.[1];
+  if(verified){assert.ok(guide.querySelector('#orientacao a[href="mailto:'+verified+'"]'));assert.doesNotMatch(textOf(guide.body),/não constitui uma via de pedido funcional/);}
+  else{assert.equal(guide.querySelector('#orientacao a[href^="mailto:"]'),null);assert.match(textOf(guide.body),/não constitui uma via de pedido funcional/);}
   assert.ok(guide.querySelector('a[href="https://lusorae.pt/apagar-conta"]'));
   assert.ok(guide.querySelector('a[href="'+origin+'privacidade.html#tempo"]'));
   for(const b of p.parts.find(p=>p.id==='quem').body)checkBlock(guide.getElementById('contacto'),b);

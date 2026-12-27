@@ -1,3 +1,3 @@
 // Identificador leve: importável pelo navegador sem carregar o motor de escrita.
 export const TERMS_DATE = '2026-12-27';
-export const TERMS = '2026-12-27.f69ab59ce7fe9a21';
+export const TERMS = '2026-12-27.e089bde35cdb6b09';

@@ -89,6 +89,7 @@ describe('textos legais', () => {
       if(text==='não nos dá acesso às chaves') expect(protectedReport).toContain('não são enviados automaticamente nem a denúncia nos dá acesso às chaves');
       else expect(protectedReport).toContain(text);
     }
+    expect(sharing).toContain('Email (Hostinger)');expect(sharing).toContain('email de boas-vindas após confirmação');expect(sharing).toContain('garantias contratuais ainda têm de ser validados');
     expect(sharing).toContain('omitidas perante sinais reconhecidos');expect(sharing).toContain('não cria uma denúncia');
   });
 

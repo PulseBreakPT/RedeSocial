@@ -10,6 +10,7 @@ export interface Doc { /** Explica, sem valor de contrato: não leva data. */ gu
 export const MISSING = '⟦Por preencher⟧';
 const or = (...v: string[]) => v.find(Boolean) || MISSING, mail = (v: string) => (v ? `[${v}](mailto:${v})` : MISSING);
 export const CONTACT = mail(USER_CONTACT);
+export { PRIVACY_CONTACT };
 const PRIVACY = mail(PRIVACY_CONTACT), AUTHORITIES = mail(AUTHORITY_CONTACT);
 const IDENTITY_PENDING=!OWNER.name||!OWNER.address, OWNER_PENDING=IDENTITY_PENDING||!USER_CONTACT||!PRIVACY_CONTACT||!AUTHORITY_CONTACT||!CHILD_SAFETY_CONTACT;
 const INTERNAL_HELP = 'Na beta, quem tem conta pode registar um pedido em [Apoio e pedidos](/definicoes/apoio). Esta via interna não substitui um contacto oficial operacional.';
@@ -42,7 +43,8 @@ const privacy: Doc = {
     { id: 'partilha', title: 'Com quem partilhamos', body: ['Com as outras pessoas da rede, conforme o público que escolhes em cada publicação e nas definições de privacidade. Além delas, alguns serviços recebem o mínimo para a rede funcionar:', { rows: [
       ['Gestão de comunidades', 'A equipa local só vê sinais de possível spam em conteúdo que ainda pode consultar, sem identidade de quem denunciou, texto de prova, identificação do caso ou decisão. Os casos formais, incluindo os de risco, ficam reservados à equipa da plataforma com autorização adequada.'],
       ['Alojamento', `${or(OWNER.host)}, onde ficam guardados os dados.`],
-      ['Email e SMS', 'O teu contacto e o texto da mensagem, quando te enviamos um código ou um aviso.'],
+      ['Email (Hostinger)', 'Na beta privada, o serviço de email da Hostinger recebe o endereço destinatário e o conteúdo dos emails transacionais, incluindo códigos de confirmação, entrada e recuperação da conta e o email de boas-vindas após confirmação do contacto. O código tem validade própria e nunca deve ser partilhado. Não enviamos o conteúdo das conversas nesses emails. A localização do tratamento pelo serviço de email, os prazos de conservação das mensagens e registos pelo fornecedor e as garantias contratuais ainda têm de ser validados antes do lançamento público.'],
+      ['SMS', 'A integração só pode enviar o contacto e o texto do código ou aviso se tiver um fornecedor configurado. A sua disponibilidade e as condições de tratamento devem ser confirmadas antes da abertura da rede.'],
       ['Google e Apple', 'Só se escolheres entrar com uma dessas contas. Recebemos delas um identificador, o nome e o email.'],
       ['OpenStreetMap', 'Quando abres um mapa, o teu navegador pede as imagens diretamente e esse serviço recebe o teu endereço IP e a área geográfica dos mosaicos pedidos. O mapa de amigos é opcional, só para adultos, usa pontos aproximados e a lista funciona sem carregar o mapa externo.'],
       ['Meteorologia (MET Norway e Open-Meteo)', 'Recebem o nome ou as coordenadas da terra, pedidos pelo nosso servidor. Não ficam a saber quem és.'],

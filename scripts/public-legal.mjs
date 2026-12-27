@@ -62,6 +62,12 @@ function frame(file,title,version,body,lead=''){
 const pick=(documents,route)=>{const d=documents.find(d=>d.path===route);if(!d)throw Error('Documento de origem em falta.');return d;};
 const part=(document,id)=>{const p=document.parts.find(p=>p.id===id);if(!p)throw Error('Secção de origem em falta.');return p;};
 
+// O recurso externo só apresenta a via de pedido quando a fonte legal valida o contacto humano.
+export function deletionRequestContact(address){
+ if(!address)return 'Ainda não existe um contacto humano validado para iniciar um pedido de apagamento fora da beta. Esta orientação não constitui uma via de pedido funcional.';
+ if(!/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(address))throw Error('Contacto verificado inválido.');
+ return `Para iniciar um pedido de apagamento de conta e dados do Lusorae sem reinstalar a aplicação, escreve para [${address}](mailto:${address}) com o assunto «Apagar conta Lusorae». Identifica apenas a conta e um contacto para resposta. A equipa verifica a tua identidade antes de apagar dados; nunca envies palavras-passe, códigos, documentos ou informação sensível por email.`;
+}
 export async function buildPublicLegal(out,root=process.cwd()){
  if(!out)throw Error('Indica diretório de saída próprio e vazio.');
  const target=resolve(out),terms=readFileSync(join(root,'core/termsVersion.ts'),'utf8'),version=terms.match(/export const TERMS = '([0-9]{4}-[0-9]{2}-[0-9]{2}\.[a-f0-9]{16})';/)?.[1];
@@ -70,7 +76,7 @@ export async function buildPublicLegal(out,root=process.cwd()){
  if(archive.version!==version||archive.date!==version.split('.')[0]||archive.version!==archive.date+'.'+createHash('sha256').update(JSON.stringify(archive.documents)).digest('hex').slice(0,16))throw Error('Arquivo legal inválido; não publicar.');
  // A comparação impede gerar uma versão arquivada que já não seja a usada pela aplicação.
  const live=await build({entryPoints:[join(root,'src/legal/textos.ts')],bundle:true,format:'esm',write:false,logLevel:'error'});
- const {DOCS}=await import(`data:text/javascript;base64,${Buffer.from(live.outputFiles[0].contents).toString('base64')}`);
+ const {DOCS,PRIVACY_CONTACT}=await import(`data:text/javascript;base64,${Buffer.from(live.outputFiles[0].contents).toString('base64')}`);
  if(JSON.stringify(DOCS.filter(d=>!d.guide))!==JSON.stringify(archive.documents))throw Error('Textos atuais e arquivo legal divergem; não publicar.');
  const privacy=pick(archive.documents,'/privacidade'),rules=pick(archive.documents,'/regras'),contacts=pick(archive.documents,'/contactos');
  const child=part(rules,'seguranca-infantil'),childContact=part(contacts,'seguranca-infantil'),rights=part(privacy,'direitos'),who=part(privacy,'quem');
@@ -80,7 +86,8 @@ export async function buildPublicLegal(out,root=process.cwd()){
   'privacidade.html':frame('privacidade.html',privacy.title,version,section('resumo','Em poucas palavras',[{list:privacy.short}])+privacy.parts.map(p=>section(p.id,p.title,p.body)).join(''),privacy.lead),
   'seguranca-infantil.html':frame('seguranca-infantil.html',child.title,version,section(child.id,child.title,child.body)+section('contacto-seguranca-infantil',childContact.title,childContact.body)),
   'apagar-conta.html':frame('apagar-conta.html','Orientação para apagar conta e dados',version,section('orientacao','Como pedir o apagamento',[
-   'Esta página estática não recebe nem executa pedidos de apagamento. A via interativa prevista é [Apagar conta e dados](/apagar-conta), no navegador, com autenticação legítima e confirmação da conta própria. Não é necessário reinstalar a aplicação. A beta privada ainda restringe o acesso a essa via; esta página informativa não o substitui.',
+   'Esta página estática não recebe nem executa pedidos de apagamento. A via interativa prevista é [Apagar conta e dados](/apagar-conta), no navegador, com autenticação legítima e confirmação da conta própria. Não é necessário reinstalar a aplicação. A beta privada ainda restringe o acesso a essa via.',
+   deletionRequestContact(PRIVACY_CONTACT),
    deletion,
    'Consulta a [Política de privacidade — conservação](/privacidade#tempo) e os [direitos](/privacidade#direitos) para conhecer os dados e limites aplicáveis. Não envies palavras-passe, códigos ou documentos.',
   ])+section('contacto','Contacto e perda de acesso',who.body)),

@@ -23,7 +23,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **De quem:** pessoas com conta, a partir dos 13 anos.
 - **Que dados:** nome, nome de utilizador, data de nascimento, email ou telemóvel, palavra-passe transformada (scrypt), segundo passo, chaves de acesso, e, por cada sessão, IP, navegador e horas.
 - **Base legal:** contrato (b). Segurança das sessões: interesse legítimo (f).
-- **Quem recebe:** alojamento; serviço de email e de SMS (o contacto e o texto do código); Google e Apple, só se a pessoa entrar por lá.
+- **Quem recebe:** alojamento; serviço de email Hostinger (endereço destinatário e conteúdo transacional: códigos de confirmação, entrada e recuperação, e boas-vindas após confirmação do contacto); serviço de SMS apenas se configurado (contacto e texto); Google e Apple, só se a pessoa entrar por lá.
 - **Até quando:** conta, até a pessoa a apagar. Sessões, 30 dias sem uso ou 90 no máximo. Códigos, 10 minutos nos casos habituais.
 
 ### 2. Perfil e relações
@@ -115,7 +115,8 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 | Google (STUN) | Chamadas | Endereço IP | **Por confirmar**, ou trocar por um servidor na União Europeia |
 | Mozilla | Notificações no Firefox | Endereço de envio | **Por confirmar** |
 | Anthropic (integração legada, desativada) | Nenhuma chamada nas ajudas atuais | Nenhum texto enviado | Dependência histórica; eventual reativação requer avaliação e autorização prévia |
-| Email e SMS | Códigos e avisos | Contacto e texto | **Por preencher** (depende da empresa escolhida) |
+| Email Hostinger | Códigos transacionais/autenticação e boas-vindas; caixa oficial e aliases | Endereço destinatário, texto da mensagem e metadados de entrega; correspondência recebida na caixa | **Por validar:** localização do tratamento, subcontratação, conservação, transferências e acordo art. 28.º; TLS e SPF/DKIM/DMARC não substituem esta avaliação |
+| SMS | Só se integrado e configurado | Contacto e texto | **Por preencher**; não declarar fornecedor ou entrega sem prova |
 
 O OpenStreetMap Foundation recebe IP e área dos mosaicos de quem abre um mapa; usa cache/CDN global. O mapa de amigos é optativo, com lista sem fornecedor externo, zoom regional e sem envio de rotas individuais. Contrato/transferências e política de utilização ainda a validar. A MET Norway (Noruega) e o Open-Meteo (Suíça) recebem só a terra, pedida pelo servidor.
 
