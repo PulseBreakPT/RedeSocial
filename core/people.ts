@@ -42,6 +42,13 @@ export function createUser(x: Ctx, i: { name: string; handle: string; birth: str
   return row;
 }
 
+// Retirar um pedido não altera nenhuma supervisão ativa e invalida o aviso associado.
+function withdrawGuardRequest(x: Ctx, g: T.GuardRow) {
+  x.db.guards.del(g.id);
+  for (const n of x.db.notices.by('key', `${g.parent}:tutela:${g.child}`)) x.db.notices.del(n.id);
+  changed(x, [g.child, g.parent], 'me', 'notices');
+}
+
 export const usedToday = (x: Ctx, u: string) => x.db.usage.get(`${u}:${day(x.now)}`)?.secs ?? 0;
 /** Porque é que a conta está parada agora, se estiver: autorização em falta, limite de tempo ou hora de dormir. */
 export function paused(x: Ctx, u: T.UserRow): string | undefined {
@@ -286,10 +293,20 @@ export const people = {
     if (!minor(x, me)) ban('Só contas de menores de 18 anos precisam de responsável.');
     if (age(p.birth, x.now) < 18) ban('O responsável tem de ter 18 anos ou mais.');
     if (!guardEligible(x, { child: me.id, parent: p.id })) ban('Não é possível pedir supervisão a esta conta.');
-    for (const g of x.db.guards.by('child', x.me)) if (g.state === 'pedido') x.db.guards.del(g.id);
+    const existing = x.db.guards.by('child', x.me);
+    if (existing.some(g => g.state === 'ativa' && guardEligible(x, g))) ban('Já tens uma supervisão ativa. Usa o apoio se precisares de a alterar.');
+    if (existing.some(g => g.state === 'pedido' && g.parent === p.id)) return;
+    limit(x, 'pedido-supervisao', 3, HOUR);
+    for (const g of existing) if (g.state === 'pedido') withdrawGuardRequest(x, g);
     x.db.guards.put({ id: `${x.me}:${p.id}`, child: x.me, parent: p.id, state: 'pedido', limit: 60, from: 22, to: 7, at: x.now });
     notify(x, p.id, 'tutela', { href: '/definicoes/familia', key: x.me, text: `${me.name} pede-te autorização para usar a conta.` });
     changed(x, [x.me, p.id], 'me');
+  }, true),
+  cancelGuard: write('me', obj({ parent: id }), (x, i) => {
+    const g = x.db.guards.get(`${x.me}:${i.parent}`);
+    if (!g) return;
+    if (g.state !== 'pedido') ban('Só podes retirar um pedido pendente. Se precisares de ajuda com uma supervisão ativa, usa o apoio.');
+    withdrawGuardRequest(x, g);
   }, true),
   getFamily: read('me', none, (x) => ({
     verificationRequired: !!x.env.requireGuardianVerification,
@@ -303,7 +320,7 @@ export const people = {
     const g = need(x.db.guards.get(`${i.child}:${x.me}`), 'Não tens supervisão desta conta.');
     if (i.on && x.env.requireGuardianVerification) ban('A responsabilidade parental ainda precisa de validação. O pedido não dá acesso à conta.');
     if (!guardEligible(x, g)) { if (!i.on) { x.db.guards.del(g.id); return; } ban('Esta supervisão já não é permitida.'); }
-    if (!i.on) x.db.guards.del(g.id);
+    if (!i.on) { if (g.state === 'pedido') withdrawGuardRequest(x, g); else x.db.guards.del(g.id); }
     else x.db.guards.put({ ...g, state: 'ativa', limit: i.limit ?? g.limit, from: i.from === undefined ? g.from : i.from < 0 ? undefined : i.from, to: i.to === undefined ? g.to : i.to < 0 ? undefined : i.to });
     notify(x, i.child, 'tutela', { href: '/definicoes/familia', key: x.me, text: i.on ? 'O teu responsável atualizou a supervisão da conta.' : 'O teu responsável retirou a autorização.' });
     changed(x, [x.me, i.child], 'me');

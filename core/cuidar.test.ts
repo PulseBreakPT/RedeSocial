@@ -58,6 +58,43 @@ describe('menores', () => {
     expect(w.db.guards.has('ana:tia')).toBe(false);
   });
 
+  it('repetir, substituir e retirar pedidos não deixa avisos nem permite autorização antiga', async () => {
+    const w=world(['ana','tia','rui'], {ana:'2012-05-05'});
+    await w.as('ana','askGuard',{parent:'tia'});
+    const original=w.db.guards.get('ana:tia')!.at, pushes=w.sent.length;
+    w.pass(1000); await w.as('ana','askGuard',{parent:'tia'});
+    expect(w.db.guards.get('ana:tia')!.at).toBe(original);
+    expect(w.sent).toHaveLength(pushes);
+    await w.as('ana','askGuard',{parent:'rui'});
+    expect(w.db.guards.has('ana:tia')).toBe(false);
+    expect(w.db.notices.by('key','tia:tutela:ana')).toEqual([]);
+    await expect(w.as('tia','setGuard',{child:'ana',on:true})).rejects.toThrow();
+    await w.as('tia','cancelGuard',{parent:'rui'});
+    expect(w.db.guards.has('ana:rui')).toBe(true);
+    await w.as('ana','cancelGuard',{parent:'rui'});
+    await w.as('ana','cancelGuard',{parent:'rui'});
+    expect(w.db.guards.has('ana:rui')).toBe(false);
+    expect(w.db.notices.by('key','rui:tutela:ana')).toEqual([]);
+    await expect(w.as('rui','setGuard',{child:'ana',on:true})).rejects.toThrow();
+  });
+  it('limita novos pedidos de supervisão sem consumir quota por repetição idempotente', async () => {
+    const w=world(['ana','tia','rui'], {ana:'2012-05-05'}); w.ctx('ana').env.limits=true;
+    for(const parent of ['tia','rui','tia']) await w.as('ana','askGuard',{parent});
+    await w.as('ana','askGuard',{parent:'tia'});
+    await expect(w.as('ana','askGuard',{parent:'rui'})).rejects.toMatchObject({code:'limite'});
+    expect(w.db.guards.has('ana:tia')).toBe(true);
+    await w.as('ana','cancelGuard',{parent:'tia'});
+    w.pass(HOUR+1); await w.as('ana','askGuard',{parent:'rui'});
+    expect(w.db.guards.has('ana:rui')).toBe(true);
+  });
+  it('um novo pedido não substitui nem revoga supervisão ativa legítima em demonstração', async () => {
+    const w=world(['ana','tia','rui'], {ana:'2012-05-05'});
+    await w.as('ana','askGuard',{parent:'tia'}); await w.as('tia','setGuard',{child:'ana',on:true});
+    await expect(w.as('ana','askGuard',{parent:'tia'})).rejects.toThrow(/ativa/);
+    await expect(w.as('ana','askGuard',{parent:'rui'})).rejects.toThrow(/ativa/);
+    await expect(w.as('ana','cancelGuard',{parent:'tia'})).rejects.toThrow(/pendente/);
+    expect(w.db.guards.get('ana:tia')!.state).toBe('ativa');
+  });
   it('um pedido pendente não revela o histórico de utilização nem permite dirigir a conta', async () => {
     const w = world(['ana', 'tia'], { ana: '2012-05-05' });
     await w.as('ana', 'usage', { secs: 120 }); await w.as('ana', 'askGuard', { parent: 'tia' });

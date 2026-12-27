@@ -69,6 +69,12 @@ describe('rede', () => {
     const me = await minor.rpc('getMe'); expect(me.minor).toBe(true);
     await minor.rpc('askGuard', { parent: 'adultoguard' });
     expect(await adult.rpc('getFamily')).toMatchObject({ verificationRequired:true, children:[{ state:'pedido', usedToday:0, week:[], friends:[], pending:[] }] });
+    await minor.rpc('askGuard', { parent: 'adultoguard' });
+    expect((await adult.rpc('getFamily')).children).toHaveLength(1);
+    await minor.rpc('cancelGuard', { parent: adult.id });
+    expect((await adult.rpc('getFamily')).children).toEqual([]);
+    await expect(adult.rpc('setGuard', { child:me.id, on:true })).rejects.toThrow();
+    await minor.rpc('askGuard', { parent:'adultoguard' });
     await expect(adult.rpc('setGuard', { child:me.id, on:true })).rejects.toMatchObject({ status:403 });
     await expect(minor.rpc('publish', { text:'Teste', audience:'amigos', media:[] })).rejects.toMatchObject({ status:403 });
     app.db.guards.patch(`${me.id}:${adult.id}`, { state:'ativa' });
