@@ -167,3 +167,26 @@ describe('Backoffice de moderação',()=>{
     expect(JSON.stringify(legacy)).not.toContain('Nota confidencial');
   });
 });
+
+it('historial processual permite chegar a decisões e denúncias além das primeiras 50, sem consultar terceiros',async()=>{
+ const w=world();
+ for(let n=0;n<57;n++){
+  const suffix=String(n).padStart(3,'0');
+  w.d.reports.put({id:'sint-sent-'+suffix,by:'gil',owner:'rui',target:'ps-'+suffix,what:'publicacao',reason:'spam',note:'Nota de teste',proof:'prova',at:T0,closed:T0+1,state:'fechada',weight:10,decision:'nada',decisionWhy:'Sem medida'});
+  w.d.reports.put({id:'sint-received-'+suffix,by:'rui',owner:'gil',target:'pr-'+suffix,what:'publicacao',reason:'spam',note:'Nota de teste',proof:'prova própria',at:T0,closed:T0+1,state:'fechada',weight:10,decision:'avisar',decisionWhy:'Aviso'});
+ }
+ w.d.reports.put({id:'caso-alheio',by:'luz',owner:'rui',target:'private',what:'publicacao',reason:'spam',note:'privado',proof:'segredo',at:T0,state:'aberta',weight:10});
+ const first=await w.run('gil','getMyCases',{take:25,receivedSkip:0,sentSkip:0});
+ const second=await w.run('gil','getMyCases',{take:25,receivedSkip:25,sentSkip:25});
+ const last=await w.run('gil','getMyCases',{take:25,receivedSkip:50,sentSkip:50});
+ expect(first).toMatchObject({receivedTotal:57,sentTotal:57});
+ expect([first,second,last].flatMap(p=>p.sent.map(r=>r.id))).toEqual(Array.from({length:57},(_,n)=>'sint-sent-'+String(n).padStart(3,'0')));
+ expect([first,second,last].flatMap(p=>p.received.map(r=>r.id))).toHaveLength(57);
+ expect(JSON.stringify([first,second,last])).not.toContain('caso-alheio');
+ await w.run('gil','appeal',{report:last.sent.at(-1)!.id,text:'Peço nova análise deste caso'});
+ expect((await w.run('gil','getMyCases',{take:25,sentSkip:50,receivedSkip:0})).sent.at(-1)?.appeal?.state).toBe('aberto');
+ w.d.users.patch('gil',{status:'suspensa',until:T0+H});
+ expect((await w.run('gil','getMyCases',{take:25,sentSkip:50,receivedSkip:50})).received).toHaveLength(7);
+ await expect(w.run('gil','getMyCases',{take:101})).rejects.toThrow();
+ await expect(w.run('gil','getMyCases',{sentSkip:-1})).rejects.toThrow();
+});
