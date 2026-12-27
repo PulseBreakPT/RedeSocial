@@ -2323,6 +2323,96 @@
       "reviewScope": "Excerto oficial sobre cessação de uma faixa multimédia e fonte potencialmente partilhada.",
       "finding": "Parar uma faixa liberta a ligação da aplicação à fonte, mas não garante cessação de todas as outras capturas do dispositivo.",
       "application": "Encerrar faixas e conexões após revogação, evitar reentrada e capturas tardias; testes reais de dispositivos ainda necessários."
+    },
+    {
+      "id": "systemd-exec-sandbox",
+      "url": "https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html",
+      "title": "systemd — isolamento de processos",
+      "authority": "systemd",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial da documentação oficial durante a revisão defensiva.",
+      "finding": "Opções de isolamento e redução de privilégios de serviços.",
+      "application": "Validar drop-in, compatibilidade e saúde após reinício; não tratar pontuação como certificação."
+    },
+    {
+      "id": "openssh-sshd-config",
+      "url": "https://man.openbsd.org/sshd_config",
+      "title": "OpenSSH — sshd_config",
+      "authority": "OpenBSD",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial da documentação oficial durante a revisão defensiva.",
+      "finding": "Opções de autenticação e encaminhamento SSH.",
+      "application": "Reduzir X11 e encaminhamento do agente sem retirar chaves nem bloquear recuperação."
+    },
+    {
+      "id": "ubuntu-security-updates",
+      "url": "https://documentation.ubuntu.com/security/security-updates/",
+      "title": "Ubuntu — atualizações de segurança",
+      "authority": "Canonical",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial da documentação oficial durante a revisão defensiva.",
+      "finding": "Gestão de atualizações e ciclo de segurança.",
+      "application": "Confirmar serviço e timer de atualização, sem upgrade não autorizado."
+    },
+    {
+      "id": "hostinger-dnssec",
+      "url": "https://www.hostinger.com/support/3667267-how-to-use-dnssec-records-at-hostinger/",
+      "title": "Hostinger — DNSSEC",
+      "authority": "Hostinger",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial da documentação oficial durante a revisão defensiva.",
+      "finding": "Configuração depende de dados reais do fornecedor de DNS.",
+      "application": "Não gerar DS fictício: validar zona assinada e cadeia de confiança."
+    },
+    {
+      "id": "hostinger-account-mfa",
+      "url": "https://www.hostinger.com/support/4888148-how-to-set-up-two-factor-authentication-on-your-hostinger-account/",
+      "title": "Hostinger — autenticação de dois fatores",
+      "authority": "Hostinger",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial da documentação oficial durante a revisão defensiva.",
+      "finding": "Configurar fator adicional da conta do alojamento.",
+      "application": "Titular deve verificar a ativação e preservar recuperação legítima."
     }
   ]
 }
