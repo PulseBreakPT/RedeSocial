@@ -2,7 +2,7 @@
 import { seat } from './chats';
 import { minor, active, as, ban, blocked, canSeeGroup, changed, friends, limit, need, notify, person, rank, memberOf, read, seesPost, seesStory, postRow, write, type Ctx } from './ctx';
 import { seesEvent } from './events';
-import { postView, topicsOf } from './posts';
+import { postView, topicsOf, allowsPostPlace, safePostPlace } from './posts';
 import { bool, Fault, id, int, list, none, obj, one, opt, text } from './schema';
 import { clip, DAY, hashtags, newId } from './text';
 import { LIVE_TOPICS, MARKS } from './types';
@@ -55,7 +55,7 @@ export const marcas = {
   /** Uma cópia para eu mexer: o texto, a sondagem e quem vê. Os ficheiros ficam só na original. */
   copyPost: write('posts', obj({ id }), (x, i) => {
     limit(x, 'publicar', 12); const p = postRow(x, i.id); if (p.author !== x.me) ban('Só dá para duplicar o que é teu.'); if (!p.text && !p.poll && !p.words) throw new Fault('Esta publicação só tem ficheiros: não há texto para duplicar.');
-    const n = x.db.posts.put({ id: newId('p'), author: x.me, at: x.now, created: x.now, text: p.text, audience: p.audience, status: 'rascunho', media: [], tagged: [], co: [], coAsked: [], edits: [], comments: p.comments, views: 0, ...(p.poll && { poll: { options: p.poll.options, ...(p.poll.multi && { multi: true }), ...(p.poll.open && { open: true }) } }), ...(p.words && { words: p.words, short: true }), ...(p.music && { music: p.music }), ...((p.pendingPlace || p.place) && { pendingPlace: p.pendingPlace || p.place }), ...(p.group && memberOf(x, p.group) && { group: p.group }), ...(p.question && { question: true }), ...(p.warn && { warn: p.warn, sensitive: true }), ...(p.but && { but: p.but }) });
+    const n = x.db.posts.put({ id: newId('p'), author: x.me, at: x.now, created: x.now, text: p.text, audience: p.audience, status: 'rascunho', media: [], tagged: [], co: [], coAsked: [], edits: [], comments: p.comments, views: 0, ...(p.poll && { poll: { options: p.poll.options, ...(p.poll.multi && { multi: true }), ...(p.poll.open && { open: true }) } }), ...(p.words && { words: p.words, short: true }), ...(p.music && { music: p.music }), ...((p.pendingPlace || p.place) && allowsPostPlace(x,p) && { pendingPlace: safePostPlace(p.pendingPlace || p.place) }), ...(p.group && memberOf(x, p.group) && { group: p.group }), ...(p.question && { question: true }), ...(p.warn && { warn: p.warn, sensitive: true }), ...(p.but && { but: p.but }) });
     changed(x, [x.me], 'posts'); return postView(x, n);
   }),
   /** Se uma pessoa em concreto vê uma publicação minha, e porquê. */

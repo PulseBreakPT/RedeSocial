@@ -5,7 +5,7 @@ import { seat, visible } from './chats';
 import { endOf, seesEvent } from './events';
 import { groupView } from './groups';
 import { recommendable } from './ordering';
-import { cut, postView, rate, showComment, topicsOf } from './posts';
+import { cut, postView, rate, showComment, topicsOf, visiblePostPlace } from './posts';
 import { bool, Fault, id, int, none, obj, one, opt, text } from './schema';
 import { sore } from './sinais';
 import { seeksHelp } from './palavras';
@@ -39,7 +39,7 @@ const ALIKE = ['comer jantar almoco almocar petisco restaurante comida', 'cafe p
 const near = (w: string) => ALIKE.find((l) => l.includes(w)) ?? [];
 /** Mais folgada: aceita um engano por palavra e palavras com o mesmo sentido. Só se usa quando a procura exata não dá nada. */
 const loose = (q: string[], t: string) => { const all = new Set(words(t)); return q.filter((w) => [...all].some((k) => (w.length > 4 && apart(w, k) < 2) || k.startsWith(w) || near(w).includes(k))).length / Math.max(1, q.length); };
-const find = (x: Ctx, q: string, n = 30, only = false) => { const w = words(q).length ? words(q) : [fold(q)], all = publicPosts(x), look = (by: typeof score) => all.map((p) => ({ p, s: by(w, `${p.text} ${p.words?.lines.join(' ') ?? ''} ${p.place ?? ''} ${p.media.map((m) => m.alt ?? '').join(' ')} ${x.db.users.get(p.author)?.name}`) })).filter((r) => r.s >= (w.length > 2 ? 0.5 : 1)), exact = look(score); return (exact.length || only ? exact : look(loose)).sort((a, b) => b.s - a.s || rate(x, b.p).score - rate(x, a.p).score).slice(0, n).map((r) => r.p); };
+const find = (x: Ctx, q: string, n = 30, only = false) => { const w = words(q).length ? words(q) : [fold(q)], all = publicPosts(x), look = (by: typeof score) => all.map((p) => ({ p, s: by(w, `${p.text} ${p.words?.lines.join(' ') ?? ''} ${visiblePostPlace(x,p) ?? ''} ${p.media.map((m) => m.alt ?? '').join(' ')} ${x.db.users.get(p.author)?.name}`) })).filter((r) => r.s >= (w.length > 2 ? 0.5 : 1)), exact = look(score); return (exact.length || only ? exact : look(loose)).sort((a, b) => b.s - a.s || rate(x, b.p).score - rate(x, a.p).score).slice(0, n).map((r) => r.p); };
 /** Quantos enganos separam duas palavras: letra a mais, a menos, trocada, ou duas vizinhas ao contrário. Para em 3. */
 export function apart(a: string, b: string): number {
   if (Math.abs(a.length - b.length) > 2) return 3; let row = Array.from({ length: b.length + 1 }, (_, k) => k), up: number[] = [];
@@ -71,7 +71,7 @@ function tagsLike(x: Ctx, f: string) {
 const WHAT = opt(one('perto', 'fotos', 'videos', 'conversas'));
 /** O que há fora do meu círculo, do que mais me pode interessar para o que menos. */
 function outside(x: Ctx, what?: 'perto' | 'fotos' | 'videos' | 'conversas', order?: 'recentes', topic?: string) {
-  const city = fold(x.db.users.get(x.me)?.city ?? ''), talk = (p: T.PostRow) => x.db.comments.count('post', p.id), kinds = { perto: (p: T.PostRow) => !!city && ((fold(x.db.users.get(p.author)?.city ?? '') === city && shows(x, x.db.users.get(p.author)!, 'cidade')) || fold(p.place ?? '').includes(city)), fotos: (p: T.PostRow) => p.media.some((m) => m.kind === 'foto'), videos: (p: T.PostRow) => !!p.short || p.media.some((m) => m.kind === 'video'), conversas: (p: T.PostRow) => talk(p) > 1 };
+  const city = fold(x.db.users.get(x.me)?.city ?? ''), talk = (p: T.PostRow) => x.db.comments.count('post', p.id), kinds = { perto: (p: T.PostRow) => !!city && ((fold(x.db.users.get(p.author)?.city ?? '') === city && shows(x, x.db.users.get(p.author)!, 'cidade')) || fold(visiblePostPlace(x,p) ?? '').includes(city)), fotos: (p: T.PostRow) => p.media.some((m) => m.kind === 'foto'), videos: (p: T.PostRow) => !!p.short || p.media.some((m) => m.kind === 'video'), conversas: (p: T.PostRow) => talk(p) > 1 };
   return publicPosts(x).filter((p) => p.audience === 'publico' && !p.chain && !sore(p.text) && (!p.group || canSeeGroup(x, x.db.groups.get(p.group)!)) && !friends(x, x.me, p.author) && p.author !== x.me && (!what || kinds[what](p)) && (!topic || topicsOf(p.text).includes(topic))).map((p) => ({ p, id: p.id, ...rate(x, p) })).sort((a, b) => (order ? b.p.at - a.p.at : 0) || (what === 'conversas' ? talk(b.p) - talk(a.p) : 0) || b.score - a.score || (a.id < b.id ? 1 : -1));
 }
 

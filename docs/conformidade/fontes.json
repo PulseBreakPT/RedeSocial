@@ -1443,6 +1443,63 @@
       "reviewScope": "Excerto sobre privacidade, finalidade e permissões; estado/versão atual deve ser revisto antes de depender de nova API.",
       "finding": "Controlo visível e revogação; a autorização do navegador não prova consentimento jurídico ou finalidade ilimitada.",
       "application": "Captura em direto iniciada só pelo envio autorizado, relógio e fim em página oculta."
+    },
+    {
+      "id": "bik-privacy-young",
+      "url": "https://better-internet-for-kids.europa.eu/en/news/how-teach-young-people-protect-their-privacy-online",
+      "title": "Better Internet for Kids — How to teach young people to protect their privacy online",
+      "authority": "Better Internet for Kids",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "menores",
+        "localizacao",
+        "pesquisa"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto sobre evitar publicar informações privadas, nome/morada de escola e autorização de outras pessoas.",
+      "finding": "A localização em posts e marcas de terceiros pode revelar dados de crianças, mesmo em fotografia ou texto.",
+      "application": "Impedir localização estruturada relativa a menores e inferências por pesquisa; não pretende censurar texto livre."
+    },
+    {
+      "id": "bik-share-photos-child",
+      "url": "https://better-internet-for-kids.europa.eu/en/news/it-okay-share-photos-my-child-online",
+      "title": "Better Internet for Kids — Is it okay to share photos of my child online?",
+      "authority": "Better Internet for Kids",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "menores",
+        "localizacao",
+        "pesquisa"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto sobre exposição de localização de criança e diferença de audiência pública/privada.",
+      "finding": "Minimizar informação e respeitar a escolha de quem aparece em publicações.",
+      "application": "Reter contexto estruturado perante marcas/coautoria de menores, impedir ampliação de audiência sem reconfirmar."
+    },
+    {
+      "id": "bik-travel-privacy",
+      "url": "https://better-internet-for-kids.europa.eu/en/news/bik-digitalsunscreen-summer-campaign-10-tips-protect-your-family-online-during-summer-travels",
+      "title": "Better Internet for Kids — DigitalSunScreen summer privacy tips",
+      "authority": "Better Internet for Kids",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "menores",
+        "localizacao",
+        "pesquisa"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto sobre desligar localização não usada, evitar identificação de moradas/escolas e partilha em tempo real.",
+      "finding": "Localização e planos detalhados introduzem riscos, especialmente para famílias.",
+      "application": "Arredondar GPS de posts, confirmação separada, revogar quando audiência muda."
     }
   ]
 }
