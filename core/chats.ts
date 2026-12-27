@@ -1,5 +1,5 @@
 import { communityWords, active, age, allows, as, ban, blocked, changed, face, friendIds, friends, groupAssociationVisible, has, limit, link, memberOf, minor, need, noteOf, notify, own, part, person, rank, read, seesPost, seesStory, user, write, type Ctx, quiet } from './ctx';
-import { seesEvent } from './events';
+import { eligibleParticipation, seesEvent } from './events';
 import { gameView, scoreOf } from './games';
 import { twinOf } from './people';
 import { gifIn, newPoll, pollView, postView } from './posts';
@@ -16,7 +16,7 @@ const eventChatRefs=(x:Ctx,c:T.ChatRow)=>c.kind==='conversa'&&!c.group?x.db.even
 const eventSeatAllowed=(x:Ctx,refs:T.EventRow[],who:string)=>{
  if(!refs.length)return true;
  const y=as(x,who),u=x.db.users.get(who);
- return active(x,u)&&!u.memorial&&refs.every(e=>!e.group||seesEvent(y,e))&&refs.some(e=>seesEvent(y,e)&&(e.host===who||['vou','talvez','espera'].includes(x.db.rsvps.get(e.id+':'+who)?.state??'')));
+ return active(x,u)&&!u.memorial&&refs.every(e=>!e.group||seesEvent(y,e))&&refs.some(e=>eligibleParticipation(x,e,who)&&(e.host===who||['vou','talvez','espera'].includes(x.db.rsvps.get(e.id+':'+who)?.state??'')));
 };
 const mid = (chat: string, who: string) => `${chat}:${who}`;
 /** Num grupo a pertença vem do próprio grupo; a linha da conversa só guarda o que já foi lido. */
