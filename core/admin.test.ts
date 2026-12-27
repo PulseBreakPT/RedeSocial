@@ -36,7 +36,66 @@ describe('contas', () => {
     expect((await w.as('ana', 'getLog', { q: 'suspensa', who: 'eva', take: 9 })).items[0]!.on).toMatchObject({ who: 'gil' });
   });
   it('acabado o prazo, a conta volta a contar como ativa', async () => { const w = world(); await w.as('eva', 'suspendAccount', { who: 'gil', days: '7', reason: 'spam', why: 'Publicidade repetida.' }); expect((await w.as('eva', 'getAccounts', { ...list, show: 'suspensas' })).total).toBe(1); w.pass(8 * D); expect((await w.as('eva', 'getAccounts', { ...list, show: 'suspensas' })).total).toBe(0); expect((await w.as('eva', 'getAccount', { who: 'gil' })).status).toBe('ativa'); });
-  it('levantar a suspensão não acorda uma conta que a pessoa desativou', async () => { const w = world(); w.db.users.patch('gil', { status: 'desativada' }); await expect(w.as('ana', 'liftSuspension', { who: 'gil' })).rejects.toMatchObject({ code: 'proibido' }); expect(w.db.users.get('gil')!.status).toBe('desativada'); });
+  it('levantar a suspensão não acorda uma conta que a pessoa desativou', async () => { const w = world(); w.db.users.patch('gil', { status: 'desativada' }); await expect(w.as('ana', 'liftSuspension', { who: 'gil', why: 'Revisão do caso' })).rejects.toMatchObject({ code: 'proibido' }); expect(w.db.users.get('gil')!.status).toBe('desativada'); });
+  it('atalho exige decisão ativa inequívoca, justificação e outra pessoa com ambas as permissões', async () => {
+    const w = world(), lift = { who: 'gil', why: 'Erro confirmado na revisão.' };
+    await w.as('eva','suspendAccount',{who:'gil',days:'7',reason:'assedio',why:'Decisão original'});
+    const r = w.db.reports.by('owner','gil')[0]!;
+    expect(r.appliedUntil).toBe(w.db.users.get('gil')!.until);
+    expect((await w.as('eva','getAccount',{who:'gil'})).canLiftSuspension).toBe(false);
+    await expect(w.as('eva','liftSuspension',lift)).rejects.toMatchObject({code:'proibido'});
+    w.db.users.patch('zex',{role:'moderador',staffRoles:['preset-seg']});
+    await expect(w.as('zex','liftSuspension',lift)).rejects.toMatchObject({code:'proibido'});
+    await expect(w.as('ana','liftSuspension',{...lift,why:'  '})).rejects.toMatchObject({code:'invalido'});
+    expect((await w.as('ana','getAccount',{who:'gil'})).canLiftSuspension).toBe(true);
+    await w.as('ana','liftSuspension',lift); expect(w.db.users.get('gil')!.status).toBe('ativa');
+    expect(w.db.reports.get(r.id)?.log?.map(k=>k.what).join(' ')).toContain('Decisão original');
+    expect((await w.as('gil','getMyCases',nil)).received[0]).toMatchObject({decision:'Suspensão levantada',restored:true,why:lift.why});
+    await expect(w.as('ana','liftSuspension',lift)).rejects.toMatchObject({code:'proibido'});
+  });
+  it('atalho recusa encerramento, ausência de origem, ambiguidades, escalamento e recursos pendentes', async () => {
+    const w = world(), lift = { who:'gil', why:'Revisão independente' };
+    w.db.users.patch('gil',{status:'suspensa',until:undefined});
+    await expect(w.as('ana','liftSuspension',lift)).rejects.toMatchObject({code:'proibido'});
+    w.db.users.patch('gil',{status:'suspensa',until:w.now()+7*D});
+    await expect(w.as('ana','liftSuspension',lift)).rejects.toMatchObject({code:'proibido'});
+    w.db.users.patch('gil',{status:'ativa',until:undefined});
+    await w.as('eva','suspendAccount',{who:'gil',days:'7',reason:'spam',why:'Decisão original'});
+    const r=w.db.reports.by('owner','gil')[0]!;
+    w.db.reports.put({...r,id:'ambigua'});
+    await expect(w.as('ana','liftSuspension',lift)).rejects.toMatchObject({code:'proibido'});
+    w.db.reports.del('ambigua');
+    w.db.reports.patch(r.id,{up:true});
+    w.db.users.patch('zex',{role:'moderador',staffRoles:['preset-senior']});
+    await expect(w.as('zex','liftSuspension',lift)).rejects.toMatchObject({code:'proibido'});
+    w.db.reports.patch(r.id,{up:false,appliedUntil:undefined}); // Caso direto legado, reconstrução inequívoca.
+    expect((await w.as('ana','getAccount',{who:'gil'})).canLiftSuspension).toBe(true);
+    await w.as('gil','appeal',{report:r.id,text:'Peço que esta decisão seja revista.'});
+    await expect(w.as('ana','liftSuspension',lift)).rejects.toMatchObject({code:'proibido'});
+    expect(w.db.users.get('gil')!.status).toBe('suspensa');
+  });
+  it('o atalho não revela nem levanta decisões de proteção de menores sem capacidade específica', async () => {
+    const w=world(), lift={who:'gil',why:'Fundamentação de teste'};
+    await w.as('ana','suspendAccount',{who:'gil',days:'7',reason:'menores',why:'Motivo de teste'});
+    w.db.users.patch('eva',{staffRoles:['preset-senior']});
+    expect((await w.as('eva','getAccount',{who:'gil'})).canLiftSuspension).toBe(false);
+    await expect(w.as('eva','liftSuspension',lift)).rejects.toMatchObject({code:'proibido'});
+    w.db.users.patch('eva',{staffRoles:['preset-menores']});
+    await w.as('eva','liftSuspension',lift); expect(w.db.users.get('gil')!.status).toBe('ativa');
+  });
+  it('revisão formal não permite auto-revisão mesmo sem outro moderador nem levanta uma medida diferente', async () => {
+    const w=world();
+    await w.as('eva','suspendAccount',{who:'gil',days:'7',reason:'spam',why:'Decisão original'});
+    const r=w.db.reports.by('owner','gil')[0]!;
+    w.db.users.patch('ana',{role:'pessoa'});
+    await expect(w.as('eva','restoreCase',{id:r.id,why:'Revisão própria'})).rejects.toMatchObject({code:'proibido'});
+    await expect(w.as('eva','reviewCase',{id:r.id,why:'Revisão própria'})).rejects.toMatchObject({code:'proibido'});
+    w.db.users.patch('ana',{role:'admin'});
+    const until=w.db.users.get('gil')!.until!+D;
+    w.db.users.patch('gil',{until});
+    await w.as('ana','restoreCase',{id:r.id,why:'Decisão anterior corrigida'});
+    expect(w.db.users.get('gil')).toMatchObject({status:'suspensa',until});
+  });
   it('procura por nome ou @, e as notas internas saem com a conta', async () => {
     const w = world(); expect((await w.as('eva', 'getAccounts', { ...list, q: '@GIL' })).items.map((u) => u.person.id)).toEqual(['gil']); await w.as('eva', 'staffNote', { who: 'gil', text: 'Pediu ajuda com a conta.' }); const [n] = (await w.as('ana', 'getAccount', { who: 'gil' })).notes; expect(n!.text).toBe('Pediu ajuda com a conta.'); eraseUser(w.ctx('gil'), 'gil'); expect(w.db.staffNotes.size).toBe(0); expect((await w.as('ana', 'getLog', { q: '', take: 9 })).items).toHaveLength(1);
   });

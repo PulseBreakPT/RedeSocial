@@ -100,6 +100,7 @@ export function appealOutside(x: Ctx, code: string, said: string) {
   tellStaff(x);
 }
 // Uma nota de quem denuncia nunca é a fundamentação de uma decisão da equipa. Não inventar motivos retroativos.
+const lifted = (r: T.ReportRow) => r.decision === 'nada' && !!r.log?.some(k => k.what === 'Suspensão levantada por revisão independente');
 const decisionExplanation = (r: T.ReportRow) => {
   if (r.decisionWhy?.trim()) return r.decisionWhy;
   // As duas operações administrativas diretas antigas só gravavam a explicação pública na nota.
@@ -118,6 +119,32 @@ const independent = (x: Ctx, r: T.ReportRow, reviewer?: string) => {
   if ((r.up || x.db.users.get(r.owner)?.role !== 'pessoa' && !!x.db.users.get(r.owner)) && !boss(x)) ban('Só a administração decide este caso.');
   if (reviewer === x.me && x.db.users.all().some((u) => u.id !== x.me && u.id !== r.by && u.id !== r.owner && u.role !== 'pessoa' && active(x, u) && permissionsFor(x,u).some(p=>p==='casesWrite'||p==='appealsWrite') && (r.reason!=='menores'||permissionsFor(x,u).includes('minors')))) ban('A segunda revisão é de outra pessoa da equipa.');
 };
+// Uma suspensão só pode ser levantada pelo atalho quando a medida atual está inequivocamente identificada.
+const finiteSuspension = (r: T.ReportRow) => r.decision === 'suspender7' || r.decision === 'suspender30';
+const legacyDirect = (r: T.ReportRow) => r.by === 'sistema' && !r.auto && r.weight === 0 && r.what === 'pessoa' && r.target === r.owner;
+const suspensionEnd = (r: T.ReportRow) => r.appliedUntil ?? (finiteSuspension(r) && legacyDirect(r) && r.closed !== undefined ? r.closed + (r.decision === 'suspender7' ? 7 : 30) * DAY : undefined);
+export function liftableSuspension(x: Ctx, u: T.UserRow): T.ReportRow | undefined {
+  if (!staffAllowed(x, 'accountsWrite') || !staffAllowed(x, 'casesWrite') || u.id === x.me || u.memorial || u.status !== 'suspensa' || u.until === undefined || !Number.isFinite(u.until) || u.until <= x.now) return;
+  if (u.role !== 'pessoa' && !boss(x)) return;
+  const roots = x.db.reports.by('owner', u.id).filter(r => r.state === 'fechada' && !r.actionCase && (finiteSuspension(r) || r.decision === 'encerrar'));
+  const current = roots.filter(r => finiteSuspension(r) && r.closed !== undefined && suspensionEnd(r) === u.until);
+  if (current.length !== 1) return;
+  const r = current[0]!;
+  if (!r.mod || r.mod === x.me || !canReadCase(x, r) || !staffAllowed(x, 'casesRead') || r.up && !boss(x)) return;
+  if (roots.some(k => k.id !== r.id && (k.closed === undefined || k.closed >= r.closed!))) return;
+  const linked = x.db.reports.by('target', r.target).filter(k => k.id === r.id || k.actionCase === r.id);
+  if (linked.some(k => !canReadCase(x, k) || k.up && !boss(x) || x.db.appeals.by('report', k.id).some(a => a.state === 'aberto'))) return;
+  return r;
+}
+// A via formal também não pode servir de atalho à própria decisão, nem anular a medida de outro caso.
+const suspensionDecision = (r: T.ReportRow) => finiteSuspension(r) || r.decision === 'encerrar';
+function suspensionReview(x: Ctx, r: T.ReportRow, allowAppeal = false) {
+  if (!suspensionDecision(r)) return;
+  const root = r.actionCase ? need(x.db.reports.get(r.actionCase), 'A decisão original já não existe.') : r;
+  if (!suspensionDecision(root) || root.owner !== r.owner || root.actionCase || !root.mod || root.mod === x.me || r.mod === x.me || !canReadCase(x, root)) ban('A suspensão exige revisão independente do caso original.');
+  independent(x, root, root.mod);
+  if (!allowAppeal && x.db.reports.by('target',root.target).some(k => (k.id === root.id || k.actionCase === root.id) && x.db.appeals.by('report', k.id).some(a => a.state === 'aberto'))) ban('Existe recurso pendente.');
+}
 const assigned = (x: Ctx, r: T.ReportRow) => { if (r.on && r.on !== x.me && !boss(x)) ban('O caso pertence a outra pessoa da equipa.'); };
 const addLog = (x: Ctx, r: T.ReportRow, what: string) => [...r.log ?? [], { at: x.now, who: x.me, what }];
 
@@ -150,7 +177,7 @@ function undo(x: Ctx, r: T.ReportRow) {
   if (source.decision === 'sensivel' && d.posts.has(source.target) && !d.reports.by('target',source.target).some(q => q.id !== source.id && q.actionCase !== source.id && q.state === 'fechada' && q.closed! > source.closed! && q.decision === 'sensivel')) d.posts.patch(source.target, { sensitive: prev?.flag ?? false });
   if (source.decision?.startsWith('suspender') || source.decision === 'encerrar') {
     const u = d.users.get(source.owner);
-    if (u?.status === 'suspensa' && (source.appliedUntil === undefined || u.until === source.appliedUntil) && !d.reports.by('owner',source.owner).some(q => q.id !== source.id && q.actionCase !== source.id && q.state === 'fechada' && q.closed! > source.closed! && (q.decision?.startsWith('suspender') || q.decision === 'encerrar'))) d.users.patch(u.id, { status: (prev?.status as T.UserRow['status']) ?? 'ativa', until: prev?.until });
+    if (u?.status === 'suspensa' && ((source.decision === 'encerrar' && u.until === undefined) || (finiteSuspension(source) && suspensionEnd(source) !== undefined && u.until === suspensionEnd(source))) && !d.reports.by('owner',source.owner).some(q => q.id !== source.id && q.actionCase !== source.id && q.state === 'fechada' && (q.closed === undefined || source.closed === undefined || q.closed >= source.closed) && suspensionDecision(q))) d.users.patch(u.id, { status: (prev?.status as T.UserRow['status']) ?? 'ativa', until: prev?.until });
   }
 }
 const DO = ['nada', 'avisar', 'sensivel', 'remover', 'suspender7', 'suspender30', 'encerrar'] as const;
@@ -193,7 +220,7 @@ export const mod = {
     if (i.do !== 'nada') notify(as(x, 'sistema'), r.owner, 'moderacao', { href: '/definicoes/casos', key: r.id, text: 'Há uma decisão da equipa. Consulta a fundamentação no teu historial.' }); audit(x, `${LABEL[i.do]}: ${i.why}`, r.target); changed(x, [x.me, r.owner], 'mod', 'posts', 'me');
   }),
   /** O que a moderação decidiu sobre mim, com direito a recurso. */
-  getMyCases: read('mod', none, (x) => ({ received: x.db.reports.by('owner', x.me).filter((r) => r.state === 'fechada' && (r.decision !== 'nada' || x.db.appeals.by('report',r.id).some(a => a.user === x.me && a.state === 'aceite'))).sort((a, b) => b.closed! - a.closed!).map((r) => { const a = x.db.appeals.by('report', r.id).find(a => a.user === x.me); return { id: r.id, what: r.what, reason: r.reason, decision: LABEL[r.decision as (typeof DO)[number]], why: decisionExplanation(r), proof: r.proof, at: r.closed!, appeal: a && { state: a.state, answer: a.answer } }; }), sent: x.db.reports.by('by', x.me).sort((a, b) => b.at - a.at).slice(0, 50).map((r) => { const a = x.db.appeals.by('report', r.id).find(a => a.user === x.me); return { id: r.id, what: r.what, reason: r.reason, at: r.at, state: r.state, acted: r.state === 'fechada' && r.decision !== 'nada', why: r.state === 'fechada' ? decisionExplanation(r) : undefined, talk: r.talk ?? [], appeal: a && { state: a.state, answer: a.answer } }; }) })),
+  getMyCases: read('mod', none, (x) => ({ received: x.db.reports.by('owner', x.me).filter((r) => r.state === 'fechada' && (r.decision !== 'nada' || lifted(r) || x.db.appeals.by('report',r.id).some(a => a.user === x.me && a.state === 'aceite'))).sort((a, b) => b.closed! - a.closed!).map((r) => { const a = x.db.appeals.by('report', r.id).find(a => a.user === x.me); return { id: r.id, what: r.what, reason: r.reason, decision: lifted(r) ? 'Suspensão levantada' : LABEL[r.decision as (typeof DO)[number]], restored: lifted(r), why: decisionExplanation(r), proof: r.proof, at: r.closed!, appeal: a && { state: a.state, answer: a.answer } }; }), sent: x.db.reports.by('by', x.me).sort((a, b) => b.at - a.at).slice(0, 50).map((r) => { const a = x.db.appeals.by('report', r.id).find(a => a.user === x.me); return { id: r.id, what: r.what, reason: r.reason, at: r.at, state: r.state, acted: r.state === 'fechada' && r.decision !== 'nada', why: r.state === 'fechada' ? decisionExplanation(r) : undefined, talk: r.talk ?? [], appeal: a && { state: a.state, answer: a.answer } }; }) })),
   /** Arrumar o caso: quem trata dele, a gravidade e se passa para a administração. */
   setCase: write('mod', obj({ id, take: opt(bool), to: opt(id), level: opt(int(1, 3)), up: opt(bool), phase: opt(one(...PHASES)), note: opt(text(600, 3)) }), (x, i) => {
     staff(x); const r = need(x.db.reports.get(i.id)); if (r.state !== 'aberta') ban('Esta denúncia já foi decidida.'); independent(x, r); assigned(x, r);
@@ -211,13 +238,13 @@ export const mod = {
   /** Quem denunciou responde, ou junta o que faltava, enquanto o caso está aberto. */
   addToReport: write('mod', obj({ id, text: text(600, 3) }), (x, i) => { limit(x, 'denuncia', 20, HOUR); const r = need(x.db.reports.get(i.id)); if (r.by !== x.me) ban('Esta denúncia não é tua.'); if (r.state !== 'aberta') ban('Esta denúncia já foi decidida.'); x.db.reports.patch(r.id, { phase: 'investigacao', talk: [...r.talk ?? [], { at: x.now, by: 'pessoa' as const, text: i.text }].slice(-20) }); tellStaff(x, x.me); }, true),
   /** Voltar a abrir um caso decidido, para outra pessoa da equipa o ver. */
-  reviewCase: write('mod', obj({ id, why: text(300, 5) }), (x, i) => { staff(x); const r = need(x.db.reports.get(i.id)); if (r.state !== 'fechada') ban('Este caso ainda está aberto.'); independent(x,r,r.mod); if (r.actionCase) ban('Revê a decisão original.'); if (r.decision === 'remover' && (r.what === 'mensagem' || r.what === 'sala')) ban('Não é possível recriar este conteúdo.'); if (x.db.appeals.by('report',r.id).some(a => a.state === 'aberto')) ban('Existe recurso pendente.'); x.db.reports.patch(r.id, { state: 'aberta', phase: 'revisao', again: r.mod, on: undefined, decision: undefined, closed: undefined, log: [...r.log ?? [], { at: x.now, who: x.me, what: `Pediu segunda revisão: ${i.why}` }].slice(-50) }); undo(x, r); audit(x, `Segunda revisão: ${i.why}`, r.target); tellStaff(x, r.owner); }),
+  reviewCase: write('mod', obj({ id, why: text(300, 5) }), (x, i) => { staff(x); const r = need(x.db.reports.get(i.id)); if (r.state !== 'fechada') ban('Este caso ainda está aberto.'); independent(x,r,r.mod); suspensionReview(x,r); if (r.actionCase) ban('Revê a decisão original.'); if (r.decision === 'remover' && (r.what === 'mensagem' || r.what === 'sala')) ban('Não é possível recriar este conteúdo.'); if (x.db.appeals.by('report',r.id).some(a => a.state === 'aberto')) ban('Existe recurso pendente.'); x.db.reports.patch(r.id, { state: 'aberta', phase: 'revisao', again: r.mod, on: undefined, decision: undefined, closed: undefined, log: [...r.log ?? [], { at: x.now, who: x.me, what: `Pediu segunda revisão: ${i.why}` }].slice(-50) }); undo(x, r); audit(x, `Segunda revisão: ${i.why}`, r.target); tellStaff(x, r.owner); }),
   /** Desfaz a decisão e devolve o conteúdo. A pessoa é avisada. */
-  restoreCase: write('mod', obj({ id, why: text(300, 5) }), (x, i) => { staff(x); const r = need(x.db.reports.get(i.id)); if (r.state !== 'fechada' || r.decision === 'nada' || r.decision === 'avisar') ban('Não há nada para restaurar neste caso.'); independent(x,r,r.mod); if (r.actionCase) ban('Restaura a decisão original.'); if (r.decision === 'remover' && (r.what === 'mensagem' || r.what === 'sala')) ban('Não é possível recriar este conteúdo.'); undo(x, r); for (const k of x.db.reports.by('target',r.target)) if (k.id === r.id || k.actionCase === r.id) x.db.reports.patch(k.id, { decision: 'nada', log: addLog(x,k,`Restaurou: ${i.why}`) }); notify(as(x, 'sistema'), r.owner, 'moderacao', { href: '/definicoes/casos', key: `restauro:${r.id}`, text: 'Voltámos atrás numa decisão sobre ti.' }); audit(x, `Restaurado: ${i.why}`, r.target); tellStaff(x, r.owner); }),
+  restoreCase: write('mod', obj({ id, why: text(300, 5) }), (x, i) => { staff(x); const r = need(x.db.reports.get(i.id)); if (r.state !== 'fechada' || r.decision === 'nada' || r.decision === 'avisar') ban('Não há nada para restaurar neste caso.'); independent(x,r,r.mod); suspensionReview(x,r); if (r.actionCase) ban('Restaura a decisão original.'); if (r.decision === 'remover' && (r.what === 'mensagem' || r.what === 'sala')) ban('Não é possível recriar este conteúdo.'); undo(x, r); for (const k of x.db.reports.by('target',r.target)) if (k.id === r.id || k.actionCase === r.id) x.db.reports.patch(k.id, { decision: 'nada', log: addLog(x,k,`Restaurou: ${i.why}`) }); notify(as(x, 'sistema'), r.owner, 'moderacao', { href: '/definicoes/casos', key: `restauro:${r.id}`, text: 'Voltámos atrás numa decisão sobre ti.' }); audit(x, `Restaurado: ${i.why}`, r.target); tellStaff(x, r.owner); }),
   appeal: write('mod', obj({ report: id, text: text(1000, 10) }), (x, i) => { const r = need(x.db.reports.get(i.report)); const allowed = r.state === 'fechada' && (r.owner === x.me && r.decision !== 'nada' || r.by === x.me && r.decision === 'nada'); if (!allowed) ban('Não há decisão para recorrer.'); if (x.db.appeals.by('report', r.id).some(a => a.user === x.me)) ban('Já recorreste desta decisão.'); x.db.appeals.put({ id: newId('ap'), user: x.me, report: r.id, text: i.text, at: x.now, state: 'aberto' }); for (const u of x.db.users.all()) if (u.role !== 'pessoa') changed(x, [u.id], 'mod'); changed(x, [x.me], 'mod'); }, true),
   getAppeals: read('mod', none, (x) => { staff(x); return x.db.appeals.by('state', 'aberto').filter(a=>{const r=x.db.reports.get(a.report);return a.user!==x.me && !!r && canReadCase(x,r);}).sort((a, b) => a.at - b.at).map((a) => { const r = x.db.reports.get(a.report)!; return { ...a, reporter: a.user === r.by, external: a.user === 'fora', person: person(x, a.user), decision: LABEL[r.decision as (typeof DO)[number]], why: decisionExplanation(r), proof: r.proof, mine: r.mod === x.me }; }); }),
   answerAppeal: write('mod', obj({ id, on: bool, answer: text(500, 5) }), (x, i) => {
-    staff(x); const a = need(x.db.appeals.get(i.id)), r = need(x.db.reports.get(a.report)); if (a.state !== 'aberto') ban('Este recurso já foi respondido.'); independent(x,r,r.mod);
+    staff(x); const a = need(x.db.appeals.get(i.id)), r = need(x.db.reports.get(a.report)); if (a.state !== 'aberto') ban('Este recurso já foi respondido.'); independent(x,r,r.mod); suspensionReview(x,r,true);
     const reporter = a.user === r.by;
     if (r.state !== 'fechada' || (reporter ? r.decision !== 'nada' : a.user !== r.owner || r.decision === 'nada')) ban('A decisão já não está nas condições deste recurso.');
     // Uma reclamação de quem denunciou não aplica sanção automática: reabre para revisão humana e preserva o relato e historial.
@@ -244,7 +271,18 @@ export const mod = {
     return { back: [1, 7, 30].map((n) => ({ days: n, ...back(n) })), friend: part(all.filter((u) => u.at <= x.now - 7 * DAY && u.at > x.now - 180 * DAY), (u) => d.edges.by('from', `amigo:${u.id}`).length > 0), reply: part(all.filter((u) => { const p = first.get(u.id); return !!p && p.at <= x.now - 2 * DAY && p.at > x.now - 180 * DAY; }), (u) => d.comments.by('post', first.get(u.id)!.id).some((c) => c.author !== u.id)),
       chats: { n: [...talk.values()].filter((w) => w.size > 1).length, of: d.chats.size }, groups: { n: clubs.filter((n) => n > 2).length, of: d.groups.size }, bonds: { n: bonds.filter((e) => pairs.has(`${e.from}|${e.to}`)).length, of: bonds.length } };
   }),
-  liftSuspension: write('mod', obj({ who: id }), (x, i) => { staff(x); const u = need(x.db.users.get(i.who)); if (u.id === x.me) ban('Não podes decidir sobre ti.'); if (u.status !== 'suspensa') ban('Esta conta não está suspensa.'); if (u.role !== 'pessoa' && x.db.users.get(x.me)!.role !== 'admin') ban('Só a administração mexe em quem é da equipa.'); x.db.users.patch(u.id, { status: 'ativa', until: undefined }); notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/', key: `volta:${u.id}`, text: 'A tua conta voltou ao normal.' }); audit(x, 'Suspensão levantada', u.id); tellStaff(x, u.id); changed(x, [x.me, u.id], 'people'); }),
+  liftSuspension: write('mod', obj({ who: id, why: text(300, 5) }), (x, i) => {
+    staff(x); const u = need(x.db.users.get(i.who)), r = liftableSuspension(x, u);
+    if (!r) return ban('Esta suspensão exige revisão do caso de moderação.');
+    x.db.users.patch(u.id, { status: 'ativa', until: undefined });
+    for (const k of x.db.reports.by('target', r.target)) if (k.id === r.id || k.actionCase === r.id) {
+      // Mantém a decisão original no histórico interno, sem expor notas de denunciantes.
+      const log = [...k.log ?? [], { at: x.now, who: x.me, what: `Medida anterior: ${LABEL[k.decision as (typeof DO)[number]]}; ${decisionExplanation(k)}` }, { at: x.now, who: x.me, what: 'Suspensão levantada por revisão independente' }];
+      x.db.reports.patch(k.id, { decision: 'nada', decisionWhy: i.why, log });
+    }
+    notify(as(x, 'sistema'), u.id, 'moderacao', { href: '/definicoes/casos', key: `volta:${r.id}`, text: 'A tua suspensão foi levantada. Consulta a decisão no historial.' });
+    audit(x, `Suspensão levantada: ${i.why}`, r.id); tellStaff(x, u.id); changed(x, [x.me, u.id], 'people');
+  }),
 
   getNotes: read('posts', obj({ post: id }), (x, i) => { const p = need(x.db.posts.get(i.post)); if (!seesPost(x, p)) ban('Esta publicação já não está cá, ou não a podes ver.'); return x.db.notes.by('post', p.id).map((n) => ({ id: n.id, text: n.text, source: n.source, at: n.at, mine: n.author === x.me, vote: x.db.votes.get(`${n.id}:${x.me}`)?.options[0], ...noteStatus(x, n) })); }),
   addNote: write('posts', obj({ post: id, text: text(400, 20), source: url }), (x, i) => { limit(x, 'nota', 5, HOUR); const p = need(x.db.posts.get(i.post)); if (!seesPost(x, p) || p.audience !== 'publico' || blocked(x, x.me, p.author)) ban('Só dá para juntar contexto a publicações públicas.'); if (x.now - x.db.users.get(x.me)!.at < 7 * DAY && x.env.limits) ban('Podes escrever notas quando a tua conta tiver uma semana.'); if (x.db.notes.by('post', p.id).some((n) => n.author === x.me)) ban('Já escreveste uma nota nesta publicação.'); x.db.notes.put({ id: newId('nt'), post: p.id, author: x.me, text: i.text, source: i.source, at: x.now }); changed(x, [x.me], 'posts'); }),
