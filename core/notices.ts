@@ -1,12 +1,14 @@
 import { quiet, NOTICE_GROUP, ban, blocked, changed, need, friends, has, person, read, seesPost, validGroupInvite, write, type Ctx } from './ctx';
 import { endOf, seesEvent, validEventInvite } from './events';
 import { canEnter } from './rooms';
+import { seesLive } from './marcas';
 import { validChatLinkApplicant } from './chats';
 import { bool, Fault, id, int, list, none, obj, opt } from './schema';
 import type * as T from './types';
 /** Se um aviso ainda espera por mim. Nada, quando deixou de fazer sentido: o pedido foi retirado, o encontro passou, outra pessoa já tratou do assunto. */
 function waits(x: Ctx, n: T.NoticeRow, from?: string): boolean | null {
   const target=n.key.startsWith(n.kind+':')?n.key.slice(n.kind.length+1):n.key;
+  if(n.kind==='guardado'&&n.href==='/diretos'){const l=x.db.lives.get(target);if(!l||!seesLive(x,l))return null;}
   if(n.kind==='direto'){
     const room=x.db.rooms.get(target);
     if(!room || room.ended || !canEnter(x,room))return null;

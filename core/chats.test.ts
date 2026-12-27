@@ -190,3 +190,21 @@ it('ligações expiradas e relações revogadas não autorizam sinalização',as
  const n=w.sent.length;await w.as('ana','signal',{id:r.id,to:'pr',data:{test:true}});expect(w.sent.slice(n).some(s=>s.e.t==='sinal')).toBe(false);
  w.pass(H+1);expect(w.db.rooms.get(r.id)?.ended).toBeTruthy();await expect(w.as('ana','getRoom',{id:r.id})).rejects.toThrow();
 });
+
+it('salas sem comunidade revalidam audiência, bloqueios e operações em tempo real',async()=>{
+ const w=world();await w.befriend('ana','rui');await w.befriend('ana','eva');
+ const r=await w.as('ana','startRoom',{kind:'sala',audience:'amigos',title:'Sala de amigos',video:false,peer:'pa'});
+ await w.as('rui','joinRoom',{id:r.id,peer:'pr'});await w.as('eva','joinRoom',{id:r.id,peer:'pe'});
+ await w.as('ana','signal',{id:r.id,to:'pr',data:{test:true}});expect(w.sent.some(s=>s.e.t==='sinal'&&s.to.includes('rui'))).toBe(true);
+ await w.as('rui','setFriend',{who:'ana',on:false});
+ await expect(w.as('rui','getRoom',{id:r.id})).rejects.toThrow();await expect(w.as('rui','sayInRoom',{id:r.id,text:'Não autorizado'})).rejects.toThrow();
+ const n=w.sent.length;await w.as('ana','signal',{id:r.id,to:'pr',data:{test:true}});await w.as('rui','signal',{id:r.id,to:'pa',data:{test:true}});expect(w.sent.slice(n).some(s=>s.e.t==='sinal')).toBe(false);
+ expect((await w.as('eva','getRoom',{id:r.id})).members.map(m=>m.person.id)).not.toContain('rui');
+ w.pass(1000);expect(w.db.roomMembers.has(r.id+':rui')).toBe(false);expect(w.sent.some(s=>s.e.t==='parou'&&s.to.includes('rui'))).toBe(true);
+});
+it('diretos em beta e lembretes planeados não ignoram idade ou pertença atual',async()=>{
+ const w=world();const g=await w.as('ana','createGroup',{name:'Grupo direto',about:'',topic:'teste',privacy:'publico',rules:[],askJoin:false,askPost:false,tone:1});
+ await w.as('rui','joinGroup',{id:g.id});const l=await w.as('ana','planLive',{title:'Direto reservado',group:g.id,audience:'amigos',at:T0+H});await w.as('rui','mark',{kind:'direto',target:l.id,on:true});
+ await w.as('ana','setMember',{id:g.id,who:'rui',do:'banir',reason:'Teste sintético'});expect(await w.as('rui','getLives',undefined)).toEqual([]);w.db.members.del(g.id+':ana');expect(await w.as('ana','getLives',undefined)).toEqual([]);w.pass(H+1);expect(w.db.notices.by('user','rui').some(n=>n.name==='Direto reservado')).toBe(false);
+ const publicRoom=await w.as('ana','startRoom',{kind:'direto',audience:'publico',video:false,peer:'pa'});w.db.users.patch('eva',{birth:'2012-01-01'});expect((await w.as('eva','getRooms',undefined)).some(r=>r.id===publicRoom.id)).toBe(false);
+});

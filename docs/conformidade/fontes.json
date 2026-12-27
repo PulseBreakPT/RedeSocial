@@ -2248,6 +2248,25 @@
       "reviewScope": "Excertos indexados sobre identidade, consentimento e limites da proteção de dados em comunicações diretas.",
       "finding": "A autorização da sinalização não garante revogar uma sessão direta, nem controla cópias feitas pelo outro extremo.",
       "application": "Separar token de entrada e identificador da sala; validade e destinatário atual obrigatórios em sinalização, sem prometer segurança absoluta."
+    },
+    {
+      "id": "esafety-live-streaming",
+      "url": "https://www.esafety.gov.au/key-topics/online-tools-and-features/live-streaming",
+      "title": "eSafety Commissioner — Live streaming",
+      "authority": "eSafety Commissioner",
+      "kind": "orientacao",
+      "topics": [
+        "menores",
+        "privacidade",
+        "moderacao",
+        "seguranca"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos indexados sobre emissão em direto, contactos inesperados e riscos de audiência desconhecida.",
+      "finding": "A transmissão em direto pode criar exposição a pessoas desconhecidas e persistência de gravações.",
+      "application": "Orientação comparativa australiana não vinculativa em Portugal. Revalidar audiência de salas e diretos marcados, contatos e acesso antes de novas operações."
     }
   ]
 }
