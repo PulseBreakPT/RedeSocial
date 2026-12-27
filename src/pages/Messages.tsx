@@ -2,7 +2,7 @@ import { openPlan } from '../features/gather';
 import { Shortcuts } from '../features/society';
 import * as stylex from '@stylexjs/stylex';
 import { ArrowDownWideNarrow, BellOff, CalendarClock, CheckCheck, EllipsisVertical, History, Link2, ListChecks, ListPlus, Lock, Megaphone, MessageCircle, MessagesSquare, Pencil, Pin, SquarePen, Star, Trash2, Coffee, UsersRound } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Chat } from '../../core/types';
 import { rpc } from '../api/backend';
@@ -16,9 +16,7 @@ import { chatFace, draftKey, drafts, isOpen, lastLine, unlocked } from '../featu
 import { Unlock } from '../features/chat-tools';
 import { NoteFace, openNote } from '../features/Notes';
 import { NextPlan, openCallLinks } from '../features/PlannedCalls';
-import { ChatHead } from '../features/ChatHead';
 import { Near } from '../features/Near';
-import { Thread } from '../features/Thread';
 import { typing } from '../layout/live';
 import { Page, type Tab } from '../layout/Page';
 import { t } from '../lib/i18n';
@@ -29,6 +27,8 @@ import { hold } from '../ui/gesture';
 import { Chips, Line, Menu, SearchField, Text } from '../ui/kit';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
+
+const MessageThread = lazy(() => import('../features/MessageThread'));
 
 type Sort = 'recentes' | 'antigas' | 'porler' | 'nome';
 const SORTS: [Sort, string][] = [['recentes', 'Mais recentes primeiro'], ['antigas', 'Mais antigas primeiro'], ['porler', 'Por ler primeiro'], ['nome', 'Por nome']];
@@ -81,7 +81,7 @@ export default function Messages() {
           {view === 'todas' && !text && <Online />}
           <div {...stylex.props(s.scroll)}>{invites?.map(c=><div key={c.id} style={{padding:16}}><p>{c.owner.name} convidou-te para {c.name}</p><Line gap={8}>{[true,false].map(on=><Button key={String(on)} small disabled={answer.isPending} onClick={()=>answer.mutate({id:c.id,on})}>{on?'Entrar':'Recusar'}</Button>)}</Line></div>)}{error ? <Empty icon={MessageCircle} title={t('Não deu para abrir')}>{error.message}</Empty> : !list || !planned ? <RowsSkeleton /> : gate ? <Unlock /> : list.length ? <>{view === 'todas' && !text && <NextPlan />}<ul>{list.map((x) => <Row key={x.id} chat={x} on={x.id === id} pick={picked && { on: picked.includes(x.id), flip: () => flip(x.id) }} />)}</ul></> : <Empty icon={MessageCircle} title={text ? t('Não tens conversas com esse nome') : view === 'porler' ? t('Não te falta ler nada') : t('Ainda não tens conversas')} action={text.trim().length > 1 ? <GoButton to={`/pesquisa?q=${encodeURIComponent(text.trim())}&ver=mensagens`}>{t('Procurar no que foi dito')}</GoButton> : view === 'porler' ? <Button onClick={() => setView('todas')}>{t('Ver todas')}</Button> : undefined} />}</div>
         </div>
-        <div data-pagina-conversa {...stylex.props(s.thread, !id && s.center)}>{id ? <Thread key={id} id={id} at={params.get('em')} header={(chat) => <ChatHead chat={chat} back="/mensagens" info={() => { if (innerWidth < 1280) return false; setAside(aside === 'sim' ? 'nao' : 'sim'); return true; }} />} /> : <Empty icon={MessagesSquare} title={t('Com quem queres falar?')}>{t('Escolhe uma conversa ou começa outra.')}</Empty>}{!id && <Shortcuts list={[[SquarePen, t('Nova conversa'), () => newChat((k) => void navigate(`/mensagens/${k}`))], [Coffee, t('Combinar'), () => openPlan()], [UsersRound, t('Ver amigos'), () => void navigate('/amigos')]]} />}{!id && <Near title={t('Estão por cá agora')} pick={(who) => void rpc('openChat', { who }).then((x) => navigate(`/mensagens/${x.id}`), (e: Error) => toast(e.message))} />}</div>
+        <div data-pagina-conversa {...stylex.props(s.thread, !id && s.center)}>{id ? <Suspense fallback={<RowsSkeleton />}><MessageThread key={id} id={id} at={params.get('em')} info={() => { if (innerWidth < 1280) return false; setAside(aside === 'sim' ? 'nao' : 'sim'); return true; }} /></Suspense> : <Empty icon={MessagesSquare} title={t('Com quem queres falar?')}>{t('Escolhe uma conversa ou começa outra.')}</Empty>}{!id && <Shortcuts list={[[SquarePen, t('Nova conversa'), () => newChat((k) => void navigate(`/mensagens/${k}`))], [Coffee, t('Combinar'), () => openPlan()], [UsersRound, t('Ver amigos'), () => void navigate('/amigos')]]} />}{!id && <Near title={t('Estão por cá agora')} pick={(who) => void rpc('openChat', { who }).then((x) => navigate(`/mensagens/${x.id}`), (e: Error) => toast(e.message))} />}</div>
         {third && <aside className="x-lado" aria-label={t('Detalhes da conversa')}><ChatDetails key={id} id={id} onClose={() => {}} /></aside>}
       </Card>
     </Page>
