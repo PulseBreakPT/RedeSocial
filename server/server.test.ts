@@ -96,6 +96,17 @@ describe('rede', () => {
     expect((await a.rpc('getMe')).settings).toMatchObject({privado:true,online:false,lidas:false,mensagens:'amigos',campos:{cidade:'ninguem',trabalho:'ninguem',pronomes:'ninguem',ligacoes:'ninguem'}});
     await a.rpc('updateProfile',{city:'Faro',work:'Local sintético'});
     expect(await b.rpc('getProfile',{who:a.id})).toMatchObject({hidden:true,canMessage:false});
+    await expect(b.rpc('openChat',{who:a.id})).rejects.toMatchObject({status:403});
+    await a.rpc('updateSettings',{mensagens:'todos'});
+    const {id:chat}=await b.rpc('openChat',{who:a.id});
+    await b.rpc('sendMessage',{chat,text:'Pedido sintético'});
+    await a.rpc('updateSettings',{mensagens:'amigos'});
+    await expect(b.rpc('sendMessage',{chat,text:'Nova mensagem não autorizada'})).rejects.toMatchObject({status:403});
+    await a.rpc('setFriend',{who:b.id,on:true}); await b.rpc('setFriend',{who:a.id,on:true});
+    await b.rpc('sendMessage',{chat,text:'Mensagem agora autorizada'});
+    await a.rpc('updateSettings',{mensagens:'ninguem'});
+    await expect(b.rpc('sendMessage',{chat,text:'Nem mesmo amigos'})).rejects.toMatchObject({status:403});
+    await a.rpc('setFriend',{who:b.id,on:false});
     expect(await b.rpc('getProfile',{who:a.id})).not.toHaveProperty('city');
     await a.rpc('updateSettings',{campos:{cidade:'todos'}});
     expect((await a.rpc('getMe')).settings.campos).toMatchObject({cidade:'todos',trabalho:'ninguem',pronomes:'ninguem',ligacoes:'ninguem'});

@@ -104,7 +104,7 @@
       "status": "consultada_parcialmente",
       "reviewScope": "Objetivos e verificação por recurso",
       "finding": "Autorizar cada pedido e objeto no servidor, não só a rota ou interface.",
-      "application": "Testar pesquisas, perfis, ficheiros e ações de staff entre contas."
+      "application": "Testar pesquisas, perfis, ficheiros, ações de staff e permissões de escrita em conversas existentes, incluindo reenvios e mensagens agendadas."
     },
     {
       "id": "w3c-wcag22",
@@ -419,6 +419,24 @@
       "reviewScope": "Página de publicação oficial da versão final; os trechos de consulta pública foram identificados como anteriores à versão final.",
       "finding": "Orientações específicas para identificar e evitar interfaces enganosas em redes sociais; não confundir a consulta pública com a versão final.",
       "application": "Informar no registo sobre valores predefinidos, disponibilizar controlos visíveis e testar que mudanças pontuais não alargam outras permissões."
+    },
+    {
+      "id": "dpc-tiktok-final-2023",
+      "url": "https://www.edpb.europa.eu/system/files/2023-09/final_decision_tiktok_in-21-9-1_-_redacted_8_september_2023.pdf",
+      "title": "Decisão final da autoridade irlandesa sobre TikTok, IN-21-9-1",
+      "authority": "Data Protection Commission (Irlanda)",
+      "kind": "decisao",
+      "topics": [
+        "privacidade",
+        "menores",
+        "conformidade"
+      ],
+      "versionDate": "2023-09-08",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Página 24, parágrafo 112, proteção de dados desde conceção e por defeito.",
+      "finding": "As medidas concretas devem ser adequadas ao tratamento, com limitação real da acessibilidade por defeito; decisão dirigida ao caso TikTok, não determinação individual sobre o Lusorae.",
+      "application": "Verificar de forma independente a aplicação das preferências de comunicação no servidor e evitar garantias só na interface."
     }
   ]
 }

@@ -23,6 +23,21 @@ function world(people = ['ana', 'rui', 'eva', 'gil']) {
 const pair = async () => { const w = world(); await w.befriend('ana', 'rui'); return { w, id: (await w.as('ana', 'openChat', { who: 'rui' })).id }; };
 
 describe('mensagens', () => {
+  it('revogar mensagens diretas bloqueia a escrita, reenvio e entrega agendada sem apagar a conversa', async () => {
+    const {w,id}=await pair();
+    const seen=await w.say('ana',id,'Histórico');
+    const due=await w.say('ana',id,'Agendada',{at:w.now()+H});
+    await w.as('rui','updateSettings',{mensagens:'ninguem'});
+    expect((await w.as('ana','getChat',{id})).canWrite).toBe(false);
+    await expect(w.as('ana','sendMessage',{chat:id,text:'Não autorizada'})).rejects.toThrow();
+    await w.as('ana','forward',{id:seen,to:[id]});
+    w.pass(H+1);
+    expect(w.db.messages.has(due)).toBe(false);
+    expect((await w.read('rui',id)).map(m=>m.text)).toEqual(['Histórico']);
+    await w.as('rui','updateSettings',{mensagens:'amigos'});
+    await w.say('ana',id,'Autorizada');
+    expect((await w.read('rui',id)).at(-1)?.text).toBe('Autorizada');
+  });
   it('voz para ouvir uma vez: não leva a transcrição, e quem enviou sabe quando foi aberta', async () => {
     const { w, id } = await pair(), m = await w.say('ana', id, 'o que eu disse', { kind: 'voz', media: [w.file('ana', 'audio')], once: true });
     expect((await w.read('rui', id))[0]).toMatchObject({ once: 'fechada', onceKind: 'audio', text: '', media: [] }); expect((await w.as('rui', 'getChats', undefined))[0]!.last!.openedBy).toBeUndefined();
