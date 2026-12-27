@@ -155,7 +155,7 @@ def verify_manifest(root):
             raise GateError('Ação inbound desconhecida.')
     require(sorted(actual)==['MAIN','VIEW'], 'Conjunto de intents divergente.')
     metadata={a(m,'name'):a(m,'value') for m in launcher.findall('meta-data')}
-    require(metadata.get('android.support.customtabs.trusted.DEFAULT_URL')=='https://lusorae.pt/'
+    require(metadata.get('android.support.customtabs.trusted.DEFAULT_URL')=='https://lusorae.pt/entrar'
             and metadata.get('android.support.customtabs.trusted.FALLBACK_STRATEGY')=='customtabs',
             'URL de entrada ou fallback divergente.')
     require('android.support.customtabs.trusted.ADDITIONAL_TRUSTED_ORIGINS' not in metadata,

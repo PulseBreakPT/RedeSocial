@@ -13,7 +13,7 @@ test('wrapper fixa API 36 e dependências; sem permissões sensíveis ou WebView
   assert.match(manifest,/android:usesCleartextTraffic="false"/);assert.match(manifest,/android:allowBackup="false"/);
   assert.match(manifest,/android:value="customtabs"/);assert.doesNotMatch(manifest,/WebViewFallbackActivity|android:value="webview"/);
   assert.deepEqual([...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map(m=>m[1]),['android.permission.INTERNET']);
-  assert.match(manifest,/DEFAULT_URL"\s+android:value="https:\/\/lusorae\.pt\/"/);
+  assert.match(manifest,/DEFAULT_URL"\s+android:value="https:\/\/lusorae\.pt\/entrar"/);
   assert.deepEqual([...manifest.matchAll(/android:host="([^"]+)"/g)].map(m=>m[1]),['lusorae.pt']);
   assert.match(manifest,/android:autoVerify="true"/);
   assert.match(manifest,/FileProvider[\s\S]*?android:exported="false" android:grantUriPermissions="true"/);
