@@ -1,7 +1,5 @@
-import { DEMO } from '../api/backend';
 import type { Chat, Message } from '../../core/types';
 import type { Face } from '../ui/controls';
-import { store } from '../lib/store';
 import { t } from '../lib/i18n';
 import { ago, firstName, plural } from '../lib/util';
 
@@ -19,15 +17,12 @@ export const gistOf = (m: Message) => (m.deleted ? t('Mensagem apagada') : m.onc
 /** A última coisa que se disse, e quem a disse. */
 export const lastLine = ({ last: m, isGroup }: Chat) => (!m ? t('Ainda não há mensagens') : m.kind === 'sistema' ? t(m.text) : `${m.call ? '' : m.mine ? t('Tu: ') : isGroup ? `${firstName(m.from.name)}: ` : ''}${gistOf(m)}`);
 /** Conversas trancadas: abertas durante cinco minutos depois de confirmada a palavra-passe. */
-export const unlocked = store(0);
+export { unlocked, messageDrafts as drafts, saveMessageDraft as saveDraft } from '../lib/sessionDrafts';
 export const isOpen = (until: number) => until > Date.now();
 export const MUTES: [number, string][] = [[1, '1 hora'], [8, '8 horas'], [168, '1 semana'], [0, 'Sempre']];
 export const VANISH: [string, string][] = [['0', 'Desligadas'], ['1', '1 hora'], ['8', '8 horas'], ['24', '24 horas'], ['72', '3 dias'], ['168', '7 dias'], ['720', '30 dias'], ['2160', '90 dias']];
 /** Quanto falta para uma mensagem temporária desaparecer. */
 export const left = (until: number) => { const m = Math.max(1, Math.round((until - Date.now()) / 6e4)); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.round(m / 60)} h` : t('{n} dias', { n: Math.round(m / 1440) }); };
 
-/** O que ficou por enviar em cada conversa. Fica neste aparelho; o das conversas secretas vive só na memória. */
-const KEY = 'largo:rascunhos', stored = (): Record<string, string> => { try { const raw=JSON.parse(localStorage.getItem(KEY)??'{}') as Record<string,string>;if(!DEMO)localStorage.removeItem(KEY);return raw; } catch { return {}; } };
-export const drafts = store<Record<string, string>>(stored());
+/** Chave dos rascunhos por conta e conversa. Na aplicação real vivem só na sessão em memória. */
 export const draftKey = (me: string, chat: Chat) => `${chat.secret ? 'secreta:' : ''}${me}:${chat.id}`;
-export function saveDraft(key: string, text: string) { if ((drafts.get()[key] ?? '') === (text.trim() ? text : '')) return; drafts.set(({ [key]: _, ...rest }) => (text.trim() ? { ...rest, [key]: text } : rest)); try { if(DEMO)localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(Object.entries(drafts.get()).filter(([k]) => !k.startsWith('secreta:'))))); } catch { /* sem espaço: fica até fechar a página */ } }

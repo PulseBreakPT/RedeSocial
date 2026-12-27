@@ -10,14 +10,15 @@ import { Dialog } from '../ui/Dialog';
 import { CheckRow, Line, SearchField, Stack, Switch, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
-import { chatFace, unlocked } from './chat-lib';
+import { chatFace } from './chat-lib';
+import { sessionDraftEpoch, unlockForSession } from '../lib/sessionDrafts';
 import { colante } from './colante';
 import { INK } from './ink';
 import './janelas.css';
 import { memo } from './story/kinds';
 
 export function Unlock({ onOpen }: { onOpen?: () => void }) {
-  const [proof, setProof] = useState(''), go = useAuthDo('confirm', { done: () => { unlocked.set(Date.now() + 5 * 6e4); onOpen?.(); } });
+  const [epoch] = useState(sessionDraftEpoch), [proof, setProof] = useState(''), go = useAuthDo('confirm', { done: () => { if(unlockForSession(epoch))onOpen?.(); } });
   return <form onSubmit={(e: FormEvent) => { e.preventDefault(); go.mutate({ proof }); }} style={{ margin: 'auto', padding: 24, maxWidth: 380, width: '100%' }}><Empty icon={Lock} title={t('Conversa trancada')}>{t('Escreve a palavra-passe da tua conta. Fica aberta cinco minutos.')}</Empty><Stack><Field label={t('Palavra-passe')} type="password" autoComplete="current-password" value={proof} onChange={(e) => setProof(e.target.value)} /><Button type="submit" variant="primary" full disabled={go.isPending}>{t('Abrir')}</Button></Stack></form>;
 }
 export const openForward = (m: Message | Message[]) => show((close) => <ForwardTo list={[m].flat()} onClose={close} />);

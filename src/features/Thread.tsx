@@ -26,6 +26,7 @@ import { chatFace } from './chat-lib';
 import { Bubble, SecretBodyView, type Acts } from './Bubble';
 import { openBeforeSend, openScheduled, openVanish, openWhen, vanishName, whenLabel } from './chat-extras';
 import { draftKey, drafts, gistOf, isOpen, saveDraft, unlocked } from './chat-lib';
+import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { themed } from './chat-themes';
 import { canCall } from './ChatInfo';
 import { EmojiPick } from './Composer';
@@ -162,13 +163,13 @@ function Hints({ chat, text, secret, later }: { chat: Chat; text: string; secret
   return <div {...stylex.props(s.above)}><span {...stylex.props(s.grow)}>{t('Combinaram {what}?', { what: whenLabel(plan.at).toLowerCase() })}</span><Button small icon={CalendarPlus} onClick={() => openEventForm({ start: plan.at, ...(plan.what && { name: plan.what }), done: (id) => { drop(); if (who) void rpc('inviteToEvent', { id, who: [who.id] }).then(() => toast(t('Encontro marcado. {name} já tem o convite.', { name: firstName(who.name) })), (e: Error) => toast(e.message)); } })}>{t('Marcar encontro')}</Button><IconButton label={t('Agora não')} icon={X} size={18} onClick={drop} /></div>;
 }
 function Writer({ chat, secret, compact, submit, reply, edit, clear }: WriterProps) {
-  const id = chat.id, me = useMe(), key = draftKey(me.id, chat), [text, setText] = useState(edit?.text ?? drafts.get()[key] ?? ''), now = useRef(text), [rec, setRec] = useState(false), field = useRef<WriteRef>(null), form = useRef<HTMLFormElement>(null), told = useRef(0), [busy, setBusy] = useState(false), [ideas, setIdeas] = useState<string[]>(), save = useDo('editMessage', { done: clear });
+  const id = chat.id, me = useMe(), key = draftKey(me.id, chat), [epoch] = useState(sessionDraftEpoch), [text, setText] = useState(edit?.text ?? drafts.get()[key] ?? ''), now = useRef(text), [rec, setRec] = useState(false), field = useRef<WriteRef>(null), form = useRef<HTMLFormElement>(null), told = useRef(0), [busy, setBusy] = useState(false), [ideas, setIdeas] = useState<string[]>(), save = useDo('editMessage', { done: clear });
   const write = (v: string) => { setText(v); now.current = v; if (v && Date.now() - told.current > 3000) { told.current = Date.now(); void rpc('typing', { id }).catch(() => {}); } };
   useEffect(() => { if (reply || edit) field.current?.focus(); }, [reply, edit]);
   useEffect(() => setIdeas(undefined), [chat.last?.id]);
   // O rascunho guarda-se quando se para de escrever e ao sair da conversa.
-  useEffect(() => { if (edit) return; const k = setTimeout(() => saveDraft(key, text), 500); return () => clearTimeout(k); }, [text, key, edit]); useEffect(() => { if (!edit) return () => saveDraft(key, now.current); }, [key]);
-  const done = () => { setText(''); now.current = ''; saveDraft(key, ''); setIdeas(undefined); };
+  useEffect(() => { if (edit) return; const k = setTimeout(() => saveDraft(epoch,key, text), 500); return () => clearTimeout(k); }, [text, key, edit]); useEffect(() => { if (!edit) return () => saveDraft(epoch,key, now.current); }, [key]);
+  const done = () => { setText(''); now.current = ''; saveDraft(epoch,key, ''); setIdeas(undefined); };
   const go = async (e?: FormEvent) => { e?.preventDefault(); const v = text.trim(); if (!v) return; if (!await sureToSay(v,t('Enviar na mesma'))) return; if (!edit && sharesKey(v) && !await sureToTell(chat.name)) return; if (edit) { void (async () => { try { save.mutate({ id: edit.m.id, text: secret ? '.' : v, ...(secret && { cipher: await sealFor(secret, id, { text: v }) }) }); } catch (x) { toast((x as Error).message); } })(); return; } const typed = form.current?.querySelector('textarea'); if (typed) motor.send?.(typed); submit({ text: v }); done(); field.current?.focus(); };
   /** Fotografias e vídeos veem-se antes de seguir. O que estava escrito vai como legenda. */
   const preview = (list: File[], once = false) => { if (!list.length) return; if (list.some((f) => !/^(image|video)\//.test(f.type))) return void files(list); openBeforeSend(list, { text: now.current, once, plain: !!secret, to: chat.name, send: (x) => void files(x.files, { once: x.once, asFile: x.asFile, text: x.text }) }); };
