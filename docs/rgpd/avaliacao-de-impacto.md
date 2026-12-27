@@ -39,7 +39,7 @@ Probabilidade e gravidade de 1 (baixa) a 4 (muito alta). «Depois» é o que sob
 | 1 | Alguém entra na conta de outra pessoa | A própria e quem fala com ela | 3 × 4 | scrypt, limite de tentativas, segundo passo, chaves de acesso, lista de sessões, confirmação da palavra-passe no que é sensível | 2 × 3 |
 | 2 | Fuga da base de dados | Toda a gente | 2 × 4 | Permissões no servidor, cópias cifradas, conversas secretas cifradas entre aparelhos | 2 × 4 |
 | 3 | A equipa lê o que não deve | Quem conversa em privado | 2 × 4 | A equipa não abre conversas; só vê o que foi denunciado; cargos com permissões; cada ação fica escrita e não se apaga | 1 × 3 |
-| 4 | Um adulto aborda uma criança | Pessoas de 13 a 17 anos | 3 × 4 | Conta privada, mensagens só de amigos, autorização de uma conta adulta antes de publicar ou conversar (legitimidade parental ainda por comprovar), sinais de risco, denúncia em cada mensagem | 2 × 4 |
+| 4 | Um adulto aborda uma criança | Pessoas de 13 a 17 anos | 3 × 4 | Conta privada, mensagens só de amigos, bloqueio da publicação e conversa no servidor real até existir validação proporcional; nenhuma relação adulta sem prova concede poderes; apoio acessível, sinais de risco, denúncia em cada mensagem | 2 × 4 |
 | 5 | Alguém mente na idade | Crianças com menos de 13 | 4 × 3 | Data de nascimento obrigatória, denúncia de conta de criança, apagamento | 3 × 3 |
 | 6 | Perseguição pela posição ou pelos hábitos | Quem foge de alguém | 2 × 4 | Posição só quando se partilha, com fim; bloqueio total; «última vez» que se pode esconder; a meteorologia usa a terra escrita e não o aparelho | 1 × 4 |
 | 7 | O IP fica à vista numa chamada | Quem liga a desconhecidos | 3 × 2 | Está dito na política de privacidade | 3 × 2 |
@@ -53,7 +53,7 @@ Probabilidade e gravidade de 1 (baixa) a 4 (muito alta). «Depois» é o que sob
 | Risco | Medida | Quem | Até quando |
 |---|---|---|---|
 | 2 | Cifrar o disco e a ligação à base de dados no alojamento; ensaiar o aviso à CNPD em 72 horas | **Por preencher** | Antes de abrir |
-| 4 e 5 | Definir confirmação de idade e responsabilidade parental proporcionais, alternativas, contestação e quem responde a sinais de abuso; #93 limita acessos, mas não prova vínculo | **Por preencher** | Antes de abrir |
+| 4 e 5 | Definir confirmação de idade e responsabilidade parental proporcionais, alternativas, contestação e quem responde a sinais de abuso; #93 limita acessos; #107 impede poderes reais sem prova, mas não prova vínculo; validar apoio e revogação | **Por preencher** | Antes de abrir |
 | 7 e 11 | Pôr um servidor de chamadas próprio na União Europeia, com a opção de esconder sempre o IP | **Por preencher** | Antes de abrir |
 | 10 | Prazo das cópias e lista de contas a voltar a apagar depois de um restauro | **Por preencher** | Antes de abrir |
 | Todos | Fixar os quatro prazos em falta no registo | **Por preencher** | Antes de abrir |
