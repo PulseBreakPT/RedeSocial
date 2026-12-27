@@ -14,18 +14,13 @@ const ENTRIES: [string, Loader][] = [
 ];
 const lazy = (load: Loader) => async () => ({ Component: (await load()).default });
 export const appRoutes: RouteObject[] = [...ENTRIES.map(([path, load]): RouteObject => (path ? { path, lazy: lazy(load) } : { index: true, lazy: lazy(load) })), { path: '*', lazy: lazy(() => import('./pages/NotFound')) }];
-const entry = () => import('./pages/Entry'), legal = () => import('./pages/Legal');
+const entry = () => import('./pages/Entry'), legal = (path:string) => () => import('./legal/route').then(m=>m.openLegal(path));
 export const entryRoute: RouteObject = { path: 'entrar', lazy: lazy(entry) };
 /** Abrem-se sem conta: textos legais e denúncia. */
-// Denúncias, ajuda e licenças não carregam todos os textos legais nem as outras ferramentas.
-const publicLoaders: Record<string, Loader> = {
-  '/denunciar': () => import('./pages/Denounce'), '/ajuda': () => import('./pages/Help'), '/licencas': () => import('./pages/Licences'),
-};
-const openLoader = (path: string) => publicLoaders[path] ?? legal;
-export const openRoutes: RouteObject[] = LAW().map(([path]) => ({ path, lazy: lazy(openLoader(path)) }));
+export const openRoutes: RouteObject[] = LAW().map(([path]) => ({ path, lazy: lazy(legal(path)) }));
 /** Traz o código da página quando o rato passa pela ligação. Se falhar, a navegação volta a tentar. `out`: ainda ninguém entrou, por isso vai dar à entrada. */
 export function prefetch(to: string, out = false) {
-  if (out) { const path = to.split(/[?#]/)[0]!.replace(/\/+$/, ''); void (LAW().some(([p]) => p === path) ? openLoader(path) : entry)().catch(() => {}); return; }
+  if (out) { const path = to.split(/[?#]/)[0]!.replace(/\/+$/, ''); void (LAW().some(([p]) => p === path) ? legal(path) : entry)().catch(() => {}); return; }
   const parts = to.split(/[?#]/)[0]!.split('/').filter(Boolean), hit = ENTRIES.find(([p]) => { const k = p.split('/').filter(Boolean); return k.length === parts.length && k.every((x, i) => x[0] === ':' || x === parts[i]); });
   void hit?.[1]().catch(() => {});
 }
