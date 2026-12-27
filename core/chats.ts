@@ -256,13 +256,42 @@ export const chats = {
   editMessage: write('chats', obj({ id, text: text(8000, 1), cipher: opt(raw(40000)) }), (x, i) => { const m = need(x.db.messages.get(i.id)), { c,m:access } = enter(x, m.chat); communityWords(x,c.group,i.text); if(access.state!=='ativa'||!canWrite(x,c,access)||!visible(x,m,access))ban('Não podes editar esta mensagem.');if(m.kind==='cifrada'&&(!c.secret||!i.cipher||i.text!=='.')||m.kind!=='cifrada'&&!!i.cipher)ban('O conteúdo desta mensagem não corresponde à proteção da conversa.');if (m.from !== x.me || m.deleted || !['texto', 'cifrada'].includes(m.kind)) ban('Só dá para editar as tuas mensagens de texto.'); if (x.now - m.at > 15 * 6e4 && !m.due) ban('Só dá para editar nos primeiros 15 minutos.'); x.db.messages.patch(m.id, m.due ? { text: i.cipher ?? i.text } : { text: i.cipher ?? i.text, edited: x.now, ...(m.kind === 'texto' && m.text !== i.text && { was: [...m.was ?? [], { text: m.text, at: m.edited ?? m.at }].slice(-10) }) }); changed(x,messageAudience(x,c,x.me), 'chats'); }),
   deleteMessage: write('chats', obj({ id, all: bool }), (x, i) => { const m = need(x.db.messages.get(i.id)), { c } = enter(x, m.chat); if (!i.all) x.db.messages.patch(m.id, { hiddenFor: [...m.hiddenFor, x.me] }); else { if (m.from !== x.me && !isAdmin(x, c)) ban('Só podes apagar para todos as tuas mensagens.'); if (m.due) x.db.messages.del(m.id); else x.db.messages.patch(m.id,tombstone); x.db.reactions.by('target',m.id).forEach(r=>x.db.reactions.del(r.id)); const files = m.media.map((k) => k.id).filter((f) => !x.db.messages.all().some((o) => o.id !== m.id && o.media.some((k) => k.id === f))); files.forEach((f) => x.db.media.del(f)); x.env.dropMedia(files); if (c.pinned.includes(m.id)) x.db.chats.patch(c.id, { pinned: c.pinned.filter((p) => p !== m.id) }); } changed(x, i.all ? chatIds(x, c) : [x.me], 'chats'); }),
   /** Várias mensagens de uma vez, só do meu lado: apagar para mim, voltar atrás e pôr ou tirar estrelas. */
-  manyMessages: write('chats', obj({ ids: list(id, 100, 1), do: one('apagar', 'repor', 'estrela', 'semEstrela') }), (x, i) => { for (const k of i.ids) { const m = x.db.messages.get(k); if (!m) continue; enter(x, m.chat); const but = (l: string[]) => l.filter((u) => u !== x.me); x.db.messages.patch(m.id, i.do === 'apagar' ? { hiddenFor: [...but(m.hiddenFor), x.me] } : i.do === 'repor' ? { hiddenFor: but(m.hiddenFor) } : { starred: i.do === 'estrela' ? [...but(m.starred), x.me] : but(m.starred) }); } changed(x, [x.me], 'chats'); }),
+  manyMessages: write('chats', obj({ ids: list(id, 100, 1), do: one('apagar', 'repor', 'estrela', 'semEstrela') }), (x, i) => {
+    const but=(l:string[])=>l.filter(u=>u!==x.me);
+    // Validate the entire selection before any write, including the hidden
+    // state used for undo. A guessed or stale ID must not leave a partial edit.
+    const rows=[...new Set(i.ids)].map(k=>{
+      const m=x.db.messages.get(k), c=m&&x.db.chats.get(m.chat), access=c&&seat(x,c);
+      if(!m||!access||m.due) return ban('Uma mensagem já não está disponível.');
+      const unhidden={...m,hiddenFor:but(m.hiddenFor)};
+      const personalHide=i.do==='apagar'||i.do==='repor';
+      const allowed=personalHide?visible(x,unhidden,access):
+        i.do==='semEstrela'&&m.starred.includes(x.me)||access.state==='ativa'&&!m.deleted&&visible(x,m,access);
+      if(!allowed)return ban('Uma mensagem já não está disponível.');
+      return m;
+    });
+    for(const m of rows)x.db.messages.patch(m.id,
+      i.do==='apagar'?{hiddenFor:[...but(m.hiddenFor),x.me]}:i.do==='repor'?{hiddenFor:but(m.hiddenFor)}:
+      {starred:i.do==='estrela'?[...but(m.starred),x.me]:but(m.starred)});
+    changed(x,[x.me],'chats');
+  }),
   /** O que ainda não saiu, de todas as conversas. */
   getScheduled: read('chats', none, (x) => x.db.messages.by('due', 'sim').filter((m) => m.from === x.me).flatMap((m) => { const c = x.db.chats.get(m.chat), s = c && seat(x, c); return c && s ? [{ chat: chatView(x, c, s), message: messageView(x, c, m, []) }] : []; }).sort((a, b) => a.message.at - b.message.at)),
   /** Muda a hora de uma mensagem agendada. Sem hora, segue já. */
   moveScheduled: write('chats', obj({ id, at: opt(int(0, 9e15)) }), (x, i) => { const m = need(x.db.messages.get(i.id)); if (m.from !== x.me || !m.due) ban('Esta mensagem já seguiu.'); const {c,m:access}=enter(x,m.chat);if(access.state!=='ativa'||!canWrite(x,c,access))ban('Não podes enviar nesta conversa.'); if (i.at === undefined) return void release(x, m,true); if (i.at <= x.now) throw new Fault('Essa hora já lá vai. Escolhe outra.'); if (i.at > x.now + 365 * DAY) throw new Fault('Só dá para agendar até um ano.'); const lifetime=scheduledLifetime(m,c); x.db.messages.patch(m.id, { due: i.at, at: i.at, termsHold:undefined, until:Number.isFinite(lifetime)?i.at+lifetime:undefined }); changed(x, [x.me], 'chats'); }),
   reactMessage: write('chats', obj({ id, kind: opt(one(...REACTIONS)) }), (x, i) => { const m = need(x.db.messages.get(i.id)), { c,m:access } = enter(x, m.chat), k = `${m.id}:${x.me}`; if(!canInteractMessage(x,c,m,access))ban('Esta mensagem não está disponível.'); if (i.kind) x.db.reactions.put({ id: k, target: m.id, user: x.me, kind: i.kind, at: x.now }); else x.db.reactions.del(k); changed(x,messageAudience(x,c,x.me),'chats'); }),
-  setMessage: write('chats', obj({ id, starred: opt(bool), pinned: opt(bool) }), (x, i) => { const m = need(x.db.messages.get(i.id)), { c,m:access } = enter(x, m.chat); if(access.state!=='ativa'||m.deleted||m.due||!visible(x,m,access))ban('Esta mensagem não está disponível.'); if (i.starred !== undefined) x.db.messages.patch(m.id, { starred: i.starred ? [...new Set([...m.starred, x.me])] : m.starred.filter((u) => u !== x.me) }); if (i.pinned !== undefined) { if(!canInteractMessage(x,c,m,access))ban('Esta mensagem não está disponível.');if (c.kind !== 'privada' && !isAdmin(x, c) && !c.can?.fixar) ban('Só quem administra fixa mensagens.'); x.db.chats.patch(c.id, { pinned: i.pinned ? [m.id, ...c.pinned.filter((p) => p !== m.id)].slice(0, 5) : c.pinned.filter((p) => p !== m.id) }); } changed(x, chatIds(x, c), 'chats'); }),
+  setMessage: write('chats', obj({ id, starred: opt(bool), pinned: opt(bool) }), (x, i) => {
+    const m=x.db.messages.get(i.id), c=m&&x.db.chats.get(m.chat), access=c&&seat(x,c);
+    if(!m||!c||!access||access.state!=='ativa'||m.deleted||m.due||!visible(x,m,access))return ban('Esta mensagem não está disponível.');
+    if(i.pinned!==undefined){
+      if(!canInteractMessage(x,c,m,access))ban('Esta mensagem não está disponível.');
+      if(c.kind!=='privada'&&!isAdmin(x,c)&&!c.can?.fixar)ban('Só quem administra fixa mensagens.');
+    }
+    // A pin denied by permissions must not first change the personal star.
+    if(i.starred!==undefined)x.db.messages.patch(m.id,{starred:i.starred?[...new Set([...m.starred,x.me])]:m.starred.filter(u=>u!==x.me)});
+    if(i.pinned!==undefined)x.db.chats.patch(c.id,{pinned:i.pinned?[m.id,...c.pinned.filter(p=>p!==m.id)].slice(0,5):c.pinned.filter(p=>p!==m.id)});
+    changed(x,i.pinned!==undefined?chatIds(x,c):[x.me],'chats');
+  }),
   /** Localização em tempo real: a posição muda na própria mensagem até ao fim do prazo. */
   movePlace: write('chats', obj({ id, lat: opt(num(-90, 90)), lng: opt(num(-180, 180)), stop: opt(bool) }), (x, i) => { const m = need(x.db.messages.get(i.id)),c=x.db.chats.get(m.chat); if(m.from!==x.me)ban('Esta partilha não é tua.'); if(i.stop){if(m.place){x.db.messages.patch(m.id,{place:undefined});if(c)changed(x,chatIds(x,c),'chats');}return;} if(i.lat===undefined||i.lng===undefined)throw new Fault('Indica a localização atual.');if(!c)return ban('Esta partilha já acabou.');if(!m.place?.live||!currentChatPlace(x,c,m)||!seat(x,c))return ban('Esta partilha já acabou.'); x.db.messages.patch(m.id,{place:{...m.place!,lat:i.lat,lng:i.lng}});changed(x,chatIds(x,c),'chats'); }),
   /** O que é para ver ou ouvir uma vez só é entregue aqui, e nunca mais. */
