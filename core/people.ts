@@ -255,7 +255,7 @@ export const people = {
     if (i.who === x.me) return;
     for(const id of x.env.linkedAccounts?.(i.who)??[i.who]){
       if(id===x.me)continue;
-      if(i.on){if(x.db.users.has(id))part(x,x.me,id);link(x,'bloqueia',x.me,id);}
+      if(i.on){if(x.db.users.has(id))part(x,x.me,id);if(!has(x,'bloqueia',x.me,id))link(x,'bloqueia',x.me,id);}
       else unlink(x,'bloqueia',x.me,id);
     }
     changed(x, [x.me, i.who, ...(x.env.linkedAccounts?.(i.who)??[])], 'people', 'posts', 'chats', 'reels', 'albums', 'rooms');

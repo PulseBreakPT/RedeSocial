@@ -35,3 +35,11 @@
 - [Linha Internet Segura — denúncia de conteúdo ilegal](https://www.internetsegura.pt/lis/denunciar-conteudo-ilegal) e [âmbito/encaminhamento](https://www.internetsegura.pt/lis/sobre-a-lis).
 
 Não foram enviados relatórios a autoridades, Google ou terceiros, nem efetuados pagamentos ou submissões de loja.
+
+### Evidência adicional: bloqueios em conversas partilhadas
+
+A política de conteúdos gerados pelos utilizadores do Google Play exige medidas de denúncia e bloqueio apropriadas ao tipo de interação. As normas de segurança infantil incluem mecanismos de comunicação de preocupações no produto. Referências oficiais: [Política UGC](https://support.google.com/googleplay/android-developer/answer/9876937), [Normas de segurança infantil](https://support.google.com/googleplay/android-developer/answer/9878809), [requisitos de segurança infantil](https://support.google.com/googleplay/android-developer/answer/14747720).
+
+A entrega anterior filtrava contactos diretos e ficheiros, mas não mensagens de emissores bloqueados em grupos. O servidor passa a excluir ambos os sentidos do bloqueio na entrega de mensagens (WebSocket e push), listagem, pesquisa, pré-visualização, respostas, reações e sondagens. Terceiros não bloqueados continuam a receber mensagens. Os contadores de leitura, reações, votos e resumos não incluem a interação do par bloqueado quando esta ficaria visível ao outro. A conversa privada anterior continua acessível para consulta e denúncia, mas a edição, reação e outras interações impeditivas são recusadas após revogação. A denúncia de uma mensagem de grupo anterior ao bloqueio continua possível; o bloqueio repetido não altera a data de referência. Os casos anteriores conservam o fluxo de consulta já existente. A cifragem ponta-a-ponta não é removida nem são recolhidas chaves; não se introduz leitura de mensagens cifradas pelo servidor.
+
+Limites: mensagens de grupo conservadas podem voltar a aparecer após desbloqueio; cópias previamente descarregadas não podem ser recuperadas. Participação agregada em grupos, retransmissão por terceiros e abuso por contas não identificadas exigem controlos próprios. Esta correção não comprova conformidade integral nem funcionamento de notificações push reais em produção. Validação utiliza contas fictícias e eventos simulados; revisão independente e CI necessárias antes de integração.

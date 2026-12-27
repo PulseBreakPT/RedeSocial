@@ -3,7 +3,7 @@ import { staffAllowed, requireStaffCapability } from './staffAccess';
 import { deadlineFor } from './adminConfig';
 import { active, ban, blocked, changed, friends, has, isStaff, limit, memberOf, minor, need, notify, person, read, audit, as, seesPost, seesStory, write, type Ctx } from './ctx';
 import { seesEvent } from './events';
-import { seat, gist } from './chats';
+import { seat, gist, chatBlockSince } from './chats';
 import { tombstone } from './messagePrivacy';
 import { endRoom } from './rooms';
 import { erasePost } from './people';
@@ -34,7 +34,7 @@ function reportable(x: Ctx, what: What, target: string): boolean {
   if (what === 'grupo') return group(d.groups.get(target));
   if (what === 'evento') { const e = d.events.get(target); return !!e && !e.cancelled && (!e.group || group(d.groups.get(e.group))) && seesEvent(x, e); }
   if (what === 'canal') { const c = d.chats.get(target); return !!c?.group && !!memberOf(x, c.group); }
-  if (what === 'mensagem') { const m = d.messages.get(target), c = m && d.chats.get(m.chat), member = c && seat(x, c); return !!m && !!member && !m.deleted && !m.hiddenFor.includes(x.me) && !m.due && (!m.until || m.until > x.now) && m.at >= member.at; }
+  if (what === 'mensagem') { const m = d.messages.get(target), c = m && d.chats.get(m.chat), member = c && seat(x, c); const since=m&&chatBlockSince(x,x.me,m.from);return !!m && !!member && !m.deleted && !m.hiddenFor.includes(x.me) && !m.due && (!m.until || m.until > x.now) && m.at >= member.at && (since===undefined||m.at<since); }
   if (what === 'sala') { const r = d.rooms.get(target); return !!r && (r.kind === 'direto' || r.kind === 'sala') && d.roomMembers.has(`${r.id}:${x.me}`); }
   return false;
 }

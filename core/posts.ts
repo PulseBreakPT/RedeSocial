@@ -1,4 +1,5 @@
 import { termsPending } from './termsGate';
+import { canInteractMessage, messageAudience, seat } from './chats';
 import { bridge, bucket, control, launch, FEED_STUDY_ENABLED, decay, friction, hiddenLikes, readingTime, recommendable } from './ordering';
 import { communityWords, shows, visibleCity } from './ctx';
 import { brake, gate } from './site';
@@ -19,8 +20,8 @@ import type * as T from './types';
 export const PAGE = 10;
 export const canComment = (x: Ctx, p: T.PostRow) => { if (p.author === x.me) return true; if (x.now - p.at > 30 * DAY && !friends(x,x.me,p.author)) return false; if (p.group && !memberOf(x, p.group)) return false; const a = x.db.users.get(p.author); if (p.comments === 'mencionados') return !!a && (mentions(p.text).includes(x.db.users.get(x.me)!.handle) || p.tagged.includes(x.me)); return allows(x, p.author, p.comments) && allows(x, p.author, a?.settings.comentarios ?? 'todos'); };
 
-export function pollView(x: Ctx, target: string, poll: T.Poll, owner: string): NonNullable<T.Post['poll']> {
-  const votes = x.db.votes.by('target', target), mine = votes.find((v) => v.user === x.me)?.options ?? [], closed = !!poll.until && poll.until < x.now, open = closed || mine.length > 0 || owner === x.me;
+export function pollView(x: Ctx, target: string, poll: T.Poll, owner: string, eligibleVoter?:(user:string)=>boolean): NonNullable<T.Post['poll']> {
+  const votes = x.db.votes.by('target', target).filter(v=>!eligibleVoter||eligibleVoter(v.user)), mine = votes.find((v) => v.user === x.me)?.options ?? [], closed = !!poll.until && poll.until < x.now, open = closed || mine.length > 0 || owner === x.me;
   return { options: poll.options.map((o) => ({ ...o, votes: open ? votes.filter((v) => v.options.includes(o.id)).length : 0 })), mine, multi: !!poll.multi, total: votes.length, closed, open: !!poll.open, ...(poll.extra && { extra: true }), ...(poll.until && { until: poll.until }) };
 }
 export const newPoll = (i: { options: string[]; hours?: number; multi?: boolean; open?: boolean }, now: number): T.Poll => {
@@ -520,9 +521,9 @@ export const posts = {
     x.db.reactions.put({ id: k, target: i.id, user: x.me, kind: i.kind, at: x.now }); if (!had) { const who = c?.author ?? p.author; if (!c) learn(x, p, i.kind === 'triste' ? 0.5 : 1); notify(x, who, c ? 'gostoComentario' : 'gosto', { href: c ? `/p/${p.id}?c=${c.id}` : `/p/${p.id}`, key: i.id, text: (c?.text ?? p.text).slice(0, 120) }); } changed(x, [p.author], 'posts');
   }),
   vote: write('posts', obj({ id, options: list(id, 6) }), (x, i) => {
-    const m = x.db.messages.get(i.id), poll = need(m?.poll ?? postRow(x, i.id).poll, 'Esta sondagem já não existe.'); if (m && !x.db.chatMembers.has(`${m.chat}:${x.me}`)) ban('Não estás nesta conversa.'); if (poll.until && poll.until < x.now) ban('Esta sondagem já fechou. Vê como ficou.');
+    const m = x.db.messages.get(i.id), poll = need(m?.poll ?? postRow(x, i.id).poll, 'Esta sondagem já não existe.'); if(m){const c=x.db.chats.get(m.chat),s=c&&seat(x,c);if(!c||!s||!canInteractMessage(x,c,m,s))ban('Esta sondagem não está disponível.');} if (poll.until && poll.until < x.now) ban('Esta sondagem já fechou. Vê como ficou.');
     if (i.options.some((o) => !poll.options.some((k) => k.id === o)) || (!poll.multi && i.options.length > 1)) throw new Fault('Escolhe uma das opções.'); const k = `${i.id}:${x.me}`; if (i.options.length) x.db.votes.put({ id: k, target: i.id, user: x.me, options: i.options, at: x.now }); else x.db.votes.del(k);
-    if (m) changed(x, x.db.chatMembers.by('chat', m.chat).map((c) => c.user), 'chats'); else changed(x, [x.me, x.db.posts.get(i.id)!.author], 'posts');
+    if (m) changed(x,messageAudience(x,need(x.db.chats.get(m.chat)),x.me),'chats'); else changed(x, [x.me, x.db.posts.get(i.id)!.author], 'posts');
   }),
 
   getComments: read('posts', obj({ post: id, sort: opt(one('melhores', 'recentes', 'amigos')) }), (x, i) => { const p = postRow(x, i.post); const t = thread(x, p), pal = (c: T.CommentRow) => c.author === x.me || friends(x, x.me, c.author) || !!t.kids.get(c.id)?.some((k) => friends(x, x.me, k.author)); return (i.sort === 'amigos' ? t.best().filter(pal) : i.sort === 'recentes' ? [...t.top].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.at - a.at) : t.best()).map((c) => commentView(x, p, c, t.kids)); }),
