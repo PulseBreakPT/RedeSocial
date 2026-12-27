@@ -116,6 +116,16 @@ const toggles = { silencia: 'silencia', restringe: 'restringe', proximo: 'proxim
 
 /** O que se pode levar, por partes. */
 export const PARTS = ['perfil', 'publicacoes', 'conversas', 'pessoas', 'atividade'] as const;
+// A exportação dos textos enviados não exporta escolhas privadas dos destinatários.
+function exportMessage(m:T.MessageRow,who:string){
+ const {opened,openedAt,hiddenFor,starred,plan,game,...sent}=m;
+ const own=(items:string[]|undefined)=>(items??[]).filter(id=>id===who);
+ const seat=game?.players.indexOf(who)??-1;
+ return {...sent,opened:own(opened),hiddenFor:own(hiddenFor),starred:own(starred),...(openedAt?.[who]!==undefined&&{openedAt:{[who]:openedAt[who]}}),
+  ...(plan&&{plan:{...plan,going:own(plan.going),not:own(plan.not)}}),
+  ...(game&&{game:{kind:game.kind,board:game.board,turn:game.turn,draw:game.draw,line:game.line,
+   ...(seat>=0&&{seat,pick:game.picks?.[seat],rounds:game.rounds?.map(r=>r[seat]),...(game.winner!==undefined&&{won:game.winner===seat}),...(seat===0&&game.word&&{word:game.word})})}})};
+}
 const HOLDS: Record<(typeof PARTS)[number], string[]> = { perfil: ['conta', 'definicoes', 'interesses', 'etiquetas', 'ficheiros', 'pedidosDeConta'], publicacoes: ['publicacoes', 'historias', 'comentarios', 'notasDeContexto', 'albuns', 'capsulas'], conversas: ['mensagens', 'ligacoesDeChamada', 'comentariosDeSalas'], pessoas: ['amigos', 'segue', 'seguidores', 'listas', 'grupos', 'eventos', 'parabensRecebidos', 'parabensDados'], atividade: ['reacoes', 'votos', 'guardados', 'colecoes', 'vistos', 'historiasVistas', 'tempo', 'pedidosDeApoio'] };
 /** Silenciar e restringir por uns dias: passado o prazo, volta tudo ao normal sozinho. */
 const swept = new WeakMap<object, number>();
@@ -356,7 +366,7 @@ export const people = {
     const all = {
       feitoEm: new Date(x.now).toISOString(), conta: account, definicoes: settings, amigos: friendIds(x, x.me).map((f) => d.users.get(f)?.handle), segue: d.edges.by('from', `segue:${x.me}`).map((e) => d.users.get(e.to)?.handle), seguidores: d.edges.by('to', `segue:${x.me}`).map((e) => d.users.get(e.from)?.handle), listas: d.lists.by('user', x.me), albuns: d.albums.by('user', x.me).map((a) => ({ ...a, photos: a.photos.filter((p) => p.by === x.me) })), capsulas: d.capsules.by('user', x.me).map((c) => ({ titulo: c.title, abre: new Date(c.open).toISOString(), partes: c.parts.filter((p) => p.by === x.me || c.open <= x.now && !blocked(x, x.me, p.by)) })),
       publicacoes: mine(d.posts.by('author', x.me)), comentarios: d.comments.by('author', x.me), notasDeContexto:d.notes.all().filter(n=>n.author===x.me), reacoes: d.reactions.by('user', x.me), votos:d.votes.all().filter(v=>v.user===x.me), guardados: d.saves.by('user', x.me), colecoes: d.boxes.by('user', x.me), historias: d.stories.by('author', x.me),
-      mensagens: d.chatMembers.by('user', x.me).flatMap((m) => d.messages.by('chat', m.chat).filter((k) => k.from === x.me)), grupos: d.members.by('user', `membro:${x.me}`), eventos: d.rsvps.by('user', x.me), parabensRecebidos: d.wishes.by('to', x.me).map((w) => ({ de: d.users.get(w.from)?.handle, ano: w.year, texto: w.text })), parabensDados: d.wishes.by('from', x.me), tempo: d.usage.by('user', x.me), interesses: d.signals.get(x.me), etiquetas: account.tags ?? [], vistos: d.views.by('user', x.me).filter((v) => !v.off), historiasVistas: d.storyViews.by('user', x.me), ligacoesDeChamada: d.callLinks.by('user', x.me), comentariosDeSalas: d.roomLines.all().filter(l=>l.user===x.me).map(({id,room,text,at,ask,done})=>({id,room,text,at,ask,done})), ficheiros: d.media.by('owner', x.me), pedidosDeApoio: d.opsRecords.by('owner', x.me).map(ownOpsView), pedidosDeConta: d.accountReviews.by('user', x.me).filter(r=>r.source==='pessoa').map(({id,kind,state,at,updated,note,conversation})=>({id,kind,state,at,updated,note,conversation})),
+      mensagens: d.chatMembers.by('user', x.me).flatMap((m) => d.messages.by('chat', m.chat).filter((k) => k.from === x.me).map(k=>exportMessage(k,x.me))), grupos: d.members.by('user', `membro:${x.me}`), eventos: d.rsvps.by('user', x.me), parabensRecebidos: d.wishes.by('to', x.me).map((w) => ({ de: d.users.get(w.from)?.handle, ano: w.year, texto: w.text })), parabensDados: d.wishes.by('from', x.me), tempo: d.usage.by('user', x.me), interesses: d.signals.get(x.me), etiquetas: account.tags ?? [], vistos: d.views.by('user', x.me).filter((v) => !v.off), historiasVistas: d.storyViews.by('user', x.me), ligacoesDeChamada: d.callLinks.by('user', x.me), comentariosDeSalas: d.roomLines.all().filter(l=>l.user===x.me).map(({id,room,text,at,ask,done})=>({id,room,text,at,ask,done})), ficheiros: d.media.by('owner', x.me), pedidosDeApoio: d.opsRecords.by('owner', x.me).map(ownOpsView), pedidosDeConta: d.accountReviews.by('user', x.me).filter(r=>r.source==='pessoa').map(({id,kind,state,at,updated,note,conversation})=>({id,kind,state,at,updated,note,conversation})),
     };
     if (!i.parts?.length) return all; const keep = new Set<string>(['feitoEm', ...i.parts.flatMap((p) => HOLDS[p])]); return Object.fromEntries(Object.entries(all).filter(([k]) => keep.has(k))) as Partial<typeof all>;
   }),
