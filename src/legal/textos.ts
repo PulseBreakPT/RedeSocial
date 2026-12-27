@@ -1,5 +1,5 @@
 // Os textos legais. Só está aqui o que o Largo faz mesmo: quem mudar o motor (o que guarda, por quanto tempo, com quem
-// partilha, como ordena o Início) muda também estas linhas e a data em `core/terms.ts`. Ligações: [texto](/caminho).
+// partilha, como ordena o Início) atualiza estas linhas, o identificador e o arquivo versionado em docs/conformidade/versoes-legais. Ligações: [texto](/caminho).
 import { BRAND } from '../brand';
 import { OWNER } from './dono';
 

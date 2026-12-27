@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { TERMS, TERMS_DATE } from '../../core/terms';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HELP } from './ajuda';
@@ -9,6 +11,17 @@ const settings = [...readFileSync('src/pages/Settings.tsx', 'utf8').matchAll(/\[
 const code = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/^(legal|i18n)/.test(f)).map((f) => readFileSync(`src/${f}`, 'utf8')).join('\n');
 
 describe('textos legais', () => {
+  it('identifica o conteúdo exato de cada versão e conserva as versões anteriores', () => {
+    const dir='docs/conformidade/versoes-legais', current=DOCS.filter(d=>!d.guide);
+    expect(TERMS).toBe(TERMS_DATE+'.'+createHash('sha256').update(JSON.stringify(current)).digest('hex').slice(0,16));
+    const archived=readFileSync(`${dir}/${TERMS}.json`,'utf8');
+    expect(JSON.parse(archived)).toEqual({version:TERMS,date:TERMS_DATE,documents:current});
+    for(const file of readdirSync(dir).filter(f=>f.endsWith('.json'))){
+      const a=JSON.parse(readFileSync(`${dir}/${file}`,'utf8'));
+      expect(a.version+'.json').toBe(file);
+      expect(a.version).toBe(a.date+'.'+createHash('sha256').update(JSON.stringify(a.documents)).digest('hex').slice(0,16));
+    }
+  });
   it('distingue idade interna, beta real, supervisão não verificada e demonstração fictícia', () => {
     const body=JSON.stringify(DOCS.find(d=>d.path==='/privacidade')?.parts.find(p=>p.id==='menores'));
     expect(body).toContain('não equivale a uma idade geral de acesso');
