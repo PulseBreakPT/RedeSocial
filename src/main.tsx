@@ -10,12 +10,13 @@ import { shine } from './lib/largo';
 import { applyPrefs, watchPrefs } from './lib/prefs';
 import { restore, startPwa } from './lib/pwa';
 import { renew } from './lib/renew';
+import { clearPrivateBrowserState } from './lib/privateBrowser';
 import { appRoutes, entryRoute, openRoutes, prefetch } from './routes';
 import './theme/global.css';
 
 if (import.meta.env.DEV) void import('virtual:stylex:runtime' as string);
 
-applyPrefs(); watchPrefs(); startPwa(); shine();
+clearPrivateBrowserState(); applyPrefs(); watchPrefs(); startPwa(); shine();
 addEventListener('visibilitychange', shine);
 // A página pede-se já, ao mesmo tempo que a sessão: uma depois da outra eram mais dois segundos numa rede fraca.
 prefetch(location.pathname.slice(import.meta.env.BASE_URL.length - 1), !document.documentElement.dataset.abre?.startsWith('dentro'));

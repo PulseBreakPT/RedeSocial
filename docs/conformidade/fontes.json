@@ -671,6 +671,78 @@
       "reviewScope": "Descrição do restauro lógico e opção de transação única; comparação com validação de arquivo, sem reproduzir operações na base ativa.",
       "finding": "Restauro de um dump num destino isolado distingue-se da mera inspeção e permite fechar a transação em caso de falha.",
       "application": "Manter bloqueio de lançamento para restauro integral e reconciliação de eliminações em ambiente descartável."
+    },
+    {
+      "id": "owasp-html5-storage",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html",
+      "title": "OWASP HTML5 Security Cheat Sheet — armazenamento web",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "privacidade",
+        "seguranca",
+        "dados"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Orientações indexadas de localStorage e exposição por acesso local e scripts de mesma origem.",
+      "finding": "Dados sensíveis não devem depender de armazenamento local como garantia de autenticação ou segregação.",
+      "application": "Eliminar históricos não atribuíveis e limitar listas de pesquisa e formulários a memória da sessão."
+    },
+    {
+      "id": "edpb-dp-basics-pt",
+      "url": "https://www.edpb.europa.eu/sme/learn-the-basics/data-protection-basics_pt",
+      "title": "CEPD — Elementos básicos de proteção de dados",
+      "authority": "CEPD",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "dados",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excertos oficiais dos princípios de finalidade, minimização, licitude e limitação da conservação.",
+      "finding": "O tratamento deve limitar-se ao necessário e proporcional à finalidade identificada.",
+      "application": "Limitar persistência e transferência para IA, limpar memória na mudança de conta, não inferir autorização de transmissão a partir de autorização de leitura."
+    },
+    {
+      "id": "owasp-url-query-exposure",
+      "url": "https://community.owasp.org/vulnerabilities/Information_exposure_through_query_strings_in_url",
+      "title": "OWASP — Information exposure through query strings in URL",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "privacidade",
+        "seguranca",
+        "dados"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Resumo oficial da vulnerabilidade, exemplos de exposição de parâmetros em histórico, logs e monitorização.",
+      "finding": "TLS não impede exposição de parâmetros URL em histórico ou componentes do destino.",
+      "application": "Não guardar procuras de ajuda reconhecidas nas listas; remover q sensível da URL da pesquisa quando detetado e rever pontos de entrada transitórios."
+    },
+    {
+      "id": "edpb-ai-models-28-2024",
+      "url": "https://www.edpb.europa.eu/system/files/documents/2024-12/edpb_opinion_202428_ai-models_en.pdf",
+      "title": "CEPD — Parecer 28/2024 sobre dados pessoais e modelos de IA",
+      "authority": "CEPD",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "dados",
+        "governacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Resumo executivo e excertos pp. 21, 23 e 35 sobre necessidade, ponderação e eventual processamento de dados pessoais no uso de IA.",
+      "finding": "O mero uso de IA não torna dados pessoais anónimos nem dispensa avaliação da finalidade e alternativas menos intrusivas.",
+      "application": "Garantir que autorização de leitura de dados privados não implica transmissão para IA; testar via HTTP em conta real privada por defeito."
     }
   ]
 }
