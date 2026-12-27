@@ -1,6 +1,6 @@
 # Google Play — Segurança dos dados, público-alvo e classificação de conteúdo
 
-**27/12/2026** · Revisão técnica do snapshot integrado PR205 (main de referência e3d4972, segundo a coordenação do projeto). A análise é do código disponível, não de tráfego da versão Android assinada nem de uma configuração operacional comprovada. **Rascunho, NO-GO, não submeter.** Não inclui dados reais, credenciais, emails inventados, resultados IARC ou aprovações inexistentes.
+**27/12/2026** · Revisão técnica do snapshot integrado PR205 (main de referência e3d4972, segundo a coordenação do projeto). A melhoria de minimização das ligações prepara a desativação de pré-visualizações externas automáticas no serviço real; consultar [a correção e os ensaios sintéticos](google-play-privacidade-ligacoes-2026-12-27.md). As linhas de risco relativas ao preview representam o estado anterior e não constituem prova de transmissão na versão atual; verificar deployment e tráfego do build final. A análise é do código disponível, não de tráfego da versão Android assinada nem de uma configuração operacional comprovada. **Rascunho, NO-GO, não submeter.** Não inclui dados reais, credenciais, emails inventados, resultados IARC ou aprovações inexistentes.
 
 ## 1. Como preencher o formulário (antes de responder)
 
