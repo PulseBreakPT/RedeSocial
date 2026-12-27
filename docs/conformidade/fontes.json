@@ -1843,6 +1843,24 @@
       "reviewScope": "Validação de permissões e estado do recurso em cada operação",
       "finding": "A autorização geral de uma funcionalidade não garante a legitimidade de uma ação específica; recalcular as regras no servidor.",
       "application": "Bloquear votação por ID em notas inacessíveis, titulares envolvidos e votos anómalos; testes de mudança de audiência."
+    },
+    {
+      "id": "tjue-c48721-crif-copia",
+      "url": "https://eur-lex.europa.eu/legal-content/PT/TXT/?uri=CELEX%3A62021CJ0487",
+      "title": "TJUE C-487/21, CRIF, ECLI:EU:C:2023:369",
+      "authority": "TJUE",
+      "kind": "decisao",
+      "topics": [
+        "privacidade",
+        "dados",
+        "conformidade"
+      ],
+      "versionDate": "2023-05-04",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Acórdão de 4 maio 2023, n.os 40–45 e dispositivo sobre art. 15(3)",
+      "finding": "Direito de cópia exige reprodução fiel e compreensível; contexto ou documentos podem ser necessários para exercício efetivo dos direitos, salvaguardando terceiros.",
+      "application": "Informar da limitação do autosserviço e manter via de acesso mais amplo, sem prometer binários ou dados de terceiros automaticamente."
     }
   ]
 }
