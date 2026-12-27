@@ -22,7 +22,7 @@ A demonstração do GitHub Pages tem os dados no navegador. A sincronização de
 | 78–84 | Avisos, Bem-estar e Vídeos | Hora dos avisos leves conforme o relógio do servidor, opção de ouvir apenas os próximos, remoção de avisos expirados e leitura sincronizada com o servidor. Resumo de conversas privadas com amigos, sugestão de dizer olá e pausa na reprodução a cada bloco de vinte posições da lista de vídeos. |
 | 85–93 | Conta com menos de 18 anos | Proteções de conta, vídeos sem reprodução automática, recibos e escrita desativados, contagens ocultas, ordem cronológica no Início, restrições nas sugestões e diretos, filtro de reações e aviso ao reduzir proteções. |
 | 94–99 | Servidor e moderação | Índice local de fugas, revisão após cinco pedidos a menores em 24 horas, fim de sanções temporárias, prioridade institucional, relatório anual e rotina de inatividade. Ver configuração abaixo. |
-| 100 | Administração, Configuração | De 26/12/2026 a 25/12/2027, cerca de 5% dos adultos mantêm os pesos anteriores de comentários e partilhas. As proteções aplicam-se aos dois grupos. Só aparecem resultados de variantes com pelo menos dez participantes. São totais descritivos de visualizações e respostas, sem prova de causalidade. |
+| 100 | Administração, Configuração | Comparação experimental suspensa: nenhum adulto é atribuído aos pesos anteriores, nenhum novo resultado experimental é recolhido e os totais legados não são apresentados. Reativação só após avaliação de risco, base jurídica, opção informada, critérios de interrupção e verificação de dados; não afeta a ordenação habitual nem a resposta opcional «Valeu a pena?». |
 
 ## Configuração do servidor
 

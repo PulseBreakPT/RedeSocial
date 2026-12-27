@@ -8,7 +8,9 @@ export function bucket(key: string) {
   return n % 100;
 }
 export const launch = Date.UTC(2026, 11, 26);
-export const control = (x: Ctx) => x.now >= launch && x.now < launch + 365 * DAY && bucket('ordem:' + x.me) < 5 && !minor(x, x.db.users.get(x.me)!);
+/** Pausa de governação: não reativar sem escolha informada, critérios de interrupção e validação. */
+export const FEED_STUDY_ENABLED: boolean = false;
+export const control = (x: Ctx) => FEED_STUDY_ENABLED && x.now >= launch && x.now < launch + 365 * DAY && bucket('ordem:' + x.me) < 5 && !minor(x, x.db.users.get(x.me)!);
 export const readingTime = (text: string) => Math.min(120000, Math.max(3000, (text.match(/\S+/g)?.length ?? 0) * 220));
 export function decay(s: SignalRow | undefined, now: number) {
   if (!s || !s.at || now <= s.at) return s;
