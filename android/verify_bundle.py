@@ -32,6 +32,21 @@ def a(element, name, default=None):
     return element.get(ANDROID + name, default)
 
 
+def safe_component_identifier(value):
+    # Só identificadores Java qualificados e comprimento limitado, sem valores/URLs.
+    if value and re.fullmatch(r'[A-Za-z_$][A-Za-z0-9_$.]{0,199}', value):
+        return value
+    return '(ausente ou inválido)'
+
+
+def component_summary(tag, component):
+    exported=a(component,'exported')
+    exported=exported if exported in ('true','false') else 'não explícito'
+    return (f'tipo={tag}; classe={safe_component_identifier(a(component,"name"))}; '
+            f'exported={exported}; permission={safe_component_identifier(a(component,"permission"))}; '
+            f'filtros={len(component.findall("intent-filter"))}')
+
+
 def verify_bundletool(path, expected=BUNDLETOOL_SHA):
     digest = hashlib.sha256()
     with Path(path).open('rb') as stream:
@@ -99,7 +114,9 @@ def verify_manifest(root):
         exported=a(c,'exported')
         is_launcher=tag=='activity' and name==LAUNCHER
         require(exported=='true' if is_launcher else (exported=='false' or (exported is None and not c.findall('intent-filter'))),
-                'Componente exportado ou com intent-filter inesperado.')
+                'Componente exportado ou com intent-filter inesperado: '+component_summary(tag,c)+'.')
+        require(name!='androidx.profileinstaller.ProfileInstallReceiver',
+                'Receiver de benchmarking não deve integrar o release.')
         if tag=='provider':
             if name==FILE_PROVIDER:
                 require(exported=='false' and a(c,'grantUriPermissions')=='true'
@@ -151,7 +168,7 @@ def main():
         else:
             verify_manifest(ET.parse(args.path).getroot())
     except GateError as error:
-        # Mensagens das regras acima são constantes, sem informação do ficheiro.
+        # Mensagens constantes, exceto identificadores estruturais de componentes validados.
         print('Verificação Android recusada: '+str(error),file=sys.stderr)
         return 2
     except (OSError,ET.ParseError,zipfile.BadZipFile,RuntimeError,ValueError):

@@ -55,6 +55,31 @@ class TestManifest(unittest.TestCase):
         ET.SubElement(service,'intent-filter')
         with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
 
+    def test_profile_installer_receiver_is_removed_and_cannot_reappear(self):
+        source=ET.parse(HERE/'app/src/main/AndroidManifest.xml').getroot()
+        receivers=source.findall('application/receiver')
+        self.assertTrue(any(a.get(A+'name')=='androidx.profileinstaller.ProfileInstallReceiver'
+                            and a.get('{http://schemas.android.com/tools}node')=='remove' for a in receivers))
+        for exported in ('true','false'):
+            manifest=fixture()
+            receiver=ET.SubElement(manifest.find('application'),'receiver',{
+                A+'name':'androidx.profileinstaller.ProfileInstallReceiver',A+'exported':exported,
+                A+'permission':'android.permission.DUMP'})
+            ET.SubElement(receiver,'intent-filter')
+            with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+
+    def test_diagnostic_is_structural_only(self):
+        manifest=fixture()
+        receiver=ET.SubElement(manifest.find('application'),'receiver',{
+            A+'name':'synthetic.Receiver',A+'exported':'true',A+'permission':'https://example.invalid/secret'})
+        ET.SubElement(receiver,'intent-filter')
+        ET.SubElement(receiver,'meta-data',{A+'name':'secret',A+'value':'SECRET-CANARY'})
+        with self.assertRaises(gate.GateError) as error:gate.verify_manifest(manifest)
+        self.assertIn('classe=synthetic.Receiver',str(error.exception))
+        self.assertIn('exported=true',str(error.exception))
+        self.assertIn('filtros=1',str(error.exception))
+        self.assertNotIn('secret',str(error.exception).lower())
+
     def test_origins_and_fallback_stay_restricted(self):
         for field,value in [('scheme','http'),('host','other.invalid'),('port','8443')]:
             manifest=fixture();node=manifest.find('.//activity/intent-filter/data');node.set(A+field,value)

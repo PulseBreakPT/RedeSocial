@@ -49,6 +49,10 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/splash_paths" />
         </provider>
+        <!-- O receiver transitivo de benchmarking é exclusivo de ferramentas;
+             o inicializador automático de perfis AndroidX permanece ativo. -->
+        <receiver android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            tools:node="remove" />
         <!-- Não existem atalhos nativos nesta versão: reduz a superfície de intents. -->
         <activity android:name="com.google.androidbrowserhelper.trusted.ShortcutTrampolineActivity"
             tools:node="remove" />

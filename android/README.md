@@ -127,3 +127,5 @@ A validação profunda do AAB usa a distribuição oficial [bundletool 1.18.3](h
 - [Android: AGP 8.11, suporte API 36](https://developer.android.com/build/releases/agp-8-11-0-release-notes)
 - [Android: compatibilidade Gradle](https://developer.android.com/build/releases/about-agp)
 - [Gradle: checksum da distribuição 8.13](https://services.gradle.org/distributions/gradle-8.13-bin.zip.sha256)
+
+**Compilação CI e dependências transitivas.** O receiver `androidx.profileinstaller.ProfileInstallReceiver` é de ferramentas de profiling/benchmark segundo a [referência AndroidX](https://developer.android.com/reference/androidx/profileinstaller/ProfileInstallReceiver), não necessário no produto em execução. É removido pelo [manifest merger](https://developer.android.com/build/manage-manifests) com `tools:node="remove"`, preservando o inicializador automático de perfis e o gate de componentes exportados. Um futuro erro nessa regra imprime apenas tipo, classe, exported, permission e número de filtros (identificadores validados, sem metadata, URLs ou credenciais). Confirmar o resultado com a compilação CI real; o teste sintético não demonstra a fusão Gradle.
