@@ -1,3 +1,4 @@
+import { TERMS } from '../core/terms';
 // @vitest-environment node
 import { mkdtempSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,7 +29,7 @@ function browser() {
   return { send, rpc, upload };
 }
 const account = async (handle: string) => {
-  const b = browser(); await b.rpc('register', { name: 'Pessoa ' + handle, handle, birth: '1990-01-01', contact: handle + '@mail.pt', password: 'Teste seguro ' + handle }, true);
+  const b = browser(); await b.rpc('register', { termsVersion:TERMS, name: 'Pessoa ' + handle, handle, birth: '1990-01-01', contact: handle + '@mail.pt', password: 'Teste seguro ' + handle }, true);
   return { ...b, id: (await b.rpc('state', undefined, true)).me as string };
 };
 beforeAll(async () => { mkdirSync(cfg.web); app = await start(cfg, { deliver: async () => {} }); });

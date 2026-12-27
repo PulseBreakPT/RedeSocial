@@ -14,7 +14,7 @@
       "versionDate": null,
       "reviewedAt": "2026-12-27",
       "status": "consultada_parcialmente",
-      "reviewScope": "Secções de proteção desde a conceção, avaliação de impacto e §2.2.2.4 (acessibilidade dos dados, art. 25.º, n.º 2)",
+      "reviewScope": "Secções da orientação para pequenas empresas: proteção desde a conceção, por defeito e avaliação de impacto.",
       "finding": "Minimizar campos, visibilidade e conservação por finalidade; manter evidência de medidas.",
       "application": "Novas contas reais com perfil privado e campos opcionais próprios; preservar definições existentes e testar alterações parciais no servidor."
     },
@@ -308,9 +308,9 @@
       "versionDate": "2022-10-19",
       "reviewedAt": "2026-12-27",
       "status": "consultada_parcialmente",
-      "reviewScope": "Artigo 18 e início do artigo 19, texto oficial em inglês acessível nos resultados EUR-Lex; versão portuguesa ainda bloqueada na ronda anterior.",
-      "finding": "A comunicação de suspeitas de crimes que ameacem vida ou segurança é exigida a serviços de alojamento abrangidos; a exclusão de pequenas entidades do art. 19 tem âmbito próprio.",
-      "application": "Procedimento urgente condicionado, distinguir suspeita de prova e sanção, sem declarar aplicação universal ou comunicação efetivamente enviada."
+      "reviewScope": "Artigo 18 e início do artigo 19, texto oficial em inglês acessível nos resultados EUR-Lex; versão portuguesa ainda bloqueada na ronda anterior.; art. 14.º, n.º 2 e considerando 45 (informação de alterações significativas).",
+      "finding": "A comunicação de suspeitas de crimes que ameacem vida ou segurança é exigida a serviços de alojamento abrangidos; a exclusão de pequenas entidades do art. 19 tem âmbito próprio. O art. 14.º, n.º 2 prevê informar sobre alterações significativas aos termos quando aplicável; aviso não comprova nova aceitação.",
+      "application": "Procedimento urgente condicionado, distinguir suspeita de prova e sanção, sem declarar aplicação universal ou comunicação efetivamente enviada. Separar prova explícita de registo de criação do aviso."
     },
     {
       "id": "edpb-consent-parental",
@@ -473,6 +473,60 @@
       "reviewScope": "Resumo oficial e excerto da secção de considerações específicas para meios digitais e sociais, p. 25.",
       "finding": "A divulgação responsável destaca recuperação, procurar ajuda e recursos de apoio; plataformas devem avaliar riscos da propagação de conteúdo prejudicial sem estigmatizar pedidos de ajuda.",
       "application": "Manter linguagem não punitiva, avisos privados, recursos verificados e denúncia com triagem humana; não tratar classificação como diagnóstico."
+    },
+    {
+      "id": "edpb-contract-2019",
+      "url": "https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines-art_6-1-b-adopted_after_public_consultation_pt.pdf",
+      "title": "Orientações CEPD 2/2019 sobre artigo 6.º, n.º 1, alínea b), no contexto dos serviços em linha",
+      "authority": "CEPD",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "conformidade",
+        "dados"
+      ],
+      "versionDate": "2019-10-08",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Páginas 10 e 12 da tradução portuguesa: necessidade contratual e finalidades independentes.",
+      "finding": "As cláusulas do contrato não tornam automaticamente todo o tratamento necessário à sua execução; a base jurídica deve ser adequada a cada finalidade.",
+      "application": "Registo contratual explícito e aviso separados, sem tratar a aceitação dos termos como autorização RGPD geral."
+    },
+    {
+      "id": "edpb-art25-guidelines-2019",
+      "url": "https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_201904_dataprotection_by_design_and_by_default_v2.0_en.pdf",
+      "title": "Orientações CEPD 4/2019, artigo 25.º, versão 2.0",
+      "authority": "CEPD",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "conformidade",
+        "dados"
+      ],
+      "versionDate": "2020-10-20",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Secções 2.2 (proteção por defeito), acessibilidade e transparência, pp. 11, 13 e 15 da consulta anterior.",
+      "finding": "As medidas por defeito devem limitar acessibilidade, extensão, quantidade e conservação; a transparência deve corresponder ao efeito real das escolhas.",
+      "application": "Registo e comunicações separados, sem transformar um aviso em aceitação; confirmar valores e autorizações no servidor."
+    },
+    {
+      "id": "github-deployment-protection",
+      "url": "https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments",
+      "title": "GitHub Docs — Deployment environments",
+      "authority": "GitHub",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "engenharia",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Descrição dos controlos de deployment e necessidade de aprovações.",
+      "finding": "As proteções de ambiente podem exigir aprovação e avaliação antes da execução; não são substituídas por sucesso de testes.",
+      "application": "Preservar gate estrutural; preparar revisão de release exata fora do checkout, com aprovação operacional e validação de compatibilidade."
     }
   ]
 }

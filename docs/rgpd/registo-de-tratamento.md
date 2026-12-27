@@ -147,3 +147,8 @@ Um teste (`src/legal/registo.test.ts`) falha se aparecer uma tabela nova que nã
 | 8. Contas de menores | `guards` |
 | 9. Apoio, equipa e registo de ações | `opsRecords`, `opsPilots`, `staffInvites`, `staffRoles`, `audit`, `site`, `adminConfig`, `adminRules`, `trendMeasures`, `kv` (chaves do próprio serviço) |
 | 10. Contas em memória | `memorials` |
+
+### Aceitação contratual e avisos (27/12/2026)
+
+- O registo real exige a versão expressamente aceite dos termos e regras. `termsAccepted` guarda versão e instante do servidor associados à conta, sem recolher IP adicional. `termsNotice` regista a criação de um aviso autenticado, não a leitura nem aceitação. O campo legado `terms` é ambíguo e não prova aceitação; não o convertemos em prova. Ambos os novos campos são opcionais no JSON persistido e integram a exportação da conta. A eliminação da conta segue o processo existente.
+- DSA art. 14.º, n.º 2, condicionado à aplicabilidade do regulamento; RGPD 6.º e 7.º. A aceitação contratual não constitui consentimento genérico para tratar dados. A base jurídica de cada finalidade e eventual nova aceitação de alterações contratuais materiais ainda exigem análise. O aviso não bloqueia contas antigas nem afirma entrega/leitura externa. A validação jurídica da conservação da prova e da versão histórica dos documentos permanece pendente.

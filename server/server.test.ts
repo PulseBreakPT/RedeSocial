@@ -1,3 +1,4 @@
+import { TERMS } from '../core/terms';
 // @vitest-environment node
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,7 +22,7 @@ function browser(origin: string | null = ORIGIN) {
   const post = async (path: string, body?: unknown) => { const r = await send(path, { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify(body ?? null) }), j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error), { status: r.status }); return j; };
   return { send, auth: (n: string, i?: unknown) => post(`/api/auth/${n}`, i), rpc: (n: string, i?: unknown) => post(`/api/rpc/${n}`, i), post, jar: () => jar, live: (o = ORIGIN) => { const w = new WebSocket(`${base().replace('http', 'ws')}/api/vivo`, { headers: { cookie: jar }, origin: o }), got: { t: string }[] = []; w.on('message', (m) => got.push(JSON.parse(String(m)))); return { w, got, open: new Promise((ok, no) => { w.on('open', ok); w.on('error', no); }) }; } };
 }
-const until = async (f: () => unknown) => { for (let i = 0; i < 100; i++) { if (await f()) return; await new Promise((r) => setTimeout(r, 20)); } throw new Error('não aconteceu'); }, join2 = async (h: string) => { const b = browser(); await b.auth('register', { name: `Pessoa ${h}`, handle: h, birth: '1990-01-01', contact: `${h}@mail.pt`, password: `segredo-forte-fiavel-${h}` }); return { ...b, id: (await b.auth('state')).me as string }; };
+const until = async (f: () => unknown) => { for (let i = 0; i < 100; i++) { if (await f()) return; await new Promise((r) => setTimeout(r, 20)); } throw new Error('não aconteceu'); }, join2 = async (h: string) => { const b = browser(); await b.auth('register', { termsVersion:TERMS, name: `Pessoa ${h}`, handle: h, birth: '1990-01-01', contact: `${h}@mail.pt`, password: `segredo-forte-fiavel-${h}` }); return { ...b, id: (await b.auth('state')).me as string }; };
 beforeAll(async () => { mkdirSync(cfg.web); for (const [n, v] of [['index.html', 'moldura'], ['ajuda.html', '<link rel="canonical" href="%SITE%/ajuda">'], ['robots.txt', 'Sitemap: %SITE%/sitemap.xml'], ['sitemap.xml', '<loc>%SITE%/ajuda</loc>']] as const) writeFileSync(join(cfg.web, n), v); app = await start(cfg, opt); }); afterAll(async () => { await app.stop(); rmSync(dir, { recursive: true }); });
 
 it('liga explicitamente ao loopback e recusa um endereço de bind inválido',async()=>{expect(app.address).toBe('127.0.0.1');await expect(start({...cfg,bindHost:'example.invalid'},opt)).rejects.toThrow(/LARGO_BIND_HOST/);});
@@ -29,7 +30,7 @@ it('liga explicitamente ao loopback e recusa um endereço de bind inválido',asy
 describe('contas', () => {
   it('regista, sai, entra, e a primeira conta administra', async () => {
     const a = await join2('ana'); expect((await a.rpc('getMe')).role).toBe('admin'); await a.auth('logout'); await expect(a.rpc('getMe')).rejects.toMatchObject({ status: 401 }); await expect(a.auth('login', { who: 'ana', password: 'errada123' })).rejects.toMatchObject({ status: 403 }); await a.auth('login', { who: 'ANA@mail.pt', password: 'segredo-forte-fiavel-ana' }); expect((await a.rpc('getMe')).handle).toBe('ana'); expect(JSON.stringify(app.vault.creds.all())).not.toContain('segredo-forte-fiavel-ana'); expect(JSON.stringify(app.vault.sessions.all())).not.toContain(a.jar().split('=')[1]);
-    await expect(join2('ana')).rejects.toThrow(/já/i); await expect(browser().auth('register', { name: 'Eva', handle: 'evaa', birth: '1990-01-01', contact: 'eva@mail.pt', password: '12345678' })).rejects.toThrow(/adivinha/);
+    await expect(join2('ana')).rejects.toThrow(/já/i); await expect(browser().auth('register', { termsVersion:TERMS, name: 'Eva', handle: 'evaa', birth: '1990-01-01', contact: 'eva@mail.pt', password: '12345678' })).rejects.toThrow(/adivinha/);
   });
   it('o painel exige uma sessão de autenticação reforçada e não apenas ser administrador', async () => {
     const a=browser(); await a.auth('login',{who:'ana',password:'segredo-forte-fiavel-ana'}); await expect(a.rpc('getPanel',{days:7})).rejects.toMatchObject({status:403});
@@ -46,7 +47,7 @@ describe('contas', () => {
   it('dois passos: liga, exige o código, não aceita o mesmo duas vezes, e há códigos de recurso', async () => {
     const a = await join2('tito'), { key } = await a.auth('totpStart', { proof: 'segredo-forte-fiavel-tito' }), step = () => Math.floor(Date.now() / 30000); await expect(a.auth('totpStart', { proof: 'nao' })).rejects.toThrow(/certa/); const now = await totp(key, step()), { codes } = await a.auth('totpOn', { code: now }), b = browser(), r = await b.auth('login', { who: 'tito', password: 'segredo-forte-fiavel-tito' }); expect(r.need).toBe('codigo'); await expect(b.rpc('getMe')).rejects.toMatchObject({ status: 401 }); await expect(b.auth('second', { flow: r.flow, code: now })).rejects.toThrow(); await b.auth('second', { flow: r.flow, code: codes[0] }); expect((await b.rpc('getMe')).handle).toBe('tito'); expect((await b.auth('security')).recovery).toBe(9);
   });
-  it('várias contas no mesmo navegador, trocar e terminar sessões', async () => { const a = await join2('um1'); await a.auth('register', { name: 'Dois', handle: 'dois', birth: '1990-01-01', contact: 'dois@mail.pt', password: 'segredo-forte-fiavel-dois' }); const st = await a.auth('state'); expect(st.accounts.map((k: { handle: string }) => k.handle)).toEqual(['dois', 'um1']); await a.auth('switchTo', { user: a.id }); expect((await a.rpc('getMe')).handle).toBe('um1'); const o = browser(); await o.auth('login', { who: 'um1', password: 'segredo-forte-fiavel-um1' }); await o.auth('revoke', {}); await expect(a.rpc('getMe')).rejects.toMatchObject({ status: 401 }); });
+  it('várias contas no mesmo navegador, trocar e terminar sessões', async () => { const a = await join2('um1'); await a.auth('register', { termsVersion:TERMS, name: 'Dois', handle: 'dois', birth: '1990-01-01', contact: 'dois@mail.pt', password: 'segredo-forte-fiavel-dois' }); const st = await a.auth('state'); expect(st.accounts.map((k: { handle: string }) => k.handle)).toEqual(['dois', 'um1']); await a.auth('switchTo', { user: a.id }); expect((await a.rpc('getMe')).handle).toBe('um1'); const o = browser(); await o.auth('login', { who: 'um1', password: 'segredo-forte-fiavel-um1' }); await o.auth('revoke', {}); await expect(a.rpc('getMe')).rejects.toMatchObject({ status: 401 }); });
   it('recusa outra origem, pedidos sem origem e corpos inválidos', async () => { const a = await join2('orig'), cookie = a.jar(), hit = (origin: string | undefined, body = 'null') => fetch(`${base()}/api/rpc/getMe`, { method: 'POST', headers: { cookie, 'content-type':'application/json', ...(origin && { origin }) }, body }); expect((await hit('https://mau.pt')).status).toBe(403); expect((await hit(undefined)).status).toBe(403); expect((await hit(ORIGIN, '{')).status).toBe(400); expect((await hit(ORIGIN)).status).toBe(200); const w = a.live('https://mau.pt'); await expect(w.open).rejects.toThrow(/401/); });
   it('denuncia sem conta: recebe o código por email, e as páginas legais abrem-se sem entrar', async () => {
     const alvo = await join2('alvo'), fora = browser(), { code: c } = await fora.auth('denounce', { link: `${ORIGIN}/perfil/alvo`, reason: 'identidade', note: 'Usa o nome e a fotografia de outra pessoa.', name: 'Eva Lopes', email: 'eva@fora.pt', good: true });
@@ -65,7 +66,7 @@ describe('rede', () => {
   it('um servidor real não ativa supervisão sem validação e mantém o apoio acessível', async () => {
     const adult = await join2('adultoguard'), minor = browser();
     const birth = new Date(Date.UTC(new Date().getUTCFullYear()-15,0,1)).toISOString().slice(0,10);
-    await minor.auth('register', { name: 'Pessoa Menor Teste', handle: 'menorguard', birth, contact: 'menorguard@mail.pt', password: 'segredo-forte-fiavel-menorguard' });
+    await minor.auth('register', { termsVersion:TERMS, name: 'Pessoa Menor Teste', handle: 'menorguard', birth, contact: 'menorguard@mail.pt', password: 'segredo-forte-fiavel-menorguard' });
     const me = await minor.rpc('getMe'); expect(me.minor).toBe(true);
     await minor.rpc('askGuard', { parent: 'adultoguard' });
     expect(await adult.rpc('getFamily')).toMatchObject({ verificationRequired:true, children:[{ state:'pedido', usedToday:0, week:[], friends:[], pending:[] }] });
@@ -117,7 +118,17 @@ describe('rede', () => {
   });
   it('duas pessoas veem-se em tempo real e nada se perde ao reiniciar', async () => {
     const a = await join2('rita'), b = await join2('joao'), wa = a.live(), wb = b.live(); await Promise.all([wa.open, wb.open]); await a.rpc('setFriend', { who: b.id, on: true }); await until(() => wb.got.some((e) => e.t === 'aviso')); await b.rpc('setFriend', { who: a.id, on: true }); await a.rpc('updateSettings',{online:true}); await b.rpc('updateSettings',{online:true}); expect((await a.rpc('getPeople'))[0].online).toBe(true); await a.rpc('publish', { text: 'Olá https://exemplo.pt', audience: 'amigos', media: [] }); await until(() => wb.got.some((e) => e.t === 'novo')); expect((await b.rpc('getFeed', { scope: 'recente' })).items[0].link.title).toBe('Como se vai chamar'); const { id } = await a.rpc('openChat', { who: b.id }); await a.rpc('sendMessage', { chat: id, text: 'então?' }); await until(() => wb.got.some((e) => e.t === 'mensagem')); await b.rpc('typing', { id }); await until(() => wa.got.some((e) => e.t === 'escreve')); wa.w.close(); wb.w.close();
-    await app.stop(); app = await start(cfg, opt); expect((await b.rpc('getMessages', { chat: id })).items.at(-1).text).toBe('então?'); expect((await b.rpc('getFeed', { scope: 'recente' })).items).toHaveLength(1);
+    // Simula uma linha de utilizador gravada por uma versão antiga, e outra pela nova.
+    const accepted=app.db.users.get(b.id)!.termsAccepted, legacy={v:'2020-01-01',at:1};
+    expect(accepted?.v).toBe(TERMS);
+    app.db.users.patch(a.id,{terms:legacy,termsAccepted:undefined,termsNotice:undefined});
+    await a.auth('state'); expect(app.db.users.get(a.id)!.termsNotice?.v).toBe(TERMS);
+    await app.stop(); app = await start(cfg, opt);
+    expect(app.db.users.get(a.id)).toMatchObject({terms:legacy,termsNotice:{v:TERMS}});
+    expect(app.db.users.get(a.id)!.termsAccepted).toBeUndefined();
+    expect(app.db.users.get(b.id)!.termsAccepted).toEqual(accepted);
+    expect((await a.rpc('getMe')).id).toBe(a.id);
+    expect((await b.rpc('getMessages', { chat: id })).items.at(-1).text).toBe('então?'); expect((await b.rpc('getFeed', { scope: 'recente' })).items).toHaveLength(1);
   });
   it('ficheiros: tipo pelo conteúdo, partes, limites e dono', async () => {
     const a = await join2('foto'), up = (b: Buffer, type = 'image/png') => a.send('/api/media?name=x.png&w=10&h=10', { method: 'POST', body: new Uint8Array(b), headers: { 'content-type': type } }), png = Buffer.concat([Buffer.from([0x89]), Buffer.from('PNG....'), Buffer.alloc(2000, 7)]), m = await (await up(png)).json(); expect(m).toMatchObject({ kind: 'foto', mime: 'image/png', size: png.length }); const part = await a.send(`/media/${m.id}`, { headers: { range: 'bytes=1-3' } }); expect([part.status, await part.text()]).toEqual([206, 'PNG']); expect((await a.send(`/media/${m.id}`, { headers: { range: 'bytes=9999-' } })).status).toBe(416); expect((await browser().send(`/media/${m.id}`)).status).toBe(404);

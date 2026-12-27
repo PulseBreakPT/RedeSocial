@@ -175,7 +175,7 @@ const TOGGLES = new Set<T.NoticeKind>(['gosto', 'gostoComentario', 'seguidor', '
 const SOFT = new Set<T.NoticeKind>(['gosto', 'rajada', 'gostoComentario', 'seguidor', 'republicou', 'publicou', 'grupoPublicou', 'somUsado', 'albumFotos']);
 export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string; key?: string; text?: string; name?: string; from?: string }) {
   const from = o.from ?? x.me, u = x.db.users.get(to);
-  if (!active(x, u) || u.memorial || (from === to && !['memoria', 'resumo', 'nivel', 'lembrete', 'vespera', 'chamadaMarcada', 'contagem', 'sondagem', 'guardado'].includes(kind)) || !u.settings.avisos[NOTICE_GROUP[kind]]) return;
+  if (!active(x, u) || u.memorial || (from === to && !['memoria', 'resumo', 'nivel', 'lembrete', 'vespera', 'chamadaMarcada', 'contagem', 'sondagem', 'guardado'].includes(kind)) || (kind!=='termos' && !u.settings.avisos[NOTICE_GROUP[kind]])) return;
   if (from && from !== to && (blocked(x, from, to) || has(x, 'silencia', to, from) || has(x, 'restringe', to, from))) return;
   // Avisos iguais por ver juntam-se num só: "Inês e mais 3 gostaram".
   const key = `${kind}:${o.key ?? newId('')}`, past = x.db.notices.by('key', `${to}:${key}`), old = past.find((n) => !n.read);
@@ -197,7 +197,7 @@ export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string
   x.env.emit([to], { t: 'mudou', topics: ['notices'] });
   // A sugestão de apoio pode revelar saúde mental ou vitimização, até num ecrã bloqueado.
   // Fica na lista autenticada, sem toast, push nem email (nem conteúdo nem indicação sensível).
-  if (kind === 'apoio' || kind === 'escudo') return;
+  if (kind === 'apoio' || kind === 'escudo' || (kind==='termos' && !u.settings.avisos.sistema)) return;
   if (!old && !row.digest && (!u.settings.soProximos || from==='sistema' || has(x,'proximo',to,from)) && !quiet(x, u.settings)) {
     x.env.emit([to], { t: 'aviso', notice: row.id, who: name, what: NOTICE_TEXT[kind], ...(o.name && { name: o.name }), ...(by && { face: face(by) }), href: o.href });
     // Um gosto não vale interromper alguém a toda a hora: passados cinco num dia, os mais leves ficam só na lista.
