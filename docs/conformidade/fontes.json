@@ -1608,6 +1608,42 @@
       "reviewScope": "IPTC-IIM, XMP, cabeçalhos JPEG APP1/APP13, autoria e licença",
       "finding": "Metadados IPTC/XMP também podem conter autoria e licenciamento; retirada indiscriminada pode afetar direitos.",
       "application": "Informar sobre efeito das transformações em permissões e créditos; não publicar cópia alterada quando a licença exigir conservação."
+    },
+    {
+      "id": "owasp-file-upload-cheatsheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html",
+      "title": "OWASP File Upload Cheat Sheet",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "multimedia"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "confiança no tipo declarado, nomes e zonas de armazenamento",
+      "finding": "O nome e Content-Type declarados pelo utilizador não devem determinar a confiança nem o caminho de armazenamento.",
+      "application": "Usar tipo observado pelo servidor nos álbuns de eventos e nomes genéricos para media; manter chaves de armazenamento independentes."
+    },
+    {
+      "id": "owasp-logging-vocabulary",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Vocabulary_Cheat_Sheet.html",
+      "title": "OWASP Logging Vocabulary Cheat Sheet",
+      "authority": "OWASP",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "multimedia"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "eventos de upload de ficheiros e renomeação antes da disponibilização",
+      "finding": "A disponibilização de ficheiros deve evitar referenciar o nome original desnecessariamente.",
+      "application": "Não enviar nome original de media normal no cliente, nem persistir/devolver nas superfícies normais; verificar logs e manter nome dos anexos quando deliberado."
     }
   ]
 }

@@ -3,7 +3,7 @@ import { chatIds, sit, system } from './chats';
 import { active, age, allows, as, ban, blocked, canSeeGroup, changed, friendIds, friends, guardOf, limit, minor, memberOf, need, notify, own, person, rank, read, write, idFor, onceKey, visibleCity, type Ctx } from './ctx';
 import { memberIds } from './groups';
 import { bool, Fault, id, int, list, obj, one, opt, text, url } from './schema';
-import { mediaIn } from './stories';
+import { mediaIn, useMedia, withoutMediaTags } from './stories';
 import { holiday, LATE } from './sinais';
 import { clip, DAY, day, fold, HOUR, newId } from './text';
 import type * as T from './types';
@@ -55,7 +55,7 @@ export const events = {
       ...eventView(x, e), log: [...(e.log ?? [])].reverse().map((l) => ({ at: l.at, what: l.what, by: person(x, l.by) })), once: !!e.base, guests: x.db.rsvps.by('event', e.id).filter((r) => r.state !== 'nao' && (e.host === x.me || !blocked(x, x.me, r.user))).sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.at - b.at).slice(0, 300).map((r) => ({ person: person(x, r.user), state: r.state,
         ...(r.state==='vou' && isHost(x,e) && {solo:r.solo, absent:endOf(e)<x.now && !e.here?.includes(r.user)}),
         ...(r.state==='vou' && (isHost(x,e)||answer(x,e)==='vou') && {ride:r.ride}) })),
-      bring: (e.bring ?? []).map((b) => ({ id: b.id, what: b.what, mine: b.who === x.me, canDrop: b.by === x.me || isHost(x, e), ...(b.who && { who: person(x, b.who) }) })), album: see && !e.days && !e.cancelled && e.at <= x.now, photos: see ? (e.photos ?? []).map((p) => ({ media: p.media, by: person(x, p.by), canDrop: p.by === x.me || isHost(x, e) })) : [], talking: c ? chatIds(x, c).length : 0,
+      bring: (e.bring ?? []).map((b) => ({ id: b.id, what: b.what, mine: b.who === x.me, canDrop: b.by === x.me || isHost(x, e), ...(b.who && { who: person(x, b.who) }) })), album: see && !e.days && !e.cancelled && e.at <= x.now, photos: see ? (e.photos ?? []).map((p) => ({ media: withoutMediaTags(p.media), by: person(x, p.by), canDrop: p.by === x.me || isHost(x, e) })) : [], talking: c ? chatIds(x, c).length : 0,
     };
   }),
   saveEvent: write('events', obj({ id: opt(id), ...EVENT, /** Num encontro que se repete: mudar só esta data. */ only: opt(bool), key: opt(onceKey) }), (x, i) => {
@@ -142,8 +142,8 @@ export const events = {
     changed(x, chatIds(x, c), 'chats'); say(x, e); return { id: c.id };
   }),
   addEventPhotos: write('events', obj({ id, media: list(mediaIn, 10, 1) }), (x, i) => {
-    const e = eventRow(x, i.id), all = e.photos ?? []; if (!album(x, e)) ban('O álbum é de quem foi.'); if (e.cancelled || e.days || e.at > x.now) ban('O álbum abre quando o encontro começar.'); limit(x, 'album', 30, HOUR); own(x, i.media.map((m) => m.id)); if (i.media.some((m) => m.kind !== 'foto' && m.kind !== 'video')) throw new Fault('No álbum entram fotografias e vídeos.'); if (all.length + i.media.length > 300) throw new Fault('O álbum já tem 300 fotografias.', 'limite');
-    x.db.events.patch(e.id, { photos: [...all, ...i.media.filter((m) => !all.some((p) => p.media.id === m.id)).map((m) => ({ media: m as T.MediaUse, by: x.me, at: x.now }))] }); tell(x, e, 'Há fotografias novas no álbum.'); say(x, e);
+    const e = eventRow(x, i.id), all = e.photos ?? []; if (!album(x, e)) ban('O álbum é de quem foi.'); if (e.cancelled || e.days || e.at > x.now) ban('O álbum abre quando o encontro começar.'); limit(x, 'album', 30, HOUR); own(x, i.media.map((m) => m.id)); const media=i.media.map(m=>useMedia(x,m));if (media.some((m) => m.kind !== 'foto' && m.kind !== 'video')) throw new Fault('No álbum entram fotografias e vídeos.'); if (all.length + i.media.length > 300) throw new Fault('O álbum já tem 300 fotografias.', 'limite');
+    x.db.events.patch(e.id, { photos: [...all, ...media.filter((m) => !all.some((p) => p.media.id === m.id)).map((m) => ({ media: m, by: x.me, at: x.now }))] }); tell(x, e, 'Há fotografias novas no álbum.'); say(x, e);
   }),
   dropEventPhoto: write('events', obj({ id, media: id }), (x, i) => { const e = eventRow(x, i.id), p = need(e.photos?.find((k) => k.media.id === i.media), 'Essa fotografia já não está no álbum.'); if (p.by !== x.me && !isHost(x, e)) ban('Esta fotografia não é tua.'); x.db.events.patch(e.id, { photos: e.photos!.filter((k) => k !== p) }); x.db.media.del(p.media.id); x.env.dropMedia([p.media.id]); say(x, e); }),
   /** O tempo que se espera à hora do encontro. Nada, se ainda faltar muito ou se não se souber onde é. */

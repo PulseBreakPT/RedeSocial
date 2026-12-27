@@ -1,6 +1,6 @@
 // Tudo o que acontece a um ficheiro antes de sair daqui: medir, reduzir, gravar, transcrever.
 import { getPrefs } from './prefs';
-import { madeByAi } from '../../core/files';
+import { madeByAi, sharedMediaName } from '../../core/files';
 import type { MediaRow, MediaUse } from '../../core/types';
 import { backend } from '../api/backend';
 import { locale, t } from './i18n';
@@ -27,8 +27,8 @@ async function shrink(file: File, wanted = 2048): Promise<{ blob: Blob; w: numbe
 }
 export async function send(file: File, o: { asFile?: boolean; onProgress?: (p: number) => void; max?: number } = {}): Promise<MediaRow> {
   const up = { name: file.name, ...o }; if (o.asFile) return backend().upload(file, up);
-  if (file.type.startsWith('image/')) { const ai = madeByAi(new Uint8Array(await file.slice(0, 4_000_000).arrayBuffer())), { blob, w, h } = await shrink(file, o.max); return backend().upload(blob, { ...up, w, h, ai }); }
-  if (/^(video|audio)\//.test(file.type)) return backend().upload(file, { ...up, ...await probe(file, file.type.startsWith('video/') ? 'video' : 'audio') });
+  if (file.type.startsWith('image/')) { const ai = madeByAi(new Uint8Array(await file.slice(0, 4_000_000).arrayBuffer())), { blob, w, h } = await shrink(file, o.max); return backend().upload(blob, { ...up, name:sharedMediaName('foto',undefined,blob.type), w, h, ai }); }
+  if (/^(video|audio)\//.test(file.type)) return backend().upload(file, { ...up, name:sharedMediaName(file.type.startsWith('video/')?'video':'audio',undefined,file.type), ...await probe(file, file.type.startsWith('video/') ? 'video' : 'audio') });
   return backend().upload(file, { ...up, asFile: true });
 }
 /** Doze cores da fotografia, para se ver desfocada antes de chegar. Só vai nas publicações: quem a recebe já podia ver a fotografia. */
