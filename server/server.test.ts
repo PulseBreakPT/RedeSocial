@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { request } from 'node:http';
 import { crc32 } from 'node:zlib';
-import { totp } from '../core/auth';
+import { digest, totp } from '../core/auth';
 import { start } from './app';
 import { config } from './config';
 import { internal } from './services';
@@ -42,7 +42,7 @@ describe('contas', () => {
     await b.auth('second',{flow:r.flow,code:codes[0]}); expect((await b.rpc('getPanel',{days:7})).people).toBeGreaterThan(0);
   });
   it('confirma o email, entra com código e recupera a palavra-passe', async () => {
-    const b = await join2('bia'); await until(() => mails.some((m) => m.to === 'bia@mail.pt')); await b.auth('contactConfirm', { to: 'bia@mail.pt', code: code('bia@mail.pt') }); expect((await b.auth('security')).emailOk).toBe(true); const c = browser(); await c.auth('sendCode', { to: 'bia@mail.pt', why: 'entrar' }); await expect(c.auth('loginCode', { to: 'bia@mail.pt', code: '000000' })).rejects.toThrow(/não está certo/); await c.auth('loginCode', { to: 'bia@mail.pt', code: code('bia@mail.pt') }); expect((await c.rpc('getMe')).handle).toBe('bia'); await expect(c.auth('loginCode', { to: 'bia@mail.pt', code: code('bia@mail.pt') })).rejects.toThrow(/válido/);
+    const b = await join2('bia'); await until(() => mails.some((m) => m.to === 'bia@mail.pt')); await b.auth('contactConfirm', { to: 'bia@mail.pt', code: code('bia@mail.pt') }); expect((await b.auth('security')).emailOk).toBe(true); const c = browser(); await c.auth('sendCode', { to: 'bia@mail.pt', why: 'entrar' }); expect(app.vault.codes.get('entrar:bia@mail.pt')?.hash).not.toBe(await digest(`entrar:bia@mail.pt:${code('bia@mail.pt')}`)); await expect(c.auth('loginCode', { to: 'bia@mail.pt', code: '000000' })).rejects.toThrow(/não está certo/); await c.auth('loginCode', { to: 'bia@mail.pt', code: code('bia@mail.pt') }); expect((await c.rpc('getMe')).handle).toBe('bia'); await expect(c.auth('loginCode', { to: 'bia@mail.pt', code: code('bia@mail.pt') })).rejects.toThrow(/válido/);
     const n = mails.length; expect(await c.auth('sendCode', { to: 'ninguem@mail.pt', why: 'recuperar' })).toEqual({ to: 'ninguem@mail.pt' }); expect(mails).toHaveLength(n); const d = browser(); await d.auth('sendCode', { to: 'bia@mail.pt', why: 'recuperar' }); await d.auth('reset', { to: 'bia@mail.pt', code: code('bia@mail.pt'), password: 'nova-segura-mais-longa-1' }); await expect(b.rpc('getMe')).rejects.toMatchObject({ status: 401 });
   });
   it('diz se o nome está livre antes de criar a conta', async () => { await join2('nuno'); const b = browser(); expect(await b.auth('tryHandle', { handle: 'nuno_livre' })).toEqual({ free: true, ideas: [] }); const r = await b.auth('tryHandle', { handle: 'NUNO' }); expect(r.free).toBe(false); expect(r.ideas).toHaveLength(3); for (const h of r.ideas) expect((await b.auth('tryHandle', { handle: h })).free).toBe(true); });

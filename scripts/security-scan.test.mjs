@@ -16,6 +16,7 @@ test('deteta tokens, chaves e credenciais literais sem devolver valores', () => 
   assert.deepEqual(secretKinds(Buffer.from(fakeToken)), ['GitHub token']);
   assert.deepEqual(secretKinds(Buffer.from(fakePem)), ['chave privada']);
   assert.deepEqual(secretKinds(Buffer.from(fakeConfig)), ['configuração literal sensível']);
+  assert.deepEqual(secretKinds(Buffer.from(['LARGO_OTP_KEY', '=', 'c'.repeat(64)].join(''))), ['configuração literal sensível']);
   assert.deepEqual(secretKinds(Buffer.from(fakeUrl)), ['credencial em URL']);
   assert.deepEqual(secretKinds(Buffer.from('ANTHROPIC_API_KEY=\nLARGO_BACKUP_KEY=${PLACEHOLDER}')), []);
 });
@@ -39,11 +40,12 @@ test('verifica versões antigas dos ficheiros incluindo um segredo já eliminado
   const dir = mkdtempSync(join(tmpdir(), 'largo-secscan-'));
   const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
   try { git('init', '-q'); git('config', 'user.name', 'Synthetic'); git('config', 'user.email', 'synthetic@example.invalid');
-    writeFileSync(join(dir, '.env.local'), fakeConfig); writeFileSync(join(dir, 'x.txt'), fakeToken); git('add', '.'); git('commit', '-qm', 'Primeiro teste');
+    writeFileSync(join(dir, '.env.local'), fakeConfig); writeFileSync(join(dir, 'x.txt'), fakeToken); git('add', '.'); git('commit', '-qm', 'Primeiro teste '+fakeToken);
     git('rm', '.env.local', 'x.txt'); writeFileSync(join(dir, 'safe.txt'), 'sem dados privados'); git('add', '.'); git('commit', '-qm', 'Remoção teste');
     assert.equal(scan(dir).findings.length, 0); const history = scan(dir, { history: true });
     assert.equal(history.commits, 2); assert.ok(history.findings.some(f => f.path === 'x.txt' && f.kind === 'GitHub token')); assert.ok(!JSON.stringify(history).includes(fakeToken));
     assert.ok(history.findings.some(f => f.path === '.env.local'));
+    assert.ok(history.findings.some(f => f.path === '[mensagem de commit]' && f.kind === 'GitHub token'));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 test('a publicação falha de forma segura e não regista o segredo', () => {
@@ -60,4 +62,25 @@ test('o Vite só expõe opções integradas, não VITE_* arbitrárias', async ()
   const old = process.env.VITE_INTERNAL_AUDIT_CANARY; process.env.VITE_INTERNAL_AUDIT_CANARY = 'synthetic-canary-do-not-bundle';
   try { const config = await resolveConfig({}, 'build', 'production'); assert.deepEqual(config.envPrefix, []); assert.equal(Object.hasOwn(config.env, 'VITE_INTERNAL_AUDIT_CANARY'), false); assert.equal(config.build.sourcemap, false); }
   finally { if (old === undefined) delete process.env.VITE_INTERNAL_AUDIT_CANARY; else process.env.VITE_INTERNAL_AUDIT_CANARY = old; }
+});
+
+test('bloqueia configurações de autenticação npm com valores literais, mesmo com chaves curtas', () => {
+  const credential = ['base64', 'Synthetic'].join('-');
+  assert.deepEqual(secretKinds(Buffer.from('//registry.example.invalid/:_authToken='+credential)), ['autenticação npm literal']);
+  assert.deepEqual(secretKinds(Buffer.from('_auth='+credential)), ['autenticação npm literal']);
+  assert.deepEqual(secretKinds(Buffer.from('//registry.example.invalid/:_authToken=${NPM_TOKEN}')), []);
+  for (const f of ['.netrc', '.pypirc', '.envrc', 'site/.htpasswd', 'data.sqlite-journal']) assert.equal(forbiddenPath(f), true, f);
+  assert.equal(forbiddenPath('backups/restore.sql', true), true);
+  assert.equal(forbiddenPath('assets/main.js.MAP', true), true);
+});
+test('recusa source maps inline ou externos sem depender da extensão do ficheiro descritivo', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'largo-artifact-maps-'));
+  try {
+    writeFileSync(join(dir, 'inline.js'), 'const x=1;\n//'+ '# sourceMappingURL=data:application/json;base64,e30=');
+    writeFileSync(join(dir, 'style.css'), 'body{}\n/*'+ '# sourceMappingURL=debug.json */');
+    writeFileSync(join(dir, 'safe.js'), 'const x=1;');
+    const findings = scan(dir, {artifact:true}).findings;
+    assert.equal(findings.length, 2);
+    assert.ok(findings.every(f => f.kind === 'referência source map publicada'));
+  } finally { rmSync(dir, {recursive:true,force:true}); }
 });

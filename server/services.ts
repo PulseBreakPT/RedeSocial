@@ -9,6 +9,7 @@ import nodemailer from 'nodemailer';
 import * as webpush from 'web-push';
 import { parsePushSubscription, type Vault } from '../core/auth';
 import { ipAddress } from './webSecurity';
+import { boundedPreview } from './previewBudget';
 import type { LinkCard } from '../core/types';
 import type { Config } from './config';
 
@@ -46,22 +47,20 @@ export const internal = (value:string) => {
   if(ip.version===4)return a===0||a===10||a===127||a===100&&b!>=64&&b!<128||a===169&&b===254||a===172&&b!>=16&&b!<32||a===192&&(b===168||b===0||b===2||b===88&&c===99)||a===198&&(b===18||b===19||b===51&&c===100)||a===203&&b===0&&c===113||a!>=224;
   return (a!&0xe000)!==0x2000||a===0x2001&&(b!<0x200||b===0xdb8)||a===0x2002||a===0x3fff&&b!<0x1000;
 };
-function fetchPage(u: URL, hops = 3): Promise<{ url: URL; html: string }> {
+function fetchPage(u: URL, hops = 3, deadline = Date.now()+6000): Promise<{ url: URL; html: string }> {
   return new Promise((ok, no) => {
-    if (!/^https?:$/.test(u.protocol) || (u.port && !['80', '443'].includes(u.port)) || u.username || u.password) return no(new Error('endereço')); if (isIP(u.hostname.replace(/^\[|\]$/g, '')) && internal(u.hostname.replace(/^\[|\]$/g, ''))) return no(new Error('interno'));
+    if (Date.now()>=deadline || !/^https?:$/.test(u.protocol) || (u.port && !['80', '443'].includes(u.port)) || u.username || u.password) return no(new Error('endereço')); if (isIP(u.hostname.replace(/^\[|\]$/g, '')) && internal(u.hostname.replace(/^\[|\]$/g, ''))) return no(new Error('interno'));
     const req = (u.protocol === 'https:' ? https : http).get(u, { timeout: 4000, headers: { 'user-agent': 'Mozilla/5.0 (compatible; LinkPreview/1.0)', accept: 'text/html', 'accept-language': 'pt-PT,pt;q=0.9,en;q=0.5' }, lookup: (h, o, cb) => lookup(h, { ...o, all: true }, (e, list) => { if (e) return cb(e, '', 4); const good = list.filter((a) => !internal(a.address)); if (!good.length) return cb(new Error('interno') as NodeJS.ErrnoException, '', 4); if (o.all) (cb as unknown as (e: null, l: typeof good) => void)(null, good); else cb(null, good[0]!.address, good[0]!.family); }) }, (r) => {
-      if (r.statusCode! >= 300 && r.statusCode! < 400 && r.headers.location && hops) { r.destroy(); let next: URL; try { next = new URL(r.headers.location, u); } catch { return no(new Error('endereço')); } return ok(fetchPage(next, hops - 1)); } if (r.statusCode !== 200 || !/html/.test(r.headers['content-type'] ?? '')) { r.destroy(); return no(new Error('tipo')); }
+      if (r.statusCode! >= 300 && r.statusCode! < 400 && r.headers.location && hops) { r.destroy(); let next: URL; try { next = new URL(r.headers.location, u); } catch { return no(new Error('endereço')); } if(u.protocol==='https:'&&next.protocol!=='https:')return no(new Error('transporte')); return ok(fetchPage(next, hops - 1, deadline)); } if (r.statusCode !== 200 || !/html/.test(r.headers['content-type'] ?? '')) { r.destroy(); return no(new Error('tipo')); }
       let html = ''; r.setEncoding('utf8'); const end = () => ok({ url: u, html }); r.on('data', (d: string) => { html += d; if (html.length > 400_000 || /<\/head>/i.test(d)) { end(); r.destroy(); } }); r.on('end', end); r.on('error', no);
-    }); req.on('timeout', () => req.destroy(new Error('tempo'))); req.on('error', no); setTimeout(() => req.destroy(new Error('tempo')), 6000).unref();
+    }); req.on('timeout', () => req.destroy(new Error('tempo'))); req.on('error', no); const timer=setTimeout(() => req.destroy(new Error('tempo')), Math.max(1,deadline-Date.now()));timer.unref();req.once('close',()=>clearTimeout(timer));
   });
 }
 const decode = (s: string) => s.replace(/&(amp|lt|gt|quot|apos|nbsp|#\d+|#x[\da-f]+);/gi, (m, k: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' })[k.toLowerCase()] ?? (k[0] === '#' ? String.fromCodePoint(Math.min(0x10ffff, k[1]!.toLowerCase() === 'x' ? parseInt(k.slice(2), 16) : Number(k.slice(1)))) : m)).replace(/\s+/g, ' ').trim();
-const cards = new Map<string, LinkCard | undefined>();
-export async function preview(link: string): Promise<LinkCard | undefined> {
-  if (cards.has(link)) return cards.get(link); const card = await fetchPage(new URL(link)).then(({ url, html }): LinkCard | undefined => { const tag = (n: string) => { const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${n}["'][^>]*>`, 'i'))?.[0]?.match(/content=(["'])([\s\S]*?)\1/i)?.[2]; return m && decode(m); }; const site = url.hostname.replace(/^www\./, ''), title = tag('og:title') ?? decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? ''); const about = tag('og:description') ?? tag('description'); const published = Date.parse(tag('article:published_time') ?? tag('datePublished') ?? '');
+export const preview=boundedPreview(async(link:string):Promise<LinkCard|undefined>=> {
+  return fetchPage(new URL(link)).then(({ url, html }): LinkCard | undefined => { const tag = (n: string) => { const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${n}["'][^>]*>`, 'i'))?.[0]?.match(/content=(["'])([\s\S]*?)\1/i)?.[2]; return m && decode(m); }; const site = url.hostname.replace(/^www\./, ''), title = tag('og:title') ?? decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? ''); const about = tag('og:description') ?? tag('description'); const published = Date.parse(tag('article:published_time') ?? tag('datePublished') ?? '');
     return title ? { ...(published > 0 && published <= Date.now() && { published }), url: link, title: title.slice(0, 200), site: (tag('og:site_name') ?? site).slice(0, 60), ...(about && { text: about.slice(0, 300) }) } : undefined; }, () => undefined);
-  if (cards.size > 2000) cards.clear(); cards.set(link, card); return card;
-}
+});
 
 // ---------- Google e Apple ----------
 const b64 = (s: string | Buffer) => Buffer.from(s).toString('base64url');

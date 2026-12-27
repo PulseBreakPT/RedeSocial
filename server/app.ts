@@ -2,6 +2,7 @@
 import { annualReport, checkExposure, inactiveAccounts } from './trust';
 import { modern } from '../core/antigo';
 import { createHash } from 'node:crypto';
+import { otpDigest } from './otpSecurity';
 import { existsSync, readdirSync, readFileSync, lstatSync } from 'node:fs';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, relative } from 'node:path';
@@ -38,7 +39,8 @@ const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.j
 
 export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai']; weather?: Env['weather'] } = {}) {
   if(cfg.bindHost&&!['127.0.0.1','::1','0.0.0.0','::'].includes(cfg.bindHost))throw new Error('LARGO_BIND_HOST deve ser um endereço local ou wildcard explícito.');
-  const origin = assertWebConfig(cfg);
+  const origin = assertWebConfig(cfg),codeDigest=otpDigest(cfg.otpKey);
+  if(cfg.production&&cfg.otpKey===undefined)console.warn('LARGO_OTP_KEY não configurada; códigos temporários não sobrevivem a reinícios.');
   // ---------- dados ----------
   let queue: Change[] = [], busy: Promise<void> | undefined, closed = false;
   const wrote = (table: string, id: string, row: unknown) => { queue.push({ table, id, json: row === null ? null : JSON.stringify(row) }); };
@@ -86,7 +88,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const cookies = (q: IncomingMessage) => Object.fromEntries((q.headers.cookie ?? '').split(';').map((c) => { const i = c.indexOf('='); return [c.slice(0, i).trim(), c.slice(i + 1).trim()]; })), tokens = (q: IncomingMessage) => (cookies(q)[NAME] ?? '').split('.').filter((t) => /^[\w-]{20,60}$/.test(t)).slice(0, 6);
   const ipOf = (q: IncomingMessage) => clientIP(q, cfg);
   const cookie = (r: ServerResponse, value: string) => r.appendHeader('set-cookie', `${value}; Path=/; HttpOnly${secure ? '; Secure' : ''}`), same = (q: IncomingMessage) => { const o = q.headers.origin; return !!o && origins.has(o); };
-  const authEnv = (q: IncomingMessage, r: ServerResponse): AuthEnv => ({ x: ctx(), vault, methods: {...methods,maxUpload:effectiveUpload(ctx(),cfg.maxUpload)}, tokens: tokens(q), set: (t) => cookie(r, `${NAME}=${t.join('.')}; Max-Age=${t.length ? 90 * 86400 : 0}; SameSite=Lax`), ua: q.headers['user-agent'] ?? '', ip: ipOf(q), origin, site: cfg.site, ...(cfg.admin && { admin: cfg.admin }), allowFirstAdmin:cfg.allowFirstAdmin, ...(process.env.LARGO_EXPOSURE_DIR && {checkExposure:(p:string)=>checkExposure(p,process.env.LARGO_EXPOSURE_DIR!)}), hash: ext.hash, verify: ext.verify, deliver, hit, closed: (l) => l.forEach((s) => bySession.get(s)?.forEach((w) => w.close(4001))), passkeys: () => import('../core/passkeys') });
+  const authEnv = (q: IncomingMessage, r: ServerResponse): AuthEnv => ({ x: ctx(), vault, methods: {...methods,maxUpload:effectiveUpload(ctx(),cfg.maxUpload)}, tokens: tokens(q), set: (t) => cookie(r, `${NAME}=${t.join('.')}; Max-Age=${t.length ? 90 * 86400 : 0}; SameSite=Lax`), ua: q.headers['user-agent'] ?? '', ip: ipOf(q), origin, site: cfg.site, ...(cfg.admin && { admin: cfg.admin }), allowFirstAdmin:cfg.allowFirstAdmin, ...(process.env.LARGO_EXPOSURE_DIR && {checkExposure:(p:string)=>checkExposure(p,process.env.LARGO_EXPOSURE_DIR!)}), hash: ext.hash, verify: ext.verify, codeDigest, deliver, hit, closed: (l) => l.forEach((s) => bySession.get(s)?.forEach((w) => w.close(4001))), passkeys: () => import('../core/passkeys') });
   const body = async (q: IncomingMessage, max = 512 * 1024) => { if (Number(q.headers['content-length'] ?? 0) > max) throw new Fault('Isso é grande demais para enviar.'); const all: Buffer[] = []; let n = 0; for await (const b of q) { n += (b as Buffer).length; if (n > max) throw new Fault('Isso é grande demais para enviar.'); all.push(b as Buffer); } return Buffer.concat(all).toString('utf8'); };
   const json = (r: ServerResponse, status: number, v: unknown) => { r.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); r.end(JSON.stringify(v ?? null)); };
   const go = (r: ServerResponse, to: string) => { r.writeHead(303, { location: to, 'cache-control': 'no-store' }); r.end(); };

@@ -25,8 +25,8 @@ const TOKENS = [
 const FAKE = /^(?:password|passwd|secret|example|sample|placeholder|changeme|your[_-]?(?:password|secret|token)|test(?:-password)?|pass|dbpass|Senha|\$\{[^}]+\}|<[^>]+>)$/i;
 const ENV = /(?:^|\/)\.env(?:$|\.)/i;
 const template = /(?:^|\/)\.env\.(?:example|sample|template)$/i;
-const privateFile = /(?:^|\/)(?:\.git|\.ssh|\.aws|\.gcloud|\.npmrc|id_rsa|id_ed25519|credentials\.json|secrets\.json)(?:$|\/)|\.(?:db(?:-wal|-shm)?|sqlite(?:3)?(?:-wal|-shm)?|p12|pfx|pem|key|bak|backup|dump|lgbak)(?:$|\.)/i;
-export const forbiddenPath = (p, artifact = false) => (ENV.test(p) && (artifact || !template.test(p))) || privateFile.test(p) && (artifact || !/(?:^|\/)\.npmrc$/i.test(p)) || artifact && /(?:\.map$|(?:^|\/)dist-server(?:\/|$)|(?:^|\/)dados(?:\/|$))/.test(p);
+const privateFile = /(?:^|\/)(?:\.git|\.ssh|\.aws|\.gcloud|\.npmrc|\.netrc|\.pypirc|\.htpasswd|\.envrc|id_rsa|id_ed25519|credentials\.json|secrets\.json)(?:$|\/)|\.(?:db(?:-wal|-shm|-journal)?|sqlite(?:3)?(?:-wal|-shm|-journal)?|p12|pfx|pem|key|bak|backup|dump|lgbak)(?:$|\.)/i;
+export const forbiddenPath = (p, artifact = false) => (ENV.test(p) && (artifact || !template.test(p))) || privateFile.test(p) && (artifact || !/(?:^|\/)\.npmrc$/i.test(p)) || artifact && /(?:\.map(?:$|\.)|(?:^|\/)dist-server(?:\/|$)|(?:^|\/)(?:dados|backups)(?:\/|$))/i.test(p);
 export function secretKinds(bytes) {
   const s = bytes.toString('utf8');
   const kinds = new Set();
@@ -36,8 +36,11 @@ export function secretKinds(bytes) {
   }
   // Valores literais atribuídos à configuração de produção. Ignora referências a variáveis,
   // valores ilustrativos e chaves nomeadas dentro do README. A combinação chave+valor é analisada em todas as fontes.
-  const assign = /(?:^|\n)[ \t]*(?:export[ \t]+)?(?:ANTHROPIC_API_KEY|OPENAI_API_KEY|DATABASE_URL|SMTP_URL|TWILIO_AUTH_TOKEN|GOOGLE_CLIENT_SECRET|APPLE_PRIVATE_KEY|LARGO_BACKUP_KEY|TURN_PASSWORD|TURN_SHARED_SECRET|GITHUB_TOKEN|NPM_TOKEN|AWS_SECRET_ACCESS_KEY|SESSION_SECRET|JWT_SECRET|AZURE_STORAGE_CONNECTION_STRING)[ \t]*=[ \t]*["']?([^\s"'`\r\n#]+)["']?/g;
+  const assign = /(?:^|\n)[ \t]*(?:export[ \t]+)?(?:ANTHROPIC_API_KEY|OPENAI_API_KEY|DATABASE_URL|SMTP_URL|TWILIO_AUTH_TOKEN|GOOGLE_CLIENT_SECRET|APPLE_PRIVATE_KEY|LARGO_BACKUP_KEY|LARGO_OTP_KEY|TURN_PASSWORD|TURN_SHARED_SECRET|GITHUB_TOKEN|NPM_TOKEN|AWS_SECRET_ACCESS_KEY|SESSION_SECRET|JWT_SECRET|AZURE_STORAGE_CONNECTION_STRING)[ \t]*=[ \t]*["']?([^\s"'`\r\n#]+)["']?/g;
   for (const m of s.matchAll(assign)) if (m[1].length >= 16 && !FAKE.test(m[1]) && !/^(?:<|\$|\.{2,}|your[-_]|example[-_]|https?:\/\/example\.)/i.test(m[1])) kinds.add('configuração literal sensível');
+  // npm aceita autenticação por registry em .npmrc; o ficheiro só pode conter referências ao ambiente.
+  const npmAuth = /(?:^|\n)[ \t]*(?:\/\/[^\s=]+:)?(?:_authToken|_auth|_password)[ \t]*=[ \t]*["']?([^\s"'`\r\n#]+)/gi;
+  for (const m of s.matchAll(npmAuth)) if (!FAKE.test(m[1]) && !/^(?:<|\$\{|\.{2,}|your[-_]|example[-_])/i.test(m[1])) kinds.add('autenticação npm literal');
   return [...kinds];
 }
 const git = (args, root, options = {}) => execFileSync('git', args, { cwd: root, maxBuffer: 128 * 1024 * 1024, ...options });
@@ -52,7 +55,8 @@ export function scan(root, { history = false, artifact = false } = {}) {
     if (!seen.has(tag)) { seen.add(tag); findings.push({ path, kind, ...(blob ? { blob } : {}) }); }
   };
   let files = 0, bytes = 0, blobs = 0, commits = 0;
-  const examine = (p, data, blob) => { files++; bytes += data.length; if (forbiddenPath(p, artifact)) found(p, 'ficheiro privado/exposto', blob); for (const type of secretKinds(Buffer.from(p))) found(p, `nome contém ${type}`, blob); for (const type of secretKinds(data)) if (!reviewedHistoricalFixture(p, blob, type)) found(p, type, blob); };
+  const examine = (p, data, blob) => { files++; bytes += data.length; if (forbiddenPath(p, artifact)) found(p, 'ficheiro privado/exposto', blob);
+    if (artifact && /\.(?:js|mjs|cjs|css)$/i.test(p) && /(?:\/\/[#@]|\/\*[#@])\s*sourceMappingURL\s*=/.test(data.toString('utf8'))) found(p, 'referência source map publicada', blob); for (const type of secretKinds(Buffer.from(p))) found(p, `nome contém ${type}`, blob); for (const type of secretKinds(data)) if (!reviewedHistoricalFixture(p, blob, type)) found(p, type, blob); };
   if (artifact) {
     if (!existsSync(root)) throw new Error('Diretório do artefacto inexistente. Faz primeiro o build.');
     const walk = (dir) => { for (const name of readdirSync(dir)) { const path = resolve(dir, name), rel = relative(root, path), stats = lstatSync(path); if (stats.isSymbolicLink()) { found(rel, 'ligação simbólica no artefacto'); continue; } if (stats.isDirectory()) { if (forbiddenPath(rel, true)) found(rel, 'diretório privado no artefacto'); walk(path); } else if (stats.isFile()) examine(rel, readFileSync(path)); } };
@@ -63,6 +67,13 @@ export function scan(root, { history = false, artifact = false } = {}) {
     if (history) {
       if (git(['rev-parse', '--is-shallow-repository'], root).toString().trim() === 'true') throw new Error('Histórico superficial: é necessário um clone completo.');
       commits = Number(git(['rev-list', '--all', '--count'], root).toString().trim());
+      // As mensagens de commit também podem transportar segredos; nunca escrever o conteúdo da mensagem.
+      const log = git(['log','--all','-z','--format=%H%x00%B'], root).toString('utf8').split('\0');
+      for (let i=0;i+1<log.length;i+=2) {
+        const commit = log[i];
+        if (!/^[0-9a-f]{40,64}$/.test(commit)) throw new Error('Leitura incompleta das mensagens de commit.');
+        for (const type of secretKinds(Buffer.from(log[i+1]))) found('[mensagem de commit]', type, commit);
+      }
       // O primeiro nome de um blob não cobre todos os seus aliases: verifica também todos os nomes históricos.
       const pathsSeen = new Set(git(['log', '--all', '--pretty=format:', '--name-only', '-z'], root).toString('utf8').split('\0').map(p => p.replace(/^\n+/, '')).filter(Boolean));
       for (const p of pathsSeen) { if (forbiddenPath(p)) found(p, 'ficheiro privado no histórico'); for (const type of secretKinds(Buffer.from(p))) found(p, `nome histórico contém ${type}`); }
@@ -82,5 +93,5 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
     for (const { path, kind, blob } of result.findings) console.error(`${kind}: ${JSON.stringify(path)}${blob ? ` (blob ${blob})` : ''}`);
     console.log(`Segurança: ${result.files} inspeções (${result.blobs} blobs históricos; ${result.commits} commits), ${result.bytes} bytes; ${result.findings.length} sinais. Nenhum valor de credencial foi mostrado.`);
     if (result.findings.length) process.exitCode = 1;
-  } catch (e) { console.error('Verificação de segurança incompleta:', e instanceof Error ? e.message.split('\n')[0] : 'erro desconhecido'); process.exitCode = 2; }
+  } catch (e) { console.error('Verificação de segurança incompleta:', e instanceof Error && !secretKinds(Buffer.from(e.message)).length ? e.message.split('\n')[0] : 'erro desconhecido ou informação redigida'); process.exitCode = 2; }
 }

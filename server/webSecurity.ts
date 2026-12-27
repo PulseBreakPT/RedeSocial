@@ -40,8 +40,13 @@ function trustedProxy(q:IncomingMessage,cfg:Pick<Config,'trustProxy'|'trustedPro
 export const secureTransport = (q: IncomingMessage, cfg:Pick<Config,'trustProxy'|'trustedProxyIPs'|'proxyPrivate'>) => Boolean((q.socket as { encrypted?: boolean }).encrypted || (trustedProxy(q,cfg) && last(q.headers['x-forwarded-proto']) === 'https'));
 export function clientIP(q: IncomingMessage, cfg:Pick<Config,'trustProxy'|'trustedProxyIPs'|'proxyPrivate'>) { const ip=trustedProxy(q,cfg)?last(q.headers['x-forwarded-for']):undefined;return rateIP(ip&&ipAddress(ip)?ip:q.socket.remoteAddress??''); }
 export function requestTarget(raw: string | undefined, origin: string) {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || /[\\\u0000-\u0020\u007f]/.test(raw) || raw.length > 8192) throw new Fault('Endereço inválido.');
-  try { const url = new URL(raw, origin), path = decodeURIComponent(url.pathname); if (url.origin !== origin || /[\\\u0000-\u001f\u007f]/.test(path)) throw new Error(); return { url, path }; } catch { throw new Fault('Endereço inválido.'); }
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('#') || /[\\\u0000-\u0020\u007f]/.test(raw) || raw.length > 8192) throw new Fault('Endereço inválido.');
+  try {
+    // O proxy, os registos, os limites e a API devem reconhecer a mesma rota.
+    // Verifica antes de URL normalizar segmentos `..`; não admite separadores codificados.
+    const wirePath=raw.split('?')[0]!;
+    if (/%2f|%5c/i.test(wirePath) || decodeURIComponent(wirePath).split('/').some(s=>s==='.'||s==='..')) throw new Error();
+    const url = new URL(raw, origin), path = decodeURIComponent(url.pathname); if (url.origin !== origin || /[\\\u0000-\u001f\u007f]/.test(path)) throw new Error(); return { url, path }; } catch { throw new Fault('Endereço inválido.'); }
 }
 export const jsonContent = (q: IncomingMessage) => /^application\/json(?:\s*;\s*charset\s*=\s*"?utf-8"?)?\s*$/i.test(String(q.headers['content-type'] ?? ''));
 export const formContent = (q: IncomingMessage) => /^application\/x-www-form-urlencoded(?:\s*;\s*charset\s*=\s*"?utf-8"?)?\s*$/i.test(String(q.headers['content-type'] ?? ''));

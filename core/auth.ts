@@ -24,6 +24,8 @@ export type Vault = ReturnType<typeof createVault>;
 export interface Methods { server: boolean; email: boolean; sms: boolean; google: boolean; apple: boolean; passkeys: boolean; push?: string; ai: boolean; ice: { urls: string | string[]; username?: string; credential?: string }[]; maxUpload: number }
 export interface AuthEnv {
   checkExposure?(value:string):Promise<void>;
+  /** OTP de baixa entropia: servidor usa MAC com chave que nunca é escrita na base. */
+  codeDigest?(value:string):Promise<string>;
   x: Ctx; vault: Vault; methods: Methods; tokens: string[]; set(tokens: string[]): void; ua: string; ip: string; origin: string; site: string; admin?: string; allowFirstAdmin?: boolean;
   hash(p: string): Promise<string>; verify(p: string, h: string): Promise<boolean>; deliver(to: string, subject: string, body: string): Promise<void>; hit(key: string, max: number, per: number): void; closed(sessions: string[]): void;
   passkeys(): Promise<typeof import('./passkeys')>;
@@ -109,8 +111,9 @@ export async function open(a: AuthEnv, user: string, staffProof=false, expectedV
 export const device = (ua: string) => { const b = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Navegador', o = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : ''; return o ? `${b} em ${o}` : b; };
 async function gate(a:AuthEnv,user:string){const c=a.vault.creds.get(user),version=credentialVersion(c); if(!c)throw stale();if(!c.totpOn)return open(a,user,false,version);const f=token(18),key=`2p:${await digest(f)}`;if(currentVersion(a.vault,user)!==version||!a.vault.creds.get(user)?.totpOn)throw stale();a.vault.codes.put({id:key,hash:'',until:a.x.now+10*MIN,tries:0,data:user,ownerVersion:version});return {need:'codigo' as const,flow:f};}
 
+const codeDigest=(a:AuthEnv,value:string)=>a.codeDigest?a.codeDigest(value):digest(value);
 async function issue(a: AuthEnv, purpose: string, to: string, subject: string, line: string, data?: string) {
-  const version=data?currentVersion(a.vault,data):undefined,code=digits(),k=`${purpose}:${to}`,hash=await digest(`${k}:${code}`);
+  const version=data?currentVersion(a.vault,data):undefined,code=digits(),k=`${purpose}:${to}`,hash=await codeDigest(a,`${k}:${code}`);
   if(data&&(!a.vault.creds.has(data)||currentVersion(a.vault,data)!==version))return;
   a.vault.codes.put({id:k,hash,until:a.x.now+10*MIN,tries:0,...(data&&{data,ownerVersion:version})});
   // O pedido tem o mesmo percurso de resposta, mesmo sem uma conta; o transporte não bloqueia a API.
@@ -118,8 +121,9 @@ async function issue(a: AuthEnv, purpose: string, to: string, subject: string, l
 }
 async function redeem(a: AuthEnv, purpose: string, to: string, code: string, owner?: string) {
   // Colado do telemóvel, o código pode trazer espaços ou um traço.
-  code=code.replace(/[\s-]/g,'');const k=`${purpose}:${to}`, hash=await digest(`${k}:${code}`), r=a.vault.codes.get(k);
+  code=code.replace(/[\s-]/g,'');const k=`${purpose}:${to}`, hash=await codeDigest(a,`${k}:${code}`), r=a.vault.codes.get(k);
   if (!validCode(r,a.x.now) || (owner && r.data!==owner) || !r.data || !a.vault.creds.has(r.data) || r.ownerVersion!==currentVersion(a.vault,r.data)) throw new Fault('Este código já não é válido. Pede outro.');
+  a.hit(`usar-codigo-conta:${r.data}`,20,10*MIN);
   if (!/^\d{6}$/.test(code) || r.hash!==hash) { failedCode(a,r); throw new Fault('O código não está certo.'); }
   // Nenhum await entre a leitura e o consumo, de modo que dois pedidos não o possam usar.
   a.vault.codes.del(k); return r;
@@ -197,7 +201,7 @@ export const authOps = {
   /** Só contactos confirmados recuperam ou entram. O retorno não revela a existência da conta. */
   sendCode:op(obj({to:text(200,3),why:one('recuperar','entrar')}),async(a,i)=>{
     const k=contact(i.to);if(!k)throw new Fault('Escreve o email ou o número de telemóvel da conta.');can(a,k);const to=(k.email??k.phone)!;a.hit(`codigo:${a.ip}`,10,HOUR);a.hit(`codigo:${to}`,4,15*MIN);
-    const c=find(a,to);if(c&&liveContact(c,k))await issue(a,i.why,to,'',i.why==='entrar'?'Usa este código para entrares.':'Usa este código para escolheres uma palavra-passe nova.',c.id);else await digest(`${i.why}:${to}:${digits()}`);return {to};
+    const c=find(a,to);if(c&&liveContact(c,k))await issue(a,i.why,to,'',i.why==='entrar'?'Usa este código para entrares.':'Usa este código para escolheres uma palavra-passe nova.',c.id);else await codeDigest(a,`${i.why}:${to}:${digits()}`);return {to};
   }),
   loginCode:op(obj({to:text(200,3),code:text(10,6)}),async(a,i)=>{
     const k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;a.hit(`usar:${a.ip}`,20,10*MIN);a.hit(`usar-contacto:${to}`,20,10*MIN);
@@ -246,14 +250,14 @@ export const authOps = {
     revokeOthers(a,c.id,s.id);const result=await codes(a,c.id,{totp:key,step,totpOn:true},s.id);a.vault.sessions.patch(s.id,{staffProof:true,staffProofAt:a.x.now});return result;
   }),
   recoveryCodes:op(obj({proof:opt(raw(200))}),async(a,i)=>{const {s,c,u}=await me(a);if(!c.totpOn)throw new Fault('Liga primeiro a verificação em dois passos.');sensitiveSession(a,s,u);await prove(a,c,s,i.proof);sameSession(a,c,s);a.hit(`codigos-recurso:${c.id}`,5,HOUR);return codes(a,c.id,{},s.id);}),
-  totpOff:op(obj({proof:opt(raw(200))}),async(a,i)=>{const {s,c,u}=await me(a);sensitiveSession(a,s,u);if(u.role!=='pessoa'&&a.methods.server&&!a.vault.passkeys.count('user',c.id))throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido');await prove(a,c,s,i.proof);sameSession(a,c,s);if(u.role!=='pessoa'&&a.methods.server&&!a.vault.passkeys.count('user',c.id))throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido');a.vault.creds.patch(c.id,{totp:undefined,totpOn:false,recovery:[],step:undefined});revokeOthers(a,c.id,s.id);return {ok:true};}),
+  totpOff:op(obj({proof:opt(raw(200))}),async(a,i)=>{const {s,c,u}=await me(a);sensitiveSession(a,s,u);if(u.role!=='pessoa'&&a.methods.server&&!a.vault.passkeys.count('user',c.id))throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido');await prove(a,c,s,i.proof);sameSession(a,c,s);if(a.x.db.users.get(c.id)?.role!=='pessoa'&&a.methods.server&&!a.vault.passkeys.count('user',c.id))throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido');a.vault.creds.patch(c.id,{totp:undefined,totpOn:false,recovery:[],step:undefined});revokeOthers(a,c.id,s.id);return {ok:true};}),
 
   passkeyLoginStart: op(none, async (a) => { a.hit(`chave-inicio:${a.ip}`,30,10*MIN); return (await a.passkeys()).loginStart(a); }),
   passkeyLogin: op(obj({ flow: text(60), response: raw(20000) }), async (a, i) => { a.hit(`chave:${a.ip}`, 30, 10 * MIN); const proof=await (await a.passkeys()).login(a,i.flow,i.response);return open(a,proof.user,true,proof.version); }),
   passkeyAddStart: op(obj({proof:opt(raw(200))}), async (a,i) => { const {c,u,s}=await me(a);sensitiveSession(a,s,u);await prove(a,c,s,i.proof);sameSession(a,c,s);a.hit(`chave-config:${c.id}`,5,HOUR);return (await a.passkeys()).addStart(a,c.id,u.handle,u.name,s.id); }),
   passkeyAdd: op(obj({ response: raw(20000), name: opt(text(40)) }), async (a, i) => { const { c, u, s } = await me(a); sensitiveSession(a,s,u);await (await a.passkeys()).add(a,c.id,i.response,i.name||device(a.ua),s.id);revokeOthers(a,c.id,s.id);return {ok:true}; }),
   passkeyName: op(obj({ id: raw(1000), name: text(40, 1) }), async (a, i) => { const { c } = await me(a), p = a.vault.passkeys.get(i.id); if (p?.user !== c.id) throw new Fault('Esta chave não é tua.', 'proibido'); a.vault.passkeys.patch(p.id, { name: i.name }); return { ok: true }; }),
-  passkeyRemove: op(obj({ id: raw(1000), proof: opt(raw(200)) }), async (a, i) => { const { s, c, u } = await me(a), p = a.vault.passkeys.get(i.id); sensitiveSession(a,s,u); if(u.role!=='pessoa' && a.methods.server && !c.totpOn && a.vault.passkeys.count('user',c.id)===1) throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido'); if (p?.user !== c.id) throw new Fault('Esta chave não é tua.', 'proibido'); if (!c.hash && !c.emailOk && !c.phoneOk && !c.ext.length && a.vault.passkeys.count('user', c.id) === 1) throw new Fault('É a tua única forma de entrar. Junta primeiro uma palavra-passe ou um email.'); await prove(a,c,s,i.proof);sameSession(a,c,s);if(!a.vault.passkeys.has(p.id))throw stale();a.vault.passkeys.del(p.id); revokeOthers(a,c.id,s.id); return { ok: true }; }),
+  passkeyRemove: op(obj({ id: raw(1000), proof: opt(raw(200)) }), async (a, i) => { const { s, c, u } = await me(a), p = a.vault.passkeys.get(i.id); sensitiveSession(a,s,u); if(u.role!=='pessoa' && a.methods.server && !c.totpOn && a.vault.passkeys.count('user',c.id)===1) throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido'); if (p?.user !== c.id) throw new Fault('Esta chave não é tua.', 'proibido'); if (!c.hash && !c.emailOk && !c.phoneOk && !c.ext.length && a.vault.passkeys.count('user', c.id) === 1) throw new Fault('É a tua única forma de entrar. Junta primeiro uma palavra-passe ou um email.'); await prove(a,c,s,i.proof);sameSession(a,c,s);if(!a.vault.passkeys.has(p.id))throw stale();if(a.x.db.users.get(c.id)?.role!=='pessoa'&&a.methods.server&&!a.vault.creds.get(c.id)?.totpOn&&a.vault.passkeys.count('user',c.id)===1)throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido');a.vault.passkeys.del(p.id); revokeOthers(a,c.id,s.id); return { ok: true }; }),
 
   pushOn:op(obj({sub:raw(4000)}),async(a,i)=>{const {s,c}=await me(a),sub=parsePushSubscription(i.sub);a.hit(`push:${c.id}`,10,HOUR);const key=await digest(sub.endpoint),old=a.vault.push.get(key);sameSession(a,c,s);if(old&&old.user!==c.id)throw new Fault('Esta subscrição pertence a outra conta.','proibido');a.vault.push.put({id:key,user:c.id,session:s.id,sub:JSON.stringify(sub)});return {ok:true};}),
   pushOff:op(obj({endpoint:raw(2000)}),async(a,i)=>{const {c}=await me(a),key=await digest(i.endpoint);if(a.vault.push.get(key)?.user===c.id)a.vault.push.del(key);return {ok:true};}),
