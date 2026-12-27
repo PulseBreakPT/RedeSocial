@@ -2413,6 +2413,168 @@
       "reviewScope": "Consulta parcial da documentação oficial durante a revisão defensiva.",
       "finding": "Configurar fator adicional da conta do alojamento.",
       "application": "Titular deve verificar a ativação e preservar recuperação legítima."
+    },
+    {
+      "id": "lynis-audit",
+      "url": "https://cisofy.com/lynis/",
+      "title": "CISOfy — Lynis",
+      "authority": "CISOfy",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial, investigação e validação da operação.",
+      "finding": "Auditoria local de configuração e recomendações.",
+      "application": "Auditar com prioridade baixa, avaliar sugestões, não tratar score como certificação."
+    },
+    {
+      "id": "auditd-noble",
+      "url": "https://manpages.ubuntu.com/manpages/noble/man8/auditd.8.html",
+      "title": "Ubuntu — auditd",
+      "authority": "Canonical",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial, investigação e validação da operação.",
+      "finding": "Auditoria de eventos do kernel e rotação.",
+      "application": "Monitorizar alterações críticas com minimização e retenção limitada."
+    },
+    {
+      "id": "auditctl-noble",
+      "url": "https://manpages.ubuntu.com/manpages/noble/man8/auditctl.8.html",
+      "title": "Ubuntu — auditctl",
+      "authority": "Canonical",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial, investigação e validação da operação.",
+      "finding": "Regras de auditoria selecionadas e contadores de perda.",
+      "application": "Validar eventos sintéticos e monitorizar backlog/lost sem bloqueio irreversível."
+    },
+    {
+      "id": "sysstat-monitoring",
+      "url": "https://github.com/sysstat/sysstat",
+      "title": "Sysstat — monitorização Linux",
+      "authority": "Sysstat",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial, investigação e validação da operação.",
+      "finding": "Estatísticas de CPU, disco, RAM e rede.",
+      "application": "Ativar recolha e monitorização de baixo custo."
+    },
+    {
+      "id": "nginx-https-config",
+      "url": "https://nginx.org/en/docs/http/configuring_https_servers.html",
+      "title": "NGINX — configuração HTTPS",
+      "authority": "NGINX",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial, investigação e validação da operação.",
+      "finding": "Protocolos TLS modernos e configuração do servidor.",
+      "application": "Alinhar política global, validar protocolos e saúde."
+    },
+    {
+      "id": "google-doh-json",
+      "url": "https://developers.google.com/speed/public-dns/docs/doh/json",
+      "title": "Google — DNS over HTTPS JSON",
+      "authority": "Google",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial, investigação e validação da operação.",
+      "finding": "Status DNS, AD e TTL diferem do conteúdo efetivo.",
+      "application": "Monitorizar apenas DNS público, não confundir falha e ausência, comparar conteúdo sem TTL."
+    },
+    {
+      "id": "hostinger-api-mcp",
+      "url": "https://www.hostinger.com/support/11079316-hostinger-api-mcp-server/",
+      "title": "Hostinger — API MCP",
+      "authority": "Hostinger",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial, investigação e validação da operação.",
+      "finding": "Acesso programático autorizado a alojamento, DNS e VPS.",
+      "application": "Avaliar integração de mínimo privilégio sem tokens expostos ou compras."
+    },
+    {
+      "id": "restic-backup-manual",
+      "url": "https://restic.readthedocs.io/en/stable/manual_rest.html",
+      "title": "Restic — manual",
+      "authority": "Restic",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial, investigação e validação da operação.",
+      "finding": "Cópias cifradas e verificação de recuperação.",
+      "application": "Avaliar destino externo autorizado e recuperação, não introduzir serviço pago."
+    },
+    {
+      "id": "certbot-dry-run",
+      "url": "https://certbot.eff.org/instructions",
+      "title": "Certbot — instruções",
+      "authority": "EFF",
+      "kind": "guia_tecnico",
+      "topics": [
+        "seguranca",
+        "infraestrutura",
+        "fiabilidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Consulta parcial de fonte oficial, investigação e validação da operação.",
+      "finding": "Renovação automática e ensaio dry-run.",
+      "application": "Validar certificado Lusorae em staging sem substituir certificado real."
     }
   ]
 }
