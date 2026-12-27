@@ -66,10 +66,12 @@ it('keeps secret community artwork and invite-link recordings private', () => {
   expect(f.see('mod',art.id)).toBe(false);
   f.db.members.patch('g:rui',{state:'banido'});
   expect(f.see('rui',art.id)).toBe(false);
+  f.db.callLinks.put({id:'unknown',user:'ana',title:'Private',video:true,at:f.now});
   f.db.rooms.put({id:'r',kind:'chamada',host:'ana',title:'Private',video:true,audience:'publico',at:f.now-10,ended:f.now,record:recording,link:'unknown',peak:2,hearts:0});
   expect(f.see('ana',recording.id)).toBe(true);
   expect(f.see('rui',recording.id)).toBe(false);
   expect(f.see('mod',recording.id)).toBe(false);
+  f.db.callLinks.del('unknown'); expect(f.see('ana',recording.id)).toBe(false);
 });
 
 it('suspende gravação de diretos sem consentimento verificável e limita repetições antigas ao titular',async()=>{
@@ -80,6 +82,16 @@ it('suspende gravação de diretos sem consentimento verificável e limita repet
  await run('ana','closeRoom',{id:room.id});f.db.rooms.patch(room.id,{record:file});
  expect(f.see('rui',file.id)).toBe(false);expect(f.see('ana',file.id)).toBe(true);expect(await run('rui','getReplays',undefined)).toEqual([]);await expect(run('rui','getRoom',{id:room.id})).rejects.toThrow();
  expect((await run('ana','getReplays',undefined) as unknown[])).toHaveLength(1);await run('ana','deleteRecord',{id:room.id});expect(f.db.media.has(file.id)).toBe(false);
+});
+it('não deixa o dono nem outro objeto público contornar a autorização atual de uma gravação antiga',async()=>{
+ const f=fixture(),run=(who:string,op:string,input:unknown)=>call(f.ctx(who),op,input),file=f.image('legacy-shared');
+ await run('ana','publish',{text:'Antes da gravação',audience:'publico',media:[file]});expect(f.see('rui',file.id)).toBe(true);
+ f.db.callLinks.put({id:'call-1',user:'ana',title:'Ligação',video:true,at:f.now,until:f.now+1000});
+ f.db.rooms.put({id:'r',kind:'chamada',host:'ana',title:'Privado',video:true,audience:'publico',at:f.now-10,ended:f.now,record:file,link:'call-1',peak:2,hearts:0});
+ expect(f.see('rui',file.id)).toBe(false);expect(f.see('ana',file.id)).toBe(true);expect(f.see('ana',file.id,1001)).toBe(false);
+ await expect(run('ana','publish',{text:'Repartilhar gravação',audience:'publico',media:[file]})).rejects.toMatchObject({code:'proibido'});
+ f.db.callLinks.del('call-1');expect(f.see('ana',file.id)).toBe(false);
+ await run('ana','deleteRecord',{id:'r'});expect(f.db.media.has(file.id)).toBe(false);
 });
 it('bounds opaque encrypted attachments to the original message and never leaks them in clear metadata',async()=>{
  const f=fixture(),run=(who:string,op:string,input:unknown)=>call(f.ctx(who),op,input);
