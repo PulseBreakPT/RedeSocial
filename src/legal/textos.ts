@@ -1,6 +1,7 @@
 // Os textos legais. Só está aqui o que o Largo faz mesmo: quem mudar o motor (o que guarda, por quanto tempo, com quem
 // partilha, como ordena o Início) atualiza estas linhas, o identificador e o arquivo versionado em docs/conformidade/versoes-legais. Ligações: [texto](/caminho).
 import { BRAND } from '../brand';
+import { ONLINE_SAFETY_REMINDER } from './onlineSafety';
 import { OWNER, USER_CONTACT, PRIVACY_CONTACT, AUTHORITY_CONTACT, AUTHORITY_LANGUAGES, CHILD_SAFETY_CONTACT } from './dono';
 
 export type Block = string | { list: string[] } | { rows: [string, string][] };
@@ -108,6 +109,7 @@ const rules: Doc = {
       ['Drogas, armas e outros crimes', 'Vender ou organizar o que a lei proíbe.'],
     ] }] },
     { id: 'seguranca-infantil', title: 'Normas de segurança infantil', body: [
+      ONLINE_SAFETY_REMINDER,
       'No Lusorae, é expressamente proibido o abuso e exploração sexual de menores (CSAE). Esta proibição abrange criação, pedido, carregamento, divulgação, promoção e facilitação de material de abuso sexual de menores (CSAM), incluindo material sintético ou manipulado. Proibimos ainda aliciamento, exploração, chantagem sexual e pedidos sexuais a menores. As regras aplicam-se em todas as superfícies relevantes, incluindo perfis, publicações, comentários, histórias, comunidades, mensagens e transmissões em direto.',
       'Se encontrares conteúdo suspeito, não faças cópias, capturas de ecrã, transferências ou reenvios desse material. Denuncia usando o menu da aplicação e escolhe Abuso, exploração ou risco para menores. Sem conta, usa o [formulário de denúncia](/denunciar); indica apenas a ligação ou referência e contexto estritamente necessário. Podes bloquear a conta sem esperar pela análise da denúncia.',
       'A equipa deve tratar estes casos com prioridade e acesso restrito, retirar material confirmado de circulação, adotar medidas proporcionais de proteção e comunicar CSAM confirmado às autoridades regionais competentes ou ao canal adequado nos termos aplicáveis. Quando exista suspeita de um crime que ameace a vida ou segurança de pessoas e o artigo 18.º do Regulamento dos Serviços Digitais seja aplicável, o encaminhamento às autoridades não deve aguardar confirmação definitiva do material. O procedimento não autoriza acesso indiscriminado a conversas privadas cifradas.',

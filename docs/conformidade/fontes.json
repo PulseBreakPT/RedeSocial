@@ -3206,6 +3206,78 @@
       "reviewScope": "Compatibilidade de bibliotecas nativas e alinhamento de páginas.",
       "finding": "Bibliotecas .so exigem análise específica; sem .so no AAB atual não presumir toda a compatibilidade.",
       "application": "PR #220 rejeita bibliotecas nativas inesperadas antes de reutilizar o pacote."
+    },
+    {
+      "id": "play-families-social",
+      "url": "https://support.google.com/googleplay/android-developer/answer/9893335",
+      "title": "Google Play — Families policies",
+      "authority": "Google",
+      "kind": "politica",
+      "topics": [
+        "google-play",
+        "menores",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Aviso de segurança antes da troca de conteúdos e ação adulta para troca de informação pessoal, quando a audiência inclui crianças.",
+      "finding": "Aviso de segurança antes da troca de conteúdos e ação adulta para troca de informação pessoal, quando a audiência inclui crianças.",
+      "application": "Distinguir norma da loja da lei; validar público 13–17, impedir ativação de menores antes de proteção adequada."
+    },
+    {
+      "id": "play-target-audience",
+      "url": "https://support.google.com/googleplay/android-developer/answer/9867159",
+      "title": "Google Play — Público-alvo e conteúdo",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "menores",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "As faixas 13–15 e 16–17 podem incluir crianças; avaliar regras locais e ecrã etário neutro.",
+      "finding": "As faixas 13–15 e 16–17 podem incluir crianças; avaliar regras locais e ecrã etário neutro.",
+      "application": "Manter data em branco e sem sugestão de idade correta; declaração de audiência ainda pendente."
+    },
+    {
+      "id": "play-families-data",
+      "url": "https://support.google.com/googleplay/android-developer/answer/11043825",
+      "title": "Google Play — Data practices in Families apps",
+      "authority": "Google",
+      "kind": "documentacao",
+      "topics": [
+        "google-play",
+        "menores",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Restrições de identificadores, SDK e transmissão de dados para audiência infantil ou idade desconhecida.",
+      "finding": "Restrições de identificadores, SDK e transmissão de dados para audiência infantil ou idade desconhecida.",
+      "application": "Sem publicidade, validar SDK e dados reais; não declarar conformidade antes da auditoria."
+    },
+    {
+      "id": "pt-codigo-civil-menores",
+      "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1966-34509075-49766975",
+      "title": "Código Civil — menores (artigo 122.º)",
+      "authority": "Diário da República",
+      "kind": "legislacao",
+      "topics": [
+        "google-play",
+        "menores",
+        "privacidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Em Portugal, a menoridade termina aos 18 anos; distinguir consentimento RGPD e acesso à plataforma.",
+      "finding": "Em Portugal, a menoridade termina aos 18 anos; distinguir consentimento RGPD e acesso à plataforma.",
+      "application": "Não excluir a política Families por o projeto admitir apenas 13+; validação jurídica/Console pendente."
     }
   ]
 }

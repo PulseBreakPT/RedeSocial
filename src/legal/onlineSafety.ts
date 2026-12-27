@@ -1,0 +1,2 @@
+// Aviso antes da troca de conteúdos; não é autorização parental nem consentimento RGPD.
+export const ONLINE_SAFETY_REMINDER = 'Na Internet, nem toda a gente é quem diz ser. Não partilhes a morada, a escola, a localização, códigos ou imagens íntimas. Se alguém te pressionar, ameaçar ou pedir segredo, interrompe o contacto, bloqueia e denuncia. Fala com uma pessoa adulta de confiança; se houver perigo imediato em Portugal, liga 112.';
