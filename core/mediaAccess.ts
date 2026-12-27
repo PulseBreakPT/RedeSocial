@@ -1,4 +1,4 @@
-import { active, blocked, memberOf, validGroupInvite, seesPost, seesStory, tooSoon, type Ctx } from './ctx';
+import { active, blocked, memberOf, protectedProfile, validGroupInvite, seesPost, seesStory, tooSoon, type Ctx } from './ctx';
 import { seat, visible } from './chats';
 import { showComment } from './posts';
 import { eventPhotoVisible, seesEvent } from './events';
@@ -28,7 +28,11 @@ export function canReadMedia(context: Ctx, id: string): boolean {
   const capsules = db.capsules.by('media', id);
   const sealed = capsules.some(c => c.open > x.now && c.parts.some(p => p.by === x.me && p.media.some(m => m.id === id)));
   if (file.owner === x.me && !sealed) return true;
-  if (db.users.by('media', id).some(u => author(u.id))) return true;
+  const profiles=db.users.by('media', id);
+  // A imagem de perfil/capa de menor ou idade desconhecida não ganha nova audiência
+  // por um identificador legado também associado a outro conteúdo.
+  if (profiles.some(u=>protectedProfile(x,u))) return false;
+  if (profiles.some(u => author(u.id))) return true;
   if (db.posts.by('media', id).some(post)) return true;
   if (db.comments.by('media', id).some(c => { const p = db.posts.get(c.post); return !!p && post(p) && showComment(x, p, c) && author(c.author); })) return true;
   if (db.stories.by('media', id).some(s => {

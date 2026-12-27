@@ -3,7 +3,7 @@ import { createDb } from './store';
 import { createUser } from './people';
 import { canReadMedia } from './mediaAccess';
 import { call } from './index';
-import type { Ctx, Env } from './ctx';
+import { face, type Ctx, type Env } from './ctx';
 
 function fixture() {
   const db = createDb(), now = Date.UTC(2026, 11, 25);
@@ -26,6 +26,27 @@ it('indexes every reference and updates on replacement or removal', () => {
   expect(f.see('ana','avatar')).toBe(true);
 });
 
+it('protects profile and cover images of minors and unknown ages across views and raw media, even with other references',async()=>{
+  const f=fixture(),avatar=f.image('protected-avatar'),cover=f.image('protected-cover');
+  f.db.users.patch('ana',{photo:avatar.id,cover:cover.id});
+  expect(f.see('rui',avatar.id)).toBe(true);
+  await call(f.ctx('ana'),'setFriend',{who:'eva',on:true});await call(f.ctx('eva'),'setFriend',{who:'ana',on:true});
+  // Uma referência histórica noutra superfície não abre a fotografia reservada.
+  f.db.albums.put({id:'another',user:'ana',name:'Histórico',with:['rui'],photos:[{media:avatar,by:'ana',at:f.now}],at:f.now,last:f.now});
+  for(const birth of ['2012-01-01','']) {
+    f.db.users.patch('ana',{birth});
+    const p=await call(f.ctx('rui'),'getProfile',{who:'ana'}) as object;
+    expect(p).not.toHaveProperty('photo');expect(p).not.toHaveProperty('cover');
+    expect(face(f.ctx('rui'),f.db.users.get('ana')!)).not.toHaveProperty('photo');
+    const list=await call(f.ctx('rui'),'search',{q:'ana'}) as {people:object[]};
+    expect(list.people[0]).not.toHaveProperty('photo');
+    for(const id of [avatar.id,cover.id]) {expect(f.see('rui',id)).toBe(false);expect(f.see('mod',id)).toBe(false);expect(f.see('eva',id)).toBe(true);expect(f.see('ana',id)).toBe(true);}
+  }
+  await call(f.ctx('eva'),'setFriend',{who:'ana',on:false});
+  expect(f.see('eva',avatar.id)).toBe(false);
+  f.db.users.patch('ana',{birth:'1990-05-05'});
+  expect(f.see('rui',avatar.id)).toBe(true);
+});
 it('limits albums and sealed capsules to participants, revoking immediately', () => {
   const f = fixture(), album = f.image('album'), sealed = f.image('sealed');
   f.db.albums.put({ id: 'a', user: 'ana', name: 'Private', with: ['rui'], photos: [{ media: album, by: 'ana', at: f.now }], at: f.now, last: f.now });
