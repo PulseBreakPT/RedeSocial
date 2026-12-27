@@ -3,7 +3,7 @@ import { TERMS, TERMS_DATE } from '../../core/terms';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HELP } from './ajuda';
-import { OWNER, USER_CONTACT, PRIVACY_CONTACT, AUTHORITY_CONTACT } from './dono';
+import { OWNER, USER_CONTACT, PRIVACY_CONTACT, AUTHORITY_CONTACT, CHILD_SAFETY_CONTACT } from './dono';
 import { DOCS } from './textos';
 
 /** As secções das Definições, lidas da própria página. */
@@ -43,6 +43,16 @@ describe('textos legais', () => {
     expect(docs('/termos')).toContain('só quem a administra pode');expect(docs('/termos')).toContain('não há ainda um recurso específico');expect(docs('/termos')).toContain('sem push, email nem aviso flutuante');
   });
 
+  it('as normas de segurança infantil identificam CSAE/CSAM, denúncia segura, bloqueio e procedimento regional sem declarar aprovação',()=>{
+    const child=JSON.stringify(DOCS.find(d=>d.path==='/regras')?.parts.find(p=>p.id==='seguranca-infantil'));
+    for(const text of ['Lusorae','CSAE','CSAM','material sintético','/denunciar','bloquear','não faças cópias','autoridades regionais competentes','artigo 18.º','não autoriza acesso indiscriminado'])expect(child).toContain(text);
+    expect(JSON.stringify(HELP)).toContain('Nunca copies');
+    const contacts=JSON.stringify(DOCS.find(d=>d.path==='/contactos')?.parts.find(p=>p.id==='seguranca-infantil'));
+    if(!CHILD_SAFETY_CONTACT)expect(contacts).toContain('bloqueio de lançamento da aplicação em loja');
+    expect(readFileSync('src/features/Report.tsx','utf8')).toContain('CHILD_REPORT_HINT');
+    expect(readFileSync('src/pages/Denounce.tsx','utf8')).toContain('t(CHILD_REPORT_HINT)');
+  });
+
   it('distingue sinais locais de casos formais e não presume base legal ou contacto operacional',()=>{
     const privacy=JSON.stringify(DOCS.find(d=>d.path==='/privacidade'));
     const terms=JSON.stringify(DOCS.find(d=>d.path==='/termos'));
@@ -55,7 +65,7 @@ describe('textos legais', () => {
   });
 
   it('só têm ligações para páginas e secções que existem', () => {
-    const open = [...DOCS.map((d) => d.path), '/denunciar', '/ajuda', '/licencas', '/entrar', '/eventos', '/grupos'], bad: string[] = [];
+    const open = [...DOCS.map((d) => d.path), '/denunciar', '/apagar-conta', '/ajuda', '/licencas', '/entrar', '/eventos', '/grupos'], bad: string[] = [];
     for (const d of [...DOCS, { ...DOCS[0]!, path: '/ajuda', parts: HELP }]) for (const m of JSON.stringify(d).matchAll(/\]\((\/[^)]*)\)/g)) { const [path, id] = m[1]!.replace(/\?[^#]*/, '').split('#'); const doc = DOCS.find((x) => x.path === path); if (!(open.includes(path!) || settings.includes(path!)) || (id && !(path === '/ajuda' ? HELP.some((g) => g.id === id || g.asks.some((k) => k.id === id)) : doc?.parts.some((p) => p.id === id)))) bad.push(`${d.path}: ${m[1]}`); }
     expect(bad).toEqual([]);
   });
@@ -73,6 +83,9 @@ it('não implica contacto oficial só porque um email foi preenchido', async()=>
  expect(verifiedContact(candidate,{},'utilizadores')).toBe('');
  expect(verifiedContact(candidate,{utilizadores:proof},'utilizadores')).toBe(candidate.email);
  expect(verifiedContact(candidate,{utilizadores:proof},'privacidade')).toBe('');
+ expect(verifiedContact(candidate,{'seguranca-infantil':proof},'seguranca-infantil')).toBe('');
+ expect(verifiedContact({...candidate,childSafety:candidate.email},{utilizadores:proof},'seguranca-infantil')).toBe('');
+ expect(verifiedContact({...candidate,childSafety:candidate.email},{'seguranca-infantil':proof},'seguranca-infantil')).toBe(candidate.email);
  expect(verifiedContact(candidate,{privacidade:proof},'privacidade')).toBe(candidate.email);
  expect(verifiedContact(candidate,{autoridades:proof},'autoridades')).toBe('');
  expect(verifiedContact(candidate,{autoridades:{...proof,languages:['Português','Inglês']}},'autoridades')).toBe(candidate.email);

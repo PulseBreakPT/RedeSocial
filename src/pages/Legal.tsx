@@ -22,7 +22,7 @@ const s = stylex.create({
 export default function Legal() { return <Text />; }
 /** O que se pode fazer já em cada página, sem ter de procurar no texto. */
 const NEXT: Record<string, () => [string, string][]> = {
-  '/privacidade': () => [['/definicoes/dados', t('Levar os meus dados')], ['/definicoes/privacidade', t('Escolher quem vê')], ['/definicoes/conta', t('Apagar a conta')]],
+  '/privacidade': () => [['/definicoes/dados', t('Levar os meus dados')], ['/definicoes/privacidade', t('Escolher quem vê')], ['/apagar-conta', t('Apagar a conta')]],
   '/regras': () => [['/denunciar', t('Denunciar conteúdo')], ['/definicoes/casos', t('Ver as minhas denúncias')]], '/termos': () => [['/definicoes/casos', t('Recorrer de uma decisão')]],
   '/contactos': () => [['/ajuda', t('Ajuda')], ['/denunciar', t('Denunciar conteúdo')]], '/direitos-de-autor': () => [['/denunciar?motivo=direitos', t('Fazer um pedido')]], '/sobre': () => [['/entrar', t('Criar conta')], ['/ajuda', t('Como funciona')]],
 };

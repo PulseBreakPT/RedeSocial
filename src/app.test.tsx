@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { auth, connect } from './api/backend';
 import { authQuery, queryClient } from './api/queries';
 import { Shell } from './layout/Shell';
-import { appRoutes, entryRoute } from './routes';
+import { appRoutes, entryRoute, openRoutes } from './routes';
 
 // O jsdom não tem disposição nem <dialog> modal: só o mínimo para a aplicação correr.
 beforeEach(async () => {
@@ -18,7 +18,7 @@ beforeEach(async () => {
 afterEach(cleanup);
 async function open(path: string, signedIn = true) {
   if (signedIn) await auth('register', { name: 'Joana Teste', handle: 'joana.t', birth: '1990-05-01' });
-  await queryClient.fetchQuery(authQuery); const router = createMemoryRouter([entryRoute, { path: '/', Component: Shell, children: appRoutes }], { initialEntries: [path] });
+  await queryClient.fetchQuery(authQuery); const router = createMemoryRouter([entryRoute, ...openRoutes, { path: '/', Component: Shell, children: appRoutes }], { initialEntries: [path] });
   render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>); return router;
 }
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } }), slow = { timeout: 15000 };
@@ -60,3 +60,24 @@ it('carrega todas as secções do backoffice através das rotas reais', async ()
   await waitFor(()=>{const main=document.querySelector('.ax-room');expect(main?.querySelector(`[data-admin-section="${section.id}"]`)?.children.length,section.id).toBeGreaterThan(0);expect(main?.textContent,section.id).not.toContain('Não tens a permissão necessária');},slow);
  }
 }, 120_000);
+
+it('o recurso web de apagamento é acessível sem conta e encaminha para entrada sem criação de conta',async()=>{
+ const router=await open('/apagar-conta',false);
+ await screen.findByRole('heading',{name:/Apagar conta e dados — Lusorae/,level:1},slow);
+ expect(screen.queryByLabelText('Nome de utilizador a apagar')).toBeNull();
+ fireEvent.click(screen.getByRole('link',{name:'Entrar para apagar a conta'}));
+ await screen.findByLabelText('Email, telemóvel ou nome de utilizador',{},slow);
+ expect(router.state.location.pathname).toBe('/entrar');expect(router.state.location.search).toBe('?apagar=1');
+ expect(screen.queryByRole('button',{name:'Criar conta'})).toBeNull();
+},20000);
+it('permite apagar uma conta sintética diretamente no navegador após confirmação explícita, não por abrir a ligação',async()=>{
+ await open('/apagar-conta');
+ const input=await screen.findByLabelText('Nome de utilizador a apagar',{},slow);
+ const submit=screen.getByRole<HTMLButtonElement>('button',{name:'Apagar conta de demonstração'});
+ expect(submit.disabled).toBe(true);
+ type(input,'outro-utilizador');expect(submit.disabled).toBe(true);
+ expect((await auth('state')).me).toBeDefined();
+ type(input,'joana.t');expect(submit.disabled).toBe(false);fireEvent.click(submit);
+ await screen.findByRole('heading',{name:'Apagamento confirmado'},slow);
+ expect((await auth('state')).accounts.some(a=>a.handle==='joana.t')).toBe(false);
+},20000);

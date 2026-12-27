@@ -4,7 +4,7 @@ import { Copy } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { auth, type AuthIn, type AuthOut } from '../api/backend';
-import { REASON } from '../features/Report';
+import { CHILD_REPORT_HINT, REASON } from '../features/Report';
 import { Frame } from '../legal/Frame';
 import { t } from '../lib/i18n';
 import { shortDay } from '../lib/util';
@@ -45,7 +45,7 @@ export default function Denounce() {
         : <><Text>{t('Contas o que viste e uma pessoa da equipa analisa. No fim damos-te um código, para veres a resposta quando quiseres.')}</Text><form onSubmit={(e) => void send(e)}><Stack gap={24}>
           <div {...stylex.props(s.urgent)}><Text>{t('Se alguém está em perigo agora, liga 112. A linha 1411 é gratuita e atende a qualquer hora.')}</Text></div>
           <Field label={t('Ligação para o conteúdo')} hint={t('Abre a publicação, o perfil, a comunidade ou o encontro e copia o endereço. Se for um comentário, uma história ou uma mensagem, cola a ligação do perfil e explica em baixo.')} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={600} value={f.link} onChange={(e) => set({ link: e.target.value })} />{away && <Text kind="small">{t('Este endereço não é do Largo. Só podemos agir sobre o que está aqui.')}</Text>}
-          <Stack gap={12}><Text kind="strong">{t('O que se passa?')}</Text><Chips label={t('Motivo')} value={f.reason} onChange={(reason) => set({ reason })} options={(Object.keys(REASON) as Why[]).map((k) => [k, t(REASON[k])] as const)} />{f.reason === 'assedio' && <Text kind="muted">{t('Se é contigo, fala com alguém: o 116 111 ajuda crianças e jovens, e a APAV, no 116 006, qualquer pessoa.')}</Text>}</Stack>
+          <Stack gap={12}><Text kind="strong">{t('O que se passa?')}</Text><Chips label={t('Motivo')} value={f.reason} onChange={(reason) => set({ reason })} options={(Object.keys(REASON) as Why[]).map((k) => [k, t(REASON[k])] as const)} />{f.reason === 'menores' && <Text>{t(CHILD_REPORT_HINT)}</Text>}{f.reason === 'assedio' && <Text kind="muted">{t('Se é contigo, fala com alguém: o 116 111 ajuda crianças e jovens, e a APAV, no 116 006, qualquer pessoa.')}</Text>}</Stack>
           <Area label={t('Porque achas que é ilegal ou vai contra as regras?')} hint={t('Pelo menos 20 caracteres. Quanto mais concreto, mais depressa se decide.')} required minLength={20} maxLength={2000} value={f.note} onChange={(e) => set({ note: e.target.value })} />
           <Stack gap={8}><div {...stylex.props(s.two)}><Field label={free ? t('O teu nome (opcional)') : t('O teu nome')} autoComplete="name" required={!free} minLength={2} maxLength={80} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Field label={free ? t('O teu email (opcional)') : t('O teu email')} type="email" autoComplete="email" required={!free} maxLength={200} value={f.email} onChange={(e) => set({ email: e.target.value })} /></div><Text kind="muted">{free ? t('Neste motivo podes ficar anónimo.') : t('Só a equipa vê quem és. Apagamos o teu contacto seis meses depois da decisão.')}</Text></Stack>
           <CheckRow label={t('Confirmo, de boa-fé, que o que escrevi é verdade e está completo.')} checked={f.good} onChange={(good) => set({ good })} />

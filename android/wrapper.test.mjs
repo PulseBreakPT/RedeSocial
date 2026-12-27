@@ -1,0 +1,45 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {assetlinks} from './assetlinks.mjs';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+
+test('wrapper fixa API 36 e dependências; sem permissões sensíveis ou WebView configurada',()=>{
+  const build=read('./app/build.gradle'),manifest=read('./app/src/main/AndroidManifest.xml');
+  assert.match(build,/targetSdk 36/);assert.match(build,/compileSdk 36/);assert.match(build,/minSdk 24/);assert.match(build,/buildToolsVersion '36\.0\.0'/);assert.match(build,/androidbrowserhelper:2\.8\.0/);
+  assert.match(build,/applicationId 'pt\.lusorae\.app'/);
+  assert.match(manifest,/android:usesCleartextTraffic="false"/);assert.match(manifest,/android:allowBackup="false"/);
+  assert.match(manifest,/android:value="customtabs"/);assert.doesNotMatch(manifest,/WebViewFallbackActivity|android:value="webview"/);
+  assert.deepEqual([...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map(m=>m[1]),['android.permission.INTERNET']);
+  assert.match(manifest,/DEFAULT_URL"\s+android:value="https:\/\/lusorae\.pt\/"/);
+  assert.deepEqual([...manifest.matchAll(/android:host="([^"]+)"/g)].map(m=>m[1]),['lusorae.pt']);
+  assert.match(manifest,/android:autoVerify="true"/);
+  assert.match(manifest,/FileProvider[\s\S]*?android:exported="false" android:grantUriPermissions="true"/);
+  assert.match(read('./app/src/main/res/xml/splash_paths.xml'),/<files-path name="twa_splash" path="twa_splash\/"/);
+  assert.doesNotMatch(read('./app/src/main/res/xml/splash_paths.xml'),/root-path|external-path/);
+});
+test('DAL só nasce de certificado fornecido, sem placeholders ou associação a outro domínio',()=>{
+  const synthetic=Array.from({length:32},(_,i)=>i.toString(16).padStart(2,'0')).join(':');
+  assert.deepEqual(assetlinks(synthetic),[{relation:['delegate_permission/common.handle_all_urls'],target:{namespace:'android_app',package_name:'pt.lusorae.app',sha256_cert_fingerprints:[synthetic.toUpperCase()]}}]);
+  for(const bad of [undefined,'PREENCHER','00',Array(32).fill('00').join(':'),'AB:CD'])assert.throws(()=>assetlinks(bad));
+  const statements=read('./app/src/main/res/values/strings.xml');assert.match(statements,/https:\/\/lusorae\.pt/);
+});
+test('ícones provêm da PWA e não alteram a proteção da beta',()=>{
+  const build=read('./app/build.gradle');
+  for(const [image,size] of [['icon-192.png',192],['icon-512.png',512],['icon-mask.png',512]]){
+    assert.ok(build.includes('../public/'+image));
+    const png=readFileSync(new URL('../public/'+image,import.meta.url));
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);
+  }
+  assert.match(read('./build.sh'),/android-36\/android.jar/);
+  assert.doesNotMatch(read('./build.sh'),/yes\s*\|\s*sdkmanager/);
+});
+
+test('CI não cria chaves, não instala SDK e nunca executa envio',()=>{
+  const check=read('./check.sh');
+  assert.match(check,/unset LUSORAE_UPLOAD_KEYSTORE/);
+  assert.match(check,/:app:lintRelease :app:bundleRelease/);
+  assert.doesNotMatch(check,/assembleDebug|keytool|sdkmanager|publishBundle|uploadBundle/);
+  assert.match(check,/bundletool|BUNDLETOOL_JAR/);
+});

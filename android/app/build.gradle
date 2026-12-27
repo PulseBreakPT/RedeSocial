@@ -1,0 +1,73 @@
+plugins {
+    id 'com.android.application'
+}
+
+// A chave de upload pertence ao proprietário e nunca é criada ou guardada aqui.
+def signingKeys = ['LUSORAE_UPLOAD_KEYSTORE', 'LUSORAE_UPLOAD_ALIAS', 'LUSORAE_UPLOAD_STORE_PASSWORD', 'LUSORAE_UPLOAD_KEY_PASSWORD']
+def signingValues = signingKeys.collect { System.getenv(it) }
+def signed = signingValues.every { it }
+if (!signed && signingValues.any { it }) {
+    throw new GradleException('Configuração de assinatura incompleta. Não será produzido um artefacto com assinatura parcial.')
+}
+def code = providers.gradleProperty('versionCode').getOrElse('1')
+def name = providers.gradleProperty('versionName').getOrElse('0.1.0')
+if (!(code ==~ /[1-9][0-9]{0,8}/) || !(name ==~ /[0-9]+\.[0-9]+\.[0-9]+(?:[-.][A-Za-z0-9]+)*/)) {
+    throw new GradleException('Versão inválida.')
+}
+if (signed && !file(signingValues[0]).isFile()) {
+    throw new GradleException('Keystore de upload não disponível.')
+}
+
+android {
+    namespace 'pt.lusorae.app'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'pt.lusorae.app'
+        minSdk 24
+        targetSdk 36
+        versionCode code.toInteger()
+        versionName name
+    }
+    signingConfigs {
+        if (signed) {
+            release {
+                storeFile file(signingValues[0])
+                keyAlias signingValues[1]
+                storePassword signingValues[2]
+                keyPassword signingValues[3]
+            }
+        }
+    }
+    buildTypes {
+        release {
+            debuggable false
+            if (signed) signingConfig signingConfigs.release
+        }
+    }
+    sourceSets {
+        main.res.srcDir(layout.buildDirectory.dir('generated/pwaRes'))
+    }
+}
+
+// Reutiliza os ícones oficiais da PWA, sem duplicação binária ou pedidos externos.
+def pwaIcons = tasks.register('copyPwaIcons', Copy) {
+    into(layout.buildDirectory.dir('generated/pwaRes'))
+    from(rootProject.file('../public/icon-192.png')) {
+        into 'mipmap-xxxhdpi'
+        rename { 'ic_launcher.png' }
+    }
+    from(rootProject.file('../public/icon-mask.png')) {
+        into 'drawable-nodpi'
+        rename { 'lusorae_mask.png' }
+    }
+    from(rootProject.file('../public/icon-512.png')) {
+        into 'drawable-nodpi'
+        rename { 'lusorae_splash.png' }
+    }
+}
+tasks.named('preBuild').configure { dependsOn(pwaIcons) }
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

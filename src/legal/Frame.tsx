@@ -2,7 +2,7 @@
 import { absolute } from '../lib/util';
 import { INK } from '../features/ink';
 import * as stylex from '@stylexjs/stylex';
-import { ArrowLeft, ArrowUp, Check, Cookie, Copyright, Flag, Handshake, HeartHandshake, House, LifeBuoy, Lock, Mail, Scale, ScrollText, type LucideIcon, Link2 } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Check, Cookie, Copyright, Flag, Handshake, HeartHandshake, House, LifeBuoy, Lock, Mail, Scale, ScrollText, Trash2, type LucideIcon, Link2 } from 'lucide-react';
 import { useEffect, useRef, type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { BRAND } from '../brand';
@@ -28,7 +28,7 @@ const s = stylex.create({
   on: { backgroundColor: 'var(--pick)', color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' }, fontWeight: 600 },
 });
 
-const LOOK: Record<string, LucideIcon> = { '/sobre': House, '/ajuda': LifeBuoy, '/privacidade': Lock, '/termos': Handshake, '/regras': HeartHandshake, '/cookies': Cookie, '/direitos-de-autor': Copyright, '/contactos': Mail, '/aviso-legal': Scale, '/licencas': ScrollText, '/denunciar': Flag };
+const LOOK: Record<string, LucideIcon> = { '/sobre': House, '/ajuda': LifeBuoy, '/privacidade': Lock, '/apagar-conta': Trash2, '/termos': Handshake, '/regras': HeartHandshake, '/cookies': Cookie, '/direitos-de-autor': Copyright, '/contactos': Mail, '/aviso-legal': Scale, '/licencas': ScrollText, '/denunciar': Flag };
 /** Copia o endereço da página, para o mandar a quem se quiser. */
 function Send({ path }: { path: string }) {
   const [done, setDone] = useState(false), url = absolute(path);

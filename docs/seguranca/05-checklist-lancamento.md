@@ -27,3 +27,12 @@
 Pagamentos, marketplace e webhooks financeiros são N/A. A auditoria anterior encontra-se no [relatório de 25/12](../relatorio-seguranca-2026-12-25.md).
 
 - [ ] Demonstrar pelo menos dois membros reais, independentes e devidamente autorizados para revisão de decisões, incluindo capacidades específicas para casos de menores; testar a disponibilidade e escalonamento de recursos pendentes antes de abrir ao público. A decisão original não pode ser revista pela mesma conta; a falta de pessoal não é uma resolução. (NO-GO operacional, não atribuir cargos ou identidade fictícios.)
+
+## Gate adicional para distribuição pelo Google Play (NO-GO)
+
+- [ ] URL pública estável das normas de segurança infantil/CSAE/CSAM, coerente com a identificação da ficha da aplicação, acessível sem autenticação; preservar a beta fechada e isolar a documentação pública.
+- [ ] Provar aceitação dos termos antes de criar/carregar UGC, incluindo contas legadas sem aceitação comprovada; testar denúncia, bloqueio, remoção, revisão e segurança infantil em Android.
+- [ ] Designar contacto real apto a responder ao Google Play sobre proteção infantil e demonstrar processo de comunicação à autoridade regional competente, cobertura, contenção e exercícios sintéticos; não certificar sem provas.
+- [ ] Validar público-alvo, classificação etária, regras Families aplicáveis, questionários de conteúdo e dados. Não comprar, não submeter e não efetuar lançamento sem autorização.
+
+Ver [matriz UGC e segurança infantil](google-play-seguranca-infantil-2026-12-27.md).

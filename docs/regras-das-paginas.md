@@ -693,3 +693,18 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 3. Depois de enviada, o que escreveste sai do navegador. (novo)
 4. Não segue sem motivo nem sem confirmares que é verdade.
 5. Quem consulta o código vê o estado, e nunca quem denunciou.
+
+## Apagar conta · `/apagar-conta`
+**Inteligência**
+1. Identifica o Lusorae e a finalidade da página antes da autenticação.
+2. Distingue a versão demonstrativa do serviço real.
+3. Explica a exportação prévia e as consequências do apagamento.
+4. Apresenta a via para entrar na conta e regressar ao pedido.
+5. Explica a limitação atual de recuperação de acesso sem inventar contactos.
+
+**Lógica**
+1. As instruções são acessíveis sem uma sessão da aplicação; mantém-se o gate externo da beta.
+2. O formulário exige sessão válida, confirmação de identidade própria e os controlos de prova existentes.
+3. O servidor não aceita um identificador de uma conta alheia para apagamento.
+4. A intenção de regresso é fixa e não autoriza redirecionamentos arbitrários.
+5. O sucesso só é mostrado depois de o servidor confirmar a operação.
