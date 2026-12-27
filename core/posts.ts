@@ -378,6 +378,18 @@ export const posts = {
   publish: write('posts', obj({ ...POST, key: opt(onceKey) }), async (x, i) => {
     const pid = idFor(x, 'p', i.key), sent = () => (i.key ? x.db.posts.get(pid) : undefined), done = sent(); if (done) return { id: done.id, status: done.status };
     limit(x, 'publicar', 12);
+    // Antes de contactar o destino, confirma as permissões dos recursos referenciados; repete depois do I/O.
+    const checkPreview = () => {
+      const up = i.after ? postRow(x, i.after) : undefined, head = up?.chain ? postRow(x, up.chain.id) : up;
+      if (head && (head.author !== x.me || head.status !== 'publicado')) ban('Só dá para continuar um fio teu que já esteja publicado.');
+      const group = head ? head.group : i.group;
+      if (group) { const g = need(x.db.groups.get(group)), m = memberOf(x, group); if (!m) ban('Só quem é da comunidade publica aqui.'); if (!i.draft && mustAgree(x,g,m)) throw new Fault('Antes da primeira publicação, lê as regras da comunidade e diz que alinhas.', 'conflito'); }
+      if (i.quote) postRow(x,i.quote);
+      for (const id of [i.duet,i.sound]) if (id) { const p=postRow(x,id), sound=id===i.sound&&p.sound?postRow(x,p.sound):p; if(!canReuse(x,sound)) ban('Quem fez este vídeo prefere que não o usem.'); }
+      communityWords(x,group,[i.text,...(i.poll?.options??[])].join(' '));
+      for(const m of [...i.media,...(i.more??[]).flatMap(k=>k.media)]) useMedia(x,m);
+    };
+    checkPreview();
     const first = i.link ?? links(i.text)[0], card = first && x.env.preview ? await x.env.preview(first).catch(() => undefined) : undefined, plain = first && !card ? { url: first, title: new URL(first).hostname.replace(/^www\./, ''), site: new URL(first).hostname.replace(/^www\./, '') } : undefined;
     // Depois do único I/O externo, verifica novamente a sessão, conta e restrições, antes das validações e escritas.
     if(first && x.env.preview){ x=x.refreshSession?.()??x; const u=need(x.db.users.get(x.me));if(!active(x,u)||u.memorial)ban('Esta conta não pode publicar.');const why=paused(x,u);if(why)ban(why);gate(x,'publish',i); }

@@ -73,6 +73,12 @@ describe('contas', () => {
     app.vault.sessions.patch(sid,{staffProof:undefined,staffProofAt:undefined});
     admin.finish();expect((await admin.response).status).toBe(403);
   });
+  it('grupo inacessível não desencadeia pré-visualização externa',async()=>{
+    const a=await join2('previewsemgrupo'),link='https://example.invalid/semgrupo';let arrived=false;
+    previewWaits.set(link,async()=>{arrived=true;});
+    try {await expect(a.rpc('publish',{text:'Publicação '+link,audience:'amigos',media:[],group:'g-inexistente'})).rejects.toThrow();expect(arrived).toBe(false);}
+    finally{previewWaits.delete(link);}
+  });
   it('publicação em espera por pré-visualização não escreve depois de sessão retirada',async()=>{
     const a=await join2('previewlento'),link='https://example.invalid/sintetico';let arrived=false,release!:()=>void;
     const wait=new Promise<void>(ok=>{release=ok;});
