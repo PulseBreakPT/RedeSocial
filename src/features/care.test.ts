@@ -12,6 +12,10 @@ describe('os dados para ler', () => {
  const page=toPage({feitoEm:'2026-06-10T12:00:00Z',votos:[{target:'p1',options:['<img src=x onerror=alert(1)>']}],tempo:[{secs:42}]});
  expect(page).toContain('<summary>votos</summary>');expect(page).toContain('<summary>tempo</summary>');expect(page).toContain('&lt;img src=x onerror=alert(1)&gt;');expect(page).not.toContain('<img');expect(page).toContain("default-src 'none'");
  });
+  it('inclui comentários próprios de salas no resumo offline sem interpretar HTML',()=>{
+    const page=toPage({feitoEm:'2026-06-10T12:00:00Z',comentariosDeSalas:[{id:'linha',room:'sala',at:2,text:'<img src=x>'}]});
+    expect(page).toContain('Comentários que escreveste nas salas');expect(page).toContain('&lt;img src=x&gt;');expect(page).not.toContain('<img');expect(page).toContain('<summary>comentariosDeSalas</summary>');
+  });
   it('diz quando não há nada', () => expect(toPage({ feitoEm: '2026-06-10T12:00:00Z' })).toContain('Não há nada'));
 });
 it('o endereço da fonte lê-se depressa', () => { expect(host('https://www.exemplo.pt/a/b?c=1')).toBe('exemplo.pt'); expect(host('isto não')).toBe('isto não'); });
