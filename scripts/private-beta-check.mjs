@@ -1,0 +1,80 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { pathToFileURL } from 'node:url';
+
+const exec = promisify(execFile);
+const canonical = 'https://lusorae.pt/';
+export const checks = [
+  { name: 'beta', url: canonical, gate: true },
+  { name: 'www', url: 'https://www.lusorae.pt/', secure: true },
+  { name: 'http', url: 'http://lusorae.pt/' },
+];
+
+// A proxy CONNECT and informational responses can precede the origin headers.
+// Never accept a CONNECT acknowledgement as an origin response.
+export function parseOriginHeaders(raw) {
+  const blocks = raw.replace(/\r\n/g, '\n').split(/\n\n+/);
+  let response;
+  for (const block of blocks) {
+    const [statusLine, ...lines] = block.split('\n');
+    const match = /^HTTP\/[\d.]+\s+(\d{3})(?:\s+(.*))?$/i.exec(statusLine.trim());
+    if (!match || /connection established/i.test(match[2] ?? '') || Number(match[1]) < 200) continue;
+    const headers = new Map();
+    for (const line of lines) {
+      const colon = line.indexOf(':');
+      if (colon < 1) continue;
+      const key = line.slice(0, colon).trim().toLowerCase();
+      const values = headers.get(key) ?? [];
+      values.push(line.slice(colon + 1).trim());
+      headers.set(key, values);
+    }
+    response = { status: Number(match[1]), headers };
+  }
+  if (!response) throw new Error('origin-response-missing');
+  return response;
+}
+
+export function assess(check, response) {
+  const { status, headers } = response;
+  const issues = [];
+  const values = name => headers.get(name) ?? [];
+  if (check.gate) {
+    if (status >= 200 && status < 300) issues.push('gate-open');
+    else if (status !== 401) issues.push('unexpected-gate-status');
+    if (!values('www-authenticate').some(value => /^Basic\s+realm="Lusorae - Beta privada"(?:\s*,|$)/i.test(value))) issues.push('beta-auth-header');
+    if (!values('cache-control').some(value => /(?:^|,)\s*no-store\s*(?:,|$)/i.test(value))) issues.push('beta-cache-control');
+  } else {
+    if (![301, 308].includes(status)) issues.push('redirect-status');
+    if (values('location').length !== 1 || values('location')[0] !== canonical) issues.push('redirect-target');
+  }
+  if (check.gate || check.secure) {
+    const hsts = values('strict-transport-security');
+    const age = /(?:^|;)\s*max-age=(\d+)\s*(?:;|$)/i.exec(hsts[0] ?? '');
+    if (hsts.length !== 1 || !age || Number(age[1]) < 604800) issues.push('hsts');
+    if (!values('x-robots-tag').some(value => /\bnoindex\b/i.test(value))) issues.push('noindex');
+  }
+  return { name: check.name, status, issues };
+}
+
+async function runCheck(check) {
+  try {
+    // No password, redirects, cookies or user-supplied URLs. Ignore .curlrc.
+    const { stdout } = await exec('curl', ['--disable', '--silent', '--show-error', '--suppress-connect-headers', '--head', '--max-time', '10', '--connect-timeout', '5', '--proto', '=http,https', '--dump-header', '-', '--output', '/dev/null', check.url], { timeout: 12000, maxBuffer: 128 * 1024 });
+    return assess(check, parseOriginHeaders(stdout));
+  } catch (error) {
+    return { name: check.name, status: null, issues: ['origin-unverified'], probeCode: Number.isInteger(error.code) ? error.code : null };
+  }
+}
+
+export async function inspectPrivateBeta() {
+  const results = await Promise.all(checks.map(runCheck));
+  const gateOpen = results.some(result => result.issues.includes('gate-open'));
+  const ok = results.every(result => result.issues.length === 0);
+  return { checkedAt: new Date().toISOString(), verdict: gateOpen ? 'gate-open' : ok ? 'verified' : 'investigate', results };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const result = await inspectPrivateBeta();
+  console.log(JSON.stringify(result, null, 2));
+  process.exitCode = result.verdict === 'verified' ? 0 : result.verdict === 'gate-open' ? 2 : 1;
+}
