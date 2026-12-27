@@ -8,6 +8,10 @@ describe('os dados para ler', () => {
     const page = toPage({ feitoEm: '2026-06-10T12:00:00Z', conta: { name: 'Ana <b>', handle: 'ana', birth: '1990-05-05' }, amigos: ['rui', undefined], publicacoes: [{ at: 1, text: 'Antiga' }, { at: 2, text: '<script>alert(1)</script>' }, { at: 3, text: ' ' }] });
     expect(page).toContain('Ana &lt;b&gt;'); expect(page).not.toContain('<script'); expect(page.indexOf('alert(1)')).toBeLessThan(page.indexOf('Antiga')); expect(page).toContain('@rui'); expect(page).toContain('<small>2</small>'); expect(page).not.toContain('Comentários');
   });
+  it('inclui em anexo os campos que não tinham texto, mantendo HTML inerte',()=>{
+ const page=toPage({feitoEm:'2026-06-10T12:00:00Z',votos:[{target:'p1',options:['<img src=x onerror=alert(1)>']}],tempo:[{secs:42}]});
+ expect(page).toContain('<summary>votos</summary>');expect(page).toContain('<summary>tempo</summary>');expect(page).toContain('&lt;img src=x onerror=alert(1)&gt;');expect(page).not.toContain('<img');expect(page).toContain("default-src 'none'");
+ });
   it('diz quando não há nada', () => expect(toPage({ feitoEm: '2026-06-10T12:00:00Z' })).toContain('Não há nada'));
 });
 it('o endereço da fonte lê-se depressa', () => { expect(host('https://www.exemplo.pt/a/b?c=1')).toBe('exemplo.pt'); expect(host('isto não')).toBe('isto não'); });

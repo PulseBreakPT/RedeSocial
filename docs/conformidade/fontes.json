@@ -1735,6 +1735,60 @@
       "reviewScope": "Excertos pp. 14 e 22: critérios de apagamento e backups",
       "finding": "Falta de procedimentos, sistemas antigos e backups dificultam demonstrar apagamento completo.",
       "application": "Testar dados dependentes e distinguir eliminação ativa de reconciliação após restauro."
+    },
+    {
+      "id": "edpb-acesso-v21",
+      "url": "https://www.edpb.europa.eu/system/files/documents/2023-04/edpb_guidelines_202201_data_subject_rights_access_v2_en.pdf",
+      "title": "EDPB Guidelines 01/2022, direito de acesso, v2.1",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "dados",
+        "acessibilidade"
+      ],
+      "versionDate": "2024-05-30",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Histórico de versões, resumo executivo pp. 3–5: completude, segurança, direitos de terceiros e apresentação por níveis",
+      "finding": "A cópia tem de permitir aceder aos dados, não apenas a um resumo, com proteção dos direitos de terceiros; apresentação por níveis pode facilitar compreensão.",
+      "application": "Adicionar votos/notas do próprio e dados selecionados ao HTML inerte, preservando JSON e limites de âmbito."
+    },
+    {
+      "id": "cnpd-direito-acesso",
+      "url": "https://www.cnpd.pt/cidadaos/direitos/direito-de-acesso-aos-dados/",
+      "title": "CNPD — Direito de acesso aos dados",
+      "authority": "CNPD",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "dados",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Informações e exercício do direito",
+      "finding": "Acesso aos dados e informação sobre tratamento e transferências; não se limita à portabilidade.",
+      "application": "Manter pedido de acesso para dados que a exportação de autosserviço não abrange."
+    },
+    {
+      "id": "cnpd-direito-portabilidade",
+      "url": "https://www.cnpd.pt/cidadaos/direitos/direito-de-portabilidade/",
+      "title": "CNPD — Direito de portabilidade",
+      "authority": "CNPD",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "dados",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Formato estruturado, leitura automática e âmbito",
+      "finding": "Portabilidade aplica-se sob condições específicas de fundamento e tratamento automatizado.",
+      "application": "Preservar exportação JSON sem alegar que satisfaz todo o direito de acesso."
     }
   ]
 }

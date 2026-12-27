@@ -47,6 +47,16 @@ it('apagar conta elimina votos, notas, reações a comentários e relações de 
   expect(w.db.boxes.get(box)?.shared).toEqual([]); expect(w.db.posts.has(post)).toBe(true);
   expect(w.sent.some(e=>e.to.includes('rui')&&e.e.t==='mudou')).toBe(true);
 });
+it('exporta apenas os próprios votos e notas, nas partes selecionadas',async()=>{
+ const w=world(),post=(await w.as('rui','publish',{...text,text:'Publicação'})).id;
+ for(const user of ['ana','eva']){
+  w.db.votes.put({id:post+':'+user,target:post,user,options:[user+'-opcao'],at:T0});
+  w.db.notes.put({id:'nota:'+user,post,author:user,text:user+'-nota',source:'https://example.test',at:T0});
+ }
+ const all=await w.as('ana','exportData',{}), act=await w.as('ana','exportData',{parts:['atividade']}), posts=await w.as('ana','exportData',{parts:['publicacoes']});
+ expect(all.votos?.map(v=>v.options)).toEqual([['ana-opcao']]);expect(all.notasDeContexto?.map(n=>n.text)).toEqual(['ana-nota']);
+ expect(act.votos).toEqual(all.votos);expect(act.notasDeContexto).toBeUndefined();expect(posts.notasDeContexto).toEqual(all.notasDeContexto);expect(posts.votos).toBeUndefined();
+});
 describe('contas e ligações', () => {
   it('uma nota só se mostra aos amigos, sai ao fim de um dia e a resposta leva o texto dela', async () => {
     const w = world(); await w.befriend('ana', 'rui'); await w.as('ana', 'setNote', { text: '  a ler ' }); const see = async (me: string) => (await w.as(me, 'getProfile', { who: 'ana' })).note?.text;
