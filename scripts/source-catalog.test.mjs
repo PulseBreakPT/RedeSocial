@@ -24,3 +24,10 @@ test('rejects credentials in URLs and invalid dates', () => {
   const errors=validateCatalog(copy);assert.ok(errors.some(e=>e.includes('invalid URL')));assert.ok(errors.some(e=>e.includes('invalid date')));
 });
 test('meaningful query parameters are preserved for different resources', () => assert.notEqual(canonicalKey('https://example.org/?id=1'),canonicalKey('https://example.org/?id=2')));
+
+test('propostas legislativas são categoria própria, não legislação em vigor', () => {
+ const proposal=catalog.entries.find(e=>e.id==='eu-kids-act-com-2026-681');
+ assert.equal(proposal.kind,'proposta_legislativa');
+ assert.equal(summarize(catalog).propostas,catalog.entries.filter(e=>e.kind==='proposta_legislativa').length);
+ assert.ok(proposal.finding.includes('não adotado'));
+});
