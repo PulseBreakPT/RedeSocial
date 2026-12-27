@@ -11,6 +11,7 @@ import { t } from '../lib/i18n';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Button, GoButton } from '../ui/controls';
 import { Line } from '../ui/kit';
+import LegalChanges from '../legal/LegalChanges';
 
 const s = stylex.create({
   text: { display: 'grid', gap: 40, maxWidth: 780, fontSize: 16, lineHeight: 1.6 },
@@ -28,10 +29,11 @@ const NEXT: Record<string, () => [string, string][]> = {
 };
 function Copied({ text }: { text: string }) { const [done, setDone] = useState(false); return <Button onClick={() => void navigator.clipboard.writeText(text).then(() => setDone(true), () => {})}>{done ? t('Copiado') : t('Copiar o contacto')}</Button>; }
 function Text() {
-  const { pathname, hash } = useLocation(), doc = DOCS.find((d) => d.path === pathname.replace(/\/+$/, '')) ?? DOCS[0]!, gaps = JSON.stringify(doc).includes(MISSING);
+  const { pathname, hash, search } = useLocation(), doc = DOCS.find((d) => d.path === pathname.replace(/\/+$/, '')) ?? DOCS[0]!, gaps = JSON.stringify(doc).includes(MISSING);
   useEffect(() => { const el = hash && document.getElementById(hash.slice(1)); if (el) el.scrollIntoView(); else scrollTo(0, 0); }, [pathname, hash]);
   return (
-    <Frame path={doc.path} title={doc.title} lead={doc.lead} facts={[t('{n} min de leitura', { n: Math.max(1, Math.round(JSON.stringify(doc.parts).split(/\s+/).length / 200)) }), ...(doc.guide ? [] : [t('Em vigor desde {date}', { date: new Date(`${TERMS_DATE}T12:00`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }) }), t('Versão {version}', {version:TERMS})])]} parts={doc.parts}><article {...stylex.props(s.text)}>
+    <Frame path={doc.path} title={doc.title} lead={doc.lead} facts={[t('{n} min de leitura', { n: Math.max(1, Math.round(JSON.stringify(doc.parts).split(/\s+/).length / 200)) }), ...(doc.guide ? [] : [t('Em vigor desde {date}', { date: new Date(`${TERMS_DATE}T12:00`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }) }), t('Versão {version}', {version:TERMS})])]} parts={doc.path==='/termos'?[{id:'alteracoes',title:t('O que mudou')},...doc.parts]:doc.parts}><article {...stylex.props(s.text)}>
+      {doc.path==='/termos'&&<LegalChanges from={new URLSearchParams(search).get('desde')}/>}
       <div {...stylex.props(s.short)}><h2 {...stylex.props(s.shortTitle)}>{t('Em poucas palavras')}</h2><ul {...stylex.props(s.list)}>{doc.short.map((k) => <li key={k}>{rich(k)}</li>)}</ul>{(NEXT[doc.path] || doc.path === '/contactos') && <Line gap={8} wrap>{NEXT[doc.path]?.().map(([to, name]) => <GoButton key={to} small to={to}>{name}</GoButton>)}{doc.path === '/contactos' && CONTACT.includes('@') && <Copied text={CONTACT.replace(/^\[([^\]]+)\].*$/, '$1')} />}</Line>}</div>
       {((DEMO && !doc.guide) || gaps) && <div {...stylex.props(s.note)}>{DEMO && !doc.guide && <p>{t('Estás na demonstração: não há servidor e tudo o que fazes fica só neste navegador. O texto descreve a rede com servidor. Aqui, a meteorologia é pedida pelo teu navegador.')}</p>}{gaps && <p>{t('O que está assinalado como «Por preencher» fica completo antes de a rede abrir a pessoas reais.')}</p>}</div>}
       {doc.parts.map((p) => <section key={p.id} id={p.id} {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{p.title} <Link to={`#${p.id}`} className="x-ancora" aria-label={t('Ligação para {name}', { name: p.title })}>#</Link></h2>{p.body.map((b, i) => <Part key={i} block={b} />)}</section>)}

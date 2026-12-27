@@ -599,3 +599,21 @@ describe('sugestões de respostas locais em contexto sensível', () => {
     expect((await w.as('ana','assist',{do:'responder',chat:id})).options).toEqual([]);
   });
 });
+
+it('a revisão mostra a versão anterior apenas à própria conta e a aceitação é idempotente por versão',async()=>{
+ const w=world(), {TERMS}=await import('./terms');
+ const prior='2026-12-27.f69ab59ce7fe9a21';
+ w.db.users.patch('ana',{termsAccepted:{v:prior,at:T0-1000}});
+ w.ctx('ana').env.requireTermsForUgc=true;
+ const pending=await w.as('ana','getMe',undefined);
+ expect(pending.pendingTerms).toBe(TERMS);expect(pending.previousTermsVersion).toBe(prior);
+ expect((await w.as('rui','getMe',undefined)).previousTermsVersion).not.toBe(prior);
+ await w.as('ana','acceptTerms',{version:TERMS,accepted:true});
+ const saved=w.db.users.get('ana')!.termsAccepted;
+ expect(saved?.v).toBe(TERMS);
+ expect((await w.as('ana','getMe',undefined)).pendingTerms).toBeUndefined();
+ expect((await w.as('ana','getMe',undefined)).previousTermsVersion).toBeUndefined();
+ w.pass(1000);await w.as('ana','acceptTerms',{version:TERMS,accepted:true});
+ expect(w.db.users.get('ana')!.termsAccepted).toEqual(saved);
+ await expect(w.as('ana','acceptTerms',{version:prior,accepted:true})).rejects.toThrow();
+});

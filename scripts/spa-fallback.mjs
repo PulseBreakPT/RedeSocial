@@ -43,7 +43,7 @@ writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urls
 writeFileSync('dist/robots.txt', `User-agent: *\nDisallow: ${SITE === '%SITE%' ? '' : new URL(SITE).pathname.replace(/\/$/, '')}/api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 // Lista do que o service worker guarda para abrir sem rede.
-writeFileSync('dist/ficheiros.json', JSON.stringify([...readdirSync('dist/assets').map((f) => `assets/${f}`), ...readdirSync('dist/fonts').map((f) => `fonts/${f}`), 'favicon.svg', 'icon-192.png', 'manifest.webmanifest']));
+writeFileSync('dist/ficheiros.json', JSON.stringify([...readdirSync('dist/assets').filter((f)=>!/^\d{4}-\d{2}-\d{2}\.[a-f0-9]{16}-/.test(f)).map((f) => `assets/${f}`), ...readdirSync('dist/fonts').map((f) => `fonts/${f}`), 'favicon.svg', 'icon-192.png', 'manifest.webmanifest']));
 
 // Avisos integrais dos pacotes, independentes do JavaScript e sem descarregamento na instalação offline.
 writeFileSync('dist/fonts/LICENCAS-CODIGO.txt', noticesText());
