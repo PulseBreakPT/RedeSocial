@@ -1028,6 +1028,42 @@
       "reviewScope": "Secções indexadas sobre base jurídica, consentimento e interesse legítimo.",
       "finding": "A base jurídica depende da finalidade e dos requisitos; consentimento livre, específico e revogável não se presume.",
       "application": "Não tratar a opção de publicar como consentimento para transferir a pergunta a IA; rever cada finalidade separadamente."
+    },
+    {
+      "id": "postgres17-pg-dump",
+      "url": "https://www.postgresql.org/docs/17/app-pgdump.html",
+      "title": "PostgreSQL 17 — pg_dump",
+      "authority": "PostgreSQL",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "fiabilidade",
+        "dados"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto indexado da documentação da versão 17 (runner CI), cópia consistente e formato personalizado; distinto da versão 16 da VPS.",
+      "finding": "pg_dump assegura instantâneo consistente e arquivo utilizável por pg_restore; não prova por si recuperação completa.",
+      "application": "Novo ensaio sintético com formato personalizado e dados reais do motor, sem dados reais de utilizadores."
+    },
+    {
+      "id": "postgres17-pg-restore",
+      "url": "https://www.postgresql.org/docs/17/app-pgrestore.html",
+      "title": "PostgreSQL 17 — pg_restore",
+      "authority": "PostgreSQL",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "fiabilidade",
+        "dados"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto indexado da documentação da versão 17: transação única e erro explícito, âmbito de restauração.",
+      "finding": "A recuperação pode ser testada numa base vazia com falha imediata em vez de aceitar resultados parciais.",
+      "application": "Restore em base descartável de destino distinta, teste de linhas e bytes após reinício e limpeza."
     }
   ]
 }
