@@ -49,6 +49,11 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/splash_paths" />
         </provider>
+        <!-- CI confirmou o receiver transitivo de benchmarking. A classe não deve integrar
+             o manifesto final; MissingClass nesta marca de remoção é um falso positivo.
+             O gate do AAB rejeita o receiver se a fusão não o remover. -->
+        <receiver android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            tools:node="remove" tools:ignore="MissingClass" />
         <!-- Não existem atalhos nativos nesta versão: reduz a superfície de intents. -->
         <activity android:name="com.google.androidbrowserhelper.trusted.ShortcutTrampolineActivity"
             tools:node="remove" />

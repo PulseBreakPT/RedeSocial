@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 bash -n build.sh
 node --test wrapper.test.mjs
+python3 -B -m unittest -v test_verify_bundle
 python3 - <<'PY'
 import pathlib, xml.etree.ElementTree as ET
 for p in pathlib.Path('app/src/main').rglob('*.xml'):
@@ -24,31 +25,19 @@ if [[ "${1:-}" == "--compile" ]]; then
   unset LUSORAE_UPLOAD_KEYSTORE LUSORAE_UPLOAD_ALIAS LUSORAE_UPLOAD_STORE_PASSWORD LUSORAE_UPLOAD_KEY_PASSWORD
   bash build.sh :app:lintRelease :app:bundleRelease
   bundle=app/build/outputs/bundle/release/app-release.aab
-  unzip -tq "$bundle"
-  if unzip -Z1 "$bundle" | grep -E '^META-INF/[^/]+\.(RSA|DSA|EC|SF)$'; then
-    echo 'O bundle de validação CI não deve estar assinado.' >&2
-    exit 2
-  fi
-  # bundletool, se fornecido a partir de uma instalação autorizada, valida a estrutura.
+  # Verifica o ficheiro real, incluindo ausência de assinatura e de bibliotecas nativas.
+  python3 -B verify_bundle.py archive "$bundle"
+  # bundletool é opcional para uma primeira compilação; a validação profunda requer
+  # o JAR oficial autorizado. Copiar para área temporária e verificar antes de executar.
   if [[ -n "${BUNDLETOOL_JAR:-}" ]]; then
-    java -jar "$BUNDLETOOL_JAR" validate --bundle="$bundle"
-    manifest=$(mktemp)
-    trap 'rm -f "$manifest"' EXIT
-    java -jar "$BUNDLETOOL_JAR" dump manifest --bundle="$bundle" --module=base > "$manifest"
-    python3 - "$manifest" <<'PYTHON'
-import sys, xml.etree.ElementTree as ET
-root=ET.parse(sys.argv[1]).getroot()
-a='{http://schemas.android.com/apk/res/android}'
-assert root.get('package')=='pt.lusorae.app'
-assert root.find('uses-sdk').get(a+'targetSdkVersion')=='36'
-assert root.find('uses-sdk').get(a+'minSdkVersion')=='24'
-app=root.find('application')
-assert app.get(a+'debuggable','false')=='false'
-assert app.get(a+'usesCleartextTraffic')=='false'
-assert app.get(a+'allowBackup')=='false'
-assert not any('WebViewFallbackActivity' in (v.get(a+'name') or '') for v in app.findall('activity'))
-print('Manifesto final do AAB verificado.')
-PYTHON
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    jar="$work/bundletool.jar"
+    cp -- "$BUNDLETOOL_JAR" "$jar"
+    python3 -B verify_bundle.py bundletool "$jar"
+    java -jar "$jar" validate --bundle="$bundle"
+    java -jar "$jar" dump manifest --bundle="$bundle" --module=base > "$work/manifest.xml"
+    python3 -B verify_bundle.py manifest "$work/manifest.xml"
   else
     echo 'Estrutura ZIP verificada; falta bundletool para validação profunda do AAB.'
   fi
