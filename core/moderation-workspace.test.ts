@@ -83,4 +83,30 @@ describe('Backoffice de moderação',()=>{
     await w.run('eva','setCase',{id:a,note:'Nota reservada'}); await w.run('eva','decide',{id:a,do:'nada',why:'Não há infração'});
     expect(w.d.reports.get(b)?.state).toBe('aberta'); expect(JSON.stringify(await w.run('rui','getMyCases',undefined))).not.toContain('Nota reservada');
   });
+
+  it('uma denúncia posterior de risco distinto não desaparece nem multiplica o mesmo motivo', async()=>{
+    const w=world(),p=await w.post();
+    const send=(reason:In<'report'>['reason'])=>w.run('gil','report',{target:p.id,what:'publicacao',reason,note:'Relato sintético'});
+    await send('spam'); await send('menores'); await send('menores'); await send('autolesao'); await send('autolesao');
+    const cases=w.d.reports.by('by','gil').filter(r=>r.target===p.id);
+    expect(cases.map(r=>r.reason).sort()).toEqual(['autolesao','menores','spam']);
+    expect(cases.find(r=>r.reason==='menores')!.weight).toBe(100);
+    expect(cases.find(r=>r.reason==='autolesao')!.weight).toBe(80);
+    expect(cases.find(r=>r.reason==='menores')!.due!).toBeLessThan(cases.find(r=>r.reason==='spam')!.due!);
+    expect(w.d.notices.by('user','rui').filter(n=>n.kind==='apoio')).toHaveLength(1);
+    expect(w.d.posts.get(p.id)?.status).toBe('publicado');
+    expect(w.d.users.get('rui')?.status).toBe('ativa');
+  });
+  it('casos sensíveis de menores não aparecem por via dos relacionados na fila comum',async()=>{
+    const w=world(),p=await w.post();
+    await w.report(p.id,'publicacao','gil','spam'); await w.report(p.id,'publicacao','luz','menores');
+    const minors=w.d.reports.by('by','luz').find(r=>r.reason==='menores')!;
+    const ordinary=await w.run('eva','getReports',{state:'aberta'});
+    expect(ordinary).toHaveLength(1); expect(ordinary[0]!.related).toEqual([]);
+    expect(JSON.stringify(ordinary)).not.toContain(minors.id);
+    const privileged=await w.run('ana','getReports',{state:'aberta'});
+    expect(privileged).toHaveLength(2); expect(privileged.find(r=>r.reason==='spam')!.related).toEqual([{id:minors.id,reason:'menores',state:'aberta'}]);
+    await w.run('ana','decide',{id:minors.id,do:'avisar',why:'Análise humana concluída'});
+    expect((await w.run('eva','getReports',{state:'aberta'}))[0]!.history).toBe(0);
+  });
 });
