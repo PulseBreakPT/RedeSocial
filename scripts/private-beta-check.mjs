@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
+import { PUBLIC_LEGAL_FILES } from './public-legal-files.mjs';
 
 const exec = promisify(execFile);
 const canonical = 'https://lusorae.pt/';
@@ -18,6 +19,11 @@ export const checks = [
   { name: 'showcase-api', url: demo + 'api/auth/state', secure: true, demoStatus: 404 },
   { name: 'showcase-media', url: demo + 'media/lusorae-beta-probe-not-a-real-id', secure: true, demoStatus: 404 },
   { name: 'showcase-secret', url: demo + '.env', secure: true, demoStatus: 404 },
+  { name: 'real-denounce', url: canonical + 'denunciar', gate: true },
+  ...PUBLIC_LEGAL_FILES.flatMap(file => [
+    { name: 'legal-redirect:' + file, url: canonical + 'informacao-publica/' + file, secure: true, legalRedirect: demo + 'informacao-publica/' + file },
+    { name: 'legal-document:' + file, url: demo + 'informacao-publica/' + file, secure: true, demoStatus: 200, legalDocument: true },
+  ]),
 ];
 
 // A proxy CONNECT and informational responses can precede the origin headers.
@@ -53,10 +59,20 @@ export function assess(check, response) {
     else if (status !== 401) issues.push('unexpected-gate-status');
     if (!values('www-authenticate').some(value => /^Basic\s+realm="Lusorae - Beta privada"(?:\s*,|$)/i.test(value))) issues.push('beta-auth-header');
     if (!values('cache-control').some(value => /(?:^|,)\s*no-store\s*(?:,|$)/i.test(value))) issues.push('beta-cache-control');
+  } else if (check.legalRedirect) {
+    if (status !== 302) issues.push('redirect-status');
+    if (status >= 200 && status < 300) issues.push('gate-open');
+    if (values('location').length !== 1 || values('location')[0] !== check.legalRedirect) issues.push('redirect-target');
+    if (!values('cache-control').some(value => /(?:^|,)\s*no-store\s*(?:,|$)/i.test(value))) issues.push('legal-cache-control');
+    if (['set-cookie','set-cookie2','www-authenticate','authorization','proxy-authorization'].some(name=>values(name).length)) issues.push('legal-unexpected-state');
   } else if (check.demoStatus !== undefined) {
     if (check.demoStatus === 404 && status >= 200 && status < 300) issues.push('gate-open');
     else if (status !== check.demoStatus) issues.push('unexpected-demo-status');
-    if (values('set-cookie').length) issues.push('demo-cookie');
+    if (values('set-cookie').length || values('set-cookie2').length) issues.push('demo-cookie');
+    if (check.legalDocument) {
+      if (values('content-type').length !== 1 || !/^text\/html(?:;\s*charset=utf-8)?$/i.test(values('content-type')[0] ?? '')) issues.push('legal-content-type');
+      if (['location','www-authenticate','authorization','proxy-authorization'].some(name=>values(name).length)) issues.push('legal-unexpected-state');
+    }
   } else {
     const accepted = check.showcaseRedirect ? [302] : [301, 308];
     if (!accepted.includes(status)) issues.push('redirect-status');

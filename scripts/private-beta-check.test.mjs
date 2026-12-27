@@ -36,7 +36,7 @@ test('all protected location classes require the same closed gate', () => {
   }
 });
 
-test('only the anonymous root redirects to the isolated showcase', () => {
+test('the anonymous root redirects to the isolated showcase', () => {
   const c=checks.find(x=>x.name==='showcase-entry');
   const secure='Strict-Transport-Security: max-age=604800\r\nX-Robots-Tag: noindex, nofollow\r\n';
   assert.equal(gate.url,'https://lusorae.pt/entrar');
@@ -53,4 +53,26 @@ test('public demo is available but never exposes APIs, media, secrets or cookies
     assert.deepEqual(assess(p,response(404,secure)).issues,[]);
     assert.ok(assess(p,response(200,secure)).issues.includes('gate-open'));
   }
+});
+
+test('four exact legal paths redirect to matching public static documents and nothing else', () => {
+  const redirects=checks.filter(c=>c.legalRedirect), documents=checks.filter(c=>c.legalDocument);
+  assert.equal(redirects.length,4); assert.equal(documents.length,4);
+  const secure='Strict-Transport-Security: max-age=604800\r\nX-Robots-Tag: noindex, nofollow\r\n';
+  for(const c of redirects){
+    const headers='Location: '+c.legalRedirect+'\r\nCache-Control: no-store\r\n'+secure;
+    assert.deepEqual(assess(c,response(302,headers)).issues,[]);
+    assert.ok(assess(c,response(302,headers.replace(c.legalRedirect,'https://demo.lusorae.pt.example/'))).issues.includes('redirect-target'));
+    assert.ok(assess(c,response(302,headers.replace('no-store','public'))).issues.includes('legal-cache-control'));
+    assert.ok(assess(c,response(302,headers+'Set-Cookie: synthetic=1\r\n')).issues.includes('legal-unexpected-state'));
+    assert.ok(assess(c,response(200,headers)).issues.includes('gate-open'));
+  }
+  for(const c of documents){
+    const headers='Content-Type: text/html; charset=utf-8\r\n'+secure;
+    assert.deepEqual(assess(c,response(200,headers)).issues,[]);
+    assert.ok(assess(c,response(200,headers.replace('text/html','application/json'))).issues.includes('legal-content-type'));
+    assert.ok(assess(c,response(200,headers+'Set-Cookie2: synthetic=1\r\n')).issues.includes('demo-cookie'));
+  }
+  const real=checks.find(c=>c.name==='real-denounce');
+  assert.equal(real.gate,true); assert.deepEqual(assess(real,response(401,auth)).issues,[]);
 });
