@@ -66,3 +66,16 @@ A diferença útil no #120 limita-se à validação por descritor da pasta SQLit
 - Instalação atómica do helper revisto após guardar cópia do anterior em pasta privada root. SHA-256 novo `c4b28016f34ae944a1c92bf85193e647c92479c23b8e8b5759412334cb00589f`. A condição sem autorização continuou a ser recusada; o par exato passou; adicionar o caminho do motor `server/storage.ts` foi recusado. Ficheiro de autorização foi criado com proprietário root, modo 600, uma ligação, validade de 15 minutos. Nenhum alargamento de acesso público.
 - A autorização limitou-se a `6df3c5269da00cdd1d6122f8cf4204f2f1aef55b` → `e437bd268d7d495ddc120c77a99a255430d5a5c4` (PR #120/#121/#122 cumulativos). O publicador verificou novamente o SHA da main, CI e backup pré-release. Backup concluído às **02:43:44**, release ativa às **02:43:47**, verificação interna 200, saúde OK. Sonda externa independente às 02:44:26 confirmou 401/301/301 e proteções. Autorização consumida foi arquivada fora do checkout, root 600, e os temporários isolados removidos. Não existe autorização ativa; qualquer revisão estrutural futura requer nova avaliação.
 - Trata-se de evidência de funcionamento da beta privada, não de restauro integral nem certificação. Apagamento pós-restauro, cópia independente e restantes gates de lançamento continuam pendentes.
+
+### Minimização de logs de acesso (27/12, 04:38 Lisboa)
+
+O Nginx usava o formato combinado implícito, que regista a linha completa do pedido, origem e agente de utilizador. A alteração reversível ao contexto HTTP foi executada na beta privada após guardar a configuração anterior numa área root privada:
+
+```nginx
+log_format lusorae_minimal '$remote_addr - - [$time_local] "$request_method $uri $server_protocol" $status $body_bytes_sent "-" "-" $request_time';
+access_log /var/log/nginx/access.log lusorae_minimal;
+```
+
+Não se alteraram a autenticação, definição de firewall, erro, localização dos logs ou jails. `nginx -t` passou antes de reload. Pedido sintético local sem credenciais devolveu **401**, o evento de acesso foi encontrado e o parâmetro sintético **não** apareceu no access log. Os serviços Nginx, Fail2Ban e Lusorae permaneceram ativos; as jails nginx-http-auth e sshd estão presentes; saúde após reload OK. Os ficheiros de acesso e erro permanecem 0640 e a configuração de logrotate tem rotação diária, 14 rotações, compressão. A proteção não garante anonimato: IP e caminho normalizado continuam dados operacionais, logs de erro e registos anteriores podem incluir parâmetros. Avaliar estes separadamente, sem apagar evidências. Não houve consulta aos registos de pessoas nem custos.
+
+Rollback: restaurar a cópia privada da configuração anterior, validar com `nginx -t` e só então recarregar Nginx. Preservar a proteção da beta. Não aplicar esta configuração indiscriminadamente noutros projetos. Referências: [NGINX log module](https://nginx.org/en/docs/http/ngx_http_log_module.html), [NGINX core variables](https://nginx.org/en/docs/http/ngx_http_core_module.html).

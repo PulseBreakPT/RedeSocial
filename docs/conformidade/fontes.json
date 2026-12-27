@@ -1644,6 +1644,42 @@
       "reviewScope": "eventos de upload de ficheiros e renomeação antes da disponibilização",
       "finding": "A disponibilização de ficheiros deve evitar referenciar o nome original desnecessariamente.",
       "application": "Não enviar nome original de media normal no cliente, nem persistir/devolver nas superfícies normais; verificar logs e manter nome dos anexos quando deliberado."
+    },
+    {
+      "id": "nginx-http-log-module",
+      "url": "https://nginx.org/en/docs/http/ngx_http_log_module.html",
+      "title": "NGINX HTTP Log Module",
+      "authority": "NGINX",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "infraestrutura"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "access_log e log_format, formato combinado implícito",
+      "finding": "Sem formato explícito, access_log usa combined. Pode ser configurado para recolher menos campos.",
+      "application": "Formato mínimo no VPS privado, validação nginx -t e teste sintético do registo sem query."
+    },
+    {
+      "id": "nginx-http-core-module",
+      "url": "https://nginx.org/en/docs/http/ngx_http_core_module.html",
+      "title": "NGINX HTTP Core Module",
+      "authority": "NGINX",
+      "kind": "documentacao",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "infraestrutura"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "variáveis request_uri e uri",
+      "finding": "request_uri contém argumentos; uri reflete o caminho normalizado do pedido.",
+      "application": "Registar método, caminho normalizado, estado, duração e IP sem argumentos, origem ou agente; manter erro e Fail2Ban."
     }
   ]
 }

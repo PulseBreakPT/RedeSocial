@@ -1,4 +1,4 @@
-import { sharedMediaName } from './files';
+import { sharedMediaName } from './mediaName';
 import { showsBirthday } from './birthdays';
 import { allows, as, ban, changed, edgeId, friendIds, has, limit, muted, need, notify, own, person, read, seesStory, write, type Ctx } from './ctx';
 import { bool, color, Fault, id, int, list, none, num, obj, one, opt, text, url, type Infer } from './schema';
