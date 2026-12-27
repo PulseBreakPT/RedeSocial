@@ -21,6 +21,7 @@ import { passkeyAdd } from '../lib/passkey';
 import './settings.css';
 import { MORE_TONES, setPrefs, setTone, START, usePrefs, type Prefs } from '../lib/prefs';
 import { pushState, setPush } from '../lib/pwa';
+import { clearStoryDrafts } from '../lib/storyDrafts';
 import { ago, clock, download, firstName, fold, minutes, shortDay } from '../lib/util';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Go, GoButton, Heading, Icon, Segments, PAPERS } from '../ui/controls';
@@ -51,7 +52,7 @@ function Account() {
   return <><Block title={t('Perfil')} sub={`@${me.handle}`} action={<Button small onClick={() => openEditProfile(me)}>{t('Editar')}</Button>} />
     <Block title={t('Data de nascimento')} sub={t('Se a data estiver errada, podes pedir a correção à equipa. Não envies documentos nem códigos sem orientação.')} action={<GoButton small to="/definicoes/apoio?pedido=correcao-idade">{t('Pedir correção')}</GoButton>} />
     <Block title={t('Fazer uma pausa')} sub={t('Escondemos o perfil e as publicações. Quando quiseres voltar, é só entrares: está tudo como deixaste.')}><div><Button variant="danger" onClick={async () => { if (await ask({ title: t('Desativar a conta?'), bad: true, yes: t('Desativar') })) off.mutate(undefined); }}>{t('Desativar a conta')}</Button></div></Block>
-    <Block title={t('Apagar a conta')} sub={t('Apaga de vez o perfil e as publicações. As mensagens que enviaste ficam com quem as recebeu, sem o teu nome. Se quiseres ficar com os teus dados, leva primeiro uma cópia.')}><div><Button variant="danger" icon={Trash2} onClick={async () => { const handle = await ask({ title: t('Apagar a conta de vez?'), text: t('Escreve @{handle} para confirmares.', { handle: me.handle }), field: { label: t('Nome de utilizador') }, yes: t('Apagar'), danger: true }); if (!handle) return; const p = await prove(t('Depois não dá para voltar atrás.')); if (p) await tryIt(async () => { await auth('deleteAccount', { handle, ...p }); home(); }); }}>{t('Apagar a conta')}</Button></div></Block></>;
+    <Block title={t('Apagar a conta')} sub={t('Apaga de vez o perfil e as publicações. As mensagens que enviaste ficam com quem as recebeu, sem o teu nome. Se quiseres ficar com os teus dados, leva primeiro uma cópia.')}><div><Button variant="danger" icon={Trash2} onClick={async () => { const handle = await ask({ title: t('Apagar a conta de vez?'), text: t('Escreve @{handle} para confirmares.', { handle: me.handle }), field: { label: t('Nome de utilizador') }, yes: t('Apagar'), danger: true }); if (!handle) return; const p = await prove(t('Depois não dá para voltar atrás.')); if (p) await tryIt(async () => { const r = await auth('deleteAccount', { handle, ...p }); if (!r.ok) throw new Error(t('Não foi possível confirmar o apagamento.')); clearStoryDrafts(me.id); home(); }); }}>{t('Apagar a conta')}</Button></div></Block></>;
 }
 function Totp({ uri, secret, onClose }: { uri: string; secret: string; onClose: () => void }) {
   const go = async () => { const code = await ask({ title: t('Escreve o código que aparece na aplicação'), field: { label: t('Código'), max: 10, min: 6 } }); if (code) await tryIt(async () => { const r = await auth('totpOn', { code }); onClose(); showCodes(r.codes); }); };
