@@ -112,6 +112,12 @@ describe('descobrir', () => {
     await w.as('gil','revealPlace',{id:place});
     expect((await w.as('ana', 'getOutside', { what: 'perto' })).items.map((p) => p.id).sort()).toEqual([near, place].sort()); expect((await w.as('ana', 'getOutside', {})).items).toHaveLength(3);
   });
+  it('localização de publicação não expõe menores nem por pesquisa, duplicação ou geografia',async()=>{
+    const w=world();await w.befriend('ana','rui');await w.befriend('ana','gil');await w.as('ana','updateProfile',{city:'Zephyr'});const p=await w.post('rui','Foto da viagem',{audience:'amigos',place:'Zephyr'});await w.as('rui','revealPlace',{id:p});expect((await w.as('ana','getPost',{id:p})).place).toBe('Zephyr');
+    w.db.users.patch('rui',{birth:'2012-01-01'});expect((await w.as('ana','getPost',{id:p})).place).toBeUndefined();expect((await w.as('ana','search',{q:'Zephyr'})).posts.map(k=>k.id)).not.toContain(p);expect((await w.as('ana','getOutside',{what:'perto'})).items.map(k=>k.id)).not.toContain(p);await expect(w.as('rui','revealPlace',{id:p})).rejects.toThrow();
+    await expect(w.post('ana','Com um amigo',{place:'Zephyr',tagged:['rui']})).rejects.toThrow();
+    const q=await w.post('gil','Zona aproximada',{place:'37.012345, -7.98765',audience:'amigos'});await w.as('gil','revealPlace',{id:q});expect((await w.as('ana','getPost',{id:q})).place).toBe('37.01, -7.99');await w.as('gil','editPost',{id:q,audience:'publico'});expect((await w.as('ana','getPost',{id:q})).place).toBeUndefined();
+  });
   it('um aviso volta a ficar por ver', async () => {
     const w = world(); await w.as('rui', 'follow', { who: 'ana', on: true }); const n = (await w.as('ana', 'getNotices', undefined))[0]!; await w.as('ana', 'readNotices', { ids: [n.id] }); await w.as('ana', 'readNotices', { ids: [n.id], un: true }); expect((await w.as('ana', 'getNotices', undefined))[0]!.read).toBe(false);
   });

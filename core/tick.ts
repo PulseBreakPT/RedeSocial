@@ -11,7 +11,7 @@ import { remindMarks } from './marcas';
 import { endBans, endWaits, handOver } from './groups';
 import { missed } from './ligar';
 import { nudgeEvents, remindEvents, repeatEvents, rescueEvents } from './events';
-import { closePolls, fond, releasePosts, remindSaved } from './posts';
+import { closePolls, fond, releasePosts, remindSaved, allowsPostPlace } from './posts';
 import { endPauses, mapPlace } from './people';
 import { sweepRooms } from './rooms';
 import { closeStories, remindCountdowns } from './stories';
@@ -37,6 +37,7 @@ export function privacyRetention(x: Ctx) {
   }
   for (const u of x.db.users.all()) if (u.note && (u.note.until ?? u.note.at + DAY) < x.now) x.db.users.patch(u.id, { note: undefined });
   // Registos órfãos de histórias já apagadas por versões anteriores não têm finalidade de conservação.
+  for(const p of x.db.posts.all())if((p.place||p.pendingPlace)&&!allowsPostPlace(x,p))x.db.posts.patch(p.id,{place:undefined,pendingPlace:undefined});
   for (const v of x.db.storyViews.all()) if (!x.db.stories.has(v.story) || !x.db.users.has(v.user)) x.db.storyViews.del(v.id);
   for (const n of x.db.notices.all()) if (n.at < x.now - 90 * DAY) x.db.notices.del(n.id); for (const l of x.db.roomLines.all()) if (l.at < x.now - 7 * DAY) x.db.roomLines.del(l.id); for (const v of x.db.views.all()) if (v.at < x.now - 60 * DAY) x.db.views.del(v.id); forgetReports(x); lastRetention.set(x.db, x.now);
 }
