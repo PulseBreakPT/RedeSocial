@@ -1553,6 +1553,25 @@
       "reviewScope": "estrutura RIFF e blocos EXIF/XMP",
       "finding": "WebP também contém metadados EXIF/XMP, incluindo imagens animadas.",
       "application": "Investigar a sanitização futura de WebP sem perder animação; não está coberto pelo filtro PNG."
+    },
+    {
+      "id": "c2pa-2-5-riff",
+      "url": "https://spec.c2pa.org/specifications/specifications/2.5/specs/C2PA_Specification.html",
+      "title": "C2PA Technical Specification 2.5",
+      "authority": "C2PA",
+      "kind": "norma",
+      "topics": [
+        "seguranca",
+        "privacidade",
+        "multimedia",
+        "ia"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "embedding manifests in RIFF-compatible assets; PNG caBX",
+      "finding": "A credencial pode estar num bloco C2PA em WebP ou caBX em PNG. Alterar bytes pode invalidar a associação criptográfica.",
+      "application": "Recusa sanitização de WebP/PNG que alteraria imagem com bloco de credenciais; presença não prova autenticidade."
     }
   ]
 }

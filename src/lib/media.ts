@@ -21,7 +21,8 @@ async function probe(file: Blob, tag: 'video' | 'audio') {
 /** Reduz fotografias grandes. Os JPEG passam sempre por aqui, para perderem a localização e o modelo da câmara. Os GIF ficam como estão, para não perderem o movimento. */
 async function shrink(file: File, wanted = 2048): Promise<{ blob: Blob; w: number; h: number }> {
   const light = getPrefs().send === 'leve', max = light ? Math.min(wanted, 1280) : wanted, bmp = await createImageBitmap(file).catch(() => { throw new Error(t('Não conseguimos abrir essa imagem. Experimenta outra.')); }), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
-  if (file.type === 'image/gif' || (k === 1 && file.size < 400_000 && file.type !== 'image/jpeg')) { bmp.close(); return { blob: file, w, h }; }
+  const pre=file.type==='image/webp'?new Uint8Array(await file.slice(0,21).arrayBuffer()):undefined,animated=!!pre&&pre.length===21&&String.fromCharCode(...pre.subarray(12,16))==='VP8X'&&!!(pre[20]!&2);
+  if (file.type === 'image/gif' || animated || (k === 1 && file.size < 400_000 && file.type !== 'image/jpeg')) { const actual={w:bmp.width,h:bmp.height};bmp.close(); return { blob: file, ...actual }; }
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d')!.drawImage(bmp, 0, 0, w, h); bmp.close(); return { blob: await new Promise<Blob>((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('blob'))), 'image/jpeg', light ? 0.72 : 0.86)), w, h };
 }
 export async function send(file: File, o: { asFile?: boolean; onProgress?: (p: number) => void; max?: number } = {}): Promise<MediaRow> {

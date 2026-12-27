@@ -71,3 +71,9 @@ it('does not expose one-time messages until opened by an active recipient and ex
   app.db.messages.patch(id, { openedAt: { [b.id]: Date.now() - 61_000 } });
   expect((await b.send(path)).status).toBe(404);
 });
+
+it('retira EXIF/XMP WebP no servidor antes de devolver os bytes',async()=>{
+ const a=await account('webpseg'),simple=Buffer.from('UklGRjgAAABXRUJQVlA4ICwAAADQAQCdASoBAAEAAgA0JaACdLoB+AADsAD+7/3D/yz5/DZ1Of/MEjdV++AAAA==','base64');
+ const chunk=(tag:string,body:Buffer)=>{const b=Buffer.alloc(8+body.length+(body.length&1));b.write(tag);b.writeUInt32LE(body.length,4);body.copy(b,8);return b;},extended=chunk('VP8X',Buffer.from([12,0,0,0,0,0,0,0,0,0])),exif=chunk('EXIF',Buffer.from('gps sintético')),xmp=chunk('XMP ',Buffer.from('local sintético')),raw=Buffer.concat([simple.subarray(0,12),extended,simple.subarray(12),exif,xmp]);raw.writeUInt32LE(raw.length-8,4);
+ const post=await a.send('/api/media?name=test.webp',{method:'POST',body:new Uint8Array(raw),headers:{'content-type':'image/webp'}});expect(post.status).toBe(200);const row=await post.json(),result=Buffer.from(await (await a.send('/media/'+row.id)).arrayBuffer());expect(row.size).toBe(simple.length+extended.length);expect(result[20]).toBe(0);expect(result.subarray(30)).toEqual(simple.subarray(12));expect(result.toString('latin1')).not.toContain('gps sint');
+});
