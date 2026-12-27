@@ -108,6 +108,28 @@ describe('contas e ligações', () => {
   });
 });
 
+it('pedido de amizade legado respeita idade, preferências e contactos comuns atuais',async()=>{
+  const w=world();
+  await w.as('ana','setFriend',{who:'rui',on:true,note:'Pedido antigo'});
+  expect((await w.as('rui','getNotices',undefined)).some(n=>n.kind==='amizade')).toBe(true);
+  w.db.users.patch('rui',{birth:'2012-01-01'});
+  expect((await w.as('rui','getNotices',undefined)).some(n=>n.kind==='amizade')).toBe(false);
+  expect((await w.as('rui','getPeople',undefined)).some(u=>u.id==='ana')).toBe(false);
+  expect((await w.as('rui','getProfile',{who:'ana'})).friendship).toBe('nenhum');
+  await expect(w.as('ana','setFriend',{who:'rui',on:true,note:'Outro pedido'})).rejects.toThrow();
+  expect(w.db.edges.get('pedido:ana>rui')?.note).toBe('Pedido antigo');
+  await expect(w.as('eva','setFriend',{who:'rui',on:true})).rejects.toThrow();
+  w.db.users.patch('rui',{birth:'1990-05-05'});
+  await w.befriend('rui','zex'); await w.befriend('eva','zex');
+  w.db.users.patch('rui',{birth:'2012-01-01'});
+  await w.as('eva','setFriend',{who:'rui',on:true,note:'Amigo em comum'});
+  expect((await w.as('rui','getPeople',undefined)).find(u=>u.id==='eva')?.ask).toBe('Amigo em comum');
+  w.db.users.patch('zex',{status:'desativada'});
+  expect((await w.as('rui','getNotices',undefined)).some(n=>n.kind==='amizade')).toBe(false);
+  await expect(w.as('eva','setFriend',{who:'rui',on:true,note:'Insistência'})).rejects.toThrow();
+  w.db.users.patch('rui',{birth:'1990-05-05',settings:{...w.db.users.get('rui')!.settings,pedidos:'ninguem'}});
+  await expect(w.as('rui','setFriend',{who:'ana',on:true})).rejects.toThrow();
+});
 describe('publicações', () => {
   it('cada público só vê o que lhe toca', async () => {
     const w = world(); await w.befriend('ana', 'rui'); await w.befriend('ana', 'eva'); await w.as('ana', 'setLink', { who: 'eva', kind: 'proximo', on: true }); await w.as('zex', 'follow', { who: 'ana', on: true });

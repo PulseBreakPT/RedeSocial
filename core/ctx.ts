@@ -110,6 +110,14 @@ export const protectedProfile = (x:Ctx,u:T.UserRow) => !(age(u.birth,x.now)>=18)
 export const shows = (x: Ctx, u: T.UserRow, k: T.Campo) => (u.id === x.me || !blocked(x, x.me, u.id) && !protectedProfile(x,u)) && allows(x, u.id, u.settings.campos?.[k] ?? 'todos');
 export const visibleCity = (x: Ctx, who: string) => { const u = x.db.users.get(who); return u && active(x,u) && shows(x,u,'cidade') ? u.city : undefined; };
 export const allows = (x: Ctx, owner: string, rule: T.Quem) => owner === x.me || rule === 'todos' || (rule === 'amigos' && friends(x, owner, x.me));
+// A pending request is not a permanent permission. Protected recipients retain
+// the common-friend requirement even if a legacy setting says 'todos'.
+export function canRequestFriend(x: Ctx, fromId:string, toId:string) {
+  const from=x.db.users.get(fromId),to=x.db.users.get(toId);
+  if(fromId===toId||!active(x,from)||!active(x,to)||from.memorial||to.memorial||blocked(x,fromId,toId)||to.settings.pedidos==='ninguem')return false;
+  if(to.settings.pedidos==='todos'&&!minor(x,to))return true;
+  return friendIds(x,fromId).some(id=>id!==toId&&active(x,x.db.users.get(id))&&!x.db.users.get(id)?.memorial&&friends(x,id,fromId)&&friends(x,id,toId)&&friends(x,toId,id)&&!blocked(x,id,fromId)&&!blocked(x,id,toId));
+}
 // Independent of legacy settings: an unknown or under-age participant needs mutual friendship.
 export function canInvitePerson(x:Ctx,who:string){
  const from=x.db.users.get(x.me),to=x.db.users.get(who);
@@ -127,7 +135,7 @@ export function person(x: Ctx, u: T.UserRow | string): T.Person {
   const mine = r.id === x.me, protectedFromViewer=protectedProfile(x,r), seesOnline = mine || (!protectedFromViewer && !r.memorial && r.settings.online && (x.db.users.get(x.me)?.settings.online ?? true) && !blocked(x, r.id, x.me)), on = seesOnline && x.env.online(r.id), pal = !mine && friends(x, x.me, r.id), note = noteOf(x, r);
   return {
     id: r.id, handle: r.handle, name: r.name, tone: r.tone, verified: r.verified, bio: protectedFromViewer ? '' : r.bio, online: on, ...(r.floor !== undefined && { floor: r.floor }), ...(r.photo && !protectedFromViewer && { photo: r.photo }), ...(r.work && shows(x, r, 'trabalho') && { work: r.work }), ...(r.city && shows(x, r, 'cidade') && { city: r.city }), ...(seesOnline && { lastSeen: r.seen }),
-    friendship: mine ? 'eu' : pal ? 'amigo' : has(x, 'pedido', r.id, x.me) ? 'recebido' : has(x, 'pedido', x.me, r.id) ? 'enviado' : 'nenhum',
+    friendship: mine ? 'eu' : pal ? 'amigo' : has(x, 'pedido', r.id, x.me) && canRequestFriend(x,r.id,x.me) ? 'recebido' : has(x, 'pedido', x.me, r.id) ? 'enviado' : 'nenhum',
     following: has(x, 'segue', x.me, r.id), followsMe: has(x, 'segue', r.id, x.me), close: has(x, 'proximo', x.me, r.id),
     hasStory: x.db.stories.by('author', r.id).some((s) => s.until > x.now && !s.removed && seesStory(x, s)), ...(note && { note }), ...(r.memorial && { memorial: true }),
   };

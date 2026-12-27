@@ -1,5 +1,5 @@
 import { forgetOpsUser, ownOpsView } from './opsAdmin';
-import { NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, groupAssociationVisible, guardEligible, guardOf, has, limit, link, minor, need, notify, own, part, person, protectedProfile, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
+import { NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, canRequestFriend, changed, DEFAULTS, edgeId, friendIds, friends, groupAssociationVisible, guardEligible, guardOf, has, limit, link, minor, need, notify, own, part, person, protectedProfile, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
 import { quitAlbum, quitCapsule } from './juntos';
 import { showsBirthday } from './birthdays';
 import { eligibleParticipation, eventAssociationVisible, forgetGuest, tripOf } from './events';
@@ -140,8 +140,8 @@ export const people = {
   }),
   getPeople: read('people', none, (x) => {
     const talked = new Map<string, number>(); for (const m of x.db.chatMembers.by('user', x.me)) { const c = x.db.chats.get(m.chat); if (c?.kind === 'privada') for (const o of x.db.chatMembers.by('chat', c.id)) if (o.user !== x.me && x.db.messages.count('chat', c.id)) talked.set(o.user, Math.max(talked.get(o.user) ?? 0, c.last)); }
-    const ids = new Set([...friendIds(x, x.me), ...x.db.edges.by('to', `pedido:${x.me}`).map((e) => e.from), ...x.db.edges.by('from', `pedido:${x.me}`).map((e) => e.to)]);
-    return [...ids].map((i) => x.db.users.get(i)).filter((u) => active(x, u)).map((u) => { const e = x.db.edges.get(edgeId('amigo', x.me, u!.id)), ask = x.db.edges.get(edgeId('pedido', u!.id, x.me)); return { ...person(x, u!), mutual: mutuals(x, u!.id).length, ...(ask && x.now - u!.at < 14 * DAY && !u!.demo && !mutuals(x, u!.id).length && { fresh: true }), ...(e && { since: e.at, talked: talked.get(u!.id) ?? 0 }), ...(ask?.note && { ask: ask.note }) }; }).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+    const ids = new Set([...friendIds(x, x.me), ...x.db.edges.by('to', `pedido:${x.me}`).filter(e=>canRequestFriend(x,e.from,x.me)).map((e) => e.from), ...x.db.edges.by('from', `pedido:${x.me}`).map((e) => e.to)]);
+    return [...ids].map((i) => x.db.users.get(i)).filter((u) => active(x, u)).map((u) => { const e = x.db.edges.get(edgeId('amigo', x.me, u!.id)), request = x.db.edges.get(edgeId('pedido',u!.id,x.me)), ask = request&&canRequestFriend(x,u!.id,x.me)?request:undefined; return { ...person(x, u!), mutual: mutuals(x, u!.id).length, ...(ask && x.now - u!.at < 14 * DAY && !u!.demo && !mutuals(x, u!.id).length && { fresh: true }), ...(e && { since: e.at, talked: talked.get(u!.id) ?? 0 }), ...(ask?.note && { ask: ask.note }) }; }).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
   }),
   /** Pessoas que talvez conheças: amigos em comum primeiro, depois grupos, trabalho e cidade. */
   suggestPeople: read('people', none, (x) => {
@@ -210,11 +210,11 @@ export const people = {
     if (u.id === x.me) ban('Já és a tua melhor companhia.');
     if (!i.on) { /* Um «não» fica guardado um mês, sem dizer nada a ninguém: quem pediu não pode insistir já. */ if (has(x, 'pedido', u.id, x.me)) { link(x, 'recusou', x.me, u.id); x.db.edges.patch(edgeId('recusou', x.me, u.id), { until: x.now + 30 * DAY }); } if (friends(x, x.me, u.id)) x.db.hides.put({ id: `${x.me}:${u.id}`, user: x.me, target: u.id, at: x.now }); /* Quem deixei de ter como amigo não me volta a ser sugerido. */ part(x, x.me, u.id); changed(x, [x.me, u.id], 'people', 'posts'); return; }
     if (friends(x, x.me, u.id)) return; if (u.memorial) ban('Esta conta está em memória.'); if (has(x, 'bloqueia', x.me, u.id)) ban('Desbloqueia primeiro esta pessoa.');
-    if (has(x, 'pedido', u.id, x.me)) { befriend(x, x.me, u.id); notify(x, u.id, 'aceite', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: x.me }); changed(x, [x.me, u.id], 'people', 'posts', 'reels'); return; }
-    if (has(x, 'pedido', x.me, u.id)) { if (i.note) x.db.edges.patch(edgeId('pedido', x.me, u.id), { note: i.note }); return; }
+    if (has(x, 'pedido', u.id, x.me)) { if(!canRequestFriend(x,u.id,x.me))ban('Este pedido já não está autorizado.'); befriend(x, x.me, u.id); notify(x, u.id, 'aceite', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: x.me }); changed(x, [x.me, u.id], 'people', 'posts', 'reels'); return; }
+    if (has(x, 'pedido', x.me, u.id)) { if(!canRequestFriend(x,x.me,u.id))ban('Desculpa, não podes pedir amizade a esta pessoa.'); if (i.note) x.db.edges.patch(edgeId('pedido', x.me, u.id), { note: i.note }); return; }
     if (has(x, 'recusou', u.id, x.me)) ban('Já fizeste este pedido há pouco tempo. Dá tempo ao tempo e tenta mais tarde.'); unlink(x, 'recusou', x.me, u.id);
     limit(x, 'pedido', 30, 60 * 6e4);
-    if (u.settings.pedidos === 'ninguem' || (u.settings.pedidos === 'amigos' && !mutuals(x, u.id).length)) ban('Desculpa, não podes pedir amizade a esta pessoa.');
+    if (!canRequestFriend(x,x.me,u.id)) ban('Desculpa, não podes pedir amizade a esta pessoa.');
     const sender=need(x.db.users.get(x.me));
     const pending=x.db.edges.by('from','pedido:'+x.me);
     if(pending.length>=15 && pending.some(k=>k.at>x.now-DAY)) ban('Ainda há muitos pedidos sem resposta. Espera um dia.');
@@ -335,7 +335,7 @@ export const people = {
     parents: x.db.guards.by('child', x.me).filter(g => guardEligible(x, g)).map((g) => ({ ...g, person: person(x, g.parent) })),
     children: x.db.guards.by('parent', x.me).filter(g => guardEligible(x, g)).map((g) => ({
       ...g, person: person(x, g.child), usedToday: g.state === 'ativa' ? usedToday(x, g.child) : 0, week: g.state === 'ativa' ? Array.from({ length: 7 }, (_, k) => { const d = day(x.now - (6 - k) * DAY); return { day: d, secs: x.db.usage.get(`${g.child}:${d}`)?.secs ?? 0 }; }) : [],
-      friends: g.state === 'ativa' ? friendIds(x, g.child).map((f) => person(x, f)) : [], pending: g.state === 'ativa' ? x.db.edges.by('to', `pedido:${g.child}`).map((e) => person(x, e.from)) : [],
+      friends: g.state === 'ativa' ? friendIds(x, g.child).map((f) => person(x, f)) : [], pending: g.state === 'ativa' ? x.db.edges.by('to', `pedido:${g.child}`).filter(e=>canRequestFriend(x,e.from,g.child)).map((e) => person(x, e.from)) : [],
     })),
   })),
   setGuard: write('me', obj({ child: id, on: bool, limit: opt(int(0, 1440)), from: opt(int(-1, 23)), to: opt(int(-1, 23)) }), (x, i) => {
