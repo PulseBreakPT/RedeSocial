@@ -2,6 +2,7 @@
 """Gate offline de artefactos Android de ensaio. Não cria assinaturas nem instala SDK."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import re
 import sys
@@ -74,6 +75,27 @@ def verify_archive(path):
         require(not any(n.lower().endswith('.so') for n in names),
                 'Biblioteca nativa inesperada: rever compatibilidade 16 KB antes de avançar.')
         require(archive.testzip() is None, 'Entrada AAB corrompida.')
+
+
+# Evidência objetiva de composição do candidato, não uma classificação jurídica.
+def inventory_archive(path):
+    verify_archive(path)
+    digest = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(chunk)
+    with zipfile.ZipFile(path) as archive:
+        dex = []
+        for entry in archive.infolist():
+            if re.fullmatch(r'base/dex/classes(?:[1-9][0-9]*)?\.dex', entry.filename):
+                sha = hashlib.sha256()
+                with archive.open(entry) as stream:
+                    for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                        sha.update(chunk)
+                dex.append({'filename': entry.filename, 'bytes':entry.file_size, 'sha256':sha.hexdigest()})
+        require(bool(dex), 'Inventário: não foi encontrado código DEX no módulo base.')
+    return {'aab_sha256':digest.hexdigest(), 'native_libraries':0, 'signature':False,
+            'dex':sorted(dex,key=lambda item:item['filename'])}
 
 
 def verify_manifest(root):
@@ -164,7 +186,7 @@ def verify_manifest(root):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('kind',choices=('bundletool','archive','manifest'))
+    parser.add_argument('kind',choices=('bundletool','archive','manifest','inventory'))
     parser.add_argument('path')
     args=parser.parse_args()
     try:
@@ -172,6 +194,8 @@ def main():
             verify_bundletool(args.path)
         elif args.kind=='archive':
             verify_archive(args.path)
+        elif args.kind=='inventory':
+            print(json.dumps(inventory_archive(args.path),sort_keys=True))
         else:
             verify_manifest(ET.parse(args.path).getroot())
     except GateError as error:
