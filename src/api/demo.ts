@@ -52,7 +52,7 @@ export async function demo(): Promise<Backend> {
   const loop = () => { setInterval(() => tick(ctx('sistema')), 15_000); return new Promise(() => {}); }; if (!testing) { if (navigator.locks) void navigator.locks.request('largo:tempo', loop); else void loop(); }
 
   const enter = (): AuthEnv => ({
-    x: ctx(), vault, tokens, set(t) { tokens = t; keep.set(TOKENS, t.join('.')); }, ua: navigator.userAgent, ip: 'este aparelho', origin: location.origin, site: 'Largo',
+    x: ctx(), vault, tokens, set(t) { tokens = t; keep.set(TOKENS, t.join('.')); }, ua: navigator.userAgent, ip: 'este aparelho', origin: location.origin, site: 'Lusorae',
     methods: { server: false, email: true, sms: true, google: false, apple: false, passkeys: 'PublicKeyCredential' in window, ai: false, ice: [{ urls: 'stun:stun.l.google.com:19302' }], maxUpload: effectiveUpload(ctx(),MAX) },
     hash: async (p) => { const s = crypto.getRandomValues(new Uint8Array(16)); return `${b64(s)}$${await derive(p, s)}`; }, verify: async (p, h) => { const [s = '', k] = h.split('$'); return await derive(p, un(s)) === k; },
     // Aqui não sai email nenhum: mostra-se o que a mensagem diria.

@@ -85,6 +85,6 @@ export const Piece = memo(function Piece({ k, live }: { k: Shown; live?: Live })
     case 'tempo': return tag(<span aria-hidden>{k.emoji}</span>, <><b>{k.note}</b> {k.text}</>);
     case 'gif': return k.gif ? <div className="h-gif"><Gif gif={k.gif} fluid /></div> : null;
     case 'foto': return k.media ? <div className="h-foto" data-estilo={k.skin || undefined}><Photo id={k.media.id} alt={k.media.alt ?? ''} lazy={false} /></div> : null;
-    case 'musica': { const name = t(TRACKS[k.text]?.name ?? 'Música'), disc = <span aria-hidden className="h-disco"><Icon as={Music} size={16} /></span>; return k.skin === 2 ? <span className="h-so" role="img" aria-label={name}>{disc}</span> : <div className="h-musica" data-estilo={k.skin || undefined}><Vinyl k={k.text} /><span><b>{name}</b><small>{t('Música do Largo')}</small></span><span aria-hidden className="h-barras"><i /><i /><i /><i /></span></div>; }
+    case 'musica': { const name = t(TRACKS[k.text]?.name ?? 'Música'), disc = <span aria-hidden className="h-disco"><Icon as={Music} size={16} /></span>; return k.skin === 2 ? <span className="h-so" role="img" aria-label={name}>{disc}</span> : <div className="h-musica" data-estilo={k.skin || undefined}><Vinyl k={k.text} /><span><b>{name}</b><small>{t('Música do Lusorae')}</small></span><span aria-hidden className="h-barras"><i /><i /><i /><i /></span></div>; }
   }
 });

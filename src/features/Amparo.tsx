@@ -34,7 +34,7 @@ const DOORS = ['mensagens', 'comentarios', 'mencoes', 'convites'] as const;
 /** Fecha a porta a quem não é amigo, de uma vez. Só aperta o que está aberto a toda a gente: nunca abre nada. */
 function Shield() {
   const { data: me } = useGet('getMe'), set = useDo('updateSettings', { also: ['posts'] }), open = me ? DOORS.filter((k) => me.settings[k] === 'todos') : [], to = (v: 'todos' | 'amigos') => Object.fromEntries(open.map((k) => [k, v]));
-  if (!me) return null; if (!open.length) return <Text kind="muted">{t('Aqui no Largo, já só os teus amigos te escrevem e comentam o que publicas.')}</Text>;
+  if (!me) return null; if (!open.length) return <Text kind="muted">{t('Aqui no Lusorae, já só os teus amigos te escrevem e comentam o que publicas.')}</Text>;
   return <Button icon={ShieldCheck} disabled={set.isPending} onClick={() => { const back = to('todos'); set.mutate(to('amigos'), { onSuccess: () => toast(t('Já está. Só os teus amigos te escrevem, comentam e marcam.'), { action: { label: t('Voltar atrás'), run: () => set.mutate(back) } }) }); }}>{t('Só amigos me escrevem e comentam')}</Button>;
 }
 export const TITLE = (kind: Worry) => t(HEAD[kind][0]);

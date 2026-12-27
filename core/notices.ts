@@ -67,6 +67,6 @@ export function wakeNotices(x: Ctx) {
   for(const [id,count] of batches){
     changed(x,[id],'notices');
     const u=x.db.users.get(id);
-    if(u && !quiet(x,u.settings) && !u.settings.soProximos) x.env.push(id,{title:'Resumo do Largo',text:count+' avisos por ver',group:'interacoes',tag:'resumo',href:'/avisos'});
+    if(u && !quiet(x,u.settings) && !u.settings.soProximos) x.env.push(id,{title:'Resumo do Lusorae',text:count+' avisos por ver',group:'interacoes',tag:'resumo',href:'/avisos'});
   }
 }

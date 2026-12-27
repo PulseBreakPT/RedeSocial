@@ -37,7 +37,7 @@ export function fullNotices() {
   return rows.sort((a,b)=>a.name.localeCompare(b.name,'pt')||a.version.localeCompare(b.version));
 }
 export function noticesText() {
-  return ['LICENÇAS E AVISOS ORIGINAIS DOS PACOTES INSTALADOS — Largo',
+  return ['LICENÇAS E AVISOS ORIGINAIS DOS PACOTES INSTALADOS — Lusorae',
     'Inventário da publicação atual. Mantém o texto e as atribuições dos ficheiros de licença, incluindo dependências incorporadas. Não declara licenças de conteúdo de utilizadores, nem certificação jurídica.',
     ...fullNotices().map(r=>'======== '+r.name+' @ '+r.version+' ('+r.license+') ========\n'+r.content)].join('\n\n');
 }

@@ -29,7 +29,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => e.waitUntil((async () => {
   const n = e.data?.json() ?? {}; const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   if (open.some((c) => c.visibilityState === 'visible')) return; // já está a ver a aplicação
-  await self.registration.showNotification(n.title ?? 'Largo', { body: n.text, tag: n.tag, icon: `${BASE}icon-192.png`, badge: `${BASE}icon-192.png`, data: n.href });
+  await self.registration.showNotification(n.title ?? 'Lusorae', { body: n.text, tag: n.tag, icon: `${BASE}icon-192.png`, badge: `${BASE}icon-192.png`, data: n.href });
 })()));
 self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil((async () => {
   const target=new URL(String(e.notification.data??'').replace(/^\//,''),self.registration.scope);const to=target.origin===location.origin&&target.pathname.startsWith(BASE)?target.href:self.registration.scope, open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

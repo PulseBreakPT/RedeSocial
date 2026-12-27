@@ -52,7 +52,7 @@ export const staffAdminOps={
   const pending=x.db.staffInvites.by('who',u.id).find(r=>validInvite(x,r));
   if(pending)throw new Fault('Esta pessoa já tem um convite pendente. Cancela o anterior antes de substituir.','conflito');
   const r=x.db.staffInvites.put({id:newId('si'),who:u.id,by:x.me,roles,at:x.now,until:x.now+14*DAY,state:'pending',reason:i.reason});
-  notify(as(x,'sistema'),u.id,'moderacao',{href:'/definicoes/seguranca',key:r.id,text:'Tens um convite para fazer parte da equipa do Largo. Consulta os cargos e decide.'});
+  notify(as(x,'sistema'),u.id,'moderacao',{href:'/definicoes/seguranca',key:r.id,text:'Tens um convite para fazer parte da equipa do Lusorae. Consulta os cargos e decide.'});
   audit(x,`Convite para a equipa: ${roles.map(o=>roleById(x,o.id)!.name).join(', ')}. ${i.reason}`,u.id);invalidate(x,[u.id]);return {id:r.id};
  }),
  cancelStaffInvite:write('mod',obj({id,reason:text(300,5)}),(x,i)=>{
