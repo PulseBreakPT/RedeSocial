@@ -2,7 +2,7 @@ import { forgetOpsUser, ownOpsView } from './opsAdmin';
 import { NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, changed, DEFAULTS, edgeId, friendIds, friends, groupAssociationVisible, guardEligible, guardOf, has, limit, link, minor, need, notify, own, part, person, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
 import { quitAlbum, quitCapsule } from './juntos';
 import { showsBirthday } from './birthdays';
-import { forgetGuest, tripOf } from './events';
+import { eligibleParticipation, eventAssociationVisible, forgetGuest, tripOf } from './events';
 import { topicsOf } from './posts';
 import { forgetMarks } from './marcas';
 import { bool, Fault, id, int, list, none, num, obj, one, opt, text, url } from './schema';
@@ -150,8 +150,8 @@ export const people = {
     for (const f of friendIds(x, x.me)) if (open(f)) {const circle=friendIds(x,f);for(const ff of circle)add(ff, 3 / Math.log2(2+circle.length), 'amigos');}
     for (const r of x.db.rsvps.by('user',x.me)) {
       const e=x.db.events.get(r.event);
-      if(!e || e.cancelled || e.at>x.now || !e.here?.includes(x.me)) continue;
-      for(const who of e.here) add(who,4,'encontro');
+      if(!e || e.cancelled || e.at>x.now || !e.here?.includes(x.me) || !eligibleParticipation(x,e,x.me) || !['vou','talvez'].includes(r.state)) continue;
+      for(const who of e.here) if(eligibleParticipation(x,e,who)&&eventAssociationVisible(x,e,who)) add(who,4,'encontro');
     }
     for (const m of x.db.members.by('user', `membro:${x.me}`)) for (const o of x.db.members.by('group', `membro:${m.group}`).slice(0, 200)) if(groupAssociationVisible(x,x.db.groups.get(m.group),o.user))add(o.user, 1, 'grupos', m.group);
     for (const u of x.db.users.all().slice(0, 3000)) if (u.id !== x.me) { if (me.city && u.city && shows(x,u,'cidade') && fold(me.city) === fold(u.city)) add(u.id, 1, 'cidade'); if (me.work && u.work && shows(x,u,'trabalho') && fold(me.work) === fold(u.work)) add(u.id, 1, 'trabalho'); if (!score.has(u.id)) add(u.id, 0.1, 'novo'); }

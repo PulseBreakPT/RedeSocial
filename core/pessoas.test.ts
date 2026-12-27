@@ -94,6 +94,28 @@ describe('descobrir', () => {
     expect((await w.as('ana','getNear',{city:town})).people.map(p=>p.id)).toContain('rui');
     expect((await w.as('gil','search',{q:'privaterar'})).maybe).toBe('Privaterra');
   });
+  it('presenças históricas não divulgam associações privadas ou revogadas nas sugestões', async () => {
+    const w=world(), group=(await w.as('gil','createGroup',{...GROUP,privacy:'privado'})).id;
+    for(const who of ['ana','rui']) {
+      // A pertença e presença já foram confirmadas; os dados históricos permanecem após revogação.
+      w.db.members.put({id:group+':'+who,group,user:who,role:'membro',state:'membro',at:T0});
+    }
+    const e=(await w.as('gil','saveEvent',{name:'Encontro',about:'',place:'Local',at:T0+DAY,audience:'grupo',group,tone:1})).id;
+    for(const who of ['ana','rui']) await w.as(who,'rsvp',{id:e,state:'vou'});
+    w.pass(DAY);
+    for(const who of ['ana','rui']) await w.as(who,'checkIn',{id:e,on:true});
+    const reasons=async()=>(await w.as('ana','suggestPeople',undefined)).find(p=>p.id==='rui')?.all??[];
+    expect(await reasons()).toContain('encontro');
+    await w.as('rui','updateSettings',{privado:true}); expect(await reasons()).not.toContain('encontro');
+    await w.as('rui','updateSettings',{privado:false}); expect(await reasons()).toContain('encontro');
+    const member=w.db.members.get(group+':rui')!;
+    w.db.members.del(member.id); expect(await reasons()).not.toContain('encontro');
+    w.db.members.put(member); expect(await reasons()).toContain('encontro');
+    const own=w.db.members.get(group+':ana')!;
+    w.db.members.del(own.id); expect(await reasons()).not.toContain('encontro');
+    w.db.members.put(own); expect(await reasons()).toContain('encontro');
+    await w.as('rui','rsvp',{id:e,state:'nao'}); expect(await reasons()).not.toContain('encontro');
+  });
   it('um perfil de menor não revela terra nem trabalho a desconhecidos nem em pesquisa aproximada', async () => {
     const w=world(); const u=w.db.users.get('eva')!;
     w.db.users.patch('eva',{birth:'2012-01-01',city:'TerraMinora',work:'EscolaTeste',settings:{...u.settings,campos:{cidade:'todos',trabalho:'todos'}}});
