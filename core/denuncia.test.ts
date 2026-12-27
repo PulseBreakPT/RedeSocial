@@ -60,6 +60,16 @@ describe('denunciar sem conta', () => {
     expect(JSON.stringify(state)).not.toMatch(/Eva Lopes|eva@mail|Text[oO] sintético/);
     expect(w.db.posts.get(post)?.status).toBe('publicado'); expect((await w.as('rui','getMyCases',undefined as never)).received).toEqual([]);
   });
+  it('preserva decisão e código enquanto recurso estiver pendente e após resposta tardia',async()=>{
+    const w=world();createUser(w.ctx(),{name:'Sol',handle:'sol',birth:'1990-01-01',id:'sol'});w.db.users.patch('sol',{role:'admin'});
+    const {code}=await w.open('denounce',{...GOOD,link:'/perfil/rui'}),r=w.db.reports.all()[Symbol.iterator]().next().value!;
+    await w.as('ana','decide',{id:r.id,do:'nada',why:'Sem evidência suficiente após análise'});
+    w.pass(729);await w.open('denounceAppeal',{code,text:'Peço nova análise fundamentada'});w.pass(3);forgetReports(w.ctx());
+    expect(await w.open('denounced',{code})).toMatchObject({state:'fechada',appeal:{state:'aberto'}});expect(w.db.reports.get(r.id)?.outside?.email).toBeUndefined();
+    const appeal=w.db.appeals.by('report',r.id)[0]!;await w.as('sol','answerAppeal',{id:appeal.id,on:false,answer:'Mantida após análise independente'});
+    w.pass(1);forgetReports(w.ctx());expect(await w.open('denounced',{code})).toMatchObject({appeal:{state:'recusado'}});
+    w.pass(730);forgetReports(w.ctx());expect(w.db.reports.has(r.id)).toBe(false);expect(w.db.appeals.has(appeal.id)).toBe(false);
+  });
   it('esquece o contacto seis meses depois da decisão e a denúncia ao fim de dois anos', async () => {
     const w = world(), { code } = await w.open('denounce', { ...GOOD, link: '/perfil/rui' }), id = w.db.reports.all()[Symbol.iterator]().next().value!.id; w.pass(400); forgetReports(w.ctx()); expect(w.db.reports.get(id)!.outside!.email).toBe('eva@mail.test');
     await w.as('ana', 'decide', { id, do: 'nada', why: 'Sem evidência suficiente após análise' }); w.pass(183); forgetReports(w.ctx()); expect(Object.keys(w.db.reports.get(id)!.outside!)).toEqual(['code']); expect(await w.open('denounced', { code })).toMatchObject({ state: 'fechada', acted: false }); w.pass(548); forgetReports(w.ctx()); expect(w.db.reports.size).toBe(0);

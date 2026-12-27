@@ -112,8 +112,20 @@ const decisionExplanation = (r: T.ReportRow) => {
   return 'A decisão anterior não tem uma fundamentação registada. Consulta as vias de apoio e recurso disponíveis.';
 };
 export const outsideState = (x: Ctx, code: string) => { const r = byCode(x, code), a=x.db.appeals.by('report',r.id).find(a=>a.user==='fora'); return { at: r.at, reason: r.reason, state: r.state, acted: r.state === 'fechada' && r.decision !== 'nada', ...(r.closed && { closed: r.closed }), ...(r.state === 'fechada' && r.decision === 'nada' && { why:decisionExplanation(r) }), ...(a && { appeal:{ state:a.state, answer:a.answer } }) }; };
-/** O contacto de quem não tem conta sai seis meses depois da decisão; a denúncia, ao fim de dois anos. */
-export function forgetReports(x: Ctx) { for (const r of x.db.reports.by('state', 'fechada')) { const old = x.now - r.closed!; if (old > 730 * DAY) { x.db.appeals.by('report', r.id).forEach((a) => x.db.appeals.del(a.id)); x.db.reports.del(r.id); } else if (old > 182 * DAY && (r.outside?.name || r.outside?.email)) x.db.reports.patch(r.id, { outside: { code: r.outside.code } }); } }
+/** Minimizar contactos separadamente; nunca apagar uma decisão ainda em contestação. */
+export function forgetReports(x: Ctx) {
+ const d=x.db, groups=new Map<string,{pending:boolean,last:number}>();
+ for(const r of d.reports.all()){
+  const key=r.actionCase??r.id, g=groups.get(key)??{pending:false,last:0}, appeals=d.appeals.by('report',r.id);
+  g.pending ||= r.state!=='fechada'||r.closed===undefined||appeals.some(a=>a.state==='aberto');
+  g.last=Math.max(g.last,r.closed??0,...appeals.map(a=>a.at),...(r.log??[]).filter(l=>l.what==='Recurso respondido'||l.what==='Decisão anterior anulada').map(l=>l.at));groups.set(key,g);
+ }
+ for(const r of d.reports.by('state','fechada')){
+  const g=groups.get(r.actionCase??r.id)!;
+  if(!g.pending&&x.now-g.last>730*DAY){d.appeals.by('report',r.id).forEach(a=>d.appeals.del(a.id));d.reports.del(r.id);continue;}
+  if(r.closed!==undefined&&x.now-r.closed>182*DAY&&(r.outside?.name||r.outside?.email))d.reports.patch(r.id,{outside:{code:r.outside.code}});
+ }
+}
 
 const staff = (x: Ctx) => { if (!isStaff(x) || !active(x, x.db.users.get(x.me))) ban('Só a equipa de moderação vê isto.'); };
 const boss = (x: Ctx) => x.db.users.get(x.me)?.role === 'admin';
@@ -288,6 +300,7 @@ export const mod = {
         x.db.appeals.patch(other.id,{state:'aceite',mod:x.me,answer:'A medida comum foi anulada através de outro recurso teu. Consulta a decisão correspondente.'});
       }
     }
+    const latest=need(x.db.reports.get(r.id));x.db.reports.patch(latest.id,{log:addLog(x,latest,'Recurso respondido')});
     x.db.appeals.patch(a.id, { state: i.on ? 'aceite' : 'recusado', mod: x.me, answer: i.answer }); if (a.user !== 'fora') notify(as(x, 'sistema'), a.user, 'recurso', { href: '/definicoes/casos', key: a.id, text: 'O teu recurso foi analisado. Consulta a resposta no teu historial.' }); audit(x, `Recurso ${i.on ? 'aceite' : 'recusado'}: ${i.answer}`, a.report); tellStaff(x, a.user);
   }),
   getSuspects: read('mod', none, (x) => { staff(x); return x.db.users.all().filter((u) => u.status === 'ativa').map((u) => ({ person: person(x, u), ...suspicion(x, u) })).filter((s) => s.score >= 20).sort((a, b) => b.score - a.score).slice(0, 50); }),
