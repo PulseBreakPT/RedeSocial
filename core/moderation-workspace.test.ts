@@ -202,6 +202,23 @@ describe('Backoffice de moderação',()=>{
     expect(w.d.posts.get(p.id)?.status).toBe('publicado');
     expect(w.d.users.get('rui')?.status).toBe('ativa');
   });
+  it('preserva nova informação de risco infantil no caso existente, sem duplicar nem atrasar revisão',async()=>{
+    const w=world(),p=await w.post(),original=await w.report(p.id,'publicacao','gil','menores');
+    const initial=w.d.reports.get(original)!;
+    await w.run('ana','requestCaseReview',{id:original,why:'Revisão por outra pessoa'});
+    w.emitted.length=0; w.pushes.length=0;
+    const more={what:'publicacao',target:p.id,reason:'menores',note:'Informação de segurança sintética adicional'} as const;
+    await w.run('gil','report',more);await w.run('gil','report',more);
+    expect(w.d.reports.by('by','gil')).toHaveLength(1);
+    expect(w.d.reports.get(original)).toMatchObject({note:initial.note,proof:initial.proof,weight:initial.weight,due:initial.due,phase:'revisao',again:'ana',talk:[{by:'pessoa',text:more.note}]});
+    expect(w.emitted.flatMap(e=>e.to)).toEqual(expect.arrayContaining(['ana','sol','gil']));
+    expect(w.emitted.flatMap(e=>e.to)).not.toContain('eva');expect(w.emitted.flatMap(e=>e.to)).not.toContain('rui');expect(w.pushes).toEqual([]);
+    await w.run('gil','addToReport',{id:original,text:more.note});expect(w.d.reports.get(original)?.talk).toHaveLength(1);
+    await expect(w.run('luz','addToReport',{id:original,text:'Acesso indevido'})).rejects.toThrow();
+    expect((await w.run('gil','getMyCases',undefined)).sent[0]?.talk).toEqual(expect.arrayContaining([expect.objectContaining({text:more.note})]));
+    expect(await w.run('eva','getReports',{state:'aberta'})).toEqual([]);
+    expect(JSON.stringify(await w.run('rui','getMyCases',undefined))).not.toContain(more.note);
+  });
   it('casos sensíveis de menores não aparecem por via dos relacionados na fila comum',async()=>{
     const w=world(),p=await w.post();
     await w.report(p.id,'publicacao','gil','spam'); await w.report(p.id,'publicacao','luz','menores');

@@ -72,3 +72,35 @@ Além disso, testes já existentes do recurso legal autónomo e eliminação dev
 - [NGINX — auth_basic](https://nginx.org/en/docs/http/ngx_http_auth_basic_module.html), [location e controlos de métodos](https://nginx.org/en/docs/http/ngx_http_core_module.html#location).
 
 Custo adicional 0 €. Não criada conta, não alterado proxy, não publicada rota, não entregue credencial à Google, não inventadas aprovações.
+
+## Atualização — candidato Android #259 e ensaio das duas barreiras
+
+Base `a2c711ce0f425b7a71627becdcc497dadf44f545`; PR #259 head `074e27e325977a61dce7d7103e199d02ec6ee9a8`. Verificação anónima HEAD em 27/12/2026: `/` devolveu 302 para `https://demo.lusorae.pt/`, enquanto `/entrar` devolveu 401 com o desafio Basic da beta. O candidato #259 altera `DEFAULT_URL` de `/` para `/entrar`; é a entrada coerente com a aplicação real, mas **não demonstra** que o browser TWA apresenta o desafio ou reutiliza a autenticação em navegação real. A demo estática não satisfaz a revisão das funcionalidades reais.
+
+Foi implementado `server/google-play-review-access.test.ts` (incluído em `npm test`): proxy HTTP exclusivamente loopback que modela a raiz de demonstração e o desafio Basic, serviço real de aplicação isolado com SQLite/media em diretório temporário, credenciais aleatórias sintéticas, sem base de produção, SMTP, Google/Apple, IA, privilégios ou serviços externos. Confirma que:
+
+- sem Basic, `/entrar` e API recusam, mesmo com cookie de sessão válido;
+- Basic permite renderização da entrada, mas não dispensa o login na app; o desafio da app é distinto;
+- conta de revisão comum pode iniciar sessão repetidamente em sessões limpas, não recebe primeiro-admin e não acede ao painel;
+- conta descartável de eliminação não consegue apagar a conta de revisão; elimina-se e deixa de entrar, enquanto a conta reutilizável permanece funcional.
+
+Executar `npm test -- server/google-play-review-access.test.ts`. Em 27/12: 1 teste abrangente passou e `tsc --noEmit` passou. O modelo usa HTTP local e cookie sintético, **não prova** Nginx/HTTPS, um dispositivo Android, DAL, disponibilidade real de credenciais, armazenamento de produção, SMTP, intervenção de Google nem lançamento.
+
+### Decisão operacional e sequência de preparação (0 €)
+
+| Etapa | Situação / evidência exigida |
+|---|---|
+| Rascunho Play Console | Pode preparar campo App access como restrito e instruções textuais; não declarar acesso funcional nem submeter enquanto não validado. Um rascunho não é uma publicação. |
+| Ambiente | Verificação **sem exportar dados pessoais** de que a beta de `lusorae.pt` é exclusivamente sintética (inventário agregado e confirmação do responsável). Se houver dados reais, bloquear a entrega de acesso de revisão: não dar Basic nem conta de app a um terceiro nesse ambiente. |
+| Isolamento, se necessário | Preparar instância separada com versão idêntica, DB/media/filas/cache/chaves/serviço próprios, e conta Linux de mínimo privilégio. Não copiar DB real nem rotear secretamente por identidade do revisor. Origem separada exigiria build TWA correspondente e DAL próprio, documentados à Google; não mudar a origem do candidato #259 sem decisão e nova validação. Verificar capacidade e custos antes de qualquer implantação. |
+| Proxy | No ambiente sintético autorizado, preservar o gate existente. Gerar entrada dedicada de htpasswd sem alterar entradas vigentes; confirmar configuração e rollback antes de recarregar Nginx, nunca guardar credencial no repo. Confirmar `/entrar` 401 sem Basic e API/media/WS privados; a credencial Basic não deve chegar ao upstream ou logs. |
+| Conta app | Criar pelo fluxo de registo normal uma conta adulta de ensaio sem dados reais, sem cargos/administrador, com palavra-passe própria e conteúdo sintético. Se contacto verificado necessário, usar um contacto controlado existente e autorizado; não inventar email entregue, senha ou bypass OTP. Uma segunda conta descartável serve à eliminação. Reutilizabilidade prova-se com dois logins limpos, não por desativação geral de MFA. |
+| Dispositivo | Instalação limpa do candidato correspondente à versão servida e certificado, desafio Basic no browser, login e navegação real, logout e novo login, sem sessão/cache anterior. Se o browser não suportar o desafio TWA, não simular sucesso nem abrir a beta: ajustar arquitetura e testar novamente. |
+| Entrega | Só no canal privado App access da Play Console, depois de autorização específica para partilhar acesso, com credenciais reais exclusivamente de ensaio, válidas no período de revisão e instruções em inglês. Não enviar credenciais por chat, email, URL, código ou captura. |
+| Operação | Não invalidar arbitrariamente credenciais durante revisão; manter monitorização do ambiente e fluxo de reposição seguro para ensaios repetidos. Revogar quando a finalidade terminar e não apagar provas sujeitas a obrigação legítima. |
+
+**Texto candidato em inglês (rascunho, sem valores reais)**:
+
+> This app is a private beta. Open the Android app; it starts at the real sign-in page, not the public static demo. A browser authentication prompt protects the beta. Enter the dedicated beta gateway credentials supplied in the private App access field, then sign in using the separate ordinary app test account supplied there. The test environment must contain synthetic content only. The test account is not an administrator. To review account deletion, use the separate disposable test account. The same normal safety, privacy and moderation functions apply. If the gateway prompt or app sign-in fails, the review access is not ready yet.
+
+A informação final depende da prova de isolamento e execução real. A alteração do candidato #259 não cria nem concede acesso. Não foi criado qualquer utilizador externo, não foi alterada a VPS, não foi publicada a rede, não foi assumida validação de Google. Fontes [App access review](https://support.google.com/googleplay/android-developer/answer/15748846), [App content](https://support.google.com/googleplay/android-developer/answer/9859455), [status de publicação](https://support.google.com/googleplay/android-developer/answer/9859751) e [TWA Android](https://developer.android.com/develop/ui/views/layout/webapps/trusted-web-activities), verificadas nesta ronda.

@@ -44,8 +44,8 @@ function block(b){
  throw Error('Bloco legal desconhecido; não publicar.');
 }
 function section(id,title,body){if(!/^[a-z0-9-]+$/.test(id))throw Error('Identificador de secção inválido.');return `<section id="${id}"><h2>${plain(title)}</h2>${body.map(block).join('')}</section>`;}
-function frame(file,title,version,body,lead=''){
- const names={'termos.html':'Termos e condições','privacidade.html':'Política de privacidade','seguranca-infantil.html':'Normas de segurança infantil','apagar-conta.html':'Orientação para apagamento'};
+function frame(file,title,version,body,lead='',notice='A rede está em beta privada. Esta página autónoma é apenas informação: não inicia sessão, não altera dados e não abre o serviço. As ligações a funcionalidades da rede podem exigir acesso autorizado à beta.'){
+ const names={'termos.html':'Termos e condições','privacidade.html':'Política de privacidade','seguranca-infantil.html':'Normas de segurança infantil','apagar-conta.html':'Apagar conta e dados'};
  return `<!doctype html>
 <html lang="pt-PT"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -56,7 +56,7 @@ function frame(file,title,version,body,lead=''){
 <header><p>Lusorae</p><nav aria-label="Informação pública"><ul>${PUBLIC_LEGAL_FILES.map(f=>`<li><a href="${path(f)}"${f===file?' aria-current="page"':''}>${names[f]}</a></li>`).join('')}</ul></nav>
 <h1>${plain(title)}</h1>${lead?`<p>${plain(lead)}</p>`:''}
 <p>Versão dos textos legais de origem: ${escape(version)}.</p>
-<p class="notice">A rede está em beta privada. Esta página autónoma é apenas informação: não inicia sessão, não altera dados e não abre o serviço. As ligações a funcionalidades da rede podem exigir acesso autorizado à beta.</p></header>
+<p class="notice">${plain(notice)}</p></header>
 <main id="conteudo">${body}</main>
 <footer><p>Documento gerado a partir dos textos legais versionados do Lusorae.</p></footer>
 </body></html>\n`;
@@ -68,7 +68,7 @@ const part=(document,id)=>{const p=document.parts.find(p=>p.id===id);if(!p)throw
 export function deletionRequestContact(address){
  if(!address)return 'Ainda não existe um contacto humano validado para iniciar um pedido de apagamento fora da beta. Esta orientação não constitui uma via de pedido funcional.';
  if(!/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(address))throw Error('Contacto verificado inválido.');
- return `Para iniciar um pedido de apagamento de conta e dados do Lusorae sem reinstalar a aplicação, escreve para [${address}](mailto:${address}) com o assunto «Apagar conta Lusorae». Identifica apenas a conta e um contacto para resposta. A equipa verifica a tua identidade antes de apagar dados; nunca envies palavras-passe, códigos, documentos ou informação sensível por email.`;
+ return `Para iniciar um pedido de apagamento de conta e dados do Lusorae sem reinstalar a aplicação, escreve para [${address}](mailto:${address}) com o assunto «Apagar conta Lusorae». Indica apenas o nome de utilizador (@) e um contacto para resposta, se for diferente do remetente. Não é necessário justificar o pedido. O email inicia o pedido, não apaga imediatamente a conta: a equipa verifica a identidade por uma via adequada antes de apagar dados e informa sobre o resultado e eventuais retenções legítimas. Nunca envies palavras-passe, códigos, documentos ou informação sensível por email.`;
 }
 export async function buildPublicLegal(out,root=process.cwd()){
  if(!out)throw Error('Indica diretório de saída próprio e vazio.');
@@ -88,18 +88,19 @@ export async function buildPublicLegal(out,root=process.cwd()){
   'termos.html':frame('termos.html',termsDoc.title,version,section('resumo','Em poucas palavras',[{list:termsDoc.short}])+termsDoc.parts.map(p=>section(p.id,p.title,p.body)).join(''),termsDoc.lead),
   'privacidade.html':frame('privacidade.html',privacy.title,version,section('resumo','Em poucas palavras',[{list:privacy.short}])+privacy.parts.map(p=>section(p.id,p.title,p.body)).join(''),privacy.lead),
   'seguranca-infantil.html':frame('seguranca-infantil.html',child.title,version,section(child.id,child.title,child.body)+section('contacto-seguranca-infantil',childContact.title,childContact.body)),
-  'apagar-conta.html':frame('apagar-conta.html','Orientação para apagar conta e dados',version,section('orientacao','Como pedir o apagamento',[
-   'Esta página estática não recebe nem executa pedidos de apagamento. A via interativa prevista é [Apagar conta e dados](/apagar-conta), no navegador, com autenticação legítima e confirmação da conta própria. Não é necessário reinstalar a aplicação. A beta privada ainda restringe o acesso a essa via.',
+  'apagar-conta.html':frame('apagar-conta.html',PRIVACY_CONTACT?'Pedir apagamento da conta e dos dados':'Orientação para apagar conta e dados',version,section('orientacao','Como pedir o apagamento',[
    deletionRequestContact(PRIVACY_CONTACT),
+   'Esta página estática não recebe nem executa pedidos de apagamento. Não é necessário reinstalar a aplicação.',
+   'Se tens acesso autorizado à beta, podes usar diretamente a via interativa [Apagar conta e dados](/apagar-conta), no navegador, com autenticação legítima e confirmação da conta própria. A beta privada ainda restringe o acesso a essa via.',
    deletion,
    'Consulta a [Política de privacidade — conservação](/privacidade#tempo) e os [direitos](/privacidade#direitos) para conhecer os dados e limites aplicáveis. Não envies palavras-passe, códigos ou documentos.',
-  ])+section('contacto','Contacto e perda de acesso',who.body)),
+  ])+section('contacto','Contacto e perda de acesso',who.body),'Lusorae — conta e dados associados.',PRIVACY_CONTACT?'A rede está em beta privada. A via por email abaixo permite iniciar o pedido sem entrar na beta. Esta página não inicia sessão, não altera dados e não abre o serviço.':undefined),
  };
  // Diretório separado: impede misturar páginas públicas com a SPA ou sobrescrever ficheiros existentes.
  try{mkdirSync(target,{recursive:false});}catch(e){if(e.code!=='EEXIST')throw e;}
  const stat=lstatSync(target);if(!stat.isDirectory()||stat.isSymbolicLink()||readdirSync(target).length!==0)throw Error('Diretório de saída tem de ser próprio, vazio e não simbólico.');
  for(const file of PUBLIC_LEGAL_FILES)writeFileSync(join(target,file),pages[file],{flag:'wx',mode:0o644});
- return {version,files:PUBLIC_LEGAL_FILES.map(file=>({file,sha256:createHash('sha256').update(pages[file]).digest('hex')}))};
+ return {version,accountDeletion:{path:PREFIX+'/apagar-conta.html',requestChannel:PRIVACY_CONTACT?'email-contact-validated-in-source':'blocked-unverified-contact',publicAvailability:'not-verified-by-build'},files:PUBLIC_LEGAL_FILES.map(file=>({file,sha256:createHash('sha256').update(pages[file]).digest('hex')}))};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  try{
