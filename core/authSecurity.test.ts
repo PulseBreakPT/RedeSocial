@@ -1,4 +1,4 @@
-import { TERMS } from './terms';
+import { TERMS, TERMS_DATE } from './terms';
 import {describe,expect,it} from 'vitest';
 import {authCall,closeSessions,createVault,digest,sessionOf,staffSessionVerified,sweepVault,totp,parsePushSubscription,type AuthEnv,type AuthIn,type AuthName,type AuthOut} from './auth';
 import type {Ctx,Env} from './ctx';
@@ -31,6 +31,8 @@ describe('Autenticação: recuperação e códigos',()=>{
    const w=world(), b=w.browser(), base={name:'Teste',handle:'termos1',birth:'1990-01-01',contact:'termos1@largo.test',password};
    await expect(b.run('register',base)).rejects.toThrow(/termos/);
    await expect(b.run('register',{...base,termsVersion:'2020-01-01'})).rejects.toThrow(/termos/);
+   await expect(b.run('register',{...base,termsVersion:TERMS_DATE})).rejects.toThrow(/termos/);
+   await expect(b.run('register',{...base,termsVersion:TERMS_DATE+'.0000000000000000'})).rejects.toThrow(/termos/);
    expect(w.db.users.size).toBe(0);expect(w.vault.creds.size).toBe(0);
    const v=await b.run('register',{...base,termsVersion:TERMS}); expect(w.db.users.get(v.user)!.termsAccepted).toMatchObject({v:TERMS});
    expect(w.db.users.get(v.user)!.termsNotice).toBeUndefined();

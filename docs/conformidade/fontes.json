@@ -779,6 +779,42 @@
       "reviewScope": "Excerto oficial sobre autorização por pedido, negação por defeito e aplicação no servidor.",
       "finding": "A autorização deve abranger operações e dados específicos, não apenas a página principal.",
       "application": "Aplicar capacidade e segregação dos casos de menores nas fichas, contagens individuais e ações administrativas alternativas."
+    },
+    {
+      "id": "dr-servicos-informacao-ambito",
+      "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2004-73199154-73197487",
+      "title": "DL 7/2004 — artigo 3.º",
+      "authority": "Diário da República",
+      "kind": "legislacao",
+      "topics": [
+        "conformidade",
+        "termos",
+        "identificacao"
+      ],
+      "versionDate": "2004-01-07",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Definição legal em versão consolidada disponível.",
+      "finding": "A natureza gratuita não basta para concluir a inclusão ou exclusão: avaliar atividade económica.",
+      "application": "Avaliar enquadramento económico e operador real antes de abertura; conservar bloqueio de lançamento e prova versionada das condições."
+    },
+    {
+      "id": "dr-servicos-identificacao",
+      "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2004-73199154-73197494",
+      "title": "DL 7/2004 — artigo 10.º",
+      "authority": "Diário da República",
+      "kind": "legislacao",
+      "topics": [
+        "conformidade",
+        "termos",
+        "identificacao"
+      ],
+      "versionDate": "2004-01-07",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Obrigações de identificação do prestador na versão consolidada.",
+      "finding": "Identificação, endereço e contacto, registo e NIF quando aplicáveis; dados reais em falta não podem ser inventados.",
+      "application": "Avaliar enquadramento económico e operador real antes de abertura; conservar bloqueio de lançamento e prova versionada das condições."
     }
   ]
 }

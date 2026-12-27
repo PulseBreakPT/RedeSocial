@@ -1,0 +1,9 @@
+# Arquivo de versões dos documentos legais (PT-PT)
+
+A versão registada na conta corresponde a uma ação afirmativa no registo, nunca a consentimento geral RGPD. O aviso criado na lista autenticada não prova leitura, aceitação ou entrega. A revisão não cria uma aceitação retroativa nem altera esses registos históricos.
+
+A partir da revisão de 27/12/2026, cada identificador contém a data de revisão e os primeiros 16 hexadecimais do SHA-256 da representação JSON dos seis documentos não marcados como guia em `src/legal/textos.ts`. A data por si só deixou de identificar uma versão: havia várias alterações de textos no mesmo dia. Identificadores anteriores exclusivamente datados podem ser ambíguos; o historial Git ajuda a reconstruir alterações, mas não permite atribuir com certeza uma versão exata a cada aceitação antiga. Não inventar prova.
+
+Ao alterar documentos, preparar o snapshot JSON completo com `version`, `date` e `documents` (ordem e conteúdo de DOCS não-guia), calcular a impressão sobre `JSON.stringify(documents)`, criar um ficheiro novo, preservar todos os anteriores e atualizar `TERMS_DATE` e `TERMS` em `core/terms.ts`. Testes verificam o conteúdo exato, cada arquivo e o identificador. O hash identifica o texto, não é uma assinatura judicial ou prova de que uma pessoa leu o documento. Validar também diferenças materiais, comunicação clara e acessibilidade das versões.
+
+A documentação atual é de beta privada; os campos do titular/contatos por preencher continuam bloqueios ao lançamento público. A data identifica a revisão interna, não certifica vigência/conformidade jurídica. O RSD art. 14(2), quando aplicável, exige comunicação de alterações significativas; a obrigação de informação não equivale a uma obrigação universal de nova aceitação. Consentimentos específicos continuam separados.

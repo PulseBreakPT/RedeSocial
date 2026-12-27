@@ -1,8 +1,9 @@
-// Versão em vigor dos Termos e da Política de privacidade. Ao mudar qualquer um deles de forma que conte, muda-se
-// esta data: quem já tem conta recebe um aviso, uma só vez.
+// Versão datada e identificada pelo conteúdo dos documentos legais. O teste de arquivo impede
+// alterações de conteúdo mantendo o mesmo identificador, inclusive no mesmo dia.
 import { as, notify, type Ctx } from './ctx';
 
-export const TERMS = '2026-12-27';
+export const TERMS_DATE = '2026-12-27';
+export const TERMS = '2026-12-27.67e26d63de1a9ff4';
 export function tellTerms(x: Ctx, id: string) {
   const u=x.db.users.get(id);
   if (!u || u.demo || u.termsAccepted?.v===TERMS || u.termsNotice?.v===TERMS) return;
