@@ -17,6 +17,7 @@ test('deteta tokens, chaves e credenciais literais sem devolver valores', () => 
   assert.deepEqual(secretKinds(Buffer.from(fakePem)), ['chave privada']);
   assert.deepEqual(secretKinds(Buffer.from(fakeConfig)), ['configuração literal sensível']);
   assert.deepEqual(secretKinds(Buffer.from(['LARGO_OTP_KEY', '=', 'c'.repeat(64)].join(''))), ['configuração literal sensível']);
+  assert.deepEqual(secretKinds(Buffer.from(['LARGO_TOTP_KEY', '=', 'd'.repeat(64)].join(''))), ['configuração literal sensível']);
   assert.deepEqual(secretKinds(Buffer.from(fakeUrl)), ['credencial em URL']);
   assert.deepEqual(secretKinds(Buffer.from('ANTHROPIC_API_KEY=\nLARGO_BACKUP_KEY=${PLACEHOLDER}')), []);
 });

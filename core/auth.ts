@@ -22,7 +22,10 @@ export const createVault = (wrote: Wrote = () => {}) => ({
 });
 export type Vault = ReturnType<typeof createVault>;
 export interface Methods { server: boolean; email: boolean; sms: boolean; google: boolean; apple: boolean; passkeys: boolean; push?: string; ai: boolean; ice: { urls: string | string[]; username?: string; credential?: string }[]; maxUpload: number }
+/** A versão do motor de demonstração não recebe chaves privadas do servidor. */
+export interface TotpProtection {seal(value:string,context:string):string;open(value:string,context:string):string|undefined}
 export interface AuthEnv {
+  totpProtection?:TotpProtection;
   checkExposure?(value:string):Promise<void>;
   /** OTP de baixa entropia: servidor usa MAC com chave que nunca é escrita na base. */
   codeDigest?(value:string):Promise<string>;
@@ -38,6 +41,9 @@ const digits = () => { const a = new Uint32Array(1); do crypto.getRandomValues(a
 
 // ---------- códigos de aplicação (TOTP, RFC 6238) ----------
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const totpContext=(user:string,session?:string)=>session?`setup:${user}:${session}`:`credential:${user}`;
+const readTotp=(a:AuthEnv,value:string,context:string)=>a.totpProtection?a.totpProtection.open(value,context):(/^[A-Z2-7]{16,128}$/.test(value)?value:undefined);
+const sealTotp=(a:AuthEnv,value:string,context:string)=>a.totpProtection?a.totpProtection.seal(value,context):value;
 const secret = () => [...crypto.getRandomValues(new Uint8Array(32))].map((b) => B32[b % 32]).join('');
 export async function totp(key: string, step: number) {
   let bits = ''; for (const k of key) bits += B32.indexOf(k).toString(2).padStart(5, '0'); const raw = new Uint8Array(Math.floor(bits.length / 8)).map((_, i) => parseInt(bits.slice(i * 8, i * 8 + 8), 2)), msg = new DataView(new ArrayBuffer(8)); msg.setBigUint64(0, BigInt(step));
@@ -48,11 +54,14 @@ async function second(a: AuthEnv, c: CredRow, code: string, allowed: () => boole
   const clean = code.replace(/\s/g, ''), now = Math.floor(a.x.now / 30000);
   if (/^\d{6}$/.test(clean)) {
     if (!c.totpOn || !c.totp) return false;
+    const context=totpContext(c.id),key=readTotp(a,c.totp,context);if(!key)return false;
     for (const step of [now, now - 1, now + 1]) {
-      if (step <= (c.step ?? 0) || await totp(c.totp, step) !== clean) continue;
+      if (step <= (c.step ?? 0) || await totp(key, step) !== clean) continue;
       const current = a.vault.creds.get(c.id);
-      if (!current?.totpOn || current.totp !== c.totp || credentialVersion(current)!==credentialVersion(c) || step <= (current.step ?? 0) || !allowed()) return false;
-      a.vault.creds.patch(c.id, { step }); return true;
+      if (!current?.totpOn || current.totp !== c.totp || credentialVersion(current)!==credentialVersion(c) || step <= (current.step ?? 0)) return false;
+      // Migra apenas após prova válida e sem espera entre revalidação e consumo.
+      const stored=c.totp===key?sealTotp(a,key,context):c.totp;if(!allowed())return false;
+      a.vault.creds.patch(c.id, { step, ...(stored!==c.totp&&{totp:stored}) }); return true;
     }
     return false;
   }
@@ -241,15 +250,15 @@ export const authOps = {
   }),
   totpStart:op(obj({proof:opt(raw(200))}),async(a,i)=>{
     const {s,c,u}=await me(a);sensitiveSession(a,s,u);if(c.totpOn)throw new Fault('A verificação em dois passos já está ligada.');await prove(a,c,s,i.proof);sameSession(a,c,s);a.hit(`totp-config:${c.id}`,5,HOUR);const key=secret();
-    a.vault.codes.put({id:`totp:${s.id}`,hash:'',until:a.x.now+10*MIN,tries:0,data:`${c.id}:${key}`,ownerVersion:credentialVersion(c)});return {key,uri:`otpauth://totp/${encodeURIComponent(`${a.site}:${u.handle}`)}?secret=${key}&issuer=${encodeURIComponent(a.site)}`};
+    a.vault.codes.put({id:`totp:${s.id}`,hash:'',until:a.x.now+10*MIN,tries:0,data:`${c.id}:${sealTotp(a,key,totpContext(c.id,s.id))}`,ownerVersion:credentialVersion(c)});return {key,uri:`otpauth://totp/${encodeURIComponent(`${a.site}:${u.handle}`)}?secret=${key}&issuer=${encodeURIComponent(a.site)}`};
   }),
   totpOn:op(obj({code:text(10,6)}),async(a,i)=>{
-    const {c,s,u}=await me(a);sensitiveSession(a,s,u);a.hit(`totp-confirmar:${c.id}`,10,10*MIN);const k=`totp:${s.id}`,r=a.vault.codes.get(k),key=r?.data?.startsWith(`${c.id}:`)?r.data.slice(c.id.length+1):undefined;
-    if(c.totpOn||!validCode(r,a.x.now)||!key||r.ownerVersion!==credentialVersion(c))throw new Fault('Começa de novo.');const now=Math.floor(a.x.now/30000);let step:number|undefined;
+    const {c,s,u}=await me(a);sensitiveSession(a,s,u);a.hit(`totp-confirmar:${c.id}`,10,10*MIN);const k=`totp:${s.id}`,r=a.vault.codes.get(k),stored=r?.data?.startsWith(`${c.id}:`)?r.data.slice(c.id.length+1):undefined;
+    if(c.totpOn||!validCode(r,a.x.now)||!stored||r.ownerVersion!==credentialVersion(c))throw new Fault('Começa de novo.');const key=readTotp(a,stored,totpContext(c.id,s.id));if(!key)throw new Fault('Começa de novo.');const now=Math.floor(a.x.now/30000);let step:number|undefined;
     if(/^\d{6}$/.test(i.code))for(const n of [now,now-1,now+1])if(await totp(key,n)===i.code){step=n;break;}
     if(step===undefined){failedCode(a,r);throw new Fault('O código não está certo. Confirma a hora do telemóvel.');}
-    const pending=a.vault.codes.get(k);if(!validCode(pending,a.x.now)||pending.data!==r.data||pending.ownerVersion!==currentVersion(a.vault,c.id)||a.vault.creds.get(c.id)?.totpOn||!a.vault.sessions.has(s.id))throw stale();a.vault.codes.del(k);
-    revokeOthers(a,c.id,s.id);const result=await codes(a,c.id,{totp:key,step,totpOn:true},s.id);a.vault.sessions.patch(s.id,{staffProof:true,staffProofAt:a.x.now});return result;
+    const pending=a.vault.codes.get(k);if(!validCode(pending,a.x.now)||pending.data!==r.data||pending.ownerVersion!==currentVersion(a.vault,c.id)||a.vault.creds.get(c.id)?.totpOn||!a.vault.sessions.has(s.id))throw stale();const encrypted=sealTotp(a,key,totpContext(c.id));a.vault.codes.del(k);
+    revokeOthers(a,c.id,s.id);const result=await codes(a,c.id,{totp:encrypted,step,totpOn:true},s.id);a.vault.sessions.patch(s.id,{staffProof:true,staffProofAt:a.x.now});return result;
   }),
   recoveryCodes:op(obj({proof:opt(raw(200))}),async(a,i)=>{const {s,c,u}=await me(a);if(!c.totpOn)throw new Fault('Liga primeiro a verificação em dois passos.');sensitiveSession(a,s,u);await prove(a,c,s,i.proof);sameSession(a,c,s);a.hit(`codigos-recurso:${c.id}`,5,HOUR);return codes(a,c.id,{},s.id);}),
   totpOff:op(obj({proof:opt(raw(200))}),async(a,i)=>{const {s,c,u}=await me(a);sensitiveSession(a,s,u);if(u.role!=='pessoa'&&a.methods.server&&!a.vault.passkeys.count('user',c.id))throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido');await prove(a,c,s,i.proof);sameSession(a,c,s);if(a.x.db.users.get(c.id)?.role!=='pessoa'&&a.methods.server&&!a.vault.passkeys.count('user',c.id))throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido');a.vault.creds.patch(c.id,{totp:undefined,totpOn:false,recovery:[],step:undefined});revokeOthers(a,c.id,s.id);return {ok:true};}),

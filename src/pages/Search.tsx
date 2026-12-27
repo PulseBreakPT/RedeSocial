@@ -7,7 +7,7 @@ import { Club, Clubs } from '../features/rows';
 import { useView } from '../lib/view';
 import * as stylex from '@stylexjs/stylex';
 import { Quote, Search as SearchIcon, Bookmark, BookmarkCheck, CalendarDays, Clapperboard, Clock, FileText, Hash, History, Image, MessageCircle, SearchX, UserRound, UsersRound, X } from 'lucide-react';
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigationType, useSearchParams } from 'react-router';
 import { rpc, type Out } from '../api/backend';
 import { useGet, useGetIf } from '../api/queries';
@@ -19,6 +19,7 @@ import { PostCard } from '../features/PostCard';
 import { pickPeople } from '../features/pick';
 import { Columns, Failed, Found } from '../features/PostList';
 import { t } from '../lib/i18n';
+import {useRemoteTerm} from '../lib/remoteSearch';
 import { past, savedSearches as stored } from '../lib/past';
 import { ago, fold, fullDate, plural, shortDay } from '../lib/util';
 import { c } from '../theme/tokens.stylex';
@@ -41,12 +42,12 @@ const TABS = ['tudo', 'pessoas', 'publicacoes', 'fotos', 'videos', 'grupos', 'ev
 const dayStart = (v: string) => new Date(`${v}T00:00`).getTime(), DATE = /^\d{4}-\d\d-\d\d$/;
 const ASKS = ['Quem recomenda um bom café em Braga?', 'O que há para fazer este fim de semana?', 'Que comboio apanho para o Pocinho?'];
 export default function Search() {
-  const [params, setParams] = useSearchParams(), [text, setText] = useState(params.get('q') ?? ''), q = useDeferredValue(text.trim()), [tab, setTab] = useView<Tab>('ver', 'tudo', TABS), [old, setOld] = useState(past.read), [answerFor, setAnswer] = useState<{ q: string; result: Out<'ask'> }>(), [busy, setBusy] = useState(false), [who, setWho] = useView<Who>('de', '', ['', 'amigos', 'eu']), [when, setWhen] = useView<When>('quando', '', ['', '7', '30', '365', 'entre']), [from, setFrom] = useView<string>('desde', ''), [to, setTo] = useView<string>('ate', ''), [by, setBy] = useView<string>('por', ''), [club, setClub] = useView<string>('grupo', ''), [keep, setKeep] = useState(stored.read), { data: clubs } = useGet('getGroups'), how = useNavigationType(), [more, setMore] = useState<string[]>([]), sieve = { ...(who && { who }), ...(when && when !== 'entre' && { days: Number(when) }), ...(when === 'entre' && DATE.test(from) && { from: dayStart(from) }), ...(when === 'entre' && DATE.test(to) && { to: dayStart(to) + 864e5 }), ...(by && { by }), ...(club && { group: club }), ...(more.includes('media') && { media: true }), ...(more.includes('fresh') && { fresh: true }) }, sieved = Object.keys(sieve).length > 0;
+  const [params, setParams] = useSearchParams(), [text, setText] = useState(params.get('q') ?? ''), q = text.trim(), remoteQ=useRemoteTerm(q), [tab, setTab] = useView<Tab>('ver', 'tudo', TABS), [old, setOld] = useState(past.read), [answerFor, setAnswer] = useState<{ q: string; result: Out<'ask'> }>(), [busy, setBusy] = useState(false), [who, setWho] = useView<Who>('de', '', ['', 'amigos', 'eu']), [when, setWhen] = useView<When>('quando', '', ['', '7', '30', '365', 'entre']), [from, setFrom] = useView<string>('desde', ''), [to, setTo] = useView<string>('ate', ''), [by, setBy] = useView<string>('por', ''), [club, setClub] = useView<string>('grupo', ''), [keep, setKeep] = useState(stored.read), { data: clubs } = useGet('getGroups'), how = useNavigationType(), [more, setMore] = useState<string[]>([]), sieve = { ...(who && { who }), ...(when && when !== 'entre' && { days: Number(when) }), ...(when === 'entre' && DATE.test(from) && { from: dayStart(from) }), ...(when === 'entre' && DATE.test(to) && { to: dayStart(to) + 864e5 }), ...(by && { by }), ...(club && { group: club }), ...(more.includes('media') && { media: true }), ...(more.includes('fresh') && { fresh: true }) }, sieved = Object.keys(sieve).length > 0;
   // «Fotos da Inês em agosto»: a altura e o que se quer ver passam a filtros, à vista e com volta atrás. O que se escolher à mão manda mais.
   const [whole, setWhole] = useState(''), sought = useMemo(() => (whole === q ? undefined : seek(q, Date.now())), [q, whole]), term = sought?.q ?? q, dated = !!sought?.from && !when, wanted = { q: term || '-', ...sieve, ...(dated && { from: sought.from!, to: sought.to! }), ...(sought?.kind && { kind: sought.kind }) }, worry = seeksHelp(q);
   const { data: folk } = useGet('getPeople'), known = (x: string) => { const p = folk?.find((k) => fold(k.name) === fold(x) || `@${k.handle}` === x); return p && <Avatar who={p} size={40} />; };
   const { data: trends } = useGet('getTrends'), { data: people } = useGet('suggestPeople');
-  const { data: writer } = useGetIf(by, 'getProfile', { who: by || '-' }), { data, error, refetch } = useGetIf(q, 'search', wanted), { data: messages } = useGetIf(q.length > 1, 'searchMessages', { q: q || '-' }), show = (k: Tab) => tab === 'tudo' || tab === k, isQuestion = !worry && (q.includes('?') || q.split(/\s+/).length > 3);
+  const { data: writer } = useGetIf(by, 'getProfile', { who: by || '-' }), result=useGetIf(remoteQ, 'search', remoteQ?wanted:{q:'-'}), chatResult=useGetIf((remoteQ?.length??0)>1, 'searchMessages', { q: remoteQ || '-' }), data=remoteQ?result.data:undefined,error=remoteQ?result.error:undefined,refetch=result.refetch,messages=(remoteQ?.length??0)>1?chatResult.data:undefined, show = (k: Tab) => tab === 'tudo' || tab === k, isQuestion = !worry && (q.includes('?') || q.split(/\s+/).length > 3);
   useEffect(() => { const k = setTimeout(() => { if (q.length > 2 && !seeksHelp(q)) setOld((l) => { const n = [q, ...l.filter((x) => !q.startsWith(x) && x !== q)].slice(0, 8); return past.write(n); }); }, 900); return () => clearTimeout(k); }, [q]);
   const sequence = useRef(0), answer = answerFor?.q === q ? answerFor.result : undefined;
   useEffect(() => { sequence.current++; setAnswer(undefined); setBusy(false); return () => { sequence.current++; }; }, [q]);

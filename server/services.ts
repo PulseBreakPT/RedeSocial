@@ -9,6 +9,7 @@ import * as webpush from 'web-push';
 import { parsePushSubscription, type Vault } from '../core/auth';
 import { ipAddress } from './webSecurity';
 import { boundedPreview } from './previewBudget';
+import { boundedPush, boundedSmtpUrl, MAIL_DEADLINE } from './deliveryBudget';
 import type { LinkCard } from '../core/types';
 import type { Config } from './config';
 
@@ -19,16 +20,16 @@ export const verify=async(p:string,h:string)=>{const parts=h.split('$'),legacy=p
 
 
 export function deliverer(cfg: Config) {
-  const mail = cfg.smtp ? nodemailer.createTransport(cfg.smtp) : undefined;
+  const mail = cfg.smtp ? nodemailer.createTransport(boundedSmtpUrl(cfg.smtp)) : undefined;
   return async (to: string, subject: string, body: string) => {
-    if (to.includes('@')) { if (!mail) throw new Error('sem email'); await mail.sendMail({ from: cfg.from || `${cfg.site} <nao-responder@${new URL(cfg.url).hostname}>`, to, subject, text: body }); return; }
+    if (to.includes('@')) { if (!mail) throw new Error('sem email'); await mail.sendMail({ from: cfg.from || `${cfg.site} <nao-responder@${new URL(cfg.url).hostname}>`, to, subject, text: body, signal: AbortSignal.timeout(MAIL_DEADLINE) }); return; }
     const t = cfg.twilio; if (!t) throw new Error('sem sms'); const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${t.sid}/Messages.json`, { method: 'POST', headers: { authorization: `Basic ${Buffer.from(`${t.sid}:${t.token}`).toString('base64')}` }, body: new URLSearchParams({ To: to, From: t.from, Body: subject }), signal: AbortSignal.timeout(10_000) }); if (!r.ok) throw new Error(`sms ${r.status}`);
   };
 }
 
 export function pusher(cfg: Config, vault: Vault) {
   let keys = vault.kv.get('vapid')?.value; if (!keys) vault.kv.put({ id: 'vapid', value: keys = JSON.stringify(webpush.generateVAPIDKeys()) }); const k = JSON.parse(keys) as { publicKey: string; privateKey: string }; const subject = cfg.url.startsWith('https://') ? cfg.url : 'https://localhost';
-  return { key: k.publicKey, async send(user: string, n: { title: string; text: string; href: string; tag: string }) { await Promise.all(vault.push.by('user', user).map(async (s) => { let sub; try { sub=parsePushSubscription(s.sub); } catch { vault.push.del(s.id); return; } return webpush.sendNotification(sub, JSON.stringify(n), { TTL: 86400, vapidDetails: { subject, publicKey: k.publicKey, privateKey: k.privateKey } }).catch((e: { statusCode?: number }) => { if (e.statusCode === 404 || e.statusCode === 410) vault.push.del(s.id); }); })); } };
+  return { key: k.publicKey, async send(user: string, n: { title: string; text: string; href: string; tag: string }) { await Promise.all(vault.push.by('user', user).map(async (s) => { let sub; try { sub=parsePushSubscription(s.sub); } catch { vault.push.del(s.id); return; } return boundedPush(options=>webpush.sendNotification(sub, JSON.stringify(n), { ...options, TTL: 86400, vapidDetails: { subject, publicKey: k.publicKey, privateKey: k.privateKey } })).catch((e: { statusCode?: number }) => { if (e.statusCode === 404 || e.statusCode === 410) vault.push.del(s.id); }); })); } };
 }
 
 /**

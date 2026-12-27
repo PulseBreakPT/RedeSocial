@@ -36,7 +36,7 @@ export function secretKinds(bytes) {
   }
   // Valores literais atribuídos à configuração de produção. Ignora referências a variáveis,
   // valores ilustrativos e chaves nomeadas dentro do README. A combinação chave+valor é analisada em todas as fontes.
-  const assign = /(?:^|\n)[ \t]*(?:export[ \t]+)?(?:ANTHROPIC_API_KEY|OPENAI_API_KEY|DATABASE_URL|SMTP_URL|TWILIO_AUTH_TOKEN|GOOGLE_CLIENT_SECRET|APPLE_PRIVATE_KEY|LARGO_BACKUP_KEY|LARGO_OTP_KEY|TURN_PASSWORD|TURN_SHARED_SECRET|GITHUB_TOKEN|NPM_TOKEN|AWS_SECRET_ACCESS_KEY|SESSION_SECRET|JWT_SECRET|AZURE_STORAGE_CONNECTION_STRING)[ \t]*=[ \t]*["']?([^\s"'`\r\n#]+)["']?/g;
+  const assign = /(?:^|\n)[ \t]*(?:export[ \t]+)?(?:ANTHROPIC_API_KEY|OPENAI_API_KEY|DATABASE_URL|SMTP_URL|TWILIO_AUTH_TOKEN|GOOGLE_CLIENT_SECRET|APPLE_PRIVATE_KEY|LARGO_BACKUP_KEY|LARGO_OTP_KEY|LARGO_TOTP_KEY|TURN_PASSWORD|TURN_SHARED_SECRET|GITHUB_TOKEN|NPM_TOKEN|AWS_SECRET_ACCESS_KEY|SESSION_SECRET|JWT_SECRET|AZURE_STORAGE_CONNECTION_STRING)[ \t]*=[ \t]*["']?([^\s"'`\r\n#]+)["']?/g;
   for (const m of s.matchAll(assign)) if (m[1].length >= 16 && !FAKE.test(m[1]) && !/^(?:<|\$|\.{2,}|your[-_]|example[-_]|https?:\/\/example\.)/i.test(m[1])) kinds.add('configuração literal sensível');
   // npm aceita autenticação por registry em .npmrc; o ficheiro só pode conter referências ao ambiente.
   const npmAuth = /(?:^|\n)[ \t]*(?:\/\/[^\s=]+:)?(?:_authToken|_auth|_password)[ \t]*=[ \t]*["']?([^\s"'`\r\n#]+)/gi;
