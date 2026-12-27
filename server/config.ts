@@ -6,7 +6,7 @@ const url = (e.PUBLIC_URL ?? e.RENDER_EXTERNAL_URL ?? '').replace(/\/+$/, '');
 export const config = {
   production: e.NODE_ENV === 'production' || !!e.RENDER || url.startsWith('https://'),
   trustedProxyIPs: (e.TRUST_PROXY_IPS ?? '').split(',').map(s=>s.trim()).filter(Boolean), proxyPrivate: !!e.RENDER,
-  port: Number(e.PORT ?? 8787), ...(bindHost && { bindHost }), url: url || `http://localhost:${e.PORT ?? 8787}`, extraOrigins: (e.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean), site: e.SITE_NAME ?? 'Largo', dir: e.DATA_DIR ?? './dados', web: e.WEB_DIR ?? './dist', trustProxy: on(e.TRUST_PROXY) || !!e.RENDER,
+  port: Number(e.PORT ?? 8787), ...(bindHost && { bindHost }), url: url || `http://localhost:${e.PORT ?? 8787}`, extraOrigins: (e.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean), site: e.SITE_NAME ?? 'Lusorae', dir: e.DATA_DIR ?? './dados', web: e.WEB_DIR ?? './dist', trustProxy: on(e.TRUST_PROXY) || !!e.RENDER,
   database: e.DATABASE_URL, databaseSsl: e.DATABASE_SSL !== '0', mediaInDb: e.MEDIA_DIR === undefined && !!e.DATABASE_URL, media: e.MEDIA_DIR ?? `${e.DATA_DIR ?? './dados'}/media`, maxUpload: Number(e.MAX_UPLOAD_MB ?? 100) * 1024 * 1024, quota: Number(e.QUOTA_MB ?? 2000) * 1024 * 1024,
   backupDir: e.LARGO_BACKUP_DIR, backupKey: e.LARGO_BACKUP_KEY, otpKey: e.LARGO_OTP_KEY, totpKey: e.LARGO_TOTP_KEY,
   admin: e.ADMIN_CONTACT?.toLowerCase(), allowFirstAdmin: false, limits: e.RATE_LIMITS !== '0',

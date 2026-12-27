@@ -24,7 +24,7 @@ test('gera exclusivamente três documentos autónomos, acessíveis e derivados d
   for(const file of PUBLIC_LEGAL_FILES){
    const html=readFileSync(join(out,file),'utf8'),dom=new JSDOM(html,{url:origin+file}),d=dom.window.document;documents[file]=d;
    assert.equal(d.documentElement.lang,'pt-PT');assert.equal(d.querySelectorAll('h1').length,1);assert.equal(d.querySelectorAll('main').length,1);
-   assert.match(d.title,/Lusorae \(Largo\)/);assert.equal(d.querySelector('link[rel="canonical"]').href,origin+file);
+   assert.match(d.title,/\| Lusorae$/);assert.doesNotMatch(d.title,/Largo/);assert.equal(d.querySelector('link[rel="canonical"]').href,origin+file);
    assert.equal(d.querySelector('meta[name="viewport"]').content,'width=device-width, initial-scale=1');
    assert.equal(d.querySelector('meta[name="referrer"]').content,'no-referrer');
    assert.equal(d.querySelectorAll('script,form,iframe,img,embed,object,audio,video,source,link[rel="manifest"],link[rel="stylesheet"],[src],[srcset],meta[http-equiv="refresh"]').length,0);

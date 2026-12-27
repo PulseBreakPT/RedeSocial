@@ -54,7 +54,7 @@ function Quick({ from, seat, onClose }: { from: From; seat: DOMRect | undefined;
   return (
     <dialog ref={ref} aria-label={make ? t('Criar') : t('Atalhos')} onClose={onClose} onKeyDown={key} onPointerDown={(e) => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) { swallow(e); onClose(); } } }} {...stylex.props(deckTheme, s.box)}>
       <div role="menu" className={make ? 'x-criar' : undefined}>{LISTS[from].map((k, i) => <button key={k.label} type="button" role="menuitem" onClick={pick(k)} {...stylex.props(s.row)}><span {...stylex.props(s.dot, make && !i && s.first)}><Icon as={k.icon} /></span>{k.label}</button>)}</div>
-      {make && <button type="button" onClick={() => { onClose(); openCommand(); }} {...stylex.props(s.find)}><Icon as={Search} size={18} />{t('Pesquisar no Largo')}</button>}
+      {make && <button type="button" onClick={() => { onClose(); openCommand(); }} {...stylex.props(s.find)}><Icon as={Search} size={18} />{t('Pesquisar no Lusorae')}</button>}
     </dialog>
   );
 }
