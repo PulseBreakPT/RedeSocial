@@ -1,7 +1,7 @@
 import { communityWords, active, age, allows, as, ban, blocked, canInvitePerson, changed, face, friendIds, friends, groupAssociationVisible, has, limit, link, memberOf, minor, need, noteOf, notify, own, part, person, rank, read, seesPost, seesStory, user, write, type Ctx, quiet } from './ctx';
 import { eligibleParticipation, seesEvent } from './events';
 import { gameView, scoreOf } from './games';
-import { twinOf } from './people';
+import { paused, twinOf } from './people';
 import { gifIn, newPoll, pollView, postView } from './posts';
 import { waiting } from './sinais';
 import { bool, Fault, id, int, list, none, num, obj, one, opt, raw, text } from './schema';
@@ -62,7 +62,7 @@ export function currentChatPlace(x:Ctx,c:T.ChatRow|undefined,m:T.MessageRow) {
   const p=m.place;if(!p||!c||m.deleted||m.due||m.forwarded||!canChatPlace(x,c,m.from)||m.at>x.now+1000||m.at<=x.now-DAY||!Number.isFinite(p.lat)||Math.abs(p.lat)>90||!Number.isFinite(p.lng)||Math.abs(p.lng)>180||(p.live!==undefined&&(!Number.isFinite(p.live)||p.live<=x.now)))return undefined;
   return {...p};
 }
-export const visible = (x: Ctx, m: T.MessageRow, s: T.ChatMemberRow) => m.at > (s.cleared ?? 0) && !m.hiddenFor.includes(x.me) && !(m.until && m.until <= x.now) && (!m.due || m.from === x.me);
+export const visible = (x: Ctx, m: T.MessageRow, s: T.ChatMemberRow) => m.at > (s.cleared ?? 0) && !m.hiddenFor.includes(x.me) && !(m.until && !m.due && m.until <= x.now) && (!m.due || m.from === x.me);
 const list0 = (x: Ctx, c: T.ChatRow, s: T.ChatMemberRow) => x.db.messages.by('chat', c.id).filter((m) => visible(x, m, s)).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
 
 const PREVIEW: Record<T.MessageKind, string> = { texto: '', voz: 'Mensagem de voz', sistema: '', chamada: 'Chamada', local: 'Localização', autocolante: 'Autocolante', sondagem: 'Sondagem', publicacao: 'Publicação', cifrada: 'Mensagem cifrada', gif: 'GIF', jogo: 'Jogo', marcada: 'Chamada marcada' };
@@ -229,7 +229,7 @@ export const chats = {
   /** O que ainda não saiu, de todas as conversas. */
   getScheduled: read('chats', none, (x) => x.db.messages.by('due', 'sim').filter((m) => m.from === x.me).flatMap((m) => { const c = x.db.chats.get(m.chat), s = c && seat(x, c); return c && s ? [{ chat: chatView(x, c, s), message: messageView(x, c, m, []) }] : []; }).sort((a, b) => a.message.at - b.message.at)),
   /** Muda a hora de uma mensagem agendada. Sem hora, segue já. */
-  moveScheduled: write('chats', obj({ id, at: opt(int(0, 9e15)) }), (x, i) => { const m = need(x.db.messages.get(i.id)); if (m.from !== x.me || !m.due) ban('Esta mensagem já seguiu.'); if (i.at === undefined) return void release(x, m); if (i.at <= x.now) throw new Fault('Essa hora já lá vai. Escolhe outra.'); if (i.at > x.now + 365 * DAY) throw new Fault('Só dá para agendar até um ano.'); const c = x.db.chats.get(m.chat); x.db.messages.patch(m.id, { due: i.at, at: i.at, ...(c?.vanish && { until: i.at + c.vanish * HOUR }) }); changed(x, [x.me], 'chats'); }),
+  moveScheduled: write('chats', obj({ id, at: opt(int(0, 9e15)) }), (x, i) => { const m = need(x.db.messages.get(i.id)); if (m.from !== x.me || !m.due) ban('Esta mensagem já seguiu.'); if (i.at === undefined) return void release(x, m); if (i.at <= x.now) throw new Fault('Essa hora já lá vai. Escolhe outra.'); if (i.at > x.now + 365 * DAY) throw new Fault('Só dá para agendar até um ano.'); const c = need(x.db.chats.get(m.chat)); const lifetime=scheduledLifetime(m,c); x.db.messages.patch(m.id, { due: i.at, at: i.at, until:Number.isFinite(lifetime)?i.at+lifetime:undefined }); changed(x, [x.me], 'chats'); }),
   reactMessage: write('chats', obj({ id, kind: opt(one(...REACTIONS)) }), (x, i) => { const m = need(x.db.messages.get(i.id)), { c } = enter(x, m.chat), k = `${m.id}:${x.me}`; if (i.kind) x.db.reactions.put({ id: k, target: m.id, user: x.me, kind: i.kind, at: x.now }); else x.db.reactions.del(k); changed(x, chatIds(x, c), 'chats'); }),
   setMessage: write('chats', obj({ id, starred: opt(bool), pinned: opt(bool) }), (x, i) => { const m = need(x.db.messages.get(i.id)), { c } = enter(x, m.chat); if (i.starred !== undefined) x.db.messages.patch(m.id, { starred: i.starred ? [...new Set([...m.starred, x.me])] : m.starred.filter((u) => u !== x.me) }); if (i.pinned !== undefined) { if (c.kind !== 'privada' && !isAdmin(x, c) && !c.can?.fixar) ban('Só quem administra fixa mensagens.'); x.db.chats.patch(c.id, { pinned: i.pinned ? [m.id, ...c.pinned.filter((p) => p !== m.id)].slice(0, 5) : c.pinned.filter((p) => p !== m.id) }); } changed(x, chatIds(x, c), 'chats'); }),
   /** Localização em tempo real: a posição muda na própria mensagem até ao fim do prazo. */
@@ -247,12 +247,25 @@ export const chats = {
   putKey: write('chats', obj({ id, key: raw(2000) }), (x, i) => { const { c, m } = enter(x, i.id); if (!c.secret) ban('Esta conversa não é secreta.'); if (m.keys === i.key) return; if (m.keys) system(x, c, 'mudou de aparelho: confirmem de novo o código de segurança'); x.db.chatMembers.patch(m.id, { keys: i.key }); changed(x, chatIds(x, c), 'chats'); }),
 };
 
-function release(x: Ctx, m: T.MessageRow) { const c = x.db.chats.get(m.chat), y = as(x, m.from), s = c && x.db.users.has(m.from) && seat(y, c); if (!c || !s || !canWrite(y, c, s)) return x.db.messages.del(m.id); const { due: _d, ...rest } = m, at = Math.max(x.now, c.last + 1); deliver(y, c, x.db.messages.put({ ...rest, at, ...(c.vanish && { until: at + c.vanish * HOUR }) })); }
+const scheduledLifetime = (m:T.MessageRow,c:T.ChatRow) => Math.min(m.until === undefined ? Infinity : Math.max(0,m.until-m.at),c.vanish ? c.vanish*HOUR : Infinity);
+function release(x: Ctx, m: T.MessageRow) {
+  const c = x.db.chats.get(m.chat), y = as(x, m.from), author = x.db.users.get(m.from);
+  if (!c || !author) return x.db.messages.del(m.id);
+  if (!active(x, author) || author.memorial || paused(y, author)) return;
+  const s = seat(y,c);
+  if (!s || !canWrite(y,c,s)) return x.db.messages.del(m.id);
+  if (c.group && x.db.groups.get(c.group)?.frozen) return;
+  const { due: _d, until, ...rest } = m, at = Math.max(x.now, c.last + 1);
+  // A delay does not consume the lifetime of an undelivered temporary message.
+  // Never extend a shorter lifetime requested at scheduling time.
+  const lifetime = scheduledLifetime(m,c);
+  deliver(y,c,x.db.messages.put({ ...rest, at, ...(Number.isFinite(lifetime) && { until: at + lifetime }) }));
+}
 /** Mensagens agendadas e temporárias. */
 export function releaseMessages(x: Ctx) {
   for(const m of x.db.messages.all())if(m.place&&!currentChatPlace(x,x.db.chats.get(m.chat),m)){x.db.messages.patch(m.id,{place:undefined});const c=x.db.chats.get(m.chat);if(c)changed(x,chatIds(x,c),'chats');}
   for (const m of x.db.messages.by('due', 'sim')) if (m.due! <= x.now) release(x, m);
-  const gone = x.db.messages.by('until', 'sim').filter((m) => m.until! <= x.now); for (const m of gone) { const files = m.media.map((k) => k.id); files.forEach((f) => x.db.media.del(f)); x.env.dropMedia(files); x.db.messages.del(m.id); } for (const c of new Set(gone.map((m) => m.chat))) { const r = x.db.chats.get(c); if (r) changed(x, chatIds(x, r), 'chats'); }
+  const gone = x.db.messages.by('until', 'sim').filter((m) => !m.due && m.until! <= x.now); for (const m of gone) { const files = m.media.map((k) => k.id); files.forEach((f) => x.db.media.del(f)); x.env.dropMedia(files); x.db.messages.del(m.id); } for (const c of new Set(gone.map((m) => m.chat))) { const r = x.db.chats.get(c); if (r) changed(x, chatIds(x, r), 'chats'); }
 }
 /** A conversa de um encontro que já lá vai arruma-se sozinha duas semanas depois de se calar. Uma mensagem nova trá-la de volta. */
 export function hushEventChats(x: Ctx) {

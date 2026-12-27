@@ -258,7 +258,7 @@ function pairTaste(x: Ctx, who: string) {
   return Object.assign(score, { common });
 }
 /** Numa comunidade com regras, quem ainda lá não publicou lê-as primeiro. Quem modera já as conhece. */
-export const mustAgree = (x: Ctx, g: T.GroupRow, m = memberOf(x, g.id)) => !!m && g.rules.length > 0 && !g.circle && !m.agreed && rank(m) < 1 && !x.db.posts.by('author', x.me).some((p) => p.group === g.id && p.status !== 'rascunho');
+export const mustAgree = (x: Ctx, g: T.GroupRow, m = memberOf(x, g.id)) => !!m && g.rules.length > 0 && !g.circle && !m.agreed && rank(m) < 1 && !x.db.posts.by('author', x.me).some((p) => p.group === g.id && ['publicado','arquivado'].includes(p.status));
 export const listed = (x: Ctx, p: T.PostRow) => p.status === 'publicado' && p.at <= x.now && recommendable(x,p) && seesPost(x, p) && !has(x, 'silencia', x.me, p.author) && !x.db.hides.has(`${x.me}:${p.id}`) && !tooSoon(x, p) && !filtered(x, p.text) && !(p.repost && (!x.db.posts.has(p.repost) || !seesPost(x, x.db.posts.get(p.repost)!)));
 export const cut = <R extends { id: string }>(rows: R[], after: string | undefined, n = PAGE) => { const from = after ? rows.findIndex((r) => r.id === after) + 1 : 0, page = rows.slice(from, from + n); return { page, next: rows.length > from + n ? page.at(-1)!.id : undefined }; };
 const newest = (a: T.PostRow, b: T.PostRow) => b.at - a.at || (a.id < b.id ? 1 : -1);
@@ -483,7 +483,7 @@ export const posts = {
     if (i.do === 'arquivar') x.db.posts.patch(p.id, { status: 'arquivado' });
     // Anular logo a seguir: volta a rascunho e os avisos que saíram desaparecem.
     if (i.do === 'recolher') { if (p.status !== 'publicado' || p.chain || x.now - p.at > 5 * 6e4) ban('Já passou muito tempo. Podes arquivar ou apagar.'); x.db.posts.patch(p.id, { status: 'rascunho' }); for (const n of x.db.notices.all()) if (n.href.split('?')[0] === `/p/${p.id}`) { x.db.notices.del(n.id); changed(x, [n.user], 'notices'); } }
-    if (i.do === 'publicar') { if (p.status === 'pendente' || p.status === 'publicado') return; const g = p.group ? x.db.groups.get(p.group) : undefined, was = p.status, next = x.db.posts.patch(p.id, { status: g?.askPost && !mod ? 'pendente' : 'publicado', ...(was !== 'arquivado' && { at: x.now }) }); if (was !== 'arquivado' && next.status === 'publicado') announce(x, next); }
+    if (i.do === 'publicar') { if (p.status === 'pendente' || p.status === 'publicado') return; const g = p.group ? x.db.groups.get(p.group) : undefined, m = g && memberOf(x,g.id); if (p.group && (!g || !m || mustAgree(x,g,m))) ban('Confirma a pertença e as regras da comunidade antes de publicar.'); gate(x,'publish',{group:p.group}); const was = p.status, next = x.db.posts.patch(p.id, { status: g?.askPost && !mod ? 'pendente' : 'publicado', ...(was !== 'arquivado' && { at: x.now }) }); if (was !== 'arquivado' && next.status === 'publicado') announce(x, next); }
     if (i.do === 'fixar') { if (u.pinned.filter((k) => k !== p.id && x.db.posts.has(k)).length >= 3) throw new Fault('Já tens três publicações fixadas. Solta uma primeiro.', 'limite'); x.db.users.patch(x.me, { pinned: [p.id, ...u.pinned.filter((k) => k !== p.id && x.db.posts.has(k))] }); }
     if (i.do === 'desafixar') x.db.users.patch(x.me, { pinned: u.pinned.filter((k) => k !== p.id) }); if (i.do === 'fixarNoGrupo' || i.do === 'soltarDoGrupo') x.db.posts.patch(p.id, { pinned: i.do === 'fixarNoGrupo' });
     if (i.do === 'aprovar' && p.status === 'pendente') { announce(x, x.db.posts.patch(p.id, { status: 'publicado', at: x.now }), !!p.chain); notify(x, p.author, 'grupoAceite', { href: `/p/${p.id}`, name: 'publicação aprovada' }); }
@@ -557,7 +557,26 @@ export const posts = {
 };
 
 /** Publicações agendadas cuja hora chegou. */
-export function releasePosts(x: Ctx) { for (const p of x.db.posts.by('status', 'agendado')) if (p.at <= x.now) { const g = p.group ? x.db.groups.get(p.group) : undefined, y = as(x, p.author); if (p.chain) continue; /* O que está em pausa espera, e sai quando a pausa acabar. */ if ((brake(x, 'publicar') || g?.frozen) && !isStaff(y)) continue; const hold = g?.askPost && rank(memberOf(y, g.id)) < 1; const n = x.db.posts.patch(p.id, { status: hold ? 'pendente' : 'publicado' }); for (const k of chainOf(x, p.id)) x.db.posts.patch(k.id, { status: n.status, at: n.at }); if (!hold) announce(y, n); } }
+// The scheduler acts on behalf of the author, not on behalf of an administrator.
+export function releasePosts(x: Ctx) {
+  for (const p of x.db.posts.by('status', 'agendado')) {
+    if (p.at > x.now || p.chain) continue;
+    const author = x.db.users.get(p.author), y = as(x, p.author);
+    if (!active(x, author) || author.memorial || paused(y, author)) continue;
+    const g = p.group ? x.db.groups.get(p.group) : undefined, m = g && memberOf(y, g.id);
+    // Loss of membership or newly applicable rules requires a fresh deliberate publication.
+    const draft = !!p.group && (!g || !m || mustAgree(y, g, m));
+    if (!draft && (brake(x, 'publicar') || g?.frozen) && !isStaff(y)) continue;
+    const review = !draft && g?.askPost && rank(m) < 1;
+    const n = x.db.posts.patch(p.id, { status: draft ? 'rascunho' : review ? 'pendente' : 'publicado' });
+    for (const k of chainOf(x, p.id)) x.db.posts.patch(k.id, { status: n.status, at: n.at });
+    if (draft) changed(y, [p.author], 'posts');
+    else if (review) {
+      changed(y, [p.author], 'posts');
+      for (const mod of x.db.members.by('group', `membro:${g!.id}`)) if (rank(mod) >= 1) notify(y, mod.user, 'grupoPendente', { href: `/grupos/${g!.id}/gestao`, key: g!.id });
+    } else announce(y, n);
+  }
+}
 
 /** Guardados com hora marcada: quando chega, lembra uma vez. */
 export function remindSaved(x: Ctx) { for (const s of x.db.saves.all()) { if (!s.remind || s.remind > x.now) continue; const p = x.db.posts.get(s.post), y = as(x, s.user), { remind: _r, ...row } = s; x.db.saves.put(row); if (p && seesPost(y, p)) notify(y, s.user, 'guardado', { href: `/p/${p.id}`, key: p.id, text: (p.text || p.words?.lines.join(' ') || 'Fotografia ou vídeo').slice(0, 120) }); changed(x, [s.user], 'posts'); } }

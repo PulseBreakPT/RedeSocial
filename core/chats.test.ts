@@ -39,6 +39,32 @@ describe('mensagens', () => {
     await w.say('ana',id,'Autorizada');
     expect((await w.read('rui',id)).at(-1)?.text).toBe('Autorizada');
   });
+  it('mensagens agendadas não contornam suspensão nem idade inválida e expiram após entrega', async () => {
+    const {w,id}=await pair();
+    await w.as('ana','updateChat',{id,vanish:1});
+    const due=await w.say('ana',id,'Agendada',{at:w.now()+H});
+    w.db.users.patch('ana',{birth:'2026-02-31'});
+    w.pass(3*H);
+    expect(w.db.messages.get(due)?.due).toBeTruthy();
+    expect((await w.read('rui',id)).some(m=>m.id===due)).toBe(false);
+    w.db.users.patch('ana',{birth:'1990-05-05',status:'suspensa',until:w.now()+H});
+    w.pass(1000); expect(w.db.messages.get(due)?.due).toBeTruthy();
+    w.db.users.patch('ana',{status:'ativa',until:undefined});
+    w.pass(1000);
+    expect(w.db.messages.get(due)?.due).toBeUndefined();
+    expect(w.db.messages.get(due)?.until).toBe(w.now()+H);
+    expect((await w.read('rui',id)).filter(m=>m.id===due)).toHaveLength(1);
+    w.pass(H+1); expect(w.db.messages.has(due)).toBe(false);
+  });
+  it('reagendar conserva o prazo temporário mais curto mesmo após mudar a definição',async()=>{
+    const {w,id}=await pair(); await w.as('ana','updateChat',{id,vanish:1});
+    const due=await w.say('ana',id,'Temporária',{at:w.now()+H});
+    await w.as('ana','updateChat',{id,vanish:0});
+    const at=w.now()+3*H; await w.as('ana','moveScheduled',{id:due,at});
+    expect(w.db.messages.get(due)?.until).toBe(at+H);
+    w.pass(3*H); expect(w.db.messages.get(due)?.until).toBe(w.now()+H);
+    w.pass(H+1); expect(w.db.messages.has(due)).toBe(false);
+  });
   it('voz para ouvir uma vez: não leva a transcrição, e quem enviou sabe quando foi aberta', async () => {
     const { w, id } = await pair(), m = await w.say('ana', id, 'o que eu disse', { kind: 'voz', media: [w.file('ana', 'audio')], once: true });
     expect((await w.read('rui', id))[0]).toMatchObject({ once: 'fechada', onceKind: 'audio', text: '', media: [] }); expect((await w.as('rui', 'getChats', undefined))[0]!.last!.openedBy).toBeUndefined();
