@@ -10,3 +10,9 @@ export type LegalIntakeKind = keyof typeof LEGAL_INTAKE;
 export const LEGAL_INTAKE_KINDS = Object.keys(LEGAL_INTAKE) as LegalIntakeKind[];
 export function legalIntakeDeadline(kind:LegalIntakeKind, trigger:number) { return trigger + LEGAL_INTAKE[kind].hours * HOUR; }
 export const isLegalIntake = (category:string|undefined) => category?.startsWith('legal:') === true;
+
+/** O momento de receção usa UTC no formulário. Evita as horas locais repetidas/inexistentes na mudança horária. */
+export function legalUtcMinute(value:string):number|undefined {
+  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return;
+  const at=Date.parse(value+'Z'); return Number.isFinite(at)&&new Date(at).toISOString().slice(0,16)===value?at:undefined;
+}

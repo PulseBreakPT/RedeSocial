@@ -4,6 +4,7 @@ import { call, type In, type OpName, type Out } from './index';
 import { createDb, tableOf, type Wrote } from './store';
 import { createUser, eraseUser } from './people';
 import { tickOps } from './opsAdmin';
+import { legalUtcMinute } from './legalDeadlines';
 const T0=Date.UTC(2026,11,25,15), nil=undefined as never;
 function world(){const saved=new Map<string,unknown>(),wrote:Wrote=(table,id,row)=>{if(row===null)saved.delete(`${table}|${id}`);else saved.set(`${table}|${id}`,JSON.parse(JSON.stringify(row)));};const db=createDb(wrote);let now=T0;const env:Env={online:()=>false,emit:()=>{},push:()=>{},dropMedia:()=>{},limits:false,after:()=>{}};const ctx=(me:string):Ctx=>({db,env,me,now}),as=<K extends OpName>(me:string,k:K,i:In<K>)=>{now+=1000;return call(ctx(me),k,i) as Promise<Out<K>>;};for(const id of ['ana','eva','rui','gil'])createUser(ctx(''),{id,handle:id,name:id,birth:'1990-01-01'});db.users.patch('ana',{role:'admin'});db.users.patch('eva',{role:'admin'});return{db,ctx,as,pass:(ms:number)=>now+=ms,tick:()=>tickOps(ctx('sistema')),saved};}
 const help={kind:'support' as const,category:'erro' as const,title:'Erro na conta',body:'Não consigo abrir a página.'},record={kind:'tarefas' as const,title:'Rever a fila',body:'Verificar casos por atribuir.',priority:'alta' as const};
@@ -13,7 +14,7 @@ describe('fluxos operacionais',()=>{
    const w=world(),trigger=T0-2*3600000, input={kind:'terrorismo' as const, trigger, reference:'SINTETICO-001'};
    await expect(w.as('rui','createLegalIntake',input)).rejects.toMatchObject({code:'proibido'});
    await expect(w.as('ana','createLegalIntake',{...input,trigger:T0+864e5})).rejects.toThrow();
-   const {id}=await w.as('ana','createLegalIntake',input); expect(await w.as('ana','createLegalIntake',input)).toEqual({id});
+   const {id}=await w.as('ana','createLegalIntake',input); expect(await w.as('ana','createLegalIntake',input)).toEqual({id,status:'existente',due:trigger+3600000});
    expect(w.db.opsRecords.get(id)).toMatchObject({due:trigger+3600000,priority:'critica',category:'legal:terrorismo'});
    expect((await w.as('ana','getOpsSignals',nil)).find(s=>s.id==='prazos-legais')?.value).toBe(1);
    await expect(w.as('ana','updateOpsRecord',{id,rev:1,action:'prazo',due:T0+864e5,note:'Adiar arbitrariamente'})).rejects.toMatchObject({code:'proibido'});
@@ -23,6 +24,31 @@ describe('fluxos operacionais',()=>{
    await w.as('eva','updateOpsRecord',{id,rev:3,action:'estado',state:'resolvido',note:'Encaminhamento sintético revisto, sem envio externo.'});
    expect(w.db.opsRecords.get(id)?.state).toBe('resolvido');
    expect((await w.as('ana','getOpsSignals',nil)).find(s=>s.id==='prazos-legais')?.value).toBe(0);
+ });
+ it('alerta antes da meta, preserva a hora anterior e exige revisão após correção fundamentada',async()=>{
+   const w=world(),trigger=T0-600000, input={kind:'terrorismo' as const,trigger,reference:'LEGAL-TESTE'};
+   const first=await w.as('ana','createLegalIntake',input),id=first.id,old=w.db.opsRecords.get(id)!;
+   expect(first).toMatchObject({status:'criado',due:trigger+3600000});
+   expect((await w.as('ana','getOpsSignals',nil)).find(k=>k.id==='prazos-legais')).toMatchObject({value:1,detail:expect.stringContaining('0 com meta')});
+   expect((await w.as('ana','createLegalIntake',{...input,trigger:T0}))).toMatchObject({status:'mantido',due:old.due});
+   const earlier=trigger-7200000;
+   await expect(w.as('ana','createLegalIntake',{...input,trigger:earlier})).rejects.toThrow('Fundamenta');
+   expect(await w.as('eva','createLegalIntake',{...input,trigger:earlier,correction:'Hora de receção anterior confirmada em teste.'})).toMatchObject({status:'antecipado',due:earlier+3600000,id});
+   const revised=w.db.opsRecords.get(id)!;expect(revised.body).toBe(old.body);expect(revised).toMatchObject({state:'em_revisao',priority:'critica',rev:2});expect(revised.history.at(-1)?.note).toContain(new Date(old.due!).toISOString());
+   expect((await w.as('ana','getOpsSignals',nil)).find(k=>k.id==='prazos-legais')).toMatchObject({value:1,detail:expect.stringContaining('1 com meta')});
+   await expect(w.as('eva','updateOpsRecord',{id,rev:2,action:'estado',state:'resolvido',note:'A própria pessoa não valida a correção.'})).rejects.toMatchObject({code:'proibido'});
+   w.db.users.patch('gil',{role:'admin'});
+   await w.as('gil','updateOpsRecord',{id,rev:2,action:'estado',state:'resolvido',note:'Outra pessoa verificou a evidência sintética.'});
+   expect((await w.as('ana','getOpsSignals',nil)).find(k=>k.id==='prazos-legais')?.value).toBe(0);
+   const more=earlier-3600000;
+   await w.as('eva','createLegalIntake',{...input,trigger:more,correction:'Nova evidência sintética do momento inicial.'});
+   expect(w.db.opsRecords.get(id)).toMatchObject({due:more+3600000,state:'em_revisao'});
+   expect((await w.as('ana','getOpsSignals',nil)).find(k=>k.id==='prazos-legais')?.value).toBe(1);
+ });
+ it('interpreta o evento sem ambiguidade de hora de verão e recusa datas inválidas',()=>{
+   expect(legalUtcMinute('2026-10-25T01:30')).toBe(Date.UTC(2026,9,25,1,30));
+   expect(legalUtcMinute('2026-10-25T00:30')).toBe(Date.UTC(2026,9,25,0,30));
+   for(const value of ['2026-02-31T12:00','2026-03-29T24:00','2026-12-01T10:00+01:00',''])expect(legalUtcMinute(value)).toBeUndefined();
  });
  it('distingue as quatro referências de tempo de triagem sem prazos jurídicos universais',async()=>{
    const w=world(); for(const [kind,h] of [['terrorismo',1],['lista',48],['crime',0],['dados',72]] as const) {
