@@ -8,6 +8,10 @@ export const checks = [
   { name: 'beta', url: canonical, gate: true },
   { name: 'www', url: 'https://www.lusorae.pt/', secure: true },
   { name: 'http', url: 'http://lusorae.pt/' },
+  // Check distinct reverse-proxy location classes, without account IDs, data or credentials.
+  { name: 'api', url: canonical + 'api/auth/state', gate: true },
+  { name: 'media', url: canonical + 'media/lusorae-beta-probe-not-a-real-id', gate: true },
+  { name: 'static', url: canonical + 'sw.js', gate: true },
 ];
 
 // A proxy CONNECT and informational responses can precede the origin headers.
