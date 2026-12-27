@@ -29,7 +29,7 @@ const privacy: Doc = {
     { id: 'porque', title: 'Para que os usamos', body: [{ rows: [
       ['Fazer funcionar a tua conta', 'Mostrar o que publicas a quem escolheste, entregar mensagens, avisar-te. Base legal: o contrato que fazes connosco ao criares conta (RGPD, art. 6.º, n.º 1, b).'],
       ['Ordenar o Início', 'Pôr primeiro a tua gente e os assuntos de que gostas. Base legal: o mesmo contrato. Podes escolher o separador Recente, que segue só a hora.'],
-      ['Perceber se a rede funciona', 'Contar quantas pessoas voltam, fazem uma amizade ou têm resposta. A equipa só vê somas de dez pessoas ou mais, nunca quem são. Base legal: o interesse legítimo de melhorar o Largo (art. 6.º, n.º 1, f). Podes opor-te por email.'],
+      ['Perceber se a rede funciona', 'Contar quantas pessoas voltam, fazem uma amizade ou têm resposta. Nestes painéis de qualidade, a equipa autorizada vê totais agregados apenas quando existem pelo menos dez participantes na amostra relevante; não recebe a lista de participantes. Agregação por si só não garante anonimização. A gestão de contas, pedidos e segurança tem acessos operacionais distintos e limitados. Base legal: o interesse legítimo de melhorar o Largo (art. 6.º, n.º 1, f). Podes opor-te por email.'],
       ['Manter a rede segura', 'Travar burlas, contas falsas e abusos, e analisar denúncias. Base legal: o interesse legítimo de proteger as pessoas (art. 6.º, n.º 1, f) e, na resposta a denúncias, a obrigação legal (alínea c).'],
       ['Localização, câmara, microfone e notificações no aparelho', 'Só com a tua autorização, que o navegador te pede e que podes retirar quando quiseres (alínea a).'],
       ['Cumprir a lei', 'Responder a ordens de tribunais e autoridades (alínea c).'],

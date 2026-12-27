@@ -109,6 +109,6 @@ describe('medir sem vigiar', () => {
   it('só a equipa vê, só somas, e nada com menos de dez pessoas', async () => {
     const people = Array.from({ length: 12 }, (_, i) => `u${i}aa`), w = world(people); await expect(w.as('u0aa', 'getRetention', undefined as never)).rejects.toThrow(); 
     const at = w.db.users.get('u0aa')!.at; for (const u of people.slice(0, 6)) { const day = new Date(at + D).toISOString().slice(0, 10); w.db.usage.put({ id: `${u}:${day}`, user: u, day, secs: 60 }); } w.pass(10 * D); w.db.users.patch('u0aa', { role: 'admin' });
-    const r = await w.as('u0aa', 'getRetention', undefined as never); expect(r.back[0]).toMatchObject({ days: 1, of: 12, pc: 50 }); expect(r.back[2]).toMatchObject({ of: 0, pc: null }); expect(JSON.stringify(r)).not.toMatch(/u\d+aa/);
+    const r = await w.as('u0aa', 'getRetention', undefined as never); expect(r.back[0]).toMatchObject({ days: 1, of: 12, pc: 50 }); expect(r.back[2]).toMatchObject({ of: null, pc: null }); expect(r.chats).toEqual({n:null,of:null}); expect(r.groups).toEqual({n:null,of:null});expect(r.bonds).toEqual({n:null,of:null});expect(JSON.stringify(r)).not.toMatch(/u\d+aa/);
   });
 });

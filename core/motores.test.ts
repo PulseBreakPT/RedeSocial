@@ -69,7 +69,17 @@ describe('proteção e pesquisa', () => {
     for (const q of ['restaurnte', 'jantar aveiro']) expect(await find(q)).toEqual(['Conhecem um bom restaurante em Aveiro?']); expect(await find('bicicleta')).toEqual([]);
   });
   it('a qualidade do Início só se vê na equipa e não tira conclusões de poucos dados', async () => {
-    const w = world(); w.db.users.patch('ana', { role: 'admin' }); await expect(w.as('rui', 'getFeedHealth', undefined)).rejects.toThrow(); const id = await w.post('eva', 'olá'); await w.as('rui', 'seen', { list: [{ id, ms: 900 }] }); await w.as('rui', 'react', { id, kind: 'gosto' }); expect(await w.as('ana', 'getFeedHealth', undefined)).toMatchObject({ enough: false, seen: 1, people: 1, acted: 100, fresh: 100 });
+    const w = world(); w.db.users.patch('ana', { role: 'admin' }); await expect(w.as('rui', 'getFeedHealth', undefined)).rejects.toThrow(); const id = await w.post('eva', 'olá'); await w.as('rui', 'seen', { list: [{ id, ms: 900 }] }); await w.as('rui', 'react', { id, kind: 'gosto' }); expect(await w.as('ana', 'getFeedHealth', undefined)).toMatchObject({ enough: false, seen: null, people: null, acted: null, fresh: null, hidden: null, top: null });
+  });
+  it('suprime 54 vistas de nove pessoas e não conta demonstrações nem ocultações sem vista',async()=>{
+    const users=Array.from({length:10},(_,i)=>'p'+i+'abc'),w=world(['ana','eva',...users]);w.db.users.patch('ana',{role:'admin'});
+    const posts=await Promise.all(Array.from({length:7},(_,i)=>w.post('eva','Publicação '+i)));
+    for(const u of users.slice(0,9)) for(const p of posts.slice(0,6)) w.db.views.put({id:p+':'+u,post:p,user:u,at:w.ctx('').now,ms:1000});
+    const get=()=>w.as('ana','getFeedHealth',undefined);expect(await get()).toMatchObject({enough:false,seen:null,people:null,top:null});
+    w.db.views.put({id:posts[0]+':'+users[9],post:posts[0]!,user:users[9]!,at:w.ctx('').now,ms:1000});
+    w.db.hides.put({id:users[0]+':'+posts[6],user:users[0]!,target:posts[6]!,at:w.ctx('').now});
+    expect(await get()).toMatchObject({enough:true,seen:55,people:10,hidden:0,top:null});
+    w.db.users.patch(users[9]!,{demo:true});expect(await get()).toMatchObject({enough:false,seen:null,people:null});
   });
 });
 

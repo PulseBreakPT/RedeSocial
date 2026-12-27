@@ -1203,6 +1203,60 @@
       "reviewScope": "Excertos sobre limites absoluto e de inatividade, separação RP/IdP e reautenticação.",
       "finding": "Avaliar no serviço a duração e revogação de cada sessão; nenhuma equivalência AAL alegada.",
       "application": "Usar a hora atual e a sessão efetiva em vez de snapshot anterior à receção do pedido."
+    },
+    {
+      "id": "edpb-anonymisation-sme",
+      "url": "https://www.edpb.europa.eu/sme/be-compliant/secure-personal-data_en",
+      "title": "EDPB — Secure personal data",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "analytics",
+        "anonimizacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Tipos de reidentificação: singularização, associação e inferência, consultados no guia.",
+      "finding": "Agregação só por si não basta para provar anonimato.",
+      "application": "Supressão de coortes pequenas e revisão da política; análise de risco de inferência ainda pendente."
+    },
+    {
+      "id": "edpb-anonymisation-2026",
+      "url": "https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202602_anonymisation_v1_en_0.pdf",
+      "title": "EDPB — Guidelines 02/2026 on anonymisation, v1",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "analytics",
+        "anonimizacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Sumário e excertos §§ 53–82; publicação v1, não se presume versão final.",
+      "finding": "Mesmo agregados podem revelar informação por comparação e inferência.",
+      "application": "Não classificar agregados como anónimos; investigar ataques por diferenças temporais e células raras."
+    },
+    {
+      "id": "ico-anonymisation-effective",
+      "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/data-sharing/anonymisation/how-do-we-ensure-anonymisation-is-effective/",
+      "title": "ICO — How do we ensure anonymisation is effective?",
+      "authority": "ICO",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "analytics",
+        "anonimizacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto sobre risco contextual de identificação e agregação.",
+      "finding": "Risco depende da informação disponível a quem recebe; orientação do Reino Unido, não fonte vinculativa PT.",
+      "application": "Revisão suplementar da supressão de amostras e cautela com resultados extremos."
     }
   ]
 }
