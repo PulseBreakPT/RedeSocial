@@ -21,7 +21,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(BASE)) return;
-  const path = u.pathname.slice(BASE.length); if (path.startsWith('api/') || path.startsWith('media/')) return;
+  const path = u.pathname.slice(BASE.length); if (path.startsWith('api/') || path.startsWith('media/') || path.startsWith('informacao-publica/') || path === 'informacao-publica') return; // documento legal: rede direta, sem cache/fallback da SPA
   // Sempre confirmada com o sítio: uma página guardada pelo navegador pode pedir ficheiros que já não existem.
   if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(async (r) => { if (cacheable(r) && /html/.test(r.headers.get('content-type') ?? '')) await (await caches.open(CACHE)).put(BASE, r.clone()); return r; }).catch(async () => (await (await caches.open(CACHE)).match(BASE)) ?? Response.error())); return; }
   if (safeAsset(path) && /^(assets|fonts)\//.test(path)) e.respondWith(caches.open(CACHE).then(c=>c.match(e.request)).then((hit) => hit ?? fetch(e.request).then(async (r) => { if(cacheable(r))await (await caches.open(CACHE)).put(e.request,r.clone()); return r; })));
