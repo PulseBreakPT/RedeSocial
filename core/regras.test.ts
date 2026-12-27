@@ -143,6 +143,32 @@ describe('comunidades', () => {
   it('quem modera afasta até uma semana; para sempre, só quem administra', async () => {
     const w = world(), { id } = await w.as('ana', 'createGroup', group); for (const u of ['rui', 'eva']) await w.as(u, 'joinGroup', { id }); await w.as('ana', 'setMember', { id, who: 'rui', do: 'moderador' }); await expect(w.as('rui', 'setMember', { id, who: 'eva', do: 'banir' })).rejects.toThrow(/7 dias/); await expect(w.as('rui', 'setMember', { id, who: 'eva', do: 'banir', days: 30 })).rejects.toThrow(/7 dias/); await w.as('rui', 'setMember', { id, who: 'eva', do: 'banir', days: 7 }); await w.as('ana', 'setMember', { id, who: 'eva', do: 'banir' }); expect(w.db.members.get(`${id}:eva`)).toMatchObject({ state: 'banido', until: undefined });
   });
+  it('estados de membros impedem contornar banimento, aceitar convites por terceiros e promover não membros',async()=>{
+    const w=world(),{id}=await w.as('ana','createGroup',group);
+    for(const who of ['rui','eva'])await w.as(who,'joinGroup',{id});
+    await w.as('ana','setMember',{id,who:'rui',do:'moderador'});
+    await w.as('ana','setMember',{id,who:'eva',do:'banir'});
+    const banned=w.db.members.get(id+':eva');
+    for(const action of ['aceitar','recusar','remover','perdoar','banir','cargo'] as const) {
+      await expect(w.as('rui','setMember',{id,who:'eva',do:action,...(action==='banir'&&{days:1})})).rejects.toThrow();
+      expect(w.db.members.get(id+':eva')).toEqual(banned);
+    }
+    await expect(w.as('eva','joinGroup',{id})).rejects.toThrow();
+    await expect(w.as('ana','setMember',{id,who:'eva',do:'dono'})).rejects.toThrow();
+    expect(w.db.members.get(id+':ana')?.role).toBe('dono');
+    await w.as('ana','setMember',{id,who:'eva',do:'perdoar'});
+    expect(w.db.members.has(id+':eva')).toBe(false);
+    await w.as('ana','inviteToGroup',{id,who:['eva']});
+    await expect(w.as('ana','setMember',{id,who:'eva',do:'aceitar'})).rejects.toThrow();
+    await expect(w.as('ana','setMember',{id,who:'eva',do:'admin'})).rejects.toThrow();
+    expect(w.db.members.get(id+':eva')?.state).toBe('convidado');
+    await w.as('eva','joinGroup',{id});
+    expect(w.db.members.get(id+':eva')?.state).toBe('membro');
+    await expect(w.as('rui','setMember',{id,who:'eva',do:'recusar'})).rejects.toThrow();
+    await w.as('rui','setMember',{id,who:'eva',do:'banir',days:7});
+    await w.as('ana','setMember',{id,who:'eva',do:'banir'});
+    expect(w.db.members.get(id+':eva')?.until).toBeUndefined();
+  });
   it('três meses sem aparecer passam a comunidade a quem ajuda', async () => {
     const w = world(), { id } = await w.as('ana', 'createGroup', group); for (const u of ['rui', 'eva']) await w.as(u, 'joinGroup', { id }); await w.as('ana', 'setMember', { id, who: 'rui', do: 'moderador' }); w.pass(89 * D); w.db.users.patch('rui', { seen: w.now() }); w.tick(); expect(w.db.members.get(`${id}:ana`)!.role).toBe('dono'); w.pass(2 * D); w.tick(); expect([w.db.members.get(`${id}:ana`)!.role, w.db.members.get(`${id}:rui`)!.role]).toEqual(['admin', 'dono']); expect(w.texts('rui', 'grupoAceite').at(-1)).toMatch(/Agora és tu/);
   });
