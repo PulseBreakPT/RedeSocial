@@ -60,6 +60,19 @@ describe('contas', () => {
     const b = await join2('bia'); await until(() => mails.some((m) => m.to === 'bia@mail.pt')); await b.auth('contactConfirm', { to: 'bia@mail.pt', code: code('bia@mail.pt') }); expect((await b.auth('security')).emailOk).toBe(true); const c = browser(); await c.auth('sendCode', { to: 'bia@mail.pt', why: 'entrar' }); expect(app.vault.codes.get('entrar:bia@mail.pt')?.hash).not.toBe(await digest(`entrar:bia@mail.pt:${code('bia@mail.pt')}`)); await expect(c.auth('loginCode', { to: 'bia@mail.pt', code: '000000' })).rejects.toThrow(/não está certo/); await c.auth('loginCode', { to: 'bia@mail.pt', code: code('bia@mail.pt') }); expect((await c.rpc('getMe')).handle).toBe('bia'); await expect(c.auth('loginCode', { to: 'bia@mail.pt', code: code('bia@mail.pt') })).rejects.toThrow(/válido/);
     const n = mails.length; expect(await c.auth('sendCode', { to: 'ninguem@mail.pt', why: 'recuperar' })).toEqual({ to: 'ninguem@mail.pt' }); expect(mails).toHaveLength(n); const d = browser(); await d.auth('sendCode', { to: 'bia@mail.pt', why: 'recuperar' }); await d.auth('reset', { to: 'bia@mail.pt', code: code('bia@mail.pt'), password: 'nova-segura-mais-longa-1' }); await expect(b.rpc('getMe')).rejects.toMatchObject({ status: 401 });
   });
+  it('códigos públicos incorretos, inexistentes e expirados têm a mesma resposta e limite temporal',async()=>{
+    const a=await join2('coduniforme'),b=browser();
+    await a.auth('contactConfirm',{to:'coduniforme@mail.pt',code:code('coduniforme@mail.pt')});
+    for(const [op,why] of [['loginCode','entrar'],['reset','recuperar']] as const){
+      const to='coduniforme@mail.pt';await b.auth('sendCode',{to,why});const real=code(to),bad=real==='000000'?'111111':'000000';
+      const call=async(to:string,code:string)=>{const at=performance.now(),res=await b.send('/api/auth/'+op,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({to,code,...(op==='reset'&&{password:'outra-palavra-passe-forte-987'})})}),data=await res.json();return {status:res.status,data,ms:performance.now()-at};};
+      const missing=await call('inexistente@mail.pt',bad),pending=await call(to,bad);
+      app.vault.codes.patch(why+':'+to,{until:Date.now()-1});const expired=await call(to,real);
+      for(const result of [pending,expired])expect({status:result.status,data:result.data}).toEqual({status:missing.status,data:missing.data});
+      for(const result of [missing,pending,expired])expect(result.ms).toBeGreaterThanOrEqual(220);
+    }
+    expect((await a.rpc('getMe')).handle).toBe('coduniforme');
+  });
   it('login e recuperação uniformizam respostas e limitam diferenças de tempo em contas desconhecidas e bloqueadas',async()=>{
     const a=await join2('uniforme'),b=browser();
     await a.auth('contactConfirm',{to:'uniforme@mail.pt',code:code('uniforme@mail.pt')});

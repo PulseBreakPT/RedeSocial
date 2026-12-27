@@ -4,19 +4,20 @@ import {accessOf,authCall,closeSessions,createVault,digest,sessionOf,staffSessio
 import type {Ctx,Env} from './ctx';
 import {createDb} from './store';
 import {DAY,HOUR,MIN} from './text';
+import {Fault} from './schema';
 const password='Uma palavra segura e extensa 123';
 const replacement='Outra palavra segura e extensa 456';
 function world(admin?:string){
  const db=createDb(),vault=createVault(),mails:{to:string;code:string}[]=[],notices:{to:string;subject:string;body:string}[]=[],closed:string[]=[],hits:string[]=[];let now=Date.UTC(2026,0,1,12);
  const env:Env={online:()=>false,emit:()=>{},push:()=>{},dropMedia:()=>{},limits:false,after:()=>{}};
- let verifyHook:(()=>void)|undefined;let verifications=0;const hash=(p:string)=>digest(`teste:${p}`),verify=async(p:string,h:string)=>{verifications++;const valid=await hash(p)===h;verifyHook?.();return valid;};
- function browser(){let tokens:string[]=[];const a=():AuthEnv=>({x:{db,env,me:'',now} satisfies Ctx,vault,methods:{server:true,email:true,sms:true} as AuthEnv['methods'],tokens,set:x=>{tokens=x;},ua:'Teste',ip:'127.0.0.1',origin:'https://largo.test',site:'Largo',admin,hash,verify,deliver:async(to,_subject,body)=>{const code=/Código: (\d{6})/.exec(body)?.[1];if(code)mails.push({to,code});else notices.push({to,subject:_subject,body});},hit:(key)=>{hits.push(key);},closed:x=>closed.push(...x),passkeys:()=>import('./passkeys')});
+ let verifyHook:(()=>void)|undefined,hitHook:((key:string)=>void)|undefined;let verifications=0;const hash=(p:string)=>digest(`teste:${p}`),verify=async(p:string,h:string)=>{verifications++;const valid=await hash(p)===h;verifyHook?.();return valid;};
+ function browser(){let tokens:string[]=[];const a=():AuthEnv=>({x:{db,env,me:'',now} satisfies Ctx,vault,methods:{server:true,email:true,sms:true} as AuthEnv['methods'],tokens,set:x=>{tokens=x;},ua:'Teste',ip:'127.0.0.1',origin:'https://largo.test',site:'Largo',admin,hash,verify,deliver:async(to,_subject,body)=>{const code=/Código: (\d{6})/.exec(body)?.[1];if(code)mails.push({to,code});else notices.push({to,subject:_subject,body});},hit:(key)=>{hits.push(key);hitHook?.(key);},closed:x=>closed.push(...x),passkeys:()=>import('./passkeys')});
  const run=<K extends AuthName>(name:K,i:AuthIn<K>)=>authCall(a(),name,i) as Promise<AuthOut<K>>;
  return {run,tokens:()=>[...tokens],session:()=>sessionOf(vault,tokens[0],now)};
  }
  async function join(handle:string,confirmed=true){const b=browser(),email=`${handle}@largo.test`,answer=await b.run('register',{ termsVersion:TERMS,name:handle,handle,birth:'1990-01-01',contact:email,password});if(confirmed)await b.run('contactConfirm',{to:email,code:code(email)});return {...b,id:answer.user,email};}
  const code=(to:string)=>mails.filter(m=>m.to===to).at(-1)!.code;
- return {db,vault,env,mails,notices,verifications:()=>verifications,closed,hits,browser,join,code,onVerify:(hook:()=>void)=>{verifyHook=hook;},advance:(n:number)=>{now+=n;},now:()=>now};
+ return {db,vault,env,mails,notices,verifications:()=>verifications,closed,hits,browser,join,code,onVerify:(hook:()=>void)=>{verifyHook=hook;},onHit:(hook?: (key:string)=>void)=>{hitHook=hook;},advance:(n:number)=>{now+=n;},now:()=>now};
 }
 const successes=(r:PromiseSettledResult<unknown>[])=>r.filter(x=>x.status==='fulfilled').length;
 const nil=undefined as never;
@@ -152,4 +153,27 @@ it('produção só cria o primeiro administrador através de contacto configurad
  const m=world('menor@largo.test'),c=m.browser();
  const young=await c.run('register',{termsVersion:TERMS,name:'Menor sintético',handle:'menor',birth:'2010-01-01',contact:'menor@largo.test',password});
  await c.run('contactConfirm',{to:'menor@largo.test',code:m.code('menor@largo.test')});expect(m.db.users.get(young.user)?.role).toBe('pessoa');
+});
+
+// As respostas públicas não revelam a existência de conta ou de código pendente.
+it('entrada/recuperação por código uniformizam inexistente, errado, expirado e consumido',async()=>{
+ const w=world(),a=await w.join('ana'),b=w.browser(),missing='ausente@largo.test';
+ const failure=async(op:'loginCode'|'reset',to:string,code:string)=>{
+   try{if(op==='reset')await b.run('reset',{to,code,password:replacement});else await b.run('loginCode',{to,code});}catch(e){return {message:(e as Error).message,code:(e as {code?:string}).code};}
+   throw Error('A tentativa não devia ter sucesso.');
+ };
+ for(const [op,why] of [['loginCode','entrar'],['reset','recuperar']] as const){
+   await b.run('sendCode',{to:a.email,why});const real=w.code(a.email),bad=real==='000000'?'111111':'000000';
+   const same=await failure(op,missing,bad);expect(await failure(op,a.email,bad)).toEqual(same);
+   expect(w.vault.codes.get(why+':'+a.email)?.tries).toBe(1);
+   w.onHit(k=>{if(k.startsWith('usar-codigo-conta:'))throw new Fault('Limite por conta.','limite');});
+   expect(await failure(op,a.email,real)).toEqual(same);
+   expect(w.vault.codes.get(why+':'+a.email)?.tries).toBe(1);
+   w.onHit();
+   w.advance(10*MIN);expect(await failure(op,a.email,real)).toEqual(same);
+   await b.run('sendCode',{to:a.email,why});const usable=w.code(a.email);
+   if(op==='reset')await b.run('reset',{to:a.email,code:usable,password:replacement});else await b.run('loginCode',{to:a.email,code:usable});
+   expect(await failure(op,a.email,usable)).toEqual(same);
+ }
+ expect(await b.run('login',{who:a.email,password:replacement})).toMatchObject({ok:true});
 });

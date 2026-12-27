@@ -131,9 +131,13 @@ async function issue(a: AuthEnv, purpose: string, to: string, subject: string, l
 async function redeem(a: AuthEnv, purpose: string, to: string, code: string, owner?: string) {
   // Colado do telemóvel, o código pode trazer espaços ou um traço.
   code=code.replace(/[\s-]/g,'');const k=`${purpose}:${to}`, hash=await codeDigest(a,`${k}:${code}`), r=a.vault.codes.get(k);
-  if (!validCode(r,a.x.now) || (owner && r.data!==owner) || !r.data || !a.vault.creds.has(r.data) || r.ownerVersion!==currentVersion(a.vault,r.data)) throw new Fault('Este código já não é válido. Pede outro.');
-  a.hit(`usar-codigo-conta:${r.data}`,20,10*MIN);
-  if (!/^\d{6}$/.test(code) || r.hash!==hash) { failedCode(a,r); throw new Fault('O código não está certo.'); }
+  // Numa operação pública, uma tentativa errada não pode revelar se foi
+  // emitido um código para esse contacto, nem se expirou ou foi consumido.
+  const unavailable=()=>new Fault(owner?'Este código já não é válido. Pede outro.':'O código não está certo ou já não é válido. Pede outro se necessário.');
+  if (!validCode(r,a.x.now) || (owner && r.data!==owner) || !r.data || !a.vault.creds.has(r.data) || r.ownerVersion!==currentVersion(a.vault,r.data)) throw unavailable();
+  try { a.hit(`usar-codigo-conta:${r.data}`,20,10*MIN); }
+  catch(e) { if(!owner&&e instanceof Fault&&e.code==='limite')throw unavailable();throw e; }
+  if (!/^\d{6}$/.test(code) || r.hash!==hash) { failedCode(a,r); throw owner?new Fault('O código não está certo.'):unavailable(); }
   // Nenhum await entre a leitura e o consumo, de modo que dois pedidos não o possam usar.
   a.vault.codes.del(k); return r;
 }
