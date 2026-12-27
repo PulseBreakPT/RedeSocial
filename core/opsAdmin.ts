@@ -28,7 +28,7 @@ const allowed = (x: Ctx, kind: OpsKind) => { if (!can(x, kind)) ban('Não tens p
 const staffFor = (x: Ctx, kind: OpsKind) => x.db.users.all().filter(u=>active(x,u)&&permissionsFor(x,u).includes(K[kind])&&(!['backups','experiencias','comunicacao'].includes(kind)||u.role==='admin'));
 const boss = (x:Ctx) => x.db.users.get(x.me)?.role==='admin';
 function refresh(x: Ctx, r: OpsRecordRow) { changed(x, [...new Set([...staffFor(x,r.kind).map((u)=>u.id), ...(r.owner ? [r.owner] : [])])], 'mod', 'me'); }
-const effectiveDue=(r:OpsRecordRow)=>r.kind==='privacidade'?Math.min(r.due??Infinity,privacyResponseTarget(r.at)):r.due;
+const effectiveDue=(r:OpsRecordRow)=>r.kind==='privacidade'?Math.min(r.due??Infinity,privacyResponseTarget(r.at)):isLegalIntake(r.category)?r.due??r.at:r.due;
 const overdueAt=(r:OpsRecordRow,now:number)=>{const due=effectiveDue(r);return !closed(r)&&due!==undefined&&due<=now;};
 export function ownOpsView(r: OpsRecordRow) { const { id, kind, title, body, state, category, at, updated, rev } = r; return { id, kind, title, body, state, category, at, updated, due:effectiveDue(r), rev, history: r.history.filter((h)=>h.public).map(({ at, action, note })=>({ at, action, note })) }; }
 const closed = (r: OpsRecordRow) => ['resolvido','arquivado'].includes(r.state);
@@ -64,13 +64,13 @@ const kindSchema = one(...OPS_KINDS), prioritySchema=one(...OPS_PRIORITIES);
 const signals=(x:Ctx)=>{
   const d=x.db, open=d.reports.by('state','aberta'), late=open.filter(r=>x.now-r.at>DAY), critical=open.filter(r=>r.level===3||r.up||r.weight>=60), machine=x.env.status?.(), metrics=machine?.minutes;
   const queue=d.posts.by('status','agendado').filter(p=>p.at<x.now-2*6e4).length+d.messages.by('due','sim').filter(m=>m.due!<x.now-2*6e4).length;
-  const failures=metrics?.reduce((a,b)=>a+b.bad,0), all=metrics?.reduce((a,b)=>a+b.n,0), due=d.opsRecords.all().filter(r=>can(x,r.kind)&&overdueAt(r,x.now));
+  const failures=metrics?.reduce((a,b)=>a+b.bad,0), all=metrics?.reduce((a,b)=>a+b.n,0), due=d.opsRecords.all().filter(r=>can(x,r.kind)&&overdueAt(r,x.now)), legalOpen=can(x,'seguranca')?d.opsRecords.by('kind','seguranca').filter(r=>isLegalIntake(r.category)&&!closed(r)):[], legalLate=legalOpen.filter(r=>overdueAt(r,x.now)).length;
   return [
     {id:'denuncias-graves', title:'Denúncias a priorizar', value:critical.length, detail:'Gravidade alta, escalamento ou peso de triagem ≥ 60.',href:'/moderacao', priority:'critica'},
     {id:'denuncias-atrasadas',title:'Denúncias há mais de 24 h',value:late.length,detail:'Tempo desde a abertura; não é um julgamento de culpa.',href:'/moderacao',priority:'alta'},
     {id:'fila-atrasada',title:'Tarefas automáticas atrasadas',value:queue,detail:'Publicações e mensagens agendadas em atraso. Não revela conteúdo.',href:'/administracao?ver=sistema',priority:'media'},
     {id:'erros-servidor',title:'Erros internos na última hora',value:failures??null,detail:all===undefined?'Telemetria indisponível neste ambiente.':`${all} pedidos medidos; apenas respostas 5xx.`,href:'/administracao?ver=sistema',priority:'alta'},
-    {id:'prazos-legais',title:'Encaminhamentos legais urgentes',value:can(x,'seguranca')?due.filter(r=>r.kind==='seguranca'&&isLegalIntake(r.category)).length:null,detail:can(x,'seguranca')?'Prazos condicionais atingidos; requerem verificação humana.':'Só a equipa de segurança pode consultar.',href:'/administracao?ver=seguranca',priority:'critica'},
+    {id:'prazos-legais',title:'Encaminhamentos legais urgentes',value:can(x,'seguranca')?legalOpen.length:null,detail:can(x,'seguranca')?`Diligência imediata em todos os casos abertos; ${legalLate} com meta provisória atingida e ${legalOpen.length-legalLate} antes da meta. Não é uma decisão jurídica.`:'Só a equipa de segurança pode consultar.',href:'/administracao?ver=seguranca',priority:'critica'},
     {id:'prazos-operacoes',title:'Prazos operacionais ultrapassados',value:due.length,detail:'Só registos das tuas áreas autorizadas.',href:'/administracao?ver=tarefas',priority:'alta'},
   ] as const;
 };
@@ -83,12 +83,20 @@ export const opsAdmin = {
     const hit=rows.filter(r=>!i.state||r.state===i.state); return {total:hit.length, open:rows.filter(r=>!closed(r)).length, overdue: rows.filter(r=>overdueAt(r,x.now)).length, items:hit.slice(i.offset,i.offset+i.take).map(r=>i.kind==='conhecimento'&&!boss(x)?{...r,versions:undefined,history:r.history.filter(h=>h.by===x.me&&h.action==='Leitura confirmada'),readBy:r.readBy?.filter(id=>id===x.me)}:r.kind==='privacidade'?{...r,due:effectiveDue(r)}:r), staff:staffFor(x,i.kind).map(u=>({id:u.id,name:u.name})), me:x.me,canEdit:i.kind!=='conhecimento'||boss(x),pilot: i.kind==='experiencias'?{volunteers:x.db.opsPilots.all().filter(p=>p.on).length,implemented:'Pré-visualização do resumo de pedidos'}:undefined};
   }),
   /** Registo reservado de sinal/ordem alegada. O relógio parte do evento comunicado, não do momento de abrir a ficha. */
-  createLegalIntake: write('mod',obj({kind:one(...LEGAL_INTAKE_KINDS),trigger:int(0,9e15),reference:text(48,4)}),(x,i)=>{
+  createLegalIntake: write('mod',obj({kind:one(...LEGAL_INTAKE_KINDS),trigger:int(0,9e15),reference:text(48,4),correction:opt(text(500,10))}),(x,i)=>{
     allowed(x,'seguranca'); if(i.trigger>x.now)throw new Fault('O momento do evento não pode estar no futuro.');
     if(!/^[A-Za-z0-9][A-Za-z0-9_-]{3,47}$/.test(i.reference))throw new Fault('Usa uma referência interna sem nomes, dados pessoais ou conteúdo.');
-    const rule=LEGAL_INTAKE[i.kind], title=`${rule.title} — ${i.reference}`, category=`legal:${i.kind}`, previous=x.db.opsRecords.by('kind','seguranca').find(r=>r.category===category&&fold(r.title)===fold(title));if(previous)return{id:previous.id};
+    const rule=LEGAL_INTAKE[i.kind], title=`${rule.title} — ${i.reference}`, category=`legal:${i.kind}`, previous=x.db.opsRecords.by('kind','seguranca').find(r=>r.category===category&&fold(r.title)===fold(title)), due=legalIntakeDeadline(i.kind,i.trigger);
+    if(previous){
+      const before=effectiveDue(previous)!;
+      if(due>=before)return{id:previous.id,status:due===before?'existente' as const:'mantido' as const,due:before};
+      if(!i.correction)throw new Fault('O evento indicado é anterior. Fundamenta a correção sem dados pessoais; a meta não pode ser adiada.');
+      // Aumenta a urgência, não substitui o registo original nem permite encerrar sem nova avaliação independente.
+      change(x,previous,{due,priority:'critica',state:'em_revisao'},'Estado: em_revisao',`Correção do evento assinalado: ${new Date(i.trigger).toISOString()}; meta anterior: ${new Date(before).toISOString()}; meta antecipada: ${new Date(due).toISOString()}. Motivo: ${i.correction}`);
+      return{id:previous.id,status:'antecipado' as const,due};
+    }
     const body=`Referência interna: ${i.reference}. Evento assinalado em ${new Date(i.trigger).toISOString()}. Referência condicional: ${rule.law}. ${rule.trigger} Prazo de triagem provisório: ${rule.hours===0?'imediato':rule.hours+' horas após o evento'}. Verificar por canal independente, não copiar provas sensíveis nem transmitir dados sem autorização específica. Não constitui decisão jurídica nem envio.`;
-    return{id:make(x,'seguranca',title,body,'critica',{category,due:legalIntakeDeadline(i.kind,i.trigger)}).id};
+    return{id:make(x,'seguranca',title,body,'critica',{category,due}).id,status:'criado' as const,due};
   }),
   createOpsRecord: write('mod',obj({kind:kindSchema,title:titleText,body:bodyText,priority:prioritySchema,due:opt(int(0,9e15)),signal:opt(id)}),(x,i)=>{
     allowed(x,i.kind); if(i.kind==='conhecimento'&&!boss(x))ban('Só a administração publica artigos internos.'); if(ownerKind(i.kind)) ban('Os pedidos têm de ser apresentados pelo titular.');
@@ -101,7 +109,7 @@ export const opsAdmin = {
   updateOpsRecord: write('mod',obj({id,rev:int(1,1e9),action:one('assumir','atribuir','desatribuir','nota','responder','editar','estado','confirmar-leitura','repor-versao','priorizar','prazo'),note:notes,assigned:opt(id),state:opt(one(...OPS_STATES)),priority:opt(prioritySchema),due:opt(int(0,9e15)),title:opt(titleText),body:opt(bodyText),scheduled:opt(int(0,9e15)),version:opt(int(0,1e6))}),(x,i)=>{
     const r=need(x.db.opsRecords.get(i.id)); allowed(x,r.kind); if(r.kind==='conhecimento'&&!boss(x)&&i.action!=='confirmar-leitura')ban('Só a administração edita artigos internos.'); if(r.rev!==i.rev)throw new Fault('O registo foi alterado. Atualiza antes de continuar.','conflito');
     if(r.owner===x.me)ban('Outra pessoa da equipa tem de tratar do teu próprio pedido.');
-    if(isLegalIntake(r.category)&&['editar','repor-versao','prazo','priorizar'].includes(i.action))ban('O evento, prazo indicativo e prioridade do registo legal ficam preservados. Regista correções fundamentadas num novo registo relacionado.');
+    if(isLegalIntake(r.category)&&['editar','repor-versao','prazo','priorizar'].includes(i.action))ban('O evento original e prioridade ficam preservados. Para antecipar a meta, volta a registar a mesma referência com fundamentação.');
     if(i.action==='assumir'||i.action==='atribuir'||i.action==='desatribuir') {const who=i.action==='assumir'?x.me:i.action==='atribuir'?i.assigned:undefined; if(who===r.owner)ban('O titular não pode ser responsável pelo próprio pedido.');if(who&&!staffFor(x,r.kind).some(u=>u.id===who))ban('O responsável não tem permissão para esta área.');if(i.action==='atribuir'&&!who)throw new Fault('Escolhe o responsável.');return change(x,r,{assigned:who,...(who&&r.state==='novo'&&{state:'em_curso' as const})},'Responsabilidade alterada',i.note);}
     if(i.action==='priorizar'){if(!i.priority)throw new Fault('Escolhe a prioridade.');return change(x,r,{priority:i.priority},'Prioridade alterada',i.note);}
     if(i.action==='prazo'){if(r.kind==='privacidade'&&(i.due===undefined||i.due>privacyResponseTarget(r.at)))ban('A meta interna inicial de resposta não pode ser removida ou adiada além da referência conservadora. Regista prorrogações jurídicas fundamentadas sem apagar o alerta original.');if(i.due!==undefined&&i.due<=x.now)throw new Fault('O prazo tem de ser futuro.');return change(x,r,{due:i.due},'Prazo alterado',i.note);}

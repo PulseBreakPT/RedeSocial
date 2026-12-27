@@ -1099,6 +1099,60 @@
       "reviewScope": "Excerto indexado sobre vias de reparação e acesso a informação compreensível.",
       "finding": "Explicar possibilidades de recurso e reparação; distinguir mecanismos da plataforma de vias oficiais.",
       "application": "Evitar caso resolvido invisível e recursos paralelos permanentemente pendentes; fundamentação compreensível."
+    },
+    {
+      "id": "cnpd-violacao-dados",
+      "url": "https://www.cnpd.pt/organizacoes/outras-obrigacoes/violacao-de-dados-ou-data-breach/",
+      "title": "CNPD — Violação de dados ou data breach",
+      "authority": "CNPD",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "seguranca",
+        "conformidade"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto indexado sobre risco, prazo a partir do conhecimento e política de incidentes.",
+      "finding": "Não aguardar o fim das 72 h; política interna e coordenação de subcontratantes, exceção de risco.",
+      "application": "Alerta imediato para cada registo aberto, meta máxima condicional e correção temporal conservadora."
+    },
+    {
+      "id": "edpb-breach-notification-9-2022-v2",
+      "url": "https://www.edpb.europa.eu/system/files/documents/2023-04/edpb_guidelines_202209_personal_data_breach_notification_v2.0_en.pdf",
+      "title": "EDPB — Guidelines 9/2022, Personal data breach notifications v2.0",
+      "authority": "EDPB",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "seguranca",
+        "conformidade"
+      ],
+      "versionDate": "2023-03-28",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Histórico de adoção e secção sobre conhecimento e relação responsável/subcontratante, p. 13; versão portuguesa CNPD consultada parcialmente.",
+      "finding": "Investigação inicial rápida; momento de conhecimento depende de razoável certeza e não apenas do primeiro sinal.",
+      "application": "Registo de triagem provisório e histórico de correção; validação humana do momento jurídico e exceções."
+    },
+    {
+      "id": "dr-lei-26-2023",
+      "url": "https://diariodarepublica.pt/dr/detalhe/lei/26-2023-213706993",
+      "title": "Lei n.º 26/2023 de 30 de maio — alteração dos arts. 19.º-A/B DL 7/2004",
+      "authority": "Diário da República",
+      "kind": "legislacao",
+      "topics": [
+        "conformidade",
+        "moderacao",
+        "menores"
+      ],
+      "versionDate": "2023-05-30",
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Redação publicada e excerto da versão consolidada dos arts. 19.º-A e 19.º-B; âmbito específico dos prestadores e sítios.",
+      "finding": "Comunicação imediata nas condições aplicáveis e bloqueio em 48 h dos sítios abrangidos, com garantias proporcionais; não universal a cada denúncia.",
+      "application": "Manter categorias condicionais e encaminhamento urgente; não tratar a meta como ordem automática."
     }
   ]
 }
