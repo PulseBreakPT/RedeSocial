@@ -1,25 +1,37 @@
 # Lusorae — preparação de infraestrutura privada
 
-Estado em 26/12/2026, 23:42 (Europe/Lisbon): **NO-GO público**. O domínio lusorae.pt e www resolvem para o VPS contratado; não se alteraram os outros subdomínios nem os registos de email. O serviço público responde em modo manutenção, sem acesso ao motor social. A demonstração Pages é independente da VPS.
+Estado em 27/12/2026, 00:16 (Europe/Lisbon): **NO-GO público; beta privada autorizada pelo proprietário**. O domínio e www resolvem para o VPS contratado; os subdomínios de serviços legados foram preservados. Sem autenticação de pré-visualização, o domínio devolve 401 e não permite aceder ao motor social. Após o gate, a aplicação real está disponível para testes. Pages continua a ser uma demonstração independente da VPS.
 
 ## Evidência nesta data
 
 | Componente | Evidência | Estado |
 |---|---|---|
 | VPS | Hostinger KVM 1, França/Paris, Ubuntu 24.04 LTS, 1 vCPU / 4 GB / 50 GB | validado |
-| DNS | Resolução de raiz e www confirmada pela VPS; HTTPS redireciona www ao domínio canónico | validado |
-| TLS | Let's Encrypt emitido para os dois nomes; renovação agendada; HTTP redirecionado; HTTPS validado sem ignorar certificado | validado; renovação real por comprovar |
+| DNS | Resolução de raiz e www confirmada pela VPS; HTTPS redireciona www ao domínio canónico; monitorização DNS periódica | validado |
+| TLS | Let's Encrypt emitido para os dois nomes; renovação agendada; HTTP redirecionado; HTTPS validado sem ignorar certificado; HSTS de 7 dias em raiz e www, sem incluir outros subdomínios | validado; renovação real por comprovar |
 | Firewall/SSH | UFW deny incoming, SSH limitado, HTTP/HTTPS; Fail2Ban ativo, autenticação por palavra-passe SSH desativada, segunda consola de recuperação confirmada | validado no servidor |
 | PostgreSQL | 16 local, escuta loopback, papel não-superutilizador dedicado, segredos privados | validado |
-| Aplicação | versão integrada #100, Node 24 LTS com soma SHA256, compilação backend/verificação HTTP local 200, dependências auditadas sem alertas conhecidos; serviço não privilegiado | staging privado, não produção pública |
-| Backup | pg_dump cifrado diário (inclui tabela de media PostgreSQL), catálogo verificado, restauro isolado inicial bem-sucedido de 1 linha e 0 ficheiros, sem dados reais | parcial; ensaio com media e recuperação integral/independente em falta |
-| Monitorização | verificações locais de serviço/DB/HTTPS/certificado/backup/disco e estado OK, timer periódico | local validado, alertas externos não configurados |
+| Aplicação | versão integrada #103, Node 24 LTS com soma SHA256, compilação backend/verificação HTTP local 200, dependências auditadas sem alertas conhecidos; serviço não privilegiado | staging privado, não produção pública |
+| Backup | pg_dump cifrado diário (inclui tabela de media PostgreSQL), catálogo verificado, restauro isolado inicial bem-sucedido de 1 linha e 0 ficheiros; teste separado com 1.048.581 bytes de media sintéticos, em duas partes, com igualdade de comprimento e integridade; backup cifrado de configurações | parcial; recuperação integral, independente e após eliminação em falta |
+| Monitorização | verificações locais de serviço/DB/HTTPS/certificado/backup/disco, resolução IPv4, redirecionamento www e HSTS, timer de 5 minutos; aviso de certificado a 21 dias; estado OK | local validado, alertas externos não configurados |
 | Email/identidade/idade/contratos | não se consideram concluídos com o simples alojamento | bloqueado externamente / revisão humana |
+
+## Domínio e prontidão para email
+
+- A raiz e www permanecem operacionais. SPF provisório (softfail) e DMARC sem rejeição foram publicados; não constituem validação de remetentes, monitorização por relatórios ou entrega de correio. A política definitiva requer inventário dos remetentes, endereço de relatórios controlado, SPF e DKIM alinhados e ensaios de envio/receção; não ativar bloqueio DMARC antes de validar.
+- O painel não apresenta um serviço de caixa de correio incluído e não há MX. O registo DKIM de um serviço anterior foi preservado; não configurar MX ou SMTP fictício nem publicar contactos não operacionais. Não contratar serviços nem ativar testes pagos.
+- CAA em www restringe a emissão à Let's Encrypt. Não aplicar restrição no domínio raiz sem conhecer a renovação dos três subdomínios legados, que permanecem inalterados.
+- DNSSEC: a zona não publica DNSKEY/DS; o formulário exige a chave real do fornecedor de DNS. Não publicar DS ou chaves inventadas sem assinatura ativa, pois pode inutilizar a resolução.
+- IPv6 foi atribuído ao VPS: HTTPS e gate validados a partir do próprio servidor; falta testar acesso externo por IPv6 e regras de firewall antes de publicar AAAA.
+- As notificações de segurança, estado do serviço e validade estão habilitadas no fornecedor; validade do domínio e certificado devem continuar em revisão, sem pagamentos automáticos autorizados por esta operação.
+- A indexação pública/SEO fica bloqueada nesta fase. O estado local do serviço não prova disponibilidade externa contínua. A abertura pública continua dependente de segurança, RGPD, moderação, proteção de menores, recuperação e decisão do proprietário.
+
+Referências: [Hostinger — DNSSEC](https://www.hostinger.com/support/3667267-how-to-use-dnssec-records-at-hostinger/), [Hostinger — DNS de email](https://www.hostinger.com/support/8671319-set-up-a-domain-for-hostinger-email-manually/), [Let's Encrypt — CAA](https://letsencrypt.org/docs/caa/).
 
 ## Configuração mínima reproduzível
 
-Ubuntu LTS atualizado; utilizadores de compilação e execução distintos e não privilegiados; Node LTS obtido do fornecedor oficial com checksum verificado; PostgreSQL local com role própria e password aleatória; armazenamento de media na DB (não expor a porta); segredos num ficheiro de ambiente exclusivamente privado, nunca no repositório. Nginx com TLS válido/redirect canónico e gate público de manutenção. Para servidor atrás de Nginx: `LARGO_BIND_HOST=127.0.0.1`, `PORT=8787`, `PUBLIC_URL=https://lusorae.pt`, `TRUST_PROXY=1`, `TRUST_PROXY_IPS=127.0.0.1,::1`; não aceitar cabeçalhos de proxy externos. Limite de upload e WebSockets devem ser validados com o reverse proxy antes de abrir o gate. Não ativar cookies, email, ferramentas externas ou novos fornecedores sem revisão. Nenhuma compra ou upgrade autorizado.
+Ubuntu LTS atualizado; utilizadores de compilação e execução distintos e não privilegiados; Node LTS obtido do fornecedor oficial com checksum verificado; PostgreSQL local com role própria e password aleatória; armazenamento de media na DB (não expor a porta); segredos num ficheiro de ambiente exclusivamente privado, nunca no repositório. Nginx com TLS válido/redirect canónico e gate de acesso à beta privada que deve negar acessos anónimos. Para servidor atrás de Nginx: `LARGO_BIND_HOST=127.0.0.1`, `PORT=8787`, `PUBLIC_URL=https://lusorae.pt`, `TRUST_PROXY=1`, `TRUST_PROXY_IPS=127.0.0.1,::1`; não aceitar cabeçalhos de proxy externos. Limite de upload e WebSockets devem ser validados com o reverse proxy antes de abrir o gate. Não ativar cookies, email, ferramentas externas ou novos fornecedores sem revisão. Nenhuma compra ou upgrade autorizado.
 
-Entrega: verificar SHA exato da main e CI completa aprovada, compilar como utilizador não privilegiado, verificar artefacto e dependências, backup antes de promover, lock de deployment, trocar release de forma atómica, health check, rollback de código só quando compatível com dados; nunca restaurar automaticamente a DB ativa. Antes da abertura, realizar teste de carga proporcional e de autenticação/conversa/média entre duas contas de teste; testar recuperação com dados sintéticos e revogação/eliminação pós-restauro. Sem custos adicionais, sem alegar segurança absoluta.
+Entrega automática da beta privada validada em #103: verificar SHA exato da main e CI completa aprovada, compilar como utilizador não privilegiado, verificar artefacto e dependências, backup antes de promover, lock de deployment, trocar release de forma atómica, health check, rollback de código só quando compatível com dados; nunca restaurar automaticamente a DB ativa. Antes da abertura, realizar teste de carga proporcional e de autenticação/conversa/média entre duas contas de teste; testar recuperação com dados sintéticos e revogação/eliminação pós-restauro. Sem custos adicionais, sem alegar segurança absoluta.
 
 Referências técnicas consultadas: [Hostinger — VPS](https://www.hostinger.com/tutorials/how-to-set-up-vps/), [Ubuntu — firewall](https://ubuntu.com/server/docs/firewalls/), [Ubuntu — atualizações](https://ubuntu.com/server/docs/how-to/software/automatic-updates/), [PostgreSQL 16 — ligações](https://www.postgresql.org/docs/16/runtime-config-connection.html), [Let's Encrypt — HTTP-01](https://letsencrypt.org/docs/challenge-types/), [NIST — contingência](https://csrc.nist.gov/pubs/sp/800/34/r1/upd1/final).
