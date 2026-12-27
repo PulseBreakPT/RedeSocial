@@ -39,7 +39,8 @@ it('apagar conta elimina votos, notas, reações a comentários e relações de 
   const own=(await w.as('ana','publish',{...text,text:'Publicação própria'})).id;
   w.db.notes.put({id:'n3',post:own,author:'eva',text:'Contexto da publicação eliminada',source:'https://example.test',at:T0});
   w.db.votes.put({id:'n3:rui',target:'n3',user:'rui',options:['util'],at:T0});
-  w.sent.length=0; eraseUser(w.ctx('ana'),'ana'); eraseUser(w.ctx('ana'),'ana');
+  let records=0;w.ctx('ana').env.prepareAccountErasure=(who,at)=>{expect(who).toBe('ana');expect(at).toBe(T0);expect(w.db.users.has(who)).toBe(true);records++;return undefined;};
+  w.sent.length=0; eraseUser(w.ctx('ana'),'ana'); eraseUser(w.ctx('ana'),'ana');expect(records).toBe(1);
   expect(w.db.votes.all().map(v=>v.id).sort()).toEqual([post+':eva','n2:rui'].sort());
   expect(w.db.notes.all().map(n=>n.id)).toEqual(['n2']);
   expect(w.db.comments.all().map(c=>c.id)).toEqual(['c2']);
@@ -347,6 +348,18 @@ describe('contas em memória', () => {
     await expect(w.as('ana', 'publish', { ...text, text: 'x' })).rejects.toThrow(/em memória/); expect(await feed(w, 'rui')).toEqual(['a minha horta']); await w.as('rui', 'setTribute', { who: 'ana', text: 'Obrigado por tudo.' }); await expect(w.as('eva', 'setTribute', { who: 'ana', text: 'x' })).rejects.toThrow(/contacto/); const p = await w.as('rui', 'getProfile', { who: 'ana' }); expect(p).toMatchObject({ memorial: true, keeper: true, canMessage: false, online: false, tribute: { text: 'Obrigado por tudo.', by: { id: 'rui' } } });
     expect(await w.as('rui', 'getBirthdays', undefined)).toEqual([]); await expect(w.as('eva', 'setFriend', { who: 'ana', on: true })).rejects.toThrow(/em memória/); await expect(w.as('rui', 'wave', { who: 'ana' })).rejects.toThrow(/em memória/); expect((await w.as('eva', 'suggestPeople', undefined)).some((k) => k.id === 'ana')).toBe(false);
     await w.as('ana', 'contestMemorial', { note: 'Isto é um engano, estou cá.' }); const [err] = await w.as('zex', 'getMemorials', undefined); expect(err!.kind).toBe('engano'); await w.as('zex', 'decideMemorial', { id: err!.id, on: true, answer: 'Pedimos desculpa.' }); await w.as('ana', 'publish', { ...text, text: 'voltei' });
+  });
+  it('a falha do registo de apagamento não decide nem anuncia um pedido memorial',async()=>{
+    const w=await setup('apagar');w.pass(1000);await w.as('rui','askMemorial',{who:'ana',note:'Morreu ontem, lamento.'});
+    const [ask]=await w.as('zex','getMemorials',undefined),audit=w.db.audit.size,notices=w.db.notices.size,posts=w.db.posts.size;
+    const env=w.ctx('zex').env; let attempts=0,closed=0;
+    env.closeAccount=()=>{closed++;};
+    env.prepareAccountErasure=(who)=>{expect(who).toBe('ana');expect(w.db.memorials.get(ask!.id)?.state).toBe('aberto');expect(w.db.audit.size).toBe(audit);if(++attempts===1)throw new Error('falha');return undefined;};
+    const decide={id:ask!.id,on:true,answer:'Os nossos sentimentos.'};
+    await expect(w.as('zex','decideMemorial',decide)).rejects.toThrow(/preparar o apagamento/);
+    expect(w.db.memorials.get(ask!.id)?.state).toBe('aberto');expect(w.db.audit.size).toBe(audit);expect(w.db.notices.size).toBe(notices);
+    expect(w.db.users.has('ana')).toBe(true);expect(w.db.posts.size).toBe(posts);expect(closed).toBe(0);
+    await w.as('zex','decideMemorial',decide);expect(w.db.users.has('ana')).toBe(false);expect(closed).toBe(1);expect(attempts).toBe(2);
   });
   it('se a pessoa pediu para apagar, a conta desaparece', async () => { const w = await setup('apagar'); w.pass(1000); await w.as('rui', 'askMemorial', { who: 'ana', note: 'Morreu ontem, lamento.' }); const [ask] = await w.as('zex', 'getMemorials', undefined); await w.as('zex', 'decideMemorial', { id: ask!.id, on: true, answer: 'Os nossos sentimentos.' }); expect(w.db.users.has('ana')).toBe(false); expect(w.db.posts.size).toBe(0); });
 });

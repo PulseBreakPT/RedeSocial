@@ -57,3 +57,15 @@ it('limpa uma conta de teste só após a carência e não inclui identidades no 
   expect(x.env.closeAccount).toHaveBeenCalledWith('ana');
   expect(annualReport(x)).toEqual({ano:2025,denuncias:0,decisoes:0,remocoes:0,recursos:0});
 });
+
+it('conta inativa não perde acesso ou dados quando a preparação durável falha',async()=>{
+ const {x,vault,db}=setup(),send=vi.fn().mockResolvedValue(undefined);
+ await inactiveAccounts(x,vault,send);x.now+=181*DAY;
+ const warning=db.users.get('ana')?.inactiveWarning;
+ x.env.prepareAccountErasure=vi.fn(()=>{throw new Error('falha');});
+ await expect(inactiveAccounts(x,vault,send)).rejects.toThrow(/preparar o apagamento/);
+ expect(db.users.get('ana')?.inactiveWarning).toBe(warning);expect(vault.creds.has('ana')).toBe(true);expect(x.env.closeAccount).not.toHaveBeenCalled();
+ x.env.prepareAccountErasure=vi.fn(()=>undefined);
+ await inactiveAccounts(x,vault,send);expect(x.env.prepareAccountErasure).toHaveBeenCalledWith('ana',x.now);
+ expect(db.users.has('ana')).toBe(false);expect(x.env.closeAccount).toHaveBeenCalledWith('ana');
+});

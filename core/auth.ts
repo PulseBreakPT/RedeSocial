@@ -257,7 +257,7 @@ export const authOps = {
 
   pushOn:op(obj({sub:raw(4000)}),async(a,i)=>{const {s,c}=await me(a),sub=parsePushSubscription(i.sub);a.hit(`push:${c.id}`,10,HOUR);const key=await digest(sub.endpoint),old=a.vault.push.get(key);sameSession(a,c,s);if(old&&old.user!==c.id)throw new Fault('Esta subscrição pertence a outra conta.','proibido');a.vault.push.put({id:key,user:c.id,session:s.id,sub:JSON.stringify(sub)});return {ok:true};}),
   pushOff:op(obj({endpoint:raw(2000)}),async(a,i)=>{const {c}=await me(a),key=await digest(i.endpoint);if(a.vault.push.get(key)?.user===c.id)a.vault.push.del(key);return {ok:true};}),
-  deleteAccount: op(obj({ proof: opt(raw(200)), handle: text(20) }), async (a, i) => { const { s, c, u } = await me(a); if (i.handle.toLowerCase().replace(/^@/, '') !== u.handle) throw new Fault('Escreve o teu nome de utilizador para confirmar.'); sensitiveSession(a,s,u); await prove(a,c,s,i.proof);sameSession(a,c,s);const out = purge(a.vault, c.id); eraseUser({ ...a.x, me: c.id }, c.id); a.closed(out); a.set(a.tokens.slice(1)); return { ok: true }; }),
+  deleteAccount: op(obj({ proof: opt(raw(200)), handle: text(20) }), async (a, i) => { const { s, c, u } = await me(a); if (i.handle.toLowerCase().replace(/^@/, '') !== u.handle) throw new Fault('Escreve o teu nome de utilizador para confirmar.'); sensitiveSession(a,s,u); await prove(a,c,s,i.proof);sameSession(a,c,s);let out: string[] = []; eraseUser({ ...a.x, me: c.id }, c.id, () => { out = purge(a.vault, c.id); }); a.closed(out); a.set(a.tokens.slice(1)); return { ok: true }; }),
 };
 /** Web Push só aceita fornecedores conhecidos, sem userinfo, IP, portas alternativas ou fragmentos. */
 export function parsePushSubscription(rawSub:string) {

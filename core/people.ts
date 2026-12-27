@@ -365,7 +365,13 @@ export const people = {
 };
 
 /** Apaga a pessoa e tudo o que é só dela. As mensagens que enviou ficam para quem as recebeu, sem autor. */
-export function eraseUser(x: Ctx, who: string) {
+export function eraseUser(x: Ctx, who: string, before?: () => void) {
+  // A preparação pode falhar: nenhum efeito local da eliminação deve precedê-la. Não registar novamente uma conta já ausente.
+  if (x.db.users.has(who)) {
+    try { if (x.env.prepareAccountErasure?.(who, x.now) !== undefined) throw new Error(); }
+    catch { throw new Fault('Não foi possível preparar o apagamento em segurança. Volta a tentar ou contacta o suporte.', 'conflito'); }
+  }
+  before?.();
   forgetOpsUser(x, who);
   const d = x.db, seen = new Set(friendIds(x, who)), drop = <R extends { id: string }>(t: { del(id: string): void }, rows: R[]) => rows.forEach((r) => t.del(r.id));
   for (const p of d.posts.by('author', who)) if (p.author === who) erasePost(x, p.id); else d.posts.patch(p.id, { co: p.co.filter((c) => c !== who) });
