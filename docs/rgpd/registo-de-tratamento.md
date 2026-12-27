@@ -30,10 +30,10 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 
 - **Para quê:** mostrar quem se é e a quem se está ligado.
 - **De quem:** pessoas com conta.
-- **Que dados:** fotografia, apresentação, terra, trabalho, pronomes, ligações, nota do dia; amizades, pedidos, quem se segue, bloqueia, silencia ou põe nos próximos; listas; parabéns.
+- **Que dados:** fotografia, apresentação, terra, trabalho, pronomes, ligações, nota do dia; amizades, pedidos, quem se segue, bloqueia, silencia ou põe nos próximos; listas; parabéns; localização aproximada optativa no mapa de amigos (adultos).
 - **Base legal:** contrato (b).
 - **Quem recebe:** as pessoas que cada um escolhe; alojamento.
-- **Até quando:** até a pessoa mudar ou apagar. A nota do dia sai ao fim de 24 horas, se não tiver outro prazo. Um pedido de amizade sem resposta sai ao fim de 60 dias e um recusado ao fim de 30. O @ antigo fica reservado 30 dias.
+- **Até quando:** até a pessoa mudar ou apagar. A nota do dia sai ao fim de 24 horas, se não tiver outro prazo. O mapa de amigos oculta a localização logo após 24 horas (ou antes por revogação/idade/estado), eliminando no ciclo seguinte; cópias de segurança seguem protocolo de recuperação e conservação próprio. Um pedido de amizade sem resposta sai ao fim de 60 dias e um recusado ao fim de 30. O @ antigo fica reservado 30 dias.
 
 ### 3. Publicações, histórias, comunidades e encontros
 
@@ -117,7 +117,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 | Anthropic | Tradução de publicação pública elegível, se estiver ligado | Texto da publicação elegível | **Por confirmar** (contrato de subcontratação) |
 | Email e SMS | Códigos e avisos | Contacto e texto | **Por preencher** (depende da empresa escolhida) |
 
-O OpenStreetMap (Reino Unido) vê o IP de quem abre um mapa. A MET Norway (Noruega) e o Open-Meteo (Suíça) recebem só a terra, pedida pelo servidor.
+O OpenStreetMap Foundation recebe IP e área dos mosaicos de quem abre um mapa; usa cache/CDN global. O mapa de amigos é optativo, com lista sem fornecedor externo, zoom regional e sem envio de rotas individuais. Contrato/transferências e política de utilização ainda a validar. A MET Norway (Noruega) e o Open-Meteo (Suíça) recebem só a terra, pedida pelo servidor.
 
 ## Segurança (art. 32.º)
 

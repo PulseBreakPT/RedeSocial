@@ -2,7 +2,7 @@
 import { forgetReports } from './mod';
 import { tickOps } from './opsAdmin';
 import { remindBirthdays } from './birthdays';
-import { as, notify, type Ctx } from './ctx';
+import { as, notify, changed, friendIds, type Ctx } from './ctx';
 import { remindCalls } from './calls';
 import { hushEventChats, releaseMessages } from './chats';
 import { wakeNotices } from './notices';
@@ -12,7 +12,7 @@ import { endBans, endWaits, handOver } from './groups';
 import { missed } from './ligar';
 import { nudgeEvents, remindEvents, repeatEvents, rescueEvents } from './events';
 import { closePolls, fond, releasePosts, remindSaved } from './posts';
-import { endPauses } from './people';
+import { endPauses, mapPlace } from './people';
 import { sweepRooms } from './rooms';
 import { closeStories, remindCountdowns } from './stories';
 import { DAY, HOUR, day } from './text';
@@ -43,4 +43,6 @@ export function privacyRetention(x: Ctx) {
 const lastSlow = new WeakMap<object, number>();
 /** O que não tem pressa: arrumar conversas, convites e comunidades sem ninguém. De hora a hora chega. */
 function slow(x: Ctx) { if ((lastSlow.get(x.db) ?? 0) > x.now - HOUR) return; lastSlow.set(x.db, x.now); hushEventChats(x); endWaits(x); handOver(x); nudgeCapsules(x); closeChallenges(x); }
-export function tick(x: Ctx) { for (const job of [releasePosts, closePolls, remindSaved, releaseMessages, remindCalls, rescueEvents, remindEvents, nudgeEvents, repeatEvents, openCapsules, remindCountdowns, closeStories, sweepRooms, endPauses, endBans, slow, remindMarks, wakeNotices, tickOps, privacyRetention, daily]) try { job(x); } catch { console.error('Falha em tarefa',job.name); } }
+/** O acesso caduca imediatamente; o ciclo remove a localização persistida, no máximo no ciclo seguinte. */
+export function expirePlaces(x:Ctx) { for(const u of x.db.users.all())if(u.place&&!mapPlace(x,u)){x.db.users.patch(u.id,{place:undefined});changed(x,[u.id,...friendIds(x,u.id)],'people','me');} }
+export function tick(x: Ctx) { for (const job of [releasePosts, closePolls, remindSaved, releaseMessages, remindCalls, rescueEvents, remindEvents, nudgeEvents, repeatEvents, openCapsules, remindCountdowns, closeStories, sweepRooms, endPauses, endBans, slow, remindMarks, wakeNotices, tickOps, expirePlaces, privacyRetention, daily]) try { job(x); } catch { console.error('Falha em tarefa',job.name); } }

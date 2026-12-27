@@ -1295,6 +1295,78 @@
       "reviewScope": "Excerto relativo a recomendação para menores e sinais explícitos. Documento de contexto; estatuto jurídico por confirmar.",
       "finding": "A prioridade a sinais explícitos e a avaliação de efeitos para menores é pertinente; não é obrigação universal por si só.",
       "application": "Preservar os menores fora de experiências de risco; rever critérios de reativação e alternativas não intrusivas."
+    },
+    {
+      "id": "bik-settings-geolocation",
+      "url": "https://better-internet-for-kids.europa.eu/en/dsaforyouth-toolkit/account-settings-privacy-and-safety-you-can-control",
+      "title": "Better Internet for Kids — Account settings: privacy and safety you can control",
+      "authority": "Better Internet for Kids",
+      "kind": "orientacao",
+      "topics": [
+        "privacidade",
+        "menores",
+        "localizacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Secção de definições por defeito, incluindo geolocalização e contacto.",
+      "finding": "Desligar localização por defeito para menores e prevenir exposição involuntária.",
+      "application": "Reforçar no servidor o mapa de adultos e revogação/expiração, regra interna mais protetora."
+    },
+    {
+      "id": "cnpd-forum6-criancas",
+      "url": "https://www.cnpd.pt/media/y1nosvyp/forum6_af_web_low.pdf",
+      "title": "CNPD — Fórum de Proteção de Dados, n.º 06",
+      "authority": "CNPD",
+      "kind": "estudo",
+      "topics": [
+        "privacidade",
+        "menores",
+        "localizacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto p.34 sobre minimização, geolocalização de crianças e informação adequada.",
+      "finding": "Evitar geolocalização infantil por defeito salvo razão convincente; texto da revista, não decisão vinculativa.",
+      "application": "Garantia no mapa de amigos, inclusive dados legados e mudança etária."
+    },
+    {
+      "id": "osm-tile-privacy",
+      "url": "https://osmfoundation.org/wiki/Services_and_tile_users_privacy_FAQ",
+      "title": "OSMF — Services and tile users privacy FAQ",
+      "authority": "OpenStreetMap Foundation",
+      "kind": "documentacao",
+      "topics": [
+        "privacidade",
+        "menores",
+        "localizacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto sobre CDN de mosaicos e informação de privacidade.",
+      "finding": "Mosaicos pedidos através de cache global; a área pedida e IP podem ser inferidos.",
+      "application": "Mapa de amigos optativo, zoom regional e transparência; validar localização/transferências."
+    },
+    {
+      "id": "osm-tiles-policy",
+      "url": "https://operations.osmfoundation.org/policies/tiles/",
+      "title": "OSMF — Tile Usage Policy",
+      "authority": "OpenStreetMap Foundation",
+      "kind": "politica",
+      "topics": [
+        "privacidade",
+        "menores",
+        "localizacao"
+      ],
+      "versionDate": null,
+      "reviewedAt": "2026-12-27",
+      "status": "consultada_parcialmente",
+      "reviewScope": "Excerto de requisitos de utilização, atribuição, referrer e limites de disponibilidade.",
+      "finding": "Capacidade limitada, melhor esforço; não fazer prefetch/bulk.",
+      "application": "Mapa só ao pedido e sem prefetch; rever uso real antes da abertura."
     }
   ]
 }
