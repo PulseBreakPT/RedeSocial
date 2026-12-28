@@ -1,4 +1,5 @@
 import { useView } from '../lib/view';
+import { lastReportClaim } from '../../core/childSafetyClaim';
 import { ShieldCheck, LayoutDashboard } from 'lucide-react';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -61,8 +62,10 @@ function CaseMenu({r}:{r:Case}) {
     restore=useDo('restoreCase',{ok:t('Restaurado.'),also:['posts','people']}), proposal=useDo('requestCaseReview',{ok:t('Revisão pedida.')});
   const why=(title:string,label:string,run:(v:string)=>void,max=300)=>async()=>{const v=await ask({title,field:{label,long:true,min:5,max}});if(v)run(v);};
   const open=r.state==='aberta', mine=r.on?.id===me.id, allowed=(!r.on||mine||me.role==='admin')&&(!r.up||me.role==='admin')&&r.owner.id!==me.id&&r.by?.id!==me.id,
-    irreversible=r.decision==='remover'&&['mensagem','sala'].includes(r.what), original=!r.actionCase;
+    irreversible=r.decision==='remover'&&['mensagem','sala'].includes(r.what), original=!r.actionCase, claim=lastReportClaim(r.log);
+  const needsConfirmation=mine&&r.reason==='menores'&&(claim?.what!=='Ficou com o caso'||claim.who?.id!==me.id);
   return <Menu label={t('Opções do caso')} items={()=>[
+    open&&allowed&&needsConfirmation&&{label:t('Confirmar receção do caso'),run:()=>set.mutate({id:r.id,take:true})},
     open&&allowed&&{label:mine?t('Largar o caso'):t('Ficar com o caso'),on:mine,run:()=>set.mutate({id:r.id,take:!mine})},
     open&&allowed&&me.role==='admin'&&{label:t('Atribuir a outra pessoa'),run:()=>show(close=><Assign r={r} onClose={close}/>)},
     ...(open&&allowed?LEVELS.map((name,i)=>({label:t('Gravidade {n}',{n:t(name)}),on:r.level===i+1,run:()=>set.mutate({id:r.id,level:i+1})})):[]),

@@ -39,6 +39,8 @@ export interface Env {
   signOut?(user: string): number;
   /** Como está protegida uma conta: só números, nunca contactos nem moradas. */
   access?(user: string): { sessions: number; two: boolean; lastAccess?: number };
+  /** Só o painel com competências de segurança e menores pode consultar estes agregados. */
+  childSafetyAlertStatus?(): {enabled:boolean;mailConfigured:boolean;open:number;unacknowledged:number;overdue:number;deliveryFailure:boolean;noEligibleStaff:boolean;backupDesignated:boolean};
   /** Como está a máquina que serve isto. */
   status?(): Machine;
 }
