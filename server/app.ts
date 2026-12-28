@@ -12,7 +12,7 @@ import { Readable } from 'node:stream';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { accessOf, authCall, closeSessions, createVault, digest, external, purge, sessionOf, sessionValid, staffSessionVerified, sweepVault, token, warmLoginDummy, type AuthEnv, type Methods } from '../core/auth';
-import { active, as, changed, friendIds, type Ctx, type Env } from '../core/ctx';
+import { active, adultBetaRestricted, as, changed, friendIds, type Ctx, type Env } from '../core/ctx';
 import { canReadMedia } from '../core/mediaAccess';
 import { madeByAi, sniff } from '../core/files';
 import { sharedMediaName } from '../core/mediaName';
@@ -64,7 +64,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   }
   const env: Env = {
     // O servidor real não dispõe ainda de prova de relação parental. O motor simulado não é evidência.
-    requireGuardianVerification: true, requireTermsForUgc:true,
+    requireGuardianVerification: true, requireTermsForUgc:true, adultBetaOnly:cfg.adultBetaOnly,
     linkedAccounts:id=>identities.get(id)??[id],
     ...(backup && { backups: encryptedBackups(db,vault,backup) }),
     trustedReporters: new Set((process.env.LARGO_TRUSTED_REPORTERS??'').split(',').map(k=>k.trim()).filter(Boolean)),
@@ -73,7 +73,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     // O servidor pede por toda a gente: quem dá o tempo não chega a ver o endereço de ninguém.
     weather: services.weather ?? forecaster({ agent: `${cfg.site.replace(/[^\x20-\x7e]/g, '')}/1.0 (+${cfg.url})` }), ...(ai && { ai }), after: (ms, fn) => { setTimeout(() => { fn(); void settle(); }, ms).unref(); },
     emit(to, e) { const m = JSON.stringify(e); for (const u of to) for (const s of live.get(u) ?? []) if(!authorisedSocket(s))s.close(4001); else if(s.readyState===1&&s.bufferedAmount<2_000_000)s.send(m); },
-    push(user, n) { if (live.has(user)) return; void push.send(user, n); const u = db.users.get(user), c = vault.creds.get(user), key = `${user}:${n.tag}`, now = Date.now(); if (u?.settings.email && c?.email && c.emailOk && (cfg.smtp || services.deliver) && (mailed.get(key) ?? 0) < now - 6 * 36e5) { if (mailed.size > 50_000) mailed.clear(); mailed.set(key, now); void deliver(c.email, n.title, `${n.text}\n\n${origin}${n.href}\n\nPara deixares de receber estes emails: ${origin}/definicoes/avisos`).catch(() => {}); } },
+    push(user, n) { if (live.has(user)||adultBetaRestricted(ctx(user),db.users.get(user))) return; void push.send(user, n); const u = db.users.get(user), c = vault.creds.get(user), key = `${user}:${n.tag}`, now = Date.now(); if (u?.settings.email && c?.email && c.emailOk && (cfg.smtp || services.deliver) && (mailed.get(key) ?? 0) < now - 6 * 36e5) { if (mailed.size > 50_000) mailed.clear(); mailed.set(key, now); void deliver(c.email, n.title, `${n.text}\n\n${origin}${n.href}\n\nPara deixares de receber estes emails: ${origin}/definicoes/avisos`).catch(() => {}); } },
     ...((cfg.smtp || services.deliver) && { write: (to: string, subject: string, text: string) => { void deliver(to, `${subject} | ${cfg.site}`, text).catch((e: Error) => console.error('Falha ao enviar email',cfg.production?'':e.name)); } }),
     dropMedia(ids) { if (ids.length) void files.drop(ids).catch((e) => console.error('Falha ao apagar ficheiros',cfg.production?'':(e as Error).name)); },
     closeAccount(u) { for (const s of purge(vault, u)) for (const w of bySession.get(s) ?? []) w.close(4001); },
@@ -83,7 +83,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   // Quantos pedidos por minuto, quantos falharam do nosso lado e quanto demoraram. Só somas, e só da última hora.
   const beats = new Map<number, { n: number; bad: number; ms: number; denied:number; limited:number }>(), beatOf = (ms: number, status: number) => { const k = Math.floor(Date.now() / MIN), b = beats.get(k) ?? { n: 0, bad: 0, ms: 0, denied:0, limited:0 }; beats.set(k, { n: b.n + 1, bad: b.bad + Number(status>=500), ms: b.ms + ms, denied:b.denied+Number([400,401,403,409,413,415].includes(status)),limited:b.limited+Number(status===429) }); if (beats.size > 61) for (const o of beats.keys()) if (o < k - 60) beats.delete(o); }, pulse = () => { const k = Math.floor(Date.now() / MIN); return Array.from({ length: 60 }, (_, i) => { const b = beats.get(k - 59 + i); return { n: b?.n ?? 0, bad: b?.bad ?? 0, ms: b ? Math.round(b.ms / b.n) : 0, denied:b?.denied??0, limited:b?.limited??0 }; }); };
   const ctx = (me = ''): Ctx => ({ db, env, me, now: Date.now() });
-  const methods: Methods = { server: true, email: !!cfg.smtp || !!services.deliver, sms: !!cfg.twilio, google: !!cfg.google, apple: !!cfg.apple, passkeys: true, push: push.key, ai: !!ai, ice: publicIce(cfg.ice), maxUpload: cfg.maxUpload };
+  const methods: Methods = { server: true, adultBetaOnly:cfg.adultBetaOnly, email: !!cfg.smtp || !!services.deliver, sms: !!cfg.twilio, google: !!cfg.google, apple: !!cfg.apple, passkeys: true, push: push.key, ai: !!ai, ice: publicIce(cfg.ice), maxUpload: cfg.maxUpload };
   const hit = rateLimiter(cfg.limits);
   const uploads = new Map<string, { n: number; bytes: number }>(); let uploading = 0, authenticating = 0, photoProcessing=0;
 
@@ -117,7 +117,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     if (auth) {
       hit(`auth-ip:${ip}`, 180, MIN); if (authenticating >= 8) throw new Fault('O serviço está bastante ocupado. Tenta novamente mais tarde.','limite');
       const publicAuth = ['state','denounce','denounced','denounceMore','denounceAppeal','tryHandle','register','login','second','sendCode','loginCode','reset','passkeyLoginStart','passkeyLogin','switchTo'];
-      authenticating++; try { const input=JSON.parse(await body(q)||'null'); if(expected!==undefined&&!publicAuth.includes(auth[1]!)){const actual=(await sessionOf(vault,tokens(q)[0],Date.now()))?.user;if(auth[1]!=='logout'||actual!==undefined)checkActor(actual);} const started=performance.now(), floor=auth[1]==='login'?600:['sendCode','loginCode','reset'].includes(auth[1]!)?250:0, pad=async()=>{const left=floor-(performance.now()-started);if(left>0)await new Promise(ok=>setTimeout(ok,left));};let v:unknown;try{v=await authCall(authEnv(q,r),auth[1]!,input);}catch(e){if(floor){await settle();await pad();}throw e;}await settle();await pad(); if(auth[1]==='state'){const state=v as import('../core/auth').AuthOut<'state'>,who=state.me&&db.users.get(state.me);return json(r,200,{...state,methods:{...state.methods,ice:sessionIce(methods.ice,cfg.turn,who&&!who.memorial&&active(ctx(who.id),who)?who.id:undefined,Date.now())}});}return json(r,200,v); } finally { authenticating--; }
+      authenticating++; try { const input=JSON.parse(await body(q)||'null'); if(expected!==undefined&&!publicAuth.includes(auth[1]!)){const actual=(await sessionOf(vault,tokens(q)[0],Date.now()))?.user;if(auth[1]!=='logout'||actual!==undefined)checkActor(actual);} const started=performance.now(), floor=auth[1]==='login'?600:['sendCode','loginCode','reset'].includes(auth[1]!)?250:0, pad=async()=>{const left=floor-(performance.now()-started);if(left>0)await new Promise(ok=>setTimeout(ok,left));};let v:unknown;try{v=await authCall(authEnv(q,r),auth[1]!,input);}catch(e){if(floor){await settle();await pad();}throw e;}await settle();await pad(); if(auth[1]==='state'){const state=v as import('../core/auth').AuthOut<'state'>,who=state.me&&db.users.get(state.me);return json(r,200,{...state,methods:{...state.methods,ice:sessionIce(methods.ice,cfg.turn,who&&!who.memorial&&active(ctx(who.id),who)&&!adultBetaRestricted(ctx(who.id),who)?who.id:undefined,Date.now())}});}return json(r,200,v); } finally { authenticating--; }
     }
     const s = await sessionOf(vault, tokens(q)[0], Date.now()); if (!s || !db.users.has(s.user)) throw new Fault('Entra na tua conta para continuares.', 'entrar');
     checkActor(s.user);
@@ -137,7 +137,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     return upload(q,r,url,s.user,s.id);
   }
   async function upload(q: IncomingMessage, r: ServerResponse, url: URL, me: string, session: string) {
-    const x=ctx(me), authorised=()=>{const u=db.users.get(me),ses=vault.sessions.get(session),now=Date.now();if(!active(ctx(me),u)||u.memorial||!ses||ses.user!==me||!sessionValid(ses,now))throw new Fault('Esta conta não pode enviar ficheiros.','proibido');const current={...ctx(me),staffVerified:staffSessionVerified(vault,ses,now)};requireTermsForUgc(current);return current;};
+    const x=ctx(me), authorised=()=>{const u=db.users.get(me),ses=vault.sessions.get(session),now=Date.now();if(!active(ctx(me),u)||adultBetaRestricted(ctx(me),u)||u.memorial||!ses||ses.user!==me||!sessionValid(ses,now))throw new Fault('Esta conta não pode enviar ficheiros.','proibido');const current={...ctx(me),staffVerified:staffSessionVerified(vault,ses,now)};requireTermsForUgc(current);return current;};
     halt(authorised(),'ficheiros'); hit(`ficheiro:${me}`, 60, 10 * MIN);
     const cap = effectiveUpload(x,cfg.maxUpload), length = q.headers['content-length'] === undefined ? undefined : Number(q.headers['content-length']);
     if (length !== undefined && (!Number.isSafeInteger(length) || length < 1 || length > cap)) throw new Fault('O tamanho do ficheiro é inválido ou excede o limite.');
@@ -161,7 +161,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     } finally { if(photoReserved)photoProcessing--; current.n--; current.bytes-=budget; uploading--; if(!current.n)uploads.delete(me); }
   }
   async function media(q: IncomingMessage, r: ServerResponse, id: string) {
-    const m = db.media.get(id), s = await sessionOf(vault, tokens(q)[0], Date.now()); if (!m || !s || !canReadMedia(ctx(s.user), id) || !['GET', 'HEAD'].includes(q.method ?? '')) { r.writeHead(404, { 'cache-control': 'no-store' }); r.end(); return; }
+    const m = db.media.get(id), s = await sessionOf(vault, tokens(q)[0], Date.now()); if (!m || !s || (adultBetaRestricted(ctx(s.user),db.users.get(s.user))&&m.owner!==s.user)||!canReadMedia(ctx(s.user), id) || !['GET', 'HEAD'].includes(q.method ?? '')) { r.writeHead(404, { 'cache-control': 'no-store' }); r.end(); return; }
     const base = { 'content-type': m.mime, 'cache-control': 'private, no-store, max-age=0', vary: 'Cookie', 'cross-origin-resource-policy': 'same-origin', 'accept-ranges': 'bytes', 'content-security-policy': "default-src 'none'; sandbox", ...(m.kind === 'ficheiro' && { 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(m.name)}` }) }, rg = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range ?? '');
     let from = 0, to = m.size - 1; if (rg && (rg[1] || rg[2])) { if (rg[1]) { from = Number(rg[1]); if (rg[2]) to = Math.min(to, Number(rg[2])); } else from = Math.max(0, m.size - Number(rg[2])); if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from > to) { r.writeHead(416, { 'cache-control': 'no-store', 'content-range': `bytes */${m.size}` }); r.end(); return; } r.writeHead(206, { ...base, 'content-range': `bytes ${from}-${to}/${m.size}`, 'content-length': to - from + 1 }); } else r.writeHead(200, { ...base, 'content-length': m.size });
     if (q.method === 'HEAD') { r.end(); return; } const st = files.get(id, from, to); st.on('error', () => r.destroy()); r.on('close', () => st.destroy()); st.pipe(r);
@@ -204,12 +204,12 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
 
   // ---------- tempo real ----------
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 }), presence = (u: string) => changed(ctx(u), friendIds(ctx(u), u), 'people', 'chats');
-  const connections = new Map<WebSocket,{user:string;session:string}>(), authorisedSocket=(w:WebSocket)=>{const c=connections.get(w),s=c&&vault.sessions.get(c.session),u=c&&db.users.get(c.user);return !!c&&!!s&&s.user===c.user&&sessionValid(s,Date.now())&&active(ctx(c.user),u)&&!u.memorial;};
+  const connections = new Map<WebSocket,{user:string;session:string}>(), authorisedSocket=(w:WebSocket)=>{const c=connections.get(w),s=c&&vault.sessions.get(c.session),u=c&&db.users.get(c.user);return !!c&&!!s&&s.user===c.user&&sessionValid(s,Date.now())&&active(ctx(c.user),u)&&!adultBetaRestricted(ctx(c.user),u)&&!u.memorial;};
   const refuse=(socket:import('node:stream').Duplex,code:number,label:string)=>{beatOf(0,code);socket.end(`HTTP/1.1 ${code} ${label}\r\nConnection: close\r\n\r\n`);};
   server.on('upgrade',(q,socket,head)=>{void(async()=>{
     const {path,url}=requestTarget(q.url,origin);if(path!=='/api/vivo'||url.search||!same(q)||(secure&&!secureTransport(q,cfg))){refuse(socket,401,'Unauthorized');return;}
     try{hit(`ws:${ipOf(q)}`,60,MIN);}catch{refuse(socket,429,'Too Many Requests');return;}
-    const s=await sessionOf(vault,tokens(q)[0],Date.now()),u=s&&db.users.get(s.user);if(!s||!active(ctx(s.user),u)||u.memorial){refuse(socket,401,'Unauthorized');return;}
+    const s=await sessionOf(vault,tokens(q)[0],Date.now()),u=s&&db.users.get(s.user);if(!s||!active(ctx(s.user),u)||adultBetaRestricted(ctx(s.user),u)||u.memorial){refuse(socket,401,'Unauthorized');return;}
     if((bySession.get(s.id)?.size??0)>=4||(live.get(s.user)?.size??0)>=12||connections.size>=10000){refuse(socket,429,'Too Many Requests');return;}
     wss.handleUpgrade(q,socket,head,w=>connect(w,s.user,s.id));
   })().catch(()=>socket.destroy());});

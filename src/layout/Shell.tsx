@@ -215,10 +215,17 @@ export function Shell() {
   const { data: auth } = useAuth(), { data: me, error, refetch } = useGetMe(!!auth?.me), { pathname, search } = useLocation();
   if (auth && !auth.me) { inside(''); return <Navigate to="/entrar" replace state={{ from: pathname + search }} />; }
   if (me?.memorial) return <Locked />;
+  if (me?.minor && auth?.methods.adultBetaOnly) return <RestrictedBeta />;
   if (me) return <Workspace />;
   return <Splash error={error?.message} retry={() => void refetch()} />;
 }
 
+/** Sem áreas sociais, mas nunca impedir os direitos ou o controlo da própria conta. */
+function RestrictedBeta(){
+  const {pathname}=useLocation(),out=useAuthDo('logout',{done:()=>location.assign(import.meta.env.BASE_URL)});
+  const links=[['/definicoes/apoio','Pedir apoio ou correção da idade'],['/definicoes/dados','Descarregar os meus dados'],['/definicoes/casos','Consultar decisões e recursos'],['/definicoes/seguranca','Proteger a minha conta'],['/apagar-conta','Apagar a minha conta'],['/denunciar','Denunciar sem conta']] as const;
+  return <main style={{maxWidth:960,margin:'auto',padding:24}}><Mark size={40}/><h1>{t('Beta inicial 18+')}</h1><p role="status">{t('A beta inicial é reservada a pessoas com 18 anos ou mais. A tua conta e os teus direitos continuam disponíveis.')}</p><nav aria-label={t('Os teus direitos')}><ul>{links.map(([to,label])=><li key={to}><Go to={to}>{t(label)}</Go></li>)}</ul></nav><Button onClick={()=>out.mutate({})}>{t('Sair')}</Button>{links.some(([to])=>to===pathname&&to.startsWith('/definicoes/'))&&<Guard><Outlet context={null}/></Guard>}<ModalHost/></main>;
+}
 /** Conta em memória: ninguém a usa. Só se pode dizer que foi engano. */
 function Locked() { const m = useOnDemand(loadLocked, true); return m ? <m.Locked /> : <Splash />; }
 /** Lembra que há alguém com sessão, para a próxima abertura mostrar logo a moldura (public/arranque.js). Não diz quem é. */

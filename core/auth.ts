@@ -22,7 +22,7 @@ export const createVault = (wrote: Wrote = () => {}) => ({
   passkeys: new Table<PasskeyRow, 'user'>('s_passkeys', { user: (r) => r.user }, wrote), push: new Table<PushRow, 'user'>('s_push', { user: (r) => r.user }, wrote), kv: new Table<{ id: string; value: string }>('s_kv', {} as never, wrote),
 });
 export type Vault = ReturnType<typeof createVault>;
-export interface Methods { server: boolean; email: boolean; sms: boolean; google: boolean; apple: boolean; passkeys: boolean; push?: string; ai: boolean; ice: { urls: string | string[]; username?: string; credential?: string }[]; maxUpload: number }
+export interface Methods { server: boolean; adultBetaOnly?: boolean; email: boolean; sms: boolean; google: boolean; apple: boolean; passkeys: boolean; push?: string; ai: boolean; ice: { urls: string | string[]; username?: string; credential?: string }[]; maxUpload: number }
 /** A versão do motor de demonstração não recebe chaves privadas do servidor. */
 export interface TotpProtection {seal(value:string,context:string):string;open(value:string,context:string):string|undefined}
 export interface AuthEnv {
@@ -181,7 +181,7 @@ export const authOps = {
   /** Diz logo se o nome de utilizador está livre e propõe outros parecidos. */
   tryHandle: op(obj({ handle: text(20) }), async (a, i) => { a.hit(`nome:${a.ip}`, 90, 10 * MIN); const free = (h: string) => { try { handleFree(a.x, h); return true; } catch { return false; } }, h = i.handle.toLowerCase(); if (free(h)) return { free: true, ideas: [] as string[] }; if(isReservedBrandHandle(h))return {free:false,ideas:[] as string[]}; const base = h.replace(/[^a-z0-9_.]/g, '').slice(0, 16), year = new Date(a.x.now).getFullYear() % 100; return { free: false, ideas: base.length < 2 ? [] : [`${base}.pt`, `${base}_`, `o.${base}`, `${base}${year}`, `${base}2`, `${base}3`].filter(free).slice(0, 3) }; }),
   register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt(int(0,5)), flow: opt(text(60)), termsVersion: opt(text(32,10)) }), async (a, i) => {
-    a.hit(`registo:${a.ip}`,8,HOUR); halt(a.x,'contas'); if ((a.methods.server || i.termsVersion!==undefined) && i.termsVersion!==TERMS) throw new Fault('Lê e aceita os termos em vigor antes de criar conta. Se mudaram, atualiza a página.'); let k=i.contact?contact(i.contact):undefined, ext:string[]=[], ok=false;
+    a.hit(`registo:${a.ip}`,8,HOUR); halt(a.x,'contas'); if(a.x.env.adultBetaOnly&&!(age(i.birth,a.x.now)>=18))throw new Fault('A beta inicial é reservada a pessoas com 18 anos ou mais.','proibido'); if ((a.methods.server || i.termsVersion!==undefined) && i.termsVersion!==TERMS) throw new Fault('Lê e aceita os termos em vigor antes de criar conta. Se mudaram, atualiza a página.'); let k=i.contact?contact(i.contact):undefined, ext:string[]=[], ok=false;
     if(i.password) {strong(i.password,i.handle.toLowerCase(),a.methods.server);await a.checkExposure?.(i.password);}
     const hash=i.password?await a.hash(i.password):undefined;
     let externalCode:CodeRow|undefined;
@@ -304,7 +304,7 @@ async function codes(a:AuthEnv,who:string,more:Partial<CredRow>={},session?:stri
 
 export type AuthOps = typeof authOps; export type AuthName = keyof AuthOps;
 export type AuthIn<K extends AuthName> = Parameters<AuthOps[K]['run']>[1]; export type AuthOut<K extends AuthName> = Awaited<ReturnType<AuthOps[K]['run']>>;
-export async function authCall(a: AuthEnv, name: string, input: unknown): Promise<unknown> { const o = Object.hasOwn(authOps, name) ? (authOps as unknown as Record<string, { check: Check<unknown>; run(a: AuthEnv, i: unknown): Promise<unknown> }>)[name] : undefined; if (!o) throw new Fault('Alguma coisa não bateu certo. Atualiza a página.', 'nada'); return o.run(a, o.check(input ?? {}, 'pedido')); }
+export async function authCall(a: AuthEnv, name: string, input: unknown): Promise<unknown> { const o = Object.hasOwn(authOps, name) ? (authOps as unknown as Record<string, { check: Check<unknown>; run(a: AuthEnv, i: unknown): Promise<unknown> }>)[name] : undefined; if (!o) throw new Fault('Alguma coisa não bateu certo. Atualiza a página.', 'nada'); if(a.x.env.adultBetaOnly&&['matchContacts','pushOn'].includes(name)){const s=await sessionOf(a.vault,a.tokens[0],a.x.now),u=s&&a.x.db.users.get(s.user);if(u&&!(age(u.birth,a.x.now)>=18))throw new Fault('A beta inicial é reservada a pessoas com 18 anos ou mais.','proibido');} return o.run(a, o.check(input ?? {}, 'pedido')); }
 /** Entrada por Google ou Apple, já confirmada por quem chama. */
 export async function external(a: AuthEnv, provider: string, sub: string, email: string | undefined, name: string | undefined) {
   if(typeof sub!=='string'||!sub||sub.length>255)throw new Fault('Não deu para confirmar a conta.','proibido');const key = `${provider}:${sub}`, known = a.vault.creds.by('ext', key)[0]; if (known) return gate(a, known.id); const same = email ? a.vault.creds.by('email', email)[0] : undefined; if (same?.emailOk) { a.vault.creds.patch(same.id, { ext: [...same.ext, key] }); return gate(a, same.id); }

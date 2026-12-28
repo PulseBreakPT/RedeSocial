@@ -44,8 +44,10 @@ describe('textos legais', () => {
     expect(body).toContain('demonstração com dados fictícios');
     expect(body).toContain('idade indeterminada'); expect(body).toContain('fotografia de perfil e a capa de menores ou idade indeterminada ficam reservadas');
     expect(JSON.stringify(DOCS.find(d=>d.path==='/privacidade')?.parts.find(p=>p.id==='por-defeito'))).toContain('ter confirmado presença no passado não basta');
-    expect(JSON.stringify(HELP)).toContain('declaração de idade adulta não chega');
-    expect(JSON.stringify(DOCS.find(d=>d.path==='/termos'))).toContain('validação da responsabilidade parental');
+    expect(JSON.stringify(HELP)).toContain('declaração de idade adulta não prova a maioridade');
+    expect(JSON.stringify(HELP)).toContain('beta inicial real é reservada a pessoas com 18 anos ou mais');
+    expect(JSON.stringify(DOCS.find(d=>d.path==='/termos'))).toContain('beta inicial real é exclusivamente para adultos');
+    expect(body).toContain('comprovar a responsabilidade parental');
     expect(OWNER.host).toContain('Hostinger');
   });
 
