@@ -35,6 +35,20 @@ describe('identidade pública Lusorae',()=>{
    expect([b.readUInt32BE(16),b.readUInt32BE(20)]).toEqual([w,h]);
   }
  });
+ it('aplica a identidade azul original em todas as superfícies da marca',()=>{
+  const html=read('index.html'),landing=read('docs/seguranca/assets/lusorae-public-landing.html');
+  expect(html).toContain('fill="light-dark(#2a5bea, #ffffff)"');
+  expect(html).toContain('fill="light-dark(#2a5bea, #7198ff)"');
+  expect(landing).toContain('--marca: #2a5bea; --logo-bubble: #2a5bea');
+  expect(landing).toContain('--marca: #ffffff; --logo-bubble: #7198ff');
+  for(const [variant,colors] of [['dia',['#1F1B1C','#2A5BEA']],['noite',['#7198FF','#FFFFFF']]] as const){
+   const symbol=read('src/art/marca/simbolo-'+variant+'.svg'),slogan=read('src/art/marca/slogan-'+variant+'.svg');
+   expect([...new Set([...slogan.matchAll(/fill="([^"]+)"/g)].map(m=>m[1]))].sort()).toEqual([...colors].sort());
+   for(const match of symbol.matchAll(/d="([^"]+)"/g))expect(html).toContain(match[1]);
+   expect(read('src/pages/Entry.tsx')).toContain('simbolo-'+variant+'.svg');
+   expect(read('src/legal/Frame.tsx')).toContain('slogan-'+variant+'.svg');
+  }
+ });
  it('reserva os padrões originais e só oferece ilustrações locais com identificadores estáveis',()=>{
   expect(FIRST_COVER).toBe(FLOOR_NAMES.length);
   for(let i=0;i<FIRST_COVER;i++)expect(coverStyle(i,false,true)).toBeUndefined();

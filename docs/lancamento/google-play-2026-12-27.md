@@ -83,10 +83,10 @@ Revisão visual de 28/12/2026. A identidade usa o «L» em laço e o balão de c
 
 | Ficheiro | Formato verificado | Utilização |
 |---|---|---|
-| `public/icon-512.png` | PNG RGBA 512×512, 17 169 bytes. SHA-256 `a53ece52e0537ea11ca47bd5392555973e0afea4ba3342fa550cb5cf4b1d3a4c`. | Ícone da PWA com cantos transparentes e imagem de arranque do Android. |
+| `public/icon-512.png` | PNG RGBA 512×512, 17 169 bytes. SHA-256 `a53ece52e0537ea11ca47bd5392555973e0afea4ba3342fa550cb5cf4b1d3a4c`. | Ícone da PWA com cantos transparentes. |
 | `public/icon-mask.png` | PNG RGB 512×512, 11 345 bytes. SHA-256 `f47597b7dd6fe29f21f5347588d5ccaa4946c78981593f670f1fc2a6a3987ddc`. | Ícone da PWA com fundo azul e margem para o recorte do sistema. |
-| `public/icon-192.png` | PNG RGBA 192×192, 5 617 bytes. SHA-256 `e6c12923d294a06568020caed4204c351cfdbe76df6da8e54e3ba7300a0aec24`. | PWA, notificações e lançador Android anterior à API 26. |
-| [lusorae-play-icon-512.png](assets/lusorae-play-icon-512.png) | PNG RGBA 512×512, todos os pixels opacos, perfil ICC sRGB, 12 943 bytes. SHA-256 `224af0f98c6a1ee5c02334bf59579eaac167c9cf1d8f11487bbcf50239e1f7ce`. | Candidato para a loja, com fundo azul a preencher o quadrado. Sem sombra ou máscara. |
+| `public/icon-192.png` | PNG RGBA 192×192, 5 617 bytes. SHA-256 `e6c12923d294a06568020caed4204c351cfdbe76df6da8e54e3ba7300a0aec24`. | PWA e notificações; Android utiliza as cinco densidades do pacote original. |
+| [lusorae-play-icon-512.png](assets/lusorae-play-icon-512.png) | PNG RGBA 512×512, todos os pixels opacos, 12 753 bytes. SHA-256 `eb5908c9c85ce1e6e4f3c255c4427d0f5095a10da48c16dacf7be40e9a1a5b0d`. | Original do pacote de identidade Lusorae Pack-2, para a loja e o arranque nativo Android, com fundo azul a preencher o quadrado. Sem sombra ou máscara. |
 | [lusorae-play-destaque-1024x500.jpg](assets/lusorae-play-destaque-1024x500.jpg) | JPEG 1024×500, 305 923 bytes. SHA-256 `2a6065103cc3bebd693d6ef1f1876ad94ad70fc1a4e50ed4ec0bccf1098bf3c1`. | Candidato para a loja. Dois amigos conversam numa esplanada junto ao mar. |
 | `public/favicon.svg` | Vetor local 900×900. | Versão simplificada para o separador do navegador. |
 | Capturas reais Android | Nenhuma captura de loja localizada na árvore. | São necessárias 2–8 capturas para telefone (JPEG/PNG, até 8 MB cada, lados 320–3840 px). Preferir 1080×1920/9:16, com ecrãs reais e dados sintéticos; não apresentar mockup ou screenshot inventado. |

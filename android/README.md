@@ -1,4 +1,4 @@
-# Lusorae para Android · 0.1.4 (5)
+# Lusorae para Android · 0.1.5 (6)
 
 O pacote `pt.lusorae.app` abre `https://lusorae.pt/entrar`. A beta privada exige autenticação HTTP antes do início de sessão na rede. Uma resposta 401 sem credenciais é esperada e, por si só, não identifica a causa de um encerramento Android. A página pública `https://lusorae.pt/` oferece uma ligação para entrar. A app só a usa na escolha explícita de um navegador alternativo.
 
@@ -8,7 +8,7 @@ O Android apresenta o ícone de sistema. A janela nativa é opaca e não transfe
 
 Os códigos locais identificam a etapa, sem recolher endereços, mensagens, credenciais ou telemetria. `NO_BROWSER` significa que não foi encontrado um navegador elegível. `PROVIDER` indica erro na seleção. `LAUNCH_REJECTED` indica falha ao abrir o navegador. `EARLY_RETURN` indica um regresso em menos de 1,2 segundos, que também pode ser provocado pelo botão Voltar. `QUALITY_DAL`, `QUALITY_OFFLINE` e `QUALITY_HTTP` correspondem a avisos de associação, rede e página. A opção Tentar novamente apaga o último código antes da nova tentativa.
 
-Para o teste interno, usar o mesmo certificado de upload das versões anteriores e manter a proteção normal do Play. No Galaxy A56, atualizar a partir de 0.1.3, confirmar o código 5, testar arranque a frio, autenticação da beta, Voltar, reabertura e recuperação sem rede. Confirmar a primeira página efetivamente visível. Em caso de fecho, recolher apenas a exceção de `pt.lusorae.app` e o respetivo bloco de causas sem dados privados. Os testes Robolectric simulam versões Android e respostas do navegador, não validam a interface da Samsung nem os servidores.
+Para o teste interno, usar o mesmo certificado de upload das versões anteriores e manter a proteção normal do Play. No Galaxy A56, atualizar a partir de 0.1.4, confirmar o código 6, testar arranque a frio, autenticação da beta, Voltar, reabertura e recuperação sem rede. Confirmar a primeira página efetivamente visível. Em caso de fecho, recolher apenas a exceção de `pt.lusorae.app` e o respetivo bloco de causas sem dados privados. Os testes Robolectric simulam versões Android e respostas do navegador, não validam a interface da Samsung nem os servidores.
 
 ## Compilação reproduzível e assinatura
 

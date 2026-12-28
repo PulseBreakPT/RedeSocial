@@ -10,8 +10,8 @@ test('wrapper fixa API 36 e dependências; sem permissões sensíveis ou WebView
   const build=read('./app/build.gradle'),manifest=read('./app/src/main/AndroidManifest.xml');
   assert.match(build,/targetSdk 36/);assert.match(build,/compileSdk 36/);assert.match(build,/minSdk 24/);assert.match(build,/buildToolsVersion '36\.0\.0'/);assert.match(build,/androidbrowserhelper:2\.8\.0/);
   assert.match(build,/applicationId 'pt\.lusorae\.app'/);
-  assert.ok(build.includes("providers.gradleProperty('versionCode').getOrElse('5')"));
-  assert.ok(build.includes("providers.gradleProperty('versionName').getOrElse('0.1.4')"));
+  assert.ok(build.includes("providers.gradleProperty('versionCode').getOrElse('6')"));
+  assert.ok(build.includes("providers.gradleProperty('versionName').getOrElse('0.1.5')"));
   assert.match(manifest,/android:usesCleartextTraffic="false"/);assert.match(manifest,/android:allowBackup="false"/);
   assert.match(manifest,/android:value="customtabs"/);assert.doesNotMatch(manifest,/WebViewFallbackActivity|android:value="webview"/);
   assert.deepEqual([...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map(m=>m[1]),['android.permission.INTERNET']);
@@ -42,12 +42,17 @@ test('CLI exige declaração explícita de origem e só envia JSON válido para 
   const result=run(['--play-app-signing',second,valid,valid.toUpperCase()]);
   assert.equal(result.status,0);assert.equal(result.stderr,'');assert.deepEqual(JSON.parse(result.stdout),assetlinks(valid,second));
 });
-test('ícones provêm da PWA e não alteram a proteção da beta',()=>{
+test('ícones PWA e Android são coerentes sem alterar a proteção da beta',()=>{
   const build=read('./app/build.gradle');
   for(const [image,size] of [['icon-192.png',192],['icon-512.png',512],['icon-mask.png',512]]){
-    if(image!=='icon-mask.png')assert.ok(build.includes('../public/'+image));
     assert.ok(read('../public/manifest.webmanifest').includes(image));
     const png=readFileSync(new URL('../public/'+image,import.meta.url));
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);
+  }
+  assert.ok(build.includes('../docs/lancamento/assets/lusorae-play-icon-512.png'));
+  for(const [density,size] of [['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',144],['xxxhdpi',192]]){
+    const png=readFileSync(new URL('./app/src/main/res/mipmap-'+density+'/ic_launcher.png',import.meta.url));
     assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
     assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);
   }
