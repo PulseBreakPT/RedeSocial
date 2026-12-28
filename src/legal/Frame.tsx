@@ -1,5 +1,5 @@
-import sol from '../art/marca/assinatura-sol.webp';
-import lua from '../art/marca/assinatura-lua.webp';
+import sol from '../art/marca/slogan-dia.svg';
+import lua from '../art/marca/slogan-noite.svg';
 import { saving, tone } from '../lib/prefs';
 // Moldura das páginas que se abrem sem conta: textos legais e denúncia. Não depende do menu nem de quem entrou.
 import { absolute } from '../lib/util';

@@ -1,5 +1,5 @@
-import sol from '../art/marca/sol.webp';
-import lua from '../art/marca/lua.webp';
+import sol from '../art/marca/simbolo-dia.svg?no-inline';
+import lua from '../art/marca/simbolo-noite.svg?no-inline';
 import { TERMS } from '../../core/termsVersion';
 import { BirthDay } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
