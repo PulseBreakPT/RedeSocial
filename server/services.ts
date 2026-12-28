@@ -5,7 +5,7 @@ import https from 'node:https';
 import { isIP } from 'node:net';
 import nodemailer from 'nodemailer';
 import * as webpush from 'web-push';
-import { parsePushSubscription, type Vault } from '../core/auth';
+import { parsePushSubscription, sessionValid, type Vault } from '../core/auth';
 import { ipAddress } from './webSecurity';
 import { boundedPreview } from './previewBudget';
 import { boundedPush, boundedSmtpUrl, MAIL_DEADLINE } from './deliveryBudget';
@@ -30,7 +30,23 @@ export function deliverer(cfg: Config) {
 
 export function pusher(cfg: Config, vault: Vault) {
   let keys = vault.kv.get('vapid')?.value; if (!keys) vault.kv.put({ id: 'vapid', value: keys = JSON.stringify(webpush.generateVAPIDKeys()) }); const k = JSON.parse(keys) as { publicKey: string; privateKey: string }; const subject = cfg.url.startsWith('https://') ? cfg.url : 'https://localhost';
-  return { key: k.publicKey, async send(user: string, n: { title: string; text: string; href: string; tag: string }) { await Promise.all(vault.push.by('user', user).map(async (s) => { let sub; try { sub=parsePushSubscription(s.sub); } catch { vault.push.del(s.id); return; } return boundedPush(options=>webpush.sendNotification(sub, JSON.stringify(n), { ...options, TTL: 86400, vapidDetails: { subject, publicKey: k.publicKey, privateKey: k.privateKey } })).catch((e: { statusCode?: number }) => { if (e.statusCode === 404 || e.statusCode === 410) vault.push.del(s.id); }); })); } };
+  // Uma subscrição Web Push pertence ao navegador, não à conta que está visível.
+  // Nunca transportar nomes, mensagens, identificadores ou destinos privados para o ecrã bloqueado.
+  const activity=JSON.stringify({title:'Lusorae',text:'Tens atividade nova. Abre o Lusorae para ver.',tag:'lusorae-activity',href:'/'});
+  return { key: k.publicKey, async send(user: string, _n: { title: string; text: string; href: string; tag: string }) {
+    await Promise.all(vault.push.by('user',user).map(async s=>{
+      const current=()=>vault.push.get(s.id)===s;
+      const eligible=()=>{const session=vault.sessions.get(s.session);return current()&&!!session&&session.user===user&&sessionValid(session,Date.now());};
+      const discard=()=>{if(current())vault.push.del(s.id);};
+      if(!eligible()){discard();return;}
+      let sub;try{sub=parsePushSubscription(s.sub);}catch{discard();return;}
+      // boundedPush executa numa microtarefa: confirma novamente a sessão e a subscrição.
+      await boundedPush(async options=>{
+        if(!eligible()){discard();return;}
+        await webpush.sendNotification(sub,activity,{...options,TTL:86400,vapidDetails:{subject,publicKey:k.publicKey,privateKey:k.privateKey}});
+      }).catch((e:{statusCode?:number})=>{if(e.statusCode===404||e.statusCode===410)discard();});
+    }));
+  } };
 }
 
 /**
