@@ -12,7 +12,7 @@ import { tellTerms, TERMS } from './terms';
 import { DAY, fold, HOUR, MIN } from './text';
 
 export interface CredRow { id: string; email?: string; emailOk?: boolean; welcomePending?: boolean; phone?: string; phoneOk?: boolean; hash?: string; totp?: string; totpOn?: boolean; step?: number; recovery: string[]; authVersion?: number; failed: number; locked?: number; ext: string[] }
-export interface SessionRow { id: string; user: string; at: number; seen: number; ua: string; ip: string; staffProof?: true; staffProofAt?: number }
+export interface SessionRow { id: string; user: string; at: number; seen: number; ua: string; ip: string; staffProof?: true; staffProofAt?: number; pushEpoch?: number }
 export interface CodeRow { id: string; hash: string; until: number; tries: number; data?: string; ownerVersion?: number }
 export interface PasskeyRow { id: string; user: string; key: string; counter: number; transports?: string[]; name: string; at: number }
 export interface PushRow { id: string; user: string; session: string; sub: string }
@@ -89,6 +89,12 @@ const find = (a: AuthEnv, who: string): CredRow | undefined => { const k = conta
 export const sessionValid = (s: SessionRow, now: number) => s.at > now - 90 * DAY && s.seen > now - 30 * DAY;
 export const staffSessionVerified = (vault: Vault, s: SessionRow, now: number) => !!s.staffProof && (s.staffProofAt ?? s.at) > now - 12 * HOUR && sessionValid(s, now) && accessOf(vault, s.user).two;
 function removeSessions(vault: Vault, ids: string[]) { const set = new Set(ids); for (const id of ids) vault.sessions.del(id); for (const p of vault.push.all()) if (set.has(p.session)) vault.push.del(p.id); }
+/** O navegador partilha a inscrição push entre contas, mas não a autorização.
+ * Não terminar a sessão guardada nem desativar notificações noutro aparelho. */
+function detachPush(vault:Vault,ids:string[]) {
+ const set=new Set(ids);for(const id of set){const s=vault.sessions.get(id);if(s)vault.sessions.patch(id,{pushEpoch:(s.pushEpoch??0)+1});}
+ for(const p of vault.push.all())if(set.has(p.session))vault.push.del(p.id);
+}
 export async function sessionOf(vault: Vault, t: string | undefined, now: number) {
   if (!t || !/^[A-Za-z0-9_-]{43}$/.test(t)) return;
   const s = vault.sessions.get(await digest(t)); if (!s) return;
@@ -111,10 +117,10 @@ export const accessOf = (vault: Vault, user: string, now=Date.now()) => {const s
 function bootstrapAdmin(a:AuthEnv,user:string) { const u=a.x.db.users.get(user),c=a.vault.creds.get(user); if(!a.admin||!u||!c||!(age(u.birth,a.x.now)>=18)||a.x.db.users.all().some(k=>k.role==='admin')) return; if((c.emailOk && c.email===a.admin)||(c.phoneOk && c.phone===a.admin)) a.x.db.users.patch(u.id,{role:'admin'}); }
 export async function open(a: AuthEnv, user: string, staffProof=false, expectedVersion=currentVersion(a.vault,user)) {
   const u = a.x.db.users.get(user); if (!u) throw new Fault('Esta conta já não existe.', 'nada');
-  const c = a.vault.creds.get(user), known = a.vault.sessions.by('user', user), t = token(), others: string[] = [], replaced: string[] = []; for (const o of a.tokens) { const s = await sessionOf(a.vault, o, a.x.now); if (s && s.user !== user) others.push(o); else if (s) replaced.push(s.id); } const hashed=await digest(t);if(!a.vault.creds.has(user)||currentVersion(a.vault,user)!==expectedVersion||!a.x.db.users.has(user))throw stale();
+  const c = a.vault.creds.get(user), known = a.vault.sessions.by('user', user), t = token(), others: string[] = [], replaced: string[] = [], inactive:string[]=[]; for (const o of a.tokens) { const s = await sessionOf(a.vault, o, a.x.now); if (s && s.user !== user) {others.push(o);inactive.push(s.id);} else if (s) replaced.push(s.id); } const hashed=await digest(t);if(!a.vault.creds.has(user)||currentVersion(a.vault,user)!==expectedVersion||!a.x.db.users.has(user))throw stale();
   // Uma nova autenticação pode reativar a conta; sessões anteriores à
   // desativação nunca recuperam acesso, mesmo em registos legados.
-  if(a.x.db.users.get(user)?.status==='desativada'){a.closed(closeSessions(a.vault,user));a.x.db.users.patch(user,{status:'ativa'});}removeSessions(a.vault,replaced);a.closed(replaced);
+  if(a.x.db.users.get(user)?.status==='desativada'){a.closed(closeSessions(a.vault,user));a.x.db.users.patch(user,{status:'ativa'});}removeSessions(a.vault,replaced);a.closed(replaced);detachPush(a.vault,inactive);
   if(a.x.db.users.get(user)?.inactiveWarning) a.x.db.users.patch(user,{seen:a.x.now,inactiveWarning:undefined});
   a.vault.sessions.put({ id: hashed, user, at: a.x.now, seen: a.x.now, ua: a.ua.slice(0, 200), ip: a.ip, ...(staffProof && {staffProof:true as const,staffProofAt:a.x.now}) }); a.set([t, ...others].slice(0, 6));
   if (c?.email && c.emailOk && a.methods.email && known.length && !known.some((s) => s.ua === a.ua.slice(0, 200))) void a.deliver(c.email, `Nova entrada na tua conta ${a.site}`, `Entraram na tua conta @${u.handle} num dispositivo novo: ${device(a.ua)}.\n\nSe não foste tu, muda a palavra-passe e termina as outras sessões em ${a.origin}/definicoes/seguranca`).catch(() => {});
@@ -235,7 +241,13 @@ export const authOps = {
     revokeOthers(a,c.id);a.vault.creds.patch(c.id,{hash,failed:0,locked:undefined});credentialNotice(a,c,'Recuperação da palavra-passe concluída');return gate(a,c.id);
   }),
 
-  switchTo: op(obj({ user: id }), async (a, i) => { for (const t of a.tokens) if ((await sessionOf(a.vault, t, a.x.now))?.user === i.user && a.x.db.users.get(i.user)?.status!=='desativada' && a.x.db.users.has(i.user)) { a.set([t, ...a.tokens.filter((o) => o !== t)]); return { ok: true }; } throw new Fault('Entra outra vez nessa conta.', 'entrar'); }),
+  switchTo: op(obj({user:id}),async(a,i)=>{
+    const entries:(readonly [string,SessionRow])[]=[];for(const t of a.tokens){const s=await sessionOf(a.vault,t,a.x.now);if(s)entries.push([t,s]);}
+    const selected=entries.find(([,s])=>s.user===i.user),u=a.x.db.users.get(i.user),current=selected&&a.vault.sessions.get(selected[1].id);
+    if(!selected||!u||u.status==='desativada'||!current||!sessionValid(current,a.x.now))throw new Fault('Entra outra vez nessa conta.','entrar');
+    detachPush(a.vault,entries.filter(([t])=>t!==selected[0]).map(([,s])=>s.id));
+    a.set([selected[0],...a.tokens.filter(t=>t!==selected[0])]);return {ok:true};
+  }),
   logout: op(obj({ all: opt(bool) }), async (a, i) => { const out = i.all ? a.tokens : a.tokens.slice(0, 1), ids = []; for (const t of out) { const h = await digest(t); ids.push(h); a.vault.sessions.del(h); for (const p of a.vault.push.all()) if (p.session === h) a.vault.push.del(p.id); } a.closed(ids); a.set(i.all ? [] : a.tokens.slice(1)); return { ok: true }; }),
   security: op(none, async (a) => { const { s, c } = await me(a), hide = (e?: string) => e && (e.includes('@') ? e.replace(/^(.{2}).*(@.*)$/, '$1…$2') : `${e.slice(0, 4)} … ${e.slice(-3)}`); return { password: !!c.hash, email: hide(c.email), emailOk: !!c.emailOk, phone: hide(c.phone), phoneOk: !!c.phoneOk, totp: !!c.totpOn, recovery: c.recovery.length, google: c.ext.some((e) => e.startsWith('google:')), apple: c.ext.some((e) => e.startsWith('apple:')), passkeys: a.vault.passkeys.by('user', c.id).map((p) => ({ id: p.id, name: p.name, at: p.at })), sessions: a.vault.sessions.by('user', c.id).sort((m, n) => n.seen - m.seen).map((k) => ({ id: k.id, device: device(k.ua), ip: k.ip, at: k.at, seen: k.seen, current: k.id === s.id })) }; }),
   revoke: op(obj({ session: opt(id) }), async (a, i) => { const { s } = await me(a), out = a.vault.sessions.by('user', s.user).filter((k) => (i.session ? k.id === i.session : k.id !== s.id)).map((k) => k.id); for (const o of out) { a.vault.sessions.del(o); for (const p of a.vault.push.all()) if (p.session === o) a.vault.push.del(p.id); } a.closed(out);invalidateCodes(a.vault,s.user);bumpAuth(a.vault,s.user); return { n: out.length }; }),
@@ -284,7 +296,12 @@ export const authOps = {
   passkeyName: op(obj({ id: raw(1000), name: text(40, 1) }), async (a, i) => { const { c } = await me(a), p = a.vault.passkeys.get(i.id); if (p?.user !== c.id) throw new Fault('Esta chave não é tua.', 'proibido'); a.vault.passkeys.patch(p.id, { name: i.name }); return { ok: true }; }),
   passkeyRemove: op(obj({ id: raw(1000), proof: opt(raw(200)) }), async (a, i) => { const { s, c, u } = await me(a), p = a.vault.passkeys.get(i.id); sensitiveSession(a,s,u); if(u.role!=='pessoa' && a.methods.server && !c.totpOn && a.vault.passkeys.count('user',c.id)===1) throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido'); if (p?.user !== c.id) throw new Fault('Esta chave não é tua.', 'proibido'); if (!c.hash && !c.emailOk && !c.phoneOk && !c.ext.length && a.vault.passkeys.count('user', c.id) === 1) throw new Fault('É a tua única forma de entrar. Junta primeiro uma palavra-passe ou um email.'); await prove(a,c,s,i.proof);sameSession(a,c,s);if(!a.vault.passkeys.has(p.id))throw stale();if(a.x.db.users.get(c.id)?.role!=='pessoa'&&a.methods.server&&!a.vault.creds.get(c.id)?.totpOn&&a.vault.passkeys.count('user',c.id)===1)throw new Fault('A equipa deve manter uma forma de autenticação reforçada.','proibido');a.vault.passkeys.del(p.id); revokeOthers(a,c.id,s.id); return { ok: true }; }),
 
-  pushOn:op(obj({sub:raw(4000)}),async(a,i)=>{const {s,c}=await me(a),sub=parsePushSubscription(i.sub);a.hit(`push:${c.id}`,10,HOUR);const key=await digest(sub.endpoint),old=a.vault.push.get(key);sameSession(a,c,s);const u=a.x.db.users.get(c.id);if(!active(a.x,u)||u.memorial)throw new Fault('Esta conta não pode ativar notificações.','proibido');if(old&&old.user!==c.id)throw new Fault('Esta subscrição pertence a outra conta.','proibido');a.vault.push.put({id:key,user:c.id,session:s.id,sub:JSON.stringify(sub)});return {ok:true};}),
+  pushOn:op(obj({sub:raw(4000)}),async(a,i)=>{const {s,c}=await me(a),sub=parsePushSubscription(i.sub);a.hit(`push:${c.id}`,10,HOUR);const key=await digest(sub.endpoint),old=a.vault.push.get(key);sameSession(a,c,s);if((a.vault.sessions.get(s.id)?.pushEpoch??0)!==(s.pushEpoch??0))throw stale();const u=a.x.db.users.get(c.id);if(!active(a.x,u)||u.memorial)throw new Fault('Esta conta não pode ativar notificações.','proibido');if(old&&old.user!==c.id)throw new Fault('Esta subscrição pertence a outra conta.','proibido');a.vault.push.put({id:key,user:c.id,session:s.id,sub:JSON.stringify(sub)});return {ok:true};}),
+  pushStatus:op(obj({endpoint:raw(2000)}),async(a,i)=>{
+    const {s,c}=await me(a),key=await digest(i.endpoint);sameSession(a,c,s);
+    const p=a.vault.push.get(key),u=a.x.db.users.get(c.id),live=a.vault.sessions.get(s.id);
+    return {on:!!live&&sessionValid(live,a.x.now)&&active(a.x,u)&&!u.memorial&&p?.user===c.id&&p.session===s.id};
+  }),
   pushOff:op(obj({endpoint:raw(2000)}),async(a,i)=>{const {c}=await me(a),key=await digest(i.endpoint);if(a.vault.push.get(key)?.user===c.id)a.vault.push.del(key);return {ok:true};}),
   deleteAccount: op(obj({ proof: opt(raw(200)), handle: text(20) }), async (a, i) => { const { s, c, u } = await me(a); if (i.handle.toLowerCase().replace(/^@/, '') !== u.handle) throw new Fault('Escreve o teu nome de utilizador para confirmar.'); sensitiveSession(a,s,u); await prove(a,c,s,i.proof);sameSession(a,c,s);let out: string[] = []; eraseUser({ ...a.x, me: c.id }, c.id, () => { out = purge(a.vault, c.id); }); a.closed(out); a.set(a.tokens.slice(1)); return { ok: true }; }),
 };

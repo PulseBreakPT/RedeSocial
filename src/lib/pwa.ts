@@ -22,11 +22,16 @@ export function startPwa() {
   if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
 }
 const bytes = (k: string) => Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), (x) => x.charCodeAt(0));
-export const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && import.meta.env.PROD;
-export const pushState = async () => (canPush() ? !!await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription() : false);
+export const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && import.meta.env.PROD;
+export const pushState = async () => {
+  if(!canPush()||DEMO)return false;
+  const sub=await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+  return sub?(await auth('pushStatus',{endpoint:sub.endpoint})).on:false;
+};
 export async function setPush(on: boolean, key?: string) {
+  if (!canPush() || !key || DEMO) return false;
   if (on && await Notification.requestPermission() !== 'granted') return false;
-  if (!canPush() || !key) return on; const m = (await navigator.serviceWorker.ready).pushManager, old = await m.getSubscription();
+  const m = (await navigator.serviceWorker.ready).pushManager, old = await m.getSubscription();
   if (!on) { if (old) { await auth('pushOff', { endpoint: old.endpoint }); await old.unsubscribe(); } return false; }
   await auth('pushOn', { sub: JSON.stringify(old ?? await m.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })) }); return true;
 }
