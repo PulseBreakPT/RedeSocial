@@ -113,6 +113,12 @@ class TestManifest(unittest.TestCase):
         with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
 
     def test_provider_restricted(self):
+        manifest=fixture()
+        manifest.find('application/provider').set(A+'name','androidx.core.content.FileProvider')
+        with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+        for field,value in [('exported','true'),('grantUriPermissions','false')]:
+            manifest=fixture();manifest.find('application/provider').set(A+field,value)
+            with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
         manifest=fixture();manifest.find('application/provider').set(A+'authorities','synthetic.invalid')
         with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
         manifest=fixture();ET.SubElement(manifest.find('application'),'provider',{A+'name':'synthetic.Provider',A+'exported':'false',A+'grantUriPermissions':'true'})
@@ -120,6 +126,38 @@ class TestManifest(unittest.TestCase):
 
 
 class TestArchive(unittest.TestCase):
+    def test_splash_provider_bytecode_definition(self):
+        # Minimal structural DEX fixture, not executable bytecode.
+        target=('L'+gate.FILE_PROVIDER.replace('.','/')+';').encode()
+        parent=b'Landroidx/core/content/FileProvider;'
+        def dex(superclass=parent, defined=True, flags=0x11):
+            values=[target,superclass]
+            data=bytearray(112+8+8+(32 if defined else 0))
+            data[:8]=b'dex\n035\x00'
+            struct.pack_into('<II',data,36,112,0x12345678)
+            struct.pack_into('<II',data,56,2,112)
+            struct.pack_into('<II',data,64,2,120)
+            struct.pack_into('<II',data,120,0,1)
+            if defined:
+                struct.pack_into('<II',data,96,1,128)
+                struct.pack_into('<III',data,128,0,flags,1)
+            for i,value in enumerate(values):
+                struct.pack_into('<I',data,112+4*i,len(data))
+                data.extend(bytes([len(value)])+value+b'\x00')
+            struct.pack_into('<I',data,32,len(data))
+            return data
+        with tempfile.TemporaryDirectory() as folder:
+            target_bundle=Path(folder)/'provider.aab'
+            for data,extra,valid in [(dex(),False,True),(dex(defined=False),False,False),
+                                     (dex(b'Ljava/lang/Object;'),False,False),
+                                     (dex(flags=1),False,False),(dex(),True,False)]:
+                with zipfile.ZipFile(target_bundle,'w') as archive:
+                    archive.writestr('base/dex/classes.dex',data)
+                    if extra:archive.writestr('base/dex/classes2.dex',data)
+                if valid:gate.verify_provider_bytecode(target_bundle)
+                else:
+                    with self.assertRaises(gate.GateError):gate.verify_provider_bytecode(target_bundle)
+
     def test_unsigned_no_native_libraries(self):
         with tempfile.TemporaryDirectory() as folder:
             target=Path(folder)/'synthetic.aab'

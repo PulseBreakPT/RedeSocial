@@ -16,9 +16,13 @@ test('wrapper fixa API 36 e dependências; sem permissões sensíveis ou WebView
   assert.match(manifest,/DEFAULT_URL"\s+android:value="https:\/\/lusorae\.pt\/entrar"/);
   assert.deepEqual([...manifest.matchAll(/android:host="([^"]+)"/g)].map(m=>m[1]),['lusorae.pt']);
   assert.match(manifest,/android:autoVerify="true"/);
-  assert.match(manifest,/FileProvider[\s\S]*?android:exported="false" android:grantUriPermissions="true"/);
+  assert.match(manifest,/android:name="pt\.lusorae\.app\.LusoraeSplashFileProvider"\s+android:authorities="\$\{applicationId\}\.twa\.splash"\s+android:exported="false" android:grantUriPermissions="true"/);
+  assert.doesNotMatch(manifest,/android:name="androidx\.core\.content\.FileProvider"/);
+  assert.match(read('./app/src/main/java/pt/lusorae/app/LusoraeSplashFileProvider.java'),/public final class LusoraeSplashFileProvider extends FileProvider\s*\{\s*\}/);
   assert.match(read('./app/src/main/res/xml/splash_paths.xml'),/<files-path name="twa_splash" path="twa_splash\/"/);
-  assert.doesNotMatch(read('./app/src/main/res/xml/splash_paths.xml'),/root-path|external-path/);
+  const splashPaths=read('./app/src/main/res/xml/splash_paths.xml');
+  assert.match(splashPaths,/<paths>\s*<files-path name="twa_splash" path="twa_splash\/"\s*\/?>\s*<\/paths>/);
+  assert.doesNotMatch(splashPaths,/root-path|external-path/);
 });
 const synthetic=(start)=>Array.from({length:32},(_,i)=>(i+start).toString(16).padStart(2,'0')).join(':');
 test('DAL suporta certificados diferentes, numa só declaração determinística, sem duplicados',()=>{

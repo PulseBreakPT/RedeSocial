@@ -28,6 +28,7 @@ if [[ "${1:-}" == "--compile" ]]; then
   bundle=app/build/outputs/bundle/release/app-release.aab
   # Verifica o ficheiro real, incluindo ausência de assinatura e de bibliotecas nativas.
   python3 -B verify_bundle.py archive "$bundle"
+  python3 -B verify_bundle.py provider "$bundle"
   # bundletool é opcional para uma primeira compilação; a validação profunda requer
   # o JAR oficial autorizado. Copiar para área temporária e verificar antes de executar.
   if [[ -n "${BUNDLETOOL_JAR:-}" ]]; then

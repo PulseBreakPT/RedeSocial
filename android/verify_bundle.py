@@ -17,7 +17,7 @@ PKG = 'pt.lusorae.app'
 ANDROID = '{http://schemas.android.com/apk/res/android}'
 LAUNCHER = 'com.google.androidbrowserhelper.trusted.LauncherActivity'
 FOCUS = 'com.google.androidbrowserhelper.trusted.FocusActivity'
-FILE_PROVIDER = 'androidx.core.content.FileProvider'
+FILE_PROVIDER = PKG + '.LusoraeSplashFileProvider'
 PROVIDER_AUTHORITY = PKG + '.twa.splash'
 SELF_PERMISSION = PKG + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 BUNDLETOOL_SHA = 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29'
@@ -131,6 +131,51 @@ def dex_crypto_method_indexes(data):
 
 def dex_crypto_references(data):
     return sorted(set(dex_crypto_method_indexes(data).values()))
+
+
+def verify_provider_bytecode(path):
+    """Confirm the compiled class definition (not just a string/reference) and its AndroidX superclass."""
+    target = 'L' + FILE_PROVIDER.replace('.', '/') + ';'
+    parent = 'Landroidx/core/content/FileProvider;'
+    definitions = []
+    with zipfile.ZipFile(path) as archive:
+        for entry in archive.infolist():
+            if not re.fullmatch(r'base/dex/classes(?:[1-9][0-9]*)?\.dex', entry.filename):
+                continue
+            require(entry.file_size <= 64 * 1024 * 1024, 'DEX acima do limite de validação.')
+            data = archive.read(entry)
+            # Reuse header/table validation for supported DEX versions.
+            dex_crypto_method_indexes(data)
+            u32 = lambda offset: struct.unpack_from('<I', data, offset)[0]
+            strings, so, types, to, classes, co = (u32(o) for o in (56, 60, 64, 68, 96, 100))
+            require((classes == 0 and co == 0) or (co >= 112 and co + 32 * classes <= len(data)),
+                    'Tabela class_defs DEX fora dos limites.')
+
+            def descriptor(index):
+                require(index < types, 'Índice de classe DEX inválido.')
+                string = u32(to + 4 * index)
+                require(string < strings, 'Índice de descritor DEX inválido.')
+                start = u32(so + 4 * string)
+                require(112 <= start < len(data), 'Offset de descritor DEX inválido.')
+                for _ in range(5):
+                    require(start < len(data), 'Comprimento DEX inválido.')
+                    byte = data[start]
+                    start += 1
+                    if not byte & 128:
+                        break
+                else:
+                    raise GateError('Comprimento DEX inválido.')
+                end = data.find(b'\x00', start, min(start + 512, len(data)))
+                return data[start:end].decode('ascii', 'ignore') if end >= 0 else ''
+
+            for i in range(classes):
+                class_idx, flags, super_idx = struct.unpack_from('<III', data, co + 32 * i)
+                if descriptor(class_idx) == target:
+                    definitions.append((descriptor(super_idx), flags))
+    require(len(definitions) == 1, 'Subclasse FileProvider ausente ou duplicada no DEX.')
+    superclass, flags = definitions[0]
+    require(superclass == parent and flags & 0x11 == 0x11 and not flags & 0x400,
+            'Subclasse FileProvider compilada divergente.')
 
 
 # O formato de saída de dexdump -d vem do AOSP (dumpBytecodes/dumpInstruction).
@@ -292,6 +337,7 @@ def verify_manifest(root):
         require(name!='androidx.profileinstaller.ProfileInstallReceiver',
                 'Receiver de benchmarking não deve integrar o release.')
         if tag=='provider':
+            require(name!='androidx.core.content.FileProvider', 'FileProvider direto não permitido por compatibilidade.')
             if name==FILE_PROVIDER:
                 require(exported=='false' and a(c,'grantUriPermissions')=='true'
                         and a(c,'authorities')==PROVIDER_AUTHORITY, 'FileProvider fora do âmbito esperado.')
@@ -331,7 +377,7 @@ def verify_manifest(root):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('kind',choices=('bundletool','archive','manifest','inventory'))
+    parser.add_argument('kind',choices=('bundletool','archive','manifest','inventory','provider'))
     parser.add_argument('path')
     parser.add_argument('--dexdump',type=Path)
     parser.add_argument('--dependencies',type=Path)
@@ -341,6 +387,8 @@ def main():
             verify_bundletool(args.path)
         elif args.kind=='archive':
             verify_archive(args.path)
+        elif args.kind=='provider':
+            verify_provider_bytecode(args.path)
         elif args.kind=='inventory':
             print(json.dumps(inventory_archive(args.path,args.dexdump,args.dependencies),sort_keys=True))
         else:
