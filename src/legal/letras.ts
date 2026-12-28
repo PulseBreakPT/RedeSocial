@@ -2,6 +2,7 @@
 /** `file` é o começo do nome do ficheiro em public/fonts. Um teste confirma que não falta nenhuma. */
 export const LETTERS: { name: string; file: string; by: string; url: string; use: string }[] = [
   { name: 'DM Sans', file: 'DMSans', by: 'Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)', url: 'https://github.com/googlefonts/dm-fonts', use: 'Textos' },
+  { name: 'Fraunces', file: 'Fraunces-700Italic', by: 'Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)', url: 'https://github.com/undercasetype/Fraunces', use: 'Assinatura da marca' },
   { name: 'Manrope', file: 'Manrope', by: 'Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)', url: 'https://github.com/googlefonts/manrope', use: 'Títulos' },
   { name: 'Barlow Condensed', file: 'BarlowCondensed-600', by: 'Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)', url: 'https://github.com/jpt/barlow', use: 'Números grandes' },
   { name: 'Anton', file: 'Anton', by: 'Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)', url: 'https://github.com/googlefonts/AntonFont', use: 'Histórias' },

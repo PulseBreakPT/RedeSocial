@@ -7,13 +7,13 @@ import { t } from '../lib/i18n';
 import { pick, send } from '../lib/media';
 import { Area, Button, Field } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { floorOf } from '../ui/floor';
+import { defaultCover } from './coverArt';
 import { Select, Stack, Switch, Words, Wrong } from '../ui/kit';
 import { toast } from '../ui/toast';
 import { Mold } from './FloorPicker';
 
 export function GroupForm({ g, name, done, onClose }: { name: string; g?: Group | undefined; done?: ((id: string) => void) | undefined; onClose: () => void }) {
-  const [f, setF] = useState<In<'createGroup'>>({ question:g?.question??'',excluded:g?.excluded??'',name: g?.name ?? name, about: g?.about ?? '', topic: g?.topic ?? '', privacy: g?.privacy ?? 'publico', rules: g?.rules ?? [], askJoin: g?.askJoin ?? false, askPost: g?.askPost ?? false, welcome: g?.welcome ?? '', tone: g?.tone ?? 0, floor: g ? floorOf(g) : 3, ...(g?.photo && { photo: g.photo }), ...(g?.cover && { cover: g.cover }) }), [error, setError] = useState(''), [busy, setBusy] = useState(false), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x }));
+  const [f, setF] = useState<In<'createGroup'>>({ question:g?.question??'',excluded:g?.excluded??'',name: g?.name ?? name, about: g?.about ?? '', topic: g?.topic ?? '', privacy: g?.privacy ?? 'publico', rules: g?.rules ?? [], askJoin: g?.askJoin ?? false, askPost: g?.askPost ?? false, welcome: g?.welcome ?? '', tone: g?.tone ?? 0, floor: g?.floor ?? defaultCover(true), ...(g?.photo && { photo: g.photo }), ...(g?.cover && { cover: g.cover }) }), [error, setError] = useState(''), [busy, setBusy] = useState(false), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x }));
   const make = useDo('createGroup', { quiet: true, done: (r) => { onClose(); done?.(r.id); } }), save = useDo('updateGroup', { quiet: true, also: ['posts', 'chats'], ok: t('Guardado.'), done: onClose }), bad = { onError: (e: Error) => setError(t(e.message)) };
   const up = async (k: 'photo' | 'cover') => { const [x] = await pick('image/*'); if (!x) return; setBusy(true); try { set({ [k]: (await send(x, { max: k === 'photo' ? 512 : 1800 })).id }); } catch (e) { toast((e as Error).message); } setBusy(false); };
   return <Dialog quiet={!!g} title={g ? t('Editar comunidade') : t('Nova comunidade')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button type="submit" form="grupo" variant="yes" disabled={busy || make.isPending || save.isPending}>{g ? t('Guardar') : t('Criar')}</Button></>}><form id="grupo" onSubmit={(e: FormEvent) => { e.preventDefault(); setError(''); if (g) save.mutate({ id: g.id, ...f }, bad); else make.mutate(f, bad); }}><Stack gap={16}>

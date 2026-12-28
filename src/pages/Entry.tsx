@@ -1,7 +1,7 @@
 import { TERMS } from '../../core/termsVersion';
 import { BirthDay } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
-import { Fingerprint, MessageCircle, Heart } from 'lucide-react';
+import { Fingerprint } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { auth, DEMO } from '../api/backend';
@@ -12,12 +12,15 @@ import { t } from '../lib/i18n';
 import { firstName, fold, inThrees, tidyPhone } from '../lib/util';
 import { ONLINE_SAFETY_REMINDER } from '../legal/onlineSafety';
 import { kept, useKeep } from '../lib/view';
-import { deckTheme } from '../theme/themes';
-import { bp, c, ease, font } from '../theme/tokens.stylex';
+import { saving } from '../lib/prefs';
+import varandas from '../art/varandas.webp';
+import esplanada from '../art/esplanada.webp';
+import amigos from '../art/amigos.webp';
+import { bp, c } from '../theme/tokens.stylex';
 import { answer, usePending } from '../ui/ask';
-import { Avatar, Button, Field, Icon } from '../ui/controls';
+import { Avatar, Button, Field } from '../ui/controls';
 import { CheckRow, Chips, Line, Progress, Row, Stack, Text, Wrong } from '../ui/kit';
-import { Mark } from '../ui/Mark';
+import { Mark, Wordmark } from '../ui/Mark';
 import { ModalHost } from '../ui/modal';
 import { toast, useToast } from '../ui/toast';
 import './entry.css';
@@ -37,37 +40,15 @@ function EntryAskHost() {
   return pending && Host ? <Host /> : null;
 }
 
-const land = stylex.keyframes({ from: { opacity: 0, translate: '0 18px' } });
 const s = stylex.create({
   law: { color: c.link, fontWeight: 600, textDecorationLine: 'underline', textUnderlineOffset: 3 }, small: { display: 'inline-flex', alignItems: 'center', minHeight: 32, fontSize: 13, color: { default: c.muted, ':hover': c.ink } },
   page: { minHeight: '100dvh', display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1.15fr) minmax(440px, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: { default: '1fr', [bp.compact]: 'auto 1fr' }, backgroundColor: 'var(--m)' },
-  stage: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 40, padding: { default: 48, [bp.compact]: 28, [bp.phone]: '22px 20px' }, color: c.ink },
-  brand: { display: 'flex', alignItems: 'center', gap: 12, fontFamily: font.big, fontWeight: 700, fontSize: { default: 31, [bp.phone]: 31 }, letterSpacing: '-.05em', lineHeight: 1 }, h1: { fontSize: { default: 61, [bp.compact]: 49, [bp.phone]: 31 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', maxWidth: '12ch' },
-  show: { display: { default: 'grid', [bp.compact]: 'none' }, gridTemplateColumns: 'minmax(0, 0.62fr) minmax(0, 1fr)', gap: 16, maxWidth: 640 }, col: { display: 'grid', alignContent: 'end', gap: 12 },
-  piece: { animationName: land, animationDuration: '620ms', animationTimingFunction: ease.out, animationFillMode: 'backwards' }, after: (ms: string) => ({ animationDelay: ms }),
-  story: { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 24, aspectRatio: '4/5', padding: 16, borderRadius: 24, backgroundColor: c.deck2, boxShadow: `inset 0 0 0 1px ${c.deck3}` }, ring: { width: 'fit-content', padding: 2, borderRadius: '50%', borderWidth: 2, borderStyle: 'solid', borderColor: c.solid }, storyText: { fontFamily: font.big, fontSize: 20, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.04em' },
-  post: { display: 'grid', gap: 12, padding: 16, borderRadius: 24, backgroundColor: 'light-dark(#ffffff, #f7f4f4)', color: '#1f1b1c' }, by: { display: 'flex', alignItems: 'center', gap: 12, fontSize: 14, fontWeight: 700, lineHeight: 1.25 }, when: { display: 'block', fontSize: 12, fontWeight: 400, color: '#5f5a5d' }, postText: { fontFamily: font.big, fontSize: 20, fontWeight: 600, lineHeight: 1.3, letterSpacing: '-.03em' }, foot: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, color: '#5f5a5d' }, liked: { color: '#d42a55' }, talk: { marginLeft: 10 },
-  notice: { display: 'flex', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: c.deck2, fontSize: 13, lineHeight: 1.35 },
-  bubble: { width: 'fit-content', maxWidth: '92%', paddingBlock: 10, paddingInline: 16, borderRadius: 16, fontSize: 16, lineHeight: 1.4 }, left: { borderBottomLeftRadius: 6, backgroundColor: c.deck3 }, right: { justifySelf: 'end', borderBottomRightRadius: 6, backgroundColor: c.solid, color: c.onSolid },
   sheet: { display: 'grid', alignContent: { default: 'center', [bp.compact]: 'start' }, justifyItems: 'center', padding: { default: 48, [bp.phone]: '28px 20px 40px' }, borderRadius: { default: '24px 0 0 24px', [bp.compact]: '24px 24px 0 0' }, backgroundColor: c.wash, color: c.ink }, form: { display: 'grid', gap: 24, width: '100%', maxWidth: 420 }, h2: { fontSize: 31, fontWeight: 700, letterSpacing: '-.035em', lineHeight: 1.15 }, submit: { minHeight: 48, fontSize: 16 },
   or: { display: 'flex', alignItems: 'center', gap: 12, color: c.muted, fontSize: 13, '::before': { content: '""', flexGrow: 1, height: 1, backgroundColor: c.rule }, '::after': { content: '""', flexGrow: 1, height: 1, backgroundColor: c.rule } }, social: { display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: 12, fontWeight: 600, fontSize: 16, backgroundColor: { default: c.paper, ':hover': c.hover }, boxShadow: `inset 0 0 0 1px ${c.field}`, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, note: { position: 'fixed', bottom: 24, left: '50%', translate: '-50% 0', maxWidth: 'calc(100vw - 32px)', paddingBlock: 12, paddingInline: 18, borderRadius: 16, backgroundColor: c.ink, color: c.paper, fontWeight: 600, boxShadow: c.float },
 });
 const toHandle = (name: string) => fold(name).trim().split(/\s+/).slice(0, 2).join('.').replace(/[^a-z0-9_.]/g, '').slice(0, 20);
 /** Cada nome de utilizador começa com a sua cor; muda-se no perfil. */
 const toTone = (handle: string) => [...handle].reduce((n, x) => n + x.charCodeAt(0), 0) % 6;
-/** No telemóvel não cabe a rede toda: ficam as caras de quem está. */
-const Faces = () => <div aria-hidden className="x-caras">{['Inês Valadares', 'Rui Barroso', 'Beatriz Sá', 'Tomás Leal', 'Marta Pinho', 'Nuno Reis'].map((name, i) => <span key={name}><Avatar who={{ name, tone: (i * 2 + 3) % 6 }} size={48} /></span>)}</div>;
-/** Um bocadinho da rede: uma história, uma publicação, um aviso e uma conversa. */
-const Show = () => <div aria-hidden {...stylex.props(s.show)}>
-  <div {...stylex.props(s.col)}>
-    <div {...stylex.props(s.piece, s.after('120ms'), s.story)}><span {...stylex.props(s.by)}><span {...stylex.props(s.ring)}><Avatar who={{ name: 'Rui Barroso', tone: 1 }} size={40} /></span>Rui</span><span {...stylex.props(s.storyText)}>{t('Teste de som às 18h. Se ouvirem um apito, sou eu.')}</span></div>
-    <div {...stylex.props(s.piece, s.after('360ms'), s.notice)}><Avatar who={{ name: 'Beatriz Sá', tone: 3 }} size={32} /><span><strong>Beatriz</strong> {t('aceitou o teu pedido de amizade')}</span></div>
-  </div>
-  <div {...stylex.props(s.col)}>
-    <div {...stylex.props(s.piece, s.after('240ms'), s.post)}><span {...stylex.props(s.by)}><Avatar who={{ name: 'Inês Valadares', tone: 3 }} size={40} /><span>Inês Valadares<span {...stylex.props(s.when)}>{t('há 14 min')}</span></span></span><span {...stylex.props(s.postText)}>{t('Entreguei hoje o projeto da casa de 38 m². O truque foi desistir do corredor.')}</span><span {...stylex.props(s.foot)}><Icon as={Heart} size={18} filled style={s.liked} />24<Icon as={MessageCircle} size={18} style={s.talk} />9</span></div>
-    {[t('Jantamos na quinta?'), t('O Tomás também vem')].map((x, i) => <span key={x} {...stylex.props(s.piece, s.after(`${480 + i * 90}ms`), s.bubble, s.left)}>{x}</span>)}<span {...stylex.props(s.piece, s.after('760ms'), s.bubble, s.right)}>{t('Eu trato da sobremesa')}</span>
-  </div>
-</div>;
 const FORCE = ['Fraca', 'Razoável', 'Boa', 'Forte'];
 /** De 0 a 3. O que mais conta é o tamanho; o nome da pessoa lá dentro não ajuda. */
 export function strength(p: string, handle: string) { if (p.length < 8 || (handle.length > 2 && p.toLowerCase().includes(handle.split(/[._]/)[0]!)) || new Set(p).size < 5 || /^(\d+|[a-z]+)$/i.test(p) && p.length < 12) return 0; const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((k) => k.test(p)).length; return Math.min(3, (p.length >= 16 ? 2 : p.length >= 11 ? 1 : 0) + (kinds >= 3 ? 1 : 0) + 1 - (kinds < 2 && p.length < 16 ? 1 : 0)); }
@@ -117,7 +98,15 @@ export default function Entry() {
   const now = FORMS[step], login = step === 'entrar' || step === 'criar', social = login && !flow && (m.google || m.apple || m.passkeys);
   return (
     <div {...stylex.props(s.page)}>
-      <div data-moldura data-mar="capa" className={`x-palco ${stylex.props(deckTheme, s.stage).className}`}><span {...stylex.props(s.brand)}><Mark size={40} />{BRAND}</span><h1 {...stylex.props(s.h1)}>{t('Entra, a\u00a0casa é\u00a0tua.')}</h1><Faces /><Show /></div>
+      <div className="x-palco" data-leve={saving() || undefined}>
+        {!saving() && <picture aria-hidden="true">
+          <source media="(min-width: 1001px)" srcSet={varandas} />
+          <source media="(prefers-color-scheme: dark)" srcSet={amigos} />
+          <img src={esplanada} alt="" fetchPriority="high" width={980} height={490} />
+        </picture>}
+        <div className="x-assinatura"><Mark size={44} /><Wordmark /></div>
+        <h1>Uma conversa <em>puxa outra.</em></h1>
+      </div>
       <main {...stylex.props(s.sheet)}><Stack gap={24} style={s.form}>
         {login && !deleting && state.accounts.length > 0 && <div><Text kind="strong">{t('Quem costuma entrar aqui')}</Text><ul>{state.accounts.map((a) => <Row key={a.id} flat lead={<Avatar who={a} size={40} />} title={a.name} sub={`@${a.handle}`} onClick={() => swap.mutate({ user: a.id })} />)}</ul></div>}
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={24}><div><h2 {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}{step === 'criar' && !DEMO && <Text kind="small">{t('A conta começa privada. O nome e o nome de utilizador permitem encontrar-te; os teus dados opcionais do perfil, presença e contactos ficam limitados. Podes mudar a visibilidade nas Definições de privacidade.')}</Text>}{step === 'criar' && <Stack gap={8}><Text kind="strong">{t('Em segurança na Internet')}</Text><Text>{t(ONLINE_SAFETY_REMINDER)}</Text><Text kind="small">{t('Lê os')} <Link to="/termos" {...stylex.props(s.law)}>{t('Termos')}</Link> {t('e as')} <Link to="/regras" {...stylex.props(s.law)}>{t('Regras da comunidade')}</Link> ({TERMS}). {t('Consulta a')} <Link to="/privacidade" {...stylex.props(s.law)}>{t('Política de privacidade')}</Link> {t('para saber como tratamos os teus dados.')}</Text><CheckRow label={t('Aceito os Termos e as Regras da comunidade.')} checked={acceptedTerms} onChange={setAcceptedTerms} /></Stack>}<Wrong>{error}</Wrong><div className="x-entra"><Button type="submit" variant="primary" full style={s.submit} disabled={busy || (step==='criar' && !DEMO && !acceptedTerms)}>{busy ? t('É só um instante…') : now.yes}</Button></div></Stack></form>

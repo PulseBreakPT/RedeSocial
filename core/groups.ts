@@ -1,3 +1,4 @@
+import { LAST_COVER } from './covers';
 import { active, as, ban, blocked, canInvitePerson, canSeeGroup, changed, friendIds, friends, groupAssociationVisible, groupLog, limit, memberOf, need, notify, own, person, rank, read, seesPost, write, idFor, onceKey, validGroupInvite, type Ctx } from './ctx';
 import { eraseChat } from './chats';
 import { eraseAlbum } from './juntos';
@@ -40,7 +41,7 @@ const MEMBER_STATES={
   banir:['membro','banido'],perdoar:['banido'],membro:['membro'],
   moderador:['membro'],admin:['membro'],dono:['membro'],cargo:['membro'],
 } satisfies Record<string,T.MemberRow['state'][]>;
-const GROUP = { question:opt(text(160)), excluded:opt(text(300)), name: text(60, 3), about: text(500), topic: text(30), privacy: one('publico', 'privado', 'secreto'), rules: list(text(200, 1), 12), askJoin: bool, askPost: bool, tone: int(0, 5), floor: opt(int(0, 5)), photo: opt(text(200)), cover: opt(text(200)), welcome: opt(text(300)) };
+const GROUP = { question:opt(text(160)), excluded:opt(text(300)), name: text(60, 3), about: text(500), topic: text(30), privacy: one('publico', 'privado', 'secreto'), rules: list(text(200, 1), 12), askJoin: bool, askPost: bool, tone: int(0, 5), floor: opt(int(0, LAST_COVER)), photo: opt(text(200)), cover: opt(text(200)), welcome: opt(text(300)) };
 
 export const groups = {
   getGroups: read('groups', none, (x) => x.db.groups.all().filter((g) => { const m = x.db.members.get(`${g.id}:${x.me}`); return m?.state !== 'banido' && (g.privacy !== 'secreto' || m?.state==='membro' || validGroupInvite(x,g)); }).map((g) => ({ ...groupView(x, g), ...fit(x, g) })).sort((a, b) => Number(b.joined) - Number(a.joined) || b.fit - a.fit || b.members - a.members).slice(0, 300).map(({ fit: _f, ...g }): T.Group => g)),

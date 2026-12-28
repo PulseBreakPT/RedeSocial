@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="900" android:viewportHeight="900">
+    <group android:scaleX="0.496667" android:scaleY="0.496667"
+           android:translateX="233.5" android:translateY="214.5">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+              android:pathData="M251 555 C245 516 241 479 241 434 C241 246 361 46 511 46 C592 46 644 108 644 204 C644 373 506 514 383 631 C401 679 428 700 467 700 C521 700 561 638 656 638 C704 638 735 659 766 659 C801 659 829 640 853 605 C860 595 870 596 873 610 C877 626 877 645 872 664 C853 727 801 768 730 768 C695 768 686 762 651 762 C587 762 523 829 444 829 C391 829 347 798 317 750 C268 818 210 854 142 854 C68 854 19 809 19 740 C19 642 120 567 251 555 Z M353 526 C461 429 533 301 533 205 C533 167 521 151 502 151 C444 151 346 289 346 450 Q346 491 353 526 Z M262 644 C182 653 117 699 117 742 C117 762 129 773 150 773 C199 773 251 712 262 644 Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M614 462 A111 111 0 1 1 678 562 Q672 559 666 562 L618 584 Q606 589 610 576 L632 525 Q634 520 631 515 A111 111 0 0 1 614 462 Z"/>
+    </group>
+</vector>

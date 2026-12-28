@@ -1,5 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
+import {FIRST_COVER, LAST_COVER} from '../core/covers';
+import {coverStyle, illustrations} from './features/coverArt';
+import {FLOOR_NAMES} from './ui/floor';
 import {BRAND} from './brand';
 import {DOCS} from './legal/textos';
 const read=(p:string)=>readFileSync(p,'utf8');
@@ -16,6 +19,29 @@ describe('identidade pública Lusorae',()=>{
   expect(read('android/app/src/main/res/values/strings.xml')).toContain('>Lusorae</string>');
   expect(JSON.stringify(DOCS)).not.toMatch(/\blargo\b/i);
   expect(read('scripts/public-legal.mjs')).not.toContain('Lusorae (Largo)');
+ });
+ it('usa o mesmo desenho no arranque e depois de abrir a aplicação',()=>{
+  const html=read('index.html'), react=read('src/ui/Mark.tsx');
+  for (const id of ['lusorae','lusorae-nome']) {
+   expect(html).toContain('<symbol id="'+id+'"');
+   expect(react).toContain('href="#'+id+'"');
+  }
+  expect(html).toContain('href="#lusorae"');
+  for(const [name,w,h] of [['apple-touch-icon',180,180],['favicon-32',32,32],['badge',96,96],['lusorae-resumo',1200,600]] as const){
+   const b=readFileSync('public/'+name+'.png');
+   expect([b.readUInt32BE(16),b.readUInt32BE(20)]).toEqual([w,h]);
+  }
+ });
+ it('reserva os padrões originais e só oferece ilustrações locais com identificadores estáveis',()=>{
+  expect(FIRST_COVER).toBe(FLOOR_NAMES.length);
+  for(let i=0;i<FIRST_COVER;i++)expect(coverStyle(i,false,true)).toBeUndefined();
+  expect(illustrations.at(-1)?.index).toBe(LAST_COVER);
+  expect(illustrations.map(({name})=>name)).toEqual(['Ria Formosa','Dois cafés','Andorinha','Esplanada','Amigos','À mesa','À beira-mar','Concerto']);
+  for(const {index,src} of illustrations){
+   expect(src).toMatch(/\.webp$/);
+   expect(coverStyle(index,true,true)?.backgroundImage).toContain(src);
+  }
+  expect(coverStyle(LAST_COVER+1,false,true)).toBeUndefined();
  });
  it('a marca está também nos rótulos do feed, miniaturas das histórias e ficheiros exportados',()=>{
   const texts = [

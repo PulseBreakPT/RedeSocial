@@ -1,3 +1,4 @@
+import { scene } from '../features/coverArt';
 // Nós os dois: a história de uma amizade, feita do que cada um deixou ao outro.
 import { DeadEnd, MoreOf } from '../features/society';
 import { howLong } from '../features/social';
@@ -44,7 +45,7 @@ export default function Us() {
   // Só leva o que é de quem pede: o que o outro escreveu não é nosso para guardar num ficheiro.
   const mine = () => download(`lusorae-${p.handle}.txt`, new Blob([[t('O que deixaste a {name}', { name: p.name }), '', ...data.moments.filter((m) => m.mine).map((m) => `${fullDate(m.at)}, ${t(m.reaction ? REACTION[m.reaction][0] : KIND[m.kind]?.[0] ?? 'Comentou')}: ${m.text}`)].join('\n')], { type: 'text/plain' }));
   return (
-    <Page tint={p.tone} cover={<Cover tone={p.tone} ground={floorOf(p)} />} title={t('Tu e {name}', { name })} trail={[[p.name, `/perfil/${p.handle}`]]} lead={<span className="x-par"><Avatar who={me} size={96} /><Avatar who={p} size={96} /></span>}
+    <Page tint={p.tone} cover={<Cover backdrop={scene("conversa")} tone={p.tone} ground={floorOf(p)} />} title={t('Tu e {name}', { name })} trail={[[p.name, `/perfil/${p.handle}`]]} lead={<span className="x-par"><Avatar who={me} size={96} /><Avatar who={p} size={96} /></span>}
       sub={[t('Amigos desde {when}', { when: new Date(data.since).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) }), data.messages > 0 && plural(data.messages, 'mensagem trocada', 'mensagens trocadas').replaceAll(' ', '\u00a0')].filter(Boolean).join(', ')}
       actions={p.memorial ? undefined : <><Button variant="primary" icon={Coffee} onClick={() => openPlan({ who: [p] })}>{t('Combinar')}</Button><Button icon={MessageCircle} onClick={() => void chat(p.id)}>{t('Mensagem')}</Button><Menu label={t('Mais opções')} items={[{ label: t('Vídeos a dois'), icon: Clapperboard, to: `/videos?com=${p.id}` }, { label: t('Fotografias dos dois'), icon: Images, run: () => void photos() }, { label: t('Criar álbum a dois'), icon: Images, run: () => openAlbum({ who: [p], done: (k) => void navigate(`/memorias?ver=albuns&id=${k}`) }) }, { label: t('Cápsulas do tempo'), note: t('Uma mensagem para abrirem mais tarde'), icon: Hourglass, to: '/memorias?ver=capsulas' }, data.moments.some((m) => m.mine) && { label: t('Guardar a minha parte'), note: t('Só o que tu escreveste e reagiste'), icon: Download, run: mine }]} /></>}>
       <Columns side={<>

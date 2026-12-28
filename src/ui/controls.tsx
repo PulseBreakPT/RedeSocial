@@ -230,10 +230,10 @@ export function Segments<T extends string>({ label, value, options, answer, onCh
   );
 }
 
-export function Empty({ icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
+export function Empty({ icon, title, children, action, image }: { image?: string | undefined; icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div data-mar="vazio" {...stylex.props(s.empty)}>
-      <span {...stylex.props(s.emptyIcon)}><Icon as={icon} size={26} /></span>
+      {image ? <img src={image} alt="" width={100} height={100} loading="lazy" decoding="async" /> : <span {...stylex.props(s.emptyIcon)}><Icon as={icon} size={26} /></span>}
       <h2 {...stylex.props(s.h2)}>{title}</h2>
       {children && <p {...stylex.props(s.emptyText)}>{children}</p>}
       {action && <div {...stylex.props(s.emptyAction)}>{action}</div>}

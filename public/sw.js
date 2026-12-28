@@ -1,13 +1,13 @@
 // Guarda a aplicação para abrir sem rede. Nunca guarda conversas nem ficheiros: esses pedidos vão sempre ao servidor.
-const BASE = new URL(self.registration.scope).pathname, PREFIX=`largo-static:${BASE}:`, CACHE=`${PREFIX}2`;
-const safeAsset=f=>typeof f==='string'&&!f.includes('..')&&/^(?:assets\/[A-Za-z0-9_-][\w.-]*\.(?:js|css|woff2|png|jpe?g|webp|avif|svg|wasm)|fonts\/[A-Za-z0-9_-][\w.-]*\.(?:woff2|txt)|favicon\.svg|icon-192\.png|manifest\.webmanifest)$/.test(f);
+const BASE = new URL(self.registration.scope).pathname, PREFIX=`largo-static:${BASE}:`, CACHE=`${PREFIX}3`;
+const safeAsset=f=>typeof f==='string'&&!f.includes('..')&&/^(?:assets\/[A-Za-z0-9_-][\w.-]*\.(?:js|css|woff2|png|jpe?g|webp|avif|svg|wasm)|fonts\/[A-Za-z0-9_-][\w.-]*\.(?:woff2|txt)|favicon\.svg|(?:icon-192|badge)\.png|manifest\.webmanifest)$/.test(f);
 const cacheable=r=>r.ok&&!/no-store|private/i.test(r.headers.get('cache-control')??'');
 const scoped=r=>{const u=new URL(r.url);return u.origin===location.origin&&u.pathname.startsWith(BASE);};
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   const c=await caches.open(CACHE),html=await fetch(BASE,{cache:'reload'});if(cacheable(html)&&/html/.test(html.headers.get('content-type')??''))await c.put(BASE,html.clone());
   const list = await fetch(`${BASE}ficheiros.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
   // As outras línguas e versões legais arquivadas só se guardam quando alguém as usa.
-  await Promise.allSettled((Array.isArray(list)?list:[]).filter(safeAsset).filter((f) => !/\/(paginas-\d|motor|modelos)-/.test(f)&&!/^assets\/\d{4}-\d{2}-\d{2}\.[a-f0-9]{16}-/.test(f)).map((f) => c.add(BASE + f)));
+  await Promise.allSettled((Array.isArray(list)?list:[]).filter(safeAsset).filter((f) => !f.endsWith('.webp') && !f.endsWith('Fraunces-700Italic.woff2') && !/\/(paginas-\d|motor|modelos)-/.test(f)&&!/^assets\/\d{4}-\d{2}-\d{2}\.[a-f0-9]{16}-/.test(f)).map((f) => c.add(BASE + f)));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => e.waitUntil((async () => {
   const n = e.data?.json() ?? {}; const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   if (open.some((c) => c.visibilityState === 'visible')) return; // já está a ver a aplicação
-  await self.registration.showNotification(n.title ?? 'Lusorae', { body: n.text, tag: n.tag, icon: `${BASE}icon-192.png`, badge: `${BASE}icon-192.png`, data: n.href });
+  await self.registration.showNotification(n.title ?? 'Lusorae', { body: n.text, tag: n.tag, icon: `${BASE}icon-192.png`, badge: `${BASE}badge.png`, data: n.href });
 })()));
 self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil((async () => {
   const target=new URL(String(e.notification.data??'').replace(/^\//,''),self.registration.scope);const to=target.origin===location.origin&&target.pathname.startsWith(BASE)?target.href:self.registration.scope, open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

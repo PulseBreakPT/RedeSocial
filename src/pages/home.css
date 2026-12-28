@@ -1,0 +1,8 @@
+/* A ria fica por trás das histórias, com o lado da saudação resguardado. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  [data-moldura]:has([data-ria])::before {
+    background: url('../art/ria.webp') 66% 53% / cover no-repeat;
+    mask: linear-gradient(113deg, transparent 3%, #000 84%);
+    opacity: .3;
+  }
+}

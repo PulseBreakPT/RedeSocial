@@ -1,3 +1,5 @@
+import illustration from '../art/cafes.webp';
+import { saving } from '../lib/prefs';
 import { INK } from '../features/ink';
 import { FaceRail } from '../features/social';
 import * as stylex from '@stylexjs/stylex';
@@ -12,7 +14,7 @@ import { Hello, Aside, Cards, PersonCard, PersonRow } from '../features/people';
 import { paper } from '../features/paper';
 import { pickPeople } from '../features/pick';
 import { PickBar, Tick } from '../features/PickBar';
-import { Mate, Mates } from '../features/rows';
+import { Mate, Mates } from '../features/Mates';
 import { Columns } from '../features/PostList';
 import { openShareLink } from '../features/ShareDialog';
 import { locale, t } from '../lib/i18n';
@@ -86,7 +88,7 @@ export default function Friends() {
     {old && <Line gap={8}><Text>Há muito que não falas com {old.name}.</Text><Hello who={old}/></Line>}
     {fresh && <Text>Já falaste com {fresh.name}? Que tal combinar um café num lugar público?</Text>}
     {a && b && !intro.isSuccess && <Button small onClick={async()=>{if(await ask({title:'Apresentar estes amigos?',text:'Ambos vão receber um aviso.',yes:'Apresentar'}))intro.mutate({a:a.id,b:b.id});}}>Apresentar {a.name} e {b.name}</Button>}
-  </Stack></Pad>{!!ideas?.length && <Pad><Heading>{t('Pessoas que se calhar conheces')}</Heading><Text kind="muted">{t('Têm amigos, comunidades ou a terra em comum contigo.')}</Text>{reasons.length > 1 && <div style={{ paddingTop: 14 }}><Chips row label={t('Porque é que se haviam de conhecer')} value={why} onChange={setWhy} options={[['', t('Todas')], ...reasons.map(([k, n]) => [k, t(n)] as [string, string])]} /></div>}</Pad>}{shown?.length ? <Cards>{shown.map((p) => { const say = about(p); return <Viewed key={p.id} id={p.id}><PersonCard who={p} drop by={p.by} {...(say && { say })} /></Viewed>; })}</Cards> : <Empty icon={UsersRound} title={t('Já conheces toda a gente')}>{t('Assim que chegar alguém novo, apresentamos-vos aqui.')}</Empty>}</Card>;
+  </Stack></Pad>{!!ideas?.length && <Pad><Heading>{t('Pessoas que se calhar conheces')}</Heading><Text kind="muted">{t('Têm amigos, comunidades ou a terra em comum contigo.')}</Text>{reasons.length > 1 && <div style={{ paddingTop: 14 }}><Chips row label={t('Porque é que se haviam de conhecer')} value={why} onChange={setWhy} options={[['', t('Todas')], ...reasons.map(([k, n]) => [k, t(n)] as [string, string])]} /></div>}</Pad>}{shown?.length ? <Cards>{shown.map((p) => { const say = about(p); return <Viewed key={p.id} id={p.id}><PersonCard who={p} drop by={p.by} {...(say && { say })} /></Viewed>; })}</Cards> : <Empty image={saving() ? undefined : illustration} icon={UsersRound} title={t('Já conheces toda a gente')}>{t('Assim que chegar alguém novo, apresentamos-vos aqui.')}</Empty>}</Card>;
   return (
     <Page title={t('Amigos')} sub={data && plural(friends.length, 'amigo', 'amigos')} actions={<><GoButton to="/aniversarios" icon={Cake} style={tight}>{t('Aniversários')}</GoButton><Button variant="primary" icon={UserRoundPlus} style={tight} onClick={() => show((close) => <Import onClose={close} />)}>{t('Procurar gente')}</Button></>} tabs={[{ id: 'todos', label: t('Todos') }, { id: 'pedidos', label: t('Pedidos'), count: got.length }, ...(sent.length || tab === 'enviados' ? [{ id: 'enviados' as const, label: t('Enviados') }] : []), { id: 'sugestoes', label: t('Sugestões') }, { id: 'listas', label: t('Listas') }, ...(!me.minor||tab==='mapa'?[{ id: 'mapa' as const, label: t('Mapa') }]:[])] satisfies { id: Tab; label: string; count?: number }[]} tab={tab} onTab={(v) => setParams({ ver: v }, { replace: true })}>
       <Columns side={<Aside without="pedidos" />}>
