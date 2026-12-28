@@ -23,6 +23,8 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   // Guarda também os ficheiros da versão anterior: quem a tem aberta continua a andar pelas páginas. Só saem os de antes dela.
   const c = await caches.open(CACHE), OLD = `${BASE}anterior.json`, before = await c.match(OLD).then((r) => r?.json()).catch(() => undefined), list = await fetch(`${BASE}ficheiros.json`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : undefined)).catch(() => undefined);
   if (list) { await c.put(OLD, new Response(JSON.stringify(list))); if (before) { const keep = new Set([...(Array.isArray(list)?list:[]),...(Array.isArray(before)?before:[])].filter(safeAsset).map(f=>BASE+f)); for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p.startsWith(`${BASE}assets/`) && !keep.has(p)) await c.delete(r); } } }
+  // Avisos antigos podiam conter prévias privadas; só esta inscrição é afetada.
+  try { for(const n of (await self.registration.getNotifications?.() ?? [])) n.close(); } catch { /* suporte do navegador variável */ }
   await self.clients.claim();
 })()));
 self.addEventListener('fetch', (e) => {
@@ -37,11 +39,12 @@ self.addEventListener('fetch', (e) => {
   if (safeAsset(path) && /^(assets|fonts)\//.test(path)) e.respondWith(caches.open(CACHE).then(c=>c.match(e.request)).then((hit) => hit ?? fetch(e.request).then(async (r) => { if(cacheable(r))await (await caches.open(CACHE)).put(e.request,r.clone()); return r; })));
 });
 self.addEventListener('push', (e) => e.waitUntil((async () => {
-  const n = e.data?.json() ?? {}; const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   if (open.some((c) => c.visibilityState === 'visible')) return; // já está a ver a aplicação
-  await self.registration.showNotification(n.title ?? 'Lusorae', { body: n.text, tag: n.tag, icon: `${BASE}icon-192.png`, badge: `${BASE}badge.png`, data: n.href });
+  // Não confiar em payloads de versões antigas, que podem chegar depois de mudar de conta.
+  await self.registration.showNotification('Lusorae', { body: 'Tens atividade nova. Abre o Lusorae para ver.', tag: 'lusorae-activity', icon: `${BASE}icon-192.png`, badge: `${BASE}badge.png` });
 })()));
 self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil((async () => {
-  const target=new URL(String(e.notification.data??'').replace(/^\//,''),self.registration.scope);const to=target.origin===location.origin&&target.pathname.startsWith(BASE)?target.href:self.registration.scope, open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const to=self.registration.scope,open=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   if (open[0]) { await open[0].focus(); await open[0].navigate(to).catch(() => self.clients.openWindow(to)); } else await self.clients.openWindow(to);
 })()); });
