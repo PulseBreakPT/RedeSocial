@@ -116,6 +116,9 @@ public final class LusoraeLauncherActivity extends LauncherActivity {
         int message;
         switch (failure) {
             case QUALITY: message = R.string.start_recovery_quality; break;
+            case QUALITY_DAL: message = R.string.start_recovery_quality_dal; break;
+            case QUALITY_OFFLINE: message = R.string.start_recovery_quality_offline; break;
+            case QUALITY_HTTP: message = R.string.start_recovery_quality_http; break;
             case NO_BROWSER: message = R.string.start_recovery_no_browser; break;
             default: message = R.string.start_recovery_rejected;
         }
@@ -164,7 +167,7 @@ public final class LusoraeLauncherActivity extends LauncherActivity {
      * Android Browser Helper 2.8.0 QualityEnforcer intentionally posts a RuntimeException
      * for this exact provider callback. Follow its acknowledgement contract, but surface
      * the failure instead. The provider still enforces DAL and may close its own activity.
-     * Do not read, save, display or transmit the provider's raw crash message.
+     * Classify only known prefixes; never save, display or transmit the provider's raw message.
      */
     private static final class RecoveryQualityCallback extends QualityEnforcer {
         private final Context app;
@@ -179,16 +182,16 @@ public final class LusoraeLauncherActivity extends LauncherActivity {
         @Nullable
         @Override
         public Bundle extraCallbackWithResult(@NonNull String callbackName, @Nullable Bundle args) {
-            boolean confirmed = LaunchRecoveryPolicy.isQualityFailure(callbackName,
-                    args != null && args.getString(LaunchRecoveryPolicy.QUALITY_REASON_KEY) != null);
-            if (!confirmed) return super.extraCallbackWithResult(callbackName, args);
+            LaunchRecoveryPolicy.Failure failure = LaunchRecoveryPolicy.classifyQualityFailure(callbackName,
+                    args == null ? null : args.getString(LaunchRecoveryPolicy.QUALITY_REASON_KEY));
+            if (failure == null) return super.extraCallbackWithResult(callbackName, args);
 
             if (reported.compareAndSet(false, true)) {
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    rememberFailure(app, LaunchRecoveryPolicy.Failure.QUALITY);
+                    rememberFailure(app, failure);
                     LusoraeLauncherActivity owner = activity.get();
                     if (owner != null && owner.resumed && !owner.isFinishing() && !owner.isDestroyed()) {
-                        owner.showRecovery(LaunchRecoveryPolicy.Failure.QUALITY);
+                        owner.showRecovery(failure);
                     } else {
                         // LauncherActivity often finishes before this callback arrives.
                         // Never start an Activity from the background; the next user launch
