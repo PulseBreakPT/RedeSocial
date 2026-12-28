@@ -33,6 +33,23 @@ bash android/build.sh :app:bundleRelease -PversionCode=1 -PversionName=1.0.0
 
 Bundle esperado: `android/app/build/outputs/bundle/release/app-release.aab`. A assinatura final distribuída pelo Google Play pode usar outra chave (Play App Signing); não confundir a impressão digital do certificado de upload com a do certificado que assina as aplicações instaladas.
 
+### Validação do conteúdo após assinatura, sem distribuição
+
+Não publicar um AAB (nem em artefactos públicos de CI) enquanto a classificação de exportação e restantes condições estiverem pendentes. Preparar e validar localmente o original sem assinatura em ambiente Android SDK autorizado. Registar o commit e SHA-256 reais; se não existir uma cópia local do AAB auditado, recompilar e repetir a auditoria do ficheiro efetivo. A mera coincidência do commit não garante um SHA idêntico.
+
+A opção de menor exposição é assinar uma **cópia** desse original, fora do repositório, com o `jarsigner` do JDK ([documentação Android](https://developer.android.com/tools/bundletool)). Conservar o original intacto. A chave exclusiva de upload deve pertencer ao titular e ter recuperação comprovada: cópia cifrada num destino independente e controlado pelo titular, acesso autenticado e validação de leitura do certificado. Não guardar a chave no VPS web, em artefactos públicos, em chats ou no Git. Não reutilizar chaves de outras aplicações ou gerar chaves reais antes de validar a custódia. A [Google documenta a recuperação da chave de upload](https://developer.android.com/studio/publish/app-signing#reset_upload_key); esta é independente das chaves dos APK distribuídos.
+
+Depois da assinatura, comparar os dois ficheiros com o SHA-256 **registado antes da assinatura**:
+
+```sh
+python3 android/verify_signed_payload.py original.aab assinado.aab \
+  --expected-unsigned-sha256 "$SHA_ORIGINAL_VALIDADO"
+```
+
+O verificador só admite adições de metadados JAR de um assinante e exige identidade do conteúdo de todas as entradas originais. Foi intencionalmente limitado ao formato em que o original não contém um manifesto de assinatura; se recusar outro formato, investigar em vez de relaxar automaticamente. Não valida a assinatura criptográfica, o certificado ou a conformidade legal. As fixtures de CI usam metadados de assinatura fictícios, nunca as chaves de upload ou Play.
+
+Separadamente, em JDK autorizado, executar `jarsigner -verify -strict -keystore <keystore-autorizado> assinado.aab <alias-de-upload>` (substituir os dois marcadores por valores privados; senha introduzida no prompt local e nunca nos argumentos/logs). A [documentação JDK](https://docs.oracle.com/en/java/javase/18/docs/specs/man/jarsigner.html) explica a verificação de cada entrada e do alias. Exigir código de saída zero, ausência de entradas não assinadas e confirmação independente do certificado. Repetir `bundletool validate` e `dump manifest` com o JAR oficial de hash verificado, sem usar o gate de arquivo unsigned no ficheiro assinado. Registar SHA-256 do candidato, certificado público, resultado dos testes e confirmar novamente a classificação se o conteúdo ou as funcionalidades web mudarem. Não distribuir nem efetuar upload apenas com base no resultado desta comparação.
+
 ## Digital Asset Links — condição de lançamento
 
 A configuração Android inclui a declaração do domínio. A reciprocidade precisa de uma declaração real **no domínio** em:
