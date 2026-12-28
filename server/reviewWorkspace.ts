@@ -11,6 +11,7 @@ import { TERMS } from '../core/terms';
 import { totp } from '../core/auth';
 import { protectTotp } from './totpProtection';
 import { verify } from './services';
+import { isolatedReviewWeather } from './reviewWeather';
 
 export const FIXTURES = Object.freeze({
   principal: {handle:'ensaio.principal',label:'Main test account',role:'pessoa'},
@@ -65,9 +66,9 @@ type Inbox=ReturnType<typeof fixtureInbox>;
 type Runtime={app:App;inbox:Inbox;cfg:Config};
 export async function beginReviewWorkspace(opts:{dir:string;web:string;secrets:ReviewSecrets;port:number}):Promise<Runtime>{
  const cfg=reviewConfig(opts.dir,opts.web,opts.secrets,opts.port),inbox=fixtureInbox();
- // Weather/push cannot reach external networks under the installed systemd confinement.
- // Weather is explicitly described as unavailable in a synthetic workspace; no fake real location.
- const app=await start(cfg,{deliver:inbox.deliver,weather:async()=>({city:'Synthetic review: weather unavailable',lost:true})});
+ // PrivateNetwork remains mandatory: only visibly labelled, deterministic forecast fixtures.
+ // No real weather source, geolocation, external email or remote push delivery is contacted.
+ const app=await start(cfg,{deliver:inbox.deliver,weather:isolatedReviewWeather(cfg)});
  return {app,inbox,cfg};
 }
 // Provision by the real HTTP registration/contact confirmation/MFA flows, never direct privilege writes.

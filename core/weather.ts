@@ -4,6 +4,7 @@
 //   - guarda-se a previsão hora a hora, e a temperatura de agora tira-se dela: se a rede falhar, continua certa durante horas.
 import { TERRAS } from './terras';
 import { fold, HOUR, MIN } from './text';
+import type { REVIEW_WEATHER_SOURCE } from './weatherSource';
 
 export type Sky = 'limpo' | 'poucas' | 'nublado' | 'nevoeiro' | 'chuviscos' | 'chuva' | 'neve' | 'trovoada';
 /** Três horas de cada vez: como está o céu no princípio e quanto chove até ao fim, em milímetros. */
@@ -17,11 +18,13 @@ export interface Weather {
 }
 /** Uma terra que não está em mapa nenhum, ou um país inteiro. */
 export interface Lost { city: string; lost: true }
-export type Source = 'MET Norway' | 'Open-Meteo';
+type ProviderSource = 'MET Norway' | 'Open-Meteo';
+// The isolated review workspace supplies only explicitly labelled demonstration data.
+export type Source = ProviderSource | typeof REVIEW_WEATHER_SOURCE;
 export interface Spot { name: string; lat: number; lng: number }
 /** Uma hora de previsão: instante, °C, humidade em %, vento em km/h, céu, se é noite, chuva em mm. */
 type Step = [at: number, temp: number, hum: number, wind: number, sky: Sky, night: boolean, rain: number];
-interface Series { steps: Step[]; at: number; until: number; by: Source; mod?: string }
+interface Series { steps: Step[]; at: number; until: number; by: ProviderSource; mod?: string }
 
 // ---------- onde fica ----------
 /** Nomes do dia a dia que não vêm assim nas listas: abreviados, ilhas e regiões pela cidade principal, e cidades de fora como se escrevem cá. */

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, MapPin, Moon, Sun, type LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { Sky } from '../../core/weather';
+import { REVIEW_WEATHER_SOURCE } from '../../core/weatherSource';
 import { q, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
 import { usePrefs } from '../lib/prefs';
@@ -38,10 +39,10 @@ export function WeatherNow() {
   // Guarda o lugar enquanto não chega, para o que está por baixo não saltar.
   if (!weather || (me.city && !w)) return weather && isPending ? <span aria-hidden {...stylex.props(s.now, s.wait)} /> : null;
   if (!me.city || !w || w.lost) return <button type="button" onClick={more} {...stylex.props(s.now, reach)}><Icon as={MapPin} size={17} /><span {...stylex.props(s.where)}>{w ? t('Que terra é {city}?', { city: w.city }) : t('Ver o tempo')}</span></button>;
-  return <button type="button" onClick={more} aria-label={`${plural(w.temp, 'grau', 'graus')} ${t('em')} ${w.city}, ${skyName(w.sky).toLowerCase()}. ${t('Ver as próximas horas')}`} {...stylex.props(s.now, reach)} style={{ '--ceu': skyTint(w.sky, w.night) } as CSSProperties}><Icon as={skyIcon(w.sky, w.night)} size={18} style={s.sky} /><strong {...stylex.props(s.temp)}>{degrees(w.temp)}</strong><span {...stylex.props(s.where)}>{w.city}</span></button>;
+  return <button type="button" onClick={more} aria-label={`${plural(w.temp, 'grau', 'graus')} ${t('em')} ${w.city}, ${skyName(w.sky).toLowerCase()}. ${t('Ver as próximas horas')}${w.by === REVIEW_WEATHER_SOURCE ? '. '+t('Dados sintéticos de revisão') : ''}`} {...stylex.props(s.now, reach)} style={{ '--ceu': skyTint(w.sky, w.night) } as CSSProperties}><Icon as={skyIcon(w.sky, w.night)} size={18} style={s.sky} /><strong {...stylex.props(s.temp)}>{degrees(w.temp)}</strong><span {...stylex.props(s.where)}>{w.city}{w.by === REVIEW_WEATHER_SOURCE && ` · ${t('Ensaio')}`}</span></button>;
 }
 /** Uma linha no topo de uma terra. */
 export function TownWeather({ city }: { city: string }) {
   const w = useWeather(city).data; if (!w || w.lost) return null;
-  return <p {...stylex.props(s.line)}><span style={{ display: 'flex', color: skyTint(w.sky, w.night) }}><Icon as={skyIcon(w.sky, w.night)} size={18} /></span><span><strong {...stylex.props(s.lineTemp)}>{degrees(w.temp)}</strong>, {skyName(w.sky).toLowerCase()}</span></p>;
+  return <p {...stylex.props(s.line)}><span style={{ display: 'flex', color: skyTint(w.sky, w.night) }}><Icon as={skyIcon(w.sky, w.night)} size={18} /></span><span><strong {...stylex.props(s.lineTemp)}>{degrees(w.temp)}</strong>, {skyName(w.sky).toLowerCase()}{w.by === REVIEW_WEATHER_SOURCE && ` · ${t('Dados sintéticos de revisão')}`}</span></p>;
 }

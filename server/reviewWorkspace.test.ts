@@ -47,6 +47,14 @@ it('independent encrypted fixture config and private secrets',()=>{
  expect(()=>reviewConfig(join(root,'web'),join(root,'web'),creds.review,0)).toThrow();
  expect(()=>reviewConfig(join(root,'other'),join(root,'web'),{...creds.review,totpKey:creds.review.otpKey},0)).toThrow();
 });
+it('authenticated synthetic reviewers can inspect the complete labelled forecast; anonymous users cannot',async()=>{
+ const main=client('review');expect((await main.rpc('getWeather',{city:'Lisboa'})).status).toBe(401);
+ expect((await main.auth('login',{who:FIXTURES.principal.handle,password:creds.review.passwords.principal})).status).toBe(200);
+ const response=await main.rpc('getWeather',{city:'Lisboa'});expect(response.status).toBe(200);
+ const weather=await response.json();expect(weather).toMatchObject({city:'Lisboa',by:'Synthetic review fixture'});
+ expect(weather.slots).toHaveLength(8);expect(weather.days).toHaveLength(9);
+ expect((await main.auth('logout',{all:true})).status).toBe(200);
+});
 it('review access is reusable, synthetic staff has MFA and ordinary user cannot reach it',async()=>{
  const realNow=Date.now.bind(Date);let extra=31_000;vi.spyOn(Date,'now').mockImplementation(()=>realNow()+extra);
  const main=client('review'),peer=client('ordinary');
