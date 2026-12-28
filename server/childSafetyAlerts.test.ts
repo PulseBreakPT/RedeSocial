@@ -58,6 +58,7 @@ describe('alertas internos reservados',()=>{
   // Segurança parcial pode possuir operações; continua sem poder consultar o agregado de menores.
   w.db.users.patch('partial',{staffRoles:['preset-seg','preset-gestor']});
   const good=await call(w.ctx('staff'),'getOpsSignals',undefined as never) as {id:string}[];expect(good.find(s=>s.id==='alerta-reservado-infantil')).toMatchObject({value:21,alertState:{open:21}});
+  const least=await call(w.ctx('backup'),'getOpsSignals',undefined as never) as {id:string}[];expect(least.map(s=>s.id)).toEqual(['alerta-reservado-infantil']);expect(least[0]).toMatchObject({value:21,alertState:{open:21}});
   expect((await call(w.ctx('partial'),'getOpsSignals',undefined as never) as {id:string}[]).some(s=>s.id==='alerta-reservado-infantil')).toBe(false);
   await expect(call(w.ctx('staff'),'createOpsRecord',{kind:'tarefas',title:'Teste alerta',body:'Teste restrito',priority:'critica',signal:'alerta-reservado-infantil'})).rejects.toMatchObject({code:'proibido'});
  });
