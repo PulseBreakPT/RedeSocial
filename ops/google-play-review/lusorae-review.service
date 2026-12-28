@@ -1,0 +1,53 @@
+[Unit]
+Description=Lusorae synthetic Google Play test workspace (isolated)
+ConditionPathExists=/var/lib/lusorae-review/fixture-secrets.json
+
+[Service]
+Type=exec
+User=lusorae-review
+Group=lusorae-review
+WorkingDirectory=/opt/lusorae-review/release
+ExecStart=/usr/bin/node /opt/lusorae-review/release/dist-server/review.mjs serve
+Environment=NODE_ENV=production
+# Verify the numeric www-data GID on the target before installing.
+Environment=REVIEW_PROXY_GID=33
+SupplementaryGroups=www-data
+RuntimeDirectory=lusorae-review
+RuntimeDirectoryMode=0755
+Restart=on-failure
+RestartSec=10s
+TimeoutStopSec=15s
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/lusorae-review
+InaccessiblePaths=-/etc/lusorae -/opt/lusorae -/srv/lusorae -/var/lib/lusorae -/var/backups/lusorae -/run/postgresql -/var/run/postgresql -/etc/nginx -/var/log/nginx -/var/www -/run/docker.sock -/run/dbus -/run/systemd/private
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# Primary network isolation is PrivateNetwork, not a firewall assumption.
+# Additional defense where systemd cgroup BPF is supported:
+IPAddressDeny=any
+IPAddressAllow=localhost
+CPUQuota=50%
+MemoryHigh=512M
+MemoryMax=768M
+TasksMax=64
+LimitNOFILE=2048
+
+[Install]
+WantedBy=multi-user.target
