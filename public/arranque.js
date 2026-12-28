@@ -6,7 +6,8 @@
   const base = document.currentScript.src.replace(/arranque\.js.*$/, ''), path = location.href.split(/[?#]/)[0].slice(base.length), open = /^(entrar|administracao|sobre|ajuda|privacidade|termos|regras|cookies|direitos-de-autor|contactos|aviso-legal|licencas|denunciar|conta-em-memoria)\b/.test(path);
   document.documentElement.dataset.abre = inside && !open ? `dentro${path ? '' : ' inicio'}${inside === 'estreita' ? ' estreita' : ''}` : 'marca';
   // Os ficheiros da primeira página pedem-se já, em vez de esperarem que a aplicação arranque para os descobrir.
-  const next = inside ? !path && 'inicio' : (!open || path === 'entrar') && 'entrada', files = next && document.querySelector(`meta[name=largo-${next}]`)?.content;
+  const plainEntry = path === 'entrar' && !location.search && !location.hash;
+  const next = inside && (!path || plainEntry) ? 'inicio' : (!open || path === 'entrar') && 'entrada', files = next && document.querySelector(`meta[name=largo-${next}]`)?.content;
   for (const f of files ? files.split(' ') : []) { const l = document.createElement('link'), css = f.endsWith('.css'); l.rel = css ? 'preload' : 'modulepreload'; if (css) l.as = 'style'; l.crossOrigin = ''; l.href = base + f; document.head.append(l); }
 }
 addEventListener('error', (e) => {

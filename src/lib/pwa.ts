@@ -34,9 +34,11 @@ export async function setPush(on: boolean, key?: string) {
 // A aplicação pode abrir sem rede, mas nunca apresenta uma sessão antiga ou grava conteúdo privado em disco.
 export async function restore() {
   pruneStoryDrafts();
+  // As duas operações são independentes; a interface só abre depois de ambas.
+  const session = queryClient.prefetchQuery({...authQuery,staleTime:0});
   if (!DEMO && typeof indexedDB !== 'undefined') {
     // Migração explícita da cache privada antiga. Não toca nos dados demo, chaves E2E ou rascunhos do servidor.
     try {const old=await openIdb('largo-visto',['visto']);await old.clear('visto');} catch { /* armazenamento indisponível */ }
   }
-  await queryClient.prefetchQuery({...authQuery,staleTime:0});
+  await session;
 }
