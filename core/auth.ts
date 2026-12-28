@@ -182,6 +182,8 @@ export const authOps = {
   tryHandle: op(obj({ handle: text(20) }), async (a, i) => { a.hit(`nome:${a.ip}`, 90, 10 * MIN); const free = (h: string) => { try { handleFree(a.x, h); return true; } catch { return false; } }, h = i.handle.toLowerCase(); if (free(h)) return { free: true, ideas: [] as string[] }; if(isReservedBrandHandle(h))return {free:false,ideas:[] as string[]}; const base = h.replace(/[^a-z0-9_.]/g, '').slice(0, 16), year = new Date(a.x.now).getFullYear() % 100; return { free: false, ideas: base.length < 2 ? [] : [`${base}.pt`, `${base}_`, `o.${base}`, `${base}${year}`, `${base}2`, `${base}3`].filter(free).slice(0, 3) }; }),
   register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt(int(0,5)), flow: opt(text(60)), termsVersion: opt(text(32,10)) }), async (a, i) => {
     a.hit(`registo:${a.ip}`,8,HOUR); halt(a.x,'contas'); if(a.x.env.adultBetaOnly&&!(age(i.birth,a.x.now)>=18))throw new Fault('A beta inicial é reservada a pessoas com 18 anos ou mais.','proibido'); if ((a.methods.server || i.termsVersion!==undefined) && i.termsVersion!==TERMS) throw new Fault('Lê e aceita os termos em vigor antes de criar conta. Se mudaram, atualiza a página.'); let k=i.contact?contact(i.contact):undefined, ext:string[]=[], ok=false;
+    // Sem transporte SMS, nunca reservamos um número que a pessoa não pode confirmar.
+    if(a.methods.server && k?.phone)can(a,k);
     if(i.password) {strong(i.password,i.handle.toLowerCase(),a.methods.server);await a.checkExposure?.(i.password);}
     const hash=i.password?await a.hash(i.password):undefined;
     let externalCode:CodeRow|undefined;

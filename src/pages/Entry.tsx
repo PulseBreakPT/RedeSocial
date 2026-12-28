@@ -22,6 +22,11 @@ import { ModalHost } from '../ui/modal';
 import { toast, useToast } from '../ui/toast';
 import './entry.css';
 
+/** Não oferecer um meio de criação de conta que o servidor não consegue confirmar. */
+export function RegistrationContact({sms,value,onChange}:{sms:boolean;value:string;onChange:(value:string)=>void}) {
+  return <Field label={sms?t('Email ou telemóvel'):t('Email')} type={sms?'text':'email'} autoComplete="email" required maxLength={200} value={value} onChange={e=>onChange(e.target.value)} onBlur={()=>{if(sms)onChange(tidyPhone(value));}} />;
+}
+
 // A pergunta de confirmação só precisa do diálogo quando há uma pergunta ativa.
 function EntryAskHost() {
   const pending = usePending();
@@ -108,7 +113,7 @@ export default function Entry() {
     criar: { title: flow ? t('Estás quase em casa') : t('Puxa uma cadeira'), sub: m.adultBetaOnly ? t('A beta inicial é reservada a pessoas com 18 anos ou mais.') : t('Diz-nos quem és para criares a conta.'), yes: t('Criar conta'), go: () => auth('register', { name: f.name, handle: user, birth: f.birth, tone: toTone(user), ...(acceptedTerms && {termsVersion:TERMS}), ...(f.contact.trim() && { contact: f.contact.trim() }), ...(f.password && { password: f.password }), ...(flow && { flow }) }).then((r) => { toast(t('Já cá estás, {name}. Fica à vontade.', { name: firstName(f.name.trim()) })); return r; }), body: <>
       <Field label={t('Nome')} name="name" autoComplete="name" required minLength={2} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Field label={t('Nome de utilizador')} name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={20} value={user} hint={said?.handle === user ? said.free ? t('@{handle} está livre.', { handle: user }) : t('@{handle} já tem dono.', { handle: user }) : t('3 a 20 letras sem acentos, números, ponto ou _')} onChange={(e) => set({ handle: e.target.value.toLowerCase() })} />{said?.handle === user && said.ideas.length > 0 && <Chips label={t('Nomes livres')} value={undefined} onChange={(handle) => set({ handle })} options={said.ideas.map((h) => [h, `@${h}`] as const)} />}
       <BirthDay label={t('Data de nascimento')} value={f.birth} hint={t('Usamos a data para as proteções da conta. A data completa não aparece no perfil.')} onChange={(birth) => set({ birth })} />
-      {!flow && <>{!DEMO && <Field label={t('Email ou telemóvel')} autoComplete="email" required maxLength={200} value={f.contact} onChange={(e) => set({ contact: e.target.value })} onBlur={() => set({ contact: tidyPhone(f.contact) })} />}{pass(t('Palavra-passe'), true)}</>}</> },
+      {!flow && <>{!DEMO && <RegistrationContact sms={m.sms} value={f.contact} onChange={contact=>set({contact})} />}{pass(t('Palavra-passe'), true)}</>}</> },
     pedir: { title: t('Entrar com um código'), sub: t('Mandamos-te um código de seis números e já está.'), yes: t('Enviar código'), go: async () => { await send(); setStep('codigo'); }, body: to },
     codigo: { title: t('Confirma que és tu'), sub: t('Mandámos-te um código para {to}. Vale dez minutos.', { to: f.who }), yes: t('Entrar'), go: () => auth('loginCode', { to: f.who, code: f.code }), body: <>{code}{again}</> },
     segundo: { title: t('Verificação em dois passos'), sub: t('Só para termos a certeza de que és tu. Abre a tua aplicação de códigos, ou usa um código de recuperação.'), yes: t('Continuar'), go: () => auth('second', { flow: second, code: f.code }), body: code },

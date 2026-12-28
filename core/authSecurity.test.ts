@@ -9,12 +9,12 @@ import {DAY,HOUR,MIN} from './text';
 import {Fault} from './schema';
 const password='Uma palavra segura e extensa 123';
 const replacement='Outra palavra segura e extensa 456';
-function world(admin?:string){
+function world(admin?:string,sms=true){
  const db=createDb(),vault=createVault(),mails:{to:string;code:string}[]=[],notices:{to:string;subject:string;body:string}[]=[],welcomes:{to:string;subject:string;body:string}[]=[],closed:string[]=[],hits:string[]=[];let now=Date.UTC(2026,0,1,12);
  const env:Env={online:()=>false,emit:()=>{},push:()=>{},dropMedia:()=>{},limits:false,after:()=>{}};
  env.signOut=u=>{const out=closeSessions(vault,u);closed.push(...out);return out.length;};
  let verifyHook:(()=>void)|undefined,hitHook:((key:string)=>void)|undefined;let verifications=0;const hash=(p:string)=>digest(`teste:${p}`),verify=async(p:string,h:string)=>{verifications++;const valid=await hash(p)===h;verifyHook?.();return valid;};
- function browser(){let tokens:string[]=[];const a=():AuthEnv=>({x:{db,env,me:'',now} satisfies Ctx,vault,methods:{server:true,email:true,sms:true} as AuthEnv['methods'],tokens,set:x=>{tokens=x;},ua:'Teste',ip:'127.0.0.1',origin:'https://largo.test',site:'Largo',admin,hash,verify,deliver:async(to,_subject,body)=>{const code=/Código: (\d{6})/.exec(body)?.[1];if(code)mails.push({to,code});else if(_subject===welcomeSubject('Largo'))welcomes.push({to,subject:_subject,body});else notices.push({to,subject:_subject,body});},hit:(key)=>{hits.push(key);hitHook?.(key);},closed:x=>closed.push(...x),passkeys:()=>import('./passkeys')});
+ function browser(){let tokens:string[]=[];const a=():AuthEnv=>({x:{db,env,me:'',now} satisfies Ctx,vault,methods:{server:true,email:true,sms} as AuthEnv['methods'],tokens,set:x=>{tokens=x;},ua:'Teste',ip:'127.0.0.1',origin:'https://largo.test',site:'Largo',admin,hash,verify,deliver:async(to,_subject,body)=>{const code=/Código: (\d{6})/.exec(body)?.[1];if(code)mails.push({to,code});else if(_subject===welcomeSubject('Largo'))welcomes.push({to,subject:_subject,body});else notices.push({to,subject:_subject,body});},hit:(key)=>{hits.push(key);hitHook?.(key);},closed:x=>closed.push(...x),passkeys:()=>import('./passkeys')});
  const run=<K extends AuthName>(name:K,i:AuthIn<K>)=>authCall(a(),name,i) as Promise<AuthOut<K>>;
  return {run,tokens:()=>[...tokens],session:()=>sessionOf(vault,tokens[0],now)};
  }
@@ -234,4 +234,22 @@ it('contas suspensas ou em memória não descobrem contactos nem ativam push, ma
  await expect(a.run('matchContacts',{contacts:[b.email]})).rejects.toMatchObject({code:'proibido'});
  await expect(a.run('pushOn',{sub})).rejects.toMatchObject({code:'proibido'});
  expect(w.vault.push.by('user',a.id)).toEqual([]);
+});
+
+
+it('registo sem SMS não reserva um número e preserva o registo por email e o acesso de contas existentes',async()=>{
+ const w=world(undefined,false),b=w.browser(),phone='+351912345678';
+ const data={termsVersion:TERMS,name:'Pessoa Teste',handle:'pessoa.teste',birth:'1990-01-01',password};
+ await expect(b.run('register',{...data,contact:phone})).rejects.toThrow(/enviar SMS/);
+ expect(w.db.users.size).toBe(0);expect(w.vault.creds.size).toBe(0);expect(w.vault.sessions.size).toBe(0);
+ expect(w.vault.creds.by('phone',phone)).toEqual([]);
+ const owner=await w.join('ana');
+ expect(w.vault.creds.get(owner.id)?.emailOk).toBe(true);
+ // Conta anterior ao desligar de SMS: a prova por palavra-passe continua a funcionar.
+ w.vault.creds.patch(owner.id,{phone,phoneOk:true});
+ await expect(w.browser().run('login',{who:phone,password})).resolves.toMatchObject({user:owner.id});
+ expect(w.vault.creds.get(owner.id)?.phone).toBe(phone);
+ const enabled=world();
+ await expect(enabled.browser().run('register',{...data,contact:phone})).resolves.toHaveProperty('user');
+ expect(enabled.vault.creds.by('phone',phone)).toHaveLength(1);
 });

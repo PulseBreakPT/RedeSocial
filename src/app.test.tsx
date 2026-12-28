@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { auth, connect } from './api/backend';
 import { authQuery, queryClient } from './api/queries';
 import { Shell } from './layout/Shell';
+import { RegistrationContact } from './pages/Entry';
 import { appRoutes, entryRoute, openRoutes } from './routes';
 
 // O jsdom não tem disposição nem <dialog> modal: só o mínimo para a aplicação correr.
@@ -94,3 +95,15 @@ it('na beta adulta, a entrada de uma conta sintética menor mostra apenas o aces
   expect(screen.getByRole('link',{name:'Apagar a minha conta'}).getAttribute('href')).toBe('/apagar-conta');
   expect(screen.queryByRole('navigation',{name:'Acessos principais'})).toBeNull();
 },20000);
+
+
+it('registo apresenta entrada de email válida quando o SMS está indisponível',()=>{
+ const callback=vi.fn();
+ const {rerender}=render(<RegistrationContact sms={false} value="" onChange={callback}/>);
+ const email=screen.getByLabelText<HTMLInputElement>('Email');
+ expect(email.type).toBe('email');expect(email.required).toBe(true);
+ expect(screen.queryByLabelText('Email ou telemóvel')).toBeNull();
+ fireEvent.change(email,{target:{value:'ana@example.test'}});expect(callback).toHaveBeenLastCalledWith('ana@example.test');
+ rerender(<RegistrationContact sms={true} value="" onChange={callback}/>);
+ expect(screen.getByLabelText<HTMLInputElement>('Email ou telemóvel').type).toBe('text');
+});
