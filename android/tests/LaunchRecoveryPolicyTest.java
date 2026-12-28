@@ -17,6 +17,15 @@ public final class LaunchRecoveryPolicyTest {
         require(LaunchRecoveryPolicy.Failure.fromCode("LAUNCH_REJECTED") == LaunchRecoveryPolicy.Failure.LAUNCH_REJECTED);
         require(LaunchRecoveryPolicy.Failure.fromCode("raw private message") == null);
         require(LaunchRecoveryPolicy.Failure.fromCode(null) == null);
+        String cb = "quality_enforcement.crash";
+        require(LaunchRecoveryPolicy.classifyQualityFailure(cb, "Digital asset links verification failed on https://example.invalid/private") == LaunchRecoveryPolicy.Failure.QUALITY_DAL);
+        require(LaunchRecoveryPolicy.classifyQualityFailure(cb, "Page unavailable offline: https://example.invalid/private") == LaunchRecoveryPolicy.Failure.QUALITY_OFFLINE);
+        require(LaunchRecoveryPolicy.classifyQualityFailure(cb, "404 on https://example.invalid/private") == LaunchRecoveryPolicy.Failure.QUALITY_HTTP);
+        require(LaunchRecoveryPolicy.classifyQualityFailure(cb, "503 on https://example.invalid/private") == LaunchRecoveryPolicy.Failure.QUALITY_HTTP);
+        require(LaunchRecoveryPolicy.classifyQualityFailure(cb, "401 on https://example.invalid/private") == LaunchRecoveryPolicy.Failure.QUALITY);
+        require(LaunchRecoveryPolicy.classifyQualityFailure(cb, "unknown private message") == LaunchRecoveryPolicy.Failure.QUALITY);
+        require(LaunchRecoveryPolicy.classifyQualityFailure(cb, null) == null);
+        require(LaunchRecoveryPolicy.classifyQualityFailure("other", "404 on https://example.invalid/private") == null);
         LaunchRecoveryPolicy first = new LaunchRecoveryPolicy();
         require(first.canRetry());
         require(first.beginAttempt());
@@ -25,6 +34,6 @@ public final class LaunchRecoveryPolicyTest {
         // A new explicit Activity launch starts a new bounded attempt.
         LaunchRecoveryPolicy fresh = new LaunchRecoveryPolicy();
         require(fresh.beginAttempt());
-        System.out.println("Startup recovery policy: 15 assertions passed.");
+        System.out.println("Startup recovery policy: 23 assertions passed.");
     }
 }
