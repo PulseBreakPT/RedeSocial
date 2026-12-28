@@ -88,6 +88,11 @@ class TestManifest(unittest.TestCase):
         self.assertIn('filtros=1',str(error.exception))
         self.assertNotIn('secret',str(error.exception).lower())
 
+    def test_direct_base_launcher_rejected(self):
+        manifest=fixture()
+        manifest.find('application/activity').set(A+'name',gate.LAUNCHER_BASE)
+        with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
+
     def test_launcher_never_opens_public_demonstration(self):
         for url in ('https://lusorae.pt/', 'https://demo.lusorae.pt/',
                     'https://demo.lusorae.pt/entrar', 'http://lusorae.pt/entrar',
@@ -127,9 +132,17 @@ class TestManifest(unittest.TestCase):
 
 class TestArchive(unittest.TestCase):
     def test_splash_provider_bytecode_definition(self):
+        self.check_subclass_definition(gate.FILE_PROVIDER, 'androidx.core.content.FileProvider',
+                                       gate.verify_provider_bytecode)
+
+    def test_recovery_launcher_bytecode_definition(self):
+        self.check_subclass_definition(gate.LAUNCHER, gate.LAUNCHER_BASE,
+                                       gate.verify_launcher_bytecode)
+
+    def check_subclass_definition(self, class_name, base_name, verify):
         # Minimal structural DEX fixture, not executable bytecode.
-        target=('L'+gate.FILE_PROVIDER.replace('.','/')+';').encode()
-        parent=b'Landroidx/core/content/FileProvider;'
+        target=('L'+class_name.replace('.','/')+';').encode()
+        parent=('L'+base_name.replace('.','/')+';').encode()
         def dex(superclass=parent, defined=True, flags=0x11):
             values=[target,superclass]
             data=bytearray(112+8+8+(32 if defined else 0))
@@ -154,9 +167,9 @@ class TestArchive(unittest.TestCase):
                 with zipfile.ZipFile(target_bundle,'w') as archive:
                     archive.writestr('base/dex/classes.dex',data)
                     if extra:archive.writestr('base/dex/classes2.dex',data)
-                if valid:gate.verify_provider_bytecode(target_bundle)
+                if valid:verify(target_bundle)
                 else:
-                    with self.assertRaises(gate.GateError):gate.verify_provider_bytecode(target_bundle)
+                    with self.assertRaises(gate.GateError):verify(target_bundle)
 
     def test_unsigned_no_native_libraries(self):
         with tempfile.TemporaryDirectory() as folder:

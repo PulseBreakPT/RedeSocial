@@ -9,8 +9,8 @@ def signed = signingValues.every { it }
 if (!signed && signingValues.any { it }) {
     throw new GradleException('Configuração de assinatura incompleta. Não será produzido um artefacto com assinatura parcial.')
 }
-def code = providers.gradleProperty('versionCode').getOrElse('2')
-def name = providers.gradleProperty('versionName').getOrElse('0.1.1')
+def code = providers.gradleProperty('versionCode').getOrElse('3')
+def name = providers.gradleProperty('versionName').getOrElse('0.1.2')
 if (!(code ==~ /[1-9][0-9]{0,8}/) || !(name ==~ /[0-9]+\.[0-9]+\.[0-9]+(?:[-.][A-Za-z0-9]+)*/)) {
     throw new GradleException('Versão inválida.')
 }

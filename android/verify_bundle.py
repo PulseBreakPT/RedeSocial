@@ -15,7 +15,8 @@ import zipfile
 
 PKG = 'pt.lusorae.app'
 ANDROID = '{http://schemas.android.com/apk/res/android}'
-LAUNCHER = 'com.google.androidbrowserhelper.trusted.LauncherActivity'
+LAUNCHER = PKG + '.LusoraeLauncherActivity'
+LAUNCHER_BASE = 'com.google.androidbrowserhelper.trusted.LauncherActivity'
 FOCUS = 'com.google.androidbrowserhelper.trusted.FocusActivity'
 FILE_PROVIDER = PKG + '.LusoraeSplashFileProvider'
 PROVIDER_AUTHORITY = PKG + '.twa.splash'
@@ -133,10 +134,10 @@ def dex_crypto_references(data):
     return sorted(set(dex_crypto_method_indexes(data).values()))
 
 
-def verify_provider_bytecode(path):
-    """Confirm the compiled class definition (not just a string/reference) and its AndroidX superclass."""
-    target = 'L' + FILE_PROVIDER.replace('.', '/') + ';'
-    parent = 'Landroidx/core/content/FileProvider;'
+def verify_subclass_bytecode(path, class_name, base_name):
+    """Confirm compiled class definition (not just a string/reference) and exact superclass."""
+    target = 'L' + class_name.replace('.', '/') + ';'
+    parent = 'L' + base_name.replace('.', '/') + ';'
     definitions = []
     with zipfile.ZipFile(path) as archive:
         for entry in archive.infolist():
@@ -172,10 +173,18 @@ def verify_provider_bytecode(path):
                 class_idx, flags, super_idx = struct.unpack_from('<III', data, co + 32 * i)
                 if descriptor(class_idx) == target:
                     definitions.append((descriptor(super_idx), flags))
-    require(len(definitions) == 1, 'Subclasse FileProvider ausente ou duplicada no DEX.')
+    require(len(definitions) == 1, 'Subclasse de arranque ausente ou duplicada no DEX.')
     superclass, flags = definitions[0]
     require(superclass == parent and flags & 0x11 == 0x11 and not flags & 0x400,
-            'Subclasse FileProvider compilada divergente.')
+            'Subclasse de arranque compilada divergente.')
+
+
+def verify_provider_bytecode(path):
+    verify_subclass_bytecode(path, FILE_PROVIDER, 'androidx.core.content.FileProvider')
+
+
+def verify_launcher_bytecode(path):
+    verify_subclass_bytecode(path, LAUNCHER, LAUNCHER_BASE)
 
 
 # O formato de saída de dexdump -d vem do AOSP (dumpBytecodes/dumpInstruction).
@@ -326,6 +335,7 @@ def verify_manifest(root):
     require(len(expected)==len(components), 'Componentes duplicados.')
     for tag,c in components:
         name=a(c,'name') or ''
+        require(name!=LAUNCHER_BASE, 'Launcher base direto não permitido neste candidato.')
         require(not any(x in name for x in ('WebViewFallbackActivity','ShortcutTrampolineActivity','ColdShortcutActivity')),
                 'Atividade de fallback/atalho não autorizada.')
         # Componente exportado sem controlo conhecido também é problema
@@ -377,7 +387,7 @@ def verify_manifest(root):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('kind',choices=('bundletool','archive','manifest','inventory','provider'))
+    parser.add_argument('kind',choices=('bundletool','archive','manifest','inventory','provider','launcher'))
     parser.add_argument('path')
     parser.add_argument('--dexdump',type=Path)
     parser.add_argument('--dependencies',type=Path)
@@ -389,6 +399,8 @@ def main():
             verify_archive(args.path)
         elif args.kind=='provider':
             verify_provider_bytecode(args.path)
+        elif args.kind=='launcher':
+            verify_launcher_bytecode(args.path)
         elif args.kind=='inventory':
             print(json.dumps(inventory_archive(args.path,args.dexdump,args.dependencies),sort_keys=True))
         else:

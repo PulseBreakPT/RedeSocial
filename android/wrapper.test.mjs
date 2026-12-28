@@ -10,14 +10,16 @@ test('wrapper fixa API 36 e dependências; sem permissões sensíveis ou WebView
   const build=read('./app/build.gradle'),manifest=read('./app/src/main/AndroidManifest.xml');
   assert.match(build,/targetSdk 36/);assert.match(build,/compileSdk 36/);assert.match(build,/minSdk 24/);assert.match(build,/buildToolsVersion '36\.0\.0'/);assert.match(build,/androidbrowserhelper:2\.8\.0/);
   assert.match(build,/applicationId 'pt\.lusorae\.app'/);
-  assert.ok(build.includes("providers.gradleProperty('versionCode').getOrElse('2')"));
-  assert.ok(build.includes("providers.gradleProperty('versionName').getOrElse('0.1.1')"));
+  assert.ok(build.includes("providers.gradleProperty('versionCode').getOrElse('3')"));
+  assert.ok(build.includes("providers.gradleProperty('versionName').getOrElse('0.1.2')"));
   assert.match(manifest,/android:usesCleartextTraffic="false"/);assert.match(manifest,/android:allowBackup="false"/);
   assert.match(manifest,/android:value="customtabs"/);assert.doesNotMatch(manifest,/WebViewFallbackActivity|android:value="webview"/);
   assert.deepEqual([...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map(m=>m[1]),['android.permission.INTERNET']);
   assert.match(manifest,/DEFAULT_URL"\s+android:value="https:\/\/lusorae\.pt\/entrar"/);
   assert.deepEqual([...manifest.matchAll(/android:host="([^"]+)"/g)].map(m=>m[1]),['lusorae.pt']);
   assert.match(manifest,/android:autoVerify="true"/);
+  assert.match(manifest,/android:name="pt\.lusorae\.app\.LusoraeLauncherActivity"\s+android:exported="true"/);
+  assert.doesNotMatch(manifest,/android:name="com\.google\.androidbrowserhelper\.trusted\.LauncherActivity"|LAUNCHING_BROWSER|ADDITIONAL_TRUSTED_ORIGINS/);
   assert.match(manifest,/android:name="pt\.lusorae\.app\.LusoraeSplashFileProvider"\s+android:authorities="\$\{applicationId\}\.twa\.splash"\s+android:exported="false" android:grantUriPermissions="true"/);
   assert.doesNotMatch(manifest,/android:name="androidx\.core\.content\.FileProvider"/);
   assert.match(read('./app/src/main/java/pt/lusorae/app/LusoraeSplashFileProvider.java'),/public final class LusoraeSplashFileProvider extends FileProvider\s*\{\s*\}/);
@@ -91,4 +93,32 @@ test('smoke exige confirmação offline e imagem não certificada antes de criar
   const path=fileURLToPath(new URL('./smoke-device.sh',import.meta.url));
   const result=spawnSync('bash',[path,'emulator-5554','/nonexistent.aab','/nonexistent.jar'],{env:{...process.env,LUSORAE_ISOLATED_EMULATOR:'1',LUSORAE_UNCERTIFIED_OFFLINE_EMULATOR:''},encoding:'utf8'});
   assert.equal(result.status,2);assert.match(result.stderr,/imagem AOSP não certificada/);
+});
+
+test('recuperação do arranque mantém TWA, origem, proteções e uma única tentativa explícita',()=>{
+  const launcher=read('./app/src/main/java/pt/lusorae/app/LusoraeLauncherActivity.java');
+  const policy=read('./app/src/main/java/pt/lusorae/app/LaunchRecoveryPolicy.java');
+  assert.match(launcher,/public final class LusoraeLauncherActivity extends LauncherActivity/);
+  assert.match(launcher,/extends QualityEnforcer/);
+  assert.match(launcher,/if \(failure == null\) return super\.extraCallbackWithResult\(callbackName, args\)/);
+  assert.match(launcher,/putBoolean\(LaunchRecoveryPolicy\.QUALITY_ACK_KEY, true\)/);
+  assert.match(launcher,/super\.launchTwa\(\)/);
+  assert.equal((launcher.match(/^\s*super\.launchTwa\(\);\s*$/gm)||[]).length,1);
+  assert.match(launcher,/!attempt\.beginAttempt\(\)/);
+  assert.match(policy,/if \(attempted\) return false/);
+  assert.match(policy,/"quality_enforcement\.crash"/);
+  assert.match(launcher,/new Intent\(Intent\.ACTION_VIEW, Uri\.parse\(ENTRY\)\)/);
+  assert.match(launcher,/ENTRY = "https:\/\/lusorae\.pt\/entrar"/);
+  assert.match(launcher,/Intent\.EXTRA_EXCLUDE_COMPONENTS/);
+  assert.match(launcher,/putString\(FAILURE_KEY, failure\.name\(\)\)/);
+  assert.doesNotMatch(launcher,/catch\s*\(\s*(?:Throwable|RuntimeException|Exception)\b|Log\.|getMessage\(\)|printStackTrace|WebView|setPackage\(|createTwaLauncher\(|getFallbackStrategy\(|LAUNCHING_BROWSER|FLAG_ACTIVITY_NEW_TASK|HttpURLConnection/);
+  // No raw reason is stored, shown or sent; only fixed prefix categories are retained.
+  assert.equal((launcher.match(/args\.getString\(/g)||[]).length,1);
+  assert.match(launcher,/args == null \? null : args\.getString\(LaunchRecoveryPolicy\.QUALITY_REASON_KEY\)/);
+  assert.match(policy,/return Failure\.QUALITY_DAL/);
+  assert.match(policy,/return Failure\.QUALITY_OFFLINE/);
+  assert.match(policy,/return Failure\.QUALITY_HTTP/);
+  const check=read('./check.sh');
+  assert.match(check,/LaunchRecoveryPolicyTest/);
+  assert.match(check,/verify_bundle\.py launcher/);
 });
