@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { locale, t } from '../lib/i18n';
 import { minutes } from '../lib/util';
 import { c, ease } from '../theme/tokens.stylex';
-import { Segments } from '../ui/controls';
+import { Segments } from '../ui/Segments';
 import { Ring, Stack, Text } from '../ui/kit';
 
 const s = stylex.create({

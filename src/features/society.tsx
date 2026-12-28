@@ -1,6 +1,6 @@
 // O que faz de cada página um sítio com gente: cartões de cor, assuntos, atalhos e o que há para ver quando um caminho não tem saída.
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { BookOpen, Camera, ChevronLeft, ChevronRight, Clapperboard, CookingPot, Cpu, Dumbbell, Gamepad2, Hash, Leaf, Music, Sprout, TramFront, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Person } from '../../core/types';
 import { pages, useGet, useMe } from '../api/queries';
@@ -17,19 +17,11 @@ import { Columns } from './PostList';
 import { Club, Clubs } from './rows';
 import { FaceRail, howLong } from './social';
 import { paper } from './paper';
-import { topicName } from './topic';
 
 /** Cartão de cor, com letra branca: uma coisa só, dita em grande. */
 export function Banner({ tone, ground = 1, title, icon, face, children }: { tone: number; ground?: number; title: string; icon?: LucideIcon; face?: Person; children?: ReactNode }) {
   const sea = paper(tone, ground, 1.9);
   return <section className={`x-tempo ${sea.paper}`} data-mar="capa" data-cara={face || icon ? '' : undefined} style={sea.style}><p>{title}</p>{children && <span>{children}</span>}{face ? <i><Avatar who={face} size={64} /></i> : icon && <i data-tile><Icon as={icon} size={32} /></i>}</section>;
-}
-const SUBJECT: Record<string, LucideIcon> = { comida: CookingPot, musica: Music, livros: BookOpen, viagens: TramFront, desporto: Dumbbell, natureza: Leaf, fotografia: Camera, cinema: Clapperboard, jogos: Gamepad2, casa: Sprout, tecnologia: Cpu };
-/** Os assuntos de que se fala. Com `pick` filtra ali mesmo; sem ele, leva ao Explorar já filtrado. */
-export function Subjects({ on, pick, title = t('Por assunto'), action, slim }: { /** Numa só fila, por cima do que se está a ver. */ slim?: boolean; on?: string; pick?: (k: string) => void; title?: string; action?: ReactNode }) {
-  const { data } = useGet('getExplore'); if ((data?.topics.length ?? 0) < 3) return null;
-  if (slim) return <ul className="x-temas" style={INK} aria-label={title}>{pick && <li><button type="button" aria-pressed={!on} onClick={() => pick('')}><b>{t('De tudo')}</b></button></li>}{data!.topics.map((k, i) => { const sea = paper(i, 0, .4), inner = <><i className={sea.paper} style={sea.style}><Icon as={SUBJECT[k] ?? Hash} size={16} /></i><b>{topicName(k)}</b></>; return <li key={k}>{pick ? <button type="button" aria-pressed={on === k} onClick={() => pick(on === k ? '' : k)}>{inner}</button> : <Go to={`/explorar?assunto=${encodeURIComponent(k)}`}>{inner}</Go>}</li>; })}</ul>;
-  return <Card><Pad><Heading action={action}>{title}</Heading></Pad><ul className="x-assuntos">{data!.topics.map((k, i) => { const sea = paper(i, i % 5, 1.2), inner = <><Icon as={SUBJECT[k] ?? Hash} size={24} /><b>{topicName(k)}</b></>; return <li key={k}>{pick ? <button type="button" aria-pressed={on === k} data-mar="capa" style={sea.style} className={sea.paper} onClick={() => pick(on === k ? '' : k)}>{inner}</button> : <Go to={`/explorar?assunto=${encodeURIComponent(k)}`} data-mar="capa" className={sea.paper} ground={sea.style}>{inner}</Go>}</li>; })}</ul></Card>;
 }
 /** Enquanto cá se está: quem está online, o que anda a dar que falar e onde entrar. */
 export function Elsewhere({ title = t('Enquanto cá estás'), alone }: { title?: string; /** Só as publicações. */ alone?: boolean }) {

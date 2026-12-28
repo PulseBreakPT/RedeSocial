@@ -1,0 +1,18 @@
+[data-postais] :is(button,a) {
+  position: relative; isolation: isolate; overflow: hidden;
+  color: #fff; background-color: #132654; text-align: left;
+}
+.x-temas[data-postais] :is(button,a) {
+  flex-direction: column; justify-content: space-between; align-items: flex-start;
+  min-width: clamp(112px, 31vw, 144px); height: 88px;
+  padding: 8px 12px 12px; border-radius: 16px; color: #fff;
+}
+[data-postais] :is(button,a)::before, [data-postais] img {
+  content: ''; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1;
+  background: linear-gradient(180deg, #04122e29, #03102c1f 32%, #02102ced);
+}
+[data-postais] img { object-fit: cover; object-position: 76% center; z-index: -2; }
+[data-postais] b { margin-top: auto; font-weight: 700; }
+.x-temas[data-postais] i, .x-assuntos[data-postais] svg { margin: 0; padding: 4px; background: #041332ae; border-radius: 99px; }
+[data-postais] [aria-pressed=true] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--link); }
+[data-postais] [aria-pressed=true]::after { content: '✓'; position: absolute; top: 8px; right: 8px; background: #fff; color: #132654; font-weight: 700; width: 22px; line-height: 22px; text-align: center; border-radius: 99px; }

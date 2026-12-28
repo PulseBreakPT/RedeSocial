@@ -1,8 +1,11 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {FIRST_COVER, LAST_COVER} from '../core/covers';
-import {coverStyle, illustrations} from './features/coverArt';
+import {coverStyle, groupCover, illustrations} from './features/coverArt';
 import {FLOOR_NAMES} from './ui/floor';
+import {STORY_ART, STORY_COLORS} from '../core/storyBackgrounds';
+import {ground} from './features/story/looks';
+import {mini} from './features/mini';
 import {BRAND} from './brand';
 import {DOCS} from './legal/textos';
 const read=(p:string)=>readFileSync(p,'utf8');
@@ -27,7 +30,7 @@ describe('identidade pública Lusorae',()=>{
    expect(react).toContain('href="#'+id+'"');
   }
   expect(html).toContain('href="#lusorae"');
-  for(const [name,w,h] of [['apple-touch-icon',180,180],['favicon-32',32,32],['badge',96,96],['lusorae-resumo',1200,600]] as const){
+  for(const [name,w,h] of [['apple-touch-icon',180,180],['favicon-16',16,16],['favicon-32',32,32],['favicon-48',48,48],['favicon-96',96,96],['apple-touch-icon-152',152,152],['apple-touch-icon-167',167,167],['lusorae-1200x630',1200,630],['badge',96,96],['lusorae-resumo',1200,600]] as const){
    const b=readFileSync('public/'+name+'.png');
    expect([b.readUInt32BE(16),b.readUInt32BE(20)]).toEqual([w,h]);
   }
@@ -36,12 +39,29 @@ describe('identidade pública Lusorae',()=>{
   expect(FIRST_COVER).toBe(FLOOR_NAMES.length);
   for(let i=0;i<FIRST_COVER;i++)expect(coverStyle(i,false,true)).toBeUndefined();
   expect(illustrations.at(-1)?.index).toBe(LAST_COVER);
-  expect(illustrations.map(({name})=>name)).toEqual(['Ria Formosa','Dois cafés','Andorinha','Esplanada','Amigos','À mesa','À beira-mar','Concerto']);
-  for(const {index,src} of illustrations){
-   expect(src).toMatch(/\.webp$/);
+  expect(illustrations.slice(0,8).map(x=>x.key)).toEqual(['ria','grupo','calcada','esplanada','amigos','mesa','conversa','concerto']);
+  expect(new Set(illustrations.map(x=>coverStyle(x.index,true,true)?.backgroundImage)).size).toBe(24);
+  for(const {index,src,key,motif} of illustrations){
+   if (key.includes('-')) {
+    expect(motif).toContain(key.split('-')[0]+'.webp');
+    expect(coverStyle(index,true,true)?.backgroundImage).toContain(motif);
+   }
+   expect(mini(key)).toContain(key+'.webp');
+   expect(src).toMatch(/\.webp(?:\?no-inline)?$/);
    expect(coverStyle(index,true,true)?.backgroundImage).toContain(src);
   }
   expect(coverStyle(LAST_COVER+1,false,true)).toBeUndefined();
+ });
+ it('escolhe a capa da comunidade pelo assunto e mantém um padrão para tópicos livres',()=>{
+  const keys = ['grupo','janelas','cafes-papel','barco-azul'];
+  expect(['Sem assunto',' Música ', 'comida','natureza'].map(topic=>illustrations[groupCover(topic)-FIRST_COVER]?.key)).toEqual(keys);
+ });
+ it('separa miniaturas e fundos de histórias e mantém as seis cores antigas',()=>{
+  for (let i=0;i<STORY_COLORS;i++) expect(ground(i,true).backgroundImage).not.toContain('webp');
+  for (const [i,key] of STORY_ART.entries()) {
+   expect(ground(i+STORY_COLORS,true).backgroundImage).toContain('/mini/h-'+key+'.webp');
+   expect(ground(i+STORY_COLORS).backgroundImage).toContain('/verticais/'+key+'.webp');
+  }
  });
  it('a marca está também nos rótulos do feed, miniaturas das histórias e ficheiros exportados',()=>{
   const texts = [

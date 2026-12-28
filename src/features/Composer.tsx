@@ -1,3 +1,4 @@
+import { Swatches } from '../ui/Swatches';
 import { When } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
 import { LoaderCircle, SpellCheck, AudioLines, CalendarDays, ChartNoAxesColumn, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, Clock, Eye, EyeOff, FileText, Film, ImagePlus, LayoutTemplate, MapPin, MessageCircle, Music, PenLine, Plus, Save, ScrollText, Settings2, SmilePlus, UserRoundPlus, UsersRound, X } from 'lucide-react';
@@ -14,7 +15,7 @@ import { ago, clip, firstName, span, toLocal } from '../lib/util';
 import { closeComposer, openComposer, type ComposerState } from '../layout/composer-state';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Field, hideOnPhone, Icon, IconButton, Swatches } from '../ui/controls';
+import { Avatar, Button, Field, hideOnPhone, Icon, IconButton } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Menu, Progress, Row, Select, Stack, Switch, Tag, Text, Wrong } from '../ui/kit';
 import { FileRow, Photo, Still } from '../ui/media';

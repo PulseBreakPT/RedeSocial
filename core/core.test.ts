@@ -1,3 +1,4 @@
+import { LAST_STORY_TONE, STORY_COLORS } from './storyBackgrounds';
 import { FIRST_COVER, LAST_COVER } from './covers';
 import { modern } from './antigo';
 import { ops } from './index';
@@ -205,6 +206,18 @@ describe('comunidades, eventos e salas', () => {
     const w = world(); await w.befriend('ana', 'rui'); const { id } = await w.as('ana', 'openChat', { who: 'rui' }), r = await w.as('ana', 'startRoom', { kind: 'chamada', chat: id, video: true, peer: 'pa' }); expect(w.sent.some((s) => s.e.t === 'toca' && s.to.includes('rui'))).toBe(true); await expect(w.as('eva', 'joinRoom', { id: r.id, peer: 'pe' })).rejects.toThrow(); await w.as('rui', 'joinRoom', { id: r.id, peer: 'pr' }); await w.as('rui', 'signal', { id: r.id, to: 'pa', data: { sdp: 1 } }); expect(w.sent.at(-1)).toEqual({ to: ['ana'], e: { t: 'sinal', room: r.id, from: 'pr', to: 'pa', data: { sdp: 1 } } }); w.pass(9000); await w.as('rui', 'leaveRoom', { id: r.id }); expect((await w.as('ana', 'getMessages', { chat: id })).items.at(-1)!.call).toMatchObject({ state: 'feita', secs: 9 }); await w.as('ana', 'startRoom', { kind: 'chamada', chat: id, video: false, peer: 'pa' }); w.pass(46_000); expect((await w.as('ana', 'getMessages', { chat: id })).items.at(-1)!.call!.state).toBe('perdida');
   });
   it('sala: só fala quem é chamado', async () => { const w = world(); await w.befriend('ana', 'rui'); const r = await w.as('ana', 'startRoom', { kind: 'sala', title: 'Som', video: false, peer: 'pa' }); await w.as('rui', 'joinRoom', { id: r.id, peer: 'pr' }); await expect(w.as('rui', 'setMyRoom', { id: r.id, mic: true })).rejects.toThrow(/palavra/); await w.as('rui', 'setMyRoom', { id: r.id, hand: true }); await w.as('ana', 'setRoomRole', { id: r.id, who: 'rui', do: 'orador' }); await w.as('rui', 'setMyRoom', { id: r.id, mic: true }); });
+  it('conserva o fundo da história e o público, rejeita fundos desconhecidos', async () => {
+    const w = world();
+    await w.befriend('ana', 'rui');
+    const base = { text: 'Boa tarde', audience: 'amigos' } as const;
+    for (const tone of [STORY_COLORS, LAST_STORY_TONE]) {
+      const { id } = await w.as('ana', 'addStory', { ...base, stickers: [], tone });
+      const stories = (await w.as('rui', 'getReels', {})).flatMap(r => r.stories);
+      expect(stories.find(s => s.id === id)?.tone).toBe(tone);
+    }
+    expect(await w.as('eva', 'getReels', {})).toEqual([]);
+    await expect(w.as('ana', 'addStory', { ...base, stickers: [], tone: LAST_STORY_TONE + 1 })).rejects.toThrow();
+  });
   it('histórias: público, autocolante e destaque', async () => { const w = world(); await w.befriend('ana', 'rui'); const s = await w.as('ana', 'addStory', { text: 'olá', tone: 1, audience: 'amigos', stickers: [{ kind: 'sondagem', text: 'Vens?', options: ['Sim', 'Não'], y: 0.5 }] }); const r = (await w.as('rui', 'getReels', {}))[0]!; expect(r.stories[0]!.stickers[0]!.tally).toBeUndefined(); await w.as('rui', 'answerSticker', { id: s.id, sticker: r.stories[0]!.stickers[0]!.id, answer: 'Sim' }); expect((await w.as('rui', 'getReels', {}))[0]!.stories[0]!.stickers[0]!.tally).toEqual({ Sim: 1, Não: 0 }); expect(await w.as('eva', 'getReels', {})).toEqual([]); await expect(w.as('rui', 'getStoryViews', { id: s.id })).rejects.toThrow(); await w.as('ana', 'saveHighlight', { name: 'Verão', stories: [s.id] }); w.pass(25 * 36e5); expect(await w.as('rui', 'getReels', {})).toEqual([]); expect((await w.as('rui', 'getProfile', { who: 'ana' })).highlights).toHaveLength(1); });
 });
 
@@ -393,6 +406,14 @@ describe('conversas: jogos, temas, todos e chamadas marcadas', () => {
     await w.as('ana', 'updateGroup', { id: g.id, floor: LAST_COVER });
     expect((await w.as('rui', 'getGroup', { id: g.id })).floor).toBe(LAST_COVER);
     await expect(w.as('ana', 'updateGroup', { id: g.id, floor: LAST_COVER + 1 })).rejects.toThrow();
+  });
+  it('guarda as três paisagens da conversa para os dois participantes', async () => {
+    const w = world(), id = await talk(w);
+    for (const [theme, label] of [['ria','Ria Formosa'], ['varandas','Varandas'], ['esplanada','Esplanada']] as const) {
+      await w.as('rui', 'updateChat', { id, theme });
+      expect((await w.as('ana', 'getChat', { id })).theme).toBe(theme);
+      expect((await w.as('ana', 'getMessages', { chat: id })).items.at(-1)?.text).toContain(label);
+    }
   });
   it('GIF e tema da conversa', async () => { const w = world(), chat = await talk(w), g = await w.as('ana', 'sendMessage', { chat, text: '', gif: { lines: ['Bora!'], tone: 2, style: 'eco' } }); expect(g).toMatchObject({ kind: 'gif', gif: { lines: ['Bora!'] } }); await w.as('rui', 'updateChat', { id: chat, theme: 'azulejo' }); expect(await w.as('ana', 'getChat', { id: chat })).toMatchObject({ theme: 'azulejo' }); expect((await w.as('ana', 'getMessages', { chat })).items.at(-1)!.text).toMatch(/«Azulejo»/); await w.as('ana', 'updateChat', { id: chat, theme: '' }); expect((await w.as('ana', 'getChat', { id: chat })).theme).toBeUndefined(); });
   it('a chamada marcada junta respostas, avisa dez minutos antes e pode ser desmarcada', async () => {

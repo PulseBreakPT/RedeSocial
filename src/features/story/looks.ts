@@ -1,3 +1,5 @@
+import { STORY_ART, STORY_COLORS } from '../../../core/storyBackgrounds';
+import { scenery } from '../scenery';
 // O que é igual ao criar e ao ver: letras, cores, medidas e o traço do desenho.
 import type { CSSProperties } from 'react';
 import type { Frame, MediaUse, Sticker, StickerKind, Stroke } from '../../../core/types';
@@ -22,8 +24,13 @@ export function loadFont(i = 0) {
 /** Matiz de cada fundo, pela ordem de `PAPERS`. */
 const HUES = [255, 320, 25, 72, 150, 205];
 const LIGHT = 'radial-gradient(125% 78% at 94% 0%, oklch(.54 .102 var(--m)), #0000 74%), radial-gradient(130% 70% at 0% 100%, oklch(.18 .045 calc(var(--m) - 26)), #0000 76%), linear-gradient(200deg, oklch(.42 .083 var(--m)), oklch(.26 .062 var(--m)))';
-/** A luz de um fundo sem fotografia: entra por um canto e apaga-se no oposto. */
-export const ground = (tone: number) => ({ '--m': HUES[tone] ?? HUES[0], backgroundImage: LIGHT }) as CSSProperties;
+/** A mesma arte no estúdio, na publicação e na miniatura. */
+export function ground(tone: number, preview = false): CSSProperties {
+  const key = STORY_ART[tone - STORY_COLORS];
+  if (!key) return { '--m': HUES[tone] ?? HUES[0], backgroundImage: LIGHT } as CSSProperties;
+  const shade = preview ? '' : 'linear-gradient(#0413325c, #03133582 50%, #0313356b), ';
+  return { '--mar': 0, backgroundImage: shade + scenery(key, preview), backgroundPosition: preview ? 'center 78%' : 'center', backgroundSize: 'cover', backgroundColor: '#101d49' } as CSSProperties;
+}
 /** Matiz da capa de cada música. */
 export const TUNE: Record<string, number> = { pulso: 262, manha: 72, passos: 25, noite: 300, feira: 45, chuva: 215 };
 export const COLORS = ['#ffffff', '#1f1b1c', '#2450d3', '#d3defd', '#0f6b5c', '#7a8f3a', '#f2c14e', '#d9772b', '#c23a3a', '#8c2f39', '#e8a0b4', '#7b4fa3', '#e9dcc3', '#8a6b4a', '#a8c5d6', '#6b6467'];

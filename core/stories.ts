@@ -1,3 +1,4 @@
+import { LAST_STORY_TONE } from './storyBackgrounds';
 import { sharedMediaName } from './mediaName';
 import { showsBirthday } from './birthdays';
 import { allows, as, ban, changed, edgeId, friendIds, has, limit, muted, need, notify, own, person, read, seesStory, write, type Ctx } from './ctx';
@@ -24,7 +25,7 @@ const seen = (x: Ctx, s: T.StoryRow) => { const s2 = need(x.db.stories.get(s.id)
 
 const gif = obj({ lines: list(text(40, 1), 4, 1), tone: int(0, 5), style: one(...WORD_STYLES) }), place = num(-1, 2), EDIT = 15 * 6e4;
 const STORY = {
-  text: text(280), tone: int(0, 5), media: opt(mediaIn), music: opt(text(30)), audience: one('publico', 'amigos', 'proximos'), once: opt(bool), ai: opt(bool), but: opt(list(id, 100)), /** Segundos no ecrã. Sem isto, conta-se pelo que há para ler. */ secs: opt(int(3, 20)),
+  text: text(280), tone: int(0, LAST_STORY_TONE), media: opt(mediaIn), music: opt(text(30)), audience: one('publico', 'amigos', 'proximos'), once: opt(bool), ai: opt(bool), but: opt(list(id, 100)), /** Segundos no ecrã. Sem isto, conta-se pelo que há para ler. */ secs: opt(int(3, 20)),
   frame: opt(obj({ x: place, y: place, size: num(0.1, 10), turn: num(-360, 360), flip: opt(bool) })), back: opt(list(color, 2, 2)), ink: opt(list(obj({ pen: one(...PENS), color, w: num(1, 400), p: list(int(-2000, 4000), 1200) }), 150)),
   stickers: list(obj({
     id: opt(id), kind: one(...STICKERS), text: text(280), options: opt(list(text(30, 1), 4, 2)), at: opt(int(0, 9e15)), url: opt(url), y: place, x: opt(place), size: opt(num(0.1, 12)), turn: opt(num(-360, 360)), skin: opt(int(0, 12)), right: opt(int(0, 3)), emoji: opt(text(16, 1)), note: opt(text(120)), gif: opt(gif), media: opt(mediaIn), chain: opt(id),
