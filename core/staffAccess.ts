@@ -34,9 +34,14 @@ export function permissionsFor(x:Ctx,u:UserRow|undefined): Capability[] {
  for(const [w,r] of [['accountsWrite','accountsRead'],['casesWrite','casesRead'],['appealsWrite','appealsRead'],['communityWrite','communityRead']] as const) if(out.has(w)) out.add(r);
  return [...out];
 }
+/** Equivalent complaints can share one decision. A staff member who submitted any of them
+ * must remain in the reporter role, even when another reporter's case ID is selected. */
+export function caseParty(x:Ctx,r:ReportRow,who:string){
+ return who===r.owner||who===r.by||x.db.reports.by('target',r.target).some(k=>k.what===r.what&&k.reason===r.reason&&k.by===who);
+}
 /** Eligibility depends on the case, not only on a generic staff role. */
 export function eligibleCaseAssignee(x:Ctx,r:ReportRow,who:string|undefined,up=r.up){
- if(!who||who===r.owner||who===r.by||who===r.again)return false;
+ if(!who||caseParty(x,r,who)||who===r.again)return false;
  const u=x.db.users.get(who),caps=permissionsFor(x,u),owner=x.db.users.get(r.owner);
  if(!u||!caps.includes('casesWrite')||r.reason==='menores'&&!caps.includes('minors'))return false;
  if((up||owner&&owner.role!=='pessoa')&&u.role!=='admin')return false;
