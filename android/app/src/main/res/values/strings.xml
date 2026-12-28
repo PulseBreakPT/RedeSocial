@@ -2,4 +2,13 @@
 <resources>
     <string name="lusorae_name" translatable="false">Lusorae</string>
     <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://lusorae.pt\"}}]</string>
+    <string name="start_recovery_title">Não foi possível abrir o Lusorae</string>
+    <string name="start_recovery_quality">O navegador comunicou uma falha nesta tentativa (TWA-Q). Verifica a ligação e volta a tentar. Também podes abrir o Lusorae no navegador.</string>
+    <string name="start_recovery_no_browser">Não foi possível iniciar o navegador (TWA-N). Confirma que tens um navegador atualizado e volta a tentar.</string>
+    <string name="start_recovery_rejected">O Android rejeitou o arranque (TWA-S). Não alteres as proteções do dispositivo. Podes tentar novamente ou abrir o Lusorae no navegador.</string>
+    <string name="start_recovery_retry">Tentar novamente</string>
+    <string name="start_recovery_browser">Abrir no navegador</string>
+    <string name="start_recovery_close">Fechar</string>
+    <string name="start_recovery_next">O Lusorae não abriu. Volta a abrir a aplicação para veres as opções de recuperação.</string>
+    <string name="start_recovery_browser_unavailable">Não foi possível abrir o navegador.</string>
 </resources>
