@@ -71,6 +71,8 @@ jobs:
           test -f dist/informacao-publica/seguranca-infantil.html
           test -f dist/informacao-publica/apagar-conta.html
           test "$(find dist/informacao-publica -type f | wc -l)" -eq 4
+          test ! -e dist/security.txt
+          test ! -e dist/.well-known/security.txt
       - run: npm run budget
       - run: npm run velocidade
       - run: npm run security:artifact
@@ -81,7 +83,10 @@ jobs:
       # O build do servidor sobrescreve dist: só depois de guardar a demonstração Pages.
       - run: npm run build:server
       - name: Confirmar ausência da exceção pública na rede real
-        run: test ! -e dist/informacao-publica
+        run: |
+          test ! -e dist/informacao-publica
+          test ! -e dist/security.txt
+          test ! -e dist/.well-known/security.txt
       - run: npm run security:artifact
 
   # Precisa de Settings → Pages → Source: GitHub Actions.
