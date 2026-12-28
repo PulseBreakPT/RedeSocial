@@ -18,7 +18,7 @@ export const fresh = store<{ post: string; who: Extract<Live, { t: 'novo' }>['wh
 export const typing = store<Record<string, { who: string; until: number }>>({});
 
 const seeing = (path: string) => document.visibilityState === 'visible' && location.pathname.endsWith(path);
-function outside(title: string, body: string, href: string, tag: string) { if (document.visibilityState === 'visible' || typeof Notification === 'undefined' || Notification.permission !== 'granted') return; try { const n = new Notification(title, { body, tag, icon: absolute('/icon-192.png') }); n.onclick = () => { focus(); location.href = absolute(href); n.close(); }; } catch { /* em Android só o service worker mostra avisos */ } }
+function outside(title: string, body: string, href: string, tag: string) { if (document.visibilityState === 'visible' || typeof Notification === 'undefined' || Notification.permission !== 'granted') return; try { const n = new Notification(title, { body, tag, icon: absolute('/icon-192.png'), badge: absolute('/badge.png') }); n.onclick = () => { focus(); location.href = absolute(href); n.close(); }; } catch { /* em Android só o service worker mostra avisos */ } }
 
 export function useLive() {
   const { settings, id } = useMe(), sound = settings.som;

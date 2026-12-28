@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 import { deckTheme } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Go, GoButton, Button, Icon } from '../ui/controls';
-import { Mark } from '../ui/Mark';
+import { Mark, Wordmark } from '../ui/Mark';
 
 const s = stylex.create({
   page: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--m)' },
@@ -42,7 +42,7 @@ export function Frame({ path, title, lead, facts = [], parts = [], children }: {
     <div {...stylex.props(s.page)}>
       <i aria-hidden className="x-lido" />
       <header data-moldura data-mar="capa" {...stylex.props(deckTheme, s.stage)}><div {...stylex.props(s.wide)}>
-        <div {...stylex.props(s.bar)}><Link to="/" {...stylex.props(s.brand)}><Mark size={34} />{BRAND}</Link><GoButton small icon={ArrowLeft} to="/">{t('Voltar ao Lusorae')}</GoButton></div>
+        <div {...stylex.props(s.bar)}><Link to="/" {...stylex.props(s.brand)}><Mark size={34} /><Wordmark /></Link><GoButton small icon={ArrowLeft} to="/">{t('Voltar ao Lusorae')}</GoButton></div>
         <h1 {...stylex.props(s.h1)}>{title}</h1><p {...stylex.props(s.lead)}>{lead}</p>
         <div className="x-factos">{facts.length > 0 && <span>{facts.map((k, i) => (i ? k[0]!.toLowerCase() + k.slice(1) : k)).join(', ')}</span>}<Send path={path} /></div>
       </div></header>

@@ -57,10 +57,6 @@ def pwaIcons = tasks.register('copyPwaIcons', Copy) {
         into 'mipmap-xxxhdpi'
         rename { 'ic_launcher.png' }
     }
-    from(rootProject.file('../public/icon-mask.png')) {
-        into 'drawable-nodpi'
-        rename { 'lusorae_mask.png' }
-    }
     from(rootProject.file('../public/icon-512.png')) {
         into 'drawable-nodpi'
         rename { 'lusorae_splash.png' }

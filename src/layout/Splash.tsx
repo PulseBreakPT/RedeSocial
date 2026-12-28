@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import { useRouteError } from 'react-router';
-import { BRAND } from '../brand';
+import { Mark, Wordmark } from '../ui/Mark';
 import { deckTheme } from '../theme/themes';
 import { c, font } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
@@ -16,7 +16,7 @@ const s = stylex.create({
 
 /** A moldura que o index.html já trouxe desenhada: enquanto se espera continua a mesma, sem piscar. */
 const opening = typeof document === 'undefined' ? undefined : document.querySelector('[data-abertura]')?.outerHTML;
-export const Splash = ({ error, retry }: { error?: string; retry?: () => void }) => (opening && !error ? <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: opening }} /> : <div role="status" data-moldura data-mar {...stylex.props(deckTheme, s.page)}><span {...stylex.props(s.brand)}>{BRAND}</span>{error && <><p {...stylex.props(s.text)}>{t(error)}</p><Button variant="primary" onClick={retry}>{t('Tentar outra vez')}</Button></>}</div>);
+export const Splash = ({ error, retry }: { error?: string; retry?: () => void }) => (opening && !error ? <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: opening }} /> : <div role="status" data-moldura data-mar {...stylex.props(deckTheme, s.page)}><Mark size={84} /><span {...stylex.props(s.brand)}><Wordmark /></span>{error && <><p {...stylex.props(s.text)}>{t(error)}</p><Button variant="primary" onClick={retry}>{t('Tentar outra vez')}</Button></>}</div>);
 export const Loading = () => <Splash />;
 
 export function Crash() {

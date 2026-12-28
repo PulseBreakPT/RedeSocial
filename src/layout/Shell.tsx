@@ -6,7 +6,7 @@ import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'r
 import { DEMO } from '../api/backend';
 import { useAuth, useAuthDo, useGet, useGetIf, useMe, useOnline } from '../api/queries';
 import { BRAND } from '../brand';
-import { Mark } from '../ui/Mark';
+import { Mark, Wordmark } from '../ui/Mark';
 import { joined, ringing, wish } from '../features/call-state';
 import { docks, useOpenChats } from '../features/dock-state';
 import { t } from '../lib/i18n';
@@ -256,13 +256,13 @@ function Workspace() {
       <a href="#conteudo" {...stylex.props(s.skip)}>{t('Saltar para o conteúdo')}</a>
       {/* O painel da equipa é uma página à parte: traz o seu próprio topo e menu. */}
       {!panel && <aside data-moldura data-lateral {...stylex.props(deckTheme, s.side, rail && s.railSide)}>
-        <div {...stylex.props(s.top)}><Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word, s.fade, rail && s.away)}>{BRAND}</span></Go>{!rail && <Fold rail={false} />}</div>
+        <div {...stylex.props(s.top)}><Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word, s.fade, rail && s.away)}><Wordmark /></span></Go>{!rail && <Fold rail={false} />}</div>
         <SideNav onSignOut={signOut} rail={rail} />
       </aside>}
       <div data-empurra {...stylex.props(!panel && s.main, fixed && s.mainFixed, rail && !panel && s.railMain, talking && s.mainTalk)}>
         {!panel && <><header data-moldura data-barra data-zona={zone} {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
           <div {...stylex.props(s.barIn)}>
-            {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={[s.home, flat && s.homeOff]}><Mark />{!finding && <span data-palavra="" {...stylex.props(s.word, s.homeWord)}>{BRAND}</span>}</Go>}{flat && <span className="c-topo">{!messages && <IconButton label={t('Voltar atrás')} icon={ArrowLeft} size={22} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate('/'))} />}<span id="topo-nome" /></span>}{flat && <span id="topo-gestos" className="c-topo" />}
+            {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={[s.home, flat && s.homeOff]}><Mark />{!finding && <span data-palavra="" {...stylex.props(s.word, s.homeWord)}><Wordmark /></span>}</Go>}{flat && <span className="c-topo">{!messages && <IconButton label={t('Voltar atrás')} icon={ArrowLeft} size={22} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate('/'))} />}<span id="topo-nome" /></span>}{flat && <span id="topo-gestos" className="c-topo" />}
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}

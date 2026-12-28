@@ -1,0 +1,4 @@
+.x-pergunta-titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.x-pergunta-titulo h2 { min-width: 0; overflow-wrap: anywhere; }
+.x-pergunta-titulo img { flex: none; width: clamp(68px, 17vw, 110px); height: auto; }
+@media (max-width: 480px) { .x-pergunta .x-pergunta-titulo h2 { font-size: clamp(25px, 6.7vw, 31px); } }

@@ -42,13 +42,31 @@ test('CLI exige declaração explícita de origem e só envia JSON válido para 
 test('ícones provêm da PWA e não alteram a proteção da beta',()=>{
   const build=read('./app/build.gradle');
   for(const [image,size] of [['icon-192.png',192],['icon-512.png',512],['icon-mask.png',512]]){
-    assert.ok(build.includes('../public/'+image));
+    if(image!=='icon-mask.png')assert.ok(build.includes('../public/'+image));
+    assert.ok(read('../public/manifest.webmanifest').includes(image));
     const png=readFileSync(new URL('../public/'+image,import.meta.url));
     assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
     assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);
   }
   assert.match(read('./build.sh'),/android-36\/android.jar/);
   assert.doesNotMatch(read('./build.sh'),/yes\s*\|\s*sdkmanager/);
+});
+
+test('ícone adaptável usa a mesma marca da web e inclui a camada temática no Android 13',()=>{
+  const base='./app/src/main/res/';
+  const adaptive=read(base+'mipmap-anydpi-v26/ic_launcher.xml');
+  const themed=read(base+'mipmap-anydpi-v33/ic_launcher.xml');
+  for(const xml of [adaptive,themed]){
+    assert.ok(xml.includes('<background android:drawable="@color/lusorae_icon_blue"'));
+    assert.ok(xml.includes('<foreground android:drawable="@drawable/lusorae_foreground"'));
+  }
+  assert.ok(!adaptive.includes('<monochrome'));
+  assert.ok(themed.includes('<monochrome android:drawable="@drawable/lusorae_foreground"'));
+  assert.ok(read(base+'values/cores_marca.xml').includes('name="lusorae_icon_blue">#2A5BEA'));
+  const paths=[...read(base+'drawable/lusorae_foreground.xml').matchAll(/android:pathData="([^"]+)"/g)];
+  const symbol=read('../index.html').split('<symbol id="lusorae"')[1].split('</symbol>')[0];
+  assert.equal(paths.length,2);
+  for(const [,d] of paths)assert.ok(symbol.includes('d="'+d+'"'));
 });
 
 test('CI não cria chaves, não instala SDK e nunca executa envio',()=>{

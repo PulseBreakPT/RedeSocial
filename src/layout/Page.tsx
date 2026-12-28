@@ -89,8 +89,8 @@ interface PageProps<T extends string> {
   hideHead?: boolean; /** No computador não há título por cima: a página traz o seu, dentro da coluna. */ bare?: boolean;
 }
 
-/** Sem fotografia, é a frase da pessoa ou da comunidade que faz de imagem. */
-export const Cover = ({ photo, say, tone, ground, children }: { photo?: string | undefined; say?: string | undefined; tone: number; ground: number; children?: ReactNode }) => <div data-cobre {...(!photo && { 'data-mar': 'capa', style: { ...floor(ground, 1.9), '--mar': 0.2 } as CSSProperties })} {...stylex.props(s.cover, !photo && PAPERS[tone])}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : say ? <p {...stylex.props(s.coverSay, say.length > 90 && s.coverLong)}><Rich text={say} /></p> : children}</div>;
+/** A imagem escolhida pela pessoa tem prioridade sobre a ilustração e a calçada. */
+export const Cover = ({ photo, say, tone, ground, backdrop, children }: { backdrop?: CSSProperties | undefined; photo?: string | undefined; say?: string | undefined; tone: number; ground: number; children?: ReactNode }) => <div data-cobre {...(!photo && { 'data-mar': 'capa', style: backdrop ?? { ...floor(ground, 1.9), '--mar': 0.2 } as CSSProperties })} {...stylex.props(s.cover, !photo && PAPERS[tone])}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : say ? <p {...stylex.props(s.coverSay, say.length > 90 && s.coverLong)}><Rich text={say} /></p> : children}</div>;
 const cls = (name: string, p: { className?: string }) => ({ ...p, className: `${name} ${p.className ?? ''}`.trim() });
 const HUES = [258, 325, 32, 75, 155, 210];
 /** Cada zona do largo tem o seu chão; as outras ficam com o mar largo. */

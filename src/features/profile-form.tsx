@@ -10,7 +10,7 @@ import { pick, send } from '../lib/media';
 import { absolute, ago } from '../lib/util';
 import { Area, Button, Field, IconButton } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { floorOf } from '../ui/floor';
+import { defaultCover } from './coverArt';
 import { Line, Row, Stack, Text, Wrong } from '../ui/kit';
 import { toast } from '../ui/toast';
 import { CityField } from './CityField';
@@ -24,7 +24,7 @@ const FIELD: Record<string, string> = { name: 'Nome', handle: 'Nome de utilizado
 /** O que mudei no perfil, e o que lá estava antes. Só o próprio vê. */
 export function Changes({ onClose }: { onClose: () => void }) { const { data, error } = useGet('getMyChanges'); return <Dialog title={t('O que foste mudando no perfil')} onClose={onClose}><Stack><Text kind="muted">{t('Só tu vês esta lista.')}</Text>{error ? <Text>{error.message}</Text> : data && !data.length ? <Text>{t('Ainda está tudo como no primeiro dia.')}</Text> : <ul>{data?.map((k, i) => <Row key={i} flat title={t(FIELD[k.what] ?? k.what)} sub={`${ago(k.at)}${k.what === 'photo' || k.what === 'cover' ? '' : `, ${k.was ? t('antes: {v}', { v: k.was }) : t('antes não tinha nada')}`}`} />)}</ul>}</Stack></Dialog>; }
 export function EditProfile({ me, onClose }: { me: Me; onClose: () => void }) {
-  const [f, setF] = useState<In<'updateProfile'>>({ name: me.name, handle: me.handle, bio: me.bio, work: me.work ?? '', city: me.city ?? '', pronouns: me.pronouns ?? '', links: me.links, hooks: me.hooks, photo: me.photo ?? '', cover: me.cover ?? '', tone: me.tone, floor: floorOf(me) }), [error, setError] = useState(''), [busy, setBusy] = useState(false), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), links = f.links ?? [];
+  const [f, setF] = useState<In<'updateProfile'>>({ name: me.name, handle: me.handle, bio: me.bio, work: me.work ?? '', city: me.city ?? '', pronouns: me.pronouns ?? '', links: me.links, hooks: me.hooks, photo: me.photo ?? '', cover: me.cover ?? '', tone: me.tone, floor: me.floor ?? defaultCover() }), [error, setError] = useState(''), [busy, setBusy] = useState(false), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), links = f.links ?? [];
   const save = useDo('updateProfile', { quiet: true, ok: t('O teu perfil já está como querias.'), also: ['people', 'posts', 'reels', 'chats'], done: onClose }), up = async (k: 'photo' | 'cover', max: number) => { const file = k === 'photo' ? await pickFace() : (await pick('image/*'))[0]; if (!file) return; setBusy(true); try { set({ [k]: (await send(file, { max })).id }); } catch (e) { toast((e as Error).message); } setBusy(false); };
   return (
     <Dialog quiet title={t('Editar perfil')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button type="submit" form="perfil" variant="yes" disabled={busy || save.isPending}>{t('Guardar')}</Button></>}>

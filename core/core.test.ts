@@ -1,3 +1,4 @@
+import { FIRST_COVER, LAST_COVER } from './covers';
 import { modern } from './antigo';
 import { ops } from './index';
 import { topicOf } from './topics';
@@ -384,9 +385,14 @@ describe('conversas: jogos, temas, todos e chamadas marcadas', () => {
     const w = world(); expect((await w.as('rui', 'getProfile', { who: 'ana' })).floor).toBeUndefined();
     await w.as('ana', 'updateProfile', { floor: 5 }); expect((await w.as('rui', 'getProfile', { who: 'ana' })).floor).toBe(5);
     await w.as('ana', 'updateProfile', { bio: 'olá' }); expect((await w.as('rui', 'getProfile', { who: 'ana' })).floor).toBe(5);
-    await expect(w.as('ana', 'updateProfile', { floor: 6 })).rejects.toThrow();
+    await w.as('ana', 'updateProfile', { floor: FIRST_COVER });
+    expect((await w.as('rui', 'getProfile', { who: 'ana' })).floor).toBe(FIRST_COVER);
+    await expect(w.as('ana', 'updateProfile', { floor: LAST_COVER + 1 })).rejects.toThrow();
     const g = await w.as('ana', 'createGroup', { name: 'Clube', about: '', topic: '', privacy: 'publico', rules: [], askJoin: false, askPost: false, tone: 1, floor: 2 });
     expect((await w.as('rui', 'getGroup', { id: g.id })).floor).toBe(2); await w.as('ana', 'updateGroup', { id: g.id, floor: 0 }); expect((await w.as('rui', 'getGroup', { id: g.id })).floor).toBe(0);
+    await w.as('ana', 'updateGroup', { id: g.id, floor: LAST_COVER });
+    expect((await w.as('rui', 'getGroup', { id: g.id })).floor).toBe(LAST_COVER);
+    await expect(w.as('ana', 'updateGroup', { id: g.id, floor: LAST_COVER + 1 })).rejects.toThrow();
   });
   it('GIF e tema da conversa', async () => { const w = world(), chat = await talk(w), g = await w.as('ana', 'sendMessage', { chat, text: '', gif: { lines: ['Bora!'], tone: 2, style: 'eco' } }); expect(g).toMatchObject({ kind: 'gif', gif: { lines: ['Bora!'] } }); await w.as('rui', 'updateChat', { id: chat, theme: 'azulejo' }); expect(await w.as('ana', 'getChat', { id: chat })).toMatchObject({ theme: 'azulejo' }); expect((await w.as('ana', 'getMessages', { chat })).items.at(-1)!.text).toMatch(/«Azulejo»/); await w.as('ana', 'updateChat', { id: chat, theme: '' }); expect((await w.as('ana', 'getChat', { id: chat })).theme).toBeUndefined(); });
   it('a chamada marcada junta respostas, avisa dez minutos antes e pode ser desmarcada', async () => {

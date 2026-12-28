@@ -25,7 +25,16 @@ const PAGES = [
 const swap = (html, from, to) => { if (!html.includes(from)) throw new Error(`index.html mudou: falta ${from}`); return html.replace(from, () => to); };
 const shell = readFileSync('dist/index.html', 'utf8'), titled = /<title>([^<]*)<\/title>/.exec(shell)[0], about = /<meta name="description" content="([^"]*)"/.exec(shell)[1], brand = /<title>([^<]*)</.exec(shell)[1];
 /** A imagem e o resumo que aparecem quando se envia a ligação a alguém. */
-const card = (title, text) => `<meta property="og:site_name" content="${brand}" /><meta property="og:locale" content="pt_PT" /><meta property="og:type" content="website" /><meta property="og:title" content="${esc(title)}" /><meta property="og:description" content="${esc(text)}" /><meta property="og:image" content="${SITE}/icon-512.png" />`;
+const card = (title, text) => `<meta property="og:site_name" content="${brand}" /><meta property="og:locale" content="pt_PT" /><meta property="og:type" content="website" /><meta property="og:title" content="${esc(title)}" /><meta property="og:description" content="${esc(text)}" /><meta property="og:image" content="${SITE}/lusorae-partilha.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Lusorae. Uma conversa puxa outra. Dois amigos na esplanada à beira-mar." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${esc(title)}" />
+    <meta name="twitter:description" content="${esc(text)}" />
+    <meta name="twitter:image" content="${SITE}/lusorae-resumo.png" />
+    <meta name="twitter:image:alt" content="Lusorae. Uma conversa puxa outra." />`;
 for (const p of PAGES) {
   let html = swap(shell, titled, `<title>${esc(p.title)} | ${brand}</title>\n    <link rel="canonical" href="${SITE}${p.path}" />\n    ${card(p.title, p.lead)}`);
   html = swap(html, `content="${about}"`, `content="${esc(p.lead)}"`);
@@ -44,7 +53,7 @@ writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urls
 writeFileSync('dist/robots.txt', `User-agent: *\nDisallow: ${SITE === '%SITE%' ? '' : new URL(SITE).pathname.replace(/\/$/, '')}/api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 // Lista do que o service worker guarda para abrir sem rede.
-writeFileSync('dist/ficheiros.json', JSON.stringify([...readdirSync('dist/assets').filter((f)=>!/^\d{4}-\d{2}-\d{2}\.[a-f0-9]{16}-/.test(f)).map((f) => `assets/${f}`), ...readdirSync('dist/fonts').map((f) => `fonts/${f}`), 'favicon.svg', 'icon-192.png', 'manifest.webmanifest']));
+writeFileSync('dist/ficheiros.json', JSON.stringify([...readdirSync('dist/assets').filter((f)=>!/^\d{4}-\d{2}-\d{2}\.[a-f0-9]{16}-/.test(f)).map((f) => `assets/${f}`), ...readdirSync('dist/fonts').map((f) => `fonts/${f}`), 'favicon.svg', 'icon-192.png', 'badge.png', 'manifest.webmanifest']));
 
 // Avisos integrais dos pacotes, independentes do JavaScript e sem descarregamento na instalação offline.
 writeFileSync('dist/fonts/LICENCAS-CODIGO.txt', noticesText());
