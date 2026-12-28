@@ -32,10 +32,10 @@ if [[ "${1:-}" == "--compile" ]]; then
   )
   unset LUSORAE_UPLOAD_KEYSTORE LUSORAE_UPLOAD_ALIAS LUSORAE_UPLOAD_STORE_PASSWORD LUSORAE_UPLOAD_KEY_PASSWORD
   bash build.sh :app:lintRelease :app:bundleRelease
+  bash build.sh :app:testReleaseUnitTest --stacktrace
   bundle=app/build/outputs/bundle/release/app-release.aab
   # Verifica o ficheiro real, incluindo ausência de assinatura e de bibliotecas nativas.
   python3 -B verify_bundle.py archive "$bundle"
-  python3 -B verify_bundle.py provider "$bundle"
   python3 -B verify_bundle.py launcher "$bundle"
   # bundletool é opcional para uma primeira compilação; a validação profunda requer
   # o JAR oficial autorizado. Copiar para área temporária e verificar antes de executar.

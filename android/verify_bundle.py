@@ -16,10 +16,7 @@ import zipfile
 PKG = 'pt.lusorae.app'
 ANDROID = '{http://schemas.android.com/apk/res/android}'
 LAUNCHER = PKG + '.LusoraeLauncherActivity'
-LAUNCHER_BASE = 'com.google.androidbrowserhelper.trusted.LauncherActivity'
-FOCUS = 'com.google.androidbrowserhelper.trusted.FocusActivity'
-FILE_PROVIDER = PKG + '.LusoraeSplashFileProvider'
-PROVIDER_AUTHORITY = PKG + '.twa.splash'
+LAUNCHER_BASE = 'android.app.Activity'
 SELF_PERMISSION = PKG + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 BUNDLETOOL_SHA = 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29'
 
@@ -179,10 +176,6 @@ def verify_subclass_bytecode(path, class_name, base_name):
             'Subclasse de arranque compilada divergente.')
 
 
-def verify_provider_bytecode(path):
-    verify_subclass_bytecode(path, FILE_PROVIDER, 'androidx.core.content.FileProvider')
-
-
 def verify_launcher_bytecode(path):
     verify_subclass_bytecode(path, LAUNCHER, LAUNCHER_BASE)
 
@@ -329,13 +322,14 @@ def verify_manifest(root):
     require(a(app,'allowBackup')=='false', 'Cópia Android não autorizada.')
 
     expected = {(tag,a(c,'name')) for tag in ('activity','activity-alias','service','receiver','provider') for c in app.findall(tag)}
-    require((('activity',LAUNCHER) in expected and ('activity',FOCUS) in expected
-             and ('provider',FILE_PROVIDER) in expected), 'Componentes esperados em falta.')
+    require(('activity', LAUNCHER) in expected, 'Launcher em falta.')
+    require(any(a(action, 'name') == 'android.support.customtabs.action.CustomTabsService'
+                for action in root.findall('queries/intent/action')), 'Falta visibilidade de Custom Tabs.')
     components=[(tag,c) for tag in ('activity','activity-alias','service','receiver','provider') for c in app.findall(tag)]
     require(len(expected)==len(components), 'Componentes duplicados.')
     for tag,c in components:
         name=a(c,'name') or ''
-        require(name!=LAUNCHER_BASE, 'Launcher base direto não permitido neste candidato.')
+        require(name not in (LAUNCHER_BASE, 'com.google.androidbrowserhelper.trusted.LauncherActivity'), 'Launcher base direto não permitido neste candidato.')
         require(not any(x in name for x in ('WebViewFallbackActivity','ShortcutTrampolineActivity','ColdShortcutActivity')),
                 'Atividade de fallback/atalho não autorizada.')
         # Componente exportado sem controlo conhecido também é problema
@@ -347,15 +341,8 @@ def verify_manifest(root):
         require(name!='androidx.profileinstaller.ProfileInstallReceiver',
                 'Receiver de benchmarking não deve integrar o release.')
         if tag=='provider':
-            require(name!='androidx.core.content.FileProvider', 'FileProvider direto não permitido por compatibilidade.')
-            if name==FILE_PROVIDER:
-                require(exported=='false' and a(c,'grantUriPermissions')=='true'
-                        and a(c,'authorities')==PROVIDER_AUTHORITY, 'FileProvider fora do âmbito esperado.')
-                meta=[m for m in c.findall('meta-data') if a(m,'name')=='android.support.FILE_PROVIDER_PATHS']
-                require(len(meta)==1 and bool(a(meta[0],'resource')), 'Definição de caminhos FileProvider em falta.')
-            else:
-                require(a(c,'grantUriPermissions','false')=='false' and not c.findall('grant-uri-permission'),
-                        'Outro provider concede acesso URI.')
+            require(not name.endswith('FileProvider') and a(c,'grantUriPermissions','false')=='false'
+                    and not c.findall('grant-uri-permission'), 'Partilha de ficheiros inesperada.')
     launcher=next(c for c in app.findall('activity') if a(c,'name')==LAUNCHER)
     require(a(launcher,'enabled','true')=='true','Launcher desativado.')
     filters=launcher.findall('intent-filter')
@@ -381,13 +368,15 @@ def verify_manifest(root):
     require(metadata.get('android.support.customtabs.trusted.DEFAULT_URL')=='https://lusorae.pt/entrar'
             and metadata.get('android.support.customtabs.trusted.FALLBACK_STRATEGY')=='customtabs',
             'URL de entrada ou fallback divergente.')
+    require(not any(key and ('SPLASH_' in key or 'FILE_PROVIDER' in key) for key in metadata),
+            'Transferência de splash não autorizada.')
     require('android.support.customtabs.trusted.ADDITIONAL_TRUSTED_ORIGINS' not in metadata,
             'Origem adicional não autorizada.')
 
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('kind',choices=('bundletool','archive','manifest','inventory','provider','launcher'))
+    parser.add_argument('kind',choices=('bundletool','archive','manifest','inventory','launcher'))
     parser.add_argument('path')
     parser.add_argument('--dexdump',type=Path)
     parser.add_argument('--dependencies',type=Path)
@@ -397,8 +386,6 @@ def main():
             verify_bundletool(args.path)
         elif args.kind=='archive':
             verify_archive(args.path)
-        elif args.kind=='provider':
-            verify_provider_bytecode(args.path)
         elif args.kind=='launcher':
             verify_launcher_bytecode(args.path)
         elif args.kind=='inventory':

@@ -1,0 +1,7 @@
+<resources>
+    <style name="LusoraeStart" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/lusorae_background</item>
+        <item name="android:colorAccent">@color/lusorae_icon_blue</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

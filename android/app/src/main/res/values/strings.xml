@@ -2,16 +2,15 @@
 <resources>
     <string name="lusorae_name" translatable="false">Lusorae</string>
     <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://lusorae.pt\"}}]</string>
-    <string name="start_recovery_title">Não foi possível abrir o Lusorae</string>
-    <string name="start_recovery_quality">O navegador comunicou uma falha nesta tentativa (TWA-Q). Verifica a ligação e volta a tentar. Também podes abrir o Lusorae no navegador.</string>
-    <string name="start_recovery_quality_dal">O navegador comunicou uma falha de verificação da ligação entre a aplicação e o domínio (TWA-Q-DAL). Não alteres as definições de segurança. Podes abrir o Lusorae no navegador.</string>
-    <string name="start_recovery_quality_offline">O navegador comunicou que a página não está disponível sem ligação (TWA-Q-OFFLINE). Verifica a ligação à Internet e volta a tentar.</string>
-    <string name="start_recovery_quality_http">O navegador comunicou uma falha ao carregar a página (TWA-Q-HTTP). Volta a tentar daqui a instantes.</string>
-    <string name="start_recovery_no_browser">Não foi possível iniciar o navegador (TWA-N). Confirma que tens um navegador atualizado e volta a tentar.</string>
-    <string name="start_recovery_rejected">O Android rejeitou o arranque (TWA-S). Não alteres as proteções do dispositivo. Podes tentar novamente ou abrir o Lusorae no navegador.</string>
+    <string name="start_loading">A abrir a Lusorae…</string>
+    <string name="start_recovery_title">Vamos tentar outra vez?</string>
+    <string name="start_recovery_quality">O navegador interrompeu a abertura da Lusorae. Podes voltar a tentar ou abrir o site.</string>
+    <string name="start_recovery_quality_dal">O navegador não conseguiu confirmar o domínio. Verifica o endereço antes de entrar.</string>
+    <string name="start_recovery_quality_offline">Verifica a tua ligação à Internet e tenta novamente.</string>
+    <string name="start_recovery_quality_http">A página está temporariamente indisponível. Tenta novamente daqui a pouco.</string>
+    <string name="start_recovery_no_browser">Ativa ou atualiza um navegador no telemóvel e tenta novamente.</string>
+    <string name="start_recovery_rejected">Não foi possível iniciar a sessão no navegador. Podes abrir o site e entrar na beta privada.</string>
     <string name="start_recovery_retry">Tentar novamente</string>
     <string name="start_recovery_browser">Abrir no navegador</string>
-    <string name="start_recovery_close">Fechar</string>
-    <string name="start_recovery_next">O Lusorae não abriu. Volta a abrir a aplicação para veres as opções de recuperação.</string>
-    <string name="start_recovery_browser_unavailable">Não foi possível abrir o navegador.</string>
+    <string name="start_code">Diagnóstico · %1$s</string>
 </resources>

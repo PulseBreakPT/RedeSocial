@@ -7,15 +7,13 @@ final class LaunchRecoveryPolicy {
     static final String QUALITY_ACK_KEY = "success";
 
     enum Failure {
-        QUALITY, QUALITY_DAL, QUALITY_OFFLINE, QUALITY_HTTP, NO_BROWSER, LAUNCH_REJECTED;
+        QUALITY, QUALITY_DAL, QUALITY_OFFLINE, QUALITY_HTTP, NO_BROWSER, PROVIDER, LAUNCH_REJECTED;
 
         static Failure fromCode(String code) {
             for (Failure value : values()) if (value.name().equals(code)) return value;
             return null;
         }
     }
-
-    private boolean attempted;
 
     static boolean isQualityFailure(String name, boolean reasonPresent) {
         return QUALITY_CALLBACK.equals(name) && reasonPresent;
@@ -32,15 +30,5 @@ final class LaunchRecoveryPolicy {
                 && reason.charAt(2) >= '0' && reason.charAt(2) <= '9'
                 && reason.startsWith(" on ", 3))) return Failure.QUALITY_HTTP;
         return Failure.QUALITY;
-    }
-
-    boolean canRetry() {
-        return !attempted;
-    }
-
-    boolean beginAttempt() {
-        if (attempted) return false;
-        attempted = true;
-        return true;
     }
 }
