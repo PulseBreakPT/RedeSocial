@@ -1,0 +1,15 @@
+# Encerramento controlado do servidor — 28/12/2026
+
+**Âmbito:** estudo da revisão `ca08ffb5f6ad3c67b0fb53c2b8d261a56c5d7eaa` e correção do ciclo de vida HTTP/armazenamento; nenhum restart ou mudança de configuração no VPS.
+
+**Antes:** `stop()` podia ser chamado em paralelo, destruía ligações HTTP ativas antes de parar a aceitação de novas ligações e fechava o armazenamento sem aguardar operações assíncronas cujo cliente já se tivesse desligado. Dois sinais poderiam disparar o encerramento duas vezes. A reprodução sintética inicial falhou, com segundo fecho da base SQLite a provocar `ERR_INVALID_STATE`.
+
+**Depois:** a primeira chamada estabelece drenagem, para o listener de novas ligações e as rondas periódicas, bloqueia novos pedidos em keep-alive e novos WebSockets. Os WebSockets existentes terminam com o código de reinício (1012, com limite de espera já existente). Os handlers HTTP e handshakes em curso são acompanhados até terminar, inclusive se a ligação desaparecer. Só depois de drenar e sincronizar a fila de gravações se fecha a base. Chamadas seguintes recebem a mesma promessa, e sinais repetidos não repetem o shutdown. O limite de 8 segundos do ponto de entrada permanece, com saída explícita de erro se a operação falhar ou exceder o prazo. Não significa que pedidos com duração superior ao prazo sejam garantidos.
+
+**Ensaio local:** duas variantes em SQLite descartável, conta fictícia e pré-visualização injetada sem acesso externo. Uma publicação permanece bloqueada num await controlado ao iniciar o encerramento; uma nova ligação deixa de ser aceite; duas chamadas de stop partilham a promessa; a publicação termina, responde HTTP 200 quando o cliente continua ligado; na segunda variante o cliente cancela antes do encerramento, mas a operação já aceite é drenada antes da base fechar. Nos dois casos reabrir a mesma base prova exatamente uma publicação gravada. Dois testes aprovados e TypeScript aprovado. A suite completa e CI devem ser consultadas antes da integração.
+
+**Limites:** importa validar os timeouts reais do systemd, proxy e healthchecks numa janela autorizada, sem provocar interrupção de utilizadores. Tarefas desligadas da requisição (por exemplo env.after, limpezas e entregas em segundo plano) não passam a ser duráveis por esta alteração; a gestão de outbox, recuperação/idempotência e cancelamento/reconciliação de tarefas exige revisão própria. O teste não comprova o comportamento do PostgreSQL real nem recuperação de desastre.
+
+**Referências:** [Node.js HTTP](https://nodejs.org/download/docs/v22.20.0/api/http.html), documentação de `server.close()` e `server.closeAllConnections()`, e [Node.js process](https://nodejs.org/docs/latest-v22.x/api/process.html#signal-events), eventos de sinais. Boa prática técnica, não declaração legal.
+
+**Reversão:** corrigir/reverter por PR validado; no VPS usar apenas o processo autorizado com versão anterior comprovada, preservando dados posteriores. Sem alteração de esquema, credenciais, dependências, configurações de serviços ou canal de publicação.
