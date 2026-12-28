@@ -49,7 +49,6 @@ trap cleanup EXIT
 cp -- "$aab" "$tmp/input.aab"; cp -- "$jar" "$tmp/bundletool.jar"
 python3 -B verify_bundle.py bundletool "$tmp/bundletool.jar"
 python3 -B verify_bundle.py archive "$tmp/input.aab"
-python3 -B verify_bundle.py provider "$tmp/input.aab"
 python3 -B verify_bundle.py launcher "$tmp/input.aab"
 # O ensaio instala apenas o mesmo perfil de pacote validado na CI release.
 # Verificar conteúdo e manifesto antes de gerar qualquer chave ou instalar APK.

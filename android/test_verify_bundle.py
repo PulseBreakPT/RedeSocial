@@ -18,7 +18,6 @@ def fixture():
     root.set('package',gate.PKG)
     ET.SubElement(root,'uses-sdk',{A+'minSdkVersion':'24',A+'targetSdkVersion':'36'})
     app=root.find('application')
-    app.find('provider').set(A+'authorities',gate.PROVIDER_AUTHORITY)
     for item in list(app):
         if item.get('{http://schemas.android.com/tools}node')=='remove':
             app.remove(item)
@@ -117,24 +116,24 @@ class TestManifest(unittest.TestCase):
         ET.SubElement(launcher,'meta-data',{A+'name':'android.support.customtabs.trusted.ADDITIONAL_TRUSTED_ORIGINS',A+'value':'https://other.invalid'})
         with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
 
-    def test_provider_restricted(self):
-        manifest=fixture()
-        manifest.find('application/provider').set(A+'name','androidx.core.content.FileProvider')
-        with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
-        for field,value in [('exported','true'),('grantUriPermissions','false')]:
-            manifest=fixture();manifest.find('application/provider').set(A+field,value)
+    def test_no_splash_or_grants(self):
+        for name in ('androidx.core.content.FileProvider','pt.lusorae.app.LusoraeSplashFileProvider','synthetic.Provider'):
+            manifest=fixture()
+            ET.SubElement(manifest.find('application'),'provider',{A+'name':name,A+'exported':'false',
+                          A+'grantUriPermissions':'true' if name=='synthetic.Provider' else 'false'})
             with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
-        manifest=fixture();manifest.find('application/provider').set(A+'authorities','synthetic.invalid')
+        manifest=fixture()
+        ET.SubElement(manifest.find('application/activity'),'meta-data',
+                      {A+'name':'android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE'})
         with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
-        manifest=fixture();ET.SubElement(manifest.find('application'),'provider',{A+'name':'synthetic.Provider',A+'exported':'false',A+'grantUriPermissions':'true'})
+
+    def test_browser_visibility(self):
+        manifest=fixture()
+        manifest.remove(manifest.find('queries'))
         with self.assertRaises(gate.GateError):gate.verify_manifest(manifest)
 
 
 class TestArchive(unittest.TestCase):
-    def test_splash_provider_bytecode_definition(self):
-        self.check_subclass_definition(gate.FILE_PROVIDER, 'androidx.core.content.FileProvider',
-                                       gate.verify_provider_bytecode)
-
     def test_recovery_launcher_bytecode_definition(self):
         self.check_subclass_definition(gate.LAUNCHER, gate.LAUNCHER_BASE,
                                        gate.verify_launcher_bytecode)

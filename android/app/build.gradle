@@ -9,8 +9,8 @@ def signed = signingValues.every { it }
 if (!signed && signingValues.any { it }) {
     throw new GradleException('Configuração de assinatura incompleta. Não será produzido um artefacto com assinatura parcial.')
 }
-def code = providers.gradleProperty('versionCode').getOrElse('3')
-def name = providers.gradleProperty('versionName').getOrElse('0.1.2')
+def code = providers.gradleProperty('versionCode').getOrElse('5')
+def name = providers.gradleProperty('versionName').getOrElse('0.1.4')
 if (!(code ==~ /[1-9][0-9]{0,8}/) || !(name ==~ /[0-9]+\.[0-9]+\.[0-9]+(?:[-.][A-Za-z0-9]+)*/)) {
     throw new GradleException('Versão inválida.')
 }
@@ -45,6 +45,15 @@ android {
             if (signed) signingConfig signingConfigs.release
         }
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all {
+            def java21 = System.getenv("JAVA_HOME_21_X64")
+            if (java21) executable = "${java21}/bin/java"
+            systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2'
+            testLogging { events 'passed', 'failed'; exceptionFormat 'full' }
+        }
+    }
     sourceSets {
         main.res.srcDir(layout.buildDirectory.dir('generated/pwaRes'))
     }
@@ -59,11 +68,14 @@ def pwaIcons = tasks.register('copyPwaIcons', Copy) {
     }
     from(rootProject.file('../public/icon-512.png')) {
         into 'drawable-nodpi'
-        rename { 'lusorae_splash.png' }
+        rename { 'lusorae_brand.png' }
     }
 }
 tasks.named('preBuild').configure { dependsOn(pwaIcons) }
 
 dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+    implementation 'androidx.browser:browser:1.10.0'
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
 }

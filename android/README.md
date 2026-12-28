@@ -1,12 +1,18 @@
-# Lusorae para Android — preparação privada
+# Lusorae para Android · 0.1.4 (5)
 
-Aplicação Android proposta: `pt.lusorae.app`. Confirmar a disponibilidade e a identidade definitiva antes do primeiro envio à Play Console, porque o identificador passa a identificar permanentemente a aplicação. O código nativo só lança o entrada canónica da rede real `https://lusorae.pt/entrar` através de **Trusted Web Activity** (Android Browser Helper 2.8.0, mínimo Android 7.0/API 24). Se o browser não puder verificar a associação, mantém-se a barra do browser (Custom Tabs); nunca é ativada uma WebView. A autenticação, os dados, as permissões e a moderação continuam no servidor. A aplicação não guarda uma segunda sessão nem recolhe os dados do utilizador nativamente. A raiz anónima redireciona à demonstração pública, por isso não é a URL de arranque da candidata de revisão. O destino `/entrar` mantém o gate HTTP 401 da beta enquanto não houver acesso autorizado. Nem a origem da confiança DAL nem os App Links foram alargados. O teste em Android assinado continua obrigatório.
+O pacote `pt.lusorae.app` abre `https://lusorae.pt/entrar`. A beta privada exige autenticação HTTP antes do início de sessão na rede. Uma resposta 401 sem credenciais é esperada e, por si só, não identifica a causa de um encerramento Android. A página pública `https://lusorae.pt/` oferece uma ligação para entrar. A app só a usa na escolha explícita de um navegador alternativo.
 
-O projeto usa os ícones atuais da PWA, sem duplicação de imagens, sem pagamentos, APIs pagas, dependências comerciais, telemetria adicional, anúncios ou compras dentro da aplicação. Não contém keystore, senha, credencial de conta Google ou impressão digital inventada. A versão inicial não declara atalhos Android, receção de ficheiros externos ou delegação de notificações nativas. Câmara, microfone, notificações web e localização continuam sujeitos às permissões do browser e às regras do site; validar no dispositivo antes de prometer equivalência à PWA. O único FileProvider é privado e limita o acesso à imagem temporária de arranque, não às fotografias ou documentos do utilizador.
+## Arranque e recuperação
+
+O Android apresenta o ícone de sistema. A janela nativa é opaca e não transfere o ecrã de arranque ao navegador. A Lusorae não fornece ficheiros através de FileProvider. O seletor do Android Browser Helper 2.8.0 escolhe o navegador e o AndroidX Browser 1.10.0 abre a sessão TWA. O navegador mantém a verificação de Digital Asset Links. Sem sessão ou após 3,5 segundos de espera, há uma única tentativa de abrir um separador no mesmo navegador. Ao sair do primeiro plano, a app cancela a ligação pendente e ignora respostas tardias.
+
+Os códigos locais identificam a etapa, sem recolher endereços, mensagens, credenciais ou telemetria. `NO_BROWSER` significa que não foi encontrado um navegador elegível. `PROVIDER` indica erro na seleção. `LAUNCH_REJECTED` indica falha ao abrir o navegador. `EARLY_RETURN` indica um regresso em menos de 1,2 segundos, que também pode ser provocado pelo botão Voltar. `QUALITY_DAL`, `QUALITY_OFFLINE` e `QUALITY_HTTP` correspondem a avisos de associação, rede e página. A opção Tentar novamente apaga o último código antes da nova tentativa.
+
+Para o teste interno, usar o mesmo certificado de upload das versões anteriores e manter a proteção normal do Play. No Galaxy A56, atualizar a partir de 0.1.3, confirmar o código 5, testar arranque a frio, autenticação da beta, Voltar, reabertura e recuperação sem rede. Confirmar a primeira página efetivamente visível. Em caso de fecho, recolher apenas a exceção de `pt.lusorae.app` e o respetivo bloco de causas sem dados privados. Os testes Robolectric simulam versões Android e respostas do navegador, não validam a interface da Samsung nem os servidores.
 
 ## Compilação reproduzível e assinatura
 
-Requisitos: JDK 17 ou superior compatível, Android SDK com a plataforma 36 e Build Tools 36.0.0 (instalar com Android Studio/SDK Manager; não aceitar automaticamente licenças de terceiros). O script usa Gradle 8.13 e valida SHA-256 do ZIP oficial antes de executar; não instala o SDK. A descarga automática de SDK pelo Gradle também está desativada. O pacote de ferramentas Android exige aceitação dos termos antes de descarregar; a instalação de cada pacote também exige a licença correspondente. Usar um SDK já instalado e autorizado ou solicitar autorização explícita. Nunca executar `yes | sdkmanager --licenses` autonomamente. Em Linux/macOS, indicar `ANDROID_HOME` ou `ANDROID_SDK_ROOT`. Não usar uma máquina de produção para gerar APKs.
+Requisitos: JDK 17 para o bundle e JDK 21 para os testes de Android 16 e 17 (JAVA_HOME_21_X64, ou JDK 21 para ambos), Android SDK com a plataforma 36 e Build Tools 36.0.0 (instalar com Android Studio/SDK Manager; não aceitar automaticamente licenças de terceiros). O script usa Gradle 8.13 e valida SHA-256 do ZIP oficial antes de executar; não instala o SDK. A descarga automática de SDK pelo Gradle também está desativada. O pacote de ferramentas Android exige aceitação dos termos antes de descarregar; a instalação de cada pacote também exige a licença correspondente. Usar um SDK já instalado e autorizado ou solicitar autorização explícita. Nunca executar `yes | sdkmanager --licenses` autonomamente. Em Linux/macOS, indicar `ANDROID_HOME` ou `ANDROID_SDK_ROOT`. Não usar uma máquina de produção para gerar APKs.
 
 Na raiz do repositório, verificar a configuração:
 
@@ -25,10 +31,10 @@ Para produzir um AAB assinado, o proprietário deve usar a chave de **upload** l
 - `LUSORAE_UPLOAD_STORE_PASSWORD`;
 - `LUSORAE_UPLOAD_KEY_PASSWORD`.
 
-O build falha com configuração parcial. Nunca guardar estes valores em ficheiros de projeto, no histórico da shell, logs, PRs ou mensagens. Não gerar uma segunda chave sem uma decisão explícita sobre a identidade da aplicação. Na primeira versão real, confirmar `versionCode` e `versionName`; nas atualizações incrementar o código:
+O build falha com configuração parcial. Nunca guardar estes valores em ficheiros de projeto, no histórico da shell, logs, PRs ou mensagens. Não gerar uma segunda chave sem uma decisão explícita sobre a identidade da aplicação. Em cada versão, confirmar `versionCode` e `versionName`; nas atualizações incrementar o código:
 
 ```sh
-bash android/build.sh :app:bundleRelease -PversionCode=1 -PversionName=1.0.0
+bash android/build.sh :app:bundleRelease
 ```
 
 Bundle esperado: `android/app/build/outputs/bundle/release/app-release.aab`. A assinatura final distribuída pelo Google Play pode usar outra chave (Play App Signing); não confundir a impressão digital do certificado de upload com a do certificado que assina as aplicações instaladas.
@@ -95,20 +101,13 @@ adb shell pm get-app-links pt.lusorae.app
 ```
 Confirmar abertura do domínio, fallback seguro de outros sites, login/logout, recuperação, Deep Links, interações sociais, mensagens, uploads, chamadas, notificações, teclado, barras do sistema, predictive-back, rotação e acessibilidade. Testar no mínimo Android 16 (API 36), Android 17 (API 37) e um aparelho compatível antigo, se disponíveis, incluindo a associação com as assinaturas distribuídas pelo Google Play. Não atribuir classificação SSS nem afirmar publicação com base apenas na compilação.
 
-## Estado
-
-- Projeto Android/Gradle e controlos estáticos preparados; os controlos podem ser executados em CI com Node, Bash e Python, mesmo sem SDK.
-- Gradle 8.13 e bundletool 1.18.3 obtidos de distribuições oficiais e com SHA-256 verificado. AAB, lint Android, manifesto final fundido, assinatura, instalação em dispositivo, Digital Asset Links e distribuição pela Play Store: **a validar**, dependem de SDK e acessos autorizados.
-- Nenhuma alteração ao site, autenticação, DNS, VPS ou ambiente público.
-- Não enviar para revisão Play Console até o proprietário confirmar identificação da conta, assinar as declarações relevantes e os bloqueios de lançamento estarem solucionados. A configuração, compilação e testes deste projeto não exigem adquirir serviços adicionais; se for necessário pagar registo ou outro serviço, não executar essa operação.
-
 ## Gate de artefacto efetivamente compilado
 
 O manifesto de source não garante o manifesto fundido: Gradle pode incorporar permissões, componentes e intent-filters de bibliotecas. O ensaio estático `bash android/check.sh` inclui agora testes sintéticos do verificador `verify_bundle.py`, sem rede, JDK, SDK, chave ou conta. São também executáveis isoladamente, a partir de `android/`, com `python3 -B -m unittest -v test_verify_bundle`.
 
 Quando o SDK já autorizado está disponível, `bash android/check.sh --compile` verifica o AAB de ensaio (ZIP íntegro, manifesto base, sem assinatura, sem bibliotecas nativas inesperadas). O wrapper não declara NDK; se um .so surgir, o gate impede avançar até revisão e prova de alinhamento de páginas 16 KB. Esta condição não valida toda a compatibilidade num dispositivo.
 
-Se `BUNDLETOOL_JAR` estiver disponível, o script copia os bytes para pasta temporária, verifica a impressão SHA-256 oficial da versão fixada **antes** de executar e valida/dump do manifesto fundido. O verificador recusa permissões inesperadas, inclusive variantes SDK; permite somente INTERNET e a permissão própria AndroidX de assinatura, se declarada corretamente. Confirma launcher exportado único com ligação App Links canónica HTTPS, componentes privados (sem atalhos/fallback WebView), FileProvider delimitado e a inexistência de origem adicional. Prova que a configuração de release não declara debug, backup ou cleartext e não aceita alterações silenciosas de configuração de rede. Os controlos falham também com Python otimizado (não dependem de `assert`). Sem bundletool autorizado, a compilação não pode ser reportada como validação profunda; o script indica a limitação.
+Se `BUNDLETOOL_JAR` estiver disponível, o script copia os bytes para pasta temporária, verifica a impressão SHA-256 oficial da versão fixada **antes** de executar e valida/dump do manifesto fundido. O verificador recusa permissões inesperadas, inclusive variantes SDK; permite somente INTERNET e a permissão própria AndroidX de assinatura, se declarada corretamente. Confirma launcher exportado único com ligação App Links canónica HTTPS, componentes privados (sem atalhos/fallback WebView), ausência de partilha por FileProvider e a inexistência de origem adicional. Prova que a configuração de release não declara debug, backup ou cleartext e não aceita alterações silenciosas de configuração de rede. Os controlos falham também com Python otimizado (não dependem de `assert`). Sem bundletool autorizado, a compilação não pode ser reportada como validação profunda; o script indica a limitação.
 
 Depois de obter um bundle assinado e uma instalação de ensaio separadamente autorizados, confirmar:
 - App Links com navegador limpo e dispositivo Android 7, versões 12–16 e Android 17 se for suportado, incluindo links canónicos para publicações autorizadas, sessões sem acesso, explicit intents para host/scheme/porta externos em ambiente controlado, retorno ao Início e links HTTP no browser. A verificação DAL real continua requisito; não usar flags de bypass.

@@ -26,14 +26,7 @@ public final class LaunchRecoveryPolicyTest {
         require(LaunchRecoveryPolicy.classifyQualityFailure(cb, "unknown private message") == LaunchRecoveryPolicy.Failure.QUALITY);
         require(LaunchRecoveryPolicy.classifyQualityFailure(cb, null) == null);
         require(LaunchRecoveryPolicy.classifyQualityFailure("other", "404 on https://example.invalid/private") == null);
-        LaunchRecoveryPolicy first = new LaunchRecoveryPolicy();
-        require(first.canRetry());
-        require(first.beginAttempt());
-        require(!first.canRetry());
-        require(!first.beginAttempt());
-        // A new explicit Activity launch starts a new bounded attempt.
-        LaunchRecoveryPolicy fresh = new LaunchRecoveryPolicy();
-        require(fresh.beginAttempt());
-        System.out.println("Startup recovery policy: 23 assertions passed.");
+        require(LaunchRecoveryPolicy.Failure.fromCode("PROVIDER") == LaunchRecoveryPolicy.Failure.PROVIDER);
+        System.out.println("Startup recovery policy passed.");
     }
 }
