@@ -29,6 +29,36 @@ describe('quem entra no painel', () => {
   });
 });
 
+describe('independência de casos equivalentes', () => {
+  it('uma denúncia equivalente impede consultar, atribuir e decidir a medida como membro da equipa', async () => {
+    const w=world(), {id}=await w.as('rui','publish',post);
+    const input={what:'publicacao' as const,target:id,reason:'spam' as const,note:'Relato sintético'};
+    await w.as('gil','report',input);
+    const original=w.db.reports.by('by','gil')[0]!;
+    await w.as('eva','setCase',{id:original.id,take:true});
+    expect(w.db.reports.get(original.id)?.on).toBe('eva');
+    await w.as('eva','report',input);
+    const own=w.db.reports.by('by','eva')[0]!;
+    expect((await w.as('eva','getReports',{state:'aberta'})).map(r=>r.id)).not.toContain(original.id);
+    expect((await w.as('eva','getMyCases',nil)).sent.map(r=>r.id)).toContain(own.id);
+    const listed=(await w.as('ana','getReports',{state:'aberta'})).find(r=>r.id===original.id)!;
+    expect(listed.on).toBeUndefined();
+    await expect(w.as('ana','setCase',{id:original.id,to:'eva'})).rejects.toMatchObject({code:'proibido'});
+    await expect(w.as('eva','setCase',{id:original.id,take:true})).rejects.toMatchObject({code:'proibido'});
+    await expect(w.as('eva','decide',{id:original.id,do:'nada',why:'Fundamentação de teste'})).rejects.toMatchObject({code:'proibido'});
+    expect(w.db.reports.get(original.id)?.state).toBe('aberta');
+    expect(w.db.reports.get(own.id)?.state).toBe('aberta');
+    await w.as('ana','decide',{id:original.id,do:'nada',why:'Revisão por pessoa independente'});
+    expect(w.db.reports.get(original.id)).toMatchObject({state:'fechada',mod:'ana'});
+    expect(w.db.reports.get(own.id)).toMatchObject({state:'fechada',mod:'ana',actionCase:original.id});
+    await w.as('gil','appeal',{report:original.id,text:'Peço revisão desta decisão.'});
+    const appeal=w.db.appeals.by('report',original.id)[0]!;
+    expect((await w.as('eva','getAppeals',nil)).map(a=>a.id)).not.toContain(appeal.id);
+    await expect(w.as('eva','answerAppeal',{id:appeal.id,on:false,answer:'Fundamentação de teste'})).rejects.toMatchObject({code:'proibido'});
+    expect(w.db.appeals.get(appeal.id)?.state).toBe('aberto');
+  });
+});
+
 describe('contas', () => {
   it('uma suspensão direta avisa, fecha a porta, dá direito a recurso e fica no registo', async () => {
     const w = world(); await w.as('eva', 'suspendAccount', { who: 'gil', days: '7', reason: 'assedio', why: 'Insultou várias pessoas.' }); await expect(w.as('gil', 'publish', post)).rejects.toThrow(/suspensa até/); await expect(w.as('eva', 'suspendAccount', { who: 'gil', days: '30', reason: 'assedio', why: 'Outra vez aqui.' })).rejects.toMatchObject({ code: 'conflito' });
