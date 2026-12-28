@@ -164,3 +164,16 @@ Antes do ensaio em emulador, o script volta a validar o AAB e a extrair o manife
 A [documentação atual](https://developer.android.com/developer-verification) distingue verificação de identidade e registo do identificador. A [guia Play de março de 2026](https://developer.android.com/developer-verification/guides/pdf-guides/pdc-guide.pdf), p. 26, explica que um pacote novo ainda desconhecido é registado na criação da app. Um pacote previamente observado num dispositivo certificado pode exigir prova da chave privada que o assinou. Por isso, não instalar APKs de ensaio assinados com chave efémera em aparelhos certificados nem distribuir esse pacote fora do ambiente AOSP isolado. O script recusa imagens com Google Play/Play Services e exige confirmação do operador sobre a imagem e isolamento; não prova por si a certificação nem a ausência de rede.
 
 Em instalações Play reais, confirmar primeiro o estatuto do pacote proposto `pt.lusorae.app` na Play Console existente e a assinatura distribuída. Se houver conflito, investigar titularidade legítima e escolher solução autorizada antes da primeira distribuição. Nunca usar a chave efémera para provar titularidade ou lançar a app; nenhuma chave real deve entrar no Git ou nos logs. Registo do pacote não equivale a revisão, aprovação ou autorização para distribuição.
+
+### Evidência de instalação Play num aparelho autorizado (Android 12+)
+
+Sem instalar, abrir, limpar, extrair APKs, consultar logs ou alterar as associações do aparelho, o verificador local lê apenas o estado do ADB explicitamente selecionado, API, `versionCode`, instalador, certificados e estado App Links reportados pelo Android. Executar só num computador e aparelho autorizado; usar exclusivamente os SHA-256 oficiais de assinatura de distribuição, não a chave de upload.
+
+```sh
+python3 -B android/verify_installed.py --authorized-device --device "$ADB_DEVICE" \
+  --version-code "$EXPECTED_PLAY_VERSION_CODE" --play-app-signing "$PLAY_PRE17_SHA256" "$PLAY_17_CLASSICAL_SHA256" "$PLAY_17_PQC_SHA256"
+```
+
+Os valores acima devem corresponder à versão oficial que se pretende testar, incluindo somente os certificados efetivamente configurados. O verificador exige o instalador Play Store reportado, a versão exata, certificados reportados pertencentes ao conjunto esperado, o domínio `verified` (não `approved` por alteração manual) e abertura de links permitida para o utilizador atual. Não imprime identificadores do dispositivo, IDs de utilizador, saída ADB em bruto ou impressões. É uma prova de estado do aparelho, não uma verificação criptográfica independente via `apksigner`, nem prova que o arranque, autenticação ou TWA funcionam. Em Android 7–11 a consulta estruturada não está disponível: seguir a validação manual. O programa não força revalidação ou permissões.
+
+A CI usa somente respostas fictícias e verifica que o código executa quatro consultas read-only ao pacote exato. Verificar também, num aparelho autorizado, o procedimento funcional descrito acima. Referências: [ADB](https://developer.android.com/tools/adb), [App Links](https://developer.android.com/training/app-links/verify-applinks), [apksigner](https://developer.android.com/tools/apksigner).

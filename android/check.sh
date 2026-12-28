@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 bash -n build.sh
 bash -n smoke-device.sh
 node --test wrapper.test.mjs verify-assetlinks.test.mjs
-python3 -B -m unittest -v test_verify_bundle test_verify_signed_payload
+python3 -B -m unittest -v test_verify_bundle test_verify_signed_payload test_verify_installed
 python3 - <<'PY'
 import pathlib, xml.etree.ElementTree as ET
 for p in pathlib.Path('app/src/main').rglob('*.xml'):
