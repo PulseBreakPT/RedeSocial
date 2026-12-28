@@ -1,10 +1,16 @@
-// Guarda a aplicação para abrir sem rede. Nunca guarda conversas nem ficheiros: esses pedidos vão sempre ao servidor.
-const BASE = new URL(self.registration.scope).pathname, PREFIX=`largo-static:${BASE}:`, CACHE=`${PREFIX}3`;
+// Guarda apenas recursos estáticos. Documentos da aplicação e pedidos privados nunca são guardados.
+const BASE = new URL(self.registration.scope).pathname, PREFIX=`largo-static:${BASE}:`, CACHE=`${PREFIX}4`;
 const safeAsset=f=>typeof f==='string'&&!f.includes('..')&&/^(?:assets\/[A-Za-z0-9_-][\w.-]*\.(?:js|css|woff2|png|jpe?g|webp|avif|svg|wasm)|fonts\/[A-Za-z0-9_-][\w.-]*\.(?:woff2|txt)|favicon\.svg|(?:icon-192|badge)\.png|manifest\.webmanifest)$/.test(f);
 const cacheable=r=>r.ok&&!/no-store|private/i.test(r.headers.get('cache-control')??'');
 const scoped=r=>{const u=new URL(r.url);return u.origin===location.origin&&u.pathname.startsWith(BASE);};
+// O Chrome pode fechar uma Trusted Web Activity ao receber 404, 5xx ou uma falha de rede.
+// Esta página local é neutra: não mostra dados, não restaura sessões nem contorna a autenticação.
+const navigationUnavailable = () => new Response(
+  '<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Lusorae — Temporariamente indisponível</title></head><body><main><h1>Lusorae está temporariamente indisponível</h1><p>Verifica a ligação à Internet e tenta novamente daqui a instantes.</p><p><a href="">Tentar novamente</a></p></main></body></html>',
+  {status:200, headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}}
+);
 self.addEventListener('install', (e) => e.waitUntil((async () => {
-  const c=await caches.open(CACHE),html=await fetch(BASE,{cache:'reload'});if(cacheable(html)&&/html/.test(html.headers.get('content-type')??''))await c.put(BASE,html.clone());
+  const c=await caches.open(CACHE);
   const list = await fetch(`${BASE}ficheiros.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
   // As outras línguas e versões legais arquivadas só se guardam quando alguém as usa.
   await Promise.allSettled((Array.isArray(list)?list:[]).filter(safeAsset).filter((f) => !f.endsWith('.webp') && !f.endsWith('Fraunces-700Italic.woff2') && !/\/(paginas-\d|motor|modelos)-/.test(f)&&!/^assets\/\d{4}-\d{2}-\d{2}\.[a-f0-9]{16}-/.test(f)).map((f) => c.add(BASE + f)));
@@ -21,9 +27,13 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(BASE)) return;
-  const path = u.pathname.slice(BASE.length); if (path.startsWith('api/') || path.startsWith('media/') || path.startsWith('informacao-publica/') || path === 'informacao-publica') return; // documento legal: rede direta, sem cache/fallback da SPA
-  // Sempre confirmada com o sítio: uma página guardada pelo navegador pode pedir ficheiros que já não existem.
-  if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(async (r) => { if (cacheable(r) && /html/.test(r.headers.get('content-type') ?? '')) await (await caches.open(CACHE)).put(BASE, r.clone()); return r; }).catch(async () => (await (await caches.open(CACHE)).match(BASE)) ?? Response.error())); return; }
+  const path = u.pathname.slice(BASE.length); if (['api','media','informacao-publica'].some(p => path === p || path.startsWith(`${p}/`))) return; // documento legal: rede direta, sem cache/fallback da SPA
+  // Nunca reutilizar HTML entre sessões. Mantém respostas de autenticação e autorização,
+  // redireções, limites e restantes estados HTTP intactos; só trata falhas de navegação documentadas.
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(r => r.status === 404 || r.status >= 500 && r.status < 600 ? navigationUnavailable() : r).catch(navigationUnavailable));
+    return;
+  }
   if (safeAsset(path) && /^(assets|fonts)\//.test(path)) e.respondWith(caches.open(CACHE).then(c=>c.match(e.request)).then((hit) => hit ?? fetch(e.request).then(async (r) => { if(cacheable(r))await (await caches.open(CACHE)).put(e.request,r.clone()); return r; })));
 });
 self.addEventListener('push', (e) => e.waitUntil((async () => {
