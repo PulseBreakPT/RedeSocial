@@ -1,14 +1,14 @@
-# Lusorae para Android · 0.1.5 (6)
+# Lusorae para Android · 0.1.6 (7)
 
 O pacote `pt.lusorae.app` abre `https://lusorae.pt/entrar`. A beta privada exige autenticação HTTP antes do início de sessão na rede. Uma resposta 401 sem credenciais é esperada e, por si só, não identifica a causa de um encerramento Android. A página pública `https://lusorae.pt/` oferece uma ligação para entrar. A app só a usa na escolha explícita de um navegador alternativo.
 
 ## Arranque e recuperação
 
-O Android apresenta o ícone de sistema. A janela nativa é opaca e não transfere o ecrã de arranque ao navegador. A Lusorae não fornece ficheiros através de FileProvider. O seletor do Android Browser Helper 2.8.0 escolhe o navegador e o AndroidX Browser 1.10.0 abre a sessão TWA. O navegador mantém a verificação de Digital Asset Links. Sem sessão ou após 3,5 segundos de espera, há uma única tentativa de abrir um separador no mesmo navegador. Ao sair do primeiro plano, a app cancela a ligação pendente e ignora respostas tardias.
+O Android apresenta o símbolo branco e azul sobre o mesmo fundo escuro da abertura web (API 31+); na janela nativa a marca e a palavra ficam ao centro e o indicador de espera discreto em baixo. A janela nativa é opaca e não transfere o ecrã de arranque ao navegador. A Lusorae não fornece ficheiros através de FileProvider. O seletor do Android Browser Helper 2.8.0 escolhe o navegador e o AndroidX Browser 1.10.0 abre a sessão TWA. O navegador mantém a verificação de Digital Asset Links. Sem sessão ou após 3,5 segundos de espera, há uma única tentativa de abrir um separador no mesmo navegador. Ao sair do primeiro plano, a app cancela a ligação pendente e ignora respostas tardias.
 
 Os códigos locais identificam a etapa, sem recolher endereços, mensagens, credenciais ou telemetria. `NO_BROWSER` significa que não foi encontrado um navegador elegível. `PROVIDER` indica erro na seleção. `LAUNCH_REJECTED` indica falha ao abrir o navegador. `EARLY_RETURN` indica um regresso em menos de 1,2 segundos, que também pode ser provocado pelo botão Voltar. `QUALITY_DAL`, `QUALITY_OFFLINE` e `QUALITY_HTTP` correspondem a avisos de associação, rede e página. A opção Tentar novamente apaga o último código antes da nova tentativa.
 
-Para o teste interno, usar o mesmo certificado de upload das versões anteriores e manter a proteção normal do Play. No Galaxy A56, atualizar a partir de 0.1.4, confirmar o código 6, testar arranque a frio, autenticação da beta, Voltar, reabertura e recuperação sem rede. Confirmar a primeira página efetivamente visível. Em caso de fecho, recolher apenas a exceção de `pt.lusorae.app` e o respetivo bloco de causas sem dados privados. Os testes Robolectric simulam versões Android e respostas do navegador, não validam a interface da Samsung nem os servidores.
+Para o teste interno, usar o mesmo certificado de upload das versões anteriores e manter a proteção normal do Play. No Galaxy A56, atualizar a partir de 0.1.5, confirmar o código 7, testar arranque a frio, autenticação da beta, Voltar, reabertura e recuperação sem rede. Confirmar a primeira página efetivamente visível. Em caso de fecho, recolher apenas a exceção de `pt.lusorae.app` e o respetivo bloco de causas sem dados privados. Os testes Robolectric simulam versões Android e respostas do navegador, não validam a interface da Samsung nem os servidores.
 
 ## Compilação reproduzível e assinatura
 

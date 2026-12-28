@@ -1,0 +1,6 @@
+<resources>
+    <style name="LusoraeStart" parent="LusoraeStartBase">
+        <item name="android:windowSplashScreenBackground">@color/lusorae_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/lusorae_system_mark</item>
+    </style>
+</resources>

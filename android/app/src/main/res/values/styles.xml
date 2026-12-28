@@ -1,7 +1,11 @@
 <resources>
-    <style name="LusoraeStart" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <style name="LusoraeStartBase" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/lusorae_background</item>
-        <item name="android:colorAccent">@color/lusorae_icon_blue</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@color/lusorae_background</item>
+        <item name="android:navigationBarColor">@color/lusorae_background</item>
+        <item name="android:colorAccent">#7198FF</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
+    <style name="LusoraeStart" parent="LusoraeStartBase"/>
 </resources>
