@@ -25,18 +25,18 @@ const PAGES = [
 const swap = (html, from, to) => { if (!html.includes(from)) throw new Error(`index.html mudou: falta ${from}`); return html.replace(from, () => to); };
 const shell = readFileSync('dist/index.html', 'utf8'), titled = /<title>([^<]*)<\/title>/.exec(shell)[0], about = /<meta name="description" content="([^"]*)"/.exec(shell)[1], brand = /<title>([^<]*)</.exec(shell)[1];
 /** A imagem e o resumo que aparecem quando se envia a ligação a alguém. */
-const card = (title, text) => `<meta property="og:site_name" content="${brand}" /><meta property="og:locale" content="pt_PT" /><meta property="og:type" content="website" /><meta property="og:title" content="${esc(title)}" /><meta property="og:description" content="${esc(text)}" /><meta property="og:image" content="${SITE}/lusorae-partilha.jpg" />
-    <meta property="og:image:type" content="image/jpeg" />
+const card = (title, text, legal = false) => `<meta property="og:site_name" content="${brand}" /><meta property="og:locale" content="pt_PT" /><meta property="og:type" content="website" /><meta property="og:title" content="${esc(title)}" /><meta property="og:description" content="${esc(text)}" /><meta property="og:image" content="${SITE}/${legal ? 'lusorae-1200x630.png' : 'lusorae-partilha.jpg'}" />
+    <meta property="og:image:type" content="image/${legal ? 'png' : 'jpeg'}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Lusorae. Uma conversa puxa outra. Dois amigos na esplanada à beira-mar." />
+    <meta property="og:image:alt" content="Lusorae. Uma conversa puxa outra.${legal ? '' : ' Dois amigos na esplanada à beira-mar.'}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${esc(title)}" />
     <meta name="twitter:description" content="${esc(text)}" />
     <meta name="twitter:image" content="${SITE}/lusorae-resumo.png" />
     <meta name="twitter:image:alt" content="Lusorae. Uma conversa puxa outra." />`;
 for (const p of PAGES) {
-  let html = swap(shell, titled, `<title>${esc(p.title)} | ${brand}</title>\n    <link rel="canonical" href="${SITE}${p.path}" />\n    ${card(p.title, p.lead)}`);
+  let html = swap(shell, titled, `<title>${esc(p.title)} | ${brand}</title>\n    <link rel="canonical" href="${SITE}${p.path}" />\n    ${card(p.title, p.lead, true)}`);
   html = swap(html, `content="${about}"`, `content="${esc(p.lead)}"`);
   html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, () => `<noscript><main><h1>${esc(p.title)}</h1><p>${esc(p.lead)}</p>${p.html}</main></noscript>`);
   writeFileSync(`dist${p.path}.html`, html);

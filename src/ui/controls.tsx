@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 import { floor, floorOf } from './floor';
 import { useMediaUrl } from './media-url';
 import { bite, spot } from './cut';
-import { magnet, useGlide } from './motion';
+import { magnet } from './motion';
 
 const TOUCH = '@media (pointer: coarse)';
 
@@ -81,14 +81,6 @@ const s = stylex.create({
     '::placeholder': { color: c.faint, opacity: 1 },
   },
   area: { resize: 'vertical', minHeight: 96 },
-  segments: { position: 'relative', display: 'flex', gap: 4, padding: 4, borderRadius: 12, backgroundColor: c.hover, overflowX: 'auto', scrollbarWidth: 'none' },
-  segment: {
-    position: 'relative', flexGrow: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: { default: 40, [TOUCH]: 44 }, paddingInline: 12, borderRadius: 8,
-    fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: { default: c.second, ':hover': c.ink },
-    outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
-  },
-  segmentOn: { color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' } }, segmentFree: { backgroundColor: { default: c.paper, ':hover': c.inset }, color: c.ink, boxShadow: '0 1px 2px #1f1b1c1f' },
-  segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 8, backgroundColor: 'var(--pick)', boxShadow: '0 1px 3px #1f1b1c26', transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
   heading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 16px', minHeight: 32 },
   h2: { fontSize: 20, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.03em', color: c.ink },
   h2Small: { fontSize: 16, letterSpacing: '-.015em' },
@@ -97,10 +89,6 @@ const s = stylex.create({
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },
   emptyAction: { marginTop: 12 },
   figure: { fontFamily: font.figures, fontWeight: 600, fontVariantNumeric: 'tabular-nums' },
-  swatches: { display: 'flex', flexWrap: 'wrap', gap: 2 },
-  swatch: { width: 44, height: 44, display: 'grid', placeItems: 'center', borderRadius: '50%', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
-  chip: { width: 28, height: 28, borderRadius: '50%', boxShadow: `0 0 0 1px ${c.edge}` },
-  chipOn: { boxShadow: `0 0 0 2px ${c.paper}, 0 0 0 4px ${c.link}` },
   hideOnPhone: { display: { default: 'inline-flex', [bp.phone]: 'none' } },
 });
 
@@ -124,7 +112,6 @@ const papers = stylex.create({
 });
 const FACES = [faces.t0, faces.t1, faces.t2, faces.t3, faces.t4, faces.t5] as const;
 export const PAPERS = [papers.t0, papers.t1, papers.t2, papers.t3, papers.t4, papers.t5] as const;
-const TONE_NAMES = ['Azul', 'Malva', 'Terracota', 'Areia', 'Salva', 'Petróleo'];
 
 type Variant = 'primary' | 'secondary' | 'text' | 'danger' | 'yes' | 'no';
 interface Look { variant?: Variant; small?: boolean; full?: boolean; icon?: LucideIcon; /** Só o ícone leva cor. */ tint?: boolean; /** O ícone passa a um visto que se desenha. */ done?: boolean; /** Transforma o botão numa barra: 0 a 1, ou `true` sem fim conhecido. `null` em repouso. */ progress?: number | true | null; style?: StyleXStyles; children?: ReactNode }
@@ -214,22 +201,6 @@ export const inputStyle = s.input;
 export const fieldStyle = s.field;
 export const FACE_TONES = FACES;
 
-export function Segments<T extends string>({ label, value, options, answer, onChange }: { label: string; value: T; options: [T, string, LucideIcon?][]; /** Resposta a um convite: `vou` a verde, `nao` a vermelho. */ answer?: boolean; onChange: (v: T) => void }) {
-  const pick = <K,>(v: T, yes: K, no: K) => (!answer ? undefined : v === 'vou' ? yes : v === 'nao' ? no : undefined), now = pick(value, say.yes, say.no);
-  // Sem resposta dada, cada opção é um botão à espera; escolhida uma, as outras recuam.
-  const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]'), free = !options.some(([v]) => v === value);
-  return (
-    <div ref={box} role="group" aria-label={label} {...stylex.props(s.segments)} {...(now && { style: { '--pick': now, '--on-pick': '#fff' } as CSSProperties })}>
-      <span ref={pill} aria-hidden {...stylex.props(s.segmentPill)} />
-      {options.map(([v, text, icon]) => (
-        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} {...stylex.props(s.segment, v === value ? s.segmentOn : free && s.segmentFree)} style={v === value ? undefined : { color: pick<string>(v, 'light-dark(#017936, #6fd492)', c.danger) }}>
-          {icon && <Icon as={icon} size={16} />}{text}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function Empty({ icon, title, children, action, image }: { image?: string | undefined; icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div data-mar="vazio" {...stylex.props(s.empty)}>
@@ -244,13 +215,3 @@ export const Figure = ({ children, style }: { children: ReactNode; style?: Style
 export const hideOnPhone = s.hideOnPhone;
 /** Alarga a zona de toque de uma ligação pequena sem mexer no que se vê. */
 export const reach = stylex.create({ on: { position: 'relative', '::after': { content: '""', position: 'absolute', inset: '-9px -7px' } } }).on;
-
-export function Swatches({ label, value, onChange, soft }: { label: string; value: number; onChange: (tone: number) => void; soft?: boolean }) {
-  return (
-    <div role="group" aria-label={label} {...stylex.props(s.swatches)}>
-      {(soft ? FACES : PAPERS).map((tone, i) => (
-        <button key={i} type="button" aria-label={t(TONE_NAMES[i]!)} aria-pressed={i === value} onClick={() => onChange(i)} {...stylex.props(s.swatch)}><span {...stylex.props(s.chip, tone, i === value && s.chipOn)} /></button>
-      ))}
-    </div>
-  );
-}

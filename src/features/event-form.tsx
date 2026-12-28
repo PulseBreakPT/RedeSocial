@@ -1,3 +1,4 @@
+import { Swatches } from '../ui/Swatches';
 import { When } from '../ui/When';
 import { CalendarPlus, Camera, ChevronDown, ListPlus, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -8,7 +9,7 @@ import { useDo } from '../api/queries';
 import { locale, t } from '../lib/i18n';
 import { EVERY } from './gather';
 import { clock, toLocal } from '../lib/util';
-import { Area, Button, Field, IconButton, Swatches } from '../ui/controls';
+import { Area, Button, Field, IconButton } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { INK } from './ink';
 import './janelas.css';

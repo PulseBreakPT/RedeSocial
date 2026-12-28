@@ -119,7 +119,7 @@ export interface ChatRow { invited?: string[]; expires?: number; slow?: boolean;
   pinned: string[]; vanish: number; secret?: boolean; invite?: string; /** Até quando serve a ligação de convite. */ inviteUntil?: number; /** Quem entra pela ligação espera que o aceitem. */ ask?: boolean; asks?: string[]; /** O que qualquer participante pode fazer, e se só quem administra escreve. */ can?: ChatCan; closed?: boolean; /** Lugar do canal na lista da comunidade. */ order?: number; theme?: ChatTheme; /** A reação do toque duplo nesta conversa. */ quick?: Reaction;
 }
 export interface ChatCan { juntar?: boolean; fixar?: boolean; mudar?: boolean; soEquipa?: boolean }
-export const THEMES = ['azulejo', 'calcada', 'mar', 'vinha', 'renda', 'cortica', 'serra', 'noite'] as const;
+export const THEMES = ['azulejo', 'calcada', 'mar', 'vinha', 'renda', 'cortica', 'serra', 'noite', 'ria', 'varandas', 'esplanada'] as const;
 export type ChatTheme = (typeof THEMES)[number];
 export interface ChatMemberRow {
   id: string; chat: string; user: string; state: 'ativa' | 'pedido' | 'saiu'; at: number; read: number; got: number;

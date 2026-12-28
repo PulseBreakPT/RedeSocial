@@ -1,3 +1,6 @@
+import { saving } from '../lib/prefs';
+import type { CSSProperties } from 'react';
+import encontro from '../art/encontro.webp';
 import { scene } from '../features/coverArt';
 import { DeadEnd, MoreOf } from '../features/society';
 import { INK } from '../features/ink';
@@ -35,7 +38,8 @@ import { absolute, clock, download, fold, fullDate, plural, firstName } from '..
 import { deckTheme } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Empty, Go, GoButton, Heading, Icon, IconButton, reach, Segments, PAPERS } from '../ui/controls';
+import { Avatar, Button, Card, Empty, Go, GoButton, Heading, Icon, IconButton, reach, PAPERS } from '../ui/controls';
+import { Segments } from '../ui/Segments';
 import { Filters } from '../ui/Filters';
 import { Line, Menu, Pad, Row, SearchField, Select, Stack, Tag, Text } from '../ui/kit';
 import { Rich } from '../ui/Rich';
@@ -87,6 +91,7 @@ function Clash({ e }: { e: EventView }) { const { data } = useGet('getEvents', {
 function eventArt({ name }: EventView) {
   if (/(?:^|\s)(?:concertos?|música|festival|arraial|baile)(?:\s|$|[!?,.:])/iu.test(name)) return scene('concerto');
   if (/(?:^|\s)(?:jantar|almoço|lanche|café|piquenique)(?:\s|$|[!?,.:])/iu.test(name)) return scene('mesa');
+  if (!saving()) return { backgroundImage: 'url("' + encontro + '")', backgroundSize: 'cover', backgroundPosition: 'center', '--mar': 0 } as CSSProperties;
 }
 const Band = ({ e }: { e: EventView }) => <Link to={`/eventos/${e.id}`} viewTransition tabIndex={-1} aria-hidden className={`x-capa ${stylex.props(PAPERS[e.tone] ?? PAPERS[0]).className}`} {...(!e.cover && { 'data-mar': 'capa', style: eventArt(e) ?? floor(e.tone, 1.4) })}>{e.cover && <Photo id={e.cover} />}</Link>;
 function EventCard({ e }: { e: EventView }) { return <li className={`x-encontro ${stylex.props(s.item).className}`}><Band e={e} /><When e={e} /><div {...stylex.props(s.body)}><Go to={`/eventos/${e.id}`} style={[s.name, reach, e.cancelled && s.gone]}>{e.name}</Go><Text kind="muted">{where(e, true)}</Text><State e={e} /><Going e={e} /><Clash e={e} /></div><Rsvp e={e} /></li>; }

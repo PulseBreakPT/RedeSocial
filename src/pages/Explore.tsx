@@ -1,4 +1,4 @@
-import { Subjects } from '../features/society';
+import { Subjects } from '../features/Subjects';
 import { topicName } from '../features/topic';
 import { useView } from '../lib/view';
 import { useState } from 'react';

@@ -109,7 +109,7 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
   return createPortal(
     <dialog ref={ref} aria-label={t('História de {name}', { name: reel.author.name })} className={`h-ecra ${stylex.props(night).className ?? ''}`} data-puxa={pull > 0 || undefined} style={pull ? { backgroundColor: `rgb(19 17 18 / ${Math.max(0.3, 1 - pull / 500)})` } : undefined} onClose={(e) => { if (e.target === e.currentTarget) close(); }}
       onKeyDown={(e) => { if (/INPUT|TEXTAREA/.test((e.target as HTMLElement).tagName)) return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); if (e.key === ' ' && e.target === e.currentTarget) { e.preventDefault(); setFrozen((p) => !p); } }}>
-      <span aria-hidden className="h-luz" style={ground(story.tone)} />
+      <span aria-hidden className="h-luz" style={ground(story.tone, true)} />
       <div className="h-trio" data-lista={list || undefined}>
         <div className="h-asa">{near(-2)}{near(-1)}<IconButton label={t('História anterior')} icon={ChevronLeft} onClick={() => go(-1)} disabled={at.r === 0 && at.i === 0} /></div>
         <div className="h-palco" style={pull ? { translate: `0 ${pull * 0.6}px`, scale: String(Math.max(0.8, 1 - pull / 1600)), transition: 'none' } : undefined}>

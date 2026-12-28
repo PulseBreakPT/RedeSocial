@@ -7,17 +7,17 @@ import { t } from '../lib/i18n';
 import { pick, send } from '../lib/media';
 import { Area, Button, Field } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { defaultCover } from './coverArt';
+import { groupCover } from './coverArt';
 import { Select, Stack, Switch, Words, Wrong } from '../ui/kit';
 import { toast } from '../ui/toast';
 import { Mold } from './FloorPicker';
 
 export function GroupForm({ g, name, done, onClose }: { name: string; g?: Group | undefined; done?: ((id: string) => void) | undefined; onClose: () => void }) {
-  const [f, setF] = useState<In<'createGroup'>>({ question:g?.question??'',excluded:g?.excluded??'',name: g?.name ?? name, about: g?.about ?? '', topic: g?.topic ?? '', privacy: g?.privacy ?? 'publico', rules: g?.rules ?? [], askJoin: g?.askJoin ?? false, askPost: g?.askPost ?? false, welcome: g?.welcome ?? '', tone: g?.tone ?? 0, floor: g?.floor ?? defaultCover(true), ...(g?.photo && { photo: g.photo }), ...(g?.cover && { cover: g.cover }) }), [error, setError] = useState(''), [busy, setBusy] = useState(false), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x }));
+  const [f, setF] = useState<In<'createGroup'>>({ question:g?.question??'',excluded:g?.excluded??'',name: g?.name ?? name, about: g?.about ?? '', topic: g?.topic ?? '', privacy: g?.privacy ?? 'publico', rules: g?.rules ?? [], askJoin: g?.askJoin ?? false, askPost: g?.askPost ?? false, welcome: g?.welcome ?? '', tone: g?.tone ?? 0, ...(g?.floor !== undefined && { floor: g.floor }), ...(g?.photo && { photo: g.photo }), ...(g?.cover && { cover: g.cover }) }), [error, setError] = useState(''), [busy, setBusy] = useState(false), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x }));
   const make = useDo('createGroup', { quiet: true, done: (r) => { onClose(); done?.(r.id); } }), save = useDo('updateGroup', { quiet: true, also: ['posts', 'chats'], ok: t('Guardado.'), done: onClose }), bad = { onError: (e: Error) => setError(t(e.message)) };
   const up = async (k: 'photo' | 'cover') => { const [x] = await pick('image/*'); if (!x) return; setBusy(true); try { set({ [k]: (await send(x, { max: k === 'photo' ? 512 : 1800 })).id }); } catch (e) { toast((e as Error).message); } setBusy(false); };
   return <Dialog quiet={!!g} title={g ? t('Editar comunidade') : t('Nova comunidade')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button type="submit" form="grupo" variant="yes" disabled={busy || make.isPending || save.isPending}>{g ? t('Guardar') : t('Criar')}</Button></>}><form id="grupo" onSubmit={(e: FormEvent) => { e.preventDefault(); setError(''); if (g) save.mutate({ id: g.id, ...f }, bad); else make.mutate(f, bad); }}><Stack gap={16}>
-    <Mold square name={f.name} line={f.about || f.topic} tone={f.tone} floor={f.floor} photo={f.photo} cover={f.cover} busy={busy} onPick={(k) => void up(k)} onChange={set} />
+    <Mold square name={f.name} line={f.about || f.topic} tone={f.tone} floor={f.floor ?? groupCover(f.topic)} photo={f.photo} cover={f.cover} busy={busy} onPick={(k) => void up(k)} onChange={set} />
     <Field label={t('Nome')} required minLength={3} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Area label={t('Sobre o que é')} maxLength={500} value={f.about} onChange={(e) => set({ about: e.target.value })} /><Field label={t('Tema')} maxLength={30} value={f.topic} onChange={(e) => set({ topic: e.target.value })} />
     <Field label="Pergunta à entrada" hint="Ao preencher, a equipa aprova cada resposta." maxLength={160} value={f.question} onChange={e=>set({question:e.target.value})}/>
     <Field label="Expressões bloqueadas" hint="Separa as palavras ou expressões com vírgulas." maxLength={300} value={f.excluded} onChange={e=>set({excluded:e.target.value})}/>

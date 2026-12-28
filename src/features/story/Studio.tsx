@@ -1,6 +1,7 @@
+import { STORY_ART, STORY_COLORS } from '../../../core/storyBackgrounds';
 import { REVIEW_WEATHER_SOURCE } from '../../../core/weatherSource';
 // Criar uma história: câmara, tela com gestos, ferramentas e partilha. As medidas são sempre uma parte da largura da tela.
-import { Blend, Bot, AlignCenter, ArrowRight, Copy, Ellipsis, Eye, Layers, LayoutTemplate, Lock, LockOpen, Timer, Music, Palette, PenLine, Pencil, Redo2, ScanText, SmilePlus, Star, Trash2, Type, Undo2, Volume2, VolumeX, X, type LucideIcon } from 'lucide-react';
+import { Blend, Images, Bot, AlignCenter, ArrowRight, Copy, Ellipsis, Eye, Layers, LayoutTemplate, Lock, LockOpen, Timer, Music, Palette, PenLine, Pencil, Redo2, ScanText, SmilePlus, Star, Trash2, Type, Undo2, Volume2, VolumeX, X, type LucideIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
@@ -41,6 +42,9 @@ interface Work { items: Shown[]; ink: Stroke[]; media?: MediaUse | undefined; fr
 const MODELS: [string, [string, number, number][]][] = [['Bom dia', [['Bom dia', 0.3, 3], ['Hoje apetece-me…', 0.52, 1.6]]], ['Combinar', [['Quem alinha?', 0.28, 2.6], ['Onde: ', 0.5, 1.5], ['Quando: ', 0.6, 1.5]]], ['Recomendo', [['Recomendo', 0.24, 2.6], ['O quê', 0.46, 1.8], ['Porque…', 0.6, 1.4]]], ['Antes e depois', [['Antes', 0.22, 2.2], ['Depois', 0.74, 2.2]]], ['Obrigado', [['Obrigado', 0.36, 3], ['por tudo', 0.52, 1.8]]]];
 const SPOTS: [string, Partial<Shown>][] = [['Ao centro', { x: 0.5, y: 0.5 }], ['Centrar na largura', { x: 0.5 }], ['Encostar à esquerda', { x: 0.24 }], ['Encostar à direita', { x: 0.76 }], ['Em cima', { y: 0.2 }], ['Em baixo', { y: 0.8 }], ['Endireitar', { turn: 0 }]];
 type Tool = 'texto' | 'forma' | 'desenho' | 'gaveta' | 'musica' | 'filtros' | 'partilha' | 'sair' | undefined;
+const BACKGROUNDS: Record<typeof STORY_ART[number], string> = {
+  'ria-vertical': 'Ria Formosa', 'varandas-vertical': 'Varandas', 'esplanada-vertical': 'Esplanada', barco: 'Barco', cafes: 'Café', andorinha: 'Carta', cadeira: 'Sesta',
+};
 const EMPTY: Work = { items: [], ink: [], tone: 0, music: '', once: false, ai: false }, MAX = 24, FORMS = new Set<StickerKind>(['sondagem', 'quiz', 'pergunta', 'resposta', 'escala', 'contagem', 'junta', 'link', 'mencao', 'local', 'tema']), CHIPS = new Set<StickerKind>(['link', 'mencao', 'local', 'tema', 'hora', 'foto', 'musica']);
 let count = 0; const nid = () => `n${++count}`, clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const centre = (l: { x: number; y: number }[]) => ({ x: l.reduce((n, p) => n + p.x, 0) / l.length, y: l.reduce((n, p) => n + p.y, 0) / l.length });
@@ -72,6 +76,20 @@ function StudioEditor({ link, edit, join, answer, onClose: closeEditor }: Studio
   const old = useRef(new Set(edit?.stickers.map((k) => k.id))), jobs = useRef(new Map<string, Promise<MediaUse>>()), dirty = !!(items.length || ink.length || media), picked = items.find((k) => k.id === sel), loading = Object.values(part).filter((p) => p < 1), full = items.length >= MAX;
   // Uma peça presa não se arrasta sem querer. É só durante a edição: não fica na história.
   const [fixed, setFixed] = useState<string[]>([]), firm = useRef(fixed), [peek, setPeek] = useState(false); firm.current = fixed;
+  const chooseBackground = () => show((close) => <Dialog title={t('Fundo da história')} onClose={close}>
+    <div className="h-paisagens" role="group" aria-label={t('Fundos da Lusorae')}>
+      {STORY_ART.map((key, i) => {
+        const value = STORY_COLORS + i;
+        return <button type="button" key={key} aria-pressed={tone === value} onClick={() => { set({ tone: value }); close(); }}>
+          <span style={ground(value, true)} />{t(BACKGROUNDS[key])}
+        </button>;
+      })}
+    </div>
+    <div className="h-cores" role="group" aria-label={t('Cores')}>
+      {Array.from({ length: STORY_COLORS }, (_, i) => <button key={i} type="button" aria-label={t('Fundo {n}', { n: i + 1 })}
+        aria-pressed={i === tone} style={ground(i)} onClick={() => { set({ tone: i }); close(); }} />)}
+    </div>
+  </Dialog>);
   const model = () => show((close) => <Dialog title={t('Começar de um modelo')} onClose={close}><ul>{MODELS.map(([name, l]) => <Row key={name} flat title={t(name)} sub={l.map(([k]) => t(k)).join(', ')} onClick={() => { close(); setWork((o) => ({ ...o, items: [...o.items, ...l.map(([text, y, size]) => ({ id: nid(), kind: 'texto' as const, x: 0.5, turn: 0, ...lastText.get(), text: t(text), y, size }))].slice(0, MAX) })); }} />)}</ul></Dialog>);
   const time = () => show((close) => <Dialog title={t('Quanto tempo fica à vista?')} onClose={close}><ul>{[undefined, 3, 5, 8, 12, 20].map((n) => <Row key={n ?? 0} flat title={n ? t('{n} segundos', { n }) : t('Automático')} sub={n === secs ? t('É como está agora') : n ? undefined : t('Mais tempo quando há mais para ler')} onClick={() => { set({ secs: n }); close(); }} />)}</ul></Dialog>);
   const add = useDo('addStory', { quiet: true }), fix = useDo('editStory', { quiet: true });
@@ -183,7 +201,7 @@ function StudioEditor({ link, edit, join, answer, onClose: closeEditor }: Studio
               {(steps[0]! > 0 || steps[1]! > 0) && <span className="h-atras"><button type="button" className="h-b" aria-label={t('Desfazer')} disabled={!steps[0]} onClick={() => rewind(-1)}><Icon as={Undo2} size={22} /></button><button type="button" className="h-b" aria-label={t('Refazer')} disabled={!steps[1]} onClick={() => rewind(1)}><Icon as={Redo2} size={22} /></button></span>}
             </div>}
             {quiet && blank && <button type="button" className="h-convite" onClick={() => write()}>{t('Toca para escrever')}</button>}
-            {quiet && !media && items.length < 2 && !picked && <div className="h-tons" role="group" aria-label={t('Cor do fundo')}>{[0, 1, 2, 3, 4, 5].map((i) => <button key={i} type="button" aria-label={t('Fundo {n}', { n: i + 1 })} aria-pressed={i === tone} style={ground(i)} onClick={() => set({ tone: i })} />)}</div>}
+            {quiet && !media && items.length < 2 && !picked && <div className="h-tons" role="group" aria-label={t('Fundo da história')}><button type="button" className="h-imagens" aria-label={t('Fundos da Lusorae')} aria-pressed={tone >= STORY_COLORS} onClick={chooseBackground}><Icon as={Images} size={18} /></button>{Array.from({ length: STORY_COLORS }, (_, i) => <button key={i} type="button" aria-label={t('Fundo {n}', { n: i + 1 })} aria-pressed={i === tone} style={ground(i)} onClick={() => set({ tone: i })} />)}</div>}
             {quiet && !media && items.length < 2 && !picked && <div className="h-atalhos">{(['sondagem', 'pergunta', 'quiz', 'escala', 'junta', 'contagem', 'gif'] as const).map((k) => { const [, name, icon] = KINDS.find(([x]) => x === k)!; return <button key={k} type="button" className="h-pilula" onClick={() => choose(k)}><Icon as={icon} size={16} />{t(name)}</button>; })}</div>}
             {quiet && picked && <div className="h-atalhos" data-poucos role="toolbar" aria-label={t('Peça escolhida')}>
               {(FORMS.has(picked.kind) || picked.kind === 'texto' || picked.kind === 'musica') && <button type="button" className="h-pilula" onClick={() => open(picked)}><Icon as={Pencil} size={16} />{t('Editar')}</button>}
@@ -204,7 +222,7 @@ function StudioEditor({ link, edit, join, answer, onClose: closeEditor }: Studio
             <Tec icon={SmilePlus} name={t('Autocolantes')} on={tool === 'gaveta'} onClick={() => flip('gaveta')} />
             <Tec icon={PenLine} name={t('Desenhar')} onClick={() => { setSel(''); setTool('desenho'); }} />
             <Tec icon={Music} name={t('Música')} on={!!music || tool === 'musica'} onClick={() => flip('musica')} />
-            {media ? <Tec icon={Blend} name={t('Filtros')} on={!!media.filter || tool === 'filtros'} onClick={() => flip('filtros')} /> : <Tec icon={Palette} name={t('Mudar a cor do fundo')} short={t('Fundo')} onClick={() => set({ tone: (tone + 1) % 6 })} />}
+            {media ? <Tec icon={Blend} name={t('Filtros')} on={!!media.filter || tool === 'filtros'} onClick={() => flip('filtros')} /> : <Tec icon={Palette} name={t('Mudar o fundo')} short={t('Fundo')} onClick={chooseBackground} />}
             <Menu label={t('Mais')} items={() => [dirty && { label: t('Ver como fica'), note: t('Toca no ecrã para voltar'), icon: Eye, run: () => { setSel(''); setPeek(true); } }, items.length < MAX - 3 && { label: t('Começar de um modelo'), icon: LayoutTemplate, run: model }, media?.kind !== 'video' && { label: t('Tempo no ecrã'), note: secs ? t('{n} segundos', { n: secs }) : t('Automático'), icon: Timer, run: time }, media && { label: media.kind === 'video' ? t('Cortar, legendas e descrição') : t('Descrição'), icon: ScanText, run: () => void (async () => { try { const m = await real(media); editMedia({ ...media, ...m }, (x) => { jobs.current.delete(media.id); set({ media: x }); }, false, false); } catch { /* o aviso já apareceu */ } })() }, (media?.kind === 'video' || !!music) && { label: muted ? t('Ligar o som') : t('Desligar o som'), icon: muted ? Volume2 : VolumeX, run: () => setMuted(!muted) }, { label: ai ? t('Tirar «Feito com IA»') : t('Marcar como feito com IA'), icon: Bot, run: () => set({ ai: !ai }) }, dirty && !edit && { label: t('Guardar rascunho'), icon: Copy, run: () => void save() }].filter((x) => !!x)} trigger={(openMenu, on) => <Tec icon={Ellipsis} name={t('Mais')} open={on} onClick={openMenu} />} />
           </div>}
           </div>

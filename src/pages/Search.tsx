@@ -2,7 +2,7 @@ import { seeksHelp } from '../../core/palavras';
 import { seek } from '../../core/sinais';
 import { Care, TITLE } from '../features/Amparo';
 import { When } from '../ui/When';
-import { Subjects } from '../features/society';
+import { Subjects } from '../features/Subjects';
 import { Club, Clubs } from '../features/rows';
 import { useView } from '../lib/view';
 import * as stylex from '@stylexjs/stylex';

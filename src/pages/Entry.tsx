@@ -1,3 +1,5 @@
+import sol from '../art/marca/sol.webp';
+import lua from '../art/marca/lua.webp';
 import { TERMS } from '../../core/termsVersion';
 import { BirthDay } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
@@ -104,7 +106,10 @@ export default function Entry() {
           <source media="(prefers-color-scheme: dark)" srcSet={amigos} />
           <img src={esplanada} alt="" fetchPriority="high" width={980} height={490} />
         </picture>}
-        <div className="x-assinatura"><Mark size={44} /><Wordmark /></div>
+        <div className="x-assinatura">{saving() ? <Mark size={44} /> : <picture>
+          <source media="(min-width: 1001px), (prefers-color-scheme: dark)" srcSet={lua} />
+          <img data-marca src={sol} width={44} height={44} alt="" />
+        </picture>}<Wordmark /></div>
         <h1>Uma conversa <em>puxa outra.</em></h1>
       </div>
       <main {...stylex.props(s.sheet)}><Stack gap={24} style={s.form}>

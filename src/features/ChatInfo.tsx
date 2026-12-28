@@ -1,3 +1,4 @@
+import { Swatches } from '../ui/Swatches';
 import * as stylex from '@stylexjs/stylex';
 import { ListCollapse, CalendarSearch, Ellipsis, Info, MailOpen, Download, EyeOff, Archive, ArchiveRestore, Ban, Bell, BellOff, CalendarClock, Check, Crown, Eraser, Flag, Link2, ListPlus, Lock, LogOut, Palette, Pencil, Phone, Pin, QrCode, Search, UserMinus, UserPlus, Video, type LucideIcon, UserRound } from 'lucide-react';
 import { useState } from 'react';
@@ -11,7 +12,8 @@ import { KINDS, REACTION } from '../lib/reactions';
 import { absolute, ago, clip, clock, fold, fullDate, plural } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Go, Heading, Segments, Swatches, Icon } from '../ui/controls';
+import { Avatar, Button, Go, Heading, Icon } from '../ui/controls';
+import { Segments } from '../ui/Segments';
 import { Dialog } from '../ui/Dialog';
 import { CheckRow, Chips, Line, Menu, Row, SearchField, Select, Stack, Text, type Items } from '../ui/kit';
 import { Audio, FileRow, Gallery } from '../ui/media';
@@ -42,7 +44,7 @@ function ThemePick({ id, onClose }: { id: string; onClose: () => void }) {
   const { data: chat } = useGet('getChat', { id }), up = useDo('updateChat', { done: onClose }), [now, setNow] = useState<ChatTheme | ''>(), [fast, setFast] = useState<Reaction>(), on = now ?? chat?.theme ?? '', quick = fast ?? chat?.quick ?? 'gosto', big = on ? themed(on) : undefined, same = on === (chat?.theme ?? '') && quick === (chat?.quick ?? 'gosto'), Quick = REACTION[quick][1];
   return <Dialog title={t('Tema da conversa')} onClose={onClose} foot={<Button variant="yes" icon={Check} disabled={same || up.isPending} onClick={() => up.mutate({ id, ...(on !== (chat?.theme ?? '') && { theme: on }), ...(quick !== (chat?.quick ?? 'gosto') && { quick: quick === 'gosto' ? '' : quick }) })}>{t('Aplicar')}</Button>}><Stack gap={16}>
     <div aria-hidden style={big?.vars} {...stylex.props(s.sample, big?.style)}><span {...stylex.props(s.say)}>{t('Café às cinco?')}</span><span {...stylex.props(s.say, s.reply)}>{t('Claro, no sítio do costume!')}</span><span {...stylex.props(s.when)}><Quick size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> {clock(Date.now())}</span></div>
-    <div {...stylex.props(s.themes)}>{(['', ...Object.keys(THEMES)] as (ChatTheme | '')[]).map((k) => { const x = k ? themed(k) : undefined; return <button key={k} type="button" aria-pressed={on === k} onClick={() => setNow(k)} {...stylex.props(s.theme)}><span style={x?.vars} {...stylex.props(s.look, x?.style, on === k && s.chosen)}><i {...stylex.props(s.theirs)} /><i {...stylex.props(s.mine)} /></span>{k ? t(THEMES[k].name) : t('Sem tema')}</button>; })}</div>
+    <div {...stylex.props(s.themes)}>{(['', ...Object.keys(THEMES)] as (ChatTheme | '')[]).map((k) => { const x = k ? themed(k, true) : undefined; return <button key={k} type="button" aria-pressed={on === k} onClick={() => setNow(k)} {...stylex.props(s.theme)}><span style={x?.vars} {...stylex.props(s.look, x?.style, on === k && s.chosen)}><i {...stylex.props(s.theirs)} /><i {...stylex.props(s.mine)} /></span>{k ? t(THEMES[k].name) : t('Sem tema')}</button>; })}</div>
     <Stack gap={8}><Text kind="strong">{t('Reação do toque duplo')}</Text><Chips label={t('Reação do toque duplo')} options={KINDS.map((k) => [k, t(REACTION[k][0]), REACTION[k][1]] as const)} value={quick} onChange={setFast} /></Stack><Text kind="muted">{t('Toda a gente nesta conversa passa a ver o que escolheres.')}</Text>
   </Stack></Dialog>;
 }

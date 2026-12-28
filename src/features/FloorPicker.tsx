@@ -1,8 +1,10 @@
-import { coverStyle, illustrations } from './coverArt';
+import { Swatches } from '../ui/Swatches';
+import { coverStyle } from './coverArt';
+import { CoverGallery } from './CoverGallery';
 import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import * as stylex from '@stylexjs/stylex';
 import { t } from '../lib/i18n';
-import { Avatar, IconButton, PAPERS, Swatches } from '../ui/controls';
+import { Avatar, IconButton, PAPERS } from '../ui/controls';
 import { floor as lay, FLOOR_NAMES } from '../ui/floor';
 import { Menu } from '../ui/kit';
 import { Photo } from '../ui/media';
@@ -20,15 +22,6 @@ export function Mold({ name, line, tone = 0, floor = 0, photo, cover, square, bu
     <div><span data-quadrado={square || undefined}><Avatar who={{ name: name || '?', tone, ...(photo && { photo }) }} size={96} square={!!square} px={36} gap={4} seal={change('photo', t('Juntar fotografia'), t('Trocar fotografia'), t('Tirar fotografia'), !!photo)} /></span><p><b>{name || t('O nome fica aqui')}</b>{line && <small>{line}</small>}</p></div>
     {(!photo || !cover) && <Swatches label={t('Cor')} soft value={tone} onChange={(n) => onChange({ tone: n })} />}
     {!cover && <div role="group" className="x-chaos" aria-label={t('Desenho da capa')}>{FLOOR_NAMES.map((k, i) => <button key={k} type="button" aria-label={t(k)} data-dica={t(k)} aria-pressed={i === floor} onClick={() => onChange({ floor: i })}><span data-mar="pedra" className={paper} style={{ ...lay(i, 0.4), '--mar': 0.3 } as never} /></button>)}</div>}
-    {!cover && <details className="x-ilustracoes">
-      <summary>{t('Capas da Lusorae')}</summary>
-      <div role="group" aria-label={t('Capas ilustradas')}>
-        {illustrations.map(({ index, src, name }) => <button key={index} type="button" disabled={busy}
-          aria-pressed={floor === index} aria-label={t(name)} onClick={() => onChange({ floor: index })}>
-          <img alt="" src={src} width={176} height={78} loading="lazy" decoding="async" />
-          <span>{t(name)}</span>
-        </button>)}
-      </div>
-    </details>}
+    {!cover && <CoverGallery floor={floor} busy={busy} choose={(value) => onChange({ floor: value })} />}
   </section>;
 }

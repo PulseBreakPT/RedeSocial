@@ -1,4 +1,4 @@
-import { Subjects } from '../features/society';
+import { Subjects } from '../features/Subjects';
 import { FaceRail } from '../features/social';
 import { useState } from 'react';
 import { Bell, BellOff, Check, Hash, Plus, Share2 } from 'lucide-react';

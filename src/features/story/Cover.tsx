@@ -39,7 +39,7 @@ function Cover({ story }: { story: Story }) {
   </>;
 }
 /** Só a capa, para escolher entre histórias. */
-export function Face({ story, who }: { story: Story; who: Reel['author'] }) { const paper = stylex.props(PAPERS[story.tone] ?? PAPERS[0]); return <span className={`j-capa j-so ${paper.className ?? ''}`} data-mar={story.media ? undefined : 'capa'} style={story.media ? undefined : { ...ground(story.tone), ...bigFloor(floorOf(who), 'var(--w) * .64') }}><Cover story={story} /></span>; }
+export function Face({ story, who }: { story: Story; who: Reel['author'] }) { const paper = stylex.props(PAPERS[story.tone] ?? PAPERS[0]); return <span className={`j-capa j-so ${paper.className ?? ''}`} data-mar={story.media ? undefined : 'capa'} style={story.media ? undefined : { ...ground(story.tone, true), ...bigFloor(floorOf(who), 'var(--w) * .64') }}><Cover story={story} /></span>; }
 /** Um gradiente que acaba na cor em que começa, para o aro fechar sem emenda. */
 const RING = { novo: ['#8fdcff', '#4a8cff', '#2f55f5', '#4a8cff', '#8fdcff'], ouro: ['#ffe08a', '#f2a90f', '#fff6cf', '#e09200', '#ffe08a'], visto: ['var(--visto)'] };
 /** Aro com um traço por história: azul está por ver, dourado é só para amigos chegados, cinzento já se viu. */
@@ -52,7 +52,7 @@ export function Window({ reel, onClick, label, big }: { reel: Reel; onClick: () 
   const { author, stories } = reel, next = stories.find((x) => !x.seen) ?? stories.at(-1)!, paper = stylex.props(PAPERS[next.tone] ?? PAPERS[0]), name = author.friendship === 'eu' ? t('A tua') : firstName(author.name);
   return (
     <button type="button" className="j-janela" data-janela={big ? undefined : author.id} data-visto={reel.seen || undefined} data-grande={big || undefined} aria-label={label ?? (reel.seen ? t('História de {name}, já vista', { name: author.name }) : t('História de {name}, por ver', { name: author.name }))} onClick={onClick}>
-      {big && <span className={`j-capa ${paper.className ?? ''}`} data-mar={next.media ? undefined : 'capa'} style={next.media ? undefined : { ...ground(next.tone), ...bigFloor(floorOf(author), 'var(--w) * .64') }}><Cover story={next} /></span>}
+      {big && <span className={`j-capa ${paper.className ?? ''}`} data-mar={next.media ? undefined : 'capa'} style={next.media ? undefined : { ...ground(next.tone, true), ...bigFloor(floorOf(author), 'var(--w) * .64') }}><Cover story={next} /></span>}
       <span className="j-aro" data-ouro={stories.some((x) => !x.seen && x.audience === 'proximos') || undefined} style={{ '--aro': halo(stories) } as CSSProperties}><Avatar who={author} size={big ? 48 : 64} /></span>
       <span className="j-nome"><b>{name}</b>{reel.close && <Icon as={Star} size={12} filled />}{big && <small>{ago(next.at)}</small>}</span>
     </button>
