@@ -25,6 +25,32 @@ describe('fluxos operacionais',()=>{
    expect(w.db.opsRecords.get(id)?.state).toBe('resolvido');
    expect((await w.as('ana','getOpsSignals',nil)).find(s=>s.id==='prazos-legais')?.value).toBe(0);
  });
+ it('separa CSAM confirmado de suspeita urgente, restringe registo e nunca envia comunicações externas',async()=>{
+   const w=world(),trigger=T0-600000, input={kind:'csam' as const, trigger, reference:'SINTETICO-CSAM-01'};
+   w.db.users.patch('rui',{role:'moderador',staffRoles:['preset-seg','preset-gestor']});
+   w.db.users.patch('gil',{role:'moderador',staffRoles:['preset-menores']});
+   let sent=0; w.ctx('ana').env.write=()=>{sent++}; w.ctx('ana').env.push=()=>{sent++};
+   await expect(w.as('rui','createLegalIntake',input)).rejects.toMatchObject({code:'proibido'});
+   await expect(w.as('gil','createLegalIntake',input)).rejects.toMatchObject({code:'proibido'});
+   const suspect=await w.as('ana','createLegalIntake',{kind:'crime',trigger:trigger-1000,reference:input.reference});
+   const {id}=await w.as('ana','createLegalIntake',input); expect(id).not.toBe(suspect.id);
+   expect(w.db.opsRecords.get(id)).toMatchObject({due:trigger,priority:'critica',category:'legal:csam'});
+   expect(await w.as('ana','createLegalIntake',{...input,trigger:T0})).toMatchObject({id,status:'mantido',due:trigger});
+   const limited=await w.as('rui','getOpsRecords',list('seguranca'));
+   expect(limited.legalKinds).not.toContain('csam'); expect(limited.items.map(r=>r.id)).toEqual([suspect.id]);
+   expect((await w.as('rui','getOpsSignals',nil)).find(s=>s.id==='prazos-legais')?.value).toBe(1);
+   expect((await w.as('ana','getOpsRecords',list('seguranca'))).legalKinds).toContain('csam');
+   await expect(w.as('ana','createOpsRecord',{...record,signal:'prazos-legais'})).rejects.toMatchObject({code:'proibido'});
+   await expect(w.as('ana','createOpsRecord',{...record,signal:'prazos-operacoes'})).rejects.toMatchObject({code:'proibido'});
+   expect((await w.as('rui','getOpsRecords',{...list('seguranca'),q:'CSAM confirmado'})).total).toBe(0);
+   await expect(w.as('rui','updateOpsRecord',{id,rev:1,action:'nota',note:'Nota de teste'})).rejects.toMatchObject({code:'proibido'});
+   await expect(w.as('ana','updateOpsRecord',{id,rev:1,action:'atribuir',assigned:'rui',note:'Atribuição sem competência'})).rejects.toMatchObject({code:'proibido'});
+   await w.as('ana','updateOpsRecord',{id,rev:1,action:'assumir',note:'Exercício interno sem dados'});
+   await w.as('ana','updateOpsRecord',{id,rev:2,action:'estado',state:'em_revisao',note:'Simulação de encaminhamento concluída, sem enviar.'});
+   await expect(w.as('ana','updateOpsRecord',{id,rev:3,action:'estado',state:'resolvido',note:'Não basta a própria revisão'})).rejects.toMatchObject({code:'proibido'});
+   await w.as('eva','updateOpsRecord',{id,rev:3,action:'estado',state:'resolvido',note:'Exercício sintético verificado; não houve notificação a autoridades.'});
+   expect(w.db.opsRecords.get(id)?.state).toBe('resolvido'); expect(w.db.opsRecords.get(suspect.id)?.state).toBe('novo');expect(sent).toBe(0);
+ });
  it('alerta antes da meta, preserva a hora anterior e exige revisão após correção fundamentada',async()=>{
    const w=world(),trigger=T0-600000, input={kind:'terrorismo' as const,trigger,reference:'LEGAL-TESTE'};
    const first=await w.as('ana','createLegalIntake',input),id=first.id,old=w.db.opsRecords.get(id)!;
