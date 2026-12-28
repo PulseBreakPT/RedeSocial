@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { MediaUse } from '../../core/types';
+import { REVIEW_WEATHER_SOURCE } from '../../core/weatherSource';
 import type { Out } from '../api/backend';
 import { useDo, useGetIf } from '../api/queries';
 import { t } from '../lib/i18n';
@@ -52,5 +53,5 @@ export function SkyThere({ e }: { e: Meeting }) {
   const { data, isLoading } = useGetIf(!!e.place && !e.cancelled && !e.days && e.at > Date.now(), 'getEventSky', { id: e.id });
   // O lugar fica guardado enquanto se espera, para o que está por baixo não saltar.
   if (isLoading && e.place && e.at < Date.now() + 9 * 864e5) return <div aria-hidden style={{ height: 24 }} />;
-  return data ? <Line gap={12}><span style={{ display: 'flex', color: skyTint(data.sky, data.night) }}><Icon as={skyIcon(data.sky, data.night)} /></span><Text>{t('{temp} e {sky} em {city}, a essa hora', { temp: degrees(data.temp), sky: skyName(data.sky).toLowerCase(), city: data.city })}</Text></Line> : null;
+  return data ? <Line gap={12}><span style={{ display: 'flex', color: skyTint(data.sky, data.night) }}><Icon as={skyIcon(data.sky, data.night)} /></span><Text>{t('{temp} e {sky} em {city}, a essa hora', { temp: degrees(data.temp), sky: skyName(data.sky).toLowerCase(), city: data.city })}{data.by === REVIEW_WEATHER_SOURCE && ` · ${t('Dados sintéticos de revisão')}`}</Text></Line> : null;
 }

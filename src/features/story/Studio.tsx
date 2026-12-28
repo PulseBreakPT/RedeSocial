@@ -1,3 +1,4 @@
+import { REVIEW_WEATHER_SOURCE } from '../../../core/weatherSource';
 // Criar uma história: câmara, tela com gestos, ferramentas e partilha. As medidas são sempre uma parte da largura da tela.
 import { Blend, Bot, AlignCenter, ArrowRight, Copy, Ellipsis, Eye, Layers, LayoutTemplate, Lock, LockOpen, Timer, Music, Palette, PenLine, Pencil, Redo2, ScanText, SmilePlus, Star, Trash2, Type, Undo2, Volume2, VolumeX, X, type LucideIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
@@ -107,7 +108,7 @@ function StudioEditor({ link, edit, join, answer, onClose: closeEditor }: Studio
     setTool(undefined); if (full) return toast(t('Já não cabe mais nada nesta história.'));
     if (kind === 'junta' && items.some((k) => k.kind === 'junta')) return toast(t('Só cabe um «Junta o teu» em cada história.'));
     if (kind === 'musica') return setTool('musica'); if (kind === 'foto') return void addPhoto(); if (kind === 'gif') return pickGif((gif) => insert({ kind: 'gif', text: '', gif })); if (kind === 'hora') return void insert({ kind: 'hora', text: '', at: Date.now(), size: 1.2 });
-    if (kind === 'tempo') return void rpc('getWeather', {}).then((w) => { if (!w || w.lost) toast(t('Diz-nos no perfil de onde és e já podes mostrar o tempo que faz.')); else insert({ kind, text: w.city, note: `${w.temp}°`.replace('-', '−'), emoji: w.night && w.sky === 'limpo' ? '🌙' : SKY[w.sky], size: 1.2 }); }, (e: Error) => toast(e.message));
+    if (kind === 'tempo') return void rpc('getWeather', {}).then((w) => { if (!w || w.lost) toast(t('Diz-nos no perfil de onde és e já podes mostrar o tempo que faz.')); else insert({ kind, text: w.by === REVIEW_WEATHER_SOURCE ? `${w.city} · ${t('Ensaio')}` : w.city, note: `${w.temp}°`.replace('-', '−'), emoji: w.night && w.sky === 'limpo' ? '🌙' : SKY[w.sky], size: 1.2 }); }, (e: Error) => toast(e.message));
     shape({ id: nid(), kind, text: '', x: 0.5, y: room(), size: 1, turn: 0 }, true);
   };
   const score = (k: string) => { set({ music: k }); setMuted(false); setWork((o) => { const had = o.items.find((x) => x.kind === 'musica'); return { ...o, items: !k ? o.items.filter((x) => x !== had) : had ? o.items.map((x) => (x === had ? { ...x, text: k } : x)) : [...o.items, { id: nid(), kind: 'musica', text: k, x: 0.5, y: [0.72, 0.2, 0.86].find((y) => !o.items.some((q) => Math.abs(q.y - y) < 0.12)) ?? 0.72, size: 1, turn: 0 }] }; }); };
