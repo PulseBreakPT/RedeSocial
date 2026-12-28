@@ -33,6 +33,10 @@ public final class LusoraeLauncherActivity extends Activity {
     static final String PREFS = "lusorae_start_recovery_v1";
     static final String FAILURE_KEY = "failure";
     private static final String SENT = "sent";
+    // Generations are shared across Activity instances in this process and are accessed
+    // only on the main thread. A retry or a normal-tab fallback supersedes an old TWA.
+    private static long latestAttempt;
+    private long attempt;
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean foreground;
     private boolean sent;
@@ -124,6 +128,7 @@ public final class LusoraeLauncherActivity extends Activity {
 
     private void start() {
         if (!active() || waiting) return;
+        attempt = ++latestAttempt;
         findViewById(R.id.recovery).setVisibility(View.GONE);
         findViewById(R.id.progress).setVisibility(View.VISIBLE);
         ((TextView) findViewById(R.id.title)).setText(R.string.start_loading);
@@ -210,6 +215,8 @@ public final class LusoraeLauncherActivity extends Activity {
 
     private void openTab() {
         if (!active()) return;
+        // A quality callback belongs to the superseded TWA, never the normal tab.
+        if (attempt == latestAttempt) ++latestAttempt;
         disconnect();
         try {
             CustomTabsIntent tab = new CustomTabsIntent.Builder().setShowTitle(true).build();
@@ -251,10 +258,12 @@ public final class LusoraeLauncherActivity extends Activity {
 
     static final class QualityCallback extends CustomTabsCallback {
         private final Context app;
+        private final long attempt;
         private final WeakReference<LusoraeLauncherActivity> owner;
 
         QualityCallback(LusoraeLauncherActivity activity) {
             app = activity.getApplicationContext();
+            attempt = activity.attempt;
             owner = new WeakReference<>(activity);
         }
 
@@ -265,6 +274,10 @@ public final class LusoraeLauncherActivity extends Activity {
                     args == null ? null : args.getString(LaunchRecoveryPolicy.QUALITY_REASON_KEY));
             Failure reason = failure == null ? Failure.QUALITY : failure;
             new Handler(Looper.getMainLooper()).post(() -> {
+                // Check here, not on Binder delivery: a retry may be started while
+                // this callback is queued. A genuine failure from the latest TWA
+                // can still be recorded during pause or recreation.
+                if (attempt != latestAttempt) return;
                 LusoraeLauncherActivity activity = owner.get();
                 if (activity != null && activity.foreground && !activity.isDestroyed()
                         && !activity.isFinishing()) activity.recover(reason);
