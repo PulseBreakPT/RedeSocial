@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.View;
 import android.widget.TextView;
 
@@ -35,6 +36,7 @@ public final class LusoraeLauncherActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean foreground;
     private boolean sent;
+    private long sentAt;
     private boolean pausedAfterSend;
     private boolean waiting;
     private Failure failure;
@@ -90,7 +92,12 @@ public final class LusoraeLauncherActivity extends Activity {
         Failure previous = Failure.fromCode(getSharedPreferences(PREFS, MODE_PRIVATE)
                 .getString(FAILURE_KEY, null));
         if (previous != null) recover(previous);
-        else if (sent && pausedAfterSend) finish();
+        else if (sent && pausedAfterSend) {
+            // A browser which rejected the launch can immediately return without any callback.
+            if (sentAt != 0 && SystemClock.elapsedRealtime() - sentAt < 1200) {
+                recover(Failure.EARLY_RETURN);
+            } else finish();
+        }
         else if (!sent && !waiting && failure == null) start();
     }
 
@@ -141,7 +148,9 @@ public final class LusoraeLauncherActivity extends Activity {
         connection = new Connection();
         main.postDelayed(timeout, 3500);
         try {
-            connection.bound = CustomTabsClient.bindCustomTabsService(this, browser, connection);
+            Connection attempt = connection;
+            attempt.bound = CustomTabsClient.bindCustomTabsService(this, browser, attempt);
+            if (attempt != connection) return;
         } catch (RuntimeException bindFailed) {
             openTab();
             return;
@@ -165,6 +174,7 @@ public final class LusoraeLauncherActivity extends Activity {
                 if (session != null) {
                     new TrustedWebActivityIntentBuilder(destination).build(session)
                             .launchTrustedWebActivity(LusoraeLauncherActivity.this);
+                    sentAt = SystemClock.elapsedRealtime();
                     sent = true;
                     return;
                 }
@@ -199,6 +209,7 @@ public final class LusoraeLauncherActivity extends Activity {
             CustomTabsIntent tab = new CustomTabsIntent.Builder().setShowTitle(true).build();
             tab.intent.setPackage(browser);
             tab.launchUrl(this, destination);
+            sentAt = SystemClock.elapsedRealtime();
             sent = true;
         } catch (RuntimeException launchError) {
             recover(Failure.LAUNCH_REJECTED);

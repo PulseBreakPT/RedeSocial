@@ -7,7 +7,7 @@ final class LaunchRecoveryPolicy {
     static final String QUALITY_ACK_KEY = "success";
 
     enum Failure {
-        QUALITY, QUALITY_DAL, QUALITY_OFFLINE, QUALITY_HTTP, NO_BROWSER, PROVIDER, LAUNCH_REJECTED;
+        QUALITY, QUALITY_DAL, QUALITY_OFFLINE, QUALITY_HTTP, NO_BROWSER, PROVIDER, EARLY_RETURN, LAUNCH_REJECTED;
 
         static Failure fromCode(String code) {
             for (Failure value : values()) if (value.name().equals(code)) return value;

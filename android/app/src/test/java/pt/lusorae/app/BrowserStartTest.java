@@ -1,0 +1,80 @@
+package pt.lusorae.app;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Looper;
+import android.view.View;
+
+import com.google.androidbrowserhelper.trusted.TwaProviderPicker;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import java.util.concurrent.TimeUnit;
+import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {28, 36}, shadows = BrowserStartTest.Picker.class)
+public class BrowserStartTest {
+    @Implements(value = TwaProviderPicker.class, isInAndroidSdk = false)
+    public static class Picker {
+        static int mode;
+        @Implementation public static TwaProviderPicker.Action pickProvider(PackageManager pm) {
+            if (mode < 0) throw new IllegalStateException("simulated provider unavailable");
+            return new TwaProviderPicker.Action(mode, "test.browser");
+        }
+    }
+
+    @Before public void reset() {
+        RuntimeEnvironment.getApplication().getSharedPreferences(LusoraeLauncherActivity.PREFS,
+                Context.MODE_PRIVATE).edit().clear().commit();
+    }
+
+    @Test public void customTabIsScopedAndDoesNotRelaunchOnBack() {
+        Picker.mode = TwaProviderPicker.LaunchMode.CUSTOM_TAB;
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            Intent sent = shadowOf(activity).getNextStartedActivity();
+            assertEquals("test.browser", sent.getPackage());
+            assertEquals(Uri.parse(LusoraeLauncherActivity.ENTRY), sent.getData());
+            controller.pause().resume();
+            assertNull(shadowOf(activity).getNextStartedActivity());
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.recovery).getVisibility());
+        }
+    }
+
+    @Test public void missingSessionFallsBackOnlyOnce() {
+        Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            shadowOf(Looper.getMainLooper()).idleFor(5, TimeUnit.SECONDS);
+            Intent sent = shadowOf(activity).getNextStartedActivity();
+            assertEquals("test.browser", sent.getPackage());
+            assertNull(shadowOf(activity).getNextStartedActivity());
+        }
+    }
+
+    @Test public void providerExceptionRecoversAndAllowsExplicitRetry() {
+        Picker.mode = -1;
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.recovery).getVisibility());
+            Picker.mode = TwaProviderPicker.LaunchMode.CUSTOM_TAB;
+            activity.findViewById(R.id.retry).performClick();
+            assertEquals("test.browser",shadowOf(activity).getNextStartedActivity().getPackage());
+            assertNull(shadowOf(activity).getNextStartedActivity());
+        }
+    }
+}
