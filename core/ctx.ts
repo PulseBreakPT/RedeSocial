@@ -6,6 +6,8 @@ import type * as T from './types';
 import type { Lost, Weather } from './weather';
 
 export interface Env {
+  /** Primeira beta real apenas para pessoas adultas; nunca para a demonstração. */
+  adultBetaOnly?: boolean;
   /** Gate de aceitação explícita para criação/envio de UGC no servidor real. */
   requireTermsForUgc?: boolean;
   linkedAccounts?(id:string):readonly string[];
@@ -87,6 +89,7 @@ export const age = (birth: string, now: number) => {
 };
 // NaN não é prova de maioridade. Todas as restrições de proteção aplicam-se também nessa situação.
 export const minor = (x: Ctx, u: T.UserRow) => !(age(u.birth, x.now) >= 18);
+export const adultBetaRestricted = (x:Ctx,u:T.UserRow|undefined) => !!x.env.adultBetaOnly && !!u && minor(x,u);
 /** Uma supervisão nunca dá acesso depois de maioridade, suspensão, desativação ou bloqueio. Não comprova parentesco. */
 export function guardEligible(x: Ctx, g: Pick<T.GuardRow, 'child' | 'parent'> & Partial<Pick<T.GuardRow, 'state'>>) {
   const child = x.db.users.get(g.child), parent = x.db.users.get(g.parent);

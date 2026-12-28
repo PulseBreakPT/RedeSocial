@@ -9,7 +9,7 @@ import { adminRuleOps } from './adminRules';
 import { activity } from './activity';
 import { calls } from './calls';
 import { chats } from './chats';
-import type { Ctx, Op } from './ctx';
+import { adultBetaRestricted, type Ctx, type Op } from './ctx';
 import { convivio } from './convivio';
 import { discover } from './discover';
 import { events } from './events';
@@ -40,6 +40,8 @@ export type Out<K extends OpName> = Awaited<ReturnType<Ops[K]['run']>>;
 /** O que uma conta suspensa ainda pode fazer: saber porquê, recorrer e levar os seus dados. */
 const SUSPENDED = new Set<string>(['getMe', 'acceptTerms', 'getMyCases', 'appeal', 'exportData', 'getNotices', 'readNotices', 'openHelpRequest', 'getMyHelpRequests', 'replyHelpRequest', 'getMyAccountReviews', 'requestAccountReview', 'replyAccountReview']);
 /** E o que se pode fazer a partir de uma conta em memória: dizer que foi engano. */
+// O acesso de conta continua para exercer direitos e contestar a restrição, sem áreas sociais.
+const ADULT_BETA_RIGHTS=new Set([...SUSPENDED,'deactivate','addToReport','contestMemorial']);
 const REMEMBERED = new Set<string>(['getMe', 'contestMemorial']);
 
 /** Única porta de entrada do motor. Confirma a conta, valida os dados e só depois corre a operação. */
@@ -49,6 +51,7 @@ export async function call(x: Ctx, name: string, input: unknown): Promise<unknow
   const u = x.db.users.get(x.me);
   if (!u || u.status==='desativada') throw new Fault('Entra na tua conta para continuares.', 'entrar');
   if (u.status === 'suspensa' && (u.until ?? Infinity) > x.now && !SUSPENDED.has(name)) throw new Fault(u.until ? `A tua conta está suspensa até ${new Date(u.until).toLocaleDateString('pt-PT')}.` : 'A tua conta foi encerrada pela moderação.', 'proibido');
+  if (adultBetaRestricted(x,u)&&!ADULT_BETA_RIGHTS.has(name)) throw new Fault('A beta inicial é reservada a pessoas com 18 anos ou mais. Podes exercer os teus direitos e pedir apoio.','proibido');
   if (u.memorial && !REMEMBERED.has(name)) throw new Fault('Esta conta está em memória.', 'proibido');
   if (op.write && !op.free) { const why = paused(x, u); if (why) throw new Fault(why, 'proibido'); }
   x = staffScope(x, name, op.topic);

@@ -81,3 +81,16 @@ it('permite apagar uma conta sintética diretamente no navegador após confirma�
  await screen.findByRole('heading',{name:'Apagamento confirmado'},slow);
  expect((await auth('state')).accounts.some(a=>a.handle==='joana.t')).toBe(false);
 },20000);
+
+
+it('na beta adulta, a entrada de uma conta sintética menor mostra apenas o acesso aos seus direitos',async()=>{
+  await auth('register',{name:'Pessoa Teste',handle:'beta.anterior',birth:'2012-01-01'});
+  const state=await queryClient.fetchQuery(authQuery);
+  queryClient.setQueryData(authQuery.queryKey,{...state,methods:{...state.methods,adultBetaOnly:true}});
+  const router=createMemoryRouter([entryRoute,...openRoutes,{path:'/',Component:Shell,children:appRoutes}],{initialEntries:['/']});
+  render(<QueryClientProvider client={queryClient}><RouterProvider router={router}/></QueryClientProvider>);
+  await screen.findByRole('heading',{name:'Beta inicial 18+'},slow);
+  expect(screen.getByRole('link',{name:'Descarregar os meus dados'}).getAttribute('href')).toBe('/definicoes/dados');
+  expect(screen.getByRole('link',{name:'Apagar a minha conta'}).getAttribute('href')).toBe('/apagar-conta');
+  expect(screen.queryByRole('navigation',{name:'Acessos principais'})).toBeNull();
+},20000);
