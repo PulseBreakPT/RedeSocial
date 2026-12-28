@@ -1,1 +1,150 @@
-<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://lusorae.pt/"><title>Lusorae Rede Social Portuguesa</title><style>body{font-family:system-ui,sans-serif;background:#f8fafc;color:#17212b;margin:0;padding:24px;min-height:100vh;display:grid;place-items:center;box-sizing:border-box}main{max-width:640px;width:100%;background:#fff;border:1px solid #dce1e6;border-radius:20px;padding:clamp(24px,6vw,48px);box-sizing:border-box}h1{font-size:clamp(36px,8vw,60px);margin:0 0 8px;letter-spacing:-.04em}p{line-height:1.55}a{color:#18584a}a:focus-visible{outline:3px solid #18584a;outline-offset:3px}.button{display:inline-block;background:#18584a;color:#fff;padding:14px 20px;border-radius:12px;text-decoration:none;font-weight:650}nav{display:flex;flex-wrap:wrap;gap:12px 20px;border-top:1px solid #dce1e6;margin-top:24px;padding-top:20px}small{color:#465764}</style></head><body><main><h1>Lusorae</h1><p><strong>Rede Social Portuguesa</strong></p><p>Um lugar para pessoas, amizades e comunidades.</p><p><a class="button" href="/entrar">Entrar no Lusorae</a></p><p><small>O acesso à rede social está reservado a pessoas autorizadas enquanto terminamos a preparação. A informação pública está disponível abaixo.</small></p><nav aria-label="Informação pública"><a href="/informacao-publica/termos.html">Termos</a><a href="/informacao-publica/privacidade.html">Privacidade</a><a href="/informacao-publica/seguranca-infantil.html">Segurança infantil</a><a href="/informacao-publica/apagar-conta.html">Apagar conta</a></nav></main></body></html>
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="https://lusorae.pt/">
+  <title>Lusorae Rede Social Portuguesa</title>
+  <style>
+    :root {
+      --papel: #fffaf0; --tinta: #0e204c; --texto: #455371; --linha: #142f631f;
+      --marca: #2857e7; --acento: #f0501c; --azul: #214fdb; --link: #173da7;
+      --ceu: #c5ddff; --horizonte: #fce7cc; --mar: #2154e1; --onda: #5da3ff;
+      --margem: clamp(32px, 6vw, 128px);
+    }
+    * { box-sizing: border-box; }
+    body, h1, h2, p { margin: 0; }
+    body { font: 100%/1.5 system-ui, sans-serif; color: var(--tinta); background: var(--papel); }
+    main {
+      display: grid; min-height: 100vh; min-height: 100svh; grid-template-columns: 54% 46%;
+      grid-template-areas: "marca cena" "texto cena" "links cena"; grid-template-rows: auto 1fr auto;
+    }
+    header, section, nav { margin-inline: var(--margem); }
+    header { grid-area: marca; align-self: center; padding-top: clamp(28px, 6vh, 80px); z-index: 1; }
+    h1 { width: clamp(156px, 14vw, 252px); font-size: 0; }
+    h1 svg { display: block; width: 100%; }
+    strong { display: block; margin-top: 6px; font-size: clamp(13px, 1.15vw, 18px); font-weight: 550; }
+    section { grid-area: texto; align-self: center; padding-block: clamp(36px, 7vh, 116px); }
+    h2 { font-size: clamp(36px, 5.38vw, 112px); letter-spacing: -.065em; line-height: 1.04; }
+    em { display: block; font: italic 700 1.105em/1.05 Georgia, serif; color: var(--azul); letter-spacing: -.055em; }
+    p { max-width: 39ch; font-size: clamp(18px, 1.52vw, 28px); margin-top: 22px; text-wrap: pretty; }
+    small { display: block; font-size: clamp(14px, 1vw, 18px); line-height: 1.56; max-width: 56ch; color: var(--texto); margin-top: 18px; }
+    a { color: var(--link); text-underline-offset: .24em; font-weight: 600; }
+    a:hover { text-decoration-thickness: 2px; }
+    a:focus-visible { outline: 3px solid var(--tinta); outline-offset: 4px; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 24px;
+      min-height: 56px; padding: 14px 22px; margin-top: 32px; border-radius: 16px;
+      background: #2450d3; color: white; text-decoration: none; font-size: 17px; font-weight: 700;
+    }
+    .button:hover { background: #153cab; }
+    nav { grid-area: links; display: flex; flex-wrap: wrap; column-gap: clamp(18px, 1.6vw, 32px); padding: 16px 0 28px; border-top: 1px solid var(--linha); }
+    nav a { display: flex; align-items: center; min-height: 44px; font-size: clamp(14px, 1vw, 18px); }
+    .cena {
+      grid-area: cena; position: relative; overflow: hidden;
+      background: linear-gradient(var(--ceu), var(--horizonte) 60%, var(--mar) 60%);
+    }
+    .ondas, .vela { position: absolute; display: block; }
+    .ondas { width: 100%; height: 40%; bottom: 0; }
+    .vela { width: min(94%, 76vh); left: 50%; top: 60%; transform: translate(-50%, -70%); }
+    .lua { display: none; }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --papel: #0e193a; --tinta: #fff4e1; --texto: #c5cde4; --linha: #bbcaff42;
+        --marca: #fff0d7; --acento: #ff763b; --azul: #ffce75; --link: #c1d5ff;
+        --ceu: #081637; --horizonte: #244396; --mar: #103192; --onda: #3866e3;
+      }
+      .sol { display: none; }
+      .lua { display: block; }
+      .button { background: #2a5bea; }
+    }
+    @media (max-width: 800px) {
+      :root { --margem: clamp(20px, 6vw, 44px); }
+      main { grid-template-columns: 100%; grid-template-rows: clamp(170px, 54vw, 292px) 1fr auto; grid-template-areas: "marca" "texto" "links"; }
+      header { padding: 0; align-self: start; max-width: 43vw; margin-top: clamp(30px, 9.4vw, 64px); }
+      h1 { width: clamp(134px, 39vw, 224px); }
+      strong { font-size: clamp(12px, 3.2vw, 17px); }
+      .cena { grid-area: marca; background: linear-gradient(var(--ceu), var(--horizonte) 72%, var(--mar) 72%); }
+      .ondas { height: 28%; }
+      .vela { left: 73%; top: 72%; width: min(57%, 310px); }
+      section { padding-block: clamp(28px, 4.5vh, 52px); }
+      h2 { font-size: clamp(34px, 11vw, 68px); }
+      p { font-size: clamp(17px, 4.6vw, 22px); margin-top: 18px; }
+      .button { margin-top: 24px; width: min(100%, 400px); gap: 12px; }
+      nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; padding: 12px 0 max(18px, env(safe-area-inset-bottom)); }
+    }
+    @media (forced-colors: active) {
+      .cena, h1 svg { display: none; }
+      h1 { font-size: 32px; }
+      .button { border: 2px solid ButtonText; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Lusorae<svg aria-hidden="true" viewBox="0 0 4380 960">
+        <g transform="translate(0 26)">
+        <path fill="var(--marca)" fill-rule="evenodd" d="M251 555 C245 516 241 479 241 434 C241 246 361 46 511 46 C592 46 644 108 644 204 C644 373 506 514 383 631 C401 679 428 700 467 700 C521 700 561 638 656 638 C704 638 735 659 766 659 C801 659 829 640 853 605 C860 595 870 596 873 610 C877 626 877 645 872 664 C853 727 801 768 730 768 C695 768 686 762 651 762 C587 762 523 829 444 829 C391 829 347 798 317 750 C268 818 210 854 142 854 C68 854 19 809 19 740 C19 642 120 567 251 555 Z M353 526 C461 429 533 301 533 205 C533 167 521 151 502 151 C444 151 346 289 346 450 Q346 491 353 526 Z M262 644 C182 653 117 699 117 742 C117 762 129 773 150 773 C199 773 251 712 262 644 Z" />
+        <path fill="var(--acento)" d="M614 462 A111 111 0 1 1 678 562 Q672 559 666 562 L618 584 Q606 589 610 576 L632 525 Q634 520 631 515 A111 111 0 0 1 614 462 Z" />
+      </g>
+        <g transform="translate(1070 154) scale(.93)"><g transform="translate(-58 -78)"><path fill="currentColor" d="M 80,657 V 100 H 202 V 634 C 202 686 223 702 272 702 C 353 702 412 663 500 684 V 799 C 408 777 351 825 248 825 Q 80 825 80 657 Z M 758,835.5 q -60,0 -99,-20 -39,-20 -62,-51 -23,-31 -34,-66 -11,-35 -14.5,-66 -3,-31.5 -3,-51 V 280 h 122 v 260 q 0,25 3.5,56.5 3.5,31 16,60 13,28.5 38,47 25.5,18.5 68.5,18.5 23,0 45.5,-7.5 22.5,-7.5 40.5,-25.5 18.5,-18.5 29.5,-50.5 11,-32 11,-81 l 71.5,30.5 q 0,69 -27,125 -26.5,56 -78.5,89.5 -52,33 -128,33 z m 176.5,-15.5 V 652.5 h -14.5 V 280 h 121 v 540 z m 407,15 q -100,0 -162.5,-45 -62.5,-45 -76,-126.5 l 123,-19 q 9.5,40 42,63 32.5,23 82,23 43.5,0 67,-17 24,-17.5 24,-47.5 0,-18.5 -9,-29.5 -8.5,-11.5 -38,-22 -29.5,-10.5 -90.5,-26.5 -68,-18 -108,-38.5 -40,-21 -57.5,-49.5 -17.5,-28.5 -17.5,-69 0,-50.5 26.5,-88 26.5,-37.5 74,-57.5 47.5,-20.5 112,-20.5 63,0 111.5,19.5 49,19.5 79,55.5 30,36 37,84.5 l -123,22 q -4.5,-34.5 -31.5,-54.5 -26.5,-20 -71,-22.5 -42.5,-2.5 -68.5,13 -26,15 -26,42.5 0,15.5 10.5,26.5 10.5,11 42,22 32,11 95,27 64.5,16.5 103,38 39,21 56,50.5 17.5,29.5 17.5,71.5 0,81.5 -59.5,128 -59,46.5 -163.5,46.5 z m 523.5,0 q -81,0 -141.5,-36.5 -60.5,-36.5 -94,-100.5 -33,-64.5 -33,-148 0,-85 34,-149 34,-64 94.5,-100 60.5,-36 140,-36 81.5,0 142,36.5 60.5,36.5 94,101 33.5,64 33.5,147.5 0,84 -34,148.5 -33.5,64 -94,100.5 -60.5,36 -141.5,36 z m 0,-113 q 72,0 107,-48 35,-48 35,-124 0,-78.5 -35.5,-125 -35.5,-47 -106.5,-47 -48.5,0 -80,22 -31,21.5 -46,60.5 -15,38.5 -15,89.5 0,78.5 35.5,125.5 36,46.5 105.5,46.5 z m 331.5,98 V 280 h 106.5 v 131.5 l -13,-17 q 10,-27 26.5,-49 17,-22.5 40.5,-37 20,-13.5 44,-21 24.5,-8 50,-9.5 25.5,-2 49.5,2 v 112.5 q -24,-7 -55.5,-4.5 -31,2.5 -56,17.5 -25,13.5 -41,34.5 -15.5,21 -23,48 -7.5,26.5 -7.5,57.5 V 820 Z M 2710,835 q -58.5,0 -99,-22 -40.5,-22.5 -61.5,-59.5 -20.5,-37 -20.5,-81.5 0,-39 13,-70 13,-31.5 40,-54 27,-23 70,-37.5 32.5,-10.5 76,-19 44,-8.5 95,-15.5 51.5,-7.5 107.5,-16 l -43,24.5 q 0.5,-56 -25,-82.5 -25.5,-26.5 -86,-26.5 -36.5,0 -70.5,17 -34,17 -47.5,58.5 l -110,-34.5 q 20,-68.5 76,-110 56.5,-41.5 152,-41.5 72,0 126.5,23.5 55,23.5 81.5,77 14.5,28.5 17.5,58.5 3,29.5 3,64.5 V 820 H 2875.5 V 703 l 17.5,19 q -36.5,58.5 -85.5,86 -48.5,27 -121.5,27 z m 24,-96 q 41,0 70,-14.5 29,-14.5 46,-35.5 17.5,-21 23.5,-39.5 9.5,-23 10.5,-52.5 1.5,-30 1.5,-48.5 l 37,11 q -54.5,8.5 -93.5,15 -39,6.5 -67,12.5 -28,5.5 -49.5,12.5 -21,7.5 -35.5,17.5 -14.5,10 -22.5,23 -7.5,13 -7.5,30.5 0,20 10,35.5 10,15 29,24 19.5,9 48,9 z m 607,96 q -82,0 -144,-35.5 -62,-35.5 -97,-98.5 -34.5,-63 -34.5,-145 0,-88.5 34,-153.5 34,-65.5 94.5,-101.5 60.5,-36 140,-36 84,0 142.5,39.5 59,39 87.5,110.5 28.5,71.5 21.5,168.5 h -119.5 v -44 q -0.5,-88 -31,-128.5 -30.5,-40.5 -96,-40.5 -74,0 -110,46 -36,45.5 -36,133.5 0,82 36,127 36,45 105,45 44.5,0 76.5,-19.5 32.5,-20 50,-57.5 l 119,36 q -31,73 -96,113.5 -64.5,40.5 -142.5,40.5 z m -186,-251.5 v -91 h 371.5 v 91 z" /></g></g>
+      </svg></h1>
+      <strong>Rede Social Portuguesa</strong>
+    </header>
+    <!-- Vetores locais. A página pública funciona mesmo sem acesso aos ficheiros privados da aplicação. -->
+    <div class="cena" aria-hidden="true">
+      <svg class="ondas" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="calcada" width="132" height="44" patternUnits="userSpaceOnUse">
+            <path d="M-66 22c16 22 50 22 66 0s50-22 66 0 50 22 66 0 50-22 66 0" fill="none" stroke="var(--onda)" stroke-width="9"/>
+          </pattern>
+          <linearGradient id="luz" x2="0" y2="1">
+            <stop stop-color="var(--horizonte)" stop-opacity=".24"/>
+            <stop offset="1" stop-color="var(--mar)" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#calcada)" opacity=".34"/>
+        <rect width="100%" height="100%" fill="url(#luz)"/>
+      </svg>
+      <svg class="vela" viewBox="0 0 500 500">
+        <g class="sol">
+          <circle cx="142" cy="145" r="67" fill="#ff6a30"/>
+          <path transform="translate(58 -48)" d="M344 144q14-5 24 6 6-14 23-16m-77-30q9-2 17 5 4-10 15-12" stroke="#14285a" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        </g>
+        <g class="lua" fill="#ffda87">
+          <path d="M160 75a69 69 0 1 0 49 103 66 66 0 0 1-49-103Z"/>
+          <path transform="translate(64 -48)" d="M348 116l3 13 13 3-13 3-3 13-3-13-13-3 13-3zm41 71 2 9 10 2-10 2-2 10-2-10-10-2 10-2z"/>
+          <circle cx="212" cy="49" r="3"/><circle cx="63" cy="204" r="3"/><circle cx="415" cy="82" r="3"/>
+        </g>
+        <!-- Motivo Barco do conjunto de ilustrações da Lusorae. -->
+        <g transform="translate(40 60) scale(1.6)">
+          <path fill="#071d4f" d="M144 16a3.5 3.5 0 1 1 4 0l1 170h-7l1-8-23-4-5 13-4-1 5-12-83-6 4-2 106 8z"/>
+          <path fill="#ff4219" d="M149 19c27-12 30 19 55 13q10-2 16 6c-25-10-29 16-71 0Z"/>
+          <path fill="#ffeac4" stroke="#0f2860" stroke-width="1.2" stroke-linejoin="round" d="M144 38Q104 95 36 167q60 0 106 7-10-53 2-136Zm5 4q23 75-2 141 44-31 86-16-53-62-84-125Z"/>
+          <path fill="#0c2458" d="M25 176q109 24 218-11l-33 56q-83 13-159-5Z"/>
+          <path fill="#0c42c7" d="M26 177q108 24 215-10l-18 25q-87 30-188 0Zm16 26q93 24 174-2l-5 9q-78 20-164 1Z"/>
+          <path fill="#ffeac4" d="M25 176q117 27 218-11-89 45-218 11Zm6 12q99 29 194-1-76 33-194 1Z"/>
+          <path fill="#102c81" d="M10 244q26-21 73-9 24 7 70 0-35 22-83 7-27-9-60 2Zm152 0q20-18 50-11 20 7 42 1-17 13-43 8-29-7-49 2Z"/>
+        </g>
+      </svg>
+    </div>
+    <section aria-labelledby="frase">
+      <h2 id="frase">Uma conversa <em>puxa outra.</em></h2>
+      <p>Um lugar para pessoas, amizades e comunidades.</p>
+      <a class="button" href="/entrar">Entrar no Lusorae
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </a>
+      <small>O acesso à rede social está reservado a pessoas autorizadas enquanto terminamos a preparação. A informação pública está disponível abaixo.</small>
+    </section>
+    <nav aria-label="Informação pública">
+      <a href="/informacao-publica/termos.html">Termos</a>
+      <a href="/informacao-publica/privacidade.html">Privacidade</a>
+      <a href="/informacao-publica/seguranca-infantil.html">Segurança infantil</a>
+      <a href="/informacao-publica/apagar-conta.html">Apagar conta</a>
+    </nav>
+  </main>
+</body>
+</html>

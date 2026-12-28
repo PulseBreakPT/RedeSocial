@@ -170,3 +170,20 @@ test('service worker não responde nem usa caches para documentos legais autóno
   }
  }
 });
+
+test('página informativa da Lusorae mantém as cinco ligações locais e funciona sem pedidos de recursos',()=>{
+ const html=readFileSync(new URL('../docs/seguranca/assets/lusorae-public-landing.html',import.meta.url),'utf8');
+ const d=new JSDOM(html).window.document;
+ assert.equal(d.title,'Lusorae Rede Social Portuguesa');
+ assert.equal(textOf(d.querySelector('h1')),'Lusorae');
+ assert.equal(textOf(d.querySelector('h2')),'Uma conversa puxa outra.');
+ assert.equal(d.querySelector('link[rel="canonical"]').href,'https://lusorae.pt/');
+ assert.equal(d.querySelector('meta[name="robots"]').content,'noindex,nofollow');
+ assert.equal(d.querySelectorAll('script,form,iframe,img,source,object,embed,[src],[srcset],link:not([rel=canonical]),meta[http-equiv]').length,0);
+ assert.doesNotMatch(html,/@import|url\(\s*[^#]/i);
+ assert.deepEqual([...d.querySelectorAll('a')].map(a=>a.getAttribute('href')),[
+  '/entrar','/informacao-publica/termos.html','/informacao-publica/privacidade.html',
+  '/informacao-publica/seguranca-infantil.html','/informacao-publica/apagar-conta.html',
+ ]);
+ assert.match(textOf(d.querySelector('small')),/reservado a pessoas autorizadas/);
+});
