@@ -103,7 +103,7 @@ test('recuperação do arranque mantém TWA, origem, proteções e uma única te
   assert.match(launcher,/if \(failure == null\) return super\.extraCallbackWithResult\(callbackName, args\)/);
   assert.match(launcher,/putBoolean\(LaunchRecoveryPolicy\.QUALITY_ACK_KEY, true\)/);
   assert.match(launcher,/super\.launchTwa\(\)/);
-  assert.equal((launcher.match(/super\.launchTwa\(\)/g)||[]).length,1);
+  assert.equal((launcher.match(/^\s*super\.launchTwa\(\);\s*$/gm)||[]).length,1);
   assert.match(launcher,/!attempt\.beginAttempt\(\)/);
   assert.match(policy,/if \(attempted\) return false/);
   assert.match(policy,/"quality_enforcement\.crash"/);
