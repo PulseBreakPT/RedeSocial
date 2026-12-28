@@ -66,11 +66,3 @@ jobs:
             --dexdump "$ANDROID_HOME/build-tools/36.0.0/dexdump" \
             --dependencies "$RUNNER_TEMP/lusorae-runtime-deps.txt"
           echo 'Inventário técnico de dependências e DEX registado; não constitui classificação de exportação.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Conservar candidato verificado sem assinatura durante dois dias
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/upload-artifact@v4
-        with:
-          name: lusorae-unsigned-${{ github.event.pull_request.head.sha }}
-          path: android/app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
-          retention-days: 2
