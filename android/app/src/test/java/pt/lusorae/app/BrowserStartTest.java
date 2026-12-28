@@ -47,13 +47,14 @@ public class BrowserStartTest {
         static CustomTabsServiceConnection pending;
         static CustomTabsCallback callback;
         static boolean refuseSession;
+        static boolean refuseBinding;
         static final ComponentName NAME = new ComponentName("test.browser", "BrowserService");
         @Implementation public static boolean bindCustomTabsService(Context ctx, String pkg,
                                                                     CustomTabsServiceConnection connection) {
             assertEquals(NAME.getPackageName(), pkg);
             ReflectionHelpers.setField(connection, "mApplicationContext", ctx.getApplicationContext());
             pending = connection;
-            return true;
+            return !refuseBinding;
         }
 
         @Implementation public CustomTabsSession newSession(CustomTabsCallback callback) {
@@ -98,6 +99,67 @@ public class BrowserStartTest {
             assertEquals("test.browser", tab.getPackage());
             assertFalse(tab.getBooleanExtra(TrustedWebUtils.EXTRA_LAUNCH_AS_TRUSTED_WEB_ACTIVITY, false));
             BrowserService.connect();
+            assertNull(shadowOf(activity).getNextStartedActivity());
+        }
+    }
+
+    private static void assertNormalTab(LusoraeLauncherActivity activity) {
+        Intent tab = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(tab);
+        assertEquals("test.browser", tab.getPackage());
+        assertEquals(LusoraeLauncherActivity.ENTRY, tab.getDataString());
+        assertFalse(tab.getBooleanExtra(TrustedWebUtils.EXTRA_LAUNCH_AS_TRUSTED_WEB_ACTIVITY, false));
+    }
+
+    @Test @Config(shadows = BrowserService.class)
+    public void refusedBindingImmediatelyFallsBackAndDisconnects() {
+        Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
+        BrowserService.refuseBinding = true;
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            assertNormalTab(activity);
+            assertNull(ReflectionHelpers.getField(activity, "connection"));
+            BrowserService.connect();
+            shadowOf(Looper.getMainLooper()).idleFor(5, TimeUnit.SECONDS);
+            assertNull(shadowOf(activity).getNextStartedActivity());
+        }
+    }
+
+    @Test @Config(sdk = {36, 37}, shadows = BrowserService.class)
+    public void nullBindingFallsBackWithoutWaitingForTimeout() {
+        Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            BrowserService.pending.onNullBinding(BrowserService.NAME);
+            // No advancement to the 3.5s timeout.
+            assertNormalTab(activity);
+            assertNull(ReflectionHelpers.getField(activity, "connection"));
+            BrowserService.connect();
+            shadowOf(Looper.getMainLooper()).idleFor(5, TimeUnit.SECONDS);
+            assertNull(shadowOf(activity).getNextStartedActivity());
+        }
+    }
+
+    @Test @Config(sdk = {36, 37}, shadows = BrowserService.class)
+    public void bindingDiedDoesNotLaunchOldOrBackgroundAttempt() {
+        Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            CustomTabsServiceConnection old = BrowserService.pending;
+            controller.pause();
+            old.onBindingDied(BrowserService.NAME);
+            assertNull(shadowOf(activity).getNextStartedActivity());
+            controller.resume();
+            assertNotSame(old, BrowserService.pending);
+            old.onBindingDied(BrowserService.NAME);
+            assertNull(shadowOf(activity).getNextStartedActivity());
+            BrowserService.pending.onBindingDied(BrowserService.NAME);
+            assertNormalTab(activity);
+            assertNull(ReflectionHelpers.getField(activity, "connection"));
+            shadowOf(Looper.getMainLooper()).idleFor(5, TimeUnit.SECONDS);
             assertNull(shadowOf(activity).getNextStartedActivity());
         }
     }
@@ -158,6 +220,7 @@ public class BrowserStartTest {
 
     @Before public void reset() {
         BrowserService.refuseSession = false;
+        BrowserService.refuseBinding = false;
         RuntimeEnvironment.getApplication().getSharedPreferences(LusoraeLauncherActivity.PREFS,
                 Context.MODE_PRIVATE).edit().clear().commit();
     }

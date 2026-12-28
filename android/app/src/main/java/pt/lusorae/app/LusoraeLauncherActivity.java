@@ -152,19 +152,20 @@ public final class LusoraeLauncherActivity extends Activity {
         waiting = true;
         connection = new Connection();
         main.postDelayed(timeout, 3500);
+        Connection pending = connection;
+        // Android requires unbind even when bindService returns false. Track the
+        // request, not the result; an implementation may also throw after registration.
+        pending.bindingRequested = true;
         try {
-            Connection attempt = connection;
-            attempt.bound = CustomTabsClient.bindCustomTabsService(this, browser, attempt);
-            if (attempt != connection) return;
+            boolean bound = CustomTabsClient.bindCustomTabsService(this, browser, pending);
+            if (!bound && pending == connection) openTab();
         } catch (RuntimeException bindFailed) {
-            openTab();
-            return;
+            if (pending == connection) openTab();
         }
-        if (!connection.bound) openTab();
     }
 
     private final class Connection extends CustomTabsServiceConnection {
-        boolean bound;
+        boolean bindingRequested;
         @Override public void onCustomTabsServiceConnected(@NonNull ComponentName name,
                                                             @NonNull CustomTabsClient client) {
             if (this != connection || !waiting || !active()) return;
@@ -197,6 +198,19 @@ public final class LusoraeLauncherActivity extends Activity {
         @Override public void onServiceDisconnected(ComponentName name) {
             if (connection == this && active() && waiting) openTab();
         }
+        @Override public void onBindingDied(@NonNull ComponentName name) {
+            terminalBindingFailure();
+        }
+        @Override public void onNullBinding(@NonNull ComponentName name) {
+            terminalBindingFailure();
+        }
+        private void terminalBindingFailure() {
+            // Neither terminal callback will reconnect this binding. No reason
+            // to wait for the timeout, or to open anything from an old/background attempt.
+            if (connection != this) return;
+            if (active() && waiting) openTab();
+            else disconnect();
+        }
     }
 
     private void disconnect() {
@@ -204,7 +218,7 @@ public final class LusoraeLauncherActivity extends Activity {
         waiting = false;
         Connection old = connection;
         connection = null;
-        if (old != null && old.bound) {
+        if (old != null && old.bindingRequested) {
             try {
                 unbindService(old);
             } catch (IllegalArgumentException alreadyUnbound) {
