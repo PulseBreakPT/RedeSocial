@@ -23,12 +23,20 @@ if [[ "${1:-}" == "--compile" ]]; then
     echo 'CI não compila sem SDK e ferramentas já instalados e licenciados.' >&2
     exit 2
   fi
+  # Exercita a política determinística sem Android runtime, rede ou dependência nova.
+  (
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    javac -d "$work" app/src/main/java/pt/lusorae/app/LaunchRecoveryPolicy.java tests/LaunchRecoveryPolicyTest.java
+    java -cp "$work" pt.lusorae.app.LaunchRecoveryPolicyTest
+  )
   unset LUSORAE_UPLOAD_KEYSTORE LUSORAE_UPLOAD_ALIAS LUSORAE_UPLOAD_STORE_PASSWORD LUSORAE_UPLOAD_KEY_PASSWORD
   bash build.sh :app:lintRelease :app:bundleRelease
   bundle=app/build/outputs/bundle/release/app-release.aab
   # Verifica o ficheiro real, incluindo ausência de assinatura e de bibliotecas nativas.
   python3 -B verify_bundle.py archive "$bundle"
   python3 -B verify_bundle.py provider "$bundle"
+  python3 -B verify_bundle.py launcher "$bundle"
   # bundletool é opcional para uma primeira compilação; a validação profunda requer
   # o JAR oficial autorizado. Copiar para área temporária e verificar antes de executar.
   if [[ -n "${BUNDLETOOL_JAR:-}" ]]; then
