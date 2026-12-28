@@ -10,8 +10,8 @@ test('wrapper fixa API 36 e dependências; sem permissões sensíveis ou WebView
   const build=read('./app/build.gradle'),manifest=read('./app/src/main/AndroidManifest.xml');
   assert.match(build,/targetSdk 36/);assert.match(build,/compileSdk 36/);assert.match(build,/minSdk 24/);assert.match(build,/buildToolsVersion '36\.0\.0'/);assert.match(build,/androidbrowserhelper:2\.8\.0/);
   assert.match(build,/applicationId 'pt\.lusorae\.app'/);
-  assert.ok(build.includes("providers.gradleProperty('versionCode').getOrElse('6')"));
-  assert.ok(build.includes("providers.gradleProperty('versionName').getOrElse('0.1.5')"));
+  assert.ok(build.includes("providers.gradleProperty('versionCode').getOrElse('7')"));
+  assert.ok(build.includes("providers.gradleProperty('versionName').getOrElse('0.1.6')"));
   assert.match(manifest,/android:usesCleartextTraffic="false"/);assert.match(manifest,/android:allowBackup="false"/);
   assert.match(manifest,/android:value="customtabs"/);assert.doesNotMatch(manifest,/WebViewFallbackActivity|android:value="webview"/);
   assert.deepEqual([...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map(m=>m[1]),['android.permission.INTERNET']);
@@ -119,4 +119,30 @@ test('recuperação do arranque mantém TWA, origem, proteções e uma única te
   const check=read('./check.sh');
   assert.match(check,/LaunchRecoveryPolicyTest/);
   assert.match(check,/verify_bundle\.py launcher/);
+});
+
+
+test('arranque nativo e web partilham as cores e a geometria, sem tocar na abertura TWA',()=>{
+  const base='./app/src/main/res/', html=read('../index.html');
+  const colors=read(base+'values/colors.xml'), styles=read(base+'values/styles.xml'), system=read(base+'values-v31/styles.xml'), layout=read(base+'layout/start.xml');
+  assert.ok(colors.includes('name="lusorae_background">#1b1819'));
+  assert.ok(html.includes('background: #1b1819'));
+  for(const name of ['windowBackground','statusBarColor','navigationBarColor']) assert.ok(styles.includes(`name="android:${name}">@color/lusorae_background`));
+  assert.match(system,/windowSplashScreenBackground">@color\/lusorae_background/);
+  assert.match(system,/windowSplashScreenAnimatedIcon">@drawable\/lusorae_system_mark/);
+  const sourceMark=html.split('<symbol id="lusorae"')[1].split('</symbol>')[0];
+  for(const asset of ['lusorae_start_mark','lusorae_system_mark']) {
+    const vector=read(base+'drawable/'+asset+'.xml');
+    const paths=[...vector.matchAll(/android:pathData="([^"]+)"/g)];
+    assert.equal(paths.length,2);
+    for(const [,d] of paths) assert.ok(sourceMark.includes('d="'+d+'"'));
+    assert.ok(vector.includes('#FFFFFF')&&vector.includes('#7198FF'));
+  }
+  const name=read(base+'drawable/lusorae_start_wordmark.xml'), sourceName=html.split('<symbol id="lusorae-nome"')[1].split('</symbol>')[0];
+  assert.ok(sourceName.includes('d="'+name.match(/android:pathData="([^"]+)"/)[1]+'"'));
+  assert.match(layout,/android:src="@drawable\/lusorae_start_mark"/);
+  assert.match(layout,/android:src="@drawable\/lusorae_start_wordmark"/);
+  for(const id of ['title','message','retry','browser','code','recovery','progress']) assert.ok(layout.includes(`@+id/${id}`));
+  assert.match(layout,/android:contentDescription="@string\/start_loading"/);
+  assert.match(layout,/android:layout_gravity="bottom\|center_horizontal"/);
 });

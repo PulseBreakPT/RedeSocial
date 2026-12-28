@@ -1,32 +1,41 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true" android:fitsSystemWindows="true">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:gravity="center" android:padding="32dp">
-        <ImageView android:layout_width="80dp" android:layout_height="80dp"
-            android:src="@drawable/lusorae_brand" android:contentDescription="@string/lusorae_name"/>
-        <TextView android:id="@+id/title" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_marginTop="24dp"
-            android:text="@string/start_loading" android:textSize="22sp" android:textStyle="bold"
-            android:gravity="center" android:accessibilityLiveRegion="polite"/>
-        <ProgressBar android:id="@+id/progress" android:layout_width="32dp"
-            android:layout_height="32dp" android:layout_marginTop="20dp"/>
-        <LinearLayout android:id="@+id/recovery" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:orientation="vertical"
-            android:gravity="center" android:visibility="gone">
-            <TextView android:id="@+id/message" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:gravity="center" android:maxWidth="340dp"
-                android:textSize="16sp" android:layout_marginTop="12dp" android:layout_marginBottom="20dp"/>
-            <Button android:id="@+id/retry" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:minHeight="52dp" android:textAllCaps="false"
-                android:text="@string/start_recovery_retry" android:textColor="#FFFFFF"
-                android:backgroundTint="@color/lusorae_icon_blue"/>
-            <Button android:id="@+id/browser" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:minHeight="52dp" android:textAllCaps="false"
-                android:text="@string/start_recovery_browser" style="?android:attr/borderlessButtonStyle"/>
-            <TextView android:id="@+id/code" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="12dp"
-                android:textSize="13sp" android:textColor="#49546B"/>
+    android:background="@color/lusorae_background" android:fitsSystemWindows="true">
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent"
+        android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center" android:padding="32dp">
+            <ImageView android:layout_width="84dp" android:layout_height="84dp"
+                android:src="@drawable/lusorae_start_mark" android:importantForAccessibility="no"/>
+            <ImageView android:layout_width="147dp" android:layout_height="32dp" android:layout_marginTop="18dp"
+                android:src="@drawable/lusorae_start_wordmark" android:contentDescription="@string/lusorae_name"/>
+            <!-- A abertura normal não muda a posição da marca. A recuperação tem título próprio. -->
+            <LinearLayout android:id="@+id/recovery" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:orientation="vertical"
+                android:gravity="center" android:layout_marginTop="24dp" android:visibility="gone">
+                <TextView android:id="@+id/title" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="@string/start_loading"
+                    android:textSize="22sp" android:textStyle="bold" android:textColor="#FFFFFF"
+                    android:gravity="center" android:accessibilityLiveRegion="polite"/>
+                <TextView android:id="@+id/message" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:gravity="center" android:maxWidth="340dp"
+                    android:textSize="16sp" android:textColor="#E6E7EC"
+                    android:layout_marginTop="12dp" android:layout_marginBottom="20dp"/>
+                <Button android:id="@+id/retry" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="52dp" android:textAllCaps="false"
+                    android:text="@string/start_recovery_retry" android:textColor="#FFFFFF"
+                    android:backgroundTint="@color/lusorae_icon_blue"/>
+                <Button android:id="@+id/browser" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="52dp" android:textAllCaps="false"
+                    android:text="@string/start_recovery_browser" android:textColor="#A7BCFF"
+                    style="?android:attr/borderlessButtonStyle"/>
+                <TextView android:id="@+id/code" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                    android:textSize="13sp" android:textColor="#B6B6BE"/>
+            </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+    <ProgressBar android:id="@+id/progress" android:layout_width="24dp" android:layout_height="24dp"
+        android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="44dp"
+        android:contentDescription="@string/start_loading"/>
+</FrameLayout>
