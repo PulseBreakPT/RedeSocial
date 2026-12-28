@@ -15,7 +15,10 @@ export function verifyReview({from,to,changed}, record, now=Date.now()) {
   // A fronteira de armazenamento é distinta do motor e das migrações. Não admite outros caminhos estruturais.
   // O teste tem de fazer parte da alteração revista; a classificação não é uma prova automática de compatibilidade.
   const boundaryOnly=structural.length===2 && structural.includes('server/storageSecurity.ts') && structural.includes('server/storageSecurity.test.ts');
-  if (!(typesOnly && record.classification==='optional-json-fields-only') && !(boundaryOnly && record.classification==='storage-boundary-validation-only')) return false;
+  // Caso fechado de ampliação da marca: prova de ida/volta com o SHA legado efetivo.
+  // Não é uma classificação genérica de alterações a enums; exige nova revisão noutro ponto de partida.
+  const brandingOnly=typesOnly && from==='8121e6dde68f1548a2cae80d8ebc3fa8f504fc6c' && changed.split('\n').includes('scripts/branding-rollback.test.mjs') && record.rollback==='legacy-json-preserved-with-visual-fallback';
+  if (!(typesOnly && record.classification==='optional-json-fields-only') && !(boundaryOnly && record.classification==='storage-boundary-validation-only') && !(brandingOnly && record.classification==='append-only-branding-values-v1')) return false;
   if (typeof record.ticket!=='string' || !/^PR-[1-9][0-9]{0,8}$/.test(record.ticket)) return false;
   if (!Number.isSafeInteger(record.expiresAt) || record.expiresAt<=now || record.expiresAt>now+2*3600000) return false;
   return true;
