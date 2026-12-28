@@ -5,6 +5,7 @@ import {createVault} from '../core/auth';
 import {createUser} from '../core/people';
 import type {Ctx,Env} from '../core/ctx';
 import {call} from '../core/index';
+import {lastReportClaim} from '../core/childSafetyClaim';
 import {childSafetyAlerts,childSafetyConfig,SAFETY_MAILBOX} from './childSafetyAlerts';
 const MIN=60_000, T0=Date.UTC(2026,11,28), enabled={enabled:true,mailConfigured:true};
 function world(){
@@ -21,6 +22,7 @@ function world(){
 }
 const smtp='smtps://'+encodeURIComponent('geral@lusorae.pt')+':synthetic-pass@smtp.hostinger.com:465';
 describe('alertas internos reservados',()=>{
+ it('reconhece atribuição por terceiro distinta de confirmação e ignora notas posteriores',()=>{const rows=[{what:'Ficou com o caso',who:'staff'},{what:'Nota interna: teste',who:'staff'},{what:'Atribuiu a staff',who:'backup'},{what:'Fase: investigação',who:'backup'}];expect(lastReportClaim(rows)).toMatchObject({who:'backup',what:'Atribuiu a staff'});expect(lastReportClaim([...rows,{what:'Ficou com o caso',who:'staff'}])).toMatchObject({who:'staff',what:'Ficou com o caso'});});
  it('falha fechada fora do serviço real, sem opção, SMTP externo, outra conta ou TLS implícito',()=>{
   const cfg={production:true,url:'https://lusorae.pt',smtp,childSafetyAlerts:true};expect(childSafetyConfig(cfg)).toEqual(enabled);
   for(const c of [{production:false},{url:'https://other.invalid'},{childSafetyAlerts:false}])expect(childSafetyConfig({...cfg,...c})).toEqual({enabled:false,mailConfigured:false});

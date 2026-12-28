@@ -4,6 +4,7 @@ import type { AuthEnv, Vault } from '../core/auth';
 import { active, as, notify, type Ctx } from '../core/ctx';
 import { eligibleCaseAssignee, permissionsFor } from '../core/staffAccess';
 import { isChildSafetyIntake } from '../core/legalDeadlines';
+import { lastReportClaim } from '../core/childSafetyClaim';
 import type { Config } from './config';
 
 export const SAFETY_MAILBOX='seguranca-infantil@lusorae.pt', SAFETY_SMTP_ACCOUNT='geral@lusorae.pt';
@@ -40,7 +41,7 @@ function candidates(x:Ctx):Item[]{
     ...reports.map(r=>{
       const readers=staff.filter(u=>eligibleCaseAssignee(c,r,u.id)).map(u=>u.id);
       // Atribuição por outra pessoa não prova receção. Só a tomada do caso, pela própria pessoa ainda elegível, confirma a triagem.
-      const claim=r.log?.findLast(l=>l.what==='Ficou com o caso'||l.what==='Largou o caso'||l.what.startsWith('Atribuiu a ')||l.what.startsWith('Responsável deixou de ser elegível')||l.what.startsWith('Pediu revisão:')||l.what.startsWith('Pediu segunda revisão:'));
+      const claim=lastReportClaim(r.log);
       return {key:digest('report',r.id),at:r.at,ack:!!r.on&&readers.includes(r.on)&&claim?.who===r.on&&claim.what==='Ficou com o caso',readers,area:'mod' as const};
     }),
     ...legal.map(r=>{
