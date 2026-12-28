@@ -4,6 +4,9 @@
     <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://lusorae.pt\"}}]</string>
     <string name="start_recovery_title">Não foi possível abrir o Lusorae</string>
     <string name="start_recovery_quality">O navegador comunicou uma falha nesta tentativa (TWA-Q). Verifica a ligação e volta a tentar. Também podes abrir o Lusorae no navegador.</string>
+    <string name="start_recovery_quality_dal">O navegador comunicou uma falha de verificação da ligação entre a aplicação e o domínio (TWA-Q-DAL). Não alteres as definições de segurança. Podes abrir o Lusorae no navegador.</string>
+    <string name="start_recovery_quality_offline">O navegador comunicou que a página não está disponível sem ligação (TWA-Q-OFFLINE). Verifica a ligação à Internet e volta a tentar.</string>
+    <string name="start_recovery_quality_http">O navegador comunicou uma falha ao carregar a página (TWA-Q-HTTP). Volta a tentar daqui a instantes.</string>
     <string name="start_recovery_no_browser">Não foi possível iniciar o navegador (TWA-N). Confirma que tens um navegador atualizado e volta a tentar.</string>
     <string name="start_recovery_rejected">O Android rejeitou o arranque (TWA-S). Não alteres as proteções do dispositivo. Podes tentar novamente ou abrir o Lusorae no navegador.</string>
     <string name="start_recovery_retry">Tentar novamente</string>
