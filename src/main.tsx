@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router';
 import { connect } from './api/backend';
-import { queryClient } from './api/queries';
+import { authQuery, q, queryClient } from './api/queries';
 import { Shell } from './layout/Shell';
 import { Crash, Splash } from './layout/Splash';
 import { shine } from './lib/largo';
@@ -19,9 +19,22 @@ if (import.meta.env.DEV) void import('virtual:stylex:runtime' as string);
 clearPrivateBrowserState(true); applyPrefs(); watchPrefs(); startPwa(); shine();
 addEventListener('visibilitychange', shine);
 // A página pede-se já, ao mesmo tempo que a sessão: uma depois da outra eram mais dois segundos numa rede fraca.
-prefetch(location.pathname.slice(import.meta.env.BASE_URL.length - 1), !document.documentElement.dataset.abre?.startsWith('dentro'));
+const initialPath = location.pathname.slice(import.meta.env.BASE_URL.length - 1);
+const wasInside = document.documentElement.dataset.abre?.startsWith('dentro');
+const plainEntry = initialPath === '/entrar' && !location.search && !location.hash;
+prefetch(initialPath, !wasInside);
+// /entrar é também o destino inicial da TWA. O histórico local só serve para
+// adiantar código público; a sessão real continua a ser validada no servidor.
+if (plainEntry) { try { if (localStorage.getItem('largo:dentro')) prefetch('/'); } catch { /* sem armazenamento */ } }
 const root = createRoot(document.getElementById('root')!);
 await connect().then(restore).catch((e: unknown) => { root.render(<Splash {...(!renew(e) && { error: 'A página não abriu, desculpa. O que escreveste e guardaste não se perdeu.', retry: () => location.reload() })} />); throw e; });
+
+// Sobrepõe a consulta do perfil confirmado ao carregamento da rota. Não lê
+// dados privados antes da sessão, nem nas rotas legais ou de troca de conta.
+if (queryClient.getQueryData(authQuery.queryKey)?.me && (plainEntry || (!openRoutes.some(r => r.path === initialPath.replace(/\/+$/, '')) && initialPath !== '/entrar'))) {
+  if (plainEntry) prefetch('/');
+  void queryClient.prefetchQuery(q('getMe'));
+}
 
 const router = createBrowserRouter([
   ...[entryRoute, ...openRoutes].map((r) => ({ ...r, HydrateFallback: Splash, ErrorBoundary: Crash }) as RouteObject),

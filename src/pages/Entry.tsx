@@ -5,8 +5,8 @@ import { BirthDay } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
 import { Fingerprint } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { auth, DEMO } from '../api/backend';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { auth, DEMO, type AuthOut } from '../api/backend';
 import { authQuery, queryClient, useAuth, useAuthDo } from '../api/queries';
 import { BRAND } from '../brand';
 import { LAW } from '../legal/links';
@@ -25,6 +25,7 @@ import { CheckRow, Chips, Line, Progress, Row, Stack, Text, Wrong } from '../ui/
 import { Mark, Wordmark } from '../ui/Mark';
 import { ModalHost } from '../ui/modal';
 import { toast, useToast } from '../ui/toast';
+import { Splash } from '../layout/Splash';
 import './entry.css';
 
 // A pergunta de confirmação só precisa do diálogo quando há uma pergunta ativa.
@@ -57,19 +58,31 @@ export function strength(p: string, handle: string) { if (p.length < 8 || (handl
 type Step = 'entrar' | 'criar' | 'codigo' | 'pedir' | 'segundo' | 'recuperar';
 const ERRORS: Record<string, string> = { social: 'Não deu para confirmar essa conta. Tenta outra vez.', semconta:'Não conseguimos entrar numa conta existente por este método. Tenta o método que usaste nessa conta.' };
 
+// A sessão confirmada pelo servidor decide antes de se desenhar o formulário.
+// O arranque no Android passa por /entrar, mesmo quando já existe sessão.
 export default function Entry() {
-  const { data: state } = useAuth(), [params] = useSearchParams(), location = useLocation(), navigate = useNavigate(), flow = params.get('novo') ?? undefined, note = useToast(), invite = params.get('convite'), deleting=params.get('apagar')==='1';
-  const [step, setStep] = useState<Step>(params.get('codigo') ? 'segundo' : deleting?'entrar':flow || DEMO || invite ? 'criar' : 'entrar'), [second, setSecond] = useState(params.get('codigo') ?? ''), [error, setError] = useState(ERRORS[params.get('erro') ?? ''] ?? ''), [busy, setBusy] = useState(false), other = deleting||params.get('outra') === '1', from = deleting?'/apagar-conta':(location.state as { from?: string } | null)?.from ?? (invite ? `/perfil/${invite}` : '/');
+  const { data: state, error, refetch } = useAuth(), [params] = useSearchParams(), location = useLocation();
+  const other = params.get('apagar') === '1' || params.get('outra') === '1';
+  if (!state) return <Splash error={error?.message} retry={() => void refetch()} />;
+  if (state.me && !other) {
+    const invite = params.get('convite'), from = (location.state as { from?: string } | null)?.from ?? (invite ? `/perfil/${invite}` : '/');
+    return <><Splash /><Navigate to={from} replace /></>;
+  }
+  return <EntryForm state={state} />;
+}
+
+function EntryForm({ state }: { state: AuthOut<'state'> }) {
+  const [params] = useSearchParams(), location = useLocation(), navigate = useNavigate(), flow = params.get('novo') ?? undefined, note = useToast(), invite = params.get('convite'), deleting=params.get('apagar')==='1';
+  const [step, setStep] = useState<Step>(params.get('codigo') ? 'segundo' : deleting?'entrar':flow || DEMO || invite ? 'criar' : 'entrar'), [second, setSecond] = useState(params.get('codigo') ?? ''), [error, setError] = useState(ERRORS[params.get('erro') ?? ''] ?? ''), [busy, setBusy] = useState(false), from = deleting?'/apagar-conta':(location.state as { from?: string } | null)?.from ?? (invite ? `/perfil/${invite}` : '/');
   const [f, setF] = useState({ name: params.get('nome') ?? '', handle: undefined as string | undefined, birth: '', contact: '', password: '', who: '', code: '', ...(step==='criar' && !flow && kept.read<{ name: string; handle: string; birth: string; contact: string }>('registo')) }), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), user = f.handle ?? toHandle(f.name), swap = useAuthDo('switchTo', { done: () => void enter() });
   useEffect(() => { document.title = `${t('Entrar')} | ${BRAND}`; }, []);
   // Ler os Termos a meio não apaga o que já se escreveu. A palavra-passe nunca se guarda.
   useKeep('registo', { name: f.name, handle: f.handle, birth: f.birth, contact: f.contact }, step==='criar');
   async function enter() { kept.drop('registo'); queryClient.removeQueries({ predicate: (k) => k.queryKey[0] !== 'auth' }); await queryClient.fetchQuery({ ...authQuery, staleTime: 0 }); void navigate(from, { replace: true }); }
-  useEffect(() => { if (state?.me && !other) void navigate(from, { replace: true }); }, [state?.me]);
   const [acceptedTerms,setAcceptedTerms] = useState(false);
   const [seen, setSeen] = useState(false), [said, setSaid] = useState<{ handle: string; free: boolean; ideas: string[] }>(), force = strength(f.password, user);
   useEffect(() => { if (step !== 'criar' || !/^[a-z0-9_.]{3,20}$/.test(user)) return; let on = true; const k = setTimeout(() => void auth('tryHandle', { handle: user }).then((r) => { if (on) setSaid({ handle: user, ...r }); }, () => {}), 350); return () => { on = false; clearTimeout(k); }; }, [user, step]);
-  if (!state) return null; const m = state.methods;
+  const m = state.methods;
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); setError(''); try { const r = await fn() as { need?: string; flow?: string; user?: string } | undefined; if (r?.need === 'codigo') { setSecond(r.flow!); set({ code: '' }); setStep('segundo'); } else if (r?.user) await enter(); } catch (e) { setError(t((e as Error).message)); } setBusy(false); };
   const go = (k: Step) => () => {
     setError('');set({code:''});

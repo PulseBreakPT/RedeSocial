@@ -40,6 +40,28 @@ it('o painel da equipa é uma página à parte e volta ao site', async () => {
   const router = await open('/administracao'); await screen.findByRole('navigation', { name: 'Secções do painel' }, slow); expect(screen.queryByRole('navigation', { name: 'Navegação principal' })).toBeNull(); expect(screen.queryByRole('navigation', { name: 'Acessos principais' })).toBeNull();
   fireEvent.click(screen.getByRole('link', { name: 'Voltar ao site' })); await screen.findAllByRole('navigation', { name: 'Navegação principal' }, slow); expect(router.state.location.pathname).toBe('/');
 }, 20_000);
+it('uma sessão válida no arranque Android não desenha o formulário de entrada', async () => {
+  const appeared: string[] = [];
+  const observer = new MutationObserver(records => {
+    for (const record of records) for (const node of record.addedNodes) {
+      if (node instanceof HTMLElement && (node.matches('form') || node.querySelector('form'))) appeared.push(node.textContent ?? '');
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  try {
+    const router = await open('/entrar');
+    await screen.findByRole('navigation', { name: 'Acessos principais' }, slow);
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.queryByLabelText('Palavra-passe')).toBeNull();
+    expect(appeared.some(text => text.includes('Puxa uma cadeira') || text.includes('Que bom ver-te outra vez'))).toBe(false);
+  } finally { observer.disconnect(); }
+}, 20_000);
+it('uma sessão sem conta apresenta a entrada normalmente', async () => {
+  const router = await open('/entrar', false);
+  await screen.findByLabelText('Nome', {}, slow);
+  expect(router.state.location.pathname).toBe('/entrar');
+  expect(screen.queryByRole('navigation', { name: 'Acessos principais' })).toBeNull();
+}, 20_000);
 it('as contas deste aparelho aparecem numa lista, sem pontinhos soltos', async () => {
   await open('/entrar?outra=1'); const one = await screen.findByRole('button', { name: /@joana\.t/ }, slow); expect(one.closest('li')?.parentElement?.tagName).toBe('UL');
 }, 20_000);
