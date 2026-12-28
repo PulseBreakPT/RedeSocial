@@ -43,7 +43,7 @@
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity"
             android:exported="false" />
         <!-- Apenas a imagem temporária de arranque; nenhum outro ficheiro privado. -->
-        <provider android:name="androidx.core.content.FileProvider"
+        <provider android:name="pt.lusorae.app.LusoraeSplashFileProvider"
             android:authorities="${applicationId}.twa.splash"
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
