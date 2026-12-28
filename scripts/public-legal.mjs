@@ -71,6 +71,12 @@ export function deletionRequestContact(address){
  if(!/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(address))throw Error('Contacto verificado inválido.');
  return `Para iniciar um pedido de apagamento de conta e dados do Lusorae sem reinstalar a aplicação, escreve para [${address}](mailto:${address}) com o assunto «Apagar conta Lusorae». Indica apenas o nome de utilizador (@) e um contacto para resposta, se for diferente do remetente. Não é necessário justificar o pedido. O email inicia o pedido, não apaga imediatamente a conta: a equipa verifica a identidade por uma via adequada antes de apagar dados e informa sobre o resultado e eventuais retenções legítimas. Nunca envies palavras-passe, códigos, documentos ou informação sensível por email.`;
 }
+// O pedido seletivo utiliza o mesmo contacto verificável, sem criar um novo canal.
+export function selectiveDeletionRequestContact(address){
+ if(!address)return 'Ainda não existe um contacto humano validado para pedidos seletivos fora da beta. Se tiveres acesso autorizado, utiliza as opções da própria aplicação indicadas acima.';
+ if(!/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(address))throw Error('Contacto verificado inválido.');
+ return `Para pedir o apagamento de outros dados pessoais específicos sem apagar a conta, escreve para [${address}](mailto:${address}) com o assunto «Apagar dados selecionados Lusorae». Indica o teu nome de utilizador (@), as categorias ou os dados que pretendes apagar, sem incluir os próprios dados sensíveis, e um contacto para resposta se necessário. A conta mantém-se ativa salvo se solicitares também o seu apagamento. A equipa verifica a identidade por uma via adequada, avalia o pedido e informa sobre o resultado e eventuais retenções legítimas. Nunca envies palavras-passe, códigos, documentos ou informação sensível por email.`;
+}
 export async function buildPublicLegal(out,root=process.cwd(),publicOrigin=ORIGIN){
  if(![ORIGIN,SHOWCASE_ORIGIN].includes(publicOrigin))throw Error('Origem pública não autorizada.');
  if(!out)throw Error('Indica diretório de saída próprio e vazio.');
@@ -96,6 +102,15 @@ export async function buildPublicLegal(out,root=process.cwd(),publicOrigin=ORIGI
    'Se tens acesso autorizado à beta, podes usar diretamente a via interativa [Apagar conta e dados](/apagar-conta), no navegador, com autenticação legítima e confirmação da conta própria. A beta privada ainda restringe o acesso a essa via.',
    deletion,
    'Consulta a [Política de privacidade — conservação](/privacidade#tempo) e os [direitos](/privacidade#direitos) para conhecer os dados e limites aplicáveis. Não envies palavras-passe, códigos ou documentos.',
+  ])+section('dados-selecionados','Apagar dados selecionados sem apagar a conta',[
+   'No Lusorae Rede Social Portuguesa podes apagar conteúdos teus sem apagar a conta. Se tens acesso autorizado à aplicação, inicia sessão com a tua conta e segue estes passos:',
+   {list:[
+    'Publicações próprias: abre a publicação, escolhe «Mais opções» e «Apagar». Esta ação retira também os anexos associados à publicação, incluindo fotografias e vídeos, sem eliminar a conta.',
+    'Fotografias e vídeos próprios num álbum: abre o álbum, escolhe «Opções do álbum», «Escolher fotografias», seleciona os conteúdos que pretendes retirar e confirma «Apagar». Retirar conteúdos de um álbum não elimina necessariamente outras cópias ou publicações que ainda os referenciem.',
+    'Mensagens que enviaste: abre a conversa, escolhe «Opções da mensagem» e «Apagar para todos»; confirma a ação. «Apagar para mim» remove a mensagem apenas da tua vista. O apagamento não remove cópias que os destinatários tenham guardado fora do serviço.',
+   ]},
+   selectiveDeletionRequestContact(PRIVACY_CONTACT),
+   'O apagamento está sujeito a limites legítimos, incluindo obrigações de conservação, segurança, prova e direitos de terceiros. Consulta a [Política de privacidade — prazos de conservação](/privacidade#tempo) e os [direitos](/privacidade#direitos) para saber mais.',
   ])+section('contacto','Contacto e perda de acesso',who.body),'Lusorae — conta e dados associados.',PRIVACY_CONTACT?'A rede está em beta privada. A via por email abaixo permite iniciar o pedido sem entrar na beta. Esta página não inicia sessão, não altera dados e não abre o serviço.':undefined),
  };
  // Na demonstração, só as ligações aos quatro documentos estáticos mudam de origem.
