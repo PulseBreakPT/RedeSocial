@@ -235,3 +235,36 @@ it('contas suspensas ou em memória não descobrem contactos nem ativam push, ma
  await expect(a.run('pushOn',{sub})).rejects.toMatchObject({code:'proibido'});
  expect(w.vault.push.by('user',a.id)).toEqual([]);
 });
+
+it('mudar conta no mesmo navegador desassocia avisos antigos sem terminar as sessões nem afetar outro aparelho',async()=>{
+ const w=world(),a=await w.join('ana'),b=await w.join('bia'),other=w.browser();
+ await other.run('login',{who:a.email,password});
+ const endpoint='https://fcm.googleapis.com/fcm/send/browser',otherEndpoint='https://fcm.googleapis.com/fcm/send/other',enc=(n:number,v:number)=>btoa(String.fromCharCode(...new Uint8Array(n).fill(v))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+ const sub=(endpoint:string)=>JSON.stringify({endpoint,keys:{auth:enc(16,1),p256dh:enc(65,4)}});
+ await a.run('pushOn',{sub:sub(endpoint)});
+ await other.run('pushOn',{sub:sub(otherEndpoint)});
+ const previous=await a.session();
+ await a.run('login',{who:b.email,password}); // acrescenta segunda conta ao navegador
+ expect(w.vault.push.all().some(s=>s.session===previous!.id)).toBe(false);
+ expect(await a.run('pushStatus',{endpoint})).toEqual({on:false});
+ expect(await other.run('pushStatus',{endpoint:otherEndpoint})).toEqual({on:true});
+ expect(w.vault.sessions.by('user',a.id)).toHaveLength(2);
+ await a.run('pushOn',{sub:sub(endpoint)});
+ expect(await a.run('pushStatus',{endpoint})).toEqual({on:true});
+ await a.run('switchTo',{user:a.id});
+ expect(await a.run('pushStatus',{endpoint})).toEqual({on:false});
+ expect(await other.run('pushStatus',{endpoint:otherEndpoint})).toEqual({on:true});
+ expect(w.vault.sessions.by('user',b.id)).toHaveLength(2);
+ await a.run('pushOn',{sub:sub(endpoint)});
+ expect(await a.run('pushStatus',{endpoint})).toEqual({on:true});
+ await expect(w.browser().run('pushStatus',{endpoint})).rejects.toMatchObject({code:'entrar'});
+});
+
+it('uma alteração concorrente da conta impede reativar os avisos da sessão anterior',async()=>{
+ const w=world(),a=await w.join('ana'),s=(await a.session())!;
+ const enc=(n:number,v:number)=>btoa(String.fromCharCode(...new Uint8Array(n).fill(v))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+ const sub=JSON.stringify({endpoint:'https://fcm.googleapis.com/fcm/send/browser',keys:{auth:enc(16,1),p256dh:enc(65,4)}});
+ w.onHit(key=>{if(key===`push:${a.id}`)w.vault.sessions.patch(s.id,{pushEpoch:1});});
+ await expect(a.run('pushOn',{sub})).rejects.toMatchObject({code:'proibido'});
+ expect(w.vault.push.size).toBe(0);
+});
