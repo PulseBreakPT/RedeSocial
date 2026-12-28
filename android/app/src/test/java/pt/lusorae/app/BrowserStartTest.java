@@ -23,7 +23,7 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = {28, 36}, shadows = BrowserStartTest.Picker.class)
+@Config(sdk = {24, 36, 37}, shadows = BrowserStartTest.Picker.class)
 public class BrowserStartTest {
     @Implements(value = TwaProviderPicker.class, isInAndroidSdk = false)
     public static class Picker {

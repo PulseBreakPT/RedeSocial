@@ -18,7 +18,7 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = {28, 36})
+@Config(sdk = {24, 36, 37})
 public class StartupTest {
     @Before public void reset() {
         RuntimeEnvironment.getApplication().getSharedPreferences(LusoraeLauncherActivity.PREFS,

@@ -48,6 +48,8 @@ android {
     testOptions {
         unitTests.includeAndroidResources = true
         unitTests.all {
+            def java21 = System.getenv("JAVA_HOME_21_X64")
+            if (java21) executable = "${java21}/bin/java"
             systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2'
             testLogging { events 'passed', 'failed'; exceptionFormat 'full' }
         }
@@ -73,7 +75,7 @@ tasks.named('preBuild').configure { dependsOn(pwaIcons) }
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.robolectric:robolectric:4.16.1'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
     implementation 'androidx.browser:browser:1.10.0'
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
 }

@@ -32,6 +32,7 @@ if [[ "${1:-}" == "--compile" ]]; then
   )
   unset LUSORAE_UPLOAD_KEYSTORE LUSORAE_UPLOAD_ALIAS LUSORAE_UPLOAD_STORE_PASSWORD LUSORAE_UPLOAD_KEY_PASSWORD
   bash build.sh :app:lintRelease :app:bundleRelease
+  # Os runtimes Android 16 e 17 do Robolectric exigem Java 21.
   bash build.sh :app:testReleaseUnitTest --stacktrace
   bundle=app/build/outputs/bundle/release/app-release.aab
   # Verifica o ficheiro real, incluindo ausência de assinatura e de bibliotecas nativas.
