@@ -46,3 +46,17 @@ test('rejeita certificados a mais, em falta, duplicados, outros pacotes e declar
 test('rejeita JSON inválido e limite de tamanho, incluindo sem content-length',async()=>{
   for(const r of [response('{'),response(' '.repeat(32769)),response(undefined,{headers:{'content-type':'application/json','content-length':'32769'}})])await assert.rejects(verifyAssetlinks([a,b],async()=>r));
 });
+
+test('modalidade Play híbrida com três certificados exige o conjunto exato',async()=>{
+  const c=Array.from({length:32},(_,i)=>(i+64).toString(16).padStart(2,'0')).join(':');
+  const expected=[a,b,c];
+  const generated=assetlinks(...expected);
+  const result=await verifyAssetlinks(expected,async()=>response(JSON.stringify(generated)));
+  assert.equal(result.certificateCount,3);
+  for(const missing of expected){
+    const changed=assetlinks(...expected.filter(value=>value!==missing));
+    await assert.rejects(verifyAssetlinks(expected,async()=>response(JSON.stringify(changed))));
+  }
+  const replaced=assetlinks(a,b,Array.from({length:32},(_,i)=>(i+96).toString(16).padStart(2,'0')).join(':'));
+  await assert.rejects(verifyAssetlinks(expected,async()=>response(JSON.stringify(replaced))));
+});
