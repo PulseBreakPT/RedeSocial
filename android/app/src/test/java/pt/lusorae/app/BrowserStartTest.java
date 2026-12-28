@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Looper;
+import android.os.Bundle;
 import android.view.View;
 
 import com.google.androidbrowserhelper.trusted.TwaProviderPicker;
@@ -44,6 +45,8 @@ public class BrowserStartTest {
     @Implements(value = CustomTabsClient.class, isInAndroidSdk = false)
     public static class BrowserService {
         static CustomTabsServiceConnection pending;
+        static CustomTabsCallback callback;
+        static boolean refuseSession;
         static final ComponentName NAME = new ComponentName("test.browser", "BrowserService");
         @Implementation public static boolean bindCustomTabsService(Context ctx, String pkg,
                                                                     CustomTabsServiceConnection connection) {
@@ -55,6 +58,8 @@ public class BrowserStartTest {
 
         @Implementation public CustomTabsSession newSession(CustomTabsCallback callback) {
             assertTrue(callback instanceof LusoraeLauncherActivity.QualityCallback);
+            BrowserService.callback = callback;
+            if (refuseSession) return null;
             return CustomTabsSession.createMockSessionForTesting(NAME);
         }
 
@@ -97,7 +102,62 @@ public class BrowserStartTest {
         }
     }
 
+    private static void reportFailure(CustomTabsCallback callback) {
+        Bundle args = new Bundle();
+        args.putString(LaunchRecoveryPolicy.QUALITY_REASON_KEY, "Page unavailable offline: https://example.invalid/private");
+        assertTrue(callback.extraCallbackWithResult(LaunchRecoveryPolicy.QUALITY_CALLBACK, args)
+                .getBoolean(LaunchRecoveryPolicy.QUALITY_ACK_KEY));
+    }
+
+    @Test @Config(shadows = BrowserService.class)
+    public void lateQualityCallbackCannotPoisonExplicitRetry() {
+        Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            BrowserService.connect();
+            assertNotNull(shadowOf(activity).getNextStartedActivity());
+            CustomTabsCallback old = BrowserService.callback;
+            reportFailure(old);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.recovery).getVisibility());
+            // Queue an old-session error, then retry before the main thread processes it.
+            reportFailure(old);
+            activity.findViewById(R.id.retry).performClick();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(View.GONE, activity.findViewById(R.id.recovery).getVisibility());
+            assertNull(activity.getSharedPreferences(LusoraeLauncherActivity.PREFS,
+                    Context.MODE_PRIVATE).getString(LusoraeLauncherActivity.FAILURE_KEY, null));
+            BrowserService.connect();
+            assertNotNull(shadowOf(activity).getNextStartedActivity());
+            assertNotSame(old, BrowserService.callback);
+            reportFailure(BrowserService.callback);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.recovery).getVisibility());
+        }
+    }
+
+    @Test @Config(shadows = BrowserService.class)
+    public void qualityCallbackFromRefusedSessionCannotPoisonNormalTab() {
+        Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
+        BrowserService.refuseSession = true;
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            BrowserService.connect();
+            Intent tab = shadowOf(activity).getNextStartedActivity();
+            assertNotNull(tab);
+            assertFalse(tab.getBooleanExtra(TrustedWebUtils.EXTRA_LAUNCH_AS_TRUSTED_WEB_ACTIVITY, false));
+            reportFailure(BrowserService.callback);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(View.GONE, activity.findViewById(R.id.recovery).getVisibility());
+            assertNull(activity.getSharedPreferences(LusoraeLauncherActivity.PREFS,
+                    Context.MODE_PRIVATE).getString(LusoraeLauncherActivity.FAILURE_KEY, null));
+        }
+    }
+
     @Before public void reset() {
+        BrowserService.refuseSession = false;
         RuntimeEnvironment.getApplication().getSharedPreferences(LusoraeLauncherActivity.PREFS,
                 Context.MODE_PRIVATE).edit().clear().commit();
     }
