@@ -186,10 +186,15 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     const own = assets.get(path) ?? assets.get(`${path.replace(/\/+$/, '')}.html`), a = privatePath(path) ? undefined : own ?? (/^\/(assets|fonts)\//.test(path) || /^\/[^/]+\.[a-z0-9]{1,8}$/i.test(path) ? undefined : assets.get('/index.html')); if (!a || (q.method !== 'GET' && q.method !== 'HEAD')) { r.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); r.end('Não encontrado'); return; }
     const head: Record<string, string> = { 'content-type': a.type, etag: a.tag, 'cache-control': a.keep ? 'public, max-age=31536000, immutable' : 'no-cache', vary: 'accept-encoding', /** O que pede conta não aparece nos motores de busca. */ ...(!own && path !== '/' && { 'x-robots-tag': 'noindex' }) }; if (q.headers['if-none-match'] === a.tag) { r.writeHead(304, head); r.end(); return; } const ae = String(q.headers['accept-encoding'] ?? ''), out = a.br && /\bbr\b/.test(ae) ? (head['content-encoding'] = 'br', a.br) : a.gz && /\bgzip\b/.test(ae) ? (head['content-encoding'] = 'gzip', a.gz) : a.raw; r.writeHead(200, { ...head, 'content-length': String(out.length) }); r.end(q.method === 'HEAD' ? undefined : out);
   }
+  let draining = false, stopping: Promise<void> | undefined;
+  const inflight = new Set<Promise<void>>();
+  const track=(pending:Promise<void>)=>{inflight.add(pending);void pending.then(()=>inflight.delete(pending),()=>inflight.delete(pending));};
   const server = http.createServer((q, r) => {
     const t0 = performance.now(); if (q.url?.startsWith('/api/')) r.on('finish', () => beatOf(performance.now() - t0, r.statusCode));
-    void (async () => {
+    const pending = (async () => {
       r.setHeader('content-security-policy',CSP);r.setHeader('x-content-type-options','nosniff');r.setHeader('x-frame-options','DENY');r.setHeader('referrer-policy','strict-origin-when-cross-origin');r.setHeader('permissions-policy','camera=(self), microphone=(self), geolocation=(self), display-capture=(self), payment=()');r.setHeader('cross-origin-opener-policy','same-origin');r.setHeader('cross-origin-resource-policy','same-origin');r.setHeader('cache-control','no-store');
+      // Uma ligação keep-alive existente não concede entrada após iniciar a paragem.
+      if(draining){r.setHeader('connection','close');r.setHeader('retry-after','5');json(r,503,{error:'O serviço está a reiniciar. Tenta novamente.',code:'servidor'});return;}
       try {
         const {url,path}=requestTarget(q.url,origin), tls=secureTransport(q,cfg);
         if(secure&&!tls){if(q.method==='GET'||q.method==='HEAD'){r.writeHead(308,{location:`${origin}${url.pathname}${url.search}`});r.end();return;}throw new Fault('Usa uma ligação HTTPS segura.','proibido');}
@@ -202,6 +207,9 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
       } catch(e) { if(r.headersSent){r.destroy();return;}const f=e instanceof Fault?e:e instanceof SyntaxError||e instanceof URIError?new Fault('Alguma coisa não bateu certo. Tenta outra vez.'):undefined;if(!f)console.error('Falha HTTP interna',cfg.production?'':(e as Error).name);if(f?.code==='limite')r.setHeader('retry-after','60');await settle();json(r,f?STATUS[f.code]:500,{error:f?.message??'Algo correu mal do nosso lado, desculpa. Tenta outra vez.',code:f?.code??'servidor'}); }
 
     })().catch(() => { console.error('Falha ao terminar pedido HTTP'); r.destroy(); });
+    // Um cliente pode desligar-se antes de terminar uma operação assíncrona.
+    // A ligação fechada por si só não prova que o motor terminou a escrita.
+    track(pending);
   });
   server.requestTimeout = 5 * MIN; server.headersTimeout = 15_000; server.keepAliveTimeout = 5000; server.maxHeadersCount = 100;
 
@@ -209,17 +217,19 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 }), presence = (u: string) => changed(ctx(u), friendIds(ctx(u), u), 'people', 'chats');
   const connections = new Map<WebSocket,{user:string;session:string}>(), authorisedSocket=(w:WebSocket)=>{const c=connections.get(w),s=c&&vault.sessions.get(c.session),u=c&&db.users.get(c.user);return !!c&&!!s&&s.user===c.user&&sessionValid(s,Date.now())&&active(ctx(c.user),u)&&!adultBetaRestricted(ctx(c.user),u)&&!u.memorial;};
   const refuse=(socket:import('node:stream').Duplex,code:number,label:string)=>{beatOf(0,code);socket.end(`HTTP/1.1 ${code} ${label}\r\nConnection: close\r\n\r\n`);};
-  server.on('upgrade',(q,socket,head)=>{void(async()=>{
+  server.on('upgrade',(q,socket,head)=>{track((async()=>{
+    if(draining){refuse(socket,503,'Service Unavailable');return;}
     const {path,url}=requestTarget(q.url,origin);if(path!=='/api/vivo'||url.search||!same(q)||(secure&&!secureTransport(q,cfg))){refuse(socket,401,'Unauthorized');return;}
     try{hit(`ws:${ipOf(q)}`,60,MIN);}catch{refuse(socket,429,'Too Many Requests');return;}
     const s=await sessionOf(vault,tokens(q)[0],Date.now()),u=s&&db.users.get(s.user);if(!s||!active(ctx(s.user),u)||adultBetaRestricted(ctx(s.user),u)||u.memorial){refuse(socket,401,'Unauthorized');return;}
+    if(draining){refuse(socket,503,'Service Unavailable');return;}
     if((bySession.get(s.id)?.size??0)>=4||(live.get(s.user)?.size??0)>=12||connections.size>=10000){refuse(socket,429,'Too Many Requests');return;}
     wss.handleUpgrade(q,socket,head,w=>connect(w,s.user,s.id));
-  })().catch(()=>socket.destroy());});
+  })().catch(()=>{socket.destroy();}));});
   function connect(w: WebSocket & { alive?: boolean }, me: string, session: string) {
     connections.set(w,{user:me,session}); const fresh = !live.has(me); clearTimeout(gone.get(me)); gone.delete(me); (live.get(me) ?? live.set(me, new Set()).get(me)!).add(w); (bySession.get(session) ?? bySession.set(session, new Set()).get(session)!).add(w); if (fresh) presence(me);
     w.alive = true; w.on('pong', () => { w.alive = true; }); w.on('message', () => { if(!authorisedSocket(w)){w.close(4001);return;}try{hit(`ws-msg:${me}`,60,MIN);w.alive=true;}catch{w.close(1008);}}); w.on('error', () => w.terminate());
-    w.on('close', () => { connections.delete(w); bySession.get(session)?.delete(w); if (!bySession.get(session)?.size) bySession.delete(session); const l = live.get(me); l?.delete(w); if (l?.size) return; live.delete(me); if (db.users.has(me)) { db.users.patch(me, { seen: Date.now() }); presence(me); } gone.set(me, setTimeout(() => { gone.delete(me); dropFromRooms(ctx(me), me); void settle(); }, 20_000).unref()); void settle(); });
+    w.on('close', () => { connections.delete(w); bySession.get(session)?.delete(w); if (!bySession.get(session)?.size) bySession.delete(session); const l = live.get(me); l?.delete(w); if (l?.size) return; live.delete(me); if (db.users.has(me)) { db.users.patch(me, { seen: Date.now() }); presence(me); } if(!draining)gone.set(me, setTimeout(() => { gone.delete(me); dropFromRooms(ctx(me), me); void settle(); }, 20_000).unref()); void settle(); });
   }
   let nextReview=0;
   const beat = setInterval(() => { for (const w of wss.clients as Set<WebSocket & { alive?: boolean }>) { if (!authorisedSocket(w)) { w.close(4001); continue; } if (w.alive === false) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 25_000), clock = setInterval(() => { tick(as(ctx(), 'sistema'));
@@ -233,5 +243,26 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   void reservedAlerts.tick(as(ctx(),'sistema')).catch(()=>console.error('Falha na fila reservada de alertas.'));
   await warmLoginDummy(ext.hash);
   await new Promise<void>((ok, no) => { server.once('error', no); server.listen({port:cfg.port,host:cfg.bindHost}, () => ok()); });
-  return { db, vault, settle, address: (server.address() as { address: string }).address, port: (server.address() as { port: number }).port, async stop() { clearInterval(beat); clearInterval(clock); await reservedAlerts.stop().catch(()=>console.error('Falha na fila reservada de alertas.')); gone.forEach((t) => clearTimeout(t)); await Promise.all([...wss.clients].map((c) => new Promise<void>((ok) => { c.once('close', () => ok()); c.close(1012); setTimeout(() => c.terminate(), 300).unref(); }))); server.closeAllConnections(); await new Promise((ok) => server.close(ok)); await settle(); closed = true; await store.close(); } };
+  function stop():Promise<void>{
+    if(stopping)return stopping;
+    draining=true;
+    clearInterval(beat);clearInterval(clock);gone.forEach(t=>clearTimeout(t));gone.clear();
+    // Node >=22: close deixa terminar os pedidos ativos e rejeita novas ligações.
+    // closeAllConnections interromperia pedidos já em curso.
+    const httpClosed=new Promise<void>((ok,no)=>server.close(e=>e?no(e):ok()));
+    stopping=(async()=>{
+      await Promise.all([
+        httpClosed,
+        reservedAlerts.stop().catch(()=>console.error('Falha na fila reservada de alertas.')),
+        ...[...wss.clients].map(c=>new Promise<void>(ok=>{
+          const force=setTimeout(()=>c.terminate(),300).unref();
+          c.once('close',()=>{clearTimeout(force);ok();});c.close(1012);
+        })),
+      ]);
+      await Promise.all(inflight);
+      await settle();closed=true;await store.close();
+    })();
+    return stopping;
+  }
+  return { db, vault, settle, address: (server.address() as { address: string }).address, port: (server.address() as { port: number }).port, stop };
 }
