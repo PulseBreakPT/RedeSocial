@@ -164,6 +164,40 @@ describe('mensagens', () => {
     const { w, id } = await pair(); await w.as('ana', 'setChat', { id, lists: ['Família', 'Família'] }); await w.as('rui', 'updateChat', { id, quick: 'riso' }); await w.say('rui', id, 'olá'); const [mine] = await w.as('ana', 'getChats', undefined); expect(mine).toMatchObject({ lists: ['Família'], quick: 'riso', unread: 1 }); expect((await w.as('rui', 'getChats', undefined))[0]!.lists).toEqual([]);
     const other = (await w.as('eva', 'openChat', { who: 'ana' })).id; await w.say('eva', other, 'conheces-me?'); await w.as('ana', 'readAll', undefined); expect((await w.as('ana', 'getChat', { id })).unread).toBe(0); expect((await w.read('rui', id))[0]!.status).toBe('lida'); expect((await w.read('eva', other))[0]!.status).not.toBe('lida');
   });
+  it('envio, agendamento e reenvio partilham o orçamento enquanto o pedido não é aceite', async()=>{
+    const w=world();await w.befriend('eva','rui');
+    const source=(await w.as('eva','openChat',{who:'rui'})).id, message=await w.say('eva',source,'Texto sintético para partilhar');
+    const pending=(await w.as('eva','openChat',{who:'ana'})).id;
+    await w.say('eva',pending,'Primeira mensagem');await w.say('eva',pending,'Agendada',{at:w.now()+H});
+    await w.as('eva','forward',{id:message,to:[pending,pending]});
+    expect(w.db.messages.by('chat',pending)).toHaveLength(3);
+    await w.as('eva','forward',{id:message,to:['ana'],kind:'pessoa'});
+    expect(w.db.messages.by('chat',pending)).toHaveLength(3);
+    await expect(w.say('eva',pending,'Outra mensagem')).rejects.toMatchObject({code:'proibido'});
+    await w.as('ana','answerRequest',{id:pending,on:true});
+    await w.as('eva','forward',{id:message,to:[pending]});
+    expect(w.db.messages.by('chat',pending)).toHaveLength(4);
+  });
+  it('recusar um pedido impede novas entregas e apenas o destinatário pode reabrir a conversa',async()=>{
+    const w=world();await w.befriend('eva','rui');
+    const source=(await w.as('eva','openChat',{who:'rui'})).id,message=await w.say('eva',source,'Texto sintético');
+    const pending=(await w.as('eva','openChat',{who:'ana'})).id;
+    await w.say('eva',pending,'Primeira mensagem');const scheduled=await w.say('eva',pending,'Agendada',{at:w.now()+H});
+    await w.as('ana','answerRequest',{id:pending,on:false});
+    expect(w.db.chatMembers.get(pending+':ana')?.state).toBe('saiu');
+    expect((await w.as('eva','getChat',{id:pending})).canWrite).toBe(false);
+    const received=w.sent.filter(e=>e.to.includes('ana')&&e.e.t==='mensagem').length;
+    await expect(w.say('eva',pending,'Nova mensagem')).rejects.toMatchObject({code:'proibido'});
+    await w.as('eva','forward',{id:message,to:['ana'],kind:'pessoa'});
+    expect(w.db.messages.by('chat',pending)).toHaveLength(2);
+    w.pass(H+1);
+    expect(w.db.messages.has(scheduled)).toBe(false);
+    expect(w.sent.filter(e=>e.to.includes('ana')&&e.e.t==='mensagem')).toHaveLength(received);
+    expect((await w.as('ana','getChats',undefined)).some(c=>c.id===pending)).toBe(false);
+    expect((await w.as('ana','openChat',{who:'eva'})).id).toBe(pending);
+    await w.say('eva',pending,'Contacto retomado por escolha da destinatária');
+    expect((await w.read('ana',pending)).map(m=>m.text)).toContain('Contacto retomado por escolha da destinatária');
+  });
   it('um pedido mostra amigos e comunidades em comum', async () => {
     const w = world(); await w.befriend('ana', 'rui'); await w.befriend('eva', 'rui'); const id = (await w.as('eva', 'openChat', { who: 'ana' })).id; await w.say('eva', id, 'olá'); const [r] = await w.as('ana', 'getChats', undefined); expect(r).toMatchObject({ request: true, meet: { mutual: 1, friends: [{ id: 'rui' }], groups: [], since: T0 } }); await w.as('ana', 'answerRequest', { id, on: true }); expect((await w.as('ana', 'getChat', { id })).meet).toBeUndefined();
   });
