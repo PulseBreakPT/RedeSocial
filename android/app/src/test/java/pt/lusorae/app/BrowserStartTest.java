@@ -1,6 +1,13 @@
 package pt.lusorae.app;
 
+import android.content.ComponentName;
 import android.content.Context;
+import androidx.browser.customtabs.CustomTabsClient;
+import androidx.browser.customtabs.CustomTabsCallback;
+import androidx.browser.customtabs.CustomTabsServiceConnection;
+import androidx.browser.customtabs.CustomTabsSession;
+import androidx.browser.customtabs.TrustedWebUtils;
+import org.robolectric.util.ReflectionHelpers;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -31,6 +38,59 @@ public class BrowserStartTest {
         @Implementation public static TwaProviderPicker.Action pickProvider(PackageManager pm) {
             if (mode < 0) throw new IllegalStateException("simulated provider unavailable");
             return new TwaProviderPicker.Action(mode, "test.browser");
+        }
+    }
+
+    @Implements(value = CustomTabsClient.class, isInAndroidSdk = false)
+    public static class BrowserService {
+        static CustomTabsServiceConnection pending;
+        static final ComponentName NAME = new ComponentName("test.browser", "BrowserService");
+        @Implementation public static boolean bindCustomTabsService(Context ctx, String pkg,
+                                                                    CustomTabsServiceConnection connection) {
+            assertEquals(NAME.getPackageName(), pkg);
+            ReflectionHelpers.setField(connection, "mApplicationContext", ctx.getApplicationContext());
+            pending = connection;
+            return true;
+        }
+
+        @Implementation public CustomTabsSession newSession(CustomTabsCallback callback) {
+            assertTrue(callback instanceof LusoraeLauncherActivity.QualityCallback);
+            return CustomTabsSession.createMockSessionForTesting(NAME);
+        }
+
+        static void connect() {
+            pending.onServiceConnected(NAME, new android.os.Binder());
+        }
+    }
+
+    @Test @Config(shadows = BrowserService.class)
+    public void connectedBrowserGetsOneTrustedLaunchWithVerifiedTarget() {
+        Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            BrowserService.connect();
+            shadowOf(Looper.getMainLooper()).idleFor(5, TimeUnit.SECONDS);
+            Intent sent = shadowOf(activity).getNextStartedActivity();
+            assertEquals("test.browser", sent.getPackage());
+            assertEquals(LusoraeLauncherActivity.ENTRY, sent.getDataString());
+            assertTrue(sent.getBooleanExtra(TrustedWebUtils.EXTRA_LAUNCH_AS_TRUSTED_WEB_ACTIVITY, false));
+            assertNull(shadowOf(activity).getNextStartedActivity());
+        }
+    }
+
+    @Test @Config(shadows = BrowserService.class)
+    public void lateConnectionDoesNotLaunchTwice() {
+        Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            shadowOf(Looper.getMainLooper()).idleFor(4, TimeUnit.SECONDS);
+            Intent tab = shadowOf(activity).getNextStartedActivity();
+            assertEquals("test.browser", tab.getPackage());
+            assertFalse(tab.getBooleanExtra(TrustedWebUtils.EXTRA_LAUNCH_AS_TRUSTED_WEB_ACTIVITY, false));
+            BrowserService.connect();
+            assertNull(shadowOf(activity).getNextStartedActivity());
         }
     }
 

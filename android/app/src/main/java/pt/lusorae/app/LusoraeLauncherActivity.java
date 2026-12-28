@@ -163,6 +163,12 @@ public final class LusoraeLauncherActivity extends Activity {
         @Override public void onCustomTabsServiceConnected(@NonNull ComponentName name,
                                                             @NonNull CustomTabsClient client) {
             if (this != connection || !waiting || !active()) return;
+            // Some providers can disappear during binding. Never dereference a missing
+            // component or grant a TWA session to an unidentified browser.
+            if (name == null || client == null) {
+                openTab();
+                return;
+            }
             if (!browser.equals(name.getPackageName())) {
                 recover(Failure.LAUNCH_REJECTED);
                 return;
