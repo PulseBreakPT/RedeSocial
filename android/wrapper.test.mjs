@@ -18,6 +18,8 @@ test('wrapper fixa API 36 e dependências; sem permissões sensíveis ou WebView
   assert.match(manifest,/DEFAULT_URL"\s+android:value="https:\/\/lusorae\.pt\/entrar"/);
   assert.deepEqual([...manifest.matchAll(/android:host="([^"]+)"/g)].map(m=>m[1]),['lusorae.pt']);
   assert.match(manifest,/android:autoVerify="true"/);
+  assert.match(manifest,/android:name="pt\.lusorae\.app\.LusoraeLauncherActivity"\s+android:exported="true"/);
+  assert.doesNotMatch(manifest,/android:name="com\.google\.androidbrowserhelper\.trusted\.LauncherActivity"|LAUNCHING_BROWSER|ADDITIONAL_TRUSTED_ORIGINS/);
   assert.match(manifest,/android:name="pt\.lusorae\.app\.LusoraeSplashFileProvider"\s+android:authorities="\$\{applicationId\}\.twa\.splash"\s+android:exported="false" android:grantUriPermissions="true"/);
   assert.doesNotMatch(manifest,/android:name="androidx\.core\.content\.FileProvider"/);
   assert.match(read('./app/src/main/java/pt/lusorae/app/LusoraeSplashFileProvider.java'),/public final class LusoraeSplashFileProvider extends FileProvider\s*\{\s*\}/);
@@ -91,4 +93,29 @@ test('smoke exige confirmação offline e imagem não certificada antes de criar
   const path=fileURLToPath(new URL('./smoke-device.sh',import.meta.url));
   const result=spawnSync('bash',[path,'emulator-5554','/nonexistent.aab','/nonexistent.jar'],{env:{...process.env,LUSORAE_ISOLATED_EMULATOR:'1',LUSORAE_UNCERTIFIED_OFFLINE_EMULATOR:''},encoding:'utf8'});
   assert.equal(result.status,2);assert.match(result.stderr,/imagem AOSP não certificada/);
+});
+
+test('recuperação do arranque mantém TWA, origem, proteções e uma única tentativa explícita',()=>{
+  const launcher=read('./app/src/main/java/pt/lusorae/app/LusoraeLauncherActivity.java');
+  const policy=read('./app/src/main/java/pt/lusorae/app/LaunchRecoveryPolicy.java');
+  assert.match(launcher,/public final class LusoraeLauncherActivity extends LauncherActivity/);
+  assert.match(launcher,/extends QualityEnforcer/);
+  assert.match(launcher,/if \(!confirmed\) return super\.extraCallbackWithResult\(callbackName, args\)/);
+  assert.match(launcher,/putBoolean\(LaunchRecoveryPolicy\.QUALITY_ACK_KEY, true\)/);
+  assert.match(launcher,/super\.launchTwa\(\)/);
+  assert.equal((launcher.match(/super\.launchTwa\(\)/g)||[]).length,1);
+  assert.match(launcher,/!attempt\.beginAttempt\(\)/);
+  assert.match(policy,/if \(attempted\) return false/);
+  assert.match(policy,/"quality_enforcement\.crash"/);
+  assert.match(launcher,/new Intent\(Intent\.ACTION_VIEW, Uri\.parse\(ENTRY\)\)/);
+  assert.match(launcher,/ENTRY = "https:\/\/lusorae\.pt\/entrar"/);
+  assert.match(launcher,/Intent\.EXTRA_EXCLUDE_COMPONENTS/);
+  assert.match(launcher,/putString\(FAILURE_KEY, failure\.name\(\)\)/);
+  assert.doesNotMatch(launcher,/catch\s*\(\s*(?:Throwable|RuntimeException|Exception)\b|Log\.|getMessage\(\)|printStackTrace|WebView|setPackage\(|createTwaLauncher\(|getFallbackStrategy\(|LAUNCHING_BROWSER|FLAG_ACTIVITY_NEW_TASK|HttpURLConnection/);
+  // No raw reason is stored, shown or sent; only the boolean triggers policy.
+  assert.equal((launcher.match(/args\.getString\(/g)||[]).length,1);
+  assert.match(launcher,/args\.getString\(LaunchRecoveryPolicy\.QUALITY_REASON_KEY\) != null/);
+  const check=read('./check.sh');
+  assert.match(check,/LaunchRecoveryPolicyTest/);
+  assert.match(check,/verify_bundle\.py launcher/);
 });
