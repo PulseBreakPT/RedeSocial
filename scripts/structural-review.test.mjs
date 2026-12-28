@@ -21,3 +21,14 @@ test('revisão da fronteira exige os dois caminhos exatos, classificação próp
 test('revisão de fronteira ausente ou fora da validade continua bloqueada',()=>{
  for(const r of [undefined, {...boundaryApproval,expiresAt:now}, {...boundaryApproval,expiresAt:now+7200001},{...boundaryApproval,ticket:''}])assert.equal(verifyReview(boundary,r,now),false);
 });
+
+const brandingFrom='8121e6dde68f1548a2cae80d8ebc3fa8f504fc6c';
+const branding={from:brandingFrom,to,changed:'core/types.ts\ncore/covers.ts\ncore/stories.ts\nscripts/branding-rollback.test.mjs'};
+const brandingApproval={from:brandingFrom,to,classification:'append-only-branding-values-v1',rollback:'legacy-json-preserved-with-visual-fallback',ticket:'PR-283',expiresAt:now+60000};
+test('ampliação de valores da marca exige revisão específica, origem fixada, prova de rollback e teste versionado',()=>{
+ assert.equal(verifyReview(branding,brandingApproval,now),true);
+ for(const r of [{...brandingApproval,to:'c'.repeat(40)},{...brandingApproval,rollback:undefined},{...brandingApproval,rollback:'destructive'},{...brandingApproval,expiresAt:now},{...brandingApproval,expiresAt:now+7200001},{...brandingApproval,ticket:''}])assert.equal(verifyReview(branding,r,now),false);
+ assert.equal(verifyReview({...branding,from},{...brandingApproval,from},now),false);
+ assert.equal(verifyReview({...branding,changed:'core/types.ts'},brandingApproval,now),false);
+ for(const path of ['core/store.ts','core/schema.ts','server/storage.ts','server/storageSecurity.ts','db/migrations/001.sql','schema/a.sql'])assert.equal(verifyReview({...branding,changed:branding.changed+'\n'+path},brandingApproval,now),false);
+});
