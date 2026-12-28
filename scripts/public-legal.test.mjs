@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
 import {JSDOM} from 'jsdom';
 import {build} from 'esbuild';
-import {buildPublicLegal,PUBLIC_LEGAL_FILES,deletionRequestContact,SHOWCASE_ORIGIN} from './public-legal.mjs';
+import {buildPublicLegal,PUBLIC_LEGAL_FILES,deletionRequestContact,selectiveDeletionRequestContact,SHOWCASE_ORIGIN} from './public-legal.mjs';
 
 const origin='https://lusorae.pt/informacao-publica/';
 const unmarked=text=>text.replace(/[⟦⟧]/g,'').replace(/\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)]+)\)/g,(_,$1,$2)=>$1??$2).replace(/\s+/g,' ').trim();
@@ -65,6 +65,17 @@ test('gera exclusivamente quatro documentos autónomos, acessíveis e derivados 
   else{assert.equal(guide.querySelector('#orientacao a[href^="mailto:"]'),null);assert.match(textOf(guide.body),/não constitui uma via de pedido funcional/);}
   assert.ok(guide.querySelector('a[href="https://lusorae.pt/apagar-conta"]'));
   assert.ok(guide.querySelector('a[href="'+origin+'privacidade.html#tempo"]'));
+  const selective=guide.getElementById('dados-selecionados');
+  assert.ok(selective);assert.match(textOf(selective),/Lusorae Rede Social Portuguesa/);
+  assert.match(textOf(selective),/sem apagar a conta/);
+  assert.match(textOf(selective),/Mais opções.*Apagar/);
+  assert.match(textOf(selective),/Escolher fotografias/);
+  assert.match(textOf(selective),/Apagar para todos.*Apagar para mim/);
+  assert.match(textOf(selective),/cópias.*fora do serviço/);
+  assert.ok(selective.querySelector('a[href="'+origin+'privacidade.html#tempo"]'));
+  assert.ok(selective.querySelector('a[href="'+origin+'privacidade.html#direitos"]'));
+  assert.match(selectiveDeletionRequestContact(''),/Ainda não existe um contacto humano validado/);
+  assert.throws(()=>selectiveDeletionRequestContact('privacidade@example.invalid?body=token'),/inválido/);
   for(const b of p.parts.find(p=>p.id==='quem').body)checkBlock(guide.getElementById('contacto'),b);
   await assert.rejects(buildPublicLegal(out),/vazio/);
  }finally{rmSync(root,{recursive:true,force:true});}
@@ -103,6 +114,18 @@ test('gera a via externa destacada apenas com prova correspondente na fonte, sem
    assert.equal(result.accountDeletion.requestChannel,verified?'email-contact-validated-in-source':'blocked-unverified-contact');
    assert.equal(result.accountDeletion.publicAvailability,'not-verified-by-build');
    assert.equal(d.querySelectorAll('script,form,iframe,img,source,[src],[srcset]').length,0);
+   const selective=d.getElementById('dados-selecionados');
+   assert.ok(selective);
+   assert.match(textOf(selective),/sem apagar a conta/);
+   if(verified){
+    assert.equal(selective.querySelector('a[href^="mailto:"]').getAttribute('href'),'mailto:'+address);
+    assert.match(textOf(selective),/Apagar dados selecionados Lusorae/);
+    assert.match(textOf(selective),/verifica a identidade/);
+    assert.match(textOf(selective),/Nunca envies palavras-passe, códigos, documentos/);
+   }else{
+    assert.equal(selective.querySelector('a[href^="mailto:"]'),null);
+    assert.match(textOf(selective),/Ainda não existe um contacto humano validado/);
+   }
    if(verified){
     assert.equal(d.querySelector('#orientacao > p:first-of-type a').getAttribute('href'),'mailto:'+address);
     assert.match(textOf(d.querySelector('#orientacao > p:first-of-type')),/nome de utilizador/);
