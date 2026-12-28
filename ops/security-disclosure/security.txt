@@ -1,0 +1,13 @@
+# Lusorae — comunicação de vulnerabilidades técnicas / Technical vulnerability reporting
+# PT: âmbito: lusorae.pt. Envia uma descrição, URL afetado, hora da observação e passos mínimos.
+# Não envies palavras-passe, códigos, tokens, dados de terceiros ou conteúdos privados.
+# Não acedas a contas alheias, não interrompas serviços nem efetues testes intrusivos.
+# Este canal não constitui autorização de testes, programa de recompensas ou garantia de resposta.
+# EN: scope: lusorae.pt. Send a description, affected URL, observation time and minimal steps.
+# Do not send passwords, codes, tokens, third-party data or private content.
+# Do not access other accounts, interrupt services or perform intrusive testing.
+# This channel does not authorize testing, offer rewards or guarantee a response.
+Contact: mailto:geral@lusorae.pt
+Expires: 2027-06-28T00:00:00Z
+Canonical: https://lusorae.pt/.well-known/security.txt
+Preferred-Languages: pt-PT, en
