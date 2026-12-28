@@ -1,5 +1,5 @@
 // Segurança: denúncias, deteção automática, decisões humanas, recursos e contexto da comunidade.
-import { staffAllowed, requireStaffCapability, eligibleCaseAssignee, currentCaseAssignee } from './staffAccess';
+import { staffAllowed, requireStaffCapability, eligibleCaseAssignee, currentCaseAssignee, caseParty } from './staffAccess';
 import { deadlineFor } from './adminConfig';
 import { active, ban, blocked, changed, friends, has, isStaff, limit, memberOf, minor, need, notify, person, read, audit, as, seesPost, seesStory, write, type Ctx } from './ctx';
 import { seesEvent } from './events';
@@ -155,7 +155,7 @@ const staff = (x: Ctx) => { if (!isStaff(x) || !active(x, x.db.users.get(x.me)))
 const boss = (x: Ctx) => x.db.users.get(x.me)?.role === 'admin';
 const independent = (x: Ctx, r: T.ReportRow, reviewer?: string) => {
   if(r.reason==='menores') requireStaffCapability(x,'minors');
-  if (r.owner === x.me || r.by === x.me) ban('Não podes decidir um caso em que és parte.');
+  if (caseParty(x, r, x.me)) ban('Não podes decidir um caso em que és parte.');
   if ((r.up || x.db.users.get(r.owner)?.role !== 'pessoa' && !!x.db.users.get(r.owner)) && !boss(x)) ban('Só a administração decide este caso.');
   // The original decision-maker must not review their own decision, even if
   // nobody else is currently available. Keep the case pending for staffing.
@@ -253,7 +253,7 @@ const recordReversal = (x: Ctx, group: T.ReportRow[], why: string) => {
   }
 };
 // A autorização é aplicada também a metadados de casos relacionados: a triagem não é uma via lateral para casos de menores.
-export const canReadCase = (x: Ctx, r: T.ReportRow) => r.owner !== x.me && r.by !== x.me && (r.reason !== 'menores' || staffAllowed(x, 'minors'));
+export const canReadCase = (x: Ctx, r: T.ReportRow) => !caseParty(x, r, x.me) && (r.reason !== 'menores' || staffAllowed(x, 'minors'));
 
 export const mod = {
   report: write('mod', obj({ what: one(...WHATS), target: id, reason: one(...REASONS), note: text(500) }), (x, i) => {
