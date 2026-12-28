@@ -59,7 +59,10 @@ public class BrowserStartTest {
         }
 
         static void connect() {
-            pending.onServiceConnected(NAME, new android.os.Binder());
+            // Android 7 checks the Binder descriptor even when the remote has no local implementation.
+            android.os.Binder remote = new android.os.Binder();
+            remote.attachInterface(null, "android.support.customtabs.ICustomTabsService");
+            pending.onServiceConnected(NAME, remote);
         }
     }
 
