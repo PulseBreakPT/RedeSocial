@@ -97,16 +97,20 @@ public final class LusoraeLauncherActivity extends LauncherActivity {
             // No custom TWA construction, browser token, origin or fallback override.
             super.launchTwa();
         } catch (ActivityNotFoundException unavailable) {
-            showLaunchFailure(LaunchRecoveryPolicy.Failure.NO_BROWSER);
+            endFailedAttempt(LaunchRecoveryPolicy.Failure.NO_BROWSER);
         } catch (SecurityException rejected) {
             // Do not retry a rejected launch automatically or change security settings.
-            showLaunchFailure(LaunchRecoveryPolicy.Failure.LAUNCH_REJECTED);
+            endFailedAttempt(LaunchRecoveryPolicy.Failure.LAUNCH_REJECTED);
         }
     }
 
-    private void showLaunchFailure(LaunchRecoveryPolicy.Failure failure) {
+    private void endFailedAttempt(LaunchRecoveryPolicy.Failure failure) {
         rememberFailure(this, failure);
-        showRecovery(failure);
+        // super.launchTwa() can have started an asynchronous service bind before
+        // a synchronous post-launch operation throws. Finish this attempt so
+        // Browser Helper's onDestroy releases it, rather than retrying in place.
+        Toast.makeText(getApplicationContext(), R.string.start_recovery_next, Toast.LENGTH_LONG).show();
+        finish();
     }
 
     private void showRecovery(LaunchRecoveryPolicy.Failure failure) {
