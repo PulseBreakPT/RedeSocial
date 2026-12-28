@@ -9,9 +9,9 @@
 | | |
 |---|---|
 | Responsável pelo tratamento | **Por preencher** (nome, morada e NIF, os mesmos de `src/legal/dono.ts`) |
-| Contacto para dados pessoais | **Por preencher** |
+| Contacto para dados pessoais | `privacidade@lusorae.pt`, contacto e revisão registados em `src/legal/dono.ts` em 27/12/2026; reconfirmar entrega e acompanhamento após alterações à caixa. |
 | Encarregado da proteção de dados | **Por decidir.** O art. 37.º obriga a ter um quando a atividade principal é seguir pessoas de forma regular e em grande escala. Uma rede social com muita gente pode lá chegar: decidir com o advogado antes de abrir e escrever aqui a razão. |
-| Alojamento (subcontratante) | **Por preencher** (empresa, país e contrato do art. 28.º) |
+| Alojamento (subcontratante) | Hostinger, VPS em França (Paris), conforme `src/legal/dono.ts`. **Por completar:** confirmar entidade contratual, regiões e contrato do art. 28.º e garantias aplicáveis. |
 
 ## Atividades
 
@@ -19,7 +19,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 
 ### 1. Conta e entrada
 
-- **Para quê:** criar a conta, confirmar a idade e deixar entrar só quem é dono dela.
+- **Para quê:** criar a conta, calcular o escalão etário declarado e deixar entrar só quem é dono dela. A data de nascimento não comprova a idade. A beta real está prevista para adultos; `server/config.ts` permite configuração explícita e `server/adult-beta.test.ts` especifica a recusa de novos menores, preservando apoio, segurança e direitos das contas anteriores. Confirmar a configuração efetiva antes de declarar o controlo operacional.
 - **De quem:** pessoas com conta, a partir dos 13 anos.
 - **Que dados:** nome, nome de utilizador, data de nascimento, email ou telemóvel, palavra-passe transformada (scrypt), segundo passo, chaves de acesso, e, por cada sessão, IP, navegador e horas.
 - **Base legal:** contrato (b). Segurança das sessões: interesse legítimo (f).

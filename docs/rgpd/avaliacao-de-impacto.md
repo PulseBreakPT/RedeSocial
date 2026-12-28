@@ -4,16 +4,22 @@
 
 ## É preciso fazê-la?
 
-**Sim, pela nossa leitura.** O art. 35.º pede-a quando há risco elevado, e as orientações europeias apontam que, na maioria dos casos, dois critérios indicam necessidade de AIPD; não é uma regra automática. O Largo apresenta riscos que justificam uma avaliação antes do lançamento:
+**Sim, pela nossa leitura.** O art. 35.º pede-a quando há risco elevado, e as orientações europeias apontam que, na maioria dos casos, dois critérios indicam necessidade de AIPD; não é uma regra automática. O Lusorae apresenta riscos que justificam uma avaliação antes do lançamento, distinguindo a beta 18+ da eventual abertura futura a menores:
 
-| Critério | No Largo |
+| Critério | No Lusorae |
 |---|---|
-| Pessoas vulneráveis | Aceita contas a partir dos 13 anos |
+| Pessoas vulneráveis | A beta real destina-se a adultos (18+). A idade é declarada e não comprovada; continuam os riscos de falsa declaração, contas anteriores e de interação entre adultos vulneráveis. Uma eventual abertura a menores a partir dos 13 anos é uma decisão futura, não a configuração desta beta. |
 | Dados muito pessoais | Mensagens privadas, posição partilhada, o que cada um conta sobre si |
 | Avaliação de pessoas | A ordem do Início dá pontos a pessoas e assuntos; há sinais automáticos no texto do que se publica: burla, ameaça, ódio, ataques, perigo para menores, conteúdo sexual, spam e pessoa em risco |
 | Grande escala | A escala é um cenário de crescimento, não uma dimensão atual comprovada |
 
-Confirmar também na lista de tratamentos que a CNPD sujeita a avaliação (Regulamento n.º 1/2018 da CNPD).
+Verificar, perante os tratamentos efetivamente realizados, a [lista de tratamentos sujeitos a AIPD da CNPD](https://www.cnpd.pt/organizacoes/outras-obrigacoes/avaliacao-de-impacto/) (Regulamento n.º 798/2018). A consulta prévia do art. 36.º é distinta da elaboração da AIPD e exige decisão do responsável quando o risco residual elevado não possa ser mitigado.
+
+## Evidência e alcance da idade na beta (28/12/2026)
+
+- `server/config.ts` ativa o modo 18+ por defeito na configuração real, mas admite desativação explícita; confirmar o valor efetivo na infraestrutura antes de declarar o controlo operacional.
+- `server/adult-beta.test.ts` especifica testes HTTP/WebSocket num servidor isolado: recusa menores e datas inválidas antes de criar conta/sessão; preserva acesso a apoio, segurança, exportação e apagamento em contas anteriores, sem funções sociais. Não comprova a idade real, a configuração instalada nem um ensaio num Android físico.
+- O art. 8.º do RGPD e o art. 16.º da [Lei n.º 58/2019](https://diariodarepublica.pt/dr/detalhe/lei/58-2019-123815982) têm âmbito específico de consentimento, não estabelecendo uma idade geral de admissão à rede. Aplicar medidas de garantia da idade proporcionais e minimizadas, considerando a [declaração 1/2025 do CEPD](https://www.edpb.europa.eu/documents/statement/statement-12025-on-age-assurance_en). Nenhuma reabertura ou alteração de política de idade é autorizada por esta revisão documental.
 
 ## O que se faz com os dados
 
@@ -24,10 +30,10 @@ Uma pessoa cria conta, diz a idade, escreve, publica e conversa. O servidor guar
 | Pergunta | Resposta |
 |---|---|
 | Pede-se só o que faz falta? | Obrigatórios: nome, data de nascimento e um contacto. O resto é opcional. |
-| Porquê a data inteira e não só a idade? | Para confirmar os 13 e os 18 anos e lembrar os anos. Os amigos veem só o dia e o mês, e pode esconder-se. |
+| Porquê a data inteira e não só a idade? | Calcula o escalão etário declarado e permite lembrar os aniversários. Não comprova a idade real; deve avaliar-se se basta uma informação menos precisa por finalidade. Os amigos podem ver só o dia e o mês, conforme as definições. |
 | Dá para usar sem ordem automática? | Sim, no separador Recente. Os pontos podem ser limpos. |
 | Os sinais automáticos decidem alguma coisa? | Não. Chamam uma pessoa da equipa, que decide e tem de dar o motivo. Há recurso. |
-| Como se exercem os direitos? | Exportar, corrigir, limitar quem vê e apagar a conta, tudo nas Definições. O restante, pelo contacto oficial de privacidade (ainda por configurar). Na beta, há apoio interno autenticado, que não substitui esse contacto. |
+| Como se exercem os direitos? | Exportar, corrigir, limitar quem vê e apagar a conta, tudo nas Definições. O restante, pelo contacto de privacidade publicado, sujeito a confirmação operacional atual. Na beta, há apoio interno autenticado, que não substitui esse contacto. |
 | Quanto tempo ficam? | Prazos no registo. Há quatro por fixar. |
 
 ## Riscos
@@ -40,7 +46,7 @@ Probabilidade e gravidade de 1 (baixa) a 4 (muito alta). «Depois» é o que sob
 | 2 | Fuga da base de dados | Toda a gente | 2 × 4 | Permissões no servidor, cópias cifradas, conversas secretas cifradas entre aparelhos | 2 × 4 |
 | 3 | A equipa lê o que não deve | Quem conversa em privado | 2 × 4 | A equipa não abre conversas; só vê o que foi denunciado; cargos com permissões; cada ação fica escrita e não se apaga | 1 × 3 |
 | 4 | Um adulto aborda uma criança | Pessoas de 13 a 17 anos | 3 × 4 | Conta privada, mensagens só de amigos, bloqueio da publicação e conversa no servidor real até existir validação proporcional; nenhuma relação adulta sem prova concede poderes; apoio acessível, sinais de risco, denúncia em cada mensagem | 2 × 4 |
-| 5 | Alguém mente na idade | Crianças com menos de 13 | 4 × 3 | Data de nascimento obrigatória, denúncia de conta de criança, apagamento | 3 × 3 |
+| 5 | Alguém mente na idade | Pessoas com menos de 18, incluindo crianças | 4 × 3 | Data de nascimento obrigatória; o servidor em modo de beta adulta recusa novos registos de menores e datas inválidas, limita contas anteriores e permite denúncia e exercício de direitos. Não comprova a maioridade real. | 3 × 3 |
 | 6 | Perseguição pela posição ou pelos hábitos | Quem foge de alguém | 2 × 4 | Posição só quando se partilha, com fim; bloqueio total; «última vez» que se pode esconder; a meteorologia usa a terra escrita e não o aparelho | 1 × 4 |
 | 7 | O IP fica à vista numa chamada | Quem liga a desconhecidos | 3 × 2 | Está dito na política de privacidade | 3 × 2 |
 | 8 | O Início fecha as pessoas numa bolha ou prende-as | Toda a gente, mais os novos | 2 × 3 | Separador Recente, fim da lista, limites de tempo e descanso, sem sequências nem prémios | 1 × 2 |
