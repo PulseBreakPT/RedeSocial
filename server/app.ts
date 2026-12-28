@@ -26,6 +26,7 @@ import { dropFromRooms } from '../core/rooms';
 import { createDb, tableOf } from '../core/store';
 import { MIN, newId } from '../core/text';
 import { tick } from '../core/tick';
+import { childSafetyAlerts, childSafetyConfig } from './childSafetyAlerts';
 import type { Config } from './config';
 import * as ext from './services';
 import { disk, postgres, sqlite, type Change } from './storage';
@@ -56,6 +57,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   // ---------- pessoas ligadas ----------
   const live = new Map<string, Set<WebSocket>>(), bySession = new Map<string, Set<WebSocket>>(), gone = new Map<string, NodeJS.Timeout>();
   const deliver = services.deliver ?? ext.deliverer(cfg), push = ext.pusher(cfg, vault), ai = services.ai ?? ext.brain(cfg), mailed = new Map<string, number>();
+  const reservedAlerts=childSafetyAlerts(vault,childSafetyConfig(cfg),deliver,settle);
   const backup = backupConfig(cfg.backupDir,cfg.backupKey,[cfg.web,cfg.media]);
   const identities=new Map<string,string[]>();
   for (const line of (process.env.LARGO_CONFIRMED_ACCOUNTS??'').split(';')) {
@@ -78,6 +80,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     dropMedia(ids) { if (ids.length) void files.drop(ids).catch((e) => console.error('Falha ao apagar ficheiros',cfg.production?'':(e as Error).name)); },
     closeAccount(u) { for (const s of purge(vault, u)) for (const w of bySession.get(s) ?? []) w.close(4001); },
     signOut(u) { const out = closeSessions(vault, u); for (const s of out) for (const w of bySession.get(s) ?? []) w.close(4001); return out.length; }, access: (u) => accessOf(vault, u),
+    childSafetyAlertStatus:reservedAlerts.status,
     status: () => ({ kind: 'servidor', since: Date.now() - process.uptime() * 1000, store: pg ? 'Postgres' : 'SQLite', memory: process.memoryUsage().rss, sockets: [...live.values()].reduce((t, l) => t + l.size, 0), queue: queue.length, minutes: pulse(), services: [['Email', methods.email], ['SMS', methods.sms], ['Notificações push', !!push.key], ['Entrar com Google', methods.google], ['Entrar com Apple', methods.apple], ['Ajuda com IA', !!ai]] }),
   };
   // Quantos pedidos por minuto, quantos falharam do nosso lado e quanto demoraram. Só somas, e só da última hora.
@@ -224,10 +227,11 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
       nextReview=Date.now()+86400000;
       void inactiveAccounts(as(ctx(),'sistema'),vault,deliver).then(settle).catch(()=>console.error('Falha na revisão de contas inativas.'));
     }
-    sweepVault(vault, Date.now()); void settle(); }, 15_000);
+    sweepVault(vault, Date.now()); void reservedAlerts.tick(as(ctx(),'sistema')).catch(()=>console.error('Falha na fila reservada de alertas.')); void settle(); }, 15_000);
   // Ao reiniciar ninguém está em chamada: as que ficaram abertas terminam.
   for (const m of db.roomMembers.all()) dropFromRooms(ctx(m.user), m.user); await settle();
+  void reservedAlerts.tick(as(ctx(),'sistema')).catch(()=>console.error('Falha na fila reservada de alertas.'));
   await warmLoginDummy(ext.hash);
   await new Promise<void>((ok, no) => { server.once('error', no); server.listen({port:cfg.port,host:cfg.bindHost}, () => ok()); });
-  return { db, vault, settle, address: (server.address() as { address: string }).address, port: (server.address() as { port: number }).port, async stop() { clearInterval(beat); clearInterval(clock); gone.forEach((t) => clearTimeout(t)); await Promise.all([...wss.clients].map((c) => new Promise<void>((ok) => { c.once('close', () => ok()); c.close(1012); setTimeout(() => c.terminate(), 300).unref(); }))); server.closeAllConnections(); await new Promise((ok) => server.close(ok)); await settle(); closed = true; await store.close(); } };
+  return { db, vault, settle, address: (server.address() as { address: string }).address, port: (server.address() as { port: number }).port, async stop() { clearInterval(beat); clearInterval(clock); await reservedAlerts.stop().catch(()=>console.error('Falha na fila reservada de alertas.')); gone.forEach((t) => clearTimeout(t)); await Promise.all([...wss.clients].map((c) => new Promise<void>((ok) => { c.once('close', () => ok()); c.close(1012); setTimeout(() => c.terminate(), 300).unref(); }))); server.closeAllConnections(); await new Promise((ok) => server.close(ok)); await settle(); closed = true; await store.close(); } };
 }

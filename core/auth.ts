@@ -31,7 +31,7 @@ export interface AuthEnv {
   /** OTP de baixa entropia: servidor usa MAC com chave que nunca é escrita na base. */
   codeDigest?(value:string):Promise<string>;
   x: Ctx; vault: Vault; methods: Methods; tokens: string[]; set(tokens: string[]): void; ua: string; ip: string; origin: string; site: string; admin?: string; allowFirstAdmin?: boolean;
-  hash(p: string): Promise<string>; verify(p: string, h: string): Promise<boolean>; deliver(to: string, subject: string, body: string): Promise<void>; hit(key: string, max: number, per: number): void; closed(sessions: string[]): void;
+  hash(p: string): Promise<string>; verify(p: string, h: string): Promise<boolean>; deliver(to: string, subject: string, body: string, options?: {internalChildAlert?: true}): Promise<void>; hit(key: string, max: number, per: number): void; closed(sessions: string[]): void;
   passkeys(): Promise<typeof import('./passkeys')>;
 }
 
