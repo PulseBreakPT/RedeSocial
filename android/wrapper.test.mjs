@@ -100,7 +100,7 @@ test('recuperação do arranque mantém TWA, origem, proteções e uma única te
   const policy=read('./app/src/main/java/pt/lusorae/app/LaunchRecoveryPolicy.java');
   assert.match(launcher,/public final class LusoraeLauncherActivity extends LauncherActivity/);
   assert.match(launcher,/extends QualityEnforcer/);
-  assert.match(launcher,/if \(!confirmed\) return super\.extraCallbackWithResult\(callbackName, args\)/);
+  assert.match(launcher,/if \(failure == null\) return super\.extraCallbackWithResult\(callbackName, args\)/);
   assert.match(launcher,/putBoolean\(LaunchRecoveryPolicy\.QUALITY_ACK_KEY, true\)/);
   assert.match(launcher,/super\.launchTwa\(\)/);
   assert.equal((launcher.match(/super\.launchTwa\(\)/g)||[]).length,1);
@@ -112,9 +112,12 @@ test('recuperação do arranque mantém TWA, origem, proteções e uma única te
   assert.match(launcher,/Intent\.EXTRA_EXCLUDE_COMPONENTS/);
   assert.match(launcher,/putString\(FAILURE_KEY, failure\.name\(\)\)/);
   assert.doesNotMatch(launcher,/catch\s*\(\s*(?:Throwable|RuntimeException|Exception)\b|Log\.|getMessage\(\)|printStackTrace|WebView|setPackage\(|createTwaLauncher\(|getFallbackStrategy\(|LAUNCHING_BROWSER|FLAG_ACTIVITY_NEW_TASK|HttpURLConnection/);
-  // No raw reason is stored, shown or sent; only the boolean triggers policy.
+  // No raw reason is stored, shown or sent; only fixed prefix categories are retained.
   assert.equal((launcher.match(/args\.getString\(/g)||[]).length,1);
-  assert.match(launcher,/args\.getString\(LaunchRecoveryPolicy\.QUALITY_REASON_KEY\) != null/);
+  assert.match(launcher,/args == null \? null : args\.getString\(LaunchRecoveryPolicy\.QUALITY_REASON_KEY\)/);
+  assert.match(policy,/return Failure\.QUALITY_DAL/);
+  assert.match(policy,/return Failure\.QUALITY_OFFLINE/);
+  assert.match(policy,/return Failure\.QUALITY_HTTP/);
   const check=read('./check.sh');
   assert.match(check,/LaunchRecoveryPolicyTest/);
   assert.match(check,/verify_bundle\.py launcher/);
