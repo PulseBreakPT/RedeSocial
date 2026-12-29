@@ -2,7 +2,7 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { ChevronDown, Search, type LucideIcon } from 'lucide-react';
-import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { Menu } from './Menu';
 export { Menu, type Item, type Items } from './Menu';
@@ -58,16 +58,18 @@ export function Row({ lead, title, sub, children, to, onClick, flat, label }: { 
   return <li {...stylex.props(s.row, flat && s.flat)}>{to ? <Go to={to} style={[s.line, s.gap(12), s.grow, s.rowText]}>{inner}</Go> : onClick ? <button type="button" aria-label={label} onClick={onClick} {...stylex.props(s.line, s.gap(12), s.grow, s.rowText, s.asRow)}>{inner}</button> : inner}{children && <Line gap={8} wrap>{children}</Line>}</li>;
 }
 export function Switch({ label, hint, checked, onChange, disabled }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  const hintId = useId();
   // Muda logo ao toque; se a alteração não for aceite, volta atrás sozinho.
   const [want, setWant] = useState<boolean>(), [touched, setTouched] = useState(false), on = want ?? checked;
   useEffect(() => { if (want === undefined) return; const k = setTimeout(() => setWant(undefined), want === checked ? 0 : 2500); return () => clearTimeout(k); }, [want, checked]);
-  return <label {...stylex.props(s.switchRow)}><span><Text as="span" kind="strong">{label}</Text>{hint && <Text as="span" kind="muted">{hint}</Text>}</span><input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={(e) => { setTouched(true); setWant(e.target.checked); onChange(e.target.checked); }} {...stylex.props(s.switch, on && s.switchOn, touched && (on ? s.toOn : s.toOff))} /></label>;
+  return <label {...stylex.props(s.switchRow)}><span><Text as="span" kind="strong">{label}</Text>{hint && <span id={hintId} {...stylex.props(s.muted, s.block)}>{hint}</span>}</span><input type="checkbox" role="switch" aria-label={label} aria-describedby={hint ? hintId : undefined} checked={on} disabled={disabled} onChange={(e) => { setTouched(true); setWant(e.target.checked); onChange(e.target.checked); }} {...stylex.props(s.switch, on && s.switchOn, touched && (on ? s.toOn : s.toOff))} /></label>;
 }
 export const CheckRow = ({ label, hint, checked, onChange }: { label: ReactNode; hint?: string; checked: boolean; onChange: (v: boolean) => void }) => <label {...stylex.props(s.line, s.gap(12), s.switchRow, s.top)} style={{ justifyContent: 'flex-start', alignItems: 'center' }}><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} {...stylex.props(s.check)} /><span><Text as="span" kind="body">{label}</Text>{hint && <Text as="span" kind="small">{hint}</Text>}</span></label>;
 /** Lista de escolha do próprio site. Nunca a do navegador, que no telemóvel abre um menu do sistema. */
 export function Select<V extends string>({ label, value, options, onChange, compact, hint, disabled }: { label: string; value: V; options: (readonly [V, string])[]; onChange: (v: V) => void; compact?: boolean; hint?: string; disabled?: boolean }) {
-  const field = <Menu pick label={label} items={() => options.map(([v, text]) => ({ label: text, on: v === value, run: () => v !== value && onChange(v) }))} trigger={(open, on) => <button type="button" role="combobox" aria-label={label} aria-haspopup="listbox" aria-expanded={on} disabled={disabled} onClick={open} onKeyDown={(e) => { if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); open(); } }} {...stylex.props(inputStyle, s.select, compact && s.compactSelect)}>{options.find(([v]) => v === value)?.[1]}<Icon as={ChevronDown} size={18} style={s.selectIcon} /></button>} />;
-  return compact ? field : <div {...stylex.props(fieldStyle)}><div className="flut"><span>{label}</span>{field}</div>{hint && <Text as="span" kind="small">{hint}</Text>}</div>;
+  const hintId = useId();
+  const field = <Menu pick label={label} items={() => options.map(([v, text]) => ({ label: text, on: v === value, run: () => v !== value && onChange(v) }))} trigger={(open, on) => <button type="button" role="combobox" aria-label={label} aria-describedby={!compact && hint ? hintId : undefined} aria-haspopup="listbox" aria-expanded={on} disabled={disabled} onClick={open} onKeyDown={(e) => { if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); open(); } }} {...stylex.props(inputStyle, s.select, compact && s.compactSelect)}>{options.find(([v]) => v === value)?.[1]}<Icon as={ChevronDown} size={18} style={s.selectIcon} /></button>} />;
+  return compact ? field : <div {...stylex.props(fieldStyle)}><div className="flut"><span>{label}</span>{field}</div>{hint && <span id={hintId} {...stylex.props(s.small, s.block)}>{hint}</span>}</div>;
 }
 export function Chips<V extends string>({ label, options, value, onChange, row }: { /** No telemóvel desliza numa fila só, em vez de ocupar várias linhas. Só dentro de um `Pad`. */ row?: boolean; label: string; options: (readonly [V, string, LucideIcon?])[]; value: V | V[] | undefined; onChange: (v: V) => void }) {
   return <div role="group" data-escolhas aria-label={label} {...stylex.props(s.chips, row && s.chipRow)}>{options.map(([v, text, icon]) => { const on = Array.isArray(value) ? value.includes(v) : v === value; return <button key={v} type="button" aria-pressed={on} onClick={() => onChange(v)} {...stylex.props(s.chip, on && s.chipOn, row && s.whole)}>{icon && <Icon as={icon} size={16} />}{text}</button>; })}</div>;
