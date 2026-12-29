@@ -11,12 +11,35 @@ export const splitFilter = (v = ''): [string, number, number, number] => { const
 export const joinFilter = (id: string, light: number, contrast: number, color: number) => (light === 100 && contrast === 100 && color === 100 ? id : `${id}|${light},${contrast},${color}`);
 export const filterCss = (v?: string) => { const [id, a, b, c] = splitFilter(v), base = FILTERS.find(([k]) => k === id)?.[2] ?? 'none'; return a === 100 && b === 100 && c === 100 ? base : `${base === 'none' ? '' : `${base} `}brightness(${a / 100}) contrast(${b / 100}) saturate(${c / 100})`; };
 
-const event = (el: EventTarget, ok: string) => new Promise<void>((yes, no) => { el.addEventListener(ok, () => yes(), { once: true }); el.addEventListener('error', () => no(new Error(t('Não deu para abrir esse ficheiro.'))), { once: true }); });
+/** Os navegadores podem interromper a leitura de um ficheiro local sem emitir o evento esperado. */
+const mediaEvent = (el: HTMLMediaElement, name: string, start: () => void, limit: number, timeout: string, ready?: () => boolean) => new Promise<void>((yes, no) => {
+  let finished = false;
+  const finish = (error?: Error) => {
+    if (finished) return; finished = true; clearTimeout(timer);
+    el.removeEventListener(name, onReady); el.removeEventListener('error', onError); el.removeEventListener('abort', onError);
+    if (error) no(error); else yes();
+  };
+  const onReady = () => { if (!ready || ready()) finish(); };
+  const onError = () => finish(new Error(t('Este navegador não consegue ler esse ficheiro. Experimenta outra vez ou escolhe outro.')));
+  const timer = setTimeout(() => finish(new Error(t(timeout))), limit);
+  // Ouvir antes de atribuir src ou procurar o fim: não perder eventos imediatos.
+  el.addEventListener(name, onReady); el.addEventListener('error', onError); el.addEventListener('abort', onError);
+  try { start(); if (ready?.()) finish(); } catch { onError(); }
+});
 async function probe(file: Blob, tag: 'video' | 'audio') {
-  const el = document.createElement(tag), url = URL.createObjectURL(file); el.preload = 'metadata'; el.muted = true; el.src = url; await event(el, 'loadedmetadata').catch(() => { throw new Error(t('Este navegador não consegue ler esse ficheiro.')); });
-  // As gravações feitas no navegador não trazem a duração: só aparece depois de saltar para o fim.
-  if (!Number.isFinite(el.duration)) { el.currentTime = 1e7; await event(el, 'durationchange').catch(() => {}); }
-  const out = { dur: Math.round((Number.isFinite(el.duration) ? el.duration : 0) * 10) / 10, ...('videoWidth' in el && { w: el.videoWidth, h: el.videoHeight }) }; URL.revokeObjectURL(url); return out;
+  const el = document.createElement(tag), url = URL.createObjectURL(file);
+  try {
+    el.preload = 'metadata'; el.muted = true;
+    await mediaEvent(el, 'loadedmetadata', () => { el.src = url; }, 20_000, 'A leitura do ficheiro está a demorar demasiado. Tenta novamente.');
+    // As gravações locais podem ter duração infinita até se procurar o fim. Não
+    // deixar um compositor bloqueado nem enviar uma duração inventada.
+    if (!Number.isFinite(el.duration)) await mediaEvent(el, 'durationchange', () => { el.currentTime = 1e7; }, 5_000, 'Não foi possível determinar a duração do ficheiro. Tenta novamente ou escolhe outro.', () => Number.isFinite(el.duration));
+    return { dur: Math.round(el.duration * 10) / 10, ...('videoWidth' in el && { w: el.videoWidth, h: el.videoHeight }) };
+  } finally {
+    // O ficheiro continua com o utilizador; só se liberta o descodificador temporário.
+    try { el.removeAttribute('src'); el.load(); } catch { /* navegador já interrompeu a leitura */ }
+    URL.revokeObjectURL(url);
+  }
 }
 /** Reduz fotografias grandes. Os JPEG passam sempre por aqui, para perderem a localização e o modelo da câmara. Os GIF ficam como estão, para não perderem o movimento. */
 async function shrink(file: File, wanted = 2048): Promise<{ blob: Blob; w: number; h: number }> {
