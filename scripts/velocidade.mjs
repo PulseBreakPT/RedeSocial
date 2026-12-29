@@ -82,4 +82,5 @@ try {
   await until('Conversa depois de selecionar', "!!document.querySelector('[data-pagina-conversa] [data-conversa]')");
   console.log('ok   conversa selecionada abriu após carregar o módulo');
 } catch (e) { failed = true; console.log(`ERRO ${e.message}`); } finally { ws.close(); chrome.kill(); server.close(); await wait(300); rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+if (!failed) await import('./sw-navigation-browser.mjs');
 process.exit(failed ? 1 : 0);
