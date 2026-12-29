@@ -39,7 +39,20 @@ export function privateDatabaseFile(path:string){
 }
 export function postgresConnection(cfg: Pick<Config,'database'|'databaseSsl'|'url'> & {production?:boolean}){
   let uri:URL;try{uri=new URL(cfg.database??'');}catch{throw new Error('DATABASE_URL inválido.');}
-  if(!['postgres:','postgresql:'].includes(uri.protocol)||!uri.hostname)throw new Error('DATABASE_URL deve ser uma ligação PostgreSQL válida.');
+  if(!['postgres:','postgresql:'].includes(uri.protocol)||!uri.hostname||!uri.username||!uri.pathname||uri.pathname==='/'||uri.hash||uri.hostname.includes('%'))throw new Error('DATABASE_URL exige utilizador, host TCP e base de dados explícitos, sem fragmento.');
+  // pg-connection-string dá precedência aos parâmetros da query sobre a autoridade
+  // (host, porta, utilizador, password). Um host alternativo pode invalidar a
+  // decisão de loopback/TLS abaixo. Parâmetros repetidos também são ambíguos:
+  // URLSearchParams.get lê o primeiro mas o parser do driver conserva o último.
+  const overrides=new Set(['host','hostaddr','port','user','username','password','database','dbname','connectionstring']),seen=new Set<string>();
+  for(const name of uri.searchParams.keys()){
+    const normalized=name.toLowerCase();
+    if(overrides.has(normalized)||seen.has(normalized))throw new Error('DATABASE_URL contém parâmetros de ligação alternativos ou repetidos.');
+    seen.add(normalized);
+  }
+  // Impede o fallback implícito para PGPORT de outro ambiente/serviço.
+  if(!uri.port)uri.port='5432';
+  if(Number(uri.port)<1)throw new Error('DATABASE_URL contém uma porta inválida.');
   const loopback=['localhost','127.0.0.1','[::1]'].includes(uri.hostname.toLowerCase()), production=cfg.production??(/^https:/i.test(cfg.url)||process.env.NODE_ENV==='production');
   const mode=uri.searchParams.get('sslmode')?.toLowerCase(), tlsFlag=uri.searchParams.get('ssl')?.toLowerCase();
   if(production&&!loopback&&(!cfg.databaseSsl||['disable','allow','prefer','no-verify'].includes(mode??'')||['0','false','no'].includes(tlsFlag??'')))throw new Error('PostgreSQL remoto em produção exige TLS com verificação de certificado.');
