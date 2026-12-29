@@ -24,15 +24,18 @@ export function Write({ label, value, onChange, onSend, up, all, style, ref, onK
   const { data } = useGetIf(open, 'suggest', { kind, q: word?.[2] ?? '' });
   const shout = all && open && kind === 'pessoa' && 'todos'.startsWith(word[2]!.toLowerCase()) ? [{ key: 'todos', who: undefined, text: t('Toda a gente') }] : [];
   const items = !open ? [] : !data ? shout : kind === 'pessoa' ? [...shout, ...data.people.slice(0, 6).map((p) => ({ key: p.handle, who: p, text: p.name }))] : data.tags.slice(0, 6).map((x) => ({ key: x as string, who: undefined, text: `#${x}` }));
+  // A lista pode mudar enquanto se escreve; o foco virtual tem sempre de apontar para uma opção existente.
+  const active = Math.min(pick, items.length - 1), optionId = (index: number) => `${id}-opcao-${index}`;
   const take = (key: string) => { const start = at - word![2]!.length, next = `${value.slice(0, start)}${key} ${value.slice(at)}`; caret.current = start + key.length + 1; onChange(next); setAt(caret.current); setPick(0); };
   const key = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (items.length) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setPick((k) => (k + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length); return; } if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); take(items[pick]!.key); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOff(word![0]); return; } }
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || (items.length && (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey))) { onKeyDown?.(e); return; }
+    if (items.length) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setPick((k) => (Math.min(k, items.length - 1) + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length); return; } if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); take(items[active]!.key); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOff(word![0]); return; } }
     if (onSend && e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); return; } onKeyDown?.(e);
   };
   return (
     <div {...stylex.props(s.box)}>
-      <textarea ref={el} rows={1} aria-label={label} placeholder={label} value={value} role="combobox" aria-expanded={items.length > 0} aria-controls={id} aria-autocomplete="list" onChange={(e) => { onChange(e.target.value); setAt(e.target.selectionStart); setPick(0); }} onSelect={(e) => setAt(e.currentTarget.selectionStart)} onKeyDown={key} {...rest} {...stylex.props(inputStyle, s.area, style)} />
-      {items.length > 0 && <div id={id} role="listbox" aria-label={t('Sugestões')} {...stylex.props(s.list, up ? s.above : s.below)}>{items.map((i, k) => <button key={i.key} type="button" role="option" aria-selected={k === pick} tabIndex={-1} onPointerDown={(e) => { e.preventDefault(); take(i.key); }} {...stylex.props(s.item, k === pick && s.on)}>{i.who ? <Avatar who={i.who} size={32} /> : <Icon as={kind === 'pessoa' ? Megaphone : Hash} size={17} />}<span>{i.text}{kind === 'pessoa' && <span {...stylex.props(s.sub)}> @{i.key}</span>}</span></button>)}</div>}
+      <textarea ref={el} rows={1} aria-label={label} placeholder={label} value={value} aria-haspopup="listbox" aria-controls={items.length ? id : undefined} aria-activedescendant={items.length ? optionId(active) : undefined} aria-autocomplete="list" onChange={(e) => { onChange(e.target.value); setAt(e.target.selectionStart); setPick(0); }} onSelect={(e) => setAt(e.currentTarget.selectionStart)} onKeyDown={key} {...rest} {...stylex.props(inputStyle, s.area, style)} />
+      {items.length > 0 && <div id={id} role="listbox" aria-label={t('Sugestões')} {...stylex.props(s.list, up ? s.above : s.below)}>{items.map((i, k) => <button key={i.key} id={optionId(k)} type="button" role="option" aria-selected={k === active} tabIndex={-1} onPointerDown={(e) => { e.preventDefault(); take(i.key); }} {...stylex.props(s.item, k === active && s.on)}>{i.who ? <Avatar who={i.who} size={32} /> : <Icon as={kind === 'pessoa' ? Megaphone : Hash} size={17} />}<span>{i.text}{kind === 'pessoa' && <span {...stylex.props(s.sub)}> @{i.key}</span>}</span></button>)}</div>}
     </div>
   );
 }
