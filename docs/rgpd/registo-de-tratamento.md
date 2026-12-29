@@ -20,7 +20,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 ### 1. Conta e entrada
 
 - **Para quê:** criar a conta, calcular o escalão etário declarado e deixar entrar só quem é dono dela. A data de nascimento não comprova a idade. A beta real está prevista para adultos; `server/config.ts` permite configuração explícita e `server/adult-beta.test.ts` especifica a recusa de novos menores, preservando apoio, segurança e direitos das contas anteriores. Confirmar a configuração efetiva antes de declarar o controlo operacional.
-- **De quem:** pessoas com conta, a partir dos 13 anos.
+- **De quem:** novos titulares adultos (18+) na configuração de beta adulta; contas anteriores com idade declarada inferior ou desconhecida conservam o tratamento necessário à segurança e ao exercício de direitos, sem funções sociais. A admissão futura a partir dos 13 anos não é a política atual e exige avaliação prévia.
 - **Que dados:** nome, nome de utilizador, data de nascimento, email ou telemóvel, palavra-passe transformada (scrypt), segundo passo, chaves de acesso, e, por cada sessão, IP, navegador e horas.
 - **Base legal:** contrato (b). Segurança das sessões: interesse legítimo (f).
 - **Quem recebe:** alojamento; serviço de email Hostinger (endereço destinatário e conteúdo transacional: códigos de confirmação, entrada e recuperação, e boas-vindas após confirmação do contacto); serviço de SMS apenas se configurado (contacto e texto); Google e Apple, só se a pessoa entrar por lá.
@@ -82,7 +82,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 
 ### 8. Contas de menores
 
-- **Para quê:** proteger contas dos 13 aos 17 anos (até completarem 18).
+- **Para quê:** proteger contas anteriores dos 13 aos 17 anos (até completarem 18) e descrever o cenário futuro de admissão de menores. Na configuração real de beta adulta, a atividade social de menores está indisponível e a supervisão real não é ativada sem prova. A descrição não autoriza a admissão futura.
 - **De quem:** a pessoa menor e quem a supervisiona.
 - **Que dados:** a ligação entre as duas contas, o limite de tempo, o descanso e os pedidos de mais tempo. Também o nome, o dia e o sítio de um encontro a que a pessoa menor diga que vai, se quem o marcou não for seu amigo.
 - **Base legal:** validar separadamente cada finalidade, o fundamento contratual aplicável e os tratamentos com base em consentimento. O artigo 16.º da Lei n.º 58/2019 permite consentimento autónomo aos 13 anos no âmbito do artigo 8.º do RGPD; a proteção interna até aos 18 anos é distinta. #107 bloqueia supervisões reais não verificadas.
