@@ -25,7 +25,7 @@ afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals(); });
 describe('bem-estar: não confundir informação indisponível com ausência de conversas', () => {
   it('não sugere falta de conversas enquanto aguarda a resposta da semana', async () => {
     let finish!: (value: unknown) => void;
-    vi.mocked(rpc).mockImplementation(op => (op === 'friendships' ? new Promise(resolve => { finish = resolve; }) : Promise.resolve(usage)) as never);
+    vi.mocked(rpc).mockImplementation((...args: unknown[]) => (args[0] === 'friendships' ? new Promise(resolve => { finish = resolve; }) : Promise.resolve(usage)) as never);
     open();
     expect(nudge()).toBeNull();
     expect(screen.getByText('A carregar a tua semana…')).toBeTruthy();
@@ -35,7 +35,7 @@ describe('bem-estar: não confundir informação indisponível com ausência de 
   });
   it('uma falha de leitura não gera sugestão; só aparece após a confirmação de zero', async () => {
     let tries = 0;
-    vi.mocked(rpc).mockImplementation(op => (op === 'friendships' ? (++tries === 1 ? Promise.reject(new Error('Rede indisponível.')) : Promise.resolve({ week: 0 })) : Promise.resolve(usage)) as never);
+    vi.mocked(rpc).mockImplementation((...args: unknown[]) => (args[0] === 'friendships' ? (++tries === 1 ? Promise.reject(new Error('Rede indisponível.')) : Promise.resolve({ week: 0 })) : Promise.resolve(usage)) as never);
     open();
     await screen.findByText('Não foi possível carregar a tua semana.');
     expect(nudge()).toBeNull();
@@ -45,7 +45,7 @@ describe('bem-estar: não confundir informação indisponível com ausência de 
   });
   it('se uma atualização falhar conserva a contagem anterior sem sugerir a partir de dados desatualizados', async () => {
     let tries = 0;
-    vi.mocked(rpc).mockImplementation(op => (op === 'friendships' ? (++tries === 1 ? Promise.resolve({ week: 0 }) : Promise.reject(new Error('Rede indisponível.'))) : Promise.resolve(usage)) as never);
+    vi.mocked(rpc).mockImplementation((...args: unknown[]) => (args[0] === 'friendships' ? (++tries === 1 ? Promise.resolve({ week: 0 }) : Promise.reject(new Error('Rede indisponível.'))) : Promise.resolve(usage)) as never);
     const client = open();
     await waitFor(() => expect(nudge()).not.toBeNull());
     await act(async () => { await client.invalidateQueries({ predicate: q => q.queryKey[1] === 'friendships' }); });
@@ -55,7 +55,7 @@ describe('bem-estar: não confundir informação indisponível com ausência de 
   });
   it('o tempo pode ser recuperado independentemente, mantendo os controlos de limite disponíveis', async () => {
     let tries = 0;
-    vi.mocked(rpc).mockImplementation(op => (op === 'friendships' ? Promise.resolve({ week: 1 }) : (++tries === 1 ? Promise.reject(new Error('Rede indisponível.')) : Promise.resolve(usage))) as never);
+    vi.mocked(rpc).mockImplementation((...args: unknown[]) => (args[0] === 'friendships' ? Promise.resolve({ week: 1 }) : (++tries === 1 ? Promise.reject(new Error('Rede indisponível.')) : Promise.resolve(usage))) as never);
     open();
     await screen.findByText('Não foi possível carregar o teu tempo.');
     expect(screen.getByRole<HTMLButtonElement>('combobox', { name: 'Limite por dia' }).disabled).toBe(false);
