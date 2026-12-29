@@ -18,7 +18,8 @@ import {isolatedReviewWeather} from '../server/reviewWeather';
 import {start} from '../server/app';
 import {REVIEW_BASE,REVIEW_RESERVED} from '../core/reviewPrefix';
 import {TERMS} from '../core/terms';
-import {assessOpenPrefixPhase,openPhaseChecks} from './public-prefix-phase.mjs';
+import {openPhaseChecks} from './public-prefix-phase.mjs';
+import {inspectOpenPrefixPhase} from './open-prefix-observations.mjs';
 const binary=['/usr/sbin/nginx','/usr/bin/nginx','/usr/local/sbin/nginx'].find(p=>existsSync(p));
 if(!binary)throw Error('Nginx binary unavailable; run on an isolated authorized fixture host only.');
 if(process.getuid?.()===0)throw Error('Run this fixture as an unprivileged user.');
@@ -64,7 +65,7 @@ try{
  // Model institutional/legal/DAL bytes only; actual publicRoot selection and
  // live legal/DAL hashes are independently required, not established here.
  normalFront=createServer((q,r)=>{
-  const p=q.url??'';const body=docs.get(p);if(body!==undefined){r.writeHead(200,{'content-type':p.endsWith('.json')?'application/json':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; frame-ancestors 'none'"});r.end(body);return;}
+  const p=q.url??'';const body=docs.get(p);if(body!==undefined){r.writeHead(200,{'content-type':p.endsWith('.json')?'application/json':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer'});r.end(body);return;}
   const up=httpRequest({hostname:'127.0.0.1',port:normalClosed!.port,path:p,method:q.method,headers:q.headers},res=>{r.writeHead(res.statusCode??503,res.headers);res.pipe(r);});
   up.on('error',()=>{if(!r.headersSent)r.writeHead(503);r.end();});q.pipe(up);
  });
@@ -104,15 +105,11 @@ try{
   w.once('unexpected-response',(_q,res)=>{clearTimeout(timer);const observation={headers:headersOf(res),tlsVerified:(res.socket as import('node:tls').TLSSocket).authorized};res.once('end',()=>{if(w.readyState===WebSocket.CONNECTING)w.terminate();});res.resume();ok(observation);});
   w.once('open',()=>{clearTimeout(timer);w.terminate();no(Error('Unexpected anonymous WS'));});w.once('error',e=>{clearTimeout(timer);no(e);});
  });
- const observations:Record<string,unknown>={};
- for(const c of openPhaseChecks){
-  if(c.method==='WS'){observations[c.name]=await observeWs();continue;}
-  const r=await req(c.path,c.method,c.method==='POST'?{origin:canonical}:{},c.method==='POST'?{}:undefined);
-  const rec:Record<string,unknown>={headers:r.headers,tlsVerified:r.tlsVerified,...(c.hash?{bodySha256:digest(r.body)}:{})};
-  if(c.noAccounts){const state=JSON.parse(r.body.toString());Object.assign(rec,{anonymousAccounts:Array.isArray(state.accounts)?state.accounts.length:-1,anonymousMeAbsent:state.me===undefined,registrationClosed:state.registrationClosed===true,adultBetaOnly:state.methods?.adultBetaOnly===true});}
-  observations[c.name]=rec;
- }
- const result=assessOpenPrefixPhase('open-review-prefix',observations,manifest);assert.equal(result.verdict,'anonymous-observations-consistent',JSON.stringify(result.results.filter((r:any)=>r.issues.length)));
+ const result=await inspectOpenPrefixPhase({phase:{phase:'open-review-prefix'},manifest,transport:async c=>{
+  if(c.method==='WS')return {...await observeWs(),body:Buffer.alloc(0)};
+  return req(c.path,c.method,c.method==='POST'||c.name==='normal-state-get-denied'?{origin:canonical}:{},c.method==='POST'?{}:undefined);
+ }});
+ assert.equal(result.verdict,'anonymous-observations-consistent',JSON.stringify(result.results.filter((r:any)=>r.issues.length)));
  // Positive review broker and no-fallback under actual Nginx/Unix.
  const form=await req(prefixReviewEntry,'GET',{authorization:basic});assert.equal(form.status,200);
  const proof=await req(prefixReviewEntry,'POST',{authorization:basic,origin:canonical},{});assert.equal(proof.status,303);
