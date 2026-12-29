@@ -17,17 +17,68 @@ main{width:100%;max-width:28rem;margin:auto;padding:clamp(1.25rem,5vw,2rem);back
 h1{margin:0;font-size:clamp(1.5rem,5.5vw,2rem);line-height:1.2;font-weight:750;letter-spacing:-.035em}
 p{margin:1rem 0 1.5rem;color:var(--muted);font-size:1rem;line-height:1.6}
 a{display:flex;align-items:center;justify-content:center;min-height:3.25rem;width:100%;padding:.75rem 1rem;border-radius:.875rem;background:var(--blue);color:#fff;text-decoration:none;text-align:center;font-size:1rem;font-weight:650;line-height:1.35}
+#retry-status{margin:0;font-size:.875rem;line-height:1.45}#retry-status:not(:empty){margin:.75rem 0 0}
 a:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
 @media (prefers-color-scheme:dark){:root{--wash:#0e0e0e;--paper:#191919;--ink:#fff;--muted:#c5c5c5;--edge:#3b3b3b}main{box-shadow:none}}
 @media (forced-colors:active){a{border:2px solid ButtonText;forced-color-adjust:auto}}
 `;
+const unavailableScript = `(()=>{
+  const retry=document.getElementById('retry-link'), status=document.getElementById('retry-status');
+  if(!retry||!status)return;
+  const auto=document.querySelector('main').hasAttribute('data-autoretry');
+  // Só um contador e um prazo, nunca URL, sessão, texto ou credencial.
+  // O âmbito reservado tem chave própria e o sessionStorage pertence ao separador.
+  const key=location.pathname.startsWith('/__lusorae_review/')?'lusorae-review:network-recovery-v1':'lusorae:network-recovery-v1';
+  const backoff=[2000,5000,12000],windowMs=90000;
+  let timer,busy=false;
+  const cancel=()=>{if(timer!==undefined){clearTimeout(timer);timer=undefined;}};
+  const get=()=>{
+    try{
+      const now=Date.now(),raw=sessionStorage.getItem(key),state=raw?JSON.parse(raw):null;
+      if(state&&Number.isInteger(state.count)&&state.count>=0&&state.count<=backoff.length&&Number.isFinite(state.until)&&state.until>now&&state.until<=now+windowMs)return state;
+      return {count:0,until:now+windowMs};
+    }catch{return null;}
+  };
+  const paused='As tentativas automáticas estão em pausa. Podes tentar novamente.';
+  const offline='O navegador indica ausência de ligação. A aguardar a reconexão.';
+  const reload=automatic=>{
+    if(busy)return;
+    cancel();
+    if(automatic){
+      if(navigator.onLine===false){status.textContent=offline;return;}
+      const state=get();
+      if(!state||state.count>=backoff.length){status.textContent=paused;return;}
+      try{
+        const value=JSON.stringify({count:state.count+1,until:state.until});
+        sessionStorage.setItem(key,value);
+        if(sessionStorage.getItem(key)!==value)throw Error('Storage unavailable');
+      }catch{status.textContent=paused;return;}
+    }
+    busy=true;status.textContent='A tentar estabelecer ligação…';retry.setAttribute('aria-disabled','true');
+    // Este documento só nasce como fallback de uma navegação GET. Recarregar
+    // preserva caminho, query e fragmento; nunca imita o envio de um formulário.
+    location.reload();
+  };
+  const schedule=()=>{
+    cancel();
+    if(busy||!auto)return;
+    if(navigator.onLine===false){status.textContent=offline;return;}
+    const state=get();
+    if(!state||state.count>=backoff.length){status.textContent=paused;return;}
+    status.textContent='Vamos voltar a tentar automaticamente daqui a instantes.';
+    timer=setTimeout(()=>reload(true),backoff[state.count]);
+  };
+  retry.addEventListener('click',e=>{e.preventDefault();reload(false);});
+  window.addEventListener('online',schedule);window.addEventListener('offline',schedule);
+  schedule();
+})();`;
 const navigationUnavailable = (status) => {
   const message = status === 404 ? 'Esta página não pôde ser encontrada. Tenta novamente daqui a instantes.'
     : status >= 500 ? 'O serviço não respondeu corretamente. Tenta novamente daqui a instantes.'
     : 'Verifica a ligação à Internet ou tenta novamente daqui a instantes.';
   return new Response(
-    `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Lusorae — Temporariamente indisponível</title><style>${unavailableStyle}</style></head><body><main aria-labelledby="unavailable-title"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900" aria-hidden="true" focusable="false"><rect x="0" y="0" width="900" height="900" rx="210" fill="#2A5CEA"/><g transform="translate(76.5 62.5) scale(0.83)"><path fill="#FFFFFF" d="M231 529 C226 492 222 458 222 422 C222 218 350 31 505 31 C593 31 648 92 648 191 C648 353 528 495 391 622 C406 662 434 685 465 685 C520 685 577 631 654 631 C703 631 735 650 765 650 C808 650 843 619 861 602 Q879 585 881 616 C887 702 814 776 723 776 C687 776 671 771 650 771 C589 771 529 838 439 838 Q349 838 298 763 C252 827 189 866 124 866 C53 866 8 819 8 742 C8 642 99 560 231 529 Z M347 490 C453 377 523 263 523 186 Q523 147 496 147 C428 147 344 321 347 490 Z M248 627 C177 641 111 698 111 740 Q111 767 137 767 C177 767 228 695 248 627 Z" fill-rule="evenodd"/><circle cx="742" cy="431" r="114" fill="#FFFFFF"/></g></svg><span>Lusorae</span></div><h1 id="unavailable-title">Lusorae está temporariamente indisponível</h1><p>${message}</p><a href="">Tentar novamente</a></main></body></html>`,
-    {status:200, headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'sha256-Rb3ek3Ncyw6EsQuI07O9rn+Mh3gsSpEg0mTbCyzoJ5Q='; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}}
+    `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Lusorae — Temporariamente indisponível</title><style>${unavailableStyle}</style></head><body><main aria-labelledby="unavailable-title"${status === 404 ? '' : ' data-autoretry'}><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900" aria-hidden="true" focusable="false"><rect x="0" y="0" width="900" height="900" rx="210" fill="#2A5CEA"/><g transform="translate(76.5 62.5) scale(0.83)"><path fill="#FFFFFF" d="M231 529 C226 492 222 458 222 422 C222 218 350 31 505 31 C593 31 648 92 648 191 C648 353 528 495 391 622 C406 662 434 685 465 685 C520 685 577 631 654 631 C703 631 735 650 765 650 C808 650 843 619 861 602 Q879 585 881 616 C887 702 814 776 723 776 C687 776 671 771 650 771 C589 771 529 838 439 838 Q349 838 298 763 C252 827 189 866 124 866 C53 866 8 819 8 742 C8 642 99 560 231 529 Z M347 490 C453 377 523 263 523 186 Q523 147 496 147 C428 147 344 321 347 490 Z M248 627 C177 641 111 698 111 740 Q111 767 137 767 C177 767 228 695 248 627 Z" fill-rule="evenodd"/><circle cx="742" cy="431" r="114" fill="#FFFFFF"/></g></svg><span>Lusorae</span></div><h1 id="unavailable-title">Lusorae está temporariamente indisponível</h1><p>${message}</p><a id="retry-link" href="">Tentar novamente</a><p id="retry-status" role="status" aria-live="polite"></p></main><script>${unavailableScript}</script></body></html>`,
+    {status:200, headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'sha256-DQ2ahQoz1IULcZ+0rpHUv0KXD3UCtwQj2ICuhpRFxR4='; script-src 'sha256-dE2s0/VqelHupYPAdPRujjkoEwfB5pryzPJvia7Rnqg='; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}}
   );
 };
 // Limita a espera inicial pelos cabeçalhos do documento, não a leitura do seu
