@@ -106,6 +106,9 @@ jobs:
           node -e 'const m=require("./dist-server/review-prefix-nginx-fixture-meta.json"); if(Object.keys(m.inputs).some(p=>p.endsWith("scripts/private-beta-check.mjs"))) process.exit(1)'
           sudo unshare --net -- bash -c 'ip link set lo up; exec runuser -u "$1" -- "$2" "$3" "$4" "$5"' bash "$(id -un)" "$(command -v node)" "$PWD/dist-server/review-prefix-nginx-fixture.mjs" "$normal/dist" "$PWD/dist"
 
+      - name: Validar página institucional em Chromium
+        run: node scripts/public-landing-browser.mjs
+
   # Precisa de Settings → Pages → Source: GitHub Actions.
   publicar:
     if: github.ref == 'refs/heads/main'

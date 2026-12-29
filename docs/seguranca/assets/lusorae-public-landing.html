@@ -20,48 +20,43 @@
   <style>
     :root {
       --marca: #2a5cea; --logo-bubble: #2a5cea;
-      --papel: #f9f9f9; --cartao: white; --texto: #141414; --apoio: #575757; --azul: #2a5cea;
-      --claro: #edf1fe; --linha: #e3e3e3;
-      --sombra: 0 8px 26px -14px #11111122;
+      --papel: #ffffff; --cartao: #f7f7f8; --texto: #151515; --apoio: #585858;
+      --azul: #2a5cea; --claro: #edf1fe; --linha: #e4e4e6;
     }
     * { box-sizing: border-box; }
     body, h1, h2, p, figure { margin: 0; }
     body { font: 100%/1.5 system-ui, sans-serif; color: var(--texto); background: var(--papel); }
     a { color: inherit; text-decoration: none; }
-    :focus-visible, input:focus-visible + label { outline: 3px solid var(--azul); outline-offset: 3px; }
-    header { background: var(--cartao); border-bottom: 1px solid var(--linha); }
-    .barra, .exemplo { width: min(1056px, 94%); margin-inline: auto; }
-    .barra { min-height: 76px; display: flex; align-items: center; gap: 20px; }
-    h1 { width: 152px; font-size: 0; }
+    :focus-visible, input:focus-visible + label { outline: 3px solid var(--azul); outline-offset: 4px; }
+    main { width: min(100%, 46rem); margin-inline: auto; padding: 0 clamp(20px,5vw,36px) max(24px,env(safe-area-inset-bottom)); }
+    .entrada { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: min(70svh, 640px); padding: clamp(42px,8vh,84px) 0 36px; }
+    .identidade { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: clamp(34px,6vh,60px); }
+    h1 { width: clamp(184px, 42vw, 242px); font-size: 0; }
     h1 svg { display: block; width: 100%; }
-    .barra > span { padding-left: 20px; border-left: 1px solid var(--linha); font-size: .9rem; font-weight: 560; color: var(--apoio); }
-    small, .button, .sitio, .gestos, .gestos label { display: flex; align-items: center; }
-    small { margin-left: auto; gap: 6px; color: var(--apoio); }
-    .button { min-height: 44px; padding: 8px 22px; border-radius: 99px; gap: 12px; color: white; background: #2a5cea; font-weight: 680; }
+    .identidade p { font-size: .82rem; font-weight: 650; color: var(--apoio); letter-spacing: .025em; }
+    h2 { font-size: clamp(2.15rem, 6vw, 3.8rem); line-height: 1.07; letter-spacing: -.055em; font-weight: 760; }
+    h2 em { display: block; font-style: normal; color: var(--azul); }
+    .descricao { max-width: 34ch; margin-top: 20px; font-size: clamp(1.02rem,2.4vw,1.18rem); color: var(--apoio); text-wrap: pretty; }
+    .button { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 32px; width: min(100%, 18rem); min-height: 54px; padding: 12px 24px; border-radius: 14px; color: white; background: #2a5cea; font-weight: 700; }
     .button:hover { background: #1f49c8; }
-    .exemplo {
-      display: grid; align-items: start; grid-template-columns: minmax(270px, 340px) minmax(0, 620px);
-      column-gap: clamp(24px, 6vw, 96px); grid-template-rows: auto auto auto auto 1fr;
-      padding: clamp(24px, 5vh, 60px) 0;
-    }
-    section { padding: 16px 0 24px; }
-    h2 { font-size: clamp(34px, 3.38vw, 46px); line-height: 1.06; letter-spacing: -.06em; font-weight: 760; }
-    em { display: block; color: var(--azul); font: italic 700 1.15em/1.15 Georgia, serif; letter-spacing: -.05em; }
-    section p { text-wrap: pretty; max-width: 32ch; margin-top: 16px; color: var(--apoio); }
+    small { display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin-top: 16px; max-width: 34ch; color: var(--apoio); font-size: .84rem; }
+    small svg { flex: none; margin-top: 3px; }
+    nav { border-top: 1px solid var(--linha); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 24px; padding-top: 10px; }
+    nav a { min-height: 44px; display: flex; align-items: center; color: var(--apoio); font-size: .86rem; text-decoration: underline; text-underline-offset: .2em; text-decoration-color: var(--linha); }
+    nav a:hover { color: var(--azul); text-decoration-color: currentColor; }
+    .demonstracao { margin: 4px auto 0; max-width: 36rem; }
+    .demonstracao summary { cursor: pointer; min-height: 44px; padding: 11px 6px; width: fit-content; margin-inline: auto; color: var(--apoio); font-size: .82rem; }
+    .demonstracao summary:hover { color: var(--azul); }
+    .demonstracao[open] { margin-top: 18px; }
+    .exemplo { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-top: 12px; }
     .exemplo input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
     label { cursor: pointer; }
-    .exemplo > label {
-      grid-column: 1; position: relative; display: flex; align-items: center; gap: 16px;
-      padding: 12px 16px; margin-block: 3px; border-radius: 18px; font-size: 1.0625rem; font-weight: 650;
-    }
-    .exemplo > label::after { content: ''; margin-left: auto; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+    .exemplo > label { grid-row: 1; position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; gap: 8px; min-height: 48px; padding: 8px; border-radius: 12px; font-size: .875rem; font-weight: 650; }
     .exemplo > input:checked + label { color: var(--azul); background: var(--claro); }
-    .vinheta { flex: none; display: block; width: 54px; aspect-ratio: 1; border-radius: 50%; outline: 2px solid var(--linha); outline-offset: 2px; }
-    input:checked + label .vinheta { outline: 3px solid #2a5cea; }
-    nav { grid-column: 1; display: flex; flex-wrap: wrap; gap: 0 16px; border-top: 1px solid var(--linha); margin-top: 20px; padding-top: 8px; }
-    nav a { min-height: 44px; display: flex; align-items: center; font-size: .8125rem; color: var(--apoio); }
-    nav a:hover { color: var(--azul); text-decoration: underline; }
-    article { grid-column: 2; grid-row: 1 / 6; background: var(--cartao); border: 1px solid var(--linha); border-radius: 22px; box-shadow: var(--sombra); overflow: clip; }
+    .vinheta { flex: none; display: block; width: 28px; aspect-ratio: 1; border-radius: 50%; }
+    input:checked + label .vinheta { outline: 2px solid #2a5cea; outline-offset: 1px; }
+    .sitio, .gestos, .gestos label { display: flex; align-items: center; }
+    article { grid-column: 1 / -1; background: var(--cartao); border: 1px solid var(--linha); border-radius: 22px; overflow: clip; }
     .pessoa, .resposta, .recebida { display: flex; gap: 12px; align-items: center; }
     .pessoa { padding: 18px 22px; }
     .rosto { width: 44px; border-radius: 50%; display: block; flex: none; }
@@ -110,47 +105,25 @@
       .exemplo > label:hover { background: var(--cartao); color: var(--azul); }
       .gestos label:hover { color: var(--azul); }
     }
-    @media (prefers-reduced-motion: no-preference) {
-      .button, label { transition: color .18s, background-color .18s, transform .18s; }
-      .button:active, label:active { transform: scale(.97); }
-      .noite, .dia { transition: opacity .32s; }
-      .gestos input:checked + label svg { animation: toque .24s ease-out; }
-      @keyframes toque { 50% { transform: scale(1.22); } }
-    }
     @media (prefers-color-scheme: dark) {
       :root {
         --marca: #ffffff; --logo-bubble: #7198ff;
-        --papel: #0e0e0e; --cartao: #191919; --texto: #ffffff; --apoio: #cdcdcd; --azul: #aec1f7;
-        --claro: #24325b; --linha: #424242; --sombra: 0 24px 60px -16px #000000;
+        --papel: #101010; --cartao: #1a1a1a; --texto: #f5f5f5; --apoio: #c4c4c4;
+        --azul: #aec1f7; --claro: #24325b; --linha: #393939;
       }
     }
-    @media (max-width: 860px) {
-      .barra > span, .button span { display: none; }
-      .barra { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 10px 16px 6px; width: min(100%, 620px); }
-      h1 { width: 126px; }
-      .button { margin-left: auto; gap: 8px; padding: 8px 16px; font-size: .9375rem; }
-      .button svg { width: 18px; }
-      small { grid-area: 2 / 1 / 3 / -1; margin: auto; font-size: .75rem; }
-      .exemplo { width: min(100%, 620px); padding: 0; grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: auto; column-gap: 0; }
-      .exemplo > label { grid-column: auto; grid-row: 1; font-size: .8125rem; flex-direction: column; padding: 15px 0 11px; gap: 7px; margin: 0; border-radius: 0; background: var(--cartao); }
-      .exemplo > input:checked + label { background: var(--cartao); box-shadow: inset 0 -3px var(--azul); }
-      .exemplo > label::after { display: none; }
-      input:focus-visible + label { outline-offset: -3px; }
-      .vinheta { width: clamp(46px,13vw,60px); }
-      article { grid-area: 2 / 1 / 3 / -1; width: 100%; border-radius: 0; border-inline: 0; box-shadow: none; }
-      .pessoa { padding: 14px 16px; }
-      .pessoa .rosto { width: 38px; }
-      .legenda { padding: 0 16px 16px; }
+    @media (max-width: 420px) {
+      .entrada { min-height: min(71svh, 580px); }
+      nav { gap: 0 18px; }
+      .exemplo > label { flex-direction: column; gap: 5px; font-size: .8rem; }
+      .pessoa { padding: 14px 12px; gap: 8px; }
+      .pessoa .rosto { width: 36px; }
+      .legenda { padding: 0 12px 14px; }
       .legenda > p { font-size: 1rem; }
-      .conversa { padding: 12px 16px 20px; }
-      #mensagens:checked ~ article figure { margin-right: 16px; }
-      .gestos { gap: 12px; }
-      .gestos label:last-child { padding-right: 3px; }
-      section { grid-area: 3 / 1 / 4 / -1; padding: 20px 16px 0; }
-      h2 { font-size: clamp(21px,5.5vw,27px); letter-spacing: -.045em; }
-      em { display: inline; }
-      section p { max-width: none; margin-top: 8px; font-size: .91rem; }
-      nav { grid-area: 4 / 1 / 5 / -1; margin: 16px 16px 0; gap: 0 18px; padding: 2px 0 max(12px,env(safe-area-inset-bottom)); }
+      .conversa { padding: 12px 12px 18px; }
+      #mensagens:checked ~ article figure { margin-right: 12px; }
+      .gestos { flex-wrap: wrap; gap: 8px; }
+      .gestos label { min-width: 44px; }
     }
     @media (forced-colors: active) {
       input:checked + label, .button { outline: 2px solid Highlight; outline-offset: -3px; }
@@ -159,8 +132,9 @@
   </style>
 </head>
 <body>
-  <header>
-    <div class="barra">
+  <main>
+    <section class="entrada" aria-labelledby="frase">
+      <header class="identidade">
       <h1>Lusorae<svg aria-hidden="true" viewBox="0 0 4380 960">
         <g transform="translate(0 26)">
         <path fill="var(--marca)" fill-rule="evenodd" d="M251 555 C245 516 241 479 241 434 C241 246 361 46 511 46 C592 46 644 108 644 204 C644 373 506 514 383 631 C401 679 428 700 467 700 C521 700 561 638 656 638 C704 638 735 659 766 659 C801 659 829 640 853 605 C860 595 870 596 873 610 C877 626 877 645 872 664 C853 727 801 768 730 768 C695 768 686 762 651 762 C587 762 523 829 444 829 C391 829 347 798 317 750 C268 818 210 854 142 854 C68 854 19 809 19 740 C19 642 120 567 251 555 Z M353 526 C461 429 533 301 533 205 C533 167 521 151 502 151 C444 151 346 289 346 450 Q346 491 353 526 Z M262 644 C182 653 117 699 117 742 C117 762 129 773 150 773 C199 773 251 712 262 644 Z" />
@@ -168,19 +142,24 @@
       </g>
         <g transform="translate(1070 154) scale(.93)"><g transform="translate(-58 -78)"><path fill="currentColor" d="M 80,657 V 100 H 202 V 634 C 202 686 223 702 272 702 C 353 702 412 663 500 684 V 799 C 408 777 351 825 248 825 Q 80 825 80 657 Z M 758,835.5 q -60,0 -99,-20 -39,-20 -62,-51 -23,-31 -34,-66 -11,-35 -14.5,-66 -3,-31.5 -3,-51 V 280 h 122 v 260 q 0,25 3.5,56.5 3.5,31 16,60 13,28.5 38,47 25.5,18.5 68.5,18.5 23,0 45.5,-7.5 22.5,-7.5 40.5,-25.5 18.5,-18.5 29.5,-50.5 11,-32 11,-81 l 71.5,30.5 q 0,69 -27,125 -26.5,56 -78.5,89.5 -52,33 -128,33 z m 176.5,-15.5 V 652.5 h -14.5 V 280 h 121 v 540 z m 407,15 q -100,0 -162.5,-45 -62.5,-45 -76,-126.5 l 123,-19 q 9.5,40 42,63 32.5,23 82,23 43.5,0 67,-17 24,-17.5 24,-47.5 0,-18.5 -9,-29.5 -8.5,-11.5 -38,-22 -29.5,-10.5 -90.5,-26.5 -68,-18 -108,-38.5 -40,-21 -57.5,-49.5 -17.5,-28.5 -17.5,-69 0,-50.5 26.5,-88 26.5,-37.5 74,-57.5 47.5,-20.5 112,-20.5 63,0 111.5,19.5 49,19.5 79,55.5 30,36 37,84.5 l -123,22 q -4.5,-34.5 -31.5,-54.5 -26.5,-20 -71,-22.5 -42.5,-2.5 -68.5,13 -26,15 -26,42.5 0,15.5 10.5,26.5 10.5,11 42,22 32,11 95,27 64.5,16.5 103,38 39,21 56,50.5 17.5,29.5 17.5,71.5 0,81.5 -59.5,128 -59,46.5 -163.5,46.5 z m 523.5,0 q -81,0 -141.5,-36.5 -60.5,-36.5 -94,-100.5 -33,-64.5 -33,-148 0,-85 34,-149 34,-64 94.5,-100 60.5,-36 140,-36 81.5,0 142,36.5 60.5,36.5 94,101 33.5,64 33.5,147.5 0,84 -34,148.5 -33.5,64 -94,100.5 -60.5,36 -141.5,36 z m 0,-113 q 72,0 107,-48 35,-48 35,-124 0,-78.5 -35.5,-125 -35.5,-47 -106.5,-47 -48.5,0 -80,22 -31,21.5 -46,60.5 -15,38.5 -15,89.5 0,78.5 35.5,125.5 36,46.5 105.5,46.5 z m 331.5,98 V 280 h 106.5 v 131.5 l -13,-17 q 10,-27 26.5,-49 17,-22.5 40.5,-37 20,-13.5 44,-21 24.5,-8 50,-9.5 25.5,-2 49.5,2 v 112.5 q -24,-7 -55.5,-4.5 -31,2.5 -56,17.5 -25,13.5 -41,34.5 -15.5,21 -23,48 -7.5,26.5 -7.5,57.5 V 820 Z M 2710,835 q -58.5,0 -99,-22 -40.5,-22.5 -61.5,-59.5 -20.5,-37 -20.5,-81.5 0,-39 13,-70 13,-31.5 40,-54 27,-23 70,-37.5 32.5,-10.5 76,-19 44,-8.5 95,-15.5 51.5,-7.5 107.5,-16 l -43,24.5 q 0.5,-56 -25,-82.5 -25.5,-26.5 -86,-26.5 -36.5,0 -70.5,17 -34,17 -47.5,58.5 l -110,-34.5 q 20,-68.5 76,-110 56.5,-41.5 152,-41.5 72,0 126.5,23.5 55,23.5 81.5,77 14.5,28.5 17.5,58.5 3,29.5 3,64.5 V 820 H 2875.5 V 703 l 17.5,19 q -36.5,58.5 -85.5,86 -48.5,27 -121.5,27 z m 24,-96 q 41,0 70,-14.5 29,-14.5 46,-35.5 17.5,-21 23.5,-39.5 9.5,-23 10.5,-52.5 1.5,-30 1.5,-48.5 l 37,11 q -54.5,8.5 -93.5,15 -39,6.5 -67,12.5 -28,5.5 -49.5,12.5 -21,7.5 -35.5,17.5 -14.5,10 -22.5,23 -7.5,13 -7.5,30.5 0,20 10,35.5 10,15 29,24 19.5,9 48,9 z m 607,96 q -82,0 -144,-35.5 -62,-35.5 -97,-98.5 -34.5,-63 -34.5,-145 0,-88.5 34,-153.5 34,-65.5 94.5,-101.5 60.5,-36 140,-36 84,0 142.5,39.5 59,39 87.5,110.5 28.5,71.5 21.5,168.5 h -119.5 v -44 q -0.5,-88 -31,-128.5 -30.5,-40.5 -96,-40.5 -74,0 -110,46 -36,45.5 -36,133.5 0,82 36,127 36,45 105,45 44.5,0 76.5,-19.5 32.5,-20 50,-57.5 l 119,36 q -31,73 -96,113.5 -64.5,40.5 -142.5,40.5 z m -186,-251.5 v -91 h 371.5 v 91 z" /></g></g>
       </svg></h1>
-      <span>Rede social portuguesa</span>
-      <small><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>Acesso reservado a pessoas autorizadas.</small>
-      <a class="button" href="/entrar"><strong>Entrar<span> no Lusorae</span></strong>
+        <p>Rede social portuguesa</p>
+      </header>
+      <h2 id="frase">Uma conversa <em>puxa outra.</em></h2>
+      <p class="descricao">Partilha momentos, conversa com amigos e descobre comunidades em Portugal.</p>
+      <a class="button" href="/entrar"><strong>Entrar no Lusorae</strong>
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
       </a>
-    </div>
-  </header>
-  <main>
-    <div class="exemplo" role="group" aria-label="Explorar um exemplo da rede">
-    <section aria-labelledby="frase">
-      <h2 id="frase">Uma conversa <em>puxa outra.</em></h2>
-      <p>Partilha o teu dia, descobre o que se passa por perto e combina o próximo café.</p>
+      <small><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>Acesso reservado a pessoas autorizadas.</small>
     </section>
+    <nav aria-label="Informação pública">
+      <a href="/informacao-publica/termos.html">Termos</a>
+      <a href="/informacao-publica/privacidade.html">Privacidade</a>
+      <a href="/informacao-publica/seguranca-infantil.html">Segurança infantil</a>
+      <a href="/informacao-publica/apagar-conta.html">Apagar conta</a>
+    </nav>
+    <details class="demonstracao">
+      <summary>Conhecer um exemplo fictício</summary>
+      <div class="exemplo" role="group" aria-label="Explorar um exemplo da rede">
       <input type="radio" name="vista" id="publicacao" aria-labelledby="tab-publicacao" checked>
       <label id="tab-publicacao" for="publicacao">
         <svg class="vinheta" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" fill="#bed1ff"/><circle cx="18" cy="21" r="11" fill="#2a5cea"/><path d="M0 39Q16 34 31 39T64 38V64H0" fill="#3968ee"/><path d="M7 48h18m5 7h20M4 42h20m15 6h22" stroke="#adcbff" stroke-width="2"/><path d="M35 10 18 39h17zm3 8v21h14z" fill="#fff"/><path d="M35 10v32M14 41h40l-6 6H21Z" stroke="#14285a" fill="#14285a"/></svg>
@@ -475,13 +454,8 @@
           </div>
         </div>
       </article>
-    <nav aria-label="Informação pública">
-      <a href="/informacao-publica/termos.html">Termos</a>
-      <a href="/informacao-publica/privacidade.html">Privacidade</a>
-      <a href="/informacao-publica/seguranca-infantil.html">Segurança infantil</a>
-      <a href="/informacao-publica/apagar-conta.html">Apagar conta</a>
-    </nav>
-    </div>
+      </div>
+    </details>
   </main>
 </body>
 </html>
