@@ -1,4 +1,5 @@
 import {activityEmail} from '../core/emailTemplates';
+import { LANDING_CSP, publicRootConfig, publishedLanding, rootSession } from './publicRoot';
 import { requireTermsForUgc } from '../core/termsGate';
 // O servidor: um processo que atende pedidos, mantém as ligações abertas e entrega o site.
 import { annualReport, checkExposure, inactiveAccounts } from './trust';
@@ -45,7 +46,7 @@ const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.j
 export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai']; weather?: Env['weather'] } = {}) {
   const backend=selectDatabaseBackend(cfg);
   if(cfg.bindHost&&!['127.0.0.1','::1','0.0.0.0','::'].includes(cfg.bindHost))throw new Error('LARGO_BIND_HOST deve ser um endereço local ou wildcard explícito.');
-  const origin = assertWebConfig(cfg),codeDigest=otpDigest(cfg.otpKey),totpProtection=protectTotp(cfg.totpKey,[cfg.otpKey,cfg.backupKey]);
+  const origin = assertWebConfig(cfg),publicRoot=publicRootConfig(cfg,origin),codeDigest=otpDigest(cfg.otpKey),totpProtection=protectTotp(cfg.totpKey,[cfg.otpKey,cfg.backupKey]);
   if(cfg.production&&cfg.totpKey===undefined)console.warn('LARGO_TOTP_KEY não configurada; proteção em repouso dos segredos TOTP não está ativa.');
   if(cfg.production&&cfg.otpKey===undefined)console.warn('LARGO_OTP_KEY não configurada; códigos temporários não sobrevivem a reinícios.');
   // ---------- dados ----------
@@ -190,6 +191,23 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     const own = assets.get(path) ?? assets.get(`${path.replace(/\/+$/, '')}.html`), a = privatePath(path) ? undefined : own ?? (/^\/(assets|fonts)\//.test(path) || /^\/[^/]+\.[a-z0-9]{1,8}$/i.test(path) ? undefined : assets.get('/index.html')); if (!a || (q.method !== 'GET' && q.method !== 'HEAD')) { r.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); r.end('Não encontrado'); return; }
     const head: Record<string, string> = { 'content-type': a.type, etag: a.tag, 'cache-control': a.keep ? 'public, max-age=31536000, immutable' : 'no-cache', vary: 'accept-encoding', /** O que pede conta não aparece nos motores de busca. */ ...(!own && path !== '/' && { 'x-robots-tag': 'noindex' }) }; if (q.headers['if-none-match'] === a.tag) { r.writeHead(304, head); r.end(); return; } const ae = String(q.headers['accept-encoding'] ?? ''), out = a.br && /\bbr\b/.test(ae) ? (head['content-encoding'] = 'br', a.br) : a.gz && /\bgzip\b/.test(ae) ? (head['content-encoding'] = 'gzip', a.gz) : a.raw; r.writeHead(200, { ...head, 'content-length': String(out.length) }); r.end(q.method === 'HEAD' ? undefined : out);
   }
+  // A raiz normal mantém as duas representações fora de qualquer cache.
+  async function publicHome(q:IncomingMessage,r:ServerResponse,path:string){
+    if(!publicRoot||path!=='/'||(q.method!=='GET'&&q.method!=='HEAD'))return false;
+    r.setHeader('vary','Cookie');r.setHeader('cache-control','no-store');r.setHeader('x-robots-tag','noindex, nofollow');
+    try{
+      const logged=await rootSession(vault,tokens(q)[0],user=>{const current=db.users.get(user);return !!current&&current.status!=='desativada';});
+      const bytes=logged?assets.get('/index.html')?.raw:await publishedLanding(publicRoot,cfg.production);
+      if(!bytes)throw Error('Página indisponível.');
+      if(!logged){r.setHeader('content-security-policy',LANDING_CSP);r.setHeader('referrer-policy','no-referrer');r.setHeader('permissions-policy','camera=(), microphone=(), geolocation=(), display-capture=(), payment=()');}
+      r.writeHead(200,{'content-type':'text/html; charset=utf-8','content-length':String(bytes.length)});
+      r.end(q.method==='HEAD'?undefined:bytes);return true;
+    }catch{
+      r.setHeader('content-security-policy',LANDING_CSP);r.setHeader('referrer-policy','no-referrer');
+      r.writeHead(503,{'content-type':'text/plain; charset=utf-8','retry-after':'5'});
+      r.end(q.method==='HEAD'?undefined:'Entrada temporariamente indisponível. Tenta novamente.');return true;
+    }
+  }
   let draining = false, stopping: Promise<void> | undefined;
   const inflight = new Set<Promise<void>>();
   const track=(pending:Promise<void>)=>{inflight.add(pending);void pending.then(()=>inflight.delete(pending),()=>inflight.delete(pending));};
@@ -207,6 +225,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
         if(path==='/saude'){if(q.method!=='GET'&&q.method!=='HEAD')throw new Fault('Método inválido.');return json(r,200,{ok:true});}
         if(path.startsWith('/api/'))return await api(q,r,path,url);
         if(path.startsWith('/media/')){if(q.method!=='GET'&&q.method!=='HEAD'){r.writeHead(405,{allow:'GET, HEAD'});r.end();return;}hit(`media-ip:${ipOf(q)}`,2400,MIN);return await media(q,r,path.slice(7));}
+        if(publicRoot&&path==='/'&&await publicHome(q,r,path))return;
         return site(q,r,path);
       } catch(e) { if(r.headersSent){r.destroy();return;}const f=e instanceof Fault?e:e instanceof SyntaxError||e instanceof URIError?new Fault('Alguma coisa não bateu certo. Tenta outra vez.'):undefined;if(!f)console.error('Falha HTTP interna',cfg.production?'':(e as Error).name);if(f?.code==='limite')r.setHeader('retry-after','60');await settle();json(r,f?STATUS[f.code]:500,{error:f?.message??'Algo correu mal do nosso lado, desculpa. Tenta outra vez.',code:f?.code??'servidor'}); }
 
