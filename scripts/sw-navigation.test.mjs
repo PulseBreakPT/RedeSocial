@@ -36,7 +36,7 @@ for (const status of [404, 500, 503, 599]) test('neutral navigation fallback on 
   const html = await r.text();
   assert.match(html, /Lusorae está temporariamente indisponível/);
   assert.match(html, /Tentar novamente/);
-  assert.doesNotMatch(html, /private error detail|<script|<form/);
+  assert.doesNotMatch(html, /private error detail|<form/);
   assert.equal(w.calls.cache.length, 0);
 });
 
@@ -187,7 +187,7 @@ test('root service worker never intercepts the reserved same-origin review path'
   assert.equal(w.calls.fetch.length,0);assert.equal(w.calls.cache.length,0);
 });
 
-test('fallback branded and self-contained, no remote assets or scripts', async () => {
+test('fallback branded and self-contained, only a hash-pinned local recovery script', async () => {
   const w = worker(async () => { throw new Error('offline'); });
   const r = await w.navigate('mensagens/synthetic?secret=value');
   const html = await r.text(), style=html.match(/<style>([\s\S]*?)<\/style>/)?.[1];
@@ -195,7 +195,7 @@ test('fallback branded and self-contained, no remote assets or scripts', async (
   assert.equal((html.match(/<style>/g) ?? []).length, 1);
   assert.match(html, /<html lang="pt-PT">/);
   assert.match(html, /viewport-fit=cover/);
-  assert.match(html, /<main aria-labelledby="unavailable-title">/);
+  assert.match(html, /<main aria-labelledby="unavailable-title"(?: data-autoretry)?>/);
   assert.match(html, /<h1 id="unavailable-title">Lusorae está temporariamente indisponível<\/h1>/);
   assert.match(html, /<svg [^>]*aria-hidden="true"[^>]*focusable="false"/);
   assert.match(html, /fill="#2A5CEA"/);
@@ -204,11 +204,14 @@ test('fallback branded and self-contained, no remote assets or scripts', async (
   assert.match(style, /min-height:3\.25rem/);
   assert.match(style, /focus-visible/);
   assert.match(style, /prefers-color-scheme:dark/);
-  assert.doesNotMatch(html, /<script|<form|<link|<img|\bsrc\s*=|\bstyle\s*=|http-equiv=|secret=value|mensagens\/synthetic/i);
+  assert.doesNotMatch(html, /<form|<link|<img|\bsrc\s*=|\bstyle\s*=|http-equiv=|secret=value|mensagens\/synthetic/i);
   assert.doesNotMatch(style, /url\s*\(|@import/i);
   const csp=r.headers.get('content-security-policy');
   const hash=createHash('sha256').update(style).digest('base64');
-  assert.equal(csp, "default-src 'none'; style-src 'sha256-"+hash+"'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+  const script=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];assert.ok(script);assert.equal((html.match(/<script>/g) ?? []).length,1);
+  assert.doesNotMatch(script,/fetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|\.clear\s*\(/);
+  const scriptHash=createHash('sha256').update(script).digest('base64');
+  assert.equal(csp, "default-src 'none'; style-src 'sha256-"+hash+"'; script-src 'sha256-"+scriptHash+"'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
   assert.equal(r.headers.get('referrer-policy'),'no-referrer');
   assert.equal(r.headers.get('x-content-type-options'),'nosniff');
   assert.equal(w.calls.fetch.length,1);
@@ -225,8 +228,10 @@ test('retry stays a single GET hyperlink to the current path and query for root 
     assert.equal(links.length,1);
     assert.equal(links[0][1],'');
     assert.equal(new URL(links[0][1],target).href,target.href);
-    assert.match(html, /<a href="">Tentar novamente<\/a>/);
-    assert.doesNotMatch(html, /<form|<base|<script|http-equiv=|<a[^>]*(?:target|download)=/i);
+    assert.match(html, /<a id="retry-link" href="">Tentar novamente<\/a>/);
+    assert.match(html,/location\.reload\(\)/);
+    assert.match(html, /role="status" aria-live="polite"/);
+    assert.doesNotMatch(html, /<form|<base|http-equiv=|<a[^>]*(?:target|download)=/i);
     assert.equal(w.calls.fetch.length,1);
     assert.equal(w.calls.fetch[0][0].method,'GET');
     assert.equal(w.navigate('mensagens/synthetic',{method:'POST'}),undefined);
@@ -243,4 +248,56 @@ test('unavailable screen distinguishes HTTP 404 and 5xx from network failures wi
   const network=await message(async()=>{throw new Error('timeout or offline');});
   assert.match(network,/Verifica a ligação à Internet ou tenta novamente/);
   assert.doesNotMatch(network,/Estás sem Internet|Sem Internet/i);
+});
+
+async function recoveryDocument({httpStatus, storage, now=1_000, path='/perfil/fixture', online=true, storageFails=false}={}){
+  const w=worker(async()=>{if(httpStatus)return new Response('synthetic',{status:httpStatus});throw Error('offline');});
+  const html=await(await w.navigate()).text();
+  const script=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script);
+  const items=storage??new Map(),events={},listeners={},timers=new Map();
+  let time=now,id=0,reloads=0,net=online,prevented=0;
+  const status={textContent:''},retry={addEventListener:(event,fn)=>listeners[event]=fn,setAttribute:(key,value)=>retry[key]=value};
+  const main={hasAttribute:key=>html.includes(' '+key)};
+  const document={getElementById:name=>name==='retry-link'?retry:status,querySelector:()=>main};
+  const sessionStorage={getItem:k=>{if(storageFails)throw Error('denied');return items.get(k)??null;},setItem:(k,v)=>{if(storageFails)throw Error('denied');items.set(k,v);}};
+  runInNewContext(script,{document,sessionStorage,location:{pathname:path,reload:()=>{reloads++;}},navigator:{get onLine(){return net;}},window:{addEventListener:(name,fn)=>events[name]=fn},Date:{now:()=>time},setTimeout:(fn,delay)=>{const n=++id;timers.set(n,{fn,at:time+delay});return n;},clearTimeout:n=>timers.delete(n)});
+  return {storage:items,status,retry,get time(){return time;},get reloads(){return reloads;},get prevented(){return prevented;},get timers(){return timers.size;},
+    advance(ms){time+=ms;for(const [n,t]of timers)if(t.at<=time){timers.delete(n);t.fn();}},network(on){net=on;events[on?'online':'offline']();},click(){listeners.click({preventDefault:()=>{prevented++;}});}};
+}
+
+test('recovery waits for online, suspends timer while offline, then explicitly reloads on backoff', async()=>{
+  const d=await recoveryDocument({online:false});
+  assert.equal(d.timers,0);assert.match(d.status.textContent,/navegador indica ausência/);
+  d.network(true);assert.equal(d.timers,1);
+  d.advance(1000);assert.equal(d.reloads,0);
+  d.network(false);d.advance(6000);assert.equal(d.reloads,0);assert.equal(d.timers,0);
+  d.network(true);d.advance(1999);assert.equal(d.reloads,0);
+  d.advance(1);assert.equal(d.reloads,1);assert.equal(d.retry['aria-disabled'],'true');
+  assert.match(d.status.textContent,/A tentar estabelecer ligação/);
+});
+
+test('three bounded automatic reloads survive document replacement without touching draft data',async()=>{
+  const storage=new Map([['largo:rascunho','synthetic draft']]);let now=1000;
+  for(const ms of [2000,5000,12000]){
+    const d=await recoveryDocument({storage,now});
+    d.advance(ms-1);assert.equal(d.reloads,0);d.advance(1);assert.equal(d.reloads,1);now=d.time;
+  }
+  const cap=await recoveryDocument({storage,now});assert.equal(cap.timers,0);
+  cap.advance(30000);assert.equal(cap.reloads,0);assert.match(cap.status.textContent,/tentativas automáticas estão em pausa/i);
+  assert.equal(storage.get('largo:rascunho'),'synthetic draft');
+  assert.deepEqual([...storage.keys()].sort(),['largo:rascunho','lusorae:network-recovery-v1']);
+  const state=JSON.parse(storage.get('lusorae:network-recovery-v1'));
+  assert.equal(state.count,3);assert.deepEqual(Object.keys(state).sort(),['count','until']);
+  cap.click();cap.click();assert.equal(cap.reloads,1);assert.equal(cap.prevented,2);
+});
+test('404 or unavailable storage never loops; manual remains available and does not clear unrelated state',async()=>{
+  for(const config of [{httpStatus:404},{storageFails:true}]){
+    const d=await recoveryDocument(config);d.advance(60000);assert.equal(d.reloads,0);assert.equal(d.timers,0);
+    d.click();assert.equal(d.reloads,1);
+  }
+  const shared=new Map();
+  const normal=await recoveryDocument({storage:shared});normal.advance(2000);
+  const review=await recoveryDocument({storage:shared,path:'/__lusorae_review/app/entrar'});review.advance(2000);
+  assert.deepEqual([...shared.keys()].sort(),['lusorae-review:network-recovery-v1','lusorae:network-recovery-v1']);
 });
