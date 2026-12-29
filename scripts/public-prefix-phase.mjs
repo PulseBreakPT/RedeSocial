@@ -1,7 +1,7 @@
 // Evidence contract for a FUTURE approved open-with-review phase.
 // No network or switch. Existing private-beta checks remain authoritative in
 // their current phase; this validator cannot change phase or bypass them.
-import {parseOriginHeaders} from './private-beta-check.mjs';
+import {parseOriginHeaders} from './origin-headers.mjs';
 import {PUBLIC_LEGAL_FILES} from './public-legal-files.mjs';
 export const openPhaseChecks=Object.freeze([
  {name:'institutional-root',method:'GET',path:'/',status:200,hash:'landingSha256',document:true,restrictCsp:true,noindex:true},
