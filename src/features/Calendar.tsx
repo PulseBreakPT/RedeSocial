@@ -1,7 +1,7 @@
 // Os encontros vistos num calendário, ao mês ou à semana, e a leitura de ficheiros .ics.
 import * as stylex from '@stylexjs/stylex';
 import { CalendarDays, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { EventView } from '../../core/types';
 import { rpc } from '../api/backend';
 import { touch } from '../api/queries';
@@ -17,16 +17,35 @@ import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 
 const s = stylex.create({
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: { default: 8, [bp.phone]: 2 }, marginTop: 14 }, head: { textAlign: 'center', fontSize: 12, fontWeight: 600, color: c.muted, paddingBottom: 4 },
-  day: { display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 4, minHeight: { default: 56, [bp.phone]: 46 }, borderRadius: 12, fontFamily: font.figures, fontSize: 20, fontWeight: 600, color: c.ink, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 }, out: { color: c.muted, opacity: 0.55 }, today: { boxShadow: `inset 0 0 0 2px ${c.edge}` }, on: { backgroundColor: { default: c.solid, ':hover': c.solid }, color: c.onSolid }, dot: { width: 6, height: 6, borderRadius: '50%', backgroundColor: 'currentcolor' }, none: { opacity: 0 },
+  grid: { display: 'grid', gap: { default: 8, [bp.phone]: 2 }, marginTop: 14 }, week: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: { default: 8, [bp.phone]: 2 } }, head: { textAlign: 'center', fontSize: 12, fontWeight: 600, color: c.muted, paddingBottom: 4 },
+  day: { display: 'grid', width: '100%', justifyItems: 'center', alignContent: 'center', gap: 4, minHeight: { default: 56, [bp.phone]: 46 }, borderRadius: 12, fontFamily: font.figures, fontSize: 20, fontWeight: 600, color: c.ink, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 }, out: { color: c.muted, opacity: 0.55 }, today: { boxShadow: `inset 0 0 0 2px ${c.edge}` }, on: { backgroundColor: { default: c.solid, ':hover': c.solid }, color: c.onSolid }, dot: { width: 6, height: 6, borderRadius: '50%', backgroundColor: 'currentcolor' }, none: { opacity: 0 },
 });
 const start = (d: Date) => { const k = new Date(d); k.setHours(0, 0, 0, 0); return k; }, monday = (d: Date) => { const k = start(d); k.setDate(k.getDate() - ((k.getDay() + 6) % 7)); return k; }, plus = (d: Date, n: number) => { const k = new Date(d); k.setDate(k.getDate() + n); return k; };
 const on = (e: EventView, d: Date) => (e.days ? e.days.some((k) => sameDay(k.at, d.getTime())) : e.at < plus(d, 1).getTime() && (sameDay(e.at, d.getTime()) || (e.until ?? e.at) > d.getTime()));
+/** Avança por mês civil, mantendo o dia quando existe. */
+const month = (d: Date, n: number) => { const k = new Date(d.getFullYear(), d.getMonth() + n, 1); k.setDate(Math.min(d.getDate(), new Date(k.getFullYear(), k.getMonth() + 1, 0).getDate())); return k; };
 export function Calendar({ events }: { events: EventView[] }) {
   const [by, setBy] = useState<'mes' | 'semana'>('mes'), [day, setDay] = useState(() => start(new Date())), first = by === 'mes' ? monday(new Date(day.getFullYear(), day.getMonth(), 1)) : monday(day), last = new Date(day.getFullYear(), day.getMonth() + 1, 0), n = by === 'semana' ? 7 : Math.ceil((Math.round((last.getTime() - first.getTime()) / 864e5) + 1) / 7) * 7, days = Array.from({ length: n }, (_, i) => plus(first, i));
-  const move = (d: 1 | -1) => setDay(by === 'semana' ? plus(day, 7 * d) : new Date(day.getFullYear(), day.getMonth() + d, 1)), list = events.filter((e) => on(e, day)), title = by === 'mes' ? day.toLocaleDateString(locale, { month: 'long', year: 'numeric' }) : t('Semana de {when}', { when: first.toLocaleDateString(locale, { day: 'numeric', month: 'long' }) });
-  return <Card label={t('Calendário')}><Pad><Line between wrap gap={12}><Heading>{title[0]!.toUpperCase() + title.slice(1)}</Heading><Line gap={4}><Button small variant="text" onClick={() => setDay(start(new Date()))}>{t('Hoje')}</Button><IconButton label={t('Anterior')} icon={ChevronLeft} onClick={() => move(-1)} /><IconButton label={t('Seguinte')} icon={ChevronRight} onClick={() => move(1)} /></Line></Line><Chips label={t('Ver por')} value={by} onChange={setBy} options={[['mes', t('Mês')], ['semana', t('Semana')]]} />
-    <div {...stylex.props(s.grid)}>{days.slice(0, 7).map((d) => <span key={d.getDay()} aria-hidden {...stylex.props(s.head)}>{d.toLocaleDateString(locale, { weekday: 'short' }).slice(0, 3)}</span>)}{days.map((d) => { const k = events.filter((e) => on(e, d)).length, here = sameDay(d.getTime(), day.getTime()); return <button key={d.getTime()} type="button" aria-pressed={here} aria-label={`${d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}, ${k ? plural(k, 'evento', 'eventos') : t('nada marcado')}`} onClick={() => setDay(d)} {...stylex.props(s.day, by === 'mes' && d.getMonth() !== day.getMonth() && s.out, sameDay(d.getTime(), Date.now()) && s.today, here && s.on)}>{d.getDate()}<span {...stylex.props(s.dot, !k && s.none)} /></button>; })}</div></Pad>
+  const grid = useRef<HTMLDivElement>(null), focusNext = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusNext.current) return;
+    focusNext.current = false;
+    grid.current?.querySelector<HTMLButtonElement>('button[tabindex="0"]')?.focus();
+  }, [day]);
+  const choose = (d: Date, focus: boolean) => { focusNext.current = focus; setDay(d); };
+  const keys = (e: KeyboardEvent<HTMLButtonElement>, d: Date) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey && !['PageUp', 'PageDown'].includes(e.key)) return;
+    const shift = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    let next: Date | undefined;
+    if (shift) next = plus(d, shift);
+    else if (e.key === 'Home') next = monday(d);
+    else if (e.key === 'End') next = plus(monday(d), 6);
+    else if (e.key === 'PageUp' || e.key === 'PageDown') { const delta = e.key === 'PageUp' ? -1 : 1; next = e.shiftKey ? month(d, delta * 12) : by === 'semana' ? plus(d, delta * 7) : month(d, delta); }
+    if (next) { e.preventDefault(); choose(next, true); }
+  };
+  const move = (d: 1 | -1) => setDay(by === 'semana' ? plus(day, 7 * d) : new Date(day.getFullYear(), day.getMonth() + d, 1)), list = events.filter((e) => on(e, day)), title = by === 'mes' ? day.toLocaleDateString(locale, { month: 'long', year: 'numeric' }) : t('Semana de {when}', { when: first.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) });
+  return <Card label={t('Calendário')}><Pad><Line between wrap gap={12}><div aria-live="polite"><Heading>{title[0]!.toUpperCase() + title.slice(1)}</Heading></div><Line gap={4}><Button small variant="text" onClick={() => setDay(start(new Date()))}>{t('Hoje')}</Button><IconButton label={t('Anterior')} icon={ChevronLeft} onClick={() => move(-1)} /><IconButton label={t('Seguinte')} icon={ChevronRight} onClick={() => move(1)} /></Line></Line><Chips label={t('Ver por')} value={by} onChange={setBy} options={[['mes', t('Mês')], ['semana', t('Semana')]]} />
+    <div ref={grid} role="grid" aria-label={t('Dias do calendário. Usa as setas para mudar de dia, Home e End para os extremos da semana, Page Up e Page Down para mudar o período; com Shift, o ano.')} {...stylex.props(s.grid)}><div role="row" {...stylex.props(s.week)}>{days.slice(0, 7).map((d) => <span key={d.getDay()} role="columnheader" aria-label={d.toLocaleDateString(locale, { weekday: 'long' })} {...stylex.props(s.head)}>{d.toLocaleDateString(locale, { weekday: 'short' }).slice(0, 3)}</span>)}</div>{Array.from({ length: days.length / 7 }, (_, i) => <div key={i} role="row" {...stylex.props(s.week)}>{days.slice(i * 7, i * 7 + 7).map((d) => { const k = events.filter((e) => on(e, d)).length, here = sameDay(d.getTime(), day.getTime()), today = sameDay(d.getTime(), Date.now()); return <div key={d.getTime()} role="gridcell" aria-selected={here}><button type="button" tabIndex={here ? 0 : -1} aria-pressed={here} aria-current={today ? 'date' : undefined} aria-label={`${d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${k ? plural(k, 'evento', 'eventos') : t('nada marcado')}`} onKeyDown={(e) => keys(e, d)} onClick={(e) => choose(d, e.currentTarget === document.activeElement)} {...stylex.props(s.day, by === 'mes' && d.getMonth() !== day.getMonth() && s.out, today && s.today, here && s.on)}>{d.getDate()}<span {...stylex.props(s.dot, !k && s.none)} /></button></div>; })}</div>)}</div></Pad>
     {list.length ? <ul>{list.map((e) => <Row key={e.id} title={e.name} sub={[e.days ? t('Dia por escolher') : fullDate(e.at), e.place, e.cancelled && t('Cancelado')].filter(Boolean).join(', ')} to={`/eventos/${e.id}`} />)}</ul> : <Empty icon={CalendarDays} title={t('Neste dia não há nada marcado')} />}</Card>;
 }
 
