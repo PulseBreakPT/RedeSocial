@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MediaUse, Post } from '../../core/types';
 import { setMuted, useMuted } from '../lib/audio';
 import { t } from '../lib/i18n';
-import { filterCss } from '../lib/media';
+import { filterCss } from '../lib/media-filters';
 import { saving, usePrefs } from '../lib/prefs';
 import { still as lastFrame } from '../lib/mini';
 import { store } from '../lib/store';
