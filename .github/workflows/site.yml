@@ -102,7 +102,8 @@ jobs:
           # or start the system service. Fail closed if tools/namespace unavailable.
           command -v nginx
           command -v unshare
-          ./node_modules/.bin/esbuild scripts/review-prefix-nginx-fixture.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/review-prefix-nginx-fixture.mjs
+          ./node_modules/.bin/esbuild scripts/review-prefix-nginx-fixture.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/review-prefix-nginx-fixture.mjs --metafile=dist-server/review-prefix-nginx-fixture-meta.json
+          node -e 'const m=require("./dist-server/review-prefix-nginx-fixture-meta.json"); if(Object.keys(m.inputs).some(p=>p.endsWith("scripts/private-beta-check.mjs"))) process.exit(1)'
           sudo unshare --net -- bash -c 'ip link set lo up; exec runuser -u "$1" -- "$2" "$3" "$4" "$5"' bash "$(id -un)" "$(command -v node)" "$PWD/dist-server/review-prefix-nginx-fixture.mjs" "$normal/dist" "$PWD/dist"
 
   # Precisa de Settings → Pages → Source: GitHub Actions.
