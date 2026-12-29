@@ -39,7 +39,7 @@ html[data-puxar], [data-puxar] body { overflow-x: clip; } [data-puxar] #conteudo
 [data-compacta] button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; } [data-compacta] b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { [data-compacta] { --barra-alta: calc(58px + env(safe-area-inset-top)); } }
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
-  html:not([data-calmo='1']) #conteudo > header h1 { animation: m-titulo linear both; animation-timeline: view(block 64px 0px); animation-range: exit 0% exit 100%; transform-origin: 0 100%; }
+  html:not([data-calmo='1']) #conteudo > header:not([data-inicio]) h1 { animation: m-titulo linear both; animation-timeline: view(block 64px 0px); animation-range: exit 0% exit 100%; transform-origin: 0 100%; }
   html:not([data-calmo='1']) #conteudo > header [data-cobre] { animation: m-capa linear both; animation-timeline: view(block 64px 0px); animation-range: exit 0% exit 100%; transform-origin: 50% 100%; }
 } } @keyframes m-titulo { to { opacity: .2; transform: scale(.86); } } @keyframes m-capa { to { transform: scale(.94); filter: brightness(.6); } }
 
