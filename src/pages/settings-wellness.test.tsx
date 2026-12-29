@@ -13,7 +13,9 @@ const me = { settings: DEFAULTS, usedToday: 1800 } as Me;
 const usage = { week: [{ day: '2026-12-29', secs: 1800 }], before: 0 };
 const nudge = () => screen.queryByRole('link', { name: 'Dizer olá a um amigo' });
 function open() {
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><Wellness me={me} /></MemoryRouter></QueryClientProvider>);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><MemoryRouter><Wellness me={me} /></MemoryRouter></QueryClientProvider>);
+  return client;
 }
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
@@ -40,6 +42,16 @@ describe('bem-estar: não confundir informação indisponível com ausência de 
     fireEvent.click(screen.getByRole('button', { name: 'Tentar carregar a tua semana novamente' }));
     await waitFor(() => expect(nudge()).not.toBeNull());
     expect(tries).toBe(2);
+  });
+  it('se uma atualização falhar conserva a contagem anterior sem sugerir a partir de dados desatualizados', async () => {
+    let tries = 0;
+    vi.mocked(rpc).mockImplementation(op => (op === 'friendships' ? (++tries === 1 ? Promise.resolve({ week: 0 }) : Promise.reject(new Error('Rede indisponível.'))) : Promise.resolve(usage)) as never);
+    const client = open();
+    await waitFor(() => expect(nudge()).not.toBeNull());
+    await act(async () => { await client.invalidateQueries({ predicate: q => q.queryKey[1] === 'friendships' }); });
+    await screen.findByText('Não foi possível carregar a tua semana.');
+    expect(screen.getByText('Conversas privadas com 0 amigos nos últimos sete dias.')).toBeTruthy();
+    expect(nudge()).toBeNull();
   });
   it('o tempo pode ser recuperado independentemente, mantendo os controlos de limite disponíveis', async () => {
     let tries = 0;
