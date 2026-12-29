@@ -279,6 +279,22 @@ public class BrowserStartTest {
         }
     }
 
+    @Test public void restoredLegacyOrFutureLaunchTimeDoesNotProduceFalseRecovery() {
+        // Old saved instances contain only sent. A device reboot can also invalidate
+        // elapsedRealtime values saved before restoration.
+        for (Long sentAt : new Long[]{null, android.os.SystemClock.elapsedRealtime() + 60_000L}) {
+            Bundle state = new Bundle();
+            state.putBoolean("sent", true);
+            if (sentAt != null) state.putLong("sent_at", sentAt);
+            try (ActivityController<LusoraeLauncherActivity> restored =
+                         Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+                LusoraeLauncherActivity activity = restored.create(state).start().resume().get();
+                assertTrue(activity.isFinishing());
+                assertNull(shadowOf(activity).getNextStartedActivity());
+            }
+        }
+    }
+
     @Test public void missingSessionFallsBackOnlyOnce() {
         Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
         try (ActivityController<LusoraeLauncherActivity> controller =
