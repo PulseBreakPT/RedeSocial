@@ -82,3 +82,37 @@ describe('previsão', () => {
     let saved = '{estragado'; const keep = { get: () => saved, set: (v: string) => { saved = v; } }, w = world(() => ({ body: met() })); await forecaster({ get: w.get, keep })('Aveiro', T0); await forecaster({ get: w.get, keep })('Aveiro', T0 + MIN); expect(w.asked).toHaveLength(1);
   });
 });
+
+describe('recuperação da geocodificação e cache opcional', () => {
+  it('pausa a geocodificação falhada sem marcar a terra como inexistente e recupera depois', async () => {
+    let up = false;
+    const w = world(u => u.host.startsWith('geocoding') ? up ? { body: { results: [place('Exemplópolis', 'FR', 5000)] } } : { status: 503 } : { body: met() });
+    const ask = forecaster({ get: w.get });
+    expect(await ask('Exemplópolis', T0)).toBeUndefined();
+    expect(await ask('Exemplópolis', T0 + MIN)).toBeUndefined();
+    expect(w.asked).toHaveLength(1);
+    expect(await ask('Lagos', T0 + MIN)).toMatchObject({ city: 'Lagos', by: 'MET Norway' });
+    up = true;
+    expect(await ask('Exemplópolis', T0 + 5 * MIN)).toMatchObject({ city: 'Exemplópolis', by: 'MET Norway' });
+    expect(w.asked).toHaveLength(4);
+  });
+  it('uma pesquisa sem resultado pode recuperar após o prazo da cache negativa', async () => {
+    let found = false;
+    const w = world(u => u.host.startsWith('geocoding') ? { body: { results: found ? [place('Exemplópolis', 'FR', 5000)] : [] } } : { body: met() });
+    const ask = forecaster({ get: w.get });
+    expect(await ask('Exemplópolis', T0)).toEqual({ city: 'Exemplópolis', lost: true });
+    found = true;
+    expect(await ask('Exemplópolis', T0 + MIN)).toEqual({ city: 'Exemplópolis', lost: true });
+    expect(w.asked).toHaveLength(1);
+    expect(await ask('Exemplópolis', T0 + 30 * MIN)).toMatchObject({ city: 'Exemplópolis', by: 'MET Norway' });
+    expect(w.asked).toHaveLength(3);
+  });
+  it('cache de armazenamento indisponível não impede previsão nem lança fallback desnecessário', async () => {
+    const w = world(() => ({ body: met() }));
+    const keep = { get: () => { throw new Error('cache indisponível'); }, set: vi.fn(() => { throw new Error('quota'); }) };
+    const ask = forecaster({ get: w.get, keep });
+    expect(await ask('Lagos', T0)).toMatchObject({ city: 'Lagos', by: 'MET Norway' });
+    expect(await ask('Lagos', T0 + MIN)).toMatchObject({ city: 'Lagos', by: 'MET Norway' });
+    expect(w.asked).toHaveLength(1);
+  });
+});

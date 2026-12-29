@@ -101,9 +101,15 @@ export function townIn(place: string) {
 // ---------- pedir ----------
 export interface Options { get?: (url: string, init: RequestInit) => Promise<Response>; /** Só no servidor: quem pede, como a MET Norway quer saber. */ agent?: string; /** Onde guardar entre visitas. */ keep?: { get(): string; set(v: string): void } }
 export function forecaster({ get = (u, i) => fetch(u, i), agent, keep }: Options = {}) {
-  const spots = new Map<string, Spot | null>(), skies = new Map<string, Series>(), busy = new Map<string, Promise<unknown>>(), rest = new Map<string, number>();
+  const spots = new Map<string, Spot>(), skies = new Map<string, Series>(), busy = new Map<string, Promise<unknown>>(), rest = new Map<string, number>();
+  const misses = new Map<string, { until: number; lost: boolean }>();
   try { const old = JSON.parse(keep?.get() || '{}') as { spots?: [string, Spot][]; skies?: [string, Series][] }; old.spots?.forEach(([k, v]) => spots.set(k, v)); old.skies?.forEach(([k, v]) => skies.set(k, v)); } catch { /* guardado por outra versão: começa-se de novo */ }
-  const put = <V>(m: Map<string, V>, k: string, v: V) => { m.delete(k); m.set(k, v); if (m.size > 2000) m.delete(m.keys().next().value!); keep?.set(JSON.stringify({ spots: [...spots].filter(([, s]) => s).slice(-6), skies: [...skies].slice(-4) })); };
+  const remember = <V>(m: Map<string, V>, k: string, v: V) => { m.delete(k); m.set(k, v); if (m.size > 2000) m.delete(m.keys().next().value!); };
+  const put = <V>(m: Map<string, V>, k: string, v: V) => {
+    remember(m, k, v);
+    // A persistência é opcional: uma quota esgotada não invalida a previsão em memória.
+    try { keep?.set(JSON.stringify({ spots: [...spots].slice(-6), skies: [...skies].slice(-4) })); } catch { /* continua em memória */ }
+  };
   /** Muita gente da mesma terra ao mesmo tempo dá um só pedido. */
   const single = <T>(key: string, run: () => Promise<T>) => { let p = busy.get(key) as Promise<T> | undefined; if (!p) busy.set(key, p = run().finally(() => busy.delete(key))); return p; };
   const ask = async (url: string, more: Record<string, string> = {}) => { const r = await get(url, { signal: AbortSignal.timeout(8000), headers: agent ? { 'user-agent': agent, ...more } : {} }); if (!r.ok && r.status !== 304) throw new Error(`tempo: ${r.status}`); return r; };
@@ -132,8 +138,17 @@ export function forecaster({ get = (u, i) => fetch(u, i), agent, keep }: Options
   return async (home: string, now: number, on?: { at: number; place: string }): Promise<Weather | Lost | undefined> => {
     const city = (on && townIn(on.place)) ?? home; if (!city) return;
     const id = fold(city).trim(), said = parts(city).name || city; let spot = spots.get(id);
-    if (spot === undefined) { spot = await single(`onde:${id}`, () => find(city)).catch(() => undefined); if (spot === undefined) return; put(spots, id, spot); }
-    if (!spot) return { city: said, lost: true };
+    if (!spot) {
+      const miss = misses.get(id);
+      if (miss && miss.until > now) return miss.lost ? { city: said, lost: true } : undefined;
+      // Falha transitória não significa que a terra não existe. Ambas expiram;
+      // a primeira pausa curta protege o fornecedor sem bloquear outras terras.
+      let found: Spot | null;
+      try { found = await single(`onde:${id}`, () => find(city)); }
+      catch { remember(misses, id, { until: now + 5 * MIN, lost: false }); return; }
+      if (!found) { remember(misses, id, { until: now + 30 * MIN, lost: true }); return { city: said, lost: true }; }
+      misses.delete(id); spot = found; put(spots, id, spot);
+    }
     const key = `${spot.lat},${spot.lng}`, had = skies.get(key), due = !had || had.until < now, next = due ? single(key, () => load(key, spot, now)) : undefined;
     // O que já se sabe mostra-se logo e atualiza-se por trás. Só se espera quando já passou tempo de mais.
     const s = had && had.until > now - 2 * HOUR ? had : await next, v = s && view(s, now), k = on && s?.steps.reduce((p, q) => (Math.abs(q[0] - on.at) < Math.abs(p[0] - on.at) ? q : p)), near = k && Math.abs(k[0] - on.at) <= 3 * HOUR; return v && { city: said, place: spot.name, ...v, ...(near && { hour: { at: k[0], temp: Math.round(k[1]) + 0, sky: k[4], night: k[5], rain: k[6] } }) };
