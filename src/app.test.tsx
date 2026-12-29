@@ -119,8 +119,13 @@ it('na beta adulta, a entrada de uma conta sintética menor mostra apenas o aces
 
 it('retira o filtro de publicações por ver diretamente no Início', async () => {
   await open('/');
-  fireEvent.click(await screen.findByRole('button', { name: 'Opções do Início' }, slow));
-  fireEvent.click(await screen.findByText('Só o que ainda não vi'));
+  const trigger = await screen.findByRole('button', { name: 'Opções do Início' }, slow);
+  fireEvent.click(trigger);
+  expect(trigger.getAttribute('aria-expanded')).toBe('true');
+  // O MenuBox é importado no primeiro gesto; aguarda o menu real como nas restantes rotas.
+  const item = await screen.findByText('Só o que ainda não vi', {}, slow);
+  expect(item.closest('[role="menu"]')?.getAttribute('aria-label')).toBe('Opções do Início');
+  fireEvent.click(item);
   const remove = await screen.findByRole('button', { name: 'Mostrar também as publicações já vistas' });
   expect(remove.textContent).toContain('Só por ver');
   fireEvent.click(remove);
