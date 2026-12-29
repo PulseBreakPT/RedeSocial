@@ -257,15 +257,17 @@ export const changed = (x: Ctx, to: string[], ...topics: T.Topic[]) => x.env.emi
 
 // ---------- limites de abuso ----------
 const hits = new WeakMap<Db, Map<string, number[]>>();
-const REACH = new Set(['pedido', 'segue', 'desconhecidos', 'convite', 'reencaminhar', 'evento']);
-export function limit(x: Ctx, what: string, max: number, per = MIN) {
-  if (!x.env.limits) return;
+const REACH = new Set(['pedido', 'segue', 'desconhecidos', 'convite', 'conversa-pessoas', 'reencaminhar', 'evento']);
+/** O custo é o número de operações efetivas; um lote reserva o orçamento de uma só vez. */
+export function limit(x: Ctx, what: string, max: number, per = MIN, cost = 1) {
+  if (!x.env.limits || cost===0) return;
+  if(!Number.isSafeInteger(cost)||cost<0)throw new Fault('Operação inválida.','invalido');
   // No primeiro dia de uma conta, chegar a muita gente de seguida leva mais tempo. A conversa com amigos não muda.
   if (REACH.has(what) && (x.db.users.get(x.me)?.at ?? 0) > x.now - DAY) max = Math.ceil(max / 3);
   let m = hits.get(x.db); if (!m) hits.set(x.db, m = new Map());
   const key = `${what}:${x.me}`, list = (m.get(key) ?? []).filter((t) => t > x.now - per);
-  if (list.length >= max) throw new Fault('Calma, vais depressa demais. Espera um bocadinho e tenta outra vez.', 'limite');
-  list.push(x.now); m.set(key, list);
+  if (list.length + cost > max) throw new Fault('Calma, vais depressa demais. Espera um bocadinho e tenta outra vez.', 'limite');
+  for(let n=0;n<cost;n++)list.push(x.now); m.set(key, list);
   if (m.size > 20_000) m.clear();
 }
 
