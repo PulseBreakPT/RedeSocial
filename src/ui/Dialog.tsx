@@ -18,7 +18,7 @@ const s = stylex.create({
     animationName: { default: rise, [bp.phone]: sheet }, animationDuration: { default: '200ms', [bp.phone]: '280ms' }, animationTimingFunction: ease.out,
     // O painel do telemóvel sobe um pouco mais do que precisa: a sombra tapa a folga em baixo.
     ':modal': { boxShadow: { default: null, [bp.phone]: `0 24px 0 0 ${c.paper}` } },
-    '::backdrop': { backgroundColor: '#1f1b1c99' },
+    '::backdrop': { backgroundColor: '#19191999' },
   },
   wide: { width: { default: 'min(860px, calc(100vw - 32px))', [bp.phone]: '100vw' } },
   foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8, paddingBlock: '12px max(12px, env(safe-area-inset-bottom))', paddingInline: 20, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, backgroundColor: c.paper },

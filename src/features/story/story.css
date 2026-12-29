@@ -36,7 +36,7 @@ body:has(.h-ecra[open]) [data-avisos] { top: calc(64px + env(safe-area-inset-top
 .h-peca[data-lixo] > div { scale: .35; opacity: .7; }
 .h-peca[data-escolhida] { outline: calc(1.5px / var(--s, 1)) dashed #ffffffd9; outline-offset: calc(7px / var(--s, 1)); }
 .h-ecra .h-peca:focus-visible { outline-style: solid; }
-.h-pega { position: absolute; right: -20px; bottom: -20px; width: 26px; height: 26px; border-radius: 50%; border: 3px solid #fff; background: #2450d3; box-shadow: 0 1px 6px #13111280; cursor: nwse-resize; }
+.h-pega { position: absolute; right: -20px; bottom: -20px; width: 26px; height: 26px; border-radius: 50%; border: 3px solid #fff; background: #2a5cea; box-shadow: 0 1px 6px #11111180; cursor: nwse-resize; }
 .h-pega::before { content: ''; position: absolute; inset: -12px; }
 
 .h-texto { width: max-content; max-width: 88cqw; margin: 0; padding: .1em .3em; white-space: pre-wrap; overflow-wrap: break-word; }
@@ -342,12 +342,12 @@ span.h-caixa { font-size: 1em; }
 @keyframes h-mira { 0% { opacity: 0; scale: 1.5; } 22% { opacity: 1; scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
 .h-a[data-fundo='3'] { border-width: 3px; font-weight: 900; }
 
-.h-tons .h-imagens { display: grid; place-items: center; color: #fff; background: #2450d3; }
+.h-tons .h-imagens { display: grid; place-items: center; color: #fff; background: #2a5cea; }
 .h-paisagens, .h-cores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 94px), 1fr)); gap: 12px; padding: 8px 4px 16px; }
 .h-paisagens button { display: grid; gap: 8px; align-content: start; font-size: 14px; font-weight: 600; }
 .h-paisagens span { width: 100%; aspect-ratio: 3/4; border-radius: 12px; }
 .h-cores { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 8px; }
 .h-cores button { min-height: 44px; border-radius: 12px; }
-.h-paisagens [aria-pressed=true] span, .h-cores [aria-pressed=true] { outline: 3px solid light-dark(#2450d3,#91afff); outline-offset: 2px; }
+.h-paisagens [aria-pressed=true] span, .h-cores [aria-pressed=true] { outline: 3px solid light-dark(#2a5cea,#91afff); outline-offset: 2px; }
 :is(.h-paisagens,.h-cores) button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 @media (max-width:380px) { .h-tons { gap: 8px; } }

@@ -17,8 +17,8 @@
   min-height: 420px;
   overflow: hidden;
   color-scheme: dark;
-  color: #fffaf0;
-  background: #101d49;
+  color: #ffffff;
+  background: #141414;
   padding: clamp(26px, 6dvh, 68px) 5% 0;
 }
 .x-palco > picture, .x-palco > picture img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
@@ -40,7 +40,7 @@
   text-align: center;
 }
 .x-palco[data-leve] em { font-family: Georgia, serif; }
-.x-palco em { display: block; font: italic 700 1.1em/1.05 Fraunces, Georgia, serif; color: #ffce75; letter-spacing: -.05em; }
+.x-palco em { display: block; font: italic 700 1.1em/1.05 Fraunces, Georgia, serif; color: #e7edff; letter-spacing: -.05em; }
 @media (min-width: 1001px) and (min-aspect-ratio: 2/1) {
   .x-palco > picture img { object-position: 50% 45%; }
   .x-palco h1 { margin-top: 20px; }
@@ -53,36 +53,36 @@
     height: auto;
     min-height: 154px;
     color-scheme: light;
-    color: #101d49;
-    background: #fff0d7;
+    color: #141414;
+    background: #f5f5f5;
     padding: max(6.6vw, env(safe-area-inset-top)) 0 0 5.2vw;
     margin-bottom: -14px;
   }
   .x-palco > picture img { object-position: 50% 50%; }
   .x-assinatura { justify-content: flex-start; font-size: clamp(14px, 4.65vw, 49px); }
   .x-palco h1 { margin-top: 4vw; font-size: clamp(16px, 5.56vw, 61px); text-align: left; }
-  .x-palco em { color: #214fdb; }
+  .x-palco em { color: #2a5cea; }
   .x-palco + main { position: relative; }
 }
 @media (max-width: 1000px) and (prefers-color-scheme: dark) {
-  .x-palco { color-scheme: dark; background: #1238a7; color: #fffaf0; padding-left: 4.8vw; }
+  .x-palco { color-scheme: dark; background: #2a5cea; color: #ffffff; padding-left: 4.8vw; }
   .x-palco h1 { font-size: clamp(16px, 5.1vw, 61px); }
-  .x-palco em { color: #ffce75; }
+  .x-palco em { color: #e7edff; }
 }
 @media (max-width: 640px) {
-  .x-entra { position: sticky; z-index: 2; bottom: 0; margin-inline: -20px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--folha-cor, light-dark(#fff, #152039)) 14px); }
+  .x-entra { position: sticky; z-index: 2; bottom: 0; margin-inline: -20px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--folha-cor, light-dark(#fff, #191919)) 14px); }
 }
 
 .x-palco + main {
-  --folha-cor: light-dark(#fff, #152039);
+  --folha-cor: light-dark(#fff, #191919);
   background: var(--folha-cor);
-  box-shadow: -8px 0 32px #07193712;
+  box-shadow: -8px 0 32px #11111112;
 }
 .x-palco + main form h2 { letter-spacing: -.045em; margin-bottom: 8px; }
 .x-palco + main :is(input, textarea) { scroll-margin-block: 72px 112px; }
 .x-palco + main .x-entra > button {
   min-height: 52px; border-radius: 99px; font-weight: 700;
-  box-shadow: 0 6px 16px -6px #214fdb66;
+  box-shadow: 0 6px 16px -6px #2a5cea66;
 }
 @media (max-width: 640px) {
   .x-palco + main form > div { gap: 16px; }

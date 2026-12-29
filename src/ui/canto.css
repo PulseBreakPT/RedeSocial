@@ -11,11 +11,11 @@
 }
 .x-chaos button { --selo: 16px; --folga: 3px; } .j-juntar button { --selo: 18px; --folga: 4px; padding-right: 32px; } .h-prova { --canto: 16px; }
 :is(.x-chaos, .j-juntar) button::after, .f-escolha button::after { content: ''; position: absolute; top: var(--lado); right: var(--lado); width: var(--selo); height: var(--selo); border-radius: 50%; }
-:is(.x-chaos, .j-juntar) button::after { background: #2a5bea url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 74% no-repeat; scale: 0; transition: scale .22s cubic-bezier(.3,1.25,.45,1); }
+:is(.x-chaos, .j-juntar) button::after { background: #2a5cea url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 74% no-repeat; scale: 0; transition: scale .22s cubic-bezier(.3,1.25,.45,1); }
 :is(.x-chaos, .j-juntar) [aria-pressed=true]::after { scale: 1; }
 .h-visto { top: var(--lado); right: var(--lado); }
 /* Sem recorte no navegador, fica o anel de sempre. */
-.x-chaos [aria-pressed=true] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--link); } .j-juntar [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--link); } .h-prova[aria-pressed=true] { box-shadow: 0 0 0 3px #2a5bea; }
+.x-chaos [aria-pressed=true] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--link); } .j-juntar [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--link); } .h-prova[aria-pressed=true] { box-shadow: 0 0 0 3px #2a5cea; }
 @supports (clip-path: shape(from 0 0, line to 1px 1px)) {
   .f-escolha [aria-pressed=true] img, .h-prova[aria-pressed=true] > :first-child, .x-chaos [aria-pressed=true] > span { clip-path: var(--corte); }
   .f-escolha [aria-pressed=true], .h-prova[aria-pressed=true], .x-chaos [aria-pressed=true] { overflow: visible; box-shadow: none; }

@@ -15,6 +15,6 @@
 
 @media (hover: hover) {
   .r-pessoa:hover { background: var(--inset); }
-  .r-falar:hover { background: #2a5bea; color: #fff; }
+  .r-falar:hover { background: #2a5cea; color: #fff; }
 }
 @media (max-width: 640px) { .r-gente { padding-inline: 4px; } }

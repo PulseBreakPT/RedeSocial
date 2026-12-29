@@ -10,7 +10,7 @@
 
 /* Na página da publicação ocupa o lugar da barra de baixo, com o mesmo feitio. */
 .k-barra { position: fixed; z-index: 7; inset: auto 0 max(calc(10px + env(safe-area-inset-bottom)), calc(var(--teclado, 0px) + 10px)); display: grid; gap: 8px; width: calc(100% - 24px); max-width: 640px; margin-inline: auto; padding: 8px 8px 8px 12px; color: var(--ink); }
-.k-barra::before, .k-barra::after { content: ''; position: absolute; pointer-events: none; } .k-barra::before { z-index: -2; inset: -30px -50vw calc(-10px - env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--paper) 34px); } .k-barra::after { z-index: -1; inset: 0; border-radius: 24px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge), 0 12px 28px -12px #13111273; }
+.k-barra::before, .k-barra::after { content: ''; position: absolute; pointer-events: none; } .k-barra::before { z-index: -2; inset: -30px -50vw calc(-10px - env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--paper) 34px); } .k-barra::after { z-index: -1; inset: 0; border-radius: 24px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge), 0 12px 28px -12px #11111173; }
 .k-barra > .k-caras { display: none; } .k-barra:focus-within > .k-caras { display: flex; }
 body:has(.k-barra) [data-abas] { display: none; }
 @media (max-width: 640px) { .k-pagina { padding-inline: 16px; } }

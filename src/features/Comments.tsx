@@ -39,7 +39,7 @@ const s = stylex.create({
   // O fio que sai da cara de quem comentou e curva até cada resposta.
   side: { flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }, stem: { flexGrow: 1, width: 2, marginTop: 4, backgroundColor: c.edge },
   branch: { position: 'relative', paddingTop: 12, paddingLeft: 50, '::before': { content: '""', position: 'absolute', left: 19, top: 0, width: 25, height: 29, borderWidth: 0, borderLeftWidth: 2, borderBottomWidth: 2, borderStyle: 'solid', borderColor: c.edge, borderBottomLeftRadius: 12 } }, goes: { '::after': { content: '""', position: 'absolute', left: 19, top: 0, bottom: 0, width: 2, backgroundColor: c.edge } },
-  media: { width: 'min(320px, 100%)', marginTop: 6, borderRadius: 12, overflow: 'hidden' }, thumb: { position: 'relative', width: 96, height: 96, borderRadius: 12, overflow: 'hidden' }, drop: { position: 'absolute', top: 4, right: 4, width: 28, height: 28, backgroundColor: { default: '#1f1b1cd9', ':hover': '#1f1b1c' }, color: '#ffffff' },
+  media: { width: 'min(320px, 100%)', marginTop: 6, borderRadius: 12, overflow: 'hidden' }, thumb: { position: 'relative', width: 96, height: 96, borderRadius: 12, overflow: 'hidden' }, drop: { position: 'absolute', top: 4, right: 4, width: 28, height: 28, backgroundColor: { default: '#191919d9', ':hover': '#191919' }, color: '#ffffff' },
   form: { display: 'flex', alignItems: 'end', gap: 4 }, input: { borderRadius: 24, minHeight: 44, backgroundColor: c.inset, borderColor: { default: 'transparent', ':hover': c.field, ':focus-visible': c.link }, paddingBlock: 10 }, formAvatar: { marginRight: 6, alignSelf: 'start' },
 });
 

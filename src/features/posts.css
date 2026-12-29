@@ -1,6 +1,6 @@
 /* A mesma publicação no Início, na pesquisa, nas comunidades e no perfil.
    As cores dos estados de gosto, republicação e guardado vêm do cartão. */
-article[data-p] > div { background-color: light-dark(#fff, #152039); }
+article[data-p] > div { background-color: light-dark(#fff, #191919); }
 [data-interacoes] { padding-block: 4px; margin-top: 4px; }
 [data-interacoes] > button,
 [data-interacoes] > span > [data-gostar] { transition: color .16s, background-color .16s, scale .14s; }
@@ -21,8 +21,8 @@ article[data-p] > div { background-color: light-dark(#fff, #152039); }
   [data-interacoes] [role=group] button { flex-shrink: 1; }
 }
 @media (hover: hover) {
-  [data-interacoes] [data-comentar]:hover, [data-interacoes] [data-comentar][aria-expanded=true] { color: light-dark(#204ecc, #aec4ff); background: light-dark(#edf2ff, #243964); }
+  [data-interacoes] [data-comentar]:hover, [data-interacoes] [data-comentar][aria-expanded=true] { color: light-dark(#2a5cea, #aec1f7); background: light-dark(#edf2ff, #23325b); }
   [data-interacoes] [data-gostar]:hover { color: light-dark(#ba1c4b, #ff86a4); background: light-dark(#fff0f4, #492236); }
   [data-interacoes] [data-guardar]:hover { color: light-dark(#905400, #f8cb6a); background: light-dark(#fff6e3, #463522); }
-  [data-responder]:hover > span:last-child, [data-resposta]:hover > span:last-child > span:first-child { background-color: light-dark(#eaf0f8, #253553); }
+  [data-responder]:hover > span:last-child, [data-resposta]:hover > span:last-child > span:first-child { background-color: light-dark(#f0f0f0, #333333); }
 }
