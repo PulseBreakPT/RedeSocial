@@ -39,13 +39,13 @@
 @media (hover: hover) { .j-janela:hover .j-aro::before { rotate: 90deg; } }
 .j-nome { display: flex; align-items: baseline; justify-content: center; gap: 5px; width: 100%; min-height: 20px; margin-top: 5px; font-size: 13px; line-height: 1.4; white-space: nowrap; } .j-nome b { min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; } .j-nome small { flex: none; color: #c3babd; font-size: 12px; } .j-nome svg { flex: none; align-self: center; }
 
-.j-mais i { color: #fff; background: #2a5bea; } .j-mais svg { stroke-width: 3; } .j-mais { transition: scale .2s cubic-bezier(.3,1.25,.45,1); } @media (hover: hover) { .j-criar:hover .j-mais { scale: 1.08; } }
+.j-mais i { color: #fff; background: #2a5cea; } .j-mais svg { stroke-width: 3; } .j-mais { transition: scale .2s cubic-bezier(.3,1.25,.45,1); } @media (hover: hover) { .j-criar:hover .j-mais { scale: 1.08; } }
 /* Já vista: o aro fica cinzento e o nome recua. */
 .j-fila .j-janela[data-visto] { color: #c3babd; }
 .j-aro[data-ouro] { box-shadow: 0 0 14px -2px #ffc53d8c; }
 .j-osso .j-aro { background: #ffffff0f; } .j-osso .j-aro::before { content: none; }
 
-.j-seta { position: absolute; z-index: 2; left: -8px; top: 15px; display: none; border-radius: 50%; background: #fff; color: #1f1b1c; box-shadow: 0 6px 20px -4px #131112b3; } .j-seta[data-d] { left: auto; right: -8px; } .j-seta button, .j-seta button:hover { border-radius: 50%; background: none; color: inherit; }
+.j-seta { position: absolute; z-index: 2; left: -8px; top: 15px; display: none; border-radius: 50%; background: #fff; color: #191919; box-shadow: 0 6px 20px -4px #111111b3; } .j-seta[data-d] { left: auto; right: -8px; } .j-seta button, .j-seta button:hover { border-radius: 50%; background: none; color: inherit; }
 @media (hover: hover) and (pointer: fine) { [data-antes] > .j-seta:not([data-d]), [data-depois] > .j-seta[data-d] { display: block; } }
 @media (min-width: 1500px) { .j-largo[data-depois] .j-fila { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000); } }
 @media (max-width: 640px) { .j-capa { border-radius: 16px; } }

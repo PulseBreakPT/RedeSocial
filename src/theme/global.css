@@ -5,7 +5,7 @@
 @font-face { font-family: 'Barlow Condensed'; src: url('/fonts/BarlowCondensed-600.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 
 @layer reset {
-  ::selection { background: #2a5bea40; }
+  ::selection { background: #2a5cea40; }
   [type='search']::-webkit-search-cancel-button { filter: grayscale(1); }
   *, *::before, *::after { box-sizing: border-box; min-width: 0; }
   html { color-scheme: light dark; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; scroll-padding: 80px 0; }
@@ -45,11 +45,11 @@
 /* Em telemóvel, os botões com palavras do perfil e do fim das janelas repartem a largura toda. */
 @media (max-width: 640px) { [data-dividir] > :is(a, button):not([aria-label]) { flex: 1 1 auto; justify-content: center; } }
 /* Tema misto: a moldura (topo, lado, histórias) é noite; a folha, o separador atual, os menus e a barra de baixo são dia. */
-html { --m: light-dark(#edf1f8, #101b33); } html[data-misto] { --m: #101b33; }
+html { --m: light-dark(#f1f1f1, #141414); } html[data-misto] { --m: #141414; }
 [data-misto] [data-moldura] { color-scheme: dark; }
 [data-misto] [data-moldura] :is([data-dia], [role='menu']) { color-scheme: light; }
 /* Onde estás aparece sempre no tom contrário: branco no escuro, escuro no branco. */
-html, [data-moldura], [data-dia], [role='menu'] { --pick: light-dark(#152039, #fff); --on-pick: light-dark(#fff, #152039); }
+html, [data-moldura], [data-dia], [role='menu'] { --pick: light-dark(#191919, #fff); --on-pick: light-dark(#fff, #191919); }
 @media (max-width: 360px) { [data-dividir] { gap: 8px; } [data-dividir] > :is(a, button):not([aria-label]) { padding-inline: 8px; } }
 
 html { overscroll-behavior-y: none; }

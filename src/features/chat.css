@@ -1,5 +1,5 @@
 /* A conversa: o chão, as bolhas e o campo de escrita. Chega só com as mensagens, para não pesar no arranque. */
-[data-conversa] { --sala: light-dark(#f3f3f5, #131112); --papel: light-dark(#fff, #262122); --tinta: light-dark(#1f1b1c, #f7f4f4); --apagada: light-dark(#5f5a5d, #b5adaf); --traco: light-dark(#e0e1e4, #383233); --azul: light-dark(#2450d3, #9db5ff); --sombra: 0 1px 1.5px light-dark(#1f1b1c1a, #0006); }
+[data-conversa] { --sala: light-dark(#f3f3f3, #111111); --papel: light-dark(#fff, #222222); --tinta: light-dark(#191919, #f5f5f5); --apagada: light-dark(#5c5c5c, #b0b0b0); --traco: light-dark(#e3e3e3, #333333); --azul: light-dark(#2a5cea, #a0b6f6); --sombra: 0 1px 1.5px light-dark(#1919191a, #0006); }
 /* As mensagens do mesmo dia vão juntas, e o dia fica no topo enquanto se leem. */
 .b-dia { display: flex; flex-direction: column; }
 .b-data { position: sticky; top: 0; z-index: 2; align-self: center; margin-block: 14px 10px; padding: 4px 12px; border-radius: 99px; background: var(--papel); color: var(--apagada); box-shadow: var(--sombra); font-size: 12px; font-weight: 600; pointer-events: none; }
@@ -16,7 +16,7 @@
 .b-hora { float: right; display: inline-flex; align-items: center; gap: 4px; position: relative; top: 5px; margin: 2px -3px 0 10px; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .78; user-select: none; } .b-hora button { color: inherit; text-decoration: underline; }
 .b-texto::after { content: ''; display: block; clear: both; }
 .b-nome { display: block; padding: 7px 13px 0; font-size: 13px; font-weight: 700; line-height: 1.3; } .b-nome + .b-texto { padding-top: 1px !important; }
-.b-t0 { color: light-dark(#2450d3, #9db5ff); } .b-t1 { color: light-dark(#7a3f78, #dda6da); } .b-t2 { color: light-dark(#a03d27, #f5a590); } .b-t3 { color: light-dark(#7c5a12, #e2bd6c); } .b-t4 { color: light-dark(#2c6b3c, #8fd3a0); } .b-t5 { color: light-dark(#0f6470, #7fcfda); }
+.b-t0 { color: light-dark(#2a5cea, #a0b6f6); } .b-t1 { color: light-dark(#7a3f78, #dda6da); } .b-t2 { color: light-dark(#a03d27, #f5a590); } .b-t3 { color: light-dark(#7c5a12, #e2bd6c); } .b-t4 { color: light-dark(#2c6b3c, #8fd3a0); } .b-t5 { color: light-dark(#0f6470, #7fcfda); }
 
 [data-pontos] { border-radius: 16px; background: var(--papel); box-shadow: var(--sombra); }
 
@@ -24,8 +24,8 @@
 .b-inicio { display: grid; justify-items: center; gap: 4px; margin: 20px auto 6px; padding: 8px 20px; text-align: center; line-height: 1.4; } .b-inicio strong { margin-top: 10px; font: 700 20px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; } .b-inicio p { max-width: 320px; color: var(--apagada); font-size: 14px; } .b-inicio > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
 
 /* O campo flutua sobre o mesmo chão; a resposta e as sugestões abrem-se dentro dele. */
-.b-caixa { flex-shrink: 0; margin: 4px 12px max(12px, env(safe-area-inset-bottom)); border-radius: 24px; background: var(--papel); box-shadow: 0 0 0 1px var(--traco), 0 8px 24px -12px light-dark(#1f1b1c40, #000a); transition: box-shadow .18s; }
-.b-caixa:focus-within { box-shadow: 0 0 0 1.5px var(--azul), 0 8px 24px -12px light-dark(#2a5bea66, #000a); }
+.b-caixa { flex-shrink: 0; margin: 4px 12px max(12px, env(safe-area-inset-bottom)); border-radius: 24px; background: var(--papel); box-shadow: 0 0 0 1px var(--traco), 0 8px 24px -12px light-dark(#19191940, #000a); transition: box-shadow .18s; }
+.b-caixa:focus-within { box-shadow: 0 0 0 1.5px var(--azul), 0 8px 24px -12px light-dark(#2a5cea66, #000a); }
 .b-caixa > form { padding: 5px; } .b-caixa textarea, .b-caixa textarea:is(:hover, :focus, :focus-visible) { border-color: transparent; background: none; box-shadow: none; outline: none; padding-inline: 6px; }
 .b-caixa > div { border-top-width: 0; padding: 10px 8px 4px 18px; } .b-enviar { animation: b-nasce .22s cubic-bezier(.2,.8,.2,1); } @keyframes b-nasce { from { scale: .5; opacity: 0; } }
 @media (max-width: 640px) { .b-caixa { margin-inline: 8px; margin-bottom: max(8px, env(safe-area-inset-bottom)); } }
@@ -37,5 +37,5 @@
 /* Uma conversa que não abre ocupa o espaço dela, com o aviso ao centro. */
 [data-conversa] > [data-mar=vazio] { flex: 1; align-content: center; }
 /* Autocolantes de palavras: papel de cor, rebordo branco e um nadinha tortos. */
-.b-colante { display: inline-block; width: fit-content; overflow: hidden; border: 3px solid #fff; border-radius: 16px; padding: 12px 16px; color: #fff; font-size: 25px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; box-shadow: 0 1px 2px #13111229, 0 6px 16px #1311121f; rotate: -2deg; }
+.b-colante { display: inline-block; width: fit-content; overflow: hidden; border: 3px solid #fff; border-radius: 16px; padding: 12px 16px; color: #fff; font-size: 25px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; box-shadow: 0 1px 2px #11111129, 0 6px 16px #1111111f; rotate: -2deg; }
 p.b-colante { margin: 8px 4px; }

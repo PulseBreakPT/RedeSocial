@@ -8,7 +8,7 @@
   "scope": ".",
   "display": "standalone",
   "background_color": "#1b1819",
-  "theme_color": "#101b33",
+  "theme_color": "#141414",
   "categories": ["social"],
   "icons": [
     { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },

@@ -41,11 +41,11 @@ describe('identidade pública Lusorae',()=>{
  });
  it('aplica a identidade azul original em todas as superfícies da marca',()=>{
   const html=read('index.html'),landing=read('docs/seguranca/assets/lusorae-public-landing.html');
-  expect(html).toContain('fill="light-dark(#2a5bea, #ffffff)"');
-  expect(html).toContain('fill="light-dark(#2a5bea, #7198ff)"');
-  expect(landing).toContain('--marca: #2a5bea; --logo-bubble: #2a5bea');
+  expect(html).toContain('fill="light-dark(#2a5cea, #ffffff)"');
+  expect(html).toContain('fill="light-dark(#2a5cea, #7198ff)"');
+  expect(landing).toContain('--marca: #2a5cea; --logo-bubble: #2a5cea');
   expect(landing).toContain('--marca: #ffffff; --logo-bubble: #7198ff');
-  for(const [variant,colors] of [['dia',['#1F1B1C','#2A5BEA']],['noite',['#7198FF','#FFFFFF']]] as const){
+  for(const [variant,colors] of [['dia',['#191919','#2A5CEA']],['noite',['#7198FF','#FFFFFF']]] as const){
    const symbol=read('src/art/marca/simbolo-'+variant+'.svg'),slogan=read('src/art/marca/slogan-'+variant+'.svg');
    expect([...new Set([...slogan.matchAll(/fill="([^"]+)"/g)].map(m=>m[1]))].sort()).toEqual([...colors].sort());
    for(const match of symbol.matchAll(/d="([^"]+)"/g))expect(html).toContain(match[1]);

@@ -30,12 +30,12 @@ const s = stylex.create({
   },
   primary: {
     // Um brilho atravessa o botão quando o rato entra.
-    backgroundImage: { default: 'linear-gradient(105deg, transparent 42%, #ffffff40 50%, transparent 58%)', ':disabled': 'none' }, backgroundSize: '260% 100%', backgroundRepeat: 'no-repeat', backgroundPosition: { default: '130% 0', ':hover': '-60% 0' }, boxShadow: { default: 'inset 0 1px 0 #ffffff33, 0 1px 2px #1f1b1c4d', ':hover:not(:disabled)': 'inset 0 1px 0 #ffffff33, 0 10px 20px -10px #1f1b1ccc', ':disabled': 'none' },
+    backgroundImage: { default: 'linear-gradient(105deg, transparent 42%, #ffffff40 50%, transparent 58%)', ':disabled': 'none' }, backgroundSize: '260% 100%', backgroundRepeat: 'no-repeat', backgroundPosition: { default: '130% 0', ':hover': '-60% 0' }, boxShadow: { default: 'inset 0 1px 0 #ffffff33, 0 1px 2px #1919194d', ':hover:not(:disabled)': 'inset 0 1px 0 #ffffff33, 0 10px 20px -10px #191919cc', ':disabled': 'none' },
     backgroundColor: { default: c.act, ':hover:not(:disabled)': c.actHover, ':disabled': c.hover },
     color: { default: c.onAct, ':disabled': c.muted },
   },
   secondary: {
-    backgroundColor: { default: c.paper, ':hover:not(:disabled)': c.hover }, color: { default: c.ink, ':disabled': c.muted }, borderColor: { default: c.edge, ':hover': c.field }, boxShadow: '0 1px 2px #1f1b1c1f',
+    backgroundColor: { default: c.paper, ':hover:not(:disabled)': c.hover }, color: { default: c.ink, ':disabled': c.muted }, borderColor: { default: c.edge, ':hover': c.field }, boxShadow: '0 1px 2px #1919191f',
   },
   text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: { default: c.muted, ':hover': c.ink }, paddingInline: 10 },
   tint: { color: c.link },
@@ -65,7 +65,7 @@ const s = stylex.create({
   avatarBox: { position: 'relative', flexShrink: 0, display: 'block', width: 'fit-content' },
   avatar: {
     display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: '50%', fontWeight: 700, letterSpacing: '-.04em', userSelect: 'none', color: '#ffffff',
-    boxShadow: 'inset 0 0 0 1px #ffffff2e', objectFit: 'cover', fontFamily: font.big, backgroundImage: 'radial-gradient(110% 110% at 22% 6%, #ffffff24, transparent 58%), linear-gradient(165deg, transparent 45%, #13111247)',
+    boxShadow: 'inset 0 0 0 1px #ffffff2e', objectFit: 'cover', fontFamily: font.big, backgroundImage: 'radial-gradient(110% 110% at 22% 6%, #ffffff24, transparent 58%), linear-gradient(165deg, transparent 45%, #11111147)',
   },
   square: { borderRadius: '28%' },
   size: (px: number) => ({ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.4)) }),
@@ -85,7 +85,7 @@ const s = stylex.create({
   h2: { fontSize: 20, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.03em', color: c.ink },
   h2Small: { fontSize: 16, letterSpacing: '-.015em' },
   empty: { display: 'grid', justifyItems: 'center', gap: 8, paddingBlock: 48, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
-  emptyIcon: { display: 'grid', placeItems: 'center', width: 64, height: 64, marginBottom: 10, borderRadius: 16, color: c.ink, backgroundColor: c.paper, boxShadow: `0 0 0 1px ${c.edge}, 0 1px 2px #1f1b1c0a, 0 14px 28px -24px #1f1b1c40` },
+  emptyIcon: { display: 'grid', placeItems: 'center', width: 64, height: 64, marginBottom: 10, borderRadius: 16, color: c.ink, backgroundColor: c.paper, boxShadow: `0 0 0 1px ${c.edge}, 0 1px 2px #1919190a, 0 14px 28px -24px #19191940` },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },
   emptyAction: { marginTop: 12 },
   figure: { fontFamily: font.figures, fontWeight: 600, fontVariantNumeric: 'tabular-nums' },
