@@ -8,7 +8,8 @@ import { pick, send } from '../lib/media';
 import { Area, Button, Field } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { groupCover } from './coverArt';
-import { Select, Stack, Switch, Words, Wrong } from '../ui/kit';
+import { Select, Stack, Switch, Wrong } from '../ui/kit';
+import { Words } from '../ui/WordsField';
 import { toast } from '../ui/toast';
 import { Mold } from './FloorPicker';
 

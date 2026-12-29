@@ -1,13 +1,12 @@
 // Peças pequenas com que as páginas se montam: arrumação, texto, interruptores, menus e listas.
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import { ChevronDown, Search, X, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
-import { t } from '../lib/i18n';
+import { ChevronDown, Search, type LucideIcon } from 'lucide-react';
+import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { Menu } from './Menu';
 export { Menu, type Item, type Items } from './Menu';
-import { Button, fieldStyle, Go, Icon, inputStyle } from './controls';
+import { fieldStyle, Go, Icon, inputStyle } from './controls';
 
 // Dois iguais, com nomes diferentes: mudar de nome faz a animação recomeçar a cada toque.
 const squashOn = stylex.keyframes({ '0%': { scale: '1 1' }, '30%': { scale: '1.42 .74' }, '62%': { scale: '.86 1.12' }, '82%': { scale: '1.06 .96' }, '100%': { scale: '1 1' } });
@@ -80,15 +79,4 @@ export const Ring = ({ value, label, size = 40 }: { value: number; label: string
 export const Range = ({ label, ...rest }: { label: string } & Omit<InputHTMLAttributes<HTMLInputElement>, 'style'>) => <input type="range" aria-label={label} {...rest} {...stylex.props(s.range)} />;
 export function SearchField({ label, value, onChange, ...rest }: { label: string; value: string; onChange: (v: string) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 'style'>) {
   return <label {...stylex.props(s.searchBox)}><Sr>{label}</Sr><Icon as={Search} size={19} style={s.searchIcon} /><input type="search" placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} {...rest} {...stylex.props(inputStyle, s.searchInput)} /></label>;
-}
-/** Etiquetas que se escrevem e se juntam com Enter ou vírgula. */
-export function Words({ label, hint, value, onChange, max = 20, length = 40 }: { label: string; hint?: string; value: string[]; onChange: (v: string[]) => void; max?: number; length?: number }) {
-  const [text, setText] = useState(''), id = useId(), add = () => { const v = text.trim().replace(/,$/, ''); if (v && !value.includes(v) && value.length < max) onChange([...value, v]); setText(''); };
-  return (
-    <div {...stylex.props(fieldStyle)}><label htmlFor={id}>{label}</label>
-      <Line gap={8}><input id={id} value={text} maxLength={length} onChange={(e) => (e.target.value.endsWith(',') ? add() : setText(e.target.value))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} {...stylex.props(inputStyle)} />{text.trim() && <Button onClick={add}>{t('Juntar')}</Button>}</Line>
-      {hint && <Text as="span" kind="small">{hint}</Text>}
-      {value.length > 0 && <div {...stylex.props(s.chips)}>{value.map((v) => <button key={v} type="button" aria-label={t('Tirar {v}', { v })} onClick={() => onChange(value.filter((x) => x !== v))} {...stylex.props(s.chip)}>{v}<Icon as={X} size={15} /></button>)}</div>}
-    </div>
-  );
 }
