@@ -31,7 +31,7 @@ export interface AuthEnv {
   /** OTP de baixa entropia: servidor usa MAC com chave que nunca é escrita na base. */
   codeDigest?(value:string):Promise<string>;
   x: Ctx; vault: Vault; methods: Methods; tokens: string[]; set(tokens: string[]): void; ua: string; ip: string; origin: string; site: string; admin?: string; allowFirstAdmin?: boolean;
-  hash(p: string): Promise<string>; verify(p: string, h: string): Promise<boolean>; deliver(to: string, subject: string, body: string, options?: {internalChildAlert?: true}): Promise<void>; hit(key: string, max: number, per: number): void; closed(sessions: string[]): void;
+  hash(p: string): Promise<string>; verify(p: string, h: string): Promise<boolean>; deliver(to: string, subject: string, body: string, options?: {internalChildAlert?: true; recoveryCode?: true}): Promise<void>; hit(key: string, max: number, per: number): void; closed(sessions: string[]): void;
   passkeys(): Promise<typeof import('./passkeys')>;
 }
 
@@ -136,8 +136,9 @@ async function issue(a: AuthEnv, purpose: string, to: string, subject: string, l
   if(data&&(!a.vault.creds.has(data)||currentVersion(a.vault,data)!==version))return;
   a.vault.codes.put({id:k,hash,until:a.x.now+10*MIN,tries:0,...(data&&{data,ownerVersion:version})});
   // O pedido tem o mesmo percurso de resposta, mesmo sem uma conta; o transporte não bloqueia a API.
-  if(to.includes('@')){const msg=verificationEmail(a.site,purpose,code);void a.deliver(to,msg.subject,msg.body).catch(()=>{});}
-  else void a.deliver(to, `${code} é o teu código ${a.site}`, `${line}\n\nCódigo: ${code}\n\nVale durante 10 minutos. Nunca o partilhes: ninguém da equipa te vai pedir este código.${subject ? `\n\n${subject}` : ''}`).catch(() => {});
+  const send = (subject: string, body: string) => { void (purpose === 'recuperar' ? a.deliver(to,subject,body,{recoveryCode:true}) : a.deliver(to,subject,body)).catch(()=>{}); };
+  if(to.includes('@')){const msg=verificationEmail(a.site,purpose,code);send(msg.subject,msg.body);}
+  else send(`${code} é o teu código ${a.site}`, `${line}\n\nCódigo: ${code}\n\nVale durante 10 minutos. Nunca o partilhes: ninguém da equipa te vai pedir este código.${subject ? `\n\n${subject}` : ''}`);
 }
 async function redeem(a: AuthEnv, purpose: string, to: string, code: string, owner?: string) {
   // Colado do telemóvel, o código pode trazer espaços ou um traço.

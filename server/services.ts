@@ -12,6 +12,7 @@ import { boundedPush, boundedSmtpUrl, MAIL_DEADLINE } from './deliveryBudget';
 import type { LinkCard } from '../core/types';
 import type { Config } from './config';
 import { childSafetyConfig, SAFETY_MAILBOX, SAFETY_SMTP_ACCOUNT } from './childSafetyAlerts';
+import { deliveryFailure, smtpOutcome, type RecoveryDeliveryReport, type RecoveryChannel, type RecoveryOutcome } from './recoveryDeliveryMetrics';
 import {emailPresentation,localMailLogo} from './emailPresentation';
 
 // Scrypt com 32 MiB e três iterações (r=8,p=3); o formato v2 preserva a leitura dos hashes anteriores.
@@ -20,13 +21,31 @@ export const hash=async(p:string)=>{const salt=randomBytes(16);return `scrypt$v2
 export const verify=async(p:string,h:string)=>{const parts=h.split('$'),legacy=parts.length===3&&parts[0]==='scrypt',modern=parts.length===4&&parts[0]==='scrypt'&&parts[1]==='v2';if(!legacy&&!modern)return false;const salt=Buffer.from(parts[legacy?1:2]??'','base64'),expected=Buffer.from(parts[legacy?2:3]??'','base64');if(salt.length!==16||expected.length!==32)return false;return timingSafeEqual(await derive(p,salt,legacy?1:3),expected);};
 
 
-export function deliverer(cfg: Config) {
+export function deliverer(cfg: Config, reportRecovery?: RecoveryDeliveryReport) {
   const mail = cfg.smtp ? nodemailer.createTransport(boundedSmtpUrl(cfg.smtp)) : undefined;
   const logo=mail?localMailLogo(cfg.web):undefined;
-  return async (to: string, subject: string, body: string, options?: {internalChildAlert?: true}) => {
+  return async (to: string, subject: string, body: string, options?: {internalChildAlert?: true; recoveryCode?: true}) => {
+    // A telemetria não interfere com a entrega e nunca recebe contacto, texto ou erro bruto.
+    const watch = options?.recoveryCode && !options.internalChildAlert;
+    const report = (channel: RecoveryChannel, outcome: RecoveryOutcome) => {
+      if (watch) try { reportRecovery?.(channel, outcome); } catch { /* a entrega conserva o percurso original */ }
+    };
     if(options?.internalChildAlert&&(to!==SAFETY_MAILBOX||!childSafetyConfig(cfg).mailConfigured))throw new Error('Canal reservado indisponível.');
-    if (to.includes('@')) { if (!mail) throw new Error('sem email'); const info=await mail.sendMail({ from: options?.internalChildAlert?`Lusorae <${SAFETY_SMTP_ACCOUNT}>`:cfg.from || `${cfg.site} <nao-responder@${new URL(cfg.url).hostname}>`, to, subject, text: body, ...emailPresentation(cfg.site,new URL(cfg.url).origin,subject,body,logo), ...(options?.internalChildAlert&&{headers:{'Auto-Submitted':'auto-generated','X-Auto-Response-Suppress':'All'}}), signal: AbortSignal.timeout(MAIL_DEADLINE) }); if(options?.internalChildAlert&&(!Array.isArray(info.accepted)||!info.accepted.some((address:unknown)=>typeof address==='string'&&address.toLowerCase()===SAFETY_MAILBOX)))throw new Error('Canal reservado não confirmou aceitação SMTP.'); return; }
-    const t = cfg.twilio; if (!t) throw new Error('sem sms'); const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${t.sid}/Messages.json`, { method: 'POST', headers: { authorization: `Basic ${Buffer.from(`${t.sid}:${t.token}`).toString('base64')}` }, body: new URLSearchParams({ To: to, From: t.from, Body: subject }), signal: AbortSignal.timeout(10_000) }); if (!r.ok) throw new Error(`sms ${r.status}`);
+    if (to.includes('@')) {
+      if (!mail) { report('email','configuration'); throw new Error('sem email'); }
+      try {
+        const info=await mail.sendMail({ from: options?.internalChildAlert?`Lusorae <${SAFETY_SMTP_ACCOUNT}>`:cfg.from || `${cfg.site} <nao-responder@${new URL(cfg.url).hostname}>`, to, subject, text: body, ...emailPresentation(cfg.site,new URL(cfg.url).origin,subject,body,logo), ...(options?.internalChildAlert&&{headers:{'Auto-Submitted':'auto-generated','X-Auto-Response-Suppress':'All'}}), signal: AbortSignal.timeout(MAIL_DEADLINE) });
+        if(options?.internalChildAlert&&(!Array.isArray(info.accepted)||!info.accepted.some((address:unknown)=>typeof address==='string'&&address.toLowerCase()===SAFETY_MAILBOX)))throw new Error('Canal reservado não confirmou aceitação SMTP.');
+        if (watch) report('email',smtpOutcome(info));
+        return;
+      } catch (error) { if (watch) report('email',deliveryFailure(error)); throw error; }
+    }
+    const t = cfg.twilio; if (!t) { report('sms','configuration'); throw new Error('sem sms'); }
+    let r: Response;
+    try { r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${t.sid}/Messages.json`, { method: 'POST', headers: { authorization: `Basic ${Buffer.from(`${t.sid}:${t.token}`).toString('base64')}` }, body: new URLSearchParams({ To: to, From: t.from, Body: subject }), signal: AbortSignal.timeout(10_000) }); }
+    catch (error) { if (watch) report('sms',deliveryFailure(error)); throw error; }
+    if (!r.ok) { report('sms','rejected'); throw new Error(`sms ${r.status}`); }
+    report('sms','accepted');
   };
 }
 
