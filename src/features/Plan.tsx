@@ -4,7 +4,8 @@ import { CalendarDays, ChevronDown, Coffee, Dices, Footprints, Goal, Sun, Utensi
 import { useState, type FormEvent } from 'react';
 import type { Every, Person } from '../../core/types';
 import { rpc } from '../api/backend';
-import { addToFeed, touch } from '../api/queries';
+import { touch } from '../api/queries';
+import { addToFeed } from '../api/feedInsertion';
 import { locale, t } from '../lib/i18n';
 import { firstName, fullDate, plural, toLocal } from '../lib/util';
 import { Button, Field, Icon } from '../ui/controls';
