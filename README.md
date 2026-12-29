@@ -38,7 +38,7 @@ Práticas copiadas desse mesmo artigo: código e dados pedidos ao mesmo tempo qu
 
 ## Desenho
 
-A estrutura vem do WoobzY: uma moldura numa só peça (menu, barra superior e título) e o trabalho numa folha encostada a ela, um tom acima. O tema é o **misto**: a moldura e as histórias são grafite; a folha, os menus e a barra de baixo são brancos. Onde estás aparece sempre no tom contrário: branco no escuro, escuro no branco (`--pick`). O claro e o escuro estão escondidos e voltam com `MORE_TONES` em `src/lib/prefs.ts`. Só ficam sempre escuros as histórias abertas, os vídeos, as chamadas e os avisos.
+O tema **misto** usa azul-marinho no menu e na barra superior. No Início, as histórias e a caixa de publicação partilham a primeira superfície clara. As vistas ficam acima das publicações e a vista ativa tem um sublinhado azul. Em ecrãs largos, a saudação e o tempo ficam na coluna dos contactos. No telemóvel a navegação fica ao fundo, fora da área reservada aos gestos do sistema. O claro e o escuro continuam disponíveis através de `MORE_TONES` em `src/lib/prefs.ts`. As histórias abertas, os vídeos, as chamadas e os avisos mantêm o fundo escuro.
 A base é neutra. A cor é rara e cada uma quer dizer uma só coisa:
 
 | Cor | Significa |

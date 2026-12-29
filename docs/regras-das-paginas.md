@@ -7,13 +7,13 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 ## Início · `/`
 **Inteligência**
 1. «Para ti» vem por partes, com a tua gente primeiro.
-2. Diz quem dos teus amigos está cá agora.
+2. Nos Contactos podes ver apenas os amigos online e voltar à lista completa.
 3. O cartão de hoje junta anos, chamadas marcadas, festas e encontros de hoje e de amanhã.
-4. A saudação muda com a hora do dia.
+4. A saudação muda com a hora do dia e passa para a coluna dos contactos em ecrãs largos.
 5. Ajuda quem chega, um passo de cada vez, e junta o que se perdeu e as conversas a meio. (novo)
 
 **Lógica**
-1. Publicações novas esperam num botão: a página não salta enquanto lês.
+1. As vistas ficam entre a caixa de publicação e o feed. Podes retirar «Só por ver» diretamente acima dos resultados. Publicações novas esperam num botão para a página não saltar enquanto lês.
 2. O separador escolhido mantém-se durante a visita.
 3. Uma lista apagada devolve-te a «Para ti», em vez de um Início vazio. (novo)
 4. «Recente» segue só a hora, sem algoritmo.

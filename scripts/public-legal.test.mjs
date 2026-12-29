@@ -215,6 +215,21 @@ test('página informativa da Lusorae mantém as cinco ligações locais e funcio
 });
 
 
+test('a amostra pública permite trocar de vista sem conta nem pedidos à aplicação',()=>{
+ const html=readFileSync(new URL('../docs/seguranca/assets/lusorae-public-landing.html',import.meta.url),'utf8');
+ const {document:d}=new JSDOM(html).window;
+ const sample=d.querySelector('[role=group][aria-label="Explorar um exemplo da rede"]');
+ assert.equal(sample.querySelector('input:checked').id,'publicacao');
+ assert.equal(sample.querySelector('.nota').textContent,'Exemplo');
+ assert.ok(sample.querySelector('figure[role=img]').getAttribute('aria-label'));
+ for(const [id,title] of [['historia','História'],['mensagens','Mensagens'],['publicacao','Publicação']]){
+  const label=sample.querySelector(`label[for="${id}"]`);
+  assert.equal(textOf(label),title);
+  label.click();
+  assert.deepEqual([...sample.querySelectorAll('input:checked')].map(v=>v.id),[id]);
+ }
+});
+
 test('exporta apenas candidatos autónomos de cookies e aviso legal, sem alterar a publicação autorizada', async()=>{
  const root=mkdtempSync(join(tmpdir(),'public-legal-candidates-'));
  try {

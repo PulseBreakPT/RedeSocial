@@ -30,10 +30,12 @@
       [data-abertura] .a-meio { color-scheme: dark }
       [data-abertura] .a-marca { color-scheme: dark }
       [data-abre=marca] .a-meio { display: grid }
+      [data-abre^=dentro] [data-abertura] { background: #101b33 }
       [data-abre^=dentro] :is(.a-marca, .a-folha, .a-barra) { display: flex }
       [data-abertura] .a-marca { left: 20px; top: 14px; align-items: center; gap: 12px; height: 36px }
       [data-abertura] .a-folha { inset: 210px 0 0 252px; flex-direction: column; gap: 32px; padding: 32px clamp(24px, 4vw, 56px); border-radius: 24px 24px 0 0; background: #fff }
-      [data-abre~=inicio] .a-folha { top: 338px }
+      [data-abre~=inicio] .a-folha { top: 64px; border-radius: 0 }
+      [data-abre~=inicio] .a-linha:first-child { height: 72px; background: radial-gradient(circle, #edf1fa 50%, transparent 52%) left center / 72px 72px repeat-x }
       [data-abertura] .a-barra { left: 12px; top: 70px; width: 228px; height: 44px; border-radius: 12px; background: #3a66f0 }
       [data-abertura] .a-linha { height: 52px; max-width: 560px; background: linear-gradient(#ececf0 0 0) 60px 8px / 38% 12px no-repeat, linear-gradient(#ececf0 0 0) 60px 32px / 100% 12px no-repeat, radial-gradient(circle 22px at 22px 26px, #ececf0 98%, #0000) }
       [data-abre~=estreita] .a-folha { left: 72px }
@@ -43,7 +45,6 @@
         [data-abertura] .a-marca, [data-abre~=estreita] .a-marca { left: clamp(16px, 4.6vw - 4px, 40px) }
         [data-abertura] .a-marca span, [data-abre~=estreita] .a-marca span { display: none }
         [data-abertura] .a-folha, [data-abre~=estreita] .a-folha { left: 0 }
-        [data-abre~=inicio] .a-folha { top: 323px }
         [data-abertura] .a-barra, [data-abre~=estreita] .a-barra { left: 50%; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100% - 24px); max-width: 460px; height: 60px; translate: -50%; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px #1f1b1c1f, 0 12px 28px -12px #13111273 }
         [data-abertura] .a-barra::before { content: ""; position: absolute; inset: 4px calc(50% - 26px); border-radius: 16px; background: #3a66f0 }
       }
@@ -51,7 +52,7 @@
         [data-abertura] .a-marca, [data-abre~=estreita] .a-marca { left: 12px; top: calc(11px + env(safe-area-inset-top)) }
         [data-abertura] .a-marca span, [data-abre~=estreita] .a-marca span { display: inline }
         [data-abertura] .a-folha { top: 150px; border-radius: 16px 16px 0 0; padding: 24px 16px }
-        [data-abre~=inicio] .a-folha { top: 265px }
+        [data-abre~=inicio] .a-folha { top: calc(58px + env(safe-area-inset-top)); border-radius: 0 }
       }
     </style>
     <script src="/arranque.js"></script>

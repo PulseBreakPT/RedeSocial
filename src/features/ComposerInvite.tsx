@@ -16,9 +16,9 @@ const s = stylex.create({
 export function ComposerInvite({ group, prompt }: { group?: { id: string; name: string }; prompt?: string }) {
   const me = useMe(), more = group ? { group } : {};
   return (
-    <Card label={t('Criar publicação')} style={s.invite}>
+    <Card data-nova="" label={t('Criar publicação')} style={s.invite}>
       <Avatar who={me} size={40} /><button type="button" onClick={() => openComposer('texto', more)} {...stylex.props(s.ask)}>{prompt ?? t('Conta lá, {name}…', { name: firstName(me.name) })}</button>
-      <span {...stylex.props(s.quick)}>
+      <span data-atalhos {...stylex.props(s.quick)}>
         <IconButton label={t('Foto ou vídeo')} icon={ImagePlus} onClick={() => openComposer('foto', more)} />
         {!group && <IconButton label={t('Combinar alguma coisa')} icon={Coffee} style={s.roomy} onClick={() => void import('./Plan').then((m) => m.openPlan())} />}
         <IconButton label={t('Vídeo curto')} icon={Clapperboard} style={s.wide} onClick={() => openComposer('frases', more)} />
