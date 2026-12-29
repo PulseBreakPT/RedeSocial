@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, QueryCache, QueryClient, queryOptions, useInfiniteQuery, useMutation, useQuery, type InfiniteData } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { topicOf } from '../../core/topics';
-import type { Page, Post, Reaction, Topic } from '../../core/types';
+import type { Page, Post, Topic } from '../../core/types';
 import { back } from '../lib/back';
 import { toast } from '../ui/toast';
 import { auth, rpc, type AuthIn, type AuthOut, type In, type OpName, type Out } from './backend';
@@ -69,10 +69,6 @@ export function mapPosts(fn: (p: Post) => Post | null, which: (k: readonly unkno
 }
 const patch = (id: string, change: (p: Post) => Partial<Post>) => mapPosts((p) => (p.id === id ? { ...p, ...change(p) } : p));
 
-export function reactTo(p: Post, kind?: Reaction) {
-  patch(p.id, (o) => { const counts = { ...o.counts }; if (o.mine) counts[o.mine] = Math.max(0, (counts[o.mine] ?? 1) - 1); if (kind) counts[kind] = (counts[kind] ?? 0) + 1; return { mine: kind, counts, likes: o.likes === null ? null : o.likes + Number(!!kind) - Number(!!o.mine) }; });
-  void send('react', [{ id: p.id, ...(kind && { kind }) }], () => patch(p.id, () => ({ mine: p.mine, counts: p.counts, likes: p.likes })));
-}
 export function keepPost(p: Post, on: boolean, box?: string) { patch(p.id, () => ({ saved: on })); void send('save', [{ id: p.id, on, ...(box && { box }) }], () => patch(p.id, () => ({ saved: p.saved }))).then((out) => { const fit = out?.fit; if (fit) toast(`Fica bem em «${fit.name}».`, { long: true, action: { label: 'Pôr lá', run: () => { keepPost(p, true, fit.id); toast(`Já está em «${fit.name}».`); } } }); }); if (!box) toast(on ? 'Guardado.' : 'Já não está nos guardados.', on ? { to: '/guardados' } : {}); }
 
 // ---------- acontecimentos em direto ----------

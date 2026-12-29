@@ -4,7 +4,8 @@ import { Bot, Ellipsis, ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, 
 import { lazy, memo, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Audience, Post, Reaction } from '../../core/types';
 import { joined } from './call-state';
-import { fire, keepPost, reactTo, touch, useDo, useMe } from '../api/queries';
+import { fire, keepPost, touch, useDo, useMe } from '../api/queries';
+import { reactTo } from '../api/reactionQueue';
 import { t } from '../lib/i18n';
 import { borrowed, shrink } from '../lib/mini';
 import { KINDS, REACTION, topKinds } from '../lib/reactions';
