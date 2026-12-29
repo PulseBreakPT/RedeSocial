@@ -35,6 +35,10 @@ describe('identidade pública Lusorae',()=>{
    expect([b.readUInt32BE(16),b.readUInt32BE(20)]).toEqual([w,h]);
   }
  });
+ it('mantém as duas prévias sociais PNG abaixo de 95 kB sem mudar o formato',()=>{
+  const bytes=['lusorae-1200x630.png','lusorae-resumo.png'].reduce((n,f)=>n+readFileSync('public/'+f).length,0);
+  expect(bytes).toBeLessThanOrEqual(95000);
+ });
  it('aplica a identidade azul original em todas as superfícies da marca',()=>{
   const html=read('index.html'),landing=read('docs/seguranca/assets/lusorae-public-landing.html');
   expect(html).toContain('fill="light-dark(#2a5bea, #ffffff)"');
