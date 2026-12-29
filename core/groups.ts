@@ -5,7 +5,7 @@ import { eraseAlbum } from './juntos';
 import { erasePost, likesOf } from './people';
 import { mustAgree, showComment, topicsOf } from './posts';
 import { bool, Fault, id, int, list, none, obj, one, opt, text } from './schema';
-import { DAY, fold, newId } from './text';
+import { DAY, HOUR, fold, newId } from './text';
 import type * as T from './types';
 
 const groupRow = (x: Ctx, gid: string) => { const g = need(x.db.groups.get(gid), 'Esta comunidade já não existe.'), m = x.db.members.get(`${gid}:${x.me}`); if (m?.state === 'banido' || (g.privacy === 'secreto' && !canSeeGroup(x, g) && !validGroupInvite(x,g))) throw new Fault('Não encontrámos esta comunidade.', 'nada'); return g; };
@@ -35,6 +35,21 @@ function enter(x: Ctx, g: T.GroupRow, who: string, role: T.GroupRole = 'membro')
   }
 }
 
+// O orçamento é por novo destinatário elegível, antes de qualquer gravação ou aviso.
+function inviteTargets(x:Ctx,who:string[],g?:T.GroupRow){
+ return [...new Set(who)].filter(w=>{
+  const prior=g&&x.db.members.get(`${g.id}:${w}`);
+  // Um convite novo não substitui nem aprova um pedido de entrada.
+  return (!prior||(prior.state==='convidado'&&!validGroupInvite(x,g,w)))&&canInvitePerson(x,w);
+ });
+}
+function putGroupInvites(x:Ctx,g:T.GroupRow,who:string[]){
+ for(const w of who){
+  x.db.members.put({ id: `${g.id}:${w}`, group:g.id,user:w,state:'convidado',role:'membro',at:x.now,by:x.me });
+  notify(x,w,'grupoConvite',{href:`/grupos/${g.id}`,key:g.id,name:g.name});changed(x,[w],'groups');
+ }
+}
+
 // As ações de gestão são autorizadas pelo estado atual, não pelo botão mostrado no cliente.
 const MEMBER_STATES={
   aceitar:['pedido'],recusar:['pedido'],remover:['membro','convidado'],
@@ -48,7 +63,7 @@ export const groups = {
   getGroupLog: read('groups', obj({ id }), (x, i) => { const { g } = lead(x, i.id, 1); return [...(g.log ?? [])].reverse().map((l) => ({ at: l.at, do: l.do, by: person(x, l.by), ...(l.who && { who: person(x, l.who) }) })); }),
   getGroup: read('groups', obj({ id }), (x, i) => groupView(x, groupRow(x, i.id))),
   /** Um espaço só de alguns amigos: ninguém o encontra e só quem o criou convida. */
-  createCircle: write('groups', obj({ name: text(60, 3), people: list(id, 40) }), (x, i): { id: string } => { const { id: gid }: { id: string } = groups.createGroup.run(x, { name: i.name, about: '', topic: '', privacy: 'secreto', rules: [], askJoin: true, askPost: false, tone: 4, key: undefined, floor: undefined, photo: undefined, cover: undefined, welcome: undefined }); x.db.groups.patch(gid, { circle: true }); const who = i.people.filter((k) => friends(x, x.me, k)); if (who.length) groups.inviteToGroup.run(x, { id: gid, who }); return { id: gid }; }),
+  createCircle: write('groups', obj({ name: text(60, 3), people: list(id, 40) }), (x, i): { id: string } => { const who=inviteTargets(x,i.people.filter(k=>friends(x,x.me,k)));limit(x,'convite',60,HOUR,who.length); const { id: gid }: { id: string } = groups.createGroup.run(x, { name: i.name, about: '', topic: '', privacy: 'secreto', rules: [], askJoin: true, askPost: false, tone: 4, key: undefined, floor: undefined, photo: undefined, cover: undefined, welcome: undefined }); x.db.groups.patch(gid, { circle: true }); putGroupInvites(x,need(x.db.groups.get(gid)),who); return { id: gid }; }),
   createGroup: write('groups', obj({ ...GROUP, key: opt(onceKey) }), (x, { key, ...i }) => { const gid = idFor(x, 'g', key); if (key && x.db.groups.has(gid)) return { id: gid }; limit(x, 'grupo', 5, DAY); own(x, [i.photo, i.cover].filter((m): m is string => !!m)); const g = x.db.groups.put({ id: gid, ...i, at: x.now, roles: [], crowd: 0 } as T.GroupRow); enter(x, g, x.me, 'dono'); x.db.chats.put({ id: newId('ch'), kind: 'canal', name: 'geral', tone: g.tone, group: g.id, owner: x.me, admins: [], at: x.now, last: x.now, pinned: [], vanish: 0 }); changed(x, [x.me], 'groups', 'chats'); return { id: g.id }; }),
   updateGroup: write('groups', obj({ id, ...Object.fromEntries(Object.entries(GROUP).map(([k, v]) => [k, opt(v as never)])) as { [K in keyof typeof GROUP]: ReturnType<typeof opt<ReturnType<(typeof GROUP)[K]>>> }, roles: opt(list(obj({ id: opt(id), name: text(24, 1), tone: int(0, 5), open: opt(bool) }), 12)) }), (x, i) => {
     const { g } = lead(x, i.id, 2), { id: _i, roles, ...rest } = i; own(x, [i.photo, i.cover].filter((m): m is string => !!m && m !== g.photo && m !== g.cover)); const change: Partial<T.GroupRow> = { ...rest, ...(g.circle && { privacy: 'secreto' }) } as Partial<T.GroupRow>; for (const k of ['photo', 'cover'] as const) if (change[k] === '') change[k] = undefined;
@@ -72,11 +87,7 @@ export const groups = {
     const m = x.db.members.get(`${i.id}:${x.me}`); if (!m || m.state === 'banido') return; if (m.role === 'dono') { const next = x.db.members.by('group', `membro:${i.id}`).filter((k) => k.user !== x.me).sort((a, b) => rank(b) - rank(a) || a.at - b.at)[0]; if (next) { x.db.members.patch(next.id, { role: 'dono' }); notify(x, next.user, 'grupoAceite', { href: `/grupos/${i.id}`, name: 'agora és tu quem administra a comunidade' }); } else { groups.deleteGroup.run(x, i); return; } }
     x.db.members.del(m.id); changed(x, [x.me, ...staffIds(x, i.id)], 'groups', 'posts', 'chats');
   }),
-  inviteToGroup: write('groups', obj({ id, who: list(id, 50, 1) }), (x, i) => { const g = groupRow(x, i.id); if (!memberOf(x, g.id)) ban('Só quem é da comunidade pode convidar.'); if (g.circle && rank(memberOf(x, g.id)) < 2) ban('Num círculo, só convida quem o criou.'); limit(x, 'convite', 60, 36e5); for (const w of i.who) {
-    // An unsolicited invitation cannot replace an existing request or approve it.
-    const prior=x.db.members.get(`${g.id}:${w}`);if((prior&&(prior.state!=='convidado'||validGroupInvite(x,g,w)))||!canInvitePerson(x,w))continue;
-    x.db.members.put({ id: `${g.id}:${w}`, group: g.id, user: w, state: 'convidado', role: 'membro', at: x.now, by: x.me }); notify(x, w, 'grupoConvite', { href: `/grupos/${g.id}`, key: g.id, name: g.name }); changed(x, [w], 'groups');
-  } }),
+  inviteToGroup: write('groups', obj({ id, who: list(id, 50, 1) }), (x, i) => { const g = groupRow(x, i.id); if (!memberOf(x, g.id)) ban('Só quem é da comunidade pode convidar.'); if (g.circle && rank(memberOf(x, g.id)) < 2) ban('Num círculo, só convida quem o criou.'); const who=inviteTargets(x,i.who,g);limit(x,'convite',60,HOUR,who.length);putGroupInvites(x,g,who); }),
   getMembers: read('groups', obj({ id }), (x, i) => { const g = groupRow(x, i.id); if (g.privacy!=='publico'&&!memberOf(x,g.id)) ban('Só quem é da comunidade vê quem cá está.'); const mod = rank(memberOf(x, g.id)) >= 1; return ['membro', ...(mod ? ['pedido', 'convidado', 'banido'] : [])].flatMap((s) => x.db.members.by('group', `${s}:${g.id}`)).filter((m) => mod || groupAssociationVisible(x,g,m.user)).sort((a, b) => rank(b) - rank(a) || Number(friends(x, x.me, b.user)) - Number(friends(x, x.me, a.user)) || a.at - b.at).slice(0, 1000).map((m): T.GroupMember => ({ person: person(x, m.user), ...(mod && m.state==='pedido' && {answer:m.answer}), role: m.role, state: m.state, at: m.at, ...(m.badge && { badge: m.badge }), ...(m.until && { until: m.until }) })); }),
   setMember: write('groups', obj({ id, reason:opt(text(300,4)), who: id, do: one('aceitar', 'recusar', 'remover', 'banir', 'perdoar', 'membro', 'moderador', 'admin', 'dono', 'cargo'), badge: opt(text(30)), /** Banir só por estes dias. */ days: opt(int(1, 365)) }), (x, i) => {
     const { g, m: mine } = lead(x, i.id, 1), m = need(x.db.members.get(`${g.id}:${i.who}`), 'Esta pessoa não está na comunidade.'), role = ['membro', 'moderador', 'admin', 'dono'].includes(i.do); if (m.state === 'membro' && rank(m) >= rank(mine)) ban('Não podes mudar quem tem o mesmo cargo que tu ou acima.'); if (role && rank(mine) < (i.do === 'admin' || i.do === 'dono' ? 3 : 2)) ban('Para isto é preciso administrar a comunidade.');
