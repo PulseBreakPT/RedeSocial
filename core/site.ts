@@ -8,6 +8,8 @@ import type * as T from './types';
 export const BRAKES: Record<T.Brake, string> = { contas: 'Criar contas novas', publicar: 'Publicar e comentar', ficheiros: 'Enviar fotografias e vídeos', diretos: 'Diretos' };
 const running = (x: Ctx, id: string) => { const r = x.db.site.get(id); return r && (r.until ?? Infinity) > x.now ? r : undefined; };
 export const brake = (x: Ctx, k: T.Brake) => running(x, k);
+export const registrationClosed = (x:Ctx) => x.env.registrationClosedByConfig===true || !!brake(x,'contas');
+export function haltRegistration(x:Ctx) { if(x.env.registrationClosedByConfig===true)ban('As inscrições estão temporariamente fechadas.'); halt(x,'contas'); }
 /** Para tudo o que passa por fora das operações do motor: criar conta e enviar ficheiros. */
 export function halt(x: Ctx, k: T.Brake) { const r = running(x, k); if (r && !maintenanceStaff(x)) ban(`Em pausa por agora: ${BRAKES[k].toLowerCase()}. ${r.text}`); }
 /** O que se mostra no topo de todas as páginas. */

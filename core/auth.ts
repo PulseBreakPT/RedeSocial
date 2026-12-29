@@ -5,7 +5,7 @@ import type { Ctx } from './ctx';
 import { addOutside, appealOutside, openReport, outsideState, REASONS } from './mod';
 import { createUser, eraseUser, handleFree, isReservedBrandHandle } from './people';
 import { active, age, allows, blocked, minor, person } from './ctx';
-import { brake, halt } from './site';
+import { registrationClosed, haltRegistration } from './site';
 import { Fault, bool, id, int, list, none, obj, one, opt, raw, text, type Check } from './schema';
 import { Table, type Wrote } from './store';
 import { tellTerms, TERMS } from './terms';
@@ -176,7 +176,7 @@ async function prove(a: AuthEnv, c: CredRow, s: SessionRow, proof?: string) { if
 const op = <I, O>(check: Check<I>, run: (a: AuthEnv, i: I) => Promise<O>) => ({ check, run });
 const codeKey = (code: string) => digest(`denuncia:${code.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-')}`);
 export const authOps = {
-  state: op(none, async (a) => { const list = []; for (const t of a.tokens) { const s = await sessionOf(a.vault, t, a.x.now), u = s && a.x.db.users.get(s.user); if (s && u && u.status!=='desativada') list.push({ ...person({ ...a.x, me: u.id }, u), current: t === a.tokens[0] }); } const s = await sessionOf(a.vault, a.tokens[0], a.x.now); if (s && a.x.now - s.seen > HOUR) a.vault.sessions.patch(s.id, { seen: a.x.now, ip: a.ip }); const current=s&&a.x.db.users.get(s.user);if (current&&current.status!=='desativada') tellTerms(a.x, current.id); return { me: current&&current.status!=='desativada'?current.id:undefined, accounts: list, methods: a.methods, registrationClosed: !!brake(a.x, 'contas') }; }),
+  state: op(none, async (a) => { const list = []; for (const t of a.tokens) { const s = await sessionOf(a.vault, t, a.x.now), u = s && a.x.db.users.get(s.user); if (s && u && u.status!=='desativada') list.push({ ...person({ ...a.x, me: u.id }, u), current: t === a.tokens[0] }); } const s = await sessionOf(a.vault, a.tokens[0], a.x.now); if (s && a.x.now - s.seen > HOUR) a.vault.sessions.patch(s.id, { seen: a.x.now, ip: a.ip }); const current=s&&a.x.db.users.get(s.user);if (current&&current.status!=='desativada') tellTerms(a.x, current.id); return { me: current&&current.status!=='desativada'?current.id:undefined, accounts: list, methods: a.methods, registrationClosed: registrationClosed(a.x) }; }),
   /** Denunciar sem conta. O código de acompanhamento só aparece aqui: guarda-se apenas a sua impressão. */
   denounce: op(obj({ link: text(600, 3), reason: one(...REASONS), note: text(2000, 20), name: opt(text(80, 2)), email: opt(text(200, 3)), good: bool }), async (a, i) => {
     a.hit(`denuncia:${a.ip}`, 6, HOUR); if (!i.good) throw new Fault('Confirma que o que escreveste é verdade, tanto quanto sabes.'); const email = i.email && cleanEmail(i.email), code = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b, k) => `${k && k % 4 === 0 ? '-' : ''}${'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]}`).join('');
@@ -189,7 +189,7 @@ export const authOps = {
   /** Diz logo se o nome de utilizador está livre e propõe outros parecidos. */
   tryHandle: op(obj({ handle: text(20) }), async (a, i) => { a.hit(`nome:${a.ip}`, 90, 10 * MIN); const free = (h: string) => { try { handleFree(a.x, h); return true; } catch { return false; } }, h = i.handle.toLowerCase(); if (free(h)) return { free: true, ideas: [] as string[] }; if(isReservedBrandHandle(h))return {free:false,ideas:[] as string[]}; const base = h.replace(/[^a-z0-9_.]/g, '').slice(0, 16), year = new Date(a.x.now).getFullYear() % 100; return { free: false, ideas: base.length < 2 ? [] : [`${base}.pt`, `${base}_`, `o.${base}`, `${base}${year}`, `${base}2`, `${base}3`].filter(free).slice(0, 3) }; }),
   register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt(int(0,5)), flow: opt(text(60)), termsVersion: opt(text(32,10)) }), async (a, i) => {
-    a.hit(`registo:${a.ip}`,8,HOUR); halt(a.x,'contas'); if(a.x.env.adultBetaOnly&&!(age(i.birth,a.x.now)>=18))throw new Fault('A beta inicial é reservada a pessoas com 18 anos ou mais.','proibido'); if ((a.methods.server || i.termsVersion!==undefined) && i.termsVersion!==TERMS) throw new Fault('Lê e aceita os termos em vigor antes de criar conta. Se mudaram, atualiza a página.'); let k=i.contact?contact(i.contact):undefined, ext:string[]=[], ok=false;
+    a.hit(`registo:${a.ip}`,8,HOUR); haltRegistration(a.x); if(a.x.env.adultBetaOnly&&!(age(i.birth,a.x.now)>=18))throw new Fault('A beta inicial é reservada a pessoas com 18 anos ou mais.','proibido'); if ((a.methods.server || i.termsVersion!==undefined) && i.termsVersion!==TERMS) throw new Fault('Lê e aceita os termos em vigor antes de criar conta. Se mudaram, atualiza a página.'); let k=i.contact?contact(i.contact):undefined, ext:string[]=[], ok=false;
     if(i.password) {strong(i.password,i.handle.toLowerCase(),a.methods.server);await a.checkExposure?.(i.password);}
     const hash=i.password?await a.hash(i.password):undefined;
     let externalCode:CodeRow|undefined;
@@ -197,7 +197,7 @@ export const authOps = {
     else if(a.methods.server){if(!k)throw new Fault('Escreve o teu email ou número de telemóvel.'); if(!hash)throw new Fault('Escolhe uma palavra-passe.');}
     // As verificações decorrem depois de calcular o hash, sem esperas antes da criação da conta.
     // A administração pode pôr as inscrições em pausa enquanto estas esperas decorrem.
-    halt(a.x,'contas');
+    haltRegistration(a.x);
     let previous:CredRow|undefined;
     if(k?.email){const old=a.vault.creds.by('email',k.email)[0];if(old){if(ok&&!old.emailOk) previous=old;else throw new Fault('Já há uma conta com este email. Entra ou recupera a palavra-passe.','conflito');}}
     if(k?.phone&&a.vault.creds.by('phone',k.phone).length)throw new Fault('Já há uma conta com este número. Entra ou recupera a palavra-passe.','conflito');
