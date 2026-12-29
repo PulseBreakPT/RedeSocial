@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Lusorae</title>
     <meta name="description" content="Uma conversa puxa outra. A rede social portuguesa para partilhar histórias, combinar encontros e conversar com amigos." />
-    <meta name="theme-color" content="#101b33" />
+    <meta name="theme-color" content="#1b1819" />
     <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152.png" />
     <link rel="apple-touch-icon" sizes="167x167" href="/apple-touch-icon-167.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -20,9 +20,9 @@
     <style>
       /* O que se vê antes de a aplicação chegar: a moldura, a marca e as barras, nos sítios onde vão ficar. Quem a mostra é o arranque.js. */
       @font-face { font-family: Manrope; src: url(/fonts/Manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
-      html[data-abre]:not([class]) { background: #101b33 }
+      html[data-abre]:not([class]) { background: #1b1819 }
       html[data-abre]:not([class]) body { margin: 0 }
-      [data-abertura] { display: none; min-height: 100dvh; overflow: hidden; background: #101b33; color: #fff; font: 700 25px/1 Manrope, system-ui, sans-serif; letter-spacing: -.05em; -webkit-text-size-adjust: 100% }
+      [data-abertura] { display: none; min-height: 100dvh; overflow: hidden; background: #1b1819; color: #fff; font: 700 25px/1 Manrope, system-ui, sans-serif; letter-spacing: -.05em; -webkit-text-size-adjust: 100% }
       [data-abre] [data-abertura] { display: block; position: relative }
       [data-abertura] * { box-sizing: border-box }
       [data-abertura] > * { position: absolute; display: none }
@@ -30,6 +30,7 @@
       [data-abertura] .a-meio { color-scheme: dark }
       [data-abertura] .a-marca { color-scheme: dark }
       [data-abre=marca] .a-meio { display: grid }
+      [data-abre^=dentro] [data-abertura] { background: #101b33 }
       [data-abre^=dentro] :is(.a-marca, .a-folha, .a-barra) { display: flex }
       [data-abertura] .a-marca { left: 20px; top: 14px; align-items: center; gap: 12px; height: 36px }
       [data-abertura] .a-folha { inset: 210px 0 0 252px; flex-direction: column; gap: 32px; padding: 32px clamp(24px, 4vw, 56px); border-radius: 24px 24px 0 0; background: #fff }
