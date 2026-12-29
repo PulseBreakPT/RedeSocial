@@ -282,3 +282,20 @@ test('candidato de 404 institucional é autónomo, com noindex e destinos públi
  assert.match(d.querySelector('main').textContent,/beta privada/);
  assert.doesNotMatch(html,/@import|url\(/i);
 });
+
+test('os gestos da amostra são locais e independentes da vista selecionada',()=>{
+ const html=readFileSync(new URL('../docs/seguranca/assets/lusorae-public-landing.html',import.meta.url),'utf8');
+ const d=new JSDOM(html).window.document;
+ for(const id of ['gosto','guardar','ocultar']){
+  const input=d.getElementById(id);
+  assert.equal(input.type,'checkbox');
+  assert.ok(input.getAttribute('aria-label'));
+  for(const on of [true,false]){
+   d.querySelector('label[for="'+id+'"]').click();
+   assert.equal(input.checked,on);
+   assert.equal(d.querySelector('input[name=vista]:checked').id,'publicacao');
+  }
+ }
+ d.querySelector('.gestos label[for=mensagens]').click();
+ assert.equal(d.querySelector('input[name=vista]:checked').id,'mensagens');
+});

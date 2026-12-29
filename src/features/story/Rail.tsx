@@ -1,29 +1,49 @@
-// A faixa de histórias do início: só a cara de cada pessoa, sem pré-visualização, primeiro as que faltam ver.
+// A mesma faixa dá acesso às histórias e às conversas com amigos online.
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useGet, useMe } from '../../api/queries';
 import { t } from '../../lib/i18n';
-import { calm } from '../../lib/util';
+import type { Person } from '../../../core/types';
+import { useOpenChat } from '../people';
+import { WeatherNow } from '../Weather';
+import { calm, firstName } from '../../lib/util';
 import { Avatar, Icon, IconButton } from '../../ui/controls';
 import { tiltRail } from '../../ui/gesture';
 import { openReels, openStoryMaker } from '../Stories';
 import { Window } from './Cover';
 
-export function Stories() {
+export function Stories({ here }: { here: Person[] }) {
+  const [contacts, setContacts] = useState(false), chat = useOpenChat();
+  const online = contacts && here.length > 0;
+  if (contacts && !online) setContacts(false);
   const me = useMe(), { data: reels } = useGet('getReels', {}), mine = reels?.some((r) => r.author.id === me.id), row = useRef<HTMLDivElement>(null);
   // As setas só existem para quem usa rato, e só do lado para onde ainda há janelas.
   const box = useCallback((el: HTMLDivElement | null) => {
     if (!el) return; row.current = el; const off = tiltRail(el), wrap = el.parentElement!, look = () => { wrap.toggleAttribute('data-antes', el.scrollLeft > 8); wrap.toggleAttribute('data-depois', el.scrollLeft < el.scrollWidth - el.clientWidth - 8); }, size = new ResizeObserver(look);
-    size.observe(el); if (el.lastElementChild) size.observe(el.lastElementChild); el.addEventListener('scroll', look, { passive: true }); return () => { off?.(); size.disconnect(); el.removeEventListener('scroll', look); };
+    size.observe(el); if (el.lastElementChild) size.observe(el.lastElementChild); look(); el.addEventListener('scroll', look, { passive: true }); return () => { off?.(); size.disconnect(); el.removeEventListener('scroll', look); };
   }, []), move = (d: 1 | -1) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.72, behavior: calm() ? 'auto' : 'smooth' });
   return (
-    <div className="j-largo" data-so={reels?.length === 0 || undefined}>
-      <div key={reels ? 'com' : 'sem'} ref={box} role="group" aria-label={t('Histórias')} className="j-fila">
-        <button type="button" className="j-janela j-criar" aria-label={t('Criar história')} onClick={() => openStoryMaker()}><span className="j-mais"><Avatar who={me} size={64} px={24} seal={<i><Icon as={Plus} size={16} /></i>} /></span><span className="j-nome"><b>{!reels?.length && reels ? t('Criar história') : mine ? t('Juntar') : t('A tua')}</b></span></button>
-        {!reels && Array.from({ length: 9 }, (_, i) => <span key={i} className="j-janela j-osso"><span className="j-aro" /><span className="j-nome" /></span>)}
-        {reels?.map((r, i) => <Window key={r.author.id} reel={r} onClick={() => openReels(reels, i)} />)}
+    <div className="j-largo" data-so={(!online && reels?.length === 0) || undefined}>
+      <div className="j-topo">
+        {here.length ? <div role="group" aria-label={t('Histórias e amigos online')}>
+          <button type="button" aria-pressed={!online} onClick={() => setContacts(false)}>{t('Histórias')}</button>
+          <button type="button" aria-pressed={online} onClick={() => setContacts(true)}>{t('Online')} <b>{here.length}</b></button>
+        </div> : <strong>{t('Histórias')}</strong>}
+        <WeatherNow />
       </div>
-      <span className="j-seta"><IconButton label={t('Histórias anteriores')} icon={ChevronLeft} onClick={() => move(-1)} /></span><span className="j-seta" data-d><IconButton label={t('Mais histórias')} icon={ChevronRight} onClick={() => move(1)} /></span>
+      <div key={online ? 'online' : reels ? 'com' : 'sem'} ref={box} role="group" aria-label={online ? t('Amigos online') : t('Histórias')} className="j-fila">
+        {online ? here.map(p => (
+          <button key={p.id} type="button" className="j-janela" aria-label={t('Falar com {name}', { name: p.name })} onClick={() => void chat(p.id)}>
+            <span className="j-mais"><Avatar who={p} size={64} presence /></span>
+            <span className="j-nome"><b>{firstName(p.name)}</b></span>
+          </button>
+        )) : <>
+          <button type="button" className="j-janela j-criar" aria-label={t('Criar história')} onClick={() => openStoryMaker()}><span className="j-mais"><Avatar who={me} size={64} px={24} seal={<i><Icon as={Plus} size={16} /></i>} /></span><span className="j-nome"><b>{!reels?.length && reels ? t('Criar história') : mine ? t('Juntar') : t('A tua')}</b></span></button>
+          {!reels && Array.from({ length: 9 }, (_, i) => <span key={i} className="j-janela j-osso"><span className="j-aro" /><span className="j-nome" /></span>)}
+          {reels?.map((r, i) => <Window key={r.author.id} reel={r} onClick={() => openReels(reels, i)} />)}
+        </>}
+      </div>
+      <span className="j-seta"><IconButton label={online ? t('Amigos anteriores') : t('Histórias anteriores')} icon={ChevronLeft} onClick={() => move(-1)} /></span><span className="j-seta" data-d><IconButton label={online ? t('Mais amigos') : t('Mais histórias')} icon={ChevronRight} onClick={() => move(1)} /></span>
     </div>
   );
 }
