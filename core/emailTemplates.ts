@@ -56,7 +56,7 @@ ${origin}/denunciar
 Código: ${code}
 
 Guarda este código num local privado. Não o partilhes; permite consultar o teu processo. A receção da denúncia não confirma uma infração ou uma decisão.`});
-export const reportDecisionEmail=(measure:boolean)=>({subject:'Há uma decisão sobre a tua denúncia',body:`${measure?'A equipa analisou a tua denúncia e tomou medidas. Obrigado por avisares.':'A equipa analisou a tua denúncia e não aplicou uma medida.'}
+export const reportDecisionEmail=(measure:boolean)=>({subject:'Há uma decisão sobre a tua denúncia',body:`${measure?'Analisámos a tua denúncia e tomámos medidas. Obrigado por avisares.':'A equipa analisou a tua denúncia e não aplicou uma medida.'}
 
 Consulta a decisão e a respetiva fundamentação na página Denunciar, usando o código que recebeste.
 
