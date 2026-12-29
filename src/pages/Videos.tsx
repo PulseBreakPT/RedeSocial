@@ -53,11 +53,35 @@ function Track({ frame, m }: { frame: RefObject<HTMLDivElement | null>; m: Media
   return <input type="range" aria-label={t('Posição')} min={0} max={len} step={0.05} value={Math.min(len, at)} onChange={(e) => { const v = film(); if (v) v.currentTime = from + Number(e.target.value); setAt(Number(e.target.value)); }} {...stylex.props(s.track)} />;
 }
 const side = (({ className, ...rest }) => ({ ...rest, className: `z-lado ${className ?? ''}` }))(stylex.props(s.side));
-function Slide({ post, on, near, start, pair, pal, talk, talking }: { post: Post; talk: () => void; /** A conversa deste vídeo está aberta ao lado. */ talking: boolean; on: boolean; near: boolean; pair: boolean; pal?: Person | undefined; /** Com a poupança de dados, só toca depois de um toque. */ start: boolean }) {
-  const me = useMe(), ref = useRef<HTMLElement>(null), [paused, setPaused] = useState(!start), navigate = useNavigate(), two = post.duet !== undefined, lent = borrowed(post), [all, setAll] = useState(false), menu = usePostMenu(post), video = post.media.find((m) => m.kind === 'video'), last = useRef(0), frame = useRef<HTMLDivElement>(null), press = useRef<{ k?: ReturnType<typeof setTimeout>; fast: boolean; x: number; y: number }>({ fast: false, x: 0, y: 0 }), [fast, setFast] = useState(false), film = () => frame.current?.querySelector('video');
+type SlideProps = { post: Post; talk: () => void; /** A conversa deste vídeo está aberta ao lado. */ talking: boolean; on: boolean; near: boolean; pair: boolean; pal?: Person | undefined; /** Com a poupança de dados, só toca depois de um toque. */ start: boolean };
+export function Slide(props: SlideProps) {
+  const me = useMe(), m = props.post.media.find(k => k.kind === 'video');
+  // O estado do player pertence a esta conta, publicação, ficheiro e recorte.
+  // Se algum mudar, desmonta-o. Não recuperar uma janela pequena antiga noutro contexto.
+  const key = JSON.stringify([me.id, props.post.id, m?.id, m?.from ?? 0, m?.to ?? m?.dur]);
+  const [context, setContext] = useState({key, allowMini:true});
+  if(context.key !== key) setContext({key, allowMini:false});
+  return <SlideSession key={key} {...props} me={me} video={m} allowMini={context.key === key && context.allowMini} />;
+}
+function SlideSession({ post, on, near, start, pair, pal, talk, talking, me, video, allowMini }: SlideProps & {me: ReturnType<typeof useMe>; video: Post['media'][number] | undefined; allowMini: boolean}) {
+  const ref = useRef<HTMLElement>(null), [paused, setPaused] = useState(!start), navigate = useNavigate(), two = post.duet !== undefined, lent = borrowed(post), [all, setAll] = useState(false), menu = usePostMenu(post), last = useRef(0), frame = useRef<HTMLDivElement>(null), press = useRef<{ k?: ReturnType<typeof setTimeout>; fast: boolean; x: number; y: number }>({ fast: false, x: 0, y: 0 }), [fast, setFast] = useState(false), film = () => frame.current?.querySelector('video');
+  // A janela de vídeo pode ser desmontada quando sai do ecrã. Guarda só o
+  // último instante deste ficheiro/corte nesta lista, sem armazenamento ou rede.
+  const watched = useRef<number | undefined>(undefined);
+  const from = video?.from ?? 0, to = video?.to ?? video?.dur;
   const [rate, setRate] = useState(tempo), [said, setSaid] = useHabit<'' | 'sim' | 'nao'>('legendas', '', ['', 'sim', 'nao']), words = said ? said === 'sim' : me.settings.legendas, plain = !!video && !two && !post.words;
   const speed = (n: number) => { tempo = n; setRate(n); const v = film(); if (v) v.playbackRate = n; }, tools = () => (plain ? [{ label: t('Recomeçar'), icon: RotateCcw, run: () => { const v = film(); if (v) { v.currentTime = video.from ?? 0; void v.play().catch(() => {}); } } }, ...[0.5, 1, 1.5, 2].map((n) => ({ label: t('Velocidade {n}×', { n }), icon: FastForward, on: rate === n, run: () => speed(n) })), !!video.captions?.length && { label: words ? t('Esconder legendas') : t('Mostrar legendas'), icon: Captions, on: words, run: () => setSaid(words ? 'nao' : 'sim') }] : []);
-  const small = () => { const v = film(); shrink(post, v ? Math.max(0, v.currentTime - (video?.from ?? 0)) : phrase(frame.current), stillOf(v)); void navigate('/', { viewTransition: true }); }, again = resume.get()?.id === post.id ? resume.get() : null;
+  const small = () => { const v = film(); shrink(post, v ? Math.max(0, v.currentTime - (video?.from ?? 0)) : phrase(frame.current), stillOf(v)); void navigate('/', { viewTransition: true }); }, again = allowMini && resume.get()?.id === post.id ? resume.get() : null;
+  const candidate = watched.current ?? (again ? caught(again) : 0), restoreAt = !Number.isFinite(candidate) || candidate < 0 || (to !== undefined && to > from && candidate >= to - from) ? 0 : candidate;
+  const remember = (e: React.SyntheticEvent<HTMLDivElement>) => {
+    const v = e.target;
+    if (!plain || !video || !(v instanceof HTMLVideoElement) || v !== film()) return;
+    const at = v.currentTime - from;
+    if (!Number.isFinite(at) || at < 0) return;
+    const end = to ?? (Number.isFinite(v.duration) ? v.duration : undefined);
+    // O player volta ao princípio ao passar o fim do recorte.
+    watched.current = end !== undefined && end > from && v.currentTime >= end ? 0 : at;
+  };
   useSeen(ref, post.id, post.author.id !== me.id); useTrack(post.music, on && !paused);
   useEffect(() => { if (!on) { setPaused(!start); setAll(false); } }, [on, start]);
   // Dois toques seguidos dão gosto; um toque pára e retoma.
@@ -72,8 +96,8 @@ function Slide({ post, on, near, start, pair, pal, talk, talking }: { post: Post
   const hand = async () => { if (!pal) return; try { const { id: chat } = await rpc('openChat', { who: pal.id }); await rpc('sendMessage', { chat, text: '', post: post.id }); toast(t('Enviado a {name}.', { name: firstName(pal.name) }), { to: `/mensagens/${chat}` }); } catch (e) { toast((e as Error).message); } };
   return (
     <article ref={ref} aria-label={t('Vídeo de {name}', { name: post.author.name })} {...stylex.props(s.slide)}><div className="z-peca">
-      <div ref={frame} onPlayCapture={(e) => { if (e.target instanceof HTMLVideoElement && !press.current.fast) e.target.playbackRate = tempo; }} {...hold} {...stylex.props(s.frame)} style={on ? { viewTransitionName: 'filme' } : undefined}>
-        {near && (two || post.words ? <><div {...stylex.props(s.fill)}>{two ? <Duo post={post} playing={on && !paused} pile /> : <><Words words={post.words!} begin={again ? again.at % post.words!.lines.length : 0} music={post.music} playing={on && !paused} />{lent && <Follow m={lent} on={on && !paused} />}</>}</div><button type="button" aria-label={paused ? t('Reproduzir') : t('Pausa')} data-toque onClick={tap} {...stylex.props(s.tap)} /></> : video && <Video key={String(on)} start={again ? caught(again) : 0} m={video} auto={on && me.settings.autoplay} loop ratio={false} style={s.fill} captions={words} sound={lent} />)}
+      <div ref={frame} onTimeUpdateCapture={remember} onPauseCapture={remember} onSeekedCapture={remember} onPlayCapture={(e) => { if (e.target instanceof HTMLVideoElement && !press.current.fast) e.target.playbackRate = tempo; }} {...hold} {...stylex.props(s.frame)} style={on ? { viewTransitionName: 'filme' } : undefined}>
+        {near && (two || post.words ? <><div {...stylex.props(s.fill)}>{two ? <Duo post={post} playing={on && !paused} pile /> : <><Words words={post.words!} begin={again ? again.at % post.words!.lines.length : 0} music={post.music} playing={on && !paused} />{lent && <Follow m={lent} on={on && !paused} />}</>}</div><button type="button" aria-label={paused ? t('Reproduzir') : t('Pausa')} data-toque onClick={tap} {...stylex.props(s.tap)} /></> : video && <Video key={String(on)} start={restoreAt} m={video} auto={on && me.settings.autoplay} loop ratio={false} style={s.fill} captions={words} sound={lent} />)}
         <span {...stylex.props(s.shade)} />{fast && <span role="status" {...stylex.props(s.fast)}><Icon as={FastForward} size={16} filled />2×</span>}{on && video && !two && !post.words && <Track frame={frame} m={video} />}
         <div {...stylex.props(s.info)}>
           <div {...stylex.props(s.by)}><Go to={`/perfil/${post.author.handle}`} aria-hidden tabIndex={-1}><Avatar who={post.author} size={40} /></Go><span><Go to={`/perfil/${post.author.handle}`} style={[s.name, reach]}>{post.author.name}</Go><Verified on={post.author.verified} /></span>{!post.author.following && post.author.friendship !== 'amigo' && post.author.id !== me.id && <FollowButton who={post.author} small />}</div>
