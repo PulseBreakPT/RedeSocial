@@ -27,7 +27,7 @@ import { createDb, tableOf } from '../core/store';
 import { MIN, newId } from '../core/text';
 import { tick } from '../core/tick';
 import { childSafetyAlerts, childSafetyConfig } from './childSafetyAlerts';
-import type { Config } from './config';
+import { selectDatabaseBackend, type Config } from './config';
 import * as ext from './services';
 import { disk, postgres, sqlite, type Change } from './storage';
 import { assertPrivateStorage } from './storageSecurity';
@@ -41,6 +41,7 @@ const STATUS = { invalido: 400, entrar: 401, proibido: 403, nada: 404, limite: 4
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.ico': 'image/x-icon' };
 
 export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai']; weather?: Env['weather'] } = {}) {
+  const backend=selectDatabaseBackend(cfg);
   if(cfg.bindHost&&!['127.0.0.1','::1','0.0.0.0','::'].includes(cfg.bindHost))throw new Error('LARGO_BIND_HOST deve ser um endereço local ou wildcard explícito.');
   const origin = assertWebConfig(cfg),codeDigest=otpDigest(cfg.otpKey),totpProtection=protectTotp(cfg.totpKey,[cfg.otpKey,cfg.backupKey]);
   if(cfg.production&&cfg.totpKey===undefined)console.warn('LARGO_TOTP_KEY não configurada; proteção em repouso dos segredos TOTP não está ativa.');
@@ -49,7 +50,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   let queue: Change[] = [], busy: Promise<void> | undefined, closed = false;
   const wrote = (table: string, id: string, row: unknown) => { queue.push({ table, id, json: row === null ? null : JSON.stringify(row) }); };
   assertPrivateStorage(cfg);
-  const pg = cfg.database ? await postgres(cfg) : undefined, store = pg?.store ?? await sqlite(cfg.dir), files = pg && cfg.mediaInDb ? pg.files : disk(cfg.media), db = createDb(wrote), vault = createVault(wrote);
+  const pg = backend==='postgresql' ? await postgres(cfg) : undefined, store = pg?.store ?? await sqlite(cfg.dir), files = pg && cfg.mediaInDb ? pg.files : disk(cfg.media), db = createDb(wrote), vault = createVault(wrote);
   await store.load((t, row) => { const table = t.startsWith('s_') ? (vault as never as Record<string, { load(r: unknown): void }>)[t.slice(2)] : tableOf(db, t); const k = table && modern(t, row); if (k) table.load(k as never); });
   /** Se a gravação falhar o processo termina: mais vale reiniciar com o que está gravado do que responder com dados que se vão perder. */
   const settle = async (): Promise<void> => { while (!closed && (queue.length || busy)) { if (busy) { await busy; continue; } const list = queue; queue = []; busy = store.save(list).catch((e) => { console.error('Falha ao gravar dados',cfg.production?'':(e as Error).name); process.exit(1); }).finally(() => { busy = undefined; }); await busy; } };
