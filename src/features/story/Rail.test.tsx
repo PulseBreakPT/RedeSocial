@@ -7,7 +7,6 @@ vi.mock('../../api/queries', () => ({ useMe: () => ({ id: 'eu' }), useGet: () =>
 vi.mock('../people', () => ({ useOpenChat: () => chat }));
 vi.mock('../Stories', () => ({ openStoryMaker: create }));
 vi.mock('../Weather', () => ({ WeatherNow: () => null }));
-vi.mock('./Cover', () => ({ Window: () => null }));
 vi.mock('../../ui/gesture', () => ({ tiltRail: () => undefined }));
 vi.mock('../../ui/controls', () => ({ Avatar: () => null, Icon: () => null, IconButton: () => null }));
 

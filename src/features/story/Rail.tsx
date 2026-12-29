@@ -10,7 +10,7 @@ import { calm, firstName } from '../../lib/util';
 import { Avatar, Icon, IconButton } from '../../ui/controls';
 import { tiltRail } from '../../ui/gesture';
 import { openReels, openStoryMaker } from '../Stories';
-import { Window } from './Cover';
+import { StoryButton } from './StoryButton';
 
 export function Stories({ here }: { here: Person[] }) {
   const [contacts, setContacts] = useState(false), chat = useOpenChat();
@@ -40,7 +40,7 @@ export function Stories({ here }: { here: Person[] }) {
         )) : <>
           <button type="button" className="j-janela j-criar" aria-label={t('Criar história')} onClick={() => openStoryMaker()}><span className="j-mais"><Avatar who={me} size={64} px={24} seal={<i><Icon as={Plus} size={16} /></i>} /></span><span className="j-nome"><b>{!reels?.length && reels ? t('Criar história') : mine ? t('Juntar') : t('A tua')}</b></span></button>
           {!reels && Array.from({ length: 9 }, (_, i) => <span key={i} className="j-janela j-osso"><span className="j-aro" /><span className="j-nome" /></span>)}
-          {reels?.map((r, i) => <Window key={r.author.id} reel={r} onClick={() => openReels(reels, i)} />)}
+          {reels?.map((r, i) => <StoryButton key={r.author.id} reel={r} onClick={() => openReels(reels, i)} />)}
         </>}
       </div>
       <span className="j-seta"><IconButton label={online ? t('Amigos anteriores') : t('Histórias anteriores')} icon={ChevronLeft} onClick={() => move(-1)} /></span><span className="j-seta" data-d><IconButton label={online ? t('Mais amigos') : t('Mais histórias')} icon={ChevronRight} onClick={() => move(1)} /></span>

@@ -1,16 +1,16 @@
-// Cada pessoa com histórias: a cara, com um traço por história, e o nome. A capa só aparece ao lado da história aberta e ao escolher destaques.
+// A capa só aparece ao lado da história aberta e ao escolher destaques.
 import * as stylex from '@stylexjs/stylex';
-import { MapPin, Music, Star } from 'lucide-react';
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { MapPin, Music } from 'lucide-react';
+import { useEffect, type ReactNode } from 'react';
 import type { Reel, Story } from '../../../core/types';
 import { TRACKS } from '../../lib/audio';
 import { t } from '../../lib/i18n';
-import { ago, firstName } from '../../lib/util';
-import { Avatar, Icon, PAPERS } from '../../ui/controls';
+import { Icon, PAPERS } from '../../ui/controls';
 import { bigFloor, floorOf } from '../../ui/floor';
 import { Photo, Still } from '../../ui/media';
 import { ground, loadFont, textLook } from './looks';
-import './cover.css';
+import { StoryButton } from './StoryButton';
+export { halo } from './StoryButton';
 import '../../ui/canto.css';
 
 type Shown = Story['stickers'][number];
@@ -39,22 +39,12 @@ function Cover({ story }: { story: Story }) {
   </>;
 }
 /** Só a capa, para escolher entre histórias. */
-export function Face({ story, who }: { story: Story; who: Reel['author'] }) { const paper = stylex.props(PAPERS[story.tone] ?? PAPERS[0]); return <span className={`j-capa j-so ${paper.className ?? ''}`} data-mar={story.media ? undefined : 'capa'} style={story.media ? undefined : { ...ground(story.tone, true), ...bigFloor(floorOf(who), 'var(--w) * .64') }}><Cover story={story} /></span>; }
-/** Um gradiente que acaba na cor em que começa, para o aro fechar sem emenda. */
-const RING = { novo: ['#8fdcff', '#4a8cff', '#2f55f5', '#4a8cff', '#8fdcff'], ouro: ['#ffe08a', '#f2a90f', '#fff6cf', '#e09200', '#ffe08a'], visto: ['var(--visto)'] };
-/** Aro com um traço por história: azul está por ver, dourado é só para amigos chegados, cinzento já se viu. */
-export function halo(stories: Story[]) {
-  const list = stories.length > 12 ? [...stories.slice(-12)] : stories, step = 360 / list.length, gap = list.length > 1 ? 9 : 0;
-  // Começa vazio meio intervalo, para o de cima ficar igual aos outros.
-  return `conic-gradient(#0000 ${gap / 2}deg, ${list.map((x, i) => { const tones = RING[x.seen ? 'visto' : x.audience === 'proximos' ? 'ouro' : 'novo'], from = i * step + gap / 2, size = step - gap; return `${tones.length > 1 ? tones.map((k, n) => `${k} ${from + (size * n) / (tones.length - 1)}deg`).join(', ') : `${tones[0]} ${from}deg ${from + size}deg`}, #0000 0 ${from + size + gap}deg`; }).join(', ')})`;
-}
-export function Window({ reel, onClick, label, big }: { reel: Reel; onClick: () => void; label?: string; /** Ao lado da história aberta. */ big?: boolean }) {
-  const { author, stories } = reel, next = stories.find((x) => !x.seen) ?? stories.at(-1)!, paper = stylex.props(PAPERS[next.tone] ?? PAPERS[0]), name = author.friendship === 'eu' ? t('A tua') : firstName(author.name);
-  return (
-    <button type="button" className="j-janela" data-janela={big ? undefined : author.id} data-visto={reel.seen || undefined} data-grande={big || undefined} aria-label={label ?? (reel.seen ? t('História de {name}, já vista', { name: author.name }) : t('História de {name}, por ver', { name: author.name }))} onClick={onClick}>
-      {big && <span className={`j-capa ${paper.className ?? ''}`} data-mar={next.media ? undefined : 'capa'} style={next.media ? undefined : { ...ground(next.tone, true), ...bigFloor(floorOf(author), 'var(--w) * .64') }}><Cover story={next} /></span>}
-      <span className="j-aro" data-ouro={stories.some((x) => !x.seen && x.audience === 'proximos') || undefined} style={{ '--aro': halo(stories) } as CSSProperties}><Avatar who={author} size={big ? 48 : 64} /></span>
-      <span className="j-nome"><b>{name}</b>{reel.close && <Icon as={Star} size={12} filled />}{big && <small>{ago(next.at)}</small>}</span>
-    </button>
-  );
+export function Face({ story, who, side }: { story: Story; who: Reel['author']; side?: boolean }) { const paper = stylex.props(PAPERS[story.tone] ?? PAPERS[0]); return <span className={`j-capa ${side ? '' : 'j-so'} ${paper.className ?? ''}`} data-mar={story.media ? undefined : 'capa'} style={story.media ? undefined : { ...ground(story.tone, true), ...bigFloor(floorOf(who), 'var(--w) * .64') }}><Cover story={story} /></span>; }
+
+/** A faixa do início partilha o botão, sem importar o desenho das capas. */
+export function Window({ reel, onClick, label }: { reel: Reel; onClick: () => void; label: string }) {
+  const next = reel.stories.find(x => !x.seen) ?? reel.stories.at(-1)!;
+  return <StoryButton reel={reel} onClick={onClick} label={label} time={next.at}>
+    <Face story={next} who={reel.author} side />
+  </StoryButton>;
 }
