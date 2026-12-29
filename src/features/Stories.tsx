@@ -10,7 +10,13 @@ import type { StudioStart } from './story/Studio';
 export const headline = (x: Pick<Story, 'text' | 'stickers'>) => x.text || (x.stickers.find((k) => k.kind === 'texto') ?? x.stickers.find((k) => k.text && k.kind !== 'musica' && k.kind !== 'emoji') ?? x.stickers.find((k) => k.kind === 'emoji'))?.text || '';
 const late = <T,>(get: () => Promise<T>, then: (m: T) => void) => void get().then(then, () => toast(t('Não deu para abrir. Vê se tens rede e tenta outra vez.')));
 export const openReels = (reels: Reel[], start = 0, done?: () => void) => late(() => import('./story/Viewer'), ({ Viewer }) => show((close) => <Viewer reels={reels} start={start} onClose={() => { close(); done?.(); }} />));
-export const openStoryMaker = (o: StudioStart = {}) => late(() => (o.link || o.edit || o.answer || import('./story/Camera'), import('./story/Studio')), ({ Studio }) => show((close) => <Studio {...o} onClose={close} />));
+// O percurso da câmara precisa dos dois módulos. Carregá-los em paralelo,
+// sem descartar a rejeição da câmara nem abrir um editor que não consegue arrancar.
+export const openStoryMaker = (o: StudioStart = {}) => late(
+  () => o.link || o.edit || o.answer ? import('./story/Studio') :
+    Promise.all([import('./story/Camera'), import('./story/Studio')]).then(([, studio]) => studio),
+  ({ Studio }) => show((close) => <Studio {...o} onClose={close} />),
+);
 export const openHighlights = (edit?: { id: string; name: string }) => late(() => import('./story/Highlights'), ({ Highlights }) => show((close) => <Highlights {...(edit && { edit })} onClose={close} />));
 /** Abre as histórias de uma pessoa, a partir do avatar dela. */
 export const openStoriesOf = (id: string) => void rpc('getReels', { who: id }).then((l) => { if (l.length) openReels(l); else toast(t('Já viste as histórias todas.')); }, (e: Error) => toast(e.message));
