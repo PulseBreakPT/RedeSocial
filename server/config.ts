@@ -26,7 +26,7 @@ export const config = {
   ice:[{urls:e.STUN_URL??'stun:stun.l.google.com:19302'}],
   turn:turnConfig(e.TURN_URL,e.TURN_SHARED_SECRET),
 };
-export type Config = Omit<typeof config,'childSafetyAlerts'> & {childSafetyAlerts?: boolean};
+export type Config = Omit<typeof config,'childSafetyAlerts'> & {childSafetyAlerts?: boolean;reviewPrefix?: true};
 
 // A expectativa é independente da ligação: não escolhe nem migra a base, apenas confirma a intenção.
 export class DatabaseBackendError extends Error {

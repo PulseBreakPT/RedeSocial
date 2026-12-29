@@ -1,3 +1,4 @@
+import {localState} from './workspaceStorage';
 // Preferências deste aparelho: aspeto, leitura e o que aparece na coluna da direita.
 import * as stylex from '@stylexjs/stylex';
 import { useSyncExternalStore } from 'react';
@@ -21,7 +22,7 @@ const s = stylex.create({
   light: { colorScheme: 'light' }, dark: { colorScheme: 'dark' },
   size: (pct: string) => ({ fontSize: pct }),
 });
-const read = (): Prefs => { try { return { ...START, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs> }; } catch { return START; } };
+const read = (): Prefs => { try { return { ...START, ...JSON.parse((import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).getItem(KEY) ?? '{}') as Partial<Prefs> }; } catch { return START; } };
 let prefs = read(), saved = true;
 
 /** Modo noturno: escuro entre as horas escolhidas, das 20h às 7h se nada se disser. */
@@ -39,7 +40,7 @@ export function applyPrefs() {
   el.dataset.calmo = prefs.calm ? '1' : ''; el.dataset.sublinhado = prefs.underline ? '1' : ''; el.dataset.folga = prefs.airy ? '1' : ''; el.dataset.efeitos = prefs.effects;
 }
 export function setPrefs(change: Partial<Prefs>) {
-  const next = { ...prefs, ...change }, run = () => { prefs = next; try { localStorage.setItem(KEY, JSON.stringify(prefs)); saved = true; } catch { saved = false; /* vale só nesta visita */ } applyPrefs(); listeners.forEach((l) => l()); };
+  const next = { ...prefs, ...change }, run = () => { prefs = next; try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).setItem(KEY, JSON.stringify(prefs)); saved = true; } catch { saved = false; /* vale só nesta visita */ } applyPrefs(); listeners.forEach((l) => l()); };
   if (motor.theme && tone(next) !== tone()) motor.theme(run); else run();
 }
 export const getPrefs = () => prefs;

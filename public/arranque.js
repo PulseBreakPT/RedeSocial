@@ -1,8 +1,9 @@
 // Corre antes da aplicação. Se um ficheiro do arranque já não existir, porque saiu uma versão nova, pede a página outra vez.
 // Só uma vez em cada meio minuto: se continuar a faltar, diz o que se passa em vez de deixar o ecrã em branco.
+const reviewStoragePrefix = location.pathname.startsWith('/__lusorae_review/app/') ? 'lusorae-review:' : '';
 {
   // O que se vê enquanto o resto chega: com sessão, a moldura com as barras; sem ela, a marca ao centro.
-  let inside = ''; try { inside = localStorage.getItem('largo:dentro') ?? ''; } catch { /* fica a marca */ }
+  let inside = ''; try { inside = localStorage.getItem(reviewStoragePrefix+'largo:dentro') ?? ''; } catch { /* fica a marca */ }
   const base = document.currentScript.src.replace(/arranque\.js.*$/, ''), path = location.href.split(/[?#]/)[0].slice(base.length), open = /^(entrar|administracao|sobre|ajuda|privacidade|termos|regras|cookies|direitos-de-autor|contactos|aviso-legal|licencas|denunciar|conta-em-memoria)\b/.test(path);
   document.documentElement.dataset.abre = inside && !open ? `dentro${path ? '' : ' inicio'}${inside === 'estreita' ? ' estreita' : ''}` : 'marca';
   // Os ficheiros da primeira página pedem-se já, em vez de esperarem que a aplicação arranque para os descobrir.
@@ -12,7 +13,7 @@
 }
 addEventListener('error', (e) => {
   const el = e.target; if (!(el instanceof HTMLScriptElement) && !(el instanceof HTMLLinkElement && el.rel === 'stylesheet')) return;
-  let last = Date.now(); try { last = Number(sessionStorage.getItem('largo:renovado')); sessionStorage.setItem('largo:renovado', String(Date.now())); } catch { /* sem onde lembrar, não se arrisca um ciclo */ }
+  let last = Date.now(); try { last = Number(sessionStorage.getItem(reviewStoragePrefix+'largo:renovado')); sessionStorage.setItem(reviewStoragePrefix+'largo:renovado', String(Date.now())); } catch { /* sem onde lembrar, não se arrisca um ciclo */ }
   if (navigator.onLine && Date.now() - last > 3e4) { location.reload(); return; }
   const root = document.getElementById('root'); if (!root || root.querySelector(':scope > :not([data-abertura])')) return; root.textContent = '';
   const box = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button'); box.setAttribute('role', 'alert');

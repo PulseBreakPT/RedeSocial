@@ -1,8 +1,9 @@
 // Guarda apenas recursos estáticos. Documentos da aplicação e pedidos privados nunca são guardados.
+const REVIEW_RESERVED='/__lusorae_review/';
 const BASE = new URL(self.registration.scope).pathname, PREFIX=`largo-static:${BASE}:`, CACHE=`${PREFIX}4`;
 const safeAsset=f=>typeof f==='string'&&!f.includes('..')&&/^(?:assets\/[A-Za-z0-9_-][\w.-]*\.(?:js|css|woff2|png|jpe?g|webp|avif|svg|wasm)|fonts\/[A-Za-z0-9_-][\w.-]*\.(?:woff2|txt)|favicon\.svg|(?:icon-192|badge)\.png|manifest\.webmanifest)$/.test(f);
 const cacheable=r=>r.ok&&!/no-store|private/i.test(r.headers.get('cache-control')??'');
-const scoped=r=>{const u=new URL(r.url);return u.origin===location.origin&&u.pathname.startsWith(BASE);};
+const scoped=r=>{const u=new URL(r.url);return u.origin===location.origin&&u.pathname.startsWith(BASE)&&!(BASE==='/'&&(u.pathname===REVIEW_RESERVED.slice(0,-1)||u.pathname.startsWith(REVIEW_RESERVED)));};
 // O Chrome pode fechar uma Trusted Web Activity ao receber 404, 5xx ou uma falha de rede.
 // Esta página local é neutra: não mostra dados, não restaura sessões nem contorna a autenticação.
 const navigationUnavailable = () => new Response(
@@ -54,7 +55,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 self.addEventListener('fetch', (e) => {
-  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(BASE)) return;
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || !scoped(e.request)) return;
   const path = u.pathname.slice(BASE.length); if (['api','media','informacao-publica'].some(p => path === p || path.startsWith(`${p}/`))) return; // documento legal: rede direta, sem cache/fallback da SPA
   // Nunca reutilizar HTML entre sessões. Mantém respostas de autenticação e autorização,
   // redireções, limites e restantes estados HTTP intactos; só trata falhas de navegação documentadas.
@@ -72,12 +73,12 @@ self.addEventListener('fetch', (e) => {
   })());
 });
 self.addEventListener('push', (e) => e.waitUntil((async () => {
-  const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const open = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(scoped);
   if (open.some((c) => c.visibilityState === 'visible')) return; // já está a ver a aplicação
   // Não confiar em payloads de versões antigas, que podem chegar depois de mudar de conta.
   await self.registration.showNotification('Lusorae', { body: 'Tens atividade nova. Abre o Lusorae para ver.', tag: 'lusorae-activity', icon: `${BASE}icon-192.png`, badge: `${BASE}badge.png` });
 })()));
 self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil((async () => {
-  const to=self.registration.scope,open=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  const to=self.registration.scope,open=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(scoped);
   if (open[0]) { await open[0].focus(); await open[0].navigate(to).catch(() => self.clients.openWindow(to)); } else await self.clients.openWindow(to);
 })()); });

@@ -176,3 +176,12 @@ test('older browser without AbortSignal.any keeps the request original and exist
   const offline=worker(async()=>{throw new Error('offline');},{legacyAbortSignal:true});
   assert.equal((await offline.navigate()).status,200);
 });
+
+test('root service worker never intercepts the reserved same-origin review path',()=>{
+  const w=worker(async()=>{throw Error('must not fetch or mask review response');});
+  for(const path of ['__lusorae_review','__lusorae_review/','__lusorae_review/app/','__lusorae_review/app/entrar','__lusorae_review/app/assets/test.js','__lusorae_review/codes']){
+    assert.equal(w.navigate(path),undefined);
+    assert.equal(w.navigate(path,{mode:'cors'}),undefined);
+  }
+  assert.equal(w.calls.fetch.length,0);assert.equal(w.calls.cache.length,0);
+});

@@ -1,0 +1,117 @@
+// Standalone Chromium fixture. Build normal/review separately, bundle with
+// esbuild and pass their dirs. No production config, browser profile or data.
+import {createServer as httpsServer} from 'node:https';
+import {createServer as httpServer,request,type OutgoingHttpHeaders} from 'node:http';
+import {randomBytes,timingSafeEqual} from 'node:crypto';
+import {execFileSync,spawn} from 'node:child_process';
+import {mkdtempSync,readFileSync,rmSync,existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {setTimeout as wait} from 'node:timers/promises';
+import {beginReviewWorkspace,createReviewSecrets,FIXTURES,openFixtureHelper} from '../server/reviewWorkspace';
+import {openReviewPrefixGateway,ENTRY_MARKER,prefixReviewEntry} from '../server/reviewPrefixGateway';
+import {assertPrefixRelease} from '../server/reviewPrefixInstallation';
+import {REVIEW_BASE,REVIEW_RESERVED} from '../core/reviewPrefix';
+import {TERMS} from '../core/terms';
+import assert from 'node:assert/strict';
+const normalWeb=resolve(process.argv[2]??''),reviewWeb=resolve(process.argv[3]??'');
+if(process.argv.length!==4||normalWeb===reviewWeb)throw Error('Two distinct built fixture directories required.');
+assertPrefixRelease(reviewWeb);
+const chromePath=[process.env.CHROME_PATH,'/opt/pw-browsers/chromium','/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(p=>p&&existsSync(p));
+if(!chromePath)throw Error('Chromium unavailable.');
+const dir=mkdtempSync(join(tmpdir(),'lusorae-browser-proof-'));
+const normalSecrets=createReviewSecrets(),reviewSecrets=createReviewSecrets(),marker=randomBytes(32).toString('hex');
+const basic='Basic '+Buffer.from('fixture-entry:'+randomBytes(32).toString('hex')).toString('base64');
+const canonical='https://lusorae.pt';
+let normal:Awaited<ReturnType<typeof beginReviewWorkspace>>|undefined,review:typeof normal,helper:Awaited<ReturnType<typeof openFixtureHelper>>|undefined,gateway:Awaited<ReturnType<typeof openReviewPrefixGateway>>|undefined;
+let denyProxy:ReturnType<typeof httpServer>|undefined;
+let proxy:ReturnType<typeof httpsServer>|undefined,chrome:ReturnType<typeof spawn>|undefined,ws:WebSocket|undefined;
+const equal=(a:unknown,b:string)=>typeof a==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
+async function enroll(rt:NonNullable<typeof normal>,password:string,label:string){
+ let cookie='';
+ const call=async(path:string,body:unknown)=>{
+  const response=await fetch('http://127.0.0.1:'+rt.app.port+'/api/auth/'+path,{method:'POST',headers:{host:'lusorae.pt',origin:canonical,'x-forwarded-proto':'https','x-forwarded-for':'127.0.0.1',cookie,'content-type':'application/json'},body:JSON.stringify(body)});
+  const sc=response.headers.getSetCookie().at(-1);if(sc)cookie=sc.split(';')[0]!;assert.equal(response.status,200,'fixture enrollment '+path);
+ };
+ const contact=FIXTURES.principal.handle+'@example.invalid';
+ await call('register',{name:label,handle:FIXTURES.principal.handle,birth:'1990-01-01',contact,password,termsVersion:TERMS});
+ await call('contactConfirm',{to:contact,code:rt.inbox.code('principal')});await call('logout',{all:true});
+}
+let localOrigin='';
+try{
+ normal=await beginReviewWorkspace({dir:join(dir,'normal'),web:normalWeb,secrets:normalSecrets,port:0});
+ review=await beginReviewWorkspace({dir:join(dir,'review'),web:reviewWeb,secrets:reviewSecrets,port:0,prefixMode:true});
+ await enroll(normal,normalSecrets.passwords.principal,'Normal synthetic account');await enroll(review,reviewSecrets.passwords.principal,'Review synthetic account');
+ helper=await openFixtureHelper(review,reviewSecrets,0);
+ gateway=await openReviewPrefixGateway({appPort:review.app.port,helperPort:helper.port,entryToken:marker,helperToken:reviewSecrets.helperToken});
+ execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-keyout',join(dir,'k.pem'),'-out',join(dir,'c.pem')],{stdio:'ignore'});
+ proxy=httpsServer({key:readFileSync(join(dir,'k.pem')),cert:readFileSync(join(dir,'c.pem'))},(q,r)=>{
+  const path=q.url??'',reserved=path.startsWith(REVIEW_RESERVED);
+  if(['/saude','/transparencia.json',REVIEW_RESERVED.slice(0,-1)].includes(path)){r.writeHead(404);r.end();return;}
+  const incoming=q.headers.origin;if(incoming&&incoming!==localOrigin){r.writeHead(403);r.end();return;}
+  // Explicit local-origin translation is fixture-only. It is not a production proxy config.
+  const headers:OutgoingHttpHeaders={...q.headers,host:'lusorae.pt','x-forwarded-proto':'https','x-forwarded-for':'127.0.0.1',...(incoming&&{origin:canonical})};
+  delete headers[ENTRY_MARKER];delete headers.authorization;
+  if(path===prefixReviewEntry){
+   if(!equal(q.headers.authorization,basic)){r.writeHead(401,{'www-authenticate':'Basic realm="Synthetic browser review"'});r.end();return;}
+   headers[ENTRY_MARKER]=marker;
+  }
+  const up=request({hostname:'127.0.0.1',port:reserved?gateway!.port:normal!.app.port,path,method:q.method,headers},res=>{r.writeHead(res.statusCode??503,res.headers);res.pipe(r);});
+  up.on('error',()=>{if(!r.headersSent)r.writeHead(503);r.end();});q.pipe(up);
+ });
+ // Actual WS revoke/expiry is exercised separately. No external WS in browser fixture.
+ proxy.on('upgrade',(_q,socket)=>socket.destroy());
+ await new Promise<void>((ok,no)=>{proxy!.once('error',no);proxy!.listen(0,'127.0.0.1',ok)});
+ localOrigin='https://localhost:'+(proxy.address() as {port:number}).port;
+ // Browser HTTP(S) traffic outside localhost is sent to a deny-only local proxy.
+ denyProxy=httpServer((_q,r)=>{r.writeHead(403);r.end();});denyProxy.on('connect',(_q,socket)=>socket.destroy());
+ await new Promise<void>((ok,no)=>{denyProxy!.once('error',no);denyProxy!.listen(0,'127.0.0.1',ok)});
+ const deniedProxyPort=(denyProxy.address() as {port:number}).port;
+ chrome=spawn(chromePath,['--headless=new','--no-sandbox','--disable-gpu','--ignore-certificate-errors','--remote-debugging-port=0','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost','--proxy-server=http://127.0.0.1:'+deniedProxyPort,'--proxy-bypass-list=localhost;127.0.0.1','--force-webrtc-ip-handling-policy=disable_non_proxied_udp','--window-size=390,844','--user-data-dir='+join(dir,'profile'),'about:blank'],{stdio:['ignore','ignore','pipe']});
+ const endpoint=await new Promise<string>((ok,no)=>{let all='';const timer=setTimeout(()=>no(Error('Chromium startup timeout.')),15000);chrome!.stderr!.on('data',d=>{all+=d;const m=/ws:\/\/[^\s/]+/.exec(all);if(m){clearTimeout(timer);ok(m[0].replace('ws:','http:'));}});chrome!.once('error',()=>{clearTimeout(timer);no(Error('Chromium unavailable.'));});chrome!.once('exit',()=>{clearTimeout(timer);no(Error('Chromium stopped.'));});});
+ const [tab]=(await (await fetch(endpoint+'/json/list')).json() as {type:string;webSocketDebuggerUrl:string}[]).filter(t=>t.type==='page');
+ assert(tab);ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise<void>((ok,no)=>{ws!.onopen=()=>ok();ws!.onerror=no;});
+ let id=0;const waiting=new Map<number,{ok:(v:any)=>void;no:(v:unknown)=>void}>();const external=new Set<string>();
+ ws.onmessage=e=>{const m=JSON.parse(String(e.data));if(m.id){const p=waiting.get(m.id);waiting.delete(m.id);if(m.error)p?.no(Error('CDP command failed.'));else p?.ok(m.result);}else if(m.method==='Network.requestWillBeSent'){const u=new URL(m.params.request.url);if(['http:','https:','ws:','wss:'].includes(u.protocol)&&u.host!==new URL(localOrigin).host)external.add(u.origin);}};
+ const cdp=(method:string,params:unknown={})=>new Promise<any>((ok,no)=>{const n=++id;const timeout=setTimeout(()=>{waiting.delete(n);no(Error('CDP command timeout.'));},20000);waiting.set(n,{ok:v=>{clearTimeout(timeout);ok(v)},no:v=>{clearTimeout(timeout);no(v)}});ws!.send(JSON.stringify({id:n,method,params}));});
+ const run=async(expression:string)=>{const r=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error('Synthetic browser assertion failed.');return r.result.value;};
+ const until=async(expression:string)=>{const end=Date.now()+20000;while(Date.now()<end){if(await run(expression).catch(()=>false))return;await wait(100);}throw Error('Synthetic browser readiness timeout.');};
+ const visit=async(path:string)=>{await cdp('Page.navigate',{url:localOrigin+path});await until('document.readyState==="complete" && location.pathname==='+JSON.stringify(path));};
+ const post=(path:string,data:unknown,headers:Record<string,string>={})=>run('fetch('+JSON.stringify(path)+',{method:"POST",headers:'+JSON.stringify({'content-type':'application/json',...headers})+',body:'+JSON.stringify(JSON.stringify(data))+'}).then(async r=>({status:r.status,body:await r.text()}))');
+ const login=(prefix:string,password:string)=>post(prefix+'api/auth/login',{who:FIXTURES.principal.handle,password});
+ const account=async(prefix:string)=>{const result=await post(prefix+'api/rpc/getMe',{});return result.status;};
+ await cdp('Page.enable');await cdp('Network.enable');
+ await cdp('Network.setBlockedURLs',{urls:['*://lusorae.pt/*','*://*.lusorae.pt/*','*://tile.openstreetmap.org/*','*://*.google.com/*']});
+ await visit('/entrar');await run('navigator.serviceWorker.register("/sw.js"); true');await until('!!navigator.serviceWorker.controller');
+ assert.equal((await login('/',normalSecrets.passwords.principal)).status,200);assert.equal(await account('/'),200);
+ await visit('/');await until('!!localStorage.getItem("largo:dentro")');
+ assert.equal(await run('fetch('+JSON.stringify(REVIEW_BASE)+').then(r=>r.status)'),403);
+ assert.equal((await post(prefixReviewEntry,{}, {authorization:basic})).status,200); // 303 followed to review shell
+ await visit(REVIEW_BASE+'entrar');assert.equal((await login(REVIEW_BASE,reviewSecrets.passwords.principal)).status,200);
+ await visit(REVIEW_BASE);await until('!!localStorage.getItem("lusorae-review:largo:dentro")');
+ assert.equal(await account(REVIEW_BASE),200);assert.equal(await account('/'),200);
+ const cookies=(await cdp('Network.getAllCookies')).cookies as {name:string;path:string;httpOnly:boolean;secure:boolean}[];
+ assert(cookies.some(c=>c.name==='__Host-contas'&&c.path==='/'&&c.httpOnly&&c.secure));
+ assert(cookies.some(c=>c.name==='__Secure-lusorae-review-contas'&&c.path===REVIEW_BASE&&c.httpOnly&&c.secure));
+ assert(cookies.some(c=>c.name==='__Secure-lusorae-review-proof'&&c.path===REVIEW_RESERVED&&c.httpOnly&&c.secure));
+ assert.equal(await run('Array.from(document.querySelectorAll("a[href]")).filter(a=>a.origin===location.origin && !a.pathname.startsWith('+JSON.stringify(REVIEW_BASE)+')).length'),0);
+ await cdp('Page.reload',{ignoreCache:true});await until('document.readyState==="complete"');assert.equal(await account(REVIEW_BASE),200);
+ assert.equal((await post(REVIEW_BASE+'api/auth/logout',{all:true})).status,200);
+ assert.equal(await account(REVIEW_BASE),401);assert.equal(await account('/'),200);
+ // Re-enter the synthetic application account, then exercise the separate
+ // proof exit action without following into the intentional Basic prompt.
+ await visit(REVIEW_BASE+'entrar');assert.equal((await login(REVIEW_BASE,reviewSecrets.passwords.principal)).status,200);
+ await visit(REVIEW_BASE+'definicoes/aplicacao');
+ await until('!!document.querySelector('+JSON.stringify('form[action="/__lusorae_review/exit"] button[type=submit]')+')');
+ await run('fetch("/__lusorae_review/exit",{method:"POST",redirect:"manual"}).then(()=>true)');
+ assert.equal(await account(REVIEW_BASE),403);assert.equal(await account('/'),200);
+ const remaining=(await cdp('Network.getAllCookies')).cookies as {name:string}[];
+ assert(!remaining.some(c=>c.name.startsWith('__Secure-lusorae-review-')));
+ await visit('/');await until('!!localStorage.getItem("largo:dentro")');assert.equal((await post('/api/auth/logout',{all:true})).status,200);assert.equal(await account('/'),401);
+ assert.equal(external.size,0,'unexpected outbound browser destination');
+ console.log('Chromium synthetic review fixture: root SW active, independent cookies/storage, routes, refresh and logout; no external browser destination.');
+}finally{
+ ws?.close();chrome?.kill();await wait(300);if(proxy){proxy.closeAllConnections();await new Promise<void>(ok=>proxy!.close(()=>ok()));}
+ if(denyProxy){denyProxy.closeAllConnections();await new Promise<void>(ok=>denyProxy!.close(()=>ok()));}
+ await gateway?.close();await helper?.close();await normal?.app.stop();await review?.app.stop();rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+}

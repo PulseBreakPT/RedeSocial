@@ -88,6 +88,16 @@ jobs:
           test ! -e dist/security.txt
           test ! -e dist/.well-known/security.txt
       - run: npm run security:artifact
+      - name: Validar revisão de mesma origem em Chromium sintético
+        run: |
+          node --test scripts/public-prefix-phase.test.mjs
+          normal="$(mktemp -d)"
+          trap 'rm -rf "$normal"' EXIT
+          cp -a dist "$normal/dist"
+          LUSORAE_REVIEW_PREFIX_BUILD=1 BASE_PATH=/__lusorae_review/app/ npm run build:server
+          npm run security:artifact
+          ./node_modules/.bin/esbuild scripts/review-prefix-browser.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/review-prefix-browser.mjs
+          node dist-server/review-prefix-browser.mjs "$normal/dist" dist
 
   # Precisa de Settings → Pages → Source: GitHub Actions.
   publicar:

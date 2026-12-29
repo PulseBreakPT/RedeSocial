@@ -1,3 +1,4 @@
+import {localState} from './workspaceStorage';
 // Local session data. Do not recover legacy private message text in the real app.
 import { store } from './store';
 import type { Audience } from '../../core/types';
@@ -5,12 +6,12 @@ import type { Audience } from '../../core/types';
 const DEMO = !import.meta.env.VITE_API;
 const CHAT_KEY = 'largo:rascunhos';
 const AUDIENCE_KEY = 'largo:quem';
-export function clearLegacyAudience(demo:boolean, source:()=>Pick<Storage,'removeItem'>=()=>localStorage){
+export function clearLegacyAudience(demo:boolean, source:()=>Pick<Storage,'removeItem'>=()=>(import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage)){
   try{if(!demo)source().removeItem(AUDIENCE_KEY);}catch{/* armazenamento indisponível */}
 }
 clearLegacyAudience(DEMO);
 type StorageSource = () => Pick<Storage,'getItem'|'removeItem'>;
-export function readLegacyChatDrafts(demo:boolean, source:StorageSource=()=>localStorage):Record<string,string> {
+export function readLegacyChatDrafts(demo:boolean, source:StorageSource=()=>(import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage)):Record<string,string> {
   try {
     const s=source();
     if(!demo){s.removeItem(CHAT_KEY);return {};}
@@ -44,7 +45,7 @@ export function saveMessageDraft(epoch:number,key:string,text:string){
   if(epoch!==generation)return;
   if((messageDrafts.get()[key]??'')===(text.trim()?text:''))return;
   messageDrafts.set(({[key]:_,...rest})=>text.trim()?{...rest,[key]:text}:rest);
-  try{if(DEMO)localStorage.setItem(CHAT_KEY,JSON.stringify(Object.fromEntries(Object.entries(messageDrafts.get()).filter(([k])=>!k.startsWith('secreta:')))));}catch{/* only while open */}
+  try{if(DEMO)(import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).setItem(CHAT_KEY,JSON.stringify(Object.fromEntries(Object.entries(messageDrafts.get()).filter(([k])=>!k.startsWith('secreta:')))));}catch{/* only while open */}
 }
 export function unlockForSession(epoch:number){
   if(epoch!==generation)return false;

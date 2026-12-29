@@ -1,3 +1,4 @@
+import {sessionState} from '../lib/workspaceStorage';
 import { saving } from '../lib/prefs';
 import './home.css';
 import { CirclePlay, Clock, EyeOff, History, House, ListFilter, ListPlus, MapPin, RefreshCw, SlidersHorizontal, Star, UserRound, UsersRound, X } from 'lucide-react';
@@ -24,10 +25,10 @@ import { Menu } from '../ui/kit';
 
 /** O que não são publicações reparte-se pelo feed, um de cada vez, em vez de vir tudo junto. */
 const Topics = lazy(() => import('../features/Subjects').then((m) => ({ default: m.Subjects }))), BETWEEN = { 1: <Slot><Today /><Return /></Slot>, 6: <Slot><Start /></Slot>, 9: <Suspense fallback={null}><Topics title="Explora por assunto" /></Suspense> };
-const KEY = 'largo:feed', read = () => { try { return sessionStorage.getItem(KEY); } catch { return null; } };
+const KEY = 'largo:feed', read = () => { try { return (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).getItem(KEY); } catch { return null; } };
 export default function Home() {
   const me = useMe(), { data: lists } = useGet('getLists'), { data: people } = useGet('getPeople'), here = people?.filter((p) => p.friendship === 'amigo' && p.online) ?? [], navigate = useNavigate(), [unseen, setUnseen] = useState(false), calmOn = (me.settings.semSugestoes ?? 0) > Date.now(), [wanted, set] = useState(() => read() ?? (me.settings.feed === 'recente' ? 'recente' : 'paraTi')), now = new Date(), week = now.toLocaleDateString(locale, { weekday: 'long' }), day = now.toLocaleDateString(locale, { day: 'numeric', month: 'long' });
-  const pick = (v: string) => { set(v); try { sessionStorage.setItem(KEY, v); } catch { /* só nesta página */ } };
+  const pick = (v: string) => { set(v); try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).setItem(KEY, v); } catch { /* só nesta página */ } };
   // Uma lista que entretanto se apagou não deixa o Início vazio.
   const scope = wanted.startsWith('lista:') && lists && !lists.some((l) => `lista:${l.id}` === wanted) ? 'paraTi' : wanted, list = lists?.find((l) => `lista:${l.id}` === scope), scopes = [{ id: 'paraTi', label: t('Para ti'), icon: House }, { id: 'recente', label: t('Recente'), icon: Clock }, { id: 'amigos', label: t('Amigos'), icon: UserRound }, { id: 'perto', label: t('Perto'), icon: MapPin }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound }, { id: 'favoritos', label: t('Favoritos'), icon: Star }, ...(list ? [{ id: scope, label: list.name, icon: ListFilter }] : [])];
   return (

@@ -1,4 +1,5 @@
 import {activityEmail} from '../core/emailTemplates';
+import {reviewCookieScope} from './reviewPrefix';
 import { LANDING_CSP, publicRootConfig, publishedLanding, rootSession } from './publicRoot';
 import { requireTermsForUgc } from '../core/termsGate';
 // O servidor: um processo que atende pedidos, mantém as ligações abertas e entrega o site.
@@ -46,7 +47,7 @@ const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.j
 export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai']; weather?: Env['weather'] } = {}) {
   const backend=selectDatabaseBackend(cfg);
   if(cfg.bindHost&&!['127.0.0.1','::1','0.0.0.0','::'].includes(cfg.bindHost))throw new Error('LARGO_BIND_HOST deve ser um endereço local ou wildcard explícito.');
-  const origin = assertWebConfig(cfg),publicRoot=publicRootConfig(cfg,origin),codeDigest=otpDigest(cfg.otpKey),totpProtection=protectTotp(cfg.totpKey,[cfg.otpKey,cfg.backupKey]);
+  const origin = assertWebConfig(cfg),reviewScope=reviewCookieScope(cfg,origin),publicRoot=publicRootConfig(cfg,origin),codeDigest=otpDigest(cfg.otpKey),totpProtection=protectTotp(cfg.totpKey,[cfg.otpKey,cfg.backupKey]);
   if(cfg.production&&cfg.totpKey===undefined)console.warn('LARGO_TOTP_KEY não configurada; proteção em repouso dos segredos TOTP não está ativa.');
   if(cfg.production&&cfg.otpKey===undefined)console.warn('LARGO_OTP_KEY não configurada; códigos temporários não sobrevivem a reinícios.');
   // ---------- dados ----------
@@ -70,6 +71,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     for(const id of ids) identities.set(id,ids);
   }
   const env: Env = {
+    ...(reviewScope&&{reviewPrefix:true as const}),
     // O servidor real não dispõe ainda de prova de relação parental. O motor simulado não é evidência.
     requireGuardianVerification: true, requireTermsForUgc:true, adultBetaOnly:cfg.adultBetaOnly, registrationClosedByConfig:cfg.registrationClosedByConfig,
     linkedAccounts:id=>identities.get(id)??[id],
@@ -96,10 +98,10 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const uploads = new Map<string, { n: number; bytes: number }>(); let uploading = 0, authenticating = 0, photoProcessing=0;
 
   // ---------- pedidos ----------
-  const secure = origin.startsWith('https://'), NAME = secure ? '__Host-contas' : 'contas', origins = new Set([origin, ...cfg.extraOrigins.map(canonicalOrigin)]);
+  const secure = origin.startsWith('https://'), NAME = reviewScope?.account??(secure ? '__Host-contas' : 'contas'), origins = new Set([origin, ...cfg.extraOrigins.map(canonicalOrigin)]);
   const cookies = (q: IncomingMessage) => Object.fromEntries((q.headers.cookie ?? '').split(';').map((c) => { const i = c.indexOf('='); return [c.slice(0, i).trim(), c.slice(i + 1).trim()]; })), tokens = (q: IncomingMessage) => (cookies(q)[NAME] ?? '').split('.').filter((t) => /^[\w-]{20,60}$/.test(t)).slice(0, 6);
   const ipOf = (q: IncomingMessage) => clientIP(q, cfg);
-  const cookie = (r: ServerResponse, value: string) => r.appendHeader('set-cookie', `${value}; Path=/; HttpOnly${secure ? '; Secure' : ''}`), same = (q: IncomingMessage) => { const o = q.headers.origin; return !!o && origins.has(o); };
+  const cookie = (r: ServerResponse, value: string) => r.appendHeader('set-cookie', `${value}; Path=${reviewScope?.path??'/'}; HttpOnly${secure ? '; Secure' : ''}`), same = (q: IncomingMessage) => { const o = q.headers.origin; return !!o && origins.has(o); };
   const authEnv = (q: IncomingMessage, r: ServerResponse): AuthEnv => ({ x: ctx(), vault, methods: {...methods,maxUpload:effectiveUpload(ctx(),cfg.maxUpload)}, tokens: tokens(q), set: (t) => cookie(r, `${NAME}=${t.join('.')}; Max-Age=${t.length ? 90 * 86400 : 0}; SameSite=Lax`), ua: q.headers['user-agent'] ?? '', ip: ipOf(q), origin, site: cfg.site, ...(cfg.admin && { admin: cfg.admin }), allowFirstAdmin:cfg.allowFirstAdmin, ...(process.env.LARGO_EXPOSURE_DIR && {checkExposure:(p:string)=>checkExposure(p,process.env.LARGO_EXPOSURE_DIR!)}), hash: ext.hash, verify: ext.verify, codeDigest, totpProtection, deliver, hit, closed: (l) => l.forEach((s) => bySession.get(s)?.forEach((w) => w.close(4001))), passkeys: () => import('../core/passkeys') });
   const body = async (q: IncomingMessage, max = 512 * 1024) => { if (Number(q.headers['content-length'] ?? 0) > max) throw new Fault('Isso é grande demais para enviar.'); const all: Buffer[] = []; let n = 0; for await (const b of q) { n += (b as Buffer).length; if (n > max) throw new Fault('Isso é grande demais para enviar.'); all.push(b as Buffer); } return Buffer.concat(all).toString('utf8'); };
   const json = (r: ServerResponse, status: number, v: unknown) => { r.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); r.end(JSON.stringify(v ?? null)); };
@@ -177,7 +179,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   // ---------- entrar com Google ou Apple ----------
   async function social(q: IncomingMessage, r: ServerResponse, url: URL, name: 'google' | 'apple', back: boolean) {
     if ((!back && q.method !== 'GET') || (back && q.method !== (name === 'apple' ? 'POST' : 'GET')) || (back && name === 'apple' && !formContent(q))) throw new Fault('Método de entrada inválido.');
-    const p = (ext.providers(cfg) as Record<string, ext.Provider>)[name]; if (!p) throw new Fault('Por aqui ainda não dá para entrar dessa maneira.', 'nada'); const redirect = `${origin}/api/oauth/${name}/volta`, CK = secure ? '__Host-ida' : 'ida';
+    const p = (ext.providers(cfg) as Record<string, ext.Provider>)[name]; if (!p) throw new Fault('Por aqui ainda não dá para entrar dessa maneira.', 'nada'); const redirect = `${origin}/api/oauth/${name}/volta`, CK = reviewScope?.oauth??(secure ? '__Host-ida' : 'ida');
     if (!back) { const state = token(18), nonce = token(18), verifier = token(48), bind = token(18); vault.codes.put({ id: `ida:${state}`, hash: await digest(bind), until: Date.now() + 10 * MIN, tries: 0, data: JSON.stringify({ nonce, verifier, name, ...(url.searchParams.get('apagar')==='1'&&{deleting:true}) }) }); await settle(); cookie(r, `${CK}=${bind}; Max-Age=600; SameSite=${secure && p.form ? 'None' : 'Lax'}`); return go(r, `${p.auth}?${new URLSearchParams({ client_id: p.id, redirect_uri: redirect, response_type: 'code', scope: p.scope, state, nonce, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', ...(p.form && { response_mode: 'form_post' }) })}`); }
     let deleting=false;const f = q.method === 'POST' ? new URLSearchParams(await body(q, 20_000)) : url.searchParams, row = vault.codes.get(`ida:${f.get('state')}`), bind = cookies(q)[CK]; cookie(r, `${CK}=; Max-Age=0; SameSite=Lax`);
     try { if (!row || row.until < Date.now() || !bind || row.hash !== await digest(bind) || !f.get('code')) throw new Error('estado'); if (!vault.codes.has(row.id)) throw new Error('estado'); vault.codes.del(row.id); const d = JSON.parse(row.data!) as { nonce: string; verifier: string; name: string; deleting?:boolean }; deleting=d.deleting===true; if (d.name !== name) throw new Error('fornecedor'); const who = await ext.exchange(p, f.get('code')!, d.verifier, redirect, d.nonce); let full = who.name; if (!full && f.get('user')) { const n = (JSON.parse(f.get('user')!) as { name?: { firstName?: string; lastName?: string } }).name; full = [n?.firstName, n?.lastName].filter(Boolean).join(' '); } const v = await external(authEnv(q, r), name, who.sub, who.email, full); await settle(); return go(r, 'register' in v ? (deleting?'/entrar?erro=semconta&apagar=1':`/entrar?novo=${v.register}&nome=${encodeURIComponent(v.name ?? '')}`) : 'need' in v ? `/entrar?codigo=${v.flow}${deleting?'&apagar=1':''}` : deleting?'/apagar-conta':'/'); } catch { if (!cfg.production) console.warn('entrada social falhou'); return go(r, `/entrar?erro=social${deleting?'&apagar=1':''}`); }

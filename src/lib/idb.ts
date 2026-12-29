@@ -1,7 +1,9 @@
+import {workspaceKey} from './workspaceStorage';
+import {REVIEW_PREFIX_BUILD} from '../api/reviewScope';
 // IndexedDB com o mínimo: abrir, ler tudo, ler um, escrever em lote.
 const wait = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 export type Idb = Awaited<ReturnType<typeof openIdb>>;
-export async function openIdb(name: string, stores: string[], version = 1) {
+async function openNativeIdb(name: string, stores: string[], version = 1) {
   const req = indexedDB.open(name, version);
   req.onupgradeneeded = () => { for (const s of stores) if (!req.result.objectStoreNames.contains(s)) req.result.createObjectStore(s); };
   const db = await wait(req);
@@ -13,3 +15,7 @@ export async function openIdb(name: string, stores: string[], version = 1) {
     clear: (store: string) => run('readwrite', store, (s) => void s.clear()),
   };
 }
+
+/** Production build chooses the namespace once; normal path is the original implementation. */
+export const openIdb=REVIEW_PREFIX_BUILD?(name:string,stores:string[],version=1)=>openNativeIdb(workspaceKey(name,true),stores,version):openNativeIdb;
+export const openIdbFor=(name:string,stores:string[],version:number,review:boolean)=>openNativeIdb(workspaceKey(name,review),stores,version);

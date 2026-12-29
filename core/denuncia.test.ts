@@ -33,6 +33,16 @@ describe('denunciar sem conta', () => {
     const w = world(); await w.open('denounce', { ...GOOD, link: 'largo.test/perfil/RUI?x=1' }); await w.open('denounce', { ...GOOD, link: '/RedeSocial/perfil/rui' }); w.db.events.put({ id: 'ev1', name: 'Festa', about: 'falsa', at: 9e15, place: 'Braga', host: 'rui', audience: 'publico', made: 0, tone: 0 }); await w.open('denounce', { ...GOOD, link: `${SITE}/eventos/ev1` });
     const rows = await w.as('ana', 'getReports', { state: 'aberta' }); expect(rows.map((r) => r.what).sort()).toEqual(['evento', 'pessoa', 'pessoa']); await w.as('ana', 'decide', { id: rows.find((r) => r.what === 'evento')!.id, do: 'remover', why: 'Não existe.' }); expect(w.db.events.get('ev1')!.cancelled).toBe(true);
   });
+  it('ligações de revisão não se confundem com o alvo normal, nem saem do prefixo da fixture',async()=>{
+    const normal=world(),review=world();review.ctx().env.reviewPrefix=true;
+    const valid=SITE+'/__lusorae_review/app/perfil/rui?fixture=1';
+    for(const link of [valid,SITE+'/%5f_lusorae_review/app/perfil/rui'])await expect(normal.open('denounce',{...GOOD,link})).rejects.toThrow(/ligação/);
+    expect(normal.db.reports.size).toBe(0);
+    for(const link of [SITE+'/perfil/rui',SITE+'/__lusorae_review/perfil/rui',SITE+'/__lusorae_review/app/extra/perfil/rui','https://other.invalid/__lusorae_review/app/perfil/rui','http://largo.test/__lusorae_review/app/perfil/rui'])await expect(review.open('denounce',{...GOOD,link})).rejects.toThrow(/ligação/);
+    expect(review.db.reports.size).toBe(0);
+    await review.open('denounce',{...GOOD,link:valid});expect(review.db.reports.by('owner','rui')).toHaveLength(1);
+    await normal.open('denounce',{...GOOD,link:SITE+'/perfil/rui'});expect(normal.db.reports.by('owner','rui')).toHaveLength(1);
+  });
   it('recusa ligações de fora ou para o que não existe, e quem não se identifica, menos em abuso de menores', async () => {
     const w = world(); for (const link of ['https://outro.test/perfil/rui', `${SITE}/p/nada`, `${SITE}/perfil/ninguem`, `${SITE}/mensagens/x`, 'javascript:alert(1)', 'olá mundo']) await expect(w.open('denounce', { ...GOOD, link })).rejects.toThrow(/ligação/);
     const link = `${SITE}/perfil/rui`, { name: _n, email: _e, ...anon } = GOOD; await expect(w.open('denounce', { ...anon, link })).rejects.toThrow(/email/); await expect(w.open('denounce', { ...GOOD, link, good: false })).rejects.toThrow(/verdade/); await expect(w.open('denounce', { ...GOOD, link, email: 'errado' })).rejects.toThrow(/email/); expect(w.db.reports.size).toBe(0);

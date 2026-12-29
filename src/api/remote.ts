@@ -1,6 +1,8 @@
 import { Fault } from '../../core/schema';
 import type { Live, MediaRow } from '../../core/index';
 import type { Backend } from './backend';
+import {reviewPath} from '../../core/reviewPrefix';
+import {REVIEW_PREFIX_BUILD} from './reviewScope';
 
 type Body = { error?: string; code?: Fault['code'] };
 const fail = (b: Body, status: number) => new Fault(b.error ?? (status === 0 ? 'Estás sem internet.' : 'Algo correu mal, desculpa. Tenta outra vez.'), b.code ?? 'invalido');
@@ -8,19 +10,20 @@ async function post(path:string,body:unknown,expected?:string):Promise<unknown>{
   const r = await fetch(path, { method: 'POST', headers: { 'content-type':'application/json',...(expected&&{'x-largo-account':expected}) }, body: JSON.stringify(body ?? null), /* Tem de chegar mesmo com a página a fechar. */ keepalive: path.endsWith('/deletePost') }).catch(() => { throw Object.assign(fail({}, 0), { offline: true }); });
   const j=await r.json().catch(()=>({})) as Body;if(!r.ok){if(expected&&r.status===409&&j.error?.startsWith('A conta ativa mudou'))location.reload();throw fail(j,r.status);} return j;
 }
-export const remote=():Backend=>{
+export const remote=(review=REVIEW_PREFIX_BUILD):Backend=>{
+ const path=(value:string)=>reviewPath(value,review);
  let expected:string|undefined, known=false;
- const bus=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('largo-session-changed'):undefined;
+ const bus=typeof BroadcastChannel!=='undefined'?new BroadcastChannel(review?'lusorae-review-session-changed':'largo-session-changed'):undefined;
  bus?.addEventListener('message',()=>location.reload());
  const switched=()=>bus?.postMessage('changed');
  addEventListener('pageshow',e=>{if((e as PageTransitionEvent).persisted)location.reload();});
  return {
- rpc:(name,input)=>post(`/api/rpc/${name}`,input,expected),
- async auth(name,input){const result=await post(`/api/auth/${name}`,input,expected) as {me?:string;user?:string;ok?:boolean};if(name==='state'){if(known&&expected!==result.me){location.reload();throw new Fault('A sessão mudou.','entrar');}expected=result.me;known=true;}else if(result?.ok&&(['register','login','second','loginCode','reset','passkeyLogin','switchTo','logout','deleteAccount'].includes(name))){expected=result.user??(name==='switchTo'?(input as {user:string}).user:undefined);known=!!expected;switched();}return result;},url:(id)=>`/media/${encodeURIComponent(id)}`,
+ rpc:(name,input)=>post(path(`/api/rpc/${name}`),input,expected),
+ async auth(name,input){const result=await post(path(`/api/auth/${name}`),input,expected) as {me?:string;user?:string;ok?:boolean};if(name==='state'){if(known&&expected!==result.me){location.reload();throw new Fault('A sessão mudou.','entrar');}expected=result.me;known=true;}else if(result?.ok&&(['register','login','second','loginCode','reset','passkeyLogin','switchTo','logout','deleteAccount'].includes(name))){expected=result.user??(name==='switchTo'?(input as {user:string}).user:undefined);known=!!expected;switched();}return result;},url:(id)=>path(`/media/${encodeURIComponent(id)}`),
   // XMLHttpRequest porque o fetch ainda não diz quanto já subiu.
   upload: (file, { onProgress, asFile, ai, ...info }) => new Promise<MediaRow>((ok, no) => {
     const q = new URLSearchParams(Object.entries(info).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])); if (asFile) q.set('ficheiro', '1'); if (ai) q.set('ai', '1');
-    const r = new XMLHttpRequest(); r.open('POST', `/api/media?${q}`); r.responseType='json';if(expected)r.setRequestHeader('x-largo-account',expected); if(file.type) r.setRequestHeader('content-type', file.type); r.upload.onprogress = (e) => onProgress?.(e.loaded / e.total);
+    const r = new XMLHttpRequest(); r.open('POST', path(`/api/media?${q}`)); r.responseType='json';if(expected)r.setRequestHeader('x-largo-account',expected); if(file.type) r.setRequestHeader('content-type', file.type); r.upload.onprogress = (e) => onProgress?.(e.loaded / e.total);
     r.onload = () => (r.status === 200 ? ok(r.response as MediaRow) : no(fail((r.response ?? {}) as Body, r.status))); r.onerror = () => no(fail({}, 0)); r.send(file);
   }),
   listen(on, connected) {
@@ -40,7 +43,7 @@ export const remote=():Backend=>{
       retry = 0;
       if (over || ws) return;
       let s: WebSocket;
-      try { s = new WebSocket(`${location.origin.replace('http', 'ws')}/api/vivo`); }
+      try { s = new WebSocket(`${location.origin.replace('http', 'ws')}${path('/api/vivo')}`); }
       catch { connected(false); schedule(); return; }
       ws = s;
       // Um handshake silencioso não pode deixar a ligação pendente para sempre.

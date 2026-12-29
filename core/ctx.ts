@@ -6,6 +6,8 @@ import type * as T from './types';
 import type { Lost, Weather } from './weather';
 
 export interface Env {
+  /** Prefixo opt-in apenas da instância sintética de revisão. */
+  reviewPrefix?: true;
   /** Primeira beta real apenas para pessoas adultas; nunca para a demonstração. */
   adultBetaOnly?: boolean;
   /** Fecho de inscrições imposto no arranque; independente das pausas administrativas. */

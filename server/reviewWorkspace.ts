@@ -35,12 +35,12 @@ export function readReviewSecrets(path:string):ReviewSecrets{
   const s=lstatSync(path);if(!s.isFile()||s.nlink!==1||(s.mode&0o077)!==0||(typeof process.getuid==='function'&&s.uid!==process.getuid()))throw Error('Fixture secrets must be a private regular file owned by the synthetic process.');
   return validateReviewSecrets(JSON.parse(readFileSync(path,'utf8')));
 }
-export function reviewConfig(dir:string,web:string,secrets:ReviewSecrets,port:number):Config{
+export function reviewConfig(dir:string,web:string,secrets:ReviewSecrets,port:number,prefixMode=false):Config{
   validateReviewSecrets(secrets);
   if(!Number.isSafeInteger(port)||port<0||port>65535)throw Error('Invalid isolated port.');
   if(resolve(dir)===resolve(web))throw Error('Data and release paths must differ.');
   return {
-    production:true,adultBetaOnly:true,registrationClosedByConfig:false,trustedProxyIPs:['127.0.0.1','::1'],proxyPrivate:false,
+    production:true,adultBetaOnly:true,registrationClosedByConfig:false,...(prefixMode&&{reviewPrefix:true as const}),trustedProxyIPs:['127.0.0.1','::1'],proxyPrivate:false,
     port,bindHost:'127.0.0.1',url:'https://lusorae.pt',extraOrigins:[],site:'Lusorae',
     dir,web,trustProxy:true,database:undefined,expectedDatabaseBackend:'sqlite',databaseSsl:true,mediaInDb:false,media:join(dir,'media'),
     maxUpload:100*1024*1024,quota:2000*1024*1024,backupDir:undefined,backupKey:undefined,otpKey:secrets.otpKey,totpKey:secrets.totpKey,
@@ -64,8 +64,8 @@ function fixtureInbox(now=Date.now){
 type App=Awaited<ReturnType<typeof start>>;
 type Inbox=ReturnType<typeof fixtureInbox>;
 type Runtime={app:App;inbox:Inbox;cfg:Config};
-export async function beginReviewWorkspace(opts:{dir:string;web:string;secrets:ReviewSecrets;port:number}):Promise<Runtime>{
- const cfg=reviewConfig(opts.dir,opts.web,opts.secrets,opts.port),inbox=fixtureInbox();
+export async function beginReviewWorkspace(opts:{dir:string;web:string;secrets:ReviewSecrets;port:number;prefixMode?:boolean}):Promise<Runtime>{
+ const cfg=reviewConfig(opts.dir,opts.web,opts.secrets,opts.port,opts.prefixMode),inbox=fixtureInbox();
  // PrivateNetwork remains mandatory: only visibly labelled, deterministic forecast fixtures.
  // No real weather source, geolocation, external email or remote push delivery is contacted.
  const app=await start(cfg,{deliver:inbox.deliver,weather:isolatedReviewWeather(cfg)});

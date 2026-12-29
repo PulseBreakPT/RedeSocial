@@ -4,9 +4,12 @@ import { transform } from 'esbuild';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { licences } from './scripts/licencas.mjs';
+import { REVIEW_BASE } from './core/reviewPrefix.ts';
 
 // Em GitHub Pages o site vive em /RedeSocial/; localmente vive em /.
 const base = process.env.BASE_PATH ? `${process.env.BASE_PATH.replace(/\/+$/, '')}/` : '/';
+const reviewPrefixBuild=process.env.LUSORAE_REVIEW_PREFIX_BUILD==='1';
+if(reviewPrefixBuild&&(process.env.VITE_API!=='1'||base!==REVIEW_BASE))throw Error('Build review prefixado exige API real e base reservada.');
 
 /** Cantos contínuos: a curva começa mais cedo e não se nota onde acaba a reta. Só nas peças de 12, 16 e 24; círculos e pílulas ficam como estão. */
 const smooth = (css: string) => css.replace(/border-radius:((?:(?:12|16|24)px|0)(?: (?:12px|16px|24px|0))*)(?=[;}])/g, (all, v: string) => (v === '0' ? all : `${all};corner-shape:superellipse(1.4)`));
@@ -42,11 +45,12 @@ const short = (name: string) => name.split('~')[0]!.replace(/\.css$/, '');
 export default defineConfig({
   base,
   envPrefix: [],
-  define: {'import.meta.env.VITE_API':JSON.stringify(process.env.VITE_API==='1'?'1':'')},
+  define: {'import.meta.env.VITE_API':JSON.stringify(process.env.VITE_API==='1'?'1':''),'import.meta.env.VITE_REVIEW_PREFIX':JSON.stringify(reviewPrefixBuild?'1':'')},
   plugins: [
     // O StyleX compila os estilos para classes atómicas; tem de correr antes do React.
     stylex.vite({ useCSSLayers: true, enableFontSizePxToRem: true, cssInjectionTarget: (f) => /arranque-/.test(f) }),
     react(), credits, cssMin, early, paintFirst,
+    {name:'largo:review-prefix-no-install',apply:'build',transformIndexHtml(html){return reviewPrefixBuild?html.replace(/<link\s+rel=["']manifest["'][^>]*\/?>(?:\r?\n)?/i,''):html;}},
     // Pages não dá controlo sobre todos os cabeçalhos HTTP. CSP e referrer em HTML para a demonstração.
     {name:'largo:demo-csp',apply:'build',transformIndexHtml(){if(process.env.VITE_API)return;return [{tag:'meta',attrs:{'http-equiv':'Content-Security-Policy',content:"default-src 'self';script-src 'self' 'wasm-unsafe-eval';style-src 'self' 'unsafe-inline';img-src 'self' data: blob: https://tile.openstreetmap.org;media-src 'self' blob:;connect-src 'self' https://api.met.no https://api.open-meteo.com https://geocoding-api.open-meteo.com;font-src 'self';worker-src 'self';base-uri 'none';form-action 'self';object-src 'none';frame-src 'none'"},injectTo:'head-prepend'},{tag:'meta',attrs:{name:'referrer',content:'no-referrer'},injectTo:'head-prepend'}];}},
   ],

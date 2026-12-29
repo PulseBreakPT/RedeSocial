@@ -1,0 +1,39 @@
+# FIXTURE ONLY. Never install as VPS vhost; placeholders are synthetic.
+worker_processes 1;
+error_log stderr warn;
+pid model.pid;
+events { worker_connections 64; }
+http {
+ access_log off;
+ map $http_upgrade $fixture_connection { default upgrade; '' close; }
+ upstream normal_fixture { server 127.0.0.1:@NORMAL_PORT@; }
+ upstream review_fixture { server unix:@GATEWAY_SOCKET@; }
+ server { listen 127.0.0.1:@NGINX_PORT@ default_server; server_name _; return 421; }
+ server {
+  listen 127.0.0.1:@NGINX_PORT@;
+  server_name fixture.example.invalid;
+  location = /saude { return 404; }
+  location = /transparencia.json { return 404; }
+  location = /__lusorae_review { return 404; }
+  location = /__lusorae_review/entry {
+   satisfy all;
+   auth_basic "Synthetic review entry";
+   auth_basic_user_file @FIXTURE_HTPASSWD@;
+   include @FIXTURE_COMMON_HEADERS@;
+   include @FIXTURE_ENTRY_HEADER@;
+   proxy_pass http://review_fixture;
+  }
+  location ^~ /__lusorae_review/ {
+   auth_basic off;
+   include @FIXTURE_COMMON_HEADERS@;
+   proxy_set_header X-Lusorae-Review-Entry-Proof "";
+   proxy_pass http://review_fixture;
+  }
+  location / {
+   auth_basic off;
+   include @FIXTURE_COMMON_HEADERS@;
+   proxy_set_header X-Lusorae-Review-Entry-Proof "";
+   proxy_pass http://normal_fixture;
+  }
+ }
+}
