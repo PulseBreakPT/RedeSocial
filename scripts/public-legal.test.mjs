@@ -220,6 +220,15 @@ test('página informativa da Lusorae mantém as cinco ligações locais e funcio
   '/informacao-publica/seguranca-infantil.html','/informacao-publica/apagar-conta.html',
  ]);
  assert.match(textOf(d.querySelector('small')),/reservado a pessoas autorizadas/);
+ const hero=d.querySelector('section.entrada'),demo=d.querySelector('details.demonstracao');
+ assert.ok(hero.contains(d.querySelector('h1'))&&hero.contains(d.querySelector('a.button'))&&hero.contains(d.querySelector('small')));
+ assert.equal(hero.querySelectorAll('input,article,figure').length,0);
+ assert.match(textOf(hero.querySelector('.descricao')),/comunidades em Portugal/);
+ assert.equal(demo.hasAttribute('open'),false);
+ assert.match(textOf(demo.querySelector('summary')),/exemplo fictício/);
+ assert.ok(demo.contains(d.querySelector('article'))&&demo.contains(d.querySelector('[role=group][aria-label="Explorar um exemplo da rede"]')));
+ assert.ok(hero.compareDocumentPosition(demo)&d.defaultView.Node.DOCUMENT_POSITION_FOLLOWING);
+ assert.ok(d.querySelector('nav').compareDocumentPosition(demo)&d.defaultView.Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
 
