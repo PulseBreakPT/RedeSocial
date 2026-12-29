@@ -98,6 +98,12 @@ jobs:
           npm run security:artifact
           ./node_modules/.bin/esbuild scripts/review-prefix-browser.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/review-prefix-browser.mjs
           node dist-server/review-prefix-browser.mjs "$normal/dist" dist
+          # Standard Ubuntu runner already provides nginx; do not install packages
+          # or start the system service. Fail closed if tools/namespace unavailable.
+          command -v nginx
+          command -v unshare
+          ./node_modules/.bin/esbuild scripts/review-prefix-nginx-fixture.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/review-prefix-nginx-fixture.mjs
+          sudo unshare --net -- bash -c 'ip link set lo up; exec runuser -u "$1" -- "$2" "$3" "$4" "$5"' bash "$(id -un)" "$(command -v node)" "$PWD/dist-server/review-prefix-nginx-fixture.mjs" "$normal/dist" "$PWD/dist"
 
   # Precisa de Settings → Pages → Source: GitHub Actions.
   publicar:
