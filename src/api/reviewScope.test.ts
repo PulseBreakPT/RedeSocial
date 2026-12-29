@@ -1,6 +1,6 @@
 import {afterEach,expect,it,vi} from 'vitest';
 import {remote} from './remote';
-import {REVIEW_BASE} from '../../core/reviewPrefix';
+import {REVIEW_BASE,reviewPath} from '../../core/reviewPrefix';
 import {remotePath} from './reviewScope';
 afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();});
 it.each([false,true])('remote e media mantêm paths do workspace opt-in %s',async review=>{
@@ -14,5 +14,6 @@ it.each([false,true])('remote e media mantêm paths do workspace opt-in %s',asyn
  await b.rpc('getMe');await b.auth('state');await b.upload(new Blob(['synthetic']),{name:'fixture'});expect(await b.url('fixture a')).toBe(prefix+'/media/fixture%20a');
  const stop=b.listen(()=>{},()=>{});try{expect(sockets).toEqual([location.origin.replace('http','ws')+prefix+'/api/vivo']);}finally{stop();}
  expect(calls).toEqual([prefix+'/api/rpc/getMe',prefix+'/api/auth/state',prefix+'/api/media?name=fixture']);expect(channels).toEqual([review?'lusorae-review-session-changed':'largo-session-changed']);
- expect(remotePath('/api/oauth/google?apagar=1',review)).toBe(prefix+'/api/oauth/google?apagar=1');
+ expect(reviewPath('/api/oauth/google?apagar=1',review)).toBe(prefix+'/api/oauth/google?apagar=1');
+ expect(remotePath('/api/oauth/google?apagar=1')).toBe('/api/oauth/google?apagar=1');
 });

@@ -26,7 +26,7 @@ const plainEntry = initialPath === '/entrar' && !location.search && !location.ha
 prefetch(initialPath, !wasInside);
 // /entrar é também o destino inicial da TWA. O histórico local só serve para
 // adiantar código público; a sessão real continua a ser validada no servidor.
-if (plainEntry) { try { if (localState().getItem('largo:dentro')) prefetch('/'); } catch { /* sem armazenamento */ } }
+if (plainEntry) { try { if ((import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).getItem('largo:dentro')) prefetch('/'); } catch { /* sem armazenamento */ } }
 const root = createRoot(document.getElementById('root')!);
 await connect().then(restore).catch((e: unknown) => { root.render(<Splash {...(!renew(e) && { error: 'A página não abriu, desculpa. O que escreveste e guardaste não se perdeu.', retry: () => location.reload() })} />); throw e; });
 

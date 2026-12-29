@@ -54,7 +54,7 @@ export function Item({ n, pick }: { n: Notice; pick?: { on: boolean; flip: () =>
 }
 /** Um tipo de aviso que chega muito e nunca se abre. Propõe-se calá-lo; se a pessoa disser que não, não se volta a falar nisso. */
 export function Noisy() {
-  const me = useMe(), { data } = useGet('getNoisy'), [kept, keep] = useState(() => localState().getItem('largo:avisos-ficam') ?? ''), set = useDo('updateSettings', { ok: t('Combinado, já não te avisamos disto. Podes voltar atrás nas definições.'), also: ['me', 'notices'] });
-  if (!data || kept.split(' ').includes(data.group)) return null; const stay = () => { const v = `${kept} ${data.group}`.trim(); keep(v); try { localState().setItem('largo:avisos-ficam', v); } catch { /* só nesta visita */ } };
+  const me = useMe(), { data } = useGet('getNoisy'), [kept, keep] = useState(() => (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).getItem('largo:avisos-ficam') ?? ''), set = useDo('updateSettings', { ok: t('Combinado, já não te avisamos disto. Podes voltar atrás nas definições.'), also: ['me', 'notices'] });
+  if (!data || kept.split(' ').includes(data.group)) return null; const stay = () => { const v = `${kept} ${data.group}`.trim(); keep(v); try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).setItem('largo:avisos-ficam', v); } catch { /* só nesta visita */ } };
   return <Card><Pad><Text kind="strong">{t('Queres menos avisos destes?')}</Text><Text kind="muted">{t('Recebeste {n} sobre {what} e não abriste nenhum.', { n: data.n, what: t(ABOUT[data.group]!).toLowerCase() })}</Text><Line gap={8} wrap><Button small disabled={set.isPending} onClick={() => set.mutate({ avisos: { ...me.settings.avisos, [data.group]: false } })}>{t('Calar estes avisos')}</Button><Button small variant="text" onClick={stay}>{t('Deixar estar')}</Button></Line></Pad></Card>;
 }

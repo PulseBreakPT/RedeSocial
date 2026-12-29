@@ -231,7 +231,7 @@ function RestrictedBeta(){
 /** Conta em memória: ninguém a usa. Só se pode dizer que foi engano. */
 function Locked() { const m = useOnDemand(loadLocked, true); return m ? <m.Locked /> : <Splash />; }
 /** Lembra que há alguém com sessão, para a próxima abertura mostrar logo a moldura (public/arranque.js). Não diz quem é. */
-const inside = (v: '' | 'larga' | 'estreita') => { try { if (v) localState().setItem('largo:dentro', v); else localState().removeItem('largo:dentro'); } catch { /* abre com a marca ao centro */ } };
+const inside = (v: '' | 'larga' | 'estreita') => { try { if (v) (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).setItem('largo:dentro', v); else (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).removeItem('largo:dentro'); } catch { /* abre com a marca ao centro */ } };
 /** Primeiro o que a pessoa veio ver. A gaveta, os gestos e os efeitos chegam um segundo depois, ou quando se precisa deles. */
 function useLater() { const [on, set] = useState(import.meta.env.MODE === 'test'); useEffect(() => { const wait = setTimeout(() => set(true), 1000); return () => clearTimeout(wait); }, []); return on; }
 let alive = false;

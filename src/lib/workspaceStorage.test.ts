@@ -1,6 +1,6 @@
 import {afterEach,expect,it,vi} from 'vitest';
 import {IDBFactory} from 'fake-indexeddb';
-import {openIdb} from './idb';
+import {openIdbFor} from './idb';
 afterEach(()=>vi.unstubAllGlobals());
 import {workspaceStorage,workspaceKey} from './workspaceStorage';
 it('review storage never reads/erases normal keys, nor imports them through key enumeration',()=>{
@@ -15,7 +15,7 @@ it('review storage never reads/erases normal keys, nor imports them through key 
 
 it('cofre e limpeza IndexedDB da revisão não alteram base normal do mesmo navegador',async()=>{
  vi.stubGlobal('indexedDB',new IDBFactory());
- const normal=await openIdb('fixture-cofre',['chaves'],1,false),review=await openIdb('fixture-cofre',['chaves'],1,true);
+ const normal=await openIdbFor('fixture-cofre',['chaves'],1,false),review=await openIdbFor('fixture-cofre',['chaves'],1,true);
  await normal.write('chaves',[['fixture','PUBLIC fixture']]);expect(await review.get('chaves','fixture')).toBeUndefined();
  await review.write('chaves',[['fixture','REVIEW fixture']]);expect(await normal.get('chaves','fixture')).toBe('PUBLIC fixture');
  await review.clear('chaves');expect(await review.get('chaves','fixture')).toBeUndefined();expect(await normal.get('chaves','fixture')).toBe('PUBLIC fixture');

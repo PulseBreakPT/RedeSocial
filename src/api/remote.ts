@@ -1,7 +1,8 @@
 import { Fault } from '../../core/schema';
 import type { Live, MediaRow } from '../../core/index';
 import type { Backend } from './backend';
-import {remotePath,REVIEW_PREFIX_BUILD} from './reviewScope';
+import {reviewPath} from '../../core/reviewPrefix';
+import {REVIEW_PREFIX_BUILD} from './reviewScope';
 
 type Body = { error?: string; code?: Fault['code'] };
 const fail = (b: Body, status: number) => new Fault(b.error ?? (status === 0 ? 'Estás sem internet.' : 'Algo correu mal, desculpa. Tenta outra vez.'), b.code ?? 'invalido');
@@ -10,7 +11,7 @@ async function post(path:string,body:unknown,expected?:string):Promise<unknown>{
   const j=await r.json().catch(()=>({})) as Body;if(!r.ok){if(expected&&r.status===409&&j.error?.startsWith('A conta ativa mudou'))location.reload();throw fail(j,r.status);} return j;
 }
 export const remote=(review=REVIEW_PREFIX_BUILD):Backend=>{
- const path=(value:string)=>remotePath(value,review);
+ const path=(value:string)=>reviewPath(value,review);
  let expected:string|undefined, known=false;
  const bus=typeof BroadcastChannel!=='undefined'?new BroadcastChannel(review?'lusorae-review-session-changed':'largo-session-changed'):undefined;
  bus?.addEventListener('message',()=>location.reload());

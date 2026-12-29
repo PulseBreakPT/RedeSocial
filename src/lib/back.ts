@@ -8,7 +8,7 @@ type StorageSource=()=>Pick<Storage,'getItem'|'setItem'|'removeItem'>;
 const homeKey=()=>location.pathname===import.meta.env.BASE_URL&&!location.search&&!location.hash&&typeof history.state?.key==='string'&&/^[a-z0-9]{1,32}$/i.test(history.state.key)?history.state.key as string:undefined;
 const validY=(y:unknown):y is number=>typeof y==='number'&&Number.isFinite(y)&&y>=0&&y<=10_000_000;
 export const back: { to?: Spot | undefined } = {};
-export function readSpot(demo=DEMO, source:StorageSource=()=>sessionState(), now=Date.now()):Spot|undefined {
+export function readSpot(demo=DEMO, source:StorageSource=()=>(import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage), now=Date.now()):Spot|undefined {
   try {
     const s=source(), nav=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined;
     if(demo){
@@ -26,14 +26,14 @@ export function readSpot(demo=DEMO, source:StorageSource=()=>sessionState(), now
       return {at:here(),y:kept.y};
   }catch{/* abre no topo */}
 }
-export function keepHomeScroll(y:number, source:StorageSource=()=>sessionState(), now=Date.now()){
+export function keepHomeScroll(y:number, source:StorageSource=()=>(import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage), now=Date.now()){
   try{
     const s=source(),key=homeKey();s.removeItem(SPOT);
     if(!key||!validY(y)){s.removeItem(HOME_SPOT);return;}
     s.setItem(HOME_SPOT,JSON.stringify({key,y:Math.round(y/80)*80,at:now}));
   }catch{/* abre no topo */}
 }
-export function clearScrollSpot(source:StorageSource=()=>sessionState()){
+export function clearScrollSpot(source:StorageSource=()=>(import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage)){
   back.to=undefined;
   try{const s=source();s.removeItem(SPOT);s.removeItem(HOME_SPOT);}catch{/* indisponível */}
 }

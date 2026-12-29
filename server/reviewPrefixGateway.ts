@@ -25,6 +25,12 @@ const reply=(q:IncomingMessage,r:ServerResponse,status:number,text:string,extra:
  r.writeHead(status,{...NO_STORE,'content-security-policy':safeCsp,'content-type':'text/plain; charset=utf-8',...extra});r.end(q.method==='HEAD'?undefined:text);
 };
 const denied='Revisão indisponível. Volta à entrada reservada.';
+function denyProof(q:IncomingMessage,r:ServerResponse,navigation:boolean){
+ if(navigation&&(q.method==='GET'||q.method==='HEAD')&&q.headers['sec-fetch-mode']==='navigate'&&String(q.headers.accept??'').includes('text/html')){
+  return reply(q,r,403,'<!doctype html><html lang="pt-PT"><meta charset="utf-8"><title>Revisão indisponível</title><p>A prova de acesso à revisão falta ou expirou.</p><p><a href="'+ENTRY+'">Voltar à entrada reservada</a></p></html>',{'content-type':'text/html; charset=utf-8'});
+ }
+ return reply(q,r,403,denied);
+}
 function selected(q:IncomingMessage){
  const {path,url}=requestTarget(q.url,ORIGIN);
  if(path===ENTRY&&q.url===ENTRY)return {kind:'entry' as const,path};
@@ -32,6 +38,9 @@ function selected(q:IncomingMessage){
  if(path===HELPER&&q.url===HELPER)return {kind:'helper' as const,path};
  // Require the literal prefix on the wire and the validated decoded path.
  if(!q.url?.startsWith(REVIEW_BASE)||!path.startsWith(REVIEW_BASE))return;
+ const inner=path.slice(REVIEW_BASE.length-1);
+ // Keep infrastructure-only routes and nested reserved routes private, even with proof.
+ if(['/saude','/transparencia.json'].includes(inner)||inner===REVIEW_RESERVED.slice(0,-1)||inner.startsWith(REVIEW_RESERVED))return;
  return {kind:'app' as const,path:url.pathname.slice(REVIEW_BASE.length-1)+url.search};
 }
 function forwarded(q:IncomingMessage,helperToken?:string,ws=false):OutgoingHttpHeaders {
@@ -85,10 +94,10 @@ export async function openReviewPrefixGateway(opts:{appPort:number;helperPort:nu
     q.resume();const next=proofs.issue(uniqueCookie(q,GATE_PROOF));if(!next)return reply(q,r,503,denied);
     return reply(q,r,303,'Review entry.',{location:REVIEW_BASE,'set-cookie':proofCookie(next.token,next.maxAge)});
    }
-   const token=uniqueCookie(q,GATE_PROOF),key=proofs.authenticate(token);if(!key)return reply(q,r,403,denied);
+   const token=uniqueCookie(q,GATE_PROOF),key=proofs.authenticate(token);if(!key)return denyProof(q,r,target.kind==='app'&&!/^\/(api|media|assets|fonts)(?:\/|$)/.test(target.path));
    if(target.kind==='exit'){
     if(q.method!=='POST'||q.headers.origin!==ORIGIN)return reply(q,r,403,denied);
-    q.resume();proofs.revoke(token);return reply(q,r,303,'Review ended.',{location:ENTRY,'set-cookie':proofCookie('',0)});
+    q.resume();proofs.revoke(token);return reply(q,r,303,'Review ended.',{location:ENTRY,'set-cookie':[proofCookie('',0),...([ACCOUNT,OAUTH].map(name=>name+'=; Max-Age=0; Path='+REVIEW_BASE+'; HttpOnly; Secure; SameSite=Lax'))]});
    }
    if(target.kind==='helper'&&q.method!=='GET')return reply(q,r,404,'Not found.');
    const upstream=request({hostname:'127.0.0.1',port:target.kind==='helper'?opts.helperPort:opts.appPort,path:target.path,method:q.method,headers:forwarded(q,target.kind==='helper'?opts.helperToken:undefined)},up=>{

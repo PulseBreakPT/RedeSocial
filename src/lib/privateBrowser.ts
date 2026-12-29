@@ -23,14 +23,14 @@ export const kept = {
     const until=Date.now()+FORM_DRAFT_TTL, timer=setTimeout(()=>{if(formDrafts.get(key)?.until===until)forget(key);},FORM_DRAFT_TTL);
     formDrafts.set(key,{value:data,until,timer});
   },
-  drop: (key: string) => { forget(key); try { sessionState().removeItem(`largo:${key}`); } catch { /* armazenamento indisponível */ } },
+  drop: (key: string) => { forget(key); try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).removeItem(`largo:${key}`); } catch { /* armazenamento indisponível */ } },
 };
 // Os dados legados eram globais, sem proprietário verificável; nunca os importar para outra conta.
 export function clearPrivateBrowserState(preserveStartupScroll=false) {
   if(!preserveStartupScroll)clearScrollSpot();
   for(const key of formDrafts.keys())forget(key); past.write([]); savedSearches.write([]); clearCommandUsage(); clearDraftSession(); clearOutboxSession();
   for (const key of OLD) {
-    try { localState().removeItem(key); } catch { /* armazenamento indisponível */ }
-    try { sessionState().removeItem(key); } catch { /* armazenamento indisponível */ }
+    try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).removeItem(key); } catch { /* armazenamento indisponível */ }
+    try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).removeItem(key); } catch { /* armazenamento indisponível */ }
   }
 }

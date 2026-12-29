@@ -3,7 +3,7 @@ import {localState} from './workspaceStorage';
 const DAY = 864e5, TTL = 7 * DAY;
 const prefix = 'largo:historia:', autoPrefix = 'largo:historia-auto:';
 type BrowserStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
-const browser = () => localState();
+const browser = () => (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage);
 type Source = () => BrowserStore;
 const key = (me: string, auto = false) => (auto ? autoPrefix : prefix) + me;
 const remove = (s: BrowserStore, k: string) => { try { s.removeItem(k); } catch { /* armazenamento indisponível */ } };

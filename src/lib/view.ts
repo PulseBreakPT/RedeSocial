@@ -14,8 +14,8 @@ export { kept };
 export function useKeep(key:string,value:Record<string,unknown>,enabled=true){const data=JSON.stringify(value);useEffect(()=>{if(enabled)kept.write(key,JSON.parse(data));},[key,data,enabled]);}
 /** Uma escolha de aspeto que vale para as próximas visitas, neste aparelho. */
 export function useHabit<T extends string>(key: string, first: T, valid: readonly T[]): [T, (v: T) => void] {
-  const [v, set] = useState<T>(() => { try { const old = localState().getItem(`largo:${key}`) as T | null; return old && valid.includes(old) ? old : first; } catch { return first; } });
-  return [v, (n) => { set(n); try { localState().setItem(`largo:${key}`, n); } catch { /* só nesta visita */ } }];
+  const [v, set] = useState<T>(() => { try { const old = (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).getItem(`largo:${key}`) as T | null; return old && valid.includes(old) ? old : first; } catch { return first; } });
+  return [v, (n) => { set(n); try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).setItem(`largo:${key}`, n); } catch { /* só nesta visita */ } }];
 }
 
 /** Se o ecrã tem pelo menos esta largura, e muda com ela. */

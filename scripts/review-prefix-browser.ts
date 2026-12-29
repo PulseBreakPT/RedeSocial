@@ -98,6 +98,15 @@ try{
  await cdp('Page.reload',{ignoreCache:true});await until('document.readyState==="complete"');assert.equal(await account(REVIEW_BASE),200);
  assert.equal((await post(REVIEW_BASE+'api/auth/logout',{all:true})).status,200);
  assert.equal(await account(REVIEW_BASE),401);assert.equal(await account('/'),200);
+ // Re-enter the synthetic application account, then exercise the separate
+ // proof exit action without following into the intentional Basic prompt.
+ await visit(REVIEW_BASE+'entrar');assert.equal((await login(REVIEW_BASE,reviewSecrets.passwords.principal)).status,200);
+ await visit(REVIEW_BASE+'definicoes/aplicacao');
+ await until('!!document.querySelector('+JSON.stringify('form[action="/__lusorae_review/exit"] button[type=submit]')+')');
+ await run('fetch("/__lusorae_review/exit",{method:"POST",redirect:"manual"}).then(()=>true)');
+ assert.equal(await account(REVIEW_BASE),403);assert.equal(await account('/'),200);
+ const remaining=(await cdp('Network.getAllCookies')).cookies as {name:string}[];
+ assert(!remaining.some(c=>c.name.startsWith('__Secure-lusorae-review-')));
  await visit('/');await until('!!localStorage.getItem("largo:dentro")');assert.equal((await post('/api/auth/logout',{all:true})).status,200);assert.equal(await account('/'),401);
  assert.equal(external.size,0,'unexpected outbound browser destination');
  console.log('Chromium synthetic review fixture: root SW active, independent cookies/storage, routes, refresh and logout; no external browser destination.');

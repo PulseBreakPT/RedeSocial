@@ -61,6 +61,11 @@ it('gateway não aceita entrada não autenticada nem marker fornecido pelo clien
  for(const path of [REVIEW_BASE,REVIEW_BASE+'entrar',REVIEW_BASE+'api/auth/state',REVIEW_BASE+'media/missing',REVIEW_RESERVED+'codes']){
   const denied=await b.send(path);expect(denied.status).toBe(403);expect(denied.headers.has('www-authenticate')).toBe(false);
  }
+ // Node fetch synthesizes sec-fetch-mode:cors; a raw fixture HTTP request
+ // models the browser navigation headers without pretending it is Chromium.
+ const navRequest=(path:string)=>new Promise<{status:number;type:string;body:string}>((ok,no)=>{const q=request(proxyOrigin+path,{headers:{'sec-fetch-mode':'navigate',accept:'text/html'}},res=>{let body='';res.setEncoding('utf8');res.on('data',chunk=>body+=chunk);res.on('end',()=>ok({status:res.statusCode??0,type:String(res.headers['content-type']??''),body}));});q.once('error',no);q.end();});
+ const nav=await navRequest(REVIEW_BASE+'entrar');expect(nav.status).toBe(403);expect(nav.type).toContain('text/html');expect(nav.body).toContain('href="'+prefixReviewEntry+'"');
+ const noApiLink=await navRequest(REVIEW_BASE+'api/auth/state');expect(noApiLink.type).toContain('text/plain');
  expect((await fetch('http://127.0.0.1:'+gateway.port+'/')).status).toBe(404);
 });
 it('prova real e sessão real review preservam rotas/media/helper; cookies e redirects não escapam',async()=>{
@@ -71,7 +76,8 @@ it('prova real e sessão real review preservam rotas/media/helper; cookies e red
  expect((await b.send(REVIEW_BASE+'media/missing')).status).toBe(404);
  const codes=await b.send(REVIEW_RESERVED+'codes');expect(codes.status).toBe(200);expect(await codes.text()).toContain('isolated synthetic');
  await b.login();expect((await b.send(REVIEW_BASE+'api/rpc/getMe',{})).status).toBe(200);
- const before=b.cookie();expect((await b.exit()).status).toBe(303);expect((await b.send(REVIEW_BASE+'api/rpc/getMe',{}, {cookie:before})).status).toBe(403);
+ for(const path of ['saude','s%61ude','transparencia.json','transparencia%2Ejson','__lusorae_review/codes'])expect((await b.send(REVIEW_BASE+path)).status).toBe(404);
+ const before=b.cookie();const exited=await b.exit();expect(exited.status).toBe(303);expect(exited.headers.getSetCookie()).toHaveLength(3);expect(exited.headers.getSetCookie().every(c=>c.includes('Max-Age=0'))).toBe(true);expect(b.cookie()).toBe('');expect((await b.send(REVIEW_BASE+'api/rpc/getMe',{}, {cookie:before})).status).toBe(403);
 });
 async function openSocket(b:ReturnType<typeof client>){
  // Direct loopback is test-only; the future protected Unix relay preserves upgrades.

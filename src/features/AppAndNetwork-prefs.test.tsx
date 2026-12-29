@@ -23,6 +23,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); vi.unstub
 it('avisa se poupar dados e fotografias leves se aplicarem só nesta visita e recupera a gravação', () => {
   const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Cheio', 'QuotaExceededError'); });
   open();
+  expect(screen.queryByRole('button',{name:'Sair da revisão'})).toBeNull();
   choose('Poupar dados', 'Sempre');
   choose('Fotografias que envias', 'Mais leves');
   expect(getPrefs()).toMatchObject({ saver: 'sim', send: 'leve' });
@@ -39,6 +40,7 @@ it('avisa se poupar dados e fotografias leves se aplicarem só nesta visita e re
 });
 it('não pede repetir a gravação quando as duas escolhas persistem normalmente', () => {
   open();
+  expect(screen.queryByRole('button',{name:'Sair da revisão'})).toBeNull();
   choose('Poupar dados', 'Sempre'); choose('Fotografias que envias', 'Mais leves');
   expect(stored()).toMatchObject({ saver: 'sim', send: 'leve' });
   expect(screen.queryByRole('alert')).toBeNull();
