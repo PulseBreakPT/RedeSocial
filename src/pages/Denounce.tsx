@@ -1,7 +1,7 @@
 // Denunciar conteúdo sem ter conta, e saber depois em que pé está (Regulamento (UE) 2022/2065, art. 16.º).
 import * as stylex from '@stylexjs/stylex';
 import { Copy } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { auth, DEMO, type AuthIn, type AuthOut } from '../api/backend';
 import { CHILD_REPORT_HINT, REASON } from '../features/Report';
@@ -19,7 +19,7 @@ type Why = AuthIn<'denounce'>['reason'];
 const s = stylex.create({
   text: { display: 'grid', gap: 40, maxWidth: 640 }, h2: { fontSize: { default: 25, [bp.phone]: 20 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
   two: { display: 'grid', gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', [bp.phone]: 'minmax(0, 1fr)' }, gap: 16 }, urgent: { padding: 16, borderRadius: 16, backgroundColor: c.inset },
-  code: { padding: 24, borderRadius: 16, backgroundColor: c.inset, fontFamily: font.big, fontSize: { default: 31, [bp.phone]: 20 }, fontWeight: 700, textAlign: 'center' }, follow: { display: 'grid', gap: 16, paddingTop: 24, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge },
+  code: { width: '100%', minWidth: 0, borderWidth: 0, color: c.ink, userSelect: 'text', padding: 24, borderRadius: 16, backgroundColor: c.inset, fontFamily: font.big, fontSize: { default: 31, [bp.phone]: 20 }, fontWeight: 700, textAlign: 'center' }, follow: { display: 'grid', gap: 16, paddingTop: 24, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge },
 });
 
 function Follow() {
@@ -31,6 +31,18 @@ function Follow() {
     <div role="status">{said && <div {...stylex.props(s.urgent)}><Text kind="strong">{said.state === 'aberta' ? t('Em análise') : said.acted ? t('Analisada: tomámos medidas') : t('Analisada: não aplicámos uma medida')}</Text><Text kind="muted">{t(REASON[said.reason as Why])}, {t('enviada a {date}', { date: shortDay(said.at) })}{said.closed && `, ${t('decidida a {date}', { date: shortDay(said.closed) })}`}</Text>{said.why && <Text>{said.why}</Text>}{said.appeal && <Text>{said.appeal.state==='aberto'?t('Recurso em análise'):said.appeal.state==='aceite'?t('Recurso aceite'):t('Recurso recusado')}{said.appeal.answer && `: ${said.appeal.answer}`}</Text>}</div>}</div>{(said?.state === 'aberta'||canAppeal) && <form onSubmit={(e) => void add(e)}><Stack gap={24}>{said.reason==='menores'&&<Text>{t(CHILD_REPORT_HINT)}</Text>}<Area label={canAppeal?t('Explica porque não concordas'):t('Juntar informação')} hint={canAppeal?t('Uma pessoa reaprecia a denúncia. Não é aplicada uma sanção automática.'):t('Uma ligação, uma data ou o que faltou dizer. Junta-se à mesma denúncia.')} required minLength={10} maxLength={1000} value={more} onChange={(e) => { setMore(e.target.value); setSent(false); }} /><Line gap={12}><Button variant="yes" type="submit" disabled={busy}>{canAppeal?t('Recorrer'):t('Juntar')}</Button><span role="status">{sent && t('Junto à denúncia.')}</span></Line></Stack></form>}</section>;
 }
 
+/** Um recibo de uma só apresentação: a cópia é voluntária e a alternativa é local. */
+function Receipt({ code, another }: { code: string; another: () => void }) {
+  const [copy, setCopy] = useState<'idle' | 'pending' | 'done' | 'error'>('idle'), copying = useRef(false), heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
+  const transfer = async () => {
+    if (copying.current) return;
+    copying.current = true; setCopy('pending');
+    try { await navigator.clipboard.writeText(code); setCopy('done'); } catch { setCopy('error'); }
+    finally { copying.current = false; }
+  };
+  return <section aria-labelledby="recibo-denuncia"><Stack gap={16}><h2 ref={heading} id="recibo-denuncia" tabIndex={-1} {...stylex.props(s.h2)}>{t('Denúncia recebida')}</h2><Text>{t('Guarda este código: é a única forma de veres aqui o estado da denúncia, e não volta a aparecer. Não o partilhes com outras pessoas.')}</Text><input aria-label={t('Código de acompanhamento')} readOnly value={code} autoComplete="off" spellCheck={false} onFocus={(e) => e.currentTarget.select()} {...stylex.props(s.code)} /><Line gap={8} wrap><Button variant="primary" icon={Copy} disabled={copy === 'pending'} onClick={() => void transfer()}>{copy === 'done' ? t('Copiado') : t('Copiar o código')}</Button><Button onClick={another}>{t('Fazer outra denúncia')}</Button></Line><div role="status">{copy === 'pending' && t('A copiar o código…')}{copy === 'done' && t('Código copiado.')}</div><Wrong>{copy === 'error' && t('Não foi possível copiar. Seleciona o código no campo acima e copia-o manualmente.')}</Wrong></Stack></section>;
+}
 /** Não recolher relatos reais, códigos de seguimento nem contactos na demonstração pública: não há equipa a recebê-los. */
 function DemoNotice(){return <Frame path="/denunciar" title={t('Denunciar conteúdo')} lead={t('A demonstração não recebe denúncias reais.')} facts={[t('Demonstração'),t('Sem envio')]}><Stack gap={24}>
   <Text>{t('Não introduzas informação pessoal, ligações privadas, relatos reais ou códigos de denúncias aqui. Esta demonstração não comunica com a equipa nem permite acompanhar casos reais.')}</Text>
@@ -43,7 +55,7 @@ function DemoNotice(){return <Frame path="/denunciar" title={t('Denunciar conte�
 </Stack></Frame>;}
 export default function Denounce(){return DEMO?<DemoNotice/>:<DenounceForm/>;}
 function DenounceForm() {
-  const [params] = useSearchParams(), [old] = useState(() => kept.read<{ link: string; note: string; reason: Why }>('denuncia')), [f, setF] = useState({ link: params.get('ligacao') ?? old.link ?? '', reason: (Object.keys(REASON) as Why[]).find((k) => k === (params.get('motivo') ?? old.reason)), note: old.note ?? '', name: '', email: '', good: false }), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), [busy, setBusy] = useState(false), [error, setError] = useState(''), [code, setCode] = useState(''), [copied, setCopied] = useState(false), free = f.reason === 'menores';
+  const [params] = useSearchParams(), [old] = useState(() => kept.read<{ link: string; note: string; reason: Why }>('denuncia')), [f, setF] = useState({ link: params.get('ligacao') ?? old.link ?? '', reason: (Object.keys(REASON) as Why[]).find((k) => k === (params.get('motivo') ?? old.reason)), note: old.note ?? '', name: '', email: '', good: false }), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), [busy, setBusy] = useState(false), [error, setError] = useState(''), [code, setCode] = useState(''), free = f.reason === 'menores';
   // O que se escreveu aguenta uma ida às Regras. O nome e o email não se guardam. O que vem na ligação manda.
   useKeep('denuncia', code ? {} : { link: f.link, note: f.note, reason: f.reason });
   let away = false; try { away = f.link.includes('://') && new URL(f.link).host !== location.host; } catch { /* ainda a escrever */ }
@@ -53,7 +65,7 @@ function DenounceForm() {
   };
   return (
     <Frame path="/denunciar" title={t('Denunciar conteúdo')} lead={t('Não precisas de ter conta. Uma pessoa da equipa analisa e responde-te.')} facts={[t('Sem conta'), t('Lido por uma pessoa')]}><div {...stylex.props(s.text)}>
-      {code ? <section role="status"><Stack gap={16}><h2 {...stylex.props(s.h2)}>{t('Denúncia recebida')}</h2><Text>{t('Guarda este código: é a única forma de veres aqui o estado da denúncia, e não volta a aparecer.')}</Text><p {...stylex.props(s.code)}>{code}</p><Line gap={8} wrap><Button variant="primary" icon={Copy} onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true), () => {})}>{copied ? t('Copiado') : t('Copiar o código')}</Button><Button onClick={() => { setCode(''); setCopied(false); set({ link: '', note: '', reason: undefined, name: '', email: '', good: false }); }}>{t('Fazer outra denúncia')}</Button></Line></Stack></section>
+      {code ? <Receipt code={code} another={() => { setCode(''); set({ link: '', note: '', reason: undefined, name: '', email: '', good: false }); }} />
         : <><Text>{t('Contas o que viste e uma pessoa da equipa analisa. No fim damos-te um código, para veres a resposta quando quiseres.')}</Text><form onSubmit={(e) => void send(e)}><Stack gap={24}>
           <div {...stylex.props(s.urgent)}><Text>{t('Se alguém está em perigo agora, liga 112. A linha 1411 é gratuita e atende a qualquer hora.')}</Text></div>
           <Field label={t('Ligação para o conteúdo')} hint={t('Abre a publicação, o perfil, a comunidade ou o encontro e copia o endereço. Se for um comentário, uma história ou uma mensagem, cola a ligação do perfil e explica em baixo.')} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={600} value={f.link} onChange={(e) => set({ link: e.target.value })} />{away && <Text kind="small">{t('Este endereço não é do Lusorae. Só podemos agir sobre o que está aqui.')}</Text>}
