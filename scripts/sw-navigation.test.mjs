@@ -4,19 +4,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const source = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
-function worker(fetch, {scope = 'https://lusorae.pt/', oldCaches = [], cached, cacheFailure} = {}) {
+function worker(fetch, {scope = 'https://lusorae.pt/', oldCaches = [], cached, cacheFailure, legacyAbortSignal = false} = {}) {
   const handlers = {}, calls = {fetch: [], cache: [], put: [], add: [], delete: []};
+  const timers = new Map(); let clock = 0, timerId = 0;
+  const setTimeout = (fn, delay) => {const id=++timerId;timers.set(id,{fn,at:clock+delay});return id;};
+  const clearTimeout = id => timers.delete(id);
   const cache = {match: async () => {if(cacheFailure==='match')throw new Error('cache read failed');return cached;}, put: async (...entry) => {calls.put.push(entry);if(cacheFailure==='put')throw new DOMException('storage quota','QuotaExceededError');},
     add: async path => calls.add.push(path), keys: async () => [], delete: async () => {}};
   const caches = {open: async name => {calls.cache.push(name); if(cacheFailure==='open')throw new Error('cache unavailable');return cache;},
     keys: async () => oldCaches, delete: async name => {calls.delete.push(name); return true;}};
   const self = {registration: {scope}, addEventListener: (name, handler) => handlers[name] = handler,
     skipWaiting: async () => {}, clients: {claim: async () => {}}};
-  runInNewContext(source, {URL, Response, self, location: {origin: new URL(scope).origin}, caches,
+  runInNewContext(source, {URL, Response, AbortController, AbortSignal:legacyAbortSignal?class {}:AbortSignal, setTimeout, clearTimeout, self, location: {origin: new URL(scope).origin}, caches,
     fetch: async (...args) => {calls.fetch.push(args);return fetch(...args);}});
-  return {calls, navigate(path = 'entrar', {method = 'GET', mode = 'navigate', url} = {}) {
+  return {calls, pendingTimers:()=>timers.size, advance(ms){clock+=ms;for(const [id,t] of timers)if(t.at<=clock){timers.delete(id);t.fn();}}, navigate(path = 'entrar', {method = 'GET', mode = 'navigate', url, signal} = {}) {
     let result;
-    handlers.fetch({request: {url: url ?? new URL(path, scope).href, method, mode},
+    handlers.fetch({request: {url: url ?? new URL(path, scope).href, method, mode, signal},
       respondWith: promise => {result = promise;}});
     return result;
   }, event(name) {let result; handlers[name]({waitUntil: promise => result = promise}); return result;}};
@@ -110,4 +113,66 @@ test('cache and network unavailable do not fabricate a static asset', async () =
   const w=worker(async()=>{throw new Error('network unavailable');},{cacheFailure:'open'});
   await assert.rejects(w.navigate('assets/test-hash.js',{mode:'cors'}),/network unavailable/);
   assert.equal(w.calls.fetch.length,1);
+});
+
+const stalledFetch = (_request, options) => new Promise((_resolve,reject) => {
+  const signal=options?.signal;
+  if(signal?.aborted)reject(new DOMException('Aborted','AbortError'));
+  else signal?.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true});
+});
+test('stalled navigation reaches neutral fallback after the initial response deadline', async () => {
+  const w=worker(stalledFetch);
+  const pending=w.navigate('entrar?synthetic=secret');
+  assert.equal(w.pendingTimers(),1);
+  w.advance(19_999);
+  assert.equal(w.calls.fetch[0][1].signal.aborted,false);
+  w.advance(1);
+  const r=await pending;
+  assert.equal(w.calls.fetch[0][1].signal.aborted,true);
+  assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');
+  assert.match(await r.text(),/Lusorae está temporariamente indisponível/);
+  assert.equal(w.calls.cache.length,0);assert.equal(w.calls.put.length,0);
+  assert.equal(w.pendingTimers(),0);
+});
+test('real responses arriving before the deadline are not replaced and timers are removed', async () => {
+  const upstream=new Response('synthetic auth challenge',{status:401,headers:{'www-authenticate':'Basic realm="synthetic"'}});
+  let respond;
+  const w=worker(()=>new Promise(resolve=>{respond=resolve;}));
+  const pending=w.navigate();
+  assert.equal(w.pendingTimers(),1);
+  w.advance(19_999);respond(upstream);
+  assert.equal(await pending,upstream);
+  assert.equal(w.pendingTimers(),0);
+  w.advance(1);
+  assert.equal(w.calls.fetch[0][1].signal.aborted,false);
+});
+test('navigation cancellation also cancels the forwarded fetch before the deadline',async()=>{
+  const caller=new AbortController(), w=worker(stalledFetch);
+  const pending=w.navigate('entrar',{signal:caller.signal});
+  assert.equal(w.pendingTimers(),1);
+  caller.abort();
+  const r=await pending;
+  assert.equal(w.calls.fetch[0][1].signal.aborted,true);
+  assert.equal(r.status,200);assert.equal(w.pendingTimers(),0);
+  assert.equal(w.calls.cache.length,0);
+});
+
+test('original navigation signal stays connected after headers; timeout no longer affects the body',async()=>{
+  const caller=new AbortController(), upstream=new Response('synthetic streamed document');
+  const w=worker(async()=>upstream);
+  const r=await w.navigate('entrar',{signal:caller.signal});
+  assert.equal(r,upstream);assert.equal(w.pendingTimers(),0);
+  const forwarded=w.calls.fetch[0][1].signal;
+  assert.ok(forwarded);w.advance(40_000);assert.equal(forwarded.aborted,false);
+  caller.abort();assert.equal(forwarded.aborted,true);
+});
+test('older browser without AbortSignal.any keeps the request original and existing fallback',async()=>{
+  const caller=new AbortController(), upstream=new Response('synthetic',{status:401});
+  const w=worker(async()=>upstream,{legacyAbortSignal:true});
+  assert.equal(await w.navigate('entrar',{signal:caller.signal}),upstream);
+  assert.equal(w.pendingTimers(),0);
+  assert.equal(w.calls.fetch[0][0].signal,caller.signal);
+  assert.equal(w.calls.fetch[0][1].signal,undefined);
+  const offline=worker(async()=>{throw new Error('offline');},{legacyAbortSignal:true});
+  assert.equal((await offline.navigate()).status,200);
 });

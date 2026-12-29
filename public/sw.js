@@ -9,6 +9,32 @@ const navigationUnavailable = () => new Response(
   '<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Lusorae — Temporariamente indisponível</title></head><body><main><h1>Lusorae está temporariamente indisponível</h1><p>Verifica a ligação à Internet e tenta novamente daqui a instantes.</p><p><a href="">Tentar novamente</a></p></main></body></html>',
   {status:200, headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}}
 );
+// Limita a espera inicial pelos cabeçalhos do documento, não a leitura do seu
+// corpo nem outros pedidos. Numa ligação instável o utilizador tem um estado
+// recuperável e decide quando tentar novamente. Respeita também o cancelamento
+// da navegação pelo próprio navegador.
+const navigationResponseDeadline = 20_000;
+async function navigateFromNetwork(request) {
+  let timer;
+  try {
+    const options = {cache:'no-store'};
+    // Se não for possível combinar sinais, manter a semântica original do
+    // navegador. Não substituir o sinal original nem interromper o corpo
+    // depois de os cabeçalhos já terem sido entregues.
+    if (typeof AbortController === 'function' && typeof AbortSignal !== 'undefined'
+        && typeof AbortSignal.any === 'function') {
+      const controller = new AbortController();
+      options.signal = request.signal ? AbortSignal.any([request.signal, controller.signal]) : controller.signal;
+      timer = setTimeout(() => controller.abort(), navigationResponseDeadline);
+    }
+    const r = await fetch(request, options);
+    return r.status === 404 || r.status >= 500 && r.status < 600 ? navigationUnavailable() : r;
+  } catch {
+    return navigationUnavailable();
+  } finally {
+    if(timer!==undefined)clearTimeout(timer);
+  }
+}
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   const c=await caches.open(CACHE);
   const list = await fetch(`${BASE}ficheiros.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
@@ -33,7 +59,7 @@ self.addEventListener('fetch', (e) => {
   // Nunca reutilizar HTML entre sessões. Mantém respostas de autenticação e autorização,
   // redireções, limites e restantes estados HTTP intactos; só trata falhas de navegação documentadas.
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(r => r.status === 404 || r.status >= 500 && r.status < 600 ? navigationUnavailable() : r).catch(navigationUnavailable));
+    e.respondWith(navigateFromNetwork(e.request));
     return;
   }
   if (safeAsset(path) && /^(assets|fonts)\//.test(path)) e.respondWith((async () => {
