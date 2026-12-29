@@ -200,6 +200,62 @@ public class BrowserStartTest {
     }
 
     @Test @Config(shadows = BrowserService.class)
+    public void currentQualityFailureWhilePausedRecoversOnResume() {
+        Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            BrowserService.connect();
+            assertNotNull(shadowOf(activity).getNextStartedActivity());
+            CustomTabsCallback callback = BrowserService.callback;
+            controller.pause();
+            // The browser is still the active attempt, but its owner is in the background.
+            shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS);
+            reportFailure(callback);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(View.GONE, activity.findViewById(R.id.recovery).getVisibility());
+            assertEquals(LaunchRecoveryPolicy.Failure.QUALITY_OFFLINE.name(),
+                    activity.getSharedPreferences(LusoraeLauncherActivity.PREFS, Context.MODE_PRIVATE)
+                            .getString(LusoraeLauncherActivity.FAILURE_KEY, null));
+            controller.resume();
+            assertFalse(activity.isFinishing());
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.recovery).getVisibility());
+            assertNull(shadowOf(activity).getNextStartedActivity());
+        }
+    }
+
+    @Test @Config(shadows = BrowserService.class)
+    public void currentQualityFailureAfterDestructionRecoversInRecreatedActivity() {
+        Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
+        Bundle state = new Bundle();
+        CustomTabsCallback callback;
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            BrowserService.connect();
+            assertNotNull(shadowOf(activity).getNextStartedActivity());
+            callback = BrowserService.callback;
+            controller.pause();
+            activity.onSaveInstanceState(state);
+        }
+        // Model a configuration recreation, not process death: the callback
+        // belongs to the same browser attempt but the old Activity is destroyed.
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS);
+        reportFailure(callback);
+        shadowOf(Looper.getMainLooper()).idle();
+        try (ActivityController<LusoraeLauncherActivity> restored =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = restored.create(state).start().resume().visible().get();
+            assertFalse(activity.isFinishing());
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.recovery).getVisibility());
+            assertEquals(LaunchRecoveryPolicy.Failure.QUALITY_OFFLINE.name(),
+                    activity.getSharedPreferences(LusoraeLauncherActivity.PREFS, Context.MODE_PRIVATE)
+                            .getString(LusoraeLauncherActivity.FAILURE_KEY, null));
+            assertNull(shadowOf(activity).getNextStartedActivity());
+        }
+    }
+
+    @Test @Config(shadows = BrowserService.class)
     public void qualityCallbackFromRefusedSessionCannotPoisonNormalTab() {
         Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
         BrowserService.refuseSession = true;
