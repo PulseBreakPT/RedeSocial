@@ -9,7 +9,7 @@ export const config = {
   adultBetaOnly: e.LUSORAE_BETA_ADULTS_ONLY==='0'||e.LUSORAE_BETA_ADULTS_ONLY==='false' ? false : on(e.LUSORAE_BETA_ADULTS_ONLY)||e.NODE_ENV==='production'||!!e.RENDER||url.startsWith('https://'),
   trustedProxyIPs: (e.TRUST_PROXY_IPS ?? '').split(',').map(s=>s.trim()).filter(Boolean), proxyPrivate: !!e.RENDER,
   port: Number(e.PORT ?? 8787), ...(bindHost && { bindHost }), url: url || `http://localhost:${e.PORT ?? 8787}`, extraOrigins: (e.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean), site: e.SITE_NAME ?? 'Lusorae', dir: e.DATA_DIR ?? './dados', web: e.WEB_DIR ?? './dist', trustProxy: on(e.TRUST_PROXY) || !!e.RENDER,
-  database: e.DATABASE_URL, databaseSsl: e.DATABASE_SSL !== '0', mediaInDb: e.MEDIA_DIR === undefined && !!e.DATABASE_URL, media: e.MEDIA_DIR ?? `${e.DATA_DIR ?? './dados'}/media`, maxUpload: Number(e.MAX_UPLOAD_MB ?? 100) * 1024 * 1024, quota: Number(e.QUOTA_MB ?? 2000) * 1024 * 1024,
+  database: e.DATABASE_URL, ...(e.LARGO_DATABASE_BACKEND !== undefined && {expectedDatabaseBackend:e.LARGO_DATABASE_BACKEND}), databaseSsl: e.DATABASE_SSL !== '0', mediaInDb: e.MEDIA_DIR === undefined && !!e.DATABASE_URL, media: e.MEDIA_DIR ?? `${e.DATA_DIR ?? './dados'}/media`, maxUpload: Number(e.MAX_UPLOAD_MB ?? 100) * 1024 * 1024, quota: Number(e.QUOTA_MB ?? 2000) * 1024 * 1024,
   backupDir: e.LARGO_BACKUP_DIR, backupKey: e.LARGO_BACKUP_KEY, otpKey: e.LARGO_OTP_KEY, totpKey: e.LARGO_TOTP_KEY,
   admin: e.ADMIN_CONTACT?.toLowerCase(), allowFirstAdmin: false, limits: e.RATE_LIMITS !== '0',
   childSafetyAlerts: on(e.LUSORAE_CHILD_ALERTS), smtp: e.SMTP_URL, from: e.MAIL_FROM ?? '', twilio: e.TWILIO_ACCOUNT_SID && e.TWILIO_AUTH_TOKEN && e.TWILIO_FROM ? { sid: e.TWILIO_ACCOUNT_SID, token: e.TWILIO_AUTH_TOKEN, from: e.TWILIO_FROM } : undefined,
@@ -20,3 +20,18 @@ export const config = {
   turn:turnConfig(e.TURN_URL,e.TURN_SHARED_SECRET),
 };
 export type Config = Omit<typeof config,'childSafetyAlerts'> & {childSafetyAlerts?: boolean};
+
+// A expectativa é independente da ligação: não escolhe nem migra a base, apenas confirma a intenção.
+export class DatabaseBackendError extends Error {
+  constructor(reason:'invalid'|'mismatch'){
+    super(reason==='invalid'?'LARGO_DATABASE_BACKEND deve ser postgresql ou sqlite, ou ficar ausente.':'LARGO_DATABASE_BACKEND não corresponde à configuração DATABASE_URL.');
+  }
+}
+export function selectDatabaseBackend(cfg:Pick<Config,'database'|'expectedDatabaseBackend'>):'postgresql'|'sqlite'{
+  const actual=cfg.database?'postgresql':'sqlite',expected=cfg.expectedDatabaseBackend;
+  if(expected!==undefined){
+    if(expected!=='postgresql'&&expected!=='sqlite')throw new DatabaseBackendError('invalid');
+    if(expected!==actual)throw new DatabaseBackendError('mismatch');
+  }
+  return actual;
+}

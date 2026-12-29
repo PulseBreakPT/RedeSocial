@@ -1,0 +1,14 @@
+# Confirmação do motor de armazenamento no arranque
+
+**Candidato, não ativado na VPS.** Até agora, uma ligação de PostgreSQL ausente ou vazia faz a configuração escolher SQLite local. É o comportamento documentado para desenvolvimento, mas uma omissão acidental da ligação da VPS poderia iniciar uma instância com dados diferentes. Não há evidência de que tenha acontecido em produção.
+
+O novo marcador de intenção `LARGO_DATABASE_BACKEND` é opcional. Quando presente, só aceita os valores exatos `postgresql` ou `sqlite`. Uma contradição com o motor que seria escolhido pela configuração, ou um valor inválido (inclusive vazio), impede o arranque **antes** de criar a pasta de dados, abrir ligação ou disponibilizar a API. A mensagem de diagnóstico identifica o nome da opção, não imprime valores de ambiente, ligação ou credenciais. O marcador não cria, seleciona, converte ou migra bases. Uma ligação não vazia ainda é validada pelo mecanismo existente; falhas PostgreSQL não passam para SQLite. Sem o marcador, o comportamento anterior é deliberadamente mantido. A configuração sintética de revisão declara `sqlite` explicitamente e não depende da opção ambiente do servidor real.
+
+## Procedimento do operador
+
+- Primeiro instalar o código revisto, com CI do SHA exato e todos os controlos de deployment existentes. Confirmar privadamente qual o motor pretendido e qual o efetivamente utilizado. **Não** inferir a base real a partir de uma simples resposta HTTP.
+- Para a VPS PostgreSQL existente, considerar a configuração não secreta `LARGO_DATABASE_BACKEND=postgresql` apenas no ambiente privado dedicado ao serviço real, preferencialmente numa definição da unidade independente do ficheiro que contém a ligação. Não alterar `DATABASE_URL`, credenciais, caminhos, papel ou esquema para satisfazer o marcador. Não colocar a opção globalmente em ambientes de teste/revisão; para uma instância SQLite explícita usar `sqlite`.
+- Aguardar janela e autorização operacional, validar configuração sem exibir segredos; conservar a configuração anterior e confirmar a saúde antes/depois do procedimento normal de serviço. Nunca definir o marcador antes de instalar uma versão que o reconhece. Caso falhe, não promover uma base alternativa nem restaurar automaticamente dados: repor a configuração anterior apenas após confirmar que o motor pretendido continua correto.
+- O marcador não autentica o destino, não confirma integridade, disponibilidade ou cópias e não protege contra perder simultaneamente a ligação e a expectativa. É um controlo complementar, não substitui verificação operacional.
+
+Fontes técnicas consultadas: [Node.js — variáveis de ambiente](https://nodejs.org/api/environment_variables.html), [systemd.exec — Environment/EnvironmentFile](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html). Nenhuma alteração operacional é feita por este PR.
