@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULTS } from '../../core/ctx';
@@ -14,14 +14,18 @@ vi.mock('../api/queries', async (original) => ({
   useMe: () => ({ minor: false, settings: DEFAULTS, handle: 'pessoa.sintetica' }),
 }));
 
+// O jsdom não implementa o popover de seleção. Mantém o componente Privacy e o useDo reais.
+vi.mock('../ui/kit', async (original) => ({
+  ...await original<typeof import('../ui/kit')>(),
+  Select: ({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void }) => <label>{label}<select value={value} onChange={e => onChange(e.target.value)}>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select></label>,
+}));
+
 const fields: NonNullable<Settings['campos']> = { cidade: 'todos', trabalho: 'todos', pronomes: 'amigos', ligacoes: 'ninguem' };
 function open() {
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Privacy s={{ ...DEFAULTS, campos: fields }} /></MemoryRouter></QueryClientProvider>);
 }
 async function choose(label: string, value: string) {
-  fireEvent.click(screen.getByRole('combobox', { name: label }));
-  const menu = await screen.findByRole('listbox', { name: label });
-  fireEvent.click(within(menu).getByRole('option', { name: value }));
+  fireEvent.change(screen.getByRole('combobox', { name: label }), { target: { value } });
 }
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
@@ -32,7 +36,7 @@ describe('preferências de apresentação do perfil: alterações independentes'
   it('envia unicamente o campo que o utilizador escolheu', async () => {
     vi.mocked(rpc).mockResolvedValueOnce({ settings: DEFAULTS } as never);
     open();
-    await choose('Cidade', 'Só eu');
+    await choose('Cidade', 'ninguem');
     await waitFor(() => expect(rpc).toHaveBeenCalledWith('updateSettings', { campos: { cidade: 'ninguem' } }));
   });
   it('duas escolhas antes da primeira resposta não voltam a enviar valores antigos dos restantes campos', async () => {
@@ -40,8 +44,8 @@ describe('preferências de apresentação do perfil: alterações independentes'
     vi.mocked(rpc).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }) as never);
     vi.mocked(rpc).mockResolvedValueOnce({ settings: DEFAULTS } as never);
     open();
-    await choose('Cidade', 'Só eu');
-    await choose('Trabalho', 'Amigos');
+    await choose('Cidade', 'ninguem');
+    await choose('Trabalho', 'amigos');
     await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2));
     const changes = vi.mocked(rpc).mock.calls.map(call => (call[1] as { campos: Settings['campos'] }).campos);
     // A API existente faz merge apenas das chaves enviadas, inclusive com respostas fora de ordem.
