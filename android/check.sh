@@ -49,6 +49,22 @@ if [[ "${1:-}" == "--compile" ]]; then
     java -jar "$jar" validate --bundle="$bundle"
     java -jar "$jar" dump manifest --bundle="$bundle" --module=base > "$work/manifest.xml"
     python3 -B verify_bundle.py manifest "$work/manifest.xml"
+    # Regista a versão efetivamente fundida e recusa um override silencioso do Gradle.
+    # check.sh não aceita propriedades de versão; um build de outra versão requer revisão.
+    python3 - "$work/manifest.xml" <<'PY'
+import pathlib, re, sys, xml.etree.ElementTree as ET
+source=pathlib.Path('app/build.gradle').read_text(encoding='utf-8')
+root=ET.parse(sys.argv[1]).getroot()
+android='{http://schemas.android.com/apk/res/android}'
+versions={}
+for field in ('versionCode','versionName'):
+    expected=re.findall(r"providers\.gradleProperty\('" + field + r"'\)\.getOrElse\('([^']+)'\)",source)
+    actual=root.get(android+field)
+    if len(expected)!=1 or actual is None or actual!=expected[0]:
+        sys.exit(f'Versão do AAB não corresponde à configuração revista: {field}.')
+    versions[field]=actual
+print(f"Versão efetivamente compilada: {versions['versionName']} ({versions['versionCode']})")
+PY
   else
     echo 'Estrutura ZIP verificada; falta bundletool para validação profunda do AAB.'
   fi
