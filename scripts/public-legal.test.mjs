@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
 import {JSDOM} from 'jsdom';
 import {build} from 'esbuild';
-import {buildPublicLegal,PUBLIC_LEGAL_FILES,deletionRequestContact,selectiveDeletionRequestContact,SHOWCASE_ORIGIN} from './public-legal.mjs';
+import {buildPublicLegal,buildAdditionalPublicLegalCandidates,CANDIDATE_LEGAL_FILES,PUBLIC_LEGAL_FILES,deletionRequestContact,selectiveDeletionRequestContact,SHOWCASE_ORIGIN} from './public-legal.mjs';
 
 const origin='https://lusorae.pt/informacao-publica/';
 const unmarked=text=>text.replace(/[⟦⟧]/g,'').replace(/\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)]+)\)/g,(_,$1,$2)=>$1??$2).replace(/\s+/g,' ').trim();
@@ -29,6 +29,17 @@ test('gera exclusivamente quatro documentos autónomos, acessíveis e derivados 
    assert.match(d.title,/\| Lusorae$/);assert.doesNotMatch(d.title,/Largo/);assert.equal(d.querySelector('link[rel="canonical"]').href,origin+file);
    assert.equal(d.querySelector('meta[name="viewport"]').content,'width=device-width, initial-scale=1');
    assert.equal(d.querySelector('meta[name="referrer"]').content,'no-referrer');
+   assert.equal(d.querySelector('meta[name="robots"]').content,'noindex,nofollow');
+   const description=d.querySelector('meta[name="description"]')?.content;
+   assert.ok(description?.length >= 60 && description.length <= 160);
+   assert.equal(d.querySelector('meta[property="og:title"]').content,d.title);
+   assert.equal(d.querySelector('meta[property="og:description"]').content,description);
+   assert.equal(d.querySelector('meta[property="og:url"]').content,origin+file);
+   assert.equal(d.querySelector('meta[property="og:locale"]').content,'pt_PT');
+   assert.equal(d.querySelector('meta[name="twitter:card"]').content,'summary');
+   assert.equal(d.querySelector('meta[name="twitter:title"]').content,d.title);
+   assert.equal(d.querySelector('meta[name="twitter:description"]').content,description);
+   assert.equal(d.querySelectorAll('meta[property^="og:image"],meta[name^="twitter:image"]').length,0);
    assert.equal(d.querySelectorAll('script,form,iframe,img,embed,object,audio,video,source,link[rel="manifest"],link[rel="stylesheet"],[src],[srcset],meta[http-equiv="refresh"]').length,0);
    assert.equal(d.querySelectorAll('style').length,1);
    const css=d.querySelector('style').textContent,csp=d.querySelector('meta[http-equiv="Content-Security-Policy"]').content;
@@ -42,6 +53,8 @@ test('gera exclusivamente quatro documentos autónomos, acessíveis e derivados 
    // Nenhuma alteração/armazenamento de cookies é programada nem possível nesta página sem JS.
    assert.equal(d.cookie,'');
   }
+  assert.equal(new Set(Object.values(documents).map(d=>d.querySelector('meta[name="description"]').content)).size,PUBLIC_LEGAL_FILES.length);
+  assert.equal(new Set(Object.values(documents).map(d=>d.title)).size,PUBLIC_LEGAL_FILES.length);
   const terms=a.documents.find(d=>d.path==='/termos'),termsPage=documents['termos.html'];
   for(const section of terms.parts){const e=termsPage.getElementById(section.id);assert.ok(e);for(const b of section.body)checkBlock(e,b);}
   for(const document of Object.values(documents))assert.ok(document.querySelector('nav a[href="'+origin+'termos.html"]'));
@@ -149,6 +162,7 @@ test('demonstração aponta para documentos autónomos, sem redirecionar ações
   for(const file of PUBLIC_LEGAL_FILES){
    const html=readFileSync(join(out,file),'utf8'),d=new JSDOM(html).window.document;
    assert.equal(d.querySelector('link[rel=canonical]').href,SHOWCASE_ORIGIN+'/informacao-publica/'+file);
+   assert.equal(d.querySelector('meta[property="og:url"]').content,SHOWCASE_ORIGIN+'/informacao-publica/'+file);
    for(const link of d.querySelectorAll('nav a')) assert.ok(link.href.startsWith(SHOWCASE_ORIGIN+'/informacao-publica/'));
    assert.doesNotMatch(html,/https:\/\/lusorae\.pt\/informacao-publica\//);
    assert.match(d.body.textContent,/Lusorae Rede Social Portuguesa/);
@@ -179,6 +193,18 @@ test('página informativa da Lusorae mantém as cinco ligações locais e funcio
  assert.equal(textOf(d.querySelector('h2')),'Uma conversa puxa outra.');
  assert.equal(d.querySelector('link[rel="canonical"]').href,'https://lusorae.pt/');
  assert.equal(d.querySelector('meta[name="robots"]').content,'noindex,nofollow');
+ const description=d.querySelector('meta[name="description"]')?.content;
+ assert.ok(description?.includes('beta privada'));
+ assert.equal(d.querySelector('meta[property="og:title"]').content,d.title);
+ assert.equal(d.querySelector('meta[property="og:description"]').content,description);
+ assert.equal(d.querySelector('meta[property="og:url"]').content,'https://lusorae.pt/');
+ assert.equal(d.querySelector('meta[property="og:locale"]').content,'pt_PT');
+ assert.equal(d.querySelector('meta[name="twitter:card"]').content,'summary');
+ assert.equal(d.querySelector('meta[name="twitter:title"]').content,d.title);
+ assert.equal(d.querySelector('meta[name="twitter:description"]').content,description);
+ assert.equal(d.querySelectorAll('meta[property^="og:image"],meta[name^="twitter:image"]').length,0);
+ assert.equal(d.querySelector('a.button').getAttribute('href'),'/entrar');
+ assert.ok([...d.querySelectorAll('svg')].every(e=>e.closest('[aria-hidden="true"]')));
  assert.equal(d.querySelectorAll('script,form,iframe,img,source,object,embed,[src],[srcset],link:not([rel=canonical]),meta[http-equiv]').length,0);
  assert.doesNotMatch(html,/@import|url\(\s*[^#]/i);
  assert.deepEqual([...d.querySelectorAll('a')].map(a=>a.getAttribute('href')),[
@@ -186,4 +212,50 @@ test('página informativa da Lusorae mantém as cinco ligações locais e funcio
   '/informacao-publica/seguranca-infantil.html','/informacao-publica/apagar-conta.html',
  ]);
  assert.match(textOf(d.querySelector('small')),/reservado a pessoas autorizadas/);
+});
+
+
+test('exporta apenas candidatos autónomos de cookies e aviso legal, sem alterar a publicação autorizada', async()=>{
+ const root=mkdtempSync(join(tmpdir(),'public-legal-candidates-'));
+ try {
+  const out=join(root,'candidatos'),published=join(root,'autorizados');
+  const result=await buildAdditionalPublicLegalCandidates(out),normal=await buildPublicLegal(published);
+  assert.equal(result.version,normal.version);assert.equal(result.publicAvailability,'candidate-not-published');
+  assert.deepEqual(readdirSync(out).sort(),[...CANDIDATE_LEGAL_FILES].sort());
+  assert.deepEqual(readdirSync(published).sort(),[...PUBLIC_LEGAL_FILES].sort());
+  assert.deepEqual(await buildAdditionalPublicLegalCandidates(join(root,'copy')),result);
+  await assert.rejects(buildAdditionalPublicLegalCandidates(published),/vazio/);
+  const archive=JSON.parse(readFileSync('docs/conformidade/versoes-legais/'+result.version+'.json','utf8'));
+  for(const file of CANDIDATE_LEGAL_FILES){
+   const html=readFileSync(join(out,file),'utf8'),d=new JSDOM(html,{url:origin+file}).window.document;
+   const source=archive.documents.find(x=>x.path==='/'+file.replace(/\.html$/,''));
+   assert.equal(d.title,source.title+' | Lusorae');assert.equal(d.documentElement.lang,'pt-PT');
+   assert.equal(d.querySelector('link[rel=canonical]').href,origin+file);
+   assert.equal(d.querySelector('meta[name=robots]').content,'noindex,nofollow');
+   assert.equal(d.querySelector('meta[property="og:url"]').content,origin+file);
+   assert.ok(d.querySelector('meta[name=description]').content);
+   assert.match(d.querySelector('.notice').textContent,/beta privada/);
+   assert.match(d.querySelector('meta[http-equiv="Content-Security-Policy"]').content,/default-src 'none'/);
+   assert.equal(d.querySelectorAll('script,form,iframe,img,source,[src],[srcset],link:not([rel=canonical])').length,0);
+   for(const link of d.querySelectorAll('a[href]'))if(link.href.startsWith('https://lusorae.pt/'))assert.ok(PUBLIC_LEGAL_FILES.some(f=>new URL(link.href).pathname==='/informacao-publica/'+f));
+   for(const part of source.parts){const e=d.getElementById(part.id);assert.ok(e);for(const b of part.body)checkBlock(e,b);}
+   for(const b of source.short)checkBlock(d.getElementById('resumo'),b);
+   assert.equal(result.files.find(f=>f.file===file).sha256,createHash('sha256').update(html).digest('hex'));
+   assert.equal(d.cookie,'');
+  }
+  const legal=new JSDOM(readFileSync(join(out,'aviso-legal.html'),'utf8')).window.document;
+  const owner=archive.documents.find(d=>d.path==='/aviso-legal').parts.find(p=>p.id==='quem');
+  for(const b of owner.body)checkBlock(legal.getElementById('quem'),b);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test('candidato de 404 institucional é autónomo, com noindex e destinos públicos, sem servir a SPA',()=>{
+ const html=readFileSync(new URL('../docs/seguranca/assets/lusorae-public-404.html',import.meta.url),'utf8');
+ const d=new JSDOM(html).window.document;
+ assert.equal(d.title,'Página não encontrada | Lusorae');assert.equal(d.documentElement.lang,'pt-PT');
+ assert.equal(d.querySelector('meta[name=robots]').content,'noindex,nofollow');
+ assert.equal(d.querySelectorAll('script,form,iframe,img,source,[src],[srcset],link,meta[http-equiv]').length,0);
+ assert.deepEqual([...d.querySelectorAll('a[href]')].map(e=>e.href),['https://lusorae.pt/','https://lusorae.pt/informacao-publica/privacidade.html']);
+ assert.match(d.querySelector('main').textContent,/beta privada/);
+ assert.doesNotMatch(html,/@import|url\(/i);
 });
