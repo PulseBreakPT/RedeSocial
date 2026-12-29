@@ -186,11 +186,11 @@ export function Heading({ children, action, small }: { children: ReactNode; acti
   return <div {...stylex.props(s.heading)}><h2 {...stylex.props(s.h2, small && s.h2Small)}>{children}</h2>{action}</div>;
 }
 
-export function Field({ label, hint, style, ...rest }: { label: string; hint?: string; style?: StyleXStyles } & Omit<InputHTMLAttributes<HTMLInputElement>, 'style'>) {
+export function Field({ label, hint, hintId, style, ...rest }: { label: string; hint?: string; hintId?: string; style?: StyleXStyles } & Omit<InputHTMLAttributes<HTMLInputElement>, 'style'>) {
   return (
     <label {...stylex.props(s.field, style)}>
       <span className="flut"><span>{label}</span><input placeholder=" " {...rest} {...stylex.props(s.input)} /></span>
-      {hint && <span {...stylex.props(s.hint)}>{hint}</span>}
+      {hint && <span id={hintId} {...stylex.props(s.hint)}>{hint}</span>}
     </label>
   );
 }

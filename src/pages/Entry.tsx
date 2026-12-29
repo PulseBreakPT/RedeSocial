@@ -4,7 +4,7 @@ import { TERMS } from '../../core/termsVersion';
 import { BirthDay } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
 import { Fingerprint } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { auth, DEMO, type AuthOut } from '../api/backend';
 import { authQuery, queryClient, useAuth, useAuthDo } from '../api/queries';
@@ -75,6 +75,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   const [params] = useSearchParams(), location = useLocation(), navigate = useNavigate(), flow = params.get('novo') ?? undefined, note = useToast(), invite = params.get('convite'), deleting=params.get('apagar')==='1';
   const registrationClosed = state.registrationClosed === true, [step, setStep] = useState<Step>(params.get('codigo') ? 'segundo' : deleting || registrationClosed ? 'entrar' : flow || DEMO || invite ? 'criar' : 'entrar'), [second, setSecond] = useState(params.get('codigo') ?? ''), [error, setError] = useState(ERRORS[params.get('erro') ?? ''] ?? ''), [busy, setBusy] = useState(false), from = deleting?'/apagar-conta':(location.state as { from?: string } | null)?.from ?? (invite ? `/perfil/${invite}` : '/');
   const heading = useRef<HTMLHeadingElement>(null), previousStep = useRef(step);
+  const passwordHintId = useId();
   useEffect(() => {
     if (previousStep.current !== step) { previousStep.current = step; heading.current?.focus(); }
   }, [step]);
@@ -99,7 +100,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
     }
     setStep(k);
   }, code = <Field label={t('Código')} inputMode="numeric" autoComplete="one-time-code" required maxLength={20} value={f.code} onChange={(e) => set({ code: inThrees(e.target.value) })} />;
-  const to = <Field label={t('Email ou telemóvel')} autoComplete="username" required maxLength={200} value={f.who} onChange={(e) => set({ who: e.target.value })} onBlur={() => set({ who: tidyPhone(f.who) })} />, pass = (label: string, fresh: boolean) => <div><Field label={label} type={seen ? 'text' : 'password'} autoComplete={fresh ? 'new-password' : 'current-password'} required={!DEMO || !fresh} minLength={fresh ? DEMO ? 8 : 15 : 1} maxLength={200} value={f.password} hint={fresh ? DEMO ? t('Nesta demonstração não é obrigatória. Pelo menos 8 caracteres.') : t('Pelo menos 15 caracteres.') : undefined} onChange={(e) => set({ password: e.target.value })} /><Line between gap={12}>{fresh && f.password ? <Line gap={12}><span style={{ width: 90 }}><Progress value={(force + 1) / 4} label={t('Força da palavra-passe')} /></span><Text as="span" kind="small">{t(FORCE[force]!)}</Text></Line> : <span />}<Button small variant="text" aria-pressed={seen} onClick={() => setSeen(!seen)}>{seen ? t('Esconder') : t('Mostrar')}</Button></Line></div>;
+  const to = <Field label={t('Email ou telemóvel')} autoComplete="username" required maxLength={200} value={f.who} onChange={(e) => set({ who: e.target.value })} onBlur={() => set({ who: tidyPhone(f.who) })} />, pass = (label: string, fresh: boolean) => <div><Field label={label} aria-label={label} aria-describedby={fresh ? passwordHintId : undefined} hintId={fresh ? passwordHintId : undefined} type={seen ? 'text' : 'password'} autoComplete={fresh ? 'new-password' : 'current-password'} required={!DEMO || !fresh} minLength={fresh ? DEMO ? 8 : 15 : 1} maxLength={200} value={f.password} hint={fresh ? DEMO ? t('Nesta demonstração não é obrigatória. Pelo menos 8 caracteres.') : t('Pelo menos 15 caracteres.') : undefined} onChange={(e) => set({ password: e.target.value })} /><Line between gap={12}>{fresh && f.password ? <Line gap={12}><span style={{ width: 90 }}><Progress value={(force + 1) / 4} label={t('Força da palavra-passe')} /></span><Text as="span" kind="small">{t(FORCE[force]!)}</Text></Line> : <span />}<Button small variant="text" aria-pressed={seen} onClick={() => setSeen(!seen)}>{seen ? t('Esconder') : t('Mostrar')}</Button></Line></div>;
   const [wait, setWait] = useState(0); useEffect(() => { if (!wait) return; const k = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(k); }, [wait]);
   const again = <Line gap={8} wrap><Button type="button" small disabled={busy || wait > 0} onClick={() => void run(send)}>{wait ? t('Enviar outra vez daqui a {n} s', { n: wait }) : t('Enviar outra vez')}</Button><Button type="button" small variant="text" onClick={go('pedir')}>{t('Mudar o contacto')}</Button></Line>;
   const send = async () => { await auth('sendCode', { to: f.who, why: step === 'recuperar' ? 'recuperar' : 'entrar' }); toast(t('Se existir uma conta com esse contacto, o código vai a caminho.')); setWait(45); };
