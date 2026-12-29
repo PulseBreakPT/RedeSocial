@@ -32,7 +32,7 @@ async function openReceipt() {
   fireEvent.click(screen.getByRole('checkbox', {name:/Confirmo, de boa-fé/}));
   fireEvent.click(screen.getByRole('button', { name:'Enviar denúncia' }));
   const heading = await screen.findByRole('heading', { name:'Denúncia recebida' });
-  expect(document.activeElement).toBe(heading);
+  await waitFor(() => expect(document.activeElement).toBe(heading));
   expect(auth).toHaveBeenCalledTimes(1);
   expect(write).not.toHaveBeenCalled();
 }
