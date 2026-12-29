@@ -102,3 +102,25 @@ it('separa o nome da nova palavra-passe das instruções acessíveis de recupera
  expect(current.autocomplete).toBe('current-password');
  expect(auth.mock.calls.some(([op])=>op==='sendCode'||op==='reset'||op==='login')).toBe(false);
 },45000);
+it.each(['confirmado@example.invalid','nao-confirmado@example.invalid','desconhecido@example.invalid'])('a recuperação explica contacto confirmado e confirma só o pedido neutro em %s',async contact=>{
+ await draw();
+ fireEvent.click(screen.getByRole('button',{name:'Esqueci-me da palavra-passe'}));
+ expect(screen.getByText('Usa um email ou telemóvel já confirmado na tua conta.')).toBeTruthy();
+ expect(screen.getByText(/Se ainda tens uma sessão aberta, não saias:.*Juntar ou confirmar contacto/)).toBeTruthy();
+ fireEvent.change(screen.getByLabelText('Email ou telemóvel'),{target:{value:contact}});
+ fireEvent.click(screen.getByRole('button',{name:'Enviar código'}));
+ expect(await screen.findByText('Se esse contacto estiver confirmado numa conta, tentaremos enviar um código.')).toBeTruthy();
+ expect(auth).toHaveBeenCalledWith('sendCode',{to:contact,why:'recuperar'});
+ expect(auth.mock.calls.some(([op])=>op==='reset'||op==='logout')).toBe(false);
+},45000);
+it('a entrada por código explica o requisito e o passo seguinte não afirma que o envio aconteceu',async()=>{
+ await draw();
+ fireEvent.click(screen.getByRole('button',{name:'Entrar com um código'}));
+ expect(screen.getByText('Usa um email ou telemóvel já confirmado na tua conta. O código tem seis números.')).toBeTruthy();
+ fireEvent.change(screen.getByLabelText('Email ou telemóvel'),{target:{value:'conta@example.invalid'}});
+ fireEvent.submit(screen.getByRole('button',{name:'Enviar código'}).closest('form')!);
+ await screen.findByRole('heading',{name:'Confirma que és tu'});
+ expect(screen.getByText('Se conta@example.invalid estiver confirmado numa conta, tentaremos enviar um código. Vale dez minutos.')).toBeTruthy();
+ expect(screen.queryByText(/Mandámos-te um código/)).toBeNull();
+ expect(auth).toHaveBeenCalledWith('sendCode',{to:'conta@example.invalid',why:'entrar'});
+},45000);
