@@ -25,10 +25,10 @@ export function Stories({ here }: { here: Person[] }) {
   return (
     <div className="j-largo" data-so={(!online && reels?.length === 0) || undefined}>
       <div className="j-topo">
-        {here.length ? <div role="group" aria-label={t('Histórias e amigos online')}>
+        {here.length ? <div data-ui-chrome role="group" aria-label={t('Histórias e amigos online')}>
           <button type="button" aria-pressed={!online} onClick={() => setContacts(false)}>{t('Histórias')}</button>
           <button type="button" aria-pressed={online} onClick={() => setContacts(true)}>{t('Online')} <b>{here.length}</b></button>
-        </div> : <strong>{t('Histórias')}</strong>}
+        </div> : <strong data-ui-chrome>{t('Histórias')}</strong>}
         <WeatherNow />
       </div>
       <div key={online ? 'online' : reels ? 'com' : 'sem'} ref={box} role="group" aria-label={online ? t('Amigos online') : t('Histórias')} className="j-fila">

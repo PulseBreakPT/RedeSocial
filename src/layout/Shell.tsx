@@ -117,7 +117,7 @@ const KEYS: Record<string, string> = { '/': 'H', '/notificacoes': 'A', '/mensage
 function NavLink({ to, icon, label, count = 0, lead, rail }: { to: string; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
   return (
-    <Go data-nav to={to} {...(rail && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} style={[s.link, current && s.linkOn]}>
+    <Go data-nav data-ui-chrome={icon ? '' : undefined} to={to} {...(rail && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} style={[s.link, current && s.linkOn]}>
       {icon ? <Icon as={icon} size={22} /> : lead}<span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{label}</span>
       {count > 0 && <span {...stylex.props(s.pill, rail && s.railPill)}><span aria-hidden><Roll n={count} max={99} /></span><span hidden> {t('por ver')}</span></span>}
     </Go>
@@ -174,7 +174,7 @@ function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) 
         <NavLink to="/diretos" icon={Radio} label={t('Diretos')} rail={rail} />
       </div>
       {joinedGroups.length > 0 && <div {...stylex.props(s.group)}>
-        <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('As tuas comunidades')}</div>
+        <div data-ui-chrome {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('As tuas comunidades')}</div>
         {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} rail={rail} />)}
       </div>}
       <div {...stylex.props(s.group)}>

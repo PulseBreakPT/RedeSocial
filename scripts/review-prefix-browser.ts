@@ -85,6 +85,36 @@ try{
  await visit('/entrar');await run('navigator.serviceWorker.register("/sw.js"); true');await until('!!navigator.serviceWorker.controller');
  assert.equal((await login('/',normalSecrets.passwords.principal)).status,200);assert.equal(await account('/'),200);
  await visit('/');await until('!!localStorage.getItem("largo:dentro")');
+ // The actual Stories chrome is the reported Android selection target. Touch metrics
+ // are local to Chromium; they do not claim to emulate the native Android shell.
+ await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});
+ await cdp('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+ await until('matchMedia("(hover: none) and (pointer: coarse)").matches && !!document.querySelector(".j-topo [data-ui-chrome]")');
+ const storiesSelector='.j-topo strong, .j-topo button[aria-pressed=true]';
+ assert.equal(await run('getComputedStyle(document.querySelector('+JSON.stringify(storiesSelector)+')).userSelect'),'none');
+ const point=await run('(()=>{const e=document.querySelector('+JSON.stringify(storiesSelector)+');e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()');
+ await run('getSelection()?.removeAllRanges(); true');
+ await cdp('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});await wait(800);await cdp('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ assert.equal(await run('getSelection()?.toString()'),'');
+ // A controlled fixture on the real app stylesheet exercises editable descendants
+ // and copyable content without creating a real publication or message.
+ await run(`(()=>{const box=document.createElement('section');box.id='selection-fixture';box.style.cssText='position:fixed;inset:auto 10px 12px;z-index:9999;background:white;color:black;padding:10px';box.innerHTML='<button data-ui-chrome id="selection-action">Ação</button><article><h2 id="selection-title">Título copiável</h2><p id="selection-text">Texto copiável</p><a id="selection-link" href="#selection-text">Ligação copiável</a></article><div data-ui-chrome><input id="selection-input" value="texto editável"><textarea id="selection-area">rascunho editável</textarea><span id="selection-editable" contenteditable="plaintext-only">Texto editável</span></div>';document.body.append(box);return true;})()`);
+ const scoped=await run(`(()=>{const css=id=>getComputedStyle(document.getElementById(id)).userSelect;return {action:css('selection-action'),content:['selection-title','selection-text','selection-link','selection-input','selection-area','selection-editable'].map(css)};})()`);
+ assert.equal(scoped.action,'none');assert(scoped.content.every(v=>v!=='none'));
+ await run('document.getElementById("selection-input").focus(); true');
+ const inputKey=async(key:string,code:string,n:number,modifiers=0,text?:string)=>{const props={key,code,windowsVirtualKeyCode:n,nativeVirtualKeyCode:n,modifiers};await cdp('Input.dispatchKeyEvent',{type:text===undefined?'rawKeyDown':'keyDown',...props,...(text!==undefined&&{text,unmodifiedText:text})});await cdp('Input.dispatchKeyEvent',{type:'keyUp',...props});};
+ await inputKey('a','KeyA',65,2);assert.equal(await run('document.getElementById("selection-input").selectionEnd-document.getElementById("selection-input").selectionStart'),await run('document.getElementById("selection-input").value.length'));
+ await run('document.getElementById("selection-action").addEventListener("click",()=>document.getElementById("selection-action").dataset.clicked="yes",{once:true});document.getElementById("selection-action").focus();true');
+ await inputKey(' ','Space',32,0,' ');assert.equal(await run('document.getElementById("selection-action").dataset.clicked'),'yes');
+ await cdp('Emulation.setTouchEmulationEnabled',{enabled:false});await cdp('Emulation.clearDeviceMetricsOverride');
+ await until('!matchMedia("(hover: none) and (pointer: coarse)").matches');
+ assert.notEqual(await run('getComputedStyle(document.getElementById("selection-action")).userSelect'),'none');
+ assert.notEqual(await run('getComputedStyle(document.querySelector('+JSON.stringify(storiesSelector)+')).userSelect'),'none');
+ const textPoint=await run('(()=>{const e=document.getElementById("selection-text");const r=document.createRange();r.setStart(e.firstChild,0);r.setEnd(e.firstChild,5);const b=r.getBoundingClientRect();getSelection()?.removeAllRanges();return {x:b.x+b.width/2,y:b.y+b.height/2};})()');
+ await cdp('Input.dispatchMouseEvent',{type:'mousePressed',...textPoint,button:'left',clickCount:2});await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',...textPoint,button:'left',clickCount:2});
+ assert.equal((await run('getSelection()?.toString()')).trim(),'Texto');
+ await run('getSelection()?.removeAllRanges();document.getElementById("selection-fixture").remove();scrollTo(0,0);true');
+ console.log('Chromium UI selection: Stories touch long press, chrome CSS only, content/editable/keyboard and desktop selection retained.');
  assert.equal(await run('fetch('+JSON.stringify(REVIEW_BASE)+').then(r=>r.status)'),403);
  assert.equal((await post(prefixReviewEntry,{}, {authorization:basic})).status,200); // 303 followed to review shell
  await visit(REVIEW_BASE+'entrar');assert.equal((await login(REVIEW_BASE,reviewSecrets.passwords.principal)).status,200);
