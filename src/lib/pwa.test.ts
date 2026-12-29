@@ -3,7 +3,7 @@ const mock=vi.hoisted(()=>({auth:vi.fn(async(..._args:unknown[])=>({on:false})),
 vi.mock('../api/backend',()=>({DEMO:false,auth:mock.auth}));
 vi.mock('../api/queries',()=>({authQuery:{},queryClient:{}}));
 vi.mock('./storyDrafts',()=>({pruneStoryDrafts:vi.fn()}));
-import {pushState,setPush} from './pwa';
+import {check,newer,pushState,setPush} from './pwa';
 const endpoint='https://fcm.googleapis.com/fcm/send/synthetic';
 const sub={endpoint,unsubscribe:vi.fn(async()=>true)};
 beforeEach(()=>{
@@ -77,4 +77,42 @@ it('desativação continua a esperar a confirmação do servidor antes de remove
   expect(sub.unsubscribe).not.toHaveBeenCalled();
   confirm({on:false});expect(await task).toBe(false);
   expect(sub.unsubscribe).toHaveBeenCalledOnce();
+});
+
+const releaseCheck=(src:string,base='/')=>{
+ vi.stubEnv('BASE_URL',base);
+ const script=document.createElement('script');script.type='module';script.src=src;script.dataset.testRelease='';document.head.append(script);
+ const json=vi.fn<()=>Promise<unknown>>();
+ const fetchMock=vi.fn(async()=>({ok:true,json}));
+ vi.stubGlobal('fetch',fetchMock);
+ return {json,fetchMock};
+};
+afterEach(()=>{newer.set(false);document.querySelectorAll('script[data-test-release]').forEach(s=>s.remove());});
+it.each([
+ ['só fontes',['fonts/inter.woff2']],
+ ['só fragmentos',['assets/feed-abc.js','favicon.svg']],
+ ['elemento inválido',['assets/index-new.js',null]],
+ ['duas entradas ambíguas',['assets/index-new.js','assets/index-other.js']],
+])('ignora inventário sem versão inequívoca (%s)',async(_label,list)=>{
+ const {json}=releaseCheck('/assets/index-current.js');
+ json.mockResolvedValue(list);
+ await check();expect(newer.get()).toBe(false);
+});
+it('mantém a versão atual mesmo que o URL do módulo tenha parâmetros e a app viva numa subpasta',async()=>{
+ const {json}=releaseCheck('/RedeSocial/assets/index-current.js?version=1','/RedeSocial/');
+ json.mockResolvedValue(['assets/index-current.js','assets/feed-abc.js','fonts/inter.woff2']);
+ await check();expect(newer.get()).toBe(false);
+});
+it('um inventário incompleto não impede reconhecer uma versão válida mais tarde',async()=>{
+ const {json,fetchMock}=releaseCheck('/assets/index-current.js');
+ json.mockResolvedValueOnce(['fonts/inter.woff2']).mockResolvedValueOnce(['assets/index-new.js','assets/feed-abc.js','favicon.svg']);
+ await check();expect(newer.get()).toBe(false);
+ await check();expect(newer.get()).toBe(true);
+ expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+it('não consulta versões usando um módulo de outra origem',async()=>{
+ const {json,fetchMock}=releaseCheck('https://example.invalid/assets/index-current.js');
+ json.mockResolvedValue(['assets/index-new.js']);
+ await check();expect(newer.get()).toBe(false);
+ expect(fetchMock).not.toHaveBeenCalled();
 });
