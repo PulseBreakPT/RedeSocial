@@ -1,11 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
-import { useState } from 'react';
 import { useRouteError } from 'react-router';
 import { Mark, Wordmark } from '../ui/Mark';
 import { deckTheme } from '../theme/themes';
 import { c, font } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
-import { renew } from '../lib/renew';
+import { isGone } from '../lib/renew';
 import { Button } from '../ui/controls';
 
 const s = stylex.create({
@@ -20,13 +19,15 @@ export const Splash = ({ error, retry }: { error?: string; retry?: () => void })
 export const Loading = () => <Splash />;
 
 export function Crash() {
-  const error = useRouteError(), [again] = useState(() => renew(error)); if (again) return <Splash />;
+  // Esta fronteira também pode surgir depois de a pessoa já estar a escrever
+  // noutra parte da app. Nunca recarregar automaticamente durante o render.
+  const error = useRouteError(), missingModule = isGone(error);
   if (import.meta.env.DEV && error instanceof Error) console.error(error);
   return (
     <div role="alert" data-moldura {...stylex.props(deckTheme, s.page)}>
-      <h1>{t('Algo correu mal, desculpa')}</h1>
-      <p {...stylex.props(s.text)}>{t('A página não abriu, desculpa. O que escreveste e guardaste não se perdeu.')}</p>
-      <Button variant="primary" onClick={() => location.reload()}>{t('Tentar outra vez')}</Button>
+      <h1>{t(missingModule ? 'Não foi possível carregar esta página' : 'Algo correu mal, desculpa')}</h1>
+      <p {...stylex.props(s.text)}>{t(missingModule ? 'Pode haver uma versão nova ou uma falha de ligação. O que ainda não foi guardado pode perder-se ao recarregar.' : 'A página não abriu, desculpa. O que ainda não foi guardado pode perder-se ao recarregar.')}</p>
+      <Button variant="primary" onClick={() => location.reload()}>{t(missingModule ? 'Recarregar página' : 'Tentar outra vez')}</Button>
     </div>
   );
 }
