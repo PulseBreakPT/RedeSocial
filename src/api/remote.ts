@@ -24,13 +24,47 @@ export const remote=():Backend=>{
     r.onload = () => (r.status === 200 ? ok(r.response as MediaRow) : no(fail((r.response ?? {}) as Body, r.status))); r.onerror = () => no(fail({}, 0)); r.send(file);
   }),
   listen(on, connected) {
-    let ws: WebSocket | undefined, wait = 500, timer = 0, over = false;
-    const open = () => {
-      ws = new WebSocket(`${location.origin.replace('http', 'ws')}/api/vivo`);
-      ws.onopen = () => { wait = 500; connected(true); }; ws.onmessage=(e)=>{try{on(JSON.parse(String(e.data)) as Live);}catch{/* ignorar mensagem inválida */}};
-      ws.onclose = (e) => { if (over) return; connected(false); if (e.code === 4001) { on({ t: 'saiu' }); return; } timer = window.setTimeout(open, wait * (0.7 + Math.random() * 0.6)); wait = Math.min(wait * 2, 20_000); };
+    let ws: WebSocket | undefined, wait = 500, retry = 0, opening = 0, over = false;
+    const valid = (s: WebSocket) => !over && ws === s;
+    const clearOpening = () => { clearTimeout(opening); opening = 0; };
+    const close = (s: WebSocket) => {
+      s.onopen = s.onmessage = s.onclose = null;
+      try { s.close(); } catch { /* a ligação já está encerrada */ }
     };
-    const now = () => { if (ws?.readyState === WebSocket.CLOSED) { clearTimeout(timer); wait = 500; open(); } }; addEventListener('online', now); document.addEventListener('visibilitychange', now); open();
-    return () => { over = true; clearTimeout(timer); removeEventListener('online', now); document.removeEventListener('visibilitychange', now); ws?.close(); };
+    const schedule = () => {
+      if (over || retry || ws) return;
+      retry = window.setTimeout(open, wait * (0.7 + Math.random() * 0.6));
+      wait = Math.min(wait * 2, 20_000);
+    };
+    const open = () => {
+      retry = 0;
+      if (over || ws) return;
+      let s: WebSocket;
+      try { s = new WebSocket(`${location.origin.replace('http', 'ws')}/api/vivo`); }
+      catch { connected(false); schedule(); return; }
+      ws = s;
+      // Um handshake silencioso não pode deixar a ligação pendente para sempre.
+      opening = window.setTimeout(() => {
+        if (!valid(s)) return;
+        ws = undefined; clearOpening(); close(s); connected(false); schedule();
+      }, 10_000);
+      s.onopen = () => { if (!valid(s)) return; clearOpening(); wait = 500; connected(true); };
+      s.onmessage = (e) => { if (valid(s)) try { on(JSON.parse(String(e.data)) as Live); } catch { /* ignorar mensagem inválida */ } };
+      s.onclose = (e) => {
+        if (!valid(s)) return;
+        ws = undefined; clearOpening(); s.onopen = s.onmessage = s.onclose = null;
+        connected(false);
+        if (e.code === 4001) { over = true; on({ t: 'saiu' }); return; }
+        schedule();
+      };
+    };
+    // O regresso da rede ou do separador não deve duplicar o pedido nem ignorar o backoff.
+    const now = () => schedule();
+    addEventListener('online', now); document.addEventListener('visibilitychange', now); open();
+    return () => {
+      over = true; clearTimeout(retry); retry = 0; clearOpening();
+      removeEventListener('online', now); document.removeEventListener('visibilitychange', now);
+      const old = ws; ws = undefined; if (old) close(old);
+    };
   },
 };};
