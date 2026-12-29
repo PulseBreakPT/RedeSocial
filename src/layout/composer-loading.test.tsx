@@ -1,0 +1,41 @@
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { useComposerModule } from './composer-loading';
+import type { ComposerState } from './composer-state';
+const toast=vi.hoisted(()=>vi.fn());
+vi.mock('../ui/toast',()=>({toast}));
+const make=():ComposerState=>({start:'texto'});
+const loaded={Composer:()=>null};
+afterEach(()=>{cleanup();toast.mockClear();});
+it('um segundo pedido explícito recupera de uma falha de import sem fechar a página',async()=>{
+  const load=vi.fn<()=>Promise<typeof loaded>>().mockRejectedValueOnce(new Error('falha sintética')).mockResolvedValueOnce(loaded);
+  const {result,rerender}=renderHook(({request}:{request:ComposerState|null})=>useComposerModule(load,request),{initialProps:{request:make()}});
+  await waitFor(()=>expect(toast).toHaveBeenCalledOnce());
+  expect(result.current).toBeUndefined();expect(load).toHaveBeenCalledOnce();
+  rerender({request:make()});
+  await waitFor(()=>expect(result.current).toBe(loaded));
+  expect(load).toHaveBeenCalledTimes(2);
+});
+it('um erro tardio de um pedido entretanto fechado não mostra aviso obsoleto',async()=>{
+  let reject!:(e:Error)=>void;
+  const pending=new Promise<typeof loaded>((_,no)=>{reject=no;});
+  const load=vi.fn<()=>Promise<typeof loaded>>().mockReturnValueOnce(pending).mockResolvedValueOnce(loaded);
+  const {rerender,result}=renderHook(({request}:{request:ComposerState|null})=>useComposerModule(load,request),{initialProps:{request:make()}});
+  rerender({request:null});
+  await act(async()=>{reject(new Error('falha sintética tardia'));});
+  expect(toast).not.toHaveBeenCalled();expect(result.current).toBeUndefined();
+  rerender({request:make()});
+  await waitFor(()=>expect(result.current).toBe(loaded));
+});
+it('só o pedido atual pode concluir e um módulo já carregado é reutilizado',async()=>{
+  let resolve!: (m:typeof loaded)=>void;
+  const previous=new Promise<typeof loaded>(r=>{resolve=r;});
+  const load=vi.fn<()=>Promise<typeof loaded>>().mockReturnValueOnce(previous).mockResolvedValueOnce(loaded);
+  const {rerender,result}=renderHook(({request}:{request:ComposerState|null})=>useComposerModule(load,request),{initialProps:{request:make()}});
+  rerender({request:{start:'foto'}});
+  await waitFor(()=>expect(result.current).toBe(loaded));
+  await act(async()=>{resolve({Composer:()=>null});});
+  expect(result.current).toBe(loaded);expect(toast).not.toHaveBeenCalled();
+  rerender({request:null});expect(result.current).toBeUndefined();
+  rerender({request:make()});expect(result.current).toBe(loaded);expect(load).toHaveBeenCalledTimes(2);
+});
