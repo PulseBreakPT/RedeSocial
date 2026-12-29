@@ -36,7 +36,14 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(e.request, { cache: 'no-store' }).then(r => r.status === 404 || r.status >= 500 && r.status < 600 ? navigationUnavailable() : r).catch(navigationUnavailable));
     return;
   }
-  if (safeAsset(path) && /^(assets|fonts)\//.test(path)) e.respondWith(caches.open(CACHE).then(c=>c.match(e.request)).then((hit) => hit ?? fetch(e.request).then(async (r) => { if(cacheable(r))await (await caches.open(CACHE)).put(e.request,r.clone()); return r; })));
+  if (safeAsset(path) && /^(assets|fonts)\//.test(path)) e.respondWith((async () => {
+    let c;
+    // A cache estática é uma otimização, não uma condição para servir JS/CSS pela rede.
+    try { c = await caches.open(CACHE); const hit = await c.match(e.request); if (hit) return hit; } catch { /* armazenamento indisponível */ }
+    const r = await fetch(e.request);
+    if (c && cacheable(r)) try { await c.put(e.request, r.clone()); } catch { /* quota: entregar a resposta original */ }
+    return r;
+  })());
 });
 self.addEventListener('push', (e) => e.waitUntil((async () => {
   const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
