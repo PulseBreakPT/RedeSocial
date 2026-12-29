@@ -7,7 +7,8 @@ import { openPlan } from './Plan';
 const spies = vi.hoisted(() => ({ show: vi.fn(), rpc: vi.fn() }));
 vi.mock('../ui/modal', async original => ({ ...await original<typeof import('../ui/modal')>(), show: spies.show }));
 vi.mock('../api/backend', async original => ({ ...await original<typeof import('../api/backend')>(), rpc: spies.rpc }));
-vi.mock('../api/queries', async original => ({ ...await original<typeof import('../api/queries')>(), touch: vi.fn(), addToFeed: vi.fn() }));
+vi.mock('../api/feedInsertion',()=>({addToFeed:vi.fn()}));
+vi.mock('../api/queries', async original => ({ ...await original<typeof import('../api/queries')>(), touch: vi.fn() }));
 vi.mock('../ui/Dialog', () => ({ Dialog: ({ children, foot }: { children: ReactNode; foot: ReactNode }) => <>{children}{foot}</> }));
 // Use the civil-time strings emitted by the shared date/time picker.
 vi.mock('../ui/When', () => ({ When: ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => <input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} /> }));

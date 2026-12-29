@@ -68,7 +68,6 @@ export function mapPosts(fn: (p: Post) => Post | null, which: (k: readonly unkno
   queryClient.setQueriesData({ predicate: (x) => (x.queryKey[0] === 'posts' || x.queryKey[0] === 'search') && which(x.queryKey) }, walk);
 }
 const patch = (id: string, change: (p: Post) => Partial<Post>) => mapPosts((p) => (p.id === id ? { ...p, ...change(p) } : p));
-export function addToFeed(p: Post) { queryClient.setQueriesData<Pages>({ queryKey: ['posts', 'getFeed'] }, (d) => d && { ...d, pages: d.pages.map((g, i) => (i ? g : { ...g, items: [p, ...g.items.filter((k) => k.id !== p.id)] })) }); }
 
 export function reactTo(p: Post, kind?: Reaction) {
   patch(p.id, (o) => { const counts = { ...o.counts }; if (o.mine) counts[o.mine] = Math.max(0, (counts[o.mine] ?? 1) - 1); if (kind) counts[kind] = (counts[kind] ?? 0) + 1; return { mine: kind, counts, likes: o.likes === null ? null : o.likes + Number(!!kind) - Number(!!o.mine) }; });

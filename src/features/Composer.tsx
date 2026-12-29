@@ -5,7 +5,8 @@ import { LoaderCircle, SpellCheck, AudioLines, CalendarDays, ChartNoAxesColumn, 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AUDIENCES, type Audience, type MediaUse, type Person, type Words as Lines } from '../../core/types';
 import { rpc, type In } from '../api/backend';
-import { addToFeed, touch, useDo, useGet, useGetIf, useMe } from '../api/queries';
+import { touch, useDo, useGet, useGetIf, useMe } from '../api/queries';
+import { addToFeed } from '../api/feedInsertion';
 import { playTrack, TRACKS } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { canRecord, pick, send, toneOf, use, where, type Caption } from '../lib/media';
