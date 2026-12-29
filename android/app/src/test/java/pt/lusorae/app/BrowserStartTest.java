@@ -239,6 +239,46 @@ public class BrowserStartTest {
         }
     }
 
+    private static Bundle stateAfterLaunchingBrowser() {
+        Picker.mode = TwaProviderPicker.LaunchMode.CUSTOM_TAB;
+        // Move away from the zero sentinel while remaining well inside the early-return window.
+        shadowOf(Looper.getMainLooper()).idleFor(100, TimeUnit.MILLISECONDS);
+        Bundle state = new Bundle();
+        try (ActivityController<LusoraeLauncherActivity> controller =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = controller.setup().get();
+            assertNormalTab(activity);
+            controller.pause();
+            activity.onSaveInstanceState(state);
+        }
+        return state;
+    }
+
+    @Test public void recreatedLauncherRecoversFromImmediateBrowserReturn() {
+        Bundle state = stateAfterLaunchingBrowser();
+        try (ActivityController<LusoraeLauncherActivity> restored =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = restored.create(state).start().resume().visible().get();
+            assertFalse(activity.isFinishing());
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.recovery).getVisibility());
+            assertEquals(LaunchRecoveryPolicy.Failure.EARLY_RETURN.name(),
+                    activity.getSharedPreferences(LusoraeLauncherActivity.PREFS, Context.MODE_PRIVATE)
+                            .getString(LusoraeLauncherActivity.FAILURE_KEY, null));
+            assertNull(shadowOf(activity).getNextStartedActivity());
+        }
+    }
+
+    @Test public void recreatedLauncherFinishesAfterNormalBrowserReturn() {
+        Bundle state = stateAfterLaunchingBrowser();
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS);
+        try (ActivityController<LusoraeLauncherActivity> restored =
+                     Robolectric.buildActivity(LusoraeLauncherActivity.class)) {
+            LusoraeLauncherActivity activity = restored.create(state).start().resume().get();
+            assertTrue(activity.isFinishing());
+            assertNull(shadowOf(activity).getNextStartedActivity());
+        }
+    }
+
     @Test public void missingSessionFallsBackOnlyOnce() {
         Picker.mode = TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY;
         try (ActivityController<LusoraeLauncherActivity> controller =
