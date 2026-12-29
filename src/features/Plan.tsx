@@ -14,6 +14,7 @@ import { Words } from '../ui/WordsField';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 import { EVERY } from './gather';
+import { calendarShift, eventMoment, needsOccurrence, type Occurrence } from './event-time';
 import { INK } from './ink';
 import './janelas.css';
 import { paper } from './paper';
@@ -34,11 +35,16 @@ export interface PlanStart { /** Com quem. Fica só entre essas pessoas. */ who?
 function Plan({ start, onClose }: { start: PlanStart; onClose: () => void }) {
   const [what, setWhat] = useState(start.what ?? 'Café'), [hour, setHour] = useState(WHAT.find(([k]) => k === start.what)?.[2] ?? (start.what ? '20:00' : '17:00')), [soon, name] = weekend(), [day, setDay] = useState(() => (start.date ? 'data' : at(0, '17:00') > Date.now() + 18e5 ? '0' : '1')), [date, setDate] = useState(() => toLocal(start.date ?? at(3, '12:00')).slice(0, 10)), [place, setPlace] = useState(start.place ?? ''), [who, setWho] = useState<'amigos' | 'publico' | 'convidados'>(start.who ? 'convidados' : 'amigos'), [guests, setGuests] = useState(start.who ?? []), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [many, setMany] = useState(false), [picks, setPicks] = useState<string[]>([]), [more, setMore] = useState(false), [every, setEvery] = useState<Every | ''>(''), [seats, setSeats] = useState(''), [bring, setBring] = useState<string[]>([]);
-  const days = many ? picks.map((k) => at(Number(k), hour)).filter((k) => k > Date.now()).sort((a, b) => a - b) : [], when = many ? days[0] ?? 0 : day === 'data' ? +new Date(`${date}T${hour}`) : at(Number(day), hour), title = what.trim(), usual = WHAT.find(([k]) => k === what), tone = Math.max(0, WHAT.findIndex(([k]) => k === what)) % 6, sea = paper(tone, tone);
+  const [occurrences, setOccurrences] = useState<Record<string, Occurrence>>({});
+  // A escolha do dia é civil: não deixa Date alterar a hora durante o acerto dos relógios.
+  const local = (n: string) => calendarShift(`${toLocal(Date.now()).slice(0, 10)}T${hour}`, Number(n));
+  const values = many ? picks.map(local) : [day === 'data' ? `${date}T${hour}` : local(day)];
+  const moments = values.map((value) => eventMoment(value, undefined, occurrences[value] ?? ''));
+  const days = many ? moments.filter((k) => k > Date.now()).sort((a, b) => a - b) : [], when = many ? days[0] ?? 0 : moments[0]!, title = what.trim(), usual = WHAT.find(([k]) => k === what), tone = Math.max(0, WHAT.findIndex(([k]) => k === what)) % 6, sea = paper(tone, tone);
   const choose = (k: string) => { const hour = WHAT.find((w) => w[0] === k)![2]; setWhat(k); setHour(hour); if (day === '0' && at(0, hour) < Date.now() + 18e5) setDay('1'); };
   const people = () => pickPeople({ title: t('Quem convidas?'), yes: t('Escolher'), min: 1, value: guests.map((p) => p.id), onDone: (_, l) => setGuests(l) });
   const go = async (e: FormEvent) => {
-    e.preventDefault(); setError(''); if (title.length < 3) return setError(t('Escreve o que queres combinar.')); if (many && days.length < 2) return setError(t('Escolhe pelo menos dois dias.')); if (!(when > Date.now())) return setError(t('Essa hora já lá vai. Escolhe outra.')); if (who === 'convidados' && !guests.length) return people(); setBusy(true);
+    e.preventDefault(); setError(''); if (title.length < 3) return setError(t('Escreve o que queres combinar.')); if (moments.some((k) => !Number.isFinite(k))) return setError(values.some((v) => needsOccurrence(v) && !occurrences[v]) ? t('Uma hora acontece duas vezes nessa data. Escolhe a primeira ou a segunda ocorrência.') : t('A hora não existe na data escolhida. Escolhe outra hora local.')); if (many && days.length < 2) return setError(t('Escolhe pelo menos dois dias.')); if (!(when > Date.now())) return setError(t('Essa hora já lá vai. Escolhe outra.')); if (who === 'convidados' && !guests.length) return people(); setBusy(true);
     try {
       const ev = await rpc('saveEvent', { name: usual ? t(title) : title, about: '', at: when, place: place.trim(), audience: who, tone, ...(many && { days }), ...(!many && every && { every }), ...(Number(seats) > 0 && { seats: Number(seats) }), ...(bring.length && { bring }) });
       if (who === 'convidados') { await rpc('inviteToEvent', { id: ev.id, who: guests.map((p) => p.id) }); toast(t('Os convites já seguiram.'), { to: `/eventos/${ev.id}` }); }
@@ -53,6 +59,7 @@ function Plan({ start, onClose }: { start: PlanStart; onClose: () => void }) {
       <Stack gap={8}><Text kind="strong">{t('Quando')}</Text>
         {many ? <Chips label={t('Dias à escolha')} value={picks} onChange={(k) => setPicks((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k].slice(-8)))} options={Array.from({ length: 12 }, (_, n) => [String(n), dayName(n)] as const).filter(([n]) => at(Number(n), hour) > Date.now())} /> : <Chips label={t('Quando')} value={day} onChange={setDay} options={[['0', t('Hoje')], ['1', t('Amanhã')], [String(soon), t(name)], ['data', t('Outro dia')]]} />}
         <Line gap={12}>{!many && day === 'data' && <When label={t('Dia')} kind="dia" required value={date} min={toLocal(Date.now()).slice(0, 10)} style={s.grow} onChange={(e) => setDate(e)} />}<When label={t('Hora')} kind="hora" required value={hour} style={s.time} onChange={(e) => setHour(e)} /></Line>
+        {values.filter((value) => needsOccurrence(value)).map((value) => <Select key={value} label={t('Hora repetida') + ': ' + new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'long' })} hint={t('Nesta data a mesma hora acontece duas vezes. Escolhe antes ou depois do acerto do relógio.')} value={occurrences[value] ?? ''} onChange={(pick) => setOccurrences((o) => ({ ...o, [value]: pick }))} options={ [['', t('Escolhe a ocorrência')], ['primeira', t('Primeira ocorrência (antes do acerto)')], ['segunda', t('Segunda ocorrência (depois do acerto)')]] } />)}
         <Switch label={t('Escolhemos o dia em conjunto')} hint={t('Propões vários e cada um diz em quais pode.')} checked={many} onChange={setMany} /></Stack>
       <Field label={t('Onde')} value={place} maxLength={120} onChange={(e) => setPlace(e.target.value)} />
       <Stack gap={8}><Text kind="strong">{t('Quem pode vir')}</Text><Chips label={t('Quem pode vir')} value={who} onChange={(k) => { setWho(k); if (k === 'convidados' && !guests.length) people(); }} options={[['amigos', t('Os meus amigos')], ['convidados', t('Só quem eu escolher')], ['publico', t('Quem quiser')]]} />{who === 'convidados' && guests.length > 0 && <Line between gap={12}><Text kind="muted">{guests.map((p) => p.name).join(', ')}</Text><Button small onClick={people}>{t('Mudar')}</Button></Line>}</Stack>

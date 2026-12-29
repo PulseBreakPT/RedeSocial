@@ -8,6 +8,7 @@ import type { In } from '../api/backend';
 import { useDo } from '../api/queries';
 import { locale, t } from '../lib/i18n';
 import { EVERY } from './gather';
+import { calendarShift, eventMoment, needsOccurrence, type Occurrence } from './event-time';
 import { clock, toLocal } from '../lib/util';
 import { Area, Button, Field, IconButton } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
@@ -24,31 +25,6 @@ import { toast } from '../ui/toast';
 export const openEventForm = (o: { /** Abre já a propor outros dias. */ later?: boolean; event?: EventView; /** Mudar só esta data de um encontro que se repete. */ only?: boolean; /** Começar a partir de outro. */ from?: EventView; /** O dia e o nome já combinados numa conversa. */ start?: number; name?: string; group?: { id: string; name: string } | undefined; done?: (id: string) => void }) => show((close) => <EventForm {...o} onClose={close} />);
 /** A linha seguinte do programa começa uma hora depois da anterior. */
 const after = (last: string | undefined, first: string) => (last ? `${String((Number(last.slice(0, 2)) + 1) % 24).padStart(2, '0')}${last.slice(2)}` : first);
-/** Um dia de calendário mantém a hora mostrada, mesmo que o dia tenha 23 ou 25 horas. */
-const calendarShift = (value: string, days: number) => {
-  const date = new Date(`${value.slice(0, 10)}T12:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return `${date.toISOString().slice(0, 10)}${value.slice(10)}`;
-};
-type Occurrence = '' | 'primeira' | 'segunda';
-/** Só as horas que correspondem exatamente ao relógio local podem ser marcadas. */
-const eventCandidates = (value: string) => {
-  const at = +new Date(value);
-  if (!Number.isFinite(at) || toLocal(at) !== value) return [];
-  const offset = new Date(at).getTimezoneOffset();
-  // Na mudança de hora, são possíveis dois instantes para os mesmos algarismos.
-  const candidates = [at, ...[-1, 1].map((n) => at + (new Date(at + n * 864e5).getTimezoneOffset() - offset) * 60000)];
-  return [...new Set(candidates.filter((k) => toLocal(k) === value))].sort((a, b) => a - b);
-};
-const sameMoment = (value: string, original?: number) => original !== undefined && toLocal(original) === value;
-const needsOccurrence = (value: string, original?: number) => !sameMoment(value, original) && eventCandidates(value).length > 1;
-/** Ao editar, conserva o instante original, incluindo a segunda ocorrência de uma hora repetida. */
-const eventMoment = (value: string, original?: number, pick: Occurrence = '') => {
-  if (sameMoment(value, original)) return original!;
-  const candidates = eventCandidates(value);
-  // Date avançaria uma hora inexistente ou escolheria a primeira hora repetida automaticamente.
-  return candidates.length > 1 ? pick === 'primeira' ? candidates[0]! : pick === 'segunda' ? candidates.at(-1)! : NaN : candidates[0] ?? NaN;
-};
 function EventForm({ event: e, from, only, later, start, name, group, done, onClose }: { start?: number; name?: string; only?: boolean; from?: EventView; later?: boolean; event?: EventView; group?: { id: string; name: string } | undefined; done?: (id: string) => void; onClose: () => void }) {
   const [busy, setBusy] = useState(false), soon = new Date(); soon.setDate(soon.getDate() + 7); soon.setHours(18, 0, 0, 0); const g = group ?? e?.group, soonLocal = toLocal(+soon), postponed = later && e ? calendarShift(toLocal(e.at), 7) : '', first = later ? (postponed > soonLocal ? postponed : soonLocal) : (e?.at ?? start) ? toLocal((e?.at ?? start)!) : soonLocal, [f, setF] = useState({ name: (e ?? from)?.name ?? name ?? '', about: (e ?? from)?.about ?? '', cover: e?.cover ?? '', plan: (e ?? from)?.plan ?? [], at: first, until: e?.until && !later ? toLocal(e.until) : '', minimum:String((e ?? from)?.minimum ?? ''), access:(e ?? from)?.access ?? '', rain:(e ?? from)?.rain ?? '', place: (e ?? from)?.place ?? '', url: (e ?? from)?.url ?? '', tone: (e ?? from)?.tone ?? 0, audience: ((e ?? from)?.audience ?? (g ? 'grupo' : 'amigos')) as In<'saveEvent'>['audience'], more: later ? [calendarShift(first, 1)] : (e?.days ?? []).slice(1).map((d) => toLocal(d.at)), seats: (e ?? from)?.seats ? String((e ?? from)!.seats) : '', every: (later ? '' : e?.every ?? '') as Every | '', bring: [] as string[] }), [error, setError] = useState(''), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x }));
   const [all, setAll] = useState(!!(e ?? from)), [occurrences, setOccurrences] = useState<Record<string, { value: string; pick: Occurrence }>>({});
