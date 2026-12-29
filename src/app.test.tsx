@@ -116,3 +116,27 @@ it('na beta adulta, a entrada de uma conta sintética menor mostra apenas o aces
   expect(screen.getByRole('link',{name:'Apagar a minha conta'}).getAttribute('href')).toBe('/apagar-conta');
   expect(screen.queryByRole('navigation',{name:'Acessos principais'})).toBeNull();
 },20000);
+
+it('retira o filtro de publicações por ver diretamente no Início', async () => {
+  await open('/');
+  fireEvent.click(await screen.findByRole('button', { name: 'Opções do Início' }, slow));
+  fireEvent.click(await screen.findByText('Só o que ainda não vi'));
+  const remove = await screen.findByRole('button', { name: 'Mostrar também as publicações já vistas' });
+  expect(remove.textContent).toContain('Só por ver');
+  fireEvent.click(remove);
+  expect(screen.queryByText('Só por ver')).toBeNull();
+}, 20_000);
+
+it('filtra os contactos online e volta à lista completa', async () => {
+  await open('/');
+  const list = within(await screen.findByLabelText('Contactos e sugestões', {}, slow));
+  const toggle = await list.findByRole('button', { name: 'Só amigos online' });
+  const contacts = () => list.getAllByRole('button', { name: /^Falar com / });
+  const before = contacts().length;
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  expect(contacts().every(b => b.getAttribute('aria-label')?.endsWith('que está por cá'))).toBe(true);
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  expect(contacts()).toHaveLength(before);
+}, 20_000);

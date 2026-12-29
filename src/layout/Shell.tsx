@@ -58,9 +58,9 @@ const wide = { default: 'flex', [bp.compact]: 'none' } as const;
 const s = stylex.create({
   skip: { position: 'fixed', left: 16, top: { default: -160, ':focus': 16 }, zIndex: 50, padding: 12, borderRadius: 12, backgroundColor: c.act, color: c.onAct, fontWeight: 600 },
   side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, width: 252, transitionProperty: 'width', transitionDuration: '280ms', transitionTimingFunction: ease.out, display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
-  brand: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20 },
+  brand: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: 8, minHeight: 72, paddingInline: 20 },
   word: { fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },
-  nav: { position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 16, paddingInline: 12, paddingTop: 6 },
+  nav: { position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 16, paddingInline: 12, paddingTop: 4 },
   group: { display: 'grid', gap: 2 },
   label: { paddingInline: 12, paddingBottom: 4, fontSize: 12, fontWeight: 500, color: c.muted },
   link: {
@@ -69,10 +69,10 @@ const s = stylex.create({
     transitionProperty: 'background-color, color', transitionDuration: '150ms',
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -2,
   },
-  linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' }, fontWeight: 600 },
-  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: 'var(--pick)', transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
+  linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: { default: c.ink, ':hover': c.ink }, fontWeight: 700 },
+  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: c.deck2, transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
   linkText: { flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  pill: { minWidth: 20, color: c.link, fontSize: 14, fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
+  pill: { minWidth: 22, paddingInline: 4, borderRadius: 99, backgroundColor: c.solid, color: c.onSolid, fontSize: 13, fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
   utility: { position: 'sticky', bottom: 0, display: 'flex', alignItems: 'center', gap: 4, marginTop: 'auto', marginInline: -12, paddingBlock: 8, paddingInline: 12, backgroundColor: c.deck, '::before': { content: '""', position: 'absolute', insetInline: 0, bottom: '100%', height: 36, pointerEvents: 'none', backgroundImage: `linear-gradient(transparent, ${c.deck})` } },
   utilityItem: { justifySelf: 'center', color: c.muted }, mine: { flexGrow: 1, minWidth: 0, minHeight: 52, color: c.ink, lineHeight: 1.25 }, tight: { paddingInline: 0, gap: 0 }, top: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 },
   main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 } },
@@ -86,8 +86,8 @@ const s = stylex.create({
   homeOff: { display: { default: 'none', [bp.compact]: 'flex', [bp.phone]: 'none' } },
   backWord: { fontSize: 20, lineHeight: 1.2, whiteSpace: 'nowrap' },
   search: {
-    display: 'flex', alignItems: 'center', gap: 12, width: { default: 'clamp(210px, 24vw, 290px)', [bp.phone]: 44 }, minHeight: 44, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 12, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'background-color, border-color', transitionDuration: '150ms', transitionTimingFunction: ease.out, borderRadius: 12,
-    borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.field, ':hover': c.ink, [bp.phone]: 'transparent' }, backgroundColor: { default: c.inset, [bp.phone]: 'transparent' }, color: c.muted, fontSize: 14,
+    display: 'flex', alignItems: 'center', gap: 12, width: { default: 'clamp(230px, 32vw, 420px)', [bp.phone]: 44 }, minHeight: 44, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 12, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'background-color, border-color', transitionDuration: '150ms', transitionTimingFunction: ease.out, borderRadius: 99,
+    borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field, [bp.phone]: 'transparent' }, backgroundColor: { default: c.inset, [bp.phone]: 'transparent' }, color: c.muted, fontSize: 14,
   },
   searchOpen: { width: { default: 'clamp(300px, 46vw, 560px)', [bp.phone]: 44 }, flexGrow: { default: 0, [bp.phone]: 1 }, marginLeft: 0, borderColor: c.link, backgroundColor: c.inset, boxShadow: `0 0 0 1px ${c.link}` },
   searchAway: { visibility: 'hidden' },
@@ -100,11 +100,11 @@ const s = stylex.create({
   tabs: {
     position: 'fixed', insetInline: 0, bottom: 'calc(10px + env(safe-area-inset-bottom))', zIndex: 7, width: 'calc(100% - 24px)', maxWidth: 460, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', paddingInline: 6, paddingBlock: 4, color: c.ink,
     // O fundo é uma peça à parte, para poder encolher sem apertar o que leva dentro.
-    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 24, backgroundColor: 'light-dark(#fffffff0, #2a2526e6)', backdropFilter: 'blur(18px) saturate(1.6)', boxShadow: `inset 0 0 0 1px ${c.edge}, 0 12px 28px -12px #13111273` },
+    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 24, backgroundColor: 'light-dark(#fffffffa, #101b33f5)', backdropFilter: 'blur(18px) saturate(1.6)', boxShadow: `inset 0 0 0 1px ${c.edge}, 0 12px 28px -12px #13111273` },
   },
   tabsHidden: { display: 'none' },
-  tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 12, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },
-  tabOn: { color: c.ink, fontWeight: 700 },
+  tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 0, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },
+  tabOn: { color: c.link, fontWeight: 700 },
   tabIcon: { position: 'relative', display: 'block' },
   // O ícone abre-se à volta do ponto, tal como as caras.
   tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 21px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
@@ -117,8 +117,8 @@ function NavLink({ to, icon, label, count = 0, lead, rail }: { to: string; icon?
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
   return (
     <Go data-nav to={to} {...(rail && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} style={[s.link, current && s.linkOn]}>
-      {icon ? <Icon as={icon} /> : lead}<span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{label}</span>
-      {count > 0 && <span {...stylex.props(s.pill, rail && s.railPill)} style={current ? { color: 'inherit' } : undefined}><span aria-hidden><Roll n={count} max={99} /></span><span hidden> {t('por ver')}</span></span>}
+      {icon ? <Icon as={icon} size={22} /> : lead}<span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{label}</span>
+      {count > 0 && <span {...stylex.props(s.pill, rail && s.railPill)}><span aria-hidden><Roll n={count} max={99} /></span><span hidden> {t('por ver')}</span></span>}
     </Go>
   );
 }
@@ -136,7 +136,7 @@ function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean)
     <form role="search" inert={away} onSubmit={(e) => { e.preventDefault(); setText(''); (document.activeElement as HTMLElement).blur(); void navigate(q ? `/pesquisa?q=${encodeURIComponent(q)}` : '/pesquisa', { viewTransition: true }); }} style={{ display: 'contents' }}>
       <label ref={box} {...stylex.props(s.search, open && s.searchOpen, away && s.searchAway)}>
         <Icon as={Search} size={19} />
-        <input id="pesquisa-topo" type="search" enterKeyHint="search" aria-label={t('Pesquisar ou perguntar')} placeholder={t('Pesquisar')} maxLength={80} value={text} onChange={(e) => setText(e.target.value)} onClick={(e) => { if (innerWidth <= 640) { e.currentTarget.blur(); palette(); } }} onFocus={() => { if (innerWidth <= 640) return; onOpen(true); prefetch('/pesquisa'); }} onBlur={() => onOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); else if (e.key === 'Enter' && innerWidth <= 640) { e.preventDefault(); palette(); } }} {...stylex.props(s.searchInput)} />
+        <input id="pesquisa-topo" type="search" enterKeyHint="search" aria-label={t('Pesquisar ou perguntar')} placeholder={t('Pesquisar no Lusorae')} maxLength={80} value={text} onChange={(e) => setText(e.target.value)} onClick={(e) => { if (innerWidth <= 640) { e.currentTarget.blur(); palette(); } }} onFocus={() => { if (innerWidth <= 640) return; onOpen(true); prefetch('/pesquisa'); }} onBlur={() => onOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); else if (e.key === 'Enter' && innerWidth <= 640) { e.preventDefault(); palette(); } }} {...stylex.props(s.searchInput)} />
         {!open && <kbd {...stylex.props(s.kbd)}>Ctrl K</kbd>}
       </label>{list && <list.Find q={q} by={box.current!} done={() => { setText(''); (document.activeElement as HTMLElement).blur(); }} />}
     </form>
@@ -163,13 +163,13 @@ function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) 
       <Button variant="primary" full aria-label={t('Publicar')} data-dica={t('Criar publicação')} data-tecla="N" icon={Plus} style={rail && s.tight} onClick={() => openComposer()}>{!rail && t('Publicar')}</Button>
       <div {...stylex.props(s.group)}>
         <NavLink to="/" icon={House} label={t('Início')} rail={rail} />
-        <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} rail={rail} />
+        <NavLink to="/explorar" icon={Compass} label={t('Explorar')} rail={rail} />
         <NavLink to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} rail={rail} />
+        <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} rail={rail} />
         <NavLink to="/amigos" icon={UserRoundPlus} label={t('Amigos')} count={count.requests} rail={rail} />
         <NavLink to="/grupos" icon={UsersRound} label={t('Comunidades')} rail={rail} />
         <NavLink to="/eventos" icon={CalendarDays} label={t('Eventos')} rail={rail} />
         <NavLink to="/videos" icon={Clapperboard} label={t('Vídeos')} rail={rail} />
-        <NavLink to="/explorar" icon={Compass} label={t('Explorar')} rail={rail} />
         <NavLink to="/diretos" icon={Radio} label={t('Diretos')} rail={rail} />
       </div>
       {joinedGroups.length > 0 && <div {...stylex.props(s.group)}>
@@ -192,12 +192,12 @@ function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) 
 /** Encolher e abrir a barra. */
 const Fold = ({ rail }: { rail: boolean }) => <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />;
 
-const PILL = { position: 'absolute', zIndex: -1, inset: '-4px -17px', borderRadius: 99, background: 'var(--pick)' } as const;
+const PILL = { position: 'absolute', zIndex: -1, inset: '-4px -17px', borderRadius: 99, background: 'light-dark(#e8eefe, #263d6e)' } as const;
 function MobileTab({ to, icon, label, dot }: { to: string; icon: LucideIcon; label: string; dot?: boolean }) {
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
   // A primeira já lá está quando a barra aparece; só as seguintes entram com movimento.
   const [first, setFirst] = useState(on); if (first && !on) setFirst(false);
-  return <Go to={to} aria-current={on ? 'page' : undefined} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)} style={{ zIndex: 0, ...(on && { color: 'var(--on-pick)' }) }}>{on && <span data-pastilha={first ? '' : 'nova'} style={PILL} />}<Icon as={icon} size={22} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
+  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={label} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)} style={{ zIndex: 0 }}>{on && <span data-pastilha={first ? '' : 'nova'} style={PILL} />}<Icon as={icon} size={22} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
@@ -241,7 +241,7 @@ function Workspace() {
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
   const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
   const [, zone = '', deep] = pathname.split('/'), panel = zone === 'administracao', inner = deep && zone in INNER ? zone : '', flat = !!zone && !deep && !panel, films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
-  const later = useLater(), pull = useOnDemand(loadPull, later), toasts = useOnDemand(loadToasts, later || notes.length > 0), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, later), drawer = useOnDemand(loadDrawer, later || menu), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useComposerModule(loadComposer, composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small), talk = useOnDemand(loadTalk, !fixed && !panel && docks());
+  const later = useLater(), pull = useOnDemand(loadPull, later), toasts = useOnDemand(loadToasts, later || notes.length > 0), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, later), drawer = useOnDemand(loadDrawer, menu || (later && !saving())), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useComposerModule(loadComposer, composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small), talk = useOnDemand(loadTalk, !fixed && !panel && docks());
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
   useEffect(() => { let off: (() => void) | undefined, gone = false; void import('../lib/keys').then((m) => { if (!gone) off = m.listen({ go: (to) => void navigate(to), find, palette }); }, () => {}); return () => { gone = true; off?.(); }; }, [navigate]);
@@ -280,7 +280,7 @@ function Workspace() {
         <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} dot={count.messages > 0} />
-        <button type="button" onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} up px={9} gap={2} seal={count.requests > 0 && <span {...stylex.props(s.dot)} />} /></span><span data-rotulo>{t('Menu')}</span></button>
+        <button type="button" aria-label={t('Menu')} onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} up px={9} gap={2} seal={count.requests > 0 && <span {...stylex.props(s.dot)} />} /></span><span data-rotulo>{t('Menu')}</span></button>
       </nav>}
       {menu && drawer && <drawer.Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {talk && <Guard><talk.Talk count={count.messages} slim={!!dock} /></Guard>}{dock && <Guard><dock.ChatDock ids={chats} /></Guard>}

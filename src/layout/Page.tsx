@@ -108,10 +108,10 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
     <>
       {cover && <div data-compacta hidden><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}
       {bar && createPortal(<><h1 className="c-h1">{title}</h1>{sub && <div className="c-sub">{sub}</div>}</>, bar[0])}{bar && actions && createPortal(<div className="c-gestos">{actions}</div>, bar[1])}
-      <header data-moldura data-rasa={bar ? '' : undefined} data-recolhe={bare ? '' : undefined} data-mar={cover ? 'nao' : ''} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(deckTheme, s.frame, hideHead && s.frameOff)}>
+      <header data-moldura data-inicio={lean ? '' : undefined} data-rasa={bar ? '' : undefined} data-recolhe={bare ? '' : undefined} data-mar={cover ? 'nao' : ''} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(deckTheme, s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(s.head, tabs && s.headTabs)}>
           {cover}
-          {!bar && <div {...stylex.props(s.top, !!lead && s.topLead, !!cover && s.coverTop, lean && s.lean)}>
+          {!bar && <div data-cabecalho {...stylex.props(s.top, !!lead && s.topLead, !!cover && s.coverTop, lean && s.lean)}>
             <div data-ficha={cover ? '' : undefined} {...stylex.props(s.title, !!lead && s.titleLead, !!cover && s.coverTitle)}>
               {lead && <span data-lead style={{ viewTransitionName: 'cara', display: 'block', flexShrink: 0 }} {...stylex.props(!!cover && [s.coverLead, square ? s.square : s.round])}>{lead}</span>}
               <div {...cls(cover ? 'c-diz' : '', stylex.props(s.words, !!cover && s.coverText, lean && s.leanWords))}>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={[s.crumbLink, reach]}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 {...stylex.props(s.h1, lean && s.leanH1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></>: title}</h1>{beside && <div className="c-lado" style={{ '--c-calma': c.muted } as CSSProperties}>{beside}</div>}{sub && !under && <div {...stylex.props(s.sub)}>{sub}</div>}</div>
@@ -120,7 +120,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
           </div>}
           {under && !bar && <div {...stylex.props(s.sub)}>{sub}</div>}
           {above}
-          {tabs && (<div {...stylex.props(s.tabRow)}>
+          {tabs && (<div data-vistas {...stylex.props(s.tabRow)}>
             <TabRow now={tab} label={t('Vistas de {title}', { title })} cut={!!tabEnd}>
               {tabs.map((t) => {
                 const current = t.id === tab;

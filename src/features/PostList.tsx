@@ -25,9 +25,9 @@ const s = stylex.create({
 /** A coluna do lado acompanha a leitura, com folga em baixo para o botão das conversas. */
 const follow = (el: HTMLElement | null) => { if (!el) return; const set = () => { el.style.top = `${Math.min(112, innerHeight - el.offsetHeight - 56)}px`; }, eye = new ResizeObserver(set); eye.observe(el); addEventListener('resize', set); return () => { eye.disconnect(); removeEventListener('resize', set); }; };
 /** Um bloco no meio das publicações, com o mesmo cartão que elas. O que não tiver nada para mostrar não deixa espaço. */
-export const Slot = ({ children }: { children: ReactNode }) => <div {...stylex.props(s.slot)}>{children}</div>;
+export const Slot = ({ children }: { children: ReactNode }) => <div data-intervalo {...stylex.props(s.slot)}>{children}</div>;
 /** Duas colunas em ecrã largo; só o feed nos outros. */
-export const Columns = ({ children, side }: { children: ReactNode; side?: ReactNode }) => side ? <div {...stylex.props(s.columns)}><div {...stylex.props(s.feed)}>{children}</div><div ref={follow} {...stylex.props(s.side)}>{side}</div></div> : <div {...stylex.props(s.feed, s.single)}>{children}</div>;
+export const Columns = ({ children, side }: { children: ReactNode; side?: ReactNode }) => side ? <div data-colunas {...stylex.props(s.columns)}><div data-fluxo {...stylex.props(s.feed)}>{children}</div><div data-sugestoes ref={follow} {...stylex.props(s.side)}>{side}</div></div> : <div {...stylex.props(s.feed, s.single)}>{children}</div>;
 export const Failed = ({ error, retry, busy }: { error: Error; retry?: () => void; busy?: boolean }) => <Card><Empty icon={TriangleAlert} title={t('Não deu para carregar')} action={retry && <Button onClick={retry} disabled={busy}>{t('Tentar outra vez')}</Button>}><span role="alert">{error.message}</span></Empty></Card>;
 
 /** Blocos entre as publicações: o número diz depois de qual aparecem. Se a lista for curta, vão para o fim. */
