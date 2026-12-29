@@ -28,10 +28,20 @@ export const pushState = async () => {
   const sub=await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
   return sub?(await auth('pushStatus',{endpoint:sub.endpoint})).on:false;
 };
+// ready não rejeita quando não existe um worker ativo. Limitar apenas a
+// espera de prontidão (sem efeitos), nunca uma autorização ou alteração em curso.
+async function readyForPush() {
+  let timer: ReturnType<typeof setTimeout>;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Não foi possível preparar as notificações. Tenta novamente.')), 8000);
+  });
+  try { return await Promise.race([navigator.serviceWorker.ready, deadline]); }
+  finally { clearTimeout(timer!); }
+}
 export async function setPush(on: boolean, key?: string) {
   if (!canPush() || !key || DEMO) return false;
   if (on && await Notification.requestPermission() !== 'granted') return false;
-  const m = (await navigator.serviceWorker.ready).pushManager, old = await m.getSubscription();
+  const m = (await readyForPush()).pushManager, old = await m.getSubscription();
   if (!on) { if (old) { await auth('pushOff', { endpoint: old.endpoint }); await old.unsubscribe(); } return false; }
   await auth('pushOn', { sub: JSON.stringify(old ?? await m.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })) }); return true;
 }
