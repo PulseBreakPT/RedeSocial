@@ -37,7 +37,7 @@ describe('bem-estar: não confundir informação indisponível com ausência de 
     open();
     await screen.findByText('Não foi possível carregar a tua semana.');
     expect(nudge()).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar carregar a tua semana novamente' }));
     await waitFor(() => expect(nudge()).not.toBeNull());
     expect(tries).toBe(2);
   });
@@ -49,7 +49,7 @@ describe('bem-estar: não confundir informação indisponível com ausência de 
     expect(screen.getByRole<HTMLButtonElement>('combobox', { name: 'Limite por dia' }).disabled).toBe(false);
     expect(screen.getByRole<HTMLButtonElement>('combobox', { name: 'Lembrar-me de fazer uma pausa' }).disabled).toBe(false);
     expect(screen.queryByText('Conversas privadas com 1 amigos nos últimos sete dias.')).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar carregar o teu tempo novamente' }));
     await screen.findByRole('group', { name: 'Maneira de ver' });
     expect(tries).toBe(2);
     expect(screen.queryByRole('alert')).toBeNull();
