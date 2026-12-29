@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { PUBLIC_LEGAL_FILES } from './public-legal-files.mjs';
 import {parseOriginHeaders} from './origin-headers.mjs';
+import {readEntryPhase} from './entry-phase.mjs';
 
 const exec = promisify(execFile);
 const canonical = 'https://lusorae.pt/';
@@ -86,8 +87,22 @@ export async function inspectPrivateBeta() {
   return { checkedAt: new Date().toISOString(), verdict: gateOpen ? 'gate-open' : ok ? 'verified' : 'investigate', results };
 }
 
+/** The historical private probe remains the default and unchanged. */
+export async function inspectEntryPhase(phase=readEntryPhase(),{privateProbe=inspectPrivateBeta,openProbe,nonGateProbe=runCheck}={}){
+ if(phase.phase==='private-beta')return privateProbe();
+ if(phase.phase!=='open-review-prefix')throw Error('Fase inválida.');
+ const inspect=openProbe??(await import('./open-prefix-observations.mjs')).inspectOpenPrefixPhase;
+ const open=await inspect({phase});
+ // Keep every previous redirect, public document and legacy/demo boundary.
+ const unchanged=await Promise.all(checks.filter(c=>!c.gate).map(nonGateProbe));
+ const reserved=new Set(['review-entry','review-app-denied','review-rpc-denied','review-helper-denied','normal-private-rpc','normal-unauthenticated-ws','normal-health-private','normal-transparency-private','normal-state-get-denied','normal-missing-media']);
+ const results=[...unchanged,...open.results],gateOpen=unchanged.some(r=>r.issues.includes('gate-open'))||open.results.some(r=>reserved.has(r.name)&&(r.status===101||r.status>=200&&r.status<300));
+ return {checkedAt:new Date().toISOString(),phase:phase.phase,verdict:gateOpen?'gate-open':open.verdict==='anonymous-observations-consistent'&&unchanged.every(r=>!r.issues.length)?'verified':'investigate',results};
+}
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const result = await inspectPrivateBeta();
-  console.log(JSON.stringify(result, null, 2));
-  process.exitCode = result.verdict === 'verified' ? 0 : result.verdict === 'gate-open' ? 2 : 1;
+  try {
+   const result = await inspectEntryPhase();
+   console.log(JSON.stringify(result, null, 2));
+   process.exitCode = result.verdict === 'verified' ? 0 : result.verdict === 'gate-open' ? 2 : 1;
+  }catch{console.error('Fase ou verificação de entrada não comprovada.');process.exitCode=1;}
 }
