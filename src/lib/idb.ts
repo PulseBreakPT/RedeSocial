@@ -1,8 +1,9 @@
+import {workspaceKey} from './workspaceStorage';
 // IndexedDB com o mínimo: abrir, ler tudo, ler um, escrever em lote.
 const wait = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 export type Idb = Awaited<ReturnType<typeof openIdb>>;
-export async function openIdb(name: string, stores: string[], version = 1) {
-  const req = indexedDB.open(name, version);
+export async function openIdb(name: string, stores: string[], version = 1, review?:boolean) {
+  const req = indexedDB.open(workspaceKey(name,review), version);
   req.onupgradeneeded = () => { for (const s of stores) if (!req.result.objectStoreNames.contains(s)) req.result.createObjectStore(s); };
   const db = await wait(req);
   const run = (mode: IDBTransactionMode, store: string, fn: (s: IDBObjectStore) => void) => new Promise<void>((ok, no) => { const tx = db.transaction(store, mode); fn(tx.objectStore(store)); tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => no(tx.error); });

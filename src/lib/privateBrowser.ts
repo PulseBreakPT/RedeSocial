@@ -1,3 +1,4 @@
+import {localState,sessionState} from './workspaceStorage';
 // Dados de formulários e pesquisas da sessão. Sem armazenamento persistente partilhado.
 import { past, savedSearches } from './past';
 import { clearCommandUsage } from './commandUsage';
@@ -22,14 +23,14 @@ export const kept = {
     const until=Date.now()+FORM_DRAFT_TTL, timer=setTimeout(()=>{if(formDrafts.get(key)?.until===until)forget(key);},FORM_DRAFT_TTL);
     formDrafts.set(key,{value:data,until,timer});
   },
-  drop: (key: string) => { forget(key); try { sessionStorage.removeItem(`largo:${key}`); } catch { /* armazenamento indisponível */ } },
+  drop: (key: string) => { forget(key); try { sessionState().removeItem(`largo:${key}`); } catch { /* armazenamento indisponível */ } },
 };
 // Os dados legados eram globais, sem proprietário verificável; nunca os importar para outra conta.
 export function clearPrivateBrowserState(preserveStartupScroll=false) {
   if(!preserveStartupScroll)clearScrollSpot();
   for(const key of formDrafts.keys())forget(key); past.write([]); savedSearches.write([]); clearCommandUsage(); clearDraftSession(); clearOutboxSession();
   for (const key of OLD) {
-    try { localStorage.removeItem(key); } catch { /* armazenamento indisponível */ }
-    try { sessionStorage.removeItem(key); } catch { /* armazenamento indisponível */ }
+    try { localState().removeItem(key); } catch { /* armazenamento indisponível */ }
+    try { sessionState().removeItem(key); } catch { /* armazenamento indisponível */ }
   }
 }

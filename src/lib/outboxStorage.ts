@@ -1,6 +1,7 @@
+import {localState} from './workspaceStorage';
 // Nunca reimportar mensagens privadas legadas em produção: apagar sem ler.
 export const OUTBOX_KEY = 'largo:porenviar';
-export function readLegacyOutbox<T>(demo: boolean, getStorage: () => Pick<Storage, 'getItem' | 'removeItem'> = () => localStorage): T[] {
+export function readLegacyOutbox<T>(demo: boolean, getStorage: () => Pick<Storage, 'getItem' | 'removeItem'> = () => localState()): T[] {
   try {
     const storage = getStorage();
     if (!demo) {

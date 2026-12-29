@@ -1,3 +1,4 @@
+import {sessionState} from './workspaceStorage';
 // Recarregar deixa a pessoa onde estava. Fora do arranque.
 import { queryClient } from '../api/queries';
 import { back, here, SPOT, keepHomeScroll, type Spot } from './back';
@@ -8,7 +9,7 @@ function keep() {
   if (import.meta.env.VITE_API) { keepHomeScroll(scrollY); return; }
   const el = cards().find((k) => boxOf(k).bottom > 120), first = queryClient.getQueriesData<{ pages: { next?: string }[] }>({ queryKey: ['posts', 'getFeed', { scope: 'paraTi' }] })[0]?.[1]?.pages[0]?.next;
   const spot: Spot = { at: here(), y: Math.round(scrollY), post: el?.dataset.p, ...(el && { top: Math.round(boxOf(el).top) }), since: first?.includes('~') ? first.split('~')[0] : undefined };
-  try { sessionStorage.setItem(SPOT, JSON.stringify(spot)); } catch { /* sem espaço: abre no topo */ }
+  try { sessionState().setItem(SPOT, JSON.stringify(spot)); } catch { /* sem espaço: abre no topo */ }
 }
 addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(); });
 

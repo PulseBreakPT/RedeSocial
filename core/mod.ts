@@ -1,3 +1,4 @@
+import {REVIEW_BASE,REVIEW_RESERVED} from './reviewPrefix';
 import {reportDecisionEmail} from './emailTemplates';
 // Segurança: denúncias, deteção automática, decisões humanas, recursos e contexto da comunidade.
 import { staffAllowed, requireStaffCapability, eligibleCaseAssignee, currentCaseAssignee, caseParty } from './staffAccess';
@@ -97,7 +98,14 @@ const PLACES: Record<string, What> = { p: 'publicacao', perfil: 'pessoa', grupos
 export function fromLink(x: Ctx, link: string, origin: string): { what: What; target: string } {
   const lost = () => new Fault('Esta ligação não leva a uma publicação, perfil, comunidade ou encontro que exista aqui. Abre o conteúdo, copia a ligação e cola-a.');
   let u: URL; try { u = new URL(/^[\w.-]+\.[a-z]{2,}(:\d+)?\//i.test(link) ? `https://${link}` : link, origin); } catch { throw lost(); } if (u.host !== new URL(origin).host) throw lost();
-  const [, kind, key] = /(?:^|\/)(p|perfil|grupos|eventos)\/([\w.:~-]{1,160})/.exec(u.pathname) ?? [], what = PLACES[kind ?? '']; if (!what || !key) throw lost();
+  const reserved=(p:string)=>p===REVIEW_RESERVED.slice(0,-1)||p.startsWith(REVIEW_RESERVED);
+  let decoded=u.pathname;try{decoded=decodeURIComponent(u.pathname);}catch{/* o formato original continua a ser validado */}
+  const review=x.env.reviewPrefix===true;
+  if(review){if(u.protocol!=='https:'||u.username||u.password||!u.pathname.startsWith(REVIEW_BASE)||!decoded.startsWith(REVIEW_BASE))throw lost();}
+  else if(reserved(u.pathname)||reserved(decoded))throw lost();
+  const route=review?u.pathname.slice(REVIEW_BASE.length-1):u.pathname;
+  const pattern=review?/^\/(p|perfil|grupos|eventos)\/([\w.:~-]{1,160})\/?$/:/(?:^|\/)(p|perfil|grupos|eventos)\/([\w.:~-]{1,160})/;
+  const [,kind,key]=pattern.exec(route)??[],what=PLACES[kind??''];if(!what||!key)throw lost();
   const target = what === 'pessoa' ? (x.db.users.by('handle', key.toLowerCase())[0] ?? x.db.users.get(key))?.id : key; if (!target || !find(x, what, target) || !reportable(as(x, ''), what, target)) throw lost(); return { what, target };
 }
 /** Regista a denúncia. Quem avisa de abuso de menores pode ficar anónimo; nos outros casos é preciso saber a quem responder. */

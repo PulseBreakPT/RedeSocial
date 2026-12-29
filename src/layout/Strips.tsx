@@ -1,3 +1,4 @@
+import {localState} from '../lib/workspaceStorage';
 import * as stylex from '@stylexjs/stylex';
 import { Moon, ShieldAlert } from 'lucide-react';
 import { useEffect, useState, type ComponentType } from 'react';
@@ -12,7 +13,7 @@ const s = stylex.create({
   strip: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', paddingBlock: 10, paddingInline: { default: 40, [bp.phone]: 16 }, backgroundColor: c.soft, color: c.ink, fontSize: 14, fontWeight: 500 }, grow: { flexGrow: 1, flexBasis: 220 },
 });
 /** O aviso que já se fechou não volta, mesmo depois de atualizar a página. */
-function useKept(key: string) { const [v, set] = useState(() => { try { return localStorage.getItem(key); } catch { return null; } }); return [v, (n: string) => { set(n); try { localStorage.setItem(key, n); } catch { /* só nesta visita */ } }] as const; }
+function useKept(key: string) { const [v, set] = useState(() => { try { return localState().getItem(key); } catch { return null; } }); return [v, (n: string) => { set(n); try { localState().setItem(key, n); } catch { /* só nesta visita */ } }] as const; }
 /** Carregar a confirmação apenas para contas pendentes; uma falha não bloqueia a navegação. */
 function TermsPrompt({version,online,previous}:{version:string;online:boolean;previous?:string}) {
   const [Prompt,setPrompt]=useState<ComponentType<{version:string;online:boolean;previous?:string}>>(), [failed,setFailed]=useState(false);

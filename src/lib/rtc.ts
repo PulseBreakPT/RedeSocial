@@ -1,3 +1,4 @@
+import {localState} from './workspaceStorage';
 // Som e imagem de pessoa a pessoa (WebRTC). O servidor só passa os recados para se encontrarem.
 import type { Live, Room } from '../../core/types';
 import { ROOM_RECORDING_AVAILABLE } from '../../core/recordingPolicy';
@@ -22,7 +23,7 @@ interface Link { pc: RTCPeerConnection; making: boolean; ignore: boolean; polite
 /** O material escolhido neste dispositivo. Vazio: o do sistema. */
 export interface Gear { mic: string; cam: string; out: string; noise: boolean; blur: boolean }
 const GEAR = 'largo:chamadas', plain: Gear = { mic: '', cam: '', out: '', noise: true, blur: false };
-export const gear = store<Gear>((() => { try { return { ...plain, ...JSON.parse(localStorage.getItem(GEAR) ?? '{}') as Partial<Gear> }; } catch { return plain; } })());
+export const gear = store<Gear>((() => { try { return { ...plain, ...JSON.parse(localState().getItem(GEAR) ?? '{}') as Partial<Gear> }; } catch { return plain; } })());
 const hear = () => ({ echoCancellation: true, noiseSuppression: gear.get().noise, autoGainControl: true, ...(gear.get().mic && { deviceId: { ideal: gear.get().mic } }) });
 const links = new Map<string, Link>(); let iceRefresh:ReturnType<typeof setInterval>|undefined,accessWatch:ReturnType<typeof setInterval>|undefined;
 let stopListening: (() => void) | undefined, tape: { stop: () => Promise<File>; ctx: AudioContext; mix: MediaStreamAudioDestinationNode; heard: Set<string> } | undefined, starting = false;
@@ -131,7 +132,7 @@ export async function setVideo(on: boolean, front?: boolean) {
 export const canPickOut = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
 /** Muda o material a meio de uma chamada, sem ninguém dar por isso. */
 export async function tune(x: Partial<Gear>) {
-  gear.set((o) => ({ ...o, ...x })); try { localStorage.setItem(GEAR, JSON.stringify(gear.get())); } catch { /* fica só por agora */ }
+  gear.set((o) => ({ ...o, ...x })); try { localState().setItem(GEAR, JSON.stringify(gear.get())); } catch { /* fica só por agora */ }
   const s = now(); if (!s) return;
   if (x.mic !== undefined || x.noise !== undefined) { const old = s.cam?.getAudioTracks()[0]; if (old) try { const track=(await camera({audio:hear()})).getAudioTracks()[0]!;if(now()?.peer!==s.peer){track.stop();return;}track.enabled=now()!.mic; old.stop(); s.cam!.removeTrack(old); s.cam!.addTrack(track); patch({ cam: new MediaStream(s.cam!.getTracks()) }); giveAll(); } catch (e) { toast((e as Error).message); } }
   if(x.cam!==undefined&&s.video&&now()?.peer===s.peer)await setVideo(true);

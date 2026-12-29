@@ -1,3 +1,4 @@
+import {localState} from '../lib/workspaceStorage';
 // Janela pequena: o vídeo segue contigo pelo site. Arrasta-se e encaixa no canto mais próximo.
 import * as stylex from '@stylexjs/stylex';
 import { Maximize2, Pause, PictureInPicture2, Play, Volume2, VolumeX, X, ZoomIn, ZoomOut } from 'lucide-react';
@@ -16,7 +17,7 @@ import { toast } from '../ui/toast';
 import { Words } from './Words';
 
 type Corner = [x: 0 | 1, y: 0 | 1];
-const KEY = 'largo:mini', had = (() => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as { corner?: Corner; big?: boolean }; } catch { return {}; } })();
+const KEY = 'largo:mini', had = (() => { try { return JSON.parse(localState().getItem(KEY) ?? '{}') as { corner?: Corner; big?: boolean }; } catch { return {}; } })();
 /** O canto e o tamanho ficam como se deixaram da última vez. */
 const corner = store<Corner>(had.corner ?? [1, 1]), wide = store(!!had.big), GAP = 16;
 const s = stylex.create({
@@ -30,7 +31,7 @@ export function Mini() {
   useTrack(show?.sound || show?.m ? undefined : show?.music, playing);
   useEffect(() => { const on = () => setSize([innerWidth, innerHeight]); addEventListener('resize', on); return () => removeEventListener('resize', on); }, []);
   useEffect(() => { setPlaying(true); setDone(0); }, [show?.id]);
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify({ corner: [cx, cy], big })); } catch { /* fica como estava */ } }, [cx, cy, big]);
+  useEffect(() => { try { localState().setItem(KEY, JSON.stringify({ corner: [cx, cy], big })); } catch { /* fica como estava */ } }, [cx, cy, big]);
   useEffect(() => { const v = box.current?.querySelector('video'); if (!v) return; const go = () => { const from = show?.m?.from ?? 0, end = show?.m?.to ?? v.duration; if (end > from) setDone(Math.min(1, Math.max(0, (v.currentTime - from) / (end - from)))); }; v.addEventListener('timeupdate', go); return () => v.removeEventListener('timeupdate', go); });
   // Dentro dos Vídeos já há um ecrã inteiro deles.
   if (!show || pathname.startsWith('/videos')) return null;
