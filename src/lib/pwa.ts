@@ -12,9 +12,13 @@ export const installed = () => matchMedia('(display-mode: standalone)').matches 
 /** Saiu uma versão nova enquanto a página estava aberta. */
 export const newer = store(false);
 /** Compara o ficheiro que está a correr com os que o sítio tem agora: se já não consta, há versão nova. */
-async function check() {
-  const mine = document.querySelector<HTMLScriptElement>('script[type=module][src]')?.src; if (!mine || newer.get() || !navigator.onLine) return;
-  try { const r = await fetch(`${import.meta.env.BASE_URL}ficheiros.json`, { cache: 'no-store' }); if (!r.ok) return; const list = await r.json() as string[]; if (Array.isArray(list) && list.length && !list.some((f) => mine.endsWith(f))) newer.set(true); } catch { /* sem rede: fica para a próxima */ }
+let checking = false;
+export async function check() {
+  const mine = document.querySelector<HTMLScriptElement>('script[type=module][src]')?.src; if (!mine || checking || newer.get() || !navigator.onLine) return;
+  checking = true;
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 8000);
+  try { const r = await fetch(`${import.meta.env.BASE_URL}ficheiros.json`, { cache: 'no-store', signal: controller.signal }); if (!r.ok) return; const list = await r.json() as string[]; if (Array.isArray(list) && list.length && !list.some((f) => mine.endsWith(f))) newer.set(true); } catch { /* sem rede ou tempo esgotado: fica para a próxima */ }
+  finally { clearTimeout(timer); checking = false; }
 }
 export function startPwa() {
   if (import.meta.env.PROD) { let last = Date.now(); const look = () => { if (document.visibilityState === 'visible' && Date.now() - last > 10 * 6e4) { last = Date.now(); void check(); } }; addEventListener('visibilitychange', look); setInterval(look, 30 * 6e4); addEventListener('vite:preloadError', () => void check()); }
