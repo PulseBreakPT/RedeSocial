@@ -1,5 +1,6 @@
 // Server-only delivery queue; no public route, case content or automatic authority reports.
 import { createHash } from 'node:crypto';
+import { reservedSafetyEmail } from '../core/emailTemplates';
 import type { AuthEnv, Vault } from '../core/auth';
 import { active, as, notify, type Ctx } from '../core/ctx';
 import { eligibleCaseAssignee, permissionsFor } from '../core/staffAccess';
@@ -10,8 +11,7 @@ import type { Config } from './config';
 export const SAFETY_MAILBOX='seguranca-infantil@lusorae.pt', SAFETY_SMTP_ACCOUNT='geral@lusorae.pt';
 const MIN=60_000, ORIGIN='https://lusorae.pt';
 const KEY='childSafetyAlertV1', BATCH=2*MIN, ACK_TARGET=15*MIN, REPEAT=60*MIN;
-const SUBJECT='Lusorae — ação reservada urgente';
-const BODY='Há trabalho prioritário a verificar no painel restrito do Lusorae. Inicia sessão pela ligação habitual, consulta a moderação e a área de segurança, assume a tarefa e faz a avaliação humana sem demora. Se não estiveres disponível, assegura a passagem a outra pessoa autorizada. Este aviso não confirma qualquer infração nem substitui a ação legalmente exigida.\n\n'+ORIGIN+'/moderacao\n'+ORIGIN+'/administracao?ver=seguranca\n\nNão respondas com dados pessoais ou conteúdos sensíveis.';
+const {subject:SUBJECT,body:BODY}=reservedSafetyEmail(ORIGIN);
 export interface ChildSafetyAlertStatus { enabled:boolean; mailConfigured:boolean; open:number; unacknowledged:number; overdue:number; deliveryFailure:boolean; noEligibleStaff:boolean; backupDesignated:false }
 interface Item { key:string; at:number; ack:boolean; readers:string[]; area:'mod'|'security' }
 interface Entry { key:string; first:number; ack:boolean; noticed:number; noticeAt:number; mailed:number; mailAt:number }

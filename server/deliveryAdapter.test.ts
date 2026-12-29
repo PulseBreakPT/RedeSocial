@@ -5,12 +5,12 @@ import {config} from './config';
 import {deliverer} from './services';
 import {SMTP_BUDGET} from './deliveryBudget';
 it('o transportador real recebe limites de SMTP e sinal de cancelamento sem fazer rede',async()=>{
-  const send=deliverer({...config,smtp:['smtps://','synthetic-user',':','synthetic-pass','@mail.example.invalid/?connectionTimeout=0'].join(''),from:'no-reply@example.invalid'});
+  const send=deliverer({...config,smtp:['smtps://','synthetic-user',':','synthetic-pass','@mail.example.invalid/?connectionTimeout=0'].join(''),from:'no-reply@example.invalid',web:'public'});
   await send('person@example.invalid','assunto','texto');
   expect(mock.createTransport).toHaveBeenCalledOnce();
   const url=new URL(mock.createTransport.mock.calls[0]![0]);
   expect(url.searchParams.get('connectionTimeout')).toBe(String(SMTP_BUDGET.connectionTimeout));
-  expect(mock.sendMail.mock.calls[0]![0]).toMatchObject({to:'person@example.invalid',subject:'assunto',text:'texto',signal:expect.any(AbortSignal)});
+  expect(mock.sendMail.mock.calls[0]![0]).toMatchObject({to:'person@example.invalid',subject:'assunto',text:'texto',html:expect.stringContaining('texto'),attachments:[expect.objectContaining({contentType:'image/png',contentDisposition:'inline',cid:expect.any(String)})],signal:expect.any(AbortSignal)});
 });
 it('o modo reservado não admite outros destinos e inclui cabeçalhos anti-resposta automática',async()=>{
   mock.createTransport.mockClear();mock.sendMail.mockClear();

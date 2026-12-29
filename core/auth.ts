@@ -1,4 +1,4 @@
-import {welcomeEmail,verificationSubject} from './emailTemplates';
+import {welcomeEmail,verificationEmail,newDeviceEmail,credentialEmail,reportReceiptEmail} from './emailTemplates';
 import type { UserRow } from './types';
 // Entrar, sair e provar quem se é. Corre igual no servidor e na demonstração: muda só quem guarda e quem entrega os códigos.
 import type { Ctx } from './ctx';
@@ -123,7 +123,7 @@ export async function open(a: AuthEnv, user: string, staffProof=false, expectedV
   if(a.x.db.users.get(user)?.status==='desativada'){a.closed(closeSessions(a.vault,user));a.x.db.users.patch(user,{status:'ativa'});}removeSessions(a.vault,replaced);a.closed(replaced);detachPush(a.vault,inactive);
   if(a.x.db.users.get(user)?.inactiveWarning) a.x.db.users.patch(user,{seen:a.x.now,inactiveWarning:undefined});
   a.vault.sessions.put({ id: hashed, user, at: a.x.now, seen: a.x.now, ua: a.ua.slice(0, 200), ip: a.ip, ...(staffProof && {staffProof:true as const,staffProofAt:a.x.now}) }); a.set([t, ...others].slice(0, 6));
-  if (c?.email && c.emailOk && a.methods.email && known.length && !known.some((s) => s.ua === a.ua.slice(0, 200))) void a.deliver(c.email, `Nova entrada na tua conta ${a.site}`, `Entraram na tua conta @${u.handle} num dispositivo novo: ${device(a.ua)}.\n\nSe não foste tu, muda a palavra-passe e termina as outras sessões em ${a.origin}/definicoes/seguranca`).catch(() => {});
+  if (c?.email && c.emailOk && a.methods.email && known.length && !known.some((s) => s.ua === a.ua.slice(0, 200))) {const msg=newDeviceEmail(a.site,a.origin,device(a.ua));void a.deliver(c.email,msg.subject,msg.body).catch(()=>{});}
   return { ok: true as const, user };
 }
 export const device = (ua: string) => { const b = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Navegador', o = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : ''; return o ? `${b} em ${o}` : b; };
@@ -136,7 +136,8 @@ async function issue(a: AuthEnv, purpose: string, to: string, subject: string, l
   if(data&&(!a.vault.creds.has(data)||currentVersion(a.vault,data)!==version))return;
   a.vault.codes.put({id:k,hash,until:a.x.now+10*MIN,tries:0,...(data&&{data,ownerVersion:version})});
   // O pedido tem o mesmo percurso de resposta, mesmo sem uma conta; o transporte não bloqueia a API.
-  void a.deliver(to, to.includes('@')?verificationSubject(a.site,purpose):`${code} é o teu código ${a.site}`, `${line}\n\nCódigo: ${code}\n\nVale durante 10 minutos. Nunca o partilhes: ninguém da equipa te vai pedir este código.${subject ? `\n\n${subject}` : ''}`).catch(() => {});
+  if(to.includes('@')){const msg=verificationEmail(a.site,purpose,code);void a.deliver(to,msg.subject,msg.body).catch(()=>{});}
+  else void a.deliver(to, `${code} é o teu código ${a.site}`, `${line}\n\nCódigo: ${code}\n\nVale durante 10 minutos. Nunca o partilhes: ninguém da equipa te vai pedir este código.${subject ? `\n\n${subject}` : ''}`).catch(() => {});
 }
 async function redeem(a: AuthEnv, purpose: string, to: string, code: string, owner?: string) {
   // Colado do telemóvel, o código pode trazer espaços ou um traço.
@@ -167,7 +168,7 @@ function dummyHash(a:AuthEnv){return warmLoginDummy(a.hash);}
 /** Aviso fora da sessão, exclusivamente a um contacto que já estava verificado. Nunca contém o novo contacto ou credenciais. */
 /** Uma única tentativa de boas-vindas por novo registo com email confirmado. Não reenvia após falha ambígua. */
 function sendWelcome(a:AuthEnv,user:string){const c=a.vault.creds.get(user);if(!a.methods.server||!a.methods.email||!c?.welcomePending||!c.email||!c.emailOk)return; a.vault.creds.patch(user,{welcomePending:false});const msg=welcomeEmail(a.site,a.origin);void a.deliver(c.email,msg.subject,msg.body).catch(()=>{});}
-function credentialNotice(a:AuthEnv,c:CredRow,title:string){if(c.emailOk&&c.email&&a.methods.email)void a.deliver(c.email,title,`${title} na tua conta ${a.site}. Se não foste tu, muda a palavra-passe e termina as outras sessões em ${a.origin}/definicoes/seguranca. Se não conseguires entrar, contacta o suporte por um canal oficial.`).catch(()=>{});}
+function credentialNotice(a:AuthEnv,c:CredRow,title:string){if(c.emailOk&&c.email&&a.methods.email){const msg=credentialEmail(a.site,a.origin,title);void a.deliver(c.email,msg.subject,msg.body).catch(()=>{});}}
 /** Mudanças sensíveis pedem a palavra-passe outra vez, para um telemóvel esquecido em cima da mesa não chegar. */
 async function prove(a: AuthEnv, c: CredRow, s: SessionRow, proof?: string) { if (!c.hash) { if(!a.vault.sessions.has(s.id)||currentVersion(a.vault,c.id)!==credentialVersion(c))throw stale(); if (a.methods.server && a.x.now - s.at > 15 * MIN) throw new Fault('Por segurança, sai e volta a entrar antes de fazeres isto.', 'proibido'); return; } a.hit(`prova:${c.id}`, 8, 15 * MIN); if (!proof || !await a.verify(proof, c.hash) || a.vault.creds.get(c.id)?.hash!==c.hash || currentVersion(a.vault,c.id)!==credentialVersion(c) || !a.vault.sessions.has(s.id)) throw new Fault('A palavra-passe não está certa.', 'proibido'); }
 
@@ -179,7 +180,7 @@ export const authOps = {
   denounce: op(obj({ link: text(600, 3), reason: one(...REASONS), note: text(2000, 20), name: opt(text(80, 2)), email: opt(text(200, 3)), good: bool }), async (a, i) => {
     a.hit(`denuncia:${a.ip}`, 6, HOUR); if (!i.good) throw new Fault('Confirma que o que escreveste é verdade, tanto quanto sabes.'); const email = i.email && cleanEmail(i.email), code = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b, k) => `${k && k % 4 === 0 ? '-' : ''}${'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]}`).join('');
     openReport(a.x, { link: i.link, reason: i.reason, note: i.note, name: i.name, email, origin: a.origin, code: await digest(`denuncia:${code}`) });
-    if (email) a.x.env.write?.(email, 'Recebemos a tua denúncia', `Uma pessoa da equipa vai analisá-la e respondemos-te para este email.\n\nPara veres em que pé está: ${a.origin}/denunciar\nCódigo: ${code}`); return { code };
+    if(email){const msg=reportReceiptEmail(a.origin,code);a.x.env.write?.(email,msg.subject,msg.body);}return {code};
   }),
   denounced: op(obj({ code: text(20, 12) }), async (a, i) => { a.hit(`denunciado:${a.ip}`, 30, 10 * MIN); return outsideState(a.x, await codeKey(i.code)); }),
   denounceMore: op(obj({ code: text(20, 12), text: text(1000, 10) }), async (a, i) => { a.hit(`denunciado:${a.ip}`, 30, 10 * MIN); addOutside(a.x, await codeKey(i.code), i.text); return { ok: true }; }),
