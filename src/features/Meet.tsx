@@ -1,7 +1,7 @@
 // O que faz um encontro acontecer: em que dia, quem leva o quê, com que tempo, e as fotografias depois.
 import * as stylex from '@stylexjs/stylex';
 import { ImagePlus, Trash2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { MediaUse } from '../../core/types';
 import { REVIEW_WEATHER_SOURCE } from '../../core/weatherSource';
 import type { Out } from '../api/backend';
@@ -33,11 +33,17 @@ export function Days({ e }: { e: Meeting }) {
 }
 /** Quem leva o quê. Uma coisa tem uma só pessoa; se ela desistir, volta a ficar livre. */
 export function Bring({ e, inside }: { e: Meeting; inside: boolean }) {
-  const [what, set] = useState(''), go = useDo('bring'), left = e.bring.filter((b) => !b.taken).length; if (e.cancelled || e.end < Date.now() || (!inside && !e.bring.length)) return null;
-  const add = (k: FormEvent) => { k.preventDefault(); if (what.trim()) go.mutate({ id: e.id, what: what.trim() }, { onSuccess: () => set('') }); };
+  const [what, set] = useState(''), go = useDo('bring'), addItem = useDo('bring'), adding = useRef(false), revision = useRef(0), left = e.bring.filter((b) => !b.taken).length; if (e.cancelled || e.end < Date.now() || (!inside && !e.bring.length)) return null;
+  const add = (k: FormEvent) => {
+    k.preventDefault();
+    if (!what.trim() || adding.current) return;
+    adding.current = true;
+    const sent = revision.current;
+    addItem.mutate({ id: e.id, what: what.trim() }, { onSuccess: () => { if (revision.current === sent) set(''); }, onSettled: () => { adding.current = false; } });
+  };
   return <Card label={t('Quem leva o quê')}><Pad><Heading>{t('Quem leva o quê')}</Heading><Text kind="muted">{!e.bring.length ? t('Junta o que faz falta. Cada um fica com o que puder levar.') : left ? plural(left, 'coisa por levar', 'coisas por levar') : t('Está tudo entregue.')}</Text></Pad>
     <ul>{e.bring.map((b) => <Row key={b.id} lead={b.who && <Avatar who={b.who} size={40} />} title={b.what} sub={b.mine ? t('Levas tu') : b.who ? t('{name} leva', { name: firstName(b.who.name) }) : b.taken ? t('Alguém leva') : t('Falta quem leve')}>{inside && (!b.taken || b.mine) && <Button small variant={b.mine ? 'danger' : 'yes'} aria-pressed={b.mine} onClick={() => go.mutate({ id: e.id, item: b.id, on: !b.mine })}>{b.mine ? t('Largar') : t('Levo eu')}</Button>}{b.canDrop && <IconButton label={t('Tirar {what} da lista', { what: b.what })} icon={Trash2} bad size={18} onClick={() => go.mutate({ id: e.id, item: b.id, drop: true })} />}</Row>)}</ul>
-    {inside && <Pad><form onSubmit={add}><Line gap={12} end><Field label={t('Juntar à lista')} maxLength={60} value={what} style={s.grow} onChange={(k) => set(k.target.value)} /><Button variant="yes" type="submit" disabled={!what.trim() || go.isPending}>{t('Juntar')}</Button></Line></form></Pad>}
+    {inside && <Pad><form onSubmit={add}><Line gap={12} end><Field label={t('Juntar à lista')} maxLength={60} value={what} style={s.grow} onChange={(k) => { revision.current++; set(k.target.value); }} /><Button variant="yes" type="submit" disabled={!what.trim() || addItem.isPending}>{addItem.isPending ? t('A juntar…') : t('Juntar')}</Button></Line></form></Pad>}
   </Card>;
 }
 /** O álbum de quem lá esteve. Abre à hora marcada e só quem foi o vê. */
