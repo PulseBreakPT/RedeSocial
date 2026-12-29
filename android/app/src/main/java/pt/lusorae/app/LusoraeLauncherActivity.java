@@ -33,6 +33,7 @@ public final class LusoraeLauncherActivity extends Activity {
     static final String PREFS = "lusorae_start_recovery_v1";
     static final String FAILURE_KEY = "failure";
     private static final String SENT = "sent";
+    private static final String SENT_AT = "sent_at";
     // Generations are shared across Activity instances in this process and are accessed
     // only on the main thread. A retry or a normal-tab fallback supersedes an old TWA.
     private static long latestAttempt;
@@ -67,6 +68,7 @@ public final class LusoraeLauncherActivity extends Activity {
         setContentView(R.layout.start);
         destination = destination(getIntent());
         sent = state != null && state.getBoolean(SENT);
+        sentAt = sent ? state.getLong(SENT_AT, 0) : 0;
         pausedAfterSend = sent;
         findViewById(R.id.retry).setOnClickListener(v -> {
             if (active() && failure != null) {
@@ -98,7 +100,9 @@ public final class LusoraeLauncherActivity extends Activity {
         if (previous != null) recover(previous);
         else if (sent && pausedAfterSend) {
             // A browser which rejected the launch can immediately return without any callback.
-            if (sentAt != 0 && SystemClock.elapsedRealtime() - sentAt < 1200) {
+            // A restored monotonic timestamp can be missing or stale (for example after reboot).
+            long now = SystemClock.elapsedRealtime();
+            if (sentAt > 0 && sentAt <= now && now - sentAt < 1200) {
                 recover(Failure.EARLY_RETURN);
             } else finish();
         }
@@ -114,6 +118,7 @@ public final class LusoraeLauncherActivity extends Activity {
 
     @Override protected void onSaveInstanceState(@NonNull Bundle out) {
         out.putBoolean(SENT, sent);
+        if (sent) out.putLong(SENT_AT, sentAt);
         super.onSaveInstanceState(out);
     }
 
@@ -252,6 +257,7 @@ public final class LusoraeLauncherActivity extends Activity {
         if (isFinishing() || isDestroyed()) return;
         disconnect();
         sent = pausedAfterSend = false;
+        sentAt = 0;
         failure = reason;
         remember(this, reason);
         int message;
