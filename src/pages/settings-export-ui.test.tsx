@@ -9,7 +9,7 @@ vi.mock('../api/backend', async (original) => ({ ...await original<typeof import
 vi.mock('../lib/util', async (original) => ({ ...await original<typeof import('../lib/util')>(), download: vi.fn() }));
 vi.mock('../ui/toast', () => ({ toast: vi.fn() }));
 const selected = ['perfil', 'publicacoes', 'pessoas', 'atividade'];
-const messages = () => screen.getByRole<HTMLInputElement>('checkbox', { name: /Mensagens Só as que tu escreveste/ });
+const messages = () => screen.getByRole<HTMLInputElement>('checkbox', { name: /^Mensagens/ });
 const format = () => screen.getByRole('button', { name: 'Ficheiro completo' });
 const exportButton = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Exportar/ });
 function open() {
