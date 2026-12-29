@@ -5,7 +5,7 @@ import type { Ctx } from './ctx';
 import { addOutside, appealOutside, openReport, outsideState, REASONS } from './mod';
 import { createUser, eraseUser, handleFree, isReservedBrandHandle } from './people';
 import { active, age, allows, blocked, minor, person } from './ctx';
-import { halt } from './site';
+import { brake, halt } from './site';
 import { Fault, bool, id, int, list, none, obj, one, opt, raw, text, type Check } from './schema';
 import { Table, type Wrote } from './store';
 import { tellTerms, TERMS } from './terms';
@@ -174,7 +174,7 @@ async function prove(a: AuthEnv, c: CredRow, s: SessionRow, proof?: string) { if
 const op = <I, O>(check: Check<I>, run: (a: AuthEnv, i: I) => Promise<O>) => ({ check, run });
 const codeKey = (code: string) => digest(`denuncia:${code.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-')}`);
 export const authOps = {
-  state: op(none, async (a) => { const list = []; for (const t of a.tokens) { const s = await sessionOf(a.vault, t, a.x.now), u = s && a.x.db.users.get(s.user); if (s && u && u.status!=='desativada') list.push({ ...person({ ...a.x, me: u.id }, u), current: t === a.tokens[0] }); } const s = await sessionOf(a.vault, a.tokens[0], a.x.now); if (s && a.x.now - s.seen > HOUR) a.vault.sessions.patch(s.id, { seen: a.x.now, ip: a.ip }); const current=s&&a.x.db.users.get(s.user);if (current&&current.status!=='desativada') tellTerms(a.x, current.id); return { me: current&&current.status!=='desativada'?current.id:undefined, accounts: list, methods: a.methods }; }),
+  state: op(none, async (a) => { const list = []; for (const t of a.tokens) { const s = await sessionOf(a.vault, t, a.x.now), u = s && a.x.db.users.get(s.user); if (s && u && u.status!=='desativada') list.push({ ...person({ ...a.x, me: u.id }, u), current: t === a.tokens[0] }); } const s = await sessionOf(a.vault, a.tokens[0], a.x.now); if (s && a.x.now - s.seen > HOUR) a.vault.sessions.patch(s.id, { seen: a.x.now, ip: a.ip }); const current=s&&a.x.db.users.get(s.user);if (current&&current.status!=='desativada') tellTerms(a.x, current.id); return { me: current&&current.status!=='desativada'?current.id:undefined, accounts: list, methods: a.methods, registrationClosed: !!brake(a.x, 'contas') }; }),
   /** Denunciar sem conta. O código de acompanhamento só aparece aqui: guarda-se apenas a sua impressão. */
   denounce: op(obj({ link: text(600, 3), reason: one(...REASONS), note: text(2000, 20), name: opt(text(80, 2)), email: opt(text(200, 3)), good: bool }), async (a, i) => {
     a.hit(`denuncia:${a.ip}`, 6, HOUR); if (!i.good) throw new Fault('Confirma que o que escreveste é verdade, tanto quanto sabes.'); const email = i.email && cleanEmail(i.email), code = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b, k) => `${k && k % 4 === 0 ? '-' : ''}${'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]}`).join('');
