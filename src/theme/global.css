@@ -24,6 +24,12 @@
   [tabindex='-1']:focus { outline: none; }
 }
 
+/* Só o cromo da interface ao toque. O texto dos conteúdos e dos campos continua selecionável. */
+@media (hover: none) and (pointer: coarse) {
+  :where([data-ui-chrome], .flut > span:first-child, [data-escolhas] > button, [data-separadores] > button) { -webkit-user-select: none; user-select: none; }
+  :where([data-ui-chrome] :is(input, textarea, [contenteditable]:not([contenteditable=false])), [contenteditable]:not([contenteditable=false]) [data-ui-chrome]) { -webkit-user-select: text; user-select: text; }
+}
+
 /* Etiqueta dentro do campo: grande quando está vazio, pequena no topo quando tem foco ou texto. */
 .flut { position: relative; display: block; }
 .flut > span:first-child { position: absolute; z-index: 1; left: 14px; right: 14px; top: 7px; font-size: .75rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transform-origin: 0 0; transition: transform 200ms cubic-bezier(.2,.8,.2,1); }

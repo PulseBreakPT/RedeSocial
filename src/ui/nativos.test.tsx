@@ -40,10 +40,18 @@ it('o dia em que se nasceu escreve-se só com algarismos', () => {
 });
 it('um campo em falta diz-se num balão do site, um de cada vez', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true })); const { startOwn } = await import('./native'); startOwn(); Element.prototype.scrollIntoView = () => {};
-  render(<form><label>Nome<input required /></label><label>Terra<input required /></label><a href="#x">Ver</a><p>Texto</p></form>);
-  const [a, b] = screen.getAllByRole('textbox') as HTMLInputElement[], fail = (el: Element) => fireEvent(el, new Event('invalid', { cancelable: true }));
+  render(<form><label>Nome<input required /></label><label>Terra<input required /></label><a data-ui-chrome href="#x">Ver</a><strong data-ui-chrome>Histórias</strong><p>Texto <a href="#conteudo">Ligação de conteúdo</a></p><img alt="Fotografia de conteúdo"/><textarea aria-label="Mensagem"/><div data-ui-chrome><div contentEditable="plaintext-only" suppressContentEditableWarning aria-label="Editar">Texto editável</div></div></form>);
+  const [a, b] = screen.getAllByRole('textbox').slice(0,2) as HTMLInputElement[], fail = (el: Element) => fireEvent(el, new Event('invalid', { cancelable: true }));
   expect(fail(a!)).toBe(false); expect(fail(b!)).toBe(false); expect(screen.getAllByRole('alert', { hidden: true }).map((k) => k.textContent)).toEqual(['Falta preencheres isto.']); expect(document.activeElement).toBe(a);
   fireEvent.input(a!, { target: { value: 'Rita' } }); expect(screen.queryByRole('alert', { hidden: true })).toBeNull();
-  // Manter o dedo: nas ligações não abre nada do sistema; no texto continua a dar para copiar.
-  expect(fireEvent.contextMenu(screen.getByRole('link'))).toBe(false); expect(fireEvent.contextMenu(screen.getByText('Texto'))).toBe(true);
+  // A mudança CSS não introduz cancelamento global de menus nem altera os gestos anteriores.
+  expect(fireEvent.contextMenu(screen.getByRole('link',{name:'Ver'}))).toBe(false);
+  expect(fireEvent.contextMenu(screen.getByText('Histórias'))).toBe(true);
+  expect(fireEvent.contextMenu(screen.getByRole('link',{name:'Ligação de conteúdo'}))).toBe(false);
+  expect(fireEvent.contextMenu(screen.getByRole('img',{name:'Fotografia de conteúdo'}))).toBe(false);
+  expect(fireEvent.contextMenu(screen.getByText('Texto',{selector:'p'}))).toBe(true);
+  expect(fireEvent.contextMenu(a!)).toBe(true);
+  expect(fireEvent.contextMenu(screen.getByRole('textbox',{name:'Mensagem'}))).toBe(true);
+  expect(fireEvent.contextMenu(screen.getByText('Texto editável'))).toBe(true);
+  vi.stubGlobal('matchMedia',()=>({matches:false}));expect(fireEvent.contextMenu(screen.getByText('Histórias'))).toBe(true);
 });

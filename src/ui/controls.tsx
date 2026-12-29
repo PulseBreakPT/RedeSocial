@@ -129,7 +129,7 @@ export function Roll({ n, max }: { n: number; max: number }) {
 }
 export function Button({ variant = 'secondary', small, full, icon, tint, done, progress, style, children, type = 'button', ...rest }: Look & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
   return (
-    <button type={type} {...(variant === 'primary' && !full && magnet)} {...rest} {...stylex.props(s.btn, (variant === 'yes' || variant === 'no') && s.primary, s[variant], small && s.small, full && s.full, progress !== undefined && s.morph, progress != null && s.bar, style)}>
+    <button data-ui-chrome type={type} {...(variant === 'primary' && !full && magnet)} {...rest} {...stylex.props(s.btn, (variant === 'yes' || variant === 'no') && s.primary, s[variant], small && s.small, full && s.full, progress !== undefined && s.morph, progress != null && s.bar, style)}>
       {done ? <Drawn /> : icon && <Icon as={icon} size={18} style={tint && s.tint} />}{children}
       {progress != null && <span role="progressbar" aria-label={t('Progresso')} {...(progress !== true && { 'aria-valuenow': Math.round(progress * 100) })} {...stylex.props(s.barFill, progress === true ? s.barSweep : s.barAt(`scaleX(${progress})`))} />}
     </button>
@@ -145,7 +145,7 @@ export function Go({ to, style, ground, ...rest }: Omit<LinkProps, 'style' | 'to
 }
 export function GoButton({ variant = 'secondary', small, full, icon, style, children, to }: Look & { to: string }) {
   return (
-    <Go to={to} {...(variant === 'primary' && !full && magnet)} style={[s.btn, (variant === 'yes' || variant === 'no') && s.primary, s[variant], small && s.small, full && s.full, style]}>
+    <Go data-ui-chrome to={to} {...(variant === 'primary' && !full && magnet)} style={[s.btn, (variant === 'yes' || variant === 'no') && s.primary, s[variant], small && s.small, full && s.full, style]}>
       {icon && <Icon as={icon} size={18} />}{children}
     </Go>
   );
@@ -154,7 +154,7 @@ export function GoButton({ variant = 'secondary', small, full, icon, style, chil
 export function IconButton({ label, icon, bad, filled, count = 0, size = 21, style, ...rest }:
   { label: string; icon: LucideIcon; /** Apaga ou tira. */ bad?: boolean; filled?: boolean; count?: number; size?: number; style?: StyleXStyles } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
   return (
-    <button type="button" aria-label={count ? t('{label} ({n} por ver)', { label, n: count }) : label} data-dica={label} {...rest} {...stylex.props(s.icon, bad && s.bad, style)}>
+    <button data-ui-chrome type="button" aria-label={count ? t('{label} ({n} por ver)', { label, n: count }) : label} data-dica={label} {...rest} {...stylex.props(s.icon, bad && s.bad, style)}>
       <Icon as={icon} size={size} filled={filled} />
       {count > 0 && <span aria-hidden {...stylex.props(s.count)}><Roll n={count} max={9} /></span>}
     </button>
