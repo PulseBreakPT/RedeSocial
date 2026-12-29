@@ -38,6 +38,12 @@ describe('recuperação de endereços inexistentes', () => {
     open('/ajuda');
     expectDestination('Pesquisar', '/pesquisa');
   });
+  it('um erro de escrita em pesquisa oferece só um destino para pesquisar', () => {
+    open('/pesqusa');
+    const links = screen.getAllByRole('link').filter(a => a.getAttribute('href') === '/pesquisa');
+    expect(links).toHaveLength(1);
+    expectDestination('Pesquisar', '/pesquisa');
+  });
   it('um endereço desconhecido oferece a pesquisa e o início', () => {
     open('/xyzqwert');
     expect(screen.getByRole('link', { name: 'Pesquisar' }).getAttribute('href')).toBe('/pesquisa');
