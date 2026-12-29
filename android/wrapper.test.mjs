@@ -10,8 +10,8 @@ test('wrapper fixa API 36 e dependências; sem permissões sensíveis ou WebView
   const build=read('./app/build.gradle'),manifest=read('./app/src/main/AndroidManifest.xml');
   assert.match(build,/targetSdk 36/);assert.match(build,/compileSdk 36/);assert.match(build,/minSdk 24/);assert.match(build,/buildToolsVersion '36\.0\.0'/);assert.match(build,/androidbrowserhelper:2\.8\.0/);
   assert.match(build,/applicationId 'pt\.lusorae\.app'/);
-  assert.ok(build.includes("providers.gradleProperty('versionCode').getOrElse('7')"));
-  assert.ok(build.includes("providers.gradleProperty('versionName').getOrElse('0.1.6')"));
+  assert.ok(build.includes("providers.gradleProperty('versionCode').getOrElse('8')"));
+  assert.ok(build.includes("providers.gradleProperty('versionName').getOrElse('0.1.7')"));
   assert.match(manifest,/android:usesCleartextTraffic="false"/);assert.match(manifest,/android:allowBackup="false"/);
   assert.match(manifest,/android:value="customtabs"/);assert.doesNotMatch(manifest,/WebViewFallbackActivity|android:value="webview"/);
   assert.deepEqual([...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map(m=>m[1]),['android.permission.INTERNET']);
