@@ -8,6 +8,8 @@ import type { Lost, Weather } from './weather';
 export interface Env {
   /** Primeira beta real apenas para pessoas adultas; nunca para a demonstração. */
   adultBetaOnly?: boolean;
+  /** Fecho de inscrições imposto no arranque; independente das pausas administrativas. */
+  registrationClosedByConfig?: boolean;
   /** Gate de aceitação explícita para criação/envio de UGC no servidor real. */
   requireTermsForUgc?: boolean;
   linkedAccounts?(id:string):readonly string[];

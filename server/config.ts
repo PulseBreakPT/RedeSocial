@@ -3,7 +3,13 @@ import {turnConfig} from './ice';
 const e = process.env, on = (v?: string) => v === '1' || v === 'true';
 const bindHost = e.LARGO_BIND_HOST?.trim() || undefined;
 const url = (e.PUBLIC_URL ?? e.RENDER_EXTERNAL_URL ?? '').replace(/\/+$/, '');
+function registrationFlag(v:string|undefined):boolean {
+  if(v===undefined||v==='0')return false;
+  if(v==='1')return true;
+  throw new Error('LUSORAE_REGISTRATION_CLOSED deve ser 0 ou 1, ou ficar ausente.');
+}
 export const config = {
+  registrationClosedByConfig: registrationFlag(e.LUSORAE_REGISTRATION_CLOSED),
   production: e.NODE_ENV === 'production' || !!e.RENDER || url.startsWith('https://'),
   // A primeira beta real é 18+. A demonstração local não usa esta configuração.
   adultBetaOnly: e.LUSORAE_BETA_ADULTS_ONLY==='0'||e.LUSORAE_BETA_ADULTS_ONLY==='false' ? false : on(e.LUSORAE_BETA_ADULTS_ONLY)||e.NODE_ENV==='production'||!!e.RENDER||url.startsWith('https://'),

@@ -71,7 +71,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   }
   const env: Env = {
     // O servidor real não dispõe ainda de prova de relação parental. O motor simulado não é evidência.
-    requireGuardianVerification: true, requireTermsForUgc:true, adultBetaOnly:cfg.adultBetaOnly,
+    requireGuardianVerification: true, requireTermsForUgc:true, adultBetaOnly:cfg.adultBetaOnly, registrationClosedByConfig:cfg.registrationClosedByConfig,
     linkedAccounts:id=>identities.get(id)??[id],
     ...(backup && { backups: encryptedBackups(db,vault,backup) }),
     trustedReporters: new Set((process.env.LARGO_TRUSTED_REPORTERS??'').split(',').map(k=>k.trim()).filter(Boolean)),
