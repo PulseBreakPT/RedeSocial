@@ -3,14 +3,14 @@ import { ArrowDown, ArrowUp, TriangleAlert, UsersRound } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Post } from '../../core/types';
 import type { In } from '../api/backend';
-import { queryClient, usePages } from '../api/queries';
-import { back } from '../lib/back';
+import { pages, queryClient, usePages } from '../api/queries';
+import { back, here } from '../lib/back';
+import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { t } from '../lib/i18n';
-import { calm, plural } from '../lib/util';
+import { calm } from '../lib/util';
 import { fresh } from '../layout/live';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Button, Card, Empty } from '../ui/controls';
-import { Faces } from '../ui/Faces';
 import { PostSkeleton } from '../ui/Skeleton';
 import { chapters } from './Chapters';
 import { Suggestions } from './people';
@@ -62,10 +62,22 @@ const Endless = ({ q, empty, end, extra: more, draw, since }: { q: ReturnType<ty
   if (failed && !list?.length) return failed;
   return <>{draw && list?.length ? draw(list) : <PostList posts={list} empty={empty} extra={extra} />}<div ref={mark}>{q.isFetchingNextPage && <PostSkeleton count={1} />}</div>{failed}{!!list?.length && !q.error && !q.hasNextPage && end && <p data-mar="vazio" {...stylex.props(s.end)}>{end}</p>}</>;
 };
-export const refreshFeed = () => { fresh.set([]); void queryClient.resetQueries({ queryKey: ['posts', 'getFeed'] }); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); };
+/** Só confirma novidades depois de uma leitura bem-sucedida do feed que está aberto. */
+export const refreshFeed = async (scope?:string,unseen?:boolean) => {
+  const queryKey=scope?pages('getFeed',{scope,...(unseen&&{fresh:true})}).queryKey:['posts','getFeed'];
+  const filters={queryKey,type:'active' as const,exact:!!scope},active=queryClient.getQueryCache().findAll(filters),q=active[0];
+  // O fallback do cabeçalho perto só é inequívoco quando há um único feed ativo.
+  if(active.length!==1||!q||q.state.fetchStatus!=='idle')return;
+  const epoch=sessionDraftEpoch(),route=here(),updates=q.state.dataUpdateCount;
+  try{await queryClient.refetchQueries(filters,{throwOnError:true,cancelRefetch:false});}catch{return;}
+  if(epoch!==sessionDraftEpoch()||route!==here()||!q.isActive()||q.state.status!=='success'||q.state.fetchStatus!=='idle'||q.state.dataUpdateCount<=updates)return;
+  const received=new Set((q.state.data as {pages:{items:Post[]}[]}|undefined)?.pages.flatMap(p=>p.items.map(i=>i.id)));
+  fresh.set(l=>l.filter(k=>!received.has(k.post)));
+  scrollTo({top:0,behavior:calm()?'auto':'smooth'});
+};
 export function Feed({ scope, go, between, unseen }: { scope: string; unseen?: boolean; /** O que entra depois de cada publicação. A primeira é sempre uma publicação, para ser o que se vê ao entrar. */ between?: Between | undefined; /** Abre outro separador do início. */ go?: (scope: string) => void }) {
-  const q = usePages('getFeed', { scope, ...(unseen && { fresh: true }) }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), news = waiting.filter((k) => !shown.has(k.post)), n = news.length, by = [...new Map(news.map((k) => [k.who.id, k.who])).values()].reverse();
-  return <>{n > 0 && <Button variant="primary" icon={ArrowUp} style={s.fresh} onClick={refreshFeed}><Faces who={by} size={24} on="solid" />{plural(n, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={scope === 'paraTi' && go ? (list, done) => { const all = chapters(list, done, go); for (const [k, block] of Object.entries(between ?? {})) all[Number(k)] = <>{block}{all[Number(k)]}</>; return all; } : scope === 'amigos' ? { 6: <Slot><Suggestions /></Slot> } : undefined} end={<><strong {...stylex.props(s.endBig)}>{t('Já viste as novidades.')}</strong>{t('Está tudo visto. Vai dar uma volta, que isto não foge.')}</>} empty={unseen ? <Empty icon={UsersRound} title={t('Já viste tudo')}>{t('Está tudo visto. Passa por cá mais logo.')}</Empty> : <Empty icon={UsersRound} title={t('O Lusorae ainda está sossegado')}>{t('Junta amigos ou entra numa comunidade, e isto ganha logo outra vida.')}</Empty>} /></>;
+  const q = usePages('getFeed', { scope, ...(unseen && { fresh: true }) }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), news = waiting.some(k=>!shown.has(k.post));
+  return <>{news && <Button variant="primary" icon={ArrowUp} style={s.fresh} onClick={()=>void refreshFeed(scope,unseen)} disabled={q.isFetching} progress={q.isRefetching?true:null}>{t('Atualizar novidades')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={scope === 'paraTi' && go ? (list, done) => { const all = chapters(list, done, go); for (const [k, block] of Object.entries(between ?? {})) all[Number(k)] = <>{block}{all[Number(k)]}</>; return all; } : scope === 'amigos' ? { 6: <Slot><Suggestions /></Slot> } : undefined} end={<><strong {...stylex.props(s.endBig)}>{t('Já viste as novidades.')}</strong>{t('Está tudo visto. Vai dar uma volta, que isto não foge.')}</>} empty={unseen ? <Empty icon={UsersRound} title={t('Já viste tudo')}>{t('Está tudo visto. Passa por cá mais logo.')}</Empty> : <Empty icon={UsersRound} title={t('O Lusorae ainda está sossegado')}>{t('Junta amigos ou entra numa comunidade, e isto ganha logo outra vida.')}</Empty>} /></>;
 }
 /** O que uma pesquisa encontra, até ao fim. */
 export const Found = ({ input, ...rest }: { input: Omit<In<'getFound'>, 'after'>; empty: ReactNode; end?: string }) => <Endless q={usePages('getFound', input)} {...rest} />;
