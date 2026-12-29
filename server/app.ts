@@ -30,6 +30,7 @@ import { tick } from '../core/tick';
 import { childSafetyAlerts, childSafetyConfig } from './childSafetyAlerts';
 import { selectDatabaseBackend, type Config } from './config';
 import * as ext from './services';
+import { recoveryDeliveryMetrics } from './recoveryDeliveryMetrics';
 import { disk, postgres, sqlite, type Change } from './storage';
 import { assertPrivateStorage } from './storageSecurity';
 import { forecaster } from '../core/weather';
@@ -58,7 +59,8 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
 
   // ---------- pessoas ligadas ----------
   const live = new Map<string, Set<WebSocket>>(), bySession = new Map<string, Set<WebSocket>>(), gone = new Map<string, NodeJS.Timeout>();
-  const deliver = services.deliver ?? ext.deliverer(cfg), push = ext.pusher(cfg, vault), ai = services.ai ?? ext.brain(cfg), mailed = new Map<string, number>();
+  const recoveryDelivery = recoveryDeliveryMetrics(line => console.info(line));
+  const deliver = services.deliver ?? ext.deliverer(cfg,recoveryDelivery.record), push = ext.pusher(cfg, vault), ai = services.ai ?? ext.brain(cfg), mailed = new Map<string, number>();
   const reservedAlerts=childSafetyAlerts(vault,childSafetyConfig(cfg),deliver,settle);
   const backup = backupConfig(cfg.backupDir,cfg.backupKey,[cfg.web,cfg.media]);
   const identities=new Map<string,string[]>();
@@ -234,7 +236,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     w.on('close', () => { connections.delete(w); bySession.get(session)?.delete(w); if (!bySession.get(session)?.size) bySession.delete(session); const l = live.get(me); l?.delete(w); if (l?.size) return; live.delete(me); if (db.users.has(me)) { db.users.patch(me, { seen: Date.now() }); presence(me); } if(!draining)gone.set(me, setTimeout(() => { gone.delete(me); dropFromRooms(ctx(me), me); void settle(); }, 20_000).unref()); void settle(); });
   }
   let nextReview=0;
-  const beat = setInterval(() => { for (const w of wss.clients as Set<WebSocket & { alive?: boolean }>) { if (!authorisedSocket(w)) { w.close(4001); continue; } if (w.alive === false) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 25_000), clock = setInterval(() => { tick(as(ctx(), 'sistema'));
+  const beat = setInterval(() => { for (const w of wss.clients as Set<WebSocket & { alive?: boolean }>) { if (!authorisedSocket(w)) { w.close(4001); continue; } if (w.alive === false) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 25_000), clock = setInterval(() => { tick(as(ctx(), 'sistema')); recoveryDelivery.flush();
     if(process.env.LARGO_INACTIVE_CLEANUP==='1' && cfg.smtp && Date.now()>=nextReview){
       nextReview=Date.now()+86400000;
       void inactiveAccounts(as(ctx(),'sistema'),vault,deliver).then(settle).catch(()=>console.error('Falha na revisão de contas inativas.'));
