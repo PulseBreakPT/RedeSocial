@@ -24,9 +24,9 @@ afterEach(() => {
 });
 async function openReceipt() {
   render(<MemoryRouter initialEntries={['/denunciar']}><Denounce /></MemoryRouter>);
-  fireEvent.change(screen.getByRole('textbox', { name: 'Ligação para o conteúdo' }), { target: {value:'https://lusorae.pt/p/sintetico'}});
+  fireEvent.change(screen.getByRole('textbox', { name: /^Ligação para o conteúdo/ }), { target: {value:'https://lusorae.pt/p/sintetico'}});
   fireEvent.click(screen.getByRole('button', { name: 'Spam' }));
-  fireEvent.change(screen.getByRole('textbox', { name: 'Porque achas que é ilegal ou vai contra as regras?' }), { target: {value:'Texto neutro e fictício de ensaio.'}});
+  fireEvent.change(screen.getByRole('textbox', { name: /^Porque achas que é ilegal ou vai contra as regras/ }), { target: {value:'Texto neutro e fictício de ensaio.'}});
   fireEvent.change(screen.getByRole('textbox', { name: 'O teu nome' }), { target: { value:'Pessoa teste' } });
   fireEvent.change(screen.getByRole('textbox', { name: 'O teu email' }), { target: { value:'test@example.invalid' } });
   fireEvent.click(screen.getByRole('checkbox', {name:/Confirmo, de boa-fé/}));
