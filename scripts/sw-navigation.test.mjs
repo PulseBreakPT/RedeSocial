@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -184,4 +185,62 @@ test('root service worker never intercepts the reserved same-origin review path'
     assert.equal(w.navigate(path,{mode:'cors'}),undefined);
   }
   assert.equal(w.calls.fetch.length,0);assert.equal(w.calls.cache.length,0);
+});
+
+test('fallback branded and self-contained, no remote assets or scripts', async () => {
+  const w = worker(async () => { throw new Error('offline'); });
+  const r = await w.navigate('mensagens/synthetic?secret=value');
+  const html = await r.text(), style=html.match(/<style>([\s\S]*?)<\/style>/)?.[1];
+  assert.ok(style, 'single offline stylesheet present');
+  assert.equal((html.match(/<style>/g) ?? []).length, 1);
+  assert.match(html, /<html lang="pt-PT">/);
+  assert.match(html, /viewport-fit=cover/);
+  assert.match(html, /<main aria-labelledby="unavailable-title">/);
+  assert.match(html, /<h1 id="unavailable-title">Lusorae está temporariamente indisponível<\/h1>/);
+  assert.match(html, /<svg [^>]*aria-hidden="true"[^>]*focusable="false"/);
+  assert.match(html, /fill="#2A5CEA"/);
+  assert.match(style, /--blue:#2a5cea/);
+  assert.match(style, /system-ui/);
+  assert.match(style, /min-height:3\.25rem/);
+  assert.match(style, /focus-visible/);
+  assert.match(style, /prefers-color-scheme:dark/);
+  assert.doesNotMatch(html, /<script|<form|<link|<img|\bsrc\s*=|\bstyle\s*=|http-equiv=|secret=value|mensagens\/synthetic/i);
+  assert.doesNotMatch(style, /url\s*\(|@import/i);
+  const csp=r.headers.get('content-security-policy');
+  const hash=createHash('sha256').update(style).digest('base64');
+  assert.equal(csp, "default-src 'none'; style-src 'sha256-"+hash+"'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+  assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+  assert.equal(r.headers.get('x-content-type-options'),'nosniff');
+  assert.equal(w.calls.fetch.length,1);
+  assert.equal(w.calls.cache.length,0);
+  assert.equal(w.calls.put.length,0);
+});
+
+test('retry stays a single GET hyperlink to the current path and query for root and scoped apps', async () => {
+  for(const scope of ['https://lusorae.pt/','https://lusorae.pt/app/','https://lusorae.pt/__lusorae_review/app/']){
+    const w=worker(async()=>{throw new Error('network unavailable');},{scope});
+    const target=new URL('mensagens/synthetic?keep=1',scope);
+    const html=await(await w.navigate('mensagens/synthetic?keep=1')).text();
+    const links=[...html.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>/g)];
+    assert.equal(links.length,1);
+    assert.equal(links[0][1],'');
+    assert.equal(new URL(links[0][1],target).href,target.href);
+    assert.match(html, /<a href="">Tentar novamente<\/a>/);
+    assert.doesNotMatch(html, /<form|<base|<script|http-equiv=|<a[^>]*(?:target|download)=/i);
+    assert.equal(w.calls.fetch.length,1);
+    assert.equal(w.calls.fetch[0][0].method,'GET');
+    assert.equal(w.navigate('mensagens/synthetic',{method:'POST'}),undefined);
+    assert.equal(w.calls.fetch.length,1);
+  }
+});
+
+test('unavailable screen distinguishes HTTP 404 and 5xx from network failures without claiming offline state', async () => {
+  const message = async fetch => (await (await worker(fetch).navigate()).text());
+  assert.match(await message(async()=>new Response('private',{status:404})),/Esta página não pôde ser encontrada/);
+  const service=await message(async()=>new Response('private',{status:503}));
+  assert.match(service,/O serviço não respondeu corretamente/);
+  assert.doesNotMatch(service,/Verifica a ligação à Internet/);
+  const network=await message(async()=>{throw new Error('timeout or offline');});
+  assert.match(network,/Verifica a ligação à Internet ou tenta novamente/);
+  assert.doesNotMatch(network,/Estás sem Internet|Sem Internet/i);
 });
