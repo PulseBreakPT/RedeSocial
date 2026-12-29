@@ -4,11 +4,11 @@ vi.mock('../api/queries', () => ({ authQuery: {}, queryClient: {} }));
 vi.mock('./storyDrafts', () => ({ pruneStoryDrafts: vi.fn() }));
 import { check, newer } from './pwa';
 
-const current = '/assets/current.js';
+const current = 'assets/index-current.js';
 let script: HTMLScriptElement;
 beforeEach(() => {
   vi.useFakeTimers(); newer.set(false);
-  script = document.createElement('script'); script.type = 'module'; script.src = current;
+  script = document.createElement('script'); script.type = 'module'; script.src = `/${current}`;
   document.head.append(script);
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
 });
@@ -35,7 +35,7 @@ it('cancela uma leitura de manifesto que não termina e permite nova verificaç�
   await vi.advanceTimersByTimeAsync(8000);
   expect(fetch.mock.calls[0][1]?.signal?.aborted).toBe(true);
   await first; expect(newer.get()).toBe(false); expect(vi.getTimerCount()).toBe(0);
-  fetch.mockResolvedValueOnce(response(['/assets/latest.js']));
+  fetch.mockResolvedValueOnce(response(['assets/index-latest.js']));
   await check(); expect(newer.get()).toBe(true); expect(fetch).toHaveBeenCalledTimes(2);
 });
 it('cancela também o corpo do manifesto atrasado sem sinalizar atualização falsa', async () => {
@@ -48,7 +48,7 @@ it('cancela também o corpo do manifesto atrasado sem sinalizar atualização fa
   await first; expect(newer.get()).toBe(false); expect(vi.getTimerCount()).toBe(0);
 });
 it('mantém o comportamento offline e sinaliza uma versão nova apenas com resposta válida', async () => {
-  const fetch = vi.fn(async () => response(['/assets/new.js'])); vi.stubGlobal('fetch', fetch);
+  const fetch = vi.fn(async () => response(['assets/index-new.js'])); vi.stubGlobal('fetch', fetch);
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false); await check(); expect(fetch).not.toHaveBeenCalled();
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
   await check(); expect(newer.get()).toBe(true); await check(); expect(fetch).toHaveBeenCalledOnce();

@@ -11,13 +11,31 @@ export const install = store<Install | null>(null);
 export const installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 /** Saiu uma versão nova enquanto a página estava aberta. */
 export const newer = store(false);
-/** Compara o ficheiro que está a correr com os que o sítio tem agora: se já não consta, há versão nova. */
+/** O Vite produz uma única entrada index-[hash].js em assets, incluída em ficheiros.json. */
+const releaseEntry = /^assets\/index-[A-Za-z0-9_-]+\.js$/;
 let checking = false;
 export async function check() {
-  const mine = document.querySelector<HTMLScriptElement>('script[type=module][src]')?.src; if (!mine || checking || newer.get() || !navigator.onLine) return;
+  const src = document.querySelector<HTMLScriptElement>('script[type=module][src]')?.src;
+  if (!src || checking || newer.get() || !navigator.onLine) return;
+  let current: string;
+  try {
+    const mine = new URL(src, location.href), base = new URL(import.meta.env.BASE_URL, location.origin);
+    if (base.origin !== location.origin || mine.origin !== base.origin || !mine.pathname.startsWith(base.pathname)) return;
+    current = mine.pathname.slice(base.pathname.length);
+  } catch { return; }
+  if (!releaseEntry.test(current)) return;
   checking = true;
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 8000);
-  try { const r = await fetch(`${import.meta.env.BASE_URL}ficheiros.json`, { cache: 'no-store', signal: controller.signal }); if (!r.ok) return; const list = await r.json() as string[]; if (Array.isArray(list) && list.length && !list.some((f) => mine.endsWith(f))) newer.set(true); } catch { /* sem rede ou tempo esgotado: fica para a próxima */ }
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}ficheiros.json`, { cache: 'no-store', mode: 'same-origin', signal: controller.signal });
+    if (!r.ok) return;
+    const list: unknown = await r.json();
+    // Um inventário parcial ou inválido é estado desconhecido. Não anuncia uma
+    // atualização e deixa a próxima verificação recuperar de forma natural.
+    if (!Array.isArray(list) || !list.every((f) => typeof f === 'string' && f.length > 0)) return;
+    const entries = list.filter((f: string) => releaseEntry.test(f));
+    if (entries.length === 1 && entries[0] !== current) newer.set(true);
+  } catch { /* sem rede ou tempo esgotado: fica para a próxima */ }
   finally { clearTimeout(timer); checking = false; }
 }
 export function startPwa() {
