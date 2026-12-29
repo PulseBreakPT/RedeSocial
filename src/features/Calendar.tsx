@@ -1,7 +1,7 @@
 // Os encontros vistos num calendário, ao mês ou à semana, e a leitura de ficheiros .ics.
 import * as stylex from '@stylexjs/stylex';
 import { CalendarDays, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { EventView } from '../../core/types';
 import { rpc } from '../api/backend';
 import { touch } from '../api/queries';
@@ -12,7 +12,7 @@ import { fullDate, plural, sameDay } from '../lib/util';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Button, Card, Empty, Heading, IconButton } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { CheckRow, Chips, Line, Pad, Row, Stack, Text } from '../ui/kit';
+import { CheckRow, Chips, Line, Pad, Row, Stack, Text, Wrong } from '../ui/kit';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 
@@ -32,9 +32,33 @@ export function Calendar({ events }: { events: EventView[] }) {
 
 // ---------- trazer encontros de outra agenda ----------
 function Import({ list, onClose }: { list: Found[]; onClose: () => void }) {
-  const [off, setOff] = useState<number[]>([]), [busy, setBusy] = useState(false), chosen = list.filter((_, i) => !off.includes(i));
-  const go = async () => { setBusy(true); let n = 0; for (const e of chosen) try { await rpc('saveEvent', { name: e.name, about: e.about, at: e.at, ...(e.until && { until: e.until }), place: e.place, audience: 'convidados', tone: 0 }); n++; } catch (x) { toast((x as Error).message); break; } setBusy(false); touch('events'); if (n) { toast(t('Já cá estão {n}. Só tu os vês, até convidares alguém.', { n: plural(n, 'encontro', 'encontros') })); onClose(); } };
-  return <Dialog title={t('Trazer do calendário')} onClose={onClose} foot={<Button variant="primary" disabled={busy || !chosen.length} onClick={() => void go()}>{busy ? t('A trazer…') : t('Trazer {n}', { n: chosen.length })}</Button>}><Stack><Text kind="muted">{t('Escolhe o que queres trazer. Nada é publicado: ficam só para ti e para quem convidares.')}</Text>{list.map((e, i) => <CheckRow key={i} label={e.name} hint={[fullDate(e.at), e.place].filter(Boolean).join(', ')} checked={!off.includes(i)} onChange={(v) => setOff(v ? off.filter((k) => k !== i) : [...off, i])} />)}</Stack></Dialog>;
+  const [off, setOff] = useState<number[]>([]), [saved, setSaved] = useState<number[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState(''), sending = useRef(false), alive = useRef(true);
+  const chosen = list.map((e, i) => ({ e, i })).filter(({ i }) => !off.includes(i) && !saved.includes(i));
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const go = async () => {
+    if (sending.current || !chosen.length) return;
+    sending.current = true; setBusy(true); setError('');
+    let n = 0;
+    try {
+      for (const { e, i } of chosen) {
+        if (!alive.current) break;
+        try {
+          await rpc('saveEvent', { name: e.name, about: e.about, at: e.at, ...(e.until && { until: e.until }), place: e.place, audience: 'convidados', tone: 0 });
+          n++;
+          if (alive.current) setSaved((l) => [...l, i]);
+        } catch (x) {
+          if (alive.current) setError(t('Não foi possível confirmar «{name}»: {error} Verifica se já aparece em Eventos antes de tentar outra vez.', { name: e.name, error: (x as Error).message }));
+          break;
+        }
+      }
+      if (n) touch('events');
+      if (n === chosen.length || !alive.current && n) {
+        toast(t('Já cá estão {n}. Só tu os vês, até convidares alguém.', { n: plural(saved.length + n, 'encontro', 'encontros') }));
+        if (alive.current) onClose();
+      }
+    } finally { sending.current = false; if (alive.current) setBusy(false); }
+  };
+  return <Dialog title={t('Trazer do calendário')} onClose={onClose} foot={<Button variant="primary" disabled={busy || !chosen.length} onClick={() => void go()}>{busy ? t('A trazer…') : t('Trazer {n}', { n: chosen.length })}</Button>}><Stack><Text kind="muted">{t('Escolhe o que queres trazer. Nada é publicado: ficam só para ti e para quem convidares.')}</Text>{list.map((e, i) => <fieldset key={i} disabled={busy || saved.includes(i)} style={{ border: 0, padding: 0, margin: 0, minInlineSize: 0 }}><CheckRow label={e.name} hint={[fullDate(e.at), e.place, saved.includes(i) && t('Já importado')].filter(Boolean).join(', ')} checked={!off.includes(i)} onChange={(v) => setOff((l) => v ? l.filter((k) => k !== i) : [...l, i])} /></fieldset>)}<div><div role="status">{busy && <Text kind="small">{t('A importar…')}</Text>}{saved.length > 0 && <Text kind="small">{t('Já importados: {n}', { n: plural(saved.length, 'encontro', 'encontros') })}</Text>}</div><Wrong>{error}</Wrong></div></Stack></Dialog>;
 }
 export async function importIcs() {
   const [f] = await pick('.ics,text/calendar'); if (!f) return; if (f.size > 1_000_000) return toast(t('Este ficheiro é grande demais, desculpa.'));
