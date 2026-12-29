@@ -9,7 +9,7 @@ const loaded={Composer:()=>null};
 afterEach(()=>{cleanup();toast.mockClear();});
 it('um segundo pedido explícito recupera de uma falha de import sem fechar a página',async()=>{
   const load=vi.fn<()=>Promise<typeof loaded>>().mockRejectedValueOnce(new Error('falha sintética')).mockResolvedValueOnce(loaded);
-  const {result,rerender}=renderHook(({request}:{request:ComposerState|null})=>useComposerModule(load,request),{initialProps:{request:make()}});
+  const {result,rerender}=renderHook(({request}:{request:ComposerState|null})=>useComposerModule(load,request),{initialProps:{request:make() as ComposerState|null}});
   await waitFor(()=>expect(toast).toHaveBeenCalledOnce());
   expect(result.current).toBeUndefined();expect(load).toHaveBeenCalledOnce();
   rerender({request:make()});
@@ -20,7 +20,7 @@ it('um erro tardio de um pedido entretanto fechado não mostra aviso obsoleto',a
   let reject!:(e:Error)=>void;
   const pending=new Promise<typeof loaded>((_,no)=>{reject=no;});
   const load=vi.fn<()=>Promise<typeof loaded>>().mockReturnValueOnce(pending).mockResolvedValueOnce(loaded);
-  const {rerender,result}=renderHook(({request}:{request:ComposerState|null})=>useComposerModule(load,request),{initialProps:{request:make()}});
+  const {rerender,result}=renderHook(({request}:{request:ComposerState|null})=>useComposerModule(load,request),{initialProps:{request:make() as ComposerState|null}});
   rerender({request:null});
   await act(async()=>{reject(new Error('falha sintética tardia'));});
   expect(toast).not.toHaveBeenCalled();expect(result.current).toBeUndefined();
@@ -31,7 +31,7 @@ it('só o pedido atual pode concluir e um módulo já carregado é reutilizado',
   let resolve!: (m:typeof loaded)=>void;
   const previous=new Promise<typeof loaded>(r=>{resolve=r;});
   const load=vi.fn<()=>Promise<typeof loaded>>().mockReturnValueOnce(previous).mockResolvedValueOnce(loaded);
-  const {rerender,result}=renderHook(({request}:{request:ComposerState|null})=>useComposerModule(load,request),{initialProps:{request:make()}});
+  const {rerender,result}=renderHook(({request}:{request:ComposerState|null})=>useComposerModule(load,request),{initialProps:{request:make() as ComposerState|null}});
   rerender({request:{start:'foto'}});
   await waitFor(()=>expect(result.current).toBe(loaded));
   await act(async()=>{resolve({Composer:()=>null});});
