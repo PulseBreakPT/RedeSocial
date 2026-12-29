@@ -80,3 +80,25 @@ it('move o foco para o passo seguinte só após a confirmação sintética de en
  expect(screen.getByLabelText('Código')).toBeTruthy();
  expect(auth.mock.calls.some(([op])=>op==='loginCode')).toBe(false);
 },45000);
+it('separa o nome da nova palavra-passe das instruções acessíveis de recuperação',async()=>{
+ await draw();
+ fireEvent.click(screen.getByRole('button',{name:'Esqueci-me da palavra-passe'}));
+ const input=screen.getByLabelText('Nova palavra-passe',{exact:true}) as HTMLInputElement;
+ const hint=screen.getByText('Pelo menos 15 caracteres.');
+ expect(input.type).toBe('password');
+ expect(input.minLength).toBe(15);
+ expect(input.autocomplete).toBe('new-password');
+ expect(input.required).toBe(true);
+ expect(hint.id).not.toBe('');
+ expect(document.getElementById(input.getAttribute('aria-describedby')!)).toBe(hint);
+ fireEvent.click(screen.getByRole('button',{name:'Mostrar'}));
+ expect(screen.getByRole('textbox',{name:'Nova palavra-passe',description:'Pelo menos 15 caracteres.'})).toBe(input);
+ fireEvent.click(screen.getByRole('button',{name:'Esconder'}));
+ expect(input.type).toBe('password');
+ expect(document.getElementById(input.getAttribute('aria-describedby')!)).toBe(hint);
+ fireEvent.click(screen.getByRole('button',{name:'Voltar'}));
+ const current=screen.getByLabelText('Palavra-passe',{exact:true}) as HTMLInputElement;
+ expect(current.getAttribute('aria-describedby')).toBeNull();
+ expect(current.autocomplete).toBe('current-password');
+ expect(auth.mock.calls.some(([op])=>op==='sendCode'||op==='reset'||op==='login')).toBe(false);
+},45000);
