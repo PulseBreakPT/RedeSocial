@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULTS } from '../../core/ctx';
@@ -41,6 +41,7 @@ describe('preferências de recomendações', () => {
     fireEvent.click(button()); fireEvent.click(button());
     expect(ask).toHaveBeenCalledTimes(1);
     expect(button().disabled).toBe(true);
+    expect(within(screen.getByRole('group', {name:'fotografia'})).getByRole('button', {name:'Mais'}).matches(':disabled')).toBe(true);
     await act(async () => confirm('sim'));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith('resetFeed', undefined));
     fireEvent.click(button());
