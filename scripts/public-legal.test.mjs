@@ -127,6 +127,14 @@ test('gera a via externa destacada apenas com prova correspondente na fonte, sem
    assert.equal(result.accountDeletion.requestChannel,verified?'email-contact-validated-in-source':'blocked-unverified-contact');
    assert.equal(result.accountDeletion.publicAvailability,'not-verified-by-build');
    assert.equal(d.querySelectorAll('script,form,iframe,img,source,[src],[srcset]').length,0);
+   const deadline=d.getElementById('prazo-resposta');
+   assert.ok(deadline);
+   assert.match(textOf(deadline),/conta e dados selecionados/);
+   assert.match(textOf(deadline),/sem demora injustificada.*um mês.*receção do pedido/);
+   assert.match(textOf(deadline),/até mais dois meses.*complexidade.*número de pedidos/);
+   assert.match(textOf(deadline),/primeiro mês.*prorrogação.*motivo/);
+   assert.match(textOf(deadline),/prazo de resposta.*não.*apagamento imediato/);
+   assert.equal(deadline.querySelector('a').href,origin+'privacidade.html#direitos');
    const selective=d.getElementById('dados-selecionados');
    assert.ok(selective);
    assert.match(textOf(selective),/sem apagar a conta/);

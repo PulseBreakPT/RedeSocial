@@ -129,6 +129,9 @@ export async function buildPublicLegal(out,root=process.cwd(),publicOrigin=ORIGI
    'Se tens acesso autorizado à beta, podes usar diretamente a via interativa [Apagar conta e dados](/apagar-conta), no navegador, com autenticação legítima e confirmação da conta própria. A beta privada ainda restringe o acesso a essa via.',
    deletion,
    'Consulta a [Política de privacidade — conservação](/privacidade#tempo) e os [direitos](/privacidade#direitos) para conhecer os dados e limites aplicáveis. Não envies palavras-passe, códigos ou documentos.',
+  ])+section('prazo-resposta','Prazo de resposta aos pedidos',[
+   'Nos pedidos de apagamento de conta e dados selecionados, o artigo 12.º, n.º 3, do RGPD exige que sejam comunicadas as medidas tomadas sem demora injustificada e no prazo de um mês após a receção do pedido. Quando necessário, esse prazo pode ser prolongado até mais dois meses, em função da complexidade e do número de pedidos. No primeiro mês, tens de ser informado da prorrogação e do motivo da demora.',
+   'Este é o prazo de resposta ao pedido, não uma promessa de apagamento imediato nem uma autorização para adiar indevidamente o apagamento. Consulta os teus [direitos na Política de privacidade](/privacidade#direitos).',
   ])+section('dados-selecionados','Apagar dados selecionados sem apagar a conta',[
    'No Lusorae Rede Social Portuguesa podes apagar conteúdos teus sem apagar a conta. Se tens acesso autorizado à aplicação, inicia sessão com a tua conta e segue estes passos:',
    {list:[
