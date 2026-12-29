@@ -1,3 +1,4 @@
+import {activityEmail} from '../core/emailTemplates';
 import { requireTermsForUgc } from '../core/termsGate';
 // O servidor: um processo que atende pedidos, mantém as ligações abertas e entrega o site.
 import { annualReport, checkExposure, inactiveAccounts } from './trust';
@@ -76,7 +77,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     // O servidor pede por toda a gente: quem dá o tempo não chega a ver o endereço de ninguém.
     weather: services.weather ?? forecaster({ agent: `${cfg.site.replace(/[^\x20-\x7e]/g, '')}/1.0 (+${cfg.url})` }), ...(ai && { ai }), after: (ms, fn) => { setTimeout(() => { fn(); void settle(); }, ms).unref(); },
     emit(to, e) { const m = JSON.stringify(e); for (const u of to) for (const s of live.get(u) ?? []) if(!authorisedSocket(s))s.close(4001); else if(s.readyState===1&&s.bufferedAmount<2_000_000)s.send(m); },
-    push(user, n) { if (live.has(user)||adultBetaRestricted(ctx(user),db.users.get(user))) return; void push.send(user, n); const u = db.users.get(user), c = vault.creds.get(user), key = `${user}:${n.tag}`, now = Date.now(); if (u?.settings.email && c?.email && c.emailOk && (cfg.smtp || services.deliver) && (mailed.get(key) ?? 0) < now - 6 * 36e5) { if (mailed.size > 50_000) mailed.clear(); mailed.set(key, now); void deliver(c.email, n.title, `${n.text}\n\n${origin}${n.href}\n\nPara deixares de receber estes emails: ${origin}/definicoes/avisos`).catch(() => {}); } },
+    push(user, n) { if (live.has(user)||adultBetaRestricted(ctx(user),db.users.get(user))) return; void push.send(user, n); const u = db.users.get(user), c = vault.creds.get(user), key = `${user}:${n.tag}`, now = Date.now(); if (u?.settings.email && c?.email && c.emailOk && (cfg.smtp || services.deliver) && (mailed.get(key) ?? 0) < now - 6 * 36e5) { if (mailed.size > 50_000) mailed.clear(); mailed.set(key, now); const msg=activityEmail(cfg.site,origin); void deliver(c.email,msg.subject,msg.body).catch(() => {}); } },
     ...((cfg.smtp || services.deliver) && { write: (to: string, subject: string, text: string) => { void deliver(to, `${subject} | ${cfg.site}`, text).catch((e: Error) => console.error('Falha ao enviar email',cfg.production?'':e.name)); } }),
     dropMedia(ids) { if (ids.length) void files.drop(ids).catch((e) => console.error('Falha ao apagar ficheiros',cfg.production?'':(e as Error).name)); },
     closeAccount(u) { for (const s of purge(vault, u)) for (const w of bySession.get(s) ?? []) w.close(4001); },
