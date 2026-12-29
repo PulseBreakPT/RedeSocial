@@ -38,8 +38,8 @@ header[data-inicio]::before { content: none; }
 [data-inicio] [data-cabecalho] > div:last-child { margin-top: -8px; }
 [data-inicio] h1 { font-size: 25px; font-weight: 700; line-height: 1.14; letter-spacing: -.045em; overflow-wrap: anywhere; }
 [data-inicio] h1 > span { display: inline; color: var(--azul); }
-[data-agora] { color: var(--apoio); font-size: .875rem; }
-[data-agora] button { min-height: 44px; color: inherit; }
+[data-agora] { display: grid; gap: 12px; color: var(--apoio); font-size: .875rem; }
+
 [data-agora] > span:last-child:not(:only-child) { line-height: 1.35; }
 @media (min-width: 1241px) and (forced-colors: none) and (prefers-contrast: no-preference) {
   [data-cabecalho]:has([data-ria]) { padding-bottom: 68px; }
@@ -50,8 +50,18 @@ header[data-inicio]::before { content: none; }
   }
 }
 [data-inicio] .j-largo { align-self: stretch; grid-column: 1; display: grid; align-content: center; border-radius: 16px 16px 0 0; border-bottom: 0; }
+.j-topo, .j-topo > div, .j-topo button { display: flex; align-items: center; }
+.j-topo { min-height: 48px; justify-content: space-between; gap: 4px; padding: 4px 16px 0; font-size: .9375rem; }
+.j-topo > div { gap: 16px; }
+.j-topo button { min-height: 44px; font-size: .8125rem; color: var(--apoio); }
+.j-topo [aria-pressed] { gap: 4px; font-size: inherit; letter-spacing: -.025em; font-weight: 600; }
+.j-topo [aria-pressed=true] { color: var(--azul); }
+.j-topo [aria-pressed=true]::before { content: ''; width: 4px; height: 15px; border-radius: 99px; background: currentColor; }
+.j-topo b { display: inline-grid; place-items: center; min-width: 20px; padding: 1px 5px; font-size: .75rem; border-radius: 12px; background: var(--rio); }
+.j-topo button:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
+.j-topo > button { min-width: 0; max-width: 38%; }
 [data-inicio] .j-fila {
-  --margem: 16px; --w: 76px; margin: 0; padding: 16px var(--margem) 12px;
+  --margem: 16px; --w: 76px; margin: 0; padding: 6px var(--margem) 14px;
   /* Oito histórias cabem a partir de 668px. Só depois de ajustar a folga é que surgem as setas. */
   gap: clamp(4px, (100% - 8 * var(--w)) / 7, 12px); align-items: center;
 }
@@ -62,7 +72,7 @@ header[data-inicio]::before { content: none; }
 [data-inicio] .j-aro[data-ouro] { box-shadow: none; }
 [data-inicio] .j-aro::before { filter: saturate(1.3) brightness(.92); }
 [data-inicio] .j-mais i { box-shadow: 0 0 0 2px var(--folha); }
-[data-inicio] .j-seta { top: calc(50% - 32px); box-shadow: 0 2px 8px #11111130; }
+[data-inicio] .j-seta { top: calc(50% - 12px); box-shadow: 0 2px 8px #11111130; }
 @media (hover: hover) and (pointer: fine) {
   /* Manter a fila no mesmo sítio quando se passa de uma seta para duas. */
   [data-inicio] .j-largo:is([data-antes], [data-depois]) .j-fila {
@@ -78,7 +88,11 @@ header[data-inicio]::before { content: none; }
 [data-inicio] [data-nova] {
   grid-column: 1; padding: 12px 16px; align-self: stretch; border-radius: 0 0 16px 16px;
 }
-[data-inicio] [data-nova] > button { background: var(--rio); color: var(--apoio); }
+[data-inicio] [data-nova] > button { background: var(--rio); color: var(--apoio); border-radius: 12px; }
+[data-inicio] [data-nova] > button:hover { color: var(--azul); }
+[data-inicio] [data-atalhos] { gap: 2px; }
+[data-inicio] [data-atalhos] > button:first-child { background: #2a5cea; color: white; border-radius: 12px; }
+[data-inicio] [data-atalhos] > button:first-child:hover { background: #1f49c8; }
 [data-inicio] [data-atalhos] > button { color: var(--azul); }
 [data-inicio] [data-atalhos] > button:hover { background: var(--rio); }
 [data-inicio] [data-vistas] {
@@ -93,7 +107,8 @@ header[data-inicio]::before { content: none; }
   justify-content: center; flex: 1 0 auto; min-height: 48px; padding-inline: 10px;
   color: var(--apoio); background: transparent; border-radius: 8px; font-size: .875rem;
 }
-[data-inicio] [data-separadores] > button svg { display: none; }
+[data-inicio] [data-separadores] > button:not([aria-pressed=true]) svg { display: none; }
+[data-inicio] [data-separadores] > button[aria-pressed=true] { font-weight: 700; }
 [data-inicio] [data-separadores] > button:is([aria-pressed=true], :hover) { color: var(--azul); }
 [data-inicio] [data-separadores] > span { background: none; box-shadow: none; }
 [data-inicio] [data-separadores] > span::before { content: none; }
@@ -118,18 +133,17 @@ header[data-inicio]::before { content: none; }
   [data-inicio] [data-cabecalho] > div:last-child { margin: 0; }
   [data-inicio] [data-cabecalho] > div:first-child > div { display: flex; align-items: center; gap: 12px; flex-grow: 1; justify-content: space-between; }
   [data-inicio] [data-cabecalho] h1 + div { margin-top: 0; }
-  [data-inicio] [data-agora] > span { display: none; }
+  [data-inicio] [data-agora] { display: none; }
 }
 @media (max-width: 640px) {
   [data-inicio], [data-inicio] + div { --margem: 0px; }
   [data-inicio] > div { padding-top: 0; background: var(--folha); }
-  [data-inicio] [data-cabecalho] { min-height: 44px; padding: 0 16px; }
-  [data-inicio] h1 { font-size: 1rem; letter-spacing: -.025em; }
-  [data-inicio] [data-agora] { flex-wrap: nowrap; font-size: .8125rem; }
-  [data-inicio] [data-agora] > button { max-width: 38vw; }
+  /* O nome já faz parte do convite a publicar. Mantemos o título para leitores de ecrã. */
+  [data-inicio] [data-cabecalho] { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); padding: 0; }
+  .j-topo { padding-top: 0; min-height: 44px; }
   [data-inicio] .j-largo, [data-inicio] [data-nova] { border-radius: 0; border: 0; box-shadow: none; }
-  [data-inicio] .j-fila { padding: 4px 12px 8px; gap: 4px; --margem: 12px; }
-  [data-inicio] [data-nova] { gap: 8px; padding: 8px 16px; }
+  [data-inicio] .j-fila { padding: 4px 12px 10px; gap: 8px; --margem: 12px; }
+  [data-inicio] [data-nova] { gap: 8px; padding: 10px 16px; border-top: 1px solid var(--linha); }
   [data-inicio] [data-nova] > button { padding-inline: 12px; }
   [data-inicio] [data-vistas] { padding: 0 8px; margin-top: 0; }
   [data-inicio] [data-separadores] > button { flex-grow: 0; min-height: 44px; }
@@ -143,4 +157,18 @@ header[data-inicio]::before { content: none; }
 @media (forced-colors: active) {
   [data-inicio] [data-separadores] > button[aria-pressed=true] { border-bottom: 3px solid Highlight; }
   [data-inicio] .j-aro { outline: 2px solid Highlight; }
+}
+
+/* Conversa contínua sob a publicação. O traço une a primeira resposta ao campo. */
+[data-inicio] + div [data-p] header { align-items: center; }
+[data-inicio] + div [data-p] header > a:first-child:focus-visible { outline-offset: 3px; }
+[data-inicio] + div [data-resposta] { padding-top: 6px; padding-bottom: 6px; gap: 12px; }
+[data-inicio] + div [data-resposta] > span:last-child > span:first-child { padding: 0; background: none; }
+[data-inicio] + div [data-resposta] > span:last-child > span + span { padding-left: 0; color: var(--azul); }
+[data-inicio] + div [data-responder] { gap: 12px; padding-block: 10px 16px; }
+[data-inicio] + div [data-responder] > span:last-child { background: var(--rio); border-radius: 12px; }
+@media (min-width: 641px) {
+  [data-inicio] + div [data-resposta]:has(+ [data-responder])::after {
+    content: ''; position: absolute; width: 2px; left: 39px; top: 44px; bottom: -10px; background: var(--linha);
+  }
 }
