@@ -1,0 +1,82 @@
+# MODELO ISOLADO: não instalar, não incluir nem adaptar automaticamente em produção.
+# Para ensaio, criar dois upstreams sintéticos no loopback, usar nomes reservados
+# .invalid, ficheiro review-model.htpasswd fictício e diretório próprio de Nginx.
+# TLS é modelado; não certifica HTTPS real nem a instância review instalada.
+worker_processes 1;
+error_log stderr warn;
+pid model.pid;
+events { worker_connections 64; }
+http {
+    access_log off;
+    map $http_upgrade $model_connection_upgrade { default upgrade; '' close; }
+    upstream public_model { server 127.0.0.1:19091; }
+    upstream review_model { server 127.0.0.1:19092; }
+    server {
+        listen 127.0.0.1:19090 default_server;
+        server_name _;
+        return 421;
+    }
+    server {
+        listen 127.0.0.1:19090;
+        server_name public.example.invalid;
+        # A rota normal não usa o mapa remote_user nem o upstream de revisão.
+        auth_basic off;
+        # Cabeçalhos reais e exceções legais/DAL são preservados na implantação;
+        # nenhuma destas rotas está a ser tornada pública pelo modelo.
+        location = /saude { return 404; }
+        location = /transparencia.json { return 404; }
+        location = /sitemap.xml { return 404; }
+        location = /robots.txt { return 404; }
+        location = /__lusorae_review { return 404; }
+        location ^~ /__lusorae_review/ { return 404; }
+        location / {
+            proxy_pass http://public_model;
+            proxy_http_version 1.1;
+            proxy_set_header Host public.example.invalid;
+            proxy_set_header X-Forwarded-Proto https;
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_set_header X-Forwarded-Host "";
+            proxy_set_header Forwarded "";
+            proxy_set_header Authorization "";
+            proxy_set_header X-Forwarded-User "";
+            proxy_set_header X-Review "";
+            proxy_set_header X-Lusorae-Review-Helper "";
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $model_connection_upgrade;
+            proxy_cache off;
+            proxy_next_upstream off;
+            proxy_intercept_errors off;
+            add_header X-Robots-Tag "noindex, nofollow" always;
+        }
+    }
+    server {
+        listen 127.0.0.1:19090;
+        server_name review.example.invalid;
+        # Gateway permanece obrigatório e separado para toda a origem review.
+        # Criar exclusivamente com credenciais fictícias para o ensaio local.
+        satisfy all;
+        auth_basic "Synthetic review model";
+        auth_basic_user_file review-model.htpasswd;
+        location = /__lusorae_review { return 404; }
+        location ^~ /__lusorae_review/ { return 404; }
+        location / {
+            proxy_pass http://review_model;
+            proxy_http_version 1.1;
+            proxy_set_header Host review.example.invalid;
+            proxy_set_header X-Forwarded-Proto https;
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_set_header X-Forwarded-Host "";
+            proxy_set_header Forwarded "";
+            proxy_set_header Authorization "";
+            proxy_set_header X-Forwarded-User "";
+            proxy_set_header X-Review "";
+            proxy_set_header X-Lusorae-Review-Helper "";
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $model_connection_upgrade;
+            proxy_cache off;
+            proxy_next_upstream off;
+            proxy_intercept_errors off;
+            add_header X-Robots-Tag "noindex, nofollow" always;
+        }
+    }
+}
