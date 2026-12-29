@@ -12,9 +12,12 @@ import { pickPeople } from './pick';
 const Part = ({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) => <Card><Pad><Stack gap={16}><div><Heading>{title}</Heading>{sub && <Text kind="muted">{sub}</Text>}</div>{children}</Stack></Pad></Card>;
 const THEN = [['memoria', 'Ficar em memória'], ['apagar', 'Ser apagada']] as const, STATE = { aberto: 'Em análise', aceite: 'Aceite', recusado: 'Recusado', cancelado: 'Cancelado' } as const;
 export function Legacy() {
-  const { data } = useGet('getLegacy'), set = useDo('setLegacy', { ok: t('Guardado.') }), stop = useDo('cancelMemorial', { ok: t('Pedido cancelado.') }); if (!data) return null;
+  const { data, isError, isFetching, refetch } = useGet('getLegacy'), set = useDo('setLegacy', { ok: t('Guardado.') }), stop = useDo('cancelMemorial', { ok: t('Pedido cancelado.') });
+  const feedback = isError ? <Part title={t('Contacto de confiança')}><div role="alert"><Text kind="muted">{data ? t('Não foi possível atualizar o contacto de confiança e os pedidos. Estás a ver informação anterior.') : t('Não foi possível carregar o contacto de confiança e os pedidos.')}</Text></div><div><Button small disabled={isFetching} onClick={() => void refetch()}>{t('Tentar novamente')}</Button></div></Part> : !data ? <Part title={t('Contacto de confiança')}><div role="status"><Text kind="muted">{t('A carregar o contacto de confiança e os pedidos…')}</Text></div></Part> : null;
+  if (!data) return feedback;
   const { mine, about } = data, choose = () => pickPeople({ title: t('Quem fica com a tua conta?'), yes: t('Escolher'), value: mine ? [mine.person.id] : [], min: 1, max: 1, hint: t('Tem de ser um amigo. Avisamos que escolheste essa pessoa.'), onDone: ([who]) => { if (who) set.mutate({ who, then: mine?.then ?? 'memoria' }); } });
   return <>
+    {feedback}
     {about && <Part title={t('Pediram-nos para pôr a tua conta em memória')} sub={t('{name} fez o pedido {when}. Se és tu que estás a ler, foi engano.', { name: about.by.name, when: ago(about.at) })}><div><Button variant="yes" onClick={() => stop.mutate({ id: about.id })}>{t('Estou aqui, cancelar')}</Button></div></Part>}
     <Part title={t('Contacto de confiança')} sub={t('Um amigo que, se um dia faltares, pode deixar uma mensagem no teu perfil. Nunca lê as tuas conversas nem entra na tua conta.')}>
       {mine ? <><ul><Row flat lead={<Avatar who={mine.person} size={48} />} title={mine.person.name} sub={`@${mine.person.handle}`} to={`/perfil/${mine.person.handle}`}><Button small onClick={choose}>{t('Trocar')}</Button><Button small variant="danger" onClick={() => set.mutate({ then: mine.then })}>{t('Retirar')}</Button></Row></ul>
