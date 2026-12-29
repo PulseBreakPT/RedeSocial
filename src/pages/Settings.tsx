@@ -5,7 +5,7 @@ import * as stylex from '@stylexjs/stylex';
 import { deckTheme } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Accessibility, Ban, Bell, ChevronRight, Database, Eye, Gavel, HeartHandshake, Hourglass, KeyRound, SlidersHorizontal, Smartphone, Trash2, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useParams } from 'react-router';
 import type { Me, NoticeGroup, Settings as S } from '../../core/types';
 import { auth, rpc, type In } from '../api/backend';
@@ -93,11 +93,19 @@ function Notify({ s }: { s: S }) {
     </Block>
     <Block title={t('Por email')}><Switch label={t('Avisos importantes')} checked={s.email} onChange={(email) => set({ email })} /><Switch label={t('Resumo diário')} checked={s.resumo} onChange={(resumo) => set({ resumo })} /></Block><Block title={t('Horas de silêncio')}><Select label={t('Das')} value={String(s.silencio?.de ?? -1)} options={HOURS} onChange={(v) => set({ silencio: { de: Number(v), ate: s.silencio?.ate ?? 8 } })} />{s.silencio && <Select label={t('Até às')} value={String(s.silencio.ate)} options={HOURS.slice(1)} onChange={(v) => set({ silencio: { de: s.silencio!.de, ate: Number(v) } })} />}</Block></>;
 }
-function Tuning({ s }: { s: S }) {
-  const p = usePrefs(), set = useSet(), { data } = useGet('getTuning'), tune = useDo('tune'), reset = useDo('resetFeed', { ok: t('Preferências de recomendação repostas.') });
+export function Tuning({ s }: { s: S }) {
+  const p = usePrefs(), set = useSet(), { data, isError, isFetching, refetch } = useGet('getTuning'), tune = useDo('tune'), reset = useDo('resetFeed', { ok: t('Preferências de recomendação repostas.') });
+  const [resetting, setResetting] = useState(false), resetLock = useRef(false);
+  const restart = async () => {
+    if (resetLock.current || tune.isPending) return;
+    resetLock.current = true; setResetting(true);
+    try { if (await ask({ title: t('Esquecer tudo o que aprendemos?'), text: t('As publicações ainda ocultas por denúncia mantêm-se fora das recomendações.'), yes: t('Recomeçar') })) await reset.mutateAsync(undefined); }
+    catch { /* useDo apresenta o erro. */ }
+    finally { resetLock.current = false; setResetting(false); }
+  };
   return <><Block title={t('Início')}><Segments label={t('Ordem')} value={s.feed} onChange={(feed) => set({ feed })} options={[['paraTi', t('Para ti')], ['recente', t('Mais recente')]]} /><Switch label={t('Vídeos a tocar sozinhos')} checked={s.autoplay} onChange={(autoplay) => set({ autoplay })} /><Switch label={t('Legendas sempre ligadas')} checked={s.legendas} onChange={(legendas) => set({ legendas })} /><Switch label={t('Mostrar o tempo da tua terra')} hint={t('Só usamos a terra que escreveste no perfil. Vale só neste aparelho.')} checked={p.weather} onChange={(weather) => setPrefs({ weather })} /></Block>
     {data?.studyActive===false&&<Block title={t('Comparação experimental')}><Text>{t('Não está em curso uma comparação de algoritmos. A resposta opcional «Valeu a pena?» continua a ajustar apenas a tua experiência habitual.')}</Text></Block>}
-    <Block title={t('Assuntos')} sub={t('O que achamos que te interessa. Se nos enganámos, corrige.')} action={<Button small onClick={async () => { if (await ask({ title: t('Esquecer tudo o que aprendemos?'), text: t('As publicações ainda ocultas por denúncia mantêm-se fora das recomendações.'), yes: t('Recomeçar') })) reset.mutate(undefined); }}>{t('Recomeçar')}</Button>}>{data?.topics.map((k) => <Line key={k.name} between wrap><Text>#{k.name}</Text><Segments label={k.name} value={String(k.choice)} onChange={(v) => tune.mutate({ topic: k.name, choice: Number(v) })} options={[['-1', t('Menos')], ['0', t('Normal')], ['1', t('Mais')]]} /></Line>)}</Block></>;
+    <Block title={t('Assuntos')} sub={t('O que achamos que te interessa. Se nos enganámos, corrige.')} action={<Button small disabled={resetting || tune.isPending} onClick={() => void restart()}>{t('Recomeçar')}</Button>}>{resetting && <div role="status"><Text kind="muted">{reset.isPending ? t('A repor as preferências…') : t('A aguardar confirmação…')}</Text></div>}{isError ? <Line gap={8} wrap><div role="alert"><Text kind="muted">{t('Não foi possível atualizar os assuntos.')}</Text></div><Button small disabled={isFetching} onClick={() => void refetch()}>{t('Tentar novamente')}</Button></Line> : !data && <div role="status"><Text kind="muted">{t('A carregar os assuntos…')}</Text></div>}{data?.topics.map((k) => <Line key={k.name} between wrap><Text>#{k.name}</Text><fieldset disabled={resetting} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}><Segments label={k.name} value={String(k.choice)} onChange={(v) => { if (!resetLock.current) tune.mutate({ topic: k.name, choice: Number(v) }); }} options={[['-1', t('Menos')], ['0', t('Normal')], ['1', t('Mais')]]} /></fieldset></Line>)}</Block></>;
 }
 const LIMITS: [string, string][] = [0, 15, 30, 45, 60, 90, 120, 180].map((n) => [String(n), n ? minutes(n) : t('Sem limite')]);
 function Wellness({ me }: { me: Me }) { const {data:ties}=useGet('friendships'); const set = useSet(), { data } = useGet('getUsage'); return <><Block title="A tua semana">{ties && <Text>Conversas privadas com {ties.week} amigos nos últimos sete dias.</Text>}{!ties?.week && me.usedToday>=1800 && <GoButton to="/amigos">Dizer olá a um amigo</GoButton>}</Block><Block title={t('O teu tempo')}>{data && <Week days={data.week} limit={me.settings.limite} />}{data && <Compared week={data.week} before={data.before} />}<Select label={t('Limite por dia')} value={String(me.settings.limite)} options={LIMITS} onChange={(v) => set({ limite: Number(v) })} /><Select label={t('Lembrar-me de fazer uma pausa')} value={String(me.settings.pausa)} options={[['0', t('Nunca')], ['20', minutes(20)], ['40', minutes(40)], ['60', minutes(60)]]} onChange={(v) => set({ pausa: Number(v) })} /></Block><Quiet s={me.settings} /></>; }
