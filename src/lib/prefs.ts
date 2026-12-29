@@ -22,7 +22,7 @@ const s = stylex.create({
   size: (pct: string) => ({ fontSize: pct }),
 });
 const read = (): Prefs => { try { return { ...START, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs> }; } catch { return START; } };
-let prefs = read();
+let prefs = read(), saved = true;
 
 /** Modo noturno: escuro entre as horas escolhidas, das 20h às 7h se nada se disser. */
 export const night = (p: Pick<Prefs, 'from' | 'to'>, h = new Date().getHours()) => (p.from <= p.to ? h >= p.from && h < p.to : h >= p.from || h < p.to);
@@ -39,10 +39,12 @@ export function applyPrefs() {
   el.dataset.calmo = prefs.calm ? '1' : ''; el.dataset.sublinhado = prefs.underline ? '1' : ''; el.dataset.folga = prefs.airy ? '1' : ''; el.dataset.efeitos = prefs.effects;
 }
 export function setPrefs(change: Partial<Prefs>) {
-  const next = { ...prefs, ...change }, run = () => { prefs = next; try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* vale só nesta visita */ } applyPrefs(); listeners.forEach((l) => l()); };
+  const next = { ...prefs, ...change }, run = () => { prefs = next; try { localStorage.setItem(KEY, JSON.stringify(prefs)); saved = true; } catch { saved = false; /* vale só nesta visita */ } applyPrefs(); listeners.forEach((l) => l()); };
   if (motor.theme && tone(next) !== tone()) motor.theme(run); else run();
 }
 export const getPrefs = () => prefs;
+/** Resultado da última gravação. Consulta-se com usePrefs, que também notifica as tentativas. */
+export const prefsSaved = () => saved;
 /** Com a poupança ligada, os vídeos não arrancam sozinhos e as fotografias só vêm quando se toca. */
 export const saving = (p = prefs) => p.saver === 'sim' || (p.saver === 'auto' && !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
 export const usePrefs = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => prefs);
