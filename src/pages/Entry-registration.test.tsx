@@ -53,3 +53,30 @@ it('a entrada destinada ao apagamento não oferece nova conta e mantém o login'
  expect(screen.getByRole('button',{name:'Entrar'})).toBeTruthy();
  expect(screen.queryByRole('button',{name:'Criar conta'})).toBeNull();
 },45000);
+it('mantém contexto de teclado ao abrir a recuperação, escrever e voltar',async()=>{
+ await draw();
+ const recover=screen.getByRole('button',{name:'Esqueci-me da palavra-passe'});
+ expect(document.activeElement).not.toBe(screen.getByRole('heading',{name:'Que bom ver-te outra vez'}));
+ recover.focus();fireEvent.click(recover);
+ const heading=screen.getByRole('heading',{name:'Recuperar a palavra-passe'});
+ expect(document.activeElement).toBe(heading);
+ expect(heading.getAttribute('tabindex')).toBe('-1');
+ const contact=screen.getByLabelText('Email ou telemóvel');
+ contact.focus();fireEvent.change(contact,{target:{value:'conta@example.invalid'}});
+ expect(document.activeElement).toBe(contact);
+ expect(auth.mock.calls.some(([op])=>op==='sendCode'||op==='reset')).toBe(false);
+ const back=screen.getByRole('button',{name:'Voltar'});back.focus();fireEvent.click(back);
+ expect(document.activeElement).toBe(screen.getByRole('heading',{name:'Que bom ver-te outra vez'}));
+},45000);
+it('move o foco para o passo seguinte só após a confirmação sintética de envio',async()=>{
+ await draw();
+ const start=screen.getByRole('button',{name:'Entrar com um código'});start.focus();fireEvent.click(start);
+ expect(document.activeElement).toBe(screen.getByRole('heading',{name:'Entrar com um código'}));
+ const contact=screen.getByLabelText('Email ou telemóvel');fireEvent.change(contact,{target:{value:'conta@example.invalid'}});
+ fireEvent.submit(screen.getByRole('button',{name:'Enviar código'}).closest('form')!);
+ const confirmed=await screen.findByRole('heading',{name:'Confirma que és tu'});
+ expect(auth).toHaveBeenCalledWith('sendCode',{to:'conta@example.invalid',why:'entrar'});
+ expect(document.activeElement).toBe(confirmed);
+ expect(screen.getByLabelText('Código')).toBeTruthy();
+ expect(auth.mock.calls.some(([op])=>op==='loginCode')).toBe(false);
+},45000);
