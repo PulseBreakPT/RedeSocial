@@ -31,7 +31,8 @@ async function openReceipt() {
   fireEvent.change(screen.getByRole('textbox', { name: 'O teu email' }), { target: { value:'test@example.invalid' } });
   fireEvent.click(screen.getByRole('checkbox', {name:/Confirmo, de boa-fé/}));
   fireEvent.click(screen.getByRole('button', { name:'Enviar denúncia' }));
-  await screen.findByRole('heading', { name:'Denúncia recebida' });
+  const heading = await screen.findByRole('heading', { name:'Denúncia recebida' });
+  expect(document.activeElement).toBe(heading);
   expect(auth).toHaveBeenCalledTimes(1);
   expect(write).not.toHaveBeenCalled();
 }
@@ -47,6 +48,24 @@ describe('recibo da denúncia sem conta: copiar só quando pedido', () => {
     fireEvent.click(copy());
     await screen.findByRole('button',{name:'Copiado'});
     expect(write.mock.calls).toEqual([[receipt],[receipt]]);
+    expect(auth).toHaveBeenCalledTimes(1);
+  });
+  it('sem Clipboard API mantém campo de só leitura selecionável e não repete denúncia', async () => {
+    await openReceipt();
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    fireEvent.click(copy());
+    expect((await screen.findByRole('alert')).textContent).toContain('copia-o manualmente');
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name:'Código de acompanhamento' });
+    expect(input.readOnly).toBe(true);
+    expect(input.value).toBe(receipt);
+    act(() => input.focus());
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(receipt.length);
+    expect(write).not.toHaveBeenCalled();
+    expect(auth).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(kept.read('denuncia'))).not.toContain(receipt);
+    fireEvent.click(screen.getByRole('button', { name:'Fazer outra denúncia' }));
+    expect(screen.queryByRole('textbox', {name:'Código de acompanhamento'})).toBeNull();
     expect(auth).toHaveBeenCalledTimes(1);
   });
   it('não anuncia uma cópia nem repete enquanto a operação está pendente', async () => {
