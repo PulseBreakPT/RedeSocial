@@ -196,6 +196,8 @@ export const authOps = {
     if(i.flow){ externalCode=a.vault.codes.get(`ext:${await digest(i.flow)}`); if(!validCode(externalCode,a.x.now)||!externalCode.data) throw stale(); const d=JSON.parse(externalCode.data) as {ext:string;email?:string}; ext=[d.ext]; if(!d.ext || a.vault.creds.by('ext',d.ext).length) throw stale(); if(d.email){k={email:cleanEmail(d.email)};ok=true;} }
     else if(a.methods.server){if(!k)throw new Fault('Escreve o teu email ou número de telemóvel.'); if(!hash)throw new Fault('Escolhe uma palavra-passe.');}
     // As verificações decorrem depois de calcular o hash, sem esperas antes da criação da conta.
+    // A administração pode pôr as inscrições em pausa enquanto estas esperas decorrem.
+    halt(a.x,'contas');
     let previous:CredRow|undefined;
     if(k?.email){const old=a.vault.creds.by('email',k.email)[0];if(old){if(ok&&!old.emailOk) previous=old;else throw new Fault('Já há uma conta com este email. Entra ou recupera a palavra-passe.','conflito');}}
     if(k?.phone&&a.vault.creds.by('phone',k.phone).length)throw new Fault('Já há uma conta com este número. Entra ou recupera a palavra-passe.','conflito');
