@@ -38,7 +38,7 @@ export const handleFree = (x: Ctx, handle: string, except?: string) => {
 };
 
 /** Cria a pessoa. As credenciais, quando existem, vivem fora do motor. */
-export function createUser(x: Ctx, i: { name: string; handle: string; birth: string; tone?: number; id?: string; demo?: boolean; privateByDefault?: boolean }): T.UserRow {
+export function createUser(x: Ctx, i: { name: string; handle: string; birth: string; city?:string; tone?: number; id?: string; demo?: boolean; privateByDefault?: boolean }): T.UserRow {
   const name = i.name.trim(), handle = i.handle.trim().toLowerCase(), born = new Date(i.birth);
   if (name.length < 2) throw new Fault('Escreve o teu nome.');
   if (name.length > 60) throw new Fault('O nome tem mais de 60 caracteres.');
@@ -47,9 +47,9 @@ export function createUser(x: Ctx, i: { name: string; handle: string; birth: str
   if (age(i.birth, x.now) < 13) throw new Fault('É preciso ter pelo menos 13 anos para criar conta.', 'proibido');
   const young = age(i.birth, x.now) < 18;
   const row = x.db.users.put({
-    id: i.id ?? newId('u'), handle, name, bio: '', links: [], tone: i.tone ?? [...handle].reduce((t, k) => t + k.charCodeAt(0), 0) % 6, verified: false, role: 'pessoa', at: x.now, seen: x.now, birth: i.birth.slice(0, 10), status: 'ativa', pinned: [], ...(i.demo && { demo: true }),
+    id: i.id ?? newId('u'), handle, name, bio: '', links: [], tone: i.tone ?? [...handle].reduce((t, k) => t + k.charCodeAt(0), 0) % 6, verified: false, role: 'pessoa', at: x.now, seen: x.now, birth: i.birth.slice(0, 10), status: 'ativa', pinned: [], ...(i.city && { city:i.city }), ...(i.demo && { demo: true }),
     // Até aos 18 a conta nasce fechada: perfil privado, só amigos falam com ela, sem anúncios personalizados.
-    settings: { ...DEFAULTS, avisos: { ...DEFAULTS.avisos }, ...(i.privateByDefault && { privado:true, verAmigos:'amigos' as const, seguidores:'amigos' as const, mensagens:'amigos' as const, mencoes:'amigos' as const, convites:'amigos' as const, online:false, lidas:false, aniversario:'ninguem' as const, campos:{ cidade:'ninguem' as const, trabalho:'ninguem' as const, pronomes:'ninguem' as const, ligacoes:'ninguem' as const } }), ...(young && { marcas: 'pedir' as const, autoplay: false, lidas: false, esconderGostos: true, privado: true, mensagens: 'amigos' as const, mencoes: 'amigos' as const, comentarios: 'amigos' as const, pedidos: 'amigos' as const, limite: 60, aniversario: 'ninguem' as const, /* À noite nada toca. Muda-se nas definições. */ silencio: { de: 22, ate: 7 } }) },
+    settings: { ...DEFAULTS, avisos: { ...DEFAULTS.avisos }, ...(i.privateByDefault && { privado:true, verAmigos:'amigos' as const, seguidores:'amigos' as const, mensagens:'amigos' as const, mencoes:'amigos' as const, convites:'amigos' as const, online:false, lidas:false, aniversario:'ninguem' as const, campos:{ cidade:'ninguem' as const, trabalho:'ninguem' as const, pronomes:'ninguem' as const, ligacoes:'ninguem' as const } }), ...(i.city && { campos: { ...(i.privateByDefault && { trabalho:'ninguem' as const, pronomes:'ninguem' as const, ligacoes:'ninguem' as const }), cidade:'ninguem' as const } }), ...(young && { marcas: 'pedir' as const, autoplay: false, lidas: false, esconderGostos: true, privado: true, mensagens: 'amigos' as const, mencoes: 'amigos' as const, comentarios: 'amigos' as const, pedidos: 'amigos' as const, limite: 60, aniversario: 'ninguem' as const, /* À noite nada toca. Muda-se nas definições. */ silencio: { de: 22, ate: 7 } }) },
   });
   return row;
 }

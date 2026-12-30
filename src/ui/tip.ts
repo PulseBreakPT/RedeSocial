@@ -50,12 +50,22 @@ function tap(e: MouseEvent) {
   e.preventDefault(); e.stopPropagation(); open(el); touched = true;
 }
 
-export function startTips() {
+let started=false;
+export function startTips(resume=false) {
+  if(started)return;started=true;
   const o = { capture: true, passive: true } as const;
   document.addEventListener('pointerover', over, o); document.documentElement.addEventListener('pointerleave', leave);
   document.addEventListener('pointerdown', hide, o); document.addEventListener('click', tap, true); document.addEventListener('scroll', () => { if (on || soon) hide(); }, o);
   document.addEventListener('keydown', () => { if (on || soon) hide(); }, o); addEventListener('blur', hide); addEventListener('popstate', hide);
   // Um painel que se fecha devolve o foco a meio de sair: espera-se que acabe.
   // Pelo teclado aparece logo que se chega ao botão; Esc, ou outra tecla, fecha-a.
-  document.addEventListener('focusin', (e) => { const el = find(e); if (el && el === e.target && el.matches(':focus-visible') && !matchMedia('(hover: none)').matches) setTimeout(() => { if (document.activeElement === el) open(el); }); }, o); document.addEventListener('focusout', hide, o);
+  const focus = (el:HTMLElement)=>{if(el.matches('[data-dica]:focus-visible')&&!matchMedia('(hover: none)').matches)setTimeout(()=>{if(document.activeElement===el)open(el);});};
+  document.addEventListener('focusin',e=>{const el=find(e);if(el===e.target)focus(el);},o);document.addEventListener('focusout',hide,o);
+  if(resume)resumeTip(focus);
+}
+
+/** A entrada pode carregar este módulo só quando aparece a primeira dica. */
+export function resumeTip(focus:(el:HTMLElement)=>void){
+  const active=document.activeElement;if(active instanceof HTMLElement&&active.matches('[data-dica]:focus-visible')){focus(active);return;}
+  if(matchMedia('(hover: hover)').matches){const el=document.querySelector<HTMLElement>('[data-dica]:hover');if(el){soon=el;opening=setTimeout(()=>{if(el.isConnected&&el.matches(':hover'))open(el);},OPEN);}}
 }

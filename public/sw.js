@@ -111,7 +111,7 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
   const c=await caches.open(CACHE);
   const list = await fetch(`${BASE}ficheiros.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
   // As outras línguas e versões legais arquivadas só se guardam quando alguém as usa.
-  await Promise.allSettled((Array.isArray(list)?list:[]).filter(safeAsset).filter((f) => !f.endsWith('.webp') && !f.endsWith('Fraunces-700Italic.woff2') && !/\/(paginas-\d|motor|modelos)-/.test(f)&&!/^assets\/\d{4}-\d{2}-\d{2}\.[a-f0-9]{16}-/.test(f)).map((f) => c.add(BASE + f)));
+  await Promise.allSettled((Array.isArray(list)?list:[]).filter(safeAsset).filter((f) => !f.endsWith('.webp') && !/^assets\/(?:localidades-[a-z0-9]+-|CityPicker-)/.test(f) && !f.endsWith('Fraunces-700Italic.woff2') && !/\/(paginas-\d|motor|modelos)-/.test(f)&&!/^assets\/\d{4}-\d{2}-\d{2}\.[a-f0-9]{16}-/.test(f)).map((f) => c.add(BASE + f)));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', (e) => e.waitUntil((async () => {

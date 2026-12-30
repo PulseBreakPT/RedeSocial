@@ -23,7 +23,7 @@ export const skyName = (sky: Sky) => t(LOOK[sky][1]);
 export const degrees = (n: number) => `${String(n).replace('-', '−')}°`;
 
 /** O tempo de uma terra; sem ela, da do perfil. Refresca-se sozinho enquanto se está a ver, e nunca bloqueia a página. */
-export const useWeather = (city?: string) => { const me = useMe(), { weather } = usePrefs(); return useQuery({ ...q('getWeather', { ...(city && { city }) }), enabled: weather && !!(city || me.city), staleTime: 10 * 6e4, refetchInterval: 15 * 6e4, refetchOnWindowFocus: true, retry: false }); };
+export const useWeather = (city?: string) => { const me = useMe(), { weather } = usePrefs(); const target=(city??me.city)?.trim(); return useQuery({ ...q('getWeather', { ...(target && { city:target }) }), enabled: weather && !!target, staleTime: 10 * 6e4, refetchInterval: 15 * 6e4, refetchOnWindowFocus: true, retry: false }); };
 
 const s = stylex.create({
   now: { display: 'inline-flex', alignItems: 'center', gap: 8, maxWidth: '100%', color: { default: c.muted, ':hover': c.ink }, borderRadius: 6, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: 'currentColor', outlineOffset: 3 },
@@ -37,8 +37,9 @@ const more = () => void import('./WeatherMore').then((m) => m.openWeather(), () 
 export function WeatherNow() {
   const me = useMe(), { weather } = usePrefs(), { data: w, isPending } = useWeather();
   // Guarda o lugar enquanto não chega, para o que está por baixo não saltar.
-  if (!weather || (me.city && !w)) return weather && isPending ? <span aria-hidden {...stylex.props(s.now, s.wait)} /> : null;
-  if (!me.city || !w || w.lost) return <button type="button" onClick={more} {...stylex.props(s.now, reach)}><Icon as={MapPin} size={17} /><span {...stylex.props(s.where)}>{w ? t('Que terra é {city}?', { city: w.city }) : t('Ver o tempo')}</span></button>;
+  if (!weather) return null;
+  if (me.city && !w && isPending) return <span aria-hidden {...stylex.props(s.now, s.wait)} />;
+  if (!me.city || !w || w.lost) return <button type="button" onClick={more} {...stylex.props(s.now, reach)}><Icon as={MapPin} size={17} /><span {...stylex.props(s.where)}>{w ? t('Que terra é {city}?', { city: w.city }) : me.city ? t('Tempo indisponível') : t('Ver o tempo')}</span></button>;
   return <button type="button" onClick={more} aria-label={`${plural(w.temp, 'grau', 'graus')} ${t('em')} ${w.city}, ${skyName(w.sky).toLowerCase()}. ${t('Ver as próximas horas')}${w.by === REVIEW_WEATHER_SOURCE ? '. '+t('Dados sintéticos de revisão') : ''}`} {...stylex.props(s.now, reach)} style={{ '--ceu': skyTint(w.sky, w.night) } as CSSProperties}><Icon as={skyIcon(w.sky, w.night)} size={18} style={s.sky} /><strong {...stylex.props(s.temp)}>{degrees(w.temp)}</strong><span {...stylex.props(s.where)}>{w.city}{w.by === REVIEW_WEATHER_SOURCE && ` · ${t('Ensaio')}`}</span></button>;
 }
 /** Uma linha no topo de uma terra. */

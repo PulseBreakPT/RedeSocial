@@ -81,7 +81,7 @@ test('non-navigation static assets still cache; private/no-store responses do no
 });
 
 test('install precaches safe assets only, never a document or API', async () => {
-  const w=worker(async()=>Response.json(['assets/test.js','entrar','api/private','media/private','../bad.css','fonts/test.woff2']));
+  const w=worker(async()=>Response.json(['assets/test.js','assets/localidades-a0-ab123.js','assets/CityPicker-aBC123.js','entrar','api/private','media/private','../bad.css','fonts/test.woff2']));
   await w.event('install');
   assert.deepEqual(w.calls.add,['/assets/test.js','/fonts/test.woff2']);
   assert.equal(w.calls.fetch.length,1);
