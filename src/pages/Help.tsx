@@ -24,7 +24,11 @@ function One({ ask, open }: { ask: Ask; open: boolean }) {
   return <details id={ask.id} open={on} onToggle={(e) => setOn(e.currentTarget.open)} {...stylex.props(s.ask)}><summary {...stylex.props(s.q)}><h3>{ask.q}</h3><span aria-hidden {...stylex.props(s.sign)}>{on ? '−' : '+'}</span></summary><div {...stylex.props(s.a)}>{ask.a.map((b, i) => <Part key={i} block={b} />)}<div role="status">{good === undefined ? <Line gap={8} wrap><Text as="span" kind="small">{t('Deu para perceber?')}</Text><Button variant="yes" small onClick={() => setGood(true)}>{t('Sim')}</Button><Button variant="no" small onClick={() => setGood(false)}>{t('Não')}</Button></Line> : good ? <Text kind="small">{t('Ainda bem.')}</Text> : <p>{rich(`[${t('Conta-nos o que falta')}](/contactos)`)}</p>}</div></div></details>;
 }
 export default function Help() {
-  const { hash } = useLocation(), at = hash.slice(1), [q, setQ] = useState(''), words = useMemo(() => { const all = fold(q).split(/[^a-z0-9]+/).filter(Boolean), long = all.filter((w) => w.length > 2); return long.length ? long : all; }, [q]);
+  const { hash } = useLocation(), at = hash.slice(1), [search, setSearch] = useState({ at, q: '' });
+  // Um salto para outra pergunta não pode ficar escondido pela pesquisa anterior.
+  const q = search.at === at ? search.q : '';
+  if (search.at !== at) setSearch({ at, q: '' });
+  const setQ = (value: string) => setSearch({ at, q: value }), words = useMemo(() => { const all = fold(q).split(/[^a-z0-9]+/).filter(Boolean), long = all.filter((w) => w.length > 2); return long.length ? long : all; }, [q]);
   // Primeiro as que têm todas as palavras; se não houver, as que têm alguma.
   const all = (k: Ask) => words.every((w) => said(k).includes(w)), some = (k: Ask) => words.some((w) => said(k).includes(w)), fits = HELP.some((g) => g.asks.some(all)) ? all : some;
   const found = HELP.map((g) => ({ ...g, asks: g.asks.filter(fits) })).filter((g) => g.asks.length), n = found.reduce((sum, g) => sum + g.asks.length, 0);
