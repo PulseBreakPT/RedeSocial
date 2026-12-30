@@ -7,6 +7,7 @@ import type { Chat, Message } from '../../core/types';
 import { rpc } from '../api/backend';
 import { fire, touch, useDo, useGet } from '../api/queries';
 import { t } from '../lib/i18n';
+import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { spoken } from '../lib/spoken';
 import { absolute, clock, copy, dayLabel, download, fullDate, span, toLocal } from '../lib/util';
 import { ask } from '../ui/ask';
@@ -34,12 +35,13 @@ export const openPinned = (chat: Chat) => show((close) => <Pinned chat={chat} on
 
 /** Um ficheiro de texto com a conversa. O que é para ver uma vez e o que se apagou fica de fora. */
 export async function exportChat(chat: Chat) {
-  if (!await ask({ title: t('Guardar a conversa num ficheiro?'), text: t('Fica no teu aparelho, em texto, sem fotografias nem ficheiros. Tem o que os outros te escreveram: não o partilhes sem lhes perguntar.'), yes: t('Guardar') })) return;
+  const epoch = sessionDraftEpoch();
+  if (!await ask({ title: t('Guardar a conversa num ficheiro?'), text: t('Fica no teu aparelho, em texto, sem fotografias nem ficheiros. Tem o que os outros te escreveram: não o partilhes sem lhes perguntar.'), yes: t('Guardar') }) || epoch !== sessionDraftEpoch()) return;
   try {
-    let all: Message[] = [], before: string | undefined; do { const r = await rpc('getMessages', { chat: chat.id, take: 500, ...(before && { before }) }); all = [...r.items, ...all]; before = r.next; } while (before && all.length < 20_000);
+    let all: Message[] = [], before: string | undefined; do { const r = await rpc('getMessages', { chat: chat.id, take: 500, ...(before && { before }) }); if (epoch !== sessionDraftEpoch()) return; all = [...r.items, ...all]; before = r.next; } while (before && all.length < 20_000);
     const lines = all.filter((m) => !m.deleted && !m.once && m.status !== 'agendada' && m.kind !== 'sistema').map((m) => `[${fullDate(m.at)}] ${m.mine ? t('Tu') : m.from.name}: ${m.media.length ? `(${m.media.map((k) => k.name ?? k.kind).join(', ')}) ` : ''}${m.call ? t('Chamada') : gistOf(m)}`);
     download(`${chat.name.replace(/[^\p{L}\p{N}]+/gu, '-')}.txt`, new Blob([`${chat.name}\n${t('Guardado {when}', { when: fullDate(Date.now()) })}\n\n${lines.join('\n')}\n`], { type: 'text/plain;charset=utf-8' })); toast(t('Conversa guardada, com {n} mensagens.', { n: lines.length }));
-  } catch (e) { toast((e as Error).message); }
+  } catch (e) { if (epoch === sessionDraftEpoch()) toast((e as Error).message); }
 }
 /** Uma mensagem: a ligação para ela, e um lembrete só para mim. */
 function More({ m, chat, onClose }: { m: Message; chat: Chat; onClose: () => void }) {

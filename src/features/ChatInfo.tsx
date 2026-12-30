@@ -7,6 +7,7 @@ import type { Chat, ChatTheme, Reaction } from '../../core/types';
 import { rpc } from '../api/backend';
 import { fire, useDo, useGet, useGetIf, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
+import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { pick, send } from '../lib/media';
 import { KINDS, REACTION } from '../lib/reactions';
 import { absolute, ago, clip, clock, fold, fullDate, plural } from '../lib/util';
@@ -49,7 +50,7 @@ function ThemePick({ id, onClose }: { id: string; onClose: () => void }) {
     <Stack gap={8}><Text kind="strong">{t('Reação do toque duplo')}</Text><Chips label={t('Reação do toque duplo')} options={KINDS.map((k) => [k, t(REACTION[k][0]), REACTION[k][1]] as const)} value={quick} onChange={setFast} /></Stack><Text kind="muted">{t('Toda a gente nesta conversa passa a ver o que escolheres.')}</Text>
   </Stack></Dialog>;
 }
-const tools = (go: (m: typeof import('./msg-extras')) => void) => void import('./msg-extras').then(go, () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.')));
+const tools = (go: (m: typeof import('./msg-extras')) => void) => { const epoch = sessionDraftEpoch(); void import('./msg-extras').then(m => { if (epoch === sessionDraftEpoch()) go(m); }, () => { if (epoch === sessionDraftEpoch()) toast(t('Estás sem rede. Tenta outra vez daqui a pouco.')); }); };
 const DAYS: [string, string][] = [['0', 'Sem prazo'], ['1', 'Durante um dia'], ['7', 'Durante uma semana'], ['30', 'Durante um mês']];
 /** Tudo o que se pode fazer a uma conversa, igual na lista e no topo. */
 export function useChatMenu(chat: Chat | undefined): () => Items {
