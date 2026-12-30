@@ -26,7 +26,6 @@
     "check": "npm run security:test && npm run security:check && npm run typecheck && npm test && npm run build && npm run budget && npm run security:artifact"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.18.0",
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.0",
     "@stylexjs/stylex": "^0.19.2",
