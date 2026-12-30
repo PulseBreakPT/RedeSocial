@@ -39,6 +39,8 @@ export function parts(city: string) {
   const [name = '', near = ''] = city.replace(/[^\p{L}\p{M}\p{N}\s'’.,/()|·–—-]/gu, ' ').split(/\s*[,/()|·]\s*|\s+[-–—]\s+/).map((k) => k.replace(/\s+/g, ' ').trim()).filter(Boolean);
   return { name: name.replace(/^v\.? ?n\.? (?=\S)/i, 'Vila Nova ').replace(/(^|\s)sto\.? /i, '$1Santo ').replace(/(^|\s)sta\.? /i, '$1Santa ').replace(/(^|\s)s\. /i, '$1São '), near: /^(portugal|pt)$/i.test(near) ? '' : near };
 }
+const exact = (name: string) => known.get(fold(name).trim());
+export const weatherCityName = (city:string) => exact(city)?.name ?? parts(city).name;
 const local = (name: string) => { const k = fold(name), hit = known.get(fold(ALSO[k] ?? name)); return hit && { name: `${hit.name}, Portugal`, lat: hit.lat, lng: hit.lng }; };
 
 export interface Found { name: string; latitude: number; longitude: number; feature_code: string; country_code?: string; country?: string; admin1?: string; population?: number }
@@ -137,7 +139,7 @@ export function forecaster({ get = (u, i) => fetch(u, i), agent, keep }: Options
   /** Nada quando não se conseguiu saber: quem mostra, não mostra. */
   return async (home: string, now: number, on?: { at: number; place: string }): Promise<Weather | Lost | undefined> => {
     const city = (on && townIn(on.place)) ?? home; if (!city) return;
-    const id = fold(city).trim(), said = parts(city).name || city; let spot = spots.get(id);
+    const id = fold(city).trim(), entry=exact(city), said = weatherCityName(city) || city; let spot = entry ? {name:`${entry.name}, Portugal`,lat:entry.lat,lng:entry.lng} : spots.get(id);
     if (!spot) {
       const miss = misses.get(id);
       if (miss && miss.until > now) return miss.lost ? { city: said, lost: true } : undefined;
