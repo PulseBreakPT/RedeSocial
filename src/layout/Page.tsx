@@ -39,7 +39,7 @@ const s = stylex.create({
   title: { display: 'flex', alignItems: 'center', gap: 24, flexGrow: 1, flexBasis: { default: 0, [bp.phone]: 'auto' }, minWidth: 0 }, words: { minWidth: 0 },
   titleLead: { flexBasis: { default: 'auto', [bp.phone]: '100%' } },
   trail: { display: 'flex', flexWrap: 'wrap', marginBottom: 4 }, crumb: { display: 'flex', alignItems: 'center', gap: 8, paddingRight: 6, color: c.muted, fontSize: 14 }, crumbLink: { fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' }, color: { default: c.muted, ':hover': c.ink } },
-  h1: { fontSize: { default: 32, [bp.compact]: 28, [bp.phone]: 25, [bp.short]: 25 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
+  h1: { fontSize: { default: 31, [bp.compact]: 25, [bp.phone]: 25, [bp.short]: 25 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
   sub: { marginTop: { default: 6, [bp.phone]: 4 }, color: c.muted, fontSize: { default: 16, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
   quiet: { color: c.faint, display: 'inline-block' }, actions: { display: 'flex', flexShrink: 0, flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 8 },
   tabs: { position: 'relative', flexGrow: 1, display: 'flex', gap: 2, marginTop: { default: 18, [bp.phone]: 12, [bp.short]: 8 }, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 2, marginBottom: -2 },
@@ -63,7 +63,7 @@ const on = stylex.create({
   pill: {
     position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none',
     transitionProperty: 'translate, width', transitionDuration: '160ms', transitionTimingFunction: ease.out,
-    '::after': { content: '""', position: 'absolute', bottom: 0, left: '16%', right: '16%', height: 3, backgroundColor: c.link, borderRadius: '4px 4px 4px 0' },
+    '::after': { content: '""', position: 'absolute', bottom: 0, left: '16%', right: '16%', height: 3, backgroundColor: c.link, borderRadius: '6px 6px 6px 0' },
   },
   count: { backgroundColor: c.solid, color: c.onSolid },
   icon: { color: 'light-dark(#2a5cea, #a0b6f6)' },

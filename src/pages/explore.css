@@ -27,7 +27,7 @@
   padding: 24px;
 }
 [data-azulejo][data-ilustrar]::before { content: none; }
-[data-mosaico] [data-ilustrar] [data-excerto] { max-width: 85%; font-size: 26px; line-height: 1.18; letter-spacing: -.035em; text-wrap: pretty; }
+[data-mosaico] [data-ilustrar] [data-excerto] { max-width: 85%; font-size: 25px; line-height: 1.18; letter-spacing: -.035em; text-wrap: pretty; }
 [data-mosaico] [data-autor-azulejo] { flex-shrink: 0; }
 [data-mosaico] [data-ilustrar] [data-autor-azulejo] { font-size: .875rem; }
 [data-ilustrar] [data-autor-azulejo] > span:nth-child(n+3) { padding: 4px 8px; background: #051536cc; border-radius: var(--vez); }

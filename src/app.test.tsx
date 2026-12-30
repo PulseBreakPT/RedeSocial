@@ -29,7 +29,7 @@ it('cria conta e volta à página que se queria abrir', async () => {
 }, 20_000);
 it('publica e reage', async () => {
   const router = await open('/?publicar=1'); const box = await screen.findByRole('dialog', { name: 'Criar publicação' }, slow); type(within(box).getByLabelText('Texto da publicação'), 'Isto é um teste'); fireEvent.click(within(box).getByRole('button', { name: 'Publicar' }));
-  const card = await waitFor(() => { const a = screen.getByText('Isto é um teste', { selector: 'article *' }).closest('article'); expect(a).toBeTruthy(); return a!; }, slow); fireEvent.click(within(card).getByRole('button', { name: 'Gosto' })); await waitFor(() => expect(within(card).getByRole('button', { name: 'Gosto', pressed: true })).toBeTruthy(), slow); expect(router.state.location.pathname).toBe('/');
+  const card = await waitFor(() => { const a = screen.getByText('Isto é um teste', { selector: 'article *' }).closest('article'); expect(a).toBeTruthy(); return a!; }, slow); fireEvent.click(within(card).getByRole('button', { name: 'Gosto' })); await waitFor(() => expect(within(card).getByRole('button', { name: 'Gosto, 1 reação', pressed: true })).toBeTruthy(), slow); expect(router.state.location.pathname).toBe('/');
   fireEvent.click(within(card).getByText('Isto é um teste')); await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/p\//), slow);
 }, 20_000);
 it.each([['/definicoes', 'Definições'], ['/definicoes/privacidade', 'Privacidade'], ['/carteira', 'Página não encontrada'], ['/mercado', 'Página não encontrada'], ['/mercado/encomendas', 'Página não encontrada'], ['/moderacao', 'Moderação'], ['/administracao', 'Administração'], ['/eventos', 'Eventos'], ['/pergunta', 'Pergunta do dia'], ['/nao-existe', 'Página não encontrada']])('abre %s', async (path, title) => { await open(path); await screen.findByRole('heading', { name: title, level: 1 }, slow); if (title === 'Página não encontrada') expect(document.title).toBe('Página não encontrada | Lusorae'); }, 20_000);
@@ -135,11 +135,12 @@ it('retira o filtro de publicações por ver diretamente no Início', async () =
 it('filtra os contactos online e volta à lista completa', async () => {
   await open('/');
   const list = within(await screen.findByLabelText('Contactos e sugestões', {}, slow));
-  const toggle = await list.findByRole('button', { name: 'Só amigos online' });
+  const toggle = await list.findByRole('button', { name: /^\d+ online · Só amigos online$/ });
   const contacts = () => list.getAllByRole('button', { name: /^Falar com / });
   const before = contacts().length;
   fireEvent.click(toggle);
   expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  expect(toggle.getAttribute('aria-label')).toBe('Ver todos · Só amigos online');
   expect(contacts().every(b => b.getAttribute('aria-label')?.endsWith('que está por cá'))).toBe(true);
   fireEvent.click(toggle);
   expect(toggle.getAttribute('aria-pressed')).toBe('false');

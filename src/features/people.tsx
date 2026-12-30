@@ -135,13 +135,14 @@ function Contacts() {
   const [online, setOnline] = useState(false);
   const { data } = useGet('getPeople'), chat = useOpenChat(), list = (data?.filter((p) => p.friendship === 'amigo') ?? []).sort((a, b) => Number(b.close) - Number(a.close) || Number(b.online) - Number(a.online) || a.name.localeCompare(b.name));
   const active = list.filter((p) => p.online);
+  const toggleLabel = online ? t('Ver todos') : t('{n} online', { n: active.length });
   return <SideCard title={t('Contactos')} action={(online || active.length > 0) && (
-    <Button small variant="text" aria-pressed={online} aria-label={t('Só amigos online')} onClick={() => setOnline(!online)}>
-      {online ? t('Ver todos') : t('{n} online', { n: active.length })}
+    <Button small variant="text" aria-pressed={online} aria-label={toggleLabel + ' · ' + t('Só amigos online')} onClick={() => setOnline(!online)}>
+      {toggleLabel}
     </Button>
   )}>
     {!data && <RowsSkeleton />}
-    <div {...stylex.props(s.list)}>{(online ? active : list).slice(0, 14).map((p) => <button key={p.id} type="button" aria-label={p.online ? t('Falar com {name}, que está por cá', { name: p.name }) : t('Falar com {name}', { name: p.name })} onClick={() => void chat(p.id)} {...stylex.props(s.contact)}><Avatar who={p} size={40} presence /><span {...stylex.props(s.grow)}>{p.name}{p.note ? <span {...stylex.props(s.sub, s.small, s.one)}>{p.note.text}</span> : !p.online && p.lastSeen && <span {...stylex.props(s.sub, s.small)}>{ago(p.lastSeen)}</span>}</span></button>)}</div>
+    <div {...stylex.props(s.list)}>{(online ? active : list).slice(0, 14).map((p) => <button key={p.id} type="button" aria-label={p.online ? t('Falar com {name}, que está por cá', { name: p.name }) : t('Falar com {name}', { name: p.name })} aria-description={p.note?.text ?? (!p.online && p.lastSeen ? ago(p.lastSeen) : undefined)} onClick={() => void chat(p.id)} {...stylex.props(s.contact)}><Avatar who={p} size={40} presence /><span {...stylex.props(s.grow)}>{p.name}{p.note ? <span {...stylex.props(s.sub, s.small, s.one)}>{p.note.text}</span> : !p.online && p.lastSeen && <span {...stylex.props(s.sub, s.small)}>{ago(p.lastSeen)}</span>}</span></button>)}</div>
     {data && online && !active.length && <p role="status" {...stylex.props(s.small)}>{t('Neste momento não está ninguém online.')}</p>}
     {data && !online && !list.length && <p {...stylex.props(s.small)}>{t('Assim que tiveres amigos, aparecem aqui.')}</p>}
   </SideCard>;

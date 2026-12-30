@@ -4,13 +4,13 @@
   position: sticky; top: 0; height: 100dvh; padding-inline: 12%;
   color-scheme: dark; background: #141414; color: white;
 }
-.x-assinatura { display: flex; align-items: center; gap: 8px; font-size: 2rem; }
+.x-assinatura { display: flex; align-items: center; gap: 8px; font-size: 31px; }
 .x-assinatura picture, .x-assinatura img { display: block; }
 .x-palco h1 { font: 700 clamp(2rem,4.6vw,4.5rem)/1.08 Manrope,sans-serif; letter-spacing: -.05em; }
 .x-palco em { display: block; color: var(--azul); font-style: normal; }
 @media (max-width: 1000px) {
   .x-palco { position: static; height: auto; padding: max(20px,env(safe-area-inset-top)) 20px; }
-  .x-assinatura { font-size: 1.65rem; }
+  .x-assinatura { font-size: 25px; }
   .x-palco h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 1000px) and (prefers-color-scheme: light) {

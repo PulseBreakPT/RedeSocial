@@ -109,7 +109,7 @@ const s = stylex.create({
   tabIcon: { position: 'relative', display: 'block' },
   // O ícone abre-se à volta do ponto, tal como as caras.
   tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 21px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
-  fab: { justifySelf: 'center', width: 48, height: 44, borderRadius: '16px 16px 16px 5px', backgroundColor: { default: c.solid, ':hover': c.solidHover }, color: c.onSolid },
+  fab: { justifySelf: 'center', width: 48, height: 44, borderRadius: '16px 16px 16px 6px', backgroundColor: { default: c.solid, ':hover': c.solidHover }, color: c.onSolid },
 });
 
 
