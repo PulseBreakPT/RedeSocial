@@ -77,6 +77,33 @@ describe('comunidades', () => {
 });
 
 describe('descobrir', () => {
+  it.each(['publico','privado'] as const)('a sugestão de pesquisa respeita o mesmo afastamento de comunidade %s', async privacy=>{
+    const w=world(), name='Comunidadeficticia', typo='Comunidadefictica';
+    const {id}=await w.as('ana','createGroup',{...GROUP,name,privacy});
+    await w.as('rui','joinGroup',{id});if(privacy==='privado')await w.as('ana','setMember',{id,who:'rui',do:'aceitar'});
+    expect((await w.as('rui','search',{q:name})).groups.map(g=>g.id)).toContain(id);
+    expect((await w.as('rui','search',{q:typo})).maybe).toBe(name);
+    await w.as('ana','setMember',{id,who:'rui',do:'banir'});
+    expect((await w.as('rui','search',{q:name})).groups.map(g=>g.id)).not.toContain(id);
+    expect((await w.as('rui','search',{q:typo})).maybe).toBeUndefined();
+    expect((await w.as('eva','search',{q:typo})).maybe).toBe(name);
+    await w.as('ana','setMember',{id,who:'rui',do:'perdoar'});
+    expect((await w.as('rui','search',{q:typo})).maybe).toBe(name);
+  });
+  it('mantém a política de não sugerir nomes de comunidades secretas, mesmo a um membro autorizado',async()=>{
+    const w=world(), name='Grupoexclusivoficticio', typo='Grupoexclusivofictica';
+    const {id}=await w.as('ana','createGroup',{...GROUP,name,privacy:'secreto'});
+    expect((await w.as('ana','search',{q:name})).groups.map(g=>g.id)).toContain(id);
+    expect((await w.as('ana','search',{q:typo})).maybe).toBeUndefined();
+    expect((await w.as('rui','search',{q:name})).groups.map(g=>g.id)).not.toContain(id);
+    expect((await w.as('rui','search',{q:typo})).maybe).toBeUndefined();
+  });
+  it('a pesquisa aproximada não sugere localidade de idade indeterminada a desconhecidos',async()=>{
+    const w=world(), u=w.db.users.get('eva')!, town='Localficticioprivado';
+    w.db.users.patch('eva',{birth:'',city:town,settings:{...u.settings,campos:{cidade:'todos'}}});
+    expect((await w.as('ana','search',{q:town})).people.map(p=>p.id)).not.toContain('eva');
+    expect((await w.as('ana','search',{q:'Localficticioprivada'})).maybe).toBeUndefined();
+  });
   it('uma localidade ou trabalho ocultos não servem de chave de pesquisa, recomendação ou filtro local', async () => {
     const w=world(), town='Privaterra'; await w.as('ana','updateProfile',{city:town,work:'Oficina'});
     await w.as('rui','updateProfile',{city:town,work:'Oficina'});
