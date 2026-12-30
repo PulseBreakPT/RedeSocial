@@ -8,6 +8,7 @@ import { bp, c, ease, font, say } from '../theme/tokens.stylex';
 import { initials } from '../lib/util';
 import type { Person } from '../../core/types';
 import { t } from '../lib/i18n';
+import { floor, floorOf } from './floor';
 import { useMediaUrl } from './media-url';
 import { bite, spot } from './cut';
 import { magnet } from './motion';
@@ -163,13 +164,13 @@ export type Face = Pick<Person, 'name' | 'tone' | 'photo' | 'floor'> & { online?
 /** Os seis tamanhos de uma cara. O maior é o das capas: perfil, comunidade, nós dois. */
 export type FaceSize = 24 | 32 | 40 | 48 | 64 | 96 | 128;
 export function Avatar({ who, size = 40, square, presence, seal, px = 22, gap = 3, up, shut }: { who: Face; size?: FaceSize; square?: boolean; presence?: boolean; /** O que se encosta à borda, com `px` de diâmetro. */ seal?: ReactNode; px?: number; gap?: number; up?: boolean; /** O selo está escondido: a cara fica inteira. */ shut?: boolean }) {
-  const here = presence && who.online && (!seal || shut), shape = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo);
+  const here = presence && who.online && (!seal || shut), shape = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo), big = size >= 48 && who.floor != null;
   // A cara abre-se à volta do que leva encostado: assenta bem em qualquer fundo, sem um anel a fingir a cor dele.
   const mark = { size, px, gap, square, up }, dot = { size, px: size / 4, gap: 2 }, cut = here ? dot : seal && !shut ? mark : undefined;
   const look = cut ? { ...shape, style: { ...shape.style, clipPath: bite(cut) } } : shape;
   return (
     <span data-cara {...stylex.props(s.avatarBox)}>
-      {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden {...look} data-iniciais={size < 28 ? initials(who.name)[0] : initials(who.name)} />}
+      {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden data-mar={big ? 'pedra' : undefined} {...look} style={big ? { ...look.style, ...floor(floorOf(who), size / 128), '--mar': 0.17 } as CSSProperties : look.style} data-iniciais={size < 28 ? initials(who.name)[0] : initials(who.name)} />}
       {here && <span data-dica={t('Por cá agora')} {...stylex.props(s.dot)} style={spot(dot)} />}{seal && <span data-selo style={spot(mark)}>{seal}</span>}
     </span>
   );
