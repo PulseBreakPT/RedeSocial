@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { licences, noticesText } from './licencas.mjs';
 import { buildPublicLegal } from './public-legal.mjs';
-import { renderHelpFallback } from './help-fallback.mjs';
+import { renderHelpFallback, renderInformationFallbackNav } from './help-fallback.mjs';
 
 /** Endereço público, sem barra no fim. Sem ele fica a marca %SITE%, que o servidor troca pelo `PUBLIC_URL` ao arrancar. */
 const reviewPrefix=process.env.LUSORAE_REVIEW_PREFIX_BUILD==='1', reviewBase='/__lusorae_review/app';
@@ -44,7 +44,7 @@ const card = (title, text, legal = false) => reviewPrefix?'':`<meta property="og
 for (const p of PAGES) {
   let html = swap(shell, titled, `<title>${esc(p.title)} | ${brand}</title>\n    <link rel="canonical" href="${SITE}${p.path}" />\n    ${noindex}${card(p.title, p.lead, true)}`);
   html = swap(html, `content="${about}"`, `content="${esc(p.lead)}"`);
-  html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, () => `<noscript><main><h1>${esc(p.title)}</h1><p>${esc(p.lead)}</p>${p.html}</main></noscript>`);
+  html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, () => `<noscript><main><h1>${esc(p.title)}</h1><p>${esc(p.lead)}</p>${p.html}${renderInformationFallbackNav(p.path,linkFor)}</main></noscript>`);
   writeFileSync(`dist${p.path}.html`, html);
 }
 writeFileSync('dist/index.html', swap(shell, titled, `${titled}\n    ${noindex}${card(brand, about)}`));
