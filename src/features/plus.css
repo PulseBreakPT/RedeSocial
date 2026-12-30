@@ -15,7 +15,7 @@
   /* Criar em ecrã inteiro, como quem abre uma folha em branco. */
   dialog[data-nasce][data-folha] { inset: 0; width: 100%; max-width: none; height: calc(100dvh - var(--teclado, 0px)); max-height: none !important; margin: 0; border-radius: 0; } dialog[data-nasce] > div { height: 100%; max-height: none; border-radius: 0; }
   /* O que se junta fica junto ao polegar; publicar, no alto, à vista do que se escreveu. */
-  dialog[data-nasce] > div > div { display: flex; flex-direction: column; } dialog[data-nasce] form { flex: 1; display: flex; flex-direction: column; } dialog[data-nasce] form > :last-child { margin-top: auto; } dialog[data-nasce] form > :last-child > [type=submit] { position: fixed; z-index: 2; top: max(10px, env(safe-area-inset-top)); right: 68px; }
+  dialog[data-nasce] > div > div { display: flex; flex-direction: column; } dialog[data-nasce] form { flex: 1; display: flex; flex-direction: column; } dialog[data-nasce]:has(form > :last-child > [type=submit]) header h2 { flex: 1; min-width: 0; padding-right: 104px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } dialog[data-nasce] form > :last-child { margin-top: auto; } dialog[data-nasce] form > :last-child > [type=submit] { position: fixed; z-index: 2; top: max(10px, env(safe-area-inset-top)); right: 68px; }
 }
 .x-capa { position: relative; display: block; height: 96px; margin: -16px -16px 0; overflow: hidden; border-radius: 16px 16px 0 0; }
 /* O dia assenta no canto da capa e o texto ocupa a largura toda. */
