@@ -28,27 +28,63 @@
     body { font: 100%/1.5 system-ui, sans-serif; color: var(--texto); background: var(--papel); }
     a { color: inherit; text-decoration: none; }
     :focus-visible, input:focus-visible + label { outline: 3px solid var(--azul); outline-offset: 4px; }
-    main { width: min(100%, 46rem); margin-inline: auto; padding: 0 clamp(20px,5vw,36px) max(24px,env(safe-area-inset-bottom)); }
-    .entrada { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: min(70svh, 640px); padding: clamp(42px,8vh,84px) 0 36px; }
-    .identidade { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: clamp(34px,6vh,60px); }
-    h1 { width: clamp(184px, 42vw, 242px); font-size: 0; }
+    main {
+      width: min(100%, 74rem); min-height: 100svh; margin: auto;
+      padding: clamp(36px, 7vh, 88px) clamp(24px, 5vw, 72px) 20px;
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+      grid-template-rows: 1fr auto; align-items: center; gap: 48px clamp(40px, 7vw, 112px);
+    }
+    .desenhos { position: absolute; }
+    .entrada { min-width: 0; }
+    .identidade { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: clamp(32px, 6vh, 64px); }
+    h1 { width: clamp(158px, 15vw, 184px); font-size: 0; }
     h1 svg { display: block; width: 100%; }
-    .identidade p { font-size: .82rem; font-weight: 650; color: var(--apoio); letter-spacing: .025em; }
-    h2 { font-size: clamp(2.15rem, 6vw, 3.8rem); line-height: 1.07; letter-spacing: -.055em; font-weight: 760; }
-    h2 em { display: block; font-style: normal; color: var(--azul); }
-    .descricao { max-width: 34ch; margin-top: 20px; font-size: clamp(1.02rem,2.4vw,1.18rem); color: var(--apoio); text-wrap: pretty; }
-    .button { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 32px; width: min(100%, 18rem); min-height: 54px; padding: 12px 24px; border-radius: 14px; color: white; background: #2a5cea; font-weight: 700; }
+    .identidade p { font-size: .83rem; font-weight: 550; color: var(--apoio); }
+    h2 { font-size: clamp(2.5rem, 4.65vw, 4.35rem); line-height: 1.06; letter-spacing: -.066em; font-weight: 750; }
+    h2 em { display: block; color: var(--azul); font: italic 700 1.13em/1.05 Georgia, serif; letter-spacing: -.055em; }
+    .descricao { max-width: 35ch; margin-top: 24px; font-size: clamp(1rem, 1.5vw, 1.2rem); color: var(--apoio); text-wrap: pretty; }
+    .button {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      margin-top: 32px; width: min(100%, 20rem); min-height: 54px; padding: 12px 20px;
+      border-radius: 99px; color: #fff; background: #2a5cea; font-size: 1.05rem;
+      box-shadow: 0 6px 16px -8px #2a5cea80;
+    }
     .button:hover { background: #1f49c8; }
-    small { display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin-top: 16px; max-width: 34ch; color: var(--apoio); font-size: .84rem; }
-    small svg { flex: none; margin-top: 3px; }
-    nav { border-top: 1px solid var(--linha); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 24px; padding-top: 10px; }
-    nav a { min-height: 44px; display: flex; align-items: center; color: var(--apoio); font-size: .86rem; text-decoration: underline; text-underline-offset: .2em; text-decoration-color: var(--linha); }
-    nav a:hover { color: var(--azul); text-decoration-color: currentColor; }
-    .demonstracao { margin: 4px auto 0; max-width: 36rem; }
-    .demonstracao summary { cursor: pointer; min-height: 44px; padding: 11px 6px; width: fit-content; margin-inline: auto; color: var(--apoio); font-size: .82rem; }
-    .demonstracao summary:hover { color: var(--azul); }
-    .demonstracao[open] { margin-top: 18px; }
-    .exemplo { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-top: 12px; }
+    small { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; max-width: 20rem; color: var(--apoio); font-size: .79rem; }
+    small svg { flex: none; }
+    nav { grid-row: 2; grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 28px; border-top: 1px solid var(--linha); padding-top: 12px; }
+    nav a { min-height: 44px; display: flex; align-items: center; color: var(--apoio); font-size: .85rem; }
+    nav a:hover { color: var(--azul); text-decoration: underline; text-underline-offset: .2em; }
+    /* O postal abre a amostra local. Só depois de abrir surgem as ações interativas. */
+    .demonstracao {
+      min-width: 0; background: var(--papel); outline: 1px solid var(--linha); border-radius: 26px;
+      box-shadow: 0 2px 6px #10182a06, 0 14px 36px -16px #10182a22, 0 36px 94px -34px #2a5cea32;
+    }
+    summary { display: block; cursor: pointer; border-radius: inherit; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    .amostra, .frase, .resposta b { display: block; }
+    .amostra .frase { margin: 16px 22px 0; font-size: 1.08rem; line-height: 1.4; font-weight: 570; letter-spacing: -.022em; }
+    .amostra .resposta { margin: 14px 22px 20px; }
+    .amostra .rosto { width: 36px; }
+    .amostra .resposta > span { font-size: .93rem; line-height: 1.42; }
+    .amostra .nota { font-size: .74rem; background: var(--cartao); }
+    .convite {
+      display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 54px; padding: 8px 14px;
+      color: var(--azul); font-size: .95rem; font-weight: 650; border-top: 1px solid var(--linha); border-radius: 0 0 26px 26px;
+    }
+    .convite svg { flex: none; }
+    .convite span + span, details[open] .amostra, details[open] .convite span:first-child { display: none; }
+    details[open] .convite span + span { display: inline; }
+    details[open] .convite { border: 0; border-radius: 26px 26px 0 0; font-size: .85rem; min-height: 44px; }
+    details[open] .convite svg { transform: rotate(-90deg); }
+    summary:hover .convite { background: var(--claro); }
+    @media (prefers-reduced-motion: no-preference) {
+      .button svg, .convite svg { transition: transform .18s ease; }
+      .button:hover svg, details:not([open]) summary:hover .convite svg { transform: translateX(3px); }
+      .gestos label:active svg { transform: scale(.92); }
+      .gestos svg { transition: transform .15s ease; }
+    }
+    .exemplo { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; padding: 0 8px 8px; }
     .exemplo input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
     label { cursor: pointer; }
     .exemplo > label { grid-row: 1; position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; gap: 8px; min-height: 48px; padding: 8px; border-radius: 12px; font-size: .875rem; font-weight: 650; }
@@ -87,14 +123,14 @@
     .recebida { align-items: flex-end; gap: 8px; }
     .recebida p { background: var(--papel); border-bottom-left-radius: 4px; }
     .publicacao { position: relative; }
-    figure { position: relative; aspect-ratio: 720 / 416; width: 100%; overflow: hidden; }
+    .vista, figure { display: block; position: relative; aspect-ratio: 720 / 416; width: 100%; overflow: hidden; }
     .postal { position: absolute; width: 100%; height: 100%; inset: 0; }
     #mensagens:checked ~ article .legenda, #historia:checked ~ article .legenda { display: none; }
     #mensagens:checked ~ article .conversa { display: grid; }
     #mensagens:checked ~ article figure { margin: 0 22px 0 auto; width: 73%; border-radius: 20px 20px 4px 20px; }
     #mensagens:checked ~ article .publicacao { padding-top: 28px; border-top: 1px solid var(--linha); }
-    #historia:checked ~ article .noite { opacity: 1; }
-    #historia:checked ~ article .dia { opacity: 0; }
+    main:has(#historia:checked):has(details[open]) .noite { opacity: 1; }
+    main:has(#historia:checked):has(details[open]) .dia { opacity: 0; }
     #historia:checked ~ article .noite-texto {
       display: block; position: relative; color: white; text-align: center; padding: 10% 12px 12%; margin-top: -5%;
       background: linear-gradient(transparent, #101d40 20%, #080f24);
@@ -112,10 +148,34 @@
         --azul: #aec1f7; --claro: #24325b; --linha: #393939;
       }
     }
-    @media (max-width: 420px) {
-      .entrada { min-height: min(71svh, 580px); }
-      nav { gap: 0 18px; }
+    @media (max-width: 990px) {
       .exemplo > label { flex-direction: column; gap: 5px; font-size: .8rem; }
+    }
+    @media (max-width: 820px) {
+      main { width: min(100%, 35rem); min-height: 0; grid-template-columns: 100%; grid-template-rows: auto auto auto; gap: 26px; padding: max(20px, env(safe-area-inset-top)) 18px max(16px, env(safe-area-inset-bottom)); }
+      .entrada { display: flex; flex-direction: column; align-items: center; text-align: center; }
+      .identidade { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+      h1 { width: clamp(118px, 36vw, 156px); }
+      .identidade p { max-width: 48%; font-size: clamp(.68rem, 3.05vw, .83rem); }
+      h2 { font-size: clamp(2rem, 8.9vw, 2.85rem); }
+      .descricao { font-size: .96rem; line-height: 1.42; margin-top: 12px; max-width: 38ch; text-wrap: balance; }
+      .button { margin-top: 20px; min-height: 50px; width: 100%; }
+      small { margin-top: 10px; font-size: .76rem; }
+      .demonstracao { grid-row: 2; border-radius: 20px; box-shadow: 0 10px 24px -16px #10182a38; }
+      .convite { min-height: 48px; border-radius: 0 0 20px 20px; }
+      nav { grid-row: 3; gap: 0 18px; padding-top: 4px; }
+      nav a { font-size: .8rem; }
+    }
+    @media (max-width: 480px) {
+      .amostra .frase { margin: 14px 14px 0; font-size: .98rem; }
+      .amostra .resposta { margin: 12px 14px 16px; }
+      .amostra .resposta > span { font-size: .87rem; }
+      .amostra .nota { padding-inline: 8px; font-size: .7rem; }
+      .sitio { font-size: .74rem; }
+      .pessoa .rosto { margin-right: 4px; }
+      .pessoa { font-size: .9rem; }
+      .exemplo { padding-inline: 4px; }
+      .exemplo > label { padding: 6px 2px; }
       .pessoa { padding: 14px 12px; gap: 8px; }
       .pessoa .rosto { width: 36px; }
       .legenda { padding: 0 12px 14px; }
@@ -133,69 +193,8 @@
 </head>
 <body>
   <main>
-    <section class="entrada" aria-labelledby="frase">
-      <header class="identidade">
-      <h1>Lusorae<svg aria-hidden="true" viewBox="0 0 4380 960">
-        <g transform="translate(0 26)">
-        <path fill="var(--marca)" fill-rule="evenodd" d="M251 555 C245 516 241 479 241 434 C241 246 361 46 511 46 C592 46 644 108 644 204 C644 373 506 514 383 631 C401 679 428 700 467 700 C521 700 561 638 656 638 C704 638 735 659 766 659 C801 659 829 640 853 605 C860 595 870 596 873 610 C877 626 877 645 872 664 C853 727 801 768 730 768 C695 768 686 762 651 762 C587 762 523 829 444 829 C391 829 347 798 317 750 C268 818 210 854 142 854 C68 854 19 809 19 740 C19 642 120 567 251 555 Z M353 526 C461 429 533 301 533 205 C533 167 521 151 502 151 C444 151 346 289 346 450 Q346 491 353 526 Z M262 644 C182 653 117 699 117 742 C117 762 129 773 150 773 C199 773 251 712 262 644 Z" />
-        <path fill="var(--logo-bubble)" d="M614 462 A111 111 0 1 1 678 562 Q672 559 666 562 L618 584 Q606 589 610 576 L632 525 Q634 520 631 515 A111 111 0 0 1 614 462 Z" />
-      </g>
-        <g transform="translate(1070 154) scale(.93)"><g transform="translate(-58 -78)"><path fill="currentColor" d="M 80,657 V 100 H 202 V 634 C 202 686 223 702 272 702 C 353 702 412 663 500 684 V 799 C 408 777 351 825 248 825 Q 80 825 80 657 Z M 758,835.5 q -60,0 -99,-20 -39,-20 -62,-51 -23,-31 -34,-66 -11,-35 -14.5,-66 -3,-31.5 -3,-51 V 280 h 122 v 260 q 0,25 3.5,56.5 3.5,31 16,60 13,28.5 38,47 25.5,18.5 68.5,18.5 23,0 45.5,-7.5 22.5,-7.5 40.5,-25.5 18.5,-18.5 29.5,-50.5 11,-32 11,-81 l 71.5,30.5 q 0,69 -27,125 -26.5,56 -78.5,89.5 -52,33 -128,33 z m 176.5,-15.5 V 652.5 h -14.5 V 280 h 121 v 540 z m 407,15 q -100,0 -162.5,-45 -62.5,-45 -76,-126.5 l 123,-19 q 9.5,40 42,63 32.5,23 82,23 43.5,0 67,-17 24,-17.5 24,-47.5 0,-18.5 -9,-29.5 -8.5,-11.5 -38,-22 -29.5,-10.5 -90.5,-26.5 -68,-18 -108,-38.5 -40,-21 -57.5,-49.5 -17.5,-28.5 -17.5,-69 0,-50.5 26.5,-88 26.5,-37.5 74,-57.5 47.5,-20.5 112,-20.5 63,0 111.5,19.5 49,19.5 79,55.5 30,36 37,84.5 l -123,22 q -4.5,-34.5 -31.5,-54.5 -26.5,-20 -71,-22.5 -42.5,-2.5 -68.5,13 -26,15 -26,42.5 0,15.5 10.5,26.5 10.5,11 42,22 32,11 95,27 64.5,16.5 103,38 39,21 56,50.5 17.5,29.5 17.5,71.5 0,81.5 -59.5,128 -59,46.5 -163.5,46.5 z m 523.5,0 q -81,0 -141.5,-36.5 -60.5,-36.5 -94,-100.5 -33,-64.5 -33,-148 0,-85 34,-149 34,-64 94.5,-100 60.5,-36 140,-36 81.5,0 142,36.5 60.5,36.5 94,101 33.5,64 33.5,147.5 0,84 -34,148.5 -33.5,64 -94,100.5 -60.5,36 -141.5,36 z m 0,-113 q 72,0 107,-48 35,-48 35,-124 0,-78.5 -35.5,-125 -35.5,-47 -106.5,-47 -48.5,0 -80,22 -31,21.5 -46,60.5 -15,38.5 -15,89.5 0,78.5 35.5,125.5 36,46.5 105.5,46.5 z m 331.5,98 V 280 h 106.5 v 131.5 l -13,-17 q 10,-27 26.5,-49 17,-22.5 40.5,-37 20,-13.5 44,-21 24.5,-8 50,-9.5 25.5,-2 49.5,2 v 112.5 q -24,-7 -55.5,-4.5 -31,2.5 -56,17.5 -25,13.5 -41,34.5 -15.5,21 -23,48 -7.5,26.5 -7.5,57.5 V 820 Z M 2710,835 q -58.5,0 -99,-22 -40.5,-22.5 -61.5,-59.5 -20.5,-37 -20.5,-81.5 0,-39 13,-70 13,-31.5 40,-54 27,-23 70,-37.5 32.5,-10.5 76,-19 44,-8.5 95,-15.5 51.5,-7.5 107.5,-16 l -43,24.5 q 0.5,-56 -25,-82.5 -25.5,-26.5 -86,-26.5 -36.5,0 -70.5,17 -34,17 -47.5,58.5 l -110,-34.5 q 20,-68.5 76,-110 56.5,-41.5 152,-41.5 72,0 126.5,23.5 55,23.5 81.5,77 14.5,28.5 17.5,58.5 3,29.5 3,64.5 V 820 H 2875.5 V 703 l 17.5,19 q -36.5,58.5 -85.5,86 -48.5,27 -121.5,27 z m 24,-96 q 41,0 70,-14.5 29,-14.5 46,-35.5 17.5,-21 23.5,-39.5 9.5,-23 10.5,-52.5 1.5,-30 1.5,-48.5 l 37,11 q -54.5,8.5 -93.5,15 -39,6.5 -67,12.5 -28,5.5 -49.5,12.5 -21,7.5 -35.5,17.5 -14.5,10 -22.5,23 -7.5,13 -7.5,30.5 0,20 10,35.5 10,15 29,24 19.5,9 48,9 z m 607,96 q -82,0 -144,-35.5 -62,-35.5 -97,-98.5 -34.5,-63 -34.5,-145 0,-88.5 34,-153.5 34,-65.5 94.5,-101.5 60.5,-36 140,-36 84,0 142.5,39.5 59,39 87.5,110.5 28.5,71.5 21.5,168.5 h -119.5 v -44 q -0.5,-88 -31,-128.5 -30.5,-40.5 -96,-40.5 -74,0 -110,46 -36,45.5 -36,133.5 0,82 36,127 36,45 105,45 44.5,0 76.5,-19.5 32.5,-20 50,-57.5 l 119,36 q -31,73 -96,113.5 -64.5,40.5 -142.5,40.5 z m -186,-251.5 v -91 h 371.5 v 91 z" /></g></g>
-      </svg></h1>
-        <p>Rede social portuguesa</p>
-      </header>
-      <h2 id="frase">Uma conversa <em>puxa outra.</em></h2>
-      <p class="descricao">Partilha momentos, conversa com amigos e descobre comunidades em Portugal.</p>
-      <a class="button" href="/entrar"><strong>Entrar no Lusorae</strong>
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-      </a>
-      <small><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>Acesso reservado a pessoas autorizadas.</small>
-    </section>
-    <nav aria-label="Informação pública">
-      <a href="/informacao-publica/termos.html">Termos</a>
-      <a href="/informacao-publica/privacidade.html">Privacidade</a>
-      <a href="/informacao-publica/seguranca-infantil.html">Segurança infantil</a>
-      <a href="/informacao-publica/apagar-conta.html">Apagar conta</a>
-    </nav>
-    <details class="demonstracao">
-      <summary>Conhecer um exemplo fictício</summary>
-      <div class="exemplo" role="group" aria-label="Explorar um exemplo da rede">
-      <input type="radio" name="vista" id="publicacao" aria-labelledby="tab-publicacao" checked>
-      <label id="tab-publicacao" for="publicacao">
-        <svg class="vinheta" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" fill="#bed1ff"/><circle cx="18" cy="21" r="11" fill="#2a5cea"/><path d="M0 39Q16 34 31 39T64 38V64H0" fill="#3968ee"/><path d="M7 48h18m5 7h20M4 42h20m15 6h22" stroke="#adcbff" stroke-width="2"/><path d="M35 10 18 39h17zm3 8v21h14z" fill="#fff"/><path d="M35 10v32M14 41h40l-6 6H21Z" stroke="#14285a" fill="#14285a"/></svg>
-        Publicação
-      </label>
-      <input type="radio" name="vista" id="historia" aria-labelledby="tab-historia">
-      <label id="tab-historia" for="historia">
-        <svg class="vinheta" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" fill="#142453"/><path d="M0 50Q27 44 64 48V64H0" fill="#2a5cea"/><path d="M23 8a12 12 0 1 0 9 19A13 13 0 0 1 23 8M38 43l3-20h7l3 20M11 46l1-17 1 17" fill="#fff"/><path d="M37 24h15l-1-8-7-5-6 5Z" fill="#678fff"/><path d="M40 31h9m-8 6h9M5 53h21m-10 5h24" stroke="#9eb9ff" stroke-width="2"/><path d="M41 19h6m-15-9h2m19 21h2" stroke="white" stroke-width="2"/></svg>
-        História
-      </label>
-      <input type="radio" name="vista" id="mensagens" aria-labelledby="tab-mensagens">
-      <label id="tab-mensagens" for="mensagens">
-        <svg class="vinheta" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" fill="#c6d6ff"/><path d="M10 15h32q7 0 7 7v7q0 7-7 7H29l-11 7v-7q-8 0-8-7Z" fill="#fff"/><path d="M27 27h22q7 0 7 7v7q0 7-7 7v7l-10-7H27q-7 0-7-7v-7q0-7 7-7" fill="#2a5cea"/><path d="M30 38h.1m7.9 0h.1m7.9 0h.1" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-        Mensagens
-      </label>
-      <article aria-label="Exemplo fictício na Ria Formosa">
-        <div class="pessoa">
-          <svg class="rosto" aria-hidden="true" viewBox="0 0 64 64">
-            <rect width="64" height="64" fill="#c8d7fc"/>
-            <path d="M3 62Q9 47 8 33C5-1 48-5 53 24c2 18 2 17 10 31v9H1" fill="#242424"/>
-            <path d="M4 64q3-15 24-17h11q18 5 20 17" fill="#2a5cea"/>
-            <path d="M26 36v12q3 10 13 0l-2-12" fill="#9d9d9d"/>
-            <path d="M19 24q10 0 18-11 0 9 10 12l-1 8Q44 45 34 46q-11-1-14-13c-5 1-7-10-1-7" fill="#c7c7c7"/>
-            <g fill="#161616"><circle cx="27" cy="28" r="1.5"/><circle cx="40" cy="28" r="1.5"/></g>
-            <path d="M33 28l-1 5h2m-5 3q4 5 9 0" fill="none" stroke="#484848" stroke-width="1.4" stroke-linecap="round"/>
-            <circle cx="18" cy="35" r="2" fill="#ffffff"/><path d="m9 15 4-5q7-4 12 0l-4 6q-7-3-12-1" fill="#2a5cea"/>
-          </svg>
-          <div><b>Beatriz Sá</b>
-            <span class="sitio"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Ria Formosa, Faro</span>
-          </div>
-          <span class="nota">Exemplo</span>
-        </div>
-        <div class="publicacao">
-          <figure role="img" aria-label="Um veleiro junto ao farol da ria, entre casas de telhado azul e buganvílias.">
-            <svg class="postal" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 720 416" preserveAspectRatio="xMidYMid slice">
-              <defs>
+    <svg class="desenhos" aria-hidden="true" width="0" height="0">
+      <defs>
                 <linearGradient id="ceu" x2="0" y2="1">
                   <stop offset="0" stop-color="#85a4fb"/>
                   <stop offset=".34" stop-color="#d3e0ff"/>
@@ -224,7 +223,8 @@
                 <pattern id="ondas" width="151" height="25" patternUnits="userSpaceOnUse" patternTransform="skewX(20)">
                   <path d="M-5 4c18-4 32 6 55 0S96 6 120 4m-56 12h26m34 1h16" fill="none" stroke="#ebf1ff" stroke-width="2.4" stroke-linecap="round"/>
                 </pattern>
-              </defs>
+
+        <pattern id="ria" width="720" height="416" patternUnits="userSpaceOnUse">
               <rect width="720" height="416" fill="url(#ceu)"/>
               <g class="dia">
                 <circle cx="182" cy="139" r="63" fill="#2a5cea"/>
@@ -410,6 +410,111 @@
               <circle cx="696" cy="333" r="8" fill="#94aff9"/>
               <circle cx="664" cy="338" r="14" fill="#5886fb"/>
               <circle cx="661" cy="333" r="12" fill="#2a5cea"/>
+                    </pattern>
+      </defs>
+    </svg>
+    <section class="entrada" aria-labelledby="frase">
+      <header class="identidade">
+      <h1>Lusorae<svg aria-hidden="true" viewBox="0 0 4380 960">
+        <g transform="translate(0 26)">
+        <path fill="var(--marca)" fill-rule="evenodd" d="M251 555 C245 516 241 479 241 434 C241 246 361 46 511 46 C592 46 644 108 644 204 C644 373 506 514 383 631 C401 679 428 700 467 700 C521 700 561 638 656 638 C704 638 735 659 766 659 C801 659 829 640 853 605 C860 595 870 596 873 610 C877 626 877 645 872 664 C853 727 801 768 730 768 C695 768 686 762 651 762 C587 762 523 829 444 829 C391 829 347 798 317 750 C268 818 210 854 142 854 C68 854 19 809 19 740 C19 642 120 567 251 555 Z M353 526 C461 429 533 301 533 205 C533 167 521 151 502 151 C444 151 346 289 346 450 Q346 491 353 526 Z M262 644 C182 653 117 699 117 742 C117 762 129 773 150 773 C199 773 251 712 262 644 Z" />
+        <path fill="var(--logo-bubble)" d="M614 462 A111 111 0 1 1 678 562 Q672 559 666 562 L618 584 Q606 589 610 576 L632 525 Q634 520 631 515 A111 111 0 0 1 614 462 Z" />
+      </g>
+        <g transform="translate(1070 154) scale(.93)"><g transform="translate(-58 -78)"><path fill="currentColor" d="M 80,657 V 100 H 202 V 634 C 202 686 223 702 272 702 C 353 702 412 663 500 684 V 799 C 408 777 351 825 248 825 Q 80 825 80 657 Z M 758,835.5 q -60,0 -99,-20 -39,-20 -62,-51 -23,-31 -34,-66 -11,-35 -14.5,-66 -3,-31.5 -3,-51 V 280 h 122 v 260 q 0,25 3.5,56.5 3.5,31 16,60 13,28.5 38,47 25.5,18.5 68.5,18.5 23,0 45.5,-7.5 22.5,-7.5 40.5,-25.5 18.5,-18.5 29.5,-50.5 11,-32 11,-81 l 71.5,30.5 q 0,69 -27,125 -26.5,56 -78.5,89.5 -52,33 -128,33 z m 176.5,-15.5 V 652.5 h -14.5 V 280 h 121 v 540 z m 407,15 q -100,0 -162.5,-45 -62.5,-45 -76,-126.5 l 123,-19 q 9.5,40 42,63 32.5,23 82,23 43.5,0 67,-17 24,-17.5 24,-47.5 0,-18.5 -9,-29.5 -8.5,-11.5 -38,-22 -29.5,-10.5 -90.5,-26.5 -68,-18 -108,-38.5 -40,-21 -57.5,-49.5 -17.5,-28.5 -17.5,-69 0,-50.5 26.5,-88 26.5,-37.5 74,-57.5 47.5,-20.5 112,-20.5 63,0 111.5,19.5 49,19.5 79,55.5 30,36 37,84.5 l -123,22 q -4.5,-34.5 -31.5,-54.5 -26.5,-20 -71,-22.5 -42.5,-2.5 -68.5,13 -26,15 -26,42.5 0,15.5 10.5,26.5 10.5,11 42,22 32,11 95,27 64.5,16.5 103,38 39,21 56,50.5 17.5,29.5 17.5,71.5 0,81.5 -59.5,128 -59,46.5 -163.5,46.5 z m 523.5,0 q -81,0 -141.5,-36.5 -60.5,-36.5 -94,-100.5 -33,-64.5 -33,-148 0,-85 34,-149 34,-64 94.5,-100 60.5,-36 140,-36 81.5,0 142,36.5 60.5,36.5 94,101 33.5,64 33.5,147.5 0,84 -34,148.5 -33.5,64 -94,100.5 -60.5,36 -141.5,36 z m 0,-113 q 72,0 107,-48 35,-48 35,-124 0,-78.5 -35.5,-125 -35.5,-47 -106.5,-47 -48.5,0 -80,22 -31,21.5 -46,60.5 -15,38.5 -15,89.5 0,78.5 35.5,125.5 36,46.5 105.5,46.5 z m 331.5,98 V 280 h 106.5 v 131.5 l -13,-17 q 10,-27 26.5,-49 17,-22.5 40.5,-37 20,-13.5 44,-21 24.5,-8 50,-9.5 25.5,-2 49.5,2 v 112.5 q -24,-7 -55.5,-4.5 -31,2.5 -56,17.5 -25,13.5 -41,34.5 -15.5,21 -23,48 -7.5,26.5 -7.5,57.5 V 820 Z M 2710,835 q -58.5,0 -99,-22 -40.5,-22.5 -61.5,-59.5 -20.5,-37 -20.5,-81.5 0,-39 13,-70 13,-31.5 40,-54 27,-23 70,-37.5 32.5,-10.5 76,-19 44,-8.5 95,-15.5 51.5,-7.5 107.5,-16 l -43,24.5 q 0.5,-56 -25,-82.5 -25.5,-26.5 -86,-26.5 -36.5,0 -70.5,17 -34,17 -47.5,58.5 l -110,-34.5 q 20,-68.5 76,-110 56.5,-41.5 152,-41.5 72,0 126.5,23.5 55,23.5 81.5,77 14.5,28.5 17.5,58.5 3,29.5 3,64.5 V 820 H 2875.5 V 703 l 17.5,19 q -36.5,58.5 -85.5,86 -48.5,27 -121.5,27 z m 24,-96 q 41,0 70,-14.5 29,-14.5 46,-35.5 17.5,-21 23.5,-39.5 9.5,-23 10.5,-52.5 1.5,-30 1.5,-48.5 l 37,11 q -54.5,8.5 -93.5,15 -39,6.5 -67,12.5 -28,5.5 -49.5,12.5 -21,7.5 -35.5,17.5 -14.5,10 -22.5,23 -7.5,13 -7.5,30.5 0,20 10,35.5 10,15 29,24 19.5,9 48,9 z m 607,96 q -82,0 -144,-35.5 -62,-35.5 -97,-98.5 -34.5,-63 -34.5,-145 0,-88.5 34,-153.5 34,-65.5 94.5,-101.5 60.5,-36 140,-36 84,0 142.5,39.5 59,39 87.5,110.5 28.5,71.5 21.5,168.5 h -119.5 v -44 q -0.5,-88 -31,-128.5 -30.5,-40.5 -96,-40.5 -74,0 -110,46 -36,45.5 -36,133.5 0,82 36,127 36,45 105,45 44.5,0 76.5,-19.5 32.5,-20 50,-57.5 l 119,36 q -31,73 -96,113.5 -64.5,40.5 -142.5,40.5 z m -186,-251.5 v -91 h 371.5 v 91 z" /></g></g>
+      </svg></h1>
+        <p>Rede social portuguesa</p>
+      </header>
+      <h2 id="frase">Uma conversa <em>puxa outra.</em></h2>
+      <p class="descricao">Partilha momentos, conversa com amigos e descobre comunidades em Portugal.</p>
+      <a class="button" href="/entrar"><strong>Entrar na Lusorae</strong>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </a>
+      <small><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>Acesso reservado a pessoas autorizadas.</small>
+    </section>
+    <nav aria-label="Informação pública">
+      <a href="/informacao-publica/termos.html">Termos</a>
+      <a href="/informacao-publica/privacidade.html">Privacidade</a>
+      <a href="/informacao-publica/seguranca-infantil.html">Segurança infantil</a>
+      <a href="/informacao-publica/apagar-conta.html">Apagar conta</a>
+    </nav>
+    <details class="demonstracao">
+      <summary>
+        <span class="amostra">
+          <span class="pessoa">
+          <svg class="rosto" aria-hidden="true" viewBox="0 0 64 64">
+            <rect width="64" height="64" fill="#c8d7fc"/>
+            <path d="M3 62Q9 47 8 33C5-1 48-5 53 24c2 18 2 17 10 31v9H1" fill="#242424"/>
+            <path d="M4 64q3-15 24-17h11q18 5 20 17" fill="#2a5cea"/>
+            <path d="M26 36v12q3 10 13 0l-2-12" fill="#9d9d9d"/>
+            <path d="M19 24q10 0 18-11 0 9 10 12l-1 8Q44 45 34 46q-11-1-14-13c-5 1-7-10-1-7" fill="#c7c7c7"/>
+            <g fill="#161616"><circle cx="27" cy="28" r="1.5"/><circle cx="40" cy="28" r="1.5"/></g>
+            <path d="M33 28l-1 5h2m-5 3q4 5 9 0" fill="none" stroke="#484848" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="18" cy="35" r="2" fill="#ffffff"/><path d="m9 15 4-5q7-4 12 0l-4 6q-7-3-12-1" fill="#2a5cea"/>
+          </svg>
+          <span><b>Beatriz Sá</b>
+            <span class="sitio"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Ria Formosa, Faro</span>
+          </span>
+          <span class="nota">Exemplo fictício</span>
+        </span>
+          <span class="vista" role="img" aria-label="Um veleiro na Ria Formosa, em Faro.">
+            <svg class="postal" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 720 416" preserveAspectRatio="xMidYMid slice">
+              <rect width="720" height="416" fill="url(#ria)"/>
+            </svg>
+          </span>
+          <span class="frase">Último barco do dia. Amanhã repetimos?</span>
+          <span class="resposta"><svg class="rosto" aria-hidden="true" viewBox="0 0 64 64">
+            <rect width="64" height="64" fill="#b8cafe"/>
+            <path d="M1 64q5-18 29-19 24-2 33 19" fill="#2a5cea"/>
+            <path d="M27 37v11q5 9 12 0V37" fill="#686868"/>
+            <path d="M15 28Q10 7 32 7q24-2 18 22l-5 11-27-5Z" fill="#171717"/>
+            <path d="M19 24q4-8 9-5t17-1l1 9c7-6 7 8 0 7l-4 7H22l-5-7q-8-4-1-8l3 2" fill="#989898"/>
+            <path d="M18 29q4 7 8 5 5-4 11 0 6 3 10-6 0 17-13 18-16 0-16-17" fill="#212121"/>
+            <path d="M28 36q4 5 8 0" fill="white" stroke="white" stroke-linecap="round"/>
+            <path d="M14 22q-9-5 0-10-1-9 10-7Q31-3 39 5q10-2 10 7 9 6 0 10l-6-6q-9 6-14 1-5 5-15 5" fill="#171717"/>
+            <g fill="#131313"><circle cx="25" cy="27" r="1.7"/><circle cx="39" cy="27" r="1.7"/></g>
+          </svg><span><b>Tomás Reis</b>Sim! Desta vez levo a máquina fotográfica.</span></span>
+        </span>
+        <span class="convite"><span>Explorar o exemplo fictício</span><span>Fechar o exemplo fictício</span>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+        </span>
+      </summary>
+      <div class="exemplo" role="group" aria-label="Explorar um exemplo da rede">
+      <input type="radio" name="vista" id="publicacao" aria-labelledby="tab-publicacao" checked>
+      <label id="tab-publicacao" for="publicacao">
+        <svg class="vinheta" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" fill="#bed1ff"/><circle cx="18" cy="21" r="11" fill="#2a5cea"/><path d="M0 39Q16 34 31 39T64 38V64H0" fill="#3968ee"/><path d="M7 48h18m5 7h20M4 42h20m15 6h22" stroke="#adcbff" stroke-width="2"/><path d="M35 10 18 39h17zm3 8v21h14z" fill="#fff"/><path d="M35 10v32M14 41h40l-6 6H21Z" stroke="#14285a" fill="#14285a"/></svg>
+        Publicação
+      </label>
+      <input type="radio" name="vista" id="historia" aria-labelledby="tab-historia">
+      <label id="tab-historia" for="historia">
+        <svg class="vinheta" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" fill="#142453"/><path d="M0 50Q27 44 64 48V64H0" fill="#2a5cea"/><path d="M23 8a12 12 0 1 0 9 19A13 13 0 0 1 23 8M38 43l3-20h7l3 20M11 46l1-17 1 17" fill="#fff"/><path d="M37 24h15l-1-8-7-5-6 5Z" fill="#678fff"/><path d="M40 31h9m-8 6h9M5 53h21m-10 5h24" stroke="#9eb9ff" stroke-width="2"/><path d="M41 19h6m-15-9h2m19 21h2" stroke="white" stroke-width="2"/></svg>
+        História
+      </label>
+      <input type="radio" name="vista" id="mensagens" aria-labelledby="tab-mensagens">
+      <label id="tab-mensagens" for="mensagens">
+        <svg class="vinheta" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" fill="#c6d6ff"/><path d="M10 15h32q7 0 7 7v7q0 7-7 7H29l-11 7v-7q-8 0-8-7Z" fill="#fff"/><path d="M27 27h22q7 0 7 7v7q0 7-7 7v7l-10-7H27q-7 0-7-7v-7q0-7 7-7" fill="#2a5cea"/><path d="M30 38h.1m7.9 0h.1m7.9 0h.1" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+        Mensagens
+      </label>
+      <article aria-label="Exemplo fictício na Ria Formosa">
+        <div class="pessoa">
+          <svg class="rosto" aria-hidden="true" viewBox="0 0 64 64">
+            <rect width="64" height="64" fill="#c8d7fc"/>
+            <path d="M3 62Q9 47 8 33C5-1 48-5 53 24c2 18 2 17 10 31v9H1" fill="#242424"/>
+            <path d="M4 64q3-15 24-17h11q18 5 20 17" fill="#2a5cea"/>
+            <path d="M26 36v12q3 10 13 0l-2-12" fill="#9d9d9d"/>
+            <path d="M19 24q10 0 18-11 0 9 10 12l-1 8Q44 45 34 46q-11-1-14-13c-5 1-7-10-1-7" fill="#c7c7c7"/>
+            <g fill="#161616"><circle cx="27" cy="28" r="1.5"/><circle cx="40" cy="28" r="1.5"/></g>
+            <path d="M33 28l-1 5h2m-5 3q4 5 9 0" fill="none" stroke="#484848" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="18" cy="35" r="2" fill="#ffffff"/><path d="m9 15 4-5q7-4 12 0l-4 6q-7-3-12-1" fill="#2a5cea"/>
+          </svg>
+          <div><b>Beatriz Sá</b>
+            <span class="sitio"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Ria Formosa, Faro</span>
+          </div>
+          <span class="nota">Exemplo</span>
+        </div>
+        <div class="publicacao">
+          <figure role="img" aria-label="Um veleiro junto ao farol da ria, entre casas de telhado azul e buganvílias.">
+            <svg class="postal" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 720 416" preserveAspectRatio="xMidYMid slice">
+              <rect width="720" height="416" fill="url(#ria)"/>
             </svg>
           </figure>
           <div class="base">

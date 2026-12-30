@@ -24,7 +24,7 @@ import { hideOnPhone, IconButton } from '../ui/controls';
 import { Menu } from '../ui/kit';
 
 /** O que não são publicações reparte-se pelo feed, um de cada vez, em vez de vir tudo junto. */
-const Topics = lazy(() => import('../features/Subjects').then((m) => ({ default: m.Subjects }))), BETWEEN = { 1: <Slot><Today /><Return /></Slot>, 6: <Slot><Start /></Slot>, 9: <Suspense fallback={null}><Topics title="Explora por assunto" /></Suspense> };
+const Topics = lazy(() => import('../features/Subjects').then((m) => ({ default: m.Subjects }))), BETWEEN = { 3: <Slot><Today /><Return /></Slot>, 6: <Slot><Start /></Slot>, 9: <Suspense fallback={null}><Topics title="Explora por assunto" /></Suspense> };
 const KEY = 'largo:feed', read = () => { try { return (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).getItem(KEY); } catch { return null; } };
 export default function Home() {
   const me = useMe(), { data: lists } = useGet('getLists'), { data: people } = useGet('getPeople'), here = people?.filter((p) => p.friendship === 'amigo' && p.online) ?? [], navigate = useNavigate(), [unseen, setUnseen] = useState(false), calmOn = (me.settings.semSugestoes ?? 0) > Date.now(), [wanted, set] = useState(() => read() ?? (me.settings.feed === 'recente' ? 'recente' : 'paraTi')), now = new Date(), week = now.toLocaleDateString(locale, { weekday: 'long' }), day = now.toLocaleDateString(locale, { day: 'numeric', month: 'long' });
