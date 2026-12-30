@@ -17,6 +17,7 @@ const fixture=()=>{const documents=originals.map(d=>({...d,bytes:Buffer.from(d.b
 const replace=(f,i,change)=>{const d=f.documents[i];d.bytes=Buffer.from(change(d.bytes.toString()),'utf8');f.approvedHashes[d.path]=sha(d.bytes);f.approvedPublicEvidence[i].bodySha256=sha(d.bytes);};
 const after=(staged)=>staged.map(d=>({path:d.path,canonical:ORIGIN+d.path,getStatus:200,headStatus:200,contentType:'text/html',bodySha256:d.candidateSha256,metaRobots:'index,nofollow',getXRobotsTag:'index,nofollow',headXRobotsTag:'index, nofollow',...flags}));
 const response=d=>({path:d.path,origin:ORIGIN,method:'GET',status:200,contentType:'text/html',bodySha256:d.candidateSha256,metaRobots:'index,nofollow',...flags});
+const retiredEvidence={origin:ORIGIN,reviewedPrivateEvidence:true,uniqueRetiredCount:28,http410Count:28,crawled410AfterDeploymentCount:28,notIndexedAfterCrawlCount:28,crawlEvidenceSource:'verified-search-console-or-validated-googlebot',indexEvidenceSource:'search-console-url-inspection',temporaryRemovalOnly:false,goneRevision:'a'.repeat(40),privateAuditSha256:'b'.repeat(64),verifiedAt:'2026-12-30T12:00:00Z'};
 test('root real e quatro documentos compilados, canonical/hash exatos, único delta e rollback byte-a-byte',()=>{
  const f=fixture(),staged=stageMetaForInstitutionalSearch(f);assert.deepEqual(staged.map(d=>d.path),INSTITUTIONAL_PATHS);
  assert.equal(staged.length,5);const original=rollbackInstitutionalMeta(staged);
@@ -52,7 +53,15 @@ test('verificação pós-stage exige hashes candidatos, GET/HEAD e meta coerente
 });
 test('robots e sitemap são só proposta após provas; pesquisa separada do treino, sem URL privada/noindex/extra',()=>{
  const staged=stageMetaForInstitutionalSearch(fixture()),a=after(staged);assert.throws(()=>stageInstitutionalSearchPolicy(a,staged));assert.throws(()=>stageInstitutionalSearchPolicy(fixture().approvedPublicEvidence,staged,options));
- const policy=stageInstitutionalSearchPolicy(a,staged,options);assert.equal(policy.state,'staged-only');assert.deepEqual(policy.paths,INSTITUTIONAL_PATHS);
+ const policy=stageInstitutionalSearchPolicy(a,staged,{...options,retiredRemovalEvidence:retiredEvidence});assert.equal(policy.state,'staged-only');assert.deepEqual(policy.paths,INSTITUTIONAL_PATHS);
  const [search,user,deny,sitemapLine]=policy.robots.trim().split('\n\n');for(const group of [search,user]){assert.equal(group.split('\n').filter(l=>l.startsWith('Allow: ')).length,6);for(const path of INSTITUTIONAL_PATHS)assert.ok(group.includes('Allow: '+path+'$'));assert.ok(group.includes('Disallow: /'));}
  assert.ok(search.includes('User-agent: OAI-SearchBot'));assert.ok(deny.includes('User-agent: GPTBot'));assert.ok(deny.includes('User-agent: Google-Extended'));assert.ok(!deny.includes('Allow:'));assert.equal(sitemapLine,'Sitemap: '+ORIGIN+'/sitemap.xml');assert.deepEqual([...policy.sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]),INSTITUTIONAL_PATHS.map(p=>ORIGIN+p));
+});
+
+test('mantém robots atual até prova privada dos 28 rastreios 410 e remoção do índice, não apenas remoção temporária',()=>{
+ const staged=stageMetaForInstitutionalSearch(fixture()),a=after(staged);
+ assert.throws(()=>stageInstitutionalSearchPolicy(a,staged,options),/Manter robots atual/);
+ for(const patch of [{uniqueRetiredCount:27},{http410Count:27},{crawled410AfterDeploymentCount:27},{notIndexedAfterCrawlCount:27},{notIndexedAfterCrawlCount:29},{reviewedPrivateEvidence:false},{temporaryRemovalOnly:true},{temporaryRemovalOnly:undefined},{crawlEvidenceSource:'user-agent-only'},{indexEvidenceSource:'temporary-removals'},{privateAuditSha256:''},{goneRevision:''},{verifiedAt:'invalid'},{origin:'https://demo.lusorae.pt'}])assert.throws(()=>stageInstitutionalSearchPolicy(a,staged,{...options,retiredRemovalEvidence:{...retiredEvidence,...patch}}),/Manter robots atual/);
+ const candidate=stageInstitutionalSearchPolicy(a,staged,{...options,retiredRemovalEvidence:retiredEvidence});
+ assert.ok(!JSON.stringify(candidate).includes(retiredEvidence.privateAuditSha256));assert.ok(!JSON.stringify(candidate).includes(retiredEvidence.goneRevision));assert.deepEqual(candidate.paths,INSTITUTIONAL_PATHS);
 });

@@ -68,9 +68,14 @@ export function candidateHeaderFor(response,{staged,authorised=false,phase='clos
 export function verifyStagedInstitutionalEvidence(records,staged){
  try{rollbackInstitutionalMeta(staged);return verifyEvidence(records,hashMap(staged,'candidateSha256'),true);}catch{return false;}
 }
+// The existing robots must remain until all retired HTTP 410 responses were crawled
+// and processed. Accept aggregate reviewed evidence only; never output old URLs.
+const retiredCount=28;
+const verifiedRetirement=(e)=>e&&e.origin===ORIGIN&&e.reviewedPrivateEvidence===true&&e.uniqueRetiredCount===retiredCount&&e.http410Count===retiredCount&&e.crawled410AfterDeploymentCount===retiredCount&&e.notIndexedAfterCrawlCount===retiredCount&&e.crawlEvidenceSource==='verified-search-console-or-validated-googlebot'&&e.indexEvidenceSource==='search-console-url-inspection'&&e.temporaryRemovalOnly===false&&typeof e.goneRevision==='string'&&/^[a-f0-9]{40}$/.test(e.goneRevision)&&isSha(e.privateAuditSha256)&&typeof e.verifiedAt==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(e.verifiedAt)&&Number.isFinite(Date.parse(e.verifiedAt));
 /** Candidate text only; no sitemap submission, crawler permission or route activation. */
-export function stageInstitutionalSearchPolicy(records,staged,{authorised=false,phase='closed'}={}){
+export function stageInstitutionalSearchPolicy(records,staged,{authorised=false,phase='closed',retiredRemovalEvidence}={}){
  if(authorised!==true||phase!==PHASE||!verifyStagedInstitutionalEvidence(records,staged))throw Error('Falta autorização explícita ou evidência das cinco páginas no candidato.');
+ if(!verifiedRetirement(retiredRemovalEvidence))throw Error('Manter robots atual: falta prova revista de rastreio dos 28 HTTP 410 e remoção do índice após rastreio.');
  const searchBots=['Googlebot','Bingbot','OAI-SearchBot','Claude-SearchBot','PerplexityBot','DuckDuckBot','DuckAssistBot','Applebot'];
  const userFetch=['Google-InspectionTool','Claude-User','Perplexity-User','ChatGPT-User'];
  const blocked=['GPTBot','ClaudeBot','Google-Extended','Applebot-Extended','CCBot','*'];
