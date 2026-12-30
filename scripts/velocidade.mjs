@@ -2,13 +2,14 @@
 // Conta ficheiros e peso (iguais em qualquer máquina) e tempos (com folga, porque a máquina da integração contínua varia).
 // `node scripts/velocidade.mjs --lista` mostra também cada ficheiro, por ordem de chegada.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createSecureServer } from 'node:http2';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { gzipSync } from 'node:zlib';
 import { assertVisitEvidence, documentLoader, transferWindow } from './transfer-window.mjs';
+import { FIXTURE_HOST, fixtureFiles } from './velocidade-files.mjs';
 
 /** Segundos, exceto `pedidos`, `kB` e `salto` (quanto o conteúdo se mexe sozinho; acima de 0,1 nota-se). */
 const LIMITS = {
@@ -24,14 +25,16 @@ if (!CHROME) { console.log('Falta um Chrome ou Chromium. Diz onde está em CHROM
 const dir = mkdtempSync(join(tmpdir(), 'largo-')), TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json' }, packed = new Map();
 // HTTP/2 e gzip, como no GitHub Pages: com HTTP/1.1 só iam seis ficheiros de cada vez e os tempos saíam piores do que são.
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=localhost', '-keyout', `${dir}/k.pem`, '-out', `${dir}/c.pem`], { stdio: 'ignore' });
+const selectFixture = fixtureFiles(DIST, BASE);
 const server = createSecureServer({ key: readFileSync(`${dir}/k.pem`), cert: readFileSync(`${dir}/c.pem`), allowHTTP1: true }, (q, r) => {
-  const path = decodeURIComponent(q.url.split('?')[0]).replace(BASE, '/'); let f = resolve(DIST, `.${path}`);
-  if (path.endsWith('/sw.js')) { r.writeHead(404); r.end(); return; }
-  if (!f.startsWith(DIST) || !existsSync(f) || statSync(f).isDirectory()) f = `${DIST}/index.html`;
-  const ext = extname(f), raw = ext === '.woff2' || ext === '.png'; if (!packed.has(f)) packed.set(f, raw ? readFileSync(f) : gzipSync(readFileSync(f)));
-  r.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': 'max-age=600', ...(!raw && { 'content-encoding': 'gzip' }) }); r.end(packed.get(f));
+  const { status, file } = selectFixture(q.url);
+  if (status !== 200) { r.writeHead(status); r.end(); return; }
+  const ext = extname(file.name), raw = ext === '.woff2' || ext === '.png';
+  try { if (!packed.has(file.name)) { const bytes = file.read(); packed.set(file.name, raw ? bytes : gzipSync(bytes)); } }
+  catch { r.writeHead(500); r.end(); return; }
+  r.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': 'max-age=600', ...(!raw && { 'content-encoding': 'gzip' }) }); r.end(packed.get(file.name));
 });
-await new Promise((ok) => server.listen(0, ok)); const url = `https://localhost:${server.address().port}${BASE}`;
+await new Promise((ok, no) => { server.once('error', no); server.listen(0, FIXTURE_HOST, ok); }); const url = `https://localhost:${server.address().port}${BASE}`;
 const chrome = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--ignore-certificate-errors', '--remote-debugging-port=0', '--window-size=390,844', `--user-data-dir=${dir}/perfil`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const at = await new Promise((ok, no) => { let all = ''; chrome.stderr.on('data', (d) => { all += d; const m = /ws:\/\/[^\s/]+/.exec(all); if (m) ok(m[0].replace('ws:', 'http:')); }); chrome.on('exit', () => no(new Error(`O navegador não abriu: ${all.slice(-300)}`))); });
 const tab = (await (await fetch(`${at}/json/list`)).json()).find((k) => k.type === 'page'), ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((ok) => { ws.onopen = ok; });
