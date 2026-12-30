@@ -24,6 +24,7 @@ import { Gallery } from '../ui/media';
 import { Rich } from '../ui/Rich';
 import { toast } from '../ui/toast';
 import { Duo } from './Duo';
+import { Quoted } from './Quoted';
 import { openReport } from './Report';
 import { openShare } from './ShareDialog';
 import { Words } from './Words';
@@ -56,7 +57,7 @@ const s = stylex.create({
   mine: { borderColor: { default: c.link, ':hover': c.link }, fontWeight: 700 }, fillMine: { backgroundColor: c.soft },
   fill: (pct: string) => ({ position: 'absolute', insetBlock: 0, left: 0, width: pct, backgroundColor: c.hover, transitionProperty: 'width', transitionDuration: '280ms' }),
   above: { position: 'relative' }, pct: { position: 'relative', fontSize: 20 },
-  frame: { display: 'block', overflow: 'hidden', borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, ...focus, outlineOffset: 2 }, frameIn: { display: 'grid', gap: 4, padding: 16, lineHeight: 1.4 }, site: { color: c.muted, fontSize: 13 }, title: { fontWeight: 700, fontSize: 16 }, quoteText: { fontSize: 16, lineHeight: 1.5, whiteSpace: 'pre-line', display: '-webkit-box', WebkitLineClamp: 5, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
+  frame: { display: 'block', overflow: 'hidden', borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, ...focus, outlineOffset: 2 }, frameIn: { display: 'grid', gap: 4, padding: 16, lineHeight: 1.4 }, site: { color: c.muted, fontSize: 13 }, title: { fontWeight: 700, fontSize: 16 },
   date: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 54, height: 58, borderRadius: 12, backgroundColor: c.hover, fontFamily: font.big, fontWeight: 700, fontSize: 20, lineHeight: 1 }, month: { fontFamily: font.body, fontSize: 12, fontWeight: 600, color: c.muted },
   note: { marginInline: PAD, marginTop: 14, padding: 16, borderRadius: 12, backgroundColor: c.inset, fontSize: 14, lineHeight: 1.5, display: 'grid', gap: 4 },
   cover: { display: 'grid', justifyItems: 'center', gap: 12, marginInline: PAD, marginTop: 14, paddingBlock: 30, paddingInline: 20, borderRadius: 16, backgroundColor: c.inset, textAlign: 'center' },
@@ -99,10 +100,6 @@ export function Poll({ id, poll }: { id: string; poll: NonNullable<Post['poll']>
     </div>
   );
 }
-
-const Quoted = ({ post }: { post: Post | null }) => !post ? <div {...stylex.props(s.frame, s.frameIn)}><Text kind="muted">{t('Esta publicação já não está cá.')}</Text></div> : (
-  <Go to={`/p/${post.id}`} style={s.frame}><span {...stylex.props(s.frameIn)}><Line gap={8}><Avatar who={post.author} size={24} /><span {...stylex.props(s.title)}>{post.author.name}</span><span {...stylex.props(s.site)}>{ago(post.at)}</span></Line><span {...stylex.props(s.quoteText)}>{post.text || post.words?.lines.join(' ') || (post.media.length ? t('Fotografia ou vídeo') : post.poll ? t('Sondagem') : '')}</span></span></Go>
-);
 
 /** Um encontro dentro de uma publicação. Com o dia por escolher, leva aos votos; cheio, põe na espera. */
 export function EventCard({ event }: { event: NonNullable<Post['event']> }) {

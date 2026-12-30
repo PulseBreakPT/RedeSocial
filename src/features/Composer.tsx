@@ -26,6 +26,7 @@ import { tiltRail } from '../ui/gesture';
 import { toast } from '../ui/toast';
 import { Write, type WriteRef } from '../ui/Write';
 import { INK } from './ink';
+import { Quoted } from './Quoted';
 import './janelas.css';
 import '../ui/canto.css';
 import { editMedia } from './MediaEditor';
@@ -78,6 +79,7 @@ export function readableTags(value:string) {
 }
 export function Composer({ start, group, daily, quote, draft: old, edit, text: first, event: firstEvent, challenge, after, duet: beside, sound: from }: ComposerState) {
   const duet = beside ?? old?.duet ?? undefined, sound = from?.sound ?? (old?.sound && !old.sound.original ? old.sound : undefined);
+  const cited = quote ?? old?.quote ?? edit?.quote;
   const me = useMe(), [epoch] = useState(sessionDraftEpoch), base = edit ?? old, plain = !base && !quote && !group && !daily && !after && !duet && !sound && first === undefined, [half] = useState(() => (plain && start !== 'frases' ? draft.read(me.id) : undefined)), field = useRef<WriteRef>(null), { data: events } = useGet('getEvents', { when: 'meus' });
   const [text, setText] = useState(() => first ?? base?.text ?? half?.text ?? ''), [audience, setAudience] = useState<Audience>(after ? after.audience : base?.audience ?? nextPostAudience(me.id,me.settings.privado||me.minor)), [items, setItems] = useState<Item[]>(() => base?.media.map(({ people, ...m }) => ({ m: { ...m, ...(people?.length && { tags: people.map((p) => ({ user: p.person.id, x: p.x, y: p.y })) }) }, key: m.id, part: 1, name: m.name ?? '' })) ?? []);
   const [options, setOptions] = useState<string[] | undefined>(base?.poll?.options.map((o) => o.label) ?? half?.options ?? (start === 'sondagem' ? ['', ''] : undefined)), [multi, setMulti] = useState(!!base?.poll?.multi), [named, setNamed] = useState(!!base?.poll?.open), [but, setBut] = useState<Person[]>(base?.but ?? []), [warn, setWarn] = useState(base?.warn ?? ''), [hours, setHours] = useState('72'), [words, setWords] = useState<Lines | undefined>(base?.words ?? (start === 'frases' ? { lines: [''], tone: 1, style: 'subida' } : undefined)), [music, setMusic] = useState(base?.music ?? sound?.music ?? duet?.music ?? (sound || duet ? '' : start === 'frases' ? 'pulso' : '')), [short, setShort] = useState(!!base?.short);
@@ -157,7 +159,7 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
         {daily && <div {...stylex.props(s.quote)}><Text kind="strong">{t(daily)}</Text></div>}
         <Write ref={field} label={t('Texto da publicação')} placeholder={daily ? t('A tua resposta') : quote ? t('O que dizes sobre isto?') : options ? t('Faz a tua pergunta') : words ? t('Legenda do vídeo (opcional)') : t('O que contas?')} autoFocus={!words} value={text} maxLength={MAX} onChange={setText} style={s.text} />
         {blank && start !== 'foto' && <div role="group" aria-label={t('Juntar à publicação')} className="j-juntar" style={INK}>{ideas.map((i) => <button key={i.label} type="button" aria-pressed={i.on} onClick={i.run}><i className="x-tijolo">{i.icon && <Icon as={i.icon} size={20} />}</i>{i.label}</button>)}</div>}
-        {quote && <div {...stylex.props(s.quote)}><Text kind="strong">{quote.author.name}</Text><Text>{quote.text || quote.words?.lines.join(' ')}</Text></div>}
+        {cited && <Quoted post={cited} plain />}
         {items.length > 0 && <div ref={tiltRail} {...stylex.props(s.strip)}>{looks.map((it) => { const i = items.indexOf(it); return (
           <div key={it.key} {...stylex.props(s.item)}>{it.again ? <span style={{ display: 'grid', gap: 8, justifyItems: 'start', padding: '56px 14px 0' }}><Text as="span" kind="small">{t('Não chegou')}</Text><Button small onClick={it.again}>{t('Tentar outra vez')}</Button></span> : !it.m ? <Stack><span style={{ padding: '66px 18px 0' }}><Progress value={it.part} label={t('A enviar {name}', { name: it.name })} /></span></Stack> : it.m.kind === 'video' ? <Still m={it.m} /> : <Photo id={it.m.id} alt={it.m.alt} filter={it.m.filter} lazy={false} />}
             {it.m?.dur && <span {...stylex.props(s.len)}>{span((it.m.to ?? it.m.dur) - (it.m.from ?? 0))}</span>}
