@@ -40,7 +40,7 @@ Práticas copiadas desse mesmo artigo: código e dados pedidos ao mesmo tempo qu
 
 A identidade está em [docs/identidade.md](docs/identidade.md): preto e branco como a calçada, o azul do azulejo em segundo.
 
-O tema **misto** junta uma moldura preta (topo, menu lateral e barra de baixo) a uma folha clara com cartões brancos. Cada zona tem o seu desenho de calçada no cabeçalho. A vista ativa tem um sublinhado azul e o que está escolhido fica com fundo azul. As histórias de visualização única ficam sem prévia. Uma linha liga as publicações de texto à primeira resposta quando há espaço. No telemóvel a navegação fica ao fundo, fora da área reservada aos gestos do sistema. O claro e o escuro continuam disponíveis através de `MORE_TONES` em `src/lib/prefs.ts`. As histórias abertas, os vídeos, as chamadas e os avisos mantêm o fundo escuro.
+O tema **misto** junta uma moldura preta (topo, menu lateral e barra de baixo) a uma folha clara com cartões brancos. Cada zona tem o seu desenho de calçada no cabeçalho. Tudo em que se toca tem o canto cortado, como pedra de cantaria. A vista ativa tem um fio azul com um losango e o que está escolhido fica com fundo azul. As histórias de visualização única ficam sem prévia. Uma linha liga as publicações de texto à primeira resposta quando há espaço. No telemóvel a navegação fica ao fundo, fora da área reservada aos gestos do sistema. O claro e o escuro continuam disponíveis através de `MORE_TONES` em `src/lib/prefs.ts`. As histórias abertas, os vídeos, as chamadas e os avisos mantêm o fundo escuro.
 A cor é rara e cada uma quer dizer uma só coisa:
 
 | Cor | Quer dizer |

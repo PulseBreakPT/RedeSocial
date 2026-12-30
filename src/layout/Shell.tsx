@@ -65,15 +65,15 @@ const s = stylex.create({
   group: { display: 'grid', gap: 2 },
   label: { paddingInline: 12, paddingBottom: 4, fontSize: 12, fontWeight: 500, color: c.muted },
   link: {
-    position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, paddingInline: 12, borderRadius: 12, fontSize: 16, fontWeight: 500,
+    position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, paddingInline: 12, borderRadius: 'var(--vez)', cornerShape: 'bevel', fontSize: 16, fontWeight: 500,
     color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
     transitionProperty: 'background-color, color', transitionDuration: '150ms',
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -2,
   },
   linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: { default: c.ink, ':hover': c.ink }, fontWeight: 700 },
-  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 'var(--vez)', backgroundColor: 'var(--pick)', transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
+  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 'var(--vez)', cornerShape: 'bevel', outline: '1px solid var(--filete)', outlineOffset: -4, color: 'var(--on-pick)', backgroundColor: 'var(--pick)', transitionProperty: 'translate, width', transitionDuration: '200ms', transitionTimingFunction: ease.out },
   linkText: { flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  pill: { minWidth: 22, paddingInline: 4, borderRadius: 99, backgroundColor: c.solid, color: c.onSolid, fontSize: 13, fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
+  pill: { minWidth: 22, paddingInline: 4, borderRadius: 6, backgroundColor: c.solid, color: c.onSolid, fontSize: 13, fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
   utility: { position: 'sticky', bottom: 0, display: 'flex', alignItems: 'center', gap: 4, marginTop: 'auto', marginInline: -12, paddingBlock: 8, paddingInline: 12, backgroundColor: c.deck, '::before': { content: '""', position: 'absolute', insetInline: 0, bottom: '100%', height: 36, pointerEvents: 'none', backgroundImage: `linear-gradient(transparent, ${c.deck})` } },
   utilityItem: { justifySelf: 'center', color: c.muted }, mine: { flexGrow: 1, minWidth: 0, minHeight: 52, color: c.ink, lineHeight: 1.25 }, tight: { paddingInline: 0, gap: 0 }, top: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 },
   main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 } },
@@ -87,7 +87,7 @@ const s = stylex.create({
   homeOff: { display: { default: 'none', [bp.compact]: 'flex', [bp.phone]: 'none' } },
   backWord: { fontSize: 20, lineHeight: 1.2, whiteSpace: 'nowrap' },
   search: {
-    display: 'flex', alignItems: 'center', gap: 12, width: { default: 'clamp(230px, 32vw, 420px)', [bp.phone]: 44 }, minHeight: 44, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 12, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'background-color, border-color', transitionDuration: '150ms', transitionTimingFunction: ease.out, borderRadius: 99,
+    display: 'flex', alignItems: 'center', gap: 12, width: { default: 'clamp(230px, 32vw, 420px)', [bp.phone]: 44 }, minHeight: 44, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 12, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'background-color, border-color', transitionDuration: '150ms', transitionTimingFunction: ease.out, borderRadius: 'var(--vez)', cornerShape: 'bevel',
     borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field, [bp.phone]: 'transparent' }, backgroundColor: { default: c.inset, [bp.phone]: 'transparent' }, color: c.muted, fontSize: 14,
   },
   searchOpen: { width: { default: 'clamp(300px, 46vw, 560px)', [bp.phone]: 44 }, flexGrow: { default: 0, [bp.phone]: 1 }, marginLeft: 0, borderColor: c.link, backgroundColor: c.inset, boxShadow: `0 0 0 1px ${c.link}` },
@@ -108,8 +108,8 @@ const s = stylex.create({
   tabOn: { color: c.ink, fontWeight: 700 },
   tabIcon: { position: 'relative', display: 'block' },
   // O ícone abre-se à volta do ponto, tal como as caras.
-  tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.solid }, tabCut: { maskImage: 'radial-gradient(circle 7px at 21px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.solid },
-  fab: { justifySelf: 'center', width: 56, height: 48, borderRadius: 16, backgroundColor: { default: c.act, ':hover': c.actHover }, color: c.onAct },
+  tabDot: { position: 'absolute', top: -1, right: -3, width: 8, height: 8, rotate: '45deg', backgroundColor: c.solid }, tabCut: { maskImage: 'radial-gradient(circle 7px at 21px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', rotate: '45deg', scale: 0.8, backgroundColor: c.solid },
+  fab: { justifySelf: 'center', width: 56, height: 48, backgroundColor: { default: c.act, ':hover': c.actHover }, color: c.onAct, outlineWidth: { default: 1, ':focus-visible': 2 }, outlineColor: { default: 'var(--filete)', ':focus-visible': c.link }, outlineOffset: { default: -5, ':focus-visible': 2 } },
 });
 
 
@@ -195,7 +195,7 @@ function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) 
 /** Encolher e abrir a barra. */
 const Fold = ({ rail }: { rail: boolean }) => <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />;
 
-const AQUI = { position: 'absolute', top: -7, left: -1, width: 24, height: 3, borderRadius: 99, background: '#7198ff' } as const;
+const AQUI = { position: 'absolute', top: -9, left: -3, width: 28, height: 8, clipPath: 'var(--fio)', background: '#7198ff' } as const;
 function MobileTab({ to, icon, label, count = 0 }: { to: string; icon: LucideIcon; label: string; count?: number }) {
   const dot = count > 0;
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);

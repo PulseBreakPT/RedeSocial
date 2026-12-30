@@ -22,9 +22,42 @@ Nenhuma das duas passa por trás de texto corrido.
 
 ## Formas e letra
 
-- Botões e campos: `--vez`, 12 px. Cartões: `--carta`, 16 px. Pessoas em círculo, comunidades em quadrado redondo.
-- Onde estás: linha azul direita de 3 px nos separadores e na barra de baixo, fundo azul no menu do lado e nas escolhas.
+- **Cantaria.** Tudo em que se toca tem o canto cortado, como uma pedra lavrada: `corner-shape: bevel` com `--vez` (8 px). O navegador que não o conhece mostra um canto redondo de 12 px.
+- **Filete.** O que é principal ou está escolhido leva um fio fino por dentro (`--filete`), como a moldura de um painel de azulejo.
+- **Losango.** A pedra miúda da calçada diz «é aqui»: no meio da linha dos separadores e da barra de baixo (`--fio`) e nos avisos por ler.
+- **O que se lê é liso.** Cartões, janelas e mensagens têm o canto redondo (`--carta`, 16 px). Pessoas em círculo, comunidades em pedra cortada.
 - Manrope nos títulos, DM Sans no resto, Barlow Condensed nos números.
+
+## Inventário
+
+| Peça | Como é | Onde está |
+| --- | --- | --- |
+| Botão principal | Preto (branco na moldura), canto cortado e filete | `Button`, `GoButton` |
+| Botão secundário | Branco com contorno, que escurece ao apontar | `Button` |
+| Sim, não e apagar | A mesma forma; o vermelho é só para o que apaga ou recusa | `Button`, `HoldButton` |
+| Botão de ícone | Sem fundo em repouso, canto cortado ao tocar | `IconButton` |
+| Criar, na barra de baixo | Pedra branca com filete | `Shell` |
+| Campos, listas e pesquisa | Canto cortado; com foco, contorno e filete azuis | `Field`, `Area`, `Select`, `SearchField` |
+| Escolhas e respostas | Brancas; a escolhida fica azul com filete | `Chips`, `Segments` |
+| Interruptor | Calha direita; ligado, o botão é um azulejo | `Switch` |
+| Caixa de visto | Quadrado azul com visto branco | `CheckRow` |
+| Separadores e barra de baixo | Fio azul com losango ao meio | `Page`, `Shell`, vídeos |
+| Menu do lado | O sítio atual em azul com filete | `Shell` |
+| Contadores | Quadrado pequeno de canto redondo | `Count` |
+| Por ler | Losango azul | `Shell`, notificações |
+| Progresso | Fila de pedras que se vão enchendo | `Progress` |
+| Sítio vazio | Pedra preta com o ícone | `Empty` |
+| Ícones de listas e atalhos | Pedra cinzenta de canto cortado | Definições, menus, publicar |
+| Datas de encontros | Pedra branca sobre calçada e friso de azulejo | Eventos |
+| Comunidades | Pedra cortada com as iniciais | `Avatar` com `square` |
+| Cores | Azulejos quadrados | `Swatches` |
+| Chamadas, histórias e fotografias | Os mesmos botões, sobre fundo escuro | `Calls`, `story.css`, `lightbox.css` |
+
+## Como uma app
+
+- A moldura fica presa e a folha clara encaixa nela por baixo, com os cantos de cima redondos.
+- O cromo não se seleciona nem se arrasta; o texto das pessoas sim.
+- A barra de deslocar é fina. No telemóvel, menus e janelas sobem do fundo.
 
 ## O que não entra
 

@@ -21,7 +21,7 @@ const s = stylex.create({
   drawn: { strokeDasharray: 1, strokeDashoffset: 0, animationName: draw, animationDuration: '280ms', animationTimingFunction: ease.out },
   btn: {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, maxWidth: '100%',
-    paddingBlock: 8, paddingInline: 16, borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', borderRadius: 'var(--vez)',
+    paddingBlock: 8, paddingInline: 16, borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', borderRadius: 'var(--vez)', cornerShape: 'bevel',
     fontSize: 14, fontWeight: 700, lineHeight: 1.25, textAlign: 'center', whiteSpace: 'nowrap',
     transitionProperty: 'background-color, color, border-color, scale', transitionDuration: 'var(--mudar), var(--mudar), var(--mudar), var(--toque)', transitionTimingFunction: ease.out,
     scale: { default: null, ':active:not(:disabled)': 0.95 },
@@ -30,9 +30,11 @@ const s = stylex.create({
   primary: {
     backgroundColor: { default: c.act, ':hover:not(:disabled)': c.actHover, ':disabled': c.hover },
     color: { default: c.onAct, ':disabled': c.muted },
+    // O filete da placa: um fio por dentro, a acompanhar o canto.
+    outlineWidth: { default: 1, ':focus-visible': 2, ':disabled': 0 }, outlineColor: { default: 'var(--filete)', ':focus-visible': c.link }, outlineOffset: { default: -4, ':focus-visible': 2 },
   },
   secondary: {
-    backgroundColor: { default: c.paper, ':hover:not(:disabled)': c.hover }, color: { default: c.ink, ':disabled': c.muted }, borderColor: { default: c.edge, ':hover': c.field },
+    backgroundColor: { default: c.paper, ':hover:not(:disabled)': c.hover }, color: { default: c.ink, ':disabled': c.muted }, borderColor: { default: c.edge, ':hover': c.ink },
   },
   text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: { default: c.muted, ':hover': c.ink }, paddingInline: 10 },
   tint: { color: c.link },
@@ -45,26 +47,26 @@ const s = stylex.create({
   full: { width: '100%' },
   // O recorte encolhe o botão até ficar uma barra; em repouso é maior do que ele, para não cortar o foco.
   morph: { position: 'relative', clipPath: 'inset(-6px round 14px)' },
-  bar: { backgroundImage: 'none', boxShadow: 'none', clipPath: 'inset(calc(50% - 5px) 0px round 5px)', color: { default: 'transparent', ':disabled': 'transparent' }, backgroundColor: { default: c.edge, ':hover': c.edge, ':disabled': c.edge }, cursor: 'progress' },
+  bar: { outlineWidth: 0, backgroundImage: 'none', boxShadow: 'none', clipPath: 'inset(calc(50% - 5px) 0px round 5px)', color: { default: 'transparent', ':disabled': 'transparent' }, backgroundColor: { default: c.edge, ':hover': c.edge, ':disabled': c.edge }, cursor: 'progress' },
   barFill: { position: 'absolute', inset: 0, backgroundColor: c.solid, transformOrigin: 'left', transitionProperty: 'transform', transitionDuration: '220ms', transitionTimingFunction: ease.out },
   barAt: (scale: string) => ({ transform: scale }),
   barSweep: { right: 'auto', width: '34%', animationName: sweep, animationDuration: '1s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
   icon: {
-    position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: 44, height: 44, /* Ao toque responde em 48 pontos, sem crescer no que se vê. */ '::before': { content: '""', position: 'absolute', inset: -2 }, borderRadius: 12, color: c.second,
+    position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: 44, height: 44, /* Ao toque responde em 48 pontos, sem crescer no que se vê. */ '::before': { content: '""', position: 'absolute', inset: -2 }, borderRadius: 'var(--vez)', cornerShape: 'bevel', color: c.second,
     backgroundColor: { default: 'transparent', ':hover': c.hover },
     transitionProperty: 'background-color, color, scale', transitionDuration: { default: '150ms, 150ms, 280ms', ':active': '150ms, 150ms, 90ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.spring}`, scale: { default: null, ':active:not(:disabled)': 0.88 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
   count: {
     position: 'absolute', top: 3, right: 1, minWidth: 19, height: 19, paddingInline: 4, borderWidth: 2, borderStyle: 'solid', borderColor: c.deck,
-    borderRadius: 99, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '15px', display: 'grid', placeItems: 'center',
+    borderRadius: 6, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '15px', display: 'grid', placeItems: 'center',
   },
   avatarBox: { position: 'relative', flexShrink: 0, display: 'block', width: 'fit-content' },
   avatar: {
     display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: '50%', fontWeight: 700, letterSpacing: '-.02em', userSelect: 'none', color: '#ffffff',
     boxShadow: 'inset 0 0 0 1px #ffffff2e', objectFit: 'cover', fontFamily: font.big, backgroundImage: 'radial-gradient(110% 110% at 22% 6%, #ffffff24, transparent 58%), linear-gradient(165deg, transparent 45%, #0b0b0c47)',
   },
-  square: { borderRadius: '28%' },
+  square: { borderRadius: '18%', cornerShape: 'bevel' },
   size: (px: number) => ({ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.4)) }),
   dot: { borderRadius: '50%', backgroundColor: c.live },
   // Papel branco em cima do chão da página.
@@ -72,9 +74,9 @@ const s = stylex.create({
   field: { display: 'grid', gap: 8, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
   hint: { fontSize: 13, fontWeight: 400, color: c.muted },
   input: {
-    width: '100%', minHeight: 44, paddingBlock: 10, paddingInline: 14, borderWidth: 1, borderStyle: 'solid', borderRadius: 'var(--vez)',
+    width: '100%', minHeight: 44, paddingBlock: 10, paddingInline: 14, borderWidth: 1, borderStyle: 'solid', borderRadius: 'var(--vez)', cornerShape: 'bevel',
     borderColor: { default: c.field, ':hover': c.ink, ':focus-visible': c.link }, backgroundColor: c.paper, color: c.ink,
-    fontSize: 16, fontWeight: 400, lineHeight: 1.45, outline: 'none', boxShadow: { default: `0 0 0 0 ${c.soft}`, ':focus-visible': `0 0 0 4px ${c.soft}` }, transitionProperty: 'border-color, box-shadow', transitionDuration: '200ms', transitionTimingFunction: ease.out,
+    fontSize: 16, fontWeight: 400, lineHeight: 1.45, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -5, outlineWidth: { default: 0, ':focus-visible': 1 }, transitionProperty: 'border-color', transitionDuration: '200ms', transitionTimingFunction: ease.out,
     '::placeholder': { color: c.faint, opacity: 1 },
   },
   area: { resize: 'vertical', minHeight: 96 },
@@ -82,7 +84,7 @@ const s = stylex.create({
   h2: { fontSize: 20, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.01em', color: c.ink },
   h2Small: { fontSize: 16, letterSpacing: '-.015em' },
   empty: { display: 'grid', justifyItems: 'center', gap: 8, paddingBlock: 32, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
-  emptyIcon: { display: 'grid', placeItems: 'center', width: 64, height: 64, borderRadius: '50%', backgroundColor: c.hover, color: c.ink },
+  emptyIcon: { display: 'grid', placeItems: 'center', width: 64, height: 64, borderRadius: 12, cornerShape: 'bevel', backgroundColor: c.act, color: c.onAct, outline: '1px solid var(--filete)', outlineOffset: -5 },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },
   emptyAction: { marginTop: 12 },
   figure: { fontFamily: font.figures, fontWeight: 600, fontVariantNumeric: 'tabular-nums' },

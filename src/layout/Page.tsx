@@ -50,9 +50,9 @@ const s = stylex.create({
     color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -4,
   },
-  count: { minWidth: 24, paddingBlock: '3px 2px', paddingInline: 8, borderRadius: 99, fontFamily: font.figures, fontSize: 16, fontWeight: 600, lineHeight: 1, textAlign: 'center', backgroundColor: c.deck3, color: c.ink },
-  sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: c.canvas, color: c.ink },
-  under: { position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }, alone: { backgroundColor: 'var(--m)' },
+  count: { minWidth: 24, paddingBlock: '3px 2px', paddingInline: 8, borderRadius: 6, fontFamily: font.figures, fontSize: 16, fontWeight: 600, lineHeight: 1, textAlign: 'center', backgroundColor: c.deck3, color: c.ink },
+  sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: '16px 16px 0 0', backgroundColor: c.canvas, color: c.ink },
+  under: { backgroundColor: 'var(--m)', position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }, alone: {},
   inner: {
     display: 'flex', flexDirection: 'column', flexGrow: 1, width: '100%', maxWidth: WIDE, marginInline: 'auto', paddingInline: { default: 16, [bp.phone]: 8 }, paddingTop: { default: 24, [bp.phone]: 12 },
     paddingBottom: { default: 56, [bp.compact]: 'calc(112px + env(safe-area-inset-bottom))' },
@@ -63,7 +63,7 @@ const on = stylex.create({
   pill: {
     position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none',
     transitionProperty: 'translate, width', transitionDuration: '160ms', transitionTimingFunction: ease.out,
-    '::after': { content: '""', position: 'absolute', bottom: 0, insetInline: { default: 16, [bp.phone]: 12 }, height: 3, borderRadius: 99, backgroundColor: c.solid },
+    '::after': { content: '""', position: 'absolute', bottom: 0, insetInline: { default: 16, [bp.phone]: 12 }, height: 8, clipPath: 'var(--fio)', backgroundColor: c.solid },
   },
   count: { backgroundColor: c.solid, color: c.onSolid },
   icon: { color: c.solid },

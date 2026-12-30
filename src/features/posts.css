@@ -11,7 +11,7 @@
 [data-resposta] { position: relative; padding-top: 8px; }
 [data-resposta] > span:last-child > span:first-child { font-size: .875rem; line-height: 1.5; padding: 8px 14px; }
 [data-resposta] > span:last-child > span + span { font-size: .8125rem; }
-[data-responder] > span:last-child { padding: 10px 16px; border-radius: 99px; }
+[data-responder] > span:last-child { padding: 10px 16px; border-radius: var(--vez); corner-shape: bevel; }
 @container (max-width: 559px) {
   [data-interacoes] { justify-content: flex-start; gap: clamp(0px, 2cqi, 12px); margin-inline: 8px; }
   [data-interacoes] [data-guardar] { margin-left: auto; }

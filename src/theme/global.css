@@ -54,10 +54,12 @@ html { --m: light-dark(#ededf0, #141414); } html[data-misto] { --m: #141414; }
 [data-misto] [data-moldura] { color-scheme: dark; }
 [data-misto] [data-moldura] [role='menu'] { color-scheme: light; }
 /* O que está escolhido ou ativo é sempre azul. */
-html, [data-moldura], [role='menu'] { --pick: #2a5cea; --on-pick: #fff; }
+html, [data-moldura], [role='menu'] { --pick: #2a5cea; --on-pick: #fff; --filete: color-mix(in srgb, currentColor 30%, #0000); }
 @media (max-width: 360px) { [data-dividir] { gap: 8px; } [data-dividir] > :is(a, button):not([aria-label]) { padding-inline: 8px; } }
 
-html { overscroll-behavior-y: none; }
+html { overscroll-behavior-y: none; scrollbar-width: thin; scrollbar-color: #8d8d93 #0000; }
+/* Como numa app: o que é cromo não se seleciona nem se arrasta. */
+:where([data-ui-chrome], [data-separadores], [data-barra], [data-abas], nav) { user-select: none; } :where([data-barra], [data-ui-chrome]) input { user-select: text; } :where(a, img):not([draggable]) { -webkit-user-drag: none; }
 html[data-calmo='1']::view-transition-old(root), html[data-calmo='1']::view-transition-new(root) { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 
 html[data-folga='1'] main p { line-height: 1.8; }
@@ -73,12 +75,18 @@ html[data-calmo='1'] *, html[data-calmo='1'] *::before, html[data-calmo='1'] *::
    azulejo (--azulejo) vêm de ui/floor.ts. --vez é o canto de botões e campos, --carta o dos cartões. */
 :root {
   --marca: #2a5cea;
+  --fio: polygon(0 3px, calc(50% - 5px) 3px, 50% 0, calc(50% + 5px) 3px, 100% 3px, 100% 5px, calc(50% + 5px) 5px, 50% 8px, calc(50% - 5px) 5px, 0 5px);
+  --pedras: repeating-linear-gradient(90deg, #000 0 10px, #0000 10px 12px);
+  --visto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E");
   --vez: 12px;
   --carta: 16px;
   --toque: 90ms;
   --mudar: 160ms;
   --abrir: 220ms;
 }
+
+/* A placa: pedra de cantaria, de canto cortado. Onde o navegador não o sabe fazer, fica redondo e um pouco maior. */
+@supports (corner-shape: bevel) { :root { --vez: 8px; } }
 
 /* As iniciais são a imagem de recurso. O nome da pessoa fica no controlo. */
 [data-iniciais]::after { content: attr(data-iniciais); }
