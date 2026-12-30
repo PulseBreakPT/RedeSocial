@@ -12,11 +12,11 @@ const group={id:'grupo-ficticio',name:'Grupo fictício',about:'Descrição fict�
 const me={id:'admin-ficticio',name:'Administrador fictício',handle:'admin-ficticio',friendship:'eu'} as unknown as Me;
 const member={person:{id:'pedido-ficticio',name:'Pessoa solicitante fictícia',handle:'pedido-ficticio',friendship:'nenhuma'},role:'membro',state:'pedido',at:1} as unknown as GroupMember;
 const crew={person:{id:'equipa-ficticia',name:'Pessoa da equipa fictícia',handle:'equipa-ficticia',friendship:'nenhuma'},role:'moderador',state:'membro',at:1} as unknown as GroupMember;
-async function draw(response:()=>Promise<GroupMember[]>,tab='pedidos'){
+async function draw(response:()=>Promise<GroupMember[]>,tab='pedidos',details?: (op: string)=>Promise<unknown>){
  vi.stubGlobal('matchMedia',()=>({matches:false,addEventListener(){},removeEventListener(){}}));vi.stubGlobal('ResizeObserver',class{observe(){}disconnect(){}});vi.stubGlobal('scrollTo',vi.fn());
  HTMLDialogElement.prototype.showModal=function(){this.open=true;};HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new Event('close'));};
  queryClient.setQueryData(q('getMe').queryKey,me);
- rpc.mockImplementation((op)=>op==='getGroup'?Promise.resolve(group):op==='getMembers'?response():op==='getGroupReports'?Promise.resolve([{id:'sinal-ficticio',what:'publicacao',href:'/p/ficticia'}]):Promise.resolve([]));
+ rpc.mockImplementation((op)=>op==='getGroup'?Promise.resolve(group):op==='getMembers'?response():op==='getGroupReports'||op==='getGroupLog'?details?.(op)??(op==='getGroupReports'?Promise.resolve([{id:'sinal-ficticio',what:'publicacao',href:'/p/ficticia'}]):Promise.resolve([])):Promise.resolve([]));
  const {GroupManage}=await import('./GroupPage');render(<QueryClientProvider client={queryClient}><MemoryRouter initialEntries={['/grupos/grupo-ficticio/gestao?ver='+tab]}><Routes><Route path="/grupos/:id/gestao" element={<GroupManage/>}/></Routes><ModalHost/></MemoryRouter></QueryClientProvider>);
 }
 afterEach(()=>{closeAll();cleanup();queryClient.clear();vi.clearAllMocks();vi.unstubAllGlobals();});
@@ -43,4 +43,23 @@ it('um diálogo de etiquetas já aberto acompanha falha e recuperação da mesma
  await act(async()=>{await queryClient.refetchQueries({queryKey:q('getMembers',{id:group.id}).queryKey});});await within(dialog).findByRole('alert');
  expect(within(dialog).queryByText(crew.person.name)).toBeNull();expect(within(dialog).queryByRole('button',{name:/Dar etiqueta/})).toBeNull();
  fireEvent.click(within(dialog).getByRole('button',{name:'Tentar outra vez'}));await within(dialog).findByText(crew.person.name);expect(response).toHaveBeenCalledTimes(3);
+},45000);
+
+const signal={id:'sinal-ficticio',what:'publicacao',href:'/p/ficticia'};
+const newSignal={id:'novo-ficticio',what:'comentario',href:'/p/ficticia?c=novo'};
+const log={at:1,do:'aceitar',by:crew.person,who:member.person};
+const newLog={...log,do:'recusar'};
+it.each([
+ {tab:'denuncias',op:'getGroupReports' as const,first:signal,next:newSignal,before:'Publicação sinalizada',after:'Comentário sinalizado'},
+ {tab:'historico',op:'getGroupLog' as const,first:log,next:newLog,before:`${crew.person.name} aceitou ${member.person.name}`,after:`${crew.person.name} recusou o pedido de ${member.person.name}`},
+])('recupera a consulta $op sem revelar o resultado anterior nem repetir o pedido',async({tab,op,first,next,before,after})=>{
+ let finish!:(v:unknown[])=>void;
+ const response=vi.fn().mockResolvedValueOnce([first]).mockRejectedValueOnce(new Error('Rede indisponível.')).mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+ await draw(()=>Promise.resolve([]),tab,(requested)=>requested===op?response():Promise.resolve([]));
+ await screen.findByText(before);
+ await act(async()=>{await queryClient.refetchQueries({queryKey:q(op,{id:group.id}).queryKey});});
+ await screen.findByRole('alert');expect(screen.queryByText(before)).toBeNull();
+ const retry=screen.getByRole<HTMLButtonElement>('button',{name:'Tentar outra vez'});fireEvent.click(retry);
+ await waitFor(()=>expect(retry.disabled).toBe(true));fireEvent.click(retry);expect(response).toHaveBeenCalledTimes(3);expect(screen.queryByText(before)).toBeNull();
+ await act(async()=>finish([next]));await screen.findByText(after);expect(screen.queryByRole('alert')).toBeNull();expect(screen.queryByText(before)).toBeNull();expect(response).toHaveBeenCalledTimes(3);
 },45000);
