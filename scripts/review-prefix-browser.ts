@@ -4,7 +4,7 @@ import {createServer as httpsServer} from 'node:https';
 import {createServer as httpServer,request,type OutgoingHttpHeaders} from 'node:http';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {execFileSync,spawn} from 'node:child_process';
-import {mkdtempSync,readFileSync,rmSync,existsSync} from 'node:fs';
+import {mkdtempSync,readFileSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {setTimeout as wait} from 'node:timers/promises';
@@ -15,6 +15,7 @@ import {REVIEW_BASE,REVIEW_RESERVED} from '../core/reviewPrefix';
 import {TERMS} from '../core/terms';
 import assert from 'node:assert/strict';
 import {cdpCommandError} from './cdp-command-error.mjs';
+import {trackBrowserClose,removeBrowserFixture,finishReviewFixture} from './browser-fixture-cleanup.mjs';
 const normalWeb=resolve(process.argv[2]??''),reviewWeb=resolve(process.argv[3]??'');
 if(process.argv.length!==4||normalWeb===reviewWeb)throw Error('Two distinct built fixture directories required.');
 assertPrefixRelease(reviewWeb);
@@ -27,6 +28,7 @@ const canonical='https://lusorae.pt';
 let normal:Awaited<ReturnType<typeof beginReviewWorkspace>>|undefined,review:typeof normal,helper:Awaited<ReturnType<typeof openFixtureHelper>>|undefined,gateway:Awaited<ReturnType<typeof openReviewPrefixGateway>>|undefined;
 let denyProxy:ReturnType<typeof httpServer>|undefined;
 let proxy:ReturnType<typeof httpsServer>|undefined,chrome:ReturnType<typeof spawn>|undefined,ws:WebSocket|undefined;
+let stopBrowser:ReturnType<typeof trackBrowserClose>|undefined,originalFailure:unknown;
 const equal=(a:unknown,b:string)=>typeof a==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 async function enroll(rt:NonNullable<typeof normal>,password:string,label:string){
  let cookie='';
@@ -69,6 +71,7 @@ try{
  await new Promise<void>((ok,no)=>{denyProxy!.once('error',no);denyProxy!.listen(0,'127.0.0.1',ok)});
  const deniedProxyPort=(denyProxy.address() as {port:number}).port;
  chrome=spawn(chromePath,['--headless=new','--no-sandbox','--disable-gpu','--ignore-certificate-errors','--remote-debugging-port=0','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost','--proxy-server=http://127.0.0.1:'+deniedProxyPort,'--proxy-bypass-list=localhost;127.0.0.1','--force-webrtc-ip-handling-policy=disable_non_proxied_udp','--window-size=390,844','--user-data-dir='+join(dir,'profile'),'about:blank'],{stdio:['ignore','ignore','pipe']});
+ stopBrowser=trackBrowserClose(chrome);
  const endpoint=await new Promise<string>((ok,no)=>{let all='';const timer=setTimeout(()=>no(Error('Chromium startup timeout.')),15000);chrome!.stderr!.on('data',d=>{all+=d;const m=/ws:\/\/[^\s/]+/.exec(all);if(m){clearTimeout(timer);ok(m[0].replace('ws:','http:'));}});chrome!.once('error',()=>{clearTimeout(timer);no(Error('Chromium unavailable.'));});chrome!.once('exit',()=>{clearTimeout(timer);no(Error('Chromium stopped.'));});});
  const [tab]=(await (await fetch(endpoint+'/json/list')).json() as {type:string;webSocketDebuggerUrl:string}[]).filter(t=>t.type==='page');
  assert(tab);ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise<void>((ok,no)=>{ws!.onopen=()=>ok();ws!.onerror=no;});
@@ -141,8 +144,14 @@ try{
  await visit('/');await until('!!localStorage.getItem("largo:dentro")');assert.equal((await post('/api/auth/logout',{all:true})).status,200);assert.equal(await account('/'),401);
  assert.equal(external.size,0,'unexpected outbound browser destination');
  console.log('Chromium synthetic review fixture: root SW active, independent cookies/storage, routes, refresh and logout; no external browser destination.');
-}finally{
- ws?.close();chrome?.kill();await wait(300);if(proxy){proxy.closeAllConnections();await new Promise<void>(ok=>proxy!.close(()=>ok()));}
- if(denyProxy){denyProxy.closeAllConnections();await new Promise<void>(ok=>denyProxy!.close(()=>ok()));}
- await gateway?.close();await helper?.close();await normal?.app.stop();await review?.app.stop();rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+}catch(error){originalFailure=error;throw error;}
+finally{
+ // Close the browser and its streams before removal; independent fixtures still
+ // close even when Chromium did not close in time.
+ await finishReviewFixture([
+  ()=>ws?.close(),()=>stopBrowser?.(),
+  async()=>{if(proxy){proxy.closeAllConnections();await new Promise<void>(ok=>proxy!.close(()=>ok()));}},
+  async()=>{if(denyProxy){denyProxy.closeAllConnections();await new Promise<void>(ok=>denyProxy!.close(()=>ok()));}},
+  ()=>gateway?.close(),()=>helper?.close(),()=>normal?.app.stop(),()=>review?.app.stop(),
+ ],()=>removeBrowserFixture(dir),originalFailure);
 }
