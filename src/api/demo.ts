@@ -10,7 +10,8 @@ import { halt } from '../../core/site';
 import type { Ctx, Env } from '../../core/ctx';
 import { madeByAi, sniff } from '../../core/files';
 import { sharedMediaName } from '../../core/mediaName';
-import { call, Fault, type Live, type MediaRow } from '../../core/index';
+import { addOps, call, Fault, knows } from '../../core/motor';
+import type { Live, MediaRow } from '../../core/types';
 import { modern } from '../../core/antigo';
 import { createDb, tableOf } from '../../core/store';
 import { newId } from '../../core/text';
@@ -64,7 +65,7 @@ export async function demo(): Promise<Backend> {
   const pause = () => (testing ? undefined : new Promise((r) => setTimeout(r, 40 + Math.random() * 60)));
   const file = (id: string): Promise<string | undefined> => { const u = urls.get(id) ?? PHOTOS[id]; if (u) return Promise.resolve(u); const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); };
   return {
-    async rpc(name, input) { await pause(); const x = ctx(), out = await call(x, name, input); react(x, me, name, (input ?? {}) as Record<string, unknown>, out, keep); return structuredClone(out); },
+    async rpc(name, input) { await pause(); if (!knows(name)) addOps((await import('../../core/tarde')).late); const x = ctx(), out = await call(x, name, input); react(x, me, name, (input ?? {}) as Record<string, unknown>, out, keep); return structuredClone(out); },
     async auth(name, input) { await pause(); const a = enter(), out = await authCall(a, name, input), now = await mine(); if (now !== me) { me = now; if (name === 'register') welcome(ctx(), me); } await flush(); return out; },
     async upload(file, info) {
       if (!me) throw new Fault('Entra na tua conta para continuares.', 'entrar'); halt(ctx(), 'ficheiros'); const cap=effectiveUpload(ctx(),MAX); if(file.size>cap)throw new Fault(`Na demonstração os ficheiros vão até ${Math.floor(cap/1048576)} MB.`);
