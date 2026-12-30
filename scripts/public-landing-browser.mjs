@@ -1,24 +1,26 @@
 // Actual layout and keyboard proof for the public HTML, not a deployment.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {mkdtempSync,existsSync,rmSync,readFileSync} from 'node:fs';
+import {mkdtempSync,existsSync,readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {setTimeout as wait} from 'node:timers/promises';
 import {validateLanding} from './public-landing-contract.mjs';
+import {trackBrowserClose,removeBrowserFixture} from './browser-fixture-cleanup.mjs';
 
 const chromePath=[process.env.CHROME_PATH,'/opt/pw-browsers/chromium','/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(p=>p&&existsSync(p));
 if(!chromePath)throw Error('Chromium unavailable.');
 const html=resolve('docs/seguranca/assets/lusorae-public-landing.html');validateLanding(readFileSync(html));
 const url=pathToFileURL(html).href,dir=mkdtempSync(join(tmpdir(),'lusorae-landing-layout-'));
 const denied=createServer((_q,r)=>{r.writeHead(403);r.end();});denied.on('connect',(_q,socket)=>socket.destroy());
-let chrome,ws;
+let chrome,ws,stopBrowser,originalFailure;
 try {
  await new Promise((ok,no)=>{denied.once('error',no);denied.listen(0,'127.0.0.1',ok);});
  const port=denied.address().port;
  chrome=spawn(chromePath,['--headless=new','--no-sandbox','--disable-gpu','--remote-debugging-port=0','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND','--proxy-server=http://127.0.0.1:'+port,'--user-data-dir='+join(dir,'profile'),'about:blank'],{stdio:['ignore','ignore','pipe']});
+ stopBrowser=trackBrowserClose(chrome);
  const endpoint=await new Promise((ok,no)=>{let all='';const timer=setTimeout(()=>no(Error('Chromium startup timeout.')),15000);chrome.stderr.on('data',d=>{all+=d;const m=/ws:\/\/[^\s/]+/.exec(all);if(m){clearTimeout(timer);ok(m[0].replace('ws:','http:'));}});chrome.once('error',()=>{clearTimeout(timer);no(Error('Chromium unavailable.'));});chrome.once('exit',()=>{clearTimeout(timer);no(Error('Chromium stopped.'));});});
  const [tab]=(await (await fetch(endpoint+'/json/list')).json()).filter(t=>t.type==='page');assert(tab);
  ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=no;});
@@ -54,4 +56,16 @@ try {
   console.log(`Landing Chromium ${width}×${height} ${scheme}: CTA inicial, legais 44px, sem overflow, demo recolhida e acessível por teclado.`);
  }
  assert.equal(external.size,0,'unexpected outbound browser destination');
-} finally {ws?.close();chrome?.kill();await wait(250);denied.closeAllConnections();await new Promise(ok=>denied.close(()=>ok()));rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});}
+} catch(error){ originalFailure=error;throw error; }
+finally {
+ try {
+  ws?.close();
+  // Wait for the process and its streams before removing its disposable profile.
+  try { await stopBrowser?.(); }
+  finally { denied.closeAllConnections();await new Promise(ok=>denied.close(()=>ok())); }
+  await removeBrowserFixture(dir);
+ } catch(error) {
+  if(originalFailure)throw new AggregateError([originalFailure,error],'Landing assertion and fixture cleanup both failed.');
+  throw error;
+ }
+}
