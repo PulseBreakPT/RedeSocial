@@ -48,4 +48,11 @@ describe('Mosaico de publicações: conservar a descrição fornecida pelo autor
     expect(screen.getByRole('link',{ name:'Pessoa teste: Texto sintético',description:'Descrição fictícia' })).toBeTruthy();
     expect(screen.getByRole('img',{name:'Descrição fictícia'})).toBeTruthy();
   });
+  it('o que pode incomodar fica tapado: nem imagem, nem descrição, nem texto', () => {
+    const hidden = { ...post('sete','Texto a tapar','Descrição a tapar'), sensitive:true };
+    open([{ ...hidden, warn:'Ferida' }, { ...hidden, id:'oito', words:{ lines:['Palavras a tapar'], tone:1, style:'eco' } } as Post]);
+    expect(screen.getByRole('link',{ name:'Pessoa teste: Ferida' }).getAttribute('href')).toBe('/p/sete');
+    expect(screen.getByRole('link',{ name:'Pessoa teste: Pode incomodar alguém' }).getAttribute('href')).toBe('/p/oito');
+    expect(screen.queryByRole('img')).toBeNull(); expect(document.body.innerHTML).not.toContain('a tapar');
+  });
 });

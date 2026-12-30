@@ -13,6 +13,7 @@ import { openScheduled } from '../features/chat-extras';
 import { openCalls, openList, useListTools } from '../features/msg-extras';
 import { useHabit, useWide } from '../lib/view';
 import { ChatFace, LastState } from '../features/ChatFace';
+import { StoryFace, StoryOpen, useChatReel } from '../features/StoryFace';
 import { draftKey, drafts, isOpen, lastLine, unlocked } from '../features/chat-lib';
 import { Unlock } from '../features/chat-tools';
 import { NoteFace, openNote } from '../features/Notes';
@@ -47,16 +48,16 @@ const s = stylex.create({
 /** As opções aparecem ao passar o rato, ou mantendo o dedo na linha. */
 function Row({ chat, on, pick }: { chat: Chat; on: boolean; /** Está-se a escolher várias. */ pick?: { on: boolean; flip: () => void } | undefined }) {
   const more = useRef<HTMLSpanElement>(null), press = useMemo(() => hold(() => more.current?.querySelector('button')?.click()), []);
-  const m = chat.last, me = useMe(), kept = drafts.use()[draftKey(me.id, chat)], draft = !on && !chat.secret && !chat.locked ? kept : undefined, menu = useChatMenu(chat), writing = !!typing.use()[chat.id] || !!chat.typing;
+  const m = chat.last, me = useMe(), kept = drafts.use()[draftKey(me.id, chat)], draft = !on && !chat.secret && !chat.locked ? kept : undefined, menu = useChatMenu(chat), writing = !!typing.use()[chat.id] || !!chat.typing, reel = useChatReel(chat);
   return (
     <li data-nova-mensagem={(chat.unread > 0 && !chat.muted) || undefined} {...stylex.props(s.item)} {...(!pick && press)}>{pick && <input type="checkbox" aria-label={t('Escolher {name}', { name: chat.name })} checked={pick.on} onChange={pick.flip} style={{ width: 22, height: 22, marginLeft: 8, flexShrink: 0 }} />}
       <Go to={`/mensagens/${chat.id}`} {...(pick && { onClick: (e: React.MouseEvent) => { e.preventDefault(); pick.flip(); } })} aria-current={on ? 'page' : undefined} style={[s.row, on && s.on]}>
-        <ChatFace chat={chat} size={48} presence />
+        {reel ? <StoryFace chat={chat} reel={reel} /> : <ChatFace chat={chat} size={48} presence />}
         <span {...stylex.props(s.body)}>
           <span {...stylex.props(s.line)}><strong {...stylex.props(s.name, s.cut)}>{chat.secret && <Lock size={13} style={{ display: 'inline', marginRight: 4 }} aria-label={t('Secreta')} />}{chat.kind === 'difusao' && <Megaphone size={13} style={{ display: 'inline', marginRight: 4 }} aria-label={t('Difusão')} />}{chat.name}</strong><span {...stylex.props(s.when, chat.unread > 0 && !chat.muted && s.fresh)}>{chat.muted && <Icon as={BellOff} size={13} />}{chat.pinned && <Icon as={Pin} size={13} />}{m && ago(m.at)}</span></span>
           <span {...stylex.props(s.line)}><span {...stylex.props(s.sub, s.cut, chat.unread > 0 && s.bold, writing && s.live)}>{writing ? t('A escrever…') : draft ? <><span {...stylex.props(s.draft)}>{t('Rascunho:')}</span> {draft}</> : chat.owed ? <><span {...stylex.props(s.draft)}>{t('Por responder:')}</span> {lastLine(chat)}</> : lastLine(chat)}</span>{chat.unread > 0 && <span aria-label={t('{n} por ler', { n: chat.unread })} {...stylex.props(s.unread, chat.muted && s.hush)}>{chat.mentioned ? '@' : chat.unread}</span>}{!writing && !draft && <LastState chat={chat} />}</span>
         </span>
-      </Go>{!pick && <span ref={more} data-junto {...stylex.props(s.more)}><Menu label={t('Opções de {name}', { name: chat.name })} items={menu} size={18} /></span>}
+      </Go>{!pick && reel && <StoryOpen reel={reel} />}{!pick && <span ref={more} data-junto {...stylex.props(s.more)}><Menu label={t('Opções de {name}', { name: chat.name })} items={menu} size={18} /></span>}
     </li>
   );
 }

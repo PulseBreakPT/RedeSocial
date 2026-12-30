@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
-import { Bookmark, Captions, ChevronDown, ChevronUp, Clapperboard, Ellipsis, EllipsisVertical, FastForward, MessageCircle, Music, PictureInPicture2, Plus, RotateCcw, SendHorizontal, Users, Volume2, VolumeX, X } from 'lucide-react';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Bookmark, Captions, ChevronDown, ChevronUp, Clapperboard, Ellipsis, EllipsisVertical, FastForward, Heart, MessageCircle, Music, PictureInPicture2, Plus, RotateCcw, SendHorizontal, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import type { MediaUse, Person, Post } from '../../core/types';
 import { rpc } from '../api/backend';
@@ -85,20 +85,22 @@ function SlideSession({ post, on, near, start, pair, pal, talk, talking, me, vid
   useSeen(ref, post.id, post.author.id !== me.id); useTrack(post.music, on && !paused);
   useEffect(() => { if (!on) { setPaused(!start); setAll(false); } }, [on, start]);
   // Dois toques seguidos dão gosto; um toque pára e retoma.
-  const tap = () => { const now = Date.now(); if (now - last.current < 320) { if (!post.mine) reactTo(post, 'gosto'); setPaused(false); } else setPaused((p) => !p); last.current = now; };
+  // O coração nasce onde o dedo tocou. Num vídeo teu não acontece nada, e uma reação já dada não se troca.
+  const [heart, setHeart] = useState<{ n: number; x: number; y: number }>(), love = (e: React.MouseEvent) => { if (post.author.id === me.id) return; const r = frame.current!.getBoundingClientRect(), hand = e.detail > 0; setHeart((h) => ({ n: (h?.n ?? 0) + 1, x: hand ? e.clientX - r.left : r.width / 2, y: hand ? e.clientY - r.top : r.height / 2 })); feel('toque'); if (!post.mine) reactTo(post, 'gosto'); };
+  const tap = (e: React.MouseEvent) => { const now = Date.now(); if (now - last.current < 320) { love(e); setPaused(false); } else setPaused((p) => !p); last.current = now; };
   // Manter o dedo acelera para o dobro; ao largar volta ao normal. Dois toques num vídeo a sério também dão gosto.
   const slow = () => { clearTimeout(press.current.k); const v = film(); if (v) v.playbackRate = tempo; setFast(false); };
   const hold = {
     onPointerDown: (e: React.PointerEvent) => { if (e.button || (e.target as HTMLElement).closest('a, input, button:not([data-toque])')) return; press.current = { fast: false, x: e.clientX, y: e.clientY, k: setTimeout(() => { const v = film(); if (!v || v.paused) return; v.playbackRate = 2; press.current.fast = true; setFast(true); feel('toque'); }, 380) }; },
     onPointerMove: (e: React.PointerEvent) => { if (Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 12) clearTimeout(press.current.k); }, onPointerUp: slow, onPointerCancel: slow, onPointerLeave: slow,
-    onClickCapture: (e: React.MouseEvent) => { if (press.current.fast) { press.current.fast = false; e.stopPropagation(); e.preventDefault(); return; } if ((e.target as HTMLElement).tagName !== 'VIDEO') return; const now = Date.now(); if (now - last.current < 320 && !post.mine) { reactTo(post, 'gosto'); void film()?.play().catch(() => {}); } last.current = now; },
+    onClickCapture: (e: React.MouseEvent) => { if (press.current.fast) { press.current.fast = false; e.stopPropagation(); e.preventDefault(); return; } if ((e.target as HTMLElement).tagName !== 'VIDEO') return; const now = Date.now(); if (now - last.current < 320) { love(e); void film()?.play().catch(() => {}); } last.current = now; },
   };
   const hand = async () => { if (!pal) return; try { const { id: chat } = await rpc('openChat', { who: pal.id }); await rpc('sendMessage', { chat, text: '', post: post.id }); toast(t('Enviado a {name}.', { name: firstName(pal.name) }), { to: `/mensagens/${chat}` }); } catch (e) { toast((e as Error).message); } };
   return (
     <article ref={ref} aria-label={t('Vídeo de {name}', { name: post.author.name })} {...stylex.props(s.slide)}><div className="z-peca">
       <div ref={frame} onTimeUpdateCapture={remember} onPauseCapture={remember} onSeekedCapture={remember} onPlayCapture={(e) => { if (e.target instanceof HTMLVideoElement && !press.current.fast) e.target.playbackRate = tempo; }} {...hold} {...stylex.props(s.frame)} style={on ? { viewTransitionName: 'filme' } : undefined}>
         {near && (two || post.words ? <><div {...stylex.props(s.fill)}>{two ? <Duo post={post} playing={on && !paused} pile /> : <><Words words={post.words!} begin={again ? again.at % post.words!.lines.length : 0} music={post.music} playing={on && !paused} />{lent && <Follow m={lent} on={on && !paused} />}</>}</div><button type="button" aria-label={paused ? t('Reproduzir') : t('Pausa')} data-toque onClick={tap} {...stylex.props(s.tap)} /></> : video && <Video key={String(on)} start={restoreAt} m={video} auto={on && me.settings.autoplay} loop ratio={false} style={s.fill} captions={words} sound={lent} />)}
-        <span {...stylex.props(s.shade)} />{fast && <span role="status" {...stylex.props(s.fast)}><Icon as={FastForward} size={16} filled />2×</span>}{on && video && !two && !post.words && <Track frame={frame} m={video} />}
+        <span {...stylex.props(s.shade)} />{fast && <span role="status" {...stylex.props(s.fast)}><Icon as={FastForward} size={16} filled />2×</span>}{on && heart && <span key={heart.n} aria-hidden className="z-coracao" style={{ left: heart.x, top: heart.y, '--vira': `${[-14, 10, -4][heart.n % 3]}deg` } as CSSProperties}><Icon as={Heart} size={96} filled /></span>}{on && video && !two && !post.words && <Track frame={frame} m={video} />}
         <div {...stylex.props(s.info)}>
           <div {...stylex.props(s.by)}><Go to={`/perfil/${post.author.handle}`} aria-hidden tabIndex={-1}><Avatar who={post.author} size={40} /></Go><span><Go to={`/perfil/${post.author.handle}`} style={[s.name, reach]}>{post.author.name}</Go><Verified on={post.author.verified} /></span>{!post.author.following && post.author.friendship !== 'amigo' && post.author.id !== me.id && <FollowButton who={post.author} small />}</div>
           {post.text && <p onClick={() => setAll(!all)} {...stylex.props(s.text, all && s.open)}><Rich text={post.text} inherit /></p>}

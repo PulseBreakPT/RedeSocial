@@ -32,6 +32,11 @@ it('publica e reage', async () => {
   const card = await waitFor(() => { const a = screen.getByText('Isto é um teste', { selector: 'article *' }).closest('article'); expect(a).toBeTruthy(); return a!; }, slow); fireEvent.click(within(card).getByRole('button', { name: 'Gosto' })); await waitFor(() => expect(within(card).getByRole('button', { name: 'Gosto, 1 reação', pressed: true })).toBeTruthy(), slow); expect(router.state.location.pathname).toBe('/');
   fireEvent.click(within(card).getByText('Isto é um teste')); await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/p\//), slow);
 }, 20_000);
+it('as novidades propõem comunidades, que dá para recusar e onde se entra sem sair dali', async () => {
+  await open('/grupos'); const ideas = await screen.findByRole('region', { name: 'Comunidades para ti' }, slow); expect(within(ideas).queryByText('Horta do Bairro')).toBeNull();
+  fireEvent.click(within(ideas).getByRole('button', { name: 'Não sugerir Panela Ao Lume' })); await waitFor(() => expect(within(ideas).queryByText('Panela Ao Lume')).toBeNull(), slow);
+  fireEvent.click(await within(ideas).findByRole('button', { name: 'Juntar-me' }, slow)); await within(ideas).findByRole('button', { name: 'És membro' }, slow);
+}, 20_000);
 it('no encontro, convidar está à vista e a conversa aparece a quem vai', async () => {
   await open('/eventos'); fireEvent.click((await screen.findAllByRole('link', { name: 'Concerto na sala pequena' }, slow))[0]!); await screen.findByRole('heading', { name: 'Concerto na sala pequena', level: 1 }, slow);
   const ask = await screen.findByRole('button', { name: 'Convidar' }, slow); expect(screen.getByRole('button', { name: 'Partilhar' })).toBeTruthy(); expect(screen.queryByRole('button', { name: /^Conversa/ })).toBeNull();
@@ -184,6 +189,16 @@ it.each(['/','/__lusorae_review/app/'])('a partilha na raiz %s continua a abrir 
  expect(router.state.location.search).toBe('');
  expect(screen.queryByText('Partilha ficticia',{selector:'article *'})).toBeNull();
 },20000);
+
+it('dá para gostar do comentário à vista no início, sem abrir a conversa', async () => {
+  await open('/');
+  const heart = (await screen.findAllByRole('button', { name: /^Gosto do comentário de /, pressed: false }, slow))[0]!, row = heart.closest('[data-p]')!.getAttribute('data-p');
+  fireEvent.click(heart);
+  const now = () => document.querySelector(`[data-p="${row}"] [data-gosto-vez]`)!;
+  expect(now().getAttribute('aria-pressed')).toBe('true'); expect(screen.queryByRole('dialog', { name: /comentário/i })).toBeNull();
+  await new Promise((r) => setTimeout(r, 300)); expect(now().getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(now()); expect(now().getAttribute('aria-pressed')).toBe('false');
+});
 
 it('mantém os destinos e abre uma resposta dirigida a quem comentou no início', async () => {
   await open('/');

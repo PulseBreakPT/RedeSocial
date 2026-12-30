@@ -1,6 +1,6 @@
 // Mosaico do Explorar. Sem fotografias, é a escrita que enche o azulejo: cada publicação é um cartaz.
 import * as stylex from '@stylexjs/stylex';
-import { CalendarDays, ChartNoAxesColumn, CircleHelp, Clapperboard, Heart, Images, MessageCircle } from 'lucide-react';
+import { CalendarDays, ChartNoAxesColumn, CircleHelp, Clapperboard, EyeOff, Heart, Images, MessageCircle } from 'lucide-react';
 import { useId, type CSSProperties } from 'react';
 import type { Post } from '../../core/types';
 import { t } from '../lib/i18n';
@@ -25,15 +25,16 @@ const kindOf = (p: Post) => p.short || p.words || p.media[0]?.kind === 'video' ?
 /** Quantas casas a última tem de ocupar para a grelha fechar, com `cols` colunas. */
 const fill = (n: number, cols: number) => { let used = cols === 3 ? 4 : 2; for (let i = 1; i < n - 1; i++) used += i % 7 === 5 ? 2 : 1; return n < 2 ? 2 : cols - (used % cols); };
 function Tile({ post, at, to, end, illustrate }: { illustrate: boolean; post: Post; at: number; to: string; /** A última: estica até fechar a fila. */ end?: CSSProperties | undefined }) {
-  const photo = post.media.find((m) => m.kind === 'foto'), alt = photo?.alt?.trim(), descriptionId = useId(), text = post.text || post.words?.lines[0] || post.event?.name || alt || t('Publicação de {name}', { name: post.author.name }), name = clip(text, 120), kind = kindOf(post), big = at === 0;
-  const kindOfTile = photo ? 'foto' : post.words ? 'palavras' : post.poll ? 'sondagem' : 'texto';
+  // O que pode incomodar vem tapado, tal como na lista: nem imagem, nem descrição, nem texto.
+  const shut = post.sensitive, photo = shut ? undefined : post.media.find((m) => m.kind === 'foto'), alt = photo?.alt?.trim(), descriptionId = useId(), text = shut ? post.warn || t('Pode incomodar alguém') : post.text || post.words?.lines[0] || post.event?.name || alt || t('Publicação de {name}', { name: post.author.name }), name = clip(text, 120), kind = shut ? EyeOff : kindOf(post), big = at === 0;
+  const kindOfTile = shut ? 'tapado' : photo ? 'foto' : post.words ? 'palavras' : post.poll ? 'sondagem' : 'texto';
   const picture = big && illustrate && kindOfTile === 'texto' && !post.media.length && !kind && !saving();
   return <li {...stylex.props(big ? s.big : end ? s.last : at % 7 === 5 && s.wide)} style={end}>
-    <Go to={to} data-azulejo={kindOfTile} data-ilustrar={picture || undefined} aria-label={`${post.author.name}: ${name}`} aria-describedby={alt && alt !== name ? descriptionId : undefined} data-mar={photo ? undefined : post.words ? 'capa' : big ? '' : undefined} style={[s.tile, photo ? s.onPhoto : post.words ? PAPERS[post.words.tone] ?? PAPERS[0] : big ? s.deck : s.calm]}>
+    <Go to={to} data-azulejo={kindOfTile} data-ilustrar={picture || undefined} aria-label={`${post.author.name}: ${name}`} aria-describedby={alt && alt !== name ? descriptionId : undefined} data-mar={photo || shut ? undefined : post.words ? 'capa' : big ? '' : undefined} style={[s.tile, photo ? s.onPhoto : shut ? s.calm : post.words ? PAPERS[post.words.tone] ?? PAPERS[0] : big ? s.deck : s.calm]}>
       {alt && alt !== name && <span id={descriptionId} hidden>{alt}</span>}
       {photo && <><span {...stylex.props(s.photo)}><Photo id={photo.id} alt={alt} filter={photo.filter} /></span><span {...stylex.props(s.shade)} /></>}
       {photo ? <span /> : <span data-excerto {...stylex.props(s.text, big ? [s.bigText, text.length < 60 ? s.huge : text.length < 130 && s.tall] : at % 7 === 5 ? [s.wideText, text.length < 70 && s.broad] : end && text.length < 80 && (end as Record<string, unknown>)['--c2'] === 2 ? (Number((end as Record<string, unknown>)['--c3']) > 1 ? s.broad : s.close) : text.length > 90 ? s.long : text.length < 45 && s.brief)}>{text}</span>}
-      {big && !photo && post.poll && <span {...stylex.props(s.poll)}>{post.poll.options.slice(0, 3).map((o) => <span key={o.id} {...stylex.props(s.option)}>{o.label}</span>)}</span>}
+      {big && !photo && !shut && post.poll && <span {...stylex.props(s.poll)}>{post.poll.options.slice(0, 3).map((o) => <span key={o.id} {...stylex.props(s.option)}>{o.label}</span>)}</span>}
       {kind && <span {...stylex.props(s.kind, !!photo && s.chip)}><Icon as={kind} size={18} /></span>}
       <span data-autor-azulejo {...stylex.props(s.foot)}><Avatar who={post.author} size={24} /><span {...stylex.props(s.name)}>{firstName(post.author.name)}</span>{!!post.likes && <span {...stylex.props(s.n)}><Icon as={Heart} size={15} />{count(post.likes)}</span>}{post.commentCount > 0 && <span {...stylex.props(s.n)}><Icon as={MessageCircle} size={15} />{count(post.commentCount)}</span>}</span>
     </Go>
