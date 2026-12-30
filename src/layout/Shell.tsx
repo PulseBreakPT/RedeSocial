@@ -213,8 +213,8 @@ export function Account({ onSignOut, slim }: { onSignOut: () => void; /** Só os
 }
 
 export function Shell() {
-  const { data: auth, error: authError, refetch: retryAuth } = useAuth(), { data: me, error, refetch } = useGetMe(!!auth?.me), { pathname, search } = useLocation();
-  if (auth && !auth.me) { inside(''); return <Navigate to="/entrar" replace state={{ from: pathname + search }} />; }
+  const { data: auth, error: authError, refetch: retryAuth } = useAuth(), { data: me, error, refetch } = useGetMe(!!auth?.me), { pathname, search, hash } = useLocation();
+  if (auth && !auth.me) { inside(''); return <Navigate to="/entrar" replace state={{ from: pathname + search + hash }} />; }
   if (me?.memorial) return <Locked />;
   if (me?.minor && auth?.methods.adultBetaOnly) return <RestrictedBeta />;
   if (me) return <Workspace />;
@@ -237,7 +237,7 @@ let alive = false;
 function Workspace() {
   const navigate = useNavigate(); useLive(); useUsage(); const me = useMe(); useEffect(() => { void flushOutbox(me.id); }, [me.id]);
   // Atalho "Publicar" do ícone da aplicação, e o que outra aplicação partilha para aqui.
-  useEffect(() => { const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
+  useEffect(() => { if (pathname !== '/') return; const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
   const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
   const [, zone = '', deep] = pathname.split('/'), panel = zone === 'administracao', inner = deep && zone in INNER ? zone : '', flat = !!zone && !deep && !panel, films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
