@@ -124,3 +124,15 @@ it('a entrada por código explica o requisito e o passo seguinte não afirma que
  expect(screen.queryByText(/Mandámos-te um código/)).toBeNull();
  expect(auth).toHaveBeenCalledWith('sendCode',{to:'conta@example.invalid',why:'entrar'});
 },45000);
+it('seleciona uma cidade pelo teclado, envia apenas o id canónico, e não exige localidade',async()=>{
+ await draw('/entrar',false);fireEvent.click(screen.getByRole('button',{name:'Criar conta'}));
+ const city=await screen.findByRole('combobox',{name:'Cidade ou localidade (opcional)'},{timeout:20000});city.focus();fireEvent.change(city,{target:{value:'Almancil'}});
+ const row=await screen.findByRole('option',{name:/Almancil/},{timeout:20000});expect(row.textContent).toContain('Loulé');
+ fireEvent.keyDown(city,{key:'ArrowDown'});expect(city.getAttribute('aria-activedescendant')).toBe(row.id);fireEvent.keyDown(city,{key:'Enter'});
+ expect((city as HTMLInputElement).value).toBe('Almancil');expect(screen.queryByRole('listbox')).toBeNull();
+ fireEvent.submit(screen.getByRole('button',{name:'Criar conta'}).closest('form')!);
+ await waitFor(()=>expect(auth).toHaveBeenCalledWith('register',expect.objectContaining({localityId:'a:g2271947'})));
+ auth.mockClear();city.focus();fireEvent.change(city,{target:{value:''}});fireEvent.blur(city);
+ fireEvent.submit(screen.getByRole('button',{name:'Criar conta'}).closest('form')!);
+ await waitFor(()=>expect(auth).toHaveBeenCalledWith('register',expect.not.objectContaining({localityId:expect.anything()})));
+},45000);

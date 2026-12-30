@@ -5,7 +5,7 @@ import { TERMS } from '../../core/termsVersion';
 import { BirthDay } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
 import { Fingerprint } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { auth, DEMO, type AuthOut } from '../api/backend';
 import { authQuery, queryClient, useAuth, useAuthDo } from '../api/queries';
@@ -56,6 +56,8 @@ const toTone = (handle: string) => [...handle].reduce((n, x) => n + x.charCodeAt
 const FORCE = ['Fraca', 'Razoável', 'Boa', 'Forte'];
 /** De 0 a 3. O que mais conta é o tamanho; o nome da pessoa lá dentro não ajuda. */
 export function strength(p: string, handle: string) { if (p.length < 8 || (handle.length > 2 && p.toLowerCase().includes(handle.split(/[._]/)[0]!)) || new Set(p).size < 5 || /^(\d+|[a-z]+)$/i.test(p) && p.length < 12) return 0; const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((k) => k.test(p)).length; return Math.min(3, (p.length >= 16 ? 2 : p.length >= 11 ? 1 : 0) + (kinds >= 3 ? 1 : 0) + 1 - (kinds < 2 && p.length < 16 ? 1 : 0)); }
+const CityPicker=lazy(()=>import('./CityPicker').then(m=>({default:m.CityPicker})));
+import type {Locality} from '../../core/localidades';
 type Step = 'entrar' | 'criar' | 'codigo' | 'pedir' | 'segundo' | 'recuperar';
 const ERRORS: Record<string, string> = { social: 'Não deu para confirmar essa conta. Tenta outra vez.', semconta:'Não conseguimos entrar numa conta existente por este método. Tenta o método que usaste nessa conta.' };
 
@@ -86,6 +88,8 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   useKeep('registo', { name: f.name, handle: f.handle, birth: f.birth, contact: f.contact }, step==='criar' && !registrationClosed);
   async function enter() { kept.drop('registo'); queryClient.removeQueries({ predicate: (k) => k.queryKey[0] !== 'auth' }); await queryClient.fetchQuery({ ...authQuery, staleTime: 0 }); void navigate(from, { replace: true }); }
   const [acceptedTerms,setAcceptedTerms] = useState(false);
+  const [city,setCity]=useState<Locality>();
+  useEffect(()=>{if(registrationClosed)setCity(undefined);},[registrationClosed]);
   const [seen, setSeen] = useState(false), [said, setSaid] = useState<{ handle: string; free: boolean; ideas: string[] }>(), force = strength(f.password, user);
   useEffect(() => { if (registrationClosed || step !== 'criar' || !/^[a-z0-9_.]{3,20}$/.test(user)) return; let on = true; const k = setTimeout(() => void auth('tryHandle', { handle: user }).then((r) => { if (on) setSaid({ handle: user, ...r }); }, () => {}), 350); return () => { on = false; clearTimeout(k); }; }, [user, step, registrationClosed]);
   const m = state.methods;
@@ -93,7 +97,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   const go = (k: Step) => () => {
     setError('');set({code:''});
     if(step==='criar'&&k!=='criar'){
-      kept.drop('registo');set({name:'',handle:undefined,birth:'',contact:'',password:''});setAcceptedTerms(false);
+      kept.drop('registo');set({name:'',handle:undefined,birth:'',contact:'',password:''});setAcceptedTerms(false);setCity(undefined);
     }else if(k==='criar'&&step!=='criar'&&!flow){
       // A ida aos textos legais pode ter preservado um rascunho válido.
       // Não copiar dados expirados para o formulário de uma futura pessoa.
@@ -116,9 +120,10 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   const send = async () => { await auth('sendCode', { to: f.who, why: step === 'recuperar' ? 'recuperar' : 'entrar' }); toast(t('Se esse contacto estiver confirmado numa conta, tentaremos enviar um código.')); setWait(45); };
   const FORMS: Record<Step, { title: string; sub?: string; yes: string; body: React.ReactNode; go: () => Promise<unknown> }> = {
     entrar: { title: t('Que bom ver-te outra vez'), yes: t('Entrar'), go: () => auth('login', { who: f.who, password: f.password }), body: <><Field label={t('Email, telemóvel ou nome de utilizador')} autoComplete="username webauthn" autoCapitalize="none" required maxLength={200} value={f.who} onChange={(e) => set({ who: e.target.value })} onBlur={() => set({ who: tidyPhone(f.who) })} />{pass(t('Palavra-passe'), false)}</> },
-    criar: { title: flow ? t('Estás quase em casa') : t('Puxa uma cadeira'), sub: m.adultBetaOnly ? t('A beta inicial é reservada a pessoas com 18 anos ou mais.') : t('Diz-nos quem és para criares a conta.'), yes: t('Criar conta'), go: () => auth('register', { name: f.name, handle: user, birth: f.birth, tone: toTone(user), ...(acceptedTerms && {termsVersion:TERMS}), ...(f.contact.trim() && { contact: f.contact.trim() }), ...(f.password && { password: f.password }), ...(flow && { flow }) }).then((r) => { toast(t('Já cá estás, {name}. Fica à vontade.', { name: firstName(f.name.trim()) })); return r; }), body: <>
+    criar: { title: flow ? t('Estás quase em casa') : t('Puxa uma cadeira'), sub: m.adultBetaOnly ? t('A beta inicial é reservada a pessoas com 18 anos ou mais.') : t('Diz-nos quem és para criares a conta.'), yes: t('Criar conta'), go: () => auth('register', { name: f.name, handle: user, birth: f.birth, tone: toTone(user), ...(acceptedTerms && {termsVersion:TERMS}), ...(f.contact.trim() && { contact: f.contact.trim() }), ...(f.password && { password: f.password }), ...(flow && { flow }), ...(city && {localityId:city.id}) }).then((r) => { toast(t('Já cá estás, {name}. Fica à vontade.', { name: firstName(f.name.trim()) })); return r; }), body: <>
       <Field label={t('Nome')} name="name" autoComplete="name" required minLength={2} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Field label={t('Nome de utilizador')} name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={20} value={user} hint={said?.handle === user ? said.free ? t('@{handle} está livre.', { handle: user }) : t('@{handle} já tem dono.', { handle: user }) : t('3 a 20 letras sem acentos, números, ponto ou _')} onChange={(e) => set({ handle: e.target.value.toLowerCase() })} />{said?.handle === user && said.ideas.length > 0 && <Chips label={t('Nomes livres')} value={undefined} onChange={(handle) => set({ handle })} options={said.ideas.map((h) => [h, `@${h}`] as const)} />}
       <BirthDay label={t('Data de nascimento')} value={f.birth} hint={t('Usamos a data para as proteções da conta. A data completa não aparece no perfil.')} onChange={(birth) => set({ birth })} />
+      {step==='criar'&&!registrationClosed&&<Suspense fallback={<Text kind="small">A carregar localidades…</Text>}><CityPicker value={city} onChange={setCity}/></Suspense>}
       {!flow && <>{!DEMO && <Field label={t('Email ou telemóvel')} autoComplete="email" required maxLength={200} value={f.contact} onChange={(e) => set({ contact: e.target.value })} onBlur={() => set({ contact: tidyPhone(f.contact) })} />}{pass(t('Palavra-passe'), true)}</>}</> },
     pedir: { title: t('Entrar com um código'), sub: t('Usa um email ou telemóvel já confirmado na tua conta. O código tem seis números.'), yes: t('Enviar código'), go: async () => { await send(); setStep('codigo'); }, body: to },
     codigo: { title: t('Confirma que és tu'), sub: t('Se {to} estiver confirmado numa conta, tentaremos enviar um código. Vale dez minutos.', { to: f.who }), yes: t('Entrar'), go: () => auth('loginCode', { to: f.who, code: f.code }), body: <>{code}{again}</> },
