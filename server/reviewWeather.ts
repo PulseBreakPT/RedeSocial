@@ -1,5 +1,5 @@
 // Only the explicitly installed reviewWorkspace imports this adapter. No network, geolocation, or real forecast.
-import { parts, townIn, type Day, type Sky, type Slot, type Weather } from '../core/weather';
+import { weatherCityName, townIn, type Day, type Sky, type Slot, type Weather } from '../core/weather';
 import { REVIEW_WEATHER_SOURCE } from '../core/weatherSource';
 import type { Env } from '../core/ctx';
 import type { Config } from './config';
@@ -13,7 +13,7 @@ export function isolatedReviewWeather(cfg: Config): NonNullable<Env['weather']> 
   return async (home, now, on) => {
     const city = ((on && townIn(on.place)) ?? home).trim();
     if (!city || !Number.isFinite(now)) return;
-    const name=parts(city).name;
+    const name=weatherCityName(city);
     if (name.length<2) return { city:name, lost:true };
     // Fixed demonstration values, never a forecast of the actual place. All times are UTC,
     // and all values depend only on the supplied clock, never a device location or user ID.
