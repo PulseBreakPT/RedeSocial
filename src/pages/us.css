@@ -1,0 +1,26 @@
+/* Nós os dois: a cena prende-se ao ecrã e, enquanto se desce, as caras juntam-se, aparece o tempo de amizade e as contas enchem-se. Sem suporte, ou com menos movimento, está tudo à vista e nada se prende. */
+.n-cena { margin: 16px 24px; border-radius: 24px; background: light-dark(#191919, #262626); color: #fff; }
+.n-palco { overflow: clip; display: grid; align-content: center; justify-items: center; gap: 24px; padding: 32px 24px; border-radius: 24px; text-align: center; }
+.n-caras { display: flex; } .n-caras > span { border-radius: 50%; box-shadow: 0 0 0 4px light-dark(#191919, #262626); } .n-caras > span + span { margin-left: -24px; }
+/* Quando as caras se juntam, acende-se uma luz por trás delas. */
+.n-caras { position: relative; isolation: isolate; } .n-caras::before { content: ''; position: absolute; z-index: -1; inset: -40%; background: radial-gradient(closest-side, #7f9dff4d, transparent); }
+.n-anos { display: grid; gap: 4px; justify-items: center; } .n-anos small { font-size: 14px; font-weight: 600; color: #cfcfcf; } .n-anos p { font: 700 49px/1.05 Manrope, sans-serif; letter-spacing: -.04em; text-wrap: balance; } .n-anos span { color: #cfcfcf; font-size: 14px; }
+.n-contas { display: grid; gap: 16px; width: min(440px, 100%); } .n-contas > div { display: grid; grid-template-columns: minmax(56px, auto) minmax(0, 1fr) minmax(56px, auto); align-items: center; gap: 8px 12px; } .n-contas > div:first-child { grid-template-columns: 1fr 1fr; color: #cfcfcf; font-size: 13px; font-weight: 600; text-align: left; } .n-contas > div:first-child > :last-child, .n-contas b:last-of-type { text-align: right; }
+.n-contas b { font: 700 25px/1 Manrope, sans-serif; font-variant-numeric: tabular-nums; text-align: left; } .n-contas div > span { font-size: 14px; font-weight: 600; }
+.n-contas i { grid-column: 1 / -1; display: flex; gap: 4px; height: 8px; } .n-contas :is(u, s) { flex-basis: 0; border-radius: 99px; } .n-contas u { background: #7f9dff; transform-origin: 0 50%; } .n-contas s { background: #5c5c5c; transform-origin: 100% 50%; }
+@media (max-width: 640px) { .n-cena { margin: 16px 16px 8px; } .n-palco { padding: 24px 16px; } .n-anos p { font-size: 39px; } }
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  html:not([data-calmo='1']) .n-cena:not([data-curta]) { height: calc(130vh + var(--n) * 26vh); view-timeline: --cena block; }
+  html:not([data-calmo='1']) .n-cena:not([data-curta]) .n-palco { position: sticky; top: 72px; height: calc(100dvh - 160px); }
+  html:not([data-calmo='1']) .n-cena:not([data-curta]) .n-palco { align-content: space-evenly; padding-block: 24px; }
+  html:not([data-calmo='1']) .n-cena:not([data-curta]) .n-caras > span { animation: n-eu linear both; animation-timeline: --cena; animation-range: contain 0% contain 26%; }
+  html:not([data-calmo='1']) .n-cena:not([data-curta]) .n-caras::before { animation: n-luz linear both; animation-timeline: --cena; animation-range: contain 20% contain 38%; }
+  html:not([data-calmo='1']) .n-cena:not([data-curta]) .n-caras > span + span { animation-name: n-tu; }
+  html:not([data-calmo='1']) .n-cena:not([data-curta]) .n-anos { animation: n-vem linear both; animation-timeline: --cena; animation-range: contain 18% contain 42%; }
+  html:not([data-calmo='1']) .n-cena:not([data-curta]) .n-contas > div { animation: n-vem linear both; animation-timeline: --cena; animation-range: contain 40% contain 54%; }
+  html:not([data-calmo='1']) .n-cena:not([data-curta]) .n-contas > div:nth-child(3) { animation-range: contain 54% contain 68%; }
+  html:not([data-calmo='1']) .n-cena:not([data-curta]) .n-contas > div:nth-child(4) { animation-range: contain 68% contain 82%; }
+  html:not([data-calmo='1']) .n-cena:not([data-curta]) .n-contas u { animation: n-enche linear both; animation-timeline: --cena; animation-range: contain 50% contain 94%; }
+  html:not([data-calmo='1']) .n-cena:not([data-curta]) .n-contas s { animation: n-enche linear both; animation-timeline: --cena; animation-range: contain 50% contain 94%; }
+} }
+@keyframes n-luz { from { opacity: 0; } } @keyframes n-eu { from { transform: translateX(-34vw) scale(.7); opacity: .2; } } @keyframes n-tu { from { transform: translateX(34vw) scale(.7); opacity: .2; } } @keyframes n-vem { from { opacity: 0; transform: translateY(32px); } } @keyframes n-enche { from { transform: scaleX(0); } }

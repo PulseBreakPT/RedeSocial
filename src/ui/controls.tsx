@@ -125,7 +125,7 @@ export function Roll({ n, max }: { n: number; max: number }) {
 export function Button({ variant = 'secondary', small, full, icon, tint, done, progress, style, children, type = 'button', ...rest }: Look & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
   return (
     <button data-ui-chrome type={type} {...(variant === 'primary' && !full && magnet)} {...rest} {...stylex.props(s.btn, (variant === 'yes' || variant === 'no') && s.primary, s[variant], small && s.small, full && s.full, progress !== undefined && s.morph, progress != null && s.bar, style)}>
-      {done ? <Drawn /> : icon && <Icon as={icon} size={18} style={tint && s.tint} />}{children}
+      {done ? <Drawn /> : icon && <Icon as={icon} size={18} style={tint && s.tint} />}{variant === 'primary' && !full ? <span data-rotulo-solto>{children}</span> : children}
       {progress != null && <span role="progressbar" aria-label={t('Progresso')} {...(progress !== true && { 'aria-valuenow': Math.round(progress * 100) })} {...stylex.props(s.barFill, progress === true ? s.barSweep : s.barAt(`scaleX(${progress})`))} />}
     </button>
   );
@@ -141,7 +141,7 @@ export function Go({ to, style, ground, ...rest }: Omit<LinkProps, 'style' | 'to
 export function GoButton({ variant = 'secondary', small, full, icon, style, children, to }: Look & { to: string }) {
   return (
     <Go data-ui-chrome to={to} {...(variant === 'primary' && !full && magnet)} style={[s.btn, (variant === 'yes' || variant === 'no') && s.primary, s[variant], small && s.small, full && s.full, style]}>
-      {icon && <Icon as={icon} size={18} />}{children}
+      {icon && <Icon as={icon} size={18} />}{variant === 'primary' && !full ? <span data-rotulo-solto>{children}</span> : children}
     </Go>
   );
 }

@@ -57,3 +57,18 @@
   border: 1px solid currentColor; background: transparent;
 }
 .x-alternativas button:hover { background: light-dark(#edf2ff, #23325b); }
+
+/* As linhas sobem uma a uma de trás de uma máscara. */
+.x-veu { display: block; overflow: clip; padding-block: .1em .16em; margin-block: -.1em -.16em; } .x-palco .x-veu > span { display: block; }
+.x-puxa { display: grid; gap: 8px; width: min(420px, 100%); }
+.x-puxa p { justify-self: start; max-width: 80%; padding: 12px 16px; border-radius: 16px 16px 16px 6px; background: #2b2b2b; color: #f5f5f5; font-size: 16px; line-height: 1.4; }
+.x-puxa p[data-eu] { justify-self: end; border-radius: 16px 16px 6px; background: #2a5cea; color: white; }
+@media (max-width: 1000px), (max-height: 640px) { .x-puxa { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .x-veu > span { animation: x-sobe 700ms cubic-bezier(.2,.8,.2,1) 80ms backwards; } .x-veu + .x-veu > span { animation-delay: 200ms; }
+  @supports (animation-timeline: scroll()) {
+    .x-puxa p:not(:first-child) { animation: x-diz linear both; animation-timeline: scroll(root); animation-range: 4% 30%; } .x-puxa p:nth-child(3) { animation-range: 34% 60%; } .x-puxa p:nth-child(4) { animation-range: 64% 90%; }
+  }
+}
+@keyframes x-sobe { from { transform: translateY(125%); } } @keyframes x-diz { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+html[data-calmo='1'] :is(.x-veu > span, .x-puxa p) { animation: none; }

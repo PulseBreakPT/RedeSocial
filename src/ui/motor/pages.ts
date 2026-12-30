@@ -26,7 +26,9 @@ export function turned(list: MutationRecord[]) {
   if (gone.length && now !== at) { if (now > at) trail.set(now - 1, { nodes: gone, y, title }); for (const k of trail.keys()) if (k >= now || k < now - 3) trail.delete(k); }
   if (now !== at) { at = now; y = scrollY; cover(); shrink(true); } title = document.title; edge.hidden = !inside();
 }
-const inside = () => at > 0 && matchMedia('(pointer: coarse)').matches && parts(location.pathname).length > 1;
+const inside = () => at > 0 && matchMedia('(pointer: coarse)').matches && parts(location.pathname).length > 0;
+/** Mudou-se de página, mesmo que o React tenha aproveitado a que lá estava. */
+export const moved = () => here() !== at;
 const edge = document.createElement('div');
 
 /** Arrastar da margem esquerda ou, com `now`, de qualquer parte da página. Onde o sistema já tem este gesto, é ele que fica com o dedo e isto não chega a começar. */

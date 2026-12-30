@@ -50,7 +50,7 @@ let tempo = 1;
 function Track({ frame, m }: { frame: RefObject<HTMLDivElement | null>; m: MediaUse }) {
   const [at, setAt] = useState(0), from = m.from ?? 0, len = Math.max(0.1, (m.to ?? m.dur ?? 0) - from), film = () => frame.current?.querySelector('video');
   useEffect(() => { const v = film(); if (!v) return; const go = () => setAt(Math.max(0, v.currentTime - from)); v.addEventListener('timeupdate', go); return () => v.removeEventListener('timeupdate', go); });
-  return <input type="range" aria-label={t('Posição')} min={0} max={len} step={0.05} value={Math.min(len, at)} onChange={(e) => { const v = film(); if (v) v.currentTime = from + Number(e.target.value); setAt(Number(e.target.value)); }} {...stylex.props(s.track)} />;
+  return <input type="range" data-tempo aria-label={t('Posição')} min={0} max={len} step={0.05} value={Math.min(len, at)} onChange={(e) => { const v = film(); if (v) v.currentTime = from + Number(e.target.value); setAt(Number(e.target.value)); }} {...stylex.props(s.track)} />;
 }
 const side = (({ className, ...rest }) => ({ ...rest, className: `z-lado ${className ?? ''}` }))(stylex.props(s.side));
 type SlideProps = { post: Post; talk: () => void; /** A conversa deste vídeo está aberta ao lado. */ talking: boolean; on: boolean; near: boolean; pair: boolean; pal?: Person | undefined; /** Com a poupança de dados, só toca depois de um toque. */ start: boolean };
