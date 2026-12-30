@@ -1,6 +1,6 @@
 # Indexabilidade institucional: protótipo stage-only (não operacional)
 
-**Estado:** não integrado no servidor, Nginx, build, release, publicação, robots.txt ou sitemap live. O módulo `scripts/institutional-index-stage.mjs` faz cálculos em memória; não lê/escreve ficheiros, não chama URLs e não contém comandos de instalação. Os testes usam a landing real e os quatro documentos realmente compilados pelo gerador, num diretório temporário. Os registos de HTTP/prova são sintéticos; **não constituem prova de publicação ou consentimento do proprietário**. Executar explicitamente `node --test scripts/institutional-index-stage.test.mjs` para repetir. Não foi acrescentado um hook à CI/release operacional.
+**Estado:** não integrado no servidor, Nginx, build, release, publicação, robots.txt ou sitemap live. O módulo `scripts/institutional-index-stage.mjs` faz cálculos em memória; não lê/escreve ficheiros, não chama URLs e não contém comandos de instalação. Os testes usam a landing real e os quatro documentos realmente compilados pelo gerador, num diretório temporário. Os registos de HTTP/prova são sintéticos; **não constituem prova de publicação ou consentimento do proprietário**. Executar explicitamente `node --test scripts/institutional-index-stage.test.mjs` para repetir. A suíte `npm run security:test` (incluída na CI normal) executa este ensaio sintético para prevenir regressões. Não existe qualquer integração do módulo em build, aplicação ou release operacional.
 
 ## Condições do candidato
 
