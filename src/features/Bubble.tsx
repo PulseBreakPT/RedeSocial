@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import './chat.css';
 import { BellRing, Ban, CircleCheck, Circle, Clock, Copy, CornerUpLeft, EyeOff, Flag, Forward, Info, Languages, Lock, MapPin, Mic, Pencil, Phone, PhoneMissed, Pin, SmilePlus, Star, Trash2, TriangleAlert, Video as VideoIcon } from 'lucide-react';
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { Chat, MediaUse, Message } from '../../core/types';
 import { fire, useDo } from '../api/queries';
 import { useSecretFile, useUnsealed, type Secret, type SecretBody, type SecretFile } from '../lib/e2e';
@@ -35,6 +35,7 @@ import { Poll } from './PostCard';
 import { openReport } from './Report';
 import { Gif } from './Words';
 import { MsgState } from './MsgState';
+import { SharedPost } from './SharedPost';
 
 const s = stylex.create({
   hint: { position: 'absolute', left: -44, top: '50%', display: 'grid', placeItems: 'center', width: 34, height: 34, marginTop: -17, borderRadius: '50%', backgroundColor: c.soft, color: c.link, opacity: 'var(--puxo, 0)', scale: 'calc(.5 + var(--puxo, 0) * .5)', pointerEvents: 'none' },
@@ -122,7 +123,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
               {m.gif && <Gif gif={m.gif} />}{m.game && <GameBubble m={m} chat={chat.id} canPlay={chat.canWrite && !chat.request} />}{m.plan && <PlanBubble m={m} chat={chat.id} />}
               {m.place && <Place m={m} />}{m.kind==='local'&&!m.place&&!m.deleted&&<Text kind="muted">{t('A partilha de localização terminou.')}</Text>}
               {m.kind === 'sondagem' && m.poll ? <div {...stylex.props(s.pad)}><strong>{m.text}</strong><Poll id={m.id} poll={m.poll} /></div> : m.kind !== 'voz' && m.text && <p {...(glue ?? skin(stylex.props(s.text, bare && s.sticker), [inside && 'b-texto']))}><Rich text={m.text} inherit />{inside && <span className="b-hora">{facts}{step}</span>}</p>}
-              {m.post !== undefined && <Shared post={m.post} />}
+              {m.post !== undefined && <SharedPost post={m.post} />}
               {other && <p {...stylex.props(s.text)} style={{ paddingTop: 0, opacity: 0.85 }}>{other}</p>}
             </>}
           </>}
@@ -134,4 +135,3 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
     </div>
   );
 });
-function Shared({ post }: { post: Message['post'] }): ReactNode { return !post ? <p {...stylex.props(s.text)}>{t('Esta publicação já não está cá.')}</p> : <div {...stylex.props(s.media)}>{post.media.length > 0 && <Gallery media={post.media.slice(0, 1)} />}<Go to={`/p/${post.id}`} style={s.pad}><Line gap={8}><Avatar who={post.author} size={24} /><strong>{post.author.name}</strong></Line>{post.text && <span {...stylex.props(s.quoteText)}>{post.text}</span>}</Go></div>; }
