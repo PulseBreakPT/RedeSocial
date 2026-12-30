@@ -52,3 +52,4 @@ article[data-p] > div:not([data-ficha]) { margin: 0; padding-bottom: 4px; border
   article[data-p] [data-conteudo] > div > [data-media] { position: relative; z-index: 1; width: calc(100% + 52px); margin: 12px 0 0 -52px; border-radius: 0; box-shadow: none; }
 }
 @media (max-width: 370px) { [data-interacoes] > button, [data-interacoes] > span > [data-gostar] { min-width: 40px; padding-inline: 6px; } [data-interacoes] { margin-inline: 10px; } }
+[data-gosto-vez] { flex-shrink: 0; display: grid; justify-items: center; align-content: center; min-width: 44px; min-height: 44px; color: var(--apoio); font-size: .75rem; font-weight: 600; line-height: 1.2; margin-right: -6px; } [data-gosto-vez][aria-pressed=true] { color: light-dark(#d42a55, #ff7393); }

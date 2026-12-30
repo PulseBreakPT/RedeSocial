@@ -2,7 +2,7 @@ import './posts.css';
 import * as stylex from '@stylexjs/stylex';
 import { Bot, Ellipsis, ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX } from 'lucide-react';
 import { lazy, memo, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
-import type { Audience, Post, Reaction } from '../../core/types';
+import type { Audience, Comment, Post, Reaction } from '../../core/types';
 import { joined } from './call-state';
 import { fire, keepPost, touch, useDo, useMe } from '../api/queries';
 import { reactTo } from '../api/reactionQueue';
@@ -120,8 +120,7 @@ export function PostBody({ post, full, auto }: { post: Post; full?: boolean; aut
       {long && !all && <div {...stylex.props(s.block)} style={{ paddingTop: 2 }}><button type="button" onClick={() => setAll(true)} {...stylex.props(s.small)}>{t('Ver mais')}</button></div>}
       {foreign && post.text && <div {...stylex.props(s.block)} style={{ paddingTop: 2 }}><button type="button" onClick={() => (other ? setOther(undefined) : void translate())} {...stylex.props(s.small)}>{other ? t('Ver original') : busy ? t('A traduzir…') : t('Traduzir')}</button></div>}
       {shown ? <>{post.media.length > 0 && !two && <Gallery media={post.media} of={post} auto={auto} sound={borrowed(post)} onSmall={(at, face) => shrink(post, at, face, `/p/${post.id}`)} />}{two ? <div data-media {...stylex.props(s.words)}><Duo post={post} playing={false} /></div> : post.words && <div data-media {...stylex.props(s.words)}><Words words={post.words} music={post.music} playing={false} /></div>}{post.sound && <div {...stylex.props(s.block)} style={{ paddingTop: 8 }}><SoundLink post={post} style={s.sound} /></div>}</> : (post.media.length > 0 || post.words || post.warn) && <div {...stylex.props(s.cover)}><Icon as={EyeOff} size={26} /><Text kind="strong">{post.warn ?? t('Pode incomodar alguém')}</Text><Text kind="muted">{post.warn ? t('Quem publicou quis avisar antes.') : t('Quem publicou, ou a moderação, avisa que isto pode incomodar.')}</Text><Button onClick={() => setShown(true)}>{t('Mostrar')}</Button></div>}
-      {post.survey && <Worth id={post.id} />}
-      {post.pendingPlace && <div {...stylex.props(s.block)}><Button small onClick={async()=>{if(await ask({title:'Já saíste deste sítio?', text:'Depois de confirmares, quem vê a publicação também vê o local.',yes:'Mostrar local'})) fire('revealPlace',{id:post.id});}}>Mostrar {post.pendingPlace} depois de sair</Button></div>}
+      {(post.survey || post.pendingPlace) && <Suspense fallback={null}><BodyAsk post={post} look={stylex.props(s.block).className} /></Suspense>}
       {post.poll && <Poll id={post.id} poll={post.poll} />}
       {post.link && !post.media.length && <div {...stylex.props(s.block)}><a href={post.link.url} target="_blank" rel="noopener noreferrer nofollow" {...wary(post.link.url)} {...stylex.props(s.frame, s.frameIn)}><span {...stylex.props(s.site)}>{post.link.site}</span><span {...stylex.props(s.title)}>{post.link.title}</span>{post.link.text && <Text as="span" kind="muted">{post.link.text}</Text>}</a></div>}
       {post.event && <div {...stylex.props(s.block)}><EventCard event={post.event} /></div>}
@@ -133,6 +132,7 @@ export function PostBody({ post, full, auto }: { post: Post; full?: boolean; aut
 
 /** O que se abre a partir de uma publicação vem só quando é preciso. */
 type More = typeof import('./PostMore');
+const NameAsk = lazy(() => import('./PostAsk').then((m) => ({ default: m.NameAsk }))), BodyAsk = lazy(() => import('./PostAsk').then((m) => ({ default: m.BodyAsk })));
 const Word = lazy(() => import('./Word'));
 const Comments = lazy(() => import('./Comments').then((m) => ({ default: m.Comments })));
 const offline = () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'));
@@ -191,11 +191,6 @@ export function ReactButton({ post, look, bare }: { post: Post; look?: stylex.St
   );
 }
 
-function Worth({id}:{id:string}) {
-  const vote = useDo('answerWorth');
-  if (vote.isSuccess) return null;
-  return <div {...stylex.props(s.block)}><Line gap={8}><Text>Valeu a pena?</Text>{[true,false].map(yes=><Button key={String(yes)} small disabled={vote.isPending} onClick={()=>vote.mutate({id,yes})}>{yes?'Sim':'Não'}</Button>)}</Line></div>;
-}
 export async function beforeShare(post:Post) {
   const date = post.link?.published;
   if (!post.link) return true;
@@ -216,10 +211,16 @@ function Liked({ post, friend }: { post: Post; friend: string | undefined }) {
   const lead = post.mine ? t('Tu') : friend, rest = (post.likes ?? 0) - 1;
   return lead ? <span {...stylex.props(s.liked)}><strong {...stylex.props(s.strong)}>{lead}</strong>{rest > 0 && ` ${t('e mais {n}', { n: count(rest) })}`}</span> : <span>{plural(post.likes ?? 0, 'reação', 'reações')}</span>;
 }
+/** Gostar do comentário que se vê no feed, sem abrir a conversa. As outras reações estão lá dentro. */
+function FirstLike({ item }: { item: Comment }) {
+  const [now, setNow] = useState<boolean>(), on = now ?? !!item.mine, likes = item.likes + Number(on) - Number(!!item.mine);
+  useEffect(() => setNow(undefined), [item.mine, item.likes]);
+  return <button type="button" data-gosto-vez aria-pressed={on} aria-label={[t('Gosto do comentário de {name}', { name: item.author.name }), !item.hideLikes && likes > 0 && plural(likes, 'reação', 'reações')].filter(Boolean).join(', ')} onClick={() => { setNow(!on); if (!on) feel('toque'); fire('react', { id: item.id, ...(!on && { kind: 'gosto' as const }) }); }}><LiquidHeart on={on} size={18} />{!item.hideLikes && likes > 0 && <span>{count(likes)}</span>}</button>;
+}
 /** O que já faz outra coisa ao ser tocado: ali a ficha não se abre. */
 const BUSY = 'a, button, input, textarea, select, label, form, video, audio, canvas, summary, dialog, [data-fica]';
 export const PostCard = memo(function PostCard({ post: outer, full, chained }: { post: Post; full?: boolean; /** Dentro de um fio: `true` se houver mais por baixo. */ chained?: boolean }) {
-  const p = outer.repostOf ?? outer, me = useMe(), ref = useRef<HTMLElement>(null), [open, setOpen] = useState(!!full), [write, setWrite] = useState(false), [loved, setLoved] = useState(0), first = p.top.find(c => !c.folded && !c.hidden), friend = p.friendsWho[0], menu = usePostMenu(p), co = useDo('answerCo'), tag = useDo('answerTag', { also: ['people'] }), follow = useDo('follow', { also: ['posts'] }), kinds = topKinds(p.counts), told = !!p.likes || (p.likes === null && !!p.mine) || (p.author.id === me.id && p.views > 0);
+  const p = outer.repostOf ?? outer, me = useMe(), ref = useRef<HTMLElement>(null), [open, setOpen] = useState(!!full), [write, setWrite] = useState(false), [loved, setLoved] = useState(0), first = p.top.find(c => !c.folded && !c.hidden), friend = p.friendsWho[0], menu = usePostMenu(p), follow = useDo('follow', { also: ['posts'] }), kinds = topKinds(p.counts), told = !!p.likes || (p.likes === null && !!p.mine) || (p.author.id === me.id && p.views > 0);
   // Carregar em qualquer parte livre abre a ficha, pela ligação da hora: assim a transição e o Ctrl+clique são os mesmos.
   const wait = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => () => clearTimeout(wait.current), []);
   const enter = (e: MouseEvent<HTMLElement>) => {
@@ -265,8 +266,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
           {p.challenge && p.group && <div {...stylex.props(s.tags)}><Text as="span" kind="small">{t('Desafio')}: {p.challenge.title}</Text></div>}
           {(p.question || p.ai || (p.debut && p.group)) && <div {...stylex.props(s.tags)}>{p.debut && p.group && <Tag>{t('Primeira publicação aqui')}</Tag>}{p.question && <Tag blue={p.answered} icon={p.answered ? CircleCheck : undefined}>{p.answered ? t('Pergunta respondida') : t('Pergunta')}</Tag>}{p.ai && <Tag icon={Bot}>{t('Feito com IA')}</Tag>}</div>}
           <PostBody post={p} full={full} auto={me.settings.autoplay} />{outer.same ? <div {...stylex.props(s.block)} style={{ paddingTop: 6 }}><Text as="span" kind="small">{outer.same === 1 ? t('Mais uma pessoa partilhou esta ligação') : t('Mais {n} pessoas partilharam esta ligação', { n: outer.same })}</Text></div> : null}{p.turned && <div {...stylex.props(s.block)} style={{ paddingTop: 6 }}><button type="button" onClick={() => more((m) => m.openEdits(p))} {...stylex.props(s.link, s.thread)}><Icon as={PenLine} size={17} />{t('Mudou depois de reagires. Ver o que mudou')}</button></div>}{p.chain && chained === undefined && <div {...stylex.props(s.block)} style={{ paddingTop: 6 }}><Go to={`/p/${p.id}`} style={[s.link, s.thread]}><Icon as={ScrollText} size={17} />{p.chain.n ? t('Parte {n} de {total}. Ver o fio', { n: p.chain.n + 1, total: p.chain.total }) : t('Ver o fio, {n}', { n: plural(p.chain.total, 'parte', 'partes') })}</Go></div>}
-        {p.coAsked && <div {...stylex.props(s.note)}><Text kind="strong">{t('{name} convidou-te para assinar esta publicação', { name: firstName(p.author.name) })}</Text><Line gap={8}><Button small variant="yes" onClick={() => co.mutate({ id: p.id, on: true })}>{t('Aceitar')}</Button><Button variant="no" small onClick={() => co.mutate({ id: p.id, on: false })}>{t('Recusar')}</Button></Line></div>}
-        {p.tagAsked && <div {...stylex.props(s.note)}><Text kind="strong">{t('{name} marcou-te. Queres que apareça no teu perfil?', { name: firstName(p.author.name) })}</Text><Line gap={8}><Button small variant="primary" onClick={() => tag.mutate({ id: p.id, on: true })}>{t('Mostrar')}</Button><Button variant="danger" small onClick={() => tag.mutate({ id: p.id, on: false })}>{t('Tirar o meu nome')}</Button></Line></div>}
+        {(p.coAsked || p.tagAsked) && <Suspense fallback={null}><NameAsk post={p} look={stylex.props(s.note).className} /></Suspense>}
         {(told || p.commentCount > 0 || p.reposts > 0) && <div data-reacoes {...stylex.props(s.social, !told && s.roomy)}>
           {p.likes === null ? p.mine && <span {...stylex.props(s.who2)}>{t('Reações escondidas')}</span> : p.likes > 0 && <button type="button" onClick={() => openReactors(p.id)} {...stylex.props(s.who2)}><Faces who={p.friendsWho} of={p.likes} /><span {...stylex.props(s.kinds)}>{kinds.map((k) => <span key={k} {...stylex.props(s.kind)}><Icon as={REACTION[k][1]} size={20} /></span>)}</span><Sr>{t('Ver reações')} </Sr><Liked post={p} friend={friend?.name} /></button>}
           <span {...stylex.props(s.spacer)} />
@@ -285,7 +285,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
         {p.savedNote && <button type="button" aria-label={t('Mudar a tua nota')} onClick={() => more((m) => m.openMine(p))} {...stylex.props(s.lead)}><Icon as={PenLine} size={15} /><span>{p.savedNote}</span></button>}</div>
         {moved && !open && !full && p.canComment && p.author.id !== me.id && <Suspense fallback={null}><Word post={p} write={() => { setMoved(false); void import('./Comments').then((m) => m.openComments(p, true), offline); }} done={() => setMoved(false)} /></Suspense>}
         {!open && first && p.status === 'publicado' && <div data-vez><button type="button" data-resposta aria-expanded={false} onClick={() => { talk(false); ref.current?.querySelector<HTMLElement>('[data-comentar]')?.focus({ preventScroll: true }); }} {...stylex.props(s.peek)}><Avatar who={first.author} size={24} /><span><span {...stylex.props(s.said)}><strong>{first.author.name}</strong>{first.author.id === p.author.id && <small>{t('Autor')}</small>}<span {...stylex.props(s.saidText)}>{first.text || t('Enviou um anexo')}</span></span>{p.commentCount > 1 && <span {...stylex.props(s.more)}>{t('Ver os {n} comentários', { n: count(p.commentCount) })}</span>}</span></button>
-          {p.canComment && <button type="button" aria-label={t('Responder a {name}', { name: first.author.name })} onClick={() => void import('./Comments').then(m => m.openComments(p, true, first), offline)}>{t('Responder')}</button>}
+          {p.canComment && <button type="button" data-a-quem aria-label={t('Responder a {name}', { name: first.author.name })} onClick={() => void import('./Comments').then(m => m.openComments(p, true, first), offline)}>{t('Responder')}</button>}{first.author.id !== me.id && <FirstLike key={first.id} item={first} />}
         </div>}
         {!open && p.canComment && p.status === 'publicado' && <button type="button" data-responder onClick={() => talk(true)} {...stylex.props(s.invite)}><Avatar who={me} size={32} /><span {...stylex.props(s.inviteBox)}>{p.question && !p.answered ? t('Sabes a resposta?') : p.commentCount ? t('O que tens a dizer?') : t('Diz tu a primeira palavra')}</span></button>}
         {open && p.status === 'publicado' && <div data-fica style={{ cursor: 'auto' }}><Suspense fallback={null}><Comments post={p} focus={write && !full} full={full} /></Suspense></div>}</div>
