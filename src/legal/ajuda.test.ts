@@ -15,6 +15,9 @@ describe('Ajuda sobre acesso, instalação e localização', () => {
     expect(answer('instalar')).toContain('teste');
     expect(answer('instalar')).toContain('não significa um lançamento público');
     expect(answer('instalar')).toContain('sessão abertas');
+    expect(answer('instalar')).toContain('tentam voltar a ser enviadas');
+    expect(answer('instalar')).toContain('Confirma o estado do envio.');
+    expect(answer('instalar')).not.toContain('As mensagens pendentes seguem');
     expect(answer('instalar')).not.toContain('abre mesmo sem rede');
   });
   it('usa uma pergunta própria sobre localidade, privacidade e meteorologia com ID estável', () => {
