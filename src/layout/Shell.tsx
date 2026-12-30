@@ -213,8 +213,8 @@ export function Account({ onSignOut, slim }: { onSignOut: () => void; /** Só os
 }
 
 export function Shell() {
-  const { data: auth, error: authError, refetch: retryAuth } = useAuth(), { data: me, error, refetch } = useGetMe(!!auth?.me), { pathname, search } = useLocation();
-  if (auth && !auth.me) { inside(''); return <Navigate to="/entrar" replace state={{ from: pathname + search }} />; }
+  const { data: auth, error: authError, refetch: retryAuth } = useAuth(), { data: me, error, refetch } = useGetMe(!!auth?.me), { pathname, search, hash } = useLocation();
+  if (auth && !auth.me) { inside(''); return <Navigate to="/entrar" replace state={{ from: pathname + search + hash }} />; }
   if (me?.memorial) return <Locked />;
   if (me?.minor && auth?.methods.adultBetaOnly) return <RestrictedBeta />;
   if (me) return <Workspace />;
@@ -237,7 +237,7 @@ let alive = false;
 function Workspace() {
   const navigate = useNavigate(); useLive(); useUsage(); const me = useMe(); useEffect(() => { void flushOutbox(me.id); }, [me.id]);
   // Atalho "Publicar" do ícone da aplicação, e o que outra aplicação partilha para aqui.
-  useEffect(() => { const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
+  useEffect(() => { if (pathname !== '/') return; const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
   const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
   const [, zone = '', deep] = pathname.split('/'), panel = zone === 'administracao', inner = deep && zone in INNER ? zone : '', flat = !!zone && !deep && !panel, films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
@@ -267,6 +267,7 @@ function Workspace() {
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
+              {!zone && <Go data-correio to="/mensagens" aria-label={navCountLabel('/mensagens', t('Mensagens'), count.messages)} style={iconLink}><Icon as={MessageCircle} size={26} /><Count n={count.messages} /></Go>}
               <Go to="/notificacoes" aria-label={navCountLabel('/notificacoes', t('Notificações'), count.notices)} data-dica={t('Notificações')} data-tecla="A" style={iconLink} onClick={(e) => { if (!docks() || zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
               <span {...stylex.props(s.only)}><Account onSignOut={signOut} /></span>
             </div>
@@ -275,11 +276,11 @@ function Workspace() {
         {strips}</>}
         <main id="conteudo" tabIndex={-1} style={{ display: 'contents' }}><Outlet context={strips} /></main>
       </div>
-      {!panel && <nav data-abas data-moldura={films ? '' : undefined} data-veu={films ? undefined : ''} data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
+      {!panel && <nav data-abas data-praca={!zone || undefined} data-moldura={films ? '' : undefined} data-veu={films ? undefined : ''} data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
         <MobileTab to="/" icon={House} label={t('Início')} />
-        <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
+        {zone ? <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} /> : <MobileTab to="/explorar" icon={Compass} label={t('Explorar')} />}
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
-        <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} />
+        {zone ? <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} /> : <MobileTab to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} />}
         <button type="button" aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} up px={9} gap={2} seal={count.requests > 0 && <span {...stylex.props(s.dot)} />} /></span><span data-rotulo>{t('Menu')}</span></button>
       </nav>}
       {menu && drawer && <drawer.Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}

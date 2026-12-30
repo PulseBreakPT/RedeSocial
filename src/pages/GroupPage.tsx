@@ -78,7 +78,7 @@ function Ahead({ g, open }: { g: Group; open: (v: 'eventos' | 'desafios') => voi
 /** O que quem modera foi fazendo. Só a equipa o vê. */
 const DID: Record<string, string> = { herdou: '{who} passou a administrar, por {name} não aparecer há três meses', aceitar: '{who} aceitou {name}', recusar: '{who} recusou o pedido de {name}', remover: '{who} retirou {name} da comunidade', banir: '{who} baniu {name}', perdoar: '{who} levantou o banimento de {name}', membro: '{who} tirou o cargo a {name}', moderador: '{who} pôs {name} a moderar', admin: '{who} pôs {name} a administrar', dono: '{who} passou a comunidade a {name}', cargo: '{who} mudou a etiqueta de {name}', retirou: '{who} apagou uma publicação de {name}', aprovarPub: '{who} aprovou uma publicação de {name}', recusarPub: '{who} recusou uma publicação de {name}', fixarNoGrupoPub: '{who} fixou uma publicação de {name}', soltarDoGrupoPub: '{who} deixou de fixar uma publicação de {name}' };
 function Log({ id }: { id: string }) {
-  const { data, error } = useGet('getGroupLog', { id }); if (error) return <Failed error={error} />; if (!data) return <RowsSkeleton />;
+  const { data, error, isFetching, refetch } = useGet('getGroupLog', { id }); if (error) return <Failed error={error} retry={() => void refetch()} busy={isFetching} />; if (!data) return <RowsSkeleton />;
   return <Card>{data.length ? <ul>{data.map((l, i) => <Row key={i} lead={<Avatar who={l.by} size={40} />} title={t(DID[l.do] ?? '{who} mudou {name}', { who: l.by.name, name: l.who?.name ?? t('a comunidade') })} sub={fullDate(l.at)} />)}</ul> : <Empty icon={History} title={t('Ainda não há nada para contar')}>{t('O que a equipa for decidindo sobre pessoas e publicações fica aqui, com quem e quando.')}</Empty>}</Card>;
 }
 const Calendar = lazy(() => import('../features/Calendar').then((m) => ({ default: m.Calendar })));
@@ -130,7 +130,7 @@ function BadgeBulk({ id, badge, run }: { id: string; badge: string; run: (who: s
 }
 /** O que se denunciou cá dentro. Não diz quem denunciou. */
 function Reports({ id }: { id: string }) {
-  const { data, error } = useGet('getGroupReports', { id }); if (error) return <Failed error={error} />; if (!data) return <RowsSkeleton />;
+  const { data, error, isFetching, refetch } = useGet('getGroupReports', { id }); if (error) return <Failed error={error} retry={() => void refetch()} busy={isFetching} />; if (!data) return <RowsSkeleton />;
   return <Card>{data.length ? <ul>{data.map((r) => <Row key={r.id} lead={<Icon as={Flag} />} title={r.what === 'comentario' ? t('Comentário sinalizado') : t('Publicação sinalizada')} sub={t('Possível spam · não é uma decisão')} to={r.href} />)}</ul> : <Empty icon={Flag} title={t('Sem sinalizações locais')}>{t('Aqui aparecem apenas sinais de spam em conteúdo que ainda podes ver. A equipa da plataforma trata os restantes casos em privado.')}</Empty>}</Card>;
 }
 export function GroupManage() {

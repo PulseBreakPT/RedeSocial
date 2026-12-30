@@ -28,3 +28,17 @@ export async function removeBrowserFixture(dir,{remove=rm,wait=delay}={}){
   catch(error){if(!['ENOTEMPTY','EBUSY'].includes(error?.code)||attempt===delays.length)throw error;await wait(delays[attempt]);}
  }
 }
+
+// Ordered disposal of the isolated review fixture: run every independent close,
+// retain the profile if any close failed, and preserve the original assertion.
+export async function finishReviewFixture(actions,remove,originalFailure){
+ const errors=[];
+ const clean=async action=>{try{await action();}catch(error){errors.push(error);}};
+ for(const action of actions)await clean(action);
+ if(!errors.length)await clean(remove);
+ if(errors.length){
+  if(originalFailure!==undefined)throw new AggregateError([originalFailure,...errors],'Review browser assertion and fixture cleanup both failed.');
+  if(errors.length===1)throw errors[0];
+  throw new AggregateError(errors,'Review browser fixture cleanup failed.');
+ }
+}

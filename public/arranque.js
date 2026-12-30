@@ -7,6 +7,14 @@ const reviewStoragePrefix = location.pathname.startsWith('/__lusorae_review/app/
   const base = document.currentScript.src.replace(/arranque\.js.*$/, ''), path = location.href.split(/[?#]/)[0].slice(base.length), open = /^(entrar|administracao|sobre|ajuda|privacidade|termos|regras|cookies|direitos-de-autor|contactos|aviso-legal|licencas|denunciar|conta-em-memoria)\b/.test(path);
   document.documentElement.dataset.abre = inside && !open ? `dentro${path ? '' : ' inicio'}${inside === 'estreita' ? ' estreita' : ''}` : 'marca';
   // Os ficheiros da primeira página pedem-se já, em vez de esperarem que a aplicação arranque para os descobrir.
+  // A poupança de dados do navegador mantém a letra do sistema e poupa as duas fontes variáveis.
+  if (!navigator.connection?.saveData && window.FontFace) {
+    for (const [family, file, weight] of [['Manrope', 'Manrope', '200 800'], ['DM Sans', 'DMSans', '100 1000']]) {
+      const font = new FontFace(family, `url("${base}fonts/${file}.woff2")`, {weight, display: 'swap'});
+      document.fonts.add(font);
+      font.load().catch(() => {});
+    }
+  }
   const plainEntry = path === 'entrar' && !location.search && !location.hash;
   const next = inside && (!path || plainEntry) ? 'inicio' : (!open || path === 'entrar') && 'entrada', files = next && document.querySelector(`meta[name=largo-${next}]`)?.content;
   for (const f of files ? files.split(' ') : []) { const l = document.createElement('link'), css = f.endsWith('.css'); l.rel = css ? 'preload' : 'modulepreload'; if (css) l.as = 'style'; l.crossOrigin = ''; l.href = base + f; document.head.append(l); }
