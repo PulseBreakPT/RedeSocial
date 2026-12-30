@@ -28,8 +28,29 @@ function fill(c: CanvasRenderingContext2D, el: CanvasImageSource, w: number, h: 
 const canvas = (w: number, h: number) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
+/** Lê só os metadados; o ficheiro original permanece disponível para o editor. */
+export async function galleryVideo(f: File, signal?: AbortSignal): Promise<Shot> {
+  const v = document.createElement('video'), url = URL.createObjectURL(f);
+  let timer: ReturnType<typeof setTimeout> | undefined, abort: (() => void) | undefined;
+  try {
+    v.preload = 'metadata';
+    await new Promise<void>((ok, no) => {
+      abort = () => no(new Error());
+      v.onloadedmetadata = () => ok(); v.onerror = v.onabort = abort;
+      if (signal?.aborted) return abort();
+      signal?.addEventListener('abort', abort, { once: true });
+      timer = setTimeout(() => no(new Error()), 20_000); v.src = url;
+    });
+    return { file: f, w: v.videoWidth, h: v.videoHeight, ...(Number.isFinite(v.duration) && { dur: v.duration }) };
+  } finally {
+    clearTimeout(timer); if (abort) signal?.removeEventListener('abort', abort); v.onloadedmetadata = v.onerror = v.onabort = null;
+    try { v.removeAttribute('src'); v.load(); } catch { /* a leitura já foi interrompida */ }
+    URL.revokeObjectURL(url);
+  }
+}
+
 export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { onShot: (s: Shot) => void; onWrite: () => void; onClose: () => void; draft: boolean; onDraft: () => void }) {
-  const view = useRef<HTMLVideoElement>(null), board = useRef<HTMLCanvasElement>(null), stream = useRef<MediaStream>(undefined), run = useRef<{ stop: () => Promise<File>; at: number }>(undefined), alive = useRef(true);
+  const view = useRef<HTMLVideoElement>(null), board = useRef<HTMLCanvasElement>(null), stream = useRef<MediaStream>(undefined), run = useRef<{ stop: () => Promise<File>; at: number }>(undefined), alive = useRef(true), galleryRead = useRef<AbortController>(undefined);
   const [had] = useState(kept.get), [front, setFront] = useState(had.front), [aim, setAim] = useState<{ x: number; y: number; n: number }>(), [error, setError] = useState(''), [ready, setReady] = useState(false), [mode, setMode] = useState<Mode>('normal'), [flash, setFlash] = useState(had.flash), [torch, setTorch] = useState(false), [delay, setDelay] = useState(had.delay), [lines, setLines] = useState(had.lines), [filter, setFilter] = useState(''), [zoom, setZoom] = useState(1), [left, setLeft] = useState(0), [on, setOn] = useState(false), [secs, setSecs] = useState(0), [white, setWhite] = useState(false), [work, setWork] = useState(''), [grid, setGrid] = useState(0), [tiles, setTiles] = useState<HTMLCanvasElement[]>([]), [first, setFirst] = useState<{ shot: Shot; url: string }>(), [shape, setShape] = useState(W / H), [tries, setTries] = useState(0);
   // A 1× vê-se tudo o que a câmara vê: ao alto enche a tela, deitada cabe inteira. O zoom conta a partir daí.
   const base = firstFrame({ w: shape, h: 1 }).size, wide = shape >= 0.8, back = useRef<HTMLVideoElement>(null), measure = (e: SyntheticEvent<HTMLVideoElement>) => { const { videoWidth: w, videoHeight: h } = e.currentTarget; if (w && h) setShape(w / h); };
@@ -37,7 +58,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   // Na cabine e no mosaico, a tela é uma grelha desenhada à mão.
   const tiled = mode === 'mosaico' || mode === 'cabine';
   useEffect(() => kept.set({ front, lines, delay, flash }), [front, lines, delay, flash]);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; galleryRead.current?.abort(); }; }, []);
   useEffect(() => {
     let here = true; setReady(false); setError(''); setTorch(false); setZoom(1);
     if (!navigator.mediaDevices?.getUserMedia) { setError(t('Este navegador não nos deixa usar a câmara. Podes escolher da galeria.')); return; }
@@ -109,11 +130,13 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   };
   const gallery = async () => {
     const [f] = await pick(tiled ? 'image/*' : 'image/*,video/*'); if (!f || !alive.current) return;
+    galleryRead.current?.abort();
+    const reading = galleryRead.current = new AbortController();
     try {
-      if (f.type.startsWith('video/')) { const v = document.createElement('video'), url = URL.createObjectURL(f); v.preload = 'metadata'; await new Promise<void>((ok, no) => { v.onloadedmetadata = () => ok(); v.onerror = () => no(new Error()); v.src = url; }); URL.revokeObjectURL(url); return onShot({ file: f, w: v.videoWidth, h: v.videoHeight, ...(Number.isFinite(v.duration) && { dur: v.duration }) }); }
-      const b = await createImageBitmap(f); if (!tiled) { onShot({ file: f, w: b.width, h: b.height }); return b.close(); }
+      if (f.type.startsWith('video/')) { const shot = await galleryVideo(f, reading.signal); if (alive.current && !reading.signal.aborted) onShot(shot); return; }
+      const b = await createImageBitmap(f); if (!alive.current || reading.signal.aborted) return b.close(); if (!tiled) { onShot({ file: f, w: b.width, h: b.height }); return b.close(); }
       const [, , w, h] = cell(tiles.length), cv = canvas(w, h); fill(cv.getContext('2d')!, b, b.width, b.height, 0, 0, w, h); b.close(); const next = [...tiles, cv]; setTiles(next); if (next.length === cells) await finish(next);
-    } catch { toast(t('Não deu para abrir esse ficheiro.')); }
+    } catch { if (alive.current && !reading.signal.aborted) toast(t('Não deu para abrir esse ficheiro.')); } finally { if (galleryRead.current === reading) galleryRead.current = undefined; }
   };
   const choose = (m: Mode) => { setMode(mode === m ? 'normal' : m); setTiles([]); if (first) { URL.revokeObjectURL(first.url); setFirst(undefined); } };
 
