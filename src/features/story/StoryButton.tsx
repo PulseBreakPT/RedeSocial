@@ -21,7 +21,7 @@ export function StoryButton({ reel, onClick, label, time, children }: {
   return (
     <button type="button" className="j-janela" data-janela={big ? undefined : author.id} data-visto={reel.seen || undefined} data-grande={big || undefined} aria-label={label ?? (reel.seen ? t('História de {name}, já vista', { name: author.name }) : t('História de {name}, por ver', { name: author.name }))} onClick={onClick}>
       {children}
-      <span className="j-aro" data-ouro={stories.some((x) => !x.seen && x.audience === 'proximos') || undefined} style={{ '--aro': halo(stories) } as CSSProperties}><Avatar who={author} size={big ? 48 : 64} /></span>
+      <span className="j-aro" data-ouro={stories.some((x) => !x.seen && x.audience === 'proximos') || undefined} style={{ '--aro': halo(stories) } as CSSProperties}><Avatar who={author} size={big ? 48 : 32} /></span>
       <span className="j-nome"><b>{name}</b>{reel.close && <Icon as={Star} size={12} filled />}{big && <small>{ago(time)}</small>}</span>
     </button>
   );

@@ -10,7 +10,7 @@ import { t } from '../lib/i18n';
 import { calm } from '../lib/util';
 import { fresh } from '../layout/live';
 import { bp, c, font } from '../theme/tokens.stylex';
-import { Button, Card, Empty } from '../ui/controls';
+import { Button, Card, Empty, GoButton } from '../ui/controls';
 import { PostSkeleton } from '../ui/Skeleton';
 import { chapters } from './Chapters';
 import { Suggestions } from './people';
@@ -77,7 +77,18 @@ export const refreshFeed = async (scope?:string,unseen?:boolean) => {
 };
 export function Feed({ scope, go, between, unseen }: { scope: string; unseen?: boolean; /** O que entra depois de cada publicação. A primeira é sempre uma publicação, para ser o que se vê ao entrar. */ between?: Between | undefined; /** Abre outro separador do início. */ go?: (scope: string) => void }) {
   const q = usePages('getFeed', { scope, ...(unseen && { fresh: true }) }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), news = waiting.some(k=>!shown.has(k.post));
-  return <>{news && <Button variant="primary" icon={ArrowUp} style={s.fresh} onClick={()=>void refreshFeed(scope,unseen)} disabled={q.isFetching} progress={q.isRefetching?true:null}>{t('Atualizar novidades')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={scope === 'paraTi' && go ? (list, done) => { const all = chapters(list, done, go); for (const [k, block] of Object.entries(between ?? {})) all[Number(k)] = <>{block}{all[Number(k)]}</>; return all; } : scope === 'amigos' ? { 6: <Slot><Suggestions /></Slot> } : undefined} end={<><strong {...stylex.props(s.endBig)}>{t('Já viste as novidades.')}</strong>{t('Está tudo visto. Vai dar uma volta, que isto não foge.')}</>} empty={unseen ? <Empty icon={UsersRound} title={t('Já viste tudo')}>{t('Está tudo visto. Passa por cá mais logo.')}</Empty> : <Empty icon={UsersRound} title={t('O Lusorae ainda está sossegado')}>{t('Junta amigos ou entra numa comunidade, e isto ganha logo outra vida.')}</Empty>} /></>;
+  return <>{news && <Button variant="primary" icon={ArrowUp} style={s.fresh} onClick={()=>void refreshFeed(scope,unseen)} disabled={q.isFetching} progress={q.isRefetching?true:null}>{t('Atualizar novidades')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={scope === 'paraTi' && go ? (list, done) => { const all = chapters(list, done, go); for (const [k, block] of Object.entries(between ?? {})) all[Number(k)] = <>{block}{all[Number(k)]}</>; return all; } : scope === 'amigos' ? { 6: <Slot><Suggestions /></Slot> } : undefined} end={<><strong {...stylex.props(s.endBig)}>{t('Já viste as novidades.')}</strong>{t('Está tudo visto. Vai dar uma volta, que isto não foge.')}</>} empty={unseen ? <Empty icon={UsersRound} title={t('Já viste tudo')}>{t('Está tudo visto. Passa por cá mais logo.')}</Empty> : <FeedEmpty scope={scope} />} /></>;
+}
+function FeedEmpty({ scope }: { scope: string }) {
+  const friends = scope === 'amigos' || scope === 'favoritos' || scope.startsWith('lista:');
+  const groups = scope === 'grupos';
+  const action = friends ? <GoButton to="/amigos">{t('Encontrar amigos')}</GoButton>
+    : <GoButton to={groups ? '/grupos' : '/explorar'}>{groups ? t('Ver comunidades') : t('Explorar')}</GoButton>;
+  return <Empty icon={UsersRound} title={friends || groups ? t('Ainda não há publicações') : t('O Lusorae ainda está sossegado')} action={action}>
+    {friends ? t('As publicações das pessoas desta lista vão aparecer aqui.')
+      : groups ? t('Entra numa comunidade para acompanhar as conversas.')
+      : t('Descobre pessoas e comunidades para seguir.')}
+  </Empty>;
 }
 /** O que uma pesquisa encontra, até ao fim. */
 export const Found = ({ input, ...rest }: { input: Omit<In<'getFound'>, 'after'>; empty: ReactNode; end?: string }) => <Endless q={usePages('getFound', input)} {...rest} />;

@@ -88,3 +88,25 @@
   .x-palco + main form > div { gap: 16px; }
   .x-palco + main { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 }
+
+.x-senha { position: relative; }
+.x-senha .flut input { padding-inline-end: 56px; }
+.x-senha .flut > span:first-child { right: 56px; }
+.x-senha > button {
+  position: absolute; top: 6px; right: 6px; display: grid; place-items: center;
+  width: 44px; height: 44px; color: light-dark(#555b68, #ccd0db); border-radius: 50%;
+}
+.x-senha > button:is(:hover, :focus-visible, [aria-pressed=true]) {
+  color: light-dark(#2a5cea, #aec1f7); background: light-dark(#f0f4ff, #273455);
+}
+.x-senha > div { margin-top: 8px; }
+.x-palco + main .flut input { border-radius: 12px; }
+.x-palco + main .flut input:not(:focus, [aria-invalid=true]) {
+  background: light-dark(#f6f7f9, #232323); border-color: light-dark(#858993, #838893);
+}
+.x-alternativas button { border-radius: 99px; }
+.x-alternativas button:only-child, .x-alternativas button:first-child:nth-last-child(3) {
+  min-height: 48px; color: light-dark(#2a5cea, #aec1f7);
+  border: 1px solid currentColor; background: transparent;
+}
+.x-alternativas button:hover { background: light-dark(#edf2ff, #23325b); }
