@@ -58,8 +58,8 @@ html, [data-moldura], [role='menu'] { --pick: #2a5cea; --on-pick: #fff; --filete
 @media (max-width: 360px) { [data-dividir] { gap: 8px; } [data-dividir] > :is(a, button):not([aria-label]) { padding-inline: 8px; } }
 
 html { overscroll-behavior-y: none; scrollbar-width: thin; scrollbar-color: #8d8d93 #0000; }
-/* Como numa app: o que é cromo não se seleciona nem se arrasta. */
-:where([data-ui-chrome], [data-separadores], [data-barra], [data-abas], nav) { user-select: none; } :where([data-barra], [data-ui-chrome]) input { user-select: text; } :where(a, img):not([draggable]) { -webkit-user-drag: none; }
+/* Como numa app: ligações e imagens não se arrastam. A seleção só se tira ao toque, em cima. */
+:where(a, img):not([draggable]) { -webkit-user-drag: none; }
 html[data-calmo='1']::view-transition-old(root), html[data-calmo='1']::view-transition-new(root) { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 
 html[data-folga='1'] main p { line-height: 1.8; }

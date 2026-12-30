@@ -56,7 +56,7 @@ Nenhuma das duas passa por trás de texto corrido.
 ## Como uma app
 
 - A moldura fica presa e a folha clara encaixa nela por baixo, com os cantos de cima redondos.
-- O cromo não se seleciona nem se arrasta; o texto das pessoas sim.
+- Ao toque, o cromo não se seleciona; o texto das pessoas sim. No computador seleciona-se tudo. Ligações e imagens não se arrastam.
 - A barra de deslocar é fina. No telemóvel, menus e janelas sobem do fundo.
 
 ## O que não entra
