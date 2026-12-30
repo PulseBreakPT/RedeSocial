@@ -11,7 +11,7 @@
 }
 .x-chaos button { --selo: 16px; --folga: 3px; } .j-juntar button { --selo: 18px; --folga: 4px; padding-right: 32px; } .h-prova { --canto: 16px; }
 :is(.x-chaos, .j-juntar) button::after, .f-escolha button::after { content: ''; position: absolute; top: var(--lado); right: var(--lado); width: var(--selo); height: var(--selo); border-radius: 50%; }
-:is(.x-chaos, .j-juntar) button::after { background: #2a5cea url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 74% no-repeat; scale: 0; transition: scale .22s cubic-bezier(.3,1.25,.45,1); }
+:is(.x-chaos, .j-juntar) button::after { background: #2a5cea url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 74% no-repeat; scale: 0; transition: scale .22s cubic-bezier(.2,.8,.2,1); }
 :is(.x-chaos, .j-juntar) [aria-pressed=true]::after { scale: 1; }
 .h-visto { top: var(--lado); right: var(--lado); }
 /* Sem recorte no navegador, fica o anel de sempre. */

@@ -1,20 +1,40 @@
-/* A mesma publicação no Início, na pesquisa, nas comunidades e no perfil.
-   As cores dos estados de gosto, republicação e guardado vêm do cartão. */
-article[data-p] > div { background-color: light-dark(#fff, #191919); }
-[data-interacoes] { padding-block: 4px; margin-top: 4px; }
-[data-interacoes] > button,
-[data-interacoes] > span > [data-gostar] { transition: color .16s, background-color .16s, scale .14s; }
-[data-interacoes] button:enabled:not([aria-disabled]):active { scale: .94; }
+/* A publicação lê-se como uma fala: a cara à esquerda e, na mesma coluna, o texto, as imagens e o que se pode fazer.
+   Um fio liga-a à resposta que mais interessa. As cores de gostar, republicar e guardar vêm do cartão. */
+article[data-p] > div { --lado: 24px; background-color: light-dark(#fff, #191919); }
+article[data-p] > div:not([data-ficha]) { margin: 0; padding-bottom: 4px; border: 0; border-bottom: 1px solid light-dark(#e9eaed, #333); border-radius: 0; }
+[data-p] > :not([data-ficha]) {
+  & > header { margin-top: 14px; padding-left: 52px; }
+  & [data-autor] { min-height: 24px; line-height: 1.4; }
+  & [data-autor] > span:last-child { display: inline; margin-left: 6px; }
+  & [data-conteudo] { padding-left: 52px; }
+  & [data-texto] { padding-top: 2px; font: 400 1rem/1.45 'DM Sans', system-ui, sans-serif; letter-spacing: -.008em; }
+  & [data-texto][data-breve] { font: 600 20px/1.35 Manrope, sans-serif; letter-spacing: -.025em; }
+}
+/* Imagens, vídeos e frases ficam na coluna do texto, com cantos redondos. */
+[data-p] [data-media] { width: auto; margin: 10px var(--lado) 0; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px light-dark(#0000000f, #ffffff1a); }
+[data-p] button[data-media] { width: calc(100% - 2 * var(--lado)); }
+[data-interacoes] { margin: 6px calc(var(--lado) - 10px) 0; padding: 0; border: 0; justify-content: flex-start; gap: clamp(0px, 2cqi, 16px); }
+[data-interacoes] > button, [data-interacoes] > span > [data-gostar] { padding-inline: 10px; gap: 4px; transition: color .16s, background-color .16s, scale .14s; }
+[data-interacoes] [data-guardar] { margin-left: auto; }
+[data-interacoes] [data-acao] { display: none; }
+[data-interacoes] [data-quantidade] { display: inline; }
+[data-interacoes] button:enabled:not([aria-disabled]):active { scale: .9; }
 [data-interacoes] button:focus-visible { outline-offset: -2px; }
-[data-reacoes] { padding-top: 6px; }
-[data-resposta] { position: relative; padding-top: 8px; }
-[data-resposta] > span:last-child > span:first-child { font-size: .875rem; line-height: 1.5; padding: 8px 14px; }
-[data-resposta] > span:last-child > span + span { font-size: .8125rem; }
+[data-reacoes] { padding-top: 6px; gap: 4px; flex-wrap: wrap; }
+[data-reacoes] > button { min-height: 36px; font-size: .8125rem; }
+
+/* A resposta: a cara fica por baixo da de quem publicou. */
+[data-conteudo]:has(> [data-vez]) > div:first-of-type { position: relative; }
+[data-conteudo]:has(> [data-vez]) > div:first-of-type::before { content: ''; position: absolute; left: calc(var(--lado) - 33px); top: 24px; bottom: 2px; width: 2px; border-radius: 99px; background: light-dark(#e1e3e8, #444); }
+[data-resposta] { position: relative; align-items: flex-start; gap: 12px; padding: 4px 0 8px var(--lado); min-height: 44px; }
+[data-resposta] > :first-child { margin-left: -44px; margin-right: 8px; }
+[data-resposta] > span:last-child > span:first-child { padding: 0; background: none; font-size: .875rem; line-height: 1.45; }
+[data-resposta] > span:last-child > span + span { padding: 2px 0 0; color: var(--apoio); font-size: .8125rem; }
+[data-vez] + [data-responder] { display: none; }
+[data-responder] { gap: 12px; padding-block: 4px 10px; }
 [data-responder] > span:last-child { padding: 10px 16px; border-radius: 99px; }
 @container (max-width: 559px) {
-  [data-interacoes] { justify-content: flex-start; gap: clamp(0px, 2cqi, 12px); margin-inline: 8px; }
-  [data-interacoes] [data-guardar] { margin-left: auto; }
-  [data-interacoes] > button, [data-interacoes] [data-gostar] { flex-shrink: 1; padding-inline: 6px; gap: 4px; }
+  [data-interacoes] > button, [data-interacoes] [data-gostar] { flex-shrink: 1; }
   [data-interacoes] button > span:not(:only-child) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   [data-interacoes] [data-gostar] > span:first-child { flex: none; overflow: visible; }
   [data-interacoes] [role=group] { max-width: 100%; }
@@ -24,5 +44,7 @@ article[data-p] > div { background-color: light-dark(#fff, #191919); }
   [data-interacoes] [data-comentar]:hover, [data-interacoes] [data-comentar][aria-expanded=true] { color: light-dark(#2a5cea, #aec1f7); background: light-dark(#edf2ff, #23325b); }
   [data-interacoes] [data-gostar]:hover { color: light-dark(#ba1c4b, #ff86a4); background: light-dark(#fff0f4, #492236); }
   [data-interacoes] [data-guardar]:hover { color: light-dark(#905400, #f8cb6a); background: light-dark(#fff6e3, #463522); }
-  [data-responder]:hover > span:last-child, [data-resposta]:hover > span:last-child > span:first-child { background-color: light-dark(#f0f0f0, #333333); }
+  [data-responder]:hover > span:last-child { background-color: light-dark(#e5e5e5, #333); }
 }
+@media (max-width: 640px) { article[data-p] > div { --lado: 16px; } }
+@media (max-width: 370px) { [data-interacoes] > button, [data-interacoes] > span > [data-gostar] { min-width: 40px; padding-inline: 6px; } [data-interacoes] { margin-inline: 10px; } }

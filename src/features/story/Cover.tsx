@@ -6,7 +6,6 @@ import type { Reel, Story } from '../../../core/types';
 import { TRACKS } from '../../lib/audio';
 import { t } from '../../lib/i18n';
 import { Icon, PAPERS } from '../../ui/controls';
-import { bigFloor, floorOf } from '../../ui/floor';
 import { Photo, Still } from '../../ui/media';
 import { ground, loadFont, textLook } from './looks';
 import { StoryButton } from './StoryButton';
@@ -39,12 +38,12 @@ function Cover({ story }: { story: Story }) {
   </>;
 }
 /** Só a capa, para escolher entre histórias. */
-export function Face({ story, who, side }: { story: Story; who: Reel['author']; side?: boolean }) { const paper = stylex.props(PAPERS[story.tone] ?? PAPERS[0]); return <span className={`j-capa ${side ? '' : 'j-so'} ${paper.className ?? ''}`} data-mar={story.media ? undefined : 'capa'} style={story.media ? undefined : { ...ground(story.tone, true), ...bigFloor(floorOf(who), 'var(--w) * .64') }}><Cover story={story} /></span>; }
+export function Face({ story, side }: { story: Story; side?: boolean }) { const paper = stylex.props(PAPERS[story.tone] ?? PAPERS[0]); return <span className={`j-capa ${side ? '' : 'j-so'} ${paper.className ?? ''}`} data-mar={story.media ? undefined : 'capa'} style={story.media ? undefined : { ...ground(story.tone, true) }}><Cover story={story} /></span>; }
 
 /** A faixa do início partilha o botão, sem importar o desenho das capas. */
 export function Window({ reel, onClick, label }: { reel: Reel; onClick: () => void; label: string }) {
   const next = reel.stories.find(x => !x.seen) ?? reel.stories.at(-1)!;
   return <StoryButton reel={reel} onClick={onClick} label={label} time={next.at}>
-    <Face story={next} who={reel.author} side />
+    <Face story={next} side />
   </StoryButton>;
 }

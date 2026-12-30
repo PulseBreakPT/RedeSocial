@@ -8,7 +8,6 @@ import { saving } from '../lib/prefs';
 import { clip, count, firstName } from '../lib/util';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Avatar, Go, Icon, PAPERS } from '../ui/controls';
-import { floor } from '../ui/floor';
 import { Photo } from '../ui/media';
 
 const s = stylex.create({
@@ -30,7 +29,7 @@ function Tile({ post, at, to, end, illustrate }: { illustrate: boolean; post: Po
   const kindOfTile = photo ? 'foto' : post.words ? 'palavras' : post.poll ? 'sondagem' : 'texto';
   const picture = big && illustrate && kindOfTile === 'texto' && !post.media.length && !kind && !saving();
   return <li {...stylex.props(big ? s.big : end ? s.last : at % 7 === 5 && s.wide)} style={end}>
-    <Go to={to} data-azulejo={kindOfTile} data-ilustrar={picture || undefined} aria-label={`${post.author.name}: ${name}`} aria-describedby={alt && alt !== name ? descriptionId : undefined} data-mar={photo ? undefined : post.words ? 'capa' : big ? '' : undefined} ground={post.words && !photo ? floor(post.words.tone, 1.4) : undefined} style={[s.tile, photo ? s.onPhoto : post.words ? PAPERS[post.words.tone] ?? PAPERS[0] : big ? s.deck : s.calm]}>
+    <Go to={to} data-azulejo={kindOfTile} data-ilustrar={picture || undefined} aria-label={`${post.author.name}: ${name}`} aria-describedby={alt && alt !== name ? descriptionId : undefined} data-mar={photo ? undefined : post.words ? 'capa' : big ? '' : undefined} style={[s.tile, photo ? s.onPhoto : post.words ? PAPERS[post.words.tone] ?? PAPERS[0] : big ? s.deck : s.calm]}>
       {alt && alt !== name && <span id={descriptionId} hidden>{alt}</span>}
       {photo && <><span {...stylex.props(s.photo)}><Photo id={photo.id} alt={alt} filter={photo.filter} /></span><span {...stylex.props(s.shade)} /></>}
       {photo ? <span /> : <span data-excerto {...stylex.props(s.text, big ? [s.bigText, text.length < 60 ? s.huge : text.length < 130 && s.tall] : at % 7 === 5 ? [s.wideText, text.length < 70 && s.broad] : end && text.length < 80 && (end as Record<string, unknown>)['--c2'] === 2 ? (Number((end as Record<string, unknown>)['--c3']) > 1 ? s.broad : s.close) : text.length > 90 ? s.long : text.length < 45 && s.brief)}>{text}</span>}

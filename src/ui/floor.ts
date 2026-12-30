@@ -1,4 +1,4 @@
-// Os chãos de calçada. Cada pessoa e cada comunidade tem o seu: calha-lhe um pelo nome, e pode trocá-lo.
+// Desenhos que uma pessoa ou comunidade pode escolher para a capa. Sem escolha, a capa é lisa.
 // São ladrilhos que se repetem sem costura, usados como máscara e pintados com a cor do texto.
 import type { CSSProperties } from 'react';
 
@@ -16,9 +16,7 @@ export const FLOOR_NAMES = FLOORS.map(([name]) => name);
 const urls = FLOORS.map(([, w, h, inside]) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${inside}</svg>`)}")`);
 /** As variáveis que `[data-mar]` lê, no elemento onde o chão aparece. */
 export const floor = (n = 0, scale = 1) => ({ '--chao': urls[n] ?? urls[0], '--onda': `${(FLOORS[n] ?? FLOORS[0]!)[1] * scale}px ${(FLOORS[n] ?? FLOORS[0]!)[2] * scale}px` }) as CSSProperties;
-/** Um só motivo, à medida do sítio: `wide` é a largura do ladrilho em qualquer unidade. */
-export const bigFloor = (n = 0, wide = '100%') => { const [, w, h] = FLOORS[n] ?? FLOORS[0]!; return { '--chao': urls[n] ?? urls[0], '--onda': `calc(${wide}) calc(${wide} * ${h / w})` } as CSSProperties; };
-// No `body`, porque `applyPrefs` reescreve o estilo da raiz.
-for (const [k, v] of Object.entries(floor())) document.body.style.setProperty(k, v as string);
 /** O chão escolhido ou, sem escolha, sempre o mesmo para o mesmo nome. */
 export const floorOf = (who: { floor?: number | undefined; name: string }) => who.floor ?? [...who.name].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 9973, 7) % FLOORS.length;
+/** A capa com o desenho escolhido, ou nada quando ninguém escolheu. */
+export const drawn = (n?: number) => (n === undefined ? undefined : { ...floor(n, 1.9), '--mar': 0.2 } as CSSProperties);

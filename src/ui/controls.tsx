@@ -8,7 +8,6 @@ import { bp, c, ease, font, say } from '../theme/tokens.stylex';
 import { initials } from '../lib/util';
 import type { Person } from '../../core/types';
 import { t } from '../lib/i18n';
-import { floor, floorOf } from './floor';
 import { useMediaUrl } from './media-url';
 import { bite, spot } from './cut';
 import { magnet } from './motion';
@@ -21,23 +20,22 @@ const s = stylex.create({
   drawn: { strokeDasharray: 1, strokeDashoffset: 0, animationName: draw, animationDuration: '280ms', animationTimingFunction: ease.out },
   btn: {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, maxWidth: '100%',
-    paddingBlock: 8, paddingInline: 16, borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', borderRadius: 12,
+    paddingBlock: 8, paddingInline: 16, borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', borderRadius: 99,
     fontSize: 14, fontWeight: 600, lineHeight: 1.25, textAlign: 'center', whiteSpace: 'nowrap',
     transitionProperty: 'background-color, color, border-color, scale', transitionDuration: 'var(--mudar), var(--mudar), var(--mudar), var(--toque)', transitionTimingFunction: ease.out,
-    scale: { default: null, ':active:not(:disabled)': 0.95 },
+    scale: { default: null, ':active:not(:disabled)': 0.97 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2,
   },
   primary: {
-    borderRadius: 'var(--vez)',
     backgroundColor: { default: c.act, ':hover:not(:disabled)': c.actHover, ':disabled': c.hover },
     color: { default: c.onAct, ':disabled': c.muted },
   },
   secondary: {
-    backgroundColor: { default: c.paper, ':hover:not(:disabled)': c.hover }, color: { default: c.ink, ':disabled': c.muted }, borderColor: { default: c.edge, ':hover': c.field }, boxShadow: '0 1px 2px #1919191f',
+    backgroundColor: { default: c.hover, ':hover:not(:disabled)': c.edge }, color: { default: c.ink, ':disabled': c.muted },
   },
   text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: { default: c.muted, ':hover': c.ink }, paddingInline: 10 },
   tint: { color: c.link },
-  // Sim e não: a forma do principal, em verde ou vermelho. `danger` é o vermelho suave, para o que vai repetido em listas.
+  // Principal a azul, secundário cinzento, sim a verde e não a vermelho. `danger` é o vermelho suave, para o que vai repetido em listas.
   yes: { backgroundColor: { default: say.yes, ':hover:not(:disabled)': say.yesHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
   no: { backgroundColor: { default: say.no, ':hover:not(:disabled)': say.noHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
   danger: { backgroundColor: { default: say.noSoft, ':disabled': c.hover }, color: { default: c.danger, ':disabled': c.muted } },
@@ -45,15 +43,15 @@ const s = stylex.create({
   small: { minHeight: { default: 36, [TOUCH]: 44 }, paddingBlock: 6, paddingInline: 12, fontSize: 13 },
   full: { width: '100%' },
   // O recorte encolhe o botão até ficar uma barra; em repouso é maior do que ele, para não cortar o foco.
-  morph: { position: 'relative', clipPath: 'inset(-6px round 14px)' },
+  morph: { position: 'relative', clipPath: 'inset(-6px round 99px)' },
   bar: { backgroundImage: 'none', boxShadow: 'none', clipPath: 'inset(calc(50% - 5px) 0px round 5px)', color: { default: 'transparent', ':disabled': 'transparent' }, backgroundColor: { default: c.edge, ':hover': c.edge, ':disabled': c.edge }, cursor: 'progress' },
   barFill: { position: 'absolute', inset: 0, backgroundColor: c.solid, transformOrigin: 'left', transitionProperty: 'transform', transitionDuration: '220ms', transitionTimingFunction: ease.out },
   barAt: (scale: string) => ({ transform: scale }),
   barSweep: { right: 'auto', width: '34%', animationName: sweep, animationDuration: '1s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
   icon: {
-    position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: 44, height: 44, /* Ao toque responde em 48 pontos, sem crescer no que se vê. */ '::before': { content: '""', position: 'absolute', inset: -2 }, borderRadius: 12, color: c.second,
+    position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: 44, height: 44, /* Ao toque responde em 48 pontos, sem crescer no que se vê. */ '::before': { content: '""', position: 'absolute', inset: -2 }, borderRadius: '50%', color: c.second,
     backgroundColor: { default: 'transparent', ':hover': c.hover },
-    transitionProperty: 'background-color, color, scale', transitionDuration: { default: '150ms, 150ms, 280ms', ':active': '150ms, 150ms, 90ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.spring}`, scale: { default: null, ':active:not(:disabled)': 0.88 },
+    transitionProperty: 'background-color, color, scale', transitionDuration: { default: '150ms, 150ms, 280ms', ':active': '150ms, 150ms, 90ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.spring}`, scale: { default: null, ':active:not(:disabled)': 0.92 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
   count: {
@@ -83,7 +81,7 @@ const s = stylex.create({
   h2: { fontSize: 20, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.03em', color: c.ink },
   h2Small: { fontSize: 16, letterSpacing: '-.015em' },
   empty: { display: 'grid', justifyItems: 'center', gap: 8, paddingBlock: 32, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
-  emptyIcon: { display: 'grid', placeItems: 'center', width: 44, height: 44, color: c.muted },
+  emptyIcon: { display: 'grid', placeItems: 'center', width: 64, height: 64, marginBottom: 4, borderRadius: '50%', backgroundColor: c.hover, color: c.ink },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },
   emptyAction: { marginTop: 12 },
   figure: { fontFamily: font.figures, fontWeight: 600, fontVariantNumeric: 'tabular-nums' },
@@ -134,7 +132,7 @@ export function Button({ variant = 'secondary', small, full, icon, tint, done, p
 }
 
 /** Ligação que prepara o código e os dados do destino quando se aponta ou carrega nela. */
-export function Go({ to, style, ground, ...rest }: Omit<LinkProps, 'style' | 'to'> & { to: string; style?: StyleXStyles; /** Chão de calçada, com `data-mar`. */ ground?: CSSProperties | undefined }) {
+export function Go({ to, style, ground, ...rest }: Omit<LinkProps, 'style' | 'to'> & { to: string; style?: StyleXStyles; /** Desenho da capa, com `data-mar`. */ ground?: CSSProperties | undefined }) {
   const ready = () => prefetch(to);
   // Trocar de conversa com a lista ao lado não é mudar de página.
   const same = to.startsWith('/mensagens/') && matchMedia('(min-width: 1001px)').matches;
@@ -162,15 +160,15 @@ export const Count = ({ n }: { n: number }) => (n > 0 ? <span aria-hidden {...st
 
 export type Face = Pick<Person, 'name' | 'tone' | 'photo' | 'floor'> & { online?: boolean };
 /** Os seis tamanhos de uma cara. O maior é o das capas: perfil, comunidade, nós dois. */
-export type FaceSize = 24 | 32 | 40 | 48 | 64 | 96 | 128;
+export type FaceSize = 24 | 28 | 32 | 40 | 48 | 60 | 64 | 96 | 128;
 export function Avatar({ who, size = 40, square, presence, seal, px = 22, gap = 3, up, shut }: { who: Face; size?: FaceSize; square?: boolean; presence?: boolean; /** O que se encosta à borda, com `px` de diâmetro. */ seal?: ReactNode; px?: number; gap?: number; up?: boolean; /** O selo está escondido: a cara fica inteira. */ shut?: boolean }) {
-  const here = presence && who.online && (!seal || shut), shape = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo), big = size >= 48 && who.floor != null;
+  const here = presence && who.online && (!seal || shut), shape = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo);
   // A cara abre-se à volta do que leva encostado: assenta bem em qualquer fundo, sem um anel a fingir a cor dele.
   const mark = { size, px, gap, square, up }, dot = { size, px: size / 4, gap: 2 }, cut = here ? dot : seal && !shut ? mark : undefined;
   const look = cut ? { ...shape, style: { ...shape.style, clipPath: bite(cut) } } : shape;
   return (
     <span data-cara {...stylex.props(s.avatarBox)}>
-      {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden data-mar={big ? 'pedra' : undefined} {...look} style={big ? { ...look.style, ...floor(floorOf(who), size / 128), '--mar': 0.17 } as CSSProperties : look.style} data-iniciais={size < 28 ? initials(who.name)[0] : initials(who.name)} />}
+      {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden {...look} data-iniciais={size < 28 ? initials(who.name)[0] : initials(who.name)} />}
       {here && <span data-dica={t('Por cá agora')} {...stylex.props(s.dot)} style={spot(dot)} />}{seal && <span data-selo style={spot(mark)}>{seal}</span>}
     </span>
   );

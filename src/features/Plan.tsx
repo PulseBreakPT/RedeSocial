@@ -18,7 +18,6 @@ import { EVERY } from './gather';
 import { calendarShift, eventMoment, needsOccurrence, type Occurrence } from './event-time';
 import { INK } from './ink';
 import './janelas.css';
-import { paper } from './paper';
 import { pickPeople } from './pick';
 
 /** O que se combina, com a hora a que costuma ser e o que costuma fazer falta. */
@@ -41,7 +40,7 @@ function Plan({ start, onClose }: { start: PlanStart; onClose: () => void }) {
   const local = (n: string) => calendarShift(`${toLocal(Date.now()).slice(0, 10)}T${hour}`, Number(n));
   const values = many ? picks.map(local) : [day === 'data' ? `${date}T${hour}` : local(day)];
   const moments = values.map((value) => eventMoment(value, undefined, occurrences[value] ?? ''));
-  const days = many ? moments.filter((k) => k > Date.now()).sort((a, b) => a - b) : [], when = many ? days[0] ?? 0 : moments[0]!, title = what.trim(), usual = WHAT.find(([k]) => k === what), tone = Math.max(0, WHAT.findIndex(([k]) => k === what)) % 6, sea = paper(tone, tone);
+  const days = many ? moments.filter((k) => k > Date.now()).sort((a, b) => a - b) : [], when = many ? days[0] ?? 0 : moments[0]!, title = what.trim(), usual = WHAT.find(([k]) => k === what), tone = Math.max(0, WHAT.findIndex(([k]) => k === what)) % 6;
   const choose = (k: string) => { const hour = WHAT.find((w) => w[0] === k)![2]; setWhat(k); setHour(hour); if (day === '0' && at(0, hour) < Date.now() + 18e5) setDay('1'); };
   const people = () => pickPeople({ title: t('Quem convidas?'), yes: t('Escolher'), min: 1, value: guests.map((p) => p.id), onDone: (_, l) => setGuests(l) });
   const go = async (e: FormEvent) => {
@@ -55,7 +54,7 @@ function Plan({ start, onClose }: { start: PlanStart; onClose: () => void }) {
   };
   return <Dialog quiet title={t('Combinar')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button type="submit" form="combinar" variant="primary" disabled={busy}>{who === 'convidados' ? t('Convidar') : many ? t('Perguntar o dia') : t('Perguntar quem alinha')}</Button></>}>
     <form id="combinar" onSubmit={(e) => void go(e)}><Stack gap={16}>
-      <div aria-live="polite" data-mar="capa" className={`${sea.paper} j-capa`} style={sea.style}><i><Icon as={usual?.[1] ?? CalendarDays} size={24} /></i><div><strong>{title ? t(title) : t('Outra coisa')}{place.trim() && `, ${place.trim()}`}</strong><small>{many ? days.length ? plural(days.length, 'dia à escolha', 'dias à escolha') : t('Escolhe os dias') : Number.isFinite(when) && fullDate(when)}{who === 'convidados' && guests.length > 0 && `, ${t('com {names}', { names: guests.map((p) => firstName(p.name)).join(', ') })}`}</small></div></div>
+      <div aria-live="polite" className="j-capa"><i><Icon as={usual?.[1] ?? CalendarDays} size={24} /></i><div><strong>{title ? t(title) : t('Outra coisa')}{place.trim() && `, ${place.trim()}`}</strong><small>{many ? days.length ? plural(days.length, 'dia à escolha', 'dias à escolha') : t('Escolhe os dias') : Number.isFinite(when) && fullDate(when)}{who === 'convidados' && guests.length > 0 && `, ${t('com {names}', { names: guests.map((p) => firstName(p.name)).join(', ') })}`}</small></div></div>
       <Stack gap={8}><Text kind="strong">{t('O quê')}</Text><div role="group" aria-label={t('O quê')} className="j-ideias" style={INK}>{WHAT.map(([k, icon]) => <button key={k} type="button" aria-pressed={k === what} onClick={() => choose(k)}><Icon as={icon} size={24} />{t(k)}</button>)}</div><Field label={t('Ou escreve tu')} value={usual ? '' : what} maxLength={80} onChange={(e) => setWhat(e.target.value)} /></Stack>
       <Stack gap={8}><Text kind="strong">{t('Quando')}</Text>
         {many ? <Chips label={t('Dias à escolha')} value={picks} onChange={(k) => setPicks((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k].slice(-8)))} options={Array.from({ length: 12 }, (_, n) => [String(n), dayName(n)] as const).filter(([n]) => at(Number(n), hour) > Date.now())} /> : <Chips label={t('Quando')} value={day} onChange={setDay} options={[['0', t('Hoje')], ['1', t('Amanhã')], [String(soon), t(name)], ['data', t('Outro dia')]]} />}

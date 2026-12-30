@@ -28,7 +28,7 @@ dialog [data-gente] { padding-inline: 0; }
 
 /* Voltar com o dedo */
 .m-borda { position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 22px; touch-action: pan-y; } .m-borda[hidden] { display: none; }
-html { --t: light-dark(#191919, #fff); } html[data-misto] { --t: #fff; }
+html { --t: light-dark(#191919, #fff); }
 .m-atras { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: var(--m); color: var(--t); display: flex; flex-direction: column; } .m-atras > div { display: flex; flex-direction: column; flex: 1 0 auto; transform: translateX(calc((var(--volta-k, 0) - 1) * 26%)); } .m-atras > p { margin: auto 24px; font-weight: 700; }
 .m-atras::after { content: ''; position: absolute; inset: 0; background: #111111; opacity: calc((1 - var(--volta-k, 0)) * .5); }
 html[data-puxar], [data-puxar] body { overflow-x: clip; } [data-puxar] #conteudo > * { box-shadow: -18px 0 40px #11111173; }
@@ -58,20 +58,10 @@ a, img, video { -webkit-touch-callout: none; }
 [data-abas], [data-abas] * { touch-action: none; -webkit-touch-callout: none; user-select: none; }
 [data-abas] { transition: translate 240ms cubic-bezier(.2,.8,.2,1); } html[data-curta] [data-abas] { pointer-events: none; } html[data-curta] [data-abas] > * { pointer-events: auto; }
 [data-abas] > * { transition: background-color 150ms; }
-@media (min-height: 501px) {
-  [data-abas]::before { transform-origin: 50% 100%; transform: scale(calc(1 - var(--c, 0) * .14), calc(1 - var(--c, 0) * .2)); will-change: transform; }
-  [data-abas] > * { translate: calc(var(--c, 0) * var(--d, 0) * 14%) calc(var(--c, 0) * 6px); will-change: translate; }
-  [data-abas] > :nth-child(1) { --d: 2; } [data-abas] > :nth-child(2) { --d: 1; } [data-abas] > :nth-child(4) { --d: -1; } [data-abas] > :nth-child(5) { --d: -2; }
-  [data-abas] > :not(button[data-dica]) > :first-child { transform: translateY(calc(var(--c, 0) * 9.5px)); }
-  [data-abas] > button[data-dica] { transform: scale(calc(1 - var(--c, 0) * .16)); }
-  [data-abas] > * > [data-rotulo] { white-space: nowrap; opacity: calc(1 - var(--c, 0) * 1.8); transform: translateY(calc(var(--c, 0) * 5px)) scale(calc(1 - var(--c, 0) * .15)); }
-}
-/* Onde estás, em baixo: a mesma pastilha do menu do lado, no tom contrário ao da barra. */
+/* Onde estás, em baixo: o ícone cheio, a azul. */
 [data-abas] > [aria-current] > :first-child { transition: color 150ms; }
-[data-pastilha='nova'] { animation: pastilha 240ms cubic-bezier(.2,.8,.2,1); }
-@keyframes pastilha { from { scale: .5 1; opacity: 0; } }
 [data-abas] > [data-mira] { background-color: #8884; }
-[data-abas] > button[data-dica] > svg { transition: rotate 220ms cubic-bezier(.3,1.25,.45,1); } html[data-cria] [data-abas] > button[data-dica] > svg { rotate: 135deg; }
+[data-abas] > button[data-dica] > svg { transition: rotate 220ms cubic-bezier(.2,.8,.2,1); } html[data-cria] [data-abas] > button[data-dica] > svg { rotate: 135deg; }
 
 /* O menu empurra o ecrã, e o ecrã acompanha o dedo a fechar. */
 @media (max-width: 1000px) {

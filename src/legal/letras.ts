@@ -4,7 +4,7 @@ export const LETTERS: { name: string; file: string; by: string; url: string; use
   { name: 'DM Sans', file: 'DMSans', by: 'Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)', url: 'https://github.com/googlefonts/dm-fonts', use: 'Textos' },
   { name: 'Fraunces', file: 'Fraunces-700Italic', by: 'Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)', url: 'https://github.com/undercasetype/Fraunces', use: 'Assinatura da marca' },
   { name: 'Manrope', file: 'Manrope', by: 'Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)', url: 'https://github.com/googlefonts/manrope', use: 'Títulos' },
-  { name: 'Barlow Condensed', file: 'BarlowCondensed-600', by: 'Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)', url: 'https://github.com/jpt/barlow', use: 'Números grandes' },
+  { name: 'Barlow Condensed', file: 'BarlowCondensed-600', by: 'Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)', url: 'https://github.com/jpt/barlow', use: 'Relógios e textos das histórias' },
   { name: 'Anton', file: 'Anton', by: 'Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)', url: 'https://github.com/googlefonts/AntonFont', use: 'Histórias' },
   { name: 'Bangers', file: 'Bangers', by: 'Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)', url: 'https://github.com/googlefonts/bangers', use: 'Histórias' },
   { name: 'Caveat', file: 'Caveat-700', by: 'Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)', url: 'https://github.com/googlefonts/caveat', use: 'Histórias' },

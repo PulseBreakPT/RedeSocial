@@ -2,12 +2,12 @@ import * as stylex from '@stylexjs/stylex';
 
 // A estrutura e os neutros vêm do sistema visual do WoobzY (frontend/src/styles/tokens.css).
 // A cor é rara e cada uma quer dizer uma só coisa, em todo o site:
-//   azul  (solid, link, soft)  o que é teu e o que é novo para ti, e publicar
-//   tinta (act)                os botões principais dentro da folha
+//   azul  (solid, link, soft)  o que está escolhido, ativo ou é novo para ti
+//   azul  (act)                os botões principais; os secundários são cinzentos
 //   rosa  (like)               um gosto
 //   verde (live)               está online
 //   âmbar (saved)              guardado
-//   verde (yes)                dizer que sim: aceitar, confirmar, guardar, juntar-me
+//   verde (yes)                ações positivas: aceitar, confirmar, guardar, juntar-me
 //   vermelho (no, danger)      erro, ou dizer que não: recusar, apagar, tirar, terminar
 // Se um elemento não diz nenhuma destas coisas, fica neutro.
 // Cada token traz os dois temas e quem decide é o color-scheme da página (prefs.ts). Não usar aqui
@@ -25,7 +25,7 @@ export const bp = stylex.defineConsts({
 });
 
 export const c = stylex.defineVars({
-  deck: 'light-dark(#f1f1f1, #141414)',
+  deck: 'light-dark(#ffffff, #141414)',
   deck2: 'light-dark(#f9f9f9, #292929)',
   deck3: 'light-dark(#dfdfdf, #424242)',
   wash: 'light-dark(#ffffff, #0e0e0e)',
@@ -42,9 +42,9 @@ export const c = stylex.defineVars({
   solid: 'light-dark(#2a5cea, #2a5cea)',
   solidHover: 'light-dark(#1f49c8, #2f57d8)',
   onSolid: '#ffffff',
-  act: 'light-dark(#2a5cea, #ffffff)',
-  actHover: 'light-dark(#1f49c8, #e2e2e2)',
-  onAct: 'light-dark(#ffffff, #141414)',
+  act: 'light-dark(#2a5cea, #2a5cea)',
+  actHover: 'light-dark(#1f49c8, #2f57d8)',
+  onAct: '#ffffff',
   link: 'light-dark(#2a5cea, #a0b6f6)',
   soft: 'light-dark(#edf1fe, #292929)',
   like: 'light-dark(#d42a55, #ff7393)',
@@ -62,7 +62,7 @@ export const say = stylex.defineConsts({
 export const font = stylex.defineConsts({
   body: '"DM Sans", system-ui, sans-serif',
   big: 'Manrope, "DM Sans", system-ui, sans-serif',
-  figures: '"Barlow Condensed", "Arial Narrow", sans-serif',
+  figures: 'Manrope, "DM Sans", system-ui, sans-serif',
 });
 
-export const ease = stylex.defineConsts({ out: 'cubic-bezier(.2,.8,.2,1)', spring: 'cubic-bezier(.3,1.25,.45,1)' });
+export const ease = stylex.defineConsts({ out: 'cubic-bezier(.2,.8,.2,1)', spring: 'cubic-bezier(.2,.8,.2,1)' });

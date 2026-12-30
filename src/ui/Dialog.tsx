@@ -14,7 +14,7 @@ const s = stylex.create({
   dialog: {
     width: { default: 'min(560px, calc(100vw - 32px))', [bp.phone]: '100vw' }, maxWidth: 'none', maxHeight: { default: 'calc(100dvh - 48px)', [bp.phone]: '92dvh' },
     marginBlock: { default: 'auto', [bp.phone]: 'auto 0' }, marginInline: 'auto', padding: 0, borderWidth: 0,
-    borderRadius: { default: 24, [bp.phone]: '24px 24px 0 0' }, backgroundColor: c.deck, color: c.ink, boxShadow: c.float, overflow: 'hidden',
+    borderRadius: { default: 24, [bp.phone]: '24px 24px 0 0' }, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, overflow: 'hidden',
     animationName: { default: rise, [bp.phone]: sheet }, animationDuration: { default: '200ms', [bp.phone]: '280ms' }, animationTimingFunction: ease.out,
     // O painel do telemóvel sobe um pouco mais do que precisa: a sombra tapa a folga em baixo.
     ':modal': { boxShadow: { default: null, [bp.phone]: `0 24px 0 0 ${c.paper}` } },
@@ -25,7 +25,7 @@ const s = stylex.create({
   frame: { display: 'flex', flexDirection: 'column', maxHeight: 'inherit' },
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBlock: 10, paddingInline: '20px 10px', color: c.ink },
   title: { fontSize: 20, fontWeight: 700, letterSpacing: '-.02em' },
-  body: { flexGrow: 1, overflowY: 'auto', backgroundColor: c.paper, borderRadius: '16px 16px 0 0', padding: 20, paddingBottom: 'max(20px, env(safe-area-inset-bottom))' },
+  body: { flexGrow: 1, overflowY: 'auto', padding: 20, paddingTop: 8, paddingBottom: 'max(20px, env(safe-area-inset-bottom))' },
 });
 
 /** Janela sobre a página. Usa <dialog>, que prende o foco e fecha com Esc. */
@@ -43,7 +43,7 @@ export function Dialog({ title, onClose, children, foot, wide, grow, quiet, onRe
   return createPortal(
     <dialog ref={ref} data-folha data-nasce={grow ? '' : undefined} aria-label={title} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) e.stopPropagation(); else if(onRequestClose){e.preventDefault();requestClose();} }} onPointerDown={(e) => { if (e.target === e.currentTarget) { swallow(e); requestClose(); } }} onClick={(e) => { if (e.defaultPrevented && (e.target as Element).closest('a')) ref.current?.close(); /* Seguiu uma ligação: a janela não fica por cima da página nova. */ }} {...stylex.props(dark && deckTheme, s.dialog, wide && s.wide)}>
       <div {...stylex.props(s.frame)}>
-        <header {...stylex.props(deckTheme, s.head)}>
+        <header {...stylex.props(s.head)}>
           <h2 {...stylex.props(s.title)}>{title}</h2>
           <IconButton label={t('Fechar')} icon={X} onClick={requestClose} />
         </header>

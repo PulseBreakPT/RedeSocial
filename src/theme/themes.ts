@@ -1,11 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { c } from './tokens.stylex';
 
-/** A moldura segue o tema: cinzento claro no claro, azul-marinho no misto e no escuro. Só leva o que difere da folha: o resto o createTheme repõe. */
+/** A moldura segue o tema: branca de dia e preta no escuro; o menu lateral é sempre preto (global.css). Só leva o que difere da folha: o resto o createTheme repõe. */
 export const deckTheme = stylex.createTheme(c, {
-  act: 'light-dark(#2a5cea, #2a5cea)',
-  actHover: 'light-dark(#1f49c8, #2f57d8)',
-  onAct: '#ffffff',
   paper: 'light-dark(#ffffff, #292929)',
   inset: 'light-dark(#f6f6f6, #292929)',
   hover: 'light-dark(#e6e6e6, #424242)',

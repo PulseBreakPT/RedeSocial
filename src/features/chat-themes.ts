@@ -24,8 +24,8 @@ export const THEMES: Record<ChatTheme, Theme> = {
 const s = stylex.create({
   on: { isolation: 'isolate', backgroundColor: 'var(--fundo)', '::before': { content: '""', position: 'absolute', zIndex: -1, inset: 0, pointerEvents: 'none', backgroundColor: 'var(--linha)', maskImage: 'var(--malha)', maskSize: 'var(--passo)' } },
 });
-/** Sem tema escolhido: o chão neutro da conversa, com as ondas da calçada a mal se verem. */
-const PLAIN: Omit<Theme, 'mine' | 'name'> = { back: 'var(--sala)', line: 'light-dark(#eeeef1, #181516)', tile: THEMES.calcada.tile };
+/** Sem tema escolhido: um chão liso e neutro. */
+const PLAIN: Omit<Theme, 'mine' | 'name'> = { back: 'var(--sala)', line: 'transparent', tile: ['none', 'auto'] };
 /** Põe-se no elemento que envolve as mensagens. As bolhas leem `--minha`. */
 export function themed(theme: ChatTheme | undefined, preview = false) {
   const own = theme && THEMES[theme], x = own ?? PLAIN;

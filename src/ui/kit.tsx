@@ -8,9 +8,6 @@ import { Menu } from './Menu';
 export { Menu, type Item, type Items } from './Menu';
 import { fieldStyle, Go, Icon, inputStyle } from './controls';
 
-// Dois iguais, com nomes diferentes: mudar de nome faz a animação recomeçar a cada toque.
-const squashOn = stylex.keyframes({ '0%': { scale: '1 1' }, '30%': { scale: '1.42 .74' }, '62%': { scale: '.86 1.12' }, '82%': { scale: '1.06 .96' }, '100%': { scale: '1 1' } });
-const squashOff = stylex.keyframes({ '0%': { scale: '1 1' }, '31%': { scale: '1.42 .74' }, '62%': { scale: '.86 1.12' }, '82%': { scale: '1.06 .96' }, '100%': { scale: '1 1' } });
 const PAD = { default: 24, [bp.phone]: 16 } as const;
 const fillRing = stylex.keyframes({ from: { strokeDashoffset: 1 } });
 const s = stylex.create({
@@ -26,7 +23,6 @@ const s = stylex.create({
   switch: { appearance: 'none', position: 'relative', flexShrink: 0, width: 46, height: 28, margin: 0, borderRadius: 99, cursor: 'pointer', backgroundColor: { default: c.field, ':checked': c.solid }, transitionProperty: 'background-color', transitionDuration: '150ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, opacity: { default: 1, ':disabled': 0.5 },
     '::after': { content: '""', position: 'absolute', top: 3, left: 3, width: 22, height: 22, borderRadius: '50%', backgroundColor: '#ffffff', transitionProperty: 'translate', transitionDuration: '260ms', transitionTimingFunction: ease.spring } },
   switchOn: { '::after': { translate: '18px 0' } },
-  toOn: { '::after': { animationName: squashOn, animationDuration: '280ms', animationTimingFunction: 'ease-out' } }, toOff: { '::after': { animationName: squashOff, animationDuration: '280ms', animationTimingFunction: 'ease-out' } },
   check: { width: 20, height: 20, margin: 0, flexShrink: 0, accentColor: c.solid },
   select: { position: 'relative', paddingRight: 38, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, selectIcon: { position: 'absolute', right: 12, top: '50%', translate: '0 -50%', pointerEvents: 'none', color: c.muted }, compactSelect: { borderRadius: 99, borderColor: { default: c.edge, ':hover': c.field, ':focus-visible': c.link }, minHeight: 40, fontSize: 14, fontWeight: 600, paddingBlock: 6 },
   asRow: { textAlign: 'left', minHeight: 44, borderRadius: 8, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link }, 
@@ -60,9 +56,9 @@ export function Row({ lead, title, sub, children, to, onClick, flat, label }: { 
 export function Switch({ label, hint, checked, onChange, disabled }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   const hintId = useId();
   // Muda logo ao toque; se a alteração não for aceite, volta atrás sozinho.
-  const [want, setWant] = useState<boolean>(), [touched, setTouched] = useState(false), on = want ?? checked;
+  const [want, setWant] = useState<boolean>(), on = want ?? checked;
   useEffect(() => { if (want === undefined) return; const k = setTimeout(() => setWant(undefined), want === checked ? 0 : 2500); return () => clearTimeout(k); }, [want, checked]);
-  return <label {...stylex.props(s.switchRow)}><span><Text as="span" kind="strong">{label}</Text>{hint && <span id={hintId} {...stylex.props(s.muted, s.block)}>{hint}</span>}</span><input type="checkbox" role="switch" aria-label={label} aria-describedby={hint ? hintId : undefined} checked={on} disabled={disabled} onChange={(e) => { setTouched(true); setWant(e.target.checked); onChange(e.target.checked); }} {...stylex.props(s.switch, on && s.switchOn, touched && (on ? s.toOn : s.toOff))} /></label>;
+  return <label {...stylex.props(s.switchRow)}><span><Text as="span" kind="strong">{label}</Text>{hint && <span id={hintId} {...stylex.props(s.muted, s.block)}>{hint}</span>}</span><input type="checkbox" role="switch" aria-label={label} aria-describedby={hint ? hintId : undefined} checked={on} disabled={disabled} onChange={(e) => { setWant(e.target.checked); onChange(e.target.checked); }} {...stylex.props(s.switch, on && s.switchOn)} /></label>;
 }
 export const CheckRow = ({ label, hint, checked, onChange }: { label: ReactNode; hint?: string; checked: boolean; onChange: (v: boolean) => void }) => <label {...stylex.props(s.line, s.gap(12), s.switchRow, s.top)} style={{ justifyContent: 'flex-start', alignItems: 'center' }}><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} {...stylex.props(s.check)} /><span><Text as="span" kind="body">{label}</Text>{hint && <Text as="span" kind="small">{hint}</Text>}</span></label>;
 /** Lista de escolha do próprio site. Nunca a do navegador, que no telemóvel abre um menu do sistema. */

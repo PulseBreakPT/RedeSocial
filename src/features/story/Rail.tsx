@@ -39,11 +39,11 @@ export function Stories({ here, showContacts, onChange }: { here: Person[]; show
       <div key={online ? 'online' : empty ? 'vazia' : reels ? 'com' : 'sem'} ref={box} role="group" aria-label={online ? t('Amigos online') : t('Histórias')} className="j-fila">
         {online ? here.map(p => (
           <button key={p.id} type="button" className="j-janela" aria-label={t('Falar com {name}', { name: p.name })} onClick={() => void chat(p.id)}>
-            <span className="j-mais"><Avatar who={p} size={48} presence /></span>
+            <span className="j-mais"><Avatar who={p} size={60} presence /></span>
             <span className="j-nome"><b>{firstName(p.name)}</b></span>
           </button>
         )) : <>
-          <button type="button" className="j-janela j-criar" aria-label={mine ? t('Juntar à tua história') : t('Criar história')} onClick={() => openStoryMaker()}><span className="j-previa" aria-hidden><Avatar who={me} size={48} /><i><Icon as={Plus} size={16} /></i></span><span className="j-nome"><b>{mine ? t('Juntar') : t('Criar')}</b></span></button>
+          <button type="button" className="j-janela j-criar" aria-label={mine ? t('Juntar à tua história') : t('Criar história')} onClick={() => openStoryMaker()}><span className="j-previa" aria-hidden><Avatar who={me} size={60} /><i><Icon as={Plus} size={16} /></i></span><span className="j-nome"><b>{mine ? t('Juntar') : t('Criar')}</b></span></button>
           {!reels && isError && <button className="j-repetir" type="button" aria-label={t('Histórias indisponíveis. Tentar outra vez')} onClick={() => void refetch()}>{t('Tentar outra vez')}</button>}
           {!reels && !isError && Array.from({ length: 9 }, (_, i) => <span key={i} className="j-janela j-osso"><span className="j-aro" /><span className="j-nome" /></span>)}
           {reels?.map((r, i) => <StoryButton key={r.author.id} reel={r} onClick={() => openReels(reels, i)}><StoryPreview reel={r} saveData={saveData} /></StoryButton>)}

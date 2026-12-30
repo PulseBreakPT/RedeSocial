@@ -8,7 +8,6 @@ import { t } from '../lib/i18n';
 import { firstName, plural } from '../lib/util';
 import { Page } from '../layout/Page';
 import { Avatar, Card, Empty, Go, GoButton, Heading, Icon } from '../ui/controls';
-import { floorOf } from '../ui/floor';
 import { Pad, Sr } from '../ui/kit';
 import { INK } from './ink';
 import { Mosaic } from './Mosaic';
@@ -19,9 +18,9 @@ import { FaceRail, howLong } from './social';
 import { paper } from './paper';
 
 /** Cartão de cor, com letra branca: uma coisa só, dita em grande. */
-export function Banner({ tone, ground = 1, title, icon, face, children }: { tone: number; ground?: number; title: string; icon?: LucideIcon; face?: Person; children?: ReactNode }) {
-  const sea = paper(tone, ground, 1.9);
-  return <section className={`x-tempo ${sea.paper}`} data-mar="capa" data-cara={face || icon ? '' : undefined} style={sea.style}><p>{title}</p>{children && <span>{children}</span>}{face ? <i><Avatar who={face} size={64} /></i> : icon && <i data-tile><Icon as={icon} size={32} /></i>}</section>;
+export function Banner({ tone, title, icon, face, children }: { tone: number; title: string; icon?: LucideIcon; face?: Person; children?: ReactNode }) {
+  const sea = paper(tone);
+  return <section className={`x-tempo ${sea.paper}`} data-mar="capa" data-cara={face || icon ? '' : undefined}><p>{title}</p>{children && <span>{children}</span>}{face ? <i><Avatar who={face} size={64} /></i> : icon && <i data-tile><Icon as={icon} size={32} /></i>}</section>;
 }
 /** Enquanto cá se está: quem está online, o que anda a dar que falar e onde entrar. */
 export function Elsewhere({ title = t('Enquanto cá estás'), alone }: { title?: string; /** Só as publicações. */ alone?: boolean }) {
@@ -43,13 +42,13 @@ export function MoreOf({ who, skip }: { who: Person; skip: string }) {
 export function MyTime() {
   const me = useMe(), { data } = useGet('getProfile', { who: me.handle }); if (!data) return null;
   const n = data.counts, long = howLong(data.since);
-  return <Banner tone={me.tone} ground={floorOf(me)} face={me} title={t('{time} no Lusorae', { time: long.text })}>{[n.friends!==null && n.friends > 0 && plural(n.friends, 'amigo', 'amigos'), n.posts > 0 && plural(n.posts, 'publicação', 'publicações')].filter(Boolean).join(', ') || t('A tua história começa agora')}</Banner>;
+  return <Banner tone={me.tone} face={me} title={t('{time} no Lusorae', { time: long.text })}>{[n.friends!==null && n.friends > 0 && plural(n.friends, 'amigo', 'amigos'), n.posts > 0 && plural(n.posts, 'publicação', 'publicações')].filter(Boolean).join(', ') || t('A tua história começa agora')}</Banner>;
 }
 /** O meu dia de anos: quanto falta e quem o sabe. */
 export function MyDay() {
   const me = useMe(), [, m, d] = me.birth.split('-').map(Number), now = new Date(), next = new Date(now.getFullYear(), m! - 1, d!); if (!m || !d) return null;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()); if (next < today) next.setFullYear(next.getFullYear() + 1); const left = Math.round((+next - +today) / 864e5), who = me.settings.aniversario;
-  return <Banner tone={me.tone} ground={floorOf(me)} face={me} title={t('O teu dia é {day}', { day: new Date(2024, m - 1, d).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' }) })}>{left > 1 ? t('Faltam {n} dias.', { n: left }) : left ? t('É já amanhã.') : t('É hoje. Parabéns!')} {who === 'amigos' ? t('Os teus amigos veem o dia, nunca o ano.') : who === 'proximos' ? t('Só os mais próximos o veem.') : t('Por agora, só tu o sabes.')}</Banner>;
+  return <Banner tone={me.tone} face={me} title={t('O teu dia é {day}', { day: new Date(2024, m - 1, d).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' }) })}>{left > 1 ? t('Faltam {n} dias.', { n: left }) : left ? t('É já amanhã.') : t('É hoje. Parabéns!')} {who === 'amigos' ? t('Os teus amigos veem o dia, nunca o ano.') : who === 'proximos' ? t('Só os mais próximos o veem.') : t('Por agora, só tu o sabes.')}</Banner>;
 }
 /** A página anterior e a seguinte, sem voltar à lista. */
 export function Steps({ list, at }: { list: [string, string][]; at: string }) {
