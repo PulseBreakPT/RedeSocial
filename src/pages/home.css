@@ -97,7 +97,7 @@ header[data-inicio]::before { content: none; }
 .j-postal[data-imagem] > :is(img,span), .j-postal[data-imagem]::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .j-postal[data-imagem]::after { content: ''; background: linear-gradient(transparent 46%, #000b); }
 [data-historias-capas] .j-fila .j-criar { --cara: 24px; background: #173575; align-items: center; }
-[data-historias-capas]:not([data-leve]) .j-criar { background: linear-gradient(#0b174028, #0b174000 40%, #08173bbd), url('../art/mini/h-ria-vertical.webp') center / cover; }
+[data-historias-capas]:not([data-leve]) .j-criar { background: linear-gradient(#0b174028, #0b174000 40%, #08173bbd), url('../art/mini/h-ria-vertical.webp?no-inline') center / cover; }
 [data-historias-capas] .j-criar .j-mais { box-shadow: 0 0 0 2px white; margin-top: 5px; }
 [data-historias-capas] .j-criar .j-nome { justify-content: center; }
 [data-historias-capas] .j-fila .j-osso { background: var(--rio); }

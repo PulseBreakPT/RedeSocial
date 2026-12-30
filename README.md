@@ -38,7 +38,7 @@ Práticas copiadas desse mesmo artigo: código e dados pedidos ao mesmo tempo qu
 
 ## Desenho
 
-O tema **misto** usa azul-marinho no menu e na barra superior. No Início, as histórias e a caixa de publicação partilham a primeira superfície clara. As vistas ficam acima das publicações e a vista ativa tem um sublinhado azul. Em ecrãs largos, a saudação e o tempo ficam na coluna dos contactos. No telemóvel a navegação fica ao fundo, fora da área reservada aos gestos do sistema. O claro e o escuro continuam disponíveis através de `MORE_TONES` em `src/lib/prefs.ts`. As histórias abertas, os vídeos, as chamadas e os avisos mantêm o fundo escuro.
+O tema **misto** combina um menu lateral escuro com uma barra clara no Início. As prévias das histórias e a caixa de publicação partilham a primeira superfície. As histórias de visualização única ficam sem prévia. A vista ativa tem um sublinhado azul. Uma linha liga as publicações de texto à primeira resposta quando há espaço. Em ecrãs largos, a saudação fica na coluna dos contactos. No telemóvel a navegação fica ao fundo, fora da área reservada aos gestos do sistema. O claro e o escuro continuam disponíveis através de `MORE_TONES` em `src/lib/prefs.ts`. As histórias abertas, os vídeos, as chamadas e os avisos mantêm o fundo escuro.
 A base é neutra. A cor é rara e cada uma quer dizer uma só coisa:
 
 | Cor | Significa |

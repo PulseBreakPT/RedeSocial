@@ -4,7 +4,7 @@ import lua from '../art/marca/simbolo-noite.svg?no-inline';
 import { TERMS } from '../../core/termsVersion';
 import { BirthDay } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
-import { Eye, EyeOff, Fingerprint } from 'lucide-react';
+import { Fingerprint } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { auth, DEMO, type AuthOut } from '../api/backend';
@@ -21,7 +21,7 @@ import esplanada from '../art/esplanada.webp';
 import amigos from '../art/amigos.webp';
 import { bp, c } from '../theme/tokens.stylex';
 import { answer, usePending } from '../ui/ask';
-import { Avatar, Button, Field, Icon } from '../ui/controls';
+import { Avatar, Button, Field } from '../ui/controls';
 import { CheckRow, Chips, Line, Progress, Row, Stack, Text, Wrong } from '../ui/kit';
 import { Mark, Wordmark } from '../ui/Mark';
 import { ModalHost } from '../ui/modal';
@@ -103,7 +103,12 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   }, code = <Field label={t('Código')} inputMode="numeric" autoComplete="one-time-code" required maxLength={20} value={f.code} onChange={(e) => set({ code: inThrees(e.target.value) })} />;
   const to = <Field label={t('Email ou telemóvel')} autoComplete="username" required maxLength={200} value={f.who} onChange={(e) => set({ who: e.target.value })} onBlur={() => set({ who: tidyPhone(f.who) })} />, pass = (label: string, fresh: boolean) => <div className="x-senha">
     <Field label={label} aria-label={label} aria-describedby={fresh ? passwordHintId : undefined} hintId={fresh ? passwordHintId : undefined} type={seen ? 'text' : 'password'} autoComplete={fresh ? 'new-password' : 'current-password'} required={!DEMO || !fresh} minLength={fresh ? DEMO ? 8 : 15 : 1} maxLength={200} value={f.password} hint={fresh ? DEMO ? t('Nesta demonstração não é obrigatória. Pelo menos 8 caracteres.') : t('Pelo menos 15 caracteres.') : undefined} onChange={(e) => set({ password: e.target.value })} />
-    <button type="button" aria-label={seen ? t('Esconder') : t('Mostrar')} aria-pressed={seen} onClick={() => setSeen(!seen)}><Icon as={seen ? EyeOff : Eye} size={21} /></button>
+    <button type="button" aria-label={seen ? t('Esconder') : t('Mostrar')} aria-pressed={seen} onClick={() => setSeen(!seen)}>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+        <path d="M1.8 12C4.1 7.5 7.5 5 12 5s7.9 2.5 10.2 7c-2.3 4.5-5.7 7-10.2 7S4.1 16.5 1.8 12Z" />
+        <circle cx="12" cy="12" r="3" />{seen && <path d="M3 3l18 18" />}
+      </svg>
+    </button>
     {fresh && f.password && <Line gap={12}><span style={{ width: 90 }}><Progress value={(force + 1) / 4} label={t('Força da palavra-passe')} /></span><Text as="span" kind="small">{t(FORCE[force]!)}</Text></Line>}
   </div>;
   const [wait, setWait] = useState(0); useEffect(() => { if (!wait) return; const k = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(k); }, [wait]);
