@@ -38,11 +38,11 @@ function Invite({ event: e, post }: { event: EventView; post: Post }) {
 }
 
 function Like({ item }: { item: Comment }) {
-  const like = useDo('react');
-  return <button type="button" className="convite-gosto" aria-pressed={!!item.mine} disabled={like.isPending}
+  const like = useDo('react'), on = item.mine === 'gosto';
+  return <button type="button" className="convite-gosto" aria-pressed={on} disabled={like.isPending}
     aria-label={t('Gosto no comentário de {name}', { name: item.author.name })}
-    onClick={() => like.mutate({ id: item.id, ...(!item.mine && { kind: 'gosto' as const }) })}>
-    <Icon as={Heart} size={20} filled={!!item.mine} />
+    onClick={() => like.mutate({ id: item.id, ...(!on && { kind: 'gosto' as const }) })}>
+    <Icon as={Heart} size={20} filled={on} />
   </button>;
 }
 
