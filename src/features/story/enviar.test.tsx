@@ -16,7 +16,7 @@ beforeEach(async () => {
 });
 afterEach(() => { cleanup(); closeAll(); });
 /** Uma história de outra pessoa, com o alcance que se pedir. */
-const reel = async (change: Partial<Reel['stories'][number]>): Promise<Reel> => { const r = (await rpc('getReels')).find((k) => k.author.friendship === 'amigo' && k.stories.length)!; return { ...r, stories: [{ ...r.stories[0]!, once: false, ...change }] }; };
+const reel = async (change: Partial<Reel['stories'][number]>): Promise<Reel> => { const r = (await rpc('getReels', {})).find((k) => k.author.friendship === 'amigo' && k.stories.length)!; return { ...r, stories: [{ ...r.stories[0]!, once: false, ...change }] }; };
 const open = (r: Reel) => { const router = createMemoryRouter([{ path: '*', element: <><Viewer reels={[r]} start={0} onClose={() => {}} /><ModalHost /></> }]); render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>); };
 
 it('uma história pública envia-se a um amigo a partir do rodapé, e a história continua', async () => {
