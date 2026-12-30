@@ -54,11 +54,26 @@ const Tec = ({ icon, name, short, on, open, onClick }: { icon: LucideIcon; name:
 /** Uma história publicada, ou das antigas, passa a peças soltas. */
 const fromStory = (s: Story): Work => ({ ...EMPTY, tone: s.tone, music: s.music ?? '', secs: s.secs, once: s.once, ai: s.ai, ink: s.ink ?? [], media: s.media, frame: s.frame ?? (s.media && firstFrame(s.media)), back: s.back, items: [...(s.text ? [{ id: nid(), kind: 'texto' as const, text: s.text, x: 0.5, y: s.media ? 0.78 : 0.5, size: s.media ? 1.5 : 2.2 }] : []), ...s.stickers.map((k) => (k.x === undefined ? { ...k, x: 0.5, y: clamp((20 + k.y * 58) / 100, 0.1, 0.9) } : k))] });
 /** Duas cores médias da imagem, a de cima e a de baixo, para o que fica à volta dela. */
-async function shades(shot: Pick<Shot, 'file'>): Promise<string[] | undefined> {
+export async function shades(shot: Pick<Shot, 'file'>): Promise<string[] | undefined> {
+  let video: HTMLVideoElement | undefined, bitmap: ImageBitmap | undefined, url: string | undefined, timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    let el: ImageBitmap | HTMLVideoElement; if (shot.file.type.startsWith('video/')) { const v = document.createElement('video'), url = URL.createObjectURL(shot.file); v.muted = true; v.preload = 'auto'; await new Promise<void>((ok, no) => { v.onloadeddata = () => ok(); v.onerror = () => no(new Error()); setTimeout(() => no(new Error()), 4000); v.src = url; }); el = v; setTimeout(() => URL.revokeObjectURL(url), 5000); } else el = await createImageBitmap(shot.file, { resizeWidth: 24, resizeHeight: 24 });
+    let el: ImageBitmap | HTMLVideoElement;
+    if (shot.file.type.startsWith('video/')) {
+      const v = video = document.createElement('video'); url = URL.createObjectURL(shot.file); v.muted = true; v.preload = 'auto';
+      await new Promise<void>((ok, no) => { v.onloadeddata = () => ok(); v.onerror = v.onabort = () => no(new Error()); timer = setTimeout(() => no(new Error()), 4000); v.src = url!; });
+      el = v;
+    } else el = bitmap = await createImageBitmap(shot.file, { resizeWidth: 24, resizeHeight: 24 });
     const cv = document.createElement('canvas'); cv.width = 1; cv.height = 2; const c = cv.getContext('2d')!; c.imageSmoothingQuality = 'high'; c.drawImage(el, 0, 0, 1, 2); const d = c.getImageData(0, 0, 1, 2).data; return [0, 4].map((i) => `#${[0, 1, 2].map((j) => Math.round(d[i + j]! * 0.72).toString(16).padStart(2, '0')).join('')}`);
   } catch { return undefined; }
+  finally {
+    clearTimeout(timer);
+    if (video) {
+      video.onloadeddata = video.onerror = video.onabort = null;
+      try { video.removeAttribute('src'); video.load(); } catch { /* a leitura já foi interrompida */ }
+    }
+    if (url) URL.revokeObjectURL(url);
+    bitmap?.close();
+  }
 }
 
 export function Studio(props: StudioStart & { onClose: () => void }) {
@@ -112,7 +127,7 @@ function StudioEditor({ link, edit, join, answer, onClose: closeEditor }: Studio
   const upload = (file: File) => { const url = URL.createObjectURL(file), job = send(file, { onProgress: (p) => setPart((o) => ({ ...o, [url]: p })) }).then((m) => { setPart((o) => ({ ...o, [url]: 1 })); if (m.ai) set({ ai: true }); return use(m); }); job.catch((e: Error) => { setPart(({ [url]: _, ...o }) => o); toast(e.message); }); jobs.current.set(url, job); return url; };
   const real = async (m: MediaUse): Promise<MediaUse> => { const job = jobs.current.get(m.id); if (!job) return m; const { id, kind } = await job, { alt, filter, from, to: end, captions, tags } = m; return { id, kind, ...(alt && { alt }), ...(filter && { filter }), ...(from && { from }), ...(end && { to: end }), ...(captions && { captions }), ...(tags && { tags }) }; };
   const local = (file: File, w: number, h: number, dur?: number): MediaUse => ({ id: upload(file), kind: file.type.startsWith('video/') ? 'video' : 'foto', name: file.name, size: file.size, w, h, ...(dur && { dur }) });
-  const take = (s: Shot) => { const m = local(s.file, s.w, s.h, s.dur); set({ media: { ...m, ...(s.filter && { filter: s.filter }) }, frame: s.frame ?? firstFrame(m), back: undefined }); if (s.inset) insert({ kind: 'foto', text: '', media: local(s.inset.file, s.inset.w, s.inset.h), x: 0.77, y: 0.27, size: 0.62, skin: 0 }); setStage('tela'); void shades(s).then((back) => { if (back) { quietly.current = true; set({ back }); } }); };
+  const take = (s: Shot) => { const m = local(s.file, s.w, s.h, s.dur); set({ media: { ...m, ...(s.filter && { filter: s.filter }) }, frame: s.frame ?? firstFrame(m), back: undefined }); if (s.inset) insert({ kind: 'foto', text: '', media: local(s.inset.file, s.inset.w, s.inset.h), x: 0.77, y: 0.27, size: 0.62, skin: 0 }); setStage('tela'); const current = generation.ticket(); void shades(s).then((back) => { if (current() && back) { quietly.current = true; set({ back }); } }); };
   const addPhoto = async () => { const [f] = await pick('image/*'); if (!f) return; try { const b = await createImageBitmap(f); insert({ kind: 'foto', text: '', media: local(f, b.width, b.height), size: 1 }); b.close(); } catch { toast(t('Não conseguimos abrir essa imagem. Experimenta outra.')); } };
 
   // ---------- peças ----------
