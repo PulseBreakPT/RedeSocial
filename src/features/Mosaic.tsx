@@ -4,6 +4,7 @@ import { CalendarDays, ChartNoAxesColumn, CircleHelp, Clapperboard, Heart, Image
 import { useId, type CSSProperties } from 'react';
 import type { Post } from '../../core/types';
 import { t } from '../lib/i18n';
+import { saving } from '../lib/prefs';
 import { clip, count, firstName } from '../lib/util';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Avatar, Go, Icon, PAPERS } from '../ui/controls';
@@ -24,17 +25,19 @@ const s = stylex.create({
 const kindOf = (p: Post) => p.short || p.words || p.media[0]?.kind === 'video' ? Clapperboard : p.media.length > 1 ? Images : p.poll ? ChartNoAxesColumn : p.event ? CalendarDays : p.question ? CircleHelp : undefined;
 /** Quantas casas a última tem de ocupar para a grelha fechar, com `cols` colunas. */
 const fill = (n: number, cols: number) => { let used = cols === 3 ? 4 : 2; for (let i = 1; i < n - 1; i++) used += i % 7 === 5 ? 2 : 1; return n < 2 ? 2 : cols - (used % cols); };
-function Tile({ post, at, to, end }: { post: Post; at: number; to: string; /** A última: estica até fechar a fila. */ end?: CSSProperties | undefined }) {
+function Tile({ post, at, to, end, illustrate }: { illustrate: boolean; post: Post; at: number; to: string; /** A última: estica até fechar a fila. */ end?: CSSProperties | undefined }) {
   const photo = post.media.find((m) => m.kind === 'foto'), alt = photo?.alt?.trim(), descriptionId = useId(), text = post.text || post.words?.lines[0] || post.event?.name || alt || t('Publicação de {name}', { name: post.author.name }), name = clip(text, 120), kind = kindOf(post), big = at === 0;
+  const kindOfTile = photo ? 'foto' : post.words ? 'palavras' : post.poll ? 'sondagem' : 'texto';
+  const picture = big && illustrate && kindOfTile === 'texto' && !post.media.length && !kind && !saving();
   return <li {...stylex.props(big ? s.big : end ? s.last : at % 7 === 5 && s.wide)} style={end}>
-    <Go to={to} aria-label={`${post.author.name}: ${name}`} aria-describedby={alt && alt !== name ? descriptionId : undefined} data-mar={photo ? undefined : post.words ? 'capa' : big ? '' : undefined} ground={post.words && !photo ? floor(post.words.tone, 1.4) : undefined} style={[s.tile, photo ? s.onPhoto : post.words ? PAPERS[post.words.tone] ?? PAPERS[0] : big ? s.deck : s.calm]}>
+    <Go to={to} data-azulejo={kindOfTile} data-ilustrar={picture || undefined} aria-label={`${post.author.name}: ${name}`} aria-describedby={alt && alt !== name ? descriptionId : undefined} data-mar={photo ? undefined : post.words ? 'capa' : big ? '' : undefined} ground={post.words && !photo ? floor(post.words.tone, 1.4) : undefined} style={[s.tile, photo ? s.onPhoto : post.words ? PAPERS[post.words.tone] ?? PAPERS[0] : big ? s.deck : s.calm]}>
       {alt && alt !== name && <span id={descriptionId} hidden>{alt}</span>}
       {photo && <><span {...stylex.props(s.photo)}><Photo id={photo.id} alt={alt} filter={photo.filter} /></span><span {...stylex.props(s.shade)} /></>}
-      {photo ? <span /> : <span {...stylex.props(s.text, big ? [s.bigText, text.length < 60 ? s.huge : text.length < 130 && s.tall] : at % 7 === 5 ? [s.wideText, text.length < 70 && s.broad] : end && text.length < 80 && (end as Record<string, unknown>)['--c2'] === 2 ? (Number((end as Record<string, unknown>)['--c3']) > 1 ? s.broad : s.close) : text.length > 90 ? s.long : text.length < 45 && s.brief)}>{text}</span>}
+      {photo ? <span /> : <span data-excerto {...stylex.props(s.text, big ? [s.bigText, text.length < 60 ? s.huge : text.length < 130 && s.tall] : at % 7 === 5 ? [s.wideText, text.length < 70 && s.broad] : end && text.length < 80 && (end as Record<string, unknown>)['--c2'] === 2 ? (Number((end as Record<string, unknown>)['--c3']) > 1 ? s.broad : s.close) : text.length > 90 ? s.long : text.length < 45 && s.brief)}>{text}</span>}
       {big && !photo && post.poll && <span {...stylex.props(s.poll)}>{post.poll.options.slice(0, 3).map((o) => <span key={o.id} {...stylex.props(s.option)}>{o.label}</span>)}</span>}
       {kind && <span {...stylex.props(s.kind, !!photo && s.chip)}><Icon as={kind} size={18} /></span>}
-      <span {...stylex.props(s.foot)}><Avatar who={post.author} size={24} /><span {...stylex.props(s.name)}>{firstName(post.author.name)}</span>{!!post.likes && <span {...stylex.props(s.n)}><Icon as={Heart} size={15} />{count(post.likes)}</span>}{post.commentCount > 0 && <span {...stylex.props(s.n)}><Icon as={MessageCircle} size={15} />{count(post.commentCount)}</span>}</span>
+      <span data-autor-azulejo {...stylex.props(s.foot)}><Avatar who={post.author} size={24} /><span {...stylex.props(s.name)}>{firstName(post.author.name)}</span>{!!post.likes && <span {...stylex.props(s.n)}><Icon as={Heart} size={15} />{count(post.likes)}</span>}{post.commentCount > 0 && <span {...stylex.props(s.n)}><Icon as={MessageCircle} size={15} />{count(post.commentCount)}</span>}</span>
     </Go>
   </li>;
 }
-export const Mosaic = ({ posts, to = (p) => `/p/${p.id}` }: { posts: Post[]; to?: (p: Post) => string }) => <ul data-fluxo {...stylex.props(s.grid)}>{posts.map((p, i) => <Tile key={p.id} post={p} at={i} to={to(p)} end={i > 0 && i === posts.length - 1 ? { '--c3': fill(posts.length, 3), '--c2': fill(posts.length, 2) } as CSSProperties : undefined} />)}</ul>;
+export const Mosaic = ({ posts, discover, to = (p) => `/p/${p.id}` }: { posts: Post[]; discover?: 'destaque' | 'lista'; to?: (p: Post) => string }) => <ul data-mosaico={discover} data-fluxo {...stylex.props(s.grid)}>{posts.map((p, i) => <Tile key={p.id} illustrate={discover === 'destaque'} post={p} at={i} to={to(p)} end={i > 0 && i === posts.length - 1 ? { '--c3': fill(posts.length, 3), '--c2': fill(posts.length, 2) } as CSSProperties : undefined} />)}</ul>;

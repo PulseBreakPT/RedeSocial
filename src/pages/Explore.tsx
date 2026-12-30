@@ -1,3 +1,5 @@
+import './social.css';
+import './explore.css';
 import { Subjects } from '../features/Subjects';
 import { topicName } from '../features/topic';
 import { useView } from '../lib/view';
@@ -34,14 +36,22 @@ export default function Explore() {
   return (
     <Page title={t('Explorar')} sub={<span className="c-comp">{t('O que se anda a passar por aí')}</span>} above={<Go to="/pesquisa" className="a-procura" ground={INK} {...{ 'aria-label': t('Pesquisar') }}><Icon as={Search} size={19} />{t('Gente, comunidades, assuntos…')}</Go>}
       tabs={[{ id: 'tudo', label: t('Tudo'), icon: Compass }, { id: 'perto', label: t('Perto de ti'), icon: MapPin }, { id: 'fotos', label: t('Fotografias'), icon: Image }, { id: 'videos', label: t('Vídeos'), icon: Clapperboard }, { id: 'conversas', label: t('Conversas'), icon: MessageCircle }]} tab={what} onTab={setWhat}
-      tabEnd={<Menu label={t('Ordem e assunto')} icon={SlidersHorizontal} items={() => [{ label: t('As mais faladas'), icon: Flame, on: !order, run: () => setOrder('') }, { label: t('Mais recentes'), icon: Clock, on: !!order, run: () => setOrder('recentes') }, ...(data?.topics.length ? [{ label: t('Todos os assuntos'), icon: Hash, on: !topic, run: () => setTopic('') }, ...data.topics.map((k) => ({ label: topicName(k), icon: Hash, on: topic === k, run: () => setTopic(k) }))] : [])]} />} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton><GoButton icon={Radio} to="/diretos" style={tight}>{t('Diretos')}</GoButton></>}>
+      tabEnd={!!data?.topics.length && <Menu label={t('Filtrar por assunto')} icon={SlidersHorizontal} items={() => [{ label: t('Todos os assuntos'), icon: Hash, on: !topic, run: () => setTopic('') }, ...data.topics.map((k) => ({ label: topicName(k), icon: Hash, on: topic === k, run: () => setTopic(k) }))]} />} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton><GoButton icon={Radio} to="/diretos" style={tight}>{t('Diretos')}</GoButton></>}>
       <Columns side={<Aside without="tendencias" />}>
         <Subjects slim on={topic} pick={setTopic} />
-        {found.error ? <Failed error={found.error} retry={() => void found.refetch()} /> : !found.data ? <PostSkeleton /> : posts.length > 0 && <Card><Pad><Heading>{what === 'perto' ? t('Em {city}', { city: me.city ?? '' }) : what === 'fotos' ? t('Fotografias') : what === 'videos' ? t('Vídeos') : what === 'conversas' ? t('Onde se está a conversar') : topic ? topicName(topic) : order ? t('Acabadinho de publicar') : t('O que mais agrada agora')}</Heading></Pad><Mosaic posts={top} />{!rest.length && more}</Card>}
+        <div className="e-ordem" style={INK} role="group" aria-label={t('Ordem das publicações')}>
+          <button type="button" aria-pressed={!order} onClick={() => setOrder('')}><Icon as={Flame} size={18} />{t('Em destaque')}</button>
+          <button type="button" aria-pressed={!!order} onClick={() => setOrder('recentes')}><Icon as={Clock} size={17} />{t('Recentes')}</button>
+        </div>
+        {found.error ? <Failed error={found.error} retry={() => void found.refetch()} /> : !found.data ? <PostSkeleton /> : posts.length > 0 && <Card>
+          {topic && <Pad><Heading>{topicName(topic)}</Heading></Pad>}
+          <Mosaic posts={top} discover={order ? 'lista' : 'destaque'} />
+          {!rest.length && more}
+        </Card>}
         {what === 'tudo' && !!data?.trends.length && <Card><Pad><Heading action={<Menu label={t('Esconder uma etiqueta em alta')} items={() => [...data.trends.slice(0, 8).map((k) => ({ label: t('Esconder #{tag}', { tag: k.tag }), icon: EyeOff, run: () => off.set(k.tag, true, t('Combinado, já não aparece Em alta.')) })), off.list.length > 0 && { label: t('Voltar a mostrar todas'), run: () => off.list.forEach((k) => off.set(k.target, false)) }]} />}>{t('Em alta')}</Heading></Pad><Trending trends={data.trends} /></Card>}
         {what === 'tudo' && me.tags.length > 0 && <Card><Pad><Heading>{t('Etiquetas que segues')}</Heading><div {...stylex.props(s.tags)}>{me.tags.map((k) => <Go key={k} to={`/etiqueta/${encodeURIComponent(k)}`} style={s.tag}>#{k}</Go>)}</div></Pad></Card>}
         {what === 'tudo' && !!people?.length && <Card style={s.rail}><Pad><Heading action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{t('Se calhar conheces')}</Heading></Pad><Rail>{people.slice(0, 12).map((p) => <PersonCard key={p.id} who={p} drop rail />)}</Rail></Card>}
-        {rest.length > 0 && <Card><Pad><Heading>{t('E ainda')}</Heading></Pad><Mosaic posts={rest} />{more}</Card>}
+        {rest.length > 0 && <Card><Pad><Heading>{t('E ainda')}</Heading></Pad><Mosaic posts={rest} discover="lista" />{more}</Card>}
         {what === 'tudo' && near.length > 0 && <Card><Pad><Heading action={<GoButton small variant="text" to="/eventos">{t('Ver todos')}</GoButton>}>{t('A que podes ir')}</Heading></Pad><ul>{near.map((e) => <Row key={e.id} lead={<Avatar who={e.host} size={48} />} title={e.name} sub={[e.days ? t('Dia por escolher') : fullDate(e.at), e.place].filter(Boolean).join(', ')} to={`/eventos/${e.id}`} />)}</ul></Card>}
         {what === 'tudo' && !!data?.groups.length && <Card><Pad><Heading action={<GoButton small variant="text" to="/grupos">{t('Ver todas')}</GoButton>}>{t('Comunidades a descobrir')}</Heading></Pad><Clubs>{data.groups.slice(0, 4).map((g) => <Club key={g.id} group={g} />)}</Clubs></Card>}
         {what === 'tudo' && !!data?.topics.length && <Card><Pad><Heading action={<Button small variant="text" onClick={async () => { if (await ask({ title: t('Esquecer tudo o que aprendemos?'), text: t('As publicações ainda ocultas por denúncia mantêm-se fora das recomendações.'), yes: t('Recomeçar') })) reset.mutate(undefined); }}>{t('Recomeçar')}</Button>}>{t('Quero ver mais sobre')}</Heading><div style={{ paddingTop: 12 }}><Chips label={t('Temas que queres ver mais')} value={on} onChange={(k) => tune.mutate({ topic: k, choice: on.includes(k) ? 0 : 1 })} options={data.topics.map((k) => [k, topicName(k)])} /></div></Pad></Card>}
