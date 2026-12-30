@@ -14,9 +14,9 @@ const msg=(id:string)=>({id,from:{id:'outro'},at:Date.now(),kind:'texto',text:id
 const recent={items:[msg('recente')],next:'recente'},older={items:[msg('antiga-a'),msg('antiga-b'),msg('recente')]};
 function later<T>(){let resolve!:(v:T)=>void,reject!:(e:Error)=>void;const promise=new Promise<T>((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};}
 const slow={timeout:10000};
-async function draw(get:(take:number)=>Promise<unknown>){
+async function draw(get:(take:number)=>Promise<unknown>,writable=false){
  vi.stubGlobal('matchMedia',()=>({matches:false,addEventListener(){},removeEventListener(){}}));vi.stubGlobal('ResizeObserver',class{observe(){} disconnect(){}});vi.stubGlobal('CSS',{escape:(s:string)=>s});
- HTMLElement.prototype.scrollBy=vi.fn();queryClient.setQueryData(q('getMe').queryKey,me);rpc.mockImplementation((op,input)=>op==='getChat'?Promise.resolve(chat):op==='getMessages'?get(input.take):Promise.resolve([]));
+ HTMLElement.prototype.scrollBy=vi.fn();queryClient.setQueryData(q('getMe').queryKey,me);rpc.mockImplementation((op,input)=>op==='getChat'?Promise.resolve(writable?{...chat,canWrite:true}:chat):op==='getMessages'?get(input.take):Promise.resolve([]));
  const {Thread}=await import('./Thread');render(<QueryClientProvider client={queryClient}><MemoryRouter><Thread id={chat.id} header={()=>null}/></MemoryRouter></QueryClientProvider>);await screen.findByText('recente',{},slow);
 }
 afterEach(()=>{cleanup();queryClient.clear();vi.clearAllMocks();vi.unstubAllGlobals();});
@@ -43,4 +43,9 @@ it('termina o salto ao atingir o limite existente de mensagens carregadas',async
  await draw(async()=>recent);fireEvent.click(screen.getByRole('button',{name:'Mensagem fixada: Citada A'}));
  await waitFor(()=>expect(toast).toHaveBeenCalledWith('Não foi possível localizar esta mensagem nas mensagens disponíveis.'),slow);
  expect(rpc.mock.calls.filter(([op])=>op==='getMessages').map(([,i])=>i.take)).toEqual([60,180,540,1500]);
+},45000);
+
+it('marca texto recém escrito para a confirmação de troca antes de guardar o rascunho',async()=>{
+ const guard=await import('../lib/accountDraftGuard'),spy=vi.spyOn(guard,'markDraftActivity');await draw(async()=>recent,true);const field=await screen.findByRole('textbox',{name:'Escreve uma mensagem'},slow);
+ fireEvent.change(field,{target:{value:'Texto só para teste'}});expect(spy).toHaveBeenCalledWith(expect.any(Number),expect.any(Symbol),me.id,true);cleanup();expect(spy).toHaveBeenLastCalledWith(expect.any(Number),expect.any(Symbol),me.id,false);spy.mockRestore();
 },45000);
