@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 48 rotas, 134 melhorias diferentes e 244 contando cada uma em todas as páginas onde se vê.
+São 48 rotas, 135 melhorias diferentes e 245 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -113,6 +113,7 @@ São 48 rotas, 134 melhorias diferentes e 244 contando cada uma em todas as pág
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
 - Os pedidos vêm em linhas, com os botões ao lado, também no computador.
 - Sem listas, há quatro ideias prontas a começar.
+- Nas sugestões vêm primeiro as pessoas novas; a seguir, com caras, com quem falar e quem apresentar entre os teus amigos.
 
 ### Aniversários · `/aniversarios`
 
