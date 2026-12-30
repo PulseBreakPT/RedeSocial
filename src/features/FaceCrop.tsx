@@ -14,7 +14,7 @@ const SIDE = 280, OUT = 640, MAX = 4, between = (n: number, a: number, b: number
 const s = stylex.create({
   stage: { position: 'relative', width: SIDE, height: SIDE, marginInline: 'auto', overflow: 'hidden', borderRadius: 24, backgroundColor: c.inset, touchAction: 'none', cursor: 'grab', userSelect: 'none', outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 3 },
   img: { position: 'absolute', left: '50%', top: '50%', maxWidth: 'none', pointerEvents: 'none' },
-  hole: { position: 'absolute', inset: 6, borderRadius: '50%', boxShadow: '0 0 0 200px #0b0b0ca6, inset 0 0 0 2px #ffffff', pointerEvents: 'none' },
+  hole: { position: 'absolute', inset: 6, borderRadius: '50%', boxShadow: '0 0 0 200px #111111a6, inset 0 0 0 2px #ffffff', pointerEvents: 'none' },
 });
 
 function Crop({ img, onDone, onClose }: { img: HTMLImageElement; onDone: (file: File) => void; onClose: () => void }) {

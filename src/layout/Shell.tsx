@@ -65,15 +65,15 @@ const s = stylex.create({
   group: { display: 'grid', gap: 2 },
   label: { paddingInline: 12, paddingBottom: 4, fontSize: 12, fontWeight: 500, color: c.muted },
   link: {
-    position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, paddingInline: 12, borderRadius: 'var(--vez)', cornerShape: 'bevel', fontSize: 16, fontWeight: 500,
+    position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, paddingInline: 12, borderRadius: 12, fontSize: 16, fontWeight: 500,
     color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
     transitionProperty: 'background-color, color', transitionDuration: '150ms',
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -2,
   },
   linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: { default: c.ink, ':hover': c.ink }, fontWeight: 700 },
-  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 'var(--vez)', cornerShape: 'bevel', outline: '1px solid var(--filete)', outlineOffset: -4, color: 'var(--on-pick)', backgroundColor: 'var(--pick)', transitionProperty: 'translate, width', transitionDuration: '200ms', transitionTimingFunction: ease.out },
+  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: c.deck2, transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
   linkText: { flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  pill: { minWidth: 22, paddingInline: 4, borderRadius: 6, backgroundColor: c.solid, color: c.onSolid, fontSize: 13, fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
+  pill: { minWidth: 22, paddingInline: 4, borderRadius: 99, backgroundColor: c.solid, color: c.onSolid, fontSize: 13, fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
   utility: { position: 'sticky', bottom: 0, display: 'flex', alignItems: 'center', gap: 4, marginTop: 'auto', marginInline: -12, paddingBlock: 8, paddingInline: 12, backgroundColor: c.deck, '::before': { content: '""', position: 'absolute', insetInline: 0, bottom: '100%', height: 36, pointerEvents: 'none', backgroundImage: `linear-gradient(transparent, ${c.deck})` } },
   utilityItem: { justifySelf: 'center', color: c.muted }, mine: { flexGrow: 1, minWidth: 0, minHeight: 52, color: c.ink, lineHeight: 1.25 }, tight: { paddingInline: 0, gap: 0 }, top: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 },
   main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: 252, [bp.compact]: 0 } },
@@ -87,7 +87,7 @@ const s = stylex.create({
   homeOff: { display: { default: 'none', [bp.compact]: 'flex', [bp.phone]: 'none' } },
   backWord: { fontSize: 20, lineHeight: 1.2, whiteSpace: 'nowrap' },
   search: {
-    display: 'flex', alignItems: 'center', gap: 12, width: { default: 'clamp(230px, 32vw, 420px)', [bp.phone]: 44 }, minHeight: 44, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 12, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'background-color, border-color', transitionDuration: '150ms', transitionTimingFunction: ease.out, borderRadius: 'var(--vez)', cornerShape: 'bevel',
+    display: 'flex', alignItems: 'center', gap: 12, width: { default: 'clamp(230px, 32vw, 420px)', [bp.phone]: 44 }, minHeight: 44, flexGrow: { default: 0, [bp.phone]: 0.0001 }, marginLeft: { default: 0, [bp.phone]: 'auto' }, paddingInline: { default: 12, [bp.phone]: 12 }, overflow: 'hidden', cursor: 'text', transitionProperty: 'background-color, border-color', transitionDuration: '150ms', transitionTimingFunction: ease.out, borderRadius: 99,
     borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field, [bp.phone]: 'transparent' }, backgroundColor: { default: c.inset, [bp.phone]: 'transparent' }, color: c.muted, fontSize: 14,
   },
   searchOpen: { width: { default: 'clamp(300px, 46vw, 560px)', [bp.phone]: 44 }, flexGrow: { default: 0, [bp.phone]: 1 }, marginLeft: 0, borderColor: c.link, backgroundColor: c.inset, boxShadow: `0 0 0 1px ${c.link}` },
@@ -99,17 +99,17 @@ const s = stylex.create({
   homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 25 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
   me: { display: 'flex', alignItems: 'center', minHeight: 44, padding: 3, borderRadius: 12, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink },
   tabs: {
-    position: 'fixed', insetInline: 0, bottom: 0, zIndex: 7, width: '100%', paddingInline: 'max(6px, 50vw - 300px)', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', paddingTop: 4, paddingBottom: 'calc(4px + env(safe-area-inset-bottom))', color: c.ink,
+    position: 'fixed', insetInline: 0, bottom: 0, zIndex: 7, width: '100%', maxWidth: 600, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', paddingInline: 6, paddingTop: 4, paddingBottom: 'calc(4px + env(safe-area-inset-bottom))', color: c.ink,
     // O fundo é uma peça à parte, para poder encolher sem apertar o que leva dentro.
-    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, backgroundColor: c.deck },
+    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 0, backgroundColor: c.paper, boxShadow: `0 -1px ${c.rule}` },
   },
   tabsHidden: { display: 'none' },
   tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 0, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },
-  tabOn: { color: c.ink, fontWeight: 700 },
+  tabOn: { color: c.link, fontWeight: 700 },
   tabIcon: { position: 'relative', display: 'block' },
   // O ícone abre-se à volta do ponto, tal como as caras.
-  tabDot: { position: 'absolute', top: -1, right: -3, width: 8, height: 8, rotate: '45deg', backgroundColor: c.solid }, tabCut: { maskImage: 'radial-gradient(circle 7px at 21px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', rotate: '45deg', scale: 0.8, backgroundColor: c.solid },
-  fab: { justifySelf: 'center', width: 56, height: 48, backgroundColor: { default: c.act, ':hover': c.actHover }, color: c.onAct, outlineWidth: { default: 1, ':focus-visible': 2 }, outlineColor: { default: 'var(--filete)', ':focus-visible': c.link }, outlineOffset: { default: -5, ':focus-visible': 2 } },
+  tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 21px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
+  fab: { justifySelf: 'center', width: 48, height: 44, borderRadius: '16px 16px 16px 6px', backgroundColor: { default: c.solid, ':hover': c.solidHover }, color: c.onSolid },
 });
 
 
@@ -195,13 +195,13 @@ function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) 
 /** Encolher e abrir a barra. */
 const Fold = ({ rail }: { rail: boolean }) => <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />;
 
-const AQUI = { position: 'absolute', top: -9, left: -3, width: 28, height: 8, clipPath: 'var(--fio)', background: '#7198ff' } as const;
+const PILL = { position: 'absolute', zIndex: -1, inset: '-4px -17px', borderRadius: 99, background: 'light-dark(#edf1fe, #263862)' } as const;
 function MobileTab({ to, icon, label, count = 0 }: { to: string; icon: LucideIcon; label: string; count?: number }) {
   const dot = count > 0;
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
   // A primeira já lá está quando a barra aparece; só as seguintes entram com movimento.
   const [first, setFirst] = useState(on); if (first && !on) setFirst(false);
-  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={navCountLabel(to, label, count)} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)} style={{ zIndex: 0 }}>{on && <span data-pastilha={first ? '' : 'nova'} style={AQUI} />}<Icon as={icon} size={22} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
+  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={navCountLabel(to, label, count)} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)} style={{ zIndex: 0 }}>{on && <span data-pastilha={first ? '' : 'nova'} style={PILL} />}<Icon as={icon} size={22} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
@@ -275,7 +275,7 @@ function Workspace() {
         {strips}</>}
         <main id="conteudo" tabIndex={-1} style={{ display: 'contents' }}><Outlet context={strips} /></main>
       </div>
-      {!panel && <nav data-abas data-moldura data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
+      {!panel && <nav data-abas data-moldura={films ? '' : undefined} data-veu={films ? undefined : ''} data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
         <MobileTab to="/" icon={House} label={t('Início')} />
         <MobileTab to="/explorar" icon={Compass} label={t('Explorar')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />

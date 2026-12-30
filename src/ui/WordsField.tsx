@@ -12,7 +12,7 @@ const s = stylex.create({
   block: { display: 'block' },
   sr: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 8 },
-  chip: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: { default: 34, '@media (pointer: coarse)': 44 }, paddingInline: 12, borderRadius: 'var(--vez)', cornerShape: 'bevel', borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, fontSize: 14, fontWeight: 600, color: c.second, backgroundColor: c.paper, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
+  chip: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: { default: 34, '@media (pointer: coarse)': 44 }, paddingInline: 12, borderRadius: 99, borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, fontSize: 14, fontWeight: 600, color: c.second, backgroundColor: c.paper, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
 });
 
 /** Etiquetas que se escrevem e se juntam com Enter ou vírgula. */

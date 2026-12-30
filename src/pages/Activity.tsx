@@ -35,7 +35,7 @@ const s = stylex.create({
   row: { flexGrow: 1, display: 'flex', alignItems: 'flex-start', gap: 16, minHeight: 72, padding: 12, borderRadius: 16, textAlign: 'left', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
   face: { position: 'relative', flexShrink: 0 }, mark: { backgroundColor: c.ink, color: c.paper }, love: { backgroundColor: c.like },
   text: { flexGrow: 1, fontSize: 16, lineHeight: 1.45, overflowWrap: 'anywhere' }, said: { display: 'block', width: 'fit-content', maxWidth: '100%', marginBottom: 4, paddingBlock: 8, paddingInline: 12, borderRadius: 16, backgroundColor: c.hover }, what: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', color: c.second }, when: { display: 'block', color: c.muted, fontSize: 13 },
-  box: { flexShrink: 0, width: 22, height: 22, marginLeft: 14, accentColor: c.solid }, gone: { display: 'grid', placeItems: 'center', width: 48, height: 48, borderRadius: 'var(--vez)', cornerShape: 'bevel', backgroundColor: c.inset, color: c.muted },
+  box: { flexShrink: 0, width: 22, height: 22, marginLeft: 14, accentColor: c.solid }, gone: { display: 'grid', placeItems: 'center', width: 48, height: 48, borderRadius: '50%', backgroundColor: c.inset, color: c.muted },
   bar: { position: 'sticky', zIndex: 4, bottom: { default: 16, [bp.compact]: 'calc(92px + env(safe-area-inset-bottom))' }, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginInline: { default: 24, [bp.phone]: 10 }, marginTop: 14, padding: 8, paddingLeft: 18, borderRadius: 16, backgroundColor: c.deck, color: c.ink, boxShadow: c.float }, n: { flexGrow: 1, fontWeight: 600 },
 });
 type Span = '' | '7' | '30' | '365' | 'datas';

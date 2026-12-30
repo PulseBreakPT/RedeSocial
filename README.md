@@ -38,19 +38,16 @@ Práticas copiadas desse mesmo artigo: código e dados pedidos ao mesmo tempo qu
 
 ## Desenho
 
-A identidade está em [docs/identidade.md](docs/identidade.md): preto e branco como a calçada, o azul do azulejo em segundo.
+O tema **misto** combina um menu lateral escuro com uma barra clara no Início. As prévias das histórias e a caixa de publicação partilham a primeira superfície. As histórias de visualização única ficam sem prévia. A vista ativa tem um sublinhado azul. Uma linha liga as publicações de texto à primeira resposta quando há espaço. Em ecrãs largos, a saudação fica na coluna dos contactos. No telemóvel a navegação fica ao fundo, fora da área reservada aos gestos do sistema. O claro e o escuro continuam disponíveis através de `MORE_TONES` em `src/lib/prefs.ts`. As histórias abertas, os vídeos, as chamadas e os avisos mantêm o fundo escuro.
+A base é neutra. A cor é rara e cada uma quer dizer uma só coisa:
 
-O tema **misto** junta uma moldura preta (topo, menu lateral e barra de baixo) a uma folha clara com cartões brancos. Cada zona tem o seu desenho de calçada no cabeçalho. Tudo em que se toca tem o canto cortado, como pedra de cantaria. A vista ativa tem um fio azul com um losango e o que está escolhido fica com fundo azul. As histórias de visualização única ficam sem prévia. Uma linha liga as publicações de texto à primeira resposta quando há espaço. No telemóvel a navegação fica ao fundo, fora da área reservada aos gestos do sistema. O claro e o escuro continuam disponíveis através de `MORE_TONES` em `src/lib/prefs.ts`. As histórias abertas, os vídeos, as chamadas e os avisos mantêm o fundo escuro.
-A cor é rara e cada uma quer dizer uma só coisa:
-
-| Cor | Quer dizer |
+| Cor | Significa |
 | --- | --- |
-| Preto e branco | A casa: moldura, folha e botão principal |
-| Azul | Escolhido, ativo, por ler e ligações |
+| Azul | O que podes fazer, o que é teu e o que é novo para ti |
 | Rosa | Um gosto |
 | Verde | Está online |
 | Âmbar | Guardado |
-| Vermelho | Erro, recusar ou apagar |
+| Tijolo | Erro ou ação que apaga |
 
 Os avatares têm seis tons suaves, com a mesma claridade, só para distinguir as pessoas. As cores estão em `src/theme/tokens.stylex.ts`.
 

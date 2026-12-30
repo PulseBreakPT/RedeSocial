@@ -7,14 +7,14 @@ import { Icon } from './controls';
 
 const TOUCH = '@media (pointer: coarse)';
 const s = stylex.create({
-  segments: { position: 'relative', display: 'flex', gap: 4, padding: 4, borderRadius: 'var(--vez)', cornerShape: 'bevel', backgroundColor: c.hover, overflowX: 'auto', scrollbarWidth: 'none' },
+  segments: { position: 'relative', display: 'flex', gap: 4, padding: 4, borderRadius: 12, backgroundColor: c.hover, overflowX: 'auto', scrollbarWidth: 'none' },
   segment: {
-    position: 'relative', flexGrow: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: { default: 40, [TOUCH]: 44 }, paddingInline: 12, borderRadius: 'var(--vez)', cornerShape: 'bevel',
+    position: 'relative', flexGrow: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: { default: 40, [TOUCH]: 44 }, paddingInline: 12, borderRadius: 8,
     fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: { default: c.second, ':hover': c.ink },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
-  segmentOn: { color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' } }, segmentFree: { backgroundColor: { default: c.paper, ':hover': c.inset }, color: c.ink, boxShadow: '0 1px 2px #1414141f' },
-  segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 'var(--vez)', cornerShape: 'bevel', outline: '1px solid var(--filete)', outlineOffset: -4, color: 'var(--on-pick)', backgroundColor: 'var(--pick)', transitionProperty: 'translate, width', transitionDuration: '200ms', transitionTimingFunction: ease.out },
+  segmentOn: { color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' } }, segmentFree: { backgroundColor: { default: c.paper, ':hover': c.inset }, color: c.ink, boxShadow: '0 1px 2px #1919191f' },
+  segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 8, backgroundColor: 'var(--pick)', boxShadow: '0 1px 3px #19191926', transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
 });
 
 export function Segments<T extends string>({ label, value, options, answer, onChange }: { label: string; value: T; options: [T, string, LucideIcon?][]; /** Resposta a um convite: `vou` a verde, `nao` a vermelho. */ answer?: boolean; onChange: (v: T) => void }) {
