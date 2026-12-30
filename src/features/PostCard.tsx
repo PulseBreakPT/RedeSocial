@@ -238,7 +238,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
   useSeen(ref, p.id, p.author.id !== me.id);
   if (outer.repostOf === null) return <Card as="article"><div {...stylex.props(s.lead)} style={{ paddingBottom: 14 }}><Icon as={Repeat2} size={16} />{t('{name} republicou algo que já não está cá', { name: outer.author.name })}</div></Card>;
   // De quem ainda não se conhece, o motivo vem à frente.
-  const hint = outer.part === 'novos' ? outer.why.find((w) => w !== 'É recente') : undefined, [label, icon] = AUDIENCE[p.audience], Aud = p.group ? UsersRound : icon;
+  const hint = outer.part === 'novos' ? outer.why.find((w) => w !== 'É recente') : undefined, [audience, icon] = AUDIENCE[p.audience], label = p.group ? 'Publicação da comunidade' : audience, Aud = p.group ? UsersRound : icon;
   return (
     <article ref={ref} data-p={outer.id}
       data-fio-curto={(!p.media.length && !p.words && !p.poll && !p.link && !p.event && p.quote === undefined && !p.warn) || undefined}
