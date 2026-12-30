@@ -13,7 +13,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 5. Ajuda quem chega, um passo de cada vez, e junta o que se perdeu e as conversas a meio. (novo)
 
 **Lógica**
-1. As vistas ficam entre a caixa de publicação e o feed. Podes retirar «Só por ver» diretamente acima dos resultados. Publicações novas esperam num botão, com as caras de quem publicou, para a página não saltar enquanto lês. Noutra página, um ponto no Início diz que chegaram. Carregar em Início estando lá sobe ao topo e, já no topo, atualiza.
+1. As vistas ficam entre a caixa de publicação e o feed. Podes retirar «Só por ver» diretamente acima dos resultados. Publicações novas esperam num botão, com as caras de quem publicou, para a página não saltar enquanto lês. Noutra página, um ponto no Início diz que chegaram. As tuas comunidades têm o mesmo ponto no menu quando há publicações por ver. Carregar em Início estando lá sobe ao topo e, já no topo, atualiza.
 2. O separador escolhido mantém-se durante a visita.
 3. Uma lista apagada devolve-te a «Para ti», em vez de um Início vazio. (novo)
 4. «Recente» segue só a hora, sem algoritmo.
