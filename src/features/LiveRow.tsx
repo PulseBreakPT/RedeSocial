@@ -14,7 +14,7 @@ type Now = Out<'commentPulse'>;
 const EVERY = 25_000, TELL = 3_000;
 export function LiveRow({ post, text }: { post: Post; text: string }) {
   const [now, setNow] = useState<Now>({ here: 0, writing: [] }), told = useRef(0), was = useRef(text);
-  const beat = useRef<(writing?: boolean) => void>(() => {}); beat.current = (writing) => { if (document.visibilityState !== 'visible' || !navigator.onLine) return; void rpc('commentPulse', { post: post.id, ...(writing !== undefined && { writing }) }).then(setNow, () => {}); };
+  const beat = useRef<(writing?: boolean) => void>(() => {}); beat.current = (writing) => { if (document.visibilityState !== 'visible' || !navigator.onLine) return; void rpc('commentPulse', { post: post.id, ...(writing !== undefined && { writing }) }).then((r) => { if (r) setNow(r); }, () => {}); };
   useEffect(() => {
     let again: ReturnType<typeof setTimeout> | undefined; beat.current(); const k = setInterval(() => beat.current(), EVERY), look = () => { if (document.visibilityState === 'visible') beat.current(); };
     // Quem escreve diz-se logo; ao fim de uns segundos sem mais nada, volta-se a perguntar e o nome sai.
