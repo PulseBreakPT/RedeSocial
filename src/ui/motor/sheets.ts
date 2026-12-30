@@ -36,7 +36,7 @@ export function adopt(el: HTMLElement) { if (sheets.has(el)) return; sheets.set(
 /** Depois de o React a tirar, a janela fica um instante para sair pelo sítio certo. Já não se lhe pode tocar. */
 export function leave(el: HTMLElement) {
   const s = sheets.get(el); size.unobserve(el); if (!s?.high || still() || !el.animate) return; sheets.delete(el);
-  const shade = document.createElement('div'); shade.setAttribute('aria-hidden', 'true'); Object.assign(shade.style, { position: 'fixed', inset: '0', zIndex: '58', pointerEvents: 'none', backgroundColor: '#19191999' }); document.body.append(shade);
+  const shade = document.createElement('div'); shade.setAttribute('aria-hidden', 'true'); Object.assign(shade.style, { position: 'fixed', inset: '0', zIndex: '58', pointerEvents: 'none', backgroundColor: '#14141499' }); document.body.append(shade);
   const fade = shade.animate([{ opacity: Number(el.style.getPropertyValue('--fundo') || 1) }, { opacity: 0 }], { duration: TIME.medio, easing: OUT, fill: 'forwards' }); fade.onfinish = fade.oncancel = () => shade.remove(); if (el.dataset.saiu !== undefined) return;
   el.inert = true; el.setAttribute('aria-hidden', 'true'); el.removeAttribute('open'); Object.assign(el.style, { display: 'block', position: 'fixed', zIndex: '59', inset: '0', pointerEvents: 'none', animationName: 'none' }); document.body.append(el);
   const gone = () => el.remove(), r = seen(s.from); if (r) return morph(el, s.from!, r, false, gone);

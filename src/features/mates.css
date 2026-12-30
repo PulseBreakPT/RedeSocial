@@ -10,7 +10,7 @@
 /* A nota de quem está cá vem como um balão de fala. */
 .r-nota { display: block; width: fit-content; max-width: 100%; margin-top: 4px; padding: 5px 11px 6px; overflow: hidden; border-radius: 6px 16px 16px; background: var(--hover); color: var(--second); font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .r-atos { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; flex: none; }
-.r-falar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--soft); color: var(--link); transition: background-color .15s, color .15s; }
+.r-falar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--vez); corner-shape: bevel; background: var(--soft); color: var(--link); transition: background-color .15s, color .15s; }
 .r-falar:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 
 @media (hover: hover) {

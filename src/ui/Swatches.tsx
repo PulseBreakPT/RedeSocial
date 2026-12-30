@@ -6,8 +6,8 @@ import { FACE_TONES, PAPERS } from './controls';
 const TONE_NAMES = ['Azul', 'Malva', 'Terracota', 'Areia', 'Salva', 'Petróleo'];
 const s = stylex.create({
   swatches: { display: 'flex', flexWrap: 'wrap', gap: 2 },
-  swatch: { width: 44, height: 44, display: 'grid', placeItems: 'center', borderRadius: '50%', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
-  chip: { width: 28, height: 28, borderRadius: '50%', boxShadow: `0 0 0 1px ${c.edge}` },
+  swatch: { width: 44, height: 44, display: 'grid', placeItems: 'center', borderRadius: 8, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
+  chip: { width: 28, height: 28, borderRadius: 6, boxShadow: `0 0 0 1px ${c.edge}` },
   chipOn: { boxShadow: `0 0 0 2px ${c.paper}, 0 0 0 4px ${c.link}` },
 });
 

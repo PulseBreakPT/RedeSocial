@@ -27,7 +27,7 @@ const s = stylex.create({
   sheet: { flexGrow: 1, paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 56, [bp.phone]: 24 }, borderRadius: '24px 24px 0 0', backgroundColor: c.wash, color: c.ink },
   split: { display: 'grid', gridTemplateColumns: { default: '236px minmax(0, 780px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: 40, [bp.compact]: 24 } },
   nav: { position: { default: 'sticky', [bp.compact]: 'relative' }, top: { default: 12, [bp.compact]: 0 }, display: 'flex', flexDirection: { default: 'column', [bp.compact]: 'row' }, gap: { default: 2, [bp.compact]: 8 }, overflowX: { default: null, [bp.compact]: 'auto' } },
-  link: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, paddingInline: 14, borderRadius: 12, fontSize: 16, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', [bp.compact]: c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
+  link: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, paddingInline: 14, borderRadius: 'var(--vez)', cornerShape: 'bevel', fontSize: 16, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', [bp.compact]: c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
   on: { backgroundColor: 'var(--pick)', color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' }, fontWeight: 600 },
 });
 

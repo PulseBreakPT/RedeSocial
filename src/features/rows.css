@@ -2,14 +2,14 @@
 /* Comunidade: a capa diz quem é, o corpo diz o que lá se passa. */
 .r-clubes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; padding: 0 24px 24px; }
 .r-clube { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); }
-.r-capa { position: relative; display: flex; align-items: center; gap: 12px; min-height: 92px; padding: 16px; background-image: linear-gradient(#2f292b73, #1f1b1ca6); color: #fff; }
+.r-capa { position: relative; display: flex; align-items: center; gap: 12px; min-height: 92px; padding: 16px; background-image: linear-gradient(#20202273, #141414a6); color: #fff; }
 .r-capa:focus-visible, .r-dito:focus-visible { outline: 2px solid var(--link); outline-offset: -4px; }
 .r-capa-foto { position: absolute; z-index: -1; inset: 0; }
-.r-capa-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #131112d9, #131112a8); }
+.r-capa-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0f0f10d9, #0f0f10a8); }
 .r-cara { flex: none; padding: 3px; border-radius: 16px; background: #ffffff2e; }
 .r-titulo { display: block; font: 700 20px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; text-wrap: balance; }
 .r-conta { display: block; margin-top: 3px; color: #ffffffd9; font-size: 13px; }
-.r-novas { flex: none; align-self: flex-start; margin-left: auto; padding: 3px 9px; border-radius: 99px; background: #fff; color: #1f1b1c; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.r-novas { flex: none; align-self: flex-start; margin-left: auto; padding: 3px 9px; border-radius: 6px; background: #fff; color: #141414; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .r-corpo { flex: 1; display: grid; align-content: space-between; gap: 12px; padding: 16px; }
 .r-dito { display: flex; gap: 12px; margin: -6px -8px; padding: 6px 8px; border-radius: 12px; font-size: 16px; line-height: 1.4; }
 .r-dito small { display: block; color: var(--muted); font-size: 13px; } .r-dito small b { color: var(--ink); font-weight: 700; }
@@ -30,9 +30,9 @@
 .r-selo { background: var(--act); color: var(--on-act); }
 .r-selo[data-tom='gosto'] { background: #d42a55; color: #fff; } .r-selo[data-tom='gente'] { background: #2a5bea; color: #fff; } .r-selo[data-tom='data'] { background: #127a44; color: #fff; }
 .r-reagiu { background: none; } .r-foto { flex: none; align-self: center; margin-left: auto; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
-.r-so { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--hover); color: var(--second); }
+.r-so { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--vez); corner-shape: bevel; background: var(--hover); color: var(--second); }
 .r-quando { display: block; color: var(--muted); font-size: 13px; }
-.r-novo { background: color-mix(in srgb, var(--link) 7%, transparent); } .r-aviso + .r-novo { margin-top: 4px; } .r-novo .r-quando { color: var(--link); font-weight: 600; } .r-novo .r-quando::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--link); }
+.r-novo { background: color-mix(in srgb, var(--link) 7%, transparent); } .r-aviso + .r-novo { margin-top: 4px; } .r-novo .r-quando { color: var(--link); font-weight: 600; } .r-novo .r-quando::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; rotate: 45deg; scale: .85; background: var(--link); }
 .r-citado { display: block; width: fit-content; margin: 4px 0; padding: 7px 12px; border-radius: 6px 16px 16px; background: var(--hover); color: var(--ink); font-size: 14px; }
 .r-citado[data-meu] { padding: 0; border-radius: 0; background: none; color: var(--second); }
 .r-gestos { display: flex; flex-wrap: wrap; gap: 8px; margin-right: -44px; padding: 0 0 12px 72px; }

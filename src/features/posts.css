@@ -1,7 +1,8 @@
 /* A mesma publicação no Início, na pesquisa, nas comunidades e no perfil.
    As cores dos estados de gosto, republicação e guardado vêm do cartão. */
-article[data-p] > div { background-color: light-dark(#fff, #191919); }
-[data-interacoes] { padding-block: 4px; margin-top: 4px; }
+/* Comentar e gostar são pastilhas: o que mais se faz tem corpo, o resto é só o desenho. */
+[data-interacoes] > [data-comentar], [data-interacoes] [data-gostar] { background: light-dark(#f4f4f6, #303033) padding-box; border-block: 4px solid #0000; padding-inline: 12px; }
+[data-interacoes] { padding-block: 4px; margin-top: 4px; border-top: 0; }
 [data-interacoes] > button,
 [data-interacoes] > span > [data-gostar] { transition: color .16s, background-color .16s, scale .14s; }
 [data-interacoes] button:enabled:not([aria-disabled]):active { scale: .94; }
@@ -10,7 +11,7 @@ article[data-p] > div { background-color: light-dark(#fff, #191919); }
 [data-resposta] { position: relative; padding-top: 8px; }
 [data-resposta] > span:last-child > span:first-child { font-size: .875rem; line-height: 1.5; padding: 8px 14px; }
 [data-resposta] > span:last-child > span + span { font-size: .8125rem; }
-[data-responder] > span:last-child { padding: 10px 16px; border-radius: 99px; }
+[data-responder] > span:last-child { padding: 10px 16px; border-radius: var(--vez); corner-shape: bevel; }
 @container (max-width: 559px) {
   [data-interacoes] { justify-content: flex-start; gap: clamp(0px, 2cqi, 12px); margin-inline: 8px; }
   [data-interacoes] [data-guardar] { margin-left: auto; }
@@ -24,5 +25,5 @@ article[data-p] > div { background-color: light-dark(#fff, #191919); }
   [data-interacoes] [data-comentar]:hover, [data-interacoes] [data-comentar][aria-expanded=true] { color: light-dark(#2a5cea, #aec1f7); background: light-dark(#edf2ff, #23325b); }
   [data-interacoes] [data-gostar]:hover { color: light-dark(#ba1c4b, #ff86a4); background: light-dark(#fff0f4, #492236); }
   [data-interacoes] [data-guardar]:hover { color: light-dark(#905400, #f8cb6a); background: light-dark(#fff6e3, #463522); }
-  [data-responder]:hover > span:last-child, [data-resposta]:hover > span:last-child > span:first-child { background-color: light-dark(#f0f0f0, #333333); }
+  [data-responder]:hover > span:last-child, [data-resposta]:hover > span:last-child > span:first-child { background-color: light-dark(#ededf0, #303033); }
 }

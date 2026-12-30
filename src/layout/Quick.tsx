@@ -19,11 +19,11 @@ import { swallow } from '../ui/swallow';
 import '../features/plus.css';
 
 const s = stylex.create({
-  box: { position: 'fixed', inset: 'auto 0 calc(84px + env(safe-area-inset-bottom)) 0', margin: '0 auto', padding: 8, width: 'calc(100% - 24px)', maxWidth: 460, maxHeight: '70dvh', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 24, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, '::backdrop': { backgroundColor: '#11111199' } },
+  box: { position: 'fixed', inset: 'auto 0 calc(84px + env(safe-area-inset-bottom)) 0', margin: '0 auto', padding: 8, width: 'calc(100% - 24px)', maxWidth: 460, maxHeight: '70dvh', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 24, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, '::backdrop': { backgroundColor: '#0b0b0c99' } },
   row: { display: 'flex', alignItems: 'center', gap: 16, width: '100%', minHeight: 52, paddingInline: 12, borderRadius: 16, fontSize: 16, fontWeight: 600, textAlign: 'left', backgroundColor: { default: 'transparent', ':hover': c.hover, ':active': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -2 },
-  dot: { display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 12, backgroundColor: c.inset },
-  first: { backgroundColor: c.solid, color: c.onSolid },
-  find: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 48, marginTop: 8, paddingInline: 16, borderRadius: 99, backgroundColor: c.hover, color: c.muted, fontSize: 16, textAlign: 'left' },
+  dot: { display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 'var(--vez)', cornerShape: 'bevel', backgroundColor: c.inset },
+  first: { backgroundColor: c.act, color: c.onAct },
+  find: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 48, marginTop: 8, paddingInline: 16, borderRadius: 'var(--vez)', cornerShape: 'bevel', backgroundColor: c.hover, color: c.muted, fontSize: 16, textAlign: 'left' },
 });
 export type From = 'criar' | 'inicio' | 'explorar' | 'mensagens' | 'menu';
 type One = { label: string; icon: LucideIcon; to?: string; run?: () => void };

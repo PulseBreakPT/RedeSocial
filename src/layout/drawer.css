@@ -14,7 +14,6 @@
 
 .g-topo { margin: 8px 8px 0; padding: 12px 4px 12px 12px; background: var(--inset); border-radius: 16px; }
 .g-nome { padding: 20px 20px 4px; font-size: .875rem; color: var(--second); }
-.g-linha[aria-current] { background: var(--inset); color: var(--link); }
 .g-corre { scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
 .g-corre > * { scroll-snap-align: start; }
 .g-conta { font-variant-numeric: tabular-nums; }

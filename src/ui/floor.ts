@@ -18,7 +18,11 @@ const urls = FLOORS.map(([, w, h, inside]) => `url("data:image/svg+xml,${encodeU
 export const floor = (n = 0, scale = 1) => ({ '--chao': urls[n] ?? urls[0], '--onda': `${(FLOORS[n] ?? FLOORS[0]!)[1] * scale}px ${(FLOORS[n] ?? FLOORS[0]!)[2] * scale}px` }) as CSSProperties;
 /** Um só motivo, à medida do sítio: `wide` é a largura do ladrilho em qualquer unidade. */
 export const bigFloor = (n = 0, wide = '100%') => { const [, w, h] = FLOORS[n] ?? FLOORS[0]!; return { '--chao': urls[n] ?? urls[0], '--onda': `calc(${wide}) calc(${wide} * ${h / w})` } as CSSProperties; };
+/** O azulejo azul e branco: friso dos sítios vazios, dos encontros e da entrada. */
+const TILE = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='#2a5cea'><path d='M20 20C10 17 10 8 20 3c10 5 10 14 0 17zm0 0c3-10 12-10 17 0-5 10-14 10-17 0zm0 0c10 3 10 12 0 17-10-5-10-14 0-17zm0 0C17 30 8 30 3 20 8 10 17 10 20 20z'/><path d='M0 13A13 13 0 0 0 13 0M27 0A13 13 0 0 0 40 13M40 27A13 13 0 0 0 27 40M13 40A13 13 0 0 0 0 27' fill='none' stroke='#2a5cea' stroke-width='2.4'/><path d='M0 6 6 0H0zM40 6 34 0h6zM0 34l6 6H0zM40 34l-6 6h6z'/></svg>`)}")`;
+/** As juntas entre as pedras: cortam qualquer desenho em cubinhos, como na rua. */
+const JOINTS = [7, 97].map((turn) => `repeating-linear-gradient(${turn}deg, #000 0 7px, #0000 7px 8.4px)`).join();
 // No `body`, porque `applyPrefs` reescreve o estilo da raiz.
-for (const [k, v] of Object.entries(floor())) document.body.style.setProperty(k, v as string);
+for (const [k, v] of Object.entries({ ...floor(), '--azulejo': TILE, '--pedra': JOINTS })) document.body.style.setProperty(k, v as string);
 /** O chão escolhido ou, sem escolha, sempre o mesmo para o mesmo nome. */
 export const floorOf = (who: { floor?: number | undefined; name: string }) => who.floor ?? [...who.name].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 9973, 7) % FLOORS.length;
