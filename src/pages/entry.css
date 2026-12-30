@@ -1,73 +1,20 @@
-@font-face {
-  font-family: Fraunces;
-  src: url('/fonts/Fraunces-700Italic.woff2') format('woff2');
-  font-weight: 700;
-  font-style: italic;
-  font-display: swap;
-}
-
-/* As varandas enquadram a assinatura no computador. A entrada continua acessível
-   mesmo quando o ecrã é baixo ou o navegador não descarrega a imagem. */
+/* Marca na coluna de entrada, sem imagens de fundo a competir com o formulário. */
 .x-palco {
-  position: sticky;
-  top: 0;
-  isolation: isolate;
-  min-width: 0;
-  height: 100dvh;
-  min-height: 420px;
-  overflow: hidden;
-  color-scheme: dark;
-  color: #ffffff;
-  background: #141414;
-  padding: clamp(26px, 6dvh, 68px) 5% 0;
+  display: grid; align-content: center; justify-items: start; gap: 24px;
+  position: sticky; top: 0; height: 100dvh; padding-inline: 12%;
+  color-scheme: dark; background: #141414; color: white;
 }
-.x-palco > picture, .x-palco > picture img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.x-palco > picture img { object-fit: cover; object-position: 50% 62%; }
-.x-assinatura {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .27em;
-  font: 700 clamp(25px, 2.2vw, 39px)/1 Manrope, sans-serif;
-  letter-spacing: -.05em;
-}
+.x-assinatura { display: flex; align-items: center; gap: 8px; font-size: 2rem; }
 .x-assinatura picture, .x-assinatura img { display: block; }
-.x-assinatura [data-marca] { width: 1.33em; height: 1.33em; }
-.x-palco h1 {
-  margin: clamp(22px, 6dvh, 78px) 0 0;
-  font: 700 min(5.5vw, 8.6dvh, 104px)/1.04 Manrope, sans-serif;
-  letter-spacing: -.064em;
-  text-align: center;
-}
-.x-palco[data-leve] em { font-family: Georgia, serif; }
-.x-palco em { display: block; font: italic 700 1.1em/1.05 Fraunces, Georgia, serif; color: #e7edff; letter-spacing: -.05em; }
-@media (min-width: 1001px) and (min-aspect-ratio: 2/1) {
-  .x-palco > picture img { object-position: 50% 45%; }
-  .x-palco h1 { margin-top: 20px; }
-}
+.x-palco h1 { font: 700 clamp(2rem,4.6vw,4.5rem)/1.08 Manrope,sans-serif; letter-spacing: -.05em; }
+.x-palco em { display: block; color: var(--azul); font-style: normal; }
 @media (max-width: 1000px) {
-  .x-palco {
-    position: relative;
-    aspect-ratio: 2;
-    width: 100%;
-    height: auto;
-    min-height: 154px;
-    color-scheme: light;
-    color: #141414;
-    background: #f5f5f5;
-    padding: max(6.6vw, env(safe-area-inset-top)) 0 0 5.2vw;
-    margin-bottom: -14px;
-  }
-  .x-palco > picture img { object-position: 50% 50%; }
-  .x-assinatura { justify-content: flex-start; font-size: clamp(14px, 4.65vw, 49px); }
-  .x-palco h1 { margin-top: 4vw; font-size: clamp(16px, 5.56vw, 61px); text-align: left; }
-  .x-palco em { color: #2a5cea; }
-  .x-palco + main { position: relative; }
+  .x-palco { position: static; height: auto; padding: max(20px,env(safe-area-inset-top)) 20px; }
+  .x-assinatura { font-size: 1.65rem; }
+  .x-palco h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (max-width: 1000px) and (prefers-color-scheme: dark) {
-  .x-palco { color-scheme: dark; background: #2a5cea; color: #ffffff; padding-left: 4.8vw; }
-  .x-palco h1 { font-size: clamp(16px, 5.1vw, 61px); }
-  .x-palco em { color: #e7edff; }
+@media (max-width: 1000px) and (prefers-color-scheme: light) {
+  .x-palco { color-scheme: light; background: white; color: #141414; }
 }
 @media (max-width: 640px) {
   .x-entra { position: sticky; z-index: 2; bottom: 0; margin-inline: -20px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--folha-cor, light-dark(#fff, #191919)) 14px); }
@@ -76,13 +23,13 @@
 .x-palco + main {
   --folha-cor: light-dark(#fff, #191919);
   background: var(--folha-cor);
-  box-shadow: -8px 0 32px #11111112;
+  border-radius: 0;
 }
 .x-palco + main form h2 { letter-spacing: -.045em; margin-bottom: 8px; }
 .x-palco + main :is(input, textarea) { scroll-margin-block: 72px 112px; }
 .x-palco + main .x-entra > button {
-  min-height: 52px; border-radius: 99px; font-weight: 700;
-  box-shadow: 0 6px 16px -6px #2a5cea66;
+  min-height: 52px; border-radius: var(--vez); font-weight: 700;
+  box-shadow: none;
 }
 @media (max-width: 640px) {
   .x-palco + main form > div { gap: 16px; }
@@ -104,7 +51,7 @@
 .x-palco + main .flut input:not(:focus, [aria-invalid=true]) {
   background: light-dark(#f6f7f9, #232323); border-color: light-dark(#858993, #838893);
 }
-.x-alternativas button { border-radius: 99px; }
+.x-alternativas button { border-radius: var(--vez); }
 .x-alternativas button:only-child, .x-alternativas button:first-child:nth-last-child(3) {
   min-height: 48px; color: light-dark(#2a5cea, #aec1f7);
   border: 1px solid currentColor; background: transparent;

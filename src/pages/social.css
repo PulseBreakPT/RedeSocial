@@ -1,51 +1,47 @@
-/* A mesma folha e o mesmo indicador do Início, incluindo no tema misto. */
-[data-moldura]:is([data-zona=explorar], [data-zona=mensagens], [data-zona=perfil], [data-area=explorar], [data-area=mensagens], [data-area=perfil]) {
-  --papel-social: light-dark(#fff, #191919);
-  --linha-social: light-dark(#e6e7ea, #3a3a3a);
-  --azul-social: light-dark(#2a5cea, #aec1f7);
-  background: var(--papel-social);
-  &::before, &::after { content: none; }
-  html[data-misto] & { color-scheme: light; }
-  &[data-area] {
-    padding-bottom: 0;
-    margin-bottom: 0;
-    border-bottom: 1px solid var(--linha-social);
-  }
-  &[data-area] + div > div { border-radius: 0; }
-  & [data-vistas] > div { margin-block: 4px 0; }
-  & [data-vistas] { align-items: flex-end; }
-  & [data-separadores] {
-    gap: 4px;
-    scroll-padding-inline: 8px;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 10px), transparent);
-    padding-right: 10px;
-  }
-  & [data-separadores] > button {
-    justify-content: center;
-    min-height: 48px;
-    padding-inline: 12px;
-    color: light-dark(#595d65, #ccc);
-    background: transparent;
-    border-radius: 8px;
-  }
-  & [data-separadores] > button:is([aria-pressed=true], :hover) { color: var(--azul-social); }
-  & [data-separadores] > button[aria-pressed=true] { font-weight: 700; }
-  & [data-separadores] > span { background: none; box-shadow: none; }
-  & [data-separadores] > span::before { content: none; }
-  & [data-separadores] > span::after {
-    inset: auto 8px 0; height: 3px; width: auto; border-radius: 99px; background: var(--azul-social);
-  }
-  @media (max-width: 640px) {
-    & [data-vistas] { margin-left: -10px; }
-    & [data-separadores] > button { padding-inline: 10px; min-height: 44px; }
-    & [data-separadores] > button > svg { display: none; }
-    & .c-gestos > :is(a, button):has(svg) { border-radius: 50%; }
-  }
-  @media (forced-colors: active) {
-    & [data-separadores] > button[aria-pressed=true] { border-bottom: 3px solid Highlight; }
-  }
+[data-area], [data-barra], [data-corpo], [data-abas], .x-palco {
+  --folha: light-dark(#fff, #191919);
+  --rio: light-dark(#f5f6f8, #101010);
+  --linha: light-dark(#e5e7eb, #393939);
+  --azul: light-dark(var(--marca), #aec1f7);
+  --apoio: light-dark(#595d65, #ccc);
 }
-/* Manter o título inteiro em ecrãs estreitos, sem reduzir a área de toque. */
+header[data-area], header[data-barra] {
+  background: var(--folha);
+  box-shadow: 0 1px var(--linha);
+  &::before, &::after { content: none; }
+}
+header[data-area] { padding-bottom: 0; margin-bottom: 0; border-bottom: 1px solid var(--linha); }
+html[data-misto] :is(header[data-area], header[data-barra]) { color-scheme: light; }
+[data-area] [data-vistas] > div { margin-block: 4px 0; }
+[data-area] [data-separadores] {
+  padding-bottom: 0;
+  & > button { justify-content: center; border-radius: 8px; }
+  & > button[aria-pressed=true] { color: var(--azul); }
+}
+@media (max-width: 640px) {
+  [data-area] [data-separadores] > button { padding-inline: 10px; }
+  [data-area] [data-separadores] > button > svg { display: none; }
+}
 @media (max-width: 380px) {
-  [data-barra]:is([data-zona=explorar], [data-zona=mensagens]) > div { gap: 4px; padding-inline: 8px; }
+  [data-barra] > div { gap: 4px; padding-inline: 8px; }
+}
+@media (forced-colors: active) {
+  [data-separadores] > button[aria-pressed=true] { border-bottom: 3px solid Highlight; }
+}
+[data-vez] { display: flex; align-items: center; padding-right: 12px; }
+[data-vez] > button:last-child:not(:only-child) {
+  flex: none; padding: 6px 8px; min-height: 44px; color: var(--azul);
+  font-size: .8125rem; font-weight: 700; border-radius: var(--vez);
+}
+[data-vez] > button:last-child:not(:only-child):hover { background: var(--rio); }
+[data-resposta] small { margin-left: 6px; color: var(--azul); font-weight: 700; }
+[data-autor-responde] { box-shadow: inset 3px 0 var(--marca); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-calmo="1"]) :is([data-vez], [data-interacoes], [data-abas]) button:active { scale: .96; transition: scale var(--toque); }
+}
+[data-autor] a { display: inline-block; min-height: 24px; line-height: 24px; }
+[data-autor] > a { overflow-wrap: anywhere; max-width: 100%; }
+[data-barra] [data-palavra] { font-size: min(1.55rem, 7vw); }
+@media (prefers-reduced-motion: reduce) {
+  [data-separadores] > span, [data-vez] button { transition: none; }
 }

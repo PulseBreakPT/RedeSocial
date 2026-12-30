@@ -4,6 +4,7 @@ import type { Reel, Story } from '../../../core/types';
 import { t } from '../../lib/i18n';
 import { ago, firstName } from '../../lib/util';
 import { Avatar, Icon } from '../../ui/controls';
+import { Sr } from '../../ui/kit';
 import './cover.css';
 
 /** Um gradiente que acaba na cor em que começa, para o aro fechar sem emenda. */
@@ -18,11 +19,18 @@ export function StoryButton({ reel, onClick, label, time, children }: {
   reel: Reel; onClick: () => void; label?: string; time?: number; children?: ReactNode;
 }) {
   const { author, stories } = reel, big = time !== undefined, name = author.friendship === 'eu' ? t('A tua') : firstName(author.name);
+  const status = reel.seen ? t('História de {name}, já vista', { name: author.name }) : t('História de {name}, por ver', { name: author.name });
+  const description = [status, reel.close && t('Amigos chegados')].filter(Boolean).join(' · ');
   return (
-    <button type="button" className="j-janela" data-janela={big ? undefined : author.id} data-visto={reel.seen || undefined} data-grande={big || undefined} aria-label={label ?? (reel.seen ? t('História de {name}, já vista', { name: author.name }) : t('História de {name}, por ver', { name: author.name }))} onClick={onClick}>
+    <button type="button" className="j-janela" data-janela={big ? undefined : author.id} data-visto={reel.seen || undefined} data-grande={big || undefined} aria-label={label ?? (big ? description : undefined)} onClick={onClick}>
+      {!big && <span className="j-rosto" aria-hidden><Avatar who={author} size={32} /></span>}
+      {big ? <span className="j-aro" data-ouro={stories.some((x) => !x.seen && x.audience === 'proximos') || undefined} style={{ '--aro': halo(stories) } as CSSProperties}><Avatar who={author} size={48} /></span> :
+        <span className="j-passos" aria-hidden>
+          {stories.map(s => <i key={s.id} data-visto={s.seen || undefined} />)}
+        </span>}
+      <span className="j-nome" aria-hidden={!big && author.friendship !== 'eu' || undefined}><b>{name}</b>{reel.close && <Icon as={Star} size={12} filled />}{big && <small>{ago(time)}</small>}</span>
+      {!big && <Sr>{description}</Sr>}
       {children}
-      <span className="j-aro" data-ouro={stories.some((x) => !x.seen && x.audience === 'proximos') || undefined} style={{ '--aro': halo(stories) } as CSSProperties}><Avatar who={author} size={big ? 48 : 32} /></span>
-      <span className="j-nome"><b>{name}</b>{reel.close && <Icon as={Star} size={12} filled />}{big && <small>{ago(time)}</small>}</span>
     </button>
   );
 }

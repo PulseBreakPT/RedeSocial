@@ -19,18 +19,16 @@ const sweep = stylex.keyframes({ from: { transform: 'translateX(-100%)' }, to: {
 const draw = stylex.keyframes({ from: { strokeDashoffset: 1 } });
 const s = stylex.create({
   drawn: { strokeDasharray: 1, strokeDashoffset: 0, animationName: draw, animationDuration: '280ms', animationTimingFunction: ease.out },
-  roll: { display: 'inline-flex' }, wheel: { display: 'block', height: '1lh', overflow: 'hidden' }, strip: { display: 'grid', transitionProperty: 'translate', transitionDuration: '280ms', transitionTimingFunction: ease.spring }, digit: (y: string) => ({ translate: `0 ${y}` }),
   btn: {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, maxWidth: '100%',
     paddingBlock: 8, paddingInline: 16, borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', borderRadius: 12,
     fontSize: 14, fontWeight: 600, lineHeight: 1.25, textAlign: 'center', whiteSpace: 'nowrap',
-    transitionProperty: 'background-color, color, border-color, scale, translate, clip-path, background-position, box-shadow', transitionDuration: { default: '150ms, 150ms, 150ms, 280ms, 260ms, 280ms, 0ms, 200ms', ':hover': '150ms, 150ms, 150ms, 280ms, 260ms, 280ms, 700ms, 200ms', ':active': '150ms, 150ms, 150ms, 90ms, 260ms, 280ms, 700ms, 200ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.out}, ${ease.spring}, ${ease.out}, ${ease.out}, ${ease.out}, ${ease.out}`,
+    transitionProperty: 'background-color, color, border-color, scale', transitionDuration: 'var(--mudar), var(--mudar), var(--mudar), var(--toque)', transitionTimingFunction: ease.out,
     scale: { default: null, ':active:not(:disabled)': 0.95 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2,
   },
   primary: {
-    // Um brilho atravessa o botão quando o rato entra.
-    backgroundImage: { default: 'linear-gradient(105deg, transparent 42%, #ffffff40 50%, transparent 58%)', ':disabled': 'none' }, backgroundSize: '260% 100%', backgroundRepeat: 'no-repeat', backgroundPosition: { default: '130% 0', ':hover': '-60% 0' }, boxShadow: { default: 'inset 0 1px 0 #ffffff33, 0 1px 2px #1919194d', ':hover:not(:disabled)': 'inset 0 1px 0 #ffffff33, 0 10px 20px -10px #191919cc', ':disabled': 'none' },
+    borderRadius: 'var(--vez)',
     backgroundColor: { default: c.act, ':hover:not(:disabled)': c.actHover, ':disabled': c.hover },
     color: { default: c.onAct, ':disabled': c.muted },
   },
@@ -84,8 +82,8 @@ const s = stylex.create({
   heading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 16px', minHeight: 32 },
   h2: { fontSize: 20, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.03em', color: c.ink },
   h2Small: { fontSize: 16, letterSpacing: '-.015em' },
-  empty: { display: 'grid', justifyItems: 'center', gap: 8, paddingBlock: 48, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
-  emptyIcon: { display: 'grid', placeItems: 'center', width: 64, height: 64, marginBottom: 10, borderRadius: 16, color: c.ink, backgroundColor: c.paper, boxShadow: `0 0 0 1px ${c.edge}, 0 1px 2px #1919190a, 0 14px 28px -24px #19191940` },
+  empty: { display: 'grid', justifyItems: 'center', gap: 8, paddingBlock: 32, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
+  emptyIcon: { display: 'grid', placeItems: 'center', width: 44, height: 44, color: c.muted },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },
   emptyAction: { marginTop: 12 },
   figure: { fontFamily: font.figures, fontWeight: 600, fontVariantNumeric: 'tabular-nums' },
@@ -122,10 +120,9 @@ export function Icon({ as: As, size = 20, filled, style }: { as: LucideIcon; siz
 
 /** Visto que se desenha ao aparecer. */
 export const Drawn = ({ size = 18 }: { size?: number }) => <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" pathLength={1} {...stylex.props(s.drawn)} /></svg>;
-/** Conta-quilómetros: cada algarismo roda sozinho até ao novo valor. */
+/** Só o número apresentado entra na árvore do documento. */
 export function Roll({ n, max }: { n: number; max: number }) {
-  if (n > max) return `${max}+`; const d = String(n);
-  return <span {...stylex.props(s.roll)}>{[...d].map((k, i) => <span key={d.length - i} {...stylex.props(s.wheel)}><span {...stylex.props(s.strip, s.digit(`${-Number(k)}lh`))}>{[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((x) => <span key={x}>{x}</span>)}</span></span>)}</span>;
+  return n > max ? `${max}+` : String(n);
 }
 export function Button({ variant = 'secondary', small, full, icon, tint, done, progress, style, children, type = 'button', ...rest }: Look & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'>) {
   return (

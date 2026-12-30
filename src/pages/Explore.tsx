@@ -1,4 +1,3 @@
-import './social.css';
 import './explore.css';
 import { Subjects } from '../features/Subjects';
 import { topicName } from '../features/topic';

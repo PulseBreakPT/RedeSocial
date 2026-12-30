@@ -171,3 +171,19 @@ it.each(['/','/__lusorae_review/app/'])('a partilha na raiz %s continua a abrir 
  expect(router.state.location.search).toBe('');
  expect(screen.queryByText('Partilha ficticia',{selector:'article *'})).toBeNull();
 },20000);
+
+it('mantém os destinos e abre uma resposta dirigida a quem comentou no início', async () => {
+  await open('/');
+  const nav = await screen.findByRole('navigation', { name: 'Acessos principais' }, slow);
+  expect(within(nav).getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(['/', '/explorar', '/mensagens']);
+  expect(within(nav).getByRole('button', { name: 'Criar' })).toBeTruthy();
+  const reply = (await screen.findAllByRole('button', { name: /^Responder a / }, slow)).find(b => b.closest('[data-vez]'))!;
+  const name = reply.getAttribute('aria-label')!.slice('Responder a '.length);
+  fireEvent.click(reply);
+  const sheet = await screen.findByRole('dialog', { name: /comentário/i }, slow);
+  const field = await within(sheet).findByRole('textbox', { name: /^Responde a / }, slow);
+  expect(field.getAttribute('aria-label')).toContain(name.split(' ')[0]);
+  expect(sheet.textContent).toContain('A responder a ' + name);
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Cancelar resposta' }));
+  expect(within(sheet).queryByRole('button', { name: 'Cancelar resposta' })).toBeNull();
+});

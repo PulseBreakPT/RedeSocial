@@ -1,5 +1,5 @@
 [data-area=explorar] .a-procura {
-  min-height: 44px; margin: 8px 0 2px; border-radius: 99px; box-shadow: none;
+  min-height: 44px; margin: 8px 0 2px; border-radius: var(--vez); box-shadow: none;
   background: light-dark(#f2f3f6, #292929); font-size: .875rem;
 }
 [data-area=explorar] + div [data-corpo] { padding-top: 12px; }
@@ -22,15 +22,15 @@
 [data-mosaico] [data-azulejo=sondagem] svg { color: light-dark(#244ec8, #b2c7ff); }
 [data-mosaico] [data-azulejo=texto][data-ilustrar] {
   color: #fff;
-  background: linear-gradient(100deg, #071940f7, #0d2554c9 60%, #10255744), url('../art/capas/janelas.webp?no-inline') center / cover;
+  background: #19233b;
   box-shadow: none;
   padding: 24px;
 }
 [data-azulejo][data-ilustrar]::before { content: none; }
-[data-mosaico] [data-ilustrar] [data-excerto] { max-width: 85%; font-size: 31px; line-height: 1.18; letter-spacing: -.035em; text-wrap: pretty; }
+[data-mosaico] [data-ilustrar] [data-excerto] { max-width: 85%; font-size: 26px; line-height: 1.18; letter-spacing: -.035em; text-wrap: pretty; }
 [data-mosaico] [data-autor-azulejo] { flex-shrink: 0; }
 [data-mosaico] [data-ilustrar] [data-autor-azulejo] { font-size: .875rem; }
-[data-ilustrar] [data-autor-azulejo] > span:nth-child(n+3) { padding: 4px 8px; background: #051536cc; border-radius: 99px; }
+[data-ilustrar] [data-autor-azulejo] > span:nth-child(n+3) { padding: 4px 8px; background: #051536cc; border-radius: var(--vez); }
 [data-mosaico] [data-excerto] { padding-right: 0; }
 [data-mosaico] [data-excerto]:has(+ span:not([data-autor-azulejo])) { padding-right: 20px; }
 @media (max-width: 640px) {

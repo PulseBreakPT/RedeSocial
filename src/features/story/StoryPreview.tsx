@@ -2,7 +2,6 @@ import { Eye, Play } from 'lucide-react';
 import type { Reel } from '../../../core/types';
 import { t } from '../../lib/i18n';
 import { Icon } from '../../ui/controls';
-import { floor, floorOf } from '../../ui/floor';
 import { Photo } from '../../ui/media';
 import { headline } from '../Stories';
 
@@ -16,8 +15,8 @@ export function StoryPreview({ reel, saveData }: { reel: Reel; saveData: boolean
   const words = story.once ? t('Ver uma vez') : headline(story);
   const kind = media?.kind === 'video' ? t('Vídeo') : story.ink?.length ? t('Desenho') : media ? t('Fotografia') : '';
   return (
-    <span className="j-postal" data-mar="capa" style={floor(floorOf(reel.author), .64)}
-      data-tom={story.tone} data-imagem={!!photo || undefined} aria-hidden="true">
+    <span className="j-previa"
+      data-unica={story.once || undefined} data-imagem={!!photo || undefined}>
       {photo ? <Photo id={photo.id} tom={photo.tom} filter={photo.filter} /> : <>
         {story.once ? <Icon as={Eye} size={16} /> : media?.kind === 'video' && <Icon as={Play} size={16} />}
         <span>{words || kind || t('História')}</span>
