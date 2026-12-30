@@ -18,13 +18,13 @@ export function useSeen(ref: RefObject<HTMLElement | null>, id: string, on = tru
     const change = () => {
       if (document.visibilityState !== 'visible') { finish(); stop(); return; }
       if (eye) return;
-      eye = new IntersectionObserver((all, observer) => {
-        if (observer !== eye || document.visibilityState !== 'visible') return;
+      const fresh = new IntersectionObserver((all) => {
+        if (fresh !== eye || document.visibilityState !== 'visible') return;
         const e = all.at(-1); if (!e) return;
         // Um cartão mais alto do que o ecrã nunca mostra 40% de si: basta encher 40% do ecrã.
         const up = e.isIntersecting && (e.intersectionRatio >= 0.4 || e.intersectionRect.height >= 0.4 * (e.rootBounds?.height ?? innerHeight));
         if (up) since ??= performance.now(); else finish();
-      }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5] }); eye.observe(box);
+      }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5] }); eye = fresh; eye.observe(box);
     };
     visible.add(change);change();
     return () => { visible.delete(change); stop(); if (document.visibilityState === 'visible') finish(); };
