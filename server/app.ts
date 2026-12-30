@@ -16,6 +16,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { accessOf, authCall, closeSessions, createVault, digest, external, purge, sessionOf, sessionValid, staffSessionVerified, sweepVault, token, warmLoginDummy, type AuthEnv, type Methods } from '../core/auth';
 import { active, adultBetaRestricted, as, changed, friendIds, type Ctx, type Env } from '../core/ctx';
+import { peekMedia } from '../core/porta';
 import { canReadMedia } from '../core/mediaAccess';
 import { madeByAi, sniff } from '../core/files';
 import { sharedMediaName } from '../core/mediaName';
@@ -128,7 +129,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     if ((auth || rpc) && !jsonContent(q)) { json(r,415,{error:'O pedido deve usar application/json.',code:'invalido'}); return; }
     if (auth) {
       hit(`auth-ip:${ip}`, 180, MIN); if (authenticating >= 8) throw new Fault('O serviço está bastante ocupado. Tenta novamente mais tarde.','limite');
-      const publicAuth = ['state','denounce','denounced','denounceMore','denounceAppeal','tryHandle','register','login','second','sendCode','loginCode','reset','passkeyLoginStart','passkeyLogin','switchTo'];
+      const publicAuth = ['state','peek','denounce','denounced','denounceMore','denounceAppeal','tryHandle','register','login','second','sendCode','loginCode','reset','passkeyLoginStart','passkeyLogin','switchTo'];
       authenticating++; try { const input=JSON.parse(await body(q)||'null'); if(expected!==undefined&&!publicAuth.includes(auth[1]!)){const actual=(await sessionOf(vault,tokens(q)[0],Date.now()))?.user;if(auth[1]!=='logout'||actual!==undefined)checkActor(actual);} const started=performance.now(), floor=auth[1]==='login'?600:['sendCode','loginCode','reset'].includes(auth[1]!)?250:0, pad=async()=>{const left=floor-(performance.now()-started);if(left>0)await new Promise(ok=>setTimeout(ok,left));};let v:unknown;try{v=await authCall(authEnv(q,r),auth[1]!,input);}catch(e){if(floor){await settle();await pad();}throw e;}await settle();await pad(); if(auth[1]==='state'){const state=v as import('../core/auth').AuthOut<'state'>,who=state.me&&db.users.get(state.me);return json(r,200,{...state,methods:{...state.methods,ice:sessionIce(methods.ice,cfg.turn,who&&!who.memorial&&active(ctx(who.id),who)&&!adultBetaRestricted(ctx(who.id),who)?who.id:undefined,Date.now())}});}return json(r,200,v); } finally { authenticating--; }
     }
     const s = await sessionOf(vault, tokens(q)[0], Date.now()); if (!s || !db.users.has(s.user)) throw new Fault('Entra na tua conta para continuares.', 'entrar');
@@ -173,7 +174,11 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     } finally { if(photoReserved)photoProcessing--; current.n--; current.bytes-=budget; uploading--; if(!current.n)uploads.delete(me); }
   }
   async function media(q: IncomingMessage, r: ServerResponse, id: string) {
-    const m = db.media.get(id), s = await sessionOf(vault, tokens(q)[0], Date.now()); if (!m || !s || (adultBetaRestricted(ctx(s.user),db.users.get(s.user))&&m.owner!==s.user)||!canReadMedia(ctx(s.user), id) || !['GET', 'HEAD'].includes(q.method ?? '')) { r.writeHead(404, { 'cache-control': 'no-store' }); r.end(); return; }
+    const m = db.media.get(id), s = await sessionOf(vault, tokens(q)[0], Date.now()); 
+    // Sem poder ver com a conta, só passa o que o autor abriu nessa ligação, e quem foi bloqueado continua de fora.
+    const viewer = s && db.users.get(s.user), limited = !!viewer && adultBetaRestricted(ctx(viewer.id), viewer), door = new URL(q.url ?? '', origin).searchParams.get('ver');
+    const own = !!m && !!s && !(limited && m.owner !== s.user) && canReadMedia(ctx(s.user), id), open = !own && !limited && !!door && peekMedia(ctx(''), vault, door, id, viewer?.id);
+    if (!m || (!own && !open) || !['GET', 'HEAD'].includes(q.method ?? '')) { r.writeHead(404, { 'cache-control': 'no-store' }); r.end(); return; }
     const base = { 'content-type': m.mime, 'cache-control': 'private, no-store, max-age=0', vary: 'Cookie', 'cross-origin-resource-policy': 'same-origin', 'accept-ranges': 'bytes', 'content-security-policy': "default-src 'none'; sandbox", ...(m.kind === 'ficheiro' && { 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(m.name)}` }) }, rg = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range ?? '');
     let from = 0, to = m.size - 1; if (rg && (rg[1] || rg[2])) { if (rg[1]) { from = Number(rg[1]); if (rg[2]) to = Math.min(to, Number(rg[2])); } else from = Math.max(0, m.size - Number(rg[2])); if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from > to) { r.writeHead(416, { 'cache-control': 'no-store', 'content-range': `bytes */${m.size}` }); r.end(); return; } r.writeHead(206, { ...base, 'content-range': `bytes ${from}-${to}/${m.size}`, 'content-length': to - from + 1 }); } else r.writeHead(200, { ...base, 'content-length': m.size });
     if (q.method === 'HEAD') { r.end(); return; } const st = files.get(id, from, to); st.on('error', () => r.destroy()); r.on('close', () => st.destroy()); st.pipe(r);

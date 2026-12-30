@@ -9,7 +9,8 @@ import { firstName } from '../lib/util';
 import { Avatar, Button, Card, GoButton, Heading, IconButton } from '../ui/controls';
 import { Chips, Line, Pad, Row, Stack, Text } from '../ui/kit';
 import { CityField } from './CityField';
-import { FriendButton, JoinButton } from './people';
+import { JoinButton } from './join';
+import { FriendButton } from './people';
 import { because } from './shared';
 import { TOPICS, topicName } from './topic';
 

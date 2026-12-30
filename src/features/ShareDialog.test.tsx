@@ -20,6 +20,12 @@ it('abre o painel só depois da confirmação com a publicação correta',async(
   const close=vi.fn(),render=mocks.show.mock.calls[0]![0];
   expect(render(close).props).toMatchObject({url:'/p/synthetic',post:'synthetic',onClose:close});
 });
+it('só o autor vê «Ver sem conta», mesmo que outra pessoa tenha reagido',async()=>{
+  mocks.beforeShare.mockResolvedValue(true);const base={id:'synthetic',audience:'publico',status:'publicado'},door=async(p:object)=>{mocks.show.mockClear();await openShare({...base,...p} as Post);return mocks.show.mock.calls[0]![0](vi.fn()).props.door;};
+  expect(await door({author:{friendship:'eu'}})).toEqual({post:'synthetic'});
+  expect(await door({author:{friendship:'amigo'},mine:'gosto'})).toBeUndefined();
+  expect(await door({author:{friendship:'eu'},audience:'amigos'})).toBeUndefined();expect(await door({author:{friendship:'eu'},group:{id:'g'}})).toBeUndefined();
+});
 it('mantém a partilha de ligações sem pedir confirmação de publicação',async()=>{
   openShareLink('/grupo/synthetic','Grupo sintético');
   await vi.waitFor(()=>expect(mocks.show).toHaveBeenCalledOnce());

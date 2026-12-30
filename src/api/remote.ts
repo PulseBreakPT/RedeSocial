@@ -19,6 +19,7 @@ export const remote=(review=REVIEW_PREFIX_BUILD):Backend=>{
  addEventListener('pageshow',e=>{if((e as PageTransitionEvent).persisted)location.reload();});
  return {
  rpc:(name,input)=>post(path(`/api/rpc/${name}`),input,expected),
+ peekUrl:(id,token)=>path(`/media/${encodeURIComponent(id)}?ver=${encodeURIComponent(token)}`),
  async auth(name,input){const result=await post(path(`/api/auth/${name}`),input,expected) as {me?:string;user?:string;ok?:boolean};if(name==='state'){if(known&&expected!==result.me){location.reload();throw new Fault('A sessão mudou.','entrar');}expected=result.me;known=true;}else if(result?.ok&&(['register','login','second','loginCode','reset','passkeyLogin','switchTo','logout','deleteAccount'].includes(name))){expected=result.user??(name==='switchTo'?(input as {user:string}).user:undefined);known=!!expected;switched();}return result;},url:(id)=>path(`/media/${encodeURIComponent(id)}`),
   // XMLHttpRequest porque o fetch ainda não diz quanto já subiu.
   upload: (file, { onProgress, asFile, ai, ...info }) => new Promise<MediaRow>((ok, no) => {

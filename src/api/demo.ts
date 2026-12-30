@@ -1,14 +1,17 @@
+import { peekMedia } from '../../core/porta';
 import { canReadMedia } from '../../core/mediaAccess';
 import { effectiveUpload } from '../../core/adminConfig';
 // Demonstração sem servidor: o mesmo motor, a correr aqui, com os dados em IndexedDB e gente inventada a responder.
 import { accessOf, authCall, closeSessions, createVault, purge, sessionOf, type AuthEnv, type Vault } from '../../core/auth';
 import { react } from '../../core/demo/bots';
+import { PHOTOS } from './demoPhotos';
 import { ONLINE, party, seedWorld, welcome } from '../../core/demo/seed';
 import { halt } from '../../core/site';
 import type { Ctx, Env } from '../../core/ctx';
 import { madeByAi, sniff } from '../../core/files';
 import { sharedMediaName } from '../../core/mediaName';
-import { call, Fault, type Live, type MediaRow } from '../../core/index';
+import { addOps, call, Fault, knows } from '../../core/motor';
+import type { Live, MediaRow } from '../../core/types';
 import { modern } from '../../core/antigo';
 import { createDb, tableOf } from '../../core/store';
 import { newId } from '../../core/text';
@@ -60,15 +63,17 @@ export async function demo(): Promise<Backend> {
     hit: () => {}, closed: () => {}, passkeys: () => import('../../core/passkeys'),
   });
   const pause = () => (testing ? undefined : new Promise((r) => setTimeout(r, 40 + Math.random() * 60)));
+  const file = (id: string): Promise<string | undefined> => { const u = urls.get(id) ?? PHOTOS[id]; if (u) return Promise.resolve(u); const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); };
   return {
-    async rpc(name, input) { await pause(); const x = ctx(), out = await call(x, name, input); react(x, me, name, (input ?? {}) as Record<string, unknown>, out, keep); return structuredClone(out); },
+    async rpc(name, input) { await pause(); if (!knows(name)) addOps((await import('../../core/tarde')).late); const x = ctx(), out = await call(x, name, input); react(x, me, name, (input ?? {}) as Record<string, unknown>, out, keep); return structuredClone(out); },
     async auth(name, input) { await pause(); const a = enter(), out = await authCall(a, name, input), now = await mine(); if (now !== me) { me = now; if (name === 'register') welcome(ctx(), me); } await flush(); return out; },
     async upload(file, info) {
       if (!me) throw new Fault('Entra na tua conta para continuares.', 'entrar'); halt(ctx(), 'ficheiros'); const cap=effectiveUpload(ctx(),MAX); if(file.size>cap)throw new Fault(`Na demonstração os ficheiros vão até ${Math.floor(cap/1048576)} MB.`);
       const head = new Uint8Array(await file.slice(0, 4_000_000).arrayBuffer()), t = sniff(head, file.type), id = newId('md'); if (store) await store.write('ficheiros', [[id, file]]).catch(() => { throw new Fault('O navegador não tem espaço para este ficheiro.'); }); else memory.set(id, file);
       const row: MediaRow = { id, owner: me, kind: info.asFile ? 'ficheiro' : t.kind, mime: t.mime, name: sharedMediaName(info.asFile?'ficheiro':t.kind,info.name,t.mime), size: file.size, at: Date.now(), ...(info.w && { w: info.w }), ...(info.h && { h: info.h }), ...(info.dur && { dur: info.dur }), ...((info.ai || madeByAi(head)) && { ai: true }) }; db.media.put(row); info.onProgress?.(1); return row;
     },
-    url(id) { if(!canReadMedia(ctx(),id)){const old=urls.get(id);if(old)URL.revokeObjectURL(old);urls.delete(id);return Promise.resolve(undefined);} const u = urls.get(id); if (u) return u; const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); },
+    url(id) { if(!canReadMedia(ctx(),id)){const old=urls.get(id);if(old)URL.revokeObjectURL(old);urls.delete(id);return Promise.resolve(undefined);} return file(id); },
+    async peekUrl(id, token) { return peekMedia(ctx(''), vault, token, id, me || undefined) ? file(id) : undefined; },
     listen(on, connected) { ears.add(on); connected(true); return () => ears.delete(on); },
   };
 }

@@ -1,10 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
-import { Check, Clock, Coffee, DoorOpen, Hand, Heart, HeartHandshake, MessageCircle, Pencil, Star, UserRoundPlus, UserRoundX, UsersRound, X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Check, Clock, Coffee, Hand, Heart, HeartHandshake, MessageCircle, Pencil, Star, UserRoundPlus, UserRoundX, UsersRound, X } from 'lucide-react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router';
 import type { Group, Person } from '../../core/types';
 import { rpc } from '../api/backend';
-import { useDo, useGet, useGetIf, useMe } from '../api/queries';
+import { useDo, useGet, useMe } from '../api/queries';
 import { LAW } from '../legal/links';
 import { t } from '../lib/i18n';
 import { useSoon } from '../lib/soon';
@@ -18,7 +18,7 @@ import { Avatar, Button, Card, Go, GoButton, Heading, IconButton, PAPERS } from 
 import { Faces } from '../ui/Faces';
 import { Trending } from './Trending';
 import { tiltRail } from '../ui/gesture';
-import { Line, Menu, Ring, type Items } from '../ui/kit';
+import { Line, Menu, Ring } from '../ui/kit';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
@@ -83,26 +83,7 @@ export function PersonRow({ who, why, children }: { who: Person; why?: ReactNode
   );
 }
 /** Sair, a dizer sempre o que acontece à comunidade. */
-export function useLeave(group: Group | undefined, gone?: () => void) {
-  const leave = useDo('leaveGroup', { also: ['posts', 'chats'] }), last = group?.role === 'dono' && group.members < 2;
-  return async () => { if (group && (!group.joined || await ask({ title: t('Sair de {name}?', { name: group.name }), text: last ? t('Não está cá mais ninguém: ao saíres, a comunidade é apagada com tudo o que tem.') : group.role === 'dono' ? t('Passa a cuidar dela quem cá estiver com mais responsabilidade ou há mais tempo.') : group.privacy === 'publico' ? undefined : t('Para voltares, alguém tem de te aceitar outra vez.'), bad: true, yes: last ? t('Sair e apagar') : t('Sair') }))) leave.mutate({ id: group.id }, { onSuccess: () => { if (last) gone?.(); } }); };
-}
-export function JoinButton({ group, small, more }: { group: Group; small?: boolean; /** O que se pode fazer estando dentro, antes de sair. */ more?: Items }) {
-  const join = useDo('joinGroup', { also: ['posts', 'chats'], done: (r) => { if (r.state === 'pedido') toast(t('Pedido enviado. Avisamos-te assim que houver resposta.')); else void rpc('getGroup', { id: group.id }).then((g) => (g.joined ? import('./group-extras').then((m) => m.openWelcome(g)) : undefined)).catch(() => undefined); } }), out = useLeave(group), at = `/grupos/${group.id}?ver=`;
-  if (group.state === 'banido') return null;
-  if (group.joined) return <Menu label={group.name} trigger={(open, on) => <Button small={small} icon={Check} aria-haspopup="menu" aria-expanded={on} onClick={open}>{t('És membro')}</Button>} items={[...(more ?? [{ label: t('Canais'), icon: MessageCircle, to: `${at}canais` }, { label: t('Encontros'), icon: Coffee, to: `${at}eventos` }, { label: t('Quem cá está'), icon: UsersRound, to: `${at}membros` }]), { label: t('Sair da comunidade'), icon: DoorOpen, danger: true, run: () => void out() }]} />;
-  return <Button small={small} variant={group.state === 'pedido' ? 'danger' : 'yes'} icon={group.state === 'pedido' ? Clock : undefined} disabled={join.isPending} onClick={async()=>{if(group.state==='pedido') return void out(); const answer=group.question && group.state!=='convidado'?await ask({title:'Pedido de entrada',field:{label:group.question,max:400,min:1}}):undefined;if(answer!==false)join.mutate({id:group.id,answer});}}>{group.state === 'pedido' ? t('Cancelar pedido') : group.state === 'convidado' ? t('Aceitar convite') : group.askJoin || group.privacy !== 'publico' ? t('Pedir para entrar') : t('Juntar-me')}</Button>;
-}
 export const PRIVACY = { publico: 'Pública', privado: 'Privada', secreto: 'Secreta' } as const;
-export function GroupRow({ group }: { group: Group }) {
-  return (
-    <li {...stylex.props(s.row)}>
-      <Go to={`/grupos/${group.id}`} aria-label={group.name}><Avatar who={group} size={48} square /></Go>
-      <div {...stylex.props(s.rest)}><div {...stylex.props(s.info)}><Go to={`/grupos/${group.id}`} style={s.name}>{group.name}</Go><span {...stylex.props(s.sub)}>{group.about}</span><span {...stylex.props(s.small)}>{t(PRIVACY[group.privacy])}, {plural(group.members, 'membro', 'membros')}</span><With who={group.friends} say={group.friends.length === 1 ? t('está cá') : t('estão cá')} /></div>
-      <div {...stylex.props(s.actions)}><JoinButton group={group} small /></div></div>
-    </li>
-  );
-}
 /** “Beatriz Sá, Tomás e mais 3”, com as caras à frente. */
 export const With = ({ who, of = who.length, say, deck }: { who: Person[]; of?: number; say: string; deck?: boolean }) => who.length > 0 && <span {...stylex.props(s.with)}><Faces who={who} of={of} size={24} on={deck ? 'deck' : 'sheet'} /><span>{who.slice(0, 2).map((p) => firstName(p.name)).join(of > 2 ? ', ' : ` ${t('e')} `)}{of > 2 && ` ${t('e mais {n}', { n: count(of - Math.min(2, who.length)) })}`} {say}</span></span>;
 /** Uma pessoa em cartão: a cara grande, o que têm em comum e um só gesto. `drop` deixa retirá-la das sugestões. */
@@ -117,6 +98,8 @@ export function PersonCard({ who, drop, rail, say, by }: { who: Person; drop?: b
 /** Grelha de cartões; `wide` para os mais largos. */
 export const Cards = ({ wide, children }: { wide?: boolean; children: ReactNode }) => <ul {...stylex.props(s.grid, wide && s.wide)}>{children}</ul>;
 export const Rail = ({ children }: { children: ReactNode }) => <ul ref={tiltRail} {...stylex.props(s.rail)}>{children}</ul>;
+/** Entrar numa comunidade só chega quando há uma para propor. */
+const LazyJoin = lazy(() => import('./join').then((m) => ({ default: m.JoinButton }))), JoinButton = (k: { group: Group; small?: boolean }) => <Suspense fallback={null}><LazyJoin {...k} /></Suspense>;
 /** Pessoas e comunidades a conhecer, em cartões, a meio do feed. */
 export function Suggestions() {
   const { data } = useGet('suggestPeople'), { data: all } = useGet('getGroups'), list = data?.slice(0, 10) ?? [], groups = all?.filter((g) => !g.joined && g.state !== 'banido').slice(0, 4) ?? [], title = groups.length ? t('Pessoas e comunidades para ti') : t('Pessoas que se calhar conheces');
@@ -157,4 +140,3 @@ export function Aside({ without }: { /** Cartão que a página já mostra. */ wi
   // Os pedidos por responder só pedem atenção no Início: nas outras páginas, o número no menu chega.
   return <aside aria-label={t('Contactos e sugestões')} {...stylex.props(s.aside)}>{cards.filter((k) => k !== without && (k !== 'pedidos' || pathname === '/')).map((k) => { const Draw = DRAW[k]; return Draw && <Draw key={k} />; })}<div {...stylex.props(s.foot)}><Button small variant="text" icon={Pencil} onClick={() => void import('./Customise').then(({ Customise }) => show((close) => <Customise onClose={close} />))}>{t('Personalizar')}</Button></div><nav aria-label={t('Informação e ajuda')} {...stylex.props(s.legal)}>{LAW().map(([to, name]) => <Go key={to} to={to} style={s.law}>{name}</Go>)}</nav></aside>;
 }
-export const usePerson = (id: string | undefined) => useGetIf(id, 'getProfile', { who: id ?? '' });

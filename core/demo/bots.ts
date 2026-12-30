@@ -3,7 +3,7 @@ import { as, friends, type Ctx } from '../ctx';
 import { chatIds } from '../chats';
 import { replies } from '../discover';
 import { guess } from '../games';
-import { call } from '../index';
+import { call } from '../motor';
 import { loadKeys, makeKeys, seal, unseal, type Keys } from '../secret';
 import { fold } from '../text';
 import type { Message } from '../types';

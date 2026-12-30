@@ -708,3 +708,18 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 3. O servidor não aceita um identificador de uma conta alheia para apagamento.
 4. A intenção de regresso é fixa e não autoriza redirecionamentos arbitrários.
 5. O sucesso só é mostrado depois de o servidor confirmar a operação.
+
+## Ver sem conta · `/ver/:token`
+**Inteligência**
+1. Mostra a publicação como na aplicação, com fotografias, vídeos e som, sem pedir conta.
+2. Diz a quem chega que foi o autor que abriu a página, e o que fica por ver.
+3. Quem já tem sessão vê logo o botão para abrir na aplicação.
+4. Depois de entrar ou de criar conta, a pessoa vai dar ao que veio ver.
+5. Num perfil aberto, junta só as publicações que são apenas dessa pessoa.
+
+**Lógica**
+1. Só o autor adulto, com a conta ativa e sem perfil privado, abre ou renova a ligação, e só ao que é dele.
+2. A cada pedido o servidor volta a confirmar a audiência, a conta e o prazo de 30 dias.
+3. Fechada, caducada ou inventada, a ligação responde sempre o mesmo.
+4. Comunidades, pessoas marcadas, conteúdo sensível, partilhas e encontros nunca passam por aqui.
+5. Um ficheiro só é entregue se estiver à vista nessa ligação; o identificador sozinho não chega.

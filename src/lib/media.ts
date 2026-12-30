@@ -26,7 +26,7 @@ const mediaEvent = (el: HTMLMediaElement, name: string, start: () => void, limit
   el.addEventListener(name, onReady); el.addEventListener('error', onError); el.addEventListener('abort', onError);
   try { start(); if (ready?.()) finish(); } catch { onError(); }
 });
-async function probe(file: Blob, tag: 'video' | 'audio') {
+export async function probe(file: Blob, tag: 'video' | 'audio') {
   const el = document.createElement(tag), url = URL.createObjectURL(file);
   try {
     el.preload = 'metadata'; el.muted = true;

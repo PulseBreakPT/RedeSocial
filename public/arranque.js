@@ -4,8 +4,10 @@ const reviewStoragePrefix = location.pathname.startsWith('/__lusorae_review/app/
 {
   // O que se vê enquanto o resto chega: com sessão, a moldura com as barras; sem ela, a marca ao centro.
   let inside = ''; try { inside = localStorage.getItem(reviewStoragePrefix+'largo:dentro') ?? ''; } catch { /* fica a marca */ }
-  const base = document.currentScript.src.replace(/arranque\.js.*$/, ''), path = location.href.split(/[?#]/)[0].slice(base.length), open = /^(entrar|administracao|sobre|ajuda|privacidade|termos|regras|cookies|direitos-de-autor|contactos|aviso-legal|licencas|denunciar|conta-em-memoria)\b/.test(path);
-  document.documentElement.dataset.abre = inside && !open ? `dentro${path ? '' : ' inicio'}${inside === 'estreita' ? ' estreita' : ''}` : 'marca';
+  // Quem escolheu o modo escuro não leva com um clarão branco enquanto espera.
+  let dark = false; try { const { theme } = JSON.parse(localStorage.getItem(reviewStoragePrefix+'largo:preferencias') ?? '{}'); dark = theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); } catch { /* fica o claro */ }
+  const base = document.currentScript.src.replace(/arranque\.js.*$/, ''), path = location.href.split(/[?#]/)[0].slice(base.length), open = /^(entrar|ver|administracao|sobre|ajuda|privacidade|termos|regras|cookies|direitos-de-autor|contactos|aviso-legal|licencas|denunciar|conta-em-memoria)\b/.test(path);
+  document.documentElement.dataset.abre = inside && !open ? `dentro${path ? '' : ' inicio'}${inside === 'estreita' ? ' estreita' : ''}${dark ? ' escura' : ''}` : 'marca';
   // Os ficheiros da primeira página pedem-se já, em vez de esperarem que a aplicação arranque para os descobrir.
   const plainEntry = path === 'entrar' && !location.search && !location.hash;
   const next = inside && (!path || plainEntry) ? 'inicio' : (!open || path === 'entrar') && 'entrada', files = next && document.querySelector(`meta[name=largo-${next}]`)?.content;

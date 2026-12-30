@@ -46,5 +46,9 @@ article[data-p] > div:not([data-ficha]) { margin: 0; padding-bottom: 4px; border
   [data-interacoes] [data-guardar]:hover { color: light-dark(#905400, #f8cb6a); background: light-dark(#fff6e3, #463522); }
   [data-responder]:hover > span:last-child { background-color: light-dark(#e5e5e5, #333); }
 }
-@media (max-width: 640px) { article[data-p] > div { --lado: 16px; } }
+@media (max-width: 640px) {
+  article[data-p] > div { --lado: 16px; }
+  /* No telemóvel a imagem vai de ponta a ponta do ecrã e passa por cima do fio. */
+  article[data-p] [data-conteudo] > div > [data-media] { position: relative; z-index: 1; width: calc(100% + 52px); margin: 12px 0 0 -52px; border-radius: 0; box-shadow: none; }
+}
 @media (max-width: 370px) { [data-interacoes] > button, [data-interacoes] > span > [data-gostar] { min-width: 40px; padding-inline: 6px; } [data-interacoes] { margin-inline: 10px; } }
