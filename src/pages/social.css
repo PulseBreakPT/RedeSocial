@@ -1,0 +1,51 @@
+/* A mesma folha e o mesmo indicador do Início, incluindo no tema misto. */
+[data-moldura]:is([data-zona=explorar], [data-zona=mensagens], [data-zona=perfil], [data-area=explorar], [data-area=mensagens], [data-area=perfil]) {
+  --papel-social: light-dark(#fff, #191919);
+  --linha-social: light-dark(#e6e7ea, #3a3a3a);
+  --azul-social: light-dark(#2a5cea, #aec1f7);
+  background: var(--papel-social);
+  &::before, &::after { content: none; }
+  html[data-misto] & { color-scheme: light; }
+  &[data-area] {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--linha-social);
+  }
+  &[data-area] + div > div { border-radius: 0; }
+  & [data-vistas] > div { margin-block: 4px 0; }
+  & [data-vistas] { align-items: flex-end; }
+  & [data-separadores] {
+    gap: 4px;
+    scroll-padding-inline: 8px;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 10px), transparent);
+    padding-right: 10px;
+  }
+  & [data-separadores] > button {
+    justify-content: center;
+    min-height: 48px;
+    padding-inline: 12px;
+    color: light-dark(#595d65, #ccc);
+    background: transparent;
+    border-radius: 8px;
+  }
+  & [data-separadores] > button:is([aria-pressed=true], :hover) { color: var(--azul-social); }
+  & [data-separadores] > button[aria-pressed=true] { font-weight: 700; }
+  & [data-separadores] > span { background: none; box-shadow: none; }
+  & [data-separadores] > span::before { content: none; }
+  & [data-separadores] > span::after {
+    inset: auto 8px 0; height: 3px; width: auto; border-radius: 99px; background: var(--azul-social);
+  }
+  @media (max-width: 640px) {
+    & [data-vistas] { margin-left: -10px; }
+    & [data-separadores] > button { padding-inline: 10px; min-height: 44px; }
+    & [data-separadores] > button > svg { display: none; }
+    & .c-gestos > :is(a, button):has(svg) { border-radius: 50%; }
+  }
+  @media (forced-colors: active) {
+    & [data-separadores] > button[aria-pressed=true] { border-bottom: 3px solid Highlight; }
+  }
+}
+/* Manter o título inteiro em ecrãs estreitos, sem reduzir a área de toque. */
+@media (max-width: 380px) {
+  [data-barra]:is([data-zona=explorar], [data-zona=mensagens]) > div { gap: 4px; padding-inline: 8px; }
+}

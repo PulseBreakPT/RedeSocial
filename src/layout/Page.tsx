@@ -108,7 +108,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
     <>
       {cover && <div data-compacta hidden><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button></div>}
       {bar && createPortal(<><h1 data-ui-chrome className="c-h1">{title}</h1>{sub && <div className="c-sub">{sub}</div>}</>, bar[0])}{bar && actions && createPortal(<div className="c-gestos">{actions}</div>, bar[1])}
-      <header data-moldura data-inicio={lean ? '' : undefined} data-rasa={bar ? '' : undefined} data-recolhe={bare ? '' : undefined} data-mar={cover ? 'nao' : ''} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(deckTheme, s.frame, hideHead && s.frameOff)}>
+      <header data-moldura data-area={at} data-inicio={lean ? '' : undefined} data-rasa={bar ? '' : undefined} data-recolhe={bare ? '' : undefined} data-mar={cover ? 'nao' : ''} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : { ...floor(GROUND[at]), '--tinta': 'var(--ceu)' } as CSSProperties} {...stylex.props(deckTheme, s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(s.head, tabs && s.headTabs)}>
           {cover}
           {!bar && <div data-cabecalho {...stylex.props(s.top, !!lead && s.topLead, !!cover && s.coverTop, lean && s.lean)}>

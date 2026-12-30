@@ -1,0 +1,44 @@
+[data-area=perfil] [data-lead] { background: var(--papel-social); }
+[data-area=perfil] [data-cobre] { mask-image: none; }
+[data-area=perfil] .x-frase {
+  align-self: flex-start;
+  padding: 0 14px;
+  gap: 8px;
+  font-size: .875rem;
+  letter-spacing: 0;
+  background: #07142ebd;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px #ffffff42;
+}
+[data-area=perfil] .x-frase:hover { background: #07142ee6; }
+[data-area=perfil] [data-dividir] > button { border-radius: 99px; }
+[data-area=perfil] [data-numeros] { column-gap: 24px; }
+[data-area=perfil] [data-separadores] { margin-top: 12px; }
+@media (min-width: 641px) {
+  [data-area=perfil] .c-diz h1 { font-size: 31px; }
+  [data-area=perfil] [data-cobre] { min-height: clamp(180px, 18vw, 260px); }
+  [data-area=perfil] + div [data-corpo] { padding-top: 18px; }
+}
+@media (max-width: 640px) {
+  [data-area=perfil] + div [data-corpo] { padding-top: 0; }
+  [data-area=perfil] [data-cobre] { min-height: 132px; padding: 12px 16px 60px; }
+  [data-area=perfil] [data-ficha] > [data-lead] { margin-top: -36px; }
+  [data-area=perfil] .c-lado { margin-top: 10px; }
+  [data-area=perfil] [data-numeros] { justify-content: space-between; column-gap: 8px; }
+  [data-area=perfil] [data-numeros] :is(button,a) { text-align: center; }
+  [data-area=perfil] [data-separadores] { margin-top: 4px; }
+}
+@media (max-width: 359px) {
+  [data-area=perfil] [data-ficha] > [data-lead] > :first-child { zoom: .625; }
+  [data-area=perfil] [data-numeros] :is(button,a) { font-size: .75rem; }
+}
+.x-completar { display: flex; align-items: center; gap: 8px; margin: 12px 16px; border-radius: 12px; background: var(--inset); padding-right: 4px; }
+.x-completar > button:first-child {
+  min-height: 52px; text-align: left; padding-left: 14px; flex: 1; display: flex;
+  align-items: center; gap: 8px; font-size: .875rem; font-weight: 700; border-radius: 12px;
+}
+.x-completar [role=img] { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--link); font-size: .8125rem; }
+.x-completar .x-passo { margin: 0; width: clamp(40px, 13vw, 120px); }
+.x-completar [aria-expanded=true] svg { transform: rotate(180deg); }
+.x-completar > button:focus-visible { outline: 2px solid var(--link); }
+@media (max-width: 359px) { .x-completar .x-passo { display: none; } }
