@@ -45,12 +45,11 @@ describe('identidade pública Lusorae',()=>{
   expect(html).toContain('fill="light-dark(#2a5cea, #7198ff)"');
   expect(landing).toContain('--marca: #2a5cea; --logo-bubble: #2a5cea');
   expect(landing).toContain('--marca: #ffffff; --logo-bubble: #7198ff');
-  // A entrada tem sempre a coluna preta, nos dois temas: só leva o símbolo da noite.
-  expect(read('src/pages/Entry.tsx')).toContain('simbolo-noite.svg');
   for(const [variant,colors] of [['dia',['#191919','#2A5CEA']],['noite',['#7198FF','#FFFFFF']]] as const){
    const symbol=read('src/art/marca/simbolo-'+variant+'.svg'),slogan=read('src/art/marca/slogan-'+variant+'.svg');
    expect([...new Set([...slogan.matchAll(/fill="([^"]+)"/g)].map(m=>m[1]))].sort()).toEqual([...colors].sort());
    for(const match of symbol.matchAll(/d="([^"]+)"/g))expect(html).toContain(match[1]);
+   expect(read('src/pages/Entry.tsx')).toContain('simbolo-'+variant+'.svg');
    expect(read('src/legal/Frame.tsx')).toContain('slogan-'+variant+'.svg');
   }
  });

@@ -27,7 +27,7 @@ const s = stylex.create({
   foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   status: { color: c.muted, fontSize: 14, fontWeight: 500 },
   acts: { display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginInlineStart: 'auto' },
-  reply: { paddingInline: 16 },
+  reply: { borderRadius: 99, paddingInline: 16 },
   list: { display: 'grid', gap: 12, color: c.ink },
   said: { display: 'flex', alignItems: 'flex-start', gap: 12 },
   words: { paddingBlock: 8, paddingInline: 12, borderRadius: '6px 16px 16px', backgroundColor: c.inset, fontSize: 16, lineHeight: 1.4, overflowWrap: 'anywhere' },

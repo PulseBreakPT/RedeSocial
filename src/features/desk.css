@@ -4,7 +4,7 @@
 .d-rotulo { flex: 1; text-align: left; }
 .d-caras:empty { display: none; }
 .d-pilula[data-fina] { width: 56px; justify-content: center; } .d-pilula[data-fina] :is(.d-rotulo, .d-caras) { display: none; } .d-pilula[data-fina] .d-conta { position: absolute; top: -8px; right: -8px; }
-.d-conta { flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; background: var(--solid); color: var(--on-solid); font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; }
+.d-conta { flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--solid); color: var(--on-solid); font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; }
 @keyframes d-chega { from { opacity: 0; translate: 0 16px; } }
 
 .d-caixa { position: fixed; inset: auto; margin: 0; padding: 0; width: 360px; border: 0; border-radius: 16px; overflow: hidden; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--edge), var(--float); outline: 0; opacity: 0; scale: .96; transition: opacity .18s, scale .22s cubic-bezier(.2,.8,.2,1), overlay .22s allow-discrete, display .22s allow-discrete; }

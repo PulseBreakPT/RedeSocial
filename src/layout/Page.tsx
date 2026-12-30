@@ -33,13 +33,13 @@ const s = stylex.create({
   // Com avatar (perfis e grupos), em ecrã estreito os botões passam para baixo do nome.
   topLead: { rowGap: 16 },
   // Capa: a cara assenta sobre ela e o nome fica logo por baixo.
-  cover: { position: 'relative', display: 'flex', alignItems: 'center', minHeight: { default: 236, [bp.phone]: 172, [bp.short]: 120 }, overflow: 'hidden', borderRadius: { default: 24, [bp.phone]: 0 }, marginInline: { default: 0, [bp.phone]: `calc(${PAD} * -1)` }, marginTop: { default: 0, [bp.phone]: -6 }, backgroundColor: c.deck2, backgroundImage: 'radial-gradient(75% 120% at 88% -12%, #ffffff33, transparent 62%), linear-gradient(transparent 30%, #141414b3)', boxShadow: { default: 'inset 0 0 0 1px #ffffff14', [bp.phone]: 'none' }, paddingInline: { default: 32, [bp.phone]: PAD }, maskImage: { default: 'none', [bp.phone]: 'linear-gradient(#000 48%, transparent)' }, paddingTop: { default: 28, [bp.phone]: 18, [bp.short]: 14 }, paddingBottom: { default: 76, [bp.phone]: 68, [bp.short]: 60 } }, coverPhoto: { position: 'absolute', inset: 0 },
+  cover: { position: 'relative', display: 'flex', alignItems: 'center', minHeight: { default: 236, [bp.phone]: 172, [bp.short]: 120 }, overflow: 'hidden', borderRadius: { default: 24, [bp.phone]: 0 }, marginInline: { default: 0, [bp.phone]: `calc(${PAD} * -1)` }, marginTop: { default: 0, [bp.phone]: -6 }, backgroundColor: c.deck2, backgroundImage: 'radial-gradient(75% 120% at 88% -12%, #ffffff33, transparent 62%), linear-gradient(transparent 30%, #191919b3)', boxShadow: { default: 'inset 0 0 0 1px #ffffff14', [bp.phone]: 'none' }, paddingInline: { default: 32, [bp.phone]: PAD }, maskImage: { default: 'none', [bp.phone]: 'linear-gradient(#000 48%, transparent)' }, paddingTop: { default: 28, [bp.phone]: 18, [bp.short]: 14 }, paddingBottom: { default: 76, [bp.phone]: 68, [bp.short]: 60 } }, coverPhoto: { position: 'absolute', inset: 0 },
   coverSay: { position: 'relative', zIndex: 1, maxWidth: '26ch', color: '#ffffff', fontFamily: font.big, fontSize: { default: 31, [bp.phone]: 20 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.045em', textWrap: 'balance', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '.14em', whiteSpace: 'pre-line' }, coverLong: { maxWidth: '56ch', fontSize: { default: 20, [bp.phone]: 16 }, fontWeight: 600, lineHeight: 1.35, letterSpacing: '-.02em' },
   coverTop: { alignItems: 'flex-start', flexWrap: { default: 'nowrap', [bp.medium]: 'wrap' } }, coverTitle: { flexBasis: { default: 'auto', [bp.medium]: '100%' }, alignItems: 'flex-start', gap: { default: 24, [bp.phone]: 12 }, flexDirection: { default: 'row', [bp.phone]: 'column' }, paddingLeft: { default: 24, [bp.phone]: 0 } }, coverLead: { position: 'relative', zIndex: 1, marginTop: { default: -56, [bp.phone]: -68 }, marginLeft: { default: 0, [bp.phone]: -4 }, padding: 4, backgroundColor: c.deck }, round: { borderRadius: '50%' }, square: { borderRadius: 24 }, coverText: { flexGrow: 1, width: { default: 'auto', [bp.phone]: '100%' }, paddingTop: { default: 14, [bp.phone]: 0 } }, coverActions: { paddingTop: { default: 18, [bp.medium]: 0 }, marginLeft: { default: 0, [bp.medium]: 178, [bp.phone]: 0 }, width: { default: 'auto', [bp.phone]: '100%' } },
   title: { display: 'flex', alignItems: 'center', gap: 24, flexGrow: 1, flexBasis: { default: 0, [bp.phone]: 'auto' }, minWidth: 0 }, words: { minWidth: 0 },
   titleLead: { flexBasis: { default: 'auto', [bp.phone]: '100%' } },
   trail: { display: 'flex', flexWrap: 'wrap', marginBottom: 4 }, crumb: { display: 'flex', alignItems: 'center', gap: 8, paddingRight: 6, color: c.muted, fontSize: 14 }, crumbLink: { fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' }, color: { default: c.muted, ':hover': c.ink } },
-  h1: { fontSize: { default: 31, [bp.compact]: 25, [bp.phone]: 25, [bp.short]: 25 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.02em', textWrap: 'balance', overflowWrap: 'break-word' },
+  h1: { fontSize: { default: 31, [bp.compact]: 25, [bp.phone]: 25, [bp.short]: 25 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
   sub: { marginTop: { default: 6, [bp.phone]: 4 }, color: c.muted, fontSize: { default: 16, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
   quiet: { color: c.faint, display: 'inline-block' }, actions: { display: 'flex', flexShrink: 0, flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 8 },
   tabs: { position: 'relative', flexGrow: 1, display: 'flex', gap: 2, marginTop: { default: 18, [bp.phone]: 12, [bp.short]: 8 }, marginInline: { default: -12, [bp.phone]: -16 }, paddingInline: { default: 12, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 2, marginBottom: -2 },
@@ -50,23 +50,23 @@ const s = stylex.create({
     color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -4,
   },
-  count: { minWidth: 24, paddingBlock: '3px 2px', paddingInline: 8, borderRadius: 6, fontFamily: font.figures, fontSize: 16, fontWeight: 600, lineHeight: 1, textAlign: 'center', backgroundColor: c.deck3, color: c.ink },
-  sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: '16px 16px 0 0', backgroundColor: c.canvas, color: c.ink },
-  under: { backgroundColor: 'var(--m)', position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }, alone: {},
+  count: { minWidth: 24, paddingBlock: '3px 2px', paddingInline: 8, borderRadius: 99, fontFamily: font.figures, fontSize: 16, fontWeight: 600, lineHeight: 1, textAlign: 'center', backgroundColor: c.deck3, color: c.ink },
+  sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: c.wash, color: c.ink },
+  under: { position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }, alone: { backgroundColor: 'var(--m)' },
   inner: {
-    display: 'flex', flexDirection: 'column', flexGrow: 1, width: '100%', maxWidth: WIDE, marginInline: 'auto', paddingInline: { default: 16, [bp.phone]: 8 }, paddingTop: { default: 24, [bp.phone]: 12 },
+    display: 'flex', flexDirection: 'column', flexGrow: 1, width: '100%', maxWidth: WIDE, marginInline: 'auto', paddingInline: { default: 16, [bp.phone]: 0 }, paddingTop: { default: 14, [bp.phone]: 4 },
     paddingBottom: { default: 56, [bp.compact]: 'calc(112px + env(safe-area-inset-bottom))' },
   },
 });
 const on = stylex.create({
-  tab: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: { default: c.ink, ':hover': c.ink }, fontWeight: 700 },
+  tab: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, fontWeight: 700 },
   pill: {
     position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none',
     transitionProperty: 'translate, width', transitionDuration: '160ms', transitionTimingFunction: ease.out,
-    '::after': { content: '""', position: 'absolute', bottom: 0, insetInline: { default: 16, [bp.phone]: 12 }, height: 8, clipPath: 'var(--fio)', backgroundColor: c.solid },
+    '::after': { content: '""', position: 'absolute', bottom: 0, left: '16%', right: '16%', height: 3, backgroundColor: c.link, borderRadius: '6px 6px 6px 0' },
   },
   count: { backgroundColor: c.solid, color: c.onSolid },
-  icon: { color: c.solid },
+  icon: { color: 'light-dark(#2a5cea, #a0b6f6)' },
 });
 
 export interface Tab<T extends string> { id: T; label: string; icon?: LucideIcon; count?: number }
@@ -82,7 +82,7 @@ interface PageProps<T extends string> {
 export const Cover = ({ photo, say, tone, ground, backdrop, children }: { backdrop?: CSSProperties | undefined; photo?: string | undefined; say?: string | undefined; tone: number; ground: number; children?: ReactNode }) => <div data-cobre {...(!photo && { 'data-mar': 'capa', style: backdrop ?? { ...floor(ground, 1.9), '--mar': 0.2 } as CSSProperties })} {...stylex.props(s.cover, !photo && PAPERS[tone])}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : say ? <p {...stylex.props(s.coverSay, say.length > 90 && s.coverLong)}><Rich text={say} /></p> : children}</div>;
 const cls = (name: string, p: { className?: string }) => ({ ...p, className: `${name} ${p.className ?? ''}`.trim() });
 const HUES = [258, 325, 32, 75, 155, 210];
-/** Cada zona do largo tem o seu chão de calçada; as outras ficam com o mar largo. */
+/** Cada zona do largo tem o seu chão; as outras ficam com o mar largo. */
 const GROUND: Record<string, number> = { explorar: 1, amigos: 2, grupos: 3, eventos: 4, mensagens: 5 };
 /** Página: título e separadores na moldura, trabalho na folha encostada a ela, um tom acima. */
 export function Page<T extends string = string>({ title, say, trail, sub, beside, lead, cover, square, actions, above, children, tabs, tab, onTab, tabEnd, style, lean, hideHead, bare, mini, tint }: PageProps<T>) {
@@ -131,14 +131,15 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
 
 /** Botão que no telemóvel mostra só o ícone; o nome continua lá para quem ouve. */
 export const tight = stylex.create({ on: { fontSize: { default: 14, [bp.phone]: 0 }, gap: { default: 8, [bp.phone]: 0 }, paddingInline: { default: 16, [bp.phone]: 12 } } }).on;
+const sheetInk = stylex.create({ on: { color: { default: 'light-dark(#191919, #f5f5f5)', ':hover': 'light-dark(#191919, #f5f5f5)' } } });
 function TabRow({ label, cut, now, children }: { label: string; cut: boolean; now: string | undefined; children: ReactNode }) {
   const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]');
   // Quando não cabem todos, o escolhido fica ao centro, longe da margem que esbate.
   const was = useRef(now); useEffect(() => { const el = box.current, on = el?.querySelector<HTMLElement>('[aria-pressed=true]'); if (el && on && el.scrollWidth > el.clientWidth) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: was.current === now || still() ? 'auto' : 'smooth' }); was.current = now; }, [box, now]);
-  return <div ref={box} role="group" data-separadores aria-label={label} {...stylex.props(s.tabs, cut && s.tabsCut)}><span ref={pill} aria-hidden {...stylex.props(deckTheme, on.pill)} />{children}</div>;
+  return <div ref={box} role="group" data-separadores aria-label={label} {...stylex.props(s.tabs, cut && s.tabsCut)}><span ref={pill} data-dia aria-hidden {...stylex.props(deckTheme, on.pill)} />{children}</div>;
 }
 function TabButton({ current, onClick, children }: { current: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" aria-pressed={current} onClick={onClick} {...stylex.props(s.tab, current && on.tab)}>{children}</button>;
+  return <button type="button" data-dia={current || undefined} aria-pressed={current} onClick={onClick} {...stylex.props(current && deckTheme, s.tab, current && on.tab, current && sheetInk.on)}>{children}</button>;
 }
 /** Enquanto não chega: a mesma capa e a mesma altura, para a página não saltar quando chegar. */
 export const Opening = ({ title, size = 128, square, children }: { title: string; size?: number; square?: boolean; children: ReactNode }) => <Page title={title} square={square} cover={<Cover tone={0} ground={3} />} lead={<div style={{ width: size, height: size }} />} sub=" " actions={<div style={{ height: 44 }} />}>{children}</Page>;

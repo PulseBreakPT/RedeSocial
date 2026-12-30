@@ -45,7 +45,7 @@
 .j-aro[data-ouro] { box-shadow: 0 0 14px -2px #ffc53d8c; }
 .j-osso .j-aro { background: #ffffff0f; } .j-osso .j-aro::before { content: none; }
 
-.j-seta { position: absolute; z-index: 2; left: -8px; top: 15px; display: none; border-radius: var(--vez); corner-shape: bevel; background: #fff; color: #191919; box-shadow: 0 6px 20px -4px #111111b3; } .j-seta[data-d] { left: auto; right: -8px; } .j-seta button, .j-seta button:hover { border-radius: var(--vez); background: none; color: inherit; }
+.j-seta { position: absolute; z-index: 2; left: -8px; top: 15px; display: none; border-radius: 50%; background: #fff; color: #191919; box-shadow: 0 6px 20px -4px #111111b3; } .j-seta[data-d] { left: auto; right: -8px; } .j-seta button, .j-seta button:hover { border-radius: 50%; background: none; color: inherit; }
 @media (hover: hover) and (pointer: fine) { [data-antes] > .j-seta:not([data-d]), [data-depois] > .j-seta[data-d] { display: block; } }
 @media (min-width: 1500px) { .j-largo[data-depois] .j-fila { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000); } }
 @media (max-width: 640px) { .j-capa { border-radius: 16px; } }
