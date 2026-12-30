@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-PT" itemscope itemtype="https://schema.org/Article">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-rR3RddPx8V9wEdmzFuECiOSJyOVJ5Wl7Uxz+bz/9ec0='; base-uri 'none'; form-action 'none'; connect-src 'none'; worker-src 'none'">
+<title>Como o Lusorae escolhe a meteorologia da tua terra | Lusorae</title>
+<meta name="description" content="A metodologia do catálogo de localidades de Portugal e das previsões meteorológicas do Lusorae, com fontes e limitações.">
+<style>:root{color-scheme:light dark}body{font-family:system-ui,sans-serif;line-height:1.6;margin:0;padding:1.2rem}header,main,footer{max-width:76ch;margin:auto}nav ul{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;padding-left:1.4rem}h1,h2,h3{line-height:1.25}a{overflow-wrap:anywhere;text-decoration:underline}a:focus-visible{outline:3px solid currentColor;outline-offset:3px}dd{margin:0 0 1rem}dt{font-weight:bold}.notice{border:2px solid currentColor;padding:.75rem;margin:1rem 0}section{margin-block:2rem}li{margin-block:.35rem}</style>
+</head>
+<body>
+<main><article>
+<header><p>Lusorae · Metodologia</p><h1 itemprop="headline">Como o Lusorae escolhe a meteorologia da tua terra</h1>
+<p>Por <span>Lusorae</span> · <time datetime="2026-12-30">30 de dezembro de 2026</time></p>
+<p itemprop="description">A localidade que escolhes pode ajudar a mostrar a previsão do tempo, sem pedir a posição GPS do teu aparelho.</p>
+<p>A rede encontra-se em beta de acesso reservado. Este artigo explica a metodologia, não abre o registo nem apresenta previsões em tempo real.</p>
+</header>
+<section><h2>De onde vêm os nomes das localidades?</h2>
+<p>O catálogo combina lugares habitados da base <a href="https://www.geonames.org/about.html" rel="noreferrer">GeoNames</a>, com atribuição CC BY 4.0, e a informação administrativa da <a href="https://www.dgterritorio.gov.pt/atividades/cartografia/cartografia-tematica/caop" rel="noreferrer">Carta Administrativa Oficial de Portugal, CAOP2025</a>, da Direção-Geral do Território, para os municípios continentais. As ilhas são representadas nos dados GeoNames. Os nomes que o Lusorae já utilizava como sedes de município permanecem disponíveis.</p>
+<p>Procurar uma localidade não equivale a consultar uma lista legal de cidades. Por exemplo, a elevação de Almancil e Mogadouro a cidades está documentada nas <a href="https://diariodarepublica.pt/dr/detalhe/lei/17-2025-908906752" rel="noreferrer">Leis n.º 17/2025</a> e <a href="https://diariodarepublica.pt/dr/detalhe/lei/46-2025-913636011" rel="noreferrer">n.º 46/2025</a>. A consulta aos lugares dos Censos 2021 do INE não estava disponível durante a preparação do catálogo; não podemos certificar a cobertura integral de todas as cidades legais.</p>
+</section>
+<section><h2>O que acontece quando escolhes uma terra?</h2>
+<p>A escolha é opcional. A pesquisa por prefixo tolera acentos e distingue, quando necessário, localidades com o mesmo nome em municípios diferentes. O catálogo é consultado sem enviar a pesquisa de registo a terceiros. Se for possível identificar a localidade, guardamos o rótulo no perfil e utilizamos coordenadas aproximadas do lugar público para pedir a previsão, em vez da posição do aparelho. A visibilidade da cidade é uma preferência de privacidade; começa fechada no novo registo.</p>
+</section>
+<section><h2>Como obtemos a previsão?</h2>
+<p>O servidor consulta primeiro o <a href="https://api.met.no/weatherapi/locationforecast/2.0/documentation" rel="noreferrer">Locationforecast 2.0, do MET Norway</a>. Se essa consulta falhar, tenta a <a href="https://open-meteo.com/en/docs" rel="noreferrer">API de previsões do Open-Meteo</a>. Os pedidos usam coordenadas da localidade. Há casos legados de nomes escritos livremente, não encontrados no catálogo, que podem ser pesquisados através da <a href="https://open-meteo.com/en/docs/geocoding-api" rel="noreferrer">geocodificação do Open-Meteo</a>. Se o catálogo estiver temporariamente indisponível, não enviamos esse texto como alternativa.</p>
+<p>As previsões podem falhar, estar desatualizadas ou não corresponder ao tempo exato na tua rua. Não são avisos meteorológicos oficiais nem garantias. O Lusorae reutiliza previsões em cache por tempo limitado para evitar pedidos repetidos; quando não há dados utilizáveis, mostra indisponibilidade, não uma previsão inventada.</p>
+</section>
+<section><h2>Onde consultar informação adicional?</h2>
+<ul><li><a href="https://lusorae.pt/" rel="noreferrer">Página institucional do Lusorae</a></li><li><a href="https://lusorae.pt/informacao-publica/privacidade.html" rel="noreferrer">Política de privacidade do Lusorae</a></li><li><a href="https://mapas.ine.pt/download/index2021Lugares.phtml" rel="noreferrer">INE · Censos 2021, lugares (fonte cuja consulta estava indisponível)</a></li></ul>
+<p>Fontes do catálogo consultadas em 30 de dezembro de 2026. Atribuição a GeoNames e Direção-Geral do Território, CC BY 4.0. O artigo não recolhe dados, não requer conexão a serviços meteorológicos e não disponibiliza acesso à rede.</p></section>
+</article></main>
+</body>
+</html>
