@@ -185,6 +185,16 @@ it.each(['/','/__lusorae_review/app/'])('a partilha na raiz %s continua a abrir 
  expect(screen.queryByText('Partilha ficticia',{selector:'article *'})).toBeNull();
 },20000);
 
+it('dá para gostar do comentário à vista no início, sem abrir a conversa', async () => {
+  await open('/');
+  const heart = (await screen.findAllByRole('button', { name: /^Gosto do comentário de /, pressed: false }, slow))[0]!, row = heart.closest('[data-p]')!.getAttribute('data-p');
+  fireEvent.click(heart);
+  const now = () => document.querySelector(`[data-p="${row}"] [data-gosto-vez]`)!;
+  expect(now().getAttribute('aria-pressed')).toBe('true'); expect(screen.queryByRole('dialog', { name: /comentário/i })).toBeNull();
+  await new Promise((r) => setTimeout(r, 300)); expect(now().getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(now()); expect(now().getAttribute('aria-pressed')).toBe('false');
+});
+
 it('mantém os destinos e abre uma resposta dirigida a quem comentou no início', async () => {
   await open('/');
   const nav = await screen.findByRole('navigation', { name: 'Acessos principais' }, slow);

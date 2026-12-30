@@ -2,7 +2,7 @@ import './posts.css';
 import * as stylex from '@stylexjs/stylex';
 import { Bot, Ellipsis, ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX } from 'lucide-react';
 import { lazy, memo, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
-import type { Audience, Post, Reaction } from '../../core/types';
+import type { Audience, Comment, Post, Reaction } from '../../core/types';
 import { joined } from './call-state';
 import { fire, keepPost, touch, useDo, useMe } from '../api/queries';
 import { reactTo } from '../api/reactionQueue';
@@ -216,6 +216,12 @@ function Liked({ post, friend }: { post: Post; friend: string | undefined }) {
   const lead = post.mine ? t('Tu') : friend, rest = (post.likes ?? 0) - 1;
   return lead ? <span {...stylex.props(s.liked)}><strong {...stylex.props(s.strong)}>{lead}</strong>{rest > 0 && ` ${t('e mais {n}', { n: count(rest) })}`}</span> : <span>{plural(post.likes ?? 0, 'reação', 'reações')}</span>;
 }
+/** Gostar do comentário que se vê no feed, sem abrir a conversa. As outras reações estão lá dentro. */
+function FirstLike({ item }: { item: Comment }) {
+  const [now, setNow] = useState<boolean>(), on = now ?? !!item.mine, likes = item.likes + Number(on) - Number(!!item.mine);
+  useEffect(() => setNow(undefined), [item.mine, item.likes]);
+  return <button type="button" data-gosto-vez aria-pressed={on} aria-label={[t('Gosto do comentário de {name}', { name: item.author.name }), !item.hideLikes && likes > 0 && plural(likes, 'reação', 'reações')].filter(Boolean).join(', ')} onClick={() => { setNow(!on); if (!on) feel('toque'); fire('react', { id: item.id, ...(!on && { kind: 'gosto' as const }) }); }}><LiquidHeart on={on} size={18} />{!item.hideLikes && likes > 0 && <span>{count(likes)}</span>}</button>;
+}
 /** O que já faz outra coisa ao ser tocado: ali a ficha não se abre. */
 const BUSY = 'a, button, input, textarea, select, label, form, video, audio, canvas, summary, dialog, [data-fica]';
 export const PostCard = memo(function PostCard({ post: outer, full, chained }: { post: Post; full?: boolean; /** Dentro de um fio: `true` se houver mais por baixo. */ chained?: boolean }) {
@@ -285,7 +291,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
         {p.savedNote && <button type="button" aria-label={t('Mudar a tua nota')} onClick={() => more((m) => m.openMine(p))} {...stylex.props(s.lead)}><Icon as={PenLine} size={15} /><span>{p.savedNote}</span></button>}</div>
         {moved && !open && !full && p.canComment && p.author.id !== me.id && <Suspense fallback={null}><Word post={p} write={() => { setMoved(false); void import('./Comments').then((m) => m.openComments(p, true), offline); }} done={() => setMoved(false)} /></Suspense>}
         {!open && first && p.status === 'publicado' && <div data-vez><button type="button" data-resposta aria-expanded={false} onClick={() => { talk(false); ref.current?.querySelector<HTMLElement>('[data-comentar]')?.focus({ preventScroll: true }); }} {...stylex.props(s.peek)}><Avatar who={first.author} size={24} /><span><span {...stylex.props(s.said)}><strong>{first.author.name}</strong>{first.author.id === p.author.id && <small>{t('Autor')}</small>}<span {...stylex.props(s.saidText)}>{first.text || t('Enviou um anexo')}</span></span>{p.commentCount > 1 && <span {...stylex.props(s.more)}>{t('Ver os {n} comentários', { n: count(p.commentCount) })}</span>}</span></button>
-          {p.canComment && <button type="button" aria-label={t('Responder a {name}', { name: first.author.name })} onClick={() => void import('./Comments').then(m => m.openComments(p, true, first), offline)}>{t('Responder')}</button>}
+          {p.canComment && <button type="button" data-a-quem aria-label={t('Responder a {name}', { name: first.author.name })} onClick={() => void import('./Comments').then(m => m.openComments(p, true, first), offline)}>{t('Responder')}</button>}{first.author.id !== me.id && <FirstLike key={first.id} item={first} />}
         </div>}
         {!open && p.canComment && p.status === 'publicado' && <button type="button" data-responder onClick={() => talk(true)} {...stylex.props(s.invite)}><Avatar who={me} size={32} /><span {...stylex.props(s.inviteBox)}>{p.question && !p.answered ? t('Sabes a resposta?') : p.commentCount ? t('O que tens a dizer?') : t('Diz tu a primeira palavra')}</span></button>}
         {open && p.status === 'publicado' && <div data-fica style={{ cursor: 'auto' }}><Suspense fallback={null}><Comments post={p} focus={write && !full} full={full} /></Suspense></div>}</div>
