@@ -100,12 +100,14 @@ export const Cards = ({ wide, children }: { wide?: boolean; children: ReactNode 
 export const Rail = ({ children }: { children: ReactNode }) => <ul ref={tiltRail} {...stylex.props(s.rail)}>{children}</ul>;
 /** Entrar numa comunidade só chega quando há uma para propor. */
 const LazyJoin = lazy(() => import('./join').then((m) => ({ default: m.JoinButton }))), JoinButton = (k: { group: Group; small?: boolean }) => <Suspense fallback={null}><LazyJoin {...k} /></Suspense>;
+/** Uma comunidade a conhecer, em cartão. Com `onDrop`, dá para dizer que não interessa. */
+export const ClubCard = ({ group: g, onDrop }: { group: Group; onDrop?: () => void }) => <li {...stylex.props(s.idea)}><span aria-hidden data-mar="pedra" {...stylex.props(PAPERS[g.tone] ?? PAPERS[0], s.turf)} /><Go to={`/grupos/${g.id}`} style={s.ideaWho}><span {...stylex.props(s.ideaFace, s.ideaSquare)}><Avatar who={g} size={64} square /></span><span><strong>{g.name}</strong><span {...stylex.props(s.sub, s.small)}>{plural(g.members, 'membro', 'membros')}</span></span>{g.friends.length > 0 && <Faces who={g.friends} />}</Go><div {...stylex.props(s.ideaActs)}><JoinButton group={g} small /></div>{onDrop && <IconButton label={t('Não sugerir {name}', { name: g.name })} icon={X} size={16} style={s.ideaDrop} onClick={onDrop} />}</li>;
 /** Pessoas e comunidades a conhecer, em cartões, a meio do feed. */
 export function Suggestions() {
   const { data } = useGet('suggestPeople'), { data: all } = useGet('getGroups'), list = data?.slice(0, 10) ?? [], groups = all?.filter((g) => !g.joined && g.state !== 'banido').slice(0, 4) ?? [], title = groups.length ? t('Pessoas e comunidades para ti') : t('Pessoas que se calhar conheces');
   return !!data && !!all && list.length + groups.length > 1 && <Card label={title} style={s.ideas}>
     <div {...stylex.props(s.ideasHead)}><Heading small action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{title}</Heading></div>
-    <Rail>{list.map((p) => <PersonCard key={p.id} who={p} drop rail />)}{groups.map((g) => <li key={g.id} {...stylex.props(s.idea)}><span aria-hidden data-mar="pedra" {...stylex.props(PAPERS[g.tone] ?? PAPERS[0], s.turf)} /><Go to={`/grupos/${g.id}`} style={s.ideaWho}><span {...stylex.props(s.ideaFace, s.ideaSquare)}><Avatar who={g} size={64} square /></span><span><strong>{g.name}</strong><span {...stylex.props(s.sub, s.small)}>{plural(g.members, 'membro', 'membros')}</span></span></Go><div {...stylex.props(s.ideaActs)}><JoinButton group={g} small /></div></li>)}</Rail>
+    <Rail>{list.map((p) => <PersonCard key={p.id} who={p} drop rail />)}{groups.map((g) => <ClubCard key={g.id} group={g} />)}</Rail>
   </Card>;
 }
 export const SideCard = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => <Card data-painel="" style={s.card}><Heading small action={action}>{title}</Heading>{children}</Card>;
