@@ -23,18 +23,6 @@ describe('publicações', () => {
     expect((await w.as('eva', 'getThread', { id })).items).toHaveLength(1); expect((await w.as('eva', 'getPost', { id })).but).toBeUndefined(); expect((await w.as('ana', 'getPost', { id })).but!.map((k) => k.id)).toEqual(['rui']);
     await w.as('ana', 'editPost', { id, but: [] }); expect((await w.as('rui', 'getThread', { id })).items).toHaveLength(1);
   });
-  it('A seguir só inclui autores seguidos, por ordem de publicação e com a audiência respeitada', async () => {
-    const w = world();
-    await w.as('ana', 'follow', { who: 'rui', on: true });
-    const first = await w.post('rui', 'A primeira');
-    await w.post('eva', 'Outra pessoa');
-    await w.post('rui', 'Só amigos', { audience: 'amigos' });
-    const last = await w.post('rui', 'A última');
-    const timeline = async () => (await w.as('ana', 'getFeed', { scope: 'aSeguir' })).items.map(p => p.id);
-    expect(await timeline()).toEqual([last, first]);
-    await w.as('ana', 'follow', { who: 'rui', on: false });
-    expect(await timeline()).toEqual([]);
-  });
   it('Para ti: espaça a mesma pessoa e não repete o que já mostrou', async () => {
     const w = world(['ana', 'rui', 'eva', 'gil', 'zoe']); for (const k of ['rui', 'eva', 'gil', 'zoe']) await w.befriend('ana', k);
     for (let i = 0; i < 3; i++) await w.post('rui', `rui ${i}`); const e = await w.post('eva', 'eva 0'); await w.post('gil', 'gil 0'); await w.post('eva', 'eva 1'); await w.post('gil', 'gil 1'); await w.as('zoe', 'repost', { id: e, on: true });

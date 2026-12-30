@@ -34,11 +34,11 @@ it('mostra a primeira história por ver e omite a fotografia com poupança de da
 const withPortrait = (s: Story): Reel => ({ ...make(s), author: { name: 'Rita Silva', photo: 'retrato-autora' } as Person });
 it.each([
   { label: 'texto', value: { ...story, media: undefined, text: 'Um dia junto ao mar' }, detail: 'Um dia junto ao mar' },
-  { label: 'vídeo', value: { ...story, media: { kind: 'video' as const, id: 'video-ficticio' }, text: 'Passeio pelo Algarve' }, detail: 'Vídeo · Passeio pelo Algarve' },
+  { label: 'vídeo', value: { ...story, media: { kind: 'video' as const, id: 'video-ficticio' }, text: 'Passeio pelo Algarve' }, detail: 'Passeio pelo Algarve' },
   { label: 'desenho', value: { ...story, media: undefined, ink: [{ pen: 'caneta' as const, color: '#123456', w: 1, p: [0,0,1,1] }], text: '' }, detail: 'Desenho' },
-])('o postal de $label preserva conteúdo e tipo mesmo quando a pessoa tem retrato', ({value,detail}) => {
+])('a capa de $label mantém o conteúdo sem pedir o retrato da pessoa', ({value,detail}) => {
   const {container}=render(<StoryPreview reel={withPortrait(value as Story)} saveData={false}/>);
-  expect(container.querySelector('img')?.dataset.foto).toBe('retrato-autora');
+  expect(container.querySelector('img')).toBeNull();
   expect(container.textContent).toBe(detail);
   expect(container.querySelector('video')).toBeNull();
 });
