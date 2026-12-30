@@ -32,6 +32,12 @@ it('publica e reage', async () => {
   const card = await waitFor(() => { const a = screen.getByText('Isto é um teste', { selector: 'article *' }).closest('article'); expect(a).toBeTruthy(); return a!; }, slow); fireEvent.click(within(card).getByRole('button', { name: 'Gosto' })); await waitFor(() => expect(within(card).getByRole('button', { name: 'Gosto, 1 reação', pressed: true })).toBeTruthy(), slow); expect(router.state.location.pathname).toBe('/');
   fireEvent.click(within(card).getByText('Isto é um teste')); await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/p\//), slow);
 }, 20_000);
+it('no encontro, convidar está à vista e a conversa aparece a quem vai', async () => {
+  await open('/eventos'); fireEvent.click((await screen.findAllByRole('link', { name: 'Concerto na sala pequena' }, slow))[0]!); await screen.findByRole('heading', { name: 'Concerto na sala pequena', level: 1 }, slow);
+  const ask = await screen.findByRole('button', { name: 'Convidar' }, slow); expect(screen.getByRole('button', { name: 'Partilhar' })).toBeTruthy(); expect(screen.queryByRole('button', { name: /^Conversa/ })).toBeNull();
+  fireEvent.click(ask); fireEvent.click(within(await screen.findByRole('dialog', { name: 'Convidar para Concerto na sala pequena' }, slow)).getByRole('button', { name: 'Fechar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Vou' })); await screen.findByRole('button', { name: /^Conversa/ }, slow);
+}, 20_000);
 it('publica numa comunidade a partir das novidades, depois de escolher em qual', async () => {
   await open('/grupos'); fireEvent.click(await screen.findByRole('button', { name: 'Conta a uma comunidade' }, slow)); const pick = await screen.findByRole('dialog', { name: 'Publicar em que comunidade?' }, slow);
   expect(within(pick).queryByText('Panela Ao Lume')).toBeNull(); fireEvent.click(within(pick).getByRole('button', { name: /Código às Claras/ }));
