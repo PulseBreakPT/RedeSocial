@@ -332,3 +332,18 @@ test('os gestos da amostra são locais e independentes da vista selecionada',()=
  d.querySelector('.gestos label[for=mensagens]').click();
  assert.equal(d.querySelector('input[name=vista]:checked').id,'mensagens');
 });
+
+test('ajuda sem JavaScript preserva IDs e conteúdo factual proveniente do mesmo HELP',async()=>{
+ const {renderHelpFallback}=await import('./help-fallback.mjs');
+ const compiled=await build({entryPoints:['src/legal/ajuda.ts'],bundle:true,format:'esm',write:false,logLevel:'error'});
+ const {HELP}=await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].contents).toString('base64')}`);
+ const esc=s=>s.replace(/[&<>"]/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[k]));
+ const block=b=>`<p>${esc(typeof b==='string'?b:JSON.stringify(b))}</p>`;
+ const d=new JSDOM(renderHelpFallback(HELP,esc,block)).window.document;
+ assert.equal(d.querySelectorAll('h3').length,HELP.flatMap(group=>group.asks).length);
+ for(const group of HELP){assert.equal(textOf(d.getElementById(group.id)),group.title);for(const q of group.asks)assert.equal(textOf(d.getElementById(q.id)),q.q);}
+ const target=d.getElementById('localidade-meteorologia');assert.ok(target);const body=[];for(let p=target.nextElementSibling;p&&p.tagName==='P';p=p.nextElementSibling)body.push(p.textContent);
+ assert.match(body.join(' '),/GeoNames.*CAOP2025.*não é um censo oficial das cidades/);assert.match(body.join(' '),/MET Norway.*Open-Meteo/);assert.match(body.join(' '),/Metodologia: Lusorae, 30 de dezembro de 2026/);
+ assert.throws(()=>renderHelpFallback([{id:'<x',title:'x',asks:[]}],esc,block),/Âncora/);
+ assert.throws(()=>renderHelpFallback([{id:'x',title:'x',asks:[{id:'x',q:'x',a:[]}]}],esc,block),/duplicada/);
+});

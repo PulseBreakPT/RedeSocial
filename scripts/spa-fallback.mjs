@@ -3,6 +3,7 @@ import { build } from 'esbuild';
 import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { licences, noticesText } from './licencas.mjs';
 import { buildPublicLegal } from './public-legal.mjs';
+import { renderHelpFallback } from './help-fallback.mjs';
 
 /** Endereço público, sem barra no fim. Sem ele fica a marca %SITE%, que o servidor troca pelo `PUBLIC_URL` ao arrancar. */
 const reviewPrefix=process.env.LUSORAE_REVIEW_PREFIX_BUILD==='1', reviewBase='/__lusorae_review/app';
@@ -22,7 +23,7 @@ const rich = (v) => esc(v).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').repl
 const block = (b) => (typeof b === 'string' ? `<p>${rich(b)}</p>` : b.list ? `<ul>${b.list.map((k) => `<li>${rich(k)}</li>`).join('')}</ul>` : `<dl>${b.rows.map(([k, v]) => `<dt>${rich(k)}</dt><dd>${rich(v)}</dd>`).join('')}</dl>`);
 const PAGES = [
   ...DOCS.map((d) => ({ ...d, html: d.parts.map((p) => `<h2>${esc(p.title)}</h2>${p.body.map(block).join('')}`).join('') })),
-  { path: '/ajuda', title: 'Ajuda', lead: 'Respostas às dúvidas mais comuns sobre entrar, publicar, conversar e gerir a conta.', html: HELP.map((g) => `<h2>${esc(g.title)}</h2>${g.asks.map((k) => `<h3>${esc(k.q)}</h3>${k.a.map(block).join('')}`).join('')}`).join('') },
+  { path: '/ajuda', title: 'Ajuda', lead: 'Respostas às dúvidas mais comuns sobre entrar, publicar, conversar e gerir a conta.', html: renderHelpFallback(HELP,esc,block) },
   { path: '/licencas', title: 'Licenças', lead: 'O Lusorae também se faz com o que outras pessoas criaram e partilharam. Aqui está quem são.', html: `<h2>Letras</h2><ul>${LETTERS.map((k) => `<li><a href="${k.url}">${esc(k.name)}</a>: ${esc(k.by)}. SIL Open Font License 1.1.</li>`).join('')}</ul><h2>Código</h2><p><a href="${reviewPrefix?SITE+'/fonts/LICENCAS-CODIGO.txt':'fonts/LICENCAS-CODIGO.txt'}">Avisos originais completos e licenças do código (texto)</a></p><ul>${licences().list.map((k) => `<li><a href="${k.url}">${esc(k.name)}</a> ${esc(k.version)}, ${esc(k.licence)}. ${esc(k.by.join(' '))}</li>`).join('')}</ul>` },
   { path: '/apagar-conta', title: 'Apagar conta e dados — Lusorae', lead: 'Pede o apagamento da tua conta e dos dados associados no navegador, sem reinstalar a aplicação.', html: '<p>Ativa JavaScript para confirmar a tua identidade e pedir o apagamento nesta página. Não envies palavras-passe por email. Consulta a <a href="'+SITE+'/privacidade">Política de privacidade</a>.</p>' },
   { path: '/denunciar', title: 'Denunciar conteúdo', lead: 'Denuncia conteúdo ilegal ou que quebra as regras, mesmo sem teres conta.', html: '<p>Este formulário precisa de JavaScript.</p>' },
