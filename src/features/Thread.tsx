@@ -71,22 +71,42 @@ export function Thread({ id, compact, header, at }: { id: string; compact?: bool
 const near = (a?: Message, b?: Message) => !!a && !!b && a.from.id === b.from.id && b.at - a.at < 5 * 6e4 && a.kind !== 'sistema' && b.kind !== 'sistema' && !a.call && !b.call && sameDay(a.at, b.at);
 
 function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined; at?: string | null | undefined }) {
-  const id = chat.id, me = useMe(), [take, setTake] = useState(60), { data, isPlaceholderData } = useQuery({ ...query('getMessages', { chat: id, take }), placeholderData: keepPreviousData }), all = data?.items ?? [], later = all.filter((m) => m.status === 'agendada'), list = later.length ? all.filter((m) => m.status !== 'agendada') : all, [sel, setSel] = useState<string[]>(), secret = useSecret(chat), writing = typing.use()[id], waiting = outbox.use().filter((w) => w.input.chat === id && w.user === me.id);
+  const id = chat.id, me = useMe(), [take, setTake] = useState(60), { data, isPlaceholderData, isFetching, error, refetch } = useQuery({ ...query('getMessages', { chat: id, take }), placeholderData: keepPreviousData }), all = data?.items ?? [], later = all.filter((m) => m.status === 'agendada'), list = later.length ? all.filter((m) => m.status !== 'agendada') : all, [sel, setSel] = useState<string[]>(), secret = useSecret(chat), writing = typing.use()[id], waiting = outbox.use().filter((w) => w.input.chat === id && w.user === me.id);
   const liveCaptures=useRef(new Set<string>()), locationGeneration=useRef(0);
   useEffect(()=>{const generation=++locationGeneration.current;return()=>{if(locationGeneration.current===generation)locationGeneration.current++;for(const loc of liveCaptures.current){stopPlace(loc);void rpc('movePlace',{id:loc,stop:true}).catch(()=>{});}liveCaptures.current.clear();}},[id,me.id]);
-  const box = useRef<HTMLDivElement>(null), stick = useRef(true), before = useRef(0), from = useRef<number>(undefined), [below, setBelow] = useState(false), [found, setFound] = useState<string>(), target = useRef(at ?? undefined), [reply, setReply] = useState<{ m: Message; text: string }>(), [edit, setEdit] = useState<{ m: Message; text: string }>(), [firstNew, setFirstNew] = useState<string>();
-  useEffect(() => { target.current = at ?? undefined; if (at) tryJump(at); }, [at]);
+  const box = useRef<HTMLDivElement>(null), stick = useRef(true), before = useRef(0), from = useRef<number>(undefined), [below, setBelow] = useState(false), [found, setFound] = useState<string>(), target = useRef(at ?? undefined), routeTarget = useRef(at), highlightTimer = useRef<ReturnType<typeof setTimeout>>(undefined), [reply, setReply] = useState<{ m: Message; text: string }>(), [edit, setEdit] = useState<{ m: Message; text: string }>(), [firstNew, setFirstNew] = useState<string>();
+  useEffect(() => { if (routeTarget.current === at) return; routeTarget.current = at; target.current = at ?? undefined; if (at) tryJump(at); }, [at]);
+  useEffect(() => () => clearTimeout(highlightTimer.current), []);
   useEffect(() => { if (from.current !== undefined || !data) return; from.current = chat.unread; if (chat.unread) setFirstNew(list.filter((m) => !m.mine && m.kind !== 'sistema').at(-chat.unread)?.id); }, [data]);
   useEffect(() => { if (chat.unread && !chat.request && document.visibilityState === 'visible') fire('markRead', { id }); }, [chat.unread, chat.request, id, list.length]);
   useEffect(() => { const on = () => { if (document.visibilityState === 'visible' && chat.unread && !chat.request) fire('markRead', { id }); }; document.addEventListener('visibilitychange', on); return () => document.removeEventListener('visibilitychange', on); }, [chat.unread, chat.request, id]);
   // Ao carregar mensagens antigas, o que se estava a ler fica no mesmo sítio.
   // O que eu acabei de enviar fica sempre à vista, mesmo que estivesse a ler mais acima.
   const tail = useRef<string>(undefined); useLayoutEffect(() => { const l = list.at(-1); if (!l) return; if (tail.current && tail.current !== l.id && l.mine && l.kind !== 'sistema' && !before.current) stick.current = true; tail.current = l.id; }, [list.at(-1)?.id]);
-  useLayoutEffect(() => { const el = box.current; if (!el) return; if (before.current) { el.scrollTop = el.scrollHeight - before.current; if (!isPlaceholderData) before.current = 0; } else if (stick.current && !target.current) el.scrollTop = el.scrollHeight; if (target.current && list.length) tryJump(target.current); }, [list.length, list.at(-1)?.id, waiting.length, !!writing, isPlaceholderData]);
+  useLayoutEffect(() => { const el = box.current; if (!el) return; if (before.current) { el.scrollTop = el.scrollHeight - before.current; if (!isPlaceholderData) before.current = 0; } else if (stick.current && !target.current) el.scrollTop = el.scrollHeight; if (target.current) tryJump(target.current); }, [list.length, list.at(-1)?.id, waiting.length, !!writing, isPlaceholderData, isFetching, error, data?.next, take]);
   useEffect(() => { const el = box.current; if (!el || typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(() => { if (stick.current && !target.current) el.scrollTop = el.scrollHeight; }); for (const k of el.children) o.observe(k); return () => o.disconnect(); }, [list.length]);
-  function tryJump(key: string, by?: string) { const el = box.current?.querySelector(`[data-id="${CSS.escape(key)}"]`); if (el) { target.current = undefined; stick.current = false; const far = Math.abs(el.getBoundingClientRect().top) > innerHeight * 4; const o = box.current!, r = el.getBoundingClientRect(), b = o.getBoundingClientRect(); o.scrollBy({ top: r.top - b.top - Math.max(48, (b.height - r.height) / 2), behavior: by && !far && !still() ? 'smooth' : 'auto' }); setFound(key); const src = by && box.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(by)}"]`); if (src) motor.trace?.(src, el as HTMLElement); setTimeout(() => setFound(undefined), 1800); } else if (data?.next && !isPlaceholderData && take < 1500) { target.current = key; setTake((n) => Math.min(1500, n * 3)); } else if (data && !data.next) target.current = undefined; }
+  function tryJump(key: string, by?: string, retryFailed = false) {
+    // O último pedido de salto prevalece, mesmo enquanto se mostram dados anteriores.
+    target.current = key;
+    const el = box.current?.querySelector(`[data-id="${CSS.escape(key)}"]`);
+    if (el) {
+      target.current = undefined; stick.current = false;
+      const far = Math.abs(el.getBoundingClientRect().top) > innerHeight * 4, o = box.current!, r = el.getBoundingClientRect(), b = o.getBoundingClientRect();
+      o.scrollBy({ top: r.top - b.top - Math.max(48, (b.height - r.height) / 2), behavior: by && !far && !still() ? 'smooth' : 'auto' });
+      setFound(key); const src = by && box.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(by)}"]`); if (src) motor.trace?.(src, el as HTMLElement);
+      clearTimeout(highlightTimer.current); highlightTimer.current = setTimeout(() => setFound(undefined), 1800); return;
+    }
+    if (isFetching || isPlaceholderData) return;
+    if (error) {
+      if (retryFailed) { void refetch({ cancelRefetch: false }); return; }
+      target.current = undefined; toast(t('Não foi possível carregar as mensagens para localizar esta mensagem. Tenta novamente.')); return;
+    }
+    if (!data) return;
+    if (data.next && take < 1500) { setTake(Math.min(1500, take * 3)); return; }
+    target.current = undefined; toast(t('Não foi possível localizar esta mensagem nas mensagens disponíveis.'));
+  }
   const latest = useRef(tryJump); latest.current = tryJump;
-  const acts = useMemo<Acts>(() => ({ reply: (m, text) => { setEdit(undefined); setReply({ m, text: text || gistOf(m) }); }, edit: (m, text) => { setReply(undefined); setEdit({ m, text }); }, forward: (m) => openForward(m), jump: (k, by) => latest.current(k, by), pick: (k) => setSel((l) => (!l ? [k] : l.includes(k) ? l.filter((x) => x !== k) : [...l, k].slice(0, 100))) }), []);
+  const acts = useMemo<Acts>(() => ({ reply: (m, text) => { setEdit(undefined); setReply({ m, text: text || gistOf(m) }); }, edit: (m, text) => { setReply(undefined); setEdit({ m, text }); }, forward: (m) => openForward(m), jump: (k, by) => latest.current(k, by, true), pick: (k) => setSel((l) => (!l ? [k] : l.includes(k) ? l.filter((x) => x !== k) : [...l, k].slice(0, 100))) }), []);
   const scroll = () => { const el = box.current!; const far = el.scrollHeight - el.scrollTop - el.clientHeight; stick.current = far < 80; setBelow(far > 400); if (el.scrollTop < 120 && data?.next && !isPlaceholderData && take < 1500) { before.current = el.scrollHeight - el.scrollTop; setTake((n) => Math.min(1500, n + 100)); } };
   // Por dias. A chave é o próprio dia: ao carregar mensagens antigas nada se desmonta.
   const days = useMemo(() => { const out: { m: Message; i: number }[][] = []; list.forEach((m, i) => (i && sameDay(list[i - 1]!.at, m.at) ? out.at(-1)!.push({ m, i }) : out.push([{ m, i }]))); return out; }, [data]);
