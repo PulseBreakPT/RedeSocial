@@ -19,7 +19,7 @@ import { swallow } from '../ui/swallow';
 import '../features/plus.css';
 
 const s = stylex.create({
-  box: { position: 'fixed', inset: 'auto 0 calc(84px + env(safe-area-inset-bottom)) 0', margin: '0 auto', padding: 8, width: 'calc(100% - 24px)', maxWidth: 460, maxHeight: '70dvh', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 24, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, '::backdrop': { backgroundColor: '#11111199' } },
+  box: { position: 'fixed', inset: 'auto 0 calc(88px + env(safe-area-inset-bottom)) 0', margin: '0 auto', padding: 8, width: 'calc(100% - 24px)', maxWidth: 460, maxHeight: '70dvh', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 24, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, '::backdrop': { backgroundColor: '#11111199' } },
   row: { display: 'flex', alignItems: 'center', gap: 16, width: '100%', minHeight: 52, paddingInline: 12, borderRadius: 16, fontSize: 16, fontWeight: 600, textAlign: 'left', backgroundColor: { default: 'transparent', ':hover': c.hover, ':active': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -2 },
   dot: { display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 12, backgroundColor: c.inset },
   first: { backgroundColor: c.act, color: c.onAct },

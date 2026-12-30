@@ -7,7 +7,7 @@ const phone = () => matchMedia('(max-width: 640px)').matches;
 interface Sheet { full: number; now: number; high: number; view: number; busy: boolean; move?: Spring; from?: HTMLElement }
 const sheets = new WeakMap<HTMLElement, Sheet>();
 let last: { el: HTMLElement; at: number } | undefined;
-/** O botão em que se carregou por último: é dele que nasce o editor. */
+/** O botão em que se carregou por último: é dele que nascem as janelas. */
 export const pressed = (e: Event) => { const el = (e.target as Element).closest?.<HTMLElement>('button, a'); if (el && !el.closest('dialog')) last = { el, at: performance.now() }; };
 
 const seen = (el: HTMLElement | undefined) => { if (!el?.isConnected) return; const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? r : undefined; };
@@ -24,7 +24,7 @@ function morph(el: HTMLElement, from: HTMLElement, r: DOMRect, open: boolean, th
 const size = new ResizeObserver((all) => { for (const { target } of all) {
   const el = target as HTMLDialogElement, s = sheets.get(el); if (!s || !el.open) continue; const h = el.offsetHeight;
   if (!s.high) { // Primeira medida: acabou de abrir e ainda não se pintou.
-    s.high = h; s.view = innerHeight; el.dataset.abriu = ''; const r = !still() && 'nasce' in el.dataset && last && performance.now() - last.at < 2500 ? seen(last.el) : undefined;
+    s.high = h; s.view = innerHeight; el.dataset.abriu = ''; const r = !still() && last && performance.now() - last.at < 2500 ? seen(last.el) : undefined;
     if (r) { s.from = last!.el; s.busy = true; el.style.animationName = 'none'; morph(el, last!.el, r, true, () => { s.busy = false; s.high = el.offsetHeight; }); } continue;
   }
   const was = s.high; s.high = h; if (s.busy || s.now || still() || s.view !== innerHeight || Math.abs(h - was) < 8) { s.view = innerHeight; continue; }

@@ -101,9 +101,9 @@ const s = stylex.create({
   homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 25 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
   me: { display: 'flex', alignItems: 'center', minHeight: 44, padding: 3, borderRadius: 12, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink },
   tabs: {
-    position: 'fixed', insetInline: 0, bottom: 0, zIndex: 7, width: '100%', maxWidth: 600, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', paddingInline: 6, paddingTop: 4, paddingBottom: 'calc(4px + env(safe-area-inset-bottom))', color: c.ink,
+    position: 'fixed', insetInline: 0, bottom: 'calc(10px + env(safe-area-inset-bottom))', zIndex: 7, width: 'calc(100% - 32px)', maxWidth: 420, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', padding: 6, color: c.ink,
     // O fundo é uma peça à parte, para poder encolher sem apertar o que leva dentro.
-    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 0, backgroundColor: c.paper, boxShadow: `0 -1px ${c.rule}` },
+    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 99, backgroundColor: c.paper, boxShadow: `0 0 0 1px ${c.edge}, ${c.float}` },
   },
   tabsHidden: { display: 'none' },
   tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 0, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },

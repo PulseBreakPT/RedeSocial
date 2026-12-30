@@ -14,7 +14,7 @@ export function LiquidHeart({ on, size = 19 }: { on: boolean; size?: number }) {
   return (
     <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
       <clipPath id={id}><path d={HEART} /></clipPath>
-      <g clipPath={`url(#${id})`} fill="currentColor" stroke="none"><g {...stylex.props(s.level, on && s.full)}><path d="M-24 2q6-4 12 0t12 0 12 0 12 0 12 0 12 0V32H-24Z" {...stylex.props(s.wave, on && s.drift)} /></g></g>
+      <g clipPath={`url(#${id})`} fill="currentColor" stroke="none"><g data-liquido {...stylex.props(s.level, on && s.full)}><path d="M-24 2q6-4 12 0t12 0 12 0 12 0 12 0 12 0V32H-24Z" {...stylex.props(s.wave, on && s.drift)} /></g></g>
       <path d={HEART} />
     </svg>
   );
