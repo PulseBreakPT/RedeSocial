@@ -58,19 +58,20 @@ const descriptions=Object.freeze({
 function frame(file,title,version,body,lead='',notice='A rede está em beta privada. Esta página autónoma é apenas informação: não inicia sessão, não altera dados e não abre o serviço. As ligações a funcionalidades da rede podem exigir acesso autorizado à beta.'){
  const names={'termos.html':'Termos e condições','privacidade.html':'Política de privacidade','seguranca-infantil.html':'Normas de segurança infantil','apagar-conta.html':'Apagar conta e dados'};
  return `<!doctype html>
-<html lang="pt-PT"><head>
+<html lang="pt-PT" itemscope itemtype="https://schema.org/WebPage"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-${styleHash}'; base-uri 'none'; form-action 'none'; connect-src 'none'; worker-src 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
 <title>${plain(title)} | Lusorae</title><link rel="canonical" href="${path(file)}">
-<meta name="description" content="${escape(descriptions[file])}">
+<meta name="description" itemprop="description" content="${escape(descriptions[file])}">
+<meta itemprop="url" content="${path(file)}"><meta itemprop="inLanguage" content="pt-PT">
 <meta property="og:site_name" content="Lusorae"><meta property="og:type" content="website"><meta property="og:locale" content="pt_PT">
 <meta property="og:title" content="${plain(title)} | Lusorae"><meta property="og:description" content="${escape(descriptions[file])}"><meta property="og:url" content="${path(file)}">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="${plain(title)} | Lusorae"><meta name="twitter:description" content="${escape(descriptions[file])}">
 <style>${CSS}</style></head><body>
 <header><p>Lusorae Rede Social Portuguesa</p><nav aria-label="Informação pública"><ul>${PUBLIC_LEGAL_FILES.map(f=>`<li><a href="${path(f)}"${f===file?' aria-current="page"':''}>${names[f]}</a></li>`).join('')}</ul></nav>
-<h1>${plain(title)}</h1>${lead?`<p>${plain(lead)}</p>`:''}
-<p>Versão dos textos legais de origem: ${escape(version)}.</p>
+<h1 itemprop="name">${plain(title)}</h1>${lead?`<p>${plain(lead)}</p>`:''}
+<p>Versão dos textos legais de origem: <time datetime="${escape(version.split('.')[0])}">${escape(version.split('.')[0])}</time>${escape(version.slice(10))}.</p>
 <p class="notice">${plain(notice)}</p></header>
 <main id="conteudo">${body}</main>
 <footer><p>Documento gerado a partir dos textos legais versionados do Lusorae.</p></footer>
@@ -122,7 +123,7 @@ export async function buildPublicLegal(out,root=process.cwd(),publicOrigin=ORIGI
  const pages={
   'termos.html':frame('termos.html',termsDoc.title,version,section('resumo','Em poucas palavras',[{list:termsDoc.short}])+termsDoc.parts.map(p=>section(p.id,p.title,p.body)).join(''),termsDoc.lead),
   'privacidade.html':frame('privacidade.html',privacy.title,version,section('resumo','Em poucas palavras',[{list:privacy.short}])+privacy.parts.map(p=>section(p.id,p.title,p.body)).join(''),privacy.lead),
-  'seguranca-infantil.html':frame('seguranca-infantil.html',child.title,version,section(child.id,child.title,child.body)+section('contacto-seguranca-infantil',childContact.title,childContact.body)),
+  'seguranca-infantil.html':frame('seguranca-infantil.html',child.title,version,section(child.id,'Proteção de menores e denúncia de abuso',child.body)+section('contacto-seguranca-infantil',childContact.title,childContact.body)),
   'apagar-conta.html':frame('apagar-conta.html',PRIVACY_CONTACT?'Pedir apagamento da conta e dos dados':'Orientação para apagar conta e dados',version,section('orientacao','Como pedir o apagamento',[
    deletionRequestContact(PRIVACY_CONTACT),
    'Esta página estática não recebe nem executa pedidos de apagamento. Não é necessário reinstalar a aplicação.',
