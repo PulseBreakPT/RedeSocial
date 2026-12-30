@@ -4,7 +4,7 @@ import { CirclePlay, Clock, EyeOff, History, House, ListFilter, ListPlus, MapPin
 import { useState, useCallback, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router';
 import { rpc } from '../api/backend';
-import { CafeSlot } from '../features/CafeSlot';
+import { CafeSlot, ShotsSlot } from '../features/CafeSlot';
 import { openHidden } from '../features/PostCard';
 import { toast } from '../ui/toast';
 import { fire, touch, useGet, useMe } from '../api/queries';
@@ -24,7 +24,6 @@ import { Menu } from '../ui/kit';
 
 /** O que não são publicações reparte-se pelo feed, um de cada vez, em vez de vir tudo junto. */
 const Topics = lazy(() => import('../features/Subjects').then((m) => ({ default: m.Subjects })));
-const Shots = lazy(() => import('../features/Shots').then((m) => ({ default: m.Shots })));
 /** A grelha de assuntos só pede o módulo e os dados ao aproximar-se do ecrã. */
 function FeedTopics() {
   const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined');
@@ -38,7 +37,7 @@ function FeedTopics() {
   }, []);
   return near ? <Suspense fallback={null}><Topics title="Explora por assunto" /></Suspense> : <div aria-hidden="true" ref={observe} />;
 }
-const BETWEEN = { 1: <Slot><CafeSlot /></Slot>, 2: <Slot><Suspense fallback={null}><Shots /></Suspense></Slot>, 4: <Slot><Today /><Return /></Slot>, 6: <Slot><Start /></Slot>, 9: <FeedTopics /> };
+const BETWEEN = { 1: <Slot><CafeSlot /></Slot>, 2: <Slot><ShotsSlot /></Slot>, 4: <Slot><Today /><Return /></Slot>, 6: <Slot><Start /></Slot>, 9: <FeedTopics /> };
 const KEY = 'largo:feed', read = () => { try { const value = (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).getItem(KEY); return value === 'aSeguir' ? null : value; } catch { return null; } };
 const tabs = () => [
   { id: 'paraTi', label: t('Para ti'), icon: House },

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
 import { outbox } from '../lib/outboxState';
+import { usePending } from '../ui/ask';
 import type { Chat, Person } from '../../core/types';
 import { useAuth, useAuthDo, useGet, useGetIf, useMe, useOnline } from '../api/queries';
 import { BRAND } from '../brand';
@@ -266,7 +267,7 @@ function Workspace() {
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline(), news = useHomeNews(pathname);
   const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
   const [, zone = '', deep] = pathname.split('/'), panel = zone === 'administracao', inner = deep && zone in INNER ? zone : '', flat = !!zone && !deep && !panel, films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
-  const later = useLater(), pull = useOnDemand(loadPull, later), toasts = useOnDemand(loadToasts, later || notes.length > 0), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, later), drawer = useOnDemand(loadDrawer, menu || (later && !saving())), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useComposerModule(loadComposer, composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small), talk = useOnDemand(loadTalk, !fixed && !panel && docks());
+  const later = useLater(), pull = useOnDemand(loadPull, later), toasts = useOnDemand(loadToasts, later || notes.length > 0), asked = usePending(), asks = useOnDemand(loadAsks, !!asked || !saving()), rest = useOnDemand(loadRest, later), drawer = useOnDemand(loadDrawer, menu || (later && !saving())), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useComposerModule(loadComposer, composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small), talk = useOnDemand(loadTalk, !fixed && !panel && docks());
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
   useEffect(() => { let off: (() => void) | undefined, gone = false; void import('../lib/keys').then((m) => { if (!gone) off = m.listen({ go: (to) => void navigate(to), find, palette }); }, () => {}); return () => { gone = true; off?.(); }; }, [navigate]);
