@@ -1,10 +1,10 @@
 .x-temas li :is(button,a), .x-assuntos li :is(button,a) {
-  border-radius: var(--vez); min-height: 44px;
+  border-radius: 99px; min-height: 40px;
   color: var(--ink); background: var(--inset);
 }
 .x-temas li i { background: none; color: inherit; }
 .x-temas li [aria-pressed=true], .x-assuntos li [aria-pressed=true] {
   background: var(--marca); color: #fff; box-shadow: none; font-weight: 700;
 }
-.x-assuntos li :is(button,a) { height: 72px; padding: 10px 12px; }
+.x-assuntos li :is(button,a) { height: 72px; border-radius: 16px; padding: 10px 12px; }
 .x-assuntos li :is(button,a):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }

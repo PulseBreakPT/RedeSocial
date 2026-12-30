@@ -18,7 +18,7 @@
 /* As próximas festas: a data em grande, como nos eventos. */
 .r-festas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0 24px 24px; }
 .r-festa { display: grid; justify-items: start; align-content: space-between; gap: 16px; padding: 16px; border-radius: 16px; background: var(--inset); }
-.r-dia { display: flex; align-items: baseline; gap: 8px; color: var(--muted); font-size: 14px; font-weight: 600; } .r-dia b { color: var(--ink); font: 600 49px/.9 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+.r-dia { display: flex; align-items: baseline; gap: 8px; color: var(--muted); font-size: 14px; font-weight: 600; } .r-dia b { color: var(--ink); font: 700 39px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; }
 .r-festa strong { display: block; font-size: 16px; line-height: 1.3; }
 
 /* Notificações: uma linha cada, com o gesto ao lado quando cabe. */
@@ -32,8 +32,8 @@
 .r-reagiu { background: none; } .r-foto { flex: none; align-self: center; margin-left: auto; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
 .r-so { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--hover); color: var(--second); }
 .r-quando { display: block; color: var(--muted); font-size: 13px; }
-.r-novo { background: color-mix(in srgb, var(--link) 7%, transparent); } .r-aviso + .r-novo { margin-top: 4px; } .r-novo .r-quando { color: var(--link); font-weight: 600; } .r-novo .r-quando::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--link); }
-.r-citado { display: block; width: fit-content; margin: 4px 0; padding: 7px 12px; border-radius: 6px 16px 16px; background: var(--hover); color: var(--ink); font-size: 14px; }
+.r-aviso + .r-novo { margin-top: 4px; } .r-novo .r-quando { color: var(--link); font-weight: 600; } .r-novo .r-quando::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--link); }
+.r-citado { display: block; width: fit-content; margin: 4px 0; padding: 7px 12px; border-radius: 16px; background: var(--hover); color: var(--ink); font-size: 14px; }
 .r-citado[data-meu] { padding: 0; border-radius: 0; background: none; color: var(--second); }
 .r-gestos { display: flex; flex-wrap: wrap; gap: 8px; margin-right: -44px; padding: 0 0 12px 72px; }
 .r-mais { position: absolute; top: 14px; right: 2px; }

@@ -30,18 +30,21 @@
       [data-abertura] .a-meio { color-scheme: dark }
       [data-abertura] .a-marca { color-scheme: dark }
       [data-abre=marca] .a-meio { display: grid }
-      [data-abre^=dentro] [data-abertura] { background: #141414 }
+      [data-abre^=dentro] [data-abertura] { background: linear-gradient(90deg, #141414 252px, #fff 0); color: #fff }
+      [data-abre~=estreita] [data-abertura] { background: linear-gradient(90deg, #141414 72px, #fff 0) }
       [data-abre^=dentro] :is(.a-marca, .a-folha, .a-barra) { display: flex }
       [data-abertura] .a-marca { left: 20px; top: 14px; align-items: center; gap: 12px; height: 36px }
       [data-abertura] .a-folha { inset: 210px 0 0 252px; flex-direction: column; gap: 32px; padding: 32px clamp(24px, 4vw, 56px); border-radius: 24px 24px 0 0; background: #fff }
       [data-abre~=inicio] .a-folha { top: 64px; border-radius: 0 }
       [data-abre~=inicio] .a-linha:first-child { height: 72px; background: radial-gradient(circle, #efefef 50%, transparent 52%) left center / 72px 72px repeat-x }
-      [data-abertura] .a-barra { left: 12px; top: 70px; width: 228px; height: 44px; border-radius: 12px; background: #2a5cea }
+      [data-abertura] .a-barra { left: 12px; top: 70px; width: 228px; height: 44px; border-radius: 99px; background: #2a5cea }
       [data-abertura] .a-linha { height: 52px; max-width: 560px; background: linear-gradient(#ededed 0 0) 60px 8px / 38% 12px no-repeat, linear-gradient(#ededed 0 0) 60px 32px / 100% 12px no-repeat, radial-gradient(circle 22px at 22px 26px, #ededed 98%, #0000) }
       [data-abre~=estreita] .a-folha { left: 72px }
       [data-abre~=estreita] .a-marca span { display: none }
       [data-abre~=estreita] .a-barra { width: 48px }
       @media (max-width: 1000px) {
+        [data-abre^=dentro] [data-abertura] { background: #fff; color: #191919 }
+        [data-abertura] .a-marca { color-scheme: light }
         [data-abertura] .a-marca, [data-abre~=estreita] .a-marca { left: clamp(16px, 4.6vw - 4px, 40px) }
         [data-abertura] .a-marca span, [data-abre~=estreita] .a-marca span { display: none }
         [data-abertura] .a-folha, [data-abre~=estreita] .a-folha { left: 0 }

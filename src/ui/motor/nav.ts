@@ -43,11 +43,10 @@ export function widen(run: () => void) {
 }
 
 // ---------- tocar ----------
-/** Cada ícone tem o seu gesto: amassa, estica e pousa. O da claquete bate, o da conversa abana. */
-const MOVES: Partial<Record<(typeof KINDS)[number], string[]>> = { explorar: ['none', 'rotate(-14deg)', 'rotate(6deg)', 'none'], mensagens: ['none', 'rotate(-10deg)', 'rotate(9deg)', 'none'] };
+/** O ícone cede ao toque e volta. */
 export function tapped(e: Event) {
-  const el = (e.target as Element).closest?.<HTMLElement>('[data-abas] > *'); if (!el || still()) return; const icon = el.querySelector<HTMLElement | SVGElement>('svg, [data-cara]') ?? el, i = [...el.parentElement!.children].indexOf(el), turn = MOVES[KINDS[i]!] ?? ['none', 'none', 'none', 'none'];
-  icon.animate([{ scale: '1 1', translate: '0 0', transform: turn[0]! }, { scale: '1.16 .8', translate: '0 2px', transform: turn[1]!, offset: 0.25 }, { scale: '.9 1.16', translate: '0 -4px', transform: turn[2]!, offset: 0.6 }, { scale: '1 1', translate: '0 0', transform: turn[3]! }], { duration: 280, easing: 'ease-out' });
+  const el = (e.target as Element).closest?.<HTMLElement>('[data-abas] > *'); if (!el || still()) return;
+  (el.querySelector('svg, [data-cara]') ?? el).animate([{ scale: '1' }, { scale: '.86', offset: 0.35 }, { scale: '1' }], { duration: 200, easing: 'ease-out' });
 }
 
 // ---------- manter o dedo e correr a barra ----------
@@ -96,7 +95,7 @@ export function sideways(e: PointerEvent) {
     if (k.pointerId !== id) return; const dx = k.clientX - x0, dy = Math.abs(k.clientY - y0); speed.add(k.clientX, k.timeStamp);
     if (!tab) {
       if (dy > 10 && dy > Math.abs(dx)) return off(); if (Math.abs(dx) < 16) return; if (Math.abs(dx) < dy * 1.6) return off();
-      const all = [...host.querySelectorAll<HTMLElement>(':scope > header [data-separadores] > button')], i = all.findIndex((q) => q.getAttribute('aria-pressed') === 'true'); tab = i < 0 ? undefined : all[i - Math.sign(dx)];
+      const all = [...document.querySelectorAll<HTMLElement>('#topo-nome [data-separadores] > button, #conteudo > header [data-separadores] > button')], i = all.findIndex((q) => q.getAttribute('aria-pressed') === 'true'); tab = i < 0 ? undefined : all[i - Math.sign(dx)];
       if (!tab || !body) { off(); if (dx > 0 && goBack()) peek(e, k); return; } body.setPointerCapture(id);
     }
     back.set(rubber(dx, 84)); const far = Math.abs(dx) > 72; if (far !== deep) { deep = far; if (far) feel('limite'); }

@@ -35,7 +35,7 @@ function Scrub({ reel, at, onPick, onHold }: { reel: Reel; at: number; onPick: (
   const [over, setOver] = useState<number>(), n = reel.stories.length, story = over === undefined ? undefined : reel.stories[over], find = (e: PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); return between(Math.floor(((e.clientX - r.left) / r.width) * n), 0, n - 1); };
   const move = (e: PointerEvent<HTMLElement>) => { if (over === undefined) return; const i = find(e); if (i !== over) { feel('passo'); setOver(i); } }, end = () => { setOver(undefined); onHold(false); };
   return <div className="h-percorre" aria-hidden onPointerDown={(e) => { if (e.button || !e.isPrimary) return; e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); onHold(true); setOver(find(e)); }} onPointerMove={move} onPointerUp={() => { if (over !== undefined && over !== at) onPick(over); end(); }} onPointerCancel={end}>
-    {story && <span className="h-espreita" style={{ '--sitio': (over! + 0.5) / n } as CSSProperties}><Face key={story.id} story={story} who={reel.author} /><small>{ago(story.at)}</small></span>}
+    {story && <span className="h-espreita" style={{ '--sitio': (over! + 0.5) / n } as CSSProperties}><Face key={story.id} story={story} /><small>{ago(story.at)}</small></span>}
   </div>;
 }
 const ACTIVE = new Set(['sondagem', 'quiz', 'pergunta', 'escala', 'contagem', 'junta', 'link']);
@@ -113,9 +113,9 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
       <div className="h-trio" data-lista={list || undefined}>
         <div className="h-asa">{near(-2)}{near(-1)}<IconButton label={t('História anterior')} icon={ChevronLeft} onClick={() => go(-1)} disabled={at.r === 0 && at.i === 0} /></div>
         <div className="h-palco" style={pull ? { translate: `0 ${pull * 0.6}px`, scale: String(Math.max(0.8, 1 - pull / 1600)), transition: 'none' } : undefined}>
-          {next && beside && <div ref={side} className="h-tela h-outra-face" aria-hidden inert><Scene media={next.once ? undefined : next.media} frame={next.frame} back={next.back} tone={next.tone} author={beside.author} ink={next.once ? undefined : next.ink} playing={false}>{!next.once && next.stickers.map((k) => <div key={k.id} className="h-peca" style={placeOf(k)}><Piece k={k} live={link} /></div>)}{!next.once && next.text && <p className="h-legenda" data-baixo={!!next.media || undefined}>{next.text}</p>}</Scene><span className="h-sombra" /><div className="h-topo-ver"><div className="h-autor"><Avatar who={beside.author} size={40} /><span><span><b>{beside.author.name}</b></span></span></div></div></div>}
+          {next && beside && <div ref={side} className="h-tela h-outra-face" aria-hidden inert><Scene media={next.once ? undefined : next.media} frame={next.frame} back={next.back} tone={next.tone} ink={next.once ? undefined : next.ink} playing={false}>{!next.once && next.stickers.map((k) => <div key={k.id} className="h-peca" style={placeOf(k)}><Piece k={k} live={link} /></div>)}{!next.once && next.text && <p className="h-legenda" data-baixo={!!next.media || undefined}>{next.text}</p>}</Scene><span className="h-sombra" /><div className="h-topo-ver"><div className="h-autor"><Avatar who={beside.author} size={40} /><span><span><b>{beside.author.name}</b></span></span></div></div></div>}
           <div ref={face} className="h-tela" data-pousado={bare || undefined} {...pad}>
-            <Scene key={story.id} media={m} frame={story.frame} back={story.back} tone={story.tone} author={reel.author} ink={story.ink} playing={!paused}>
+            <Scene key={story.id} media={m} frame={story.frame} back={story.back} tone={story.tone} ink={story.ink} playing={!paused}>
               {!waiting && story.stickers.map((k) => <div key={k.id} className="h-peca" style={placeOf(k)} data-responde={ACTIVE.has(k.kind) || undefined}><Piece k={told[k.id] ?? k} live={link} /></div>)}
               {!waiting && story.text && <p className="h-legenda" data-baixo={!!m || undefined}>{story.text}</p>}
             </Scene>

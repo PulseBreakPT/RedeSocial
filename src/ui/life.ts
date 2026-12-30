@@ -22,8 +22,8 @@ function ripple(e: PointerEvent) {
   box.append(dot); host.append(box);
   const a = dot.animate([{ transform: 'scale(.1)', opacity: 0.2 }, { transform: 'scale(1)', opacity: 0 }], { duration: 280, easing: OUT }); a.onfinish = a.oncancel = () => box.remove();
 }
-/** Encolhe para ganhar balanço, estica ao subir e pousa. */
-const pop = (el: Element, big = 1.18) => { if (!still()) el.animate([{ scale: '1' }, { scale: '1.1 .84', offset: 0.2 }, { scale: `${big - 0.1} ${big + 0.04}`, offset: 0.55 }, { scale: '1.03 .97', offset: 0.8 }, { scale: '1' }], { duration: 280, easing: 'ease-out' }); };
+/** Cresce um pouco e pousa. */
+const pop = (el: Element, big = 1.18) => { if (!still()) el.animate([{ scale: '1' }, { scale: String(big), offset: 0.45 }, { scale: '1' }], { duration: 220, easing: 'ease-out' }); };
 const shake = (el: Element) => { if (!still()) el.animate([0, -7, 6, -4, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 280, easing: 'ease-out' }); };
 const wrong = new WeakSet<Element>();
 /** Um campo recusado treme e fica marcado; quando passa a estar certo, o contorno muda de erro para certo. */

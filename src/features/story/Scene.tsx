@@ -1,10 +1,9 @@
 // A tela 9:16 de uma história: fundo, desenho e peças, sempre nas mesmas proporções.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { Frame, MediaUse, Person, Stroke } from '../../../core/types';
+import type { Frame, MediaUse, Stroke } from '../../../core/types';
 import { t } from '../../lib/i18n';
 import { PAPERS } from '../../ui/controls';
 import * as stylex from '@stylexjs/stylex';
-import { bigFloor, floorOf } from '../../ui/floor';
 import { useMuted } from '../../lib/audio';
 import { filterCss } from '../../lib/media';
 import { useMediaUrl } from '../../ui/media-url';
@@ -28,19 +27,19 @@ function Clip({ m, playing, loop }: { m: MediaUse; playing: boolean; loop: boole
   useEffect(() => { const v = ref.current; if (!v || !src) return; if (!playing) return v.pause(); v.muted = muted; v.play().catch(() => { v.muted = true; void v.play().catch(() => {}); }); }, [src, playing, muted]);
   return <><video ref={ref} src={src} muted={muted} playsInline loop={loop && !m.to} preload="auto" aria-label={m.alt || t('Vídeo')} style={{ filter: filterCss(m.filter) }} onLoadedMetadata={(e) => { if (from) e.currentTarget.currentTime = from; }} onTimeUpdate={(e) => { const v = e.currentTarget; if (m.to && v.currentTime >= m.to) { if (loop) v.currentTime = from; else v.pause(); } setAt(v.currentTime); }} />{line && <p className="h-fala"><span>{line.text}</span></p>}</>;
 }
-export interface Base { media?: MediaUse | undefined; frame?: Frame | undefined; back?: string[] | undefined; tone: number; author: Pick<Person, 'name' | 'floor'>; ink?: Stroke[] | undefined }
+export interface Base { media?: MediaUse | undefined; frame?: Frame | undefined; back?: string[] | undefined; tone: number; ink?: Stroke[] | undefined }
 /** `playing` pára e retoma o vídeo onde ia. */
-export function Scene({ media: m, frame, back, tone, author, ink, playing = true, children, loop }: Base & { playing?: boolean; loop?: boolean; children?: ReactNode }) {
+export function Scene({ media: m, frame, back, tone, ink, playing = true, children, loop }: Base & { playing?: boolean; loop?: boolean; children?: ReactNode }) {
   const look = frame && m ? frameLook(frame, ratioOf(m)) : undefined;
   // Quando a fotografia não tapa a tela, o que sobra leva a mesma imagem desfocada.
   const loose = m?.kind === 'foto' && frame && (frame.size < cover(ratioOf(m)) * 0.999 || !!frame.turn || frame.x !== 0.5 || frame.y !== 0.5);
   return <>
     {m && <div className="h-fundo" style={{ backgroundImage: back ? `linear-gradient(${back[0]}, ${back[1]})` : 'linear-gradient(#2f292b, #131112)' }} />}
     {m && loose && <div aria-hidden className="h-nevoa"><Photo id={m.id} filter={m.filter} lazy={false} /></div>}
-    {!m && <Ground tone={tone} author={author} />}
+    {!m && <Ground tone={tone} />}
     {m && <div className="h-base" data-solta={!look || undefined} style={look}>{m.kind === 'video' ? <Clip m={m} playing={playing} loop={!!loop} /> : <Photo id={m.id} alt={m.alt ?? ''} filter={m.filter} lazy={false} />}</div>}
     {!!ink?.length && <Ink strokes={ink} />}
     {children}
   </>;
 }
-const Ground = ({ tone, author }: Pick<Base, 'tone' | 'author'>) => { const p = stylex.props(PAPERS[tone] ?? PAPERS[0]); return <div data-mar="capa" className={`h-fundo ${p.className ?? ''}`} style={{ ...p.style, ...ground(tone), ...bigFloor(floorOf(author), '64cqw') } as CSSProperties} />; };
+const Ground = ({ tone }: Pick<Base, 'tone'>) => { const p = stylex.props(PAPERS[tone] ?? PAPERS[0]); return <div data-mar="capa" className={`h-fundo ${p.className ?? ''}`} style={{ ...p.style, ...ground(tone) } as CSSProperties} />; };

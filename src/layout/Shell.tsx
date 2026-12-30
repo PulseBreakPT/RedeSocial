@@ -108,8 +108,8 @@ const s = stylex.create({
   tabOn: { color: c.link, fontWeight: 700 },
   tabIcon: { position: 'relative', display: 'block' },
   // O ícone abre-se à volta do ponto, tal como as caras.
-  tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 21px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
-  fab: { justifySelf: 'center', width: 48, height: 44, borderRadius: '16px 16px 16px 6px', backgroundColor: { default: c.solid, ':hover': c.solidHover }, color: c.onSolid },
+  tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 25px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
+  fab: { justifySelf: 'center', width: 48, height: 44, borderRadius: 16, backgroundColor: { default: c.act, ':hover': c.actHover }, color: c.onAct },
 });
 
 
@@ -195,13 +195,10 @@ function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) 
 /** Encolher e abrir a barra. */
 const Fold = ({ rail }: { rail: boolean }) => <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />;
 
-const PILL = { position: 'absolute', zIndex: -1, inset: '-4px -17px', borderRadius: 99, background: 'light-dark(#edf1fe, #263862)' } as const;
 function MobileTab({ to, icon, label, count = 0 }: { to: string; icon: LucideIcon; label: string; count?: number }) {
   const dot = count > 0;
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
-  // A primeira já lá está quando a barra aparece; só as seguintes entram com movimento.
-  const [first, setFirst] = useState(on); if (first && !on) setFirst(false);
-  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={navCountLabel(to, label, count)} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)} style={{ zIndex: 0 }}>{on && <span data-pastilha={first ? '' : 'nova'} style={PILL} />}<Icon as={icon} size={22} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
+  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={navCountLabel(to, label, count)} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={26} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
@@ -263,7 +260,7 @@ function Workspace() {
       <div data-empurra {...stylex.props(!panel && s.main, fixed && s.mainFixed, rail && !panel && s.railMain, talking && s.mainTalk)}>
         {!panel && <><header data-moldura data-barra data-zona={zone} {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
           <div {...stylex.props(s.barIn)}>
-            {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={[s.home, flat && s.homeOff]}><Mark />{!finding && <span data-palavra="" {...stylex.props(s.word, s.homeWord)}><Wordmark /></span>}</Go>}{flat && <span className="c-topo">{!messages && <IconButton label={t('Voltar atrás')} icon={ArrowLeft} size={22} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate('/'))} />}<span id="topo-nome" /></span>}{flat && <span id="topo-gestos" className="c-topo" />}
+            {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={[s.home, flat && s.homeOff]}><Mark />{!finding && <span data-palavra="" {...stylex.props(s.word, s.homeWord)}><Wordmark /></span>}</Go>}{(flat || !zone) && <span className="c-topo">{flat && !messages && <IconButton label={t('Voltar atrás')} icon={ArrowLeft} size={22} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate('/'))} />}<span id="topo-nome" /></span>}{flat && <span id="topo-gestos" className="c-topo" />}
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
@@ -280,7 +277,7 @@ function Workspace() {
         <MobileTab to="/explorar" icon={Compass} label={t('Explorar')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} />
-        <button type="button" aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} up px={9} gap={2} seal={count.requests > 0 && <span {...stylex.props(s.dot)} />} /></span><span data-rotulo>{t('Menu')}</span></button>
+        <button type="button" aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={28} up px={9} gap={2} seal={count.requests > 0 && <span {...stylex.props(s.dot)} />} /></span><span data-rotulo>{t('Menu')}</span></button>
       </nav>}
       {menu && drawer && <drawer.Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {talk && <Guard><talk.Talk count={count.messages} slim={!!dock} /></Guard>}{dock && <Guard><dock.ChatDock ids={chats} /></Guard>}

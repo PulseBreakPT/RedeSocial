@@ -11,8 +11,8 @@ header[data-area], header[data-barra] {
   &::before, &::after { content: none; }
 }
 header[data-area] { padding-bottom: 0; margin-bottom: 0; border-bottom: 1px solid var(--linha); }
-html[data-misto] :is(header[data-area], header[data-barra]) { color-scheme: light; }
 [data-area] [data-vistas] > div { margin-block: 4px 0; }
+[data-rasa]:has(> div:empty) { display: none; }
 [data-area] [data-separadores] {
   padding-bottom: 0;
   & > button { justify-content: center; border-radius: 8px; }

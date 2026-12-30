@@ -12,7 +12,6 @@ const s = stylex.create({
   box: {
     display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16,
     padding: { default: 24, [bp.phone]: 16 }, color: c.link, backgroundColor: c.paper,
-    backgroundImage: `linear-gradient(110deg, transparent, ${c.soft})`,
   },
   head: { display: 'grid', gap: 8 },
   label: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700 },
@@ -30,7 +29,7 @@ const s = stylex.create({
   reply: { borderRadius: 99, paddingInline: 16 },
   list: { display: 'grid', gap: 12, color: c.ink },
   said: { display: 'flex', alignItems: 'flex-start', gap: 12 },
-  words: { paddingBlock: 8, paddingInline: 12, borderRadius: '6px 16px 16px', backgroundColor: c.inset, fontSize: 16, lineHeight: 1.4, overflowWrap: 'anywhere' },
+  words: { paddingBlock: 8, paddingInline: 12, borderRadius: 16, backgroundColor: c.inset, fontSize: 16, lineHeight: 1.4, overflowWrap: 'anywhere' },
   text: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
 });
 
@@ -42,7 +41,7 @@ export function Daily() {
   if (!data) return null;
   const { text, count, people, said, mine } = data;
   return <Card label={t('Pergunta do dia')}>
-    <div data-mar {...stylex.props(s.box)} style={{ '--luz': 'radial-gradient(50% 95% at 100% 0%, #000, transparent)' } as React.CSSProperties}>
+    <div {...stylex.props(s.box)}>
       <div {...stylex.props(s.head)}>
         <span {...stylex.props(s.label)}><Icon as={CircleQuestionMark} size={18} />{t('Pergunta do dia')}</span>
         <h2 {...stylex.props(s.title)}><Go to="/pergunta" style={s.link}>{t(text)}</Go></h2>

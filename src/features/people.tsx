@@ -15,7 +15,6 @@ import { spent } from '../layout/live';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Go, GoButton, Heading, IconButton, PAPERS } from '../ui/controls';
-import { floor, floorOf } from '../ui/floor';
 import { Faces } from '../ui/Faces';
 import { Trending } from './Trending';
 import { tiltRail } from '../ui/gesture';
@@ -109,7 +108,7 @@ export const With = ({ who, of = who.length, say, deck }: { who: Person[]; of?: 
 /** Uma pessoa em cartão: a cara grande, o que têm em comum e um só gesto. `drop` deixa retirá-la das sugestões. */
 export function PersonCard({ who, drop, rail, say, by }: { who: Person; drop?: boolean; rail?: boolean; /** Em vez da última visita. */ say?: string; /** Quem temos em comum. */ by?: Person[] }) {
   const chat = useOpenChat(), hide = useDo('hideSuggestion'), bond = useDo('setLink'), wave = useWave(), { leave } = useFriend(who), friend = who.friendship === 'amigo', about = [who.work, who.city].filter(Boolean).join(', ') || `@${who.handle}`;
-  return <li data-gente {...stylex.props(s.idea, !rail && s.inGrid)}><span aria-hidden data-mar="pedra" {...stylex.props(PAPERS[who.tone] ?? PAPERS[0], s.turf)} style={floor(floorOf(who), 0.8)} />
+  return <li data-gente {...stylex.props(s.idea, !rail && s.inGrid)}><span aria-hidden data-mar="pedra" {...stylex.props(PAPERS[who.tone] ?? PAPERS[0], s.turf)} />
     <Go to={`/perfil/${who.handle}`} style={s.ideaWho}><span {...stylex.props(s.ideaFace)}><Avatar who={who} size={64} presence /></span><span {...stylex.props(s.ideaText)}><strong>{who.name}</strong><Verified on={who.verified} />{(friend || !who.mutual || !rail) && <span data-dica={about} {...stylex.props(s.sub, s.small, s.one)}>{about}</span>}{say ? <span {...stylex.props(s.sub, s.small)}>{say}</span> : friend ? (who.online || who.lastSeen) && <span {...stylex.props(s.sub, s.small, who.online && s.here)}>{who.online ? t('Está por cá') : t('Visto {when}', { when: ago(who.lastSeen!) })}</span> : !!who.mutual && <span {...stylex.props(s.sub, s.small)}>{plural(who.mutual, 'amigo em comum', 'amigos em comum')}</span>}</span>{!!by?.length && <Faces who={by} of={who.mutual} />}</Go>
     <div {...stylex.props(s.ideaActs)}>{friend ? <Button small icon={MessageCircle} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button> : <FriendButton who={who} small />}</div>
     {friend ? <span {...stylex.props(s.ideaDrop)}><Menu label={t('Opções de {name}', { name: who.name })} size={18} items={[...waves(who, wave), { label: who.close ? t('Tirar dos amigos próximos') : t('Juntar aos amigos próximos'), icon: Star, on: who.close, run: () => bond.mutate({ who: who.id, kind: 'proximo', on: !who.close }) }, { label: t('Apresentar a outro amigo'), icon: UsersRound, run: () => introduce(who) }, { label: t('Deixar de ser amigo'), icon: UserRoundX, danger: true, run: () => void leave() }]} /></span> : drop && <IconButton label={t('Não sugerir {name}', { name: who.name })} icon={X} size={16} style={s.ideaDrop} onClick={() => hide.mutate({ who: who.id })} />}
@@ -123,7 +122,7 @@ export function Suggestions() {
   const { data } = useGet('suggestPeople'), { data: all } = useGet('getGroups'), list = data?.slice(0, 10) ?? [], groups = all?.filter((g) => !g.joined && g.state !== 'banido').slice(0, 4) ?? [], title = groups.length ? t('Pessoas e comunidades para ti') : t('Pessoas que se calhar conheces');
   return !!data && !!all && list.length + groups.length > 1 && <Card label={title} style={s.ideas}>
     <div {...stylex.props(s.ideasHead)}><Heading small action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{title}</Heading></div>
-    <Rail>{list.map((p) => <PersonCard key={p.id} who={p} drop rail />)}{groups.map((g) => <li key={g.id} {...stylex.props(s.idea)}><span aria-hidden data-mar="pedra" {...stylex.props(PAPERS[g.tone] ?? PAPERS[0], s.turf)} style={floor(floorOf(g), 0.8)} /><Go to={`/grupos/${g.id}`} style={s.ideaWho}><span {...stylex.props(s.ideaFace, s.ideaSquare)}><Avatar who={g} size={64} square /></span><span><strong>{g.name}</strong><span {...stylex.props(s.sub, s.small)}>{plural(g.members, 'membro', 'membros')}</span></span></Go><div {...stylex.props(s.ideaActs)}><JoinButton group={g} small /></div></li>)}</Rail>
+    <Rail>{list.map((p) => <PersonCard key={p.id} who={p} drop rail />)}{groups.map((g) => <li key={g.id} {...stylex.props(s.idea)}><span aria-hidden data-mar="pedra" {...stylex.props(PAPERS[g.tone] ?? PAPERS[0], s.turf)} /><Go to={`/grupos/${g.id}`} style={s.ideaWho}><span {...stylex.props(s.ideaFace, s.ideaSquare)}><Avatar who={g} size={64} square /></span><span><strong>{g.name}</strong><span {...stylex.props(s.sub, s.small)}>{plural(g.members, 'membro', 'membros')}</span></span></Go><div {...stylex.props(s.ideaActs)}><JoinButton group={g} small /></div></li>)}</Rail>
   </Card>;
 }
 export const SideCard = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => <Card data-painel="" style={s.card}><Heading small action={action}>{title}</Heading>{children}</Card>;

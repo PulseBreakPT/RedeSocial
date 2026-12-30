@@ -53,7 +53,7 @@ it('uma sessão válida no arranque Android não desenha o formulário de entrad
     await screen.findByRole('navigation', { name: 'Acessos principais' }, slow);
     expect(router.state.location.pathname).toBe('/');
     expect(screen.queryByLabelText('Palavra-passe')).toBeNull();
-    expect(appeared.some(text => text.includes('Puxa uma cadeira') || text.includes('Que bom ver-te outra vez'))).toBe(false);
+    expect(appeared.some(text => text.includes('Cria a tua conta') || text.includes('Que bom ver-te outra vez'))).toBe(false);
   } finally { observer.disconnect(); }
 }, 20_000);
 it('uma sessão sem conta apresenta a entrada normalmente', async () => {

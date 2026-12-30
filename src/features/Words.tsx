@@ -6,7 +6,6 @@ import { TRACKS } from '../lib/audio';
 import { calm } from '../lib/util';
 import { bp, font } from '../theme/tokens.stylex';
 import { PAPERS } from '../ui/controls';
-import { floor } from '../ui/floor';
 
 const cut = stylex.keyframes({ '0%': { opacity: 0, scale: 1.08 }, '12%': { opacity: 1, scale: 1 }, '100%': { opacity: 1, scale: 1 } });
 const rise = stylex.keyframes({ '0%': { opacity: 0, transform: 'translateY(42px)' }, '22%': { opacity: 1, transform: 'none' }, '88%': { opacity: 1, transform: 'none' }, '100%': { opacity: 0, transform: 'translateY(-26px)' } });
@@ -31,7 +30,7 @@ export function Words({ words, music, playing = true, onLoop, small, bare, high,
     if (style === 'salto') el.animate([{ transform: 'translateY(60%) scale(.7)', opacity: 0 }, { transform: 'translateY(-7%) scale(1.05)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: Math.min(520, ms * 0.4), easing: 'ease-out' });
     if (style === 'palavra') { const all = [...el.children], step = Math.min(240, (ms * 0.6) / Math.max(1, all.length)); all.forEach((w, k) => w.animate([{ opacity: 0, transform: 'translateY(.4em)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: k * step, fill: 'backwards', easing: 'ease-out' })); }
   }, [i, style, playing, ms]);
-  return <div data-frase={i} {...stylex.props(s.box)}><div data-mar="capa" style={floor(words.tone, small ? 1 : 2)} {...stylex.props(s.stage, PAPERS[words.tone] ?? PAPERS[0], small && s.low, high && s.high)}><span hidden>{words.lines.join('. ')}</span><p key={i} ref={line} aria-hidden {...stylex.props(s.line, !calm() && playing && style !== 'palavra' && style !== 'salto' && s[style], s.beat(`${ms}ms`), small && s.tiny, high && s.close)}>{style === 'palavra' ? now.split(' ').map((w, k) => <span key={k} style={{ display: 'inline-block', whiteSpace: 'pre' }}>{`${w} `}</span>) : now}</p><span aria-hidden {...stylex.props(s.dots, bare && s.bare)}>{words.lines.map((_, k) => <i key={k} {...stylex.props(s.dot, k <= i && s.on)} />)}</span></div></div>;
+  return <div data-frase={i} {...stylex.props(s.box)}><div data-mar="capa" {...stylex.props(s.stage, PAPERS[words.tone] ?? PAPERS[0], small && s.low, high && s.high)}><span hidden>{words.lines.join('. ')}</span><p key={i} ref={line} aria-hidden {...stylex.props(s.line, !calm() && playing && style !== 'palavra' && style !== 'salto' && s[style], s.beat(`${ms}ms`), small && s.tiny, high && s.close)}>{style === 'palavra' ? now.split(' ').map((w, k) => <span key={k} style={{ display: 'inline-block', whiteSpace: 'pre' }}>{`${w} `}</span>) : now}</p><span aria-hidden {...stylex.props(s.dots, bare && s.bare)}>{words.lines.map((_, k) => <i key={k} {...stylex.props(s.dot, k <= i && s.on)} />)}</span></div></div>;
 }
 /** Um GIF de palavras: a mesma frase, mais depressa e sem som. */
 export const Gif = ({ gif, fluid }: { gif: Lines; fluid?: boolean }) => <div role="img" aria-label={`GIF: ${gif.lines.join(' ')}`} {...stylex.props(s.gif, fluid && s.fluid)}><Words words={gif} every={calm() ? 2600 : 1050} small bare /></div>;
