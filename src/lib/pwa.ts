@@ -14,10 +14,12 @@ export const installed = () => matchMedia('(display-mode: standalone)').matches 
 export const newer = store(false);
 /** O Vite produz uma única entrada index-[hash].js em assets, incluída em ficheiros.json. */
 const releaseEntry = /^assets\/index-[A-Za-z0-9_-]+\.js$/;
-let checking = false;
+let checking = false, retryOnReconnect = false, reconnect = 0, attempted = 0;
+// O evento online é só um sinal; uma resposta válida continua indispensável.
+function recoverCheck() { if (retryOnReconnect && attempted !== reconnect && document.visibilityState === 'visible') void check(); }
 export async function check() {
   const src = document.querySelector<HTMLScriptElement>('script[type=module][src]')?.src;
-  if (!src || checking || newer.get() || !navigator.onLine) return;
+  if (!src || checking || newer.get()) return;
   let current: string;
   try {
     const mine = new URL(src, location.href), base = new URL(import.meta.env.BASE_URL, location.origin);
@@ -25,7 +27,9 @@ export async function check() {
     current = mine.pathname.slice(base.pathname.length);
   } catch { return; }
   if (!releaseEntry.test(current)) return;
-  checking = true;
+  attempted = reconnect;
+  if (!navigator.onLine) { retryOnReconnect = true; return; }
+  checking = true; retryOnReconnect = true;
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 8000);
   try {
     const r = await fetch(`${import.meta.env.BASE_URL}ficheiros.json`, { cache: 'no-store', mode: 'same-origin', signal: controller.signal });
@@ -35,13 +39,13 @@ export async function check() {
     // atualização e deixa a próxima verificação recuperar de forma natural.
     if (!Array.isArray(list) || !list.every((f) => typeof f === 'string' && f.length > 0)) return;
     const entries = list.filter((f: string) => releaseEntry.test(f));
-    if (entries.length === 1 && entries[0] !== current) newer.set(true);
+    if (entries.length === 1) { retryOnReconnect = false; if (entries[0] !== current) newer.set(true); }
   } catch { /* sem rede ou tempo esgotado: fica para a próxima */ }
-  finally { clearTimeout(timer); checking = false; }
+  finally { clearTimeout(timer); checking = false; recoverCheck(); }
 }
 export function startPwa() {
   if(REVIEW_PREFIX_BUILD)return; // Synthetic prefix build: no SW/install/push proof yet.
-  if (import.meta.env.PROD) { let last = Date.now(); const look = () => { if (document.visibilityState === 'visible' && Date.now() - last > 10 * 6e4) { last = Date.now(); void check(); } }; addEventListener('visibilitychange', look); setInterval(look, 30 * 6e4); addEventListener('vite:preloadError', () => void check()); }
+  if (import.meta.env.PROD) { let last = Date.now(); const look = () => { if (document.visibilityState === 'visible') { recoverCheck(); if (Date.now() - last > 10 * 6e4) { last = Date.now(); void check(); } } }; document.addEventListener('visibilitychange', look); setInterval(look, 30 * 6e4); addEventListener('vite:preloadError', () => void check()); addEventListener('online', () => { reconnect++; recoverCheck(); }); }
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); install.set(e as Install); }); addEventListener('appinstalled', () => install.set(null));
   if (!REVIEW_PREFIX_BUILD && import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
 }
