@@ -145,3 +145,29 @@ it('filtra os contactos online e volta à lista completa', async () => {
   expect(toggle.getAttribute('aria-pressed')).toBe('false');
   expect(contacts()).toHaveLength(before);
 }, 20_000);
+
+it('uma ligação de página não transforma parâmetros partilhados em nova publicação',async()=>{
+ const router=await open('/eventos?texto=fixture-ligacao&titulo=Evento#detalhes');
+ await screen.findByRole('heading',{name:'Eventos',level:1},slow);
+ expect(router.state.location.pathname).toBe('/eventos');
+ expect(router.state.location.search).toBe('?texto=fixture-ligacao&titulo=Evento');
+ expect(router.state.location.hash).toBe('#detalhes');
+ expect(screen.queryByRole('dialog',{name:'Criar publicação'})).toBeNull();
+},20000);
+it('retoma caminho, pesquisa e fragmento da ligação após autenticação',async()=>{
+ const router=await open('/grupos?sec=fixture#comunidades',false);
+ type(await screen.findByLabelText('Nome',{},slow),'Pessoa Teste');
+ expect(router.state.location.state).toMatchObject({from:'/grupos?sec=fixture#comunidades'});
+ type(screen.getByLabelText(/Data de nascimento/),'1990-05-01');
+ fireEvent.click(screen.getByRole('button',{name:'Criar conta'}));
+ await screen.findByRole('heading',{name:'Comunidades',level:1},slow);
+ expect(router.state.location.pathname+router.state.location.search+router.state.location.hash).toBe('/grupos?sec=fixture#comunidades');
+},20000);
+it('a partilha na raiz continua a abrir rascunho, sem publicar automaticamente',async()=>{
+ const router=await open('/?texto=Partilha%20ficticia');
+ const box=await screen.findByRole('dialog',{name:'Criar publicação'},slow);
+ expect(within(box).getByLabelText<HTMLInputElement>('Texto da publicação').value).toBe('Partilha ficticia');
+ expect(router.state.location.pathname).toBe('/');
+ expect(router.state.location.search).toBe('');
+ expect(screen.queryByText('Partilha ficticia',{selector:'article *'})).toBeNull();
+},20000);
