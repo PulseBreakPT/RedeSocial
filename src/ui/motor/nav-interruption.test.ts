@@ -12,7 +12,7 @@ beforeEach(()=>{
  content=document.querySelector('p')!;body=document.querySelector('[data-corpo]')!;
  Object.defineProperty(body,'setPointerCapture',{value:vi.fn()});
  Object.defineProperty(body,'hasPointerCapture',{value:vi.fn(()=>false)});
- click=vi.fn();document.querySelectorAll('button')[1]!.addEventListener('click',click);
+ click=vi.fn();document.querySelectorAll('button')[1]!.addEventListener('click',()=>click());
  content.addEventListener('pointerdown',sideways);
 });
 afterEach(()=>{window.dispatchEvent(event('pointercancel',0));document.body.innerHTML='';vi.restoreAllMocks();});
