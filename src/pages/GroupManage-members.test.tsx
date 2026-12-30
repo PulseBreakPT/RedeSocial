@@ -1,0 +1,46 @@
+// @vitest-environment jsdom
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Routes, Route } from 'react-router';
+import { afterEach, expect, it, vi } from 'vitest';
+import type { Group, GroupMember, Me } from '../../core/types';
+import { q, queryClient } from '../api/queries';
+import { closeAll, ModalHost } from '../ui/modal';
+const {rpc}=vi.hoisted(()=>({rpc:vi.fn()}));
+vi.mock('../api/backend',async real=>({...await real<typeof import('../api/backend')>(),rpc}));
+const group={id:'grupo-ficticio',name:'Grupo fictício',about:'Descrição fictícia',rules:[],topic:'',tone:0,privacy:'privado',members:2,joined:true,state:'membro',role:'admin',askJoin:true,askPost:false,roles:[{id:'musica',name:'Música',tone:0,open:true}],friends:[],pending:1,canSee:true} as Group;
+const me={id:'admin-ficticio',name:'Administrador fictício',handle:'admin-ficticio',friendship:'eu'} as unknown as Me;
+const member={person:{id:'pedido-ficticio',name:'Pessoa solicitante fictícia',handle:'pedido-ficticio',friendship:'nenhuma'},role:'membro',state:'pedido',at:1} as unknown as GroupMember;
+const crew={person:{id:'equipa-ficticia',name:'Pessoa da equipa fictícia',handle:'equipa-ficticia',friendship:'nenhuma'},role:'moderador',state:'membro',at:1} as unknown as GroupMember;
+async function draw(response:()=>Promise<GroupMember[]>,tab='pedidos'){
+ vi.stubGlobal('matchMedia',()=>({matches:false,addEventListener(){},removeEventListener(){}}));vi.stubGlobal('ResizeObserver',class{observe(){}disconnect(){}});vi.stubGlobal('scrollTo',vi.fn());
+ HTMLDialogElement.prototype.showModal=function(){this.open=true;};HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new Event('close'));};
+ queryClient.setQueryData(q('getMe').queryKey,me);
+ rpc.mockImplementation((op)=>op==='getGroup'?Promise.resolve(group):op==='getMembers'?response():op==='getGroupReports'?Promise.resolve([{id:'sinal-ficticio',what:'publicacao',href:'/p/ficticia'}]):Promise.resolve([]));
+ const {GroupManage}=await import('./GroupPage');render(<QueryClientProvider client={queryClient}><MemoryRouter initialEntries={['/grupos/grupo-ficticio/gestao?ver='+tab]}><Routes><Route path="/grupos/:id/gestao" element={<GroupManage/>}/></Routes><ModalHost/></MemoryRouter></QueryClientProvider>);
+}
+afterEach(()=>{closeAll();cleanup();queryClient.clear();vi.clearAllMocks();vi.unstubAllGlobals();});
+it('não afirma que não há pedidos enquanto a lista está por confirmar',async()=>{
+ let finish!:(v:GroupMember[])=>void;await draw(()=>new Promise(resolve=>{finish=resolve;}));await screen.findByText('Gerir Grupo fictício');
+ await waitFor(()=>expect(rpc.mock.calls.some(([op])=>op==='getMembers')).toBe(true));expect(screen.queryByText('Está tudo tratado')).toBeNull();expect(screen.queryByText('Não há pedidos')).toBeNull();expect(screen.getByText('A carregar os membros…')).toBeTruthy();
+ await act(async()=>finish([]));await screen.findByText('Não há pedidos');expect(screen.queryByText('A carregar os membros…')).toBeNull();
+},45000);
+it('falha na atualização esconde pessoas e ações antigas, não afirma vazio e permite recuperar a mesma consulta',async()=>{
+ const response=vi.fn().mockResolvedValueOnce([member,crew]).mockRejectedValueOnce(new Error('Rede indisponível.')).mockResolvedValueOnce([]);
+ await draw(response);await screen.findByText(member.person.name);await screen.findByText(crew.person.name);expect(screen.getByRole('button',{name:'Aceitar'})).toBeTruthy();
+ await act(async()=>{await queryClient.refetchQueries({queryKey:q('getMembers',{id:group.id}).queryKey});});await screen.findByRole('alert');
+ expect(screen.queryByText(member.person.name)).toBeNull();expect(screen.queryByText(crew.person.name)).toBeNull();expect(screen.queryByRole('button',{name:'Aceitar'})).toBeNull();expect(screen.queryByText('Está tudo tratado')).toBeNull();expect(screen.queryByText('Não há pedidos')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Tentar outra vez'}));await screen.findByText('Não há pedidos');expect(response).toHaveBeenCalledTimes(3);
+},45000);
+it('a falha dos membros não oculta sinalizações locais que foram confirmadas por consulta independente',async()=>{
+ await draw(()=>Promise.reject(new Error('Rede indisponível.')),'denuncias');await screen.findByText('Publicação sinalizada');await screen.findByRole('alert');expect(screen.queryByText('Está tudo tratado')).toBeNull();expect(screen.getByRole('button',{name:'Tentar outra vez'})).toBeTruthy();
+},45000);
+
+it('um diálogo de etiquetas já aberto acompanha falha e recuperação da mesma consulta sem novo pedido ao abrir',async()=>{
+ const response=vi.fn().mockResolvedValueOnce([crew]).mockRejectedValueOnce(new Error('Rede indisponível.')).mockResolvedValueOnce([crew]);
+ await draw(response,'cargos');await screen.findByText(crew.person.name);const openButton=screen.getByRole('button',{name:'Dar Música a várias pessoas'});fireEvent.click(openButton);
+ const dialog=await screen.findByRole('dialog',{name:'Música'});await within(dialog).findByText(crew.person.name);expect(response).toHaveBeenCalledTimes(1);
+ await act(async()=>{await queryClient.refetchQueries({queryKey:q('getMembers',{id:group.id}).queryKey});});await within(dialog).findByRole('alert');
+ expect(within(dialog).queryByText(crew.person.name)).toBeNull();expect(within(dialog).queryByRole('button',{name:/Dar etiqueta/})).toBeNull();
+ fireEvent.click(within(dialog).getByRole('button',{name:'Tentar outra vez'}));await within(dialog).findByText(crew.person.name);expect(response).toHaveBeenCalledTimes(3);
+},45000);

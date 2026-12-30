@@ -16,7 +16,7 @@ import './grupo.css';
 const WHO = { publico: [Globe, 'Qualquer pessoa vê o que aqui se publica'], privado: [Lock, 'Só quem é da comunidade vê o que se publica'], secreto: [EyeOff, 'Só dá com ela quem for convidado'] } as const, ROLE = { dono: 'Dono', admin: 'Administra', moderador: 'Modera' } as const;
 const Fact = ({ icon, title, children }: { icon: LucideIcon; title: string; children?: ReactNode }) => <li><i><Icon as={icon} size={20} /></i><span><b>{title}</b>{children && <small>{children}</small>}</span></li>;
 export function AboutGroup({ g }: { g: Group }) {
-  const { data } = useGet('getMembers', { id: g.id }), crew = data?.filter((m) => m.state === 'membro' && m.role !== 'membro') ?? [], [look, says] = WHO[g.privacy];
+  const { data, error } = useGet('getMembers', { id: g.id }), crew = (error ? undefined : data)?.filter((m) => m.state === 'membro' && m.role !== 'membro') ?? [], [look, says] = WHO[g.privacy];
   return <>
     <Card><Pad><Stack gap={16}><Heading>{t('Sobre')}</Heading><Text>{g.about || t('Ainda ninguém escreveu a apresentação.')}</Text>
       <ul className="g-factos" style={INK}>
