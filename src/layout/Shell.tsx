@@ -213,8 +213,8 @@ export function Account({ onSignOut, slim }: { onSignOut: () => void; /** Só os
 }
 
 export function Shell() {
-  const { data: auth, error: authError, refetch: retryAuth } = useAuth(), { data: me, error, refetch } = useGetMe(!!auth?.me), { pathname, search } = useLocation();
-  if (auth && !auth.me) { inside(''); return <Navigate to="/entrar" replace state={{ from: pathname + search }} />; }
+  const { data: auth, error: authError, refetch: retryAuth } = useAuth(), { data: me, error, refetch } = useGetMe(!!auth?.me), { pathname, search, hash } = useLocation();
+  if (auth && !auth.me) { inside(''); return <Navigate to="/entrar" replace state={{ from: pathname + search + hash }} />; }
   if (me?.memorial) return <Locked />;
   if (me?.minor && auth?.methods.adultBetaOnly) return <RestrictedBeta />;
   if (me) return <Workspace />;
