@@ -6,9 +6,10 @@ import { useSearchParams } from 'react-router';
 import { KINDS, REACTION } from '../lib/reactions';
 import { Dialog } from '../ui/Dialog';
 import { show as open } from '../ui/modal';
-import type { Comment, MediaUse, Post, Reaction } from '../../core/types';
+import type { Comment, MediaUse, Post, Reaction, Words } from '../../core/types';
 import { fire, useDo, useGet, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
+import { clearCommentDraft, commentDrafts, saveCommentDraft, sessionDraftEpoch } from '../lib/sessionDrafts';
 import { camera, canRecord, pick, record, send, use } from '../lib/media';
 import { absolute, ago, clip, copy, firstName, fold, fullDate, plural, span } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
@@ -87,8 +88,6 @@ function One({ item, post, onReply, bulk }: { item: Comment; post: Post; onReply
   );
 }
 
-/** Comentários a meio, para não se perderem ao fechar a publicação. */
-const saved = new Map<string, string>();
 /** As caras que mais se mandam, a um toque do campo. */
 const HANDY = [['❤️', 'Coração'], ['😂', 'A rir'], ['👏', 'Palmas'], ['😮', 'Espanto'], ['😢', 'Triste'], ['🙌', 'Viva'], ['🔥', 'Fogo'], ['🎉', 'Festa']] as const;
 /** Numa publicação de luto ficam só as que consolam. */
@@ -101,30 +100,62 @@ function CommentSheet({ post, write, reply, onClose }: { reply?: Comment | undef
   const [foot, setFoot] = useState<HTMLElement | null>(null), { data } = useGet('getComments', { post: post.id, sort: 'melhores' }), n = data ? tally(data) : post.commentCount;
   return <Dialog title={n ? plural(n, 'comentário', 'comentários') : t('Comentários')} quiet onClose={onClose} foot={<div ref={setFoot} className="k-pe" style={INK} />}><Comments reply={reply} post={post} focus={write} foot={foot} /></Dialog>;
 }
-export function Comments({ post, focus, foot, full, reply }: { reply?: Comment | undefined; post: Post; focus?: boolean; /** Dentro da folha, o sítio do campo de escrever. */ foot?: HTMLElement | null; /** Na página da publicação: em ecrã estreito o campo fica preso ao fundo. */ full?: boolean }) {
+type Props = { reply?: Comment | undefined; post: Post; focus?: boolean; /** Dentro da folha, o sítio do campo de escrever. */ foot?: HTMLElement | null; /** Na página da publicação: em ecrã estreito o campo fica preso ao fundo. */ full?: boolean };
+export function Comments(props: Props) {
+  const me=useMe(), epoch=sessionDraftEpoch();
+  return <CommentsPanel key={JSON.stringify([epoch,me.id,props.post.id,props.reply?.id])} {...props} epoch={epoch} />;
+}
+function CommentsPanel({ post, focus, foot, full, reply, epoch }: Props & { epoch:number }) {
   const slim = useNarrow(), low = foot !== undefined || (!!full && slim), fresh = useRef<string>(undefined);
-  const me = useMe(), draftKey = [me.id, post.id, reply?.id ?? ''].join('/');
-  const [sort, setSort] = useState<'melhores' | 'recentes' | 'amigos'>('melhores'), { data, error } = useGet('getComments', { post: post.id, sort }), [text, setText] = useState(() => saved.get(draftKey) ?? ''), [to, setTo] = useState<Comment | undefined>(reply), [media, setMedia] = useState<MediaUse>(), [busy, setBusy] = useState(false), field = useRef<WriteRef>(null), [rec, setRec] = useState<{ stop: () => void; at: number }>(), [secs, setSecs] = useState(0);
-  const add = useDo('comment', { done: (c, said) => { offerCare(said.text); fresh.current = c.id; setText(''); setTo(undefined); setMedia(undefined); } }), all = data ?? post.top, [open, setOpen] = useState<boolean>(), [q, setQ] = useState<string>(), [picked, setPicked] = useState<string[]>(), many = useDo('manyComments', { done: () => setPicked(undefined) }), asked = useSearchParams()[0].get('c'), flat = all.flatMap((k) => [k, ...k.replies]), total = flat.length, hits = q?.trim() ? flat.filter((k) => fold(`${k.text} ${k.author.name}`).includes(fold(q.trim()))).map((k) => ({ ...k, replies: [] })) : undefined, list = hits ?? all, replies = total - all.length;
+  const me = useMe(), keyFor=(target?:Comment)=>JSON.stringify([me.id,post.id,target?.id??'']);
+  const activeKey=useRef(keyFor(reply)), alive=useRef(true), selecting=useRef(0), submitting=useRef(false), attachments=useRef(new Map<string,MediaUse>());
+  const valid=()=>alive.current&&epoch===sessionDraftEpoch();
+  useEffect(()=>{alive.current=true;return()=>{alive.current=false;attachments.current.clear();};},[]);
+  const [sort, setSort] = useState<'melhores' | 'recentes' | 'amigos'>('melhores'), { data, error } = useGet('getComments', { post: post.id, sort }), [to, setTo] = useState<Comment | undefined>(reply), [media, setMediaState] = useState<MediaUse>(), [busy, setBusy] = useState(false), field = useRef<WriteRef>(null), [rec, setRec] = useState<{ stop: () => void; at: number }>(), [secs, setSecs] = useState(0);
+  const draftKey=keyFor(to), draft=commentDrafts.use().get(draftKey), text=draft?.text??'', setText=(v:string)=>{if(valid())saveCommentDraft(epoch,draftKey,v);};
+  const setMedia=(value:MediaUse|undefined,key=draftKey)=>{if(!valid())return;if(value)attachments.current.set(key,value);else attachments.current.delete(key);if(activeKey.current===key)setMediaState(value);};
+  const choose=(target?:Comment)=>{const key=keyFor(target);if(key===activeKey.current)return;selecting.current++;activeKey.current=key;setTo(target);setMediaState(attachments.current.get(key));};
+  const add = useDo('comment'), all = data ?? post.top, [open, setOpen] = useState<boolean>(), [q, setQ] = useState<string>(), [picked, setPicked] = useState<string[]>(), many = useDo('manyComments', { done: () => setPicked(undefined) }), asked = useSearchParams()[0].get('c'), flat = all.flatMap((k) => [k, ...k.replies]), total = flat.length, hits = q?.trim() ? flat.filter((k) => fold(`${k.text} ${k.author.name}`).includes(fold(q.trim()))).map((k) => ({ ...k, replies: [] })) : undefined, list = hits ?? all, replies = total - all.length;
   // Vindo de um aviso ou de uma ligação: abre as respostas e leva ao comentário certo.
   const went = useRef<string>(undefined); useEffect(() => { if (!asked || !data || went.current === asked) return; went.current = asked; setOpen(true); const k = setTimeout(() => { if (!find(asked)) toast(t('Este comentário já não está cá.')); }, 350); return () => clearTimeout(k); }, [asked, data]);
   const bulk: Bulk = { open, picked, pick: (id) => setPicked((l) => (l?.includes(id) ? l.filter((k) => k !== id) : [...l ?? [], id])) }, act = async (what: 'esconder' | 'mostrar' | 'apagar') => { if (!picked?.length || (what === 'apagar' && !await ask({ title: t('Apagar {n}?', { n: plural(picked.length, 'comentário', 'comentários') }), text: t('As respostas também desaparecem.'), yes: t('Apagar'), danger: true }))) return; many.mutate({ post: post.id, ids: picked, do: what }, { onSuccess: (r) => toast(what === 'esconder' ? t('{n} escondidos.', { n: r.n }) : what === 'mostrar' ? t('{n} à vista.', { n: r.n }) : t('{n} apagados.', { n: r.n })) }); };
   useEffect(() => { if (focus) field.current?.focus(); }, [focus, foot]);
   // Com o campo em baixo, o que se acabou de dizer pode ficar longe da vista: vai-se até lá.
   useEffect(() => { const id = fresh.current; if (!id || !low || !flat.some((k) => k.id === id)) return; fresh.current = undefined; requestAnimationFrame(() => find(id)); }, [data]);
-  useEffect(() => { if (text.trim()) saved.set(draftKey, text); else saved.delete(draftKey); }, [text, draftKey]);
   useEffect(() => { if (!rec) return; const k = setInterval(() => setSecs(Math.round((Date.now() - rec.at) / 1000)), 500); return () => clearInterval(k); }, [rec]);
-  const submit = async () => { if ((!text.trim() && !media) || add.isPending) return; if (post.group && !await readRules(post.group.id)) return;
-    if (post.text.length > 1200 && !await ask({title:'Já leste até ao fim?',text:'O final pode mudar o sentido da publicação.',yes:'Já li',no:'Voltar a ler'})) return;
-    if (!await sureToSay(text, t('Comentar na mesma'))) return; if (post.audience === 'publico' && !await sureToShow(text, t('Comentar na mesma'))) return; add.mutate({ post: post.id, text: text.trim(), ...(to && { parent: to.id }), ...(media && { media }) }); };
+  const sendComment = async (gif?:Words) => {
+    if(!valid()||submitting.current||(!gif&&!text.trim()&&!media))return;
+    submitting.current=true;
+    const selection=selecting.current, unchanged=()=>valid()&&selection===selecting.current&&commentDrafts.get().get(draftKey)===draft&&attachments.current.get(draftKey)===media;
+    try {
+      if(!gif){
+        if(post.group&&!await readRules(post.group.id))return;
+        if(!unchanged())return;
+        if(post.text.length>1200&&!await ask({title:'Já leste até ao fim?',text:'O final pode mudar o sentido da publicação.',yes:'Já li',no:'Voltar a ler'}))return;
+        if(!unchanged()||!await sureToSay(text,t('Comentar na mesma')))return;
+        if(!unchanged()||(post.audience==='publico'&&!await sureToShow(text,t('Comentar na mesma'))))return;
+      }
+      if(!unchanged())return;
+      const c=await add.mutateAsync({post:post.id,text:gif?'':text.trim(),...(to&&{parent:to.id}),...(gif?{gif}:media?{media}:{})});
+      if(epoch!==sessionDraftEpoch())return;
+      // Um GIF não consome o texto que já estava escrito; só o envio desse texto o pode limpar.
+      const cleared=!gif&&clearCommentDraft(epoch,draftKey,draft);
+      if(!valid())return;
+      if(cleared&&attachments.current.get(draftKey)===media)setMedia(undefined,draftKey);
+      if(selection===selecting.current){fresh.current=c.id;if((gif||cleared)&&!commentDrafts.get().get(draftKey)&&!attachments.current.get(draftKey))choose(undefined);}
+      offerCare(gif?'':text);
+    } catch { /* useDo apresenta a falha; o rascunho fica disponível. */ }
+    finally { submitting.current=false; }
+  };
+  const submit=()=>sendComment();
   // Uma conversa comprida só entre dois amigos já não é um comentário: propõe-se levá-la para as mensagens.
   const chat = useOpenChat(), line = to && all.find((k) => k.id === (to.parent ?? to.id)), late = line ? [line, ...line.replies].slice(-8) : [], pair = late.length === 8 && to && to.author.friendship === 'amigo' && late.every((k) => k.author.id === me.id || k.author.id === to.author.id) && late.some((k) => k.author.id === me.id) ? to.author : undefined;
   const months = Math.floor((Date.now() - post.at) / (30 * 864e5)), old = months >= 6 && (!!text.trim() || !!to);
-  const attach = async (f?: File) => { if (!f) return; setBusy(true); try { setMedia(use(await send(f))); field.current?.focus(); } catch (e) { toast((e as Error).message); } finally { setBusy(false); } };
-  const talk = async () => { if (rec) return rec.stop(); try { const stream = await camera({ audio: true }), r = record(stream, 'audio'); setSecs(0); setRec({ at: Date.now(), stop: () => { setRec(undefined); void r.stop().then((f) => { stream.getTracks().forEach((k) => k.stop()); void attach(f); }); } }); } catch (e) { toast((e as Error).message); } };
+  const attach = async (f?: File) => { if (!f||!valid()) return; setBusy(true); try { const value=use(await send(f));if(!valid())return;setMedia(value,draftKey);if(activeKey.current===draftKey)field.current?.focus(); } catch (e) { if(valid())toast((e as Error).message); } finally { if(valid())setBusy(false); } };
+  const talk = async () => { if (rec) return rec.stop(); try { const stream = await camera({ audio: true });if(!valid()||activeKey.current!==draftKey){stream.getTracks().forEach(k=>k.stop());return;}const r = record(stream, 'audio'); setSecs(0); setRec({ at: Date.now(), stop: () => { setRec(undefined); void r.stop().then((f) => { stream.getTracks().forEach((k) => k.stop()); void attach(f); }); } }); } catch (e) { toast((e as Error).message); } };
   const write = post.canComment ? (
         <>
-          {to && <Line between gap={8}><Text as="span" kind="small">{t('A responder a {name}', { name: to.author.name })}{to.text && `: “${clip(to.text, low ? 24 : 70)}”`}</Text><IconButton label={t('Cancelar resposta')} icon={X} size={16} onClick={() => setTo(undefined)} /></Line>}
+          {to && <Line between gap={8}><Text as="span" kind="small">{t('A responder a {name}', { name: to.author.name })}{to.text && `: “${clip(to.text, low ? 24 : 70)}”`}</Text><IconButton label={t('Cancelar resposta')} icon={X} size={16} onClick={() => choose(undefined)} /></Line>}
           {pair && <Line between gap={8}><Text as="span" kind="small">{t('Esta conversa já vai longa, só entre os dois.')}</Text><Button small onClick={() => void chat(pair.id)}>{t('Continuar em privado')}</Button></Line>}
           {old && <Text kind="small">{months >= 12 ? t('Atenção: esta publicação já tem mais de um ano.') : t('Atenção: esta publicação já tem {n} meses.', { n: months })}</Text>}
           {media && (media.kind === 'audio' ? <Line><Audio m={media} /><IconButton label={t('Tirar')} icon={X} onClick={() => setMedia(undefined)} /></Line> : <div {...stylex.props(s.thumb)}><Photo id={media.id} lazy={false} /><IconButton label={t('Tirar')} icon={X} size={16} style={s.drop} onClick={() => setMedia(undefined)} /></div>)}
@@ -132,7 +163,7 @@ export function Comments({ post, focus, foot, full, reply }: { reply?: Comment |
           <form onSubmit={(e) => { e.preventDefault(); void submit(); }} {...stylex.props(s.form)}>
             <span {...stylex.props(s.formAvatar)}><Avatar who={me} size={40} /></span>
             <Write ref={field} label={to ? t('Responde a {name}', { name: firstName(to.author.name) }) : post.tender && post.author.id !== me.id ? t('Deixa uma palavra amiga') : low && data && !total ? t('Diz tu a primeira palavra') : full && low && post.author.id !== me.id ? t('Diz algo a {name}', { name: firstName(post.author.name) }) : t('O que tens a dizer?')} value={text} onChange={setText} onSend={() => void submit()} maxLength={2000} {...(low && { up: true })} style={s.input} />
-            {rec ? <Button small icon={Square} onClick={talk}>{span(secs)}</Button> : <>{!text && canRecord() && <IconButton label={t('Gravar comentário')} icon={Mic} disabled={busy} onClick={talk} />}{!busy && <Menu label={t('Juntar fotografia ou GIF')} icon={ImagePlus} items={[{ label: t('Fotografia'), icon: ImagePlus, run: () => void pick('image/*').then((f) => attach(f[0])) }, { label: t('GIF'), note: t('Frases que se mexem'), icon: ImagePlay, run: () => void import('./GifPick').then((x) => x.pickGif((gif) => add.mutate({ post: post.id, text: '', gif, ...(to && { parent: to.id }) })), () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'))) }]} />}</>}
+            {rec ? <Button small icon={Square} onClick={talk}>{span(secs)}</Button> : <>{!text && canRecord() && <IconButton label={t('Gravar comentário')} icon={Mic} disabled={busy} onClick={talk} />}{!busy && <Menu label={t('Juntar fotografia ou GIF')} icon={ImagePlus} items={[{ label: t('Fotografia'), icon: ImagePlus, run: () => void pick('image/*').then((f) => attach(f[0])) }, { label: t('GIF'), note: t('Frases que se mexem'), icon: ImagePlay, run: () => void import('./GifPick').then((x) => x.pickGif((gif) => {if(valid()&&activeKey.current===draftKey)void sendComment(gif);}), () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'))) }]} />}</>}
             {(text.trim() || media) && <IconButton label={t('Enviar comentário')} icon={SendHorizontal} type="submit" disabled={add.isPending} />}
           </form>
         </>
@@ -143,7 +174,7 @@ export function Comments({ post, focus, foot, full, reply }: { reply?: Comment |
       {low && data && !total && sort === 'melhores' && <div className="k-nada"><strong>{t('Ainda ninguém falou')}</strong><span>{post.tender ? t('Às vezes basta dizer que se está por perto.') : t('Às vezes basta uma palavra para começar a conversa.')}</span></div>}
       {error && <Text kind="muted">{error.message}</Text>}
       {(all.length > 2 || replies > 2 || sort !== 'melhores') && <Line between gap={8}><Chips row={low} label={t('Ordenar comentários')} value={sort} onChange={setSort} options={[['melhores', t('Os que mais interessam')], ['recentes', t('Mais recentes')], ['amigos', t('Dos meus amigos')]]} /><Menu label={t('Opções dos comentários')} icon={SlidersHorizontal} items={[total > 7 && { label: q === undefined ? t('Procurar nos comentários') : t('Fechar a procura'), icon: Search, run: () => setQ(q === undefined ? '' : undefined) }, replies > 0 && open !== true && { label: t('Abrir todas as respostas'), icon: UnfoldVertical, run: () => setOpen(true) }, replies > 0 && open !== false && { label: t('Fechar todas as respostas'), icon: FoldVertical, run: () => setOpen(false) }, post.author.id === me.id && total > 1 && { label: picked ? t('Deixar de escolher') : t('Escolher vários'), icon: ListChecks, run: () => setPicked(picked ? undefined : []) }]} /></Line>}{q !== undefined && <><SearchField autoFocus label={t('Procurar nos comentários')} value={q} onChange={setQ} />{hits && <Text kind="small">{hits.length ? plural(hits.length, 'comentário', 'comentários') : t('Não encontrámos comentários com isso.')}</Text>}</>}{picked && <Line gap={8} wrap><Text as="span" kind="small">{picked.length ? t('{n} escolhidos', { n: picked.length }) : t('Toca nos comentários que queres tratar.')}</Text><Button small disabled={!picked.length || many.isPending} onClick={() => void act('esconder')}>{t('Esconder')}</Button><Button small disabled={!picked.length || many.isPending} onClick={() => void act('mostrar')}>{t('Mostrar')}</Button><Button small variant="danger" disabled={!picked.length || many.isPending} onClick={() => void act('apagar')}>{t('Apagar')}</Button></Line>}{sort === 'amigos' && data && !data.length && <Text kind="muted">{t('Ainda nenhum amigo teu comentou.')}</Text>}
-      {list.map((x) => <One key={x.id} item={x} post={post} bulk={bulk} onReply={(r) => { setTo(r); field.current?.focus(); }} />)}
+      {list.map((x) => <One key={x.id} item={x} post={post} bulk={bulk} onReply={(r) => { choose(r); field.current?.focus(); }} />)}
     </div>
   );
 }

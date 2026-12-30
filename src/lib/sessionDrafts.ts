@@ -26,6 +26,19 @@ let generation=0;
 export const sessionDraftEpoch=()=>generation;
 export const messageDrafts=store<Record<string,string>>(readLegacyChatDrafts(DEMO));
 export const unlocked=store(0);
+// Texto de comentários por conta, publicação e alvo, apenas na sessão.
+// A identidade do objeto distingue uma edição nova de um envio anterior.
+export const commentDrafts=store<ReadonlyMap<string,{text:string}>>(new Map());
+export function saveCommentDraft(epoch:number,key:string,text:string){
+  if(epoch!==generation)return;
+  commentDrafts.set(old=>{const next=new Map(old);if(text)next.set(key,{text});else next.delete(key);return next;});
+}
+export function clearCommentDraft(epoch:number,key:string,expected:{text:string}|undefined){
+  if(epoch!==generation||commentDrafts.get().get(key)!==expected)return false;
+  if(expected)saveCommentDraft(epoch,key,'');
+  return true;
+}
+
 const posts=new Map<string,PostDraft>(), audiences=new Map<string,Audience>();
 // Uma audiência pública tem de ser escolhida nesta publicação real. A demo
 // fictícia mantém a possibilidade de abrir com a audiência pública.
@@ -52,5 +65,5 @@ export function unlockForSession(epoch:number){
   unlocked.set(Date.now()+5*60_000);return true;
 }
 export function clearDraftSession(demo=DEMO){
-  generation++; posts.clear();audiences.clear();clearLegacyAudience(demo);messageDrafts.set(readLegacyChatDrafts(demo));unlocked.set(0);
+  generation++; posts.clear();audiences.clear();commentDrafts.set(new Map());clearLegacyAudience(demo);messageDrafts.set(readLegacyChatDrafts(demo));unlocked.set(0);
 }
