@@ -4,7 +4,8 @@ vi.mock('../motion',()=>({still:()=>true}));
 vi.mock('./pages',()=>({cover:vi.fn(),goBack:()=>false,peek:vi.fn()}));
 vi.mock('../../lib/touch',()=>({feel:vi.fn()}));
 import {sideways} from './nav';
-let hidden=false,content:HTMLElement,body:HTMLElement,click:ReturnType<typeof vi.fn>;
+let hidden=false,content:HTMLElement,body:HTMLElement;
+const click=vi.fn<()=>void>();
 const event=(type:string,x:number,id=7)=>Object.assign(new Event(type,{bubbles:true}),{isPrimary:true,button:0,pointerId:id,pointerType:'touch',clientX:x,clientY:100}) as unknown as PointerEvent;
 beforeEach(()=>{
  hidden=false;vi.spyOn(document,'hidden','get').mockImplementation(()=>hidden);
@@ -12,7 +13,7 @@ beforeEach(()=>{
  content=document.querySelector('p')!;body=document.querySelector('[data-corpo]')!;
  Object.defineProperty(body,'setPointerCapture',{value:vi.fn()});
  Object.defineProperty(body,'hasPointerCapture',{value:vi.fn(()=>false)});
- click=vi.fn();document.querySelectorAll('button')[1]!.addEventListener('click',()=>click());
+ click.mockClear();document.querySelectorAll('button')[1]!.addEventListener('click',()=>click());
  content.addEventListener('pointerdown',sideways);
 });
 afterEach(()=>{window.dispatchEvent(event('pointercancel',0));document.body.innerHTML='';vi.restoreAllMocks();});
