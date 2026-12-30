@@ -1,0 +1,16 @@
+/* Reações aos comentários: as caras que se abrem por cima do «Gosto» e a conta no canto do balão. */
+.r-caixa { display: contents; }
+.r-gosto { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+/* Nas respostas, já metidas para dentro, a fila recua o que for preciso para caber no ecrã. */
+.r-caras { position: absolute; z-index: 5; left: min(0px, calc(100% - 262px)); bottom: calc(100% - 2px); display: flex; gap: 2px; padding: 4px; border: 1px solid var(--edge); border-radius: 99px; background: var(--paper); box-shadow: 0 2px 6px #19191912, 0 16px 40px -12px #19191955; }
+.r-caras button { display: grid; place-items: center; width: 40px; height: 44px; border-radius: 99px; transition: scale .12s; animation: r-sobe .2s backwards; }
+.r-caras button[aria-pressed=true] { background: var(--hover); } .r-caras button:active { scale: .86; }
+.r-caras button:focus-visible, .r-conta:focus-visible { outline: 2px solid var(--link); }
+@media (hover: hover) { .r-caras button:hover { scale: 1.18; } }
+@keyframes r-sobe { from { opacity: 0; transform: translateY(8px) scale(.6); } }
+
+.r-balao { position: relative; max-width: 100%; min-width: 0; } .r-balao + * { flex-shrink: 0; } .r-balao:has(> .r-conta) { margin-bottom: 10px; }
+.r-conta { position: absolute; right: -6px; bottom: -14px; display: flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 5px 2px 3px; border: 1px solid var(--edge); border-radius: 99px; background: var(--paper); color: var(--second); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.r-conta::after { content: ''; position: absolute; inset: -9px -7px; }
+.r-conta > span { display: flex; } .r-conta svg + svg { margin-left: -5px; }
+@media (prefers-reduced-motion: reduce) { .r-caras button { animation: none; transition: none; } }

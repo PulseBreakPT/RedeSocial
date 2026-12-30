@@ -48,9 +48,11 @@ export function visibleReaction(x:Ctx, id:string) {
   const who=x.db.users.get(id);
   return !!who && !blocked(x,x.me,id) && (!minor(x,who) || x.me===id || friends(x,x.me,id));
 }
+/** Quantas de cada reação, só das pessoas que quem pede pode ver. */
+const kindsOf = (x: Ctx, target: string) => { const out: T.Post['counts'] = {}; for (const r of x.db.reactions.by('target', target)) if (visibleReaction(x, r.user)) out[r.kind] = (out[r.kind] ?? 0) + 1; return out; };
 const commentView = (x: Ctx, p: T.PostRow, c: T.CommentRow, kids: Map<string, T.CommentRow[]>): T.Comment => ({
   id: c.id, author: person(x, c.author), text: c.text, at: c.at, edited: !!c.edited, pinned: !!c.pinned, hidden: !!c.hidden || (p.author === x.me && has(x, 'restringe', x.me, c.author)), hideLikes: hiddenLikes(x,c.author,c.at), likes: hiddenLikes(x,c.author,c.at) ? 0 : x.db.reactions.by('target',c.id).filter(r=>visibleReaction(x,r.user)).length,
-  folded: floods.get(p)?.has(c.id) && c.author !== x.me, canDelete: c.author === x.me || p.author === x.me || isStaff(x) || (!!p.group && rank(memberOf(x, p.group)) >= 1), canPin: p.author === x.me && !c.parent, best: p.answer === c.id, loved: c.author !== p.author && visibleReaction(x,p.author) && x.db.reactions.has(`${c.id}:${p.author}`),
+  ...(!hiddenLikes(x,c.author,c.at) && (!p.hideCounts || p.author === x.me) && { counts: kindsOf(x, c.id) }), folded: floods.get(p)?.has(c.id) && c.author !== x.me, canDelete: c.author === x.me || p.author === x.me || isStaff(x) || (!!p.group && rank(memberOf(x, p.group)) >= 1), canPin: p.author === x.me && !c.parent, best: p.answer === c.id, loved: c.author !== p.author && visibleReaction(x,p.author) && x.db.reactions.has(`${c.id}:${p.author}`),
   ...(p.author === x.me && c.author !== x.me && newHere(x, p, c) && { first: true }), ...(copies.get(p)?.has(c.id) && { same: copies.get(p)!.get(c.id)! }),
   ...(c.was?.length && { was: c.was }), ...(c.media && { media: withoutMediaTags(c.media) }), ...(c.gif && { gif: c.gif }), ...(c.parent && { parent: c.parent }), ...(c.reply && x.db.comments.has(c.reply) && { to: { id: c.reply, name: person(x, x.db.comments.get(c.reply)!.author).name } }), ...(x.db.reactions.has(`${c.id}:${x.me}`) && { mine: x.db.reactions.get(`${c.id}:${x.me}`)!.kind }), replies: (kids.get(c.id) ?? []).sort((a, b) => a.at - b.at).map((k) => commentView(x, p, k, kids)),
 });
