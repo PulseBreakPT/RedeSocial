@@ -1,5 +1,6 @@
 import { INK } from '../features/ink';
 import { FaceRail } from '../features/social';
+import { Ties } from '../features/Ties';
 import * as stylex from '@stylexjs/stylex';
 import { ArrowDownWideNarrow, Cake, Coffee, ContactRound, DoorOpen, FileUp, Heart, House, ListPlus, MapPin, Pencil, QrCode, ShieldCheck, Star, Trash2, UserRoundPlus, UsersRound, type LucideIcon } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
@@ -8,7 +9,7 @@ import type { Person } from '../../core/types';
 import { rpc, auth, DEMO, type Out } from '../api/backend';
 import { useDo, useGet, useMe } from '../api/queries';
 import { openPlan } from '../features/gather';
-import { Hello, Aside, Cards, PersonCard, PersonRow } from '../features/people';
+import { Aside, Cards, PersonCard, PersonRow } from '../features/people';
 import { paper } from '../features/paper';
 import { pickPeople } from '../features/pick';
 import { PickBar, Tick } from '../features/PickBar';
@@ -78,15 +79,7 @@ export default function Friends() {
   // Com a ordem de sempre, quem está cá agora vem à frente e à parte.
   const parts = sort === 'proximos' && !q && only !== 'online' ? [[t('No topo'), list.filter(up)] as const, [t('Os teus amigos'), list.filter((p) => !up(p))] as const].filter(([, l]) => l.length) : [['', list] as const];
   const near = <Button small icon={Star} onClick={() => pickPeople({ title: t('Amigos próximos'), yes: t('Guardar'), value: friends.filter((p) => p.close).map((p) => p.id), hint: t('Veem as histórias e publicações que marcares para os próximos, e não ficam a saber que estão nesta lista.'), onDone: (ids) => { for (const p of friends) if (p.close !== ids.includes(p.id)) bond.mutate({ who: p.id, kind: 'proximo', on: ids.includes(p.id) }); } })}>{t('Escolher')}</Button>;
-  const {data:ties}=useGet('friendships'), close=useDo('setLink'), intro=useDo('introduce',{ok:'Apresentação enviada.'});
-  const byId=(id?:string)=>friends.find(p=>p.id===id);
-  const old=byId(ties?.hello), fresh=byId(ties?.newest), best=byId(ties?.close), a=byId(ties?.pair?.[0]), b=byId(ties?.pair?.[1]);
-  const hints = <Card><Pad><Stack gap={8}>
-    {best && <Button small onClick={()=>close.mutate({who:best.id,kind:'proximo',on:true})}>Adicionar {best.name} aos próximos</Button>}
-    {old && <Line gap={8}><Text>Há muito que não falas com {old.name}.</Text><Hello who={old}/></Line>}
-    {fresh && <Text>Já falaste com {fresh.name}? Que tal combinar um café num lugar público?</Text>}
-    {a && b && !intro.isSuccess && <Button small onClick={async()=>{if(await ask({title:'Apresentar estes amigos?',text:'Ambos vão receber um aviso.',yes:'Apresentar'}))intro.mutate({a:a.id,b:b.id});}}>Apresentar {a.name} e {b.name}</Button>}
-  </Stack></Pad>{!!ideas?.length && <Pad><Heading>{t('Pessoas que se calhar conheces')}</Heading><Text kind="muted">{t('Têm amigos, comunidades ou a terra em comum contigo.')}</Text>{reasons.length > 1 && <div style={{ paddingTop: 14 }}><Chips row label={t('Porque é que se haviam de conhecer')} value={why} onChange={setWhy} options={[['', t('Todas')], ...reasons.map(([k, n]) => [k, t(n)] as [string, string])]} /></div>}</Pad>}{shown?.length ? <Cards>{shown.map((p) => { const say = about(p); return <Viewed key={p.id} id={p.id}><PersonCard who={p} drop by={p.by} {...(say && { say })} /></Viewed>; })}</Cards> : <Empty icon={UsersRound} title={t('Já conheces toda a gente')}>{t('Assim que chegar alguém novo, apresentamos-vos aqui.')}</Empty>}</Card>;
+  const hints = <><Card>{!!ideas?.length && <Pad><Heading>{t('Pessoas que se calhar conheces')}</Heading><Text kind="muted">{t('Têm amigos, comunidades ou a terra em comum contigo.')}</Text>{reasons.length > 1 && <div style={{ paddingTop: 14 }}><Chips row label={t('Porque é que se haviam de conhecer')} value={why} onChange={setWhy} options={[['', t('Todas')], ...reasons.map(([k, n]) => [k, t(n)] as [string, string])]} /></div>}</Pad>}{shown?.length ? <Cards>{shown.map((p) => { const say = about(p); return <Viewed key={p.id} id={p.id}><PersonCard who={p} drop by={p.by} {...(say && { say })} /></Viewed>; })}</Cards> : <Empty icon={UsersRound} title={t('Já conheces toda a gente')}>{t('Assim que chegar alguém novo, apresentamos-vos aqui.')}</Empty>}</Card><Ties friends={friends} /></>;
   return (
     <Page title={t('Amigos')} sub={data && plural(friends.length, 'amigo', 'amigos')} actions={<><GoButton to="/aniversarios" icon={Cake} style={tight}>{t('Aniversários')}</GoButton><Button variant="primary" icon={UserRoundPlus} style={tight} onClick={() => show((close) => <Import onClose={close} />)}>{t('Procurar gente')}</Button></>} tabs={[{ id: 'todos', label: t('Todos') }, { id: 'pedidos', label: t('Pedidos'), count: got.length }, ...(sent.length || tab === 'enviados' ? [{ id: 'enviados' as const, label: t('Enviados') }] : []), { id: 'sugestoes', label: t('Sugestões') }, { id: 'listas', label: t('Listas') }, ...(!me.minor||tab==='mapa'?[{ id: 'mapa' as const, label: t('Mapa') }]:[])] satisfies { id: Tab; label: string; count?: number }[]} tab={tab} onTab={(v) => setParams({ ver: v }, { replace: true })}>
       <Columns side={<Aside without="pedidos" />}>
