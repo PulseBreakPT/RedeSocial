@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 48 rotas, 135 melhorias diferentes e 245 contando cada uma em todas as páginas onde se vê.
+São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -59,6 +59,7 @@ São 48 rotas, 135 melhorias diferentes e 245 contando cada uma em todas as pág
 
 - Num perfil que ainda não é teu amigo, as caras de quem têm em comum.
 - No telemóvel, os amigos da pessoa passam em caras antes das publicações, com os que têm em comum à frente.
+- As fotografias e os vídeos abrem numa parede de quadrados, três a três, com as reações por cima.
 - Com um pedido por responder, os botões no telemóvel cabem numa só linha.
 - Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
