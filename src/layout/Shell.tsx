@@ -1,7 +1,7 @@
 import {localState} from '../lib/workspaceStorage';
 import * as stylex from '@stylexjs/stylex';
 import {
-  ArrowLeft, Ellipsis, LifeBuoy, Bell, Bookmark, CalendarDays, Clapperboard, Compass, History, House, LogOut, MessageCircle, Plus, Search, Settings, Gauge, ShieldCheck, UserRound, UserRoundPlus, UsersRound, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+  ArrowLeft, Ellipsis, Bell, Bookmark, CalendarDays, Clapperboard, Compass, History, House, MessageCircle, Plus, Search, Gauge, ShieldCheck, UserRoundPlus, UsersRound, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
@@ -206,14 +206,10 @@ function MobileTab({ to, icon, label, count = 0 }: { to: string; icon: LucideIco
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
 export function Account({ onSignOut, slim }: { onSignOut: () => void; /** Só os três pontos, ao lado de quem já se vê. */ slim?: boolean }) {
-  const me = useMe(), { data } = useAuth(), go = useAuthDo('switchTo', { done: () => location.assign(import.meta.env.BASE_URL) });
-  return (
-    <Menu label={t('Conta')} items={() => [
-      { label: me.name, note: `@${me.handle}`, icon: UserRound, to: `/perfil/${me.handle}` }, { label: t('Definições'), icon: Settings, to: '/definicoes' },
-      ...data?.accounts.filter((a) => !a.current).map((a) => ({ label: a.name, note: t('Mudar para @{handle}', { handle: a.handle }), icon: UsersRound, run: () => go.mutate({ user: a.id }) })) ?? [],
-      { label: t('Ajuda'), icon: LifeBuoy, to: '/ajuda' }, { label: t('Termos e privacidade'), icon: ShieldCheck, to: '/privacidade' }, { label: t('Juntar outra conta'), icon: UserRoundPlus, to: '/entrar?outra=1' }, { label: t('Sair'), icon: LogOut, run: onSignOut },
-    ]} trigger={(open, on) => slim ? <IconButton label={t('A tua conta')} aria-haspopup="menu" aria-expanded={on} icon={Ellipsis} style={s.utilityItem} onClick={open} /> : <button type="button" aria-label={t('A tua conta')} aria-haspopup="menu" aria-expanded={on} onClick={open} {...stylex.props(s.me)}><Avatar who={me} size={40} /></button>} />
-  );
+  const me=useMe(),{data}=useAuth(),navigate=useNavigate(),[factory,setFactory]=useState<typeof import('../lib/accountDraftGuard').accountMenuItems>(),alive=useRef(true);
+  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
+  const prepare=(open?:()=>void,source?:HTMLElement)=>{if(factory){open?.();return;}const focus=document.activeElement;void import('../lib/accountDraftGuard').then(m=>{if(alive.current){setFactory(()=>m.accountMenuItems);if(source?.isConnected&&(document.activeElement===focus||document.activeElement===source))open?.();}},()=>{if(open&&alive.current)toast(t('Não foi possível abrir o menu da conta. Tenta outra vez.'));});};
+  return <Menu label={t('Conta')} items={()=>factory?.(me,data?.accounts??[],navigate,onSignOut)??[]} trigger={(open,on)=>slim?<IconButton label={t('A tua conta')} aria-haspopup="menu" aria-expanded={on} icon={Ellipsis} style={s.utilityItem} onFocus={()=>prepare()} onPointerEnter={()=>prepare()} onClick={e=>prepare(open,e.currentTarget)}/>:<button type="button" aria-label={t('A tua conta')} aria-haspopup="menu" aria-expanded={on} onFocus={()=>prepare()} onPointerEnter={()=>prepare()} onClick={e=>prepare(open,e.currentTarget)} {...stylex.props(s.me)}><Avatar who={me} size={40}/></button>}/>;
 }
 
 export function Shell() {
