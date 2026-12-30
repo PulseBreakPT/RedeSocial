@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {CityPicker} from './CityPicker';
 const search=vi.hoisted(()=>vi.fn());
@@ -31,4 +31,22 @@ it('abandonar o campo durante falha não dispara pesquisa nem recupera foco',asy
 it('mantém pesquisa disponível offline quando catálogo já pode responder da cache',async()=>{
  online=false;setup();
  expect(await screen.findByRole('option',{name:/Almancil/})).toBeTruthy();expect(search).toHaveBeenCalledOnce();
+});
+
+it('reconexão durante pesquisa pendente recupera quando a tentativa anterior falha, sem repetir o mesmo evento',async()=>{
+ online=false;let reject!:(reason:Error)=>void;
+ search.mockImplementationOnce(()=>new Promise((_,no)=>{reject=no;})).mockRejectedValueOnce(Error('retry fixture'));
+ const {input}=setup();await waitFor(()=>expect(search).toHaveBeenCalledOnce());
+ reconnect();expect(search).toHaveBeenCalledOnce();
+ await act(async()=>reject(Error('previous connection fixture')));
+ await screen.findByText('Não foi possível carregar as localidades. Volta a escrever para tentar outra vez.');expect(search).toHaveBeenCalledTimes(2);
+ expect((input as HTMLInputElement).value).toBe('Almancil');expect(document.activeElement).toBe(input);
+ reconnect();await screen.findByRole('option',{name:/Almancil/});expect(search).toHaveBeenCalledTimes(3);
+});
+it('reconexão durante consulta pendente que acaba por ter sucesso não repete pesquisa',async()=>{
+ online=false;let resolve!:(value:typeof town[])=>void;
+ search.mockImplementationOnce(()=>new Promise(ok=>{resolve=ok;}));setup();
+ await waitFor(()=>expect(search).toHaveBeenCalledOnce());reconnect();
+ await act(async()=>resolve([town]));await screen.findByRole('option',{name:/Almancil/});
+ expect(search).toHaveBeenCalledOnce();
 });
