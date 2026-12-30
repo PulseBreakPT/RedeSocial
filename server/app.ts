@@ -189,7 +189,21 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   type Asset = { type: string; raw: Buffer; br?: Buffer; gz?: Buffer; tag: string; keep: boolean }; const assets = new Map<string, Asset>();
   const scan = (d: string) => { for (const n of readdirSync(d)) { const p=join(d,n), name=relative(cfg.web,p).replaceAll('\\','/'), st=lstatSync(p); if(st.isSymbolicLink())continue; if(st.isDirectory()){if(name==='assets'||name==='fonts')scan(p);continue;} if(!st.isFile()||!publicArtifact(name))continue; const type=TYPES[extname(n)]??'application/octet-stream', raw=/\.(html|xml|txt)$/.test(n)?Buffer.from(readFileSync(p,'utf8').replaceAll('%SITE%',origin)):readFileSync(p), text=/text|json|svg|javascript/.test(type); assets.set(`/${name}`,{type,raw,tag:`"${createHash('sha1').update(raw).digest('base64url')}"`,keep:name.startsWith('assets/'),...(text&&raw.length>900&&{br:brotliCompressSync(raw,{params:{[constants.BROTLI_PARAM_QUALITY]:9}}),gz:gzipSync(raw)})}); } }; if(existsSync(cfg.web))scan(cfg.web);
   const CSP = `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; media-src 'self' blob:; connect-src 'self' ${origin.replace(/^http/, 'ws')}; font-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-src 'none'${secure ? '; upgrade-insecure-requests' : ''}`;
+  // Endereços desativados confirmados, sem prefixos nem correspondência parcial.
+  const retiredPages = new Set([
+    '/editions', '/database/characters', '/legal/privacy',
+    '/legal/terms', '/guides/feature-roundup-source-guide', '/vice-city',
+    '/legal/copyright', '/wiki/glossary', '/map/location/catalan-key',
+    '/wiki/help', '/map/vice-city', '/database/radio',
+    '/wiki/special', '/wiki/discover', '/news/leonida-the-state-before-the-map',
+    '/news/trailer-2-full-analysis', '/news/tgg-rockstar-north-preview-record', '/news/two-editions-one-source-checklist',
+    '/news/thirty-frames-and-a-map-three-times-over', '/guides/vice-city-districts-primer', '/database',
+    '/database/world', '/legal/community', '/directory',
+    '/wiki/statistics', '/sources', '/screenshots',
+    '/news/claims-leaks-and-source-boundaries',
+  ]);
   function site(q: IncomingMessage, r: ServerResponse, path: string) {
+    if ((q.method === 'GET' || q.method === 'HEAD') && retiredPages.has(path)) { r.writeHead(410, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' }); r.end(q.method === 'HEAD' ? undefined : 'Esta página já não está disponível.'); return; }
     const own = assets.get(path) ?? assets.get(`${path.replace(/\/+$/, '')}.html`), a = privatePath(path) ? undefined : own ?? (/^\/(assets|fonts)\//.test(path) || /^\/[^/]+\.[a-z0-9]{1,8}$/i.test(path) ? undefined : assets.get('/index.html')); if (!a || (q.method !== 'GET' && q.method !== 'HEAD')) { r.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); r.end('Não encontrado'); return; }
     const head: Record<string, string> = { 'content-type': a.type, etag: a.tag, 'cache-control': a.keep ? 'public, max-age=31536000, immutable' : 'no-cache', vary: 'accept-encoding', /** O que pede conta não aparece nos motores de busca. */ ...(!own && path !== '/' && { 'x-robots-tag': 'noindex' }) }; if (q.headers['if-none-match'] === a.tag) { r.writeHead(304, head); r.end(); return; } const ae = String(q.headers['accept-encoding'] ?? ''), out = a.br && /\bbr\b/.test(ae) ? (head['content-encoding'] = 'br', a.br) : a.gz && /\bgzip\b/.test(ae) ? (head['content-encoding'] = 'gzip', a.gz) : a.raw; r.writeHead(200, { ...head, 'content-length': String(out.length) }); r.end(q.method === 'HEAD' ? undefined : out);
   }
