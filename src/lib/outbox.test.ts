@@ -35,3 +35,38 @@ describe('fila e fronteira de sessão',()=>{
     expect(rpc.mock.calls.map(c=>c[1].key)).toEqual([key,key]);expect(outbox.get()).toEqual([]);
   });
 });
+
+describe('recuperação de rede durante tentativa pendente',()=>{
+ beforeEach(()=>{clearOutboxSession();rpc.mockReset();invalidate.mockReset();touch.mockReset();invalidate.mockResolvedValue(undefined);});
+ const online=()=>window.dispatchEvent(new Event('online'));
+ it('não perde reconexão que antecede rejeição offline; repete a mesma chave e conta',async()=>{
+   let reject!:(e:unknown)=>void;
+   rpc.mockImplementationOnce(()=>new Promise((_,no)=>{reject=no;})).mockResolvedValueOnce({id:'msg'});
+   sendLater('A',input);const key=outbox.get()[0].key;
+   online();online();expect(rpc).toHaveBeenCalledTimes(1);reject({offline:true});
+   await vi.waitFor(()=>expect(outbox.get()).toEqual([]));
+   expect(rpc.mock.calls.map(c=>[c[1].key,c[1].actor])).toEqual([[key,'A'],[key,'A']]);
+ });
+ it('não entra em repetição quando uma tentativa após reconexão também falha',async()=>{
+   let reject!:(e:unknown)=>void;
+   rpc.mockImplementationOnce(()=>new Promise((_,no)=>{reject=no;})).mockRejectedValueOnce({offline:true});
+   sendLater('A',input);online();reject({offline:true});
+   await vi.waitFor(()=>expect(touch).toHaveBeenCalled());
+   expect(rpc).toHaveBeenCalledTimes(2);expect(outbox.get()).toHaveLength(1);
+   await Promise.resolve();expect(rpc).toHaveBeenCalledTimes(2);
+   rpc.mockResolvedValueOnce({id:'msg'});online();await vi.waitFor(()=>expect(outbox.get()).toEqual([]));
+   expect(rpc).toHaveBeenCalledTimes(3);
+ });
+ it('não repete a tentativa que teve sucesso apesar do evento online',async()=>{
+   let resolve!:(r:{id:string})=>void;
+   rpc.mockImplementationOnce(()=>new Promise(ok=>{resolve=ok;}));sendLater('A',input);
+   online();resolve({id:'msg'});await vi.waitFor(()=>expect(outbox.get()).toEqual([]));
+   expect(rpc).toHaveBeenCalledTimes(1);
+ });
+ it('não recupera a mensagem de uma sessão já terminada',async()=>{
+   let reject!:(e:unknown)=>void;
+   rpc.mockImplementationOnce(()=>new Promise((_,no)=>{reject=no;}));sendLater('A',input);
+   online();clearOutboxSession();reject({offline:true});await Promise.resolve();await Promise.resolve();
+   expect(outbox.get()).toEqual([]);expect(rpc).toHaveBeenCalledTimes(1);
+ });
+});
