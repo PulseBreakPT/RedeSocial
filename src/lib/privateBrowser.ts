@@ -1,6 +1,6 @@
 import {localState,sessionState} from './workspaceStorage';
 // Dados de formulários e pesquisas da sessão. Sem armazenamento persistente partilhado.
-import { clearPast } from './pastMemory';
+import { clearPast } from './pastReset';
 import { clearCommandUsage } from './commandUsage';
 import { clearDraftSession } from './sessionDrafts';
 import { clearOutboxSession } from './outboxStorage';
