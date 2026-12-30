@@ -76,9 +76,11 @@ function taken(el: Element | null, host: Element): boolean {
   for (let k = el; k && k !== host; k = k.parentElement) { if (k.matches('input, textarea, select, video, [contenteditable], [role=slider], [data-minha], [data-deles], [data-sem-gesto]')) return true; const look = getComputedStyle(k); if (look.touchAction === 'none' || (k.scrollWidth > k.clientWidth + 4 && /auto|scroll/.test(look.overflowX))) return true; } return false;
 }
 export function sideways(e: PointerEvent) {
-  const host = document.getElementById('conteudo'), at = e.target as Element; if (!host || e.pointerType !== 'touch' || !e.isPrimary || !host.contains(at) || document.querySelector('dialog[open]') || taken(at, host)) return;
+  const host = document.getElementById('conteudo'), at = e.target as Element; if (!host || document.hidden || e.pointerType !== 'touch' || !e.isPrimary || !host.contains(at) || document.querySelector('dialog[open]') || taken(at, host)) return;
   const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, speed = pace(), body = host.querySelector<HTMLElement>('[data-corpo]'); let tab: HTMLElement | undefined, deep = false; const back = spring(0, (n) => { if (body) body.style.translate = n ? `${n}px 0` : ''; });
-  const off = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); };
+  const off = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); removeEventListener('blur', cancel); document.removeEventListener('visibilitychange', hidden); body?.removeEventListener('lostpointercapture', lost); };
+  const cancel = () => { off(); if (tab) { back.set(0); if (body?.hasPointerCapture?.(id)) body.releasePointerCapture(id); } };
+  const hidden = () => { if (document.hidden) cancel(); }, lost = (k: PointerEvent) => { if (k.pointerId === id) cancel(); };
   const move = (k: PointerEvent) => {
     if (k.pointerId !== id) return; const dx = k.clientX - x0, dy = Math.abs(k.clientY - y0); speed.add(k.clientX, k.timeStamp);
     if (!tab) {
@@ -89,5 +91,5 @@ export function sideways(e: PointerEvent) {
     back.set(rubber(dx, 84)); const far = Math.abs(dx) > 72; if (far !== deep) { deep = far; if (far) feel('limite'); }
   };
   const end = (k: PointerEvent) => { if (k.pointerId !== id) return; off(); if (!tab) return; const dx = k.clientX - x0, go = k.type === 'pointerup' && (Math.abs(dx) > 72 || Math.sign(speed.speed(k.timeStamp)) === Math.sign(dx) && Math.abs(speed.speed(k.timeStamp)) > 0.5); if (go) { back.set(0); tab.click(); } else back.to(0); };
-  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); addEventListener('blur', cancel); document.addEventListener('visibilitychange', hidden); body?.addEventListener('lostpointercapture', lost);
 }
