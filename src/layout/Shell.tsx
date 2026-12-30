@@ -131,7 +131,7 @@ export function useHomeNews(at: string) {
   useEffect(() => { if (at === '/') known.current = new Set(waiting.map((k) => k.post)); }, [at, waiting]);
   return at !== '/' && waiting.some((k) => !known.current.has(k.post));
 }
-const newsLabel = (label: string, news?: boolean) => news ? `${label} (${t('publicações novas')})` : label;
+export const newsLabel = (label: string, news?: boolean) => news ? `${label} (${t('publicações novas')})` : label;
 function NavLink({ to, icon, label, count = 0, lead, rail, news }: { to: string; /** Um ponto, sem número: há coisas novas à espera. */ news?: boolean; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
   return (
@@ -197,7 +197,7 @@ function SideNav({ onSignOut, rail, news }: { onSignOut: () => void; rail: boole
       </div>
       {joinedGroups.length > 0 && <div {...stylex.props(s.group)}>
         <div data-ui-chrome {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('As tuas comunidades')}</div>
-        {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} rail={rail} />)}
+        {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} news={!!g.fresh} rail={rail} />)}
       </div>}
       <div {...stylex.props(s.group)}>
         <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('Tu')}</div>
