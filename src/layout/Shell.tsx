@@ -5,6 +5,7 @@ import {
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
+import { outbox } from '../lib/outboxState';
 import type { Chat, Person } from '../../core/types';
 import { useAuth, useAuthDo, useGet, useGetIf, useMe, useOnline } from '../api/queries';
 import { BRAND } from '../brand';
@@ -259,7 +260,7 @@ const inside = (v: '' | 'larga' | 'estreita') => { try { if (v) (import.meta.env
 function useLater() { const [on, set] = useState(import.meta.env.MODE === 'test'); useEffect(() => { const wait = setTimeout(() => set(true), 1000); return () => clearTimeout(wait); }, []); return on; }
 let alive = false;
 function Workspace() {
-  const navigate = useNavigate(); useLive(); useUsage(); const me = useMe(); useEffect(() => { void import('../lib/outbox').then((m) => m.flushOutbox(me.id), () => {}); }, [me.id]);
+  const navigate = useNavigate(); useLive(); useUsage(); const me = useMe(); useEffect(() => { /* A demo não tem cofre: sem nada na lista, não há fila para carregar. */ if (!DEMO || outbox.get().length) void import('../lib/outbox').then((m) => m.flushOutbox(me.id), () => {}); }, [me.id]);
   // Atalho "Publicar" do ícone da aplicação, e o que outra aplicação partilha para aqui.
   useEffect(() => { if (pathname !== '/') return; const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline(), news = useHomeNews(pathname);
