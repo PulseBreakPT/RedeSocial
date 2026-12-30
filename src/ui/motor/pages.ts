@@ -32,7 +32,7 @@ const edge = document.createElement('div');
 /** Arrastar da margem esquerda ou, com `now`, de qualquer parte da página. Onde o sistema já tem este gesto, é ele que fica com o dedo e isto não chega a começar. */
 export const goBack = () => !edge.hidden;
 export function peek(e: PointerEvent, now?: PointerEvent) {
-  if (!e.isPrimary || e.button || document.querySelector('dialog[open]')) return; const host = main(), kids = [...host?.children ?? []] as HTMLElement[]; if (!kids.length) return;
+  if (!e.isPrimary || e.button || document.hidden || document.querySelector('dialog[open]')) return; const host = main(), kids = [...host?.children ?? []] as HTMLElement[]; if (!kids.length) return;
   const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, speed = pace(), wide = innerWidth, back = trail.get(at - 1), under = document.createElement('div'); let on = false, ready = false;
   const draw = (x: number) => { const k = between(x / wide, 0, 1); for (const el of kids) { el.style.translate = `${Math.max(0, x)}px 0`; } under.style.setProperty('--volta-k', String(k)); };
   const slide = spring(0, draw), begin = () => {
@@ -42,13 +42,17 @@ export function peek(e: PointerEvent, now?: PointerEvent) {
   };
   const clear = () => { under.remove(); for (const el of kids) el.style.translate = el.style.position = el.style.zIndex = ''; delete root.dataset.puxar; };
   const move = (k: PointerEvent) => { if (k.pointerId !== id) return; const dx = k.clientX - x0, dy = Math.abs(k.clientY - y0); if (!on) { if (dy > 10 && dy > dx) return end(k); if (dx < 8) return; begin(); } speed.add(k.clientX, k.timeStamp); const was = ready; ready = dx > wide * 0.35; if (ready !== was) feel('limite'); slide.set(dx); };
+  const off = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); removeEventListener('blur', cancel); document.removeEventListener('visibilitychange', hidden); edge.removeEventListener('lostpointercapture', lost); };
+  // Uma interrupção não é uma confirmação do gesto. Limpar já, sem esperar por frames em segundo plano.
+  const cancel = () => { off(); if (on) { slide.stop(); clear(); if (edge.hasPointerCapture?.(id)) edge.releasePointerCapture(id); } };
+  const hidden = () => { if (document.hidden) cancel(); }, lost = (k: PointerEvent) => { if (k.pointerId === id) cancel(); };
   const end = (k: PointerEvent) => {
-    if (k.pointerId !== id) return; removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    if (k.pointerId !== id) return; off();
     if (!on) { if (k.type === 'pointerup' && Math.hypot(k.clientX - x0, k.clientY - y0) < 8) { edge.hidden = true; (document.elementFromPoint(k.clientX, k.clientY) as HTMLElement | null)?.click(); edge.hidden = false; } return; }
     const v = speed.speed(k.timeStamp); if (k.type === 'pointercancel' || k.clientX - x0 + v * 180 < wide * 0.45) return slide.to(0, Math.min(0, v), clear);
     slide.to(wide, Math.max(v, 0.6), () => { go('nada'); let late: ReturnType<typeof setTimeout> | undefined = undefined; const done = () => { clearTimeout(late); watch.disconnect(); requestAnimationFrame(() => requestAnimationFrame(clear)); }, watch = new MutationObserver(done); watch.observe(host!, { childList: true, subtree: true }); late = setTimeout(done, 900); history.back(); });
   };
-  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); if (now) move(now);
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); addEventListener('blur', cancel); document.addEventListener('visibilitychange', hidden); edge.addEventListener('lostpointercapture', lost); if (now) move(now);
 }
 
 // ---------- a capa acompanha o dedo ----------
