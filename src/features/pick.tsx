@@ -12,8 +12,8 @@ import { Faces } from '../ui/Faces';
 import { INK } from './ink';
 import './escolher.css';
 
-interface Pick { title: string; yes: string; value?: string[]; max?: number; min?: number; hint?: string; from?: Person[]; onDone: (ids: string[], people: Person[]) => void; extra?: ReactNode }
-export const pickPeople = (p: Pick) => show((close) => <PeoplePicker {...p} onClose={close} />);
+interface Pick { title: string; yes: string; value?: string[]; max?: number; min?: number; hint?: string; from?: Person[]; onDone: (ids: string[], people: Person[]) => void; extra?: ReactNode; /** Quando a lista sai do ecrã, com ou sem escolha feita. */ onShut?: () => void }
+export const pickPeople = ({ onShut, ...p }: Pick) => show((close) => <PeoplePicker {...p} onClose={() => { close(); onShut?.(); }} />);
 /** Uma pessoa que se escolhe: a cara, o nome e um visto redondo. */
 export const PersonCheck = ({ who, on, sub = `@${who.handle}`, onChange }: { who: Person; on: boolean; sub?: string; onChange: (on: boolean) => void }) => <label className="x-escolhe" style={INK}><Avatar who={who} size={48} presence /><span><b>{who.name}</b><small>{sub}</small></span><input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} /><i aria-hidden><Icon as={Check} size={16} /></i></label>;
 /** Escolher entre os amigos, ou entre as pessoas que se indicarem. */
