@@ -10,7 +10,7 @@ function setup(){
  const as=<K extends OpName>(me:string,name:K,input:In<K>)=>call(ctx(me),name,input) as Promise<Out<K>>;
  for(const id of ['ana','rui','eva','gil'])createUser(ctx(''),{id,handle:id,name:id,birth:'1990-05-05'});
  const friend=async(a:string,b:string)=>{await as(a,'setFriend',{who:b,on:true});await as(b,'setFriend',{who:a,on:true});};
- return {db,as,ctx,friend,pass:()=>now+=1000};
+ return {db,as,ctx,friend,pass:(ms=1000)=>now+=ms};
 }
 it('um pedido de mensagem não revela amigos em comum reservados',async()=>{
  const w=setup();await w.friend('ana','rui');await w.friend('eva','rui');
@@ -75,4 +75,17 @@ it('associação protegida a comunidade exige amizade recíproca mesmo em dados 
  w.db.edges.del(edgeId('amigo','ana','rui'));
  expect(groupAssociationVisible(w.ctx('rui'),w.db.groups.get(g.id),'ana')).toBe(false);
  expect(groupAssociationVisible(w.ctx('ana'),w.db.groups.get(g.id),'ana')).toBe(true);
+});
+
+it('as contas de cada reação a um comentário seguem quem as pode ver',async()=>{
+ const w=setup();const p=await w.as('eva','publish',{text:'Publicação',audience:'publico',media:[]});
+ const c=await w.as('rui','comment',{post:p.id,text:'Comentário fictício'});
+ await w.as('ana','react',{id:c.id,kind:'adoro'});await w.as('eva','react',{id:c.id,kind:'gosto'});
+ w.pass(61*60_000);
+ const see=async(who:string)=>(await w.as(who,'getComments',{post:p.id})).find(k=>k.id===c.id)!;
+ expect((await see('gil')).counts).toEqual({adoro:1,gosto:1});
+ await w.as('gil','block',{who:'ana',on:true});
+ expect(await see('gil')).toMatchObject({likes:1,counts:{gosto:1}});
+ w.db.posts.patch(p.id,{hideCounts:true});
+ expect((await see('gil')).counts).toBeUndefined();expect((await see('eva')).counts).toEqual({adoro:1,gosto:1});
 });

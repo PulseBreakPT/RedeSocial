@@ -2,7 +2,7 @@ import {localState} from '../lib/workspaceStorage';
 import * as stylex from '@stylexjs/stylex';
 import {
   ArrowLeft, Ellipsis, Bell, Bookmark, CalendarDays, ChevronDown, ChevronUp, Clapperboard, Compass, History, House, MessageCircle, Plus, Search, Gauge, ShieldCheck, UserRoundPlus, UsersRound, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
 import { useAuth, useAuthDo, useGet, useGetIf, useMe, useOnline } from '../api/queries';
@@ -20,6 +20,7 @@ import { useGlide } from '../ui/motion';
 import { deckTheme, night } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { flushOutbox } from '../lib/outbox';
+import { calm } from '../lib/util';
 import { Guard } from '../ui/Guard';
 import { ModalHost } from '../ui/modal';
 import { Avatar, Button, Count, Go, Icon, IconButton, iconLink, Roll } from '../ui/controls';
@@ -27,7 +28,7 @@ import { Menu } from '../ui/Menu';
 import { toast, useToasts } from '../ui/toast';
 import { closeComposer, openComposer, useComposer } from './composer-state';
 import { useComposerModule } from './composer-loading';
-import { useLive, useUsage } from './live';
+import { fresh, useLive, useUsage } from './live';
 import { Splash } from './Splash';
 import { Strips } from './Strips';
 
@@ -109,7 +110,7 @@ const s = stylex.create({
   tabOn: { color: c.link, fontWeight: 700 },
   tabIcon: { position: 'relative', display: 'block' },
   // O ícone abre-se à volta do ponto, tal como as caras.
-  tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 25px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
+  tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 25px 3px, #0000 calc(100% - .5px), #000)' }, newsDot: { flexShrink: 0, width: 8, height: 8, marginRight: 7, borderRadius: '50%', backgroundColor: c.link }, newsRail: { position: 'absolute', right: 6, top: 8, marginRight: 0 }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
   fab: { justifySelf: 'center', width: 48, height: 44, borderRadius: 16, backgroundColor: { default: c.act, ':hover': c.actHover }, color: c.onAct },
 });
 
@@ -117,12 +118,27 @@ const s = stylex.create({
 const KEYS: Record<string, string> = { '/': 'H', '/notificacoes': 'A', '/mensagens': 'M' };
 /** O nome acessível conserva o rótulo visível e informa a contagem real, sem o limite visual. */
 export const navCountLabel = (to: string, label: string, n = 0) => n ? `${label} (${n} ${t(to === '/mensagens' ? 'por ler' : to === '/amigos' ? n === 1 ? 'pedido de amizade' : 'pedidos de amizade' : 'por ver')})` : label;
-function NavLink({ to, icon, label, count = 0, lead, rail }: { to: string; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
+/** Carregar em Início já lá estando: sobe ao topo e, se já se está no topo, vai buscar o que há de novo. */
+function homeAgain(e: MouseEvent<HTMLAnchorElement>, here: boolean) {
+  if (!here || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  if (scrollY > 8) scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+  else void import('../features/PostList').then((m) => m.refreshFeed(), () => {});
+}
+/** Chegaram publicações depois de se sair do Início. O que lá apareceu enquanto se estava a ver já não conta. */
+export function useHomeNews(at: string) {
+  const waiting = fresh.use(), known = useRef(new Set<string>());
+  useEffect(() => { if (at === '/') known.current = new Set(waiting.map((k) => k.post)); }, [at, waiting]);
+  return at !== '/' && waiting.some((k) => !known.current.has(k.post));
+}
+const newsLabel = (label: string, news?: boolean) => news ? `${label} (${t('publicações novas')})` : label;
+function NavLink({ to, icon, label, count = 0, lead, rail, news }: { to: string; /** Um ponto, sem número: há coisas novas à espera. */ news?: boolean; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
   return (
-    <Go data-nav data-ui-chrome={icon ? '' : undefined} to={to} {...(rail && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} aria-label={navCountLabel(to, label, count)} style={[s.link, current && s.linkOn]}>
+    <Go data-nav data-ui-chrome={icon ? '' : undefined} to={to} {...(rail && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} aria-label={newsLabel(navCountLabel(to, label, count), news)} {...(to === '/' && { onClick: (e: MouseEvent<HTMLAnchorElement>) => homeAgain(e, current) })} style={[s.link, current && s.linkOn]}>
       {icon ? <Icon as={icon} size={22} /> : lead}<span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{label}</span>
       {count > 0 && <span {...stylex.props(s.pill, rail && s.railPill)}><span aria-hidden><Roll n={count} max={99} /></span></span>}
+      {news && <span aria-hidden {...stylex.props(s.newsDot, rail && s.newsRail)} />}
     </Go>
   );
 }
@@ -156,7 +172,7 @@ function Back({ at }: { at: string }) {
 }
 
 /** A barra do computador: publicar primeiro, depois os sítios, e a tua conta sempre no fundo. */
-function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) {
+function SideNav({ onSignOut, rail, news }: { onSignOut: () => void; rail: boolean; news: boolean }) {
   const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), joinedGroups = groups?.filter((g) => g.joined).slice(0, 5) ?? [], [all, flip] = useAll();
   const { box, pill } = useGlide<HTMLElement>('[data-nav][aria-current]'), at = useLocation().pathname;
   // A página onde estás vê-se sempre no menu, mesmo quando fica no fim.
@@ -166,7 +182,7 @@ function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) 
       <span ref={pill} aria-hidden {...stylex.props(s.glide)} />
       <Button variant="primary" full aria-label={t('Publicar')} data-dica={t('Criar publicação')} data-tecla="N" icon={Plus} style={rail && s.tight} onClick={() => openComposer()}>{!rail && t('Publicar')}</Button>
       <div {...stylex.props(s.group)}>
-        <NavLink to="/" icon={House} label={t('Início')} rail={rail} />
+        <NavLink to="/" icon={House} label={t('Início')} rail={rail} news={news} />
         <NavLink to="/explorar" icon={Compass} label={t('Explorar')} rail={rail} />
         <NavLink to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} rail={rail} />
         <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} rail={rail} />
@@ -199,10 +215,10 @@ function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) 
 /** Encolher e abrir a barra. */
 const Fold = ({ rail }: { rail: boolean }) => <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />;
 
-function MobileTab({ to, icon, label, count = 0 }: { to: string; icon: LucideIcon; label: string; count?: number }) {
-  const dot = count > 0;
+function MobileTab({ to, icon, label, count = 0, news }: { to: string; icon: LucideIcon; label: string; count?: number; news?: boolean }) {
+  const dot = count > 0 || !!news;
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
-  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={navCountLabel(to, label, count)} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={26} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
+  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={newsLabel(navCountLabel(to, label, count), news)} {...(to === '/' && { onClick: (e: MouseEvent<HTMLAnchorElement>) => homeAgain(e, on) })} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={26} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
@@ -239,7 +255,7 @@ function Workspace() {
   const navigate = useNavigate(); useLive(); useUsage(); const me = useMe(); useEffect(() => { void flushOutbox(me.id); }, [me.id]);
   // Atalho "Publicar" do ícone da aplicação, e o que outra aplicação partilha para aqui.
   useEffect(() => { if (pathname !== '/') return; const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
-  const count = useCounts(), { pathname, search } = useLocation(), online = useOnline();
+  const count = useCounts(), { pathname, search } = useLocation(), online = useOnline(), news = useHomeNews(pathname);
   const [menu, setMenu] = useState(false), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), { rail } = usePrefs(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
   const [, zone = '', deep] = pathname.split('/'), panel = zone === 'administracao', inner = deep && zone in INNER ? zone : '', flat = !!zone && !deep && !panel, films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films || /^\/grupos\/[^/]+\/canais/.test(pathname), inThread = /^\/(mensagens|direto|grupos\/[^/]+\/canais)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
   const later = useLater(), pull = useOnDemand(loadPull, later), toasts = useOnDemand(loadToasts, later || notes.length > 0), asks = useOnDemand(loadAsks, true), rest = useOnDemand(loadRest, later), drawer = useOnDemand(loadDrawer, menu || (later && !saving())), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useComposerModule(loadComposer, composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small), talk = useOnDemand(loadTalk, !fixed && !panel && docks());
@@ -259,7 +275,7 @@ function Workspace() {
       {/* O painel da equipa é uma página à parte: traz o seu próprio topo e menu. */}
       {!panel && <aside data-moldura data-lateral {...stylex.props(deckTheme, s.side, rail && s.railSide)}>
         <div {...stylex.props(s.top)}><Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /><span {...stylex.props(s.word, s.fade, rail && s.away)}><Wordmark /></span></Go>{!rail && <Fold rail={false} />}</div>
-        <SideNav onSignOut={signOut} rail={rail} />
+        <SideNav onSignOut={signOut} rail={rail} news={news} />
       </aside>}
       <div data-empurra {...stylex.props(!panel && s.main, fixed && s.mainFixed, rail && !panel && s.railMain, talking && s.mainTalk)}>
         {!panel && <><header data-moldura data-barra data-zona={zone} {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
@@ -277,7 +293,7 @@ function Workspace() {
         <main id="conteudo" tabIndex={-1} style={{ display: 'contents' }}><Outlet context={strips} /></main>
       </div>
       {!panel && <nav data-abas data-moldura={films ? '' : undefined} data-veu={films ? undefined : ''} data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
-        <MobileTab to="/" icon={House} label={t('Início')} />
+        <MobileTab to="/" icon={House} label={t('Início')} news={news} />
         <MobileTab to="/explorar" icon={Compass} label={t('Explorar')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} />

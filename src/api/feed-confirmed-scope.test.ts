@@ -21,6 +21,14 @@ it('insere publicação própria confirmada só nos feeds cuja pertença é conh
  for(const k of filtered) expect(queryClient.getQueryState(k)?.isInvalidated).toBe(true);
  expect(rpc).not.toHaveBeenCalled();
 });
+it('insere a publicação de uma comunidade só nas novidades das comunidades',()=>{
+ const inside=key('grupos'),outside=[key('grupos',true),key('paraTi'),key('recente'),key('amigos'),key('favoritos')];
+ [inside,...outside].forEach(k=>seed(k));
+ addToFeed({...post('nova'),group:{id:'g',name:'Comunidade fictícia'}} as Post);
+ expect(ids(inside)).toEqual([['nova','a'],['b']]);
+ outside.forEach(k=>{expect(ids(k)).toEqual([['a'],['b']]);expect(queryClient.getQueryState(k)?.isInvalidated).toBe(true);});
+ expect(rpc).not.toHaveBeenCalled();
+});
 it('não duplica nem desloca publicação já presente noutra página, conservando cursor e ordem',()=>{
  const k=key('recente');seed(k,['a','nova']); const before=queryClient.getQueryData(k);
  addToFeed(post('nova'));

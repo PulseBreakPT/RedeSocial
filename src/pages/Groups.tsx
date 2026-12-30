@@ -8,11 +8,13 @@ import { pageOf } from '../../core/paginas';
 import type { Group } from '../../core/types';
 import { useDo, useGet } from '../api/queries';
 import { Running } from '../features/Challenges';
-import { Aside } from '../features/people';
+import { ComposerInvite } from '../features/ComposerInvite';
+import { Aside, PRIVACY } from '../features/people';
 import { pickPeople } from '../features/pick';
 import { Columns, Failed, Feed } from '../features/PostList';
 import { INK } from '../features/ink';
 import { Club, Clubs } from '../features/rows';
+import { openComposer, type ComposerStart } from '../layout/composer-state';
 import { Page } from '../layout/Page';
 import { t } from '../lib/i18n';
 import { fold, plural } from '../lib/util';
@@ -20,7 +22,7 @@ import { Avatar, Button, Card, Empty, Field, Go, Heading, Icon } from '../ui/con
 import { openGroupForm } from '../features/forms';
 import { Dialog } from '../ui/Dialog';
 import { Filters } from '../ui/Filters';
-import { Pad, SearchField, Select, Sr, Text } from '../ui/kit';
+import { Pad, Row, SearchField, Select, Sr, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import '../ui/canto.css';
@@ -33,11 +35,18 @@ function CircleForm({ onClose, save }: { onClose: () => void; save: (name: strin
   const [name, setName] = useState('');
   return <Dialog title={t('Novo círculo')} onClose={onClose} foot={<Button type="submit" form="circulo" variant="primary" disabled={name.trim().length < 3}>{t('Escolher amigos')}</Button>}><form id="circulo" onSubmit={(e) => { e.preventDefault(); onClose(); pickPeople({ title: name.trim(), yes: t('Criar círculo'), max: 40, hint: t('Cada um recebe um convite e entra se quiser.'), onDone: (ids) => save(name.trim(), ids) }); }}><Field label={t('Nome do círculo')} required minLength={3} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></form></Dialog>;
 }
+/** Publicar a partir das novidades: com uma comunidade só, abre logo a caixa; com várias, pergunta em qual. */
+function Write({ list }: { list: Group[] }) {
+  if (!list.length) return null;
+  const into = (start: ComposerStart, g: Group) => openComposer(start, { group: { id: g.id, name: g.name } });
+  return <ComposerInvite prompt={t('Conta a uma comunidade')} onStart={(start) => list.length === 1 ? into(start, list[0]!) : show((close) => <Dialog title={t('Publicar em que comunidade?')} onClose={close}><ul>{list.map((g) => <Row key={g.id} flat lead={<Avatar who={g} size={48} square />} title={g.name} sub={`${t(PRIVACY[g.privacy])}, ${plural(g.members, 'membro', 'membros')}`} onClick={() => { close(); into(start, g); }} />)}</ul></Dialog>)} />;
+}
 /** As tuas comunidades em fila, com o que há de novo em cada uma, e logo a seguir o que lá se anda a dizer. */
 function News({ list, make }: { list: Group[]; make: () => void }) {
   const fav = useMarks('grupo'), asks = list.filter((g) => g.state === 'convidado'), mine = list.filter((g) => g.joined).sort((a, b) => Number(fav.has(b.id)) - Number(fav.has(a.id)) || (b.fresh ?? 0) - (a.fresh ?? 0) || (b.latest?.at ?? 0) - (a.latest?.at ?? 0));
   return <>{asks.length > 0 && <Card><Pad><Heading>{t('Convites à tua espera')}</Heading></Pad><Clubs>{asks.map((g) => <Club key={g.id} group={g} />)}</Clubs></Card>}
     <Card label={t('As tuas comunidades')}><ul className="x-fila x-casas" style={INK}>{mine.map((g) => <li key={g.id}><Go to={`/grupos/${g.id}`} aria-label={g.fresh ? `${g.name}, ${plural(g.fresh, 'nova', 'novas')}` : g.name}><Avatar who={g} size={64} square up px={24} seal={!!g.fresh && <em>{g.fresh > 9 ? '9+' : g.fresh}</em>} /><b>{g.name}</b></Go></li>)}<li><button type="button" onClick={make}><i><Icon as={Plus} size={24} /></i><b>{t('Criar')}</b></button></li></ul></Card>
+    <Write list={mine.filter((g) => !g.frozen)} />
     <Feed scope="grupos" /></>;
 }
 /** Artistas, clubes e projetos: segue-se, e quem publica é a equipa de cada um. */
