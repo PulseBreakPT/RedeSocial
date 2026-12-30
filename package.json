@@ -14,7 +14,7 @@
     "start": "node dist-server/main.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "velocidade": "node --test scripts/transfer-window.test.mjs && node scripts/velocidade.mjs",
+    "velocidade": "node --test scripts/transfer-window.test.mjs scripts/velocidade-files.test.mjs && node scripts/velocidade.mjs",
     "budget": "node scripts/budget.mjs",
     "security:test": "node --test scripts/security-scan.test.mjs scripts/security-governance.test.mjs scripts/private-beta-check.test.mjs scripts/source-catalog.test.mjs scripts/structural-review.test.mjs scripts/branding-rollback.test.mjs scripts/public-landing-sync.test.mjs scripts/lusorae-dns-watch.test.mjs scripts/lusorae-vps-isolation.test.mjs scripts/public-legal.test.mjs scripts/institutional-index-stage.test.mjs scripts/browser-fixture-cleanup.test.mjs scripts/google-play-review-boundary.test.mjs scripts/sw-navigation.test.mjs && bash android/check.sh",
     "ops:beta:check": "node scripts/private-beta-check.mjs",
