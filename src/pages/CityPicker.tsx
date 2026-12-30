@@ -12,13 +12,14 @@ export function CityPicker({value,onChange,initial}:{value?:Locality;onChange:(p
   useEffect(()=>{
     setItems([]);setIndex(-1);
     if(!open || !query.trim() || value?.name===query){setStatus('');return;}
-    let alive=true,failed=false;
+    let alive=true,failed=false,generation=0;
     const run=()=>{
       failed=false;
+      const started=generation;
       setStatus('A procurar localidades…');
-      void import('../../core/localidades').then(m=>m.searchLocalities(query)).then(result=>{if(alive){setItems(result);setStatus(result.length?(result.length===1?'1 sugestão disponível.':`${result.length} sugestões disponíveis.`):'Não encontrámos esta localidade. Podes deixar o campo em branco.');}},()=>{if(alive){failed=true;setStatus(navigator.onLine===false?'Sem ligação. A aguardar rede para procurar localidades…':'Não foi possível carregar as localidades. Volta a escrever para tentar outra vez.');}});
+      void import('../../core/localidades').then(m=>m.searchLocalities(query)).then(result=>{if(alive){setItems(result);setStatus(result.length?(result.length===1?'1 sugestão disponível.':`${result.length} sugestões disponíveis.`):'Não encontrámos esta localidade. Podes deixar o campo em branco.');}},()=>{if(alive){if(started!==generation&&navigator.onLine!==false){run();return;}failed=true;setStatus(navigator.onLine===false?'Sem ligação. A aguardar rede para procurar localidades…':'Não foi possível carregar as localidades. Volta a escrever para tentar outra vez.');}});
     };
-    const online=()=>{if(failed)run();};
+    const online=()=>{generation++;if(failed)run();};
     window.addEventListener('online',online);run();
     return()=>{alive=false;window.removeEventListener('online',online);};
   },[query,open,value]);
