@@ -1,24 +1,29 @@
 // Peças comuns ao que se faz a várias mãos: escolher ficheiros, a grelha de fotografias e a razão de cada sugestão.
 import * as stylex from '@stylexjs/stylex';
-import { Trash2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import type { MediaUse, Person, Why } from '../../core/types';
 import { t } from '../lib/i18n';
 import { pick, send, use } from '../lib/media';
-import { ask } from '../ui/ask';
-import { IconButton } from '../ui/controls';
-import { Grid } from '../ui/kit';
-import { openPhotos, Photo, Video } from '../ui/media';
+import { Avatar, Icon } from '../ui/controls';
+import { openPhotos, Photo, Still } from '../ui/media';
 import { toast } from '../ui/toast';
+import { c } from '../theme/tokens.stylex';
 
-const s = stylex.create({ shot: { position: 'relative', aspectRatio: '1', overflow: 'hidden', borderRadius: 16 }, open: { display: 'block', width: '100%', height: '100%' }, drop: { position: 'absolute', top: 2, right: 2 } });
+const s = stylex.create({
+  wall: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(104px, 100%), 1fr))', gap: 4, borderRadius: 12, overflow: 'hidden' }, shot: { position: 'relative', aspectRatio: '1', overflow: 'hidden' },
+  open: { display: 'block', width: '100%', height: '100%', outlineWidth: { default: 0, ':focus-visible': 3 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -3 }, off: { opacity: 0.55 }, by: { position: 'absolute', left: 6, bottom: 6, borderRadius: '50%', boxShadow: '0 0 0 2px #ffffff', pointerEvents: 'none' },
+  tick: { position: 'absolute', top: 6, right: 6, display: 'grid', placeItems: 'center', width: 24, height: 24, borderRadius: '50%', borderWidth: 2, borderStyle: 'solid', borderColor: '#ffffff', backgroundColor: '#11111166', color: '#ffffff', pointerEvents: 'none' }, ticked: { backgroundColor: c.solid },
+});
 
 /** Escolher e enviar fotografias e vídeos. O que falhar diz porquê e o resto segue. */
 export function useUpload(max = 10): [boolean, () => Promise<MediaUse[]>] {
   const [busy, setBusy] = useState(false);
   return [busy, async () => { const files = (await pick('image/*,video/*', true)).slice(0, max), out: MediaUse[] = []; if (!files.length) return out; setBusy(true); for (const f of files) try { out.push(use(await send(f))); } catch (e) { toast((e as Error).message); } setBusy(false); return out; }];
 }
-export function Shots({ list, onDrop, pick }: { list: { media: MediaUse; by: Person; canDrop?: boolean }[]; onDrop?: (id: string) => void; /** Escolher várias. */ pick?: { on: string[]; flip: (id: string) => void } | undefined }) {
-  return <Grid flow min="104px">{list.map((p, i) => <div key={p.media.id} {...stylex.props(s.shot)}><button type="button" aria-label={t('Abrir a fotografia de {name}', { name: p.by.name })} aria-pressed={pick ? pick.on.includes(p.media.id) : undefined} style={pick && { opacity: pick.on.includes(p.media.id) ? 1 : 0.55, transition: 'opacity 160ms' }} onClick={() => (pick ? pick.flip(p.media.id) : openPhotos(list.map((k) => k.media), i))} {...stylex.props(s.open)}>{p.media.kind === 'video' ? <Video m={p.media} /> : <Photo id={p.media.id} />}</button>{!pick && p.canDrop && onDrop && <IconButton label={t('Apagar do álbum')} icon={Trash2} bad size={16} style={s.drop} onClick={async () => { if (await ask({ title: t('Apagar do álbum?'), yes: t('Apagar'), danger: true })) onDrop(p.media.id); }} />}</div>)}</Grid>;
+/** A parede de fotografias. Quando são de várias pessoas, cada uma traz a cara de quem a pôs lá. */
+export function Shots({ list, pick }: { list: { media: MediaUse; by: Person }[]; /** Escolher várias. */ pick?: { on: string[]; flip: (id: string) => void } | undefined }) {
+  const many = new Set(list.map((p) => p.by.id)).size > 1;
+  return <div data-fluxo="" {...stylex.props(s.wall)}>{list.map((p, i) => { const on = pick?.on.includes(p.media.id); return <div key={p.media.id} {...stylex.props(s.shot)}><button type="button" aria-label={t(p.media.kind === 'video' ? 'Abrir o vídeo de {name}' : 'Abrir a fotografia de {name}', { name: p.by.name })} aria-pressed={on} onClick={() => (pick ? pick.flip(p.media.id) : openPhotos(list.map((k) => k.media), i))} {...stylex.props(s.open, pick && !on && s.off)}>{p.media.kind === 'video' ? <Still m={p.media} /> : <Photo id={p.media.id} />}</button>{many && <span aria-hidden {...stylex.props(s.by)}><Avatar who={p.by} size={24} /></span>}{pick && <span aria-hidden {...stylex.props(s.tick, on && s.ticked)}>{on && <Icon as={Check} size={14} />}</span>}</div>; })}</div>;
 }
 export const because = (why?: Why) => (why === 'amigos' ? t('Estão lá amigos teus') : why === 'interesses' ? t('Interesses em comum') : why === 'cidade' ? t('Da tua terra') : why === 'grupos' ? t('Da mesma comunidade') : undefined);
