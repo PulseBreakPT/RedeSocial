@@ -11,6 +11,7 @@ import { calm } from '../lib/util';
 import { fresh } from '../layout/live';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Button, Card, Empty, GoButton } from '../ui/controls';
+import { Faces } from '../ui/Faces';
 import { PostSkeleton } from '../ui/Skeleton';
 import { chapters } from './Chapters';
 import { Suggestions } from './people';
@@ -76,8 +77,8 @@ export const refreshFeed = async (scope?:string,unseen?:boolean) => {
   scrollTo({top:0,behavior:calm()?'auto':'smooth'});
 };
 export function Feed({ scope, go, between, unseen }: { scope: string; unseen?: boolean; /** O que entra depois de cada publicação. A primeira é sempre uma publicação, para ser o que se vê ao entrar. */ between?: Between | undefined; /** Abre outro separador do início. */ go?: (scope: string) => void }) {
-  const q = usePages('getFeed', { scope, ...(unseen && { fresh: true }) }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), news = waiting.some(k=>!shown.has(k.post));
-  return <>{news && <Button variant="primary" icon={ArrowUp} style={s.fresh} onClick={()=>void refreshFeed(scope,unseen)} disabled={q.isFetching} progress={q.isRefetching?true:null}>{t('Atualizar novidades')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={scope === 'paraTi' && go ? (list, done) => { const all = chapters(list, done, go); for (const [k, block] of Object.entries(between ?? {})) all[Number(k)] = <>{block}{all[Number(k)]}</>; return all; } : scope === 'amigos' ? { 6: <Slot><Suggestions /></Slot> } : undefined} end={<><strong {...stylex.props(s.endBig)}>{t('Já viste as novidades.')}</strong>{t('Está tudo visto. Vai dar uma volta, que isto não foge.')}</>} empty={unseen ? <Empty icon={UsersRound} title={t('Já viste tudo')}>{t('Está tudo visto. Passa por cá mais logo.')}</Empty> : <FeedEmpty scope={scope} />} /></>;
+  const q = usePages('getFeed', { scope, ...(unseen && { fresh: true }) }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), unseenNow = waiting.filter(k=>!shown.has(k.post)), news = unseenNow.length > 0, by = [...new Map(unseenNow.map((k) => [k.who.id, k.who])).values()].reverse();
+  return <>{news && <Button variant="primary" icon={ArrowUp} style={s.fresh} onClick={()=>void refreshFeed(scope,unseen)} disabled={q.isFetching} progress={q.isRefetching?true:null}><Faces who={by} size={24} on="solid" />{t('Atualizar novidades')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={scope === 'paraTi' && go ? (list, done) => { const all = chapters(list, done, go); for (const [k, block] of Object.entries(between ?? {})) all[Number(k)] = <>{block}{all[Number(k)]}</>; return all; } : scope === 'amigos' ? { 6: <Slot><Suggestions /></Slot> } : undefined} end={<><strong {...stylex.props(s.endBig)}>{t('Já viste as novidades.')}</strong>{t('Está tudo visto. Vai dar uma volta, que isto não foge.')}</>} empty={unseen ? <Empty icon={UsersRound} title={t('Já viste tudo')}>{t('Está tudo visto. Passa por cá mais logo.')}</Empty> : <FeedEmpty scope={scope} />} /></>;
 }
 function FeedEmpty({ scope }: { scope: string }) {
   const friends = scope === 'amigos' || scope === 'favoritos' || scope.startsWith('lista:');
