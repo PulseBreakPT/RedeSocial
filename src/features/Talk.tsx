@@ -9,8 +9,9 @@ import { t } from '../lib/i18n';
 import { ago } from '../lib/util';
 import { deckTheme } from '../theme/themes';
 import { c } from '../theme/tokens.stylex';
-import { Avatar, Button, Go, Icon, IconButton, iconLink } from '../ui/controls';
+import { Button, Go, Icon, IconButton, iconLink } from '../ui/controls';
 import { Faces } from '../ui/Faces';
+import { ChatFace, LastState } from './ChatFace';
 import { chatFace, chatStatus, lastLine } from './chat-lib';
 import { newChat } from './forms';
 import { openChat } from './dock-state';
@@ -42,5 +43,5 @@ export function Talk({ count, slim }: { count: number; /** Já há conversas abe
 }
 function Line({ chat, pick }: { chat: Chat; pick: () => void }) {
   const who = typing.use()[chat.id]?.who, busy = !!who || !!chat.typing, fresh = chat.unread > 0;
-  return <li><button type="button" className="d-linha" data-nova={fresh || undefined} onClick={pick}><Avatar who={chatFace(chat)} size={48} square={chat.isGroup} presence={!chat.isGroup} /><span className="d-corpo"><strong>{chat.name}</strong><span className="d-fala"><span data-viva={busy || undefined}>{busy ? chatStatus(chat, who) : lastLine(chat)}</span>{chat.last && !busy && <span className="d-hora">{ago(chat.last.at)}</span>}</span></span>{fresh && <span className="d-conta" aria-label={t('{n} por ler', { n: chat.unread })}>{chat.unread}</span>}</button></li>;
+  return <li><button type="button" className="d-linha" data-nova={fresh || undefined} onClick={pick}><ChatFace chat={chat} size={48} presence /><span className="d-corpo"><strong>{chat.name}</strong><span className="d-fala"><span data-viva={busy || undefined}>{busy ? chatStatus(chat, who) : lastLine(chat)}</span>{chat.last && !busy && <span className="d-hora">{ago(chat.last.at)}</span>}</span></span>{fresh && <span className="d-conta" aria-label={t('{n} por ler', { n: chat.unread })}>{chat.unread}</span>}{!busy && <LastState chat={chat} />}</button></li>;
 }

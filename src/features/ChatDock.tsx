@@ -4,10 +4,11 @@ import { t } from '../lib/i18n';
 import { typing } from '../layout/live';
 import { deckTheme } from '../theme/themes';
 import { bp, c, ease } from '../theme/tokens.stylex';
-import { Avatar, Go, Icon, IconButton, iconLink } from '../ui/controls';
+import { Go, Icon, IconButton, iconLink } from '../ui/controls';
 import { call } from './call-state';
 import { canCall } from './ChatInfo';
-import { chatFace, chatStatus } from './chat-lib';
+import { ChatFace } from './ChatFace';
+import { chatStatus } from './chat-lib';
 import { closeChat } from './dock-state';
 import { Thread } from './Thread';
 
@@ -26,7 +27,7 @@ export function ChatDock({ ids }: { ids: string[] }) {
         <section key={id} aria-label={t('Conversa')} {...stylex.props(s.box)}>
           <Thread id={id} compact header={(chat) => (
             <header {...stylex.props(deckTheme, s.head)}>
-              {chat && <><Avatar who={chatFace(chat)} size={40} square={chat.isGroup} /><span {...stylex.props(s.who)}><strong {...stylex.props(s.name)}>{chat.name}</strong><span {...stylex.props(s.status)}>{chatStatus(chat, writing[id]?.who)}</span></span>{canCall(chat) && <IconButton label={t('Ligar')} icon={Phone} size={18} onClick={() => call({ kind: 'chamada', chat: id })} />}</>}
+              {chat && <><ChatFace chat={chat} size={40} /><span {...stylex.props(s.who)}><strong {...stylex.props(s.name)}>{chat.name}</strong><span {...stylex.props(s.status)}>{chatStatus(chat, writing[id]?.who)}</span></span>{canCall(chat) && <IconButton label={t('Ligar')} icon={Phone} size={18} onClick={() => call({ kind: 'chamada', chat: id })} />}</>}
               <Go to={`/mensagens/${id}`} onClick={(e) => { const box = e.currentTarget.closest('section'); const root = document.documentElement.dataset; if (box) box.style.viewTransitionName = 'conversa'; root.expande = ''; setTimeout(() => { closeChat(id); delete root.expande; }, 900); }} aria-label={t('Abrir em página inteira')} data-dica={t('Abrir em página inteira')} style={iconLink}><Icon as={Maximize2} size={18} /></Go><IconButton label={t('Fechar conversa')} icon={X} onClick={() => closeChat(id)} />
             </header>
           )} />
