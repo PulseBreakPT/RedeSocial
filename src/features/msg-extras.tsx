@@ -11,14 +11,15 @@ import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { spoken } from '../lib/spoken';
 import { absolute, clock, copy, dayLabel, download, fullDate, span, toLocal } from '../lib/util';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Empty, Field, Icon, IconButton } from '../ui/controls';
+import { Button, Empty, Field, Icon, IconButton } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { CheckRow, Row, Stack, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
 import { call } from './call-state';
-import { chatFace, gistOf } from './chat-lib';
+import { ChatFace } from './ChatFace';
+import { gistOf } from './chat-lib';
 import { openWhen, useMarks } from './marks';
 
 const base = (c: Chat) => (c.group ? `/grupos/${c.group}/canais/${c.id}` : `/mensagens/${c.id}`);
@@ -55,7 +56,7 @@ export const openMore = (m: Message, chat: Chat) => show((close) => <More m={m} 
 
 function History({ onClose }: { onClose: () => void }) {
   const { data } = useGet('getCalls'), navigate = useNavigate();
-  return <Dialog title={t('Histórico de chamadas')} onClose={onClose}>{!data ? <RowsSkeleton /> : !data.length ? <Empty icon={Phone} title={t('Ainda não há chamadas')} /> : <ul>{data.map((k) => { const lost = k.state !== 'feita' && !k.mine; return <Row key={k.id} flat lead={<Avatar who={chatFace(k.chat)} size={40} square={k.chat.isGroup} />} title={k.chat.name} sub={<><Icon as={lost ? PhoneMissed : k.mine ? PhoneOutgoing : PhoneIncoming} size={14} style={undefined} /> {[k.state === 'perdida' ? k.mine ? t('Ninguém atendeu') : t('Perdida') : k.state === 'recusada' ? t('Recusada') : span(k.secs), `${dayLabel(k.at)}, ${clock(k.at)}`].join(', ')}</>} onClick={() => { onClose(); void navigate(`/mensagens/${k.chat.id}`); }}>{k.chat.canWrite && !k.chat.request && <IconButton label={t('Ligar a {name}', { name: k.chat.name })} icon={k.video ? Video : Phone} onClick={() => { onClose(); call({ kind: 'chamada', chat: k.chat.id, video: k.video }); }} />}</Row>; })}</ul>}</Dialog>;
+  return <Dialog title={t('Histórico de chamadas')} onClose={onClose}>{!data ? <RowsSkeleton /> : !data.length ? <Empty icon={Phone} title={t('Ainda não há chamadas')} /> : <ul>{data.map((k) => { const lost = k.state !== 'feita' && !k.mine; return <Row key={k.id} flat lead={<ChatFace chat={k.chat} size={40} />} title={k.chat.name} sub={<><Icon as={lost ? PhoneMissed : k.mine ? PhoneOutgoing : PhoneIncoming} size={14} style={undefined} /> {[k.state === 'perdida' ? k.mine ? t('Ninguém atendeu') : t('Perdida') : k.state === 'recusada' ? t('Recusada') : span(k.secs), `${dayLabel(k.at)}, ${clock(k.at)}`].join(', ')}</>} onClick={() => { onClose(); void navigate(`/mensagens/${k.chat.id}`); }}>{k.chat.canWrite && !k.chat.request && <IconButton label={t('Ligar a {name}', { name: k.chat.name })} icon={k.video ? Video : Phone} onClick={() => { onClose(); call({ kind: 'chamada', chat: k.chat.id, video: k.video }); }} />}</Row>; })}</ul>}</Dialog>;
 }
 export const openCalls = () => show((close) => <History onClose={close} />);
 

@@ -24,7 +24,8 @@ import { toast } from '../ui/toast';
 import { openQr } from './qr';
 import { call } from './call-state';
 import { openLists, openScheduled } from './chat-extras';
-import { chatFace, MUTES, VANISH } from './chat-lib';
+import { ChatFace } from './ChatFace';
+import { MUTES, VANISH } from './chat-lib';
 import { themed, THEMES } from './chat-themes';
 import { PersonRow } from './people';
 import { pickPeople } from './pick';
@@ -81,7 +82,7 @@ export function ChatDetails({ id, onClose }: { id: string; onClose: () => void }
   const rename = async () => { const name = await ask({ title: t('Nome da conversa'), field: { label: t('Nome'), value: chat.name, max: 60, min: 1 } }); if (name) up.mutate({ id, name }); };
   return (
     <Stack gap={24}>
-      <div className="x-ficha"><Avatar who={chatFace(chat)} size={128} square={chat.isGroup} presence={!chat.isGroup} /><strong>{chat.name}</strong><span>{chat.about || (p ? [p.online ? t('Está por cá') : `@${p.handle}`, p.city].filter(Boolean).join(', ') : plural(chat.members, 'pessoa', 'pessoas'))}</span></div>
+      <div className="x-ficha"><ChatFace chat={chat} size={128} presence /><strong>{chat.name}</strong><span>{chat.about || (p ? [p.online ? t('Está por cá') : `@${p.handle}`, p.city].filter(Boolean).join(', ') : plural(chat.members, 'pessoa', 'pessoas'))}</span></div>
       <div className="x-gestos">{canCall(chat) && <><Act icon={Phone} label={t('Ligar')} run={() => { onClose(); call({ kind: 'chamada', chat: id }); }} /><Act icon={Video} label={t('Vídeo')} run={() => { onClose(); call({ kind: 'chamada', chat: id, video: true }); }} /></>}{p && <Go to={`/perfil/${p.handle}`} onClick={onClose}><span><Icon as={UserRound} /></span>{t('Perfil')}</Go>}<Act icon={Search} label={t('Procurar')} run={() => show((close) => <SearchIn chat={chat} onClose={close} />)} /><Act icon={chat.muted ? BellOff : Bell} label={chat.muted ? t('Calada') : t('Silenciar')} on={!!chat.muted} run={() => { if (chat.muted) fire('setChat', { id, muted: 0 }); else show((close) => <Mute id={id} onClose={close} />); }} /></div>
       <Line gap={8} wrap>{canTheme(chat) && <Button small icon={Palette} onClick={() => openThemes(id)}>{t('Tema')}</Button>}
         {p && <Button small icon={Pencil} onClick={async () => { const nick = await ask({ title: t('Alcunha para {name}', { name: p.name }), text: t('Só tu a vês.'), field: { label: t('Alcunha'), value: chat.nicks[me.id] ?? '', max: 40 } }); if (nick !== false) set.mutate({ id, nick }); }}>{t('Alcunha')}</Button>}

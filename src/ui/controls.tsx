@@ -160,7 +160,7 @@ export const Count = ({ n }: { n: number }) => (n > 0 ? <span aria-hidden {...st
 
 export type Face = Pick<Person, 'name' | 'tone' | 'photo' | 'floor'> & { online?: boolean };
 /** Os seis tamanhos de uma cara. O maior é o das capas: perfil, comunidade, nós dois. */
-export type FaceSize = 24 | 28 | 32 | 40 | 48 | 60 | 64 | 96 | 128;
+export type FaceSize = 24 | 28 | 32 | 40 | 48 | 60 | 64 | 80 | 96 | 128;
 export function Avatar({ who, size = 40, square, presence, seal, px = 22, gap = 3, up, shut }: { who: Face; size?: FaceSize; square?: boolean; presence?: boolean; /** O que se encosta à borda, com `px` de diâmetro. */ seal?: ReactNode; px?: number; gap?: number; up?: boolean; /** O selo está escondido: a cara fica inteira. */ shut?: boolean }) {
   const here = presence && who.online && (!seal || shut), shape = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo);
   // A cara abre-se à volta do que leva encostado: assenta bem em qualquer fundo, sem um anel a fingir a cor dele.

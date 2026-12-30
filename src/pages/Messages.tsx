@@ -13,7 +13,8 @@ import { newChat } from '../features/forms';
 import { openScheduled } from '../features/chat-extras';
 import { openCalls, openList, useListTools } from '../features/msg-extras';
 import { useHabit, useWide } from '../lib/view';
-import { chatFace, draftKey, drafts, isOpen, lastLine, unlocked } from '../features/chat-lib';
+import { ChatFace, LastState } from '../features/ChatFace';
+import { draftKey, drafts, isOpen, lastLine, unlocked } from '../features/chat-lib';
 import { Unlock } from '../features/chat-tools';
 import { NoteFace, openNote } from '../features/Notes';
 import { NextPlan, openCallLinks } from '../features/PlannedCalls';
@@ -23,7 +24,7 @@ import { Page, type Tab } from '../layout/Page';
 import { t } from '../lib/i18n';
 import { ago, firstName, fold, plural } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
-import { Avatar, Button, Card, Empty, Go, GoButton, hideOnPhone, Icon, IconButton } from '../ui/controls';
+import { Button, Card, Empty, Go, GoButton, hideOnPhone, Icon, IconButton } from '../ui/controls';
 import { hold } from '../ui/gesture';
 import { Chips, Line, Menu, SearchField, Text } from '../ui/kit';
 import { RowsSkeleton } from '../ui/Skeleton';
@@ -50,10 +51,10 @@ function Row({ chat, on, pick }: { chat: Chat; on: boolean; /** Está-se a escol
   return (
     <li data-nova-mensagem={(chat.unread > 0 && !chat.muted) || undefined} {...stylex.props(s.item)} {...(!pick && press)}>{pick && <input type="checkbox" aria-label={t('Escolher {name}', { name: chat.name })} checked={pick.on} onChange={pick.flip} style={{ width: 22, height: 22, marginLeft: 8, flexShrink: 0 }} />}
       <Go to={`/mensagens/${chat.id}`} {...(pick && { onClick: (e: React.MouseEvent) => { e.preventDefault(); pick.flip(); } })} aria-current={on ? 'page' : undefined} style={[s.row, on && s.on]}>
-        <Avatar who={chatFace(chat)} size={48} square={chat.isGroup} presence={!chat.isGroup} />
+        <ChatFace chat={chat} size={48} presence />
         <span {...stylex.props(s.body)}>
           <span {...stylex.props(s.line)}><strong {...stylex.props(s.name, s.cut)}>{chat.secret && <Lock size={13} style={{ display: 'inline', marginRight: 4 }} aria-label={t('Secreta')} />}{chat.kind === 'difusao' && <Megaphone size={13} style={{ display: 'inline', marginRight: 4 }} aria-label={t('Difusão')} />}{chat.name}</strong><span {...stylex.props(s.when, chat.unread > 0 && !chat.muted && s.fresh)}>{chat.muted && <Icon as={BellOff} size={13} />}{chat.pinned && <Icon as={Pin} size={13} />}{m && ago(m.at)}</span></span>
-          <span {...stylex.props(s.line)}><span {...stylex.props(s.sub, s.cut, chat.unread > 0 && s.bold, writing && s.live)}>{writing ? t('A escrever…') : draft ? <><span {...stylex.props(s.draft)}>{t('Rascunho:')}</span> {draft}</> : chat.owed ? <><span {...stylex.props(s.draft)}>{t('Por responder:')}</span> {lastLine(chat)}</> : lastLine(chat)}</span>{chat.unread > 0 && <span aria-label={t('{n} por ler', { n: chat.unread })} {...stylex.props(s.unread, chat.muted && s.hush)}>{chat.mentioned ? '@' : chat.unread}</span>}</span>
+          <span {...stylex.props(s.line)}><span {...stylex.props(s.sub, s.cut, chat.unread > 0 && s.bold, writing && s.live)}>{writing ? t('A escrever…') : draft ? <><span {...stylex.props(s.draft)}>{t('Rascunho:')}</span> {draft}</> : chat.owed ? <><span {...stylex.props(s.draft)}>{t('Por responder:')}</span> {lastLine(chat)}</> : lastLine(chat)}</span>{chat.unread > 0 && <span aria-label={t('{n} por ler', { n: chat.unread })} {...stylex.props(s.unread, chat.muted && s.hush)}>{chat.mentioned ? '@' : chat.unread}</span>}{!writing && !draft && <LastState chat={chat} />}</span>
         </span>
       </Go>{!pick && <span ref={more} data-junto {...stylex.props(s.more)}><Menu label={t('Opções de {name}', { name: chat.name })} items={menu} size={18} /></span>}
     </li>
