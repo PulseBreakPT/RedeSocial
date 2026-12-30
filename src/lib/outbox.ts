@@ -27,12 +27,12 @@ registerOutboxReset((starting) => {
 });
 export async function flushOutbox(me = user) {
   user = me; if (!me) return; if (opened !== generation) void restore(me); if (busy) return; busy = true;
-  const epoch = generation;
+  const epoch = generation; let tried = false;
   try {
     while (epoch === generation) {
       const w = outbox.get().find(k => k.user === me && !k.error); if (!w) break;
       if (w.input.place) { set(l => l.filter(k => k.key !== w.key)); continue; }
-      const attempted = reconnect;
+      const attempted = reconnect; tried = true;
       try {
         const { id } = await rpc('sendMessage', { ...w.input, key:w.key, actor:w.user });
         forget(w.key); if (epoch !== generation) return;
@@ -46,7 +46,7 @@ export async function flushOutbox(me = user) {
         set(l => l.map(k => k.key === w.key ? { ...k, error: f.message } : k));
       }
     }
-  } finally { if (epoch === generation) { busy = false; touch('chats'); } }
+  } finally { if (epoch === generation) { busy = false; /* Sem nada para enviar, não há conversas para refrescar. */ if (tried) touch('chats'); } }
 }
 export function sendLater(me: string, input: Outgoing) { if(input.place)throw new Error('Uma localização não pode ficar em fila de envio.');const w: Waiting = { key: crypto.randomUUID().replaceAll('-', '').slice(0, 20), user: me, at: Date.now(), input }; set((l) => [...l, w]); keep(w); ring('sent'); void flushOutbox(me); }
 export const retry = (key: string) => { set((l) => l.map((k) => { if (k.key !== key) return k; const { error: _e, ...rest } = k; return rest; })); void flushOutbox(); };
