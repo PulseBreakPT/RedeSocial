@@ -347,3 +347,14 @@ test('ajuda sem JavaScript preserva IDs e conteúdo factual proveniente do mesmo
  assert.throws(()=>renderHelpFallback([{id:'<x',title:'x',asks:[]}],esc,block),/Âncora/);
  assert.throws(()=>renderHelpFallback([{id:'x',title:'x',asks:[{id:'x',q:'x',a:[]}]}],esc,block),/duplicada/);
 });
+
+test('navegação informativa sem JavaScript só liga para Ajuda, Sobre e Privacidade e respeita a origem',async()=>{
+ const {renderInformationFallbackNav}=await import('./help-fallback.mjs');
+ const targets=['/sobre','/ajuda','/privacidade'];
+ for(const source of ['/cookies','/denunciar','/licencas','/ajuda','/sobre','/privacidade'])for(const origin of ['https://lusorae.pt','%SITE%/__lusorae_review/app']){
+  const d=new JSDOM(renderInformationFallbackNav(source,to=>origin+to)).window.document;
+  const nav=d.querySelector('nav[aria-label="Informação e ajuda"]');assert.ok(nav);
+  assert.deepEqual([...nav.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')),targets.filter(p=>p!==source).map(p=>origin+p));
+  assert.equal(nav.querySelectorAll('script,form,iframe,img,source,[src],[srcset]').length,0);
+ }
+});
