@@ -114,12 +114,14 @@ const s = stylex.create({
 
 
 const KEYS: Record<string, string> = { '/': 'H', '/notificacoes': 'A', '/mensagens': 'M' };
+/** O nome acessível conserva o rótulo visível e informa a contagem real, sem o limite visual. */
+export const navCountLabel = (to: string, label: string, n = 0) => n ? `${label} (${n} ${t(to === '/mensagens' ? 'por ler' : to === '/amigos' ? n === 1 ? 'pedido de amizade' : 'pedidos de amizade' : 'por ver')})` : label;
 function NavLink({ to, icon, label, count = 0, lead, rail }: { to: string; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
   return (
-    <Go data-nav data-ui-chrome={icon ? '' : undefined} to={to} {...(rail && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} style={[s.link, current && s.linkOn]}>
+    <Go data-nav data-ui-chrome={icon ? '' : undefined} to={to} {...(rail && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} aria-label={navCountLabel(to, label, count)} style={[s.link, current && s.linkOn]}>
       {icon ? <Icon as={icon} size={22} /> : lead}<span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{label}</span>
-      {count > 0 && <span {...stylex.props(s.pill, rail && s.railPill)}><span aria-hidden><Roll n={count} max={99} /></span><span hidden> {t('por ver')}</span></span>}
+      {count > 0 && <span {...stylex.props(s.pill, rail && s.railPill)}><span aria-hidden><Roll n={count} max={99} /></span></span>}
     </Go>
   );
 }
@@ -194,11 +196,12 @@ function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) 
 const Fold = ({ rail }: { rail: boolean }) => <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />;
 
 const PILL = { position: 'absolute', zIndex: -1, inset: '-4px -17px', borderRadius: 99, background: 'light-dark(#edf1fe, #263862)' } as const;
-function MobileTab({ to, icon, label, dot }: { to: string; icon: LucideIcon; label: string; dot?: boolean }) {
+function MobileTab({ to, icon, label, count = 0 }: { to: string; icon: LucideIcon; label: string; count?: number }) {
+  const dot = count > 0;
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
   // A primeira já lá está quando a barra aparece; só as seguintes entram com movimento.
   const [first, setFirst] = useState(on); if (first && !on) setFirst(false);
-  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={label} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)} style={{ zIndex: 0 }}>{on && <span data-pastilha={first ? '' : 'nova'} style={PILL} />}<Icon as={icon} size={22} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
+  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={navCountLabel(to, label, count)} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)} style={{ zIndex: 0 }}>{on && <span data-pastilha={first ? '' : 'nova'} style={PILL} />}<Icon as={icon} size={22} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
@@ -268,7 +271,7 @@ function Workspace() {
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
-              <Go to="/notificacoes" aria-label={t('Notificações ({n} por ver)', { n: count.notices })} data-dica={t('Notificações')} data-tecla="A" style={iconLink} onClick={(e) => { if (!docks() || zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
+              <Go to="/notificacoes" aria-label={navCountLabel('/notificacoes', t('Notificações'), count.notices)} data-dica={t('Notificações')} data-tecla="A" style={iconLink} onClick={(e) => { if (!docks() || zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
               <span {...stylex.props(s.only)}><Account onSignOut={signOut} /></span>
             </div>
           </div>
@@ -280,8 +283,8 @@ function Workspace() {
         <MobileTab to="/" icon={House} label={t('Início')} />
         <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
-        <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} dot={count.messages > 0} />
-        <button type="button" aria-label={t('Menu')} onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} up px={9} gap={2} seal={count.requests > 0 && <span {...stylex.props(s.dot)} />} /></span><span data-rotulo>{t('Menu')}</span></button>
+        <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} />
+        <button type="button" aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} up px={9} gap={2} seal={count.requests > 0 && <span {...stylex.props(s.dot)} />} /></span><span data-rotulo>{t('Menu')}</span></button>
       </nav>}
       {menu && drawer && <drawer.Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {talk && <Guard><talk.Talk count={count.messages} slim={!!dock} /></Guard>}{dock && <Guard><dock.ChatDock ids={chats} /></Guard>}
