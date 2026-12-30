@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { auth, connect, rpc } from '../api/backend';
@@ -29,4 +29,9 @@ it('quem não mostra a contagem de amigos também não mostra as caras', async (
   const ines = await rpc('getProfile', { who: 'ines' }); queryClient.setQueryDefaults(q('getProfile', { who: 'ines' }).queryKey, { staleTime: Infinity }); queryClient.setQueryData(q('getProfile', { who: 'ines' }).queryKey, { ...ines, counts: { ...ines.counts, friends: null } });
   open('/perfil/ines'); await screen.findAllByText('Inês Valadares', {}, { timeout: 15000 }); await waitFor(() => expect(queryClient.getQueryData(q('getLinks', { who: ines.id, what: 'amigos' }).queryKey)).toBeTruthy());
   expect(rail()).toBeUndefined();
+}, 20_000);
+it('no perfil, o pedido enviado cancela-se com um botão curto que diz tudo a quem não o vê', async () => {
+  await rpc('setFriend', { who: 'marta', on: true }); open('/perfil/marta');
+  const stop = await screen.findByRole('button', { name: 'Cancelar pedido' }, { timeout: 15000 }); expect(stop.textContent).toBe('Cancelar'); fireEvent.click(stop);
+  await screen.findByRole('button', { name: 'Adicionar' }, { timeout: 15000 }); expect((await rpc('getProfile', { who: 'marta' })).friendship).toBe('nenhum');
 }, 20_000);

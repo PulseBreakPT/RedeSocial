@@ -17,7 +17,7 @@ import type { In } from '../api/backend';
 import { useDo, useGet, useGetIf, useMe } from '../api/queries';
 import { dateName, Wall } from '../features/birthdays';
 import { ComposerInvite } from '../features/ComposerInvite';
-import { FollowButton, FriendButton, PersonRow, SideCard, useOpenChat, useWave, waves, With } from '../features/people';
+import { FollowButton, FriendButton, PersonRow, SideCard, useFriend, useOpenChat, useWave, waves, With } from '../features/people';
 import { between } from '../features/gather';
 import { openAlbum } from '../features/Albums';
 import { useMarks } from '../features/marks';
@@ -106,7 +106,7 @@ export default function Profile() {
       cover={<Cover backdrop={coverStyle(who.floor ?? -1, !!who.bio) ?? drawn(who.floor)} photo={who.cover} say={who.bio} tone={who.tone}>{mine && <button type="button" className="x-frase" onClick={() => openEditProfile(me)}><Icon as={Pencil} size={16} />{t('Adicionar frase')}</button>}</Cover>}
       actions={by ? <Button icon={Eye} onClick={() => look()}>{t('Voltar ao meu perfil')}</Button> : who.memorial && !mine ? <><Button icon={Share2} onClick={() => openShareLink(url, who.name)}>{t('Partilhar')}</Button>{who.friendship === 'amigo' && <GoButton icon={HeartHandshake} to={`/nos/${who.handle}`}>{t('Nós os dois')}</GoButton>}</> : mine ? <><Button variant="primary" icon={Pencil} onClick={() => openEditProfile(me)}>{t('Editar perfil')}</Button><IconButton label={t('Ver como os outros veem')} icon={Eye} onClick={() => openLook(look)} /><IconButton label={t('Código QR')} icon={QrCode} onClick={() => openQr(url, who.name)} /></> : who.blocked ? <Button variant="yes" icon={UserRoundX} onClick={() => block.mutate({ who: who.id, on: false })}>{t('Desbloquear')}</Button> : (
         <>
-          <FriendButton who={who} brief />{who.friendship !== 'amigo' && !who.hidden && <span {...stylex.props(who.friendship === 'recebido' && hideOnPhone)}><FollowButton who={who} /></span>}{who.canMessage && <Button variant={who.friendship === 'amigo' ? 'primary' : 'secondary'} icon={MessageCircle} {...(who.friendship !== 'amigo' && { 'aria-label': t('Mensagem'), style: tight })} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button>}{who.friendship === 'amigo' && <Button icon={Hand} style={hideOnPhone} onClick={() => wave(who)}>{t('Acenar')}</Button>}{who.friendship !== 'amigo' && !who.hidden && <IconButton label={t('Quem também podes conhecer')} icon={UserRoundSearch} style={hideOnPhone} aria-expanded={kin === who.id} onClick={() => setKin(kin === who.id ? '' : who.id)} />}
+          {who.friendship === 'enviado' ? <Withdraw who={who} /> : <FriendButton who={who} />}{who.friendship !== 'amigo' && !who.hidden && <span {...stylex.props(who.friendship === 'recebido' && hideOnPhone)}><FollowButton who={who} /></span>}{who.canMessage && <Button variant={who.friendship === 'amigo' ? 'primary' : 'secondary'} icon={MessageCircle} {...(who.friendship !== 'amigo' && { 'aria-label': t('Mensagem'), style: tight })} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button>}{who.friendship === 'amigo' && <Button icon={Hand} style={hideOnPhone} onClick={() => wave(who)}>{t('Acenar')}</Button>}{who.friendship !== 'amigo' && !who.hidden && <IconButton label={t('Quem também podes conhecer')} icon={UserRoundSearch} style={hideOnPhone} aria-expanded={kin === who.id} onClick={() => setKin(kin === who.id ? '' : who.id)} />}
           <Menu label={t('Mais opções')} items={() => [
             ...(who.friendship === 'amigo' ? waves(who, wave) : []), who.friendship === 'amigo' && { label: t('Apresentar a outro amigo'), icon: UsersRound, run: () => openIntroduce(who) }, who.friendship === 'amigo' && { label: t('Nós os dois'), note: t('O que foram deixando um ao outro'), icon: HeartHandshake, to: `/nos/${who.handle}` }, who.friendship === 'amigo' && { label: t('Vídeos a dois'), note: t('Escolhidos pelo gosto dos dois'), icon: Video, to: `/videos?com=${who.id}` },
             front,
@@ -143,6 +143,8 @@ export default function Profile() {
     </Page>
   );
 }
+/** No perfil há mais botões na mesma linha: o que cancela o pedido diz só uma palavra, para o menu não descer. */
+const Withdraw = ({ who }: { who: Who }) => { const { set } = useFriend(who); return <Button variant="danger" icon={Clock} aria-label={t('Cancelar pedido')} onClick={() => set(false)}>{t('Cancelar')}</Button>; };
 /** Os amigos de alguém, com os que também são meus à frente. Eu não apareço: já sei que lá estou. */
 const useCircle = (who: Who) => { const me = useMe(), { data } = useGet('getLinks', { who: who.id, what: 'amigos' }); return data?.filter((p) => p.id !== me.id).sort((a, b) => Number(b.friendship === 'amigo') - Number(a.friendship === 'amigo')); };
 /** Sem a coluna do lado, os amigos passam em fila antes das publicações: vê-se logo de quem a pessoa é próxima. */

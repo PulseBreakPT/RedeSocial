@@ -50,10 +50,10 @@ export function useFriend(who: Person) {
   return { state, set, leave: async () => { if (await ask({ title: t('Deixar de ser amigo de {name}?', { name: who.name }), text: t('Não fica a saber. Deixas de ver o que partilha só com amigos.'), bad: true, yes: t('Deixar de ser amigo') })) set(false); } };
 }
 /** Um único botão que muda com o estado da amizade. */
-export function FriendButton({ who, small, brief }: { who: Person; small?: boolean; /** Há mais botões na mesma linha: o que cancela diz só uma palavra. */ brief?: boolean }) {
+export function FriendButton({ who, small }: { who: Person; small?: boolean }) {
   const { state, set, leave } = useFriend(who), bond = useDo('setLink');
   if (state === 'recebido') return <><Button small={small} variant="yes" onClick={() => set(true)}>{t('Aceitar')}</Button><Button variant="no" small={small} onClick={() => set(false)}>{t('Recusar')}</Button></>;
-  if (state === 'enviado') return <Button variant="danger" small={small} icon={Clock} {...(brief && { 'aria-label': t('Cancelar pedido') })} onClick={() => set(false)}>{brief ? t('Cancelar') : t('Cancelar pedido')}</Button>;
+  if (state === 'enviado') return <Button variant="danger" small={small} icon={Clock} onClick={() => set(false)}>{t('Cancelar pedido')}</Button>;
   if (state === 'amigo') return <Menu label={t('A tua amizade com {name}', { name: firstName(who.name) })} trigger={(open, on) => <Button small={small} icon={Check} aria-haspopup="menu" aria-expanded={on} onClick={open}>{t('Amigos')}</Button>} items={[
     { label: who.close ? t('Tirar dos amigos próximos') : t('Juntar aos amigos próximos'), note: who.close ? undefined : t('Veem o que partilhas só com os próximos'), icon: Star, on: who.close, run: () => bond.mutate({ who: who.id, kind: 'proximo', on: !who.close }) },
     { label: t('Nós os dois'), note: t('O que foram deixando um ao outro'), icon: HeartHandshake, to: `/nos/${who.handle}` }, { label: t('Apresentar a outro amigo'), icon: UsersRound, run: () => introduce(who) },

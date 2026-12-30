@@ -1,6 +1,6 @@
 import {localState,sessionState} from './workspaceStorage';
 // Dados de formulários e pesquisas da sessão. Sem armazenamento persistente partilhado.
-import { past, savedSearches } from './past';
+import { clearPast } from './pastMemory';
 import { clearCommandUsage } from './commandUsage';
 import { clearDraftSession } from './sessionDrafts';
 import { clearOutboxSession } from './outboxStorage';
@@ -28,7 +28,7 @@ export const kept = {
 // Os dados legados eram globais, sem proprietário verificável; nunca os importar para outra conta.
 export function clearPrivateBrowserState(preserveStartupScroll=false) {
   if(!preserveStartupScroll)clearScrollSpot();
-  for(const key of formDrafts.keys())forget(key); past.write([]); savedSearches.write([]); clearCommandUsage(); clearDraftSession(); clearOutboxSession();
+  for(const key of formDrafts.keys())forget(key); clearPast(); clearCommandUsage(); clearDraftSession(); clearOutboxSession();
   for (const key of OLD) {
     try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).removeItem(key); } catch { /* armazenamento indisponível */ }
     try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).removeItem(key); } catch { /* armazenamento indisponível */ }
