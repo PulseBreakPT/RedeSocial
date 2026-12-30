@@ -1,6 +1,6 @@
 // Junta vários vídeos e fotografias num só, no aparelho: desenha cada parte numa tela e grava-a com o som. Nada sai daqui antes de se escolher usar.
 import { t } from './i18n';
-import { filterCss } from './media';
+import { filterCss, probe } from './media';
 
 export type Join = 'corte' | 'esbater';
 export interface Clip { id: string; file: File; url: string; kind: 'video' | 'foto'; w: number; h: number; /** Quanto dura o original. */ dur: number; from: number; to: number; filter: string; quiet: boolean }
@@ -26,10 +26,7 @@ export async function openClip(file: File): Promise<Clip> {
   try {
     if (file.type.startsWith('image/')) { const i = new Image(); i.src = url; await i.decode(); return { ...base, kind: 'foto', w: i.naturalWidth, h: i.naturalHeight, dur: 10, from: 0, to: STILL }; }
     if (!file.type.startsWith('video/')) throw new Error(t('Escolhe só fotografias e vídeos.'));
-    const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; await once(v, 'loadedmetadata', () => { v.src = url; });
-    // As gravações feitas no navegador só dizem quanto duram depois de se procurar o fim.
-    if (!Number.isFinite(v.duration)) await once(v, 'durationchange', () => { v.currentTime = 1e7; });
-    const dur = Math.round(v.duration * 10) / 10; if (!(dur > 0)) throw new Error(t('Não deu para abrir este vídeo.')); return { ...base, kind: 'video', w: v.videoWidth, h: v.videoHeight, dur, from: 0, to: dur };
+    const { dur, w = 0, h = 0 } = await probe(file, 'video'); if (!(dur > 0)) throw new Error(t('Não deu para abrir este vídeo.')); return { ...base, kind: 'video', w, h, dur, from: 0, to: dur };
   } catch (e) { URL.revokeObjectURL(url); throw e; }
 }
 const KINDS = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
