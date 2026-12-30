@@ -1,10 +1,12 @@
 // O que só interessa a quem publicou, e o histórico do que se escondeu. Vem quando se pede.
 import { Check, ChartNoAxesColumn, CopyPlus, Eye, EyeOff, MessageCircle, UserRoundPlus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { Audience, Post } from '../../core/types';
 import type { Out } from '../api/backend';
 import { useDo, useGet, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
+import { sessionDraftEpoch } from '../lib/sessionDrafts';
+import { toast } from '../ui/toast';
 import { ago, firstName } from '../lib/util';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Empty, Heading, Icon } from '../ui/controls';
@@ -28,9 +30,11 @@ function Sight({ post, who, onClose }: { post: Post; who: string; onClose: () =>
   return <Dialog title={t('Ver como outra pessoa')} onClose={onClose}>{error ? <Text>{error.message}</Text> : !data ? <RowsSkeleton /> : <Stack><Row flat lead={<Avatar who={data.person} size={48} />} title={data.sees ? t('{name} vê esta publicação', { name: firstName(data.person.name) }) : t('{name} não vê esta publicação', { name: firstName(data.person.name) })} sub={data.sees ? data.comment ? t('E pode comentar.') : t('Mas não pode comentar.') : data.why && t(WHY[data.why])}><Icon as={data.sees ? Eye : EyeOff} /></Row></Stack>}</Dialog>;
 }
 export const checkSight = (post: Post) => pickPeople({ title: t('Quem queres experimentar?'), yes: t('Ver'), min: 1, max: 1, onDone: ([who]) => { if (who) show((close) => <Sight post={post} who={who} onClose={close} />); } });
-function Adjust({ post, onClose }: { post: Post; onClose: () => void }) {
-  const edit = useDo('editPost', { ok: t('Guardado.') }), copy = useDo('copyPost', { ok: t('Tens a cópia nos teus rascunhos.'), done: onClose }), [who, setWho] = useState(false), savingComments = useRef(false), go = (f: () => void) => () => { onClose(); f(); };
-  if (who) return <Dialog title={t('Quem pode comentar')} onClose={onClose}><fieldset disabled={edit.isPending} aria-busy={edit.isPending} style={{ minWidth: 0, border: 0, padding: 0, margin: 0 }}><ul>{([['todos', t('Todos os que veem')], ['amigos', t('Amigos')], ['mencionados', t('Só quem mencionei')], ['ninguem', t('Ninguém')]] as const).map(([v, label]) => <Row key={v} flat title={label} onClick={() => { if (savingComments.current) return; savingComments.current = true; edit.mutate({ id: post.id, comments: v }, { onSuccess: onClose, onSettled: () => { savingComments.current = false; } }); }} />)}</ul></fieldset>{edit.isPending && <p role="status">{t('A guardar…')}</p>}{edit.isError && <Wrong>{t('Não foi possível confirmar a alteração. Verifica antes de tentar novamente.')}</Wrong>}</Dialog>;
+const commentSaves = new Set<string>();
+function Adjust({ post, epoch, onClose }: { post: Post; epoch: number; onClose: () => void }) {
+  const key = `${epoch}:${post.id}`;
+  const edit = useDo('editPost', { ok: t('Guardado.') }), comment = useDo('editPost', { quiet: true }), copy = useDo('copyPost', { ok: t('Tens a cópia nos teus rascunhos.'), done: onClose }), [who, setWho] = useState(false), go = (f: () => void) => () => { onClose(); f(); };
+  if (who) return <Dialog title={t('Quem pode comentar')} onClose={onClose}><fieldset disabled={comment.isPending} aria-busy={comment.isPending} style={{ minWidth: 0, border: 0, padding: 0, margin: 0 }}><ul>{([['todos', t('Todos os que veem')], ['amigos', t('Amigos')], ['mencionados', t('Só quem mencionei')], ['ninguem', t('Ninguém')]] as const).map(([v, label]) => <Row key={v} flat title={label} onClick={() => { if (epoch !== sessionDraftEpoch() || commentSaves.has(key)) return; commentSaves.add(key); void comment.mutateAsync({ id: post.id, comments: v }).then(() => { if (epoch === sessionDraftEpoch()) { toast(t('Guardado.')); onClose(); } }, () => { if (epoch === sessionDraftEpoch()) toast(t('Não foi possível confirmar a alteração. Verifica antes de tentar novamente.')); }).finally(() => commentSaves.delete(key)); }} />)}</ul></fieldset>{comment.isPending && <p role="status">{t('A guardar…')}</p>}{comment.isError && <Wrong>{t('Não foi possível confirmar a alteração. Verifica antes de tentar novamente.')}</Wrong>}</Dialog>;
   return <Dialog title={t('Ajustes da publicação')} onClose={onClose}><ul>
     <Row flat lead={<Icon as={MessageCircle} />} title={t('Quem pode comentar')} sub={post.canComment ? undefined : t('Agora está fechado')} onClick={() => setWho(true)} />
     <Row flat lead={<Icon as={ChartNoAxesColumn} />} title={post.likes === null ? t('Mostrar quantas reações tem') : t('Esconder o número de reações')} onClick={() => { edit.mutate({ id: post.id, hideCounts: post.likes !== null }); onClose(); }} />
@@ -40,7 +44,7 @@ function Adjust({ post, onClose }: { post: Post; onClose: () => void }) {
     {(post.text || post.poll || post.words) && <Row flat lead={<Icon as={CopyPlus} />} title={t('Duplicar como rascunho')} sub={post.media.length ? t('Leva o texto. As fotografias ficam só na original.') : t('Mudas o que quiseres antes de publicar')} onClick={() => copy.mutate({ id: post.id })} />}
   </ul></Dialog>;
 }
-export const openAdjust = (post: Post) => show((close) => <Adjust post={post} onClose={close} />);
+export const openAdjust = (post: Post) => { const epoch = sessionDraftEpoch(); if (commentSaves.has(`${epoch}:${post.id}`)) { toast(t('A guardar…')); return; } show((close) => <Adjust post={post} epoch={epoch} onClose={close} />); };
 export async function endPoll(post: Post, go: () => void) { if (await ask({ title: t('Fechar a sondagem agora?'), text: t('Ninguém vota mais, e quem votou fica a saber o resultado.'), bad: true, yes: t('Encerrar') })) { go(); void post; } }
 
 /** O que mandei esconder, para mudar de ideias. */
