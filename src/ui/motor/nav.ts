@@ -63,11 +63,20 @@ export function press(e: PointerEvent) {
   };
   const cancel = () => { clearTimeout(wait); mark(); removeEventListener('pointermove', move); removeEventListener('pointerup', done); removeEventListener('pointercancel', done); removeEventListener('blur', cancel); document.removeEventListener('visibilitychange', hidden); first.removeEventListener('lostpointercapture', lost); };
   const hidden = () => { if (document.hidden) cancel(); }, lost = (k: PointerEvent) => { if (k.pointerId === id) cancel(); };
+  // Mesmo após largar, a ação ainda espera por código ou pelo clique do dedo.
+  // Uma passagem por segundo plano ou perda de foco revoga essa espera.
+  const pending = () => {
+    let active = true;
+    const revoke = () => { active = false; removeEventListener('blur', revoke); document.removeEventListener('visibilitychange', hide); };
+    const hide = () => { if (document.hidden) revoke(); };
+    addEventListener('blur', revoke); document.addEventListener('visibilitychange', hide);
+    return () => { const ok = active && !document.hidden && first.isConnected && bar() === nav; revoke(); return ok; };
+  };
   const done = (k: PointerEvent) => {
     if (k.pointerId !== id) return; cancel(); if (k.type !== 'pointerup' || document.hidden || !first.isConnected) return;
-    if (held) { eat(); const kind = KINDS[seats.indexOf(first)] ?? 'criar', seat = first.getBoundingClientRect(); if (kind === 'criar') return void import('../../layout/composer-state').then((m) => { if (!document.hidden && first.isConnected && bar() === nav) m.openComposer(); }, () => {}); void import('../../layout/Quick').then((m) => { if (!document.hidden && first.isConnected && bar() === nav) m.openQuick(kind, seat); }, () => {}); }
+    if (held) { eat(); const complete = pending(), kind = KINDS[seats.indexOf(first)] ?? 'criar', seat = first.getBoundingClientRect(); if (kind === 'criar') return void import('../../layout/composer-state').then((m) => { if (complete()) m.openComposer(); }, complete); void import('../../layout/Quick').then((m) => { if (complete()) m.openQuick(kind, seat); }, complete); }
     // O clique do próprio dedo cai no separador onde começou: espera-se que passe.
-    else if (slid) { eat(); if (aim !== first) setTimeout(() => { if (!document.hidden && aim.isConnected && bar() === nav) aim.click(); }, 360); }
+    else if (slid) { eat(); if (aim !== first) { const complete = pending(); setTimeout(() => { if (complete() && aim.isConnected) aim.click(); }, 360); } }
   };
   addEventListener('pointermove', move); addEventListener('pointerup', done); addEventListener('pointercancel', done); addEventListener('blur', cancel); document.addEventListener('visibilitychange', hidden); first.addEventListener('lostpointercapture', lost);
 }
