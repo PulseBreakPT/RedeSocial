@@ -44,3 +44,26 @@ it('pointercancel e gestos normais conservados',async()=>{
  down();window.dispatchEvent(event('pointermove',100));await finish(100);expect(click).toHaveBeenCalledOnce();
  down(2);await vi.advanceTimersByTimeAsync(500);await finish(180);expect(composer).toHaveBeenCalledOnce();
 });
+
+it.each(['hide-show','blur'])('revoga troca atrasada se %s ocorrer entre largar e clique',async(kind)=>{
+ down();window.dispatchEvent(event('pointermove',100));window.dispatchEvent(event('pointerup',100));
+ if(kind==='hide-show'){hide();show();}else window.dispatchEvent(new Event('blur'));
+ await vi.advanceTimersByTimeAsync(500);expect(click).not.toHaveBeenCalled();
+ // Uma nova interação explícita continua válida depois da anterior revogada.
+ down();window.dispatchEvent(event('pointermove',100));await finish(100);expect(click).toHaveBeenCalledOnce();
+});
+it.each(['hide-show','blur'])('revoga atalho pendente se %s ocorrer após largar, antes da importação',async(kind)=>{
+ down();await vi.advanceTimersByTimeAsync(500);window.dispatchEvent(event('pointerup',20));
+ if(kind==='hide-show'){hide();show();}else window.dispatchEvent(new Event('blur'));
+ await vi.dynamicImportSettled();expect(quick).not.toHaveBeenCalled();
+ await vi.advanceTimersByTimeAsync(500);
+ down();await vi.advanceTimersByTimeAsync(500);await finish();expect(quick).toHaveBeenCalledOnce();
+});
+it('revoga Criar pendente após largar e ocultar-regressar',async()=>{
+ down(2);await vi.advanceTimersByTimeAsync(500);window.dispatchEvent(event('pointerup',180));hide();show();
+ await vi.dynamicImportSettled();expect(composer).not.toHaveBeenCalled();
+});
+
+it('um clique sem gesto de ponteiro (ativação por teclado) continua normal',()=>{
+ buttons[1]!.click();expect(click).toHaveBeenCalledOnce();expect(feel).not.toHaveBeenCalled();expect(quick).not.toHaveBeenCalled();expect(composer).not.toHaveBeenCalled();
+});
