@@ -91,6 +91,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   }, [step]);
   const [f, setF] = useState({ name: params.get('nome') ?? '', handle: undefined as string | undefined, birth: '', contact: '', password: '', who: '', code: '', ...(step==='criar' && !flow && kept.read<{ name: string; handle: string; birth: string; contact: string }>('registo')) }), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), user = f.handle ?? toHandle(f.name), swap = useAuthDo('switchTo', { done: () => void enter() });
   useEffect(() => { document.title = `${t('Entrar')} | ${BRAND}`; }, []);
+  useEffect(()=>{const root=document.getElementById('root');if(!root)return;const observer=new MutationObserver(check);function check(){if(root?.querySelector('[data-dica]')){observer.disconnect();void import('../ui/tip').then(m=>m.startTips(true)).catch(()=>{});}}observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['data-dica']});check();return()=>observer.disconnect();},[]);
   // Ler os Termos a meio não apaga o que já se escreveu. A palavra-passe nunca se guarda.
   useKeep('registo', { name: f.name, handle: f.handle, birth: f.birth, contact: f.contact }, step==='criar' && !registrationClosed);
   async function enter() { kept.drop('registo'); queryClient.removeQueries({ predicate: (k) => k.queryKey[0] !== 'auth' }); await queryClient.fetchQuery({ ...authQuery, staleTime: 0 }); void navigate(from, { replace: true }); }

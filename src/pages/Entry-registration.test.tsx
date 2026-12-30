@@ -3,17 +3,18 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { authQuery, queryClient } from '../api/queries';
-const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
+const { auth,tipStart } = vi.hoisted(() => ({ auth: vi.fn(),tipStart:vi.fn() }));
+vi.mock('../ui/tip',()=>({startTips:tipStart}));
 vi.mock('../api/backend', async real => ({...await real<typeof import('../api/backend')>(), DEMO:false, auth}));
 const methods={server:true,adultBetaOnly:true,email:true,sms:true,google:true,apple:true,passkeys:false,ai:false,ice:[],maxUpload:10};
-const state=(registrationClosed:boolean)=>({me:undefined,accounts:[],methods,registrationClosed});
+const state=(registrationClosed:boolean,remembered=false)=>({me:undefined,accounts:remembered?[{id:'conta-ficticia',name:'Conta de teste',handle:'ensaio',tone:0,online:false,verified:false,bio:'',friendship:'nenhum' as const,following:false,followsMe:false,close:false,current:false}]:[],methods,registrationClosed});
 const notice='As inscrições estão temporariamente fechadas.';
-async function draw(path='/entrar',closed=true) {
+async function draw(path='/entrar',closed=true,remembered=false) {
  vi.stubGlobal('matchMedia',()=>({matches:false,addEventListener(){},removeEventListener(){}}));
- queryClient.setQueryData(authQuery.queryKey,state(closed));
- auth.mockImplementation(async (op)=>op==='state'?state(closed):op==='tryHandle'?{free:true,ideas:[]}:{});
+ queryClient.setQueryData(authQuery.queryKey,state(closed,remembered));
+ auth.mockImplementation(async (op)=>op==='state'?state(closed,remembered):op==='tryHandle'?{free:true,ideas:[]}:{});
  const {default:Entry}=await import('./Entry');
- render(<QueryClientProvider client={queryClient}><MemoryRouter initialEntries={[path]}><Entry /></MemoryRouter></QueryClientProvider>);
+ render(<div id="root"><QueryClientProvider client={queryClient}><MemoryRouter initialEntries={[path]}><Entry /></MemoryRouter></QueryClientProvider></div>);
  await screen.findByRole('heading',{name:'Que bom ver-te outra vez'});
 }
 afterEach(()=>{cleanup();queryClient.clear();vi.clearAllMocks();vi.unstubAllGlobals();});
@@ -148,4 +149,10 @@ it('uma seleção por toque/clique conserva o valor canónico sem submeter o for
  const options=await screen.findAllByRole('option',{name:/Funchal/},{timeout:20000}),option=options.find(o=>o.querySelector('strong')?.textContent==='Funchal')!;expect(option).toBeDefined();
  fireEvent.pointerDown(option,{pointerType:'touch'});fireEvent.mouseDown(option);fireEvent.click(option);
  const live=screen.getByRole('combobox',{name:'Cidade ou localidade (opcional)'});expect((live as HTMLInputElement).value).toBe('Funchal');expect(screen.queryByRole('listbox')).toBeNull();expect(auth.mock.calls.some(([op])=>op==='register')).toBe(false);
+},45000);
+
+it('a entrada mantém contas recordadas e adia dicas até existir um alvo real',async()=>{
+ await draw('/entrar',false,true);expect(screen.getByText('Conta de teste')).toBeTruthy();expect(tipStart).not.toHaveBeenCalled();
+ const el=document.createElement('button');el.dataset.dica='Dica sintética';document.getElementById('root')!.append(el);
+ await waitFor(()=>expect(tipStart).toHaveBeenCalledWith(true));const another=document.createElement('button');another.dataset.dica='Outra';document.getElementById('root')!.append(another);expect(tipStart).toHaveBeenCalledTimes(1);el.remove();another.remove();
 },45000);

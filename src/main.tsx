@@ -52,5 +52,7 @@ root.render(
   </StrictMode>,
 );
 void import('./lib/place').then((m) => m.goBack()).catch(() => {});
-void import('./ui/tip').then((m) => m.startTips()).catch(() => {});
+const tips=()=>void import('./ui/tip').then(m=>m.startTips()).catch(()=>{});
+if(!plainEntry||queryClient.getQueryData(authQuery.queryKey)?.me)tips();
+else {const at=router.state.location.pathname,off=router.subscribe(s=>{if(s.location.pathname!==at){off();tips();}});}
 void import('./ui/native').then((m) => m.startOwn()).catch(() => {});

@@ -69,6 +69,8 @@ try {
     const snapshot=transfers.snapshot(), {got,aborted}=snapshot, m = await run("({...__v,pintura:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0})");
     assertVisitEvidence(name,snapshot,m);
     if(name==='entrar'&&got.some(([file])=>/(?:^|\/)(?:CityPicker-|localidades-)/.test(file)))throw Error('O seletor de localidade não deve ser carregado antes de escrever ou focar o campo.');
+    if(name==='entrar'&&got.some(([file])=>/(?:^|\/)tip-[^/]+\.js$/.test(file)))throw Error('A entrada sem alvos de dica não precisa do módulo de dicas.');
+    if(name==='inicio'&&!got.some(([file])=>/(?:^|\/)tip-[^/]+\.js$/.test(file)))throw Error('As dicas devem voltar a estar disponíveis numa sessão ativa.');
     const out = { pedidos: got.length, kB: Math.round(got.reduce((t, k) => t + k[1], 0) / 1000), pintura: +(m.pintura / 1000).toFixed(1), maior: +(m.maior / 1000).toFixed(1), salto: +m.salto.toFixed(3) };
     for (const [k, v] of Object.entries(out)) { const ok = v <= LIMITS[name][k]; failed ||= !ok; console.log(`${ok ? 'ok  ' : 'ERRO'} ${`${name}: ${k}`.padEnd(24)} ${String(v).padStart(7)} / ${LIMITS[name][k]}`); }
     if (list||Object.entries(out).some(([k,v])=>v>LIMITS[name][k])) { if(aborted.length)console.log('     cancelados/falhados: '+aborted.join(', ')); const t0 = Math.min(...got.map((k) => k[2])); console.log(`     maior: «${m.de}»`); for (const [f, size, a, b] of got.sort((x, y) => x[2] - y[2])) console.log(`     ${(a - t0).toFixed(2)}–${(b - t0).toFixed(2)} s ${(size / 1000).toFixed(1).padStart(6)} kB ${f}`); }
