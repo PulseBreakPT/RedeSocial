@@ -12,7 +12,7 @@ import './photo-wall.css';
 /** O que é sensível para quem está a ver vem tapado, tal como na lista. */
 function Shot({ post }: { post: Post }) {
   const of = post.repostOf ?? post, shut = of.sensitive, film = of.short || of.media[0]?.kind === 'video', first = of.media.find((m) => m.kind === 'foto' || m.kind === 'video');
-  const said = shut ? of.warn || t('Conteúdo sensível') : of.text || of.words?.lines[0] || first?.alt || (film ? t('Vídeo') : first ? t('Fotografia') : t('Publicação de {name}', { name: of.author.name })), reactions = !!of.likes && plural(of.likes, 'reação', 'reações'), talk = of.commentCount > 0 && plural(of.commentCount, 'comentário', 'comentários');
+  const said = shut ? of.warn || t('Pode incomodar alguém') : of.text || of.words?.lines[0] || first?.alt || (film ? t('Vídeo') : first ? t('Fotografia') : t('Publicação de {name}', { name: of.author.name })), reactions = !!of.likes && plural(of.likes, 'reação', 'reações'), talk = of.commentCount > 0 && plural(of.commentCount, 'comentário', 'comentários');
   return <li><Go to={`/p/${post.id}`} aria-label={[clip(said, 120), reactions, talk].filter(Boolean).join(', ')}>
     {shut ? <span className="x-tapado"><Icon as={EyeOff} size={24} /><small>{said}</small></span> : first ? <span className="x-imagem">{first.kind === 'foto' ? <Photo id={first.id} alt="" {...(first.filter && { filter: first.filter })} tom={first.tom} /> : <Still m={first} />}</span> : <span className={`x-dizer ${stylex.props(PAPERS[of.words?.tone ?? of.author.tone]).className ?? ''}`}>{clip(said, 60)}</span>}
     {!shut && (of.media.length > 1 || (film && !first)) && <i aria-hidden><Icon as={first ? Images : Play} size={16} /></i>}
