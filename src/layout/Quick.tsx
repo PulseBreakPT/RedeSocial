@@ -25,7 +25,7 @@ const s = stylex.create({
   first: { backgroundColor: c.solid, color: c.onSolid },
   find: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 48, marginTop: 8, paddingInline: 16, borderRadius: 99, backgroundColor: c.hover, color: c.muted, fontSize: 16, textAlign: 'left' },
 });
-export type From = 'criar' | 'inicio' | 'videos' | 'mensagens' | 'menu';
+export type From = 'criar' | 'inicio' | 'explorar' | 'mensagens' | 'menu';
 type One = { label: string; icon: LucideIcon; to?: string; run?: () => void };
 let open = false;
 export function openQuick(from: From, seat?: DOMRect) { if (open) return; open = true; show((close) => <Quick from={from} seat={seat} onClose={() => { open = false; close(); }} />); }
@@ -35,7 +35,7 @@ function Quick({ from, seat, onClose }: { from: From; seat: DOMRect | undefined;
   const LISTS: Record<From, One[]> = {
     criar: ['publicar', 'foto', 'historia', 'gravar', 'combinar', 'direto'].filter((id) => DO.some((x) => x.id === id)).map((id) => { const k = DO.find((x) => x.id === id)!; return { label: t(k.label), icon: k.icon, run: () => { used(id); k.run?.(); } }; }),
     inicio: [{ label: t('Recordações'), icon: Images, to: '/memorias' }, { label: t('Explorar'), icon: Compass, to: '/explorar' }, { label: t('Eventos'), icon: CalendarDays, to: '/eventos' }],
-    videos: [{ label: t('Guardados'), icon: Bookmark, to: '/guardados' }, { label: t('Diretos'), icon: CirclePlay, to: '/diretos' }, { label: t('Gravar um vídeo'), icon: Video, run: () => openComposer('gravar') }],
+    explorar: [{ label: t('Vídeos'), icon: Video, to: '/videos' }, { label: t('Guardados'), icon: Bookmark, to: '/guardados' }, { label: t('Diretos'), icon: CirclePlay, to: '/diretos' }, { label: t('Gravar um vídeo'), icon: Video, run: () => openComposer('gravar') }],
     mensagens: [{ label: t('Chamadas recentes'), icon: Phone, run: () => void import('../features/msg-extras').then((m) => m.openCalls(), () => {}) }, { label: t('Procurar uma pessoa'), icon: Search, run: () => openCommand() }],
     menu: [{ label: t('Definições'), icon: Settings, to: '/definicoes' }, { label: t('Guardados'), icon: Bookmark, to: '/guardados' }, { label: t('O teu perfil'), icon: UserRound, to: `/perfil/${me.handle}` }],
   };

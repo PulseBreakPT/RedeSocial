@@ -99,9 +99,9 @@ const s = stylex.create({
   homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 25 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
   me: { display: 'flex', alignItems: 'center', minHeight: 44, padding: 3, borderRadius: 12, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink },
   tabs: {
-    position: 'fixed', insetInline: 0, bottom: 'calc(10px + env(safe-area-inset-bottom))', zIndex: 7, width: 'calc(100% - 24px)', maxWidth: 460, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', paddingInline: 6, paddingBlock: 4, color: c.ink,
+    position: 'fixed', insetInline: 0, bottom: 0, zIndex: 7, width: '100%', maxWidth: 600, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', paddingInline: 6, paddingTop: 4, paddingBottom: 'calc(4px + env(safe-area-inset-bottom))', color: c.ink,
     // O fundo é uma peça à parte, para poder encolher sem apertar o que leva dentro.
-    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 24, backgroundColor: 'light-dark(#fffffffa, #141414f5)', backdropFilter: 'blur(18px) saturate(1.6)', boxShadow: `inset 0 0 0 1px ${c.edge}, 0 12px 28px -12px #11111173` },
+    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 0, backgroundColor: c.paper, boxShadow: `0 -1px ${c.rule}` },
   },
   tabsHidden: { display: 'none' },
   tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 0, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },
@@ -109,7 +109,7 @@ const s = stylex.create({
   tabIcon: { position: 'relative', display: 'block' },
   // O ícone abre-se à volta do ponto, tal como as caras.
   tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 21px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
-  fab: { justifySelf: 'center', width: { default: 52, [bp.short]: 44 }, height: { default: 52, [bp.short]: 44 }, borderRadius: 16, backgroundColor: { default: c.solid, ':hover': c.solidHover }, backgroundImage: 'linear-gradient(#ffffff2e, transparent 60%)', boxShadow: 'inset 0 1px 0 #ffffff4d, 0 8px 18px -8px #11111173', color: c.onSolid },
+  fab: { justifySelf: 'center', width: 48, height: 44, borderRadius: '16px 16px 16px 6px', backgroundColor: { default: c.solid, ':hover': c.solidHover }, color: c.onSolid },
 });
 
 
@@ -277,7 +277,7 @@ function Workspace() {
       </div>
       {!panel && <nav data-abas data-moldura={films ? '' : undefined} data-veu={films ? undefined : ''} data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
         <MobileTab to="/" icon={House} label={t('Início')} />
-        <MobileTab to="/videos" icon={Clapperboard} label={t('Vídeos')} />
+        <MobileTab to="/explorar" icon={Compass} label={t('Explorar')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} />
         <button type="button" aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={24} up px={9} gap={2} seal={count.requests > 0 && <span {...stylex.props(s.dot)} />} /></span><span data-rotulo>{t('Menu')}</span></button>

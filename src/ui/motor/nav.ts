@@ -6,7 +6,7 @@ import { cover, goBack, peek } from './pages';
 import { between, OUT, pace, rubber, SPRING, spring } from './spring';
 
 const root = document.documentElement, bar = () => document.querySelector<HTMLElement>('[data-abas]');
-const KINDS = ['inicio', 'videos', 'criar', 'mensagens', 'menu'] as const;
+const KINDS = ['inicio', 'explorar', 'criar', 'mensagens', 'menu'] as const;
 
 // ---------- encolher ----------
 /** Quantos pontos de scroll vão da barra inteira à barra curta. */
@@ -44,7 +44,7 @@ export function widen(run: () => void) {
 
 // ---------- tocar ----------
 /** Cada ícone tem o seu gesto: amassa, estica e pousa. O da claquete bate, o da conversa abana. */
-const MOVES: Partial<Record<(typeof KINDS)[number], string[]>> = { videos: ['none', 'rotate(-14deg)', 'rotate(6deg)', 'none'], mensagens: ['none', 'rotate(-10deg)', 'rotate(9deg)', 'none'] };
+const MOVES: Partial<Record<(typeof KINDS)[number], string[]>> = { explorar: ['none', 'rotate(-14deg)', 'rotate(6deg)', 'none'], mensagens: ['none', 'rotate(-10deg)', 'rotate(9deg)', 'none'] };
 export function tapped(e: Event) {
   const el = (e.target as Element).closest?.<HTMLElement>('[data-abas] > *'); if (!el || still()) return; const icon = el.querySelector<HTMLElement | SVGElement>('svg, [data-cara]') ?? el, i = [...el.parentElement!.children].indexOf(el), turn = MOVES[KINDS[i]!] ?? ['none', 'none', 'none', 'none'];
   icon.animate([{ scale: '1 1', translate: '0 0', transform: turn[0]! }, { scale: '1.16 .8', translate: '0 2px', transform: turn[1]!, offset: 0.25 }, { scale: '.9 1.16', translate: '0 -4px', transform: turn[2]!, offset: 0.6 }, { scale: '1 1', translate: '0 0', transform: turn[3]! }], { duration: 280, easing: 'ease-out' });

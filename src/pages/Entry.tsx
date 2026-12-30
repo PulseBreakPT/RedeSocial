@@ -16,9 +16,6 @@ import { firstName, fold, inThrees, tidyPhone } from '../lib/util';
 import { ONLINE_SAFETY_REMINDER } from '../legal/onlineSafety';
 import { kept, useKeep } from '../lib/view';
 import { saving } from '../lib/prefs';
-import varandas from '../art/varandas.webp';
-import esplanada from '../art/esplanada.webp';
-import amigos from '../art/amigos.webp';
 import { bp, c } from '../theme/tokens.stylex';
 import { answer, usePending } from '../ui/ask';
 import { Avatar, Button, Field } from '../ui/controls';
@@ -142,11 +139,6 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   return (
     <div {...stylex.props(s.page)}>
       <div className="x-palco" data-leve={saving() || undefined}>
-        {!saving() && <picture aria-hidden="true">
-          <source media="(min-width: 1001px)" srcSet={varandas} />
-          <source media="(prefers-color-scheme: dark)" srcSet={amigos} />
-          <img src={esplanada} alt="" fetchPriority="high" width={980} height={490} />
-        </picture>}
         <div className="x-assinatura">{saving() ? <Mark size={44} /> : <picture>
           <source media="(min-width: 1001px), (prefers-color-scheme: dark)" srcSet={lua} />
           <img data-marca src={sol} width={44} height={44} alt="" />
@@ -159,7 +151,6 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
         {!closedForm && <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={24}><div><h2 ref={heading} tabIndex={-1} {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}{step === 'criar' && !DEMO && <Text kind="small">{t('A conta começa privada. O nome e o nome de utilizador permitem encontrar-te; os teus dados opcionais do perfil, presença e contactos ficam limitados. Podes mudar a visibilidade nas Definições de privacidade.')}</Text>}{step === 'criar' && <Stack gap={8}><Text kind="strong">{t('Em segurança na Internet')}</Text><Text>{t(ONLINE_SAFETY_REMINDER)}</Text><Text kind="small">{t('Lê os')} <Link to="/termos" {...stylex.props(s.law)}>{t('Termos')}</Link> {t('e as')} <Link to="/regras" {...stylex.props(s.law)}>{t('Regras da comunidade')}</Link> ({TERMS}). {t('Consulta a')} <Link to="/privacidade" {...stylex.props(s.law)}>{t('Política de privacidade')}</Link> {t('para saber como tratamos os teus dados.')}</Text><CheckRow label={t('Aceito os Termos e as Regras da comunidade.')} checked={acceptedTerms} onChange={setAcceptedTerms} /></Stack>}<Wrong>{error}</Wrong><div className="x-entra"><Button type="submit" variant="primary" full style={s.submit} disabled={busy || (step==='criar' && !DEMO && !acceptedTerms)}>{busy ? t('É só um instante…') : now.yes}</Button></div></Stack></form>}
         {social && <><span {...stylex.props(s.or)}>{t('ou')}</span><Stack gap={12}>{m.google && <a href={remotePath(`/api/oauth/google${deleting?'?apagar=1':''}`)} {...stylex.props(s.social)}>{t('Continuar com Google')}</a>}{m.apple && <a href={remotePath(`/api/oauth/apple${deleting?'?apagar=1':''}`)} {...stylex.props(s.social)}>{t('Continuar com Apple')}</a>}{m.passkeys && <Button icon={Fingerprint} full disabled={busy} onClick={() => void run(async () => (await import('../lib/passkey')).passkeyLogin())}>{t('Entrar com chave de acesso')}</Button>}</Stack></>}
         <div className="x-alternativas"><Stack gap={4}>{step === 'entrar' ? <>{!deleting && !registrationClosed && <Button full onClick={go('criar')}>{t('Criar conta')}</Button>}{(m.email || m.sms) && <><Button variant="text" onClick={go('pedir')}>{t('Entrar com um código')}</Button><Button variant="text" onClick={go('recuperar')}>{t('Esqueci-me da palavra-passe')}</Button></>}</> : <Button full variant={step === 'criar' ? 'secondary' : 'text'} onClick={go('entrar')}>{step === 'criar' ? t('Já sou de cá, quero entrar') : t('Voltar')}</Button>}</Stack></div>
-        {login && <Text kind="muted">{t('Aqui não há publicidade nem contas de empresa. Há gente com quem combinar um café.')}</Text>}
         {DEMO && step === 'criar' && !closedForm && <Text kind="small">{t('Isto é uma demonstração, sem servidor. O teu perfil fica só neste navegador e as outras pessoas são fictícias.')}</Text>}
         <nav aria-label={t('Informação e ajuda')}><Line gap={12} wrap>{LAW().map(([to, name]) => <Link key={to} to={to} {...stylex.props(s.small)}>{name}</Link>)}</Line></nav>
       </Stack></main>
