@@ -143,7 +143,9 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
           <source media="(min-width: 1001px), (prefers-color-scheme: dark)" srcSet={lua} />
           <img data-marca src={sol} width={44} height={44} alt="" />
         </picture>}<Wordmark /></div>
-        <h1>Uma conversa <em>puxa outra.</em></h1>
+        <h1><span className="x-veu"><span>Uma conversa </span></span><em className="x-veu"><span>puxa outra.</span></em></h1>
+        {/* Só decora: ao descer o formulário, a conversa vai-se compondo. */}
+        <div className="x-puxa" aria-hidden="true">{['Quem vem jantar no sábado?', 'Eu. Levo a sobremesa.', 'Já somos seis.', 'Marcado, às oito.'].map((k, i) => <p key={k} data-eu={i % 2 ? '' : undefined}>{k}</p>)}</div>
       </div>
       <main {...stylex.props(s.sheet)}><Stack gap={24} style={s.form}>
         {came && !deleting && <Text><span role="status">{t(came)}</span></Text>}

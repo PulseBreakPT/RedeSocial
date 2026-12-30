@@ -43,6 +43,16 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 | 33 | Botão + que cresce para um menu | `layout/Quick.tsx` | Abre no sítio |
 | 34 | Menu que empurra o ecrã | `layout/Drawer.tsx`, `motor.css` | Abre no sítio |
 | 35 | Triângulo seguro | `ui/aim.ts` | Igual |
+| 38 | Roda do rato com inércia; a placa tátil e o dedo ficam com a do sistema | `ui/motor/glide.ts` | Scroll normal |
+| 39 | Nada aparece do nada: a caixa em que se carrega cresce até ser a página, e ao voltar a página encolhe para ela. Com ela viajam a fotografia e a cara | `ui/motor/flight.ts` | Troca imediata |
+| 40 | Menus, listas, calendários e avisos nascem do botão e voltam a entrar nele | `ui/bloom.ts`, `ui/Drop.tsx`, `layout/Bells.tsx` | Abre no sítio |
+| 41 | Janelas nascem do botão que as abriu | `ui/motor/sheets.ts` `morph` | Abre no sítio |
+| 42 | Barra de baixo em pílula, solta do fundo, que encolhe com o scroll; cada ícone tem o seu gesto | `layout/Shell.tsx`, `ui/motor/nav.ts` `tapped` | Tamanho fixo |
+| 43 | Títulos de trás de uma máscara; capa viva que recua ao entrar (700 ms, só na chegada); grão nas capas desenhadas | `motor.css`, `pages/entry.css` | Título e capa parados |
+| 44 | Cena presa em «Tu e…»: as caras juntam-se e as contas enchem-se com o scroll | `pages/us.css` | Tudo à vista |
+| 45 | Interruptor que estica, coração que balança como líquido, bolha das barras de valor que tomba com a velocidade, marca dos separadores com a frente à frente | `ui/life.ts`, `ui/motion.ts` `useGlide` | Muda logo |
+| 46 | O brilho do esqueleto destapa o conteúdo | `ui/motion.ts` `useHandoff` | Troca imediata |
+| 47 | Sons curtos dos gestos, desligados de origem | `ui/motor/som.ts`, Definições | Não depende do movimento |
 | 30 | Alternativas paradas | todos, com `still()` | |
 
 O motor carrega-se depois da página (`ui/life.ts`). Antes disso, ou se falhar, tudo funciona sem ele: `lib/motor.ts` só guarda ligações opcionais.

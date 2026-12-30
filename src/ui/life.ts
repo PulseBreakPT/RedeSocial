@@ -1,10 +1,13 @@
 // Microtransições que não precisam de estar em cada componente: um só observador e poucos ouvintes, carregados depois da página.
 // Nada disto muda o conteúdo ou o estado; com "Menos movimento" ligado, nada corre.
+import type { Post } from '../../core/types';
 import { q, queryClient } from '../api/queries';
 import { c } from '../theme/tokens.stylex';
 import { still } from './motion';
 import { startMotor } from './motor';
-import { OUT, rich, SPRING } from './motor/spring';
+import { OUT, pace, rich, spring, SPRING } from './motor/spring';
+import { span } from '../lib/util';
+import { motor } from '../lib/motor';
 import { feel } from '../lib/touch';
 
 const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
@@ -33,14 +36,34 @@ function mended(e: Event) {
   if (!still()) el.animate([{ boxShadow: `0 0 0 2px ${c.danger}` }, { boxShadow: `0 0 0 3px ${c.live}`, offset: 0.35 }, { boxShadow: '0 0 0 0 transparent' }], { duration: 900, easing: OUT });
 }
 
+// ---------- interruptores ----------
+/** O botão do interruptor estica enquanto atravessa e volta a ficar redondo com um estalo. */
+const squash = (el: HTMLInputElement) => { if (still()) return; const on = el.checked; el.animate([{ width: '22px', translate: on ? '0 0' : '18px 0' }, { width: '32px', translate: on ? '4px 0' : '4px 0', offset: 0.45 }, { width: '20px', translate: on ? '20px 0' : '0 0', offset: 0.78 }, { width: '22px', translate: on ? '18px 0' : '0 0' }], { duration: 290, easing: 'ease-out', pseudoElement: '::after' }); };
+
+// ---------- barras de valor ----------
+/** Uma bolha com o valor segue o dedo e balança conforme a velocidade dele. */
+function balloon(e: PointerEvent) {
+  const el = e.target as HTMLInputElement; if (!(el instanceof HTMLInputElement) || el.type !== 'range' || el.disabled || e.button) return;
+  const tip = document.createElement('output'), host = el.closest<HTMLElement>('dialog, [popover]') ?? document.body, speed = pace(), min = Number(el.min || 0), max = Number(el.max || 100), step = Number(el.step) || 1; tip.className = 'm-bolha'; tip.setAttribute('aria-hidden', 'true'); host.append(tip);
+  const lean = spring(0, (n) => { tip.style.setProperty('--tomba', `${n.toFixed(2)}deg`); }, { stiff: 260, damp: 13 });
+  const put = () => { const r = el.getBoundingClientRect(), o = host !== document.body && getComputedStyle(host).transform !== 'none' ? host.getBoundingClientRect() : { left: 0, top: 0 }, n = Number(el.value), k = max > min ? (n - min) / (max - min) : 0; tip.textContent = 'tempo' in el.dataset ? span(n) : n.toLocaleString(document.documentElement.lang || 'pt-PT', { maximumFractionDigits: step < 1 ? 1 : 0 }) + (el.getAttribute('aria-valuetext')?.endsWith('%') ? '%' : ''); tip.style.left = `${r.left - o.left + 8 + k * (r.width - 16)}px`; tip.style.top = `${r.top - o.top + r.height / 2 - 14}px`; };
+  const move = (m: PointerEvent) => { speed.add(m.clientX, m.timeStamp); put(); if (!still()) lean.to(Math.max(-26, Math.min(26, -speed.speed(m.timeStamp) * 16))); clearTimeout(rest); rest = setTimeout(() => lean.to(0), 60); };
+  let rest: ReturnType<typeof setTimeout> | undefined; const end = () => { clearTimeout(rest); removeEventListener('pointermove', move); el.removeEventListener('input', put); for (const k of ['pointerup', 'pointercancel', 'blur']) removeEventListener(k, end); lean.stop(); if (still()) return tip.remove(); const a = tip.animate([{ opacity: 1 }, { opacity: 0, scale: 0.7 }], { duration: 160, easing: OUT, fill: 'forwards' }); a.onfinish = a.oncancel = () => tip.remove(); };
+  addEventListener('pointermove', move, { passive: true }); el.addEventListener('input', put); for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, end); requestAnimationFrame(put); put();
+}
+
 // ---------- continuidade entre páginas ----------
 /** O avatar ou a publicação em que se carrega é o mesmo elemento na página seguinte. Só um de cada vez pode ter o nome. */
 function carry(e: MouseEvent) {
   if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || still()) return;
-  const link = (e.target as Element).closest?.<HTMLAnchorElement>('#conteudo a[href]'), path = link?.pathname ?? ''; if (!link) return;
-  const face = /\/(perfil|grupos)\/[^/]+$/.test(path) && link.querySelector<HTMLElement>('[data-cara]'), card = /\/p\/[^/]+$/.test(path) && (link.closest('article')?.firstElementChild as HTMLElement | null | undefined), el = face || card; if (!el) return;
-  const name = face ? 'cara' : 'ficha'; document.querySelectorAll<HTMLElement>(`[data-${name === 'cara' ? 'lead' : 'ficha'}]`).forEach((x) => { x.style.viewTransitionName = 'none'; });
-  el.style.viewTransitionName = name; setTimeout(() => { el.style.viewTransitionName = ''; }, 1200);
+  const link = (e.target as Element).closest?.<HTMLAnchorElement>('#conteudo a[href]'), path = link?.pathname ?? ''; if (!link) return; motor.fly?.(link); seed(path);
+}
+
+/** A publicação que já está numa lista abre logo com o que se sabe dela, e atualiza-se a seguir. Sem isto, a fotografia não teria para onde voar. */
+function seed(path: string) {
+  const id = /\/p\/([^/]+)$/.exec(path)?.[1]; if (!id) return; const { queryKey } = q('getPost', { id: decodeURIComponent(id) }); if (queryClient.getQueryData(queryKey)) return;
+  type Lot = { items?: unknown }; const all = (d: unknown): unknown[] => (Array.isArray(d) ? d : d && typeof d === 'object' ? 'pages' in d && Array.isArray(d.pages) ? d.pages.flatMap(all) : Array.isArray((d as Lot).items) ? (d as Lot).items as unknown[] : [] : []);
+  for (const [, d] of queryClient.getQueriesData({})) { const p = all(d).find((x): x is Post => !!x && typeof x === 'object' && (x as Post).id === decodeURIComponent(id) && 'media' in x && 'author' in x && 'commentCount' in x); if (p) { queryClient.setQueryData(queryKey, p, { updatedAt: 1 }); return; } }
 }
 
 /** Pede já os dados do destino, para o avatar ou a publicação terem para onde ir quando a página mudar. */
@@ -123,8 +146,10 @@ function reveal(e: Event) { const el = e.target; if (!(el instanceof HTMLImageEl
 export function startLife() {
   if (!Element.prototype.animate) return; startMotor();
   const quiet = { passive: true, capture: true } as const;
-  addEventListener('pointerdown', ripple, quiet); addEventListener('pointerover', ahead, quiet); addEventListener('pointerover', meet, quiet); addEventListener('pointerdown', () => clearTimeout(peek), quiet); addEventListener('pointermove', tilt, quiet); addEventListener('scroll', parallax, quiet); addEventListener('load', reveal, true); addEventListener('invalid', invalid, true); addEventListener('input', mended, true); addEventListener('click', carry, true);
-  addEventListener('change', (e) => { const el = e.target as HTMLInputElement; if (el.matches('input[type=checkbox], input[type=radio]')) { feel('toque'); if (!el.matches('[role=switch]')) pop(el, 1.28); } }, true);
-  addEventListener('click', (e) => { const el = (e.target as Element).closest?.('[aria-pressed]'); if (!el) return; feel('toque'); if (still()) return; if (el.closest('[data-escolhas]')) pop(el, 1.06); }, true);
+  addEventListener('pointerdown', ripple, quiet); addEventListener('pointerdown', balloon, quiet); addEventListener('pointerover', ahead, quiet); addEventListener('pointerover', meet, quiet); addEventListener('pointerdown', () => clearTimeout(peek), quiet); addEventListener('pointermove', tilt, quiet); addEventListener('scroll', parallax, quiet); addEventListener('load', reveal, true); addEventListener('invalid', invalid, true); addEventListener('input', mended, true); addEventListener('click', carry, true);
+  addEventListener('change', (e) => { const el = e.target as HTMLInputElement; if (el.matches('input[type=checkbox], input[type=radio]')) { feel('toque'); if (el.matches('[role=switch]')) squash(el); else pop(el, 1.28); } }, true);
+  addEventListener('click', (e) => { const el = (e.target as Element).closest?.('[aria-pressed]'); if (!el) return; feel('toque'); if (still()) return; if (el.closest('[data-escolhas]')) pop(el, 1.06);
+    // O gosto acabado de dar balança como um copo que se enche, e assenta.
+    if (el.querySelector('[data-liquido]')) requestAnimationFrame(() => { if (el.getAttribute('aria-pressed') === 'true') el.querySelector('[data-liquido]')?.animate([0, -13, 9, -5, 2, 0].map((n) => ({ rotate: `${n}deg`, transformOrigin: '12px 12px' })), { duration: 760, easing: 'ease-out' }); }); }, true);
   new MutationObserver(changed).observe(document.body, { childList: true, subtree: true }); still() || document.querySelectorAll('main ul, main ol, main article').forEach((el) => { if (el.matches('article')) { if (el.firstElementChild) eye.observe(el.firstElementChild); } else { spots.set(el, place(el)); eye.observe(el); } });
 }

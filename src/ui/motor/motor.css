@@ -56,7 +56,7 @@ html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-abas]::be
 /* A barra de baixo encolhe a ler e volta ao subir. `--c` vai de 0 a 1 e vem de nav.ts: só há deslocação, escala e opacidade. */
 a, img, video { -webkit-touch-callout: none; }
 [data-abas], [data-abas] * { touch-action: none; -webkit-touch-callout: none; user-select: none; }
-[data-abas] { transition: translate 240ms cubic-bezier(.2,.8,.2,1); } html[data-curta] [data-abas] { pointer-events: none; } html[data-curta] [data-abas] > * { pointer-events: auto; }
+[data-abas] { transition: translate 240ms cubic-bezier(.2,.8,.2,1); transform: scale(calc(1 - var(--c, 0) * .16)); transform-origin: 50% 100%; } html[data-curta] [data-abas] { pointer-events: none; } html[data-curta] [data-abas] > * { pointer-events: auto; }
 [data-abas] > * { transition: background-color 150ms; }
 /* Onde estás, em baixo: o ícone cheio, a azul. */
 [data-abas] > [aria-current] > :first-child { transition: color 150ms; }
@@ -117,3 +117,47 @@ html[data-volta] { --passo: -22px; }
 
 /* As ações de uma mensagem só aparecem quando o rato está na linha dela. */
 @media (hover: hover) { :hover > [data-junto] { opacity: 1 !important; } }
+
+/* A fotografia que se abre é a mesma: cresce do sítio onde estava e volta para lá. */
+::view-transition-group(foto) { animation-duration: 290ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); z-index: 3; }
+::view-transition-old(foto), ::view-transition-new(foto) { width: 100%; height: 100%; object-fit: cover; overflow: clip; border-radius: 12px; }
+
+/* O nome sobe de trás de uma máscara ao chegar a uma página. */
+.m-titulo { display: inline-block; max-width: 100%; margin-block: -.14em; padding-block: .14em; overflow: clip; vertical-align: bottom; } .m-titulo > span { display: inline-block; max-width: 100%; }
+.c-h1 > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+html:is([data-rumo=dentro], [data-rumo=direita], [data-rumo=esquerda]) :is(.m-titulo, .c-h1) > span { animation: m-sobe 290ms cubic-bezier(.2,.8,.2,1) 60ms backwards; }
+@keyframes m-sobe { from { transform: translateY(115%); } }
+
+/* A capa respira: aproxima-se devagar e a luz passa por cima. Só com ecrã e aparelho que aguentem. */
+[data-capa] { overflow: hidden; }
+[data-capa] img { animation: m-respira 26s ease-in-out infinite alternate; }
+[data-capa]::after { content: ''; position: absolute; inset: -20% -60%; pointer-events: none; background: linear-gradient(100deg, transparent 30%, #ffd9a03d 46%, #fff3 52%, transparent 68%); mix-blend-mode: soft-light; animation: m-luz 19s ease-in-out infinite alternate; }
+@keyframes m-respira { from { scale: 1; } to { scale: 1.09; } } @keyframes m-luz { from { transform: translateX(-34%); } to { transform: translateX(34%); } }
+html:is([data-leve], [data-calmo='1']) :is([data-capa] img, [data-capa]::after) { animation: none; } html:is([data-leve], [data-calmo='1']) [data-capa]::after { display: none; }
+html[data-calmo='1'] :is(.m-titulo, .c-h1) > span { animation: none; }
+@media (prefers-reduced-motion: reduce) { [data-capa] img, :is(.m-titulo, .c-h1) > span { animation: none !important; } [data-capa]::after { display: none; } }
+
+/* A bolha das barras de valor: presa pelo bico, tomba para trás com a pressa do dedo. */
+.m-bolha { position: fixed; z-index: 70; min-width: 40px; padding: 4px 8px; border-radius: 8px; background: light-dark(#191919, #f5f5f5); color: light-dark(#fff, #191919); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.4; text-align: center; pointer-events: none; transform-origin: 50% calc(100% + 6px); transform: translate(-50%, -100%) rotate(var(--tomba, 0deg)); animation: m-nasce 160ms cubic-bezier(.2,.8,.2,1); }
+.m-bolha::after { content: ''; position: absolute; top: calc(100% - 4px); left: calc(50% - 4px); width: 8px; height: 8px; background: inherit; rotate: 45deg; }
+@keyframes m-nasce { from { opacity: 0; scale: .6; } } @media (prefers-reduced-motion: reduce) { .m-bolha { animation: none; } }
+/* Apertado, o botão do interruptor já se alarga: sente-se antes de largar. */
+@media (prefers-reduced-motion: no-preference) { html:not([data-calmo='1']) [role=switch]:active:not(:disabled)::after { width: 26px; } html:not([data-calmo='1']) [role=switch]:active:checked::after { translate: 14px 0 !important; } }
+
+/* No telemóvel, a lupa desenrola-se até ser o campo. No computador a paleta continua sem animação: usa-se muitas vezes ao dia. */
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html:not([data-calmo='1']) [data-desenrola] { animation: m-desenrola 290ms cubic-bezier(.2,.8,.2,1); } html:not([data-calmo='1']) [data-desenrola] + div { animation: m-nasce-lista 220ms cubic-bezier(.2,.8,.2,1) 70ms backwards; }
+}
+@keyframes m-desenrola { from { clip-path: inset(6px calc(100% - 60px) 6px 6px round 30px); } to { clip-path: inset(0 round 0); } } @keyframes m-nasce-lista { from { opacity: 0; translate: 0 12px; } }
+
+/* Recuo: ao entrar numa página com capa, a fotografia começa perto e afasta-se até caber. Chegada única. */
+@media (prefers-reduced-motion: no-preference) { html[data-rumo=dentro]:not([data-calmo='1'], [data-leve]) [data-capa] { animation: m-recua 700ms cubic-bezier(.2,.8,.2,1); } } @keyframes m-recua { from { scale: 1.22; } }
+/* O rasto do voo: só a meio do caminho, quando a fotografia vai mais depressa. */
+html:not([data-leve])::view-transition-image-pair(foto) { animation: m-rasto 290ms linear; } @keyframes m-rasto { 0%, 100% { filter: none; } 35% { filter: blur(2px); } }
+/* Mudar de zona empurra: a página que sai anda para o mesmo lado da que entra. */
+html:is([data-rumo=direita], [data-rumo=esquerda])::view-transition-old(root) { animation: m-empurra 220ms cubic-bezier(.2,.8,.2,1) both; } @keyframes m-empurra { to { transform: translateX(calc(var(--passo, 22px) * -1)); opacity: 0; } }
+/* Grão fino nas capas desenhadas: tira-lhes o ar de cor lisa. */
+html:not([data-leve]) [data-cobre][data-mar] { position: relative; } html:not([data-leve]) [data-cobre][data-mar]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .22; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 160px; }
+
+/* Nada aparece do nada. A caixa cresce com cantos redondos; o conteúdo antigo desaparece cedo e o novo já lá está quando ela chega. */
+::view-transition-group(ficha) { overflow: clip; border-radius: 16px; background: light-dark(#fff, #1f1f1f); box-shadow: 0 0 0 1px light-dark(#dcdcdc, #3d3d3d), 0 12px 32px #0003; } ::view-transition-old(ficha), ::view-transition-new(ficha) { object-position: 0 0; } ::view-transition-old(ficha) { animation-duration: 140ms; } ::view-transition-new(ficha) { animation-duration: 200ms; }

@@ -46,7 +46,12 @@ export function widen(run: () => void) {
 /** O ícone cede ao toque e volta. */
 export function tapped(e: Event) {
   const el = (e.target as Element).closest?.<HTMLElement>('[data-abas] > *'); if (!el || still()) return;
-  (el.querySelector('svg, [data-cara]') ?? el).animate([{ scale: '1' }, { scale: '.86', offset: 0.35 }, { scale: '1' }], { duration: 200, easing: 'ease-out' });
+  const kind = KINDS[[...el.parentElement!.children].indexOf(el)], icon = el.querySelector<SVGElement>('svg'), of = '12px 12px', play = (k: Element | null | undefined, frames: Keyframe[], duration = 290) => k?.animate(frames, { duration, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  // Cada ícone faz o que a coisa dele faz: a porta abre, a agulha procura o norte, o balão fala.
+  if (kind === 'inicio' && icon) { play(icon, [{ translate: '0 0' }, { translate: '0 -3px', offset: 0.4 }, { translate: '0 0' }]); return void play(icon.firstElementChild, [{ transform: 'scaleX(1)', transformOrigin: of }, { transform: 'scaleX(.2)', transformOrigin: of, offset: 0.45 }, { transform: 'scaleX(1)', transformOrigin: of }]); }
+  if (kind === 'explorar' && icon) return void play(icon.lastElementChild, [0, 210, 165, 190, 180].map((n) => ({ transform: `rotate(${n}deg)`, transformOrigin: of })), 560);
+  if (kind === 'mensagens' && icon) return void play(icon, [0, -14, 10, -4, 0].map((n) => ({ rotate: `${n}deg`, scale: String(1 + Math.abs(n) / 120), transformOrigin: '20% 90%' })), 420);
+  play(icon ?? el.querySelector('[data-cara]') ?? el, [{ scale: '1' }, { scale: '.84', offset: 0.35 }, { scale: '1' }], 220);
 }
 
 // ---------- manter o dedo e correr a barra ----------
@@ -90,7 +95,8 @@ export function sideways(e: PointerEvent) {
   const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, speed = pace(), body = host.querySelector<HTMLElement>('[data-corpo]'); let tab: HTMLElement | undefined, deep = false; const back = spring(0, (n) => { if (body) body.style.translate = n ? `${n}px 0` : ''; });
   const off = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); removeEventListener('blur', cancel); document.removeEventListener('visibilitychange', hidden); body?.removeEventListener('lostpointercapture', lost); };
   const cancel = () => { off(); if (tab) { back.set(0); if (body?.hasPointerCapture?.(id)) body.releasePointerCapture(id); } };
-  const hidden = () => { if (document.hidden) cancel(); }, lost = (k: PointerEvent) => { if (k.pointerId === id) cancel(); };
+  // O toque começa preso ao que está debaixo do dedo. Ao passar para a página, esse sítio também avisa que o perdeu, e isso não é uma interrupção.
+  const hidden = () => { if (document.hidden) cancel(); }, lost = (k: PointerEvent) => { if (k.pointerId === id && k.target === body) cancel(); };
   const move = (k: PointerEvent) => {
     if (k.pointerId !== id) return; const dx = k.clientX - x0, dy = Math.abs(k.clientY - y0); speed.add(k.clientX, k.timeStamp);
     if (!tab) {

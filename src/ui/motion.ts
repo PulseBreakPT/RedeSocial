@@ -5,14 +5,15 @@ import { getPrefs } from '../lib/prefs';
 export const still = () => getPrefs().calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const clamp = (n: number, max: number) => Math.max(-max, Math.min(max, n));
 
-/** Botão magnético: segue o rato até 5 px e volta ao lugar quando ele sai. */
+/** Botão magnético: segue o rato até 5 px e o rótulo vai mais longe do que ele. Voltam ao lugar quando o rato sai. */
 export const magnet = {
   onPointerMove: (e: PointerEvent<HTMLElement>) => {
     if (e.pointerType !== 'mouse' || still()) return;
     const el = e.currentTarget, r = el.getBoundingClientRect();
-    el.style.translate = `${clamp((e.clientX - r.left - r.width / 2) * 0.16, 5)}px ${clamp((e.clientY - r.top - r.height / 2) * 0.22, 4)}px`;
+    const x = clamp((e.clientX - r.left - r.width / 2) * 0.16, 5), y = clamp((e.clientY - r.top - r.height / 2) * 0.22, 4), word = el.querySelector<HTMLElement>('[data-rotulo-solto]');
+    el.style.translate = `${x}px ${y}px`; if (word) word.style.translate = `${x * 0.8}px ${y * 0.8}px`;
   },
-  onPointerLeave: (e: PointerEvent<HTMLElement>) => { e.currentTarget.style.translate = ''; },
+  onPointerLeave: (e: PointerEvent<HTMLElement>) => { e.currentTarget.style.translate = ''; const word = e.currentTarget.querySelector<HTMLElement>('[data-rotulo-solto]'); if (word) word.style.translate = ''; },
 };
 
 /** Indicador que desliza até à opção marcada com `selector`. A caixa tem de ter position: relative. `fit` acerta-o ao sítio onde ficou. */
@@ -21,9 +22,12 @@ export function useGlide<T extends HTMLElement>(selector: string, fit?: (pill: H
   const place = useCallback((snap: boolean) => {
     const p = pill.current, on = box.current?.querySelector<HTMLElement>(selector); if (!p) return;
     if (!on) { p.style.opacity = '0'; return; }
-    const jump = snap || p.style.opacity !== '1'; if (jump) p.style.transition = 'none';
-    Object.assign(p.style, { opacity: '1', width: `${on.offsetWidth}px`, height: `${on.offsetHeight}px`, translate: `${on.offsetLeft}px ${on.offsetTop}px` }); fit?.(p, on, box.current!);
-    if (jump) { void p.offsetWidth; p.style.transition = ''; }
+    const jump = snap || p.style.opacity !== '1', x = on.offsetLeft, y = on.offsetTop, w = on.offsetWidth, h = on.offsetHeight, goal = `${x} ${y} ${w} ${h}`; if (!jump && p.dataset.em === goal) return;
+    // A frente chega primeiro e a traseira apanha-a: a meio do caminho a marca cobre os dois.
+    const look = getComputedStyle(p), [a = 0, b = 0] = look.translate.split(' ').map(parseFloat), from = { x: a, y: b || 0, w: parseFloat(look.width), h: parseFloat(look.height) }; p.dataset.em = goal; p.style.transition = 'none';
+    Object.assign(p.style, { opacity: '1', width: `${w}px`, height: `${h}px`, translate: `${x}px ${y}px` }); fit?.(p, on, box.current!);
+    p.getAnimations?.().forEach((k) => k.cancel()); if (jump || still() || !p.animate) return; const at = (x: number, y: number, w: number, h: number) => ({ translate: `${x}px ${y}px`, width: `${w}px`, height: `${h}px` }), l = Math.min(from.x, x), t = Math.min(from.y, y);
+    p.animate([{ ...at(from.x, from.y, from.w, from.h), easing: 'ease-out' }, { ...at(l, t, Math.max(from.x + from.w, x + w) - l, Math.max(from.y + from.h, y + h) - t), offset: 0.42, easing: 'cubic-bezier(.2,.8,.2,1)' }, at(x, y, w, h)], 290);
   }, [selector, fit]);
   useLayoutEffect(() => place(false));
   // Ao mudar de tamanho acompanha logo, sem deslizar. A primeira chamada do observador é só o tamanho inicial.
@@ -41,10 +45,13 @@ export function useHandoff(ref: RefObject<HTMLElement | null>) {
       queueMicrotask(() => {
         if (el.isConnected || !host.isConnected) return;
         const fresh = [...host.children].filter((x) => !before.has(x)).flatMap((x) => (getComputedStyle(x).display === 'contents' ? [...x.children] : [x])); if (!fresh.length) return;
-        fresh.slice(0, 8).forEach((x, i) => x.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: 280, delay: i * 35, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+        // Um brilho passa da esquerda para a direita: atrás dele fica o conteúdo, à frente ainda está o esqueleto.
+        const sweep = (x: Element, a: string, b: string) => { const mask = `linear-gradient(90deg, ${a} 46%, ${b} 54%)`; return x.animate([{ maskImage: mask, maskSize: '220% 100%', maskPosition: '100% 0' }, { maskImage: mask, maskSize: '220% 100%', maskPosition: '0% 0' }], { duration: 290, easing: 'ease-out', fill: x === ghost ? 'forwards' : 'none' }); };
+        fresh.slice(0, 8).forEach((x) => sweep(x, '#000', 'transparent'));
         ghost.removeAttribute('aria-label'); ghost.removeAttribute('aria-busy'); ghost.setAttribute('aria-hidden', 'true');
         Object.assign(ghost.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', zIndex: '4', pointerEvents: 'none' });
-        document.body.append(ghost); const bye = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }); bye.onfinish = bye.oncancel = () => ghost.remove();
+        document.body.append(ghost); const shine = document.createElement('i'); Object.assign(shine.style, { position: 'absolute', insetBlock: '0', left: '0', width: '30%', background: 'linear-gradient(90deg, transparent, light-dark(#ffffffcc, #ffffff24), transparent)' }); ghost.style.overflow = 'hidden'; ghost.append(shine); shine.animate([{ translate: '-60% 0' }, { translate: '300% 0' }], { duration: 290, easing: 'ease-out' });
+        const bye = sweep(ghost, 'transparent', '#000'); bye.onfinish = bye.oncancel = () => ghost.remove();
       });
     };
   }, [ref]);
