@@ -3,8 +3,8 @@
 @media (min-width: 1001px) {
   .i-topo { display: flex; align-items: center; gap: 4px; padding: 10px 16px 0 24px; }
   .i-topo h1 { flex: 1; font-size: 25px; font-weight: 700; letter-spacing: -.04em; }
-  .i-topo > button:last-child { background: #2a5cea; color: white; border-radius: var(--vez); }
-  .i-topo > button:last-child:hover { background: #1f49c8; }
+  .i-topo > button:last-child { background: #141414; color: white; border-radius: var(--vez); }
+  .i-topo > button:last-child:hover { background: #333336; }
   .i-vistas { display: block; min-width: 0; margin-top: 12px; }
   .i-vistas > div { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; }
   .i-vistas button { flex-shrink: 0; min-height: 40px; }
@@ -14,10 +14,11 @@
 }
 [data-area=mensagens] [data-separadores] > button { flex: 1 0 auto; }
 [data-area=mensagens] + div [data-corpo] { padding-top: 0; }
+@media (max-width: 1000px) { [data-area=mensagens] + div [data-corpo] { padding-top: 8px; background: var(--folha); } }
 [data-caixa] { min-width: 0; }
 [data-caixa] [data-notas-caixa] {
   scroll-snap-type: x proximity; scroll-padding-inline: 10px;
-  border-bottom: 1px solid light-dark(#e6e7ea, #3a3a3a); padding-bottom: 6px;
+  border-bottom: 1px solid light-dark(#e6e6e9, #434347); padding-bottom: 6px;
 }
 [data-notas-caixa] > li { scroll-snap-align: start; }
 [data-notas-caixa] > li > button { width: 104px; }

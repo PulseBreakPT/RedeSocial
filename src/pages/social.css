@@ -1,22 +1,21 @@
 [data-area], [data-barra], [data-corpo], [data-abas], .x-palco {
-  --folha: light-dark(#fff, #191919);
-  --rio: light-dark(#f5f6f8, #101010);
-  --linha: light-dark(#e5e7eb, #393939);
+  --folha: light-dark(#fff, #1c1c1e);
+  --rio: light-dark(#f0f0f2, #0f0f10);
+  --linha: light-dark(#e8e8eb, #2c2c2f);
   --azul: light-dark(var(--marca), #aec1f7);
-  --apoio: light-dark(#595d65, #ccc);
+  --apoio: light-dark(#56565b, #c4c4c9);
 }
-header[data-area], header[data-barra] {
-  background: var(--folha);
-  box-shadow: 0 1px var(--linha);
-  &::before, &::after { content: none; }
+/* A moldura preta no topo de todas as páginas. */
+header:is([data-area], [data-barra]) { background: var(--m);
+  &::before { content: none; }
 }
-header[data-area] { padding-bottom: 0; margin-bottom: 0; border-bottom: 1px solid var(--linha); }
-html[data-misto] :is(header[data-area], header[data-barra]) { color-scheme: light; }
+/* Cada zona tem o seu desenho de calçada, pedra a pedra, com a luz a vir da direita. */
+header[data-area][data-mar='']::before { content: ''; background: #fff; opacity: .13; mask: linear-gradient(to left, #000, #0002 72%, #0000), var(--chao) 0 0 / var(--onda), var(--pedra); mask-composite: intersect; }
+header[data-area] { position: relative; z-index: 1; padding-bottom: 0; margin-bottom: 0; }
 [data-area] [data-vistas] > div { margin-block: 4px 0; }
 [data-area] [data-separadores] {
   padding-bottom: 0;
   & > button { justify-content: center; border-radius: 8px; }
-  & > button[aria-pressed=true] { color: var(--azul); }
 }
 @media (max-width: 640px) {
   [data-area] [data-separadores] > button { padding-inline: 10px; }

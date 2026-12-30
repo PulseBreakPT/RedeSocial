@@ -29,14 +29,13 @@
 :is([data-abas], [data-lateral]) [aria-current] svg { fill: currentColor; fill-opacity: .26; }
 
 /* O atalho ativo lê-se da mesma maneira com a barra inteira e só com ícones. */
-[data-lateral] [data-nav][aria-current] svg { color: light-dark(#2a5cea, #9fb5f6); }
-[data-lateral] [data-nav][aria-current]::before { content: ''; position: absolute; width: 3px; height: 20px; border-radius: 99px; background: light-dark(#2a5cea, #88a4f3); left: 0; }
+[data-lateral] [data-nav][aria-current] svg { color: #fff; } [data-abas] [aria-current] svg { color: light-dark(#2a5cea, #7198ff); }
 [data-lateral] [data-nav] { gap: 16px; }
 [data-lateral] nav > button:first-of-type { border-radius: var(--vez); min-height: 48px; font-size: 1rem; }
 [data-lateral] [data-nav]:has([data-cara]) { gap: 12px; }
 [data-abas] > :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 [data-abas] [data-rotulo] { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-barra] [role=search] label:focus-within { outline: 2px solid light-dark(#2a5cea, #9fb5f6); outline-offset: -2px; }
+[data-barra] [role=search] label:focus-within { outline: 2px solid light-dark(#2a5cea, #7198ff); outline-offset: -2px; }
 @media (max-width: 640px) {
   [data-barra] [role=search] label { cursor: pointer; color: inherit; }
   [data-barra] [role=search] svg { width: 22px; height: 22px; }

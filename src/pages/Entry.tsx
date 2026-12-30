@@ -1,5 +1,4 @@
 import {remotePath} from '../api/reviewScope';
-import sol from '../art/marca/simbolo-dia.svg?no-inline';
 import lua from '../art/marca/simbolo-noite.svg?no-inline';
 import { TERMS } from '../../core/termsVersion';
 import { BirthDay } from '../ui/When';
@@ -139,11 +138,9 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   return (
     <div {...stylex.props(s.page)}>
       <div className="x-palco" data-leve={saving() || undefined}>
-        <div className="x-assinatura">{saving() ? <Mark size={44} /> : <picture>
-          <source media="(min-width: 1001px), (prefers-color-scheme: dark)" srcSet={lua} />
-          <img data-marca src={sol} width={44} height={44} alt="" />
-        </picture>}<Wordmark /></div>
+        <div className="x-assinatura">{saving() ? <Mark size={44} /> : <img data-marca src={lua} width={44} height={44} alt="" />}<Wordmark /></div>
         <h1>Uma conversa <em>puxa outra.</em></h1>
+        <p>{t('A rede social portuguesa.')}</p>
       </div>
       <main {...stylex.props(s.sheet)}><Stack gap={24} style={s.form}>
         {login && !deleting && state.accounts.length > 0 && <div><Text kind="strong">{t('Quem costuma entrar aqui')}</Text><ul>{state.accounts.map((a) => <Row key={a.id} flat lead={<Avatar who={a} size={40} />} title={a.name} sub={`@${a.handle}`} onClick={() => swap.mutate({ user: a.id })} />)}</ul></div>}

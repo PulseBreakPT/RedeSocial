@@ -2,30 +2,32 @@
 .x-palco {
   display: grid; align-content: center; justify-items: start; gap: 24px;
   position: sticky; top: 0; height: 100dvh; padding-inline: 12%;
-  color-scheme: dark; background: #141414; color: white;
+  color-scheme: dark; background: var(--m); color: white; isolation: isolate;
 }
 .x-assinatura { display: flex; align-items: center; gap: 8px; font-size: 31px; }
 .x-assinatura picture, .x-assinatura img { display: block; }
-.x-palco h1 { font: 700 clamp(2rem,4.6vw,4.5rem)/1.08 Manrope,sans-serif; letter-spacing: -.05em; }
-.x-palco em { display: block; color: var(--azul); font-style: normal; }
+.x-palco h1 { font: 700 clamp(2rem,4.6vw,4.5rem)/1.08 Manrope,sans-serif; letter-spacing: -.025em; }
+.x-palco em { display: block; color: #7198ff; font-style: normal; }
+.x-palco p { font-size: 20px; color: #cfcfd4; }
+/* A calçada em grande, à volta das palavras. */
+.x-palco::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #fff; opacity: .3; mask: var(--chao) 0 100% / 396px 132px, linear-gradient(#0002 30%, #000), var(--pedra); mask-composite: intersect; }
+/* Entre a rua e a casa, um friso de azulejo. */
+@media (min-width: 1001px) { .x-palco { border-right: 40px solid #0000; background: linear-gradient(var(--m) 0 0) padding-box, var(--azulejo) 100% 0 / 20px border-box, #fff; } }
 @media (max-width: 1000px) {
-  .x-palco { position: static; height: auto; padding: max(20px,env(safe-area-inset-top)) 20px; }
+  .x-palco { position: relative; height: auto; gap: 12px; padding: max(20px,env(safe-area-inset-top)) 20px 28px; }
   .x-assinatura { font-size: 25px; }
-  .x-palco h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
-@media (max-width: 1000px) and (prefers-color-scheme: light) {
-  .x-palco { color-scheme: light; background: white; color: #141414; }
+  .x-palco h1 { font-size: 25px; } .x-palco em { display: inline; } .x-palco p { display: none; }
 }
 @media (max-width: 640px) {
-  .x-entra { position: sticky; z-index: 2; bottom: 0; margin-inline: -20px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--folha-cor, light-dark(#fff, #191919)) 14px); }
+  .x-entra { position: sticky; z-index: 2; bottom: 0; margin-inline: -20px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--folha-cor, light-dark(#fff, #141414)) 14px); }
 }
 
 .x-palco + main {
-  --folha-cor: light-dark(#fff, #191919);
+  --folha-cor: light-dark(#fff, #141414);
   background: var(--folha-cor);
   border-radius: 0;
 }
-.x-palco + main form h2 { letter-spacing: -.045em; margin-bottom: 8px; }
+.x-palco + main form h2 { margin-bottom: 8px; }
 .x-palco + main :is(input, textarea) { scroll-margin-block: 72px 112px; }
 .x-palco + main .x-entra > button {
   min-height: 52px; border-radius: var(--vez); font-weight: 700;
@@ -41,15 +43,14 @@
 .x-senha .flut > span:first-child { right: 56px; }
 .x-senha > button {
   position: absolute; top: 6px; right: 6px; display: grid; place-items: center;
-  width: 44px; height: 44px; color: light-dark(#555b68, #ccd0db); border-radius: 50%;
+  width: 44px; height: 44px; color: light-dark(#56565b, #cfcfd4); border-radius: 50%;
 }
 .x-senha > button:is(:hover, :focus-visible, [aria-pressed=true]) {
   color: light-dark(#2a5cea, #aec1f7); background: light-dark(#f0f4ff, #273455);
 }
 .x-senha > div { margin-top: 8px; }
-.x-palco + main .flut input { border-radius: 12px; }
 .x-palco + main .flut input:not(:focus, [aria-invalid=true]) {
-  background: light-dark(#f6f7f9, #232323); border-color: light-dark(#858993, #838893);
+  background: light-dark(#f4f4f6, #202022); border-color: light-dark(#808086, #939399);
 }
 .x-alternativas button { border-radius: var(--vez); }
 .x-alternativas button:only-child, .x-alternativas button:first-child:nth-last-child(3) {

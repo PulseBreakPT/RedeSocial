@@ -71,7 +71,7 @@ const s = stylex.create({
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -2,
   },
   linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: { default: c.ink, ':hover': c.ink }, fontWeight: 700 },
-  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: c.deck2, transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
+  glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 'var(--vez)', backgroundColor: 'var(--pick)', transitionProperty: 'translate, width', transitionDuration: '280ms', transitionTimingFunction: ease.spring },
   linkText: { flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   pill: { minWidth: 22, paddingInline: 4, borderRadius: 99, backgroundColor: c.solid, color: c.onSolid, fontSize: 13, fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
   utility: { position: 'sticky', bottom: 0, display: 'flex', alignItems: 'center', gap: 4, marginTop: 'auto', marginInline: -12, paddingBlock: 8, paddingInline: 12, backgroundColor: c.deck, '::before': { content: '""', position: 'absolute', insetInline: 0, bottom: '100%', height: 36, pointerEvents: 'none', backgroundImage: `linear-gradient(transparent, ${c.deck})` } },
@@ -99,17 +99,17 @@ const s = stylex.create({
   homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 25 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
   me: { display: 'flex', alignItems: 'center', minHeight: 44, padding: 3, borderRadius: 12, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink },
   tabs: {
-    position: 'fixed', insetInline: 0, bottom: 0, zIndex: 7, width: '100%', maxWidth: 600, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', paddingInline: 6, paddingTop: 4, paddingBottom: 'calc(4px + env(safe-area-inset-bottom))', color: c.ink,
+    position: 'fixed', insetInline: 0, bottom: 0, zIndex: 7, width: '100%', paddingInline: 'max(6px, 50vw - 300px)', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', paddingTop: 4, paddingBottom: 'calc(4px + env(safe-area-inset-bottom))', color: c.ink,
     // O fundo é uma peça à parte, para poder encolher sem apertar o que leva dentro.
-    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 0, backgroundColor: c.paper, boxShadow: `0 -1px ${c.rule}` },
+    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, backgroundColor: c.deck },
   },
   tabsHidden: { display: 'none' },
   tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 0, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },
-  tabOn: { color: c.link, fontWeight: 700 },
+  tabOn: { color: c.ink, fontWeight: 700 },
   tabIcon: { position: 'relative', display: 'block' },
   // O ícone abre-se à volta do ponto, tal como as caras.
-  tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 21px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
-  fab: { justifySelf: 'center', width: 48, height: 44, borderRadius: '16px 16px 16px 6px', backgroundColor: { default: c.solid, ':hover': c.solidHover }, color: c.onSolid },
+  tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.solid }, tabCut: { maskImage: 'radial-gradient(circle 7px at 21px 3px, #0000 calc(100% - .5px), #000)' }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.solid },
+  fab: { justifySelf: 'center', width: 56, height: 48, borderRadius: 16, backgroundColor: { default: c.act, ':hover': c.actHover }, color: c.onAct },
 });
 
 
@@ -195,13 +195,13 @@ function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) 
 /** Encolher e abrir a barra. */
 const Fold = ({ rail }: { rail: boolean }) => <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />;
 
-const PILL = { position: 'absolute', zIndex: -1, inset: '-4px -17px', borderRadius: 99, background: 'light-dark(#edf1fe, #263862)' } as const;
+const AQUI = { position: 'absolute', top: -7, left: -1, width: 24, height: 3, borderRadius: 99, background: '#7198ff' } as const;
 function MobileTab({ to, icon, label, count = 0 }: { to: string; icon: LucideIcon; label: string; count?: number }) {
   const dot = count > 0;
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
   // A primeira já lá está quando a barra aparece; só as seguintes entram com movimento.
   const [first, setFirst] = useState(on); if (first && !on) setFirst(false);
-  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={navCountLabel(to, label, count)} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)} style={{ zIndex: 0 }}>{on && <span data-pastilha={first ? '' : 'nova'} style={PILL} />}<Icon as={icon} size={22} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
+  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={navCountLabel(to, label, count)} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)} style={{ zIndex: 0 }}>{on && <span data-pastilha={first ? '' : 'nova'} style={AQUI} />}<Icon as={icon} size={22} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
@@ -275,7 +275,7 @@ function Workspace() {
         {strips}</>}
         <main id="conteudo" tabIndex={-1} style={{ display: 'contents' }}><Outlet context={strips} /></main>
       </div>
-      {!panel && <nav data-abas data-moldura={films ? '' : undefined} data-veu={films ? undefined : ''} data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
+      {!panel && <nav data-abas data-moldura data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
         <MobileTab to="/" icon={House} label={t('Início')} />
         <MobileTab to="/explorar" icon={Compass} label={t('Explorar')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />

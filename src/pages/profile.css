@@ -6,11 +6,11 @@
   gap: 8px;
   font-size: .875rem;
   letter-spacing: 0;
-  background: #07142ebd;
+  background: #0b0b0cbd;
   border-radius: var(--vez);
   box-shadow: inset 0 0 0 1px #ffffff42;
 }
-[data-area=perfil] .x-frase:hover { background: #07142ee6; }
+[data-area=perfil] .x-frase:hover { background: #0b0b0ce6; }
 [data-area=perfil] [data-dividir] > button { border-radius: var(--vez); }
 [data-area=perfil] [data-numeros] { column-gap: 24px; }
 [data-area=perfil] [data-separadores] { margin-top: 12px; }
@@ -20,7 +20,7 @@
   [data-area=perfil] + div [data-corpo] { padding-top: 18px; }
 }
 @media (max-width: 640px) {
-  [data-area=perfil] + div [data-corpo] { padding-top: 0; }
+  [data-area=perfil] + div [data-corpo] { padding-top: 12px; }
   [data-area=perfil] [data-cobre] { min-height: 132px; padding: 12px 16px 60px; }
   [data-area=perfil] [data-ficha] > [data-lead] { margin-top: -36px; }
   [data-area=perfil] .c-lado { margin-top: 10px; }

@@ -19,7 +19,7 @@ import { PostCard } from './PostCard';
 const s = stylex.create({
   columns: { display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1fr) 348px', [bp.medium]: 'minmax(0, 1fr)', [bp.huge]: 'minmax(0, 1fr) 684px' }, alignItems: 'start', flexGrow: 1 },
   feed: { display: 'grid', width: '100%' }, single: { maxWidth: 780 }, none: { borderTopWidth: { default: 0, ':first-child': 0 } }, side: { position: 'sticky', columnCount: { default: null, [bp.huge]: 2 }, columnGap: 12, paddingBlock: 10, paddingLeft: 8, display: { default: 'block', [bp.medium]: 'none' } }, end: { paddingBlock: 56, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 }, endBig: { display: 'block', marginBottom: 4, color: c.ink, fontFamily: font.big, fontSize: 20, fontWeight: 700, letterSpacing: '-.035em' },
-  slot: { display: { default: 'block', ':empty': 'none' }, overflow: 'hidden', borderWidth: { default: 1, [bp.phone]: 0 }, borderStyle: 'solid', borderColor: c.edge, borderRadius: { default: 16, [bp.phone]: 0 }, marginInline: { default: 24, [bp.phone]: 0 }, marginBlock: { default: 8, [bp.phone]: 0 }, borderBottomWidth: { default: 1, [bp.phone]: 8 }, borderBottomColor: { default: c.edge, [bp.phone]: c.hover } },
+  slot: { display: { default: 'block', ':empty': 'none' }, overflow: 'hidden', marginTop: 12, borderRadius: 'var(--carta)', backgroundColor: c.paper },
   fresh: { position: 'sticky', zIndex: 6, top: 76, justifySelf: 'center', boxShadow: c.float, borderRadius: 99 },
 });
 /** A coluna do lado acompanha a leitura, com folga em baixo para o botão das conversas. */
