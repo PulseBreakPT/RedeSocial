@@ -82,6 +82,10 @@ jobs:
           path: dist
       # O build do servidor sobrescreve dist: só depois de guardar a demonstração Pages.
       - run: npm run build:server
+      - name: Confirmar fingerprint público da compilação normal
+        run: |
+          node --test scripts/frontend-fingerprint.test.mjs
+          node scripts/frontend-fingerprint.mjs
       - name: Confirmar ausência da exceção pública na rede real
         run: |
           test ! -e dist/informacao-publica
