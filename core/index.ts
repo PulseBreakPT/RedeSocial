@@ -22,6 +22,7 @@ import { memorial } from './memorial';
 import { mod } from './mod';
 import { birthdays } from './birthdays';
 import { notices } from './notices';
+import { numeros } from './numeros';
 import { paused, people } from './people';
 import { posts } from './posts';
 import { rooms } from './rooms';
@@ -31,7 +32,7 @@ import { stories } from './stories';
 import { termsOps } from './terms';
 import { permittedWithoutTerms, requireTermsForUgc, termsPending } from './termsGate';
 
-export const ops = { ...termsOps, ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...memorial, ...ligar, ...juntos, ...marcas, ...adminOps, ...adminRuleOps, ...staffAdminOps, ...opsAdmin, ...adminTrendOps, ...accountCareOps, ...adminConfigOps };
+export const ops = { ...termsOps, ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...numeros, ...games, ...calls, ...memorial, ...ligar, ...juntos, ...marcas, ...adminOps, ...adminRuleOps, ...staffAdminOps, ...opsAdmin, ...adminTrendOps, ...accountCareOps, ...adminConfigOps };
 export type Ops = typeof ops;
 export type OpName = keyof Ops;
 export type In<K extends OpName> = Parameters<Ops[K]['run']>[1];

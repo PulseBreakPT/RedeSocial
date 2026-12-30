@@ -1,7 +1,7 @@
 import {localState} from '../lib/workspaceStorage';
 import * as stylex from '@stylexjs/stylex';
 import {
-  ArrowLeft, Ellipsis, Bell, Bookmark, CalendarDays, Clapperboard, Compass, History, House, MessageCircle, Plus, Search, Gauge, ShieldCheck, UserRoundPlus, UsersRound, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+  ArrowLeft, Ellipsis, Bell, Bookmark, CalendarDays, ChevronDown, ChevronUp, Clapperboard, Compass, History, House, MessageCircle, Plus, Search, Gauge, ShieldCheck, UserRoundPlus, UsersRound, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
@@ -11,6 +11,7 @@ import { Mark, Wordmark } from '../ui/Mark';
 import { joined, ringing, wish } from '../features/call-state';
 import { docks, useOpenChats } from '../features/dock-state';
 import { t } from '../lib/i18n';
+import { useAll } from '../lib/novo';
 import { mini } from '../lib/mini';
 import { motor } from '../lib/motor';
 import { saving, setPrefs, usePrefs } from '../lib/prefs';
@@ -156,7 +157,7 @@ function Back({ at }: { at: string }) {
 
 /** A barra do computador: publicar primeiro, depois os sítios, e a tua conta sempre no fundo. */
 function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) {
-  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), joinedGroups = groups?.filter((g) => g.joined).slice(0, 5) ?? [];
+  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), joinedGroups = groups?.filter((g) => g.joined).slice(0, 5) ?? [], [all, flip] = useAll();
   const { box, pill } = useGlide<HTMLElement>('[data-nav][aria-current]'), at = useLocation().pathname;
   // A página onde estás vê-se sempre no menu, mesmo quando fica no fim.
   useEffect(() => { const side = box.current?.closest('aside'), low = (box.current?.querySelector('[data-nav][aria-current]')?.getBoundingClientRect().bottom ?? 0) - innerHeight + 140; if (side && low > 0) side.scrollTop += low; }, [at, joinedGroups.length]);
@@ -170,10 +171,13 @@ function SideNav({ onSignOut, rail }: { onSignOut: () => void; rail: boolean }) 
         <NavLink to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} rail={rail} />
         <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} rail={rail} />
         <NavLink to="/amigos" icon={UserRoundPlus} label={t('Amigos')} count={count.requests} rail={rail} />
+        {all && <>
         <NavLink to="/grupos" icon={UsersRound} label={t('Comunidades')} rail={rail} />
         <NavLink to="/eventos" icon={CalendarDays} label={t('Eventos')} rail={rail} />
         <NavLink to="/videos" icon={Clapperboard} label={t('Vídeos')} rail={rail} />
         <NavLink to="/diretos" icon={Radio} label={t('Diretos')} rail={rail} />
+        </>}
+        {flip && <button type="button" aria-label={all ? t('Menos') : t('Mais')} aria-expanded={all} data-dica={rail ? all ? t('Menos') : t('Mais') : undefined} data-lado="direita" onClick={flip} {...stylex.props(s.link)}><Icon as={all ? ChevronUp : ChevronDown} size={22} /><span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{all ? t('Menos') : t('Mais')}</span></button>}
       </div>
       {joinedGroups.length > 0 && <div {...stylex.props(s.group)}>
         <div data-ui-chrome {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('As tuas comunidades')}</div>

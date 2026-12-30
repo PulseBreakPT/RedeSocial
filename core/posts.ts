@@ -1,3 +1,4 @@
+import { pageOf } from './paginas';
 import { termsPending } from './termsGate';
 import { canInteractMessage, messageAudience, seat } from './chats';
 import { bridge, bucket, control, launch, FEED_STUDY_ENABLED, decay, friction, hiddenLikes, readingTime, recommendable } from './ordering';
@@ -418,7 +419,7 @@ export const posts = {
       const up = i.after ? postRow(x, i.after) : undefined, head = up?.chain ? postRow(x, up.chain.id) : up;
       if (head && (head.author !== x.me || head.status !== 'publicado')) ban('Só dá para continuar um fio teu que já esteja publicado.');
       const group = head ? head.group : i.group;
-      if (group) { const g = need(x.db.groups.get(group)), m = memberOf(x, group); if (!m) ban('Só quem é da comunidade publica aqui.'); if (!i.draft && mustAgree(x,g,m)) throw new Fault('Antes da primeira publicação, lê as regras da comunidade e diz que alinhas.', 'conflito'); }
+      if (group) { const g = need(x.db.groups.get(group)), m = memberOf(x, group); if (!m) ban('Só quem é da comunidade publica aqui.'); if (pageOf(g) && rank(m) < 1) ban('Numa página só publica a equipa. Podes comentar o que lá está.'); if (!i.draft && mustAgree(x,g,m)) throw new Fault('Antes da primeira publicação, lê as regras da comunidade e diz que alinhas.', 'conflito'); }
       if (i.quote) postRow(x,i.quote);
       for (const id of [i.duet,i.sound]) if (id) { const p=postRow(x,id), sound=id===i.sound&&p.sound?postRow(x,p.sound):p; if(!canReuse(x,sound)) ban('Quem fez este vídeo prefere que não o usem.'); }
       communityWords(x,group,[i.text,...(i.poll?.options??[])].join(' '));
@@ -436,7 +437,7 @@ export const posts = {
     if (!i.text && !i.media.length && !i.poll && !i.words && !i.event && !i.quote) throw new Fault('Escreve qualquer coisa, ou junta uma fotografia, um vídeo ou uma sondagem.');
     if (head) i = { ...i, audience: head.audience, group: head.group };
     let status: T.PostRow['status'] = i.draft ? 'rascunho' : i.at && i.at > x.now ? 'agendado' : 'publicado';
-    if (i.group) { const g = need(x.db.groups.get(i.group)), m = memberOf(x, g.id); if (!m) ban('Só quem é da comunidade publica aqui.'); if (status !== 'rascunho' && mustAgree(x, g, m)) throw new Fault('Antes da primeira publicação, lê as regras da comunidade e diz que alinhas.', 'conflito'); if (g.askPost && rank(m) < 1 && status === 'publicado') status = 'pendente'; }
+    if (i.group) { const g = need(x.db.groups.get(i.group)), m = memberOf(x, g.id); if (!m) ban('Só quem é da comunidade publica aqui.'); if (pageOf(g) && rank(m) < 1) ban('Numa página só publica a equipa. Podes comentar o que lá está.'); if (status !== 'rascunho' && mustAgree(x, g, m)) throw new Fault('Antes da primeira publicação, lê as regras da comunidade e diz que alinhas.', 'conflito'); if (g.askPost && rank(m) < 1 && status === 'publicado') status = 'pendente'; }
     if (i.challenge) { const c = need(x.db.challenges.get(i.challenge), 'Este desafio já não existe.'); if (c.group !== i.group) ban('Este desafio é de outra comunidade.'); if (challengeOver(x, c)) ban('Este desafio já acabou.'); }
     if (i.short && !i.words && !i.media.some((m) => m.kind === 'video')) throw new Fault('Um vídeo curto precisa de um vídeo ou de frases.');
     if (i.at && i.at > x.now + 365 * DAY) throw new Fault('Só dá para agendar até um ano.'); if (i.quote) { const q = postRow(x,i.quote); if (!i.text && x.db.posts.count('repost', q.id) >= 2) throw new Fault('Acrescenta palavras tuas à citação.'); }
@@ -502,7 +503,7 @@ export const posts = {
     if (i.do === 'arquivar') x.db.posts.patch(p.id, { status: 'arquivado' });
     // Anular logo a seguir: volta a rascunho e os avisos que saíram desaparecem.
     if (i.do === 'recolher') { if (p.status !== 'publicado' || p.chain || x.now - p.at > 5 * 6e4) ban('Já passou muito tempo. Podes arquivar ou apagar.'); x.db.posts.patch(p.id, { status: 'rascunho' }); for (const n of x.db.notices.all()) if (n.href.split('?')[0] === `/p/${p.id}`) { x.db.notices.del(n.id); changed(x, [n.user], 'notices'); } }
-    if (i.do === 'publicar') { if (p.status === 'pendente' || p.status === 'publicado') return; const g = p.group ? x.db.groups.get(p.group) : undefined, m = g && memberOf(x,g.id); if (p.group && (!g || !m || mustAgree(x,g,m))) ban('Confirma a pertença e as regras da comunidade antes de publicar.'); gate(x,'publish',{group:p.group}); const was = p.status, next = x.db.posts.patch(p.id, { status: g?.askPost && !mod ? 'pendente' : 'publicado', ...(was !== 'arquivado' && { at: x.now }) }); if (was !== 'arquivado' && next.status === 'publicado') announce(x, next); }
+    if (i.do === 'publicar') { if (p.status === 'pendente' || p.status === 'publicado') return; const g = p.group ? x.db.groups.get(p.group) : undefined, m = g && memberOf(x,g.id); if (p.group && (!g || !m || mustAgree(x,g,m) || (pageOf(g) && rank(m) < 1))) ban('Confirma a pertença e as regras da comunidade antes de publicar.'); gate(x,'publish',{group:p.group}); const was = p.status, next = x.db.posts.patch(p.id, { status: g?.askPost && !mod ? 'pendente' : 'publicado', ...(was !== 'arquivado' && { at: x.now }) }); if (was !== 'arquivado' && next.status === 'publicado') announce(x, next); }
     if (i.do === 'fixar') { if (u.pinned.filter((k) => k !== p.id && x.db.posts.has(k)).length >= 3) throw new Fault('Já tens três publicações fixadas. Solta uma primeiro.', 'limite'); x.db.users.patch(x.me, { pinned: [p.id, ...u.pinned.filter((k) => k !== p.id && x.db.posts.has(k))] }); }
     if (i.do === 'desafixar') x.db.users.patch(x.me, { pinned: u.pinned.filter((k) => k !== p.id) }); if (i.do === 'fixarNoGrupo' || i.do === 'soltarDoGrupo') x.db.posts.patch(p.id, { pinned: i.do === 'fixarNoGrupo' });
     if (i.do === 'aprovar' && p.status === 'pendente') { announce(x, x.db.posts.patch(p.id, { status: 'publicado', at: x.now }), !!p.chain); notify(x, p.author, 'grupoAceite', { href: `/p/${p.id}`, name: 'publicação aprovada' }); }
@@ -586,7 +587,7 @@ export function releasePosts(x: Ctx) {
     if (!active(x, author) || author.memorial || paused(y, author)) continue;
     const g = p.group ? x.db.groups.get(p.group) : undefined, m = g && memberOf(y, g.id);
     // Loss of membership or newly applicable rules requires a fresh deliberate publication.
-    const draft = termsPending(y) || !!p.group && (!g || !m || mustAgree(y, g, m));
+    const draft = termsPending(y) || !!p.group && (!g || !m || mustAgree(y, g, m) || (!!pageOf(g) && rank(m) < 1));
     if (!draft && (brake(x, 'publicar') || g?.frozen) && !isStaff(y)) continue;
     const review = !draft && g?.askPost && rank(m) < 1;
     const n = x.db.posts.patch(p.id, { status: draft ? 'rascunho' : review ? 'pendente' : 'publicado' });

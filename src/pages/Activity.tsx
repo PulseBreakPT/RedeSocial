@@ -5,12 +5,13 @@ import { FaceRail } from '../features/social';
 import { Mosaic } from '../features/Mosaic';
 import * as stylex from '@stylexjs/stylex';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { CheckCheck, Download, Eye, Heart, History, ListChecks, MessageCircle, SearchX, Trash2, X } from 'lucide-react';
+import { ChartNoAxesColumn, CheckCheck, Download, Eye, Heart, History, ListChecks, MessageCircle, SearchX, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Activity as Did, Page as Part, Person } from '../../core/types';
 import { rpc } from '../api/backend';
 import { useDo, useMe, pages } from '../api/queries';
+import { Numbers } from '../features/Numbers';
 import { Aside } from '../features/people';
 import { Columns, Failed, useMore } from '../features/PostList';
 import { Page, tight } from '../layout/Page';
@@ -45,9 +46,12 @@ const WORDS: Record<Kind, { title: string; drop: string; all: string; note: stri
   comentarios: { title: 'Comentários', drop: 'Apagar', all: 'Apagar todos os comentários?', note: 'Desaparecem para toda a gente, com as respostas que tiverem. Depois não dá para voltar atrás.', done: 'Já está apagado.', empty: 'Ainda não comentaste nada', hint: 'O que fores dizendo nas publicações dos outros fica aqui guardado.' },
   vistos: { title: 'Vistos', drop: 'Tirar da lista', all: 'Limpar o que viste?', note: 'Só tu vês esta lista. As publicações continuam a contar como vistas.', done: 'Já saiu da lista.', empty: 'Por aqui não há nada', hint: 'Aqui fica o que leste com calma e os vídeos que viste.' },
 };
+type Tab = Kind | 'numeros';
+const tabs = (): { id: Tab; label: string; icon: LucideIcon }[] => [{ id: 'gostos', label: t('Gostos'), icon: Heart }, { id: 'comentarios', label: t('Comentários'), icon: MessageCircle }, { id: 'vistos', label: t('Vistos'), icon: Eye }, { id: 'numeros', label: t('Números'), icon: ChartNoAxesColumn }];
 const about = (p: NonNullable<Did['post']>) => clip(p.text || p.words?.lines.join(' ') || p.poll?.options.map((o) => o.label).join(', ') || (p.media.length ? t('Fotografia ou vídeo') : t('Publicação')), 160);
 
-export default function Activity() {
+export default function Activity() { const [params, set] = useSearchParams(); return params.get('ver') === 'numeros' ? <Page title={t('A tua atividade')} sub={t('Só tu vês esta página')} tabs={tabs()} tab="numeros" onTab={(ver: Tab) => set({ ver }, { replace: true })}><Columns side={<Aside />}><Numbers /></Columns></Page> : <Done />; }
+function Done() {
   const [params, setParams] = useSearchParams(), asked = params.get('ver'), kind: Kind = asked === 'comentarios' || asked === 'vistos' ? asked : 'gostos', w = WORDS[kind], me = useMe(), [picked, setPicked] = useState<Set<string>>(), [find, setFind] = useState(''), text = useDeferredValue(find.trim()), [old, setOld] = useState<'novo' | 'velho'>('novo'), [span, setSpan] = useState<Span>(''), [from, setFrom] = useState(''), [to, setTo] = useState(''), more = { ...(text && { q: text }), ...(span === 'datas' ? { ...(from && { from: +new Date(`${from}T00:00`) }), ...(to && { to: +new Date(`${to}T00:00`) + 864e5 }) } : span && { days: Number(span) }), ...(old === 'velho' && { old: true }) };
   const q = useInfiniteQuery({ queryKey: ['posts', 'getActivity', kind, text, old, span, from, to, 'paginas'], initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => rpc('getActivity', { kind, ...more, ...(pageParam && { after: pageParam }) }) as Promise<Part<Did> & { total: number }>, getNextPageParam: (p) => p.next });
   const items = q.data?.pages.flatMap((p) => p.items), total = q.data?.pages[0]?.total ?? 0, mark = useMore(q, items?.length), clear = useDo('clearActivity', { done: (r) => { setPicked(undefined); toast(r.n === 1 ? t(w.done) : t('{n} já estão tratados.', { n: r.n })); } }), set = useDo('updateSettings'), keep = me.settings.historico !== false;
@@ -61,7 +65,7 @@ export default function Activity() {
   const flip = (id: string) => setPicked((l) => { const n = new Set(l); if (!n.delete(id)) n.add(id); return n; });
   const wipe = async (ids?: string[]) => { if (!ids ? await ask({ title: t(w.all), text: t(w.note), yes: t(w.drop), danger: kind !== 'vistos' }) : kind !== 'comentarios' || await ask({ title: ids.length === 1 ? t('Apagar este comentário?') : t('Apagar {n} comentários?', { n: ids.length }), text: t(w.note), yes: t('Apagar'), danger: true })) clear.mutate({ kind, ...(ids && { ids }) }); };
   return (
-    <Page title={t('A tua atividade')} sub={t('Só tu vês esta página')} tabs={[{ id: 'gostos', label: t('Gostos'), icon: Heart }, { id: 'comentarios', label: t('Comentários'), icon: MessageCircle }, { id: 'vistos', label: t('Vistos'), icon: Eye }]} tab={kind} onTab={(v: Kind) => setParams({ ver: v }, { replace: true })}
+    <Page title={t('A tua atividade')} sub={t('Só tu vês esta página')} tabs={tabs()} tab={kind as Tab} onTab={(v: Tab) => setParams({ ver: v }, { replace: true })}
       actions={total > 0 && <><Button icon={picked ? X : ListChecks} style={tight} aria-pressed={!!picked} onClick={() => setPicked(picked ? undefined : new Set())}>{picked ? t('Cancelar') : t('Escolher')}</Button>{!text && !span && <Button variant="danger" icon={Trash2} style={tight} disabled={clear.isPending} onClick={() => void wipe()}>{t('Limpar tudo')}</Button>}</>}>
       <Columns side={<Aside />}>
         {kind === 'vistos' && <Card><Pad><Switch label={t('Guardar o que vejo')} hint={t('Desliga se quiseres uma pausa. O que já cá está fica até o limpares.')} checked={keep} onChange={(historico) => set.mutate({ historico })} /></Pad></Card>}

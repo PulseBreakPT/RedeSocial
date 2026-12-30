@@ -79,6 +79,10 @@ export const discover = {
   getFound: read('search', obj({ ...SIEVE, after: opt(id) }), (x, i): T.Page<T.Post> => { const { page, next } = cut(found(x, i), i.after, 20); return { items: page.map((p) => postView(x, p)), ...(next && { next }) }; }),
   /** O Explorar, página a página. */
   getOutside: read('posts', obj({ what: WHAT, order: opt(one('recentes')), topic: opt(text(40)), after: opt(id) }), (x, i): T.Page<T.Post> => { const { page, next } = cut(outside(x, i.what, i.order, i.topic), i.after, 24); return { items: page.map((r) => postView(x, r.p, { why: r.why })), ...(next && { next }) }; }),
+  /** As imagens mais recentes de quem conheço, das minhas comunidades e de quem sigo. */
+  getShots: read('posts', none, (x): T.Post[] => { const met = new Map<string, number>(); return publicPosts(x).filter((p) => p.author !== x.me && !p.chain && !p.sensitive && p.at > x.now - 30 * 24 * HOUR && p.media.some((m) => m.kind === 'foto' || m.kind === 'video') && (friends(x, x.me, p.author) || has(x, 'segue', x.me, p.author) || (!!p.group && !!memberOf(x, p.group)))).sort((a, b) => b.at - a.at)
+    // Duas de cada pessoa chegam: a fila é de toda a gente.
+    .filter((p) => { const n = met.get(p.author) ?? 0; met.set(p.author, n + 1); return n < 2; }).slice(0, 12).map((p) => postView(x, p)); }),
   search: read('search', obj(SIEVE), (x, i) => {
     const f = fold(i.q).replace(/^[@#]/, ''), hit = (t: string) => fold(t).includes(f), posts = found(x, i), out = {
       people: x.db.users.all().filter((u) => active(x, u) && !blocked(x, x.me, u.id) && (hit(u.name) || hit(u.handle) || ((!minor(x, u) || friends(x, x.me, u.id)) && ((shows(x, u, 'trabalho') && hit(u.work ?? '')) || (shows(x, u, 'cidade') && hit(u.city ?? '')))))).sort((a, b) => Number(friends(x, x.me, b.id)) - Number(friends(x, x.me, a.id)) || Number(fold(b.name).startsWith(f)) - Number(fold(a.name).startsWith(f)) || x.db.edges.count('to', `segue:${b.id}`) - x.db.edges.count('to', `segue:${a.id}`)).slice(0, 40).map((u) => person(x, u)),

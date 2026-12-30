@@ -14,7 +14,9 @@ import { useGet, useGetIf } from '../api/queries';
 import { Near } from '../features/Near';
 import '../features/trending.css';
 import { INK } from '../features/ink';
-import { Aside, GroupRow, PersonCard, PersonRow, Cards } from '../features/people';
+import { groupCrowd, groupKind } from '../features/groupWords';
+import { JoinButton } from '../features/join';
+import { Aside, PersonCard, PersonRow, Cards } from '../features/people';
 import { PostCard } from '../features/PostCard';
 import { pickPeople } from '../features/pick';
 import { Columns, Failed, Found } from '../features/PostList';
@@ -94,7 +96,7 @@ export default function Search() {
         {top && <Card><Pad><Heading>{t('O mais parecido')}</Heading></Pad>{top.p ? <div className="x-melhor"><Cards><PersonCard who={top.p} /></Cards></div> : <div className="x-melhor"><Clubs><Club group={top.g!} /></Clubs></div>}</Card>}
         {show('pessoas') && !!data?.people.length && !(top?.p && data.people.length === 1) && <Card><Pad><Heading action={all('pessoas', 4, data.people.length)}>{t('Pessoas')}</Heading></Pad><ul>{data.people.filter((p) => p !== top?.p).slice(0, tab === 'tudo' ? 4 : 40).map((p) => <PersonRow key={p.id} who={p} />)}</ul></Card>}
         {show('etiquetas') && !!data?.tags.length && <Card><Pad><Heading action={all('etiquetas', 4, data.tags.length)}>{t('Etiquetas')}</Heading></Pad><ul>{data.tags.slice(0, tab === 'tudo' ? 4 : 60).map((x) => <Row key={x} lead={<Icon as={Hash} />} title={<Hit text={x} q={term} />} to={`/etiqueta/${encodeURIComponent(x)}`} />)}</ul></Card>}
-        {show('grupos') && !!data?.groups.length && !(top?.g && data.groups.length === 1) && <Card><Pad><Heading action={all('grupos', 3, data.groups.length)}>{t('Comunidades')}</Heading></Pad><ul>{data.groups.filter((g) => g !== top?.g).slice(0, tab === 'tudo' ? 3 : 30).map((g) => <GroupRow key={g.id} group={g} />)}</ul></Card>}
+        {show('grupos') && !!data?.groups.length && !(top?.g && data.groups.length === 1) && <Card><Pad><Heading action={all('grupos', 3, data.groups.length)}>{t('Comunidades')}</Heading></Pad><ul>{data.groups.filter((g) => g !== top?.g).slice(0, tab === 'tudo' ? 3 : 30).map((g) => <Row key={g.id} lead={<Avatar who={g} size={48} square />} title={g.name} sub={<>{groupKind(g)}, {groupCrowd(g)}</>} to={`/grupos/${g.id}`}><JoinButton group={g} small /></Row>)}</ul></Card>}
         {show('eventos') && !!data?.events.length && <Card><Pad><Heading action={all('eventos', 3, data.events.length)}>{t('Eventos')}</Heading></Pad><ul>{data.events.slice(0, tab === 'tudo' ? 3 : 60).map((e) => <Row key={e.id} lead={<Icon as={CalendarDays} />} title={<Hit text={e.name} q={term} />} sub={[e.over && t('Já passou'), fullDate(e.at), e.place].filter(Boolean).join(', ')} to={`/eventos/${e.id}`} />)}</ul></Card>}
         {show('mensagens') && !!messages?.length && <Card><Pad><Heading action={all('mensagens', 3, messages.length)}>{t('Nas tuas conversas')}</Heading></Pad><ul>{messages.slice(0, tab === 'tudo' ? 3 : 40).map((m) => <Row key={m.message.id} lead={<Avatar who={m.chat.isGroup ? m.chat : m.chat.people[0] ?? m.chat} size={40} square={m.chat.isGroup} />} title={m.chat.name} sub={<><Hit text={m.message.text} q={q} /><br />{ago(m.message.at)}</>} to={`/mensagens/${m.chat.id}?em=${m.message.id}`} />)}</ul></Card>}
         {show('mensagens') && chatError && <Failed error={chatError} retry={() => void chatResult.refetch()} busy={chatResult.isFetching} />}

@@ -2,14 +2,14 @@ import * as stylex from '@stylexjs/stylex';
 import { Check, CirclePlus, Copy, type LucideIcon, MessageCircle } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useDo, useGet } from '../api/queries';
-import { rpc } from '../api/backend';
+import { auth, rpc } from '../api/backend';
 import { t } from '../lib/i18n';
 import { feel } from '../lib/touch';
-import { copy, fold } from '../lib/util';
+import { absolute, copy, fold } from '../lib/util';
 import { c } from '../theme/tokens.stylex';
 import { Avatar, Button, Icon, inputStyle } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { SearchField, Sr, Stack, Text } from '../ui/kit';
+import { SearchField, Sr, Stack, Switch, Text } from '../ui/kit';
 import { toast } from '../ui/toast';
 import { INK } from './ink';
 import './share.css';
@@ -19,7 +19,10 @@ const TINT = { ...INK, '--solid': c.solid, '--on-solid': c.onSolid } as CSSPrope
 /** Um atalho redondo com o nome por baixo. */
 const Way = ({ icon, label, run, done }: { icon: LucideIcon; label: string; run: () => void; done?: boolean }) => <button type="button" onClick={run} data-feito={done || undefined}><span><Icon as={done ? Check : icon} size={22} /></span>{label}</button>;
 /** Enviar por mensagem a várias conversas de uma vez, copiar a ligação ou usar o menu do sistema. Quem já se escolheu fica à vista mesmo a procurar outro nome. */
-export function Share({ url, post, title, onClose }: { url: string; post?: string; title?: string; onClose: () => void }) {
+export function Share({ url: inside, post, title, door, onClose }: { url: string; post?: string; title?: string; /** Só eu decido abrir o que é meu a quem não tem conta. */ door?: { post?: string } | undefined; onClose: () => void }) {
+  const [key, setKey] = useState<string>(), [turning, setTurning] = useState(false), url = key ? absolute(`/ver/${key}`) : inside;
+  useEffect(() => { if (!door) return; let on = true; void auth('doors').then((l) => { if (on) setKey(l.find((d) => d.post === door.post)?.token); }, () => {}); return () => { on = false; }; }, [door?.post, !door]);
+  const turn = async (yes: boolean) => { if (!door || turning) return; setTurning(true); try { if (yes) setKey((await auth('openDoor', door)).token); else { await auth('closeDoor', door); setKey(undefined); toast(t('Ligação fechada. Quem a tiver já não vê nada.')); } } catch (e) { toast((e as Error).message); } if (alive.current) setTurning(false); };
   const flight = useRef(false), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const leave = () => { if (!alive.current) return; alive.current = false; onClose(); };
@@ -40,7 +43,7 @@ export function Share({ url, post, title, onClose }: { url: string; post?: strin
         if (seen.has(chat)) { setIds(l => l.filter(x => x !== id)); continue; }
         seen.add(chat);
         try {
-          await send.mutateAsync({ chat, text: post ? text : [text, url].filter(Boolean).join('\n'), ...(post && { post, kind: 'publicacao' as const }) });
+          await send.mutateAsync({ chat, text: post ? text : [text, inside].filter(Boolean).join('\n'), ...(post && { post, kind: 'publicacao' as const }) });
         } catch {
           if (alive.current) {
             setResults(r => ({ ...r, [id]: 'unknown', [chat]: 'unknown' }));
@@ -61,8 +64,9 @@ export function Share({ url, post, title, onClose }: { url: string; post?: strin
   };
   return (
     <Dialog title={t('Enviar')} onClose={leave} foot={<div className="p-pe" style={INK}>{(ids.length || busy) ? <form onSubmit={go}><input aria-label={t('Juntar uma mensagem (opcional)')} placeholder={t('Junta uma mensagem…')} value={text} disabled={busy} maxLength={500} enterKeyHint="send" onChange={(e) => { if (!flight.current) setText(e.target.value); }} {...stylex.props(inputStyle)} /><Button type="submit" variant="primary" disabled={busy || !ids.length} progress={busy || null}>{busy ? t('A enviar…') : ids.length > 1 ? t('Enviar a {n}', { n: ids.length }) : t('Enviar')}</Button></form>
-      : <div className="p-vias">{post && <Way icon={CirclePlus} label={t('Na tua história')} run={() => { onClose(); void import('./Stories').then((m) => m.openStoryMaker({ link: url })); }} />}<Way icon={Copy} done={ok} label={ok ? t('Copiada') : t('Copiar ligação')} run={() => void copy(url).then((v) => (v ? setOk(true) : toast(url)))} /><Way icon={MessageCircle} label={t('No WhatsApp')} run={() => void window.open(`https://wa.me/?text=${encodeURIComponent([title, url].filter(Boolean).join(' '))}`, '_blank', 'noopener')} /><span role="status">{ok && <Sr>{t('Ligação copiada.')}</Sr>}</span></div>}</div>}>
+      : <div className="p-vias">{post && <Way icon={CirclePlus} label={t('Na tua história')} run={() => { onClose(); void import('./Stories').then((m) => m.openStoryMaker({ link: inside })); }} />}<Way icon={Copy} done={ok} label={ok ? t('Copiada') : t('Copiar ligação')} run={() => void copy(url).then((v) => (v ? setOk(true) : toast(url)))} /><Way icon={MessageCircle} label={t('No WhatsApp')} run={() => void window.open(`https://wa.me/?text=${encodeURIComponent([title, url].filter(Boolean).join(' '))}`, '_blank', 'noopener')} /><span role="status">{ok && <Sr>{t('Ligação copiada.')}</Sr>}</span></div>}</div>}>
       <Stack>
+        {door && <Switch label={t('Ver sem conta')} hint={key ? t(door.post ? 'Quem tiver a ligação vê esta publicação durante 30 dias, sem nomes de quem reagiu nem comentários. Podes fechar quando quiseres.' : 'Quem tiver a ligação vê o teu nome, a fotografia, a apresentação e as tuas publicações públicas durante 30 dias. Podes fechar quando quiseres.') : t('Desligado: a ligação só abre a quem tem conta.')} checked={!!key} disabled={turning} onChange={(v) => void turn(v)} />}
         <div role="status">{busy ? t('A enviar. Se saíres, os restantes envios ficam por fazer.') : confirmed > 0 ? t('Confirmadas: {n}', { n: confirmed }) : ''}</div>
         {error && <div role="alert"><Text kind="muted">{error}</Text></div>}
         <SearchField label={t('Procurar conversas')} value={q} disabled={busy} onChange={setQ} />

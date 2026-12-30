@@ -11,6 +11,8 @@ export interface Backend {
   upload(file: Blob, info: UploadInfo): Promise<MediaRow>;
   /** Endereço de um ficheiro. Na demonstração vem da base de dados do navegador, por isso pode demorar. */
   url(id: string): string | Promise<string | undefined>;
+  /** O mesmo, para quem chega sem conta por uma ligação que o autor abriu. */
+  peekUrl(id: string, token: string): string | undefined | Promise<string | undefined>;
   listen(on: (e: Live) => void, connected: (yes: boolean) => void): () => void;
 }
 export const DEMO = !import.meta.env.VITE_API;

@@ -4,7 +4,9 @@ import type { UserRow } from './types';
 import type { Ctx } from './ctx';
 import { addOutside, appealOutside, openReport, outsideState, REASONS } from './mod';
 import { createUser, eraseUser, handleFree, isReservedBrandHandle } from './people';
-import { active, age, allows, blocked, minor, person } from './ctx';
+import { active, adultBetaRestricted, age, allows, blocked, minor, person } from './ctx';
+import { closeDoors, doors, openDoor, peekAt } from './porta';
+import { requireTermsForUgc } from './termsGate';
 import { registrationClosed, haltRegistration } from './site';
 import { Fault, bool, id, int, list, none, obj, one, opt, raw, text, type Check } from './schema';
 import { Table, type Wrote } from './store';
@@ -109,7 +111,7 @@ function bumpAuth(vault:Vault,who:string){const c=vault.creds.get(who);if(c)vaul
 const liveContact = (c: CredRow | undefined, k: {email?:string;phone?:string} | undefined, verified = true) => !!c && !!k && (k.email ? c.email === k.email && (!verified || !!c.emailOk) : c.phone === k.phone && (!verified || !!c.phoneOk));
 
 /** Tira tudo o que dá acesso a uma conta. Devolve as sessões que fechou. */
-export function purge(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); removeSessions(vault,out); invalidateCodes(vault,user); vault.passkeys.by('user', user).forEach((p) => vault.passkeys.del(p.id)); vault.push.by('user', user).forEach((p) => vault.push.del(p.id)); vault.creds.del(user); return out; }
+export function purge(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); removeSessions(vault,out); invalidateCodes(vault,user); closeDoors(vault,user); vault.passkeys.by('user', user).forEach((p) => vault.passkeys.del(p.id)); vault.push.by('user', user).forEach((p) => vault.push.del(p.id)); vault.creds.del(user); return out; }
 /** Termina as sessões sem mexer na conta. */
 export function closeSessions(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); removeSessions(vault,out); invalidateCodes(vault,user); bumpAuth(vault,user); return out; }
 export const accessOf = (vault: Vault, user: string, now=Date.now()) => {const sessions=vault.sessions.by('user',user).filter(s=>sessionValid(s,now));return {sessions:sessions.length,two:!!vault.creds.get(user)?.totpOn||vault.passkeys.count('user',user)>0,...(sessions.length&&{lastAccess:Math.max(...sessions.map(s=>s.seen))})};};
@@ -186,6 +188,15 @@ export const authOps = {
   denounced: op(obj({ code: text(20, 12) }), async (a, i) => { a.hit(`denunciado:${a.ip}`, 30, 10 * MIN); return outsideState(a.x, await codeKey(i.code)); }),
   denounceMore: op(obj({ code: text(20, 12), text: text(1000, 10) }), async (a, i) => { a.hit(`denunciado:${a.ip}`, 30, 10 * MIN); addOutside(a.x, await codeKey(i.code), i.text); return { ok: true }; }),
   denounceAppeal: op(obj({ code: text(20, 12), text: text(1000, 10) }), async (a, i) => { a.hit(`denunciado:${a.ip}`, 30, 10 * MIN); const key = await codeKey(i.code); appealOutside(a.x, key, i.text); return outsideState(a.x, key); }),
+  /** O que o autor abriu a quem não tem conta. Fechada, caducada ou inventada, a resposta é a mesma. */
+  peek: op(obj({ token: raw(40) }), async (a, i) => {
+    a.hit(`ver:${a.ip}`, 60, MIN); const s = await sessionOf(a.vault, a.tokens[0], a.x.now), viewer = s && a.x.db.users.get(s.user), k = viewer && adultBetaRestricted(a.x, viewer) ? undefined : peekAt(a.x, a.vault, i.token, viewer?.id);
+    if (!k) throw new Fault('Esta ligação já não está aberta.', 'nada'); return k;
+  }),
+  /** Abrir, renovar, ver e fechar as minhas ligações para quem não tem conta. */
+  openDoor: op(obj({ post: opt(id) }), async (a, i) => { const { u } = await me(a); a.hit(`abrir:${u.id}`, 30, HOUR); requireTermsForUgc({ ...a.x, me: u.id }); return openDoor(a, u.id, token(24), i.post); }),
+  closeDoor: op(obj({ post: opt(id), all: opt(bool) }), async (a, i) => { const { u } = await me(a); return { n: closeDoors(a.vault, u.id, i.all ? undefined : { post: i.post }) }; }),
+  doors: op(none, async (a) => { const { u } = await me(a); return doors(a, u.id); }),
   /** Diz logo se o nome de utilizador está livre e propõe outros parecidos. */
   tryHandle: op(obj({ handle: text(20) }), async (a, i) => { a.hit(`nome:${a.ip}`, 90, 10 * MIN); const free = (h: string) => { try { handleFree(a.x, h); return true; } catch { return false; } }, h = i.handle.toLowerCase(); if (free(h)) return { free: true, ideas: [] as string[] }; if(isReservedBrandHandle(h))return {free:false,ideas:[] as string[]}; const base = h.replace(/[^a-z0-9_.]/g, '').slice(0, 16), year = new Date(a.x.now).getFullYear() % 100; return { free: false, ideas: base.length < 2 ? [] : [`${base}.pt`, `${base}_`, `o.${base}`, `${base}${year}`, `${base}2`, `${base}3`].filter(free).slice(0, 3) }; }),
   register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt(int(0,5)), flow: opt(text(60)), termsVersion: opt(text(32,10)), localityId: opt(text(40)) }), async (a, i) => {
