@@ -1,6 +1,6 @@
 // O que só interessa a quem publicou, e o histórico do que se escondeu. Vem quando se pede.
 import { Check, ChartNoAxesColumn, CopyPlus, Eye, EyeOff, MessageCircle, UserRoundPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Audience, Post } from '../../core/types';
 import type { Out } from '../api/backend';
 import { useDo, useGet, useMe } from '../api/queries';
@@ -9,7 +9,7 @@ import { ago, firstName } from '../lib/util';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Empty, Heading, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { Pad, Row, Stack, Text } from '../ui/kit';
+import { Pad, Row, Stack, Text, Wrong } from '../ui/kit';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { pickPeople } from './pick';
@@ -29,8 +29,8 @@ function Sight({ post, who, onClose }: { post: Post; who: string; onClose: () =>
 }
 export const checkSight = (post: Post) => pickPeople({ title: t('Quem queres experimentar?'), yes: t('Ver'), min: 1, max: 1, onDone: ([who]) => { if (who) show((close) => <Sight post={post} who={who} onClose={close} />); } });
 function Adjust({ post, onClose }: { post: Post; onClose: () => void }) {
-  const edit = useDo('editPost', { ok: t('Guardado.') }), copy = useDo('copyPost', { ok: t('Tens a cópia nos teus rascunhos.'), done: onClose }), [who, setWho] = useState(false), go = (f: () => void) => () => { onClose(); f(); };
-  if (who) return <Dialog title={t('Quem pode comentar')} onClose={onClose}><ul>{([['todos', t('Todos os que veem')], ['amigos', t('Amigos')], ['mencionados', t('Só quem mencionei')], ['ninguem', t('Ninguém')]] as const).map(([v, label]) => <Row key={v} flat title={label} onClick={() => { edit.mutate({ id: post.id, comments: v }); onClose(); }} />)}</ul></Dialog>;
+  const edit = useDo('editPost', { ok: t('Guardado.') }), copy = useDo('copyPost', { ok: t('Tens a cópia nos teus rascunhos.'), done: onClose }), [who, setWho] = useState(false), savingComments = useRef(false), go = (f: () => void) => () => { onClose(); f(); };
+  if (who) return <Dialog title={t('Quem pode comentar')} onClose={onClose}><fieldset disabled={edit.isPending} aria-busy={edit.isPending} style={{ minWidth: 0, border: 0, padding: 0, margin: 0 }}><ul>{([['todos', t('Todos os que veem')], ['amigos', t('Amigos')], ['mencionados', t('Só quem mencionei')], ['ninguem', t('Ninguém')]] as const).map(([v, label]) => <Row key={v} flat title={label} onClick={() => { if (savingComments.current) return; savingComments.current = true; edit.mutate({ id: post.id, comments: v }, { onSuccess: onClose, onSettled: () => { savingComments.current = false; } }); }} />)}</ul></fieldset>{edit.isPending && <p role="status">{t('A guardar…')}</p>}{edit.isError && <Wrong>{t('Não foi possível confirmar a alteração. Verifica antes de tentar novamente.')}</Wrong>}</Dialog>;
   return <Dialog title={t('Ajustes da publicação')} onClose={onClose}><ul>
     <Row flat lead={<Icon as={MessageCircle} />} title={t('Quem pode comentar')} sub={post.canComment ? undefined : t('Agora está fechado')} onClick={() => setWho(true)} />
     <Row flat lead={<Icon as={ChartNoAxesColumn} />} title={post.likes === null ? t('Mostrar quantas reações tem') : t('Esconder o número de reações')} onClick={() => { edit.mutate({ id: post.id, hideCounts: post.likes !== null }); onClose(); }} />
