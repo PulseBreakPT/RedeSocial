@@ -66,3 +66,31 @@ it('mantém o foco na própria lista quando há dois painéis da mesma publicaç
   fireEvent.click(within(second).getByRole('button', { name: 'Ver o comentário de Autor' }));
   expect(document.activeElement).toBe(second.querySelector('[id="c-a"]'));
 });
+
+it('manter premido o gosto abre as reações, conta a escolhida e deixa o texto do botão a dizer qual foi', async () => {
+  await setup([comment('a', { likes: 2, counts: { gosto: 2 } })]);
+  const main = within(row('a')).getByRole('button', { name: 'Gosto, 2 reações' });
+  fireEvent.pointerDown(main, { pointerType: 'touch' });
+  const all = await within(row('a')).findByRole('group', { name: 'Reações' });
+  fireEvent.pointerUp(main, { pointerType: 'touch' }); fireEvent.click(main, { detail: 1 });
+  expect(rpc.mock.calls.filter(([op]) => op === 'react')).toHaveLength(0);
+  fireEvent.click(within(all).getByRole('button', { name: 'Adoro' }));
+  expect(rpc).toHaveBeenCalledWith('react', { id: 'a', kind: 'adoro' });
+  expect(within(row('a')).queryByRole('group', { name: 'Reações' })).toBeNull();
+  expect(within(row('a')).getByRole('button', { name: 'Gosto, Adoro, 3 reações' }).textContent).toBe('Adoro');
+  expect(within(row('a')).getByRole('button', { name: 'Ver 3 reações ao comentário' }).textContent).toBe('3');
+});
+
+it('com o teclado abre-se com a seta e fecha-se com Escape, sem perder o foco', async () => {
+  await setup([comment('a')]);
+  const main = within(row('a')).getByRole('button', { name: 'Gosto' });
+  main.focus(); fireEvent.keyDown(main, { key: 'ArrowUp' });
+  expect(main.getAttribute('aria-expanded')).toBe('true');
+  fireEvent.keyDown(within(row('a')).getByRole('button', { name: 'Uau' }), { key: 'Escape' });
+  expect(main.getAttribute('aria-expanded')).toBe('false'); expect(document.activeElement).toBe(main);
+});
+
+it('sem contas por reação não mostra a pastilha', async () => {
+  await setup([comment('a', { likes: 0, hideLikes: true, mine: 'gosto' })]);
+  expect(within(row('a')).queryByRole('button', { name: /ao comentário/ })).toBeNull();
+});
