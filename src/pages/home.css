@@ -3,7 +3,7 @@
   --rio: light-dark(#f6f7f9, #101010);
   --folha: light-dark(#fff, #191919);
   --linha: light-dark(#e6e7ea, #3a3a3a);
-  --azul: light-dark(#2a5cea, #aec1f7);
+  --azul: light-dark(#1138cd, #aec1f7);
   --apoio: light-dark(#595d65, #ccc);
   --largura: 1120px;
   --grelha: minmax(0, 1fr) clamp(304px, 24vw, 332px);
@@ -28,7 +28,7 @@ header[data-inicio]::before { content: none; }
 [data-inicio] + div [data-corpo] { padding-top: 0; }
 [data-inicio] + div [data-sugestoes] { column-count: auto; padding: 14px 0 0; }
 [data-inicio] + div [data-sugestoes] > aside { display: grid; gap: 16px; }
-[data-inicio] [data-cabecalho], [data-inicio] .j-largo, [data-inicio] [data-nova], [data-inicio] [data-vistas],
+[data-inicio] [data-cabecalho], [data-inicio] .j-largo, [data-inicio] [data-vistas],
 [data-inicio] + div :is([data-painel], [data-intervalo], article[data-p] > div, [data-fluxo] > section) {
   background: var(--folha); border: 1px solid var(--linha); border-image: none; border-radius: var(--raio);
   margin: 0; box-shadow: none;
@@ -51,7 +51,7 @@ header[data-inicio]::before { content: none; }
   }
 }
 
-/* Histórias em postais, contactos em círculos. O anel continua dividido por história. */
+/* Histórias em postais, contactos em círculos. */
 [data-inicio] .j-largo { grid-column: 1; align-self: stretch; border-bottom: 0; border-radius: var(--raio) var(--raio) 0 0; }
 .j-topo, .j-topo > div, .j-topo button { display: flex; align-items: center; }
 .j-topo { justify-content: space-between; gap: 4px; padding: 4px 18px 0; min-height: 44px; font-size: 1rem; }
@@ -69,75 +69,145 @@ header[data-inicio]::before { content: none; }
 [data-inicio] .j-mais i { box-shadow: 0 0 0 2px var(--folha); }
 [data-inicio] .j-seta { top: calc(50% - 4px); box-shadow: 0 2px 8px #11111130; left: 4px; }
 [data-inicio] .j-seta[data-d] { left: auto; right: 4px; }
-[data-inicio] .j-largo[data-so] .j-criar { width: auto; display: flex; align-items: center; gap: 12px; color: var(--azul); }
-[data-inicio] .j-largo[data-so] .j-mais { --cara: 22px; flex: none; }
-[data-inicio] .j-largo[data-so] .j-nome { margin: 0; font-size: .875rem; }
 .j-repetir { min-height: 44px; margin-left: auto; color: var(--azul); font-weight: 600; }
-[data-inicio] [data-historias-capas] .j-fila { --w: clamp(100px, 16%, 116px); }
-[data-historias-capas] .j-fila .j-janela {
-  --cara: 20px; isolation: isolate; height: max(138px, 8.6rem); padding: 10px;
-  display: flex; flex-direction: column; justify-content: space-between; align-items: start;
-  background: #172443; color: #fff; text-align: left; border-radius: 16px;
+/* Os postais do estendal são os botões das histórias. A corda e as varandas deixam o gesto de arrastar passar. */
+@font-face {
+  font-family: Estendal; src: url('../art/praca/estendal.woff2') format('woff2');
+  font-weight: 700; font-display: swap;
 }
-[data-historias-capas] .j-aro { background: #fff; }
-[data-historias-capas] .j-aro::before { mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); }
-[data-historias-capas] .j-fila .j-nome { width: 100%; justify-content: start; color: #fff; align-items: center; }
-[data-historias-capas] .j-postal {
-  position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit;
+[data-estendal] { isolation: isolate; overflow: clip; }
+[data-estendal]::before, [data-estendal]::after {
+  content: ''; pointer-events: none; position: absolute; z-index: 1;
+  width: min(13%, 70px); inset: 44px auto 0 0; background: left center / 100% 100% no-repeat;
+}
+[data-estendal]::after { left: auto; right: 0; }
+[data-estendal]:not([data-leve])::before { background-image: url('../art/praca/varanda-esquerda.webp'); }
+[data-estendal]:not([data-leve])::after { background-image: url('../art/praca/varanda-direita.webp'); }
+[data-inicio] [data-estendal] .j-fila {
+  --w: clamp(50px, calc((100% - 24px) / 4), 116px);
+  --margem: 14.4%; padding: clamp(44px, 12vw, 60px) var(--margem) 16px;
+  clip-path: inset(0 13.5%); scroll-padding-inline: var(--margem);
+  background: url('../art/praca/fio.svg') center top / 100% clamp(44px, 12vw, 60px) no-repeat;
+}
+[data-estendal] .j-fila .j-janela {
+  --volta: -6deg; --altura: 0px;
+  transform-origin: 50% 0; translate: 0 var(--altura); rotate: var(--volta);
+  border-radius: 0; padding: 4px 4px 0; background: #fcfcfb;
+  color: #141414; box-shadow: 0 1px 3px #15172b24, 0 6px 8px #10101a38;
+}
+[data-estendal] .j-janela:nth-child(4n+1) { --volta: 6deg; --altura: -6px; }
+[data-estendal] .j-janela:nth-child(4n+2) { --volta: 5deg; --altura: 3px; }
+[data-estendal] .j-janela:nth-child(4n) { --volta: -8deg; --altura: -9px; }
+[data-estendal] .j-janela::before {
+  content: ''; position: absolute; left: 47%; width: 5px; height: 22px; top: -15px;
+  z-index: 1; background: linear-gradient(90deg, #915928, #efb56f 55%, #bd8149);
+  box-shadow: 0 1px 2px #15171e45;
+}
+[data-estendal] .j-janela .j-aro { display: none; }
+[data-estendal] .j-janela[data-visto] .j-postal { filter: grayscale(.85); opacity: .8; }
+[data-inicio] [data-estendal] .j-nome { margin: 0; align-items: center; font: 700 16px/1.1 cursive; }
+[data-inicio] [data-estendal]:not([data-leve]) .j-nome { font-family: Estendal, cursive; }
+.j-postal, [data-estendal] .j-osso::after {
+  position: relative; overflow: hidden; width: 100%; aspect-ratio: .92; color: white;
   --tinta: #fff; --mar: .12; background: linear-gradient(135deg, #303541, #121317);
-  display: grid; align-content: center; padding: 49px 9px 28px;
+  display: grid; align-content: center; padding: 4px;
 }
+[data-estendal] .j-osso::after { content: ''; grid-row: 1; background: var(--rio); }
 .j-postal[data-tom="1"], .j-postal[data-tom="4"] { background: linear-gradient(135deg, #3163f2, #153a9d); }
 .j-postal[data-tom="3"], .j-postal[data-tom="5"] { background: linear-gradient(135deg, #234680, #091738); }
 .j-postal:not([data-imagem]) > span {
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-  overflow-wrap: anywhere; font: 700 .8125rem/1.26 'DM Sans', system-ui, sans-serif; letter-spacing: -.012em; color: #fff;
+  overflow-wrap: anywhere; font: 700 .8125rem/1.2 system-ui, sans-serif;
 }
-.j-postal > svg { position: absolute; top: 16px; right: 10px; }
-.j-postal[data-imagem] > :is(img,span), .j-postal[data-imagem]::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.j-postal[data-imagem]::after { content: ''; background: linear-gradient(transparent 46%, #000b); }
-[data-historias-capas] .j-fila .j-criar { --cara: 24px; background: #173575; align-items: center; }
-[data-historias-capas]:not([data-leve]) .j-criar { background: linear-gradient(#0b174028, #0b174000 40%, #08173bbd), url('../art/mini/h-ria-vertical.webp?no-inline') center / cover; }
-[data-historias-capas] .j-criar .j-mais { box-shadow: 0 0 0 2px white; margin-top: 5px; }
-[data-historias-capas] .j-criar .j-nome { justify-content: center; }
-[data-historias-capas] .j-fila .j-osso { background: var(--rio); }
-[data-historias-capas] .j-janela[data-visto] .j-postal { filter: grayscale(.85); }
+.j-postal > svg { justify-self: center; }
+.j-postal[data-imagem] > :is(img,span) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.j-postal[data-imagem] { background: #eee; }
+.j-criar .j-postal { background: #133acc; }
+[data-estendal]:not([data-leve]) .j-criar .j-postal {
+  background: #133acc url('../art/praca/azulejo.webp?no-inline') center / 100% 100%;
+}
+@media (forced-colors: none) {
+  [data-estendal]:not([data-leve]) .j-criar svg { visibility: hidden; }
+}
+[data-estendal][data-so] .j-fila { justify-content: center; }
 @media (hover: hover) and (pointer: fine) {
-  [data-inicio] .j-fila { scroll-padding-inline: 52px; }
   [data-inicio] .j-fila .j-janela:hover { box-shadow: 0 0 0 2px var(--folha), 0 0 0 4px var(--azul); }
 }
 
-/* O atalho é a própria linha de escrita. A única ação de criação preenchida fica na navegação. */
-[data-inicio] [data-nova] {
-  grid-column: 1; align-self: stretch; padding: 10px 16px; border-radius: 0;
-  border-bottom: 0; gap: 8px;
+/* A Praça */
+[data-inicio], [data-inicio] + div, [data-barra][data-zona=""], [data-abas][data-praca] {
+  --letra: Georgia, 'Times New Roman', serif;
+  --tinta-forte: light-dark(#101011, #f8f8f9);
+  color: var(--tinta-forte);
 }
-[data-inicio] [data-nova] > button { padding-inline: 8px; background: transparent; color: var(--apoio); border-radius: 12px; }
-[data-inicio] [data-nova] > button:hover { color: var(--azul); background: var(--rio); }
-[data-inicio] [data-atalhos] { gap: 0; }
-[data-inicio] [data-atalhos] > button { color: inherit; }
-[data-inicio] [data-atalhos] > button:first-child { color: var(--azul); }
-[data-inicio] [data-atalhos] > button:hover { background: var(--rio); color: var(--azul); }
-[data-inicio] [data-vistas] {
-  grid-column: 1; align-self: end; gap: 4px; padding: 0 8px; border-radius: 0;
+html[data-misto] [data-abas][data-praca] { color-scheme: light; }
+[data-barra][data-zona=""] { box-shadow: none; }
+[data-barra][data-zona=""] :is(a, button), [data-inicio] [data-vistas] > div:last-child button,
+[data-inicio] [data-cabecalho] :is(h1, button), [data-inicio] [data-agora] * { color: var(--tinta-forte); }
+[data-barra][data-zona=""] form label { background-color: var(--rio); color: var(--tinta-forte); }
+[data-barra][data-zona=""] form input { color: inherit; }
+[data-barra][data-zona=""] form input::placeholder { color: var(--apoio); }
+[data-barra][data-zona=""] [data-dica]:not(a, button) { color: var(--apoio); }
+[data-barra][data-zona=""] [data-correio] { display: none; }
+@media (max-width: 1000px) {
+  [data-barra][data-zona=""] [data-correio] { display: flex; position: relative; }
+  [data-barra][data-zona=""] [data-correio] + a { display: none; }
+  [data-barra][data-zona=""] > div > a:has([data-palavra]) {
+    width: clamp(136px, 44vw, 190px); height: clamp(48px, 13vw, 58px);
+    background-color: var(--azul); mask: url('../art/praca/assinatura.svg') left center / contain no-repeat;
+  }
+  [data-barra][data-zona=""] > div > a:has([data-palavra]) > * { display: none; }
+  [data-abas][data-praca] {
+    bottom: 0; width: 100%; max-width: none; padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    background: light-dark(#fffe, #151517f5); border-top: 1px solid light-dark(#d5daed, #38383a);
+  }
+  [data-abas][data-praca]::before, [data-praca] :is([data-rotulo], [data-pastilha]) { display: none; }
+  [data-abas][data-praca] > * { color: inherit; min-height: 54px; translate: none; }
+  [data-abas][data-praca] > :is(a, button) > span:first-child { transform: none; }
+  [data-abas][data-praca] > a svg { width: 28px; height: 28px; stroke-width: 1.65; mask: none; }
+  [data-abas][data-praca] > a:first-child svg, [data-abas][data-praca] > button:nth-child(3) svg { opacity: 0; }
+  [data-abas][data-praca] > a:first-child { background: url('../art/praca/praca.svg') center / 42px auto no-repeat; }
+  [data-abas][data-praca] > button:nth-child(3) {
+    width: min(100%, 66px); height: 54px; background: url('../art/praca/publicar.svg') center / contain no-repeat;
+    transform: none; box-shadow: none;
+  }
+  [data-abas][data-praca] > button:last-child [data-cara] { scale: 1.5; }
+  [data-abas][data-praca] > button:last-child [data-selo] { scale: .75; }
+  [data-barra][data-zona=""] [data-correio] > span {
+    width: 10px; height: 10px; min-width: 0; overflow: hidden; padding: 0;
+    top: 6px; right: 3px; color: transparent; box-shadow: 0 0 0 2px var(--folha);
+  }
 }
+@media (max-width: 640px) {
+  [data-barra][data-zona=""] form { margin-left: auto; }
+  [data-barra][data-zona=""] form label { padding-inline: 9px; background: transparent; }
+  [data-barra][data-zona=""] form svg { width: 24px; height: 24px; stroke-width: 2; }
+  [data-barra][data-zona=""] [data-correio] svg { display: none; }
+  [data-barra][data-zona=""] [data-correio]::before {
+    content: ''; width: 38px; height: 30px; background: currentColor;
+    mask: url('../art/praca/mensagens.svg') center / contain no-repeat;
+  }
+}
+[data-inicio] [data-vistas] { grid-column: 1; align-self: end; gap: 4px; padding: 0 8px; border-radius: 0; }
 [data-inicio] [data-vistas] > div { margin: 0; }
-[data-inicio] [data-separadores] {
-  padding: 0 12px 0 0; gap: 2px; scroll-padding-inline: 8px;
-  mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent);
-}
+[data-inicio] [data-vistas] > div:last-child button svg { width: 26px; height: 26px; stroke-width: 1.5; }
+[data-inicio] [data-separadores] { padding: 0; gap: 4px; scroll-padding-inline: 8px; mask: none; }
 [data-inicio] [data-separadores] > button {
-  justify-content: center; flex: 1 0 auto; min-height: 48px; padding-inline: 10px;
-  color: var(--apoio); background: transparent; border-radius: 8px; font-size: .875rem;
+  position: relative; flex: 1 0 auto; justify-content: center;
+  min-height: 54px; padding: 0 6px 6px; background: transparent;
+  color: var(--tinta-forte); font: 400 clamp(14px, 4.3vw, 20px)/1.2 'DM Sans', system-ui, sans-serif;
+  letter-spacing: -.024em;
 }
-[data-inicio] [data-separadores] svg { display: none; }
-[data-inicio] [data-separadores] > button[aria-pressed=true] { font-weight: 700; }
-[data-inicio] [data-separadores] > button:is([aria-pressed=true], :hover) { color: var(--azul); }
-[data-inicio] [data-separadores] > span { background: none; box-shadow: none; }
-[data-inicio] [data-separadores] > span::before { content: none; }
-[data-inicio] [data-separadores] > span::after {
-  inset: auto 8px 0; height: 3px; width: auto; border-radius: 99px; background: var(--azul);
+[data-inicio] [data-separadores] > button:first-of-type { flex-grow: .6; }
+[data-inicio] [data-separadores] :is(svg, [data-dia][aria-hidden]) { display: none; }
+[data-inicio] [data-separadores] > button[aria-pressed=true] {
+  color: var(--azul); font: 700 clamp(20px, 6vw, 25px)/1 var(--letra);
 }
+[data-inicio] [data-separadores] > button[aria-pressed=true]::after {
+  content: ''; position: absolute; bottom: 5px; width: 56px; height: 10px;
+  background: var(--azul); mask: url('../art/praca/ondas.svg') center / contain no-repeat;
+}
+
 [data-inicio] + div [data-colunas] > [data-fluxo] { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; }
 [data-inicio] + div [data-painel] > div:first-child :is(a, button) { color: var(--azul); }
 [data-inicio] + div [data-pedido] + [data-pedido] { padding-top: 12px; border-top: 1px solid var(--linha); }
@@ -161,12 +231,6 @@ header[data-inicio]::before { content: none; }
 [data-inicio] + div [data-texto] {
   font: 400 1rem/1.45 'DM Sans', system-ui, sans-serif; letter-spacing: -.008em;
   padding-top: 10px; text-wrap: pretty;
-}
-[data-inicio] + div [data-fio-curto] [data-conteudo] > div:first-of-type { position: relative; padding-left: 60px; }
-[data-inicio] + div [data-fio-curto] [data-texto] { padding-top: 3px; font-size: 1rem; }
-[data-inicio] + div [data-fio-curto] [data-conteudo]:has(> [data-resposta]) > div:first-of-type::before {
-  content: ''; position: absolute; width: 2px; left: calc(var(--espaco) + 23px);
-  top: 12px; bottom: 2px; border-radius: 99px; background: var(--linha);
 }
 [data-inicio] + div [data-interacoes] {
   margin: 4px calc(var(--espaco) - 8px) 0; padding-block: 0; border: 0;
@@ -206,13 +270,13 @@ header[data-inicio]::before { content: none; }
   .j-topo { padding: 0 14px; }
   .j-topo > div { gap: 16px; }
   [data-inicio] .j-fila { padding: 4px 14px 12px; gap: 8px; --margem: 14px; }
-  [data-inicio] [data-historias-capas] .j-fila { --w: clamp(98px, 26vw, 110px); }
-  [data-inicio] .j-largo, [data-inicio] [data-nova], [data-inicio] [data-vistas],
+  [data-inicio] [data-estendal] .j-topo { display: none; }
+  [data-estendal]::before, [data-estendal]::after { top: 0; }
+  [data-inicio] .j-largo, [data-inicio] [data-vistas],
   [data-inicio] + div :is([data-intervalo], article[data-p] > div, [data-fluxo] > section) { border-inline: 0; }
   [data-inicio] .j-largo { border-top: 0; }
-  [data-inicio] [data-nova] { padding: 6px 16px; gap: 4px; }
   [data-inicio] [data-vistas] { padding: 0 6px; }
-  [data-inicio] [data-separadores] > button { flex-grow: 0; min-height: 44px; }
+
   [data-inicio] + div [data-p] header { margin-top: 12px; }
   [data-inicio] + div [data-interacoes] { gap: clamp(0px, 1.4cqi, 8px); }
   [data-inicio] + div [data-reacoes] > button { min-height: 44px; }
@@ -221,12 +285,101 @@ header[data-inicio]::before { content: none; }
   [data-inicio] + div [data-fio-curto] [data-reacoes] button > [aria-hidden=true]:first-child:has([data-cara]) { display: none; }
 }
 @media (max-width: 374px) {
-  [data-inicio] + div [data-fio-curto] [data-conteudo] > div:first-of-type { padding-left: 0; }
-  [data-inicio] + div [data-fio-curto] [data-conteudo] > div:first-of-type::before { display: none; }
-  [data-inicio] + div [data-fio-curto] [data-texto] { padding-top: 8px; }
   .j-topo > div { gap: 8px; }
 }
 @media (forced-colors: active) {
   [data-inicio] [data-separadores] > button[aria-pressed=true] { border-bottom: 3px solid Highlight; }
-  [data-inicio] .j-aro, [data-historias-capas] .j-janela { outline: 1px solid CanvasText; }
+  [data-inicio] .j-aro, [data-estendal] .j-janela { outline: 1px solid CanvasText; }
+}
+
+/* A fotografia de perfil fica dentro do selo, com a presença por cima. */
+[data-inicio] + div [data-p] header { padding-left: 94px; min-height: 56px; }
+[data-inicio] + div [data-p] header > a:first-child {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 0;
+}
+[data-inicio] + div [data-p] header > a:first-child::before {
+  content: ''; position: absolute; inset: 0; border: 4px solid var(--azul);
+  mask: radial-gradient(circle at center, transparent 1.4px, #000 1.8px) -3.5px -3.5px / 7px 7px;
+}
+[data-inicio] + div [data-p] header > a:first-child::after {
+  content: ''; position: absolute; width: 32px; height: 22px; left: 100%; top: 28%;
+  background: var(--azul); mask: url('../art/praca/carimbo.svg') left center / contain no-repeat;
+}
+[data-inicio] + div [data-p] header [data-cara] > :first-child { border: 2px solid var(--folha); border-radius: 0; }
+[data-inicio] + div [data-autor] { line-height: 1.2; }
+[data-inicio] + div [data-autor] > a { font: 700 20px/1.2 var(--letra); letter-spacing: -.025em; }
+[data-inicio] + div [data-autor] > span:has([data-abrir]) { color: var(--apoio); font-size: .875rem; }
+[data-inicio] + div [data-autor] + span button svg { transform: rotate(90deg); color: var(--tinta-forte); width: 24px; height: 24px; }
+[data-inicio] + div [data-convite] [data-texto][data-breve] {
+  font: 700 clamp(25px, 7.85vw, 39px)/1.12 var(--letra); letter-spacing: -.012em; padding-top: 8px;
+}
+.convite { margin: 8px 4px 0; }
+.convite > a { display: block; }
+.convite > a > strong { display: block; margin: 0 12px 8px; }
+.convite-capa { display: block; position: relative; }
+.convite-capa[data-foto] { aspect-ratio: 1.61; background: var(--rio); overflow: hidden; }
+.convite-capa[data-foto] > :first-child { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.convite-capa time {
+  display: flex; width: fit-content; gap: 4px; align-items: center; padding: 3px 9px;
+  margin-left: 10px; font-size: .8125rem; font-weight: 500; border-radius: 8px;
+  background: var(--folha); color: var(--tinta-forte);
+}
+.convite-capa[data-foto] time { position: absolute; bottom: 10px; }
+.convite-capa time svg { color: var(--azul); }
+.convite-lugares {
+  display: flex; align-items: center; gap: 8px; padding: 10px 4px 6px 10px;
+  font-size: 1rem; line-height: 1.2; font-weight: 600; letter-spacing: -.02em;
+}
+.convite-lugares > button {
+  display: flex; align-items: center; justify-content: center; gap: 8px; margin-left: auto;
+  background: #103deb; padding: 6px 14px; min-height: 44px; color: white; border-radius: 12px;
+}
+.convite-lugares > button[aria-pressed=true] { color: var(--azul); background: var(--rio); }
+.convite-lugares > button:enabled:hover { filter: brightness(.9); }
+.convite-lugares > button:disabled { opacity: .65; }
+[data-convite]:not([data-acoes]) :is([data-reacoes], [data-interacoes]) { display: none; }
+[data-inicio] + div [data-convite] [data-resposta] {
+  position: relative; width: calc(100% - 54px); display: inline-flex; vertical-align: middle;
+  padding: 6px 0 6px 40px; gap: 8px; min-height: 44px; align-items: center;
+}
+[data-convite]:not([data-acoes]) [data-resposta]::before {
+  content: ''; position: absolute; left: 24px; top: -9px; width: 18px; height: 28px;
+  border-left: 1px solid var(--azul); border-bottom: 1px solid var(--azul); border-bottom-left-radius: 16px;
+}
+[data-inicio] + div [data-convite] [data-resposta] > span:last-child > span:first-child { font-size: 1rem; }
+[data-convite] [data-resposta] strong { font: 700 1rem/1.4 var(--letra); margin-right: 4px; }
+[data-convite] [data-resposta] strong + span { display: inline; }
+.convite-gosto { display: inline-grid; vertical-align: middle; width: 48px; height: 44px; place-items: center; }
+.convite-gosto[aria-pressed=true] { color: var(--azul); }
+[data-inicio] + div [data-convite] [data-responder] { display: flex; min-height: 44px; padding-inline: 20px; }
+[data-convite] [data-responder] [data-cara] { display: none; }
+[data-inicio] + div [data-convite] [data-responder] > span:last-child {
+  background: none; color: var(--apoio); border-radius: 0; border-bottom: 1px solid currentColor; padding: 4px 0;
+}
+[data-convite] [data-responder]::after {
+  content: ''; width: 30px; height: 24px; background: var(--azul); mask: url('../art/praca/enviar.svg') center / contain no-repeat;
+}
+@media (max-width: 400px) {
+  .convite-lugares { font-size: .875rem; gap: 4px; padding-inline: 6px; }
+  .convite-lugares > button { padding-inline: 10px; gap: 4px; }
+}
+@media (max-width: 359px) {
+  .convite-lugares > [aria-hidden] { display: none; }
+  [data-inicio] + div [data-p] header { padding-left: 68px; }
+  [data-inicio] + div [data-p] header > a:first-child::after { display: none; }
+}
+
+@media (min-width: 641px) {
+  [data-inicio] [data-estendal] .j-fila {
+    --margem: 78px; --w: clamp(72px, calc((100% - 32px) / 5), 110px);
+    clip-path: inset(0 70px);
+  }
+  [data-estendal]::before, [data-estendal]::after { width: 70px; }
+}
+@media (forced-colors: active) {
+  [data-abas][data-praca] > a:first-child svg, [data-abas][data-praca] > button:nth-child(3) svg { opacity: 1; }
+  [data-barra][data-zona=""] [data-correio] svg { display: block; }
+  [data-barra][data-zona=""] [data-correio]::before { content: none; }
+  [data-barra][data-zona=""] > div > a:has([data-palavra]) { mask: none; }
+  [data-barra][data-zona=""] > div > a:has([data-palavra]) > [data-palavra] { display: block; }
 }

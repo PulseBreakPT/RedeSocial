@@ -8,7 +8,9 @@ import { rpc } from '../api/backend';
 import { openHidden } from '../features/PostCard';
 import { toast } from '../ui/toast';
 import { fire, touch, useGet, useMe } from '../api/queries';
-import { ComposerInvite } from '../features/ComposerInvite';
+import { openForecast } from '../features/Weather';
+import { FeedInvite } from '../features/FeedInvite';
+import { invitation } from '../features/Invitation';
 import { Aside, With } from '../features/people';
 import { Columns, Feed, refreshFeed, Slot } from '../features/PostList';
 import { Return } from '../features/Return';
@@ -40,25 +42,39 @@ function FeedTopics() {
 }
 const BETWEEN = { 3: <Slot><Today /><Return /></Slot>, 6: <Slot><Start /></Slot>, 9: <FeedTopics /> };
 const KEY = 'largo:feed', read = () => { try { return (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).getItem(KEY); } catch { return null; } };
+const tabs = () => [
+  { id: 'paraTi', label: t('Praça'), icon: House },
+  { id: 'aSeguir', label: t('A seguir'), icon: UserRound },
+  { id: 'perto', label: t('Por perto'), icon: MapPin },
+];
 export default function Home() {
+  const [contacts, setContacts] = useState(false);
   const me = useMe(), { data: lists } = useGet('getLists'), { data: people } = useGet('getPeople'), here = people?.filter((p) => p.friendship === 'amigo' && p.online) ?? [], navigate = useNavigate(), [unseen, setUnseen] = useState(false), calmOn = (me.settings.semSugestoes ?? 0) > Date.now(), [wanted, set] = useState(() => read() ?? (me.settings.feed === 'recente' ? 'recente' : 'paraTi')), now = new Date(), week = now.toLocaleDateString(locale, { weekday: 'long' }), day = now.toLocaleDateString(locale, { day: 'numeric', month: 'long' });
   const pick = (v: string) => { set(v); try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).setItem(KEY, v); } catch { /* só nesta página */ } };
   // Uma lista que entretanto se apagou não deixa o Início vazio.
-  const scope = wanted.startsWith('lista:') && lists && !lists.some((l) => `lista:${l.id}` === wanted) ? 'paraTi' : wanted, list = lists?.find((l) => `lista:${l.id}` === scope), scopes = [{ id: 'paraTi', label: t('Para ti'), icon: House }, { id: 'recente', label: t('Recente'), icon: Clock }, { id: 'amigos', label: t('Amigos'), icon: UserRound }, { id: 'perto', label: t('Perto'), icon: MapPin }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound }, { id: 'favoritos', label: t('Favoritos'), icon: Star }, ...(list ? [{ id: scope, label: list.name, icon: ListFilter }] : [])];
+  const scope = wanted.startsWith('lista:') && lists && !lists.some((l) => `lista:${l.id}` === wanted) ? 'paraTi' : wanted, list = lists?.find((l) => `lista:${l.id}` === scope), filters = [{ id: 'recente', label: t('Recente'), icon: Clock }, { id: 'amigos', label: t('Amigos'), icon: UserRound }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound }, { id: 'favoritos', label: t('Favoritos'), icon: Star }, ...(list ? [{ id: scope, label: list.name, icon: ListFilter }] : [])];
+  const active = filters.find(f => f.id === scope);
+  const scopes = active ? [...tabs(), active] : tabs();
   return (
     <Page title={t('Início')} say={[`${t(greeting(now))},`, firstName(me.name)]} sub={<span data-agora data-ria={saving() ? undefined : ""}><span>{week[0]!.toUpperCase()}{week.slice(1)}, {day}</span>{here.length > 0 && <span><With who={here} say={here.length === 1 ? t('está no Lusorae') : t('estão no Lusorae')} /></span>}</span>}
-      lean tabEnd={<Menu label={t('Opções do Início')} icon={SlidersHorizontal} items={() => [...(!me.minor ? (['equilibrio','amigos','assuntos','terra'] as const).map((prioridade,i)=>({
+      lean tabEnd={<Menu label={t('Opções do Início')} icon={SlidersHorizontal} items={() => [
+        ...filters.slice(0, 4).map(f => ({ label: f.label, icon: f.icon, on: f.id === scope, run: () => pick(f.id) })),
+        ...(here.length ? [{ label: t('Amigos online'), icon: UsersRound, on: contacts, run: () => setContacts(!contacts) }] : []),
+        { label: t('Ver o tempo'), icon: MapPin, run: openForecast },
+        ...(!me.minor ? (['equilibrio','amigos','assuntos','terra'] as const).map((prioridade,i)=>({
         label: ['Equilibrar o início','Dar mais peso aos amigos','Dar mais peso aos assuntos','Dar mais peso à minha terra'][i], icon: SlidersHorizontal,
         on: (me.settings.prioridade ?? 'equilibrio') === prioridade,
         run: () => { fire('updateSettings',{prioridade}); pick('paraTi'); }
       })) : []), { label: t('Abrir sempre em Para ti'), note: t('Primeiro a tua gente, depois o resto'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem escolhas nossas'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Gerir as minhas listas'), icon: ListPlus, run: () => void navigate('/amigos?ver=listas') }, { label: t('Só o que ainda não vi'), icon: EyeOff, on: unseen, run: () => setUnseen(!unseen) }, calmOn ? { label: t('Retomar as sugestões'), note: t('Em pausa até {when}', { when: fullDate(me.settings.semSugestoes!) }), icon: CirclePlay, run: () => { fire('updateSettings', { semSugestoes: 0 }); touch('posts'); } } : { label: t('Pausar sugestões por uma semana'), note: t('Em Para ti, só a tua gente e as tuas comunidades'), icon: CirclePlay, run: () => { void rpc('updateSettings', { semSugestoes: Date.now() + 7 * 864e5 }).then(() => { touch('me', 'posts'); toast(t('Durante uma semana só vês a tua gente.')); }, (e: Error) => toast(e.message)); } }, { label: t('O que escondi'), icon: History, run: openHidden }, { label: t('Acertar o que vejo'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} />}
-      actions={<IconButton label={t('Atualizar')} icon={RefreshCw} style={hideOnPhone} onClick={()=>void refreshFeed(scope==='perto'?undefined:scope,unseen)} />} above={<><Stories here={here} /><ComposerInvite /></>}
+      actions={<IconButton label={t('Atualizar')} icon={RefreshCw} style={hideOnPhone} onClick={()=>void refreshFeed(scope==='perto'?undefined:scope,unseen)} />} above={<Stories here={here} showContacts={contacts} onChange={setContacts} />}
       tabs={scopes} tab={scope} onTab={pick}>
       <Columns side={<Aside />}>
         {unseen && scope !== 'perto' && <div className="inicio-filtro"><button type="button" onClick={() => setUnseen(false)} aria-label={t('Mostrar também as publicações já vistas')}>
           <EyeOff size={16} aria-hidden />{t('Só por ver')}<X size={16} aria-hidden />
         </button></div>}
+        <FeedInvite.Provider value={invitation}>
         {scope === 'perto' ? <Town /> : <Feed key={`${scope}${unseen}`} scope={scope} unseen={unseen} between={scope === 'paraTi' ? BETWEEN : undefined} go={(k) => { pick(k); scrollTo({ top: 0 }); }} />}
+        </FeedInvite.Provider>
       </Columns>
     </Page>
   );

@@ -15,11 +15,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="preload" href="/fonts/Manrope.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/DMSans.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       /* O que se vê antes de a aplicação chegar: a moldura, a marca e as barras, nos sítios onde vão ficar. Quem a mostra é o arranque.js. */
-      @font-face { font-family: Manrope; src: url(/fonts/Manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
       html[data-abre]:not([class]) { background: #1b1819 }
       html[data-abre]:not([class]) body { margin: 0 }
       [data-abertura] { display: none; min-height: 100dvh; overflow: hidden; background: #1b1819; color: #fff; font: 700 25px/1 Manrope, system-ui, sans-serif; letter-spacing: -.05em; -webkit-text-size-adjust: 100% }
