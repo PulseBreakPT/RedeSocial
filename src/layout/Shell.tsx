@@ -5,6 +5,7 @@ import {
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
+import type { Chat, Person } from '../../core/types';
 import { useAuth, useAuthDo, useGet, useGetIf, useMe, useOnline } from '../api/queries';
 import { BRAND } from '../brand';
 import { Mark, Wordmark } from '../ui/Mark';
@@ -132,11 +133,12 @@ export function useHomeNews(at: string) {
   return at !== '/' && waiting.some((k) => !known.current.has(k.post));
 }
 export const newsLabel = (label: string, news?: boolean) => news ? `${label} (${t('publicações novas')})` : label;
-function NavLink({ to, icon, label, count = 0, lead, rail, news }: { to: string; /** Um ponto, sem número: há coisas novas à espera. */ news?: boolean; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
+function NavLink({ to, icon, label, count = 0, who, lead, rail, news }: { to: string; /** Quem está à espera de resposta. */ who?: Person | Chat | undefined; /** Um ponto, sem número: há coisas novas à espera. */ news?: boolean; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
   return (
     <Go data-nav data-ui-chrome={icon ? '' : undefined} to={to} {...(rail && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} aria-label={newsLabel(navCountLabel(to, label, count), news)} {...(to === '/' && { onClick: (e: MouseEvent<HTMLAnchorElement>) => homeAgain(e, current) })} style={[s.link, current && s.linkOn]}>
       {icon ? <Icon as={icon} size={22} /> : lead}<span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{label}</span>
+      {!rail && count > 0 && who && <Avatar who={who} size={24} />}
       {count > 0 && <span {...stylex.props(s.pill, rail && s.railPill)}><span aria-hidden><Roll n={count} max={99} /></span></span>}
       {news && <span aria-hidden {...stylex.props(s.newsDot, rail && s.newsRail)} />}
     </Go>
@@ -145,7 +147,13 @@ function NavLink({ to, icon, label, count = 0, lead, rail, news }: { to: string;
 
 export function useCounts() {
   const { data: chats } = useGet('getChats'), { data: notices } = useGet('getNotices'), { data: people } = useGet('getPeople');
-  return { messages: chats?.reduce((n, x) => n + (x.muted || x.archived ? 0 : x.unread), 0) ?? 0, notices: notices?.filter((n) => !n.read).length ?? 0, requests: people?.filter((p) => p.friendship === 'recebido').length ?? 0 };
+  // A cara de quem escreveu. Conversas trancadas, secretas e pedidos de mensagem não mostram de quem são.
+  const wrote = chats?.find((x) => x.unread && !(x.muted || x.archived || x.locked || x.secret || x.request));
+  return {
+    writer: wrote?.isGroup ? wrote : wrote?.people[0] ?? wrote,
+    asking: people?.find((p) => p.friendship === 'recebido'),
+    messages: chats?.reduce((n, x) => n + (x.muted || x.archived ? 0 : x.unread), 0) ?? 0, notices: notices?.filter((n) => !n.read).length ?? 0, requests: people?.filter((p) => p.friendship === 'recebido').length ?? 0,
+  };
 }
 
 const find = () => document.querySelector<HTMLInputElement>('main [role=search] input, #pesquisa-topo')?.focus();
@@ -184,9 +192,9 @@ function SideNav({ onSignOut, rail, news }: { onSignOut: () => void; rail: boole
       <div {...stylex.props(s.group)}>
         <NavLink to="/" icon={House} label={t('Início')} rail={rail} news={news} />
         <NavLink to="/explorar" icon={Compass} label={t('Explorar')} rail={rail} />
-        <NavLink to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} rail={rail} />
+        <NavLink to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} who={count.writer} rail={rail} />
         <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} rail={rail} />
-        <NavLink to="/amigos" icon={UserRoundPlus} label={t('Amigos')} count={count.requests} rail={rail} />
+        <NavLink to="/amigos" icon={UserRoundPlus} label={t('Amigos')} count={count.requests} who={count.asking} rail={rail} />
         {all && <>
         <NavLink to="/grupos" icon={UsersRound} label={t('Comunidades')} rail={rail} />
         <NavLink to="/eventos" icon={CalendarDays} label={t('Eventos')} rail={rail} />

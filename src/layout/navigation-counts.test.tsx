@@ -32,6 +32,14 @@ it('atualiza o plural e retira a contagem ao chegar a zero',async()=>{
  await act(async()=>seed(true));await within(side).findByRole('link',{name:'Mensagens'},slow);expect(within(side).getByRole('link',{name:'Notificações'})).toBeTruthy();expect(within(side).getByRole('link',{name:'Amigos'})).toBeTruthy();
  expect(within(screen.getByRole('navigation',{name:'Acessos principais'})).getByRole('link',{name:'Mensagens'})).toBeTruthy();
 },45000);
+it('mostra a cara de quem escreveu, menos nas conversas trancadas, secretas e nos pedidos',async()=>{
+ await draw();const side=await screen.findByRole('navigation',{name:'Navegação principal'},slow),de=(id:string,extra:Partial<Chat>={}):Chat=>({...chat,id,isGroup:false,unread:1,people:[{...person,id:`p-${id}`,name:id}],...extra});
+ const caras=()=>within(side).getByRole('link',{name:/^Mensagens/}).querySelectorAll('[data-cara]').length;
+ await act(async()=>queryClient.setQueryData(q('getChats').queryKey,[de('a',{locked:true}),de('b',{secret:true}),de('c',{request:true}),de('d',{muted:true})]));
+ await within(side).findByRole('link',{name:'Mensagens (3 por ler)'},slow);expect(caras()).toBe(0);
+ await act(async()=>queryClient.setQueryData(q('getChats').queryKey,[de('a',{locked:true}),de('e'),de('f')]));
+ await vi.waitFor(()=>expect(caras()).toBe(1),slow);
+},45000);
 it('não expõe contagens da cache sem sessão autenticada',async()=>{
  await draw(false);await screen.findByLabelText('Nome',{},slow);expect(screen.queryByRole('navigation',{name:'Navegação principal'})).toBeNull();expect(screen.queryByRole('navigation',{name:'Acessos principais'})).toBeNull();expect(screen.queryByRole('link',{name:/101 por ler|101 por ver/})).toBeNull();
 },45000);

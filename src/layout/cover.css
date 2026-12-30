@@ -34,7 +34,7 @@
 [data-lateral] [data-nav][aria-current]::before { content: ''; position: absolute; width: 3px; height: 20px; border-radius: 99px; background: light-dark(#2a5cea, #88a4f3); left: 0; }
 [data-lateral] [data-nav] { gap: 16px; }
 [data-lateral] nav > button:first-of-type { min-height: 48px; font-size: 1rem; }
-[data-lateral] [data-nav]:has([data-cara]) { gap: 12px; }
+[data-lateral] [data-nav]:has(> [data-cara]:first-child) { gap: 12px; }
 [data-abas] > :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 [data-barra] [role=search] label:focus-within { outline: 2px solid light-dark(#2a5cea, #9fb5f6); outline-offset: -2px; }
 @media (max-width: 640px) {
