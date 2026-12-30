@@ -1,7 +1,7 @@
 // Dentro de uma comunidade: as boas-vindas, o meu nível, as etiquetas e a ordem dos canais.
 import { EllipsisVertical, GripVertical, MessageCircle } from 'lucide-react';
 import * as stylex from '@stylexjs/stylex';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Chat, Group } from '../../core/types';
 import { useDo, useMe } from '../api/queries';
 import { openComposer } from '../layout/composer-state';
@@ -31,8 +31,21 @@ function Welcome({ g, onClose }: { g: Group; onClose: () => void }) {
 }
 /** As etiquetas que cada um põe a si próprio. */
 export function PickBadge({ g }: { g: Group }) {
-  const open = g.roles.filter((r) => r.open), given = g.badge && !open.some((r) => r.id === g.badge), go = useDo('pickBadge'), [now, setNow] = useState(g.badge ?? ''); if (!g.joined || !open.length || given) return null;
-  return <Stack gap={12}><Text kind="strong">{t('A tua etiqueta')}</Text><Chips label={t('A tua etiqueta')} value={now} onChange={(k) => { const next = k === now ? '' : k; setNow(next); go.mutate({ id: g.id, ...(next && { badge: next }) }); }} options={open.map((r) => [r.id, r.name])} /></Stack>;
+  const open = g.roles.filter((r) => r.open), given = g.badge && !open.some((r) => r.id === g.badge), go = useDo('pickBadge');
+  const observed = g.badge ?? '', scope = JSON.stringify([g.id, g.joined, observed]), [confirmed, setConfirmed] = useState({ scope, value: observed, revision: 0 }), lock = useRef(false), lastRevision = useRef(-1);
+  // Uma prop mais recente tem prioridade sobre a última resposta desta instância.
+  const now = confirmed.scope === scope ? confirmed.value : observed;
+  if (confirmed.scope !== scope) setConfirmed({ scope, value: observed, revision: confirmed.revision + 1 });
+  if (!g.joined || !open.length || given) return null;
+  const pick = (k: string) => {
+    if (lock.current || go.isPending) return;
+    lock.current = true;
+    const revision = confirmed.revision; lastRevision.current = revision;
+    const next = k === now ? '' : k;
+    void go.mutateAsync({ id: g.id, ...(next && { badge: next }) }).then(() => setConfirmed((old) => old.scope === scope && old.revision === revision ? { ...old, value: next } : old), () => {}).finally(() => { lock.current = false; });
+  };
+  const current = go.variables?.id === g.id;
+  return <Stack gap={12}><Text kind="strong">{t('A tua etiqueta')}</Text><div><Chips label={t('A tua etiqueta')} value={now} disabled={go.isPending} onChange={pick} options={open.map((r) => [r.id, r.name])} /><div role="status">{current && (go.isPending ? <Text kind="small">{t('A guardar a etiqueta…')}</Text> : go.isError && lastRevision.current === confirmed.revision ? <Text kind="small">{t('Não foi possível guardar a etiqueta. Tenta novamente.')}</Text> : go.isSuccess && lastRevision.current === confirmed.revision && now === (go.variables?.badge ?? '') ? <Text kind="small">{t('Etiqueta atualizada.')}</Text> : null)}</div></div></Stack>;
 }
 export function ChannelOrder({ g, list, onClose }: { g: Group; list: Chat[]; onClose: () => void }) {
   const [ids, setIds] = useState(list.map((ch) => ch.id)), name = (k: string) => list.find((ch) => ch.id === k)?.name ?? '', { box, grip, move } = useReorder(ids, (k, to) => setIds(placed(ids, k, to))), save = useDo('orderChannels', { done: onClose });

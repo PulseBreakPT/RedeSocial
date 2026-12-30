@@ -22,6 +22,7 @@ import './settings.css';
 import { MORE_TONES, prefsSaved, setPrefs, setTone, START, usePrefs, type Prefs } from '../lib/prefs';
 import { pushState, setPush } from '../lib/pwa';
 import { clearStoryDrafts } from '../lib/storyDrafts';
+import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { ago, clock, download, firstName, fold, minutes, shortDay } from '../lib/util';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Go, GoButton, Heading, Icon, PAPERS } from '../ui/controls';
@@ -139,13 +140,18 @@ export function Data() {
   const go = () => {
     if (pending.current || !parts.length) return;
     pending.current = true; setBusy(true); setFailed(false);
-    void tryIt(async () => {
+    const epoch = sessionDraftEpoch();
+    void (async () => {
       try {
         const d = await rpc('exportData', { parts: parts as (typeof PARTS)[number][0][] });
+        // A resposta pode terminar depois de uma mudança de conta nesta visita.
+        if (epoch !== sessionDraftEpoch()) return;
         if (how === 'ler') download('lusorae-dados.html', new Blob([toPage(d)], { type: 'text/html' }));
         else download('lusorae-dados.json', new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
-      } catch (e) { setFailed(true); throw e; }
-    }).finally(() => { pending.current = false; setBusy(false); });
+        void queryClient.invalidateQueries({ queryKey: ['seguranca'] });
+      } catch (e) { if (epoch === sessionDraftEpoch()) { setFailed(true); toast(t((e as Error).message)); } }
+      finally { pending.current = false; setBusy(false); }
+    })();
   };
   return <Block title={t('Os teus dados')} sub={t('Uma cópia do que publicaste, escreveste e escolheste. É tua, e só tu a recebes.')}><fieldset disabled={busy} aria-label={t('Seleção da exportação')} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: 'grid', gap: 16 }}><Stack gap={16}>{PARTS.map(([k, name, hint]) => <CheckRow key={k} label={t(name)} hint={t(hint)} checked={parts.includes(k)} onChange={(on) => { if (!pending.current) setParts((l) => (on ? [...l, k] : l.filter((x) => x !== k))); }} />)}</Stack><Segments label={t('Formato')} value={how} onChange={(v) => { if (!pending.current) setHow(v); }} options={[['ler', t('Página para ler')], ['json', t('Ficheiro completo')]]} /><Text kind="muted">{how === 'ler' ? t('Abre em qualquer navegador, com resumo e campos completos das partes escolhidas.') : t('Em JSON, com os campos das partes escolhidas, para outro programa.')}</Text></fieldset><div><Button variant="primary" disabled={busy || !parts.length} progress={busy || null} onClick={go}>{t('Exportar')}</Button></div><div role="status" style={busy ? undefined : { position: 'absolute' }}>{busy && <Text kind="muted">{t('A preparar o ficheiro com as opções escolhidas…')}</Text>}</div>{failed && <div role="alert"><Text kind="muted">{t('Não foi possível preparar a exportação. As opções foram mantidas. Tenta novamente.')}</Text></div>}</Block>;
 }

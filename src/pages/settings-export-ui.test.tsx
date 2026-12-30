@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Data } from './Settings';
 import { rpc } from '../api/backend';
 import { download } from '../lib/util';
+import { clearDraftSession } from '../lib/sessionDrafts';
+import { toast } from '../ui/toast';
 
 vi.mock('../api/backend', async (original) => ({ ...await original<typeof import('../api/backend')>(), rpc: vi.fn() }));
 vi.mock('../lib/util', async (original) => ({ ...await original<typeof import('../lib/util')>(), download: vi.fn() }));
@@ -54,5 +56,30 @@ describe('exportação: seleção coerente durante a preparação', () => {
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
     expect(rpc).toHaveBeenLastCalledWith('exportData', { parts: selected });
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('exportação: resposta após mudança de sessão', () => {
+  it('não descarrega o ficheiro antigo após mudar de sessão e permite nova exportação', async () => {
+    let finish!: (value: unknown) => void;
+    vi.mocked(rpc).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }) as never).mockResolvedValueOnce({ teste: 'nova sessão fictícia' } as never);
+    open(); fireEvent.click(exportButton());
+    clearDraftSession(false);
+    await act(async () => finish({ teste: 'sessão fictícia anterior' }));
+    expect(download).not.toHaveBeenCalled();
+    expect(exportButton().disabled).toBe(false);
+    fireEvent.click(exportButton());
+    await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+  });
+  it('não mostra erro da exportação antiga após mudar de sessão', async () => {
+    let fail!: (error: Error) => void;
+    vi.mocked(rpc).mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }) as never);
+    open(); fireEvent.click(exportButton());
+    clearDraftSession(false);
+    await act(async () => fail(new Error('Erro fictício de sessão anterior.')));
+    expect(download).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
+    expect(exportButton().disabled).toBe(false);
   });
 });
