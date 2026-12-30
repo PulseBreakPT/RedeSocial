@@ -15,6 +15,7 @@ import { saveMedia } from './save-media';
 import { toast } from './toast';
 import { still } from './motion';
 import { between, OUT, pace, rich, rubber, spring, TIME } from './motor/spring';
+import { photoGeometry } from './lightbox-geometry';
 import './lightbox.css';
 
 const CLOSE = 2.5, MAX = 5;
@@ -31,7 +32,7 @@ export function Lightbox({ media, start = 0, of, onClose }: { media: Shown[]; st
   const ref = useRef<HTMLDialogElement>(null), stage = useRef<HTMLDivElement>(null), item = useRef<HTMLDivElement>(null), glow = useRef<HTMLCanvasElement>(null), [i, setI] = useState(start), [names, setNames] = useState(true), [near, setNear] = useState(false), m = media[i]!, film = m.kind === 'video', came = useRef(0), first = useRef(true), me: { id: string } | undefined = useMe(), out = useRef(false), [info, setInfo] = useState(false), turn = useRef(0);
   const at = useRef({ x: 0, y: 0, z: 1 }), draw = () => { const { x, y, z } = at.current, el = item.current; if (!el) return; el.style.transform = `translate(${x}px, ${y}px) scale(${z * (z <= 1 ? 1 - Math.min(0.2, Math.abs(y) / 1600) : 1)})${turn.current ? ` rotate(${turn.current}deg) scale(${fit()})` : ''}`; ref.current?.style.setProperty('--fundo', String(z <= 1 ? 1 - Math.min(0.75, Math.abs(y) / 420) : 1)); };
   /** De lado, a fotografia encolhe até caber outra vez. */
-  const fit = () => { const img = item.current?.querySelector('img'), r = stage.current?.getBoundingClientRect(); return !img || !r || turn.current % 180 === 0 ? 1 : Math.min(1, r.width / img.offsetHeight, r.height / img.offsetWidth); }, spin = () => { turn.current = (turn.current + 90) % 360; by.x.set(0); by.y.set(0); by.z.set(1); setNear(false); draw(); };
+  const geometry = (z:number) => { const img = item.current?.querySelector('img'), r = stage.current?.getBoundingClientRect(); return photoGeometry(img?.offsetWidth??0,img?.offsetHeight??0,r?.width??0,r?.height??0,turn.current,z); }, fit = () => geometry(1).fit, spin = () => { turn.current = (turn.current + 90) % 360; by.x.set(0); by.y.set(0); by.z.set(1); setNear(false); draw(); };
   const by = useMemo(() => ({ x: spring(0, (n) => { at.current.x = n; draw(); }), y: spring(0, (n) => { at.current.y = n; draw(); }), z: spring(1, (n) => { at.current.z = n; draw(); }) }), []);
   const go = (d: number) => { const k = i + d; if (k < 0 || k >= media.length) { by.x.to(0); return false; } came.current = d; turn.current = 0; by.y.set(0); by.z.set(1); by.x.set(0); setNear(false); setI(k); return true; };
   const leave = () => { if (out.current) return; out.current = true; const img = item.current?.querySelector<HTMLElement>('img'), from = img && !still() && !turn.current ? thumb(m.id) : undefined, end = () => ref.current?.close(), el = ref.current!; el.dataset.sai = ''; if (!img || !from) { if (still()) return end(); const a = item.current!.animate([{ opacity: 1 }, { opacity: 0, scale: 0.94 }], { duration: TIME.curto, easing: OUT, fill: 'forwards' }); a.onfinish = a.oncancel = end; return; }
@@ -53,7 +54,7 @@ export function Lightbox({ media, start = 0, of, onClose }: { media: Shown[]; st
   const g = useRef({ on: new Map<number, { x: number; y: number }>(), way: '' as '' | 'x' | 'y' | 'livre' | 'dois', x: 0, y: 0, z: 1, d: 1, mx: 0, my: 0, tap: 0, wait: undefined as ReturnType<typeof setTimeout> | undefined, vx: pace(), vy: pace() });
   const mid = () => { const [a, b] = [...g.current.on.values()] as [{ x: number; y: number }, { x: number; y: number }], r = stage.current!.getBoundingClientRect(); return { x: (a.x + b.x) / 2 - r.left - r.width / 2, y: (a.y + b.y) / 2 - r.top - r.height / 2, d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) }; };
   /** Até onde se pode arrastar sem deixar ver o vazio. */
-  const room = (z: number) => { const img = item.current?.querySelector('img'), r = stage.current!.getBoundingClientRect(); return { x: Math.max(0, ((img?.offsetWidth ?? 0) * z - r.width) / 2), y: Math.max(0, ((img?.offsetHeight ?? 0) * z - r.height) / 2) }; };
+  const room = geometry;
   const zoom = (z: number, px = 0, py = 0) => { z = film ? 1 : between(z, 1, MAX); const a = at.current, k = z / a.z, r = room(z); by.z.to(z); by.x.to(z === 1 ? 0 : between(px - (px - a.x) * k, -r.x, r.x)); by.y.to(z === 1 ? 0 : between(py - (py - a.y) * k, -r.y, r.y)); setNear(z > 1); };
   const pins = {
     onPointerDown: (e: PointerEvent) => { if (e.button || out.current || (e.target as Element).closest('button, a, input')) return; const s = g.current; s.on.set(e.pointerId, { x: e.clientX, y: e.clientY }); by.x.stop(); by.y.stop(); by.z.stop(); Object.assign(s, at.current); s.mx = e.clientX; s.my = e.clientY; s.vx = pace(); s.vy = pace(); s.way = ''; if (s.on.size === 2 && !film) { const c = mid(); s.way = 'dois'; s.d = c.d; s.mx = c.x; s.my = c.y; clearTimeout(s.wait); } },
