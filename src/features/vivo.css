@@ -1,0 +1,22 @@
+/* O que está a acontecer: cafés à espera de resposta, finais por contar, quem está a responder e os fios das conversas. */
+.v-cafe { display: grid; gap: 0; padding: 8px 24px; } @media (max-width: 640px) { .v-cafe { padding-inline: 16px; } }
+.v-cafe > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 0; } .v-cafe > li + li { border-top: 1px solid var(--edge); }
+.v-cafe > li > span:nth-child(2) { flex: 1 1 160px; min-width: 0; color: var(--second); font-size: 14px; line-height: 1.4; } .v-cafe b { display: block; color: var(--ink); font-size: 16px; font-weight: 700; }
+.v-cafe > li > div { display: flex; gap: 8px; margin-inline-start: auto; }
+.v-chavena { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--hover); color: var(--ink); }
+.v-final { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 24px 4px; padding: 12px 12px 12px 16px; border-radius: 16px; background: var(--inset); color: var(--ink); font-size: 14px; } @media (max-width: 640px) { .v-final { margin-inline: 16px; } }
+.v-final > span { flex: 1 1 160px; min-width: 0; line-height: 1.4; } .v-final small { display: block; color: var(--muted); font-size: 13px; } .v-final > div { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
+.v-parte { display: flex; align-items: center; gap: 12px; margin: 0; padding: 16px 24px 0; color: var(--ink); font-size: 14px; font-weight: 700; } .v-parte::after { content: ''; flex: 1; height: 1px; background: var(--edge); } @media (max-width: 640px) { .v-parte { padding-inline: 16px; } }
+.v-agora { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--second); font-size: 14px; } .v-agora:empty { display: none; }
+.v-pontos { display: inline-flex; gap: 3px; } .v-pontos i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: v-ponto 1.2s infinite cubic-bezier(.2,.8,.2,1); } .v-pontos i:nth-child(2) { animation-delay: .15s; } .v-pontos i:nth-child(3) { animation-delay: .3s; }
+@keyframes v-ponto { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+/* Um fio na conversa: uma linha por assunto, com as últimas palavras. */
+.v-fio { display: flex; align-items: center; gap: 12px; width: 100%; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); color: var(--ink); text-align: left; transition: background-color .15s; } .v-fio:hover { background: var(--hover); } :is(.v-fio, .v-respostas):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.v-fio > span:nth-of-type(2) { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; } .v-fio b, .v-fio small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .v-fio small { color: var(--muted); font-size: 13px; }
+.v-fio > [data-id] { position: absolute; }
+.v-respostas { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 40px; margin: 0 0 8px 44px; padding: 4px 12px; border-radius: 99px; color: var(--link); font-size: 14px; font-weight: 600; } .v-respostas:hover { background: var(--hover); } .v-respostas[data-meu] { margin-inline: auto 0; } .v-respostas small { color: var(--muted); font-size: 13px; font-weight: 500; }
+.v-painel { display: grid; gap: 4px; } .v-painel > hr { margin: 12px 0; border: 0; border-top: 1px solid var(--edge); }
+@media (prefers-reduced-motion: reduce) { .v-pontos i { animation: none; } .v-fio { transition: none; } }
+html[data-calmo='1'] .v-pontos i { animation: none; }
+/* Feed a dois: o que os junta àquela publicação e a conversa ao lado. */
+.v-dois { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px 4px; color: var(--second); font-size: 14px; font-weight: 600; } .v-dois > span { min-width: 0; } @media (max-width: 640px) { .v-dois { padding-inline: 16px; } }

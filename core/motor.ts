@@ -6,6 +6,10 @@ import { opsAdmin } from './opsAdmin';
 import { staffScope } from './staffAccess';
 import { adminRuleOps } from './adminRules';
 import { activity } from './activity';
+import { aovivo } from './aovivo';
+import { cafe } from './cafe';
+import { fim } from './fim';
+import { fios } from './fios';
 import { calls } from './calls';
 import { chats } from './chats';
 import { adultBetaRestricted, type Ctx, type Op } from './ctx';
@@ -30,7 +34,7 @@ import { termsOps } from './terms';
 import { permittedWithoutTerms, requireTermsForUgc, termsPending } from './termsGate';
 
 /** O que qualquer pessoa usa logo. O resto está em `tarde.ts`: o servidor junta tudo, a demonstração só quando é preciso. */
-export const early = { ...termsOps, ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...ligar, ...juntos, ...marcas, ...adminRuleOps, ...opsAdmin, ...adminTrendOps, ...accountCareOps, ...adminConfigOps };
+export const early = { ...termsOps, ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...ligar, ...juntos, ...marcas, ...fim, ...cafe, ...aovivo, ...fios, ...adminRuleOps, ...opsAdmin, ...adminTrendOps, ...accountCareOps, ...adminConfigOps };
 /** O que uma conta suspensa ainda pode fazer: saber porquê, recorrer e levar os seus dados. */
 const SUSPENDED = new Set<string>(['getMe', 'acceptTerms', 'getMyCases', 'appeal', 'exportData', 'getNotices', 'readNotices', 'openHelpRequest', 'getMyHelpRequests', 'replyHelpRequest', 'getMyAccountReviews', 'requestAccountReview', 'replyAccountReview']);
 /** E o que se pode fazer a partir de uma conta em memória: dizer que foi engano. */

@@ -20,7 +20,7 @@ export function ComposerInvite({ group, prompt, onStart }: { group?: { id: strin
       <Avatar who={me} size={40} /><button type="button" onClick={() => open('texto')} {...stylex.props(s.ask)}>{prompt ?? t('Conta lá, {name}…', { name: firstName(me.name) })}</button>
       <span data-atalhos {...stylex.props(s.quick)}>
         <IconButton label={t('Foto ou vídeo')} icon={ImagePlus} onClick={() => open('foto')} />
-        {!group && !onStart && <IconButton label={t('Combinar alguma coisa')} icon={Coffee} style={s.roomy} onClick={() => void import('./Plan').then((m) => m.openPlan())} />}
+        {!group && !onStart && <IconButton label={t('Café?')} icon={Coffee} style={s.roomy} onClick={() => void import('./Cafe').then((m) => m.openCafe())} />}
         <IconButton label={t('Vídeo curto')} icon={Clapperboard} style={s.wide} onClick={() => open('frases')} />
         <IconButton label={t('Sondagem')} icon={ChartNoAxesColumn} style={s.wide} onClick={() => open('sondagem')} />
       </span>

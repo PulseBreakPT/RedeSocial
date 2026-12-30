@@ -23,6 +23,7 @@ import { CommentReact, CommentTally, withMine } from './CommentReact';
 import { openReactors, Verified } from './PostCard';
 import { openReport } from './Report';
 import { INK } from './ink';
+import { LiveRow } from './LiveRow';
 import { offerCare } from './Amparo';
 import { readRules, sureToSay, sureToShow } from './cuidado';
 import { useOpenChat } from './people';
@@ -140,6 +141,7 @@ export function Comments({ post, focus, foot, full, reply }: { reply?: Comment |
   return (
     <div data-comments {...(low ? { className: full ? 'k-lista k-pagina' : 'k-lista', style: INK } : stylex.props(s.box))}>
       {!low ? write : foot ? createPortal(write, foot) : full && post.canComment ? createPortal(<div className="k-barra" style={INK}>{write}</div>, document.body) : full && write}
+      <LiveRow post={post} text={text} />
       {low && data && !total && sort === 'melhores' && <div className="k-nada"><strong>{t('Ainda ninguém falou')}</strong><span>{post.tender ? t('Às vezes basta dizer que se está por perto.') : t('Às vezes basta uma palavra para começar a conversa.')}</span></div>}
       {error && <Text kind="muted">{error.message}</Text>}
       {(all.length > 2 || replies > 2 || sort !== 'melhores') && <Line between gap={8}><Chips row={low} label={t('Ordenar comentários')} value={sort} onChange={setSort} options={[['melhores', t('Os que mais interessam')], ['recentes', t('Mais recentes')], ['amigos', t('Dos meus amigos')]]} /><Menu label={t('Opções dos comentários')} icon={SlidersHorizontal} items={[total > 7 && { label: q === undefined ? t('Procurar nos comentários') : t('Fechar a procura'), icon: Search, run: () => setQ(q === undefined ? '' : undefined) }, replies > 0 && open !== true && { label: t('Abrir todas as respostas'), icon: UnfoldVertical, run: () => setOpen(true) }, replies > 0 && open !== false && { label: t('Fechar todas as respostas'), icon: FoldVertical, run: () => setOpen(false) }, post.author.id === me.id && total > 1 && { label: picked ? t('Deixar de escolher') : t('Escolher vários'), icon: ListChecks, run: () => setPicked(picked ? undefined : []) }]} /></Line>}{q !== undefined && <><SearchField autoFocus label={t('Procurar nos comentários')} value={q} onChange={setQ} />{hits && <Text kind="small">{hits.length ? plural(hits.length, 'comentário', 'comentários') : t('Não encontrámos comentários com isso.')}</Text>}</>}{picked && <Line gap={8} wrap><Text as="span" kind="small">{picked.length ? t('{n} escolhidos', { n: picked.length }) : t('Toca nos comentários que queres tratar.')}</Text><Button small disabled={!picked.length || many.isPending} onClick={() => void act('esconder')}>{t('Esconder')}</Button><Button small disabled={!picked.length || many.isPending} onClick={() => void act('mostrar')}>{t('Mostrar')}</Button><Button small variant="danger" disabled={!picked.length || many.isPending} onClick={() => void act('apagar')}>{t('Apagar')}</Button></Line>}{sort === 'amigos' && data && !data.length && <Text kind="muted">{t('Ainda nenhum amigo teu comentou.')}</Text>}

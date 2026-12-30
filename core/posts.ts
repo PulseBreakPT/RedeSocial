@@ -6,6 +6,8 @@ import { communityWords, shows, visibleCity } from './ctx';
 import { brake, gate } from './site';
 import { active, age, allows, as, ban, changed, filtered, face, friendIds, friends, groupLog, has, isStaff, limit, memberOf, minor, need, notify, person, postRow, rank, read, seesPost, tooSoon, write, blocked, idFor, onceKey, type Ctx } from './ctx';
 import { askOf } from './ask';
+import { readers, saidIt } from './aovivo';
+import { endStory, fimOf, type Fim } from './fim';
 import { endOf, eventView, seesEvent } from './events';
 import { liveNote, screen } from './mod';
 import { challengeOver } from './juntos';
@@ -105,13 +107,14 @@ function mediaForPost(x:Ctx,p:T.PostRow,m:T.MediaUse) {
   return {...plain,...(tags.length&&{...(p.author===x.me&&{tags}),people:tags.map(k=>({person:person(x,k.user),x:k.x,y:k.y}))})};
 }
 const filterMediaTags=(m:T.MediaUse,ids:string[])=>{const tags=m.tags?.filter(k=>ids.includes(k.user));return {...withoutMediaTags(m),...(tags?.length&&{tags})};};
-export function postView(x: Ctx, p: T.PostRow, o: { depth?: number; why?: string[]; part?: T.Part; same?: number } = {}): T.Post {
+export function postView(x: Ctx, p: T.PostRow, o: { depth?: number; why?: string[]; part?: T.Part; same?: number } = {}): T.Post & { fim?: Fim } {
   const depth = o.depth ?? 1, me = x.db.users.get(x.me), mine = p.author === x.me, reacts = x.db.reactions.by('target', p.id).filter(r=>visibleReaction(x,r.user)), counts: T.Post['counts'] = {}, g = p.group ? x.db.groups.get(p.group) : undefined, t = thread(x, p);
   for (const r of reacts) counts[r.kind] = (counts[r.kind] ?? 0) + 1;
   const inner = (pid?: string) => { const r = x.db.posts.get(pid); return !pid ? undefined : r && depth > 0 && seesPost(x, r) ? postView(x, r, { depth: depth - 1 }) : null; };
   const quote = inner(p.quote), repostOf = inner(p.repost), chain = p.chain?.id ?? p.id, parts = x.db.posts.count('chain', chain), duet = inner(p.duet), ev = p.event ? x.db.events.get(p.event) : undefined, note = liveNote(x, p.id), hide = (!!p.hideCounts && !mine) || hiddenLikes(x,p.author);
-  const reposts = x.db.posts.by('repost', p.id);
+  const reposts = x.db.posts.by('repost', p.id), fim = depth > 0 ? fimOf(x, p) : undefined;
   return {
+    ...(fim && { fim }),
     id: p.id, author: person(x, p.author), co: p.co.map((c) => person(x, c)), at: p.at, edited: p.edits.length > 0, text: p.text, audience: p.audience, status: p.status, media: p.media.map(m=>mediaForPost(x,p,m)),
     ...(p.reviewBy && g && rank(memberOf(x,g.id))>=1 && {awaitingReview:true}),
     survey: !mine && !minor(x,me!) && bucket(x.me + ':' + p.id) < 3 && x.db.views.get(p.id + ':' + x.me)?.worth === undefined,
@@ -265,6 +268,8 @@ function pairTaste(x: Ctx, who: string) {
 /** Numa comunidade com regras, quem ainda lá não publicou lê-as primeiro. Quem modera já as conhece. */
 export const mustAgree = (x: Ctx, g: T.GroupRow, m = memberOf(x, g.id)) => !!m && g.rules.length > 0 && !g.circle && !m.agreed && rank(m) < 1 && !x.db.posts.by('author', x.me).some((p) => p.group === g.id && ['publicado','arquivado'].includes(p.status));
 export const listed = (x: Ctx, p: T.PostRow) => p.status === 'publicado' && p.at <= x.now && recommendable(x,p) && seesPost(x, p) && !has(x, 'silencia', x.me, p.author) && !x.db.hides.has(`${x.me}:${p.id}`) && !tooSoon(x, p) && !filtered(x, p.text) && !(p.repost && (!x.db.posts.has(p.repost) || !seesPost(x, x.db.posts.get(p.repost)!)));
+/** A pergunta de hoje: o que os outros disseram só se abre a quem também já respondeu. Amanhã fica à vista de todos. */
+export const answered = (x: Ctx, d: string) => x.db.posts.by('author', x.me).some((p) => p.author === x.me && p.status === 'publicado' && p.daily?.day === d);
 export const cut = <R extends { id: string }>(rows: R[], after: string | undefined, n = PAGE) => { const from = after ? rows.findIndex((r) => r.id === after) + 1 : 0, page = rows.slice(from, from + n); return { page, next: rows.length > from + n ? page.at(-1)!.id : undefined }; };
 const newest = (a: T.PostRow, b: T.PostRow) => b.at - a.at || (a.id < b.id ? 1 : -1);
 
@@ -276,7 +281,7 @@ export const gifIn = obj({ lines: list(text(40, 1), 4, 1), tone: int(0, 5), styl
 const POST = {
   text: text(5000), audience: one(...AUDIENCES), media: list(mediaIn, 10), group: opt(id), poll: opt(obj({ options: list(text(60, 1), 6, 2), hours: opt(int(1, 720)), multi: opt(bool), open: opt(bool) })), event: opt(id), question: opt(bool), daily: opt(bool), place: opt(text(80)),
   words: opt(obj({ lines: list(text(80, 1), 12, 1), tone: int(0, 5), style: one(...WORD_STYLES) })), music: opt(text(30)), short: opt(bool), challenge: opt(id), tagged: opt(list(id, 20)), co: opt(list(id, 3)), quote: opt(id), comments: opt(one('todos', 'amigos', 'ninguem', 'mencionados')), hideCounts: opt(bool), ai: opt(bool), sensitive: opt(bool), warn: opt(text(60)), but: opt(list(id, 100)), at: opt(int(0, 9e15)), draft: opt(bool), link: opt(url), lang: opt(text(5)), from: opt(id),
-  /** Fio: as partes seguintes, ou a publicação minha que esta continua. */ more: opt(list(obj({ text: text(5000), media: list(mediaIn, 10) }), 14)), after: opt(id), duet: opt(id), sound: opt(id),
+  /** Fio: as partes seguintes, ou a publicação minha que esta continua. */ more: opt(list(obj({ text: text(5000), media: list(mediaIn, 10) }), 14)), after: opt(id), /** Conta como acabou a história de `after`. */ fim: opt(bool), duet: opt(id), sound: opt(id),
 };
 export type NewPost = Infer<typeof POST>;
 
@@ -354,11 +359,17 @@ export const posts = {
     changed(x,[x.me,q.author],'posts');
   }),
   getFeed: read('posts', obj({ scope: text(80, 1), after: opt(id), /** Só o que ainda não vi. */ fresh: opt(bool) }), (x, i) => {
-    const began = Number(i.after?.split('~')[0]) || x.now, all = x.db.posts.all().filter((p) => p.author !== 'apagado' && (!i.fresh || (p.author !== x.me && !((x.db.views.get(`${p.repost ?? p.id}:${x.me}`)?.at ?? Infinity) < began))) && !p.chain && listed(x, p)), me = need(x.db.users.get(x.me)), tagged = (p: T.PostRow) => !!me.tags?.length && p.audience === 'publico' && !p.group && hashtags(p.text).some((t) => me.tags!.includes(t)), near = (p: T.PostRow) => p.author === x.me || friends(x, x.me, p.author) || has(x, 'segue', x.me, p.author) || (!!p.group && !!memberOf(x, p.group)), of = (l: string) => { const r = x.db.lists.get(l); return r?.user === x.me ? new Set(r.people) : new Set<string>(); };
+    const began = Number(i.after?.split('~')[0]) || x.now, ask = askOf(x.now).day, shut = !answered(x, ask), pal = i.scope.startsWith('com:') ? i.scope.slice(4) : undefined, all = x.db.posts.all().filter((p) => p.author !== 'apagado' && !(shut && p.daily?.day === ask && p.author !== x.me) && (!i.fresh || (p.author !== x.me && !((x.db.views.get(`${p.repost ?? p.id}:${x.me}`)?.at ?? Infinity) < began))) && !p.chain && listed(x, p)), me = need(x.db.users.get(x.me)), tagged = (p: T.PostRow) => !!me.tags?.length && p.audience === 'publico' && !p.group && hashtags(p.text).some((t) => me.tags!.includes(t)), near = (p: T.PostRow) => p.author === x.me || friends(x, x.me, p.author) || has(x, 'segue', x.me, p.author) || (!!p.group && !!memberOf(x, p.group)), of = (l: string) => { const r = x.db.lists.get(l); return r?.user === x.me ? new Set(r.people) : new Set<string>(); };
     if (i.scope === 'paraTi') {
       // A hora a que se abriu vai na marca da página seguinte.
       const [from, last] = i.after?.split('~') ?? [], since = Number(from) || x.now, { page, next } = cut(byPart(x, all, near, since), last), items = page.map((r) => postView(x, r.p, { why: r.why, part: r.part, ...(r.same && { same: r.same }) }));
       return { items, ...(next && { next: `${since}~${next}` }) };
+    }
+    // O feed a dois: só o que ambos já podiam ver, com o gosto dos dois. Do amigo usa-se apenas o que ele mostrou à vista de todos.
+    if (pal) {
+      if (!friends(x, x.me, pal)) ban('O feed a dois é só entre amigos.'); const [from, last] = i.after?.split('~') ?? [], since = Number(from) || x.now, both = pairTaste(x, pal), y = as(x, pal);
+      const rows = all.filter((p) => !p.repost && !p.short && p.author !== x.me && p.at <= since && p.at > since - 45 * DAY && !tender(p.text) && seesPost(y, p) && !tooSoon(y, p) && !blocked(x, pal, p.author)).map((p) => { const r = rate(x, p, false, since); return { id: p.id, p, ...both(p, r) }; }).filter((r) => r.why.length > 0).sort((a, b) => b.score - a.score), { page, next } = cut(rows, last);
+      return { items: page.map((r) => postView(x, r.p, { why: r.why })), ...(next && { next: `${since}~${next}` }) };
     }
     const town = i.scope.startsWith('perto:') ? fold(i.scope.slice(6)).trim() : undefined, there = (p: T.PostRow) => !p.repost && !p.group && (fold(visibleCity(x, p.author) ?? '').trim() === town || fold(visiblePostPlace(x,p) ?? '').includes(town!));
     const lst = i.scope.startsWith('lista:') ? of(i.scope.slice(6)) : undefined;
@@ -371,7 +382,7 @@ export const posts = {
     else if (show === 'guardadas') rows = saved(); else if (show === 'lembretes') rows = x.db.saves.by('user', x.me).filter((k) => k.remind).sort((m, n) => m.remind! - n.remind!).map((k) => x.db.posts.get(k.post)).filter((p): p is T.PostRow => !!p && seesPost(x, p));
     else if (show === 'fixadas') { need(i.group); rows = x.db.posts.by('group', i.group!).filter((p) => p.pinned && p.status === 'publicado' && seesPost(x, p)).sort(newest); }
     else if (show === 'marcas') rows = x.db.posts.by('tagged', x.me).filter((p) => p.tagAsked?.includes(x.me) && p.status === 'publicado' && seesPost(x, p)).sort(newest);
-    else if (show === 'pergunta') { const { day: d } = askOf(x.now - (i.back ?? 0) * DAY), close = (p: T.PostRow) => Number(friends(x, x.me, p.author)); rows = x.db.posts.all().filter((p) => p.daily?.day === d && listed(x, p)).sort((m, n) => close(n) - close(m) || newest(m, n)); }
+    else if (show === 'pergunta') { const { day: d } = askOf(x.now - (i.back ?? 0) * DAY), close = (p: T.PostRow) => Number(friends(x, x.me, p.author)); const shut = d === askOf(x.now).day && !answered(x, d); rows = x.db.posts.all().filter((p) => p.daily?.day === d && listed(x, p) && (!shut || p.author === x.me)).sort((m, n) => close(n) - close(m) || newest(m, n)); }
     else if (show === 'memorias') { const d = new Date(x.now); rows = x.db.posts.by('author', x.me).filter((p) => { const k = new Date(p.at); return p.status === 'publicado' && k.getMonth() === d.getMonth() && k.getDate() === d.getDate() && k.getFullYear() < d.getFullYear(); }); }
     else if (show === 'arquivo' || show === 'rascunhos' || show === 'agendadas') { const st = { arquivo: 'arquivado', rascunhos: 'rascunho', agendadas: 'agendado' }[show]; rows = x.db.posts.by('author', x.me).filter((p) => p.author === x.me && p.status === st && !p.chain).sort(newest); }
     else if (show === 'pendentes') { if (rank(memberOf(x, need(i.group))) < 1) ban('Só quem modera a comunidade vê isto.'); rows = x.db.posts.by('group', i.group!).filter((p) => p.status === 'pendente' && loose(x, p)).sort(newest); }
@@ -461,7 +472,7 @@ export const posts = {
     x.db.posts.put(p); screen(x, p.id, 'publicacao', p.author, p.text, [...(p.words?.lines ?? []), ...(p.poll?.options.map((o) => o.label) ?? [])]);
     // Um rascunho que se publica dá lugar à publicação e os ficheiros passam para ela.
     const old = i.from ? x.db.posts.get(i.from) : undefined; if (old?.author === x.me && (old.status === 'rascunho' || old.status === 'agendado')) { const kept = new Set([p, ...more].flatMap((k) => k.media.map((m) => m.id))); for (const o of [old, ...chainOf(x, old.id)]) x.db.posts.patch(o.id, { media: o.media.filter((m) => !kept.has(m.id)) }); erasePost(x, old.id); }
-    if (status === 'publicado') { announce(x, p, !!head); } else { changed(x, [x.me], 'posts'); if (status === 'pendente') for (const m of x.db.members.by('group', `membro:${p.group}`)) if (rank(m) >= 1) notify(x, m.user, 'grupoPendente', { href: `/grupos/${p.group}/gestao`, key: p.group! }); }
+    if (status === 'publicado') { announce(x, p, !!head); if (i.fim && head) endStory(x, head, p); } else { changed(x, [x.me], 'posts'); if (status === 'pendente') for (const m of x.db.members.by('group', `membro:${p.group}`)) if (rank(m) >= 1) notify(x, m.user, 'grupoPendente', { href: `/grupos/${p.group}/gestao`, key: p.group! }); }
     return { id: p.id, status, ...(kids && { closer: true }) };
   }),
   editPost: write('posts', obj({ id, text: opt(text(5000)), audience: opt(one(...AUDIENCES)), comments: opt(one('todos', 'amigos', 'ninguem', 'mencionados')), hideCounts: opt(bool), place: opt(text(80)), at: opt(int(0, 9e15)), alt: opt(list(text(500), 10)), ai: opt(bool), sensitive: opt(bool), warn: opt(text(60)), but: opt(list(id, 100)), tagged: opt(list(id, 20)), /** Mudar o aspeto, a ordem, ou retirar. Não serve para juntar ficheiros. */ media: opt(list(mediaIn, 10)) }), (x, i) => {
@@ -540,10 +551,10 @@ export const posts = {
     const c = x.db.comments.put({ id: newId('c'), post: p.id, author: x.me, text: i.text, at: x.now, ...(up && { parent: up.parent ?? up.id }), ...(up?.parent && { reply: up.id }), ...(i.media && { media: useMedia(x, i.media) }), ...(i.gif && { gif: i.gif as T.Words }) }); learn(x, p, 2); const said = [c.text, ...(c.gif?.lines ?? [])].join(' ').trim(); screen(x, c.id, 'comentario', x.me, said);
     const href = `/p/${p.id}?c=${c.id}`, told = new Set<string>(); if (up) { notify(x, up.author, 'resposta', { href, key: up.id, text: said.slice(0, 120) }); told.add(up.author); } if (!told.has(p.author)) { notify(x, p.author, 'comentario', { href, key: p.id, text: said.slice(0, 120) }); told.add(p.author); }
     for (const h of mentions(c.text)) { const u = x.db.users.by('handle', h)[0]; if (u && !told.has(u.id) && allows(x, u.id, u.settings.mencoes) && seesPost(as(x, u.id), p)) notify(x, u.id, 'mencao', { href, key: p.id, text: c.text.slice(0, 120) }); }
-    changed(x, [p.author, ...x.db.comments.by('post', p.id).map((k) => k.author)], 'posts'); return commentView(x, p, c, new Map());
+    saidIt(x, p.id); changed(x, [p.author, ...x.db.comments.by('post', p.id).map((k) => k.author), ...readers(x, p)], 'posts'); return commentView(x, p, c, new Map());
   }),
   editComment: write('posts', obj({ id, text: text(2000, 1) }), (x, i) => { const c = need(x.db.comments.get(i.id)); if (c.author !== x.me) ban('Este comentário não é teu.'); communityWords(x,x.db.posts.get(c.post)?.group,i.text); if (c.text !== i.text) x.db.comments.patch(c.id, { text: i.text, edited: x.now, was: [...c.was ?? [], { at: c.edited ?? c.at, text: c.text }].slice(-10) }); screen(x, c.id, 'comentario', x.me, i.text); changed(x, [x.me, x.db.posts.get(c.post)?.author ?? x.me], 'posts'); }),
-  deleteComment: write('posts', obj({ id }), (x, i) => { const c = need(x.db.comments.get(i.id)), p = postRow(x, c.post); if (!commentView(x, p, c, new Map()).canDelete) ban('Não podes apagar este comentário.'); for (const k of [c, ...x.db.comments.by('post', p.id).filter((r) => r.parent === c.id)]) { x.db.reactions.by('target', k.id).forEach((r) => x.db.reactions.del(r.id)); x.db.comments.del(k.id); dropNotices(x, `/p/${p.id}?c=${k.id}`); } changed(x, [x.me, p.author], 'posts'); }),
+  deleteComment: write('posts', obj({ id }), (x, i) => { const c = need(x.db.comments.get(i.id)), p = postRow(x, c.post); if (!commentView(x, p, c, new Map()).canDelete) ban('Não podes apagar este comentário.'); for (const k of [c, ...x.db.comments.by('post', p.id).filter((r) => r.parent === c.id)]) { x.db.reactions.by('target', k.id).forEach((r) => x.db.reactions.del(r.id)); x.db.comments.del(k.id); dropNotices(x, `/p/${p.id}?c=${k.id}`); } changed(x, [x.me, p.author, ...readers(x, p)], 'posts'); }),
   setComment: write('posts', obj({ id, pinned: opt(bool), hidden: opt(bool), best: opt(bool) }), (x, i) => { const c = need(x.db.comments.get(i.id)), p = postRow(x, c.post); if (p.author !== x.me) ban('Só quem publicou pode fazer isto.'); if (i.best !== undefined) { if (!p.question && !p.text.includes('?')) throw new Fault('Isto não é uma pergunta.'); x.db.posts.patch(p.id, { answer: i.best ? c.id : undefined }); if (i.best) notify(x, c.author, 'escolhida', { href: `/p/${p.id}?c=${c.id}`, key: c.id, text: c.text.slice(0, 120) }); } if (i.pinned) for (const k of x.db.comments.by('post', p.id)) if (k.pinned) x.db.comments.patch(k.id, { pinned: false }); x.db.comments.patch(c.id, { ...(i.pinned !== undefined && { pinned: i.pinned }), ...(i.hidden !== undefined && { hidden: i.hidden }) }); changed(x, [x.me, c.author], 'posts'); }),
 
   /** Vários comentários de uma vez, por quem publicou. */

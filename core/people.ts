@@ -1,4 +1,5 @@
 import { LAST_COVER } from './covers';
+import { forgetEnding } from './fim';
 import { termsPending } from './termsGate';
 import { TERMS } from './terms';
 import { deletedMessageExport } from './messagePrivacy';
@@ -415,7 +416,7 @@ export function eraseUser(x: Ctx, who: string, before?: () => void) {
     drop(d.votes, d.votes.by('target', n.id)); d.notes.del(n.id);
   }
   for (const v of d.votes.all()) if (v.user === who) {
-    const owner = d.posts.get(v.target)?.author ?? d.notes.get(v.target)?.author ?? d.events.get(v.target)?.host;
+    const owner = d.posts.get(v.target.replace(/^fim:/, ''))?.author ?? d.notes.get(v.target)?.author ?? d.events.get(v.target)?.host;
     if(owner) seen.add(owner); d.votes.del(v.id);
   }
   for (const k of ['amigo', 'pedido', 'segue', 'bloqueia', 'silencia', 'restringe', 'proximo', 'favorito', 'aviso', 'recusou', 'aceno', 'oculta'] as const) { drop(d.edges, d.edges.by('from', `${k}:${who}`)); drop(d.edges, d.edges.by('to', `${k}:${who}`)); }
@@ -443,5 +444,5 @@ export function erasePost(x: Ctx, postId: string) {
   d.reactions.by('target', postId).forEach((r) => d.reactions.del(r.id)); d.votes.by('target', postId).forEach((r) => d.votes.del(r.id)); d.saves.by('post', postId).forEach((r) => d.saves.del(r.id)); d.views.by('post', postId).forEach((r) => d.views.del(r.id)); d.notes.by('post', postId).forEach((r) => {d.votes.by('target',r.id).forEach(v=>d.votes.del(v.id));d.notes.del(r.id);});
   d.posts.by('repost', postId).forEach((r) => d.posts.del(r.id));
   const files = p.media.map((m) => m.id); files.forEach((m) => d.media.del(m)); x.env.dropMedia(files);
-  dropNotices(x, `/p/${postId}`); d.posts.del(postId); if (!p.chain) d.posts.by('chain', postId).forEach((k) => erasePost(x, k.id));
+  forgetEnding(x, postId); dropNotices(x, `/p/${postId}`); d.posts.del(postId); if (!p.chain) d.posts.by('chain', postId).forEach((k) => erasePost(x, k.id));
 }

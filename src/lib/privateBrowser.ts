@@ -28,7 +28,7 @@ export const kept = {
 // Os dados legados eram globais, sem proprietário verificável; nunca os importar para outra conta.
 export function clearPrivateBrowserState(preserveStartupScroll=false) {
   if(!preserveStartupScroll)clearScrollSpot();
-  for(const key of formDrafts.keys())forget(key); past.write([]); savedSearches.write([]); clearCommandUsage(); clearDraftSession(); clearOutboxSession();
+  for(const key of formDrafts.keys())forget(key); past.write([]); savedSearches.write([]); clearCommandUsage(); clearDraftSession(); clearOutboxSession(preserveStartupScroll);
   for (const key of OLD) {
     try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).removeItem(key); } catch { /* armazenamento indisponível */ }
     try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).removeItem(key); } catch { /* armazenamento indisponível */ }

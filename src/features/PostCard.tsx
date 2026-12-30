@@ -2,6 +2,7 @@ import './posts.css';
 import * as stylex from '@stylexjs/stylex';
 import { Bot, Ellipsis, ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX } from 'lucide-react';
 import { lazy, memo, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
+import type { Fim } from '../../core/fim';
 import type { Audience, Post, Reaction } from '../../core/types';
 import { joined } from './call-state';
 import { fire, keepPost, touch, useDo, useMe } from '../api/queries';
@@ -133,6 +134,8 @@ export function PostBody({ post, full, auto }: { post: Post; full?: boolean; aut
 
 /** O que se abre a partir de uma publicação vem só quando é preciso. */
 type More = typeof import('./PostMore');
+const Ending = lazy(() => import('./Ending'));
+const fimOf = (p: Post) => (p as Post & { fim?: Fim }).fim;
 const Word = lazy(() => import('./Word'));
 const Comments = lazy(() => import('./Comments').then((m) => ({ default: m.Comments })));
 const offline = () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'));
@@ -158,6 +161,7 @@ export function usePostMenu(p: Post): () => Items {
     mine && p.poll && !p.poll.closed && p.status === 'publicado' && { label: t('Fechar a sondagem'), icon: ChartNoAxesColumn, run: () => extra((m) => void m.endPoll(p, () => set.mutate({ id: p.id, do: 'encerrar' }, { onSuccess: () => toast(t('A sondagem já está fechada.')) }))) },
     mine && p.status === 'publicado' && { label: t('Arquivar'), icon: Archive, ...act('arquivar', t('Está arquivada. Agora só tu a vês.')) },
     mine && (p.status === 'arquivado' || p.status === 'rascunho' || p.status === 'agendado') && { label: t('Publicar agora'), icon: SendHorizontal, ...act('publicar', t('Já está publicada.')) },
+    p.status === 'publicado' && !p.repostOf && !p.chain && !p.event && !p.short && !p.daily && p.audience !== 'eu' && (fimOf(p)?.state ?? 'fechado') === 'fechado' && (mine ? { label: t('Contar como acabou'), icon: CircleCheck, run: () => openComposer('texto', { after: p, fim: true }) } : { label: t('Quero saber como acabou'), note: t('Avisamos-te quando houver final'), icon: BellRing, run: () => fire('askEnding', { id: p.id, on: true }) }),
     !mine && p.status === 'publicado' && { label: t('Porque estou a ver isto?'), icon: Info, run: () => more((m) => m.openWhy(p)) },
     !mine && { label: t('Não me interessa'), icon: ThumbsDown, run: () => { fire('notInterested', { id: p.id }); toast(t('Combinado, vais ver menos coisas destas.'), { action: { label: t('Voltar atrás'), run: () => { fire('notInterested', { id: p.id, undo: true }); touch('posts'); } } }); } },
     !mine && { label: t('Silenciar {name}', { name: firstName(p.author.name) }), note: t('Deixas de ver o que publica, sem que saiba'), icon: VolumeX, run: () => bond.mutate({ who: p.author.id, kind: 'silencia', on: true }, { onSuccess: () => toast(t('Combinado, já não vês. Se mudares de ideias, está nas definições.'), { action: { label: t('Só por 7 dias'), run: () => bond.mutate({ who: p.author.id, kind: 'silencia', on: true, days: 7 }) } }) }) },
@@ -267,6 +271,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
           <PostBody post={p} full={full} auto={me.settings.autoplay} />{outer.same ? <div {...stylex.props(s.block)} style={{ paddingTop: 6 }}><Text as="span" kind="small">{outer.same === 1 ? t('Mais uma pessoa partilhou esta ligação') : t('Mais {n} pessoas partilharam esta ligação', { n: outer.same })}</Text></div> : null}{p.turned && <div {...stylex.props(s.block)} style={{ paddingTop: 6 }}><button type="button" onClick={() => more((m) => m.openEdits(p))} {...stylex.props(s.link, s.thread)}><Icon as={PenLine} size={17} />{t('Mudou depois de reagires. Ver o que mudou')}</button></div>}{p.chain && chained === undefined && <div {...stylex.props(s.block)} style={{ paddingTop: 6 }}><Go to={`/p/${p.id}`} style={[s.link, s.thread]}><Icon as={ScrollText} size={17} />{p.chain.n ? t('Parte {n} de {total}. Ver o fio', { n: p.chain.n + 1, total: p.chain.total }) : t('Ver o fio, {n}', { n: plural(p.chain.total, 'parte', 'partes') })}</Go></div>}
         {p.coAsked && <div {...stylex.props(s.note)}><Text kind="strong">{t('{name} convidou-te para assinar esta publicação', { name: firstName(p.author.name) })}</Text><Line gap={8}><Button small variant="yes" onClick={() => co.mutate({ id: p.id, on: true })}>{t('Aceitar')}</Button><Button variant="no" small onClick={() => co.mutate({ id: p.id, on: false })}>{t('Recusar')}</Button></Line></div>}
         {p.tagAsked && <div {...stylex.props(s.note)}><Text kind="strong">{t('{name} marcou-te. Queres que apareça no teu perfil?', { name: firstName(p.author.name) })}</Text><Line gap={8}><Button small variant="primary" onClick={() => tag.mutate({ id: p.id, on: true })}>{t('Mostrar')}</Button><Button variant="danger" small onClick={() => tag.mutate({ id: p.id, on: false })}>{t('Tirar o meu nome')}</Button></Line></div>}
+        {fimOf(p) && p.status === 'publicado' && <Suspense fallback={null}><Ending post={p} fim={fimOf(p)!} full={!!full} /></Suspense>}
         {(told || p.commentCount > 0 || p.reposts > 0) && <div data-reacoes {...stylex.props(s.social, !told && s.roomy)}>
           {p.likes === null ? p.mine && <span {...stylex.props(s.who2)}>{t('Reações escondidas')}</span> : p.likes > 0 && <button type="button" onClick={() => openReactors(p.id)} {...stylex.props(s.who2)}><Faces who={p.friendsWho} of={p.likes} /><span {...stylex.props(s.kinds)}>{kinds.map((k) => <span key={k} {...stylex.props(s.kind)}><Icon as={REACTION[k][1]} size={20} /></span>)}</span><Sr>{t('Ver reações')} </Sr><Liked post={p} friend={friend?.name} /></button>}
           <span {...stylex.props(s.spacer)} />

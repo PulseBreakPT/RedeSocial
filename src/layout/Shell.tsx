@@ -19,7 +19,6 @@ import { prefetch } from '../routes';
 import { useGlide } from '../ui/motion';
 import { deckTheme, night } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
-import { flushOutbox } from '../lib/outbox';
 import { calm } from '../lib/util';
 import { Guard } from '../ui/Guard';
 import { ModalHost } from '../ui/modal';
@@ -252,7 +251,7 @@ const inside = (v: '' | 'larga' | 'estreita') => { try { if (v) (import.meta.env
 function useLater() { const [on, set] = useState(import.meta.env.MODE === 'test'); useEffect(() => { const wait = setTimeout(() => set(true), 1000); return () => clearTimeout(wait); }, []); return on; }
 let alive = false;
 function Workspace() {
-  const navigate = useNavigate(); useLive(); useUsage(); const me = useMe(); useEffect(() => { void flushOutbox(me.id); }, [me.id]);
+  const navigate = useNavigate(); useLive(); useUsage(); const me = useMe(); useEffect(() => { void import('../lib/outbox').then((m) => m.flushOutbox(me.id), () => {}); }, [me.id]);
   // Atalho "Publicar" do ícone da aplicação, e o que outra aplicação partilha para aqui.
   useEffect(() => { if (pathname !== '/') return; const k = new URLSearchParams(search), text = ['titulo', 'texto', 'ligacao'].map((n) => k.get(n)).filter(Boolean).join('\n'); if (text || k.get('publicar')) { void navigate('/', { replace: true }); openComposer('texto', text ? { text } : {}); } }, []);
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline(), news = useHomeNews(pathname);
