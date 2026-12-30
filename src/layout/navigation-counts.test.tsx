@@ -1,0 +1,37 @@
+import {QueryClientProvider} from '@tanstack/react-query';
+import {act, cleanup, fireEvent, render, screen, within} from '@testing-library/react';
+import {createMemoryRouter, RouterProvider} from 'react-router';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import type {Chat,Notice,Person} from '../../core/types';
+import {auth,connect} from '../api/backend';
+import {authQuery,q,queryClient} from '../api/queries';
+import {Shell} from './Shell';
+import {entryRoute} from '../routes';
+const slow={timeout:15000};
+const chat:Chat={id:'chat-teste',name:'Conversa teste',kind:'conversa',isGroup:true,people:[],lists:[],tone:0,unread:101,mentioned:false,muted:false,pinned:false,archived:false,locked:false,request:false,vanish:0,secret:false,admin:false,canWrite:false,pins:[],nicks:{},members:2,closed:false,own:false,can:{},ask:false,canAll:false};
+const person:Person & {mutual:number}={id:'pedido-teste',handle:'pedido.teste',name:'Pedido fictício',tone:0,online:false,verified:false,bio:'',friendship:'recebido',following:false,followsMe:false,close:false,mutual:0};
+const notices:Notice[]=Array.from({length:101},(_,i)=>({id:`aviso-${i}`,kind:'gosto',who:[],more:0,at:Date.now(),read:false,href:'/p/teste'}));
+function seed(zero=false){queryClient.setQueryData(q('getChats').queryKey,zero?[]:[chat,{...chat,id:'silenciada',muted:true,unread:5},{...chat,id:'arquivada',archived:true,unread:8}]);queryClient.setQueryData(q('getNotices').queryKey,zero?[]:notices);queryClient.setQueryData(q('getPeople').queryKey,zero?[]:[person]);}
+beforeEach(async()=>{
+ vi.stubGlobal('IntersectionObserver',class{observe(){} disconnect(){} unobserve(){}});vi.stubGlobal('ResizeObserver',class{observe(){} disconnect(){} unobserve(){}});vi.stubGlobal('matchMedia',()=>({matches:false,addEventListener(){},removeEventListener(){}}));vi.stubGlobal('scrollTo',()=>{});Element.prototype.scrollTo=()=>{};Element.prototype.scrollIntoView=()=>{};
+ HTMLDialogElement.prototype.showModal=function(){this.open=true;};HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new Event('close'));};
+ localStorage.clear();sessionStorage.clear();queryClient.clear();await connect();
+});
+afterEach(()=>{cleanup();queryClient.clear();vi.unstubAllGlobals();});
+async function draw(signedIn=true){if(signedIn)await auth('register',{name:'Pessoa Teste',handle:'pessoa.t',birth:'1990-05-01'});await queryClient.fetchQuery(authQuery);seed();const router=createMemoryRouter([entryRoute,{path:'/',Component:Shell,children:[{path:'definicoes',element:<p>Conteúdo sintético</p>}]}],{initialEntries:['/definicoes']});render(<QueryClientProvider client={queryClient}><RouterProvider router={router}/></QueryClientProvider>);}
+it('expõe as contagens completas, não o limite visual, no desktop, mobile e gaveta',async()=>{
+ await draw();const side=await screen.findByRole('navigation',{name:'Navegação principal'},slow),mobile=await screen.findByRole('navigation',{name:'Acessos principais'},slow);
+ await act(async()=>seed());
+ await within(side).findByRole('link',{name:'Mensagens (101 por ler)'},slow);
+ expect(within(side).getByRole('link',{name:'Mensagens (101 por ler)'})).toBeTruthy();expect(within(side).getByRole('link',{name:'Notificações (101 por ver)'})).toBeTruthy();expect(within(side).getByRole('link',{name:'Amigos (1 pedido de amizade)'})).toBeTruthy();
+ expect(within(mobile).getByRole('link',{name:'Mensagens (101 por ler)'})).toBeTruthy();fireEvent.click(within(mobile).getByRole('button',{name:'Menu (1 pedido de amizade)'}));
+ const drawer=await screen.findByRole('dialog',{name:'Menu'},slow);expect(within(drawer).getByRole('link',{name:'Notificações (101 por ver)'})).toBeTruthy();expect(within(drawer).getByRole('link',{name:'Amigos (1 pedido de amizade)'})).toBeTruthy();expect(within(drawer).getByText('99')).toBeTruthy();
+},45000);
+it('atualiza o plural e retira a contagem ao chegar a zero',async()=>{
+ await draw();const side=await screen.findByRole('navigation',{name:'Navegação principal'},slow);await act(async()=>queryClient.setQueryData(q('getPeople').queryKey,[person,{...person,id:'segundo-pedido'}]));await within(side).findByRole('link',{name:'Amigos (2 pedidos de amizade)'},slow);
+ await act(async()=>seed(true));await within(side).findByRole('link',{name:'Mensagens'},slow);expect(within(side).getByRole('link',{name:'Notificações'})).toBeTruthy();expect(within(side).getByRole('link',{name:'Amigos'})).toBeTruthy();
+ expect(within(screen.getByRole('navigation',{name:'Acessos principais'})).getByRole('link',{name:'Mensagens'})).toBeTruthy();
+},45000);
+it('não expõe contagens da cache sem sessão autenticada',async()=>{
+ await draw(false);await screen.findByLabelText('Nome',{},slow);expect(screen.queryByRole('navigation',{name:'Navegação principal'})).toBeNull();expect(screen.queryByRole('navigation',{name:'Acessos principais'})).toBeNull();expect(screen.queryByRole('link',{name:/101 por ler|101 por ver/})).toBeNull();
+},45000);
