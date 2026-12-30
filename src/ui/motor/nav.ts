@@ -53,21 +53,23 @@ export function tapped(e: Event) {
 // ---------- manter o dedo e correr a barra ----------
 const eat = () => { const stop = (e: Event) => { e.preventDefault(); e.stopPropagation(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, { capture: true }), 350); };
 export function press(e: PointerEvent) {
-  const nav = bar(), first = (e.target as Element).closest?.<HTMLElement>('[data-abas] > *'); if (!nav || !first || !e.isPrimary || e.button) return;
+  const nav = bar(), first = (e.target as Element).closest?.<HTMLElement>('[data-abas] > *'); if (!nav || !first || !e.isPrimary || e.button || document.hidden) return;
   const seats = [...nav.children] as HTMLElement[], id = e.pointerId, x0 = e.clientX, y0 = e.clientY; let held = false, slid = false, aim = first;
   const mark = (el?: HTMLElement) => { for (const k of seats) if (k === el) k.dataset.mira = ''; else delete k.dataset.mira; };
-  const wait = setTimeout(() => { held = true; feel('toque'); if (!still()) first.animate([{ scale: '1' }, { scale: '.88' }, { scale: '1' }], { duration: 240, easing: SPRING }); }, 420);
+  const wait = setTimeout(() => { if (document.hidden || !first.isConnected) return cancel(); held = true; feel('toque'); if (!still()) first.animate([{ scale: '1' }, { scale: '.88' }, { scale: '1' }], { duration: 240, easing: SPRING }); }, 420);
   const move = (k: PointerEvent) => {
     if (k.pointerId !== id || held) return; if (!slid) { if (Math.hypot(k.clientX - x0, k.clientY - y0) < 14) return; clearTimeout(wait); if (e.pointerType === 'mouse' || Math.abs(k.clientX - x0) < Math.abs(k.clientY - y0)) return done(k); slid = true; unfold(); }
     const el = seats.find((q) => { const r = q.getBoundingClientRect(); return k.clientX >= r.left && k.clientX < r.right; }), over = el && k.clientY > nav.getBoundingClientRect().top - 60 ? el : first; if (over !== aim) { aim = over; feel('toque'); } mark(aim);
   };
+  const cancel = () => { clearTimeout(wait); mark(); removeEventListener('pointermove', move); removeEventListener('pointerup', done); removeEventListener('pointercancel', done); removeEventListener('blur', cancel); document.removeEventListener('visibilitychange', hidden); first.removeEventListener('lostpointercapture', lost); };
+  const hidden = () => { if (document.hidden) cancel(); }, lost = (k: PointerEvent) => { if (k.pointerId === id) cancel(); };
   const done = (k: PointerEvent) => {
-    if (k.pointerId !== id) return; clearTimeout(wait); mark(); removeEventListener('pointermove', move); removeEventListener('pointerup', done); removeEventListener('pointercancel', done); if (k.type !== 'pointerup') return;
-    if (held) { eat(); const kind = KINDS[seats.indexOf(first)] ?? 'criar', seat = first.getBoundingClientRect(); if (kind === 'criar') return void import('../../layout/composer-state').then((m) => m.openComposer()); void import('../../layout/Quick').then((m) => m.openQuick(kind, seat), () => {}); }
+    if (k.pointerId !== id) return; cancel(); if (k.type !== 'pointerup' || document.hidden || !first.isConnected) return;
+    if (held) { eat(); const kind = KINDS[seats.indexOf(first)] ?? 'criar', seat = first.getBoundingClientRect(); if (kind === 'criar') return void import('../../layout/composer-state').then((m) => { if (!document.hidden && first.isConnected && bar() === nav) m.openComposer(); }, () => {}); void import('../../layout/Quick').then((m) => { if (!document.hidden && first.isConnected && bar() === nav) m.openQuick(kind, seat); }, () => {}); }
     // O clique do próprio dedo cai no separador onde começou: espera-se que passe.
-    else if (slid) { eat(); if (aim !== first) setTimeout(() => aim.click(), 360); }
+    else if (slid) { eat(); if (aim !== first) setTimeout(() => { if (!document.hidden && aim.isConnected && bar() === nav) aim.click(); }, 360); }
   };
-  addEventListener('pointermove', move); addEventListener('pointerup', done); addEventListener('pointercancel', done);
+  addEventListener('pointermove', move); addEventListener('pointerup', done); addEventListener('pointercancel', done); addEventListener('blur', cancel); document.addEventListener('visibilitychange', hidden); first.addEventListener('lostpointercapture', lost);
 }
 
 // ---------- de lado, no conteúdo ----------
