@@ -1,4 +1,4 @@
-import {useEffect,useId,useState} from 'react';
+import {useEffect,useId,useLayoutEffect,useState} from 'react';
 import {Field} from '../ui/controls';
 import {Text} from '../ui/kit';
 import type {Locality} from '../../core/localidades';
@@ -6,8 +6,9 @@ import * as stylex from '@stylexjs/stylex';
 import {c} from '../theme/tokens.stylex';
 import {description} from '../lib/localityDescription';
 const styles=stylex.create({list:{maxHeight:280,overflowY:'auto',borderWidth:1,borderStyle:'solid',borderColor:c.rule,borderRadius:12},item:{padding:'10px 12px',cursor:'pointer'},active:{backgroundColor:c.hover}});
-export function CityPicker({value,onChange}:{value?:Locality;onChange:(p?:Locality)=>void}) {
-  const [query,setQuery]=useState(value?.name??''),[open,setOpen]=useState(false),[items,setItems]=useState<Locality[]>([]),[index,setIndex]=useState(-1),[status,setStatus]=useState(''),id=useId();
+export function CityPicker({value,onChange,initial}:{value?:Locality;onChange:(p?:Locality)=>void;initial?:{query:string;focus:boolean;start:number|null;end:number|null}}) {
+  const [query,setQuery]=useState(initial?.query??value?.name??''),[open,setOpen]=useState(initial?.focus===true),[items,setItems]=useState<Locality[]>([]),[index,setIndex]=useState(-1),[status,setStatus]=useState(''),id=useId();
+  useLayoutEffect(()=>{if(initial?.focus){const field=document.getElementById(`${id}-input`) as HTMLInputElement|null;field?.focus();if(initial.start!==null&&initial.end!==null)field?.setSelectionRange(initial.start,initial.end);}},[id,initial]);
   useEffect(()=>{
     setItems([]);setIndex(-1);
     if(!open || !query.trim() || value?.name===query){setStatus('');return;}
@@ -18,7 +19,7 @@ export function CityPicker({value,onChange}:{value?:Locality;onChange:(p?:Locali
   useEffect(()=>{if(open&&index>=0&&items[index])document.getElementById(`${id}-${items[index]!.id}`)?.scrollIntoView?.({block:'nearest'});},[open,index,items,id]);
   const choose=(p:Locality)=>{onChange(p);setQuery(p.name);setOpen(false);setIndex(-1);};
   return <div>
-    <Field label="Cidade ou localidade (opcional)" aria-label="Cidade ou localidade (opcional)" role="combobox" autoComplete="off" maxLength={60} aria-autocomplete="list" aria-expanded={open&&items.length>0} aria-controls={open&&items.length?id:undefined} aria-activedescendant={open&&index>=0&&items[index]?`${id}-${items[index]!.id}`:undefined} value={query} aria-describedby={`${id}-hint`} hintId={`${id}-hint`} hint="Usamos a localidade para o tempo. Não aparece no perfil sem mudares a sua visibilidade." onFocus={()=>setOpen(true)} onBlur={()=>{setOpen(false);if(!value)setQuery('');}} onChange={e=>{onChange(undefined);setQuery(e.target.value);setOpen(true);}} onKeyDown={e=>{
+    <Field id={`${id}-input`} label="Cidade ou localidade (opcional)" aria-label="Cidade ou localidade (opcional)" role="combobox" autoComplete="off" maxLength={60} aria-autocomplete="list" aria-expanded={open&&items.length>0} aria-controls={open&&items.length?id:undefined} aria-activedescendant={open&&index>=0&&items[index]?`${id}-${items[index]!.id}`:undefined} value={query} aria-describedby={`${id}-hint`} hintId={`${id}-hint`} hint="Usamos a localidade para o tempo. Não aparece no perfil sem mudares a sua visibilidade." onFocus={()=>setOpen(true)} onBlur={()=>{setOpen(false);if(!value)setQuery('');}} onChange={e=>{onChange(undefined);setQuery(e.target.value);setOpen(true);}} onKeyDown={e=>{
       if(e.nativeEvent.isComposing)return;
       if(e.key==='Escape'){setOpen(false);return;}
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!items.length)return;e.preventDefault();setOpen(true);setIndex(i=>e.key==='ArrowDown'?(i+1)%items.length:(i<=0?items.length-1:i-1));}

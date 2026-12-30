@@ -128,11 +128,24 @@ it('seleciona uma cidade pelo teclado, envia apenas o id canónico, e não exige
  await draw('/entrar',false);fireEvent.click(screen.getByRole('button',{name:'Criar conta'}));
  const city=await screen.findByRole('combobox',{name:'Cidade ou localidade (opcional)'},{timeout:20000});city.focus();fireEvent.change(city,{target:{value:'Almancil'}});
  const row=await screen.findByRole('option',{name:/Almancil/},{timeout:20000});expect(row.textContent).toContain('Loulé');
- fireEvent.keyDown(city,{key:'ArrowDown'});expect(city.getAttribute('aria-activedescendant')).toBe(row.id);fireEvent.keyDown(city,{key:'Enter'});
- expect((city as HTMLInputElement).value).toBe('Almancil');expect(screen.queryByRole('listbox')).toBeNull();
+ const loaded=screen.getByRole('combobox',{name:'Cidade ou localidade (opcional)'});expect(document.activeElement).toBe(loaded);expect((loaded as HTMLInputElement).value).toBe('Almancil');fireEvent.keyDown(loaded,{key:'ArrowDown'});expect(loaded.getAttribute('aria-activedescendant')).toBe(row.id);fireEvent.keyDown(loaded,{key:'Enter'});
+ expect((loaded as HTMLInputElement).value).toBe('Almancil');expect(screen.queryByRole('listbox')).toBeNull();
  fireEvent.submit(screen.getByRole('button',{name:'Criar conta'}).closest('form')!);
  await waitFor(()=>expect(auth).toHaveBeenCalledWith('register',expect.objectContaining({localityId:'a:g2271947'})));
- auth.mockClear();city.focus();fireEvent.change(city,{target:{value:''}});fireEvent.blur(city);
+ auth.mockClear();loaded.focus();fireEvent.change(loaded,{target:{value:''}});fireEvent.blur(loaded);
  fireEvent.submit(screen.getByRole('button',{name:'Criar conta'}).closest('form')!);
  await waitFor(()=>expect(auth).toHaveBeenCalledWith('register',expect.not.objectContaining({localityId:expect.anything()})));
+},45000);
+it('não carrega o seletor antes da interação e não recupera o foco se a pessoa avança para outro campo',async()=>{
+ await draw('/entrar',false);fireEvent.click(screen.getByRole('button',{name:'Criar conta'}));
+ const city=screen.getByRole('combobox',{name:'Cidade ou localidade (opcional)'});expect(screen.queryByText('GeoNames')).toBeNull();
+ city.focus();const next=screen.getByLabelText('Nome');next.focus();
+ await screen.findByText('GeoNames',{}, {timeout:20000});expect(document.activeElement).toBe(next);expect(screen.queryByRole('listbox')).toBeNull();
+},45000);
+it('uma seleção por toque/clique conserva o valor canónico sem submeter o formulário',async()=>{
+ await draw('/entrar',false);fireEvent.click(screen.getByRole('button',{name:'Criar conta'}));
+ const idle=screen.getByRole('combobox',{name:'Cidade ou localidade (opcional)'});idle.focus();fireEvent.change(idle,{target:{value:'Funchal'}});
+ const options=await screen.findAllByRole('option',{name:/Funchal/},{timeout:20000}),option=options.find(o=>o.querySelector('strong')?.textContent==='Funchal')!;expect(option).toBeDefined();
+ fireEvent.pointerDown(option,{pointerType:'touch'});fireEvent.mouseDown(option);fireEvent.click(option);
+ const live=screen.getByRole('combobox',{name:'Cidade ou localidade (opcional)'});expect((live as HTMLInputElement).value).toBe('Funchal');expect(screen.queryByRole('listbox')).toBeNull();expect(auth.mock.calls.some(([op])=>op==='register')).toBe(false);
 },45000);

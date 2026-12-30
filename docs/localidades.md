@@ -13,3 +13,7 @@ O registo pode selecionar uma localidade, sem GPS e sem enviar a pesquisa a um t
 ## Atualização reproduzível
 
 Executar `python scripts/import-localities.py /path/to/PT.zip /path/to/municipios*.json` a partir da raiz. A importação não contacta serviços externos durante o registo, separa as entradas por primeira letra normalizada em shards carregados sob pedido. Os shards permanecem no inventário de artefactos, mas não no pré-cache de instalação. A pesquisa por prefixo ignora acentos e apresenta no máximo doze sugestões; se o catálogo estiver indisponível, anuncia erro, não «sem resultados». O perfil continua a aceitar a gestão de cidade já existente.
+
+## Compatibilidade do perfil
+
+O identificador do catálogo é usado para validar a escolha no registo, mas o perfil persiste o rótulo canónico no campo `city` existente. Antes de regenerar o catálogo, compara os nomes e aliases com a versão anterior: um rótulo persistido não pode ser eliminado, renomeado nem passar a apontar para outra localidade silenciosamente. Se o nome oficial mudar ou surgir uma homónima, conserva o rótulo anterior como alias estável para a mesma localidade e valida a sua resolução meteorológica. As sedes e identificadores existentes mantêm-se estáveis. Preserva também a edição de localidades legadas escritas livremente; não reinterpretes nem migres dados de perfil automaticamente. Esta atualização não muda o esquema de dados.

@@ -5,7 +5,7 @@ import { TERMS } from '../../core/termsVersion';
 import { BirthDay } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
 import { Fingerprint } from 'lucide-react';
-import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { auth, DEMO, type AuthOut } from '../api/backend';
 import { authQuery, queryClient, useAuth, useAuthDo } from '../api/queries';
@@ -56,8 +56,15 @@ const toTone = (handle: string) => [...handle].reduce((n, x) => n + x.charCodeAt
 const FORCE = ['Fraca', 'Razoável', 'Boa', 'Forte'];
 /** De 0 a 3. O que mais conta é o tamanho; o nome da pessoa lá dentro não ajuda. */
 export function strength(p: string, handle: string) { if (p.length < 8 || (handle.length > 2 && p.toLowerCase().includes(handle.split(/[._]/)[0]!)) || new Set(p).size < 5 || /^(\d+|[a-z]+)$/i.test(p) && p.length < 12) return 0; const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((k) => k.test(p)).length; return Math.min(3, (p.length >= 16 ? 2 : p.length >= 11 ? 1 : 0) + (kinds >= 3 ? 1 : 0) + 1 - (kinds < 2 && p.length < 16 ? 1 : 0)); }
-const CityPicker=lazy(()=>import('./CityPicker').then(m=>({default:m.CityPicker})));
 import type {Locality} from '../../core/localidades';
+function CityField({value,onChange}:{value?:Locality;onChange:(p?:Locality)=>void}) {
+  const [Picker,setPicker]=useState<typeof import('./CityPicker').CityPicker>(), [status,setStatus]=useState(''), [query,setQuery]=useState(value?.name??''), id=useId(), pending=useRef(false), alive=useRef(true), initial=useRef<{query:string;focus:boolean;start:number|null;end:number|null}>(undefined);
+  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
+  const load=()=>{if(pending.current)return;pending.current=true;setStatus('A carregar localidades…');void import('./CityPicker').then(({CityPicker})=>{if(!alive.current)return;const field=document.getElementById(id) as HTMLInputElement|null;initial.current={query:field?.value??query,focus:document.activeElement===field,start:field?.selectionStart??null,end:field?.selectionEnd??null};setPicker(()=>CityPicker);},()=>{pending.current=false;if(alive.current)setStatus('Não foi possível carregar as localidades. Volta a escrever para tentar outra vez.');});};
+  if(Picker)return <Picker value={value} onChange={onChange} initial={initial.current}/>;
+  return <div><Field id={id} label="Cidade ou localidade (opcional)" aria-label="Cidade ou localidade (opcional)" role="combobox" autoComplete="off" maxLength={60} aria-autocomplete="list" aria-expanded={false} aria-describedby={`${id}-hint`} hintId={`${id}-hint`} hint="Usamos a localidade para o tempo. Não aparece no perfil sem mudares a sua visibilidade." value={query} onFocus={load} onChange={e=>{onChange(undefined);setQuery(e.target.value);load();}} onBlur={()=>{if(!value)setQuery('');}}/>{status&&<Text kind="small"><span role="status">{status}</span></Text>}</div>;
+}
+
 type Step = 'entrar' | 'criar' | 'codigo' | 'pedir' | 'segundo' | 'recuperar';
 const ERRORS: Record<string, string> = { social: 'Não deu para confirmar essa conta. Tenta outra vez.', semconta:'Não conseguimos entrar numa conta existente por este método. Tenta o método que usaste nessa conta.' };
 
@@ -123,7 +130,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
     criar: { title: flow ? t('Estás quase em casa') : t('Puxa uma cadeira'), sub: m.adultBetaOnly ? t('A beta inicial é reservada a pessoas com 18 anos ou mais.') : t('Diz-nos quem és para criares a conta.'), yes: t('Criar conta'), go: () => auth('register', { name: f.name, handle: user, birth: f.birth, tone: toTone(user), ...(acceptedTerms && {termsVersion:TERMS}), ...(f.contact.trim() && { contact: f.contact.trim() }), ...(f.password && { password: f.password }), ...(flow && { flow }), ...(city && {localityId:city.id}) }).then((r) => { toast(t('Já cá estás, {name}. Fica à vontade.', { name: firstName(f.name.trim()) })); return r; }), body: <>
       <Field label={t('Nome')} name="name" autoComplete="name" required minLength={2} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Field label={t('Nome de utilizador')} name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={20} value={user} hint={said?.handle === user ? said.free ? t('@{handle} está livre.', { handle: user }) : t('@{handle} já tem dono.', { handle: user }) : t('3 a 20 letras sem acentos, números, ponto ou _')} onChange={(e) => set({ handle: e.target.value.toLowerCase() })} />{said?.handle === user && said.ideas.length > 0 && <Chips label={t('Nomes livres')} value={undefined} onChange={(handle) => set({ handle })} options={said.ideas.map((h) => [h, `@${h}`] as const)} />}
       <BirthDay label={t('Data de nascimento')} value={f.birth} hint={t('Usamos a data para as proteções da conta. A data completa não aparece no perfil.')} onChange={(birth) => set({ birth })} />
-      {step==='criar'&&!registrationClosed&&<Suspense fallback={<Text kind="small">A carregar localidades…</Text>}><CityPicker value={city} onChange={setCity}/></Suspense>}
+      {step==='criar'&&!registrationClosed&&<CityField value={city} onChange={setCity}/>}
       {!flow && <>{!DEMO && <Field label={t('Email ou telemóvel')} autoComplete="email" required maxLength={200} value={f.contact} onChange={(e) => set({ contact: e.target.value })} onBlur={() => set({ contact: tidyPhone(f.contact) })} />}{pass(t('Palavra-passe'), true)}</>}</> },
     pedir: { title: t('Entrar com um código'), sub: t('Usa um email ou telemóvel já confirmado na tua conta. O código tem seis números.'), yes: t('Enviar código'), go: async () => { await send(); setStep('codigo'); }, body: to },
     codigo: { title: t('Confirma que és tu'), sub: t('Se {to} estiver confirmado numa conta, tentaremos enviar um código. Vale dez minutos.', { to: f.who }), yes: t('Entrar'), go: () => auth('loginCode', { to: f.who, code: f.code }), body: <>{code}{again}</> },

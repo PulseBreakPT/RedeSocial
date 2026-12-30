@@ -2,7 +2,8 @@ import {describe,expect,it} from 'vitest';
 import {authCall,createVault,digest,external,sessionOf,type AuthEnv,type AuthIn,type AuthName,type AuthOut} from './auth';
 import {createDb} from './store';
 import {TERMS} from './terms';
-import type {Ctx,Env} from './ctx';
+import {person,type Ctx,type Env} from './ctx';
+import {call,type Out} from './index';
 const password='Palavra de teste fictícia extensa 123';
 const data={termsVersion:TERMS,name:'Pessoa sintética',handle:'ensaio',birth:'1990-01-01',contact:'ensaio@largo.test',password};
 function fixture(){const db=createDb(),vault=createVault(),sent:string[]=[],now=Date.UTC(2026,0,1,12),env:Env={online:()=>false,emit:()=>{},push:()=>{},dropMedia:()=>{},limits:false,after:()=>{}};
@@ -24,4 +25,15 @@ it('a localidade canónica escolhida é privada por defeito e uma id desconhecid
  const w=fixture(),b=w.browser(),{searchLocalities}=await import('./localidades'),faro=(await searchLocalities('Faro')).find(p=>p.name==='Faro')!;
  expect(faro).toBeDefined();await expect(b.run('register',{...data,localityId:'f:g99999999999'})).rejects.toThrow('Escolhe uma localidade');expect(w.db.users.size).toBe(0);
  const created=await b.run('register',{...data,localityId:faro.id}); const u=w.db.users.get(created.user)!;expect(u.city).toBe('Faro');expect(u.settings.campos?.cidade).toBe('ninguem');
+});
+
+it('a localidade indicada no registo não aparece a outra conta nem nas recomendações de pessoas próximas',async()=>{
+ const w=fixture(),{searchLocalities}=await import('./localidades'),faro=(await searchLocalities('Faro')).find(p=>p.name==='Faro')!;
+ const owner=await w.browser().run('register',{...data,localityId:faro.id}),viewer=await w.browser().run('register',{...data,name:'Segunda pessoa sintética',handle:'segunda',contact:'segunda@largo.test'});
+ const x=(me:string):Ctx=>({db:w.db,env:w.env,me,now:Date.UTC(2026,0,1,12)});
+ expect(person(x(owner.user),owner.user).city).toBe('Faro');expect(person(x(viewer.user),owner.user)).not.toHaveProperty('city');
+ const near=async(city?:string)=>await call(x(viewer.user),'getNear',city?{city}:{}) as Out<'getNear'>;
+ expect((await near()).places).not.toContain('Faro');expect((await near('Faro')).people.map(p=>p.id)).not.toContain(owner.user);
+ await call(x(owner.user),'updateSettings',{campos:{cidade:'todos'}});
+ expect(person(x(viewer.user),owner.user).city).toBe('Faro');expect((await near()).places).toContain('Faro');expect((await near('Faro')).people.map(p=>p.id)).toContain(owner.user);
 });
