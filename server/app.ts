@@ -98,10 +98,10 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const uploads = new Map<string, { n: number; bytes: number }>(); let uploading = 0, authenticating = 0, photoProcessing=0;
 
   // ---------- pedidos ----------
-  const secure = origin.startsWith('https://'), NAME = reviewScope?.account??(secure ? '__Host-contas' : 'contas'), origins = new Set([origin, ...cfg.extraOrigins.map(canonicalOrigin)]);
+  const secure = origin.startsWith('https://'), NAME = reviewScope?.account??(secure ? '__Host-contas' : 'contas'), origins = new Map([origin, ...cfg.extraOrigins.map(canonicalOrigin)].map(o => [o, o] as const));
   const cookies = (q: IncomingMessage) => Object.fromEntries((q.headers.cookie ?? '').split(';').map((c) => { const i = c.indexOf('='); return [c.slice(0, i).trim(), c.slice(i + 1).trim()]; })), tokens = (q: IncomingMessage) => (cookies(q)[NAME] ?? '').split('.').filter((t) => /^[\w-]{20,60}$/.test(t)).slice(0, 6);
   const ipOf = (q: IncomingMessage) => clientIP(q, cfg);
-  const cookie = (r: ServerResponse, value: string) => r.appendHeader('set-cookie', `${value}; Path=${reviewScope?.path??'/'}; HttpOnly${secure ? '; Secure' : ''}`), same = (q: IncomingMessage) => { const o = q.headers.origin; return !!o && origins.has(o); };
+  const cookie = (r: ServerResponse, value: string) => r.appendHeader('set-cookie', `${value}; Path=${reviewScope?.path??'/'}; HttpOnly${secure ? '; Secure' : ''}`), allowedOrigin = (q: IncomingMessage) => { const o = q.headers.origin; return typeof o === 'string' ? origins.get(o) : undefined; };
   const authEnv = (q: IncomingMessage, r: ServerResponse): AuthEnv => ({ x: ctx(), vault, methods: {...methods,maxUpload:effectiveUpload(ctx(),cfg.maxUpload)}, tokens: tokens(q), set: (t) => cookie(r, `${NAME}=${t.join('.')}; Max-Age=${t.length ? 90 * 86400 : 0}; SameSite=Lax`), ua: q.headers['user-agent'] ?? '', ip: ipOf(q), origin, site: cfg.site, ...(cfg.admin && { admin: cfg.admin }), allowFirstAdmin:cfg.allowFirstAdmin, ...(process.env.LARGO_EXPOSURE_DIR && {checkExposure:(p:string)=>checkExposure(p,process.env.LARGO_EXPOSURE_DIR!)}), hash: ext.hash, verify: ext.verify, codeDigest, totpProtection, deliver, hit, closed: (l) => l.forEach((s) => bySession.get(s)?.forEach((w) => w.close(4001))), passkeys: () => import('../core/passkeys') });
   const body = async (q: IncomingMessage, max = 512 * 1024) => { if (Number(q.headers['content-length'] ?? 0) > max) throw new Fault('Isso é grande demais para enviar.'); const all: Buffer[] = []; let n = 0; for await (const b of q) { n += (b as Buffer).length; if (n > max) throw new Fault('Isso é grande demais para enviar.'); all.push(b as Buffer); } return Buffer.concat(all).toString('utf8'); };
   const json = (r: ServerResponse, status: number, v: unknown) => { r.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); r.end(JSON.stringify(v ?? null)); };
@@ -112,8 +112,10 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     hit(`api-ip:${ip}`, 1800, MIN);
     if (oauth) { hit(`oauth:${ip}`, 30, 10 * MIN); return social(q, r, url, oauth[1] as 'google' | 'apple', !!oauth[2]); }
     // Origem exata, incluindo porta. Cookies sozinhos nunca autorizam um POST (CSRF).
-    if (!same(q)) throw new Fault('Pedido de outra origem recusado.', 'proibido');
-    r.setHeader('vary', 'Origin'); r.setHeader('access-control-allow-origin', q.headers.origin!); r.setHeader('access-control-allow-credentials','true');
+    const allowed = allowedOrigin(q);
+    if (!allowed) throw new Fault('Pedido de outra origem recusado.', 'proibido');
+    // O valor emitido vem da configuração validada, nunca diretamente do cabeçalho recebido.
+    r.setHeader('vary', 'Origin'); r.setHeader('access-control-allow-origin', allowed); r.setHeader('access-control-allow-credentials','true');
     const expected = q.headers['x-largo-account']; const checkActor = (actual?: string) => { if (expected !== undefined && expected !== actual) throw new Fault('A conta ativa mudou. Atualiza a página.', 'conflito'); };
     const auth = path.match(/^\/api\/auth\/(\w+)$/), rpc = path.match(/^\/api\/rpc\/(\w+)$/), file = path === '/api/media';
     if (!auth && !rpc && !file) throw new Fault('Alguma coisa não bateu certo. Atualiza a página.', 'nada');
@@ -258,7 +260,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const refuse=(socket:import('node:stream').Duplex,code:number,label:string)=>{beatOf(0,code);socket.end(`HTTP/1.1 ${code} ${label}\r\nConnection: close\r\n\r\n`);};
   server.on('upgrade',(q,socket,head)=>{track((async()=>{
     if(draining){refuse(socket,503,'Service Unavailable');return;}
-    const {path,url}=requestTarget(q.url,origin);if(path!=='/api/vivo'||url.search||!same(q)||(secure&&!secureTransport(q,cfg))){refuse(socket,401,'Unauthorized');return;}
+    const {path,url}=requestTarget(q.url,origin);if(path!=='/api/vivo'||url.search||!allowedOrigin(q)||(secure&&!secureTransport(q,cfg))){refuse(socket,401,'Unauthorized');return;}
     try{hit(`ws:${ipOf(q)}`,60,MIN);}catch{refuse(socket,429,'Too Many Requests');return;}
     const s=await sessionOf(vault,tokens(q)[0],Date.now()),u=s&&db.users.get(s.user);if(!s||!active(ctx(s.user),u)||adultBetaRestricted(ctx(s.user),u)||u.memorial){refuse(socket,401,'Unauthorized');return;}
     if(draining){refuse(socket,503,'Service Unavailable');return;}
