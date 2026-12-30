@@ -18,7 +18,6 @@ import { openIdb, type Idb } from '../lib/idb';
 import { toast } from '../ui/toast';
 import type { Backend } from './backend';
 
-const images = import.meta.glob<string>('../art/demonstracao/*.webp', { eager: true, import: 'default', query: '?no-inline' });
 const TOKENS = 'largo:contas', SKY = 'largo:tempo', VERSION = '3', MAX = 60 * 1024 * 1024;
 const keep = { get: (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* navegação privada: vale só nesta visita */ } } };
 const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))), un = (s: string) => Uint8Array.from(atob(s), (k) => k.charCodeAt(0));
@@ -69,15 +68,7 @@ export async function demo(): Promise<Backend> {
       const head = new Uint8Array(await file.slice(0, 4_000_000).arrayBuffer()), t = sniff(head, file.type), id = newId('md'); if (store) await store.write('ficheiros', [[id, file]]).catch(() => { throw new Fault('O navegador não tem espaço para este ficheiro.'); }); else memory.set(id, file);
       const row: MediaRow = { id, owner: me, kind: info.asFile ? 'ficheiro' : t.kind, mime: t.mime, name: sharedMediaName(info.asFile?'ficheiro':t.kind,info.name,t.mime), size: file.size, at: Date.now(), ...(info.w && { w: info.w }), ...(info.h && { h: info.h }), ...(info.dur && { dur: info.dur }), ...((info.ai || madeByAi(head)) && { ai: true }) }; db.media.put(row); info.onProgress?.(1); return row;
     },
-    url(id) {
-      if (!canReadMedia(ctx(), id)) {
-        const old = urls.get(id);
-        if (old) URL.revokeObjectURL(old);
-        urls.delete(id);
-        return Promise.resolve(undefined);
-      }
-      if (id.startsWith('demofoto')) return images['../art/demonstracao/' + id.slice('demofoto'.length) + '.webp'];
-      const u = urls.get(id); if (u) return u; const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); },
+    url(id) { if(!canReadMedia(ctx(),id)){const old=urls.get(id);if(old)URL.revokeObjectURL(old);urls.delete(id);return Promise.resolve(undefined);} const u = urls.get(id); if (u) return u; const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); },
     listen(on, connected) { ears.add(on); connected(true); return () => ears.delete(on); },
   };
 }

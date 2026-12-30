@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-30.50254bda22e506f4",
+  "version": "2026-12-30.2ea3d101c6156d0f",
   "date": "2026-12-30",
   "documents": [
     {
@@ -85,7 +85,7 @@
                 ],
                 [
                   "Ordenar o Início",
-                  "Pôr primeiro a tua gente e os assuntos de que gostas. Base legal: o mesmo contrato. Podes escolher Recente, que segue a ordem cronológica. Em A seguir, as publicações elegíveis das pessoas que segues também aparecem por ordem de publicação. Por perto usa a localidade e respeita a visibilidade dos conteúdos. Em [Definições, O que vês](/definicoes/feed) podes ajustar as tuas escolhas."
+                  "Pôr primeiro a tua gente e os assuntos de que gostas. Base legal: o mesmo contrato. Podes escolher Recente, que apresenta por ordem cronológica o conteúdo elegível da tua rede e das etiquetas que segues. Perto usa a localidade e respeita a visibilidade dos conteúdos. Em [Definições, O que vês](/definicoes/feed) podes ajustar as tuas escolhas."
                 ],
                 [
                   "Perceber se a rede funciona",
@@ -112,7 +112,7 @@
           "id": "automatico",
           "title": "O que é decidido por computador",
           "body": [
-            "A ordem do Início é calculada a partir das pessoas com quem mais falas e reages, dos assuntos em que mostras interesse, de quão recente é a publicação e da conversa que gerou. Para este cálculo, a afinidade de conversa considera a contagem de mensagens trocadas nos dois sentidos em conversas individuais ao longo dos últimos 15 dias, nunca o que dizem. Os pesos base, as tuas preferências e a variedade das pessoas e temas influenciam a vista personalizada da Praça.",
+            "A ordem do Início é calculada a partir das pessoas com quem mais falas e reages, dos assuntos em que mostras interesse, de quão recente é a publicação e da conversa que gerou. Para este cálculo, a afinidade de conversa considera a contagem de mensagens trocadas nos dois sentidos em conversas individuais ao longo dos últimos 15 dias, nunca o que dizem. Os pesos base, as tuas preferências e a variedade das pessoas e temas influenciam a vista personalizada Para ti.",
             "Há também uma deteção automática, que procura palavras e expressões no texto das publicações, dos comentários e das histórias. Procura possíveis burlas, ameaças, ódio, ataques a pessoas, perigo para menores, conteúdo sexual, mentiras perigosas sobre saúde ou eleições, venda de drogas, armas ou documentos falsos, spam e pessoas em risco. Esta deteção de sinais não analisa o conteúdo das mensagens privadas. As decisões dos casos de moderação cabem a uma pessoa autorizada da equipa; a deteção automática pode sinalizar um caso, mas não decide por si uma remoção ou suspensão. Existem também limites técnicos de funcionamento, regras de privacidade e ordenação que podem condicionar a visibilidade sem constituir uma decisão formal de moderação.",
             "Quando escreves que não estás bem, o teu aparelho mostra-te contactos de apoio. As notas comunitárias usam avaliações de utilidade; é guardada a ligação da nota e dos votos às contas que os criaram, mas as outras pessoas não veem a lista de votantes nem a identidade de quem escreveu a nota nesta interface. Esta limitação de visibilidade não constitui anonimização."
           ]
@@ -368,7 +368,7 @@
           "id": "inicio",
           "title": "Como escolhemos o que vês",
           "body": [
-            "Na Praça (a vista personalizada anteriormente chamada Para ti), o cálculo usa cinco pesos base, numa escala de 100:",
+            "No separador Para ti, o cálculo usa cinco pesos base, numa escala de 100:",
             {
               "list": [
                 "pessoas (30): amizades, favoritos, comunidades de que fazes parte e contactos com quem mais falas e interages;",
@@ -379,7 +379,7 @@
               ]
             },
             "Estes valores são referências do cálculo, não percentagens garantidas do conteúdo que vais receber. As preferências que escolhes, as publicações que já viste, os sinais que perdem importância com o tempo e a organização entre a tua rede, comunidades e novidades também influenciam a ordem. Antes de calcular a ordem, aplicamos as regras de acesso e privacidade: o que não podes ver, ou é de alguém bloqueado, não entra na conta.",
-            "Ninguém pode pagar para aparecer mais. Nas publicações que têm motivos de recomendação, «Porque estou a ver isto?» explica por que aparecem. Em [Definições, O que vês](/definicoes/feed) podes ajustar assuntos e prioridades. A seguir apresenta as publicações elegíveis das contas que segues, da mais recente para a mais antiga. Em Opções do Início, Recente apresenta por ordem de publicação o conteúdo elegível da tua rede e das etiquetas que segues, sem aplicar a classificação personalizada da Praça. Por perto usa a localidade do perfil ou outra que escolhas para mostrar pessoas, encontros e publicações que podes consultar; não precisa da posição do aparelho. As restantes escolhas de amigos, comunidades, favoritos e listas também estão em Opções do Início."
+            "Ninguém pode pagar para aparecer mais. Nas publicações que têm motivos de recomendação, «Porque estou a ver isto?» explica por que aparecem. Em [Definições, O que vês](/definicoes/feed) podes ajustar assuntos e prioridades. O separador Recente apresenta por ordem de publicação o conteúdo elegível da tua rede e das etiquetas que segues, sem aplicar a classificação personalizada de Para ti. Perto usa a localidade do perfil ou outra que escolhas para mostrar pessoas, encontros e publicações que podes consultar; não precisa da posição do aparelho. Podes também escolher os separadores Amigos, Comunidades e Favoritos, ou uma lista em Opções do Início."
           ]
         },
         {

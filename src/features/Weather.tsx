@@ -31,7 +31,7 @@ const s = stylex.create({
   sky: { color: 'var(--ceu, currentColor)' }, temp: { color: c.ink, fontWeight: 700 }, where: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, maxWidth: { default: '18ch', [bp.phone]: '28ch' } }, wait: { minWidth: 86, minHeight: '1.5em' },
   line: { display: 'flex', alignItems: 'center', gap: 8, color: c.muted }, lineTemp: { color: c.ink },
 });
-export const openForecast = () => void import('./WeatherMore').then((m) => m.openWeather(), () => toast(t('Não deu para abrir. Vê se tens rede e tenta outra vez.')));
+const more = () => void import('./WeatherMore').then((m) => m.openWeather(), () => toast(t('Não deu para abrir. Vê se tens rede e tenta outra vez.')));
 
 /** Ao lado da data: o que faz lá fora. Quem ainda não disse de onde é pode dizê-lo aqui. */
 export function WeatherNow() {
@@ -39,8 +39,8 @@ export function WeatherNow() {
   // Guarda o lugar enquanto não chega, para o que está por baixo não saltar.
   if (!weather) return null;
   if (me.city && !w && isPending) return <span aria-hidden {...stylex.props(s.now, s.wait)} />;
-  if (!me.city || !w || w.lost) return <button type="button" onClick={openForecast} {...stylex.props(s.now, reach)}><Icon as={MapPin} size={17} /><span {...stylex.props(s.where)}>{w ? t('Que terra é {city}?', { city: w.city }) : me.city ? t('Tempo indisponível') : t('Ver o tempo')}</span></button>;
-  return <button type="button" onClick={openForecast} aria-label={`${plural(w.temp, 'grau', 'graus')} ${t('em')} ${w.city}, ${skyName(w.sky).toLowerCase()}. ${t('Ver as próximas horas')}${w.by === REVIEW_WEATHER_SOURCE ? '. '+t('Dados sintéticos de revisão') : ''}`} {...stylex.props(s.now, reach)} style={{ '--ceu': skyTint(w.sky, w.night) } as CSSProperties}><Icon as={skyIcon(w.sky, w.night)} size={18} style={s.sky} /><strong {...stylex.props(s.temp)}>{degrees(w.temp)}</strong><span {...stylex.props(s.where)}>{w.city}{w.by === REVIEW_WEATHER_SOURCE && ` · ${t('Ensaio')}`}</span></button>;
+  if (!me.city || !w || w.lost) return <button type="button" onClick={more} {...stylex.props(s.now, reach)}><Icon as={MapPin} size={17} /><span {...stylex.props(s.where)}>{w ? t('Que terra é {city}?', { city: w.city }) : me.city ? t('Tempo indisponível') : t('Ver o tempo')}</span></button>;
+  return <button type="button" onClick={more} aria-label={`${plural(w.temp, 'grau', 'graus')} ${t('em')} ${w.city}, ${skyName(w.sky).toLowerCase()}. ${t('Ver as próximas horas')}${w.by === REVIEW_WEATHER_SOURCE ? '. '+t('Dados sintéticos de revisão') : ''}`} {...stylex.props(s.now, reach)} style={{ '--ceu': skyTint(w.sky, w.night) } as CSSProperties}><Icon as={skyIcon(w.sky, w.night)} size={18} style={s.sky} /><strong {...stylex.props(s.temp)}>{degrees(w.temp)}</strong><span {...stylex.props(s.where)}>{w.city}{w.by === REVIEW_WEATHER_SOURCE && ` · ${t('Ensaio')}`}</span></button>;
 }
 /** Uma linha no topo de uma terra. */
 export function TownWeather({ city }: { city: string }) {
