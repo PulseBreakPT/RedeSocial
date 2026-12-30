@@ -1,5 +1,6 @@
 // Pesquisas recentes e guardadas, apenas em memória durante a sessão do separador.
 import { seeksHelp } from '../../core/palavras';
+import { registerPastReset } from './pastReset';
 const permitted = (q: unknown): q is string => typeof q === 'string' && q.trim().length > 2 && !seeksHelp(q);
 function list(max: number) {
   let values: string[] = [];
@@ -9,3 +10,4 @@ function list(max: number) {
 }
 export const past = list(8);
 export const savedSearches = list(20);
+registerPastReset(() => { past.write([]); savedSearches.write([]); });
