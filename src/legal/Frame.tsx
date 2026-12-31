@@ -4,7 +4,7 @@ import { saving } from '../lib/prefs';
 import { absolute } from '../lib/util';
 import { INK } from '../features/ink';
 import * as stylex from '@stylexjs/stylex';
-import { ArrowLeft, ArrowUp, Check, Cookie, Copyright, Flag, Handshake, HeartHandshake, House, LifeBuoy, Lock, Mail, Scale, ScrollText, Trash2, type LucideIcon, Link2 } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Check, ChevronRight, Cookie, Copyright, Flag, Handshake, HeartHandshake, House, LifeBuoy, Lock, Mail, Scale, ScrollText, Trash2, type LucideIcon, Link2 } from 'lucide-react';
 import { useEffect, useRef, type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { BRAND } from '../brand';
@@ -19,12 +19,12 @@ import { Mark, Wordmark } from '../ui/Mark';
 
 const s = stylex.create({
   page: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--m)' },
-  stage: { paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 24, [bp.phone]: 14 }, paddingBottom: { default: 56, [bp.phone]: 24 }, backgroundColor: c.deck, color: c.ink },
+  stage: { paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 24, [bp.phone]: 14 }, paddingBottom: { default: 32, [bp.phone]: 20 }, backgroundColor: c.deck, color: c.ink },
   wide: { width: '100%', maxWidth: { default: 1100, '@media (min-width: 1400px)': 1296 }, marginInline: 'auto' },
-  bar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBottom: { default: 56, [bp.phone]: 24 } },
+  bar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBottom: { default: 40, [bp.phone]: 20 } },
   brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, borderRadius: 12, fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 3 },
-  h1: { fontSize: { default: 76, [bp.compact]: 61, [bp.phone]: 39 }, fontWeight: 700, lineHeight: 1, letterSpacing: '-.06em', textWrap: 'balance' },
-  lead: { marginTop: 16, maxWidth: '56ch', fontSize: { default: 20, [bp.phone]: 16 }, lineHeight: 1.5, color: c.second },
+  h1: { fontSize: { default: 49, [bp.compact]: 39, [bp.phone]: 31 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.06em', textWrap: 'balance' },
+  lead: { marginTop: 8, maxWidth: '64ch', fontSize: 16, lineHeight: 1.5, color: c.second },
   sheet: { flexGrow: 1, paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 56, [bp.phone]: 24 }, borderRadius: '24px 24px 0 0', backgroundColor: 'var(--mesa)', color: c.ink },
   split: { display: 'grid', gridTemplateColumns: { default: '252px minmax(0, 820px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: 16, [bp.compact]: 16 } },
   nav: { position: { default: 'sticky', [bp.compact]: 'relative' }, top: { default: 12, [bp.compact]: 0 }, display: 'flex', flexDirection: { default: 'column', [bp.compact]: 'row' }, gap: { default: 2, [bp.compact]: 8 }, overflowX: { default: null, [bp.compact]: 'auto' } },
@@ -50,12 +50,12 @@ export function Frame({ path, title, lead, facts = [], parts = [], find, childre
       <header data-moldura data-mar="capa" {...stylex.props(deckTheme, s.stage)}><div {...stylex.props(s.wide)}>
         <div {...stylex.props(s.bar)}><Link to="/" {...stylex.props(s.brand)}>{saving() ? <><Mark size={34} /><Wordmark /></> : <img alt="Lusorae. Uma conversa puxa outra." src={lua} width={164} height={48} style={{ maxWidth: '43vw', height: 'auto' }} />}</Link><GoButton small icon={ArrowLeft} to="/">{t('Voltar ao Lusorae')}</GoButton></div>
         <h1 {...stylex.props(s.h1)}>{title}</h1><p {...stylex.props(s.lead)}>{lead}</p>{find && <div className="lt-procura">{find}</div>}
-        <div className="x-factos">{facts.length > 0 && <span>{facts.map((k, i) => (i ? k[0]!.toLowerCase() + k.slice(1) : k)).join(', ')}</span>}<Send path={path} /><Leitura key={path} voice={!['/denunciar', '/apagar-conta'].includes(path)} text={text} size={size} onSize={setSize} /></div>{!wide && pages}
+        <div className="x-factos">{facts.length > 0 && <span data-longo={facts.length > 1 || undefined}>{facts.map((k, i) => (i ? k[0]!.toLowerCase() + k.slice(1) : k)).join(', ')}</span>}<Send path={path} /><Leitura key={path} voice={!['/denunciar', '/apagar-conta'].includes(path)} text={text} size={size} onSize={setSize} /></div>{!wide && pages}
       </div></header>
       <div {...stylex.props(s.sheet)}><div {...stylex.props(s.wide, s.split)}>
         {wide && pages}
         <main ref={text} className="x-texto" data-letra={size}>{parts.length > 2 && <nav className="x-indice" style={INK} aria-label={t('Nesta página')}>{parts.map((p) => <Link key={p.id} to={`#${p.id}`}>{p.title}</Link>)}</nav>}{children}
-          <section className="x-seguinte" style={INK} data-calado><h2>{t('Continua por aqui')}</h2><ul>{next.map(([to, name]) => <li key={to}><Go to={to}><Icon as={LOOK[to]!} />{name}</Go></li>)}</ul><Button icon={ArrowUp} onClick={() => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{t('Voltar ao topo')}</Button></section>
+          <section className="x-seguinte" style={INK} data-calado><h2>{t('Continua por aqui')}</h2><ul>{next.map(([to, name]) => <li key={to}><Go to={to}><Icon as={LOOK[to]!} />{name}<Icon as={ChevronRight} size={18} /></Go></li>)}</ul><Button icon={ArrowUp} onClick={() => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{t('Voltar ao topo')}</Button></section>
         </main>
       </div></div>
     </div>

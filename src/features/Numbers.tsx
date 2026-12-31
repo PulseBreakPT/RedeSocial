@@ -21,7 +21,7 @@ function Change({ now, before, span }: { now: number; before: number; span: Span
 export function Numbers() {
   const [span, setSpan] = useState<Span>('28'), { data, error, refetch } = useGet('getNumbers', { days: span }), [at, setAt] = useState<number>();
   if (error) return <Failed error={error} retry={() => void refetch()} />;
-  const pick = <Pad><Segments label={t('De quando')} value={span} onChange={(v) => { setSpan(v); setAt(undefined); }} options={[['7', t('7 dias')], ['28', t('28 dias')]]} /></Pad>;
+  const pick = <Pad><div className="ac-quando"><Segments label={t('De quando')} value={span} onChange={(v) => { setSpan(v); setAt(undefined); }} options={[['7', t('7 dias')], ['28', t('28 dias')]]} /></div></Pad>;
   if (!data) return <Card data-peca="preto">{pick}<RowsSkeleton /></Card>;
   const top = Math.max(1, ...data.days.map((d) => d.people)), day = at === undefined ? undefined : data.days[at], peak = data.days.reduce((a, d) => (d.people > a.people ? d : a), data.days[0]!);
   return <>

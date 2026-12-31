@@ -2,7 +2,7 @@
 .ac-alcance { display: grid; gap: 24px; padding: 8px 24px 24px; color: #fff; }
 .ac-grande { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 24px; } .ac-grande > b { font: 700 95px/.84 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.08em; font-variant-numeric: tabular-nums; } .ac-grande > span { display: grid; gap: 4px; } .ac-grande strong { font-size: 20px; letter-spacing: -.03em; }
 .ac-alcance small { display: block; color: #c0c5d1; font-size: 13px; line-height: 1.35; } .ac-alcance small[data-sobe] { color: #6fd39a; } .ac-alcance > p { color: #c0c5d1; font-size: 14px; }
-.ac-dois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; } .ac-dois > div { padding: 16px; border-radius: 16px; background: #20232c; }
+.ac-dois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; } .ac-quando { max-width: 280px; } .ac-dois > div { display: grid; grid-template-rows: 1fr auto minmax(36px, auto); padding: 16px; border-radius: 16px; background: #20232c; }
 .ac-dois dt { display: flex; align-items: center; gap: 8px; color: #c0c5d1; font-size: 13px; font-weight: 600; } .ac-dois dd { margin: 12px 0 4px; font: 700 39px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
 .n-dias { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 196px; border-bottom: 1px solid #3b3f4b; }
 .n-dias button { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; border-radius: 6px 6px 0 0; }

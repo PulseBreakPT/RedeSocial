@@ -1,11 +1,10 @@
-/* Três maneiras de começar, no palco, com a cor a encher a peça. */
-.q-fila > .x-vias { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.x-vias button { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; width: 100%; min-height: 168px; padding: 20px; overflow: hidden; border-radius: 16px; background: #23262f; color: #fff; text-align: left; }
-.x-vias i { position: absolute; z-index: -1; inset: 0; display: grid; place-items: start; padding: 20px; color: #fff; } .x-vias i svg { width: 40px; height: 40px; }
-.x-vias button::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#0f111700, #0f111799); transition: opacity .24s; } .x-vias button:hover::after { opacity: 0; }
-.x-vias b { display: block; font: 700 25px/1.1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.045em; }
-.x-vias small { display: block; margin-top: 4px; color: #ffffffd9; font-size: 14px; }
-@media (max-width: 640px) { .q-fila > .x-vias { display: flex; gap: 8px; } .x-vias li { flex: 0 0 64%; scroll-snap-align: start; } .x-vias button { min-height: 140px; padding: 16px; } .x-vias i { padding: 16px; } .x-vias b { font-size: 20px; } }
+/* Três maneiras de começar, numa fila só: quem abre os Diretos quer ver quem lá está. */
+.q-fila > .x-vias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.x-vias button { display: flex; align-items: center; gap: 12px; width: 100%; height: 100%; min-height: 76px; padding: 12px; border-radius: 16px; background: #23262f; color: #fff; text-align: left; transition: background-color .24s; } .x-vias button:hover { background: #2b2f3a; }
+.x-vias i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; color: #fff; }
+.x-vias b { display: block; font: 700 16px/1.25 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.03em; }
+.x-vias small { display: block; color: #ffffffd9; font-size: 13px; }
+@media (max-width: 760px) { .x-vias button { flex-direction: column; gap: 8px; padding: 12px 8px; text-align: center; } .x-vias b { font-size: 14px; } .x-vias small { display: none; } }
 .q-plateia { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 4px 12px; padding: 0 8px 16px; }
 .q-plateia > li { border: 0; border-radius: 12px; }
 .q-plateia small { font-size: 14px; }
