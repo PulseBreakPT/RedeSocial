@@ -70,6 +70,8 @@ interface PageProps<T extends string> {
 /** A imagem escolhida pela pessoa tem prioridade sobre a ilustração e o desenho. */
 export const Cover = ({ photo, tone, backdrop }: { backdrop?: CSSProperties | undefined; photo?: string | undefined; tone: number }) => <div data-cobre data-desenho={backdrop && '--chao' in backdrop ? '' : undefined} {...(!photo && { 'data-mar': 'capa', style: backdrop })} {...stylex.props(s.cover, !photo && PAPERS[tone])}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : null}</div>;
 const cls = (name: string, p: { className?: string }) => ({ ...p, className: `${name} ${p.className ?? ''}`.trim() });
+/** Um subtítulo cortado a meio não diz nada: ou cabe na barra, ou sai. */
+const fits = (el: HTMLElement | null) => { if (!el || typeof ResizeObserver === 'undefined') return; const look = () => { const all = document.createRange(); all.selectNodeContents(el); el.dataset.corta = ''; /* ao meio píxel: arredondado, uma letra a menos passava */ if (el.scrollWidth <= el.clientWidth && all.getBoundingClientRect().right <= el.getBoundingClientRect().right + .1) delete el.dataset.corta; }, eye = new ResizeObserver(look), words = new MutationObserver(look); look(); eye.observe(el); if (el.parentElement) eye.observe(el.parentElement); void document.fonts?.ready.then(look); words.observe(el, { childList: true, characterData: true, subtree: true }); return () => { eye.disconnect(); words.disconnect(); }; };
 const HUES = [258, 325, 32, 75, 155, 210];
 /** Página: título e separadores na moldura, trabalho na folha encostada a ela, um tom acima. */
 export function Page<T extends string = string>({ title, say, trail, sub, beside, lead, cover, actions, above, children, tabs, tab, onTab, tabEnd, style, lean, hideHead, bare, mini, miniAct, tint }: PageProps<T>) {
@@ -95,8 +97,8 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
   return (
     <>
       {cover && <div data-compacta hidden><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button>{miniAct && <span className="c-faz">{miniAct}</span>}</div>}
-      {bar && lean && createPortal(row, bar[0])}{bar && !lean && createPortal(<><h1 data-ui-chrome className="c-h1"><span>{title}</span></h1>{sub && <div className="c-sub">{sub}</div>}</>, bar[0])}{bar?.[1] && actions && createPortal(<div className="c-gestos">{actions}</div>, bar[1])}
-      <header data-moldura data-area={at} data-inicio={lean ? '' : undefined} data-entrada={cover ? '' : undefined} data-rasa={bar && !lean ? '' : undefined} data-recolhe={bare ? '' : undefined} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : undefined} {...stylex.props(deckTheme, s.frame, hideHead && s.frameOff)}>
+      {bar && lean && createPortal(row, bar[0])}{bar && !lean && createPortal(<><h1 data-ui-chrome className="c-h1"><span>{title}</span></h1>{sub && <div className="c-sub" ref={fits}>{sub}</div>}</>, bar[0])}{bar?.[1] && actions && createPortal(<div className="c-gestos">{actions}</div>, bar[1])}
+      <header data-moldura data-area={at} data-inicio={lean ? '' : undefined} data-dentro={cover && tabs && tab !== tabs[0]?.id ? '' : undefined} data-entrada={cover ? '' : undefined} data-rasa={bar && !lean ? '' : undefined} data-recolhe={bare ? '' : undefined} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : undefined} {...stylex.props(deckTheme, s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(s.head, tabs && s.headTabs)}>
           {cover}
           {(!bar || lean) && <div data-cabecalho {...stylex.props(s.top)}>

@@ -11,7 +11,7 @@
 .y-quando { display: inline-flex; align-items: baseline; gap: 4px; font: 700 31px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.05em; font-variant-numeric: tabular-nums; } .y-quando i { font: 600 14px/1 'DM Sans', system-ui, sans-serif; letter-spacing: 0; }
 .y-foto .y-quando { position: absolute; left: 12px; bottom: 12px; padding: 8px 12px; border-radius: 12px; background: #0f1117; color: #fff; font-size: 20px; } .y-foto .y-quando i { font-size: 13px; }
 .y-revista .y-mais { position: absolute; top: 8px; right: 8px; } .y-revista > li:not([data-tipo=publicacao]) .y-mais button { color: #fff; } .y-revista > li:has(.y-foto) .y-mais { border-radius: 99px; background: #0f1117b3; color: #fff; }
-.y-revista .x-juntas { gap: 16px; padding: 0; } .y-revista .x-juntas a { width: 72px; } .y-revista .x-juntas small { display: block; padding: 0; color: #fff; }
+.y-revista .x-juntas { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 16px 4px; padding: 0; } .y-revista .x-juntas a { width: auto; } .y-revista .x-juntas small { display: block; padding: 0; color: #fff; }
 
 @media (max-width: 640px) { .y-anos > h2 { font-size: 61px; } .y-revista { columns: 1; } }
 @media (prefers-reduced-motion: reduce) { .y-revista .y-foto > :first-child { transition: none; } }

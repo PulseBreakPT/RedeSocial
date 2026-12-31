@@ -37,3 +37,5 @@ header[data-area], header[data-barra] {
 @media (prefers-reduced-motion: reduce) {
   [data-separadores] > span, [data-vez] button { transition: none; }
 }
+/* No telemóvel o texto fica com a linha toda: tocar no comentário já abre a conversa com o campo pronto. */
+@media (max-width: 640px) { [data-vez] > [data-a-quem] { display: none; } }

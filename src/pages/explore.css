@@ -43,16 +43,14 @@
   [data-mosaico] > li:not(:first-child) [data-autor-azulejo] { font-size: 12px; }
 }
 
-/* Os assuntos são portas no palco: ícone em cima, nome em baixo, azul no que está escolhido. */
+/* Os assuntos são etiquetas numa só linha; «De tudo» só aparece quando há um escolhido, para o tirar. */
 .q-temas .x-temas { gap: 8px; }
-[data-area=explorar] .q-temas .x-temas :is(button, a) { flex-direction: column; align-items: flex-start; justify-content: space-between; width: 136px; height: 92px; padding: 12px 16px; border-radius: 16px; background: #ffffff14; color: #fff; font-size: 14px; transition: background-color .24s, translate .24s; }
+[data-area=explorar] .q-temas .x-temas :is(button, a) { min-height: 44px; padding: 0 16px; border-radius: 99px; background: #ffffff14; color: #fff; font-size: 14px; transition: background-color .24s; }
 [data-area=explorar] .q-temas .x-temas :is(button, a):hover { background: #ffffff24; }
 [data-area=explorar] .q-temas .x-temas [aria-pressed=true] { background: var(--marca); }
-.q-temas .x-temas i { width: auto; height: auto; margin: 0; } .q-temas .x-temas i svg { width: 24px; height: 24px; }
-.q-temas .x-temas li:first-child button { justify-content: flex-end; font-size: 20px; letter-spacing: -.03em; }
-.q-temas .x-temas b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.q-temas .x-temas li:first-child:has([aria-pressed=true]) { display: none; }
+.q-temas .x-temas i { width: auto; height: auto; margin: 0; } .q-temas .x-temas i svg { width: 20px; height: 20px; }
 /* À sorte: três cartazes ao alto. */
 [data-area=explorar] ~ div .m-sorte > a { min-height: 300px; padding: 20px; }
 [data-area=explorar] ~ div .m-sorte > a > span:first-child { inset: 20px auto auto 20px; }
 [data-area=explorar] ~ div .m-sorte b { font-size: 25px; letter-spacing: -.04em; }
-@media (max-width: 640px) { [data-area=explorar] .q-temas .x-temas :is(button, a) { width: 112px; height: 76px; padding: 12px; } }
