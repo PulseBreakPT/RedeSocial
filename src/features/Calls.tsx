@@ -1,4 +1,6 @@
 // As chamadas: a chamar, a falar, a tocar, em pequeno e o fim. Vive por cima de todas as páginas.
+import { Estado } from './chamada/Estado';
+import { useRingback } from './chamada/som';
 import './calls.css';
 import * as stylex from '@stylexjs/stylex';
 import { ChevronDown, Clapperboard, Ellipsis, Expand, Hand, LayoutGrid, Maximize2, MessageCircle, MessageSquareReply, Mic, MicOff, Minimize2, Phone, PhoneOff, Pin, RefreshCw, Settings2, UserRound, Users, Video, VideoOff, X, type LucideIcon } from 'lucide-react';
@@ -84,6 +86,7 @@ export function Calls() {
   const page = !!at && pathname === `/direto/${at.id}`, talk = now?.kind === 'chamada' || now?.kind === 'voz', others = room?.members.filter((m) => m.peer !== now?.peer) ?? [], rest = (room?.members.length ?? 1) - (main ? 1 : 0);
   const alone = !!now && room?.kind === 'chamada' && !!room.chat && !room.link && !others.length, { data: chats } = useGetIf(alone, 'getChats'), dial = alone && !room.watch ? chats?.find((x) => x.id === room.chat) : undefined;
   const one = talk && others.length === 1 && !room?.watch && (room?.members.length ?? 0) === 2, self = room?.members.find((m) => m.peer === now?.peer), [talking, setTalking] = useState(false), chat = room?.chat; useEffect(() => setTalking(false), [at?.id]);
+  useRingback(!!dial && me.settings.som);
   // Quando a chamada acaba, diz quanto durou e deixa ligar outra vez ou escrever.
   const [over, setOver] = useState<Over>(), last = useRef<Over>(undefined); if (now && room && now.room === room.id && room.kind === 'chamada' && others.length) last.current = { who: others.map((m) => m.person), title: others.length === 1 ? others[0]!.person.name : room.title, from: room.at, video: room.video, ...(chat && { chat }) };
   useEffect(() => { if (now) return setOver(undefined); const x = last.current; last.current = undefined; if (x) setOver({ ...x, secs: (Date.now() - x.from) / 1000 }); }, [!!now]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -97,7 +100,7 @@ export function Calls() {
       {now && room && talk && !at?.small && <section role="dialog" aria-modal="true" aria-label={t('Chamada')} className={`u-ecra ${stylex.props(night).className ?? ''}`} style={INK}>
         <div className="u-palco">
           <header className="u-topo"><Round label={t('Continuar a ver o Lusorae')} icon={ChevronDown} onClick={() => joined.set((j) => j && { ...j, small: true })} /><span className="u-nome">{!dial && <>{one && <Avatar who={others[0]!.person} size={40} />}<span><strong>{room.kind === 'chamada' && others.length === 1 && !room.link ? others[0]!.person.name : room.title}</strong><small role="status" data-viva={!!others.length || undefined}>{!others.length ? room.kind === 'voz' ? t('Para já, estás só tu no canal') : room.link ? t('Para já, estás só tu') : t('A chamar…') : <span><Clock from={room.at} />{!one && `, ${plural(room.members.length, 'pessoa', 'pessoas')}`}</span>}</small></span></>}</span>{room.link && <span className="u-copia"><CopyButton small text={callUrl(room.link)}>{t('Copiar ligação')}</CopyButton></span>}{room.members.length > 2 && <Round label={view === 'orador' ? t('Ver todos do mesmo tamanho') : t('Pôr em grande quem fala')} icon={view === 'orador' ? LayoutGrid : UserRound} aria-pressed={view === 'orador'} onClick={() => { setLarge(undefined); setView(view === 'orador' ? 'mosaico' : 'orador'); }} />}</header>
-          <Waves room={room} />
+          <Estado now={now} room={room} /><Waves room={room} />
           {dial ? <Dialing chat={dial} now={now} /> : first && second ? <div className="u-dois">{tile(first)}<Own>{tile(second, true)}</Own></div> : <div className="u-grelha" data-grande={lead || undefined} style={{ '--n': rest <= 1 ? 1 : innerWidth < 640 ? (rest === 2 ? 1 : 2) : rest <= 4 ? 2 : 3 } as CSSProperties}>{lead ? <><div className="u-grande">{room.watch ? <Together room={room} /> : tile(order[0]!)}</div><div className="u-tira">{(room.watch ? order : order.slice(1)).map((m) => tile(m, true))}</div></> : order.map((m) => tile(m, order.length > 6))}</div>}
           <div className="u-barra"><Controls now={now} /><WaveButton room={room.id} />{chat && <Act label={talking ? t('Fechar a conversa') : t('Abrir a conversa')} short={t('Conversa')} icon={MessageCircle} aria-expanded={talking} tone={talking && 'on'} onClick={() => setTalking(!talking)} />}<CallExtras now={now} more={room.mine !== 'ouvinte' ? [{ label: t('Ver um vídeo em conjunto'), icon: Clapperboard, on: !!room.watch, run: () => openTogether(room.id) }] : []} /><i aria-hidden className="u-divide" /><Leave now={now} /></div>
         </div>

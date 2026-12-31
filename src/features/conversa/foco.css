@@ -1,0 +1,24 @@
+/* A mensagem em foco. Chega quando se mantém o dedo pela primeira vez. */
+.f-foco { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: overlay 240ms, display 240ms; transition-behavior: allow-discrete; }
+.f-foco::backdrop { background: light-dark(#14171f73, #000000a6); backdrop-filter: blur(10px); opacity: 0; transition: opacity 240ms, overlay 240ms, display 240ms; transition-behavior: allow-discrete; }
+.f-foco[open]::backdrop { opacity: 1; } @starting-style { .f-foco[open]::backdrop { opacity: 0; } }
+html[data-leve] .f-foco::backdrop { backdrop-filter: none; }
+.f-foco > * { position: fixed; } .f-foco[data-sai] { pointer-events: none; }
+/* A cópia leva os cantos e as cores da original; quando não cabe toda, desfaz-se em baixo. */
+.f-copia { overflow: hidden; border-radius: 16px; filter: drop-shadow(0 12px 24px #14171f40); } .f-copia > * { width: 100%; }
+.f-copia[data-corta] { mask-image: linear-gradient(#000 70%, transparent); }
+.f-reagir { display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--paper); box-shadow: 0 0 0 1px var(--edge), 0 12px 32px -8px #14171f59; transform-origin: 24px 100%; animation: f-abre 240ms cubic-bezier(.3,1.25,.45,1) backwards; }
+[data-minha-foco] > .f-reagir { transform-origin: calc(100% - 24px) 100%; }
+.f-reagir button { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; transition: scale 240ms cubic-bezier(.3,1.25,.45,1), background-color 240ms; animation: f-salta 340ms cubic-bezier(.3,1.25,.45,1) backwards; }
+.f-reagir button:hover { scale: 1.14; } .f-reagir button:active { scale: .9; } .f-reagir [aria-pressed=true] { background: var(--soft); }
+.f-lista { display: grid; width: min(288px, calc(100vw - 24px)); max-height: calc(100dvh - 176px); overflow-y: auto; padding: 4px; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--edge), 0 16px 40px -12px #14171f66; transform-origin: 24px 0; animation: f-abre 240ms cubic-bezier(.3,.3,.1,1) backwards; }
+[data-minha-foco] > .f-lista { transform-origin: calc(100% - 24px) 0; }
+.f-lista button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: 12px; color: inherit; font-size: 16px; font-weight: 500; text-align: left; } .f-lista button > span:not([aria-hidden]) { flex: 1; } .f-lista button > svg { flex-shrink: 0; }
+.f-lista button:is(:hover, :active) { background: var(--hover); } .f-lista [data-perigo] { color: var(--perigo); }
+.f-grandes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--edge); } .f-grandes button { flex-direction: column; justify-content: center; gap: 4px; min-height: 64px; padding: 8px 0; font-size: 13px; white-space: nowrap; font-weight: 600; }
+.f-foco button:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.f-foco[data-sai] > :is(.f-reagir, .f-lista) { opacity: 0; scale: .92; transition: opacity 240ms, scale 240ms cubic-bezier(.3,.3,.1,1); }
+@keyframes f-abre { from { opacity: 0; transform: scale(.86); } } @keyframes f-salta { from { opacity: 0; transform: scale(.5); } }
+html[data-calmo='1'] .f-foco::backdrop { transition: none; }
+@media (prefers-reduced-motion: reduce) { .f-foco::backdrop { transition: none; } }
+@media (forced-colors: active) { .f-reagir, .f-lista { border: 1px solid; } }

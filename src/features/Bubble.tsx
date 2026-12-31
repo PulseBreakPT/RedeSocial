@@ -1,9 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
 import './chat.css';
-import { BellRing, Ban, CircleCheck, Circle, Clock, Copy, CornerUpLeft, EyeOff, Flag, Forward, Info, Languages, Lock, MapPin, Mic, Pencil, Phone, PhoneMissed, Pin, SmilePlus, Star, Trash2, TriangleAlert, Video as VideoIcon } from 'lucide-react';
+import { BellRing, Ban, CircleCheck, Circle, Clock, Copy, CornerUpLeft, Ellipsis, EyeOff, Flag, Forward, Info, Languages, Lock, MapPin, Mic, Pencil, Phone, PhoneMissed, Pin, SmilePlus, Star, Trash2, TriangleAlert, Video as VideoIcon } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Chat, MediaUse, Message } from '../../core/types';
-import { fire, useDo } from '../api/queries';
+import type { Chat, MediaUse, Message, Reaction } from '../../core/types';
+import { rpc } from '../api/backend';
+import { fire, touch, useDo } from '../api/queries';
 import { useSecretFile, useUnsealed, type Secret, type SecretBody, type SecretFile } from '../lib/e2e';
 import { stopPlace } from '../lib/live-place';
 import { peaks } from '../lib/media';
@@ -20,7 +21,8 @@ import { Faces } from '../ui/Faces';
 import { Line, Menu, Stack, Text, type Items } from '../ui/kit';
 import { MapView } from '../ui/Map';
 import { Audio, FileRow, Gallery, Video } from '../ui/media';
-import { hold, swipeRight } from '../ui/gesture';
+import { feel } from '../lib/touch';
+import { swipeRight } from '../ui/gesture';
 import { useMediaUrl } from '../ui/media-url';
 import { show } from '../ui/modal';
 import { Rich } from '../ui/Rich';
@@ -35,6 +37,8 @@ import { Poll } from './PostCard';
 import { openReport } from './Report';
 import { Gif } from './Words';
 import { MsgState } from './MsgState';
+import { manter } from './conversa/manter';
+import { comVontade } from './conversa/texto';
 
 const s = stylex.create({
   hint: { position: 'absolute', left: -44, top: '50%', display: 'grid', placeItems: 'center', width: 34, height: 34, marginTop: -17, borderRadius: '50%', backgroundColor: c.solid, color: c.onSolid, opacity: 'var(--puxo, 0)', scale: 'calc(.5 + var(--puxo, 0) * .5)', pointerEvents: 'none' },
@@ -81,19 +85,23 @@ function SecretFileView({ f }: { f: SecretFile }) { const m = useSecretFile(f); 
 export function SecretBodyView({ body, odd }: { body: SecretBody | null | undefined; odd?: boolean }) { return body === undefined ? <p {...stylex.props(s.text)}>{t('A abrir…')}</p> : body === null ? <p {...stylex.props(s.note)} style={{ paddingBottom: 8 }}><Icon as={Lock} size={14} />{t('Cifrada para outro aparelho. Não se consegue abrir aqui.')}</p> : <>{odd && <span {...stylex.props(s.note)}><Icon as={TriangleAlert} size={14} />{t('Chave desconhecida: confirma o código')}</span>}{body.file && <SecretFileView f={body.file} />}{body.text && <p {...stylex.props(s.text)}><Rich text={body.text} inherit /></p>}</>; }
 
 export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret, acts, compact, seen, sel }: Props) {
-  const [other, setOther] = useState<string>(), un = useUnsealed(m.kind === 'cifrada' ? secret : undefined, chat.id, m.kind === 'cifrada' ? m.text : ''), del = useDo('deleteMessage'), bind=useDo('bindSecretAttachment',{ok:'Acesso ao anexo restabelecido.'}), my = m.reactions.find((r) => r.mine)?.kind, said = m.kind === 'cifrada' ? un.body?.text ?? '' : m.text;
+  const [other, setOther] = useState<string>(), un = useUnsealed(m.kind === 'cifrada' ? secret : undefined, chat.id, m.kind === 'cifrada' ? m.text : ''), del = useDo('deleteMessage'), bind=useDo('bindSecretAttachment',{ok:'Acesso ao anexo restabelecido.'}), /** A reação vê-se logo; quando a conversa se atualiza, vale o que lá vier. */ [want, setWant] = useState<{ of: Message; kind?: Reaction }>(), eager = want?.of === m ? want : undefined, reactions = eager ? comVontade(m.reactions, eager.kind) : m.reactions, my = reactions.find((r) => r.mine)?.kind, said = m.kind === 'cifrada' ? un.body?.text ?? '' : m.text;
   if (m.kind === 'sistema') return <p className="b-selo">{m.from.name} {t(m.text)}</p>;
   if (m.call) {
     const x = m.call, lost = x.state !== 'feita', again = () => call({ kind: 'chamada', chat: chat.id, video: x.video });
     return <div className="b-chamada" data-id={m.id} data-meu={m.mine || undefined} data-falhou={(lost && !m.mine) || undefined}><i><Icon as={lost ? PhoneMissed : x.video ? VideoIcon : Phone} size={20} /></i><span><strong>{lost ? x.state === 'recusada' ? t('Chamada recusada') : m.mine ? t('Ninguém atendeu') : t('Chamada perdida') : x.video ? t('Videochamada') : t('Chamada de voz')}</strong><small>{lost ? clock(m.at) : `${clock(m.at)}, ${span(x.secs)}`}</small></span>{chat.canWrite && <button type="button" aria-label={lost && !m.mine ? t('Ligar de volta') : undefined} onClick={again}>{t('Ligar')}</button>}</div>;
   }
-  const react = (kind: (typeof KINDS)[number]) => fire('reactMessage', { id: m.id, ...(my !== kind && { kind }) }), live = m.status !== 'agendada', editable = m.mine && !m.deleted && !!said && (m.kind === 'texto' || m.kind === 'cifrada') && (Date.now() - m.at < 15 * 6e4 || !live);
+  const react = (kind: Reaction) => { const next = my !== kind ? { kind } : {}; if (next.kind) feel('toque'); setWant({ of: m, ...next }); rpc('reactMessage', { id: m.id, ...next }).then(() => touch('chats'), (e: Error) => { setWant(undefined); toast(e.message); }); }, live = m.status !== 'agendada', editable = m.mine && !m.deleted && !!said && (m.kind === 'texto' || m.kind === 'cifrada') && (Date.now() - m.at < 15 * 6e4 || !live);
   const drop = () => { del.mutate({ id: m.id, all: false }); toast(t('Apagada só para ti.'), { action: { label: t('Voltar atrás'), run: () => fire('manyMessages', { ids: [m.id], do: 'repor' }) } }); };
-  const menu = (): Items => m.deleted ? [{ label: t('Apagar para mim'), icon: Trash2, run: drop }] : [
-    live && chat.canWrite && { label: t('Responder'), icon: CornerUpLeft, run: () => acts.reply(m, said) }, live && m.kind !== 'cifrada' && m.kind !== 'local' && !m.place && !m.once && !m.game && !m.plan && { label: t('Reencaminhar'), icon: Forward, run: () => acts.forward(m) }, !!said && { label: t('Copiar texto'), icon: Copy, run: () => void copy(said).then(() => toast(t('Copiado.'))) },
-    !!said && !m.mine && m.kind !== 'cifrada' && { label: t('Traduzir'), icon: Languages, run: () => void translate(said).then(setOther, (e: Error) => toast(e.message)) }, editable && { label: t('Editar'), icon: Pencil, run: () => acts.edit(m, said) }, live && { label: t('Escolher várias'), icon: CircleCheck, run: () => acts.pick(m.id) }, live && { label: m.starred ? t('Tirar a estrela') : t('Marcar com estrela'), icon: Star, on: m.starred, run: () => fire('setMessage', { id: m.id, starred: !m.starred }) },
-    live && (!chat.isGroup || chat.admin || chat.can.fixar) && { label: m.pinned ? t('Soltar') : t('Fixar na conversa'), icon: Pin, on: m.pinned, run: () => fire('setMessage', { id: m.id, pinned: !m.pinned }) }, live && (m.mine || !!m.was) && { label: m.was ? t('Informação e versões antigas') : t('Informação'), icon: Info, run: () => openInfo(m, t(STATUS[m.status][0])) },
-    live && { label: t('Lembrete ou ligação'), icon: BellRing, run: () => void import('./msg-extras').then((k) => k.openMore(m, chat)) }, live && !m.mine && { label: t('Denunciar'), icon: Flag, run: () => openReport('mensagem', m.id, m.from, m.kind === 'cifrada' || !!m.once) }, live && !m.mine && { label: t('Afastar ou bloquear'), icon: Ban, run: () => void import('./care-extras').then(k => k.openKeepAway(m.from)) }, live && { label: t('Apagar para mim'), icon: Trash2, danger: true, run: drop },
+  /** Em foco, as três primeiras vão em botões grandes, lado a lado. */
+  const menu = (big?: boolean): Items => m.deleted ? [{ label: t('Apagar para mim'), icon: Trash2, run: drop }] : [
+    live && chat.canWrite && { label: t('Responder'), tile: !!big, icon: CornerUpLeft, run: () => acts.reply(m, said) }, !!said && { label: big ? t('Copiar') : t('Copiar texto'), tile: !!big, icon: Copy, run: () => void copy(said).then(() => toast(t('Copiado.'))) }, live && m.kind !== 'cifrada' && m.kind !== 'local' && !m.place && !m.once && !m.game && !m.plan && { label: t('Reencaminhar'), tile: !!big, icon: Forward, run: () => acts.forward(m) },
+    editable && { label: t('Editar'), icon: Pencil, run: () => acts.edit(m, said) }, live && { label: m.starred ? t('Tirar a estrela') : t('Marcar com estrela'), icon: Star, on: m.starred, run: () => fire('setMessage', { id: m.id, starred: !m.starred }) }, live && { label: t('Escolher várias'), icon: CircleCheck, run: () => acts.pick(m.id) },
+    live && { label: t('Mais opções'), icon: Ellipsis, more: [
+      (!chat.isGroup || chat.admin || chat.can.fixar) && { label: m.pinned ? t('Soltar') : t('Fixar na conversa'), icon: Pin, on: m.pinned, run: () => fire('setMessage', { id: m.id, pinned: !m.pinned }) }, !!said && !m.mine && m.kind !== 'cifrada' && { label: t('Traduzir'), icon: Languages, run: () => void translate(said).then(setOther, (e: Error) => toast(e.message)) },
+      { label: t('Lembrete ou ligação'), icon: BellRing, run: () => void import('./msg-extras').then((k) => k.openMore(m, chat)) }, (m.mine || !!m.was) && { label: m.was ? t('Informação e versões antigas') : t('Informação'), icon: Info, run: () => openInfo(m, t(STATUS[m.status][0])) },
+    ] },
+    live && !m.mine && { label: t('Denunciar'), icon: Flag, run: () => openReport('mensagem', m.id, m.from, m.kind === 'cifrada' || !!m.once) }, live && !m.mine && { label: t('Afastar ou bloquear'), icon: Ban, run: () => void import('./care-extras').then(k => k.openKeepAway(m.from)) }, live && { label: t('Apagar para mim'), icon: Trash2, danger: true, run: drop },
     (m.mine || (chat.isGroup && chat.admin)) && { label: live ? t('Apagar para todos') : t('Cancelar o envio'), icon: Ban, danger: true, run: async () => { if (!live || await ask({ title: t('Apagar para todos?'), text: t('Deixa de se ver em todos os aparelhos.'), yes: t('Apagar'), danger: true })) del.mutate({ id: m.id, all: true }); } },
   ];
   /** A cor de quem disse o que se está a citar. */
@@ -109,14 +117,17 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
   const over = !m.deleted && !bare && !m.once && !(chat.request && !m.mine) && looks.length > 0 && looks.every((x) => x.kind === 'foto') && !files.length && !m.text && m.kind !== 'cifrada' && !m.place && m.post === undefined;
   const facts = <>{m.starred && <Icon as={Star} size={12} filled style={!inside && !over && s.kept} />}{m.pinned && <Icon as={Pin} size={12} />}{m.edited && (m.was ? <button type="button" onClick={() => openInfo(m, t(Status[0]))} {...stylex.props(s.was)}>{t('editada')}</button> : <span>{t('editada')}</span>)}<time>{live ? clock(m.at) : t('Sai {when}', { when: new Date(m.at).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}</time>{!!m.until && live && <span data-dica={t('Desaparece daqui a {time}', { time: left(m.until) })} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><Icon as={Clock} size={12} />{left(m.until)}</span>}</>;
   const step = m.mine && !m.deleted && <span role="img" aria-label={told} data-dica={told} {...stylex.props(!inside && !over && m.status === 'lida' && s.read)}><MsgState is={m.status} fresh={Date.now() - m.at < 4000} /></span>, faces = seen && <span role="img" aria-label={told} data-dica={told}><Faces who={chat.isGroup ? chat.people.filter((p) => m.readBy.includes(p.name)) : chat.people} size={24} /></span>, under = !inside && !over && (last || !!seen || m.starred || m.pinned || m.edited || !!m.until || !live);
-  const swipe = useMemo(() => swipeRight(() => acts.reply(m, said)), [m, said, acts]), canReply = live && chat.canWrite, tray = useRef<HTMLSpanElement>(null), press = useMemo(() => hold(() => tray.current?.querySelector('button')?.click()), []);
+  const swipe = useMemo(() => swipeRight(() => acts.reply(m, said)), [m, said, acts]), canReply = live && chat.canWrite, tray = useRef<HTMLSpanElement>(null), ball = useRef<HTMLDivElement>(null);
+  // Manter o dedo põe a mensagem em foco; com rato, o botão direito abre as mesmas opções ao lado dela. Sem rede para trazer o foco, fica o menu de sempre.
+  const open = () => [...tray.current?.querySelectorAll('button') ?? []].at(-1)?.click(), focus = useRef(() => {}), press = useMemo(() => manter(() => focus.current(), open), []);
+  focus.current = () => { const at = ball.current; if (!at || sel !== undefined) return; void import('./conversa/foco').then((k) => k.abrirFoco({ bolha: at, minha: m.mine, reagir: quick, menu: menu(true), secreta: chat.secret }), open); };
   return (
     <div data-id={m.id} {...(canReply && sel === undefined && swipe)} {...stylex.props(s.line, first && s.first, m.mine && s.mineLine)}>
       {sel !== undefined && <button type="button" aria-pressed={sel} aria-label={t('Escolher a mensagem de {name}: {text}', { name: m.mine ? t('ti') : m.from.name, text: said.slice(0, 60) || t('Mensagem') })} onClick={() => acts.pick(m.id)} {...stylex.props(s.choose, sel && s.chosen)} />}{sel !== undefined && <Icon as={sel ? CircleCheck : Circle} size={24} style={[s.tickBox, m.mine && s.tickMine, sel && s.read]} />}
       {canReply && <span aria-hidden {...stylex.props(s.hint)}><Icon as={CornerUpLeft} size={18} /></span>}
-      {!m.mine && (chat.isGroup || !compact) && <span {...stylex.props(s.gutter, (under || !!faces || m.reactions.length > 0) && s.gutterUp)}>{last && <Go to={`/perfil/${m.from.handle}`} aria-label={m.from.name}><Avatar who={m.from} size={32} /></Go>}</span>}
+      {!m.mine && (chat.isGroup || !compact) && <span {...stylex.props(s.gutter, (under || !!faces || reactions.length > 0) && s.gutterUp)}>{last && <Go to={`/perfil/${m.from.handle}`} aria-label={m.from.name}><Avatar who={m.from} size={32} /></Go>}</span>}
       <div {...press} {...stylex.props(s.stack, m.mine && s.mineStack)}>
-        <div onDoubleClick={() => { if (!m.deleted && !m.mine) react(chat.quick ?? 'gosto'); }} data-bolha data-minha={m.mine ? '' : undefined} {...skin(stylex.props(s.bubble, !bare && look, m.deleted && s.off), ['b-bolha', bare ? 'b-solta' : m.mine ? 'b-minha' : 'b-outra', look === s.mine && !bare && 'b-cheia', !first && 'b-segue', !last && 'b-continua', found && 'b-achada'])}>
+        <div ref={ball} onDoubleClick={() => { if (!m.deleted && !m.mine) react(chat.quick ?? 'gosto'); }} data-bolha data-minha={m.mine ? '' : undefined} {...skin(stylex.props(s.bubble, !bare && look, m.deleted && s.off), ['b-bolha', bare ? 'b-solta' : m.mine ? 'b-minha' : 'b-outra', look === s.mine && !bare && 'b-cheia', !first && 'b-segue', !last && 'b-continua', found && 'b-achada'])}>
           {chat.isGroup && !m.mine && first && !bare && <span className={`b-nome b-t${m.from.tone % 6}`}>{chat.nicks[m.from.id] ?? m.from.name}</span>}
           {m.deleted ? <p {...stylex.props(s.text)}>{t('Mensagem apagada')}</p> : <>
             {m.forwarded && <span {...stylex.props(s.note)}><Icon as={Forward} size={14} />{m.far ? t('Reencaminhada muitas vezes') : t('Reencaminhada')}</span>}
@@ -134,10 +145,10 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
             </>}
           </>}
         </div>
-        {m.reactions.length > 0 && <div {...stylex.props(s.reacts)}>{m.reactions.map((r) => <button key={r.kind} type="button" aria-pressed={r.mine} aria-label={`${t(REACTION[r.kind][0])}, ${r.n}`} onClick={() => react(r.kind)} {...stylex.props(s.react, r.mine && s.reactOn)}><Icon as={REACTION[r.kind][1]} size={18} />{r.n > 1 && r.n}</button>)}</div>}
+        {reactions.length > 0 && <div {...stylex.props(s.reacts)}>{reactions.map((r) => <button key={r.kind} type="button" aria-pressed={r.mine} aria-label={`${t(REACTION[r.kind][0])}, ${r.n}`} onClick={() => react(r.kind)} {...skin(stylex.props(s.react, r.mine && s.reactOn), [r.mine && want?.kind === r.kind && 'b-reagiu'])}><Icon as={REACTION[r.kind][1]} size={18} />{r.n > 1 && r.n}</button>)}</div>}
         {(under || faces) && <span {...stylex.props(s.foot)}>{under && facts}{faces || (under && step)}</span>}
       </div>
-      <span ref={tray} data-junto {...stylex.props(s.tools)}>{!few && canReply && <button type="button" aria-label={t('Responder')} data-dica={t('Responder')} onClick={() => acts.reply(m, said)} {...stylex.props(s.tool)}><Icon as={CornerUpLeft} size={17} /></button>}{!few && tools}<Menu label={t('Opções da mensagem')} items={menu} quick={few && quick} size={17} /></span>
+      <span ref={tray} data-junto {...stylex.props(s.tools)}>{!few && canReply && <button type="button" aria-label={t('Responder')} data-dica={t('Responder')} onClick={() => acts.reply(m, said)} {...stylex.props(s.tool)}><Icon as={CornerUpLeft} size={17} /></button>}{!few && tools}<Menu label={t('Opções da mensagem')} items={() => menu()} quick={few && quick} size={17} /></span>
     </div>
   );
 });

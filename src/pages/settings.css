@@ -40,3 +40,8 @@
 @media (max-width: 1080px) { .cd-topo { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .cd-topo { gap: 12px; } .cd-painel { padding: 0 12px 12px; } .cd-painel button { flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 116px; } .cd-painel span { max-width: 100%; } .cd-painel b { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .cd-painel button { transition: none; } }
+/* Como está agora, à direita de cada linha; e a escolha a que a procura levou, acesa por uns instantes. */
+.d-estado { flex: none; max-width: 45%; font-size: 14px; font-weight: 600; text-align: end; color: light-dark(#2a5cea, #a0b6f6); } .d-estado:empty { display: none; } .d-estado[role=status] { grid-column: 1 / -1; max-width: none; text-align: start; font-weight: 500; color: inherit; }
+[data-achado] { border-radius: 12px; scroll-margin-top: 96px; animation: d-achado 2.4s cubic-bezier(.3,.3,.1,1); }
+@keyframes d-achado { 0%, 70% { background: light-dark(#e4ebff, #23325b); box-shadow: 0 0 0 8px light-dark(#e4ebff, #23325b); } }
+html[data-calmo='1'] [data-achado] { animation: none; background: light-dark(#e4ebff, #23325b); } @media (prefers-reduced-motion: reduce) { [data-achado] { animation: none; background: light-dark(#e4ebff, #23325b); } }

@@ -54,7 +54,7 @@ export default function Us() {
       </>}>
         {see === 'feed' && !p.memorial ? <Suspense fallback={<PostSkeleton />}><FeedDois who={p} /></Suspense> : <><section className="n-cena" data-curta={given.length ? undefined : ''} style={{ '--n': given.length } as CSSProperties}><div className="n-palco">
           <div className="n-caras" aria-hidden="true"><span><Avatar who={me} size={128} /></span><span><Avatar who={p} size={128} /></span></div>
-          <div className="n-anos"><small>{t('De amizade')}</small><p>{long.text}</p>{long.left > 0 && <span>{long.left === 1 ? t('Amanhã fazem {n}', { n: plural(long.turn, 'ano', 'anos') }) : t('Faltam {d} dias para fazerem {n}', { d: long.left, n: plural(long.turn, 'ano', 'anos') })}</span>}</div>
+          <div className="n-anos"><small>{t('De amizade')}</small><p>{long.text}</p>{long.left > 0 && <span>{long.left === 1 ? t('Amanhã fazem {n}', { n: plural(long.turn, 'ano', 'anos') }) : t('Faltam {d} dias para fazerem {n}', { d: long.left, n: plural(long.turn, 'ano', 'anos') })}</span>}{long.left > 0 && !given.length && <i aria-hidden="true"><u style={{ width: `${Math.max(3, 100 - (long.left / 365.25) * 100)}%` }} /></i>}</div>
           {given.length > 0 && <div className="n-contas"><div><span>{t('De ti para {name}', { name })}</span><span>{t('De {name} para ti', { name })}</span></div>
             {given.map(([label, a, b]) => <div key={label}><b>{count(a)}</b><span>{label}</span><b>{count(b)}</b><i aria-hidden="true">{a > 0 && <u style={{ flexGrow: a }} />}{(b > 0 || !a) && <s style={{ flexGrow: b || 1 }} />}</i></div>)}</div>}
         </div></section>

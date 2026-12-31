@@ -156,3 +156,20 @@ it('a entrada mantém contas recordadas e adia dicas até existir um alvo real',
  const el=document.createElement('button');el.dataset.dica='Dica sintética';document.getElementById('root')!.append(el);
  await waitFor(()=>expect(tipStart).toHaveBeenCalledWith(true));const another=document.createElement('button');another.dataset.dica='Outra';document.getElementById('root')!.append(another);expect(tipStart).toHaveBeenCalledTimes(1);el.remove();another.remove();
 },45000);
+
+it('sem os Termos aceites nada é enviado: o botão diz o que falta e leva lá',async()=>{
+ await draw('/entrar',false);fireEvent.click(screen.getByRole('button',{name:'Criar conta'}));
+ const fill=(name:string,value:string)=>fireEvent.change(screen.getByLabelText(name),{target:{value}});
+ fill('Nome','Pessoa Fictícia');fireEvent.change(screen.getByRole('textbox',{name:/Data de nascimento/}),{target:{value:'01/01/1990'}});fill('Email ou telemóvel','ficticia@example.invalid');fill('Palavra-passe','quatro palavras soltas');
+ const yes=screen.getByRole<HTMLButtonElement>('button',{name:'Criar conta'}),box=screen.getByRole('checkbox',{name:/Aceito os Termos/});
+ expect(yes.disabled).toBe(false);fireEvent.click(yes);
+ expect(await screen.findByText('Só falta aceitares os Termos e as Regras.')).toBeTruthy();expect(document.activeElement).toBe(box);
+ expect(auth.mock.calls.some(([op])=>op==='register')).toBe(false);
+ fireEvent.click(box);expect(screen.queryByText('Só falta aceitares os Termos e as Regras.')).toBeNull();fireEvent.click(yes);
+ await waitFor(()=>expect(auth).toHaveBeenCalledWith('register',expect.objectContaining({name:'Pessoa Fictícia',termsVersion:expect.any(String)})));
+},45000);
+it('a palavra-passe conta o que falta, sem julgar enquanto se escreve',async()=>{
+ await draw('/entrar',false);fireEvent.click(screen.getByRole('button',{name:'Criar conta'}));
+ const pass=screen.getByLabelText('Palavra-passe');fireEvent.change(pass,{target:{value:'nove+tres'}});expect(screen.getByText('Mais 6 e já chega')).toBeTruthy();
+ fireEvent.change(pass,{target:{value:'gaivota lenta bule azul'}});expect(screen.queryByText(/já chega/)).toBeNull();
+},45000);

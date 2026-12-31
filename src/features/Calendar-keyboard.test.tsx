@@ -33,7 +33,8 @@ it('navega com seta para o dia seguinte atravessando mês e ano, mantendo foco e
   const next = day(/, 1 de janeiro.*2028/);
   expect(document.activeElement).toBe(next);
   expect(next.getAttribute('aria-pressed')).toBe('true');
-  expect(screen.getByText(event.name)).toBeTruthy();
+  // O nome aparece na grelha e na lista do dia; é a lista que abre o encontro.
+  expect(screen.getByRole('link', { name: new RegExp(event.name) })).toBeTruthy();
   press('ArrowLeft');
   expect(document.activeElement).toBe(day(/31 de dezembro.*2027/));
 });
@@ -63,4 +64,16 @@ it('na semana, Home/End e setas mantêm foco e deixam o controlo anterior/seguin
   previous.focus(); fireEvent.click(previous);
   expect(document.activeElement).toBe(previous);
   expect(day(/9 de janeiro.*2028/).getAttribute('aria-pressed')).toBe('true');
+});
+it('num dia vazio diz qual é o próximo encontro e leva até lá', () => {
+  setup(new Date(2027, 11, 31, 12), [{ ...event, at: +new Date(2028, 0, 20, 12) }]);
+  expect(screen.getByText(/O próximo é Encontro fictício de Ano Novo/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Ir para o próximo encontro' }));
+  expect(day(/20 de janeiro.*2028/).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('link', { name: new RegExp(event.name) })).toBeTruthy();
+});
+it('os feriados dizem-se no próprio dia, e não se combina para trás', () => {
+  setup(new Date(2027, 11, 31, 12));
+  fireEvent.click(day(/25 de dezembro.*2027.*feriado de Natal/));
+  expect(screen.queryByRole('button', { name: 'Combinar neste dia' })).toBeNull();
 });
