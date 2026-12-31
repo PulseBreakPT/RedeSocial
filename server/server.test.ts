@@ -33,6 +33,8 @@ describe('contas', () => {
   it('regista, sai, entra, e a primeira conta administra', async () => {
     const a = await join2('ana'); expect((await a.rpc('getMe')).role).toBe('admin'); await a.auth('logout'); await expect(a.rpc('getMe')).rejects.toMatchObject({ status: 401 }); await expect(a.auth('login', { who: 'ana', password: 'errada123' })).rejects.toMatchObject({ status: 403 }); await a.auth('login', { who: 'ANA@mail.pt', password: 'segredo-forte-fiavel-ana' }); expect((await a.rpc('getMe')).handle).toBe('ana'); expect(JSON.stringify(app.vault.creds.all())).not.toContain('segredo-forte-fiavel-ana'); expect(JSON.stringify(app.vault.sessions.all())).not.toContain(a.jar().split('=')[1]);
     await expect(join2('ana')).rejects.toThrow(/já/i); await expect(browser().auth('register', { termsVersion:TERMS, name: 'Eva', handle: 'evaa', birth: '1990-01-01', contact: 'eva@mail.pt', password: '12345678' })).rejects.toThrow(/adivinha/);
+    // Comprida mas óbvia: o servidor recusa pelo que lá está escrito, não só pelo tamanho.
+    await expect(browser().auth('register', { termsVersion:TERMS, name: 'Eva', handle: 'evaa', birth: '1990-01-01', contact: 'eva@mail.pt', password: 'lusorae123456789' })).rejects.toThrow(/adivinha/);
   });
   it('campos extra do cliente, cabeçalhos e pedidos anónimos não atribuem nem simulam administração',async()=>{
     const b=browser(),admin=app.db.users.by('handle','ana')[0]!.id,

@@ -11,6 +11,7 @@ import { registrationClosed, haltRegistration } from './site';
 import { Fault, bool, id, int, list, none, obj, one, opt, raw, text, type Check } from './schema';
 import { Table, type Wrote } from './store';
 import { tellTerms, TERMS } from './terms';
+import { guessable } from './passwordStrength';
 import { DAY, fold, HOUR, MIN } from './text';
 
 export interface CredRow { id: string; email?: string; emailOk?: boolean; welcomePending?: boolean; phone?: string; phoneOk?: boolean; hash?: string; totp?: string; totpOn?: boolean; step?: number; recovery: string[]; authVersion?: number; failed: number; locked?: number; ext: string[] }
@@ -85,7 +86,7 @@ export const cleanEmail = (e: string) => { const v = e.trim().toLowerCase(); if 
 export const cleanPhone = (p: string) => { let v = p.replace(/[\s().-]/g, ''); if (/^9\d{8}$/.test(v)) v = `+351${v}`; if (v.startsWith('00')) v = `+${v.slice(2)}`; if (!/^\+[1-9]\d{7,14}$/.test(v)) throw new Fault('Escreve o número com o indicativo do país, por exemplo +351 912 345 678.'); return v; };
 const contact = (t: string) => (t.includes('@') && t.trim().indexOf('@') > 0 ? { email: cleanEmail(t) } : /^[+\d\s().-]{9,}$/.test(t.trim()) ? { phone: cleanPhone(t) } : undefined);
 const COMMON = new Set(['password', '12345678', '123456789', '1234567890', 'qwertyui', 'qwerty123', 'iloveyou', 'benfica1', 'portugal', 'password1', '11111111', '00000000', 'abcd1234', 'sporting', 'fcporto1']);
-const strong = (p:string,handle:string,production=false) => { const clean=p.normalize('NFKC').toLowerCase(),min=production?15:8; if(COMMON.has(clean)||fold(clean)===handle||/^(.)\1+$/.test(clean)||/^(?:1234567890?|qwerty|password)+$/.test(clean))throw new Fault('Essa palavra-passe adivinha-se num instante. Escolhe outra.');if([...clean].length<min)throw new Fault(`A palavra-passe precisa de pelo menos ${min} caracteres.`); };
+const strong = (p:string,handle:string,production=false) => { const clean=p.normalize('NFKC').toLowerCase(),min=production?15:8; if(COMMON.has(clean)||fold(clean)===handle||/^(.)\1+$/.test(clean)||/^(?:1234567890?|qwerty|password)+$/.test(clean)||production&&guessable(p,handle))throw new Fault('Essa palavra-passe adivinha-se num instante. Escolhe outra.');if([...clean].length<min)throw new Fault(`A palavra-passe precisa de pelo menos ${min} caracteres.`); };
 
 const find = (a: AuthEnv, who: string): CredRow | undefined => { const k = contact(who); if (k?.email) return a.vault.creds.by('email', k.email)[0]; if (k?.phone) return a.vault.creds.by('phone', k.phone)[0]; const u = a.x.db.users.by('handle', who.trim().toLowerCase().replace(/^@/, ''))[0]; return u && a.vault.creds.get(u.id); };
 export const sessionValid = (s: SessionRow, now: number) => s.at > now - 90 * DAY && s.seen > now - 30 * DAY;
