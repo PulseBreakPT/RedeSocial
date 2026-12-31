@@ -16,7 +16,7 @@ it('os efeitos aliviam com duas medidas más e voltam com quatro boas', () => {
 });
 it('todo o site usa as mesmas curvas e o mesmo toque', () => {
   const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(tsx?|css)$/.test(f) && !f.includes('.test.')), odd = new Set<string>();
-  for (const f of files) { const text = readFileSync(`src/${f}`, 'utf8'); for (const k of text.match(/cubic-bezier\([^)]*\)/g) ?? []) if (!['.3,.3,.1,1', '.3,1.25,.45,1'].includes(k.slice(13, -1).replace(/\s/g, ''))) odd.add(`${f}: ${k}`); if (/navigator\.vibrate/.test(text) && f !== 'lib/touch.ts') odd.add(`${f}: vibrate`); }
+  for (const f of files) { const text = readFileSync(`src/${f}`, 'utf8'); for (const k of text.match(/cubic-bezier\([^)]*\)/g) ?? []) if (!['.3,.3,.1,1', '.16,1,.3,1'].includes(k.slice(13, -1).replace(/\s/g, ''))) odd.add(`${f}: ${k}`); if (/navigator\.vibrate/.test(text) && f !== 'lib/touch.ts') odd.add(`${f}: vibrate`); }
   expect([...odd]).toEqual([]);
 });
 it('o movimento dá para ver e não faz esperar', () => {

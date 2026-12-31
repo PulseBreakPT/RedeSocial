@@ -99,3 +99,4 @@
   .m-sorte { display: flex; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; } .m-sorte > a { flex: 0 0 70%; scroll-snap-align: start; }
 }
 @media (prefers-reduced-motion: reduce) { [class^=m-] * { transition: none !important; } }
+.m-cartao.m-marco { grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; gap: 12px; } .m-marco span b, .m-marco span small { display: block; } .m-marco small { text-wrap: balance; }

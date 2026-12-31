@@ -1,7 +1,5 @@
 /* A fotografia pedida a seguir ao registo, e no perfil de quem ainda não a tem. */
-.ff-corpo { display: grid; justify-items: center; gap: 24px; padding-block: 16px; text-align: center; } .ff-corpo p { max-width: 34ch; font-size: 16px; line-height: 1.45; }
-.ff-cara { position: relative; border-radius: 50%; transition: scale .24s; } .ff-cara:hover { scale: 1.02; } .ff-cara:focus-visible { outline: 3px solid #5b84ff; outline-offset: 4px; }
-.ff-cara i { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #2a5cea; color: #fff; }
-.ff-perfil { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 16px; background: #0f1117; color: #fff; } .ff-perfil > span { flex: 1; min-width: 0; } .ff-perfil b { display: block; font: 700 20px/1.25 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; } .ff-perfil small { color: #c0c5d1; font-size: 14px; }
+.ff-perfil { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 16px; background: #0f1117; color: #fff; } .ff-perfil > div { flex: 1; min-width: 0; } .ff-perfil b { display: block; font: 700 20px/1.25 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; } .ff-perfil small { color: #c0c5d1; font-size: 14px; }
 @media (max-width: 640px) { .ff-perfil { flex-wrap: wrap; margin: 12px 12px 4px; padding: 16px; } .ff-perfil button { width: 100%; } }
-@media (prefers-reduced-motion: reduce) { .ff-cara { transition: none; } }
+.ff-perfil[data-inicio] { margin-bottom: 8px; } .ff-perfil[data-inicio] > button:last-child { color: #c0c5d1; }
+@media (max-width: 640px) { .ff-perfil[data-inicio] { display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; margin: 0; padding: 16px; border-radius: 0; } .ff-perfil[data-inicio] > button:nth-last-child(2) { grid-column: 1 / -1; order: 1; } .ff-perfil[data-inicio] > button:last-child { width: 44px; align-self: start; } }

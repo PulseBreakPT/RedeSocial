@@ -4,7 +4,7 @@ import { still } from '../motion';
 
 /** As únicas durações e curvas do site. Curto: responder a um toque. Médio: aparecer e sair. Longo: ir de um sítio para outro, sempre abaixo de meio segundo. Mais curto do que isto não se chega a ver. */
 export const TIME = { curto: 240, medio: 340, longo: 460 } as const;
-export const OUT = 'cubic-bezier(.3,.3,.1,1)', SPRING = 'cubic-bezier(.3,1.25,.45,1)';
+export const OUT = 'cubic-bezier(.3,.3,.1,1)', SPRING = 'cubic-bezier(.16,1,.3,1)';
 export const between = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 /** Passar do limite custa cada vez mais, e nunca mais do que `room`. */

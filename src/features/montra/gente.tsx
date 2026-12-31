@@ -11,7 +11,7 @@ import { Avatar, Button, Go, Icon } from '../../ui/controls';
 import { toast } from '../../ui/toast';
 import { draftKey } from '../chat-lib';
 import { useOpenChat } from '../people';
-import { Board, Ring } from './pecas';
+import { Board } from './pecas';
 import { INK } from '../ink';
 
 /** Abre a conversa com a frase já escrita. Nunca a manda sozinha, nem apaga o que já lá estava por acabar. */
@@ -40,6 +40,6 @@ export function Chegados({ id }: { id: string }) {
 const MARKS = [[30, '1 mês'], [100, '100 dias'], [182, 'meio ano'], [365, '1 ano'], [730, '2 anos'], [1096, '3 anos'], [1826, '5 anos'], [3652, '10 anos']] as const;
 /** O próximo marco de cada amizade, do mais perto para o mais longe. */
 export function Marcos() {
-  const { data } = useGet('getPeople'), day = 864e5, list = (data ?? []).filter((p) => p.friendship === 'amigo' && p.since && !p.memorial).flatMap((p) => { const has = Math.floor((Date.now() - p.since!) / day), next = MARKS.find(([n]) => n > has); return next ? [{ p, has, goal: next[0], name: next[1], left: next[0] - has }] : []; }).sort((a, b) => a.left - b.left).slice(0, 6);
-  return list.length > 0 && <Board title={t('A caminho de um marco')} hint={t('Amizades que estão quase a fazer uma data redonda por aqui.')}><ul className="m-fila">{list.map((k) => <li key={k.p.id}><Go to={`/nos/${k.p.id}`} className="m-cartao"><span className="m-anel"><Ring done={k.has} of={k.goal} /><Avatar who={k.p} size={48} /></span><span><b>{firstName(k.p.name)}</b><br /><small>{t('Faltam {n} para {mark}', { n: plural(k.left, 'dia', 'dias'), mark: t(k.name) })}</small></span></Go></li>)}</ul></Board>;
+  const { data } = useGet('getPeople'), day = 864e5, list = (data ?? []).filter((p) => p.friendship === 'amigo' && p.since && !p.memorial).flatMap((p) => { const has = Math.floor((Date.now() - p.since!) / day), next = MARKS.find(([n]) => n > has); return next ? [{ p, name: next[1], left: next[0] - has }] : []; }).sort((a, b) => a.left - b.left).slice(0, 6);
+  return list.length > 0 && <Board title={t('A caminho de um marco')} hint={t('Amizades que estão quase a fazer uma data redonda por aqui.')}><ul className="m-fila">{list.map((k) => <li key={k.p.id}><Go to={`/nos/${k.p.id}`} className="m-cartao m-marco"><Avatar who={k.p} size={64} /><span><b>{firstName(k.p.name)}</b><small>{t('Faltam {n} para {mark}', { n: plural(k.left, 'dia', 'dias'), mark: t(k.name) })}</small></span></Go></li>)}</ul></Board>;
 }

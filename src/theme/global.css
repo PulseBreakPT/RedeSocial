@@ -82,3 +82,5 @@ html { --mesa: light-dark(#eff1f6, #050608); scrollbar-color: light-dark(#c3c9d5
 
 /* As iniciais são a imagem de recurso. O nome da pessoa fica no controlo. */
 [data-iniciais]::after { content: attr(data-iniciais); }
+/* Seleção, cursor de escrita e parágrafos com a cor e o cuidado da casa, em vez dos do navegador. */
+::selection { background: #2a5cea; color: #fff; } input, textarea, [contenteditable] { caret-color: var(--pick); accent-color: var(--pick); } main p { text-wrap: pretty; }

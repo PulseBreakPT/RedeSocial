@@ -50,7 +50,7 @@ export function CommentReact({ kind, label, text, tender, className, onPick }: {
 
 /** As caras que o comentário recebeu, no canto do balão. Um toque mostra quem foi. */
 export const CommentTally = ({ counts, likes, onOpen }: { counts: Counts; likes: number; onOpen: () => void }) => (
-  <button type="button" className="r-conta" style={INK} aria-label={t('Ver {n} ao comentário', { n: plural(likes, 'reação', 'reações') })} onClick={onOpen}>
+  <button type="button" className="r-quantas" style={INK} aria-label={t('Ver {n} ao comentário', { n: plural(likes, 'reação', 'reações') })} onClick={onOpen}>
     <span>{topKinds(counts).map((k) => <Icon key={k} as={REACTION[k][1]} size={18} />)}</span>{likes > 1 && count(likes)}
   </button>
 );

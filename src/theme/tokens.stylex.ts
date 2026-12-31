@@ -56,7 +56,7 @@ export const c = stylex.defineVars({
 
 // Os botões que dizem sim e não. A mesma luz, saturação e contraste do azul (`solid`), só com outro tom; no verde é o máximo que o ecrã mostra.
 export const say = stylex.defineConsts({
-  yes: 'light-dark(#017936, #00843b)', yesHover: 'light-dark(#01642b, #017232)', no: 'light-dark(#d30022, #db2630)', noHover: 'light-dark(#af011b, #c41525)', noSoft: 'light-dark(#feeae7, #452422)',
+  yes: 'light-dark(#01702f, #017a35)', yesHover: 'light-dark(#015c26, #01692c)', no: 'light-dark(#d30022, #db2630)', noHover: 'light-dark(#af011b, #c41525)', noSoft: 'light-dark(#feeae7, #452422)',
 });
 
 export const font = stylex.defineConsts({
