@@ -32,7 +32,7 @@ const s = stylex.create({
   // Com avatar (perfis e grupos), em ecrã estreito os botões passam para baixo do nome.
   topLead: { rowGap: 16 },
   // Capa: a cara assenta sobre ela e o nome fica logo por baixo.
-  cover: { position: 'relative', display: 'flex', alignItems: 'center', minHeight: { default: 236, [bp.phone]: 172, [bp.short]: 120 }, overflow: 'hidden', borderRadius: { default: 24, [bp.phone]: 0 }, marginInline: { default: 0, [bp.phone]: `calc(${PAD} * -1)` }, marginTop: { default: 0, [bp.phone]: -6 }, backgroundColor: c.deck2, backgroundImage: 'radial-gradient(75% 120% at 88% -12%, #ffffff33, transparent 62%), linear-gradient(transparent 30%, #191919b3)', boxShadow: { default: 'inset 0 0 0 1px #ffffff14', [bp.phone]: 'none' }, paddingInline: { default: 32, [bp.phone]: PAD }, maskImage: { default: 'none', [bp.phone]: 'linear-gradient(#000 48%, transparent)' }, paddingTop: { default: 28, [bp.phone]: 18, [bp.short]: 14 }, paddingBottom: { default: 76, [bp.phone]: 68, [bp.short]: 60 } }, coverPhoto: { position: 'absolute', inset: 0 },
+  cover: { position: 'relative', display: 'flex', alignItems: 'center', minHeight: { default: 236, [bp.phone]: 172, [bp.short]: 120 }, overflow: 'hidden', borderRadius: { default: 24, [bp.phone]: 0 }, marginInline: { default: 0, [bp.phone]: `calc(${PAD} * -1)` }, marginTop: { default: 0, [bp.phone]: -6 }, backgroundColor: c.deck2, backgroundImage: 'radial-gradient(75% 120% at 88% -12%, #ffffff33, transparent 62%), linear-gradient(transparent 30%, #14171fb3)', boxShadow: { default: 'inset 0 0 0 1px #ffffff14', [bp.phone]: 'none' }, paddingInline: { default: 32, [bp.phone]: PAD }, maskImage: { default: 'none', [bp.phone]: 'linear-gradient(#000 48%, transparent)' }, paddingTop: { default: 28, [bp.phone]: 18, [bp.short]: 14 }, paddingBottom: { default: 76, [bp.phone]: 68, [bp.short]: 60 } }, coverPhoto: { position: 'absolute', inset: 0 },
   coverSay: { position: 'relative', zIndex: 1, maxWidth: '26ch', color: '#ffffff', fontFamily: font.big, fontSize: { default: 31, [bp.phone]: 20 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.045em', textWrap: 'balance', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '.14em', whiteSpace: 'pre-line' }, coverLong: { maxWidth: '56ch', fontSize: { default: 20, [bp.phone]: 16 }, fontWeight: 600, lineHeight: 1.35, letterSpacing: '-.02em' },
   coverTop: { alignItems: 'flex-start', flexWrap: { default: 'nowrap', [bp.medium]: 'wrap' } }, coverTitle: { flexBasis: { default: 'auto', [bp.medium]: '100%' }, alignItems: 'flex-start', gap: { default: 24, [bp.phone]: 12 }, flexDirection: { default: 'row', [bp.phone]: 'column' }, paddingLeft: { default: 24, [bp.phone]: 0 } }, coverLead: { position: 'relative', zIndex: 1, marginTop: { default: -56, [bp.phone]: -68 }, marginLeft: { default: 0, [bp.phone]: -4 }, padding: 4, backgroundColor: c.deck }, round: { borderRadius: '50%' }, square: { borderRadius: 24 }, coverText: { flexGrow: 1, width: { default: 'auto', [bp.phone]: '100%' }, paddingTop: { default: 14, [bp.phone]: 0 } }, coverActions: { paddingTop: { default: 18, [bp.medium]: 0 }, marginLeft: { default: 0, [bp.medium]: 178, [bp.phone]: 0 }, width: { default: 'auto', [bp.phone]: '100%' } },
   title: { display: 'flex', alignItems: 'center', gap: 24, flexGrow: 1, flexBasis: { default: 0, [bp.phone]: 'auto' }, minWidth: 0 }, words: { minWidth: 0 },
@@ -123,14 +123,14 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
           )}
         </div>
       </header>
-      <div {...stylex.props(s.under, (hideHead || bare) && s.alone)}><div {...stylex.props(s.sheet)}><div ref={body} data-corpo {...stylex.props(s.inner, style)}>{children}</div></div></div>
+      <div {...stylex.props(s.under, (hideHead || bare) && s.alone)}><div data-mesa {...stylex.props(s.sheet)}><div ref={body} data-corpo {...stylex.props(s.inner, style)}>{children}</div></div></div>
     </>
   );
 }
 
 /** Botão que no telemóvel mostra só o ícone; o nome continua lá para quem ouve. */
 export const tight = stylex.create({ on: { fontSize: { default: 14, [bp.phone]: 0 }, gap: { default: 8, [bp.phone]: 0 }, paddingInline: { default: 16, [bp.phone]: 12 } } }).on;
-const sheetInk = stylex.create({ on: { color: { default: 'light-dark(#191919, #f5f5f5)', ':hover': 'light-dark(#191919, #f5f5f5)' } } });
+const sheetInk = stylex.create({ on: { color: { default: 'light-dark(#14171f, #f4f6f9)', ':hover': 'light-dark(#14171f, #f4f6f9)' } } });
 function TabRow({ label, cut, now, children }: { label: string; cut: boolean; now: string | undefined; children: ReactNode }) {
   const { box, pill } = useGlide<HTMLDivElement>('[aria-pressed=true]');
   // Quando não cabem todos, o escolhido fica ao centro, longe da margem que esbate.

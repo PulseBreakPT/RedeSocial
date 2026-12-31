@@ -26,7 +26,9 @@ const s = stylex.create({
     scale: { default: null, ':active:not(:disabled)': 0.97 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2,
   },
+  // Luz em cima e sombra curta: o botão cheio tem matéria, sem deixar de ser liso.
   primary: {
+    backgroundImage: { default: 'linear-gradient(#ffffff12, #ffffff00)', ':disabled': 'none' }, boxShadow: { default: 'inset 0 1px #ffffff24, 0 1px 2px #14171f33', ':disabled': 'none' },
     backgroundColor: { default: c.act, ':hover:not(:disabled)': c.actHover, ':disabled': c.hover },
     color: { default: c.onAct, ':disabled': c.muted },
   },
@@ -67,7 +69,7 @@ const s = stylex.create({
   size: (px: number) => ({ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.4)) }),
   dot: { borderRadius: '50%', backgroundColor: c.live },
   // Sem caixa: as secções assentam na folha e só um fio as separa.
-  card: { borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule, borderImageSource: `linear-gradient(90deg, transparent 24px, ${c.rule} 24px calc(100% - 24px), transparent calc(100% - 24px))`, borderImageSlice: 1 },
+  card: { borderTopWidth: { default: 1, [bp.phone]: 8, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: { default: c.rule, [bp.phone]: 'var(--mesa)' }, borderImageSource: { default: `linear-gradient(90deg, transparent 24px, ${c.rule} 24px calc(100% - 24px), transparent calc(100% - 24px))`, [bp.phone]: 'none' }, borderImageSlice: 1 },
   field: { display: 'grid', gap: 8, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
   hint: { fontSize: 13, fontWeight: 400, color: c.muted },
   input: {
@@ -79,7 +81,7 @@ const s = stylex.create({
   area: { resize: 'vertical', minHeight: 96 },
   heading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 16px', minHeight: 32 },
   h2: { fontSize: 20, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.03em', color: c.ink },
-  h2Small: { fontSize: 16, letterSpacing: '-.015em' },
+  h2Small: { fontSize: 16, letterSpacing: '-.02em' },
   empty: { display: 'grid', justifyItems: 'center', gap: 8, paddingBlock: 32, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
   emptyIcon: { display: 'grid', placeItems: 'center', width: 64, height: 64, marginBottom: 4, borderRadius: '50%', backgroundColor: c.hover, color: c.ink },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },

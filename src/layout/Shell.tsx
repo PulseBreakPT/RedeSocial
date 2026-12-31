@@ -104,7 +104,7 @@ const s = stylex.create({
   tabs: {
     position: 'fixed', insetInline: 0, bottom: 'calc(10px + env(safe-area-inset-bottom))', zIndex: 7, width: 'calc(100% - 32px)', maxWidth: 420, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', padding: 6, color: c.ink,
     // O fundo é uma peça à parte, para poder encolher sem apertar o que leva dentro.
-    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 99, backgroundColor: c.paper, boxShadow: `0 0 0 1px ${c.edge}, ${c.float}` },
+    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 99, backgroundColor: `color-mix(in srgb, ${c.paper} 84%, transparent)`, backdropFilter: 'blur(18px) saturate(1.7)', boxShadow: `0 0 0 1px ${c.edge}, ${c.float}` },
   },
   tabsHidden: { display: 'none' },
   tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 0, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },

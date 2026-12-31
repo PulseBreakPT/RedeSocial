@@ -28,7 +28,7 @@ dialog [data-gente] { padding-inline: 0; }
 
 /* Voltar com o dedo */
 .m-borda { position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 22px; touch-action: pan-y; } .m-borda[hidden] { display: none; }
-html { --t: light-dark(#191919, #fff); }
+html { --t: light-dark(#14171f, #fff); }
 .m-atras { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: var(--m); color: var(--t); display: flex; flex-direction: column; } .m-atras > div { display: flex; flex-direction: column; flex: 1 0 auto; transform: translateX(calc((var(--volta-k, 0) - 1) * 26%)); } .m-atras > p { margin: auto 24px; font-weight: 700; }
 .m-atras::after { content: ''; position: absolute; inset: 0; background: #111111; opacity: calc((1 - var(--volta-k, 0)) * .5); }
 html[data-puxar], [data-puxar] body { overflow-x: clip; } [data-puxar] #conteudo > * { box-shadow: -18px 0 40px #11111173; }
@@ -138,7 +138,7 @@ html[data-calmo='1'] :is(.m-titulo, .c-h1) > span { animation: none; }
 @media (prefers-reduced-motion: reduce) { [data-capa] img, :is(.m-titulo, .c-h1) > span { animation: none !important; } [data-capa]::after { display: none; } }
 
 /* A bolha das barras de valor: presa pelo bico, tomba para trás com a pressa do dedo. */
-.m-bolha { position: fixed; z-index: 70; min-width: 40px; padding: 4px 8px; border-radius: 8px; background: light-dark(#191919, #f5f5f5); color: light-dark(#fff, #191919); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.4; text-align: center; pointer-events: none; transform-origin: 50% calc(100% + 6px); transform: translate(-50%, -100%) rotate(var(--tomba, 0deg)); animation: m-nasce 160ms cubic-bezier(.2,.8,.2,1); }
+.m-bolha { position: fixed; z-index: 70; min-width: 40px; padding: 4px 8px; border-radius: 8px; background: light-dark(#14171f, #f4f6f9); color: light-dark(#fff, #171a21); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.4; text-align: center; pointer-events: none; transform-origin: 50% calc(100% + 6px); transform: translate(-50%, -100%) rotate(var(--tomba, 0deg)); animation: m-nasce 160ms cubic-bezier(.2,.8,.2,1); }
 .m-bolha::after { content: ''; position: absolute; top: calc(100% - 4px); left: calc(50% - 4px); width: 8px; height: 8px; background: inherit; rotate: 45deg; }
 @keyframes m-nasce { from { opacity: 0; scale: .6; } } @media (prefers-reduced-motion: reduce) { .m-bolha { animation: none; } }
 /* Apertado, o botão do interruptor já se alarga: sente-se antes de largar. */
@@ -160,4 +160,4 @@ html:is([data-rumo=direita], [data-rumo=esquerda])::view-transition-old(root) { 
 html:not([data-leve]) [data-cobre][data-mar] { position: relative; } html:not([data-leve]) [data-cobre][data-mar]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .22; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 160px; }
 
 /* Nada aparece do nada. A caixa cresce com cantos redondos; o conteúdo antigo desaparece cedo e o novo já lá está quando ela chega. */
-::view-transition-group(ficha) { overflow: clip; border-radius: 16px; background: light-dark(#fff, #1f1f1f); box-shadow: 0 0 0 1px light-dark(#dcdcdc, #3d3d3d), 0 12px 32px #0003; } ::view-transition-old(ficha), ::view-transition-new(ficha) { object-position: 0 0; } ::view-transition-old(ficha) { animation-duration: 140ms; } ::view-transition-new(ficha) { animation-duration: 200ms; }
+::view-transition-group(ficha) { overflow: clip; border-radius: 16px; background: light-dark(#fff, #1f1f1f); box-shadow: 0 0 0 1px light-dark(#d5dae4, #373c48), 0 12px 32px #0003; } ::view-transition-old(ficha), ::view-transition-new(ficha) { object-position: 0 0; } ::view-transition-old(ficha) { animation-duration: 140ms; } ::view-transition-new(ficha) { animation-duration: 200ms; }

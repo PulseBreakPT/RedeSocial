@@ -78,7 +78,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
   const [cols, rows] = GRIDS[mode === 'cabine' ? 3 : grid]!, cells = cols * rows, cell = useCallback((i: number) => { const bw = W / cols, bh = H / rows; return [(i % cols) * bw, Math.floor(i / cols) * bh, bw, bh] as const; }, [cols, rows]);
   useEffect(() => {
     if (!tiled) return; let id = 0; const cv = board.current!, c = cv.getContext('2d')!; cv.width = W / 2; cv.height = H / 2; c.scale(0.5, 0.5);
-    const draw = () => { c.fillStyle = '#191919'; c.fillRect(0, 0, W, H); tiles.forEach((k, i) => { const [x, y, w, h] = cell(i); c.drawImage(k, x, y, w, h); }); const v = view.current; if (v?.videoWidth && tiles.length < cells) { c.save(); if ('filter' in c) c.filter = filterCss(live.current.filter); fill(c, v, v.videoWidth, v.videoHeight, ...cell(tiles.length), live.current.zoom, live.current.front); c.restore(); } c.strokeStyle = '#ffffff66'; c.lineWidth = 4; for (let i = 1; i < cols; i++) c.strokeRect((W / cols) * i, -9, 0, H + 18); for (let i = 1; i < rows; i++) c.strokeRect(-9, (H / rows) * i, W + 18, 0); id = requestAnimationFrame(draw); };
+    const draw = () => { c.fillStyle = '#14171f'; c.fillRect(0, 0, W, H); tiles.forEach((k, i) => { const [x, y, w, h] = cell(i); c.drawImage(k, x, y, w, h); }); const v = view.current; if (v?.videoWidth && tiles.length < cells) { c.save(); if ('filter' in c) c.filter = filterCss(live.current.filter); fill(c, v, v.videoWidth, v.videoHeight, ...cell(tiles.length), live.current.zoom, live.current.front); c.restore(); } c.strokeStyle = '#ffffff66'; c.lineWidth = 4; for (let i = 1; i < cols; i++) c.strokeRect((W / cols) * i, -9, 0, H + 18); for (let i = 1; i < rows; i++) c.strokeRect(-9, (H / rows) * i, W + 18, 0); id = requestAnimationFrame(draw); };
     draw(); return () => cancelAnimationFrame(id);
   }, [tiled, tiles, cell, cells, cols, rows]);
 
@@ -109,7 +109,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
       const cv = still(w, h), out = canvas(w, h), c = out.getContext('2d')!; if ('filter' in c) c.filter = filterCss(filter); c.drawImage(cv, 0, 0); all.push(out); setTiles([...all]); setWhite(true); feel('agarra'); await wait(140); setWhite(false);
     }
     setWork(''); if (!alive.current || all.length < 4) return setTiles([]); const cv = canvas(W, H), c = cv.getContext('2d')!, gap = 44, foot = 210, bw = (W - gap * 3) / 2, bh = (H - gap * 3 - foot) / 2; c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
-    all.forEach((k, i) => fill(c, k, k.width, k.height, gap + (i % 2) * (bw + gap), gap + Math.floor(i / 2) * (bh + gap), bw, bh)); c.fillStyle = '#191919'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = "800 62px Manrope, system-ui, sans-serif"; c.fillText(new Date().toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, H - foot / 2 - 8); setTiles([]);
+    all.forEach((k, i) => fill(c, k, k.width, k.height, gap + (i % 2) * (bw + gap), gap + Math.floor(i / 2) * (bh + gap), bw, bh)); c.fillStyle = '#14171f'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = "800 62px Manrope, system-ui, sans-serif"; c.fillText(new Date().toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, H - foot / 2 - 8); setTiles([]);
     onShot({ file: await blobOf(cv, 'cabine.jpg'), w: W, h: H, frame: { x: 0.5, y: 0.5, size: 1, turn: 0 } });
   };
   /** Tocar foca nesse ponto, onde a câmara o permite; no mosaico, tira a fotografia dessa casa. */
