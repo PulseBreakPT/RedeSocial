@@ -23,6 +23,7 @@
 [data-notas-caixa] > li > button { width: 104px; }
 [data-caixa] [data-lista-conversas] { padding-top: 8px; }
 [data-linhas-caixa] [data-junto]:focus-within { opacity: 1; }
+[data-linhas-caixa] > li { touch-action: pan-y; }
 [data-linhas-caixa] > li > a { min-height: 76px; }
 [data-linhas-caixa] > li > a > span:last-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 [data-linhas-caixa] > [data-nova-mensagem] strong { font-weight: 700; }

@@ -1,0 +1,11 @@
+/* O que ainda está a seguir, e o que falhou. */
+.v-envio { align-self: flex-end; display: grid; justify-items: end; gap: 4px; max-width: min(78%, 520px); margin-top: 12px; }
+.v-bolha { overflow: hidden; max-width: 100%; border-radius: 16px; background: var(--minha, light-dark(#14171f, #383d49)); color: #fff; font-size: 16px; line-height: 1.4; } .v-bolha > p { padding: 8px 13px; white-space: pre-line; overflow-wrap: anywhere; }
+.v-vista { position: relative; width: 300px; max-width: 100%; margin-top: -14px; } @media (max-width: 640px) { .v-vista { width: 250px; } }
+.v-vista > [data-media], .v-vista > button { opacity: .72; transition: opacity 340ms; } .v-vista > .v-roda { position: absolute; top: calc(50% + 7px); left: 50%; translate: -50% -50%; }
+.v-vista:not(:has(.v-roda)) > * { opacity: 1; } [data-falhou] .v-vista > * { opacity: .5; }
+.v-linha { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px 8px 12px; font-weight: 600; } .v-linha > span:last-child { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.v-roda { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; background: #14171f99; color: #fff; } .v-roda svg { width: 40px; height: 40px; rotate: -90deg; animation: v-gira 1.6s linear infinite; }
+.v-roda circle { fill: none; stroke: #ffffff40; stroke-width: 3; } .v-roda circle + circle { stroke: #fff; stroke-linecap: round; transition: stroke-dashoffset 340ms cubic-bezier(.3,.3,.1,1); } @keyframes v-gira { to { rotate: 270deg; } }
+.v-falhou { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 8px; color: light-dark(#bc001d, #ffb09f); font-size: 14px; } .v-falhou > span { flex: 1 1 100%; text-align: right; font-weight: 600; }
+.v-falhou button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 99px; background: var(--papel); box-shadow: 0 0 0 1px var(--traco); color: var(--tinta); font-weight: 600; } .v-falhou button:hover { background: var(--traco); } .v-falhou button:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
