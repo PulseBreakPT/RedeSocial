@@ -1,0 +1,20 @@
+/* Fila de fotografias de uma publicação. A altura (--h) vem de quem a mostra, já com o lugar guardado. */
+.ft { position: relative; }
+.ft-fila { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-right: var(--fim, 24px); }
+.ft-fila::-webkit-scrollbar { display: none; }
+.ft-fila > li { position: relative; flex: none; height: var(--h); max-width: calc(100cqw - 48px); overflow: hidden; border-radius: 16px; scroll-snap-align: start; box-shadow: 0 0 0 1px light-dark(#0000000f, #ffffff1a); }
+.ft-fila > li:last-child { scroll-snap-align: end; }
+.ft-fila button { position: relative; display: block; width: 100%; height: 100%; border-radius: 16px; overflow: hidden; } .ft-fila button:focus-visible { outline: 3px solid light-dark(#2a5cea, #a0b6f6); outline-offset: -3px; }
+.ft-conta { position: absolute; top: 8px; right: 8px; min-width: 40px; padding: 4px 8px; border-radius: 99px; background: #14171fb8; color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.4; text-align: center; pointer-events: none; }
+.ft-seta { display: none; }
+@media (hover: hover) {
+  .ft-seta { position: absolute; z-index: 1; top: 50%; left: 8px; translate: 0 -50%; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: light-dark(#fff, #23262f); color: light-dark(#14171f, #fff); box-shadow: 0 2px 12px #14171f3d; opacity: 0; transition: opacity .24s, scale .24s; }
+  .ft-seta[data-d] { left: auto; right: 12px; } .ft-seta:active { scale: .92; }
+  .ft:is(:hover, :focus-within) .ft-seta:enabled { opacity: 1; } .ft-seta:disabled { pointer-events: none; }
+}
+/* No telemóvel a fila vai de ponta a ponta do ecrã. */
+@media (max-width: 640px) {
+  .ft-fila { padding-inline: 16px; scroll-padding-inline: 16px; }
+  .ft-fila > li { max-width: calc(100cqw - 40px); }
+}
+@media (prefers-reduced-motion: reduce) { .ft-seta { transition: none; } }
