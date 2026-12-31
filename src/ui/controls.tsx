@@ -53,6 +53,7 @@ const s = stylex.create({
   barAt: (scale: string) => ({ transform: scale }),
   barSweep: { right: 'auto', width: '34%', animationName: sweep, animationDuration: '1s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
   icon: {
+    justifyContent: 'center',
     position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: 44, height: 44, /* Ao toque responde em 48 pontos, sem crescer no que se vê. */ '::before': { content: '""', position: 'absolute', inset: -2 }, borderRadius: '50%', color: c.second,
     backgroundColor: { default: 'transparent', ':hover': c.hover },
     transitionProperty: 'background-color, color, scale', transitionDuration: { default: '220ms, 220ms, 440ms', ':active': '220ms, 220ms, 140ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.spring}`, scale: { default: null, ':active:not(:disabled)': 0.92 },

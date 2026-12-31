@@ -18,3 +18,4 @@
 @media (max-width: 640px) { .x-fio { border-radius: 0; } .x-fio > div:not(:last-child)::before { left: 39px; } [data-area=p] ~ div [data-ficha] [data-texto][data-breve] { font-size: 25px; } }
 
 .x-volta > button { width: 44px; height: 44px; border-radius: 50%; background: light-dark(#fff, #20232c); } .x-volta > button:hover { background: light-dark(#dfe3ea, #2b2f3a); }
+[data-area=p] ~ div [data-sugestoes] > :not(:first-child) { margin-top: var(--vao); }

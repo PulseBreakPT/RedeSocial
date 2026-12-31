@@ -1,8 +1,7 @@
 /* Comentários com o campo preso ao fundo: na folha do telemóvel e dos vídeos, e na página da publicação em ecrã estreito. */
 .k-lista { display: grid; gap: 16px; align-content: start; min-height: min(48dvh, 440px); }
 .k-pagina { min-height: 0; padding: 16px 24px 24px; border-top: 1px solid var(--edge); } .k-pagina:empty { display: none; }
-.k-nada { display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 200px; color: var(--second); font-size: 16px; text-align: center; text-wrap: balance; } .k-nada strong { color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
-.k-pagina .k-nada { min-height: 120px; }
+.k-nada { display: grid; align-content: center; justify-items: start; gap: 4px; min-height: 96px; padding: 16px; color: var(--second); font-size: 16px;  } .k-nada strong { color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
 /* No meio de um fio não se convida a comentar: sem comentários, a parte seguinte vem logo. */
 .x-fio .k-pagina:not(:has(> :not(.k-nada))) { display: none; }
 

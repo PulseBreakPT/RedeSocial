@@ -60,7 +60,7 @@
 /* Caras em fila, com a nota por cima e a conversa por baixo. */
 .x-fila { display: flex; gap: 8px; padding: 4px 16px 24px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
 .x-fila li { position: relative; flex: 0 0 96px; display: grid; justify-items: center; align-content: start; gap: 8px; scroll-snap-align: start; }
-.x-fila a { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 4px; border-radius: 16px; color: var(--ink); text-align: center; }
+.x-fila a { display: grid; align-content: start; justify-items: center; gap: 4px; width: 100%; padding: 4px; border-radius: 16px; color: var(--ink); text-align: center; }
 .x-fila b { max-width: 100%; margin-top: 4px; overflow: hidden; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
 .x-fila small { display: -webkit-box; max-width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--muted); font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; } .x-fila li > button { align-self: end; } .x-fila li { grid-template-rows: 1fr auto; align-content: stretch; }
 .x-fila li > button { display: grid; place-items: center; width: 44px; height: 36px; border-radius: 99px; background: var(--hover); color: var(--ink); transition: background-color .22s; }

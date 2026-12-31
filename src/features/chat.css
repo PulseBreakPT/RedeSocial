@@ -13,7 +13,7 @@
 .b-outra.b-segue { border-top-left-radius: 6px; } .b-outra:not(.b-solta) { border-bottom-left-radius: 6px; } .b-minha.b-segue { border-top-right-radius: 6px; } .b-minha:not(.b-solta) { border-bottom-right-radius: 6px; }
 /* A cor das minhas escurece até ao fundo do ecrã, como uma só luz por trás de todas. */
 .b-minha.b-cheia { background-image: linear-gradient(transparent 20%, #00000038); background-attachment: fixed; }
-.b-solta { background: none; box-shadow: none; border-radius: 0; } .b-achada { box-shadow: 0 0 0 3px var(--azul); }
+.b-solta { background: none; box-shadow: none; border-radius: 0; } .b-achada { box-shadow: 0 0 0 2px var(--azul); } @media (prefers-reduced-motion: no-preference) { .b-achada { animation: b-achou .46s 2.4s cubic-bezier(.3,.3,.1,1) forwards; } } @keyframes b-achou { to { box-shadow: 0 0 0 2px #0000; } }
 /* A hora vai dentro da bolha, no fim da última linha. */
 .b-hora { float: right; display: inline-flex; align-items: center; gap: 4px; position: relative; top: 6px; margin: 2px -4px 0 12px; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .78; user-select: none; } .b-hora button { color: inherit; text-decoration: underline; }
 .b-texto::after { content: ''; display: block; clear: both; }

@@ -179,7 +179,7 @@ function TopSearch({ open, onOpen, away }: { open: boolean; onOpen: (v: boolean)
 const INNER: Record<string, string> = { p: 'Publicação', grupos: 'Comunidade', eventos: 'Encontro', perfil: 'Perfil', etiqueta: 'Etiqueta', som: 'Som', nos: 'Nós os dois', definicoes: 'Definições', direto: 'Direto', chamada: 'Chamada', convite: 'Convite' };
 const UP: Record<string, string> = { grupos: '/grupos', eventos: '/eventos', perfil: '/amigos', definicoes: '/definicoes', direto: '/diretos', chamada: '/mensagens', convite: '/mensagens' };
 function Back({ at }: { at: string }) {
-  const navigate = useNavigate(), who = decodeURIComponent(useLocation().pathname.split('/')[2] ?? ''), mark = { perfil: '@', etiqueta: '#' }[at];
+  const navigate = useNavigate(), who = decodeURIComponent(useLocation().pathname.split('/')[2] ?? ''), mark = { perfil: '@' }[at];
   return <button type="button" aria-label={`${t('Voltar atrás')}, ${t(INNER[at]!)}`} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate(UP[at] ?? '/'))} {...stylex.props(s.home)}><Icon as={ArrowLeft} size={22} /><span data-palavra="" {...stylex.props(s.word, s.backWord)}>{mark ? mark + who : t(INNER[at]!)}</span></button>;
 }
 
@@ -292,7 +292,7 @@ function Workspace() {
       <div data-empurra {...stylex.props(!panel && s.main, fixed && s.mainFixed, rail && !panel && s.railMain, talking && s.mainTalk)}>
         {!panel && <><header data-moldura data-barra data-zona={zone} {...stylex.props(deckTheme, s.bar, (talking || films) && s.barAway)}>
           <div {...stylex.props(s.barIn)}>
-            {inner ? !finding && <Back at={inner} /> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={[s.home, flat && s.homeOff]}><Mark />{!finding && <span data-palavra="" {...stylex.props(s.word, s.homeWord)}><Wordmark /></span>}</Go>}{(flat || !zone) && <span className="c-topo">{flat && !messages && <IconButton label={t('Voltar atrás')} icon={ArrowLeft} size={22} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate('/'))} />}<span id="topo-nome" /></span>}{flat && <span id="topo-gestos" className="c-topo" />}
+            {inner ? !finding && <><Back at={inner} />{inner === 'definicoes' && <span className="c-topo c-dentro"><span id="topo-nome" /></span>}</> : <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={[s.home, flat && s.homeOff]}><Mark />{!finding && <span data-palavra="" {...stylex.props(s.word, s.homeWord)}><Wordmark /></span>}</Go>}{(flat || !zone) && <span className="c-topo">{flat && !messages && <IconButton label={t('Voltar atrás')} icon={ArrowLeft} size={22} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate('/'))} />}<span id="topo-nome" /></span>}{flat && <span id="topo-gestos" className="c-topo" />}
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}

@@ -47,7 +47,7 @@ header[data-entrada] {
   [data-entrada] .c-diz > h1 { padding-top: 12px; font-size: 39px; }
   [data-entrada] .c-diz > nav + h1 { padding-top: 0; }
   [data-entrada] .c-diz > div { font-size: 14px; }
-  .p-frase { font-size: 16px; }
+  .p-frase { font-size: 16px; } .p-frase:not(:last-child) { margin-bottom: 8px !important; }
 }
 @media (max-width: 400px) {
   [data-entrada] [data-dividir] > :is(button, a):not([aria-label]) { padding-inline: 8px; gap: 4px; font-size: 14px; }

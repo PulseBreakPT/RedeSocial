@@ -6,4 +6,4 @@
 .et-semanas i { min-height: 4px; border-radius: 8px; background: #e4e7ee; } .et-semanas [data-agora] i { background: #5b84ff; } .et-semanas [data-agora] b { color: #fff; }
 .et-perto { display: grid; gap: 12px; padding: 0 24px 24px; } .et-perto > b { font-size: 14px; }
 .et-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .et-barra > :first-child { min-width: 0; }
-@media (max-width: 640px) { .et-semanas { height: 148px; padding: 0 16px 16px; } .et-perto { padding: 0 16px 16px; } .et-barra { padding: 4px 16px; } }
+@media (max-width: 640px) { .et-semanas { height: 148px; padding: 0 16px 16px; } .et-perto { padding: 0 16px 16px; } .et-barra { padding: 16px 16px 4px; } }
