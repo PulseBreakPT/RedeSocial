@@ -89,7 +89,9 @@ try{
  const account=async(prefix:string)=>{const result=await post(prefix+'api/rpc/getMe',{});return result.status;};
  await cdp('Page.enable');await cdp('Network.enable');
  await cdp('Network.setBlockedURLs',{urls:['*://lusorae.pt/*','*://*.lusorae.pt/*','*://tile.openstreetmap.org/*','*://*.google.com/*']});
- await visit('/entrar');await run('navigator.serviceWorker.register("/sw.js"); true');await until('!!navigator.serviceWorker.controller');
+ // O registo é o da própria aplicação: Trusted Types recusa endereços e HTML em texto solto.
+ await visit('/entrar');await until('!!navigator.serviceWorker.controller');
+ assert.equal(await run('(()=>{try{document.createElement("div").innerHTML="<b>x</b>";return "aceite";}catch(e){return e.name;}})()'),'TypeError');
  assert.equal((await login('/',normalSecrets.passwords.principal)).status,200);assert.equal(await account('/'),200);
  await visit('/');await until('!!localStorage.getItem("largo:dentro")');
  // The actual Stories chrome is the reported Android selection target. Touch metrics
@@ -105,7 +107,7 @@ try{
  assert.equal(await run('getSelection()?.toString()'),'');
  // A controlled fixture on the real app stylesheet exercises editable descendants
  // and copyable content without creating a real publication or message.
- await run(`(()=>{const box=document.createElement('section');box.id='selection-fixture';box.style.cssText='position:fixed;inset:auto 10px 12px;z-index:9999;background:white;color:black;padding:10px';box.innerHTML='<button data-ui-chrome id="selection-action">Ação</button><article><h2 id="selection-title">Título copiável</h2><p id="selection-text">Texto copiável</p><a id="selection-link" href="#selection-text">Ligação copiável</a></article><div data-ui-chrome><input id="selection-input" value="texto editável"><textarea id="selection-area">rascunho editável</textarea><span id="selection-editable" contenteditable="plaintext-only">Texto editável</span></div>';document.body.append(box);return true;})()`);
+ await run(`(()=>{const box=document.createElement('section');box.id='selection-fixture';box.style.cssText='position:fixed;inset:auto 10px 12px;z-index:9999;background:white;color:black;padding:10px';const el=(tag,props,...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(props))e.setAttribute(k,v);e.append(...kids);return e;};box.append(el('button',{'data-ui-chrome':'',id:'selection-action'},'Ação'),el('article',{},el('h2',{id:'selection-title'},'Título copiável'),el('p',{id:'selection-text'},'Texto copiável'),el('a',{id:'selection-link',href:'#selection-text'},'Ligação copiável')),el('div',{'data-ui-chrome':''},el('input',{id:'selection-input',value:'texto editável'}),el('textarea',{id:'selection-area'},'rascunho editável'),el('span',{id:'selection-editable',contenteditable:'plaintext-only'},'Texto editável')));document.body.append(box);return true;})()`);
  const scoped=await run(`(()=>{const css=id=>getComputedStyle(document.getElementById(id)).userSelect;return {action:css('selection-action'),content:['selection-title','selection-text','selection-link','selection-input','selection-area','selection-editable'].map(css)};})()`);
  assert.equal(scoped.action,'none');assert(scoped.content.every(v=>v!=='none'));
  await run('document.getElementById("selection-input").focus(); true');
