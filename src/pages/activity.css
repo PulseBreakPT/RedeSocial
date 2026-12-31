@@ -1,0 +1,10 @@
+/* Com quem mais te cruzas, no palco; o resto é um rasto, dia a dia. */
+.q-rotulo { padding: 12px var(--p) 0; color: #ffffffb3; font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.q-gente .q-rotulo + .x-fila { padding-top: 12px; }
+.q-gente .x-fila a { color: #fff; } .q-gente .x-fila small { color: #fff; font: 700 20px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.03em; }
+.q-rasto { position: relative; padding-bottom: 12px; }
+.q-rasto::before { content: ''; position: absolute; inset: 24px auto 40px 48px; width: 2px; background: light-dark(#e5e7eb, #373c48); }
+.q-rasto > li { background-color: transparent; } .q-rasto > li > :first-child > :first-child { border-radius: 50%; box-shadow: 0 0 0 4px var(--folha); }
+.q-rasto > li:hover > :first-child > :first-child { box-shadow: 0 0 0 4px light-dark(#f4f5f7, #20232c); }
+.q-rasto:has(input)::before { content: none; }
+@media (max-width: 640px) { .q-rasto::before { left: 40px; } }

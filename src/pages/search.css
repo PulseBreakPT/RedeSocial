@@ -1,0 +1,22 @@
+/* A pesquisa é o campo: grande, no palco, com quem está por cá logo por baixo. */
+.q-campo { padding: 16px 0; }
+.q-campo input { height: 64px; padding-left: 64px !important; border-radius: 16px !important; background: #fff !important; color: #0f1117 !important; font-size: 20px !important; font-weight: 600; letter-spacing: -.02em; }
+.q-campo input::placeholder { color: #595d65; opacity: 1; }
+.q-campo svg { top: 20px !important; left: 20px !important; width: 24px; height: 24px; color: #0f1117 !important; }
+.q-perto .d-perto { padding-block: 0 16px; } .q-perto ul { flex-wrap: nowrap; justify-content: flex-start; } .q-perto li { flex: none; }
+.q-perto button:hover { background: #ffffff1f; } .q-perto button { color: #fff; }
+/* Por onde começar: portas altas, com o desenho em cima. */
+[data-area=pesquisa] ~ div .m-portas { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); }
+[data-area=pesquisa] ~ div .m-portas button { flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 148px; padding: 16px; }
+[data-area=pesquisa] ~ div .m-portas i { width: 48px; height: 48px; border-radius: 16px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); }
+[data-area=pesquisa] ~ div .m-portas span { width: 100%; }
+[data-area=pesquisa] ~ div .m-portas b { font-size: 16px; font-weight: 700; }
+[data-area=pesquisa] ~ div .a-alta:not(.a-curta) .a-lugar { width: 40px; color: var(--ink); font-size: 31px; letter-spacing: -.05em; }
+[data-area=pesquisa] ~ div .a-alta:not(.a-curta) b { font-size: 20px; letter-spacing: -.03em; }
+/* Perguntas que se podem fazer: lado a lado, como falas. */
+@media (min-width: 641px) { .a-perguntas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.a-perguntas button { min-height: 72px; border-radius: 16px 16px 16px 6px; font-weight: 600; }
+@media (max-width: 640px) {
+  .q-campo { padding: 8px 0 12px; } .q-campo input { height: 56px; padding-left: 52px !important; font-size: 16px !important; } .q-campo svg { top: 16px !important; left: 16px !important; }
+  [data-area=pesquisa] ~ div .m-portas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

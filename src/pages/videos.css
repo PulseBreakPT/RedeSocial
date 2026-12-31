@@ -1,8 +1,8 @@
 /* Vídeos: o palco ao centro, os separadores por cima, o que se faz ao lado e, no computador, a conversa aberta sem tapar nada. */
 .z-tudo { display: flex; height: 100%; min-height: 0; } .z-palco { position: relative; flex: 1; min-width: 0; }
 .z-topo { position: absolute; z-index: 3; top: 0; right: 0; display: flex; align-items: center; gap: 8px; } 
-.z-abas { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; } .z-abas button { flex: none; position: relative; min-height: 44px; padding: 0 12px; border-radius: 12px; color: #ffffffb8; font-size: 16px; font-weight: 600; text-shadow: 0 1px 3px #111111b3; transition: color .22s; } .z-abas button:hover { color: #fff; }
-.z-abas button[aria-pressed=true] { color: #fff; font-weight: 700; } .z-abas button[aria-pressed=true]::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 24px; height: 3px; border-radius: 99px; background: #fff; translate: -50%; } .z-abas button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.z-abas { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; } .z-abas button { flex: none; position: relative; min-height: 44px; padding: 0 16px; border-radius: 99px; color: #ffffffd9; font-size: 16px; font-weight: 600; text-shadow: 0 1px 3px #111111b3; transition: color .22s; } .z-abas button:hover { color: #fff; }
+.z-abas button[aria-pressed=true] { color: #fff; font-weight: 700; } .z-abas button[aria-pressed=true] { background: #2a5cea; text-shadow: none; } .z-abas button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .z-peca { display: contents; }
 .z-disco { display: grid; place-items: center; width: 44px; height: 44px; margin-top: 4px; border-radius: 50%; background: repeating-radial-gradient(circle, #14171f 0 2px, #2e323d 2px 3px); box-shadow: 0 0 0 1px #ffffff40; animation: z-roda 6s linear infinite; } .z-disco[data-parado] { animation-play-state: paused; } .z-disco:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @keyframes z-roda { to { rotate: 1turn; } }
@@ -33,4 +33,15 @@
   .z-seguir h2 { padding: 0 12px 8px; font-size: 16px; font-weight: 700; } .z-seguir button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px; border-radius: 12px; text-align: left; transition: background-color .24s; }
   .z-seguir button:hover { background: #ffffff1f; } .z-seguir button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } .z-seguir span span, .z-seguir button > span:last-child { display: grid; min-width: 0; }
   .z-seguir :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .z-seguir b { font-size: 14px; font-weight: 600; } .z-seguir small { font-size: 13px; color: #ffffffb8; }
+}
+/* O filme maior e de cantos largos, as ações em discos à medida do polegar e a conversa numa folha à parte. */
+@media (min-width: 761px) and (min-height: 501px) {
+  .z-abas { padding: 4px; border-radius: 99px; background: #0f1117b3; }
+  .z-peca > :first-child { border-radius: 24px; }
+  .z-lado > :is(button, span:has(> button), div) > button, .z-lado > button { width: 56px !important; height: 56px !important; }
+  .z-fala { margin: 12px 12px 12px 0; border-radius: 24px; }
+}
+@media (min-width: 1400px) and (min-height: 501px) {
+  .z-tudo:not(:has(.z-fala)) .z-seguir { width: 296px; padding: 16px 8px 8px; border-radius: 24px; background: #ffffff0f; }
+  .z-seguir h2 { font-size: 20px; letter-spacing: -.03em; } .z-seguir b { font-size: 16px; }
 }

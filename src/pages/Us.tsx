@@ -25,6 +25,7 @@ import { toast } from '../ui/toast';
 import { PostSkeleton, RowsSkeleton } from '../ui/Skeleton';
 import { useView } from '../lib/view';
 import '../features/plus.css';
+import './entrada.css';
 import './us.css';
 
 const s = stylex.create({

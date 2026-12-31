@@ -10,6 +10,7 @@ import { CHILD_SAFETY_CONTACT, USER_CONTACT } from '../legal/dono';
 import { t } from '../lib/i18n';
 import { shortDay } from '../lib/util';
 import { kept, useKeep } from '../lib/view';
+import { night } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Area, Button, Field } from '../ui/controls';
 import { CheckRow, Chips, Line, Stack, Text, Wrong } from '../ui/kit';
@@ -17,9 +18,9 @@ import '../features/plus.css';
 
 type Why = AuthIn<'denounce'>['reason'];
 const s = stylex.create({
-  text: { display: 'grid', gap: 40, maxWidth: 640 }, h2: { fontSize: { default: 25, [bp.phone]: 20 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
+  text: { display: 'grid', gap: 12, maxWidth: 820 }, h2: { fontSize: { default: 31, [bp.phone]: 25 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
   two: { display: 'grid', gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', [bp.phone]: 'minmax(0, 1fr)' }, gap: 16 }, urgent: { padding: 16, borderRadius: 16, backgroundColor: c.inset },
-  code: { width: '100%', minWidth: 0, borderWidth: 0, color: c.ink, userSelect: 'text', padding: 24, borderRadius: 16, backgroundColor: c.inset, fontFamily: font.big, fontSize: { default: 31, [bp.phone]: 20 }, fontWeight: 700, textAlign: 'center' }, follow: { display: 'grid', gap: 16, paddingTop: 24, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge },
+  code: { width: '100%', minWidth: 0, borderWidth: 0, color: c.ink, userSelect: 'text', padding: 24, borderRadius: 16, backgroundColor: c.inset, fontFamily: font.big, fontSize: { default: 31, [bp.phone]: 20 }, fontWeight: 700, textAlign: 'center' }, follow: { display: 'grid', gap: 16 },
 });
 
 function Follow() {
@@ -44,7 +45,7 @@ function Receipt({ code, another }: { code: string; another: () => void }) {
   return <section aria-labelledby="recibo-denuncia"><Stack gap={16}><h2 ref={heading} id="recibo-denuncia" tabIndex={-1} {...stylex.props(s.h2)}>{t('Denúncia recebida')}</h2><Text>{t('Guarda este código: é a única forma de veres aqui o estado da denúncia, e não volta a aparecer. Não o partilhes com outras pessoas.')}</Text><input aria-label={t('Código de acompanhamento')} readOnly value={code} autoComplete="off" spellCheck={false} onFocus={(e) => e.currentTarget.select()} {...stylex.props(s.code)} /><Line gap={8} wrap><Button variant="primary" icon={Copy} disabled={copy === 'pending'} onClick={() => void transfer()}>{copy === 'done' ? t('Copiado') : t('Copiar o código')}</Button><Button onClick={another}>{t('Fazer outra denúncia')}</Button></Line><div role="status">{copy === 'pending' && t('A copiar o código…')}{copy === 'done' && t('Código copiado.')}</div><Wrong>{copy === 'error' && t('Não foi possível copiar. Seleciona o código no campo acima e copia-o manualmente.')}</Wrong></Stack></section>;
 }
 /** Não recolher relatos reais, códigos de seguimento nem contactos na demonstração pública: não há equipa a recebê-los. */
-function DemoNotice(){return <Frame path="/denunciar" title={t('Denunciar conteúdo')} lead={t('A demonstração não recebe denúncias reais.')} facts={[t('Demonstração'),t('Sem envio')]}><Stack gap={24}>
+function DemoNotice(){return <Frame path="/denunciar" title={t('Denunciar conteúdo')} lead={t('A demonstração não recebe denúncias reais.')} facts={[t('Demonstração'),t('Sem envio')]}><div data-folhas><section><Stack gap={24}>
   <Text>{t('Não introduzas informação pessoal, ligações privadas, relatos reais ou códigos de denúncias aqui. Esta demonstração não comunica com a equipa nem permite acompanhar casos reais.')}</Text>
   <Text>{t('Se tens acesso à beta privada do Lusorae, usa Denunciar no conteúdo, ou o ')}<a href="https://lusorae.pt/denunciar">{t('formulário do serviço real')}</a>{t(' (pode exigir acesso à beta e não está disponível nesta demonstração).')}</Text>
   {USER_CONTACT&&<Text>{t('Para outras preocupações, podes contactar ')}<a href={`mailto:${USER_CONTACT}`}>{USER_CONTACT}</a>.</Text>}
@@ -52,7 +53,7 @@ function DemoNotice(){return <Frame path="/denunciar" title={t('Denunciar conte�
   <Text>{t(CHILD_REPORT_HINT)}</Text>
   <Text>{t('Para denunciar conteúdo ilegal na Internet, incluindo possível material de abuso sexual de menores, existe também o ')}<a href="https://www.internetsegura.pt/lis/denunciar-conteudo-ilegal">{t('formulário da Linha Internet Segura')}</a>.</Text>
   <Text>{t('A denúncia online não substitui os serviços de emergência. Em Portugal, se alguém está em perigo imediato, liga 112.')}</Text>
-</Stack></Frame>;}
+</Stack></section></div></Frame>;}
 export default function Denounce(){return DEMO?<DemoNotice/>:<DenounceForm/>;}
 function DenounceForm() {
   const submitting = useRef(false);
@@ -65,17 +66,17 @@ function DenounceForm() {
     try { setCode((await auth('denounce', { link: f.link, reason: f.reason, note: f.note, good: true, ...(f.name.trim() && { name: f.name }), ...(f.email.trim() && { email: f.email }) })).code); kept.drop('denuncia'); setF({ link: '', note: '', reason: undefined, name: '', email: '', good: false }); scrollTo({ top: 0 }); } catch (x) { setError(t((x as Error).message)); } finally { submitting.current = false; setBusy(false); }
   };
   return (
-    <Frame path="/denunciar" title={t('Denunciar conteúdo')} lead={t('Não precisas de ter conta. Uma pessoa da equipa analisa e responde-te.')} facts={[t('Sem conta'), t('Lido por uma pessoa')]}><div {...stylex.props(s.text)}>
+    <Frame path="/denunciar" title={t('Denunciar conteúdo')} lead={t('Não precisas de ter conta. Uma pessoa da equipa analisa e responde-te.')} facts={[t('Sem conta'), t('Lido por uma pessoa')]}><div data-folhas {...stylex.props(s.text)}>
       {code ? <Receipt code={code} another={() => { setCode(''); set({ link: '', note: '', reason: undefined, name: '', email: '', good: false }); }} />
-        : <><Text>{t('Contas o que viste e uma pessoa da equipa analisa. No fim damos-te um código, para veres a resposta quando quiseres.')}</Text><form onSubmit={(e) => void send(e)}><fieldset disabled={busy} aria-label={t('Dados da denúncia')} style={{ minWidth: 0 }}><Stack gap={24}>
-          <div {...stylex.props(s.urgent)}><Text>{t('Se alguém está em perigo agora, liga 112. A linha 1411 é gratuita e atende a qualquer hora.')}</Text></div>
+        : <section className="q-queixa"><Text>{t('Contas o que viste e uma pessoa da equipa analisa. No fim damos-te um código, para veres a resposta quando quiseres.')}</Text><form onSubmit={(e) => void send(e)}><fieldset disabled={busy} aria-label={t('Dados da denúncia')} style={{ minWidth: 0 }}><Stack gap={24}>
+          <div data-urgente {...stylex.props(night, s.urgent)}><Text>{t('Se alguém está em perigo agora, liga 112. A linha 1411 é gratuita e atende a qualquer hora.')}</Text></div>
           <Field label={t('Ligação para o conteúdo')} hint={t('Abre a publicação, o perfil, a comunidade ou o encontro e copia o endereço. Se for um comentário, uma história ou uma mensagem, cola a ligação do perfil e explica em baixo.')} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={600} value={f.link} onChange={(e) => set({ link: e.target.value })} />{away && <Text kind="small">{t('Este endereço não é do Lusorae. Só podemos agir sobre o que está aqui.')}</Text>}
           <Stack gap={12}><Text kind="strong">{t('O que se passa?')}</Text><Chips label={t('Motivo')} value={f.reason} onChange={(reason) => set({ reason })} options={(Object.keys(REASON) as Why[]).map((k) => [k, t(REASON[k])] as const)} />{f.reason === 'menores' && <Text>{t(CHILD_REPORT_HINT)}</Text>}{f.reason === 'assedio' && <Text kind="muted">{t('Se é contigo, fala com alguém: o 116 111 ajuda crianças e jovens, e a APAV, no 116 006, qualquer pessoa.')}</Text>}</Stack>
           <Area label={t('Porque achas que é ilegal ou vai contra as regras?')} hint={t('Pelo menos 20 caracteres. Quanto mais concreto, mais depressa se decide.')} required minLength={20} maxLength={2000} value={f.note} onChange={(e) => set({ note: e.target.value })} />
           <Stack gap={8}><div {...stylex.props(s.two)}><Field label={free ? t('O teu nome (opcional)') : t('O teu nome')} autoComplete="name" required={!free} minLength={2} maxLength={80} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Field label={free ? t('O teu email (opcional)') : t('O teu email')} type="email" autoComplete="email" required={!free} maxLength={200} value={f.email} onChange={(e) => set({ email: e.target.value })} /></div><Text kind="muted">{free ? t('Neste motivo podes omitir o nome e o email. Evita dados que te identifiquem sem necessidade.') : t('A equipa autorizada trata o teu contacto de forma confidencial, sem o mostrar automaticamente à pessoa denunciada. Existem exceções legais estritamente necessárias. O prazo normal de conservação do contacto é de cerca de seis meses após a decisão.')}</Text></Stack>
           <CheckRow label={t('Confirmo, de boa-fé, que o que escrevi é verdade e está completo.')} checked={f.good} onChange={(good) => set({ good })} />
           <Wrong>{error}</Wrong><div><Button type="submit" variant="primary" disabled={busy}>{busy ? t('É só um instante…') : t('Enviar denúncia')}</Button></div>
-        </Stack></fieldset><div role="status" style={busy ? undefined : { position: 'absolute' }}>{busy && <Text kind="muted">{t('A enviar a denúncia. Aguarda a confirmação; os campos ficam temporariamente bloqueados.')}</Text>}</div></form></>}
+        </Stack></fieldset><div role="status" style={busy ? undefined : { position: 'absolute' }}>{busy && <Text kind="muted">{t('A enviar a denúncia. Aguarda a confirmação; os campos ficam temporariamente bloqueados.')}</Text>}</div></form></section>}
       <Follow />
     </div></Frame>
   );

@@ -28,7 +28,7 @@ dialog [data-gente] { padding-inline: 0; }
 
 /* Voltar com o dedo */
 .m-borda { position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 22px; touch-action: pan-y; } .m-borda[hidden] { display: none; }
-html { --t: light-dark(#14171f, #fff); }
+html { --t: #fff; }
 .m-atras { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: var(--m); color: var(--t); display: flex; flex-direction: column; } .m-atras > div { display: flex; flex-direction: column; flex: 1 0 auto; transform: translateX(calc((var(--volta-k, 0) - 1) * 26%)); } .m-atras > p { margin: auto 24px; font-weight: 700; }
 .m-atras::after { content: ''; position: absolute; inset: 0; background: #111111; opacity: calc((1 - var(--volta-k, 0)) * .5); }
 html[data-puxar], [data-puxar] body { overflow-x: clip; } [data-puxar] #conteudo > * { box-shadow: -18px 0 40px #11111173; }
@@ -81,14 +81,13 @@ a, img, video { -webkit-touch-callout: none; }
 
 /* Por baixo da barra o conteúdo esbate-se na folha: nada fica meio tapado, e o que se foca pára acima dela. */
 @media (max-width: 760px) {
-  [data-veu]::after { content: ''; position: absolute; z-index: -2; inset: -30px -50vw calc(-10px - env(safe-area-inset-bottom)); pointer-events: none; background: linear-gradient(transparent, light-dark(#fff, #111111) 34px); transform: translateY(calc(var(--c, 0) * 12px)); }
+  [data-veu]::after { content: ''; position: absolute; z-index: -2; inset: -30px -50vw calc(-10px - env(safe-area-inset-bottom)); pointer-events: none; background: linear-gradient(transparent, var(--mesa) 34px); transform: translateY(calc(var(--c, 0) * 12px)); }
   html[data-fundo='moldura'] [data-veu]::after { background: linear-gradient(transparent, var(--m) 34px); } html[data-fundo='meio'] [data-veu]::after { display: none; }
   html:has([data-abas]) { scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 }
 
 /* A folha guarda os cantos redondos por baixo da barra do topo, por mais que se deslize. */
 html[data-folha] :is([data-barra], [data-compacta] > button)::after { content: ''; position: absolute; inset: 100% 0 auto; height: var(--r); pointer-events: none; --r: 24px; --k1: #0000 calc(var(--r) - .5px), var(--m) var(--r); background: radial-gradient(circle at 100% 100%, var(--k1)) 0 0 / var(--r) 100% no-repeat, radial-gradient(circle at 0 100%, var(--k1)) 100% 0 / var(--r) 100% no-repeat; }
-@media (max-width: 640px) { html[data-folha] :is([data-barra], [data-compacta] > button)::after { --r: 16px; } }
 /* O lugar da barra do topo é da moldura: por trás dela nunca há branco, mesmo quando ela ainda vem a caminho. */
 [data-empurra]:not([data-abas]) { background: linear-gradient(var(--m), var(--m)) 0 0 / 100% calc(80px + env(safe-area-inset-top)) no-repeat; }
 /* No telemóvel a barra sai do caminho: o título só se apaga quando chega mesmo ao cimo. */

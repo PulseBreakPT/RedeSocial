@@ -10,16 +10,17 @@ import { Frame } from '../legal/Frame';
 import { CalendarDays, Compass, Database, Flag, KeyRound, MessageCircle, Phone, UsersRound } from 'lucide-react';
 import { CONTACT, DOCS, MISSING } from '../legal/textos';
 import { t } from '../lib/i18n';
+import { night } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Button, GoButton } from '../ui/controls';
 import { Line } from '../ui/kit';
 import LegalChanges from '../legal/LegalChanges';
 
 const s = stylex.create({
-  text: { display: 'grid', gap: 40, maxWidth: 780, fontSize: 16, lineHeight: 1.6 },
+  text: { display: 'grid', gap: 12, maxWidth: 820, fontSize: 16, lineHeight: 1.6 },
   short: { display: 'grid', gap: 12, padding: { default: 24, [bp.phone]: 18 }, borderRadius: 16, backgroundColor: c.inset }, shortTitle: { fontFamily: font.big, fontSize: 20, fontWeight: 700, letterSpacing: '-.03em' },
   list: { display: 'grid', gap: 8, paddingLeft: 18, listStyle: 'disc' }, note: { fontSize: 14, lineHeight: 1.5, color: c.muted },
-  part: { display: 'grid', gap: 16 }, h2: { fontSize: { default: 25, [bp.phone]: 20 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
+  part: { display: 'grid', gap: 16 }, h2: { fontSize: { default: 31, [bp.phone]: 25 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
 });
 const Vitrina = lazy(() => import('../features/pecas/Vitrina').then((m) => ({ default: m.Vitrina })));
 /** Só os documentos legais partilham este módulo; ajuda, denúncias e licenças têm rotas próprias. */
@@ -40,9 +41,9 @@ function Text() {
   const { pathname, hash, search } = useLocation(), doc = DOCS.find((d) => d.path === pathname.replace(/\/+$/, '')) ?? DOCS[0]!, gaps = JSON.stringify(doc).includes(MISSING);
   useEffect(() => { const el = hash && document.getElementById(hash.slice(1)); if (el) el.scrollIntoView(); else scrollTo(0, 0); }, [pathname, hash]);
   return (
-    <Frame path={doc.path} title={doc.title} lead={doc.lead} facts={[t('{n} min de leitura', { n: Math.max(1, Math.round(JSON.stringify(doc.parts).split(/\s+/).length / 200)) }), ...(doc.guide ? [] : [t('Em vigor desde {date}', { date: new Date(`${TERMS_DATE}T12:00`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }) }), t('Versão {version}', {version:TERMS})])]} parts={doc.path==='/termos'?[{id:'alteracoes',title:t('O que mudou')},...doc.parts]:doc.parts}><article {...stylex.props(s.text)}>
+    <Frame path={doc.path} title={doc.title} lead={doc.lead} facts={[t('{n} min de leitura', { n: Math.max(1, Math.round(JSON.stringify(doc.parts).split(/\s+/).length / 200)) }), ...(doc.guide ? [] : [t('Em vigor desde {date}', { date: new Date(`${TERMS_DATE}T12:00`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }) }), t('Versão {version}', {version:TERMS})])]} parts={doc.path==='/termos'?[{id:'alteracoes',title:t('O que mudou')},...doc.parts]:doc.parts}><article data-folhas {...stylex.props(s.text)}>
       {doc.path==='/termos'&&<LegalChanges from={new URLSearchParams(search).get('desde')}/>}
-      <div {...stylex.props(s.short)}><h2 {...stylex.props(s.shortTitle)}>{t('Em poucas palavras')}</h2><ul {...stylex.props(s.list)}>{doc.short.map((k) => <li key={k}>{rich(k)}</li>)}</ul>{(NEXT[doc.path] || doc.path === '/contactos') && <Line gap={8} wrap>{NEXT[doc.path]?.().map(([to, name]) => <GoButton key={to} small variant={to === '/entrar' ? 'primary' : 'secondary'} to={to}>{name}</GoButton>)}{doc.path === '/contactos' && CONTACT.includes('@') && <Copied text={CONTACT.replace(/^\[([^\]]+)\].*$/, '$1')} />}</Line>}</div>
+      <div data-breve {...stylex.props(night, s.short)}><h2 {...stylex.props(s.shortTitle)}>{t('Em poucas palavras')}</h2><ul {...stylex.props(s.list)}>{doc.short.map((k) => <li key={k}>{rich(k)}</li>)}</ul>{(NEXT[doc.path] || doc.path === '/contactos') && <Line gap={8} wrap>{NEXT[doc.path]?.().map(([to, name]) => <GoButton key={to} small variant={to === '/entrar' ? 'primary' : 'secondary'} to={to}>{name}</GoButton>)}{doc.path === '/contactos' && CONTACT.includes('@') && <Copied text={CONTACT.replace(/^\[([^\]]+)\].*$/, '$1')} />}</Line>}</div>
       {doc.path === '/sobre' && <Suspense fallback={<div style={{ minHeight: 560 }} />}><Vitrina /></Suspense>}
       {WAYS[doc.path] && (([title, list]) => <Casos title={title} list={list} />)(WAYS[doc.path]!())}
       {((DEMO && !doc.guide) || gaps) && <div {...stylex.props(s.note)}>{DEMO && !doc.guide && <p>{t('Estás na demonstração: não há servidor e tudo o que fazes fica só neste navegador. O texto descreve a rede com servidor. Aqui, a meteorologia é pedida pelo teu navegador.')}</p>}{gaps && <p>{t('O que está assinalado como «Por preencher» fica completo antes de a rede abrir a pessoas reais.')}</p>}</div>}

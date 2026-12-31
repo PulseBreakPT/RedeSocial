@@ -1,7 +1,6 @@
 /* A publicação lê-se como uma fala: a cara à esquerda e, na mesma coluna, o texto, as imagens e o que se pode fazer.
    Um fio liga-a à resposta que mais interessa. As cores de gostar, republicar e guardar vêm do cartão. */
-article[data-p] > div { --lado: 24px; background-color: light-dark(#fff, #171a21); }
-article[data-p] > div:not([data-ficha]) { margin: 0; padding-bottom: 4px; border: 0; border-bottom: 1px solid light-dark(#e9eaed, #333); border-radius: 0; }
+article[data-p] > div { --lado: 24px; padding-bottom: 4px; }
 [data-p] > :not([data-ficha]) {
   & > header { margin-top: 14px; padding-left: 52px; }
   & [data-autor] { min-height: 24px; line-height: 1.4; }

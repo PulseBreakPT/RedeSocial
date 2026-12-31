@@ -5,6 +5,7 @@ import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNod
 import { Link, type LinkProps } from 'react-router';
 import { prefetch } from '../routes';
 import { bp, c, ease, font, say } from '../theme/tokens.stylex';
+import { night } from '../theme/themes';
 import { initials } from '../lib/util';
 import type { Person } from '../../core/types';
 import { t } from '../lib/i18n';
@@ -68,8 +69,8 @@ const s = stylex.create({
   square: { borderRadius: '28%' },
   size: (px: number) => ({ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.4)) }),
   dot: { borderRadius: '50%', backgroundColor: c.live },
-  // Sem caixa: as secções assentam na folha e só um fio as separa.
-  card: { borderTopWidth: { default: 1, [bp.phone]: 8, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: { default: c.rule, [bp.phone]: 'var(--mesa)' }, borderImageSource: { default: `linear-gradient(90deg, transparent 24px, ${c.rule} 24px calc(100% - 24px), transparent calc(100% - 24px))`, [bp.phone]: 'none' }, borderImageSlice: 1 },
+  // Cada secção é um cartão pousado na mesa.
+  card: { borderRadius: 16, backgroundColor: 'var(--folha)' },
   field: { display: 'grid', gap: 8, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
   hint: { fontSize: 13, fontWeight: 400, color: c.muted },
   input: {
@@ -176,8 +177,8 @@ export function Avatar({ who, size = 40, square, presence, seal, px = 22, gap = 
   );
 }
 
-export function Card({ as: As = 'section', style, children, label, ...rest }: { as?: 'section' | 'article' | 'div'; style?: StyleXStyles; children: ReactNode; label?: string; 'data-ficha'?: string; 'data-tres'?: string | undefined }) {
-  return <As aria-label={label} {...rest} {...stylex.props(s.card, style)}>{children}</As>;
+export function Card({ as: As = 'section', style, children, label, ...rest }: { as?: 'section' | 'article' | 'div'; style?: StyleXStyles; children: ReactNode; label?: string; 'data-ficha'?: string; 'data-tres'?: string | undefined; /** O desenho próprio deste cartão, em palco.css ou no ficheiro da página. */ 'data-peca'?: string | undefined }) {
+  return <As aria-label={label} {...rest} {...stylex.props(rest['data-peca']?.includes('preto') && night, s.card, style)}>{children}</As>;
 }
 export function Heading({ children, action, small }: { children: ReactNode; action?: ReactNode; small?: boolean }) {
   return <div {...stylex.props(s.heading)}><h2 {...stylex.props(s.h2, small && s.h2Small)}>{children}</h2>{action}</div>;

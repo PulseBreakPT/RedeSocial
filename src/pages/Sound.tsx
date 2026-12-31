@@ -1,3 +1,4 @@
+import './entrada.css';
 import './sound.css';
 import { Estrear } from '../features/montra/momentos';
 import { DeadEnd } from '../features/society';

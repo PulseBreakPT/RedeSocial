@@ -1,14 +1,14 @@
 /* Faz parte da lista e tem de estar disponível antes de abrir a primeira conversa. */
 .i-topo, .i-vistas { display: none; }
 @media (min-width: 761px) {
-  .i-topo { display: flex; align-items: center; gap: 4px; padding: 10px 16px 0 24px; }
-  .i-topo h1 { flex: 1; font-size: 25px; font-weight: 700; letter-spacing: -.04em; }
+  .i-topo { display: flex; align-items: center; gap: 4px; padding: 20px 16px 4px 24px; }
+  .i-topo h1 { flex: 1; font-size: 31px; font-weight: 700; line-height: 1.1; letter-spacing: -.05em; white-space: nowrap; }
   .i-topo > button:last-child { background: #2a5cea; color: #fff; }
   .i-topo > button:last-child:hover { background: #1f49c8; }
   .i-vistas { display: block; min-width: 0; margin-top: 12px; }
   .i-vistas > div { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; }
   .i-vistas button { flex-shrink: 0; min-height: 40px; }
-  [data-caixa] > .i-topo + div { padding-left: 24px; }
+  [data-topo-caixa] > .i-topo + div { padding-left: 24px; }
   [data-caixa] [data-lista-conversas] { padding-left: 14px; }
   [data-caixa] [data-notas-caixa] { padding-left: 10px; }
 }
@@ -17,18 +17,33 @@
 [data-caixa] { min-width: 0; }
 [data-caixa] [data-notas-caixa] {
   scroll-snap-type: x proximity; scroll-padding-inline: 10px;
-  border-bottom: 1px solid light-dark(#e6e7ea, #343843); padding-bottom: 6px;
+  padding-bottom: 8px;
 }
 [data-notas-caixa] > li { scroll-snap-align: start; }
 [data-notas-caixa] > li > button { width: 104px; }
 [data-caixa] [data-lista-conversas] { padding-top: 8px; }
 [data-linhas-caixa] [data-junto]:focus-within { opacity: 1; }
-[data-linhas-caixa] > li > a { min-height: 76px; }
+[data-linhas-caixa] { display: grid; gap: 4px; }
 [data-linhas-caixa] > li > a > span:last-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 [data-linhas-caixa] > [data-nova-mensagem] strong { font-weight: 700; }
-[data-linhas-caixa] > li > a[aria-current=page] { background: light-dark(#edf1fe, #273756); }
+[data-linhas-caixa] > li > a[aria-current=page], [data-linhas-caixa] > li > a[aria-current=page] span { color: #fff; }
+[data-linhas-caixa] > li > a[aria-current=page] { background: #2a5cea; }
 @media (max-height: 560px) and (max-width: 760px) {
   /* No modo horizontal a lista inteira pode rolar, incluindo as notas. */
   [data-caixa] { overflow-y: auto; }
   [data-caixa] [data-lista-conversas] { overflow: visible; }
 }
+/* A lista é preta como o menu do lado; no telemóvel só o topo, e as conversas ficam numa folha. */
+@media (min-width: 761px) { [data-caixa] { background: #0f1117; color: #fff; } }
+@media (max-width: 760px) {
+  [data-caixa] { background: #0f1117; }
+  [data-topo-caixa] { color: #fff; }
+  [data-caixa] > [data-lista-conversas] { border-radius: 24px 24px 0 0; background: var(--folha); }
+}
+[data-nenhuma] { gap: 12px; padding: 24px; background: var(--mesa); }
+[data-nenhuma] > * { width: 100%; max-width: 720px; margin: 0 auto; border-radius: 16px; background: var(--folha); }
+[data-nenhuma] > .x-atalhos { padding: 0 16px 24px; margin-top: -28px; border-radius: 0 0 16px 16px; } [data-nenhuma] .x-atalhos button { text-align: center; }
+[data-area=mensagens] ~ div .x-lado { border: 0; background: var(--mesa); }
+[data-topo-caixa] { flex: none; min-width: 0; }
+/* Na própria página, o nome conta mais do que a cara de quem escreveu. */
+a[data-nav][href$="/mensagens"][aria-current=page] [data-cara] { display: none; }

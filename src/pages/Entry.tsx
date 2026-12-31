@@ -1,5 +1,4 @@
 import {remotePath} from '../api/reviewScope';
-import sol from '../art/marca/simbolo-dia.svg?no-inline';
 import lua from '../art/marca/simbolo-noite.svg?no-inline';
 import { TERMS } from '../../core/termsVersion';
 import { BirthDay } from '../ui/When';
@@ -44,7 +43,7 @@ function EntryAskHost() {
 const s = stylex.create({
   law: { color: c.link, fontWeight: 600, textDecorationLine: 'underline', textUnderlineOffset: 3 }, small: { display: 'inline-flex', alignItems: 'center', minHeight: 32, fontSize: 13, color: { default: c.muted, ':hover': c.ink } },
   page: { minHeight: '100dvh', display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1.15fr) minmax(440px, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: { default: '1fr', [bp.compact]: 'auto 1fr' }, backgroundColor: 'var(--m)' },
-  sheet: { display: 'grid', alignContent: { default: 'center', [bp.compact]: 'start' }, justifyItems: 'center', padding: { default: 48, [bp.phone]: '28px 20px 40px' }, borderRadius: { default: '24px 0 0 24px', [bp.compact]: '24px 24px 0 0' }, backgroundColor: c.wash, color: c.ink }, form: { display: 'grid', gap: 24, width: '100%', maxWidth: 420 }, h2: { fontSize: 31, fontWeight: 700, letterSpacing: '-.035em', lineHeight: 1.15 }, submit: { minHeight: 48, fontSize: 16 },
+  sheet: { display: 'grid', alignContent: { default: 'center', [bp.compact]: 'start' }, justifyItems: 'center', padding: { default: 48, [bp.phone]: '28px 20px 40px' }, borderRadius: { default: '24px 0 0 24px', [bp.compact]: '24px 24px 0 0' }, backgroundColor: c.wash, color: c.ink }, form: { display: 'grid', gap: 24, width: '100%', maxWidth: 420 }, h2: { fontSize: { default: 39, [bp.phone]: 31 }, fontWeight: 700, letterSpacing: '-.05em', lineHeight: 1.1 }, submit: { minHeight: 56, fontSize: 16 },
   or: { display: 'flex', alignItems: 'center', gap: 12, color: c.muted, fontSize: 13, '::before': { content: '""', flexGrow: 1, height: 1, backgroundColor: c.rule }, '::after': { content: '""', flexGrow: 1, height: 1, backgroundColor: c.rule } }, social: { display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: 12, fontWeight: 600, fontSize: 16, backgroundColor: { default: c.paper, ':hover': c.hover }, boxShadow: `inset 0 0 0 1px ${c.field}`, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, note: { position: 'fixed', bottom: 24, left: '50%', translate: '-50% 0', maxWidth: 'calc(100vw - 32px)', paddingBlock: 12, paddingInline: 18, borderRadius: 16, backgroundColor: c.ink, color: c.paper, fontWeight: 600, boxShadow: c.float },
 });
 const toHandle = (name: string) => fold(name).trim().split(/\s+/).slice(0, 2).join('.').replace(/[^a-z0-9_.]/g, '').slice(0, 20);
@@ -140,10 +139,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   return (
     <div {...stylex.props(s.page)}>
       <div className="x-palco" data-leve={saving() || undefined}>
-        <div className="x-assinatura">{saving() ? <Mark size={44} /> : <picture>
-          <source media="(min-width: 761px), (prefers-color-scheme: dark)" srcSet={lua} />
-          <img data-marca src={sol} width={44} height={44} alt="" />
-        </picture>}<Wordmark /></div>
+        <div className="x-assinatura">{saving() ? <Mark size={44} /> : <img data-marca src={lua} width={44} height={44} alt="" />}<Wordmark /></div>
         <h1><span className="x-veu"><span>Uma conversa </span></span><em className="x-veu"><span>puxa outra.</span></em></h1>
         {/* Só decora: ao descer o formulário, a conversa vai-se compondo. */}
         <div className="x-puxa" aria-hidden="true">{['Quem vem jantar no sábado?', 'Eu. Levo a sobremesa.', 'Já somos seis.', 'Marcado, às oito.'].map((k, i) => <p key={k} data-eu={i % 2 ? '' : undefined}>{k}</p>)}</div>

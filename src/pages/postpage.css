@@ -1,13 +1,18 @@
-/* Só desta página. */
+/* A publicação aberta é a página: texto grande, imagem até à borda, conversa por baixo. */
 .x-volta { display: none; }
-@media (min-width: 761px) { .x-volta { display: flex; align-items: center; gap: 12px; padding: 8px 24px 12px; } }
-.x-autor > ul { grid-template-columns: 1fr; }
-.x-autor > ul { padding: 0; }
-.x-autor { margin-bottom: 8px; }
+@media (min-width: 761px) { .x-volta { display: flex; align-items: center; gap: 16px; padding: 4px 0 8px; } .x-volta > :last-child { font: 700 31px/1.1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.05em; } }
+[data-area=p] ~ div [data-ficha] [data-texto] { font-size: 20px; line-height: 1.5; letter-spacing: -.012em; }
+[data-area=p] ~ div [data-ficha] [data-texto][data-breve] { font: 700 31px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.045em; text-wrap: balance; }
+[data-area=p] ~ div [data-ficha] [data-media] { width: 100%; margin: 16px 0 0; border-radius: 0; box-shadow: none; }
+[data-area=p] ~ div [data-ficha] [data-interacoes] { margin-top: 12px; padding-block: 8px; border-block: 1px solid var(--linha); }
+[data-area=p] ~ div [data-ficha] [data-interacoes] > button { min-height: 48px; }
+/* Quem publicou, na coluna do lado, em preto. */
+.x-autor > ul { display: grid; grid-template-columns: 1fr; padding: 0; }
+[data-area=p] ~ div .x-autor > ul > li { border-color: transparent; box-shadow: none; background: #0f1117; color: #fff; }
+/* Um fio é uma folha só; a linha liga as partes. */
+.x-fio { display: grid; border-radius: 16px; background: var(--folha); overflow: clip; }
 .x-fio > div { position: relative; }
 .x-fio > div > article > * { margin: 0; border-width: 0; border-radius: 0; }
 .x-fio > div > article > * > :not(header) { padding-left: 60px; }
-.x-fio > div:not(:last-child)::before { content: ''; position: absolute; z-index: 1; top: 70px; bottom: -8px; left: 47px; width: 2px; background: var(--edge); }
-@media (min-width: 641px) { .x-fio { margin: 8px 24px; border: 1px solid var(--edge); border-radius: 16px; } }
-@media (max-width: 640px) { .x-fio { border-bottom: 8px solid var(--inset); } }
-@media (max-width: 640px) { .x-fio > div:not(:last-child)::before { left: 39px; } }
+.x-fio > div:not(:last-child)::before { content: ''; position: absolute; z-index: 1; top: 70px; bottom: -8px; left: 47px; width: 2px; background: var(--linha); }
+@media (max-width: 640px) { .x-fio { border-radius: 0; } .x-fio > div:not(:last-child)::before { left: 39px; } [data-area=p] ~ div [data-ficha] [data-texto][data-breve] { font-size: 25px; } }

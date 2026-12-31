@@ -8,7 +8,9 @@ import type { Fim } from '../../core/fim';
 import type { Post } from '../../core/types';
 import { useGet, useGetIf, useMe } from '../api/queries';
 import { Aside, Cards, PersonCard } from '../features/people';
+import * as stylex from '@stylexjs/stylex';
 import { INK } from '../features/ink';
+import { night } from '../theme/themes';
 import { PostCard } from '../features/PostCard';
 import { Columns } from '../features/PostList';
 import { t } from '../lib/i18n';
@@ -28,7 +30,7 @@ export default function PostPage() {
   const navigate = useNavigate(); useEffect(() => { if (n > 1 && data?.chain?.n) document.getElementById(`parte-${data.id}`)?.scrollIntoView({ block: 'start' }); }, [data?.id, n]);
   // Vindo do aviso, vai-se direito ao final.
   useEffect(() => { if (toEnd && ending) document.getElementById(`parte-${ending}`)?.scrollIntoView({ block: 'center' }); }, [toEnd, ending]);
-  return <Page title={data ? n > 1 ? ending ? t('A história de {name}', { name: data.author.name }) : t('Fio de {name}', { name: data.author.name }) : t('Publicação de {name}', { name: data.author.name }) : t('Publicação')} sub={n > 1 && plural(n, 'parte', 'partes')} hideHead bare><Columns side={<>{data && data.author.id !== me.id && <div role="group" aria-label={t('Quem publicou')} className="x-autor"><Cards><PersonCard who={data.author} /></Cards></div>}<Aside /></>}>
+  return <Page title={data ? n > 1 ? ending ? t('A história de {name}', { name: data.author.name }) : t('Fio de {name}', { name: data.author.name }) : t('Publicação de {name}', { name: data.author.name }) : t('Publicação')} sub={n > 1 && plural(n, 'parte', 'partes')} hideHead bare><Columns side={<>{data && data.author.id !== me.id && <div role="group" aria-label={t('Quem publicou')} className={`x-autor ${stylex.props(night).className}`}><Cards><PersonCard who={data.author} /></Cards></div>}<Aside /></>}>
     <div className="x-volta"><Button small icon={ArrowLeft} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate('/'))}>{t('Voltar atrás')}</Button><Text as="span" kind="strong">{ending ? t('Princípio e fim') : n > 1 ? t('Fio') : t('Publicação')}</Text></div>
     {/* Enquanto o fio não chega, a parte que se abriu já cá está. */}
     {error ? <><Card><Empty icon={FileQuestion} title={t('Não dá para abrir')} action={<GoButton to="/">{t('Ir para o início')}</GoButton>}>{error.message}</Empty></Card><Elsewhere /></> : !data ? <PostSkeleton count={1} /> : n < 2 ? <PostCard post={data} full chained={!!data.chain && !fio} />
