@@ -38,13 +38,9 @@ export default function Explore() {
   return (
     <Page title={t('Explorar')} sub={<span className="c-comp">{t('O que se anda a passar por aí')}</span>} above={<Go to="/pesquisa" className="a-procura" ground={INK} {...{ 'aria-label': t('Pesquisar') }}><Icon as={Search} size={19} />{t('Gente, comunidades, assuntos…')}</Go>}
       tabs={[{ id: 'tudo', label: t('Tudo'), icon: Compass }, { id: 'perto', label: t('Perto de ti'), icon: MapPin }, { id: 'fotos', label: t('Fotografias'), icon: Image }, { id: 'videos', label: t('Vídeos'), icon: Clapperboard }, { id: 'conversas', label: t('Conversas'), icon: MessageCircle }]} tab={what} onTab={setWhat}
-      tabEnd={!!data?.topics.length && <Menu label={t('Filtrar por assunto')} icon={SlidersHorizontal} items={() => [{ label: t('Todos os assuntos'), icon: Hash, on: !topic, run: () => setTopic('') }, ...data.topics.map((k) => ({ label: topicName(k), icon: Hash, on: topic === k, run: () => setTopic(k) }))]} />} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton><GoButton icon={Radio} to="/diretos" style={tight}>{t('Diretos')}</GoButton></>}>
+      tabEnd={<Menu label={t('Ordem e assunto')} icon={SlidersHorizontal} items={() => [{ label: t('Em destaque'), icon: Flame, on: !order, run: () => setOrder('') }, { label: t('Recentes'), icon: Clock, on: !!order, run: () => setOrder('recentes') }, { label: t('Todos os assuntos'), icon: Hash, on: !topic, run: () => setTopic('') }, ...(data?.topics ?? []).map((k) => ({ label: topicName(k), icon: Hash, on: topic === k, run: () => setTopic(k) }))]} />} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton><GoButton icon={Radio} to="/diretos" style={tight}>{t('Diretos')}</GoButton></>}>
       <Columns side={<Aside without="tendencias" />}>
         <Subjects slim on={topic} pick={setTopic} />
-        <div className="e-ordem" style={INK} role="group" aria-label={t('Ordem das publicações')}>
-          <button type="button" aria-pressed={!order} onClick={() => setOrder('')}><Icon as={Flame} size={18} />{t('Em destaque')}</button>
-          <button type="button" aria-pressed={!!order} onClick={() => setOrder('recentes')}><Icon as={Clock} size={17} />{t('Recentes')}</button>
-        </div>
         {found.error ? <Failed error={found.error} retry={() => void found.refetch()} /> : !found.data ? <PostSkeleton /> : posts.length > 0 && <Card>
           {topic && <Pad><Heading>{topicName(topic)}</Heading></Pad>}
           {round.length > 0 && <Roda posts={round} />}{(flat.length > 0 || !round.length) && <Mosaic posts={round.length ? flat : top} discover={order || round.length ? 'lista' : 'destaque'} />}

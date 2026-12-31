@@ -33,6 +33,10 @@
 /* Frases prontas a mandar */
 .m-frases { display: flex; flex-wrap: wrap; gap: 8px; }
 .m-frases button { min-height: 44px; padding: 8px 16px; border-radius: 16px; text-align: left; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--ink); background: var(--soft); transition: background-color .24s, translate .24s; }
+.m-puxar { flex-wrap: nowrap; align-items: center; padding: 12px 24px; overflow-x: auto; scrollbar-width: none; color: var(--muted); border-bottom: 1px solid var(--edge); }
+.m-puxar > * { flex: none; }
+.m-puxar button[aria-label] { padding: 0; background: none; }
+.m-puxar button:not([aria-label]) { border-radius: 99px; font-weight: 600; background: var(--inset); }
 .m-frases button:hover { background: var(--hover); }
 
 /* À sorte */
@@ -89,7 +93,7 @@
 .m-portas small { font-size: 13px; color: var(--muted); }
 :is(.m-semana, .m-frases, .m-meses, .m-legenda, .m-portas, .m-dia, .m-linhas, .m-sorte) :is(a, button):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 @media (max-width: 640px) {
-  .m-corpo { padding: 0 16px 20px; } .m-fila { padding: 0 16px 20px; scroll-padding-inline: 16px; }
+  .m-corpo { padding: 0 16px 20px; } .m-puxar { padding-inline: 16px; } .m-fila { padding: 0 16px 20px; scroll-padding-inline: 16px; }
   .m-sorte { display: flex; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; } .m-sorte > a { flex: 0 0 70%; scroll-snap-align: start; }
 }
 @media (prefers-reduced-motion: reduce) { [class^=m-] * { transition: none !important; } }

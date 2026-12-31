@@ -1,7 +1,7 @@
 import {sessionState} from '../lib/workspaceStorage';
 import './home.css';
 import { CirclePlay, Clock, EyeOff, History, House, ListFilter, ListPlus, MapPin, RefreshCw, SlidersHorizontal, Star, UserRound, UsersRound, X } from 'lucide-react';
-import { useState, useCallback, lazy, Suspense, type ReactNode } from 'react';
+import { useState, useCallback, useLayoutEffect, lazy, Suspense, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { rpc } from '../api/backend';
 import { CafeSlot, ShotsSlot } from '../features/CafeSlot';
@@ -9,7 +9,7 @@ import { openHidden } from '../features/PostCard';
 import { toast } from '../ui/toast';
 import { fire, touch, useGet, useMe } from '../api/queries';
 import { ComposerInvite } from '../features/ComposerInvite';
-import { Aside, With } from '../features/people';
+import { Aside } from '../features/people';
 import { Columns, Feed, refreshFeed, Slot } from '../features/PostList';
 import { Return } from '../features/Return';
 import { Start } from '../features/Start';
@@ -55,6 +55,8 @@ export default function Home() {
   const active = filters.find(f => f.id === scope);
   const [start, friends, near] = tabs();
   const scopes = [start, active ?? friends, near];
+  // A coluna do lado começa à altura do cimo da página, e não por baixo das histórias.
+  useLayoutEffect(() => { const head = document.querySelector<HTMLElement>('[data-inicio]'); if (!head) return; const eye = new ResizeObserver(() => document.documentElement.style.setProperty('--cimo', `${head.offsetHeight}px`)); eye.observe(head); return () => eye.disconnect(); }, []);
   return (
     <Page title={t('Início')}
       sub={<ComposerInvite />}
@@ -66,12 +68,7 @@ export default function Home() {
         on: (me.settings.prioridade ?? 'equilibrio') === prioridade,
         run: () => { fire('updateSettings',{prioridade}); pick('paraTi'); }
       })) : []), { label: t('Abrir sempre em Para ti'), note: t('Primeiro a tua gente, depois o resto'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem escolhas nossas'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Gerir as minhas listas'), icon: ListPlus, run: () => void navigate('/amigos?ver=listas') }, { label: t('Só o que ainda não vi'), icon: EyeOff, on: unseen, run: () => setUnseen(!unseen) }, calmOn ? { label: t('Retomar as sugestões'), note: t('Em pausa até {when}', { when: fullDate(me.settings.semSugestoes!) }), icon: CirclePlay, run: () => { fire('updateSettings', { semSugestoes: 0 }); touch('posts'); } } : { label: t('Pausar sugestões por uma semana'), note: t('Em Para ti, só a tua gente e as tuas comunidades'), icon: CirclePlay, run: () => { void rpc('updateSettings', { semSugestoes: Date.now() + 7 * 864e5 }).then(() => { touch('me', 'posts'); toast(t('Durante uma semana só vês a tua gente.')); }, (e: Error) => toast(e.message)); } }, { label: t('O que escondi'), icon: History, run: openHidden }, { label: t('Acertar o que vejo'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} />}
-      actions={<IconButton label={t('Atualizar')} icon={RefreshCw} style={hideOnPhone} onClick={()=>void refreshFeed(scope==='perto'?undefined:scope,unseen)} />} above={<>
-        <Stories here={here} showContacts={contacts} onChange={setContacts} />
-        {here.length > 0 && <button className="inicio-aqui" type="button" aria-pressed={contacts} onClick={() => setContacts(!contacts)}>
-          <With who={here} say={t('online')} />
-        </button>}
-      </>}
+      actions={<IconButton label={t('Atualizar')} icon={RefreshCw} style={hideOnPhone} onClick={()=>void refreshFeed(scope==='perto'?undefined:scope,unseen)} />} above={<Stories here={here} showContacts={contacts} onChange={setContacts} />}
       tabs={scopes} tab={scope} onTab={pick}>
       <Columns side={<Aside />}>
         {unseen && scope !== 'perto' && <div className="inicio-filtro"><button type="button" onClick={() => setUnseen(false)} aria-label={t('Mostrar também as publicações já vistas')}>
