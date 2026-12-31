@@ -2,8 +2,8 @@
 // Só guarda contagens em memória. O alerta diz qual é a conta, nunca o que foi lido nem de que endereço.
 import type { Db } from '../core/store';
 
-export type SecuritySignal = { kind: 'leitura' | 'recusas'; user: string; count: number } | { kind: 'entrada'; count: number };
-export const WATCH = { window: 10 * 60_000, reads: 1000, denied: 100, logins: 30 } as const;
+export type SecuritySignal = { kind: 'leitura' | 'recusas'; user: string; count: number } | { kind: 'entrada' | 'sondagem'; count: number };
+export const WATCH = { window: 10 * 60_000, reads: 1000, denied: 100, logins: 30, probes: 40 } as const;
 
 /** Registos com dono que saem numa resposta. Listas públicas da aplicação (terras, capas, regras) não contam. */
 export function recordIds(db: Db, value: unknown, seen: Set<string>, most: number) {
@@ -20,7 +20,7 @@ export function recordIds(db: Db, value: unknown, seen: Set<string>, most: numbe
 
 interface Row { until: number; ids: Set<string>; denied: number; toldReads: boolean; toldDenied: boolean }
 export function securityWatch(db: Db, alert: (s: SecuritySignal) => void, now = Date.now) {
-  const rows = new Map<string, Row>(); let sweep = 0, login = { until: 0, n: 0, told: false };
+  const rows = new Map<string, Row>(); let sweep = 0, login = { until: 0, n: 0, told: false }, probe = { until: 0, n: 0, told: false };
   const rowOf = (user: string) => {
     const t = now(); if (sweep <= t) { for (const [k, r] of rows) if (r.until <= t) rows.delete(k); sweep = t + 60_000; }
     let r = rows.get(user); if (!r || r.until <= t) rows.set(user, r = { until: t + WATCH.window, ids: new Set(), denied: 0, toldReads: false, toldDenied: false });
@@ -36,6 +36,8 @@ export function securityWatch(db: Db, alert: (s: SecuritySignal) => void, now = 
     /** Pedidos recusados ou a coisas que não existem para esta conta: o rasto de quem anda a trocar números. */
     denied(user: string) { const r = rowOf(user); r.denied++; if (r.denied >= WATCH.denied && !r.toldDenied) { r.toldDenied = true; alert({ kind: 'recusas', user, count: r.denied }); } },
     /** Tentativas de entrar travadas pelos limites, somadas de todos os endereços. */
+    /** Alguém a bater a portas-isco (/.env, /.git, wp-login): sondagem de robô. Não guarda endereço. */
+    probe() { const t = now(); if (probe.until <= t) probe = { until: t + WATCH.window, n: 0, told: false }; probe.n++; if (probe.n >= WATCH.probes && !probe.told) { probe.told = true; alert({ kind: 'sondagem', count: probe.n }); } },
     login() { const t = now(); if (login.until <= t) login = { until: t + WATCH.window, n: 0, told: false }; login.n++; if (login.n >= WATCH.logins && !login.told) { login.told = true; alert({ kind: 'entrada', count: login.n }); } },
   };
 }

@@ -31,6 +31,8 @@ export interface TotpProtection {seal(value:string,context:string):string;open(v
 export interface AuthEnv {
   totpProtection?:TotpProtection;
   checkExposure?(value:string):Promise<void>;
+  /** Caixa de email descartável, segundo a lista que vem com o servidor. */
+  disposable?(email:string):boolean;
   /** OTP de baixa entropia: servidor usa MAC com chave que nunca é escrita na base. */
   codeDigest?(value:string):Promise<string>;
   x: Ctx; vault: Vault; methods: Methods; tokens: string[]; set(tokens: string[]): void; ua: string; ip: string; origin: string; site: string; admin?: string; allowFirstAdmin?: boolean;
@@ -203,6 +205,7 @@ export const authOps = {
   register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt(int(0,5)), flow: opt(text(60)), termsVersion: opt(text(32,10)), localityId: opt(text(40)) }), async (a, i) => {
     a.hit(`registo:${a.ip}`,8,HOUR); haltRegistration(a.x); if(a.x.env.adultBetaOnly&&!(age(i.birth,a.x.now)>=18))throw new Fault('A beta inicial é reservada a pessoas com 18 anos ou mais.','proibido'); if ((a.methods.server || i.termsVersion!==undefined) && i.termsVersion!==TERMS) throw new Fault('Lê e aceita os termos em vigor antes de criar conta. Se mudaram, atualiza a página.'); let k=i.contact?contact(i.contact):undefined, ext:string[]=[], ok=false;
     if(i.password) {strong(i.password,i.handle.toLowerCase(),a.methods.server);await a.checkExposure?.(i.password);}
+    if(k?.email&&a.disposable?.(k.email))throw new Fault('Esse email é de uma caixa temporária. Usa um que continue a ser teu amanhã.');
     const hash=i.password?await a.hash(i.password):undefined;
     let externalCode:CodeRow|undefined;
     if(i.flow){ externalCode=a.vault.codes.get(`ext:${await digest(i.flow)}`); if(!validCode(externalCode,a.x.now)||!externalCode.data) throw stale(); const d=JSON.parse(externalCode.data) as {ext:string;email?:string}; ext=[d.ext]; if(!d.ext || a.vault.creds.by('ext',d.ext).length) throw stale(); if(d.email){k={email:cleanEmail(d.email)};ok=true;} }

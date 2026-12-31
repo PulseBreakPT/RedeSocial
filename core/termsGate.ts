@@ -25,7 +25,7 @@ const SAFE = new Set(`acceptTerms report addToReport appeal requestCaseReview an
  ask assist askMemorial cancelMemorial contestMemorial orderPosts orderHighlights seeGroup agreeRules usage passDaily closeEnding dropCafe`.split(/\s+/));
 // Restringir também staff a operações administrativas conhecidas, sem uma exceção ampla
 // para futuras operações sociais. O motor valida as capacidades antes desta decisão.
-const STAFF_SAFE=new Set(`setRole verify setNotice setBrake endSessions purgePost saveStaffRole deleteStaffRole setStaffRoles inviteStaff cancelStaffInvite proposeAdminRule decideAdminRule archiveAdminRule setAdminTrend restoreAdminTrend saveAdminConfig restoreAdminConfig exportAccountSummary
+const STAFF_SAFE=new Set(`decideApproval setRole verify setNotice setBrake endSessions purgePost saveStaffRole deleteStaffRole setStaffRoles inviteStaff cancelStaffInvite proposeAdminRule decideAdminRule archiveAdminRule setAdminTrend restoreAdminTrend saveAdminConfig restoreAdminConfig exportAccountSummary
  decide setCase askReporter reviewCase restoreCase answerAppeal decideMemorial liftSuspension suspendAccount staffNote dropStaffNote freezeGroup createAccountCase warnAccount openAccountReview editAccountReview createLegalIntake createOpsRecord updateOpsRecord runOpsBackup`.split(/\s+/));
 const rank:Record<string,number>={eu:0,proximos:1,amigos:2,publico:3};
 const lower = (from:unknown,to:unknown) => typeof from==='string' && typeof to==='string' && from in rank && to in rank && rank[to]!<=rank[from]!;

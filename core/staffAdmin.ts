@@ -1,6 +1,7 @@
 import { active, age, as, audit, ban, changed, need, notify, person, read, write, type Ctx } from './ctx';
-import { CAPABILITIES, allRoles, permissionsFor, roleById, requireStaffCapability, eligibleCaseAssignee } from './staffAccess';
+import { CAPABILITIES, CAPABILITY_LABEL, allRoles, permissionsFor, roleById, requireStaffCapability, eligibleCaseAssignee } from './staffAccess';
 import { id, list, none, obj, one, opt, text, int, Fault } from './schema';
+import { second } from './duas';
 import { DAY, fold, newId } from './text';
 const boss=(x:Ctx)=>{if(x.db.users.get(x.me)?.role!=='admin') ban('Só a administração gere os cargos.');};
 const invalidate=(x:Ctx,extra:string[]=[])=>
@@ -20,6 +21,9 @@ export const staffAdminOps={
   if(old && i.version!==old.version) throw new Fault('O cargo foi alterado por outra pessoa. Atualiza antes de guardar.','conflito');
   if(allRoles(x).some(r=>r.id!==old?.id && fold(r.name)===fold(i.name))) throw new Fault('Já existe um cargo com esse nome.','conflito');
   const permissions=[...new Set(i.permissions)];
+  // Juntar permissões a um cargo que já está entregue é dar poder a quem o tem.
+  const more=old&&x.db.users.all().some(u=>u.staffRoles?.includes(old.id))?permissions.filter(p=>!old.permissions.includes(p)):[];
+  const waiting=more.length?second(x,'saveStaffRole',i,`Juntar permissões ao cargo ${old!.name}: ${more.map(p=>CAPABILITY_LABEL[p]).join(', ')}`,old!.id):undefined;if(waiting)return waiting;
   const row=x.db.staffRoles.put({id:old?.id??newId('cargo'),name:i.name,permissions,at:x.now,by:x.me,version:(old?.version??0)+1});
   if(old) for(const u of x.db.users.all().filter(u=>u.staffRoles?.includes(row.id))) {release(x,u.id); x.env.signOut?.(u.id);}
   audit(x,old?`Cargo editado: ${old.name} → ${row.name}; ${old.permissions.join(',')} → ${permissions.join(',')}. ${i.reason}`:`Cargo criado: ${row.name}; ${permissions.join(',')}. ${i.reason}`,row.id);
@@ -38,8 +42,9 @@ export const staffAdminOps={
   if(roles.some(r=>!roleById(x,r))) throw new Fault('Há um cargo que já não existe.');
   if(roles.length && (!active(x,u)||u.memorial||!(age(u.birth,x.now)>=18))) ban('A equipa é só para contas ativas de maiores de 18 anos.');
   if(roles.length && x.staffVerified===true && !x.env.access?.(u.id)?.two) ban('A pessoa deve ativar autenticação em dois passos ou uma chave de acesso antes de entrar na equipa.');
+  if(u.staffRoles!==undefined && [...u.staffRoles].sort().join()===[...roles].sort().join()) return;
+  const waiting=roles.length?second(x,'setStaffRoles',i,`Dar a ${u.name} os cargos: ${roles.map(r=>roleById(x,r)!.name).join(', ')}`,u.id):undefined;if(waiting)return waiting;
   const before=u.staffRoles?.map(r=>roleById(x,r)?.name??r).join(', ')??u.role, after=roles.map(r=>roleById(x,r)!.name).join(', ');
-  if(u.staffRoles!==undefined && [...u.staffRoles].sort().join()===roles.sort().join()) return;
   x.db.users.patch(u.id,{role:roles.length?'moderador':'pessoa',staffRoles:roles.length?roles:undefined});
   release(x,u.id);
   x.env.signOut?.(u.id);
@@ -51,6 +56,7 @@ export const staffAdminOps={
   const roles=[...new Set(i.roles)].map(id=>{const r=need(roleById(x,id),'Este cargo já não existe.');return {id:r.id,version:r.version};});
   const pending=x.db.staffInvites.by('who',u.id).find(r=>validInvite(x,r));
   if(pending)throw new Fault('Esta pessoa já tem um convite pendente. Cancela o anterior antes de substituir.','conflito');
+  const waiting=second(x,'inviteStaff',i,`Convidar ${u.name} para a equipa: ${roles.map(o=>roleById(x,o.id)!.name).join(', ')}`,u.id);if(waiting)return waiting;
   const r=x.db.staffInvites.put({id:newId('si'),who:u.id,by:x.me,roles,at:x.now,until:x.now+14*DAY,state:'pending',reason:i.reason});
   notify(as(x,'sistema'),u.id,'moderacao',{href:'/definicoes/seguranca',key:r.id,text:'Tens um convite para fazer parte da equipa do Lusorae. Consulta os cargos e decide.'});
   audit(x,`Convite para a equipa: ${roles.map(o=>roleById(x,o.id)!.name).join(', ')}. ${i.reason}`,u.id);invalidate(x,[u.id]);return {id:r.id};
