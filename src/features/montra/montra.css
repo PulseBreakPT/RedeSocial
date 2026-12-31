@@ -77,7 +77,6 @@
 .m-meses i { width: 60%; border-radius: 6px; background: var(--hover); }
 .m-meses i[data-on] { background: var(--act); }
 
-/* O que se anda a dizer */
 .m-fala > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .m-fala { padding: 12px; border-radius: 0 16px 16px; background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .m-portas { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 8px; }

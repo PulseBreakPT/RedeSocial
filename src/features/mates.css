@@ -8,8 +8,8 @@
 .r-pessoa:has(.r-nome:focus-visible) { outline: 2px solid var(--link); outline-offset: -2px; }
 .r-nome:focus-visible { outline: none; }
 .r-sub { display: block; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-/* A nota de quem está cá vem como um balão de fala, encostado à cara. */
-.r-nota { position: absolute; z-index: 1; top: 12px; left: 50%; translate: -50% 0; max-width: calc(100% - 24px); padding: 4px 12px; overflow: hidden; border-radius: 16px 16px 16px 6px; background: var(--folha, var(--paper)); color: var(--ink); box-shadow: 0 2px 8px #0f111724; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+/* A nota de hoje lê-se por baixo do nome, inteira. */
+.r-nota { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--ink); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .r-atos { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; width: 100%; } .r-atos > :first-child { flex: 1; }
 .r-falar { display: grid; place-items: center; height: 44px; border-radius: 12px; background: var(--hover); color: var(--ink); transition: background-color .22s, color .22s; }
 .r-falar:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }

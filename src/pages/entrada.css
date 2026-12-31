@@ -37,7 +37,12 @@ header[data-entrada] {
   [data-entrada] [data-cabecalho] { padding: 8px 0 20px; }
   [data-entrada] [data-ficha] { display: block; }
   [data-entrada] [data-lead] { width: fit-content; }
-  [data-entrada]:not([data-area=perfil]) [data-lead] > :first-child { zoom: .75; }
+  [data-entrada]:not([data-area=perfil]) [data-lead] > :first-child { zoom: .5; } [data-area=eventos] [data-lead] > :first-child { zoom: .75 !important; }
+  /* A cara e o nome lado a lado: o que se publica aparece logo a seguir. */
+  [data-entrada]:not([data-area=perfil]) [data-ficha] { display: flex; align-items: flex-start; gap: 12px; }
+  [data-entrada]:not([data-area=perfil]) .c-diz > h1 { padding-top: 0; font-size: 25px; }
+  [data-entrada]:not([data-area=perfil]) [data-cabecalho] { gap: 12px; padding: 12px 0 8px; }
+  [data-cabecalho] .c-diz > nav { display: none; }
   [data-entrada] .c-diz > nav { padding-top: 12px; }
   [data-entrada] .c-diz > h1 { padding-top: 12px; font-size: 39px; }
   [data-entrada] .c-diz > nav + h1 { padding-top: 0; }

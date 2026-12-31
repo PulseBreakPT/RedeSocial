@@ -17,7 +17,7 @@ function Describe({ media, start, save, next, go, onClose }: Ask & { onClose: ()
   const close = () => { save(alt); onClose(); };
   return <Dialog title={n > 1 ? t('Descrever as fotografias') : t('Descrever a fotografia')} onClose={close} foot={<>
     {n > 1 && <span className="cp-feitas">{t('{n} de {total} descritas', { n: done, total: n })}</span>}
-    {next ? <Button variant="primary" onClick={() => { save(alt); onClose(); next(alt); }}>{done === n ? go : t('{acao} assim', { acao: go ?? '' })}</Button> : <Button variant="yes" onClick={close}>{t('Pronto')}</Button>}
+    {next ? <Button variant="primary" onClick={() => { save(alt); onClose(); next(alt); }}>{done === n ? go : t('{acao} assim', { acao: go ?? '' })}</Button> : <Button variant="primary" onClick={close}>{t('Pronto')}</Button>}
   </>}>
     <div className="cp-descrever" style={INK}>
       <div className="cp-grande">{m.kind === 'video' ? <Still key={m.id} m={m} /> : <Photo key={m.id} id={m.id} alt="" filter={m.filter} whole lazy={false} />}

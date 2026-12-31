@@ -1,6 +1,5 @@
 /* Quem está cá agora, no palco. */
 .q-gente .x-fila { gap: 12px; padding-top: 40px; } .q-gente .x-fila li { flex-basis: 88px; } .q-gente .x-fila a { color: #fff; } .q-gente .x-fila li > button { background: #ffffff1f; color: #fff; } .q-gente .x-fila li > button:hover { background: #ffffff38; }
-.q-gente .x-dito { background: #fff; color: #0f1117; box-shadow: none; }
 /* Pedidos: cartão preto, um retrato por pessoa e a resposta em botões largos. */
 .x-pedidos > ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); }
 .x-pedidos [data-gente] { background: #ffffff12; }

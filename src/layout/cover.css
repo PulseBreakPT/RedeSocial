@@ -33,3 +33,6 @@
 @media (max-width: 640px) { [data-barra] > div > div:last-child { flex: none; } }
 /* Na faixa que fica no topo ao deslizar, o gesto principal acompanha o nome. */
 [data-compacta] > .c-faz { position: absolute; top: 0; height: 50px; display: flex; align-items: center; right: clamp(12px, 4.6vw - 4px, 40px); opacity: var(--k, 0); pointer-events: auto; } [data-compacta][inert] > .c-faz { pointer-events: none; }
+
+/* No telemóvel o caminho está na seta de voltar; vazio, ainda empurrava o título. */
+@media (max-width: 640px) { [data-cabecalho] nav { display: none; } }
