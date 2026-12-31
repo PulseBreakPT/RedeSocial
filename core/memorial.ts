@@ -1,6 +1,5 @@
 // O que acontece a uma conta quando a pessoa morre. Quem decide é a própria, em vida; depois, a moderação confirma.
 import { active, as, ban, changed, friendIds, friends, isStaff, limit, need, notify, person, read, user, write, type Ctx } from './ctx';
-import { second } from './duas';
 import { eraseUser } from './people';
 import { bool, Fault, id, none, obj, one, opt, text } from './schema';
 import { DAY, newId } from './text';
@@ -44,7 +43,6 @@ export const memorial = {
     if (i.on && m.kind === 'memoria' && u.seen > m.at) ban('A pessoa usou a conta depois do pedido. Não a podes pôr em memória.');
     const decision = () => { x.db.memorials.patch(m.id, { state: i.on ? 'aceite' : 'recusado', mod: x.me, answer: i.answer, closed: x.now }); x.db.audit.put({ id: newId('au'), at: x.now, who: x.me, what: `${m.kind === 'engano' ? 'Engano numa conta em memória' : 'Conta em memória'} ${i.on ? 'aceite' : 'recusado'}: ${i.answer}`, target: u.id }); }; const all = [u.id, ...friendIds(x, u.id)];
     const erase = i.on && m.kind === 'memoria' && u.legacy?.then === 'apagar';
-    if (erase) { const wait = second(x, 'decideMemorial', i, `Apagar a conta de ${u.name}, em memória`, u.id, [m.by]); if (wait) return wait; }
     if (!erase) decision();
     if (m.kind === 'engano') { if (i.on) { x.db.users.patch(u.id, { memorial: undefined }); for (const k of x.db.memorials.by('who', u.id)) if (k.letter) x.db.memorials.del(k.id); } notify(as(x, 'sistema'), u.id, 'memorial', { href: '/', key: m.id, text: i.answer }); }
     else {

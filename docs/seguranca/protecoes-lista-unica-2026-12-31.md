@@ -40,9 +40,9 @@ Revisão de 31/12/2026, feita ao código e, por fora, a lusorae.pt. **Feito** qu
 | Mudar a palavra-passe pede a atual, fecha as outras sessões e avisa por email | Feito |
 | Aviso de dispositivo novo, segundo fator e chaves de acesso | Feito |
 | Comparação com palavras-passe já divulgadas | Código feito; operador tem de instalar a lista (`LARGO_EXPOSURE_DIR`) |
-| Travão a robôs | Oito registos por hora e por endereço, recusa de emails de caixas temporárias (`server/disposable.ts`) e menos força a contas novas. Desafio de prova de trabalho no aparelho ainda por juntar (vai em PR próprio com a confirmação de email) |
+| Travão a robôs | Oito registos por hora e por endereço e recusa de emails de caixas temporárias (`server/disposable.ts`). Menos força a contas novas e desafio de prova de trabalho ainda por juntar (vão em PR próprio) |
 | Emails de caixas temporárias | Feito no servidor: lista MIT de `disposable-email-domains`, apanha subdomínios, recusa no registo |
-| Contas novas com menos força | Feito, `core/novato.ts`: na primeira semana, no máximo cinco ligações e dez menções a estranhos por dia (equipa e verificados isentos). O alcance a muita gente de seguida já era reduzido a um terço |
+| Contas novas com menos força | Por fazer (próximo PR): na primeira semana, limitar ligações e menções a estranhos. O alcance a muita gente de seguida já é reduzido a um terço. Adiado porque o código entra no pacote do início, que está no limite de peso |
 
 ## Dados e autorização
 
@@ -54,7 +54,7 @@ Revisão de 31/12/2026, feita ao código e, por fora, a lusorae.pt. **Feito** qu
 | Dados cifrados em repouso | Parcial: segredos do segundo fator, com chave configurada. O resto depende do disco do servidor |
 | Apagar a conta apaga os dados | Feito, com os prazos descritos na política de privacidade |
 | Rever quem tem acesso à administração | A ficha mostra último acesso e segundo fator; a revisão é do operador |
-| Dupla aprovação de ações graves da equipa | Feito, `core/duas.ts`: dar cargos de moderação/administração e apagar uma conta em memória ficam à espera de uma segunda pessoa da administração (72 h), só quando há mesmo outra pessoa elegível para confirmar. Tirar cargos é imediato |
+| Dupla aprovação de ações graves da equipa | Por fazer (próximo PR): dar cargos e apagar uma conta em memória pedirem uma segunda pessoa da administração. Adiado pelo mesmo motivo de peso do início |
 | IA isolada por pessoa | Não se aplica: não há IA ligada |
 
 ## Injeção, ficheiros e abuso

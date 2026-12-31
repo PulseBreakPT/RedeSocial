@@ -45,13 +45,11 @@ export interface Env {
   access?(user: string): { sessions: number; two: boolean; lastAccess?: number };
   /** Só o painel com competências de segurança e menores pode consultar estes agregados. */
   childSafetyAlertStatus?(): {enabled:boolean;mailConfigured:boolean;open:number;unacknowledged:number;overdue:number;deliveryFailure:boolean;noEligibleStaff:boolean;backupDesignated:boolean};
-  /** Ações graves à espera de uma segunda pessoa da administração. */
-  approvals?: import('./duas').Approvals;
   /** Como está a máquina que serve isto. */
   status?(): Machine;
 }
 export interface Machine { kind: 'servidor' | 'demonstração'; since: number; store: string; memory?: number; sockets?: number; queue?: number; /** Os últimos sessenta minutos, do mais antigo para o mais novo. */ minutes?: { n: number; bad: number; ms: number; denied?:number; limited?:number }[]; services: [string, boolean][] }
-export interface Ctx { db: Db; env: Env; me: string; now: number; staffVerified?: boolean; staffScope?: string; /** Quem confirmou uma ação proposta por outra pessoa. */ approvedBy?: string; /** Revalida a sessão e a prova atual antes de efeitos após I/O. */ refreshSession?: () => Ctx }
+export interface Ctx { db: Db; env: Env; me: string; now: number; staffVerified?: boolean; staffScope?: string; /** Revalida a sessão e a prova atual antes de efeitos após I/O. */ refreshSession?: () => Ctx }
 export interface Op<I = unknown, O = unknown> { topic: T.Topic; check: Check<I>; run: (x: Ctx, i: I) => O; free?: boolean; write?: boolean }
 /** Leitura. */
 export const read = <I, O>(topic: T.Topic, check: Check<I>, run: (x: Ctx, i: I) => O): Op<I, O> => ({ topic, check, run });

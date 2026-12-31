@@ -1,5 +1,4 @@
 import { LAST_COVER } from './covers';
-import { second } from './duas';
 import { forgetEnding } from './fim';
 import { termsPending } from './termsGate';
 import { TERMS } from './terms';
@@ -40,18 +39,13 @@ export const handleFree = (x: Ctx, handle: string, except?: string) => {
 };
 
 /** Cria a pessoa. As credenciais, quando existem, vivem fora do motor. */
-/** As regras de uma conta nova, sem criar nada. */
-export function checkNewUser(x: Ctx, i: { name: string; handle: string; birth: string }) {
+export function createUser(x: Ctx, i: { name: string; handle: string; birth: string; city?:string; tone?: number; id?: string; demo?: boolean; privateByDefault?: boolean }): T.UserRow {
   const name = i.name.trim(), handle = i.handle.trim().toLowerCase(), born = new Date(i.birth);
   if (name.length < 2) throw new Fault('Escreve o teu nome.');
   if (name.length > 60) throw new Fault('O nome tem mais de 60 caracteres.');
   handleFree(x, handle);
   if (!Number.isFinite(age(i.birth,x.now)) || Number.isNaN(+born) || +born > x.now) throw new Fault('Escreve a tua data de nascimento.');
   if (age(i.birth, x.now) < 13) throw new Fault('É preciso ter pelo menos 13 anos para criar conta.', 'proibido');
-  return { name, handle };
-}
-export function createUser(x: Ctx, i: { name: string; handle: string; birth: string; city?:string; tone?: number; id?: string; demo?: boolean; privateByDefault?: boolean }): T.UserRow {
-  const { name, handle } = checkNewUser(x, i);
   const young = age(i.birth, x.now) < 18;
   const row = x.db.users.put({
     id: i.id ?? newId('u'), handle, name, bio: '', links: [], tone: i.tone ?? [...handle].reduce((t, k) => t + k.charCodeAt(0), 0) % 6, verified: false, role: 'pessoa', at: x.now, seen: x.now, birth: i.birth.slice(0, 10), status: 'ativa', pinned: [], ...(i.city && { city:i.city }), ...(i.demo && { demo: true }),
@@ -398,7 +392,7 @@ export const people = {
   }),
   deactivate: write('me', none, (x) => { x.db.users.patch(x.me, { status: 'desativada' }); x.env.signOut?.(x.me); changed(x, friendIds(x, x.me), 'people', 'posts', 'chats'); }, true),
   verify: write('people', obj({ who: id, on: bool }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who===x.me) ban('Só a administração atribui selos, nunca à própria conta.'); x.db.users.patch(need(x.db.users.get(i.who)).id, { verified: i.on }); audit(x, i.on ? 'Deu o selo' : 'Tirou o selo', i.who); changed(x, [i.who, x.me], 'people', 'me', 'mod'); }),
-  setRole: write('people', obj({ who: id, role: one('pessoa', 'moderador', 'admin') }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who === x.me) ban('Só a administração muda cargos, e não o próprio.'); const u = need(x.db.users.get(i.who)); if (u.role === i.role && u.staffRoles===undefined) return; if (i.role !== 'pessoa' && !(age(u.birth,x.now)>=18)) ban('A equipa é só para maiores de 18 anos.'); if (i.role !== 'pessoa' && (!active(x, u)||u.memorial)) ban('Esta conta não está ativa.'); if(i.role!=='pessoa' && x.staffVerified===true && !x.env.access?.(u.id)?.two) ban('A pessoa deve proteger a conta antes de entrar na equipa.'); const wait=i.role!=='pessoa'?second(x,'setRole',i,`Dar a ${u.name} o cargo de ${i.role==='admin'?'administração':'moderação'}`,u.id):undefined; if(wait)return wait; x.db.users.patch(u.id, { role: i.role, staffRoles:undefined }); x.env.signOut?.(u.id); /* Quem sai da equipa larga os casos que tinha. */ if (i.role === 'pessoa') for (const r of x.db.reports.by('state', 'aberta')) if (r.on === u.id) x.db.reports.patch(r.id, { on: undefined }); audit(x, i.role === 'pessoa' ? 'Saiu da equipa' : `Passou a ${i.role === 'admin' ? 'administrar' : 'moderar'}`, u.id); changed(x, x.db.users.all().filter((k) => k.role !== 'pessoa' || k.id === u.id).map((k) => k.id), 'people', 'me', 'mod'); }),
+  setRole: write('people', obj({ who: id, role: one('pessoa', 'moderador', 'admin') }), (x, i) => { if (x.db.users.get(x.me)?.role !== 'admin' || i.who === x.me) ban('Só a administração muda cargos, e não o próprio.'); const u = need(x.db.users.get(i.who)); if (u.role === i.role && u.staffRoles===undefined) return; if (i.role !== 'pessoa' && !(age(u.birth,x.now)>=18)) ban('A equipa é só para maiores de 18 anos.'); if (i.role !== 'pessoa' && (!active(x, u)||u.memorial)) ban('Esta conta não está ativa.'); if(i.role!=='pessoa' && x.staffVerified===true && !x.env.access?.(u.id)?.two) ban('A pessoa deve proteger a conta antes de entrar na equipa.'); x.db.users.patch(u.id, { role: i.role, staffRoles:undefined }); x.env.signOut?.(u.id); /* Quem sai da equipa larga os casos que tinha. */ if (i.role === 'pessoa') for (const r of x.db.reports.by('state', 'aberta')) if (r.on === u.id) x.db.reports.patch(r.id, { on: undefined }); audit(x, i.role === 'pessoa' ? 'Saiu da equipa' : `Passou a ${i.role === 'admin' ? 'administrar' : 'moderar'}`, u.id); changed(x, x.db.users.all().filter((k) => k.role !== 'pessoa' || k.id === u.id).map((k) => k.id), 'people', 'me', 'mod'); }),
 };
 
 /** Apaga a pessoa e tudo o que é só dela. As mensagens que enviou ficam para quem as recebeu, sem autor. */

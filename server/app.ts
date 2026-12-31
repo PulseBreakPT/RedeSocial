@@ -1,4 +1,3 @@
-import { approvalsIn } from '../core/duas';
 import { disposable } from './disposable';
 import {activityEmail} from '../core/emailTemplates';
 import {reviewCookieScope} from './reviewPrefix';
@@ -91,7 +90,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     ...((cfg.smtp || services.deliver) && { write: (to: string, subject: string, text: string) => { void deliver(to, `${subject} | ${cfg.site}`, text).catch((e: Error) => console.error('Falha ao enviar email',cfg.production?'':e.name)); } }),
     dropMedia(ids) { if (ids.length) void files.drop(ids).catch((e) => console.error('Falha ao apagar ficheiros',cfg.production?'':(e as Error).name)); },
     closeAccount(u) { for (const s of purge(vault, u)) for (const w of bySession.get(s) ?? []) w.close(4001); },
-    signOut(u) { const out = closeSessions(vault, u); for (const s of out) for (const w of bySession.get(s) ?? []) w.close(4001); return out.length; }, access: (u) => accessOf(vault, u), approvals: approvalsIn(vault.kv),
+    signOut(u) { const out = closeSessions(vault, u); for (const s of out) for (const w of bySession.get(s) ?? []) w.close(4001); return out.length; }, access: (u) => accessOf(vault, u),
     childSafetyAlertStatus:reservedAlerts.status,
     status: () => ({ kind: 'servidor', since: Date.now() - process.uptime() * 1000, store: pg ? 'Postgres' : 'SQLite', memory: process.memoryUsage().rss, sockets: [...live.values()].reduce((t, l) => t + l.size, 0), queue: queue.length, minutes: pulse(), services: [['Email', methods.email], ['SMS', methods.sms], ['Notificações push', !!push.key], ['Entrar com Google', methods.google], ['Entrar com Apple', methods.apple], ['Ajuda com IA', !!ai]] }),
   };
