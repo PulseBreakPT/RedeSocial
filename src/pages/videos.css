@@ -26,3 +26,11 @@
 /* Dois toques: o coração salta do sítio onde se tocou e sobe a desaparecer. */
 .z-coracao { position: absolute; z-index: 3; width: 96px; height: 96px; margin: -48px 0 0 -48px; color: #ff6b95; pointer-events: none; filter: drop-shadow(0 4px 16px #11111180); animation: z-gosta .9s cubic-bezier(.3,.3,.1,1) both; } @keyframes z-gosta { 0% { opacity: 0; transform: rotate(var(--vira)) scale(.3); } 20% { opacity: 1; transform: rotate(var(--vira)) scale(1.15); } 32%, 60% { opacity: 1; transform: rotate(var(--vira)) scale(1); } 100% { opacity: 0; transform: translateY(-72px) rotate(var(--vira)) scale(1.2); } }
 @media (prefers-reduced-motion: reduce) { .z-coracao { animation: z-gosta-quieto .9s both; } @keyframes z-gosta-quieto { 0%, 70% { opacity: 1; } 100% { opacity: 0; } } }
+/* O que vem a seguir, no espaço livre à esquerda de um ecrã largo. */
+.z-seguir { display: none; }
+@media (min-width: 1400px) and (min-height: 501px) {
+  .z-tudo:not(:has(.z-fala)) .z-seguir { position: absolute; z-index: 2; left: 24px; bottom: 24px; display: grid; gap: 4px; width: 264px; color: #fff; }
+  .z-seguir h2 { padding: 0 12px 8px; font-size: 16px; font-weight: 700; } .z-seguir button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px; border-radius: 12px; text-align: left; transition: background-color .24s; }
+  .z-seguir button:hover { background: #ffffff1f; } .z-seguir button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } .z-seguir span span, .z-seguir button > span:last-child { display: grid; min-width: 0; }
+  .z-seguir :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .z-seguir b { font-size: 14px; font-weight: 600; } .z-seguir small { font-size: 13px; color: #ffffffb8; }
+}

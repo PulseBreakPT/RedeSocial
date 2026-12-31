@@ -8,7 +8,9 @@ import { flow, LETTERS } from '../legal/letras';
 import { t } from '../lib/i18n';
 import { plural } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
+import { fold } from '../../core/text';
 import { Empty, Icon } from '../ui/controls';
+import { SearchField, Text } from '../ui/kit';
 
 type Made = typeof import('virtual:licencas')['default'];
 const s = stylex.create({
@@ -26,9 +28,9 @@ function Row({ name, note, by, text, url }: { name: string; note: string; by: st
 }
 const DATA = [{ list: ['Mapas: © contribuidores do [OpenStreetMap](https://www.openstreetmap.org/copyright), licença ODbL.', 'Meteorologia: [MET Norway](https://api.met.no/) e [Open-Meteo](https://open-meteo.com/), licença CC BY 4.0.', 'Nomes de terras: [GeoNames](https://www.geonames.org/), licença CC BY 4.0.'] }];
 export default function Licences() {
-  const [made, setMade] = useState<Made>(), [font, setFont] = useState(''), [lost, setLost] = useState(false);
+  const [made, setMade] = useState<Made>(), [font, setFont] = useState(''), [lost, setLost] = useState(false), [q, setQ] = useState('');
   useEffect(() => { scrollTo(0, 0); void import('virtual:licencas').then((m) => setMade(m.default), () => setLost(true)); void fetch(`${import.meta.env.BASE_URL}fonts/LICENCAS.txt`).then((r) => (r.ok ? r.text() : ''), () => '').then((v) => setFont(v.slice(Math.max(0, v.indexOf('SIL OPEN FONT LICENSE'))).split(/\n(?=Copyright )/)[0]!.trim())); }, []);
-  const code = (id: string, title: string, lead: string, site: boolean) => { const list = made?.list.filter((k) => k.site === site); return <section id={id} {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{title}</h2><p>{lead}{list && ` ${t('São {n}.', { n: plural(list.length, 'peça', 'peças') })}`}</p><ul {...stylex.props(s.list)}>{list?.map((k) => <Row key={k.name + k.version} name={k.name} note={`${k.licence}, ${k.version}`} by={k.by} text={made!.texts[k.text]!} url={k.url} />)}</ul></section>; };
+  const code = (id: string, title: string, lead: string, site: boolean) => { const every = made?.list.filter((k) => k.site === site), list = every?.filter((k) => fold(`${k.name} ${k.licence}`).includes(fold(q.trim()))); if (q.trim() && !list?.length) return null; return <section id={id} {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{title}</h2><p>{lead}{every && ` ${t('São {n}.', { n: plural(every.length, 'peça', 'peças') })}`}</p><ul {...stylex.props(s.list)}>{list?.map((k) => <Row key={k.name + k.version} name={k.name} note={`${k.licence}, ${k.version}`} by={k.by} text={made!.texts[k.text]!} url={k.url} />)}</ul></section>; };
   return (
     <Frame path="/licencas" title={t('Licenças')} lead={t('O Lusorae também se faz com o que outras pessoas criaram e partilharam. Aqui está quem são. Obrigado a todas.')} facts={made ? [plural(made.list.length, 'peça de código', 'peças de código'), plural(LETTERS.length, 'letra', 'letras')] : []}
       parts={[{ id: 'letras', title: t('Letras') }, { id: 'dados', title: t('Mapas e dados') }, { id: 'navegador', title: t('No teu navegador') }, { id: 'servidor', title: t('No servidor') }]}>
@@ -36,7 +38,7 @@ export default function Licences() {
         <section id="letras" {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{t('Letras')}</h2><p>{t('Todas com a licença SIL Open Font 1.1. Carrega numa para veres o aviso e o texto.')}</p><ul {...stylex.props(s.list)}>{LETTERS.map((k) => <Row key={k.name} name={k.name} note={t(k.use)} by={[k.by]} text={font} url={k.url} />)}</ul></section>
         <p><a href={`${import.meta.env.BASE_URL}fonts/LICENCAS-CODIGO.txt`}>{t('Consultar os avisos originais completos e licenças do código (texto)')}</a></p>
         <section id="dados" {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{t('Mapas e dados')}</h2>{DATA.map((k, i) => <Part key={i} block={k} />)}</section>
-        {lost ? <Empty icon={ScrollText} title={t('A lista não abriu')}>{t('Vê a ligação e tenta outra vez daqui a nada.')}</Empty> : <>{code('navegador', t('No teu navegador'), t('O código que chega ao teu aparelho quando abres o Lusorae.'), true)}{code('servidor', t('No servidor'), t('O código que só corre do nosso lado.'), false)}</>}
+        {lost ? <Empty icon={ScrollText} title={t('A lista não abriu')}>{t('Vê a ligação e tenta outra vez daqui a nada.')}</Empty> : <><div><SearchField label={t('Procurar uma peça de código ou uma licença')} value={q} maxLength={60} onChange={setQ} /><div role="status"><Text kind="muted">{q.trim() && made && (made.list.some((k) => fold(`${k.name} ${k.licence}`).includes(fold(q.trim()))) ? '' : t('Não encontrámos nada com esse nome.'))}</Text></div></div>{code('navegador', t('No teu navegador'), t('O código que chega ao teu aparelho quando abres o Lusorae.'), true)}{code('servidor', t('No servidor'), t('O código que só corre do nosso lado.'), false)}</>}
       </article>
     </Frame>
   );

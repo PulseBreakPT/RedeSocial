@@ -121,6 +121,8 @@ function SlideSession({ post, on, near, start, pair, pal, talk, talking, me, vid
   );
 }
 /** A conversa do vídeo que está no ecrã, ao lado dele. */
+/** Num ecrã largo, os vídeos que vêm a seguir. Um toque salta logo para lá. */
+const Next = ({ posts, at, go }: { posts: Post[]; at: number; go: (i: number) => void }) => { const list = posts.slice(at + 1, at + 5); return list.length > 0 && <nav className="z-seguir" aria-label={t('A seguir')}><h2>{t('A seguir')}</h2>{list.map((p, i) => <button key={p.id} type="button" onClick={() => go(i + 1)}><Avatar who={p.author} size={40} /><span><b>{p.text || p.words?.lines.join(' ') || t('Vídeo de {name}', { name: firstName(p.author.name) })}</b><small>{p.author.name}</small></span></button>)}</nav>; };
 function Beside({ post, onClose }: { post: Post; onClose: () => void }) {
   const [foot, setFoot] = useState<HTMLElement | null>(null);
   return <aside className="z-fala" style={INK} aria-label={t('Comentários')}><header><h2>{post.commentCount ? plural(post.commentCount, 'comentário', 'comentários') : t('Comentários')}</h2><IconButton label={t('Fechar os comentários')} icon={X} onClick={onClose} /></header><div className="z-rolo"><Comments post={post} foot={foot} /></div><footer><div ref={setFoot} className="k-pe" /></footer></aside>;
@@ -147,6 +149,7 @@ export default function Videos() {
       </div>
       {q.data && !posts.length ? <div {...stylex.props(s.empty, night)}><Empty icon={Clapperboard} title={only ? t('Por aqui não há nada, para já') : t('Ainda não há vídeos')} action={only ? <Button variant="primary" onClick={() => pick('')}>{t('Ver todos')}</Button> : <Button variant="primary" onClick={() => openComposer('frases')}>{t('Criar o primeiro')}</Button>}>{only ? undefined : t('Grava um, escolhe um que já tenhas ou faz um só com palavras.')}</Empty></div> :
         <div ref={box} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollTop / Math.max(1, e.currentTarget.clientHeight)))} {...stylex.props(s.list)}>{posts.map((p, i) => <Slide key={p.id} post={p} on={i === at} near={Math.abs(i - at) < 2} start={start && (!i || i%20!==0)} pair={!!other} pal={pal} talking={talk && i === at} talk={() => (innerWidth >= 1240 ? setTalk(!talk) : openComments(p))} />)}<div ref={mark} /></div>}
+      <Next posts={posts} at={at} go={go} />
       <div {...stylex.props(s.nav)}><IconButton label={t('Vídeo anterior')} icon={ChevronUp} style={s.tool} disabled={at === 0} onClick={() => go(-1)} /><IconButton label={t('Vídeo seguinte')} icon={ChevronDown} style={s.tool} disabled={at >= posts.length - 1} onClick={() => go(1)} /></div>
       </div>{talk && now && <Beside key={now.id} post={now} onClose={() => setTalk(false)} />}</div>
     </div>

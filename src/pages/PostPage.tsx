@@ -1,3 +1,4 @@
+import { NaConversa } from '../features/montra/momentos';
 import { Elsewhere, MoreOf } from '../features/society';
 import { FileQuestion, ScrollText, ArrowLeft } from 'lucide-react';
 import { lazy, Suspense, useEffect } from 'react';
@@ -25,6 +26,6 @@ export default function PostPage() {
     <div className="x-volta"><Button small icon={ArrowLeft} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate('/'))}>{t('Voltar atrás')}</Button><Text as="span" kind="strong">{n > 1 ? t('Fio') : t('Publicação')}</Text></div>
     {/* Enquanto o fio não chega, a parte que se abriu já cá está. */}
     {error ? <><Card><Empty icon={FileQuestion} title={t('Não dá para abrir')} action={<GoButton to="/">{t('Ir para o início')}</GoButton>}>{error.message}</Empty></Card><Elsewhere /></> : !data ? <PostSkeleton count={1} /> : n < 2 ? <PostCard post={data} full chained={!!data.chain && !fio} />
-      : <><div className="x-fio" style={INK}>{parts!.map((p, i) => <div key={p.id} id={`parte-${p.id}`} style={{ display: 'grid', scrollMarginTop: 80 }}><PostCard post={p} full={p.id === data.id} chained={i < n - 1} /></div>)}</div>{last?.author.id === me.id && <Card><Pad><Button icon={ScrollText} onClick={() => openComposer('texto', { after: last })}>{t('Continuar o fio')}</Button></Pad></Card>}</>}{data && !error && data.status === 'publicado' && <><MoreOf who={data.author} skip={data.id} /><Suspense fallback={null}><Related id={data.id} /></Suspense></>}
+      : <><div className="x-fio" style={INK}>{parts!.map((p, i) => <div key={p.id} id={`parte-${p.id}`} style={{ display: 'grid', scrollMarginTop: 80 }}><PostCard post={p} full={p.id === data.id} chained={i < n - 1} /></div>)}</div>{last?.author.id === me.id && <Card><Pad><Button icon={ScrollText} onClick={() => openComposer('texto', { after: last })}>{t('Continuar o fio')}</Button></Pad></Card>}</>}{data && !error && data.status === 'publicado' && <>{data.commentCount > 1 && <NaConversa post={data} />}<MoreOf who={data.author} skip={data.id} /><Suspense fallback={null}><Related id={data.id} /></Suspense></>}
   </Columns></Page>;
 }

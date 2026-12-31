@@ -13,7 +13,7 @@ import { useOpenChat } from '../people';
 import { Board, Ring } from './pecas';
 
 /** Abre a conversa com a frase já escrita. Nunca a manda sozinha, nem apaga o que já lá estava por acabar. */
-function useSay() {
+export function useSay() {
   const open = useOpenChat();
   return async (who: string, text: string) => { try { const { id } = await rpc('openChat', { who }), key = draftKey((await queryClient.ensureQueryData(q('getMe'))).id, { id, secret: false }); if (!messageDrafts.get()[key]?.trim()) saveMessageDraft(sessionDraftEpoch(), key, text); await open({ chat: id }); } catch (e) { toast((e as Error).message); } };
 }

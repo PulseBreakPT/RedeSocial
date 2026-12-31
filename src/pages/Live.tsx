@@ -1,4 +1,5 @@
 import { When } from '../ui/When';
+import { Temas } from '../features/montra/momentos';
 import { DeadEnd, Elsewhere } from '../features/society';
 import { INK } from '../features/ink';
 import { paper } from '../features/paper';
@@ -44,10 +45,10 @@ const s = stylex.create({
 });
 const SLOW = [[0, 'Comentários sem espera'], [5, 'Um a cada 5 segundos'], [15, 'Um a cada 15 segundos'], [30, 'Um a cada 30 segundos'], [60, 'Um por minuto']] as [0 | 5 | 15 | 30 | 60, string][];
 type Kind = 'direto' | 'sala';
-export const newLive = (group?: { id: string; name: string }, first?: Kind) => show((close) => <Start group={group} first={first} onClose={close} />);
-function Start({ group, first = 'direto', onClose }: { group?: { id: string; name: string } | undefined; first?: Kind | undefined; onClose: () => void }) {
+export const newLive = (group?: { id: string; name: string }, first?: Kind, named?: string) => show((close) => <Start group={group} first={first} named={named} onClose={close} />);
+function Start({ group, first = 'direto', named = '', onClose }: { named?: string | undefined; group?: { id: string; name: string } | undefined; first?: Kind | undefined; onClose: () => void }) {
   const teen=useMe().minor;
-  const [kind, setKind] = useState<Kind>(first), [title, setTitle] = useState(''), [who, setWho] = useState<'publico' | 'amigos' | 'grupo'>(group ? 'grupo' : 'amigos');
+  const [kind, setKind] = useState<Kind>(first), [title, setTitle] = useState(named), [who, setWho] = useState<'publico' | 'amigos' | 'grupo'>(group ? 'grupo' : 'amigos');
   return <Dialog title={t('Começar em direto')} onClose={onClose} foot={<Button variant="primary" icon={kind === 'direto' ? Radio : Mic} onClick={() => { onClose(); call({ kind, title: title.trim(), video: kind === 'direto', audience: who, ...(group && { group: group.id }) }); }}>{t('Começar')}</Button>}><Stack><Segments label={t('Tipo')} value={kind} onChange={setKind} options={[['direto', t('Vídeo'), Radio], ['sala', t('Só áudio'), AudioLines]]} /><Field label={t('Como se vai chamar')} maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />{teen ? <Text>Até aos 18 anos, diretos só para amigos.</Text> : !group && <Select label={t('Quem pode entrar')} value={who} onChange={setWho} options={[['amigos', t('Amigos')], ['publico', t('Toda a gente')]]} />}<Text kind="muted">{kind === 'direto' ? t('Podem ver até 24 pessoas, e convidas até sete para falarem contigo.') : t('Cabem até 60 pessoas. Quem quiser falar pede a palavra.')}</Text></Stack></Dialog>;
 }
 const THEMES: [LiveTopic, string][] = [['conversa', 'Conversa'], ['musica', 'Música'], ['cozinha', 'Cozinha'], ['desporto', 'Desporto'], ['jogos', 'Jogos'], ['passeio', 'Passeios'], ['artes', 'Artes']];
@@ -75,6 +76,7 @@ export default function Live() {
     <Card><Pad>{data?.length === 0 && <><Heading>{t('Para já, ninguém está em direto')}</Heading><Text kind="muted">{t('Avisamos-te assim que um amigo começar. Ou começa tu:')}</Text></>}</Pad><ul className="x-vias" style={INK}>{WAYS.map(([k, name, sub, As], i) => { const sea = paper(i ? 3 : 1); return <li key={k}><button type="button" onClick={() => newLive(undefined, k)}><i className={sea.paper}><Icon as={As} size={24} /></i><span><b>{t(name)}</b><small>{t(sub)}</small></span></button></li>; })}<li><button type="button" onClick={planLive}><i className={later.paper}><Icon as={CalendarPlus} size={24} /></i><span><b>{t('Marcar para depois')}</b><small>{t('Lembramos quem quiser ver')}</small></span></button></li></ul></Card>
     <FaceRail talk title={t('Quem está por cá')} people={here} />
     <Planned />
+    <Temas start={(kind, title) => newLive(undefined, kind, title)} />
     {!!old?.length && <Card><Pad><Heading>{t('Repetições')}</Heading></Pad><Pad><Grid min="280px">{old.map((r) => <LiveCard key={r.id} r={r} />)}</Grid></Pad></Card>}
   </Columns></Page>;
 }

@@ -1,0 +1,23 @@
+/* Os marcos de uma amizade, o que falta tratar e as perguntas dos outros dias */
+.m-marcos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 24px 24px; }
+.m-marcos li { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 0 4px; text-align: center; }
+.m-marcos li + li::before { content: ''; position: absolute; top: 15px; right: calc(50% + 20px); width: calc(100% - 40px); height: 2px; border-radius: 99px; background: var(--hover); }
+.m-marcos li[data-feito] + li::before { background: var(--act); }
+.m-marcos i, .m-tarefas i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--inset); box-shadow: inset 0 0 0 2px var(--hover); color: var(--on-act); }
+.m-marcos [data-feito] i, .m-tarefas [data-feito] i { background: var(--act); box-shadow: none; }
+.m-marcos [data-aqui] i { box-shadow: inset 0 0 0 2px var(--act); }
+.m-marcos b { margin-top: 4px; font-weight: 600; font-size: 14px; line-height: 1.2; color: var(--ink); }
+.m-marcos small { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.m-tarefas { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.m-tarefas li { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.m-tarefas i { flex: none; width: 24px; height: 24px; }
+.m-tarefas span { flex: 1; min-width: 0; color: var(--ink); font-weight: 500; }
+.m-tarefas small { color: var(--muted); font-size: 13px; }
+.m-tarefas [data-feito] span { color: var(--muted); }
+.m-fila > li:has(.m-pergunta) { flex-basis: min(276px, 84%); } .m-portas-tres { grid-template-columns: repeat(auto-fill, minmax(max(240px, 30%), 1fr)); }
+.m-pergunta { grid-template-rows: auto 1fr auto; } .m-pergunta > small { font-weight: 600; } .m-pergunta > small::first-letter { text-transform: uppercase; }
+.m-pergunta > b { font: 700 20px/1.2 Manrope, system-ui, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+.m-gestos { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 640px) { .m-marcos { padding: 4px 8px 20px; } .m-anel:has(.m-tarefas) { align-items: flex-start; } }
+.m-passos { display: grid; gap: 16px; } .m-passos li { display: flex; gap: 12px; } .m-passos i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--soft); color: var(--link); }
+.m-passos span { display: grid; gap: 4px; } .m-passos b { font-weight: 600; color: var(--ink); } .m-passos small { font-size: 14px; line-height: 1.4; color: var(--muted); }

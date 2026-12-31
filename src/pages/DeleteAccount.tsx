@@ -1,4 +1,6 @@
 import {useQuery} from '@tanstack/react-query';
+import {Download,Eye,Moon} from 'lucide-react';
+import {Casos} from '../legal/Casos';
 import {useRef,useState,type FormEvent} from 'react';
 import {Link} from 'react-router';
 import {auth,DEMO} from '../api/backend';
@@ -49,6 +51,7 @@ export default function DeleteAccount(){
  const complete=()=>{setDone(true);queryClient.removeQueries({predicate:q=>q.queryKey[0]!=='auth'});void queryClient.invalidateQueries({queryKey:['auth']});};
  return <Frame path={PATH} title="Apagar conta e dados — Lusorae" lead="Podes apagar a tua conta e pedir a eliminação dos dados associados diretamente neste navegador, sem reinstalar a aplicação.">
   <Stack gap={24}>
+   {!done&&<Casos title="Antes de apagares" list={[[Download,'Leva o que é teu','Fotografias, publicações e mensagens','/definicoes/dados'],[Moon,'Só queres descansar?','Faz uma pausa, sem perderes nada','/ajuda#pausa'],[Eye,'É por causa de quem vê?','Muda a privacidade da conta','/definicoes/privacidade']]}/>}
    {DEMO&&<Text kind="muted">Estás na demonstração: aqui só podes apagar dados locais de demonstração. Para a tua conta no serviço real, usa <a href="https://lusorae.pt/apagar-conta">lusorae.pt/apagar-conta</a>.</Text>}
    {done?<div role="status"><Heading>Apagamento confirmado</Heading><Text>O pedido de apagamento da conta foi executado. Consulta abaixo os limites e a conservação necessária.</Text></div>:error?<Stack gap={12}><Wrong>Não conseguimos confirmar a sessão. Tenta novamente.</Wrong><Button type="button" disabled={isFetching} onClick={()=>void refetch()}>Tentar novamente</Button></Stack>:!state||isFetching&&!who?<Text kind="muted"><span role="status">A confirmar a sessão…</span></Text>:who?<DeleteForm key={who.id} who={who} onDone={complete}/>:<Stack gap={12}><Heading>Pedir apagamento da conta</Heading><Text>A autenticação é necessária para te proteger de pedidos feitos por outra pessoa. Podes entrar com o método que já utilizas e voltar a esta página. Não precisas de criar uma nova conta nem de justificar a decisão.</Text><Link to="/entrar?apagar=1">Entrar para apagar a conta</Link></Stack>}
    <Stack gap={8}><Heading>O que acontece aos dados</Heading><Text>O perfil, as publicações, credenciais, sessões e dados próprios associados são retirados pelo processo de apagamento. As mensagens que enviaste podem ficar com quem as recebeu sem o teu nome. Cópias que outras pessoas já guardaram fora da rede não são recuperáveis por este pedido.</Text><Text>Podem ser conservados apenas os dados necessários a finalidades legítimas, como segurança, prova de decisões de moderação ou obrigações legais, durante os prazos aplicáveis. Consulta a <Link to="/privacidade">Política de privacidade</Link>, incluindo os prazos e direitos.</Text><Text>Se quiseres conservar uma cópia antes de apagar, podes <Link to="/definicoes/dados">exportar os teus dados</Link>.</Text></Stack>
