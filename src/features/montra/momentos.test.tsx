@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EventView } from '../../../core/types';
 import { auth, connect, rpc } from '../../api/backend';
 import { authQuery, queryClient } from '../../api/queries';
-import { pieces } from '../../legal/Leitura';
+import { Leitura, pieces } from '../../legal/Leitura';
 import { marks, NaConversa, Preparar, Temas } from './momentos';
 
 beforeEach(async () => {
@@ -40,4 +40,9 @@ it('quem entrou na conversa aparece uma vez e sem contar quem publicou', async (
 it('a leitura em voz alta parte frases compridas e deixa de fora os comandos', () => {
   const root = document.createElement('main'); root.innerHTML = `<nav><p>Menu</p></nav><h2>Título <a href="#a">#</a></h2><ul><li><p>Dentro</p></li><li>Solto</li></ul><p>${'Uma frase com algum tamanho. '.repeat(20)}</p><section data-calado><p>Atalho</p></section>`;
   const list = pieces(root); expect(list.slice(0, 3)).toEqual(['Título', 'Dentro', 'Solto']); expect(list.every((k) => k.length <= 221)).toBe(true); expect(list.join(' ')).not.toMatch(/Menu|Atalho/); expect(list.slice(3).join(' ')).toBe('Uma frase com algum tamanho. '.repeat(20).trim());
+});
+it('onde há dados da própria pessoa não se oferece a leitura em voz alta', () => {
+  vi.stubGlobal('speechSynthesis', { cancel() {}, getVoices: () => [], speak() {} }); const text = { current: null };
+  draw(<Leitura text={text} size="normal" onSize={() => {}} voice />); expect(screen.getByRole('button', { name: 'Ouvir' })).toBeTruthy(); cleanup();
+  draw(<Leitura text={text} size="normal" onSize={() => {}} voice={false} />); expect(screen.queryByRole('button', { name: 'Ouvir' })).toBeNull(); expect(screen.getByRole('button', { name: 'Imprimir' })).toBeTruthy();
 });

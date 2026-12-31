@@ -12,8 +12,8 @@ export function pieces(root: HTMLElement) {
   const list = [...root.querySelectorAll<HTMLElement>('h2, h3, p, li, dt, dd')].filter((k) => !k.closest('nav, form, button, pre, [data-calado]') && !k.querySelector('p, li')).map((k) => (k.textContent ?? '').replace(/\s*#$/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
   return list.flatMap((k) => k.match(/.{1,220}(?:[.;:!?]\s|\s|$)/g) ?? []).map((k) => k.trim()).filter(Boolean);
 }
-export function Leitura({ text, size, onSize }: { text: RefObject<HTMLElement | null>; size: Size; onSize: (v: Size) => void }) {
-  const [on, setOn] = useState(false), [fail, setFail] = useState(false), turn = useRef(0), can = 'speechSynthesis' in window;
+export function Leitura({ text, size, onSize, voice: aloud }: { /** Falso onde há dados de quem está a ler: a voz de alguns navegadores é feita fora do aparelho. */ voice: boolean; text: RefObject<HTMLElement | null>; size: Size; onSize: (v: Size) => void }) {
+  const [on, setOn] = useState(false), [fail, setFail] = useState(false), turn = useRef(0), can = aloud && 'speechSynthesis' in window;
   const stop = () => { turn.current++; if (can) speechSynthesis.cancel(); setOn(false); };
   useEffect(() => () => { turn.current++; if ('speechSynthesis' in window) speechSynthesis.cancel(); }, []);
   const read = () => {

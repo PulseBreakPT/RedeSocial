@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 48 rotas, 170 melhorias diferentes e 291 contando cada uma em todas as páginas onde se vê.
+São 48 rotas, 171 melhorias diferentes e 291 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -437,7 +437,7 @@ São 48 rotas, 170 melhorias diferentes e 291 contando cada uma em todas as pág
 - No fim, um botão volta ao topo.
 - Um parágrafo explica o que acontece à denúncia e para que serve o código.
 - Diz logo que não é preciso conta e que uma pessoa a lê.
-- Dá para aumentar a letra, ouvir o texto em voz alta e imprimir.
+- Dá para aumentar a letra e imprimir.
 
 ### Apagar conta · `/apagar-conta`
 
@@ -445,7 +445,7 @@ São 48 rotas, 170 melhorias diferentes e 291 contando cada uma em todas as pág
 - Formulário de apagamento direto reutiliza os controlos de autenticação e autorização do servidor.
 - O percurso de autenticação preserva a intenção explícita de retornar à página de apagamento.
 - Antes de apagar, lembra a cópia dos dados, a pausa e a privacidade.
-- Dá para aumentar a letra, ouvir o texto em voz alta e imprimir.
+- Dá para aumentar a letra e imprimir.
 
 ### Ver sem conta · `/ver/:token`
 
