@@ -19,7 +19,7 @@ import { t } from '../lib/i18n';
 import { plural } from '../lib/util';
 import { openComposer } from '../layout/composer-state';
 import { Page } from '../layout/Page';
-import { Button, Card, Empty, GoButton } from '../ui/controls';
+import { Button, Card, Empty, GoButton, IconButton } from '../ui/controls';
 import { Pad, Text } from '../ui/kit';
 import { PostSkeleton } from '../ui/Skeleton';
 import '../features/plus.css';
@@ -35,7 +35,7 @@ export default function PostPage() {
   // Vindo do aviso, vai-se direito ao final.
   useEffect(() => { if (toEnd && ending) document.getElementById(`parte-${ending}`)?.scrollIntoView({ block: 'center' }); }, [toEnd, ending]);
   return <Page title={data ? n > 1 ? ending ? t('A história de {name}', { name: data.author.name }) : t('Fio de {name}', { name: data.author.name }) : t('Publicação de {name}', { name: data.author.name }) : t('Publicação')} sub={n > 1 && plural(n, 'parte', 'partes')} hideHead bare>{stage && <div className="t-tudo"><Palco key={data.id} post={data} onBack={back} /><div className="t-lado"><PostCard post={data} full /></div></div>}<Columns side={data && data.author.id !== me.id && <div role="group" aria-label={t('Quem publicou')} className={`x-autor ${stylex.props(night).className}`}><Cards><PersonCard who={data.author} /></Cards></div>}>
-    {!stage && <div className="x-volta"><Button small icon={ArrowLeft} onClick={back}>{t('Voltar atrás')}</Button><Text as="span" kind="strong">{ending ? t('Princípio e fim') : n > 1 ? t('Fio') : t('Publicação')}</Text></div>}
+    {!stage && <div className="x-volta"><IconButton label={t('Voltar atrás')} icon={ArrowLeft} size={22} onClick={back} /><Text as="span" kind="strong">{ending ? t('Princípio e fim') : n > 1 ? t('Fio') : t('Publicação')}</Text></div>}
     {/* Enquanto o fio não chega, a parte que se abriu já cá está. */}
     {error ? <><Card><Empty icon={FileQuestion} title={t('Não dá para abrir')} action={<GoButton to="/">{t('Ir para o início')}</GoButton>}>{error.message}</Empty></Card><Elsewhere /></> : !data ? <PostSkeleton count={1} /> : n < 2 ? !stage && <PostCard post={data} full chained={!!data.chain && !fio} />
       : <><div className="x-fio" style={INK}>{parts!.map((p, i) => <div key={p.id} id={`parte-${p.id}`} style={{ display: 'grid', scrollMarginTop: 80 }}>{p.id === ending && <h2 className="v-parte">{t('Como acabou')}</h2>}<PostCard post={p} full={p.id === data.id} chained={i < n - 1} /></div>)}</div>{last?.author.id === me.id && <Card><Pad><Button icon={ScrollText} onClick={() => openComposer('texto', { after: last })}>{t('Continuar o fio')}</Button></Pad></Card>}</>}{data && !error && data.status === 'publicado' && <>{data.commentCount > 1 && <NaConversa post={data} />}<MoreOf who={data.author} skip={data.id} /><Suspense fallback={null}><Related id={data.id} /></Suspense></>}

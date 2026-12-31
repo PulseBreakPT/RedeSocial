@@ -7,7 +7,7 @@ import type { In } from '../api/backend';
 import { useDo, useGet } from '../api/queries';
 import { t } from '../lib/i18n';
 import { pick, send } from '../lib/media';
-import { absolute, ago } from '../lib/util';
+import { ago } from '../lib/util';
 import { Area, Button, Field, IconButton } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { ask } from '../ui/ask';
@@ -33,7 +33,7 @@ export function EditProfile({ me, onClose }: { me: Me; onClose: () => void }) {
   const leave = async () => { if (saving.current || (changed && await ask({ title: t('Sair sem guardar?'), text: t('O que mudaste no perfil perde-se.'), yes: t('Sair sem guardar'), no: t('Continuar a editar'), bad: true }) === false)) return false; onClose(); return true; };
   const save = useDo('updateProfile', { quiet: true, ok: t('O teu perfil já está como querias.'), also: ['people', 'posts', 'reels', 'chats'], done: onClose }), up = async (k: 'photo' | 'cover', max: number) => { const file = k === 'photo' ? await pickFace() : (await pick('image/*'))[0]; if (!file) return; setBusy(true); try { set({ [k]: (await send(file, { max })).id }); } catch (e) { toast((e as Error).message); } setBusy(false); };
   return (
-    <Dialog quiet title={t('Editar perfil')} onRequestClose={() => void leave()} onClose={onClose} foot={<><Button onClick={() => void leave()}>{t('Cancelar')}</Button><Button onClick={() => { if (look && !form.current?.checkValidity()) setLook(false); }} type="submit" form="perfil" variant="primary" disabled={busy || stage !== null || save.isPending}>{t('Guardar')}</Button></>}>
+    <Dialog quiet title={t('Editar perfil')} onRequestClose={() => void leave()} onClose={onClose} foot={<><Button data-cancela onClick={() => void leave()}>{t('Cancelar')}</Button><Button onClick={() => { if (look && !form.current?.checkValidity()) setLook(false); }} type="submit" form="perfil" variant="primary" disabled={busy || stage !== null || save.isPending}>{t('Guardar')}</Button></>}>
       <form ref={form} id="perfil" onSubmit={async (e: FormEvent) => {
         e.preventDefault();
         if (saving.current || busy) return;
@@ -50,7 +50,7 @@ export function EditProfile({ me, onClose }: { me: Me; onClose: () => void }) {
         <fieldset hidden={look} disabled={stage !== null} {...stylex.props(s.form, look && s.away)}>
         <Mold name={f.name ?? ''} line={f.bio || `@${f.handle}`} tone={f.tone} floor={f.floor} photo={f.photo} cover={f.cover} busy={busy} onPick={(k) => void up(k, k === 'photo' ? 640 : 1800)} onChange={set} />
         <Field label={t('Nome')} required maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} />
-        <Field label={t('Nome de utilizador')} required maxLength={20} pattern="[a-z0-9_.]{3,20}" hint={absolute(`/perfil/${f.handle}`)} value={f.handle} onChange={(e) => set({ handle: e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, '') })} />
+        <Field label={t('Nome de utilizador')} required maxLength={20} pattern="[a-z0-9_.]{3,20}" hint={t('Letras sem acentos, números, ponto ou traço em baixo.')} value={f.handle} onChange={(e) => set({ handle: e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, '') })} />
         <Area label={t('Sobre ti')} maxLength={200} value={f.bio} onChange={(e) => set({ bio: e.target.value })} /><Text kind="small">{(f.bio?.length ?? 0) > 120 ? t('{n} de 200', { n: f.bio!.length }) : t('Aparece em cima da capa. Uma frase curta lê-se melhor.')}</Text>
         <Field {...only('pronomes')} label={t('Pronomes')} maxLength={30} placeholder={t('ela, ele, elu…')} value={f.pronouns} onChange={(e) => set({ pronouns: e.target.value })} />
         <Part name={t('O que fazes e de onde és')} note={[...new Set([seenBy(me, 'trabalho'), seenBy(me, 'cidade')])].filter(Boolean).join(', ') || undefined} /><Field label={t('Trabalho')} maxLength={60} value={f.work} onChange={(e) => set({ work: e.target.value })} /><CityField label={t('Cidade')} value={f.city ?? ''} onChange={(city) => set({ city })} />

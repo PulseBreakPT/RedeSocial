@@ -75,8 +75,8 @@ const s = stylex.create({
   field: { display: 'grid', gap: 8, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
   hint: { fontSize: 13, fontWeight: 400, color: c.muted },
   input: {
-    width: '100%', minHeight: 44, paddingBlock: 10, paddingInline: 12, borderWidth: 1, borderStyle: 'solid', borderRadius: 12,
-    borderColor: { default: c.field, ':hover': c.ink, ':focus-visible': c.link }, backgroundColor: c.paper, color: c.ink,
+    width: '100%', minHeight: 44, paddingBlock: 10, paddingInline: 12, borderWidth: 1, borderStyle: 'solid', borderRadius: 16,
+    borderColor: { default: c.rule, ':hover': c.field, ':focus-visible': c.link }, backgroundColor: { default: c.hover, ':focus-visible': c.paper }, color: c.ink,
     fontSize: 16, fontWeight: 400, lineHeight: 1.45, outline: 'none', boxShadow: { default: `0 0 0 0 ${c.soft}`, ':focus-visible': `0 0 0 4px ${c.soft}` }, transitionProperty: 'border-color, box-shadow', transitionDuration: '320ms', transitionTimingFunction: ease.out,
     '::placeholder': { color: c.faint, opacity: 1 },
   },

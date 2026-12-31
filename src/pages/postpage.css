@@ -16,3 +16,5 @@
 .x-fio > div > article > * > :not(header) { padding-left: 60px; }
 .x-fio > div:not(:last-child)::before { content: ''; position: absolute; z-index: 1; top: 70px; bottom: -8px; left: 47px; width: 2px; background: var(--linha); }
 @media (max-width: 640px) { .x-fio { border-radius: 0; } .x-fio > div:not(:last-child)::before { left: 39px; } [data-area=p] ~ div [data-ficha] [data-texto][data-breve] { font-size: 25px; } }
+
+.x-volta > button { width: 44px; height: 44px; border-radius: 50%; background: light-dark(#fff, #20232c); } .x-volta > button:hover { background: light-dark(#dfe3ea, #2b2f3a); }
