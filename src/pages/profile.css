@@ -19,6 +19,9 @@
 [data-numeros] > button:hover { background: #ffffff1f; }
 [data-numeros] > button:focus-visible { outline-offset: -3px; }
 
+/* As fotografias da pessoa a encher a entrada, quando não escolheu uma capa. */
+.p-mural { position: absolute; inset: 0; overflow: hidden; background: #0f1117; } .p-mural > [data-capa] { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; animation: p-surge .46s ease both; } .p-mural span { position: relative; overflow: hidden; }
+@keyframes p-surge { from { opacity: 0; } }
 .p-vista { display: flex; gap: 4px; }
 .p-procura { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 16px; background: var(--folha); }
 .p-procura > :first-child { flex: 1; min-width: 0; }

@@ -1,0 +1,16 @@
+/* O ano inteiro, com as caras em cada mês. */
+.y-ano { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0 24px 24px; }
+.y-ano button { display: grid; align-content: space-between; justify-items: start; min-height: 96px; padding: 12px; border-radius: 16px; background: #ffffff14; color: #fff; text-align: left; transition: background-color .22s; }
+.y-ano b { font: 700 16px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.03em; }
+.y-ano button:disabled { background: #ffffff0a; } .y-ano button:disabled b { color: #a3a9b6; font-weight: 600; }
+.y-ano button:not(:disabled):hover { background: #ffffff29; } .y-ano button[aria-pressed=true] { background: #2a5cea; } .y-ano button[data-agora] { box-shadow: inset 0 0 0 2px #ffffff80; }
+.y-ano button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* A agenda: o mês à esquerda, os dias à direita. */
+.y-mes { display: grid; grid-template-columns: 152px minmax(0, 1fr); } .y-mes + .y-mes { border-top: 1px solid var(--linha); }
+.y-mes > header { padding: 24px 0 24px 24px; } .y-mes h2 { position: sticky; top: 88px; font: 700 25px/1.1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.045em; } .y-mes h2 small { display: block; margin-top: 4px; color: var(--apoio); font: 500 14px/1.3 'DM Sans', system-ui, sans-serif; letter-spacing: 0; }
+
+@media (max-width: 1240px) { .y-ano { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .y-ano { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 16px 16px; } .y-ano button { min-height: 80px; }
+  .y-mes { grid-template-columns: minmax(0, 1fr); } .y-mes > header { padding: 20px 16px 4px; } .y-mes h2 { position: static; display: flex; align-items: baseline; gap: 8px; }
+}
