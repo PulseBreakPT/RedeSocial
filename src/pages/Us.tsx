@@ -17,6 +17,7 @@ import { locale, t } from '../lib/i18n';
 import { REACTION } from '../lib/reactions';
 import { ago, count, download, firstName, fullDate, plural } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
+import { ADois, Caminho } from '../features/montra/momentos';
 import { Avatar, Button, Card, Empty, Go, GoButton, Heading, Icon } from '../ui/controls';
 import { Chips, Menu, Pad, Row } from '../ui/kit';
 import { openPhotos } from '../ui/media';
@@ -57,6 +58,7 @@ export default function Us() {
             {given.map(([label, a, b]) => <div key={label}><b>{count(a)}</b><span>{label}</span><b>{count(b)}</b><i aria-hidden="true">{a > 0 && <u style={{ flexGrow: a }} />}{(b > 0 || !a) && <s style={{ flexGrow: b || 1 }} />}</i></div>)}</div>}
         </div></section>
         <Card><ul><Row lead={<Icon as={MessageCircle} />} title={data.talked ? t('Falaram {when}', { when: ago(data.talked) }) : t('Ainda não meteram conversa por aqui')} sub={data.talked && Date.now() - data.talked > 30 * 864e5 ? t('Já lá vai um tempinho.') : undefined}>{!p.memorial && (!data.talked || Date.now() - data.talked > 30 * 864e5) && <Button small onClick={() => void chat(p.id)}>{t('Dizer olá')}</Button>}</Row><Row lead={<Icon as={CalendarDays} />} title={data.met ? t('Estiveram juntos {when}', { when: ago(data.met.at) }) : t('Ainda não foram juntos a nenhum encontro')} sub={data.met?.name} {...(data.met && { to: `/eventos/${data.met.id}` })}>{!p.memorial && !data.met && !data.events.length && <Button small onClick={() => openPlan({ who: [p] })}>{t('Marcar o primeiro')}</Button>}</Row></ul></Card>
+        <Caminho who={p} since={data.since} /><ADois who={p} />
         <Card style={s.list}><Pad><Heading>{t('Recordações dos dois')}</Heading>{years.length > 1 && <Chips row label={t('Ano')} value={year} onChange={setYear} options={[['', t('Todos')], ...years.map((y) => [y, y] as const)]} />}</Pad>
           {moments.length ? <ul>{moments.map((m) => { const [label, icon] = m.reaction ? REACTION[m.reaction] : KIND[m.kind] ?? KIND.comentario!; return <li key={m.id} {...stylex.props(s.line, m.mine && s.mine)}><Avatar who={m.mine ? me : p} size={40} /><Go to={m.href} style={[s.say, m.mine && s.sayMine]}><span {...stylex.props(s.kind)}><Icon as={icon} size={14} filled={m.reaction === 'gosto'} style={!!m.reaction && s.love} />{t(label)}, {ago(m.at)}</span>{m.text}</Go></li>; })}</ul>
             : <Empty icon={HeartHandshake} title={t('Ainda está tudo por contar')} action={p.memorial ? undefined : <GoButton to={`/perfil/${p.handle}`}>{t('Ver o que {name} publicou', { name })}</GoButton>}>{t('O que forem dizendo e partilhando os dois vai ficando aqui.')}</Empty>}</Card>

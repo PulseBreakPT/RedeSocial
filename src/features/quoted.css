@@ -1,9 +1,9 @@
 /* A publicação citada: um cartão dentro do cartão, com as fotografias encostadas ao fundo. */
-.q-cartao { overflow: hidden; border: 1px solid var(--edge); border-radius: 16px; color: var(--ink); transition: background-color .15s; } .q-cartao > a { display: block; } .q-cartao > a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; border-radius: 16px; }
+.q-cartao { overflow: hidden; border: 1px solid var(--edge); border-radius: 16px; color: var(--ink); transition: background-color .22s; } .q-cartao > a { display: block; } .q-cartao > a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; border-radius: 16px; }
 @media (hover: hover) { .q-cartao:has(> a:hover) { background: var(--inset); } }
 .q-corpo { display: grid; gap: 4px; padding: 12px 14px; line-height: 1.45; }
 .q-quem { display: flex; align-items: center; gap: 8px; min-width: 0; } .q-quem strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
 .q-leve { flex-shrink: 0; color: var(--muted); font-size: 13px; }
 .q-texto { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; font-size: 16px; white-space: pre-line; overflow-wrap: anywhere; }
 .q-fotos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; width: 100%; max-height: 360px; } .q-fotos > span { position: relative; display: block; overflow: hidden; min-height: 0; background: var(--inset); }
-.q-fotos b { position: absolute; inset: 0; display: grid; place-items: center; background: #1919198c; color: #fff; font-size: 25px; }
+.q-fotos b { position: absolute; inset: 0; display: grid; place-items: center; background: #14171f8c; color: #fff; font-size: 25px; }

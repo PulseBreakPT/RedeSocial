@@ -2,7 +2,7 @@
 .dica {
   position: fixed; inset: auto; left: 0; top: 0; overflow: visible; margin: 0; border: 0; pointer-events: none;
   display: none; align-items: center; gap: 8px; width: max-content; max-width: min(240px, calc(100vw - 16px)); padding: 6px 10px; border-radius: 8px;
-  background: #191919; color: #fff; box-shadow: 0 0 0 1px #ffffff38, 0 8px 20px -8px #0009; font: 600 13px/1.35 'DM Sans', system-ui, sans-serif;
+  background: #14171f; color: #fff; box-shadow: 0 0 0 1px #ffffff38, 0 8px 20px -8px #0009; font: 600 13px/1.35 'DM Sans', system-ui, sans-serif;
 }
 .dica:popover-open, .dica[data-aberta] { display: flex; }
 .dica > span { overflow-wrap: anywhere; text-wrap: balance; }
@@ -11,7 +11,13 @@
 .dica[data-lado='cima'] i { bottom: -4px; left: calc(var(--seta) - 4px); box-shadow: 1px 1px 0 #ffffff38; }
 .dica[data-lado='baixo'] i { top: -4px; left: calc(var(--seta) - 4px); box-shadow: -1px -1px 0 #ffffff38; }
 .dica[data-lado='direita'] i { left: -4px; top: calc(var(--seta) - 4px); box-shadow: -1px 1px 0 #ffffff38; }
-@media (prefers-reduced-motion: no-preference) { :root:not([data-calmo='1']) .dica[data-nova] { animation: dica .13s ease-out; } @keyframes dica { from { opacity: 0; scale: .96; } } }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-calmo='1']) .dica[data-nova] { animation: dica .2s ease-out; } @keyframes dica { from { opacity: 0; scale: .96; } } }
 /* O que falta num campo, por baixo dele. */
-.aviso { position: fixed; inset: auto; margin: 0; border: 0; max-width: min(320px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 12px; background: #191919; color: #fff; box-shadow: 0 0 0 1px #ffffff38, 0 8px 20px -8px #0009; font: 600 14px/1.35 'DM Sans', system-ui, sans-serif; }
+.aviso { position: fixed; inset: auto; margin: 0; border: 0; max-width: min(320px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 12px; background: #14171f; color: #fff; box-shadow: 0 0 0 1px #ffffff38, 0 8px 20px -8px #0009; font: 600 14px/1.35 'DM Sans', system-ui, sans-serif; }
 .aviso::before { content: ''; position: absolute; left: 20px; top: -4px; width: 8px; height: 8px; rotate: 45deg; background: inherit; }
+
+/* O que se desdobra numa página abre à altura do que traz, em vez de aparecer inteiro. */
+@supports (interpolate-size: allow-keywords) { @media (prefers-reduced-motion: no-preference) {
+  html:not([data-calmo='1']) details { interpolate-size: allow-keywords; } html:not([data-calmo='1']) details::details-content { height: 0; opacity: 0; overflow: clip; transition: height 440ms cubic-bezier(.3,.3,.1,1), opacity 340ms ease-out, content-visibility 440ms allow-discrete; }
+  html:not([data-calmo='1']) details[open]::details-content { height: auto; opacity: 1; }
+} }

@@ -36,11 +36,11 @@ export function adopt(el: HTMLElement) { if (sheets.has(el)) return; sheets.set(
 /** Depois de o React a tirar, a janela fica um instante para sair pelo sítio certo. Já não se lhe pode tocar. */
 export function leave(el: HTMLElement) {
   const s = sheets.get(el); size.unobserve(el); if (!s?.high || still() || !el.animate) return; sheets.delete(el);
-  const shade = document.createElement('div'); shade.setAttribute('aria-hidden', 'true'); Object.assign(shade.style, { position: 'fixed', inset: '0', zIndex: '58', pointerEvents: 'none', backgroundColor: '#19191999' }); document.body.append(shade);
+  const shade = document.createElement('div'); shade.setAttribute('aria-hidden', 'true'); Object.assign(shade.style, { position: 'fixed', inset: '0', zIndex: '58', pointerEvents: 'none', backgroundColor: '#14171f99' }); document.body.append(shade);
   const fade = shade.animate([{ opacity: Number(el.style.getPropertyValue('--fundo') || 1) }, { opacity: 0 }], { duration: TIME.medio, easing: OUT, fill: 'forwards' }); fade.onfinish = fade.oncancel = () => shade.remove(); if (el.dataset.saiu !== undefined) return;
   el.inert = true; el.setAttribute('aria-hidden', 'true'); el.removeAttribute('open'); Object.assign(el.style, { display: 'block', position: 'fixed', zIndex: '59', inset: '0', pointerEvents: 'none', animationName: 'none' }); document.body.append(el);
   const gone = () => el.remove(), r = seen(s.from); if (r) return morph(el, s.from!, r, false, gone);
-  const a = el.animate(phone() ? [{ transform: 'none' }, { transform: 'translateY(100%)' }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px)' }], { duration: phone() ? TIME.medio : TIME.curto, easing: OUT, fill: 'forwards' }); a.onfinish = a.oncancel = gone;
+  const a = el.animate(phone() ? [{ transform: 'none' }, { transform: 'translateY(100%)' }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(20px)' }], { duration: phone() ? TIME.medio : TIME.curto, easing: OUT, fill: 'forwards' }); a.onfinish = a.oncancel = gone;
 }
 
 /** `p` é a altura que se vê. Acima do natural resiste, abaixo do meio desce inteira. */

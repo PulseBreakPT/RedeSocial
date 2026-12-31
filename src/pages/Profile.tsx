@@ -57,6 +57,8 @@ import { PostSkeleton } from '../ui/Skeleton';
 import { tiltRail } from '../ui/gesture';
 import { toast } from '../ui/toast';
 import { wary } from '../ui/wary';
+import { QuebraGelo } from '../features/montra/gente';
+import { Contar } from '../features/montra/descobrir';
 
 const s = stylex.create({
   // O mesmo aro da faixa de histórias: azul por ver, dourado de amigos chegados, cinzento já visto.
@@ -131,7 +133,7 @@ export default function Profile() {
         <Columns side={<><About who={who} mine={mine} />{!who.hidden && !by && <Circle who={who} />}</>}>
           {by && <Looking as={by === 'publico' ? t('É isto que vê quem ainda não te conhece.') : t('É isto que {name} vê.', { name: friends?.find((p) => p.id === by)?.name ?? t('um amigo') })} stop={() => look()} />}
           {kin === who.id && !mine && <Kin who={who} onClose={() => setKin('')} />}
-          {who.friendship === 'amigo' && !mine && !by && tab === 'tudo' && <Bond who={who} />}{who.friendship !== 'amigo' && !mine && !by && common && common.length > 1 && <div {...stylex.props(who.counts.friends !== null && narrow.wide)}><FaceRail title={t('Quem têm em comum')} people={common} /></div>}
+          {who.friendship === 'amigo' && !mine && !by && tab === 'tudo' && <Bond who={who} />}{!mine && !by && tab === 'tudo' && !who.hidden && <QuebraGelo who={who} />}{mine && !by && tab === 'tudo' && <Contar />}{who.friendship !== 'amigo' && !mine && !by && common && common.length > 1 && <div {...stylex.props(who.counts.friends !== null && narrow.wide)}><FaceRail title={t('Quem têm em comum')} people={common} /></div>}
           <Hooks who={who} mine={mine || !!by} />
           {who.highlights.length > 0 && !who.hidden && <div ref={tiltRail} role="group" aria-label={t('Destaques')} {...stylex.props(s.highlights)}>{who.highlights.map((h) => <button key={h.id} type="button" onClick={() => openHighlight(h.id)} onContextMenu={(e) => { if (mine) { e.preventDefault(); openHighlights(h); } }} {...stylex.props(s.high)}><span {...stylex.props(s.halo)}><span data-mar="capa" {...stylex.props(s.disc, s.full, PAPERS[h.cover?.tone ?? who.tone])}>{h.cover?.media?.kind === 'foto' ? <Photo id={h.cover.media.id} /> : emojiOf(h.cover) ?? <Icon as={Star} />}</span></span><span {...stylex.props(s.highName)}>{h.name}</span></button>)}{mine && <button type="button" onClick={() => openHighlights()} {...stylex.props(s.high)}><span {...stylex.props(s.disc)}><Icon as={Plus} /></span>{t('Novo')}</button>}</div>}
           {tab === 'tudo' && !who.hidden && !by && <Around who={who} mine={mine} />}

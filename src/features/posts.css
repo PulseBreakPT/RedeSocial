@@ -1,6 +1,6 @@
 /* A publicação lê-se como uma fala: a cara à esquerda e, na mesma coluna, o texto, as imagens e o que se pode fazer.
    Um fio liga-a à resposta que mais interessa. As cores de gostar, republicar e guardar vêm do cartão. */
-article[data-p] > div { --lado: 24px; background-color: light-dark(#fff, #191919); }
+article[data-p] > div { --lado: 24px; background-color: light-dark(#fff, #171a21); }
 article[data-p] > div:not([data-ficha]) { margin: 0; padding-bottom: 4px; border: 0; border-bottom: 1px solid light-dark(#e9eaed, #333); border-radius: 0; }
 [data-p] > :not([data-ficha]) {
   & > header { margin-top: 14px; padding-left: 52px; }
@@ -14,7 +14,7 @@ article[data-p] > div:not([data-ficha]) { margin: 0; padding-bottom: 4px; border
 [data-p] [data-media] { width: auto; margin: 10px var(--lado) 0; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px light-dark(#0000000f, #ffffff1a); }
 [data-p] button[data-media] { width: calc(100% - 2 * var(--lado)); }
 [data-interacoes] { margin: 6px calc(var(--lado) - 10px) 0; padding: 0; border: 0; justify-content: flex-start; gap: clamp(0px, 2cqi, 16px); }
-[data-interacoes] > button, [data-interacoes] > span > [data-gostar] { padding-inline: 10px; gap: 4px; transition: color .16s, background-color .16s, scale .14s; }
+[data-interacoes] > button, [data-interacoes] > span > [data-gostar] { padding-inline: 10px; gap: 4px; transition: color .24s, background-color .24s, scale .22s; }
 [data-interacoes] [data-guardar] { margin-left: auto; }
 [data-interacoes] [data-acao] { display: none; }
 [data-interacoes] [data-quantidade] { display: inline; }
@@ -44,7 +44,7 @@ article[data-p] > div:not([data-ficha]) { margin: 0; padding-bottom: 4px; border
   [data-interacoes] [data-comentar]:hover, [data-interacoes] [data-comentar][aria-expanded=true] { color: light-dark(#2a5cea, #aec1f7); background: light-dark(#edf2ff, #23325b); }
   [data-interacoes] [data-gostar]:hover { color: light-dark(#ba1c4b, #ff86a4); background: light-dark(#fff0f4, #492236); }
   [data-interacoes] [data-guardar]:hover { color: light-dark(#905400, #f8cb6a); background: light-dark(#fff6e3, #463522); }
-  [data-responder]:hover > span:last-child { background-color: light-dark(#e5e5e5, #333); }
+  [data-responder]:hover > span:last-child { background-color: light-dark(#e0e4eb, #333); }
 }
 @media (max-width: 640px) {
   article[data-p] > div { --lado: 16px; }

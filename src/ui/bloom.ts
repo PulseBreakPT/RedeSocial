@@ -2,7 +2,7 @@
 import { still } from './motion';
 
 export interface From { x: number; y: number; w: number; h: number }
-const OUT = 'cubic-bezier(.2,.8,.2,1)';
+const OUT = 'cubic-bezier(.3,.3,.1,1)';
 /** A caixa recortada até ao tamanho do botão e posta em cima dele. */
 export function folded(t: { left: number; top: number; width: number; height: number }, at: From) {
   const w = Math.min(at.w, t.width), h = Math.min(at.h, t.height), x = Math.min(Math.max(at.x + at.w / 2 - t.left, w / 2), t.width - w / 2), y = Math.min(Math.max(at.y + at.h / 2 - t.top, h / 2), t.height - h / 2);
@@ -12,6 +12,6 @@ export function folded(t: { left: number; top: number; width: number; height: nu
 export function bloom(el: HTMLElement, at: From, open: boolean, then?: () => void): boolean {
   const t = el.getBoundingClientRect(); if (still() || !el.animate || !t.width || at.y + at.h < 0 || at.y > innerHeight) { then?.(); return false; }
   const small = folded(t, at), full = { transform: 'none', clipPath: `inset(-40px round 24px)` }; el.style.animationName = 'none';
-  const a = el.animate(open ? [{ ...small, opacity: 0.4 }, { opacity: 1, offset: 0.35 }, { ...full, opacity: 1 }] : [{ ...full, opacity: 1 }, { opacity: 1, offset: 0.6 }, { ...small, opacity: 0 }], { duration: open ? 220 : 160, easing: OUT, fill: open ? 'none' : 'forwards' });
+  const a = el.animate(open ? [{ ...small, opacity: 0.4 }, { opacity: 1, offset: 0.35 }, { ...full, opacity: 1 }] : [{ ...full, opacity: 1 }, { opacity: 1, offset: 0.6 }, { ...small, opacity: 0 }], { duration: open ? 340 : 240, easing: OUT, fill: open ? 'none' : 'forwards' });
   if (then) a.onfinish = a.oncancel = then; return true;
 }

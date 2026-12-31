@@ -27,7 +27,7 @@ export function useGlide<T extends HTMLElement>(selector: string, fit?: (pill: H
     const look = getComputedStyle(p), [a = 0, b = 0] = look.translate.split(' ').map(parseFloat), from = { x: a, y: b || 0, w: parseFloat(look.width), h: parseFloat(look.height) }; p.dataset.em = goal; p.style.transition = 'none';
     Object.assign(p.style, { opacity: '1', width: `${w}px`, height: `${h}px`, translate: `${x}px ${y}px` }); fit?.(p, on, box.current!);
     p.getAnimations?.().forEach((k) => k.cancel()); if (jump || still() || !p.animate) return; const at = (x: number, y: number, w: number, h: number) => ({ translate: `${x}px ${y}px`, width: `${w}px`, height: `${h}px` }), l = Math.min(from.x, x), t = Math.min(from.y, y);
-    p.animate([{ ...at(from.x, from.y, from.w, from.h), easing: 'ease-out' }, { ...at(l, t, Math.max(from.x + from.w, x + w) - l, Math.max(from.y + from.h, y + h) - t), offset: 0.42, easing: 'cubic-bezier(.2,.8,.2,1)' }, at(x, y, w, h)], 290);
+    p.animate([{ ...at(from.x, from.y, from.w, from.h), easing: 'ease-out' }, { ...at(l, t, Math.max(from.x + from.w, x + w) - l, Math.max(from.y + from.h, y + h) - t), offset: 0.42, easing: 'cubic-bezier(.3,.3,.1,1)' }, at(x, y, w, h)], 460);
   }, [selector, fit]);
   useLayoutEffect(() => place(false));
   // Ao mudar de tamanho acompanha logo, sem deslizar. A primeira chamada do observador é só o tamanho inicial.
@@ -46,13 +46,21 @@ export function useHandoff(ref: RefObject<HTMLElement | null>) {
         if (el.isConnected || !host.isConnected) return;
         const fresh = [...host.children].filter((x) => !before.has(x)).flatMap((x) => (getComputedStyle(x).display === 'contents' ? [...x.children] : [x])); if (!fresh.length) return;
         // Um brilho passa da esquerda para a direita: atrás dele fica o conteúdo, à frente ainda está o esqueleto.
-        const sweep = (x: Element, a: string, b: string) => { const mask = `linear-gradient(90deg, ${a} 46%, ${b} 54%)`; return x.animate([{ maskImage: mask, maskSize: '220% 100%', maskPosition: '100% 0' }, { maskImage: mask, maskSize: '220% 100%', maskPosition: '0% 0' }], { duration: 290, easing: 'ease-out', fill: x === ghost ? 'forwards' : 'none' }); };
+        const sweep = (x: Element, a: string, b: string) => { const mask = `linear-gradient(90deg, ${a} 46%, ${b} 54%)`; return x.animate([{ maskImage: mask, maskSize: '220% 100%', maskPosition: '100% 0' }, { maskImage: mask, maskSize: '220% 100%', maskPosition: '0% 0' }], { duration: 460, easing: 'ease-out', fill: x === ghost ? 'forwards' : 'none' }); };
         fresh.slice(0, 8).forEach((x) => sweep(x, '#000', 'transparent'));
         ghost.removeAttribute('aria-label'); ghost.removeAttribute('aria-busy'); ghost.setAttribute('aria-hidden', 'true');
         Object.assign(ghost.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', zIndex: '4', pointerEvents: 'none' });
-        document.body.append(ghost); const shine = document.createElement('i'); Object.assign(shine.style, { position: 'absolute', insetBlock: '0', left: '0', width: '30%', background: 'linear-gradient(90deg, transparent, light-dark(#ffffffcc, #ffffff24), transparent)' }); ghost.style.overflow = 'hidden'; ghost.append(shine); shine.animate([{ translate: '-60% 0' }, { translate: '300% 0' }], { duration: 290, easing: 'ease-out' });
+        document.body.append(ghost); const shine = document.createElement('i'); Object.assign(shine.style, { position: 'absolute', insetBlock: '0', left: '0', width: '30%', background: 'linear-gradient(90deg, transparent, light-dark(#ffffffcc, #ffffff24), transparent)' }); ghost.style.overflow = 'hidden'; ghost.append(shine); shine.animate([{ translate: '-60% 0' }, { translate: '300% 0' }], { duration: 460, easing: 'ease-out' });
         const bye = sweep(ghost, 'transparent', '#000'); bye.onfinish = bye.oncancel = () => ghost.remove();
       });
     };
   }, [ref]);
 }
+
+/** Para `ref` no que o React tira logo da página: fica uma cópia no mesmo sítio, já sem se lhe poder tocar, a esbater-se. `dy` é para onde sai. */
+export const parting = (dy = 8) => (el: HTMLElement | null) => () => {
+  if (!el?.animate || !el.isConnected || document.hidden || still()) return; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight || Number(getComputedStyle(el).opacity) < 0.5) return;
+  const ghost = el.cloneNode(true) as HTMLElement; for (const k of ['popover', 'id', 'role', 'aria-label']) ghost.removeAttribute(k); ghost.inert = true; ghost.setAttribute('aria-hidden', 'true');
+  Object.assign(ghost.style, { position: 'fixed', inset: 'auto', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', zIndex: '80', pointerEvents: 'none', animationName: 'none', translate: '', transform: 'none' }); document.body.append(ghost);
+  const a = ghost.animate([{ opacity: 1 }, { opacity: 0, translate: `0 ${dy}px`, scale: '.96' }], { duration: 240, easing: 'ease-out', fill: 'forwards' }); a.onfinish = a.oncancel = () => ghost.remove();
+};

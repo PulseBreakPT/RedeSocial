@@ -4,7 +4,7 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 
 ## Regras
 
-1. **Três durações, duas curvas.** 160 ms responde a um toque, 220 ms aparece ou sai, 290 ms vai de um sítio para outro. Nada do que se usa passa de 300 ms; o que se abre muitas vezes ao dia, como a paleta de comandos, não tem animação nenhuma. `OUT` para chegar, `SPRING` para o que tem peso. Estão em `src/ui/motor/spring.ts`; `spring.test.ts` recusa outra curva.
+1. **Três durações, duas curvas.** 240 ms responde a um toque, 340 ms aparece ou sai, 460 ms vai de um sítio para outro. Nada do que se usa passa de meio segundo, e nada fica abaixo do que se consegue ver: a 160 ms, com quase todo o caminho feito no primeiro quarto do tempo, o movimento parecia um salto. A curva `OUT` parte à velocidade do dedo e trava devagar; `SPRING` é para o que tem peso. Estão em `src/ui/motor/spring.ts`; `spring.test.ts` recusa outra curva. A paleta de comandos continua sem animação, porque se abre muitas vezes ao dia.
 2. **Quem manda é o dedo.** Durante um gesto, a peça segue o dedo ponto por ponto. Ao largar, a mola parte da velocidade que ele levava e pode agarrar-se a meio.
 3. **Só se anima o que mudou.** O resto da página continua a responder.
 4. **O aparelho decide a quantidade.** `measure()` mede as imagens enquanto se mexe na página. Duas medidas más seguidas ligam `data-leve`: saem o desfoque, a luz, a profundidade e as ondas. Quatro boas voltam a pô-los. Nas definições escolhe-se à mão.
@@ -53,6 +53,8 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 | 45 | Interruptor que estica, coração que balança como líquido, bolha das barras de valor que tomba com a velocidade, marca dos separadores com a frente à frente | `ui/life.ts`, `ui/motion.ts` `useGlide` | Muda logo |
 | 46 | O brilho do esqueleto destapa o conteúdo | `ui/motion.ts` `useHandoff` | Troca imediata |
 | 47 | Sons curtos dos gestos, desligados de origem | `ui/motor/som.ts`, Definições | Não depende do movimento |
+| 48 | O que sai também se vê sair: reações, avisos e cartões de pessoa esbatem-se no sítio | `ui/motion.ts` `parting` | Sai logo |
+| 49 | O que se desdobra abre à altura do que traz | `ui/tip.css` `details` | Abre logo |
 | 30 | Alternativas paradas | todos, com `still()` | |
 
 O motor carrega-se depois da página (`ui/life.ts`). Antes disso, ou se falhar, tudo funciona sem ele: `lib/motor.ts` só guarda ligações opcionais.

@@ -8,17 +8,17 @@ import { t } from '../lib/i18n';
 import { IconButton } from './controls';
 import { swallow } from './swallow';
 
-const rise = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(12px)' } });
-const sheet = stylex.keyframes({ '0%': { transform: 'translateY(100%)' }, '62%': { transform: 'translateY(-10px)' }, '82%': { transform: 'translateY(3px)' }, '100%': { transform: 'translateY(0)' } });
+const rise = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(24px)' } });
+const sheet = stylex.keyframes({ '0%': { transform: 'translateY(100%)' }, '100%': { transform: 'translateY(0)' } });
 const s = stylex.create({
   dialog: {
     width: { default: 'min(560px, calc(100vw - 32px))', [bp.phone]: '100vw' }, maxWidth: 'none', maxHeight: { default: 'calc(100dvh - 48px)', [bp.phone]: '92dvh' },
     marginBlock: { default: 'auto', [bp.phone]: 'auto 0' }, marginInline: 'auto', padding: 0, borderWidth: 0,
     borderRadius: { default: 24, [bp.phone]: '24px 24px 0 0' }, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, overflow: 'hidden',
-    animationName: { default: rise, [bp.phone]: sheet }, animationDuration: { default: '200ms', [bp.phone]: '280ms' }, animationTimingFunction: ease.out,
+    animationName: { default: rise, [bp.phone]: sheet }, animationDuration: { default: '320ms', [bp.phone]: '440ms' }, animationTimingFunction: ease.out,
     // O painel do telemóvel sobe um pouco mais do que precisa: a sombra tapa a folga em baixo.
     ':modal': { boxShadow: { default: null, [bp.phone]: `0 24px 0 0 ${c.paper}` } },
-    '::backdrop': { backgroundColor: '#19191999' },
+    '::backdrop': { backgroundColor: '#14171f99' },
   },
   wide: { width: { default: 'min(860px, calc(100vw - 32px))', [bp.phone]: '100vw' } },
   foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8, paddingBlock: '12px max(12px, env(safe-area-inset-bottom))', paddingInline: 20, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, backgroundColor: c.paper },

@@ -33,7 +33,7 @@ export const setTone = (theme: Tone) => setPrefs({ theme });
 export function applyPrefs() {
   const look = tone(), dark = look === 'dark', el = document.documentElement, css = stylex.props(s.root, dark ? s.dark : s.light, prefs.contrast && contrast, s.size(`${prefs.size}%`));
   el.className = css.className ?? ''; el.setAttribute('style', Object.entries(css.style ?? {}).map(([k, v]) => `${k}:${v}`).join(';'));
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', look === 'dark' ? '#141414' : '#ffffff'); el.toggleAttribute('data-misto', look === 'misto');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', look === 'dark' ? '#12141a' : '#ffffff'); el.toggleAttribute('data-misto', look === 'misto');
   el.dataset.calmo = prefs.calm ? '1' : ''; el.dataset.sublinhado = prefs.underline ? '1' : ''; el.dataset.folga = prefs.airy ? '1' : ''; el.dataset.efeitos = prefs.effects;
 }
 export function setPrefs(change: Partial<Prefs>) {

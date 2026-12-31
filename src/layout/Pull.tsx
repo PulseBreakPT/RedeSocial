@@ -11,7 +11,7 @@ import { feel } from '../lib/touch';
 
 const FAR = 72, turn = stylex.keyframes({ to: { transform: 'rotate(360deg)' } });
 const s = stylex.create({
-  disc: { position: 'fixed', zIndex: 8, top: 'calc(64px + env(safe-area-inset-top))', left: { default: 'calc(50% + 126px)', [bp.compact]: '50%' }, display: 'grid', placeItems: 'center', width: 42, height: 42, marginLeft: -21, borderRadius: '50%', backgroundColor: c.paper, color: c.link, boxShadow: c.float, opacity: 0, pointerEvents: 'none', transitionProperty: 'translate, opacity', transitionDuration: '220ms' },
+  disc: { position: 'fixed', zIndex: 8, top: 'calc(64px + env(safe-area-inset-top))', left: { default: 'calc(50% + 126px)', [bp.compact]: '50%' }, display: 'grid', placeItems: 'center', width: 42, height: 42, marginLeft: -21, borderRadius: '50%', backgroundColor: c.paper, color: c.link, boxShadow: c.float, opacity: 0, pointerEvents: 'none', transitionProperty: 'translate, opacity', transitionDuration: '340ms' },
   spin: { animationName: turn, animationDuration: '800ms', animationTimingFunction: 'linear', animationIterationCount: 'infinite' },
 });
 /** Alguma caixa entre o dedo e a página já rolou, ou o gesto pertence a um controlo. */

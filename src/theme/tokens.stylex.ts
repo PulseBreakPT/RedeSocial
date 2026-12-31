@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-// A estrutura e os neutros vêm do sistema visual do WoobzY (frontend/src/styles/tokens.css).
+// A estrutura vem do sistema visual do WoobzY. Os neutros levam uma ponta do azul da marca, para o cinzento e o azul serem da mesma família.
 // A cor é rara e cada uma quer dizer uma só coisa, em todo o site:
 //   azul  (solid, link, soft)  o que está escolhido, ativo ou é novo para ti
 //   azul  (act)                os botões principais; os secundários são cinzentos
@@ -25,20 +25,20 @@ export const bp = stylex.defineConsts({
 });
 
 export const c = stylex.defineVars({
-  deck: 'light-dark(#ffffff, #141414)',
-  deck2: 'light-dark(#f9f9f9, #292929)',
-  deck3: 'light-dark(#dfdfdf, #424242)',
-  wash: 'light-dark(#ffffff, #0e0e0e)',
-  paper: 'light-dark(#ffffff, #191919)',
-  inset: 'light-dark(#f6f6f6, #242424)',
-  hover: 'light-dark(#f0f0f0, #333333)',
-  edge: 'light-dark(#e5e5e5, #404040)',
-  rule: 'light-dark(#ededed, #333333)',
-  field: 'light-dark(#858585, #939393)',
-  ink: 'light-dark(#191919, #ffffff)',
-  second: 'light-dark(#404040, #e2e2e2)',
-  muted: 'light-dark(#5c5c5c, #c5c5c5)',
-  faint: 'light-dark(#696969, #b8b8b8)',
+  deck: 'light-dark(#ffffff, #12141a)',
+  deck2: 'light-dark(#f6f7fa, #23262f)',
+  deck3: 'light-dark(#dcdfe7, #3b3f4b)',
+  wash: 'light-dark(#ffffff, #0c0e13)',
+  paper: 'light-dark(#ffffff, #171a21)',
+  inset: 'light-dark(#f4f6f9, #20232c)',
+  hover: 'light-dark(#eceff4, #2b2f3a)',
+  edge: 'light-dark(#e0e4eb, #373c48)',
+  rule: 'light-dark(#e8ebf0, #292d37)',
+  field: 'light-dark(#7f8593, #8b91a0)',
+  ink: 'light-dark(#14171f, #f8f9fc)',
+  second: 'light-dark(#383d49, #dfe2ea)',
+  muted: 'light-dark(#565b68, #c0c5d1)',
+  faint: 'light-dark(#636876, #b0b6c3)',
   solid: 'light-dark(#2a5cea, #2a5cea)',
   solidHover: 'light-dark(#1f49c8, #2f57d8)',
   onSolid: '#ffffff',
@@ -46,12 +46,12 @@ export const c = stylex.defineVars({
   actHover: 'light-dark(#1f49c8, #2f57d8)',
   onAct: '#ffffff',
   link: 'light-dark(#2a5cea, #a0b6f6)',
-  soft: 'light-dark(#edf1fe, #292929)',
+  soft: 'light-dark(#e9effe, #1f2944)',
   like: 'light-dark(#d42a55, #ff7393)',
   live: 'light-dark(#127a44, #43cf89)',
   saved: 'light-dark(#a86400, #f2b93b)',
   danger: 'light-dark(#bc001d, #ffb09f)',
-  float: '0 2px 6px light-dark(#19191912, transparent), 0 16px 40px -12px light-dark(#19191933, #0009)',
+  float: '0 1px 2px light-dark(#14171f14, #0006), 0 8px 20px -6px light-dark(#14171f1f, #0008), 0 28px 56px -20px light-dark(#14171f38, #000a)',
 });
 
 // Os botões que dizem sim e não. A mesma luz, saturação e contraste do azul (`solid`), só com outro tom; no verde é o máximo que o ecrã mostra.
@@ -65,4 +65,4 @@ export const font = stylex.defineConsts({
   figures: 'Manrope, "DM Sans", system-ui, sans-serif',
 });
 
-export const ease = stylex.defineConsts({ out: 'cubic-bezier(.2,.8,.2,1)', spring: 'cubic-bezier(.2,.8,.2,1)' });
+export const ease = stylex.defineConsts({ out: 'cubic-bezier(.3,.3,.1,1)', spring: 'cubic-bezier(.3,.3,.1,1)' });

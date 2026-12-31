@@ -17,7 +17,7 @@ const TOUCH = '@media (pointer: coarse)';
 const sweep = stylex.keyframes({ from: { transform: 'translateX(-100%)' }, to: { transform: 'translateX(300%)' } });
 const draw = stylex.keyframes({ from: { strokeDashoffset: 1 } });
 const s = stylex.create({
-  drawn: { strokeDasharray: 1, strokeDashoffset: 0, animationName: draw, animationDuration: '280ms', animationTimingFunction: ease.out },
+  drawn: { strokeDasharray: 1, strokeDashoffset: 0, animationName: draw, animationDuration: '440ms', animationTimingFunction: ease.out },
   btn: {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, maxWidth: '100%',
     paddingBlock: 8, paddingInline: 16, borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', borderRadius: 99,
@@ -26,7 +26,9 @@ const s = stylex.create({
     scale: { default: null, ':active:not(:disabled)': 0.97 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2,
   },
+  // Luz em cima e sombra curta: o botão cheio tem matéria, sem deixar de ser liso.
   primary: {
+    backgroundImage: { default: 'linear-gradient(#ffffff12, #ffffff00)', ':disabled': 'none' }, boxShadow: { default: 'inset 0 1px #ffffff24, 0 1px 2px #14171f33', ':disabled': 'none' },
     backgroundColor: { default: c.act, ':hover:not(:disabled)': c.actHover, ':disabled': c.hover },
     color: { default: c.onAct, ':disabled': c.muted },
   },
@@ -45,13 +47,13 @@ const s = stylex.create({
   // O recorte encolhe o botão até ficar uma barra; em repouso é maior do que ele, para não cortar o foco.
   morph: { position: 'relative', clipPath: 'inset(-6px round 99px)' },
   bar: { backgroundImage: 'none', boxShadow: 'none', clipPath: 'inset(calc(50% - 5px) 0px round 5px)', color: { default: 'transparent', ':disabled': 'transparent' }, backgroundColor: { default: c.edge, ':hover': c.edge, ':disabled': c.edge }, cursor: 'progress' },
-  barFill: { position: 'absolute', inset: 0, backgroundColor: c.solid, transformOrigin: 'left', transitionProperty: 'transform', transitionDuration: '220ms', transitionTimingFunction: ease.out },
+  barFill: { position: 'absolute', inset: 0, backgroundColor: c.solid, transformOrigin: 'left', transitionProperty: 'transform', transitionDuration: '340ms', transitionTimingFunction: ease.out },
   barAt: (scale: string) => ({ transform: scale }),
   barSweep: { right: 'auto', width: '34%', animationName: sweep, animationDuration: '1s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
   icon: {
     position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: 44, height: 44, /* Ao toque responde em 48 pontos, sem crescer no que se vê. */ '::before': { content: '""', position: 'absolute', inset: -2 }, borderRadius: '50%', color: c.second,
     backgroundColor: { default: 'transparent', ':hover': c.hover },
-    transitionProperty: 'background-color, color, scale', transitionDuration: { default: '150ms, 150ms, 280ms', ':active': '150ms, 150ms, 90ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.spring}`, scale: { default: null, ':active:not(:disabled)': 0.92 },
+    transitionProperty: 'background-color, color, scale', transitionDuration: { default: '220ms, 220ms, 440ms', ':active': '220ms, 220ms, 140ms' }, transitionTimingFunction: `${ease.out}, ${ease.out}, ${ease.spring}`, scale: { default: null, ':active:not(:disabled)': 0.92 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
   count: {
@@ -67,19 +69,19 @@ const s = stylex.create({
   size: (px: number) => ({ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.4)) }),
   dot: { borderRadius: '50%', backgroundColor: c.live },
   // Sem caixa: as secções assentam na folha e só um fio as separa.
-  card: { borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule, borderImageSource: `linear-gradient(90deg, transparent 24px, ${c.rule} 24px calc(100% - 24px), transparent calc(100% - 24px))`, borderImageSlice: 1 },
+  card: { borderTopWidth: { default: 1, [bp.phone]: 8, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: { default: c.rule, [bp.phone]: 'var(--mesa)' }, borderImageSource: { default: `linear-gradient(90deg, transparent 24px, ${c.rule} 24px calc(100% - 24px), transparent calc(100% - 24px))`, [bp.phone]: 'none' }, borderImageSlice: 1 },
   field: { display: 'grid', gap: 8, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
   hint: { fontSize: 13, fontWeight: 400, color: c.muted },
   input: {
     width: '100%', minHeight: 44, paddingBlock: 10, paddingInline: 12, borderWidth: 1, borderStyle: 'solid', borderRadius: 12,
     borderColor: { default: c.field, ':hover': c.ink, ':focus-visible': c.link }, backgroundColor: c.paper, color: c.ink,
-    fontSize: 16, fontWeight: 400, lineHeight: 1.45, outline: 'none', boxShadow: { default: `0 0 0 0 ${c.soft}`, ':focus-visible': `0 0 0 4px ${c.soft}` }, transitionProperty: 'border-color, box-shadow', transitionDuration: '200ms', transitionTimingFunction: ease.out,
+    fontSize: 16, fontWeight: 400, lineHeight: 1.45, outline: 'none', boxShadow: { default: `0 0 0 0 ${c.soft}`, ':focus-visible': `0 0 0 4px ${c.soft}` }, transitionProperty: 'border-color, box-shadow', transitionDuration: '320ms', transitionTimingFunction: ease.out,
     '::placeholder': { color: c.faint, opacity: 1 },
   },
   area: { resize: 'vertical', minHeight: 96 },
   heading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 16px', minHeight: 32 },
   h2: { fontSize: 20, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.03em', color: c.ink },
-  h2Small: { fontSize: 16, letterSpacing: '-.015em' },
+  h2Small: { fontSize: 16, letterSpacing: '-.02em' },
   empty: { display: 'grid', justifyItems: 'center', gap: 8, paddingBlock: 32, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
   emptyIcon: { display: 'grid', placeItems: 'center', width: 64, height: 64, marginBottom: 4, borderRadius: '50%', backgroundColor: c.hover, color: c.ink },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },

@@ -5,7 +5,9 @@ import { useLocation } from 'react-router';
 import { fold } from '../../core/text';
 import { Part, rich } from '../legal/Blocks';
 import { HELP, type Ask } from '../legal/ajuda';
+import { Casos } from '../legal/Casos';
 import { Frame } from '../legal/Frame';
+import { Eye, HeartHandshake, KeyRound, ShieldAlert } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { plural } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
@@ -36,6 +38,7 @@ export default function Help() {
   return (
     <Frame path="/ajuda" title={t('Ajuda')} lead={t('As dúvidas que toda a gente tem, com respostas simples. Não precisas de ter conta para as ler.')} facts={[plural(HELP.reduce((n, g) => n + g.asks.length, 0), 'resposta', 'respostas')]} parts={words.length ? [] : HELP}><div {...stylex.props(s.text)}>
       <div><SearchField label={t('Procurar na ajuda')} value={q} onChange={setQ} /><div role="status"><Sr>{words.length ? plural(n, 'resultado', 'resultados') : ''}</Sr></div></div>
+      {!words.length && <Casos title={t('O que mais se pergunta')} list={[[KeyRound, t('Não consigo entrar'), t('Recuperar a palavra-passe'), '#palavra-passe'], [ShieldAlert, t('Alguém entrou na minha conta'), t('O que fazer primeiro'), '#roubada'], [Eye, t('Quem vê o que publico'), t('Escolher para quem é'), '#quem-ve'], [HeartHandshake, t('Não estou bem'), t('Com quem podes falar já'), '#ajuda-urgente']]} />}
       {found.map((g) => <section key={g.id} id={g.id}><h2 {...stylex.props(s.h2)}>{g.title}</h2>{g.asks.map((k) => <One key={k.id} ask={k} open={k.id === at || (words.length > 0 && n < 4)} />)}</section>)}
       <section><h2 {...stylex.props(s.h2)}>{n ? t('Não encontraste o que procuravas?') : t('Não encontrámos nada com essas palavras')}</h2><p>{n ? rich(`[${t('Escreve-nos')}](/contactos)`) : t('Tenta com outras palavras. Se não der, escreve-nos na página Contactos.')}</p></section>
     </div></Frame>

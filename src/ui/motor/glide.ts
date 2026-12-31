@@ -3,7 +3,7 @@ import { still } from '../motion';
 import { between, rich } from './spring';
 
 /** Quanto demora a travar, em milésimos. */
-const WEIGHT = 95;
+const WEIGHT = 120;
 /** Um passo do deslize. Não depende de quantas imagens por segundo o ecrã faz. */
 export const drift = (y: number, goal: number, dt: number) => goal + (y - goal) * Math.exp(-dt / WEIGHT);
 /** Uma roda de rato anda aos saltos certos; uma placa tátil manda números pequenos e quebrados. */

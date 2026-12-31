@@ -13,7 +13,7 @@ import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 import { pollConnection } from './connection-diagnostics';
 
-const s = stylex.create({ meter: { height: 10, borderRadius: 99, overflow: 'hidden', backgroundColor: c.hover }, level: (n: number) => ({ width: `${n}%`, height: '100%', borderRadius: 99, backgroundColor: c.live, transitionProperty: 'width', transitionDuration: '90ms' }), film: { width: '100%', maxHeight: 220, borderRadius: 16, backgroundColor: '#111111', transform: 'scaleX(-1)', objectFit: 'cover' } });
+const s = stylex.create({ meter: { height: 10, borderRadius: 99, overflow: 'hidden', backgroundColor: c.hover }, level: (n: number) => ({ width: `${n}%`, height: '100%', borderRadius: 99, backgroundColor: c.live, transitionProperty: 'width', transitionDuration: '140ms' }), film: { width: '100%', maxHeight: 220, borderRadius: 16, backgroundColor: '#111111', transform: 'scaleX(-1)', objectFit: 'cover' } });
 /** O som que está a entrar, de 0 a 100. */
 function Meter({ stream }: { stream: MediaStream | undefined }) {
   const [n, setN] = useState(0);

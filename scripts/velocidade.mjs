@@ -62,7 +62,9 @@ try {
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(navigator,'connection',{value:{saveData:true,addEventListener(){},removeEventListener(){}}});window.__v={maior:0,salto:0,de:''};new PerformanceObserver(l=>{for(const e of l.getEntries()){__v.maior=e.startTime;__v.de=(e.element?.textContent??'').slice(0,40)}}).observe({type:'largest-contentful-paint',buffered:true});new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)__v.salto+=e.value}).observe({type:'layout-shift',buffered:true})" });
   const slow = async (on) => { await cdp('Emulation.setCPUThrottlingRate', { rate: on ? CPU : 1 }); await cdp('Network.emulateNetworkConditions', on ? NET : { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); };
   const visit = async (name, path, ready) => {
-    await cdp('Network.setCacheDisabled', { cacheDisabled: true }); await slow(true); navEvents=[];const nav=await cdp('Page.navigate', { url: url + path });
+    await cdp('Network.setCacheDisabled', { cacheDisabled: true }); await slow(true); navEvents=[];let nav=await cdp('Page.navigate', { url: url + path });
+    // Ao arrancar, o Chromium troca o verificador de certificados e deita fora o pedido que ia a meio. Não é a página: pede-se uma vez mais, do zero.
+    if(nav?.errorText==='net::ERR_CERT_VERIFIER_CHANGED'){await wait(500);navEvents=[];nav=await cdp('Page.navigate', { url: url + path });}
     const loader=documentLoader(name,nav);
     // Continua a medir todo o novo documento, mesmo os eventos que chegaram
     // antes da resposta Page.navigate. Não misturar o carregamento anterior.

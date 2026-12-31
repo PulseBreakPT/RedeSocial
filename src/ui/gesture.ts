@@ -16,7 +16,7 @@ export function tiltRail(el: HTMLElement | null) {
 /** Deslizar para a direita com o dedo. `--puxo` vai de 0 a 1 e serve para mostrar o ícone. */
 export function swipeRight(done: () => void) {
   let x = 0, y = 0, id = -1, on = false, far = 0; const FAR = 56;
-  const back = (el: HTMLElement) => { id = -1; on = false; far = 0; el.style.transition = 'translate 260ms cubic-bezier(.2,.8,.2,1)'; el.style.translate = ''; el.style.setProperty('--puxo', '0'); };
+  const back = (el: HTMLElement) => { id = -1; on = false; far = 0; el.style.transition = 'translate 400ms cubic-bezier(.3,.3,.1,1)'; el.style.translate = ''; el.style.setProperty('--puxo', '0'); };
   return {
     onPointerDown: (e: PointerEvent<HTMLElement>) => { if (e.pointerType !== 'touch' || !e.isPrimary || (e.target as Element).closest('input, video, audio, [role=slider]')) return; id = e.pointerId; x = e.clientX; y = e.clientY; on = false; far = 0; },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
@@ -35,7 +35,7 @@ export function hold(done: () => void) {
   let x = 0, y = 0, wait: ReturnType<typeof setTimeout> | undefined, held = false, eat = false;
   const stop = (e: PointerEvent<HTMLElement>) => { clearTimeout(wait); wait = undefined; e.currentTarget.style.scale = ''; };
   return {
-    onPointerDown: (e: PointerEvent<HTMLElement>) => { held = eat = false; if (e.pointerType !== 'touch' || !e.isPrimary || (e.target as Element).closest('input, video, audio, [role=slider]')) return; const el = e.currentTarget; x = e.clientX; y = e.clientY; wait = setTimeout(() => { held = true; el.style.transition = 'scale 160ms'; el.style.scale = '.96'; feel('agarra'); }, 380); },
+    onPointerDown: (e: PointerEvent<HTMLElement>) => { held = eat = false; if (e.pointerType !== 'touch' || !e.isPrimary || (e.target as Element).closest('input, video, audio, [role=slider]')) return; const el = e.currentTarget; x = e.clientX; y = e.clientY; wait = setTimeout(() => { held = true; el.style.transition = 'scale 240ms'; el.style.scale = '.96'; feel('agarra'); }, 380); },
     onPointerMove: (e: PointerEvent<HTMLElement>) => { if (wait && !held && Math.hypot(e.clientX - x, e.clientY - y) > 8) stop(e); },
     onPointerUp: (e: PointerEvent<HTMLElement>) => { stop(e); if (held) { held = false; eat = true; setTimeout(done); } },
     onPointerCancel: (e: PointerEvent<HTMLElement>) => { stop(e); if (held) { held = false; setTimeout(done); } },

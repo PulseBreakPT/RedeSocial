@@ -14,7 +14,7 @@ import { aiming } from '../ui/aim';
 import { Faces } from '../ui/Faces';
 import { Photo } from '../ui/media';
 import { show } from '../ui/modal';
-import { still } from '../ui/motion';
+import { parting, still } from '../ui/motion';
 import { Say } from './Notes';
 import { FollowButton, FriendButton, useOpenChat, useWave } from './people';
 import { Verified } from './PostCard';
@@ -32,7 +32,8 @@ function Peek({ handle, link, onClose }: { handle: string; link: HTMLElement; on
   useEffect(() => { if (error || (who && !wanted) || pathname !== first.current) onClose(); }, [error, who, wanted, pathname, onClose]);
   // Por baixo do nome; se não couber, por cima.
   useLayoutEffect(() => { const el = box.current; if (!el) return; const r = link.getBoundingClientRect(), h = el.offsetHeight, below = r.bottom + GAP; setSpot([Math.max(12, Math.min(r.left - 16, innerWidth - WIDE - 12)), below + h < innerHeight - 12 ? below : Math.max(12, r.top - GAP - h)]); }, [link, wanted, common]);
-  useEffect(() => { if (wanted && !still()) box.current?.animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], { duration: 160, easing: 'ease-out' }); }, [wanted]);
+  useLayoutEffect(() => (wanted ? parting(6)(box.current) : undefined), [wanted]);
+  useEffect(() => { if (wanted && !still()) box.current?.animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'ease-out' }); }, [wanted]);
   useEffect(() => {
     let leaving: ReturnType<typeof setTimeout> | undefined; const stay = () => { clearTimeout(leaving); leaving = undefined; };
     let from: [number, number] | undefined; const over = (e: PointerEvent) => { const k = e.target as Element, at: [number, number] = [e.clientX, e.clientY]; if (link.contains(k) || box.current?.contains(k)) { from = at; stay(); } else if (from && box.current && aiming(from, at, box.current.getBoundingClientRect())) { stay(); leaving = setTimeout(onClose, 320); } else leaving ??= setTimeout(onClose, 160); };

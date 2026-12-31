@@ -23,11 +23,11 @@ function ripple(e: PointerEvent) {
   box.setAttribute('aria-hidden', 'true'); Object.assign(box.style, { position: 'fixed', left: `${r.left - h.left}px`, top: `${r.top - h.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: getComputedStyle(el).borderRadius, overflow: 'hidden', pointerEvents: 'none', zIndex: '60', color: getComputedStyle(el).color });
   Object.assign(dot.style, { position: 'absolute', left: `${e.clientX - r.left - far}px`, top: `${e.clientY - r.top - far}px`, width: `${far * 2}px`, height: `${far * 2}px`, borderRadius: '50%', backgroundColor: 'currentColor' });
   box.append(dot); host.append(box);
-  const a = dot.animate([{ transform: 'scale(.1)', opacity: 0.2 }, { transform: 'scale(1)', opacity: 0 }], { duration: 280, easing: OUT }); a.onfinish = a.oncancel = () => box.remove();
+  const a = dot.animate([{ transform: 'scale(.1)', opacity: 0.2 }, { transform: 'scale(1)', opacity: 0 }], { duration: 440, easing: OUT }); a.onfinish = a.oncancel = () => box.remove();
 }
 /** Cresce um pouco e pousa. */
-const pop = (el: Element, big = 1.18) => { if (!still()) el.animate([{ scale: '1' }, { scale: String(big), offset: 0.45 }, { scale: '1' }], { duration: 220, easing: 'ease-out' }); };
-const shake = (el: Element) => { if (!still()) el.animate([0, -7, 6, -4, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 280, easing: 'ease-out' }); };
+const pop = (el: Element, big = 1.18) => { if (!still()) el.animate([{ scale: '1' }, { scale: String(big), offset: 0.45 }, { scale: '1' }], { duration: 340, easing: 'ease-out' }); };
+const shake = (el: Element) => { if (!still()) el.animate([0, -7, 6, -4, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 440, easing: 'ease-out' }); };
 const wrong = new WeakSet<Element>();
 /** Um campo recusado treme e fica marcado; quando passa a estar certo, o contorno muda de erro para certo. */
 function invalid(e: Event) { const el = e.target as HTMLInputElement; if (!el.matches('input, textarea')) return; shake(el.closest('label, [data-campo]') ?? el); el.style.boxShadow = `0 0 0 2px ${c.danger}`; if (!wrong.has(el)) feel('erro'); wrong.add(el); }
@@ -38,7 +38,7 @@ function mended(e: Event) {
 
 // ---------- interruptores ----------
 /** O botão do interruptor estica enquanto atravessa e volta a ficar redondo com um estalo. */
-const squash = (el: HTMLInputElement) => { if (still()) return; const on = el.checked; el.animate([{ width: '22px', translate: on ? '0 0' : '18px 0' }, { width: '32px', translate: on ? '4px 0' : '4px 0', offset: 0.45 }, { width: '20px', translate: on ? '20px 0' : '0 0', offset: 0.78 }, { width: '22px', translate: on ? '18px 0' : '0 0' }], { duration: 290, easing: 'ease-out', pseudoElement: '::after' }); };
+const squash = (el: HTMLInputElement) => { if (still()) return; const on = el.checked; el.animate([{ width: '22px', translate: on ? '0 0' : '18px 0' }, { width: '32px', translate: on ? '4px 0' : '4px 0', offset: 0.45 }, { width: '20px', translate: on ? '20px 0' : '0 0', offset: 0.78 }, { width: '22px', translate: on ? '18px 0' : '0 0' }], { duration: 460, easing: 'ease-out', pseudoElement: '::after' }); };
 
 // ---------- barras de valor ----------
 /** Uma bolha com o valor segue o dedo e balança conforme a velocidade dele. */
@@ -48,7 +48,7 @@ function balloon(e: PointerEvent) {
   const lean = spring(0, (n) => { tip.style.setProperty('--tomba', `${n.toFixed(2)}deg`); }, { stiff: 260, damp: 13 });
   const put = () => { const r = el.getBoundingClientRect(), o = host !== document.body && getComputedStyle(host).transform !== 'none' ? host.getBoundingClientRect() : { left: 0, top: 0 }, n = Number(el.value), k = max > min ? (n - min) / (max - min) : 0; tip.textContent = 'tempo' in el.dataset ? span(n) : n.toLocaleString(document.documentElement.lang || 'pt-PT', { maximumFractionDigits: step < 1 ? 1 : 0 }) + (el.getAttribute('aria-valuetext')?.endsWith('%') ? '%' : ''); tip.style.left = `${r.left - o.left + 8 + k * (r.width - 16)}px`; tip.style.top = `${r.top - o.top + r.height / 2 - 14}px`; };
   const move = (m: PointerEvent) => { speed.add(m.clientX, m.timeStamp); put(); if (!still()) lean.to(Math.max(-26, Math.min(26, -speed.speed(m.timeStamp) * 16))); clearTimeout(rest); rest = setTimeout(() => lean.to(0), 60); };
-  let rest: ReturnType<typeof setTimeout> | undefined; const end = () => { clearTimeout(rest); removeEventListener('pointermove', move); el.removeEventListener('input', put); for (const k of ['pointerup', 'pointercancel', 'blur']) removeEventListener(k, end); lean.stop(); if (still()) return tip.remove(); const a = tip.animate([{ opacity: 1 }, { opacity: 0, scale: 0.7 }], { duration: 160, easing: OUT, fill: 'forwards' }); a.onfinish = a.oncancel = () => tip.remove(); };
+  let rest: ReturnType<typeof setTimeout> | undefined; const end = () => { clearTimeout(rest); removeEventListener('pointermove', move); el.removeEventListener('input', put); for (const k of ['pointerup', 'pointercancel', 'blur']) removeEventListener(k, end); lean.stop(); if (still()) return tip.remove(); const a = tip.animate([{ opacity: 1 }, { opacity: 0, scale: 0.7 }], { duration: 240, easing: OUT, fill: 'forwards' }); a.onfinish = a.oncancel = () => tip.remove(); };
   addEventListener('pointermove', move, { passive: true }); el.addEventListener('input', put); for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, end); requestAnimationFrame(put); put();
 }
 
@@ -85,11 +85,11 @@ type Spot = { x: number; y: number }; const spots = new WeakMap<Element, Map<Ele
 const place = (list: Element) => new Map([...list.children].slice(0, 80).map((k) => [k, { x: (k as HTMLElement).offsetLeft, y: (k as HTMLElement).offsetTop - (list as HTMLElement).offsetTop }]));
 const eye = new ResizeObserver((all) => { for (const { target } of all) if (target.matches('ul, ol')) spots.set(target, place(target)); else if (!moving.has(target)) tall.set(target, (target as HTMLElement).offsetHeight); });
 const moving = new WeakSet<Element>();
-const enter = (list: Element[]) => list.forEach((k) => k.animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { duration: 280, easing: OUT }));
+const enter = (list: Element[]) => list.forEach((k) => k.animate([{ opacity: 0, translate: '0 18px' }, { opacity: 1, translate: '0 0' }], { duration: 440, easing: OUT }));
 function flow(list: Element) {
   const was = spots.get(list), now = place(list); spots.set(list, now); if (!was || !visible(list)) return;
   const fresh: Element[] = []; let kept = 0;
-  for (const [k, p] of now) { const o = was.get(k); if (!o) { fresh.push(k); continue; } kept++; const dx = o.x - p.x, dy = o.y - p.y; if (Math.abs(dx) + Math.abs(dy) > 2) k.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 280, easing: OUT }); }
+  for (const [k, p] of now) { const o = was.get(k); if (!o) { fresh.push(k); continue; } kept++; const dx = o.x - p.x, dy = o.y - p.y; if (Math.abs(dx) + Math.abs(dy) > 2) k.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 440, easing: OUT }); }
   // Só o que se junta a uma lista que já se estava a ver. O que chega ao abrir a página ou ao descer aparece logo, sem subir.
   if (kept && fresh.length < 4) enter(fresh);
   // Uma linha que chega sozinha a uma lista que já lá estava é novidade: realça-se um instante.
@@ -99,7 +99,7 @@ function flow(list: Element) {
 function stretch(card: HTMLElement) {
   const from = tall.get(card), to = card.offsetHeight; tall.set(card, to); if (from === undefined || Math.abs(from - to) < 8 || Math.abs(from - to) > 1400 || moving.has(card) || !visible(card)) return;
   moving.add(card); const over = card.style.overflow; card.style.overflow = 'clip';
-  const a = card.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 280, easing: to > from ? SPRING : OUT }); a.onfinish = a.oncancel = () => { moving.delete(card); card.style.overflow = over; tall.set(card, card.offsetHeight); };
+  const a = card.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 440, easing: to > from ? SPRING : OUT }); a.onfinish = a.oncancel = () => { moving.delete(card); card.style.overflow = over; tall.set(card, card.offsetHeight); };
 }
 
 /** Os números sobem até ao valor. Se o valor mudar a meio, fica o novo. */
@@ -110,7 +110,7 @@ function tally(el: Element) {
 }
 
 function welcome(el: Element) {
-  if (el.matches('[role=menu]')) [...el.children].slice(0, 14).forEach((k, i) => k.animate([{ opacity: 0, translate: '0 -6px' }, { opacity: 1, translate: '0 0' }], { duration: 200, delay: 20 + i * 24, easing: OUT, fill: 'backwards' }));
+  if (el.matches('[role=menu]')) [...el.children].slice(0, 14).forEach((k, i) => k.animate([{ opacity: 0, translate: '0 -6px' }, { opacity: 1, translate: '0 0' }], { duration: 320, delay: 20 + i * 24, easing: OUT, fill: 'backwards' }));
   if (el.matches('[role=alert]')) { shake(el); feel('erro'); }
   const all = (q: string) => (el.matches(q) ? [el] : [...el.querySelectorAll(q)]);
   all('[data-conta]').forEach(tally);
@@ -122,7 +122,7 @@ function changed(list: MutationRecord[]) {
   for (const m of list) {
     const at = m.target as Element, came = m.addedNodes[0];
     // Um ícone que troca por outro no mesmo sítio roda para dentro.
-    if (came instanceof SVGSVGElement && list.some((o) => o.target === at && o.removedNodes[0] instanceof SVGSVGElement)) came.animate([{ opacity: 0, transform: 'rotate(-80deg) scale(.4)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: SPRING });
+    if (came instanceof SVGSVGElement && list.some((o) => o.target === at && o.removedNodes[0] instanceof SVGSVGElement)) came.animate([{ opacity: 0, transform: 'rotate(-80deg) scale(.4)' }, { opacity: 1, transform: 'none' }], { duration: 440, easing: SPRING });
     if (at.matches('main ul:not([data-fluxo]), main ol') && spots.has(at)) lists.add(at);
     for (const n of m.addedNodes) if (n instanceof HTMLElement) welcome(n);
     const card = at.closest('main article')?.firstElementChild as HTMLElement | null | undefined; if (card && tall.has(card)) cards.add(card);
@@ -141,7 +141,7 @@ const parallax = () => { frame ||= requestAnimationFrame(() => { frame = 0; cons
 /** Uma fotografia que acabou de chegar revela-se de cima para baixo e ganha nitidez. */
 function reveal(e: Event) { const el = e.target; if (!(el instanceof HTMLImageElement) || !el.matches('[data-foto]') || el.dataset.vista || still()) return; el.dataset.vista = '1'; if (el.closest('[data-capa]')) parallax(); const own = getComputedStyle(el).filter, base = own === 'none' ? '' : own;
   // Já se via desfocada: só ganha nitidez.
-  if (el.style.backgroundImage || getComputedStyle(el).backgroundImage !== 'none') { el.animate([{ filter: `${base} blur(14px)` }, { filter: `${base} blur(0)` }], { duration: 280, easing: OUT }); return; } el.animate([{ clipPath: 'inset(0 0 100% 0)', filter: `${own === 'none' ? '' : own} blur(12px)` }, { clipPath: 'inset(0 0 0% 0)', filter: `${own === 'none' ? '' : own} blur(0)` }], { duration: 280, easing: OUT }); }
+  if (el.style.backgroundImage || getComputedStyle(el).backgroundImage !== 'none') { el.animate([{ filter: `${base} blur(14px)` }, { filter: `${base} blur(0)` }], { duration: 440, easing: OUT }); return; } el.animate([{ clipPath: 'inset(0 0 100% 0)', filter: `${own === 'none' ? '' : own} blur(12px)` }, { clipPath: 'inset(0 0 0% 0)', filter: `${own === 'none' ? '' : own} blur(0)` }], { duration: 440, easing: OUT }); }
 
 export function startLife() {
   if (!Element.prototype.animate) return; startMotor();
