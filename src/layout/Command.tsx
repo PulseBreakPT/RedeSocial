@@ -11,6 +11,8 @@ import { Avatar, Icon, IconButton } from '../ui/controls';
 import { show } from '../ui/modal';
 import { byUse, DO, match, PLACES, used, type Command } from './commands';
 import { swallow } from '../ui/swallow';
+import { firstName } from '../lib/util';
+import './paleta.css';
 
 const s = stylex.create({
   // Ao alcance do polegar no telemóvel, e a meio do olhar no computador.
@@ -35,8 +37,10 @@ function Palette({ start, onClose }: { start: string; onClose: () => void }) {
   useEffect(() => { const v = window.visualViewport; if (!v) return; const fit = () => ref.current?.style.setProperty('--teclado', `${Math.max(0, Math.round(innerHeight - v.height - v.offsetTop))}px`); fit(); v.addEventListener('resize', fit); v.addEventListener('scroll', fit); return () => { v.removeEventListener('resize', fit); v.removeEventListener('scroll', fit); }; }, []);
   const sets = useMemo((): [string, Hit[]][] => {
     const to = (path: string) => () => { onClose(); void navigate(path); }, of = (k: Command): Hit => ({ id: k.id, label: t(k.label), icon: k.icon, ...(k.key && { key: k.key }), score: match(q, t(k.label), k.also ?? ''), ...(k.to && { warm: k.to }), go: () => { used(k.id); if (k.to) to(k.to)(); else { onClose(); k.run?.(); } } }), top = (l: Hit[], n: number) => l.filter((h) => h.score > 0).sort((a, b) => b.score - a.score).slice(0, n);
-    if (!q) return [[t('Fazer'), byUse(DO).slice(0, 4).map(of)], [t('Ir para'), byUse(PLACES(me.handle)).slice(0, 6).map(of)]];
-    const who = (people ?? []).map((p): Hit => ({ id: `u:${p.id}`, label: p.name, note: `@${p.handle}`, who: p, score: match(q.replace(/^@/, ''), p.name, p.handle), warm: `/perfil/${p.handle}`, go: to(`/perfil/${p.handle}`) })), where = (groups ?? []).map((g): Hit => ({ id: `g:${g.id}`, label: g.name, note: t('Comunidade'), who: g, square: true, score: match(q, g.name), warm: `/grupos/${g.id}`, go: to(`/grupos/${g.id}`) }));
+    const face = (p: NonNullable<typeof people>[number]): Hit => ({ id: `u:${p.id}`, label: p.name, note: `@${p.handle}`, who: p, score: match(q.replace(/^@/, ''), p.name, p.handle), warm: `/perfil/${p.handle}`, go: to(`/perfil/${p.handle}`) });
+    // Antes de escrever: o que se faz mais em quadros, a gente que está por cá em caras e as páginas em lista.
+    if (!q) return ([[t('Fazer'), byUse(DO).slice(0, 4).map(of)], [t('Gente'), [...(people ?? [])].filter((p) => p.friendship === 'amigo').sort((a, b) => +b.online - +a.online).slice(0, 6).map(face)], [t('Ir para'), byUse(PLACES(me.handle)).slice(0, 6).map(of)]] as [string, Hit[]][]).filter(([, l]) => l.length);
+    const who = (people ?? []).map(face), where = (groups ?? []).map((g): Hit => ({ id: `g:${g.id}`, label: g.name, note: t('Comunidade'), who: g, square: true, score: match(q, g.name), warm: `/grupos/${g.id}`, go: to(`/grupos/${g.id}`) }));
     const all: Hit = { id: 'tudo', label: t('Procurar «{q}» em todo o Lusorae', { q }), icon: Search, score: 1, warm: '/pesquisa', go: to(`/pesquisa?q=${encodeURIComponent(q)}`) };
     return ([[t('Fazer e abrir'), top([...DO, ...PLACES(me.handle)].map(of), 4)], [t('Pessoas'), top(who, 4)], [t('Comunidades'), top(where, 3)], [t('Pesquisar'), [all]]] as [string, Hit[]][]).filter(([, l]) => l.length);
   }, [q, people, groups, me.handle, navigate, onClose]);
@@ -44,11 +48,11 @@ function Palette({ start, onClose }: { start: string; onClose: () => void }) {
   useEffect(() => { list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }); if (now?.warm) prefetch(now.warm); }, [now?.id, now?.warm]);
   const key = (e: KeyboardEvent) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); setAt((Math.min(at, flat.length - 1) + d + flat.length) % flat.length); } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); now?.go(); } };
   return (
-    <dialog ref={ref} aria-label={t('Procurar ou abrir')} onClose={onClose} onPointerDown={(e) => { if (e.target === e.currentTarget) { swallow(e); onClose(); } }} {...stylex.props(s.box)}>
+    <dialog ref={ref} data-paleta aria-label={t('Procurar ou abrir')} onClose={onClose} onPointerDown={(e) => { if (e.target === e.currentTarget) { swallow(e); onClose(); } }} {...stylex.props(s.box)}>
       <div {...stylex.props(s.in)}>
         <div role="search" data-desenrola {...stylex.props(s.ask)}><Icon as={Search} /><input autoFocus role="combobox" aria-expanded aria-controls="paleta" aria-activedescendant={now && `paleta-${now.id}`} aria-label={t('O que procuras?')} placeholder={t('Procurar ou fazer alguma coisa')} enterKeyHint="go" autoComplete="off" maxLength={80} value={text} onChange={(e) => { setText(e.target.value); setAt(0); }} onKeyDown={key} {...stylex.props(s.input)} /><IconButton label={t('Fechar')} icon={X} onClick={onClose} /></div>
         <div ref={list} id="paleta" role="listbox" aria-label={t('Resultados')} {...stylex.props(s.list)}>
-          {sets.map(([name, l]) => <div key={name} role="group" aria-label={name}><div aria-hidden {...stylex.props(s.name)}>{name}</div>{l.map((h) => { const on = h === now; return <div key={h.id} id={`paleta-${h.id}`} role="option" aria-selected={on} onPointerMove={() => { const i = flat.indexOf(h); if (i !== at) setAt(i); }} onClick={h.go} {...stylex.props(s.row, on && s.on)}><span {...stylex.props(s.face)}>{h.who ? <Avatar who={h.who} size={32} square={!!h.square} /> : h.icon && <Icon as={h.icon} />}</span><span {...stylex.props(s.what)}>{h.label}{h.note && <span {...stylex.props(s.note)}>{h.note}</span>}</span>{h.key ? <kbd {...stylex.props(s.key)}>{h.key}</kbd> : on && <Icon as={CornerDownLeft} size={16} style={s.enter} />}</div>; })}</div>)}
+          {sets.map(([name, l]) => <div key={name} role="group" aria-label={name} className="pa-grupo" data-forma={q ? undefined : name === t('Fazer') ? 'quadros' : name === t('Gente') ? 'caras' : 'duas'}><div aria-hidden {...stylex.props(s.name)}>{name}</div><div role="presentation">{l.map((h) => { const on = h === now; return <div key={h.id} id={`paleta-${h.id}`} role="option" aria-selected={on} onPointerMove={() => { const i = flat.indexOf(h); if (i !== at) setAt(i); }} onClick={h.go} {...stylex.props(s.row, on && s.on)}><span {...stylex.props(s.face)}>{h.who ? <Avatar who={h.who} size={q ? 32 : 48} square={!!h.square} presence={!h.square} /> : h.icon && <Icon as={h.icon} />}</span><span {...stylex.props(s.what)}>{q || !h.who ? h.label : firstName(h.label)}{h.note && <span {...stylex.props(s.note)}>{h.note}</span>}</span>{h.key ? <kbd {...stylex.props(s.key)}>{h.key}</kbd> : on && <Icon as={CornerDownLeft} size={16} style={s.enter} />}</div>; })}</div></div>)}
         </div>
       </div>
     </dialog>

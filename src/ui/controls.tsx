@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import './vazio.css';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import type { LucideIcon } from 'lucide-react';
 import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
@@ -83,8 +84,7 @@ const s = stylex.create({
   heading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 16px', minHeight: 32 },
   h2: { fontSize: 20, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.03em', color: c.ink },
   h2Small: { fontSize: 16, letterSpacing: '-.02em' },
-  empty: { display: 'grid', justifyItems: 'center', gap: 8, paddingBlock: 32, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 },
-  emptyIcon: { display: 'grid', placeItems: 'center', width: 64, height: 64, marginBottom: 4, borderRadius: '50%', backgroundColor: c.hover, color: c.ink },
+  empty: { display: 'grid', justifyItems: 'center', gap: 8, paddingBlock: 32, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 16, lineHeight: 1.45 },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },
   emptyAction: { marginTop: 12 },
   figure: { fontFamily: font.figures, fontWeight: 600, fontVariantNumeric: 'tabular-nums' },
@@ -202,7 +202,7 @@ export const FACE_TONES = FACES;
 export function Empty({ icon, title, children, action, image }: { image?: string | undefined; icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div data-mar="vazio" {...stylex.props(s.empty)}>
-      {image ? <img src={image} alt="" width={100} height={100} loading="lazy" decoding="async" /> : <span {...stylex.props(s.emptyIcon)}><Icon as={icon} size={26} /></span>}
+      {image ? <img src={image} alt="" width={100} height={100} loading="lazy" decoding="async" /> : <span aria-hidden className="vz-fig"><i /><i /><b><Icon as={icon} size={24} /></b></span>}
       <h2 {...stylex.props(s.h2)}>{title}</h2>
       {children && <p {...stylex.props(s.emptyText)}>{children}</p>}
       {action && <div {...stylex.props(s.emptyAction)}>{action}</div>}

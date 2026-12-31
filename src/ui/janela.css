@@ -1,0 +1,12 @@
+/* Uma pergunta: cartão solto, com o assunto em cima e as respostas à largura do dedo. */
+dialog[data-folha][data-alerta] { width: min(420px, calc(100vw - 24px)); border-radius: 24px; background: light-dark(#fff, #1d2029); }
+dialog[data-alerta]:modal { box-shadow: 0 32px 64px -24px #0f1117b3; }
+.jn-topo { display: grid; justify-items: center; gap: 16px; padding: 32px 24px 8px; text-align: center; }
+.jn-topo i { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 24px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); } .jn-topo[data-mau] i { background: #c8232c; color: #fff; }
+.jn-topo h2 { max-width: 20ch; font: 700 25px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.045em; text-wrap: balance; overflow-wrap: anywhere; }
+[data-alerta] > div > div { padding: 0 24px 8px; background: none; text-align: center; text-wrap: pretty; } [data-alerta] > div > div label { text-align: left; } [data-alerta] > div > div:has(> form > :empty) { height: 0; padding: 0; }
+[data-alerta] > div > footer { flex-wrap: nowrap; padding: 16px 24px 24px; border: 0; background: none; } [data-alerta] > div > footer > button { flex: 1 1 0; min-height: 52px; justify-content: center; border-radius: 16px; font-size: 16px; }
+@media (max-width: 640px) {
+  dialog[data-folha][data-alerta]:not([data-solta]) { margin-bottom: calc(var(--teclado, 0px) + max(12px, env(safe-area-inset-bottom))); }
+  [data-alerta] > div > footer { flex-direction: column-reverse; align-items: stretch; padding: 16px; } [data-alerta] > div > footer > button { flex: none; width: 100%; }
+}

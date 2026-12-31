@@ -1,12 +1,13 @@
 import * as stylex from '@stylexjs/stylex';
-import { X } from 'lucide-react';
+import { X, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { deckTheme, night } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
-import { IconButton } from './controls';
+import { Icon, IconButton } from './controls';
 import { swallow } from './swallow';
+import './janela.css';
 
 const rise = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(24px)' } });
 const sheet = stylex.keyframes({ '0%': { transform: 'translateY(100%)' }, '100%': { transform: 'translateY(0)' } });
@@ -29,7 +30,7 @@ const s = stylex.create({
 });
 
 /** Janela sobre a página. Usa <dialog>, que prende o foco e fecha com Esc. */
-export function Dialog({ title, onClose, children, foot, wide, grow, quiet, onRequestClose, act }: { title: string; /** O que se faz, na cabeça: a saída passa para a esquerda, como nas aplicações. */ act?: ReactNode; /** Abre sem pôr o cursor no campo. */ quiet?: boolean; /** Nasce do botão em que se carregou e volta a ele. */ grow?: boolean; onClose: () => void; /** Quando definido, pede autorização antes de fechar pelo X, Escape ou fundo. */ onRequestClose?: (()=>void)|undefined; children: ReactNode; foot?: ReactNode; wide?: boolean }) {
+export function Dialog({ title, onClose, children, foot, wide, grow, quiet, onRequestClose, act, alert }: { /** É uma pergunta: cartão pequeno, com um desenho em cima e sem barra. */ alert?: { icon: LucideIcon; bad?: boolean }; title: string; /** O que se faz, na cabeça: a saída passa para a esquerda, como nas aplicações. */ act?: ReactNode; /** Abre sem pôr o cursor no campo. */ quiet?: boolean; /** Nasce do botão em que se carregou e volta a ele. */ grow?: boolean; onClose: () => void; /** Quando definido, pede autorização antes de fechar pelo X, Escape ou fundo. */ onRequestClose?: (()=>void)|undefined; children: ReactNode; foot?: ReactNode; wide?: boolean }) {
   // Por cima de uma história aberta, que é sempre escura, a janela também o é.
   const ref = useRef<HTMLDialogElement>(null), [dark] = useState(() => !!document.querySelector('.h-ecra[open]'));
   useEffect(() => {
@@ -41,13 +42,13 @@ export function Dialog({ title, onClose, children, foot, wide, grow, quiet, onRe
   // Fora da moldura, para não herdar as cores dela quando é aberta a partir dela.
   const requestClose=()=>onRequestClose?onRequestClose():ref.current?.close();
   return createPortal(
-    <dialog ref={ref} data-folha data-nasce={grow ? '' : undefined} aria-label={title} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) e.stopPropagation(); else if(onRequestClose){e.preventDefault();requestClose();} }} onPointerDown={(e) => { if (e.target === e.currentTarget) { swallow(e); requestClose(); } }} onClick={(e) => { if (e.defaultPrevented && (e.target as Element).closest('a')) ref.current?.close(); /* Seguiu uma ligação: a janela não fica por cima da página nova. */ }} {...stylex.props(dark && deckTheme, s.dialog, wide && s.wide)}>
+    <dialog ref={ref} data-folha data-alerta={alert ? '' : undefined} data-nasce={grow ? '' : undefined} aria-label={title} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) e.stopPropagation(); else if(onRequestClose){e.preventDefault();requestClose();} }} onPointerDown={(e) => { if (e.target === e.currentTarget) { swallow(e); requestClose(); } }} onClick={(e) => { if (e.defaultPrevented && (e.target as Element).closest('a')) ref.current?.close(); /* Seguiu uma ligação: a janela não fica por cima da página nova. */ }} {...stylex.props(dark && deckTheme, s.dialog, wide && s.wide)}>
       <div {...stylex.props(s.frame)}>
-        <header {...stylex.props(night, s.head, !!act && s.turned)}>
+        {alert ? <header className="jn-topo" data-mau={alert.bad || undefined}><i aria-hidden><Icon as={alert.icon} size={28} /></i><h2>{title}</h2></header> : <header {...stylex.props(night, s.head, !!act && s.turned)}>
           {act && <IconButton label={t('Fechar')} icon={X} onClick={requestClose} />}
           <h2 {...stylex.props(s.title, !!act && s.middle)}>{title}</h2>
           {act ?? <IconButton label={t('Fechar')} icon={X} onClick={requestClose} />}
-        </header>
+        </header>}
         <div {...stylex.props(s.body)}>{children}</div>
         {foot && <footer data-dividir {...stylex.props(s.foot)}>{foot}</footer>}
       </div>

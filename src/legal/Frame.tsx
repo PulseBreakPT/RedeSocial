@@ -9,7 +9,7 @@ import { useEffect, useRef, type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { BRAND } from '../brand';
 import { LAW } from './links';
-import { useHabit } from '../lib/view';
+import { useHabit, useWide } from '../lib/view';
 import { Leitura, SIZES } from './Leitura';
 import { t } from '../lib/i18n';
 import { deckTheme } from '../theme/themes';
@@ -38,21 +38,22 @@ function Send({ path }: { path: string }) {
   const [done, setDone] = useState(false), url = absolute(path);
   return <Button small icon={done ? Check : Link2} onClick={() => { void navigator.clipboard.writeText(url).then(() => setDone(true), () => {}); }}>{done ? t('Ligação copiada') : t('Copiar ligação')}</Button>;
 }
-export function Frame({ path, title, lead, facts = [], parts = [], children }: { path: string; title: string; lead: string; /** O que convém saber antes de ler: tempo de leitura, data. */ facts?: string[]; /** O que há na página, para saltar logo para lá. */ parts?: { id: string; title: string }[]; children: ReactNode }) {
+export function Frame({ path, title, lead, facts = [], parts = [], find, children }: { /** O campo principal da página, no palco. */ find?: ReactNode; path: string; title: string; lead: string; /** O que convém saber antes de ler: tempo de leitura, data. */ facts?: string[]; /** O que há na página, para saltar logo para lá. */ parts?: { id: string; title: string }[]; children: ReactNode }) {
   const law = LAW(), i = law.findIndex(([to]) => to === path), next = [1, 2, 3].map((n) => law[(i + n) % law.length]!);
   const text = useRef<HTMLElement>(null), [size, setSize] = useHabit('leitura', 'normal', SIZES);
   const nav = useRef<HTMLElement>(null); useEffect(() => { const on = nav.current?.querySelector<HTMLElement>('[aria-current]'); if (on) nav.current!.scrollLeft = on.offsetLeft - 18; }, [path]);
   useEffect(() => { document.title = `${title} | ${BRAND}`; }, [title]);
+  const wide = useWide(761), pages = <nav ref={nav} data-paginas aria-label={t('Informação e ajuda')} {...stylex.props(s.nav)}>{LAW().map(([to, name]) => <Go key={to} to={to} aria-current={to === path ? 'page' : undefined} style={[s.link, to === path && s.on]}><Icon as={LOOK[to]!} size={18} />{name}</Go>)}</nav>;
   return (
     <div {...stylex.props(s.page)}>
       <i aria-hidden className="x-lido" />
       <header data-moldura data-mar="capa" {...stylex.props(deckTheme, s.stage)}><div {...stylex.props(s.wide)}>
         <div {...stylex.props(s.bar)}><Link to="/" {...stylex.props(s.brand)}>{saving() ? <><Mark size={34} /><Wordmark /></> : <img alt="Lusorae. Uma conversa puxa outra." src={lua} width={164} height={48} style={{ maxWidth: '43vw', height: 'auto' }} />}</Link><GoButton small icon={ArrowLeft} to="/">{t('Voltar ao Lusorae')}</GoButton></div>
-        <h1 {...stylex.props(s.h1)}>{title}</h1><p {...stylex.props(s.lead)}>{lead}</p>
-        <div className="x-factos">{facts.length > 0 && <span>{facts.map((k, i) => (i ? k[0]!.toLowerCase() + k.slice(1) : k)).join(', ')}</span>}<Send path={path} /><Leitura key={path} voice={!['/denunciar', '/apagar-conta'].includes(path)} text={text} size={size} onSize={setSize} /></div>
+        <h1 {...stylex.props(s.h1)}>{title}</h1><p {...stylex.props(s.lead)}>{lead}</p>{find && <div className="lt-procura">{find}</div>}
+        <div className="x-factos">{facts.length > 0 && <span>{facts.map((k, i) => (i ? k[0]!.toLowerCase() + k.slice(1) : k)).join(', ')}</span>}<Send path={path} /><Leitura key={path} voice={!['/denunciar', '/apagar-conta'].includes(path)} text={text} size={size} onSize={setSize} /></div>{!wide && pages}
       </div></header>
       <div {...stylex.props(s.sheet)}><div {...stylex.props(s.wide, s.split)}>
-        <nav ref={nav} data-paginas aria-label={t('Informação e ajuda')} {...stylex.props(s.nav)}>{LAW().map(([to, name]) => <Go key={to} to={to} aria-current={to === path ? 'page' : undefined} style={[s.link, to === path && s.on]}><Icon as={LOOK[to]!} size={18} />{name}</Go>)}</nav>
+        {wide && pages}
         <main ref={text} className="x-texto" data-letra={size}>{parts.length > 2 && <nav className="x-indice" style={INK} aria-label={t('Nesta página')}>{parts.map((p) => <Link key={p.id} to={`#${p.id}`}>{p.title}</Link>)}</nav>}{children}
           <section className="x-seguinte" style={INK} data-calado><h2>{t('Continua por aqui')}</h2><ul>{next.map(([to, name]) => <li key={to}><Go to={to}><Icon as={LOOK[to]!} />{name}</Go></li>)}</ul><Button icon={ArrowUp} onClick={() => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{t('Voltar ao topo')}</Button></section>
         </main>
