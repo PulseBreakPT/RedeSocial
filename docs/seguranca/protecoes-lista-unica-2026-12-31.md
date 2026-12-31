@@ -34,7 +34,7 @@ Revisão de 31/12/2026, feita ao código e, por fora, a lusorae.pt. **Feito** qu
 | Hash das palavras-passe | Feito com scrypt, alternativa que a OWASP aceita ao Argon2id |
 | Cookie HttpOnly, Secure e SameSite; sessão no servidor | Feito |
 | Limite por endereço e por conta, IPv6 por /64 | Feito: cinco falhas por minuto e bloqueio de 15 minutos ao fim de oito |
-| Mensagem igual exista ou não a conta | Feito na entrada e na recuperação. O registo diz se o nome de utilizador está livre, porque é público |
+| Mensagem igual exista ou não a conta | Feito na entrada e na recuperação. **Aberto no registo:** diz que já há conta com aquele email ou número, com oito tentativas por hora e por endereço. Fechar isto pede que o contacto seja confirmado antes de a conta existir |
 | Código de seis dígitos, dez minutos, cinco tentativas, uso único | Feito |
 | Ligações montadas com o endereço configurado, nunca com o do pedido | Feito, `server/securityLinks.test.ts` |
 | Mudar a palavra-passe pede a atual, fecha as outras sessões e avisa por email | Feito |
