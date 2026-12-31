@@ -1,12 +1,13 @@
 // Cápsulas do tempo: fecham-se hoje e só se abrem no dia marcado, também para quem as fez.
 import { When } from '../ui/When';
-import { Clock, ImagePlus, Lock, LockOpen, LogOut, PackagePlus, Plus, UsersRound } from 'lucide-react';
+import { ImagePlus, Lock, LockOpen, LogOut, PackagePlus, Plus, UsersRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { MediaUse, Person } from '../../core/types';
 import type { Out } from '../api/backend';
 import { useDo, useGet } from '../api/queries';
 import { locale, t } from '../lib/i18n';
-import { firstName, plural, toLocal } from '../lib/util';
+import { plural, toLocal } from '../lib/util';
+import { useHabit } from '../lib/view';
 import { ask } from '../ui/ask';
 import { Area, Avatar, Button, Card, Empty, Field, Heading } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
@@ -16,6 +17,7 @@ import { RowsSkeleton } from '../ui/Skeleton';
 import { Failed } from './PostList';
 import { pickPeople } from './pick';
 import { Shots, useUpload } from './shared';
+import { Fechada, PorAbrir } from './pessoas/Capsula';
 
 type Capsule = Out<'getCapsules'>[number];
 const when = (at: number) => new Date(at).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -42,10 +44,11 @@ export function Capsules({ at }: { at?: string | undefined }) {
   return <><Card><Pad><Heading action={<Button variant="primary" small icon={Plus} onClick={() => openCapsule()}>{t('Criar cápsula')}</Button>}>{t('Cápsulas do tempo')}</Heading></Pad></Card>{[...data].sort((a, b) => Number(b.id === at) - Number(a.id === at)).map((c) => <One key={c.id} c={c} />)}</>;
 }
 function One({ c }: { c: Capsule }) {
-  const leave = useDo('leaveCapsule'), n = c.with.length + 1, days = Math.max(1, Math.ceil((c.open - Date.now()) / 864e5));
-  return <Card label={c.title}><Pad><Stack gap={16}><Heading small action={<Menu label={t('Opções da cápsula')} items={[{ label: n > 1 ? t('Sair da cápsula') : t('Apagar cápsula'), icon: LogOut, danger: true, run: async () => { if (await ask({ title: n > 1 ? t('Sair da cápsula?') : t('Apagar cápsula?'), text: t('O que lá puseste desaparece.'), yes: n > 1 ? t('Sair') : t('Apagar'), danger: true })) leave.mutate({ id: c.id }); } }]} />}>{c.title}</Heading>
-    <Line gap={8} wrap><Tag icon={c.opened ? LockOpen : Lock}>{c.opened ? t('Abriu a {date}', { date: when(c.open) }) : t('Abre a {date}', { date: when(c.open) })}</Tag>{!c.opened && <Tag icon={Clock}>{days < 60 ? plural(days, 'dia', 'dias') : plural(Math.round(days / 30.4), 'mês', 'meses')}</Tag>}</Line>
-    {!c.opened ? <><Text kind="muted">{c.from.length ? t('Já lá está alguma coisa de {names}.', { names: c.from.map((p) => (p.friendship === 'eu' ? t('ti') : firstName(p.name))).join(', ') }) : t('Ainda não tem nada.')}</Text><div><Button small icon={Plus} onClick={() => openCapsule(c)}>{c.added ? t('Juntar mais') : t('Juntar a tua parte')}</Button></div></>
-      : c.parts.map((p) => <Stack key={p.id} gap={12}><Line gap={12}><Avatar who={p.person} size={32} /><span><Text as="strong" kind="strong">{p.person.name}</Text><Text as="span" kind="small">{t('Escrito a {date}', { date: when(p.at) })}</Text></span></Line>{p.text && <Text>{p.text}</Text>}{p.media.length > 0 && <Shots list={p.media.map((media) => ({ media, by: p.person }))} />}</Stack>)}
-  </Stack></Pad></Card>;
+  // Quem a acabou de receber aberta escolhe o momento de a ver; depois fica à vista.
+  const leave = useDo('leaveCapsule'), n = c.with.length + 1, [seen, setSeen] = useHabit(`capsula-${c.id}`, 'fechada', ['fechada', 'aberta']), menu = <Menu label={t('Opções da cápsula')} items={[{ label: n > 1 ? t('Sair da cápsula') : t('Apagar cápsula'), icon: LogOut, danger: true, run: async () => { if (await ask({ title: n > 1 ? t('Sair da cápsula?') : t('Apagar cápsula?'), text: t('O que lá puseste desaparece.'), yes: n > 1 ? t('Sair') : t('Apagar'), danger: true })) leave.mutate({ id: c.id }); } }]} />;
+  if (!c.opened) return <Card label={c.title}><Fechada c={c} date={when(c.open)} menu={menu}><Button small variant={c.added ? 'secondary' : 'yes'} icon={Plus} onClick={() => openCapsule(c)}>{c.added ? t('Juntar mais') : t('Juntar a tua parte')}</Button></Fechada></Card>;
+  if (seen === 'fechada' && c.parts.length > 0) return <Card label={c.title}><PorAbrir c={c} date={when(c.at)} open={() => setSeen('aberta')} /></Card>;
+  return <Card label={c.title}><Pad><div className="ps-dentro"><Stack gap={24}><Heading small action={menu}>{c.title}</Heading><Line gap={8} wrap><Tag icon={Lock}>{t('Fechada a {date}', { date: when(c.at) })}</Tag><Tag icon={LockOpen}>{t('Abriu a {date}', { date: when(c.open) })}</Tag></Line>
+    {c.parts.length ? c.parts.map((p) => <Stack key={p.id} gap={12}><Line gap={12}><Avatar who={p.person} size={40} /><span><Text as="strong" kind="strong">{p.person.name}</Text><Text as="span" kind="small">{t('Escrito a {date}', { date: when(p.at) })}</Text></span></Line>{p.text && <Text>{p.text}</Text>}{p.media.length > 0 && <Shots list={p.media.map((media) => ({ media, by: p.person }))} />}</Stack>) : <Text kind="muted">{t('Ninguém chegou a pôr lá nada.')}</Text>}
+  </Stack></div></Pad></Card>;
 }

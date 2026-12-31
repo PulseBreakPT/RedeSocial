@@ -1,6 +1,6 @@
 import { MessageCircle, Shuffle } from 'lucide-react';
 import { useState } from 'react';
-import type { Chat, Person, Profile } from '../../../core/types';
+import type { Chat, Person } from '../../../core/types';
 import { rpc } from '../../api/backend';
 import { q, queryClient, useGet } from '../../api/queries';
 import { t } from '../../lib/i18n';
@@ -24,11 +24,6 @@ const HELLO = ['Olá, {name}! Que é feito de ti?', '{name}, um café um dia des
 export function Reencontro({ people }: { people: (Person & { talked?: number | undefined; since?: number | undefined })[] }) {
   const say = useSay(), [turn, setTurn] = useState(0), week = Date.now() - 7 * 864e5, list = people.filter((p) => !p.memorial && (p.talked ?? 0) < week).sort((a, b) => (a.talked ?? 0) - (b.talked ?? 0)).slice(0, 8);
   return list.length > 1 && <Board title={t('Há quanto tempo!')} hint={t('Gente com quem não falas há algum tempo. A frase fica escrita e só segue se quiseres.')} action={<Button small variant="text" icon={Shuffle} onClick={() => setTurn(turn + 1)}>{t('Outras frases')}</Button>}><ul className="m-fila">{list.map((p, i) => { const text = t(HELLO[(i + turn) % HELLO.length]!, { name: firstName(p.name) }); return <li key={p.id}><div className="m-cartao"><Who p={p} sub={p.talked ? t('Última conversa {when}', { when: ago(p.talked).toLowerCase() }) : t('Ainda não falaram por aqui')} /><div className="m-frases"><button type="button" aria-label={t('Escrever a {name}: {text}', { name: p.name, text })} onClick={() => void say(p.id, text)}>{text}</button></div></div></li>; })}</ul></Board>;
-}
-/** Para puxar conversa num perfil, a partir do que a própria pessoa lá escreveu. */
-export function QuebraGelo({ who }: { who: Pick<Profile, 'id' | 'name' | 'note' | 'hooks' | 'trip' | 'city' | 'work' | 'canMessage' | 'memorial'> }) {
-  const say = useSay(), n = firstName(who.name), hook = who.hooks[0], lines = [who.note && t('Vi a tua nota: “{text}”. Conta mais!', { text: who.note.text }), hook && t('Gostei do que disseste sobre “{q}”. Porquê?', { q: hook.q }), who.trip && t('Vi que vais viajar. Diz quando chegas!'), who.city && t('Se eu fosse à tua terra, o que é que não podia perder?'), who.work && t('Como é o teu dia a dia no trabalho, {name}?', { name: n }), t('{name}, que tal combinarmos qualquer coisa?', { name: n })].filter((k): k is string => !!k).slice(0, 4);
-  return who.canMessage && !who.memorial && lines.length > 1 && <Board title={t('Para puxar conversa')} hint={t('Toca numa frase. Abre a conversa com ela escrita, e podes mudá-la.')}><div className="m-corpo"><div className="m-frases">{lines.map((k) => <button key={k} type="button" onClick={() => void say(who.id, k)}>{k}</button>)}</div></div></Board>;
 }
 /** Conversas em que a última palavra foi do outro lado. */
 export function Espera({ chats, go }: { chats: Chat[] | undefined; go: (id: string) => void }) {

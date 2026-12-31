@@ -1,8 +1,7 @@
 // Peças que põem as pessoas à frente: caras em fila, o que une duas pessoas, o que falta para um encontro e a semana à vista.
-import { ChevronRight, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Person } from '../../core/types';
-import { useGet, useMe } from '../api/queries';
 import { locale, t } from '../lib/i18n';
 import { firstName, plural } from '../lib/util';
 import { Avatar, Card, Go, Heading, Icon } from '../ui/controls';
@@ -22,11 +21,6 @@ export function howLong(since: number, now = Date.now()) {
   const a = new Date(since), b = new Date(now), months = Math.max(0, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0)), years = Math.floor(months / 12), days = Math.max(0, Math.floor((now - since) / 864e5));
   const next = new Date(a); next.setFullYear(a.getFullYear() + years + 1);
   return { text: years ? [plural(years, 'ano', 'anos'), months % 12 && plural(months % 12, 'mês', 'meses')].filter(Boolean).join(` ${t('e')} `) : months ? plural(months, 'mês', 'meses') : days ? plural(days, 'dia', 'dias') : t('Desde hoje'), left: Math.ceil((+next - now) / 864e5), turn: years + 1 };
-}
-/** No perfil de um amigo: o que já vos une, e o caminho para a página dos dois. */
-export function Bond({ who }: { who: Person & { mutual?: number } }) {
-  const me = useMe(), { data } = useGet('getPeople'), since = data?.find((p) => p.id === who.id)?.since;
-  return <Go to={`/nos/${who.id}`} className="x-laco" ground={INK}><span className="x-dois"><Avatar who={me} size={40} /><Avatar who={who} size={40} /></span><span><b>{t('Tu e {name}', { name: firstName(who.name) })}</b><small>{[since && t('Amigos desde {when}', { when: new Date(since).toLocaleDateString(locale, { month: 'long', year: 'numeric' }) }), !!who.mutual && plural(who.mutual, 'amigo em comum', 'amigos em comum')].filter(Boolean).join(', ') || t('O que foram deixando um ao outro')}</small></span><Icon as={ChevronRight} size={18} /></Go>;
 }
 /** Quanto falta, sempre certo enquanto se olha. */
 export function Until({ at }: { at: number }) {

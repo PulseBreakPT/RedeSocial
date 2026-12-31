@@ -1,7 +1,8 @@
 import {localState} from '../lib/workspaceStorage';
 // Uma notificação em linha: na página e no painel do sino.
 import { AlarmClock, AtSign, Award, Bell, BellOff, Bookmark, Cake, ChartNoAxesColumn, CircleCheck, CalendarCheck, CalendarDays, CheckCheck, CirclePlus, Coffee, Columns2, Timer, HeartHandshake, Flower2, Music, PhoneCall, Hand, Heart, History, Images, Lock, LockOpen, Luggage, MessageCircle, PhoneMissed, Radio, Repeat2, ScrollText, ShieldCheck, Trash2, UserRoundCheck, UserRoundPlus, UsersRound, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { NOTICE_GROUP, NOTICE_MANY, NOTICE_TEXT } from '../../core/ctx';
 import type { Notice, NoticeGroup, NoticeKind } from '../../core/types';
 import { fire, useDo, useGet, useMe } from '../api/queries';
@@ -17,6 +18,7 @@ import { toast } from '../ui/toast';
 import { store } from '../lib/store';
 import { REACTION } from '../lib/reactions';
 import { useMediaUrl } from '../ui/media-url';
+import { inviteOf, replyTo } from './pessoas/alvo';
 import '../ui/canto.css';
 
 const ICONS: Record<NoticeKind, LucideIcon> = { edicao:ScrollText,acolher:UserRoundPlus, capsula: LockOpen, capsulaCom: Lock, capsulaFalta: Lock, desafioFim: CircleCheck, apoio: HeartHandshake, escudo: ShieldCheck, album: Images, albumFotos: Images, termos: ScrollText, juntou: CirclePlus, contagem: Timer, dueto: Columns2, somUsado: Music, chamadaMarcada: PhoneCall, confianca: HeartHandshake, memorial: Flower2, gosto: Heart, gostoComentario: Heart, historia: Heart, comentario: MessageCircle, resposta: MessageCircle, mencao: AtSign, marcado: AtSign, coautor: AtSign, republicou: Repeat2, citou: Repeat2, publicou: ScrollText, amizade: UserRoundPlus, aceite: UserRoundCheck, seguidor: UserRoundPlus, grupoConvite: UsersRound, grupoPedido: UsersRound, grupoAceite: UsersRound, grupoPublicou: UsersRound, grupoPendente: UsersRound, evento: CalendarDays, lembrete: CalendarDays, direto: Radio, chamada: PhoneMissed, moderacao: ShieldCheck, recurso: ShieldCheck, nota: ScrollText, tutela: ShieldCheck, memoria: History, resumo: ScrollText, nivel: Award, aniversario: Cake, parabens: Cake, aceno: Hand, vespera: CalendarDays, eventoMudou: CalendarDays, vaga: CalendarCheck, alinhou: CalendarCheck, podeNosDias: CalendarDays, terra: Luggage, escolhida: CircleCheck, rajada: Heart, sondagem: ChartNoAxesColumn, guardado: Bookmark, apresentou: UsersRound };
@@ -33,15 +35,21 @@ function Pic({ id }: { id: string }) { const src = useMediaUrl(id); return src ?
 /** O que se apagou há instantes: só desaparece de vez quando passa a hora de voltar atrás. */
 export const gone = store<string[]>([]);
 function drop(id: string) { gone.set((l) => [...l, id]); const back = () => gone.set((l) => l.filter((k) => k !== id)), k = setTimeout(() => { fire('deleteNotice', { id }); setTimeout(back, 4000); }, 6000); toast(t('A notificação já saiu.'), { action: { label: t('Voltar atrás'), run: () => { clearTimeout(k); back(); } } }); }
+/** Responder e aceitar convites sem sair da lista só se descarrega a quem precisa. Sem rede, o botão leva à página, como sempre levou. */
+type Way = typeof import('./pessoas/Responder'); type Ask = typeof import('./pessoas/Convite');
+const answer = () => import('./pessoas/Responder'), Invite = lazy((): Promise<{ default: Ask['default'] }> => import('./pessoas/Convite').catch(() => ({ default: (() => null) as unknown as Ask['default'] })));
 /** O gesto que cada aviso pede, sem sair da lista. */
 function Acts({ n }: { n: Notice }) {
-  const a = n.who[0], [back, setBack] = useState(false), chat = useOpenChat(), wave = useWave(), seen = () => fire('readNotices', { ids: [n.id], open: true });
+  const a = n.who[0], [back, setBack] = useState(false), chat = useOpenChat(), wave = useWave(), seen = () => fire('readNotices', { ids: [n.id], open: true }), to = replyTo(n), invite = inviteOf(n), [way, setWay] = useState<Way>(), [open, setOpen] = useState(false), [said, setSaid] = useState(''), go = useNavigate();
+  if (to) return said && way ? <div className="r-gestos"><way.Dito text={said} to={n.href} /></div> : open && way ? <way.default n={n} to={to} done={(text) => { seen(); setSaid(text); }} onClose={() => setOpen(false)} /> : <div className="r-gestos"><Button small icon={to.kind === 'anos' ? Cake : MessageCircle} aria-expanded={false} onPointerEnter={() => void answer().catch(() => {})} onClick={() => { setOpen(true); answer().then(setWay, () => void go(n.href)); }}>{to.kind === 'anos' ? t('Dar os parabéns') : t('Responder')}</Button></div>;
+  if (invite) return <Suspense fallback={<div className="r-gestos"><GoButton small to={n.href}>{t(OPEN[n.kind]!)}</GoButton></div>}><Invite n={n} at={invite} seen={seen} /></Suspense>;
+  if (n.kind === 'parabens' && a?.friendship === 'amigo') return <div className="r-gestos"><Button small icon={MessageCircle} onClick={() => { seen(); void chat(a.id); }}>{t('Agradecer')}</Button></div>;
   if (n.kind === 'amizade' && a) return a.friendship === 'recebido' ? <div onClick={seen} className="r-gestos"><FriendButton who={a} small /></div> : a.friendship === 'amigo' ? <div className="r-gestos"><Button small icon={MessageCircle} onClick={() => void chat(a.id)}>{t('Mensagem')}</Button></div> : null;
   if (n.kind === 'aceno' && a?.friendship === 'amigo') return <div className="r-gestos">{n.text === 'Vai um café?' ? <Button small icon={Coffee} onClick={() => { seen(); openPlan({ who: [a], what: 'Café' }); }}>{t('Combinar')}</Button> : !back && <Button small icon={Hand} onClick={() => { seen(); wave(a, () => setBack(true)); }}>{t('Acenar de volta')}</Button>}<Button small icon={MessageCircle} onClick={() => { seen(); void chat(a.id); }}>{t('Mensagem')}</Button></div>;
   if (n.kind === 'terra' && a?.friendship === 'amigo') return <div className="r-gestos"><Button small icon={Coffee} onClick={() => { seen(); openPlan({ who: [a] }); }}>{t('Combinar')}</Button></div>;
   if (n.kind === 'aceite' && a?.friendship === 'amigo') return <div className="r-gestos"><Button small icon={MessageCircle} onClick={() => { seen(); void chat(a.id); }}>{t('Dizer olá')}</Button></div>;
   if (n.kind === 'seguidor' && a && !a.following && a.friendship !== 'amigo') return <div onClick={seen} className="r-gestos"><FollowButton who={a} small /></div>;
-  return OPEN[n.kind] ? <div onClick={seen} className="r-gestos"><GoButton small to={n.href}>{t(OPEN[n.kind]!)}</GoButton></div> : null;
+  return OPEN[n.kind] ? <div onClick={seen} className="r-gestos"><GoButton small to={n.href}>{t(n.kind === 'evento' ? 'Ver o encontro' : OPEN[n.kind]!)}</GoButton></div> : null;
 }
 export function Item({ n, pick }: { n: Notice; pick?: { on: boolean; flip: () => void } | undefined }) {
   const me = useMe(), avisos = useDo('updateSettings', { also: ['me'] }), about = NOTICE_GROUP[n.kind], label = ABOUT[about], hush = async (on: boolean) => {
