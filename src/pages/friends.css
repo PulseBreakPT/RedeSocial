@@ -1,0 +1,16 @@
+/* Quem está cá agora, no palco. */
+.q-gente .x-fila { gap: 12px; padding-top: 40px; } .q-gente .x-fila li { flex-basis: 88px; } .q-gente .x-fila a { color: #fff; } .q-gente .x-fila li > button { background: #ffffff1f; color: #fff; } .q-gente .x-fila li > button:hover { background: #ffffff38; }
+.q-gente .x-dito { background: #fff; color: #0f1117; box-shadow: none; }
+/* Pedidos: cartão preto, um retrato por pessoa e a resposta em botões largos. */
+.x-pedidos > ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); }
+.x-pedidos [data-gente] { background: #ffffff12; }
+.x-pedidos [data-gente] > div { width: 100%; } .x-pedidos [data-gente] > div > * { display: grid; gap: 8px; width: 100%; } .x-pedidos [data-gente] > div button { width: 100%; }
+/* Listas: peças com as caras em monte. */
+.x-listas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; padding: 0 24px 24px; }
+.x-listas li { position: relative; display: grid; align-content: space-between; gap: 24px; min-height: 148px; padding: 16px; border-radius: 16px; background: var(--inset); }
+.x-listas li > :last-child { position: absolute; top: 8px; right: 8px; }
+.x-listas b { font-size: 20px; letter-spacing: -.03em; }
+.x-listas b, .x-listas small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.x-listas small { color: var(--muted); font-size: 14px; }
+@media (max-width: 640px) { .q-gente .x-fila { gap: 4px; } .x-listas { padding: 0 12px 16px; } }
+@media (max-width: 640px) { .x-pedidos [data-gente] > div:last-child { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -207,3 +207,15 @@
 .ac-config-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:16px; }
 
 .ax-workspace { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; min-width:0; }
+
+/* O painel usa a mesma peça da rede: moldura preta em L e o trabalho numa folha de cantos largos. */
+.ax-page { background: #0f1117; }
+.ax-top, .ax-nav { background: #0f1117; }
+.ax-body { border-radius: 24px 0 0 0; background: light-dark(#eff1f6, #050608); }
+.a-panel { padding: 24px; border: 0; border-radius: 16px; background-color: light-dark(#fff, #171a21); }
+.ax-context { padding: 12px 0 16px; } .ax-context h2 { font-size: 49px; line-height: 1; letter-spacing: -.06em; } .ax-context p { margin-top: 8px; font-size: 16px; }
+.ax-group { border: 0; padding: 0; } .ax-group-title { font-size: 13px; letter-spacing: 0; text-transform: none; }
+.ax-tab { min-height: 48px; font-size: 16px; }
+.a-dd { font-size: 31px; }
+@media (max-width: 1000px) { .ax-body { border-radius: 24px 24px 0 0; } .ax-context h2 { font-size: 39px; } }
+@media (max-width: 640px) { .a-panel { padding: 16px; } .ax-context h2 { font-size: 31px; } .ax-context p { font-size: 14px; } }

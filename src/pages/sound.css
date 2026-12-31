@@ -1,0 +1,10 @@
+/* Só desta página: o disco em grande, que roda quando toca. */
+.x-vinil { position: relative; width: 192px; height: 192px; border-radius: 50%; overflow: hidden; background: repeating-radial-gradient(circle, #0f1117 0 2px, #23262f 2px 4px); box-shadow: 0 0 0 1px #ffffff29, 0 16px 48px #00000080; color: #fff; }
+.x-vinil i { position: absolute; inset: 52px; border-radius: 50%; } .x-vinil i::after { content: ''; position: absolute; inset: -52px; border-radius: 50%; background: conic-gradient(#ffffff2e, transparent 18% 50%, #ffffff2e 58%, transparent 72%); }
+.x-vinil svg { position: relative; } .x-vinil[aria-pressed=true] i { animation: x-roda 2.4s linear infinite; }
+.x-dono { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 14px; }
+/* As ondas mexem-se só enquanto o som toca. */
+.x-ondas { display: flex; align-items: center; gap: 3px; height: 32px; } .x-ondas i { width: 3px; border-radius: 99px; background: currentColor; opacity: .55; } .x-ondas[data-a-tocar] i { background: #a0b6f6; opacity: 1; animation: x-onda .8s ease-in-out infinite alternate; } @keyframes x-onda { to { scale: 1 .35; } }
+.x-estreia { padding-top: 16px; color: light-dark(#565b68, #b6bbc8); font-size: 16px; }
+@media (max-width: 640px) { .x-vinil { width: 144px; height: 144px; } .x-vinil i { inset: 40px; } .x-vinil i::after { inset: -40px; } }
+@media (prefers-reduced-motion: reduce) { :is(.x-vinil[aria-pressed=true] i, .x-ondas[data-a-tocar] i) { animation: none; } }

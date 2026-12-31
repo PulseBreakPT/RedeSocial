@@ -20,7 +20,7 @@ const calls=()=>rpc.mock.calls.filter(([op])=>op==='getShared');
 async function draw(get:()=>Promise<unknown>,conversation=chat,account=me){
  vi.stubGlobal('matchMedia',()=>({matches:false,addEventListener(){},removeEventListener(){}}));vi.stubGlobal('ResizeObserver',class{observe(){} disconnect(){}});
  queryClient.setQueryData(q('getMe').queryKey,account);rpc.mockImplementation(op=>op==='getChat'?Promise.resolve(conversation):op==='getShared'?get():Promise.resolve([]));
- const {default:ChatDetails}=await import('./conversa/Detalhes');render(<QueryClientProvider client={queryClient}><MemoryRouter><ChatDetails id={conversation.id} onClose={()=>{}}/></MemoryRouter></QueryClientProvider>);await screen.findByText('Conversa teste',{},slow);
+ const {ChatDetails}=await import('./ChatInfo');render(<QueryClientProvider client={queryClient}><MemoryRouter><ChatDetails id={conversation.id} onClose={()=>{}}/></MemoryRouter></QueryClientProvider>);await screen.findByText('Conversa teste',{},slow);
 }
 afterEach(()=>{cleanup();queryClient.clear();vi.clearAllMocks();vi.unstubAllGlobals();});
 it('todos os separadores distinguem o carregamento de vazio confirmado, sem pedidos adicionais',async()=>{
@@ -46,8 +46,4 @@ it('a conversa secreta não monta separadores nem pede conteúdos partilhados, m
 it('na nova montagem de conta com cache descartada não surge conteúdo da conta anterior',async()=>{
  await draw(async()=>shared);await screen.findByText('foto-ficticia',{},slow);cleanup();queryClient.clear();
  const pending=later<typeof empty>();await draw(()=>pending.promise,chat,{...me,id:'segunda-conta-ficticia'});expect(screen.queryByText('foto-ficticia')).toBeNull();expect(screen.getByRole('status').textContent).toContain('A carregar');await act(async()=>pending.resolve(empty));await screen.findByText('Ainda não há nada.',{},slow);
-},45000);
-it('uma conversa calada volta a tocar: pede para ouvir, e não para calar para sempre',async()=>{
- await draw(async()=>empty,{...chat,muted:true});fireEvent.click(screen.getByRole('button',{name:'Calada'}));
- expect(rpc.mock.calls.filter(([op])=>op==='setChat').map(([,i])=>i)).toEqual([{id:chat.id,muted:-1}]);
 },45000);

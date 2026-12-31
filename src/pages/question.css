@@ -1,3 +1,10 @@
-.x-pergunta-titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
-.x-pergunta-titulo h2 { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 480px) { .x-pergunta .x-pergunta-titulo h2 { font-size: clamp(25px, 6.7vw, 31px); } }
+/* A pergunta é o palco: letra grande, quem já respondeu e o campo a branco. */
+[data-area=pergunta] [data-cabecalho] h1 { font-size: 20px; letter-spacing: -.03em; }
+.q-pergunta { display: grid; justify-items: start; gap: 24px; padding: 24px 0; color: #fff; }
+.q-pergunta .x-pergunta-titulo h2 { max-width: 20ch; font: 700 61px/1.04 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.055em; text-wrap: balance; overflow-wrap: anywhere; }
+.q-pergunta > small { color: #ffffffb3; font-size: 14px; font-weight: 600; }
+.q-pergunta > span, .q-pergunta > span * { color: #fff; }
+.q-pergunta > button { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 640px; min-height: 64px; padding: 8px 16px; border-radius: 16px; background: #fff; color: #595d65; font-size: 16px; font-weight: 500; text-align: left; transition: background-color .22s; }
+.q-pergunta > button:hover { background: #e9ecf2; } .q-pergunta > button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+@media (max-width: 900px) { .q-pergunta .x-pergunta-titulo h2 { font-size: 49px; } }
+@media (max-width: 640px) { .q-pergunta { gap: 16px; padding: 8px 0 16px; } .q-pergunta .x-pergunta-titulo h2 { font-size: 31px; } .q-pergunta > button { min-height: 56px; } }

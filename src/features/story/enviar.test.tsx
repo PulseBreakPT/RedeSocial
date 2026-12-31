@@ -29,10 +29,10 @@ it('uma história pública envia-se a um amigo a partir do rodapé, e a históri
 it.each([['para amigos', { audience: 'amigos' }], ['que se vê uma só vez', { audience: 'publico', once: true }]] as const)('uma história %s não se pode passar adiante', async (_, change) => { open(await reel(change)); expect(screen.queryByRole('button', { name: 'Enviar por mensagem' })).toBeNull(); expect(screen.getByRole('button', { name: 'Gosto' })).toBeTruthy(); });
 
 // ---------- ver e reagir ----------
-const heart = () => screen.getByRole('button', { name: 'Gosto', expanded: false });
+const heart = () => screen.getByRole('button', { name: 'Gosto', pressed: false });
 it('um toque no coração gosta; manter o dedo abre as seis reações e larga-lo não gosta', async () => {
   open(await reel({ audience: 'amigos' })); const h = heart();
-  fireEvent.pointerDown(h, { button: 0 }); await waitFor(() => expect(screen.getByRole('group', { name: 'Reagir' })).toBeTruthy()); fireEvent.pointerUp(h); fireEvent.click(h);
+  fireEvent.pointerDown(h, { button: 0, pointerType: 'touch', isPrimary: true }); await new Promise((r) => setTimeout(r, 450)); fireEvent.pointerUp(h, { pointerType: 'touch', isPrimary: true }); fireEvent.click(h); await waitFor(() => expect(screen.getByRole('group', { name: 'Reagir' })).toBeTruthy());
   expect(h.getAttribute('aria-pressed')).toBe('false'); expect(within(screen.getByRole('group', { name: 'Reagir' })).getAllByRole('button')).toHaveLength(6);
   fireEvent.click(within(screen.getByRole('group', { name: 'Reagir' })).getAllByRole('button')[1]!); expect(screen.queryByRole('group', { name: 'Reagir' })).toBeNull(); expect(h.getAttribute('aria-pressed')).toBe('true');
 });
@@ -45,5 +45,5 @@ it('o tempo não corre enquanto a fotografia não chega, e se ela falhar pode te
 });
 it('o nome leva ao perfil de quem a contou', async () => { const r = await reel({}); open(r); expect(screen.getByRole('link', { name: `Perfil de ${r.author.name}` }).getAttribute('href')).toBe(`/perfil/${r.author.handle}`); });
 it('nas minhas vê-se logo quem as pode ver e quanto tempo ainda ficam', async () => {
-  const r = await reel({ audience: 'proximos', until: Date.now() + 5 * 36e5 }), me = await rpc('getMe'); open({ ...r, author: me }); expect(screen.getByText('Amigos próximos, mais 5 h no ar')).toBeTruthy();
+  const r = await reel({ audience: 'proximos', until: Date.now() + 5 * 36e5 }), me = await rpc('getMe'); open({ ...r, author: me }); expect(screen.getByText(/mais 5 h no ar/)).toBeTruthy(); expect(screen.getByText('Próximos')).toBeTruthy();
 });

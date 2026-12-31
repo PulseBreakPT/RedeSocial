@@ -30,8 +30,8 @@ export function Elsewhere({ title = t('Enquanto cá estás'), alone }: { title?:
     {!alone && !!data?.groups.length && <Card><Pad><Heading action={<GoButton small variant="text" to="/grupos?ver=descobrir">{t('Ver todas')}</GoButton>}>{t('Comunidades a descobrir')}</Heading></Pad><Clubs>{data.groups.slice(0, 2).map((g) => <Club key={g.id} group={g} />)}</Clubs></Card>}</>;
 }
 /** Um caminho sem saída diz porquê e mostra logo para onde se pode ir. */
-export function DeadEnd({ page, icon, title, action, after, children }: { after?: ReactNode; page: string; icon: LucideIcon; title: string; action?: ReactNode; children?: ReactNode }) {
-  return <Page title={page}><Columns side={<Aside />}><Card><Empty icon={icon} title={title} action={action ?? <GoButton to="/">{t('Ir para o início')}</GoButton>}>{children}</Empty></Card>{after}<Elsewhere /></Columns></Page>;
+export function DeadEnd({ page, icon, title, action, above, after, children }: { /** No palco, por baixo do nome da página. */ above?: ReactNode; after?: ReactNode; page: string; icon: LucideIcon; title: string; action?: ReactNode; children?: ReactNode }) {
+  return <Page title={page} above={above}><Columns side={<Aside />}><Card><Empty icon={icon} title={title} action={action ?? <GoButton to="/">{t('Ir para o início')}</GoButton>}>{children}</Empty></Card>{after}<Elsewhere /></Columns></Page>;
 }
 /** Mais do mesmo autor, a seguir a uma publicação. */
 export function MoreOf({ who, skip }: { who: Person; skip: string }) {
@@ -55,4 +55,3 @@ export function Steps({ list, at }: { list: [string, string][]; at: string }) {
   const i = list.findIndex(([to]) => to === at), back = list[i - 1], next = list[i + 1];
   return <nav className="x-passos" style={INK} aria-label={t('Outras definições')}>{back ? <Go to={back[0]}><Icon as={ChevronLeft} size={18} /><span><Sr>{t('Antes')}: </Sr><b>{back[1]}</b></span></Go> : <span />}{next && <Go to={next[0]}><span><Sr>{t('A seguir')}: </Sr><b>{next[1]}</b></span><Icon as={ChevronRight} size={18} /></Go>}</nav>;
 }
-export function Shortcuts({ list }: { list: [LucideIcon, string, () => void][] }) { return <div className="x-atalhos" style={INK}>{list.map(([icon, name, run]) => <button key={name} type="button" onClick={run}><span><Icon as={icon} /></span>{name}</button>)}</div>; }

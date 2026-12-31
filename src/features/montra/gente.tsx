@@ -1,16 +1,18 @@
+import type { ReactNode } from 'react';
 import { MessageCircle, Shuffle } from 'lucide-react';
 import { useState } from 'react';
-import type { Chat, Person } from '../../../core/types';
+import type { Person, Profile } from '../../../core/types';
 import { rpc } from '../../api/backend';
 import { q, queryClient, useGet } from '../../api/queries';
 import { t } from '../../lib/i18n';
 import { messageDrafts, saveMessageDraft, sessionDraftEpoch } from '../../lib/sessionDrafts';
 import { ago, firstName, plural } from '../../lib/util';
-import { Avatar, Button, Go } from '../../ui/controls';
+import { Avatar, Button, Go, Icon } from '../../ui/controls';
 import { toast } from '../../ui/toast';
 import { draftKey } from '../chat-lib';
 import { useOpenChat } from '../people';
 import { Board, Ring } from './pecas';
+import { INK } from '../ink';
 
 /** Abre a conversa com a frase já escrita. Nunca a manda sozinha, nem apaga o que já lá estava por acabar. */
 export function useSay() {
@@ -25,10 +27,10 @@ export function Reencontro({ people }: { people: (Person & { talked?: number | u
   const say = useSay(), [turn, setTurn] = useState(0), week = Date.now() - 7 * 864e5, list = people.filter((p) => !p.memorial && (p.talked ?? 0) < week).sort((a, b) => (a.talked ?? 0) - (b.talked ?? 0)).slice(0, 8);
   return list.length > 1 && <Board title={t('Há quanto tempo!')} hint={t('Gente com quem não falas há algum tempo. A frase fica escrita e só segue se quiseres.')} action={<Button small variant="text" icon={Shuffle} onClick={() => setTurn(turn + 1)}>{t('Outras frases')}</Button>}><ul className="m-fila">{list.map((p, i) => { const text = t(HELLO[(i + turn) % HELLO.length]!, { name: firstName(p.name) }); return <li key={p.id}><div className="m-cartao"><Who p={p} sub={p.talked ? t('Última conversa {when}', { when: ago(p.talked).toLowerCase() }) : t('Ainda não falaram por aqui')} /><div className="m-frases"><button type="button" aria-label={t('Escrever a {name}: {text}', { name: p.name, text })} onClick={() => void say(p.id, text)}>{text}</button></div></div></li>; })}</ul></Board>;
 }
-/** Conversas em que a última palavra foi do outro lado. */
-export function Espera({ chats, go }: { chats: Chat[] | undefined; go: (id: string) => void }) {
-  const list = chats?.filter((k) => k.kind === 'privada' && !k.archived && !k.muted && !k.locked && !k.request && !k.closed && k.last && !k.last.mine && !k.last.deleted && k.last.kind !== 'sistema').slice(0, 3) ?? [];
-  return list.length > 0 && <Board title={t('Esperam por ti')}><div className="m-corpo"><div className="m-portas">{list.map((k) => <button key={k.id} type="button" onClick={() => go(k.id)}><Avatar who={k.people[0] ?? k} size={40} presence /><span><b className="m-uma">{k.name}</b><small className="m-uma">{k.last!.text || t('Mandou-te uma coisa')}</small></span></button>)}</div></div></Board>;
+/** Para puxar conversa num perfil, a partir do que a própria pessoa lá escreveu. */
+export function QuebraGelo({ who, first }: { /** O que nos liga, à frente das frases. */ first?: ReactNode; who: Pick<Profile, 'id' | 'name' | 'note' | 'hooks' | 'trip' | 'city' | 'work' | 'canMessage' | 'memorial'> }) {
+  const say = useSay(), n = firstName(who.name), hook = who.hooks[0], lines = [who.note && t('Vi a tua nota: “{text}”. Conta mais!', { text: who.note.text }), hook && t('Gostei do que disseste sobre “{q}”. Porquê?', { q: hook.q }), who.trip && t('Vi que vais viajar. Diz quando chegas!'), who.city && t('Se eu fosse à tua terra, o que é que não podia perder?'), who.work && t('Como é o teu dia a dia no trabalho, {name}?', { name: n }), t('{name}, que tal combinarmos qualquer coisa?', { name: n })].filter((k): k is string => !!k).slice(0, 4);
+  return who.canMessage && !who.memorial && lines.length > 1 && <section className="m-frases m-puxar" style={INK} aria-label={t('Para puxar conversa')}>{first || <Icon as={MessageCircle} size={18} />}{lines.map((k) => <button key={k} type="button" data-dica={t('Abre a conversa com a frase escrita')} onClick={() => void say(who.id, k)}>{k}</button>)}</section>;
 }
 /** Quem chegou à comunidade nas últimas semanas, para ninguém entrar sem um olá. */
 export function Chegados({ id }: { id: string }) {

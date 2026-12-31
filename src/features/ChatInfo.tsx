@@ -1,37 +1,66 @@
-// O que se pode fazer a uma conversa, igual na lista, no topo e nos detalhes. O que se abre a partir daqui chega só quando se pede.
-import { ListCollapse, CalendarSearch, Ellipsis, Info, MailOpen, Download, EyeOff, Archive, ArchiveRestore, Ban, Bell, BellOff, CalendarClock, Eraser, Flag, ListPlus, Lock, LogOut, Palette, Pin, Search } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { Swatches } from '../ui/Swatches';
+import { podeProcurar, procurar } from './conversa/estado';
+import * as stylex from '@stylexjs/stylex';
+import { AlignLeft, ChevronRight, FileText, Image as ImageIcon, Mic, ListCollapse, CalendarSearch, Ellipsis, Info, MailOpen, Download, EyeOff, Archive, ArchiveRestore, Ban, Bell, BellOff, CalendarClock, Check, Crown, Eraser, Flag, Link2, ListPlus, Lock, LogOut, Palette, Pencil, Phone, Pin, QrCode, Search, UserMinus, UserPlus, Video, type LucideIcon, UserRound } from 'lucide-react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import type { Chat } from '../../core/types';
-import { fire, useDo } from '../api/queries';
+import type { Chat, ChatTheme, Reaction } from '../../core/types';
+import { rpc } from '../api/backend';
+import { fire, useDo, useGet, useGetIf, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
 import { sessionDraftEpoch } from '../lib/sessionDrafts';
+import { pick, send } from '../lib/media';
+import { KINDS, REACTION } from '../lib/reactions';
+import { absolute, ago, clip, clock, fold, fullDate, plural } from '../lib/util';
+import { night } from '../theme/themes';
+import { bp, c } from '../theme/tokens.stylex';
+import { INK } from './ink';
 import { ask } from '../ui/ask';
+import { Avatar, Button, Go, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import type { Items } from '../ui/kit';
+import { CheckRow, Chips, Line, Menu, Row, SearchField, Select, Stack, Text, type Items } from '../ui/kit';
+import { Audio, FileRow } from '../ui/media';
+import { SharedVisuals } from './SharedVisuals';
 import { show } from '../ui/modal';
-import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
+import { openQr } from './qr';
+import { call } from './call-state';
 import { openLists, openScheduled } from './chat-extras';
-import { podeProcurar, procurar } from './conversa/estado';
+import { ChatFace } from './ChatFace';
+import { MUTES, VANISH } from './chat-lib';
+import { themed, THEMES } from './chat-themes';
+import { PersonRow } from './people';
+import { pickPeople } from './pick';
 import { openReport } from './Report';
+import { CopyButton } from './ShareDialog';
+import './plus.css';
 
+const s = stylex.create({
+  themes: { display: 'grid', gridTemplateColumns: { default: 'repeat(3, 1fr)', [bp.phone]: 'repeat(3, 1fr)' }, gap: 12 }, theme: { display: 'grid', gap: 8, fontSize: 13, fontWeight: 600, textAlign: 'center', borderRadius: 16, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 3 },
+  look: { position: 'relative', display: 'grid', alignContent: 'end', gap: 4, height: 92, padding: 8, borderRadius: 16, overflow: 'hidden', backgroundColor: c.paper, boxShadow: `inset 0 0 0 1px ${c.edge}` }, chosen: { boxShadow: `inset 0 0 0 3px ${c.link}` }, theirs: { width: '58%', height: 16, borderRadius: 8, backgroundColor: c.hover }, mine: { justifySelf: 'end', width: '66%', height: 16, borderRadius: 8, backgroundColor: 'var(--minha, light-dark(#14171f, #383d49))' },
+  sample: { position: 'relative', display: 'grid', gap: 8, padding: 16, borderRadius: 16, overflow: 'hidden', backgroundColor: c.paper, boxShadow: `inset 0 0 0 1px ${c.edge}`, fontSize: 16, lineHeight: 1.4 }, say: { justifySelf: 'start', maxWidth: '80%', paddingBlock: 8, paddingInline: 12, borderRadius: 16, borderBottomLeftRadius: 5, backgroundColor: c.hover, color: c.ink }, reply: { justifySelf: 'end', borderBottomLeftRadius: 18, borderBottomRightRadius: 5, backgroundColor: `var(--minha, ${c.solid})`, color: c.onSolid }, when: { justifySelf: 'end', fontSize: 12, color: c.muted },
+});
+const link = (code: string) => absolute(`/convite/${code}`);
 export const canCall = (chat: Chat) => !chat.request && chat.canWrite && chat.kind !== 'difusao' && !chat.group;
-export const canTheme = (chat: Chat) => chat.canWrite && (!chat.isGroup || chat.admin);
-
-const lost = () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'));
-export const windows = (go: (m: typeof import('./conversa/janelas')) => void) => void import('./conversa/janelas').then(go, lost);
-/** A morada de uma conversa: a dela, ou a do canal dentro da comunidade. */
-export const placeOf = (chat: Pick<Chat, 'id' | 'group'>) => (chat.group ? `/grupos/${chat.group}/canais/${chat.id}` : `/mensagens/${chat.id}`);
-/** Procura-se dentro da conversa, por cima das mensagens: se ela não estiver aberta, abre-se primeiro. */
-export const useSearchIn = () => { const navigate = useNavigate(); return (chat: Chat) => { const to = placeOf(chat); procurar.set(chat.id); if (!location.pathname.endsWith(to)) void navigate(to); }; };
+const canTheme = (chat: Chat) => chat.canWrite && (!chat.isGroup || chat.admin);
+export const openThemes = (id: string) => show((close) => <ThemePick id={id} onClose={close} />);
+/** Vê-se como fica antes de mudar para toda a gente. */
+function ThemePick({ id, onClose }: { id: string; onClose: () => void }) {
+  const { data: chat } = useGet('getChat', { id }), up = useDo('updateChat', { done: onClose }), [now, setNow] = useState<ChatTheme | ''>(), [fast, setFast] = useState<Reaction>(), on = now ?? chat?.theme ?? '', quick = fast ?? chat?.quick ?? 'gosto', big = on ? themed(on) : undefined, same = on === (chat?.theme ?? '') && quick === (chat?.quick ?? 'gosto'), Quick = REACTION[quick][1];
+  return <Dialog title={t('Tema da conversa')} onClose={onClose} foot={<Button variant="yes" icon={Check} disabled={same || up.isPending} onClick={() => up.mutate({ id, ...(on !== (chat?.theme ?? '') && { theme: on }), ...(quick !== (chat?.quick ?? 'gosto') && { quick: quick === 'gosto' ? '' : quick }) })}>{t('Aplicar')}</Button>}><Stack gap={16}>
+    <div aria-hidden style={big?.vars} {...stylex.props(s.sample, big?.style)}><span {...stylex.props(s.say)}>{t('Café às cinco?')}</span><span {...stylex.props(s.say, s.reply)}>{t('Claro, no sítio do costume!')}</span><span {...stylex.props(s.when)}><Quick size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> {clock(Date.now())}</span></div>
+    <div {...stylex.props(s.themes)}>{(['', ...Object.keys(THEMES)] as (ChatTheme | '')[]).map((k) => { const x = k ? themed(k, true) : undefined; return <button key={k} type="button" aria-pressed={on === k} onClick={() => setNow(k)} {...stylex.props(s.theme)}><span style={x?.vars} {...stylex.props(s.look, x?.style, on === k && s.chosen)}><i {...stylex.props(s.theirs)} /><i {...stylex.props(s.mine)} /></span>{k ? t(THEMES[k].name) : t('Sem tema')}</button>; })}</div>
+    <Stack gap={8}><Text kind="strong">{t('Reação do toque duplo')}</Text><Chips label={t('Reação do toque duplo')} options={KINDS.map((k) => [k, t(REACTION[k][0]), REACTION[k][1]] as const)} value={quick} onChange={setFast} /></Stack><Text kind="muted">{t('Toda a gente nesta conversa passa a ver o que escolheres.')}</Text>
+  </Stack></Dialog>;
+}
 const tools = (go: (m: typeof import('./msg-extras')) => void) => { const epoch = sessionDraftEpoch(); void import('./msg-extras').then(m => { if (epoch === sessionDraftEpoch()) go(m); }, () => { if (epoch === sessionDraftEpoch()) toast(t('Estás sem rede. Tenta outra vez daqui a pouco.')); }); };
+const DAYS: [string, string][] = [['0', 'Sem prazo'], ['1', 'Durante um dia'], ['7', 'Durante uma semana'], ['30', 'Durante um mês']];
 /** Tudo o que se pode fazer a uma conversa, igual na lista e no topo. */
 export function useChatMenu(chat: Chat | undefined): () => Items {
-  const navigate = useNavigate(), search = useSearchIn(), leave = useDo('leaveChat', { done: () => void navigate('/mensagens') }), block = useDo('block', { also: ['chats'], ok: t('Combinado, já não se veem um ao outro.') });
+  const navigate = useNavigate(), leave = useDo('leaveChat', { done: () => void navigate('/mensagens') }), block = useDo('block', { also: ['chats'], ok: t('Combinado, já não se veem um ao outro.') });
   return () => { if (!chat) return []; const id = chat.id, p = chat.isGroup ? undefined : chat.people[0]; return [
-    { label: t('Detalhes'), icon: Info, tile: true, run: () => show((close) => <ChatInfo id={id} onClose={close} />) }, canTheme(chat) && { label: t('Tema da conversa'), icon: Palette, run: () => windows((m) => m.abrirTema(id)) }, !chat.group && !chat.request && { label: t('Listas'), icon: ListPlus, ...(chat.lists.length && { note: chat.lists.join(', ') }), run: () => openLists(chat) }, !chat.secret && chat.canWrite && { label: t('Mensagens agendadas'), icon: CalendarClock, run: () => openScheduled(id) }, podeProcurar(chat) && { label: t('Procurar'), icon: Search, tile: true, run: () => search(chat) }, !chat.secret && { label: t('Ir para um dia ou para a primeira por ler'), icon: CalendarSearch, run: () => tools((m) => m.openJump(chat)) }, chat.pins.length > 0 && { label: t('Ver as fixadas'), note: String(chat.pins.length), icon: Pin, run: () => tools((m) => m.openPinned(chat)) }, !chat.secret && { label: t('Resumir'), icon: ListCollapse, run: () => windows((m) => m.abrirResumo(id)) },
-    !chat.group && { label: chat.pinned ? t('Tirar do topo') : t('Fixar no topo'), icon: Pin, tile: true, on: chat.pinned, run: () => fire('setChat', { id, pinned: !chat.pinned }) }, chat.muted ? { label: t('Voltar a avisar'), icon: Bell, tile: true, on: true, run: () => fire('setChat', { id, muted: -1 }) } : { label: t('Silenciar'), icon: BellOff, tile: true, run: () => windows((m) => m.abrirSilencio(id)) },
+    { label: t('Detalhes'), icon: Info, tile: true, run: () => show((close) => <ChatInfo id={id} onClose={close} />) }, canTheme(chat) && { label: t('Tema da conversa'), icon: Palette, run: () => openThemes(id) }, !chat.group && !chat.request && { label: t('Listas'), icon: ListPlus, ...(chat.lists.length && { note: chat.lists.join(', ') }), run: () => openLists(chat) }, !chat.secret && chat.canWrite && { label: t('Mensagens agendadas'), icon: CalendarClock, run: () => openScheduled(id) }, !chat.secret && { label: t('Procurar'), icon: Search, tile: true, run: () => show((close) => <SearchIn chat={chat} onClose={close} />) }, !chat.secret && { label: t('Ir para um dia ou para a primeira por ler'), icon: CalendarSearch, run: () => tools((m) => m.openJump(chat)) }, chat.pins.length > 0 && { label: t('Ver as fixadas'), note: String(chat.pins.length), icon: Pin, run: () => tools((m) => m.openPinned(chat)) }, !chat.secret && { label: t('Resumir'), icon: ListCollapse, run: () => show((close) => <Summary id={id} onClose={close} />) },
+    !chat.group && { label: chat.pinned ? t('Tirar do topo') : t('Fixar no topo'), icon: Pin, tile: true, on: chat.pinned, run: () => fire('setChat', { id, pinned: !chat.pinned }) }, chat.muted ? { label: t('Voltar a avisar'), icon: Bell, tile: true, on: true, run: () => fire('setChat', { id, muted: -1 }) } : { label: t('Silenciar'), icon: BellOff, tile: true, run: () => show((close) => <Mute id={id} onClose={close} />) },
     { label: t('Marcar como não lida'), icon: MailOpen, run: () => { fire('setChat', { id, unread: true }); void navigate(chat.group ? `/grupos/${chat.group}` : '/mensagens'); } }, !chat.group && { label: chat.archived ? t('Tirar do arquivo') : t('Arquivar'), icon: chat.archived ? ArchiveRestore : Archive, run: () => fire('setChat', { id, archived: !chat.archived }) }, 
     { label: t('Outras opções'), note: t('Guardar, trancar ou limpar a conversa'), icon: Ellipsis, more: [
       !chat.secret && !chat.request && { label: t('Guardar num ficheiro'), icon: Download, run: () => tools((m) => void m.exportChat(chat)) },
@@ -42,9 +71,48 @@ export function useChatMenu(chat: Chat | undefined): () => Items {
     chat.isGroup && !chat.group && { label: t('Sair da conversa'), icon: LogOut, danger: true, run: async () => { if (await ask({ title: t('Sair de {name}?', { name: chat.name }), yes: t('Sair'), danger: true })) leave.mutate({ id }); } },
   ]; };
 }
+function Mute({ id, onClose }: { id: string; onClose: () => void }) { return <Dialog title={t('Silenciar durante')} onClose={onClose}><Stack gap={8}>{MUTES.map(([h, name]) => <Button key={h} full onClick={() => { fire('setChat', { id, muted: h }); onClose(); }}>{t(name)}</Button>)}<Text kind="muted">{t('Nas conversas de grupo, continuamos a avisar-te quando chamarem por ti.')}</Text></Stack></Dialog>; }
+function SearchIn({ chat, onClose }: { chat: Chat; onClose: () => void }) { const [q, setQ] = useState(''), { data } = useGetIf(q.trim().length > 1, 'searchMessages', { q: q.trim() || '-', chat: chat.id }), base = chat.group ? `/grupos/${chat.group}/canais/${chat.id}` : `/mensagens/${chat.id}`; return <Dialog title={t('Procurar em {name}', { name: chat.name })} onClose={onClose}><Stack><SearchField label={t('Procurar mensagens')} value={q} onChange={setQ} />{data && !data.length && <Text kind="muted">{t('Não encontrámos nada com essas palavras.')}</Text>}<Stack gap={16}>{data?.map(({ message: m, before }) => <Go key={m.id} to={`${base}?em=${m.id}`} onClick={onClose}>{before && <Text kind="small">{before.who || t('Tu')}: {before.text}</Text>}<Text><strong>{m.mine ? t('Tu') : m.from.name}</strong>, {ago(m.at)}</Text><Text kind="muted">{clip(m.text, 160)}</Text></Go>)}</Stack></Stack></Dialog>; }
+function Summary({ id, onClose }: { id: string; onClose: () => void }) { const [r, setR] = useState<{ text: string; ai: boolean }>(), [bad, setBad] = useState(''); useState(() => void rpc('assist', { do: 'resumir', chat: id }).then(setR, (e: Error) => setBad(e.message))); return <Dialog title={t('Resumo')} onClose={onClose}><Stack><Text>{bad ? t(bad) : r ? <span style={{ whiteSpace: 'pre-line' }}>{r.text}</span> : t('A passar os olhos pela conversa…')}</Text>{r && <Text kind="small">{r.ai ? t('Escrito por IA, que também se engana.') : t('Frases tiradas da conversa, sem IA.')}</Text>}</Stack></Dialog>; }
 
-/** Os detalhes na coluna ao lado da conversa, ou numa janela onde essa coluna não cabe. */
-const Details = lazy(() => import('./conversa/Detalhes'));
-export const ChatDetails = (p: { id: string; onClose: () => void }) => <Suspense fallback={<RowsSkeleton />}><Details {...p} /></Suspense>;
 export const ChatInfo = ({ id, onClose }: { id: string; onClose: () => void }) => <Dialog title={t('Detalhes da conversa')} onClose={onClose}><ChatDetails id={id} onClose={onClose} /></Dialog>;
-export const openStarred = () => windows((m) => m.abrirEstrelas());
+const Act = ({ icon, label, run, on }: { icon: LucideIcon; label: string; run: () => void; on?: boolean }) => <button type="button" aria-pressed={on} onClick={run}><span><Icon as={icon} /></span>{label}</button>;
+/** Uma linha de uma secção: o que é, como está, e um toque para mudar. */
+const Way = ({ icon, label, value, run, paint }: { icon: LucideIcon; label: string; value?: string | undefined; run: () => void; /** A cor escolhida, em vez do símbolo. */ paint?: CSSProperties | undefined }) => <button type="button" className="x-via" onClick={run}><i style={paint}>{!paint && <Icon as={icon} size={18} />}</i><span>{label}</span>{value && <small>{value}</small>}<Icon as={ChevronRight} size={18} /></button>;
+const Block = ({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) => <section className="x-bloco">{title && <header><h3>{title}</h3>{action}</header>}{children}</section>;
+const TABS = [['media', 'Imagens e vídeos', ImageIcon], ['audio', 'Áudio', Mic], ['ficheiros', 'Ficheiros', FileText], ['ligacoes', 'Ligações', Link2]] as const;
+/** O mesmo na janela e na coluna ao lado da conversa. */
+export function ChatDetails({ id, onClose, side }: { id: string; onClose: () => void; /** Na coluna ao lado: a cara fica no preto da cabeça da conversa. */ side?: boolean }) {
+  const me = useMe(), { data: chat, isError: chatError } = useGet('getChat', { id }), sharedAllowed = !!chat && !chat.secret && !chatError, { data: shared, isError: sharedError } = useGetIf(sharedAllowed, 'getShared', { id }), [tab, setTab] = useState<(typeof TABS)[number][0]>('media'), [seek, setSeek] = useState(''), has = (k: string) => fold(k).includes(fold(seek.trim())), files = shared?.files.filter((f) => has(f.name ?? '')), links = shared?.links.filter(has), up = useDo('updateChat'), add = useDo('addToChat'), role = useDo('setChatPerson'), invite = useDo('inviteLink'), reply = useDo('answerJoin'), [days, setDays] = useState('0'), set = useDo('setChat'); if (!chat) return null;
+  const own = chat.admin && chat.isGroup && !chat.group, p = chat.isGroup ? undefined : chat.people[0];
+  const rename = async () => { const name = await ask({ title: t('Nome da conversa'), field: { label: t('Nome'), value: chat.name, max: 60, min: 1 } }); if (name) up.mutate({ id, name }); };
+  const nick = async () => { const now = await ask({ title: t('Alcunha para {name}', { name: p!.name }), text: t('Só tu a vês.'), field: { label: t('Alcunha'), value: chat.nicks[me.id] ?? '', max: 40 } }); if (now !== false) set.mutate({ id, nick: now }); };
+  const about = async () => { const now = await ask({ title: t('Descrição'), field: { label: t('Descrição'), value: chat.about ?? '', max: 200, long: true } }); if (now !== false) up.mutate({ id, about: now }); };
+  const photo = async () => { const [f] = await pick('image/*'); if (f) try { up.mutate({ id, photo: (await send(f, { max: 512 })).id }); } catch (e) { toast((e as Error).message); } };
+  const nothing = <Text kind="muted">{t('Ainda não há nada.')}</Text>;
+  return (
+    <div className="x-dados" data-lado={side || undefined}>
+      <div className={`x-ficha ${stylex.props(night).className ?? ''}`} style={INK}><ChatFace chat={chat} size={128} presence /><strong>{chat.name}</strong><span>{chat.about || (p ? [p.online ? t('Está por cá') : `@${p.handle}`, p.city].filter(Boolean).join(', ') : plural(chat.members, 'pessoa', 'pessoas'))}</span>
+        <div className="x-gestos">{canCall(chat) && <><Act icon={Phone} label={t('Ligar')} run={() => { onClose(); call({ kind: 'chamada', chat: id }); }} /><Act icon={Video} label={t('Vídeo')} run={() => { onClose(); call({ kind: 'chamada', chat: id, video: true }); }} /></>}{p && <Go to={`/perfil/${p.handle}`} onClick={onClose}><span><Icon as={UserRound} /></span>{t('Perfil')}</Go>}<Act icon={Search} label={t('Procurar')} run={() => podeProcurar(chat) && location.pathname.endsWith(`/${id}`) ? (onClose(), procurar.set(id)) : show((close) => <SearchIn chat={chat} onClose={close} />)} /><Act icon={chat.muted ? BellOff : Bell} label={chat.muted ? t('Calada') : t('Silenciar')} on={!!chat.muted} run={() => { if (chat.muted) fire('setChat', { id, muted: 0 }); else show((close) => <Mute id={id} onClose={close} />); }} /></div>
+      </div>
+      <div className="x-corpo" style={INK}>
+        {(canTheme(chat) || p || own) && <Block title={t('Personalizar')}>{canTheme(chat) && <Way icon={Palette} label={t('Tema')} value={chat.theme ? t(THEMES[chat.theme].name) : t('Sem tema')} paint={chat.theme && { background: THEMES[chat.theme].mine }} run={() => openThemes(id)} />}{p && <Way icon={Pencil} label={t('Alcunha')} value={chat.nicks[me.id]} run={() => void nick()} />}
+          {own && <><Way icon={Pencil} label={t('Mudar o nome')} run={() => void rename()} /><Way icon={AlignLeft} label={t('Descrição')} value={chat.about} run={() => void about()} /><Way icon={ImageIcon} label={t('Fotografia')} run={() => void photo()} /><div><Swatches label={t('Cor da conversa')} soft value={chat.tone} onChange={(tone) => up.mutate({ id, tone })} /></div></>}
+          {(p || own) && <div><Select label={t('Mensagens temporárias')} hint={t('Vale para as mensagens novas, para todos.')} value={String(chat.vanish)} options={VANISH.map(([k, n]) => [k, t(n)] as const)} onChange={(v) => up.mutate({ id, vanish: Number(v) })} /></div>}</Block>}
+        {own && !!chat.asks?.length && <Block title={t('Querem entrar ({n})', { n: chat.asks.length })} action={chat.asks.length > 1 && <Button variant="yes" small onClick={() => reply.mutate({ id, who: chat.asks!.map((x) => x.id), on: true })}>{t('Aceitar todos')}</Button>}><ul>{chat.asks.map((x) => <PersonRow key={x.id} who={x}><Button small variant="yes" onClick={() => reply.mutate({ id, who: [x.id], on: true })}>{t('Aceitar')}</Button><Button variant="no" small onClick={() => reply.mutate({ id, who: [x.id], on: false })}>{t('Recusar')}</Button></PersonRow>)}</ul></Block>}
+        {chat.isGroup && <Block title={t('Pessoas ({n})', { n: chat.members })} action={(own || (chat.isGroup && !chat.group && chat.can.juntar)) && <Button variant="yes" small icon={UserPlus} onClick={() => pickPeople({ title: t('Juntar pessoas'), yes: t('Juntar'), min: 1, onDone: (ids) => add.mutate({ id, people: ids.filter((k) => !chat.people.some((x) => x.id === k)) }) })}>{t('Juntar')}</Button>}><ul>{chat.people.map((x) => <PersonRow key={x.id} who={x}>{own ? <Menu label={t('Opções de {name}', { name: x.name })} items={[{ label: t('Pôr a administrar'), icon: Crown, run: () => role.mutate({ id, who: x.id, do: 'admin' }) }, { label: t('Tirar da administração'), icon: Crown, run: () => role.mutate({ id, who: x.id, do: 'tirarAdmin' }) }, chat.own && x.id !== me.id && { label: t('Passar a conversa a esta pessoa'), icon: Crown, run: async () => { if (await ask({ title: t('Passar a conversa a {name}?', { name: x.name }), text: t('Passa a mandar na conversa. Tu continuas a administrar.'), yes: t('Passar') })) role.mutate({ id, who: x.id, do: 'dono' }); } }, { label: t('Tirar da conversa'), icon: UserMinus, danger: true, run: () => role.mutate({ id, who: x.id, do: 'remover' }) }]} /> : <span />}</PersonRow>)}</ul></Block>}
+        {sharedAllowed && <Block title={t('Partilhado')}><div className="x-separa" role="group" aria-label={t('Partilhado')}>{TABS.map(([k, name, icon]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}><Icon as={icon} size={20} />{t(name)}</button>)}</div>
+          {!sharedError && ((tab === 'ficheiros' && (shared?.files.length ?? 0) > 5) || (tab === 'ligacoes' && (shared?.links.length ?? 0) > 5)) && <SearchField label={t('Procurar no que partilharam')} value={seek} onChange={setSeek} />}{tab === 'media' || sharedError || !shared ? <SharedVisuals key={id} media={shared?.media} error={sharedError} /> : tab === 'audio' ? shared?.audio.length ? shared.audio.map((k) => <Stack key={k.media.id} gap={4}><Go to={`${chat.group ? `/grupos/${chat.group}/canais/${id}` : `/mensagens/${id}`}?em=${k.id}`} onClick={onClose}><Text as="span" kind="small">{k.from.name}, {ago(k.at)}</Text></Go><Audio m={k.media} /></Stack>) : nothing : tab === 'ficheiros' ? files?.length ? files.map((f) => <FileRow key={f.id} m={f} />) : nothing : links?.length ? links.map((x) => <a key={x} className="x-solta" href={x} target="_blank" rel="noopener noreferrer nofollow"><Icon as={Link2} size={18} /><span>{x}</span></a>) : nothing}</Block>}
+        {own && <Block title={t('Ligação de convite')}>{chat.invite ? <><Text kind="muted">{link(chat.invite)}</Text><Text kind="small">{chat.inviteUntil ? t('Funciona até {when}', { when: fullDate(chat.inviteUntil) }) : t('Funciona até a desligares')}</Text><Line gap={8} wrap><CopyButton small text={link(chat.invite)}>{t('Copiar')}</CopyButton><Button small icon={QrCode} onClick={() => openQr(link(chat.invite!), chat.name)}>{t('Código QR')}</Button><Button small onClick={async () => { if (await ask({ title: t('Trocar a ligação?'), text: t('A que já enviaste deixa de funcionar.'), yes: t('Trocar') })) invite.mutate({ id, on: true, ...(days !== '0' && { days: Number(days) }) }); }}>{t('Trocar por outra')}</Button><Button small variant="danger" onClick={() => invite.mutate({ id, on: false })}>{t('Desligar')}</Button></Line></> : <Button small icon={Link2} onClick={() => invite.mutate({ id, on: true, ...(days !== '0' && { days: Number(days) }) })}>{t('Criar ligação')}</Button>}<div><Select compact label={t('Validade da próxima ligação')} value={days} onChange={setDays} options={DAYS.map(([k, n]) => [k, t(n)] as const)} /></div></Block>}
+        {own && <Block title={t('Permissões de cada um')}>
+          <CheckRow label={t('Fechar a conversa')} hint={t('Ninguém escreve mais, mas dá para ler o que lá está.')} checked={chat.closed} onChange={(closed) => up.mutate({ id, closed })} />
+          <CheckRow label="Modo lento, uma mensagem a cada 30 segundos" checked={!!chat.slow} onChange={slow=>up.mutate({id,slow})}/>
+          <CheckRow label="Mostrar o histórico a quem entrar" checked={!!chat.history} onChange={history=>up.mutate({id,history})}/>
+          <CheckRow label={t('Só a administração escreve')} checked={!!chat.can.soEquipa} onChange={(soEquipa) => up.mutate({ id, can: { soEquipa } })} /><CheckRow label={t('Todos podem juntar pessoas')} checked={!!chat.can.juntar} onChange={(juntar) => up.mutate({ id, can: { juntar } })} /><CheckRow label={t('Todos podem fixar mensagens')} checked={!!chat.can.fixar} onChange={(fixar) => up.mutate({ id, can: { fixar } })} /><CheckRow label={t('Todos podem mudar o nome, a fotografia e o tema')} checked={!!chat.can.mudar} onChange={(mudar) => up.mutate({ id, can: { mudar } })} /><CheckRow label={t('Aprovar quem entra pela ligação')} hint={t('Quem abre o convite espera pelo teu sim')} checked={chat.ask} onChange={(v) => up.mutate({ id, ask: v })} />
+          <Button small onClick={async()=>{const days=await ask({title:'Prazo do grupo',field:{label:'Dias até fechar (0 para tirar o prazo)',type:'number'}});if(days!==false && /^\d{1,3}$/.test(days)) up.mutate({id,expires:Number(days)?Date.now()+Number(days)*86400000:0});}}>{chat.expires?'Fecha a '+new Date(chat.expires).toLocaleDateString('pt-PT'):'Definir prazo do grupo'}</Button></Block>}
+      </div>
+    </div>
+  );
+}
+export const openStarred = () => show((close) => <Starred onClose={close} />);
+function Starred({ onClose }: { onClose: () => void }) { const { data } = useGet('getStarred'); return <Dialog title={t('Mensagens com estrela')} onClose={onClose}>{data && !data.length ? <Text>{t('Dá uma estrela às mensagens que não queres perder. Ficam todas aqui.')}</Text> : <ul>{data?.map(({ chat: k, message: m }) => <Row key={m.id} flat lead={<Avatar who={m.from} size={40} />} title={`${m.mine ? t('Tu') : m.from.name}, ${k.name}`} sub={clip(m.text || t('Ficheiro'), 140)} to={k.group ? `/grupos/${k.group}/canais/${k.id}?em=${m.id}` : `/mensagens/${k.id}?em=${m.id}`} />)}</ul>}</Dialog>; }

@@ -2,9 +2,44 @@
 .d-temas button { display: grid; gap: 8px; padding: 8px; border-radius: 16px; font-size: .875rem; font-weight: 600; box-shadow: inset 0 0 0 1px #8885; transition: box-shadow .26s; }
 .d-temas button[aria-pressed='true'] { color: light-dark(#2a5cea, #a0b6f6); box-shadow: inset 0 0 0 2px light-dark(#2a5cea, #2a5cea); }
 .d-temas button:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; }
-@media (min-width: 1001px) { [data-mesa]:has(.x-eu) { background: var(--mesa); .x-eu + div label > * { background: light-dark(#fff, #20232c); } } }
+/* Quem eu sou, no palco; as secções são folhas com um só cartão por grupo. */
+.q-eu { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; padding: 16px 0 32px; color: #fff; }
+.q-eu strong { font-size: 39px; line-height: 1.05; }
+.q-secao { display: grid; gap: var(--vao); min-width: 0; }
+[data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) { display: flex; align-items: center; }
+[data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) > svg { top: auto; }
+[data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) input { height: 56px; border-radius: 16px; background: var(--folha); }
 .m-larga > section { border: 0; }
-.m-larga { grid-column: 1 / -1; border-radius: 16px; background: light-dark(#fff, #171a21); box-shadow: inset 0 0 0 1px light-dark(#e8ebf0, #292d37); }
+.m-larga { grid-column: 1 / -1; border-radius: 16px; }
+/* Sossego: três durações, cada uma com a hora a que acaba. */
+.q-sossego { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 8px; }
+.q-sossego button { display: grid; align-content: space-between; justify-items: start; gap: 2px; min-height: 132px; padding: 16px; border-radius: 16px; background: #ffffff14; color: #fff; text-align: left; transition: background-color .22s; }
+.q-sossego button:hover { background: #ffffff24; } .q-sossego button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.q-sossego svg { margin-bottom: 24px; } .q-sossego b { font: 700 20px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.03em; } .q-sossego small { color: #ffffffb8; font-size: 14px; }
+/* De que me avisam: o azulejo acende com o que está ligado. */
+.q-sobre { display: grid; gap: 4px; margin: 0 -8px; } .q-sobre > div { display: flex; align-items: center; gap: 16px; padding: 8px; border-radius: 16px; }
+.q-sobre i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: light-dark(#eff1f6, #232834); color: light-dark(#595d65, #a9afbd); transition: background-color .26s, color .26s; } .q-sobre [data-ligado] i { background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); }
+.q-sobre label { flex: 1; min-width: 0; }
+@media (max-width: 640px) { .q-sossego { grid-template-columns: repeat(3, minmax(0, 1fr)); } .q-sossego button { min-height: 124px; padding: 12px; } .q-sossego svg { margin-bottom: 8px; } .q-sossego b { font-size: 16px; } .q-sossego small { font-size: 13px; } .q-sobre > div { gap: 12px; padding-inline: 8px; } }
+@media (max-width: 640px) { .q-eu { padding: 8px 0 20px; } .q-eu strong { font-size: 25px; } .q-eu [data-cara] { zoom: .75; } }
+/* Num toque: o que mais se liga e desliga, à frente de tudo. */
+.cd-topo { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .cd-topo > section { border: 0; border-radius: 16px; }
+.cd-painel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 24px 24px; }
+.cd-painel button { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 72px; padding: 12px; border-radius: 16px; background: #20232c; color: #fff; text-align: left; transition: background-color .24s, scale .24s; } .cd-painel button:hover { background: #2b2f3a; } .cd-painel button:active { scale: .97; } .cd-painel button:focus-visible { outline: 2px solid #5b84ff; outline-offset: 2px; }
+.cd-painel i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: #3b3f4b; transition: background-color .24s; } .cd-painel [aria-checked=true] i { background: #2a5cea; }
+.cd-painel span { display: grid; min-width: 0; } .cd-painel :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cd-painel b { font-size: 16px; letter-spacing: -.02em; } .cd-painel small { color: #c0c5d1; font-size: 13px; }
+.cd-agora { flex: none; max-width: 40%; overflow: hidden; color: light-dark(#4b5059, #c0c5d1); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+/* Dentro de cada parte, escolher é uma linha: o que é à esquerda, o que está escolhido à direita. */
+.q-secao .flut:has([role=combobox]) { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
+.q-secao .flut:has([role=combobox]) > span:first-child { position: static; min-width: 0; color: light-dark(#0f1117, #fff); font-size: 16px; font-weight: 600; line-height: 1.35; white-space: normal; transform: none; }
+.q-secao .flut [role=combobox] { width: auto; max-width: 100%; min-height: 44px; padding: 8px 40px 8px 16px; border: 0; border-radius: 99px; background: light-dark(#eceef1, #2b2f3a); font-size: 14px; font-weight: 600; transition: background-color .22s; } .q-secao .flut [role=combobox]:hover { background: light-dark(#dfe3ea, #373c48); }
+.q-secao .flut [role=combobox]:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; }
+.q-secao .flut:has([role=combobox]) > :nth-child(2) { flex: none; max-width: 60%; min-width: 0; }
+/* Assuntos: verde no que quero mais, vermelho no que quero menos, sem cor no resto. */
+.cd-assuntos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; } .cd-assuntos > div { display: grid; gap: 8px; min-width: 0; padding: 12px; border-radius: 16px; background: light-dark(#f2f3f6, #20232c); } .cd-assuntos fieldset { min-width: 0; margin: 0; padding: 0; border: 0; } .cd-assuntos > div > :first-child { padding-left: 4px; }
+@media (max-width: 1080px) { .cd-topo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .cd-topo { gap: 12px; } .cd-painel { padding: 0 12px 12px; } .cd-painel button { flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 116px; } .cd-painel span { max-width: 100%; } .cd-painel b { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .cd-painel button { transition: none; } }
 /* Como está agora, à direita de cada linha; e a escolha a que a procura levou, acesa por uns instantes. */
 .d-estado { flex: none; max-width: 45%; font-size: 14px; font-weight: 600; text-align: end; color: light-dark(#2a5cea, #a0b6f6); } .d-estado:empty { display: none; } .d-estado[role=status] { grid-column: 1 / -1; max-width: none; text-align: start; font-weight: 500; color: inherit; }
 [data-achado] { border-radius: 12px; scroll-margin-top: 96px; animation: d-achado 2.4s cubic-bezier(.3,.3,.1,1); }

@@ -1,0 +1,6 @@
+/* O que a ligação está a fazer, por cima da chamada, só quando há algo a dizer. */
+.ch-estado { position: absolute; z-index: 6; top: calc(72px + env(safe-area-inset-top)); inset-inline: 12px; display: flex; justify-content: center; pointer-events: none; }
+.ch-estado > span { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; border-radius: 24px; background: #23262ff2; font-size: 14px; font-weight: 600; pointer-events: auto; animation: ch-desce .34s cubic-bezier(.3,.3,.1,1); } .ch-estado svg { flex: none; }
+.ch-estado button { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 99px; background: #fff; color: #14171f; font-size: 13px; font-weight: 600; } .ch-estado[data-fase=voltaste] > span { background: #00843b; } .ch-estado[data-fase=voltar] > span, .ch-estado[data-fase=sem-rede] > span { background: #fff; color: #14171f; }
+@keyframes ch-desce { from { opacity: 0; transform: translateY(-12px); } }
+@media (prefers-reduced-motion: reduce) { .ch-estado > span { animation: none; } }

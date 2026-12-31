@@ -19,8 +19,8 @@ import { PostCard } from './PostCard';
 
 const s = stylex.create({
   columns: { display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1fr) 348px', [bp.medium]: 'minmax(0, 1fr)', [bp.huge]: 'minmax(0, 1fr) 684px' }, alignItems: 'start', flexGrow: 1 },
-  feed: { display: 'grid', width: '100%' }, single: { maxWidth: 780 }, none: { borderTopWidth: { default: 0, ':first-child': 0 } }, side: { position: 'sticky', columnCount: { default: null, [bp.huge]: 2 }, columnGap: 12, paddingBlock: 0, paddingLeft: 16, display: { default: 'block', [bp.medium]: 'none' } }, end: { paddingBlock: 56, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 }, endBig: { display: 'block', marginBottom: 4, color: c.ink, fontFamily: font.big, fontSize: 20, fontWeight: 700, letterSpacing: '-.035em' },
-  slot: { display: { default: 'block', ':empty': 'none' }, overflow: 'hidden', borderWidth: { default: 1, [bp.phone]: 0 }, borderStyle: 'solid', borderColor: c.edge, borderRadius: { default: 16, [bp.phone]: 0 }, marginInline: { default: 24, [bp.phone]: 0 }, marginBlock: { default: 8, [bp.phone]: 0 }, borderBottomWidth: { default: 1, [bp.phone]: 8 }, borderBottomColor: { default: c.edge, [bp.phone]: c.hover } },
+  feed: { display: 'grid', gap: 'var(--vao)', width: '100%' }, single: { maxWidth: 780 }, side: { position: 'sticky', columnCount: { default: null, [bp.huge]: 2 }, columnGap: 12, paddingBlock: 0, paddingLeft: 16, display: { default: 'block', [bp.medium]: 'none' } }, end: { paddingBlock: 56, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 }, endBig: { display: 'block', marginBottom: 4, color: c.ink, fontFamily: font.big, fontSize: 20, fontWeight: 700, letterSpacing: '-.035em' },
+  slot: { display: { default: 'grid', ':empty': 'none' }, gap: 'var(--vao)' },
   fresh: { position: 'sticky', zIndex: 6, top: 76, justifySelf: 'center', boxShadow: c.float, borderRadius: 99 },
 });
 /** A coluna do lado acompanha a leitura, com folga em baixo para o botão das conversas. */
@@ -36,7 +36,7 @@ type Between = Record<number, ReactNode>;
 export function PostList({ posts, error, empty, full, extra }: { posts?: Post[]; error?: Error | null; empty: ReactNode; full?: boolean; extra?: Between }) {
   if (error) return <Failed error={error} />; if (!posts) return <PostSkeleton />;
   const last = posts.length, at = (n: number) => Object.entries(extra ?? {}).map(([k, block]) => Math.min(Number(k), last) === n && <Fragment key={k}>{block}</Fragment>);
-  return last ? <>{at(0)}{posts.map((p, i) => <Fragment key={p.id}><PostCard post={p} full={full} />{at(i + 1)}</Fragment>)}</> : <>{at(0)}<Card style={s.none}>{empty}</Card></>;
+  return last ? <>{at(0)}{posts.map((p, i) => <Fragment key={p.id}><PostCard post={p} full={full} />{at(i + 1)}</Fragment>)}</> : <>{at(0)}<Card>{empty}</Card></>;
 }
 /** Outra forma de mostrar as publicações, em vez da lista. */
 type Draw = ((posts: Post[]) => ReactNode) | undefined;

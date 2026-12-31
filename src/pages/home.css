@@ -1,120 +1,71 @@
-/* O Início: histórias em círculo, os separadores e logo as publicações. */
-[data-inicio], [data-inicio] + div, [data-barra][data-zona=""] {
-  --largura: 1040px;
-  --grelha: minmax(0, 1fr) clamp(294px, 23vw, 320px);
-  --margem: clamp(20px, 2.2vw, 32px);
-  --espaco: 24px;
-}
-header[data-inicio] { background: var(--folha); border: 0; box-shadow: none; }
+/* O Início: as histórias no palco, em capas ao alto, e por baixo a conversa. */
+[data-inicio], [data-inicio] + div, [data-barra][data-zona=""] { --largura: 1040px; --margem: clamp(20px, 2.2vw, 32px); }
 [data-inicio] > div, [data-inicio] + div [data-corpo], [data-barra][data-zona=""] > div {
   width: 100%; max-width: var(--largura); margin: 0 auto; padding-inline: var(--margem);
 }
-[data-inicio] > div, [data-inicio] + div [data-colunas] {
-  display: grid; grid-template-columns: var(--grelha); column-gap: 40px; align-content: start;
-}
-[data-inicio] > div { padding-top: 12px; }
-[data-inicio] + div [data-corpo] { padding-top: 0; }
-[data-inicio] + div [data-sugestoes] { column-count: auto; padding: 0; }
-[data-inicio] + div [data-sugestoes] > aside { display: grid; gap: 12px; padding-top: 12px; }
-[data-inicio] + div [data-painel] { margin: 0; }
-[data-inicio] [data-cabecalho] { position: relative; grid-column: 2; grid-row: 1 / 2; align-items: start; padding: 16px 16px 6px; }
-[data-inicio] [data-cabecalho] > div:first-child > div { width: 100%; }
-[data-inicio] h1 { font-size: 20px; letter-spacing: -.035em; line-height: 1.4; }
-[data-inicio] [data-cabecalho] > div:last-child { position: absolute; right: 12px; top: 8px; }
-[data-inicio] [data-nova] { background: var(--rio); border: 0; border-radius: 16px; padding: 12px; margin: 8px 0 0; gap: 4px; }
-[data-inicio] [data-nova] > button { padding: 6px; border-radius: 12px; font-size: .94rem; }
-[data-inicio] [data-atalhos] button:not(:first-child) { display: none; }
-.inicio-aqui { display: flex; align-items: center; padding: 4px 16px; text-align: left; color: var(--apoio); font-size: .85rem; }
-[data-inicio] .j-largo, [data-inicio] [data-vistas] { grid-column: 1; margin: 0; min-width: 0; }
-[data-inicio] .j-largo { grid-row: 1; }
-[data-inicio] [data-vistas] { grid-row: 2; align-self: stretch; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--linha); }
-[data-inicio] [data-vistas] > div { margin: 0; }
-[data-inicio] [data-separadores] { gap: 0; padding: 0; mask: none; }
-[data-inicio] [data-separadores] > button { max-width: 52%; overflow: hidden; text-overflow: ellipsis; flex: 1 0 auto; padding-inline: 8px; font-size: .9375rem; min-height: 48px; }
-[data-inicio] [data-separadores] svg { display: none; }
-
-@media (min-width: 1001px) {
-  header[data-inicio] { background: var(--mesa); }
-  [data-inicio] :is(.j-largo, [data-vistas], [data-cabecalho]) { background: var(--folha); border-radius: 16px; box-shadow: 0 0 0 1px light-dark(#14171f0a, #ffffff0f); overflow: hidden; }
-  [data-inicio] [data-vistas] { margin-top: 12px; border-radius: 16px 16px 0 0; }
-  [data-inicio] [data-cabecalho] { margin-bottom: 12px; }
-  [data-inicio] + div [data-colunas] > [data-fluxo] { border-radius: 0 0 16px 16px; }
-}
-@media (min-width: 1241px) {
-  [data-inicio] [data-cabecalho] { grid-row: 1 / 3; margin-bottom: 0; }
-  /* Há altura de sobra ao lado das histórias: em vez de vazio, os atalhos todos, em fila por baixo do convite. */
-  [data-inicio] [data-nova] { flex-wrap: wrap; padding: 12px; gap: 8px 4px; }
-  [data-inicio] [data-atalhos] { flex: 1 0 100%; justify-content: space-around; }
-  [data-inicio] [data-atalhos] button:not(:first-child) { display: grid; }
-  .inicio-aqui { z-index: 1; grid-area: 2 / 2; align-self: end; padding-bottom: 12px; }
-}
+[data-inicio] > div { padding-top: 0; }
+[data-inicio] + div [data-colunas] { grid-template-columns: minmax(0, 1fr) clamp(302px, 24vw, 328px); column-gap: 8px; }
+[data-inicio] + div [data-sugestoes] { column-count: auto; }
+/* O nome da página só se ouve: vê-se logo onde se está. */
+[data-inicio] [data-cabecalho] { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+[data-inicio] .j-largo { margin: 0; }
+[data-inicio] [data-vistas] { padding-top: 8px; }
 
 /* Histórias */
 .j-topo, .j-topo > div, .j-topo button { display: flex; align-items: center; }
-.j-topo { justify-content: space-between; gap: 4px; padding-inline: var(--espaco); font-size: .875rem; min-height: 40px; }
+.j-topo { justify-content: space-between; gap: 4px; font-size: 1rem; min-height: 48px; }
 .j-topo > div { gap: 16px; }
-.j-topo button { min-height: 40px; gap: 4px; color: var(--apoio); font-weight: 600; }
-.j-topo [aria-pressed=true] { color: light-dark(#14171f, #fff); font-weight: 700; }
+.j-topo button { min-height: 44px; gap: 4px; color: var(--apoio); font-weight: 600; }
+.j-topo [aria-pressed=true] { color: #fff; font-weight: 700; }
 .j-topo > button { min-width: 0; max-width: 100%; }
 [data-inicio] button:focus-visible { outline: 2px solid var(--azul); outline-offset: -2px; }
-[data-inicio] .j-fila { --margem: var(--espaco); --w: 76px; margin: 0; padding: 4px var(--margem) 12px; gap: 8px; }
-[data-inicio] .j-janela { --cara: 35px; --visto: light-dark(#cfd2d8, #555); }
-[data-inicio] .j-janela:focus-visible { outline-offset: 2px; }
-[data-inicio] .j-nome { margin-top: 4px; color: inherit; font-size: .8125rem; gap: 2px; min-height: 0; }
-[data-inicio] .j-nome b { font-weight: 500; }
-[data-inicio] .j-nome svg { color: var(--azul); }
-[data-inicio] .j-janela[data-visto] { color: var(--apoio); }
-[data-inicio] .j-seta { top: 58px; box-shadow: 0 1px 6px #1113; left: 3px; }
-[data-inicio] .j-seta[data-d] { left: auto; right: 3px; }
+[data-inicio] .j-fila { --margem: 0px; margin: 0; padding: 4px var(--margem) 12px; gap: 8px; }
+[data-inicio] .j-janela { --w: 88px; --visto: #ffffff73; }
+/* Cada história é uma capa: a imagem ou a frase enche-a, a cara fica em cima e o nome em baixo. */
+[data-inicio] :is([data-janela], .j-criar, .j-osso) {
+  --w: 118px; --cara: 23px; display: flex; flex-direction: column; align-items: flex-start; height: calc(var(--w) * 1.5);
+  padding: 8px; overflow: hidden; isolation: isolate; color: #fff;
+}
+[data-inicio] .j-criar { align-items: center; background: #23262f; }
+[data-inicio] .j-nome { font-size: .875rem; }
+[data-inicio] [data-janela] .j-nome { justify-content: start; margin-top: auto; }
+[data-inicio] [data-visto] .j-previa { opacity: .55; }
+[data-inicio] .j-seta { top: calc(50% + 12px); left: -8px; }
+[data-inicio] .j-seta[data-d] { left: auto; right: -8px; }
 .j-repetir { min-height: 44px; color: var(--azul); font-weight: 600; }
-.j-criar .j-previa { position: relative; display: grid; place-items: center; width: 70px; height: 70px; }
-.j-criar i { position: absolute; right: 0; bottom: 0; padding: 4px; border-radius: 50%; color: #fff; background: #2a5cea; box-shadow: 0 0 0 3px var(--folha); }
+.j-criar .j-previa { position: relative; margin: auto; }
+.j-criar i { position: absolute; right: -4px; bottom: -4px; padding: 4px; border-radius: 50%; background: #2a5cea; box-shadow: 0 0 0 3px #23262f; }
 .j-criar svg { display: block; stroke-width: 3; }
-[data-inicio] .j-osso :is(.j-aro, .j-nome) { background: var(--rio); }
-[data-inicio] .j-osso .j-nome { width: 66%; min-height: 12px; border-radius: 6px; }
-/* O que a história diz lê-se por baixo do nome onde há largura para isso. */
-[data-janela] .j-previa { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; color: var(--apoio); font-size: .75rem; line-height: 1.3; }
-[data-janela] .j-previa > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-janela] .j-previa[data-imagem] { display: none; }
+[data-inicio] .j-osso { background: #ffffff14; }
+[data-janela] .j-previa { position: absolute; z-index: -1; inset: 0; display: grid; align-content: center; gap: 4px; padding: 56px 12px 32px; font: 700 .875rem/1.3 Manrope, sans-serif; transition: scale .46s; }
+[data-janela] .j-previa::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f111766, #0f111700 40% 60%, #0f1117cc); }
+[data-janela] .j-previa > span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; align-self: start; max-height: 3.9em; }
+[data-janela] .j-previa[data-imagem] :is(span, img) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-radius: 0; object-fit: cover; }
+@media (hover: hover) { [data-janela]:hover .j-previa { scale: 1.05; } }
 
 /* O que acompanha o feed */
-[data-inicio] + div [data-colunas] > [data-fluxo] { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; }
 [data-inicio] + div [data-painel] > div:first-child :is(a, button) { color: var(--azul); }
 [data-inicio] + div [data-pedido] + [data-pedido] { padding-top: 12px; border-top: 1px solid var(--linha); }
-.inicio-filtro { padding: 8px 16px; }
 .inicio-filtro button { display: inline-flex; gap: 8px; align-items: center; padding-inline: 16px; min-height: 44px; color: #fff; background: var(--marca); border-radius: 99px; font-weight: 600; }
-[data-inicio] + div :is([data-intervalo], [data-fluxo] > section) { margin: 0; border: 0; border-radius: 0; }
-[data-inicio] + div [data-intervalo]:not(:empty) { border-bottom: 1px solid var(--linha); }
 
-@media (max-width: 1240px) {
-  [data-inicio], [data-inicio] + div, [data-barra][data-zona=""] { --largura: 700px; --grelha: minmax(0, 1fr); }
-  [data-inicio] > div { padding-top: 8px; }
-  [data-inicio] [data-cabecalho] { grid-column: 1; grid-row: 1; align-items: center; padding: 8px 16px; }
-  [data-inicio] [data-nova] { margin: 0 8px 0 0; padding: 4px 8px; }
-  [data-inicio] [data-cabecalho] > div:last-child { top: 50%; translate: 0 -50%; }
-  [data-inicio] [data-cabecalho] > div:first-child > div { display: flex; align-items: center; gap: 16px; }
-  [data-inicio] h1 + div { flex: 1; margin: 0 40px 0 0; }
-  [data-inicio] .j-largo { grid-row: 2; }
-  [data-inicio] [data-vistas] { grid-row: 3; }
-  .inicio-aqui { display: none; }
+@media (max-width: 1080px) {
+  [data-inicio], [data-inicio] + div, [data-barra][data-zona=""] { --largura: 700px; }
+  [data-inicio] + div [data-colunas] { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  [data-inicio], [data-inicio] + div { --margem: 0px; --espaco: 16px; }
-  [data-inicio] > div { position: relative; padding: 0; border-bottom: 1px solid var(--linha); }
-  [data-inicio] [data-cabecalho] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  [data-inicio] [data-cabecalho] :is(button, h1 + div) { display: none; }
-  .j-topo { flex-wrap: wrap; padding-right: 56px; }
-  [data-inicio] .j-fila { gap: 4px; }
-  [data-janela] .j-previa { display: none; }
+  [data-inicio], [data-inicio] + div { --margem: 0px; }
+  [data-inicio] > div { position: relative; }
+  [data-inicio] + div [data-nova] { display: none; }
+  .j-topo { flex-wrap: wrap; padding: 0 56px 0 16px; }
+  [data-inicio] .j-fila { --margem: 16px; }
+  [data-inicio] :is([data-janela], .j-criar, .j-osso) { --w: 98px; }
   /* As opções do feed ficam na linha das histórias. */
-  [data-inicio] [data-vistas] { position: absolute; right: 6px; top: -2px; padding: 0; border: 0; }
+  [data-inicio] [data-vistas] { position: absolute; right: 16px; top: 2px; padding: 0; }
   /* Os separadores do Início vivem na barra, ao lado do símbolo. */
   [data-zona=""] [data-palavra], [data-zona=""] form[role=search] label { display: none; }
   [data-zona=""] > div { gap: 4px; }
   [data-zona=""] .c-topo { flex: 1; }
-  #topo-nome [data-separadores] { margin: 0; padding: 0; }
-  #topo-nome [data-separadores] > button { min-height: 52px; padding-inline: clamp(6px, 2.6vw, 12px); font-size: 1rem; letter-spacing: -.02em; }
-  #topo-nome [data-separadores] > button[aria-pressed=true] { color: light-dark(#14171f, #fff); }
-  #topo-nome [data-separadores] svg { display: none; }
+  #topo-nome [data-separadores] { margin: 0; padding: 0; gap: 0; }
+  #topo-nome [data-separadores] > button { padding-inline: clamp(6px, 2.6vw, 12px); font-size: 1rem; letter-spacing: -.02em; }
 }
 @media (max-width: 370px) { #topo-nome [data-separadores] > button { font-size: .875rem; } }

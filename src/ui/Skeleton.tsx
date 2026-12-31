@@ -10,7 +10,7 @@ const s = stylex.create({
   bone: { display: 'block', borderRadius: 8, backgroundColor: c.edge, animationName: pulse, animationDuration: '1.6s', animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite' },
   box: (w: string, h: number) => ({ width: w, height: h }),
   round: { borderRadius: '50%', flexShrink: 0 },
-  post: { display: 'grid', gap: 16, padding: { default: 24, [bp.phone]: 16 }, borderBottomWidth: { default: 0, [bp.phone]: 8 }, borderBottomStyle: 'solid', borderBottomColor: c.hover },
+  post: { display: 'grid', gap: 16, padding: { default: 24, [bp.phone]: 16 } }, posts: { display: 'grid', gap: 'var(--vao)' },
   row: { display: 'flex', alignItems: 'center', gap: 12 },
   lines: { display: 'grid', gap: 8, flexGrow: 1 },
   list: { display: 'grid', gap: 24, paddingBlock: 20, paddingInline: 24 },
@@ -25,7 +25,7 @@ function Wait({ look, children }: { look: stylex.StyleXStyles; children: ReactNo
 
 /** Esqueletos com a forma do que vem a seguir, para a página não saltar quando os dados chegam. */
 export const PostSkeleton = ({ count = 2 }: { count?: number }) => (
-  <Wait look={s.lines}>
+  <Wait look={s.posts}>
     {Array.from({ length: count }, (_, i) => (
       <Card key={i} as="div" style={s.post}><Row /><div {...stylex.props(s.lines)}><Bone w="94%" /><Bone w="81%" /><Bone w="56%" /></div><Bone h={34} /></Card>
     ))}

@@ -1,8 +1,8 @@
 /* Vídeos: o palco ao centro, os separadores por cima, o que se faz ao lado e, no computador, a conversa aberta sem tapar nada. */
 .z-tudo { display: flex; height: 100%; min-height: 0; } .z-palco { position: relative; flex: 1; min-width: 0; }
 .z-topo { position: absolute; z-index: 3; top: 0; right: 0; display: flex; align-items: center; gap: 8px; } 
-.z-abas { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; } .z-abas button { flex: none; position: relative; min-height: 44px; padding: 0 12px; border-radius: 12px; color: #ffffffb8; font-size: 16px; font-weight: 600; text-shadow: 0 1px 3px #111111b3; transition: color .22s; } .z-abas button:hover { color: #fff; }
-.z-abas button[aria-pressed=true] { color: #fff; font-weight: 700; } .z-abas button[aria-pressed=true]::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 24px; height: 3px; border-radius: 99px; background: #fff; translate: -50%; } .z-abas button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.z-abas { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; } .z-abas button { flex: none; position: relative; min-height: 44px; padding: 0 16px; border-radius: 99px; color: #ffffffd9; font-size: 16px; font-weight: 600; text-shadow: 0 1px 3px #0f1117b3; transition: color .22s; } .z-abas button:hover { color: #fff; }
+.z-abas button[aria-pressed=true] { color: #fff; font-weight: 700; } .z-abas button[aria-pressed=true] { background: #2a5cea; text-shadow: none; } .z-abas button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .z-peca { display: contents; }
 /* ---------- a barra do tempo ---------- */
 .z-tempo { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; height: 28px; } .z-tempo input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: none; }
@@ -23,29 +23,40 @@ body:has(.z-tempo[data-busca]) .m-bolha { display: none; }
 @keyframes z-roda { to { rotate: 1turn; } }
 .z-fala { display: flex; flex-direction: column; flex: none; width: clamp(340px, 32vw, 420px); margin: 16px 16px 0 0; border-radius: 16px 16px 0 0; overflow: hidden; background: var(--paper); color: var(--ink); animation: z-abre .44s cubic-bezier(.3,.3,.1,1); }
 @keyframes z-abre { from { opacity: 0; translate: 40px 0; } }
-.z-fala > header { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 0 8px 0 24px; border-bottom: 1px solid var(--edge); } .z-fala h2 { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
-.z-rolo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 24px; } .z-fala > footer { flex: none; display: flex; padding: 12px 16px; border-top: 1px solid var(--edge); }
+.z-fala > header { flex: none; display: flex; align-items: center; gap: 8px; padding: 16px 8px 12px 16px; } .z-fala > header > :first-child { flex: 1; min-width: 0; }
+.z-rolo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 16px; scrollbar-width: thin; } .z-fala > footer { flex: none; display: flex; padding: 12px 16px; border-top: 1px solid var(--edge); }
 /* Há largura: o que se faz sai de cima do vídeo e fica ao lado. */
 @media (min-width: 641px) and (min-height: 501px) {
   .z-topo { flex-direction: column; align-items: flex-end; padding: 16px 24px; } .z-abas { position: absolute; z-index: 3; top: 24px; left: 50%; translate: -50%; max-width: 100%; }
-  .z-peca > :first-child { flex: 0 1 auto; min-width: 0; } .z-peca > :first-child::after { content: ''; position: absolute; inset: 0 0 auto; height: 120px; pointer-events: none; background: linear-gradient(#111111b3, transparent); }
+  .z-peca > :first-child { flex: 0 1 auto; min-width: 0; } .z-peca > :first-child::after { content: ''; position: absolute; inset: 0 0 auto; height: 120px; pointer-events: none; background: linear-gradient(#0f1117b3, transparent); }
   /* Com a conversa ao lado, o vídeo chega-se para dar lugar às ferramentas. */
   .z-tudo:has(.z-fala) .z-peca { margin: 0 48px 0 0; } .z-tudo:has(.z-fala) .z-abas { left: calc(50% - 56px); }
   .z-peca { display: flex; align-items: flex-end; gap: 16px; height: 100%; margin-left: 68px; } .z-lado { position: static !important; padding-bottom: 8px; filter: none; } .z-lado::before { display: none !important; }
   .z-lado > :is(button, span:has(> button), div) > button, .z-lado > button { width: 48px !important; height: 48px !important; border-radius: 50% !important; background: #ffffff1f !important; } .z-lado button:hover { background: #ffffff3d !important; } .z-lado > span:not(:has(button)) { margin-top: -4px !important; }
 }
 @media (min-width: 641px) and (max-height: 760px) { .z-abas { gap: 0; } .z-abas button { padding: 0 8px; font-size: 14px; } }
-@media (max-width: 640px) { .z-palco::before { content: ''; position: absolute; z-index: 2; inset: 0 0 auto; height: 120px; pointer-events: none; background: linear-gradient(#111111d9, transparent); } .z-topo { padding: calc(8px + env(safe-area-inset-top)) 8px 0; gap: 0; } .z-abas { position: absolute; z-index: 3; top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 100px; padding-right: 16px; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); } .z-comp { display: none !important; } }
+@media (max-width: 640px) { .z-palco::before { content: ''; position: absolute; z-index: 2; inset: 0 0 auto; height: 120px; pointer-events: none; background: linear-gradient(#0f1117d9, transparent); } .z-topo { padding: calc(8px + env(safe-area-inset-top)) 8px 0; gap: 0; } .z-abas { position: absolute; z-index: 3; top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 100px; padding-right: 16px; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); } .z-comp { display: none !important; } }
 @media (max-width: 1239px) { .z-fala { display: none; } }
 @media (prefers-reduced-motion: reduce) { .z-disco, .z-fala { animation: none; } }
 /* Dois toques: o coração salta do sítio onde se tocou e sobe a desaparecer. */
-.z-coracao { position: absolute; z-index: 3; width: 96px; height: 96px; margin: -48px 0 0 -48px; color: #ff6b95; pointer-events: none; filter: drop-shadow(0 4px 16px #11111180); animation: z-gosta .9s cubic-bezier(.3,.3,.1,1) both; } @keyframes z-gosta { 0% { opacity: 0; transform: rotate(var(--vira)) scale(.3); } 20% { opacity: 1; transform: rotate(var(--vira)) scale(1.15); } 32%, 60% { opacity: 1; transform: rotate(var(--vira)) scale(1); } 100% { opacity: 0; transform: translateY(-72px) rotate(var(--vira)) scale(1.2); } }
+.z-coracao { position: absolute; z-index: 3; width: 96px; height: 96px; margin: -48px 0 0 -48px; color: #ff6b95; pointer-events: none; filter: drop-shadow(0 4px 16px #0f111780); animation: z-gosta .9s cubic-bezier(.3,.3,.1,1) both; } @keyframes z-gosta { 0% { opacity: 0; transform: rotate(var(--vira)) scale(.3); } 20% { opacity: 1; transform: rotate(var(--vira)) scale(1.15); } 32%, 60% { opacity: 1; transform: rotate(var(--vira)) scale(1); } 100% { opacity: 0; transform: translateY(-72px) rotate(var(--vira)) scale(1.2); } }
 @media (prefers-reduced-motion: reduce) { .z-coracao { animation: z-gosta-quieto .9s both; } @keyframes z-gosta-quieto { 0%, 70% { opacity: 1; } 100% { opacity: 0; } } }
-/* O que vem a seguir, no espaço livre à esquerda de um ecrã largo. */
-.z-seguir { display: none; }
-@media (min-width: 1400px) and (min-height: 501px) {
-  .z-tudo:not(:has(.z-fala)) .z-seguir { position: absolute; z-index: 2; left: 24px; bottom: 24px; display: grid; gap: 4px; width: 264px; color: #fff; }
-  .z-seguir h2 { padding: 0 12px 8px; font-size: 16px; font-weight: 700; } .z-seguir button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px; border-radius: 12px; text-align: left; transition: background-color .24s; }
-  .z-seguir button:hover { background: #ffffff1f; } .z-seguir button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } .z-seguir span span, .z-seguir button > span:last-child { display: grid; min-width: 0; }
-  .z-seguir :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .z-seguir b { font-size: 14px; font-weight: 600; } .z-seguir small { font-size: 13px; color: #ffffffb8; }
+/* O filme maior e de cantos largos, as ações em discos à medida do polegar e a conversa numa folha à parte. */
+@media (min-width: 761px) and (min-height: 501px) {
+  .z-abas { padding: 4px; border-radius: 99px; background: #0f1117b3; }
+  .z-peca > :first-child { border-radius: 24px; }
+  .z-lado > :is(button, span:has(> button), div) > button, .z-lado > button { width: 56px !important; height: 56px !important; }
+  .z-fala { margin: 12px 12px 12px 0; border-radius: 24px; }
 }
+/* A luz do vídeo a encher a sala, à cor de quem o fez. */
+.z-luz { display: none; } .z-largo { display: none; } @media (min-width: 1240px) { .z-largo { display: contents; } }
+@media (min-width: 761px) and (min-height: 501px) { .z-luz { position: absolute; inset: 0; display: block; opacity: .55; -webkit-mask: radial-gradient(46% 62% at 50% 50%, #000, #0000); mask: radial-gradient(46% 62% at 50% 50%, #000, #0000); transition: background-color .46s; pointer-events: none; } }
+.z-parada { position: absolute; z-index: 2; left: 50%; top: 50%; display: grid; place-items: center; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 50%; background: #0f1117a6; color: #fff; pointer-events: none; animation: z-surge .24s cubic-bezier(.3,1.25,.45,1); } .z-parada svg { translate: 3px 0; } @keyframes z-surge { from { opacity: 0; scale: 1.3; } }
+.z-quem { display: grid; line-height: 1.3; } .z-quem > :first-child { grid-row: 1; } .z-quem { grid-auto-flow: column; justify-content: start; align-items: center; column-gap: 4px; } .z-quem small { grid-row: 2; grid-column: 1 / -1; color: #ffffffd9; font-size: 13px; }
+.z-texto button { min-height: 32px; font-size: 14px; font-weight: 700; } .z-texto button:hover { text-decoration: underline; }
+.z-som { display: flex; flex-wrap: wrap; gap: 8px; } .z-som > * { max-width: 100%; min-height: 40px !important; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 99px !important; background: #0f1117a6; color: #fff; font-size: 14px !important; font-weight: 600; } .z-som a > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.z-minuto { position: absolute; z-index: 4; left: 50%; bottom: 72px; translate: -50%; display: flex; align-items: baseline; gap: 8px; padding: 8px 20px; border-radius: 99px; background: #0f1117cc; font: 700 25px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; } .z-minuto small { color: #ffffffbf; font-size: 14px; }
+.z-fim { display: grid; justify-items: center; gap: 12px; max-width: 360px; padding: 24px; text-align: center; } .z-fim h2 { margin-top: 12px; font: 700 39px/1.1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.05em; } .z-fim p { padding-bottom: 12px; color: #ffffffd9; font-size: 16px; } .z-fim > button { width: 100%; min-height: 48px; justify-content: center; }
+.z-disco { width: 52px; height: 52px; }
+@media (prefers-reduced-motion: reduce) { .z-parada { animation: none; } }
+.z-fala { background: #171a22; } .z-luz { opacity: .8; }

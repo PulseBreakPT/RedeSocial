@@ -1,0 +1,4 @@
+/* Com quem mais te cruzas, no palco. */
+.q-rotulo { padding: 12px var(--p) 0; color: #ffffffb3; font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.q-gente .q-rotulo + .x-fila { padding-top: 12px; }
+.q-gente .x-fila a { color: #fff; } .q-gente .x-fila small { color: #fff; font: 700 20px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.03em; }

@@ -5,22 +5,15 @@
   --azul: light-dark(var(--marca), #aec1f7);
   --apoio: light-dark(#595d65, #c0c5d1);
 }
+/* O palco: preto nos dois temas, em L com o menu do lado. Só o que está escolhido leva azul. */
 header[data-area], header[data-barra] {
-  background: var(--folha);
-  box-shadow: 0 1px var(--linha);
+  background: var(--m);
   &::before, &::after { content: none; }
 }
-header[data-area] { padding-bottom: 0; margin-bottom: 0; border-bottom: 1px solid var(--linha); }
-[data-area] [data-vistas] > div { margin-block: 4px 0; }
 [data-rasa]:has(> div:empty) { display: none; }
-[data-area] [data-separadores] {
-  padding-bottom: 0;
-  & > button { justify-content: center; border-radius: 8px; }
-  & > button[aria-pressed=true] { color: var(--azul); }
-}
+[data-separadores] > button { justify-content: center; }
 @media (max-width: 640px) {
-  [data-area] [data-separadores] > button { padding-inline: 10px; }
-  [data-area] [data-separadores] > button > svg { display: none; }
+  [data-separadores] > button > svg { display: none; }
 }
 @media (max-width: 380px) {
   [data-barra] > div { gap: 4px; padding-inline: 8px; }
@@ -35,7 +28,6 @@ header[data-area] { padding-bottom: 0; margin-bottom: 0; border-bottom: 1px soli
 }
 [data-a-quem]:hover { background: var(--rio); }
 [data-resposta] small { margin-left: 6px; color: var(--azul); font-weight: 700; }
-[data-autor-responde] { box-shadow: inset 3px 0 var(--marca); }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-calmo="1"]) :is([data-vez], [data-interacoes], [data-abas]) button:active { scale: .96; transition: scale var(--toque); }
 }

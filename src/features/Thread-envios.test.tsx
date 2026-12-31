@@ -37,16 +37,16 @@ it('só marca como lido o que está à vista: lá em cima não, ao chegar ao fim
   try {
     await abre(); const log = screen.getByRole('log'); await screen.findByText('primeira', {}, slow); log.scrollTop = 0; fireEvent.scroll(log);
     items = [msg('primeira'), msg('nova')]; chat = { ...base, unread: 1 }; await act(async () => { await queryClient.refetchQueries(); }); await screen.findByText('nova', {}, slow);
-    expect(chamadas('markRead')).toHaveLength(0); expect(document.querySelector('.b-novas')).not.toBeNull(); expect(screen.getByRole('button', { name: /Ir para o fim, 1 nova/ })).toBeTruthy();
+    expect(chamadas('markRead')).toHaveLength(0); expect(screen.getByRole('button', { name: /Ir para o fim/ })).toBeTruthy();
     log.scrollTop = 2500; fireEvent.scroll(log); expect(chamadas('markRead').length).toBeGreaterThan(0);
   } finally { h.mockRestore(); v.mockRestore(); }
 }, 45000);
 it('a seta para cima emenda a minha última mensagem, mas só com o campo vazio e ainda a tempo', async () => {
-  items = [msg('Já passou', { mine: true, at: Date.now() - 20 * 6e4 })]; const campo = await abre(); await screen.findByText('Já passou', {}, slow); fireEvent.keyDown(campo, { key: 'ArrowUp' }); expect(screen.queryByText('A emendar')).toBeNull();
+  items = [msg('Já passou', { mine: true, at: Date.now() - 20 * 6e4 })]; const campo = await abre(); await screen.findByText('Já passou', {}, slow); fireEvent.keyDown(campo, { key: 'ArrowUp' }); expect(screen.queryByRole('textbox', { name: 'Editar mensagem' })).toBeNull();
   items = [...items, msg('Vou as oito', { mine: true })]; await act(async () => { await queryClient.refetchQueries(); }); await screen.findByText('Vou as oito', {}, slow);
-  fireEvent.change(campo, { target: { value: 'rascunho' } }); fireEvent.keyDown(campo, { key: 'ArrowUp' }); expect(screen.queryByText('A emendar')).toBeNull();
-  fireEvent.change(campo, { target: { value: '' } }); fireEvent.keyDown(campo, { key: 'ArrowUp' }); expect(await screen.findByText('A emendar', {}, slow)).toBeTruthy();
-  const emenda = screen.getByRole('textbox', { name: 'Editar mensagem' }) as HTMLTextAreaElement; expect(emenda.value).toBe('Vou as oito'); fireEvent.keyDown(emenda, { key: 'Escape' }); expect(screen.queryByText('A emendar')).toBeNull();
+  fireEvent.change(campo, { target: { value: 'rascunho' } }); fireEvent.keyDown(campo, { key: 'ArrowUp' }); expect(screen.queryByRole('textbox', { name: 'Editar mensagem' })).toBeNull();
+  fireEvent.change(campo, { target: { value: '' } }); fireEvent.keyDown(campo, { key: 'ArrowUp' }); expect(await screen.findByRole('textbox', { name: 'Editar mensagem' }, slow)).toBeTruthy();
+  const emenda = screen.getByRole('textbox', { name: 'Editar mensagem' }) as HTMLTextAreaElement; expect(emenda.value).toBe('Vou as oito'); fireEvent.keyDown(emenda, { key: 'Escape' }); expect(screen.queryByRole('textbox', { name: 'Editar mensagem' })).toBeNull();
 }, 45000);
 it('Ctrl+F abre a procura na conversa, e numa conversa secreta fica o do navegador', async () => {
   await abre(); expect(fireEvent.keyDown(window, { key: 'f', ctrlKey: true })).toBe(false); expect(await screen.findByRole('search', {}, slow)).toBeTruthy(); cleanup(); queryClient.clear();

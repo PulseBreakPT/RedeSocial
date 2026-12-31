@@ -1,0 +1,11 @@
+/* O estado da fila, no palco: quatro números que dizem por onde começar. */
+.q-contas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 16px 0 24px; color: #fff; }
+.q-contas > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 8px; padding: 20px; border-radius: 16px; background: #ffffff14; }
+.q-contas dd { margin: 0; font: 700 49px/.9 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+.q-contas dt { color: #ffffffcc; font-size: 14px; font-weight: 600; }
+.q-contas > [data-alerta] { background: #b3261e; } .q-contas > [data-alerta] dt { color: #fff; }
+/* Cada caso diz o peso que tem pela barra do lado. */
+[data-peca~=caso] { position: relative; overflow: clip; }
+[data-peca~=caso]::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: light-dark(#c3c9d5, #3b3f4b); }
+[data-peca~=tarde]::before { background: #d32f2f; } [data-peca~=grave]::before { background: light-dark(#0f1117, #fff); }
+@media (max-width: 760px) { .q-contas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 0 16px; } .q-contas > div { padding: 16px; } .q-contas dd { font-size: 39px; } }

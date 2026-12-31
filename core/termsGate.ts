@@ -22,7 +22,7 @@ const SAFE = new Set(`acceptTerms report addToReport appeal requestCaseReview an
  setInterests followTag unhideAll unhidePerson readNotices deleteNotices deleteNotice snoozeNotice
  seen viewStory readChannels readAll openOnce markRead manyChats manyMessages leaveChat setChat setChatList putKey
  cancelPlan declineCall leaveRoom closeRoom deleteRecord dropCallLink dropLive dropLine deleteWish
- ask assist askMemorial cancelMemorial contestMemorial orderPosts orderHighlights seeGroup agreeRules usage`.split(/\s+/));
+ ask assist askMemorial cancelMemorial contestMemorial orderPosts orderHighlights seeGroup agreeRules usage passDaily closeEnding dropCafe`.split(/\s+/));
 // Restringir também staff a operações administrativas conhecidas, sem uma exceção ampla
 // para futuras operações sociais. O motor valida as capacidades antes desta decisão.
 const STAFF_SAFE=new Set(`setRole verify setNotice setBrake endSessions purgePost saveStaffRole deleteStaffRole setStaffRoles inviteStaff cancelStaffInvite proposeAdminRule decideAdminRule archiveAdminRule setAdminTrend restoreAdminTrend saveAdminConfig restoreAdminConfig exportAccountSummary
@@ -41,6 +41,7 @@ export function permittedWithoutTerms(x:Ctx,name:string,data:unknown):boolean {
     case 'setTrip':return !i.city;
     case 'movePlace':return i.stop===true;
     case 'rsvp':return i.state==='nao';
+    case 'askEnding':case 'answerCafe':return i.on===false;
     case 'setLegacy':return i.then==='apagar'&&!i.letter;
     case 'updateProfile':return Object.entries(i).every(([k,v])=>['bio','work','city','pronouns','photo','cover'].includes(k)&&v===''||['links','hooks'].includes(k)&&Array.isArray(v)&&v.length===0);
     case 'editPost':{const p=x.db.posts.get(String(i.id));return !!p&&p.author===x.me&&only(i,['id','audience','place','comments','hideCounts','sensitive'])&&(i.audience===undefined||lower(p.audience,i.audience))&&(i.place===undefined||i.place==='')&&(i.comments===undefined||i.comments==='ninguem')&&(i.hideCounts===undefined||i.hideCounts===true)&&(i.sensitive===undefined||i.sensitive===true);}

@@ -1,0 +1,12 @@
+/* Quem te chamou, no palco: a cara é o filtro e o selo diz o que fez. */
+.q-chamou ul { display: flex; gap: 4px; }
+.q-chamou li { flex: none; scroll-snap-align: start; }
+.q-chamou button { display: grid; justify-items: center; gap: 2px; width: 96px; padding: 12px 4px; border-radius: 16px; color: #fff; text-align: center; transition: background-color .22s; }
+.q-chamou button:hover { background: #ffffff14; } .q-chamou button[aria-pressed=true] { background: #2a5cea; }
+.q-chamou b { max-width: 100%; margin-top: 8px; overflow: hidden; font-size: 14px; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+.q-chamou small { display: flex; align-items: center; gap: 4px; color: #ffffffb8; font-size: 12px; } .q-chamou [aria-pressed=true] small { color: #fff; }
+.q-chamou small i { width: 8px; height: 8px; border-radius: 50%; background: #8fabff; } .q-chamou [aria-pressed=true] small i { background: #fff; }
+.q-chamou ul { padding-block: 8px 12px; margin-left: -16px; } .q-chamou .r-selo:not([data-tom=gosto], .r-reagiu) { background: #fff; color: #0f1117; }
+.n-so { display: flex; flex-wrap: wrap; gap: 8px; } .n-so :is(a, button) { background: var(--folha); }
+.n-conta { color: light-dark(#2a5cea, #a0b6f6); font-size: 14px; font-weight: 700; }
+@media (max-width: 640px) { .q-chamou button { width: 84px; padding: 8px 4px; } .q-chamou ul { padding-block: 4px 8px; margin-left: -8px; } .n-so { padding: 0 12px; } [data-area=notificacoes] ~ div .r-calma { margin: 0 12px; } }

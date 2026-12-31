@@ -1,4 +1,0 @@
-/* O que está por baixo de uma conversa quando se desliza a linha. Só chega ao primeiro toque na lista. */
-[data-puxa] { overflow: hidden; } [data-puxa] > a { position: relative; z-index: 1; background: var(--folha, light-dark(#fff, #1d2029)) !important; }
-.l-fundo { position: absolute; inset: 0; display: grid; align-content: center; justify-content: start; border-radius: 12px; background: light-dark(#e3e7ee, #333949); color: light-dark(#14171f, #f4f6f9); font-size: 12px; font-weight: 600; line-height: 1.2; transition: background-color .24s, color .24s; } .l-fundo > span { display: grid; justify-items: center; gap: 4px; width: 88px; padding-inline: 4px; text-align: center; } .l-fundo svg { transition: scale .24s cubic-bezier(.3,1.25,.45,1); }
-.l-fundo[data-lado=esquerda] { justify-content: end; } .l-fundo[data-certo] { background: #2a5cea; color: #fff; } .l-fundo[data-certo] svg { scale: 1.18; }

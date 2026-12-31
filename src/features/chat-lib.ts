@@ -1,7 +1,7 @@
 import type { Chat, Message } from '../../core/types';
 import type { Face } from '../ui/controls';
-import { ago, clock, firstName, plural, sameDay, shortDay } from '../lib/util';
 import { locale, t } from '../lib/i18n';
+import { ago, clock, firstName, plural, sameDay } from '../lib/util';
 
 export const chatFace = (chat: Chat): Face => (chat.isGroup ? { name: chat.name, tone: chat.tone, ...(chat.photo && { photo: chat.photo }) } : chat.people[0] ?? { name: chat.name, tone: chat.tone });
 export const chatStatus = (chat: Chat, writing?: string) => {
@@ -11,15 +11,25 @@ export const chatStatus = (chat: Chat, writing?: string) => {
   if (chat.isGroup) return plural(chat.members, 'pessoa', 'pessoas');
   const p = chat.people[0]; if (chat.secret) return t('Conversa secreta'); return !p ? '' : p.online ? t('Está por cá') : p.lastSeen ? t('Esteve cá {when}', { when: ago(p.lastSeen) }) : `@${p.handle}`;
 };
+/** Num grupo, os nomes dizem mais do que a conta: os três primeiros e quantos faltam. */
+export const whoIn = (chat: Chat) => {
+  const names = chat.people.slice(0, 3).map((p) => firstName(chat.nicks[p.id] ?? p.name)), more = Math.max(chat.members - 1, chat.people.length) - names.length;
+  return !chat.isGroup || chat.kind === 'difusao' || !names.length ? chatStatus(chat) : more > 0 ? t('{names} e mais {n}', { names: names.join(', '), n: more }) : t('{names} e tu', { names: names.join(', ') });
+};
+const DAY = 864e5;
+/** Quando foi, em curto: hoje a hora, ontem «Ontem», nesta semana o dia e daí para trás a data. */
+export const stamp = (at: number, now = Date.now()) => { const d = new Date(at); return sameDay(at, now) ? clock(at) : sameDay(at, now - DAY) ? t('Ontem') : at > now - 6 * DAY ? d.toLocaleDateString(locale, { weekday: 'short' }).replace('.', '') : d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', ...(d.getFullYear() !== new Date(now).getFullYear() && { year: '2-digit' }) }); };
+/** A lista arrumada por alturas, sem mudar a ordem em que vem. */
+export const byTime = (list: Chat[], now = Date.now()) => {
+  const out: [string, Chat[]][] = [];
+  for (const k of list) { const at = k.last?.at ?? 0, name = sameDay(at, now) || at > now ? t('Hoje') : sameDay(at, now - DAY) ? t('Ontem') : at > now - 6 * DAY ? t('Esta semana') : at > now - 30 * DAY ? t('Este mês') : t('Há mais tempo'), box = out.find(([x]) => x === name); if (box) box[1].push(k); else out.push([name, [k]]); }
+  return out;
+};
 const NAMES = { voz: 'Mensagem de voz', chamada: 'Chamada', local: 'Localização', sondagem: 'Sondagem', publicacao: 'Publicação', cifrada: 'Mensagem cifrada', gif: 'GIF', jogo: 'Jogo', marcada: 'Chamada marcada' } as const, FILES = { foto: 'Fotografia', video: 'Vídeo', audio: 'Áudio', ficheiro: 'Ficheiro' } as const;
 export const ONCE = { foto: 'Fotografia para ver uma vez', video: 'Vídeo para ver uma vez', audio: 'Voz para ouvir uma vez', ficheiro: 'Ficheiro para ver uma vez' } as const;
 export const gistOf = (m: Message) => (m.deleted ? t('Mensagem apagada') : m.once ? t(ONCE[m.onceKind ?? 'foto']) : m.kind === 'cifrada' ? t(NAMES.cifrada) : m.gif ? `GIF: ${m.gif.lines.join(' ')}` : m.plan ? t('Chamada marcada: {title}', { title: m.plan.title }) : m.text || (m.media[0] ? t(FILES[m.media[0].kind]) : m.kind in NAMES ? t(NAMES[m.kind as keyof typeof NAMES]) : ''));
 /** A última coisa que se disse, e quem a disse. */
 export const lastLine = ({ last: m, isGroup }: Chat) => (!m ? t('Ainda não há mensagens') : m.kind === 'sistema' ? t(m.text) : `${m.call ? '' : m.mine ? t('Tu: ') : isGroup ? `${firstName(m.from.name)}: ` : ''}${gistOf(m)}`);
-/** Quando foi a última coisa, para se ler de relance: há pouco conta-se em minutos, hoje pela hora, nesta semana pelo dia. */
-export const quando = (at: number, now = Date.now()) => (now - at < 36e5 ? ago(at, now) : sameDay(at, now) ? clock(at) : sameDay(at, now - 864e5) ? t('Ontem') : now - at < 6 * 864e5 ? new Date(at).toLocaleDateString(locale, { weekday: 'short' }).replace('.', '') : shortDay(at));
-/** O que é a última mensagem quando não é só texto, para se perceber antes de ler. */
-export const tipoDe = ({ last: m }: Chat) => (!m || m.deleted || m.kind === 'sistema' || m.kind === 'cifrada' ? undefined : m.once ? 'uma' : m.call || m.plan ? 'chamada' : m.kind === 'voz' ? 'voz' : m.media[0] ? m.media[0].kind : m.kind === 'local' ? 'local' : undefined);
 /** Conversas trancadas: abertas durante cinco minutos depois de confirmada a palavra-passe. */
 export { unlocked, messageDrafts as drafts, saveMessageDraft as saveDraft } from '../lib/sessionDrafts';
 export const isOpen = (until: number) => until > Date.now();

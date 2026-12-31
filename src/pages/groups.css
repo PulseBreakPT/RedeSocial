@@ -1,0 +1,20 @@
+/* As tuas comunidades, no palco: a cara de cada uma em grande, com o que há de novo. */
+.q-casas .x-casas { gap: 12px; }
+.q-casas .x-fila.x-casas li { flex: 0 0 112px; }
+.q-casas .x-casas a { color: #fff; } .q-casas .x-fila.x-casas li > button { color: #fff; }
+.q-casas .x-fila.x-casas b { font-size: 14px; }
+.x-casas em { background: #2a5cea; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; }
+.x-casas i { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 24px; background: #ffffff1f; }
+/* Comunidades em peças altas: a capa conta, o texto respira. */
+.r-clubes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.r-clube { border: 0; background: var(--inset); }
+.r-capa { min-height: 184px; align-items: flex-end; }
+.r-capa-foto::after { background: linear-gradient(#0f111733, #0f1117d9); }
+.r-titulo { font-size: 25px; line-height: 1.1; letter-spacing: -.045em; }
+.r-novas { position: absolute; top: 16px; right: 16px; background: #2a5cea; color: #fff; }
+.r-clubes[data-destaque] > :first-child .r-capa { min-height: 280px; } .r-clubes[data-destaque] > :first-child .r-titulo { font-size: 39px; }
+[data-area=grupos] ~ div .m-fila > li { flex-basis: min(320px, 84%); } [data-area=grupos] ~ div .m-fala { font-size: 16px; font-weight: 500; }
+@media (max-width: 640px) { .q-casas .x-fila.x-casas li { flex-basis: 96px; } .r-capa { min-height: 148px; padding-bottom: 16px !important; } .r-novas { bottom: auto; left: auto; } .r-clubes[data-destaque] > :first-child .r-capa { min-height: 200px; } .r-clubes[data-destaque] > :first-child .r-titulo { font-size: 25px; } }
+/* Os assuntos, em peças pretas; a escolhida fica azul. */
+.q-assuntos { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 8px; } .q-assuntos button { display: grid; align-content: start; min-height: 132px; padding: 16px; border-radius: 16px; background: light-dark(#0f1117, #171a21); color: #fff; text-align: left; transition: background-color .24s; } .q-assuntos button:hover { background: #23262f; } .q-assuntos [aria-pressed=true], .q-assuntos [aria-pressed=true]:hover { background: #2a5cea; } .q-assuntos button:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; } .q-assuntos b { font: 700 20px/1.15 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; overflow-wrap: anywhere; } .q-assuntos small { color: #c0c5d1; font-size: 13px; } .q-assuntos [aria-pressed=true] small { color: #fff; } .q-assuntos button > span { display: flex; gap: 4px; align-self: end; margin-top: 16px; }
+@media (max-width: 640px) { .q-assuntos { display: flex; overflow-x: auto; padding: 4px 16px 16px; margin-bottom: calc(-1 * var(--vao)); scrollbar-width: none; background: #0f1117; } .q-assuntos button { flex: 0 0 164px; background: #23262f; } .q-assuntos [aria-pressed=true] { background: #2a5cea; } }

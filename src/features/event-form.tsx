@@ -1,3 +1,4 @@
+import { Quantos } from './pecas/Quantos';
 import { Swatches } from '../ui/Swatches';
 import { When } from '../ui/When';
 import { Accessibility, Armchair, Backpack, CalendarPlus, Camera, Clock, CloudRain, Link2, ListOrdered, ListPlus, Repeat2, UsersRound, X, type LucideIcon } from 'lucide-react';
@@ -53,8 +54,8 @@ function EventForm({ event: e, from, only, later, start, name, group, done, onCl
     fim: <><When label={t('Acaba')} value={f.until} onChange={(k) => set({ until: k })} />{occurrence('until', t('Hora repetida do fim'), f.until, originalEnd)}</>,
     levar: <Words label={t('O que é preciso levar')} hint={t('Cada um fica com o que puder levar.')} value={f.bring} onChange={(bring) => set({ bring })} max={20} length={60} />,
     programa: <Stack gap={12}><Text kind="strong">{t('Programa')}</Text>{f.plan.map((k, i) => <Line key={i} gap={8} end><span style={{ width: 116, flexShrink: 0 }}><When label={t('Hora')} kind="hora" required value={k.at} onChange={(v) => step(i, { at: v })} /></span><span style={{ flexGrow: 1, minWidth: 0 }}><Field label={t('O que acontece')} required maxLength={80} value={k.what} onChange={(v) => step(i, { what: v.target.value })} /></span>{f.plan.length > 1 && <IconButton label={t('Tirar do programa')} icon={X} onClick={() => set({ plan: f.plan.filter((_, n) => n !== i) })} />}</Line>)}{f.plan.length < 12 && <div><Button small icon={ListPlus} onClick={() => set({ plan: [...f.plan, { at: after(f.plan.at(-1)?.at, f.at.slice(11, 16)), what: '' }] })}>{t('Juntar outra hora')}</Button></div>}</Stack>,
-    lugares: <Field label={t('Lugares')} type="number" min={1} max={5000} inputMode="numeric" hint={t('Se encher, quem chegar fica à espera de vaga.')} value={f.seats} onChange={(k) => set({ seats: k.target.value })} />,
-    minimo: <Field label={t('Mínimo de participantes')} type="number" min={1} max={5000} inputMode="numeric" hint={t('Se uma hora antes faltar gente, o encontro é cancelado e toda a gente é avisada.')} value={f.minimum === '0' ? '' : f.minimum} onChange={(k) => set({ minimum: k.target.value })} />,
+    lugares: <Quantos label={t('Lugares')} hint={t('Se encher, quem chegar fica à espera de vaga.')} none={t('Sem limite')} min={1} max={5000} of={[6, 10, 20, 50]} value={f.seats} onChange={(seats) => set({ seats })} />,
+    minimo: <Quantos label={t('Mínimo de participantes')} hint={t('Se uma hora antes faltar gente, o encontro é cancelado e toda a gente é avisada.')} none={t('Sem mínimo')} min={1} max={5000} value={f.minimum === '0' ? '' : f.minimum} onChange={(minimum) => set({ minimum })} />,
     chuva: <Field label={t('Se chover')} hint={t('Por exemplo: vamos para o café da esquina.')} maxLength={200} value={f.rain} onChange={(k) => set({ rain: k.target.value })} />,
     acessos: <Field label={t('Acessos, crianças e cães')} hint={t('Há degraus? Podem vir crianças? E o cão?')} maxLength={240} value={f.access} onChange={(k) => set({ access: k.target.value })} />,
     repete: <Select label={t('Repete-se')} value={f.every} onChange={(every) => set({ every })} options={[['', t('Só desta vez')], ...Object.entries(EVERY).map(([k, v]) => [k as Every, t(v)] as const)]} />,

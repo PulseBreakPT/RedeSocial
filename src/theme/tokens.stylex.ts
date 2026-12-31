@@ -16,8 +16,8 @@ import * as stylex from '@stylexjs/stylex';
 
 export const bp = stylex.defineConsts({
   phone: '@media (max-width: 640px)',
-  compact: '@media (max-width: 1000px)',
-  medium: '@media (max-width: 1240px)',
+  compact: '@media (max-width: 760px)',
+  medium: '@media (max-width: 1080px)',
   /** Ecrãs grandes, com lugar para duas colunas ao lado do feed. */
   huge: '@media (min-width: 1700px)',
   /** Telemóvel deitado: há largura, falta altura. */
@@ -25,7 +25,7 @@ export const bp = stylex.defineConsts({
 });
 
 export const c = stylex.defineVars({
-  deck: 'light-dark(#ffffff, #12141a)',
+  deck: 'light-dark(#ffffff, #0f1117)',
   deck2: 'light-dark(#f6f7fa, #23262f)',
   deck3: 'light-dark(#dcdfe7, #3b3f4b)',
   wash: 'light-dark(#ffffff, #0c0e13)',

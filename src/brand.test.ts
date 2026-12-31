@@ -49,9 +49,11 @@ describe('identidade pública Lusorae',()=>{
    const symbol=read('src/art/marca/simbolo-'+variant+'.svg'),slogan=read('src/art/marca/slogan-'+variant+'.svg');
    expect([...new Set([...slogan.matchAll(/fill="([^"]+)"/g)].map(m=>m[1]))].sort()).toEqual([...colors].sort());
    for(const match of symbol.matchAll(/d="([^"]+)"/g))expect(html).toContain(match[1]);
-   expect(read('src/pages/Entry.tsx')).toContain('simbolo-'+variant+'.svg');
-   expect(read('src/legal/Frame.tsx')).toContain('slogan-'+variant+'.svg');
   }
+  // A entrada e as páginas de texto têm sempre o topo preto: a marca que lá está é a que se lê sobre preto.
+  expect(read('src/pages/Entry.tsx')).toContain('simbolo-noite.svg');
+  expect(read('src/legal/Frame.tsx')).toContain('slogan-noite.svg');
+  for(const file of ['src/pages/Entry.tsx','src/legal/Frame.tsx'])expect(read(file)).not.toContain('-dia.svg');
  });
  it('reserva os padrões originais e só oferece ilustrações locais com identificadores estáveis',()=>{
   expect(FIRST_COVER).toBe(FLOOR_NAMES.length);

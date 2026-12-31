@@ -39,7 +39,7 @@ describe('publicações', () => {
   });
   it('Para ti: as respostas de hoje ficam no cartão da pergunta', async () => {
     const w = world(); await w.befriend('ana', 'rui'); await w.post('eva', 'Broa', { daily: true }); await w.post('rui', 'Rabanadas', { daily: true }); const feed = async () => (await w.as('ana', 'getFeed', { scope: 'paraTi' })).items.map((p) => p.text);
-    expect(await feed()).toEqual([]); expect((await w.as('ana', 'getDaily', undefined)).said.map((k) => [k.person.id, k.text])).toEqual([['rui', 'Rabanadas'], ['eva', 'Broa']]); w.pass(D); expect(await feed()).toContain('Rabanadas');
+    expect(await feed()).toEqual([]); await w.post('ana', 'Filhoses', { daily: true }); expect((await w.as('ana', 'getDaily', undefined)).said.map((k) => [k.person.id, k.text])).toEqual([['rui', 'Rabanadas'], ['eva', 'Broa']]); w.pass(D); expect(await feed()).toContain('Rabanadas');
   });
   it('as razões dizem de onde vêm e quem fala mais comigo sobe', async () => {
     const w = world(); await w.befriend('ana', 'rui'); await w.befriend('ana', 'eva'); const { id: chat } = await w.as('ana', 'openChat', { who: 'rui' });

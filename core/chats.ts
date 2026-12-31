@@ -2,6 +2,7 @@ import { termsPending } from './termsGate';
 import { HELD_TERMS_DUE } from './terms';
 import { communityWords, active, age, allows, as, ban, blocked, canInvitePerson, changed, edgeId, face, friends, groupAssociationVisible, has, limit, link, memberOf, minor, need, noteOf, notify, own, part, person, rank, read, seesPost, seesStory, user, write, type Ctx, quiet } from './ctx';
 import { eligibleParticipation, seesEvent } from './events';
+import { threads } from './fios';
 import { tombstone } from './messagePrivacy';
 import { gameView, scoreOf } from './games';
 import { mutuals, paused, twinOf } from './people';
@@ -93,7 +94,7 @@ export function canInteractMessage(x:Ctx,c:T.ChatRow,m:T.MessageRow,s:T.ChatMemb
 export function messageAudience(x:Ctx,c:T.ChatRow,from:string) {
  return chatIds(x,c).filter(u=>u===from||!blocked(x,from,u)&&active(x,x.db.users.get(u))&&!x.db.users.get(u)?.memorial);
 }
-const list0 = (x: Ctx, c: T.ChatRow, s: T.ChatMemberRow) => x.db.messages.by('chat', c.id).filter((m) => visible(x, m, s)).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+export const list0 = (x: Ctx, c: T.ChatRow, s: T.ChatMemberRow) => x.db.messages.by('chat', c.id).filter((m) => visible(x, m, s)).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
 
 const PREVIEW: Record<T.MessageKind, string> = { texto: '', voz: 'Mensagem de voz', sistema: '', chamada: 'Chamada', local: 'Localização', autocolante: 'Autocolante', sondagem: 'Sondagem', publicacao: 'Publicação', cifrada: 'Mensagem cifrada', gif: 'GIF', jogo: 'Jogo', marcada: 'Chamada marcada' };
 const GAME: Record<T.GameKind, string> = { galo: 'Jogo do galo', quatro: 'Quatro em linha', ppt: 'Pedra, papel ou tesoura', forca: 'Jogo da forca' }, ONCE: Record<T.MediaKind, string> = { foto: 'Fotografia para ver uma vez', video: 'Vídeo para ver uma vez', audio: 'Voz para ouvir uma vez', ficheiro: 'Ficheiro para ver uma vez' };
@@ -191,7 +192,7 @@ export const chats = {
   }),
   getChannels: read('chats', obj({ group: id }), (x, i) => (memberOf(x, i.group) ? x.db.chats.by('group', i.group).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || ['difusao', 'canal', 'voz'].indexOf(a.kind) - ['difusao', 'canal', 'voz'].indexOf(b.kind) || a.at - b.at).map((c) => chatView(x, c, seat(x, c)!)) : [])),
   getChat: read('chats', obj({ id }), (x, i) => { const { c, m } = enter(x, i.id); return chatView(x, c, m); }),
-  getMessages: read('chats', obj({ chat: id, before: opt(id), take: opt(int(20, 1500)) }), (x, i) => { const { c, m } = enter(x, i.chat), all = list0(x, c, m), end = i.before ? all.findIndex((k) => k.id === i.before) : all.length, from = Math.max(0, end - (i.take ?? 60)), seats = c.group ? chatIds(x, c).map((u) => seat(x, c, u)!) : x.db.chatMembers.by('chat', c.id), items = end<0?[]:all.slice(from, end); return { items: items.map((k) => messageView(x, c, k, seats)), ...(from > 0 && items[0] && { next: items[0].id }) }; }),
+  getMessages: read('chats', obj({ chat: id, before: opt(id), take: opt(int(20, 1500)) }), (x, i) => { const { c, m } = enter(x, i.chat), all = list0(x, c, m), end = i.before ? all.findIndex((k) => k.id === i.before) : all.length, from = Math.max(0, end - (i.take ?? 60)), seats = c.group ? chatIds(x, c).map((u) => seat(x, c, u)!) : x.db.chatMembers.by('chat', c.id), items = end<0?[]:all.slice(from, end); const fio = threads(x, c, all); return { items: items.map((k) => ({ ...messageView(x, c, k, seats), ...fio(k) })), ...(from > 0 && items[0] && { next: items[0].id }) }; }),
   /** Quem pediu para entrar pela ligação: aceitar ou recusar. */
   answerJoin: write('chats', obj({ id, who: list(id, 200, 1), on: bool }), (x, i) => {
     const { c } = enter(x, i.id); if (eventChatRefs(x,c).length || !isAdmin(x, c)) ban('A entrada nesta conversa depende do encontro ou da administração.'); const who = i.who.filter((u) => c.asks?.includes(u)); x.db.chats.patch(c.id, { asks: c.asks?.filter((u) => !who.includes(u)) }); if (!i.on) { changed(x, chatIds(x, c), 'chats', 'notices'); return; }

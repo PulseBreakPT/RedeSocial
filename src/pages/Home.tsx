@@ -4,11 +4,12 @@ import { CirclePlay, Clock, EyeOff, History, House, ListFilter, ListPlus, MapPin
 import { useState, useCallback, lazy, Suspense, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { rpc } from '../api/backend';
+import { CafeSlot, ShotsSlot } from '../features/CafeSlot';
 import { openHidden } from '../features/PostCard';
 import { toast } from '../ui/toast';
 import { fire, touch, useGet, useMe } from '../api/queries';
 import { ComposerInvite } from '../features/ComposerInvite';
-import { Aside, With } from '../features/people';
+import { Aside } from '../features/people';
 import { Columns, Feed, refreshFeed, Slot } from '../features/PostList';
 import { Return } from '../features/Return';
 import { Start } from '../features/Start';
@@ -24,7 +25,6 @@ import { Menu } from '../ui/kit';
 
 /** O que não são publicações reparte-se pelo feed, um de cada vez, em vez de vir tudo junto. */
 const Topics = lazy(() => import('../features/Subjects').then((m) => ({ default: m.Subjects })));
-const Shots = lazy(() => import('../features/Shots').then((m) => ({ default: m.Shots })));
 /** Só pede o módulo e os dados ao aproximar-se do ecrã. */
 function Near({ margin, children }: { margin: number; children: ReactNode }) {
   const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined');
@@ -39,7 +39,7 @@ function Near({ margin, children }: { margin: number; children: ReactNode }) {
   return near ? <Suspense fallback={null}>{children}</Suspense> : <div aria-hidden="true" ref={observe} />;
 }
 const Semana = lazy(() => import('../features/montra/Semana'));
-const BETWEEN = { 2: <Slot><Suspense fallback={null}><Shots /></Suspense></Slot>, 3: <Near margin={40}><Slot><Semana /></Slot></Near>, 4: <Slot><Today /><Return /></Slot>, 6: <Slot><Start /></Slot>, 9: <Near margin={900}><Topics title="Explora por assunto" /></Near> };
+const BETWEEN = { 1: <Slot><CafeSlot /></Slot>, 2: <Slot><ShotsSlot /></Slot>, 3: <Near margin={40}><Slot><Semana /></Slot></Near>, 4: <Slot><Today /><Return /></Slot>, 6: <Slot><Start /></Slot>, 9: <Near margin={900}><Topics title="Explora por assunto" /></Near> };
 const KEY = 'largo:feed', read = () => { try { const value = (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).getItem(KEY); return value === 'aSeguir' ? null : value; } catch { return null; } };
 const tabs = () => [
   { id: 'paraTi', label: t('Para ti'), icon: House },
@@ -57,23 +57,18 @@ export default function Home() {
   const scopes = [start, active ?? friends, near];
   return (
     <Page title={t('Início')}
-      sub={<ComposerInvite />}
-      lean tabEnd={<Menu label={t('Opções do Início')} icon={SlidersHorizontal} items={() => [
+      lean tabEnd={<><IconButton label={t('Atualizar')} icon={RefreshCw} style={hideOnPhone} onClick={()=>void refreshFeed(scope==='perto'?undefined:scope,unseen)} /><Menu label={t('Opções do Início')} icon={SlidersHorizontal} items={() => [
         ...[...(active ? [friends] : []), ...filters.slice(0, 3)].map(f => ({ label: f.label, icon: f.icon, on: f.id === scope, run: () => pick(f.id) })),
         ...(here.length ? [{ label: t('Amigos online'), icon: UsersRound, on: contacts, run: () => setContacts(!contacts) }] : []),
         ...(!me.minor ? (['equilibrio','amigos','assuntos','terra'] as const).map((prioridade,i)=>({
         label: ['Equilibrar o início','Dar mais peso aos amigos','Dar mais peso aos assuntos','Dar mais peso à minha terra'][i], icon: SlidersHorizontal,
         on: (me.settings.prioridade ?? 'equilibrio') === prioridade,
         run: () => { fire('updateSettings',{prioridade}); pick('paraTi'); }
-      })) : []), { label: t('Abrir sempre em Para ti'), note: t('Primeiro a tua gente, depois o resto'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem escolhas nossas'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Gerir as minhas listas'), icon: ListPlus, run: () => void navigate('/amigos?ver=listas') }, { label: t('Só o que ainda não vi'), icon: EyeOff, on: unseen, run: () => setUnseen(!unseen) }, calmOn ? { label: t('Retomar as sugestões'), note: t('Em pausa até {when}', { when: fullDate(me.settings.semSugestoes!) }), icon: CirclePlay, run: () => { fire('updateSettings', { semSugestoes: 0 }); touch('posts'); } } : { label: t('Pausar sugestões por uma semana'), note: t('Em Para ti, só a tua gente e as tuas comunidades'), icon: CirclePlay, run: () => { void rpc('updateSettings', { semSugestoes: Date.now() + 7 * 864e5 }).then(() => { touch('me', 'posts'); toast(t('Durante uma semana só vês a tua gente.')); }, (e: Error) => toast(e.message)); } }, { label: t('O que escondi'), icon: History, run: openHidden }, { label: t('Acertar o que vejo'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} />}
-      actions={<IconButton label={t('Atualizar')} icon={RefreshCw} style={hideOnPhone} onClick={()=>void refreshFeed(scope==='perto'?undefined:scope,unseen)} />} above={<>
-        <Stories here={here} showContacts={contacts} onChange={setContacts} />
-        {here.length > 0 && <button className="inicio-aqui" type="button" aria-pressed={contacts} onClick={() => setContacts(!contacts)}>
-          <With who={here} say={t('online')} />
-        </button>}
-      </>}
+      })) : []), { label: t('Abrir sempre em Para ti'), note: t('Primeiro a tua gente, depois o resto'), icon: House, on: me.settings.feed === 'paraTi', run: () => { fire('updateSettings', { feed: 'paraTi' }); pick('paraTi'); } }, { label: t('Abrir sempre em Recente'), note: t('Por ordem de chegada, sem escolhas nossas'), icon: Clock, on: me.settings.feed === 'recente', run: () => { fire('updateSettings', { feed: 'recente' }); pick('recente'); } }, ...lists?.map((l) => ({ label: l.name, note: t('Lista'), icon: ListFilter, on: scope === `lista:${l.id}`, run: () => pick(`lista:${l.id}`) })) ?? [], { label: t('Gerir as minhas listas'), icon: ListPlus, run: () => void navigate('/amigos?ver=listas') }, { label: t('Só o que ainda não vi'), icon: EyeOff, on: unseen, run: () => setUnseen(!unseen) }, calmOn ? { label: t('Retomar as sugestões'), note: t('Em pausa até {when}', { when: fullDate(me.settings.semSugestoes!) }), icon: CirclePlay, run: () => { fire('updateSettings', { semSugestoes: 0 }); touch('posts'); } } : { label: t('Pausar sugestões por uma semana'), note: t('Em Para ti, só a tua gente e as tuas comunidades'), icon: CirclePlay, run: () => { void rpc('updateSettings', { semSugestoes: Date.now() + 7 * 864e5 }).then(() => { touch('me', 'posts'); toast(t('Durante uma semana só vês a tua gente.')); }, (e: Error) => toast(e.message)); } }, { label: t('O que escondi'), icon: History, run: openHidden }, { label: t('Acertar o que vejo'), icon: SlidersHorizontal, run: () => void navigate('/definicoes/feed') }]} /></>}
+      above={<Stories here={here} showContacts={contacts} onChange={setContacts} />}
       tabs={scopes} tab={scope} onTab={pick}>
       <Columns side={<Aside />}>
+        <ComposerInvite />
         {unseen && scope !== 'perto' && <div className="inicio-filtro"><button type="button" onClick={() => setUnseen(false)} aria-label={t('Mostrar também as publicações já vistas')}>
           <EyeOff size={16} aria-hidden />{t('Só por ver')}<X size={16} aria-hidden />
         </button></div>}

@@ -17,6 +17,7 @@ export function readLegacyOutbox<T>(demo: boolean, getStorage: () => Pick<Storag
 }
 
 // Independent session boundary; avoids a dependency on the backend in privateBrowser.
-let resetQueue: (() => void) | undefined;
-export function registerOutboxReset(reset: () => void) { resetQueue = reset; }
-export function clearOutboxSession() { resetQueue?.(); }
+let resetQueue: ((starting: boolean) => void) | undefined;
+export function registerOutboxReset(reset: (starting: boolean) => void) { resetQueue = reset; }
+/** `starting`: a app acaba de abrir e ainda não há sessão nenhuma para limpar; o que ficou por enviar espera pela conta certa. */
+export function clearOutboxSession(starting = false) { resetQueue?.(starting); }

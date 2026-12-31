@@ -15,9 +15,9 @@ import { Button } from '../ui/controls';
 import { Line, SearchField, Sr, Text } from '../ui/kit';
 
 const s = stylex.create({
-  text: { display: 'grid', gap: 40, maxWidth: 780, fontSize: 16, lineHeight: 1.6 }, h2: { fontSize: { default: 25, [bp.phone]: 20 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', marginBottom: 8 },
-  ask: { borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.edge }, q: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, paddingBlock: 10, borderRadius: 12, fontWeight: 600, lineHeight: 1.4, cursor: 'pointer', color: { default: c.ink, ':hover': c.link }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
-  a: { display: 'grid', gap: 16, paddingBottom: 20, color: c.second }, sign: { flexShrink: 0, fontSize: 20, fontWeight: 500, color: c.muted },
+  text: { display: 'grid', gap: 12, maxWidth: 820, fontSize: 16, lineHeight: 1.6 }, h2: { fontSize: { default: 31, [bp.phone]: 25 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', marginBottom: 8 },
+  ask: { borderRadius: 12, backgroundColor: { default: 'transparent', ':hover': c.inset }, paddingInline: 16, marginInline: -16 }, q: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 60, paddingBlock: 12, borderRadius: 12, fontSize: 16, fontWeight: 600, lineHeight: 1.4, cursor: 'pointer', color: { default: c.ink, ':hover': c.link }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
+  a: { display: 'grid', gap: 16, paddingBottom: 20, color: c.second }, sign: { flexShrink: 0, display: 'grid', placeItems: 'center', width: 32, height: 32, borderRadius: '50%', backgroundColor: c.hover, fontSize: 20, fontWeight: 600, color: c.ink },
 });
 const said = (k: Ask) => fold(`${k.q} ${k.also ?? ''} ${JSON.stringify(k.a).replace(/\]\([^)]*\)/g, '')}`);
 
@@ -36,7 +36,7 @@ export default function Help() {
   const found = HELP.map((g) => ({ ...g, asks: g.asks.filter(fits) })).filter((g) => g.asks.length), n = found.reduce((sum, g) => sum + g.asks.length, 0);
   useEffect(() => { const el = at && document.getElementById(at); if (el) el.scrollIntoView(); else scrollTo(0, 0); }, [at]);
   return (
-    <Frame path="/ajuda" title={t('Ajuda')} lead={t('As dúvidas que toda a gente tem, com respostas simples. Não precisas de ter conta para as ler.')} facts={[plural(HELP.reduce((n, g) => n + g.asks.length, 0), 'resposta', 'respostas')]} parts={words.length ? [] : HELP}><div {...stylex.props(s.text)}>
+    <Frame path="/ajuda" title={t('Ajuda')} lead={t('As dúvidas que toda a gente tem, com respostas simples. Não precisas de ter conta para as ler.')} facts={[plural(HELP.reduce((n, g) => n + g.asks.length, 0), 'resposta', 'respostas')]} parts={words.length ? [] : HELP}><div data-folhas {...stylex.props(s.text)}>
       <div><SearchField label={t('Procurar na ajuda')} value={q} onChange={setQ} /><div role="status"><Sr>{words.length ? plural(n, 'resultado', 'resultados') : ''}</Sr></div></div>
       {!words.length && <Casos title={t('O que mais se pergunta')} list={[[KeyRound, t('Não consigo entrar'), t('Recuperar a palavra-passe'), '#palavra-passe'], [ShieldAlert, t('Alguém entrou na minha conta'), t('O que fazer primeiro'), '#roubada'], [Eye, t('Quem vê o que publico'), t('Escolher para quem é'), '#quem-ve'], [HeartHandshake, t('Não estou bem'), t('Com quem podes falar já'), '#ajuda-urgente']]} />}
       {found.map((g) => <section key={g.id} id={g.id}><h2 {...stylex.props(s.h2)}>{g.title}</h2>{g.asks.map((k) => <One key={k.id} ask={k} open={k.id === at || (words.length > 0 && n < 4)} />)}</section>)}

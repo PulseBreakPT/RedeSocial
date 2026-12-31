@@ -8,7 +8,6 @@ import { count, plural } from '../lib/util';
 import { Icon } from '../ui/controls';
 import { LiquidHeart } from '../ui/LiquidHeart';
 import { INK } from './ink';
-import { slideFrom, slideOver } from './PostCard';
 import './comment-react.css';
 
 export type Counts = Partial<Record<Reaction, number>>;
@@ -24,7 +23,6 @@ export function withMine(counts: Counts, before: Reaction | undefined, now: Reac
 export function CommentReact({ kind, label, text, tender, className, onPick }: { kind: Reaction | undefined; /** O nome para quem ouve a página. */ label: string; /** O que se lê no botão. */ text: string; /** Numa publicação de luto não se oferece o riso. */ tender?: boolean | undefined; className?: string | undefined; onPick: (k: Reaction | undefined) => void }) {
   const [open, setOpen] = useState(false), box = useRef<HTMLSpanElement>(null), main = useRef<HTMLButtonElement>(null), hold = useRef<ReturnType<typeof setTimeout>>(undefined), long = useRef(false);
   useEffect(() => () => clearTimeout(hold.current), []);
-  useEffect(() => slideFrom(main.current, long), []);
   // Ao toque não há foco que se perca: tocar fora também fecha.
   useEffect(() => {
     if (!open) return;
@@ -39,7 +37,7 @@ export function CommentReact({ kind, label, text, tender, className, onPick }: {
       onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); main.current?.focus(); } }} onBlur={(e) => { if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <button ref={main} type="button" aria-label={label} aria-pressed={!!kind} aria-haspopup="true" aria-expanded={open} className={`r-gosto ${className ?? ''}`}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') later(550, () => setOpen(true)); }}
-        onPointerDown={(e) => { long.current = false; if (e.pointerType !== 'mouse') { const el = e.currentTarget; later(380, () => { long.current = true; setOpen(true); feel('agarra'); slideOver(el); }); } }}
+        onPointerDown={(e) => { long.current = false; if (e.pointerType !== 'mouse') later(380, () => { long.current = true; setOpen(true); feel('agarra'); }); }}
         onPointerUp={(e) => { if (e.pointerType !== 'mouse') clearTimeout(hold.current); }} onPointerCancel={() => clearTimeout(hold.current)} onContextMenu={(e) => { if (long.current) e.preventDefault(); }}
         onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); } }}
         onClick={(e) => { if (long.current && e.detail) { long.current = false; return; } give(kind ? undefined : 'gosto'); }}>

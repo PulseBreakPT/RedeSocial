@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router';
 import type { Person, Room } from '../../core/types';
 import { queryClient } from '../api/queries';
 import { ModalHost } from '../ui/modal';
-import { Talk } from '../features/chamada/Conversa';
+import { Talk } from './Live';
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('../api/backend', async real => ({ ...await real<typeof import('../api/backend')>(), rpc }));
 vi.mock('../api/queries', async real => ({ ...await real<typeof import('../api/queries')>(), useMe: () => ({ id: 'eu' }) }));

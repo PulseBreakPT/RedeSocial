@@ -1,4 +1,4 @@
-/* Reações aos comentários: as caras que se abrem por cima do «Gosto» e a conta no canto do balão. */
+/* Reações aos comentários: as caras que se abrem por cima do «Gosto» e a conta na mesma linha. */
 .r-caixa { display: contents; }
 .r-gosto { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 /* Nas respostas, já metidas para dentro, a fila recua o que for preciso para caber no ecrã. */
@@ -9,8 +9,14 @@
 @media (hover: hover) { .r-caras button:hover { scale: 1.18; } }
 @keyframes r-sobe { from { opacity: 0; transform: translateY(8px) scale(.6); } }
 
-.r-balao { position: relative; max-width: 100%; min-width: 0; } .r-balao + * { flex-shrink: 0; } .r-balao:has(> .r-conta) { margin-bottom: 10px; }
-button.r-conta { position: absolute; right: -6px; bottom: -14px; display: flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 5px 2px 3px; border: 1px solid var(--edge); border-radius: 99px; background: var(--paper); color: var(--second); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-button.r-conta::after { content: ''; position: absolute; inset: -9px -7px; }
-button.r-conta > span { display: flex; } button.r-conta svg + svg { margin-left: -5px; }
+.r-conta { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin-left: auto; color: var(--second); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.r-conta::after { content: ''; position: absolute; inset: -8px; }
+.r-conta > span { display: flex; } .r-conta svg + svg { margin-left: -5px; }
+
+/* Um comentário é uma linha de conversa: quem, há quanto tempo, e o que disse. Sem caixa à volta. */
+.r-linha { display: flex; align-items: start; gap: 4px; } .r-linha > :last-child { flex: none; margin: -8px -8px 0 auto; }
+.r-fala { flex: 1; min-width: 0; font-size: 16px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; } .r-fala[data-apagado] { opacity: .6; } .r-fala > p { margin-top: 2px; }
+.r-quem { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-right: 4px; } .r-quem small b { color: var(--azul, var(--link)); font-weight: 700; } .r-quem small { color: var(--apoio, var(--second)); font-size: 13px; font-weight: 400; white-space: nowrap; }
+/* Quem publicou responde em destaque: é a voz que se procura na conversa. */
+[data-autor-responde] { margin: -8px 0 0 -12px; padding: 8px 12px; border-radius: 6px 16px 16px 16px; background: light-dark(#f1f3f7, #20242e); }
 @media (prefers-reduced-motion: reduce) { .r-caras button { animation: none; transition: none; } }

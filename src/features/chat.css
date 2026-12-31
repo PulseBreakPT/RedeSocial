@@ -1,52 +1,79 @@
 /* A conversa: o chão, as bolhas e o campo de escrita. Chega só com as mensagens, para não pesar no arranque. */
-[data-conversa] { --sala: light-dark(#f1f3f7, #111111); --papel: light-dark(#fff, #1d2029); --tinta: light-dark(#14171f, #f4f6f9); --apagada: light-dark(#565b68, #b0b0b0); --traco: light-dark(#dfe3eb, #2b2f3a); --azul: light-dark(#2a5cea, #a0b6f6); --sombra: 0 1px 1.5px light-dark(#14171f1a, #0006); }
+[data-conversa], .v-painel { --sala: light-dark(#f1f3f7, #111111); --papel: light-dark(#fff, #1d2029); --tinta: light-dark(#14171f, #f4f6f9); --apagada: light-dark(#565b68, #b0b0b0); --traco: light-dark(#dfe3eb, #2b2f3a); --azul: light-dark(#2a5cea, #a0b6f6); --sombra: 0 1px 1.5px light-dark(#14171f1a, #0006); }
+/* Uma folha que encaixa por baixo da cabeça preta. */
+.b-folha { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: clip; border-radius: 24px 24px 0 0; background: var(--sala, var(--folha)); color: light-dark(#0f1117, #fff); }
 /* As mensagens do mesmo dia vão juntas, e o dia fica no topo enquanto se leem. */
 .b-dia { display: flex; flex-direction: column; }
-.b-data { position: sticky; top: 0; z-index: 2; align-self: center; margin-block: 14px 10px; padding: 4px 12px; border-radius: 99px; background: var(--papel); color: var(--apagada); box-shadow: var(--sombra); font-size: 12px; font-weight: 600; line-height: 1.5; pointer-events: none; }
-button.b-data { pointer-events: auto; transition: color .24s; } button.b-data::before { content: ''; position: absolute; inset: -10px -8px; } button.b-data:hover { color: var(--tinta); } button.b-data:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
-.b-novas { display: flex; align-items: center; gap: 12px; margin-block: 14px 6px; color: var(--azul); font-size: 12px; font-weight: 700; } .b-novas::before, .b-novas::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: .3; }
-.b-selo { align-self: center; max-width: 86%; margin-block: 8px; padding: 5px 13px; border-radius: 99px; background: color-mix(in srgb, var(--papel) 82%, transparent); color: var(--apagada); font-size: 13px; text-align: center; }
+.b-data { position: sticky; top: -4px; z-index: 2; align-self: center; margin-block: 24px 8px; padding: 6px 16px; border-radius: 99px; background: light-dark(#14171f, #f4f6f9); color: light-dark(#fff, #14171f); box-shadow: 0 0 0 4px var(--sala); font-size: 12px; font-weight: 700; pointer-events: none; }
+.b-novas { display: flex; align-items: center; gap: 12px; margin-block: 16px 4px; color: var(--azul); } .b-novas::before, .b-novas::after { content: ''; flex: 1; height: 2px; border-radius: 99px; background: currentColor; opacity: .28; } .b-novas b { padding: 6px 12px; border-radius: 99px; background: #2a5cea; color: #fff; font-size: 12px; font-weight: 700; line-height: 1.2; }
+.b-selo { align-self: center; max-width: 86%; margin-block: 8px; padding: 6px 16px; border-radius: 99px; background: color-mix(in srgb, var(--papel) 82%, transparent); color: var(--apagada); font-size: 13px; font-weight: 500; text-align: center; }
 
 /* Bolhas: os cantos que se tocam fecham-se, e um grupo lê-se como uma só fala. */
-.b-bolha { border-radius: 16px; } .b-outra { background-color: var(--papel); color: var(--tinta); box-shadow: var(--sombra); }
-.b-outra.b-segue { border-top-left-radius: 6px; } .b-outra.b-continua { border-bottom-left-radius: 6px; } .b-minha.b-segue { border-top-right-radius: 6px; } .b-minha.b-continua { border-bottom-right-radius: 6px; }
+.b-bolha { border-radius: 24px; } .b-outra { background-color: var(--papel); color: var(--tinta); box-shadow: var(--sombra); }
+.b-outra.b-segue { border-top-left-radius: 6px; } .b-outra:not(.b-solta) { border-bottom-left-radius: 6px; } .b-minha.b-segue { border-top-right-radius: 6px; } .b-minha:not(.b-solta) { border-bottom-right-radius: 6px; }
 /* A cor das minhas escurece até ao fundo do ecrã, como uma só luz por trás de todas. */
 .b-minha.b-cheia { background-image: linear-gradient(transparent 20%, #00000038); background-attachment: fixed; }
-.b-solta { background: none; box-shadow: none; border-radius: 0; } .b-achada { box-shadow: 0 0 0 2px var(--azul); }
+.b-solta { background: none; box-shadow: none; border-radius: 0; } .b-achada { box-shadow: 0 0 0 3px var(--azul); }
 /* A hora vai dentro da bolha, no fim da última linha. */
-.b-hora { float: right; display: inline-flex; align-items: center; gap: 4px; position: relative; top: 5px; margin: 2px -3px 0 10px; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .78; user-select: none; } .b-hora button { color: inherit; text-decoration: underline; }
+.b-hora { float: right; display: inline-flex; align-items: center; gap: 4px; position: relative; top: 6px; margin: 2px -4px 0 12px; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .78; user-select: none; } .b-hora button { color: inherit; text-decoration: underline; }
 .b-texto::after { content: ''; display: block; clear: both; }
-.b-nome { display: block; padding: 7px 13px 0; font-size: 13px; font-weight: 700; line-height: 1.3; } .b-nome + .b-texto { padding-top: 1px !important; }
+.b-nome { display: block; padding: 10px 16px 0; font-size: 13px; font-weight: 700; line-height: 1.3; } .b-nome + .b-texto { padding-top: 2px !important; }
 .b-t0 { color: light-dark(#2a5cea, #a0b6f6); } .b-t1 { color: light-dark(#7a3f78, #dda6da); } .b-t2 { color: light-dark(#a03d27, #f5a590); } .b-t3 { color: light-dark(#7c5a12, #e2bd6c); } .b-t4 { color: light-dark(#2c6b3c, #8fd3a0); } .b-t5 { color: light-dark(#0f6470, #7fcfda); }
+/* O que se está a citar: uma barra com a cor de quem o disse. */
+.b-cita { position: relative; display: block; width: calc(100% - 16px); min-width: 120px; margin: 8px 8px 0; padding: 8px 12px 8px 20px; border-radius: 16px; background: light-dark(#14171f0d, #ffffff14); font-size: 14px; line-height: 1.35; text-align: left; }
+.b-cita::before { content: ''; position: absolute; inset: 8px auto 8px 8px; width: 4px; border-radius: 99px; background: currentColor; }
+.b-cita > span:last-child { color: var(--tinta); } button.b-cita { transition: background-color .22s; } button.b-cita:hover { background: light-dark(#14171f1f, #ffffff24); }
+.b-minha.b-cheia .b-cita { background: #ffffff24; color: #fff; } .b-minha.b-cheia button.b-cita:hover { background: #ffffff3d; } .b-minha.b-cheia .b-cita > span:last-child { color: #ffffffe6; }
+.b-cita:focus-visible { outline: 2px solid var(--azul); outline-offset: -2px; } .b-cita + .b-texto { padding-top: 6px !important; }
+/* Só uma fotografia: a hora assenta nela. */
+[data-fotos] { position: relative; } .b-sobre { position: absolute; right: 8px; bottom: 8px; z-index: 1; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 99px; background: #0f1117b8; color: #fff; font-size: 12px; font-weight: 600; line-height: 16px; font-variant-numeric: tabular-nums; pointer-events: none; }
+/* Voz e ficheiros: um botão que se vê e uma onda que se segue. */
+[data-voz] button[data-toca], [data-bolha] button[data-toca] { width: 44px; height: 44px; background: #2a5cea; color: #fff; } .b-minha.b-cheia button[data-toca] { background: #fff; color: #0f1117; }
+/* Uma chamada é um cartão: o que foi, quanto durou e voltar a ligar. */
+.b-chamada { align-self: flex-start; display: flex; align-items: center; gap: 12px; width: fit-content; max-width: min(86%, 360px); margin: 12px 0 0 38px; padding: 8px 8px 8px 12px; border-radius: 24px 24px 24px 6px; background: var(--papel); color: var(--tinta); box-shadow: var(--sombra); } .b-chamada[data-meu] { align-self: flex-end; margin-left: 0; border-radius: 24px 24px 6px 24px; }
+.b-chamada > i { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: light-dark(#d9f2e3, #12331f); color: light-dark(#0f6a3b, #6fd492); } .b-chamada[data-falhou] > i { background: light-dark(#fde3e8, #3d1620); color: light-dark(#b0183a, #ff9bae); }
+.b-chamada > span { display: grid; min-width: 96px; font-size: 16px; line-height: 1.3; } .b-chamada strong { font-weight: 600; } .b-chamada small { color: var(--apagada); font-size: 13px; font-variant-numeric: tabular-nums; }
+.b-chamada > button { min-height: 40px; margin-left: 4px; padding: 0 16px; border-radius: 99px; background: light-dark(#e4e8ef, #2b2f3a); color: var(--tinta); font-size: 14px; font-weight: 700; white-space: nowrap; transition: background-color .22s; } .b-chamada > button:hover { background: light-dark(#d5dae4, #3b3f4b); } .b-chamada > button:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
 
-/* Voltar ao fim diz quantas chegaram e de quem é a última; subir leva ao sítio onde começam. */
-.b-fundo, .b-acima { position: absolute; z-index: 2; display: flex; align-items: center; background: var(--papel); color: var(--tinta); box-shadow: 0 0 0 1px var(--traco), 0 8px 24px -8px light-dark(#14171f59, #000); font-weight: 600; animation: b-surge .34s cubic-bezier(.3,1.25,.45,1); transition: background-color .24s; }
-.b-fundo { right: 16px; bottom: 12px; justify-content: center; gap: 8px; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 99px; font-size: 14px; line-height: 1.2; text-align: left; } .b-fundo[data-novas] { padding-left: 8px; } .b-fundo > span:not([aria-hidden]) { display: flex; gap: 4px; } .b-fundo b { font-weight: 700; } .b-fundo[data-novas] > svg { color: var(--azul); }
-.b-acima { top: 12px; left: 50%; translate: -50% 0; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 99px; color: var(--azul); font-size: 14px; white-space: nowrap; }
-:is(.b-fundo, .b-acima):hover { background: color-mix(in srgb, var(--papel), var(--tinta) 6%); } :is(.b-fundo, .b-acima):focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; } @keyframes b-surge { from { opacity: 0; scale: .8; } }
-/* A quem se responde. */
-.b-caixa > .b-citar { display: flex; align-items: center; gap: 12px; padding: 8px 4px 4px 16px; animation: b-abre .24s cubic-bezier(.3,.3,.1,1); } .b-citar > svg { flex-shrink: 0; color: var(--azul); } .b-citar > span:nth-child(2) { flex: 1; min-width: 0; padding-left: 12px; border-left: 2px solid var(--azul); font-size: 14px; line-height: 1.35; } .b-citar strong, .b-citar span > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .b-citar strong { color: var(--azul); }
-.b-mini { flex-shrink: 0; width: 40px; height: 40px; overflow: hidden; border-radius: 8px; } @keyframes b-abre { from { opacity: 0; transform: translateY(8px); } }
-/* A resposta leva à mensagem de onde vem: a risca diz que é uma citação. */
-.b-cita { box-shadow: inset 3px 0 color-mix(in srgb, currentColor 45%, transparent); }
-/* Uma reação que acabou de se pôr salta para o sítio. */
-.b-reagiu { animation: b-pega .46s cubic-bezier(.3,1.25,.45,1); } @keyframes b-pega { from { opacity: 0; transform: translateY(-20px) scale(1.8); } }
-
-[data-pontos] { border-radius: 16px; background: var(--papel); box-shadow: var(--sombra); }
+[data-pontos] { border-radius: 24px 24px 24px 6px; background: var(--papel); box-shadow: var(--sombra); }
 
 /* O princípio da conversa diz com quem se está a falar. */
-.b-inicio { display: grid; justify-items: center; gap: 4px; margin: 20px auto 6px; padding: 8px 20px; text-align: center; line-height: 1.4; } .b-inicio strong { margin-top: 10px; font: 700 20px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; } .b-inicio p { max-width: 320px; color: var(--apagada); font-size: 14px; } .b-inicio > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.b-inicio { display: grid; justify-items: center; gap: 4px; width: min(100%, 420px); margin: 24px auto 0; padding: 24px; border-radius: 24px; background: var(--papel); color: var(--tinta); box-shadow: var(--sombra); text-align: center; line-height: 1.4; }
+.b-inicio strong { margin-top: 12px; font: 700 25px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; } .b-inicio p { max-width: 320px; color: var(--apagada); font-size: 14px; }
+.b-inicio ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; } .b-inicio ul:empty { display: none; } .b-inicio li { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 99px; background: light-dark(#f1f3f7, #2b2f3a); font-size: 13px; font-weight: 600; }
+.b-inicio > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; } .b-inicio > .x-frases { margin-top: 0; }
+.b-inicio[data-curto] { margin-top: 8px; padding: 16px; } .b-inicio[data-curto] strong { font-size: 20px; }
+
+/* A mensagem fixada fica à mão por cima da conversa; a régua diz em qual se vai. */
+.b-fixa { position: absolute; inset: 12px 12px auto; z-index: 3; width: calc(100% - 24px); display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 12px; border-radius: 16px; background: var(--papel); color: var(--tinta); box-shadow: 0 0 0 1px var(--traco), 0 12px 24px -16px light-dark(#14171f66, #000); font-size: 14px; line-height: 1.35; text-align: left; transition: background-color .22s; }
+/* As mensagens passam por baixo dela, em vez de acabarem num corte. */
+.b-fixa ~ [role=log] { padding-top: 80px; scroll-padding-top: 80px; } .b-fixa ~ [role=log] .b-data { top: 64px; }
+.b-fixa:hover { background: light-dark(#f8f9fc, #23262f); } .b-fixa:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.b-fixa > span:first-child { align-self: stretch; display: grid; gap: 2px; width: 4px; min-height: 36px; } .b-fixa i { border-radius: 99px; background: var(--azul); opacity: .28; } .b-fixa i[data-esta] { opacity: 1; }
+.b-fixa > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .b-fixa b { display: block; color: var(--azul); font-size: 13px; font-weight: 700; } .b-fixa > svg { flex: none; color: var(--apagada); }
+
+/* Quem ainda não conheço: decide-se em baixo, onde depois se vai escrever. */
+.b-pedido { flex: none; display: grid; gap: 12px; width: min(100%, 720px); max-height: 62dvh; margin: 0 auto; padding: 24px 24px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; border-radius: 24px 24px 0 0; background: var(--papel); color: var(--tinta); box-shadow: 0 0 0 1px var(--traco), 0 -16px 32px -24px light-dark(#14171f66, #000); }
+.b-pedido > div:first-child { display: flex; align-items: center; gap: 16px; } .b-pedido > div:first-child strong { font: 700 20px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.03em; }
+.b-pedido ul { display: grid; gap: 8px; } .b-pedido li { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; line-height: 1.35; } .b-pedido li svg { flex: none; color: var(--apagada); } .b-pedido li[data-atento], .b-pedido li[data-atento] svg { color: light-dark(#a01a35, #ff9bae); }
+.b-pedido p { color: var(--apagada); font-size: 13px; line-height: 1.4; } .b-pedido > div:nth-of-type(2) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .b-pedido > div:nth-of-type(3) { display: flex; flex-wrap: wrap; gap: 8px; } .b-pedido > div:nth-of-type(3) > :first-child { flex: 1; }
 
 /* O campo flutua sobre o mesmo chão; a resposta e as sugestões abrem-se dentro dele. */
-.b-caixa { flex-shrink: 0; margin: 4px 12px max(12px, env(safe-area-inset-bottom)); border-radius: 24px; background: var(--papel); box-shadow: 0 0 0 1px var(--traco), 0 8px 24px -12px light-dark(#14171f40, #000a); transition: box-shadow .26s; }
-.b-caixa:focus-within { box-shadow: 0 0 0 1.5px var(--azul), 0 8px 24px -12px light-dark(#2a5cea66, #000a); }
-.b-caixa > form { padding: 5px; } .b-caixa textarea, .b-caixa textarea:is(:hover, :focus, :focus-visible) { border-color: transparent; background: none; box-shadow: none; outline: none; padding-inline: 6px; }
-.b-caixa > div { border-top-width: 0; padding: 10px 8px 4px 18px; } .b-enviar { animation: b-nasce .34s cubic-bezier(.3,.3,.1,1); } @keyframes b-nasce { from { scale: .5; opacity: 0; } }
-@media (max-width: 640px) { .b-caixa { margin-inline: 8px; margin-bottom: max(8px, env(safe-area-inset-bottom)); } }
-@media (prefers-reduced-motion: reduce) { .b-enviar { animation: none; } }
-@media (forced-colors: active) { .b-bolha, .b-caixa { border: 1px solid; } }
+.b-caixa { flex-shrink: 0; margin: 4px 16px max(16px, env(safe-area-inset-bottom)); border-radius: 24px; background: var(--papel); box-shadow: 0 0 0 1px var(--traco), 0 12px 32px -16px light-dark(#14171f4d, #000a); transition: box-shadow .26s; }
+.b-caixa:focus-within { box-shadow: 0 0 0 2px var(--azul), 0 12px 32px -16px light-dark(#14171f4d, #000a); }
+.b-caixa > form { padding: 6px; gap: 4px !important; } .b-caixa textarea, .b-caixa textarea:is(:hover, :focus, :focus-visible) { border-color: transparent; background: none; box-shadow: none; outline: none; padding-inline: 8px; }
+.b-caixa > form > span:first-child > button { background: light-dark(#e4e8ef, #2b2f3a); color: var(--tinta); } .b-caixa > form > span:first-child > button:hover { background: light-dark(#d5dae4, #3b3f4b); }
+.b-caixa > div:not(.b-resposta) { padding: 12px 8px 4px 20px; } .b-enviar { animation: b-nasce .34s cubic-bezier(.3,.3,.1,1); } @keyframes b-nasce { from { scale: .5; opacity: 0; } }
+.b-resposta { display: flex; align-items: center; gap: 12px; margin: 6px 6px 0; padding: 8px 4px 8px 16px; border-radius: 16px; background: light-dark(#f1f3f7, #2b2f3a); font-size: 14px; line-height: 1.35; animation: b-sobe .24s cubic-bezier(.3,.3,.1,1); } @keyframes b-sobe { from { opacity: 0; translate: 0 8px; } }
+.b-resposta > svg { flex: none; } .b-resposta > span { flex: 1; min-width: 0; } .b-resposta strong { display: block; font-size: 13px; font-weight: 700; } .b-resposta span span { display: block; overflow: hidden; color: var(--tinta); text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .b-caixa { margin-inline: 8px; margin-bottom: max(8px, env(safe-area-inset-bottom)); } .b-chamada { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .b-enviar, .b-resposta { animation: none; } }
+@media (forced-colors: active) { .b-bolha, .b-caixa, .b-chamada { border: 1px solid; } }
 /* Uma conversa que não abre ocupa o espaço dela, com o aviso ao centro. */
-[data-conversa] > [data-mar=vazio] { flex: 1; align-content: center; }
+.b-folha > [data-mar=vazio] { flex: 1; align-content: center; }
 /* Autocolantes de palavras: papel de cor, rebordo branco e um nadinha tortos. */
 .b-colante { display: inline-block; width: fit-content; overflow: hidden; border: 3px solid #fff; border-radius: 16px; padding: 12px 16px; color: #fff; font-size: 25px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; box-shadow: 0 1px 2px #11111129, 0 6px 16px #1111111f; rotate: -2deg; }
 p.b-colante { margin: 8px 4px; }
+/* Nos canais das comunidades a conversa encaixa na mesma moldura preta. */
+[data-corpo] [data-peca~=caixa], [data-mesa]:has(> [data-corpo] > [data-peca~=caixa]) { border-radius: 0; background: #0f1117; }
+[data-pagina-conversa]:not([data-nenhuma]) { overflow: clip; background: #0f1117; }
