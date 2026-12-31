@@ -1,3 +1,5 @@
+/* O campo que abre a pesquisa, só no telemóvel: no computador está sempre no topo. */
+.a-procura { display: none; } @media (max-width: 640px) { .a-procura { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 12px; padding: 0 16px; border-radius: 12px; background: var(--inset); box-shadow: inset 0 0 0 1px var(--edge); color: var(--muted); font-size: 16px; } .a-procura:focus-visible { outline: 2px solid var(--link); } }
 [data-area=explorar] .a-procura {
   min-height: 44px; margin: 8px 0 2px; border-radius: var(--vez); box-shadow: none;
   background: light-dark(#f2f3f6, #23262f); font-size: .875rem;
@@ -60,9 +62,4 @@
 [data-area=explorar] ~ div .m-sorte > a { min-height: 300px; padding: 20px; }
 [data-area=explorar] ~ div .m-sorte > a > span:first-child { inset: 20px auto auto 20px; }
 [data-area=explorar] ~ div .m-sorte b { font-size: 25px; letter-spacing: -.04em; }
-/* Em alta: uma tabela com lugares grandes, a duas colunas onde há espaço. */
-@media (min-width: 900px) { [data-area=explorar] ~ div [data-fluxo] .a-alta:not(.a-curta) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; } }
-[data-area=explorar] ~ div .a-alta:not(.a-curta) .a-lugar { width: 48px; color: var(--ink); font-size: 39px; line-height: 1; letter-spacing: -.06em; }
-[data-area=explorar] ~ div .a-alta:not(.a-curta) a { min-height: 80px; }
-[data-area=explorar] ~ div .a-alta:not(.a-curta) b { font-size: 20px; letter-spacing: -.03em; }
 @media (max-width: 640px) { [data-area=explorar] .q-temas .x-temas :is(button, a) { width: 112px; height: 76px; padding: 12px; } }
