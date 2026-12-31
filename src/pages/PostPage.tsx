@@ -2,8 +2,9 @@ import './postpage.css';
 import { NaConversa } from '../features/montra/momentos';
 import { Elsewhere, MoreOf } from '../features/society';
 import { FileQuestion, ScrollText, ArrowLeft } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router';
+import { useMatch } from '../lib/view';
 import type { Fim } from '../../core/fim';
 import type { Post } from '../../core/types';
 import { useGet, useGetIf, useMe } from '../api/queries';
@@ -30,8 +31,7 @@ const WIDE = '(min-width: 1240px) and (min-height: 600px)';
 export default function PostPage() {
   const id = useParams().id!, me = useMe(), { data, error } = useGet('getPost', { id }), { data: fio } = useGetIf(data?.chain, 'getThread', { id }), parts = fio && [fio.root, ...fio.items], last = parts?.at(-1), fim = (parts?.[0] as (Post & { fim?: Fim }) | undefined)?.fim, ending = fim?.state === 'contado' ? fim.end : undefined, toEnd = useSearchParams()[0].get('fim') === '1', n = parts?.length ?? 0;
   const navigate = useNavigate(); useEffect(() => { if (n > 1 && data?.chain?.n) document.getElementById(`parte-${data.id}`)?.scrollIntoView({ block: 'start' }); }, [data?.id, n]);
-  const [wide, setWide] = useState(() => matchMedia(WIDE).matches), back = () => void (history.state?.idx > 0 ? navigate(-1) : navigate('/')), stage = wide && !!data && !error && n < 2 && stageOf(data).length > 0;
-  useEffect(() => { const q = matchMedia(WIDE), go = () => setWide(q.matches); q.addEventListener?.('change', go); return () => q.removeEventListener?.('change', go); }, []);
+  const wide = useMatch(WIDE), back = () => void (history.state?.idx > 0 ? navigate(-1) : navigate('/')), stage = wide && !!data && !error && n < 2 && stageOf(data).length > 0;
   // Vindo do aviso, vai-se direito ao final.
   useEffect(() => { if (toEnd && ending) document.getElementById(`parte-${ending}`)?.scrollIntoView({ block: 'center' }); }, [toEnd, ending]);
   return <Page title={data ? n > 1 ? ending ? t('A história de {name}', { name: data.author.name }) : t('Fio de {name}', { name: data.author.name }) : t('Publicação de {name}', { name: data.author.name }) : t('Publicação')} sub={n > 1 && plural(n, 'parte', 'partes')} hideHead bare>{stage && <div className="t-tudo"><Palco key={data.id} post={data} onBack={back} /><div className="t-lado"><PostCard post={data} full /></div></div>}<Columns side={<>{data && data.author.id !== me.id && <div role="group" aria-label={t('Quem publicou')} className={`x-autor ${stylex.props(night).className}`}><Cards><PersonCard who={data.author} /></Cards></div>}<Aside /></>}>
