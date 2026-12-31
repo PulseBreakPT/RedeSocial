@@ -3,7 +3,7 @@
 .q-gente .x-dito { background: #fff; color: #0f1117; box-shadow: none; }
 /* Pedidos: cartão preto, um retrato por pessoa e a resposta em botões largos. */
 .x-pedidos > ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); }
-.x-pedidos [data-gente] { border: 0; background: #ffffff12; }
+.x-pedidos [data-gente] { background: #ffffff12; }
 .x-pedidos [data-gente] > div { width: 100%; } .x-pedidos [data-gente] > div > * { display: grid; gap: 8px; width: 100%; } .x-pedidos [data-gente] > div button { width: 100%; }
 /* Listas: peças com as caras em monte. */
 .x-listas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; padding: 0 24px 24px; }
@@ -13,3 +13,4 @@
 .x-listas b, .x-listas small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .x-listas small { color: var(--muted); font-size: 14px; }
 @media (max-width: 640px) { .q-gente .x-fila { gap: 4px; } .x-listas { padding: 0 12px 16px; } }
+@media (max-width: 640px) { .x-pedidos [data-gente] > div:last-child { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

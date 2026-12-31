@@ -35,7 +35,7 @@ it('a semana tem sete dias e mostra o que está marcado no dia escolhido', async
   const empty = [...days].find((d) => d.getAttribute('aria-label')!.includes('sem nada marcado')); if (empty) { fireEvent.click(empty); expect(screen.getByText(/^Nada marcado/)).toBeTruthy(); }
 });
 it('o ano só deixa escolher meses com aniversários, e o segundo toque volta a mostrar todos', () => {
-  const pick = vi.fn(), data = [{ person: { id: 'a' }, date: '03-10', days: 4, wished: false }] as unknown as Birthday[]; draw(<Ano data={data} on="03" pick={pick} />);
+  const pick = vi.fn(), data = [{ person: { id: 'a', name: 'Ana Teste', tone: 0 }, date: '03-10', days: 4, wished: false }] as unknown as Birthday[]; draw(<Ano data={data} on="03" pick={pick} />);
   expect((screen.getByRole('button', { name: 'abril, 0 aniversários' }) as HTMLButtonElement).disabled).toBe(true); fireEvent.click(screen.getByRole('button', { name: 'março, 1 aniversário' })); expect(pick).toHaveBeenCalledWith('');
 });
 it('o ritmo e o resumo só aparecem quando há com que os fazer', () => {

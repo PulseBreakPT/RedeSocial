@@ -3,7 +3,9 @@ import { AtSign, Cake, Eye, MapPin, MessageCircle } from 'lucide-react';
 import type { Birthday, Me, Notice, NoticeGroup, Person } from '../../../core/types';
 import { locale, t } from '../../lib/i18n';
 import { firstName, plural } from '../../lib/util';
-import { Go, Icon } from '../../ui/controls';
+import { Card, Go, Heading, Icon } from '../../ui/controls';
+import { Faces } from '../../ui/Faces';
+import { Pad, Text } from '../../ui/kit';
 import { Board } from './pecas';
 
 const OPEN: Record<string, number> = { todos: 3, amigos: 2, proximos: 1, ninguem: 0 }, SAYS = ['Ninguém', 'Só próximos', 'Amigos', 'Toda a gente'];
@@ -20,8 +22,8 @@ export function Ritmo({ times }: { times: number[] }) {
 }
 /** Os doze meses, com quantos amigos fazem anos em cada um. Tocar num mostra só esse. */
 export function Ano({ data, on, pick }: { data: Birthday[]; on: string; pick: (m: string) => void }) {
-  const by = Array.from({ length: 12 }, (_, i) => { const m = String(i + 1).padStart(2, '0'); return { m, n: data.filter((b) => b.date.startsWith(m)).length }; }), top = Math.max(1, ...by.map((k) => k.n)), long = (m: string) => new Date(`2024-${m}-15T12:00`).toLocaleDateString(locale, { month: 'long' });
-  return <Board title={t('O ano dos teus amigos')} hint={on ? t('Só {month}. Toca outra vez para ver o ano todo.', { month: long(on) }) : t('Toca num mês para ver só esse.')}><div className="m-corpo"><div className="m-meses" role="group" aria-label={t('Mês')}>{by.map(({ m, n }) => <button key={m} type="button" disabled={!n} aria-pressed={on === m} aria-label={`${long(m)}, ${plural(n, 'aniversário', 'aniversários')}`} onClick={() => pick(on === m ? '' : m)}><i data-on={n > 0 || undefined} style={{ height: `${4 + (n / top) * 52}px` }} />{long(m)[0]!.toUpperCase()}</button>)}</div></div></Board>;
+  const by = Array.from({ length: 12 }, (_, i) => { const m = String(i + 1).padStart(2, '0'), who = data.filter((b) => b.date.startsWith(m)).map((b) => b.person); return { m, who, n: who.length }; }), now = new Date().getMonth(), long = (m: string) => new Date(`2024-${m}-15T12:00`).toLocaleDateString(locale, { month: 'long' });
+  return <Card data-peca="preto" label={t('O ano dos teus amigos')}><Pad><Heading>{t('O ano dos teus amigos')}</Heading><Text kind="muted">{on ? t('Só {month}. Toca outra vez para ver o ano todo.', { month: long(on) }) : t('Toca num mês para ver só esse.')}</Text></Pad><div className="y-ano" role="group" aria-label={t('Mês')}>{by.map(({ m, n, who }, i) => <button key={m} type="button" disabled={!n} data-agora={i === now || undefined} aria-pressed={on === m} aria-label={`${long(m)}, ${plural(n, 'aniversário', 'aniversários')}`} onClick={() => pick(on === m ? '' : m)}><b>{long(m).slice(0, 3).replace(/^./, (k) => k.toUpperCase())}</b><Faces who={who} size={28} on="deck" /></button>)}</div></Card>;
 }
 /** Quem te procurou e de que se trata, tudo somado. Tocar num assunto mostra só esse. */
 export function Procuraram({ list, group, names, pick }: { list: Notice[]; group: (n: Notice) => NoticeGroup; names: Record<string, string>; pick: (k: NoticeGroup) => void }) {

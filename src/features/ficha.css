@@ -1,0 +1,23 @@
+/* A ficha de um amigo, ao lado da lista. */
+.y-ficha { position: relative; display: grid; gap: 16px; padding: 0 16px 16px; border-radius: 24px; overflow: clip; background: #0f1117; color: #fff; animation: y-chega .34s cubic-bezier(.3, .3, .1, 1); }
+@keyframes y-chega { from { opacity: 0; translate: 12px 0; } }
+.y-luz { position: absolute; inset: 0 0 auto; height: 232px; mask: linear-gradient(#000 24%, transparent); }
+.y-cimo { position: relative; display: grid; justify-items: center; gap: 4px; padding-top: 40px; text-align: center; }
+.y-cimo h2 { margin-top: 12px; font: 700 25px/1.15 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.045em; text-wrap: balance; }
+.y-estado { color: #c0c5d1; font-size: 14px; } .y-estado[data-ca] { color: #6fe3a1; font-weight: 700; }
+.y-frase { max-width: 32ch; margin-top: 8px; font-size: 16px; line-height: 1.4; text-wrap: balance; overflow-wrap: anywhere; }
+.y-gestos { position: relative; display: flex; gap: 8px; } .y-gestos > :first-child { flex: 1; } .y-gestos > :last-child { background: #ffffff1f; }
+.y-factos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-radius: 16px; background: #ffffff14; overflow: hidden; }
+.y-factos > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 12px 4px; text-align: center; } .y-factos > div + div { box-shadow: -1px 0 #ffffff1f; }
+.y-factos dd { font: 700 16px/1.3 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.03em; } .y-factos dt { color: #c0c5d1; font-size: 12px; }
+.y-fotos .x-parede { margin: 0; gap: 4px; border-radius: 16px; overflow: hidden; } .y-fotos .x-conta { display: none; } .y-fotos .x-dizer { padding: 8px; font-size: 12px; }
+.y-ultima { display: grid; gap: 4px; padding: 12px 16px; border-radius: 16px; background: #ffffff14; line-height: 1.45; overflow-wrap: anywhere; transition: background-color .22s; } .y-ultima small { color: #c0c5d1; font-size: 13px; }
+.y-portas { display: grid; } .y-portas a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 8px; border-radius: 12px; font-weight: 600; transition: background-color .22s; } .y-portas a > :last-child { margin-left: auto; color: #c0c5d1; }
+.y-ultima:hover, .y-portas a:hover { background: #ffffff24; } .y-ficha a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+
+/* Quem está aberto na ficha. */
+.y-pega { position: absolute; inset: 0; border-radius: inherit; cursor: pointer; } .y-pega:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.r-pessoa:has(> .y-pega) .r-nome { position: relative; } .r-pessoa:has(> .y-pega) .r-nome::after { content: none; } .r-pessoa:has(> .y-pega) .r-nome:hover { text-decoration: underline; }
+.r-pessoa:has(> .y-pega[aria-pressed=true]) { background: var(--soft); box-shadow: inset 0 0 0 2px #2a5cea; }
+
+@media (prefers-reduced-motion: reduce) { .y-ficha { animation: none; } }
