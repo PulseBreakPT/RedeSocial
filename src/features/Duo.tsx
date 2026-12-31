@@ -10,7 +10,7 @@ import { Words } from './Words';
 
 const s = stylex.create({
   box: { display: 'grid', width: '100%', height: '100%', overflow: 'hidden' }, side: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }, pile: { gridTemplateRows: 'repeat(2, minmax(0, 1fr))' },
-  half: { position: 'relative', minHeight: 0, overflow: 'hidden', backgroundColor: '#14171f' }, fill: { width: '100%', height: '100%' }, none: { display: 'grid', placeItems: 'center', height: '100%', padding: 24, color: '#c9c3c0', fontSize: 14, textAlign: 'center' },
+  half: { position: 'relative', minHeight: 0, overflow: 'hidden', backgroundColor: '#14171f' }, fill: { width: '100%', height: '100%' }, none: { display: 'grid', placeItems: 'center', height: '100%', padding: 16, color: '#c9c3c0', fontSize: 14, textAlign: 'center' },
   by: { position: 'absolute', zIndex: 1, top: { default: 12, [bp.phone]: 10 }, left: 12, maxWidth: 'calc(100% - 24px)', paddingBlock: 3, paddingInline: 8, borderRadius: 12, backgroundColor: '#14171fb3', color: '#ffffff', fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
 });
 function Half({ p, playing, tag, high }: { p: Post; playing: boolean; tag: boolean; high?: boolean }) {

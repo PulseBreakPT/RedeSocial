@@ -1,4 +1,4 @@
-.q-vai { display: flex; gap: 12px; animation: q-entra .34s cubic-bezier(.3,.3,.1,1); } .q-vai[data-resposta-a] { padding-left: 50px; }
+.q-vai { display: flex; gap: 8px; animation: q-entra .34s cubic-bezier(.3,.3,.1,1); } .q-vai[data-resposta-a] { padding-left: 50px; }
 .q-vai small { display: block; padding: 4px 12px; color: light-dark(#565b68, #c0c5d1); font-size: 13px; }
 .q-balao { width: fit-content; max-width: 100%; padding: 8px 12px; border-radius: 16px; background: light-dark(#e9effe, #1f2944); color: light-dark(#14171f, #f8f9fc); font-size: 16px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; } .q-balao strong { font-size: 13px; font-weight: 700; } .q-balao span { display: block; width: 120px; height: 120px; margin-top: 8px; overflow: hidden; border-radius: 12px; }
 @keyframes q-entra { from { opacity: 0; translate: 0 12px; } }
@@ -10,5 +10,5 @@
 .q-fio:focus-visible, .q-mais:focus-visible, .q-abre:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; border-radius: 6px; }
 .q-abre { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: light-dark(#383d49, #dfe2ea); font-size: 14px; font-weight: 600; } .q-abre:hover { text-decoration: underline; }
 .q-todos { justify-self: start; }
-.q-falhou { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 4px 12px; border-radius: 12px; background: light-dark(#fdecee, #45202a); color: light-dark(#8f1424, #ffb3ba); font-size: 14px; line-height: 1.35; } .q-falhou button { flex: none; min-height: 40px; padding: 0 12px; font-weight: 700; }
+.q-falhou { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 12px; background: light-dark(#fdecee, #45202a); color: light-dark(#8f1424, #ffb3ba); font-size: 14px; line-height: 1.35; } .q-falhou button { flex: none; min-height: 40px; padding: 0 12px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .q-vai { animation: none; } .q-fio { transition: none; } }

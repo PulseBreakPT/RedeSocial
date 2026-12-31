@@ -19,33 +19,33 @@ const PAD = 'clamp(16px, 4.6vw - 4px, 40px)', WIDE = { default: 1260, [bp.huge]:
 const s = stylex.create({
   frame: { flexShrink: 0, backgroundColor: c.deck, color: c.ink },
   frameOff: { display: { default: 'block', [bp.compact]: 'none' } },
-  head: { width: '100%', maxWidth: WIDE, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 14, [bp.phone]: 6, [bp.short]: 0 }, paddingBottom: 'clamp(16px, 1.8vw, 22px)' },
-  headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginRight: { default: 0, [bp.phone]: -10 }, paddingBottom: { default: 12, [bp.phone]: 8 } },
+  head: { width: '100%', maxWidth: WIDE, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 12, [bp.phone]: 6, [bp.short]: 0 }, paddingBottom: 12 },
+  headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginRight: { default: 0, [bp.phone]: -10 }, paddingBottom: { default: 8, [bp.phone]: 8 } },
   // Quando o título e os botões não cabem lado a lado, os botões descem inteiros.
-  top: { display: 'flex', flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' }, alignItems: 'center', justifyContent: 'space-between', gap: { default: 16, [bp.phone]: 12 }, minHeight: { default: 48, [bp.phone]: 44, [bp.short]: 44 } },
+  top: { display: 'flex', flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' }, alignItems: 'center', justifyContent: 'space-between', gap: { default: 12, [bp.phone]: 8 }, minHeight: { default: 40, [bp.phone]: 40, [bp.short]: 40 } },
   // Capa: ocupa a entrada toda, por trás da barra. O resto está em entrada.css, que só chega com as páginas que a têm.
   cover: { position: 'absolute', inset: 0, overflow: 'hidden', backgroundColor: c.deck2 }, coverPhoto: { position: 'absolute', inset: 0 }, coverText: { flexGrow: 1 },
-  title: { display: 'flex', alignItems: 'center', gap: 24, flexGrow: 1, flexBasis: { default: 0, [bp.phone]: 'auto' }, minWidth: 0 }, words: { minWidth: 0 }, wordsRow: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12 }, subBeside: { fontSize: 14 },
+  title: { display: 'flex', alignItems: 'center', gap: 16, flexGrow: 1, flexBasis: { default: 0, [bp.phone]: 'auto' }, minWidth: 0 }, words: { minWidth: 0 }, wordsRow: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }, subBeside: { fontSize: 14 },
   titleLead: { flexBasis: { default: 'auto', [bp.phone]: '100%' } },
   // No telemóvel, a seta de voltar já diz de onde se veio.
   trail: { display: { default: 'block', [bp.phone]: 'none' }, flexShrink: 0, marginRight: -8 }, back: { display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 99, color: c.ink, backgroundColor: { default: '#ffffff1f', ':hover': '#ffffff38' } },
-  h1: { fontSize: { default: 39, [bp.compact]: 31, [bp.short]: 25 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
+  h1: { fontSize: { default: 31, [bp.compact]: 25, [bp.short]: 25 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
   sub: { marginTop: { default: 6, [bp.phone]: 4 }, color: c.muted, fontSize: { default: 16, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
   quiet: { color: c.faint, display: 'inline-block' }, actions: { display: 'flex', flexShrink: 0, flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 8 },
-  tabs: { position: 'relative', flexGrow: 1, display: 'flex', gap: 4, marginInline: { default: 0, [bp.phone]: -16 }, paddingInline: { default: 0, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none', paddingBlock: { default: '4px 16px', [bp.phone]: '4px 12px' } },
+  tabs: { position: 'relative', flexGrow: 1, display: 'flex', gap: 4, marginInline: { default: 0, [bp.phone]: -16 }, paddingInline: { default: 0, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none', paddingBlock: { default: '4px 12px', [bp.phone]: '4px 8px' } },
   tabsCut: { minWidth: 0, marginRight: 0, paddingRight: 0, maskImage: 'linear-gradient(90deg, #000 calc(100% - 28px), transparent)' },
   tab: {
-    position: 'relative', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, paddingInline: { default: 16, [bp.phone]: 12 },
+    position: 'relative', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, paddingInline: 12,
     borderRadius: 99, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', transitionProperty: 'color', transitionDuration: '260ms',
     color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -4,
   },
   count: { minWidth: 20, paddingBlock: 4, paddingInline: 6, borderRadius: 99, fontSize: 12, fontWeight: 700, lineHeight: 1, textAlign: 'center', backgroundColor: c.deck3, color: c.ink },
-  sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'clip', borderRadius: '24px 24px 0 0', backgroundColor: 'var(--mesa)', color: c.ink },
+  sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'clip', borderRadius: '16px 16px 0 0', backgroundColor: 'var(--mesa)', color: c.ink },
   under: { position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'var(--m)' },
   inner: {
-    display: 'flex', flexDirection: 'column', gap: 'var(--vao)', flexGrow: 1, width: '100%', maxWidth: WIDE, marginInline: 'auto', paddingInline: { default: 16, [bp.phone]: 0 }, paddingTop: { default: 16, [bp.phone]: 0 },
-    paddingBottom: { default: 56, [bp.compact]: 'calc(112px + env(safe-area-inset-bottom))' },
+    display: 'flex', flexDirection: 'column', gap: 'var(--vao)', flexGrow: 1, width: '100%', maxWidth: WIDE, marginInline: 'auto', paddingInline: { default: 16, [bp.phone]: 0 }, paddingTop: { default: 8, [bp.phone]: 0 },
+    paddingBottom: { default: 40, [bp.compact]: 'calc(112px + env(safe-area-inset-bottom))' },
   },
 });
 const on = stylex.create({
@@ -53,7 +53,7 @@ const on = stylex.create({
   pill: {
     position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none',
     transitionProperty: 'translate, width', transitionDuration: '240ms', transitionTimingFunction: ease.out,
-    '::after': { content: '""', position: 'absolute', inset: '2px 0', backgroundColor: c.solid, borderRadius: 99 },
+    '::after': { content: '""', position: 'absolute', inset: 0, backgroundColor: c.solid, borderRadius: 99 },
   },
   count: { backgroundColor: '#ffffff33', color: '#ffffff' },
 });

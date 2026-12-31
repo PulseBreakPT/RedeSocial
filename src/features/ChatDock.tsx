@@ -15,7 +15,7 @@ import { Thread } from './Thread';
 
 const up = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(16px)' } });
 const s = stylex.create({
-  dock: { position: 'fixed', right: 96, bottom: 0, zIndex: 8, display: { default: 'flex', [bp.compact]: 'none' }, flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 16 },
+  dock: { position: 'fixed', right: 96, bottom: 0, zIndex: 8, display: { default: 'flex', [bp.compact]: 'none' }, flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 12 },
   box: { width: 'min(360px, calc((100vw - 380px) / 2))', height: 'min(560px, calc(100dvh - 90px))', borderRadius: '24px 24px 0 0', overflow: 'hidden', backgroundColor: '#0f1117', color: c.ink, boxShadow: c.float, animationName: up, animationDuration: '260ms', animationTimingFunction: ease.out }, small: { width: 'min(280px, calc((100vw - 380px) / 2))', height: 'auto' }, open: { flexGrow: 1, minWidth: 0, minHeight: 48, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', color: 'inherit' }, news: { flexShrink: 0, minWidth: 24, height: 24, paddingInline: 6, borderRadius: 99, backgroundColor: c.act, color: c.onAct, fontSize: 12, fontWeight: 700, lineHeight: '24px', textAlign: 'center' },
   head: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4, minHeight: 64, paddingInline: '16px 8px', backgroundColor: '#0f1117', color: '#ffffff' }, who: { flexGrow: 1, minWidth: 0, lineHeight: 1.3, paddingLeft: 8 },
   name: { display: 'block', fontSize: 16, letterSpacing: '-.02em', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, live: { color: c.live, fontWeight: 600 }, status: { display: 'block', fontSize: 13, color: c.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },

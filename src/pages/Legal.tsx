@@ -17,10 +17,10 @@ import { Line } from '../ui/kit';
 import LegalChanges from '../legal/LegalChanges';
 
 const s = stylex.create({
-  text: { display: 'grid', gap: 12, maxWidth: 820, fontSize: 16, lineHeight: 1.6 },
-  short: { display: 'grid', gap: 12, padding: { default: 24, [bp.phone]: 18 }, borderRadius: 16, backgroundColor: c.inset }, shortTitle: { fontFamily: font.big, fontSize: 20, fontWeight: 700, letterSpacing: '-.03em' },
+  text: { display: 'grid', gap: 8, maxWidth: 820, fontSize: 16, lineHeight: 1.6 },
+  short: { display: 'grid', gap: 8, padding: { default: 16, [bp.phone]: 18 }, borderRadius: 16, backgroundColor: c.inset }, shortTitle: { fontFamily: font.big, fontSize: 20, fontWeight: 700, letterSpacing: '-.03em' },
   list: { display: 'grid', gap: 8, paddingLeft: 18, listStyle: 'disc' }, note: { fontSize: 14, lineHeight: 1.5, color: c.muted },
-  part: { display: 'grid', gap: 16 }, h2: { fontSize: { default: 31, [bp.phone]: 25 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
+  part: { display: 'grid', gap: 12 }, h2: { fontSize: { default: 31, [bp.phone]: 25 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
 });
 const Vitrina = lazy(() => import('../features/pecas/Vitrina').then((m) => ({ default: m.Vitrina })));
 /** Só os documentos legais partilham este módulo; ajuda, denúncias e licenças têm rotas próprias. */

@@ -1,6 +1,7 @@
-.r-gente { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 46%), 1fr)); gap: 12px; padding: 8px 24px 24px; }
-/* Cada amigo é um retrato: a cara em grande, o que tem para dizer e a conversa a toda a largura. */
-.r-pessoa { position: relative; display: grid; justify-items: center; align-content: start; grid-template-rows: auto 1fr auto; gap: 12px; padding: 24px 12px 12px; border-radius: 16px; background: var(--inset); text-align: center; transition: background-color .22s, translate .24s; }
+.r-gente { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 4px 8px; padding: 4px 8px 12px; }
+/* Cada amigo é uma linha: a cara, o que tem para dizer e a conversa à direita. */
+.r-pessoa { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 60px; padding: 4px 8px; border-radius: 12px; transition: background-color .22s; }
+.r-pessoa [data-cara] { zoom: .5; }
 .r-pessoa > a:first-child { border-radius: 50%; }
 .r-meio { width: 100%; min-width: 0; line-height: 1.35; }
 .r-nome { font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
@@ -9,11 +10,10 @@
 .r-nome:focus-visible { outline: none; }
 .r-sub { display: block; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 /* A nota de hoje lê-se por baixo do nome, inteira. */
-.r-nota { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--ink); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
-.r-atos { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; width: 100%; } .r-atos > :first-child { flex: 1; }
-.r-falar { display: grid; place-items: center; height: 44px; border-radius: 12px; background: var(--hover); color: var(--ink); transition: background-color .22s, color .22s; }
+.r-nota { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; color: var(--ink); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.r-atos { position: relative; z-index: 1; display: flex; align-items: center; gap: 0; }
+.r-falar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--hover); color: var(--ink); transition: background-color .22s, color .22s; }
 .r-falar:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 @media (hover: hover) {
   .r-pessoa:hover { background: var(--hover); } .r-pessoa:hover .r-falar { background: var(--act); color: var(--on-act); }
 }
-@media (max-width: 640px) { .r-gente { gap: 8px; padding: 8px 12px 16px; } .r-pessoa { padding-top: 20px; } }

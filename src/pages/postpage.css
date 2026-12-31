@@ -1,10 +1,10 @@
 /* A publicação aberta é a página: texto grande, imagem até à borda, conversa por baixo. */
 .x-volta { display: none; }
-@media (min-width: 761px) { .x-volta { display: flex; align-items: center; gap: 16px; padding: 4px 0 8px; } .x-volta > :last-child { font: 700 31px/1.1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.05em; } }
+@media (min-width: 761px) { .x-volta { display: flex; align-items: center; gap: 12px; padding: 4px 0 8px; } .x-volta > :last-child { font: 700 31px/1.1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.05em; } }
 [data-area=p] ~ div [data-ficha] [data-texto] { font-size: 20px; line-height: 1.5; letter-spacing: -.012em; }
 [data-area=p] ~ div [data-ficha] [data-texto][data-breve] { font: 700 31px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.045em; text-wrap: balance; }
-[data-area=p] ~ div [data-ficha] [data-media] { width: 100%; margin: 16px 0 0; border-radius: 0; box-shadow: none; }
-[data-area=p] ~ div [data-ficha] [data-interacoes] { margin-top: 12px; padding-block: 8px; border-block: 1px solid var(--linha); }
+[data-area=p] ~ div [data-ficha] [data-media] { width: 100%; margin: 12px 0 0; border-radius: 0; box-shadow: none; }
+[data-area=p] ~ div [data-ficha] [data-interacoes] { margin-top: 8px; padding-block: 8px; border-block: 1px solid var(--linha); }
 [data-area=p] ~ div [data-ficha] [data-interacoes] > button { min-height: 48px; }
 /* Quem publicou, na coluna do lado, em preto. */
 .x-autor > ul { display: grid; grid-template-columns: 1fr; padding: 0; }

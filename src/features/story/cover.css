@@ -1,7 +1,7 @@
 /* Histórias: na faixa, a cara e o nome; ao lado da história aberta, também a capa com a cara no recorte de baixo.
    --w e --h são a medida da capa; dentro dela um `em` acompanha a largura. */
 .j-largo { position: relative; margin-top: clamp(12px, 1.6vw, 20px); }
-.j-fila { --w: 76px; --margem: clamp(16px, 4.6vw - 4px, 40px); display: flex; gap: clamp(4px, .8vw, 12px); margin: -10px calc(var(--margem) * -1); padding: 14px var(--margem); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--margem); }
+.j-fila { --w: 76px; --margem: clamp(16px, 4.6vw - 4px, 40px); display: flex; gap: clamp(4px, .8vw, 12px); margin: -10px calc(var(--margem) * -1); padding: 12px var(--margem); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--margem); }
 /* Medida da lista de amigos online. As histórias no início têm a sua própria capa. */
 .j-fila .j-janela { --cara: 37px; } .j-fila :is(.j-aro, .j-mais) { margin-top: 0; }
 .j-janela { --cara: 26px; --visto: #565b68; position: relative; flex: none; display: grid; justify-items: center; align-content: start; width: var(--w); border-radius: 16px; color: inherit; font-size: calc(var(--w) * .118); text-align: center; scroll-snap-align: start; transition: scale .26s, width .46s cubic-bezier(.3,.3,.1,1); }
@@ -57,4 +57,4 @@
 .h-prova { --w: 92px; position: relative; flex: none; display: block; width: var(--w); border-radius: 16px; transition: scale .26s; } .h-prova:active { scale: .97; } .h-prova:focus-visible { outline: 2px solid #4a72ea; outline-offset: 3px; }
 .h-visto { position: absolute; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2a5bea; color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 0 0 2px #fff; }
 .h-tira { display: flex; gap: 10px; padding: 4px; margin-inline: -4px; overflow-x: auto; scrollbar-width: none; } .h-tira .h-prova { --w: 72px; }
-.h-arquivo { display: grid; grid-template-columns: repeat(auto-fill, 92px); justify-content: space-between; gap: 12px 8px; }
+.h-arquivo { display: grid; grid-template-columns: repeat(auto-fill, 92px); justify-content: space-between; gap: 8px 8px; }

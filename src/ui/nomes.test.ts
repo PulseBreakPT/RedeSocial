@@ -16,3 +16,8 @@ it('uma classe não quer dizer duas coisas em folhas diferentes', () => {
   expect(where.size).toBeGreaterThan(200);
   expect([...where].filter(([, set]) => set.size > 1).map(([name, set]) => `${name}: ${[...set].join(', ')}`)).toEqual([]);
 });
+// Uma chaveta a menos não dá erro a construir: tudo o que vem a seguir fica preso dentro da regra que ficou aberta.
+it('todas as folhas fecham as chavetas que abrem', () => {
+  const open = Object.entries(files).filter(([, text]) => { const css = text.replace(/\/\*[\s\S]*?\*\/|"[^"]*"|'[^']*'/g, ''); return css.split('{').length !== css.split('}').length; });
+  expect(open.map(([file]) => file)).toEqual([]);
+});

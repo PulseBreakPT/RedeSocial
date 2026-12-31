@@ -1,8 +1,8 @@
 /* A publicação lê-se como uma fala: a cara à esquerda e, na mesma coluna, o texto, as imagens e o que se pode fazer.
    Um fio liga-a à resposta que mais interessa. As cores de gostar, republicar e guardar vêm do cartão. */
-article[data-p] > div { --lado: 24px; padding-bottom: 4px; }
+article[data-p] > div { --lado: 16px; padding-bottom: 4px; }
 [data-p] > :not([data-ficha]) {
-  & > header { margin-top: 14px; padding-left: 52px; }
+  & > header { margin-top: 10px; padding-left: 52px; }
   & [data-autor] { min-height: 24px; line-height: 1.4; }
   & [data-autor] > span:last-child { display: inline; margin-left: 6px; }
   & [data-conteudo] { padding-left: 52px; }
@@ -14,7 +14,7 @@ article[data-p] > div { --lado: 24px; padding-bottom: 4px; }
 [data-p] button[data-media] { width: calc(100% - 2 * var(--lado)); }
 /* Várias fotografias seguem numa fila, com o lugar guardado enquanto ela não chega. */
 [data-fita] { container-type: inline-size; margin: 10px 0 0 var(--lado, 0); }
-[data-interacoes] { margin: 6px calc(var(--lado) - 10px) 0; padding: 0; border: 0; justify-content: flex-start; gap: clamp(0px, 2cqi, 16px); }
+[data-interacoes] { margin: 2px calc(var(--lado) - 10px) 0; padding: 0; border: 0; justify-content: flex-start; gap: clamp(0px, 2cqi, 16px); }
 [data-interacoes] > button, [data-interacoes] > span > [data-gostar] { padding-inline: 10px; gap: 4px; transition: color .24s, background-color .24s, scale .22s; }
 [data-interacoes] [data-guardar] { margin-left: auto; }
 [data-interacoes] [data-acao] { display: none; }
@@ -27,12 +27,12 @@ article[data-p] > div { --lado: 24px; padding-bottom: 4px; }
 /* A resposta: a cara fica por baixo da de quem publicou. */
 [data-conteudo]:has(> [data-vez]) > div:first-of-type { position: relative; }
 [data-conteudo]:has(> [data-vez]) > div:first-of-type::before { content: ''; position: absolute; left: calc(var(--lado) - 33px); top: 24px; bottom: 2px; width: 2px; border-radius: 99px; background: light-dark(#e1e3e8, #444); }
-[data-resposta] { position: relative; align-items: flex-start; gap: 12px; padding: 4px 0 8px var(--lado); min-height: 44px; }
+[data-resposta] { position: relative; align-items: flex-start; gap: 8px; padding: 4px 0 8px var(--lado); min-height: 44px; }
 [data-resposta] > :first-child { margin-left: -44px; margin-right: 8px; }
 [data-resposta] > span:last-child > span:first-child { padding: 0; background: none; font-size: .875rem; line-height: 1.45; }
 [data-resposta] > span:last-child > span + span { padding: 2px 0 0; color: var(--apoio); font-size: .8125rem; }
 [data-vez] + [data-responder] { display: none; }
-[data-responder] { gap: 12px; padding-block: 4px 10px; }
+[data-responder] { gap: 8px; padding-block: 4px 10px; }
 [data-responder] > span:last-child { padding: 10px 16px; border-radius: 99px; }
 @container (max-width: 559px) {
   [data-interacoes] > button, [data-interacoes] [data-gostar] { flex-shrink: 1; }
@@ -50,8 +50,8 @@ article[data-p] > div { --lado: 24px; padding-bottom: 4px; }
 @media (max-width: 640px) {
   article[data-p] > div { --lado: 16px; }
   /* No telemóvel a imagem vai de ponta a ponta do ecrã e passa por cima do fio. */
-  article[data-p] [data-conteudo] > div > [data-media] { position: relative; z-index: 1; width: calc(100% + 52px); margin: 12px 0 0 -52px; border-radius: 0; box-shadow: none; }
-  article[data-p] [data-fita] { position: relative; z-index: 1; margin: 12px 0 0; } article[data-p] > :not([data-ficha]) [data-fita] { margin-left: -52px; }
+  article[data-p] [data-conteudo] > div > [data-media] { position: relative; z-index: 1; width: calc(100% + 52px); margin: 8px 0 0 -52px; border-radius: 0; box-shadow: none; }
+  article[data-p] [data-fita] { position: relative; z-index: 1; margin: 8px 0 0; } article[data-p] > :not([data-ficha]) [data-fita] { margin-left: -52px; }
 }
 @media (max-width: 370px) { [data-interacoes] > button, [data-interacoes] > span > [data-gostar] { min-width: 40px; padding-inline: 6px; } [data-interacoes] { margin-inline: 10px; } }
 [data-gosto-vez] { flex-shrink: 0; display: grid; justify-items: center; align-content: center; min-width: 44px; min-height: 44px; color: var(--apoio); font-size: .75rem; font-weight: 600; line-height: 1.2; margin-right: -6px; } [data-gosto-vez][aria-pressed=true] { color: light-dark(#d42a55, #ff7393); }

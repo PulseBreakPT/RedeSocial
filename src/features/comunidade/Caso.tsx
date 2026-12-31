@@ -36,7 +36,7 @@ export function Decide({ r, start = 'nada', onClose }: { r: Pick<Case, 'id' | 'w
   const me = useMe(), [v, setV] = useState<Do>(start), [why, setWhy] = useState(''), go = useDo('decide', { ok: t('Decisão registada.'), also: ['posts'], done: onClose }), left = 5 - why.trim().length, ready = WHY[v]?.map((k) => t(k)) ?? [];
   // Trocar de medida leva a frase pronta da anterior, nunca o que a pessoa escreveu.
   const choose = (k: Do) => { if (WHY[v]?.some((x) => t(x) === why)) setWhy(''); setV(k); };
-  return <Dialog quiet title={t('Decidir')} onClose={onClose} foot={<Button variant={forGood(v, r.what) ? 'danger' : 'yes'} disabled={go.isPending || left > 0} onClick={() => go.mutate({ id: r.id, do: v, why: why.trim() })}>{t('Confirmar')}</Button>}><Stack gap={24}>
+  return <Dialog quiet title={t('Decidir')} onClose={onClose} foot={<Button variant={forGood(v, r.what) ? 'danger' : 'yes'} disabled={go.isPending || left > 0} onClick={() => go.mutate({ id: r.id, do: v, why: why.trim() })}>{t('Confirmar')}</Button>}><Stack gap={16}>
     <fieldset className="g-medidas" style={INK}><legend>{t('Decisão')}</legend>{medidas(r.what, me.role === 'admin').map(([k, name, does, icon]) => <label key={k} data-grave={forGood(k, r.what) || undefined}><input type="radio" name="medida" value={k} checked={v === k} onChange={() => choose(k)} /><Icon as={icon} size={20} /><span><b>{name}</b><small>{does}</small></span></label>)}</fieldset>
     {forGood(v, r.what) && <Text kind="strong">{t('Atenção: esta intervenção é grave. Uma mensagem apagada ou uma sala terminada não pode ser recriada. O encerramento necessita de segunda revisão quando há outra pessoa da administração.')}</Text>}
     <Stack gap={8}>{ready.length > 0 && <div className="g-frases" role="group" aria-label={t('Frases prontas')} style={INK}>{ready.map((k) => <button key={k} type="button" aria-pressed={why === k} onClick={() => setWhy(why === k ? '' : k)}>{k}</button>)}</div>}
@@ -54,7 +54,7 @@ export function travao(r: Pick<Case, 'on' | 'up' | 'owner' | 'by'>, me: { id: st
 }
 export function Caso({ r, open, menu }: { r: Case; open: boolean; menu: ReactNode }) {
   const me = useMe(), [title, icon] = ONE[r.what], stop = travao(r, me), late = open && r.due < Date.now(), hot = r.level === 3 || r.weight >= 60, start = (k?: Do) => show((close) => <Decide r={r} {...(k && { start: k })} onClose={close} />), quick = medidas(r.what, false).filter(([k]) => ['nada', 'avisar', 'remover'].includes(k));
-  return <Card label={t('Caso {id}', { id: r.id })}><Pad><Stack gap={16}>
+  return <Card label={t('Caso {id}', { id: r.id })}><Pad><Stack gap={12}>
     <div className="g-caso-topo" style={INK}><i data-alto={hot || undefined}><Icon as={icon} size={20} /></i><span className="g-caso-nome"><b>{t(title, { name: r.owner.name })}</b><small>{reason(r.reason)}, {ago(r.at)}</small></span>{open && <em data-tarde={late || undefined}>{prazo(r.due)}</em>}{menu}</div>
     {open && <ol className="mo-fases" aria-label={t('Fase: {name}', { name: t(PHASE[r.phase] ?? r.phase) })}>{STEPS.map((k, i) => <li key={k} aria-hidden data-feita={i <= STEPS.indexOf(r.phase) || undefined}>{t(PHASE[k]!)}</li>)}</ol>}
     <Line gap={8} wrap>{hot && <Tag blue>{t('Gravidade alta')}</Tag>}{r.auto && <Tag>{t('Sinal automático, por confirmar')}</Tag>}{r.up && <Tag blue>{t('Na administração')}</Tag>}{r.again && <Tag>{t('Segunda revisão')}</Tag>}{r.on && <Tag>{r.on.id === me.id ? t('É teu') : t('Com {name}', { name: r.on.name })}</Tag>}{r.history > 0 && <Tag>{t('Decisões anteriores: {n}', { n: r.history })}</Tag>}</Line>

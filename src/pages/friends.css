@@ -1,14 +1,13 @@
 /* Quem está cá agora, no palco. */
-.q-gente .x-fila { gap: 12px; padding-top: 40px; } .q-gente .x-fila li { flex-basis: 88px; } .q-gente .x-fila a { color: #fff; } .q-gente .x-fila li > button { background: #ffffff1f; color: #fff; } .q-gente .x-fila li > button:hover { background: #ffffff38; }
-/* Pedidos: cada um é uma linha com a cara, o que têm em comum e a resposta. Cabem vários no ecrã. */
-.x-pedidos > ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 8px; } .x-pedidos [data-gente] { gap: 12px; max-width: 640px; padding: 12px; background: #ffffff12; text-align: left; } .x-pedidos [data-mar] { display: none; }
-.x-pedidos [data-gente] > a { display: flex; align-items: center; gap: 12px; } .x-pedidos [data-gente] > a > span:first-child { flex: none; margin: 0; zoom: .62; }
-.x-pedidos [data-gente] > div { width: 100%; } .x-pedidos [data-gente] > div > * { display: grid; gap: 8px; width: 100%; } .x-pedidos [data-gente] > div:last-child { grid-template-columns: repeat(2, minmax(0, 1fr)); } .x-pedidos [data-gente] > div button { width: 100%; }
+.q-gente .x-fila { gap: 8px; padding-top: 24px; } .q-gente .x-fila li { flex-basis: 88px; } .q-gente .x-fila a { color: #fff; } .q-gente .x-fila li > button { background: #ffffff1f; color: #fff; } .q-gente .x-fila li > button:hover { background: #ffffff38; }
+/* Pedidos: uma linha por pessoa, com a resposta à direita. */
+.x-pedidos > ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 4px; padding-bottom: 12px; } .x-pedidos .gn-linha { grid-template-columns: minmax(0, 1fr) auto; padding: 8px; background: #ffffff12; }
+.x-pedidos .gn-linha > div, .x-pedidos .gn-linha > div > * { display: flex; gap: 4px; width: auto; }
 /* Listas: peças com as caras em monte. */
-.x-listas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; padding: 0 24px 24px; }
-.x-listas li { position: relative; display: grid; align-content: space-between; gap: 24px; min-height: 148px; padding: 16px; border-radius: 16px; background: var(--inset); }
+.x-listas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; padding: 0 16px 16px; }
+.x-listas li { position: relative; display: grid; align-content: space-between; gap: 16px; min-height: 120px; padding: 12px; border-radius: 16px; background: var(--inset); }
 .x-listas li > :last-child { position: absolute; top: 8px; right: 8px; }
 .x-listas b { font-size: 20px; letter-spacing: -.03em; }
 .x-listas b, .x-listas small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .x-listas small { color: var(--muted); font-size: 14px; }
-@media (max-width: 640px) { .q-gente .x-fila { gap: 4px; } .x-listas { padding: 0 12px 16px; } }
+@media (max-width: 640px) { .q-gente .x-fila { gap: 4px; } .x-listas { padding: 0 12px 12px; } }

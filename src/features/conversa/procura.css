@@ -5,10 +5,10 @@
 .p-barra > label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; margin-right: 4px; padding-inline: 12px; border-radius: 99px; background: var(--inset); color: var(--muted); } .p-barra > label:focus-within { box-shadow: 0 0 0 2px var(--link); }
 .p-barra input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font-size: 16px; } .p-barra input::placeholder { color: var(--muted); opacity: 1; }
 .p-barra [role=status] { flex-shrink: 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.p-procura > p { padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.p-procura > p { padding: 0 16px 8px; color: var(--muted); font-size: 14px; }
 .p-lista { position: absolute; inset: 100% 0 auto; max-height: min(56dvh, 420px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 8px; border-radius: 0 0 16px 16px; background: var(--paper); box-shadow: 0 1px 0 var(--edge), 0 24px 40px -24px #14171f73; animation: p-desce 240ms cubic-bezier(.3,.3,.1,1); }
 .p-lista button { display: grid; gap: 4px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 12px; color: inherit; font-size: 16px; line-height: 1.35; text-align: left; overflow-wrap: anywhere; } .p-lista button:hover { background: var(--hover); } .p-lista [aria-current] { background: var(--soft); } .p-lista button:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
-.p-lista button > span:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .p-lista small { color: var(--muted); font-size: 13px; }
+.p-lista button > span:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .p-lista small { color: var(--muted); font-size: 13px; }
 .p-lista mark { border-radius: 0; background: #ffd75e; color: #14171f; }
 ::highlight(procura) { background-color: #ffd75e; color: #14171f; }
 /* No telemóvel, com o teclado aberto, a caixa de escrever dá o lugar às mensagens. O que lá está escrito fica guardado. */

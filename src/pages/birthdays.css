@@ -1,5 +1,5 @@
 /* O próximo a fazer anos, no palco: a cara, os dias que faltam em grande e o nome. */
-.q-proximo-ano { display: flex; align-items: center; gap: 24px; padding: 16px 0 24px; border-radius: 16px; color: #fff; }
+.q-proximo-ano { display: flex; align-items: center; gap: 16px; padding: 12px 0 16px; border-radius: 16px; color: #fff; }
 .q-proximo-ano > b { font: 700 95px/.9 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
 .q-proximo-ano > span:last-child { display: grid; gap: 4px; min-width: 0; }
 .q-proximo-ano strong { max-width: 16ch; font: 700 25px/1.15 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; text-wrap: balance; }
@@ -11,10 +11,10 @@
 [data-area=aniversarios] ~ div .m-meses button { height: 132px; border-radius: 12px; }
 [data-area=aniversarios] ~ div .m-meses [aria-pressed=true] { background: var(--marca); color: #fff; } [data-area=aniversarios] ~ div .m-meses [aria-pressed=true] i { background: #fff; }
 /* A festa de hoje: a faixa vai até à borda do cartão. */
-[data-area=aniversarios] ~ div .x-festa .x-faixa { height: 112px; margin: 0 -24px; border-radius: 16px 16px 0 0; } [data-area=aniversarios] ~ div .x-faixa b { font-size: 25px; letter-spacing: -.05em; }
+[data-area=aniversarios] ~ div .x-festa .x-faixa { height: 112px; margin: 0 -16px; border-radius: 16px 16px 0 0; } [data-area=aniversarios] ~ div .x-faixa b { font-size: 25px; letter-spacing: -.05em; }
 [data-area=aniversarios] ~ div .x-festa .x-mais { top: 120px; }
 @media (max-width: 640px) {
-  .q-proximo-ano { gap: 16px; padding: 8px 0 16px; } .q-proximo-ano [data-cara] { zoom: .625; } .q-proximo-ano > b { font-size: 76px; } .q-proximo-ano strong { font-size: 20px; } .q-proximo-ano small { font-size: 14px; }
+  .q-proximo-ano { gap: 12px; padding: 8px 0 12px; } .q-proximo-ano [data-cara] { zoom: .625; } .q-proximo-ano > b { font-size: 76px; } .q-proximo-ano strong { font-size: 20px; } .q-proximo-ano small { font-size: 14px; }
   .q-dia { width: 40px; font-size: 31px; }
   [data-area=aniversarios] ~ div .x-festa .x-faixa { height: 96px; margin-inline: -16px; } [data-area=aniversarios] ~ div .x-faixa b { font-size: 25px; } [data-area=aniversarios] ~ div .x-festa .x-mais { top: 104px; }
 }

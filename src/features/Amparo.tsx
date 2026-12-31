@@ -13,8 +13,8 @@ import { toast } from '../ui/toast';
 
 const s = stylex.create({
   list: { display: 'grid', gap: 8, gridTemplateColumns: { default: 'repeat(3, minmax(0, 1fr))', [bp.phone]: 'minmax(0, 1fr)' } },
-  two: { gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', [bp.phone]: 'minmax(0, 1fr)' } }, steps: { display: 'grid', gap: 12, margin: 0, paddingInlineStart: 24, listStyle: 'decimal' },
-  line: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 12, height: '100%', minHeight: 64, paddingBlock: 12, paddingInline: 16, borderRadius: 16, backgroundColor: { default: c.inset, ':hover': c.hover }, color: c.ink },
+  two: { gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', [bp.phone]: 'minmax(0, 1fr)' } }, steps: { display: 'grid', gap: 8, margin: 0, paddingInlineStart: 24, listStyle: 'decimal' },
+  line: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 8, height: '100%', minHeight: 64, paddingBlock: 8, paddingInline: 16, borderRadius: 16, backgroundColor: { default: c.inset, ':hover': c.hover }, color: c.ink },
   number: { display: 'block', fontSize: 20, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.02em' }, about: { display: 'block', marginTop: 4, fontSize: 13, lineHeight: 1.4, color: c.muted }, icon: { display: 'grid', color: c.link },
 });
 type Dial = [string, string, string]; const NOW: Dial = ['112', '112', 'Se há perigo agora mesmo.'];
@@ -40,7 +40,7 @@ function Shield() {
 export const TITLE = (kind: Worry) => t(HEAD[kind][0]);
 export function Care({ kind, onLeave }: { kind: Worry; onLeave?: () => void }) {
   const { data: me } = useGet('getMe'), l = LINES[kind], dials = kind === 'bullying' && me?.minor ? [YOUNG, ONLINE, ANYONE, NOW] : l;
-  return <Stack gap={16}><Text>{t(HEAD[kind][1])}</Text>{kind === 'vida' && <><Text kind="small">{t('Estes contactos são de Portugal. Se estiveres noutro país e houver perigo imediato, contacta os serviços de emergência locais. Não esperes por uma resposta da rede social.')}</Text>{me?.minor && <Text kind="small">{t('Podes falar com um adulto seguro em quem confies. A linha 1411 também atende menores; os profissionais explicam as condições do consentimento para os cuidados.')}</Text>}</>}<ul {...stylex.props(s.list, l.length > 3 && s.two)}>{dials.map(([n, tel, about]) => <li key={n}><a href={`tel:${tel}`} {...stylex.props(s.line)}><span><strong {...stylex.props(s.number)}>{n}</strong><span {...stylex.props(s.about)}>{t(about)}</span></span><span {...stylex.props(s.icon)}><Icon as={Phone} size={20} /></span></a></li>)}</ul>
+  return <Stack gap={12}><Text>{t(HEAD[kind][1])}</Text>{kind === 'vida' && <><Text kind="small">{t('Estes contactos são de Portugal. Se estiveres noutro país e houver perigo imediato, contacta os serviços de emergência locais. Não esperes por uma resposta da rede social.')}</Text>{me?.minor && <Text kind="small">{t('Podes falar com um adulto seguro em quem confies. A linha 1411 também atende menores; os profissionais explicam as condições do consentimento para os cuidados.')}</Text>}</>}<ul {...stylex.props(s.list, l.length > 3 && s.two)}>{dials.map(([n, tel, about]) => <li key={n}><a href={`tel:${tel}`} {...stylex.props(s.line)}><span><strong {...stylex.props(s.number)}>{n}</strong><span {...stylex.props(s.about)}>{t(about)}</span></span><span {...stylex.props(s.icon)}><Icon as={Phone} size={20} /></span></a></li>)}</ul>
     {kind === 'bullying' && <><Text kind="strong">{t('O que podes fazer já')}</Text><ol {...stylex.props(s.steps)}>{STEPS.map(([a, b]) => <li key={a}><Text as="span"><strong>{t(a)}</strong> {t(b)}</Text></li>)}</ol><Line gap={8} wrap><Shield /><span onClick={onLeave}><GoButton to="/ajuda#bullying">{t('Ver mais conselhos')}</GoButton></span></Line></>}
   </Stack>;
 }

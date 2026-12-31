@@ -44,7 +44,7 @@ export function ChatRow({ chat, on, pick }: { chat: Chat; on: boolean; /** Está
       <div ref={line} className="i-corre" {...(!pick && { 'data-sem-gesto': '', ...touch })}>
         {pick && <input type="checkbox" aria-label={t('Escolher {name}', { name: chat.name })} checked={pick.on} onChange={pick.flip} />}
         <Go to={`/mensagens/${chat.id}`} {...(pick && { onClick: (e: MouseEvent) => { e.preventDefault(); pick.flip(); } })} aria-current={on ? 'page' : undefined} style={s.focus}>
-          {reel ? <StoryFace chat={chat} reel={reel} /> : <ChatFace chat={chat} size={60} presence />}
+          {reel ? <StoryFace chat={chat} reel={reel} /> : <ChatFace chat={chat} size={48} presence />}
           <span className="i-diz"><span className="i-nome"><strong>{chat.name}</strong><Marks chat={chat} /></span>
             <span className="i-fala" data-viva={writing || undefined}>{writing ? t('A escrever…') : draft ? <><Pencil size={14} aria-hidden /><em>{t('Rascunho:')}</em> {draft}</> : <>{chat.owed && <em data-deve>{t('Por responder')}</em>}<LastIcon chat={chat} />{lastLine(chat)}</>}</span></span>
           <span className="i-fim">{chat.last && <time dateTime={new Date(chat.last.at).toISOString()} data-dica={ago(chat.last.at)}>{stamp(chat.last.at)}</time>}{unread(chat) ?? (!writing && !draft ? <LastState chat={chat} /> : null)}</span>
@@ -59,7 +59,7 @@ export function ChatRow({ chat, on, pick }: { chat: Chat; on: boolean; /** Está
 export const Pinned = ({ list, at }: { list: Chat[]; at: string | undefined }) => <ul className="i-fixas" aria-label={t('Conversas fixadas')}>{list.map((x) => <PinnedOne key={x.id} chat={x} on={x.id === at} />)}</ul>;
 function PinnedOne({ chat, on }: { chat: Chat; on: boolean }) {
   const more = useRef<HTMLSpanElement>(null), press = useMemo(() => hold(() => more.current?.querySelector('button')?.click()), []), menu = useChatMenu(chat), reel = useChatReel(chat), writing = !!typing.use()[chat.id] || !!chat.typing;
-  return <li {...press}><Go to={`/mensagens/${chat.id}`} aria-current={on ? 'page' : undefined} style={s.focus}><span className="i-cara">{reel ? <StoryFace chat={chat} reel={reel} /> : <ChatFace chat={chat} size={60} presence />}{unread(chat)}</span><strong>{chat.isGroup ? chat.name : firstName(chat.name)}</strong><small data-viva={writing || undefined}>{writing ? t('A escrever…') : chat.last ? stamp(chat.last.at) : ''}</small></Go><span ref={more} data-junto className="i-gestos"><Menu label={t('Opções de {name}', { name: chat.name })} items={menu} size={18} /></span></li>;
+  return <li {...press}><Go to={`/mensagens/${chat.id}`} aria-current={on ? 'page' : undefined} style={s.focus}><span className="i-cara">{reel ? <StoryFace chat={chat} reel={reel} /> : <ChatFace chat={chat} size={48} presence />}{unread(chat)}</span><strong>{chat.isGroup ? chat.name : firstName(chat.name)}</strong><small data-viva={writing || undefined}>{writing ? t('A escrever…') : chat.last ? stamp(chat.last.at) : ''}</small></Go><span ref={more} data-junto className="i-gestos"><Menu label={t('Opções de {name}', { name: chat.name })} items={menu} size={18} /></span></li>;
 }
 
 /** Quem ainda não conheço quer falar comigo: uma linha só, que leva aos pedidos. */
@@ -75,12 +75,12 @@ const Card = ({ face, title, sub, when, to, on, said, children }: { face: ReactN
 export function AskCard({ chat, on }: { chat: Chat; on: boolean }) {
   const go = useDo('answerRequest'), navigate = useNavigate(), p = chat.people[0], x = chat.meet, same = x?.mutual ?? p?.mutual ?? 0;
   const about = same ? plural(same, 'amigo em comum', 'amigos em comum') : x?.groups.length ? t('Também está em {names}', { names: x.groups.join(', ') }) : p ? [p.work, p.city].filter(Boolean).join(', ') || `@${p.handle}` : '';
-  return <Card face={<ChatFace chat={chat} size={60} />} title={chat.name} sub={about} when={chat.last && stamp(chat.last.at)} to={`/mensagens/${chat.id}`} on={on} said={lastLine(chat)}><Button variant="yes" icon={Check} disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: true }, { onSuccess: () => void navigate(`/mensagens/${chat.id}`) })}>{t('Aceitar')}</Button><Button variant="secondary" icon={X} disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: false })}>{t('Recusar')}</Button></Card>;
+  return <Card face={<ChatFace chat={chat} size={48} />} title={chat.name} sub={about} when={chat.last && stamp(chat.last.at)} to={`/mensagens/${chat.id}`} on={on} said={lastLine(chat)}><Button variant="yes" icon={Check} disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: true }, { onSuccess: () => void navigate(`/mensagens/${chat.id}`) })}>{t('Aceitar')}</Button><Button variant="secondary" icon={X} disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: false })}>{t('Recusar')}</Button></Card>;
 }
 /** Convites para grupos: também esperam por um sim ou por um não. */
 export function Invites() {
   const { data } = useGet('chatInvites'), go = useDo('answerGroupChat');
-  return data?.length ? <ul className="i-pedidos">{data.map((k) => <Card key={k.id} face={<Avatar who={k.owner} size={60} />} title={k.name ?? t('Grupo')} sub={t('{name} convidou-te para este grupo', { name: firstName(k.owner.name) })}><Button variant="yes" icon={Check} disabled={go.isPending} onClick={() => go.mutate({ id: k.id, on: true })}>{t('Entrar')}</Button><Button variant="secondary" icon={X} disabled={go.isPending} onClick={() => go.mutate({ id: k.id, on: false })}>{t('Recusar')}</Button></Card>)}</ul> : null;
+  return data?.length ? <ul className="i-pedidos">{data.map((k) => <Card key={k.id} face={<Avatar who={k.owner} size={48} />} title={k.name ?? t('Grupo')} sub={t('{name} convidou-te para este grupo', { name: firstName(k.owner.name) })}><Button variant="yes" icon={Check} disabled={go.isPending} onClick={() => go.mutate({ id: k.id, on: true })}>{t('Entrar')}</Button><Button variant="secondary" icon={X} disabled={go.isPending} onClick={() => go.mutate({ id: k.id, on: false })}>{t('Recusar')}</Button></Card>)}</ul> : null;
 }
 
 /** As notas dos amigos e quem está cá agora. Uma nota abre-se para responder; uma cara sem nota abre a conversa. */

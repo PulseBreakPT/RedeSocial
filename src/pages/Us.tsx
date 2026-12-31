@@ -29,7 +29,7 @@ import './entrada.css';
 import './us.css';
 
 const s = stylex.create({
-  line: { display: 'flex', gap: 12, paddingInline: { default: 24, [bp.phone]: 16 }, paddingBlock: 8 }, mine: { flexDirection: 'row-reverse' }, say: { display: 'block', maxWidth: 'min(480px, 82%)', paddingBlock: 10, paddingInline: 14, borderRadius: 16, borderBottomLeftRadius: 6, backgroundColor: { default: c.hover, ':hover': c.edge }, fontSize: 16, lineHeight: 1.45, overflowWrap: 'anywhere', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link }, sayMine: { borderBottomLeftRadius: 18, borderBottomRightRadius: 6, backgroundColor: { default: c.soft, ':hover': c.soft } },
+  line: { display: 'flex', gap: 8, paddingInline: { default: 16, [bp.phone]: 16 }, paddingBlock: 8 }, mine: { flexDirection: 'row-reverse' }, say: { display: 'block', maxWidth: 'min(480px, 82%)', paddingBlock: 10, paddingInline: 14, borderRadius: 16, borderBottomLeftRadius: 6, backgroundColor: { default: c.hover, ':hover': c.edge }, fontSize: 16, lineHeight: 1.45, overflowWrap: 'anywhere', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link }, sayMine: { borderBottomLeftRadius: 18, borderBottomRightRadius: 6, backgroundColor: { default: c.soft, ':hover': c.soft } },
   kind: { display: 'flex', alignItems: 'center', gap: 8, color: c.muted, fontSize: 13, fontWeight: 600 }, love: { color: c.like }, list: { paddingBottom: 18 }, faces: { display: 'flex', flexWrap: 'wrap', gap: 8 },
 });
 const FeedDois = lazy(() => import('../features/FeedDois'));

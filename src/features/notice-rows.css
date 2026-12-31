@@ -1,8 +1,8 @@
 /* Uma notificação: quem foi, o que fez, quando, e o que pede. A mesma linha na página e no painel do sino. */
-.r-avisos { container-type: inline-size; display: grid; gap: 4px; padding: 0 12px 16px; }
+.r-avisos { container-type: inline-size; display: grid; gap: 4px; padding: 0 12px 12px; }
 .r-aviso { position: relative; border-radius: 16px; }
 .r-corre { position: relative; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; border-radius: 16px; transition: background-color .22s; }
-.r-corre > a { flex: 1 1 280px; min-width: 0; display: flex; align-items: flex-start; gap: 16px; min-height: 84px; padding: 12px 48px 12px 12px; border-radius: 16px; color: var(--second); font-size: 16px; line-height: 1.4; }
+.r-corre > a { flex: 1 1 280px; min-width: 0; display: flex; align-items: flex-start; gap: 12px; min-height: 60px; padding: 6px 48px 8px 12px; border-radius: 16px; color: var(--second); font-size: 16px; line-height: 1.4; }
 .r-corre > a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
 .r-corre strong { color: var(--ink); font-weight: 700; }
 .r-diz { flex: 1; min-width: 0; align-self: center; overflow-wrap: anywhere; }
@@ -13,11 +13,11 @@
 
 /* A cara, e o selo que diz do que se trata. */
 .r-rosto { position: relative; flex: none; }
-.r-rosto[data-par] { width: 60px; height: 60px; } .r-rosto[data-par] > * { position: absolute; }
+.r-rosto[data-par] { width: 48px; height: 48px; } .r-rosto[data-par] > * { position: absolute; }
 .r-rosto[data-par] > :first-child { top: 0; right: 0; opacity: .9; } .r-rosto[data-par] > :last-child { left: 0; bottom: 0; border-radius: 50%; box-shadow: 0 0 0 3px var(--paper); }
 .r-aviso[data-novo] .r-rosto[data-par] > :last-child { box-shadow: 0 0 0 3px light-dark(#edf1fd, #1c2333); }
 .r-selo, .r-so { background: light-dark(#2b2f3a, #e4e7ee); color: light-dark(#fff, #0f1117); }
-.r-so { display: grid; place-items: center; flex: none; width: 60px; height: 60px; border-radius: 16px; }
+.r-so { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; }
 :is(.r-selo, .r-so)[data-tom=gosto] { background: #d42a55; color: #fff; }
 :is(.r-selo, .r-so)[data-tom=fala] { background: #2a5cea; color: #fff; }
 :is(.r-selo, .r-so)[data-tom=data] { background: #127a44; color: #fff; }
@@ -30,8 +30,8 @@
 .r-citado { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; width: fit-content; max-width: 100%; margin: 8px 0 4px; padding: 0 12px; border-block: 8px solid transparent; border-radius: 6px 16px 16px 16px; background: var(--hover); color: var(--ink); font-size: 14px; }
 .r-aviso[data-novo] .r-citado { background: light-dark(#fff, #2b3347); }
 .r-aviso .r-citado[data-meu] { -webkit-line-clamp: 1; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--second); }
-.r-foto { flex: none; align-self: center; width: 60px; height: 60px; border-radius: 12px; object-fit: cover; }
-.r-gestos { display: flex; flex-wrap: wrap; flex: 1 0 100%; gap: 8px; padding: 0 8px 12px 88px; }
+.r-foto { flex: none; align-self: center; width: 48px; height: 48px; border-radius: 12px; object-fit: cover; }
+.r-gestos { display: flex; flex-wrap: wrap; flex: 1 0 100%; gap: 8px; padding: 0 8px 8px 72px; }
 /* Com imagem, as opções ficam por cima dela e o texto ganha a coluna. */
 .r-corre:has(> a > .r-foto) > a { padding-right: 12px; } .r-corre:has(> .r-mais) > a > .r-foto { align-self: flex-start; margin-top: 36px; width: 52px; height: 52px; }
 .r-gestos button, .r-gestos a { min-height: 40px; }
@@ -41,7 +41,7 @@
 /* Com espaço, tudo numa linha: a hora encosta à direita e dá lugar às opções. */
 @container (min-width: 620px) {
   .r-corre { flex-wrap: nowrap; padding-right: 128px; } .r-corre > a { padding-right: 12px; }
-  .r-corre:has(> .r-mais) > a > .r-foto { align-self: center; margin: 0; width: 60px; height: 60px; }
+  .r-corre:has(> .r-mais) > a > .r-foto { align-self: center; margin: 0; width: 48px; height: 48px; }
   .r-gestos { flex: none; flex-wrap: nowrap; margin: 0; padding: 0 8px; }
   .r-diz .r-quando { position: absolute; top: 50%; right: 20px; margin: 0; translate: 0 -50%; font-size: 14px; }
   .r-mais { top: 50%; right: 12px; translate: 0 -50%; }
@@ -57,27 +57,27 @@
 .r-corre { touch-action: pan-y; }
 .r-aviso[data-puxa] { overflow: hidden; background: #127a44; } .r-aviso[data-puxa=esquerda] { background: #c5203e; }
 .r-aviso[data-puxa]:not([data-novo]) > .r-corre { background: var(--paper); }
-.r-atras { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 28px; color: #fff; } [data-puxa=esquerda] > .r-atras { justify-content: flex-end; }
+.r-atras { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 20px; color: #fff; } [data-puxa=esquerda] > .r-atras { justify-content: flex-end; }
 
 /* À espera de uma resposta: cada pedido é um cartão, com a cara em grande e a resposta à largura toda. */
-.r-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; padding: 0 24px 24px; }
+.r-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px; padding: 0 16px 16px; }
 .r-fila > li > .r-corre { flex-direction: column; flex-wrap: nowrap; align-items: stretch; height: 100%; padding: 0; background: #ffffff14; touch-action: auto; }
 .r-fila > li[data-novo] > .r-corre { background: #ffffff14; } .r-fila > li[data-novo]:hover > .r-corre, .r-fila > li:hover > .r-corre { background: #ffffff1f; }
-.r-fila .r-corre > a { flex: 1; padding: 16px 48px 16px 16px; }
+.r-fila .r-corre > a { flex: 1; padding: 12px 48px 12px 16px; }
 .r-fila .r-diz > strong:first-child { display: block; color: #fff; font: 700 20px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.03em; }
 .r-sobre { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; }
 .r-aviso[data-novo] .r-sobre + .r-quando, .r-fila .r-quando { margin-top: 4px; }
-.r-fila .r-gestos { flex: none; margin: 0; padding: 0 16px 16px; } .r-fila .r-gestos > * { flex: 1 1 0; min-width: max-content; min-height: 44px; }
+.r-fila .r-gestos { flex: none; margin: 0; padding: 0 16px 12px; } .r-fila .r-gestos > * { flex: 1 1 0; min-width: max-content; min-height: 44px; }
 
-.r-calma { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 4px 4px 16px; border-radius: 16px; background: light-dark(#0f1117, #232834); color: #fff; font-size: 14px; font-weight: 600; }
+.r-calma { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 4px 4px 16px; border-radius: 16px; background: light-dark(#0f1117, #232834); color: #fff; font-size: 14px; font-weight: 600; }
 .r-calma span { flex: 1; min-width: 0; } .r-calma button { min-height: 40px; padding: 0 16px; border-radius: 12px; background: #ffffff1f; color: #fff; font-weight: 700; }
 .r-calma button:hover { background: #ffffff38; } .r-calma button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 
 @media (max-width: 640px) {
-  .r-avisos { padding: 0 8px 12px; } .r-corre > a { gap: 12px; padding: 12px 44px 12px 8px; min-height: 80px; } .r-gestos { padding-left: 80px; } .r-gestos > * { padding-inline: 12px; }
+  .r-avisos { padding: 0 8px 8px; } .r-corre > a { gap: 8px; padding: 6px 44px 6px 8px; min-height: 60px; } .r-gestos { padding-left: 64px; } .r-gestos > * { padding-inline: 12px; }
   /* Uma fila que desliza: os pedidos não empurram o resto para fora do ecrã. */
-  .r-fila:not([data-todos]) { display: flex; gap: 8px; padding: 0 16px 16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; }
+  .r-fila:not([data-todos]) { display: flex; gap: 8px; padding: 0 16px 12px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; }
   .r-fila:not([data-todos]) > li { flex: 0 0 88%; scroll-snap-align: start; } .r-fila > li:only-child { flex-basis: 100% !important; }
-  .r-fila[data-todos] { padding: 0 16px 16px; }
+  .r-fila[data-todos] { padding: 0 16px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .r-aviso [data-selo] { animation: none !important; } }

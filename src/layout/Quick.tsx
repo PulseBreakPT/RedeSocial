@@ -23,7 +23,6 @@ const s = stylex.create({
   row: { display: 'flex', alignItems: 'center', gap: 16, width: '100%', minHeight: 52, paddingInline: 12, borderRadius: 16, fontSize: 16, fontWeight: 600, textAlign: 'left', backgroundColor: { default: 'transparent', ':hover': c.hover, ':active': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -2 },
   dot: { display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 12, backgroundColor: c.inset },
   first: { backgroundColor: c.act, color: c.onAct },
-  find: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 48, marginTop: 8, paddingInline: 16, borderRadius: 99, backgroundColor: c.hover, color: c.muted, fontSize: 16, textAlign: 'left' },
 });
 export type From = 'criar' | 'inicio' | 'explorar' | 'mensagens' | 'menu';
 type One = { label: string; icon: LucideIcon; to?: string; run?: () => void };
@@ -54,7 +53,6 @@ function Quick({ from, seat, onClose }: { from: From; seat: DOMRect | undefined;
   return (
     <dialog ref={ref} aria-label={make ? t('Criar') : t('Atalhos')} onClose={onClose} onKeyDown={key} onPointerDown={(e) => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) { swallow(e); onClose(); } } }} {...stylex.props(deckTheme, s.box)}>
       <div role="menu" className={make ? 'x-criar' : undefined}>{LISTS[from].map((k, i) => <button key={k.label} type="button" role="menuitem" onClick={pick(k)} {...stylex.props(s.row)}><span {...stylex.props(s.dot, make && !i && s.first)}><Icon as={k.icon} /></span>{k.label}</button>)}</div>
-      {make && <button type="button" onClick={() => { onClose(); openCommand(); }} {...stylex.props(s.find)}><Icon as={Search} size={18} />{t('Pesquisar no Lusorae')}</button>}
     </dialog>
   );
 }

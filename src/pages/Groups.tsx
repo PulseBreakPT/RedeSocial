@@ -70,7 +70,7 @@ function Pages({ list, make }: { list: Group[] | undefined; make: () => void }) 
 /** Os assuntos em peças: um toque mostra só as comunidades desse assunto, outro volta a mostrar todas. */
 function Topics({ list, topics, value, onChange }: { list: Group[]; topics: string[]; value: string; onChange: (v: string) => void }) {
   const of = (k: string) => list.filter((g) => g.topic.trim() === k), all = topics.map((k) => [k, of(k)] as const).filter(([k, l]) => l.length || k === value).sort((a, b) => b[1].length - a[1].length);
-  return all.length > 0 && <div className="q-assuntos" role="group" aria-label={t('Assunto')}>{all.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(value === k ? '' : k)}><b>{k[0]!.toUpperCase() + k.slice(1)}</b><small>{plural(l.length, 'comunidade', 'comunidades')}</small><span aria-hidden>{l.slice(0, 3).map((g) => <Avatar key={g.id} who={g} size={32} square />)}</span></button>)}</div>;
+  return all.length > 0 && <div className="q-assuntos" role="group" aria-label={t('Assunto')}>{all.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(value === k ? '' : k)}><b>{k[0]!.toUpperCase() + k.slice(1)}</b><small aria-label={plural(l.length, 'comunidade', 'comunidades')}>{l.length}</small></button>)}</div>;
 }
 const WHY = [['amigos', 'Onde tens amigos'], ['interesses', 'A teu gosto'], ['cidade', 'Perto de ti'], ['', 'Para descobrires']] as const;
 export default function Groups() {

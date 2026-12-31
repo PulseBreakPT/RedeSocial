@@ -15,7 +15,7 @@
   .c-gestos { display: flex; align-items: center; gap: 4px; } .c-gestos > * { min-width: 40px; } .c-gestos > :is(a, button):has(svg) { width: 40px; min-height: 40px; height: 40px; padding: 0; gap: 0; border-radius: 50%; font-size: 0; }
   .c-gestos > :is(a, button):not(:has(svg)) { min-height: 36px; padding: 0 12px; font-size: 13px; }
   [data-zona=notificacoes] [data-tecla=A] { display: none; }
-  header[data-rasa] > div { padding-top: 0; } header[data-rasa] > div:not(:has([data-separadores])) { padding-bottom: 12px; } header[data-rasa] form[role=search] { padding-top: 4px !important; padding-bottom: 8px; }
+  header[data-rasa] > div { padding-top: 0; } header[data-rasa] > div:not(:has([data-separadores])) { padding-bottom: 8px; } header[data-rasa] form[role=search] { padding-top: 4px !important; padding-bottom: 8px; }
 }
 /* 2. A página em que estás: o ícone enche-se, sem perder o desenho. */
 :is([data-abas], [data-lateral]) [aria-current] svg { fill: currentColor; fill-opacity: .26; }
@@ -23,9 +23,9 @@
 
 /* O atalho ativo lê-se da mesma maneira com a barra inteira e só com ícones. */
 [data-lateral] [data-nav][aria-current] svg { color: light-dark(#2a5cea, #9fb5f6); }
-[data-lateral] [data-nav] { gap: 16px; }
+[data-lateral] [data-nav] { gap: 12px; }
 [data-lateral] nav > button:first-of-type { min-height: 48px; font-size: 1rem; }
-[data-lateral] [data-nav]:has(> [data-cara]:first-child) { gap: 12px; }
+[data-lateral] [data-nav]:has(> [data-cara]:first-child) { gap: 8px; }
 [data-abas] > :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 [data-barra] [role=search] label:focus-within { outline: 2px solid light-dark(#2a5cea, #9fb5f6); outline-offset: -2px; }
 @media (max-width: 640px) {

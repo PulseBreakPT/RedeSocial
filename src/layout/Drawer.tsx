@@ -22,7 +22,7 @@ const dim = stylex.keyframes({ from: { opacity: 0 } });
 const s = stylex.create({
   drawer: { height: '100dvh', maxHeight: 'none', width: 'min(320px, 88vw)', margin: 0, padding: 0, borderWidth: 0, touchAction: 'pan-y', backgroundColor: c.deck, color: c.ink, animationName: slide, animationDuration: '360ms', animationTimingFunction: ease.out, '::backdrop': { backgroundColor: '#111111a6', animationName: dim, animationDuration: '360ms' } },
   in: { minHeight: '100%', display: 'flex', flexDirection: 'column', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' },
-  demo: { paddingInline: 20, paddingBottom: 12, marginTop: 'auto', color: c.faint, fontSize: 13 },
+  demo: { paddingInline: 16, paddingBottom: 8, marginTop: 'auto', color: c.faint, fontSize: 13 },
 });
 const TONES = { ...INK, '--solido': c.solid, '--no-solido': c.onSolid } as CSSProperties;
 export function Drawer({ onClose, onSignOut }: { onClose: () => void; onSignOut: () => void }) {
