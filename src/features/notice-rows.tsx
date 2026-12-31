@@ -1,7 +1,8 @@
 import {localState} from '../lib/workspaceStorage';
 // Uma notificação em linha: na página e no painel do sino.
 import { AlarmClock, AtSign, Award, Bell, BellOff, Bookmark, Cake, ChartNoAxesColumn, CircleCheck, CalendarCheck, CalendarDays, CheckCheck, CirclePlus, Coffee, Columns2, Timer, HeartHandshake, Flower2, Music, PhoneCall, Hand, Heart, History, Images, Lock, LockOpen, Luggage, MessageCircle, Moon, PhoneMissed, Radio, Repeat2, ScrollText, ShieldCheck, Trash2, UserRoundCheck, UserRoundPlus, UsersRound, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { NOTICE_GROUP, NOTICE_MANY, noticeSays } from '../../core/ctx';
 import type { Notice, NoticeGroup, NoticeKind } from '../../core/types';
 import { fire, useDo, useGet, useMe } from '../api/queries';
@@ -10,6 +11,7 @@ import { openPlan } from '../features/gather';
 import { t } from '../lib/i18n';
 import { subject } from '../lib/spoken';
 import { CafeActs } from './Cafe';
+import { inviteOf, replyTo } from './pessoas/alvo';
 import { openWhen } from '../features/marks';
 import { ago, clip, clock, fullDate, plural } from '../lib/util';
 import { Avatar, Button, Card, Go, GoButton, Icon } from '../ui/controls';
@@ -46,8 +48,12 @@ function Pic({ id }: { id: string }) { const src = useMediaUrl(id); return src ?
 export const gone = store<string[]>([]);
 function drop(id: string) { gone.set((l) => [...l, id]); const back = () => gone.set((l) => l.filter((k) => k !== id)), k = setTimeout(() => { fire('deleteNotice', { id }); setTimeout(back, 4000); }, 6000); toast(t('A notificação já saiu.'), { action: { label: t('Voltar atrás'), run: () => { clearTimeout(k); back(); } } }); }
 /** O gesto que cada aviso pede, sem sair da lista. */
+type Way = typeof import('./pessoas/Responder'); type Ask = typeof import('./pessoas/Convite');
+const answer = () => import('./pessoas/Responder'), Invite = lazy((): Promise<{ default: Ask['default'] }> => import('./pessoas/Convite').catch(() => ({ default: (() => null) as unknown as Ask['default'] })));
 function Acts({ n }: { n: Notice }) {
-  const a = n.who[0], [back, setBack] = useState(false), chat = useOpenChat(), wave = useWave(), seen = () => fire('readNotices', { ids: [n.id], open: true });
+  const a = n.who[0], [back, setBack] = useState(false), chat = useOpenChat(), wave = useWave(), seen = () => fire('readNotices', { ids: [n.id], open: true }), to = replyTo(n), invite = inviteOf(n), [way, setWay] = useState<Way>(), [open, setOpen] = useState(false), [said, setSaid] = useState(''), go = useNavigate();
+  if (to) return said && way ? <div className="r-gestos" data-neutro><way.Dito text={said} to={n.href} /></div> : open && way ? <way.default n={n} to={to} done={(text) => { seen(); setSaid(text); }} onClose={() => setOpen(false)} /> : <div className="r-gestos" data-neutro><Button small icon={to.kind === 'anos' ? Cake : MessageCircle} aria-expanded={false} onPointerEnter={() => void answer().catch(() => {})} onClick={() => { setOpen(true); answer().then(setWay, () => void go(n.href)); }}>{to.kind === 'anos' ? t('Dar os parabéns') : t('Responder')}</Button></div>;
+  if (invite) return <Suspense fallback={<div className="r-gestos" data-neutro><GoButton small to={n.href}>{t(OPEN[n.kind]!)}</GoButton></div>}><Invite n={n} at={invite} seen={seen} /></Suspense>;
   if (n.kind === 'amizade' && a) return a.friendship === 'recebido' ? <div onClick={seen} className="r-gestos"><FriendButton who={a} small /></div> : a.friendship === 'amigo' ? <div className="r-gestos" data-neutro><Button small icon={MessageCircle} onClick={() => void chat(a.id)}>{t('Mensagem')}</Button></div> : null;
   if (n.kind === 'aceno' && a?.friendship === 'amigo') return <div className="r-gestos" data-neutro>{n.text === 'Vai um café?' ? <Button small icon={Coffee} onClick={() => { seen(); openPlan({ who: [a], what: 'Café' }); }}>{t('Combinar')}</Button> : !back && <Button small icon={Hand} onClick={() => { seen(); wave(a, () => setBack(true)); }}>{t('Acenar de volta')}</Button>}<Button small icon={MessageCircle} onClick={() => { seen(); void chat(a.id); }}>{t('Mensagem')}</Button></div>;
   if (n.kind === 'terra' && a?.friendship === 'amigo') return <div className="r-gestos" data-neutro><Button small icon={Coffee} onClick={() => { seen(); openPlan({ who: [a] }); }}>{t('Combinar')}</Button></div>;

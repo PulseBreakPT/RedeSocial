@@ -3,6 +3,8 @@
 .k-pagina { min-height: 0; padding: 16px 24px 24px; border-top: 1px solid var(--edge); } .k-pagina:empty { display: none; }
 .k-nada { display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 200px; color: var(--second); font-size: 16px; text-align: center; text-wrap: balance; } .k-nada strong { color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
 .k-pagina .k-nada { min-height: 120px; }
+/* No meio de um fio não se convida a comentar: sem comentários, a parte seguinte vem logo. */
+.x-fio .k-pagina:not(:has(> :not(.k-nada))) { display: none; }
 
 .k-pe { flex: 1; min-width: 0; display: grid; gap: 8px; margin-inline: -4px; color: var(--ink); }
 .k-caras { display: flex; justify-content: space-between; } .k-caras button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 25px; line-height: 1; transition: scale .12s; } .k-caras button:active { scale: .8; } .k-caras button:focus-visible { outline: 2px solid var(--link); }

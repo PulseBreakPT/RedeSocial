@@ -12,6 +12,8 @@ article[data-p] > div { --lado: 24px; padding-bottom: 4px; }
 /* Imagens, vídeos e frases ficam na coluna do texto, com cantos redondos. */
 [data-p] [data-media] { width: auto; margin: 10px var(--lado) 0; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px light-dark(#0000000f, #ffffff1a); }
 [data-p] button[data-media] { width: calc(100% - 2 * var(--lado)); }
+/* Várias fotografias seguem numa fila, com o lugar guardado enquanto ela não chega. */
+[data-fita] { container-type: inline-size; margin: 10px 0 0 var(--lado, 0); }
 [data-interacoes] { margin: 6px calc(var(--lado) - 10px) 0; padding: 0; border: 0; justify-content: flex-start; gap: clamp(0px, 2cqi, 16px); }
 [data-interacoes] > button, [data-interacoes] > span > [data-gostar] { padding-inline: 10px; gap: 4px; transition: color .24s, background-color .24s, scale .22s; }
 [data-interacoes] [data-guardar] { margin-left: auto; }
@@ -49,6 +51,7 @@ article[data-p] > div { --lado: 24px; padding-bottom: 4px; }
   article[data-p] > div { --lado: 16px; }
   /* No telemóvel a imagem vai de ponta a ponta do ecrã e passa por cima do fio. */
   article[data-p] [data-conteudo] > div > [data-media] { position: relative; z-index: 1; width: calc(100% + 52px); margin: 12px 0 0 -52px; border-radius: 0; box-shadow: none; }
+  article[data-p] [data-fita] { position: relative; z-index: 1; margin: 12px 0 0; } article[data-p] > :not([data-ficha]) [data-fita] { margin-left: -52px; }
 }
 @media (max-width: 370px) { [data-interacoes] > button, [data-interacoes] > span > [data-gostar] { min-width: 40px; padding-inline: 6px; } [data-interacoes] { margin-inline: 10px; } }
 [data-gosto-vez] { flex-shrink: 0; display: grid; justify-items: center; align-content: center; min-width: 44px; min-height: 44px; color: var(--apoio); font-size: .75rem; font-weight: 600; line-height: 1.2; margin-right: -6px; } [data-gosto-vez][aria-pressed=true] { color: light-dark(#d42a55, #ff7393); }

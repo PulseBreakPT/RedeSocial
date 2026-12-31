@@ -28,8 +28,10 @@ function Clip({ m, playing, loop }: { m: MediaUse; playing: boolean; loop: boole
   return <><video ref={ref} src={src} muted={muted} playsInline loop={loop && !m.to} preload="auto" aria-label={m.alt || t('Vídeo')} style={{ filter: filterCss(m.filter) }} onLoadedMetadata={(e) => { if (from) e.currentTarget.currentTime = from; }} onTimeUpdate={(e) => { const v = e.currentTarget; if (m.to && v.currentTime >= m.to) { if (loop) v.currentTime = from; else v.pause(); } setAt(v.currentTime); }} />{line && <p className="h-fala"><span>{line.text}</span></p>}</>;
 }
 export interface Base { media?: MediaUse | undefined; frame?: Frame | undefined; back?: string[] | undefined; tone: number; ink?: Stroke[] | undefined }
+/** Já se vê, ainda vem a caminho (ou parou a meio à espera da rede), ou não abre. */
+export type MediaHow = 'pronta' | 'espera' | 'falhou';
 /** `playing` pára e retoma o vídeo onde ia. */
-export function Scene({ media: m, frame, back, tone, ink, playing = true, children, loop }: Base & { playing?: boolean; loop?: boolean; children?: ReactNode }) {
+export function Scene({ media: m, frame, back, tone, ink, playing = true, children, loop, onMedia }: Base & { playing?: boolean; loop?: boolean; children?: ReactNode; /** Diz como vai a fotografia ou o vídeo, para quem conta o tempo não correr sem ela. */ onMedia?: (how: MediaHow) => void }) {
   const look = frame && m ? frameLook(frame, ratioOf(m)) : undefined;
   // Quando a fotografia não tapa a tela, o que sobra leva a mesma imagem desfocada.
   const loose = m?.kind === 'foto' && frame && (frame.size < cover(ratioOf(m)) * 0.999 || !!frame.turn || frame.x !== 0.5 || frame.y !== 0.5);
@@ -37,7 +39,7 @@ export function Scene({ media: m, frame, back, tone, ink, playing = true, childr
     {m && <div className="h-fundo" style={{ backgroundImage: back ? `linear-gradient(${back[0]}, ${back[1]})` : 'linear-gradient(#23262f, #0f1117)' }} />}
     {m && loose && <div aria-hidden className="h-nevoa"><Photo id={m.id} filter={m.filter} lazy={false} /></div>}
     {!m && <Ground tone={tone} />}
-    {m && <div className="h-base" data-solta={!look || undefined} style={look}>{m.kind === 'video' ? <Clip m={m} playing={playing} loop={!!loop} /> : <Photo id={m.id} alt={m.alt ?? ''} filter={m.filter} lazy={false} />}</div>}
+    {m && <div className="h-base" data-solta={!look || undefined} style={look} {...(onMedia && { onLoadCapture: () => onMedia('pronta'), onLoadedDataCapture: () => onMedia('pronta'), onPlayingCapture: () => onMedia('pronta'), onWaitingCapture: () => onMedia('espera'), onErrorCapture: () => onMedia('falhou') })}>{m.kind === 'video' ? <Clip m={m} playing={playing} loop={!!loop} /> : <Photo id={m.id} alt={m.alt ?? ''} filter={m.filter} lazy={false} />}</div>}
     {!!ink?.length && <Ink strokes={ink} />}
     {children}
   </>;
