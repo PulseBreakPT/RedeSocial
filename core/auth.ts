@@ -33,7 +33,7 @@ export interface AuthEnv {
   /** OTP de baixa entropia: servidor usa MAC com chave que nunca é escrita na base. */
   codeDigest?(value:string):Promise<string>;
   x: Ctx; vault: Vault; methods: Methods; tokens: string[]; set(tokens: string[]): void; ua: string; ip: string; origin: string; site: string; admin?: string; allowFirstAdmin?: boolean;
-  hash(p: string): Promise<string>; verify(p: string, h: string): Promise<boolean>; deliver(to: string, subject: string, body: string, options?: {internalChildAlert?: true; recoveryCode?: true}): Promise<void>; hit(key: string, max: number, per: number): void; closed(sessions: string[]): void;
+  hash(p: string): Promise<string>; verify(p: string, h: string): Promise<boolean>; deliver(to: string, subject: string, body: string, options?: {internalChildAlert?: true; recoveryCode?: true}): Promise<void>; hit(key: string, max: number, per: number, back?: boolean): void; closed(sessions: string[]): void;
   passkeys(): Promise<typeof import('./passkeys')>;
 }
 
@@ -225,22 +225,23 @@ export const authOps = {
 
   }),
   login: op(obj({who:text(200,1),password:raw(200)}),async(a,i)=>{
-    a.hit(`entrar:${a.ip}`,20,10*MIN);a.hit(`entrar-identificador:${fold(i.who.trim()).replace(/^@/,'')}`,20,10*MIN);let c:CredRow|undefined;try{c=find(a,i.who);}catch{/* mensagem genérica */}
+    a.hit(`entrar-minuto:${a.ip}`,5,MIN);a.hit(`entrar:${a.ip}`,20,10*MIN);a.hit(`entrar-identificador:${fold(i.who.trim()).replace(/^@/,'')}`,20,10*MIN);let c:CredRow|undefined;try{c=find(a,i.who);}catch{/* mensagem genérica */}
     const wrong=()=>new Fault('O nome ou a palavra-passe não estão certos.','proibido');
     if(!c?.hash||(c.locked??0)>a.x.now){await a.verify(i.password,await dummyHash(a));throw wrong();}
     const hash=c.hash, valid=await a.verify(i.password,hash), current=a.vault.creds.get(c.id);
     if(!current||current.hash!==hash||credentialVersion(current)!==credentialVersion(c)||(current.locked??0)>a.x.now)throw wrong();
     if(!valid){const failed=current.failed+1;a.vault.creds.patch(c.id,{failed:failed>=8?0:failed,...(failed>=8&&{locked:a.x.now+15*MIN})});throw wrong();}
+    a.hit(`entrar-minuto:${a.ip}`,5,MIN,true);
     // Atualiza silenciosamente os hashes antigos quando se prova a palavra-passe.
     let upgrade:string|undefined;if(a.methods.server&&/^scrypt\$[^$]+\$[^$]+$/.test(hash))upgrade=await a.hash(i.password);
     if(a.vault.creds.get(c.id)?.hash!==hash||currentVersion(a.vault,c.id)!==credentialVersion(c)||(a.vault.creds.get(c.id)?.locked??0)>a.x.now)throw wrong();
     a.vault.creds.patch(c.id,{failed:0,locked:undefined,...(upgrade&&{hash:upgrade})});return gate(a,c.id);
   }),
   second:op(obj({flow:text(60),code:text(20)}),async(a,i)=>{
-    a.hit(`2p:${a.ip}`,20,10*MIN);const k=`2p:${await digest(i.flow)}`,r=a.vault.codes.get(k),c=r?.data?a.vault.creds.get(r.data):undefined;
+    a.hit(`2p-minuto:${a.ip}`,5,MIN);a.hit(`2p:${a.ip}`,20,10*MIN);const k=`2p:${await digest(i.flow)}`,r=a.vault.codes.get(k),c=r?.data?a.vault.creds.get(r.data):undefined;
     if(!validCode(r,a.x.now)||!c?.totpOn||r.ownerVersion!==credentialVersion(c))throw stale();a.hit(`2p-conta:${c.id}`,20,10*MIN);
     const claim=()=>{const current=a.vault.codes.get(k);if(!validCode(current,a.x.now)||current.data!==c.id||current.until!==r.until||current.ownerVersion!==credentialVersion(c))return false;a.vault.codes.del(k);return true;};
-    if(!await second(a,c,i.code,claim)){failedCode(a,r);throw new Fault('O código não está certo.');}return open(a,c.id,true,credentialVersion(c));
+    if(!await second(a,c,i.code,claim)){failedCode(a,r);throw new Fault('O código não está certo.');}a.hit(`2p-minuto:${a.ip}`,5,MIN,true);return open(a,c.id,true,credentialVersion(c));
   }),
   /** Só contactos confirmados recuperam ou entram. O retorno não revela a existência da conta. */
   sendCode:op(obj({to:text(200,3),why:one('recuperar','entrar')}),async(a,i)=>{
@@ -248,12 +249,12 @@ export const authOps = {
     const c=find(a,to);if(c&&liveContact(c,k))await issue(a,i.why,to,'',i.why==='entrar'?'Usa este código para entrares.':'Usa este código para escolheres uma palavra-passe nova.',c.id);else await codeDigest(a,`${i.why}:${to}:${digits()}`);return {to};
   }),
   loginCode:op(obj({to:text(200,3),code:text(10,6)}),async(a,i)=>{
-    const k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;a.hit(`usar:${a.ip}`,20,10*MIN);a.hit(`usar-contacto:${to}`,20,10*MIN);
-    const r=await redeem(a,'entrar',to,i.code),c=a.vault.creds.get(r.data);if(!c||!liveContact(c,k)||r.ownerVersion!==credentialVersion(c))throw stale();return gate(a,c.id);
+    const k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;a.hit(`usar-minuto:${a.ip}`,5,MIN);a.hit(`usar:${a.ip}`,20,10*MIN);a.hit(`usar-contacto:${to}`,20,10*MIN);
+    const r=await redeem(a,'entrar',to,i.code);a.hit(`usar-minuto:${a.ip}`,5,MIN,true);const c=a.vault.creds.get(r.data);if(!c||!liveContact(c,k)||r.ownerVersion!==credentialVersion(c))throw stale();return gate(a,c.id);
   }),
   reset:op(obj({to:text(200,3),code:text(10,6),password:raw(200)}),async(a,i)=>{
-    const k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;a.hit(`usar:${a.ip}`,20,10*MIN);a.hit(`usar-contacto:${to}`,20,10*MIN);strong(i.password,'',a.methods.server);await a.checkExposure?.(i.password);
-    const r=await redeem(a,'recuperar',to,i.code),c=a.vault.creds.get(r.data);if(!c||!liveContact(c,k)||r.ownerVersion!==credentialVersion(c))throw stale();strong(i.password,a.x.db.users.get(c.id)?.handle??'',a.methods.server);
+    const k=contact(i.to);if(!k)throw new Fault('Escreve um contacto válido.');const to=(k.email??k.phone)!;a.hit(`usar-minuto:${a.ip}`,5,MIN);a.hit(`usar:${a.ip}`,20,10*MIN);a.hit(`usar-contacto:${to}`,20,10*MIN);strong(i.password,'',a.methods.server);await a.checkExposure?.(i.password);
+    const r=await redeem(a,'recuperar',to,i.code);a.hit(`usar-minuto:${a.ip}`,5,MIN,true);const c=a.vault.creds.get(r.data);if(!c||!liveContact(c,k)||r.ownerVersion!==credentialVersion(c))throw stale();strong(i.password,a.x.db.users.get(c.id)?.handle??'',a.methods.server);
     if(c.hash&&await a.verify(i.password,c.hash))throw new Fault('Escolhe uma palavra-passe diferente da atual.');const hash=await a.hash(i.password),current=a.vault.creds.get(c.id);if(!current||current.hash!==c.hash||credentialVersion(current)!==credentialVersion(c)||!liveContact(current,k))throw stale();
     revokeOthers(a,c.id);a.vault.creds.patch(c.id,{hash,failed:0,locked:undefined});credentialNotice(a,c,'Recuperação da palavra-passe concluída');return gate(a,c.id);
   }),

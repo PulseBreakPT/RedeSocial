@@ -4,9 +4,9 @@ Os riscos abaixo são cenários defensivos, não declaração de exploração em
 
 | ID | Ameaça | Prioridade | Defesa e evidência | Risco residual |
 |---|---|---|---|---|
-| T01 | Roubo de conta/força bruta/rotação IPv6 | Crítica | `core/authSecurity.test.ts`, `server/web-security.test.ts` | Limites distribuídos e entrega real não validados. |
+| T01 | Roubo de conta/força bruta/rotação IPv6 | Crítica | `core/authSecurity.test.ts`, `server/web-security.test.ts`, `server/securityWatch.test.ts` | Limites distribuídos e entrega real não validados. |
 | T02 | Reutilização/concorrência de códigos e sessão | Crítica | Testes de reset e TOTP, expiração, revogação e cookies | Recuperação de operador e MFA real pendentes. |
-| T03 | IDOR/BOLA em anexo, mensagem, conta, grupo, evento | Crítica | Controle de objeto/audiência; testes de media e operações sociais | Acrescentar testes por nova operação. |
+| T03 | IDOR/BOLA em anexo, mensagem, conta, grupo, evento | Crítica | Controle de objeto/audiência; testes de media e operações sociais; varrimento de todas as operações em `core/estranho.test.ts` | Acrescentar testes por nova operação. |
 | T04 | Elevação indevida de privilégios | Crítica | Capacidades de staff, teste MFA e RPC proibidos | Revisão regular de funções. |
 | T05 | SQLi, XSS, CSRF, input inválido | Alta | Esquemas, SQL parametrizado, CSP, origem e testes de payloads fictícios | Revisão por alteração; CSP não substitui codificação. |
 | T06 | SSRF e leitura de ficheiros | Crítica | DNS/IP público, redirects limitados, allowlist de artefactos e symlinks rejeitados | Proxy e rede de produção por verificar. |
