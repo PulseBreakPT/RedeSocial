@@ -723,15 +723,3 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 3. Fechada, caducada ou inventada, a ligação responde sempre o mesmo.
 4. Comunidades, pessoas marcadas, conteúdo sensível, partilhas e encontros nunca passam por aqui.
 5. Um ficheiro só é entregue se estiver à vista nessa ligação; o identificador sozinho não chega.
-
-## Larguras de ecrã
-
-| Largura | Menu | Colunas |
-| --- | --- | --- |
-| até 640 px | barra em baixo | uma, de lado a lado |
-| 641 a 760 px | barra em baixo | uma |
-| 761 a 1080 px | menu lateral só com ícones | uma, e duas nas mensagens e nas definições |
-| 1081 a 1240 px | menu lateral só com ícones | conteúdo e coluna do lado |
-| a partir de 1241 px | menu lateral completo, que a pessoa pode encolher | conteúdo e coluna do lado |
-
-As larguras estão em `src/theme/tokens.stylex.ts`. As folhas CSS repetem os mesmos números: ao mudar um, mudam todos, incluindo `index.html`.
