@@ -1,11 +1,12 @@
 // A câmara das histórias, em ecrã inteiro. Tocar fotografa, manter grava, e os modos ficam do lado esquerdo.
-import { GalleryVerticalEnd, Grid3x3, Hand, ImagePlus, Infinity as Loop, LayoutGrid, PictureInPicture, RefreshCw, Timer, Trash2, Type, Undo2, X, Zap, ZapOff, type LucideIcon } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type SyntheticEvent } from 'react';
+import { GalleryVerticalEnd, Grid3x3, Hand, ImagePlus, Infinity as Loop, LayoutGrid, Lock, PictureInPicture, RefreshCw, Timer, Trash2, Type, Undo2, X, Zap, ZapOff, type LucideIcon } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type SyntheticEvent } from 'react';
 import type { Frame } from '../../../core/types';
 import { locale, t } from '../../lib/i18n';
 import { camera, canRecord, FILTERS, filterCss, pick, record } from '../../lib/media';
 import { calm, span } from '../../lib/util';
 import { Icon } from '../../ui/controls';
+import { ask } from '../../ui/ask';
 import { toast } from '../../ui/toast';
 import { memo } from './kinds';
 import { cover, firstFrame } from './looks';
@@ -20,6 +21,8 @@ const MODES: [Mode, string, LucideIcon, string][] = [['vaivem', 'Vaivém', Loop,
 /** Colunas e linhas de cada grelha do mosaico. */
 const GRIDS: [number, number][] = [[1, 2], [2, 1], [1, 3], [2, 2], [2, 3]];
 const W = 1080, H = 1920, LONG = 60;
+/** Quanto se desliza para o lado, a gravar, até o botão ficar preso e o dedo poder descansar. */
+const HOLD = 92;
 const blobOf = (cv: HTMLCanvasElement, name = 'historia.jpg') => new Promise<File>((ok, no) => cv.toBlob((b) => (b ? ok(new File([b], name, { type: 'image/jpeg' })) : no(new Error(t('Não deu para guardar a fotografia. Tira outra, por favor.')))), 'image/jpeg', 0.92));
 /** Copia o centro da imagem para um retângulo, sem a deformar. */
 function fill(c: CanvasRenderingContext2D, el: CanvasImageSource, w: number, h: number, x: number, y: number, bw: number, bh: number, zoom = 1, flip = false) {
@@ -49,9 +52,9 @@ export async function galleryVideo(f: File, signal?: AbortSignal): Promise<Shot>
   }
 }
 
-export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { onShot: (s: Shot) => void; onWrite: () => void; onClose: () => void; draft: boolean; onDraft: () => void }) {
+export default function Camera({ onShot, onWrite, onClose, draft: saved, preview, onDraft, onDrop }: { onShot: (s: Shot) => void; onWrite: () => void; onClose: () => void; draft: boolean; /** O rascunho em ponto pequeno. */ preview?: ReactNode; onDraft: () => void; onDrop?: () => void }) {
   const view = useRef<HTMLVideoElement>(null), board = useRef<HTMLCanvasElement>(null), stream = useRef<MediaStream>(undefined), run = useRef<{ stop: () => Promise<File>; at: number }>(undefined), alive = useRef(true), galleryRead = useRef<AbortController>(undefined);
-  const [had] = useState(kept.get), [front, setFront] = useState(had.front), [aim, setAim] = useState<{ x: number; y: number; n: number }>(), [error, setError] = useState(''), [ready, setReady] = useState(false), [mode, setMode] = useState<Mode>('normal'), [flash, setFlash] = useState(had.flash), [torch, setTorch] = useState(false), [delay, setDelay] = useState(had.delay), [lines, setLines] = useState(had.lines), [filter, setFilter] = useState(''), [zoom, setZoom] = useState(1), [left, setLeft] = useState(0), [on, setOn] = useState(false), [secs, setSecs] = useState(0), [white, setWhite] = useState(false), [work, setWork] = useState(''), [grid, setGrid] = useState(0), [tiles, setTiles] = useState<HTMLCanvasElement[]>([]), [first, setFirst] = useState<{ shot: Shot; url: string }>(), [shape, setShape] = useState(W / H), [tries, setTries] = useState(0);
+  const [had] = useState(kept.get), [front, setFront] = useState(had.front), [aim, setAim] = useState<{ x: number; y: number; n: number }>(), [error, setError] = useState(''), [ready, setReady] = useState(false), [mode, setMode] = useState<Mode>('normal'), [flash, setFlash] = useState(had.flash), [torch, setTorch] = useState(false), [delay, setDelay] = useState(had.delay), [lines, setLines] = useState(had.lines), [filter, setFilter] = useState(''), [zoom, setZoom] = useState(1), [left, setLeft] = useState(0), [on, setOn] = useState(false), [secs, setSecs] = useState(0), [white, setWhite] = useState(false), [work, setWork] = useState(''), [grid, setGrid] = useState(0), [tiles, setTiles] = useState<HTMLCanvasElement[]>([]), [first, setFirst] = useState<{ shot: Shot; url: string }>(), [shape, setShape] = useState(W / H), [tries, setTries] = useState(0), [draft, setDraft] = useState(saved), [pull, setPull] = useState(0), [free, setFree] = useState(false);
   // A 1× vê-se tudo o que a câmara vê: ao alto enche a tela, deitada cabe inteira. O zoom conta a partir daí.
   const base = firstFrame({ w: shape, h: 1 }).size, wide = shape >= 0.8, back = useRef<HTMLVideoElement>(null), measure = (e: SyntheticEvent<HTMLVideoElement>) => { const { videoWidth: w, videoHeight: h } = e.currentTarget; if (w && h) setShape(w / h); };
   const live = useRef({ zoom, front, filter }); live.current = { zoom, front, filter };
@@ -119,7 +122,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
     void track!.applyConstraints({ advanced: [{ pointsOfInterest: [{ x: front ? 1 - x : x, y }], focusMode: can.focusMode.includes('single-shot') ? 'single-shot' : 'continuous' } as MediaTrackConstraintSet] }).catch(() => {});
   };
   const start = () => { const m = stream.current; if (!ready || run.current || work || !m?.active || !canRecord()) return; run.current = { ...record(m, 'video'), at: Date.now() }; setSecs(0); setOn(true); feel('agarra'); if (flash && torch) void m.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] }).catch(() => {}); };
-  const stop = async () => { const r = run.current, v = view.current!; if (!r) return; run.current = undefined; setOn(false); const w = v.videoWidth, h = v.videoHeight, dur = (Date.now() - r.at) / 1000, file = await r.stop(); if (alive.current && file.size) onShot({ file, w, h, dur, frame: { x: 0.5, y: 0.5, size: firstFrame({ w, h }).size * zoom, turn: 0, ...(front && { flip: true }) }, ...look() }); };
+  const stop = async () => { const r = run.current, v = view.current!; if (!r) return; run.current = undefined; setOn(false); setPull(0); setFree(false); const w = v.videoWidth, h = v.videoHeight, dur = (Date.now() - r.at) / 1000, file = await r.stop(); if (alive.current && file.size) onShot({ file, w, h, dur, frame: { x: 0.5, y: 0.5, size: firstFrame({ w, h }).size * zoom, turn: 0, ...(front && { flip: true }) }, ...look() }); };
   useEffect(() => { if (!on) return; const k = setInterval(() => { const n = (Date.now() - (run.current?.at ?? Date.now())) / 1000; setSecs(n); if (n >= LONG) void stop(); }, 100); return () => clearInterval(k); }, [on]);
   /** Vaivém: vinte imagens seguidas, para a frente e para trás, gravadas num vídeo curto sem som. */
   const bounce = async () => {
@@ -151,25 +154,34 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
     onWheel: (e: React.WheelEvent) => setZoom(limit(zoom * (1 - e.deltaY / 600))),
   };
   // ---------- o botão: um toque fotografa, manter grava, e subir o dedo enquanto grava aproxima ----------
-  const press = useRef<{ timer?: ReturnType<typeof setTimeout>; held: boolean; y: number; zoom: number }>({ held: false, y: 0, zoom: 1 });
+  // Deslizar para o lado prende a gravação: larga-se o dedo e ela continua, até se tocar para parar.
+  const press = useRef<{ timer?: ReturnType<typeof setTimeout>; held: boolean; /** O toque que prendeu também acaba num clique, e esse não conta. */ skip?: boolean; x: number; y: number; zoom: number }>({ held: false, x: 0, y: 0, zoom: 1 });
   const shutter = {
-    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); press.current = { held: false, y: e.clientY, zoom }; if (mode === 'normal' && !on) press.current.timer = setTimeout(() => { press.current.held = true; start(); }, 280); },
-    onPointerMove: (e: PointerEvent) => { if (press.current.held && on) setZoom(limit(press.current.zoom + Math.max(0, press.current.y - e.clientY - 30) / 90)); },
+    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); press.current = { held: false, x: e.clientX, y: e.clientY, zoom }; if (mode === 'normal' && !on) press.current.timer = setTimeout(() => { press.current.held = true; start(); }, 280); },
+    onPointerMove: (e: PointerEvent) => { const p = press.current; if (!p.held || !on) return; const aside = Math.min(1, Math.max(0, p.x - e.clientX) / HOLD); if (aside >= 1) { p.held = false; p.skip = true; setFree(true); setPull(0); feel('agarra'); return; } setPull(aside); if (aside < 0.3) setZoom(limit(p.zoom + Math.max(0, p.y - e.clientY - 30) / 90)); },
     onPointerUp: () => { clearTimeout(press.current.timer); if (press.current.held) void stop(); },
     onPointerCancel: () => { clearTimeout(press.current.timer); if (press.current.held) void stop(); },
     // O teclado e os leitores de ecrã chegam por aqui, tal como o toque curto.
-    onClick: () => { if (press.current.held) { press.current.held = false; return; } if (mode === 'livre' || on) { if (on) void stop(); else void count().then((ok) => ok && start()); return; } void photo(); },
+    onClick: () => { if (press.current.skip) { press.current.skip = false; return; } if (press.current.held) { press.current.held = false; return; } if (mode === 'livre' || on) { if (on) void stop(); else void count().then((ok) => ok && start()); return; } void photo(); },
   };
-  const times = zoom.toLocaleString(locale, { maximumFractionDigits: 1 }), at = FILTERS.findIndex(([k]) => k === filter), busy = on || !!work || left > 0, dials = useRef<HTMLDivElement>(null), rest = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const at = FILTERS.findIndex(([k]) => k === filter), busy = on || !!work || left > 0, dials = useRef<HTMLDivElement>(null), rest = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // O zoom com o polegar: tocar salta para uma medida, arrastar por cima vai a qualquer outra.
+  const stops = wide && !tiled && !first ? [1, cover(shape)] : [1, 2, 4], here = stops.findLastIndex((z) => zoom >= z - 0.05), said = (z: number) => z.toLocaleString(locale, { maximumFractionDigits: 1 }), slide = useRef({ x: 0, zoom: 1, far: false }), dial = {
+    onPointerDown: (e: PointerEvent) => { slide.current = { x: e.clientX, zoom, far: false }; },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => { const s = slide.current, dx = e.clientX - s.x; if (!e.buttons || (!s.far && Math.abs(dx) < 8)) return; if (!s.far) { s.far = true; e.currentTarget.setPointerCapture(e.pointerId); } const z = limit(s.zoom * 2 ** (dx / 80)); if (stops.some((k) => (k - zoom) * (k - z) < 0)) feel('passo'); setZoom(z); },
+    onClickCapture: (e: React.MouseEvent) => { if (slide.current.far) { slide.current.far = false; e.stopPropagation(); } },
+  };
+  const discard = async () => { if (await ask({ title: t('Deitar fora este rascunho?'), yes: t('Deitar fora'), danger: true })) { setDraft(false); onDrop?.(); } };
   useEffect(() => { dials.current?.scrollTo({ left: at * 68, behavior: calm() ? 'auto' : 'smooth' }); }, [at]);
   return (
     <>
       <div className="h-quadro"><div className="h-tela h-camara" data-frente={front || undefined}>
-        {first ? <><img src={first.url} alt="" className="h-primeira h-atras" /><img src={first.url} alt="" className="h-primeira" style={{ transform: `scale(${first.shot.frame!.size})` }} /></> : wide && !tiled && !error && <video ref={back} aria-hidden autoPlay muted playsInline className="h-visor h-atras" style={front ? { scale: '-1 1' } : undefined} />}
+        {first ? <><img src={first.url} alt="" className="h-primeira h-tras" /><img src={first.url} alt="" className="h-primeira" style={{ transform: `scale(${first.shot.frame!.size})` }} /></> : wide && !tiled && !error && <video ref={back} aria-hidden autoPlay muted playsInline className="h-visor h-tras" style={front ? { scale: '-1 1' } : undefined} />}
         <video ref={view} autoPlay muted playsInline aria-label={t('Imagem da câmara')} className="h-visor" data-canto={!!first || undefined} hidden={tiled || !!error} onLoadedMetadata={measure} onResize={measure} style={{ filter: filterCss(filter), transform: `scale(${front ? -1 : 1}, 1) scale(${first ? 1 : base * zoom})`, ...(first && wide && { aspectRatio: shape }) }} />
         <canvas ref={board} className="h-visor" hidden={!tiled || !!error} />
         {!error && <div className="h-toque" {...pad} />}
         {lines && <span aria-hidden className="h-regra" />}{aim && <span key={aim.n} aria-hidden className="h-mira" style={{ left: `${aim.x * 100}%`, top: `${aim.y * 100}%` }} />}{white && <span aria-hidden className="h-clarao" />}
+        {!ready && !error && <p className="h-liga" role="status">{t('A ligar a câmara…')}</p>}
         {error && <div className="h-aviso"><strong>{t('Sem câmara')}</strong><p>{error}</p><span className="h-linha"><button type="button" className="h-pilula" onClick={() => void gallery()}><Icon as={ImagePlus} size={18} />{t('Escolher da galeria')}</button><button type="button" className="h-pilula" data-forte onClick={onWrite}><Icon as={Type} size={18} />{t('Escrever')}</button></span>{navigator.mediaDevices && <button type="button" className="h-fio" onClick={() => setTries(tries + 1)}>{t('Tentar outra vez')}</button>}</div>}
         {left > 0 && <span className="h-contagem" role="status" key={left}>{left}</span>}
         <div className="h-barra">
@@ -181,15 +193,16 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
           {!busy && mode !== 'normal' && !error && <p className="h-dica">{mode === 'duplo' && first ? t('Agora tu') : mode === 'mosaico' && tiles.length ? t('{a} de {b}. Não gostas de uma? Toca nela para a tirares.', { a: tiles.length, b: cells }) : t(MODES.find(([k]) => k === mode)![3])}</p>}
           {mode === 'mosaico' && !tiles.length && <div className="h-linha" role="group" aria-label={t('Grelha')}>{GRIDS.map(([a, b], i) => <button key={i} type="button" className="h-grelha" aria-label={t('{a} por {b}', { a, b })} aria-pressed={i === grid} onClick={() => setGrid(i)} style={{ gridTemplateColumns: `repeat(${a}, 1fr)` }}>{Array.from({ length: a * b }, (_, k) => <i key={k} />)}</button>)}</div>}
           {mode === 'mosaico' && !!tiles.length && <div className="h-linha"><button type="button" className="h-pilula" onClick={() => setTiles(tiles.slice(0, -1))}><Icon as={Undo2} size={16} />{t('Tirar a última')}</button><button type="button" className="h-pilula" onClick={() => setTiles([])}><Icon as={Trash2} size={16} />{t('Recomeçar')}</button></div>}
-          {!error && <button type="button" className="h-zoom" aria-label={t('Zoom {n}×', { n: times })} aria-pressed={zoom !== 1} onClick={() => setZoom(zoom !== 1 ? 1 : wide && !tiled && !first ? cover(shape) : 2)}>{times}×</button>}
+          {!error && (on && !free && mode === 'normal' ? <p className="h-dica">{pull > 0.3 ? t('Mais um pouco para prender') : t('Sobe o dedo para aproximar, desliza para o lado para prender')}</p> : <div className="h-zooms" role="group" aria-label={t('Aproximar')} {...dial}>{stops.map((z, i) => <button key={i} type="button" aria-label={t('Zoom {n}×', { n: said(z) })} aria-pressed={i === here} onClick={() => setZoom(z)}>{i === here ? `${said(zoom)}×` : said(z)}</button>)}</div>)}
           {!error && <div className="h-roda" data-grava={on || undefined}>
+            {on && !free && mode === 'normal' && <span aria-hidden className="h-tranca" style={{ '--p': pull } as CSSProperties}><Icon as={Lock} size={20} /></span>}
             <div ref={dials} className="h-filtros" onScroll={(e) => { const el = e.currentTarget; clearTimeout(rest.current); rest.current = setTimeout(() => { const k = FILTERS[Math.round(el.scrollLeft / 68)]?.[0]; if (k !== undefined) setFilter(k); }, 110); }}>{FILTERS.map(([k, name, css]) => <button key={k} type="button" aria-label={t('Filtro {name}', { name: t(name) })} aria-pressed={k === filter} onClick={() => setFilter(k)}><i style={{ filter: css }} /></button>)}</div>
             <button type="button" className="h-botao" data-modo={mode} data-grava={on || undefined} disabled={!ready || !!work || left > 0} aria-label={on ? t('Parar') : mode === 'livre' ? t('Gravar') : t('Fotografar')} {...shutter} style={{ '--feito': Math.min(1, secs / LONG) } as CSSProperties}>{mode === 'vaivem' && <Icon as={Loop} size={30} />}{mode === 'mosaico' && <Icon as={LayoutGrid} size={26} />}{mode === 'cabine' && <Icon as={GalleryVerticalEnd} size={26} />}{mode === 'livre' && !on && <i />}</button>
           </div>}
           {filter && !busy && <p className="h-dica" role="status">{t(FILTERS[at]![1])}</p>}
         </div>
       </div>
-      {!busy && !error && <div className="h-modos" role="group" aria-label={t('Modos')}>
+      {!busy && !error && <div className="h-modos" data-escolhido={mode !== 'normal' || undefined} role="group" aria-label={t('Modos')}>
         <button type="button" onClick={onWrite}><span className="h-b"><Icon as={Type} size={22} /></span><em>{t('Criar')}</em></button>
         {MODES.map(([k, name, icon]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => choose(k)}><span className="h-b"><Icon as={icon} size={22} /></span><em>{t(name)}</em></button>)}
         <button type="button" aria-pressed={lines} onClick={() => setLines(!lines)}><span className="h-b"><Icon as={Grid3x3} size={22} /></span><em>{t('Linhas')}</em></button>
@@ -197,7 +210,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
       </div>
       <div className="h-pe" data-vazio={busy || undefined}>
         <button type="button" className="h-b" aria-label={t('Galeria')} disabled={busy} onClick={() => void gallery()}><Icon as={ImagePlus} size={24} /></button>
-        <span className="h-meio">{draft ? <button type="button" className="h-pilula" onClick={onDraft}>{t('Continuar onde fiquei')}</button> : <em>{mode === 'normal' ? t('Toca para fotografar, mantém o dedo para gravar') : t(MODES.find(([k]) => k === mode)![1])}</em>}</span>
+        <span className="h-meio">{draft ? <span className="h-rascunho"><button type="button" onClick={onDraft}>{preview}<span><b>{t('Tens um rascunho')}</b><small>{t('Continuar onde ficaste')}</small></span></button><button type="button" aria-label={t('Deitar fora o rascunho')} onClick={() => void discard()}><Icon as={Trash2} size={18} /></button></span> : <em>{mode === 'normal' ? t('Toca para fotografar, mantém o dedo para gravar') : t(MODES.find(([k]) => k === mode)![1])}</em>}</span>
         <button type="button" className="h-b" aria-label={t('Trocar de câmara')} disabled={busy || !!error} onClick={() => { setFront(!front); setZoom(1); }}><Icon as={RefreshCw} size={24} /></button>
       </div>
     </>
