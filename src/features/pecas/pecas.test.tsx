@@ -32,6 +32,7 @@ it('a quantidade sobe, desce, respeita o mínimo e pode ficar sem limite', () =>
   render(<One />); fireEvent.click(screen.getByRole('button', { name: 'Mais' })); expect(said.at(-1)).toBe('3');
   fireEvent.click(screen.getByRole('button', { name: '10' })); expect(screen.getByLabelText<HTMLInputElement>('Lugares').value).toBe('10');
   fireEvent.click(screen.getByRole('button', { name: 'Sem limite' })); expect(said.at(-1)).toBe('');
+  fireEvent.click(screen.getByRole('button', { name: 'Mais' })); expect(said.at(-1)).toBe('1');
 });
 it('um toque não confirma; deslizar até ao fim ou carregar com o teclado confirma uma vez', () => {
   const done = vi.fn(), { container } = render(<Deslizar onDone={done}>Desliza para começar</Deslizar>), b = screen.getByRole('button'); Object.defineProperty(container.firstElementChild!, 'clientWidth', { value: 356 });
