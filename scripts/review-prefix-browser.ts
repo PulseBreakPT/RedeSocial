@@ -81,6 +81,9 @@ try{
  const run=async(expression:string)=>{const r=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error('Synthetic browser assertion failed.');return r.result.value;};
  const until=async(expression:string)=>{const end=Date.now()+20000;while(Date.now()<end){if(await run(expression).catch(()=>false))return;await wait(100);}throw Error('Synthetic browser readiness timeout.');};
  const visit=async(path:string)=>{await cdp('Page.navigate',{url:localOrigin+path});await until('document.readyState==="complete" && location.pathname==='+JSON.stringify(path));};
+ // A app recarrega-se sozinha quando a sessão acaba (aviso «saiu»), o que corta um
+ // pedido a meio. Quem termina sessões e confirma o resultado fá-lo numa página parada.
+ const still=()=>visit('/robots.txt');
  const post=(path:string,data:unknown,headers:Record<string,string>={})=>run('fetch('+JSON.stringify(path)+',{method:"POST",headers:'+JSON.stringify({'content-type':'application/json',...headers})+',body:'+JSON.stringify(JSON.stringify(data))+'}).then(async r=>({status:r.status,body:await r.text()}))');
  const login=(prefix:string,password:string)=>post(prefix+'api/auth/login',{who:FIXTURES.principal.handle,password});
  const account=async(prefix:string)=>{const result=await post(prefix+'api/rpc/getMe',{});return result.status;};
@@ -130,18 +133,18 @@ try{
  assert(cookies.some(c=>c.name==='__Secure-lusorae-review-proof'&&c.path===REVIEW_RESERVED&&c.httpOnly&&c.secure));
  assert.equal(await run('Array.from(document.querySelectorAll("a[href]")).filter(a=>a.origin===location.origin && !a.pathname.startsWith('+JSON.stringify(REVIEW_BASE)+')).length'),0);
  await cdp('Page.reload',{ignoreCache:true});await until('document.readyState==="complete"');assert.equal(await account(REVIEW_BASE),200);
- assert.equal((await post(REVIEW_BASE+'api/auth/logout',{all:true})).status,200);
+ await still();assert.equal((await post(REVIEW_BASE+'api/auth/logout',{all:true})).status,200);
  assert.equal(await account(REVIEW_BASE),401);assert.equal(await account('/'),200);
  // Re-enter the synthetic application account, then exercise the separate
  // proof exit action without following into the intentional Basic prompt.
  await visit(REVIEW_BASE+'entrar');assert.equal((await login(REVIEW_BASE,reviewSecrets.passwords.principal)).status,200);
  await visit(REVIEW_BASE+'definicoes/aplicacao');
  await until('!!document.querySelector('+JSON.stringify('form[action="/__lusorae_review/exit"] button[type=submit]')+')');
- await run('fetch("/__lusorae_review/exit",{method:"POST",redirect:"manual"}).then(()=>true)');
+ await still();await run('fetch("/__lusorae_review/exit",{method:"POST",redirect:"manual"}).then(()=>true)');
  assert.equal(await account(REVIEW_BASE),403);assert.equal(await account('/'),200);
  const remaining=(await cdp('Network.getAllCookies')).cookies as {name:string}[];
  assert(!remaining.some(c=>c.name.startsWith('__Secure-lusorae-review-')));
- await visit('/');await until('!!localStorage.getItem("largo:dentro")');assert.equal((await post('/api/auth/logout',{all:true})).status,200);assert.equal(await account('/'),401);
+ await visit('/');await until('!!localStorage.getItem("largo:dentro")');await still();assert.equal((await post('/api/auth/logout',{all:true})).status,200);assert.equal(await account('/'),401);
  assert.equal(external.size,0,'unexpected outbound browser destination');
  console.log('Chromium synthetic review fixture: root SW active, independent cookies/storage, routes, refresh and logout; no external browser destination.');
 }catch(error){originalFailure=error;throw error;}
