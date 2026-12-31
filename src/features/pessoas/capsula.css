@@ -1,0 +1,12 @@
+/* Uma cápsula fechada parece fechada: o selo, o tempo que falta e quem já lá pôs a sua parte. */
+.ps-capsula { display: grid; gap: 24px; padding: 24px; } .ps-capsula > header { display: flex; align-items: center; gap: 16px; } .ps-capsula > header > div { flex: 1; min-width: 0; } .ps-capsula h2, .ps-abrir h2 { overflow-wrap: anywhere; color: var(--ink); font: 700 20px/1.25 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.02em; } .ps-capsula small { color: var(--muted); font-size: 13px; }
+.ps-capsula > header > i, .ps-abrir > i { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--soft); color: var(--link); box-shadow: inset 0 0 0 4px var(--paper), 0 0 0 2px var(--soft); }
+.ps-falta { display: grid; gap: 12px; } .ps-falta p { display: flex; align-items: baseline; gap: 8px; color: var(--second); font-size: 16px; } .ps-falta b { color: var(--ink); font: 700 49px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.ps-falta > div { height: 8px; overflow: hidden; border-radius: 99px; background: var(--hover); } .ps-falta > div > span { display: block; height: 100%; border-radius: inherit; background: var(--link); }
+.ps-capsula > ul { display: flex; flex-wrap: wrap; gap: 16px; } .ps-capsula li { display: grid; justify-items: center; width: 64px; text-align: center; } .ps-capsula li > span { position: relative; opacity: .5; filter: grayscale(1); } .ps-capsula li[data-pos] > span { opacity: 1; filter: none; }
+.ps-capsula li b { max-width: 100%; margin-top: 8px; overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } .ps-capsula li small { font-size: 12px; } .ps-capsula li span > i { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid var(--paper); border-radius: 50%; background: var(--link); color: var(--paper); }
+.ps-pe { display: flex; flex-wrap: wrap; gap: 8px; }
+.ps-abrir { display: grid; justify-items: center; gap: 12px; padding: 40px 24px; text-align: center; } .ps-abrir p { max-width: 44ch; margin-bottom: 8px; color: var(--second); }
+.ps-dentro { animation: ps-revela .46s cubic-bezier(.3,.3,.1,1); } @keyframes ps-revela { from { opacity: 0; translate: 0 16px; } }
+@media (max-width: 640px) { .ps-capsula { padding: 16px; } }
+@media (prefers-reduced-motion: reduce) { .ps-dentro { animation: none; } } html[data-calmo='1'] .ps-dentro { animation: none; }

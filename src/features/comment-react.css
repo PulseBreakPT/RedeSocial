@@ -10,7 +10,7 @@
 @keyframes r-sobe { from { opacity: 0; transform: translateY(8px) scale(.6); } }
 
 .r-balao { position: relative; max-width: 100%; min-width: 0; } .r-balao + * { flex-shrink: 0; } .r-balao:has(> .r-conta) { margin-bottom: 10px; }
-.r-conta { position: absolute; right: -6px; bottom: -14px; display: flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 5px 2px 3px; border: 1px solid var(--edge); border-radius: 99px; background: var(--paper); color: var(--second); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.r-conta::after { content: ''; position: absolute; inset: -9px -7px; }
-.r-conta > span { display: flex; } .r-conta svg + svg { margin-left: -5px; }
+button.r-conta { position: absolute; right: -6px; bottom: -14px; display: flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 5px 2px 3px; border: 1px solid var(--edge); border-radius: 99px; background: var(--paper); color: var(--second); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+button.r-conta::after { content: ''; position: absolute; inset: -9px -7px; }
+button.r-conta > span { display: flex; } button.r-conta svg + svg { margin-left: -5px; }
 @media (prefers-reduced-motion: reduce) { .r-caras button { animation: none; transition: none; } }
