@@ -3,16 +3,16 @@ import { c } from './tokens.stylex';
 
 /** A moldura segue o tema: branca de dia e preta no escuro; o menu lateral é sempre preto (global.css). Só leva o que difere da folha: o resto o createTheme repõe. */
 export const deckTheme = stylex.createTheme(c, {
-  paper: 'light-dark(#ffffff, #292929)',
-  inset: 'light-dark(#f6f6f6, #292929)',
-  hover: 'light-dark(#e6e6e6, #424242)',
-  edge: 'light-dark(#d7d7d7, #424242)',
-  rule: 'light-dark(#d7d7d7, #424242)',
-  field: 'light-dark(#767676, #939393)',
-  ink: 'light-dark(#191919, #ffffff)',
-  muted: 'light-dark(#5c5c5c, #c9c9c9)',
-  faint: 'light-dark(#5c5c5c, #b8b8b8)',
-  soft: 'light-dark(#e2e9fd, #292929)',
+  paper: 'light-dark(#ffffff, #23262f)',
+  inset: 'light-dark(#f4f6f9, #23262f)',
+  hover: 'light-dark(#e4e8ef, #3b3f4b)',
+  edge: 'light-dark(#d5dae4, #3b3f4b)',
+  rule: 'light-dark(#d5dae4, #3b3f4b)',
+  field: 'light-dark(#737987, #8b91a0)',
+  ink: 'light-dark(#14171f, #f8f9fc)',
+  muted: 'light-dark(#565b68, #c4c9d4)',
+  faint: 'light-dark(#565b68, #b0b6c3)',
+  soft: 'light-dark(#e0e8fd, #1f2944)',
   live: 'light-dark(#0f6a3b, #43cf89)',
   saved: 'light-dark(#8a5200, #f2b93b)',
 });
@@ -22,5 +22,5 @@ export const night = [deckTheme, only.dark];
 
 /** Contraste reforçado: textos secundários e contornos mais fortes. */
 export const contrast = stylex.createTheme(c, {
-  ink: 'light-dark(#000000, #ffffff)', second: 'light-dark(#191919, #ffffff)', muted: 'light-dark(#292929, #e1e1e1)', faint: 'light-dark(#343434, #d7d7d7)', edge: 'light-dark(#888888, #939393)', rule: 'light-dark(#b2b2b2, #646464)', field: 'light-dark(#464646, #c3c3c3)', link: 'light-dark(#173a9e, #c3d2ff)', wash: 'light-dark(#ffffff, #000000)', paper: 'light-dark(#ffffff, #111111)',
+  ink: 'light-dark(#000000, #ffffff)', second: 'light-dark(#14171f, #f8f9fc)', muted: 'light-dark(#292929, #e1e1e1)', faint: 'light-dark(#343434, #d7d7d7)', edge: 'light-dark(#888888, #939393)', rule: 'light-dark(#b2b2b2, #646464)', field: 'light-dark(#464646, #c3c3c3)', link: 'light-dark(#173a9e, #c3d2ff)', wash: 'light-dark(#ffffff, #000000)', paper: 'light-dark(#ffffff, #111111)',
 });

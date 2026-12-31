@@ -1,9 +1,9 @@
 [data-area], [data-barra], [data-corpo], [data-abas], .x-palco {
-  --folha: light-dark(#fff, #191919);
-  --rio: light-dark(#f5f6f8, #101010);
-  --linha: light-dark(#e5e7eb, #393939);
+  --folha: light-dark(#fff, #171a21);
+  --rio: light-dark(#f5f6f8, #0c0e13);
+  --linha: light-dark(#e5e7eb, #373c48);
   --azul: light-dark(var(--marca), #aec1f7);
-  --apoio: light-dark(#595d65, #ccc);
+  --apoio: light-dark(#595d65, #c0c5d1);
 }
 header[data-area], header[data-barra] {
   background: var(--folha);

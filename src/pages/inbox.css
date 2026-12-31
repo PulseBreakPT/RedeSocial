@@ -17,7 +17,7 @@
 [data-caixa] { min-width: 0; }
 [data-caixa] [data-notas-caixa] {
   scroll-snap-type: x proximity; scroll-padding-inline: 10px;
-  border-bottom: 1px solid light-dark(#e6e7ea, #3a3a3a); padding-bottom: 6px;
+  border-bottom: 1px solid light-dark(#e6e7ea, #343843); padding-bottom: 6px;
 }
 [data-notas-caixa] > li { scroll-snap-align: start; }
 [data-notas-caixa] > li > button { width: 104px; }
