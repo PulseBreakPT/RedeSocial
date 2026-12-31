@@ -9,3 +9,13 @@
 .q-pasta:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 4px; }
 @media (hover: hover) { .q-pasta:hover { translate: 0 -4px; } .q-pasta:hover::before { background: #2a5cea; } }
 @media (max-width: 640px) { .q-pastas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; } }
+/* Fazer uma coleção nova, no lugar da próxima pasta. */
+.gd-nova > span { border: 2px dashed light-dark(#c5cad3, #4a505e); background: none !important; } .gd-nova::before { content: none; } .gd-nova > span { border-radius: 16px !important; }
+/* Uma coleção aberta: a capa em grande, com o nome por cima. */
+.gd-capa { position: relative; display: grid; align-content: end; gap: 8px; min-height: 280px; padding: 24px; overflow: hidden; border-radius: 16px; background: #0f1117; color: #fff; }
+.gd-tela { position: absolute; inset: 0; } .gd-tela::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f111766, #0f111726 32%, #0f1117f2 90%); }
+.gd-capa > :not(.gd-tela) { position: relative; } .gd-capa > .gd-opcoes { position: absolute; top: 16px; right: 16px; border-radius: 99px; background: #0f1117b3; } .gd-opcoes button { color: #fff; }
+.gd-capa h2 { font: 700 49px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; text-wrap: balance; overflow-wrap: anywhere; } .gd-capa p { color: #e4e7ee; font-size: 16px; } .gd-com { display: flex; align-items: center; gap: 12px; min-height: 32px; color: #e4e7ee; font-size: 14px; font-weight: 600; }
+/* Lembretes: a hora a que me vão tocar, por cima de cada publicação. */
+.gd-lembra { display: grid; } .gd-lembra > p { display: flex; align-items: center; gap: 12px; padding: 16px 24px 28px; margin-bottom: -16px; border-radius: 16px 16px 0 0; background: #0f1117; color: #fff; } .gd-lembra > p b { font: 700 25px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; } .gd-lembra > p span { color: #c0c5d1; font-size: 14px; font-weight: 600; } .gd-lembra > :last-child { position: relative; }
+@media (max-width: 640px) { .gd-capa { min-height: 240px; padding: 16px; border-radius: 0 0 16px 16px; } .gd-capa h2 { font-size: 39px; } .gd-lembra > p { padding-inline: 16px; } }

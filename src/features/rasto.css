@@ -1,0 +1,21 @@
+/* O que gostei e o que vi: quadros, com a marca que lá deixei. */
+.ac-n { display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 99px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ac-quadros { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr)); gap: 8px; padding: 0 24px 24px; }
+.ac-quadros > li { position: relative; display: grid; aspect-ratio: 4 / 5; min-width: 0; }
+.ac-quadros > li > :is(a, .ac-foi) { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-width: 0; min-height: 0; padding: 16px; overflow: hidden; border-radius: 16px; transition: scale .24s; } .ac-quadros > li > :is(a, .ac-foi):not([data-cor], [data-foto]) { background-color: light-dark(#f2f3f6, #20232c); color: light-dark(#0f1117, #fff); }
+.ac-quadros > li > a:is([data-cor], [data-foto]) { color: #fff; } .ac-quadros > li > a:active { scale: .98; } .ac-quadros > li > a:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.ac-foto { position: absolute; inset: 0; transition: scale .46s cubic-bezier(.3,.3,.1,1); } .ac-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f11178c, #0f111700 34%, #0f111700 40%, #0f1117eb 92%); } .ac-quadros a:hover .ac-foto { scale: 1.04; }
+.ac-quadros strong { position: relative; display: -webkit-box; padding-right: 24px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 6; font: 700 16px/1.25 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.ac-quadros [data-foto] strong { margin-top: auto; padding: 0; -webkit-line-clamp: 2; font-size: 14px; }
+.ac-de { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 0 8px; } .ac-de b { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; } .ac-de small { grid-column: 1 / -1; margin-top: 4px; font-size: 12px; }
+.ac-de i, .ac-foi > i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #0f1117; color: #fff; } .ac-de i[data-gosto] { background: #c8232c; }
+.ac-foi { color: light-dark(#595d65, #c0c5d1) !important; font-size: 14px; }
+.ac-quadros > li > button { position: absolute; top: 8px; right: 8px; width: 32px; min-width: 32px; height: 32px; min-height: 32px; border-radius: 50%; background: #0f1117b3; color: #fff; }
+.ac-quadros > li > button::before { content: ''; position: absolute; inset: -8px; } .ac-quadros > li > button:hover { background: #c8232c; }
+/* O que escrevi: a publicação citada e a minha fala por baixo, do meu lado. */
+.ac-falas { display: grid; gap: 24px; padding: 0 24px 24px; } .ac-falas > li { display: grid; gap: 8px; min-width: 0; }
+.ac-cita { display: flex; gap: 12px; justify-self: start; max-width: 85%; min-width: 0; padding: 12px 16px; border-radius: 16px 16px 16px 6px; background: light-dark(#f2f3f6, #20232c); transition: background-color .22s; } a.ac-cita:hover { background: light-dark(#e5e7eb, #2b2f3a); } a.ac-cita:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.ac-cita > span:last-child { display: grid; min-width: 0; font-size: 14px; line-height: 1.4; } .ac-cita > span > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: light-dark(#4b5059, #c0c5d1); overflow-wrap: anywhere; }
+.ac-minha { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; } .ac-minha > span { display: grid; gap: 4px; max-width: 78%; min-width: 0; padding: 12px 16px; border-radius: 16px 16px 6px 16px; background: light-dark(#0f1117, #3b3f4b); color: #fff; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; } .ac-minha small { color: #c0c5d1; font-size: 12px; }
+@media (max-width: 640px) { .ac-quadros { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 12px 16px; } .ac-quadros > li > :is(a, .ac-foi) { padding: 12px; } .ac-falas { padding: 0 16px 16px; } .ac-cita { max-width: 92%; } }
+@media (prefers-reduced-motion: reduce) { .ac-foto, .ac-quadros > li > a { transition: none; } }

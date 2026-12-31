@@ -1,6 +1,7 @@
 import './entrada.css';
 import './profile.css';
 import { drawn } from '../ui/floor';
+import { Mural as Photos } from '../features/Mural';
 import { coverStyle } from '../features/coverArt';
 import { DeadEnd } from '../features/society';
 import { Bond, FaceRail } from '../features/social';
@@ -166,10 +167,7 @@ function Circle({ who }: { who: Who }) {
 const narrow = stylex.create({ under: { display: { default: 'none', [bp.medium]: 'block' } }, wide: { display: { default: 'block', [bp.medium]: 'none' } }, bit: { display: 'inline-flex', alignItems: 'center', gap: 8 }, circle: { marginTop: 18, marginInline: { default: -24, [bp.phone]: -16 } }, faces: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px 8px' }, face: { display: 'grid', justifyItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, borderRadius: 12, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link } });
 const emojiOf = (story?: Story) => story?.stickers.find((k) => k.kind === 'emoji')?.text;
 /** Sem capa escolhida, são as fotografias que a pessoa já partilhou com quem está a ver que enchem a entrada. */
-function Mural({ who }: { who: Who }) {
-  const list = usePages('getPosts', { author: who.id, show: 'multimedia' }).data?.pages[0]?.items.filter((p) => !p.sensitive && !p.repostOf).flatMap((p) => p.media.filter((m) => m.kind === 'foto')).slice(0, 4);
-  return list?.length ? <div data-cobre className="p-mural" aria-hidden><div data-capa data-n={list.length}>{list.map((m) => <span key={m.id}><Photo id={m.id} alt="" /></span>)}</div></div> : <Cover backdrop={coverStyle(-1, true) ?? drawn()} tone={who.tone} />;
-}
+const Mural = ({ who }: { who: Who }) => <Photos posts={usePages('getPosts', { author: who.id, show: 'multimedia' }).data?.pages[0]?.items}><Cover backdrop={coverStyle(-1, true) ?? drawn()} tone={who.tone} /></Photos>;
 /** As últimas fotografias, ao lado do que a pessoa escreve. Fica já pedido o que o separador das fotografias mostra. */
 function Shots({ who, all }: { who: Who; all: () => void }) {
   const list = usePages('getPosts', { author: who.id, show: 'multimedia' }).data?.pages[0]?.items.slice(0, 9);

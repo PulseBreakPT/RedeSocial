@@ -6,9 +6,6 @@
 /* Pedidos de amizade: uma linha por pessoa, com a resposta ao lado. No telemóvel, por baixo do nome. */
 @media (max-width: 640px) { /* Criar em ecrã inteiro, como quem abre uma folha em branco. */ dialog[data-nasce][data-folha] { inset: 0; width: 100%; max-width: none; height: calc(100dvh - var(--teclado, 0px)); max-height: none !important; margin: 0; border-radius: 0; } dialog[data-nasce] > div { height: 100%; max-height: none; border-radius: 0; } /* O que se junta fica junto ao polegar. */ dialog[data-nasce] > div > div { display: flex; flex-direction: column; } dialog[data-nasce] form { flex: 1; display: flex; flex-direction: column; } dialog[data-nasce] form > :last-child { margin-top: auto; } }
 /* O dia assenta no canto da capa e o texto ocupa a largura toda. */
-.x-melhor > ul { grid-template-columns: 1fr; }
-.x-melhor > ul { max-width: 460px; padding-inline: 24px; }
-@media (max-width: 640px) { .x-melhor > ul { max-width: none; padding-inline: 16px; } }
 /* Os detalhes da conversa: a cara no preto e, por baixo, cada assunto no seu cartão. */
 .x-ficha { display: grid; justify-items: center; gap: 4px; padding: 24px 16px; color: #fff; text-align: center; }
 .x-ficha strong { margin-top: 12px; font: 700 25px/1.15 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; overflow-wrap: anywhere; }

@@ -4,24 +4,23 @@ import { seek } from '../../core/sinais';
 import { Care, TITLE } from '../features/Amparo';
 import { When } from '../ui/When';
 import { Subjects } from '../features/Subjects';
-import { Club, Clubs } from '../features/rows';
+import { Melhor } from '../features/Melhor';
 import { useView } from '../lib/view';
 import * as stylex from '@stylexjs/stylex';
-import { Quote, Search as SearchIcon, Bookmark, BookmarkCheck, CalendarDays, Clapperboard, Clock, FileText, Hash, History, Image, MessageCircle, SearchX, UserRound, UsersRound, X } from 'lucide-react';
+import { Quote, Bookmark, BookmarkCheck, CalendarDays, Clapperboard, Clock, FileText, Hash, History, Image, MessageCircle, SearchX, UserRound, UsersRound, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigationType, useSearchParams } from 'react-router';
 import { rpc, type Out } from '../api/backend';
 import { useGet, useGetIf } from '../api/queries';
 import { Near } from '../features/Near';
-import '../features/trending.css';
-import { INK } from '../features/ink';
 import { groupCrowd, groupKind } from '../features/groupWords';
 import { JoinButton } from '../features/join';
-import { Aside, PersonCard, PersonRow, Cards } from '../features/people';
+import { Aside, PersonCard, PersonRow, Rail } from '../features/people';
+import { Mosaic } from '../features/Mosaic';
 import { PostCard } from '../features/PostCard';
 import { pickPeople } from '../features/pick';
 import { Columns, Failed, Found } from '../features/PostList';
-import { t } from '../lib/i18n';
+import { locale, t } from '../lib/i18n';
 import {useRemoteTerm} from '../lib/remoteSearch';
 import { past, savedSearches as stored } from '../lib/past';
 import { ago, fold, fullDate, plural, shortDay } from '../lib/util';
@@ -35,7 +34,7 @@ import { toast } from '../ui/toast';
 import { Portas } from '../features/montra/descobrir';
 import '../features/plus.css';
 import './search.css';
-import { Trending } from '../features/Trending';
+import { EmAlta } from '../features/EmAlta';
 
 /** Com o ano, quando não é o de agora. */
 const day = (ts: number) => (new Date(ts).getFullYear() === new Date().getFullYear() ? shortDay(ts) : `${shortDay(ts)} de ${new Date(ts).getFullYear()}`);
@@ -73,6 +72,8 @@ export default function Search() {
   const posts = tab === 'publicacoes' || tab === 'fotos' || tab === 'videos', all = (k: Tab, shown: number, n: number) => tab === 'tudo' && n > shown && <Button small variant="text" onClick={() => { setTab(k); scrollTo({ top: 0 }); }}>{t('Ver todos')}</Button>;
   // Quando um nome começa pelo que se escreveu, é quase sempre isso que se procura: vem à frente e em grande.
   const start = (name: string) => fold(name).split(' ').some((w) => w.startsWith(fold(term.replace(/^@/, '').trim()))), best = tab === 'tudo' && term.length > 1 ? data : undefined, near = best?.people.find((p) => start(p.name) || fold(p.handle).startsWith(fold(term.replace(/^@/, '')))), gang = near ? undefined : best?.groups.find((g) => start(g.name)), top = near ? { p: near, g: undefined } : gang ? { p: undefined, g: gang } : undefined;
+  // Em Tudo, o que é para ver junta-se num mural à frente do que é para ler.
+  const pics = data?.posts.filter((p) => !p.sensitive && (p.words || p.media.some((m) => m.kind === 'foto'))) ?? [], seen = pics.length > 2 ? pics.slice(0, 7) : [];
   return (
     <Page title={t('Pesquisar')} above={<><form role="search" className="q-campo" onSubmit={ask}><SearchField label={t('Pesquisar ou perguntar')} autoFocus value={text} maxLength={80} onChange={setText} /></form>{!q && <div className="q-fila q-perto"><Near small /></div>}</>} tabs={q ? [{ id: 'tudo', label: t('Tudo') }, { id: 'pessoas', label: t('Pessoas'), icon: UserRound, count: found.pessoas }, { id: 'publicacoes', label: t('Publicações'), icon: FileText, count: found.publicacoes }, { id: 'fotos', label: t('Fotografias'), icon: Image, count: found.fotos }, { id: 'videos', label: t('Vídeos'), icon: Clapperboard, count: found.videos }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound, count: found.grupos }, { id: 'eventos', label: t('Eventos'), icon: CalendarDays, count: found.eventos }, { id: 'etiquetas', label: t('Etiquetas'), icon: Hash, count: found.etiquetas }, { id: 'mensagens', label: t('Mensagens'), icon: MessageCircle, count: found.mensagens }] : undefined} tab={tab} onTab={setTab} tabEnd={q.length > 2 && !worry ? <IconButton label={keep.includes(q) ? t('Deixar de guardar esta pesquisa') : t('Guardar esta pesquisa')} icon={keep.includes(q) ? BookmarkCheck : Bookmark} aria-pressed={keep.includes(q)} onClick={() => { const n = keep.includes(q) ? keep.filter((k) => k !== q) : [q, ...keep].slice(0, 20); setKeep(stored.write(n)); toast(n.includes(q) ? t('Guardada nesta sessão do separador.') : t('Já não está guardada.')); }} /> : undefined}>
       <Columns side={<Aside without={q ? undefined : 'tendencias'} />}>
@@ -81,9 +82,9 @@ export default function Search() {
           {keep.length > 0 && <Card style={gap.on}><Pad><Heading>{t('Pesquisas guardadas')}</Heading></Pad><ul>{keep.map((x) => <Row key={x} lead={<Icon as={Bookmark} />} title={x} onClick={() => setText(x)}><IconButton label={t('Deixar de guardar {v}', { v: x })} icon={X} size={18} onClick={() => { const n = keep.filter((o) => o !== x); stored.write(n); setKeep(n); }} /></Row>)}</ul></Card>}
           {old.length > 0 && <Card style={gap.on}><Pad><Heading action={<Button small variant="text" onClick={() => { past.write([]); setOld([]); }}>{t('Limpar')}</Button>}>{t('Pesquisas recentes')}</Heading></Pad><ul>{old.map((x) => <Row key={x} lead={known(x) ?? <Icon as={History} />} title={x} onClick={() => setText(x)}><IconButton label={t('Esquecer {v}', { v: x })} icon={X} size={18} onClick={() => { const n = old.filter((o) => o !== x); past.write(n); setOld(n); }} /></Row>)}</ul></Card>}
           <Portas ask={setText} />
-          {!!trends?.length && <Card><Pad><Heading>{t('Em alta')}</Heading></Pad><Trending trends={trends} /></Card>}
-          <Card><Pad><Heading>{t('Ou pergunta ao Lusorae')}</Heading></Pad><div className="a-perguntas" style={INK}>{ASKS.map((x) => <button key={x} type="button" onClick={() => setText(t(x))}><Icon as={SearchIcon} size={18} />{t(x)}</button>)}</div></Card>
-          {!!people?.length && <Card style={gap.on}><Pad><Heading action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{t('Se calhar conheces')}</Heading></Pad><ul>{people.slice(0, 4).map((p) => <PersonRow key={p.id} who={p} />)}</ul></Card>}
+          {!!trends?.length && <EmAlta trends={trends} />}
+          <Card data-peca="preto"><Pad><Heading>{t('Ou pergunta ao Lusorae')}</Heading></Pad><div className="pz-falas"><span>{t('Pergunta como se fosse a um amigo. Respondo com o que as pessoas já escreveram por cá.')}</span>{ASKS.map((x) => <button key={x} type="button" onClick={() => setText(t(x))}>{t(x)}</button>)}</div></Card>
+          {!!people?.length && <Card style={gap.on}><Pad><Heading action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{t('Se calhar conheces')}</Heading></Pad><Rail>{people.slice(0, 10).map((p) => <PersonCard key={p.id} who={p} drop rail />)}</Rail></Card>}
           <Card><Pad><Heading action={<GoButton small variant="text" to="/explorar">{t('Explorar')}</GoButton>}>{t('Ou escolhe um assunto')}</Heading></Pad><Subjects slim title={t('Assuntos')} /></Card>
           {!old.length && trends?.length === 0 && people?.length === 0 && <Card><Empty icon={UserRound} title={t('O que procuras?')}>{t('Escreve um nome, uma #etiqueta ou uma pergunta, como “quem recomenda um bom café em Braga?”.')}</Empty></Card>}
         </>}
@@ -97,15 +98,15 @@ export default function Search() {
         {data?.maybe && !answer && !worry && <Card><Pad><Text>{t('Querias dizer')} <button type="button" onClick={() => setText(data.maybe!)} {...stylex.props(gap.pick)}>{data.maybe}</button>?</Text></Pad></Card>}
         {!error && !none && here === 0 && (!chatPending || anyResults) && tab !== 'mensagens' && <Card><Empty icon={SearchX} title={t('Aqui não encontrámos nada para “{q}”', { q })} action={sieved ? <Button onClick={clean}>{t('Tirar os filtros')}</Button> : <Button onClick={() => setTab('tudo')}>{t('Ver tudo o que há')}</Button>}>{sieved ? t('Se calhar são os filtros que estão a esconder o que procuras.') : anyResults ? t('Mas há resultados nos outros separadores.') : t('Tenta com menos palavras ou escreve de outra maneira.')}</Empty></Card>}
         {none && !answer && !worry && <Card><Empty icon={SearchX} title={t('Não encontrámos nada para “{q}”', { q })}>{t('Tenta com menos palavras ou escreve de outra maneira.')}</Empty></Card>}
-        {top && <Card data-peca="preto"><Pad><Heading>{t('O mais parecido')}</Heading></Pad>{top.p ? <div className="x-melhor"><Cards><PersonCard who={top.p} /></Cards></div> : <div className="x-melhor"><Clubs><Club group={top.g!} /></Clubs></div>}</Card>}
-        {show('pessoas') && !!data?.people.length && !(top?.p && data.people.length === 1) && <Card><Pad><Heading action={all('pessoas', 4, data.people.length)}>{t('Pessoas')}</Heading></Pad><ul>{data.people.filter((p) => p !== top?.p).slice(0, tab === 'tudo' ? 4 : 40).map((p) => <PersonRow key={p.id} who={p} />)}</ul></Card>}
+        {top && <Melhor {...top} />}
+        {show('pessoas') && !!data?.people.length && !(top?.p && data.people.length === 1) && <Card style={tab === 'tudo' && gap.on}><Pad><Heading action={all('pessoas', 8, data.people.length)}>{t('Pessoas')}</Heading></Pad>{tab === 'tudo' ? <Rail>{data.people.filter((p) => p !== top?.p).slice(0, 8).map((p) => <PersonCard key={p.id} who={p} rail />)}</Rail> : <ul>{data.people.slice(0, 40).map((p) => <PersonRow key={p.id} who={p} />)}</ul>}</Card>}
         {show('etiquetas') && !!data?.tags.length && <Card><Pad><Heading action={all('etiquetas', 4, data.tags.length)}>{t('Etiquetas')}</Heading></Pad><ul>{data.tags.slice(0, tab === 'tudo' ? 4 : 60).map((x) => <Row key={x} lead={<Icon as={Hash} />} title={<Hit text={x} q={term} />} to={`/etiqueta/${encodeURIComponent(x)}`} />)}</ul></Card>}
         {show('grupos') && !!data?.groups.length && !(top?.g && data.groups.length === 1) && <Card><Pad><Heading action={all('grupos', 3, data.groups.length)}>{t('Comunidades')}</Heading></Pad><ul>{data.groups.filter((g) => g !== top?.g).slice(0, tab === 'tudo' ? 3 : 30).map((g) => <Row key={g.id} lead={<Avatar who={g} size={48} square />} title={g.name} sub={<>{groupKind(g)}, {groupCrowd(g)}</>} to={`/grupos/${g.id}`}><JoinButton group={g} small /></Row>)}</ul></Card>}
-        {show('eventos') && !!data?.events.length && <Card><Pad><Heading action={all('eventos', 3, data.events.length)}>{t('Eventos')}</Heading></Pad><ul>{data.events.slice(0, tab === 'tudo' ? 3 : 60).map((e) => <Row key={e.id} lead={<Icon as={CalendarDays} />} title={<Hit text={e.name} q={term} />} sub={[e.over && t('Já passou'), fullDate(e.at), e.place].filter(Boolean).join(', ')} to={`/eventos/${e.id}`} />)}</ul></Card>}
+        {show('eventos') && !!data?.events.length && <Card><Pad><Heading action={all('eventos', 3, data.events.length)}>{t('Eventos')}</Heading></Pad><ul>{data.events.slice(0, tab === 'tudo' ? 3 : 60).map((e) => <Row key={e.id} lead={<span aria-hidden className="pz-dia" data-foi={e.over || undefined}><b>{new Date(e.at).getDate()}</b><small>{new Date(e.at).toLocaleDateString(locale, { month: 'short' }).replace('.', '')}</small></span>} title={<Hit text={e.name} q={term} />} sub={[e.over && t('Já passou'), fullDate(e.at), e.place].filter(Boolean).join(', ')} to={`/eventos/${e.id}`} />)}</ul></Card>}
         {show('mensagens') && !!messages?.length && <Card><Pad><Heading action={all('mensagens', 3, messages.length)}>{t('Nas tuas conversas')}</Heading></Pad><ul>{messages.slice(0, tab === 'tudo' ? 3 : 40).map((m) => <Row key={m.message.id} lead={<Avatar who={m.chat.isGroup ? m.chat : m.chat.people[0] ?? m.chat} size={40} square={m.chat.isGroup} />} title={m.chat.name} sub={<><Hit text={m.message.text} q={q} /><br />{ago(m.message.at)}</>} to={`/mensagens/${m.chat.id}?em=${m.message.id}`} />)}</ul></Card>}
         {show('mensagens') && chatError && <Failed error={chatError} retry={() => void chatResult.refetch()} busy={chatResult.isFetching} />}
         {tab === 'mensagens' && !chatError && messages && !messages.length && <Card><Empty icon={MessageCircle} title={t('Não há nada nas tuas conversas')}>{t('As conversas secretas não entram na pesquisa. Nem nós as conseguimos ler.')}</Empty></Card>}
-        {tab === 'tudo' && !!data?.posts.length && <><Card><Pad><Heading action={<Button small variant="text" onClick={() => setTab('publicacoes')}>{sieved ? t('Mudar os filtros') : t('Filtrar')}</Button>}>{t('Publicações')}</Heading></Pad></Card>{data.posts.map((p) => <PostCard key={p.id} post={p} />)}{data.total > data.posts.length && <Pad><Button full onClick={() => { setTab('publicacoes'); scrollTo({ top: 0 }); }}>{t('Ver as {n} publicações', { n: data.total })}</Button></Pad>}</>}{posts && q && data && !none && here !== 0 && <Found key={JSON.stringify([tab, wanted])} input={{ ...wanted, ...(tab === 'fotos' && { kind: 'foto' as const }), ...(tab === 'videos' && { kind: 'video' as const }) }} empty={null} />}<Grow />
+        {tab === 'tudo' && !!data?.posts.length && <><Card><Pad><Heading action={<Button small variant="text" onClick={() => setTab('publicacoes')}>{sieved ? t('Mudar os filtros') : t('Filtrar')}</Button>}>{t('Publicações')}</Heading></Pad></Card>{seen.length > 0 && <Card data-peca="mural"><Mosaic posts={seen} /></Card>}{data.posts.filter((p) => !seen.includes(p)).map((p) => <PostCard key={p.id} post={p} />)}{data.total > data.posts.length && <Pad><Button full onClick={() => { setTab('publicacoes'); scrollTo({ top: 0 }); }}>{t('Ver as {n} publicações', { n: data.total })}</Button></Pad>}</>}{posts && q && data && !none && here !== 0 && <Found key={JSON.stringify([tab, wanted])} input={{ ...wanted, ...(tab === 'fotos' && { kind: 'foto' as const }), ...(tab === 'videos' && { kind: 'video' as const }) }} empty={null} />}<Grow />
       </Columns>
     </Page>
   );

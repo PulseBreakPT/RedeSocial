@@ -5,18 +5,22 @@
 .q-campo svg { top: 20px !important; left: 20px !important; width: 24px; height: 24px; color: #0f1117 !important; }
 .q-perto .d-perto { padding-block: 0 16px; } .q-perto ul { flex-wrap: nowrap; justify-content: flex-start; } .q-perto li { flex: none; }
 .q-perto button:hover { background: #ffffff1f; } .q-perto button { color: #fff; }
-/* Por onde começar: portas altas, com o desenho em cima. */
-[data-area=pesquisa] ~ div .m-portas { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); }
-[data-area=pesquisa] ~ div .m-portas button { flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 148px; padding: 16px; }
-[data-area=pesquisa] ~ div .m-portas i { width: 48px; height: 48px; border-radius: 16px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); }
-[data-area=pesquisa] ~ div .m-portas span { width: 100%; }
-[data-area=pesquisa] ~ div .m-portas b { font-size: 16px; font-weight: 700; }
-[data-area=pesquisa] ~ div .a-alta:not(.a-curta) .a-lugar { width: 40px; color: var(--ink); font-size: 31px; letter-spacing: -.05em; }
-[data-area=pesquisa] ~ div .a-alta:not(.a-curta) b { font-size: 20px; letter-spacing: -.03em; }
-/* Perguntas que se podem fazer: lado a lado, como falas. */
-@media (min-width: 641px) { .a-perguntas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.a-perguntas button { min-height: 72px; border-radius: 16px 16px 16px 6px; font-weight: 600; }
+/* Por onde começar: portas pretas, as duas primeiras mais largas. */
+[data-area=pesquisa] ~ div .m-portas { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+[data-area=pesquisa] ~ div .m-portas button { grid-column: span 2; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 24px; min-height: 156px; padding: 16px; background: light-dark(#0f1117, #20232c); color: #fff; transition: background-color .24s, translate .24s; }
+[data-area=pesquisa] ~ div .m-portas button:is(:nth-child(-n+2), :nth-child(3):nth-last-child(2), :nth-child(4):last-child) { grid-column: span 3; }
+[data-area=pesquisa] ~ div .m-portas button:hover { background: #2b2f3a; } @media (hover: hover) { [data-area=pesquisa] ~ div .m-portas button:hover { translate: 0 -2px; } }
+[data-area=pesquisa] ~ div .m-portas i { width: 40px; height: 40px; border-radius: 0; background: none; color: #fff; place-items: start; } [data-area=pesquisa] ~ div .m-portas i svg { width: 32px; height: 32px; }
+[data-area=pesquisa] ~ div .m-portas span { width: 100%; } [data-area=pesquisa] ~ div .m-portas b { color: #fff; font: 700 20px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; } [data-area=pesquisa] ~ div .m-portas small { color: #c0c5d1; }
+/* Perguntas que se podem fazer: falas à espera de resposta. */
+.pz-falas { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding: 0 24px 24px; }
+.pz-falas button { max-width: 85%; min-height: 48px; padding: 12px 20px; border-radius: 24px 24px 6px 24px; background: #fff; color: #0f1117; font-size: 16px; font-weight: 600; text-align: left; transition: background-color .22s, scale .22s; } .pz-falas button:hover { background: #dfe3ea; } .pz-falas button:active { scale: .98; } .pz-falas button:focus-visible { outline: 2px solid #5b84ff; outline-offset: 2px; }
+.pz-falas > span { align-self: flex-start; max-width: 85%; padding: 12px 20px; border-radius: 24px 24px 24px 6px; background: #20232c; color: #fff; font-size: 16px; line-height: 1.45; }
+/* O dia de um encontro, em folha de calendário. */
+.pz-dia { display: grid; place-content: center; justify-items: center; width: 56px; height: 56px; border-radius: 12px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); } .pz-dia b { font: 700 20px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; } .pz-dia small { font-size: 12px; font-weight: 600; line-height: 1.2; }
+.pz-dia[data-foi] { background: light-dark(#e5e7eb, #2b2f3a); color: light-dark(#4b5059, #c0c5d1); }
 @media (max-width: 640px) {
   .q-campo { padding: 8px 0 12px; } .q-campo input { height: 56px; padding-left: 52px !important; font-size: 16px !important; } .q-campo svg { top: 16px !important; left: 16px !important; }
-  [data-area=pesquisa] ~ div .m-portas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-area=pesquisa] ~ div .m-portas button:nth-child(n) { grid-column: span 3; min-height: 132px; } [data-area=pesquisa] ~ div .m-portas button:first-child:nth-last-child(odd) { grid-column: 1 / -1; min-height: 116px; } [data-area=pesquisa] ~ div .m-portas b { font-size: 16px; }
+  .pz-falas { padding: 0 16px 16px; } .pz-falas button, .pz-falas > span { max-width: 92%; }
 }

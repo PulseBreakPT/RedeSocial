@@ -1,2 +1,9 @@
 /* Só desta página. */
 .x-cardinal { display: grid; place-items: center; width: 128px; height: 128px; border-radius: 24px; color: #fff; font-size: 61px; font-weight: 700; line-height: 1; }
+/* Oito semanas de movimento, com o número por cima de cada uma. */
+.et-semanas { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; height: 180px; padding: 0 24px 24px; }
+.et-semanas > span { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-width: 0; text-align: center; } .et-semanas b { color: #c0c5d1; font-size: 13px; font-variant-numeric: tabular-nums; }
+.et-semanas i { min-height: 4px; border-radius: 8px; background: #e4e7ee; } .et-semanas [data-agora] i { background: #5b84ff; } .et-semanas [data-agora] b { color: #fff; }
+.et-perto { display: grid; gap: 12px; padding: 0 24px 24px; } .et-perto > b { font-size: 14px; }
+.et-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .et-barra > :first-child { min-width: 0; }
+@media (max-width: 640px) { .et-semanas { height: 148px; padding: 0 16px 16px; } .et-perto { padding: 0 16px 16px; } .et-barra { padding: 4px 16px; } }
