@@ -11,10 +11,10 @@
 [data-area=aniversarios] ~ div .m-meses button { height: 132px; border-radius: 12px; }
 [data-area=aniversarios] ~ div .m-meses [aria-pressed=true] { background: var(--marca); color: #fff; } [data-area=aniversarios] ~ div .m-meses [aria-pressed=true] i { background: #fff; }
 /* A festa de hoje: a faixa vai até à borda do cartão. */
-[data-area=aniversarios] ~ div .x-festa .x-faixa { height: 200px; margin: 0 -24px; border-radius: 16px 16px 0 0; } [data-area=aniversarios] ~ div .x-faixa b { font-size: 39px; letter-spacing: -.05em; }
-[data-area=aniversarios] ~ div .x-festa .x-mais { top: 208px; }
+[data-area=aniversarios] ~ div .x-festa .x-faixa { height: 112px; margin: 0 -24px; border-radius: 16px 16px 0 0; } [data-area=aniversarios] ~ div .x-faixa b { font-size: 25px; letter-spacing: -.05em; }
+[data-area=aniversarios] ~ div .x-festa .x-mais { top: 120px; }
 @media (max-width: 640px) {
   .q-falta { gap: 16px; padding: 8px 0 16px; } .q-falta [data-cara] { zoom: .625; } .q-falta > b { font-size: 76px; } .q-falta strong { font-size: 20px; } .q-falta small { font-size: 14px; }
   .q-dia { width: 40px; font-size: 31px; }
-  [data-area=aniversarios] ~ div .x-festa .x-faixa { height: 144px; margin-inline: -16px; } [data-area=aniversarios] ~ div .x-faixa b { font-size: 25px; } [data-area=aniversarios] ~ div .x-festa .x-mais { top: 152px; }
+  [data-area=aniversarios] ~ div .x-festa .x-faixa { height: 96px; margin-inline: -16px; } [data-area=aniversarios] ~ div .x-faixa b { font-size: 25px; } [data-area=aniversarios] ~ div .x-festa .x-mais { top: 104px; }
 }

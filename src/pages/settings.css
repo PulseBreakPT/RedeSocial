@@ -45,3 +45,5 @@
 [data-achado] { border-radius: 12px; scroll-margin-top: 96px; animation: d-achado 2.4s cubic-bezier(.3,.3,.1,1); }
 @keyframes d-achado { 0%, 70% { background: light-dark(#e4ebff, #23325b); box-shadow: 0 0 0 8px light-dark(#e4ebff, #23325b); } }
 html[data-calmo='1'] [data-achado] { animation: none; background: light-dark(#e4ebff, #23325b); } @media (prefers-reduced-motion: reduce) { [data-achado] { animation: none; background: light-dark(#e4ebff, #23325b); } }
+/* O teu cartão: quem és e a porta para mudar isso, numa peça só. */
+.q-secao .x-tempo > span { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .q-secao .x-tempo button { background: #ffffff24; } .q-secao .x-tempo button:hover { background: #ffffff3d; }

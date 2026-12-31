@@ -13,3 +13,5 @@
 .mo-nome { font: 700 20px/1.3 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; }
 /* Um caso: de quem é, quanto falta e em que passo vai. A prova lê-se em grande. */
 .mo-fases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .mo-fases li { padding-top: 12px; border-top: 4px solid light-dark(#e4e7ee, #2b2f3a); color: light-dark(#565b68, #c0c5d1); font-size: 12px; font-weight: 600; line-height: 1.25; } .mo-fases [data-feita] { border-color: light-dark(#0f1117, #fff); color: light-dark(#14171f, #fff); }
+/* Sem nada à espera, os números encolhem e a fila sobe. */
+.q-contas > div:first-child[data-zero] dd { font-size: 49px; } @media (max-width: 760px) { .q-contas > div:first-child[data-zero] { padding: 8px 16px; } .q-contas > div:first-child[data-zero] dd { font-size: 31px; } }

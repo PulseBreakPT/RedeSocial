@@ -19,3 +19,5 @@
 .n-melhor small { font-size: 13px; color: light-dark(#5b5f67, #b3b3b3); }
 @media (prefers-reduced-motion: reduce) { .n-dias button::before { transition: none; } }
 @media (max-width: 640px) { .ac-alcance { padding: 4px 16px 16px; } .ac-grande > b { font-size: 76px; } .n-dias { gap: 2px; height: 148px; } .ac-dois dd { font-size: 31px; } .n-melhor i { width: 64px; height: 64px; } .n-melhor em { font-size: 25px; } }
+/* Um zero não merece o ecrã todo. */
+.ac-grande[data-zero] { align-items: center; gap: 4px 12px; } .ac-grande[data-zero] > b { font-size: 39px; }

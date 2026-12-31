@@ -26,7 +26,7 @@ export function Numbers() {
   const top = Math.max(1, ...data.days.map((d) => d.people)), day = at === undefined ? undefined : data.days[at], peak = data.days.reduce((a, d) => (d.people > a.people ? d : a), data.days[0]!);
   return <>
     <Card data-peca="preto" label={t('Alcance')}>{pick}<div className="ac-alcance">
-      <div className="ac-grande"><b>{count(data.people)}</b><span><strong>{t(data.people === 1 ? 'pessoa alcançada' : 'pessoas alcançadas')}</strong><Change now={data.people} before={data.peopleBefore} span={span} /></span></div>
+      <div className="ac-grande" data-zero={!data.people || undefined}><b>{count(data.people)}</b><span><strong>{t(data.people === 1 ? 'pessoa alcançada' : 'pessoas alcançadas')}</strong><Change now={data.people} before={data.peopleBefore} span={span} /></span></div>
       {data.people > 0 && <><p role="status">{day ? `${shortDay(day.at)}: ${plural(day.people, 'pessoa', 'pessoas')}` : t('O melhor dia foi {d}, com {n}.', { d: shortDay(peak.at), n: plural(peak.people, 'pessoa', 'pessoas') })}</p>
         <div className="n-dias" role="group" aria-label={t('Pessoas por dia')}>{data.days.map((d, i) => <button key={d.at} type="button" aria-pressed={i === at} aria-label={`${shortDay(d.at)}: ${plural(d.people, 'pessoa', 'pessoas')}`} onClick={() => setAt(i === at ? undefined : i)} style={{ '--parte': d.people / top } as CSSProperties} />)}</div>
         <div className="n-eixo"><span>{shortDay(data.days[0]!.at)}</span><span>{t('Hoje')}</span></div></>}

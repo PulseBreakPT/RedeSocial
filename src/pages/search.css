@@ -1,17 +1,13 @@
 /* A pesquisa é o campo: grande, no palco, com quem está por cá logo por baixo. */
 .q-campo { padding: 16px 0; }
-.q-campo input { height: 64px; padding-left: 64px !important; border-radius: 16px !important; background: #fff !important; color: #0f1117 !important; font-size: 20px !important; font-weight: 600; letter-spacing: -.02em; }
-.q-campo input::placeholder { color: #595d65; opacity: 1; }
-.q-campo svg { top: 20px !important; left: 20px !important; width: 24px; height: 24px; color: #0f1117 !important; }
+.q-campo input { height: 64px; padding-left: 64px !important; border-radius: 16px !important; background: light-dark(#fff, #23262f) !important; color: light-dark(#0f1117, #fff) !important; font-size: 20px !important; font-weight: 600; letter-spacing: -.02em; }
+.q-campo input::placeholder { color: light-dark(#595d65, #c0c5d1); opacity: 1; }
+.q-campo svg { top: 20px !important; left: 20px !important; width: 24px; height: 24px; color: light-dark(#0f1117, #fff) !important; }
 .q-perto .d-perto { padding-block: 0 16px; } .q-perto ul { flex-wrap: nowrap; justify-content: flex-start; } .q-perto li { flex: none; }
 .q-perto button:hover { background: #ffffff1f; } .q-perto button { color: #fff; }
-/* Por onde começar: portas pretas, as duas primeiras mais largas. */
-[data-area=pesquisa] ~ div .m-portas { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-[data-area=pesquisa] ~ div .m-portas button { grid-column: span 2; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 24px; min-height: 156px; padding: 16px; background: light-dark(#0f1117, #20232c); color: #fff; transition: background-color .24s, translate .24s; }
-[data-area=pesquisa] ~ div .m-portas button:is(:nth-child(-n+2), :nth-child(3):nth-last-child(2), :nth-child(4):last-child) { grid-column: span 3; }
-[data-area=pesquisa] ~ div .m-portas button:hover { background: #2b2f3a; } @media (hover: hover) { [data-area=pesquisa] ~ div .m-portas button:hover { translate: 0 -2px; } }
-[data-area=pesquisa] ~ div .m-portas i { width: 40px; height: 40px; border-radius: 0; background: none; color: #fff; place-items: start; } [data-area=pesquisa] ~ div .m-portas i svg { width: 32px; height: 32px; }
-[data-area=pesquisa] ~ div .m-portas span { width: 100%; } [data-area=pesquisa] ~ div .m-portas b { color: #fff; font: 700 20px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; } [data-area=pesquisa] ~ div .m-portas small { color: #c0c5d1; }
+/* Por onde começar: atalhos numa fila, para o que está em alta aparecer logo. */
+[data-area=pesquisa] ~ div .m-portas { display: flex; overflow-x: auto; margin-inline: -24px; padding-inline: 24px; scroll-padding-inline: 24px; scroll-snap-type: x proximity; scrollbar-width: none; }
+[data-area=pesquisa] ~ div .m-portas button { flex: 1 0 auto; scroll-snap-align: start; }
 /* Perguntas que se podem fazer: falas à espera de resposta. */
 .pz-falas { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding: 0 24px 24px; }
 .pz-falas button { max-width: 85%; min-height: 48px; padding: 12px 20px; border-radius: 24px 24px 6px 24px; background: #fff; color: #0f1117; font-size: 16px; font-weight: 600; text-align: left; transition: background-color .22s, scale .22s; } .pz-falas button:hover { background: #dfe3ea; } .pz-falas button:active { scale: .98; } .pz-falas button:focus-visible { outline: 2px solid #5b84ff; outline-offset: 2px; }
@@ -21,6 +17,6 @@
 .pz-dia[data-foi] { background: light-dark(#e5e7eb, #2b2f3a); color: light-dark(#4b5059, #c0c5d1); }
 @media (max-width: 640px) {
   .q-campo { padding: 8px 0 12px; } .q-campo input { height: 56px; padding-left: 52px !important; font-size: 16px !important; } .q-campo svg { top: 16px !important; left: 16px !important; }
-  [data-area=pesquisa] ~ div .m-portas button:nth-child(n) { grid-column: span 3; min-height: 132px; } [data-area=pesquisa] ~ div .m-portas button:first-child:nth-last-child(odd) { grid-column: 1 / -1; min-height: 116px; } [data-area=pesquisa] ~ div .m-portas b { font-size: 16px; }
+  [data-area=pesquisa] ~ div .m-portas { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
   .pz-falas { padding: 0 16px 16px; } .pz-falas button, .pz-falas > span { max-width: 92%; }
 }
