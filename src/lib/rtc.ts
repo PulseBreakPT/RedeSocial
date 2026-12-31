@@ -44,7 +44,7 @@ function show(peer: string, l: Link) {
 }
 function connect(peer: string): Link {
   const s = now()!, ice = queryClient.getQueryData(authQuery.queryKey)?.methods.ice ?? [], pc = new RTCPeerConnection({ iceServers: ice }), l: Link = { pc, making: false, ignore: false, polite: s.peer < peer, streams: new Map(), out: Promise.resolve(), inbox: Promise.resolve(), senders: new Map() }; links.set(peer, l);
-  pc.onnegotiationneeded = async () => { try { l.making = true; await pc.setLocalDescription(); tell(l, peer, { description: pc.localDescription! }); } catch { /* a ligação fechou-se entretanto */ } finally { l.making = false; } };
+  pc.onnegotiationneeded = async () => { try { l.making = true; await pc.setLocalDescription(); tell(l, peer, { description: pc.localDescription!.toJSON() }); } catch { /* a ligação fechou-se entretanto */ } finally { l.making = false; } };
   pc.onicecandidate = (e) => { if (e.candidate) tell(l, peer, { candidate: e.candidate.toJSON() }); };
   pc.ontrack = (e) => { const x = e.streams[0]; if (!x) return; l.streams.set(x.id, x); x.onremovetrack = () => { if (!x.getTracks().length) l.streams.delete(x.id); show(peer, l); }; show(peer, l); };
   pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') { const retry = () => { if (pc.connectionState !== 'closed') pc.restartIce(); }; void refreshIce().then(retry, retry); } if (pc.connectionState === 'connected') share(l); if (links.get(peer) === l) show(peer, l); };
@@ -63,10 +63,12 @@ function share(l: Link) {
   for (const sender of l.senders.values()) { const p = sender.getParameters(), e = p.encodings?.[0]; if (!e) continue; if (sender.track?.kind === 'video') { e.maxBitrate = cap.video; e.scaleResolutionDownBy = cap.scale; } else e.maxBitrate = cap.audio; void sender.setParameters(p).catch(() => {}); }
 }
 const giveAll = () => links.forEach((l) => give(l));
+/** Quem acaba de entrar pode chegar com a proposta antes de sabermos que está na sala. Perdê-la deixava os dois à espera um do outro: guarda-se até a ligação existir. */
+const early = new Map<string, Data[]>();
 async function receive(from: string, data: Data) {
-  const l=links.get(from);if(!l)return;const {pc}=l;
+  const l=links.get(from);if(!l){const kept=early.get(from)??[];if(kept.length<64&&(kept.length||early.size<64))early.set(from,[...kept,data]);return;}const {pc}=l;
   l.inbox = l.inbox.then(async () => {
-    if (data.description) { const clash = data.description.type === 'offer' && (l.making || pc.signalingState !== 'stable'); l.ignore = !l.polite && clash; if (l.ignore) return; await pc.setRemoteDescription(data.description); if (data.description.type === 'offer') { await pc.setLocalDescription(); tell(l, from, { description: pc.localDescription! }); } }
+    if (data.description) { const clash = data.description.type === 'offer' && (l.making || pc.signalingState !== 'stable'); l.ignore = !l.polite && clash; if (l.ignore) return; await pc.setRemoteDescription(data.description); if (data.description.type === 'offer') { await pc.setLocalDescription(); tell(l, from, { description: pc.localDescription!.toJSON() }); } }
     else if (data.candidate) try { await pc.addIceCandidate(data.candidate); } catch (e) { if (!l.ignore) throw e; }
   }).catch(() => {}); await l.inbox;
 }
@@ -78,7 +80,7 @@ export function syncRoom(room: Room) {
   // Começou a gravar enquanto cá estou: tenho de o saber logo, e poder sair.
   if (room.taping && !told && mine.role !== 'anfitriao') toast(t('Este direto está a ser gravado.'), { action: { label: t('Sair'), run: () => void hangUp() } }); told = !!room.taping;
   for (const [k, l] of links) if (!want.has(k)) { l.pc.close(); links.delete(k); session.set((o) => { if (!o) return o; const { [k]: _x, ...remotes } = o.remotes; return { ...o, remotes }; }); }
-  for (const k of want) if (!links.has(k)) connect(k); if (links.size !== shared) { shared = links.size; links.forEach(share); }
+  for (const k of want) if (!links.has(k)) { connect(k); const kept = early.get(k); early.delete(k); kept?.forEach((d) => void receive(k, d)); } if (links.size !== shared) { shared = links.size; links.forEach(share); }
   if (mine.role === 'ouvinte' && s.cam) { s.cam.getTracks().forEach((k) => k.stop()); session.set((o) => { if (!o) return o; const { cam: _c, ...rest } = o; return { ...rest, mic: false, video: false }; }); giveAll(); }
 }
 
@@ -113,7 +115,7 @@ export async function enter(w: Wish) {
   } catch (e) { clearInterval(iceRefresh);clearInterval(accessWatch);iceRefresh=undefined;accessWatch=undefined; if(now())void hangUp(true,true);cam?.getTracks().forEach((k) => k.stop()); stopListening?.(); stopListening = undefined; toast((e as Error).message); } finally { starting = false; }
 }
 export async function hangUp(over=false,revoked=false){
-  clearInterval(iceRefresh);clearInterval(accessWatch);iceRefresh=undefined;accessWatch=undefined;const s=now();if(!s)return;const recording=tape?endTape().catch(()=>undefined):undefined;stopListening?.();stopListening=undefined;session.set(null);joined.set(null);links.forEach(l=>l.pc.close());links.clear();s.cam?.getTracks().forEach(k=>k.stop());sounds.leave();
+  clearInterval(iceRefresh);clearInterval(accessWatch);iceRefresh=undefined;accessWatch=undefined;const s=now();if(!s)return;const recording=tape?endTape().catch(()=>undefined):undefined;stopListening?.();stopListening=undefined;session.set(null);joined.set(null);links.forEach(l=>l.pc.close());links.clear();early.clear();s.cam?.getTracks().forEach(k=>k.stop());sounds.leave();
   if (!over) await rpc('leaveRoom', { id: s.room }).catch(() => {}); touch('rooms', 'chats');
   const file=await recording;if(ROOM_RECORDING_AVAILABLE&&!revoked&&file&&file.size > 20_000 && await ask({ title: t('Guardar a repetição?'), text: t('Quem podia ver o direto pode vê-la depois. Apagas quando quiseres.'), yes: t('Guardar'), no: t('Deitar fora') })) try { toast(t('A enviar a repetição…')); await rpc('saveRecord', { id: s.room, media: use(await send(file)) }); toast(t('A repetição já está guardada.'), { to: '/diretos' }); } catch (e) { toast((e as Error).message); }
 }
