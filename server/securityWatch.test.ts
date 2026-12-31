@@ -54,3 +54,9 @@ it('trava ao sexto palpite por minuto, avisa a equipa e nunca mostra o alerta à
 it('não há porta para avisos de pagamento: um «paguei» inventado não chega a lado nenhum', async () => {
   for (const path of ['/api/webhook', '/api/webhooks/stripe', '/api/pagamentos', '/api/rpc/upgrade', '/api/rpc/webhook']) { const r = await send(path, { type: 'checkout.session.completed', plan: 'pro' }); expect([401, 404], path).toContain(r.status); }
 });
+
+it('bater a portas-isco (/.env, /.git) dá um aviso de sondagem, sem endereço', () => {
+  const db = createDb(), got: SecuritySignal[] = []; const w = securityWatch(db, (s) => got.push(s));
+  for (let i = 0; i < WATCH.probes * 2; i++) w.probe();
+  expect(got).toEqual([{ kind: 'sondagem', count: WATCH.probes }]);
+});

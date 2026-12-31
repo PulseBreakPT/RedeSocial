@@ -54,14 +54,15 @@ function publishNotice(x: Ctx, r: OpsRecordRow) {
 }
 function withdrawNotice(x: Ctx,r: OpsRecordRow) { const a=x.db.site.get('aviso'); if (a && a.at===r.publishedAt && a.by===r.publishedBy && a.text===r.body) { x.db.site.del('aviso'); changed(x,x.db.users.all().map(u=>u.id),'me'); } }
 /** Um sinal do servidor passa a registo na área de segurança e avisa quem lá trabalha. Enquanto estiver aberto não se repete: junta-se ao que já existe, uma vez por hora. */
-export function raiseSecuritySignal(x:Ctx,s:{kind:'leitura'|'recusas';user:string;count:number}|{kind:'entrada';count:number}):boolean {
-  const u=s.kind==='entrada'?undefined:x.db.users.get(s.user);if(s.kind!=='entrada'&&!u)return false;
-  const category=s.kind==='entrada'?'sinal:entrada':`sinal:${s.kind}:${s.user}`,open=x.db.opsRecords.by('kind','seguranca').find(r=>r.category===category&&!closed(r));
+export function raiseSecuritySignal(x:Ctx,s:{kind:'leitura'|'recusas';user:string;count:number}|{kind:'entrada'|'sondagem';count:number}):boolean {
+  const noUser=s.kind==='entrada'||s.kind==='sondagem';const u=noUser?undefined:x.db.users.get((s as {user:string}).user);if(!noUser&&!u)return false;
+  const category=s.kind==='entrada'?'sinal:entrada':s.kind==='sondagem'?'sinal:sondagem':`sinal:${s.kind}:${(s as {user:string}).user}`,open=x.db.opsRecords.by('kind','seguranca').find(r=>r.category===category&&!closed(r));
   if(open){if(x.now-open.updated<HOUR)return false;change(x,open,{},'Voltou a acontecer',`Contagem em dez minutos: ${s.count}.`);}
   else {
     const [title,body]=s.kind==='leitura'?[`Leitura em massa: @${u!.handle}`,`Esta conta leu ${s.count} registos diferentes em menos de dez minutos. Pode ser uso intenso ou alguém a recolher dados. Vê a conta antes de decidir.`]
       :s.kind==='recusas'?[`Muitos acessos recusados: @${u!.handle}`,`Esta conta teve ${s.count} pedidos recusados em menos de dez minutos. É o que acontece quando alguém troca números no endereço para ver o que não é seu. Nada foi mostrado.`]
-      :['Ataque à entrada',`Os limites travaram ${s.count} tentativas de entrar em menos de dez minutos, somando todos os endereços. Pode ser alguém a experimentar palavras-passe.`];
+      :s.kind==='entrada'?['Ataque à entrada',`Os limites travaram ${s.count} tentativas de entrar em menos de dez minutos, somando todos os endereços. Pode ser alguém a experimentar palavras-passe.`]
+      :['Sondagem de portas',`Houve ${s.count} pedidos a endereços-isco (como /.env ou /.git) em menos de dez minutos. É o rasto de robôs à procura de falhas conhecidas. Não há nada nesses endereços e não se guardou quem foi.`];
     make(x,'seguranca',title!,body!,'alta',{category});
   }
   for(const w of staffFor(x,'seguranca'))notify(x,w.id,'moderacao',{href:'/administracao?ver=seguranca',key:category,text:'Há um alerta de segurança por ver.'});
