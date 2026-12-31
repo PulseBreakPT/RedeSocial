@@ -1,58 +1,36 @@
-import * as stylex from '@stylexjs/stylex';
-import { Clapperboard, Expand, Hand, LayoutGrid, Settings2, UserRound, Maximize2, MessageSquareReply, Mic, MicOff, Minimize2, Pin, Phone, PhoneOff, RefreshCw, Users, Video, VideoOff } from 'lucide-react';
+import { ChevronDown, Expand, Link2, Phone, Unplug, Users, VideoOff, Wifi, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import type { Chat, Room } from '../../core/types';
-import { rpc } from '../api/backend';
-import { fire, useGetIf, useMe, type Failure } from '../api/queries';
-import { ring } from '../lib/audio';
-import { toast } from '../ui/toast';
-import { WaveButton, Waves } from './Waves';
+import type { Chat, Person, Room } from '../../core/types';
+import { useGetIf, useMe, type Failure } from '../api/queries';
 import { t } from '../lib/i18n';
-import { canPickOut, enter, gear, hangUp, session, setMic, setVideo, syncRoom, type Session } from '../lib/rtc';
+import { blurs, canPickOut, enter, gear, hangUp, session, setBlur, setMic, setVideo, syncRoom, type Session } from '../lib/rtc';
+import { store } from '../lib/store';
 import { useHabit } from '../lib/view';
-import { firstName, plural, span } from '../lib/util';
-import { bp, c, say } from '../theme/tokens.stylex';
+import { firstName, span } from '../lib/util';
 import { Avatar, Icon, IconButton } from '../ui/controls';
 import { joined, ringing, wish } from './call-state';
 import { ChatFace } from './ChatFace';
-import { callUrl } from './PlannedCalls';
-import { CopyButton } from './ShareDialog';
-import { openTogether, Together } from './Together';
+import { useCorner, type Corner } from './chamada/canto';
+import { CallBar, EndAto, flip, HandAto, howMany, invite, leave, MicAto, mineToEnd, openPeople, useHold, useKeys, useTick } from './chamada/Comandos';
+import type { Last } from './chamada/Fim';
+import { usePhase, type Phase } from './chamada/ligacao';
+import { Dialing, Duo, Grelha, Screen, seenBy, Tile } from './chamada/Palco';
+import { useRingback } from './chamada/som';
+import { Ringing } from './chamada/Tocar';
+import './chamada/chamada.css';
+import { Together } from './Together';
+import { Waves } from './Waves';
 
-const wave = stylex.keyframes({ from: { opacity: 0.5, scale: 1 }, to: { opacity: 0, scale: 1.9 } });
-const s = stylex.create({
-  dial: { position: 'relative', overflow: 'hidden', flexGrow: 1, minHeight: 0, display: 'grid', alignContent: 'center', justifyItems: 'center', gap: 8, padding: 24, textAlign: 'center' }, dialFace: { position: 'relative', marginBottom: 32 }, dialName: { position: 'relative', maxWidth: '100%', fontSize: 25, fontWeight: 700, lineHeight: 1.2, overflowWrap: 'anywhere' }, dialSays: { position: 'relative', fontSize: 16, color: '#e6e2e3' }, veil: { position: 'absolute', inset: 0, backgroundColor: '#11111199' },
-  pulse: { position: 'absolute', inset: 0, borderRadius: '50%', backgroundColor: '#ffffff40', opacity: 0, animationName: { default: wave, '@media (prefers-reduced-motion: reduce)': 'none' }, animationDuration: '2.4s', animationTimingFunction: 'ease-out', animationIterationCount: 'infinite' }, late: { animationDelay: '1.2s' },
-  full: { position: 'fixed', inset: 0, zIndex: 30, display: 'flex', flexDirection: 'column', backgroundColor: '#111111', color: '#ffffff' }, top: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, paddingInline: 20, paddingTop: 'env(safe-area-inset-top)' }, title: { flexGrow: 1, fontWeight: 700, fontSize: 16 }, sub: { display: 'block', fontWeight: 400, fontSize: 14, color: '#c9c3c4', fontVariantNumeric: 'tabular-nums' },
-  grid: { flexGrow: 1, minHeight: 0, display: 'grid', gap: 12, padding: { default: 16, [bp.phone]: 8 }, gridAutoRows: 'minmax(0, 1fr)' }, cols: (n: number) => ({ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }), tile: { position: 'relative', overflow: 'hidden', display: 'grid', placeItems: 'center', borderRadius: 16, backgroundColor: '#282324', minHeight: 90 }, speak: { boxShadow: 'inset 0 0 0 3px #7f9dff' }, wide: { gridColumn: '1 / -1', gridRow: 'span 2' }, video: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }, whole: { objectFit: 'contain' }, mirror: { transform: 'scaleX(-1)' },
-  tag: { position: 'absolute', left: 10, bottom: 10, display: 'flex', alignItems: 'center', gap: 8, paddingBlock: 4, paddingInline: 10, borderRadius: 99, backgroundColor: '#111111cc', color: '#ffffff', fontSize: 13, fontWeight: 600 }, bar: { position: 'relative', display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 12, padding: 16, paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }, set: { display: 'flex', justifyContent: 'center', gap: 12 }, act: { width: 52, height: 52, borderRadius: '50%', color: '#ffffff', backgroundColor: { default: '#2e323d', ':hover': '#3f4450' } }, off: { color: '#111111', backgroundColor: { default: '#ffffff', ':hover': '#e6e2e3' } }, end: { backgroundColor: { default: say.no, ':hover': say.noHover } }, yes: { backgroundColor: { default: say.yes, ':hover': say.yesHover } },
-  mini: { maxWidth: 'calc(100vw - 24px)', position: 'fixed', zIndex: 20, left: { default: 24, [bp.phone]: 12 }, bottom: { default: 24, [bp.compact]: 'calc(84px + env(safe-area-inset-bottom))' }, display: 'flex', alignItems: 'center', gap: 8, padding: 8, paddingLeft: 14, borderRadius: 24, backgroundColor: '#14171f', color: '#ffffff', boxShadow: c.float, fontSize: 14, fontWeight: 600 }, small: { width: 40, height: 40 }, stage: { position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }, pin: { position: 'absolute', zIndex: 2, right: 8, top: 8, width: 40, height: 40, borderRadius: '50%', color: '#ffffff', backgroundColor: { default: '#111111b3', ':hover': '#3f4450' } }, said: { gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', gap: 8, width: '100%' }, quick: { minHeight: 40, paddingInline: 14, borderRadius: 99, fontSize: 14, fontWeight: 600, color: '#ffffff', backgroundColor: { default: '#2e323d', ':hover': '#3f4450' }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff' }, ringTall: { flexWrap: 'wrap' }, ring: { position: 'fixed', zIndex: 31, top: 'max(16px, env(safe-area-inset-top))', left: '50%', translate: '-50% 0', width: 'min(420px, calc(100vw - 24px))', display: 'flex', alignItems: 'center', gap: 12, padding: 16, borderRadius: 24, backgroundColor: '#14171f', color: '#ffffff', boxShadow: c.float },
-});
-function Screen({ stream, mirror, whole }: { stream: MediaStream; mirror?: boolean; whole?: boolean }) { const ref = useRef<HTMLVideoElement>(null); useEffect(() => { const v = ref.current!; v.srcObject = stream; void v.play().catch(() => {}); }, [stream]); return <video ref={ref} autoPlay muted playsInline {...stylex.props(s.video, whole && s.whole, mirror && s.mirror)} />; }
+export { Dialing, flip };
 function Sound({ stream }: { stream: MediaStream }) { const ref = useRef<HTMLAudioElement>(null), { out } = gear.use(); useEffect(() => { const a = ref.current!, go = () => void a.play().catch(() => {}); a.srcObject = stream; if (out && canPickOut()) void (a as HTMLAudioElement & { setSinkId(id: string): Promise<void> }).setSinkId(out).catch(() => {}); go(); addEventListener('pointerdown', go, { once: true }); return () => removeEventListener('pointerdown', go); }, [stream, out]); return <audio ref={ref} autoPlay />; }
-/** Contorno em quem está a falar. */
-function useSpeaking(stream: MediaStream | undefined, on: boolean) {
-  const [loud, setLoud] = useState(false);
-  useEffect(() => { if (!stream?.getAudioTracks().length || !on || typeof AudioContext === 'undefined') { setLoud(false); return; } const x = new AudioContext(), a = x.createAnalyser(), src = x.createMediaStreamSource(stream), buf = new Uint8Array(a.fftSize = 512); src.connect(a); let quiet = 0; const k = setInterval(() => { a.getByteTimeDomainData(buf); let max = 0; for (const b of buf) max = Math.max(max, Math.abs(b - 128)); if (max > 12) { quiet = 0; setLoud(true); } else if (++quiet > 4) setLoud(false); }, 150); return () => { clearInterval(k); src.disconnect(); void x.close(); }; }, [stream, stream?.getAudioTracks().length, on]); return loud;
+function Clock({ from }: { from: number }) { useTick(); return <>{span((Date.now() - from) / 1000)}</>; }
+
+const SAYS: Partial<Record<Phase, [typeof Wifi, string]>> = { ligar: [Wifi, 'A ligar…'], fraca: [Wifi, 'A ligação está fraquinha.'], voltar: [Unplug, 'A ligação falhou. Estamos a tentar voltar…'], voltaste: [Wifi, 'Voltaste! Já se ouvem outra vez.'], 'sem-rede': [WifiOff, 'Estás sem rede. Assim que voltar, a chamada continua.'] };
+/** O que se passa com a ligação, só quando há o que dizer, e o que costuma ajudar. */
+export function State({ phase, now }: { phase: Phase; now: Session }) {
+  const says = SAYS[phase]; return <div role="status" className="ch-estado" data-fase={phase}>{says && <span><Icon as={says[0]} size={16} />{t(says[1])}{phase === 'fraca' && now.video && <button type="button" onClick={() => void setVideo(false)}><Icon as={VideoOff} size={16} />{t('Ficar só com voz')}</button>}</span>}</div>;
 }
-export function Tile({ room, m, now, big, onPin, onSay }: { room: Room; m: Room['members'][number]; now: Session | null; big?: boolean; onPin?: (() => void) | undefined; /** Começou a falar. */ onSay?: (() => void) | undefined }) {
-  const own = m.peer === now?.peer, r = now?.remotes[m.peer], cam = own ? now?.cam : r?.cam, seen = !!cam && (own ? now!.video : m.cam) && cam.getVideoTracks().length > 0, loud = useSpeaking(cam, m.mic), wait = !own && !!now && !!r && r.state !== 'connected' && r.state !== 'disconnected';
-  useEffect(() => { if (loud) onSay?.(); }, [loud]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <div onDoubleClick={onPin} {...stylex.props(s.tile, big && s.wide, loud && s.speak)}>{onPin && <IconButton label={big ? t('Voltar ao tamanho normal') : t('Pôr {name} em grande', { name: own ? t('o teu vídeo') : firstName(m.person.name) })} icon={big ? Minimize2 : Maximize2} size={18} aria-pressed={!!big} style={s.pin} onClick={onPin} />}{seen ? <Screen stream={cam!} mirror={own} /> : <Avatar who={m.person} size={room.watch ? 48 : 64} />}<span {...stylex.props(s.tag)}>{big && <Icon as={Pin} size={14} />}{!m.mic && <Icon as={MicOff} size={14} />}{m.hand && <Icon as={Hand} size={14} />}{own ? t('Tu') : firstName(m.person.name)}{wait && `, ${t('a ligar…')}`}{!own && r?.state === 'disconnected' && `, ${t('rede fraca')}`}{room.host.id === m.person.id && room.kind !== 'chamada' && `, ${t('anfitrião')}`}</span></div>;
-}
-/** Enquanto ninguém atende, vê-se a quem se está a ligar. Com a câmara ligada, a minha imagem fica por trás. */
-export function Dialing({ chat, now }: { chat: Chat; now: Session }) {
-  const cam = now.video && now.cam?.getVideoTracks().length ? now.cam : undefined;
-  return <div {...stylex.props(s.dial)}>{cam && <><Screen stream={cam} mirror /><span aria-hidden {...stylex.props(s.veil)} /></>}<span {...stylex.props(s.dialFace)}><span aria-hidden {...stylex.props(s.pulse)} /><span aria-hidden {...stylex.props(s.pulse, s.late)} /><span style={{ position: 'relative', display: 'block' }}><ChatFace chat={chat} size={128} /></span></span><strong {...stylex.props(s.dialName)}>{chat.name}</strong><span role="status" {...stylex.props(s.dialSays)}>{t('A chamar…')}</span></div>;
-}
-/** O que se usa de vez em quando numa chamada. */
-export function CallExtras({ now }: { now: Session }) { const [front, setFront] = useState(true); return <>{now.video && <IconButton label={t('Trocar de câmara')} icon={RefreshCw} style={s.act} onClick={() => { setFront(!front); void setVideo(true, !front); }} />}<IconButton label={t('Som, imagem e ligação')} icon={Settings2} style={s.act} onClick={() => void import('./CallSetup').then((m) => m.openCallSetup(), () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.')))} /></>; }
-export function Controls({ now, hand, small }: { now: Session; hand?: boolean | undefined; small?: boolean }) {
-  const look = small ? s.small : undefined;
-  return <>{hand !== undefined ? <IconButton label={hand ? t('Baixar a mão') : t('Pedir a palavra')} icon={Hand} aria-pressed={hand} style={[s.act, look, hand && s.off]} onClick={() => fire('setMyRoom', { id: now.room, hand: !hand })} /> : <><IconButton label={now.mic ? t('Desligar o microfone') : t('Ligar o microfone')} icon={now.mic ? Mic : MicOff} aria-pressed={!now.mic} style={[s.act, look, !now.mic && s.off]} onClick={() => void setMic(!now.mic)} />{now.kind !== 'sala' && !small && <IconButton label={now.video ? t('Desligar a câmara') : t('Ligar a câmara')} icon={now.video ? Video : VideoOff} aria-pressed={!now.video} style={[s.act, !now.video && s.off]} onClick={() => void setVideo(!now.video)} />}</>}<IconButton label={now.kind === 'chamada' ? t('Desligar') : t('Sair')} icon={PhoneOff} style={[s.act, look, s.end]} onClick={() => void hangUp()} /></>;
-}
-function Clock({ from }: { from: number }) { const [, go] = useState(0); useEffect(() => { const k = setInterval(() => go((n) => n + 1), 1000); return () => clearInterval(k); }, []); return <>{span((Date.now() - from) / 1000)}</>; }
 
 /** Vive por cima de todas as páginas: a chamada continua enquanto se navega. */
 export function Calls() {
@@ -62,25 +40,60 @@ export function Calls() {
   useEffect(()=>{if(!now||at?.id!==now.room)return;if(error&&errorUpdatedAt>=now.openedAt&&!(error as Failure).offline){void hangUp(true,true);return;}if(room&&room.id===now.room&&dataUpdatedAt>=now.openedAt)syncRoom(room);},[room,dataUpdatedAt,error,errorUpdatedAt,now?.room,now?.peer,at?.id]);
   // Passar de ouvinte a orador liga o microfone, com autorização de quem vai falar.
   const role = room?.members.find((m) => m.peer === now?.peer)?.role, was = useRef(role); useEffect(() => { if (was.current === 'ouvinte' && role === 'orador') void setMic(true); was.current = role; }, [role]);
-  const [large, setLarge] = useState<string>(), [view, setView] = useHabit<'mosaico' | 'orador'>('chamada', 'mosaico', ['mosaico', 'orador']), main = room?.members.find((m) => m.peer === large)?.peer, order = room?.members.slice().sort((a, b) => Number(b.peer === main) - Number(a.peer === main)) ?? [];
-  const page = !!at && pathname === `/direto/${at.id}`, talk = now?.kind === 'chamada' || now?.kind === 'voz', others = room?.members.filter((m) => m.peer !== now?.peer) ?? [], rest = (room?.members.length ?? 1) - (main ? 1 : 0), wide = !!main || !!room?.watch;
-  const alone = !!now && room?.kind === 'chamada' && !!room.chat && !room.link && !others.length, { data: chats } = useGetIf(alone, 'getChats'), dial = alone && !room.watch ? chats?.find((x) => x.id === room.chat) : undefined;
+  // Quem pediu o fundo desfocado antes de entrar entra já com ele.
+  useEffect(() => { if (now?.video && gear.get().blur && blurs(now.cam)) void setBlur(true); }, [now?.peer]); // eslint-disable-line react-hooks/exhaustive-deps
+  const page = !!at && pathname === `/direto/${at.id}`, talk = now?.kind === 'chamada' || now?.kind === 'voz', others = room?.members.filter((m) => m.peer !== now?.peer) ?? [], { phase, weak } = usePhase(now, room);
+  const { data: chats } = useGetIf(now?.kind === 'chamada' && room?.chat, 'getChats'), listed = chats?.find((x) => x.id === room?.chat),
+    // Uma conversa onde ainda ninguém escreveu não vem na lista, mas já se pode ligar a partir dela.
+    { data: bare } = useGetIf(!!chats && !listed && now?.kind === 'chamada' && !!room?.chat, 'getChat', { id: room?.chat ?? '' }), chat = listed ?? bare, alone = !!now && room?.kind === 'chamada' && !!room.chat && !room.link && !others.length, met = useRef<{ peer: string; at: number; who: Person[] }>(undefined), dial = alone && !room.watch && met.current?.peer !== now.peer ? chat : undefined;
+  if (now && others.length && met.current?.peer !== now.peer) met.current = { peer: now.peer, at: Date.now(), who: [] }; if (now && others.length && met.current) met.current.who = others.map((m) => m.person);
+  const from = room?.kind === 'chamada' && !room.link ? met.current?.at ?? room.at : room?.at ?? 0;
+  useRingback(!!dial && me.settings.som);
+  // Quando a chamada acaba esta peça sai da página no mesmo instante: o que se passou tem de ficar guardado antes.
+  const last = useRef<Omit<Last, 'byMe' | 'secs' | 'rang'> & { peer: string; opened: number; since?: number | undefined }>(undefined);
+  if (now && room?.id === now.room && now.kind === 'chamada') { const m = met.current?.peer === now.peer ? met.current : undefined; last.current = { room, others: m?.who ?? [], chat, peer: now.peer, opened: now.openedAt, since: m?.at, lost: phase === 'voltar' || phase === 'sem-rede', small: !!at?.small }; }
+  const close = () => { const x = last.current; if (!x || session.get()?.peer === x.peer) return; last.current = undefined; const { peer, opened, since, ...rest } = x; void import('./chamada/Fim').then((m) => m.ended({ ...rest, byMe: mineToEnd.peer === peer, secs: since ? (Date.now() - since) / 1000 : 0, rang: ((since ?? Date.now()) - opened) / 1000 }), () => {}); };
+  useEffect(() => { if (!now) close(); }, [!now]); useEffect(() => () => close(), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      {called && !at && <Ringing id={called} />}
+      {called && called !== at?.id && <Ringing key={called} id={called} busy={!!at} />}
       {now && Object.entries(now.remotes).map(([k, r]) => <span key={k}>{r.cam && <Sound stream={r.cam} />}</span>)}
-      {now && room && talk && !at?.small && <section role="dialog" aria-modal="true" aria-label={t('Chamada')} {...stylex.props(s.full)}>
-        <header {...stylex.props(s.top)}><span {...stylex.props(s.title)}>{!dial && <>{room.kind === 'chamada' && others.length === 1 && !room.link ? others[0]!.person.name : room.title}<span role="status" {...stylex.props(s.sub)}>{!others.length ? room.kind === 'voz' ? t('Para já, estás só tu no canal') : room.link ? t('Para já, estás só tu. Manda a ligação a quem quiseres chamar.') : t('A chamar…') : <><Clock from={room.at} />, {plural(room.members.length, 'pessoa', 'pessoas')}</>}</span></>}</span>{room.link && <CopyButton small text={callUrl(room.link)}>{t('Copiar ligação')}</CopyButton>}{room.members.length > 2 && <IconButton label={view === 'orador' ? t('Ver todos do mesmo tamanho') : t('Pôr em grande quem fala')} icon={view === 'orador' ? LayoutGrid : UserRound} aria-pressed={view === 'orador'} style={s.act} onClick={() => { setLarge(undefined); setView(view === 'orador' ? 'mosaico' : 'orador'); }} />}<IconButton label={t('Continuar a ver o Lusorae')} icon={Minimize2} style={s.act} onClick={() => joined.set((j) => j && { ...j, small: true })} /></header>
-        {dial ? <Dialing chat={dial} now={now} /> : <div {...stylex.props(s.stage)}><Waves room={room} /><div data-fluxo {...stylex.props(s.grid, s.cols(rest <= 1 ? 1 : innerWidth < 640 ? (rest === 2 && !wide ? 1 : 2) : rest + Number(wide) <= 4 ? 2 : 3))}>{room.watch && <Together room={room} />}{order.map((m) => <Tile key={m.peer} room={room} m={m} now={now} big={m.peer === main} onPin={room.members.length > 1 ? () => { setView('mosaico'); setLarge(m.peer === main ? undefined : m.peer); } : undefined} onSay={view === 'orador' && room.members.length > 2 && m.peer !== now.peer ? () => setLarge(m.peer) : undefined} />)}</div></div>}<div {...stylex.props(s.bar)}><div {...stylex.props(s.set)}><WaveButton room={room.id} />{room.mine !== 'ouvinte' && <IconButton label={t('Ver um vídeo em conjunto')} icon={Clapperboard} aria-pressed={!!room.watch} style={[s.act, !!room.watch && s.off]} onClick={() => openTogether(room.id)} />}<CallExtras now={now} /></div><div {...stylex.props(s.set)}><Controls now={now} /></div></div>
-      </section>}
-      {now && room && (talk ? at?.small : !page) && <section aria-label={t('Estás numa chamada')} {...stylex.props(s.mini)}><Icon as={talk ? Phone : Users} size={17} /><span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{talk && others[0] ? firstName(others[0].person.name) : dial?.name ?? room.title}, {dial ? t('a chamar…') : <Clock from={room.at} />}</span><Controls now={now} small hand={role === 'ouvinte' ? !!room.members.find((m) => m.person.id === me.id)?.hand : undefined} /><IconButton label={t('Voltar à chamada')} icon={Expand} style={[s.act, s.small]} onClick={() => { if (talk) joined.set((j) => j && { ...j, small: false }); else void navigate(`/direto/${room.id}`); }} /></section>}
+      {now && room && talk && !at?.small && <Full room={room} now={now} dial={dial} chat={chat} phase={phase} weak={weak} from={from} met={met.current?.peer === now.peer} />}
+      {now && room && (talk ? at?.small : !page) && <Small room={room} now={now} talk={talk} chat={chat} phase={phase} from={from} dial={!!dial} listen={role === 'ouvinte'} hand={!!room.members.find((m) => m.person.id === me.id)?.hand} open={() => { if (talk) joined.set((j) => j && { ...j, small: false }); else void navigate(`/direto/${room.id}`); }} />}
     </>
   );
 }
-function Ringing({ id }: { id: string }) {
-  const { data: room } = useGetIf(id, 'getRoom', { id }), me = useMe(); const loud = me.settings.som && (me.settings.sossego ?? 0) < Date.now(); useEffect(() => (loud ? ring() : undefined), [loud]); useEffect(() => { const k = setTimeout(() => ringing.set(null), 45_000); return () => clearTimeout(k); }, [id]); useEffect(() => { if (room?.ended) ringing.set(null); }, [room?.ended]);
-  const [say, setSay] = useState(false); if (!room || room.ended) return null; const caller = room.host;
-  // Recusar com uma palavra: a pessoa fica a saber porquê, sem ter de ir às mensagens.
-  const answer = async (text: string) => { ringing.set(null); fire('declineCall', { id }); try { await rpc('sendMessage', { chat: room.chat ?? (await rpc('openChat', { who: caller.id })).id, text }); toast(t('A mensagem já seguiu para {name}.', { name: firstName(caller.name) })); } catch (e) { toast((e as Error).message); } };
-  return <section role="alertdialog" aria-label={t('{name} está a ligar', { name: caller.name })} {...stylex.props(s.ring, s.ringTall)}><Avatar who={caller} size={48} /><span {...stylex.props(s.title)}>{caller.name}<span {...stylex.props(s.sub)}>{room.video ? t('Videochamada') : t('Chamada de voz')}</span></span><IconButton label={t('Responder com uma mensagem')} icon={MessageSquareReply} aria-expanded={say} style={s.act} onClick={() => setSay(!say)} /><IconButton label={t('Recusar')} icon={PhoneOff} style={[s.act, s.end]} onClick={() => { ringing.set(null); fire('declineCall', { id }); }} /><IconButton label={t('Atender')} icon={room.video ? Video : Phone} style={[s.act, s.yes]} onClick={() => { ringing.set(null); void enter({ room: id, key: Date.now() }); }} />{say && <span role="group" aria-label={t('Responder com uma mensagem')} {...stylex.props(s.said)}>{[t('Já te ligo!'), t('Agora não me dá jeito. Ligo-te mais logo.'), t('Podes mandar mensagem?')].map((x) => <button key={x} type="button" onClick={() => void answer(x)} {...stylex.props(s.quick)}>{x}</button>)}</span>}</section>;
+/** A chamada em grande. */
+function Full({ room, now, dial, chat, phase, weak, from, met }: { room: Room; now: Session; dial: Chat | undefined; chat: Chat | undefined; phase: Phase; weak: Set<string>; from: number; met: boolean }) {
+  const [large, setLarge] = useState<string>(), [view, setView] = useHabit<'mosaico' | 'orador'>('chamada', 'mosaico', ['mosaico', 'orador']), [bare, setBare] = useState(false), box = useHold(true), stage = useRef<HTMLDivElement>(null);
+  const me = room.members.find((m) => m.peer === now.peer), others = room.members.filter((m) => m.peer !== now.peer), n = room.members.length, group = n > 2, duo = n === 2 && !room.watch && me && others[0], film = !!duo && (seenBy(duo, now).live || seenBy(me, now).live), main = group || room.watch ? room.members.find((m) => m.peer === large) : undefined;
+  const turn = () => { setLarge(undefined); setView(view === 'orador' ? 'mosaico' : 'orador'); }, small = () => joined.set((j) => j && { ...j, small: true }), hide = film && bare;
+  useEffect(() => { if (!film) setBare(false); }, [film]);
+  // Pôr em grande quem fala: a primeira pessoa a falar passa para o palco; até lá, fica quem chegou primeiro.
+  const star = main ?? (view === 'orador' && group && !room.watch ? others[0] : undefined), rest = room.members.filter((m) => m !== star).sort((a, b) => Number(a.peer === now.peer) - Number(b.peer === now.peer)), pin = (peer: string) => (group ? () => { setView('mosaico'); setLarge(peer === main?.peer ? undefined : peer); } : undefined);
+  const say = (peer: string) => (view === 'orador' && group && peer !== now.peer ? () => setLarge(peer) : undefined), face = (m: Room['members'][number], big?: boolean) => <Tile key={m.peer} room={room} m={m} now={now} big={big} weak={weak.has(m.peer)} onPin={pin(m.peer)} onSay={say(m.peer)} />;
+  const listen = me?.role === 'ouvinte'; useKeys(true, { ...(!listen && { m: () => void setMic(!now.mic), c: () => void setVideo(!now.video) }), r: () => stage.current?.parentElement?.querySelector<HTMLElement>('[data-reagir]')?.click(), ...(group && { h: () => stage.current?.parentElement?.querySelector<HTMLElement>('.ch-barra [aria-keyshortcuts=H]')?.click(), g: turn }), escape: small });
+  const title = room.kind === 'chamada' && duo && !room.link ? duo.person.name : chat?.isGroup ? chat.name : room.title, status = !others.length ? room.kind === 'voz' ? t('Para já, estás só tu no canal') : room.link ? t('Para já, estás só tu. Manda a ligação a quem quiseres chamar.') : dial ? '' : met ? t('Já saíram todos.') : t('A chamar…') : <><Clock from={from} />{group && `, ${howMany(n)}`}</>;
+  return <section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('Chamada')} className="ch-tudo" data-filme={film || (dial && now.video) ? '' : undefined} data-limpo={hide ? '' : undefined}>
+    <header className="ch-topo"><IconButton label={t('Continuar a ver o Lusorae')} icon={ChevronDown} size={24} data-tecla="Esc" onClick={small} /><span className="ch-titulo">{!dial && (film || !duo) && <><b>{title}</b><span>{status}</span></>}</span>{room.link ? <button type="button" className="ch-juntar" onClick={() => invite(room)}><Icon as={Link2} size={18} />{t('Convidar')}</button> : !dial && <IconButton label={t('Quem está')} icon={Users} onClick={() => openPeople(room.id)} />}</header>
+    <div ref={stage} className="ch-palco" onClick={(e) => { if (film && !(e.target as HTMLElement).closest('button, .ch-eu')) setBare(!bare); }}>
+      <State phase={phase} now={now} /><Waves room={room} />
+      {dial ? <Dialing chat={dial} now={now} /> : duo ? <Duo room={room} now={now} other={duo} me={me} pads={{ top: hide ? 16 : 76, right: 16, bottom: hide ? 24 : 136, left: 16 }} clock={<Clock from={from} />} />
+        : star || room.watch ? <div className="ch-foco"><div className="ch-centro">{room.watch ? <Together room={room} /> : star && face(star, true)}</div><div className="ch-fila">{(room.watch ? room.members : rest).map((m) => face(m))}</div></div>
+          : <Grelha n={n}>{[...others, ...(me ? [me] : [])].map((m) => face(m))}</Grelha>}
+    </div>
+    <CallBar room={room} now={now} group={group} look={{ view, setView: turn }} />
+  </section>;
 }
+const low = store<Corner>([0, 1]);
+/** A chamada em pequeno: com imagem é uma janela, só com voz é uma pílula. Arrasta-se para qualquer canto. */
+function Small({ room, now, talk, chat, phase, from, dial, listen, hand, open }: { room: Room; now: Session; talk: boolean; chat: Chat | undefined; phase: Phase; from: number; dial: boolean; listen: boolean; hand: boolean; open: () => void }) {
+  const box = useRef<HTMLElement>(null), narrow = innerWidth <= 1000, side = narrow ? 0 : document.querySelector('aside')?.offsetWidth ?? 0, hands = useCorner(box, low, { top: 72, right: narrow ? 12 : 24, bottom: narrow ? 92 : 24, left: (narrow ? 12 : 24) + side }, open), other = room.members.find((m) => m.peer !== now.peer && seenBy(m, now).live), film = other && seenBy(other, now).cam, first = room.members.find((m) => m.peer !== now.peer)?.person;
+  const name = talk && !chat?.isGroup && first ? firstName(first.name) : chat?.name ?? room.title, says = phase === 'voltar' || phase === 'sem-rede' ? t('a tentar voltar…') : dial ? t('a chamar…') : undefined;
+  return <section ref={box} tabIndex={0} aria-label={t('Estás numa chamada. As setas mudam-na de canto.')} className="ch-mini" data-filme={film ? '' : undefined} {...hands}>
+    {film ? <Screen stream={film} /> : <span className="ch-mini-cara">{talk && chat ? <ChatFace chat={chat} size={40} /> : <Avatar who={first ?? room.host} size={40} />}</span>}
+    <span className="ch-mini-nome"><b>{name}</b><span>{!film && <Icon as={talk ? Phone : Users} size={13} />}{says ?? <Clock from={from} />}</span></span>
+    <span className="ch-mini-atos" data-fixo onClick={(e) => e.stopPropagation()}>{listen ? <HandAto room={room.id} hand={hand} small ask /> : <MicAto now={now} small />}<Ampliar run={open} /><EndAto now={now} small run={leave} /></span>
+  </section>;
+}
+const Ampliar = ({ run }: { run: () => void }) => <span className="ch-ampliar"><IconButton label={t('Voltar à chamada')} icon={Expand} size={20} onClick={(e) => { e.stopPropagation(); run(); }} /></span>;

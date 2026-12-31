@@ -2,17 +2,19 @@ import { DeadEnd, Banner } from '../features/society';
 import { useState } from 'react';
 import { useOpenChat } from '../features/people';
 import { openReport } from '../features/Report';
-import { Flag, Lock, Phone, Settings2, Unlink, Video } from 'lucide-react';
+import { Flag, Lock, Phone, Unlink, Video } from 'lucide-react';
 import { useParams } from 'react-router';
 import { useGet } from '../api/queries';
 import { call, joined } from '../features/call-state';
+import { Ensaio } from '../features/chamada/Ensaio';
+import '../features/chamada/ensaio.css';
 import { openShareLink } from '../features/ShareDialog';
 import { Page } from '../layout/Page';
 import { t } from '../lib/i18n';
-import { absolute, clock, dayLabel, firstName, plural } from '../lib/util';
-import { Button, Card, Empty, GoButton } from '../ui/controls';
+import { absolute, clock, dayLabel, firstName } from '../lib/util';
+import { Button, Card, Empty, GoButton, Heading } from '../ui/controls';
 import { Faces } from '../ui/Faces';
-import { Line, Stack, Switch, Text } from '../ui/kit';
+import { Line, Pad, Text } from '../ui/kit';
 import { RowsSkeleton } from '../ui/Skeleton';
 
 /** Convite para uma chamada: vê-se quem lá está antes de entrar. */
@@ -21,5 +23,17 @@ export default function CallLink() {
   if (error) return <DeadEnd page={t('Chamada')} icon={Unlink} title={t('Esta ligação já não funciona')}>{t('Pede outra a quem te convidou.')}</DeadEnd>;
   if (!l) return <Page title={t('Chamada')}><Card><RowsSkeleton /></Card></Page>;
   if (no) return <Page title={l.title}><Card><Empty icon={Phone} title={t('Ficaste de fora desta')} action={<Line gap={8} wrap><Button onClick={() => void chat(l.by.id)}>{t('Dizer porquê')}</Button><GoButton to="/">{t('Ir para o Início')}</GoButton></Line>}>{t('Ninguém ficou a saber. Se mudares de ideias, a ligação continua a funcionar.')}</Empty></Card></Page>;
-  return <Page title={l.title}><Banner tone={l.by.tone} face={l.by} title={t('{name} chama-te para uma conversa', { name: firstName(l.by.name) })}>{l.video ? t('Com câmara') : t('Só voz')}</Banner><Card><Empty icon={l.locked ? Lock : l.video ? Video : Phone} title={l.mine ? t('A tua chamada') : t('{name} convidou-te para conversar', { name: l.by.name })} action={<Stack gap={16}>{l.people.length > 0 && <Faces who={l.people} size={48} />}<Text kind="muted">{l.people.length ? l.people.length === 1 ? t('{name} já lá está', { name: firstName(l.people[0]!.name) }) : plural(l.people.length, 'pessoa lá dentro', 'pessoas lá dentro') : t('Ainda ninguém entrou')}</Text><Stack gap={4}><Switch label={t('Entrar com o microfone ligado')} checked={mic} onChange={setMic} />{l.video && <Switch label={t('Entrar com a câmara ligada')} checked={cam} onChange={setCam} />}</Stack><Button variant="yes" icon={l.video ? Video : Phone} disabled={l.full || l.locked || busy} onClick={() => call({ kind: 'chamada', link: code, video: l.video, mic, cam })}>{l.full ? t('Já não cabe mais ninguém') : l.locked ? t('Porta fechada') : t('Entrar na chamada')}</Button><Line gap={8} wrap><Button small icon={Settings2} disabled={busy} onClick={() => void import('../features/CallSetup').then((m) => m.openCallSetup(l.video))}>{t('Ver se está tudo a funcionar')}</Button>{!l.mine && <><Button small onClick={() => setNo(true)}>{t('Agora não')}</Button><Button small variant="danger" icon={Flag} onClick={() => openReport('pessoa', l.by.id, l.by)}>{t('Denunciar convite')}</Button></>}</Line>{busy && <Text kind="small">{t('Já estás noutra chamada. Desliga essa para entrares nesta.')}</Text>}{l.mine && !l.people.length && <Button onClick={() => openShareLink(absolute(`/chamada/${code}`), l.title)}>{t('Convidar com a ligação')}</Button>}{l.until && <Text kind="small">{t('Esta ligação funciona até {when}', { when: `${dayLabel(l.until).toLowerCase()}, ${clock(l.until)}` })}</Text>}</Stack>}>{l.locked ? t('{name} fechou a porta. Pede-lhe que a abra.', { name: firstName(l.by.name) }) : <>{l.video ? t('O navegador vai perguntar se podemos usar o microfone e a câmara. Lá dentro, desliga-los quando quiseres.') : t('O navegador vai perguntar se podemos usar o microfone. Lá dentro, desliga-lo quando quiseres.')}</>}</Empty></Card></Page>;
+  const shut = l.full || l.locked || busy, why = busy ? t('Já estás noutra chamada. Desliga essa para entrares nesta.') : l.locked ? t('{name} fechou a porta. Pede-lhe que a abra.', { name: firstName(l.by.name) }) : l.full ? t('Já não cabe mais ninguém. Espera que alguém saia e tenta outra vez.') : '';
+  return <Page title={l.title}><Banner tone={l.by.tone} face={l.by} title={l.mine ? t('A tua chamada') : t('{name} chama-te para uma conversa', { name: firstName(l.by.name) })}>{l.video ? t('Com câmara') : t('Só voz')}</Banner>
+    <Card><Pad><div className="cv-sala">
+      {shut ? <Empty icon={l.locked ? Lock : l.video ? Video : Phone} title={l.locked ? t('Porta fechada') : l.full ? t('Está cheia') : t('Uma de cada vez')}>{why}</Empty> : <Ensaio video={l.video} mic={mic} cam={cam} onMic={setMic} onCam={setCam} />}
+      <div className="cv-lado"><Heading>{t('Pronto para entrar?')}</Heading>
+        <Line gap={12}>{l.people.length > 0 && <Faces who={l.people} size={40} />}<Text kind="muted">{l.people.length ? l.people.length === 1 ? t('{name} já lá está', { name: firstName(l.people[0]!.name) }) : t('{names} já lá estão', { names: names(l.people.map((p) => firstName(p.name))) }) : t('Ainda ninguém entrou. Se fores já, és tu quem abre a porta.')}</Text></Line>
+        <Button full variant="yes" icon={l.video ? Video : Phone} disabled={shut} onClick={() => call({ kind: 'chamada', link: code, video: l.video, mic, cam })}>{l.full ? t('Já não cabe mais ninguém') : l.locked ? t('Porta fechada') : t('Entrar na chamada')}</Button>
+        <Text kind="small">{shut ? '' : [!mic && t('Entras com o microfone desligado.'), l.video && !cam && t('Entras sem imagem.'), mic || (l.video && cam) ? l.video && cam ? t('O navegador pode perguntar se deixas usar o microfone e a câmara.') : t('O navegador pode perguntar se deixas usar o microfone.') : '', t('Lá dentro mudas quando quiseres. Nada fica gravado.')].filter(Boolean).join(' ')}</Text>
+        <Line gap={8} wrap>{l.mine ? <Button onClick={() => openShareLink(absolute(`/chamada/${code}`), l.title)}>{t('Convidar com a ligação')}</Button> : <><Button small onClick={() => setNo(true)}>{t('Agora não')}</Button><Button small variant="danger" icon={Flag} onClick={() => openReport('pessoa', l.by.id, l.by)}>{t('Denunciar convite')}</Button></>}</Line>
+        {l.until && <Text kind="small">{t('Esta ligação funciona até {when}', { when: `${dayLabel(l.until).toLowerCase()}, ${clock(l.until)}` })}</Text>}
+      </div></div></Pad></Card></Page>;
 }
+/** «Inês», «Inês e Rui», «Inês, Rui e mais 3». */
+const names = (l: string[]) => (l.length > 3 ? t('{names} e mais {n}', { names: l.slice(0, 2).join(', '), n: l.length - 2 }) : `${l.slice(0, -1).join(', ')} ${t('e')} ${l.at(-1)}`);
