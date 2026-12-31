@@ -8,7 +8,6 @@
   [data-ficha] > .c-diz > h1 { grid-column: 2; align-self: end; padding-top: 8px; font-size: 25px; line-height: 1.1; } .c-lado { grid-column: 2; align-self: start; margin-top: 8px; } .c-diz > div:last-child:not(.c-lado) { grid-column: 1 / -1; }
 }
 .c-lado { color: var(--c-calma); font-size: 14px; }
-.c-pares { display: flex; align-items: center; gap: 12px; } .c-vista { display: flex; align-items: center; gap: 4px; margin-left: auto; } .c-vista > button { color: var(--c-calma); } .c-vista > [aria-pressed=true] { background: var(--c-fundo); color: var(--c-viva); }
 .c-abre { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .44s cubic-bezier(.3,.3,.1,1), opacity .32s; } @starting-style { .c-abre { grid-template-rows: 0fr; opacity: 0; } } .c-abre > * { min-height: 0; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .c-abre { transition: none; } }
 @media (min-width: 761px) { header[data-recolhe] { display: none; } }
@@ -44,3 +43,5 @@
 }
 /* O sino não encolhe: quando falta largura, é o nome da página que cede. */
 @media (max-width: 640px) { [data-barra] > div > div:last-child { flex: none; } }
+/* Na faixa que fica no topo ao deslizar, o gesto principal acompanha o nome. */
+[data-compacta] > .c-faz { position: absolute; top: 0; height: 50px; display: flex; align-items: center; right: clamp(12px, 4.6vw - 4px, 40px); opacity: var(--k, 0); pointer-events: auto; } [data-compacta][inert] > .c-faz { pointer-events: none; }

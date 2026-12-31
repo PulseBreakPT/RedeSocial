@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { MessageCircle, Shuffle } from 'lucide-react';
 import { useState } from 'react';
 import type { Chat, Person, Profile } from '../../../core/types';
@@ -27,9 +28,9 @@ export function Reencontro({ people }: { people: (Person & { talked?: number | u
   return list.length > 1 && <Board title={t('Há quanto tempo!')} hint={t('Gente com quem não falas há algum tempo. A frase fica escrita e só segue se quiseres.')} action={<Button small variant="text" icon={Shuffle} onClick={() => setTurn(turn + 1)}>{t('Outras frases')}</Button>}><ul className="m-fila">{list.map((p, i) => { const text = t(HELLO[(i + turn) % HELLO.length]!, { name: firstName(p.name) }); return <li key={p.id}><div className="m-cartao"><Who p={p} sub={p.talked ? t('Última conversa {when}', { when: ago(p.talked).toLowerCase() }) : t('Ainda não falaram por aqui')} /><div className="m-frases"><button type="button" aria-label={t('Escrever a {name}: {text}', { name: p.name, text })} onClick={() => void say(p.id, text)}>{text}</button></div></div></li>; })}</ul></Board>;
 }
 /** Para puxar conversa num perfil, a partir do que a própria pessoa lá escreveu. */
-export function QuebraGelo({ who }: { who: Pick<Profile, 'id' | 'name' | 'note' | 'hooks' | 'trip' | 'city' | 'work' | 'canMessage' | 'memorial'> }) {
+export function QuebraGelo({ who, first }: { /** O que nos liga, à frente das frases. */ first?: ReactNode; who: Pick<Profile, 'id' | 'name' | 'note' | 'hooks' | 'trip' | 'city' | 'work' | 'canMessage' | 'memorial'> }) {
   const say = useSay(), n = firstName(who.name), hook = who.hooks[0], lines = [who.note && t('Vi a tua nota: “{text}”. Conta mais!', { text: who.note.text }), hook && t('Gostei do que disseste sobre “{q}”. Porquê?', { q: hook.q }), who.trip && t('Vi que vais viajar. Diz quando chegas!'), who.city && t('Se eu fosse à tua terra, o que é que não podia perder?'), who.work && t('Como é o teu dia a dia no trabalho, {name}?', { name: n }), t('{name}, que tal combinarmos qualquer coisa?', { name: n })].filter((k): k is string => !!k).slice(0, 4);
-  return who.canMessage && !who.memorial && lines.length > 1 && <section className="m-frases m-puxar" style={INK} aria-label={t('Para puxar conversa')}><Icon as={MessageCircle} size={18} />{lines.map((k) => <button key={k} type="button" data-dica={t('Abre a conversa com a frase escrita')} onClick={() => void say(who.id, k)}>{k}</button>)}</section>;
+  return who.canMessage && !who.memorial && lines.length > 1 && <section className="m-frases m-puxar" style={INK} aria-label={t('Para puxar conversa')}>{first || <Icon as={MessageCircle} size={18} />}{lines.map((k) => <button key={k} type="button" data-dica={t('Abre a conversa com a frase escrita')} onClick={() => void say(who.id, k)}>{k}</button>)}</section>;
 }
 /** Conversas em que a última palavra foi do outro lado. */
 export function Espera({ chats, go }: { chats: Chat[] | undefined; go: (id: string) => void }) {

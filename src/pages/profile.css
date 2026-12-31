@@ -1,37 +1,99 @@
-[data-area=perfil] [data-lead] { background: var(--folha); }
-[data-area=perfil] [data-cobre] { mask-image: none; }
-[data-area=perfil] .x-frase {
-  align-self: flex-start;
-  padding: 0 14px;
-  gap: 8px;
-  font-size: .875rem;
-  letter-spacing: 0;
-  background: #07142ebd;
-  border-radius: var(--vez);
-  box-shadow: inset 0 0 0 1px #ffffff42;
+/* A entrada do perfil: a cor ou a fotografia da pessoa ocupa o topo todo, por trás da barra, e o que ela publica sobe numa folha por cima. */
+header[data-area=perfil]:has([data-cobre]) {
+  --alto: calc(64px + env(safe-area-inset-top));
+  position: relative; margin-top: calc(-1 * var(--alto)); padding-top: var(--alto);
+  background: #0f1117; border: 0; box-shadow: none; overflow: clip;
 }
-[data-area=perfil] .x-frase:hover { background: #07142ee6; }
-[data-area=perfil] [data-dividir] > button { border-radius: var(--vez); }
-[data-area=perfil] [data-numeros] { column-gap: 24px; }
-[data-area=perfil] [data-separadores] { margin-top: 12px; }
-@media (min-width: 761px) { [data-area=perfil] [data-numeros] { flex-wrap: nowrap; column-gap: 12px; white-space: nowrap; > * { flex: none; } } }
+[data-area=perfil] [data-cobre] {
+  position: absolute !important; inset: 0; min-height: 0; margin: 0; padding: 0; border-radius: 0; box-shadow: none; mask-image: none; animation: none !important;
+}
+[data-area=perfil] [data-cobre]::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, #0f1117e6 8%, #0f111726 100%), linear-gradient(#0f111700 40%, #0f1117d9); }
+[data-area=perfil] [data-cobre]:has([data-capa])::before { background: linear-gradient(#0f1117b3, #0f111780 24%, #0f1117d9 52%, #0f1117f2 88%); }
+[data-area=perfil] :is([data-cabecalho], [data-vistas]) { position: relative; z-index: 2; }
+[data-area=perfil] [data-cabecalho] { color-scheme: dark; color: #fff; align-items: flex-end; gap: 24px; padding: 24px 0 32px; }
+[data-area=perfil] [data-ficha] { align-items: center; padding: 0; gap: 32px; }
+[data-area=perfil] [data-lead] { margin: 0; padding: 0; background: none; }
+[data-area=perfil] .c-diz { padding: 0; }
+[data-area=perfil] .c-diz > div:last-child { display: grid; justify-items: start; gap: 8px; }
+[data-area=perfil] .c-diz > div:last-child > * { margin: 0; }
+[data-area=perfil] .c-diz > div:last-child > [data-numeros] { width: 100%; min-width: min(440px, 100%); margin-top: 8px; }
+[data-area=perfil] .c-diz button > span:last-child:has(> svg) { color: #b6c7ff; }
+[data-area=perfil] .c-diz h1 { font-size: 49px; line-height: 1.05; }
+[data-area=perfil] .c-diz > div { max-width: none; margin-top: 8px; color: #ffffffd9; }
+.p-quem { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; font-weight: 500; }
+.p-aqui { display: inline-flex; align-items: center; gap: 8px; color: #6fe3a1; font-weight: 700; }
+.p-aqui::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.p-frase { max-width: 48ch; color: #fff; font: 600 20px/1.35 Manrope, sans-serif; letter-spacing: -.02em; white-space: pre-line; overflow-wrap: anywhere; }
+[data-area=perfil] .x-frase { padding: 0 16px; gap: 8px; font-size: 14px; letter-spacing: 0; background: #ffffff1f; border-radius: 99px; }
+[data-area=perfil] .x-frase:hover { background: #ffffff33; text-decoration: none; }
+/* No computador a nota fica por baixo da cara; no telemóvel, ao lado. */
 @media (min-width: 641px) {
-  [data-area=perfil] .c-diz h1 { font-size: 31px; }
-  [data-area=perfil] [data-cobre] { min-height: clamp(148px, 16vw, 230px); }
-  [data-area=perfil] + div [data-corpo] { padding-top: 18px; }
+  [data-area=perfil] [data-lead] { display: grid !important; justify-items: center; gap: 12px; }
+  [data-area=perfil] [data-lead] > :nth-child(2) { position: static; max-width: 160px; text-align: center; }
+  [data-area=perfil] [data-lead] > :nth-child(2)::after { content: none; }
+}
+/* Os números leem-se de uma vez, em casas iguais. */
+[data-numeros] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); max-width: 480px; border-radius: 16px; background: #ffffff1a; overflow: hidden; }
+[data-numeros] > * { padding: 12px 4px; text-align: center; font-size: 13px; white-space: nowrap; color: #ffffffd9; border-radius: 0; }
+[data-numeros] > * + * { box-shadow: -1px 0 #ffffff1f; }
+[data-numeros] > button:hover { background: #ffffff1f; }
+[data-numeros] > button:focus-visible { outline-offset: -3px; }
+/* As ações são todas da mesma família. */
+[data-area=perfil] [data-dividir] { flex-wrap: nowrap; padding: 0; margin: 0; gap: 8px; }
+[data-area=perfil] [data-dividir] :is(button, a):not([role=menuitem], [role=menuitemcheckbox], [role=menuitemradio]) { min-height: 48px; border-radius: 16px; }
+[data-area=perfil] [data-dividir] > :is(button, span > button)[aria-label], [data-area=perfil] [data-dividir] > span > button[aria-label] { min-width: 48px; background-color: #ffffff1f; }
+
+/* Os separadores são o princípio da folha. */
+[data-area=perfil] [data-vistas] { margin-inline: calc(16px - clamp(16px, 4.6vw - 4px, 40px)); padding: 4px 24px 0; border-radius: 24px 24px 0 0; background: var(--folha); }
+.p-vista { display: flex; gap: 4px; }
+.p-procura { display: flex; align-items: center; gap: 8px; padding: 16px 24px 8px; }
+.p-procura > :first-child { flex: 1; min-width: 0; }
+
+/* A barra do topo pertence à entrada: transparente no cimo, preta assim que se desliza. */
+html:has([data-area=perfil] [data-cobre]) :is([data-barra], [data-compacta]) { color-scheme: dark; }
+html:has([data-area=perfil] [data-cobre]) [data-barra] { --m: #0f1117; color: #fff; background: #0f1117; box-shadow: none; }
+html:has([data-area=perfil] [data-cobre]) [data-compacta] { --t: #fff; --m: #0f1117; }
+@supports (animation-timeline: scroll()) {
+  html:has([data-area=perfil] [data-cobre]) [data-barra] { animation: p-barra linear both; animation-timeline: scroll(root); animation-range: 0 120px; }
+}
+@keyframes p-barra { from { background-color: #0f111700; } to { background-color: #0f1117; } }
+
+/* As fotografias recentes na coluna do lado. */
+.p-fotos .x-parede { margin: 0; gap: 4px; border-radius: 12px; overflow: hidden; }
+.p-fotos .x-conta { display: none; }
+.p-fotos .x-dizer { padding: 8px; font-size: 12px; }
+
+@media (max-width: 360px) {
+  [data-area=perfil] [data-separadores] > button { min-width: 40px !important; padding-inline: 8px !important; }
+  [data-area=perfil] [data-dividir] > :is(button, a):not([aria-label]) { padding-inline: 8px; gap: 4px; font-size: 14px; }
+  [data-numeros] > * { padding-inline: 0; letter-spacing: -.03em; }
+}
+@media (max-width: 900px) {
+  [data-area=perfil] [data-cabecalho] { flex-direction: column; align-items: stretch; gap: 16px; }
+  [data-area=perfil] [data-dividir] { width: 100%; }
+  [data-area=perfil] [data-dividir] > :is(button, a):not([aria-label]), [data-area=perfil] [data-dividir] > span:has(> button:not([aria-label])) { flex: 1 1 0; }
+  [data-area=perfil] [data-dividir] > span > button:not([aria-label]) { width: 100%; }
 }
 @media (max-width: 640px) {
+  header[data-area=perfil]:has([data-cobre]) { --alto: calc(58px + env(safe-area-inset-top)); }
+  [data-area=perfil] [data-cabecalho] { padding: 8px 0 20px; }
+  [data-area=perfil] [data-ficha] { display: block; }
+  [data-area=perfil] [data-lead] { width: fit-content; }
+  [data-area=perfil] .c-diz { display: block; }
+  [data-area=perfil] .c-diz > h1 { padding-top: 12px; font-size: 39px; }
+  [data-area=perfil] .c-diz > div:last-child:not(.c-lado) { display: grid; gap: 8px; margin-top: 4px; }
+  .p-frase { font-size: 16px; }
+  [data-area=perfil] .c-diz [data-numeros] { max-width: none; }
+  [data-numeros] > * { font-size: 12px; }
+  /* Só o separador em que se está diz o nome: cabem todos, sem nenhum cortado. */
+  [data-area=perfil] [data-vistas] { margin-inline: -16px; padding: 4px 8px 0; }
+  [data-area=perfil] [data-separadores] { margin: 0; padding: 0; mask: none; }
+  [data-area=perfil] [data-separadores] > button { flex: 1 0 auto; min-width: 48px; min-height: 48px; gap: 0; font-size: 0; }
+  [data-area=perfil] [data-separadores] > button[aria-pressed=true] { gap: 8px; font-size: 14px; }
+  [data-area=perfil] [data-separadores] > button > svg { display: block; width: 22px; height: 22px; }
+  [data-area=perfil] [data-vistas] > div:last-child { margin: 4px 0 0; }
   [data-area=perfil] + div [data-corpo] { padding-top: 0; }
-  [data-area=perfil] [data-cobre] { min-height: 132px; padding: 12px 16px 60px; }
-  [data-area=perfil] [data-ficha] > [data-lead] { margin-top: -36px; }
-  [data-area=perfil] .c-lado { margin-top: 10px; }
-  [data-area=perfil] [data-numeros] { justify-content: space-between; column-gap: 8px; }
-  [data-area=perfil] [data-numeros] :is(button,a) { text-align: center; }
-  [data-area=perfil] [data-separadores] { margin-top: 4px; }
-}
-@media (max-width: 359px) {
-  [data-area=perfil] [data-ficha] > [data-lead] > :first-child { zoom: .625; }
-  [data-area=perfil] [data-numeros] :is(button,a) { font-size: .75rem; }
+  .p-procura { padding: 12px 16px 4px; }
 }
 .x-completar { display: flex; align-items: center; gap: 8px; margin: 12px 16px; border-radius: 12px; background: var(--inset); padding-right: 4px; }
 .x-completar > button:first-child {
