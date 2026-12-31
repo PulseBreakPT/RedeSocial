@@ -1,7 +1,7 @@
 import {REVIEW_PREFIX_BUILD} from '../api/reviewScope';
 import {REVIEW_RESERVED} from '../../core/reviewPrefix';
 // Cuidar de si e dos outros: afastar alguém por uns dias, sossego, mais tempo, revisão da privacidade, notas à espera, dados e aplicação.
-import { BellOff, EyeOff, Moon, ShieldCheck, VolumeX } from 'lucide-react';
+import { BellOff, Clock3, EyeOff, Moon, ShieldCheck, Sunrise, VolumeX } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Me, Person, Settings as S } from '../../core/types';
 import type { In } from '../api/backend';
@@ -10,9 +10,9 @@ import { locale, t } from '../lib/i18n';
 import { discard, outbox, retry } from '../lib/outbox';
 import { prefsSaved, saving, setPrefs, usePrefs } from '../lib/prefs';
 import { install, installed } from '../lib/pwa';
-import { ago, bytes, firstName, plural, sameDay } from '../lib/util';
+import { ago, bytes, clock, firstName, plural, sameDay } from '../lib/util';
 import { ask } from '../ui/ask';
-import { Button, Card, Go, GoButton, Heading } from '../ui/controls';
+import { Button, Card, Go, GoButton, Heading, Icon } from '../ui/controls';
 import { Segments } from '../ui/Segments';
 import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Pad, Progress, Stack, Tag, Text } from '../ui/kit';
@@ -42,7 +42,8 @@ const morning = () => { const d = new Date(); if (d.getHours() >= 8) d.setDate(d
 export function Quiet({ s }: { s: S }) {
   const set = useDo('updateSettings', { quiet: true }), on = (s.sossego ?? 0) > Date.now(), go = (at: number) => () => set.mutate({ sossego: at }), [, tick] = useState(0);
   useEffect(() => { if (!on) return; const k = setTimeout(() => tick((n) => n + 1), Math.min(2 ** 31 - 1, s.sossego! - Date.now() + 500)); return () => clearTimeout(k); }, [on, s.sossego]);
-  return <Block title={t('Sossego')} sub={on ? t('Nada toca nem vibra até {when}. Tudo o que chegar fica à tua espera.', { when: until(s.sossego!) }) : t('Nada toca nem vibra durante um bocado. As mensagens chegam na mesma, sem barulho.')}><Line gap={8} wrap>{on ? <Button icon={BellOff} disabled={set.isPending} onClick={go(0)}>{t('Acabar já')}</Button> : <><Button icon={Moon} disabled={set.isPending} onClick={() => go(Date.now() + 36e5)()}>{t('Uma hora')}</Button><Button disabled={set.isPending} onClick={() => go(Date.now() + 3 * 36e5)()}>{t('Três horas')}</Button><Button disabled={set.isPending} onClick={() => go(morning())()}>{t('Até às 8 da manhã')}</Button></>}</Line><div role="status" style={set.isPending ? undefined : { position: 'absolute' }}>{set.isPending && <Text kind="muted">{t('A atualizar o sossego…')}</Text>}</div>{set.isError && <div role="alert"><Text kind="muted">{t('Não foi possível atualizar o sossego. Tenta novamente.')}</Text></div>}</Block>;
+  const ways = [[Date.now() + 36e5, 'Uma hora', Moon], [Date.now() + 3 * 36e5, 'Três horas', Clock3], [morning(), 'Até às 8 da manhã', Sunrise]] as const;
+  return <Card label={t('Sossego')} data-peca="preto"><Pad><Stack gap={16}><div><Heading>{t('Sossego')}</Heading><Text kind="muted">{on ? t('Nada toca nem vibra até {when}. Tudo o que chegar fica à tua espera.', { when: until(s.sossego!) }) : t('Nada toca nem vibra durante um bocado. As mensagens chegam na mesma, sem barulho.')}</Text></div>{on ? <div><Button icon={BellOff} disabled={set.isPending} onClick={go(0)}>{t('Acabar já')}</Button></div> : <div className="q-sossego">{ways.map(([at, name, As]) => <button key={name} type="button" aria-label={t(name)} disabled={set.isPending} onClick={() => go(name === 'Uma hora' ? Date.now() + 36e5 : name === 'Três horas' ? Date.now() + 3 * 36e5 : morning())()}><Icon as={As} size={24} /><b>{t(name)}</b><small>{As === Sunrise ? (sameDay(at, Date.now()) ? t('hoje') : t('amanhã')) : t('até às {hora}', { hora: clock(at) })}</small></button>)}</div>}<div role="status" style={set.isPending ? undefined : { position: 'absolute' }}>{set.isPending && <Text kind="muted">{t('A atualizar o sossego…')}</Text>}</div>{set.isError && <div role="alert"><Text kind="muted">{t('Não foi possível atualizar o sossego. Tenta novamente.')}</Text></div>}</Stack></Pad></Card>;
 }
 /** Quanto mudou em relação aos sete dias anteriores. */
 export function Compared({ week, before }: { week: { secs: number }[]; before: number }) {

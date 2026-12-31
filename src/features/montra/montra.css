@@ -76,12 +76,6 @@
 .m-meses button[aria-pressed=true] { background: var(--soft); color: var(--link); }
 .m-meses i { width: 60%; border-radius: 6px; background: var(--hover); }
 .m-meses i[data-on] { background: var(--act); }
-.m-tira { display: flex; gap: 3px; height: 12px; border-radius: 99px; overflow: hidden; }
-.m-tira i { min-width: 8px; background: var(--act); }
-.m-legenda { display: flex; flex-wrap: wrap; gap: 4px 8px; padding-top: 8px; }
-.m-legenda button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 99px; font-size: 14px; color: var(--ink); }
-.m-legenda button:hover { background: var(--inset); }
-.m-legenda i { width: 8px; height: 8px; border-radius: 50%; background: var(--act); }
 
 /* O que se anda a dizer */
 .m-fala > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -93,8 +87,15 @@
 .m-portas span { display: grid; min-width: 0; }
 .m-portas b { font-weight: 600; color: var(--ink); }
 .m-portas small { font-size: 13px; color: var(--muted); }
-:is(.m-semana, .m-frases, .m-meses, .m-legenda, .m-portas, .m-dia, .m-linhas, .m-sorte) :is(a, button):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+/* De que se tratou a semana: o número manda, a barra compara. */
+.m-temas { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 24px 24px; }
+.m-temas button { flex: 1 1 132px; display: grid; align-content: start; gap: 2px; min-height: 124px; padding: 16px; border-radius: 16px; background: var(--inset); color: var(--second); font-size: 14px; text-align: left; transition: background-color .22s; }
+.m-temas button:hover { background: var(--hover); }
+.m-temas b { color: var(--ink); font: 700 39px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.05em; }
+.m-temas button > i { align-self: end; height: 6px; margin-top: 12px; border-radius: 99px; background: var(--hover); overflow: hidden; } .m-temas i i { display: block; height: 100%; border-radius: 99px; background: var(--ink); }
+:is(.m-semana, .m-frases, .m-meses, .m-temas, .m-portas, .m-dia, .m-linhas, .m-sorte) :is(a, button):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 @media (max-width: 640px) {
+  .m-temas { padding: 4px 16px 16px; }
   .m-corpo { padding: 0 16px 20px; } .m-puxar { padding-inline: 16px; } .m-fila { padding: 0 16px 20px; scroll-padding-inline: 16px; }
   .m-sorte { display: flex; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; } .m-sorte > a { flex: 0 0 70%; scroll-snap-align: start; }
 }
