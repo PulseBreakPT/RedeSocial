@@ -5,13 +5,13 @@
 .r-caras { position: absolute; z-index: 5; left: min(0px, calc(100% - 262px)); bottom: calc(100% - 2px); display: flex; gap: 2px; padding: 4px; border: 1px solid var(--edge); border-radius: 99px; background: var(--paper); box-shadow: 0 2px 6px #14171f12, 0 16px 40px -12px #14171f55; }
 .r-caras button { display: grid; place-items: center; width: 40px; height: 44px; border-radius: 99px; transition: scale .12s; animation: r-sobe .32s backwards; }
 .r-caras button[aria-pressed=true] { background: var(--hover); } .r-caras button:active { scale: .86; }
-.r-caras button:focus-visible, .r-conta:focus-visible { outline: 2px solid var(--link); }
+.r-caras button:focus-visible, .r-quantas:focus-visible { outline: 2px solid var(--link); }
 @media (hover: hover) { .r-caras button:hover { scale: 1.18; } }
 @keyframes r-sobe { from { opacity: 0; transform: translateY(8px) scale(.6); } }
 
-.r-conta { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin-left: auto; color: var(--second); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.r-conta::after { content: ''; position: absolute; inset: -8px; }
-.r-conta > span { display: flex; } .r-conta svg + svg { margin-left: -5px; }
+.r-quantas { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin-left: auto; color: var(--second); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.r-quantas::after { content: ''; position: absolute; inset: -8px; }
+.r-quantas > span { display: flex; } .r-quantas svg + svg { margin-left: -5px; }
 
 /* Um comentário é uma linha de conversa: quem, há quanto tempo, e o que disse. Sem caixa à volta. */
 .r-linha { display: flex; align-items: start; gap: 4px; } .r-linha > :last-child { flex: none; margin: -8px -8px 0 auto; }

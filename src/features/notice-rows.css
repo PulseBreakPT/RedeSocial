@@ -23,7 +23,7 @@
 :is(.r-selo, .r-so)[data-tom=data] { background: #127a44; color: #fff; }
 :is(.r-selo, .r-so)[data-tom=grupo] { background: #6b45b8; color: #fff; }
 .r-reagiu { background: none; }
-.r-aviso[data-novo] [data-selo] { animation: r-chega .46s .12s cubic-bezier(.3,1.25,.45,1) backwards; }
+.r-aviso[data-novo] [data-selo] { animation: r-chega .46s .12s cubic-bezier(.16,1,.3,1) backwards; }
 @keyframes r-chega { from { scale: 0; } }
 
 /* O que alguém disse vem em balão, como nas conversas. O que é meu fica em texto calmo. */

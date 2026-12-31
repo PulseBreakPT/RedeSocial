@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import { ChevronRight, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, type LucideIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
@@ -9,7 +9,7 @@ import { deckTheme } from '../theme/themes';
 import { bp, c, ease } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
 import { motor } from '../lib/motor';
-import { Go, Icon, PAPERS, reach } from '../ui/controls';
+import { Go, Icon, PAPERS } from '../ui/controls';
 import { Photo } from '../ui/media';
 import { still, useGlide } from '../ui/motion';
 import './cover.css';
@@ -28,7 +28,7 @@ const s = stylex.create({
   title: { display: 'flex', alignItems: 'center', gap: 24, flexGrow: 1, flexBasis: { default: 0, [bp.phone]: 'auto' }, minWidth: 0 }, words: { minWidth: 0 }, wordsRow: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12 }, subBeside: { fontSize: 14 },
   titleLead: { flexBasis: { default: 'auto', [bp.phone]: '100%' } },
   // No telemóvel, a seta de voltar já diz de onde se veio.
-  trail: { display: { default: 'flex', [bp.phone]: 'none' }, flexWrap: 'wrap', marginBottom: 4 }, crumb: { display: 'flex', alignItems: 'center', gap: 8, paddingRight: 6, color: c.muted, fontSize: 14 }, crumbLink: { fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' }, color: { default: c.muted, ':hover': c.ink } },
+  trail: { display: { default: 'block', [bp.phone]: 'none' }, flexShrink: 0, marginRight: -8 }, back: { display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 99, color: c.ink, backgroundColor: { default: '#ffffff1f', ':hover': '#ffffff38' } },
   h1: { fontSize: { default: 39, [bp.compact]: 31, [bp.short]: 25 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
   sub: { marginTop: { default: 6, [bp.phone]: 4 }, color: c.muted, fontSize: { default: 16, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
   quiet: { color: c.faint, display: 'inline-block' }, actions: { display: 'flex', flexShrink: 0, flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 8 },
@@ -101,8 +101,9 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
           {cover}
           {(!bar || lean) && <div data-cabecalho {...stylex.props(s.top)}>
             <div data-ficha={cover ? '' : undefined} {...stylex.props(s.title, !!lead && s.titleLead)}>
+              {trail && <nav aria-label={t('Caminho')} {...stylex.props(s.trail)}><Go to={trail.at(-1)![1]} aria-label={t('Voltar a {name}', { name: trail.at(-1)![0] })} style={s.back}><Icon as={ArrowLeft} size={22} /></Go></nav>}
               {lead && <span data-lead style={{ viewTransitionName: 'cara', display: 'block', flexShrink: 0 }} >{lead}</span>}
-              <div {...cls(cover ? 'c-diz' : '', stylex.props(s.words, !!cover && s.coverText, !!under && s.wordsRow))}>{trail && <nav aria-label={t('Caminho')}><ol {...stylex.props(s.trail)}>{trail.map(([name, to]) => <li key={to} {...stylex.props(s.crumb)}><Go to={to} style={[s.crumbLink, reach]}>{name}</Go><Icon as={ChevronRight} size={14} /></li>)}</ol></nav>}<h1 data-ui-chrome={flat || lean && !deep && !cover && !lead ? '' : undefined} {...stylex.props(s.h1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></>: cover ? <span className="m-titulo"><span>{title}</span></span> : title}</h1>{beside && <div className="c-lado" style={{ '--c-calma': c.muted } as CSSProperties}>{beside}</div>}{sub && <div {...stylex.props(s.sub, !!under && s.subBeside)}>{sub}</div>}</div>
+              <div {...cls(cover ? 'c-diz' : '', stylex.props(s.words, !!cover && s.coverText, !!under && s.wordsRow))}><h1 data-ui-chrome={flat || lean && !deep && !cover && !lead ? '' : undefined} {...stylex.props(s.h1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></>: cover ? <span className="m-titulo"><span>{title}</span></span> : title}</h1>{beside && <div className="c-lado" style={{ '--c-calma': c.muted } as CSSProperties}>{beside}</div>}{sub && <div {...stylex.props(s.sub, !!under && s.subBeside)}>{sub}</div>}</div>
             </div>
             {actions && <div data-dividir={cover ? '' : undefined} {...stylex.props(s.actions)}>{actions}</div>}
           </div>}

@@ -42,7 +42,6 @@
 .j-mais i { color: #fff; background: #2a5cea; } .j-mais svg { stroke-width: 3; } .j-mais { transition: scale .32s cubic-bezier(.3,.3,.1,1); } @media (hover: hover) { .j-criar:hover .j-mais { scale: 1.08; } }
 /* Já vista: o aro fica cinzento e o nome recua. */
 .j-fila .j-janela[data-visto] { color: #b6bbc7; }
-.j-aro[data-ouro] { box-shadow: 0 0 14px -2px #ffc53d8c; }
 .j-osso .j-aro { background: #ffffff0f; } .j-osso .j-aro::before { content: none; }
 
 .j-seta { position: absolute; z-index: 2; left: -8px; top: 15px; display: none; border-radius: 50%; background: #fff; color: #14171f; box-shadow: 0 6px 20px -4px #111111b3; } .j-seta[data-d] { left: auto; right: -8px; } .j-seta button, .j-seta button:hover { border-radius: 50%; background: none; color: inherit; }

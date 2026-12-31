@@ -29,7 +29,7 @@
 /* Ao lado da conversa, a cara continua a cabeça preta e os cartões ficam na sua folha. */
 .x-lado { min-height: 0; overflow-y: auto; scrollbar-width: thin; background: linear-gradient(#0f1117 50%, var(--mesa) 50%); }
 .x-lado .x-dados { display: flex; flex-direction: column; min-height: 100%; background: #0f1117; } .x-lado .x-corpo { flex: 1; align-content: start; padding: 12px; border-radius: 24px 24px 0 0; background: var(--mesa); }
-@media (min-width: 1280px) { [data-tres] { grid-template-columns: clamp(292px, 28%, 360px) minmax(0, 1fr) 320px; } }
+@media (min-width: 1280px) { [data-tres] { grid-template-columns: clamp(292px, 28%, 360px) minmax(0, 1fr) 320px; } [data-tres]:has(.x-lado:empty):has(.b-folha > [data-mar=vazio]) { grid-template-columns: clamp(292px, 28%, 360px) minmax(0, 1fr); } [data-tres]:has(.b-folha > [data-mar=vazio]) > .x-lado:empty { display: none; } }
 .x-passo { display: flex; gap: 4px; margin-top: 12px; }
 .x-passo i { flex: 1; height: 4px; border-radius: 99px; background: var(--edge); }
 .x-passo i[data-feito] { background: var(--act); }

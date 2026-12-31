@@ -1,7 +1,7 @@
 import {sessionState} from '../lib/workspaceStorage';
 import './home.css';
 import { CirclePlay, Clock, EyeOff, History, House, ListFilter, ListPlus, MapPin, RefreshCw, SlidersHorizontal, Star, UserRound, UsersRound, X } from 'lucide-react';
-import { useState, useCallback, useEffect, lazy, Suspense, type ReactNode } from 'react';
+import { useState, useCallback, lazy, Suspense, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { rpc } from '../api/backend';
 import { CafeSlot, ShotsSlot } from '../features/CafeSlot';
@@ -21,7 +21,6 @@ import { fullDate } from '../lib/util';
 import { Page } from '../layout/Page';
 import { hideOnPhone, IconButton } from '../ui/controls';
 import { Menu } from '../ui/kit';
-import { show } from '../ui/modal';
 
 
 /** O que não são publicações reparte-se pelo feed, um de cada vez, em vez de vir tudo junto. */
@@ -39,6 +38,7 @@ function Near({ margin, children }: { margin: number; children: ReactNode }) {
   }, [margin]);
   return near ? <Suspense fallback={null}>{children}</Suspense> : <div aria-hidden="true" ref={observe} />;
 }
+const Cara = lazy(() => import('../features/FirstFace').then((m) => ({ default: m.NoFace })));
 const Semana = lazy(() => import('../features/montra/Semana'));
 // Poucos e espaçados: o Início é das publicações.
 const BETWEEN = { 3: <Slot><CafeSlot /><Start /></Slot>, 7: <Slot><Today /><Return /></Slot>, 12: <Near margin={40}><Slot><ShotsSlot /><Semana /></Slot></Near>, 18: <Near margin={900}><Topics title="Explora por assunto" /></Near> };
@@ -51,9 +51,8 @@ const tabs = () => [
 /** Quem acabou de se registar põe primeiro a cara. */
 const justJoined = () => { try { const on = sessionStorage.getItem('largo:cara') === '1'; sessionStorage.removeItem('largo:cara'); return on; } catch { return false; } };
 export default function Home() {
-  const [contacts, setContacts] = useState(false);
+  const [contacts, setContacts] = useState(false), [face, setFace] = useState(justJoined);
   const me = useMe(), { data: lists } = useGet('getLists'), { data: people } = useGet('getPeople'), here = people?.filter((p) => p.friendship === 'amigo' && p.online) ?? [], navigate = useNavigate(), [unseen, setUnseen] = useState(false), calmOn = (me.settings.semSugestoes ?? 0) > Date.now(), [wanted, set] = useState(() => read() ?? (me.settings.feed === 'recente' ? 'recente' : 'paraTi'));
-  useEffect(() => { if (!me.photo && justJoined()) void import('../features/FirstFace').then(({ FirstFace }) => show((close) => <FirstFace onClose={close} />), () => {}); }, []);
   const pick = (v: string) => { set(v); try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).setItem(KEY, v); } catch { /* só nesta página */ } };
   // Uma lista que entretanto se apagou não deixa o Início vazio.
   const scope = wanted.startsWith('lista:') && lists && !lists.some((l) => `lista:${l.id}` === wanted) ? 'paraTi' : wanted, list = lists?.find((l) => `lista:${l.id}` === scope), filters = [{ id: 'recente', label: t('Recente'), icon: Clock }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound }, { id: 'favoritos', label: t('Favoritos'), icon: Star }, ...(list ? [{ id: scope, label: list.name, icon: ListFilter }] : [])];
@@ -73,6 +72,7 @@ export default function Home() {
       above={<Stories here={here} showContacts={contacts} onChange={setContacts} />}
       tabs={scopes} tab={scope} onTab={pick}>
       <Columns side={<Aside />}>
+        {face && !me.photo && <Suspense fallback={null}><Cara onClose={() => setFace(false)} /></Suspense>}
         <ComposerInvite />
         {unseen && scope !== 'perto' && <div className="inicio-filtro"><button type="button" onClick={() => setUnseen(false)} aria-label={t('Mostrar também as publicações já vistas')}>
           <EyeOff size={16} aria-hidden />{t('Só por ver')}<X size={16} aria-hidden />

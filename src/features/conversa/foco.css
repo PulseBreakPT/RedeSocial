@@ -7,9 +7,9 @@ html[data-leve] .f-foco::backdrop { backdrop-filter: none; }
 /* A cópia leva os cantos e as cores da original; quando não cabe toda, desfaz-se em baixo. */
 .f-copia { overflow: hidden; border-radius: 16px; filter: drop-shadow(0 12px 24px #14171f40); } .f-copia > * { width: 100%; }
 .f-copia[data-corta] { mask-image: linear-gradient(#000 70%, transparent); }
-.f-reagir { display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--paper); box-shadow: 0 0 0 1px var(--edge), 0 12px 32px -8px #14171f59; transform-origin: 24px 100%; animation: f-abre 240ms cubic-bezier(.3,1.25,.45,1) backwards; }
+.f-reagir { display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--paper); box-shadow: 0 0 0 1px var(--edge), 0 12px 32px -8px #14171f59; transform-origin: 24px 100%; animation: f-abre 240ms cubic-bezier(.16,1,.3,1) backwards; }
 [data-minha-foco] > .f-reagir { transform-origin: calc(100% - 24px) 100%; }
-.f-reagir button { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; transition: scale 240ms cubic-bezier(.3,1.25,.45,1), background-color 240ms; animation: f-salta 340ms cubic-bezier(.3,1.25,.45,1) backwards; }
+.f-reagir button { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; transition: scale 240ms cubic-bezier(.16,1,.3,1), background-color 240ms; animation: f-salta 340ms cubic-bezier(.16,1,.3,1) backwards; }
 .f-reagir button:hover { scale: 1.14; } .f-reagir button:active { scale: .9; } .f-reagir [aria-pressed=true] { background: var(--soft); }
 .f-lista { display: grid; width: min(288px, calc(100vw - 24px)); max-height: calc(100dvh - 176px); overflow-y: auto; padding: 4px; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--edge), 0 16px 40px -12px #14171f66; transform-origin: 24px 0; animation: f-abre 240ms cubic-bezier(.3,.3,.1,1) backwards; }
 [data-minha-foco] > .f-lista { transform-origin: calc(100% - 24px) 0; }

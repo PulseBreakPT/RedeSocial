@@ -1,14 +1,13 @@
-// Logo a seguir ao registo: a fotografia. Uma rede reconhece-se pelas caras, por isso é a primeira coisa que se pede. Dá para saltar.
+// Logo a seguir ao registo: a fotografia. Uma rede reconhece-se pelas caras, por isso pede-se logo no topo do Início, sem tapar nada.
 import './firstface.css';
-import { Camera } from 'lucide-react';
+import { Camera, X } from 'lucide-react';
 import { useState } from 'react';
 import { useDo, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
 import { send } from '../lib/media';
-import { firstName } from '../lib/util';
-import { Avatar, Button, Icon } from '../ui/controls';
-import { Dialog } from '../ui/Dialog';
+import { Avatar, Button, IconButton } from '../ui/controls';
 import { toast } from '../ui/toast';
+import { INK } from './ink';
 import { pickFace } from './FaceCrop';
 
 /** Escolhe, enquadra e guarda. Devolve falso se a pessoa desistiu a meio. */
@@ -17,17 +16,13 @@ export function useFace(done?: () => void) {
   const choose = async () => { const file = await pickFace(); if (!file) return; setBusy(true); try { save.mutate({ photo: (await send(file, { max: 640 })).id }); } catch (e) { toast((e as Error).message); } setBusy(false); };
   return { choose, busy: busy || save.isPending };
 }
-export function FirstFace({ onClose }: { onClose: () => void }) {
+/** No início de quem acabou de chegar, com `onClose`, e no perfil de quem ainda não tem fotografia. */
+export function NoFace({ onClose }: { onClose?: () => void }) {
   const me = useMe(), { choose, busy } = useFace(onClose);
-  return <Dialog title={t('Põe a tua fotografia')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Agora não')}</Button><Button variant="primary" disabled={busy} onClick={() => void choose()}>{busy ? t('A guardar…') : t('Escolher fotografia')}</Button></>}>
-    <div className="ff-corpo">
-      <button type="button" className="ff-cara" aria-label={t('Escolher fotografia')} disabled={busy} onClick={() => void choose()}><Avatar who={me} size={128} /><i aria-hidden><Icon as={Camera} size={24} /></i></button>
-      <p>{t('{name}, é assim que os teus amigos te vão reconhecer. Podes mudar quando quiseres.', { name: firstName(me.name) })}</p>
-    </div>
-  </Dialog>;
-}
-/** No perfil de quem ainda não tem fotografia. */
-export function NoFace() {
-  const { choose, busy } = useFace();
-  return <section className="ff-perfil" aria-label={t('Fotografia de perfil')}><span><b>{t('Mostra a tua cara')}</b><small>{t('Com fotografia, os amigos reconhecem-te logo.')}</small></span><Button variant="primary" icon={Camera} disabled={busy} onClick={() => void choose()}>{t('Pôr fotografia')}</Button></section>;
+  return <section className="ff-perfil" style={INK} data-inicio={onClose && ''} aria-label={t('Fotografia de perfil')}>
+    {onClose && <Avatar who={me} size={64} />}
+    <div><b>{onClose ? t('Põe a tua fotografia') : t('Mostra a tua cara')}</b><small>{t('Com fotografia, os amigos reconhecem-te logo.')}</small></div>
+    <Button variant="primary" icon={Camera} disabled={busy} onClick={() => void choose()}>{busy ? t('A guardar…') : onClose ? t('Escolher fotografia') : t('Pôr fotografia')}</Button>
+    {onClose && <IconButton label={t('Agora não')} icon={X} onClick={onClose} />}
+  </section>;
 }

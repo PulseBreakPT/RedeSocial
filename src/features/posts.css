@@ -45,7 +45,7 @@ article[data-p] > div { --lado: 24px; padding-bottom: 4px; }
   [data-interacoes] [data-comentar]:hover, [data-interacoes] [data-comentar][aria-expanded=true] { color: light-dark(#2a5cea, #aec1f7); background: light-dark(#edf2ff, #23325b); }
   [data-interacoes] [data-gostar]:hover { color: light-dark(#ba1c4b, #ff86a4); background: light-dark(#fff0f4, #492236); }
   [data-interacoes] [data-guardar]:hover { color: light-dark(#905400, #f8cb6a); background: light-dark(#fff6e3, #463522); }
-  [data-responder]:hover > span:last-child { background-color: light-dark(#e0e4eb, #333); }
+  [data-responder]:hover > span:last-child { background-color: light-dark(#e0e4eb, #2b2f3a); }
 }
 @media (max-width: 640px) {
   article[data-p] > div { --lado: 16px; }

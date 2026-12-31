@@ -1,5 +1,5 @@
 /* A conversa: o chão, as bolhas e o campo de escrita. Chega só com as mensagens, para não pesar no arranque. */
-[data-conversa], .v-painel { --sala: light-dark(#f1f3f7, #111111); --papel: light-dark(#fff, #1d2029); --tinta: light-dark(#14171f, #f4f6f9); --apagada: light-dark(#565b68, #b0b0b0); --traco: light-dark(#dfe3eb, #2b2f3a); --azul: light-dark(#2a5cea, #a0b6f6); --sombra: 0 1px 1.5px light-dark(#14171f1a, #0006); }
+[data-conversa], .v-painel { --sala: light-dark(#f1f3f7, #0c0e13); --papel: light-dark(#fff, #1d2029); --tinta: light-dark(#14171f, #f4f6f9); --apagada: light-dark(#565b68, #b0b0b0); --traco: light-dark(#dfe3eb, #2b2f3a); --azul: light-dark(#2a5cea, #a0b6f6); --sombra: 0 1px 1.5px light-dark(#14171f1a, #0006); }
 /* Uma folha que encaixa por baixo da cabeça preta. */
 .b-folha { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: clip; border-radius: 24px 24px 0 0; background: var(--sala, var(--folha)); color: light-dark(#0f1117, #fff); }
 /* As mensagens do mesmo dia vão juntas, e o dia fica no topo enquanto se leem. */

@@ -19,5 +19,5 @@
 .m-pergunta > b { font: 700 20px/1.2 Manrope, system-ui, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
 .m-gestos { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 640px) { .m-marcos { padding: 4px 8px 20px; } .m-anel:has(.m-tarefas) { align-items: flex-start; } }
-.m-passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; } .m-passos li { display: grid; align-content: space-between; gap: 24px; padding: 16px; border-radius: 16px; background: light-dark(#f4f6f9, #23262f); } .m-passos i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); }
+.m-passos li { display: flex; align-items: flex-start; gap: 16px; padding-block: 16px; } .m-passos li + li { border-top: 1px solid var(--rule, light-dark(#e8ebf0, #292d37)); } .m-passos i { display: grid; place-items: center; flex: none; width: 24px; height: 24px; color: var(--ink); }
 .m-passos span { display: grid; gap: 4px; } .m-passos b { font-weight: 600; color: var(--ink); } .m-passos small { font-size: 14px; line-height: 1.4; color: var(--muted); }

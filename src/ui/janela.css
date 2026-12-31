@@ -10,3 +10,5 @@ dialog[data-alerta]:modal { box-shadow: 0 32px 64px -24px #0f1117b3; }
   dialog[data-folha][data-alerta]:not([data-solta]) { margin-bottom: calc(var(--teclado, 0px) + max(12px, env(safe-area-inset-bottom))); }
   [data-alerta] > div > footer { flex-direction: column-reverse; align-items: stretch; padding: 16px; } [data-alerta] > div > footer > button { flex: none; width: 100%; }
 }
+/* No telemóvel fecha-se no X, com o dedo para baixo ou ao lado: em baixo fica só o que faz andar, à largura toda. */
+@media (max-width: 640px) { [data-folha]:not([data-alerta]) > div > footer > [data-cancela] { display: none; } [data-folha]:not([data-alerta]) > div > footer > button { min-height: 52px; border-radius: 16px; font-size: 16px; } }
