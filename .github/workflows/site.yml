@@ -48,6 +48,8 @@ jobs:
       - run: node --test scripts/pages-artifact-contract.test.mjs
       - run: npm run security:history
       - run: npm audit --audit-level=high
+      # Confirma que cada pacote instalado foi assinado pelo registo do npm.
+      - run: npm audit signatures
       - run: npm run typecheck
       - run: npm test
       - name: Testar transações, ficheiros e API em PostgreSQL isolado

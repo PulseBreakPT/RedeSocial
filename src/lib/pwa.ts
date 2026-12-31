@@ -1,4 +1,5 @@
 // Aplicação instalável: guarda o site para abrir sem rede, recebe avisos com ele fechado e lembra o que já se viu.
+import { ownWorker } from './trusted';
 import { auth, DEMO } from '../api/backend';
 import { REVIEW_PREFIX_BUILD } from '../api/reviewScope';
 import { authQuery, queryClient } from '../api/queries';
@@ -47,7 +48,7 @@ export function startPwa() {
   if(REVIEW_PREFIX_BUILD)return; // Synthetic prefix build: no SW/install/push proof yet.
   if (import.meta.env.PROD) { let last = Date.now(); const look = () => { if (document.visibilityState === 'visible') { recoverCheck(); if (Date.now() - last > 10 * 6e4) { last = Date.now(); void check(); } } }; document.addEventListener('visibilitychange', look); setInterval(look, 30 * 6e4); addEventListener('vite:preloadError', () => void check()); addEventListener('online', () => { reconnect++; recoverCheck(); }); }
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); install.set(e as Install); }); addEventListener('appinstalled', () => install.set(null));
-  if (!REVIEW_PREFIX_BUILD && import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
+  if (!REVIEW_PREFIX_BUILD && import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register(ownWorker(`${import.meta.env.BASE_URL}sw.js`)).catch(() => {});
 }
 const bytes = (k: string) => Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), (x) => x.charCodeAt(0));
 export const canPush = () => !REVIEW_PREFIX_BUILD && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && import.meta.env.PROD;
