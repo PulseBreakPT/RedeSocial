@@ -53,7 +53,7 @@ export function useFriend(who: Person) {
 /** Um único botão que muda com o estado da amizade. */
 export function FriendButton({ who, small }: { who: Person; small?: boolean }) {
   const { state, set, leave } = useFriend(who), bond = useDo('setLink');
-  if (state === 'recebido') return <><Button small={small} variant="yes" onClick={() => set(true)}>{t('Aceitar')}</Button><Button variant="no" small={small} onClick={() => set(false)}>{t('Recusar')}</Button></>;
+  if (state === 'recebido') return <><Button small={small} variant="yes" onClick={() => set(true)}>{t('Aceitar')}</Button><Button variant="secondary" small={small} onClick={() => set(false)}>{t('Recusar')}</Button></>;
   if (state === 'enviado') return <Button variant="danger" small={small} icon={Clock} onClick={() => set(false)}>{t('Cancelar pedido')}</Button>;
   if (state === 'amigo') return <Menu label={t('A tua amizade com {name}', { name: firstName(who.name) })} trigger={(open, on) => <Button small={small} icon={Check} aria-haspopup="menu" aria-expanded={on} onClick={open}>{t('Amigos')}</Button>} items={[
     { label: who.close ? t('Tirar dos amigos próximos') : t('Juntar aos amigos próximos'), note: who.close ? undefined : t('Veem o que partilhas só com os próximos'), icon: Star, on: who.close, run: () => bond.mutate({ who: who.id, kind: 'proximo', on: !who.close }) },
@@ -140,6 +140,6 @@ const DRAW: Record<CardName, () => ReactNode> = { pedidos: Requests, aniversario
 /** Coluna da direita. Cada pessoa escolhe os cartões e a ordem. */
 export function Aside({ without }: { /** Cartão que a página já mostra. */ without?: CardName | undefined }) {
   const { cards } = usePrefs(), { pathname } = useLocation();
-  // Os pedidos por responder só pedem atenção no Início: nas outras páginas, o número no menu chega.
-  return <aside aria-label={t('Contactos e sugestões')} {...stylex.props(s.aside)}>{cards.filter((k) => k !== without && (k !== 'pedidos' || pathname === '/')).map((k) => { const Draw = DRAW[k]; return Draw && <Draw key={k} />; })}<div {...stylex.props(s.foot)}><Button small variant="text" icon={Pencil} onClick={() => void import('./Customise').then(({ Customise }) => show((close) => <Customise onClose={close} />))}>{t('Personalizar')}</Button></div><nav aria-label={t('Informação e ajuda')} {...stylex.props(s.legal)}>{LAW().map(([to, name]) => <Go key={to} to={to} style={s.law}>{name}</Go>)}</nav></aside>;
+  // Os pedidos e os contactos ficam só no Início: nas outras páginas chegam o número no menu e a barra das mensagens.
+  return <aside aria-label={t('Contactos e sugestões')} {...stylex.props(s.aside)}>{cards.filter((k) => k !== without && ((k !== 'pedidos' && k !== 'contactos') || pathname === '/')).map((k) => { const Draw = DRAW[k]; return Draw && <Draw key={k} />; })}<div {...stylex.props(s.foot)}><Button small variant="text" icon={Pencil} onClick={() => void import('./Customise').then(({ Customise }) => show((close) => <Customise onClose={close} />))}>{t('Personalizar')}</Button></div><nav aria-label={t('Informação e ajuda')} {...stylex.props(s.legal)}>{LAW().map(([to, name]) => <Go key={to} to={to} style={s.law}>{name}</Go>)}</nav></aside>;
 }

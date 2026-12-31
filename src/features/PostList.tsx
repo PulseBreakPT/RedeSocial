@@ -18,7 +18,7 @@ import { Suggestions } from './people';
 import { PostCard } from './PostCard';
 
 const s = stylex.create({
-  columns: { display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1fr) 348px', [bp.medium]: 'minmax(0, 1fr)', [bp.huge]: 'minmax(0, 1fr) 684px' }, alignItems: 'start', flexGrow: 1 },
+  columns: { display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1fr) 348px', [bp.medium]: 'minmax(0, 1fr)', [bp.huge]: 'minmax(0, 1fr) 684px' }, alignItems: 'start', flexGrow: 1 }, whole: { gridTemplateColumns: 'minmax(0, 1fr)' },
   feed: { display: 'grid', gap: 'var(--vao)', width: '100%' }, single: { maxWidth: 780 }, side: { position: 'sticky', columnCount: { default: null, [bp.huge]: 2 }, columnGap: 12, paddingBlock: 0, paddingLeft: 16, display: { default: 'block', [bp.medium]: 'none' } }, end: { paddingBlock: 56, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 14 }, endBig: { display: 'block', marginBottom: 4, color: c.ink, fontFamily: font.big, fontSize: 20, fontWeight: 700, letterSpacing: '-.035em' },
   slot: { display: { default: 'grid', ':empty': 'none' }, gap: 'var(--vao)' },
   fresh: { position: 'sticky', zIndex: 6, top: 76, justifySelf: 'center', boxShadow: c.float, borderRadius: 99 },
@@ -28,7 +28,7 @@ const follow = (el: HTMLElement | null) => { if (!el) return; const set = () => 
 /** Um bloco no meio das publicações, com o mesmo cartão que elas. O que não tiver nada para mostrar não deixa espaço. */
 export const Slot = ({ children }: { children: ReactNode }) => <div data-intervalo {...stylex.props(s.slot)}>{children}</div>;
 /** Duas colunas em ecrã largo; só o feed nos outros. */
-export const Columns = ({ children, side }: { children: ReactNode; side?: ReactNode }) => side ? <div data-colunas {...stylex.props(s.columns)}><div data-fluxo {...stylex.props(s.feed)}>{children}</div><div data-sugestoes ref={follow} {...stylex.props(s.side)}>{side}</div></div> : <div {...stylex.props(s.feed, s.single)}>{children}</div>;
+export const Columns = ({ children, side, wide }: { children: ReactNode; side?: ReactNode; /** Páginas de imagens e cartões: ocupam a largura toda. */ wide?: boolean }) => side || wide ? <div data-colunas {...stylex.props(s.columns, wide && s.whole)}><div data-fluxo {...stylex.props(s.feed)}>{children}</div>{side && <div data-sugestoes ref={follow} {...stylex.props(s.side)}>{side}</div>}</div> : <div {...stylex.props(s.feed, s.single)}>{children}</div>;
 export const Failed = ({ error, retry, busy }: { error: Error; retry?: () => void; busy?: boolean }) => <Card><Empty icon={TriangleAlert} title={t('Não deu para carregar')} action={retry && <Button onClick={retry} disabled={busy}>{t('Tentar outra vez')}</Button>}><span role="alert">{error.message}</span></Empty></Card>;
 
 /** Blocos entre as publicações: o número diz depois de qual aparecem. Se a lista for curta, vão para o fim. */

@@ -221,7 +221,7 @@
 @media (max-width: 640px) { .a-panel { padding: 16px; } .ax-context h2 { font-size: 31px; } .ax-context p { font-size: 14px; } }
 
 /* O movimento da rede a preto; o número escolhido fica a azul e é o que o gráfico mostra. */
-.a-panel.a-noite { color-scheme: dark; background-color: light-dark(#0f1117, #171a21); color: #fff; --solid: #5b84ff; }
+.a-panel.a-noite { color-scheme: dark; background-color: light-dark(#0f1117, #171a21); color: #fff; --solid: #5b84ff; --ink: #fff; --second: #c0c5d1; --muted: #c0c5d1; --rule: #2b2f3a; --edge: #3b3f4b; --field: #8b91a0; --paper: #171a21; --hover: #23262f; }
 .a-noite .av-tiles { gap: 8px; margin-inline: 0; } .a-noite .av-tile { padding: 12px; border-radius: 16px; background: #ffffff14; color: #c0c5d1; } .a-noite .av-tile:hover { background: #ffffff24; } .a-noite .av-tile::after { content: none; } .a-noite .av-total { color: #fff; }
 .a-noite .av-on, .a-noite .av-on:hover { background: #2a5cea; color: #fff; }
 .av-todo { gap: 8px; margin-inline: 0; } .av-task { min-height: 72px; padding: 12px 16px; border-radius: 16px; background-color: var(--inset); } .av-n { min-width: 48px; font-size: 39px; text-align: left; }

@@ -185,7 +185,7 @@ function Back({ at }: { at: string }) {
 
 /** A barra do computador: publicar primeiro, depois os sítios, e a tua conta sempre no fundo. */
 function SideNav({ onSignOut, rail, news, onMore }: { onSignOut: () => void; rail: boolean; news: boolean; /** Sem largura para abrir a barra: o menu todo vem por cima. */ onMore?: (() => void) | undefined }) {
-  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), joinedGroups = groups?.filter((g) => g.joined).slice(0, 5) ?? [], [all, flip] = useAll();
+  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), joinedGroups = groups?.filter((g) => g.joined).slice(0, 3) ?? [], [all, flip] = useAll();
   const { box, pill } = useGlide<HTMLElement>('[data-nav][aria-current]'), at = useLocation().pathname;
   // A página onde estás vê-se sempre no menu, mesmo quando fica no fim.
   useEffect(() => { const side = box.current?.closest('aside'), low = (box.current?.querySelector('[data-nav][aria-current]')?.getBoundingClientRect().bottom ?? 0) - innerHeight + 140; if (side && low > 0) side.scrollTop += low; }, [at, joinedGroups.length]);
@@ -204,6 +204,7 @@ function SideNav({ onSignOut, rail, news, onMore }: { onSignOut: () => void; rai
         <NavLink to="/eventos" icon={CalendarDays} label={t('Eventos')} rail={rail} />
         <NavLink to="/videos" icon={Clapperboard} label={t('Vídeos')} rail={rail} />
         <NavLink to="/diretos" icon={Radio} label={t('Diretos')} rail={rail} />
+        <NavLink to="/atividade" icon={History} label={t('Atividade')} rail={rail} />
         </>}
         {flip && <button type="button" aria-label={all ? t('Menos') : t('Mais')} aria-expanded={all} data-dica={rail ? all ? t('Menos') : t('Mais') : undefined} data-lado="direita" onClick={flip} {...stylex.props(s.link)}><Icon as={all ? ChevronUp : ChevronDown} size={22} /><span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{all ? t('Menos') : t('Mais')}</span></button>}
       </div>
@@ -214,7 +215,6 @@ function SideNav({ onSignOut, rail, news, onMore }: { onSignOut: () => void; rai
       <div {...stylex.props(s.group)}>
         <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('Tu')}</div>
         <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} rail={rail} />
-        <NavLink to="/atividade" icon={History} label={t('Atividade')} rail={rail} />
         {me.role !== 'pessoa' && <><NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} rail={rail} /><NavLink to="/administracao" icon={Gauge} label={t('Administração')} rail={rail} /></>}
       </div>
       <div {...stylex.props(s.utility, rail && s.utilityRail)}>

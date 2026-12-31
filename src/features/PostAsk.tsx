@@ -22,7 +22,7 @@ export const BodyAsk = ({ post, look }: Ask) => <>
 export function NameAsk({ post: p, look }: Ask) {
   const co = useDo('answerCo'), tag = useDo('answerTag', { also: ['people'] }), name = firstName(p.author.name);
   return <>
-    {p.coAsked && <div className={look}><Text kind="strong">{t('{name} convidou-te para assinar esta publicação', { name })}</Text><Line gap={8}><Button small variant="yes" onClick={() => co.mutate({ id: p.id, on: true })}>{t('Aceitar')}</Button><Button variant="no" small onClick={() => co.mutate({ id: p.id, on: false })}>{t('Recusar')}</Button></Line></div>}
+    {p.coAsked && <div className={look}><Text kind="strong">{t('{name} convidou-te para assinar esta publicação', { name })}</Text><Line gap={8}><Button small variant="yes" onClick={() => co.mutate({ id: p.id, on: true })}>{t('Aceitar')}</Button><Button variant="secondary" small onClick={() => co.mutate({ id: p.id, on: false })}>{t('Recusar')}</Button></Line></div>}
     {p.tagAsked && <div className={look}><Text kind="strong">{t('{name} marcou-te. Queres que apareça no teu perfil?', { name })}</Text><Line gap={8}><Button small variant="primary" onClick={() => tag.mutate({ id: p.id, on: true })}>{t('Mostrar')}</Button><Button variant="danger" small onClick={() => tag.mutate({ id: p.id, on: false })}>{t('Tirar o meu nome')}</Button></Line></div>}
   </>;
 }

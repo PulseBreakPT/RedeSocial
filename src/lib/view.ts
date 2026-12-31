@@ -20,4 +20,4 @@ export function useHabit<T extends string>(key: string, first: T, valid: readonl
 
 /** Se o ecrã tem pelo menos esta largura, e muda com ela. */
 export const useWide = (px: number) => useMatch(`(min-width: ${px}px)`);
-export function useMatch(q: string) { return useSyncExternalStore((on) => { const m = matchMedia(q); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, () => matchMedia(q).matches); }
+export function useMatch(q: string) { return useSyncExternalStore((on) => { if (typeof matchMedia !== 'function') return () => {}; const m = matchMedia(q); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, () => typeof matchMedia === 'function' && matchMedia(q).matches); }

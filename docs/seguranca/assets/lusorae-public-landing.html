@@ -22,399 +22,97 @@
   <style>
     :root {
       --marca: #2a5cea; --logo-bubble: #2a5cea;
-      --papel: #ffffff; --cartao: #f7f7f8; --texto: #151515; --apoio: #585858;
-      --azul: #2a5cea; --claro: #edf1fe; --linha: #e4e4e6;
-    }
-    * { box-sizing: border-box; }
-    body, h1, h2, p, figure { margin: 0; }
-    body { font: 100%/1.5 system-ui, sans-serif; color: var(--texto); background: var(--papel); }
-    a { color: inherit; text-decoration: none; }
-    :focus-visible, input:focus-visible + label { outline: 3px solid var(--azul); outline-offset: 4px; }
-    main {
-      width: min(100%, 74rem); min-height: 100svh; margin: auto;
-      padding: clamp(36px, 7vh, 88px) clamp(24px, 5vw, 72px) 20px;
-      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
-      grid-template-rows: 1fr auto; align-items: center; gap: 48px clamp(40px, 7vw, 112px);
-    }
-    .desenhos { position: absolute; }
-    .entrada { min-width: 0; }
-    .identidade { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: clamp(32px, 6vh, 64px); }
-    h1 { width: clamp(158px, 15vw, 184px); font-size: 0; }
-    h1 svg { display: block; width: 100%; }
-    .identidade p { font-size: .83rem; font-weight: 550; color: var(--apoio); }
-    h2 { font-size: clamp(2.5rem, 4.65vw, 4.35rem); line-height: 1.06; letter-spacing: -.066em; font-weight: 750; }
-    h2 em { display: block; color: var(--azul); font: italic 700 1.13em/1.05 Georgia, serif; letter-spacing: -.055em; }
-    .descricao { max-width: 35ch; margin-top: 24px; font-size: clamp(1rem, 1.5vw, 1.2rem); color: var(--apoio); text-wrap: pretty; }
-    .button {
-      display: flex; align-items: center; justify-content: center; gap: 12px;
-      margin-top: 32px; width: min(100%, 20rem); min-height: 54px; padding: 12px 20px;
-      border-radius: 99px; color: #fff; background: #2a5cea; font-size: 1.05rem;
-      box-shadow: 0 6px 16px -8px #2a5cea80;
-    }
-    .button:hover { background: #1f49c8; }
-    small { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; max-width: 20rem; color: var(--apoio); font-size: .79rem; }
-    small svg { flex: none; }
-    nav { grid-row: 2; grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 28px; border-top: 1px solid var(--linha); padding-top: 12px; }
-    nav a { min-height: 44px; display: flex; align-items: center; color: var(--apoio); font-size: .85rem; }
-    nav a:hover { color: var(--azul); text-decoration: underline; text-underline-offset: .2em; }
-    /* O postal abre a amostra local. Só depois de abrir surgem as ações interativas. */
-    .demonstracao {
-      min-width: 0; background: var(--papel); outline: 1px solid var(--linha); border-radius: 26px;
-      box-shadow: 0 2px 6px #10182a06, 0 14px 36px -16px #10182a22, 0 36px 94px -34px #2a5cea32;
-    }
-    summary { display: block; cursor: pointer; border-radius: inherit; list-style: none; }
-    summary::-webkit-details-marker { display: none; }
-    .amostra, .frase, .resposta b { display: block; }
-    .amostra .frase { margin: 16px 22px 0; font-size: 1.08rem; line-height: 1.4; font-weight: 570; letter-spacing: -.022em; }
-    .amostra .resposta { margin: 14px 22px 20px; }
-    .amostra .rosto { width: 36px; }
-    .amostra .resposta > span { font-size: .93rem; line-height: 1.42; }
-    .amostra .nota { font-size: .74rem; background: var(--cartao); }
-    .convite {
-      display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 54px; padding: 8px 14px;
-      color: var(--azul); font-size: .95rem; font-weight: 650; border-top: 1px solid var(--linha); border-radius: 0 0 26px 26px;
-    }
-    .convite svg { flex: none; }
-    .convite span + span, details[open] .amostra, details[open] .convite span:first-child { display: none; }
-    details[open] .convite span + span { display: inline; }
-    details[open] .convite { border: 0; border-radius: 26px 26px 0 0; font-size: .85rem; min-height: 44px; }
-    details[open] .convite svg { transform: rotate(-90deg); }
-    summary:hover .convite { background: var(--claro); }
-    @media (prefers-reduced-motion: no-preference) {
-      .button svg, .convite svg { transition: transform .18s ease; }
-      .button:hover svg, details:not([open]) summary:hover .convite svg { transform: translateX(3px); }
-      .gestos label:active svg { transform: scale(.92); }
-      .gestos svg { transition: transform .15s ease; }
-    }
-    .exemplo { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; padding: 0 8px 8px; }
-    .exemplo input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
-    label { cursor: pointer; }
-    .exemplo > label { grid-row: 1; position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; gap: 8px; min-height: 48px; padding: 8px; border-radius: 12px; font-size: .875rem; font-weight: 650; }
-    .exemplo > input:checked + label { color: var(--azul); background: var(--claro); }
-    .vinheta { flex: none; display: block; width: 28px; aspect-ratio: 1; border-radius: 50%; }
-    input:checked + label .vinheta { outline: 2px solid #2a5cea; outline-offset: 1px; }
-    .sitio, .gestos, .gestos label { display: flex; align-items: center; }
-    article { grid-column: 1 / -1; background: var(--cartao); border: 1px solid var(--linha); border-radius: 22px; overflow: clip; }
-    .pessoa, .resposta, .recebida { display: flex; gap: 12px; align-items: center; }
-    .pessoa { padding: 18px 22px; }
-    .rosto { width: 44px; border-radius: 50%; display: block; flex: none; }
-    .pessoa .rosto { outline: 2px solid var(--azul); outline-offset: 2px; }
-    b { font-weight: 700; letter-spacing: -.02em; }
-    .sitio { gap: 4px; color: var(--apoio); font-size: .8rem; }
-    .nota { margin-left: auto; padding: 4px 10px; border-radius: 20px; font-size: .775rem; font-weight: 600; background: var(--papel); color: var(--apoio); }
-    .legenda { padding: 0 22px 18px; }
-    .legenda > p { line-height: 1.38; letter-spacing: -.018em; font-size: 1.1rem; font-weight: 560; }
-    .gestos { position: relative; gap: clamp(8px,2vw,20px); padding: 4px 0; }
-    .gestos label { gap: 7px; min-height: 44px; min-width: 44px; border-radius: 12px; font-size: .9rem; font-weight: 650; }
-    .gestos label:last-child { margin-left: auto; justify-content: flex-end; }
-    .gestos svg, .sitio svg, small svg { stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-    .gestos svg { width: 23px; height: 23px; }
-    .gestos :checked + label svg { fill: currentColor; }
-    #gosto:checked + label { color: light-dark(#d42a55,#ff7393); }
-    #guardar:checked + label { color: light-dark(#8a5200,#f2b93b); }
-    #ocultar:not(:checked) + label { color: var(--azul); }
-    .legenda:has(#ocultar:checked) .resposta { display: none; }
-    .resposta { margin-top: 14px; align-items: flex-start; gap: 10px; }
-    .resposta p { padding: 9px 14px; background: var(--papel); border-radius: 4px 18px 18px; font-size: .925rem; }
-    .resposta b { display: block; font-size: .855rem; }
-    .base .rosto { width: 34px; }
-    .conversa, .noite-texto { display: none; }
-    .conversa { gap: 12px; padding: 16px 22px 24px; }
-    .conversa p { padding: 10px 15px; width: fit-content; max-width: 85%; border-radius: 18px; font-size: .96rem; }
-    .conversa .enviada { justify-self: end; color: white; background: #2a5cea; border-bottom-right-radius: 4px; }
-    .recebida { align-items: flex-end; gap: 8px; }
-    .recebida p { background: var(--papel); border-bottom-left-radius: 4px; }
-    .publicacao { position: relative; }
-    .vista, figure { display: block; position: relative; aspect-ratio: 720 / 416; width: 100%; overflow: hidden; }
-    .postal { position: absolute; width: 100%; height: 100%; inset: 0; }
-    #mensagens:checked ~ article .legenda, #historia:checked ~ article .legenda { display: none; }
-    #mensagens:checked ~ article .conversa { display: grid; }
-    #mensagens:checked ~ article figure { margin: 0 22px 0 auto; width: 73%; border-radius: 20px 20px 4px 20px; }
-    #mensagens:checked ~ article .publicacao { padding-top: 28px; border-top: 1px solid var(--linha); }
-    main:has(#historia:checked):has(details[open]) .noite { opacity: 1; }
-    main:has(#historia:checked):has(details[open]) .dia { opacity: 0; }
-    #historia:checked ~ article .noite-texto {
-      display: block; position: relative; color: white; text-align: center; padding: 10% 12px 12%; margin-top: -5%;
-      background: linear-gradient(transparent, #101d40 20%, #080f24);
-      font: italic 700 clamp(28px, 2.8vw, 42px)/1.1 Georgia, serif; letter-spacing: -.04em;
-    }
-    .noite-texto span { display: block; margin-top: 8px; font: 500 .9rem/1.4 system-ui, sans-serif; letter-spacing: 0; color: #e5e5e5; }
-    @media (hover: hover) {
-      .exemplo > label:hover { background: var(--cartao); color: var(--azul); }
-      .gestos label:hover { color: var(--azul); }
+      --papel: #ffffff; --cartao: #f4f6f9; --texto: #14171f; --apoio: #565b68;
+      --azul: #2a5cea; --linha: #e4e7ee;
     }
     @media (prefers-color-scheme: dark) {
       :root {
         --marca: #ffffff; --logo-bubble: #7198ff;
-        --papel: #101010; --cartao: #1a1a1a; --texto: #f5f5f5; --apoio: #c4c4c4;
-        --azul: #aec1f7; --claro: #24325b; --linha: #393939;
+        --papel: #101010; --cartao: #23262f; --texto: #f8f9fc; --apoio: #c0c5d1;
+        --azul: #a0b6f6; --linha: #2b2f3a;
       }
     }
-    @media (max-width: 990px) {
-      .exemplo > label { flex-direction: column; gap: 5px; font-size: .8rem; }
+    * { box-sizing: border-box; }
+    html { background: #0f1117; }
+    body, h1, h2, p, figure { margin: 0; }
+    body { font: 100%/1.45 'DM Sans', system-ui, sans-serif; color: var(--texto); background: var(--papel); }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible, input:focus-visible + label { outline: 3px solid #5b84ff; outline-offset: 3px; }
+    main { min-height: 100svh; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); background: #0f1117; }
+    /* O palco é sempre preto, como o topo da app: aqui a marca lê-se sobre preto nos dois temas. */
+    .entrada { --marca: #fff; --logo-bubble: #7198ff; display: flex; flex-direction: column; justify-content: center; padding: 32px clamp(24px, 6vw, 96px) 40px; color: #fff; }
+    .identidade { position: absolute; top: 32px; left: clamp(24px, 6vw, 96px); }
+    h1 { width: 156px; font-size: 0; } h1 svg { display: block; width: 100%; }
+    h2 { font: 700 clamp(3rem, 6.6vw, 6.25rem)/.94 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.075em; text-wrap: balance; }
+    .descricao { max-width: 34ch; margin-top: 24px; font-size: clamp(1rem, 1.5vw, 1.25rem); color: #c0c5d1; text-wrap: pretty; }
+    .button { display: grid; place-items: center; width: min(100%, 22rem); min-height: 60px; margin-top: 32px; padding: 12px 24px; border-radius: 16px; background: #2a5cea; color: #fff; font-size: 1.125rem; transition: background-color .24s, scale .24s; }
+    .button:hover { background: #1f49c8; } .button:active { scale: .98; }
+    small { display: block; margin-top: 12px; color: #c0c5d1; font-size: .875rem; }
+    nav { grid-area: 2 / 1; display: flex; flex-wrap: wrap; gap: 0 24px; padding: 0 clamp(24px, 6vw, 96px) 20px; }
+    nav a { display: flex; align-items: center; min-height: 44px; color: #c0c5d1; font-size: .875rem; } nav a:hover { color: #fff; text-decoration: underline; text-underline-offset: .25em; }
+
+    /* O telemóvel: a app tal como é, com a barra preta em baixo. */
+    .demonstracao { grid-area: 1 / 2 / 3 / 3; align-self: end; justify-self: center; width: min(100% - 48px, 432px); margin-top: 40px; border-radius: 40px 40px 0 0; box-shadow: 0 0 0 10px #2b2f3a; clip-path: inset(-10px -10px 0 round 48px 48px 0 0); background: var(--papel); }
+    summary { display: block; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
+    summary:focus-visible { outline-offset: -4px; }
+    .amostra, .linha, .corpo, .fala, .bloco b, .bloco i { display: block; font-style: normal; }
+    .topo, details[open] .convite { border-radius: 40px 40px 0 0; } .topo { display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 12px; background: #0f1117; color: #fff; font-weight: 700; font-size: 1.125rem; letter-spacing: -.03em; }
+    .nota { padding: 4px 12px; border-radius: 99px; background: #2b2f3a; color: #fff; font-size: .8125rem; font-weight: 600; letter-spacing: 0; }
+    .historias { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 20px 20px; background: #0f1117; color: #fff; }
+    .historias > span { display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 2 / 3; padding: 8px; border-radius: 16px; background: #23262f; font-size: .8125rem; font-weight: 700; line-height: 1.2; }
+    .historias > :nth-child(2) { background: #1d4d3b; } .historias > :nth-child(3) { background: #6d3029; } .historias > :nth-child(4) { background: #46305f; }
+    .cara { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #2b6a50; color: #fff; font-size: .9375rem; font-weight: 700; font-style: normal; }
+    .cara[data-cor="2"] { background: #8a4038; } .cara[data-cor="3"] { background: #5f4482; } .cara[data-cor="4"] { background: #26588f; }
+    .historias .cara { width: 28px; height: 28px; font-size: .6875rem; box-shadow: 0 0 0 2px #5b84ff; }
+    .linha { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 12px; padding: 16px 20px; border-bottom: 1px solid var(--linha); }
+    .quem { display: block; color: var(--apoio); font-size: .875rem; } .quem b { color: var(--texto); font-size: 1rem; }
+    .fala { font-size: 1.0625rem; } .meta { display: block; margin-top: 8px; color: var(--apoio); font-size: .875rem; font-weight: 600; }
+    .convite { display: flex; align-items: center; justify-content: center; min-height: 60px; padding: 8px 20px; background: #0f1117; color: #fff; font-weight: 600; }
+    .convite span + span, details[open] .amostra, details[open] .convite span:first-child { display: none; } details[open] .convite span + span { display: inline; }
+    summary:hover .convite { background: #23262f; }
+
+    .exemplo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .exemplo input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+    label { cursor: pointer; }
+    .exemplo > label { display: grid; place-items: center; min-height: 52px; margin: 8px 4px; border-radius: 12px; font-size: .9375rem; font-weight: 600; } .exemplo > label:hover { background: var(--cartao); }
+    .exemplo > input:checked + label { background: #2a5cea; color: #fff; }
+    article { grid-column: 1 / -1; padding: 8px 20px 24px; border-top: 1px solid var(--linha); }
+    .pessoa { display: flex; align-items: center; gap: 12px; padding: 12px 0; } .pessoa > div { flex: 1; min-width: 0; } .pessoa .nota { background: var(--cartao); color: var(--texto); }
+    .publicacao { position: relative; }
+    /* O encontro marcado: é a imagem da publicação e o fundo da história. */
+    figure { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 16px; aspect-ratio: 16 / 9; margin-inline: -20px; padding: 24px 20px; background: #14171f; color: #fff; }
+    .bloco { padding: 12px 16px; border-radius: 16px; background: #fff; color: #0f1117; text-align: center; font-weight: 600; } .bloco b { font: 700 3.5rem/1 Manrope, system-ui, sans-serif; letter-spacing: -.07em; } .bloco i { font-size: .875rem; }
+    figure strong { display: block; font: 700 1.625rem/1.1 Manrope, system-ui, sans-serif; letter-spacing: -.045em; } figure span span { display: block; margin-top: 8px; color: #c0c5d1; font-size: .9375rem; }
+    .gestos { position: relative; display: flex; gap: 8px; margin-left: -8px; padding-top: 4px; }
+    .gestos label { display: flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; padding-inline: 8px; border-radius: 12px; font-size: .9375rem; font-weight: 600; } .gestos label:last-child { margin-left: auto; } .gestos label:hover { background: var(--cartao); }
+    .gestos svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } .gestos :checked + label svg { fill: currentColor; }
+    #gosto:checked + label { color: light-dark(#c8232c, #ff8d93); } #guardar:checked + label { color: var(--azul); }
+    .legenda > p { font-size: 1.0625rem; } .legenda:has(#ocultar:checked) .resposta { display: none; }
+    .resposta { display: flex; gap: 12px; margin-top: 16px; } .resposta .cara { width: 32px; height: 32px; font-size: .75rem; } .resposta b { display: block; font-size: .875rem; }
+    .conversa, .noite-texto { display: none; }
+    .conversa { gap: 8px; padding-top: 16px; } .conversa p { width: fit-content; max-width: 84%; padding: 12px 16px; border-radius: 20px; background: var(--cartao); } .conversa .enviada { justify-self: end; background: #2a5cea; color: #fff; }
+    #mensagens:checked ~ article :is(.legenda, figure), #historia:checked ~ article .legenda { display: none; }
+    #mensagens:checked ~ article .conversa { display: grid; }
+    #historia:checked ~ article figure { aspect-ratio: 4 / 5; }
+    #historia:checked ~ article .noite-texto { display: block; position: absolute; inset: 32px 0 auto; color: #fff; font: 700 2.25rem/1.05 Manrope, system-ui, sans-serif; letter-spacing: -.05em; } .noite-texto span { display: block; margin-top: 8px; color: #c0c5d1; font-size: .9375rem; font-weight: 500; letter-spacing: 0; }
+
+    @media (max-width: 860px) {
+      main { grid-template: auto auto auto / minmax(0, 1fr); }
+      .entrada { padding: 24px 24px 0; } .identidade { position: static; margin-bottom: 40px; } h1 { width: 132px; }
+      h2 { font-size: clamp(3rem, 16vw, 5rem); } .descricao { margin-top: 16px; } .button { width: 100%; margin-top: 24px; } small { text-align: center; }
+      .demonstracao { grid-area: 2 / 1; width: calc(100% - 32px); max-width: 432px; margin-top: 40px; }
+      nav { grid-area: 3 / 1; justify-content: center; padding-block: 8px; border-top: 1px solid #2b2f3a; }
     }
-    @media (max-width: 820px) {
-      main { width: min(100%, 35rem); min-height: 0; grid-template-columns: 100%; grid-template-rows: auto auto auto; gap: 26px; padding: max(20px, env(safe-area-inset-top)) 18px max(16px, env(safe-area-inset-bottom)); }
-      .entrada { display: flex; flex-direction: column; align-items: center; text-align: center; }
-      .identidade { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-      h1 { width: clamp(118px, 36vw, 156px); }
-      .identidade p { max-width: 48%; font-size: clamp(.68rem, 3.05vw, .83rem); }
-      h2 { font-size: clamp(2rem, 8.9vw, 2.85rem); }
-      .descricao { font-size: .96rem; line-height: 1.42; margin-top: 12px; max-width: 38ch; text-wrap: balance; }
-      .button { margin-top: 20px; min-height: 50px; width: 100%; }
-      small { margin-top: 10px; font-size: .76rem; }
-      .demonstracao { grid-row: 2; border-radius: 20px; box-shadow: 0 10px 24px -16px #10182a38; }
-      .convite { min-height: 48px; border-radius: 0 0 20px 20px; }
-      nav { grid-row: 3; gap: 0 18px; padding-top: 4px; }
-      nav a { font-size: .8rem; }
+    @media (max-width: 350px) { .topo, .linha { padding-inline: 12px; } .historias { grid-template-columns: repeat(3, 1fr); padding-inline: 12px; } .historias > :last-child { display: none; } figure { grid-template-columns: minmax(0, 1fr); aspect-ratio: auto; } .bloco { justify-self: start; } }
+    @media (prefers-reduced-motion: no-preference) {
+      .linha { animation: chega .46s cubic-bezier(.3, .3, .1, 1) backwards; } .linha:nth-of-type(4) { animation-delay: .46s; } .linha:nth-of-type(5) { animation-delay: .92s; }
+      @keyframes chega { from { opacity: 0; translate: 0 16px; } }
     }
-    @media (max-width: 480px) {
-      .amostra .frase { margin: 14px 14px 0; font-size: .98rem; }
-      .amostra .resposta { margin: 12px 14px 16px; }
-      .amostra .resposta > span { font-size: .87rem; }
-      .amostra .nota { padding-inline: 8px; font-size: .7rem; }
-      .sitio { font-size: .74rem; }
-      .pessoa .rosto { margin-right: 4px; }
-      .pessoa { font-size: .9rem; }
-      .exemplo { padding-inline: 4px; }
-      .exemplo > label { padding: 6px 2px; }
-      .pessoa { padding: 14px 12px; gap: 8px; }
-      .pessoa .rosto { width: 36px; }
-      .legenda { padding: 0 12px 14px; }
-      .legenda > p { font-size: 1rem; }
-      .conversa { padding: 12px 12px 18px; }
-      #mensagens:checked ~ article figure { margin-right: 12px; }
-      .gestos { flex-wrap: wrap; gap: 8px; }
-      .gestos label { min-width: 44px; }
-    }
-    @media (forced-colors: active) {
-      input:checked + label, .button { outline: 2px solid Highlight; outline-offset: -3px; }
-      .gestos input:checked + label svg { fill: Highlight; }
-    }
+    @media (prefers-reduced-motion: reduce) { .button { transition: none; } }
   </style>
 </head>
 <body>
   <main>
-    <svg class="desenhos" aria-hidden="true" width="0" height="0">
-      <defs>
-                <linearGradient id="ceu" x2="0" y2="1">
-                  <stop offset="0" stop-color="#85a4fb"/>
-                  <stop offset=".34" stop-color="#d3e0ff"/>
-                  <stop offset=".64" stop-color="#f9fbff"/>
-                </linearGradient>
-                <linearGradient id="noite" x2=".15" y2="1">
-                  <stop offset="0" stop-color="#080f24"/>
-                  <stop offset=".38" stop-color="#264db9"/>
-                  <stop offset=".72" stop-color="#b0c5ff"/>
-                </linearGradient>
-                <linearGradient id="agua" x2=".07" y2="1">
-                  <stop stop-color="#adc5ff"/>
-                  <stop offset=".55" stop-color="#2a5cea"/>
-                  <stop offset="1" stop-color="#123790"/>
-                </linearGradient>
-                <linearGradient id="luz" x2="0" y2="1">
-                  <stop stop-color="#ffffff"/>
-                  <stop offset="1" stop-color="#cedcff" stop-opacity=".04"/>
-                </linearGradient>
-                <pattern id="telhas" width="9" height="10" patternUnits="userSpaceOnUse" patternTransform="skewX(-40)">
-                  <rect width="9" height="10" fill="#3865e8"/><path d="M1 0v10m-1-1h9" fill="none" stroke="#193eae" stroke-width="1.5"/><path d="M3 0v9" stroke="#749aff" stroke-width="2"/>
-                </pattern>
-                <pattern id="azulejos" width="16" height="16" patternUnits="userSpaceOnUse">
-                  <rect width="16" height="16" fill="#ffffff"/><path fill="#2a5cea" d="M0 0q8 1 8 8Q1 8 0 0m16 0q-8 1-8 8 7 0 8-8M0 16q8-1 8-8-7 0-8 8m16 0q-8-1-8-8 7 0 8 8"/>
-                </pattern>
-                <pattern id="ondas" width="151" height="25" patternUnits="userSpaceOnUse" patternTransform="skewX(20)">
-                  <path d="M-5 4c18-4 32 6 55 0S96 6 120 4m-56 12h26m34 1h16" fill="none" stroke="#ebf1ff" stroke-width="2.4" stroke-linecap="round"/>
-                </pattern>
-
-        <pattern id="ria" width="720" height="416" patternUnits="userSpaceOnUse">
-              <rect width="720" height="416" fill="url(#ceu)"/>
-              <g class="dia">
-                <circle cx="182" cy="139" r="63" fill="#2a5cea"/>
-                <path d="M0 142q50-5 82-2 19-9 37 0l44 3H0m253 52 46-4q12-8 25-2 20-10 48-5l96 10Zm233-85 106-11q25-24 64-9 17-11 38 3l44 6v10Z" fill="#ffffff" opacity=".8"/>
-              </g>
-              <g class="noite" opacity="0">
-                <rect width="720" height="416" fill="url(#noite)"/>
-                <path fill="#ffffff" d="M173 69a43 43 0 1 0 51 59 42 42 0 0 1-51-59ZM78 149l3 9 9 3-9 3-3 9-3-9-9-3 9-3zm253-92 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
-                <path d="M51 46h3m189 113h3M88 97h2m302-68h3m-11 83h2m-100-8h2m200-23h2m74 40h2M631 42h2m-38 18h2" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-              </g>
-              <path fill="#111e45" d="M282 101q24-2 38 8 9-18 35-22-21 10-33 34-15-16-40-20Zm56-35q14-3 23 3 6-10 23-11-14 6-22 18-11-8-24-10Zm-98-10q10 0 18 5 6-10 18-10-12 5-17 16-8-8-19-11Z"/>
-              <path d="M0 222q58 1 113 10l92-7 35 6q59-12 99-2l148 8v22H0Z" fill="#7890bf"/>
-              <path d="M0 234q63-6 135 3l93-1q97-4 143 1l163-8v22H0Z" fill="#ffffff"/>
-              <rect x="0" y="242" width="720" height="174" fill="url(#agua)"/>
-              <path d="m125 242 113 1-12 5-50 2 44 2 45 4-119 4 82 2 14 6-80 2 49 2 46 7-147 5 111-1-103 6-23-6 77-8-55-4 39-4-55-7 73-3-78-7 55-4z" fill="#ffffff"/>
-              <path d="m108 290 129-2-5 7-62 7 78 7-60 2 90 7-182 6 105 3 41 13-162 9 114 6 61 20-178 1 48-13-86-3 79-19-44-11 22-18-33-10z" fill="url(#luz)" opacity=".8"/>
-              <rect y="245" width="720" height="171" fill="url(#ondas)" opacity=".44"/>
-              <path d="M0 240h46m229 10h100M7 298h64m21 2h30m129 31h125m-32 19h41M45 380h110m98-2h10m-222-26h42m202-44h19M23 263h86" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-              <!-- A ilha, o farol e as casas junto ao cais. -->
-              <path d="M340 260q25-27 79-22l40-41 155-11 118 46v42H340Z" fill="#0d245d"/>
-              <path d="M457 232q-7-15 2-18-10-24 17-25-3-27 27-27 5-17 27-6 20-19 34 3 26-21 43 13l38 40-45 38Z" fill="#1841aa"/>
-              <path d="M362 252q8-24 36-22 5-26 28-14 12-29 34-2 30-3 30 30Z" fill="#446dc1"/>
-              <g transform="translate(409 78)">
-                <path d="M28 0v25" stroke="#142965" stroke-width="3"/>
-                <path d="m28 6 31 8-31 6" fill="#2a5cea"/>
-                <path d="m17 59-10 108h48L40 59Z" fill="#ffffff"/>
-                <path d="m34 59 5 108h16L40 59Z" fill="#beceef"/>
-                <path d="M14 85h30l3 24H12Z" fill="#2a5cea"/>
-                <path d="M12 61V29h33v32Z" fill="#132455"/>
-                <path d="M17 49V33h23v16Z" fill="#d6e4ff"/>
-                <path d="M28 33v18m-24 6h49m-46-9v10m43-10v10M27 72v4m0 43v6m0 13v13" stroke="#111e45" stroke-width="4"/>
-                <path d="M6 31q22-30 45 0ZM6 153h48v12H6z" fill="#214dcf"/>
-              </g>
-              <path d="m467 237 266-35-9 52-329 5Z" fill="#abbfe6"/>
-              <path d="M464 201h74v47h-74Z" fill="#f6f9ff"/>
-              <path d="M464 202h30v45h-30z" fill="#bed1ff"/>
-              <path d="m456 202 20-20h56l19 20z" fill="#2a5cea"/>
-              <path d="M503 219h10v13h-10zm-31-5h10v20h-10z" fill="#193eae"/>
-              <path d="M541 121h8v95h-8Z" fill="#091c48"/>
-              <path d="M545 134q-47-21-66 16l30-8-12 16q30-16 45-16-34 7-25 45 9-27 29-46 18 13 12 36 22-20-4-38 17-1 37 14-9-30-38-22 24-36 37-30-34-4-43 26-7-36-41-33 21 9 39 40Z" fill="#1c3573"/>
-              <path d="m376 252 92 1 99-8 56 1-108 24-140-8Z" fill="#ffffff"/>
-              <path d="M380 261h144l-34 15H375l-8-6Z" fill="#163da1"/>
-              <path d="M416 287q57-12 102-8l-29 9 9 12-61-4 22-5Z" fill="#13327a" opacity=".65"/>
-              <path d="M529 196h144v78H529z" fill="#ffffff"/>
-              <path d="M529 196h46v78h-46z" fill="#d4e2ff"/>
-              <path d="m520 198 47-42h109l-15 42Z" fill="url(#telhas)"/>
-              <path d="M520 197h148" stroke="#0f317b" stroke-width="6"/>
-              <path d="M585 166v-45h18v45Z" fill="#ffffff"/>
-              <path d="M585 144h18m-20-18h22m-22 6h22m-22 6h22" stroke="#395492" stroke-width="3"/>
-              <path d="m581 121 13-13 13 13Z" fill="#2a5cea"/>
-              <path d="M540 213h13v23h-13Zm46 0h19v23h-19Zm-10 54h44v8h-44Zm-48 0h47v8h-47Z" fill="#2250c2"/>
-              <path d="M620 148h114v173H620z" fill="#ffffff"/>
-              <path d="M620 148h33v173h-33z" fill="#b0c8ff"/>
-              <path d="m606 156 53-59h73v59Z" fill="url(#telhas)"/>
-              <path d="M609 156h120" stroke="#112b79" stroke-width="9"/>
-              <path d="M663 178h39v62h-39z" fill="#2a5cea"/>
-              <path d="M669 183h26v50h-26z" fill="#0c2357"/>
-              <path d="M682 183v50m-13-27h26" stroke="#ffffff" stroke-width="3"/>
-              <path d="M649 243h71v71h-71z" fill="url(#azulejos)"/>
-              <path d="M608 232h119m-119-20h119m-112 0v20m15-20v20m15-20v20m15-20v20m15-20v20m15-20v20m15-20v20" stroke="#0e2d71" stroke-width="4"/>
-              <!-- A vela original da Lusorae. -->
-              <g transform="translate(128 174) scale(.74)">
-                      <path fill="#0b163d" d="M144 16a3.5 3.5 0 1 1 4 0l1 170h-7l1-8-23-4-5 13-4-1 5-12-83-6 4-2 106 8z"/>
-                      <path fill="#2a5cea" d="M149 19c27-12 30 19 55 13q10-2 16 6c-25-10-29 16-71 0Z"/>
-                      <path fill="#ffffff" stroke="#152958" stroke-width="1.2" stroke-linejoin="round" d="M144 38Q104 95 36 167q60 0 106 7-10-53 2-136Zm5 4q23 75-2 141 44-31 86-16-53-62-84-125Z"/>
-                      <path fill="#101f47" d="M25 176q109 24 218-11l-33 56q-83 13-159-5Z"/>
-                      <path fill="#2a5cea" d="M26 177q108 24 215-10l-18 25q-87 30-188 0Zm16 26q93 24 174-2l-5 9q-78 20-164 1Z"/>
-                      <path fill="#ffffff" d="M25 176q117 27 218-11-89 45-218 11Zm6 12q99 29 194-1-76 33-194 1Z"/>
-                      <path fill="#112a70" d="M10 244q26-21 73-9 24 7 70 0-35 22-83 7-27-9-60 2Zm152 0q20-18 50-11 20 7 42 1-17 13-43 8-29-7-49 2Z"/>
-                    </g>
-              <path d="M120 374h87m63-8h59m-106 12h105m-180 11h49" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-              <!-- Muro de cal, sombra de fim de tarde e buganvílias. -->
-              <path d="m389 416 8-31 60-7v-31l49-7v-31l48-7v-31l54-4v-24l112-5v178Z" fill="#b5c9f8"/>
-              <path d="m389 416 65-10 1-21 54-5v-37l57-3v-28l76-10 17-32 64-9v155Z" fill="#ffffff"/>
-              <path d="M321 418 483 372l18-31 101-26 10-26 108-30v160Z" fill="#204aba"/>
-              <path d="m321 418 135-50 99-29 23-26 142-51v10L324 429Z" fill="#ffffff"/>
-              <path d="M342 416q60-23 74-11-32-37-4-51-2-38 41-15 3-36 36-21 27-36 52-3 30-15 52 4 4-53 34-45 19-18 38-9-5-39 34-30l21-12v193Z" fill="#0d204f"/>
-              <path d="M456 375q26-50 45-23-5 17-45 23Zm128-6q20-38 67-39-22 42-67 39Zm66 32q-23-37 40-51-11 30-40 51Zm-157 11q-47 4-55-30 38-3 55 30Zm65-49q-30-9-23-34 24 7 23 34Z" fill="#214794"/>
-              <circle cx="461" cy="349" r="13" fill="#94aff9"/>
-              <circle cx="426" cy="369" r="10" fill="#2a5cea"/>
-              <circle cx="421" cy="332" r="11" fill="#5886fb"/>
-              <circle cx="419" cy="369" r="9" fill="#5886fb"/>
-              <circle cx="426" cy="373" r="9" fill="#2a5cea"/>
-              <circle cx="432" cy="342" r="14" fill="#2a5cea"/>
-              <circle cx="434" cy="328" r="8" fill="#e0eaff"/>
-              <circle cx="461" cy="359" r="12" fill="#5886fb"/>
-              <circle cx="439" cy="340" r="7" fill="#e0eaff"/>
-              <circle cx="453" cy="375" r="13" fill="#1c49be"/>
-              <circle cx="446" cy="331" r="12" fill="#94aff9"/>
-              <circle cx="446" cy="347" r="10" fill="#5886fb"/>
-              <circle cx="465" cy="354" r="14" fill="#2a5cea"/>
-              <circle cx="523" cy="328" r="14" fill="#5886fb"/>
-              <circle cx="495" cy="310" r="7" fill="#5886fb"/>
-              <circle cx="507" cy="326" r="11" fill="#94aff9"/>
-              <circle cx="530" cy="331" r="10" fill="#5886fb"/>
-              <circle cx="497" cy="351" r="9" fill="#5886fb"/>
-              <circle cx="484" cy="305" r="12" fill="#1c49be"/>
-              <circle cx="483" cy="338" r="10" fill="#e0eaff"/>
-              <circle cx="491" cy="324" r="13" fill="#94aff9"/>
-              <circle cx="498" cy="312" r="9" fill="#1c49be"/>
-              <circle cx="517" cy="325" r="8" fill="#94aff9"/>
-              <circle cx="501" cy="338" r="6" fill="#5886fb"/>
-              <circle cx="524" cy="316" r="14" fill="#1c49be"/>
-              <circle cx="525" cy="316" r="12" fill="#1c49be"/>
-              <circle cx="488" cy="351" r="14" fill="#e0eaff"/>
-              <circle cx="484" cy="340" r="13" fill="#2a5cea"/>
-              <circle cx="566" cy="360" r="8" fill="#94aff9"/>
-              <circle cx="553" cy="386" r="8" fill="#5886fb"/>
-              <circle cx="579" cy="382" r="11" fill="#2a5cea"/>
-              <circle cx="551" cy="390" r="9" fill="#5886fb"/>
-              <circle cx="556" cy="393" r="14" fill="#94aff9"/>
-              <circle cx="585" cy="385" r="10" fill="#94aff9"/>
-              <circle cx="587" cy="407" r="14" fill="#5886fb"/>
-              <circle cx="583" cy="368" r="11" fill="#5886fb"/>
-              <circle cx="572" cy="359" r="10" fill="#5886fb"/>
-              <circle cx="544" cy="400" r="13" fill="#5886fb"/>
-              <circle cx="546" cy="378" r="14" fill="#1c49be"/>
-              <circle cx="541" cy="382" r="13" fill="#2a5cea"/>
-              <circle cx="556" cy="372" r="9" fill="#e0eaff"/>
-              <circle cx="580" cy="374" r="10" fill="#1c49be"/>
-              <circle cx="557" cy="396" r="11" fill="#5886fb"/>
-              <circle cx="587" cy="380" r="6" fill="#5886fb"/>
-              <circle cx="564" cy="377" r="13" fill="#e0eaff"/>
-              <circle cx="572" cy="370" r="9" fill="#e0eaff"/>
-              <circle cx="577" cy="386" r="13" fill="#2a5cea"/>
-              <circle cx="641" cy="297" r="6" fill="#e0eaff"/>
-              <circle cx="644" cy="310" r="7" fill="#5886fb"/>
-              <circle cx="608" cy="287" r="7" fill="#94aff9"/>
-              <circle cx="615" cy="314" r="7" fill="#5886fb"/>
-              <circle cx="629" cy="319" r="12" fill="#94aff9"/>
-              <circle cx="609" cy="313" r="12" fill="#94aff9"/>
-              <circle cx="650" cy="319" r="10" fill="#e0eaff"/>
-              <circle cx="658" cy="310" r="14" fill="#e0eaff"/>
-              <circle cx="631" cy="279" r="9" fill="#e0eaff"/>
-              <circle cx="626" cy="316" r="7" fill="#5886fb"/>
-              <circle cx="628" cy="324" r="13" fill="#1c49be"/>
-              <circle cx="636" cy="290" r="12" fill="#e0eaff"/>
-              <circle cx="623" cy="288" r="7" fill="#e0eaff"/>
-              <circle cx="608" cy="307" r="11" fill="#94aff9"/>
-              <circle cx="647" cy="284" r="9" fill="#94aff9"/>
-              <circle cx="643" cy="318" r="11" fill="#94aff9"/>
-              <circle cx="631" cy="302" r="12" fill="#e0eaff"/>
-              <circle cx="644" cy="294" r="8" fill="#e0eaff"/>
-              <circle cx="653" cy="281" r="12" fill="#1c49be"/>
-              <circle cx="618" cy="323" r="12" fill="#5886fb"/>
-              <circle cx="628" cy="300" r="11" fill="#e0eaff"/>
-              <circle cx="617" cy="280" r="13" fill="#1c49be"/>
-              <circle cx="654" cy="312" r="13" fill="#e0eaff"/>
-              <circle cx="721" cy="236" r="7" fill="#5886fb"/>
-              <circle cx="713" cy="229" r="6" fill="#94aff9"/>
-              <circle cx="680" cy="247" r="11" fill="#94aff9"/>
-              <circle cx="695" cy="225" r="14" fill="#2a5cea"/>
-              <circle cx="714" cy="258" r="9" fill="#e0eaff"/>
-              <circle cx="706" cy="249" r="13" fill="#2a5cea"/>
-              <circle cx="680" cy="255" r="13" fill="#1c49be"/>
-              <circle cx="681" cy="243" r="8" fill="#94aff9"/>
-              <circle cx="687" cy="246" r="13" fill="#2a5cea"/>
-              <circle cx="700" cy="218" r="8" fill="#1c49be"/>
-              <circle cx="733" cy="242" r="8" fill="#94aff9"/>
-              <circle cx="714" cy="258" r="6" fill="#2a5cea"/>
-              <circle cx="699" cy="250" r="11" fill="#e0eaff"/>
-              <circle cx="684" cy="255" r="7" fill="#5886fb"/>
-              <circle cx="708" cy="265" r="6" fill="#1c49be"/>
-              <circle cx="693" cy="222" r="7" fill="#1c49be"/>
-              <circle cx="686" cy="234" r="12" fill="#94aff9"/>
-              <circle cx="727" cy="256" r="11" fill="#2a5cea"/>
-              <circle cx="702" cy="242" r="8" fill="#94aff9"/>
-              <circle cx="721" cy="229" r="11" fill="#94aff9"/>
-              <circle cx="720" cy="261" r="14" fill="#94aff9"/>
-              <circle cx="713" cy="250" r="13" fill="#1c49be"/>
-              <circle cx="690" cy="329" r="8" fill="#5886fb"/>
-              <circle cx="700" cy="303" r="8" fill="#1c49be"/>
-              <circle cx="714" cy="316" r="10" fill="#1c49be"/>
-              <circle cx="697" cy="352" r="13" fill="#2a5cea"/>
-              <circle cx="682" cy="303" r="9" fill="#2a5cea"/>
-              <circle cx="689" cy="342" r="13" fill="#e0eaff"/>
-              <circle cx="686" cy="330" r="12" fill="#1c49be"/>
-              <circle cx="703" cy="352" r="6" fill="#2a5cea"/>
-              <circle cx="703" cy="319" r="9" fill="#1c49be"/>
-              <circle cx="683" cy="338" r="8" fill="#e0eaff"/>
-              <circle cx="703" cy="303" r="12" fill="#1c49be"/>
-              <circle cx="704" cy="334" r="12" fill="#e0eaff"/>
-              <circle cx="696" cy="333" r="8" fill="#94aff9"/>
-              <circle cx="664" cy="338" r="14" fill="#5886fb"/>
-              <circle cx="661" cy="333" r="12" fill="#2a5cea"/>
-                    </pattern>
-      </defs>
-    </svg>
     <section class="entrada" aria-labelledby="frase">
       <header class="identidade">
       <h1 itemprop="name">Lusorae<svg aria-hidden="true" viewBox="0 0 4380 960">
@@ -424,14 +122,11 @@
       </g>
         <g transform="translate(1070 154) scale(.93)"><g transform="translate(-58 -78)"><path fill="currentColor" d="M 80,657 V 100 H 202 V 634 C 202 686 223 702 272 702 C 353 702 412 663 500 684 V 799 C 408 777 351 825 248 825 Q 80 825 80 657 Z M 758,835.5 q -60,0 -99,-20 -39,-20 -62,-51 -23,-31 -34,-66 -11,-35 -14.5,-66 -3,-31.5 -3,-51 V 280 h 122 v 260 q 0,25 3.5,56.5 3.5,31 16,60 13,28.5 38,47 25.5,18.5 68.5,18.5 23,0 45.5,-7.5 22.5,-7.5 40.5,-25.5 18.5,-18.5 29.5,-50.5 11,-32 11,-81 l 71.5,30.5 q 0,69 -27,125 -26.5,56 -78.5,89.5 -52,33 -128,33 z m 176.5,-15.5 V 652.5 h -14.5 V 280 h 121 v 540 z m 407,15 q -100,0 -162.5,-45 -62.5,-45 -76,-126.5 l 123,-19 q 9.5,40 42,63 32.5,23 82,23 43.5,0 67,-17 24,-17.5 24,-47.5 0,-18.5 -9,-29.5 -8.5,-11.5 -38,-22 -29.5,-10.5 -90.5,-26.5 -68,-18 -108,-38.5 -40,-21 -57.5,-49.5 -17.5,-28.5 -17.5,-69 0,-50.5 26.5,-88 26.5,-37.5 74,-57.5 47.5,-20.5 112,-20.5 63,0 111.5,19.5 49,19.5 79,55.5 30,36 37,84.5 l -123,22 q -4.5,-34.5 -31.5,-54.5 -26.5,-20 -71,-22.5 -42.5,-2.5 -68.5,13 -26,15 -26,42.5 0,15.5 10.5,26.5 10.5,11 42,22 32,11 95,27 64.5,16.5 103,38 39,21 56,50.5 17.5,29.5 17.5,71.5 0,81.5 -59.5,128 -59,46.5 -163.5,46.5 z m 523.5,0 q -81,0 -141.5,-36.5 -60.5,-36.5 -94,-100.5 -33,-64.5 -33,-148 0,-85 34,-149 34,-64 94.5,-100 60.5,-36 140,-36 81.5,0 142,36.5 60.5,36.5 94,101 33.5,64 33.5,147.5 0,84 -34,148.5 -33.5,64 -94,100.5 -60.5,36 -141.5,36 z m 0,-113 q 72,0 107,-48 35,-48 35,-124 0,-78.5 -35.5,-125 -35.5,-47 -106.5,-47 -48.5,0 -80,22 -31,21.5 -46,60.5 -15,38.5 -15,89.5 0,78.5 35.5,125.5 36,46.5 105.5,46.5 z m 331.5,98 V 280 h 106.5 v 131.5 l -13,-17 q 10,-27 26.5,-49 17,-22.5 40.5,-37 20,-13.5 44,-21 24.5,-8 50,-9.5 25.5,-2 49.5,2 v 112.5 q -24,-7 -55.5,-4.5 -31,2.5 -56,17.5 -25,13.5 -41,34.5 -15.5,21 -23,48 -7.5,26.5 -7.5,57.5 V 820 Z M 2710,835 q -58.5,0 -99,-22 -40.5,-22.5 -61.5,-59.5 -20.5,-37 -20.5,-81.5 0,-39 13,-70 13,-31.5 40,-54 27,-23 70,-37.5 32.5,-10.5 76,-19 44,-8.5 95,-15.5 51.5,-7.5 107.5,-16 l -43,24.5 q 0.5,-56 -25,-82.5 -25.5,-26.5 -86,-26.5 -36.5,0 -70.5,17 -34,17 -47.5,58.5 l -110,-34.5 q 20,-68.5 76,-110 56.5,-41.5 152,-41.5 72,0 126.5,23.5 55,23.5 81.5,77 14.5,28.5 17.5,58.5 3,29.5 3,64.5 V 820 H 2875.5 V 703 l 17.5,19 q -36.5,58.5 -85.5,86 -48.5,27 -121.5,27 z m 24,-96 q 41,0 70,-14.5 29,-14.5 46,-35.5 17.5,-21 23.5,-39.5 9.5,-23 10.5,-52.5 1.5,-30 1.5,-48.5 l 37,11 q -54.5,8.5 -93.5,15 -39,6.5 -67,12.5 -28,5.5 -49.5,12.5 -21,7.5 -35.5,17.5 -14.5,10 -22.5,23 -7.5,13 -7.5,30.5 0,20 10,35.5 10,15 29,24 19.5,9 48,9 z m 607,96 q -82,0 -144,-35.5 -62,-35.5 -97,-98.5 -34.5,-63 -34.5,-145 0,-88.5 34,-153.5 34,-65.5 94.5,-101.5 60.5,-36 140,-36 84,0 142.5,39.5 59,39 87.5,110.5 28.5,71.5 21.5,168.5 h -119.5 v -44 q -0.5,-88 -31,-128.5 -30.5,-40.5 -96,-40.5 -74,0 -110,46 -36,45.5 -36,133.5 0,82 36,127 36,45 105,45 44.5,0 76.5,-19.5 32.5,-20 50,-57.5 l 119,36 q -31,73 -96,113.5 -64.5,40.5 -142.5,40.5 z m -186,-251.5 v -91 h 371.5 v 91 z" /></g></g>
       </svg></h1>
-        <p>Rede social portuguesa</p>
       </header>
-      <h2 id="frase">Uma conversa <em>puxa outra.</em></h2>
-      <p class="descricao" itemprop="description">Partilha momentos, conversa com amigos e descobre comunidades em Portugal.</p>
-      <a class="button" href="/entrar"><strong>Entrar na Lusorae</strong>
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-      </a>
-      <small><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>Acesso reservado a pessoas autorizadas.</small>
+      <h2 id="frase">Uma conversa puxa outra.</h2>
+      <p class="descricao" itemprop="description">Fala com os teus amigos, mostra o teu dia e encontra comunidades em Portugal.</p>
+      <a class="button" href="/entrar"><strong>Entrar</strong></a>
+      <small>Acesso reservado a pessoas autorizadas.</small>
     </section>
     <nav aria-label="Informação pública">
       <a href="/informacao-publica/termos.html">Termos</a>
@@ -442,123 +137,40 @@
     <details class="demonstracao">
       <summary>
         <span class="amostra">
-          <span class="pessoa">
-          <svg class="rosto" aria-hidden="true" viewBox="0 0 64 64">
-            <rect width="64" height="64" fill="#c8d7fc"/>
-            <path d="M3 62Q9 47 8 33C5-1 48-5 53 24c2 18 2 17 10 31v9H1" fill="#242424"/>
-            <path d="M4 64q3-15 24-17h11q18 5 20 17" fill="#2a5cea"/>
-            <path d="M26 36v12q3 10 13 0l-2-12" fill="#9d9d9d"/>
-            <path d="M19 24q10 0 18-11 0 9 10 12l-1 8Q44 45 34 46q-11-1-14-13c-5 1-7-10-1-7" fill="#c7c7c7"/>
-            <g fill="#161616"><circle cx="27" cy="28" r="1.5"/><circle cx="40" cy="28" r="1.5"/></g>
-            <path d="M33 28l-1 5h2m-5 3q4 5 9 0" fill="none" stroke="#484848" stroke-width="1.4" stroke-linecap="round"/>
-            <circle cx="18" cy="35" r="2" fill="#ffffff"/><path d="m9 15 4-5q7-4 12 0l-4 6q-7-3-12-1" fill="#2a5cea"/>
-          </svg>
-          <span><b>Beatriz Sá</b>
-            <span class="sitio"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Ria Formosa, Faro</span>
-          </span>
-          <span class="nota">Exemplo fictício</span>
+          <span class="topo"><span>Para ti</span><span class="nota">Exemplo fictício</span></span>
+          <span class="historias" aria-hidden="true"><span><i class="cara" aria-hidden="true">BS</i><span>Beatriz</span></span><span><i class="cara" aria-hidden="true" data-cor="2">TR</i><span>Tomás</span></span><span><i class="cara" aria-hidden="true" data-cor="3">MC</i><span>Marta</span></span><span><i class="cara" aria-hidden="true" data-cor="4">JP</i><span>João</span></span></span>
+          <span class="linha"><i class="cara" aria-hidden="true">BS</i><span class="corpo"><span class="quem"><b>Beatriz Sá</b> há 4 min</span><span class="fala">jantar sábado cá em casa, quem vem?</span><span class="meta">12 gostos, 5 comentários</span></span></span>
+          <span class="linha"><i class="cara" aria-hidden="true" data-cor="2">TR</i><span class="corpo"><span class="quem"><b>Tomás Reis</b> respondeu</span><span class="fala">eu!! levo a sobremesa</span></span></span>
+          <span class="linha"><i class="cara" aria-hidden="true" data-cor="3">MC</i><span class="corpo"><span class="quem"><b>Marta Couto</b> há 1 h</span><span class="fala">alguém vende uma bicicleta em Aveiro?</span><span class="meta">3 comentários</span></span></span>
         </span>
-          <span class="vista" role="img" aria-label="Um veleiro na Ria Formosa, em Faro.">
-            <svg class="postal" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 720 416" preserveAspectRatio="xMidYMid slice">
-              <rect width="720" height="416" fill="url(#ria)"/>
-            </svg>
-          </span>
-          <span class="frase">Último barco do dia. Amanhã repetimos?</span>
-          <span class="resposta"><svg class="rosto" aria-hidden="true" viewBox="0 0 64 64">
-            <rect width="64" height="64" fill="#b8cafe"/>
-            <path d="M1 64q5-18 29-19 24-2 33 19" fill="#2a5cea"/>
-            <path d="M27 37v11q5 9 12 0V37" fill="#686868"/>
-            <path d="M15 28Q10 7 32 7q24-2 18 22l-5 11-27-5Z" fill="#171717"/>
-            <path d="M19 24q4-8 9-5t17-1l1 9c7-6 7 8 0 7l-4 7H22l-5-7q-8-4-1-8l3 2" fill="#989898"/>
-            <path d="M18 29q4 7 8 5 5-4 11 0 6 3 10-6 0 17-13 18-16 0-16-17" fill="#212121"/>
-            <path d="M28 36q4 5 8 0" fill="white" stroke="white" stroke-linecap="round"/>
-            <path d="M14 22q-9-5 0-10-1-9 10-7Q31-3 39 5q10-2 10 7 9 6 0 10l-6-6q-9 6-14 1-5 5-15 5" fill="#171717"/>
-            <g fill="#131313"><circle cx="25" cy="27" r="1.7"/><circle cx="39" cy="27" r="1.7"/></g>
-          </svg><span><b>Tomás Reis</b>Sim! Desta vez levo a máquina fotográfica.</span></span>
-        </span>
-        <span class="convite"><span>Explorar o exemplo fictício</span><span>Fechar o exemplo fictício</span>
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
-        </span>
+        <span class="convite"><span>Experimentar o exemplo fictício</span><span>Fechar o exemplo fictício</span></span>
       </summary>
       <div class="exemplo" role="group" aria-label="Explorar um exemplo da rede">
       <input type="radio" name="vista" id="publicacao" aria-labelledby="tab-publicacao" checked>
-      <label id="tab-publicacao" for="publicacao">
-        <svg class="vinheta" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" fill="#bed1ff"/><circle cx="18" cy="21" r="11" fill="#2a5cea"/><path d="M0 39Q16 34 31 39T64 38V64H0" fill="#3968ee"/><path d="M7 48h18m5 7h20M4 42h20m15 6h22" stroke="#adcbff" stroke-width="2"/><path d="M35 10 18 39h17zm3 8v21h14z" fill="#fff"/><path d="M35 10v32M14 41h40l-6 6H21Z" stroke="#14285a" fill="#14285a"/></svg>
-        Publicação
-      </label>
+      <label id="tab-publicacao" for="publicacao">Publicação</label>
       <input type="radio" name="vista" id="historia" aria-labelledby="tab-historia">
-      <label id="tab-historia" for="historia">
-        <svg class="vinheta" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" fill="#142453"/><path d="M0 50Q27 44 64 48V64H0" fill="#2a5cea"/><path d="M23 8a12 12 0 1 0 9 19A13 13 0 0 1 23 8M38 43l3-20h7l3 20M11 46l1-17 1 17" fill="#fff"/><path d="M37 24h15l-1-8-7-5-6 5Z" fill="#678fff"/><path d="M40 31h9m-8 6h9M5 53h21m-10 5h24" stroke="#9eb9ff" stroke-width="2"/><path d="M41 19h6m-15-9h2m19 21h2" stroke="white" stroke-width="2"/></svg>
-        História
-      </label>
+      <label id="tab-historia" for="historia">História</label>
       <input type="radio" name="vista" id="mensagens" aria-labelledby="tab-mensagens">
-      <label id="tab-mensagens" for="mensagens">
-        <svg class="vinheta" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" fill="#c6d6ff"/><path d="M10 15h32q7 0 7 7v7q0 7-7 7H29l-11 7v-7q-8 0-8-7Z" fill="#fff"/><path d="M27 27h22q7 0 7 7v7q0 7-7 7v7l-10-7H27q-7 0-7-7v-7q0-7 7-7" fill="#2a5cea"/><path d="M30 38h.1m7.9 0h.1m7.9 0h.1" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-        Mensagens
-      </label>
-      <article aria-label="Exemplo fictício na Ria Formosa">
-        <div class="pessoa">
-          <svg class="rosto" aria-hidden="true" viewBox="0 0 64 64">
-            <rect width="64" height="64" fill="#c8d7fc"/>
-            <path d="M3 62Q9 47 8 33C5-1 48-5 53 24c2 18 2 17 10 31v9H1" fill="#242424"/>
-            <path d="M4 64q3-15 24-17h11q18 5 20 17" fill="#2a5cea"/>
-            <path d="M26 36v12q3 10 13 0l-2-12" fill="#9d9d9d"/>
-            <path d="M19 24q10 0 18-11 0 9 10 12l-1 8Q44 45 34 46q-11-1-14-13c-5 1-7-10-1-7" fill="#c7c7c7"/>
-            <g fill="#161616"><circle cx="27" cy="28" r="1.5"/><circle cx="40" cy="28" r="1.5"/></g>
-            <path d="M33 28l-1 5h2m-5 3q4 5 9 0" fill="none" stroke="#484848" stroke-width="1.4" stroke-linecap="round"/>
-            <circle cx="18" cy="35" r="2" fill="#ffffff"/><path d="m9 15 4-5q7-4 12 0l-4 6q-7-3-12-1" fill="#2a5cea"/>
-          </svg>
-          <div><b>Beatriz Sá</b>
-            <span class="sitio"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Ria Formosa, Faro</span>
-          </div>
-          <span class="nota">Exemplo</span>
-        </div>
+      <label id="tab-mensagens" for="mensagens">Mensagens</label>
+      <article aria-label="Exemplo fictício de um jantar combinado">
+        <div class="pessoa"><i class="cara" aria-hidden="true">BS</i><div class="quem"><b>Beatriz Sá</b><br>há 4 min</div><span class="nota">Exemplo</span></div>
         <div class="publicacao">
-          <figure role="img" aria-label="Um veleiro junto ao farol da ria, entre casas de telhado azul e buganvílias.">
-            <svg class="postal" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 720 416" preserveAspectRatio="xMidYMid slice">
-              <rect width="720" height="416" fill="url(#ria)"/>
-            </svg>
-          </figure>
-          <div class="base">
-            <div class="legenda">
-              <div class="gestos" role="group" aria-label="Experimenta as reações só nesta página">
-                <input type="checkbox" id="gosto" aria-label="Gostar neste exemplo">
-                <label for="gosto" title="Gostar neste exemplo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21C9 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-7 10-10 13Z"/></svg><span>Gosto</span></label>
-                <input type="checkbox" id="ocultar" aria-label="Ocultar o comentário">
-                <label for="ocultar" title="Mostrar ou ocultar o comentário"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21.5 11.5a9.5 9.5 0 0 1-13 9L3 22l1.5-5A9.5 9.5 0 1 1 21.5 11.5Z"/></svg>1</label>
-                <label for="mensagens" title="Ver conversa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 3 3 10l8 3 3 8 7-18-10 10"/></svg></label>
-                <input type="checkbox" id="guardar" aria-label="Guardar neste exemplo">
-                <label for="guardar" title="Guardar neste exemplo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5q0-2 2-2h10q2 0 2 2v16l-7-4-7 4Z"/></svg></label>
-              </div>
-              <p>Último barco do dia. Amanhã repetimos?</p>
-              <div class="resposta"><svg class="rosto" aria-hidden="true" viewBox="0 0 64 64">
-            <rect width="64" height="64" fill="#b8cafe"/>
-            <path d="M1 64q5-18 29-19 24-2 33 19" fill="#2a5cea"/>
-            <path d="M27 37v11q5 9 12 0V37" fill="#686868"/>
-            <path d="M15 28Q10 7 32 7q24-2 18 22l-5 11-27-5Z" fill="#171717"/>
-            <path d="M19 24q4-8 9-5t17-1l1 9c7-6 7 8 0 7l-4 7H22l-5-7q-8-4-1-8l3 2" fill="#989898"/>
-            <path d="M18 29q4 7 8 5 5-4 11 0 6 3 10-6 0 17-13 18-16 0-16-17" fill="#212121"/>
-            <path d="M28 36q4 5 8 0" fill="white" stroke="white" stroke-linecap="round"/>
-            <path d="M14 22q-9-5 0-10-1-9 10-7Q31-3 39 5q10-2 10 7 9 6 0 10l-6-6q-9 6-14 1-5 5-15 5" fill="#171717"/>
-            <g fill="#131313"><circle cx="25" cy="27" r="1.7"/><circle cx="39" cy="27" r="1.7"/></g>
-          </svg><p><b>Tomás Reis</b>Sim! Desta vez levo a máquina fotográfica.</p></div>
+          <figure role="img" aria-label="Encontro marcado: jantar de sábado, às 20:00, vão 6 pessoas."><span class="bloco"><i>sábado</i><b>20h</b></span><span><strong>Jantar de sábado</strong><span>Vão 6 pessoas</span></span></figure>
+          <div class="legenda">
+            <div class="gestos" role="group" aria-label="Experimenta as reações só nesta página">
+              <input type="checkbox" id="gosto" aria-label="Gostar neste exemplo">
+              <label for="gosto" title="Gostar neste exemplo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21C9 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-7 10-10 13Z"/></svg><span>Gosto</span></label>
+              <input type="checkbox" id="ocultar" aria-label="Ocultar o comentário">
+              <label for="ocultar" title="Mostrar ou ocultar o comentário"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21.5 11.5a9.5 9.5 0 0 1-13 9L3 22l1.5-5A9.5 9.5 0 1 1 21.5 11.5Z"/></svg>1</label>
+              <label for="mensagens" title="Ver conversa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 3 3 10l8 3 3 8 7-18-10 10"/></svg></label>
+              <input type="checkbox" id="guardar" aria-label="Guardar neste exemplo">
+              <label for="guardar" title="Guardar neste exemplo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5q0-2 2-2h10q2 0 2 2v16l-7-4-7 4Z"/></svg></label>
             </div>
-            <p class="noite-texto">A ria ao anoitecer.<span>Faro · Ilha do Farol</span></p>
-            <div class="conversa">
-              <p class="enviada">Amanhã, o mesmo barco?</p>
-              <div class="recebida"><svg class="rosto" aria-hidden="true" viewBox="0 0 64 64">
-            <rect width="64" height="64" fill="#c8d7fc"/>
-            <path d="M3 62Q9 47 8 33C5-1 48-5 53 24c2 18 2 17 10 31v9H1" fill="#242424"/>
-            <path d="M4 64q3-15 24-17h11q18 5 20 17" fill="#2a5cea"/>
-            <path d="M26 36v12q3 10 13 0l-2-12" fill="#9d9d9d"/>
-            <path d="M19 24q10 0 18-11 0 9 10 12l-1 8Q44 45 34 46q-11-1-14-13c-5 1-7-10-1-7" fill="#c7c7c7"/>
-            <g fill="#161616"><circle cx="27" cy="28" r="1.5"/><circle cx="40" cy="28" r="1.5"/></g>
-            <path d="M33 28l-1 5h2m-5 3q4 5 9 0" fill="none" stroke="#484848" stroke-width="1.4" stroke-linecap="round"/>
-            <circle cx="18" cy="35" r="2" fill="#ffffff"/><path d="m9 15 4-5q7-4 12 0l-4 6q-7-3-12-1" fill="#2a5cea"/>
-          </svg><p>Sim! Às cinco no cais?</p></div>
-              <p class="enviada">Combinado. Eu pago o café.</p>
-            </div>
+            <p>jantar sábado cá em casa, quem vem?</p>
+            <div class="resposta"><i class="cara" aria-hidden="true" data-cor="2">TR</i><p><b>Tomás Reis</b>eu!! levo a sobremesa</p></div>
           </div>
+          <p class="noite-texto">É já no sábado<span>Falta uma sobremesa</span></p>
+          <div class="conversa"><p>então, vens?</p><p class="enviada">vou sim, a que horas?</p><p>às 20. traz fome</p><p class="enviada">sempre</p></div>
         </div>
       </article>
       </div>

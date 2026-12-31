@@ -13,7 +13,7 @@ import { cabeNaRoda, Roda } from '../features/pecas/Roda';
 import { Destaque } from '../features/Destaque';
 import { Mosaic } from '../features/Mosaic';
 import { EmAlta } from '../features/EmAlta';
-import { Aside, PersonCard, Rail } from '../features/people';
+import { PersonCard, Rail } from '../features/people';
 import { useMarks } from '../features/marks';
 import { Columns, Failed } from '../features/PostList';
 import { INK } from '../features/ink';
@@ -25,7 +25,6 @@ import { fullDate } from '../lib/util';
 import { ask } from '../ui/ask';
 import { Chips, Menu, Pad, Row } from '../ui/kit';
 import { PostSkeleton } from '../ui/Skeleton';
-import { Sorte } from '../features/montra/descobrir';
 
 const s = stylex.create({
   rail: { paddingBottom: 24 }, tags: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 14 }, tag: { display: 'inline-flex', alignItems: 'center', minHeight: 40, paddingInline: 16, borderRadius: 99, backgroundColor: { default: c.soft, ':hover': c.hover }, color: c.link, fontSize: 16, fontWeight: 600, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
@@ -42,13 +41,12 @@ export default function Explore() {
     <Page title={t('Explorar')} sub={t('O que se anda a passar por aí')} above={<><Go to="/pesquisa" className="a-procura" ground={INK} {...{ 'aria-label': t('Pesquisar') }}><Icon as={Search} size={19} />{t('Gente, comunidades, assuntos…')}</Go><div className="q-fila q-temas"><Subjects slim on={topic} pick={setTopic} /></div></>}
       tabs={[{ id: 'tudo', label: t('Tudo'), icon: Compass }, { id: 'perto', label: t('Perto de ti'), icon: MapPin }, { id: 'fotos', label: t('Fotografias'), icon: Image }, { id: 'videos', label: t('Vídeos'), icon: Clapperboard }, { id: 'conversas', label: t('Conversas'), icon: MessageCircle }]} tab={what} onTab={setWhat}
       tabEnd={<Menu label={t('Ordem e assunto')} icon={SlidersHorizontal} items={() => [{ label: t('Em destaque'), icon: Flame, on: !order, run: () => setOrder('') }, { label: t('Recentes'), icon: Clock, on: !!order, run: () => setOrder('recentes') }, { label: t('Todos os assuntos'), icon: Hash, on: !topic, run: () => setTopic('') }, ...(data?.topics ?? []).map((k) => ({ label: topicName(k), icon: Hash, on: topic === k, run: () => setTopic(k) }))]} />} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton><GoButton icon={Radio} to="/diretos" style={tight}>{t('Diretos')}</GoButton></>}>
-      <Columns side={<Aside without="tendencias" />}>
+      <Columns wide>
         {found.error ? <Failed error={found.error} retry={() => void found.refetch()} /> : !found.data ? <PostSkeleton /> : posts.length > 0 && <>{lead.length > 0 && <Destaque posts={lead} />}<Card data-peca="mural">
           {topic && <Pad><Heading>{topicName(topic)}</Heading></Pad>}
           {round.length > 0 && <Roda posts={round} />}{(flat.length > 0 || !round.length) && <Mosaic posts={round.length ? flat : top} discover={order || round.length || lead.length ? 'lista' : 'destaque'} />}
           {!rest.length && more}
         </Card></>}
-        {what === 'tudo' && !topic && <Sorte />}
         {what === 'tudo' && !!data?.trends.length && <EmAlta trends={data.trends} action={<Menu label={t('Esconder uma etiqueta em alta')} items={() => [...data.trends.slice(0, 8).map((k) => ({ label: t('Esconder #{tag}', { tag: k.tag }), icon: EyeOff, run: () => off.set(k.tag, true, t('Combinado, já não aparece Em alta.')) })), off.list.length > 0 && { label: t('Voltar a mostrar todas'), run: () => off.list.forEach((k) => off.set(k.target, false)) }]} />} />}
         {what === 'tudo' && me.tags.length > 0 && <Card><Pad><Heading>{t('Etiquetas que segues')}</Heading><div {...stylex.props(s.tags)}>{me.tags.map((k) => <Go key={k} to={`/etiqueta/${encodeURIComponent(k)}`} style={s.tag}>#{k}</Go>)}</div></Pad></Card>}
         {what === 'tudo' && !!people?.length && <Card style={s.rail}><Pad><Heading action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{t('Se calhar conheces')}</Heading></Pad><Rail>{people.slice(0, 12).map((p) => <PersonCard key={p.id} who={p} drop rail />)}</Rail></Card>}
