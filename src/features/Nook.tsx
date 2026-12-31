@@ -10,7 +10,7 @@ import { INK } from './ink';
 import './plus.css';
 
 export function Nook({ me, posts, edit }: { me: Me; posts: number; edit: () => void }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(!posts);
   const [seen, setSeen] = useHabit<'sim' | 'nao'>('cantinho', 'sim', ['sim', 'nao']);
   const all: [LucideIcon, string, string, boolean, () => void][] = [
     [Camera, t('A tua cara'), t('Para te reconhecerem logo'), !!me.photo, edit], [Quote, t('Uma frase tua'), t('O que dirias à porta de casa'), !!me.bio, edit], [MapPin, t('A tua terra'), t('Aproxima-te de quem é de lá'), !!me.city, edit], [Briefcase, t('O que fazes'), t('Dá sempre conversa'), !!me.work, edit], [PenLine, t('A primeira publicação'), t('Um olá já chega'), posts > 0, () => openComposer('texto')],

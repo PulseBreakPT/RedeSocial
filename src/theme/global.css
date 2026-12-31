@@ -50,7 +50,7 @@
 /* O menu lateral, a gaveta e a barra das mensagens são pretos nos dois temas; o topo e a barra de baixo são da cor da folha. */
 html { --m: light-dark(#fff, #12141a); }
 :is([data-lateral], [data-gaveta], [data-conversas]) { color-scheme: dark; }
-[data-misto] [data-lateral] [role='menu'] { color-scheme: light; }
+[data-misto] :is([data-lateral], [data-cabecalho], [data-compacta]) [role='menu'] { color-scheme: light; }
 /* O que está escolhido é azul. */
 html, [data-moldura], [data-dia], [role='menu'] { --pick: #2a5cea; --on-pick: #fff; }
 @media (max-width: 360px) { [data-dividir] { gap: 8px; } [data-dividir] > :is(a, button):not([aria-label]) { padding-inline: 8px; } }

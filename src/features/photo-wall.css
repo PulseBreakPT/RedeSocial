@@ -7,3 +7,7 @@
 .x-parede a > i { position: absolute; top: 8px; right: 8px; color: #fff; filter: drop-shadow(0 1px 2px #0009); }
 .x-parede .x-conta { position: absolute; inset: auto 0 0; display: flex; gap: 8px; padding: 20px 8px 8px; background: linear-gradient(transparent, #131112b3); color: #fff; font-size: 12px; font-weight: 700; } .x-conta > span { display: inline-flex; align-items: center; gap: 4px; }
 @media (min-width: 641px) { .x-parede { gap: 4px; margin: 0 24px 24px; border-radius: 16px; overflow: hidden; } }
+/* Com pouco para mostrar, cada fotografia fica maior em vez de deixar a parede por encher. */
+.x-parede:has(> li:only-child) { grid-template-columns: 1fr; } .x-parede > li:only-child a { aspect-ratio: 4 / 3; } .x-parede > li:only-child .x-dizer { font-size: 25px; }
+.x-parede:has(> li:nth-child(2):last-child), .x-parede:has(> li:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.x-parede:has(> li:nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); } .x-parede:has(> li:nth-child(5):last-child) > li { grid-column: span 2; } .x-parede:has(> li:nth-child(5):last-child) > li:nth-child(-n+2) { grid-column: span 3; }

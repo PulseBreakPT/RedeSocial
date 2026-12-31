@@ -35,6 +35,8 @@
 .m-frases button { min-height: 44px; padding: 8px 16px; border-radius: 16px; text-align: left; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--ink); background: var(--soft); transition: background-color .24s, translate .24s; }
 .m-puxar { flex-wrap: nowrap; align-items: center; padding: 12px 24px; overflow-x: auto; scrollbar-width: none; color: var(--muted); border-bottom: 1px solid var(--edge); }
 .m-puxar > * { flex: none; }
+.m-laco { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 10px; border-radius: 99px; color: #fff; background: light-dark(#14171f, #2b303c); font-size: 14px; font-weight: 700; }
+.m-laco > :nth-child(2) { margin-left: -16px; box-shadow: 0 0 0 2px light-dark(#14171f, #2b303c); border-radius: 50%; }
 .m-puxar button[aria-label] { padding: 0; background: none; }
 .m-puxar button:not([aria-label]) { border-radius: 99px; font-weight: 600; background: var(--inset); }
 .m-frases button:hover { background: var(--hover); }

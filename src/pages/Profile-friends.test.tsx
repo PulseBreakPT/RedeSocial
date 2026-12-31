@@ -30,3 +30,8 @@ it('quem não mostra a contagem de amigos também não mostra as caras', async (
   open('/perfil/ines'); await screen.findAllByText('Inês Valadares', {}, { timeout: 15000 }); await waitFor(() => expect(queryClient.getQueryData(q('getLinks', { who: ines.id, what: 'amigos' }).queryKey)).toBeTruthy());
   expect(rail()).toBeUndefined();
 }, 20_000);
+it('ao lado estão as fotografias, e o «Sobre» não repete o que o topo já diz', async () => {
+  const ines = await rpc('getProfile', { who: 'ines' }), shots = (await rpc('getPosts', { author: ines.id, show: 'multimedia' })).items; expect(shots.length).toBeGreaterThan(0); expect(ines.work).toBeTruthy();
+  open('/perfil/ines'); await waitFor(() => expect(document.querySelectorAll('.p-fotos li')).toHaveLength(Math.min(shots.length, 9)), { timeout: 15000 });
+  expect(screen.getAllByText(ines.work!)).toHaveLength(1);
+}, 20_000);
