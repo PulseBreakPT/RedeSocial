@@ -14,7 +14,7 @@ const go = (way: string) => { root.dataset.rumo = way; clearTimeout(wait); wait 
 /** Abrir uma coisa aproxima; mudar de zona anda para o lado. */
 export function heading(e: MouseEvent) {
   const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[href]'); if (!a || a.origin !== location.origin || e.metaKey || e.ctrlKey) return; const to = parts(a.pathname), from = parts(location.pathname);
-  if (to.length > 1 && to[0] !== 'definicoes') return go('dentro'); const i = ORDER.indexOf(to[0] ?? ''), k = ORDER.indexOf(from[0] ?? ''); go(i >= 0 && k >= 0 && i < k ? 'esquerda' : 'direita');
+  if (to.length > 1 && (to[0] !== 'definicoes' || innerWidth <= 640)) return go('dentro'); const i = ORDER.indexOf(to[0] ?? ''), k = ORDER.indexOf(from[0] ?? ''); go(i >= 0 && k >= 0 && i < k ? 'esquerda' : 'direita');
 }
 
 // ---------- a página de onde se veio ----------

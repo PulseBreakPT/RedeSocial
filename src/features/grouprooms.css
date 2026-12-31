@@ -6,6 +6,6 @@
 .s-titulo { display: block; padding: 12px 12px 4px; color: var(--muted); font-size: 13px; font-weight: 600; }
 .s-gente { padding: 12px 12px 72px; overflow-y: auto; scrollbar-width: thin; background: #0f1117; color: #fff; box-shadow: inset 1px 0 #23262f; }
 .s-gente h3 { display: flex; justify-content: space-between; padding: 8px; color: #c0c5d1; font-size: 13px; font-weight: 600; } .s-gente h3 i { font-style: normal; font-variant-numeric: tabular-nums; }
-.s-gente section + section { margin-top: 12px; } .s-gente section + section li { opacity: .72; transition: opacity .24s; } .s-gente section + section li:is(:hover, :focus-within) { opacity: 1; }
+.s-gente section:where(:not(:first-of-type)) { margin-top: 12px; } .s-gente section:where(:not(:first-of-type)) li { opacity: .72; transition: opacity .24s; } .s-gente section:where(:not(:first-of-type)) li:is(:hover, :focus-within) { opacity: 1; }
 .s-gente a { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 12px; color: #fff; transition: background-color .24s; } .s-gente a:hover { background: #ffffff14; } .s-gente a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; } .s-gente a > span:last-child { min-width: 0; } .s-gente :is(b, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .s-gente b { font-size: 14px; } .s-gente small { color: #c0c5d1; font-size: 13px; }
 @media (max-width: 760px) { .s-casa { grid-template-columns: minmax(0, 1fr); } .s-canais { display: none; } }

@@ -22,7 +22,7 @@
 .q-gestao { padding: 12px 0 16px; } .q-gestao .x-tempo { margin: 0; padding: 24px 16px; border-radius: 16px; } .q-gestao .x-tempo p { font-size: 39px; }
 [data-canais] { color: #fff; } [data-canais] > [data-painel] { background: light-dark(#0f1117, #171a21); }
 [data-canais] h2 { padding: 8px 12px 12px; font-size: 25px; line-height: 1.1; letter-spacing: -.045em; }
-[data-canais] a, [data-canais] a + * { min-height: 48px; }
+[data-canais] a, [data-canais] a ~ button { min-height: 48px; }
 [data-canais] a[aria-current=page] { background: #2a5cea; color: #fff; }
 @media (max-width: 640px) { .q-gestao { padding: 8px 0 12px; } .q-gestao .x-tempo { padding: 16px 16px; } .q-gestao .x-tempo p { font-size: 25px; } }
 /* Quando a primeira peça já é preta, o canto da folha não deixa um fio claro à volta. */

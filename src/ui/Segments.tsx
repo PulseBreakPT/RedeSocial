@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import type { CSSProperties } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { c, ease, say } from '../theme/tokens.stylex';
+import { c, say } from '../theme/tokens.stylex';
 import { useGlide } from './motion';
 import { Icon } from './controls';
 
@@ -14,7 +14,7 @@ const s = stylex.create({
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
   segmentOn: { color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' } }, segmentFree: { backgroundColor: { default: c.paper, ':hover': c.inset }, color: c.ink, boxShadow: '0 1px 2px #14171f1f' },
-  segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 8, backgroundColor: 'var(--pick)', boxShadow: '0 1px 3px #14171f26', transitionProperty: 'translate, width', transitionDuration: '440ms', transitionTimingFunction: ease.spring },
+  segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 8, backgroundColor: 'var(--pick)', boxShadow: '0 1px 3px #14171f26' },
 });
 
 export function Segments<T extends string>({ label, value, options, answer, onChange }: { label: string; value: T; options: [T, string, LucideIcon?][]; /** Resposta a um convite: `vou` a verde, `nao` a vermelho. */ answer?: boolean; onChange: (v: T) => void }) {

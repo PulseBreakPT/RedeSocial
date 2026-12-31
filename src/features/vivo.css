@@ -1,6 +1,6 @@
 /* O que está a acontecer: cafés à espera de resposta, finais por contar, quem está a responder e os fios das conversas. */
 .v-cafe { display: grid; gap: 0; padding: 8px 16px; } @media (max-width: 640px) { .v-cafe { padding-inline: 16px; } }
-.v-cafe > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 8px; padding: 8px 0; } .v-cafe > li + li { border-top: 1px solid var(--edge); }
+.v-cafe > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 8px; padding: 8px 0; } .v-cafe > li:where(:not(:first-of-type)) { border-top: 1px solid var(--edge); }
 .v-cafe > li > span:nth-child(2) { flex: 1 1 160px; min-width: 0; color: var(--second); font-size: 14px; line-height: 1.4; } .v-cafe b { display: block; color: var(--ink); font-size: 16px; font-weight: 700; }
 .v-cafe > li > div { display: flex; gap: 8px; margin-inline-start: auto; }
 .v-chavena { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--hover); color: var(--ink); }

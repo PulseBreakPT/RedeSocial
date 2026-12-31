@@ -4,7 +4,7 @@ import { still } from '../motion';
 import { between, land, OUT, pace, rubber, spring, TIME, type Spring } from './spring';
 
 const phone = () => matchMedia('(max-width: 640px)').matches;
-interface Sheet { full: number; now: number; high: number; view: number; busy: boolean; move?: Spring; from?: HTMLElement }
+interface Sheet { full: number; now: number; high: number; top: number; view: number; busy: boolean; move?: Spring; from?: HTMLElement }
 const sheets = new WeakMap<HTMLElement, Sheet>();
 let last: { el: HTMLElement; at: number } | undefined;
 /** O botão em que se carregou por último: é dele que nascem as janelas. */
@@ -24,14 +24,15 @@ function morph(el: HTMLElement, from: HTMLElement, r: DOMRect, open: boolean, th
 const size = new ResizeObserver((all) => { for (const { target } of all) {
   const el = target as HTMLDialogElement, s = sheets.get(el); if (!s || !el.open) continue; const h = el.offsetHeight;
   if (!s.high) { // Primeira medida: acabou de abrir e ainda não se pintou.
-    s.high = h; s.view = innerHeight; el.dataset.abriu = ''; const r = !still() && last && performance.now() - last.at < 2500 ? seen(last.el) : undefined;
+    s.high = h; s.top = el.offsetTop; s.view = innerHeight; el.dataset.abriu = ''; /* No telemóvel a folha sobe do fundo, só com deslocação. Recortá-la a partir do botão obrigava a pintá-la inteira a cada passo. */ const r = !still() && !phone() && last && performance.now() - last.at < 2500 ? seen(last.el) : undefined;
     if (r) { s.from = last!.el; s.busy = true; el.style.animationName = 'none'; morph(el, last!.el, r, true, () => { s.busy = false; s.high = el.offsetHeight; }); } continue;
   }
-  const was = s.high; s.high = h; if (s.busy || s.now || still() || s.view !== innerHeight || Math.abs(h - was) < 8) { s.view = innerHeight; continue; }
-  // O que está dentro cresceu ou encolheu: a janela acompanha, sem saltar.
-  s.busy = true; const a = el.animate([{ height: `${was}px` }, { height: `${h}px` }], { duration: TIME.medio, easing: OUT }); a.onfinish = a.oncancel = () => { s.busy = false; s.high = el.offsetHeight; };
+  const was = s.high, by = h - was, down = s.top - el.offsetTop; s.high = h; s.top = el.offsetTop; if (s.busy || s.now || still() || s.view !== innerHeight || Math.abs(h - was) < 8) { s.view = innerHeight; continue; }
+  // O que está dentro cresceu ou encolheu: a janela já tem a altura certa e desliza de onde estava. O lado de baixo tapa-se ou prolonga-se até lá chegar.
+  s.busy = true; const low = phone(), far = Math.max(0, -by); if (low && far) el.style.boxShadow = `0 ${far}px 0 ${getComputedStyle(el).backgroundColor}`;
+  const a = el.animate([{ translate: `0 ${down}px`, ...(!low && { clipPath: `inset(-80px -80px ${by > 0 ? by : -80}px)` }) }, { translate: '0 0', ...(!low && { clipPath: 'inset(-80px)' }) }], { duration: TIME.medio, easing: OUT }); a.onfinish = a.oncancel = () => { s.busy = false; s.high = el.offsetHeight; s.top = el.offsetTop; el.style.boxShadow = ''; };
 } });
-export function adopt(el: HTMLElement) { if (sheets.has(el)) return; sheets.set(el, { full: 0, now: 0, high: 0, view: innerHeight, busy: false }); size.observe(el); dragList(el as HTMLDialogElement); }
+export function adopt(el: HTMLElement) { if (sheets.has(el)) return; sheets.set(el, { full: 0, now: 0, high: 0, top: 0, view: innerHeight, busy: false }); size.observe(el); dragList(el as HTMLDialogElement); }
 
 /** Depois de o React a tirar, a janela fica um instante para sair pelo sítio certo. Já não se lhe pode tocar. */
 export function leave(el: HTMLElement) {

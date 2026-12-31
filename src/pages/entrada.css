@@ -11,7 +11,7 @@ header[data-entrada] {
 [data-entrada] [data-ficha] { align-items: center; gap: 24px; }
 [data-entrada] .c-diz h1 { font-size: 31px; line-height: 1.05; }
 [data-entrada] .c-diz > div { max-width: none; margin-top: 8px; color: #ffffffd9; font-size: 16px; }
-[data-entrada] .c-diz > div:last-child:not(.c-lado):has(> :is(div, span) + *) { display: grid; justify-items: start; gap: 8px; }
+[data-entrada] .c-diz > div:last-child:not(.c-lado):has(> :is(div, span):not(:last-child)) { display: grid; justify-items: start; gap: 8px; }
 [data-entrada] .c-diz nav :is(a, svg) { color: #ffffffb3; }
 .p-frase { max-width: 48ch; color: #fff; font: 600 20px/1.35 Manrope, sans-serif; letter-spacing: -.02em; white-space: pre-line; overflow-wrap: anywhere; }
 
@@ -22,7 +22,7 @@ header[data-entrada] {
 
 /* A barra do topo pertence à entrada: transparente no cimo, preta assim que se desliza. */
 @supports (animation-timeline: scroll()) {
-  html:has([data-entrada]) header[data-barra] { animation: p-barra linear both; animation-timeline: scroll(root); animation-range: 0 120px; }
+  html[data-com-entrada] header[data-barra] { animation: p-barra linear both; animation-timeline: scroll(root); animation-range: 0 120px; }
 }
 @keyframes p-barra { from { background-color: #0f111700; } to { background-color: #0f1117; } }
 

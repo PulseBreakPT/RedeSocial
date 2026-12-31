@@ -20,7 +20,7 @@ import { photoGeometry } from './lightbox-geometry';
 import './lightbox.css';
 
 const CLOSE = 2.5, MAX = 5;
-const thumb = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-foto="${CSS.escape(id)}"]`)].find((x) => { if (x.closest('.l-ecra')) return false; const r = x.getBoundingClientRect(); return r.width > 0 && r.bottom > 60 && r.top < innerHeight - 20; });
+const thumb = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-foto="${CSS.escape(id)}"]`)].find((x) => { if (x.closest('.l-ecra, .t-luz')) return false; const r = x.getBoundingClientRect(); return r.width > 0 && r.bottom > 60 && r.top < innerHeight - 20; });
 /** Da miniatura para o lugar final, ou ao contrário. `now` é como a imagem está, se o dedo já a tinha levado. */
 function fly(img: HTMLElement, from: HTMLElement, open: boolean, now: string, then: () => void) {
   const had = img.style.transform; img.style.transform = 'none'; const to = img.getBoundingClientRect(), r = from.getBoundingClientRect(); img.style.transform = had; if (!to.width) return then();

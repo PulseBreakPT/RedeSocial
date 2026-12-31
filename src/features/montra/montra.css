@@ -20,7 +20,7 @@
 .m-semana b { font: 700 20px/1.2 Manrope, system-ui, sans-serif; color: var(--ink); }
 .m-semana button[aria-pressed=true] b { color: inherit; }
 .m-marcas { display: flex; justify-content: center; min-height: 24px; }
-.m-marcas > * + * { margin-left: -8px; }
+.m-marcas > :where(:not(:first-child)) { margin-left: -8px; }
 .m-marcas i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--soft); color: var(--link); }
 .m-dia { display: grid; gap: 4px; padding-top: 8px; }
 .m-dia a { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px; border-radius: 12px; }
@@ -53,7 +53,7 @@
 .m-anel { display: flex; align-items: center; gap: 12px; }
 .m-volta { flex: none; } .m-volta svg { rotate: -90deg; }
 .m-volta circle { fill: none; stroke: var(--hover); stroke-width: 8; }
-.m-volta circle + circle { stroke: var(--act); stroke-linecap: round; transition: stroke-dashoffset .5s; }
+.m-volta circle:where(:not(:first-of-type)) { stroke: var(--act); stroke-linecap: round; transition: stroke-dashoffset .5s; }
 .m-volta { position: relative; display: grid; place-items: center; }
 .m-volta > b { position: absolute; font: 700 20px/1 Manrope, system-ui, sans-serif; color: var(--ink); }
 .m-linhas { display: grid; gap: 4px; margin-top: 8px; }

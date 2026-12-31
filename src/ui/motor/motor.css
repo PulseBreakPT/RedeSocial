@@ -2,12 +2,14 @@
 /* Mudar de página: abrir aproxima, voltar afasta, mudar de zona anda para o lado. */
 html[data-rumo='dentro']::view-transition-new(root) { animation-name: m-chega; }
 html[data-rumo='fora']::view-transition-new(root) { animation-name: m-regressa; }
-html[data-rumo='esquerda'] { --passo: -44px; }
+html[data-rumo='esquerda']::view-transition { --passo: -28px; }
 html[data-rumo='nada']::view-transition-group(*), html[data-rumo='nada']::view-transition-old(*), html[data-rumo='nada']::view-transition-new(*) { animation: none !important; }
-@keyframes m-chega { from { opacity: 0; transform: translateX(48px) scale(.96); } }
-@keyframes m-regressa { from { opacity: 0; transform: scale(.96); } }
+/* A página nova fica opaca antes de meio do caminho: duas páginas meio transparentes uma sobre a outra davam uma névoa. */
+@keyframes m-chega { from { opacity: 0; transform: translateX(32px); } 45% { opacity: 1; } }
+@keyframes m-regressa { from { opacity: 0; transform: translateX(-32px); } 45% { opacity: 1; } }
 ::view-transition-group(filme), ::view-transition-group(conversa) { animation-duration: 460ms; animation-timing-function: cubic-bezier(.3,.3,.1,1); z-index: 2; }
-::view-transition-old(filme), ::view-transition-new(filme), ::view-transition-old(conversa), ::view-transition-new(conversa) { width: 100%; height: 100%; object-fit: cover; object-position: top; overflow: clip; border-radius: 16px; }
+/* Tudo o que voa parte já com o tamanho final e muda de escala a partir do canto: ver ui/motor/lift.ts. */
+::view-transition-group(filme), ::view-transition-group(conversa), ::view-transition-group(ficha), ::view-transition-group(foto), ::view-transition-group(cara) { transform-origin: 0 0; }
 /* Tema: tudo junto numa só imagem, que se abre em círculo. */
 html[data-tinta] * { view-transition-name: none !important; }
 html[data-tinta]::view-transition-old(root) { animation: none; } html[data-tinta]::view-transition-new(root) { animation: none; } html[data-tinta] *, html[data-tinta] *::before, html[data-tinta] *::after { transition: none !important; }
@@ -56,18 +58,16 @@ html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-abas]::be
 /* A barra de baixo encolhe a ler e volta ao subir. `--c` vai de 0 a 1 e vem de nav.ts: só há deslocação, escala e opacidade. */
 a, img, video { -webkit-touch-callout: none; }
 [data-abas], [data-abas] * { touch-action: none; -webkit-touch-callout: none; user-select: none; }
-[data-abas] { transition: translate 360ms cubic-bezier(.3,.3,.1,1); transform: scale(calc(1 - var(--c, 0) * .16)); transform-origin: 50% 100%; } html[data-curta] [data-abas] { pointer-events: none; } html[data-curta] [data-abas] > * { pointer-events: auto; }
+[data-abas] { transition: translate 360ms cubic-bezier(.3,.3,.1,1); transform: scale(calc(1 - var(--c, 0) * .16)); transform-origin: 50% 100%; } [data-abas][data-curta] { pointer-events: none; } [data-abas][data-curta] > * { pointer-events: auto; }
 [data-abas] > * { transition: background-color 220ms; }
 /* Onde estás, em baixo: o ícone cheio, a azul. */
 [data-abas] > [aria-current] > :first-child { transition: color 220ms; }
 [data-abas] > [data-mira] { background-color: #8884; }
-[data-abas] > button[data-dica] > svg { transition: rotate 340ms cubic-bezier(.3,.3,.1,1); } html[data-cria] [data-abas] > button[data-dica] > svg { rotate: 135deg; }
+[data-abas] > button[data-dica] > svg { transition: rotate 340ms cubic-bezier(.3,.3,.1,1); } [data-abas][data-cria] > button[data-dica] > svg { rotate: 135deg; }
 
 /* O menu empurra o ecrã, e o ecrã acompanha o dedo a fechar. */
 @media (max-width: 760px) {
   [data-empurra]:not([data-abas]) { transition: translate 360ms cubic-bezier(.3,.3,.1,1); }
-  html:has(dialog[data-gaveta][open]:not([data-sai])) [data-empurra] { translate: var(--gaveta, min(300px, 86vw)) 0; }
-  html[data-puxa-menu] [data-empurra] { transition: none !important; }
 }
 /* O título grande passa para a barra quando sai por cima. */
 @media (max-width: 760px) {
@@ -83,7 +83,7 @@ a, img, video { -webkit-touch-callout: none; }
 @media (max-width: 760px) {
   [data-veu]::after { content: ''; position: absolute; z-index: -2; inset: -30px -50vw calc(-10px - env(safe-area-inset-bottom)); pointer-events: none; background: linear-gradient(transparent, var(--mesa) 34px); transform: translateY(calc(var(--c, 0) * 12px)); }
   html[data-fundo='moldura'] [data-veu]::after { background: linear-gradient(transparent, var(--m) 34px); } html[data-fundo='meio'] [data-veu]::after { display: none; }
-  html:has([data-abas]) { scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  html { scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 }
 
 /* A folha guarda os cantos redondos por baixo da barra do topo, por mais que se deslize. */
@@ -95,41 +95,47 @@ html[data-folha] :is([data-barra], [data-compacta] > button)::after { content: '
 
 /* Só fazem falta depois da primeira página: a cara e a ficha que viajam de uma página para outra. */
 ::view-transition-group(cara), ::view-transition-group(ficha) { animation-duration: 440ms; animation-timing-function: cubic-bezier(.3,.3,.1,1); }
-::view-transition-old(ficha), ::view-transition-new(ficha) { height: 100%; object-fit: cover; object-position: top; overflow: clip; }
 
 /* Transições entre páginas: a folha desliza, a moldura fica quieta. */
 ::view-transition { pointer-events: none; }
+/* As duas imagens da página têm sempre o tamanho do ecrã. Sem isto o navegador animava-lhes a largura e a altura, e a transição deixava de correr só na placa gráfica. */
+::view-transition-group(root) { animation: none; }
 /* A página antiga fica inteira por baixo até a nova a tapar. Se saísse primeiro, via-se o branco do fundo e a moldura ficava cinzenta. */
 ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-new(root) { animation: entra 340ms cubic-bezier(.3,.3,.1,1) both; mix-blend-mode: normal; }
-/* Com nome fixo, o fundo da barra deixava de desfocar o que está por trás. */
-html:active-view-transition [data-abas] { view-transition-name: abas; }
-::view-transition-group(lado), ::view-transition-group(abas) { animation: none; z-index: 1; } ::view-transition-group(barra) { animation-duration: 340ms; animation-timing-function: cubic-bezier(.3,.3,.1,1); z-index: 1; }
-::view-transition-old(lado), ::view-transition-old(barra), ::view-transition-old(abas) { display: none; }
-::view-transition-new(lado), ::view-transition-new(barra), ::view-transition-new(abas) { animation: none; }
+/* A barra de baixo recebe o nome em ui/motor/lock.ts, só enquanto a página muda: com nome fixo, o fundo dela deixava de desfocar o que está por trás. */
+::view-transition-group(lado), ::view-transition-group(abas), ::view-transition-group(barra) { animation: none; z-index: 1; }
+::view-transition-old(lado), ::view-transition-old(abas) { display: none; }
+::view-transition-new(lado), ::view-transition-new(abas) { animation: none; }
+/* O nome e os botões do topo trocam-se num esbater curto, com a barra parada. */
+/* A de cima pode ser transparente: a antiga tem de sair mesmo, e ficar fora até ao fim. */ ::view-transition-old(barra) { animation: sai 160ms ease-out both; } ::view-transition-new(barra) { animation: vem 240ms ease-out both; }
+::view-transition-old(barra), ::view-transition-new(barra) { mix-blend-mode: normal; }
 /* Quando só existe numa das páginas (as conversas não a têm), esbate em vez de saltar. */
 ::view-transition-old(barra):only-child, ::view-transition-old(abas):only-child { display: block; animation: sai 240ms ease-in both; } ::view-transition-new(barra):only-child, ::view-transition-new(abas):only-child { animation: vem 340ms cubic-bezier(.3,.3,.1,1) both; }
-html { --passo: 44px; }
-html[data-volta] { --passo: -44px; }
+::view-transition { --passo: 28px; }
+html[data-volta]::view-transition { --passo: -28px; }
 @keyframes sai { to { opacity: 0; } } @keyframes vem { from { opacity: 0; } }
-@keyframes entra { from { opacity: 0; transform: translateX(var(--passo)); } }
+@keyframes entra { from { opacity: 0; transform: translateX(var(--passo)); } 45% { opacity: 1; } }
 
 /* As ações de uma mensagem só aparecem quando o rato está na linha dela. */
-@media (hover: hover) { :hover > [data-junto] { opacity: 1 !important; } }
+@media (hover: hover) { :is(div, li, article):hover > [data-junto] { opacity: 1 !important; } }
 
 /* A fotografia que se abre é a mesma: cresce do sítio onde estava e volta para lá. */
 ::view-transition-group(foto) { animation-duration: 460ms; animation-timing-function: cubic-bezier(.3,.3,.1,1); z-index: 3; }
-::view-transition-old(foto), ::view-transition-new(foto) { width: 100%; height: 100%; object-fit: cover; overflow: clip; border-radius: 12px; }
+::view-transition-old(foto), ::view-transition-new(foto) { width: 100%; height: 100%; object-fit: cover; } ::view-transition-old(foto) { object-fit: contain; }
 
 /* O nome sobe de trás de uma máscara ao chegar a uma página. */
 .m-titulo { display: inline-block; max-width: 100%; margin-block: -.14em; padding-block: .14em; overflow: clip; vertical-align: bottom; } .m-titulo > span { display: inline-block; max-width: 100%; }
 .c-h1 > span { display: block; overflow: hidden; text-overflow: ellipsis; }
-html:is([data-rumo=dentro], [data-rumo=direita], [data-rumo=esquerda]) :is(.m-titulo, .c-h1) > span { animation: m-sobe 460ms cubic-bezier(.3,.3,.1,1) 60ms backwards; }
+html:is([data-rumo=dentro], [data-rumo=direita], [data-rumo=esquerda]) :is(.m-titulo, .c-h1) > .m-nome { animation: m-sobe 460ms cubic-bezier(.3,.3,.1,1) 60ms backwards; }
 @keyframes m-sobe { from { transform: translateY(115%); } }
 
 /* A capa respira: aproxima-se devagar e a luz passa por cima. Só com ecrã e aparelho que aguentem. */
 [data-capa] { overflow: hidden; }
 [data-capa] img { animation: m-respira 26s ease-in-out infinite alternate; }
+/* A fotografia fica para trás ao deslizar. Quem a move é o próprio deslizar, sem uma linha de código por imagem. */
+@supports (animation-timeline: scroll()) { @media (prefers-reduced-motion: no-preference) { html:not([data-leve], [data-calmo='1']) [data-capa] img { transform-origin: 50% 100%; animation: m-respira 26s ease-in-out infinite alternate, m-atraso linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0 320px; } } }
+@keyframes m-atraso { from { transform: scale(1.18); } to { transform: translateY(16%) scale(1.18); } }
 [data-capa]::after { content: ''; position: absolute; inset: -20% -60%; pointer-events: none; background: linear-gradient(100deg, transparent 30%, #ffd9a03d 46%, #fff3 52%, transparent 68%); mix-blend-mode: soft-light; animation: m-luz 19s ease-in-out infinite alternate; }
 @keyframes m-respira { from { scale: 1; } to { scale: 1.09; } } @keyframes m-luz { from { transform: translateX(-34%); } to { transform: translateX(34%); } }
 html:is([data-leve], [data-calmo='1']) :is([data-capa] img, [data-capa]::after) { animation: none; } html:is([data-leve], [data-calmo='1']) [data-capa]::after { display: none; }
@@ -151,12 +157,31 @@ html[data-calmo='1'] :is(.m-titulo, .c-h1) > span { animation: none; }
 
 /* Recuo: ao entrar numa página com capa, a fotografia começa perto e afasta-se até caber. Chegada única. */
 @media (prefers-reduced-motion: no-preference) { html[data-rumo=dentro]:not([data-calmo='1'], [data-leve]) [data-capa] { animation: m-recua 700ms cubic-bezier(.3,.3,.1,1); } } @keyframes m-recua { from { scale: 1.22; } }
-/* O rasto do voo: só a meio do caminho, quando a fotografia vai mais depressa. */
-html:not([data-leve])::view-transition-image-pair(foto) { animation: m-rasto 460ms linear; } @keyframes m-rasto { 0%, 100% { filter: none; } 35% { filter: blur(2px); } }
 /* Mudar de zona empurra: a página que sai anda para o mesmo lado da que entra. */
-html:is([data-rumo=direita], [data-rumo=esquerda])::view-transition-old(root) { animation: m-empurra 340ms cubic-bezier(.3,.3,.1,1) both; } @keyframes m-empurra { to { transform: translateX(calc(var(--passo, 44px) * -1)); opacity: 0; } }
+html:is([data-rumo=direita], [data-rumo=esquerda])::view-transition-old(root) { animation: m-empurra 340ms cubic-bezier(.3,.3,.1,1) both; } @keyframes m-empurra { to { transform: translateX(calc(var(--passo, 28px) * -.5)); } }
 /* Grão fino nas capas desenhadas: tira-lhes o ar de cor lisa. */
 html:not([data-leve]) [data-cobre][data-mar] { position: relative; } html:not([data-leve]) [data-cobre][data-mar]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .22; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 160px; }
 
 /* Nada aparece do nada. A caixa cresce com cantos redondos; o conteúdo antigo desaparece cedo e o novo já lá está quando ela chega. */
-::view-transition-group(ficha) { overflow: clip; border-radius: 16px; background: light-dark(#fff, #1f1f1f); box-shadow: 0 0 0 1px light-dark(#d5dae4, #373c48), 0 12px 32px #0003; } ::view-transition-old(ficha), ::view-transition-new(ficha) { object-position: 0 0; } ::view-transition-old(ficha) { animation-duration: 220ms; } ::view-transition-new(ficha) { animation-duration: 320ms; }
+::view-transition-group(ficha) { overflow: clip; border-radius: 16px; background: light-dark(#fff, #1f1f1f); box-shadow: 0 0 0 1px light-dark(#d5dae4, #373c48), 0 12px 32px #0003; }
+/* A imagem nova já lá está, opaca, e a antiga desaparece por cima dela num instante. */
+::view-transition-old(ficha), ::view-transition-old(foto) { z-index: 1; animation: sai 200ms ease-out both; mix-blend-mode: normal; } ::view-transition-new(ficha), ::view-transition-new(foto) { animation: none; mix-blend-mode: normal; } ::view-transition-new(ficha):only-child, ::view-transition-new(foto):only-child { animation: vem 240ms ease-out both; }
+/* Quando alguma coisa voa, a página à volta não anda: ao ir acende-se por trás, e ao voltar já lá está. */
+html[data-voo][data-rumo=dentro]::view-transition-new(root) { animation: vem 240ms ease-out both; } html[data-voo][data-rumo=fora]::view-transition-new(root) { animation: none; } html[data-voo][data-rumo=fora]::view-transition-old(root) { display: none; }
+
+/* No telemóvel, abrir uma coisa põe a página nova por cima, vinda da direita, e a anterior recua devagar. Voltar é o mesmo filme ao contrário, e é também o que o dedo faz a partir da margem. */
+@media (max-width: 640px) {
+  html:is([data-rumo=dentro], [data-rumo=fora])::view-transition { background: #0f1117; }
+  html[data-rumo=dentro]:not([data-voo])::view-transition-new(root) { animation: m-entra 460ms cubic-bezier(.16,1,.3,1) both; }
+  html[data-rumo=dentro]:not([data-voo])::view-transition-old(root) { animation: m-recolhe 460ms cubic-bezier(.16,1,.3,1) both; }
+  html[data-rumo=fora]:not([data-voo])::view-transition-old(root) { z-index: 1; animation: m-entra 340ms cubic-bezier(.3,.3,.1,1) reverse both; }
+  html[data-rumo=fora]:not([data-voo])::view-transition-new(root) { animation: m-recolhe 340ms cubic-bezier(.3,.3,.1,1) reverse both; }
+  /* Entre os sítios da barra de baixo, as páginas estão lado a lado: uma sai inteira por onde a outra entra. */
+  html[data-rumo=direita]::view-transition { --passo: 100%; } html[data-rumo=esquerda]::view-transition { --passo: -100%; }
+  html:is([data-rumo=direita], [data-rumo=esquerda])::view-transition-new(root) { animation: m-lado 340ms cubic-bezier(.3,.3,.1,1) both; } html:is([data-rumo=direita], [data-rumo=esquerda])::view-transition-old(root) { animation: m-sai-lado 340ms cubic-bezier(.3,.3,.1,1) both; }
+}
+@keyframes m-lado { from { transform: translateX(var(--passo)); } } @keyframes m-sai-lado { to { transform: translateX(calc(var(--passo) * -1)); } }
+@keyframes m-entra { from { transform: translateX(100%); } } @keyframes m-recolhe { to { transform: translateX(-26%); opacity: .5; } }
+
+/* As barras enchem da esquerda ao aparecer: numa sondagem, é a resposta ao voto. */
+@media (prefers-reduced-motion: no-preference) { html:not([data-calmo='1']) [data-enche] { animation: m-enche 460ms cubic-bezier(.3,.3,.1,1); } } @keyframes m-enche { from { translate: -100% 0; } }

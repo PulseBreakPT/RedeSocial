@@ -17,7 +17,7 @@
 /* Os números leem-se de uma vez, em casas iguais. */
 [data-numeros] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); max-width: 480px; border-radius: 16px; background: #ffffff1a; overflow: hidden; }
 [data-numeros] > * { padding: 8px 4px; text-align: center; font-size: 13px; white-space: nowrap; color: #ffffffd9; border-radius: 0; }
-[data-numeros] > * + * { box-shadow: -1px 0 #ffffff1f; }
+[data-numeros] > :where(:not(:first-child)) { box-shadow: -1px 0 #ffffff1f; }
 [data-numeros] > button:hover { background: #ffffff1f; }
 [data-numeros] > button:focus-visible { outline-offset: -3px; }
 

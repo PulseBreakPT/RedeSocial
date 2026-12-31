@@ -21,6 +21,11 @@ export const q = <K extends OpName>(op: K, ...input: Args<In<K>>) => queryOption
 export const useGet = <K extends OpName>(op: K, ...input: Args<In<K>>) => useQuery(q(op, ...input));
 /** Só pede quando `on` é verdade: caixas de diálogo, separadores e campos ainda vazios. */
 export const useGetIf = <K extends OpName>(on: unknown, op: K, ...input: Args<In<K>>) => useQuery({ ...q(op, ...input), enabled: !!on });
+/** Quem já apareceu numa lista, numa publicação ou num aviso já se conhece: a página dele abre logo com o nome e a cara, e o resto chega a seguir. */
+export function met<T>(fits: (x: Record<string, unknown>) => boolean): T | undefined {
+  const look = (d: unknown, deep: number): T | undefined => { if (!d || typeof d !== 'object' || deep > 6) return; if (!Array.isArray(d) && fits(d as Record<string, unknown>)) return d as T; for (const v of Object.values(d)) { const r = look(v, deep + 1); if (r) return r; } };
+  for (const [, d] of queryClient.getQueriesData({})) { const r = look(d, 0); if (r) return r; }
+}
 type Paged = 'getFeed' | 'getPosts' | 'getShorts' | 'getFound' | 'getOutside';
 /** Depois de recarregar, o «Para ti» vem pela mesma ordem: o que se viu há pouco não muda de sítio. */
 const again = (op: string, i: object) => (op === 'getFeed' && (i as { scope?: string }).scope === 'paraTi' && back.to?.since ? `${back.to.since}~` : undefined);

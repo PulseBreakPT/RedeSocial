@@ -59,7 +59,7 @@ const s = stylex.create({
   poll: { display: 'grid', gap: 8, paddingInline: PAD, paddingTop: 12 },
   option: { position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44, paddingInline: 14, borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, backgroundColor: c.paper, color: c.ink, fontSize: 16, fontWeight: 500, textAlign: 'left', ...focus, outlineOffset: 2 },
   mine: { borderColor: { default: c.link, ':hover': c.link }, fontWeight: 700 }, fillMine: { backgroundColor: c.soft },
-  fill: (pct: string) => ({ position: 'absolute', insetBlock: 0, left: 0, width: pct, backgroundColor: c.hover, transitionProperty: 'width', transitionDuration: '440ms' }),
+  fill: (pct: string) => ({ position: 'absolute', inset: 0, translate: `calc(${pct} - 100%) 0`, backgroundColor: c.hover, transitionProperty: 'translate', transitionDuration: '440ms' }),
   above: { position: 'relative' }, pct: { position: 'relative', fontSize: 20 },
   frame: { display: 'block', overflow: 'hidden', borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, ...focus, outlineOffset: 2 }, frameIn: { display: 'grid', gap: 4, padding: 16, lineHeight: 1.4 }, site: { color: c.muted, fontSize: 13 }, title: { fontWeight: 700, fontSize: 16 },
   date: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 54, height: 58, borderRadius: 12, backgroundColor: c.hover, fontFamily: font.big, fontWeight: 700, fontSize: 20, lineHeight: 1 }, month: { fontFamily: font.body, fontSize: 12, fontWeight: 600, color: c.muted },
@@ -95,7 +95,7 @@ export function Poll({ id, poll }: { id: string; poll: NonNullable<Post['poll']>
         const pct = `${poll.total ? Math.round((o.votes / poll.total) * 100) : 0}%`, mine = poll.mine.includes(o.id) || sel.includes(o.id);
         return (
           <button key={o.id} type="button" aria-pressed={mine} disabled={poll.closed} onClick={() => { if (poll.multi && !done) setSel(sel.includes(o.id) ? sel.filter((x) => x !== o.id) : [...sel, o.id]); else if (!poll.mine.includes(o.id)) vote.mutate({ id, options: poll.multi ? [...poll.mine, o.id] : [o.id] }); else if (poll.multi) vote.mutate({ id, options: poll.mine.filter((x) => x !== o.id) }); }} {...stylex.props(s.option, mine && s.mine)}>
-            {shown && poll.total >= 10 && <span {...stylex.props(s.fill(pct), mine && s.fillMine)} />}<span {...stylex.props(s.above)}>{o.label}</span>{shown && <Figure style={s.pct}>{poll.total < 10 ? o.votes : pct}</Figure>}
+            {shown && poll.total >= 10 && <span data-enche {...stylex.props(s.fill(pct), mine && s.fillMine)} />}<span {...stylex.props(s.above)}>{o.label}</span>{shown && <Figure style={s.pct}>{poll.total < 10 ? o.votes : pct}</Figure>}
           </button>
         );
       })}

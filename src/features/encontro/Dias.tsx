@@ -26,7 +26,7 @@ export function Days({ e }: { e: Meeting }) {
       <label><input type="checkbox" checked={d.mine} disabled={past || busy} onChange={(k) => send(k.target.checked ? [...mine, d.id] : mine.filter((x) => x !== d.id))} />
         <time dateTime={new Date(d.at).toISOString()}><small>{part(d.at, { weekday: 'short' })}</small><b>{new Date(d.at).getDate()}</b><small>{part(d.at, { month: 'short' })}</small></time>
         <span className="e-dia-meio"><span className="e-dia-hora"><strong>{clock(d.at)}</strong>{d.best && split && <em>{t('Dá a mais gente')}</em>}{free && <em data-leve="">{t(free)}</em>}</span>
-          <span className="e-barra" aria-hidden><i style={{ width: `${Math.round((d.n / most) * 100)}%` }} /></span>
+          <span className="e-barra" aria-hidden><i style={{ translate: `${Math.round((d.n / most) * 100) - 100}% 0` }} /></span>
           <span className="e-dia-quem">{past ? t('Este dia já passou') : d.n ? <><Faces who={d.who} size={24} of={d.n} />{d.n === 1 ? t('{name} pode', { name: d.who[0] ? firstName(d.who[0].name) : t('Uma pessoa') }) : t('{n} podem', { n: d.n })}</> : t('Ainda ninguém')}</span>
           {hit && <span className="e-dia-choque">{t('Já vais a {name} a essa hora', { name: hit.name })}</span>}</span>
         <i className="e-visto" aria-hidden><Icon as={Check} size={18} /></i></label>
