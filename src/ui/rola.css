@@ -1,0 +1,4 @@
+.rola { display: inline-flex; overflow: clip; overflow-clip-margin: 1px; white-space: pre; }
+.rola [data-novo] { animation: rola .34s cubic-bezier(.3,.3,.1,1); } .rola[data-desce] [data-novo] { --de: -100%; }
+@keyframes rola { from { translate: 0 var(--de, 100%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rola [data-novo] { animation: none; } } html[data-calmo='1'] .rola [data-novo] { animation: none; }

@@ -4,6 +4,7 @@ import { CirclePlay, Clock, EyeOff, History, House, ListFilter, ListPlus, MapPin
 import { useState, useCallback, lazy, Suspense, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { rpc } from '../api/backend';
+import { CafeSlot, ShotsSlot } from '../features/CafeSlot';
 import { openHidden } from '../features/PostCard';
 import { toast } from '../ui/toast';
 import { fire, touch, useGet, useMe } from '../api/queries';
@@ -24,7 +25,6 @@ import { Menu } from '../ui/kit';
 
 /** O que não são publicações reparte-se pelo feed, um de cada vez, em vez de vir tudo junto. */
 const Topics = lazy(() => import('../features/Subjects').then((m) => ({ default: m.Subjects })));
-const Shots = lazy(() => import('../features/Shots').then((m) => ({ default: m.Shots })));
 /** Só pede o módulo e os dados ao aproximar-se do ecrã. */
 function Near({ margin, children }: { margin: number; children: ReactNode }) {
   const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined');
@@ -39,7 +39,7 @@ function Near({ margin, children }: { margin: number; children: ReactNode }) {
   return near ? <Suspense fallback={null}>{children}</Suspense> : <div aria-hidden="true" ref={observe} />;
 }
 const Semana = lazy(() => import('../features/montra/Semana'));
-const BETWEEN = { 2: <Slot><Suspense fallback={null}><Shots /></Suspense></Slot>, 3: <Near margin={40}><Slot><Semana /></Slot></Near>, 4: <Slot><Today /><Return /></Slot>, 6: <Slot><Start /></Slot>, 9: <Near margin={900}><Topics title="Explora por assunto" /></Near> };
+const BETWEEN = { 1: <Slot><CafeSlot /></Slot>, 2: <Slot><ShotsSlot /></Slot>, 3: <Near margin={40}><Slot><Semana /></Slot></Near>, 4: <Slot><Today /><Return /></Slot>, 6: <Slot><Start /></Slot>, 9: <Near margin={900}><Topics title="Explora por assunto" /></Near> };
 const KEY = 'largo:feed', read = () => { try { const value = (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).getItem(KEY); return value === 'aSeguir' ? null : value; } catch { return null; } };
 const tabs = () => [
   { id: 'paraTi', label: t('Para ti'), icon: House },

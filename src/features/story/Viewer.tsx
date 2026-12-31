@@ -10,6 +10,7 @@ import { useMe, fire, touch, useDo, useGet, useGetIf } from '../../api/queries';
 import { setMuted, TRACKS, useMuted, useTrack } from '../../lib/audio';
 import { t } from '../../lib/i18n';
 import { KINDS, REACTION } from '../../lib/reactions';
+import { lupa } from '../../ui/lupa';
 import { absolute, ago, calm, copy, firstName, fold, plural } from '../../lib/util';
 import { pickPeople } from '../pick';
 import { ask } from '../../ui/ask';
@@ -129,7 +130,7 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
                 <IconButton label={t('Fechar')} icon={X} onClick={leave} />
               </div>
             </div>
-            {typing && !mine && document.activeElement === input.current && <div className="h-reacoes" role="group" aria-label={t('Reagir')}>{KINDS.map((k, i) => <button key={k} type="button" data-r={k} style={{ '--i': i } as CSSProperties} aria-label={t(REACTION[k][0])} aria-pressed={given === k} onPointerDown={(e) => e.preventDefault()} onClick={() => { react(k); input.current?.blur(); }}><span><Icon as={REACTION[k][1]} size={27} /></span><small>{t(REACTION[k][0])}</small></button>)}</div>}
+            {typing && !mine && document.activeElement === input.current && <div className="h-reacoes" role="group" aria-label={t('Reagir')} onPointerMove={(e) => lupa(e.currentTarget, e.clientX)} onPointerLeave={(e) => lupa(e.currentTarget)}>{KINDS.map((k, i) => <button key={k} type="button" data-r={k} style={{ '--i': i } as CSSProperties} aria-label={t(REACTION[k][0])} aria-pressed={given === k} onPointerDown={(e) => e.preventDefault()} onClick={() => { react(k); input.current?.blur(); }}><span><Icon as={REACTION[k][1]} size={27} /></span><small>{t(REACTION[k][0])}</small></button>)}</div>}
             {burst && <span key={burst.n} aria-hidden className="h-voam" data-r={burst.kind}>{Array.from({ length: 7 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties}><Icon as={REACTION[burst.kind][1]} size={30} filled={burst.kind === 'gosto'} /></i>)}</span>}
           </div>
           <div className="h-pe">

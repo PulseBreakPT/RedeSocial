@@ -27,7 +27,7 @@ export const folded = (from: number, dy: number, at: number) => between(from + d
 export const settle = (k: number, dir: number) => (dir > 0 ? (k > 0.2 ? 1 : 0) : k > 0.8 ? 1 : 0);
 export function shrink(reset = false) {
   // Em alguns telemóveis a página estica para lá do fim e volta: isso não é andar.
-  const now = between(scrollY, 0, Math.max(0, root.scrollHeight - innerHeight)), dy = now - y; y = now; if (reset || innerWidth > 1000) return unfold(); if (!dy) return;
+  const now = between(scrollY, 0, Math.max(0, root.scrollHeight - innerHeight)), dy = now - y; y = now; if (reset || innerWidth > 760) return unfold(); if (!dy) return;
   const top = document.querySelector<HTMLElement>('[data-barra]'), nav = bar();
   if (root.dataset.puxar !== undefined || nav?.querySelector('[data-mira]') || document.activeElement?.closest('[data-barra], [data-abas]') && document.activeElement.matches(':focus-visible')) return unfold();
   high = top && innerWidth <= 640 ? top.offsetHeight - parseFloat(getComputedStyle(top).paddingTop || '0') : 0; way = dy; want = folded(want, dy, now); fold.to(want);

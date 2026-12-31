@@ -137,7 +137,7 @@ export function Button({ variant = 'secondary', small, full, icon, tint, done, p
 export function Go({ to, style, ground, ...rest }: Omit<LinkProps, 'style' | 'to'> & { to: string; style?: StyleXStyles; /** Desenho da capa, com `data-mar`. */ ground?: CSSProperties | undefined }) {
   const ready = () => prefetch(to);
   // Trocar de conversa com a lista ao lado não é mudar de página.
-  const same = to.startsWith('/mensagens/') && matchMedia('(min-width: 1001px)').matches;
+  const same = to.startsWith('/mensagens/') && matchMedia('(min-width: 761px)').matches;
   return <Link to={to} viewTransition={!same} onPointerEnter={ready} onPointerDown={ready} onFocus={ready} {...rest} {...stylex.props(style)} {...(ground && { style: ground })} />;
 }
 export function GoButton({ variant = 'secondary', small, full, icon, style, children, to }: Look & { to: string }) {

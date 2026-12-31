@@ -1,3 +1,4 @@
+import './tag.css';
 import { Pegar } from '../features/montra/momentos';
 import { Subjects } from '../features/Subjects';
 import { FaceRail } from '../features/social';

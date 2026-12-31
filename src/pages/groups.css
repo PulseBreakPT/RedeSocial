@@ -1,0 +1,5 @@
+/* Só desta página. */
+.x-casas button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.x-casas { padding: 16px 8px 12px; }
+.x-casas em { background: #2a5cea; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; }
+.x-casas i { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; background: var(--inset); }

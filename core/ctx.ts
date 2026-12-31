@@ -215,6 +215,8 @@ export const NOTICE_TEXT: Record<T.NoticeKind, string> = {
   moderacao: 'Há uma decisão da moderação', recurso: 'Já respondemos ao teu recurso', nota: 'A comunidade juntou contexto à tua publicação', tutela: 'Há novidades na supervisão da conta', resumo: 'O teu resumo do dia', aniversario: 'faz anos hoje', parabens: 'deu-te os parabéns', aceno: 'acenou-te',
   dueto: 'fez um dueto com o teu vídeo', somUsado: 'usou o som do teu vídeo', chamadaMarcada: 'A chamada marcada está quase a começar', confianca: 'escolheu-te como contacto de confiança', memorial: 'Há novidades sobre uma conta em memória', capsula: 'Já podes abrir a cápsula do tempo', capsulaCom: 'guardou uma cápsula do tempo contigo:', capsulaFalta: 'Ainda vais a tempo de pôr alguma coisa na cápsula', desafioFim: 'O desafio acabou:', apoio: 'Há quem te queira ouvir', escudo: 'Não tens de aguentar isto', album: 'partilhou um álbum contigo:', albumFotos: 'juntou fotografias a', termos: 'Mudámos os Termos ou a Política de privacidade',
 };
+/** O que o aviso diz, quando o destino muda o sentido: o final de uma história e um café têm palavras suas. */
+export const noticeSays = (kind: T.NoticeKind, href: string) => (href.endsWith('?fim=1') ? (kind === 'memoria' ? 'Então, como correu? Há quem queira saber' : 'contou como acabou') : kind === 'evento' && href.startsWith('/eventos/cafe') ? 'desafia-te para um café' : kind === 'alinhou' && href.startsWith('/mensagens/') ? 'alinha no teu café' : NOTICE_TEXT[kind]);
 /** O mesmo, quando foi mais do que uma pessoa. */
 export const NOTICE_MANY: Partial<Record<T.NoticeKind, string>> = {
   gosto: 'reagiram à tua publicação', comentario: 'comentaram a tua publicação', resposta: 'responderam ao teu comentário', gostoComentario: 'reagiram ao teu comentário', mencao: 'mencionaram-te', marcado: 'marcaram-te numa publicação', republicou: 'republicaram o que escreveste', citou: 'citaram a tua publicação', historia: 'reagiram à tua história', seguidor: 'começaram a seguir-te', albumFotos: 'juntaram fotografias a', amizade: 'enviaram-te um pedido de amizade', aceite: 'aceitaram o teu pedido de amizade', parabens: 'deram-te os parabéns', grupoPedido: 'querem entrar na comunidade', grupoPublicou: 'publicaram na comunidade', publicou: 'publicaram', dueto: 'fizeram um dueto com o teu vídeo', somUsado: 'usaram o som do teu vídeo', juntou: 'juntaram uma história a', aceno: 'acenaram-te', evento: 'convidaram-te para um encontro', grupoConvite: 'convidaram-te para uma comunidade',
@@ -246,13 +248,13 @@ export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string
     row.digest=true;
   }
   x.db.notices.put(row);
-  const by = row.who.length ? x.db.users.get(from) : undefined, name = by?.name ?? '', text = `${name} ${NOTICE_TEXT[kind]}${o.name ? ` (${o.name})` : ''}`.trim();
+  const by = row.who.length ? x.db.users.get(from) : undefined, name = by?.name ?? '', says = noticeSays(kind, o.href), text = `${name} ${says}${o.name && says === NOTICE_TEXT[kind] ? ` (${o.name})` : ''}`.trim();
   x.env.emit([to], { t: 'mudou', topics: ['notices'] });
   // A sugestão de apoio e as decisões processuais podem revelar informação privada, até num ecrã bloqueado.
   // Fica na lista autenticada, sem toast, push nem email (nem conteúdo nem indicação sensível).
   if (procedural || kind === 'apoio' || kind === 'escudo' || (kind==='termos' && !u.settings.avisos.sistema)) return;
   if (!old && !row.digest && (!u.settings.soProximos || from==='sistema' || has(x,'proximo',to,from)) && !quiet(x, u.settings)) {
-    x.env.emit([to], { t: 'aviso', notice: row.id, who: name, what: NOTICE_TEXT[kind], ...(o.name && { name: o.name }), ...(by && { face: face(as(x,to),by) }), href: o.href });
+    x.env.emit([to], { t: 'aviso', notice: row.id, who: name, what: says, ...(o.name && says === NOTICE_TEXT[kind] && { name: o.name }), ...(by && { face: face(as(x,to),by) }), href: o.href });
     // Um gosto não vale interromper alguém a toda a hora: passados cinco num dia, os mais leves ficam só na lista.
     if (!SOFT.has(kind) || x.db.notices.by('user', to).filter((n) => SOFT.has(n.kind) && n.at > x.now - DAY).length <= 5) x.env.push(to, { title: text, text: o.text ?? '', href: o.href, tag: key, group: NOTICE_GROUP[kind] });
   }

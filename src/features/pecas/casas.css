@@ -1,0 +1,6 @@
+.cs { display: grid; gap: 8px; } .cs > label { font-size: 14px; font-weight: 600; color: var(--second); }
+.cs-casas { display: grid; grid-template-columns: repeat(6, minmax(0, 56px)); gap: 8px; }
+.cs-casas > input:not([aria-hidden]) { width: 100%; height: 64px; padding: 0; border: 0; border-radius: 12px; outline: none; background: var(--inset); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); text-align: center; font: 700 25px/1 Manrope, system-ui, sans-serif; font-variant-numeric: tabular-nums; caret-color: var(--link); transition: box-shadow .24s, background-color .24s, translate .24s; }
+.cs-casas > input:not([aria-hidden]):focus { background: var(--paper); box-shadow: inset 0 0 0 2px var(--link); translate: 0 -2px; }
+.cs-casas > input[data-filled]:not(:focus) { background: var(--soft); box-shadow: inset 0 0 0 1px var(--link); }
+@media (prefers-reduced-motion: reduce) { .cs-casas > input { transition: none !important; } }

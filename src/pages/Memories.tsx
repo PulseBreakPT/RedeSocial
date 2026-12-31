@@ -1,3 +1,4 @@
+import './memories.css';
 import { howLong } from '../features/social';
 import { MyTime } from '../features/society';
 import { EyeOff, Film, History, Images, Lock, MessageCircle, Milestone, Share2 } from 'lucide-react';

@@ -85,7 +85,7 @@ describe('textos legais', () => {
     const docs=(path:string,id:string)=>JSON.stringify(DOCS.find(d=>d.path===path)?.parts.find(p=>p.id===id));
     const retention=docs('/privacidade','tempo'), device=docs('/cookies','aparelho'), deletion=docs('/cookies','apagar'), protectedReport=docs('/privacidade','seguranca'), sharing=docs('/privacidade','partilha');
     expect(retention).toContain('sete dias');expect(retention).toContain('armazenamento bloqueado');
-    expect(device).toContain('fila de mensagens por enviar fica em memória');expect(device).toContain('não guarda uma cópia offline');expect(device).not.toContain('do que viste há pouco');
+    expect(device).toContain('mensagens que escreves sem rede, cifradas');expect(device).toContain('ao fim de 24 horas');expect(device).toContain('não guarda uma cópia offline');expect(device).not.toContain('do que viste há pouco');
     expect(deletion).toContain('rascunhos locais de histórias associados à conta neste navegador');
     for(const text of ['referência da mensagem','relato que escolheres escrever','não são enviados automaticamente','não nos dá acesso às chaves']) {
       if(text==='não nos dá acesso às chaves') expect(protectedReport).toContain('não são enviados automaticamente nem a denúncia nos dá acesso às chaves');

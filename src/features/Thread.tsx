@@ -40,6 +40,7 @@ import { VoiceNote } from './VoiceNote';
 import { morning, smallHours, whenIn } from '../../core/sinais';
 import { sureToSay, sharesKey, sureToTell } from './cuidado';
 import { openEventForm } from './event-form';
+import { FioFoot, FioLine, openFio, type Line } from './Fio';
 import { MsgState } from './MsgState';
 import { motor } from '../lib/motor';
 import { still } from '../ui/motion';
@@ -56,7 +57,7 @@ const s = stylex.create({
   meet: { display: 'grid', gap: 12, padding: 16, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.rule, backgroundColor: c.paper }, who: { display: 'flex', alignItems: 'center', gap: 12, lineHeight: 1.35 }, row: { display: 'flex', flexWrap: 'wrap', gap: 8 },
 });
 
-function Pending({ w, chat, secret }: { w: Waiting; chat: Chat; secret?: Secret | undefined }) {
+export function Pending({ w, chat, secret }: { w: Waiting; chat: Chat; secret?: Secret | undefined }) {
   const un = useUnsealed(w.input.cipher ? secret : undefined, chat.id, w.input.cipher ?? '');
   return <div {...stylex.props(s.wait)}><div data-minha {...stylex.props(s.waitBubble)}>{w.input.cipher ? <SecretBodyView body={un.body} /> : <p {...stylex.props(s.waitText)}>{w.input.text || (w.input.gif ? `GIF: ${w.input.gif.lines.join(' ')}` : w.input.media ? t('Ficheiro') : w.input.place ? t('Localização') : t('Mensagem'))}</p>}</div><span {...stylex.props(s.waitFoot)}>{w.error ? <><MsgState is="erro" /><span role="alert" {...stylex.props(s.warn)}>{t(w.error)}</span><button type="button" onClick={() => retry(w.key)} {...stylex.props(s.link)}>{t('Tentar outra vez')}</button></> : <><MsgState is="espera" />{navigator.onLine ? t('A enviar…') : t('Segue quando houver rede')}</>}{(w.error || !navigator.onLine) && <button type="button" onClick={() => discard(w.key)} {...stylex.props(s.link)}>{t('Apagar')}</button>}</span></div>;
 }
@@ -95,7 +96,7 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
       const far = Math.abs(el.getBoundingClientRect().top) > innerHeight * 4, o = box.current!, r = el.getBoundingClientRect(), b = o.getBoundingClientRect();
       o.scrollBy({ top: r.top - b.top - Math.max(48, (b.height - r.height) / 2), behavior: by && !far && !still() ? 'smooth' : 'auto' });
       setFound(key); const src = by && box.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(by)}"]`); if (src) motor.trace?.(src, el as HTMLElement);
-      clearTimeout(highlightTimer.current); highlightTimer.current = setTimeout(() => setFound(undefined), 1800); return;
+      clearTimeout(highlightTimer.current); highlightTimer.current = setTimeout(() => setFound(undefined), 1800); if (el.closest('[data-fio]')) openFio(chat, key); return;
     }
     if (isFetching || isPlaceholderData) return;
     if (error) {
@@ -111,6 +112,8 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
   const scroll = () => { const el = box.current!; const far = el.scrollHeight - el.scrollTop - el.clientHeight; stick.current = far < 80; setBelow(far > 400); if (el.scrollTop < 120 && data?.next && !isPlaceholderData && take < 1500) { before.current = el.scrollHeight - el.scrollTop; setTake((n) => Math.min(1500, n + 100)); } };
   // Por dias. A chave é o próprio dia: ao carregar mensagens antigas nada se desmonta.
   const days = useMemo(() => { const out: { m: Message; i: number }[][] = []; list.forEach((m, i) => (i && sameDay(list[i - 1]!.at, m.at) ? out.at(-1)!.push({ m, i }) : out.push([{ m, i }]))); return out; }, [data]);
+  /** Uma resposta que vive num fio: na conversa junta-se às vizinhas do mesmo fio. A escolher várias, voltam todas ao sítio. */
+  const here = useMemo(() => new Set(list.map((m) => m.id)), [data]), aside = (m?: Message) => (sel || !m || !here.has((m as Line).em ?? '') ? undefined : (m as Line).em), run = (i: number) => { const out: Line[] = [list[i]!]; for (let k = i + 1; k < list.length && aside(list[k]) === aside(list[i]) && list[k]!.id !== firstNew && sameDay(list[k]!.at, list[i]!.at); k++) out.push(list[k]!); return out; };
   const theme = themed(chat.theme), writer = chat.people.find((p) => p.id === writing?.who) ?? chat.typing, seen = list.findLast((m) => m.mine && !m.deleted && m.kind !== 'sistema' && (chat.isGroup ? m.readBy.length > 0 : m.status === 'lida'))?.id;
   const sendEpoch = sessionDraftEpoch();
   const submit = (o: Partial<Outgoing> & { body?: SecretBody }) => { void (async () => { const { body, ...rest } = o; try { const input: Outgoing = { chat: id, text: '', ...(reply && { reply: reply.m.id }), ...rest }; if (secret) { input.cipher=await sealFor(secret,id,body??{text:input.text});input.text='';delete input.kind;if(body?.file)input.media=[{id:body.file.id,kind:'ficheiro'}]; } if(sendEpoch!==sessionDraftEpoch())return; stick.current = true; if(input.place){if(!navigator.onLine)throw new Error(t('A localização não é guardada para enviar mais tarde. Liga-te à Internet e tenta novamente.'));const generation=locationGeneration.current,sent=await rpc('sendMessage',{...input,actor:me.id,key:crypto.randomUUID().replaceAll('-','').slice(0,20)});if(sent.place?.live&&locationGeneration.current===generation){liveCaptures.current.add(sent.id);followPlace(sent.id,sent.place.live);}await queryClient.invalidateQueries({queryKey:['chats']});}else sendLater(me.id,input); setReply(undefined); } catch (e) { toast((e as Error).message); } })(); };
@@ -126,7 +129,7 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
         <div ref={box} role="log" aria-label={t('Mensagens com {name}', { name: chat.name })} tabIndex={0} onScroll={scroll} {...stylex.props(s.scroll, compact && s.compact)}>
           <span {...stylex.props(s.push)} />{!data && <RowsSkeleton />}{data && !data.next && !chat.request && <Beginning chat={chat} secret={!!secret} compact={compact} wave={!list.length && !waiting.length && chat.canWrite && !secret ? (text) => submit({ text }) : undefined} />}{chat.vanish > 0 && !data?.next && <span {...stylex.props(s.note)}><Icon as={Clock} size={14} />{t('Aqui as mensagens desaparecem ao fim de {time}', { time: vanishName(chat.vanish).toLowerCase() })}</span>}
           {days.map((l) => <section key={new Date(l[0]!.m.at).toDateString()} aria-label={dayLabel(l[0]!.m.at)} className="b-dia"><span className="b-data">{dayLabel(l[0]!.m.at)}</span>
-            {l.map(({ m, i }) => <Fragment key={m.id}>{m.id === firstNew && <span className="b-novas">{t('Novas')}</span>}<Bubble m={m} chat={chat} first={!near(list[i - 1], m) || m.id === firstNew} last={!near(m, list[i + 1]) || list[i + 1]?.id === firstNew} found={found === m.id} secret={secret} acts={acts} compact={compact} seen={m.id === seen} sel={sel && sel.includes(m.id)} /></Fragment>)}</section>)}
+            {l.map(({ m, i }) => aside(m) ? (i && aside(list[i - 1]) === aside(m) && sameDay(list[i - 1]!.at, m.at) && m.id !== firstNew ? null : <Fragment key={m.id}>{m.id === firstNew && <span className="b-novas">{t('Novas')}</span>}<FioLine list={run(i)} root={list.find((k) => k.id === aside(m))} open={() => openFio(chat, m.id)} /></Fragment>) : <Fragment key={m.id}>{m.id === firstNew && <span className="b-novas">{t('Novas')}</span>}<Bubble m={m} chat={chat} first={!!aside(list[i - 1]) || !near(list[i - 1], m) || m.id === firstNew} last={!!(m as Line).fio || !!aside(list[i + 1]) || !near(m, list[i + 1]) || list[i + 1]?.id === firstNew} found={found === m.id} secret={secret} acts={acts} compact={compact} seen={m.id === seen} sel={sel && sel.includes(m.id)} />{(m as Line).fio && !sel && <FioFoot m={m as Line} open={() => openFio(chat, m.id)} />}</Fragment>)}</section>)}
           {waiting.filter((w) => !w.sent || !list.some((m) => m.id === w.sent)).map((w) => <Pending key={w.key} w={w} chat={chat} secret={secret} />)}
           {(writing || chat.typing) && <div role="status" aria-label={writer ? t('{name} está a escrever…', { name: firstName(writer.name) }) : t('Está a escrever…')} {...stylex.props(s.writing)}>{writer && <Avatar who={writer} size={32} />}<div {...stylex.props(s.dots)} data-pontos>{[0, 160, 320].map((d) => <span key={d} {...stylex.props(s.dot, s.delay(d))} />)}</div></div>}
         </div>
@@ -173,7 +176,7 @@ function SecretBar({ secret, chat }: { secret: Secret; chat: Chat }) {
   return <div {...stylex.props(s.banner)}><Icon as={Lock} size={17} /><Text kind="muted" style={[s.grow, secret.changed && s.warn]}>{!secret.peer ? t('À espera que {name} abra a conversa. Até lá não dá para enviar.', { name: chat.name }) : secret.changed ? t('A chave de {name} mudou desde que a confirmaste. Confirmem outra vez.', { name: chat.name }) : secret.checked ? t('Cifrada de ponta a ponta e confirmada') : t('Cifrada de ponta a ponta')}</Text><Button small variant="text" icon={Clock} onClick={() => openVanish(chat.id, chat.vanish)}>{chat.vanish ? vanishName(chat.vanish) : t('Temporárias')}</Button>{secret.code && <Button small variant="text" onClick={() => openSafety(secret, chat)}>{t('Código de segurança')}</Button>}</div>;
 }
 
-interface WriterProps { chat: Chat; secret?: Secret | undefined; compact?: boolean | undefined; submit: (o: Partial<Outgoing> & { body?: SecretBody }) => void; reply?: { m: Message; text: string } | undefined; edit?: { m: Message; text: string } | undefined; clear: () => void }
+interface WriterProps { chat: Chat; secret?: Secret | undefined; compact?: boolean | undefined; submit: (o: Partial<Outgoing> & { body?: SecretBody }) => void; reply?: { m: Message; text: string } | undefined; edit?: { m: Message; text: string } | undefined; clear: () => void; /** Dentro de um fio: o rascunho é à parte do da conversa. */ slot?: string }
 /** Datas que já se dispensaram: não se volta a propor a mesma. */
 const waved = new Set<string>();
 /** Uma linha por cima do campo, só quando ajuda: a pessoa pode estar a dormir, pediu sossego, ou acabou de se combinar um dia. */
@@ -184,8 +187,8 @@ function Hints({ chat, text, secret, later }: { chat: Chat; text: string; secret
   if (!plan || plan.at < now) return null; const drop = () => { waved.add(m!.id); again((n) => n + 1); };
   return <div {...stylex.props(s.above)}><span {...stylex.props(s.grow)}>{t('Combinaram {what}?', { what: whenLabel(plan.at).toLowerCase() })}</span><Button small icon={CalendarPlus} onClick={() => openEventForm({ start: plan.at, ...(plan.what && { name: plan.what }), done: (id) => { drop(); if (who) void rpc('inviteToEvent', { id, who: [who.id] }).then(() => toast(t('Encontro marcado. {name} já tem o convite.', { name: firstName(who.name) })), (e: Error) => toast(e.message)); } })}>{t('Marcar encontro')}</Button><IconButton label={t('Agora não')} icon={X} size={18} onClick={drop} /></div>;
 }
-function Writer({ chat, secret, compact, submit, reply, edit, clear }: WriterProps) {
-  const id = chat.id, me = useMe(), key = draftKey(me.id, chat), [epoch] = useState(sessionDraftEpoch), [text, setText] = useState(edit?.text ?? drafts.get()[key] ?? ''), now = useRef(text), [rec, setRec] = useState(false), field = useRef<WriteRef>(null), form = useRef<HTMLFormElement>(null), told = useRef(0), [busy, setBusy] = useState(false), [ideas, setIdeas] = useState<string[]>(), save = useDo('editMessage', { done: clear });
+export function Writer({ chat, secret, compact, submit, reply, edit, clear, slot }: WriterProps) {
+  const id = chat.id, me = useMe(), key = draftKey(me.id, chat) + (slot ? `:${slot}` : ''), [epoch] = useState(sessionDraftEpoch), [text, setText] = useState(edit?.text ?? drafts.get()[key] ?? ''), now = useRef(text), [rec, setRec] = useState(false), field = useRef<WriteRef>(null), form = useRef<HTMLFormElement>(null), told = useRef(0), [busy, setBusy] = useState(false), [ideas, setIdeas] = useState<string[]>(), save = useDo('editMessage', { done: clear });
   const token=useRef(Symbol());
   const write = (v: string) => { setText(v); now.current = v; markDraftActivity(epoch,token.current,me.id,edit?v!==edit.text:!!v.trim()); if (v && Date.now() - told.current > 3000) { told.current = Date.now(); void rpc('typing', { id }).catch(() => {}); } };
   useEffect(() => { if (reply || edit) field.current?.focus(); }, [reply, edit]);
@@ -208,7 +211,7 @@ function Writer({ chat, secret, compact, submit, reply, edit, clear }: WriterPro
     <div className="b-caixa" onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }} onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); preview([...e.dataTransfer.files]); } }}>
       {!!ideas?.length && <div {...stylex.props(s.above, s.ideas)}>{ideas.map((x) => <Button key={x} small onClick={() => { write(x); setIdeas(undefined); field.current?.focus(); }}>{x}</Button>)}<IconButton label={t('Fechar sugestões')} icon={X} size={17} onClick={() => setIdeas(undefined)} /></div>}
       {(reply || edit) && <div {...stylex.props(s.above)}><span {...stylex.props(s.quote)}><strong>{edit ? t('A editar') : t('Resposta a {name}', { name: reply!.m.mine ? t('ti') : reply!.m.from.name })}</strong> {edit?.text ?? reply?.text}</span><IconButton label={t('Cancelar')} icon={X} size={18} onClick={clear} /></div>}
-      <Hints chat={chat} text={edit ? '' : text} secret={!!secret} later={(at) => { submit({ text: text.trim(), at }); done(); toast(t('Combinado, sai de manhã.')); }} />
+      {!slot && <Hints chat={chat} text={edit ? '' : text} secret={!!secret} later={(at) => { submit({ text: text.trim(), at }); done(); toast(t('Combinado, sai de manhã.')); }} />}
       <form ref={form} onSubmit={(e) => void go(e)} {...stylex.props(s.form)}>
         {!edit && !rec && <Menu label={t('Juntar à mensagem')} icon={Plus} items={() => [
           { label: t('Galeria'), tile: true, icon: Pic, run: () => void pick('image/*,video/*', true).then((l) => preview(l)) }, canRecord() && { label: t('Câmara'), tile: true, icon: Camera, run: () => openRecorder('video', (f) => void files([f])) }, { label: t('Ficheiro'), tile: true, icon: FileText, run: () => void pick('', true).then((l) => files(l, { asFile: true })) },

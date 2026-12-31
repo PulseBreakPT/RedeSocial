@@ -1,3 +1,4 @@
+import './grouppage.css';
 import { Swatches } from '../ui/Swatches';
 import { Receber } from '../features/montra/momentos';
 import { drawn } from '../ui/floor';

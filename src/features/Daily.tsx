@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
-import { CircleQuestionMark, Pencil } from 'lucide-react';
-import { useGet } from '../api/queries';
+import { CircleQuestionMark, Lock, Pencil } from 'lucide-react';
+import { fire, useGet } from '../api/queries';
 import { t } from '../lib/i18n';
 import { openComposer } from '../layout/composer-state';
 import { bp, c, font } from '../theme/tokens.stylex';
@@ -24,6 +24,7 @@ const s = stylex.create({
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 4, borderRadius: 6,
   },
   foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  lock: { display: 'flex', alignItems: 'center', gap: 8, flexBasis: '100%', color: c.second, fontSize: 14, fontWeight: 600 }, thin: { display: 'flex', alignItems: 'center', gap: 12, paddingBlock: 12 },
   status: { color: c.muted, fontSize: 14, fontWeight: 500 },
   acts: { display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginInlineStart: 'auto' },
   reply: { borderRadius: 99, paddingInline: 16 },
@@ -39,7 +40,8 @@ export const answer = (text: string) => openComposer('texto', { daily: text });
 export function Daily() {
   const { data } = useGet('getDaily');
   if (!data) return null;
-  const { text, count, people, said, mine } = data;
+  const { text, count, people, said, mine, pass } = data, shut = !mine && count > 0, skip = (on: boolean) => fire('passDaily', { on });
+  if (pass && !mine) return <Card label={t('Pergunta do dia')}><div {...stylex.props(s.box, s.thin)}><span {...stylex.props(s.status)}>{t('Hoje passaste a pergunta do dia')}</span><div {...stylex.props(s.acts)}><Button small variant="text" onClick={() => skip(false)}>{t('Afinal respondo')}</Button></div></div></Card>;
   return <Card label={t('Pergunta do dia')}>
     <div {...stylex.props(s.box)}>
       <div {...stylex.props(s.head)}>
@@ -60,9 +62,11 @@ export function Daily() {
       </ul>}
       <div {...stylex.props(s.foot)}>
         {count === 0 && <span {...stylex.props(s.status)}>{mine ? t('Já respondeste') : t('Ainda sem respostas')}</span>}
+        {shut && <span {...stylex.props(s.lock)}><Icon as={Lock} size={16} />{t('Responde para veres as respostas')}</span>}
         {count > said.length && <With who={people} of={count} say={count === 1 ? t('respondeu') : t('responderam')} />}
         <div {...stylex.props(s.acts)}>
-          {(count > 0 || mine) && <GoButton small variant="text" to="/pergunta">{t('Ver respostas')}</GoButton>}
+          {!mine && <Button small variant="text" onClick={() => skip(true)}>{t('Hoje passo')}</Button>}
+          {mine && <GoButton small variant="text" to="/pergunta">{t('Ver respostas')}</GoButton>}
           {!mine && <Button small variant="primary" icon={Pencil} style={s.reply} onClick={() => answer(text)}>{t('Responder')}</Button>}
         </div>
       </div>

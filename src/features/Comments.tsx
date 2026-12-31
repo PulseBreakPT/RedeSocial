@@ -24,6 +24,7 @@ import { CommentReact, CommentTally, withMine } from './CommentReact';
 import { openReactors, Verified } from './PostCard';
 import { openReport } from './Report';
 import { INK } from './ink';
+import { LiveRow } from './LiveRow';
 import { offerCare } from './Amparo';
 import { readRules, sureToSay, sureToShow } from './cuidado';
 import { useOpenChat } from './people';
@@ -92,7 +93,7 @@ function One({ item, post, onReply, bulk }: { item: Comment; post: Post; onReply
 const HANDY = [['❤️', 'Coração'], ['😂', 'A rir'], ['👏', 'Palmas'], ['😮', 'Espanto'], ['😢', 'Triste'], ['🙌', 'Viva'], ['🔥', 'Fogo'], ['🎉', 'Festa']] as const;
 /** Numa publicação de luto ficam só as que consolam. */
 const GENTLE = new Set<string>(['❤️', '😢']);
-const narrow = matchMedia('(max-width: 1000px)'), useNarrow = () => useSyncExternalStore((l) => { narrow.addEventListener('change', l); return () => narrow.removeEventListener('change', l); }, () => narrow.matches);
+const narrow = matchMedia('(max-width: 760px)'), useNarrow = () => useSyncExternalStore((l) => { narrow.addEventListener('change', l); return () => narrow.removeEventListener('change', l); }, () => narrow.matches);
 const tally = (l: Comment[]) => l.reduce((n, k) => n + 1 + k.replies.length, 0);
 /** Os comentários numa folha, com o campo sempre à mão e a publicação à espera por trás. */
 export const openComments = (post: Post, write = false, reply?: Comment) => open((close) => <CommentSheet reply={reply} post={post} write={write} onClose={close} />);
@@ -171,6 +172,7 @@ function CommentsPanel({ post, focus, foot, full, reply, epoch }: Props & { epoc
   return (
     <div data-comments {...(low ? { className: full ? 'k-lista k-pagina' : 'k-lista', style: INK } : stylex.props(s.box))}>
       {!low ? write : foot ? createPortal(write, foot) : full && post.canComment ? createPortal(<div className="k-barra" style={INK}>{write}</div>, document.body) : full && write}
+      <LiveRow post={post} text={text} />
       {low && data && !total && sort === 'melhores' && <div className="k-nada"><strong>{t('Ainda ninguém falou')}</strong><span>{post.tender ? t('Às vezes basta dizer que se está por perto.') : t('Às vezes basta uma palavra para começar a conversa.')}</span></div>}
       {error && <Text kind="muted">{error.message}</Text>}
       {(all.length > 2 || replies > 2 || sort !== 'melhores') && <Line between gap={8}><Chips row={low} label={t('Ordenar comentários')} value={sort} onChange={setSort} options={[['melhores', t('Os que mais interessam')], ['recentes', t('Mais recentes')], ['amigos', t('Dos meus amigos')]]} /><Menu label={t('Opções dos comentários')} icon={SlidersHorizontal} items={[total > 7 && { label: q === undefined ? t('Procurar nos comentários') : t('Fechar a procura'), icon: Search, run: () => setQ(q === undefined ? '' : undefined) }, replies > 0 && open !== true && { label: t('Abrir todas as respostas'), icon: UnfoldVertical, run: () => setOpen(true) }, replies > 0 && open !== false && { label: t('Fechar todas as respostas'), icon: FoldVertical, run: () => setOpen(false) }, post.author.id === me.id && total > 1 && { label: picked ? t('Deixar de escolher') : t('Escolher vários'), icon: ListChecks, run: () => setPicked(picked ? undefined : []) }]} /></Line>}{q !== undefined && <><SearchField autoFocus label={t('Procurar nos comentários')} value={q} onChange={setQ} />{hits && <Text kind="small">{hits.length ? plural(hits.length, 'comentário', 'comentários') : t('Não encontrámos comentários com isso.')}</Text>}</>}{picked && <Line gap={8} wrap><Text as="span" kind="small">{picked.length ? t('{n} escolhidos', { n: picked.length }) : t('Toca nos comentários que queres tratar.')}</Text><Button small disabled={!picked.length || many.isPending} onClick={() => void act('esconder')}>{t('Esconder')}</Button><Button small disabled={!picked.length || many.isPending} onClick={() => void act('mostrar')}>{t('Mostrar')}</Button><Button small variant="danger" disabled={!picked.length || many.isPending} onClick={() => void act('apagar')}>{t('Apagar')}</Button></Line>}{sort === 'amigos' && data && !data.length && <Text kind="muted">{t('Ainda nenhum amigo teu comentou.')}</Text>}

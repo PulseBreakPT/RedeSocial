@@ -43,7 +43,13 @@
       [data-abre~=estreita] .a-folha { left: 72px }
       [data-abre~=estreita] .a-marca span { display: none }
       [data-abre~=estreita] .a-barra { width: 48px }
-      @media (max-width: 1000px) {
+      @media (max-width: 1240px) {
+        [data-abre^=dentro] [data-abertura] { background: linear-gradient(90deg, #141414 72px, var(--chao, #fff) 0) }
+        [data-abertura] .a-folha { left: 72px }
+        [data-abertura] .a-marca span { display: none }
+        [data-abertura] .a-barra { width: 48px }
+      }
+      @media (max-width: 760px) {
         [data-abre^=dentro] [data-abertura] { background: var(--chao, #fff); color: var(--letra, #191919) }
         [data-abertura] .a-marca { color-scheme: light }
         [data-abre~=escura] .a-marca { color-scheme: dark }

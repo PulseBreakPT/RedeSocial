@@ -43,3 +43,9 @@ it('mostra a cara de quem escreveu, menos nas conversas trancadas, secretas e no
 it('não expõe contagens da cache sem sessão autenticada',async()=>{
  await draw(false);await screen.findByLabelText('Nome',{},slow);expect(screen.queryByRole('navigation',{name:'Navegação principal'})).toBeNull();expect(screen.queryByRole('navigation',{name:'Acessos principais'})).toBeNull();expect(screen.queryByRole('link',{name:/101 por ler|101 por ver/})).toBeNull();
 },45000);
+it('num tablet o menu fica só com ícones, conserva os nomes e abre o menu completo',async()=>{
+ vi.stubGlobal('matchMedia',(q:string)=>({matches:q==='(max-width: 1240px)',addEventListener(){},removeEventListener(){}}));
+ await draw();const side=await screen.findByRole('navigation',{name:'Navegação principal'},slow);
+ await within(side).findByRole('link',{name:'Mensagens (101 por ler)'},slow);expect(within(side).queryByRole('button',{name:'Alargar o menu'})).toBeNull();
+ fireEvent.click(within(side).getByRole('button',{name:'Menu'}));expect(await screen.findByRole('dialog',{name:'Menu'},slow)).toBeTruthy();
+},45000);

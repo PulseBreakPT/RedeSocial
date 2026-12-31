@@ -1,7 +1,8 @@
-import { useView } from '../lib/view';
+import { useHabit, useView } from '../lib/view';
+import { Quadro } from '../features/pecas/Quadro';
 import { Passos } from '../features/montra/portas';
 import { lastReportClaim } from '../../core/childSafetyClaim';
-import { ShieldCheck, LayoutDashboard } from 'lucide-react';
+import { Columns3, Rows3, ShieldCheck, LayoutDashboard } from 'lucide-react';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { In } from '../api/backend';
@@ -33,16 +34,17 @@ function Reports({ state, what, media, sanctions = false, changeState }: { state
   useEffect(()=>{setQ(selected);setPage(0);},[selected]);
   const me=useMe(), query=useDeferredValue(q), take=50, {data:rows,error,refetch,isFetching} = useGet('getReports',{state, ...(what || kind ? {what: what || kind || undefined} : {}), ...(media ? {media:true}:{}), ...(query ? {q:query}:{}), ...(only ? {reason:only}:{}), take, skip: page*take });
   const data = rows?.filter(r => (!sanctions || r.decision !== 'nada') && (!phase || r.phase===phase) && (!show1 || (show1==='meus' ? r.on?.id===me.id : show1==='livres' ? !r.on : show1==='cima'?!!r.up:show1==='alta'?r.level===3||r.weight>=60:show1==='atraso'?r.due<Date.now():r.again)));
+  const [look,setLook]=useHabit<'lista'|'quadro'>('moderacao-vista','lista',['lista','quadro']), move=useDo('setCase'), board=state==='aberta'&&look==='quadro'&&!selected;
   const reset=()=>{setOnly('');setShow('');setPhase('');setKind('');setQ('');setPage(0);};
   return <Stack gap={16}><Card><Pad><Stack>
-    <Line between wrap><Text kind="strong">{t(state==='aberta'?'Fila por decidir':'Decisões registadas')}</Text><Line wrap><Button small disabled={isFetching} onClick={()=>void refetch()}>{t('Atualizar')}</Button>{changeState&&<Button small onClick={changeState}>{t(state==='aberta'?'Ver decididas':'Ver por decidir')}</Button>}</Line></Line>
+    <Line between wrap><Text kind="strong">{t(state==='aberta'?'Fila por decidir':'Decisões registadas')}</Text><Line wrap>{state==='aberta'&&!selected&&<Button small icon={look==='quadro'?Rows3:Columns3} aria-pressed={look==='quadro'} onClick={()=>setLook(look==='quadro'?'lista':'quadro')}>{t(look==='quadro'?'Ver em lista':'Ver em quadro')}</Button>}<Button small disabled={isFetching} onClick={()=>void refetch()}>{t('Atualizar')}</Button>{changeState&&<Button small onClick={changeState}>{t(state==='aberta'?'Ver decididas':'Ver por decidir')}</Button>}</Line></Line>
     <SearchField label={t('Pesquisar número de caso, conteúdo ou motivo')} value={q} maxLength={100} onChange={v=>{setQ(v);setPage(0);}} />
     <Filters>{!what&&!media&&<Select compact label={t('Tipo de conteúdo')} value={kind} onChange={v=>{setKind(v);setPage(0);}} options={[['',t('Todos os tipos')],...Object.entries(KINDS).map(([v,n])=>[v as What,t(n)] as const)]}/>}
     <Select compact label={t('Motivo')} value={only} onChange={v=>{setOnly(v);setPage(0);}} options={[['',t('Todos os motivos')],...Object.keys(REASON).map(v=>[v as NonNullable<In<'getReports'>['reason']>,reason(v)] as const)]}/>
     {state==='aberta'&&<><Select compact label={t('Casos')} value={show1} onChange={setShow} options={[['',t('Todos os casos')],['meus',t('Os meus')],['livres',t('Sem ninguém')],['alta',t('Gravidade alta')],['atraso',t('Prazo ultrapassado')],['cima',t('Na administração')],['outra',t('Segunda revisão')]]}/><Select compact label={t('Fase')} value={phase} onChange={setPhase} options={[['',t('Todas as fases')],...Object.entries(PHASE).filter(([v])=>v!=='resolvido').map(([v,n])=>[v,t(n)] as const)]}/></>}
     {(only||show1||phase||kind||q)&&<Button small onClick={reset}>{t('Limpar filtros')}</Button>}</Filters>
     {!!rows?.length&&<Text kind="small">{t('Página {n}',{n:page+1})}, {data?.length ?? 0} / {rows?.length ?? 0} {t('casos nesta página')}</Text>}
-  </Stack></Pad></Card>{error?<Failed error={error}/>:data&&!data.length?<None text={t('Nada por ver nesta página')}/>:data?.map(r=><Card key={r.id}><Pad><Stack gap={12}>
+  </Stack></Pad></Card>{error?<Failed error={error}/>:data&&!data.length?<None text={t('Nada por ver nesta página')}/>:board&&data?<Quadro label={t('Casos por fase')} rows={data} phases={STEPS.map(k=>[k,t(PHASE[k]!)] as const)} phaseOf={r=>r.phase} name={r=>r.id} may={r=>mayHandle(r,me)} move={(r,phase)=>move.mutateAsync({id:r.id,phase})} draw={r=><div className="pc-caso"><b>{reason(r.reason)}</b><small>{t(KINDS[r.what])} · {ago(r.at)}{r.on&&` · ${r.on.id===me.id?t('É teu'):r.on.name}`}</small><p>{r.proof}</p>{r.due<Date.now()&&<small data-tarde>{t('Prazo ultrapassado')}</small>}<Line wrap><GoButton small to={`?caso=${encodeURIComponent(r.id)}`}>{t('Abrir caso')}</GoButton></Line></div>}/>:data?.map(r=><Card key={r.id}><Pad><Stack gap={12}>
     <Line wrap><Tag>{KINDS[r.what]}</Tag><Tag blue={r.level===3||r.weight>=60}>{reason(r.reason)}</Tag><Tag>{PHASE[r.phase]??r.phase}</Tag>{r.auto&&<Tag>{t('Sinal automático, por confirmar')}</Tag>}{r.up&&<Tag blue>{t('Na administração')}</Tag>}{r.again&&<Tag>{t('Segunda revisão')}</Tag>}{r.on&&<Tag>{r.on.id===me.id?t('É teu'):t('Com {name}',{name:r.on.name})}</Tag>}{state==='aberta'&&r.due<Date.now()&&<Tag blue>{t('Prazo ultrapassado')}</Tag>}</Line>
     <Text kind="strong">{r.id}</Text><Text kind="small">{ago(r.at)}. {state==='aberta'? t('Prazo: {when}',{when:new Date(r.due).toLocaleString('pt-PT')}):t('Decisão: {what}',{what:r.decision??''})}</Text>
     <Text>{r.proof}</Text>{r.note&&<><Text kind="strong">{t('Relato original')}</Text><Text>{r.note}</Text></>}{r.decisionWhy&&<><Text kind="strong">{t('Fundamentação')}</Text><Text>{r.decisionWhy}</Text></>}
@@ -52,6 +54,9 @@ function Reports({ state, what, media, sanctions = false, changeState }: { state
     <Line wrap>{state==='aberta'&&<Button variant="primary" disabled={r.on?.id!==undefined&&r.on.id!==me.id&&me.role!=='admin'||r.up&&me.role!=='admin'||r.owner.id===me.id||r.by?.id===me.id} onClick={()=>show(close=><Decide id={r.id} what={r.what} onClose={close}/>)}>{t('Decidir')}</Button>}{r.href&&<GoButton to={r.href}>{t('Ver no sítio')}</GoButton>}<CaseMenu r={r}/></Line>
   </Stack></Pad></Card>)}{(page>0||(rows?.length??0)>=take)&&<Line between wrap><Button disabled={page===0} onClick={()=>setPage(v=>Math.max(0,v-1))}>{t('Anterior')}</Button><Button disabled={!rows||rows.length<take} onClick={()=>setPage(v=>v+1)}>{t('Seguinte')}</Button></Line>}</Stack>;
 }
+const STEPS = ['triagem','investigacao','informacao','revisao'] as const;
+/** Quem pode mexer no caso: o mesmo que o servidor exige. */
+const mayHandle = (r: Case, me: { id: string; role: string }) => (!r.on||r.on.id===me.id||me.role==='admin')&&(!r.up||me.role==='admin')&&r.owner.id!==me.id&&r.by?.id!==me.id;
 const LEVELS = ['baixa', 'média', 'alta'];
 /** Tudo o que se faz a um caso além de o decidir. Cada passo fica no registo, com quem o deu. */
 function Assign({r,onClose}:{r:Case;onClose:()=>void}) {
@@ -62,7 +67,7 @@ function CaseMenu({r}:{r:Case}) {
   const me=useMe(), set=useDo('setCase',{ok:t('Feito.')}), query=useDo('askReporter',{ok:t('Pergunta enviada.')}), review=useDo('reviewCase',{ok:t('Voltou à fila para revisão.')}),
     restore=useDo('restoreCase',{ok:t('Restaurado.'),also:['posts','people']}), proposal=useDo('requestCaseReview',{ok:t('Revisão pedida.')});
   const why=(title:string,label:string,run:(v:string)=>void,max=300)=>async()=>{const v=await ask({title,field:{label,long:true,min:5,max}});if(v)run(v);};
-  const open=r.state==='aberta', mine=r.on?.id===me.id, allowed=(!r.on||mine||me.role==='admin')&&(!r.up||me.role==='admin')&&r.owner.id!==me.id&&r.by?.id!==me.id,
+  const open=r.state==='aberta', mine=r.on?.id===me.id, allowed=mayHandle(r,me),
     irreversible=r.decision==='remover'&&['mensagem','sala'].includes(r.what), original=!r.actionCase, claim=lastReportClaim(r.log);
   const needsConfirmation=mine&&r.reason==='menores'&&(claim?.what!=='Ficou com o caso'||claim.who?.id!==me.id);
   return <Menu label={t('Opções do caso')} items={()=>[

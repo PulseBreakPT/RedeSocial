@@ -1,3 +1,4 @@
+import './invite.css';
 import { DeadEnd } from '../features/society';
 import { paper } from '../features/paper';
 import { Line, Text } from '../ui/kit';

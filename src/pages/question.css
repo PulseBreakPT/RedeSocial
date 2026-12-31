@@ -1,3 +1,13 @@
 .x-pergunta-titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
 .x-pergunta-titulo h2 { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .x-pergunta .x-pergunta-titulo h2 { font-size: clamp(25px, 6.7vw, 31px); } }
+.x-pergunta { position: relative; display: grid; justify-items: start; gap: 12px; margin: 16px 24px; padding: 24px; overflow: hidden; border-radius: 24px; color: #fff; }
+.x-pergunta small { font-size: 14px; font-weight: 600; opacity: .85; }
+.x-pergunta h2 { max-width: 18ch; font-size: 39px; font-weight: 700; line-height: 1.1; letter-spacing: -.04em; text-wrap: balance; }
+.x-pergunta > span, .x-pergunta > span * { color: #fff; }
+.x-pergunta > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin-top: 8px; padding: 8px; border-radius: 99px; background: #ffffff24; color: #fff; font-size: 16px; text-align: left; transition: background-color .22s; }
+.x-pergunta > button:hover { background: #ffffff38; }
+@media (max-width: 640px) { .x-pergunta { margin: 16px 16px 8px; padding: 20px; } }
+@media (max-width: 640px) { .x-pergunta h2 { font-size: 31px; } }
+.x-pergunta { border-radius: 24px; background: light-dark(#14171f, #1d2029); }
+.x-pergunta h2 { font-size: clamp(1.25rem, 3vw, 1.65rem); line-height: 1.25; }

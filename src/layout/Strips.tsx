@@ -6,7 +6,7 @@ import { useMe, useMethods } from '../api/queries';
 import { t } from '../lib/i18n';
 import { bp, c } from '../theme/tokens.stylex';
 import { newer } from '../lib/pwa';
-import { outbox } from '../lib/outbox';
+import { outbox } from '../lib/outboxState';
 import { Button, GoButton, Icon } from '../ui/controls';
 
 const s = stylex.create({
