@@ -6,8 +6,8 @@
 .x-temas li [aria-pressed=true], .x-assuntos li [aria-pressed=true] {
   background: var(--marca); color: #fff; box-shadow: none; font-weight: 700;
 }
-.x-assuntos { display: flex; flex-wrap: wrap; } .x-assuntos li { flex: none; }
-.x-assuntos li :is(button,a) { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; width: auto; height: 44px; padding: 0 16px; }
-.x-assuntos li svg { width: 20px; height: 20px; } .x-assuntos li b { font-size: 14px; }
+.x-assuntos { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 24px 24px; } .x-assuntos li { flex: none; max-width: 100%; } @media (max-width: 640px) { .x-assuntos { padding-inline: 16px; } }
+.x-assuntos li :is(button,a) { display: flex; align-items: center; gap: 8px; max-width: 100%; height: 44px; padding: 0 16px; }
+.x-assuntos li svg { width: 20px; height: 20px; } .x-assuntos li b { overflow: hidden; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
 .x-assuntos li :is(button,a):hover { background: var(--hover); }
 .x-assuntos li :is(button,a):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }

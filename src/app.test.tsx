@@ -57,7 +57,7 @@ it('a pergunta do dia vem em destaque e responde-se dali', async () => {
 }, 20_000);
 it('o painel da equipa é uma página à parte e volta ao site', async () => {
   const router = await open('/administracao'); await screen.findByRole('navigation', { name: 'Secções do painel' }, slow); expect(screen.queryByRole('navigation', { name: 'Navegação principal' })).toBeNull(); expect(screen.queryByRole('navigation', { name: 'Acessos principais' })).toBeNull();
-  fireEvent.click(screen.getByRole('link', { name: 'Voltar ao site' })); await screen.findAllByRole('navigation', { name: 'Navegação principal' }, slow); expect(router.state.location.pathname).toBe('/');
+  fireEvent.click(screen.getByRole('link', { name: 'Voltar ao Lusorae' })); await screen.findAllByRole('navigation', { name: 'Navegação principal' }, slow); expect(router.state.location.pathname).toBe('/');
 }, 20_000);
 it('uma sessão válida no arranque Android não desenha o formulário de entrada', async () => {
   const appeared: string[] = [];

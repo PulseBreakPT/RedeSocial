@@ -1,7 +1,7 @@
 /* A fila de clipes: escolhe-se um para o cortar, mudar de sítio ou tirar. */
 .m-palco { display: grid; place-items: center; height: min(34dvh, 420px); border-radius: 16px; overflow: hidden; background: #111; } .m-palco :is(img, video) { max-width: 100%; max-height: min(34dvh, 420px); }
-.m-fila { display: flex; gap: 8px; padding: 4px; overflow-x: auto; scrollbar-width: thin; }
-.m-fila li { flex: none; }
+.mt-fila { display: flex; gap: 8px; padding: 4px; overflow-x: auto; scrollbar-width: thin; }
+.mt-fila li { flex: none; }
 .m-clipe { position: relative; display: block; width: 76px; height: 100px; border-radius: 12px; overflow: hidden; background: #111; color: #fff; }
 .m-clipe :is(img, video) { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .m-clipe[aria-pressed=true] { box-shadow: 0 0 0 3px light-dark(#2a5cea, #a0b6f6); }
