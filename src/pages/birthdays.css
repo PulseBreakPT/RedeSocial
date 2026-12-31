@@ -1,10 +1,10 @@
 /* O próximo a fazer anos, no palco: a cara, os dias que faltam em grande e o nome. */
-.q-falta { display: flex; align-items: center; gap: 24px; padding: 16px 0 24px; border-radius: 16px; color: #fff; }
-.q-falta > b { font: 700 95px/.9 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
-.q-falta > span:last-child { display: grid; gap: 4px; min-width: 0; }
-.q-falta strong { max-width: 16ch; font: 700 25px/1.15 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; text-wrap: balance; }
-.q-falta small { color: #ffffffb3; font-size: 16px; }
-.q-falta:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.q-proximo-ano { display: flex; align-items: center; gap: 24px; padding: 16px 0 24px; border-radius: 16px; color: #fff; }
+.q-proximo-ano > b { font: 700 95px/.9 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
+.q-proximo-ano > span:last-child { display: grid; gap: 4px; min-width: 0; }
+.q-proximo-ano strong { max-width: 16ch; font: 700 25px/1.15 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; text-wrap: balance; }
+.q-proximo-ano small { color: #ffffffb3; font-size: 16px; }
+.q-proximo-ano:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 /* O dia em grande à frente da cara. */
 .q-dia { flex: none; width: 56px; color: light-dark(#14171f, #fff); font: 700 39px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; text-align: right; font-variant-numeric: tabular-nums; }
 [data-peca=mes] h2 { font-size: 31px; letter-spacing: -.05em; }
@@ -14,7 +14,7 @@
 [data-area=aniversarios] ~ div .x-festa .x-faixa { height: 112px; margin: 0 -24px; border-radius: 16px 16px 0 0; } [data-area=aniversarios] ~ div .x-faixa b { font-size: 25px; letter-spacing: -.05em; }
 [data-area=aniversarios] ~ div .x-festa .x-mais { top: 120px; }
 @media (max-width: 640px) {
-  .q-falta { gap: 16px; padding: 8px 0 16px; } .q-falta [data-cara] { zoom: .625; } .q-falta > b { font-size: 76px; } .q-falta strong { font-size: 20px; } .q-falta small { font-size: 14px; }
+  .q-proximo-ano { gap: 16px; padding: 8px 0 16px; } .q-proximo-ano [data-cara] { zoom: .625; } .q-proximo-ano > b { font-size: 76px; } .q-proximo-ano strong { font-size: 20px; } .q-proximo-ano small { font-size: 14px; }
   .q-dia { width: 40px; font-size: 31px; }
   [data-area=aniversarios] ~ div .x-festa .x-faixa { height: 96px; margin-inline: -16px; } [data-area=aniversarios] ~ div .x-faixa b { font-size: 25px; } [data-area=aniversarios] ~ div .x-festa .x-mais { top: 104px; }
 }

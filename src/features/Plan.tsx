@@ -1,6 +1,6 @@
 import { When } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
-import { CalendarDays, ChevronDown, Coffee, Dices, Footprints, Goal, Sun, Utensils, Wine, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChevronDown, Coffee, Dices, Footprints, Goal, Sun, Soup, Utensils, Wine, type LucideIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Every, Person } from '../../core/types';
 import { rpc } from '../api/backend';
@@ -21,7 +21,7 @@ import './janelas.css';
 import { pickPeople } from './pick';
 
 /** O que se combina, com a hora a que costuma ser e o que costuma fazer falta. */
-const WHAT: [string, LucideIcon, string, string[]][] = [['Café', Coffee, '17:00', []], ['Petisco', Wine, '18:30', ['Pão', 'Queijo', 'Bebidas', 'Gelo']], ['Almoço', Utensils, '13:00', ['Entrada', 'Bebidas', 'Pão', 'Sobremesa']], ['Jantar', Utensils, '20:00', ['Entrada', 'Bebidas', 'Pão', 'Sobremesa']], ['Passeio', Footprints, '10:00', ['Água', 'Fruta', 'Carro']], ['Bola', Goal, '19:00', ['Bola', 'Coletes', 'Água']], ['Jogos', Dices, '21:00', ['Cartas', 'Jogo de tabuleiro', 'Petiscos']], ['Praia', Sun, '10:00', ['Chapéu de sol', 'Geleira', 'Água', 'Raquetes']]];
+const WHAT: [string, LucideIcon, string, string[]][] = [['Café', Coffee, '17:00', []], ['Petisco', Wine, '18:30', ['Pão', 'Queijo', 'Bebidas', 'Gelo']], ['Almoço', Soup, '13:00', ['Entrada', 'Bebidas', 'Pão', 'Sobremesa']], ['Jantar', Utensils, '20:00', ['Entrada', 'Bebidas', 'Pão', 'Sobremesa']], ['Passeio', Footprints, '10:00', ['Água', 'Fruta', 'Carro']], ['Bola', Goal, '19:00', ['Bola', 'Coletes', 'Água']], ['Jogos', Dices, '21:00', ['Cartas', 'Jogo de tabuleiro', 'Petiscos']], ['Praia', Sun, '10:00', ['Chapéu de sol', 'Geleira', 'Água', 'Raquetes']]];
 const s = stylex.create({
   time: { width: 130 }, grow: { flexGrow: 1 },
 });
