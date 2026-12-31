@@ -22,11 +22,11 @@ const s = stylex.create({
     '::backdrop': { backgroundColor: '#14171f99' },
   },
   wide: { width: { default: 'min(860px, calc(100vw - 32px))', [bp.phone]: '100vw' } },
-  foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8, paddingBlock: '12px max(12px, env(safe-area-inset-bottom))', paddingInline: 20, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, backgroundColor: c.paper },
+  foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8, paddingBlock: '12px max(12px, env(safe-area-inset-bottom))', paddingInline: 16, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, backgroundColor: c.paper },
   frame: { display: 'flex', flexDirection: 'column', maxHeight: 'inherit' },
-  head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 64, paddingBlock: 8, paddingInline: '24px 12px', color: '#ffffff' }, turned: { paddingInline: 12 }, middle: { flexGrow: 1, minWidth: 0 },
+  head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 64, paddingBlock: 8, paddingInline: '16px 12px', color: '#ffffff' }, turned: { paddingInline: 12 }, middle: { flexGrow: 1, minWidth: 0 },
   title: { minWidth: 0, fontFamily: font.big, fontSize: 20, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.03em', overflowWrap: 'anywhere' },
-  body: { flexGrow: 1, overflowY: 'auto', padding: { default: 24, [bp.phone]: 20 }, borderRadius: '24px 24px 0 0', backgroundColor: c.paper, paddingBottom: { default: 24, [bp.phone]: 'max(20px, env(safe-area-inset-bottom))' } },
+  body: { flexGrow: 1, overflowY: 'auto', padding: { default: 16, [bp.phone]: 16 }, borderRadius: '24px 24px 0 0', backgroundColor: c.paper, paddingBottom: { default: 16, [bp.phone]: 'max(20px, env(safe-area-inset-bottom))' } },
 });
 
 /** Janela sobre a página. Usa <dialog>, que prende o foco e fecha com Esc. */

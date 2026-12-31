@@ -1,25 +1,25 @@
 /* Peças de rede social das páginas: criar, pedidos, encontros, conversa, perfil, guardados, recordações e anos. */
 .x-criar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.x-criar > button { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 104px; padding: 16px; border-radius: 16px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.x-criar > button { gap: 8px; min-height: 56px; padding: 0 12px; border-radius: 12px; font-size: 14px; line-height: 1.25; background: color-mix(in srgb, currentColor 5%, transparent); }
 .x-criar > button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-.x-criar > :first-child { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; min-height: 64px; }
+.x-criar > :first-child { grid-column: 1 / -1; font-size: 16px; }
 /* Pedidos de amizade: uma linha por pessoa, com a resposta ao lado. No telemóvel, por baixo do nome. */
 @media (max-width: 640px) { /* Criar em ecrã inteiro, como quem abre uma folha em branco. */ dialog[data-nasce][data-folha] { inset: 0; width: 100%; max-width: none; height: calc(100dvh - var(--teclado, 0px)); max-height: none !important; margin: 0; border-radius: 0; } dialog[data-nasce] > div { height: 100%; max-height: none; border-radius: 0; } /* O que se junta fica junto ao polegar. */ dialog[data-nasce] > div > div { display: flex; flex-direction: column; } dialog[data-nasce] form { flex: 1; display: flex; flex-direction: column; } dialog[data-nasce] form > :last-child { margin-top: auto; } }
 /* O dia assenta no canto da capa e o texto ocupa a largura toda. */
 /* Os detalhes da conversa: a cara no preto e, por baixo, cada assunto no seu cartão. */
-.x-ficha { display: grid; justify-items: center; gap: 4px; padding: 24px 16px; color: #fff; text-align: center; }
-.x-ficha strong { margin-top: 12px; font: 700 25px/1.15 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.x-ficha { display: grid; justify-items: center; gap: 4px; padding: 16px 16px; color: #fff; text-align: center; }
+.x-ficha strong { margin-top: 8px; font: 700 25px/1.15 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .x-ficha > span:nth-of-type(2) { color: #ffffffbf; font-size: 14px; }
-.x-ficha .x-gestos { width: 100%; margin-top: 16px; gap: 4px; }
-.x-ficha .x-gestos > * { flex: 1 1 0; gap: 8px; padding: 12px 0 8px; border-radius: 16px; background: #ffffff14; transition: background-color .22s; } .x-ficha .x-gestos > :hover { background: #ffffff29; } .x-ficha .x-gestos > * > span:first-child, .x-ficha .x-gestos > :hover > span:first-child { width: 24px; height: 24px; background: none; } .x-ficha .x-gestos > [aria-pressed=true] { background: #2a5cea; } .x-ficha .x-gestos > [aria-pressed=true] > span:first-child { background: none; }
+.x-ficha .x-gestos { width: 100%; margin-top: 12px; gap: 4px; }
+.x-ficha .x-gestos > * { flex: 1 1 0; gap: 8px; padding: 8px 0 8px; border-radius: 16px; background: #ffffff14; transition: background-color .22s; } .x-ficha .x-gestos > :hover { background: #ffffff29; } .x-ficha .x-gestos > * > span:first-child, .x-ficha .x-gestos > :hover > span:first-child { width: 24px; height: 24px; background: none; } .x-ficha .x-gestos > [aria-pressed=true] { background: #2a5cea; } .x-ficha .x-gestos > [aria-pressed=true] > span:first-child { background: none; }
 .x-dados:not([data-lado]) .x-ficha { border-radius: 24px; background: #0f1117; }
-.x-corpo { display: grid; gap: 12px; padding: 12px 0 0; }
-.x-bloco { display: grid; gap: 4px; min-width: 0; padding: 12px; border-radius: 16px; background: light-dark(#f4f6f9, #1d2029); } [data-lado] .x-bloco { background: var(--folha); }
+.x-corpo { display: grid; gap: 8px; padding: 8px 0 0; }
+.x-bloco { display: grid; gap: 4px; min-width: 0; padding: 8px; border-radius: 16px; background: light-dark(#f4f6f9, #1d2029); } [data-lado] .x-bloco { background: var(--folha); }
 .x-bloco > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 4px; } .x-bloco h3 { font: 700 16px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.02em; } .x-bloco > :is(p, div) { padding: 4px; }
-.x-via { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 4px; border-radius: 12px; color: var(--ink); font-size: 16px; font-weight: 600; text-align: left; transition: background-color .22s; } .x-via:hover { background: var(--hover); }
+.x-via { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 4px; border-radius: 12px; color: var(--ink); font-size: 16px; font-weight: 600; text-align: left; transition: background-color .22s; } .x-via:hover { background: var(--hover); }
 .x-via > i { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: light-dark(#e2e6ed, #2b2f3a); } .x-via > span { flex: 1; } .x-via > small { max-width: 45%; overflow: hidden; color: var(--muted); font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; } .x-via > svg { flex: none; color: var(--muted); }
 .x-separa { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .x-separa button { display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 64px; padding: 8px 2px; border-radius: 12px; color: var(--second); font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; transition: background-color .22s; } .x-separa button:hover { background: var(--hover); } .x-separa button[aria-pressed=true] { background: #2a5cea; color: #fff; }
-.x-solta { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px; border-radius: 12px; color: var(--link); font-size: 14px; font-weight: 600; } .x-solta:hover { background: var(--hover); } .x-solta svg { flex: none; } .x-solta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.x-solta { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 8px; border-radius: 12px; color: var(--link); font-size: 14px; font-weight: 600; } .x-solta:hover { background: var(--hover); } .x-solta svg { flex: none; } .x-solta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :is(.x-via, .x-separa button, .x-solta):focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
 .x-gestos { display: flex; justify-content: center; gap: 8px; }
 .x-gestos > * { flex: 0 1 72px; display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 4px 0; border-radius: 12px; font-size: 12px; font-weight: 600; text-align: center; }
@@ -28,33 +28,33 @@
 .x-gestos > :focus-visible { outline: 2px solid #2a5cea; } .x-ficha .x-gestos > :focus-visible { outline-color: #fff; }
 /* Ao lado da conversa, a cara continua a cabeça preta e os cartões ficam na sua folha. */
 .x-lado { min-height: 0; overflow-y: auto; scrollbar-width: thin; background: linear-gradient(#0f1117 50%, var(--mesa) 50%); }
-.x-lado .x-dados { display: flex; flex-direction: column; min-height: 100%; background: #0f1117; } .x-lado .x-corpo { flex: 1; align-content: start; padding: 12px; border-radius: 24px 24px 0 0; background: var(--mesa); }
+.x-lado .x-dados { display: flex; flex-direction: column; min-height: 100%; background: #0f1117; } .x-lado .x-corpo { flex: 1; align-content: start; padding: 8px; border-radius: 24px 24px 0 0; background: var(--mesa); }
 @media (min-width: 1280px) { [data-tres] { grid-template-columns: clamp(292px, 28%, 360px) minmax(0, 1fr) 320px; } [data-tres]:has(.x-lado:empty):has(.b-folha > [data-mar=vazio]) { grid-template-columns: clamp(292px, 28%, 360px) minmax(0, 1fr); } [data-tres]:has(.b-folha > [data-mar=vazio]) > .x-lado:empty { display: none; } }
-.x-passo { display: flex; gap: 4px; margin-top: 12px; }
+.x-passo { display: flex; gap: 4px; margin-top: 8px; }
 .x-passo i { flex: 1; height: 4px; border-radius: 99px; background: var(--edge); }
 .x-passo i[data-feito] { background: var(--act); }
-.x-canto { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 24px 24px; scroll-snap-type: x proximity; scroll-padding-inline: 24px; }
+.x-canto { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 16px 16px; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
 .x-canto li { flex: 0 0 156px; scroll-snap-align: center; }
-.x-canto button { display: grid; align-content: start; justify-items: start; gap: 4px; width: 100%; height: 100%; min-height: 148px; padding: 16px; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); color: var(--ink); text-align: left; transition: background-color .22s; }
+.x-canto button { display: grid; align-content: start; justify-items: start; gap: 4px; width: 100%; height: 100%; min-height: 120px; padding: 12px; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); color: var(--ink); text-align: left; transition: background-color .22s; }
 .x-canto button:hover { background: var(--hover); }
 .x-canto button > span { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: 50%; background: var(--hover); color: var(--ink); }
 .x-canto b { font-size: 14px; line-height: 1.25; }
 .x-canto small { color: var(--muted); font-size: 13px; line-height: 1.35; }
 .x-canto button:disabled { opacity: .6; }
 .x-canto button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-.x-festa { position: relative; display: grid; gap: 12px; padding: 0 24px 24px; }
-.x-faixa { height: 120px; margin-top: 16px; border-radius: 16px; }
+.x-festa { position: relative; display: grid; gap: 8px; padding: 0 16px 16px; }
+.x-faixa { height: 120px; margin-top: 12px; border-radius: 16px; }
 .x-mais { position: absolute; top: 144px; right: 16px; }
 @media (max-width: 640px) { .x-canto, .x-festa { padding-inline: 16px; } .x-faixa { height: 96px; } .x-mais { top: 120px; right: 8px; } }
 /* Capas de cor com letra branca: a pergunta do dia, o tempo de amizade, os modos de direto, os assuntos e o meu cartão. */
-.x-tempo { position: relative; display: grid; justify-items: start; gap: 12px; margin: 16px 24px; padding: 24px; overflow: hidden; border-radius: 24px; color: #fff; }
+.x-tempo { position: relative; display: grid; justify-items: start; gap: 8px; margin: 12px 16px; padding: 16px; overflow: hidden; border-radius: 24px; color: #fff; }
 .x-tempo p { max-width: 18ch; font-size: 39px; font-weight: 700; line-height: 1.1; letter-spacing: -.04em; text-wrap: balance; }
 .x-tempo > span { font-size: 14px; }
 .x-eu { color: #fff; }
 .x-eu > div:first-of-type, .x-eu > div:first-of-type * { color: #fff; }
 .x-pergunta > button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
 /* Caras em fila, com a nota por cima e a conversa por baixo. */
-.x-fila { display: flex; gap: 8px; padding: 4px 16px 24px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
+.x-fila { display: flex; gap: 8px; padding: 4px 16px 16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
 .x-fila li { position: relative; flex: 0 0 96px; display: grid; justify-items: center; align-content: start; gap: 8px; scroll-snap-align: start; }
 .x-fila a { display: grid; align-content: start; justify-items: center; gap: 4px; width: 100%; padding: 4px; border-radius: 16px; color: var(--ink); text-align: center; }
 .x-fila b { max-width: 100%; margin-top: 4px; overflow: hidden; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
@@ -67,7 +67,7 @@
 .x-monte > * { border-radius: 50%; box-shadow: 0 0 0 2px var(--paper); }
 .x-monte > * + * { margin-left: -16px; }
 /* Duas pessoas: lado a lado no topo da página, e em faixa no perfil. */
-.x-laco { display: flex; align-items: center; gap: 12px; margin: 16px 24px 8px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 16px; color: var(--ink); transition: background-color .22s; }
+.x-laco { display: flex; align-items: center; gap: 8px; margin: 12px 16px 8px; padding: 8px 16px; border: 1px solid var(--edge); border-radius: 16px; color: var(--ink); transition: background-color .22s; }
 .x-laco:hover { background: var(--hover); }
 .x-laco:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .x-laco > span:nth-child(2) { flex: 1; min-width: 0; }
@@ -77,11 +77,11 @@
 .x-dois > * { border-radius: 50%; box-shadow: 0 0 0 2px var(--paper); }
 .x-dois > * + * { margin-left: -12px; }
 /* Encontros: quanto falta, quem vai e os próximos dias. */
-.x-falta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin-block: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--edge); }
+.x-falta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin-block: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--edge); }
 .x-falta span { display: inline-flex; align-items: baseline; gap: 4px; }
 .x-falta b { color: var(--ink); font-size: 25px; font-weight: 700; line-height: 1.2; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .x-falta small { color: var(--muted); font-size: 14px; }
-.x-semana { display: flex; gap: 4px; padding: 16px 16px 8px; overflow-x: auto; scrollbar-width: none; }
+.x-semana { display: flex; gap: 4px; padding: 12px 16px 8px; overflow-x: auto; scrollbar-width: none; }
 .x-semana button { flex: 1 0 48px; display: grid; justify-items: center; gap: 4px; padding: 8px 0; border-radius: 12px; color: var(--ink); transition: background-color .22s; }
 .x-semana button:not([aria-pressed=true]):hover { background: var(--hover); }
 .x-semana small { color: var(--muted); font-size: 12px; }
@@ -99,30 +99,23 @@
 .x-mes .h-prova { --w: 100%; aspect-ratio: 9 / 13; overflow: hidden; border-radius: 12px; }
 .x-mes .h-prova > :first-child { height: 100%; }
 .x-mes .h-prova > b { position: absolute; top: 4px; left: 8px; color: #fff; font-size: 13px; text-shadow: 0 1px 3px #000000b3; }
-@media (max-width: 640px) { .x-tempo { margin: 16px 16px 8px; padding: 20px; } .x-tempo p { font-size: 31px; } .x-laco { margin: 12px 16px 4px; } .x-fila { padding-inline: 8px; scroll-padding-inline: 8px; } .x-canto { scroll-padding-inline: 16px; } .x-fila li { flex-basis: 84px; } }
+@media (max-width: 640px) { .x-tempo { margin: 12px 16px 8px; padding: 16px; } .x-tempo p { font-size: 31px; } .x-laco { margin: 8px 16px 4px; } .x-fila { padding-inline: 8px; scroll-padding-inline: 8px; } .x-canto { scroll-padding-inline: 16px; } .x-fila li { flex-basis: 84px; } }
 .x-tempo[data-cara] { padding-right: 112px; }
 .x-tempo > i { position: absolute; top: 24px; right: 24px; border-radius: 50%; box-shadow: 0 0 0 3px #ffffff52; }
 .x-tempo > [data-tile] { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; background: #ffffff24; box-shadow: none; }
 .x-tempo span, .x-tempo span * { color: #fff; }
-.x-faixa { display: grid; align-items: center; justify-items: end; padding-right: 24px; color: #fff; }
+.x-faixa { display: grid; align-items: center; justify-items: end; padding-right: 16px; color: #fff; }
 .x-faixa b { font-size: 20px; letter-spacing: -.03em; }
 .x-claro span { color: #fff; }
 /* Atalhos, frases prontas e o caminho entre definições. */
-.x-frases { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding-top: 12px; }
+.x-frases { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding-top: 8px; }
 .x-frases button { min-height: 40px; padding: 8px 16px; border-radius: 99px; background: var(--paper); box-shadow: 0 0 0 1px var(--edge); color: var(--ink); font-size: 14px; font-weight: 600; }
 .x-frases button:hover { background: var(--hover); }
-.x-passos { display: flex; justify-content: space-between; gap: 8px; padding: 24px; }
-.x-passos a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px; border: 1px solid var(--edge); border-radius: 16px; color: var(--ink); text-align: right; transition: background-color .22s; }
-.x-passos a:first-child { text-align: left; }
-.x-passos a:hover { background: var(--hover); }
-.x-passos small, .x-passos b { display: block; }
-.x-passos small { color: var(--muted); font-size: 12px; }
-.x-passos b { font-size: 14px; }
 /* Textos que se abrem sem conta: quanto falta ler, saltos, ligações e para onde seguir. */
 @supports (animation-timeline: scroll()) { @keyframes x-ler { to { scale: 1 1; } } }
-@media (max-width: 640px) { .x-passos { padding-inline: 16px; } .x-tempo > i { top: 20px; right: 20px; } }
+@media (max-width: 640px) { .x-tempo > i { top: 16px; right: 16px; } }
 /* Assuntos e etiquetas numa fila: a cor fica só no ícone. */
-.x-temas { display: flex; gap: 8px; padding: 12px 24px; overflow-x: auto; scrollbar-width: none; }
+.x-temas { display: flex; gap: 8px; padding: 8px 16px; overflow-x: auto; scrollbar-width: none; }
 .x-temas li { flex: none; }
 .x-temas :is(a, button) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--inset); color: var(--ink); font-size: 14px; white-space: nowrap; transition: background-color .22s; }
 .x-temas :is(a, button):hover { background: var(--hover); }
@@ -130,16 +123,16 @@
 .x-temas [aria-pressed=true] { background: var(--pick); color: var(--on-pick); }
 .x-temas small { color: var(--muted); font-size: 13px; }
 .x-temas :is(a, button):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-.x-alta { flex-wrap: wrap; padding: 4px 24px 24px; }
+.x-alta { flex-wrap: wrap; padding: 4px 16px 16px; }
 .x-alta a b { color: var(--link); }
 /* As tuas comunidades em fila, com o que há de novo. */
 .x-fila.x-casas b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13px; line-height: 1.25; white-space: normal; text-align: center; }
 .x-fila.x-casas li > button { display: grid; justify-items: center; align-content: start; gap: 4px; width: 100%; height: auto; padding: 4px; border-radius: 16px; background: none; color: var(--ink); }
 /* A frase por escrever, no sítio e com a letra que vai ter. */
-.x-frase { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: #fff; font-size: 31px; font-weight: 700; letter-spacing: -.045em; text-align: left; }
+.x-frase { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #fff; font-size: 31px; font-weight: 700; letter-spacing: -.045em; text-align: left; }
 .x-frase:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .x-frase:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 8px; }
-@media (max-width: 640px) { .x-temas { padding: 12px 16px; } .x-alta { padding: 4px 16px 16px; } .x-frase { font-size: 20px; } /* No topo, o caminho já está na seta de voltar; o que se diz da pessoa cabe em menos linhas. */ header [data-ficha] nav { display: none; } [data-ficha] > .c-diz > div:last-child:not(.c-lado) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; } [data-ficha] > .c-diz > div:last-child:not(.c-lado) > * { margin: 0; } }
+@media (max-width: 640px) { .x-temas { padding: 8px 16px; } .x-alta { padding: 4px 16px 12px; } .x-frase { font-size: 20px; } /* No topo, o caminho já está na seta de voltar; o que se diz da pessoa cabe em menos linhas. */ header [data-ficha] nav { display: none; } [data-ficha] > .c-diz > div:last-child:not(.c-lado) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } [data-ficha] > .c-diz > div:last-child:not(.c-lado) > * { margin: 0; } }
 /* Um fio lê-se seguido: uma linha liga as caras e o texto fica todo à direita dela. */
 .x-fio .k-nada { display: none; }
 /* Os parabéns escrevem-se como um comentário: cara, campo e enviar na mesma linha. */
@@ -147,7 +140,7 @@
 .x-parabens textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 160px; padding: 10px 16px; border: 0; border-radius: 24px; background: var(--hover); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.5; resize: none; field-sizing: content; }
 .x-parabens textarea:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 /* Um canal lê-se como uma conversa: símbolo, nome e o que se disse por último. */
-.x-juntas { display: flex; flex-wrap: wrap; gap: 12px 8px; padding-top: 8px; }
+.x-juntas { display: flex; flex-wrap: wrap; gap: 8px 8px; padding-top: 8px; }
 .x-juntas a { display: grid; justify-items: center; gap: 4px; width: 60px; }
 .x-juntas small { max-width: 100%; overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; }
 .x-tijolo { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--hover); color: var(--ink); }

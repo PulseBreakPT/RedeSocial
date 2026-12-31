@@ -29,13 +29,13 @@ dialog [data-gente] { padding-inline: 0; }
 /* Voltar com o dedo */
 .m-borda { position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 22px; touch-action: pan-y; } .m-borda[hidden] { display: none; }
 html { --t: #fff; }
-.m-atras { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: var(--m); color: var(--t); display: flex; flex-direction: column; } .m-atras > div { display: flex; flex-direction: column; flex: 1 0 auto; transform: translateX(calc((var(--volta-k, 0) - 1) * 26%)); } .m-atras > p { margin: auto 24px; font-weight: 700; }
+.m-atras { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: var(--m); color: var(--t); display: flex; flex-direction: column; } .m-atras > div { display: flex; flex-direction: column; flex: 1 0 auto; transform: translateX(calc((var(--volta-k, 0) - 1) * 26%)); } .m-atras > p { margin: auto 16px; font-weight: 700; }
 .m-atras::after { content: ''; position: absolute; inset: 0; background: #111111; opacity: calc((1 - var(--volta-k, 0)) * .5); }
 html[data-puxar], [data-puxar] body { overflow-x: clip; } [data-puxar] #conteudo > * { box-shadow: -18px 0 40px #11111173; }
 
 /* A barra sai com o scroll, e a capa encolhe para uma faixa com a cara e o nome. */
 [data-compacta] { display: block !important; position: sticky; z-index: 4; top: var(--barra-alta, 64px); height: 0; pointer-events: none; }
-[data-compacta] > button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 50px; padding-inline: clamp(16px, 4.6vw - 4px, 40px); background: var(--m); color: var(--t); box-shadow: 0 1px 0 #8883, 0 12px 24px -16px #1111118f; font-weight: 700; opacity: var(--k, 0); transform: translateY(calc((1 - var(--k, 0)) * -14px)); pointer-events: auto; } [data-compacta][inert] > button { pointer-events: none; }
+[data-compacta] > button { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: 50px; padding-inline: clamp(16px, 4.6vw - 4px, 40px); background: var(--m); color: var(--t); box-shadow: 0 1px 0 #8883, 0 12px 24px -16px #1111118f; font-weight: 700; opacity: var(--k, 0); transform: translateY(calc((1 - var(--k, 0)) * -14px)); pointer-events: auto; } [data-compacta][inert] > button { pointer-events: none; }
 [data-compacta] button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; } [data-compacta] b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { [data-compacta] { --barra-alta: calc(58px + env(safe-area-inset-top)); } }
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
@@ -72,7 +72,7 @@ a, img, video { -webkit-touch-callout: none; }
 /* O título grande passa para a barra quando sai por cima. */
 @media (max-width: 760px) {
   [data-palavra] { position: relative; transition: color 260ms; } [data-palavra]:not([data-palavra='']) { color: transparent !important; }
-  [data-palavra]:not([data-palavra=''])::after { content: attr(data-palavra); position: absolute; left: 0; top: 50%; margin-top: -12px; color: var(--t); max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; line-height: 24px; animation: m-sobe 340ms cubic-bezier(.3,.3,.1,1); }
+  [data-palavra]:not([data-palavra=''])::after { content: attr(data-palavra); position: absolute; left: 0; top: 50%; margin-top: -8px; color: var(--t); max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; line-height: 24px; animation: m-sobe 340ms cubic-bezier(.3,.3,.1,1); }
 }
 @keyframes m-sobe { from { opacity: 0; transform: translateY(8px); } }
 

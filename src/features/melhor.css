@@ -1,10 +1,10 @@
 /* O mais parecido: a cara ou a capa em grande, o nome e o que se pode fazer a seguir. */
-.pz-melhor { position: relative; display: grid; gap: 16px; padding: 24px; overflow: hidden; color: #fff; }
+.pz-melhor { position: relative; display: grid; gap: 12px; padding: 16px; overflow: hidden; color: #fff; }
 .pz-chao { position: absolute; inset: 0 0 auto; height: 116px; overflow: hidden; } .pz-chao::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f111733, #0f1117); }
 .pz-melhor > :not(.pz-chao) { position: relative; }
-.pz-melhor > a { display: flex; align-items: end; gap: 24px; min-width: 0; border-radius: 24px; } .pz-melhor > a:focus-visible { outline: 2px solid #5b84ff; outline-offset: 4px; }
+.pz-melhor > a { display: flex; align-items: end; gap: 16px; min-width: 0; border-radius: 24px; } .pz-melhor > a:focus-visible { outline: 2px solid #5b84ff; outline-offset: 4px; }
 .pz-melhor > a > span:last-child { display: grid; gap: 4px; min-width: 0; color: #c0c5d1; font-size: 14px; } .pz-melhor small { color: #fff; font-size: 13px; font-weight: 600; }
 .pz-melhor h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #fff; font: 700 39px/1.05 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.055em; overflow-wrap: anywhere; }
 .pz-melhor > p { max-width: 60ch; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; } .pz-nota { color: #c0c5d1; font-size: 14px; } .pz-nota:empty { display: none; }
 .pz-melhor > div { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 640px) { .pz-melhor { padding: 16px; } .pz-melhor > a { gap: 16px; } .pz-melhor > a > :first-child { zoom: .75; } .pz-melhor h2 { font-size: 31px; } .pz-melhor > div > * { flex: 1; } }
+@media (max-width: 640px) { .pz-melhor { padding: 12px; } .pz-melhor > a { gap: 12px; } .pz-melhor > a > :first-child { zoom: .75; } .pz-melhor h2 { font-size: 31px; } .pz-melhor > div > * { flex: 1; } }

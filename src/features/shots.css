@@ -1,5 +1,5 @@
 /* As fotografias e os vídeos de quem conheces, em fila: a imagem ocupa tudo e o nome fica por cima dela. */
-.f-fila { display: flex; gap: 8px; padding: 0 16px 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
+.f-fila { display: flex; gap: 8px; padding: 0 16px 12px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
 .f-fila::-webkit-scrollbar { display: none; }
 .f-fila li { flex: 0 0 clamp(148px, 42cqi, 190px); scroll-snap-align: start; }
 .f-foto { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; color: #fff; background: #111; }
@@ -7,7 +7,7 @@
 .f-foto:hover > :first-child { scale: 1.03; }
 .f-foto:active { opacity: .92; }
 .f-foto:focus-visible { outline: 3px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; }
-.f-foto small { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 8px; padding: 32px 12px 12px; font-size: 13px; font-weight: 600; background: linear-gradient(transparent, #111111cc); }
+.f-foto small { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 8px; padding: 24px 12px 8px; font-size: 13px; font-weight: 600; background: linear-gradient(transparent, #111111cc); }
 .f-foto small b { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .f-foto small span { display: inline-flex; align-items: center; gap: 4px; }
 .f-foto > svg { position: absolute; top: 12px; right: 12px; filter: drop-shadow(0 1px 3px #0009); }

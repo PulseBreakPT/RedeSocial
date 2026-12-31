@@ -20,14 +20,14 @@ const Fact = ({ icon, title, children }: { icon: LucideIcon; title: string; chil
 export function AboutGroup({ g }: { g: Group }) {
   const { data, error } = useGet('getMembers', { id: g.id }), crew = (error ? undefined : data)?.filter((m) => m.state === 'membro' && m.role !== 'membro') ?? [], [look, says] = WHO[g.privacy];
   return <>
-    <Card><Pad><Stack gap={16}><Heading>{t('Sobre')}</Heading><Text>{g.about || t('Ainda ninguém escreveu a apresentação.')}</Text>
+    <Card><Pad><Stack gap={12}><Heading>{t('Sobre')}</Heading><Text>{g.about || t('Ainda ninguém escreveu a apresentação.')}</Text>
       <ul className="g-factos" style={INK}>
         <Fact icon={g.circle ? Lock : look} title={g.circle ? t('Círculo') : groupKind(g)}>{g.circle ? t('Só entra quem for convidado por quem o criou') : t(says)}</Fact>
         {!g.circle && !pageOf(g) && <Fact icon={DoorOpen} title={g.askJoin || g.privacy !== 'publico' ? t('Entra quem for aceite') : t('Entra quem quiser')}>{g.askJoin || g.privacy !== 'publico' ? t('Quem cuida da casa responde aos pedidos') : t('Não é preciso pedir a ninguém')}</Fact>}
         {g.topic && !pageOf(g) && <Fact icon={Hash} title={g.topic}>{t('É disto que mais se fala')}</Fact>}
         {!!g.since && <Fact icon={CalendarHeart} title={t('Já cá estás')}>{t('Desde {when}', { when: fullDate(g.since) })}</Fact>}
       </ul></Stack></Pad></Card>
-    {g.rules.length > 0 && <Card><Pad><Stack gap={16}><Heading>{t('Regras da casa')}</Heading><ol className="g-regras" style={INK}>{g.rules.map((r, i) => <li key={i}>{r}</li>)}</ol></Stack></Pad></Card>}
+    {g.rules.length > 0 && <Card><Pad><Stack gap={12}><Heading>{t('Regras da casa')}</Heading><ol className="g-regras" style={INK}>{g.rules.map((r, i) => <li key={i}>{r}</li>)}</ol></Stack></Pad></Card>}
     {crew.length > 0 && <Card><Pad><Heading>{t('Quem cuida da casa')}</Heading></Pad><ul>{crew.map((m) => <PersonRow key={m.person.id} who={m.person} why={t(ROLE[m.role as 'dono'])}><Hello who={m.person} /></PersonRow>)}</ul></Card>}
   </>;
 }
@@ -39,5 +39,5 @@ export function FirstSteps({ g, invite }: { g: Group; invite: () => void }) {
     [!g.rules.length && !pageOf(g), ListChecks, t('Escreve as regras'), t('Duas ou três chegam'), edit],
   ], left = all.filter(([k]) => k);
   if (!left.length || g.members > 12) return null;
-  return <Card><Pad><Stack gap={12}><Heading small>{pageOf(g) ? t('Para dares vida à página') : t('Para dares vida à comunidade')}</Heading><ul className="g-passos" style={INK}>{left.map(([, icon, title, say, run]) => <li key={title}><button type="button" onClick={run}><i><Icon as={icon} size={20} /></i><b>{title}</b><small>{say}</small></button></li>)}</ul></Stack></Pad></Card>;
+  return <Card><Pad><Stack gap={8}><Heading small>{pageOf(g) ? t('Para dares vida à página') : t('Para dares vida à comunidade')}</Heading><ul className="g-passos" style={INK}>{left.map(([, icon, title, say, run]) => <li key={title}><button type="button" onClick={run}><i><Icon as={icon} size={20} /></i><b>{title}</b><small>{say}</small></button></li>)}</ul></Stack></Pad></Card>;
 }

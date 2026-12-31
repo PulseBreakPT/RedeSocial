@@ -30,7 +30,7 @@ function Ask({ who, onClose }: { who: Person[]; onClose: () => void }) {
   const friends = data?.filter((p) => p.friendship === 'amigo' && !p.memorial).sort((a, b) => Number(b.online) - Number(a.online) || Number(b.close) - Number(a.close)), at = list.find((k) => k.id === when)!.at;
   const go = useDo('askCafe', { done: ({ n }) => { onClose(); toast(t('Já perguntámos a {n}. Avisamos-te assim que alguém disser que sim.', { n: plural(n, 'pessoa', 'pessoas') })); } });
   return <Dialog title={t('Café?')} onClose={onClose} foot={<><Button icon={CalendarClock} onClick={() => { onClose(); openPlan({ who: friends?.filter((p) => ids.includes(p.id)) ?? who, what: 'Café' }); }}>{t('Outro dia')}</Button><Button variant="primary" disabled={!ids.length || go.isPending} onClick={() => go.mutate({ at: when === 'agora' ? Date.now() : at, who: ids })}>{ids.length ? t('Perguntar a {n}', { n: ids.length }) : t('Perguntar')}</Button></>}>
-    <Stack gap={16}>
+    <Stack gap={12}>
       <Text kind="muted">{t('O primeiro a dizer que sim fica com o lugar. Se ninguém puder, desaparece e não se fala mais nisso.')}</Text>
       <Chips label={t('Quando')} value={when} onChange={setWhen} options={list.map((k) => [k.id, k.id === 'agora' ? t(k.label) : `${t(k.label)}, ${clock(k.at)}`] as const)} />
       {friends && !friends.length ? <Empty icon={Coffee} title={t('Ainda não tens cá amigos')}>{t('Assim que juntares amigos, aparecem nesta lista.')}</Empty> : <div>{(friends?.length ?? 0) > 6 && <SearchField label={t('Procurar pessoas')} value={q} onChange={setQ} />}

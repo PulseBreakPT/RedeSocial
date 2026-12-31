@@ -18,8 +18,8 @@ import { useOpenChat } from './people';
 import { pickPeople } from './pick';
 
 const s = stylex.create({
-  card: { display: 'grid', gap: 12, paddingBlock: 16, paddingInline: { default: 24, [bp.phone]: 16 } },
-  row: { display: 'flex', alignItems: 'flex-start', gap: 12 }, body: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 12px', flexGrow: 1, minHeight: 44 }, disc: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 48, height: 48, borderRadius: '50%', backgroundColor: c.hover, color: c.ink }, words: { flexGrow: 1, flexBasis: 90, lineHeight: 1.4 },
+  card: { display: 'grid', gap: 8, paddingBlock: 12, paddingInline: { default: 16, [bp.phone]: 16 } },
+  row: { display: 'flex', alignItems: 'flex-start', gap: 8 }, body: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 8px', flexGrow: 1, minHeight: 44 }, disc: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 48, height: 48, borderRadius: '50%', backgroundColor: c.hover, color: c.ink }, words: { flexGrow: 1, flexBasis: 90, lineHeight: 1.4 },
 });
 const day = () => new Date().toDateString(), was = (key: string) => { try { return (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).getItem(key) === day(); } catch { return false; } }, keep = (key: string) => { try { (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).setItem(key, day()); } catch { /* só nesta página */ } };
 const Disc = ({ icon }: { icon: LucideIcon }) => <span {...stylex.props(s.disc)}><Icon as={icon} size={22} /></span>;

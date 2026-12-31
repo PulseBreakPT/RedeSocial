@@ -9,7 +9,7 @@ import { Facts, Panel } from './kit';
 /** Nada se diz enquanto forem menos de dez pessoas. */
 export function Bonds() {
   const { data: d, error } = useGet('getRetention'); if (error) return <Failed error={error} />; if (!d) return null; const pc = (k: { of: number | null; pc: number | null }) => (k.pc === null || k.of === null ? ['—', t('ainda são poucas pessoas')] : [`${k.pc}%`, t('de {n}', { n: plural(k.of, 'pessoa', 'pessoas') })]) as [string, string];
-  return <Panel title={t('Quem volta e porquê')}><Stack gap={16}>
+  return <Panel title={t('Quem volta e porquê')}><Stack gap={12}>
     <Facts list={[...d.back.map((k) => [k.days === 1 ? t('Voltaram no dia seguinte') : t('Voltaram {n} dias depois', { n: k.days }), ...pc(k)] as const), [t('Fizeram a primeira amizade'), ...pc(d.friend)] as const, [t('Tiveram resposta à primeira publicação'), ...pc(d.reply)] as const, ...([['Conversas vivas', d.chats], ['Comunidades vivas', d.groups], ['Amizades que se falam', d.bonds]] as const).map(([name, k]) => [t(name), k.n===null?'—':String(k.n), k.of===null?t('ainda são poucas pessoas'):t('de {n}', { n: k.of })] as const)]} />
     <Text kind="small">{t('Conta quem entrou nos últimos seis meses, e o que esteve vivo nos últimos 30 dias. Não se vê quem são, as contas apagadas não entram e nada disto muda o que cada um vê.')}</Text></Stack></Panel>;
 }

@@ -35,7 +35,7 @@ export const Seal = ({ n, size = 13 }: { n: Notice; size?: number }) => (n.face 
 /** Uma cara, ou duas sobrepostas quando foram várias pessoas. */
 function Faces({ n, big }: { n: Notice; big?: boolean | undefined }) {
   const [a, b] = n.who; if (!a) return <span className="r-so" data-tom={tone(n.kind)}><Icon as={ICONS[n.kind]} size={24} /></span>;
-  return <span className="r-rosto" data-par={b && ''}>{b && <Avatar who={b} size={40} />}<Avatar who={a} size={b ? 40 : big ? 80 : 60} px={b ? 20 : big ? 28 : 24} gap={2.5} seal={<Seal n={n} size={b ? 12 : big ? 16 : 14} />} /></span>;
+  return <span className="r-rosto" data-par={b && ''}>{b && <Avatar who={b} size={32} />}<Avatar who={a} size={b ? 32 : big ? 60 : 48} px={b ? 18 : big ? 24 : 20} gap={2.5} seal={<Seal n={n} size={b ? 12 : big ? 16 : 14} />} /></span>;
 }
 /** Aqui o texto é de uma pessoa: fica na língua em que o escreveu. */
 const SAID = new Set<NoticeKind>(['amizade', 'comentario', 'resposta', 'mencao', 'parabens', 'memoria']);

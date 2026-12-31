@@ -12,7 +12,7 @@ import { t } from '../lib/i18n';
 import { clearCommentDraft, commentDrafts, saveCommentDraft, sessionDraftEpoch } from '../lib/sessionDrafts';
 import { camera, canRecord, pick, record, send, use } from '../lib/media';
 import { absolute, ago, clip, copy, firstName, fold, fullDate, plural, span } from '../lib/util';
-import { bp, c } from '../theme/tokens.stylex';
+import { c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Go, Icon, IconButton } from '../ui/controls';
 import { Chips, Line, Menu, Row, SearchField, Tag, Text } from '../ui/kit';
@@ -34,15 +34,15 @@ import { dropComment, Said, Sending, useKept, type Going } from './publicar/come
 import { Faces } from '../ui/Faces';
 import './comments.css';
 
-const PAD = { default: 24, [bp.phone]: 16 } as const;
+const PAD = 16;
 const s = stylex.create({
-  box: { display: 'grid', gap: 16, paddingInline: PAD, paddingBlock: '14px 18px', borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
-  face: { flexShrink: 0, alignSelf: 'start' }, comment: { display: 'flex', gap: 12 }, body: { flexGrow: 1, minWidth: 0 },
-  name: { fontSize: 14, fontWeight: 700 }, meta: { position: 'relative', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 16px', color: c.muted, fontSize: 13 },
+  box: { display: 'grid', gap: 12, paddingInline: PAD, paddingBlock: '12px 18px', borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
+  face: { flexShrink: 0, alignSelf: 'start' }, comment: { display: 'flex', gap: 8 }, body: { flexGrow: 1, minWidth: 0 },
+  name: { fontSize: 14, fontWeight: 700 }, meta: { position: 'relative', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 12px', color: c.muted, fontSize: 13 },
   small: { display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: { default: 28, '@media (pointer: coarse)': 40 }, fontWeight: 600, color: { default: c.muted, ':hover': c.ink } }, to: { display: 'flex' }, on: { color: { default: c.like, ':hover': c.like } },
   // O fio que sai da cara de quem comentou e curva até cada resposta.
   side: { flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' },
-  branch: { position: 'relative', paddingTop: 12, paddingLeft: 50, '::before': { content: '""', position: 'absolute', left: 19, top: 0, width: 25, height: 29, borderWidth: 0, borderLeftWidth: 2, borderBottomWidth: 2, borderStyle: 'solid', borderColor: c.edge, borderBottomLeftRadius: 12 } }, goes: { '::after': { content: '""', position: 'absolute', left: 19, top: 0, bottom: 0, width: 2, backgroundColor: c.edge } },
+  branch: { position: 'relative', paddingTop: 8, paddingLeft: 50, '::before': { content: '""', position: 'absolute', left: 19, top: 0, width: 25, height: 29, borderWidth: 0, borderLeftWidth: 2, borderBottomWidth: 2, borderStyle: 'solid', borderColor: c.edge, borderBottomLeftRadius: 12 } }, goes: { '::after': { content: '""', position: 'absolute', left: 19, top: 0, bottom: 0, width: 2, backgroundColor: c.edge } },
   media: { width: 'min(320px, 100%)', marginTop: 6, borderRadius: 12, overflow: 'hidden' }, thumb: { position: 'relative', width: 96, height: 96, borderRadius: 12, overflow: 'hidden' }, drop: { position: 'absolute', top: 4, right: 4, width: 28, height: 28, backgroundColor: { default: '#14171fd9', ':hover': '#14171f' }, color: '#ffffff' },
   form: { display: 'flex', alignItems: 'end', gap: 4 }, input: { borderRadius: 24, minHeight: 44, backgroundColor: c.inset, borderColor: { default: 'transparent', ':hover': c.field, ':focus-visible': c.link }, paddingBlock: 10 }, formAvatar: { marginRight: 6, alignSelf: 'start' },
 });

@@ -103,7 +103,7 @@ export function Gallery({ media, of, auto, sound, onSmall }: { media: Shown[]; o
     </>
   );
 }
-const pad = stylex.create({ rest: { display: 'grid', gap: 8, paddingTop: 14, paddingInline: { default: 24, [bp.phone]: 16 } } });
+const pad = stylex.create({ rest: { display: 'grid', gap: 8, paddingTop: 12, paddingInline: { default: 16, [bp.phone]: 16 } } });
 const Rest = ({ children }: { children: ReactNode }) => <div {...stylex.props(pad.rest)}>{children}</div>;
 /** Imagem parada de um vídeo, para miniaturas. */
 export function Still({ m }: { m: MediaUse }) { const src = useMediaUrl(m.id), thrifty = saving(usePrefs()); return <><video src={src && `${src}#t=${m.cover ?? (m.from ?? 0) + 0.1}`} muted playsInline preload={thrifty ? 'none' : 'metadata'} tabIndex={-1} aria-hidden {...stylex.props(s.img, s.filter(filterCss(m.filter)))} /><span {...stylex.props(s.bigPlay)} style={{ width: 44, height: 44, pointerEvents: 'none' }}><Icon as={Play} size={20} filled /></span></>; }

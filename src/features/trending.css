@@ -1,4 +1,4 @@
 /* Assuntos do momento, na coluna do lado: lugar, etiqueta e quem fala disso. */
-.a-alta { margin: -8px -12px; } .a-alta a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: 12px; transition: background-color .22s; } .a-alta a:hover { background: var(--hover); } .a-alta a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.a-alta { margin: -8px -12px; } .a-alta a { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 12px; border-radius: 12px; transition: background-color .22s; } .a-alta a:hover { background: var(--hover); } .a-alta a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
 .a-lugar { flex: none; width: 16px; color: var(--muted); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; } .a-alta li:first-child .a-lugar { color: var(--link); }
 .a-diz { flex: 1; min-width: 0; line-height: 1.35; } .a-diz b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 700; } .a-diz small { color: var(--muted); font-size: 13px; }

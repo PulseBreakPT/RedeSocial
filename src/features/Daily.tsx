@@ -10,8 +10,8 @@ import { topicWord } from './topic';
 
 const s = stylex.create({
   box: {
-    display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16,
-    padding: { default: 24, [bp.phone]: 16 }, color: c.link, backgroundColor: c.paper,
+    display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12,
+    padding: { default: 16, [bp.phone]: 16 }, color: c.link, backgroundColor: c.paper,
   },
   head: { display: 'grid', gap: 8 },
   label: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700 },
@@ -24,12 +24,12 @@ const s = stylex.create({
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 4, borderRadius: 6,
   },
   foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  lock: { display: 'flex', alignItems: 'center', gap: 8, flexBasis: '100%', color: c.second, fontSize: 14, fontWeight: 600 }, thin: { display: 'flex', alignItems: 'center', gap: 12, paddingBlock: 12 },
+  lock: { display: 'flex', alignItems: 'center', gap: 8, flexBasis: '100%', color: c.second, fontSize: 14, fontWeight: 600 }, thin: { display: 'flex', alignItems: 'center', gap: 8, paddingBlock: 8 },
   status: { color: c.muted, fontSize: 14, fontWeight: 500 },
   acts: { display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginInlineStart: 'auto' },
   reply: { borderRadius: 99, paddingInline: 16 },
-  list: { display: 'grid', gap: 12, color: c.ink },
-  said: { display: 'flex', alignItems: 'flex-start', gap: 12 },
+  list: { display: 'grid', gap: 8, color: c.ink },
+  said: { display: 'flex', alignItems: 'flex-start', gap: 8 },
   words: { paddingBlock: 8, paddingInline: 12, borderRadius: 16, backgroundColor: c.inset, fontSize: 16, lineHeight: 1.4, overflowWrap: 'anywhere' },
   text: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
 });

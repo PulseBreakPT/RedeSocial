@@ -18,11 +18,11 @@ const s = stylex.create({
   // Ao alcance do polegar no telemóvel, e a meio do olhar no computador.
   box: { position: 'fixed', inset: 0, margin: 'auto', marginTop: { default: '12dvh', [bp.phone]: 'auto' }, marginBottom: { default: 'auto', [bp.phone]: 'calc(var(--teclado, 0px) + 10px + env(safe-area-inset-bottom))' }, padding: 0, width: { default: 'min(580px, calc(100vw - 32px))', [bp.phone]: 'calc(100vw - 20px)' }, maxWidth: 'none', maxHeight: { default: 'min(560px, 76dvh)', [bp.phone]: 'calc(100dvh - var(--teclado, 0px) - 40px - env(safe-area-inset-top))' }, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 24, overflow: 'hidden', backgroundColor: c.paper, color: c.ink, boxShadow: c.float, '::backdrop': { backgroundColor: '#14171f80' } },
   in: { display: 'flex', flexDirection: { default: 'column', [bp.phone]: 'column-reverse' }, maxHeight: 'inherit' },
-  ask: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, paddingLeft: 20, paddingRight: 8, color: c.muted, borderStyle: 'solid', borderColor: c.edge, borderWidth: 0, borderBottomWidth: { default: 1, [bp.phone]: 0 }, borderTopWidth: { default: 0, [bp.phone]: 1 } },
+  ask: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, minHeight: 60, paddingLeft: 16, paddingRight: 8, color: c.muted, borderStyle: 'solid', borderColor: c.edge, borderWidth: 0, borderBottomWidth: { default: 1, [bp.phone]: 0 }, borderTopWidth: { default: 0, [bp.phone]: 1 } },
   input: { flexGrow: 1, minHeight: 48, padding: 0, borderWidth: 0, outline: 'none', backgroundColor: 'transparent', color: c.ink, fontSize: 16, '::placeholder': { color: c.muted, opacity: 1 } },
   list: { flexGrow: 1, overflowY: 'auto', overscrollBehavior: 'contain', padding: 8 },
-  name: { padding: '12px 12px 4px', fontSize: 13, fontWeight: 600, color: c.muted },
-  row: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 48, paddingInline: 12, borderRadius: 12, fontSize: 16, fontWeight: 500, color: c.ink, cursor: 'pointer' }, on: { backgroundColor: c.hover },
+  name: { padding: '8px 12px 4px', fontSize: 13, fontWeight: 600, color: c.muted },
+  row: { display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 48, paddingInline: 12, borderRadius: 12, fontSize: 16, fontWeight: 500, color: c.ink, cursor: 'pointer' }, on: { backgroundColor: c.hover },
   what: { flexGrow: 1, minWidth: 0 }, note: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 400, lineHeight: 1.3, paddingBottom: 3 }, face: { display: 'grid', placeItems: 'center', width: 32, height: 32, flexShrink: 0 },
   key: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, paddingBlock: 2, borderRadius: 6, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, color: c.muted, fontSize: 12 }, enter: { color: c.muted },
 });

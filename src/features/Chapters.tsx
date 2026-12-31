@@ -16,7 +16,7 @@ import { Rail, Suggestions } from './people';
 import { Slot } from './PostList';
 
 const s = stylex.create({
-  open: { paddingTop: 16, paddingBottom: 4 }, all: { marginRight: -10 }, bare: { borderTopWidth: 0 }, clips: { borderTopWidth: 0, paddingBottom: 16 },
+  open: { paddingTop: 12, paddingBottom: 4 }, all: { marginRight: -10 }, bare: { borderTopWidth: 0 }, clips: { borderTopWidth: 0, paddingBottom: 12 },
   item: { flexShrink: 0, scrollSnapAlign: 'start' }, clip: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 148, height: 236, padding: 16, borderRadius: 16, color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineOffset: 2 }, photo: { position: 'absolute', inset: 0, '::after': { content: '""', position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(#11111166, #11111133 40%, #111111b3)' } },
   say: { position: 'relative', fontFamily: font.big, fontSize: 20, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', overflowWrap: 'anywhere' }, by: { position: 'relative', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600 },
 });
@@ -49,7 +49,7 @@ export function chapters(list: Post[], done: boolean, go: (scope: string) => voi
   list.forEach((p, i) => {
     // O que se acaba de publicar chega sem parte: é da tua gente.
     const part = p.part ?? 'gente', turn = part !== last;
-    if (!i && part !== 'gente' && list.some((k) => k.part === 'antes' && k.author.friendship === 'amigo')) put(i, 'em-dia', <Slot><Card><Pad><Line gap={12}><Icon as={CircleCheck} size={24} /><div><Text kind="strong">{t('Estás a par da tua gente')}</Text><Text kind="muted">{t('O que já viste está mais abaixo.')}</Text></div></Line></Pad></Card></Slot>);
+    if (!i && part !== 'gente' && list.some((k) => k.part === 'antes' && k.author.friendship === 'amigo')) put(i, 'em-dia', <Slot><Card><Pad><Line gap={8}><Icon as={CircleCheck} size={24} /><div><Text kind="strong">{t('Estás a par da tua gente')}</Text><Text kind="muted">{t('O que já viste está mais abaixo.')}</Text></div></Line></Pad></Card></Slot>);
     if (i ? turn || run === 5 : part !== 'gente') { next(i); run = 0; } run++;
     // O feed começa logo pela tua gente: o nome da parte só faz falta quando muda.
     if (turn) { if (i || part !== 'gente') put(i, `${part}${i}`, <Opening part={part} again={had.has(part)} go={go} />); had.add(part); last = part; }

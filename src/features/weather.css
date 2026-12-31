@@ -15,7 +15,7 @@
 .t-ceu[data-noite][data-ceu='chuva'], .t-ceu[data-noite][data-ceu='chuviscos'] { --alto: #10213f; --baixo: #234468; }
 .t-ceu[data-noite][data-ceu='trovoada'] { --alto: #1f1636; --baixo: #42316a; --astro: #ffd166; }
 
-.t-dica { padding: 14px 18px; border-radius: 16px; background: color-mix(in srgb, var(--tom) 14%, transparent); }
+.t-dica { padding: 12px 18px; border-radius: 16px; background: color-mix(in srgb, var(--tom) 14%, transparent); }
 /* Cada símbolo a duas cores: a nuvem é nuvem, e o que traz com ela tem a sua. */
 .t-icone { color: var(--tom); }
 .t-icone[data-ceu='poucas']:not([data-noite]) path:last-child, .t-icone:is([data-ceu='chuviscos'], [data-ceu='chuva'], [data-ceu='neve'], [data-ceu='trovoada']) path:first-child { stroke: light-dark(#5f7896, #a9bdd6); }

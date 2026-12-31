@@ -12,5 +12,5 @@
 @media (prefers-reduced-motion: reduce) { .p-cara, .p-cara i, .p-vias span { transition: none; } }
 
 /* O que se envia, à vista de quem escolhe. */
-.p-previa { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; background: var(--inset); } .p-previa > span { flex: none; display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border-radius: 12px; color: #fff; } .p-previa p { min-width: 0; font-size: 14px; } .p-previa b { display: block; } .p-previa small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--second); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.p-previa { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 16px; background: var(--inset); } .p-previa > span { flex: none; display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border-radius: 12px; color: #fff; } .p-previa p { min-width: 0; font-size: 14px; } .p-previa b { display: block; } .p-previa small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--second); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .p-vias { overflow-x: auto; scrollbar-width: none; } .p-vias button { min-width: 72px; }

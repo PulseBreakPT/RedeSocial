@@ -21,7 +21,7 @@ import { HooksEditor } from './people-extras';
 import { INK } from './ink';
 import { Previa, seenBy } from './pessoas/Previa';
 
-const s = stylex.create({ form: { display: 'grid', gap: 16, borderWidth: 0, padding: 0, margin: 0, minWidth: 0 }, grow: { flexGrow: 1 }, top: { marginBottom: 16 }, away: { display: 'none' } });
+const s = stylex.create({ form: { display: 'grid', gap: 12, borderWidth: 0, padding: 0, margin: 0, minWidth: 0 }, grow: { flexGrow: 1 }, top: { marginBottom: 12 }, away: { display: 'none' } });
 const FIELD: Record<string, string> = { name: 'Nome', handle: 'Nome de utilizador', bio: 'Sobre ti', work: 'Trabalho', city: 'Cidade', pronouns: 'Pronomes', photo: 'Fotografia', cover: 'Capa' };
 /** O que mudei no perfil, e o que lá estava antes. Só o próprio vê. */
 export function Changes({ onClose }: { onClose: () => void }) { const { data, error } = useGet('getMyChanges'); return <Dialog title={t('O que foste mudando no perfil')} onClose={onClose}><Stack><Text kind="muted">{t('Só tu vês esta lista.')}</Text>{error ? <Text>{error.message}</Text> : data && !data.length ? <Text>{t('Ainda está tudo como no primeiro dia.')}</Text> : <ul>{data?.map((k, i) => <Row key={i} flat title={t(FIELD[k.what] ?? k.what)} sub={`${ago(k.at)}${k.what === 'photo' || k.what === 'cover' ? '' : `, ${k.was ? t('antes: {v}', { v: k.was }) : t('antes não tinha nada')}`}`} />)}</ul>}</Stack></Dialog>; }

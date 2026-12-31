@@ -9,7 +9,7 @@ import { bp, c } from '../theme/tokens.stylex';
 import { Avatar, Card, IconButton } from '../ui/controls';
 
 const s = stylex.create({
-  invite: { display: 'flex', alignItems: 'center', gap: '0 12px', paddingBlock: 12, paddingInline: 16 },
+  invite: { display: 'flex', alignItems: 'center', gap: '0 8px', paddingBlock: 8, paddingInline: 16 },
   // O convite é já o princípio da frase, no corpo em que ela vai sair.
   ask: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 44, paddingInline: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', fontSize: 16, fontWeight: 500, color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: c.inset, ':hover': c.hover }, transitionProperty: 'color', transitionDuration: '220ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, borderRadius: 99 }, wide: { display: { default: 'grid', [bp.phone]: 'none' } }, quick: { display: 'flex', marginRight: { default: 0, [bp.phone]: -10 } },
 });

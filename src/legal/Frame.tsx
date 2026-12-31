@@ -19,16 +19,16 @@ import { Mark, Wordmark } from '../ui/Mark';
 
 const s = stylex.create({
   page: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--m)' },
-  stage: { paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 24, [bp.phone]: 14 }, paddingBottom: { default: 32, [bp.phone]: 20 }, backgroundColor: c.deck, color: c.ink },
+  stage: { paddingInline: { default: 32, [bp.phone]: 18 }, paddingTop: { default: 16, [bp.phone]: 12 }, paddingBottom: { default: 24, [bp.phone]: 16 }, backgroundColor: c.deck, color: c.ink },
   wide: { width: '100%', maxWidth: { default: 1100, '@media (min-width: 1400px)': 1296 }, marginInline: 'auto' },
-  bar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBottom: { default: 40, [bp.phone]: 20 } },
-  brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, borderRadius: 12, fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 3 },
+  bar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: { default: 24, [bp.phone]: 16 } },
+  brand: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 12, fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 3 },
   h1: { fontSize: { default: 49, [bp.compact]: 39, [bp.phone]: 31 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.06em', textWrap: 'balance' },
   lead: { marginTop: 8, maxWidth: '64ch', fontSize: 16, lineHeight: 1.5, color: c.second },
-  sheet: { flexGrow: 1, paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 56, [bp.phone]: 24 }, borderRadius: '24px 24px 0 0', backgroundColor: 'var(--mesa)', color: c.ink },
-  split: { display: 'grid', gridTemplateColumns: { default: '252px minmax(0, 820px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: 16, [bp.compact]: 16 } },
+  sheet: { flexGrow: 1, paddingInline: { default: 32, [bp.phone]: 18 }, paddingTop: { default: 20, [bp.phone]: 18 }, paddingBottom: { default: 40, [bp.phone]: 16 }, borderRadius: '24px 24px 0 0', backgroundColor: 'var(--mesa)', color: c.ink },
+  split: { display: 'grid', gridTemplateColumns: { default: '252px minmax(0, 820px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: 12, [bp.compact]: 12 } },
   nav: { position: { default: 'sticky', [bp.compact]: 'relative' }, top: { default: 12, [bp.compact]: 0 }, display: 'flex', flexDirection: { default: 'column', [bp.compact]: 'row' }, gap: { default: 2, [bp.compact]: 8 }, overflowX: { default: null, [bp.compact]: 'auto' } },
-  link: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, paddingInline: 14, borderRadius: 12, fontSize: 16, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', [bp.compact]: c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
+  link: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, paddingInline: 14, borderRadius: 12, fontSize: 16, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', [bp.compact]: c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
   on: { backgroundColor: 'var(--pick)', color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' }, fontWeight: 600 },
 });
 

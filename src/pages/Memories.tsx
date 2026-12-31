@@ -29,7 +29,7 @@ type Tab = 'dia' | 'linha' | 'albuns' | 'capsulas';
 const ago = (since: number) => { const n = howLong(since).text; return n === t('Desde hoje') ? n : t('Há {n}', { n }); };
 function Old() {
   const { data } = useGet('getPeople'), list = data?.filter((p) => p.friendship === 'amigo').sort((a, b) => (a.since ?? Infinity) - (b.since ?? Infinity)).slice(0, 6) ?? [];
-  return list.length ? <Card><Pad><Heading>{t('Com quem já tens história')}</Heading></Pad><ul className="x-amigos">{list.map((p) => <li key={p.id}><Go to={`/nos/${p.id}`}><Avatar who={p} size={64} presence /><b>{firstName(p.name)}</b><small>{p.since ? ago(p.since) : t('Ver o que têm em comum')}</small></Go></li>)}</ul></Card> : null;
+  return list.length ? <Card><Pad><Heading>{t('Com quem já tens história')}</Heading></Pad><ul className="x-amigos">{list.map((p) => <li key={p.id}><Go to={`/nos/${p.id}`}><Avatar who={p} size={48} presence /><b>{firstName(p.name)}</b><small>{p.since ? ago(p.since) : t('Ver o que têm em comum')}</small></Go></li>)}</ul></Card> : null;
 }
 export default function Memories() {
   const [at, setAt] = useView<Tab>('ver', 'dia', ['dia', 'linha', 'albuns', 'capsulas']), id = useSearchParams()[0].get('id') ?? undefined, go = useNavigate(), { data, error } = useGetIf(at === 'dia', 'getMemories'), chat = useOpenChat(), now = new Date().getFullYear();

@@ -33,7 +33,7 @@ export function Bring({ e, inside }: { e: Meeting; inside: boolean }) {
   };
   return <Card label={t('Quem leva o quê')}><Pad><Heading>{t('Quem leva o quê')}</Heading><Text kind="muted">{!e.bring.length ? t('Junta o que faz falta. Cada um fica com o que puder levar.') : left ? plural(left, 'coisa por levar', 'coisas por levar') : t('Está tudo entregue.')}</Text></Pad>
     <ul>{e.bring.map((b) => <Row key={b.id} lead={b.who && <Avatar who={b.who} size={40} />} title={b.what} sub={b.mine ? t('Levas tu') : b.who ? t('{name} leva', { name: firstName(b.who.name) }) : b.taken ? t('Alguém leva') : t('Falta quem leve')}>{inside && (!b.taken || b.mine) && <Button small variant={b.mine ? 'danger' : 'yes'} aria-pressed={b.mine} onClick={() => go.mutate({ id: e.id, item: b.id, on: !b.mine })}>{b.mine ? t('Largar') : t('Levo eu')}</Button>}{b.canDrop && <IconButton label={t('Tirar {what} da lista', { what: b.what })} icon={Trash2} bad size={18} onClick={() => go.mutate({ id: e.id, item: b.id, drop: true })} />}</Row>)}</ul>
-    {inside && <Pad><form onSubmit={add}><Line gap={12} end><Field label={t('Juntar à lista')} maxLength={60} value={what} style={s.grow} onChange={(k) => { revision.current++; set(k.target.value); }} /><Button variant="primary" type="submit" disabled={!what.trim() || addItem.isPending}>{addItem.isPending ? t('A juntar…') : t('Juntar')}</Button></Line></form></Pad>}
+    {inside && <Pad><form onSubmit={add}><Line gap={8} end><Field label={t('Juntar à lista')} maxLength={60} value={what} style={s.grow} onChange={(k) => { revision.current++; set(k.target.value); }} /><Button variant="primary" type="submit" disabled={!what.trim() || addItem.isPending}>{addItem.isPending ? t('A juntar…') : t('Juntar')}</Button></Line></form></Pad>}
   </Card>;
 }
 /** O álbum de quem lá esteve. Abre à hora marcada e só quem foi o vê. */
@@ -49,5 +49,5 @@ export function SkyThere({ e }: { e: Meeting }) {
   const { data, isLoading } = useGetIf(!!e.place && !e.cancelled && !e.days && e.at > Date.now(), 'getEventSky', { id: e.id });
   // O lugar fica guardado enquanto se espera, para o que está por baixo não saltar.
   if (isLoading && e.place && e.at < Date.now() + 9 * 864e5) return <div aria-hidden style={{ height: 24 }} />;
-  return data ? <Line gap={12}><span style={{ display: 'flex', color: skyTint(data.sky, data.night) }}><Icon as={skyIcon(data.sky, data.night)} /></span><Text>{t('{temp} e {sky} em {city}, a essa hora', { temp: degrees(data.temp), sky: skyName(data.sky).toLowerCase(), city: data.city })}{data.by === REVIEW_WEATHER_SOURCE && ` · ${t('Dados sintéticos de revisão')}`}</Text></Line> : null;
+  return data ? <Line gap={8}><span style={{ display: 'flex', color: skyTint(data.sky, data.night) }}><Icon as={skyIcon(data.sky, data.night)} /></span><Text>{t('{temp} e {sky} em {city}, a essa hora', { temp: degrees(data.temp), sky: skyName(data.sky).toLowerCase(), city: data.city })}{data.by === REVIEW_WEATHER_SOURCE && ` · ${t('Dados sintéticos de revisão')}`}</Text></Line> : null;
 }
