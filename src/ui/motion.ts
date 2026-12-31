@@ -2,8 +2,17 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type PointerEvent, type RefObject } from 'react';
 import { getPrefs } from '../lib/prefs';
 
+let where = '', since = 0;
+/** A página acabou de abrir e ainda lhe estão a chegar partes. O que chega nesse bocado acende-se no sítio: arrumar tudo à vista a cada resposta parecia uma página a tremer. */
+export const arriving = () => { const now = performance.now(); if (location.pathname !== where) { where = location.pathname; since = now; } return now - since < 1200; };
 export const still = () => getPrefs().calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const clamp = (n: number, max: number) => Math.max(-max, Math.min(max, n));
+
+const marks = new Map<string, number>();
+/** Diz a toda a página que uma peça está à vista, com um atributo no `<html>`. É isto em vez de `html:has(…)`: com essa regra, tudo o que entra ou sai da página obriga a refazer os estilos de todos os elementos. */
+export function useMark(name: string, on = true) {
+  useLayoutEffect(() => { if (!on) return; const root = document.documentElement, n = (k: number) => { const now = (marks.get(name) ?? 0) + k; marks.set(name, now); root.toggleAttribute(name, now > 0); }; n(1); return () => n(-1); }, [name, on]);
+}
 
 /** Botão magnético: segue o rato até 5 px e o rótulo vai mais longe do que ele. Voltam ao lugar quando o rato sai. */
 export const magnet = {
@@ -23,11 +32,11 @@ export function useGlide<T extends HTMLElement>(selector: string, fit?: (pill: H
     const p = pill.current, on = box.current?.querySelector<HTMLElement>(selector); if (!p) return;
     if (!on) { p.style.opacity = '0'; return; }
     const jump = snap || p.style.opacity !== '1', x = on.offsetLeft, y = on.offsetTop, w = on.offsetWidth, h = on.offsetHeight, goal = `${x} ${y} ${w} ${h}`; if (!jump && p.dataset.em === goal) return;
-    // A frente chega primeiro e a traseira apanha-a: a meio do caminho a marca cobre os dois.
-    const look = getComputedStyle(p), [a = 0, b = 0] = look.translate.split(' ').map(parseFloat), from = { x: a, y: b || 0, w: parseFloat(look.width), h: parseFloat(look.height) }; p.dataset.em = goal; p.style.transition = 'none';
-    Object.assign(p.style, { opacity: '1', width: `${w}px`, height: `${h}px`, translate: `${x}px ${y}px` }); fit?.(p, on, box.current!);
-    p.getAnimations?.().forEach((k) => k.cancel()); if (jump || still() || !p.animate) return; const at = (x: number, y: number, w: number, h: number) => ({ translate: `${x}px ${y}px`, width: `${w}px`, height: `${h}px` }), l = Math.min(from.x, x), t = Math.min(from.y, y);
-    p.animate([{ ...at(from.x, from.y, from.w, from.h), easing: 'ease-out' }, { ...at(l, t, Math.max(from.x + from.w, x + w) - l, Math.max(from.y + from.h, y + h) - t), offset: 0.42, easing: 'cubic-bezier(.3,.3,.1,1)' }, at(x, y, w, h)], 460);
+    // A frente chega primeiro e a traseira apanha-a: a meio do caminho a marca cobre os dois. Só se desloca e escala, para correr fora da linha onde a página se refaz.
+    const from = jump || still() ? undefined : p.getBoundingClientRect(), host = from && box.current!.getBoundingClientRect(), dx = from ? from.left - host!.left - box.current!.clientLeft + box.current!.scrollLeft : 0, dy = from ? from.top - host!.top - box.current!.clientTop + box.current!.scrollTop : 0; p.dataset.em = goal; p.style.transition = 'none';
+    Object.assign(p.style, { opacity: '1', width: `${w}px`, height: `${h}px`, translate: `${x}px ${y}px`, transformOrigin: '0 0' }); fit?.(p, on, box.current!);
+    p.getAnimations?.().forEach((k) => k.cancel()); if (!from || !p.animate || !w || !h) return; const at = (l: number, t: number, wide: number, tall: number) => ({ transform: `translate(${l - x}px, ${t - y}px) scale(${wide / w}, ${tall / h})` }), l = Math.min(dx, x), t = Math.min(dy, y);
+    p.animate([{ ...at(dx, dy, from.width, from.height), easing: 'ease-out' }, { ...at(l, t, Math.max(dx + from.width, x + w) - l, Math.max(dy + from.height, y + h) - t), offset: 0.42, easing: 'cubic-bezier(.3,.3,.1,1)' }, { transform: 'none' }], 460);
   }, [selector, fit]);
   useLayoutEffect(() => place(false));
   // Ao mudar de tamanho acompanha logo, sem deslizar. A primeira chamada do observador é só o tamanho inicial.
@@ -41,17 +50,14 @@ export function useHandoff(ref: RefObject<HTMLElement | null>) {
     const el = ref.current!;
     return () => {
       const host = el.parentElement; if (!host || !el.animate || still()) return;
-      const r = el.getBoundingClientRect(), before = new Set(host.children), ghost = el.cloneNode(true) as HTMLElement;
+      const r = el.getBoundingClientRect(); if (r.width < 40 || r.height < 8) return; const before = new Set(host.children), ghost = el.cloneNode(true) as HTMLElement;
       queueMicrotask(() => {
         if (el.isConnected || !host.isConnected) return;
         const fresh = [...host.children].filter((x) => !before.has(x)).flatMap((x) => (getComputedStyle(x).display === 'contents' ? [...x.children] : [x])); if (!fresh.length) return;
-        // Um brilho passa da esquerda para a direita: atrás dele fica o conteúdo, à frente ainda está o esqueleto.
-        const sweep = (x: Element, a: string, b: string) => { const mask = `linear-gradient(90deg, ${a} 46%, ${b} 54%)`; return x.animate([{ maskImage: mask, maskSize: '220% 100%', maskPosition: '100% 0' }, { maskImage: mask, maskSize: '220% 100%', maskPosition: '0% 0' }], { duration: 460, easing: 'ease-out', fill: x === ghost ? 'forwards' : 'none' }); };
-        fresh.slice(0, 8).forEach((x) => sweep(x, '#000', 'transparent'));
         ghost.removeAttribute('aria-label'); ghost.removeAttribute('aria-busy'); ghost.setAttribute('aria-hidden', 'true');
         Object.assign(ghost.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', zIndex: '4', pointerEvents: 'none' });
-        document.body.append(ghost); const shine = document.createElement('i'); Object.assign(shine.style, { position: 'absolute', insetBlock: '0', left: '0', width: '30%', background: 'linear-gradient(90deg, transparent, light-dark(#ffffffcc, #ffffff24), transparent)' }); ghost.style.overflow = 'hidden'; ghost.append(shine); shine.animate([{ translate: '-60% 0' }, { translate: '300% 0' }], { duration: 460, easing: 'ease-out' });
-        const bye = sweep(ghost, 'transparent', '#000'); bye.onfinish = bye.oncancel = () => ghost.remove();
+        // O conteúdo já lá está inteiro por baixo: só o esqueleto se esbate, numa camada à parte. Com máscaras, cada passo voltava a pintar as publicações todas.
+        document.body.append(ghost); ghost.getAnimations({ subtree: true }).forEach((k) => k.cancel()); const bye = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }); bye.onfinish = bye.oncancel = () => ghost.remove();
       });
     };
   }, [ref]);

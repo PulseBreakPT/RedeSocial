@@ -6,7 +6,7 @@
 .n-folha::backdrop { background: #14171f99; opacity: 0; transition: opacity .4s, overlay .4s allow-discrete, display .4s allow-discrete; } .n-folha:popover-open::backdrop { opacity: 1; } @starting-style { .n-folha:popover-open::backdrop { opacity: 0; } }
 /* As ações vêm em blocos: o que se usa mais em quadros, o resto em linhas, e o que não se desfaz à parte. */
 [data-blocos]:popover-open { display: grid; align-content: start; gap: 8px; } .n-folha[data-blocos] { padding-inline: 12px; background: light-dark(#e9ecf2, #0f1117); }
-.n-bloco { overflow: hidden; border-radius: 16px; background: light-dark(#fff, #1d2029); } .n-bloco > * + * { border-top: 1px solid light-dark(#eceff4, #2b2f3a); }
+.n-bloco { overflow: hidden; border-radius: 16px; background: light-dark(#fff, #1d2029); } .n-bloco > :where(:not(:first-child)) { border-top: 1px solid light-dark(#eceff4, #2b2f3a); }
 .n-bloco > :is([role^=menuitem], [role=option]) { min-height: 48px; gap: 12px; padding: 8px 16px; border-radius: 0; } .n-bloco > :focus-visible { border-radius: 16px; } .n-folha .n-bloco > :is([role^=menuitem], [role=option]) { min-height: 56px; } .n-bloco > :is([role^=menuitem], [role=option]):active { background: var(--hover); }
 .n-bloco > [role^=menuitem] > svg:first-child { width: 22px; height: 22px; }
 .n-folha > [role=group]:not(.n-grelha) { justify-content: space-between; padding: 8px; border-radius: 16px; background: light-dark(#fff, #1d2029); }

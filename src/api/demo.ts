@@ -63,7 +63,7 @@ export async function demo(): Promise<Backend> {
     hit: () => {}, closed: () => {}, passkeys: () => import('../../core/passkeys'),
   });
   const pause = () => (testing ? undefined : new Promise((r) => setTimeout(r, 40 + Math.random() * 60)));
-  const file = (id: string): Promise<string | undefined> => { const u = urls.get(id) ?? PHOTOS[id]; if (u) return Promise.resolve(u); const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); };
+  const file = (id: string): string | Promise<string | undefined> => { const u = urls.get(id) ?? PHOTOS[id]; if (u) return u; const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); };
   return {
     async rpc(name, input) { await pause(); if (!knows(name)) addOps((await import('../../core/tarde')).late); const x = ctx(), out = await call(x, name, input); react(x, me, name, (input ?? {}) as Record<string, unknown>, out, keep); return structuredClone(out); },
     async auth(name, input) { await pause(); const a = enter(), out = await authCall(a, name, input), now = await mine(); if (now !== me) { me = now; if (name === 'register') welcome(ctx(), me); } await flush(); return out; },

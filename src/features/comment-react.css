@@ -11,7 +11,7 @@
 
 .r-quantas { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin-left: auto; color: var(--second); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .r-quantas::after { content: ''; position: absolute; inset: -8px; }
-.r-quantas > span { display: flex; } .r-quantas svg + svg { margin-left: -5px; }
+.r-quantas > span { display: flex; } .r-quantas svg:where(:not(:first-of-type)) { margin-left: -5px; }
 
 /* Um comentário é uma linha de conversa: quem, há quanto tempo, e o que disse. Sem caixa à volta. */
 .r-linha { display: flex; align-items: start; gap: 4px; } .r-linha > :last-child { flex: none; margin: -8px -8px 0 auto; }

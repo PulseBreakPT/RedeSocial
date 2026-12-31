@@ -10,6 +10,11 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 4. **O aparelho decide a quantidade.** `measure()` mede as imagens enquanto se mexe na página. Duas medidas más seguidas ligam `data-leve`: saem o desfoque, a luz, a profundidade e as ondas. Quatro boas voltam a pô-los. Nas definições escolhe-se à mão.
 5. **Sem movimento, nada se perde.** Com «Menos movimento» ou a preferência do sistema, tudo tem uma versão parada com a mesma informação.
 6. **Vibrar tem significado.** Só `feel()` em `src/lib/touch.ts` chama a vibração, sempre pelo nome do que aconteceu, e respeita a preferência.
+7. **Só andam `translate`, `scale`, `transform` e `opacity`.** São as únicas que a placa gráfica faz sozinha. Quem muda de tamanho passa logo ao tamanho final e o resto desliza até lá (`slip` e `stretch` em `ui/life.ts`, `useGlide`, a folha em `sheets.ts`). `width`, `height`, `grid-template-rows` e cores a meio de um movimento obrigam a refazer a página a cada imagem. `clip-path` só em peças pequenas ou numa camada à parte.
+8. **Uma peça, um dono.** O que está dentro de um `data-fluxo` é arrumado por `settle`; fora dele, por `ui/life.ts`. Dois motores a mexer na mesma caixa davam saltos.
+9. **Com a página a andar, o resto espera.** `hold` em `ui/motor/lock.ts` segura as respostas do servidor até a página chegar, no máximo 300 ms. Sem isto, o esqueleto dava lugar ao conteúdo a meio, o navegador perdia as peças que voam e cortava a transição. E o que chega no primeiro segundo da página acende-se no sítio, sem empurrar nada (`arriving` em `ui/motion.ts`).
+10. **Abre-se com o que já se sabe.** Quem já apareceu numa lista tem nome e cara (`met` em `api/queries.ts`): a página dessa pessoa, comunidade ou encontro abre com isso. A página de espera e a página cheia são a mesma peça (`opening` em `layout/Page.tsx`), por isso nada volta a animar quando o resto chega.
+11. **Nenhuma regra de estilo obriga a refazer tudo.** `html:has(…)`, `body:has(…)`, irmãos sem dono (`> * + *`), `:active-view-transition` e `::selection` no `<html>` faziam o navegador rever todos os elementos a cada toque. Em vez disso, `useMark` põe um atributo no `<html>`, e as listas usam `:where(:not(:first-child))`. `ui/nomes.test.ts` recusa as antigas.
 
 ## Onde está cada peça
 
@@ -41,20 +46,22 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 | 37 | Menu do computador a encolher e a alargar | `ui/motor/nav.ts` `widen` | Muda logo |
 | 32 | De lado no conteúdo: separador seguinte ou página anterior | `ui/motor/nav.ts` `sideways` | Troca imediata |
 | 33 | Botão + que cresce para um menu | `layout/Quick.tsx` | Abre no sítio |
-| 34 | Menu que empurra o ecrã | `layout/Drawer.tsx`, `motor.css` | Abre no sítio |
+| 34 | Menu que empurra o ecrã, só com deslocação | `layout/Drawer.tsx`, `motor.css` | Abre no sítio |
 | 35 | Triângulo seguro | `ui/aim.ts` | Igual |
 | 38 | Roda do rato com inércia; a placa tátil e o dedo ficam com a do sistema | `ui/motor/glide.ts` | Scroll normal |
-| 39 | Nada aparece do nada: a caixa em que se carrega cresce até ser a página, e ao voltar a página encolhe para ela. Com ela viajam a fotografia e a cara | `ui/motor/flight.ts` | Troca imediata |
+| 39 | Nada aparece do nada: a caixa em que se carrega cresce até ser a página, e ao voltar a página encolhe para ela. Com ela viajam a fotografia e a cara. Partem já com o tamanho final e só mudam de escala | `ui/motor/flight.ts`, `ui/motor/lift.ts` | Troca imediata |
 | 40 | Menus, listas, calendários e avisos nascem do botão e voltam a entrar nele | `ui/bloom.ts`, `ui/Drop.tsx`, `layout/Bells.tsx` | Abre no sítio |
-| 41 | Janelas nascem do botão que as abriu | `ui/motor/sheets.ts` `morph` | Abre no sítio |
+| 41 | No computador, as janelas nascem do botão que as abriu; no telemóvel sobem de baixo | `ui/motor/sheets.ts` `morph` | Abre no sítio |
 | 42 | Barra de baixo em pílula, solta do fundo, que encolhe com o scroll; cada ícone tem o seu gesto | `layout/Shell.tsx`, `ui/motor/nav.ts` `tapped` | Tamanho fixo |
 | 43 | Títulos de trás de uma máscara; capa viva que recua ao entrar (700 ms, só na chegada); grão nas capas desenhadas | `motor.css`, `pages/entry.css` | Título e capa parados |
 | 44 | Cena presa em «Tu e…»: as caras juntam-se e as contas enchem-se com o scroll | `pages/us.css` | Tudo à vista |
 | 45 | Interruptor que estica, coração que balança como líquido, bolha das barras de valor que tomba com a velocidade, marca dos separadores com a frente à frente | `ui/life.ts`, `ui/motion.ts` `useGlide` | Muda logo |
-| 46 | O brilho do esqueleto destapa o conteúdo | `ui/motion.ts` `useHandoff` | Troca imediata |
+| 46 | O esqueleto esbate-se por cima do conteúdo, que já lá está | `ui/motion.ts` `useHandoff` | Troca imediata |
 | 47 | Sons curtos dos gestos, desligados de origem | `ui/motor/som.ts`, Definições | Não depende do movimento |
 | 48 | O que sai também se vê sair: reações, avisos e cartões de pessoa esbatem-se no sítio | `ui/motion.ts` `parting` | Sai logo |
-| 49 | O que se desdobra abre à altura do que traz | `ui/tip.css` `details` | Abre logo |
+| 49 | O que se desdobra destapa-se, e o que está por baixo desce com ele | `ui/life.ts` `unroll` | Abre logo |
+| 50 | No telemóvel, a página nova entra por cima, da direita, e a anterior recua; entre os sítios da barra de baixo, uma sai por onde a outra entra | `motor.css`, `ui/motor/lock.ts` | Troca imediata |
+| 51 | Barras que enchem ao aparecer (sondagens, progresso) | `motor.css` `data-enche` | Cheias logo |
 | 30 | Alternativas paradas | todos, com `still()` | |
 
 O motor carrega-se depois da página (`ui/life.ts`). Antes disso, ou se falhar, tudo funciona sem ele: `lib/motor.ts` só guarda ligações opcionais.

@@ -20,7 +20,7 @@ import { Collective } from '../features/Collective';
 import { pageOf } from '../../core/paginas';
 import type { Chat, Group, GroupMember } from '../../core/types';
 import type { In } from '../api/backend';
-import { fire, useDo, useGet, useGetIf, useMe } from '../api/queries';
+import { fire, met, useDo, useGet, useGetIf, useMe } from '../api/queries';
 import { call } from '../features/call-state';
 import { ComposerInvite } from '../features/ComposerInvite';
 import { Badge, ChannelOrder, Dot, PickBadge } from '../features/group-extras';
@@ -32,7 +32,7 @@ import { PersonCheck, pickPeople } from '../features/pick';
 import { Columns, Failed, Posts } from '../features/PostList';
 import { openShareLink } from '../features/ShareDialog';
 import { lastLine } from '../features/chat-lib';
-import { Cover, Opening, Page } from '../layout/Page';
+import { Cover, opening, Page } from '../layout/Page';
 import { locale, t } from '../lib/i18n';
 import { absolute, ago, copy, count, fold, fullDate, plural } from '../lib/util';
 import { night } from '../theme/themes';
@@ -101,7 +101,10 @@ export default function GroupPage() {
   // O que há de novo conta-se à chegada; depois de se ver, a conta recomeça.
   useEffect(() => { if (!inside || tab !== 'tudo') return; setNews(g?.fresh ?? 0); const k = setTimeout(() => { if (g?.fresh) fire('seeGroup', { id }); }, 2500); return () => clearTimeout(k); /* só ao entrar */ // eslint-disable-next-line
   }, [id, inside, tab]);
-  if (error) return <DeadEnd page={t('Comunidade')} icon={DoorClosed} title={t('Não dá para abrir')}>{error.message}</DeadEnd>; if (!g) return <Opening title={t('Comunidade')}><RowsSkeleton /></Opening>;
+  if (error) return <DeadEnd page={t('Comunidade')} icon={DoorClosed} title={t('Não dá para abrir')}>{error.message}</DeadEnd>; if (!g) {
+    const early = met<Group>((x) => x.id === id && 'joined' in x && 'topic' in x);
+    return opening(early ? { title: early.name, tone: early.tone, cover: <Cover backdrop={coverStyle(early.floor ?? -1, true) ?? drawn(early.floor)} photo={early.cover} tone={early.tone} />, lead: <Avatar who={early} size={128} square />, beside: <>{early.circle ? t('Círculo') : groupKind(early)}, {groupCrowd(early)}</>, sub: <>{early.about && <p className="p-frase"><Rich text={early.about} /></p>}</> } : { title: t('Comunidade') }, <RowsSkeleton />);
+  }
   const page = !!pageOf(g), ref = { id, name: g.name }, url = absolute(`/grupos/${id}`), ring = () => pickPeople({ title: t('Convidar para {name}', { name: g.name }), yes: t('Convidar'), min: 1, onDone: (who) => invite.mutate({ id, who }) }), mine: Items = [{ label: fav.has(id) ? t('Tirar dos favoritos') : t('Pôr nos favoritos'), note: t('Aparece primeiro nas tuas comunidades'), icon: Star, on: fav.has(id), run: () => fav.set(id, !fav.has(id), fav.has(id) ? t('Já não é favorita.') : t('Fica à frente das outras.')) }, { label: hush.has(id) ? t('Voltar a avisar') : t('Silenciar avisos'), note: t('Deixamos de te avisar do que se publica aqui'), icon: hush.has(id) ? Bell : BellOff, on: hush.has(id), run: () => hush.set(id, !hush.has(id), hush.has(id) ? t('Voltamos a avisar-te.') : t('Esta comunidade já não te incomoda.')) }];
   // Num ecrã largo os canais têm uma sala só para eles: entra-se logo na conversa que tem novidades.
   if (wide && tab === 'canais' && door) return <Navigate replace to={`/grupos/${id}/canais/${door.id}`} />;

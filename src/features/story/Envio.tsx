@@ -5,11 +5,12 @@ import { createPortal } from 'react-dom';
 import { t } from '../../lib/i18n';
 import { Icon } from '../../ui/controls';
 import { Miniatura, type Face } from './Miniatura';
+import { useMark } from '../../ui/motion';
 import './envio.css';
 
 /** `part` vai de 0 a 1 enquanto o ficheiro sobe. Com ele completo falta só a rede guardar a história. */
 export function Envio({ of, part, error, onRetry, onEdit }: { of: Face; part: number; error: string; onRetry: () => void; onEdit: () => void }) {
-  const n = Math.round(part * 100), sending = part < 1;
+  const n = Math.round(part * 100), sending = part < 1; useMark('data-envio'); useMark('data-envio-falhou', !!error);
   return createPortal(
     <section className="env" data-falhou={!!error || undefined} aria-label={t('A tua história')}>
       <span className="env-capa"><Miniatura of={of} width={36} />{error && <i><Icon as={CloudOff} size={18} /></i>}</span>

@@ -30,7 +30,7 @@ article[data-p] > div { --lado: 16px; padding-bottom: 4px; }
 [data-resposta] { position: relative; align-items: flex-start; gap: 8px; padding: 4px 0 8px var(--lado); min-height: 44px; }
 [data-resposta] > :first-child { margin-left: -44px; margin-right: 8px; }
 [data-resposta] > span:last-child > span:first-child { padding: 0; background: none; font-size: .875rem; line-height: 1.45; }
-[data-resposta] > span:last-child > span + span { padding: 2px 0 0; color: var(--apoio); font-size: .8125rem; }
+[data-resposta] > span:last-child > span:where(:not(:first-of-type)) { padding: 2px 0 0; color: var(--apoio); font-size: .8125rem; }
 [data-vez] + [data-responder] { display: none; }
 [data-responder] { gap: 8px; padding-block: 4px 10px; }
 [data-responder] > span:last-child { padding: 10px 16px; border-radius: 99px; }

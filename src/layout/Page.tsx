@@ -6,12 +6,12 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { BRAND } from '../brand';
 import { deckTheme } from '../theme/themes';
-import { bp, c, ease } from '../theme/tokens.stylex';
+import { bp, c } from '../theme/tokens.stylex';
 import { t } from '../lib/i18n';
 import { motor } from '../lib/motor';
 import { Go, Icon, PAPERS } from '../ui/controls';
 import { Photo } from '../ui/media';
-import { still, useGlide } from '../ui/motion';
+import { still, useGlide, useMark } from '../ui/motion';
 import './cover.css';
 import '../pages/social.css';
 
@@ -52,7 +52,6 @@ const on = stylex.create({
   tab: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: { default: '#ffffff', ':hover': '#ffffff' }, fontWeight: 700 },
   pill: {
     position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none',
-    transitionProperty: 'translate, width', transitionDuration: '240ms', transitionTimingFunction: ease.out,
     '::after': { content: '""', position: 'absolute', inset: 0, backgroundColor: c.solid, borderRadius: 99 },
   },
   count: { backgroundColor: '#ffffff33', color: '#ffffff' },
@@ -81,7 +80,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
   // No telemóvel, as páginas principais não gastam uma linha com o nome: ele e os botões sobem para a barra.
   const [bar, setBar] = useState<[Element, Element | null]>();
   useLayoutEffect(() => { const phone = matchMedia('(max-width: 640px)'), put = () => { const a = document.getElementById('topo-nome'), b = document.getElementById('topo-gestos'); setBar((flat || lean) && phone.matches && a && (b || lean || inside) ? [a, b] : undefined); }; put(); phone.addEventListener('change', put); return () => phone.removeEventListener('change', put); }, [flat, lean, at, inside]);
-  useEffect(() => { document.title = `${title} | ${BRAND}`; }, [title]);
+  useEffect(() => { document.title = `${title} | ${BRAND}`; }, [title]); useMark('data-com-entrada', !!cover);
   // No Início, no telemóvel, os separadores sobem para a barra: a primeira publicação aparece mais cedo.
   const row = tabs && <TabRow now={tab} label={t('Vistas de {title}', { title })} cut={!!tabEnd}>
               {tabs.map((t) => {
@@ -97,7 +96,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
   return (
     <>
       {cover && <div data-compacta hidden><button type="button" aria-label={`${title}, ${t('voltar ao topo')}`} onClick={() => scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' })}>{mini}<b>{title}</b></button>{miniAct && <span className="c-faz">{miniAct}</span>}</div>}
-      {bar && lean && createPortal(row, bar[0])}{bar && !lean && createPortal(<><h1 data-ui-chrome className="c-h1"><span>{title}</span></h1>{sub && <div className="c-sub" ref={fits}>{sub}</div>}</>, bar[0])}{bar?.[1] && actions && createPortal(<div className="c-gestos">{actions}</div>, bar[1])}
+      {bar && lean && createPortal(row, bar[0])}{bar && !lean && createPortal(<><h1 data-ui-chrome className="c-h1"><span className="m-nome">{title}</span></h1>{sub && <div className="c-sub" ref={fits}>{sub}</div>}</>, bar[0])}{bar?.[1] && actions && createPortal(<div className="c-gestos">{actions}</div>, bar[1])}
       <header data-moldura data-area={at} data-inicio={lean ? '' : undefined} data-dentro={cover && tabs && tab !== tabs[0]?.id ? '' : undefined} data-entrada={cover ? '' : undefined} data-rasa={bar && !lean ? '' : undefined} data-recolhe={bare ? '' : undefined} style={cover ? tint === undefined ? undefined : { '--ceu': `oklch(.66 .13 ${HUES[tint]})` } as CSSProperties : undefined} {...stylex.props(deckTheme, s.frame, hideHead && s.frameOff)}>
         <div {...stylex.props(s.head, tabs && s.headTabs)}>
           {cover}
@@ -105,7 +104,7 @@ export function Page<T extends string = string>({ title, say, trail, sub, beside
             <div data-ficha={cover ? '' : undefined} {...stylex.props(s.title, !!lead && s.titleLead)}>
               {trail && <nav aria-label={t('Caminho')} {...stylex.props(s.trail)}><Go to={trail.at(-1)![1]} aria-label={t('Voltar a {name}', { name: trail.at(-1)![0] })} style={s.back}><Icon as={ArrowLeft} size={22} /></Go></nav>}
               {lead && <span data-lead style={{ viewTransitionName: 'cara', display: 'block', flexShrink: 0 }} >{lead}</span>}
-              <div {...cls(cover ? 'c-diz' : '', stylex.props(s.words, !!cover && s.coverText, !!under && s.wordsRow))}><h1 data-ui-chrome={flat || lean && !deep && !cover && !lead ? '' : undefined} {...stylex.props(s.h1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></>: cover ? <span className="m-titulo"><span>{title}</span></span> : title}</h1>{beside && <div className="c-lado" style={{ '--c-calma': c.muted } as CSSProperties}>{beside}</div>}{sub && <div {...stylex.props(s.sub, !!under && s.subBeside)}>{sub}</div>}</div>
+              <div {...cls(cover ? 'c-diz' : '', stylex.props(s.words, !!cover && s.coverText, !!under && s.wordsRow))}><h1 data-ui-chrome={flat || lean && !deep && !cover && !lead ? '' : undefined} {...stylex.props(s.h1)}>{say ? <>{say[0]} <span {...stylex.props(s.quiet)}>{say[1]}</span></>: cover ? <span className="m-titulo"><span className="m-nome">{title}</span></span> : title}</h1>{beside && <div className="c-lado" style={{ '--c-calma': c.muted } as CSSProperties}>{beside}</div>}{sub && <div {...stylex.props(s.sub, !!under && s.subBeside)}>{sub}</div>}</div>
             </div>
             {actions && <div data-dividir={cover ? '' : undefined} {...stylex.props(s.actions)}>{actions}</div>}
           </div>}
@@ -132,4 +131,4 @@ function TabButton({ current, onClick, children }: { current: boolean; onClick: 
   return <button type="button" data-dia={current || undefined} aria-pressed={current} onClick={onClick} {...stylex.props(s.tab, current && on.tab)}>{children}</button>;
 }
 /** Enquanto não chega: a mesma capa e a mesma altura, para a página não saltar quando chegar. */
-export const Opening = ({ title, children }: { title: string; children: ReactNode }) => <Page title={title} cover={<Cover tone={0} />} lead={<div style={{ width: 128, height: 128 }} />} sub=" " actions={<div style={{ height: 44 }} />}>{children}</Page>;
+export const opening = ({ title, tone, cover, lead, beside, sub = ' ' }: { title: string; tone?: number | undefined; cover?: ReactNode; lead?: ReactNode; beside?: ReactNode; sub?: ReactNode }, body: ReactNode) => <Page title={title} tint={tone} cover={cover ?? <Cover tone={tone ?? 0} />} lead={lead ?? <div style={{ width: 128, height: 128 }} />} beside={beside} sub={sub} actions={<div style={{ height: 44 }} />}>{body}</Page>;

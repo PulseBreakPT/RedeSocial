@@ -81,3 +81,5 @@
   .r-fila[data-todos] { padding: 0 16px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .r-aviso [data-selo] { animation: none !important; } }
+/* Ao toque, a linha acende logo e apaga-se devagar. Se o dedo está num botão de dentro, só acende o botão. */
+@media (hover: none) { .r-corre { transition: background-color .34s; } .r-corre:active:not(:has(button:active)) { background-color: var(--inset); transition-duration: 0s; } }

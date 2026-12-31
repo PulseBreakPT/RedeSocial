@@ -15,9 +15,3 @@
 /* O que falta num campo, por baixo dele. */
 .aviso { position: fixed; inset: auto; margin: 0; border: 0; max-width: min(320px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 12px; background: #14171f; color: #fff; box-shadow: 0 0 0 1px #ffffff38, 0 8px 20px -8px #0009; font: 600 14px/1.35 'DM Sans', system-ui, sans-serif; }
 .aviso::before { content: ''; position: absolute; left: 20px; top: -4px; width: 8px; height: 8px; rotate: 45deg; background: inherit; }
-
-/* O que se desdobra numa página abre à altura do que traz, em vez de aparecer inteiro. */
-@supports (interpolate-size: allow-keywords) { @media (prefers-reduced-motion: no-preference) {
-  html:not([data-calmo='1']) details { interpolate-size: allow-keywords; } html:not([data-calmo='1']) details::details-content { height: 0; opacity: 0; overflow: clip; transition: height 440ms cubic-bezier(.3,.3,.1,1), opacity 340ms ease-out, content-visibility 440ms allow-discrete; }
-  html:not([data-calmo='1']) details[open]::details-content { height: auto; opacity: 1; }
-} }

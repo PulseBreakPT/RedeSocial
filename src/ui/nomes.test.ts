@@ -21,3 +21,13 @@ it('todas as folhas fecham as chavetas que abrem', () => {
   const open = Object.entries(files).filter(([, text]) => { const css = text.replace(/\/\*[\s\S]*?\*\/|"[^"]*"|'[^']*'/g, ''); return css.split('{').length !== css.split('}').length; });
   expect(open.map(([file]) => file)).toEqual([]);
 });
+// Uma regra destas não tem dono: serve a qualquer elemento. Basta entrar ou sair uma peça da página para o navegador refazer os estilos de todos os que lá estão, e a transição que ia começar perde imagens.
+it('nenhuma regra obriga a refazer a página inteira', () => {
+  const odd: string[] = [];
+  for (const [file, text] of Object.entries(files)) for (const [, head] of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{/g)) {
+    const flat = head!.replace(/\n/g, ' ');
+    // Em vez de `html:has(…)`, um atributo posto por `useMark`. Em vez de `> * + *`, `> :where(:not(:first-child))`.
+    if (/(^|[\s>+~,])(html|body|:root|\*)?:has\(/.test(flat.trim()) || /(^|[\s>(,])(\*|[a-z][\w-]*|:not\([^)]*\))\s*[+~]\s*(\*|:|span\b|div\b)/.test(flat.trim()) || /:active-view-transition|(^|,)\s*::selection/.test(flat.trim())) odd.push(`${file}: ${flat.trim().slice(0, 120)}`);
+  }
+  expect(odd).toEqual([]);
+});

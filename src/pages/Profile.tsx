@@ -13,10 +13,10 @@ import { Grid3x3, Rows3, UserRoundSearch,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import type { Story } from '../../core/types';
+import type { Story, Person } from '../../core/types';
 import type { ProfileView as Who } from '../../core/profileView';
 import type { In } from '../api/backend';
-import { useDo, useGet, useGetIf, useMe, usePages } from '../api/queries';
+import { met, useDo, useGet, useGetIf, useMe, usePages } from '../api/queries';
 import { dateName, Wall } from '../features/birthdays';
 import { ComposerInvite } from '../features/ComposerInvite';
 import { FollowButton, FriendButton, PersonRow, SideCard, useOpenChat, useWave, waves, With } from '../features/people';
@@ -44,7 +44,7 @@ import { halo } from '../features/story/Cover';
 import { NoFace } from '../features/FirstFace';
 import { openComposer } from '../layout/composer-state';
 import { pickFace } from '../features/FaceCrop';
-import { Cover, Opening, Page, tight } from '../layout/Page';
+import { Cover, opening, Page, tight } from '../layout/Page';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Empty, Go, GoButton, hideOnPhone, Icon, IconButton, PAPERS } from '../ui/controls';
@@ -80,6 +80,15 @@ const badge = { fundador: Crown, ritmo: CalendarDays, cem: Heart } as Record<str
 
 function Links({ who, what: first, title, onClose }: { who: Who; what: In<'getLinks'>['what']; title: string; onClose: () => void }) { const [what, setWhat] = useState(first), me = useMe(), n = who.counts, ways = ([['amigos', t('Amigos'), n.friends], ['seguidores', t('Seguidores'), n.followers], ['segue', t('A seguir'), n.following], ['comum', t('Em comum'), who.id === me.id ? 0 : who.mutual ?? 0]] as [typeof first, string, number | null][]).filter(([k, , c]) => k === first || c), { data, error } = useGet('getLinks', { who: who.id, what }), [q, setQ] = useState(''), drop = useDo('removeFollower', { ok: t('Já não te segue.') }), list = data?.filter((p) => fold(`${p.name} ${p.handle}`).includes(fold(q))); return <Dialog title={ways.length > 1 ? firstName(who.name) : title} onClose={onClose}>{ways.length > 1 && <div style={{ paddingBottom: 16 }}><Chips row label={t('Ver')} value={what} onChange={(k) => { setWhat(k); setQ(''); }} options={ways.map(([k, name, c]) => [k, c ? `${name} ${count(c)}` : name] as const)} /></div>}{error ? <Text>{error.message}</Text> : !data?.length ? <Text>{data ? t('Para já, ninguém.') : ''}</Text> : <Stack>{data.length > 7 && <SearchField label={t('Procurar pessoas')} value={q} onChange={setQ} />}<ul>{list!.map((p) => (who.id === me.id && what === 'seguidores' && p.friendship !== 'amigo' ? <PersonRow key={p.id} who={p}><FriendButton who={p} small /><Button variant="danger" small onClick={() => drop.mutate({ who: p.id })}>{t('Tirar')}</Button></PersonRow> : <PersonRow key={p.id} who={p} />))}</ul></Stack>}</Dialog>; }
 
+/** Quem é, em três linhas. Serve à página inteira e à que ainda está a abrir, para nada saltar quando o resto chega. */
+function Resumo({ who, mine, onAbout }: { who: Person & { pronouns?: string }; mine: boolean; onAbout?: () => void }) {
+  const me = useMe();
+  return <>
+    <div className="p-quem"><span data-so={!who.verified && !who.pronouns ? '' : undefined}>@{who.handle}<Verified on={who.verified} />{who.pronouns && `, ${who.pronouns}`}</span>{who.followsMe && !mine && <span {...stylex.props(s.tag)}>{t('segue-te')}</span>}{!mine && !who.memorial && (who.online ? <span className="p-aqui">{t('Está por cá')}</span> : who.lastSeen && <span>{t('Visto {when}', { when: ago(who.lastSeen).toLowerCase() })}</span>)}</div>
+    {who.bio ? <p className="p-frase"><Rich text={who.bio} /></p> : mine && <button type="button" className="x-frase" onClick={() => openEditProfile(me)}><Icon as={Pencil} size={16} />{t('Adicionar frase')}</button>}
+    <button type="button" onClick={onAbout} {...stylex.props(s.common, s.row)}>{who.work && <span {...stylex.props(narrow.bit)}><Icon as={Briefcase} size={16} />{who.work}</span>}{who.city && <span {...stylex.props(narrow.bit)}><Icon as={MapPin} size={16} />{who.city}</span>}<span {...stylex.props(narrow.bit, s.more)}>{mine && !who.work && !who.city ? t('Sobre ti') : t('Saber mais')}<Icon as={ChevronRight} size={16} /></span></button>
+  </>;
+}
 export default function Profile() {
   const small = useMatch('(max-width: 640px)');
   const handle = useParams().id!, [params, setParams] = useSearchParams(), me = useMe(), by = handle === me.handle ? params.get('como') ?? '' : '', { data: friends } = useGetIf(by && by !== 'publico', 'getPeople'), { data: who, error } = useGet('getProfile', { who: handle, ...(by && { by }) }), { data: reels } = useGetIf(who?.hasStory, 'getReels', { who: who?.id ?? '' }), { data: common } = useGetIf(who && who.id !== me.id && who.mutual, 'getLinks', { who: who?.id ?? '', what: 'comum' }), reface = useDo('updateProfile', { quiet: true, ok: t('Ficaste bem na fotografia.'), also: ['people', 'posts', 'reels', 'chats'] }), chat = useOpenChat(), wave = useWave(), navigate = useNavigate(), link = useDo('setLink', { also: ['posts', 'reels', 'me'] }), block = useDo('block', { also: ['posts', 'chats', 'reels', 'notices'] }), drop = useDo('removeFollower', { ok: t('Já não te segue.') }), verify = useDo('verify'), remember = useDo('askMemorial', { done: () => toast(t('Pedido enviado. Respondemos assim que pudermos.'), { to: '/definicoes/confianca' }) });
@@ -92,7 +101,10 @@ export default function Profile() {
   // Quem chega pelo @ antigo fica com o endereço certo.
   useEffect(() => { if (who && handle !== who.handle && handle !== who.id) void navigate(`/perfil/${who.handle}${location.search}`, { replace: true }); }, [who?.handle, handle]);
   if (error) return <DeadEnd page={t('Perfil')} icon={UserRoundX} title={t('Não encontrámos este perfil')} action={<GoButton to={`/pesquisa?q=${encodeURIComponent(handle)}&ver=pessoas`}>{t('Procurar “{q}”', { q: handle })}</GoButton>}>{t(error.message)}</DeadEnd>;
-  if (!who) return <Opening title={`@${handle}`}><PostSkeleton /></Opening>;
+  if (!who) {
+    const early = met<Person>((x) => x.handle === handle && 'friendship' in x && 'bio' in x);
+    return opening(early ? { title: early.name, tone: early.tone, cover: <Cover backdrop={coverStyle(early.floor ?? -1, true) ?? drawn(early.floor)} tone={early.tone} />, lead: <><span {...stylex.props(s.seat)}><span style={{ display: 'block' }}><Avatar who={early} size={small ? 80 : 128} /></span></span></>, sub: <><Resumo who={early} mine={early.id === me.id} /></> } : { title: `@${handle}` }, <PostSkeleton />);
+  }
   const look = (k?: string) => { setParams(k ? { como: k } : {}, { replace: true }); scrollTo({ top: 0 }); }, mine = who.id === me.id && !by, name = firstName(who.name), lens = mine ? small ? { size: who.hasStory ? 94 : 80, px: 32, gap: 4 } : { size: who.hasStory ? 142 : 128, px: 44, gap: 4 } : undefined, open = lens && { clipPath: bite(lens) }, url = absolute(`/perfil/${who.handle}`), tie = (kind: In<'setLink'>['kind'], on: boolean, ok: string) => () => link.mutate({ who: who.id, kind, on }, { onSuccess: () => toast(ok) });
   const list = (what: In<'getLinks'>['what'], one: string, many: string, n: number) => <button type="button" onClick={() => show((close) => <Links who={who} what={what} title={t(many).replace(/^./, (k) => k.toUpperCase())} onClose={close} />)} {...stylex.props(s.countLink)}><span data-conta {...stylex.props(s.n)}>{count(n)}</span> {t(n === 1 ? one : many)}</button>;
   // O que só o dono vê não fica ao lado do que é público: abre-se pelo cadeado e só então ganha separador.
@@ -107,9 +119,7 @@ export default function Profile() {
   return (
     <Page title={who.name} tint={who.tone} mini={<Avatar who={who} size={32} />} miniAct={by || who.memorial || who.blocked ? undefined : mine ? <IconButton label={t('Editar perfil')} icon={Pencil} onClick={() => openEditProfile(me)} /> : who.friendship !== 'amigo' ? <FriendButton who={who} small /> : who.canMessage && <Button small variant="primary" icon={MessageCircle} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button>} lead={<><span {...stylex.props(s.seat)}>{who.hasStory ? <button type="button" aria-label={t('Ver a história de {name}', { name: who.name })} onClick={() => openStoriesOf(who.id)} {...stylex.props(s.face)}><span {...stylex.props(s.ring)} style={{ display: 'block', '--aro': reels?.[0] ? halo(reels[0].stories) : 'none', ...open } as CSSProperties}><Avatar who={who} size={small ? 80 : 128} /></span></button> : photo ? <button type="button" aria-label={t('Ver a fotografia de {name}', { name: who.name })} onClick={() => openPhotos([{ id: photo, kind: 'foto', alt: t('Fotografia de {name}', { name: who.name }) }])} {...stylex.props(s.face)}><span style={{ display: 'block', ...open }}><Avatar who={who} size={small ? 80 : 128} presence={!mine} /></span></button> : <span style={{ display: 'block', ...open }}><Avatar who={who} size={small ? 80 : 128} presence={!mine} /></span>}{lens && <span style={spot(lens)}><IconButton label={photo ? t('Trocar fotografia') : t('Juntar fotografia')} icon={Camera} size={small ? 17 : 21} style={s.snap} disabled={reface.isPending} onClick={() => void snap()} /></span>}</span>{(mine || who.note) && <Say big side text={who.note?.text} hint={t('Nota…')} label={who.note ? t('Nota de {name}: {text}', { name: who.name, text: who.note.text }) : t('Escrever uma nota')} open={() => openNote(who)} />}</>}
       sub={<>
-        <div className="p-quem"><span data-so={!who.verified && !who.pronouns ? '' : undefined}>@{who.handle}<Verified on={who.verified} />{who.pronouns && `, ${who.pronouns}`}</span>{who.followsMe && !mine && <span {...stylex.props(s.tag)}>{t('segue-te')}</span>}{!mine && !who.memorial && (who.online ? <span className="p-aqui">{t('Está por cá')}</span> : who.lastSeen && <span>{t('Visto {when}', { when: ago(who.lastSeen).toLowerCase() })}</span>)}</div>
-        {who.bio ? <p className="p-frase"><Rich text={who.bio} /></p> : mine && <button type="button" className="x-frase" onClick={() => openEditProfile(me)}><Icon as={Pencil} size={16} />{t('Adicionar frase')}</button>}
-        <button type="button" onClick={about} {...stylex.props(s.common, s.row)}>{who.work && <span {...stylex.props(narrow.bit)}><Icon as={Briefcase} size={16} />{who.work}</span>}{who.city && <span {...stylex.props(narrow.bit)}><Icon as={MapPin} size={16} />{who.city}</span>}<span {...stylex.props(narrow.bit, s.more)}>{mine && !who.work && !who.city ? t('Sobre ti') : t('Saber mais')}<Icon as={ChevronRight} size={16} /></span></button>
+        <Resumo who={who} mine={mine} onAbout={about} />
         {!mine && !!who.mutual && <button type="button" aria-label={plural(who.mutual, 'amigo em comum', 'amigos em comum')} onClick={() => show((close) => <Links who={who} what="comum" title={t('Em comum')} onClose={close} />)} {...stylex.props(s.common)}>{common?.length ? <With deck who={common.slice(0, 3)} of={who.mutual} say={t('em comum')} /> : plural(who.mutual, 'amigo em comum', 'amigos em comum')}</button>}
         {numbers}
       </>}

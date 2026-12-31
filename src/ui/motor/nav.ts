@@ -15,7 +15,7 @@ let y = scrollY, want = 0, way = 0, high = 0, stopped: ReturnType<typeof setTime
 /** 0 é inteira, 1 é curta. As duas barras saem daqui, por isso andam sempre a par. Só se mexe, escala e esbate: nada muda de tamanho a sério, e a página não se volta a medir. */
 const fold = spring(0, (k) => {
   // No cimo, a barra de cima já faz parte da página: nunca fica mais recolhida do que o que se andou, senão via-se o vazio por trás.
-  bar()?.style.setProperty('--c', k.toFixed(4)); if ('curta' in root.dataset !== k > 0.5) root.toggleAttribute('data-curta', k > 0.5);
+  const nav = bar(); nav?.style.setProperty('--c', k.toFixed(4)); if (nav && 'curta' in nav.dataset !== k > 0.5) nav.toggleAttribute('data-curta', k > 0.5);
   const top = document.querySelector<HTMLElement>('[data-barra]'), strip = document.querySelector<HTMLElement>('[data-compacta]'), off = Math.min(k * high, Math.max(0, scrollY)), up = off ? `0 ${(-off).toFixed(2)}px` : '';
   if (top) { top.style.translate = up; (top.firstElementChild as HTMLElement).style.opacity = up ? String(between(1 - (off / high) * 1.3, 0, 1)) : ''; } if (strip) strip.style.translate = up; cover();
 }, { stiff: 260, damp: 32 });
@@ -39,7 +39,10 @@ export function shrink(reset = false) {
 export function widen(run: () => void) {
   const side = document.querySelector<HTMLElement>('[data-lateral]'), page = document.querySelector<HTMLElement>('[data-empurra]:not([data-abas])'); if (!side || !page || still()) return run();
   const was = page.getBoundingClientRect().left; page.getAnimations().forEach((a) => { if (a.id === 'lateral') a.cancel(); }); flushSync(run); const by = was - page.getBoundingClientRect().left;
-  if (by) page.animate([{ transform: `translateX(${by}px)` }, { transform: 'none' }], { id: 'lateral', duration: 440, easing: OUT });
+  if (!by) return; const time = { id: 'lateral', duration: 440, easing: OUT };
+  // A abrir, o menu já tem a largura toda e destapa-se. A fechar, a página traz atrás dela uma faixa da cor do menu, para não se ver o fundo.
+  if (by < 0) side.animate([{ clipPath: `inset(0 ${-by}px 0 0)` }, { clipPath: 'inset(0)' }], time); else page.style.boxShadow = `${-by}px 0 0 ${getComputedStyle(side).backgroundColor}`;
+  const a = page.animate([{ transform: `translateX(${by}px)` }, { transform: 'none' }], time); a.onfinish = a.oncancel = () => { page.style.boxShadow = ''; };
 }
 
 // ---------- tocar ----------

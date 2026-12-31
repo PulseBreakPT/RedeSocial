@@ -73,9 +73,9 @@
 /* O Início lê-se corrido: uma folha só, com uma linha entre publicações, e as fotografias à largura toda. */
 [data-inicio] + div [data-fluxo] { --vao: 0px; align-content: start; overflow: clip; border-radius: 16px; background: var(--folha); }
 [data-inicio] + div [data-fluxo] > *, [data-inicio] + div [data-intervalo] > * { border-radius: 0; }
-[data-inicio] + div [data-fluxo] > * + *:not(:empty, [aria-hidden]), [data-inicio] + div [data-intervalo] > * + * { border-top: 1px solid var(--linha); }
+[data-inicio] + div [data-fluxo] > :where(:not(:first-child)):not(:empty, [aria-hidden]), [data-inicio] + div [data-intervalo] > :where(:not(:first-child)) { border-top: 1px solid var(--linha); }
 [data-inicio] + div [data-fluxo] article > div { border-radius: 0; }
-[data-inicio] + div [data-fluxo] > * + article > div { border-top: 1px solid var(--linha); }
+[data-inicio] + div [data-fluxo] > article:where(:not(:first-child)) > div { border-top: 1px solid var(--linha); }
 [data-inicio] + div [data-p] [data-media] { width: 100%; margin: 8px 0 0; border-radius: 0; box-shadow: none; }
 @media (min-width: 641px) { [data-inicio] + div [data-p] > :not([data-ficha]) [data-conteudo] > div > [data-media] { width: calc(100% + 52px); max-width: none; margin-left: -52px; } }
 /* Ao lado, listas soltas em vez de caixas. */

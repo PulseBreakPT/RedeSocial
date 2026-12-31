@@ -1,5 +1,5 @@
 .cp-conta { --cor: light-dark(#2a5cea, #a0b6f6); display: inline-flex; align-items: center; gap: 4px; min-height: 40px; color: light-dark(#565b68, #c0c5d1); font-size: 13px; font-variant-numeric: tabular-nums; }
 .cp-conta b { font-weight: 600; }
-.cp-conta svg { rotate: -90deg; } .cp-conta circle { fill: none; stroke: light-dark(#e0e4eb, #373c48); stroke-width: 2.5; } .cp-conta circle + circle { stroke: var(--cor); transition: stroke-dashoffset .24s; }
+.cp-conta svg { rotate: -90deg; } .cp-conta circle { fill: none; stroke: light-dark(#e0e4eb, #373c48); stroke-width: 2.5; } .cp-conta circle:where(:not(:first-of-type)) { stroke: var(--cor); transition: stroke-dashoffset .24s; }
 .cp-conta[data-perto] { --cor: light-dark(#905400, #f8cb6a); color: var(--cor); } .cp-conta[data-fim] { --cor: light-dark(#b3192c, #ff8d97); color: var(--cor); }
 @media (prefers-reduced-motion: reduce) { .cp-conta circle { transition: none; } }

@@ -6,7 +6,7 @@
 .env-barra[data-certo]::before { transform: scaleX(var(--feito)); transition: transform .34s cubic-bezier(.3,.3,.1,1); } .env-barra:not([data-certo])::before { width: 32%; animation: env-anda 1.4s ease-in-out infinite; }
 .env-atos { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px -8px 0 0; } .env-atos button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding-inline: 12px; border-radius: 12px; background: #ffffff24; color: #fff; font-size: 14px; font-weight: 600; } .env-atos [data-forte] { background: #fff; color: #1f1b1c; } .env-atos button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* Os avisos passam para cima dele, em vez de o taparem. */
-body:has(.env) [data-avisos] { bottom: calc(172px + env(safe-area-inset-bottom)); } body:has(.env[data-falhou]) [data-avisos] { bottom: calc(232px + env(safe-area-inset-bottom)); }
-@media (min-width: 1000px) { .env { left: auto; right: 24px; bottom: 72px; width: 360px; margin: 0; } body:has(.env) [data-avisos] { bottom: 28px; } }
+html[data-envio] [data-avisos] { bottom: calc(172px + env(safe-area-inset-bottom)); } html[data-envio-falhou] [data-avisos] { bottom: calc(232px + env(safe-area-inset-bottom)); }
+@media (min-width: 1000px) { .env { left: auto; right: 24px; bottom: 72px; width: 360px; margin: 0; } html[data-envio] [data-avisos] { bottom: 28px; } }
 @keyframes env-chega { from { opacity: 0; translate: 0 24px; } } @keyframes env-anda { from { transform: translateX(-100%); } to { transform: translateX(320%); } }
 @media (prefers-reduced-motion: reduce) { .env, .env-barra::before { animation: none !important; transition: none !important; } } [data-calmo='1'] :is(.env, .env-barra::before) { animation: none; }

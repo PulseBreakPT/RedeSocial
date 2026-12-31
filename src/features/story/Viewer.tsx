@@ -11,6 +11,7 @@ import { setMuted, TRACKS, useMuted, useTrack } from '../../lib/audio';
 import { t } from '../../lib/i18n';
 import { KINDS, REACTION } from '../../lib/reactions';
 import { lupa } from '../../ui/lupa';
+import { useMark } from '../../ui/motion';
 import { absolute, ago, calm, copy, firstName, fold, plural } from '../../lib/util';
 import { pickPeople } from '../pick';
 import { ask } from '../../ui/ask';
@@ -59,7 +60,7 @@ function grow(el: HTMLElement, id: string, open: boolean, then?: () => void) {
 }
 export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: number; onClose: () => void }) {
   // A ordem muda quando uma história fica vista; durante a visita mantém-se a que estava.
-  const autoplay=useMe().settings.autoplay, [played,setPlayed]=useState('');
+  useMark('data-historia'); const autoplay=useMe().settings.autoplay, [played,setPlayed]=useState('');
   const [reels] = useState(live), [at, setAt] = useState(() => ({ r: start, i: Math.max(0, reels[start]!.stories.findIndex((x) => !x.seen)) })), [stops, setStops] = useState(0), [held, setHeld] = useState(false), [bare, setBare] = useState(false), [typing, setTyping] = useState(false), [frozen, setFrozen] = useState(false), [text, setText] = useState(''), [gave, setGave] = useState<Record<string, Reaction | undefined>>({}), [pull, setPull] = useState(0), [told, setTold] = useState<Record<string, Shown>>({}), [list, setList] = useState(false), [burst, setBurst] = useState<{ n: number; kind: Reaction }>(), [emo, setEmo] = useState(false), muted = useMuted();
   const [turn, setTurn] = useState<{ r: number; i: number; d: 1 | -1 }>(), face = useRef<HTMLDivElement>(null), side = useRef<HTMLDivElement>(null), roll = useRef({ d: 0 as 0 | 1 | -1, speed: pace(), lands: false });
   const [onceReady, setOnceReady] = useState(''), onceRequests = useRef(new Map<string, Promise<unknown>>()), previousStory = useRef('');

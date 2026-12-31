@@ -39,14 +39,14 @@ function Quick({ from, seat, onClose }: { from: From; seat: DOMRect | undefined;
     menu: [{ label: t('Definições'), icon: Settings, to: '/definicoes' }, { label: t('Guardados'), icon: Bookmark, to: '/guardados' }, { label: t('O teu perfil'), icon: UserRound, to: `/perfil/${me.handle}` }],
   };
   useEffect(() => {
-    const el = ref.current!, root = document.documentElement; el.showModal(); feel('toque'); if (make) root.dataset.cria = '';
+    const el = ref.current!, nav = document.querySelector<HTMLElement>('[data-abas]'); el.showModal(); feel('toque'); if (make) nav?.setAttribute('data-cria', '');
     if (!still()) {
       const r = el.getBoundingClientRect(), x = seat ? seat.left + seat.width / 2 - r.left : r.width / 2; el.style.transformOrigin = `${x}px calc(100% + 40px)`;
       el.animate([{ opacity: 0, transform: 'scale(.72, .5)' }, { opacity: 1, transform: 'scale(1.015, 1.02)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 360, easing: OUT });
       // Saem do botão em arco, de baixo para cima: a subida e o desvio têm ritmos diferentes.
       [...el.querySelectorAll<HTMLElement>('[role=menuitem]')].reverse().forEach((k, i) => { const time = { duration: 340, delay: 20 + i * 24, fill: 'backwards' as const }; k.animate([{ opacity: 0, translate: '0 26px' }, { opacity: 1, translate: '0 0' }], { ...time, easing: OUT }); k.firstElementChild?.animate([{ transform: `translateX(${Math.min(60, x / 3)}px) scale(.6)` }, { transform: 'none' }], { ...time, easing: SPRING }); });
     }
-    return () => { open = false; delete root.dataset.cria; };
+    return () => { open = false; nav?.removeAttribute('data-cria'); };
   }, []);
   const key = (e: KeyboardEvent) => { const d = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const all = [...ref.current!.querySelectorAll<HTMLElement>('button')], i = all.indexOf(document.activeElement as HTMLElement); all[(i + d + all.length) % all.length]?.focus(); };
   const pick = (k: One) => () => { onClose(); if (k.to) void navigate(k.to, { viewTransition: true }); else k.run?.(); };

@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { CircleCheck, ClipboardCopy, CornerDownRight, EyeOff, Flag, FoldVertical, Heart, History, ListChecks, Search, Share2, SlidersHorizontal, UnfoldVertical, ImagePlay, ImagePlus, Languages, Mic, PenLine, Pin, SendHorizontal, Square, Trash2, UserRoundX, X } from 'lucide-react';
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useMark } from '../ui/motion';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import { KINDS, REACTION } from '../lib/reactions';
@@ -89,6 +90,8 @@ function One({ item, post, onReply, bulk }: { item: Comment; post: Post; onReply
     </div>
   );
 }
+/** A barra de responder toma o lugar da barra de baixo. */
+function Barra({ children }: { children: ReactNode }) { useMark('data-responde'); return <div className="k-barra" style={INK}>{children}</div>; }
 
 /** As caras que mais se mandam, a um toque do campo. */
 const HANDY = [['❤️', 'Coração'], ['😂', 'A rir'], ['👏', 'Palmas'], ['😮', 'Espanto'], ['😢', 'Triste'], ['🙌', 'Viva'], ['🔥', 'Fogo'], ['🎉', 'Festa']] as const;
@@ -186,7 +189,7 @@ function CommentsPanel({ post, focus, foot, full, reply, epoch }: Props & { epoc
       ) : <Text kind="muted">{t('Nesta publicação, só algumas pessoas podem comentar.')}</Text>;
   return (
     <div data-comments {...(low ? { className: full ? 'k-lista k-pagina' : 'k-lista', style: INK } : stylex.props(s.box))}>
-      {!low ? <div className="k-escreve">{write}</div> : foot ? createPortal(write, foot) : full && post.canComment ? createPortal(<div className="k-barra" style={INK}>{write}</div>, document.body) : full && write}
+      {!low ? <div className="k-escreve">{write}</div> : foot ? createPortal(write, foot) : full && post.canComment ? createPortal(<Barra>{write}</Barra>, document.body) : full && write}
       <LiveRow post={post} text={text} />
       {(low || full) && data && !total && !going && sort === 'melhores' && <div className="k-nada" style={INK}><strong>{t('Ainda não há comentários')}</strong><span>{post.tender ? t('Às vezes basta dizer que se está por perto.') : t('Escreve o primeiro comentário.')}</span></div>}
       {error && <Text kind="muted">{error.message}</Text>}

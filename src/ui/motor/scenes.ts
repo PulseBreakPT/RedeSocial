@@ -1,8 +1,8 @@
 // O tema que se abre, a mensagem que voa, a linha da resposta e as grelhas que se arrumam.
 import { feel } from '../../lib/touch';
-import { still } from '../motion';
+import { arriving, still } from '../motion';
 import { c } from '../../theme/tokens.stylex';
-import { mix, OUT, rich, spring, TIME } from './spring';
+import { mix, OUT, spring, TIME } from './spring';
 
 // ---------- tema ----------
 let touch = { x: innerWidth / 2, y: 0 };
@@ -37,12 +37,16 @@ export function trace(from: HTMLElement, to: HTMLElement) {
 // ---------- grelhas ----------
 type Box = { x: number; y: number; w: number; h: number }; const was = new WeakMap<Element, Map<Element, Box>>();
 const measure = (el: Element) => new Map([...el.children].slice(0, 80).map((k) => { const n = k as HTMLElement; return [k, { x: n.offsetLeft, y: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight }]; }));
-/** O que já cá estava vai para o lugar novo; o que chegou entra. Somam-se às que ainda correm, por isso mudar a meio não dá salto. */
+/** O que já cá estava desliza para o lugar novo e o que chegou entra. Se mudar outra vez a meio, parte de onde se vê: sem salto e sem somar animações, que não corriam na placa gráfica. */
 export function settle(el: Element) {
-  const old = was.get(el), now = measure(el); was.set(el, now); if (!old || still()) return; const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; let fresh = 0;
-  for (const [k, n] of now) { const o = old.get(k); if (!o) { k.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: TIME.medio, delay: Math.min(8, fresh++) * 30, easing: OUT, fill: 'backwards' }); continue; }
-    if (Math.abs(o.x - n.x) + Math.abs(o.y - n.y) + Math.abs(o.w - n.w) + Math.abs(o.h - n.h) < 3 || !n.w || !n.h || !o.w) continue; const cx = o.x + o.w / 2 - n.x - n.w / 2, cy = o.y + o.h / 2 - n.y - n.h / 2, scale = rich() ? `scale(${o.w / n.w}, ${o.h / n.h})` : 'scale(1, 1)';
-    k.animate([{ transform: `translate(${cx}px, ${cy}px) ${scale}` }, { transform: 'translate(0, 0) scale(1, 1)' }], { duration: TIME.longo, easing: OUT, composite: 'add' }); }
+  const old = was.get(el), now = measure(el); was.set(el, now); if (!old || still()) return; const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; let fresh = 0; const calm = arriving(), kept = [...now.keys()].some((k) => old.has(k));
+  for (const [k, n] of now) {
+    const o = old.get(k); if (!n.w || !n.h) continue;
+    // Se nada ficou do que lá estava, é o esqueleto que deu lugar ao conteúdo: esse já aparece no sítio.
+    if (!o) { if (kept) k.animate([{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], { duration: TIME.medio, delay: Math.min(6, fresh++) * 24, easing: OUT, fill: 'backwards' }); continue; }
+    if (calm || !o.w || Math.abs(o.x - n.x) + Math.abs(o.y - n.y) < 3) continue; const run = k.getAnimations().find((a) => a.id === 'lugar'), [x = 0, y = 0] = run ? getComputedStyle(k).translate.split(' ').map((v) => parseFloat(v) || 0) : []; run?.cancel();
+    k.animate([{ translate: `${o.x - n.x + x}px ${o.y - n.y + y}px` }, { translate: '0 0' }], { id: 'lugar', duration: TIME.longo, easing: OUT });
+  }
 }
 /** Quem sai da página também dá sinal, já sem pai: deixa-se de vigiar. Cada grelha arruma-se uma só vez por volta. */
 const grid = new ResizeObserver((all) => { const due = new Set<Element>(); for (const { target } of all) { const box = target.matches('[data-fluxo]') ? target : target.parentElement; if (!target.isConnected || !box) grid.unobserve(target); else due.add(box); } due.forEach(settle); });

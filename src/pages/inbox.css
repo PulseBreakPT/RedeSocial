@@ -112,3 +112,5 @@ a[data-nav][href$="/mensagens"][aria-current=page] [data-cara] { display: none; 
   .i-nota .i-dita { display: block; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; } .i-nota .i-quem { flex: none; } .i-nota .i-quem b { display: none; }
   .i-ca { width: 44px; height: 44px; } .i-ca b { display: none; } .i-ca > :first-child { zoom: .75; }
 }
+/* Ao toque, a linha acende logo e apaga-se devagar. Se o dedo está num botão de dentro, só acende o botão. */
+@media (hover: none) { .i-linha { transition: background-color .34s; } .i-linha:active:not(:has(button:active)) { background-color: var(--hover, #20232c); transition-duration: 0s; } }

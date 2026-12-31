@@ -11,6 +11,7 @@ import { useDo, useGet, useMe } from '../../api/queries';
 import { playTrack, setMuted, useMuted } from '../../lib/audio';
 import { t } from '../../lib/i18n';
 import { FILTERS, pick, send, use } from '../../lib/media';
+import { useMark } from '../../ui/motion';
 import { plural } from '../../lib/util';
 import { night } from '../../theme/themes';
 import { Avatar, Icon } from '../../ui/controls';
@@ -116,7 +117,7 @@ function StudioEditor({ link, edit, join, answer, onClose: closeEditor }: Studio
   const model = () => show((close) => <Dialog title={t('Começar de um modelo')} onClose={close}><ul>{MODELS.map(([name, l]) => <Row key={name} flat title={t(name)} sub={l.map(([k]) => t(k)).join(', ')} onClick={() => { close(); setWork((o) => ({ ...o, items: [...o.items, ...l.map(([text, y, size]) => ({ id: nid(), kind: 'texto' as const, x: 0.5, turn: 0, ...lastText.get(), text: t(text), y, size }))].slice(0, MAX) })); }} />)}</ul></Dialog>);
   const time = () => show((close) => <Dialog title={t('Quanto tempo fica à vista?')} onClose={close}><ul>{[undefined, 3, 5, 8, 12, 20].map((n) => <Row key={n ?? 0} flat title={n ? t('{n} segundos', { n }) : t('Automático')} sub={n === secs ? t('É como está agora') : n ? undefined : t('Mais tempo quando há mais para ler')} onClick={() => { set({ secs: n }); close(); }} />)}</ul></Dialog>);
   const add = useDo('addStory', { quiet: true }), fix = useDo('editStory', { quiet: true });
-  useEffect(() => { if (!away) return dialog.current?.showModal(); flying++; return () => { flying--; }; }, [away]);
+  useMark('data-historia', !away); useEffect(() => { if (!away) return dialog.current?.showModal(); flying++; return () => { flying--; }; }, [away]);
   useEffect(() => { const m = jobs.current; return () => { for (const url of m.keys()) setTimeout(() => URL.revokeObjectURL(url), 30_000); }; }, []);
   useEffect(() => { if (!hint) return; const k = setTimeout(() => setHint(''), 1100); return () => clearTimeout(k); }, [hint]);
   useEffect(() => { if (!music || muted || stage !== 'tela' || away) return; return playTrack(music); }, [music, muted, stage, away]);

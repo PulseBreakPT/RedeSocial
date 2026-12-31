@@ -16,8 +16,8 @@ const name = (part: Part, el: HTMLElement | null | undefined) => { drop(part); i
 const deep = (path: string) => path.slice(import.meta.env.BASE_URL.length - 1).split('/').filter(Boolean).length > 1;
 const isPost = (path: string) => /\/p\/[^/]+$/.test(path);
 
-/** A primeira fotografia grande e à vista dentro de `box`. As caras têm o seu próprio voo. */
-export const photoIn = (box: ParentNode, id?: string) => [...box.querySelectorAll<HTMLElement>(id ? `[data-foto="${CSS.escape(id)}"]` : 'img[data-foto]')].find((x) => !x.closest('[data-cara], .l-ecra') && seen(x, 72, 56));
+/** A primeira fotografia grande e à vista dentro de `box`. As caras têm o seu próprio voo, e o fundo desfocado atrás de uma imagem não é ela. */
+export const photoIn = (box: ParentNode, id?: string) => [...box.querySelectorAll<HTMLElement>(id ? `[data-foto="${CSS.escape(id)}"]` : 'img[data-foto]')].find((x) => !x.closest('[data-cara], .l-ecra, .t-luz') && seen(x, 72, 56));
 /** O cartão ou a linha à volta da ligação, se tudo o que lá está abrir a mesma página. */
 const around = (link: HTMLAnchorElement) => { const el = link.closest<HTMLElement>('article, li'); return el && seen(el, 120) && el.offsetHeight < innerHeight * 0.8 && [...el.querySelectorAll('a')].every((x) => x.pathname === link.pathname || !deep(x.pathname)) ? el : undefined; };
 /** A caixa que cresce: a publicação inteira, ou a linha e o quadrado em que se carregou. Uma palavra no meio do texto não é uma caixa. */
@@ -27,12 +27,14 @@ export function boxOf(link: HTMLAnchorElement) {
 const faceOf = (link: HTMLAnchorElement) => (/\/(perfil|grupos)\/[^/]+$/.test(link.pathname) ? link.querySelector<HTMLElement>('[data-cara]') : null);
 /** Onde a caixa assenta na página aberta: a publicação, a conversa ou o topo dela. */
 const pageOf = (host: Element) => [host.querySelector<HTMLElement>('[data-corpo] [data-ficha]'), host.querySelector<HTMLElement>('[data-pagina-conversa]'), host.querySelector<HTMLElement>(':scope > header'), host.querySelector<HTMLElement>('[data-corpo]')].find((x) => seen(x, 200));
-const start = (trip: Trip, way: 'ida' | 'volta') => { now = { trip, way }; docked = false; clearTimeout(late); late = setTimeout(() => { now = undefined; drop(); document.querySelectorAll<HTMLElement>('[data-parada]').forEach((x) => { x.style.viewTransitionName = x.dataset.parada!; delete x.dataset.parada; }); }, 1200); };
+const root = document.documentElement;
+/** Com uma caixa ou uma fotografia a voar, a página à volta não desliza: seriam dois movimentos ao mesmo tempo. */
+const start = (trip: Trip, way: 'ida' | 'volta') => { now = { trip, way }; root.toggleAttribute('data-voo', trip.card || !!trip.photo); docked = false; clearTimeout(late); late = setTimeout(() => { now = undefined; delete root.dataset.voo; drop(); document.querySelectorAll<HTMLElement>('[data-parada]').forEach((x) => { x.style.viewTransitionName = x.dataset.parada!; delete x.dataset.parada; }); }, 1200); };
 
 /** Vai-se abrir `link`. */
 export function leave(link: HTMLAnchorElement) {
-  now = undefined; drop(); const path = link.pathname, at = here() + 1; for (const k of trips.keys()) if (k >= at) trips.delete(k); if (path === location.pathname || !deep(path)) return;
-  const card = boxOf(link), photo = photoIn(link) ?? (isPost(path) ? photoIn(link.closest('article') ?? link) : undefined), face = faceOf(link); if (!card && !photo && !face) return;
+  now = undefined; delete root.dataset.voo; drop(); const path = link.pathname, at = here() + 1; for (const k of trips.keys()) if (k >= at) trips.delete(k); if (path === location.pathname || !deep(path)) return;
+  const photo = photoIn(link) ?? (isPost(path) ? photoIn(link.closest('article') ?? link) : undefined), face = faceOf(link), card = innerWidth > 640 || photo || isPost(path) ? boxOf(link) : undefined; /* No telemóvel, uma linha de uma lista não cresce até ser a página: a página chega de lado, como o dedo a levaria. */ if (!card && !photo && !face) return;
   const trip = { path, photo: photo?.dataset.foto, card: !!card }; trips.set(at, trip); if (quiet()) return;
   // Se já se estava numa página com cara, é a da pessoa em quem se carregou que viaja.
   if (face) document.querySelectorAll<HTMLElement>('[data-lead]').forEach((x) => { x.dataset.parada = x.style.viewTransitionName; x.style.viewTransitionName = 'none'; });
@@ -40,7 +42,7 @@ export function leave(link: HTMLAnchorElement) {
 }
 /** Andou-se para trás: a página que ainda se vê prepara-se para encolher. */
 export function back() {
-  const trip = here() < was ? trips.get(was) : undefined; was = here(); now = undefined; drop(); const host = main(); if (!trip || !host || quiet()) return;
+  const trip = here() < was ? trips.get(was) : undefined; was = here(); now = undefined; delete root.dataset.voo; drop(); const host = main(); if (!trip || !host || quiet()) return;
   const page = trip.card ? pageOf(host) : undefined; name('ficha', page); name('foto', trip.photo ? photoIn(host, trip.photo) : undefined); start({ ...trip, card: !!page }, 'volta');
 }
 /** A página nova já está no sítio: o que viajou recebe o nome antes de se tirar a segunda imagem. */

@@ -3,3 +3,5 @@
 .gn-linha > [data-mar] { display: none; } .gn-linha > a { display: flex; align-items: center; gap: 8px; } .gn-linha > a > span:first-child { flex: none; margin: 0; zoom: .5; } .gn-linha > a > span:nth-child(n + 3) { display: none; }
 .gn-linha > :is(span, button):last-child { position: static; margin: 0; color: inherit; }
 .gn-linha > div { width: auto; }
+/* Ao toque, a linha acende logo e apaga-se devagar. Se o dedo está num botão de dentro, só acende o botão. */
+@media (hover: none) { .gn-linha { transition: background-color .34s; } .gn-linha:active:not(:has(button:active)) { background-color: var(--hover, #ffffff14); transition-duration: 0s; } }
