@@ -25,6 +25,7 @@ import { Filters } from '../ui/Filters';
 import { Pad, Row, SearchField, Select, Sr, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
+import { Conversas } from '../features/montra/descobrir';
 import '../ui/canto.css';
 
 /** Espaços só de alguns amigos. Ninguém de fora sabe que existem. */
@@ -52,6 +53,7 @@ function News({ list, all, make }: { list: Group[]; /** Todas, para propor as qu
   return <>{asks.length > 0 && <Card><Pad><Heading>{t('Convites à tua espera')}</Heading></Pad><Clubs>{asks.map((g) => <Club key={g.id} group={g} />)}</Clubs></Card>}
     <Card label={t('As tuas comunidades')}><ul className="x-fila x-casas" style={INK}>{mine.map((g) => <li key={g.id}><Go to={`/grupos/${g.id}`} aria-label={g.fresh ? `${g.name}, ${plural(g.fresh, 'nova', 'novas')}` : g.name}><Avatar who={g} size={64} square up px={24} seal={!!g.fresh && <em>{g.fresh > 9 ? '9+' : g.fresh}</em>} /><b>{g.name}</b></Go></li>)}<li><button type="button" onClick={make}><i><Icon as={Plus} size={24} /></i><b>{t('Criar')}</b></button></li></ul></Card>
     <Write list={mine.filter((g) => !g.frozen)} />
+    <Conversas list={mine} />
     <Feed scope="grupos" between={{ 3: <Slot><Ideas list={all} /></Slot> }} /></>;
 }
 /** Artistas, clubes e projetos: segue-se, e quem publica é a equipa de cada um. */

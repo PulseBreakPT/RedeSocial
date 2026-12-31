@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as páginas onde se vê.
+São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -18,6 +18,7 @@ São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as pág
 - Com a folha em branco, publicar mostra logo seis coisas que podes juntar.
 - As opções de uma publicação são linhas com ícone, e agendar tem as horas à mão.
 - Com o teclado aberto, os atalhos de publicar passam a uma fila que desliza, e o texto fica à vista.
+- A tua semana junta anos, encontros e chamadas de sete dias numa só vista.
 
 ### Vídeos · `/videos`
 
@@ -28,12 +29,14 @@ São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as pág
 - O assunto escolhido fica no endereço: abrir uma publicação e voltar não o perde.
 - O mosaico do que mais agrada vem logo no princípio, e os assuntos passam a uma fila fina.
 - No mosaico, a letra cresce quando o texto é curto.
+- À sorte propõe uma pessoa, uma comunidade e um encontro, e troca os três com um toque.
 
 ### Pesquisar · `/pesquisa`
 
 - Antes de escrever, dá para ir direto a um assunto.
 - O que está em alta cabe numa fila de etiquetas com o número de publicações.
 - As sugestões de pessoas vêm em linhas, com o motivo e o botão ao lado.
+- Antes de escreveres, há portas para começar: gente da tua terra, petiscos, música e passeios.
 
 ### Etiqueta · `/etiqueta/:tag`
 
@@ -69,17 +72,20 @@ São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as pág
 - Nas listas de amigos, cada pessoa cabe numa linha, com a mensagem num ícone.
 - O botão «Amigos» abre o que podes fazer com essa amizade, em vez de perguntar logo se a queres desfazer.
 - O menu do perfil começa por acenar, abraço, saudades e café.
+- Num perfil há frases para puxar conversa, tiradas do que a pessoa escreveu; no teu, perguntas para saberes o que contar.
 
 ### A tua atividade · `/atividade`
 
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
 - Um cartão de cor diz há quanto tempo estás no Largo e o que já juntaste.
+- O teu ritmo mostra a que horas andas mais por aqui.
 
 ### Guardados · `/guardados`
 
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
 - Sem nada guardado, mostra publicações que talvez queiras guardar.
 - Sem nada guardado, primeiro explica como se guarda; as coleções sugeridas vêm depois, em etiquetas.
+- Uma coisa guardada volta a aparecer à sorte, para não ficar esquecida.
 
 ### Arquivo de histórias · `/arquivo`
 
@@ -93,6 +99,7 @@ São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as pág
 - Enquanto não há recordações, as pessoas com quem já tens história vêm primeiro, com há quanto tempo.
 - Na linha do tempo, as amizades do mesmo dia vêm juntas, com as caras.
 - Um álbum ainda sem fotografias mostra as caras de quem o faz.
+- As amizades que estão quase a fazer uma data redonda têm um anel com o que falta.
 
 ### Pergunta do dia · `/pergunta`
 
@@ -106,6 +113,7 @@ São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as pág
 - Mostra quem mais te procurou nos últimos sete dias, e quantas vezes.
 - Diz quantas estão por ver logo no topo.
 - As ações do topo juntam-se em «Marcar como vistas» e num menu.
+- A semana vem resumida por assuntos, e tocar num mostra só esse.
 
 ## Pessoas
 
@@ -115,6 +123,7 @@ São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as pág
 - Os pedidos vêm em linhas, com os botões ao lado, também no computador.
 - Sem listas, há quatro ideias prontas a começar.
 - Nas sugestões vêm primeiro as pessoas novas; a seguir, com caras, com quem falar e quem apresentar entre os teus amigos.
+- Há quanto tempo junta os amigos com quem não falas há mais tempo e deixa uma frase escrita, por enviar.
 
 ### Aniversários · `/aniversarios`
 
@@ -123,6 +132,7 @@ São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as pág
 - Um cartão com o teu dia, quantos dias faltam e quem o pode ver.
 - A faixa do cartão de festa deixou de estar vazia.
 - Os parabéns escrevem-se como um comentário: cara, campo e «Enviar» na mesma linha.
+- O ano dos teus amigos vê-se em doze barras, e cada mês escolhe-se com um toque.
 
 ### Nós os dois · `/nos/:id`
 
@@ -142,6 +152,7 @@ São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as pág
 - Abre em «Novidades», com as publicações de todas as tuas comunidades numa só lista.
 - Cada comunidade diz, no canto, quantas publicações novas tem.
 - Uma comunidade nova vai-se vendo pronta enquanto se escreve o nome.
+- O que se anda a dizer mostra a última conversa de cada comunidade tua.
 
 ### Comunidade · `/grupos/:id`
 
@@ -157,6 +168,7 @@ São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as pág
 - O separador Sobre mostra quem a vê, como se entra, as regras numeradas e quem cuida da casa.
 - Uma comunidade nova mostra os primeiros passos a quem a criou: convidar, fotografia e regras.
 - Na lista de membros, um só gesto ao lado de cada pessoa: falar com quem é amigo, adicionar quem não é.
+- Nos membros, quem chegou há pouco aparece à parte, com um botão para dar as boas-vindas.
 
 ### Gerir comunidade · `/grupos/:id/gestao`
 
@@ -179,6 +191,7 @@ São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as pág
 - A data de cada encontro fica no canto da capa, e o texto ocupa a largura toda.
 - Marcar um encontro mostra a capa ao vivo, com o dia, o nome e o sítio.
 - Primeiro o essencial; hora de acabar, programa e lugares abrem a seguir.
+- E se combinassem dá cinco ideias que abrem o convite já começado.
 
 ### Evento · `/eventos/:id`
 
@@ -194,6 +207,7 @@ São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as pág
 - No computador, sem conversa aberta, três atalhos: nova conversa, combinar e ver amigos.
 - Começar uma conversa é tocar na cara de um amigo; quem está por cá vem primeiro.
 - Grupo, canal, ligação e conversa secreta são quatro ícones por cima dos amigos.
+- No computador, sem conversa aberta, vês quem espera uma resposta tua.
 
 ### Conversa · `/mensagens/:id`
 
@@ -242,6 +256,7 @@ São 48 rotas, 136 melhorias diferentes e 246 contando cada uma em todas as pág
 ### Definições · `/definicoes`
 
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
+- Quem vê o quê mostra de relance como tens o perfil, e cada linha leva ao sítio onde se muda.
 
 ### Uma definição · `/definicoes/:sec`
 
