@@ -12,7 +12,7 @@ import { t } from '../lib/i18n';
 import { canRecord, pick, send, toneOf, use, where, type Caption } from '../lib/media';
 import { moments } from '../lib/moments';
 import { postDraft as draft, sessionDraftEpoch, nextPostAudience, rememberPostAudience } from '../lib/sessionDrafts';
-import { ago, clip, firstName, span, toLocal } from '../lib/util';
+import { ago, calm, clip, firstName, span, toLocal } from '../lib/util';
 import { closeComposer, openComposer, type ComposerState } from '../layout/composer-state';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
@@ -22,7 +22,6 @@ import { Chips, Line, Menu, Progress, Row, Select, Stack, Switch, Tag, Text, Wro
 import { FileRow, Photo, Still } from '../ui/media';
 import type { Item as Choice, Items } from '../ui/Menu';
 import { show } from '../ui/modal';
-import { tiltRail } from '../ui/gesture';
 import { toast } from '../ui/toast';
 import { Write, type WriteRef } from '../ui/Write';
 import { INK } from './ink';
@@ -41,12 +40,12 @@ import { readRules, sureToSay, sureToShow } from './cuidado';
 
 const MAX = 5000;
 const s = stylex.create({
-  form: { display: 'grid', gap: 16 }, who: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }, name: { display: 'grid', justifyItems: 'start', gap: 4, fontWeight: 700 },
-  text: { minHeight: { default: 172, [bp.phone]: 132, [bp.short]: 60 }, borderColor: 'transparent', paddingBlock: 0, paddingInline: 0, fontSize: { default: 20, [bp.phone]: 20 }, lineHeight: 1.45, boxShadow: 'none', outlineWidth: 0 },
+  who: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }, name: { display: 'grid', justifyItems: 'start', gap: 4, fontWeight: 700 },
+  long: { fontSize: { default: 16, [bp.phone]: 16 }, letterSpacing: 'normal' }, text: { minHeight: { default: 148, [bp.phone]: 132, [bp.short]: 60 }, borderColor: 'transparent', paddingBlock: 0, paddingInline: 0, fontSize: { default: 25, [bp.phone]: 20 }, letterSpacing: '-.02em', lineHeight: 1.45, boxShadow: 'none', outlineWidth: 0 },
   send: { marginLeft: 'auto' }, strip: { display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4 }, item: { position: 'relative', flexShrink: 0, width: 168, height: 168, borderRadius: 16, overflow: 'hidden', backgroundColor: c.inset }, tools: { position: 'absolute', insetInline: 6, bottom: 6, display: 'flex', justifyContent: 'space-between' }, tool: { width: 34, height: 34, backgroundColor: { default: '#14171fd9', ':hover': '#14171f' }, color: '#ffffff' }, drop: { position: 'absolute', top: 6, right: 6 }, len: { position: 'absolute', top: 10, left: 10, paddingBlock: 2, paddingInline: 8, borderRadius: 6, backgroundColor: '#14171fd9', color: '#ffffff', fontSize: 12, fontWeight: 600 },
   option: { display: 'flex', alignItems: 'end', gap: 8 }, grow: { flexGrow: 1 }, words: { aspectRatio: '4/3', borderRadius: 16, overflow: 'hidden' },
   // Fica sempre à vista, mesmo com a janela cheia ou o telemóvel deitado.
-  foot: { position: 'sticky', zIndex: 2, bottom: 0, paddingBottom: 4, marginBottom: -4, backgroundColor: c.paper, '::after': { content: "''", position: 'absolute', insetInline: 0, top: '100%', height: 'max(20px, env(safe-area-inset-bottom))', backgroundColor: c.paper }, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, paddingTop: 12, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule }, left: { color: c.muted, fontSize: 13, marginRight: 10 }, quote: { padding: 16, borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, maxHeight: 120, overflow: 'hidden' },
+  foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2 }, left: { color: c.muted, fontSize: 13, marginRight: 10 }, quote: { padding: 16, borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, maxHeight: 120, overflow: 'hidden' },
   // As partes de um fio, ligadas por uma linha que desce da cara de quem escreve.
   part: { position: 'relative', display: 'grid', gap: 12, paddingLeft: 40, '::before': { content: '""', position: 'absolute', left: 23, top: -10, bottom: 6, width: 2, borderRadius: 99, backgroundColor: c.edge } }, partHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 40 }, partText: { minHeight: 84, fontSize: { default: 20, [bp.phone]: 16 } }, small: { width: 108, height: 108 },
   over: { outlineWidth: 2, outlineStyle: 'dashed', outlineColor: c.link, outlineOffset: 8, borderRadius: 8 },
@@ -135,6 +134,7 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
     const some = (text.trim() && text !== base?.text) || media.length !== (base?.media.length ?? 0) || poll?.length || lines.length || parts.length; if (!some) return closeComposer(); if (after) { if (await ask({ title: t('Deitar fora esta parte?'), yes: t('Deitar fora'), danger: true })&&epoch===sessionDraftEpoch()) closeComposer(); return; } const r = await ask({ title: t('Guardar como rascunho?'), text: t('Fica à tua espera nos rascunhos, no teu perfil.'), yes: t('Guardar rascunho'), no: t('Deitar fora') }); if(epoch!==sessionDraftEpoch())return; if (r) void go(true); else { if (fresh) draft.write(epoch,me.id,{ text: '' }); closeComposer(); } };
   const takeBack = async (id: string) => { if(epoch!==sessionDraftEpoch())return; try { await rpc('setPost', { id, do: 'recolher' }); if(epoch!==sessionDraftEpoch())return; const p = await rpc('getPost', { id }); if(epoch!==sessionDraftEpoch())return; touch('posts'); openComposer('texto', { draft: p }); } catch (e) { toast((e as Error).message); } };
   const improve = async (kind: 'melhorar' | 'traduzir') => { if (!text.trim()) return toast(t('Escreve primeiro qualquer coisa.')); setHelping(true); try { const r = kind==='traduzir' ? {text:await (await import('../lib/translate')).translate(text,'en'),ai:false} : await rpc('assist', { do: kind, text }), was = text; if (r.text && r.text !== text) { setText(r.text); toast(r.ai ? t('Já está, reescrito com IA.') : t('Já está revisto.'), { action: { label: t('Voltar atrás'), run: () => setText(was) } }); } else toast(t('Está bem assim, não há nada a melhorar.')); } catch (e) { toast((e as Error).message); } setHelping(false); };
+  const [phone] = useState(() => matchMedia('(max-width: 640px)').matches);
   const ready = !busy && (text.trim() || media.length || lines.length || (poll?.length ?? 0) > 1 || event || quote), move = (i: number, d: number) => setItems((l) => { const o = [...l], [x] = o.splice(i, 1); o.splice(i + d, 0, x!); return o; }), pending = publish.isPending || save.isPending, looks = items.filter((i) => i.m?.kind !== 'ficheiro' && i.m?.kind !== 'audio');
   const title = fim ? t('Como acabou') : after ? t('Continuar o fio') : duet ? t('Dueto com {name}', { name: duet.author.name }) : sound ? t('Usar este som') : edit ? t('Editar publicação') : challenge ? challenge.title : group ? t('Publicar em {name}', { name: group.name }) : daily ? t('Pergunta do dia') : words ? t('Vídeo curto') : t('Criar publicação');
   const mount = () => void import('./Montage').then(({ openMontage }) => openMontage((f) => void add([f])), () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.')));
@@ -149,23 +149,30 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
   ];
   // Com a folha em branco, o que se pode juntar está à vista; assim que se escreve, dá lugar ao texto.
   const blank = !edit && !after && !daily && !quote && !duet && !sound && !challenge && !text && !items.length && !options && !words && !parts.length;
-  const ideas = blank ? [{ label: t('Fotografia ou vídeo'), icon: ImagePlus, run: () => void pick('image/*,video/*', true).then(add) } as Choice, ...['Sondagem', 'Marcar pessoas', 'Local', 'Pergunta', 'Encontro'].flatMap((k) => extras().filter((i): i is Choice => !!i && i.label === t(k)))] : [];
+  const ideas = !edit && !after && !words && !reel ? [{ label: t('Fotografia ou vídeo'), icon: ImagePlus, run: () => void pick('image/*,video/*', true).then(add) } as Choice, ...['Sondagem', 'Marcar pessoas', 'Local', 'Pergunta', 'Encontro'].flatMap((k) => extras().filter((i): i is Choice => !!i && i.label === t(k)))] : [], seen = (text.trim() || media.length > 0 || lines.length > 0) && extras().find((i): i is Choice => !!i && i.label === t('Ver como fica'));
+  const sendButton = <Button type="submit" form="compor" variant="primary" style={s.send} progress={busy ? items.reduce((n, i) => n + (i.m ? 1 : i.part), 0) / items.length : pending ? true : null} disabled={!ready || pending || setPost.isPending}>{busy ? t('A enviar…') : pending ? t(edit?'A guardar…':'A publicar…') : edit ? t('Guardar') : at ? t('Agendar') : t('Publicar')}</Button>;
   return (
-    <Dialog grow title={title} onRequestClose={edit?()=>void close():undefined} onClose={()=>{if(edit)endEdit();else void close();}}>
-      <form onSubmit={(e: FormEvent) => { e.preventDefault(); void go(); }} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); if (!edit) void add([...e.dataTransfer.files]); }} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length && !edit) { e.preventDefault(); void add(f); } }} {...stylex.props(s.form, over && s.over)}>
+    <Dialog grow act={phone ? sendButton : undefined} title={title} onRequestClose={edit?()=>void close():undefined} onClose={()=>{if(edit)endEdit();else void close();}}>
+      <form id="compor" className="o-compor" onSubmit={(e: FormEvent) => { e.preventDefault(); void go(); }} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); if (!edit) void add([...e.dataTransfer.files]); }} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length && !edit) { e.preventDefault(); void add(f); } }} style={INK} data-largar={over || undefined}>
         <div {...stylex.props(s.who)}><Avatar who={me} size={48} /><div {...stylex.props(s.name)}>{me.name}{!group && !base?.group && !after && <Select compact label={t('Quem pode ver')} value={audience} onChange={setAudience} options={AUDIENCES.map((a) => [a, t(AUDIENCE[a][0])] as const)} />}</div></div>
         {after && <div {...stylex.props(s.quote)}><Text kind="small">{t('A seguir a')}</Text><Text>{after.text || t('Fotografia ou vídeo')}</Text></div>}{sound && <div><Tag icon={Music}>{sound.music ? t(TRACKS[sound.music]?.name ?? 'Música') : t('Som de {name}', { name: sound.author.name })}</Tag></div>}
         {plain && !text && !items.length && !!drafts?.items.length && <div><Button small icon={Save} onClick={() => show((end) => <Dialog title={t('Rascunhos')} onClose={end}><ul>{drafts.items.map((p) => <Row key={p.id} flat title={clip(p.text || p.words?.lines.join(' ') || t('Fotografia ou vídeo'), 90)} sub={ago(p.at)} onClick={() => { end(); closeComposer(); setTimeout(() => openComposer('texto', { draft: p })); }} />)}</ul></Dialog>)}>{t('Continuar um rascunho ({n})', { n: drafts.items.length })}</Button></div>}
         {daily && <div {...stylex.props(s.quote)}><Text kind="strong">{t(daily)}</Text></div>}
-        <Write ref={field} label={t('Texto da publicação')} placeholder={fim ? t('Então, como correu?') : daily ? t('A tua resposta') : quote ? t('O que dizes sobre isto?') : options ? t('Faz a tua pergunta') : words ? t('Legenda do vídeo (opcional)') : t('O que contas?')} autoFocus={!words} value={text} maxLength={MAX} onChange={setText} style={s.text} />
-        {blank && start !== 'foto' && <div role="group" aria-label={t('Juntar à publicação')} className="j-juntar" style={INK}>{ideas.map((i) => <button key={i.label} type="button" aria-pressed={i.on} onClick={i.run}><i className="x-tijolo">{i.icon && <Icon as={i.icon} size={20} />}</i>{i.label}</button>)}</div>}
+        <Write ref={field} label={t('Texto da publicação')} placeholder={fim ? t('Então, como correu?') : daily ? t('A tua resposta') : quote ? t('O que dizes sobre isto?') : options ? t('Faz a tua pergunta') : words ? t('Legenda do vídeo (opcional)') : t('O que contas?')} autoFocus={!words} value={text} maxLength={MAX} onChange={setText} style={[s.text, text.length > 160 && s.long]} />
+        {options && !edit && (
+          <Stack gap={12}>
+            {options.map((o, i) => <div key={i} {...stylex.props(s.option)}><Field label={t('Opção {n}', { n: i + 1 })} value={o} maxLength={60} style={s.grow} onChange={(e) => setOptions(options.map((x, k) => (k === i ? e.target.value : x)))} />{options.length > 2 && <IconButton label={t('Tirar opção {n}', { n: i + 1 })} icon={X} onClick={() => setOptions(options.filter((_, k) => k !== i))} />}</div>)}
+            <Line between wrap>{options.length < 6 ? <Button small variant="text" icon={Plus} onClick={() => setOptions([...options, ''])}>{t('Juntar opção')}</Button> : <span />}<Select compact label={t('Duração')} value={hours} onChange={setHours} options={[['24', t('1 dia')], ['72', t('3 dias')], ['168', t('1 semana')], ['720', t('1 mês')]]} /></Line>
+            <Switch label={t('Deixar escolher várias')} checked={multi} onChange={setMulti} /><Switch label={t('Mostrar quem votou')} hint={named ? t('Toda a gente sabe disto antes de votar.') : t('Ninguém sabe quem votou em quê, nem tu.')} checked={named} onChange={setNamed} />
+          </Stack>
+        )}
         {cited && <Quoted post={cited} plain />}
-        {items.length > 0 && <div ref={tiltRail} {...stylex.props(s.strip)}>{looks.map((it) => { const i = items.indexOf(it); return (
-          <div key={it.key} {...stylex.props(s.item)}>{it.again ? <span style={{ display: 'grid', gap: 8, justifyItems: 'start', padding: '56px 14px 0' }}><Text as="span" kind="small">{t('Não chegou')}</Text><Button small onClick={it.again}>{t('Tentar outra vez')}</Button></span> : !it.m ? <Stack><span style={{ padding: '66px 18px 0' }}><Progress value={it.part} label={t('A enviar {name}', { name: it.name })} /></span></Stack> : it.m.kind === 'video' ? <Still m={it.m} /> : <Photo id={it.m.id} alt={it.m.alt} filter={it.m.filter} lazy={false} />}
+        {items.length > 0 && <div className="o-fotos" data-n={Math.min(5, looks.length)}>{looks.map((it) => { const i = items.indexOf(it); return (
+          <div key={it.key} className="o-foto">{it.again ? <span style={{ display: 'grid', gap: 8, justifyItems: 'start', padding: '56px 14px 0' }}><Text as="span" kind="small">{t('Não chegou')}</Text><Button small onClick={it.again}>{t('Tentar outra vez')}</Button></span> : !it.m ? <Stack><span style={{ padding: '66px 18px 0' }}><Progress value={it.part} label={t('A enviar {name}', { name: it.name })} /></span></Stack> : it.m.kind === 'video' ? <Still m={it.m} /> : <Photo id={it.m.id} alt={it.m.alt} filter={it.m.filter} lazy={false} />}
             {it.m?.dur && <span {...stylex.props(s.len)}>{span((it.m.to ?? it.m.dur) - (it.m.from ?? 0))}</span>}
             {(!edit || items.length > 1 || !!text.trim()) && <IconButton label={it.m || it.again ? t('Tirar') : t('Cancelar o envio')} icon={X} size={17} style={[s.tool, s.drop]} onClick={() => setItems((l) => l.filter((x) => x.key !== it.key))} />}
             {it.m && <span {...stylex.props(s.tools)}>{i > 0 ? <IconButton label={t('Mover para trás')} icon={ChevronLeft} size={17} style={s.tool} onClick={() => move(i, -1)} /> : <i />}<IconButton label={t('Editar')} icon={PenLine} size={16} style={s.tool} onClick={() => editMedia(it.m!, (m) => setItems((l) => l.map((x) => (x === it ? { ...x, m } : x))), !!edit)} />{i < items.length - 1 ? <IconButton label={t('Mover para a frente')} icon={ChevronRight} size={17} style={s.tool} onClick={() => move(i, 1)} /> : <i />}</span>}
-          </div>); })}</div>}
+          </div>); })}{!edit && looks.length > 0 && items.length < 10 && <button type="button" className="o-mais" onClick={() => void pick('image/*,video/*', true).then(add)}><Icon as={ImagePlus} />{t('Juntar mais')}</button>}</div>}
         {items.filter((i) => i.m?.kind === 'ficheiro' || i.m?.kind === 'audio').map((i) => <Line key={i.key}><div {...stylex.props(s.grow)}><FileRow m={i.m!} /></div>{!edit && <IconButton label={t('Tirar')} icon={X} onClick={() => setItems((l) => l.filter((x) => x !== i))} />}</Line>)}
         {media.some(m=>m.kind==='foto')&&<Text kind="small">{t('Alguns metadados das fotos são removidos por privacidade. Respeita a autoria e as condições da licença antes de publicar.')}</Text>}
         {media.some(m=>m.kind==='ficheiro'||m.kind==='video'||m.kind==='audio')&&<Text kind="small">{t('Anexos e gravações podem conter localização ou outros metadados. Revê os ficheiros antes de publicar.')}</Text>}
@@ -182,19 +189,12 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
           </Stack>
         )}
         {(words || music) && !edit && !sound && <MusicPick value={music} onChange={setMusic} />}
-        {options && !edit && (
-          <Stack gap={12}>
-            {options.map((o, i) => <div key={i} {...stylex.props(s.option)}><Field label={t('Opção {n}', { n: i + 1 })} value={o} maxLength={60} style={s.grow} onChange={(e) => setOptions(options.map((x, k) => (k === i ? e.target.value : x)))} />{options.length > 2 && <IconButton label={t('Tirar opção {n}', { n: i + 1 })} icon={X} onClick={() => setOptions(options.filter((_, k) => k !== i))} />}</div>)}
-            <Line between wrap>{options.length < 6 ? <Button small variant="text" icon={Plus} onClick={() => setOptions([...options, ''])}>{t('Juntar opção')}</Button> : <span />}<Select compact label={t('Duração')} value={hours} onChange={setHours} options={[['24', t('1 dia')], ['72', t('3 dias')], ['168', t('1 semana')], ['720', t('1 mês')]]} /></Line>
-            <Switch label={t('Deixar escolher várias')} checked={multi} onChange={setMulti} /><Switch label={t('Mostrar quem votou')} hint={named ? t('Toda a gente sabe disto antes de votar.') : t('Ninguém sabe quem votou em quê, nem tu.')} checked={named} onChange={setNamed} />
-          </Stack>
-        )}
         {parts.map((b, i) => <Part key={b.key} b={b} n={i + 2} onChange={partOf(b.key)} onDrop={() => setParts((l) => l.filter((x) => x.key !== b.key))} />)}
         {place && place !== edit?.place && <Text kind="small">Só mostras o local quando confirmares na publicação que já saíste. Se mudares a audiência, terás de voltar a escolher o local.</Text>}
         {readableTags(text)!==text && <Button small onClick={()=>setText(readableTags(text))}>Facilitar a leitura das etiquetas · {readableTags(text).match(/#[\p{L}\p{N}_]+/gu)?.slice(0,3).join(' ')}</Button>}
         {(place || event || question || tagged.length > 0 || co.length > 0 || but.length > 0 || at) && <Line gap={8} wrap>{place && <Button small icon={MapPin} onClick={() => setPlace('')}>{place} ×</Button>}{event && !edit && <Button small icon={CalendarDays} onClick={() => setEvent(undefined)}>{event.name} ×</Button>}{question && !edit && <Button small icon={CircleHelp} onClick={() => setQuestion(false)}>{t('Pergunta')} ×</Button>}{tagged.length > 0 && <Button small icon={UserRoundPlus} onClick={() => setTagged([])}>{t('Com {names}', { names: tagged.map((p) => firstName(p.name)).join(', ') })} ×</Button>}{co.length > 0 && <Button small icon={UsersRound} onClick={() => setCo([])}>{t('Assinam também {names}', { names: co.map((p) => firstName(p.name)).join(', ') })} ×</Button>}{but.length > 0 && !group && <Button small icon={EyeOff} onClick={() => setBut([])}>{t('Não veem: {names}', { names: but.map((p) => firstName(p.name)).join(', ') })} ×</Button>}{at && <Tag blue icon={Clock}>{new Date(at).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' })}</Tag>}</Line>}
         {more && (
-          <div className="j-ajustes" style={INK}>
+          <div ref={(el) => { if (el && !el.dataset.visto) { el.dataset.visto = '1'; el.scrollIntoView?.({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); } }} className="j-ajustes" style={INK}>
             {!edit && <div className="j-linha"><i className="x-tijolo"><Icon as={MessageCircle} size={20} /></i><span><b>{t('Quem comenta')}</b></span><Select compact label={t('Quem pode comentar')} value={comments} onChange={setComments} options={[['todos', t('Quem a vir')], ['amigos', t('Amigos')], ['mencionados', t('Só quem menciono')], ['ninguem', t('Ninguém')]]} /></div>}
             {!group && !base?.group && !after && <div className="j-linha"><i className="x-tijolo"><Icon as={EyeOff} size={20} /></i><span><b>{t('Esconder de alguém')}</b><small>{but.length ? but.map((p) => firstName(p.name)).join(', ') : t('Não fica a saber')}</small></span><Button small onClick={() => pickPeople({ title: t('Esconder de…'), yes: t('Esconder'), hint: t('Deixam de ver esta publicação e não ficam a saber.'), value: but.map((p) => p.id), max: 100, onDone: (_, p) => setBut(p) })}>{but.length ? t('Mudar') : t('Escolher')}</Button></div>}
             {(!edit || edit.status === 'agendado') && !after && <Stack gap={12}><div className="j-linha"><i className="x-tijolo"><Icon as={Clock} size={20} /></i><span><b>{t('Agendar')}</b><small>{at ? new Date(at).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' }) : t('Se não escolheres, sai já')}</small></span></div><Chips label={t('Horas sugeridas')} value={String(at && new Date(at).getTime())} onChange={(v) => setAt(at && String(new Date(at).getTime()) === v ? '' : toLocal(Number(v)))} options={moments().map(([label, ts]) => [String(ts), label] as const)} /><When label={t('Outro dia e hora')} min={toLocal(Date.now() + 3e5)} value={at} onChange={(e) => setAt(e)} /></Stack>}
@@ -205,8 +205,10 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
           </div>
         )}
         <Wrong>{error && t(error)}</Wrong>
+        <div className="o-pe">
+          {ideas.length > 0 && start !== 'foto' && <div role="group" aria-label={t('Juntar à publicação')} className="j-juntar" data-branco={blank || undefined}>{ideas.map((i) => <button key={i.label} type="button" aria-pressed={i.on} onClick={i.run}><i>{i.icon && <Icon as={i.icon} size={20} />}</i>{i.label}</button>)}</div>}
         <div {...stylex.props(s.foot)}>
-          {!edit && <><IconButton label={t('Juntar fotografias ou vídeos')} icon={ImagePlus} onClick={() => void pick('image/*,video/*', true).then(add)} />
+          {!edit && <>{!ideas.length && <IconButton label={t('Juntar fotografias ou vídeos')} icon={ImagePlus} onClick={() => void pick('image/*,video/*', true).then(add)} />}
           {!words && !reel && !after && !daily && parts.length < 14 && <IconButton label={t('Juntar uma parte ao fio')} data-dica={t('Continuar num fio')} icon={ScrollText} style={hideOnPhone} onClick={() => setParts((l) => [...l, bit()])} />}
           <Menu label={t('Juntar mais')} icon={Plus} items={extras} />
           <IconButton label={t('Emojis')} icon={SmilePlus} onClick={() => show((end) => <EmojiPick onPick={(e) => { field.current?.insert(e); end(); }} onClose={end} />)} />
@@ -214,8 +216,8 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
           <IconButton label={t('Mais opções')} icon={Settings2} aria-expanded={more} onClick={() => setMore(!more)} />
           <span {...stylex.props(s.grow)} />{text.length > MAX - 300 && <span {...stylex.props(s.left)}>{MAX - text.length}</span>}
           {!edit && !after && (text.trim() || media.length > 0) && <IconButton label={t('Guardar rascunho')} icon={Save} style={hideOnPhone} disabled={busy || pending} onClick={() => void go(true)} />}
-          <Button type="submit" variant="primary" style={s.send} progress={busy ? items.reduce((n, i) => n + (i.m ? 1 : i.part), 0) / items.length : pending ? true : null} disabled={!ready || pending || setPost.isPending}>{busy ? t('A enviar…') : pending ? t(edit?'A guardar…':'A publicar…') : edit ? t('Guardar') : at ? t('Agendar') : t('Publicar')}</Button>
-        </div>
+          {seen && <Button small icon={Eye} onClick={seen.run}>{t('Ver como fica')}</Button>}{!phone && sendButton}
+        </div></div>
       </form>
     </Dialog>
   );

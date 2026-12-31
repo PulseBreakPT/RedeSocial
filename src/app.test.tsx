@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { auth, connect } from './api/backend';
 import { authQuery, queryClient } from './api/queries';
+import { closeComposer } from './layout/composer-state';
 import { Shell } from './layout/Shell';
 import { appRoutes, entryRoute, openRoutes } from './routes';
 
@@ -15,7 +16,8 @@ beforeEach(async () => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; }; HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event('close')); };
   localStorage.clear(); sessionStorage.clear(); queryClient.clear(); await connect();
 });
-afterEach(cleanup);
+// A janela de publicar vive fora do React: se ficasse aberta, passava para o teste seguinte.
+afterEach(() => { cleanup(); closeComposer(); });
 async function open(path: string, signedIn = true, basename='/') {
   if (signedIn) await auth('register', { name: 'Joana Teste', handle: 'joana.t', birth: '1990-05-01' });
   await queryClient.fetchQuery(authQuery); const router = createMemoryRouter([entryRoute, ...openRoutes, { path: '/', Component: Shell, children: appRoutes }], { initialEntries: [path], basename });

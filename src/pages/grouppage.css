@@ -2,9 +2,9 @@
 .x-vem :is(a, button):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .x-vem { display: flex; gap: 8px; padding: 12px 24px 4px; overflow-x: auto; scrollbar-width: none; }
 .x-vem li { flex: 1 0 min(100%, 260px); min-width: 0; }
-.x-vem :is(a, button) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 16px; border-radius: 12px; background: var(--inset); color: var(--ink); text-align: left; transition: background-color .22s; }
+.x-vem :is(a, button) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 8px 16px 8px 8px; border-radius: 16px; background: var(--folha); color: var(--ink); text-align: left; transition: background-color .22s; }
 .x-vem :is(a, button):hover { background: var(--hover); }
-.x-vem svg { flex: none; color: var(--link); }
+.x-vem i { flex: none; display: grid; place-items: center; align-content: center; width: 52px; height: 56px; border-radius: 12px; background: #0f1117; color: #fff; font-style: normal; } .x-vem i b { font: 700 25px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.05em; } .x-vem i small { color: #c0c5d1; font-size: 12px; font-weight: 600; }
 .x-vem span { min-width: 0; }
 .x-vem :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .x-vem b { font-size: 14px; }
@@ -13,9 +13,9 @@
 @media (max-width: 640px) { .x-vem li { flex-basis: 78%; } }
 @media (max-width: 640px) { .x-vem li:only-child { flex-basis: 100%; } }
 .x-canal { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; padding: 8px 0; color: var(--ink); }
-.x-canal > i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--inset); color: var(--second); }
+.x-canal > i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 16px; background: #0f1117; color: #fff; }
 .x-canal > span:not(:last-child), .x-canal > i + span { flex: 1; min-width: 0; }
 .x-canal b { display: flex; align-items: center; gap: 4px; font-size: 16px; }
 .x-canal small { display: block; overflow: hidden; color: var(--muted); font-size: 14px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
-.x-canal[data-nova] > i { background: var(--soft); color: var(--link); }
+.x-canal[data-nova] > i { background: #2a5cea; }
 .x-canal[data-nova] small { color: var(--ink); font-weight: 600; }

@@ -28,7 +28,6 @@ header[data-area], header[data-barra] {
 }
 [data-a-quem]:hover { background: var(--rio); }
 [data-resposta] small { margin-left: 6px; color: var(--azul); font-weight: 700; }
-[data-autor-responde] { box-shadow: inset 3px 0 var(--marca); }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-calmo="1"]) :is([data-vez], [data-interacoes], [data-abas]) button:active { scale: .96; transition: scale var(--toque); }
 }

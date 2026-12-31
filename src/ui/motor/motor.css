@@ -19,7 +19,7 @@ html[data-tinta]::view-transition-old(root) { animation: none; } html[data-tinta
 [data-solta] > div { height: 100%; }
 @media (max-width: 640px) {
   [data-folha] > div > header { position: relative; touch-action: none; cursor: grab; }
-  [data-folha] > div > header::before { content: ''; position: absolute; top: 6px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 99px; background: currentcolor; opacity: .28; }
+  [data-folha] > div > header::before { content: ''; position: absolute; top: 6px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 99px; background: currentcolor; opacity: .4; }
   [data-folha]:not([data-solta]) { max-height: calc(92dvh - var(--teclado, 0px)); margin-bottom: var(--teclado, 0px); }
 }
 
