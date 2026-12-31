@@ -55,10 +55,12 @@ export const formContent = (q: IncomingMessage) => /^application\/x-www-form-url
 // que produza muitas identidades, e os contadores não guardam listas de pedidos.
 export function rateLimiter(enabled: boolean, maximumKeys = 50_000, now = Date.now) {
   const map = new Map<string, { count: number; until: number }>(); let nextSweep = 0;
-  return (key: string, max: number, per: number) => {
+  /** `back` devolve uma tentativa que afinal estava certa: assim o limite conta só palpites falhados. */
+  return (key: string, max: number, per: number, back = false) => {
     if (!enabled) return;
     const t = now(); if (nextSweep <= t) { for (const [k,v] of map) if (v.until <= t) map.delete(k); nextSweep = t + 60_000; }
     const k = `${max}:${per}:${key}`; let row = map.get(k);
+    if (back) { if (row && row.until > t && row.count > 0) row.count--; return; }
     if (!row || row.until <= t) {
       if (!row && map.size >= maximumKeys) throw new Fault('O serviço está bastante ocupado. Tenta novamente mais tarde.', 'limite');
       row = { count: 0, until: t + per }; map.set(k,row);

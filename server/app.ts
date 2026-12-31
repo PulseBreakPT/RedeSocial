@@ -33,6 +33,8 @@ import { tick } from '../core/tick';
 import { childSafetyAlerts, childSafetyConfig } from './childSafetyAlerts';
 import { selectDatabaseBackend, type Config } from './config';
 import * as ext from './services';
+import { internalFault, securityWatch, type SecuritySignal } from './securityWatch';
+import { raiseSecuritySignal } from '../core/opsAdmin';
 import { recoveryDeliveryMetrics } from './recoveryDeliveryMetrics';
 import { disk, postgres, sqlite, type Change } from './storage';
 import { assertPrivateStorage } from './storageSecurity';
@@ -58,7 +60,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const pg = backend==='postgresql' ? await postgres(cfg) : undefined, store = pg?.store ?? await sqlite(cfg.dir), files = pg && cfg.mediaInDb ? pg.files : disk(cfg.media), db = createDb(wrote), vault = createVault(wrote);
   await store.load((t, row) => { const table = t.startsWith('s_') ? (vault as never as Record<string, { load(r: unknown): void }>)[t.slice(2)] : tableOf(db, t); const k = table && modern(t, row); if (k) table.load(k as never); });
   /** Se a gravação falhar o processo termina: mais vale reiniciar com o que está gravado do que responder com dados que se vão perder. */
-  const settle = async (): Promise<void> => { while (!closed && (queue.length || busy)) { if (busy) { await busy; continue; } const list = queue; queue = []; busy = store.save(list).catch((e) => { console.error('Falha ao gravar dados',cfg.production?'':(e as Error).name); process.exit(1); }).finally(() => { busy = undefined; }); await busy; } };
+  const settle = async (): Promise<void> => { while (!closed && (queue.length || busy)) { if (busy) { await busy; continue; } const list = queue; queue = []; busy = store.save(list).catch((e) => { console.error('Falha ao gravar dados',internalFault(e,'','gravar')); process.exit(1); }).finally(() => { busy = undefined; }); await busy; } };
 
   // ---------- pessoas ligadas ----------
   const live = new Map<string, Set<WebSocket>>(), bySession = new Map<string, Set<WebSocket>>(), gone = new Map<string, NodeJS.Timeout>();
@@ -96,6 +98,13 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const ctx = (me = ''): Ctx => ({ db, env, me, now: Date.now() });
   const methods: Methods = { server: true, adultBetaOnly:cfg.adultBetaOnly, email: !!cfg.smtp || !!services.deliver, sms: !!cfg.twilio, google: !!cfg.google, apple: !!cfg.apple, passkeys: true, push: push.key, ai: !!ai, ice: publicIce(cfg.ice), maxUpload: cfg.maxUpload };
   const hit = rateLimiter(cfg.limits);
+  let alertMail = 0;
+  const watch = securityWatch(db, (s: SecuritySignal) => {
+    console.warn('Alerta de segurança:', s.kind, s.count);
+    const fresh = raiseSecuritySignal(as(ctx(), 'sistema'), s), to = cfg.admin;
+    // Fora da aplicação vai só o aviso de que há um alerta, no máximo um por hora.
+    if (fresh && to?.includes('@') && methods.email && alertMail <= Date.now()) { alertMail = Date.now() + 60 * MIN; void deliver(to, `Alerta de segurança | ${cfg.site}`, `Há um alerta de segurança novo. Abre a administração, em Segurança, para o veres: ${origin}/administracao?ver=seguranca`).catch(() => console.error('Falha ao enviar o alerta de segurança.')); }
+  });
   const uploads = new Map<string, { n: number; bytes: number }>(); let uploading = 0, authenticating = 0, photoProcessing=0;
 
   // ---------- pedidos ----------
@@ -130,7 +139,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     if (auth) {
       hit(`auth-ip:${ip}`, 180, MIN); if (authenticating >= 8) throw new Fault('O serviço está bastante ocupado. Tenta novamente mais tarde.','limite');
       const publicAuth = ['state','peek','denounce','denounced','denounceMore','denounceAppeal','tryHandle','register','login','second','sendCode','loginCode','reset','passkeyLoginStart','passkeyLogin','switchTo'];
-      authenticating++; try { const input=JSON.parse(await body(q)||'null'); if(expected!==undefined&&!publicAuth.includes(auth[1]!)){const actual=(await sessionOf(vault,tokens(q)[0],Date.now()))?.user;if(auth[1]!=='logout'||actual!==undefined)checkActor(actual);} const started=performance.now(), floor=auth[1]==='login'?600:['sendCode','loginCode','reset'].includes(auth[1]!)?250:0, pad=async()=>{const left=floor-(performance.now()-started);if(left>0)await new Promise(ok=>setTimeout(ok,left));};let v:unknown;try{v=await authCall(authEnv(q,r),auth[1]!,input);}catch(e){if(floor){await settle();await pad();}throw e;}await settle();await pad(); if(auth[1]==='state'){const state=v as import('../core/auth').AuthOut<'state'>,who=state.me&&db.users.get(state.me);return json(r,200,{...state,methods:{...state.methods,ice:sessionIce(methods.ice,cfg.turn,who&&!who.memorial&&active(ctx(who.id),who)&&!adultBetaRestricted(ctx(who.id),who)?who.id:undefined,Date.now())}});}return json(r,200,v); } finally { authenticating--; }
+      authenticating++; try { const input=JSON.parse(await body(q)||'null'); if(expected!==undefined&&!publicAuth.includes(auth[1]!)){const actual=(await sessionOf(vault,tokens(q)[0],Date.now()))?.user;if(auth[1]!=='logout'||actual!==undefined)checkActor(actual);} const started=performance.now(), floor=auth[1]==='login'?600:['sendCode','loginCode','reset'].includes(auth[1]!)?250:0, pad=async()=>{const left=floor-(performance.now()-started);if(left>0)await new Promise(ok=>setTimeout(ok,left));};let v:unknown;try{v=await authCall(authEnv(q,r),auth[1]!,input);}catch(e){if(e instanceof Fault&&e.code==='limite'&&['login','second','loginCode','reset'].includes(auth[1]!))watch.login();if(floor){await settle();await pad();}throw e;}await settle();await pad(); if(auth[1]==='state'){const state=v as import('../core/auth').AuthOut<'state'>,who=state.me&&db.users.get(state.me);return json(r,200,{...state,methods:{...state.methods,ice:sessionIce(methods.ice,cfg.turn,who&&!who.memorial&&active(ctx(who.id),who)&&!adultBetaRestricted(ctx(who.id),who)?who.id:undefined,Date.now())}});}return json(r,200,v); } finally { authenticating--; }
     }
     const s = await sessionOf(vault, tokens(q)[0], Date.now()); if (!s || !db.users.has(s.user)) throw new Fault('Entra na tua conta para continuares.', 'entrar');
     checkActor(s.user);
@@ -145,7 +154,12 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
         checkActor(current.user);
         return {...ctx(current.user),staffVerified:staffSessionVerified(vault,current,now),refreshSession};
       };
-      const v=await call(refreshSession(),rpc[1]!, input); await settle(); return json(r,200,v);
+      let v:unknown;
+      try{v=await call(refreshSession(),rpc[1]!, input);}
+      catch(e){if(e instanceof Fault&&(e.code==='nada'||e.code==='proibido'))watch.denied(s.user);throw e;}
+      // Levar os próprios dados é um direito, não uma recolha.
+      if(rpc[1]!=='exportData')watch.read(s.user,v);
+      await settle(); return json(r,200,v);
     }
     return upload(q,r,url,s.user,s.id);
   }
@@ -178,7 +192,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     // Sem poder ver com a conta, só passa o que o autor abriu nessa ligação, e quem foi bloqueado continua de fora.
     const viewer = s && db.users.get(s.user), limited = !!viewer && adultBetaRestricted(ctx(viewer.id), viewer), door = new URL(q.url ?? '', origin).searchParams.get('ver');
     const own = !!m && !!s && !(limited && m.owner !== s.user) && canReadMedia(ctx(s.user), id), open = !own && !limited && !!door && peekMedia(ctx(''), vault, door, id, viewer?.id);
-    if (!m || (!own && !open) || !['GET', 'HEAD'].includes(q.method ?? '')) { r.writeHead(404, { 'cache-control': 'no-store' }); r.end(); return; }
+    if (!m || (!own && !open) || !['GET', 'HEAD'].includes(q.method ?? '')) { if (viewer) watch.denied(viewer.id); r.writeHead(404, { 'cache-control': 'no-store' }); r.end(); return; }
     const base = { 'content-type': m.mime, 'cache-control': 'private, no-store, max-age=0', vary: 'Cookie', 'cross-origin-resource-policy': 'same-origin', 'accept-ranges': 'bytes', 'content-security-policy': "default-src 'none'; sandbox", ...(m.kind === 'ficheiro' && { 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(m.name)}` }) }, rg = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range ?? '');
     let from = 0, to = m.size - 1; if (rg && (rg[1] || rg[2])) { if (rg[1]) { from = Number(rg[1]); if (rg[2]) to = Math.min(to, Number(rg[2])); } else from = Math.max(0, m.size - Number(rg[2])); if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from > to) { r.writeHead(416, { 'cache-control': 'no-store', 'content-range': `bytes */${m.size}` }); r.end(); return; } r.writeHead(206, { ...base, 'content-range': `bytes ${from}-${to}/${m.size}`, 'content-length': to - from + 1 }); } else r.writeHead(200, { ...base, 'content-length': m.size });
     if (q.method === 'HEAD') { r.end(); return; } const st = files.get(id, from, to); st.on('error', () => r.destroy()); r.on('close', () => st.destroy()); st.pipe(r);
@@ -250,7 +264,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
         if(path.startsWith('/media/')){if(q.method!=='GET'&&q.method!=='HEAD'){r.writeHead(405,{allow:'GET, HEAD'});r.end();return;}hit(`media-ip:${ipOf(q)}`,2400,MIN);return await media(q,r,path.slice(7));}
         if(publicRoot&&path==='/'&&await publicHome(q,r,path))return;
         return site(q,r,path);
-      } catch(e) { if(r.headersSent){r.destroy();return;}const f=e instanceof Fault?e:e instanceof SyntaxError||e instanceof URIError?new Fault('Alguma coisa não bateu certo. Tenta outra vez.'):undefined;if(!f)console.error('Falha HTTP interna',cfg.production?'':(e as Error).name);if(f?.code==='limite')r.setHeader('retry-after','60');await settle();json(r,f?STATUS[f.code]:500,{error:f?.message??'Algo correu mal do nosso lado, desculpa. Tenta outra vez.',code:f?.code??'servidor'}); }
+      } catch(e) { if(r.headersSent){r.destroy();return;}const f=e instanceof Fault?e:e instanceof SyntaxError||e instanceof URIError?new Fault('Alguma coisa não bateu certo. Tenta outra vez.'):undefined;if(!f){const ref=token(9);r.setHeader('x-ref',ref);console.error('Falha HTTP interna',internalFault(e,q.url??'',ref));}if(f?.code==='limite')r.setHeader('retry-after','60');await settle();json(r,f?STATUS[f.code]:500,{error:f?.message??'Algo correu mal do nosso lado, desculpa. Tenta outra vez.',code:f?.code??'servidor'}); }
 
     })().catch(() => { console.error('Falha ao terminar pedido HTTP'); r.destroy(); });
     // Um cliente pode desligar-se antes de terminar uma operação assíncrona.

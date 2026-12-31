@@ -53,6 +53,20 @@ function publishNotice(x: Ctx, r: OpsRecordRow) {
   changed(x,x.db.users.all().map(u=>u.id),'me'); return x.now;
 }
 function withdrawNotice(x: Ctx,r: OpsRecordRow) { const a=x.db.site.get('aviso'); if (a && a.at===r.publishedAt && a.by===r.publishedBy && a.text===r.body) { x.db.site.del('aviso'); changed(x,x.db.users.all().map(u=>u.id),'me'); } }
+/** Um sinal do servidor passa a registo na área de segurança e avisa quem lá trabalha. Enquanto estiver aberto não se repete: junta-se ao que já existe, uma vez por hora. */
+export function raiseSecuritySignal(x:Ctx,s:{kind:'leitura'|'recusas';user:string;count:number}|{kind:'entrada';count:number}):boolean {
+  const u=s.kind==='entrada'?undefined:x.db.users.get(s.user);if(s.kind!=='entrada'&&!u)return false;
+  const category=s.kind==='entrada'?'sinal:entrada':`sinal:${s.kind}:${s.user}`,open=x.db.opsRecords.by('kind','seguranca').find(r=>r.category===category&&!closed(r));
+  if(open){if(x.now-open.updated<HOUR)return false;change(x,open,{},'Voltou a acontecer',`Contagem em dez minutos: ${s.count}.`);}
+  else {
+    const [title,body]=s.kind==='leitura'?[`Leitura em massa: @${u!.handle}`,`Esta conta leu ${s.count} registos diferentes em menos de dez minutos. Pode ser uso intenso ou alguém a recolher dados. Vê a conta antes de decidir.`]
+      :s.kind==='recusas'?[`Muitos acessos recusados: @${u!.handle}`,`Esta conta teve ${s.count} pedidos recusados em menos de dez minutos. É o que acontece quando alguém troca números no endereço para ver o que não é seu. Nada foi mostrado.`]
+      :['Ataque à entrada',`Os limites travaram ${s.count} tentativas de entrar em menos de dez minutos, somando todos os endereços. Pode ser alguém a experimentar palavras-passe.`];
+    make(x,'seguranca',title!,body!,'alta',{category});
+  }
+  for(const w of staffFor(x,'seguranca'))notify(x,w.id,'moderacao',{href:'/administracao?ver=seguranca',key:category,text:'Há um alerta de segurança por ver.'});
+  return true;
+}
 export function tickOps(x:Ctx) {
   for(const r of x.db.opsRecords.by('kind','comunicacao')) if(r.state==='agendado' && (r.scheduled??Infinity)<=x.now){
     const y=as(x,r.publishedBy??r.author); if(!can(y,r.kind)) { change(x,r,{state:'rascunho',scheduled:undefined},'Publicação não executada','A conta responsável perdeu a autorização.'); continue; }
@@ -60,6 +74,7 @@ export function tickOps(x:Ctx) {
   }
 }
 export function forgetOpsUser(x:Ctx, who:string) { const d=x.db; d.opsPilots.del(who); for(const r of d.opsRecords.all()) {
+  if(r.category===`sinal:leitura:${who}`||r.category===`sinal:recusas:${who}`){ d.opsRecords.del(r.id); continue; }
   if(r.owner===who){ d.opsRecords.del(r.id); continue; }
   if(r.assigned===who || r.author===who || r.publishedBy===who || r.readBy?.includes(who) || r.history.some(h=>h.by===who) || r.versions?.some(v=>v.by===who)) d.opsRecords.patch(r.id,{ assigned:r.assigned===who?undefined:r.assigned, author:r.author===who?'apagado':r.author,publishedBy:r.publishedBy===who?undefined:r.publishedBy,readBy:r.readBy?.filter(id=>id!==who),history:r.history.map(h=>h.by===who?{...h,by:'apagado'}:h),versions:r.versions?.map(v=>v.by===who?{...v,by:'apagado'}:v) });
 } }
