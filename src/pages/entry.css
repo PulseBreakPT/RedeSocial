@@ -65,7 +65,7 @@
 .x-puxa p[data-eu] { justify-self: end; border-radius: 16px 16px 6px; background: #2a5cea; color: white; }
 @media (max-width: 1000px), (max-height: 640px) { .x-puxa { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  .x-veu > span { animation: x-sobe 700ms cubic-bezier(.2,.8,.2,1) 80ms backwards; } .x-veu + .x-veu > span { animation-delay: 200ms; }
+  .x-veu > span { animation: x-sobe 700ms cubic-bezier(.3,.3,.1,1) 80ms backwards; } .x-veu + .x-veu > span { animation-delay: 320ms; }
   @supports (animation-timeline: scroll()) {
     .x-puxa p:not(:first-child) { animation: x-diz linear both; animation-timeline: scroll(root); animation-range: 4% 30%; } .x-puxa p:nth-child(3) { animation-range: 34% 60%; } .x-puxa p:nth-child(4) { animation-range: 64% 90%; }
   }

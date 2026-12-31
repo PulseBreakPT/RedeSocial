@@ -15,7 +15,7 @@ const s = stylex.create({
   text: { display: 'grid', gap: 40, maxWidth: 780, fontSize: 16, lineHeight: 1.6 }, part: { display: 'grid', gap: 16 }, h2: { fontSize: { default: 25, [bp.phone]: 20 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
   list: { borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge }, row: { borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.edge },
   head: { width: '100%', minHeight: 56, display: 'flex', alignItems: 'center', gap: 12, paddingBlock: 8, textAlign: 'left', color: c.ink, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, borderRadius: 8 },
-  name: { flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere', fontWeight: 600 }, small: { color: c.muted, fontSize: 14, fontWeight: 500 }, turn: { color: c.muted, transitionProperty: 'rotate', transitionDuration: '180ms' }, up: { rotate: '180deg' },
+  name: { flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere', fontWeight: 600 }, small: { color: c.muted, fontSize: 14, fontWeight: 500 }, turn: { color: c.muted, transitionProperty: 'rotate', transitionDuration: '260ms' }, up: { rotate: '180deg' },
   open: { display: 'grid', gap: 12, paddingBottom: 16 }, licence: { maxHeight: 320, overflow: 'auto', padding: 16, borderRadius: 12, backgroundColor: c.inset, color: c.second, fontFamily: 'inherit', fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
 });
 /** Uma linha que abre o aviso e o texto da licença. O texto só se desenha quando se pede. */

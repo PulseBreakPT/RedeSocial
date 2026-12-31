@@ -65,4 +65,4 @@ export const font = stylex.defineConsts({
   figures: 'Manrope, "DM Sans", system-ui, sans-serif',
 });
 
-export const ease = stylex.defineConsts({ out: 'cubic-bezier(.2,.8,.2,1)', spring: 'cubic-bezier(.2,.8,.2,1)' });
+export const ease = stylex.defineConsts({ out: 'cubic-bezier(.3,.3,.1,1)', spring: 'cubic-bezier(.3,.3,.1,1)' });

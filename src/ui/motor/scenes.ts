@@ -24,7 +24,7 @@ export function landed(node: HTMLElement) {
   ghost.setAttribute('aria-hidden', 'true'); ghost.removeAttribute('data-minha'); Object.assign(ghost.style, { position: 'fixed', left: '0', top: '0', width: `${w}px`, margin: '0', zIndex: '30', pointerEvents: 'none', opacity: '1', backgroundColor: look.backgroundColor, color: look.color, transformOrigin: '0 0' });
   const hide = () => { const now = mine(f.log); if (now && now !== real) real.style.visibility = ''; if (now) { real = now; real.style.visibility = 'hidden'; } }; hide(); document.body.append(ghost); f.fly = hide;
   const own = look.backgroundColor, ink = look.color; ghost.animate([{ backgroundColor: c.inset, color: c.ink }, { backgroundColor: own, color: ink }], { duration: TIME.medio, easing: 'ease-out' });
-  spring(0, (k) => { const r = real.getBoundingClientRect(), up = Math.min(1, k) ** 0.7; ghost.style.transform = `translate(${mix(f.box.left, r.left, k)}px, ${mix(f.box.top, r.top, up)}px)`; }, { stiff: 210, damp: 25 }).to(1, 0, () => { ghost.remove(); real.style.visibility = ''; const now = mine(f.log); if (now) now.style.visibility = ''; flight = undefined; });
+  spring(0, (k) => { const r = real.getBoundingClientRect(), up = Math.min(1, k) ** 0.7; ghost.style.transform = `translate(${mix(f.box.left, r.left, k)}px, ${mix(f.box.top, r.top, up)}px)`; }, { stiff: 150, damp: 22 }).to(1, 0, () => { ghost.remove(); real.style.visibility = ''; const now = mine(f.log); if (now) now.style.visibility = ''; flight = undefined; });
 }
 /** Mostra de onde vem a resposta. Sem movimento, a linha aparece já desenhada e fica o mesmo tempo. */
 export function trace(from: HTMLElement, to: HTMLElement) {

@@ -46,7 +46,7 @@ export function Lightbox({ media, start = 0, of: from, onClose }: { media: Shown
   useLayoutEffect(() => {
     const box = item.current; if (!box) return; let live = true; const enter = () => {
       if (!live) return; paint(); const img = box.querySelector<HTMLElement>('img'); if (still()) return; if (first.current) { first.current = false; const from = img && thumb(m.id); if (img && from) return fly(img, from, true, 'none', () => {}); }
-      box.animate([{ opacity: 0, translate: `${came.current * 60}px 0` }, { opacity: 1, translate: '0 0' }], { duration: TIME.medio, easing: OUT });
+      box.animate([{ opacity: 0, translate: `${came.current * 110}px 0` }, { opacity: 1, translate: '0 0' }], { duration: TIME.medio, easing: OUT });
     }, img = box.querySelector('img');
     if (img && !img.complete) { img.addEventListener('load', enter, { once: true }); } else enter(); return () => { live = false; };
   }, [i]);

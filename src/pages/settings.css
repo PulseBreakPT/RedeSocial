@@ -1,5 +1,5 @@
 .d-temas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 360px; }
-.d-temas button { display: grid; gap: 8px; padding: 8px; border-radius: 16px; font-size: .875rem; font-weight: 600; box-shadow: inset 0 0 0 1px #8885; transition: box-shadow .18s; }
+.d-temas button { display: grid; gap: 8px; padding: 8px; border-radius: 16px; font-size: .875rem; font-weight: 600; box-shadow: inset 0 0 0 1px #8885; transition: box-shadow .26s; }
 .d-temas button[aria-pressed='true'] { color: light-dark(#2a5cea, #a0b6f6); box-shadow: inset 0 0 0 2px light-dark(#2a5cea, #2a5cea); }
 .d-temas button:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; }
 @media (min-width: 1001px) { [data-mesa]:has(.x-eu) { background: var(--mesa); .x-eu + div label > * { background: light-dark(#fff, #20232c); } } }

@@ -14,7 +14,7 @@ article[data-p] > div:not([data-ficha]) { margin: 0; padding-bottom: 4px; border
 [data-p] [data-media] { width: auto; margin: 10px var(--lado) 0; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px light-dark(#0000000f, #ffffff1a); }
 [data-p] button[data-media] { width: calc(100% - 2 * var(--lado)); }
 [data-interacoes] { margin: 6px calc(var(--lado) - 10px) 0; padding: 0; border: 0; justify-content: flex-start; gap: clamp(0px, 2cqi, 16px); }
-[data-interacoes] > button, [data-interacoes] > span > [data-gostar] { padding-inline: 10px; gap: 4px; transition: color .16s, background-color .16s, scale .14s; }
+[data-interacoes] > button, [data-interacoes] > span > [data-gostar] { padding-inline: 10px; gap: 4px; transition: color .24s, background-color .24s, scale .22s; }
 [data-interacoes] [data-guardar] { margin-left: auto; }
 [data-interacoes] [data-acao] { display: none; }
 [data-interacoes] [data-quantidade] { display: inline; }

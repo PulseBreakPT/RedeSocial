@@ -82,7 +82,7 @@ export function swap(el: HTMLElement, side: number, run: () => void) {
     const fresh = list.flatMap((m) => [...m.addedNodes]).filter((n): n is HTMLElement => n instanceof HTMLElement && n.isConnected); if (!fresh.length) return; eye.disconnect(); clearTimeout(late);
     // Sem este corte, o que entra de lado alarga a página no telemóvel e a barra de baixo salta.
     el.style.overflowX = 'clip'; setTimeout(() => { el.style.overflowX = ''; }, TIME.medio + 60);
-    for (const n of fresh.slice(0, 12)) n.animate([{ opacity: 0, translate: `${Math.sign(side) * 14}px 0` }, { opacity: 1, translate: '0 0' }], { duration: TIME.medio, easing: OUT });
+    for (const n of fresh.slice(0, 12)) n.animate([{ opacity: 0, translate: `${Math.sign(side) * 28}px 0` }, { opacity: 1, translate: '0 0' }], { duration: TIME.medio, easing: OUT });
   }), late = setTimeout(() => eye.disconnect(), 600);
   eye.observe(el, { childList: true, subtree: true }); run();
 }

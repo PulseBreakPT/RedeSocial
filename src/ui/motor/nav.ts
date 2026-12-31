@@ -18,7 +18,7 @@ const fold = spring(0, (k) => {
   bar()?.style.setProperty('--c', k.toFixed(4)); if ('curta' in root.dataset !== k > 0.5) root.toggleAttribute('data-curta', k > 0.5);
   const top = document.querySelector<HTMLElement>('[data-barra]'), strip = document.querySelector<HTMLElement>('[data-compacta]'), off = Math.min(k * high, Math.max(0, scrollY)), up = off ? `0 ${(-off).toFixed(2)}px` : '';
   if (top) { top.style.translate = up; (top.firstElementChild as HTMLElement).style.opacity = up ? String(between(1 - (off / high) * 1.3, 0, 1)) : ''; } if (strip) strip.style.translate = up; cover();
-}, { stiff: 420, damp: 41 });
+}, { stiff: 260, damp: 32 });
 /** As barras voltam inteiras, de onde estiverem. */
 export const unfold = () => { want = 0; clearTimeout(stopped); if (fold.at || fold.moving) fold.to(0); };
 /** Onde as barras devem estar depois de andar `dy`, com a página em `at`. No cimo estão sempre inteiras. */
@@ -39,19 +39,19 @@ export function shrink(reset = false) {
 export function widen(run: () => void) {
   const side = document.querySelector<HTMLElement>('[data-lateral]'), page = document.querySelector<HTMLElement>('[data-empurra]:not([data-abas])'); if (!side || !page || still()) return run();
   const was = page.getBoundingClientRect().left; page.getAnimations().forEach((a) => { if (a.id === 'lateral') a.cancel(); }); flushSync(run); const by = was - page.getBoundingClientRect().left;
-  if (by) page.animate([{ transform: `translateX(${by}px)` }, { transform: 'none' }], { id: 'lateral', duration: 280, easing: OUT });
+  if (by) page.animate([{ transform: `translateX(${by}px)` }, { transform: 'none' }], { id: 'lateral', duration: 440, easing: OUT });
 }
 
 // ---------- tocar ----------
 /** O ícone cede ao toque e volta. */
 export function tapped(e: Event) {
   const el = (e.target as Element).closest?.<HTMLElement>('[data-abas] > *'); if (!el || still()) return;
-  const kind = KINDS[[...el.parentElement!.children].indexOf(el)], icon = el.querySelector<SVGElement>('svg'), of = '12px 12px', play = (k: Element | null | undefined, frames: Keyframe[], duration = 290) => k?.animate(frames, { duration, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  const kind = KINDS[[...el.parentElement!.children].indexOf(el)], icon = el.querySelector<SVGElement>('svg'), of = '12px 12px', play = (k: Element | null | undefined, frames: Keyframe[], duration = 460) => k?.animate(frames, { duration, easing: 'cubic-bezier(.3,.3,.1,1)' });
   // Cada ícone faz o que a coisa dele faz: a porta abre, a agulha procura o norte, o balão fala.
   if (kind === 'inicio' && icon) { play(icon, [{ translate: '0 0' }, { translate: '0 -3px', offset: 0.4 }, { translate: '0 0' }]); return void play(icon.firstElementChild, [{ transform: 'scaleX(1)', transformOrigin: of }, { transform: 'scaleX(.2)', transformOrigin: of, offset: 0.45 }, { transform: 'scaleX(1)', transformOrigin: of }]); }
-  if (kind === 'explorar' && icon) return void play(icon.lastElementChild, [0, 210, 165, 190, 180].map((n) => ({ transform: `rotate(${n}deg)`, transformOrigin: of })), 560);
-  if (kind === 'mensagens' && icon) return void play(icon, [0, -14, 10, -4, 0].map((n) => ({ rotate: `${n}deg`, scale: String(1 + Math.abs(n) / 120), transformOrigin: '20% 90%' })), 420);
-  play(icon ?? el.querySelector('[data-cara]') ?? el, [{ scale: '1' }, { scale: '.84', offset: 0.35 }, { scale: '1' }], 220);
+  if (kind === 'explorar' && icon) return void play(icon.lastElementChild, [0, 210, 165, 190, 180].map((n) => ({ transform: `rotate(${n}deg)`, transformOrigin: of })), 760);
+  if (kind === 'mensagens' && icon) return void play(icon, [0, -14, 10, -4, 0].map((n) => ({ rotate: `${n}deg`, scale: String(1 + Math.abs(n) / 120), transformOrigin: '20% 90%' })), 620);
+  play(icon ?? el.querySelector('[data-cara]') ?? el, [{ scale: '1' }, { scale: '.84', offset: 0.35 }, { scale: '1' }], 340);
 }
 
 // ---------- manter o dedo e correr a barra ----------
@@ -60,7 +60,7 @@ export function press(e: PointerEvent) {
   const nav = bar(), first = (e.target as Element).closest?.<HTMLElement>('[data-abas] > *'); if (!nav || !first || !e.isPrimary || e.button || document.hidden) return;
   const seats = [...nav.children] as HTMLElement[], id = e.pointerId, x0 = e.clientX, y0 = e.clientY; let held = false, slid = false, aim = first;
   const mark = (el?: HTMLElement) => { for (const k of seats) if (k === el) k.dataset.mira = ''; else delete k.dataset.mira; };
-  const wait = setTimeout(() => { if (document.hidden || !first.isConnected) return cancel(); held = true; feel('toque'); if (!still()) first.animate([{ scale: '1' }, { scale: '.88' }, { scale: '1' }], { duration: 240, easing: SPRING }); }, 420);
+  const wait = setTimeout(() => { if (document.hidden || !first.isConnected) return cancel(); held = true; feel('toque'); if (!still()) first.animate([{ scale: '1' }, { scale: '.88' }, { scale: '1' }], { duration: 360, easing: SPRING }); }, 420);
   const move = (k: PointerEvent) => {
     if (k.pointerId !== id || held) return; if (!slid) { if (Math.hypot(k.clientX - x0, k.clientY - y0) < 14) return; clearTimeout(wait); if (e.pointerType === 'mouse' || Math.abs(k.clientX - x0) < Math.abs(k.clientY - y0)) return done(k); slid = true; unfold(); }
     const el = seats.find((q) => { const r = q.getBoundingClientRect(); return k.clientX >= r.left && k.clientX < r.right; }), over = el && k.clientY > nav.getBoundingClientRect().top - 60 ? el : first; if (over !== aim) { aim = over; feel('toque'); } mark(aim);
@@ -86,9 +86,9 @@ export function press(e: PointerEvent) {
 }
 
 // ---------- de lado, no conteúdo ----------
-/** O que já usa o gesto de lado fica com ele: filas que rolam, campos, vídeos, mapas e as bolhas de uma conversa. */
+/** O que já usa o gesto de lado fica com ele: filas que rolam (mesmo que agora caibam, porque o navegador fica com o dedo e o gesto parava a meio), campos, vídeos, mapas e as bolhas de uma conversa. */
 function taken(el: Element | null, host: Element): boolean {
-  for (let k = el; k && k !== host; k = k.parentElement) { if (k.matches('input, textarea, select, video, [contenteditable], [role=slider], [data-minha], [data-deles], [data-sem-gesto]')) return true; const look = getComputedStyle(k); if (look.touchAction === 'none' || (k.scrollWidth > k.clientWidth + 4 && /auto|scroll/.test(look.overflowX))) return true; } return false;
+  for (let k = el; k && k !== host; k = k.parentElement) { if (k.matches('input, textarea, select, video, [contenteditable], [role=slider], [data-minha], [data-deles], [data-sem-gesto]')) return true; const look = getComputedStyle(k); if (look.touchAction === 'none' || /auto|scroll/.test(look.overflowX)) return true; } return false;
 }
 export function sideways(e: PointerEvent) {
   const host = document.getElementById('conteudo'), at = e.target as Element; if (!host || document.hidden || e.pointerType !== 'touch' || !e.isPrimary || !host.contains(at) || document.querySelector('dialog[open]') || taken(at, host)) return;
@@ -106,6 +106,6 @@ export function sideways(e: PointerEvent) {
     }
     back.set(rubber(dx, 84)); const far = Math.abs(dx) > 72; if (far !== deep) { deep = far; if (far) feel('limite'); }
   };
-  const end = (k: PointerEvent) => { if (k.pointerId !== id) return; off(); if (!tab) return; const dx = k.clientX - x0, go = k.type === 'pointerup' && (Math.abs(dx) > 72 || Math.sign(speed.speed(k.timeStamp)) === Math.sign(dx) && Math.abs(speed.speed(k.timeStamp)) > 0.5); if (go) { back.set(0); tab.click(); } else back.to(0); };
+  const end = (k: PointerEvent) => { if (k.pointerId !== id) return; off(); if (!tab) return; const dx = k.clientX - x0, go = k.type === 'pointerup' && (Math.abs(dx) > 72 || Math.sign(speed.speed(k.timeStamp)) === Math.sign(dx) && Math.abs(speed.speed(k.timeStamp)) > 0.5); /* A página que chega entra do lado para onde se ia, com o balanço do dedo, em vez de saltar para o sítio. */ if (go) { back.set(-Math.sign(dx) * 56); tab.click(); back.to(0, speed.speed(k.timeStamp)); } else back.to(0); };
   addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); addEventListener('blur', cancel); document.addEventListener('visibilitychange', hidden); body?.addEventListener('lostpointercapture', lost);
 }

@@ -10,7 +10,7 @@ import { swallow } from './swallow';
 import './menu.css';
 
 const s = stylex.create({
-  menu: { pointerEvents: 'auto', position: 'fixed', inset: 'auto', margin: 0, padding: 6, minWidth: 232, maxWidth: 'min(340px, calc(100vw - 16px))', maxHeight: 'min(70dvh, 560px)', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 16, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, transitionProperty: 'overlay, display', transitionDuration: '160ms', transitionBehavior: 'allow-discrete' },
+  menu: { pointerEvents: 'auto', position: 'fixed', inset: 'auto', margin: 0, padding: 6, minWidth: 232, maxWidth: 'min(340px, calc(100vw - 16px))', maxHeight: 'min(70dvh, 560px)', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 16, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, transitionProperty: 'overlay, display', transitionDuration: '240ms', transitionBehavior: 'allow-discrete' },
   tall: { maxHeight: 'calc(100dvh - 16px)', padding: 12 },
   at: (left: number, top: number, transformOrigin: string) => ({ left, top, transformOrigin }),
 });
@@ -36,5 +36,5 @@ export function Drop({ at, label, role, tall, box, onClose, onKeyDown, children 
   // Tocar fora só fecha o que se abriu: esse toque não carrega no que está por baixo nem fecha a janela de onde ele saiu.
   useEffect(() => { const out = (e: PointerEvent) => { if (box.current?.matches(':popover-open') && !box.current.contains(e.target as Node)) { swallow(e); if (e.pointerType !== 'mouse') e.stopPropagation(); } }; addEventListener('pointerdown', out, true); return () => removeEventListener('pointerdown', out, true); }, []);
   const look = low ? { className: `${stylex.props(deckTheme).className} n-folha`, style: VARS } : stylex.props(deckTheme, s.menu, tall && s.tall, s.at(...pos));
-  return <div ref={box} popover="auto" role={role} aria-label={label} onToggle={(e) => { if (e.newState !== 'closed') return; const el = e.currentTarget; if (low && !('nasce' in el.dataset)) setTimeout(onClose, 260); else bloom(el, at, false, onClose); }} onKeyDown={onKeyDown} {...drag} {...look} style={{ ...look.style, ...(!low && { ...VARS, ...(role === 'listbox' && { minWidth: at.w }) }) }}>{children(close, low)}</div>;
+  return <div ref={box} popover="auto" role={role} aria-label={label} onToggle={(e) => { if (e.newState !== 'closed') return; const el = e.currentTarget; if (low && !('nasce' in el.dataset)) setTimeout(onClose, 400); else bloom(el, at, false, onClose); }} onKeyDown={onKeyDown} {...drag} {...look} style={{ ...look.style, ...(!low && { ...VARS, ...(role === 'listbox' && { minWidth: at.w }) }) }}>{children(close, low)}</div>;
 }

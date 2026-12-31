@@ -45,7 +45,7 @@ const s = stylex.create({
   tabsCut: { minWidth: 0, marginRight: 0, paddingRight: 0, maskImage: 'linear-gradient(90deg, #000 calc(100% - 28px), transparent)' },
   tab: {
     position: 'relative', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, paddingInline: { default: 16, [bp.phone]: 12 },
-    borderRadius: '12px 12px 0 0', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', transitionProperty: 'color', transitionDuration: '180ms',
+    borderRadius: '12px 12px 0 0', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', transitionProperty: 'color', transitionDuration: '260ms',
     color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -4,
   },
@@ -61,7 +61,7 @@ const on = stylex.create({
   tab: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, fontWeight: 700 },
   pill: {
     position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none',
-    transitionProperty: 'translate, width', transitionDuration: '160ms', transitionTimingFunction: ease.out,
+    transitionProperty: 'translate, width', transitionDuration: '240ms', transitionTimingFunction: ease.out,
     '::after': { content: '""', position: 'absolute', bottom: 0, insetInline: 12, height: 3, backgroundColor: c.link, borderRadius: 99 },
   },
   count: { backgroundColor: c.solid, color: c.onSolid },

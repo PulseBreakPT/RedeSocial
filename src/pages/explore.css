@@ -53,7 +53,7 @@
 
 /* No telemóvel, a pesquisa fica à mão do polegar, por cima da barra, e desce com ela quando esta encolhe. */
 @media (max-width: 640px) {
-  [data-area=explorar] .a-procura { position: fixed; z-index: 6; inset: auto 0 calc(84px + env(safe-area-inset-bottom)); width: calc(100% - 32px); max-width: 420px; margin: 0 auto; border-radius: 99px; background: light-dark(#fff, #1d2029); box-shadow: 0 0 0 1px light-dark(#d5dae4, #373c48), 0 8px 24px #0003; transition: translate 220ms cubic-bezier(.2,.8,.2,1), scale 220ms cubic-bezier(.2,.8,.2,1); }
+  [data-area=explorar] .a-procura { position: fixed; z-index: 6; inset: auto 0 calc(84px + env(safe-area-inset-bottom)); width: calc(100% - 32px); max-width: 420px; margin: 0 auto; border-radius: 99px; background: light-dark(#fff, #1d2029); box-shadow: 0 0 0 1px light-dark(#d5dae4, #373c48), 0 8px 24px #0003; transition: translate 340ms cubic-bezier(.3,.3,.1,1), scale 340ms cubic-bezier(.3,.3,.1,1); }
   html[data-curta] [data-area=explorar] .a-procura { translate: 0 10px; scale: .88; }
   [data-area=explorar] ~ div [data-corpo] { padding-bottom: calc(172px + env(safe-area-inset-bottom)); }
 }

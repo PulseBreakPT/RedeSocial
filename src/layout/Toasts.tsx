@@ -7,7 +7,7 @@ import { t } from '../lib/i18n';
 import { night } from '../theme/themes';
 import { bp, c, ease } from '../theme/tokens.stylex';
 import { Avatar, Go, IconButton } from '../ui/controls';
-import { still } from '../ui/motion';
+import { parting, still } from '../ui/motion';
 import { clearToast, type Note } from '../ui/toast';
 import './alerts.css';
 
@@ -17,7 +17,7 @@ const s = stylex.create({
   count: { position: 'relative', flexShrink: 0, color: c.link }, secs: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700 }, drain: { strokeDasharray: 1, transformOrigin: 'center', rotate: '-90deg', animationName: empty, animationTimingFunction: 'linear', animationFillMode: 'both' }, lasts: (animationDuration: string) => ({ animationDuration }),
   toastAct: { display: 'flex', alignItems: 'center', flexShrink: 0, minHeight: 32, fontWeight: 700, color: c.link, textDecorationLine: { default: 'none', ':hover': 'underline' } },
   stack: { position: 'fixed', zIndex: 70, inset: 'auto', margin: 0, padding: 0, borderWidth: 0, overflow: 'visible', backgroundColor: 'transparent', left: '50%', bottom: { default: 28, [bp.compact]: 'calc(96px + env(safe-area-inset-bottom))' }, transform: 'translate(-50%, 0)', width: 'max-content', maxWidth: 'min(480px, calc(100vw - 32px))', pointerEvents: 'none' },
-  slot: { display: 'grid', justifyItems: 'center', gridTemplateRows: '1fr', animationName: grow, animationDuration: '300ms', animationTimingFunction: ease.spring }, clip: { minHeight: 0, paddingTop: 8 },
+  slot: { display: 'grid', justifyItems: 'center', gridTemplateRows: '1fr', animationName: grow, animationDuration: '460ms', animationTimingFunction: ease.spring }, clip: { minHeight: 0, paddingTop: 8 },
   toast: { display: 'flex', alignItems: 'center', gap: 12, paddingBlock: 12, paddingInline: 20, borderRadius: 16, borderWidth: 1, borderStyle: 'solid', borderColor: c.deck3, backgroundColor: c.deck, color: '#ffffff', fontSize: 14, fontWeight: 500, boxShadow: c.float, pointerEvents: 'auto' },
 });
 
@@ -26,16 +26,17 @@ function Countdown({ ms }: { ms: number }) {
   const [left, setLeft] = useState(Math.round(ms / 1000)); useEffect(() => { const k = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000); return () => clearInterval(k); }, []);
   return <span aria-hidden {...stylex.props(s.count)}><svg width={28} height={28} viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth={2.5}><circle cx={14} cy={14} r={12} pathLength={1} {...stylex.props(s.drain, s.lasts(`${ms}ms`))} /></svg><span {...stylex.props(s.secs)}>{left}</span></span>;
 }
+const down = parting(12), rise = parting(-16);
 function Toast({ note }: { note: Note }) {
-  return <div {...stylex.props(s.slot)}><div {...stylex.props(s.clip)}><div {...stylex.props(night, s.toast)}><span>{note.text}</span>{note.action && <Countdown ms={note.ms} />}{note.to && <Go to={note.to} onClick={() => clearToast(note.key)} style={s.toastAct}>{t('Abrir')}</Go>}{note.action && <button type="button" onClick={() => { note.action!.run(); clearToast(note.key); }} {...stylex.props(s.toastAct)}>{note.action.label}</button>}</div></div></div>;
+  return <div {...stylex.props(s.slot)}><div {...stylex.props(s.clip)}><div ref={down} {...stylex.props(night, s.toast)}><span>{note.text}</span>{note.action && <Countdown ms={note.ms} />}{note.to && <Go to={note.to} onClick={() => clearToast(note.key)} style={s.toastAct}>{t('Abrir')}</Go>}{note.action && <button type="button" onClick={() => { note.action!.run(); clearToast(note.key); }} {...stylex.props(s.toastAct)}>{note.action.label}</button>}</div></div></div>;
 }
 const PAPER = { ...INK, '--float': c.float } as CSSProperties;
 /** O que alguém acabou de fazer: a cara, o nome e o que foi. Toca-se para abrir; com o dedo, atira-se para cima. */
 function Alert({ note }: { note: Note }) {
   const who = note.who!, says = note.text.startsWith(who.name) ? note.text.slice(who.name.length).replace(/^:?\s*/, '') : note.text, from = useRef<number>(undefined), far = useRef(0);
   const move = (e: PointerEvent<HTMLElement>) => { if (from.current === undefined) return; far.current = Math.min(0, e.clientY - from.current); e.currentTarget.style.translate = `0 ${far.current}px`; };
-  const up = (e: PointerEvent<HTMLElement>) => { if (from.current === undefined) return; from.current = undefined; const el = e.currentTarget; if (far.current > -28) { el.style.translate = ''; return; } if (still()) return clearToast(note.key); el.animate([{ translate: `0 ${far.current}px` }, { translate: '0 -140%', opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' }).onfinish = () => clearToast(note.key); };
-  return <div className="v-aviso" onPointerDown={(e) => { if (e.pointerType === 'touch') { from.current = e.clientY; far.current = 0; } }} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => { if (far.current < -8) { e.preventDefault(); e.stopPropagation(); far.current = 0; } }}>
+  const up = (e: PointerEvent<HTMLElement>) => { if (from.current === undefined) return; from.current = undefined; const el = e.currentTarget; if (far.current > -28) { el.style.translate = ''; if (!still()) el.animate([{ translate: `0 ${far.current}px` }, { translate: '0 0' }], { duration: 340, easing: 'ease-out' }); return; } if (still()) return clearToast(note.key); el.animate([{ translate: `0 ${far.current}px` }, { translate: '0 -140%', opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).onfinish = () => clearToast(note.key); };
+  return <div ref={rise} className="v-aviso" style={PAPER} onPointerDown={(e) => { if (e.pointerType === 'touch') { from.current = e.clientY; far.current = 0; } }} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => { if (far.current < -8) { e.preventDefault(); e.stopPropagation(); far.current = 0; } }}>
     <Go to={note.to ?? '/notificacoes'} draggable={false} onClick={() => clearToast(note.key)}><Avatar who={who} size={40} /><span className="v-diz"><b>{who.name}</b><span>{says}</span></span></Go><IconButton label={t('Fechar')} icon={X} size={16} onClick={() => clearToast(note.key)} />
   </div>;
 }
