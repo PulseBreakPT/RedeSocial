@@ -39,7 +39,7 @@ import { openRecorder } from './Recorder';
 import { VoiceNote } from './VoiceNote';
 import { morning, smallHours, whenIn } from '../../core/sinais';
 import { sureToSay, sharesKey, sureToTell } from './cuidado';
-import { openEventForm } from './event-form';
+import { openEventForm } from './forms';
 import { MsgState } from './MsgState';
 import { motor } from '../lib/motor';
 import { still } from '../ui/motion';
