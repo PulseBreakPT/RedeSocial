@@ -1,4 +1,4 @@
-// O que faz um encontro acontecer: em que dia, quem leva o quê, com que tempo, e as fotografias depois.
+// O que faz um encontro acontecer: quem leva o quê, com que tempo, e as fotografias depois.
 import * as stylex from '@stylexjs/stylex';
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
@@ -8,13 +8,12 @@ import type { Out } from '../api/backend';
 import { useDo, useGetIf } from '../api/queries';
 import { t } from '../lib/i18n';
 import { pick, send, use } from '../lib/media';
-import { firstName, fullDate, plural } from '../lib/util';
+import { firstName, plural } from '../lib/util';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Field, Heading, Icon, IconButton } from '../ui/controls';
-import { CheckRow, Grid, Line, Pad, Row, Stack, Tag, Text } from '../ui/kit';
+import { Grid, Line, Pad, Row, Text } from '../ui/kit';
 import { openPhotos, Photo, Video } from '../ui/media';
 import { toast } from '../ui/toast';
-import { With } from './people';
 import { degrees, skyIcon, skyName, skyTint } from './Weather';
 
 type Meeting = Out<'getEvent'>;
@@ -22,15 +21,6 @@ const s = stylex.create({
   grow: { flexGrow: 1 }, shot: { position: 'relative', aspectRatio: '1', overflow: 'hidden', borderRadius: 16 }, open: { display: 'block', width: '100%', height: '100%' }, drop: { position: 'absolute', top: 2, right: 2 },
 });
 
-/** Os dias propostos. Cada um diz em quais pode; quem organiza fecha com o que junta mais gente. */
-export function Days({ e }: { e: Meeting }) {
-  const vote = useDo('voteDays', { also: ['posts'] }), choose = useDo('pickDay', { also: ['posts'], ok: t('Dia escolhido. Avisámos toda a gente.') }), days = e.days; if (!days || e.cancelled) return null;
-  const mine = days.filter((d) => d.mine).map((d) => d.id);
-  return <Card label={t('Escolher o dia')}><Pad><Stack gap={8}><Heading>{t('Em que dias podes?')}</Heading><Text kind="muted">{e.canEdit ? t('Quando te parecer bem, fecha o dia. Quem podia fica logo na lista.') : t('Escolhe todos os que te dão jeito. Depois, {name} fecha o dia.', { name: firstName(e.host.name) })}</Text>
-    {days.map((d) => <Line key={d.id} between gap={12}><CheckRow checked={d.mine} onChange={(on) => vote.mutate({ id: e.id, days: on ? [...mine, d.id] : mine.filter((k) => k !== d.id) })} label={<Stack gap={2}><strong>{fullDate(d.at)}</strong>{d.n > 0 ? <With who={d.who} of={d.n} say={d.n === 1 ? t('pode') : t('podem')} /> : <Text as="span" kind="small">{t('Ainda ninguém')}</Text>}</Stack>} />
-      {e.canEdit && d.at > Date.now() ? <Button small variant={d.best ? 'yes' : 'secondary'} onClick={async () => { if (await ask({ title: t('Fica para {when}?', { when: fullDate(d.at) }), text: t('Avisamos toda a gente.'), yes: t('Marcar') })) choose.mutate({ id: e.id, day: d.id }); }}>{t('Marcar')}</Button> : d.best && <Tag blue>{t('O melhor')}</Tag>}</Line>)}
-  </Stack></Pad></Card>;
-}
 /** Quem leva o quê. Uma coisa tem uma só pessoa; se ela desistir, volta a ficar livre. */
 export function Bring({ e, inside }: { e: Meeting; inside: boolean }) {
   const [what, set] = useState(''), go = useDo('bring'), addItem = useDo('bring'), adding = useRef(false), revision = useRef(0), left = e.bring.filter((b) => !b.taken).length; if (e.cancelled || e.end < Date.now() || (!inside && !e.bring.length)) return null;

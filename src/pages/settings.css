@@ -5,3 +5,8 @@
 @media (min-width: 1001px) { [data-mesa]:has(.x-eu) { background: var(--mesa); .x-eu + div label > * { background: light-dark(#fff, #20232c); } } }
 .m-larga > section { border: 0; }
 .m-larga { grid-column: 1 / -1; border-radius: 16px; background: light-dark(#fff, #171a21); box-shadow: inset 0 0 0 1px light-dark(#e8ebf0, #292d37); }
+/* Como está agora, à direita de cada linha; e a escolha a que a procura levou, acesa por uns instantes. */
+.d-estado { flex: none; max-width: 45%; font-size: 14px; font-weight: 600; text-align: end; color: light-dark(#2a5cea, #a0b6f6); } .d-estado:empty { display: none; } .d-estado[role=status] { grid-column: 1 / -1; max-width: none; text-align: start; font-weight: 500; color: inherit; }
+[data-achado] { border-radius: 12px; scroll-margin-top: 96px; animation: d-achado 2.4s cubic-bezier(.3,.3,.1,1); }
+@keyframes d-achado { 0%, 70% { background: light-dark(#e4ebff, #23325b); box-shadow: 0 0 0 8px light-dark(#e4ebff, #23325b); } }
+html[data-calmo='1'] [data-achado] { animation: none; background: light-dark(#e4ebff, #23325b); } @media (prefers-reduced-motion: reduce) { [data-achado] { animation: none; background: light-dark(#e4ebff, #23325b); } }
