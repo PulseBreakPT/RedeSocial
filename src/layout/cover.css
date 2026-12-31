@@ -42,3 +42,5 @@
   [data-barra] [role=search] svg { width: 22px; height: 22px; }
   [data-barra] [data-tecla=A] { color: inherit; }
 }
+/* O sino não encolhe: quando falta largura, é o nome da página que cede. */
+@media (max-width: 640px) { [data-barra] > div > div:last-child { flex: none; } }

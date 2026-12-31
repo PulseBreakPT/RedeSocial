@@ -89,7 +89,7 @@ const s = stylex.create({
   // Uma conversa aberta no telemóvel fica com o ecrã todo; volta-se atrás pela seta dela.
   barAway: { display: { default: 'block', [bp.phone]: 'none' } }, mainTalk: { paddingTop: { default: 0, [bp.phone]: 'env(safe-area-inset-top)' } },
   bar: { viewTransitionName: 'barra', position: 'sticky', top: 0, zIndex: 5, flexShrink: 0, paddingTop: 'env(safe-area-inset-top)', backgroundColor: c.deck, color: c.ink },
-  barIn: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { default: 12, '@media (max-width: 350px)': 2 }, width: '100%', maxWidth: { default: 1260, [bp.huge]: 1560 }, minHeight: { default: 64, [bp.phone]: 58, [bp.short]: 52 }, marginInline: 'auto', paddingInline: { default: 'clamp(16px, 4.6vw - 4px, 40px)', [bp.phone]: 12, '@media (max-width: 350px)': 8 } },
+  barIn: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { default: 12, '@media (max-width: 350px)': 4 }, width: '100%', maxWidth: { default: 1260, [bp.huge]: 1560 }, minHeight: { default: 64, [bp.phone]: 58, [bp.short]: 52 }, marginInline: 'auto', paddingInline: { default: 'clamp(16px, 4.6vw - 4px, 40px)', [bp.phone]: 12, '@media (max-width: 350px)': 8 } },
   home: { display: { default: 'none', [bp.compact]: 'flex' }, alignItems: 'center', gap: 12, minHeight: 44, minWidth: 44 },
   homeOff: { display: { default: 'none', [bp.compact]: 'flex', [bp.phone]: 'none' } },
   backWord: { fontSize: 20, lineHeight: 1.2, whiteSpace: 'nowrap' },
