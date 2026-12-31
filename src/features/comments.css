@@ -15,3 +15,6 @@
 body:has(.k-barra) [data-abas] { display: none; }
 @media (max-width: 640px) { .k-pagina { padding-inline: 16px; } }
 :is(.k-pe, .k-barra) textarea::placeholder { white-space: nowrap; } @media (max-width: 360px) { :is(.k-pe, .k-barra) > form > span:first-child { display: none; } }
+/* No computador o campo é uma peça só, com o botão de enviar lá dentro. */
+.k-escreve { display: grid; gap: 8px; }
+.k-escreve > form { padding: 6px 8px 6px 6px; border-radius: 24px; background: light-dark(#f1f3f7, #20242e); transition: box-shadow .24s; } .k-escreve > form:focus-within { box-shadow: 0 0 0 2px #5b84ff; } .k-escreve > form textarea { background: #0000; border-color: #0000 !important; outline: 0; box-shadow: none; }
