@@ -1,5 +1,5 @@
 /* As sugestões por baixo do campo de pesquisa, no computador. */
-.pq-caixa { position: fixed; z-index: 9; width: clamp(300px, 46vw, 560px); max-height: min(640px, calc(100dvh - 96px)); overflow-y: auto; overscroll-behavior: contain; padding: 8px; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--edge), var(--float); animation: pq-desce .18s cubic-bezier(.2,.8,.2,1); }
+.pq-caixa { position: fixed; z-index: 9; width: clamp(300px, 46vw, 560px); max-height: min(640px, calc(100dvh - 96px)); overflow-y: auto; overscroll-behavior: contain; padding: 8px; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--edge), var(--float); animation: pq-desce .26s cubic-bezier(.3,.3,.1,1); }
 @keyframes pq-desce { from { opacity: 0; translate: 0 -8px; } }
 .pq-nome { padding: 12px 12px 4px; color: var(--muted); font-size: 13px; font-weight: 600; }
 .pq-linha { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 4px 12px; border-radius: 12px; cursor: pointer; } .pq-linha[aria-selected=true] { background: var(--hover); }

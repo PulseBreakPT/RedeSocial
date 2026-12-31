@@ -3,7 +3,7 @@
 .f-fila::-webkit-scrollbar { display: none; }
 .f-fila li { flex: 0 0 clamp(148px, 42cqi, 190px); scroll-snap-align: start; }
 .f-foto { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; color: #fff; background: #111; }
-.f-foto > :first-child { transition: scale .3s; }
+.f-foto > :first-child { transition: scale .46s; }
 .f-foto:hover > :first-child { scale: 1.03; }
 .f-foto:active { opacity: .92; }
 .f-foto:focus-visible { outline: 3px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; }

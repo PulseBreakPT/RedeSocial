@@ -36,7 +36,7 @@
 .a-bar-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
 .a-figure { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .a-track { height: 8px; border-radius: 99px; background-color: var(--hover); overflow: hidden; }
-.a-fill { display: block; height: 100%; border-radius: 99px; background-color: var(--solid); transition: width 280ms var(--ease-out); }
+.a-fill { display: block; height: 100%; border-radius: 99px; background-color: var(--solid); transition: width 440ms var(--ease-out); }
 .a-week { display: grid; grid-template-columns: 34px repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; }
 .a-day-name { font-size: 12px; color: var(--muted); }
 .a-cell { height: 24px; border-radius: 6px; outline-style: solid; outline-width: 0; outline-color: var(--ink); outline-offset: -1px; }
@@ -52,7 +52,7 @@
 .av-two { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .av-late { display: block; }
 .av-todo { display: grid; margin-inline: -10px; }
-.av-task { display: flex; align-items: center; gap: 16px; min-height: 58px; padding-inline: 10px; border-radius: 12px; background-color: transparent; transition-property: background-color; transition-duration: 150ms; }
+.av-task { display: flex; align-items: center; gap: 16px; min-height: 58px; padding-inline: 10px; border-radius: 12px; background-color: transparent; transition-property: background-color; transition-duration: 220ms; }
 .av-task:hover { background-color: var(--hover); }
 .av-n { min-width: 34px; font-family: var(--font-big); font-size: 25px; font-weight: 700; line-height: 1; letter-spacing: -.04em; text-align: center; }
 .av-hot { color: var(--danger); }
@@ -60,8 +60,8 @@
 .av-clear { display: flex; gap: 12px; align-items: center; }
 .av-ok { color: var(--live); }
 .av-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding-inline: 0; }
-.av-tile::after { content: ""; position: absolute; inset-inline: 12px; bottom: 4px; height: 3px; border-radius: 99px; background-color: var(--solid); scale: 0 1; transition-property: scale; transition-duration: 260ms; transition-timing-function: var(--ease-out); }
-.av-tile { position: relative; display: grid; align-content: start; gap: 4px; text-align: left; padding: 10px 12px 14px; border-radius: 12px; color: var(--muted); background-color: transparent; outline-style: solid; outline-width: 0; outline-color: var(--link); outline-offset: -2px; transition-property: background-color, color; transition-duration: 150ms; }
+.av-tile::after { content: ""; position: absolute; inset-inline: 12px; bottom: 4px; height: 3px; border-radius: 99px; background-color: var(--solid); scale: 0 1; transition-property: scale; transition-duration: 400ms; transition-timing-function: var(--ease-out); }
+.av-tile { position: relative; display: grid; align-content: start; gap: 4px; text-align: left; padding: 10px 12px 14px; border-radius: 12px; color: var(--muted); background-color: transparent; outline-style: solid; outline-width: 0; outline-color: var(--link); outline-offset: -2px; transition-property: background-color, color; transition-duration: 220ms; }
 .av-tile:hover { background-color: var(--hover); }
 .av-tile:focus-visible { outline-width: 2px; }
 .av-on::after { scale: 1 1; }
@@ -126,10 +126,10 @@
 /* A página: topo em toda a largura, menu à esquerda e o trabalho ao lado. */
 .ax-page { min-height: 100dvh; display: grid; grid-template: auto 1fr / 236px minmax(0, 1fr); background: light-dark(#f4f6f9, #111111); }
 .ax-top { grid-column: 1 / -1; position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: env(safe-area-inset-top) 20px 0 12px; background: light-dark(#eef1f6, #12141a); color: light-dark(#14171f, #fff); }
-.ax-back, .ax-find, .ax-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 14px; border-radius: 12px; font-size: 14px; font-weight: 600; white-space: nowrap; color: light-dark(#14171f, #fff); box-shadow: inset 0 0 0 1px light-dark(#14171f26, #ffffff26); transition: background-color .15s; }
+.ax-back, .ax-find, .ax-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 14px; border-radius: 12px; font-size: 14px; font-weight: 600; white-space: nowrap; color: light-dark(#14171f, #fff); box-shadow: inset 0 0 0 1px light-dark(#14171f26, #ffffff26); transition: background-color .22s; }
 .ax-back { min-width: 212px; background: light-dark(#14171f14, #ffffff14); }
 .ax-back:hover, .ax-find:hover, .ax-link:hover { background: light-dark(#14171f24, #ffffff24); }
-.ax-back svg { transition: translate .2s var(--ease-out); }
+.ax-back svg { transition: translate .32s var(--ease-out); }
 .ax-back:hover svg { translate: -3px 0; }
 .ax-top :is(a, button):focus-visible, .ax-tab:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .ax-title { flex: 1; font-size: 20px; font-weight: 700; letter-spacing: -.035em; line-height: 1.2; }
@@ -137,7 +137,7 @@
 .ax-find kbd { margin-left: 8px; font: inherit; font-size: 12px; font-weight: 500; color: light-dark(#4a505d, #ffffffb0); }
 .ax-me { margin-left: 6px; }
 .ax-nav { position: sticky; top: calc(64px + env(safe-area-inset-top)); align-self: start; height: calc(100dvh - 64px - env(safe-area-inset-top)); display: grid; align-content: start; gap: 2px; padding: 12px; overflow: auto; background: light-dark(#eef1f6, #12141a); }
-.ax-tab { display: flex; flex-shrink: 0; align-items: center; gap: 12px; min-height: 44px; padding-inline: 12px; border-radius: 12px; font-size: 16px; font-weight: 500; white-space: nowrap; text-align: left; color: light-dark(#4a505d, #ffffffb8); transition: background-color .15s, color .15s; }
+.ax-tab { display: flex; flex-shrink: 0; align-items: center; gap: 12px; min-height: 44px; padding-inline: 12px; border-radius: 12px; font-size: 16px; font-weight: 500; white-space: nowrap; text-align: left; color: light-dark(#4a505d, #ffffffb8); transition: background-color .22s, color .22s; }
 .ax-tab:hover { background: light-dark(#14171f12, #ffffff12); color: light-dark(#14171f, #fff); }
 .ax-tab[aria-current], .ax-tab[aria-current]:hover { background: var(--pick); color: var(--on-pick); font-weight: 600; }
 .ax-body { min-width: 0; }

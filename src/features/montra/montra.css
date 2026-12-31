@@ -13,7 +13,7 @@
 
 /* A semana: sete dias, com quem faz anos e o que está marcado. */
 .m-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.m-semana button { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 92px; padding: 8px 0; border-radius: 12px; color: var(--muted); transition: background-color .16s; }
+.m-semana button { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 92px; padding: 8px 0; border-radius: 12px; color: var(--muted); transition: background-color .24s; }
 .m-semana button:hover { background: var(--inset); }
 .m-semana button[aria-pressed=true] { background: var(--act); color: var(--on-act); }
 .m-semana small { font-size: 12px; font-weight: 600; }
@@ -32,7 +32,7 @@
 
 /* Frases prontas a mandar */
 .m-frases { display: flex; flex-wrap: wrap; gap: 8px; }
-.m-frases button { min-height: 44px; padding: 8px 16px; border-radius: 16px; text-align: left; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--ink); background: var(--soft); transition: background-color .16s, translate .16s; }
+.m-frases button { min-height: 44px; padding: 8px 16px; border-radius: 16px; text-align: left; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--ink); background: var(--soft); transition: background-color .24s, translate .24s; }
 .m-frases button:hover { background: var(--hover); }
 
 /* À sorte */
@@ -81,7 +81,7 @@
 .m-fala > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .m-fala { padding: 12px; border-radius: 0 16px 16px; background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .m-portas { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 8px; }
-.m-portas :is(a, button) { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px; border-radius: 16px; background: var(--inset); text-align: left; transition: background-color .16s; }
+.m-portas :is(a, button) { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px; border-radius: 16px; background: var(--inset); text-align: left; transition: background-color .24s; }
 .m-portas :is(a, button):hover { background: var(--hover); }
 .m-portas i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--soft); color: var(--link); }
 .m-portas span { display: grid; min-width: 0; }

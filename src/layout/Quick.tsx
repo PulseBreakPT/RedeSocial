@@ -43,9 +43,9 @@ function Quick({ from, seat, onClose }: { from: From; seat: DOMRect | undefined;
     const el = ref.current!, root = document.documentElement; el.showModal(); feel('toque'); if (make) root.dataset.cria = '';
     if (!still()) {
       const r = el.getBoundingClientRect(), x = seat ? seat.left + seat.width / 2 - r.left : r.width / 2; el.style.transformOrigin = `${x}px calc(100% + 40px)`;
-      el.animate([{ opacity: 0, transform: 'scale(.72, .5)' }, { opacity: 1, transform: 'scale(1.015, 1.02)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 240, easing: OUT });
+      el.animate([{ opacity: 0, transform: 'scale(.72, .5)' }, { opacity: 1, transform: 'scale(1.015, 1.02)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 360, easing: OUT });
       // Saem do botão em arco, de baixo para cima: a subida e o desvio têm ritmos diferentes.
-      [...el.querySelectorAll<HTMLElement>('[role=menuitem]')].reverse().forEach((k, i) => { const time = { duration: 220, delay: 20 + i * 24, fill: 'backwards' as const }; k.animate([{ opacity: 0, translate: '0 26px' }, { opacity: 1, translate: '0 0' }], { ...time, easing: OUT }); k.firstElementChild?.animate([{ transform: `translateX(${Math.min(60, x / 3)}px) scale(.6)` }, { transform: 'none' }], { ...time, easing: SPRING }); });
+      [...el.querySelectorAll<HTMLElement>('[role=menuitem]')].reverse().forEach((k, i) => { const time = { duration: 340, delay: 20 + i * 24, fill: 'backwards' as const }; k.animate([{ opacity: 0, translate: '0 26px' }, { opacity: 1, translate: '0 0' }], { ...time, easing: OUT }); k.firstElementChild?.animate([{ transform: `translateX(${Math.min(60, x / 3)}px) scale(.6)` }, { transform: 'none' }], { ...time, easing: SPRING }); });
     }
     return () => { open = false; delete root.dataset.cria; };
   }, []);

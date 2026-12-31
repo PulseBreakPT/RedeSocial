@@ -7,7 +7,7 @@
 .n-tres small[data-sobe] { color: light-dark(#0a7038, #6fd39a); }
 .n-dias { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 160px; margin-top: 16px; border-bottom: 1px solid light-dark(#d9dbe0, #444); }
 .n-dias button { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; border-radius: 6px 6px 0 0; }
-.n-dias button::before { content: ''; width: 100%; max-width: 40px; height: max(2px, calc(var(--parte) * 100%)); margin-inline: auto; border-radius: 6px 6px 0 0; background: light-dark(#b9c8f5, #3b538f); transition: background-color .15s; }
+.n-dias button::before { content: ''; width: 100%; max-width: 40px; height: max(2px, calc(var(--parte) * 100%)); margin-inline: auto; border-radius: 6px 6px 0 0; background: light-dark(#b9c8f5, #3b538f); transition: background-color .22s; }
 .n-dias button:is(:hover, [aria-pressed=true])::before { background: light-dark(#2a5cea, #a0b6f6); }
 .n-dias button:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; }
 .n-eixo { display: flex; justify-content: space-between; padding-top: 8px; font-size: 13px; color: light-dark(#5b5f67, #b3b3b3); }

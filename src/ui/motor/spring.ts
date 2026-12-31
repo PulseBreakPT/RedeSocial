@@ -2,9 +2,9 @@
 import { getPrefs, saving } from '../../lib/prefs';
 import { still } from '../motion';
 
-/** As únicas durações e curvas do site. Curto: responder a um toque. Médio: aparecer e sair. Longo: ir de um sítio para outro, sempre abaixo de 300. */
-export const TIME = { curto: 160, medio: 220, longo: 290 } as const;
-export const OUT = 'cubic-bezier(.2,.8,.2,1)', SPRING = 'cubic-bezier(.3,1.25,.45,1)';
+/** As únicas durações e curvas do site. Curto: responder a um toque. Médio: aparecer e sair. Longo: ir de um sítio para outro, sempre abaixo de meio segundo. Mais curto do que isto não se chega a ver. */
+export const TIME = { curto: 240, medio: 340, longo: 460 } as const;
+export const OUT = 'cubic-bezier(.3,.3,.1,1)', SPRING = 'cubic-bezier(.3,1.25,.45,1)';
 export const between = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 /** Passar do limite custa cada vez mais, e nunca mais do que `room`. */
@@ -12,7 +12,7 @@ export const rubber = (over: number, room = 90) => Math.sign(over) * room * (1 -
 
 export interface Pull { stiff?: number; damp?: number }
 /** Um passo da mola. `v` em unidades por segundo, `dt` em segundos. */
-export function tick(x: number, v: number, goal: number, dt: number, { stiff = 340, damp = 34 }: Pull = {}): [x: number, v: number] {
+export function tick(x: number, v: number, goal: number, dt: number, { stiff = 220, damp = 29 }: Pull = {}): [x: number, v: number] {
   for (let left = Math.min(dt, 0.064); left > 0; left -= 1 / 240) { const h = Math.min(left, 1 / 240); v += (stiff * (goal - x) - damp * v) * h; x += v * h; }
   return [x, v];
 }

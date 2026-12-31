@@ -7,7 +7,7 @@ import { aiming } from './aim';
 
 const grow = stylex.keyframes({ from: { opacity: 0, transform: 'scale(.94)' } });
 const s = stylex.create({
-  box: { position: 'fixed', inset: 'auto', margin: 0, padding: 6, width: 280, maxHeight: 'min(70dvh, 560px)', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 16, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, animationName: grow, animationDuration: '140ms', animationTimingFunction: ease.out },
+  box: { position: 'fixed', inset: 'auto', margin: 0, padding: 6, width: 280, maxHeight: 'min(70dvh, 560px)', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 16, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, animationName: grow, animationDuration: '220ms', animationTimingFunction: ease.out },
   at: (left: number, top: number, transformOrigin: string) => ({ left, top, transformOrigin }),
 });
 export function Submenu({ row, label, onLeave, children }: { row: HTMLElement; label: string; onLeave: (focus?: boolean) => void; children: ReactNode }) {

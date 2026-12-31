@@ -2,18 +2,18 @@
 /* Mudar de página: abrir aproxima, voltar afasta, mudar de zona anda para o lado. */
 html[data-rumo='dentro']::view-transition-new(root) { animation-name: m-chega; }
 html[data-rumo='fora']::view-transition-new(root) { animation-name: m-regressa; }
-html[data-rumo='esquerda'] { --passo: -22px; }
+html[data-rumo='esquerda'] { --passo: -44px; }
 html[data-rumo='nada']::view-transition-group(*), html[data-rumo='nada']::view-transition-old(*), html[data-rumo='nada']::view-transition-new(*) { animation: none !important; }
-@keyframes m-chega { from { opacity: 0; transform: translateX(28px) scale(.985); } }
-@keyframes m-regressa { from { opacity: 0; transform: scale(.98); } }
-::view-transition-group(filme), ::view-transition-group(conversa) { animation-duration: 290ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); z-index: 2; }
+@keyframes m-chega { from { opacity: 0; transform: translateX(48px) scale(.96); } }
+@keyframes m-regressa { from { opacity: 0; transform: scale(.96); } }
+::view-transition-group(filme), ::view-transition-group(conversa) { animation-duration: 460ms; animation-timing-function: cubic-bezier(.3,.3,.1,1); z-index: 2; }
 ::view-transition-old(filme), ::view-transition-new(filme), ::view-transition-old(conversa), ::view-transition-new(conversa) { width: 100%; height: 100%; object-fit: cover; object-position: top; overflow: clip; border-radius: 16px; }
 /* Tema: tudo junto numa só imagem, que se abre em círculo. */
 html[data-tinta] * { view-transition-name: none !important; }
 html[data-tinta]::view-transition-old(root) { animation: none; } html[data-tinta]::view-transition-new(root) { animation: none; } html[data-tinta] *, html[data-tinta] *::before, html[data-tinta] *::after { transition: none !important; }
 
 /* Janelas */
-[data-folha]::backdrop { opacity: var(--fundo, 1); animation: m-fundo 260ms ease-out; } @keyframes m-fundo { from { opacity: 0; } }
+[data-folha]::backdrop { opacity: var(--fundo, 1); animation: m-fundo 400ms ease-out; } @keyframes m-fundo { from { opacity: 0; } }
 /* Entre fechar e sair da página, continua no mesmo sítio. */
 [data-folha][data-abriu]:not([open]) { display: block; position: fixed; inset: 0; z-index: 59; pointer-events: none; }
 [data-solta] > div { height: 100%; }
@@ -56,23 +56,23 @@ html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-abas]::be
 /* A barra de baixo encolhe a ler e volta ao subir. `--c` vai de 0 a 1 e vem de nav.ts: só há deslocação, escala e opacidade. */
 a, img, video { -webkit-touch-callout: none; }
 [data-abas], [data-abas] * { touch-action: none; -webkit-touch-callout: none; user-select: none; }
-[data-abas] { transition: translate 240ms cubic-bezier(.2,.8,.2,1); transform: scale(calc(1 - var(--c, 0) * .16)); transform-origin: 50% 100%; } html[data-curta] [data-abas] { pointer-events: none; } html[data-curta] [data-abas] > * { pointer-events: auto; }
-[data-abas] > * { transition: background-color 150ms; }
+[data-abas] { transition: translate 360ms cubic-bezier(.3,.3,.1,1); transform: scale(calc(1 - var(--c, 0) * .16)); transform-origin: 50% 100%; } html[data-curta] [data-abas] { pointer-events: none; } html[data-curta] [data-abas] > * { pointer-events: auto; }
+[data-abas] > * { transition: background-color 220ms; }
 /* Onde estás, em baixo: o ícone cheio, a azul. */
-[data-abas] > [aria-current] > :first-child { transition: color 150ms; }
+[data-abas] > [aria-current] > :first-child { transition: color 220ms; }
 [data-abas] > [data-mira] { background-color: #8884; }
-[data-abas] > button[data-dica] > svg { transition: rotate 220ms cubic-bezier(.2,.8,.2,1); } html[data-cria] [data-abas] > button[data-dica] > svg { rotate: 135deg; }
+[data-abas] > button[data-dica] > svg { transition: rotate 340ms cubic-bezier(.3,.3,.1,1); } html[data-cria] [data-abas] > button[data-dica] > svg { rotate: 135deg; }
 
 /* O menu empurra o ecrã, e o ecrã acompanha o dedo a fechar. */
 @media (max-width: 1000px) {
-  [data-empurra]:not([data-abas]) { transition: translate 240ms cubic-bezier(.2,.8,.2,1); }
+  [data-empurra]:not([data-abas]) { transition: translate 360ms cubic-bezier(.3,.3,.1,1); }
   html:has(dialog[data-gaveta][open]:not([data-sai])) [data-empurra] { translate: var(--gaveta, min(300px, 86vw)) 0; }
   html[data-puxa-menu] [data-empurra] { transition: none !important; }
 }
 /* O título grande passa para a barra quando sai por cima. */
 @media (max-width: 1000px) {
-  [data-palavra] { position: relative; transition: color 180ms; } [data-palavra]:not([data-palavra='']) { color: transparent !important; }
-  [data-palavra]:not([data-palavra=''])::after { content: attr(data-palavra); position: absolute; left: 0; top: 50%; margin-top: -12px; color: var(--t); max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; line-height: 24px; animation: m-sobe 220ms cubic-bezier(.2,.8,.2,1); }
+  [data-palavra] { position: relative; transition: color 260ms; } [data-palavra]:not([data-palavra='']) { color: transparent !important; }
+  [data-palavra]:not([data-palavra=''])::after { content: attr(data-palavra); position: absolute; left: 0; top: 50%; margin-top: -12px; color: var(--t); max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; line-height: 24px; animation: m-sobe 340ms cubic-bezier(.3,.3,.1,1); }
 }
 @keyframes m-sobe { from { opacity: 0; transform: translateY(8px); } }
 
@@ -95,23 +95,23 @@ html[data-folha] :is([data-barra], [data-compacta] > button)::after { content: '
 @media (max-width: 640px) { html:not([data-calmo='1']) #conteudo > header :is(h1, [data-cobre]) { animation-timeline: view(block 4px 0px); } }
 
 /* Só fazem falta depois da primeira página: a cara e a ficha que viajam de uma página para outra. */
-::view-transition-group(cara), ::view-transition-group(ficha) { animation-duration: 280ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+::view-transition-group(cara), ::view-transition-group(ficha) { animation-duration: 440ms; animation-timing-function: cubic-bezier(.3,.3,.1,1); }
 ::view-transition-old(ficha), ::view-transition-new(ficha) { height: 100%; object-fit: cover; object-position: top; overflow: clip; }
 
 /* Transições entre páginas: a folha desliza, a moldura fica quieta. */
 ::view-transition { pointer-events: none; }
 /* A página antiga fica inteira por baixo até a nova a tapar. Se saísse primeiro, via-se o branco do fundo e a moldura ficava cinzenta. */
 ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: entra 220ms cubic-bezier(.2,.8,.2,1) both; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: entra 340ms cubic-bezier(.3,.3,.1,1) both; mix-blend-mode: normal; }
 /* Com nome fixo, o fundo da barra deixava de desfocar o que está por trás. */
 html:active-view-transition [data-abas] { view-transition-name: abas; }
-::view-transition-group(lado), ::view-transition-group(abas) { animation: none; z-index: 1; } ::view-transition-group(barra) { animation-duration: 220ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); z-index: 1; }
+::view-transition-group(lado), ::view-transition-group(abas) { animation: none; z-index: 1; } ::view-transition-group(barra) { animation-duration: 340ms; animation-timing-function: cubic-bezier(.3,.3,.1,1); z-index: 1; }
 ::view-transition-old(lado), ::view-transition-old(barra), ::view-transition-old(abas) { display: none; }
 ::view-transition-new(lado), ::view-transition-new(barra), ::view-transition-new(abas) { animation: none; }
 /* Quando só existe numa das páginas (as conversas não a têm), esbate em vez de saltar. */
-::view-transition-old(barra):only-child, ::view-transition-old(abas):only-child { display: block; animation: sai 160ms ease-in both; } ::view-transition-new(barra):only-child, ::view-transition-new(abas):only-child { animation: vem 220ms cubic-bezier(.2,.8,.2,1) both; }
-html { --passo: 22px; }
-html[data-volta] { --passo: -22px; }
+::view-transition-old(barra):only-child, ::view-transition-old(abas):only-child { display: block; animation: sai 240ms ease-in both; } ::view-transition-new(barra):only-child, ::view-transition-new(abas):only-child { animation: vem 340ms cubic-bezier(.3,.3,.1,1) both; }
+html { --passo: 44px; }
+html[data-volta] { --passo: -44px; }
 @keyframes sai { to { opacity: 0; } } @keyframes vem { from { opacity: 0; } }
 @keyframes entra { from { opacity: 0; transform: translateX(var(--passo)); } }
 
@@ -119,13 +119,13 @@ html[data-volta] { --passo: -22px; }
 @media (hover: hover) { :hover > [data-junto] { opacity: 1 !important; } }
 
 /* A fotografia que se abre é a mesma: cresce do sítio onde estava e volta para lá. */
-::view-transition-group(foto) { animation-duration: 290ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); z-index: 3; }
+::view-transition-group(foto) { animation-duration: 460ms; animation-timing-function: cubic-bezier(.3,.3,.1,1); z-index: 3; }
 ::view-transition-old(foto), ::view-transition-new(foto) { width: 100%; height: 100%; object-fit: cover; overflow: clip; border-radius: 12px; }
 
 /* O nome sobe de trás de uma máscara ao chegar a uma página. */
 .m-titulo { display: inline-block; max-width: 100%; margin-block: -.14em; padding-block: .14em; overflow: clip; vertical-align: bottom; } .m-titulo > span { display: inline-block; max-width: 100%; }
 .c-h1 > span { display: block; overflow: hidden; text-overflow: ellipsis; }
-html:is([data-rumo=dentro], [data-rumo=direita], [data-rumo=esquerda]) :is(.m-titulo, .c-h1) > span { animation: m-sobe 290ms cubic-bezier(.2,.8,.2,1) 60ms backwards; }
+html:is([data-rumo=dentro], [data-rumo=direita], [data-rumo=esquerda]) :is(.m-titulo, .c-h1) > span { animation: m-sobe 460ms cubic-bezier(.3,.3,.1,1) 60ms backwards; }
 @keyframes m-sobe { from { transform: translateY(115%); } }
 
 /* A capa respira: aproxima-se devagar e a luz passa por cima. Só com ecrã e aparelho que aguentem. */
@@ -138,7 +138,7 @@ html[data-calmo='1'] :is(.m-titulo, .c-h1) > span { animation: none; }
 @media (prefers-reduced-motion: reduce) { [data-capa] img, :is(.m-titulo, .c-h1) > span { animation: none !important; } [data-capa]::after { display: none; } }
 
 /* A bolha das barras de valor: presa pelo bico, tomba para trás com a pressa do dedo. */
-.m-bolha { position: fixed; z-index: 70; min-width: 40px; padding: 4px 8px; border-radius: 8px; background: light-dark(#14171f, #f4f6f9); color: light-dark(#fff, #171a21); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.4; text-align: center; pointer-events: none; transform-origin: 50% calc(100% + 6px); transform: translate(-50%, -100%) rotate(var(--tomba, 0deg)); animation: m-nasce 160ms cubic-bezier(.2,.8,.2,1); }
+.m-bolha { position: fixed; z-index: 70; min-width: 40px; padding: 4px 8px; border-radius: 8px; background: light-dark(#14171f, #f4f6f9); color: light-dark(#fff, #171a21); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.4; text-align: center; pointer-events: none; transform-origin: 50% calc(100% + 6px); transform: translate(-50%, -100%) rotate(var(--tomba, 0deg)); animation: m-nasce 240ms cubic-bezier(.3,.3,.1,1); }
 .m-bolha::after { content: ''; position: absolute; top: calc(100% - 4px); left: calc(50% - 4px); width: 8px; height: 8px; background: inherit; rotate: 45deg; }
 @keyframes m-nasce { from { opacity: 0; scale: .6; } } @media (prefers-reduced-motion: reduce) { .m-bolha { animation: none; } }
 /* Apertado, o botão do interruptor já se alarga: sente-se antes de largar. */
@@ -146,18 +146,18 @@ html[data-calmo='1'] :is(.m-titulo, .c-h1) > span { animation: none; }
 
 /* No telemóvel, a lupa desenrola-se até ser o campo. No computador a paleta continua sem animação: usa-se muitas vezes ao dia. */
 @media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
-  html:not([data-calmo='1']) [data-desenrola] { animation: m-desenrola 290ms cubic-bezier(.2,.8,.2,1); } html:not([data-calmo='1']) [data-desenrola] + div { animation: m-nasce-lista 220ms cubic-bezier(.2,.8,.2,1) 70ms backwards; }
+  html:not([data-calmo='1']) [data-desenrola] { animation: m-desenrola 460ms cubic-bezier(.3,.3,.1,1); } html:not([data-calmo='1']) [data-desenrola] + div { animation: m-nasce-lista 340ms cubic-bezier(.3,.3,.1,1) 70ms backwards; }
 }
 @keyframes m-desenrola { from { clip-path: inset(6px calc(100% - 60px) 6px 6px round 30px); } to { clip-path: inset(0 round 0); } } @keyframes m-nasce-lista { from { opacity: 0; translate: 0 12px; } }
 
 /* Recuo: ao entrar numa página com capa, a fotografia começa perto e afasta-se até caber. Chegada única. */
-@media (prefers-reduced-motion: no-preference) { html[data-rumo=dentro]:not([data-calmo='1'], [data-leve]) [data-capa] { animation: m-recua 700ms cubic-bezier(.2,.8,.2,1); } } @keyframes m-recua { from { scale: 1.22; } }
+@media (prefers-reduced-motion: no-preference) { html[data-rumo=dentro]:not([data-calmo='1'], [data-leve]) [data-capa] { animation: m-recua 700ms cubic-bezier(.3,.3,.1,1); } } @keyframes m-recua { from { scale: 1.22; } }
 /* O rasto do voo: só a meio do caminho, quando a fotografia vai mais depressa. */
-html:not([data-leve])::view-transition-image-pair(foto) { animation: m-rasto 290ms linear; } @keyframes m-rasto { 0%, 100% { filter: none; } 35% { filter: blur(2px); } }
+html:not([data-leve])::view-transition-image-pair(foto) { animation: m-rasto 460ms linear; } @keyframes m-rasto { 0%, 100% { filter: none; } 35% { filter: blur(2px); } }
 /* Mudar de zona empurra: a página que sai anda para o mesmo lado da que entra. */
-html:is([data-rumo=direita], [data-rumo=esquerda])::view-transition-old(root) { animation: m-empurra 220ms cubic-bezier(.2,.8,.2,1) both; } @keyframes m-empurra { to { transform: translateX(calc(var(--passo, 22px) * -1)); opacity: 0; } }
+html:is([data-rumo=direita], [data-rumo=esquerda])::view-transition-old(root) { animation: m-empurra 340ms cubic-bezier(.3,.3,.1,1) both; } @keyframes m-empurra { to { transform: translateX(calc(var(--passo, 44px) * -1)); opacity: 0; } }
 /* Grão fino nas capas desenhadas: tira-lhes o ar de cor lisa. */
 html:not([data-leve]) [data-cobre][data-mar] { position: relative; } html:not([data-leve]) [data-cobre][data-mar]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .22; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 160px; }
 
 /* Nada aparece do nada. A caixa cresce com cantos redondos; o conteúdo antigo desaparece cedo e o novo já lá está quando ela chega. */
-::view-transition-group(ficha) { overflow: clip; border-radius: 16px; background: light-dark(#fff, #1f1f1f); box-shadow: 0 0 0 1px light-dark(#d5dae4, #373c48), 0 12px 32px #0003; } ::view-transition-old(ficha), ::view-transition-new(ficha) { object-position: 0 0; } ::view-transition-old(ficha) { animation-duration: 140ms; } ::view-transition-new(ficha) { animation-duration: 200ms; }
+::view-transition-group(ficha) { overflow: clip; border-radius: 16px; background: light-dark(#fff, #1f1f1f); box-shadow: 0 0 0 1px light-dark(#d5dae4, #373c48), 0 12px 32px #0003; } ::view-transition-old(ficha), ::view-transition-new(ficha) { object-position: 0 0; } ::view-transition-old(ficha) { animation-duration: 220ms; } ::view-transition-new(ficha) { animation-duration: 320ms; }

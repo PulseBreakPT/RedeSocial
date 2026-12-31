@@ -32,7 +32,7 @@
 
 /* Etiqueta dentro do campo: grande quando está vazio, pequena no topo quando tem foco ou texto. */
 .flut { position: relative; display: block; }
-.flut > span:first-child { position: absolute; z-index: 1; left: 14px; right: 14px; top: 7px; font-size: .75rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transform-origin: 0 0; transition: transform 200ms cubic-bezier(.2,.8,.2,1); }
+.flut > span:first-child { position: absolute; z-index: 1; left: 14px; right: 14px; top: 7px; font-size: .75rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transform-origin: 0 0; transition: transform 320ms cubic-bezier(.3,.3,.1,1); }
 .flut:has(> :placeholder-shown:not(:focus)) > span:first-child { transform: translateY(8px) scale(1.25); right: 25%; }
 .flut input, .flut [aria-haspopup], .flut textarea { min-height: 56px; padding-block: 23px 7px; }
 .flut textarea { min-height: 104px; }
@@ -70,9 +70,9 @@ html[data-calmo='1'] *, html[data-calmo='1'] *::before, html[data-calmo='1'] *::
 :root {
   --marca: #2a5cea;
   --vez: 12px;
-  --toque: 90ms;
-  --mudar: 160ms;
-  --abrir: 220ms;
+  --toque: 140ms;
+  --mudar: 240ms;
+  --abrir: 340ms;
 }
 
 /* As colunas e os cartões do lado são folhas pousadas numa mesa um tom abaixo. No telemóvel a mesa só se vê entre secções. */

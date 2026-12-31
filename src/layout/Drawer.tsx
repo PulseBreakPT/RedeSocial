@@ -20,7 +20,7 @@ import './drawer.css';
 const slide = stylex.keyframes({ from: { transform: 'translateX(-100%)' } });
 const dim = stylex.keyframes({ from: { opacity: 0 } });
 const s = stylex.create({
-  drawer: { height: '100dvh', maxHeight: 'none', width: 'min(320px, 88vw)', margin: 0, padding: 0, borderWidth: 0, touchAction: 'pan-y', backgroundColor: c.deck, color: c.ink, animationName: slide, animationDuration: '240ms', animationTimingFunction: ease.out, '::backdrop': { backgroundColor: '#111111a6', animationName: dim, animationDuration: '240ms' } },
+  drawer: { height: '100dvh', maxHeight: 'none', width: 'min(320px, 88vw)', margin: 0, padding: 0, borderWidth: 0, touchAction: 'pan-y', backgroundColor: c.deck, color: c.ink, animationName: slide, animationDuration: '360ms', animationTimingFunction: ease.out, '::backdrop': { backgroundColor: '#111111a6', animationName: dim, animationDuration: '360ms' } },
   in: { minHeight: '100%', display: 'flex', flexDirection: 'column', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' },
   demo: { paddingInline: 20, paddingBottom: 12, marginTop: 'auto', color: c.faint, fontSize: 13 },
 });
@@ -31,7 +31,7 @@ export function Drawer({ onClose, onSignOut }: { onClose: () => void; onSignOut:
   const [all, flip] = useAll();
   const places: [string, LucideIcon, string, number?][] = [['/notificacoes', Bell, 'Notificações', count.notices], ['/amigos', UserRoundPlus, 'Amigos', count.requests], ['/explorar', Compass, 'Explorar'], ['/guardados', Bookmark, 'Guardados'], ...(!all ? [] : [['/grupos', UsersRound, 'Comunidades'], ['/eventos', CalendarDays, 'Eventos'], ['/diretos', Radio, 'Diretos'], ['/memorias', Images, 'Recordações'], ['/atividade', History, 'Atividade']] as [string, LucideIcon, string][]), ...(me.role === 'pessoa' ? [] : [['/moderacao', ShieldCheck, 'Moderação'], ['/administracao', Gauge, 'Administração']] as [string, LucideIcon, string][])];
   // O ecrã volta ao lugar ao mesmo tempo que o menu sai.
-  const shut = useCallback((from = 0) => { const el = ref.current; if (!el || 'sai' in el.dataset) return; el.dataset.sai = ''; if (still()) return onClose(); const a = el.animate([{ transform: `translateX(${from}px)` }, { transform: 'translateX(-100%)' }], { duration: 200, easing: 'ease-out', fill: 'forwards' }); a.onfinish = a.oncancel = onClose; }, [onClose]);
+  const shut = useCallback((from = 0) => { const el = ref.current; if (!el || 'sai' in el.dataset) return; el.dataset.sai = ''; if (still()) return onClose(); const a = el.animate([{ transform: `translateX(${from}px)` }, { transform: 'translateX(-100%)' }], { duration: 320, easing: 'ease-out', fill: 'forwards' }); a.onfinish = a.oncancel = onClose; }, [onClose]);
   useEffect(() => { ref.current?.showModal(); }, []);
   useEffect(() => { if (pathname !== first.current) shut(); }, [pathname, shut]);
   const move = (e: PointerEvent<HTMLDialogElement>) => {
@@ -39,7 +39,7 @@ export function Drawer({ onClose, onSignOut }: { onClose: () => void; onSignOut:
     if (!d.on) { if (dy > 10 && dy > Math.abs(dx)) { drag.current = undefined; return; } if (dx > -10) return; d.on = true; e.currentTarget.setPointerCapture(d.id); e.currentTarget.style.animationName = 'none'; document.documentElement.dataset.puxaMenu = ''; }
     const x = Math.min(0, dx); e.currentTarget.style.transform = `translateX(${x}px)`; document.documentElement.style.setProperty('--gaveta', `${Math.max(0, e.currentTarget.offsetWidth + x)}px`);
   };
-  const up = (e: PointerEvent<HTMLDialogElement>) => { const d = drag.current; drag.current = undefined; if (!d?.on) return; const el = e.currentTarget, dx = e.clientX - d.x, fast = -dx / Math.max(1, e.timeStamp - d.at) > 0.5; delete document.documentElement.dataset.puxaMenu; document.documentElement.style.removeProperty('--gaveta'); if (e.type === 'pointerup' && (dx < -80 || fast)) return shut(Math.min(0, dx)); el.style.transform = ''; if (!still()) el.animate([{ transform: `translateX(${Math.min(0, dx)}px)` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); };
+  const up = (e: PointerEvent<HTMLDialogElement>) => { const d = drag.current; drag.current = undefined; if (!d?.on) return; const el = e.currentTarget, dx = e.clientX - d.x, fast = -dx / Math.max(1, e.timeStamp - d.at) > 0.5; delete document.documentElement.dataset.puxaMenu; document.documentElement.style.removeProperty('--gaveta'); if (e.type === 'pointerup' && (dx < -80 || fast)) return shut(Math.min(0, dx)); el.style.transform = ''; if (!still()) el.animate([{ transform: `translateX(${Math.min(0, dx)}px)` }, { transform: 'none' }], { duration: 340, easing: 'ease-out' }); };
   return (
     <dialog data-moldura ref={ref} data-gaveta aria-label={t('Menu')} onCancel={(e) => { e.preventDefault(); shut(); }} onClose={onClose} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       onPointerDown={(e) => { if (e.target === e.currentTarget && e.clientX > e.currentTarget.offsetWidth) return shut(); if (e.pointerType === 'touch' && e.isPrimary) drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false, at: e.timeStamp }; }} {...stylex.props(deckTheme, s.drawer)}>
