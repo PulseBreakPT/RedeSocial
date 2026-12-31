@@ -10,8 +10,7 @@ import { Page } from '../layout/Page';
 import { Avatar, Card, Empty, Go, GoButton, Heading, Icon } from '../ui/controls';
 import { Pad, Sr } from '../ui/kit';
 import { INK } from './ink';
-import { Mosaic } from './Mosaic';
-import { Aside } from './people';
+import { imagensPrimeiro, Mosaic } from './Mosaic';
 import { Columns } from './PostList';
 import { Club, Clubs } from './rows';
 import { FaceRail, howLong } from './social';
@@ -26,12 +25,12 @@ export function Banner({ tone, title, icon, face, children }: { tone: number; ti
 export function Elsewhere({ title = t('Enquanto cá estás'), alone }: { title?: string; /** Só as publicações. */ alone?: boolean }) {
   const { data: people } = useGet('getPeople'), { data } = useGet('getExplore'), posts = useInfiniteQuery(pages('getOutside', {})).data?.pages[0]?.items ?? [];
   return <>{!alone && <FaceRail talk title={t('Estão por cá agora')} people={people?.filter((p) => p.friendship === 'amigo' && p.online) ?? []} />}
-    {posts.length > 0 && <Card><Pad><Heading action={<GoButton small variant="text" to="/explorar">{t('Explorar')}</GoButton>}>{title}</Heading></Pad><Mosaic posts={posts.slice(0, 7)} /></Card>}
+    {posts.length > 0 && <Card><Pad><Heading action={<GoButton small variant="text" to="/explorar">{t('Explorar')}</GoButton>}>{title}</Heading></Pad><Mosaic posts={imagensPrimeiro(posts.slice(0, 7))} /></Card>}
     {!alone && !!data?.groups.length && <Card><Pad><Heading action={<GoButton small variant="text" to="/grupos?ver=descobrir">{t('Ver todas')}</GoButton>}>{t('Comunidades a descobrir')}</Heading></Pad><Clubs>{data.groups.slice(0, 2).map((g) => <Club key={g.id} group={g} />)}</Clubs></Card>}</>;
 }
 /** Um caminho sem saída diz porquê e mostra logo para onde se pode ir. */
 export function DeadEnd({ page, icon, title, action, above, after, children }: { /** No palco, por baixo do nome da página. */ above?: ReactNode; after?: ReactNode; page: string; icon: LucideIcon; title: string; action?: ReactNode; children?: ReactNode }) {
-  return <Page title={page} above={above}><Columns side={<Aside />}><Card><Empty icon={icon} title={title} action={action ?? <GoButton to="/">{t('Ir para o início')}</GoButton>}>{children}</Empty></Card>{after}<Elsewhere /></Columns></Page>;
+  return <Page title={page} above={above}><Columns wide><Card><Empty icon={icon} title={title} action={action ?? <GoButton to="/">{t('Ir para o início')}</GoButton>}>{children}</Empty></Card>{after}<Elsewhere /></Columns></Page>;
 }
 /** Mais do mesmo autor, a seguir a uma publicação. */
 export function MoreOf({ who, skip }: { who: Person; skip: string }) {

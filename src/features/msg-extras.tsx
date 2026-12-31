@@ -48,7 +48,7 @@ export async function exportChat(chat: Chat) {
 function More({ m, chat, onClose }: { m: Message; chat: Chat; onClose: () => void }) {
   const bell = useMarks('responder'), url = absolute(`${base(chat)}?em=${m.id}`), at = bell.when(m.id);
   return <Dialog title={gistOf(m).slice(0, 60) || t('Mensagem')} onClose={onClose}><ul>
-    <Row flat lead={<Icon as={BellRing} />} title={at ? t('Lembrete para {when}', { when: fullDate(at) }) : t('Lembrar-me de responder')} sub={t('Só tu recebes o lembrete')} onClick={() => { onClose(); openWhen({ title: t('Lembrar-me de responder'), now: at, pick: (n) => bell.set(m.id, n > 0, n ? t('Lembramos-te {when}.', { when: fullDate(n) }) : t('Combinado, já não te lembramos.'), n) }); }} />
+    <Row flat lead={<Icon as={BellRing} />} title={at ? t('Lembrete para {when}', { when: fullDate(at) }) : t('Lembrar-me de responder')} sub={t('Só tu recebes o lembrete')} onClick={() => { onClose(); openWhen({ title: t('Lembrar-me de responder'), now: at, pick: (n) => bell.set(m.id, n > 0, n ? t('Lembramos-te {when}.', { when: fullDate(n) }) : t('Já não te lembramos.'), n) }); }} />
     <Row flat lead={<Icon as={Copy} />} title={t('Copiar ligação')} sub={t('Só abre a quem está nesta conversa')} onClick={() => { onClose(); void copy(url).then((ok) => toast(ok ? t('Ligação copiada.') : url)); }} />
   </ul></Dialog>;
 }

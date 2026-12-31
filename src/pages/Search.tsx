@@ -15,7 +15,7 @@ import { useGet, useGetIf } from '../api/queries';
 import { Near } from '../features/Near';
 import { groupCrowd, groupKind } from '../features/groupWords';
 import { JoinButton } from '../features/join';
-import { Aside, PersonCard, PersonRow, Rail } from '../features/people';
+import { PersonCard, PersonRow, Rail } from '../features/people';
 import { Mosaic } from '../features/Mosaic';
 import { PostCard } from '../features/PostCard';
 import { pickPeople } from '../features/pick';
@@ -76,7 +76,7 @@ export default function Search() {
   const pics = data?.posts.filter((p) => !p.sensitive && (p.words || p.media.some((m) => m.kind === 'foto'))) ?? [], seen = pics.length > 2 ? pics.slice(0, 7) : [];
   return (
     <Page title={t('Pesquisar')} above={<><form role="search" className="q-campo" onSubmit={ask}><SearchField label={t('Pesquisar ou perguntar')} autoFocus value={text} maxLength={80} onChange={setText} /></form>{!q && <div className="q-fila q-perto"><Near small /></div>}</>} tabs={q ? [{ id: 'tudo', label: t('Tudo') }, { id: 'pessoas', label: t('Pessoas'), icon: UserRound, count: found.pessoas }, { id: 'publicacoes', label: t('Publicações'), icon: FileText, count: found.publicacoes }, { id: 'fotos', label: t('Fotografias'), icon: Image, count: found.fotos }, { id: 'videos', label: t('Vídeos'), icon: Clapperboard, count: found.videos }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound, count: found.grupos }, { id: 'eventos', label: t('Eventos'), icon: CalendarDays, count: found.eventos }, { id: 'etiquetas', label: t('Etiquetas'), icon: Hash, count: found.etiquetas }, { id: 'mensagens', label: t('Mensagens'), icon: MessageCircle, count: found.mensagens }] : undefined} tab={tab} onTab={setTab} tabEnd={q.length > 2 && !worry ? <IconButton label={keep.includes(q) ? t('Deixar de guardar esta pesquisa') : t('Guardar esta pesquisa')} icon={keep.includes(q) ? BookmarkCheck : Bookmark} aria-pressed={keep.includes(q)} onClick={() => { const n = keep.includes(q) ? keep.filter((k) => k !== q) : [q, ...keep].slice(0, 20); setKeep(stored.write(n)); toast(n.includes(q) ? t('Guardada nesta sessão do separador.') : t('Já não está guardada.')); }} /> : undefined}>
-      <Columns side={<Aside without={q ? undefined : 'tendencias'} />}>
+      <Columns wide>
         <Sr><span role="status" aria-atomic="true">{status}</span></Sr>
         {!q && <>
           {keep.length > 0 && <Card style={gap.on}><Pad><Heading>{t('Pesquisas guardadas')}</Heading></Pad><ul>{keep.map((x) => <Row key={x} lead={<Icon as={Bookmark} />} title={x} onClick={() => setText(x)}><IconButton label={t('Deixar de guardar {v}', { v: x })} icon={X} size={18} onClick={() => { const n = keep.filter((o) => o !== x); stored.write(n); setKeep(n); }} /></Row>)}</ul></Card>}
