@@ -4,12 +4,13 @@ import type { Group } from '../../../core/types';
 import { useGet, usePages } from '../../api/queries';
 import { t } from '../../lib/i18n';
 import { ago, firstName, plural } from '../../lib/util';
-import { Avatar, Button, Go, Icon } from '../../ui/controls';
+import { Avatar, Button, Go, Icon, IconButton } from '../../ui/controls';
 import { openComposer } from '../../layout/composer-state';
 import { openPlan } from '../gather';
 import { paper } from '../paper';
 import { Quoted } from '../Quoted';
 import { Board } from './pecas';
+import { INK } from '../ink';
 
 /** Uma pessoa, uma comunidade e um encontro tirados à sorte. «Outra vez» troca os três. */
 export function Sorte() {
@@ -34,7 +35,7 @@ const TALK = ['O que te fez rir esta semana?', 'Que sítio da tua terra mostrari
 /** Perguntas para quem quer contar alguma coisa e não sabe por onde começar. */
 export function Contar() {
   const [n, next] = useState(() => Math.floor(Math.random() * 3)), list = [0, 1, 2].map((k) => TALK[(n * 3 + k) % TALK.length]!);
-  return <Board title={t('Sem saber o que contar?')} hint={t('Escolhe uma pergunta e responde à tua maneira.')} action={<Button small variant="text" icon={Shuffle} onClick={() => next(n + 1)}>{t('Outras')}</Button>}><div className="m-corpo"><div className="m-frases">{list.map((k) => <button key={k} type="button" onClick={() => openComposer('texto', { text: `${t(k)}\n\n` })}>{t(k)}</button>)}</div></div></Board>;
+  return <section className="m-frases m-puxar" style={INK} aria-label={t('Sem saber o que contar?')}><IconButton label={t('Outras')} icon={Shuffle} onClick={() => next(n + 1)} />{list.map((k) => <button key={k} type="button" onClick={() => openComposer('texto', { text: `${t(k)}\n\n` })}>{t(k)}</button>)}</section>;
 }
 /** Maneiras de procurar que muita gente não sabe que existem. */
 export function Portas({ ask }: { ask: (q: string) => void }) {

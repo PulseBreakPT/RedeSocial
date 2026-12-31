@@ -6,11 +6,12 @@ import { q, queryClient, useGet } from '../../api/queries';
 import { t } from '../../lib/i18n';
 import { messageDrafts, saveMessageDraft, sessionDraftEpoch } from '../../lib/sessionDrafts';
 import { ago, firstName, plural } from '../../lib/util';
-import { Avatar, Button, Go } from '../../ui/controls';
+import { Avatar, Button, Go, Icon } from '../../ui/controls';
 import { toast } from '../../ui/toast';
 import { draftKey } from '../chat-lib';
 import { useOpenChat } from '../people';
 import { Board, Ring } from './pecas';
+import { INK } from '../ink';
 
 /** Abre a conversa com a frase já escrita. Nunca a manda sozinha, nem apaga o que já lá estava por acabar. */
 export function useSay() {
@@ -28,7 +29,7 @@ export function Reencontro({ people }: { people: (Person & { talked?: number | u
 /** Para puxar conversa num perfil, a partir do que a própria pessoa lá escreveu. */
 export function QuebraGelo({ who }: { who: Pick<Profile, 'id' | 'name' | 'note' | 'hooks' | 'trip' | 'city' | 'work' | 'canMessage' | 'memorial'> }) {
   const say = useSay(), n = firstName(who.name), hook = who.hooks[0], lines = [who.note && t('Vi a tua nota: “{text}”. Conta mais!', { text: who.note.text }), hook && t('Gostei do que disseste sobre “{q}”. Porquê?', { q: hook.q }), who.trip && t('Vi que vais viajar. Diz quando chegas!'), who.city && t('Se eu fosse à tua terra, o que é que não podia perder?'), who.work && t('Como é o teu dia a dia no trabalho, {name}?', { name: n }), t('{name}, que tal combinarmos qualquer coisa?', { name: n })].filter((k): k is string => !!k).slice(0, 4);
-  return who.canMessage && !who.memorial && lines.length > 1 && <Board title={t('Para puxar conversa')} hint={t('Toca numa frase. Abre a conversa com ela escrita, e podes mudá-la.')}><div className="m-corpo"><div className="m-frases">{lines.map((k) => <button key={k} type="button" onClick={() => void say(who.id, k)}>{k}</button>)}</div></div></Board>;
+  return who.canMessage && !who.memorial && lines.length > 1 && <section className="m-frases m-puxar" style={INK} aria-label={t('Para puxar conversa')}><Icon as={MessageCircle} size={18} />{lines.map((k) => <button key={k} type="button" data-dica={t('Abre a conversa com a frase escrita')} onClick={() => void say(who.id, k)}>{k}</button>)}</section>;
 }
 /** Conversas em que a última palavra foi do outro lado. */
 export function Espera({ chats, go }: { chats: Chat[] | undefined; go: (id: string) => void }) {
