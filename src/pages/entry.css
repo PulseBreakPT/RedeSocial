@@ -9,12 +9,9 @@
 .x-palco h1 { font: 700 clamp(2rem,4.6vw,4.5rem)/1.08 Manrope,sans-serif; letter-spacing: -.05em; }
 .x-palco em { display: block; color: var(--azul); font-style: normal; }
 @media (max-width: 1000px) {
-  .x-palco { position: static; height: auto; padding: max(20px,env(safe-area-inset-top)) 20px; }
+  .x-palco { position: static; height: auto; padding: max(20px,env(safe-area-inset-top)) 20px; color-scheme: light dark; background: light-dark(#fff, #12141a); color: light-dark(#12141a, #fff); }
   .x-assinatura { font-size: 25px; }
   .x-palco h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
-@media (max-width: 1000px) and (prefers-color-scheme: light) {
-  .x-palco { color-scheme: light; background: white; color: #12141a; }
 }
 @media (max-width: 640px) {
   .x-entra { position: sticky; z-index: 2; bottom: 0; margin-inline: -20px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--folha-cor, light-dark(#fff, #171a21)) 14px); }
@@ -23,12 +20,11 @@
 .x-palco + main {
   --folha-cor: light-dark(#fff, #171a21);
   background: var(--folha-cor);
-  border-radius: 0;
 }
 .x-palco + main form h2 { letter-spacing: -.045em; margin-bottom: 8px; }
 .x-palco + main :is(input, textarea) { scroll-margin-block: 72px 112px; }
 .x-palco + main .x-entra > button {
-  min-height: 52px; border-radius: var(--vez); font-weight: 700;
+  min-height: 52px; font-size: 16px; border-radius: var(--vez); font-weight: 700;
   box-shadow: none;
 }
 @media (max-width: 640px) {
@@ -58,17 +54,17 @@
 }
 .x-alternativas button:hover { background: light-dark(#edf2ff, #23325b); }
 
-/* As linhas sobem uma a uma de trás de uma máscara. */
-.x-veu { display: block; overflow: clip; padding-block: .1em .16em; margin-block: -.1em -.16em; } .x-palco .x-veu > span { display: block; }
 .x-puxa { display: grid; gap: 8px; width: min(420px, 100%); }
 .x-puxa p { justify-self: start; max-width: 80%; padding: 12px 16px; border-radius: 16px 16px 16px 6px; background: #23262f; color: #f4f6f9; font-size: 16px; line-height: 1.4; }
 .x-puxa p[data-eu] { justify-self: end; border-radius: 16px 16px 6px; background: #2a5cea; color: white; }
 @media (max-width: 1000px), (max-height: 640px) { .x-puxa { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  .x-veu > span { animation: x-sobe 700ms cubic-bezier(.3,.3,.1,1) 80ms backwards; } .x-veu + .x-veu > span { animation-delay: 320ms; }
-  @supports (animation-timeline: scroll()) {
-    .x-puxa p:not(:first-child) { animation: x-diz linear both; animation-timeline: scroll(root); animation-range: 4% 30%; } .x-puxa p:nth-child(3) { animation-range: 34% 60%; } .x-puxa p:nth-child(4) { animation-range: 64% 90%; }
-  }
+  /* A conversa vai-se compondo sozinha, uma fala de cada vez. */
+  .x-puxa p { animation: x-diz 460ms cubic-bezier(.3,.3,.1,1) backwards; animation-delay: calc(var(--n) * 900ms + 700ms); }
 }
-@keyframes x-sobe { from { transform: translateY(125%); } } @keyframes x-diz { from { opacity: 0; transform: translateY(24px) scale(.94); } }
-html[data-calmo='1'] :is(.x-veu > span, .x-puxa p) { animation: none; }
+@keyframes x-diz { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+html[data-calmo='1'] .x-puxa p { animation: none; }
+/* Cada parte do registo diz para que serve. */
+.x-parte { display: grid; gap: 16px; min-width: 0; }
+.x-parte legend { margin-bottom: 12px; padding: 0; font-weight: 700; }
+.x-seguro { padding: 16px; border-radius: 16px; background: light-dark(#f0f4ff, #1d2029); font-size: 14px; line-height: 1.5; }

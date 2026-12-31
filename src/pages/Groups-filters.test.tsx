@@ -39,11 +39,12 @@ it('explica a ausência de resultados filtrados e permite limpar apenas os filtr
 }, 45000);
 it('mantém o filtro de assunto visível e recuperável mesmo após encolher a lista', async () => {
   await draw();
-  await pick('Assunto', 'Desporto');
+  const topic = () => screen.getByRole('button', { name: /^Desporto/ });
+  fireEvent.click(topic());
   expect(screen.queryAllByText('Clube B').length).toBe(0);
   await act(async () => { queryClient.setQueryData(q('getGroups').queryKey, [groups[1]]); });
   await waitFor(() => expect(screen.queryAllByText('Clube A').length).toBe(0));
-  expect(screen.getByRole('combobox', { name: 'Assunto' }).textContent).toContain('Desporto');
+  expect(topic().getAttribute('aria-pressed')).toBe('true');
   expect(screen.getByRole('status').textContent).toContain('Não há comunidades com estes filtros');
   fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
   await screen.findAllByText('Clube B');
@@ -53,4 +54,11 @@ it('não altera a mensagem normal quando a lista sem filtros está vazia', async
   await act(async () => { queryClient.setQueryData(q('getGroups').queryKey, []); });
   await screen.findByText('Já conheces todas');
   expect(screen.queryByRole('button', { name: 'Limpar filtros' })).toBeNull();
+}, 45000);
+it('em Descobrir, cada sugestão aparece debaixo da razão que a trouxe, e nenhuma se perde', async () => {
+  await draw();
+  await act(async () => { queryClient.setQueryData(q('getGroups').queryKey, [{ ...groups[0]!, why: 'amigos' }, { ...groups[1]!, why: 'cidade' }, { ...groups[2]!, why: 'novo' }, groups[3]!]); });
+  const part = async (name: string) => (await screen.findByRole('heading', { name })).closest('section')!.textContent;
+  expect(await part('Onde tens amigos')).toContain('Clube A'); expect(await part('Perto de ti')).toContain('Clube B');
+  expect(await part('Para descobrires')).toMatch(/Clube C[\s\S]*Clube D/); expect(screen.queryByRole('heading', { name: 'A teu gosto' })).toBeNull();
 }, 45000);

@@ -10,7 +10,10 @@ vi.mock('./FloorPicker',()=>({Mold:()=>null}));
 vi.mock('../ui/toast',()=>({toast:vi.fn()}));
 const group={id:'grupo-sintetico',name:'Comunidade de teste',about:'Descrição inicial',privacy:'privado',askJoin:true,rules:[],tone:0} as unknown as Group;
 const name=()=>screen.getByLabelText<HTMLInputElement>('Nome');
-const submit=()=>fireEvent.submit(name().closest('form')!);
+const form=()=>document.querySelector<HTMLFormElement>('form#grupo')!;
+const submit=()=>fireEvent.submit(form());
+/** Criar tem três passos; só o último envia. */
+const toLast=()=>{submit();submit();screen.getByRole('button',{name:'Criar comunidade'});};
 beforeEach(()=>{
   HTMLDialogElement.prototype.showModal=function(){this.open=true;};
   HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new Event('close'));};
@@ -26,9 +29,10 @@ it('não cria duas comunidades quando o formulário é submetido duas vezes segu
  let finish!:(v:unknown)=>void;
  vi.mocked(rpc).mockReturnValue(new Promise(resolve=>{finish=resolve;}) as never);
  const {close,done}=open(false);
+ toLast();expect(rpc).not.toHaveBeenCalled();
  submit();submit();
  await waitFor(()=>expect(rpc).toHaveBeenCalledTimes(1));
- expect(name().matches(':disabled')).toBe(true);
+ expect(screen.getByLabelText(/^Boas-vindas/).matches(':disabled')).toBe(true);
  expect(close).not.toHaveBeenCalled();
  await act(async()=>finish({id:'novo-grupo-sintetico'}));
  await waitFor(()=>expect(close).toHaveBeenCalledTimes(1));
@@ -59,11 +63,27 @@ it('permite sair durante ligação lenta, sem reenviar nem abrir outra página a
  let finish!:(v:unknown)=>void;
  vi.mocked(rpc).mockReturnValueOnce(new Promise(resolve=>{finish=resolve;}) as never);
  const {close,done}=open(false);
- submit();await waitFor(()=>expect(rpc).toHaveBeenCalledTimes(1));
+ toLast();submit();await waitFor(()=>expect(rpc).toHaveBeenCalledTimes(1));
  const exit=await screen.findByRole<HTMLButtonElement>('button',{name:'Sair'});
  expect(exit.disabled).toBe(false);expect(screen.getByText('A aguardar confirmação. O pedido continua mesmo que saias.').getAttribute('role')).toBe('status');
  fireEvent.click(exit);expect(close).toHaveBeenCalledTimes(1);
  submit();expect(rpc).toHaveBeenCalledTimes(1);
  await act(async()=>finish({id:'novo-grupo-sintetico'}));
  expect(close).toHaveBeenCalledTimes(1);expect(done).not.toHaveBeenCalled();
+});
+it('leva pelos três passos, guarda o que se escolheu e só envia no fim',async()=>{
+ vi.mocked(rpc).mockResolvedValue({id:'novo'} as never);open(false);
+ fireEvent.click(screen.getByRole('button',{name:'Livros'}));expect(screen.getByLabelText<HTMLTextAreaElement>('Sobre o que é').value).toContain('ler');
+ submit();expect(document.activeElement).toBe(screen.getByRole('heading',{name:'Quem pode entrar?'}));
+ expect(screen.getByText('Entra quem quiser, sem pedir')).toBeTruthy();
+ fireEvent.click(screen.getByRole('radio',{name:/^Privada/}));expect(screen.getByText('Quem cuida da casa aceita cada pedido')).toBeTruthy();expect(screen.queryByRole('switch',{name:'Aprovar quem quer entrar'})).toBeNull();
+ submit();fireEvent.click(screen.getByRole('button',{name:'Avisa antes de contares o fim.'}));fireEvent.click(screen.getByRole('button',{name:'Usar'}));
+ fireEvent.click(screen.getByRole('button',{name:'Voltar'}));fireEvent.click(screen.getByRole('button',{name:'O assunto'}));expect(name().value).toBe('Comunidade de teste');
+ submit();submit();expect(rpc).not.toHaveBeenCalled();submit();
+ await waitFor(()=>expect(rpc).toHaveBeenCalledWith('createGroup',expect.objectContaining({name:'Comunidade de teste',topic:'Livros',privacy:'privado',askJoin:true,rules:['Avisa antes de contares o fim.'],welcome:'Que andas a ler? Conta sem revelar o fim.'})));
+});
+it('espreitar uma comunidade secreta e voltar à pública não deixa a porta fechada',async()=>{
+ vi.mocked(rpc).mockResolvedValue({id:'novo'} as never);open(false);submit();
+ fireEvent.click(screen.getByRole('radio',{name:/^Secreta/}));fireEvent.click(screen.getByRole('radio',{name:/^Pública/}));
+ submit();submit();await waitFor(()=>expect(rpc).toHaveBeenCalledWith('createGroup',expect.objectContaining({privacy:'publico',askJoin:false})));
 });
