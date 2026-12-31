@@ -33,7 +33,7 @@ export function Dropper({ tela, frame, onPick }: { tela: RefObject<HTMLDivElemen
   const shot = useRef<CanvasRenderingContext2D | null>(null), [at, setAt] = useState<{ x: number; y: number; c: string }>();
   useEffect(() => {
     const box = tela.current!, W = 270, H = 480, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true })!, el = box.querySelector<HTMLImageElement | HTMLVideoElement>('.h-base img, .h-base video'), under = box.querySelector('.h-fundo');
-    c.fillStyle = under ? getComputedStyle(under).backgroundColor : '#1f1b1c'; c.fillRect(0, 0, W, H);
+    c.fillStyle = under ? getComputedStyle(under).backgroundColor : '#14171f'; c.fillRect(0, 0, W, H);
     try {
       if (el && frame) { const w = 'naturalWidth' in el ? el.naturalWidth : el.videoWidth, h = 'naturalHeight' in el ? el.naturalHeight : el.videoHeight, k = Math.min(W / w, H / h) * frame.size; c.save(); c.translate(frame.x * W, frame.y * H); c.rotate((frame.turn * Math.PI) / 180); if (frame.flip) c.scale(-1, 1); if ('filter' in c) c.filter = getComputedStyle(el).filter || filterCss(); c.drawImage(el, (-w * k) / 2, (-h * k) / 2, w * k, h * k); c.restore(); }
       const ink = box.querySelector<HTMLCanvasElement>('.h-tinta'); if (ink?.width) c.drawImage(ink, 0, 0, W, H); c.getImageData(0, 0, 1, 1); shot.current = c;

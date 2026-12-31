@@ -8,7 +8,6 @@
 .q-antes li { display: grid; align-content: start; gap: 4px; padding: 20px; border-radius: 16px; background: var(--inset); }
 .q-antes i { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 24px; border-radius: 16px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); }
 .q-antes b { font-size: 20px; letter-spacing: -.03em; } .q-antes span { color: var(--second); font-size: 14px; }
-[data-peca=porta] [data-mar=vazio] { padding-block: 48px; }
 /* O endereço que não existe, tal como foi escrito. */
 .q-perdido { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 24px; padding: 24px 0 32px; color: #fff; }
 .q-perdido b { font: 700 95px/.8 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.08em; font-variant-numeric: tabular-nums; }

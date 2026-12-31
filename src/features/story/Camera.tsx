@@ -1,5 +1,5 @@
 // A câmara das histórias, em ecrã inteiro. Tocar fotografa, manter grava, e os modos ficam do lado esquerdo.
-import { GalleryVerticalEnd, Grid3x3, Hand, ImagePlus, Infinity as Loop, LayoutGrid, PictureInPicture, RefreshCw, Timer, Trash2, Type, Undo2, X, Zap, ZapOff, type LucideIcon } from 'lucide-react';
+import { Camera as CameraIcon, GalleryVerticalEnd, Grid3x3, Hand, History, ImagePlus, Infinity as Loop, LayoutGrid, PictureInPicture, RefreshCw, Timer, Trash2, Type, Undo2, X, Zap, ZapOff, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type SyntheticEvent } from 'react';
 import type { Frame } from '../../../core/types';
 import { locale, t } from '../../lib/i18n';
@@ -138,6 +138,7 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
       const [, , w, h] = cell(tiles.length), cv = canvas(w, h); fill(cv.getContext('2d')!, b, b.width, b.height, 0, 0, w, h); b.close(); const next = [...tiles, cv]; setTiles(next); if (next.length === cells) await finish(next);
     } catch { if (alive.current && !reading.signal.aborted) toast(t('Não deu para abrir esse ficheiro.')); } finally { if (galleryRead.current === reading) galleryRead.current = undefined; }
   };
+  const show = (el: HTMLElement) => el.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
   const choose = (m: Mode) => { setMode(mode === m ? 'normal' : m); setTiles([]); if (first) { URL.revokeObjectURL(first.url); setFirst(undefined); } };
 
   // ---------- gestos na imagem: dois dedos aproximam, dois toques trocam de câmara, deslizar muda o filtro ----------
@@ -174,8 +175,10 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
         {left > 0 && <span className="h-contagem" role="status" key={left}>{left}</span>}
         <div className="h-barra">
           <button type="button" className="h-b" aria-label={t('Fechar')} onClick={onClose}><Icon as={X} size={26} /></button>
-          {on ? <span className="h-gravar" role="status"><i />{span(secs)}</span> : work ? <span className="h-gravar" role="status">{work}</span> : <button type="button" className="h-b" aria-label={t('Flash')} aria-pressed={flash} onClick={() => setFlash(!flash)}><Icon as={flash ? Zap : ZapOff} size={24} filled={flash} /></button>}
-          <button type="button" className="h-b" aria-label={delay ? t('Temporizador: {n} segundos', { n: delay }) : t('Temporizador')} aria-pressed={!!delay} disabled={busy} onClick={() => setDelay(delay === 0 ? 3 : delay === 3 ? 10 : 0)}>{delay ? <b>{delay}s</b> : <Icon as={Timer} size={24} />}</button>
+          {on ? <span className="h-gravar" role="status"><i />{span(secs)}</span> : work ? <span className="h-gravar" role="status">{work}</span> : null}
+          <span className="h-opcoes-cam"><button type="button" className="h-b" aria-label={t('Flash')} aria-pressed={flash} disabled={busy} onClick={() => setFlash(!flash)}><Icon as={flash ? Zap : ZapOff} size={22} filled={flash} /></button>
+          <button type="button" className="h-b" aria-label={delay ? t('Temporizador: {n} segundos', { n: delay }) : t('Temporizador')} aria-pressed={!!delay} disabled={busy} onClick={() => setDelay(delay === 0 ? 3 : delay === 3 ? 10 : 0)}>{delay ? <b>{delay}s</b> : <Icon as={Timer} size={22} />}</button>
+          <button type="button" className="h-b" aria-label={t('Linhas')} aria-pressed={lines} disabled={busy} onClick={() => setLines(!lines)}><Icon as={Grid3x3} size={22} /></button></span>
         </div>
         <div className="h-disparo">
           {!busy && mode !== 'normal' && !error && <p className="h-dica">{mode === 'duplo' && first ? t('Agora tu') : mode === 'mosaico' && tiles.length ? t('{a} de {b}. Não gostas de uma? Toca nela para a tirares.', { a: tiles.length, b: cells }) : t(MODES.find(([k]) => k === mode)![3])}</p>}
@@ -188,16 +191,16 @@ export default function Camera({ onShot, onWrite, onClose, draft, onDraft }: { o
           </div>}
           {filter && !busy && <p className="h-dica" role="status">{t(FILTERS[at]![1])}</p>}
         </div>
+        {!busy && !error && !filter && mode === 'normal' && (draft ? <button type="button" className="h-pilula h-voltar" onClick={onDraft}><Icon as={History} size={18} />{t('Continuar onde fiquei')}</button> : <p className="h-ajuda">{t('Toca para fotografar, mantém o dedo para gravar')}</p>)}
       </div>
-      {!busy && !error && <div className="h-modos" role="group" aria-label={t('Modos')}>
-        <button type="button" onClick={onWrite}><span className="h-b"><Icon as={Type} size={22} /></span><em>{t('Criar')}</em></button>
-        {MODES.map(([k, name, icon]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => choose(k)}><span className="h-b"><Icon as={icon} size={22} /></span><em>{t(name)}</em></button>)}
-        <button type="button" aria-pressed={lines} onClick={() => setLines(!lines)}><span className="h-b"><Icon as={Grid3x3} size={22} /></span><em>{t('Linhas')}</em></button>
-      </div>}
       </div>
-      <div className="h-pe" data-vazio={busy || undefined}>
+      <div className="h-pe h-pe-cam" data-vazio={busy || undefined}>
         <button type="button" className="h-b" aria-label={t('Galeria')} disabled={busy} onClick={() => void gallery()}><Icon as={ImagePlus} size={24} /></button>
-        <span className="h-meio">{draft ? <button type="button" className="h-pilula" onClick={onDraft}>{t('Continuar onde fiquei')}</button> : <em>{mode === 'normal' ? t('Toca para fotografar, mantém o dedo para gravar') : t(MODES.find(([k]) => k === mode)![1])}</em>}</span>
+        <div className="h-modos" role="group" aria-label={t('Modos')}>
+          <button type="button" onClick={onWrite}><Icon as={Type} size={18} />{t('Texto')}</button>
+          {!error && <><button type="button" aria-pressed={mode === 'normal'} onClick={(e) => { show(e.currentTarget); if (mode !== 'normal') choose(mode); }}><Icon as={CameraIcon} size={18} />{t('Câmara')}</button>
+          {MODES.map(([k, name, icon]) => <button key={k} type="button" aria-pressed={mode === k} onClick={(e) => { show(e.currentTarget); choose(k); }}><Icon as={icon} size={18} />{t(name)}</button>)}</>}
+        </div>
         <button type="button" className="h-b" aria-label={t('Trocar de câmara')} disabled={busy || !!error} onClick={() => { setFront(!front); setZoom(1); }}><Icon as={RefreshCw} size={24} /></button>
       </div>
     </>
