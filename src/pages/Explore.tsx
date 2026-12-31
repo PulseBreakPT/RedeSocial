@@ -22,6 +22,7 @@ import { fullDate } from '../lib/util';
 import { ask } from '../ui/ask';
 import { Chips, Menu, Pad, Row } from '../ui/kit';
 import { PostSkeleton } from '../ui/Skeleton';
+import { Sorte } from '../features/montra/descobrir';
 
 const s = stylex.create({
   rail: { paddingBottom: 24 }, tags: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 14 }, tag: { display: 'inline-flex', alignItems: 'center', minHeight: 40, paddingInline: 16, borderRadius: 99, backgroundColor: { default: c.soft, ':hover': c.hover }, color: c.link, fontSize: 16, fontWeight: 600, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
@@ -47,6 +48,7 @@ export default function Explore() {
           <Mosaic posts={top} discover={order ? 'lista' : 'destaque'} />
           {!rest.length && more}
         </Card>}
+        {what === 'tudo' && !topic && <Sorte />}
         {what === 'tudo' && !!data?.trends.length && <Card><Pad><Heading action={<Menu label={t('Esconder uma etiqueta em alta')} items={() => [...data.trends.slice(0, 8).map((k) => ({ label: t('Esconder #{tag}', { tag: k.tag }), icon: EyeOff, run: () => off.set(k.tag, true, t('Combinado, já não aparece Em alta.')) })), off.list.length > 0 && { label: t('Voltar a mostrar todas'), run: () => off.list.forEach((k) => off.set(k.target, false)) }]} />}>{t('Em alta')}</Heading></Pad><Trending trends={data.trends} /></Card>}
         {what === 'tudo' && me.tags.length > 0 && <Card><Pad><Heading>{t('Etiquetas que segues')}</Heading><div {...stylex.props(s.tags)}>{me.tags.map((k) => <Go key={k} to={`/etiqueta/${encodeURIComponent(k)}`} style={s.tag}>#{k}</Go>)}</div></Pad></Card>}
         {what === 'tudo' && !!people?.length && <Card style={s.rail}><Pad><Heading action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{t('Se calhar conheces')}</Heading></Pad><Rail>{people.slice(0, 12).map((p) => <PersonCard key={p.id} who={p} drop rail />)}</Rail></Card>}

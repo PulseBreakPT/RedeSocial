@@ -19,6 +19,7 @@ import { Button, Card, Empty, Heading, Avatar, Go } from '../ui/controls';
 import { Line, Menu, Pad, Stack } from '../ui/kit';
 import { hides, Timeline } from '../features/Timeline';
 import { PostSkeleton } from '../ui/Skeleton';
+import { Marcos } from '../features/montra/gente';
 import '../features/plus.css';
 
 type Tab = 'dia' | 'linha' | 'albuns' | 'capsulas';
@@ -30,7 +31,7 @@ function Old() {
 }
 export default function Memories() {
   const [at, setAt] = useView<Tab>('ver', 'dia', ['dia', 'linha', 'albuns', 'capsulas']), id = useSearchParams()[0].get('id') ?? undefined, go = useNavigate(), { data, error } = useGetIf(at === 'dia', 'getMemories'), chat = useOpenChat(), now = new Date().getFullYear();
-  return <Page title={t('Recordações')} trail={[[t('Início'), '/']]} tab={at} onTab={(k) => (id ? void go(k === 'dia' ? '/memorias' : `/memorias?ver=${k}`) : setAt(k))} tabs={[{ id: 'dia', label: t('Neste dia'), icon: History }, { id: 'linha', label: t('Linha do tempo'), icon: Milestone }, { id: 'albuns', label: t('Álbuns'), icon: Images }, { id: 'capsulas', label: t('Cápsulas'), icon: Lock }]} sub={at === 'linha' ? t('O que já viveste por cá, ano a ano') : at === 'albuns' ? t('Fotografias que se juntam a várias mãos') : at === 'capsulas' ? t('O que guardas hoje para descobrir mais tarde') : !data || data.today || !data.years.length ? t('Neste dia, noutros anos') : t('Por estes dias, noutros anos')}><Columns side={<Aside />}>{at === 'dia' && <MyTime />}
+  return <Page title={t('Recordações')} trail={[[t('Início'), '/']]} tab={at} onTab={(k) => (id ? void go(k === 'dia' ? '/memorias' : `/memorias?ver=${k}`) : setAt(k))} tabs={[{ id: 'dia', label: t('Neste dia'), icon: History }, { id: 'linha', label: t('Linha do tempo'), icon: Milestone }, { id: 'albuns', label: t('Álbuns'), icon: Images }, { id: 'capsulas', label: t('Cápsulas'), icon: Lock }]} sub={at === 'linha' ? t('O que já viveste por cá, ano a ano') : at === 'albuns' ? t('Fotografias que se juntam a várias mãos') : at === 'capsulas' ? t('O que guardas hoje para descobrir mais tarde') : !data || data.today || !data.years.length ? t('Neste dia, noutros anos') : t('Por estes dias, noutros anos')}><Columns side={<Aside />}>{at === 'dia' && <><MyTime /><Marcos /></>}
     {at === 'linha' ? <Timeline /> : at === 'albuns' ? id ? <AlbumView key={id} id={id} back={() => void go('/memorias?ver=albuns')} /> : <Albums open={(k) => void go(`/memorias?ver=albuns&id=${k}`)} /> : at === 'capsulas' ? <Capsules at={id} /> : error ? <Failed error={error} /> : !data ? <PostSkeleton /> : !data.years.length ? <><Old /><Card><Empty icon={History} title={t('Por estes dias ainda não há recordações')} action={<Button onClick={() => openComposer('texto')}>{t('Publicar')}</Button>}>{t('Publica, marca amigos e vai a encontros. Daqui a um ano, voltas a encontrá-los aqui.')}</Empty></Card></> : data.years.map((y) => <section key={y.year} aria-label={String(y.year)}>
       <Card><Pad><Stack><Heading>{t('Há {n}', { n: plural(now - y.year, 'ano', 'anos') })}, {y.year}</Heading>
         {((shots) => shots.length > 1 && <div><Button small icon={Film} onClick={() => openFilm(String(y.year), shots)}>{t('Ver em filme')}</Button></div>)(y.posts.flatMap((p) => p.media.filter((m) => m.kind === 'foto').map((media) => ({ media, by: p.author.name, at: p.at }))))}

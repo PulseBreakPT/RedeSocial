@@ -31,6 +31,7 @@ import { Filters } from '../ui/Filters';
 import { Chips, Grow, Line, Pad, Row, SearchField, Select, Sr, Stack, Tag, Text } from '../ui/kit';
 import { PostSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
+import { Portas } from '../features/montra/descobrir';
 import '../features/plus.css';
 
 /** Com o ano, quando não é o de agora. */
@@ -77,6 +78,7 @@ export default function Search() {
           {keep.length > 0 && <Card style={gap.on}><Pad><Heading>{t('Pesquisas guardadas')}</Heading></Pad><ul>{keep.map((x) => <Row key={x} lead={<Icon as={Bookmark} />} title={x} onClick={() => setText(x)}><IconButton label={t('Deixar de guardar {v}', { v: x })} icon={X} size={18} onClick={() => { const n = keep.filter((o) => o !== x); stored.write(n); setKeep(n); }} /></Row>)}</ul></Card>}
           {old.length > 0 && <Card style={gap.on}><Pad><Heading action={<Button small variant="text" onClick={() => { past.write([]); setOld([]); }}>{t('Limpar')}</Button>}>{t('Pesquisas recentes')}</Heading></Pad><ul>{old.map((x) => <Row key={x} lead={known(x) ?? <Icon as={History} />} title={x} onClick={() => setText(x)}><IconButton label={t('Esquecer {v}', { v: x })} icon={X} size={18} onClick={() => { const n = old.filter((o) => o !== x); past.write(n); setOld(n); }} /></Row>)}</ul></Card>}
           <div style={{ padding: '16px 8px 0' }}><Near small title={t('Estão por cá agora')} /></div>
+          <Portas ask={setText} />
           {!!trends?.length && <Card><Pad><Heading>{t('Em alta')}</Heading></Pad><ol className="x-temas x-alta" style={INK}>{trends.slice(0, 8).map((x) => <li key={x.tag}><Go to={`/etiqueta/${encodeURIComponent(x.tag)}`}><b>#{x.tag}</b><small aria-label={plural(x.posts, 'publicação', 'publicações')}>{x.posts}</small></Go></li>)}</ol></Card>}
           <Card><Pad><Heading>{t('Ou pergunta ao Lusorae')}</Heading></Pad><div className="a-perguntas" style={INK}>{ASKS.map((x) => <button key={x} type="button" onClick={() => setText(t(x))}><Icon as={SearchIcon} size={18} />{t(x)}</button>)}</div></Card>
           {!!people?.length && <Card style={gap.on}><Pad><Heading action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{t('Se calhar conheces')}</Heading></Pad><ul>{people.slice(0, 4).map((p) => <PersonRow key={p.id} who={p} />)}</ul></Card>}

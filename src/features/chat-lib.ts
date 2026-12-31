@@ -25,4 +25,4 @@ export const VANISH: [string, string][] = [['0', 'Desligadas'], ['1', '1 hora'],
 export const left = (until: number) => { const m = Math.max(1, Math.round((until - Date.now()) / 6e4)); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.round(m / 60)} h` : t('{n} dias', { n: Math.round(m / 1440) }); };
 
 /** Chave dos rascunhos por conta e conversa. Na aplicação real vivem só na sessão em memória. */
-export const draftKey = (me: string, chat: Chat) => `${chat.secret ? 'secreta:' : ''}${me}:${chat.id}`;
+export const draftKey = (me: string, chat: Pick<Chat, 'id' | 'secret'>) => `${chat.secret ? 'secreta:' : ''}${me}:${chat.id}`;

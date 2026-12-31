@@ -39,6 +39,7 @@ import { HelpRequests } from '../features/HelpRequests';
 import { Week } from '../features/Week';
 import { AppAndNetwork, Checkup, Compared, GiveTime, openShortcuts, OpenNotes, Quiet, toPage, until } from '../features/care-extras';
 import { openChanges, openEditProfile } from '../features/forms';
+import { QuemVe } from '../features/montra/conta';
 
 const Block = ({ title, sub, children, action }: { title: string; sub?: string; children?: ReactNode; action?: ReactNode }) => <Card><Pad><Stack gap={16}><div><Heading action={action}>{title}</Heading>{sub && <Text kind="muted">{sub}</Text>}</div>{children}</Stack></Pad></Card>;
 const useSet = () => { const go = useDo('updateSettings', { also: ['posts'] }); return async (x: In<'updateSettings'>) => {
@@ -205,6 +206,7 @@ export default function Settings() {
     : <div {...stylex.props(look.all)}>
       <div data-mar="capa" className={`x-eu ${stylex.props(deckTheme, look.me, PAPERS[me.tone % 6]).className}`}><Avatar who={me} size={64} /><div {...stylex.props(look.grow)}><strong {...stylex.props(look.myName)}>{me.name}</strong><Text kind="muted">@{me.handle}{me.city && `, ${me.city}`}</Text></div><Line gap={8} wrap><Button onClick={() => openEditProfile(me)}>{t('Editar perfil')}</Button><GoButton to={`/perfil/${me.handle}`}>{t('Ver perfil')}</GoButton></Line></div>
       <div {...stylex.props(look.legal)}><div {...stylex.props(look.grow)}><SearchField label={t('Procurar nas definições')} value={q} onChange={setQ} /></div></div>
+      {!words.length && <div className="m-larga"><QuemVe me={me} /></div>}
       {words.length > 0 && !hits.length && <Text kind="muted">{t('Não encontrámos nada com essas palavras')}</Text>}
       {(words.length ? hits.length ? [[t('Encontrado'), hits] as const] : [] : GROUPS).map(([name, keys], i) => <section key={name} {...stylex.props(look.group, i === 0 && look.tall)}><Heading>{t(name)}</Heading><ul {...stylex.props(look.panel)}>{keys.map((k) => { const [, label, As] = LIST.find(([x]) => x === k)!; return <li key={k}><Go to={`/definicoes/${k}`} style={look.entry}><span {...stylex.props(look.tile)}><Icon as={As} size={20} /></span><span {...stylex.props(look.grow)}><Text as="strong" kind="strong">{label}</Text><Text as="span" kind="muted">{t(NOTES[k]!)}</Text></span><Icon as={ChevronRight} size={18} style={look.go} /></Go></li>; })}</ul></section>)}
       <nav aria-label={t('Informação e ajuda')} {...stylex.props(look.legal)}>{LAW().map(([to, name]) => <Go key={to} to={to} style={look.law}>{name}</Go>)}</nav>

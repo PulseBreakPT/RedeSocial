@@ -1,0 +1,95 @@
+/* As peças que cada página tem só suas: a semana, a sorte, o anel, as barras e as frases para puxar conversa. */
+.m-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.m-topo + p { margin-top: 4px; }
+.m-corpo { padding: 4px 24px 24px; }
+.m-fila { display: flex; gap: 12px; padding: 4px 24px 24px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 24px; }
+.m-fila > li { flex: 0 0 min(252px, 78%); scroll-snap-align: start; }
+.m-cartao { display: grid; gap: 12px; align-content: start; height: 100%; padding: 16px; border-radius: 16px; background: var(--inset); }
+.m-cartao b { font-weight: 700; color: var(--ink); }
+.m-cartao small, .m-nota { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.m-quem { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.m-quem > span:last-child { display: grid; min-width: 0; }
+.m-quem b, .m-uma { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A semana: sete dias, com quem faz anos e o que está marcado. */
+.m-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.m-semana button { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 92px; padding: 8px 0; border-radius: 12px; color: var(--muted); transition: background-color .16s; }
+.m-semana button:hover { background: var(--inset); }
+.m-semana button[aria-pressed=true] { background: var(--act); color: var(--on-act); }
+.m-semana small { font-size: 12px; font-weight: 600; }
+.m-semana b { font: 700 20px/1.2 Manrope, system-ui, sans-serif; color: var(--ink); }
+.m-semana button[aria-pressed=true] b { color: inherit; }
+.m-marcas { display: flex; justify-content: center; min-height: 24px; }
+.m-marcas > * + * { margin-left: -8px; }
+.m-marcas i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--soft); color: var(--link); }
+.m-dia { display: grid; gap: 4px; padding-top: 12px; }
+.m-dia a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px; border-radius: 12px; }
+.m-dia a:hover { background: var(--inset); }
+.m-dia a > span:last-child { display: grid; min-width: 0; }
+.m-dia i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--soft); color: var(--link); }
+.m-dia b { font-weight: 600; color: var(--ink); }
+.m-dia small { font-size: 13px; color: var(--muted); }
+
+/* Frases prontas a mandar */
+.m-frases { display: flex; flex-wrap: wrap; gap: 8px; }
+.m-frases button { min-height: 44px; padding: 8px 16px; border-radius: 16px; text-align: left; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--ink); background: var(--soft); transition: background-color .16s, translate .16s; }
+.m-frases button:hover { background: var(--hover); }
+
+/* À sorte */
+.m-sorte { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.m-sorte > a { position: relative; display: grid; align-content: end; gap: 4px; min-height: 188px; padding: 16px; border-radius: 16px; overflow: hidden; color: #fff; }
+.m-sorte > a > span:first-child { position: absolute; inset: 16px auto auto 16px; }
+.m-sorte > a > em { position: absolute; inset: 16px 16px auto auto; padding: 4px 8px; border-radius: 99px; background: #0005; font-size: 12px; font-style: normal; font-weight: 600; }
+.m-sorte b { font: 700 20px/1.2 Manrope, system-ui, sans-serif; letter-spacing: -.02em; }
+.m-sorte small { font-size: 13px; line-height: 1.4; }
+
+/* O anel e a lista do que falta */
+.m-anel { display: flex; align-items: center; gap: 16px; }
+.m-anel svg { flex: none; rotate: -90deg; }
+.m-anel circle { fill: none; stroke: var(--hover); stroke-width: 8; }
+.m-anel circle + circle { stroke: var(--act); stroke-linecap: round; transition: stroke-dashoffset .5s; }
+.m-volta { position: relative; display: grid; place-items: center; }
+.m-volta > b { position: absolute; font: 700 20px/1 Manrope, system-ui, sans-serif; color: var(--ink); }
+.m-linhas { display: grid; gap: 4px; margin-top: 12px; }
+.m-linhas a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px; border-radius: 12px; }
+.m-linhas a:hover { background: var(--inset); }
+.m-linhas a > span { flex: 1; min-width: 0; color: var(--ink); font-weight: 500; }
+.m-linhas a > small { color: var(--muted); font-size: 13px; }
+.m-nivel { display: flex; gap: 4px; }
+.m-nivel i { width: 16px; height: 6px; border-radius: 99px; background: var(--hover); }
+.m-nivel i[data-on] { background: var(--act); }
+
+/* Barras: horas do dia, meses e de que se trata */
+.m-barras { display: flex; align-items: flex-end; gap: 3px; height: 72px; }
+.m-barras i { flex: 1; min-height: 4px; border-radius: 6px 6px 0 0; background: var(--hover); }
+.m-barras i[data-on] { background: var(--act); }
+.m-regua { display: flex; justify-content: space-between; padding-top: 8px; font-size: 12px; color: var(--muted); }
+.m-meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.m-meses button { display: grid; align-content: end; justify-items: center; gap: 4px; height: 96px; padding: 4px 0; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.m-meses button:not(:disabled):hover { background: var(--inset); }
+.m-meses button[aria-pressed=true] { background: var(--soft); color: var(--link); }
+.m-meses i { width: 60%; border-radius: 6px; background: var(--hover); }
+.m-meses i[data-on] { background: var(--act); }
+.m-tira { display: flex; gap: 3px; height: 12px; border-radius: 99px; overflow: hidden; }
+.m-tira i { min-width: 8px; background: var(--act); }
+.m-legenda { display: flex; flex-wrap: wrap; gap: 4px 8px; padding-top: 8px; }
+.m-legenda button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 99px; font-size: 14px; color: var(--ink); }
+.m-legenda button:hover { background: var(--inset); }
+.m-legenda i { width: 8px; height: 8px; border-radius: 50%; background: var(--act); }
+
+/* O que se anda a dizer */
+.m-fala > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.m-fala { padding: 12px; border-radius: 0 16px 16px; background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.m-portas { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 8px; }
+.m-portas :is(a, button) { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px; border-radius: 16px; background: var(--inset); text-align: left; transition: background-color .16s; }
+.m-portas :is(a, button):hover { background: var(--hover); }
+.m-portas i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--soft); color: var(--link); }
+.m-portas span { display: grid; min-width: 0; }
+.m-portas b { font-weight: 600; color: var(--ink); }
+.m-portas small { font-size: 13px; color: var(--muted); }
+:is(.m-semana, .m-frases, .m-meses, .m-legenda, .m-portas, .m-dia, .m-linhas, .m-sorte) :is(a, button):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .m-corpo { padding: 0 16px 20px; } .m-fila { padding: 0 16px 20px; scroll-padding-inline: 16px; }
+  .m-sorte { display: flex; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; } .m-sorte > a { flex: 0 0 70%; scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) { [class^=m-] * { transition: none !important; } }
