@@ -1,7 +1,7 @@
 import { STORY_ART, STORY_COLORS } from '../../../core/storyBackgrounds';
 import { REVIEW_WEATHER_SOURCE } from '../../../core/weatherSource';
 // Criar uma história: câmara, tela com gestos, ferramentas e partilha. As medidas são sempre uma parte da largura da tela.
-import { Blend, Images, Bot, AlignCenter, ArrowRight, Copy, Ellipsis, Eye, Layers, LayoutTemplate, Lock, LockOpen, Timer, Music, Palette, PenLine, Pencil, Redo2, ScanText, SmilePlus, Star, Trash2, Type, Undo2, Volume2, VolumeX, X, type LucideIcon } from 'lucide-react';
+import { Blend, Images, Bot, AlignCenter, ArrowRight, Check, Copy, Ellipsis, Eye, Globe, Layers, LayoutTemplate, Lock, LockOpen, Timer, Music, Palette, PenLine, Pencil, Redo2, ScanText, SmilePlus, Star, Trash2, Type, Undo2, Users, Volume2, VolumeX, X, type LucideIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
@@ -258,11 +258,12 @@ function StudioEditor({ link, edit, join, answer, onClose: closeEditor }: Studio
     </dialog>, document.body);
 }
 
+const WHO: Record<Audience, [LucideIcon, string]> = { publico: [Globe, 'Quem te encontrar no Lusorae'], amigos: [Users, 'Só quem é teu amigo'], proximos: [Star, 'Só quem puseste na tua lista de próximos'] };
 function ShareSheet({ names, audience, onAudience, to, onTo, once, onOnce, ai, onAi, but, onBut, edit, busy, part, error, onGo, onClose }: { names: Record<Audience, string>; audience: Audience; onAudience: (a: Audience) => void; to: string[]; onTo: (l: string[]) => void; once: boolean; onOnce: (v: boolean) => void; ai: boolean; onAi: (v: boolean) => void; but: Person[]; onBut: (l: Person[]) => void; edit: boolean; busy: boolean; part: number; error: string; onGo: () => void; onClose: () => void }) {
   const { data: people } = useGet('getPeople'), [q, setQ] = useState(''), friends = people?.filter((p) => p.friendship === 'amigo' && fold(`${p.name} ${p.handle}`).includes(fold(q))) ?? [];
   return <Sheet title={t('Partilhar')} onClose={onClose}>
     <div className="h-rolo">
-      <div className="h-quem" role="radiogroup" aria-label={t('Quem pode ver')}>{(Object.keys(names) as Audience[]).map((a) => <button key={a} type="button" role="radio" aria-checked={a === audience} onClick={() => onAudience(a)}>{names[a]}</button>)}</div>
+      <div className="h-quem" role="radiogroup" aria-label={t('Quem pode ver')}>{(Object.keys(names) as Audience[]).map((a) => <button key={a} type="button" role="radio" aria-checked={a === audience} onClick={() => onAudience(a)}><i><Icon as={WHO[a][0]} size={20} /></i><span><b>{names[a]}</b><small>{t(WHO[a][1])}</small></span><Icon as={Check} size={20} /></button>)}</div>
       <label className="h-troca"><span>{t('Ver só uma vez')}<small>{t('Cada pessoa só a pode ver uma vez')}</small></span><input type="checkbox" role="switch" checked={once} onChange={(e) => onOnce(e.target.checked)} /></label>
       <label className="h-troca"><span>{t('Feito com IA')}</span><input type="checkbox" role="switch" checked={ai} onChange={(e) => onAi(e.target.checked)} /></label>
       <div className="h-troca"><span>{t('Esconder de…')}<small>{but.length ? but.map((p) => firstName(p.name)).join(', ') : t('Não ficam a saber')}</small></span><button type="button" className="h-pilula" onClick={() => pickPeople({ title: t('Esconder de…'), yes: t('Esconder'), hint: t('Deixam de ver esta história e não ficam a saber.'), value: but.map((p) => p.id), max: 100, onDone: (_, l) => onBut(l) })}>{but.length ? t('Mudar') : t('Escolher')}</button></div>

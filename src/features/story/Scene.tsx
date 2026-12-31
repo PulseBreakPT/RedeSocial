@@ -34,7 +34,7 @@ export function Scene({ media: m, frame, back, tone, ink, playing = true, childr
   // Quando a fotografia não tapa a tela, o que sobra leva a mesma imagem desfocada.
   const loose = m?.kind === 'foto' && frame && (frame.size < cover(ratioOf(m)) * 0.999 || !!frame.turn || frame.x !== 0.5 || frame.y !== 0.5);
   return <>
-    {m && <div className="h-fundo" style={{ backgroundImage: back ? `linear-gradient(${back[0]}, ${back[1]})` : 'linear-gradient(#2f292b, #131112)' }} />}
+    {m && <div className="h-fundo" style={{ backgroundImage: back ? `linear-gradient(${back[0]}, ${back[1]})` : 'linear-gradient(#23262f, #0f1117)' }} />}
     {m && loose && <div aria-hidden className="h-nevoa"><Photo id={m.id} filter={m.filter} lazy={false} /></div>}
     {!m && <Ground tone={tone} />}
     {m && <div className="h-base" data-solta={!look || undefined} style={look}>{m.kind === 'video' ? <Clip m={m} playing={playing} loop={!!loop} /> : <Photo id={m.id} alt={m.alt ?? ''} filter={m.filter} lazy={false} />}</div>}
