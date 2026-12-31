@@ -11,7 +11,7 @@
 .c-pares { display: flex; align-items: center; gap: 12px; } .c-vista { display: flex; align-items: center; gap: 4px; margin-left: auto; } .c-vista > button { color: var(--c-calma); } .c-vista > [aria-pressed=true] { background: var(--c-fundo); color: var(--c-viva); }
 .c-abre { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .44s cubic-bezier(.3,.3,.1,1), opacity .32s; } @starting-style { .c-abre { grid-template-rows: 0fr; opacity: 0; } } .c-abre > * { min-height: 0; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .c-abre { transition: none; } }
-@media (min-width: 1001px) { header[data-recolhe] { display: none; } }
+@media (min-width: 761px) { header[data-recolhe] { display: none; } }
 /* Uma só barra no telemóvel: a seta, o nome da página e o que lá se faz, em vez da marca e de uma segunda linha. */
 .c-topo { display: none; }
 @media (max-width: 640px) {

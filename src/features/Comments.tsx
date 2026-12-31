@@ -93,7 +93,7 @@ function One({ item, post, onReply, bulk }: { item: Comment; post: Post; onReply
 const HANDY = [['❤️', 'Coração'], ['😂', 'A rir'], ['👏', 'Palmas'], ['😮', 'Espanto'], ['😢', 'Triste'], ['🙌', 'Viva'], ['🔥', 'Fogo'], ['🎉', 'Festa']] as const;
 /** Numa publicação de luto ficam só as que consolam. */
 const GENTLE = new Set<string>(['❤️', '😢']);
-const narrow = matchMedia('(max-width: 1000px)'), useNarrow = () => useSyncExternalStore((l) => { narrow.addEventListener('change', l); return () => narrow.removeEventListener('change', l); }, () => narrow.matches);
+const narrow = matchMedia('(max-width: 760px)'), useNarrow = () => useSyncExternalStore((l) => { narrow.addEventListener('change', l); return () => narrow.removeEventListener('change', l); }, () => narrow.matches);
 const tally = (l: Comment[]) => l.reduce((n, k) => n + 1 + k.replies.length, 0);
 /** Os comentários numa folha, com o campo sempre à mão e a publicação à espera por trás. */
 export const openComments = (post: Post, write = false, reply?: Comment) => open((close) => <CommentSheet reply={reply} post={post} write={write} onClose={close} />);

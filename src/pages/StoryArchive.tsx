@@ -1,4 +1,5 @@
 // Todas as minhas histórias, mesmo as que já passaram das 24 horas. Só eu as vejo.
+import './storyarchive.css';
 import { Elsewhere } from '../features/society';
 import { INK } from '../features/ink';
 import { dayKey } from '../features/social';
@@ -21,7 +22,7 @@ const month = (at: number) => { const x = new Date(at).toLocaleDateString(locale
 /** Um mês em calendário: cada dia mostra a última história que lá ficou. */
 function Month({ at, list, open }: { at: number; list: Story[]; open: (s: Story) => void }) {
   const d = new Date(at), y = d.getFullYear(), m = d.getMonth(), skip = (new Date(y, m, 1).getDay() + 6) % 7, now = dayKey(Date.now()), by = new Map<string, Story[]>(); for (const s of list) by.set(dayKey(s.at), [...by.get(dayKey(s.at)) ?? [], s]);
-  return <div className="x-mes" style={INK}>{Array.from({ length: 7 }, (_, i) => <small key={i} aria-hidden>{new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: 'narrow' })}</small>)}{Array.from({ length: skip }, (_, i) => <i key={`v${i}`} />)}{Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => { const key = `${y}-${m}-${i + 1}`, day = by.get(key)?.sort((a, b) => b.at - a.at), top = day?.[0]; return top ? <button key={key} type="button" className="h-prova" aria-label={`${new Date(top.at).toLocaleDateString(locale, { day: 'numeric', month: 'long' })}: ${headline(top) || t('Fotografia ou vídeo')}`} onClick={() => open(day.at(-1)!)}><Face story={top} /><b>{i + 1}</b>{day.length > 1 && <em>{day.length}</em>}</button> : <span key={key} data-hoje={key === now || undefined}>{i + 1}</span>; })}</div>;
+  return <div className="x-mes" data-vazio={list.length ? undefined : ''} style={INK}>{Array.from({ length: 7 }, (_, i) => <small key={i} aria-hidden>{new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: 'narrow' })}</small>)}{Array.from({ length: skip }, (_, i) => <i key={`v${i}`} />)}{Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => { const key = `${y}-${m}-${i + 1}`, day = by.get(key)?.sort((a, b) => b.at - a.at), top = day?.[0]; return top ? <button key={key} type="button" className="h-prova" aria-label={`${new Date(top.at).toLocaleDateString(locale, { day: 'numeric', month: 'long' })}: ${headline(top) || t('Fotografia ou vídeo')}`} onClick={() => open(day.at(-1)!)}><Face story={top} /><b>{i + 1}</b>{day.length > 1 && <em>{day.length}</em>}</button> : <span key={key} data-hoje={key === now || undefined}>{i + 1}</span>; })}</div>;
 }
 const IDEAS: [LucideIcon, string, string][] = [[Sun, 'O teu bom dia', 'A janela, o café, a rua'], [MessageCircleQuestion, 'Uma pergunta', 'Deixa os amigos responderem'], [MapPin, 'Onde estás', 'Um sítio que valha a pena']];
 export default function StoryArchive() {

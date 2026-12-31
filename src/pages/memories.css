@@ -1,0 +1,7 @@
+/* Só desta página. */
+.x-amigos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 16px 8px; padding: 0 24px 24px; }
+.x-amigos a { display: grid; justify-items: center; gap: 4px; padding: 8px 0; border-radius: 16px; text-align: center; }
+.x-amigos b { margin-top: 4px; font-size: 14px; }
+.x-amigos small { color: #6b6467; font-size: 12px; }
+.x-amigos a:focus-visible { outline: 2px solid #2a5cea; }
+@media (max-width: 640px) { .x-amigos { padding-inline: 16px; } }

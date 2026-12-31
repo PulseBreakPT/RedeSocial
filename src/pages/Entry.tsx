@@ -141,7 +141,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
     <div {...stylex.props(s.page)}>
       <div className="x-palco" data-leve={saving() || undefined}>
         <div className="x-assinatura">{saving() ? <Mark size={44} /> : <picture>
-          <source media="(min-width: 1001px), (prefers-color-scheme: dark)" srcSet={lua} />
+          <source media="(min-width: 761px), (prefers-color-scheme: dark)" srcSet={lua} />
           <img data-marca src={sol} width={44} height={44} alt="" />
         </picture>}<Wordmark /></div>
         <h1><span className="x-veu"><span>Uma conversa </span></span><em className="x-veu"><span>puxa outra.</span></em></h1>

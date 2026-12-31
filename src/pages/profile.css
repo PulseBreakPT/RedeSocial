@@ -14,7 +14,7 @@
 [data-area=perfil] [data-dividir] > button { border-radius: var(--vez); }
 [data-area=perfil] [data-numeros] { column-gap: 24px; }
 [data-area=perfil] [data-separadores] { margin-top: 12px; }
-@media (min-width: 1001px) { [data-area=perfil] [data-numeros] { flex-wrap: nowrap; column-gap: 16px; white-space: nowrap; } }
+@media (min-width: 761px) { [data-area=perfil] [data-numeros] { flex-wrap: nowrap; column-gap: 12px; white-space: nowrap; > * { flex: none; } } }
 @media (min-width: 641px) {
   [data-area=perfil] .c-diz h1 { font-size: 31px; }
   [data-area=perfil] [data-cobre] { min-height: clamp(148px, 16vw, 230px); }

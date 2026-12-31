@@ -1,3 +1,4 @@
+import './postpage.css';
 import { NaConversa } from '../features/montra/momentos';
 import { Elsewhere, MoreOf } from '../features/society';
 import { FileQuestion, ScrollText, ArrowLeft } from 'lucide-react';

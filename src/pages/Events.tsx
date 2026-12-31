@@ -1,3 +1,4 @@
+import './events.css';
 import { DeadEnd, MoreOf } from '../features/society';
 import { Preparar } from '../features/montra/momentos';
 import { INK } from '../features/ink';

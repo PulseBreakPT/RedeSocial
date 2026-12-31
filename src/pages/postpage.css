@@ -1,0 +1,13 @@
+/* Só desta página. */
+.x-volta { display: none; }
+@media (min-width: 761px) { .x-volta { display: flex; align-items: center; gap: 12px; padding: 8px 24px 12px; } }
+.x-autor > ul { grid-template-columns: 1fr; }
+.x-autor > ul { padding: 0; }
+.x-autor { margin-bottom: 8px; }
+.x-fio > div { position: relative; }
+.x-fio > div > article > * { margin: 0; border-width: 0; border-radius: 0; }
+.x-fio > div > article > * > :not(header) { padding-left: 60px; }
+.x-fio > div:not(:last-child)::before { content: ''; position: absolute; z-index: 1; top: 70px; bottom: -8px; left: 47px; width: 2px; background: var(--edge); }
+@media (min-width: 641px) { .x-fio { margin: 8px 24px; border: 1px solid var(--edge); border-radius: 16px; } }
+@media (max-width: 640px) { .x-fio { border-bottom: 8px solid var(--inset); } }
+@media (max-width: 640px) { .x-fio > div:not(:last-child)::before { left: 39px; } }
