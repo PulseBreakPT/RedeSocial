@@ -36,7 +36,7 @@ export function hold(done: () => void) {
   const stop = (e: PointerEvent<HTMLElement>) => { clearTimeout(wait); wait = undefined; e.currentTarget.style.scale = ''; };
   return {
     onPointerDown: (e: PointerEvent<HTMLElement>) => { held = eat = false; if (e.pointerType !== 'touch' || !e.isPrimary || (e.target as Element).closest('input, video, audio, [role=slider]')) return; const el = e.currentTarget; x = e.clientX; y = e.clientY; wait = setTimeout(() => { held = true; el.style.transition = 'scale 240ms'; el.style.scale = '.96'; feel('agarra'); }, 380); },
-    onPointerMove: (e: PointerEvent<HTMLElement>) => { if (wait && !held && Math.hypot(e.clientX - x, e.clientY - y) > 8) stop(e); },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => { if (wait && Math.hypot(e.clientX - x, e.clientY - y) > (held ? 24 : 8)) { held = false; stop(e); } },
     onPointerUp: (e: PointerEvent<HTMLElement>) => { stop(e); if (held) { held = false; eat = true; setTimeout(done); } },
     onPointerCancel: (e: PointerEvent<HTMLElement>) => { stop(e); if (held) { held = false; setTimeout(done); } },
     onContextMenu: (e: MouseEvent) => { if (wait || held) e.preventDefault(); },
@@ -61,4 +61,11 @@ export function swipeSides(done: (to: Side) => void, going: (to?: Side) => void)
     onPointerCancel: (e: PointerEvent<HTMLElement>) => { if (e.pointerId === id) rest(e.currentTarget); },
     onClickCapture: (e: MouseEvent) => { if (eat) { eat = false; e.preventDefault(); e.stopPropagation(); } },
   };
+}
+type Hands = Partial<Record<'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onContextMenu' | 'onClickCapture', (e: never) => void>>;
+/** Dois gestos no mesmo elemento: cada toque passa pelos dois. */
+export function both(a: Hands, b: Hands) {
+  const out: Record<string, (e: never) => void> = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof Hands>) out[k] = (e) => { a[k]?.(e); b[k]?.(e); };
+  return out as Hands;
 }

@@ -1,14 +1,15 @@
 // A cara de uma conversa e o ponto em que vai a última mensagem que lá se escreveu: na lista, no topo e na caixa do computador.
 import * as stylex from '@stylexjs/stylex';
+import { BarChart3, CalendarClock, FileText, Gamepad2, Image, ImagePlay, MapPin, Mic, Phone, PhoneMissed, Video, type LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { Chat } from '../../core/types';
 import { t } from '../lib/i18n';
 import { c } from '../theme/tokens.stylex';
-import { Avatar, type FaceSize } from '../ui/controls';
+import { Avatar, Icon, type FaceSize } from '../ui/controls';
 import { chatFace } from './chat-lib';
 import { MsgState } from './MsgState';
 
-const s = stylex.create({ state: { display: 'inline-flex', flexShrink: 0, color: c.muted }, read: { color: c.link } });
+const s = stylex.create({ state: { display: 'inline-flex', flexShrink: 0, color: c.muted }, read: { color: c.link }, kind: { display: 'inline-block', flexShrink: 0, verticalAlign: '-2px', marginRight: 4 } });
 type Size = 40 | 48 | 60 | 128;
 const PAIR: Record<Size, FaceSize> = { 40: 24, 48: 28, 60: 40, 128: 80 };
 /** Um grupo de amigos sem fotografia mostra duas das pessoas que lá estão. Canais, difusões e grupos com fotografia ficam com a cara que lhes deram. */
@@ -28,3 +29,6 @@ export function LastState({ chat }: { chat: Chat }) {
   const says = t(SAYS[m.status]);
   return <span role="img" aria-label={says} data-dica={says} {...stylex.props(s.state, m.status === 'lida' && s.read)}><MsgState is={m.status} /></span>;
 }
+const KIND: Partial<Record<string, LucideIcon>> = { voz: Mic, local: MapPin, sondagem: BarChart3, gif: ImagePlay, jogo: Gamepad2, marcada: CalendarClock, foto: Image, video: Video, audio: Mic, ficheiro: FileText };
+/** Quando a última coisa não foi só texto, um símbolo diz logo o que é. */
+export function LastIcon({ chat }: { chat: Chat }) { const m = chat.last, as = !m || m.deleted ? undefined : m.call ? (m.call.state === 'feita' ? Phone : PhoneMissed) : KIND[m.kind] ?? (m.media[0] && KIND[m.media[0].kind]); return as && <Icon as={as} size={14} style={s.kind} />; }

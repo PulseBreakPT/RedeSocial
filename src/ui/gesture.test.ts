@@ -1,6 +1,6 @@
 import type { PointerEvent } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { swipeSides } from './gesture';
+import { both, hold, swipeSides } from './gesture';
 
 beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} })); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -14,4 +14,8 @@ it('rolar a página ou usar o rato não mexe na linha', () => { const down = dra
 it('depois de deslizar, levantar o dedo não abre o aviso; um toque simples abre', () => {
   const s = swipeSides(() => {}, () => {}), click = () => { const e = { preventDefault: vi.fn(), stopPropagation: vi.fn() }; s.onClickCapture(e as never); return e.preventDefault.mock.calls.length; };
   s.onPointerDown(at(0)); s.onPointerMove(at(40)); s.onPointerUp(at(40)); expect(click()).toBe(1); s.onPointerDown(at(0)); s.onPointerUp(at(0)); expect(click()).toBe(0);
+});
+it('dois gestos na mesma linha: deslizar não abre o menu, manter o dedo abre', () => {
+  const run = (moves: number[], wait: number) => { const slid = vi.fn(), held = vi.fn(), s = both(swipeSides(slid, () => {}), hold(held)) as Record<string, (e: unknown) => void>; s.onPointerDown!(at(200)); vi.advanceTimersByTime(wait); for (const m of moves) s.onPointerMove!(at(200 + m)); s.onPointerUp!(at(200 + (moves.at(-1) ?? 0))); vi.advanceTimersByTime(500); return [slid.mock.calls.length, held.mock.calls.length]; };
+  expect(run([70, 140], 0)).toEqual([1, 0]); expect(run([], 450)).toEqual([0, 1]); expect(run([70, 140], 450)).toEqual([1, 0]); expect(run([], 100)).toEqual([0, 0]);
 });

@@ -9,20 +9,30 @@
 .x-melhor > ul { grid-template-columns: 1fr; }
 .x-melhor > ul { max-width: 460px; padding-inline: 24px; }
 @media (max-width: 640px) { .x-melhor > ul { max-width: none; padding-inline: 16px; } }
-/* Os detalhes da conversa: a cara ao centro e os gestos em botões redondos. */
-.x-ficha { display: grid; justify-items: center; gap: 4px; text-align: center; }
-.x-ficha strong { margin-top: 8px; font-size: 25px; line-height: 1.15; letter-spacing: -.03em; }
-.x-ficha > span:last-child { color: var(--calma, #6b6467); font-size: 14px; }
+/* Os detalhes da conversa: a cara no preto e, por baixo, cada assunto no seu cartão. */
+.x-ficha { display: grid; justify-items: center; gap: 4px; padding: 24px 16px; color: #fff; text-align: center; }
+.x-ficha strong { margin-top: 12px; font: 700 25px/1.15 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.x-ficha > span:nth-of-type(2) { color: #ffffffbf; font-size: 14px; }
+.x-ficha .x-gestos { width: 100%; margin-top: 16px; gap: 4px; }
+.x-ficha .x-gestos > * { flex: 1 1 0; gap: 8px; padding: 12px 0 8px; border-radius: 16px; background: #ffffff14; transition: background-color .22s; } .x-ficha .x-gestos > :hover { background: #ffffff29; } .x-ficha .x-gestos > * > span:first-child, .x-ficha .x-gestos > :hover > span:first-child { width: 24px; height: 24px; background: none; } .x-ficha .x-gestos > [aria-pressed=true] { background: #2a5cea; } .x-ficha .x-gestos > [aria-pressed=true] > span:first-child { background: none; }
+.x-dados:not([data-lado]) .x-ficha { border-radius: 24px; background: #0f1117; }
+.x-corpo { display: grid; gap: 12px; padding: 12px 0 0; }
+.x-bloco { display: grid; gap: 4px; min-width: 0; padding: 12px; border-radius: 16px; background: light-dark(#f4f6f9, #1d2029); } [data-lado] .x-bloco { background: var(--folha); }
+.x-bloco > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 4px; } .x-bloco h3 { font: 700 16px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.02em; } .x-bloco > :is(p, div) { padding: 4px; }
+.x-via { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 4px; border-radius: 12px; color: var(--ink); font-size: 16px; font-weight: 600; text-align: left; transition: background-color .22s; } .x-via:hover { background: var(--hover); }
+.x-via > i { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: light-dark(#e2e6ed, #2b2f3a); } .x-via > span { flex: 1; } .x-via > small { max-width: 45%; overflow: hidden; color: var(--muted); font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; } .x-via > svg { flex: none; color: var(--muted); }
+.x-separa { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .x-separa button { display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 64px; padding: 8px 2px; border-radius: 12px; color: var(--second); font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; transition: background-color .22s; } .x-separa button:hover { background: var(--hover); } .x-separa button[aria-pressed=true] { background: #2a5cea; color: #fff; }
+.x-solta { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px; border-radius: 12px; color: var(--link); font-size: 14px; font-weight: 600; } .x-solta:hover { background: var(--hover); } .x-solta svg { flex: none; } .x-solta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.x-via, .x-separa button, .x-solta):focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
 .x-gestos { display: flex; justify-content: center; gap: 8px; }
 .x-gestos > * { flex: 0 1 72px; display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 4px 0; border-radius: 12px; font-size: 12px; font-weight: 600; text-align: center; }
-.x-gestos > * > span:first-child { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #14171f12; transition: background-color .22s; }
-.x-gestos > :hover > span:first-child { background: #14171f24; }
-.x-gestos > [aria-pressed=true] > span:first-child { background: #14171f; color: #fff; }
-.x-gestos > :focus-visible { outline: 2px solid #2a5cea; }
-.x-lado { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 24px 16px; border-left: 1px solid #14171f14; }
-.x-lado [role=group] { overflow-x: auto; scrollbar-width: none; }
-.x-lado [role=group] button { padding-inline: 8px; font-size: 13px; }
-@media (min-width: 1280px) { [data-tres] { grid-template-columns: clamp(292px, 28%, 360px) minmax(0, 1fr) 304px; } }
+.x-gestos > * > span:first-child { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: light-dark(#14171f12, #ffffff1a); transition: background-color .22s; }
+.x-gestos > :hover > span:first-child { background: light-dark(#14171f24, #ffffff2e); }
+.x-gestos > :focus-visible { outline: 2px solid #2a5cea; } .x-ficha .x-gestos > :focus-visible { outline-color: #fff; }
+/* Ao lado da conversa, a cara continua a cabeça preta e os cartões ficam na sua folha. */
+.x-lado { min-height: 0; overflow-y: auto; scrollbar-width: thin; background: linear-gradient(#0f1117 50%, var(--mesa) 50%); }
+.x-lado .x-dados { display: flex; flex-direction: column; min-height: 100%; background: #0f1117; } .x-lado .x-corpo { flex: 1; align-content: start; padding: 12px; border-radius: 24px 24px 0 0; background: var(--mesa); }
+@media (min-width: 1280px) { [data-tres] { grid-template-columns: clamp(292px, 28%, 360px) minmax(0, 1fr) 320px; } }
 .x-passo { display: flex; gap: 4px; margin-top: 12px; }
 .x-passo i { flex: 1; height: 4px; border-radius: 99px; background: var(--edge); }
 .x-passo i[data-feito] { background: var(--act); }
@@ -107,10 +117,6 @@
 .x-faixa b { font-size: 20px; letter-spacing: -.03em; }
 .x-claro span { color: #fff; }
 /* Atalhos, frases prontas e o caminho entre definições. */
-.x-atalhos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 24px; }
-.x-atalhos button { display: grid; justify-items: center; gap: 8px; width: 112px; padding: 12px 8px; border-radius: 16px; color: var(--ink); font-size: 14px; font-weight: 600; transition: background-color .22s; }
-.x-atalhos button:hover { background: var(--hover); }
-.x-atalhos button > span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--hover); color: var(--ink); }
 .x-frases { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding-top: 12px; }
 .x-frases button { min-height: 40px; padding: 8px 16px; border-radius: 99px; background: var(--paper); box-shadow: 0 0 0 1px var(--edge); color: var(--ink); font-size: 14px; font-weight: 600; }
 .x-frases button:hover { background: var(--hover); }
@@ -123,7 +129,6 @@
 .x-passos b { font-size: 14px; }
 /* Textos que se abrem sem conta: quanto falta ler, saltos, ligações e para onde seguir. */
 @supports (animation-timeline: scroll()) { @keyframes x-ler { to { scale: 1 1; } } }
-.x-atalhos button:focus-visible, .x-frases button:focus-visible, .x-passos a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 @media (max-width: 640px) { .x-passos { padding-inline: 16px; } .x-tempo > i { top: 20px; right: 20px; } }
 /* Assuntos e etiquetas numa fila: a cor fica só no ícone. */
 .x-temas { display: flex; gap: 8px; padding: 12px 24px; overflow-x: auto; scrollbar-width: none; }

@@ -55,4 +55,3 @@ export function Steps({ list, at }: { list: [string, string][]; at: string }) {
   const i = list.findIndex(([to]) => to === at), back = list[i - 1], next = list[i + 1];
   return <nav className="x-passos" style={INK} aria-label={t('Outras definições')}>{back ? <Go to={back[0]}><Icon as={ChevronLeft} size={18} /><span><Sr>{t('Antes')}: </Sr><b>{back[1]}</b></span></Go> : <span />}{next && <Go to={next[0]}><span><Sr>{t('A seguir')}: </Sr><b>{next[1]}</b></span><Icon as={ChevronRight} size={18} /></Go>}</nav>;
 }
-export function Shortcuts({ list }: { list: [LucideIcon, string, () => void][] }) { return <div className="x-atalhos" style={INK}>{list.map(([icon, name, run]) => <button key={name} type="button" onClick={run}><span><Icon as={icon} /></span>{name}</button>)}</div>; }
