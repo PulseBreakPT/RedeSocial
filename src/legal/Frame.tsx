@@ -1,6 +1,5 @@
-import sol from '../art/marca/slogan-dia.svg';
 import lua from '../art/marca/slogan-noite.svg';
-import { saving, tone } from '../lib/prefs';
+import { saving } from '../lib/prefs';
 // Moldura das páginas que se abrem sem conta: textos legais e denúncia. Não depende do menu nem de quem entrou.
 import { absolute } from '../lib/util';
 import { INK } from '../features/ink';
@@ -24,10 +23,10 @@ const s = stylex.create({
   wide: { width: '100%', maxWidth: { default: 1100, '@media (min-width: 1400px)': 1296 }, marginInline: 'auto' },
   bar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBottom: { default: 56, [bp.phone]: 24 } },
   brand: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, borderRadius: 12, fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 3 },
-  h1: { fontSize: { default: 61, [bp.compact]: 49, [bp.phone]: 31 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance' },
-  lead: { marginTop: 12, maxWidth: '56ch', fontSize: { default: 20, [bp.phone]: 16 }, lineHeight: 1.5, color: c.second },
-  sheet: { flexGrow: 1, paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 56, [bp.phone]: 24 }, borderRadius: '24px 24px 0 0', backgroundColor: c.wash, color: c.ink },
-  split: { display: 'grid', gridTemplateColumns: { default: '236px minmax(0, 780px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: 40, [bp.compact]: 24 } },
+  h1: { fontSize: { default: 76, [bp.compact]: 61, [bp.phone]: 39 }, fontWeight: 700, lineHeight: 1, letterSpacing: '-.06em', textWrap: 'balance' },
+  lead: { marginTop: 16, maxWidth: '56ch', fontSize: { default: 20, [bp.phone]: 16 }, lineHeight: 1.5, color: c.second },
+  sheet: { flexGrow: 1, paddingInline: { default: 40, [bp.phone]: 18 }, paddingTop: { default: 28, [bp.phone]: 18 }, paddingBottom: { default: 56, [bp.phone]: 24 }, borderRadius: '24px 24px 0 0', backgroundColor: 'var(--mesa)', color: c.ink },
+  split: { display: 'grid', gridTemplateColumns: { default: '252px minmax(0, 820px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: 16, [bp.compact]: 16 } },
   nav: { position: { default: 'sticky', [bp.compact]: 'relative' }, top: { default: 12, [bp.compact]: 0 }, display: 'flex', flexDirection: { default: 'column', [bp.compact]: 'row' }, gap: { default: 2, [bp.compact]: 8 }, overflowX: { default: null, [bp.compact]: 'auto' } },
   link: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, paddingInline: 14, borderRadius: 12, fontSize: 16, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', [bp.compact]: c.inset }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
   on: { backgroundColor: 'var(--pick)', color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' }, fontWeight: 600 },
@@ -48,14 +47,14 @@ export function Frame({ path, title, lead, facts = [], parts = [], children }: {
     <div {...stylex.props(s.page)}>
       <i aria-hidden className="x-lido" />
       <header data-moldura data-mar="capa" {...stylex.props(deckTheme, s.stage)}><div {...stylex.props(s.wide)}>
-        <div {...stylex.props(s.bar)}><Link to="/" {...stylex.props(s.brand)}>{saving() ? <><Mark size={34} /><Wordmark /></> : <img alt="Lusorae. Uma conversa puxa outra." src={tone() === 'dark' ? lua : sol} width={164} height={48} style={{ maxWidth: '43vw', height: 'auto' }} />}</Link><GoButton small icon={ArrowLeft} to="/">{t('Voltar ao Lusorae')}</GoButton></div>
+        <div {...stylex.props(s.bar)}><Link to="/" {...stylex.props(s.brand)}>{saving() ? <><Mark size={34} /><Wordmark /></> : <img alt="Lusorae. Uma conversa puxa outra." src={lua} width={164} height={48} style={{ maxWidth: '43vw', height: 'auto' }} />}</Link><GoButton small icon={ArrowLeft} to="/">{t('Voltar ao Lusorae')}</GoButton></div>
         <h1 {...stylex.props(s.h1)}>{title}</h1><p {...stylex.props(s.lead)}>{lead}</p>
         <div className="x-factos">{facts.length > 0 && <span>{facts.map((k, i) => (i ? k[0]!.toLowerCase() + k.slice(1) : k)).join(', ')}</span>}<Send path={path} /><Leitura key={path} voice={!['/denunciar', '/apagar-conta'].includes(path)} text={text} size={size} onSize={setSize} /></div>
       </div></header>
       <div {...stylex.props(s.sheet)}><div {...stylex.props(s.wide, s.split)}>
-        <nav ref={nav} aria-label={t('Informação e ajuda')} {...stylex.props(s.nav)}>{LAW().map(([to, name]) => <Go key={to} to={to} aria-current={to === path ? 'page' : undefined} style={[s.link, to === path && s.on]}><Icon as={LOOK[to]!} size={18} />{name}</Go>)}</nav>
+        <nav ref={nav} data-paginas aria-label={t('Informação e ajuda')} {...stylex.props(s.nav)}>{LAW().map(([to, name]) => <Go key={to} to={to} aria-current={to === path ? 'page' : undefined} style={[s.link, to === path && s.on]}><Icon as={LOOK[to]!} size={18} />{name}</Go>)}</nav>
         <main ref={text} className="x-texto" data-letra={size}>{parts.length > 2 && <nav className="x-indice" style={INK} aria-label={t('Nesta página')}>{parts.map((p) => <Link key={p.id} to={`#${p.id}`}>{p.title}</Link>)}</nav>}{children}
-          <section className="x-seguinte" style={INK} data-calado><h2>{t('Continua por aqui')}</h2><ul>{next.map(([to, name]) => <li key={to}><Go to={to}>{name}</Go></li>)}</ul><Button icon={ArrowUp} onClick={() => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{t('Voltar ao topo')}</Button></section>
+          <section className="x-seguinte" style={INK} data-calado><h2>{t('Continua por aqui')}</h2><ul>{next.map(([to, name]) => <li key={to}><Go to={to}><Icon as={LOOK[to]!} />{name}</Go></li>)}</ul><Button icon={ArrowUp} onClick={() => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{t('Voltar ao topo')}</Button></section>
         </main>
       </div></div>
     </div>

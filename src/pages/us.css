@@ -25,5 +25,5 @@
 } }
 @keyframes n-luz { from { opacity: 0; } } @keyframes n-eu { from { transform: translateX(-34vw) scale(.7); opacity: .2; } } @keyframes n-tu { from { transform: translateX(34vw) scale(.7); opacity: .2; } } @keyframes n-vem { from { opacity: 0; transform: translateY(32px); } } @keyframes n-enche { from { transform: scaleX(0); } }
 .x-par { display: flex; align-self: end; }
-.x-par > * { border-radius: 50%; box-shadow: 0 0 0 4px #14171f; }
+.x-par > * { border-radius: 50%; box-shadow: 0 0 0 4px #0f1117; }
 .x-par > * + * { margin-left: -24px; }

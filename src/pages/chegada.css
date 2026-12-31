@@ -1,0 +1,17 @@
+/* Chegar por uma ligação: quem chama, ao que se vem e a decisão, tudo no palco. */
+.q-chegada { display: grid; justify-items: start; gap: 24px; padding: 32px 0 40px; color: #fff; }
+.q-chegada > i { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 24px; background: #fff; color: #0f1117; }
+.q-chegada h2 { max-width: 16ch; font: 700 61px/1.02 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; text-wrap: balance; }
+.q-chegada > p { display: flex; align-items: center; gap: 8px; color: #ffffffcc; font-size: 16px; font-weight: 600; }
+.q-decide { display: flex; flex-wrap: wrap; gap: 12px; } .q-decide > button { min-height: 56px; padding-inline: 32px; font-size: 16px; }
+.q-antes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; padding: 0 24px 24px; }
+.q-antes li { display: grid; align-content: start; gap: 4px; padding: 20px; border-radius: 16px; background: var(--inset); }
+.q-antes i { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 24px; border-radius: 16px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); }
+.q-antes b { font-size: 20px; letter-spacing: -.03em; } .q-antes span { color: var(--second); font-size: 14px; }
+[data-peca=porta] [data-mar=vazio] { padding-block: 48px; }
+/* O endereço que não existe, tal como foi escrito. */
+.q-perdido { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 24px; padding: 24px 0 32px; color: #fff; }
+.q-perdido b { font: 700 95px/.8 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.08em; font-variant-numeric: tabular-nums; }
+.q-perdido span { max-width: 100%; padding: 8px 16px; overflow: hidden; border-radius: 99px; background: #ffffff1f; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .q-chegada { gap: 16px; padding: 12px 0 24px; } .q-chegada h2 { font-size: 39px; } .q-decide { width: 100%; } .q-decide > button { flex: 1; padding-inline: 16px; justify-content: center; } .q-antes { padding-inline: 16px; } .q-antes li { grid-template-columns: auto 1fr; column-gap: 16px; align-items: center; padding: 16px; } .q-antes i { grid-row: span 2; margin: 0; } .q-perdido { padding: 8px 0 20px; } .q-perdido b { font-size: 76px; } }
+@media (max-width: 640px) { :is([data-area=convite], [data-area=chamada]) [data-cabecalho] { display: none; } }

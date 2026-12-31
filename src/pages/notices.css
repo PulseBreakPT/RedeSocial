@@ -1,0 +1,13 @@
+/* Avisos: caras grandes, o que está por ver destaca-se pelo fundo e pela barra ao lado. */
+.r-avisos { display: grid; gap: 4px; }
+.r-aviso > a { gap: 16px; padding: 16px 12px; }
+.r-aviso .r-foto { width: 72px; height: 72px; border-radius: 16px; }
+.r-novo { background: light-dark(#f0f3fb, #1c2333); box-shadow: inset 4px 0 light-dark(#2a5cea, #a0b6f6); }
+.r-novo > a { padding-left: 20px; }
+.r-novo .r-quando::before { content: none; }
+/* À espera de ti: cartão preto, cada pedido numa peça, com a resposta em baixo. */
+[data-peca~=espera] .r-avisos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; padding: 0 24px 24px; }
+[data-peca~=espera] .r-aviso { align-content: space-between; padding: 0 0 4px; background: #ffffff12; box-shadow: none; }
+[data-peca~=espera] .r-aviso > a { flex-basis: 100%; padding: 16px 48px 12px 16px; }
+[data-peca~=espera] .r-gestos { margin: 0; padding: 0 16px 12px; width: 100%; } [data-peca~=espera] .r-gestos > * { flex: 1 1 auto; }
+@media (max-width: 640px) { [data-peca~=espera] .r-avisos { padding-inline: 12px; } .r-aviso > a { gap: 12px; padding: 12px; } .r-aviso .r-foto { width: 56px; height: 56px; } }

@@ -14,7 +14,7 @@ import { SearchField, Text } from '../ui/kit';
 
 type Made = typeof import('virtual:licencas')['default'];
 const s = stylex.create({
-  text: { display: 'grid', gap: 40, maxWidth: 780, fontSize: 16, lineHeight: 1.6 }, part: { display: 'grid', gap: 16 }, h2: { fontSize: { default: 25, [bp.phone]: 20 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
+  text: { display: 'grid', gap: 12, maxWidth: 820, fontSize: 16, lineHeight: 1.6 }, part: { display: 'grid', gap: 16 }, h2: { fontSize: { default: 31, [bp.phone]: 25 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
   list: { borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge }, row: { borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.edge },
   head: { width: '100%', minHeight: 56, display: 'flex', alignItems: 'center', gap: 12, paddingBlock: 8, textAlign: 'left', color: c.ink, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, borderRadius: 8 },
   name: { flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere', fontWeight: 600 }, small: { color: c.muted, fontSize: 14, fontWeight: 500 }, turn: { color: c.muted, transitionProperty: 'rotate', transitionDuration: '260ms' }, up: { rotate: '180deg' },
@@ -34,7 +34,7 @@ export default function Licences() {
   return (
     <Frame path="/licencas" title={t('Licenças')} lead={t('O Lusorae também se faz com o que outras pessoas criaram e partilharam. Aqui está quem são. Obrigado a todas.')} facts={made ? [plural(made.list.length, 'peça de código', 'peças de código'), plural(LETTERS.length, 'letra', 'letras')] : []}
       parts={[{ id: 'letras', title: t('Letras') }, { id: 'dados', title: t('Mapas e dados') }, { id: 'navegador', title: t('No teu navegador') }, { id: 'servidor', title: t('No servidor') }]}>
-      <article {...stylex.props(s.text)}>
+      <article data-folhas {...stylex.props(s.text)}>
         <section id="letras" {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{t('Letras')}</h2><p>{t('Todas com a licença SIL Open Font 1.1. Carrega numa para veres o aviso e o texto.')}</p><ul {...stylex.props(s.list)}>{LETTERS.map((k) => <Row key={k.name} name={k.name} note={t(k.use)} by={[k.by]} text={font} url={k.url} />)}</ul></section>
         <p><a href={`${import.meta.env.BASE_URL}fonts/LICENCAS-CODIGO.txt`}>{t('Consultar os avisos originais completos e licenças do código (texto)')}</a></p>
         <section id="dados" {...stylex.props(s.part)}><h2 {...stylex.props(s.h2)}>{t('Mapas e dados')}</h2>{DATA.map((k, i) => <Part key={i} block={k} />)}</section>

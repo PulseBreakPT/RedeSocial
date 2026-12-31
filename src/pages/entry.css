@@ -1,20 +1,17 @@
 /* Marca na coluna de entrada, sem imagens de fundo a competir com o formulário. */
 .x-palco {
-  display: grid; align-content: center; justify-items: start; gap: 24px;
-  position: sticky; top: 0; height: 100dvh; padding-inline: 12%;
-  color-scheme: dark; background: #12141a; color: white;
+  display: grid; align-content: center; justify-items: start; gap: 40px;
+  position: sticky; top: 0; height: 100dvh; padding-inline: 10%;
+  color-scheme: dark; background: #0f1117; color: white;
 }
 .x-assinatura { display: flex; align-items: center; gap: 8px; font-size: 31px; }
 .x-assinatura picture, .x-assinatura img { display: block; }
-.x-palco h1 { font: 700 clamp(2rem,4.6vw,4.5rem)/1.08 Manrope,sans-serif; letter-spacing: -.05em; }
+.x-palco h1 { font: 700 clamp(2.4rem,6vw,5.95rem)/1 Manrope,sans-serif; letter-spacing: -.065em; }
 .x-palco em { display: block; color: var(--azul); font-style: normal; }
 @media (max-width: 760px) {
   .x-palco { position: static; height: auto; padding: max(20px,env(safe-area-inset-top)) 20px; }
   .x-assinatura { font-size: 25px; }
-  .x-palco h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
-@media (max-width: 760px) and (prefers-color-scheme: light) {
-  .x-palco { color-scheme: light; background: white; color: #12141a; }
+  .x-palco { gap: 24px; padding-bottom: 28px; }
 }
 @media (max-width: 640px) {
   .x-entra { position: sticky; z-index: 2; bottom: 0; margin-inline: -20px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--folha-cor, light-dark(#fff, #171a21)) 14px); }
@@ -23,12 +20,11 @@
 .x-palco + main {
   --folha-cor: light-dark(#fff, #171a21);
   background: var(--folha-cor);
-  border-radius: 0;
 }
 .x-palco + main form h2 { letter-spacing: -.045em; margin-bottom: 8px; }
 .x-palco + main :is(input, textarea) { scroll-margin-block: 72px 112px; }
 .x-palco + main .x-entra > button {
-  min-height: 52px; border-radius: var(--vez); font-weight: 700;
+  min-height: 56px; border-radius: var(--vez); font-weight: 700;
   box-shadow: none;
 }
 @media (max-width: 640px) {
@@ -40,14 +36,15 @@
 .x-senha .flut input { padding-inline-end: 56px; }
 .x-senha .flut > span:first-child { right: 56px; }
 .x-senha > button {
-  position: absolute; top: 6px; right: 6px; display: grid; place-items: center;
+  position: absolute; top: 10px; right: 10px; display: grid; place-items: center;
   width: 44px; height: 44px; color: light-dark(#555b68, #ccd0db); border-radius: 50%;
 }
 .x-senha > button:is(:hover, :focus-visible, [aria-pressed=true]) {
   color: light-dark(#2a5cea, #aec1f7); background: light-dark(#f0f4ff, #273455);
 }
 .x-senha > div { margin-top: 8px; }
-.x-palco + main .flut input { border-radius: 12px; }
+.x-palco + main .flut input { min-height: 64px; padding-top: 25px; border-radius: 16px; }
+.x-palco + main .flut > span:first-child { top: 10px; }
 .x-palco + main .flut input:not(:focus, [aria-invalid=true]) {
   background: light-dark(#f6f7f9, #1d2029); border-color: light-dark(#858993, #838893);
 }
@@ -60,9 +57,9 @@
 
 /* As linhas sobem uma a uma de trás de uma máscara. */
 .x-veu { display: block; overflow: clip; padding-block: .1em .16em; margin-block: -.1em -.16em; } .x-palco .x-veu > span { display: block; }
-.x-puxa { display: grid; gap: 8px; width: min(420px, 100%); }
-.x-puxa p { justify-self: start; max-width: 80%; padding: 12px 16px; border-radius: 16px 16px 16px 6px; background: #23262f; color: #f4f6f9; font-size: 16px; line-height: 1.4; }
-.x-puxa p[data-eu] { justify-self: end; border-radius: 16px 16px 6px; background: #2a5cea; color: white; }
+.x-puxa { display: grid; gap: 8px; width: min(480px, 100%); }
+.x-puxa p { justify-self: start; max-width: 80%; padding: 12px 20px; border-radius: 24px 24px 24px 6px; background: #23262f; color: #f4f6f9; font-size: 20px; line-height: 1.35; }
+.x-puxa p[data-eu] { justify-self: end; border-radius: 24px 24px 6px; background: #2a5cea; color: white; }
 @media (max-width: 760px), (max-height: 640px) { .x-puxa { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .x-veu > span { animation: x-sobe 700ms cubic-bezier(.3,.3,.1,1) 80ms backwards; } .x-veu + .x-veu > span { animation-delay: 320ms; }

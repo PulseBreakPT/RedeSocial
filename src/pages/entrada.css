@@ -1,0 +1,49 @@
+/* A entrada: num perfil, numa comunidade, num encontro, numa etiqueta, num som e em «nós os dois», a cor ou a fotografia ocupa o topo todo, por trás da barra, e o resto sobe numa folha por cima. */
+header[data-entrada] {
+  --alto: calc(64px + env(safe-area-inset-top));
+  position: relative; margin-top: calc(-1 * var(--alto)); padding-top: var(--alto); overflow: clip;
+}
+[data-entrada] [data-cobre] { animation: none !important; }
+[data-entrada] [data-cobre]::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, #0f1117e6 8%, #0f111726 100%), linear-gradient(#0f111700 40%, #0f1117d9); }
+[data-entrada] [data-cobre]:has([data-capa])::before { background: linear-gradient(#0f1117b3, #0f111780 24%, #0f1117d9 52%, #0f1117f2 88%); }
+[data-entrada] :is([data-cabecalho], [data-vistas]) { position: relative; z-index: 2; }
+[data-entrada] [data-cabecalho] { color: #fff; align-items: flex-end; gap: 24px; padding: 24px 0 32px; }
+[data-entrada] [data-ficha] { align-items: center; gap: 32px; }
+[data-entrada] .c-diz h1 { font-size: 49px; line-height: 1.05; }
+[data-entrada] .c-diz > div { max-width: none; margin-top: 8px; color: #ffffffd9; font-size: 16px; }
+[data-entrada] .c-diz > div:last-child:not(.c-lado):has(> :is(div, span) + *) { display: grid; justify-items: start; gap: 8px; }
+[data-entrada] .c-diz nav :is(a, svg) { color: #ffffffb3; }
+.p-frase { max-width: 48ch; color: #fff; font: 600 20px/1.35 Manrope, sans-serif; letter-spacing: -.02em; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* As ações são todas da mesma família. */
+[data-entrada] [data-dividir] { flex-wrap: nowrap; gap: 8px; }
+[data-entrada] [data-dividir] :is(button, a):not([role=menuitem], [role=menuitemcheckbox], [role=menuitemradio]) { min-height: 48px; border-radius: 16px; }
+[data-entrada] [data-dividir] > :is(button, span > button)[aria-label], [data-entrada] [data-dividir] > span > button[aria-label] { min-width: 48px; background-color: #ffffff1f; }
+
+/* A barra do topo pertence à entrada: transparente no cimo, preta assim que se desliza. */
+@supports (animation-timeline: scroll()) {
+  html:has([data-entrada]) header[data-barra] { animation: p-barra linear both; animation-timeline: scroll(root); animation-range: 0 120px; }
+}
+@keyframes p-barra { from { background-color: #0f111700; } to { background-color: #0f1117; } }
+
+@media (max-width: 900px) {
+  [data-entrada] [data-cabecalho] { flex-direction: column; align-items: stretch; gap: 16px; }
+  [data-entrada] [data-dividir] { width: 100%; }
+  [data-entrada] [data-dividir] > :is(button, a, [role=group]):not([aria-label]), [data-entrada] [data-dividir] > [role=group], [data-entrada] [data-dividir] > span:has(> button:not([aria-label])) { flex: 1 1 0; }
+  [data-entrada] [data-dividir] > span > button:not([aria-label]) { width: 100%; }
+}
+@media (max-width: 640px) {
+  header[data-entrada] { --alto: calc(58px + env(safe-area-inset-top)); }
+  [data-entrada] [data-cabecalho] { padding: 8px 0 20px; }
+  [data-entrada] [data-ficha] { display: block; }
+  [data-entrada] [data-lead] { width: fit-content; }
+  [data-entrada]:not([data-area=perfil]) [data-lead] > :first-child { zoom: .75; }
+  [data-entrada] .c-diz > nav { padding-top: 12px; }
+  [data-entrada] .c-diz > h1 { padding-top: 12px; font-size: 39px; }
+  [data-entrada] .c-diz > nav + h1 { padding-top: 0; }
+  [data-entrada] .c-diz > div { font-size: 14px; }
+  .p-frase { font-size: 16px; }
+}
+@media (max-width: 400px) {
+  [data-entrada] [data-dividir] > :is(button, a):not([aria-label]) { padding-inline: 8px; gap: 4px; font-size: 14px; }
+}

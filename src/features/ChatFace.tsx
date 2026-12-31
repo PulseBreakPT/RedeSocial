@@ -9,8 +9,8 @@ import { chatFace } from './chat-lib';
 import { MsgState } from './MsgState';
 
 const s = stylex.create({ state: { display: 'inline-flex', flexShrink: 0, color: c.muted }, read: { color: c.link } });
-type Size = 40 | 48 | 128;
-const PAIR: Record<Size, FaceSize> = { 40: 24, 48: 28, 128: 80 };
+type Size = 40 | 48 | 60 | 128;
+const PAIR: Record<Size, FaceSize> = { 40: 24, 48: 28, 60: 40, 128: 80 };
 /** Um grupo de amigos sem fotografia mostra duas das pessoas que lá estão. Canais, difusões e grupos com fotografia ficam com a cara que lhes deram. */
 export function ChatFace({ chat, size, presence }: { chat: Chat; size: Size; presence?: boolean }) {
   const [front, back] = chat.people;

@@ -47,3 +47,22 @@
   html[data-curta] [data-area=explorar] .a-procura { translate: 0 10px; scale: .88; }
   [data-area=explorar] ~ div [data-corpo] { padding-bottom: calc(172px + env(safe-area-inset-bottom)); }
 }
+
+/* Os assuntos são portas no palco: ícone em cima, nome em baixo, azul no que está escolhido. */
+.q-temas .x-temas { gap: 8px; }
+[data-area=explorar] .q-temas .x-temas :is(button, a) { flex-direction: column; align-items: flex-start; justify-content: space-between; width: 136px; height: 92px; padding: 12px 16px; border-radius: 16px; background: #ffffff14; color: #fff; font-size: 14px; transition: background-color .24s, translate .24s; }
+[data-area=explorar] .q-temas .x-temas :is(button, a):hover { background: #ffffff24; }
+[data-area=explorar] .q-temas .x-temas [aria-pressed=true] { background: var(--marca); }
+.q-temas .x-temas i { width: auto; height: auto; margin: 0; } .q-temas .x-temas i svg { width: 24px; height: 24px; }
+.q-temas .x-temas li:first-child button { justify-content: flex-end; font-size: 20px; letter-spacing: -.03em; }
+.q-temas .x-temas b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* À sorte: três cartazes ao alto. */
+[data-area=explorar] ~ div .m-sorte > a { min-height: 300px; padding: 20px; }
+[data-area=explorar] ~ div .m-sorte > a > span:first-child { inset: 20px auto auto 20px; }
+[data-area=explorar] ~ div .m-sorte b { font-size: 25px; letter-spacing: -.04em; }
+/* Em alta: uma tabela com lugares grandes, a duas colunas onde há espaço. */
+@media (min-width: 900px) { [data-area=explorar] ~ div [data-fluxo] .a-alta:not(.a-curta) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; } }
+[data-area=explorar] ~ div .a-alta:not(.a-curta) .a-lugar { width: 48px; color: var(--ink); font-size: 39px; line-height: 1; letter-spacing: -.06em; }
+[data-area=explorar] ~ div .a-alta:not(.a-curta) a { min-height: 80px; }
+[data-area=explorar] ~ div .a-alta:not(.a-curta) b { font-size: 20px; letter-spacing: -.03em; }
+@media (max-width: 640px) { [data-area=explorar] .q-temas .x-temas :is(button, a) { width: 112px; height: 76px; padding: 12px; } }

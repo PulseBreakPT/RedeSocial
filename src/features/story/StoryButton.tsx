@@ -3,7 +3,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { Reel, Story } from '../../../core/types';
 import { t } from '../../lib/i18n';
 import { ago, firstName } from '../../lib/util';
-import { Avatar, Icon } from '../../ui/controls';
+import * as stylex from '@stylexjs/stylex';
+import { Avatar, Icon, PAPERS } from '../../ui/controls';
 import { Sr } from '../../ui/kit';
 import './cover.css';
 
@@ -22,8 +23,8 @@ export function StoryButton({ reel, onClick, label, time, children }: {
   const status = reel.seen ? t('História de {name}, já vista', { name: author.name }) : t('História de {name}, por ver', { name: author.name });
   const description = [status, reel.close && t('Amigos chegados')].filter(Boolean).join(' · ');
   return (
-    <button type="button" className="j-janela" data-janela={big ? undefined : author.id} data-visto={reel.seen || undefined} data-grande={big || undefined} aria-label={label ?? (big ? description : undefined)} onClick={onClick}>
-      <span className="j-aro" aria-hidden={!big || undefined} data-ouro={stories.some((x) => !x.seen && x.audience === 'proximos') || undefined} style={{ '--aro': halo(stories) } as CSSProperties}><Avatar who={author} size={big ? 48 : 60} /></span>
+    <button type="button" className={`j-janela ${big ? '' : stylex.props(PAPERS[author.tone] ?? PAPERS[0]).className}`} data-janela={big ? undefined : author.id} data-visto={reel.seen || undefined} data-grande={big || undefined} aria-label={label ?? (big ? description : undefined)} onClick={onClick}>
+      <span className="j-aro" aria-hidden={!big || undefined} data-ouro={stories.some((x) => !x.seen && x.audience === 'proximos') || undefined} style={{ '--aro': halo(stories) } as CSSProperties}><Avatar who={author} size={big ? 48 : 40} /></span>
       <span className="j-nome" aria-hidden={!big && author.friendship !== 'eu' || undefined}><b>{name}</b>{reel.close && <Icon as={Star} size={12} filled />}{big && <small>{ago(time)}</small>}</span>
       {!big && <Sr>{description}</Sr>}
       {children}

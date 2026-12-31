@@ -7,7 +7,7 @@
 .b-selo { align-self: center; max-width: 86%; margin-block: 8px; padding: 5px 13px; border-radius: 99px; background: color-mix(in srgb, var(--papel) 82%, transparent); color: var(--apagada); font-size: 13px; text-align: center; }
 
 /* Bolhas: os cantos que se tocam fecham-se, e um grupo lê-se como uma só fala. */
-.b-bolha { border-radius: 16px; } .b-outra { background-color: var(--papel); color: var(--tinta); box-shadow: var(--sombra); }
+.b-bolha { border-radius: 24px; } .b-outra { background-color: var(--papel); color: var(--tinta); box-shadow: var(--sombra); }
 .b-outra.b-segue { border-top-left-radius: 6px; } .b-outra.b-continua { border-bottom-left-radius: 6px; } .b-minha.b-segue { border-top-right-radius: 6px; } .b-minha.b-continua { border-bottom-right-radius: 6px; }
 /* A cor das minhas escurece até ao fundo do ecrã, como uma só luz por trás de todas. */
 .b-minha.b-cheia { background-image: linear-gradient(transparent 20%, #00000038); background-attachment: fixed; }
@@ -36,3 +36,9 @@
 /* Autocolantes de palavras: papel de cor, rebordo branco e um nadinha tortos. */
 .b-colante { display: inline-block; width: fit-content; overflow: hidden; border: 3px solid #fff; border-radius: 16px; padding: 12px 16px; color: #fff; font-size: 25px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; box-shadow: 0 1px 2px #11111129, 0 6px 16px #1111111f; rotate: -2deg; }
 p.b-colante { margin: 8px 4px; }
+/* A conversa é uma folha pousada no preto da lista. */
+[data-corpo] [data-peca~=caixa] { border-radius: 0; background: #0f1117; }
+[data-pagina-conversa] { overflow: clip; background: var(--folha); color: light-dark(#0f1117, #fff); }
+@media (min-width: 761px) { [data-pagina-conversa] { border-radius: 24px 0 0 0; } }
+@media (min-width: 1700px) { [data-pagina-conversa]:last-child { border-radius: 24px 24px 0 0; } }
+[data-mesa]:has(> [data-corpo] > [data-peca~=caixa]) { background: #0f1117; }

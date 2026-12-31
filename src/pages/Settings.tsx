@@ -1,7 +1,7 @@
+import './palco.css';
 import { Banner, Steps } from '../features/society';
 import '../features/plus.css';
 import * as stylex from '@stylexjs/stylex';
-import { deckTheme } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Accessibility, Ban, Bell, ChevronRight, Database, Eye, Gavel, HeartHandshake, Hourglass, KeyRound, SlidersHorizontal, Smartphone, Trash2, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -24,7 +24,7 @@ import { clearStoryDrafts } from '../lib/storyDrafts';
 import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { ago, clock, download, firstName, fold, minutes, shortDay } from '../lib/util';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Go, GoButton, Heading, Icon, PAPERS } from '../ui/controls';
+import { Avatar, Button, Card, Go, GoButton, Heading, Icon } from '../ui/controls';
 import { Segments } from '../ui/Segments';
 import { Dialog } from '../ui/Dialog';
 import { CheckRow, Line, Pad, Range, SearchField, Select, Stack, Switch, Tag, Text } from '../ui/kit';
@@ -186,13 +186,13 @@ const ALSO: Record<string, string> = {'apoio': 'suporte ajuda pedidos privacidad
 const GROUPS = [['A tua conta', ['conta', 'seguranca', 'privacidade', 'familia', 'confianca', 'dados']], ['À tua maneira', ['feed', 'avisos', 'acessibilidade', 'aplicacao', 'bem-estar']], ['Pessoas e apoio', ['bloqueados', 'casos', 'apoio']]] as const;
 const look = stylex.create({
   split: { display: 'grid', gridTemplateColumns: { default: '272px minmax(0, 688px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: 24 },
-  menu: { position: 'sticky', top: 78, display: { default: 'grid', [bp.compact]: 'none' }, gap: 2, paddingTop: 14, paddingLeft: 12 },
+  menu: { position: 'sticky', top: 78, display: { default: 'grid', [bp.compact]: 'none' }, gap: 2, padding: 12, borderRadius: 16, backgroundColor: 'var(--folha)' },
   link: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, paddingInline: 12, borderRadius: 12, fontSize: 16, fontWeight: 500, lineHeight: 1.25, color: { default: c.muted, ':hover': c.ink }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
   on: { backgroundColor: 'var(--pick)', color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' }, fontWeight: 600 },
-  all: { display: 'grid', gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: '40px 24px', [bp.phone]: 32 }, paddingTop: 12, paddingInline: { default: 24, [bp.phone]: 16 } },
-  me: { gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px 16px', padding: { default: 20, [bp.phone]: 16 }, borderRadius: 24, backgroundColor: c.deck, color: c.ink, boxShadow: `inset 0 0 0 1px ${c.deck2}` }, myName: { display: 'block', fontFamily: font.big, fontSize: { default: 31, [bp.phone]: 20 }, fontWeight: 700, letterSpacing: '-.045em', lineHeight: 1.15 }, grow: { flexGrow: 1, flexBasis: 0, minWidth: 160 },
+  all: { display: 'grid', gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: '32px 16px', [bp.phone]: 24 }, paddingBlock: { default: 0, [bp.phone]: 12 }, paddingInline: { default: 0, [bp.phone]: 12 } },
+  myName: { display: 'block', fontFamily: font.big, fontSize: { default: 31, [bp.phone]: 20 }, fontWeight: 700, letterSpacing: '-.045em', lineHeight: 1.15 }, grow: { flexGrow: 1, flexBasis: 0, minWidth: 160 },
   legal: { gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', gap: '0 16px' }, law: { display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 14, color: { default: c.muted, ':hover': c.ink } },
-  group: { display: 'grid', gap: 12 }, tall: { gridRow: { default: 'span 2', [bp.compact]: 'auto' } }, panel: { overflow: 'hidden', borderRadius: 16, backgroundColor: c.paper, borderWidth: 1, borderStyle: 'solid', borderColor: c.rule }, tile: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 42, height: 42, borderRadius: 12, backgroundColor: c.hover }, go: { color: c.muted },
+  group: { display: 'grid', gap: 12 }, tall: { gridRow: { default: 'span 2', [bp.compact]: 'auto' } }, panel: { overflow: 'hidden', borderRadius: 16, backgroundColor: 'var(--folha)' }, tile: { display: 'grid', placeItems: 'center', flexShrink: 0, width: 48, height: 48, borderRadius: 16, backgroundColor: 'light-dark(#0f1117, #ffffff)', color: 'light-dark(#ffffff, #0f1117)' }, go: { color: c.muted },
   entry: { display: 'flex', alignItems: 'center', gap: 12, paddingBlock: 12, paddingInline: 14, backgroundColor: { default: 'transparent', ':hover': c.inset }, transitionProperty: 'background-color', transitionDuration: '220ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
 });
 
@@ -201,10 +201,9 @@ export default function Settings() {
   const LIST: [string, string, LucideIcon, () => ReactNode][] = [['conta', t('Conta'), UserRound, () => <Account />], ['seguranca', t('Segurança'), KeyRound, () => <Security />], ['privacidade', t('Privacidade'), Eye, () => <Privacy s={s} />], ['avisos', t('Notificações'), Bell, () => <Notify s={s} />], ['feed', t('O que vês'), SlidersHorizontal, () => <Tuning s={s} />], ['bem-estar', t('Bem-estar'), Hourglass, () => <Wellness me={me} />], ['familia', t('Família'), UsersRound, () => <Family me={me} />], ['confianca', t('Contacto de confiança'), HeartHandshake, () => <Legacy />], ['acessibilidade', t('Aspeto e acessibilidade'), Accessibility, () => <Look />], ['aplicacao', t('Aplicação e rede'), Smartphone, () => <AppAndNetwork />], ['bloqueados', t('Bloqueados e listas'), Ban, () => <Blocked />], ['casos', t('Denúncias e recursos'), Gavel, () => <Cases />], ['dados', t('Os teus dados'), Database, () => <Data />], ['apoio', t('Apoio e pedidos'), HeartHandshake, () => <HelpRequests />]];
   const hits = LIST.filter(([k, name]) => { const all = fold(`${name} ${t(NOTES[k]!)} ${ALSO[k]}`); return words.every((w) => all.includes(w)); }).map(([k]) => k);
   const at = LIST.find(([k]) => k === sec); if (sec && !at) return <Navigate to="/definicoes" replace />;
-  return <Page title={at ? at[1] : t('Definições')} sub={at ? t(NOTES[at[0]]!) : `@${me.handle}`} {...(at && { trail: [[t('Definições'), '/definicoes']] as [string, string][] })}>{at
-    ? <div {...stylex.props(look.split)}><nav aria-label={t('Definições')} {...stylex.props(look.menu)}>{LIST.map(([k, name, As]) => <Go key={k} to={`/definicoes/${k}`} aria-current={k === sec ? 'page' : undefined} style={[look.link, k === sec && look.on]}><As size={19} />{name}</Go>)}</nav><div>{sec === 'conta' && <Banner tone={me.tone} face={me} title={me.name}>{`@${me.handle}`}</Banner>}{at[3]()}<Steps at={`/definicoes/${at[0]}`} list={GROUPS.flatMap(([, keys]) => keys.map((k) => [`/definicoes/${k}`, LIST.find(([x]) => x === k)![1]] as [string, string]))} /></div></div>
+  return <Page title={at ? at[1] : t('Definições')} sub={at ? t(NOTES[at[0]]!) : t('A tua conta e o Lusorae à tua maneira')} {...(at ? { trail: [[t('Definições'), '/definicoes']] as [string, string][] } : { above: <div className="q-eu"><Avatar who={me} size={96} /><div {...stylex.props(look.grow)}><strong {...stylex.props(look.myName)}>{me.name}</strong><Text kind="muted">@{me.handle}{me.city && `, ${me.city}`}</Text></div><Line gap={8} wrap><Button onClick={() => openEditProfile(me)}>{t('Editar perfil')}</Button><GoButton to={`/perfil/${me.handle}`}>{t('Ver perfil')}</GoButton></Line></div> })}>{at
+    ? <div {...stylex.props(look.split)}><nav aria-label={t('Definições')} {...stylex.props(look.menu)}>{LIST.map(([k, name, As]) => <Go key={k} to={`/definicoes/${k}`} aria-current={k === sec ? 'page' : undefined} style={[look.link, k === sec && look.on]}><As size={19} />{name}</Go>)}</nav><div className="q-secao">{sec === 'conta' && <Banner tone={me.tone} face={me} title={me.name}>{`@${me.handle}`}</Banner>}{at[3]()}<Steps at={`/definicoes/${at[0]}`} list={GROUPS.flatMap(([, keys]) => keys.map((k) => [`/definicoes/${k}`, LIST.find(([x]) => x === k)![1]] as [string, string]))} /></div></div>
     : <div {...stylex.props(look.all)}>
-      <div data-mar="capa" className={`x-eu ${stylex.props(deckTheme, look.me, PAPERS[me.tone % 6]).className}`}><Avatar who={me} size={64} /><div {...stylex.props(look.grow)}><strong {...stylex.props(look.myName)}>{me.name}</strong><Text kind="muted">@{me.handle}{me.city && `, ${me.city}`}</Text></div><Line gap={8} wrap><Button onClick={() => openEditProfile(me)}>{t('Editar perfil')}</Button><GoButton to={`/perfil/${me.handle}`}>{t('Ver perfil')}</GoButton></Line></div>
       <div {...stylex.props(look.legal)}><div {...stylex.props(look.grow)}><SearchField label={t('Procurar nas definições')} value={q} onChange={setQ} /></div></div>
       {!words.length && <div className="m-larga"><QuemVe me={me} /></div>}
       {words.length > 0 && !hits.length && <Text kind="muted">{t('Não encontrámos nada com essas palavras')}</Text>}

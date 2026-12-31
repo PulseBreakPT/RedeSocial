@@ -1,0 +1,29 @@
+/* O que cada página tem de mais seu sobe para o palco preto, entre o título e os separadores. */
+.q-fila { --p: clamp(16px, 4.6vw - 4px, 40px); margin-inline: calc(-1 * var(--p)); }
+.q-fila > :is(ul, div) { padding: 16px var(--p); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--p); }
+.q-fila :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* Um cartão preto no meio da folha: o que pede resposta primeiro. */
+[data-corpo] [data-peca~=preto] { --folha: #171a21; --linha: #373c48; --apoio: #c0c5d1; background: #0f1117; color: #fff; }
+/* Peças de cor soltas na folha: do tamanho dos cartões, sem margem à volta. */
+[data-corpo] :is(.x-tempo, .x-pergunta) { margin: 0; border-radius: 16px; }
+[data-corpo] .x-tempo { padding: 32px 24px; }
+[data-corpo] .x-tempo > i { top: 50%; translate: 0 -50%; }
+/* Imagens que vão até à borda do cartão. */
+[data-corpo] [data-peca~=mural] { overflow: clip; }
+[data-peca~=mural] [data-mosaico] { gap: 4px; padding: 0; }
+[data-peca~=mural] [data-mosaico] [data-azulejo] { border-radius: 0; }
+@media (max-width: 640px) {
+  .q-fila > :is(ul, div) { padding-block: 12px; }
+  [data-corpo] .x-tempo { padding: 24px 16px; }
+}
+/* Caras no palco: quem está cá, com quem mais se fala. */
+.q-gente .x-fila { gap: 12px; } .q-gente .x-fila a { color: #fff; }
+/* Gerir uma comunidade: o que falta decidir, em cor, dentro do palco. */
+.q-gestao { padding: 16px 0 24px; } .q-gestao .x-tempo { margin: 0; padding: 32px 24px; border-radius: 16px; } .q-gestao .x-tempo p { font-size: 39px; }
+[data-canais] { color: #fff; }
+[data-canais] h2 { padding: 8px 12px 16px; font-size: 25px; line-height: 1.1; letter-spacing: -.045em; }
+[data-canais] a, [data-canais] a + * { min-height: 48px; }
+[data-canais] a[aria-current=page] { background: #2a5cea; color: #fff; }
+@media (max-width: 640px) { .q-gestao { padding: 8px 0 16px; } .q-gestao .x-tempo { padding: 20px 16px; } .q-gestao .x-tempo p { font-size: 25px; } }
+/* Quando a primeira peça já é preta, o canto da folha não deixa um fio claro à volta. */
+@media (max-width: 640px) { [data-mesa]:has(> [data-corpo] > div > div > [data-peca~=preto]:is(:first-child, :first-child + *)) { background: linear-gradient(#0f1117 40px, var(--mesa) 0); } }

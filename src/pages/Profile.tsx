@@ -1,3 +1,4 @@
+import './entrada.css';
 import './profile.css';
 import { drawn } from '../ui/floor';
 import { coverStyle } from '../features/coverArt';
@@ -86,8 +87,6 @@ export default function Profile() {
   useEffect(() => { if (!known || !(shared || story)) return; setParams({}, { replace: true }); if (shared) openHighlight(shared); else openStoriesOf(known); }, [known, shared, story]);
   // Quem chega pelo @ antigo fica com o endereço certo.
   useEffect(() => { if (who && handle !== who.handle && handle !== who.id) void navigate(`/perfil/${who.handle}${location.search}`, { replace: true }); }, [who?.handle, handle]);
-  // A barra do sistema acompanha a entrada escura, e volta ao que era à saída.
-  useEffect(() => { const meta = document.querySelector('meta[name=theme-color]'), old = meta?.getAttribute('content'); if (!known || !meta || !old) return; meta.setAttribute('content', '#0f1117'); return () => meta.setAttribute('content', old); }, [known]);
   if (error) return <DeadEnd page={t('Perfil')} icon={UserRoundX} title={t('Não encontrámos este perfil')} action={<GoButton to={`/pesquisa?q=${encodeURIComponent(handle)}&ver=pessoas`}>{t('Procurar “{q}”', { q: handle })}</GoButton>}>{t(error.message)}</DeadEnd>;
   if (!who) return <Opening title={`@${handle}`}><PostSkeleton /></Opening>;
   const look = (k?: string) => { setParams(k ? { como: k } : {}, { replace: true }); scrollTo({ top: 0 }); }, mine = who.id === me.id && !by, name = firstName(who.name), lens = mine ? { size: who.hasStory ? 142 : 128, px: 44, gap: 4 } : undefined, open = lens && { clipPath: bite(lens) }, url = absolute(`/perfil/${who.handle}`), tie = (kind: In<'setLink'>['kind'], on: boolean, ok: string) => () => link.mutate({ who: who.id, kind, on }, { onSuccess: () => toast(ok) });

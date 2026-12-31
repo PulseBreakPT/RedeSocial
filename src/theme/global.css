@@ -47,10 +47,10 @@
 [data-mar='capa'] { --mar: .1; --luz: linear-gradient(to left, #000 20%, transparent 90%); }
 /* Em telemóvel, os botões com palavras do perfil e do fim das janelas repartem a largura toda. */
 @media (max-width: 640px) { [data-dividir] > :is(a, button):not([aria-label]) { flex: 1 1 auto; justify-content: center; } }
-/* O menu lateral, a gaveta e a barra das mensagens são pretos nos dois temas; o topo e a barra de baixo são da cor da folha. */
-html { --m: light-dark(#fff, #12141a); }
-:is([data-lateral], [data-gaveta], [data-conversas]) { color-scheme: dark; }
-[data-misto] :is([data-lateral], [data-cabecalho], [data-compacta]) [role='menu'] { color-scheme: light; }
+/* A moldura é preta nos dois temas: o menu do lado, o topo, a barra de baixo e as mensagens. O conteúdo é a folha pousada nela. */
+html { --m: #0f1117; }
+:is([data-moldura], [data-gaveta], [data-conversas], [data-compacta], [data-abas]) { color-scheme: dark; }
+[data-misto] :is([data-moldura], [data-compacta]) [role='menu'], [data-misto] [data-veu]::after { color-scheme: light; }
 /* O que está escolhido é azul. */
 html, [data-moldura], [data-dia], [role='menu'] { --pick: #2a5cea; --on-pick: #fff; }
 @media (max-width: 360px) { [data-dividir] { gap: 8px; } [data-dividir] > :is(a, button):not([aria-label]) { padding-inline: 8px; } }
@@ -70,17 +70,15 @@ html[data-calmo='1'] *, html[data-calmo='1'] *::before, html[data-calmo='1'] *::
 :root {
   --marca: #2a5cea;
   --vez: 12px;
+  --vao: 12px;
   --toque: 140ms;
   --mudar: 240ms;
   --abrir: 340ms;
 }
+@media (max-width: 640px) { :root { --vao: 8px; } }
 
-/* As colunas e os cartões do lado são folhas pousadas numa mesa um tom abaixo. No telemóvel a mesa só se vê entre secções. */
+/* Cada secção, cada publicação e cada cartão do lado é uma folha à parte, pousada numa mesa um tom abaixo. */
 html { --mesa: light-dark(#eff1f6, #050608); scrollbar-color: light-dark(#c3c9d5, #3b3f4b) #0000; }
-@media (min-width: 761px) {
-  [data-mesa]:has([data-colunas]) { background: var(--mesa); }
-  [data-colunas] > [data-fluxo], [data-colunas] [data-painel] { background: var(--folha); border: 0; border-radius: 16px; box-shadow: 0 1px 2px light-dark(#14171f14, #0000), 0 0 0 1px light-dark(#14171f0a, #ffffff0f); }
-}
 
 /* As iniciais são a imagem de recurso. O nome da pessoa fica no controlo. */
 [data-iniciais]::after { content: attr(data-iniciais); }
