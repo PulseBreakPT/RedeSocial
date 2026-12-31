@@ -24,3 +24,10 @@ it('um toque só pára o vídeo, sem coração', async () => { const slide = awa
 it('num vídeo teu, dois toques não fazem nada', async () => {
   const id = (await rpc('getShorts', {})).items[0]!.author.id; queryClient.setQueryData(q('getMe').queryKey, (m) => m && { ...m, id }); const slide = await open(); twice(screenTap(slide)); expect(slide.querySelector('.z-coracao')).toBeNull(); expect(within(slide).getByRole('button', { name: /^Gosto/ }).getAttribute('aria-pressed')).toBe('false');
 }, 20_000);
+it('num vídeo de palavras anda-se de frase em frase, na barra e com as setas', async () => {
+  const slide = await open(), bar = within(slide).getByRole<HTMLInputElement>('slider', { name: 'Frase' }), total = Number(bar.max) + 1; expect(bar.getAttribute('aria-valuetext')).toBe(`1 de ${total}`);
+  fireEvent.click(screenTap(slide), { detail: 1 }); expect(slide.querySelector('.z-parado')).toBeTruthy();
+  fireEvent.keyDown(document.body, { key: 'ArrowRight' }); expect(bar.value).toBe('1'); fireEvent.keyDown(document.body, { key: 'ArrowLeft' }); expect(bar.value).toBe('0');
+  fireEvent.pointerDown(bar); expect(slide.querySelector('.z-hora')?.textContent).toBe(`1/ ${total}`); fireEvent.change(bar, { target: { value: String(total - 1) } }); expect(bar.getAttribute('aria-valuetext')).toBe(`${total} de ${total}`); fireEvent.pointerUp(bar); expect(slide.querySelector('.z-hora')).toBeNull();
+  fireEvent.keyDown(document.body, { key: ' ' }); expect(slide.querySelector('.z-parado')).toBeNull();
+}, 20_000);

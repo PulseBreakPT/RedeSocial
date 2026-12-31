@@ -27,3 +27,23 @@ it('uma história pública envia-se a um amigo a partir do rodapé, e a históri
   await waitFor(async () => { const chats = await rpc('getChats'); expect(JSON.stringify(chats)).toContain('Anda ver esta história'); });
 }, 20_000);
 it.each([['para amigos', { audience: 'amigos' }], ['que se vê uma só vez', { audience: 'publico', once: true }]] as const)('uma história %s não se pode passar adiante', async (_, change) => { open(await reel(change)); expect(screen.queryByRole('button', { name: 'Enviar por mensagem' })).toBeNull(); expect(screen.getByRole('button', { name: 'Gosto' })).toBeTruthy(); });
+
+// ---------- ver e reagir ----------
+const heart = () => screen.getByRole('button', { name: 'Gosto', expanded: false });
+it('um toque no coração gosta; manter o dedo abre as seis reações e larga-lo não gosta', async () => {
+  open(await reel({ audience: 'amigos' })); const h = heart();
+  fireEvent.pointerDown(h, { button: 0 }); await waitFor(() => expect(screen.getByRole('group', { name: 'Reagir' })).toBeTruthy()); fireEvent.pointerUp(h); fireEvent.click(h);
+  expect(h.getAttribute('aria-pressed')).toBe('false'); expect(within(screen.getByRole('group', { name: 'Reagir' })).getAllByRole('button')).toHaveLength(6);
+  fireEvent.click(within(screen.getByRole('group', { name: 'Reagir' })).getAllByRole('button')[1]!); expect(screen.queryByRole('group', { name: 'Reagir' })).toBeNull(); expect(h.getAttribute('aria-pressed')).toBe('true');
+});
+it('o tempo não corre enquanto a fotografia não chega, e se ela falhar pode tentar-se outra vez', async () => {
+  const photo = { id: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', kind: 'foto' as const, name: 'x', size: 1, w: 9, h: 16 }; open(await reel({ audience: 'amigos', media: photo }));
+  const bar = () => document.querySelector<HTMLElement>('.h-ecra [style*="animation-play-state"]')!, img = async () => waitFor(() => { const i = document.querySelector('.h-base img'); if (!i) throw new Error('ainda não'); return i; });
+  expect(bar().style.animationPlayState).toBe('paused'); fireEvent.load(await img()); expect(bar().style.animationPlayState).toBe('running');
+  fireEvent.error(await img()); expect(screen.getByRole('alert').textContent).toContain('Não conseguimos abrir esta história'); expect(bar().style.animationPlayState).toBe('paused');
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar outra vez' })); expect(screen.queryByRole('alert')).toBeNull(); fireEvent.load(await img()); expect(bar().style.animationPlayState).toBe('running');
+});
+it('o nome leva ao perfil de quem a contou', async () => { const r = await reel({}); open(r); expect(screen.getByRole('link', { name: `Perfil de ${r.author.name}` }).getAttribute('href')).toBe(`/perfil/${r.author.handle}`); });
+it('nas minhas vê-se logo quem as pode ver e quanto tempo ainda ficam', async () => {
+  const r = await reel({ audience: 'proximos', until: Date.now() + 5 * 36e5 }), me = await rpc('getMe'); open({ ...r, author: me }); expect(screen.getByText('Amigos próximos, mais 5 h no ar')).toBeTruthy();
+});
