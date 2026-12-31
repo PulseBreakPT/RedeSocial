@@ -18,7 +18,7 @@ import './recordar.css';
 type Moment = Out<'getTimeline'>['items'][number];
 /** Deixa de aparecer nas memórias. Nada se apaga e dá para voltar atrás. */
 export async function forget(id: string, on = true) {
-  try { await rpc('hideMemory', { id, on }); const { touch } = await import('../api/queries'); touch('posts'); toast(on ? t('Combinado, já não lembramos isto.') : t('Combinado, voltamos a lembrar isto.'), on ? { action: { label: t('Voltar atrás'), run: () => void forget(id, false) } } : {}); } catch (e) { toast((e as Error).message); }
+  try { await rpc('hideMemory', { id, on }); const { touch } = await import('../api/queries'); touch('posts'); toast(on ? t('Já não lembramos isto.') : t('Voltamos a lembrar isto.'), on ? { action: { label: t('Voltar atrás'), run: () => void forget(id, false) } } : {}); } catch (e) { toast((e as Error).message); }
 }
 /** O que se pode esconder numa publicação ou num encontro. */
 export const hides = (id: string, people: { id: string; name: string }[]) => [{ label: t('Não lembrar isto'), icon: EyeOff, run: () => void forget(id) }, ...people.slice(0, 4).map((p) => ({ label: t('Não lembrar {name}', { name: firstName(p.name) }), note: t('O que tiveres com esta pessoa deixa de aparecer aqui'), icon: EyeOff, run: () => void forget(p.id) }))];

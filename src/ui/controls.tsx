@@ -84,9 +84,9 @@ const s = stylex.create({
   heading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 16px', minHeight: 32 },
   h2: { fontSize: 20, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.03em', color: c.ink },
   h2Small: { fontSize: 16, letterSpacing: '-.02em' },
-  empty: { display: 'grid', justifyItems: 'center', gap: 8, paddingBlock: 32, paddingInline: 24, textAlign: 'center', color: c.muted, fontSize: 16, lineHeight: 1.45 },
+  empty: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, paddingBlock: 24, paddingInline: 24, color: c.muted, fontSize: 16, lineHeight: 1.45 },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },
-  emptyAction: { marginTop: 12 },
+  emptyAction: { flexShrink: 0 },
   figure: { fontFamily: font.figures, fontWeight: 600, fontVariantNumeric: 'tabular-nums' },
   hideOnPhone: { display: { default: 'inline-flex', [bp.phone]: 'none' } },
 });
@@ -202,9 +202,9 @@ export const FACE_TONES = FACES;
 export function Empty({ icon, title, children, action, image }: { image?: string | undefined; icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div data-mar="vazio" {...stylex.props(s.empty)}>
-      {image ? <img src={image} alt="" width={100} height={100} loading="lazy" decoding="async" /> : <span aria-hidden className="vz-fig"><i /><i /><b><Icon as={icon} size={24} /></b></span>}
-      <h2 {...stylex.props(s.h2)}>{title}</h2>
-      {children && <p {...stylex.props(s.emptyText)}>{children}</p>}
+      {image ? <img src={image} alt="" width={100} height={100} loading="lazy" decoding="async" /> : <span aria-hidden className="vz-sinal"><Icon as={icon} size={28} /></span>}
+      <div className="vz-diz"><h2 {...stylex.props(s.h2)}>{title}</h2>
+        {children && <p {...stylex.props(s.emptyText)}>{children}</p>}</div>
       {action && <div {...stylex.props(s.emptyAction)}>{action}</div>}
     </div>
   );

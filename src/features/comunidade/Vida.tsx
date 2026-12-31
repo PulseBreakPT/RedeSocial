@@ -38,7 +38,7 @@ export function APorta({ g }: { g: Group }) {
   </ul></Stack></Pad></Card>;
 }
 /** As regras leem-se uma vez, antes da primeira publicação. Até lá cabem numa linha. */
-export const PorAlinhar = ({ g }: { g: Group }) => <div className="g-alinhar" style={INK}><button type="button" onClick={() => void readRules(g.id)}><i><Icon as={UserRoundCheck} size={20} /></i><span><b>{t('Antes da tua primeira publicação')}</b><small>{g.rules.length === 1 ? t('Lê a regra da casa e diz que alinhas.') : t('Lê as {n} regras da casa e diz que alinhas.', { n: g.rules.length })}</small></span><em>{t('Ler')}</em></button></div>;
+export const PorAlinhar = ({ g }: { g: Group }) => <div className="g-alinhar" style={INK}><button type="button" onClick={() => void readRules(g.id)}><i><Icon as={UserRoundCheck} size={20} /></i><span><b>{t('Antes da tua primeira publicação')}</b><small>{g.rules.length === 1 ? t('Lê a regra e aceita.') : t('Lê as {n} regras da casa e diz que alinhas.', { n: g.rules.length })}</small></span><em>{t('Ler')}</em></button></div>;
 /** Um só conselho de cada vez a quem cuida da casa, e com o gesto ao lado. */
 export function Conselho({ g, meet, open }: { g: Group; meet: () => void; open: (v: 'canais' | 'membros') => void }) {
   const quiet = !!g.latest && Date.now() - g.latest.at > 30 * 864e5, page = !!pageOf(g);

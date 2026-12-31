@@ -20,7 +20,7 @@ import { hideFrom, retag } from './PostMore';
 
 const SEES: [Audience, string][] = [['publico', 'Toda a gente, também quem ainda não conheces'], ['amigos', 'Só os teus amigos'], ['proximos', 'Só quem está nos teus amigos próximos'], ['eu', 'Fica no teu perfil, mas só tu a vês']];
 function Audiences({ post, onClose }: { post: Post; onClose: () => void }) {
-  const edit = useDo('editPost', { ok: t('Combinado, já mudámos quem pode ver.'), done: onClose });
+  const edit = useDo('editPost', { ok: t('Já mudámos quem pode ver.'), done: onClose });
   return <Dialog title={t('Quem pode ver')} onClose={onClose}><ul>{SEES.map(([k, say]) => <Row key={k} flat lead={<Icon as={AUDIENCE[k][1]} />} title={t(AUDIENCE[k][0])} sub={t(say)} onClick={() => (k === post.audience ? onClose() : edit.mutate({ id: post.id, audience: k }))}>{k === post.audience && <Icon as={Check} />}</Row>)}</ul></Dialog>;
 }
 export const openAudience = (post: Post) => show((close) => <Audiences post={post} onClose={close} />);
@@ -49,7 +49,7 @@ export async function endPoll(post: Post, go: () => void) { if (await ask({ titl
 
 /** O que mandei esconder, para mudar de ideias. */
 function Hidden({ onClose }: { onClose: () => void }) {
-  const { data, error } = useGet('getHidden'), back = useDo('notInterested', { ok: t('Combinado, volta a poder aparecer.') }), person = useDo('unhidePerson', { ok: t('Volta às sugestões.'), also: ['posts'] }), all = useDo('unhideAll', { ok: t('Pedido de reposição concluído.') }), none = data && !data.posts.length && !data.people.length, limited = !!data && data.posts.length + data.people.length > 100, restore = t(limited ? 'Repor até 100' : 'Repor apresentados');
+  const { data, error } = useGet('getHidden'), back = useDo('notInterested', { ok: t('Volta a poder aparecer.') }), person = useDo('unhidePerson', { ok: t('Volta às sugestões.'), also: ['posts'] }), all = useDo('unhideAll', { ok: t('Pedido de reposição concluído.') }), none = data && !data.posts.length && !data.people.length, limited = !!data && data.posts.length + data.people.length > 100, restore = t(limited ? 'Repor até 100' : 'Repor apresentados');
   return <Dialog title={t('O que escondeste')} onClose={onClose} foot={data && !none && <Button disabled={all.isPending} onClick={async () => { if (await ask({ title: t(limited ? 'Repor até 100 itens apresentados?' : 'Repor os itens apresentados?'), yes: restore })) all.mutate({ ids: [...data.posts.map((p) => p.id), ...data.people.map((p) => p.who.id)].slice(0, 100) }); }}>{restore}</Button>}>{error ? <Text>{error.message}</Text> : !data ? <RowsSkeleton /> : none ? <Empty icon={EyeOff} title={t('Não escondeste nada')}>{t('Se disseres que alguma coisa não te interessa, fica aqui, para poderes voltar atrás.')}</Empty> : <Stack>
     {data.posts.length > 0 && <div><Text kind="strong">{t('Publicações')}</Text><ul>{data.posts.map((p) => <Row key={p.id} flat lead={<Avatar who={p.who} size={40} />} title={p.who.name} sub={`${p.text}, ${ago(p.at)}`}><Button small onClick={() => back.mutate({ id: p.id, undo: true })}>{t('Repor')}</Button></Row>)}</ul></div>}
     {data.people.length > 0 && <div><Text kind="strong">{t('Sugestões de pessoas')}</Text><ul>{data.people.map((p) => <Row key={p.who.id} flat lead={<Avatar who={p.who} size={40} />} title={p.who.name} sub={ago(p.at)}><Button small onClick={() => person.mutate({ who: p.who.id })}>{t('Repor')}</Button></Row>)}</ul></div>}

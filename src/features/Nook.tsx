@@ -13,7 +13,7 @@ export function Nook({ me, posts, edit, open = !posts }: { me: Me; posts: number
   const [expanded, setExpanded] = useState(open);
   const [seen, setSeen] = useHabit<'sim' | 'nao'>('cantinho', 'sim', ['sim', 'nao']);
   const all: [LucideIcon, string, string, boolean, () => void][] = [
-    [Camera, t('A tua cara'), t('Para te reconhecerem logo'), !!me.photo, edit], [Quote, t('Uma frase tua'), t('O que dirias à porta de casa'), !!me.bio, edit], [MapPin, t('A tua terra'), t('Aproxima-te de quem é de lá'), !!me.city, edit], [Briefcase, t('O que fazes'), t('Dá sempre conversa'), !!me.work, edit], [PenLine, t('A primeira publicação'), t('Um olá já chega'), posts > 0, () => openComposer('texto')],
+    [Camera, t('A tua cara'), t('Para te reconhecerem logo'), !!me.photo, edit], [Quote, t('Uma frase tua'), t('Aparece por baixo do teu nome'), !!me.bio, edit], [MapPin, t('A tua terra'), t('Aproxima-te de quem é de lá'), !!me.city, edit], [Briefcase, t('O que fazes'), t('Trabalho ou estudos'), !!me.work, edit], [PenLine, t('A primeira publicação'), t('Texto, fotografia ou vídeo'), posts > 0, () => openComposer('texto')],
   ], done = all.filter((k) => k[3]).length;
   if (seen === 'nao' || done === all.length) return null;
   return <Card label={t('Completa o teu perfil')}>
