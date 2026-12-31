@@ -60,7 +60,7 @@ export function FriendButton({ who, small }: { who: Person; small?: boolean }) {
     { label: t('Nós os dois'), note: t('O que foram deixando um ao outro'), icon: HeartHandshake, to: `/nos/${who.handle}` }, { label: t('Apresentar a outro amigo'), icon: UsersRound, run: () => introduce(who) },
     { label: t('Deixar de ser amigo'), icon: UserRoundX, danger: true, run: () => void leave() },
   ]} />;
-  return state === 'nenhum' ? <Button small={small} variant="yes" icon={UserRoundPlus} onClick={() => set(true)}>{t('Adicionar')}</Button> : null;
+  return state === 'nenhum' ? <Button small={small} variant="primary" icon={UserRoundPlus} onClick={() => set(true)}>{t('Adicionar')}</Button> : null;
 }
 export const FollowButton = ({ who, small }: { who: Person; small?: boolean }) => { const go = useDo('follow', { also: ['posts', 'reels'] }), [on, wish, drop] = useSoon(who.following); return who.friendship === 'eu' ? null : <Button small={small} aria-pressed={on} onClick={() => { wish(!on); go.mutate({ who: who.id, on: !on }, { onError: drop }); }}>{on ? t('A seguir') : t('Seguir')}</Button>; };
 

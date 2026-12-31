@@ -20,7 +20,7 @@ function RoleForm({old,copy,onClose}:{old?:StaffRoleRow;copy?:boolean;onClose:()
    <Text kind="muted">As permissões aplicam-se imediatamente. Liga apenas as necessárias para o cargo.</Text>
    {CAPABILITIES.map(p=><CheckRow key={p} label={CAPABILITY_LABEL[p]} checked={permissions.includes(p)} onChange={on=>setPermissions(on?[...permissions,p]:permissions.filter(k=>k!==p))}/>)}
    <Field label="Motivo" value={reason} onChange={e=>setReason(e.target.value)} maxLength={300} hint={whyHint}/>
-   <Line wrap end><Button onClick={onClose}>Cancelar</Button><Button variant="yes" disabled={save.isPending||name.trim().length<2||reason.trim().length<5||!permissions.length} onClick={()=>save.mutate({...(old&&!copy?{id:old.id,version:old.version}:{}),name,permissions,reason})}>Guardar cargo</Button></Line>
+   <Line wrap end><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={save.isPending||name.trim().length<2||reason.trim().length<5||!permissions.length} onClick={()=>save.mutate({...(old&&!copy?{id:old.id,version:old.version}:{}),name,permissions,reason})}>Guardar cargo</Button></Line>
  </Stack></Dialog>;
 }
 function Remove({role,onClose}:{role:StaffRoleRow;onClose:()=>void}) {

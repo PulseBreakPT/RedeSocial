@@ -35,7 +35,7 @@ export function DeadEnd({ page, icon, title, action, above, after, children }: {
 /** Mais do mesmo autor, a seguir a uma publicação. */
 export function MoreOf({ who, skip }: { who: Person; skip: string }) {
   const posts = useInfiniteQuery(pages('getPosts', { author: who.id })).data?.pages[0]?.items.filter((p) => p.id !== skip).slice(0, 6) ?? [], mine = who.friendship === 'eu';
-  return posts.length ? <Card><Pad><Heading action={<GoButton small variant="text" to={`/perfil/${who.handle}`}>{t('Ver perfil')}</GoButton>}>{mine ? t('Mais publicações tuas') : t('Mais de {name}', { name: firstName(who.name) })}</Heading></Pad><Mosaic posts={posts} /></Card> : null;
+  return posts.length ? <Card><Pad><Heading action={<GoButton small variant="text" to={`/perfil/${who.handle}`}>{t('Ver perfil')}</GoButton>}>{mine ? t('Mais publicações tuas') : t('Mais de {name}', { name: firstName(who.name) })}</Heading></Pad><Mosaic posts={imagensPrimeiro(posts)} /></Card> : null;
 }
 /** Há quanto tempo cá estou, e o que já juntei. */
 export function MyTime() {

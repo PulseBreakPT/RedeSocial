@@ -26,5 +26,5 @@ export const Rules = ({ rules }: { rules: string[] }) => <ol style={{ display: '
 export const agree = (id: string) => rpc('agreeRules', { id }).then(() => touch('groups'));
 export async function readRules(id: string) {
   const g = await rpc('getGroup', { id }); if (!g.agree) return true;
-  return new Promise<boolean>((done) => show((close) => { const end = (ok: boolean) => { close(); done(ok); }; return <Dialog title={t('As regras de {name}', { name: g.name })} onClose={() => end(false)} foot={<Button variant="yes" onClick={() => void agree(id).then(() => end(true), () => end(false))}>{t('Alinho nestas regras')}</Button>}><Rules rules={g.rules} /></Dialog>; }));
+  return new Promise<boolean>((done) => show((close) => { const end = (ok: boolean) => { close(); done(ok); }; return <Dialog title={t('As regras de {name}', { name: g.name })} onClose={() => end(false)} foot={<Button variant="primary" onClick={() => void agree(id).then(() => end(true), () => end(false))}>{t('Alinho nestas regras')}</Button>}><Rules rules={g.rules} /></Dialog>; }));
 }

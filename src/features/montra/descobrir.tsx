@@ -1,9 +1,8 @@
 import { CalendarDays, Coffee, Footprints, MapPin, MessagesSquare, Music, Search, Shuffle, UsersRound, Utensils, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
-import type { Group } from '../../../core/types';
 import { useGet, usePages } from '../../api/queries';
 import { t } from '../../lib/i18n';
-import { ago, firstName, plural } from '../../lib/util';
+import { plural } from '../../lib/util';
 import { Avatar, Button, Go, Icon, IconButton } from '../../ui/controls';
 import { openComposer } from '../../layout/composer-state';
 import { openPlan } from '../gather';
@@ -22,11 +21,6 @@ export function Sorte() {
     {g && <Go to={`/grupos/${g.id}`} data-mar="capa" className={paper(g.tone).paper}><Avatar who={g} size={64} square /><em>{t('Comunidade')}</em><b>{g.name}</b><small>{plural(g.members, 'membro', 'membros')}</small></Go>}
     {e && <Go to={`/eventos/${e.id}`} data-mar="capa" className={paper(e.tone).paper}><span><Icon as={CalendarDays} size={40} /></span><em>{t('Encontro')}</em><b>{e.name}</b><small>{new Date(e.at).toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })}</small></Go>}
   </div></div></Board>;
-}
-/** A última coisa dita em cada comunidade minha, como quem espreita à porta. */
-export function Conversas({ list }: { list: Group[] }) {
-  const said = list.filter((g) => g.joined && g.latest?.text).sort((a, b) => b.latest!.at - a.latest!.at).slice(0, 8);
-  return said.length > 1 && <Board title={t('O que se anda a dizer')}><ul className="m-fila">{said.map((g) => <li key={g.id}><Go to={`/p/${g.latest!.id}`} className="m-cartao"><span className="m-quem"><Avatar who={g} size={40} square /><span><b>{g.name}</b><small className="m-uma">{firstName(g.latest!.who.name)}, {ago(g.latest!.at).toLowerCase()}</small></span></span><span className="m-fala"><span>{g.latest!.text}</span></span></Go></li>)}</ul></Board>;
 }
 const PLANS: [string, string, LucideIcon, string][] = [['Café', 'Um café ao fim da tarde', Coffee, 'Uma hora chega'], ['Jantar', 'Jantar cá em casa', Utensils, 'Cada um leva uma coisa'], ['Passeio', 'Uma caminhada', Footprints, 'De manhã, com calma'], ['Jogos', 'Noite de jogos', MessagesSquare, 'Cartas ou tabuleiro'], ['Música', 'Ouvir música ao vivo', Music, 'Há sempre qualquer coisa']];
 /** Ideias para juntar gente: um toque abre o convite já começado. */

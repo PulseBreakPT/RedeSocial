@@ -33,7 +33,7 @@ export function EditProfile({ me, onClose }: { me: Me; onClose: () => void }) {
   const leave = async () => { if (saving.current || (changed && await ask({ title: t('Sair sem guardar?'), text: t('O que mudaste no perfil perde-se.'), yes: t('Sair sem guardar'), no: t('Continuar a editar'), bad: true }) === false)) return false; onClose(); return true; };
   const save = useDo('updateProfile', { quiet: true, ok: t('O teu perfil já está como querias.'), also: ['people', 'posts', 'reels', 'chats'], done: onClose }), up = async (k: 'photo' | 'cover', max: number) => { const file = k === 'photo' ? await pickFace() : (await pick('image/*'))[0]; if (!file) return; setBusy(true); try { set({ [k]: (await send(file, { max })).id }); } catch (e) { toast((e as Error).message); } setBusy(false); };
   return (
-    <Dialog quiet title={t('Editar perfil')} onRequestClose={() => void leave()} onClose={onClose} foot={<><Button onClick={() => void leave()}>{t('Cancelar')}</Button><Button onClick={() => { if (look && !form.current?.checkValidity()) setLook(false); }} type="submit" form="perfil" variant="yes" disabled={busy || stage !== null || save.isPending}>{t('Guardar')}</Button></>}>
+    <Dialog quiet title={t('Editar perfil')} onRequestClose={() => void leave()} onClose={onClose} foot={<><Button onClick={() => void leave()}>{t('Cancelar')}</Button><Button onClick={() => { if (look && !form.current?.checkValidity()) setLook(false); }} type="submit" form="perfil" variant="primary" disabled={busy || stage !== null || save.isPending}>{t('Guardar')}</Button></>}>
       <form ref={form} id="perfil" onSubmit={async (e: FormEvent) => {
         e.preventDefault();
         if (saving.current || busy) return;
