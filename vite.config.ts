@@ -60,8 +60,9 @@ export default defineConfig({
     // Soltos eram 117 pedidos na primeira visita ao Início. Uma página continua a trazer só o que lhe faz falta (ver scripts/budget.mjs).
     rolldownOptions: { output: { chunkFileNames: (k) => `assets/${short(k.name)}-[hash].js`, assetFileNames: (k) => `assets/${short(k.names[0] ?? 'ficheiro')}-[hash][extname]`, codeSplitting: { groups: [
       { name: 'arranque', tags: ['$initial'], test: /^(?!.*(index\.html|\/src\/main\.tsx))/, priority: 3 },
-      { name: 'comum', test: /\/(src|core)\/|lucide-react/, minShareCount: 20, priority: 2 },
-      { name: 'icones', test: /lucide-react\/dist\/esm\/icons\//, minShareCount: 2, priority: 1 },
+      // As peças de cada página ficam com elas: a folha da montra não pode pesar em quem não as abre.
+      { name: 'comum', test: /^(?!.*features\/montra\/).*(\/(src|core)\/|lucide-react)/, minShareCount: 24, priority: 2 },
+      { name: 'icones', test: /lucide-react\/dist\/esm\/icons\//, minShareCount: 3, priority: 1 },
     ] } } },
   },
   test: { environment: 'jsdom', maxWorkers:4, testTimeout:20000, hookTimeout:20000, include: ['{src,core,server}/**/*.test.{ts,tsx}'] },

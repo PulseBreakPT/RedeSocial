@@ -1,3 +1,4 @@
+import { Estrear } from '../features/montra/momentos';
 import { DeadEnd } from '../features/society';
 import { FaceRail } from '../features/social';
 import { paper } from '../features/paper';
@@ -37,6 +38,7 @@ export default function SoundPage() {
       <Columns side={<Aside />}>{!data || !so ? <PostSkeleton count={1} /> : <>{!so.music && so.media && <Follow m={so.media} on={on} />}
         <Card><Pad><Heading>{t('O original')}</Heading></Pad><Mosaic posts={[data.from]} to={(p) => `/videos?v=${p.id}`} /></Card>
         <Card><Pad><Heading action={data.items.length > 2 && <Select compact label={t('Ordem')} value={sort} onChange={setSort} options={[['novos', t('Mais recentes')], ['vistos', t('Com mais reações')]]} />}>{t('Quem o usou')}</Heading></Pad>{data.items.length ? <Mosaic posts={sort === 'novos' ? data.items : [...data.items].sort((a, b) => (b.likes ?? 0) + b.commentCount - (a.likes ?? 0) - a.commentCount)} to={(p) => `/videos?v=${p.id}`} /> : <Empty icon={Clapperboard} title={t('Ainda ninguém pegou nele')}>{data.from.canDuet ? t('Podes ser tu a estreá-lo.') : t('Quem fez este vídeo prefere que não o usem.')}</Empty>}</Card>
+        {data.from.canDuet && <Estrear from={data.from} name={name} />}
         <FaceRail title={t('Quem já o usou')} people={[...new Map(data.items.map((k) => [k.author.id, k.author])).values()]} />
         <Card><Pad><Heading>{t('Outros sons')}</Heading><SoundList skip={so.id} /></Pad></Card></>}</Columns>
     </Page>

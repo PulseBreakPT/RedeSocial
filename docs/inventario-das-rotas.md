@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as páginas onde se vê.
+São 48 rotas, 171 melhorias diferentes e 291 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -23,6 +23,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 ### Vídeos · `/videos`
 
 - Por cima do vídeo vê-se que amigos gostaram, com as caras.
+- Num ecrã largo, os quatro vídeos que vêm a seguir ficam à esquerda, a um toque.
 
 ### Explorar · `/explorar`
 
@@ -42,6 +43,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 
 - Mostra as caras de quem mais fala da etiqueta.
 - No fim, os outros assuntos de que se fala.
+- Três maneiras de pegar na etiqueta: perguntar, dar uma dica ou mostrar o que se fez.
 
 ### Publicação · `/p/:id`
 
@@ -49,12 +51,14 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
 - Um fio lê-se seguido, com uma linha a ligar as partes.
+- Mostra quem entrou na conversa e quantas vezes falou.
 
 ### Som · `/som/:id`
 
 - Mostra as caras de quem já usou o som.
 - Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+- Três ideias para estrear o som, que abrem o vídeo já com ele.
 
 ## Tu
 
@@ -91,6 +95,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
 - Sem histórias, mostra o que se anda a contar.
+- Ainda sem histórias, mostra o mês em calendário, à espera da primeira.
 
 ### Recordações · `/memorias`
 
@@ -106,6 +111,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - Por baixo do nome da página, no telemóvel, a barra diz o que lá se passa.
 - Enquanto ninguém respondeu, mostra o que há para ver.
 - A procura abre-se por um botão ao lado dos dias, e as respostas começam mais acima.
+- As perguntas da semana em cartões, com as respostas e a hipótese de as levar a um amigo.
 
 ### Notificações · `/notificacoes`
 
@@ -141,6 +147,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
 - As duas caras vêm em grande, e os botões cabem numa só linha no telemóvel.
 - Só conta as reações e os comentários que já houve; sem nenhum, não mostra zeros.
+- Os marcos da amizade numa linha, com a data do próximo, e o que dá para fazer a dois à vista.
 
 ## Comunidades e encontros
 
@@ -177,6 +184,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - Quem não administra tem um botão para voltar à comunidade.
 - Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+- Um anel mostra o que falta à comunidade para receber bem quem chega.
 
 ### Canal · `/grupos/:id/canais/:chat`
 
@@ -199,6 +207,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
 - Quem vai aparece logo a seguir ao dia e ao sítio.
+- Quem vai ou talvez vá tem uma lista do que falta tratar antes do encontro.
 
 ## Conversas
 
@@ -242,6 +251,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - O topo diz quantos diretos estão a acontecer.
 - As maneiras de começar vêm em linhas, com a de marcar para depois.
 - Os amigos que estão por cá aparecem em fila, com a nota de cada um e botão de mensagem.
+- Seis temas para quem não sabe de que falar, com o nome já escrito.
 
 ### Direto · `/direto/:id`
 
@@ -274,15 +284,18 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - Sem casos, uma mensagem calma em vez de um espaço vazio.
 - Os botões de mudar de página só aparecem quando há mais páginas.
 - Os filtros ficam todos numa fila, e «Limpar filtros» só aparece quando há algum escolhido.
+- Com a fila vazia, explica em três passos como se trata de um caso.
 
 ### Administração · `/administracao`
 
 - As caras de quem chegou há pouco, com há quanto tempo.
+- Atalhos para as secções mais usadas, só as que a pessoa pode abrir.
 
 ### Página que não existe · `*`
 
 - Quando não dá para abrir, explica porquê e mostra os amigos que estão por cá, com botão de mensagem.
 - No mesmo caso, mostra publicações em mosaico e duas comunidades a descobrir.
+- Mostra os sítios principais, para quem se perdeu.
 
 ## Textos que se abrem sem conta
 
@@ -296,6 +309,8 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - Diz quantos minutos demora a ler.
 - Uma fila de atalhos salta para cada parte.
 - Cada título tem uma ligação própria.
+- Quatro caminhos para começar.
+- Dá para aumentar a letra, ouvir o texto em voz alta e imprimir.
 
 ### Ajuda · `/ajuda`
 
@@ -306,6 +321,8 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - No fim, um botão volta ao topo.
 - Diz quantas respostas há.
 - Uma fila de atalhos salta para cada tema.
+- O que mais se pergunta aparece antes das categorias.
+- Dá para aumentar a letra, ouvir o texto em voz alta e imprimir.
 
 ### Privacidade · `/privacidade`
 
@@ -318,6 +335,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - A data de entrada em vigor passou para o cabeçalho.
 - Uma fila de atalhos salta para cada parte.
 - Cada título tem uma ligação própria.
+- Dá para aumentar a letra, ouvir o texto em voz alta e imprimir.
 
 ### Termos · `/termos`
 
@@ -330,6 +348,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - A data de entrada em vigor passou para o cabeçalho.
 - Uma fila de atalhos salta para cada parte.
 - Cada título tem uma ligação própria.
+- Dá para aumentar a letra, ouvir o texto em voz alta e imprimir.
 
 ### Regras da comunidade · `/regras`
 
@@ -342,6 +361,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - A data de entrada em vigor passou para o cabeçalho.
 - Uma fila de atalhos salta para cada parte.
 - Cada título tem uma ligação própria.
+- Dá para aumentar a letra, ouvir o texto em voz alta e imprimir.
 
 ### Cookies · `/cookies`
 
@@ -354,6 +374,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - A data de entrada em vigor passou para o cabeçalho.
 - Uma fila de atalhos salta para cada parte.
 - Cada título tem uma ligação própria.
+- Dá para aumentar a letra, ouvir o texto em voz alta e imprimir.
 
 ### Direitos de autor · `/direitos-de-autor`
 
@@ -365,6 +386,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - Diz quantos minutos demora a ler.
 - Uma fila de atalhos salta para cada parte.
 - Cada título tem uma ligação própria.
+- Dá para aumentar a letra, ouvir o texto em voz alta e imprimir.
 
 ### Contactos · `/contactos`
 
@@ -377,6 +399,8 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - A data de entrada em vigor passou para o cabeçalho.
 - Uma fila de atalhos salta para cada parte.
 - Cada título tem uma ligação própria.
+- Pergunta de que se precisa e leva ao caminho certo, com o 112 em primeiro lugar.
+- Dá para aumentar a letra, ouvir o texto em voz alta e imprimir.
 
 ### Aviso legal · `/aviso-legal`
 
@@ -389,6 +413,7 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - A data de entrada em vigor passou para o cabeçalho.
 - Uma fila de atalhos salta para cada parte.
 - Cada título tem uma ligação própria.
+- Dá para aumentar a letra, ouvir o texto em voz alta e imprimir.
 
 ### Licenças · `/licencas`
 
@@ -400,6 +425,8 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - Uma fila de atalhos salta para cada parte.
 - Página nova com o autor e a licença de todas as letras e de todo o código.
 - Cada peça abre o aviso e o texto da licença no próprio sítio.
+- Dá para procurar uma peça de código ou uma licença.
+- Dá para aumentar a letra, ouvir o texto em voz alta e imprimir.
 
 ### Denunciar · `/denunciar`
 
@@ -410,12 +437,15 @@ São 48 rotas, 151 melhorias diferentes e 261 contando cada uma em todas as pág
 - No fim, um botão volta ao topo.
 - Um parágrafo explica o que acontece à denúncia e para que serve o código.
 - Diz logo que não é preciso conta e que uma pessoa a lê.
+- Dá para aumentar a letra e imprimir.
 
 ### Apagar conta · `/apagar-conta`
 
 - Recurso web dedicado ao apagamento de conta, com instruções independentes da instalação Android.
 - Formulário de apagamento direto reutiliza os controlos de autenticação e autorização do servidor.
 - O percurso de autenticação preserva a intenção explícita de retornar à página de apagamento.
+- Antes de apagar, lembra a cópia dos dados, a pausa e a privacidade.
+- Dá para aumentar a letra e imprimir.
 
 ### Ver sem conta · `/ver/:token`
 

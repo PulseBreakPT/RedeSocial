@@ -1,4 +1,5 @@
 // O dia da rede num relance: primeiro o que espera por alguém, depois os números.
+import { AtalhosDaEquipa } from '../montra/portas';
 import { FaceRail } from '../social';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, CircleCheck, TriangleAlert } from 'lucide-react';
@@ -44,6 +45,7 @@ export function Overview({mode = 'overview'}: {mode?: 'overview' | 'stats'}) {
       </Panel>
       {mode === 'overview' && <div className="av-side"><Todo d={d} />{audit && <div className="av-late"><Panel title={t('Últimos passos')} calm action={<Go to="/administracao?ver=registo" className="av-more">{t('Ver tudo')}</Go>}><Lines list={d.log.slice(0, 4)} small /></Panel></div>}</div>}
     </div>
+    {mode === 'overview' && <AtalhosDaEquipa />}
     <div className="av-two">
       <div className="av-pile">{mode === 'overview' && <Panel title={t('Como a equipa responde')} sub={t('Casos decididos nos últimos {n} dias', { n })}><Facts list={[[t('Decididos'), count(d.care.decided)], [t('Metade em menos de'), lasted(d.care.median)], [t('No próprio dia'), d.care.day === null ? '—' : `${d.care.day}%`, t('até 24 horas')], [t('Voltámos atrás'), `${d.care.turned}`, t('de {n}', { n: plural(d.care.answered, 'recurso', 'recursos') })]]} />{d.care.reasons.length > 0 && <><Text kind="strong">{t('Do que nos avisaram')}</Text><Bars list={d.care.reasons.slice(0, 6).map((r) => [t(REASON[r.reason as keyof typeof REASON] ?? r.reason), r.n])} /></>}</Panel>}{insights && <Health />}</div>
       <Panel title={t('A que horas há mais gente')} sub={t('Publicações, comentários e mensagens, só em soma')}><Hours week={d.week} /></Panel>

@@ -45,9 +45,9 @@
 
 /* O anel e a lista do que falta */
 .m-anel { display: flex; align-items: center; gap: 16px; }
-.m-anel svg { flex: none; rotate: -90deg; }
-.m-anel circle { fill: none; stroke: var(--hover); stroke-width: 8; }
-.m-anel circle + circle { stroke: var(--act); stroke-linecap: round; transition: stroke-dashoffset .5s; }
+.m-volta { flex: none; } .m-volta svg { rotate: -90deg; }
+.m-volta circle { fill: none; stroke: var(--hover); stroke-width: 8; }
+.m-volta circle + circle { stroke: var(--act); stroke-linecap: round; transition: stroke-dashoffset .5s; }
 .m-volta { position: relative; display: grid; place-items: center; }
 .m-volta > b { position: absolute; font: 700 20px/1 Manrope, system-ui, sans-serif; color: var(--ink); }
 .m-linhas { display: grid; gap: 4px; margin-top: 12px; }
