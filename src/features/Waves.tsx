@@ -8,12 +8,12 @@ import { fire } from '../api/queries';
 import { onLive } from '../layout/live';
 import { t } from '../lib/i18n';
 import { firstName } from '../lib/util';
-import { IconButton } from '../ui/controls';
+import { Icon } from '../ui/controls';
 
 const rise = stylex.keyframes({ from: { transform: 'translateY(20px) scale(.6)', opacity: 0 }, '12%': { transform: 'translateY(0) scale(1.1)', opacity: 1 }, '80%': { opacity: 1 }, to: { transform: 'translateY(-240px) scale(1)', opacity: 0 } });
 const s = stylex.create({
-  layer: { position: 'absolute', zIndex: 3, inset: 0, overflow: 'hidden', pointerEvents: 'none' }, one: { position: 'absolute', bottom: 90, display: 'grid', justifyItems: 'center', gap: 2, fontSize: 39, lineHeight: 1, animationName: rise, animationDuration: '2.8s', animationTimingFunction: 'cubic-bezier(.3,.3,.1,1)', animationFillMode: 'forwards' }, who: { paddingBlock: 3, paddingInline: 8, borderRadius: 12, backgroundColor: '#0f1117cc', color: '#ffffff', fontSize: 12, fontWeight: 600 },
-  tray: { position: 'absolute', zIndex: 4, bottom: '100%', left: '50%', translate: '-50% 0', display: 'flex', gap: 2, padding: 6, borderRadius: 99, backgroundColor: '#171a21', boxShadow: '0 0 0 1px #3b3f4b' }, pick: { width: 44, height: 44, borderRadius: '50%', fontSize: 25, lineHeight: 1, backgroundColor: { default: 'transparent', ':hover': '#2b2f3a' }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff' }, act: { width: 52, height: 52, borderRadius: '50%', color: '#ffffff', backgroundColor: { default: '#2b2f3a', ':hover': '#3b3f4b' } },
+  layer: { position: 'absolute', zIndex: 3, inset: 0, overflow: 'hidden', pointerEvents: 'none' }, one: { position: 'absolute', bottom: 136, display: 'grid', justifyItems: 'center', gap: 2, fontSize: 39, lineHeight: 1, animationName: rise, animationDuration: '2.8s', animationTimingFunction: 'cubic-bezier(.3,.3,.1,1)', animationFillMode: 'forwards' }, who: { paddingBlock: 3, paddingInline: 8, borderRadius: 12, backgroundColor: '#0f1117cc', color: '#ffffff', fontSize: 12, fontWeight: 600 },
+  tray: { position: 'absolute', zIndex: 4, bottom: 'calc(100% + 12px)', left: '50%', translate: '-50% 0', display: 'flex', gap: 2, padding: 6, borderRadius: 99, backgroundColor: '#171a21', boxShadow: '0 0 0 1px #3b3f4b' }, pick: { width: 44, height: 44, borderRadius: '50%', fontSize: 25, lineHeight: 1, backgroundColor: { default: 'transparent', ':hover': '#2b2f3a' }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: '#ffffff' },
 });
 type Emoji = In<'reactRoom'>['emoji'];
 const LIST: Emoji[] = ['👏', '😂', '❤️', '😮', '👍', '🎉'];
@@ -27,5 +27,5 @@ export function Waves({ room }: { room: Room }) {
 /** A barra onde está tem de ser `relative`: o tabuleiro abre-se por cima dela, ao meio. */
 export function WaveButton({ room }: { room: string }) {
   const [open, setOpen] = useState(false); useEffect(() => { if (!open) return; const k = setTimeout(() => setOpen(false), 6000), esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); }; addEventListener('keydown', esc); return () => { clearTimeout(k); removeEventListener('keydown', esc); }; }, [open]);
-  return <>{open && <span role="group" aria-label={t('Reagir')} {...stylex.props(s.tray)}>{LIST.map((e) => <button key={e} type="button" aria-label={t('Mandar {e}', { e })} onClick={() => fire('reactRoom', { id: room, emoji: e })} {...stylex.props(s.pick)}>{e}</button>)}</span>}<IconButton label={t('Reagir')} icon={SmilePlus} aria-expanded={open} style={s.act} onClick={() => setOpen(!open)} /></>;
+  return <>{open && <span role="group" aria-label={t('Reagir')} {...stylex.props(s.tray)}>{LIST.map((e) => <button key={e} type="button" aria-label={t('Mandar {e}', { e })} onClick={() => fire('reactRoom', { id: room, emoji: e })} {...stylex.props(s.pick)}>{e}</button>)}</span>}<button data-ui-chrome type="button" className="u-b" aria-label={t('Reagir')} aria-expanded={open} data-tom={open ? 'on' : undefined} onClick={() => setOpen(!open)}><i><Icon as={SmilePlus} size={24} /></i><em aria-hidden>{t('Reagir')}</em></button></>;
 }

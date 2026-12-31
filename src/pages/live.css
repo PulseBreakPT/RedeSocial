@@ -6,6 +6,12 @@
 .x-vias b { display: block; font: 700 25px/1.1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.045em; }
 .x-vias small { display: block; margin-top: 4px; color: #ffffffd9; font-size: 14px; }
 @media (max-width: 640px) { .q-fila > .x-vias { display: flex; gap: 8px; } .x-vias li { flex: 0 0 64%; scroll-snap-align: start; } .x-vias button { min-height: 140px; padding: 16px; } .x-vias i { padding: 16px; } .x-vias b { font-size: 20px; } }
-/* Quem assiste: caras lado a lado, em vez de uma lista comprida. */
 .q-plateia { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 4px 12px; padding: 0 8px 16px; }
 .q-plateia > li { border: 0; border-radius: 12px; }
+.q-plateia small { font-size: 14px; }
+/* Cartazes: cada direto é a cor e a cara de quem o faz. */
+.x-cartazes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 208px), 1fr)); gap: 12px; padding-top: 16px; }
+.x-cartaz { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; aspect-ratio: 4 / 5; padding: 16px; overflow: hidden; border-radius: 16px; } .x-cartaz::before { content: ''; position: absolute; z-index: -1; inset: 0; background: radial-gradient(70% 50% at 50% 40%, #ffffff29, #0000), linear-gradient(#0f111700 45%, #0f1117cc); }
+.x-cartaz .x-cara { position: absolute; left: 50%; top: 42%; border-radius: 50%; translate: -50% -50%; transition: scale .34s cubic-bezier(.3,.3,.1,1); } .x-cartaz:not([data-fim]) .x-cara { box-shadow: 0 0 0 4px #0f111766, 0 0 0 8px #e5484d; } .x-cartaz:hover .x-cara { scale: 1.06; }
+.x-selos { position: absolute; inset: 12px 12px auto; display: flex; justify-content: space-between; } .x-selos b { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 12px; border-radius: 99px; background: #0f1117a6; font-size: 13px; font-weight: 700; } .x-selos b[data-vivo] { background: #c8232c; }
+.x-cartaz strong { font: 700 20px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; overflow-wrap: anywhere; } .x-cartaz small { margin-top: 4px; color: #ffffffd9; font-size: 14px; } .x-cartaz:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
