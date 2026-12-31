@@ -69,3 +69,21 @@
   #topo-nome [data-separadores] > button { padding-inline: clamp(6px, 2.6vw, 12px); font-size: 1rem; letter-spacing: -.02em; }
 }
 @media (max-width: 370px) { #topo-nome [data-separadores] > button { font-size: .875rem; } }
+
+/* O Início lê-se corrido: uma folha só, com uma linha entre publicações, e as fotografias à largura toda. */
+[data-inicio] + div [data-fluxo] { --vao: 0px; align-content: start; overflow: clip; border-radius: 16px; background: var(--folha); }
+[data-inicio] + div [data-fluxo] > *, [data-inicio] + div [data-intervalo] > * { border-radius: 0; }
+[data-inicio] + div [data-fluxo] > * + *:not(:empty, [aria-hidden]), [data-inicio] + div [data-intervalo] > * + * { border-top: 1px solid var(--linha); }
+[data-inicio] + div [data-fluxo] article > div { border-radius: 0; }
+[data-inicio] + div [data-fluxo] > * + article > div { border-top: 1px solid var(--linha); }
+[data-inicio] + div [data-p] [data-media] { width: 100%; margin: 12px 0 0; border-radius: 0; box-shadow: none; }
+@media (min-width: 641px) { [data-inicio] + div [data-p] > :not([data-ficha]) [data-conteudo] > div > [data-media] { width: calc(100% + 52px); max-width: none; margin-left: -52px; } }
+/* Ao lado, listas soltas em vez de caixas. */
+@media (min-width: 1081px) {
+  [data-inicio] + div [data-painel] { padding: 12px 16px 16px; border-radius: 0; background: none; } [data-inicio] + div [data-pedido] button:last-of-type { background-color: light-dark(#fff, #2b2f3a); } [data-inicio] + div [data-painel] + [data-painel] { border-top: 1px solid light-dark(#d5dae4, #2b2f3a); }
+  /* As histórias mais baixas e os separadores na mesma linha: a primeira publicação aparece logo. */
+  [data-inicio] > div { position: relative; }
+  [data-inicio] :is([data-janela], .j-criar, .j-osso) { --w: 104px; height: 148px; } [data-inicio] [data-janela] .j-previa { padding: 48px 8px 32px; } [data-inicio] [data-janela] .j-previa > span { -webkit-line-clamp: 2; max-height: 2.6em; }
+  [data-inicio] [data-vistas] { position: absolute; top: 0; right: var(--margem); left: var(--margem); padding: 0; }
+  [data-inicio] .j-topo { height: 48px; } [data-inicio] .j-topo > * { visibility: hidden; }
+}

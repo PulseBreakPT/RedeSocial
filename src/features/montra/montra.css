@@ -83,7 +83,7 @@
 .m-portas { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 8px; }
 .m-portas :is(a, button) { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px; border-radius: 16px; background: var(--inset); text-align: left; transition: background-color .24s; }
 .m-portas :is(a, button):hover { background: var(--hover); }
-.m-portas i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--soft); color: var(--link); }
+.m-portas i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); }
 .m-portas span { display: grid; min-width: 0; }
 .m-portas b { font-weight: 600; color: var(--ink); }
 .m-portas small { font-size: 13px; color: var(--muted); }

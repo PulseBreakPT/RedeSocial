@@ -180,7 +180,7 @@ function Request({ chat, say }: { chat: Chat; say: (text: string) => void }) {
   return <section className="b-pedido" style={INK} aria-label={t('Pedido de conversa')}><div>{p && <Avatar who={p} size={60} />}<strong>{t('{name} quer falar contigo', { name: chat.name })}</strong></div>
     <ul>{facts.map(([icon, text]) => <li key={text} data-atento={icon === TriangleAlert || undefined}><Icon as={icon} size={16} />{text}</li>)}</ul>
     <p>{t('Só fica a saber que leste se aceitares. Até lá, tapamos as fotografias e os ficheiros.')}</p>
-    <div><Button variant="yes" icon={Check} disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: true })}>{t('Aceitar')}</Button><Button variant="no" icon={X} disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: false })}>{t('Recusar')}</Button></div>
+    <div><Button variant="yes" icon={Check} disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: true })}>{t('Aceitar')}</Button><Button variant="secondary" icon={X} disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: false })}>{t('Recusar')}</Button></div>
     <div><Button small disabled={go.isPending} onClick={() => void go.mutateAsync({ id: chat.id, on: true }).then(() => say(t('Olá! Já nos conhecemos?')), () => {})}>{t('Aceitar e perguntar quem é')}</Button><Button small variant="danger" disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: false, block: true })}>{t('Bloquear')}</Button></div></section>;
 }
 /** Várias mensagens escolhidas: o que se faz a uma faz-se a todas. */

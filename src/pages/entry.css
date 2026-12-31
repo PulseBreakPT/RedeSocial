@@ -1,12 +1,12 @@
 /* Marca na coluna de entrada, sem imagens de fundo a competir com o formulário. */
 .x-palco {
-  display: grid; align-content: center; justify-items: start; gap: 40px;
-  position: sticky; top: 0; height: 100dvh; padding-inline: 10%;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: start; gap: 40px;
+  position: sticky; top: 0; height: 100dvh; padding: 48px 8%;
   color-scheme: dark; background: #0f1117; color: white;
 }
 .x-assinatura { display: flex; align-items: center; gap: 8px; font-size: 31px; }
 .x-assinatura picture, .x-assinatura img { display: block; }
-.x-palco h1 { font: 700 clamp(2.4rem,6vw,5.95rem)/1 Manrope,sans-serif; letter-spacing: -.065em; }
+.x-palco h1 { grid-row: 3; font: 700 clamp(2.4rem,6vw,5.95rem)/1 Manrope,sans-serif; letter-spacing: -.065em; }
 .x-palco em { display: block; color: var(--azul); font-style: normal; }
 @media (max-width: 760px) {
   .x-palco { position: static; height: auto; padding: max(20px,env(safe-area-inset-top)) 20px; }
@@ -57,15 +57,24 @@
 
 /* As linhas sobem uma a uma de trás de uma máscara. */
 .x-veu { display: block; overflow: clip; padding-block: .1em .16em; margin-block: -.1em -.16em; } .x-palco .x-veu > span { display: block; }
-.x-puxa { display: grid; gap: 8px; width: min(480px, 100%); }
-.x-puxa p { justify-self: start; max-width: 80%; padding: 12px 20px; border-radius: 24px 24px 24px 6px; background: #23262f; color: #f4f6f9; font-size: 20px; line-height: 1.35; }
-.x-puxa p[data-eu] { justify-self: end; border-radius: 24px 24px 6px; background: #2a5cea; color: white; }
-@media (max-width: 760px), (max-height: 640px) { .x-puxa { display: none; } }
+.en-cena { grid-row: 2; align-self: center; display: grid; gap: 8px; width: min(520px, 100%); }
+.en-cena p { display: flex; align-items: end; gap: 12px; justify-self: start; max-width: 88%; } .en-cena p[data-eu] { justify-self: end; }
+.en-cena p > i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #8a4b2a; font-size: 16px; font-style: normal; font-weight: 700; } .en-cena p:nth-child(3) > i { background: #2f6b4a; }
+.en-cena p > span { padding: 12px 20px; border-radius: 24px 24px 24px 6px; background: #23262f; font-size: 20px; line-height: 1.35; } .en-cena p[data-eu] > span { border-radius: 24px 24px 6px; background: #2a5cea; }
+.en-marcado { display: flex; align-items: center; gap: 16px; margin: 16px 0 0 52px; padding: 12px; border-radius: 24px; background: #fff; color: #0f1117; }
+.en-marcado > b { display: grid; justify-items: center; align-content: center; width: 72px; height: 72px; border-radius: 16px; background: #0f1117; color: #fff; font: 700 31px/1 Manrope, sans-serif; letter-spacing: -.05em; } .en-marcado > b small { font: 600 13px/1.4 'DM Sans', sans-serif; letter-spacing: 0; }
+.en-marcado > span { display: grid; flex: 1; min-width: 0; } .en-marcado strong { font: 700 20px/1.3 Manrope, sans-serif; letter-spacing: -.035em; } .en-marcado span small { color: #565b68; font-size: 14px; } .en-marcado em { display: grid; place-items: center; min-height: 44px; margin-right: 4px; padding: 0 20px; border-radius: 99px; background: #0f7a43; color: #fff; font-size: 16px; font-weight: 700; }
+@media (max-width: 760px), (max-height: 760px) { .en-cena { display: none; } .x-palco { grid-template-rows: auto auto; align-content: space-between; } .x-palco h1 { grid-row: auto; } }
+@media (max-width: 1080px) { .en-marcado { margin-left: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .x-veu > span { animation: x-sobe 700ms cubic-bezier(.3,.3,.1,1) 80ms backwards; } .x-veu + .x-veu > span { animation-delay: 320ms; }
-  @supports (animation-timeline: scroll()) {
-    .x-puxa p:not(:first-child) { animation: x-diz linear both; animation-timeline: scroll(root); animation-range: 4% 30%; } .x-puxa p:nth-child(3) { animation-range: 34% 60%; } .x-puxa p:nth-child(4) { animation-range: 64% 90%; }
-  }
+  .en-cena > * { animation: x-diz .46s cubic-bezier(.3,1.25,.45,1) backwards; } .en-cena > :nth-child(1) { animation-delay: .7s; } .en-cena > :nth-child(2) { animation-delay: 1.5s; } .en-cena > :nth-child(3) { animation-delay: 2.3s; } .en-cena > :nth-child(4) { animation-delay: 3.1s; }
 }
 @keyframes x-sobe { from { transform: translateY(125%); } } @keyframes x-diz { from { opacity: 0; transform: translateY(24px) scale(.94); } }
-html[data-calmo='1'] :is(.x-veu > span, .x-puxa p) { animation: none; }
+html[data-calmo='1'] :is(.x-veu > span, .en-cena > *) { animation: none; }
+
+/* Conta nova ou a de sempre: escolhe-se antes do formulário. */
+.en-modo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: light-dark(#eceff4, #23262f); }
+.en-modo button { display: grid; place-items: center; min-height: 48px; border-radius: 12px; color: light-dark(#565b68, #c0c5d1); font-size: 16px; font-weight: 600; transition: background-color .24s, color .24s; } .en-modo button:hover { color: light-dark(#14171f, #fff); }
+.en-modo [aria-pressed=true], .en-modo [aria-pressed=true]:hover { background: #2a5cea; color: #fff; } .en-modo button:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; }
+.en-seguro { display: flex; gap: 16px; padding: 16px; border-radius: 16px; background: light-dark(#f4f6f9, #1d2029); font-size: 14px; line-height: 1.5; } .en-seguro > svg { flex: none; margin-top: 2px; } .en-seguro p { margin-top: 4px; color: light-dark(#3b3f4b, #d3d8e2); }

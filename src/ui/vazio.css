@@ -1,0 +1,5 @@
+/* Ainda não há nada: o esboço do que ali vai aparecer, com o assunto por cima. */
+.vz-fig { --t: light-dark(#dfe3ea, #373c48); position: relative; display: block; width: 224px; height: 104px; margin-bottom: 16px; }
+.vz-fig i { position: absolute; border-radius: 16px; background: radial-gradient(circle at 28px 50%, var(--t) 12px, #0000 12.5px), linear-gradient(var(--t) 0 0) 52px calc(50% - 7px) / 40% 8px no-repeat, linear-gradient(var(--t) 0 0) 52px calc(50% + 9px) / 58% 8px no-repeat, light-dark(#f4f6f9, #1d2029); box-shadow: 0 0 0 1px light-dark(#e4e7ee, #2b2f3a); }
+.vz-fig i:first-child { inset: 0 24px 44px; opacity: .6; } .vz-fig i:nth-child(2) { inset: 32px 0 8px; background-color: light-dark(#fff, #23262f); }
+.vz-fig b { position: absolute; right: -8px; bottom: -4px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); box-shadow: 0 0 0 4px var(--folha, light-dark(#fff, #171a21)); }

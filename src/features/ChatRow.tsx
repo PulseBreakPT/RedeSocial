@@ -75,12 +75,12 @@ const Card = ({ face, title, sub, when, to, on, said, children }: { face: ReactN
 export function AskCard({ chat, on }: { chat: Chat; on: boolean }) {
   const go = useDo('answerRequest'), navigate = useNavigate(), p = chat.people[0], x = chat.meet, same = x?.mutual ?? p?.mutual ?? 0;
   const about = same ? plural(same, 'amigo em comum', 'amigos em comum') : x?.groups.length ? t('Também está em {names}', { names: x.groups.join(', ') }) : p ? [p.work, p.city].filter(Boolean).join(', ') || `@${p.handle}` : '';
-  return <Card face={<ChatFace chat={chat} size={60} />} title={chat.name} sub={about} when={chat.last && stamp(chat.last.at)} to={`/mensagens/${chat.id}`} on={on} said={lastLine(chat)}><Button variant="yes" icon={Check} disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: true }, { onSuccess: () => void navigate(`/mensagens/${chat.id}`) })}>{t('Aceitar')}</Button><Button variant="no" icon={X} disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: false })}>{t('Recusar')}</Button></Card>;
+  return <Card face={<ChatFace chat={chat} size={60} />} title={chat.name} sub={about} when={chat.last && stamp(chat.last.at)} to={`/mensagens/${chat.id}`} on={on} said={lastLine(chat)}><Button variant="yes" icon={Check} disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: true }, { onSuccess: () => void navigate(`/mensagens/${chat.id}`) })}>{t('Aceitar')}</Button><Button variant="secondary" icon={X} disabled={go.isPending} onClick={() => go.mutate({ id: chat.id, on: false })}>{t('Recusar')}</Button></Card>;
 }
 /** Convites para grupos: também esperam por um sim ou por um não. */
 export function Invites() {
   const { data } = useGet('chatInvites'), go = useDo('answerGroupChat');
-  return data?.length ? <ul className="i-pedidos">{data.map((k) => <Card key={k.id} face={<Avatar who={k.owner} size={60} />} title={k.name ?? t('Grupo')} sub={t('{name} convidou-te para este grupo', { name: firstName(k.owner.name) })}><Button variant="yes" icon={Check} disabled={go.isPending} onClick={() => go.mutate({ id: k.id, on: true })}>{t('Entrar')}</Button><Button variant="no" icon={X} disabled={go.isPending} onClick={() => go.mutate({ id: k.id, on: false })}>{t('Recusar')}</Button></Card>)}</ul> : null;
+  return data?.length ? <ul className="i-pedidos">{data.map((k) => <Card key={k.id} face={<Avatar who={k.owner} size={60} />} title={k.name ?? t('Grupo')} sub={t('{name} convidou-te para este grupo', { name: firstName(k.owner.name) })}><Button variant="yes" icon={Check} disabled={go.isPending} onClick={() => go.mutate({ id: k.id, on: true })}>{t('Entrar')}</Button><Button variant="secondary" icon={X} disabled={go.isPending} onClick={() => go.mutate({ id: k.id, on: false })}>{t('Recusar')}</Button></Card>)}</ul> : null;
 }
 
 /** As notas dos amigos e quem está cá agora. Uma nota abre-se para responder; uma cara sem nota abre a conversa. */

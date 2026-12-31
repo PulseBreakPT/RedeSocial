@@ -42,10 +42,16 @@ h2:hover > .x-ancora, .x-ancora:focus-visible { opacity: 1; }
 [data-folhas] > .lus-legal-changes { border: 0; background: light-dark(#fff, #171a21); }
 [data-paginas] a { transition: background-color .24s, color .24s; }
 @media (min-width: 761px) { [data-paginas] { padding: 8px; border-radius: 16px; background: light-dark(#fff, #171a21); } }
-@media (max-width: 760px) { [data-paginas] a:not([aria-current]) { background: light-dark(#fff, #171a21); } }
+@media (max-width: 760px) { [data-paginas] { margin: 24px -18px 0; padding: 2px 18px; scrollbar-width: none; } [data-paginas] a { border-radius: 99px; } [data-paginas] a:not([aria-current]) { background: #ffffff1a; color: #fff; } }
 @media (max-width: 640px) { [data-folhas] > :is(section, div):not(.l-casos, .lus-legal-changes) { padding: 20px 16px; } }
 /* Denunciar: os motivos são escolhas grandes, uma ao lado da outra. */
 .q-queixa { display: grid; gap: 24px; }
 .q-queixa [data-escolhas] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
 .q-queixa [data-escolhas] > button { width: 100%; min-height: 56px; justify-content: flex-start; padding: 8px 16px; border-radius: 12px; text-align: left; white-space: normal; }
 .q-queixa [data-urgente] { background: #a3221b; color: #fff; }
+/* Procurar é a primeira coisa que se faz na ajuda: o campo está no palco. */
+.lt-procura { max-width: 720px; margin-top: 24px; } .lt-procura input { min-height: 64px; border: 0; border-radius: 16px; background: #fff; color: #14171f; font-size: 20px; color-scheme: light; } .lt-procura input::placeholder { color: #565b68; opacity: 1; } .lt-procura label { display: grid; align-items: center; } .lt-procura label svg { position: absolute; top: 0; bottom: 0; margin-block: auto; color: #14171f; }
+.lt-grupo { display: flex; align-items: center; gap: 12px; } .lt-grupo i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 16px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); }
+.lt-fim { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+[data-folhas] > section.lt-fim { background: #0f1117; color: #fff; }
+@media (max-width: 640px) { .lt-procura input { min-height: 56px; font-size: 16px; } .lt-grupo i { width: 40px; height: 40px; border-radius: 12px; } }
