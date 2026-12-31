@@ -1,7 +1,7 @@
 import type { Chat, Message } from '../../core/types';
 import type { Face } from '../ui/controls';
-import { t } from '../lib/i18n';
-import { ago, firstName, plural } from '../lib/util';
+import { locale, t } from '../lib/i18n';
+import { ago, clock, firstName, plural, sameDay } from '../lib/util';
 
 export const chatFace = (chat: Chat): Face => (chat.isGroup ? { name: chat.name, tone: chat.tone, ...(chat.photo && { photo: chat.photo }) } : chat.people[0] ?? { name: chat.name, tone: chat.tone });
 export const chatStatus = (chat: Chat, writing?: string) => {
@@ -10,6 +10,20 @@ export const chatStatus = (chat: Chat, writing?: string) => {
   if (chat.kind === 'difusao') return t('Difusão, {n}', { n: plural(chat.members, 'pessoa', 'pessoas') });
   if (chat.isGroup) return plural(chat.members, 'pessoa', 'pessoas');
   const p = chat.people[0]; if (chat.secret) return t('Conversa secreta'); return !p ? '' : p.online ? t('Está por cá') : p.lastSeen ? t('Esteve cá {when}', { when: ago(p.lastSeen) }) : `@${p.handle}`;
+};
+/** Num grupo, os nomes dizem mais do que a conta: os três primeiros e quantos faltam. */
+export const whoIn = (chat: Chat) => {
+  const names = chat.people.slice(0, 3).map((p) => firstName(chat.nicks[p.id] ?? p.name)), more = Math.max(chat.members - 1, chat.people.length) - names.length;
+  return !chat.isGroup || chat.kind === 'difusao' || !names.length ? chatStatus(chat) : more > 0 ? t('{names} e mais {n}', { names: names.join(', '), n: more }) : t('{names} e tu', { names: names.join(', ') });
+};
+const DAY = 864e5;
+/** Quando foi, em curto: hoje a hora, ontem «Ontem», nesta semana o dia e daí para trás a data. */
+export const stamp = (at: number, now = Date.now()) => { const d = new Date(at); return sameDay(at, now) ? clock(at) : sameDay(at, now - DAY) ? t('Ontem') : at > now - 6 * DAY ? d.toLocaleDateString(locale, { weekday: 'short' }).replace('.', '') : d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', ...(d.getFullYear() !== new Date(now).getFullYear() && { year: '2-digit' }) }); };
+/** A lista arrumada por alturas, sem mudar a ordem em que vem. */
+export const byTime = (list: Chat[], now = Date.now()) => {
+  const out: [string, Chat[]][] = [];
+  for (const k of list) { const at = k.last?.at ?? 0, name = sameDay(at, now) || at > now ? t('Hoje') : sameDay(at, now - DAY) ? t('Ontem') : at > now - 6 * DAY ? t('Esta semana') : at > now - 30 * DAY ? t('Este mês') : t('Há mais tempo'), box = out.find(([x]) => x === name); if (box) box[1].push(k); else out.push([name, [k]]); }
+  return out;
 };
 const NAMES = { voz: 'Mensagem de voz', chamada: 'Chamada', local: 'Localização', sondagem: 'Sondagem', publicacao: 'Publicação', cifrada: 'Mensagem cifrada', gif: 'GIF', jogo: 'Jogo', marcada: 'Chamada marcada' } as const, FILES = { foto: 'Fotografia', video: 'Vídeo', audio: 'Áudio', ficheiro: 'Ficheiro' } as const;
 export const ONCE = { foto: 'Fotografia para ver uma vez', video: 'Vídeo para ver uma vez', audio: 'Voz para ouvir uma vez', ficheiro: 'Ficheiro para ver uma vez' } as const;

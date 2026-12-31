@@ -32,7 +32,6 @@ import { PersonCheck, pickPeople } from '../features/pick';
 import { Columns, Failed, Posts } from '../features/PostList';
 import { openShareLink } from '../features/ShareDialog';
 import { lastLine } from '../features/chat-lib';
-import { Thread } from '../features/Thread';
 import { Cover, Opening, Page } from '../layout/Page';
 import { t } from '../lib/i18n';
 import { absolute, ago, copy, count, fold, fullDate, plural } from '../lib/util';
@@ -49,7 +48,6 @@ import { RowsSkeleton } from '../ui/Skeleton';
 import { Albums } from '../features/Albums';
 import { Challenges } from '../features/Challenges';
 import { openGroupForm } from '../features/forms';
-import { ChatHead } from '../features/ChatHead';
 import { openQr } from '../features/qr';
 import { agree, Rules } from '../features/cuidado';
 import { Chegados } from '../features/montra/gente';
@@ -89,6 +87,7 @@ function Log({ id }: { id: string }) {
   const { data, error, isFetching, refetch } = useGet('getGroupLog', { id }); if (error) return <Failed error={error} retry={() => void refetch()} busy={isFetching} />; if (!data) return <RowsSkeleton />;
   return <Card>{data.length ? <ul>{data.map((l, i) => <Row key={i} lead={<Avatar who={l.by} size={40} />} title={t(DID[l.do] ?? '{who} mudou {name}', { who: l.by.name, name: l.who?.name ?? t('a comunidade') })} sub={fullDate(l.at)} />)}</ul> : <Empty icon={History} title={t('Ainda não há nada para contar')}>{t('O que a equipa for decidindo sobre pessoas e publicações fica aqui, com quem e quando.')}</Empty>}</Card>;
 }
+const MessageThread = lazy(() => import('../features/MessageThread'));
 const EventList = lazy(() => import('./Events').then((m) => ({ default: m.EventList })));
 const newLive = (...of: Parameters<typeof import('./Live').newLive>) => void import('./Live').then((m) => m.newLive(...of));
 const Calendar = lazy(() => import('../features/Calendar').then((m) => ({ default: m.Calendar })));
@@ -122,7 +121,7 @@ export default function GroupPage() {
 }
 export function Channel() {
   const { id = '', chat = '' } = useParams(), [params] = useSearchParams(), { data: g } = useGet('getGroup', { id }), { data: room } = useGetIf(chat, 'getChat', { id: chat });
-  return <Page title={g?.name ?? t('Comunidade')} hideHead style={[s.inner, s.thread]} actions={<GoButton to={`/grupos/${id}`}>{t('Ver comunidade')}</GoButton>}><Card data-peca="caixa" style={s.frame}><div data-canais {...stylex.props(night, s.list, s.off)}>{g && <><h2>{t('Canais')}</h2><ChannelList g={g} at={chat} /></>}</div><div data-pagina-conversa {...stylex.props(s.body)}><Thread key={chat} id={chat} at={params.get('em')} header={(x) => <ChatHead chat={x} back={`/grupos/${id}?ver=canais`} extra={x?.room && room && <IconButton label={t('Entrar na chamada')} icon={Phone} onClick={() => call({ room: x.room! })} />} />} /></div></Card></Page>;
+  return <Page title={g?.name ?? t('Comunidade')} hideHead style={[s.inner, s.thread]} actions={<GoButton to={`/grupos/${id}`}>{t('Ver comunidade')}</GoButton>}><Card data-peca="caixa" style={s.frame}><div data-canais {...stylex.props(night, s.list, s.off)}>{g && <><h2>{t('Canais')}</h2><ChannelList g={g} at={chat} /></>}</div><div data-pagina-conversa {...stylex.props(s.body)}><Suspense fallback={<RowsSkeleton />}><MessageThread key={chat} id={chat} at={params.get('em')} back={`/grupos/${id}?ver=canais`} extra={(x) => x.room && room && <IconButton label={t('Entrar na chamada')} icon={Phone} onClick={() => call({ room: x.room! })} />} /></Suspense></div></Card></Page>;
 }
 type Role = { name: string; tone: number; open: boolean };
 function RoleForm({ old, save, onClose }: { old?: Group['roles'][number]; save: (x: Role) => void; onClose: () => void }) { const [f, setF] = useState<Role>({ name: old?.name ?? '', tone: old?.tone ?? 0, open: old?.open ?? false }); return <Dialog title={old ? t('Editar etiqueta') : t('Nova etiqueta')} onClose={onClose} foot={<Button variant="yes" disabled={!f.name.trim()} onClick={() => { save(f); onClose(); }}>{t('Guardar')}</Button>}><Stack gap={16}><Field label={t('Nome')} maxLength={24} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /><Swatches label={t('Cor')} soft value={f.tone} onChange={(tone) => setF({ ...f, tone })} /><Switch label={t('Cada um pode escolhê-la')} hint={t('Boa para cada um dizer de onde é ou do que gosta. Se a desligares, só tu a dás.')} checked={f.open} onChange={(open) => setF({ ...f, open })} /></Stack></Dialog>; }
