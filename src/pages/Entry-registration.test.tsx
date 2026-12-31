@@ -78,7 +78,7 @@ it('move o foco para o passo seguinte só após a confirmação sintética de en
  const confirmed=await screen.findByRole('heading',{name:'Confirma que és tu'});
  expect(auth).toHaveBeenCalledWith('sendCode',{to:'conta@example.invalid',why:'entrar'});
  expect(document.activeElement).toBe(confirmed);
- expect(screen.getByLabelText('Código')).toBeTruthy();
+ expect(await screen.findByLabelText('Código',{selector:'input'})).toBeTruthy();
  expect(auth.mock.calls.some(([op])=>op==='loginCode')).toBe(false);
 },45000);
 it('separa o nome da nova palavra-passe das instruções acessíveis de recuperação',async()=>{

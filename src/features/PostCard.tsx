@@ -1,7 +1,7 @@
 import './posts.css';
 import * as stylex from '@stylexjs/stylex';
 import { Bot, Ellipsis, ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX } from 'lucide-react';
-import { lazy, memo, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Fim } from '../../core/fim';
 import type { Audience, Comment, Post, Reaction } from '../../core/types';
 import { joined } from './call-state';
@@ -10,6 +10,8 @@ import { reactTo } from '../api/reactionQueue';
 import { t } from '../lib/i18n';
 import { borrowed, shrink } from '../lib/mini';
 import { KINDS, REACTION, topKinds } from '../lib/reactions';
+import { lupa } from '../ui/lupa';
+import { Rola } from '../ui/Rola';
 import { TRACKS } from '../lib/audio';
 import { useSeen } from '../lib/seen';
 import { hidePost, later } from '../lib/later';
@@ -78,7 +80,7 @@ const s = stylex.create({
   act: { display: 'flex', flexShrink: 0, alignItems: 'center', justifyContent: 'center', gap: 8, minWidth: 44, minHeight: 44, paddingInline: 10, borderRadius: 99, fontSize: 14, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'background-color, color', transitionDuration: '220ms', ...focus, outlineOffset: -2, touchAction: 'manipulation', WebkitTouchCallout: 'none', userSelect: 'none' },
   felt: { color: c.ink, fontWeight: 700 }, loved: { color: { default: c.like, ':hover': c.like }, fontWeight: 700 }, kept: { color: { default: c.saved, ':hover': c.saved }, fontWeight: 700 }, spread: { color: { default: c.link, ':hover': c.link }, fontWeight: 700 }, pop: { animationName: pop, animationDuration: '440ms' }, throb: { animationName: throb, animationDuration: '620ms' },
   picker: { position: 'absolute', zIndex: 4, left: 0, bottom: 'calc(100% - 2px)', display: 'flex', gap: 2, padding: 4, borderRadius: 99, backgroundColor: c.paper, boxShadow: c.float, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, animationName: up, animationDuration: '260ms', transformOrigin: '28px 100%' }, pickerEnd: { left: 'auto', right: 0, transformOrigin: '100% 100%' },
-  react: { display: 'grid', placeItems: 'center', width: { default: 44, [bp.phone]: 46 }, height: 44, borderRadius: '50%', color: { default: c.second, ':hover': c.like }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'scale', transitionDuration: '180ms', scale: { default: null, ':hover': 1.2 }, ...focus, outlineOffset: -2 }, reactOn: { backgroundColor: c.hover }, rise: { animationFillMode: 'backwards' },
+  react: { display: 'grid', placeItems: 'center', width: { default: 44, [bp.phone]: 46 }, height: 44, borderRadius: '50%', color: { default: c.second, ':hover': c.like }, backgroundColor: { default: 'transparent', ':hover': c.hover }, transitionProperty: 'scale', transitionDuration: '180ms', ...focus, outlineOffset: -2 }, reactOn: { backgroundColor: c.hover }, rise: { animationFillMode: 'backwards' },
 });
 
 export const AUDIENCE: Record<Audience, [string, LucideIcon]> = { publico: ['Público', Globe], amigos: ['Amigos', UsersRound], proximos: ['Amigos próximos', Star], eu: ['Só eu', Lock] };
@@ -181,17 +183,23 @@ export function usePostMenu(p: Post): () => Items {
 }
 
 const away = parting();
+/** A reação que está por baixo do dedo, com alguma folga para cima e para baixo. */
+const under = (box: HTMLElement | null, x: number, y: number) => { const r = box?.getBoundingClientRect(); return !box || !r || y < r.top - 40 || y > r.bottom + 72 || x < r.left - 12 || x > r.right + 12 ? undefined : [...box.children].find((k) => { const b = k.getBoundingClientRect(); return x >= b.left && x <= b.right; }) as HTMLButtonElement | undefined; };
 /** Botão de reação: um toque dá gosto; manter premido, ou parar em cima, mostra as outras. */
 export function ReactButton({ post, look, bare }: { post: Post; look?: stylex.StyleXStyles; bare?: boolean }) {
   const [open, setOpen] = useState(false), [beat, setBeat] = useState(false), hold = useRef<ReturnType<typeof setTimeout>>(undefined), long = useRef(false), [label, icon] = REACTION[post.mine ?? 'gosto'];
+  // Com o dedo não é preciso levantar: mantém-se premido, escorrega-se até à reação e larga-se em cima dela.
+  const box = useRef<HTMLSpanElement>(null), picker = useCallback((el: HTMLSpanElement | null) => { box.current = el; const off = away(el); return () => { box.current = null; off(); }; }, []), over = useRef<HTMLElement>(undefined), btn = useRef<HTMLButtonElement>(null);
+  useEffect(() => { const el = btn.current, keep = (e: TouchEvent) => { if (long.current && e.cancelable) e.preventDefault(); }; el?.addEventListener('touchmove', keep, { passive: false }); return () => el?.removeEventListener('touchmove', keep); }, []);
+  const slide = (x: number, y: number) => { const k = under(box.current, x, y); if (box.current) lupa(box.current, k && x); if (k && k !== over.current) feel('toque'); over.current = k; };
   const give = (k?: Reaction) => { setOpen(false); setBeat(!!k); reactTo(post, k); if (k) feel('toque'); };
   return (
     <span style={{ display: 'contents' }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') { clearTimeout(hold.current); hold.current = setTimeout(() => setOpen(false), 280); } }} onPointerEnter={() => clearTimeout(hold.current)} onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); } }} onBlur={(e) => { if (open && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-      {open && <span ref={away} role="group" aria-label={t('Reações')} {...stylex.props(s.picker, bare && s.pickerEnd)}>{KINDS.filter((k) => k !== 'riso' || !post.tender).map((k, i) => <button key={k} type="button" aria-label={t(REACTION[k][0])} data-dica={t(REACTION[k][0])} aria-pressed={post.mine === k} onClick={() => give(post.mine === k ? undefined : k)} {...stylex.props(s.react, post.mine === k && s.reactOn)}><span {...stylex.props(s.pop, s.rise)} style={{ animationDelay: `${i * 35}ms` }}><Icon as={REACTION[k][1]} size={36} /></span></button>)}</span>}
-      <button type="button" data-gostar aria-pressed={!!post.mine} aria-label={!bare && post.likes ? t(label) + ', ' + plural(post.likes, 'reação', 'reações') : t(label)} aria-expanded={open} aria-haspopup="true" {...stylex.props(look ?? s.act, !!post.mine && (post.mine === 'gosto' ? s.loved : s.felt))}
-        onPointerEnter={(e) => { if (e.pointerType === 'mouse') { clearTimeout(hold.current); hold.current = setTimeout(() => setOpen(true), 550); } }} onPointerDown={(e) => { long.current = false; if (e.pointerType !== 'mouse') hold.current = setTimeout(() => { long.current = true; setOpen(true); feel('agarra'); }, 380); }} onPointerUp={(e) => { if (e.pointerType !== 'mouse') clearTimeout(hold.current); }} onPointerCancel={() => clearTimeout(hold.current)} onContextMenu={(e) => { if (long.current) e.preventDefault(); }}
+      {open && <span ref={picker} role="group" aria-label={t('Reações')} onPointerMove={(e) => lupa(e.currentTarget, e.clientX)} onPointerLeave={(e) => lupa(e.currentTarget)} {...stylex.props(s.picker, bare && s.pickerEnd)}>{KINDS.filter((k) => k !== 'riso' || !post.tender).map((k, i) => <button key={k} type="button" aria-label={t(REACTION[k][0])} data-dica={t(REACTION[k][0])} aria-pressed={post.mine === k} onClick={() => give(post.mine === k ? undefined : k)} {...stylex.props(s.react, post.mine === k && s.reactOn)}><span {...stylex.props(s.pop, s.rise)} style={{ animationDelay: `${i * 35}ms` }}><Icon as={REACTION[k][1]} size={36} /></span></button>)}</span>}
+      <button ref={btn} type="button" data-gostar aria-pressed={!!post.mine} aria-label={!bare && post.likes ? t(label) + ', ' + plural(post.likes, 'reação', 'reações') : t(label)} aria-expanded={open} aria-haspopup="true" {...stylex.props(look ?? s.act, !!post.mine && (post.mine === 'gosto' ? s.loved : s.felt))}
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') { clearTimeout(hold.current); hold.current = setTimeout(() => setOpen(true), 550); } }} onPointerDown={(e) => { long.current = false; if (e.pointerType !== 'mouse') hold.current = setTimeout(() => { long.current = true; setOpen(true); feel('agarra'); }, 380); }} onPointerMove={(e) => { if (long.current && open) slide(e.clientX, e.clientY); }} onPointerUp={(e) => { if (e.pointerType !== 'mouse') clearTimeout(hold.current); over.current?.click(); over.current = undefined; }} onPointerCancel={() => { clearTimeout(hold.current); over.current = undefined; }} onContextMenu={(e) => { if (long.current) e.preventDefault(); }}
         onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); } }} onClick={() => { clearTimeout(hold.current); if (!long.current) give(post.mine ? undefined : 'gosto'); }}>
-        {!post.mine || post.mine === 'gosto' ? <span key="gosto" {...stylex.props(beat && !!post.mine && s.throb)}><LiquidHeart on={!!post.mine} size={bare ? 28 : 24} /></span> : <span key={post.mine} {...stylex.props(beat && s.pop)}><Icon as={icon} size={bare ? 28 : 24} /></span>}{!bare && <><span data-acao {...stylex.props(s.word)}>{t(label)}</span>{!!post.likes && <span data-quantidade {...stylex.props(s.num)}>{count(post.likes)}</span>}</>}
+        {!post.mine || post.mine === 'gosto' ? <span key="gosto" {...stylex.props(beat && !!post.mine && s.throb)}><LiquidHeart on={!!post.mine} size={bare ? 28 : 24} /></span> : <span key={post.mine} {...stylex.props(beat && s.pop)}><Icon as={icon} size={bare ? 28 : 24} /></span>}{!bare && <><span data-acao {...stylex.props(s.word)}>{t(label)}</span>{!!post.likes && <span data-quantidade {...stylex.props(s.num)}><Rola n={post.likes} text={count(post.likes)} /></span>}</>}
       </button>
     </span>
   );
@@ -209,7 +217,7 @@ export function RepostMenu({ post, look, bare }: { post: Post; look?: stylex.Sty
   return <Menu label={t('Republicar')} items={[{ label: post.reposted ? t('Desfazer republicação') : t('Republicar'), note: post.reposted ? undefined : t('Quem te segue vê-a já'), icon: Repeat2, run: async () => {
     if (!post.reposted && !await beforeShare(post)) return;
     if (!post.reposted && post.reposts>=2) { toast('Acrescenta palavras tuas.'); openComposer('texto',{quote:post}); return; }
-    go.mutate({ id: post.id, on: !post.reposted }, { onSuccess: () => toast(post.reposted ? t('Já não a estás a republicar.') : t('Já a passaste a quem te segue.')) }); } }, { label: t('Citar'), note: t('Republica com as tuas palavras'), icon: Quote, run: async () => { if(await beforeShare(post)) openComposer('texto', { quote: post }); } }]} trigger={(open, on) => <button type="button" aria-haspopup="menu" aria-expanded={on} aria-label={post.reposted ? t('Republicado') : t('Republicar')} data-dica={t('Republicar')} onClick={open} {...stylex.props(look ?? s.act, post.reposted && s.spread)}><Icon as={Repeat2} size={bare ? 28 : 24} />{!bare && <><span data-acao {...stylex.props(s.word)}>{t('Republicar')}</span>{post.reposts > 0 && <span data-quantidade {...stylex.props(s.num)}>{count(post.reposts)}</span>}</>}</button>} />;
+    go.mutate({ id: post.id, on: !post.reposted }, { onSuccess: () => toast(post.reposted ? t('Já não a estás a republicar.') : t('Já a passaste a quem te segue.')) }); } }, { label: t('Citar'), note: t('Republica com as tuas palavras'), icon: Quote, run: async () => { if(await beforeShare(post)) openComposer('texto', { quote: post }); } }]} trigger={(open, on) => <button type="button" aria-haspopup="menu" aria-expanded={on} aria-label={post.reposted ? t('Republicado') : t('Republicar')} data-dica={t('Republicar')} onClick={open} {...stylex.props(look ?? s.act, post.reposted && s.spread)}><Icon as={Repeat2} size={bare ? 28 : 24} />{!bare && <><span data-acao {...stylex.props(s.word)}>{t('Republicar')}</span>{post.reposts > 0 && <span data-quantidade {...stylex.props(s.num)}><Rola n={post.reposts} text={count(post.reposts)} /></span>}</>}</button>} />;
 }
 
 /** “Beatriz Sá e mais 2”, ou “Tu e mais 3” quando também reagiste. */

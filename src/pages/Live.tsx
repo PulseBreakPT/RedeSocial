@@ -17,6 +17,7 @@ import { Aside } from '../features/people';
 import { Columns } from '../features/PostList';
 import { WaveButton, Waves } from '../features/Waves';
 import { openReport } from '../features/Report';
+import { Deslizar } from '../features/pecas/Deslizar';
 import { openShareLink } from '../features/ShareDialog';
 import { onLive } from '../layout/live';
 import { Page } from '../layout/Page';
@@ -49,7 +50,9 @@ export const newLive = (group?: { id: string; name: string }, first?: Kind, name
 function Start({ group, first = 'direto', named = '', onClose }: { named?: string | undefined; group?: { id: string; name: string } | undefined; first?: Kind | undefined; onClose: () => void }) {
   const teen=useMe().minor;
   const [kind, setKind] = useState<Kind>(first), [title, setTitle] = useState(named), [who, setWho] = useState<'publico' | 'amigos' | 'grupo'>(group ? 'grupo' : 'amigos');
-  return <Dialog title={t('Começar em direto')} onClose={onClose} foot={<Button variant="primary" icon={kind === 'direto' ? Radio : Mic} onClick={() => { onClose(); call({ kind, title: title.trim(), video: kind === 'direto', audience: who, ...(group && { group: group.id }) }); }}>{t('Começar')}</Button>}><Stack><Segments label={t('Tipo')} value={kind} onChange={setKind} options={[['direto', t('Vídeo'), Radio], ['sala', t('Só áudio'), AudioLines]]} /><Field label={t('Como se vai chamar')} maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />{teen ? <Text>Até aos 18 anos, diretos só para amigos.</Text> : !group && <Select label={t('Quem pode entrar')} value={who} onChange={setWho} options={[['amigos', t('Amigos')], ['publico', t('Toda a gente')]]} />}<Text kind="muted">{kind === 'direto' ? t('Podem ver até 24 pessoas, e convidas até sete para falarem contigo.') : t('Cabem até 60 pessoas. Quem quiser falar pede a palavra.')}</Text></Stack></Dialog>;
+  // Com o dedo desliza-se, para ninguém ir para o ar por engano; com o rato basta um clique.
+  const thumb = matchMedia('(pointer: coarse)').matches, begin = () => { onClose(); call({ kind, title: title.trim(), video: kind === 'direto', audience: who, ...(group && { group: group.id }) }); };
+  return <Dialog title={t('Começar em direto')} onClose={onClose} foot={thumb ? <Deslizar onDone={begin}>{t('Desliza para começar')}</Deslizar> : <Button variant="primary" icon={kind === 'direto' ? Radio : Mic} onClick={begin}>{t('Começar')}</Button>}><Stack><Segments label={t('Tipo')} value={kind} onChange={setKind} options={[['direto', t('Vídeo'), Radio], ['sala', t('Só áudio'), AudioLines]]} /><Field label={t('Como se vai chamar')} maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />{teen ? <Text>Até aos 18 anos, diretos só para amigos.</Text> : !group && <Select label={t('Quem pode entrar')} value={who} onChange={setWho} options={[['amigos', t('Amigos')], ['publico', t('Toda a gente')]]} />}<Text kind="muted">{kind === 'direto' ? t('Podem ver até 24 pessoas, e convidas até sete para falarem contigo.') : t('Cabem até 60 pessoas. Quem quiser falar pede a palavra.')}</Text></Stack></Dialog>;
 }
 const THEMES: [LiveTopic, string][] = [['conversa', 'Conversa'], ['musica', 'Música'], ['cozinha', 'Cozinha'], ['desporto', 'Desporto'], ['jogos', 'Jogos'], ['passeio', 'Passeios'], ['artes', 'Artes']];
 const planLive = () => show((close) => <PlanLive onClose={close} />);

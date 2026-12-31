@@ -5,7 +5,7 @@ import { TERMS } from '../../core/termsVersion';
 import { BirthDay } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
 import { Fingerprint } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { auth, DEMO, type AuthOut } from '../api/backend';
 import { authQuery, queryClient, useAuth, useAuthDo } from '../api/queries';
@@ -62,6 +62,7 @@ function CityField({value,onChange}:{value?:Locality;onChange:(p?:Locality)=>voi
   return <div><Field id={id} label="Cidade ou localidade (opcional)" aria-label="Cidade ou localidade (opcional)" role="combobox" autoComplete="off" maxLength={60} aria-autocomplete="list" aria-expanded={false} aria-describedby={`${id}-hint`} hintId={`${id}-hint`} hint="Usamos a localidade para o tempo. Não aparece no perfil sem mudares a sua visibilidade." value={query} onFocus={load} onChange={e=>{onChange(undefined);setQuery(e.target.value);load();}} onBlur={()=>{if(!value)setQuery('');}}/>{status&&<Text kind="small"><span role="status">{status}</span></Text>}</div>;
 }
 
+const Casas = lazy(() => import('../features/pecas/Casas'));
 type Step = 'entrar' | 'criar' | 'codigo' | 'pedir' | 'segundo' | 'recuperar';
 const ERRORS: Record<string, string> = { social: 'Não deu para confirmar essa conta. Tenta outra vez.', semconta:'Não conseguimos entrar numa conta existente por este método. Tenta o método que usaste nessa conta.' };
 
@@ -109,7 +110,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
       set({name:'',handle:undefined,birth:'',contact:'',password:'',...kept.read<{name:string;handle:string;birth:string;contact:string}>('registo')});setAcceptedTerms(false);
     }
     setStep(k);
-  }, code = <Field label={t('Código')} inputMode="numeric" autoComplete="one-time-code" required maxLength={20} value={f.code} onChange={(e) => set({ code: inThrees(e.target.value) })} />;
+  }, words = <Field label={t('Código')} inputMode="numeric" autoComplete="one-time-code" required maxLength={20} value={f.code} onChange={(e) => set({ code: inThrees(e.target.value) })} />, boxes = (send: boolean) => <Suspense fallback={<div style={{ height: 92 }} />}><Casas key={step} label={t('Código')} value={f.code} onChange={(v) => set({ code: v })} send={send} /></Suspense>;
   const to = <Field label={t('Email ou telemóvel')} autoComplete="username" required maxLength={200} value={f.who} onChange={(e) => set({ who: e.target.value })} onBlur={() => set({ who: tidyPhone(f.who) })} />, pass = (label: string, fresh: boolean) => <div className="x-senha">
     <Field label={label} aria-label={label} aria-describedby={fresh ? passwordHintId : undefined} hintId={fresh ? passwordHintId : undefined} type={seen ? 'text' : 'password'} autoComplete={fresh ? 'new-password' : 'current-password'} required={!DEMO || !fresh} minLength={fresh ? DEMO ? 8 : 15 : 1} maxLength={200} value={f.password} hint={fresh ? DEMO ? t('Nesta demonstração não é obrigatória. Pelo menos 8 caracteres.') : t('Pelo menos 15 caracteres.') : undefined} onChange={(e) => set({ password: e.target.value })} />
     <button type="button" aria-label={seen ? t('Esconder') : t('Mostrar')} aria-pressed={seen} onClick={() => setSeen(!seen)}>
@@ -120,7 +121,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
     </button>
     {fresh && f.password && <Line gap={12}><span style={{ width: 90 }}><Progress value={(force + 1) / 4} label={t('Força da palavra-passe')} /></span><Text as="span" kind="small">{t(FORCE[force]!)}</Text></Line>}
   </div>;
-  const [wait, setWait] = useState(0); useEffect(() => { if (!wait) return; const k = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(k); }, [wait]);
+  const [saved, setSaved] = useState(false), [wait, setWait] = useState(0); useEffect(() => { if (!wait) return; const k = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(k); }, [wait]);
   const again = <Line gap={8} wrap><Button type="button" small disabled={busy || wait > 0} onClick={() => void run(send)}>{wait ? t('Enviar outra vez daqui a {n} s', { n: wait }) : t('Enviar outra vez')}</Button><Button type="button" small variant="text" onClick={go('pedir')}>{t('Mudar o contacto')}</Button></Line>;
   const send = async () => { await auth('sendCode', { to: f.who, why: step === 'recuperar' ? 'recuperar' : 'entrar' }); toast(t('Se esse contacto estiver confirmado numa conta, tentaremos enviar um código.')); setWait(45); };
   const FORMS: Record<Step, { title: string; sub?: string; yes: string; body: React.ReactNode; go: () => Promise<unknown> }> = {
@@ -131,9 +132,9 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
       {step==='criar'&&!registrationClosed&&<CityField value={city} onChange={setCity}/>}
       {!flow && <>{!DEMO && <Field label={t('Email ou telemóvel')} autoComplete="email" required maxLength={200} value={f.contact} onChange={(e) => set({ contact: e.target.value })} onBlur={() => set({ contact: tidyPhone(f.contact) })} />}{pass(t('Palavra-passe'), true)}</>}</> },
     pedir: { title: t('Entrar com um código'), sub: t('Usa um email ou telemóvel já confirmado na tua conta. O código tem seis números.'), yes: t('Enviar código'), go: async () => { await send(); setStep('codigo'); }, body: to },
-    codigo: { title: t('Confirma que és tu'), sub: t('Se {to} estiver confirmado numa conta, tentaremos enviar um código. Vale dez minutos.', { to: f.who }), yes: t('Entrar'), go: () => auth('loginCode', { to: f.who, code: f.code }), body: <>{code}{again}</> },
-    segundo: { title: t('Verificação em dois passos'), sub: t('Só para termos a certeza de que és tu. Abre a tua aplicação de códigos, ou usa um código de recuperação.'), yes: t('Continuar'), go: () => auth('second', { flow: second, code: f.code }), body: code },
-    recuperar: { title: t('Recuperar a palavra-passe'), sub: t('Usa um email ou telemóvel já confirmado na tua conta.'), yes: t('Mudar e entrar'), go: () => auth('reset', { to: f.who, code: f.code, password: f.password }), body: <>{to}<Text kind="small">{t('Se ainda tens uma sessão aberta, não saias: em Definições > Segurança > Palavra-passe e contactos, escolhe «Juntar ou confirmar contacto».')}</Text><Button type="button" disabled={busy || !f.who || wait > 0} onClick={() => void run(send)}>{wait ? t('Enviar outra vez daqui a {n} s', { n: wait }) : t('Enviar código')}</Button>{code}{pass(t('Nova palavra-passe'), true)}</> },
+    codigo: { title: t('Confirma que és tu'), sub: t('Se {to} estiver confirmado numa conta, tentaremos enviar um código. Vale dez minutos.', { to: f.who }), yes: t('Entrar'), go: () => auth('loginCode', { to: f.who, code: f.code }), body: <>{boxes(true)}{again}</> },
+    segundo: { title: t('Verificação em dois passos'), sub: t('Só para termos a certeza de que és tu. Abre a tua aplicação de códigos, ou usa um código de recuperação.'), yes: t('Continuar'), go: () => auth('second', { flow: second, code: f.code }), body: <>{saved ? words : boxes(true)}<Button type="button" small variant="text" onClick={() => { set({ code: '' }); setSaved(!saved); }}>{saved ? t('Usar o código da aplicação') : t('Usar um código de recuperação')}</Button></> },
+    recuperar: { title: t('Recuperar a palavra-passe'), sub: t('Usa um email ou telemóvel já confirmado na tua conta.'), yes: t('Mudar e entrar'), go: () => auth('reset', { to: f.who, code: f.code, password: f.password }), body: <>{to}<Text kind="small">{t('Se ainda tens uma sessão aberta, não saias: em Definições > Segurança > Palavra-passe e contactos, escolhe «Juntar ou confirmar contacto».')}</Text><Button type="button" disabled={busy || !f.who || wait > 0} onClick={() => void run(send)}>{wait ? t('Enviar outra vez daqui a {n} s', { n: wait }) : t('Enviar código')}</Button>{boxes(false)}{pass(t('Nova palavra-passe'), true)}</> },
   };
   const now = FORMS[step], closedForm = registrationClosed && step === 'criar', login = step === 'entrar' || step === 'criar' && !closedForm, social = login && (!flow || registrationClosed) && (m.google || m.apple || m.passkeys);
   return (
