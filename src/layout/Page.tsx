@@ -75,10 +75,10 @@ const HUES = [258, 325, 32, 75, 155, 210];
 export function Page<T extends string = string>({ title, say, trail, sub, beside, lead, cover, actions, above, children, tabs, tab, onTab, tabEnd, style, lean, hideHead, bare, mini, miniAct, tint }: PageProps<T>) {
   const body = useRef<HTMLDivElement>(null), turn = (id: T) => { const el = body.current, i = (k?: T) => tabs?.findIndex((x) => x.id === k) ?? 0; if (motor.swap && el && id !== tab) motor.swap(el, i(id) - i(tab), () => onTab?.(id)); else onTab?.(id); };
   const under = sub && !lead && !lean && title.length < 18;
-  const [, at = '', deep] = useLocation().pathname.split('/'), flat = !cover && !lead && !lean && !deep && !hideHead;
+  const [, at = '', deep] = useLocation().pathname.split('/'), inside = at === 'definicoes' && !!deep, flat = !cover && !lead && !lean && (!deep || inside) && !hideHead;
   // No telemóvel, as páginas principais não gastam uma linha com o nome: ele e os botões sobem para a barra.
   const [bar, setBar] = useState<[Element, Element | null]>();
-  useLayoutEffect(() => { const phone = matchMedia('(max-width: 640px)'), put = () => { const a = document.getElementById('topo-nome'), b = document.getElementById('topo-gestos'); setBar((flat || lean) && phone.matches && a && (b || lean) ? [a, b] : undefined); }; put(); phone.addEventListener('change', put); return () => phone.removeEventListener('change', put); }, [flat, lean, at]);
+  useLayoutEffect(() => { const phone = matchMedia('(max-width: 640px)'), put = () => { const a = document.getElementById('topo-nome'), b = document.getElementById('topo-gestos'); setBar((flat || lean) && phone.matches && a && (b || lean || inside) ? [a, b] : undefined); }; put(); phone.addEventListener('change', put); return () => phone.removeEventListener('change', put); }, [flat, lean, at, inside]);
   useEffect(() => { document.title = `${title} | ${BRAND}`; }, [title]);
   // No Início, no telemóvel, os separadores sobem para a barra: a primeira publicação aparece mais cedo.
   const row = tabs && <TabRow now={tab} label={t('Vistas de {title}', { title })} cut={!!tabEnd}>

@@ -79,13 +79,24 @@
 
 .m-fala > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .m-fala { padding: 12px; border-radius: 0 16px 16px; background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-.m-portas { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 8px; }
-.m-portas :is(a, button) { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px; border-radius: 16px; background: var(--inset); text-align: left; transition: background-color .24s; }
+/* Sítios e ideias: linhas de uma lista, de ponta a ponta, como num menu de aplicação. */
+.m-corpo:has(> .m-portas) { padding: 0 0 8px; }
+.m-portas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.m-portas :is(a, button) { position: relative; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 12px 24px; text-align: left; transition: background-color .24s; }
+.m-portas :is(a, button)::before { content: ''; position: absolute; top: 0; right: 0; left: 64px; height: 1px; background: var(--edge); }
+.m-portas :is(a, button)::after { content: ''; flex: none; width: 8px; height: 8px; margin-left: auto; border: solid var(--muted); border-width: 2px 2px 0 0; rotate: 45deg; }
 .m-portas :is(a, button):hover { background: var(--hover); }
-.m-portas i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); }
+.m-portas i { display: grid; place-items: center; flex: none; width: 24px; height: 24px; color: var(--ink); } .m-portas i svg { width: 24px; height: 24px; }
 .m-portas span { display: grid; min-width: 0; }
 .m-portas b { font-weight: 600; color: var(--ink); }
 .m-portas small { font-size: 13px; color: var(--muted); }
+/* Escrever já com a etiqueta posta: o campo primeiro, as três maneiras de começar por baixo. */
+.m-diz { display: grid; gap: 12px; padding: 16px 24px; }
+.m-diz > div { display: flex; align-items: center; gap: 12px; }
+.m-diz > div > button { flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border-radius: 99px; background: var(--hover); color: var(--second); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background-color .24s; }
+.m-diz ul { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: -24px; padding-inline: 24px; }
+.m-diz li { flex: 1 0 auto; } .m-diz li button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 16px; border-radius: 99px; color: var(--ink); font-size: 14px; font-weight: 600; transition: background-color .24s; }
+.m-diz button:hover { background: var(--inset); } .m-diz button:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
 /* De que se tratou a semana: o número manda, a barra compara. */
 .m-temas { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 24px 24px; }
 .m-temas button { flex: 1 1 132px; display: grid; align-content: start; gap: 2px; min-height: 124px; padding: 16px; border-radius: 16px; background: var(--inset); color: var(--second); font-size: 14px; text-align: left; transition: background-color .22s; }
@@ -95,7 +106,8 @@
 :is(.m-semana, .m-frases, .m-meses, .m-temas, .m-portas, .m-dia, .m-linhas, .m-sorte) :is(a, button):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 @media (max-width: 640px) {
   .m-temas { padding: 4px 16px 16px; }
-  .m-corpo { padding: 0 16px 20px; } .m-puxar { padding-inline: 16px; } .m-fila { padding: 0 16px 20px; scroll-padding-inline: 16px; }
+  .m-portas :is(a, button) { padding-inline: 16px; } .m-portas :is(a, button)::before { left: 56px; } .m-diz { padding: 16px; } .m-diz ul { margin-inline: -16px; padding-inline: 16px; }
+  .m-corpo:not(:has(> .m-portas)) { padding: 0 16px 20px; } .m-puxar { padding-inline: 16px; } .m-fila { padding: 0 16px 20px; scroll-padding-inline: 16px; }
   .m-sorte { display: flex; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; } .m-sorte > a { flex: 0 0 70%; scroll-snap-align: start; }
 }
 @media (prefers-reduced-motion: reduce) { [class^=m-] * { transition: none !important; } }

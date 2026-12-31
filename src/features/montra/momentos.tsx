@@ -2,11 +2,12 @@
 import { AudioLines, BellRing, Camera, Check, Clapperboard, Hourglass, Images, Lightbulb, MessageCircleQuestion, Radio, Send, type LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import type { EventView, Group, Person, Post } from '../../../core/types';
-import { useGet } from '../../api/queries';
+import { useGet, useMe } from '../../api/queries';
 import { openComposer } from '../../layout/composer-state';
 import { locale, t } from '../../lib/i18n';
 import { plural } from '../../lib/util';
-import { Button, Icon } from '../../ui/controls';
+import { Avatar, Button, Card, Icon } from '../../ui/controls';
+import { INK } from '../ink';
 import { openAlbum } from '../Albums';
 import { openPlan } from '../gather';
 import { pickPeople } from '../pick';
@@ -25,12 +26,13 @@ export function NaConversa({ post }: { post: Post }) {
   for (const k of data ?? []) if (!k.hidden && k.author.id !== post.author.id) by.set(k.author.id, { who: k.author, n: (by.get(k.author.id)?.n ?? 0) + 1 });
   return by.size > 1 && <FaceRail title={t('Quem entrou na conversa')} people={[...by.values()].sort((a, b) => b.n - a.n).slice(0, 12).map((k) => k.who)} say={(p) => plural(by.get(p.id)!.n, 'comentário', 'comentários')} />;
 }
-/** Três maneiras de pegar numa etiqueta. O texto fica começado e nada segue sozinho. */
-export const Pegar = ({ tag }: { tag: string }) => <Board title={t('Tens alguma coisa a dizer?')} hint={t('Escolhe por onde começar. Podes mudar tudo antes de publicares.')}><Doors list={[
-  { icon: MessageCircleQuestion, name: t('Fazer uma pergunta'), sub: t('Há sempre quem saiba'), run: () => openComposer('texto', { text: t('Quem percebe disto? Preciso de ajuda com… #{tag}', { tag }) }) },
-  { icon: Lightbulb, name: t('Deixar uma dica'), sub: t('O que gostavas de ter sabido'), run: () => openComposer('texto', { text: t('Uma coisa que aprendi: … #{tag}', { tag }) }) },
-  { icon: Camera, name: t('Mostrar o que fizeste'), sub: t('Uma fotografia e duas linhas'), run: () => openComposer('texto', { text: t('Olhem só: … #{tag}', { tag }) }) },
-]} /></Board>;
+/** Escrever sobre uma etiqueta. O texto fica começado e nada segue sozinho. */
+export function Pegar({ tag }: { tag: string }) {
+  const me = useMe(), write = (text: string) => openComposer('texto', { text });
+  return <Card label={t('Escrever sobre #{tag}', { tag })}><div className="m-diz" style={INK}><div><Avatar who={me} size={48} /><button type="button" onClick={() => write(`#${tag} `)}>{t('Escreve sobre #{tag}', { tag })}</button></div><ul>{([
+    [MessageCircleQuestion, t('Pergunta'), t('Quem percebe disto? Preciso de ajuda com… #{tag}', { tag })], [Lightbulb, t('Dica'), t('Uma coisa que aprendi: … #{tag}', { tag })], [Camera, t('Fotografia'), t('Olhem só: … #{tag}', { tag })],
+  ] as const).map(([icon, name, text]) => <li key={name}><button type="button" onClick={() => write(text)}><Icon as={icon} size={20} />{name}</button></li>)}</ul></div></Card>;
+}
 
 /** As perguntas dos últimos dias, para voltar às respostas ou levá-las a um amigo. */
 export function Perguntas({ past, at, go }: { past: string[]; at: number; go: (day: number) => void }) {

@@ -40,7 +40,7 @@ import { EmAlta } from '../features/EmAlta';
 const day = (ts: number) => (new Date(ts).getFullYear() === new Date().getFullYear() ? shortDay(ts) : `${shortDay(ts)} de ${new Date(ts).getFullYear()}`);
 const gap = stylex.create({ on: { paddingBottom: 24 }, pick: { color: c.link, fontWeight: 700, minHeight: 44 } });
 /** Marca, no resultado, a palavra que se procurou. */
-const Hit = ({ text, q }: { text: string; q: string }) => { const f = fold(q).replace(/^[@#]/, ''), at = f && fold(text).length === text.length ? fold(text).indexOf(f) : -1; return at < 0 ? <>{text}</> : <>{text.slice(0, at)}<mark style={{ background: 'none', color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 700 }}>{text.slice(at, at + f.length)}</mark>{text.slice(at + f.length)}</>; };
+const Hit = ({ text, q }: { text: string; q: string }) => { const f = fold(q).replace(/^[@#]/, ''), at = f && fold(text).length === text.length ? fold(text).indexOf(f) : -1; return at < 0 ? <>{text}</> : <>{text.slice(0, at)}<mark className="q-achou">{text.slice(at, at + f.length)}</mark>{text.slice(at + f.length)}</>; };
 type Who = '' | 'amigos' | 'eu'; type When = '' | '7' | '30' | '365' | 'entre';
 type Tab = 'tudo' | 'pessoas' | 'publicacoes' | 'fotos' | 'videos' | 'grupos' | 'eventos' | 'etiquetas' | 'mensagens';
 const TABS = ['tudo', 'pessoas', 'publicacoes', 'fotos', 'videos', 'grupos', 'eventos', 'etiquetas', 'mensagens'] as const;
