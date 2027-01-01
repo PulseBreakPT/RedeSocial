@@ -1,5 +1,5 @@
 // Ferramentas que tapam a tela enquanto se usam: escrever, desenhar e apanhar uma cor.
-import { Play, AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Eraser, Highlighter, Pen, Pipette, Redo2, SprayCan, Undo2, type LucideIcon, ChevronLeft } from 'lucide-react';
+import { Play, Type, AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Eraser, Highlighter, Pen, Pipette, Redo2, SprayCan, Undo2, type LucideIcon, ChevronLeft } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
 import type { Frame, Stroke } from '../../../core/types';
 import { useGet } from '../../api/queries';
@@ -14,6 +14,7 @@ import { TextPiece, type Shown } from './Piece';
 import { Ink } from './Scene';
 import { useKeyboard } from './Sheet';
 import { feel } from '../../lib/touch';
+import { Barra } from '../pecas/Barra';
 
 const Tall = ({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) => <span className="h-alto"><input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} /></span>;
 
@@ -45,35 +46,34 @@ export function Dropper({ tela, frame, onPick }: { tela: RefObject<HTMLDivElemen
 
 /** A letra e a cor do último texto servem para o próximo. */
 export const lastText = memo<Pick<Shown, 'font' | 'color' | 'back' | 'align'>>('texto', { font: 0, color: '#ffffff' });
-const MOVES = ['Parado', 'Escrever', 'Saltar', 'Subir', 'Pulsar', 'Onda'], ALIGN = ['centro', 'esquerda', 'direita'] as const, ALIGN_ICON: Record<(typeof ALIGN)[number], LucideIcon> = { centro: AlignCenter, esquerda: AlignLeft, direita: AlignRight };
+const BACKS = ['Sem fundo', 'Fundo cheio', 'Fundo leve', 'Contorno'], MOVES = ['Parado', 'Escrever', 'Saltar', 'Subir', 'Pulsar', 'Onda'], ALIGN_ICON: Record<'centro' | 'esquerda' | 'direita', LucideIcon> = { centro: AlignCenter, esquerda: AlignLeft, direita: AlignRight };
 /** Escreve-se já com a letra, a cor e o tamanho finais. */
 export function TextTool({ k: start, onDone, onDrop }: { k: Shown; onDone: (k: Shown | undefined) => void; onDrop: (then: (c?: string) => void) => void }) {
-  const [k, setK] = useState(start), [panel, setPanel] = useState<'letra' | 'cor' | 'jeito'>('letra'), box = useRef<HTMLSpanElement>(null), text = useRef(start.text), [tail, setTail] = useState(''), [empty, setEmpty] = useState(!start.text), key = useKeyboard(), { data: people } = useGet('getPeople'), set = (x: Partial<Shown>) => setK((o) => ({ ...o, ...x })), { box: look, ink } = textLook(k);
+  const [k, setK] = useState(start), [panel, setPanel] = useState<'letra' | 'cor' | 'fundo' | 'lado' | 'jeito' | undefined>('letra'), box = useRef<HTMLSpanElement>(null), text = useRef(start.text), [tail, setTail] = useState(''), [empty, setEmpty] = useState(!start.text), key = useKeyboard(), { data: people } = useGet('getPeople'), set = (x: Partial<Shown>) => setK((o) => ({ ...o, ...x })), { box: look, ink } = textLook(k);
   loadFont(k.font);
   const caret = () => { const el = box.current!, r = document.createRange(); el.focus(); r.selectNodeContents(el); r.collapse(false); const s = getSelection()!; s.removeAllRanges(); s.addRange(r); };
   useLayoutEffect(() => { box.current!.textContent = start.text; caret(); }, []);
   const read = () => { const v = (box.current!.innerText ?? box.current!.textContent ?? '').replace(/\u00a0/g, ' ').slice(0, 280); text.current = v; setEmpty(!v.trim()); setTail(/(?:^|\s)@([\w.]{0,20})$/.exec(v)?.[1] ?? (/(?:^|\s)@$/.test(v) ? '' : '\n')); };
   const done = () => { const v = text.current.replace(/\n+$/, '').trim(); if (v) lastText.set({ font: k.font ?? 0, color: k.color ?? '#ffffff', back: k.back ?? 0, align: k.align ?? 'centro' }); onDone(v ? { ...k, text: v } : undefined); };
   const hits = tail !== '\n' && !empty && /@[\w.]*$/.test(text.current) ? people?.filter((p) => p.friendship === 'amigo' && fold(`${p.name} ${p.handle}`).includes(fold(tail))).slice(0, 8) ?? [] : [], align = k.align ?? 'centro', stay = (e: PointerEvent) => { if ((e.target as HTMLElement).tagName !== 'INPUT') e.preventDefault(); };
+  const letters = <div className="h-letras" role="group" aria-label={t('Letra')}>{FONTS.map((f, i) => { loadFont(i); return <button key={f.name} type="button" aria-pressed={(k.font ?? 0) === i} onClick={() => set({ font: i })} style={{ fontFamily: `'${f.family}'`, fontWeight: f.weight, ...(i === 6 || i === 8 ? { textTransform: 'uppercase' } : {}) }}>{t(f.name)}</button>; })}</div>;
   return (
-    <div className="h-ferramenta" style={{ '--teclado': `${key}px` } as CSSProperties} onPointerDown={(e) => { if (e.target === e.currentTarget) done(); }}>
+    <div className="h-ferramenta" data-texto style={{ '--teclado': `${key}px` } as CSSProperties} onPointerDown={(e) => { if (e.target === e.currentTarget) done(); }}>
       <div className="h-barra" onPointerDown={stay}>
         <span />
-        <span className="h-linha">
-          <button type="button" className="h-b" aria-label={t('Alinhar: {v}', { v: t(align) })} onClick={() => set({ align: ALIGN[(ALIGN.indexOf(align) + 1) % 3]! })}><Icon as={ALIGN_ICON[align]} size={22} /></button>
-          <button type="button" className="h-b" aria-label={t('Cor do texto')} aria-pressed={panel === 'cor'} onClick={() => setPanel(panel === 'cor' ? 'letra' : 'cor')}><span className="h-roseta" /></button>
-          <button type="button" className="h-b" aria-label={t('Fundo do texto')} aria-pressed={!!k.back} onClick={() => set({ back: (((k.back ?? 0) + 1) % 4) as 0 | 1 | 2 | 3 })}><b className="h-a" data-fundo={k.back ?? 0}>A</b></button>
-          <button type="button" className="h-b" aria-label={t('Movimento do texto')} aria-pressed={panel === 'jeito'} onClick={() => setPanel(panel === 'jeito' ? 'letra' : 'jeito')}><Icon as={Play} size={22} /></button>
-        </span>
         <button type="button" className="h-feito" onClick={done}>{t('Já está')}</button>
       </div>
       <Tall label={t('Tamanho do texto')} min={0.6} max={4} step={0.05} value={Math.min(4, k.size ?? 1.6)} onChange={(size) => set({ size })} />
       <div className="h-escrever" onPointerDown={(e) => { if (e.target === e.currentTarget) done(); }}><p className="h-texto" style={{ ...look, fontSize: `${(k.size ?? 1.6) * (Number.parseFloat(String(look.fontSize ?? 1)) || 1)}em` }}><span ref={box} role="textbox" aria-multiline aria-label={t('Texto')} contentEditable="plaintext-only" suppressContentEditableWarning spellCheck={false} data-vazio={empty ? t('Escreve') : undefined} style={ink} onInput={read} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); done(); } }} /></p></div>
       <div className="h-baixo" onPointerDown={stay}>
         {hits.length > 0 && <div className="h-gente">{hits.map((p) => <button key={p.id} type="button" onClick={() => { box.current!.textContent = `${text.current.replace(/@[\w.]*$/, '')}@${p.handle} `; read(); caret(); }}><Avatar who={p} size={40} />{p.handle}</button>)}</div>}
-        {panel === 'cor' ? <Colors value={k.color ?? '#ffffff'} onPick={(color) => set({ color })} onDrop={() => { const now = { ...k, text: text.current }; onDrop((c) => { if (c) now.color = c; onDone(now); }); }} />
-          : panel === 'jeito' ? <div className="h-letras" role="group" aria-label={t('Movimento')}>{MOVES.map((m, i) => <button key={m} type="button" aria-pressed={(k.move ?? 0) === i} onClick={() => set({ move: i })}><span className="h-amostra"><TextPiece key={k.move === i ? 'on' : 'off'} k={{ id: '', kind: 'texto', y: 0, text: t(m), move: i }} /></span></button>)}</div>
-          : <div className="h-letras" role="group" aria-label={t('Letra')}>{FONTS.map((f, i) => { loadFont(i); return <button key={f.name} type="button" aria-pressed={(k.font ?? 0) === i} onClick={() => set({ font: i })} style={{ fontFamily: `'${f.family}'`, fontWeight: f.weight, ...(i === 6 || i === 8 ? { textTransform: 'uppercase' } : {}) }}>{t(f.name)}</button>; })}</div>}
+        <Barra label={t('Aspeto do texto')} value={panel} onChange={setPanel} tools={[
+          { id: 'letra', name: t('Letra'), icon: <Icon as={Type} size={22} />, folha: letters },
+          { id: 'cor', name: t('Cor'), icon: <span className="h-roseta" style={{ background: k.color ?? '#ffffff' }} />, folha: <Colors value={k.color ?? '#ffffff'} onPick={(color) => set({ color })} onDrop={() => { const now = { ...k, text: text.current }; onDrop((c) => { if (c) now.color = c; onDone(now); }); }} /> },
+          { id: 'fundo', name: t('Fundo'), icon: <b className="h-a" data-fundo={k.back ?? 0}>A</b>, folha: <div className="bf-opcoes" role="group" aria-label={t('Fundo')}>{BACKS.map((name, i) => <button key={name} type="button" aria-label={t(name)} aria-pressed={(k.back ?? 0) === i} onClick={() => set({ back: i as 0 | 1 | 2 | 3 })}><b className="h-a" data-fundo={i}>A</b></button>)}</div> },
+          { id: 'lado', name: t('Alinhar'), icon: <Icon as={ALIGN_ICON[align]} size={22} />, folha: <div className="bf-opcoes" role="group" aria-label={t('Alinhar')}>{(['esquerda', 'centro', 'direita'] as const).map((a) => <button key={a} type="button" aria-label={t(a === 'centro' ? 'Ao centro' : a === 'esquerda' ? 'À esquerda' : 'À direita')} aria-pressed={align === a} onClick={() => set({ align: a })}><Icon as={ALIGN_ICON[a]} size={22} /></button>)}</div> },
+          { id: 'jeito', name: t('Movimento'), icon: <Icon as={Play} size={22} />, folha: <div className="h-letras" role="group" aria-label={t('Movimento')}>{MOVES.map((m, i) => <button key={m} type="button" aria-pressed={(k.move ?? 0) === i} onClick={() => set({ move: i })}><span className="h-amostra"><TextPiece key={k.move === i ? 'on' : 'off'} k={{ id: '', kind: 'texto', y: 0, text: t(m), move: i }} /></span></button>)}</div> },
+        ]} />
       </div>
     </div>
   );
@@ -95,13 +95,14 @@ export function DrawTool({ strokes: start, onDone, onDrop }: { strokes: Stroke[]
     },
     onPointerUp: end, onPointerCancel: end,
   };
+  const colors = <Colors value={color} onPick={(c) => { setColor(c); if (pen === 'borracha') setPen('caneta'); }} onDrop={() => { setDrop(true); onDrop((c) => { if (c) setColor(c); setDrop(false); }); }} />;
   return <>
     <Ink strokes={live ? [...list, live] : list} />
     <div className="h-ferramenta" data-claro>
       <div className="h-riscar" {...pad} />
-      <div className="h-barra"><button type="button" className="h-b" aria-label={t('Desfazer')} disabled={!list.length} onClick={() => { setGone([...gone, list.at(-1)!]); setList(list.slice(0, -1)); }}><Icon as={Undo2} size={22} /></button><button type="button" className="h-b" aria-label={t('Refazer')} disabled={!gone.length} onClick={() => { setList([...list, gone.at(-1)!]); setGone(gone.slice(0, -1)); }}><Icon as={Redo2} size={22} /></button><span className="h-linha" role="group" aria-label={t('Riscadores')}>{PENS.map(([p, name, icon]) => <button key={p} type="button" className="h-b" aria-label={t(name)} aria-pressed={pen === p} onClick={() => setPen(p)}><Icon as={icon} size={21} /></button>)}</span><button type="button" className="h-feito" onClick={() => { lastPen.set({ pen, color, w }); onDone(list); }}>{t('Já está')}</button></div>
+      <div className="h-barra"><button type="button" className="h-b" aria-label={t('Desfazer')} disabled={!list.length} onClick={() => { setGone([...gone, list.at(-1)!]); setList(list.slice(0, -1)); }}><Icon as={Undo2} size={22} /></button><button type="button" className="h-b" aria-label={t('Refazer')} disabled={!gone.length} onClick={() => { setList([...list, gone.at(-1)!]); setGone(gone.slice(0, -1)); }}><Icon as={Redo2} size={22} /></button><span /><button type="button" className="h-feito" onClick={() => { lastPen.set({ pen, color, w }); onDone(list); }}>{t('Já está')}</button></div>
       {!live && <Tall label={t('Grossura do traço')} min={4} max={90} step={1} value={w} onChange={setW} />}
-      {!live && !drop && <div className="h-baixo">{!list.length && <p className="h-dica">{t('Mantém o dedo para pintar tudo. No fim de um traço, segura um instante para o endireitar.')}</p>}<Colors value={color} onPick={(c) => { setColor(c); if (pen === 'borracha') setPen('caneta'); }} onDrop={() => { setDrop(true); onDrop((c) => { if (c) setColor(c); setDrop(false); }); }} /></div>}
+      {!live && !drop && <div className="h-baixo">{!list.length && <p className="h-dica">{t('Mantém o dedo para pintar tudo. No fim de um traço, segura um instante para o endireitar.')}</p>}<Barra fixo label={t('Riscadores')} value={pen} onChange={(p) => p && setPen(p)} tools={PENS.map(([id, name, icon]) => ({ id, name: t(name), icon: <Icon as={icon} size={22} />, ...(id !== 'borracha' && { chave: 'cores', folha: colors }) }))} /></div>}
     </div>
   </>;
 }

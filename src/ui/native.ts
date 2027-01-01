@@ -1,4 +1,5 @@
 // O que o sistema mostraria por sua conta: o balão de campo em falta e o menu de manter o dedo carregado. Aqui fala sempre o site.
+import { still } from './motion';
 import './tip.css';
 
 let said: HTMLElement | undefined, field: Element | undefined;
@@ -19,7 +20,9 @@ function say(el: HTMLInputElement) {
 function follow() { if (!said || !field) return; const r = field.getBoundingClientRect(); said.style.left = `${Math.max(8, r.left)}px`; said.style.top = `${r.bottom + 8}px`; }
 function hush() { said?.remove(); said = undefined; }
 let first = true;
-function invalid(e: Event) { const el = e.target as HTMLInputElement; if (!el.matches('input, textarea')) return; e.preventDefault(); if (first) { first = false; setTimeout(() => { first = true; }); say(el); } }
+/** O campo em falta diz que não com um abanão curto, para se ver logo qual é. */
+function abana(el: HTMLElement) { if (still()) return; (el.closest<HTMLElement>('.flut') ?? el).animate?.([0, -6, 5, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 340, easing: 'cubic-bezier(.3,.3,.1,1)' }); }
+function invalid(e: Event) { const el = e.target as HTMLInputElement; if (!el.matches('input, textarea')) return; e.preventDefault(); if (first) { first = false; setTimeout(() => { first = true; }); say(el); abana(el); } }
 /** Ao manter o dedo numa ligação, numa imagem ou num botão não aparece o menu do sistema. O texto continua a poder ser escolhido e copiado; com rato, o botão direito fica como está. */
 function held(e: MouseEvent) { const at = e.target as Element; if (matchMedia('(hover: none), (pointer: coarse)').matches && at.closest?.('a, button, img, video, canvas, svg, [role=img]') && !at.closest('[contenteditable=true]')) e.preventDefault(); }
 export function startOwn() {

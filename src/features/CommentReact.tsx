@@ -5,6 +5,7 @@ import { t } from '../lib/i18n';
 import { KINDS, REACTION, topKinds } from '../lib/reactions';
 import { feel } from '../lib/touch';
 import { count, plural } from '../lib/util';
+import { arco } from '../ui/arco';
 import { Icon } from '../ui/controls';
 import { LiquidHeart } from '../ui/LiquidHeart';
 import { INK } from './ink';
@@ -43,7 +44,7 @@ export function CommentReact({ kind, label, text, tender, className, onPick }: {
         onClick={(e) => { if (long.current && e.detail) { long.current = false; return; } give(kind ? undefined : 'gosto'); }}>
         {kind && kind !== 'gosto' ? <Icon as={REACTION[kind][1]} size={15} /> : <LiquidHeart on={!!kind} size={15} />}{text}
       </button>
-      {open && <span role="group" aria-label={t('Reações')} className="r-caras">{KINDS.filter((k) => k !== 'riso' || !tender).map((k, i) => <button key={k} type="button" aria-label={t(REACTION[k][0])} data-dica={t(REACTION[k][0])} aria-pressed={kind === k} style={{ animationDelay: `${i * 30}ms` }} onClick={(e) => { give(kind === k ? undefined : k); if (!e.detail) main.current?.focus(); }}><Icon as={REACTION[k][1]} size={32} /></button>)}</span>}
+      {open && <span role="group" aria-label={t('Reações')} className="r-caras">{KINDS.filter((k) => k !== 'riso' || !tender).map((k, i) => <button key={k} type="button" aria-label={t(REACTION[k][0])} data-dica={t(REACTION[k][0])} aria-pressed={kind === k} style={{ animationDelay: `${i * 30}ms` }} onClick={(e) => { if (kind !== k) arco(e.currentTarget.querySelector('svg'), main.current?.querySelector('svg')); give(kind === k ? undefined : k); if (!e.detail) main.current?.focus(); }}><Icon as={REACTION[k][1]} size={32} /></button>)}</span>}
     </span>
   );
 }

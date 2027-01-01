@@ -42,6 +42,8 @@ const s = stylex.create({
     backgroundColor: { default: c.hover, ':hover:not(:disabled)': c.edge }, color: { default: c.ink, ':disabled': c.muted },
   },
   text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: { default: c.muted, ':hover': c.ink }, paddingInline: 10 },
+  /** O principal quando se repete em cada linha: azul, mas baixo, para o azul forte continuar a ser um só. */
+  soft: { backgroundColor: { default: c.soft, ':hover:not(:disabled)': c.edge, ':disabled': c.hover }, color: { default: c.link, ':disabled': c.muted } },
   tint: { color: c.link },
   // Principal a azul, secundário cinzento, sim a verde e não a vermelho. `danger` é o vermelho suave, para o que vai repetido em listas.
   yes: { backgroundColor: { default: say.yes, ':hover:not(:disabled)': say.yesHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
@@ -120,7 +122,7 @@ const papers = stylex.create({
 const FACES = [faces.t0, faces.t1, faces.t2, faces.t3, faces.t4, faces.t5] as const;
 export const PAPERS = [papers.t0, papers.t1, papers.t2, papers.t3, papers.t4, papers.t5] as const;
 
-type Variant = 'primary' | 'secondary' | 'text' | 'danger' | 'yes' | 'no';
+type Variant = 'primary' | 'soft' | 'secondary' | 'text' | 'danger' | 'yes' | 'no';
 interface Look { variant?: Variant; small?: boolean; full?: boolean; icon?: LucideIcon; /** Só o ícone leva cor. */ tint?: boolean; /** O ícone passa a um visto que se desenha. */ done?: boolean; /** Transforma o botão numa barra: 0 a 1, ou `true` sem fim conhecido. `null` em repouso. */ progress?: number | true | null; style?: StyleXStyles; children?: ReactNode }
 
 export function Icon({ as: As, size = 20, filled, style }: { as: LucideIcon; size?: number; filled?: boolean; style?: StyleXStyles | false }) {

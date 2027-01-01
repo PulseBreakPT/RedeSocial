@@ -12,6 +12,7 @@ import { Chips, Line, Progress, Range, Stack, Text } from '../ui/kit';
 import { Video } from '../ui/media';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
+import { Corte } from './pecas/Corte';
 
 const MOST = 12;
 type Shape = '' | 'alto' | 'quadrado' | 'deitado';
@@ -40,7 +41,7 @@ function Montage({ onDone, onClose }: { onDone: (file: File) => void; onClose: (
           {clips.length < MOST && <li><button type="button" className="m-mais" disabled={opening} onClick={() => void add()}><Icon as={Plus} size={22} />{opening ? t('A abrir…') : t('Juntar')}</button></li>}</ul>
         {now && <Stack gap={8}>
           <Line between gap={8} wrap><Text kind="strong">{t('Clipe {n} de {total}', { n: at + 1, total: clips.length })}</Text><Line gap={4}><IconButton label={t('Mover para trás')} icon={ChevronLeft} disabled={at === 0} onClick={() => move(-1)} /><IconButton label={t('Mover para a frente')} icon={ChevronRight} disabled={at === clips.length - 1} onClick={() => move(1)} />{now.kind === 'video' && <IconButton label={now.quiet ? t('Pôr o som') : t('Tirar o som')} icon={now.quiet ? VolumeX : Volume2} aria-pressed={now.quiet} onClick={() => set({ quiet: !now.quiet })} />}<IconButton label={t('Tirar este clipe')} icon={Trash2} bad onClick={drop} /></Line></Line>
-          {now.kind === 'video' ? <div><Text kind="small">{t('De {a} a {b}, ficam {n}', { a: span(now.from), b: span(now.to), n: span(lasts(now)) })}</Text><Range label={t('Início')} min={0} max={now.dur} step={0.1} value={now.from} onChange={(e) => set({ from: Math.max(0, Math.min(Number(e.target.value), now.to - 0.5)) })} /><Range label={t('Fim')} min={0} max={now.dur} step={0.1} value={now.to} onChange={(e) => set({ to: Math.min(now.dur, Math.max(Number(e.target.value), now.from + 0.5)) })} /></div>
+          {now.kind === 'video' ? <Corte len={now.dur} from={now.from} to={now.to} som={now.file} onChange={(from, to) => set({ from, to })} />
             : <div><Text kind="small">{t('Fica à vista {n}', { n: span(now.to) })}</Text><Range label={t('Duração')} min={1} max={now.dur} step={0.5} value={now.to} onChange={(e) => set({ to: Number(e.target.value) })} /></div>}
           {canFilter() && <Chips label={t('Aspeto deste clipe')} value={now.filter} onChange={(filter) => set({ filter })} options={FILTERS.map(([k, name]) => [k, t(name)] as const)} />}
         </Stack>}

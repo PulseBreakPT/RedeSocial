@@ -1,6 +1,6 @@
 // Uma mensagem em foco: fica onde estava, por cima da conversa, com as reações de um lado e o que se lhe pode fazer do outro.
 import './foco.css';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Plus } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../../lib/i18n';
@@ -8,6 +8,7 @@ import { c } from '../../theme/tokens.stylex';
 import { Icon } from '../../ui/controls';
 import type { Item, Items, Quick } from '../../ui/Menu';
 import { show } from '../../ui/modal';
+import { arco } from '../../ui/arco';
 import { still } from '../../ui/motion';
 import { swallow } from '../../ui/swallow';
 import { INK } from '../ink';
@@ -58,7 +59,7 @@ export function Foco({ alvo, onClose }: { alvo: Alvo; onClose: () => void }) {
   const faz = (i: Item) => { if (i.more) setFundo(i); else fechar(i.run); };
   return createPortal(
     <dialog ref={box} className="f-foco" style={{ ...INK, '--perigo': c.danger } as CSSProperties} aria-label={t('Mensagem escolhida')} data-minha-foco={alvo.minha || undefined} onCancel={(e) => { e.preventDefault(); if (fundo) setFundo(undefined); else fechar(); }} onPointerDown={fora} onContextMenu={(e) => e.preventDefault()} onClickCapture={(e) => { if (!livre.current && e.detail) { e.preventDefault(); e.stopPropagation(); } }}>
-      {alvo.reagir && <div ref={fila} role="group" aria-label={t('Reagir')} className="f-reagir">{alvo.reagir.map((q, n) => <button key={q.label} type="button" aria-pressed={q.on} aria-label={q.label} style={{ animationDelay: `${n * 24}ms` }} onClick={() => fechar(q.run)}><Icon as={q.icon} size={30} /></button>)}</div>}
+      {alvo.reagir && <div ref={fila} role="group" aria-label={t('Reagir')} className="f-reagir">{alvo.reagir.map((q, n) => <button key={q.label} type="button" aria-pressed={q.on} aria-label={q.label} style={{ animationDelay: `${n * 24}ms` }} onClick={(e) => { const r = alvo.bolha.getBoundingClientRect(); if (!q.on && q.icon !== Plus) arco(e.currentTarget.querySelector('svg'), { left: alvo.minha ? r.right - 48 : r.left + 8, top: r.bottom - 8, width: 32, height: 24 }); fechar(q.run); }}><Icon as={q.icon} size={30} /></button>)}</div>}
       <div ref={copia} aria-hidden inert data-conversa className="f-copia" />
       <div ref={lista} role="group" aria-label={fundo?.label ?? t('Opções da mensagem')} className="f-lista">
         {fundo && <button type="button" onClick={() => setFundo(undefined)}><Icon as={ArrowLeft} size={20} /><b>{fundo.label}</b></button>}

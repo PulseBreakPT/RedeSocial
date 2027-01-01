@@ -1,0 +1,2 @@
+.ft-linha { display: flex; align-items: center; gap: 8px; } .ft-linha > :first-child { flex: 1; } .ft-linha > button { flex: none; }
+.ft-folha:not([hidden]) { animation: ft-abre .24s cubic-bezier(.3,.3,.1,1); } @keyframes ft-abre { from { opacity: 0; transform: translateY(-8px); } }

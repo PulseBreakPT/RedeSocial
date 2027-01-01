@@ -16,6 +16,7 @@ import { postDraft as draft, sessionDraftEpoch, nextPostAudience, rememberPostAu
 import { ago, calm, clip, firstName, span, toLocal } from '../lib/util';
 import { closeComposer, openComposer, type ComposerState } from '../layout/composer-state';
 import { bp, c } from '../theme/tokens.stylex';
+import { recuo } from '../ui/arco';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Field, hideOnPhone, Icon, IconButton } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
@@ -170,7 +171,7 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
   const sendButton = <Button type="submit" form="compor" variant="primary" style={s.send} progress={busy ? items.reduce((n, i) => n + (i.m ? 1 : i.part), 0) / items.length : pending ? true : null} disabled={!ready || pending || setPost.isPending}>{busy ? t('A enviar…') : pending ? t(edit?'A guardar…':'A publicar…') : edit ? t('Guardar') : at ? t('Agendar') : t('Publicar')}</Button>;
   return (
     <Dialog grow act={phone ? sendButton : undefined} title={title} onRequestClose={edit?()=>void close():undefined} onClose={()=>{if(edit)endEdit();else void close();}}>
-      <form id="compor" className="o-compor" onSubmit={(e: FormEvent) => { e.preventDefault(); void go(); }} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); if (!edit) void add([...e.dataTransfer.files]); }} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length && !edit) { e.preventDefault(); void add(f); } }} style={INK} data-largar={over || undefined}>
+      <form id="compor" className="o-compor" onSubmit={(e: FormEvent) => { e.preventDefault(); recuo((e.nativeEvent as SubmitEvent).submitter); void go(); }} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); if (!edit) void add([...e.dataTransfer.files]); }} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length && !edit) { e.preventDefault(); void add(f); } }} style={INK} data-largar={over || undefined}>
         <div {...stylex.props(s.who)}><Avatar who={face} size={48} /><div {...stylex.props(s.name)}>{face.name}{!group && !base?.group && !after && <Select compact label={t('Quem pode ver')} value={audience} onChange={setAudience} options={AUDIENCES.map((a) => [a, t(AUDIENCE[a][0])] as const)} />}</div></div>
         {home?.nameless && !edit && <Stack gap={8}><Switch label={t('Publicar sem nome')} checked={veil} onChange={(v) => void goVeil(v)} />{veil && <><Field label={t('Alcunha (opcional)')} value={alias} maxLength={24} onChange={(e) => setAlias(e.target.value)} /><Text kind="small">{t('Quem modera a comunidade, agora ou no futuro, e a equipa do Lusorae veem quem foi. Nas respostas continuas sem nome, mas as tuas reações levam o teu nome. Atenção ao que escreves e à tua voz: também dizem quem és.')}</Text></>}</Stack>}
         {after && <div {...stylex.props(s.quote)}><Text kind="small">{t('A seguir a')}</Text><Text>{after.text || t('Fotografia ou vídeo')}</Text></div>}{sound && <div><Tag icon={Music}>{sound.music ? t(TRACKS[sound.music]?.name ?? 'Música') : t('Som de {name}', { name: sound.author.name })}</Tag></div>}

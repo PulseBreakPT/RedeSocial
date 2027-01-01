@@ -185,3 +185,5 @@ html[data-voo][data-rumo=dentro]::view-transition-new(root) { animation: vem 240
 
 /* As barras enchem da esquerda ao aparecer: numa sondagem, é a resposta ao voto. */
 @media (prefers-reduced-motion: no-preference) { html:not([data-calmo='1']) [data-enche] { animation: m-enche 460ms cubic-bezier(.3,.3,.1,1); } } @keyframes m-enche { from { translate: -100% 0; } }
+/* Da primeira vez que se abre uma lista, o que lá está chega um a seguir ao outro; depois já lá está. */
+[data-chegam] > * { animation: m-fila .34s var(--d, 0s) cubic-bezier(.3,.3,.1,1) backwards; } [data-chegam] > :nth-child(2) { --d: 50ms; } [data-chegam] > :nth-child(3) { --d: .1s; } [data-chegam] > :nth-child(4) { --d: .15s; } [data-chegam] > :nth-child(n + 5) { --d: .2s; } @keyframes m-fila { from { opacity: 0; transform: translateY(12px); } }

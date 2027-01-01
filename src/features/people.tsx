@@ -61,7 +61,8 @@ export function FriendButton({ who, small }: { who: Person; small?: boolean }) {
     { label: t('Nós os dois'), note: t('O que foram deixando um ao outro'), icon: HeartHandshake, to: `/nos/${who.handle}` }, { label: t('Apresentar a outro amigo'), icon: UsersRound, run: () => introduce(who) },
     { label: t('Deixar de ser amigo'), icon: UserRoundX, danger: true, run: () => void leave() },
   ]} />;
-  return state === 'nenhum' ? <Button small={small} variant="primary" icon={UserRoundPlus} onClick={() => set(true)}>{t('Adicionar')}</Button> : null;
+  // Numa lista, o azul forte repetido em cada linha deixava de dizer o que é mais importante.
+  return state === 'nenhum' ? <Button small={small} variant={small ? 'soft' : 'primary'} icon={UserRoundPlus} onClick={() => set(true)}>{t('Adicionar')}</Button> : null;
 }
 export const FollowButton = ({ who, small }: { who: Person; small?: boolean }) => { const go = useDo('follow', { also: ['posts', 'reels'] }), [on, wish, drop] = useSoon(who.following); return who.friendship === 'eu' ? null : <Button small={small} aria-pressed={on} onClick={() => { wish(!on); go.mutate({ who: who.id, on: !on }, { onError: drop }); }}>{on ? t('A seguir') : who.followsMe ? t('Seguir também') : t('Seguir')}</Button>; };
 
@@ -98,7 +99,7 @@ export function PersonCard({ who, drop, rail, say, by }: { who: Person; drop?: b
   </li>;
 }
 /** Grelha de cartões; `wide` para os mais largos. */
-export const Cards = ({ wide, children }: { wide?: boolean; children: ReactNode }) => <ul {...stylex.props(s.grid, wide && s.wide)}>{children}</ul>;
+export const Cards = ({ wide, children, ...rest }: { wide?: boolean; children: ReactNode; 'data-chegam'?: string }) => <ul {...rest} {...stylex.props(s.grid, wide && s.wide)}>{children}</ul>;
 export const Rail = ({ children }: { children: ReactNode }) => <ul ref={tiltRail} {...stylex.props(s.rail)}>{children}</ul>;
 /** Entrar numa comunidade só chega quando há uma para propor. */
 const LazyJoin = lazy(() => import('./join').then((m) => ({ default: m.JoinButton }))), JoinButton = (k: { group: Group; small?: boolean }) => <Suspense fallback={null}><LazyJoin {...k} /></Suspense>;

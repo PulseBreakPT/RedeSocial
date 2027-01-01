@@ -1,5 +1,5 @@
 // Movimento partilhado. Nada disto corre com "Menos movimento" ligado, no site ou no sistema.
-import { useCallback, useEffect, useLayoutEffect, useRef, type PointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { getPrefs } from '../lib/prefs';
 
 let where = '', since = 0;
@@ -70,3 +70,10 @@ export const parting = (dy = 8) => (el: HTMLElement | null) => () => {
   Object.assign(ghost.style, { position: 'fixed', inset: 'auto', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', zIndex: '80', pointerEvents: 'none', animationName: 'none', translate: '', transform: 'none' }); document.body.append(ghost);
   const a = ghost.animate([{ opacity: 1 }, { opacity: 0, translate: `0 ${dy}px`, scale: '.96' }], { duration: 240, easing: 'ease-out', fill: 'forwards' }); a.onfinish = a.oncancel = () => ghost.remove();
 };
+
+const vistas = new Set<string>();
+/** Para uma lista que se abre de vez em quando: da primeira vez nesta visita, as linhas chegam em fila. Devolve o atributo a pôr na lista. */
+export function useChegam(list: string, here: boolean) {
+  const [first] = useState(() => !vistas.has(list)); useEffect(() => { if (here) vistas.add(list); }, [list, here]);
+  return first ? { 'data-chegam': '' } : {};
+}

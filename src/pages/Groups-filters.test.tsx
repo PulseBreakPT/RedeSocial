@@ -22,6 +22,7 @@ async function draw() {
   await screen.findAllByText('Clube A', {}, { timeout: 10000 });
 }
 async function pick(label: string, value: string) {
+  fireEvent.click(screen.getByRole('button', { name: /^Filtros/ }));
   fireEvent.click(screen.getByRole('combobox', { name: label }));
   fireEvent.click(await screen.findByRole('option', { name: value, hidden: true }, { timeout: 10000 }));
 }
