@@ -7,14 +7,14 @@ import { Icon } from './controls';
 
 const TOUCH = '@media (pointer: coarse)';
 const s = stylex.create({
-  segments: { position: 'relative', display: 'flex', gap: 4, padding: 4, borderRadius: 12, backgroundColor: c.hover, overflowX: 'auto', scrollbarWidth: 'none' },
+  segments: { position: 'relative', display: 'flex', gap: 4, padding: 4, borderRadius: 12, backgroundColor: c.hover, boxShadow: 'var(--cava)', overflowX: 'auto', scrollbarWidth: 'none' },
   segment: {
     position: 'relative', flexGrow: 1, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: { default: 40, [TOUCH]: 44 }, paddingInline: 12, borderRadius: 8,
     fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: { default: c.second, ':hover': c.ink },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2,
   },
-  segmentOn: { color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' } }, segmentFree: { backgroundColor: { default: c.paper, ':hover': c.inset }, color: c.ink, boxShadow: '0 1px 2px #14171f1f' },
-  segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 8, backgroundColor: 'var(--pick)', boxShadow: '0 1px 3px #14171f26' },
+  segmentOn: { color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' } }, segmentFree: { backgroundColor: { default: c.paper, ':hover': c.inset }, color: c.ink, boxShadow: 'var(--ergue)' },
+  segmentPill: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 8, backgroundColor: 'var(--pick)', backgroundImage: 'linear-gradient(#ffffff24, #ffffff00 56%)', boxShadow: 'var(--brilho)' },
 });
 
 export function Segments<T extends string>({ label, value, options, answer, onChange }: { label: string; value: T; options: [T, string, LucideIcon?][]; /** Resposta a um convite: `vou` a verde, `nao` a vermelho. */ answer?: boolean; onChange: (v: T) => void }) {

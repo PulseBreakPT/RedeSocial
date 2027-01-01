@@ -51,7 +51,7 @@ export const c = stylex.defineVars({
   live: 'light-dark(#127a44, #43cf89)',
   saved: 'light-dark(#a86400, #f2b93b)',
   danger: 'light-dark(#bc001d, #ffb09f)',
-  float: '0 1px 2px light-dark(#14171f14, #0006), 0 8px 20px -6px light-dark(#14171f1f, #0008), 0 28px 56px -20px light-dark(#14171f38, #000a)',
+  float: '0 2px 4px var(--s1), var(--lado) 12px 24px -8px var(--s2), calc(var(--lado) * 2) 32px 56px -20px var(--s3)',
 });
 
 // Os botões que dizem sim e não. A mesma luz, saturação e contraste do azul (`solid`), só com outro tom; no verde é o máximo que o ecrã mostra.

@@ -9,7 +9,7 @@
 .q-secao { display: grid; gap: 24px; min-width: 0; } @media (max-width: 640px) { .q-secao { padding: 12px 12px 0; } .q-secao > section:not(.ln-secao) { border-radius: 16px; } }
 [data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) { display: flex; align-items: center; }
 [data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) > svg { top: auto; }
-[data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) input { height: 56px; border-radius: 16px; background: var(--folha); }
+[data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) input { height: 56px; border-radius: 16px; background: var(--folha); box-shadow: var(--pousa); }
 .m-larga > section { border: 0; }
 .m-larga { grid-column: 1 / -1; border-radius: 16px; }
 /* Sossego: três durações, cada uma com a hora a que acaba. */
@@ -25,7 +25,7 @@
 @media (max-width: 640px) { .q-eu { padding: 8px 0 0; } .q-eu strong { font-size: 20px; } .q-eu [data-cara] { zoom: .5; } .q-eu a[href^='/perfil/'] { display: none; } }
 /* Num toque: o que mais se liga e desliga, à frente de tudo. */
 .cd-painel { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.cd-painel button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 72px; padding: 8px; border-radius: 16px; background: var(--folha); color: var(--t); text-align: left; transition: background-color .24s, scale .24s; } .cd-painel button:hover { background: light-dark(#f7f9fe, #1d2027); } .cd-painel button:active { scale: .97; } .cd-painel button:focus-visible { outline: 2px solid #5b84ff; outline-offset: 2px; }
+.cd-painel button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 72px; padding: 8px; border-radius: 16px; background: var(--folha); color: var(--t); text-align: left; transition: background-color .24s, scale .24s; box-shadow: var(--pousa); } .cd-painel button:hover { background: light-dark(#f7f9fe, #1d2027); } .cd-painel button:active { scale: .97; } .cd-painel button:focus-visible { outline: 2px solid #5b84ff; outline-offset: 2px; }
 .cd-painel i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: light-dark(#eef3ff, #2d303a); transition: background-color .24s; } .cd-painel [aria-checked=true] i { background: #2a5cea; color: #fff; }
 .cd-painel span { display: grid; min-width: 0; } .cd-painel :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cd-painel b { font-size: 16px; letter-spacing: -.02em; } .cd-painel small { color: var(--t2); font-size: 13px; }
 /* Assuntos: verde no que quero mais, vermelho no que quero menos, sem cor no resto. */

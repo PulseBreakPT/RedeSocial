@@ -49,9 +49,9 @@ export type EdgeKind = 'amigo' | 'pedido' | 'segue' | 'bloqueia' | 'silencia' | 
 export interface Hook { q: string; a: string }
 export interface EdgeRow { id: string; kind: EdgeKind; from: string; to: string; at: number; /** Silenciar ou restringir só por uns tempos. */ until?: number; /** A frase que foi com o pedido de amizade. */ note?: string }
 /** Álbum a várias mãos: de um grupo de amigos ou de uma comunidade. */
-export interface AlbumRow { id: string; user: string; name: string; about?: string; with: string[]; group?: string; photos: { media: MediaUse; by: string; at: number }[]; /** A fotografia da capa. Sem ela, a mais recente. */ cover?: string; at: number; last: number }
+export interface AlbumRow { id: string; user: string; name: string; about?: string; with: string[]; group?: string; photos: { media: MediaUse; by: string; at: number; /** O momento a que pertence. */ moment?: string; /** A legenda e quem a escreveu por último. */ say?: string; sayBy?: string }[]; /** As partes em que se divide, com o dia e o sítio de cada uma. */ moments?: { id: string; name: string; by: string; day?: string; place?: string; lat?: number; lng?: number }[]; /** A fotografia da capa. Sem ela, a mais recente. */ cover?: string; at: number; last: number }
 /** Cápsula do tempo: fica fechada até `open`, também para quem a fez. */
-export interface CapsuleRow { id: string; user: string; title: string; with: string[]; open: number; at: number; told?: boolean; parts: { id: string; by: string; text: string; media: MediaUse[]; at: number }[] }
+export interface CapsuleRow { id: string; user: string; title: string; with: string[]; open: number; at: number; /** Abre quando um encontro começa, ou quando todos puserem a sua parte. Sem isto, abre no dia marcado. */ how?: 'encontro' | 'todos'; event?: string; told?: boolean; parts: { id: string; by: string; text: string; media: MediaUse[]; at: number }[] }
 export interface ChallengeRow { id: string; group: string; by: string; title: string; about: string; kind: 'fotografia' | 'criatividade' | 'desporto' | 'conhecimento'; at: number; until: number; ended?: number; /** Já se disse a quem participou que acabou. */ told?: boolean; /** As partes em que se divide, por ordem. */ steps?: string[]; /** Faz-se com mais alguém, e não cada um por si. */ mode?: 'dois' | 'equipa'; teams?: { id: string; people: string[]; asked: string[] }[] }
 export type Why = 'amigos' | 'grupos' | 'cidade' | 'interesses' | 'novo';
 /** Uma novidade que se perdeu, com quem ela é. */
@@ -61,7 +61,7 @@ export interface Happening { kind: 'amizade' | 'fotografia' | 'comunidade'; id: 
 export interface ListRow { id: string; user: string; name: string; people: string[]; at: number }
 
 export type MediaKind = 'foto' | 'video' | 'audio' | 'ficheiro';
-export interface MediaRow { id: string; owner: string; kind: MediaKind; mime: string; name: string; size: number; w?: number; h?: number; dur?: number; ai?: boolean; /** Quanto parece ter nudez, de 0 a 100. Só existe depois de verificada. */ nu?: number; /** O desenho da imagem em poucos sinais, para reconhecer a mesma. Não dá para voltar à imagem. */ marcas?: string[]; at: number }
+export interface MediaRow { id: string; owner: string; kind: MediaKind; mime: string; name: string; size: number; w?: number; h?: number; dur?: number; ai?: boolean; /** Quanto parece ter nudez, de 0 a 100. Só existe depois de verificada. */ nu?: number; /** O desenho da imagem em poucos sinais, para reconhecer a mesma. Não dá para voltar à imagem. */ marcas?: string[]; /** Tamanho da cópia leve de um vídeo. Zero quando não valeu a pena fazê-la. */ leve?: number; at: number }
 /** O sinal de uma imagem que a equipa retirou. */
 export interface VedadaRow { id: string; at: number }
 /** Edição não destrutiva: o ficheiro fica intacto e isto diz como o mostrar. */

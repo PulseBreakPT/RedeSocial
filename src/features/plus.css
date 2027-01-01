@@ -12,7 +12,7 @@
 .x-ficha > span:nth-of-type(2) { color: var(--t2); font-size: 14px; }
 .x-ficha .x-gestos { width: 100%; margin-top: 12px; gap: 4px; }
 .x-ficha .x-gestos > * { flex: 1 1 0; gap: 8px; padding: 8px 0 8px; border-radius: 16px; background: var(--veu1); transition: background-color .22s; } .x-ficha .x-gestos > :hover { background: var(--veu2); } .x-ficha .x-gestos > * > span:first-child, .x-ficha .x-gestos > :hover > span:first-child { width: 24px; height: 24px; background: none; } .x-ficha .x-gestos > [aria-pressed=true] { background: #2a5cea; } .x-ficha .x-gestos > [aria-pressed=true] > span:first-child { background: none; }
-.x-dados:not([data-lado]) .x-ficha { border-radius: 24px; background: var(--realce); }
+.x-dados:not([data-lado]) .x-ficha { border-radius: 24px; background: var(--realce); box-shadow: var(--pousa); }
 .x-corpo { display: grid; gap: 24px; padding: 16px 0 0; }
 .x-separa { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .x-separa button { display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 64px; padding: 8px 2px; border-radius: 12px; color: var(--second); font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; transition: background-color .22s; } .x-separa button:hover { background: var(--hover); } .x-separa button[aria-pressed=true] { background: #2a5cea; color: #fff; }
 .x-solta { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 8px; border-radius: 12px; color: var(--link); font-size: 14px; font-weight: 600; } .x-solta:hover { background: var(--hover); } .x-solta svg { flex: none; } .x-solta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

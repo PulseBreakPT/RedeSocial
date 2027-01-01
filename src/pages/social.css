@@ -7,7 +7,8 @@
 }
 /* O palco: a cor da moldura, em L com o menu do lado. Só o que está escolhido leva azul. */
 header[data-barra] { background: var(--alvor); }
-header[data-area] { background: linear-gradient(var(--alvor), var(--m)); }
+/* Uma luz suave do lado de onde vem o sol. */
+header[data-area] { background: radial-gradient(64% 120% at var(--luz-em) -24%, light-dark(#ffffff, #7f9dff24), #fff0 72%), linear-gradient(var(--alvor), var(--m)); }
 header[data-area], header[data-barra] {
   &::before, &::after { content: none; }
 }

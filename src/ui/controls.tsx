@@ -32,22 +32,23 @@ const s = stylex.create({
     scale: { default: null, ':active:not(:disabled)': 0.97 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2,
   },
-  // Luz em cima e sombra curta: o botão cheio tem matéria, sem deixar de ser liso.
+  // O botão cheio devolve a luz em cima e faz sombra por baixo. Carregado, desce: a sombra passa para dentro.
   primary: {
-    backgroundImage: { default: 'linear-gradient(#ffffff12, #ffffff00)', ':disabled': 'none' }, boxShadow: { default: 'inset 0 1px #ffffff24, 0 1px 2px #14171f33', ':disabled': 'none' },
+    backgroundImage: { default: 'linear-gradient(#ffffff2e, #ffffff00 56%)', ':disabled': 'none' }, boxShadow: { default: 'var(--brilho)', ':active': 'inset 0 1px 3px #0005', ':disabled': 'none' },
     backgroundColor: { default: c.act, ':hover:not(:disabled)': c.actHover, ':disabled': c.hover },
     color: { default: c.onAct, ':disabled': c.muted },
   },
   secondary: {
+    boxShadow: { default: 'var(--macio)', ':active': 'var(--cava)', ':disabled': 'none' },
     backgroundColor: { default: c.hover, ':hover:not(:disabled)': c.edge }, color: { default: c.ink, ':disabled': c.muted },
   },
   text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: { default: c.muted, ':hover': c.ink }, paddingInline: 10 },
   /** O principal quando se repete em cada linha: azul, mas baixo, para o azul forte continuar a ser um só. */
-  soft: { backgroundColor: { default: c.soft, ':hover:not(:disabled)': c.edge, ':disabled': c.hover }, color: { default: c.link, ':disabled': c.muted } },
+  soft: { boxShadow: { default: 'var(--macio)', ':active': 'var(--cava)', ':disabled': 'none' }, backgroundColor: { default: c.soft, ':hover:not(:disabled)': c.edge, ':disabled': c.hover }, color: { default: c.link, ':disabled': c.muted } },
   tint: { color: c.link },
   // Principal a azul, secundário cinzento, sim a verde e não a vermelho. `danger` é o vermelho suave, para o que vai repetido em listas.
-  yes: { backgroundColor: { default: say.yes, ':hover:not(:disabled)': say.yesHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
-  no: { backgroundColor: { default: say.no, ':hover:not(:disabled)': say.noHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
+  yes: { backgroundImage: { default: 'linear-gradient(#ffffff24, #ffffff00 56%)', ':disabled': 'none' }, boxShadow: { default: 'var(--brilho)', ':active': 'inset 0 1px 3px #0005', ':disabled': 'none' }, backgroundColor: { default: say.yes, ':hover:not(:disabled)': say.yesHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
+  no: { backgroundImage: { default: 'linear-gradient(#ffffff24, #ffffff00 56%)', ':disabled': 'none' }, boxShadow: { default: 'var(--brilho)', ':active': 'inset 0 1px 3px #0005', ':disabled': 'none' }, backgroundColor: { default: say.no, ':hover:not(:disabled)': say.noHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
   danger: { backgroundColor: { default: say.noSoft, ':disabled': c.hover }, color: { default: c.danger, ':disabled': c.muted } },
   bad: { color: c.danger },
   small: { minHeight: { default: 32, [TOUCH]: 36 }, paddingBlock: 6, paddingInline: 12, fontSize: 13 },
@@ -72,7 +73,7 @@ const s = stylex.create({
   avatarBox: { position: 'relative', flexShrink: 0, display: 'block', width: 'fit-content' },
   avatar: {
     display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: '50%', fontWeight: 700, letterSpacing: '-.04em', userSelect: 'none',
-    objectFit: 'cover', fontFamily: font.big, backgroundImage: 'linear-gradient(160deg, light-dark(#ffffff8c, #ffffff1f), transparent 64%)',
+    objectFit: 'cover', fontFamily: font.big, backgroundImage: 'linear-gradient(160deg, light-dark(#ffffff8c, #ffffff1f), transparent 64%)', boxShadow: 'inset 0 1px 1px light-dark(#ffffffb3, #ffffff3d), inset 0 -2px 4px #0000001a',
   },
   square: { borderRadius: '28%' },
   size: (px: number) => ({ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.4)) }),
@@ -81,13 +82,13 @@ const s = stylex.create({
   air: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: 'light-dark(#c8203a, #ff6b7f)', outlineOffset: 2 },
   airWord: { position: 'absolute', zIndex: 1, left: '50%', bottom: -8, translate: '-50% 0', paddingInline: 6, borderRadius: 99, backgroundColor: '#c8203a', color: '#ffffff', fontSize: 12, fontWeight: 700, lineHeight: '16px', letterSpacing: 0, whiteSpace: 'nowrap' },
   // Cada secção é um cartão pousado na mesa.
-  card: { borderRadius: 16, backgroundColor: 'var(--folha)', boxShadow: 'var(--pousa)' },
+  card: { borderRadius: 16, backgroundColor: 'var(--folha)', backgroundImage: 'var(--reflexo)', boxShadow: 'var(--pousa)' },
   field: { display: 'grid', gap: 8, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
   hint: { fontSize: 13, fontWeight: 400, color: c.muted },
   input: {
     width: '100%', minHeight: 44, paddingBlock: 10, paddingInline: 12, borderWidth: 1, borderStyle: 'solid', borderRadius: 16,
     borderColor: { default: c.rule, ':hover': c.field, ':focus-visible': c.link }, backgroundColor: { default: c.hover, ':focus-visible': c.paper }, color: c.ink,
-    fontSize: 16, fontWeight: 400, lineHeight: 1.45, outline: 'none', boxShadow: { default: `0 0 0 0 ${c.soft}`, ':focus-visible': `0 0 0 4px ${c.soft}` }, transitionProperty: 'border-color, box-shadow', transitionDuration: '320ms', transitionTimingFunction: ease.out,
+    fontSize: 16, fontWeight: 400, lineHeight: 1.45, outline: 'none', boxShadow: { default: 'var(--cava)', ':focus-visible': `0 0 0 4px ${c.soft}` }, transitionProperty: 'border-color, box-shadow', transitionDuration: '320ms', transitionTimingFunction: ease.out,
     '::placeholder': { color: c.faint, opacity: 1 },
   },
   area: { resize: 'vertical', minHeight: 96 },
