@@ -1,5 +1,5 @@
 // Ferramentas de quem gere uma comunidade: guias com o melhor arrumado por temas, e os números para perceber como ela anda.
-import { ban, canSeeGroup, changed, isMine, need, ownerOf, read, seesPost, write, type Ctx } from './ctx';
+import { ban, canSeeGroup, changed, isMine, memberOf, need, rank, ownerOf, read, seesPost, write, type Ctx } from './ctx';
 import { lead, memberIds } from './groups';
 import { postView } from './posts';
 import { bool, Fault, id, obj, one, opt, text } from './schema';
@@ -7,13 +7,14 @@ import { clip, DAY, newId } from './text';
 import type * as T from './types';
 
 const GUIDES = 20, IN_GUIDE = 50;
-export interface Guide { id: string; title: string; about?: string; n: number; /** A fotografia da primeira publicação que tenha uma. */ photo?: string; /** Os primeiros títulos, para se ver o que lá está. */ peek: string[]; /** Já tem a publicação por que se perguntou. */ has?: boolean }
+export interface Guide { id: string; title: string; about?: string; n: number; /** Lê-se por ordem, e cada um marca o que já fez. */ course?: boolean; /** Quantas lições já fiz. */ done?: number; /** Só para a equipa, a partir de cinco pessoas: quantas começaram e quantas acabaram. */ taken?: { began: number; ended: number }; /** A fotografia da primeira publicação que tenha uma. */ photo?: string; /** Os primeiros títulos, para se ver o que lá está. */ peek: string[]; /** Já tem a publicação por que se perguntou. */ has?: boolean }
 const openGroup = (x: Ctx, gid: string) => { const g = need(x.db.groups.get(gid), 'Esta comunidade já não existe.'); if (!canSeeGroup(x, g)) ban('Só quem é da comunidade vê os guias.'); return g; };
 const inside = (x: Ctx, g: T.GroupRow, k: T.GuideRow) => k.posts.map((p) => x.db.posts.get(p)).filter((p): p is T.PostRow => !!p && p.group === g.id && p.status === 'publicado' && seesPost(x, p));
 const title = (p: T.PostRow) => clip(p.text || p.words?.lines.join(' ') || p.poll?.options.map((o) => o.label).join(', ') || 'Fotografia ou vídeo', 80);
 function view(x: Ctx, g: T.GroupRow, k: T.GuideRow, post?: string): Guide {
   const all = inside(x, g, k), photo = all.filter((p) => !p.sensitive && !p.warn).flatMap((p) => p.media).find((m) => m.kind === 'foto')?.id;
-  return { id: k.id, title: k.title, n: all.length, peek: all.slice(0, 3).map(title), ...(k.about && { about: k.about }), ...(photo && { photo }), ...(post && { has: k.posts.includes(post) }) };
+  const mine = k.course && all.length ? memberOf(x, g.id) : undefined, done = new Set(mine?.done), ids = all.map((p) => p.id), crew = mine && rank(mine) >= 1 ? x.db.members.by('group', `membro:${g.id}`).filter((m) => ids.some((p) => m.done?.includes(p))) : [];
+  return { id: k.id, title: k.title, n: all.length, ...(k.course && { course: true, done: ids.filter((p) => done.has(p)).length }), ...(crew.length >= 5 && { taken: { began: crew.length, ended: crew.filter((m) => ids.every((p) => m.done!.includes(p))).length } }), peek: all.slice(0, 3).map(title), ...(k.about && { about: k.about }), ...(photo && { photo }), ...(post && { has: k.posts.includes(post) }) };
 }
 
 export interface GroupNumbers {
@@ -46,12 +47,12 @@ function numbers(x: Ctx, g: T.GroupRow, span: number): GroupNumbers {
 
 export const gestao = {
   getGuides: read('groups', obj({ id, post: opt(id) }), (x, i) => { const g = openGroup(x, i.id); return (g.guides ?? []).map((k) => view(x, g, k, i.post)); }),
-  getGuide: read('groups', obj({ id, guide: id }), (x, i) => { const g = openGroup(x, i.id), k = need(g.guides?.find((r) => r.id === i.guide), 'Este guia já não existe.'); return { ...view(x, g, k), posts: inside(x, g, k).map((p) => postView(x, p, { depth: 0 })) }; }),
+  getGuide: read('groups', obj({ id, guide: id }), (x, i) => { const g = openGroup(x, i.id), k = need(g.guides?.find((r) => r.id === i.guide), 'Este guia já não existe.'); return { ...view(x, g, k), ticked: (memberOf(x, g.id)?.done ?? []).filter((p) => k.posts.includes(p)), posts: inside(x, g, k).map((p) => postView(x, p, { depth: 0 })) }; }),
   /** Criar um guia, já com uma publicação se for caso disso, ou mudar-lhe o nome e o lugar. */
-  saveGuide: write('groups', obj({ id, guide: opt(id), title: text(60, 2), about: opt(text(200)), post: opt(id), /** Sobe ou desce um lugar. */ move: opt(one('cima', 'baixo')) }), (x, i) => {
+  saveGuide: write('groups', obj({ id, guide: opt(id), title: text(60, 2), about: opt(text(200)), course: opt(bool), post: opt(id), /** Sobe ou desce um lugar. */ move: opt(one('cima', 'baixo')) }), (x, i) => {
     const { g } = lead(x, i.id, 1), all = [...(g.guides ?? [])], at = i.guide ? all.findIndex((k) => k.id === i.guide) : -1; if (i.guide && at < 0) throw new Fault('Este guia já não existe.', 'nada');
     if (!i.guide && all.length >= GUIDES) throw new Fault(`Uma comunidade leva até ${GUIDES} guias. Junta dois ou apaga um.`, 'limite'); if (all.some((k, n) => n !== at && k.title.toLowerCase() === i.title.toLowerCase())) throw new Fault('Já há um guia com esse nome.');
-    const row: T.GuideRow = at < 0 ? { id: newId('gu'), title: i.title, posts: i.post ? [fits(x, g, i.post).id] : [], at: x.now } : { ...all[at]!, title: i.title }; if (i.about !== undefined) { if (i.about) row.about = i.about; else delete row.about; }
+    const row: T.GuideRow = at < 0 ? { id: newId('gu'), title: i.title, posts: i.post ? [fits(x, g, i.post).id] : [], at: x.now } : { ...all[at]!, title: i.title }; if (i.about !== undefined) { if (i.about) row.about = i.about; else delete row.about; } if (i.course !== undefined) { if (i.course) row.course = true; else delete row.course; }
     if (at < 0) all.push(row); else { all.splice(at, 1); all.splice(Math.max(0, Math.min(all.length, at + (i.move === 'cima' ? -1 : i.move === 'baixo' ? 1 : 0))), 0, row); }
     x.db.groups.patch(g.id, { guides: all }); changed(x, memberIds(x, g.id), 'groups'); return { id: row.id };
   }),
@@ -60,6 +61,16 @@ export const gestao = {
     const { g } = lead(x, i.id, 1), k = need(g.guides?.find((r) => r.id === i.guide), 'Este guia já não existe.'), rest = k.posts.filter((p) => p !== i.post && x.db.posts.has(p));
     if (i.on && rest.length >= IN_GUIDE) throw new Fault(`Um guia leva até ${IN_GUIDE} publicações. Começa outro.`, 'limite'); if (i.on) fits(x, g, i.post);
     x.db.groups.patch(g.id, { guides: g.guides!.map((r) => (r.id === k.id ? { ...r, posts: i.on ? [...rest, i.post] : rest } : r)) }); changed(x, memberIds(x, g.id), 'groups');
+  }),
+  /** Num curso a ordem conta: sobe ou desce uma lição. */
+  moveLesson: write('groups', obj({ id, guide: id, post: id, move: one('cima', 'baixo') }), (x, i) => {
+    const { g } = lead(x, i.id, 1), k = need(g.guides?.find((r) => r.id === i.guide), 'Este guia já não existe.'), all = k.posts.filter((p) => x.db.posts.has(p)), at = all.indexOf(i.post); if (at < 0) throw new Fault('Esta publicação já não está no guia.', 'nada');
+    all.splice(at, 1); all.splice(Math.max(0, Math.min(all.length, at + (i.move === 'cima' ? -1 : 1))), 0, i.post); x.db.groups.patch(g.id, { guides: g.guides!.map((r) => (r.id === k.id ? { ...r, posts: all } : r)) }); changed(x, memberIds(x, g.id), 'groups');
+  }),
+  /** Marcar uma lição como feita. Fica só para quem a marca. */
+  doneLesson: write('groups', obj({ id, guide: id, post: id, on: bool }), (x, i) => {
+    const g = openGroup(x, i.id), m = memberOf(x, g.id); if (!m) return ban('Entra na comunidade para guardares o teu progresso.'); const k = need(g.guides?.find((r) => r.id === i.guide), 'Este guia já não existe.'); if (!k.course || !inside(x, g, k).some((p) => p.id === i.post)) ban('Esta lição já não está disponível.');
+    const rest = (m.done ?? []).filter((p) => p !== i.post && x.db.posts.has(p)); x.db.members.patch(m.id, { done: i.on ? [...rest, i.post].slice(-500) : rest }); changed(x, [x.me], 'groups');
   }),
   /** Como anda a comunidade, só em somas: quem gere vê o movimento, nunca o que cada pessoa leu ou deixou de ler. */
   getGroupNumbers: read('groups', obj({ id, days: one('7', '28') }), (x, i): GroupNumbers => numbers(x, lead(x, i.id, 1).g, Number(i.days))),

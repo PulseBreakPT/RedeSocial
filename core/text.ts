@@ -6,6 +6,8 @@ export const mentions = (t: string) => [...new Set([...t.matchAll(/@([a-z0-9_.]{
 const whole = (u: string) => { try { return !!new URL(u); } catch { return false; } };
 export const links = (t: string) => [...t.matchAll(/https?:\/\/[^\s<>"]+/g)].map((m) => m[0].replace(/[.,;:!?)]+$/, '')).filter(whole);
 export const newId = (p: string) => p + crypto.randomUUID().replaceAll('-', '').slice(0, 20);
+/** Um segredo impossível de adivinhar, próprio para andar numa ligação. */
+export const token = (n = 32) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 export const day = (at: number) => new Date(at).toISOString().slice(0, 10);
 export const clip = (t: string, n = 90) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 export const DAY = 864e5, HOUR = 36e5, MIN = 6e4;

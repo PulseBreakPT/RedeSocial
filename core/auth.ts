@@ -5,6 +5,7 @@ import type { Ctx } from './ctx';
 import { addOutside, appealOutside, openReport, outsideState, REASONS } from './mod';
 import { createUser, eraseUser, handleFree, isReservedBrandHandle } from './people';
 import { active, adultBetaRestricted, age, allows, blocked, minor, person } from './ctx';
+import { pulse, quitCall, visitAnswer, visitAt, visitIn } from './visita';
 import { closeDoors, doors, openDoor, peekAt } from './porta';
 import { requireTermsForUgc } from './termsGate';
 import { registrationClosed, haltRegistration } from './site';
@@ -12,7 +13,7 @@ import { Fault, bool, id, int, list, none, obj, one, opt, raw, text, type Check 
 import { Table, type Wrote } from './store';
 import { tellTerms, TERMS } from './terms';
 import { guessable } from './passwordStrength';
-import { DAY, fold, HOUR, MIN } from './text';
+import { token, DAY, fold, HOUR, MIN } from './text';
 
 export interface CredRow { id: string; email?: string; emailOk?: boolean; welcomePending?: boolean; phone?: string; phoneOk?: boolean; hash?: string; totp?: string; totpOn?: boolean; step?: number; recovery: string[]; authVersion?: number; failed: number; locked?: number; ext: string[] }
 export interface SessionRow { id: string; user: string; at: number; seen: number; ua: string; ip: string; staffProof?: true; staffProofAt?: number; pushEpoch?: number }
@@ -42,7 +43,7 @@ export interface AuthEnv {
 
 const enc = new TextEncoder(), hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((k) => k.toString(16).padStart(2, '0')).join('');
 export const digest = async (t: string) => hex(await crypto.subtle.digest('SHA-256', enc.encode(t)));
-export const token = (n = 32) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+export { token };
 const digits = () => { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0]! >= 4_294_000_000); return String(a[0]! % 1_000_000).padStart(6, '0'); };
 
 // ---------- códigos de aplicação (TOTP, RFC 6238) ----------
@@ -180,8 +181,14 @@ async function prove(a: AuthEnv, c: CredRow, s: SessionRow, proof?: string) { if
 
 const op = <I, O>(check: Check<I>, run: (a: AuthEnv, i: I) => Promise<O>) => ({ check, run });
 const codeKey = (code: string) => digest(`denuncia:${code.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-')}`);
+const visitor = async (key: string) => (await digest(`visita:${key}`)).slice(0, 24);
 export const authOps = {
   state: op(none, async (a) => { const list = []; for (const t of a.tokens) { const s = await sessionOf(a.vault, t, a.x.now), u = s && a.x.db.users.get(s.user); if (s && u && u.status!=='desativada') list.push({ ...person({ ...a.x, me: u.id }, u), current: t === a.tokens[0] }); } const s = await sessionOf(a.vault, a.tokens[0], a.x.now); if (s && a.x.now - s.seen > HOUR) a.vault.sessions.patch(s.id, { seen: a.x.now, ip: a.ip }); const current=s&&a.x.db.users.get(s.user);if (current&&current.status!=='desativada') tellTerms(a.x, current.id); return { me: current&&current.status!=='desativada'?current.id:undefined, accounts: list, methods: a.methods, registrationClosed: registrationClosed(a.x) }; }),
+  /** Um encontro ou uma chamada abertos a quem não tem conta. Do outro lado só fica a impressão da chave de cada pessoa. */
+  visit: op(visitIn.look, async (a, i) => { const s = await sessionOf(a.vault, a.tokens[0], a.x.now); return visitAt(a.x, i.token, i.key && await visitor(i.key), s?.user); }),
+  visitAnswer: op(visitIn.answer, async (a, i) => { a.hit(`responder:${a.ip}`, 30, HOUR); return visitAnswer(a.x, i, await visitor(i.key)); }),
+  visitPulse: op(visitIn.pulse, async (a, i) => { const out = pulse(a.x, i, await visitor(i.key), () => a.hit(`bater:${a.ip}`, 20, HOUR)); return { ...out, ...(out.state === 'dentro' && { ice: a.methods.ice }) }; }),
+  visitLeave: op(visitIn.leave, async (a, i) => { quitCall(a.x, i.token, await visitor(i.key)); return { ok: true }; }),
   /** Denunciar sem conta. O código de acompanhamento só aparece aqui: guarda-se apenas a sua impressão. */
   denounce: op(obj({ link: text(600, 3), reason: one(...REASONS), note: text(2000, 20), name: opt(text(80, 2)), email: opt(text(200, 3)), good: bool }), async (a, i) => {
     a.hit(`denuncia:${a.ip}`, 6, HOUR); if (!i.good) throw new Fault('Confirma que o que escreveste é verdade, tanto quanto sabes.'); const email = i.email && cleanEmail(i.email), code = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b, k) => `${k && k % 4 === 0 ? '-' : ''}${'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]}`).join('');

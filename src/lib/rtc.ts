@@ -15,8 +15,8 @@ import { camera, record, send, use } from './media';
 import { perViewer } from './sense';
 import { store } from './store';
 
-export interface Remote { cam?: MediaStream; state: RTCPeerConnectionState }
-export interface Session { room: string; openedAt:number; kind: Room['kind']; peer: string; cam?: MediaStream; mic: boolean; video: boolean; remotes: Record<string, Remote>; recording: boolean; quality: 'boa' | 'fraca' }
+export interface Remote { cam?: MediaStream; /** O ecrã que está a mostrar. */ share?: MediaStream; state: RTCPeerConnectionState }
+export interface Session { /** O meu ecrã, enquanto o partilho. */ share?: MediaStream; room: string; openedAt:number; kind: Room['kind']; peer: string; cam?: MediaStream; mic: boolean; video: boolean; remotes: Record<string, Remote>; recording: boolean; quality: 'boa' | 'fraca' }
 export const session = store<Session | null>(null);
 type Data = { description?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit };
 interface Link { pc: RTCPeerConnection; making: boolean; ignore: boolean; polite: boolean; streams: Map<string, MediaStream>; out: Promise<unknown>; inbox: Promise<unknown>; senders: Map<string, RTCRtpSender> }
@@ -37,10 +37,12 @@ async function refreshIce() {
 }
 
 function tell(l: Link, to:string,data:Data){const s=now();if(!s||links.get(to)!==l)return;const id=s.room,peer=s.peer;l.out=l.out.then(()=>now()?.room===id&&now()?.peer===peer&&links.get(to)===l?rpc('signal',{id,to,data}):undefined).catch(()=>{});}
+/** Quem está a partilhar o ecrã e em que imagem. As que já foram ecrã nunca passam por câmara. */
+const sharing = new Map<string, string>(), screens = new Map<string, Set<string>>();
 function show(peer: string, l: Link) {
   if(links.get(peer)!==l)return;
-  const all = [...l.streams.values()], cam = all[0];
-  session.set((s) => s && { ...s, remotes: { ...s.remotes, [peer]: { state: l.pc.connectionState, ...(cam && { cam }) } } }); if (tape) for (const x of all) mixIn(x);
+  const all = [...l.streams.values()], share = l.streams.get(sharing.get(peer) ?? ''), cam = all.find((x) => x !== share && !(screens.get(peer)?.has(x.id)));
+  session.set((s) => s && { ...s, remotes: { ...s.remotes, [peer]: { state: l.pc.connectionState, ...(cam && { cam }), ...(share && { share }) } } }); if (tape) for (const x of all) mixIn(x);
 }
 function connect(peer: string): Link {
   const s = now()!, ice = queryClient.getQueryData(authQuery.queryKey)?.methods.ice ?? [], pc = new RTCPeerConnection({ iceServers: ice }), l: Link = { pc, making: false, ignore: false, polite: s.peer < peer, streams: new Map(), out: Promise.resolve(), inbox: Promise.resolve(), senders: new Map() }; links.set(peer, l);
@@ -52,15 +54,15 @@ function connect(peer: string): Link {
 }
 /** Põe na ligação o que estou a mostrar agora e tira o que deixei de mostrar. */
 function give(l: Link) {
-  const s = now(); if (!s) return; const want = new Map<string, [MediaStreamTrack, MediaStream]>(); const { cam } = s; cam?.getTracks().forEach((k) => want.set(k.id, [k, cam]));
+  const s = now(); if (!s) return; const want = new Map<string, [MediaStreamTrack, MediaStream]>(); const { cam, share: mine } = s; cam?.getTracks().forEach((k) => want.set(k.id, [k, cam])); mine?.getTracks().forEach((k) => want.set(k.id, [k, mine]));
   for (const [id, sender] of l.senders) if (!want.has(id)) { try { l.pc.removeTrack(sender); } catch { /* já fechada */ } l.senders.delete(id); }
   for (const [id, [k, x]] of want) if (!l.senders.has(id)) l.senders.set(id, l.pc.addTrack(k, x));
 }
 let told = false, shared = 0;
 /** Reparte o que se envia pelas pessoas que estão a ver: com muita gente baixa a imagem, para o som nunca falhar. */
 function share(l: Link) {
-  const cap = perViewer(links.size);
-  for (const sender of l.senders.values()) { const p = sender.getParameters(), e = p.encodings?.[0]; if (!e) continue; if (sender.track?.kind === 'video') { e.maxBitrate = cap.video; e.scaleResolutionDownBy = cap.scale; } else e.maxBitrate = cap.audio; void sender.setParameters(p).catch(() => {}); }
+  const cap = perViewer(links.size), mine = now()?.share?.getVideoTracks()[0];
+  for (const sender of l.senders.values()) { const p = sender.getParameters(), e = p.encodings?.[0]; if (!e) continue; /* No ecrã há letras para ler: mantém-se o tamanho e poupa-se nas imagens por segundo. */ if (mine && sender.track === mine) { e.maxBitrate = Math.max(400_000, Math.min(2_500_000, Math.round(6_000_000 / Math.max(1, links.size)))); e.maxFramerate = 15; p.degradationPreference = 'maintain-resolution'; } else if (sender.track?.kind === 'video') { e.maxBitrate = cap.video; e.scaleResolutionDownBy = cap.scale; } else e.maxBitrate = cap.audio; void sender.setParameters(p).catch(() => {}); }
 }
 const giveAll = () => links.forEach((l) => give(l));
 /** Quem acaba de entrar pode chegar com a proposta antes de sabermos que está na sala. Perdê-la deixava os dois à espera um do outro: guarda-se até a ligação existir. */
@@ -76,6 +78,7 @@ async function receive(from: string, data: Data) {
 export function syncRoom(room: Room) {
   const s = now(); if (!s || s.room !== room.id) return; if (room.ended) return void hangUp(true);
   const mine=ownRoomSeat(room,s.peer);if(!mine)return void hangUp(true,true);
+  for (const m of room.members) { const had = sharing.get(m.peer); if (m.share === had) continue; if (m.share) { sharing.set(m.peer, m.share); screens.set(m.peer, (screens.get(m.peer) ?? new Set()).add(m.share)); } else sharing.delete(m.peer); const l = links.get(m.peer); if (l) show(m.peer, l); }
   const want = new Set(room.members.filter((m) => m.peer !== s.peer && !m.peer.startsWith('demo-') && (mine.role !== 'ouvinte' || m.role !== 'ouvinte')).map((m) => m.peer));
   // Começou a gravar enquanto cá estou: tenho de o saber logo, e poder sair.
   if (room.taping && !told && mine.role !== 'anfitriao') toast(t('Este direto está a ser gravado.'), { action: { label: t('Sair'), run: () => void hangUp() } }); told = !!room.taping;
@@ -115,7 +118,7 @@ export async function enter(w: Wish) {
   } catch (e) { clearInterval(iceRefresh);clearInterval(accessWatch);iceRefresh=undefined;accessWatch=undefined; if(now())void hangUp(true,true);cam?.getTracks().forEach((k) => k.stop()); stopListening?.(); stopListening = undefined; toast((e as Error).message); } finally { starting = false; }
 }
 export async function hangUp(over=false,revoked=false){
-  clearInterval(iceRefresh);clearInterval(accessWatch);iceRefresh=undefined;accessWatch=undefined;const s=now();if(!s)return;const recording=tape?endTape().catch(()=>undefined):undefined;stopListening?.();stopListening=undefined;session.set(null);joined.set(null);links.forEach(l=>l.pc.close());links.clear();early.clear();s.cam?.getTracks().forEach(k=>k.stop());sounds.leave();
+  clearInterval(iceRefresh);clearInterval(accessWatch);iceRefresh=undefined;accessWatch=undefined;const s=now();if(!s)return;const recording=tape?endTape().catch(()=>undefined):undefined;stopListening?.();stopListening=undefined;session.set(null);joined.set(null);links.forEach(l=>l.pc.close());links.clear();early.clear();sharing.clear();screens.clear();s.cam?.getTracks().forEach(k=>k.stop());s.share?.getTracks().forEach(k=>k.stop());sounds.leave();
   if (!over) await rpc('leaveRoom', { id: s.room }).catch(() => {}); touch('rooms', 'chats');
   const file=await recording;if(ROOM_RECORDING_AVAILABLE&&!revoked&&file&&file.size > 20_000 && await ask({ title: t('Guardar a repetição?'), text: t('Quem podia ver o direto pode vê-la depois. Apagas quando quiseres.'), yes: t('Guardar'), no: t('Deitar fora') })) try { toast(t('A enviar a repetição…')); await rpc('saveRecord', { id: s.room, media: use(await send(file)) }); toast(t('A repetição já está guardada.'), { to: '/diretos' }); } catch (e) { toast((e as Error).message); }
 }
@@ -130,6 +133,20 @@ export async function setVideo(on: boolean, front?: boolean) {
   if (old) { old.stop(); s.cam!.removeTrack(old); }
   if (on) try { const track = (await camera({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, ...(front === undefined && gear.get().cam ? { deviceId: { ideal: gear.get().cam } } : { facingMode: front === false ? 'environment' : 'user' }) } })).getVideoTracks()[0]!;if(now()?.peer!==s.peer){track.stop();return;}const cam=now()?.cam??new MediaStream();cam.addTrack(track); patch({ cam }); } catch (e) { toast((e as Error).message); on = false; }
   if(now()?.peer!==s.peer)return;patch({video:on});giveAll(); void rpc('setMyRoom', { id: s.room, cam: on }).catch(() => {});
+}
+/** Nem todos os aparelhos deixam: os telemóveis, por exemplo, não. */
+export const canShare = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices && 'getDisplayMedia' in navigator.mediaDevices;
+export async function shareScreen() {
+  const s = now(); if (!s || s.share) return; let share: MediaStream;
+  try { share = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: false }); } catch (e) { if ((e as Error).name !== 'NotAllowedError') toast(t('O teu aparelho não nos deixou partilhar o ecrã.')); return; }
+  const track = share.getVideoTracks()[0]!, drop = () => track.stop(); if (now()?.peer !== s.peer) return drop(); track.contentHint = 'detail';
+  // Primeiro diz-se à sala qual é a imagem, para ninguém a confundir com a câmara.
+  try { await rpc('shareScreen', { id: s.room, stream: share.id }); } catch (e) { drop(); toast((e as Error).message); return; }
+  if (now()?.peer !== s.peer) return drop(); patch({ share }); track.onended = () => void stopSharing(); giveAll(); links.forEach((l) => setTimeout(() => share1(l), 1500));
+}
+const share1 = (l: Link) => { if (l.pc.connectionState === 'connected') share(l); };
+export async function stopSharing() {
+  const s = now(); if (!s?.share) return; s.share.getTracks().forEach((k) => { k.onended = null; k.stop(); }); session.set((o) => { if (!o) return o; const { share: _s, ...rest } = o; return rest; }); giveAll(); await rpc('shareScreen', { id: s.room }).catch(() => {});
 }
 export const canPickOut = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
 /** Muda o material a meio de uma chamada, sem ninguém dar por isso. */

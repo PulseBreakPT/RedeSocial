@@ -723,3 +723,18 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 3. Fechada, caducada ou inventada, a ligação responde sempre o mesmo.
 4. Comunidades, pessoas marcadas, conteúdo sensível, partilhas e encontros nunca passam por aqui.
 5. Um ficheiro só é entregue se estiver à vista nessa ligação; o identificador sozinho não chega.
+
+## Encontro ou chamada sem conta · `/visita/:token`
+**Inteligência**
+1. Reconhece se a ligação é de um encontro ou de uma chamada e mostra só o que interessa a cada um.
+2. Lembra-se, neste navegador, de quem respondeu, para se poder mudar de ideias sem recomeçar.
+3. Quem já tem sessão e pode ver aquilo por dentro tem logo o botão para abrir com a sua conta.
+4. Enquanto ninguém entra na chamada, espera e bate à porta sozinha assim que alguém chega.
+5. Se a rede falhar, volta a tentar por si e diz o que se passa.
+
+**Lógica**
+1. Só quem organiza o encontro ou abriu a chamada liga e desliga a ligação.
+2. Numa chamada ninguém entra sem que alguém de dentro, com poder para isso, deixe.
+3. O sítio do encontro e o acesso só aparecem a quem disse que vai.
+4. Quem entra declara ter 18 anos ou mais, e uma chamada com menores não aceita pessoas sem conta.
+5. As respostas apagam-se sete dias depois do encontro e o nome de quem entra numa chamada sai com a pessoa.
