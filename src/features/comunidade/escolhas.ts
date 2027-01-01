@@ -38,7 +38,7 @@ export const ESCOLHAS: Escolha[] = [
   e('avisos', 'Horas de silêncio', 'noite dormir incomodar', (m) => m.settings.silencio ? t('Das {a}h às {b}h', { a: m.settings.silencio.de, b: m.settings.silencio.ate }) : t('Desligado')),
   e('feed', 'Vídeos a tocar sozinhos', 'autoplay reproducao', yes((m) => m.settings.autoplay)), e('feed', 'Legendas sempre ligadas', 'videos surdo texto', yes((m) => m.settings.legendas)), e('feed', 'Mostrar o tempo da tua terra', 'meteorologia chuva sol', yes((_, p) => p.weather)), e('feed', 'Assuntos', 'algoritmo interesses temas recomendacoes'),
   e('bem-estar', 'Limite por dia', 'tempo uso minutos horas', (m) => (m.settings.limite ? minutes(m.settings.limite) : t('Sem limite'))), e('bem-estar', 'Lembrar-me de fazer uma pausa', 'descanso tempo', (m) => (m.settings.pausa ? minutes(m.settings.pausa) : t('Nunca'))),
-  e('acessibilidade', 'Escurecer sozinho', 'escuro noite tema dark', (_, p) => (p.theme === 'auto' ? t('Com o aparelho') : p.theme === 'noite' ? t('Só à noite') : t('Nunca'))), e('acessibilidade', 'Linhas mais afastadas', 'espaco ler dislexia', yes((_, p) => p.airy)), e('acessibilidade', 'Mais contraste', 'ver melhor', yes((_, p) => p.contrast)),
+  e('acessibilidade', 'Escurecer sozinho', 'escuro noite tema dark automatico sol', (_, p) => (p.theme === 'sol' ? t('Com o sol') : p.theme === 'auto' ? t('Com o aparelho') : p.theme === 'noite' ? t('A horas certas') : t('Nunca'))), e('acessibilidade', 'Linhas mais afastadas', 'espaco ler dislexia', yes((_, p) => p.airy)), e('acessibilidade', 'Mais contraste', 'ver melhor', yes((_, p) => p.contrast)),
   e('acessibilidade', 'Menos movimento', 'animacoes tonturas', yes((_, p) => p.calm)), e('acessibilidade', 'Vibrar ao tocar', 'vibracao', yes((_, p) => p.feel)), e('acessibilidade', 'Sons ao tocar', 'cliques', yes((_, p) => p.sound)), e('acessibilidade', 'Sublinhar ligações', 'links', yes((_, p) => p.underline)),
   e('dados', 'Os teus dados', 'exportar descarregar copia rgpd'),
 ];
@@ -51,7 +51,7 @@ export function procurar(q: string) {
 /** Como está cada parte, para nem ser preciso lá entrar. */
 export const ESTADO: Record<string, Now> = {
   privacidade: (m) => (m.settings.privado ? t('Conta privada') : t('Conta aberta')), avisos: (m) => (m.settings.silencio ? t('Silêncio das {a}h às {b}h', { a: m.settings.silencio.de, b: m.settings.silencio.ate }) : ''), feed: (m) => (m.settings.feed === 'recente' ? t('Mais recente') : t('Para ti')),
-  'bem-estar': (m) => (m.settings.limite ? t('{n} por dia', { n: minutes(m.settings.limite) }) : t('Sem limite')), acessibilidade: (_, p) => (p.theme === 'dark' ? t('Escuro') : p.theme === 'auto' ? t('Com o aparelho') : p.theme === 'noite' ? t('Escuro à noite') : t('Claro')),
+  'bem-estar': (m) => (m.settings.limite ? t('{n} por dia', { n: minutes(m.settings.limite) }) : t('Sem limite')), acessibilidade: (_, p) => (p.theme === 'dark' ? t('Escuro') : p.theme === 'sol' ? t('Com o sol') : p.theme === 'auto' ? t('Com o aparelho') : p.theme === 'noite' ? t('Escuro à noite') : t('Claro')),
 };
 /** Vinda da procura, a página abre na escolha certa, com a linha acesa por uns instantes. */
 export function useAchado(name: string | null, sec: string | undefined) {

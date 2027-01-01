@@ -1,10 +1,10 @@
 /* A conversa: o chão, as bolhas e o campo de escrita. Chega só com as mensagens, para não pesar no arranque. */
-[data-conversa], .v-painel { --sala: light-dark(#f1f3f7, #0c0e13); --papel: light-dark(#fff, #1d2029); --tinta: light-dark(#14171f, #f4f6f9); --apagada: light-dark(#565b68, #b0b0b0); --traco: light-dark(#dfe3eb, #2b2f3a); --azul: light-dark(#2a5cea, #a0b6f6); --sombra: 0 1px 1.5px light-dark(#14171f1a, #0006); }
+[data-conversa], .v-painel { --sala: light-dark(#eef2fa, #07090d); --papel: light-dark(#fff, #1f2430); --tinta: light-dark(#14171f, #f4f6f9); --apagada: light-dark(#565b68, #b0b0b0); --traco: light-dark(#dfe3eb, #2b2f3a); --azul: light-dark(#2a5cea, #a0b6f6); --sombra: 0 1px 1.5px light-dark(#14171f1a, #0006); }
 /* Uma folha que encaixa por baixo da cabeça preta. */
 .b-folha { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: clip; border-radius: 24px 24px 0 0; background: var(--sala, var(--folha)); color: light-dark(#0f1117, #fff); }
 /* As mensagens do mesmo dia vão juntas, e o dia fica no topo enquanto se leem. */
 .b-dia { display: flex; flex-direction: column; }
-.b-data { position: sticky; top: -4px; z-index: 2; align-self: center; margin-block: 16px 8px; padding: 6px 16px; border-radius: 99px; background: light-dark(#14171f, #f4f6f9); color: light-dark(#fff, #14171f); box-shadow: 0 0 0 4px var(--sala); font-size: 12px; font-weight: 700; pointer-events: none; }
+.b-data { position: sticky; top: -4px; z-index: 2; align-self: center; margin-block: 16px 8px; padding: 6px 16px; border-radius: 99px; background: var(--papel); color: var(--apagada); box-shadow: var(--sombra); font-size: 12px; font-weight: 700; pointer-events: none; }
 .b-novas { display: flex; align-items: center; gap: 8px; margin-block: 12px 4px; color: var(--azul); } .b-novas::before, .b-novas::after { content: ''; flex: 1; height: 2px; border-radius: 99px; background: currentColor; opacity: .28; } .b-novas b { padding: 6px 12px; border-radius: 99px; background: #2a5cea; color: #fff; font-size: 12px; font-weight: 700; line-height: 1.2; }
 .b-selo { align-self: center; max-width: 86%; margin-block: 8px; padding: 6px 16px; border-radius: 99px; background: color-mix(in srgb, var(--papel) 82%, transparent); color: var(--apagada); font-size: 13px; font-weight: 500; text-align: center; }
 
@@ -78,4 +78,4 @@
 p.b-colante { margin: 8px 4px; }
 /* A conversa encaixa na mesma moldura. */
 [data-corpo] [data-peca~=caixa], [data-mesa]:has(> [data-corpo] > [data-peca~=caixa]) { border-radius: 0; background: var(--m); }
-[data-pagina-conversa]:not([data-nenhuma]) { overflow: clip; background: var(--m); }
+[data-pagina-conversa]:not([data-nenhuma]) { overflow: clip; background: linear-gradient(var(--alvor), var(--m) 160px); }

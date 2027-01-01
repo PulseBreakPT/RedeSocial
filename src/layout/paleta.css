@@ -1,5 +1,5 @@
 /* A paleta: o campo a preto e, antes de se escrever, quadros, caras e páginas. */
-[data-paleta] [role=search] { min-height: 72px; border: 0; background: var(--m); color: var(--t2); color-scheme: dark; } [data-paleta] [role=search] input { color: var(--t); font-size: 20px; letter-spacing: -.02em; } [data-paleta] [role=search] input::placeholder { color: var(--t2); }
+[data-paleta] [role=search] { min-height: 72px; border: 0; background: var(--m); color: var(--t2); } [data-paleta] [role=search] input { color: var(--t); font-size: 20px; letter-spacing: -.02em; } [data-paleta] [role=search] input::placeholder { color: var(--t2); }
 [data-paleta] [role=search] button { color: var(--t); }
 .pa-grupo[data-forma] > div:last-child { display: grid; gap: 8px; padding: 4px 12px 8px; }
 .pa-grupo[data-forma] [role=option] { min-width: 0; } .pa-grupo[data-forma] [role=option] > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }

@@ -1,7 +1,7 @@
 /* As coleções são pastas: a orelha atrás, a capa à frente. */
 .q-pastas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 16px 12px; }
 .q-pasta { position: relative; display: grid; align-content: start; min-width: 0; padding-top: 8px; border-radius: 16px; text-align: left; transition: translate .24s; }
-.q-pasta::before { content: ''; position: absolute; top: 0; left: 0; width: 52%; height: 48px; border-radius: 12px 12px 0 0; background: light-dark(#0f1117, #3a4150); }
+.q-pasta::before { content: ''; position: absolute; top: 0; left: 0; width: 52%; height: 48px; border-radius: 12px 12px 0 0; background: light-dark(#7f9dee, #3a4150); }
 .q-pasta > span { position: relative; display: grid; place-items: center; aspect-ratio: 5 / 4; margin-bottom: 8px; overflow: hidden; border-radius: 0 16px 16px 16px; background-color: light-dark(#dfe3ea, #262b36); color: light-dark(#0f1117, #fff); }
 .q-pasta > span > :is(img, picture) { width: 100%; height: 100%; object-fit: cover; }
 .q-pasta > span:has(> span) { color: #fff; } .q-pasta > span > span { font-size: 16px; }

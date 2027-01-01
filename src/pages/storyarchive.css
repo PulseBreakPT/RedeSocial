@@ -13,7 +13,7 @@
 .x-ideias button { display: grid; align-content: space-between; justify-items: start; gap: 4px; width: 100%; height: 100%; min-height: 160px; padding: 16px; border-radius: 16px; background: var(--realce); color: var(--t); text-align: left; transition: background-color .24s; }
 .x-ideias button:hover { background: #23262f; }
 .x-ideias button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-.x-ideias button > span { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: auto; border-radius: 16px; background: var(--t); color: var(--m); }
+.x-ideias button > span { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: auto; border-radius: 16px; background: #2a5cea; color: #fff; }
 .x-ideias b { font-size: 20px; line-height: 1.15; letter-spacing: -.03em; }
 .x-ideias small { color: var(--t2); font-size: 13px; line-height: 1.35; }
 @media (max-width: 640px) { [data-peca~=mes] h2 { font-size: 31px; } .x-mes { gap: 4px; } .x-mes > span, .x-mes .h-prova { border-radius: 8px; } .x-mes .h-prova > b { top: 4px; left: 4px; font-size: 13px; } .x-mes em { right: 4px; bottom: 4px; min-width: 20px; line-height: 20px; } .x-ideias { grid-template-columns: 1fr; padding-inline: 16px; } .x-ideias button { grid-template-columns: auto 1fr; column-gap: 8px; min-height: 0; padding: 12px; } .x-ideias button > span { grid-row: span 2; margin: 0; } }

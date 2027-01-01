@@ -55,7 +55,11 @@
    --m é a moldura, --t o que se escreve nela, --peca o que flutua, --realce um cartão que se quer destacar, --veu1, --veu2 e --fio dois véus e um risco sobre qualquer delas. */
 /* As ilhas escuras: o que leva `data-breu`, e a entrada e a barra quando a capa é uma fotografia. As cores acima dizem-se outra vez nelas, porque uma variável herda o valor já resolvido. */
 :is([data-breu], [data-capa-foto] :is(header[data-entrada], header[data-barra])) { color-scheme: dark; }
-html, [data-breu], [data-capa-foto] :is(header[data-entrada], header[data-barra]) { --m: light-dark(#ffffff, #0b0d12); --t: light-dark(#14171f, #f8f9fc); --t2: light-dark(#565b68, #c0c5d1); --peca: light-dark(#ffffff, #1b1e27); --realce: light-dark(#e6edff, #171b27); --veu1: light-dark(#2447a312, #ffffff14); --veu2: light-dark(#2447a324, #ffffff29); --fio: light-dark(#14171f1a, #ffffff29); --sobe: 0 0 0 1px var(--fio), 0 2px 6px light-dark(#1b2a5514, #0006), 0 24px 64px -12px light-dark(#1b2a5547, #000c); }
+html, [data-breu], [data-capa-foto] :is(header[data-entrada], header[data-barra]) { --m: light-dark(#ffffff, #0b0d12); --t: light-dark(#14171f, #eff1f6); --t2: light-dark(#565b68, #c0c5d1); --peca: light-dark(#ffffff, #222733); --realce: light-dark(#e6edff, #19213a); --selo: light-dark(#e2eaff, #263358); --selo-t: light-dark(#1f49c8, #bccbff); --pousa: 0 1px 2px light-dark(#1b2a550f, #0000), 0 16px 32px -24px light-dark(#1b2a5540, #0000), inset 0 1px light-dark(#fff0, #ffffff0d); --veu1: light-dark(#2447a312, #ffffff14); --veu2: light-dark(#2447a324, #ffffff29); --fio: light-dark(#14171f1a, #ffffff29); --sobe: 0 0 0 1px var(--fio), 0 2px 6px light-dark(#1b2a5514, #0006), 0 24px 64px -12px light-dark(#1b2a5547, #000c); }
+/* A luz da hora a que se está a ver, no cimo da moldura: rosada de manhã, limpa de dia, dourada ao fim da tarde, funda à noite. Escorre para a cor da moldura. `data-hora` vem de lib/largo.ts. */
+html { --alvor: light-dark(#dce7ff, #17234a); } html[data-hora=aurora] { --alvor: light-dark(#ffe7dc, #3a2330); } html[data-hora=poente] { --alvor: light-dark(#ffe9cc, #3b2a1c); } html[data-hora=noite] { --alvor: light-dark(#e2e1ff, #1b1e4d); }
+/* Por cima de uma imagem não há céu. */
+:is([data-breu], [data-capa-foto] :is(header[data-entrada], header[data-barra])) { --alvor: #0b0d12; }
 /* O que está escolhido é azul. */
 html, [data-moldura], [data-dia], [role='menu'] { --pick: #2a5cea; --on-pick: #fff; }
 @media (max-width: 360px) { [data-dividir] { gap: 8px; } [data-dividir] > :is(a, button):not([aria-label]) { padding-inline: 8px; } }
@@ -83,7 +87,7 @@ html[data-calmo='1'] *, html[data-calmo='1'] *::before, html[data-calmo='1'] *::
 @media (max-width: 640px) { :root { --vao: 4px; } }
 
 /* Cada secção, cada publicação e cada cartão do lado é uma folha à parte, pousada numa mesa um tom abaixo. */
-html { --mesa: light-dark(#edf1f8, #050608); scrollbar-color: light-dark(#c3c9d5, #3b3f4b) #0000; }
+html { --mesa: light-dark(#e9eef8, #050608); scrollbar-color: light-dark(#c3c9d5, #3b3f4b) #0000; }
 
 /* As iniciais são a imagem de recurso. O nome da pessoa fica no controlo. */
 [data-iniciais]::after { content: attr(data-iniciais); }

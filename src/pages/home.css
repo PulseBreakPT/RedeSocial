@@ -26,7 +26,7 @@
   --w: 118px; --cara: 23px; display: flex; flex-direction: column; align-items: flex-start; height: calc(var(--w) * 1.5);
   padding: 8px; overflow: hidden; isolation: isolate; color: #fff;
 }
-[data-inicio] .j-criar { align-items: center; background: #23262f; }
+[data-inicio] .j-criar { align-items: center; background: light-dark(#dfe8ff, #222733); color: var(--t); }
 [data-inicio] .j-nome { font-size: .875rem; }
 [data-inicio] [data-janela] .j-nome { justify-content: start; margin-top: auto; }
 [data-inicio] [data-visto] .j-previa { opacity: .55; }
@@ -34,7 +34,7 @@
 [data-inicio] .j-seta[data-d] { left: auto; right: -8px; }
 .j-repetir { min-height: 44px; color: var(--azul); font-weight: 600; }
 .j-criar .j-previa { position: relative; margin: auto; }
-.j-criar i { position: absolute; right: -4px; bottom: -4px; padding: 4px; border-radius: 50%; background: #2a5cea; box-shadow: 0 0 0 3px #23262f; }
+.j-criar i { position: absolute; right: -4px; bottom: -4px; padding: 4px; border-radius: 50%; background: #2a5cea; box-shadow: 0 0 0 3px light-dark(#dfe8ff, #222733); }
 .j-criar svg { display: block; stroke-width: 3; }
 [data-inicio] .j-osso { background: var(--veu1); }
 [data-janela] .j-previa { position: absolute; z-index: -1; inset: 0; display: grid; align-content: center; gap: 4px; padding: 48px 8px 24px; font: 700 .75rem/1.3 Manrope, sans-serif; transition: scale .46s; }

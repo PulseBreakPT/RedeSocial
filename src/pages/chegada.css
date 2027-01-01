@@ -1,12 +1,12 @@
 /* Chegar por uma ligação: quem chama, ao que se vem e a decisão, tudo no palco. */
 .q-chegada { display: grid; justify-items: start; gap: 16px; padding: 24px 0 24px; color: var(--t); }
-.q-chegada > i { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 24px; background: var(--t); color: var(--m); }
+.q-chegada > i { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 24px; background: #2a5cea; color: #fff; }
 .q-chegada h2 { max-width: 16ch; font: 700 61px/1.02 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; text-wrap: balance; }
 .q-chegada > p { display: flex; align-items: center; gap: 8px; color: var(--t2); font-size: 16px; font-weight: 600; }
 .q-decide { display: flex; flex-wrap: wrap; gap: 8px; } .q-decide > button { min-height: 56px; padding-inline: 24px; font-size: 16px; }
 .q-antes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; padding: 0 16px 16px; }
 .q-antes li { display: grid; align-content: start; gap: 4px; padding: 16px; border-radius: 16px; background: var(--inset); }
-.q-antes i { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 16px; border-radius: 16px; background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); }
+.q-antes i { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 16px; border-radius: 16px; background: var(--selo); color: var(--selo-t); }
 .q-antes b { font-size: 20px; letter-spacing: -.03em; } .q-antes span { color: var(--second); font-size: 14px; }
 /* O endereço que não existe, tal como foi escrito. */
 .q-perdido { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; padding: 16px 0 24px; color: var(--t); }

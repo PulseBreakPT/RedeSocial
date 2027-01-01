@@ -81,7 +81,7 @@ const s = stylex.create({
   air: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: 'light-dark(#c8203a, #ff6b7f)', outlineOffset: 2 },
   airWord: { position: 'absolute', zIndex: 1, left: '50%', bottom: -8, translate: '-50% 0', paddingInline: 6, borderRadius: 99, backgroundColor: '#c8203a', color: '#ffffff', fontSize: 12, fontWeight: 700, lineHeight: '16px', letterSpacing: 0, whiteSpace: 'nowrap' },
   // Cada secção é um cartão pousado na mesa.
-  card: { borderRadius: 16, backgroundColor: 'var(--folha)' },
+  card: { borderRadius: 16, backgroundColor: 'var(--folha)', boxShadow: 'var(--pousa)' },
   field: { display: 'grid', gap: 8, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
   hint: { fontSize: 13, fontWeight: 400, color: c.muted },
   input: {
@@ -111,13 +111,14 @@ const faces = stylex.create({
   t5: { backgroundColor: 'oklch(0.49 0.075 210)' },
 });
 // Os mesmos matizes, fundos: servem de papel às histórias.
+/** Papéis com cor: vivos de dia, fundos à noite. O branco lê-se bem nos dois. */
 const papers = stylex.create({
-  t0: { backgroundColor: 'oklch(0.36 0.07 255)', color: '#ffffff' },
-  t1: { backgroundColor: 'oklch(0.36 0.07 320)', color: '#ffffff' },
-  t2: { backgroundColor: 'oklch(0.36 0.07 25)', color: '#ffffff' },
-  t3: { backgroundColor: 'oklch(0.36 0.06 80)', color: '#ffffff' },
-  t4: { backgroundColor: 'oklch(0.36 0.06 150)', color: '#ffffff' },
-  t5: { backgroundColor: 'oklch(0.36 0.06 205)', color: '#ffffff' },
+  t0: { backgroundColor: 'light-dark(oklch(0.51 0.15 255), oklch(0.36 0.07 255))', color: '#ffffff' },
+  t1: { backgroundColor: 'light-dark(oklch(0.51 0.13 320), oklch(0.36 0.07 320))', color: '#ffffff' },
+  t2: { backgroundColor: 'light-dark(oklch(0.51 0.13 25), oklch(0.36 0.07 25))', color: '#ffffff' },
+  t3: { backgroundColor: 'light-dark(oklch(0.49 0.1 80), oklch(0.36 0.06 80))', color: '#ffffff' },
+  t4: { backgroundColor: 'light-dark(oklch(0.49 0.11 150), oklch(0.36 0.06 150))', color: '#ffffff' },
+  t5: { backgroundColor: 'light-dark(oklch(0.49 0.09 205), oklch(0.36 0.06 205))', color: '#ffffff' },
 });
 const FACES = [faces.t0, faces.t1, faces.t2, faces.t3, faces.t4, faces.t5] as const;
 export const PAPERS = [papers.t0, papers.t1, papers.t2, papers.t3, papers.t4, papers.t5] as const;

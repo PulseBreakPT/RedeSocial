@@ -16,7 +16,7 @@
 .r-rosto[data-par] { width: 48px; height: 48px; } .r-rosto[data-par] > * { position: absolute; }
 .r-rosto[data-par] > :first-child { top: 0; right: 0; opacity: .9; } .r-rosto[data-par] > :last-child { left: 0; bottom: 0; border-radius: 50%; box-shadow: 0 0 0 3px var(--paper); }
 .r-aviso[data-novo] .r-rosto[data-par] > :last-child { box-shadow: 0 0 0 3px light-dark(#edf1fd, #1c2333); }
-.r-selo, .r-so { background: light-dark(#2b2f3a, #e4e7ee); color: light-dark(#fff, #0f1117); }
+.r-selo, .r-so { background: var(--selo); color: var(--selo-t); }
 .r-so { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; }
 :is(.r-selo, .r-so)[data-tom=gosto] { background: #d42a55; color: #fff; }
 :is(.r-selo, .r-so)[data-tom=fala] { background: #2a5cea; color: #fff; }

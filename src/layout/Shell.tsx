@@ -62,7 +62,7 @@ const wide = { default: 'flex', [bp.compact]: 'none' } as const;
 const NOTCH = 'env(safe-area-inset-left)', RAIL = 'calc(72px + env(safe-area-inset-left))';
 const s = stylex.create({
   skip: { position: 'fixed', left: 16, top: { default: -160, ':focus': 16 }, zIndex: 50, padding: 12, borderRadius: 12, backgroundColor: c.act, color: c.onAct, fontWeight: 600 },
-  side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, boxSizing: 'border-box', width: RAIL, paddingLeft: NOTCH, paddingTop: 'env(safe-area-inset-top)', display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, color: c.ink },
+  side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, boxSizing: 'border-box', width: RAIL, paddingLeft: NOTCH, paddingTop: 'env(safe-area-inset-top)', display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, backgroundImage: 'linear-gradient(var(--alvor), transparent 360px)', color: c.ink },
   brand: { display: 'grid', placeItems: 'center', flexShrink: 0, minHeight: { default: 72, [bp.short]: 56 } },
   word: { fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },
   nav: { position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 12, paddingInline: 4, paddingBottom: 12 },
@@ -103,7 +103,7 @@ const s = stylex.create({
   tabs: {
     position: 'fixed', insetInline: 0, bottom: 'calc(10px + env(safe-area-inset-bottom))', zIndex: 7, width: 'calc(100% - 32px)', maxWidth: 420, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', padding: 6, color: c.ink,
     // O fundo é uma peça à parte, para poder encolher sem apertar o que leva dentro.
-    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 99, backgroundColor: 'light-dark(#fffffff5, #1b1e27f2)', backdropFilter: 'blur(18px) saturate(1.7)', boxShadow: `0 0 0 1px ${c.edge}, ${c.float}` },
+    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 99, backgroundColor: 'light-dark(#fffffff5, #222733f5)', backdropFilter: 'blur(18px) saturate(1.7)', boxShadow: `0 0 0 1px ${c.edge}, ${c.float}` },
   },
   tabsHidden: { display: 'none' },
   tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 0, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },

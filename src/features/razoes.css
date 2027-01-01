@@ -2,7 +2,7 @@
 .dn-titulo { font: 700 25px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.045em; }
 .x-razoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .x-razoes button { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; width: 100%; height: 100%; min-height: 84px; padding: 12px; border-radius: 16px; background: light-dark(#f4f6f9, #23262f); color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.25; text-align: left; transition: background-color .24s, color .24s; }
-.x-razoes button:hover { background: light-dark(#0f1117, #fff); color: light-dark(#fff, #0f1117); } .x-razoes button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.x-razoes button:hover { background: var(--selo); color: var(--selo-t); } .x-razoes button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .x-razoes li:last-child:nth-child(3n+1) { grid-column: 1 / -1; } .x-razoes li:last-child:nth-child(3n+1) button { flex-direction: row; justify-content: flex-start; align-items: center; gap: 8px; min-height: 60px; }
 @media (max-width: 640px) { .x-razoes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .x-razoes button { min-height: 76px; gap: 12px; } }
 .dn-passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
