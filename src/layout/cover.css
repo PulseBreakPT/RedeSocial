@@ -23,9 +23,6 @@
 
 /* O atalho ativo lê-se da mesma maneira com a barra inteira e só com ícones. */
 [data-lateral] [data-nav][aria-current] svg { color: light-dark(#2a5cea, #9fb5f6); }
-[data-lateral] [data-nav] { gap: 12px; }
-[data-lateral] nav > button:first-of-type { min-height: 48px; font-size: 1rem; }
-[data-lateral] [data-nav]:has(> [data-cara]:first-child) { gap: 8px; }
 [data-abas] > :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 [data-barra] [role=search] label:focus-within { outline: 2px solid light-dark(#2a5cea, #9fb5f6); outline-offset: -2px; }
 @media (max-width: 640px) {
