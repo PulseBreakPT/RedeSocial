@@ -1,9 +1,9 @@
 // As palavras que pedem atenção. Umas mostram logo com quem falar, a quem escreveu. Outras chamam uma pessoa da equipa. Nenhuma apaga nada sozinha.
-import { fold } from './text';
+import { claro } from './text';
 
 const SWAP: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's' };
 /** O texto como se lê: sem acentos nem letras escondidas, e sem os truques de quem escreve «m4t4r», «m.a.t.a.r» ou «mataaar». */
-export const plain = (text: string) => fold(text).replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '').replace(/(?<=\p{L})[013457@$](?=\p{L})/gu, (k) => SWAP[k]!).replace(/(?<![\p{L}\p{N}])(?:\p{L}[.\-_*]){2,}\p{L}(?![\p{L}\p{N}])/gu, (k) => k.replace(/[.\-_*]/g, '')).replace(/(\p{L})\1{2,}/gu, '$1').replace(/[ \t]+/g, ' ');
+export const plain = (text: string) => claro(text).join('').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '').replace(/(?<=\p{L})[013457@$](?=\p{L})/gu, (k) => SWAP[k]!).replace(/(?<![\p{L}\p{N}])(?:\p{L}[.\-_*]){2,}\p{L}(?![\p{L}\p{N}])/gu, (k) => k.replace(/[.\-_*]/g, '')).replace(/(\p{L})\1{2,}/gu, '$1').replace(/[ \t]+/g, ' ');
 const whole = (l: string[], flags = 'u') => new RegExp(`(?<![\\p{L}\\p{N}])(?:${l.join('|')})(?![\\p{L}\\p{N}])`, flags);
 /** O fim de uma frase: «já não aguento mais.» não é «já não aguento mais este calor». */
 const END = '(?=\\s*(?:[.!…,;\\n]|$))';

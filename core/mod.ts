@@ -11,7 +11,7 @@ import { canEnter, endRoom } from './rooms';
 import { erasePost } from './people';
 import { showComment, WEIGHTS } from './posts';
 import { bool, Fault, id, int, none, obj, one, opt, text, url } from './schema';
-import { naDuvida } from './porteiro';
+import { jaVedada, naDuvida, veda } from './porteiro';
 import { flags, HURTS } from './palavras';
 import { reader } from './stories';
 import { DAY, day, fold, HOUR, links, newId } from './text';
@@ -89,7 +89,21 @@ export function screen(x: Ctx, target: string, what: 'publicacao' | 'comentario'
   if (links(t).length > 4) put('spam', 'Muitas ligações na mesma publicação'); const root = x.db.posts.get(target)?.mirror, same = f.length > 25 ? [...x.db.posts.by('author', owner), ...x.db.posts.by('veil', owner), ...x.db.comments.by('author', owner), ...x.db.comments.by('veil', owner)]/* A mesma publicação feita de uma vez em várias comunidades é uma só. */.filter((p) => p.id !== target && !(root && (p.id === root || ('mirror' in p && p.mirror === root))) && p.at > x.now - HOUR && fold(p.text) === f).length : 0; if (same >= 2) put('spam', `O mesmo texto ${same + 1} vezes numa hora`);
 }
 /** Uma imagem que uma pessoa tem de ver: o computador ficou na dúvida, ou não a conseguiu abrir. */
-export const porVer = (x: Ctx, what: What, target: string, note: string) => { const f = find(x, what, target); if (f) file(x, { by: 'sistema', target, what, owner: f.owner, reason: 'nudez', note, proof: f.proof.slice(0, 600), auto: true }); };
+export const porVer = (x: Ctx, what: What, target: string, note: string, reason: T.ReportRow['reason'] = 'nudez', said?: string) => { const f = find(x, what, target); if (f) file(x, { by: 'sistema', target, what, owner: f.owner, reason, note, proof: (said ?? f.proof).slice(0, 600), auto: true }); };
+/** À vista de outras pessoas. O que só está numa conversa privada não se vê. */
+const naMontra = (x: Ctx, id: string) => { const d = x.db; return d.posts.by('media', id).length + d.comments.by('media', id).length + d.users.by('media', id).length + d.groups.by('media', id).length + d.events.by('media', id).length + d.albums.by('media', id).length + d.stories.by('media', id).length > 0; };
+/** O próximo ficheiro antigo por ver, publicado antes de haver verificação. */
+export const porRever = (x: Ctx, done: Set<string>) => x.db.media.all().find((m) => m.nu === undefined && !done.has(m.id) && (m.kind === 'foto' || m.kind === 'video') && !x.db.users.get(m.owner)?.demo && naMontra(x, m.id));
+/** O que já cá estava não se apaga sozinho: tapa-se, se for uma publicação, e uma pessoa decide. */
+export function reveAntigo(x: Ctx, id: string) {
+  const m = x.db.media.get(id); if (!m || !(naDuvida(x, id) || jaVedada(x, m.marcas))) return; const note = 'Já estava publicado e pode ter nudez ou conteúdo sexual'; let found = false;
+  for (const p of x.db.posts.by('media', id)) if (p.status === 'publicado') { found = true; x.db.posts.patch(p.id, { sensitive: true }); porVer(x, 'publicacao', p.id, note); }
+  for (const c of x.db.comments.by('media', id)) if (!c.hidden) { found = true; porVer(x, 'comentario', c.id, note); } for (const s of x.db.stories.by('media', id)) if (!s.removed && s.until > x.now) { found = true; porVer(x, 'historia', s.id, note); }
+  if (!found) porVer(x, 'pessoa', m.owner, note);
+}
+/** As fotografias e os vídeos daquilo que foi denunciado. */
+const filesOf = (x: Ctx, r: T.ReportRow) => (r.what === 'publicacao' ? x.db.posts.get(r.target)?.media.map((m) => m.id) : r.what === 'comentario' ? [x.db.comments.get(r.target)?.media?.id] : r.what === 'historia' ? [x.db.stories.get(r.target)?.media?.id] : [])?.filter((k): k is string => !!k) ?? [];
+const VEDA = ['nudez', 'menores'];
 reader.story = (x, s) => screen(x, s.id, 'historia', s.author, s.text, s.stickers.flatMap((k) => [k.text, ...(k.options ?? [])]));
 /** Sinais de conta falsa, cada um com a sua razão. */
 export function suspicion(x: Ctx, u: T.UserRow) {
@@ -230,6 +244,7 @@ function undo(x: Ctx, r: T.ReportRow) {
   const d = x.db, source = r.actionCase ? need(d.reports.get(r.actionCase), 'A decisão original já não existe.') : r, prev = source.previous;
   if (source.decision === 'nada' || source.decision === 'avisar') return;
   if (source.decision === 'remover') {
+    if (VEDA.includes(source.reason)) veda(x, filesOf(x, source), false);
     if (d.reports.by('target',source.target).some(q => q.id !== source.id && q.actionCase !== source.id && q.what === source.what && q.state === 'fechada' && q.closed! > source.closed! && q.decision === 'remover')) return;
     if (source.what === 'publicacao' && d.posts.get(source.target)?.status === 'removido') {
       if (prev?.status && !['publicado','arquivado','pendente'].includes(prev.status)) ban('O estado anterior já não pode ser recuperado.');
@@ -287,7 +302,7 @@ export const mod = {
     let previous: T.ReportRow['previous']; let appliedUntil: number | undefined;
     if (i.do === 'sensivel') { if (r.what !== 'publicacao') ban('Só publicações podem ser marcadas como sensíveis.'); const p = need(x.db.posts.get(r.target)); previous = { flag: !!p.sensitive }; x.db.posts.patch(r.target, { sensitive: true }); }
     if (i.do === 'remover') {
-      const d = x.db;
+      const d = x.db; if (VEDA.includes(r.reason)) veda(x, filesOf(x, r), true);
       if (r.what === 'publicacao') { const p = need(d.posts.get(r.target)); previous = { status: p.status, reason: p.reason }; if (p.status === 'removido') ban('Esta publicação já está removida.'); d.posts.patch(r.target, { status: 'removido', reason: i.why }); }
       if (r.what === 'comentario') { const c = need(d.comments.get(r.target)); previous = { flag: !!c.hidden }; d.comments.patch(c.id, { hidden: true }); }
       if (r.what === 'historia') { const h = need(d.stories.get(r.target)); previous = { flag: !!h.removed }; d.stories.patch(h.id, { removed: true }); }

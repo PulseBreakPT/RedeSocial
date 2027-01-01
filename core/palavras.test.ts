@@ -43,7 +43,7 @@ describe('vários contra um', () => {
     const w = start(), { id: post } = await w.as('ana', 'publish', { text: 'O meu primeiro desenho', audience: 'publico', media: [] }), say = (who: string, text: string) => w.as(who, 'comment', { post, text });
     await say('rui', 'Ninguém gosta de ti'); await say('rui', 'És um lixo'); expect(w.shield()).toHaveLength(0); await say('eva', 'Que lindo!'); await say('eva', 'Desaparece de vez, és uma merda'); expect(w.shield()).toHaveLength(1); expect(w.shield()[0]).toMatchObject({ href: '/ajuda#bullying' });
     expect(w.db.reports.all()).toHaveLength(3); for (const r of w.db.reports.all()) { expect(r.weight).toBeGreaterThanOrEqual(70); expect(r.note).toContain('Várias pessoas contra a mesma'); } await say('gil', 'Sua vaca'); expect(w.shield()).toHaveLength(1); expect(w.db.comments.by('post', post)).toHaveLength(5);
-    w.pass(8 * 864e5); await say('rui', 'Mata-te'); expect(w.shield()).toHaveLength(1); await say('eva', 'Ninguém te suporta'); await say('gil', 'És um nojo'); expect(w.shield()).toHaveLength(2);
+    w.pass(8 * 864e5); await say('rui', 'És um verme'); expect(w.shield()).toHaveLength(1); await say('eva', 'Ninguém te suporta'); await say('gil', 'És um nojo'); expect(w.shield()).toHaveLength(2);
   });
   it('uma pessoa só, ou respostas de quem publicou, não chegam para isto', async () => {
     const w = start(), { id: post } = await w.as('ana', 'publish', { text: 'Bom dia', audience: 'publico', media: [] }); for (const text of ['És um lixo', 'Sua vaca', 'Ninguém gosta de ti']) await w.as('rui', 'comment', { post, text }); await w.as('ana', 'comment', { post, text: 'E tu és uma merda' }); expect(w.shield()).toHaveLength(0);

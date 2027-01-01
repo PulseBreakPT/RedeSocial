@@ -102,6 +102,7 @@ export function createDb(wrote: Wrote = () => {}) {
     opsPilots: t<OpsPilotRow>('opsPilots'),
     trendMeasures: t<TrendMeasure,'tag'>('trendMeasures',{tag:r=>r.tag}),
     adminConfig:t<AdminConfigVersion>('adminConfig'),
+    vedadas: t<T.VedadaRow>('vedadas'),
     adminRules: t<AdminRuleVersion,'key'>('adminRules',{key:r=>r.key}),
   };
 }

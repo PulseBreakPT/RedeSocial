@@ -26,6 +26,7 @@ export interface Note { text: string; at: number; /** Em falta dura 24 horas. */
 export interface UserRow {
   /** Autocolantes que a pessoa recortou, do mais recente para o mais antigo. */ stickers?: MediaUse[];
   impressions?: Record<string,{count:number;at:number}>;
+  /** O que foi recusado no último dia, sem o texto: só quando e porquê. */ recusas?: { at: number; why: string }[];
   recentRequests?: {who:string;at:number}[];
   inactiveWarning?:number; studyCounted?:boolean;
   id: string; handle: string; name: string; bio: string; work?: string; city?: string; pronouns?: string; links: { label: string; url: string }[];
@@ -58,7 +59,9 @@ export interface Happening { kind: 'amizade' | 'fotografia' | 'comunidade'; id: 
 export interface ListRow { id: string; user: string; name: string; people: string[]; at: number }
 
 export type MediaKind = 'foto' | 'video' | 'audio' | 'ficheiro';
-export interface MediaRow { id: string; owner: string; kind: MediaKind; mime: string; name: string; size: number; w?: number; h?: number; dur?: number; ai?: boolean; /** Quanto parece ter nudez, de 0 a 100. Só existe depois de verificada. */ nu?: number; at: number }
+export interface MediaRow { id: string; owner: string; kind: MediaKind; mime: string; name: string; size: number; w?: number; h?: number; dur?: number; ai?: boolean; /** Quanto parece ter nudez, de 0 a 100. Só existe depois de verificada. */ nu?: number; /** O desenho da imagem em poucos sinais, para reconhecer a mesma. Não dá para voltar à imagem. */ marcas?: string[]; at: number }
+/** O sinal de uma imagem que a equipa retirou. */
+export interface VedadaRow { id: string; at: number }
 /** Edição não destrutiva: o ficheiro fica intacto e isto diz como o mostrar. */
 export interface MediaUse {
   id: string; kind: MediaKind; alt?: string; name?: string; size?: number; w?: number; h?: number; dur?: number;
