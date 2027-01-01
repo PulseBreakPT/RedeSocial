@@ -15,7 +15,7 @@ const visible = (el: Element) => { const r = el.getBoundingClientRect(); return 
 // ---------- botões e campos ----------
 /** Onda que nasce onde se toca. Vive numa cópia da moldura do botão, para não mexer nos filhos dele. */
 function ripple(e: PointerEvent) {
-  const el = (e.target as Element).closest?.<HTMLElement>('button, [role=menuitem], [data-onda]'); if (!el || (el as HTMLButtonElement).disabled || still() || !rich()) return;
+  const el = (e.target as Element).closest?.<HTMLElement>('button, [role=menuitem], [data-onda]'); if (!el || (el as HTMLButtonElement).disabled || el.closest('.lm') || still() || !rich()) return;
   const r = el.getBoundingClientRect(); if (r.width > 520 || r.height > 90) return;
   const box = document.createElement('span'), dot = document.createElement('span'), far = Math.hypot(Math.max(e.clientX - r.left, r.right - e.clientX), Math.max(e.clientY - r.top, r.bottom - e.clientY));
   // Uma caixa de diálogo ou um menu estão na camada de topo: a onda tem de nascer lá dentro.
