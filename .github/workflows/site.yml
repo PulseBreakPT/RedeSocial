@@ -61,6 +61,7 @@ jobs:
           export TEST_DATABASE_URL="postgres://largo_test:${CI_PG_PASSWORD}@127.0.0.1:${CI_PG_PORT}/largo_test"
           npm test -- server/storage-postgres.test.ts
           npm test -- server/branding-postgres.test.ts
+          npm test -- server/releaseActivation.test.ts
           npm test -- server/termsStorage.test.ts
           npm test -- server/server.test.ts
           test -n "$CI_PG_RECOVERY_CONTAINER"

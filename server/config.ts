@@ -8,7 +8,13 @@ function registrationFlag(v:string|undefined):boolean {
   if(v==='1')return true;
   throw new Error('LUSORAE_REGISTRATION_CLOSED deve ser 0 ou 1, ou ficar ausente.');
 }
+function releaseStage(sha:string|undefined){
+  if(sha===undefined)return undefined;
+  if(!/^[a-f0-9]{40}$/.test(sha))throw new Error('LUSORAE_RELEASE_STAGE deve identificar uma revisão exata.');
+  return {sha,path:'/var/lib/lusorae-activation/active'};
+}
 export const config = {
+  ...(e.LUSORAE_RELEASE_STAGE!==undefined&&{releaseStage:releaseStage(e.LUSORAE_RELEASE_STAGE)}),
   registrationClosedByConfig: registrationFlag(e.LUSORAE_REGISTRATION_CLOSED),
   production: e.NODE_ENV === 'production' || !!e.RENDER || url.startsWith('https://'),
   // A primeira beta real é 18+. A demonstração local não usa esta configuração.
