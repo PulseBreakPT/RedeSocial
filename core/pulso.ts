@@ -4,6 +4,7 @@ import { active, blocked, face, friendIds, friends, groupAssociationVisible, isM
 import { trending } from './discover';
 import { eventAssociationVisible } from './events';
 import { pageOf } from './paginas';
+import { sawToo } from './lacos';
 import { likesOf, shownFollowers } from './people';
 import { canSeePostTag, showComment, topicsOf } from './posts';
 import { id, none, obj } from './schema';
@@ -19,7 +20,9 @@ export function signalsOf(x: Ctx, p: T.PostRow, quiet: boolean): T.Signals | und
   const talking = new Set(rest.filter((c) => c.at > x.now - 15 * MIN).map(ownerOf)).size, hot = quiet ? 0 : x.db.reactions.by('target', p.id).filter((r) => r.at > x.now - HOUR && r.user !== x.me && !blocked(x, x.me, r.user)).length, saved = x.db.saves.get(`${x.me}:${p.id}`)?.at;
   // Numa sondagem sem nomes não se diz que amigos votaram: com um só amigo, o número já o dizia.
   const voted = p.poll?.open ? x.db.votes.by('target', p.id).filter((v) => friends(x, x.me, v.user) && !muted(x, v.user)).length : 0;
-  const out: T.Signals = { ...(since !== undefined && { since }), ...some('fresh', later.length), ...some('toMe', toMe), ...(talking > 1 && { talking }), ...(hot > 4 && { hot }), ...some('voted', voted), ...(all.some((c) => isMine(x, c)) && { spoke: true as const }), ...(saved && { saved }) };
+  // Ver de passagem não conta, e quem não guarda o que vê também não aparece aqui.
+  const watched = p.short && !p.veil && !p.group && (p.audience === 'publico' || p.audience === 'amigos') && !isMine(x, p) ? sawToo(x, friendIds(x, x.me).filter((f) => { const v = x.db.views.get(`${p.id}:${f}`); return !!v && !v.off && v.ms >= 1500; }), p.author, p.audience === 'publico' && !x.db.users.get(p.author)?.settings.privado) : undefined;
+  const out: T.Signals = { ...(since !== undefined && { since }), ...some('fresh', later.length), ...some('toMe', toMe), ...(talking > 1 && { talking }), ...(hot > 4 && { hot }), ...some('voted', voted), ...(all.some((c) => isMine(x, c)) && { spoke: true as const }), ...(saved && { saved }), ...(watched && { watched }) };
   return Object.keys(out).length ? out : undefined;
 }
 /** Amigos meus que seguem esta pessoa, quando ela e eles deixam ver isso. */

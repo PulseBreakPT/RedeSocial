@@ -90,7 +90,7 @@ export const openNotes = (g: Group, who: Person) => show((close) => <Notes g={g}
 function Pause({ g, onClose }: { g: Group; onClose: () => void }) {
   const [why, setWhy] = useState(''), [days, setDays] = useState('7'), go = useDo('pauseGroup', { ok: t('A comunidade está em pausa.'), also: ['posts', 'chats'], done: onClose });
   return <Dialog title={t('Pôr em pausa?')} onClose={onClose} foot={<><Button onClick={onClose}>{t('Cancelar')}</Button><Button variant="primary" disabled={why.trim().length < 3 || go.isPending} onClick={() => go.mutate({ id: g.id, on: true, why: why.trim(), ...(days !== '0' && { days: Number(days) }) })}>{t('Pôr em pausa')}</Button></>}><Stack>
-    <Text kind="muted">{t('Toda a gente continua a ler, mas só a equipa publica, comenta e escreve nos canais.')}</Text>
+    <Text kind="muted">{t('Toda a gente continua a ler, mas só a equipa publica e comenta.')}</Text>
     <Area label={t('O que dizes a quem lá está')} hint={t('Por exemplo: voltamos depois das férias.')} maxLength={200} value={why} onChange={(e) => setWhy(e.target.value)} />
     <Select label={t('Até quando')} value={days} onChange={setDays} options={[['1', t('1 dia')], ['3', t('3 dias')], ['7', t('1 semana')], ['14', t('2 semanas')], ['30', t('1 mês')], ['0', t('Até a retirarmos')]]} />
   </Stack></Dialog>;

@@ -27,6 +27,7 @@ export const ESCOLHAS: Escolha[] = [
   e('privacidade', 'Escrever-te diretamente', 'mensagens desconhecidos quem pode mandar', who((s) => s.mensagens)),
   e('privacidade', 'Mensagens temporárias nas conversas que começares', 'desaparecem apagar sozinhas', (m) => t(VANISH.find(([k]) => k === String(m.settings.temporarias ?? 0))?.[1] ?? 'Desligadas')),
   e('privacidade', 'Mencionar-te', 'mencoes arroba @ chamar etiquetar', who((s) => s.mencoes)), e('privacidade', 'Aceitar antes de aparecer no meu perfil', 'marcar etiquetar fotografias', yes((m) => m.minor || m.settings.marcas === 'pedir')),
+  e('privacidade', 'Dizer aos amigos que também vi', 'historias videos amigos viram', yes((m) => !m.minor && !!m.settings.vistos)),
   e('privacidade', 'Comentar o que publicas', 'comentarios respostas', who((s) => s.comentarios)), e('privacidade', 'Pedir-te amizade', 'pedidos amigos', who((s) => s.pedidos)), e('privacidade', 'Convidar-te', 'convites grupos comunidades eventos', who((s) => s.convites)),
   e('privacidade', 'Ver o dia em que fazes anos', 'aniversario idade', who((s) => s.aniversario, 'ninguem')), e('privacidade', 'Ver-te no mapa', 'localizacao onde estou', who((s) => s.mapa, 'ninguem')),
   e('privacidade', 'Palavras escondidas', 'filtrar bloquear temas ocultar'), e('privacidade', 'Mostrar logo o que pode incomodar, sem aviso', 'sensivel conteudo aviso', yes((m) => m.settings.sensivel)),

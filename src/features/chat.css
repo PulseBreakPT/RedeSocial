@@ -24,6 +24,8 @@
 .b-cita::before { content: ''; position: absolute; inset: 8px auto 8px 8px; width: 4px; border-radius: 99px; background: currentColor; }
 .b-cita > span:last-child { color: var(--tinta); } button.b-cita { transition: background-color .22s; } button.b-cita:hover { background: light-dark(#14171f1f, #ffffff24); }
 .b-minha.b-cheia .b-cita { background: #ffffff24; color: #fff; } .b-minha.b-cheia button.b-cita:hover { background: #ffffff3d; } .b-minha.b-cheia .b-cita > span:last-child { color: #ffffffe6; }
+/* Fala-se de uma história: ela vem ao lado, de pé, como se viu. */
+.b-cita[data-historia] { min-height: 80px; padding-right: 64px; } .b-historia { position: absolute; inset: 8px 8px 8px auto; width: 44px; overflow: hidden; border-radius: 8px; } .b-historia > * { width: 100%; height: 100%; object-fit: cover; }
 .b-cita:focus-visible { outline: 2px solid var(--azul); outline-offset: -2px; } .b-cita + .b-texto { padding-top: 6px !important; }
 /* Só uma fotografia: a hora assenta nela. */
 [data-fotos] { position: relative; } .b-sobre { position: absolute; right: 8px; bottom: 8px; z-index: 1; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 99px; background: #0f1117b8; color: #fff; font-size: 12px; font-weight: 600; line-height: 16px; font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -74,6 +76,6 @@
 /* Autocolantes de palavras: papel de cor, rebordo branco e um nadinha tortos. */
 .b-colante { display: inline-block; width: fit-content; overflow: hidden; border: 3px solid #fff; border-radius: 16px; padding: 8px 16px; color: #fff; font-size: 25px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; box-shadow: 0 1px 2px #11111129, 0 6px 16px #1111111f; rotate: -2deg; }
 p.b-colante { margin: 8px 4px; }
-/* Nos canais das comunidades a conversa encaixa na mesma moldura preta. */
+/* A conversa encaixa na mesma moldura preta. */
 [data-corpo] [data-peca~=caixa], [data-mesa]:has(> [data-corpo] > [data-peca~=caixa]) { border-radius: 0; background: #0f1117; }
 [data-pagina-conversa]:not([data-nenhuma]) { overflow: clip; background: #0f1117; }

@@ -1,5 +1,5 @@
 // Chamadas, salas de áudio, canais de voz e diretos. O som e a imagem vão de pessoa a pessoa; aqui só se combina a ligação.
-import { hushed, age, minor, active, as, ban, blocked, canSeeGroup, changed, friendIds, friends, has, limit, memberOf, need, notify, person, rank, sealedFor, read, seesPost, write, type Ctx, quiet } from './ctx';
+import { hushed, age, face, minor, muted, active, as, ban, blocked, canSeeGroup, changed, friendIds, friends, has, limit, memberOf, need, notify, person, rank, sealedFor, read, seesPost, write, type Ctx, quiet } from './ctx';
 import { canWrite, chatIds, seat } from './chats';
 import { guestFace, guestsIn, fresh, leave } from './convidados';
 import { postView } from './posts';
@@ -69,10 +69,12 @@ export function roomView(x: Ctx, r: T.RoomRow): T.Room {
 const watching = (x: Ctx, w: NonNullable<T.RoomRow['watch']>): NonNullable<T.Room['watch']> => { const p = x.db.posts.get(w.post); return { post: p && seesPost(x, p) ? postView(x, p, { depth: 0 }) : null, playing: w.playing, pos: w.pos + (w.playing ? Math.max(0, x.now - w.at) / 1000 : 0), at: w.at, by: person(x, w.by), next: (w.queue ?? []).flatMap((k) => { const q = x.db.posts.get(k); return q && seesPost(x, q) ? [postView(x, q, { depth: 0 })] : []; }) }; };
 /** Quem me é próximo e volta a ligar em três minutos passa por cima do sossego: pode ser a sério. */
 const urgent = (x: Ctx, c: T.ChatRow, to: string) => c.kind === 'privada' && (has(x, 'proximo', to, x.me) || has(x, 'favorito', to, x.me)) && x.db.messages.by('chat', c.id).some((m) => m.kind === 'chamada' && m.from === x.me && m.call?.state === 'perdida' && m.at > x.now - 3 * 6e4);
+/** Num direto ou numa sala aberta, quem o via anunciado tem de saber que começou e que acabou, mesmo sem lá ter entrado. */
+const around = (x: Ctx, r: T.RoomRow) => (r.chat || r.link || (r.kind !== 'direto' && r.kind !== 'sala') ? [] : [...new Set([...friendIds(x, r.host), ...x.db.edges.by('to', `segue:${r.host}`).map((e) => e.from)])].filter((u) => roomAccess(x, r, u)));
 export function endRoom(x: Ctx, r: T.RoomRow, state?: 'perdida' | 'recusada') {
   const to = crowd(x, r), secs = Math.round((x.now - r.at) / 1000), alone = r.peak < 2; inside(x, r.id).forEach((m) => x.db.roomMembers.del(m.id)); x.db.rooms.patch(r.id, { ended: x.now, guests: undefined, barred: undefined }); x.env.emit(to, { t: 'parou', room: r.id });
   if (r.kind === 'chamada' && r.chat && x.db.chats.has(r.chat)) { x.db.messages.put({ id: newId('m'), chat: r.chat, from: r.host, at: x.now, kind: 'chamada', text: '', media: [], opened: [], hiddenFor: [], starred: [], call: { room: r.id, video: r.video, secs: alone ? 0 : secs, state: state ?? (alone ? 'perdida' : 'feita') } }); x.db.chats.patch(r.chat, { last: x.now }); if (alone && !state) for (const u of to) if (u !== r.host) notify({ ...x, me: r.host }, u, 'chamada', { href: `/mensagens/${r.chat}`, key: r.chat }); }
-  changed(x, to, 'rooms', 'chats');
+  changed(x, [...to, ...around(x, r)], 'rooms', 'chats');
 }
 const out = (x: Ctx, r: T.RoomRow, who: string) => {
   const m = x.db.roomMembers.get(`${r.id}:${who}`); if (!m) return; x.db.roomMembers.del(m.id); const left = inside(x, r.id);
@@ -83,6 +85,15 @@ const onlyHere = (x: Ctx, r: T.RoomRow) => { if (r.kind !== 'voz') return; for (
 
 export const rooms = {
   getRooms: read('rooms', none, (x) => x.db.rooms.by('live', 'sim').filter((r) => (r.kind === 'direto' || r.kind === 'sala') && canEnter(x, r)).sort((a, b) => Number(friends(x, x.me, b.host)) - Number(friends(x, x.me, a.host)) || b.peak - a.peak).map((r) => roomView(x, r))),
+  /** Quem está em direto, para se ver na cara dessa pessoa, e a sala de voz onde há mais amigos meus. Quem não mostra que está por cá não é anunciado. */
+  getNow: read('rooms', none, (x): T.Agora => {
+    const open = x.db.rooms.by('live', 'sim').filter((r) => r.kind !== 'chamada'), live = open.filter((r) => r.kind === 'direto' && r.host !== x.me && !muted(x, r.host) && canEnter(x, r)).map((r) => ({ who: r.host, room: r.id }));
+    const voice = open.filter((r) => r.kind === 'sala' && !x.db.roomMembers.has(`${r.id}:${x.me}`) && canEnter(x, r)).flatMap((r) => {
+      const pals = inside(x, r.id).map((m) => m.user).filter((u) => roomAccess(x, r, u) && callPairAllowed(x, x.me, u) && friends(x, x.me, u) && !muted(x, u) && !!x.db.users.get(u)?.settings.online);
+      return pals.length ? [{ n: pals.length, who: pals.slice(0, 3).map((u) => face(x, x.db.users.get(u)!)), room: r.id, name: r.title }] : [];
+    }).sort((a, b) => b.n - a.n)[0];
+    return { live, ...(voice && { voice }) };
+  }),
   getReplays: read('rooms', none, (x) => x.db.rooms.all().filter((r) => r.ended && r.record && canSeeRecording(x, r)).sort((a, b) => b.at - a.at).slice(0, 40).map((r) => roomView(x, r))),
   getRoom: read('rooms', obj({ id }), (x, i) => { const r = need(x.db.rooms.get(i.id), 'Este direto já não existe.'); if (!canEnter(x, r) || (r.ended && r.record && !canSeeRecording(x, r))) ban('Não encontrámos este direto.'); return roomView(x, r); }),
   startRoom: write('rooms', obj({ kind: one('chamada', 'sala', 'direto', 'voz'), chat: opt(id), group: opt(id), title: opt(text(80)), video: bool, audience: opt(one('publico', 'amigos', 'grupo')), peer: id }), (x, i): T.Room => {
@@ -99,7 +110,7 @@ export const rooms = {
     onlyHere(x, r); x.db.roomMembers.put({ id: `${r.id}:${x.me}`, room: r.id, user: x.me, role: 'anfitriao', peer: i.peer, mic: true, cam: i.video, hand: false, at: x.now });
     if (r.kind === 'chamada') { const to = chatIds(x, c!).filter((u) => u !== x.me && roomAccess(x,r,u)&&callPairAllowed(x,x.me,u)&& !((x.db.chatMembers.get(`${c!.id}:${u}`)?.muted ?? 0) > x.now)); x.env.emit(to, { t: 'toca', room: r.id }); for (const u of to) if (!quiet(x, x.db.users.get(u)!.settings) || urgent(x, c!, u)) x.env.push(u, { title: `${x.db.users.get(x.me)!.name} está a ligar-te`, text: r.video ? 'Videochamada' : 'Chamada de voz', href: `/mensagens/${c!.id}`, tag: r.id, group: 'mensagens' }); }
     if (r.kind === 'direto' || r.kind === 'sala') for (const u of r.group ? x.db.members.by('group', `membro:${r.group}`).map((m) => m.user).filter(u=>roomAccess(x,r,u)) : friendIds(x, x.me).filter(u=>roomAccess(x,r,u))) { notify(x, u, 'direto', { href: `/direto/${r.id}`, key: r.id, name: r.title }); changed(x, [u], 'rooms'); }
-    changed(x, crowd(x, r), 'rooms', 'chats'); return roomView(x, r);
+    changed(x, [...crowd(x, r), ...around(x, r)], 'rooms', 'chats'); return roomView(x, r);
   }),
   joinRoom: write('rooms', obj({ id, peer: id }), (x, i): T.Room => {
     const r = live(x, i.id); if (!canEnter(x, r)) ban('Desculpa, não podes entrar aqui.'); const all = inside(x, r.id).filter(m=>roomAccess(x,r,m.user)), old = all.find((m) => m.user === x.me); if(standalone(r)&&all.some(m=>!callPairAllowed(x,x.me,m.user)))ban('Desculpa, não podes entrar nesta sala.'); if (!old && all.length >= MAX[r.kind]) throw new Fault('Já não cabe mais ninguém nesta sala.', 'limite'); const open = r.kind === 'chamada' || r.kind === 'voz';

@@ -1,4 +1,5 @@
 import { LAST_COVER } from './covers';
+import { canSeeLinks, linkIds } from './lacos';
 import { forgetEnding } from './fim';
 import { termsPending } from './termsGate';
 import { TERMS } from './terms';
@@ -102,15 +103,8 @@ const badges = (x: Ctx, u: T.UserRow): T.Profile['badges'] => {
 
 /** Do que gosto: o que escolhi, as etiquetas que sigo e os assuntos a que costumo reagir. */
 export function likesOf(x: Ctx) { const me = need(x.db.users.get(x.me)), s = x.db.signals.get(x.me); return new Set([...me.tags ?? [], ...Object.keys(me.settings.temas).filter((k) => me.settings.temas[k]! > 0), ...Object.keys(s?.topics ?? {}).filter((k) => s!.topics[k]! > 2 && !(me.settings.temas[k]! < 0))]); }
-// An association belongs to both people. A legacy public setting cannot expose a
-// protected profile's graph, and another person's list cannot reveal a hidden peer.
-const canSeeLinks=(x:Ctx,u:T.UserRow|undefined):u is T.UserRow=>active(x,u)&&!blocked(x,x.me,u.id)&&!protectedProfile(x,u)&&allows(x,u.id,u.settings.verAmigos)&&(!u.settings.privado||allows(x,u.id,'amigos'));
-const visibleRelation=(x:Ctx,owner:string,id:string)=>{const u=x.db.users.get(id);return active(x,u)&&!blocked(x,x.me,id)&&(owner===x.me||id===x.me||canSeeLinks(x,u));};
-const linkIds=(x:Ctx,u:T.UserRow,what:'amigos'|'seguidores'|'segue')=>(what==='seguidores'?x.db.edges.by('to',`segue:${u.id}`).map(e=>e.from):x.db.edges.by('from',`${what==='amigos'?'amigo':'segue'}:${u.id}`).map(e=>e.to)).filter(id=>visibleRelation(x,u.id,id));
 export const mutuals = (x: Ctx, who: string) => { const o=x.db.users.get(who);if(!canSeeLinks(x,o))return [];const mine=new Set(friendIds(x,x.me));return linkIds(x,o,'amigos').filter(f=>mine.has(f)&&canSeeLinks(x,x.db.users.get(f))); };
 
-/** Os amigos de alguém, quando essa lista está à vista de quem pergunta. */
-export const shownFriends = (x: Ctx, who: string) => { const u = x.db.users.get(who); return canSeeLinks(x, u) ? linkIds(x, u, 'amigos') : []; };
 /** Quem segue alguém, quando essa lista está à vista e cada um também mostra a sua. */
 export const shownFollowers = (x: Ctx, who: string) => { const u = x.db.users.get(who); return canSeeLinks(x, u) && allows(x, u.id, u.settings.seguidores ?? 'todos') ? linkIds(x, u, 'seguidores').filter((f) => allows(x, f, x.db.users.get(f)?.settings.seguidores ?? 'todos')) : []; };
 /** Deixa contar aos amigos o que vai fazendo. Até aos 18 anos nunca se conta, diga o que disser a definição. */
@@ -305,10 +299,10 @@ export const people = {
   getMyChanges: read('me', none, (x) => [...need(x.db.users.get(x.me)).changes ?? []].reverse()),
   updateSettings: write('me', obj({
     prioridade: opt(one('equilibrio','amigos','assuntos','terra')), resumoHora: opt(int(-1,23)), soProximos: opt(bool), privado: opt(bool), verAmigos: opt(Q), mensagens: opt(Q), mencoes: opt(Q), comentarios: opt(Q), pedidos: opt(Q), convites: opt(Q), online: opt(bool), lidas: opt(bool), esconderGostos: opt(bool), mapa: opt(one('ninguem', 'amigos', 'proximos')), aniversario: opt(one('ninguem', 'amigos', 'proximos')), palavras: opt(list(text(40, 2), 100)), sensivel: opt(bool), feed: opt(one('paraTi', 'recente')),
-    avisos: opt(obj({ interacoes: bool, mencoes: bool, amigos: bool, grupos: bool, eventos: bool, diretos: bool, mensagens: bool, sistema: bool })), email: opt(bool), resumo: opt(bool), silencio: opt(obj({ de: int(-1, 23), ate: int(-1, 23) })), sossego: opt(int(0, Number.MAX_SAFE_INTEGER)), limite: opt(int(0, 1440)), pausa: opt(int(0, 240)), lingua: opt(text(5, 2)), som: opt(bool), legendas: opt(bool), autoplay: opt(bool), marcas: opt(one('logo', 'pedir')), dueto: opt(Q), historico: opt(bool), novidades: opt(bool), todos: opt(bool), temporarias: opt(int(0, 90 * 24)), semSugestoes: opt(int(0, 9e15)), seguidores: opt(Q), campos: opt(obj({ cidade: opt(Q), trabalho: opt(Q), pronomes: opt(Q), ligacoes: opt(Q) })),
+    avisos: opt(obj({ interacoes: bool, mencoes: bool, amigos: bool, grupos: bool, eventos: bool, diretos: bool, mensagens: bool, sistema: bool })), email: opt(bool), resumo: opt(bool), silencio: opt(obj({ de: int(-1, 23), ate: int(-1, 23) })), sossego: opt(int(0, Number.MAX_SAFE_INTEGER)), limite: opt(int(0, 1440)), pausa: opt(int(0, 240)), lingua: opt(text(5, 2)), som: opt(bool), legendas: opt(bool), autoplay: opt(bool), marcas: opt(one('logo', 'pedir')), dueto: opt(Q), historico: opt(bool), novidades: opt(bool), vistos: opt(bool), todos: opt(bool), temporarias: opt(int(0, 90 * 24)), semSugestoes: opt(int(0, 9e15)), seguidores: opt(Q), campos: opt(obj({ cidade: opt(Q), trabalho: opt(Q), pronomes: opt(Q), ligacoes: opt(Q) })),
   }), (x, i) => {
     const u = need(x.db.users.get(x.me)), young = minor(x, u);
-    if (young && (i.privado === false || i.mensagens === 'todos' || i.pedidos === 'todos' || i.sensivel === true || i.autoplay || i.lidas || i.esconderGostos === false || i.marcas === 'logo' || (i.mapa && i.mapa !== 'ninguem'))) ban('Isto é só a partir dos 18 anos.');
+    if (young && (i.privado === false || i.mensagens === 'todos' || i.pedidos === 'todos' || i.sensivel === true || i.autoplay || i.lidas || i.vistos || i.esconderGostos === false || i.marcas === 'logo' || (i.mapa && i.mapa !== 'ninguem'))) ban('Isto é só a partir dos 18 anos.');
     const { silencio, campos, ...rest } = i, settings: T.Settings = { ...u.settings, ...rest, ...(campos && { campos: { ...u.settings.campos, ...campos } }) } as T.Settings;
     if (silencio) { if (silencio.de < 0) delete settings.silencio; else settings.silencio = silencio as { de: number; ate: number }; }
     if (i.sossego !== undefined) { if (i.sossego > x.now) settings.sossego = Math.min(i.sossego, x.now + 7 * DAY); else delete settings.sossego; }

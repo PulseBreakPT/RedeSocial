@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { useWide } from '../lib/view';
 import { ArrowLeft, PanelRight, Phone, Video } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Chat } from '../../core/types';
@@ -23,11 +24,11 @@ const s = stylex.create({
 });
 /** Topo de uma conversa em página inteira, também usado nos canais das comunidades. */
 export function ChatHead({ chat, back, extra, info, side }: { chat: Chat | undefined; back: string; extra?: ReactNode; /** Há uma coluna ao lado para os detalhes: diz se ficou com eles. */ info?: () => boolean; /** Se há lugar para essa coluna, diz se está aberta. */ side?: boolean | undefined }) {
-  const menu = useChatMenu(chat), writing = typing.use()[chat?.id ?? ''], busy = !!writing || !!chat?.typing, open = () => { if (chat && !info?.()) show((close) => <ChatInfo id={chat.id} onClose={close} />); };
+  const menu = useChatMenu(chat), writing = typing.use()[chat?.id ?? ''], busy = !!writing || !!chat?.typing, /* Com a lista ao lado, a nota já se lê lá. */ beside = useWide(1081), state = !beside && chat && !chat.isGroup && !chat.secret ? chat.people[0]?.note?.text : undefined, open = () => { if (chat && !info?.()) show((close) => <ChatInfo id={chat.id} onClose={close} />); };
   return (
     <header data-topo-conversa {...stylex.props(night, s.box)}>
       <Go to={back} aria-label={t('Voltar às conversas')} style={[iconLink, s.back]}><Icon as={ArrowLeft} size={22} /></Go>
-      {chat && <>{chat.stories && <GroupHead chat={chat} />}<button type="button" aria-label={t('Detalhes de {name}', { name: chat.name })} onClick={open} {...stylex.props(s.who, !!chat.stories && s.near)}>{!chat.stories && <ChatFace chat={chat} size={48} presence />}<span {...stylex.props(s.body)}><strong {...stylex.props(s.name, s.cut)}>{chat.name}</strong><span aria-live="polite" {...stylex.props(s.sub, s.cut, (busy || (!chat.isGroup && !chat.secret && chat.people[0]?.online) || (!!chat && around(chat).length > 0)) && s.live)}>{busy ? chatStatus(chat, writing) : whoIn(chat)}</span></span></button>
+      {chat && <>{chat.stories && <GroupHead chat={chat} />}<button type="button" aria-label={t('Detalhes de {name}', { name: chat.name })} onClick={open} {...stylex.props(s.who, !!chat.stories && s.near)}>{!chat.stories && <ChatFace chat={chat} size={48} presence />}<span {...stylex.props(s.body)}><strong {...stylex.props(s.name, s.cut)}>{chat.name}</strong><span aria-live="polite" {...stylex.props(s.sub, s.cut, (busy || (!chat.isGroup && !chat.secret && chat.people[0]?.online) || (!!chat && around(chat).length > 0)) && s.live)}>{busy ? chatStatus(chat, writing) : [whoIn(chat), state].filter(Boolean).join(' · ')}</span></span></button>
         {extra}{canCall(chat) && (chat.room ? <Button small variant="yes" icon={Phone} onClick={() => call({ kind: 'chamada', chat: chat.id })}>{t('Entrar na chamada')}</Button> : <><IconButton label={t('Chamada de voz')} icon={Phone} onClick={() => call({ kind: 'chamada', chat: chat.id })} /><IconButton label={t('Videochamada')} icon={Video} onClick={() => call({ kind: 'chamada', chat: chat.id, video: true })} /></>)}{side !== undefined && <IconButton label={t('Detalhes ao lado')} icon={PanelRight} aria-pressed={side} style={side && s.on} onClick={open} />}<Menu label={t('Opções da conversa')} items={menu} /></>}
     </header>
   );

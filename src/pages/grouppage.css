@@ -12,12 +12,5 @@
 @media (max-width: 640px) { .x-vem { padding: 8px 16px 4px; } }
 @media (max-width: 640px) { .x-vem li { flex-basis: 78%; } }
 @media (max-width: 640px) { .x-vem li:only-child { flex-basis: 100%; } }
-.x-canal { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding: 8px 0; color: var(--ink); }
-.x-canal > i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 16px; background: #0f1117; color: #fff; }
-.x-canal > span:not(:last-child), .x-canal > span:where(:not(:first-child)) { flex: 1; min-width: 0; }
-.x-canal b { display: flex; align-items: center; gap: 4px; font-size: 16px; }
-.x-canal small { display: block; overflow: hidden; color: var(--muted); font-size: 14px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
-.x-canal[data-nova] > i { background: #2a5cea; }
-.x-canal[data-nova] small { color: var(--ink); font-weight: 600; }
 /* Perguntas à entrada, lidas por quem aceita. */
 .g-respostas { display: grid; gap: 8px; padding: 0 16px 12px 64px; } .g-respostas dt { color: var(--muted); font-size: 13px; } .g-respostas dd { color: var(--ink); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }

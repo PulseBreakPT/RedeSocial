@@ -1,4 +1,5 @@
 import './entrada.css';
+import { lives } from '../lib/lives';
 import './profile.css';
 import { drawn } from '../ui/floor';
 import { Mural as Photos } from '../features/Mural';
@@ -7,7 +8,7 @@ import { DeadEnd } from '../features/society';
 import { Bond, FaceRail } from '../features/social';
 import { Nook } from '../features/Nook';
 import * as stylex from '@stylexjs/stylex';
-import { Grid3x3, Rows3, UserRoundSearch,
+import { Radio, Grid3x3, Rows3, UserRoundSearch,
   Archive, ArrowUpDown, CircleDashed, Ellipsis, Camera, AtSign, Award, Flower2, HeartHandshake, History, Lock, BadgeCheck, Ban, Bell, BellOff, Bookmark, Briefcase, Cake, CalendarDays, ChevronRight, Clock, Crown, Eye, EyeOff, ListChecks, FilePenLine, Flag, Hand, Heart, Images, Luggage, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, PenLine, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video,
   ChartNoAxesColumn,
 } from 'lucide-react';
@@ -97,7 +98,7 @@ export default function Profile() {
   // Ao adicionar ou seguir, abre-se quem lhe é próximo; também se abre à mão, e fica fechado se se fechar.
   const bond = who ? `${who.friendship}${who.following}` : '', was = useRef<[string, string]>(undefined), [kin, setKin] = useState(''), [read, setRead] = useHabit<'lista' | 'grelha'>('perfil-vista', 'lista', ['lista', 'grelha']), [shots, setShots] = useHabit<'lista' | 'grelha'>('perfil-fotos', 'grelha', ['lista', 'grelha']);
   useEffect(() => { if (!who || by) return; const old = was.current; was.current = [who.id, bond]; if (old?.[0] === who.id && old[1] !== bond && ((who.friendship === 'enviado' && !old[1].startsWith('enviado')) || (who.following && old[1].endsWith('false')))) setKin(who.id); }, [who, by, bond]);
-  const kept = useMarks('pessoa'), [q, setQ] = useState(''), [sort, setSort] = useState<Sort>(''), shared = params.get('destaque'), story = params.get('historia'), known = who?.id;
+  const airs = lives.use(), air = who ? airs[who.id] : undefined, kept = useMarks('pessoa'), [q, setQ] = useState(''), [sort, setSort] = useState<Sort>(''), shared = params.get('destaque'), story = params.get('historia'), known = who?.id;
   // Uma ligação para um destaque ou para uma história abre-o por cima do perfil. Se já não puder ser visto, diz-se.
   useEffect(() => { if (!known || !(shared || story)) return; setParams({}, { replace: true }); if (shared) openHighlight(shared); else openStoriesOf(known); }, [known, shared, story]);
   // Quem chega pelo @ antigo fica com o endereço certo.
@@ -130,7 +131,7 @@ export default function Profile() {
       cover={!by && !who.cover && who.floor === undefined && !who.hidden && !who.blocked && who.counts.posts > 0 ? <Mural who={who} /> : <Cover backdrop={coverStyle(who.floor ?? -1, true) ?? drawn(who.floor)} photo={who.cover} tone={who.tone} />}
       actions={by ? <Button icon={Eye} onClick={() => look()}>{t('Voltar ao meu perfil')}</Button> : who.memorial && !mine ? <><Button icon={Share2} onClick={() => openShareLink(url, who.name)}>{t('Partilhar')}</Button>{who.friendship === 'amigo' && <GoButton icon={HeartHandshake} to={`/nos/${who.handle}`}>{t('Nós os dois')}</GoButton>}</> : mine ? <><Button variant={photo ? 'primary' : undefined} icon={Pencil} onClick={() => openEditProfile(me)}>{t('Editar perfil')}</Button><IconButton label={t('Ver como os outros veem')} icon={Eye} onClick={() => openLook(look)} /><IconButton label={t('Código QR')} icon={QrCode} onClick={() => openQr(url, who.name)} /></> : who.blocked ? <Button variant="primary" icon={UserRoundX} onClick={() => block.mutate({ who: who.id, on: false })}>{t('Desbloquear')}</Button> : (
         <>
-          <FriendButton who={who} />{who.friendship !== 'amigo' && !who.hidden && <span {...stylex.props(who.friendship === 'recebido' && hideOnPhone)}><FollowButton who={who} /></span>}{who.canMessage && <Button variant={who.friendship === 'amigo' ? 'primary' : 'secondary'} icon={MessageCircle} {...(who.friendship !== 'amigo' && { 'aria-label': t('Mensagem'), style: tight })} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button>}{who.friendship === 'amigo' && <Button icon={Hand} style={hideOnPhone} onClick={() => wave(who)}>{t('Acenar')}</Button>}{who.friendship !== 'amigo' && !who.hidden && <IconButton label={t('Quem também podes conhecer')} icon={UserRoundSearch} style={hideOnPhone} aria-expanded={kin === who.id} onClick={() => setKin(kin === who.id ? '' : who.id)} />}
+          {air && <GoButton variant="primary" icon={Radio} to={`/direto/${air}`}>{t('Ver o direto')}</GoButton>}{air && who.friendship === 'amigo' ? <span {...stylex.props(hideOnPhone)}><FriendButton who={who} /></span> : <FriendButton who={who} />}{who.friendship !== 'amigo' && !who.hidden && <span {...stylex.props(who.friendship === 'recebido' && hideOnPhone)}><FollowButton who={who} /></span>}{who.canMessage && <Button variant={who.friendship === 'amigo' ? 'primary' : 'secondary'} icon={MessageCircle} {...(who.friendship !== 'amigo' && { 'aria-label': t('Mensagem'), style: tight })} onClick={() => void chat(who.id)}>{t('Mensagem')}</Button>}{who.friendship === 'amigo' && <Button icon={Hand} style={hideOnPhone} onClick={() => wave(who)}>{t('Acenar')}</Button>}{who.friendship !== 'amigo' && !who.hidden && <IconButton label={t('Quem também podes conhecer')} icon={UserRoundSearch} style={hideOnPhone} aria-expanded={kin === who.id} onClick={() => setKin(kin === who.id ? '' : who.id)} />}
           <Menu label={t('Mais opções')} items={() => [
             ...(who.friendship === 'amigo' ? waves(who, wave) : []), who.friendship === 'amigo' && { label: t('Apresentar a outro amigo'), icon: UsersRound, run: () => openIntroduce(who) }, who.friendship === 'amigo' && { label: t('Nós os dois'), note: t('O que foram deixando um ao outro'), icon: HeartHandshake, to: `/nos/${who.handle}` }, who.friendship === 'amigo' && { label: t('Vídeos a dois'), note: t('Escolhidos pelo gosto dos dois'), icon: Video, to: `/videos?com=${who.id}` },
             front,

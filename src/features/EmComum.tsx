@@ -13,6 +13,12 @@ import { SideCard } from './people';
 import { howLong } from './social';
 import { topicWord } from './topic';
 
+/** As mesmas linhas no princípio de uma conversa entre dois amigos, sem repetir o nome nem as caras que já lá estão. */
+export function NovosAmigos({ who, short }: { who: string; short?: boolean }) {
+  const { data: k } = useGet('getCommon', { who }); if (!k) return null;
+  const list: [LucideIcon, string][] = [...(k.since ? [[HeartHandshake, howLong(k.since).text === 'Desde hoje' ? t('Desde hoje') : t('Amigos há {time}', { time: howLong(k.since).text })] as [LucideIcon, string]] : []), ...(k.groups ? [[UsersRound, k.groups.n === 1 ? t('Têm em comum {name}', { name: k.groups.names[0]! }) : t('Pertencem às mesmas {n} comunidades', { n: k.groups.n })] as [LucideIcon, string]] : []), ...(k.topics ? [[Sparkles, t('Falam de {what}', { what: k.topics.slice(0, 3).map(topicWord).join(', ') })] as [LucideIcon, string]] : []), ...(k.event ? [[CalendarDays, t('Estiveram no mesmo encontro: {name}', { name: k.event.name })] as [LucideIcon, string]] : []), ...(k.city ? [[MapPin, t('São de {city}', { city: k.city })] as [LucideIcon, string]] : [])];
+  return <>{list.slice(0, short ? 2 : 4).map(([icon, text]) => <li key={text}><Icon as={icon} size={16} />{text}</li>)}</>;
+}
 export default function EmComum({ who }: { who: Pick<Profile, 'id' | 'handle'> }) {
   const { data: k } = useGet('getCommon', { who: who.id }); if (!k || !Object.keys(k).some((n) => n !== 'unseen')) return null;
   const long = k.since ? howLong(k.since) : undefined;
