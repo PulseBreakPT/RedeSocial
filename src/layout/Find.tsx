@@ -1,9 +1,8 @@
 // A pesquisa do computador abre no sítio: antes de escrever, quem está por cá e o que se procurou; depois, pessoas, comunidades e etiquetas.
-import { Clock, Hash, Search, X } from 'lucide-react';
+import { Clock, Hash, Search, TrendingUp, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
-import type { Face } from '../../core/types';
 import { useGet, useGetIf } from '../api/queries';
 import { INK } from '../features/ink';
 import { Near } from '../features/Near';
@@ -16,6 +15,7 @@ import { c } from '../theme/tokens.stylex';
 import { Avatar, Icon, IconButton } from '../ui/controls';
 import { Faces } from '../ui/Faces';
 import { match } from './commands';
+import { trendName, trendTo, type Trend } from '../features/Trending';
 import './find.css';
 
 interface Hit { id: string; label: string; note?: string; to: string; lead: ReactNode; end?: ReactNode; drop?: () => void }
@@ -23,10 +23,10 @@ const symbol = (icon: typeof Search) => <span className="pq-simbolo"><Icon as={i
 export function Find({ q, by, done }: { q: string; /** O campo a que se encosta. */ by: HTMLElement; done: () => void }) {
   const navigate = useNavigate(), [selected,setSelected]=useState<string>(), [old, setOld] = useState(past.read), { data: people } = useGet('getPeople'), { data: groups } = useGet('getGroups'), { data: trends } = useGet('getTrends'), remoteQ=useRemoteTerm(q.trim()), result=useGetIf((remoteQ?.length??0)>1, 'suggest', { q: remoteQ || '-', kind: 'pessoa' }), more=(remoteQ?.length??0)>1?result.data:undefined;
   const sets = useMemo((): [string, Hit[]][] => {
-    const tag = (x: { tag: string; posts: number; who: Face[] }): Hit => ({ id: `t-${x.tag}`, label: `#${x.tag}`, note: plural(x.posts, 'publicação', 'publicações'), to: `/etiqueta/${encodeURIComponent(x.tag)}`, lead: symbol(Hash), end: <Faces who={x.who} size={24} /> }), go = (x: string) => `/pesquisa?q=${encodeURIComponent(x)}`;
+    const tag = (x: Trend): Hit => ({ id: `t-${x.tag}`, label: trendName(x), note: plural(x.posts, 'publicação', 'publicações'), to: trendTo(x), lead: symbol(x.word ? TrendingUp : Hash), end: <Faces who={x.who} size={24} /> }), go = (x: string) => `/pesquisa?q=${encodeURIComponent(x)}`;
     if (!q) return ([[t('Pesquisas recentes'), old.slice(0, 5).map((x): Hit => ({ id: `r-${x}`, label: x, to: go(x), lead: symbol(Clock), drop: () => { const n = old.filter((k) => k !== x); past.write(n); setOld(n); } }))], [t('Em alta'), (trends ?? []).slice(0, 4).map(tag)]] as [string, Hit[]][]).filter(([, l]) => l.length);
     const best = <T,>(l: T[], score: (x: T) => number, n: number) => l.map((x) => ({ x, n: score(x) })).filter((k) => k.n > 0).sort((a, b) => b.n - a.n).slice(0, n).map((k) => k.x), all = [...new Map([...people ?? [], ...more?.people ?? []].map((p) => [p.id, p])).values()], name = q.replace(/^[@#]/, '');
-    return ([[t('Pessoas'), q[0] === '#' ? [] : best(all, (p) => match(name, p.name, p.handle), 5).map((p): Hit => ({ id: `p-${p.id}`, label: p.name, note: p.friendship === 'amigo' ? t('Amigos') : p.mutual ? plural(p.mutual, 'amigo em comum', 'amigos em comum') : `@${p.handle}`, to: `/perfil/${p.handle}`, lead: <Avatar who={p} size={40} presence /> }))], [t('Comunidades'), q[0] === '#' || q[0] === '@' ? [] : best(groups ?? [], (g) => match(name, g.name), 3).map((g): Hit => ({ id: `g-${g.id}`, label: g.name, note: plural(g.members, 'membro', 'membros'), to: `/grupos/${g.id}`, lead: <Avatar who={g} size={40} square />, end: <Faces who={g.friends} size={24} /> }))], [t('Etiquetas'), q[0] === '@' ? [] : best(trends ?? [], (x) => match(name, x.tag), 3).map(tag)], ['', [{ id: 'tudo', label: t('Procurar «{q}» em todo o Lusorae', { q }), to: go(q), lead: symbol(Search) }]]] as [string, Hit[]][]).filter(([, l]) => l.length);
+    return ([[t('Pessoas'), q[0] === '#' ? [] : best(all, (p) => match(name, p.name, p.handle), 5).map((p): Hit => ({ id: `p-${p.id}`, label: p.name, note: p.friendship === 'amigo' ? t('Amigos') : p.mutual ? plural(p.mutual, 'amigo em comum', 'amigos em comum') : `@${p.handle}`, to: `/perfil/${p.handle}`, lead: <Avatar who={p} size={40} presence /> }))], [t('Comunidades'), q[0] === '#' || q[0] === '@' ? [] : best(groups ?? [], (g) => match(name, g.name), 3).map((g): Hit => ({ id: `g-${g.id}`, label: g.name, note: plural(g.members, 'membro', 'membros'), to: `/grupos/${g.id}`, lead: <Avatar who={g} size={40} square />, end: <Faces who={g.friends} size={24} /> }))], [t('Etiquetas'), q[0] === '@' ? [] : best(trends ?? [], (x) => match(name, x.word ?? x.tag), 3).map(tag)], ['', [{ id: 'tudo', label: t('Procurar «{q}» em todo o Lusorae', { q }), to: go(q), lead: symbol(Search) }]]] as [string, Hit[]][]).filter(([, l]) => l.length);
   }, [q, people, groups, trends, more, old]);
   const flat = sets.flatMap(([, l]) => l), at=flat.findIndex(h=>h.id===selected), now = flat[at], open = (h: Hit) => { if (q) past.add(q); done(); void navigate(h.to, { viewTransition: true }); };
   useEffect(() => setSelected(undefined), [q]);

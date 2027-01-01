@@ -2,7 +2,10 @@
 import { as, friends, type Ctx } from '../ctx';
 import { chatIds } from '../chats';
 import { replies } from '../discover';
+import { HOUSE, houseCard, houseTile, marks, WORDS } from '../cartas';
 import { guess } from '../games';
+import { isTable } from '../mesas';
+import { ROUND } from '../saberes';
 import { call } from '../motor';
 import { loadKeys, makeKeys, seal, unseal, type Keys } from '../secret';
 import { fold } from '../text';
@@ -20,6 +23,19 @@ export function react(x: Ctx, me: string, name: string, input: Record<string, un
   if (name === 'publish' && (out as { status: string }).status === 'publicado' && mates.length && input.audience !== 'eu' && !(input.group && !mates.some((m) => d.members.has(`${String(input.group)}:${m}`)))) { const id = (out as { id: string }).id, who = mates.filter((m) => !input.group || d.members.has(`${String(input.group)}:${m}`)).sort(() => Math.random() - 0.5); who.slice(0, 3).forEach((w, i) => later(4000 + i * 3500, w, 'react', { id, kind: pick(['gosto', 'adoro', 'forca']) })); if (who[0] && input.comments !== 'ninguem') later(9000, who[0], 'comment', { post: id, text: input.question ? pick(['Boa pergunta. Eu diria que sim.', 'Também gostava de saber.']) : pick(COMMENT) }); }
   // Na forca quem adivinha joga várias vezes seguidas: vai dizendo letras até acabar.
   if (name === 'startGame' && input.kind === 'forca') { const key = (out as Message).id, c = d.chats.get(String(input.chat)), who = c && (d.messages.get(key)?.game?.players.find(demo) ?? chatIds(x, c).find(demo)), turn = (): void => { x.env.after(2200 + Math.random() * 1600, () => { const g = d.messages.get(key)?.game; if (!who || !g || g.winner !== undefined || (g.players[1] && g.players[1] !== who)) return; void call({ ...as(x, who), now: Date.now() }, 'playGame', { id: key, move: guess(g, 1) }).then(turn, () => {}); }); }; if (who) turn(); return; }
+  // À mesa, cada pessoa inventada senta-se e joga quando é a vez dela, com a cabeça que a casa tem.
+  if (['startGame', 'sitTable', 'dealTable', 'layTable', 'houseTable', 'guessWord', 'answerQuiz'].includes(name)) {
+    const key = (out as Message).id, m = d.messages.get(key), g = m?.game, c = m && d.chats.get(m.chat); if (!g || !c || !isTable(g.kind)) { if (name !== 'startGame') return; }
+    else {
+      const here = chatIds(x, c).filter(demo), soon = (ms: number, who: string, run: () => [string, Record<string, unknown>] | undefined, then?: () => void) => x.env.after(ms, () => { const k = run(); if (k) void call({ ...as(x, who), now: Date.now() }, k[0], { id: key, ...k[1] }).then(() => then?.(), () => {}); });
+      const turn = (): void => { const now = d.messages.get(key)?.game, t = now?.mesa, who = t?.phase === 'joga' ? t.seats[t.turn] : undefined; if (!now || !who || who === HOUSE || !demo(who)) return; soon(1300 + Math.random() * 900, who, () => { const k = d.messages.get(key)?.game?.mesa; if (k?.phase !== 'joga' || k.seats[k.turn] !== who) return; if (now.kind === 'sueca') return ['layTable', { card: houseCard(k, k.turn) }]; const [card, end] = houseTile(k, k.turn); return ['layTable', { card, end }]; }, turn); };
+      if (g.mesa?.phase === 'espera' && name === 'startGame') here.slice(0, g.kind === 'sueca' ? 3 : 2).forEach((w, n) => soon(1600 + n * 1500, w, () => { const t = d.messages.get(key)?.game?.mesa; if (t?.phase !== 'espera' || t.seats.includes(w)) return; const free = t.seats.indexOf(null); return ['sitTable', { seat: free < 0 ? t.seats.length : free }]; }));
+      if (g.mesa) turn();
+      if (g.palavra && name === 'guessWord' && here[0]) soon(3200, pick(here), () => { const p = d.messages.get(key)?.game?.palavra; if (!p) return; const fit = WORDS.filter((w) => p.tries.every((k) => marks(w, k.word).join() === marks(p.word, k.word).join())); return fit.length ? ['guessWord', { word: pick(fit) }] : undefined; });
+      if (g.quem && name === 'startGame') here.slice(0, 3).forEach((w, n) => { const go = (k: number): void => { if (k < ROUND) soon(2500 + n * 900, w, () => ['answerQuiz', { n: k, pick: Math.random() < 0.6 ? g.quem!.asks[k]!.order.indexOf(0) : Math.floor(Math.random() * 4) }], () => go(k + 1)); }; go(0); });
+      return;
+    }
+  }
   if (name === 'startGame' || name === 'playGame') { const m = d.messages.get((out as Message).id), g = m?.game, c = m && d.chats.get(m.chat); if (g && c && g.kind !== 'forca' && g.winner === undefined && !g.draw) { const who = g.players.find(demo) ?? (g.players.length < 2 ? pick(chatIds(x, c).filter(demo)) : undefined), seat = who ? (g.players.includes(who) ? g.players.indexOf(who) : 1) as 0 | 1 : 1; if (who && (g.kind === 'ppt' ? g.picks![seat] === null : g.players.length < 2 || g.turn === seat)) later(1600 + Math.random() * 1200, who, 'playGame', { id: m!.id, move: guess(g, seat) }); } }
   if (name === 'planCall') { const c = d.chats.get(String(input.chat)); if (c) chatIds(x, c).filter(demo).slice(0, 4).forEach((w, i) => later(2600 + i * 2200, w, 'answerPlan', { id: (out as Message).id, on: i !== 2 })); }
   if (name === 'enterCallLink') { const r = out as { id: string; members: { person: { id: string } }[] }, w = pick(mates); if (w && !r.members.some((m) => demo(m.person.id))) later(5000, w, 'enterCallLink', { code: input.code, peer: `demo-${w}` }); }

@@ -33,7 +33,7 @@ export function Contar() {
 }
 /** Maneiras de procurar que muita gente não sabe que existem. */
 export function Portas({ ask }: { ask: (q: string) => void }) {
-  const city = useGet('getMe').data?.city, { data: trends } = useGet('getTrends'), top = trends?.[0]?.tag;
+  const city = useGet('getMe').data?.city, { data: trends } = useGet('getTrends'), top = trends?.find((k) => !k.word)?.tag;
   const list: [LucideIcon, string, string, string][] = [[UsersRound, t('Gente da tua terra'), city || t('Diz a localidade'), city || 'Lisboa'], [Utensils, t('Jantares e petiscos'), t('Encontros à mesa'), 'jantar'], [Music, t('Música'), t('Concertos e quem os faz'), 'música'], [MapPin, t('Passeios'), t('Sítios de que se fala'), 'passeio'], ...(top ? [[Search, `#${top}`, t('O que mais se comenta'), `#${top}`] as [LucideIcon, string, string, string]] : [])];
   return <Board title={t('Por onde começar')}><div className="m-corpo"><div className="m-portas">{list.map(([icon, name, sub, q]) => <button key={name} type="button" onClick={() => ask(q)}><i><Icon as={icon} size={20} /></i><span><b className="m-uma">{name}</b><small className="m-uma">{sub}</small></span></button>)}</div></div></Board>;
 }

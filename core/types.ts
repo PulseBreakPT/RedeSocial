@@ -1,3 +1,5 @@
+import type { Table } from './cartas';
+import type { MesaView, PalavraView, QuemView } from './mesas';
 // Linhas guardadas (…Row) e vistas que saem do motor. As vistas dependem sempre de quem pergunta.
 export type Quem = 'todos' | 'amigos' | 'ninguem';
 export const REACTIONS = ['gosto', 'adoro', 'riso', 'uau', 'triste', 'forca'] as const;
@@ -139,10 +141,10 @@ export interface ChatMemberRow {
   /** Última vez que abri a conversa. `read` é até onde li, e uma reação não é uma mensagem. */ looked?: number; muted?: number; pinned?: boolean; archived?: boolean; locked?: boolean; nick?: string; /** A etiqueta que pus a mim neste grupo, à vista de todos. */ tag?: string; cleared?: number; keys?: string; /** Listas minhas onde está esta conversa. */ lists?: string[];
 }
 export type MessageKind = 'texto' | 'voz' | 'sistema' | 'chamada' | 'local' | 'autocolante' | 'sondagem' | 'publicacao' | 'cifrada' | 'gif' | 'jogo' | 'marcada' | 'recado';
-export const GAMES = ['galo', 'quatro', 'ppt', 'forca'] as const;
+export const GAMES = ['galo', 'quatro', 'ppt', 'forca', 'sueca', 'domino', 'palavra', 'quem'] as const;
 export type GameKind = (typeof GAMES)[number];
 /** `board` tem um caráter por casa: '.' vazia, '0' e '1' para cada jogador. Em pedra, papel ou tesoura contam as rondas; na forca são as letras já ditas. */
-export interface GameRow { kind: GameKind; players: string[]; turn: 0 | 1; board: string; line?: number[]; winner?: 0 | 1; draw?: boolean; picks?: (number | null)[]; rounds?: number[][]; /** Forca: a palavra que o primeiro jogador escolheu. */ word?: string }
+export interface GameRow { kind: GameKind; players: string[]; turn: 0 | 1; board: string; line?: number[]; winner?: 0 | 1; draw?: boolean; picks?: (number | null)[]; rounds?: number[][]; /** Forca: a palavra que o primeiro jogador escolheu. */ word?: string; /** Sueca e dominó. */ mesa?: Table; /** A palavra de cinco letras, com as tentativas de todos. */ palavra?: { word: string; tries: { by: string; word: string; at: number }[] }; /** Cinco perguntas, com as respostas de cada pessoa. */ quem?: { asks: { q: number; order: number[] }[]; said: Record<string, { picks: number[]; at: number }> } }
 export interface CallPlan { at: number; video: boolean; title: string; going: string[]; not: string[]; cancelled?: boolean; reminded?: boolean; /** Repete-se até ser desmarcada. */ every?: 'semana'; /** A seguinte já foi posta na conversa. */ next?: boolean }
 export interface MessageRow {
   id: string; chat: string; from: string; at: number; kind: MessageKind; text: string; media: MediaUse[]; reply?: string; forwarded?: boolean; edited?: number; deleted?: boolean;
@@ -262,7 +264,7 @@ export interface Post { signals?: Signals; /** Saiu sem nome. Só quem modera re
 }
 export interface Sound { id: string; author: Person; original: boolean; uses: number; music?: string; media?: MediaUse }
 export interface Activity { id: string; at: number; post: Post | null; reaction?: Reaction; comment?: { id: string; text: string } }
-export interface GameView { kind: GameKind; players: Person[]; board: string; mine: boolean; seat?: 0 | 1; open: boolean; over: boolean; draw: boolean; winner?: 0 | 1; line: number[]; rounds: number[][]; picked: boolean[]; turn: 0 | 1; /** Forca: letras por descobrir vêm como '_'. */ word?: string; /** Forca: letras que não estão na palavra. */ missed?: string; /** Jogos ganhos por cada um, deste tipo e nesta conversa. */ score?: [number, number] }
+export interface GameView { kind: GameKind; players: Person[]; board: string; mine: boolean; seat?: 0 | 1; open: boolean; over: boolean; draw: boolean; winner?: 0 | 1; line: number[]; rounds: number[][]; picked: boolean[]; turn: 0 | 1; /** Forca: letras por descobrir vêm como '_'. */ word?: string; /** Forca: letras que não estão na palavra. */ missed?: string; /** Jogos ganhos por cada um, deste tipo e nesta conversa. */ score?: [number, number]; mesa?: MesaView; palavra?: PalavraView; quem?: QuemView }
 export interface PlanView { at: number; video: boolean; title: string; going: Person[]; /** Quem disse que não pode. */ cant: Person[]; every?: 'semana'; mine?: 'vou' | 'nao'; cancelled: boolean; canCancel: boolean; soon: boolean; over: boolean }
 export interface Story { id: string; at: number; until: number; text: string; tone: number; media?: MediaUse; frame?: Frame; back?: string[]; ink?: Stroke[]; /** Ainda se pode editar. */ fresh?: boolean; edited?: boolean; secs?: number; stickers: (Sticker & { mine?: string; tally?: Record<string, number>; /** Junta o teu: quem já juntou. */ faces?: Person[]; joined?: number })[]; music?: string; seen: boolean; mine?: Reaction; audience: StoryRow['audience']; /** O grupo com quem foi partilhada. */ chat?: { id: string; name: string }; once: boolean; views?: number; /** Amigos que também a viram e deixam que se saiba. */ pals?: Some; ai: boolean; /** Só para quem a fez. */ but?: Person[] }
 export interface Reel { author: Person; stories: Story[]; seen: boolean; close: boolean }

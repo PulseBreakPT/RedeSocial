@@ -50,7 +50,7 @@ export const pulso = {
     for (const mine of d.comments.by('author', x.me)) for (const c of d.comments.by('post', mine.post)) if (c.parent === mine.id || c.reply === mine.id) take(d.posts.get(c.post), c);
     const came = pals.filter((f) => { const u = d.users.get(f); return active(x, u) && !u.memorial && u.at > x.now - 7 * DAY; });
     // O assunto de que mais se fala na minha terra. Conta pessoas, e só as que mostram de onde são.
-    const town = me.city && fold(me.city).trim(), local = town && !minor(x, me) ? trending(x).map(({ tag }) => ({ tag, n: new Set(d.posts.all().filter((p) => p.at > x.now - 3 * DAY && p.status === 'publicado' && p.audience === 'publico' && !p.veil && !p.repost && seesPost(x, p) && hashtags(p.text).includes(tag) && fold(visibleCity(x, p.author) ?? '').trim() === town).map((p) => p.author)).size })).sort((a, b) => b.n - a.n)[0] : undefined;
+    const town = me.city && fold(me.city).trim(), local = town && !minor(x, me) ? trending(x).filter((k) => !k.word).map(({ tag }) => ({ tag, n: new Set(d.posts.all().filter((p) => p.at > x.now - 3 * DAY && p.status === 'publicado' && p.audience === 'publico' && !p.veil && !p.repost && seesPost(x, p) && hashtags(p.text).includes(tag) && fold(visibleCity(x, p.author) ?? '').trim() === town).map((p) => p.author)).size })).sort((a, b) => b.n - a.n)[0] : undefined;
     return { ...(said.size && { replied: { ...few(x, [...said]), href: where.size === 1 ? `/p/${[...where][0]}` : '/notificacoes' } }), ...(came.length && { came: few(x, came) }), ...(local && local.n > 2 && { local: { ...local, city: me.city! } }) };
   }),
   /** O que tenho em comum com uma pessoa, para o perfil dela. Cada linha segue a regra de onde vem: nada se mostra aqui que não se visse lá. */

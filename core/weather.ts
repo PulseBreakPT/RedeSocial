@@ -45,6 +45,11 @@ export const weatherCityName = (city:string) => exact(city)?.name ?? parts(city)
 export const canonicalWeatherCity = async (city:string) => exact(city) ?? (await import('./localidades')).lookupWeatherCity(city);
 const local = (name: string) => { const k = fold(name), hit = known.get(fold(ALSO[k] ?? name)); return hit && { name: `${hit.name}, Portugal`, lat: hit.lat, lng: hit.lng }; };
 
+/** O concelho português de quem escreveu a terra, também pelo nome do dia a dia: «Gaia» é Vila Nova de Gaia. */
+export const townOf = (city: string) => { const k = fold(parts(city).name); return known.get(fold(ALSO[k] ?? k)); };
+/** Quantos quilómetros separam duas terras, em linha reta. */
+export function kmApart(a: { lat: number; lng: number }, b: { lat: number; lng: number }) { const r = Math.PI / 180, h = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); }
+
 export interface Found { name: string; latitude: number; longitude: number; feature_code: string; country_code?: string; country?: string; admin1?: string; population?: number }
 /** Onde vivem mais portugueses fora de Portugal: entre Orléans de França e a do Ontário, ganha a de França. */
 const ABROAD = new Set(['FR', 'CH', 'LU', 'DE', 'BE', 'GB', 'ES', 'AD']);

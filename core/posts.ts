@@ -1,3 +1,4 @@
+import { TOPIC_NAMES, topicsOf } from './assuntos';
 import { pageOf } from './paginas';
 import { followersIKnow, signalsOf } from './pulso';
 import { termsPending } from './termsGate';
@@ -20,6 +21,7 @@ import { bool, Fault, id, int, list, none, obj, one, opt, text, url, type Infer 
 import { naDuvida } from './porteiro';
 import { mediaIn, useMedia, withoutMediaTags } from './stories';
 import { clip, DAY, day, fold, hashtags, HOUR, links, mentions, newId } from './text';
+import { townOf } from './weather';
 import { AUDIENCES, REACTIONS, RECUR, WORD_STYLES } from './types';
 import type * as T from './types';
 
@@ -148,8 +150,7 @@ export function postView(x: Ctx, p: T.PostRow, o: { depth?: number; why?: string
 }
 
 // ---------- o que aparece no Início ----------
-const TOPICS: Record<string, string[]> = { comida: ['receita', 'arroz', 'pao', 'cozinh', 'forno', 'jantar'], tecnologia: ['codigo', 'program', 'erro', 'dados', 'servidor'], desporto: ['treino', 'corr', 'futebol', 'jogo', 'bicicleta'], livros: ['livro', 'pagina', 'leitura', 'romance'], viagens: ['comboio', 'viagem', 'rota', 'linha do'], musica: ['concerto', 'som', 'disco', 'radio', 'guitarra'], casa: ['casa', 'horta', 'planta', 'jardim', 'obra'], cinema: ['filme', 'cinema', 'serie', 'realizador'], natureza: ['praia', 'trilho', 'serra', 'passaro', 'floresta', 'caminhada'], fotografia: ['fotograf', 'camara', 'retrato'], jogos: ['xadrez', 'sueca', 'videojogo', 'tabuleiro', 'domino'] };
-export const topicsOf = (t: string) => { const f = fold(t); return [...new Set([...hashtags(t), ...Object.keys(TOPICS).filter((k) => TOPICS[k]!.some((w) => new RegExp(`(^|[^a-z])${w}`).test(f)))])]; };
+export { topicsOf };
 const learn = (x: Ctx, p: T.PostRow, w: number) => {
   if (isMine(x, p) || minor(x,x.db.users.get(x.me)!)) return; const s = decay(x.db.signals.get(x.me),x.now) ?? { id: x.me, authors: {}, topics: {}, at: x.now };
   const add = (m: Record<string, number>, k: string) => ({ ...m, [k]: Math.max(-5, Math.min(20, (m[k] ?? 0) + w)) }); let topics = s.topics; for (const k of topicsOf(p.text)) topics = add(topics, k);
@@ -421,7 +422,7 @@ export const posts = {
       const rows = all.filter((p) => !p.repost && !p.short && !p.veil && p.author !== x.me && p.at <= since && p.at > since - 45 * DAY && !tender(p.text) && seesPost(y, p) && !tooSoon(y, p) && !blocked(x, pal, p.author)).map((p) => { const r = rate(x, p, false, since); return { id: p.id, p, ...both(p, r) }; }).filter((r) => r.why.length > 0).sort((a, b) => b.score - a.score), { page, next } = cut(rows, last);
       return { items: page.map((r) => postView(x, r.p, { why: r.why })), ...(next && { next: `${since}~${next}` }) };
     }
-    const town = i.scope.startsWith('perto:') ? fold(i.scope.slice(6)).trim() : undefined, there = (p: T.PostRow) => !p.repost && !p.group && (fold(visibleCity(x, p.author) ?? '').trim() === town || fold(visiblePostPlace(x,p) ?? '').includes(town!));
+    const town = i.scope.startsWith('perto:') ? fold(i.scope.slice(6)).trim() : undefined, spot = town ? townOf(town) : undefined, home = (c: string) => !!c && (fold(c).trim() === town || (!!spot && townOf(c) === spot)), there = (p: T.PostRow) => !p.repost && !p.group && (home(visibleCity(x, p.author) ?? '') || fold(visiblePostPlace(x,p) ?? '').includes(town!));
     const lst = i.scope.startsWith('lista:') ? of(i.scope.slice(6)) : undefined;
     const rows = all.filter((p) => town !== undefined ? !!town && there(p) : lst ? lst.has(p.author) : i.scope === 'amigos' ? friends(x, x.me, p.author) || p.author === x.me : i.scope === 'grupos' ? !!p.group && !!memberOf(x, p.group) : i.scope === 'favoritos' ? has(x, 'favorito', x.me, p.author) : near(p) || tagged(p)).sort(newest), { page, next } = cut(rows, i.after);
     return { items: page.map((p) => postView(x, p)), ...(next && { next }) };
@@ -652,7 +653,7 @@ export const posts = {
   /** Tempo passado em cada publicação. Serve para ordenar o Início e para as estatísticas de quem publicou. */
   seen: write('posts', obj({ list: list(obj({ id, ms: int(0, 600_000) }), 50) }), (x, i) => { const keep = x.db.users.get(x.me)!.settings.historico !== false; for (const { id: pid, ms } of i.list) { const p = x.db.posts.get(pid); if (!p || isMine(x, p) || !seesPost(x, p)) continue; const k = `${pid}:${x.me}`, v = x.db.views.get(k); if (!v) {x.db.posts.patch(pid, { views: p.views + 1 });measure(x,'views');} x.db.views.put({ ...v, id: k, post: pid, user: x.me, at: v?.at ?? x.now, last: x.now, ms: (v?.off ? 0 : v?.ms ?? 0) + ms, ...(keep ? {} : { off: true }) }); const threshold = readingTime(p.text); if (keep && (v?.ms ?? 0) < threshold && (v?.ms ?? 0) + ms >= threshold) learn(x, p, 0.4); } }),
   notInterested: write('posts', obj({ id, undo: opt(bool) }), (x, i) => { const p = postRow(x, i.id); if (i.undo) x.db.hides.del(`${x.me}:${p.id}`); else x.db.hides.put({ id: `${x.me}:${p.id}`, user: x.me, target: p.id, at: x.now }); learn(x, p, i.undo ? 3 : -3); changed(x, [x.me], 'posts'); }),
-  getTuning: read('posts', none, (x) => { const s = decay(x.db.signals.get(x.me),x.now), t = x.db.users.get(x.me)!.settings.temas, names = new Set([...Object.keys(TOPICS), ...Object.keys(s?.topics ?? {}), ...Object.keys(t)]); return { studyActive: FEED_STUDY_ENABLED, topics: [...names].map((n) => ({ name: n, learned: s?.topics[n] ?? 0, choice: t[n] ?? 0 })).sort((a, b) => Math.abs(b.choice) - Math.abs(a.choice) || b.learned - a.learned).slice(0, 40), people: Object.entries(s?.authors ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 8).filter(([u, n]) => n > 0 && x.db.users.has(u) && !blocked(x, x.me, u)).map(([u]) => person(x, u)) }; }),
+  getTuning: read('posts', none, (x) => { const s = decay(x.db.signals.get(x.me),x.now), t = x.db.users.get(x.me)!.settings.temas, names = new Set([...TOPIC_NAMES, ...Object.keys(s?.topics ?? {}), ...Object.keys(t)]); return { studyActive: FEED_STUDY_ENABLED, topics: [...names].map((n) => ({ name: n, learned: s?.topics[n] ?? 0, choice: t[n] ?? 0 })).sort((a, b) => Math.abs(b.choice) - Math.abs(a.choice) || b.learned - a.learned).slice(0, 40), people: Object.entries(s?.authors ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 8).filter(([u, n]) => n > 0 && x.db.users.has(u) && !blocked(x, x.me, u)).map(([u]) => person(x, u)) }; }),
   tune: write('posts', obj({ topic: text(40, 1), choice: int(-1, 1) }), (x, i) => { const u = x.db.users.get(x.me)!, temas = { ...u.settings.temas }; if (i.choice) temas[i.topic] = i.choice; else delete temas[i.topic]; x.db.users.patch(x.me, { settings: { ...u.settings, temas } }); changed(x, [x.me], 'posts', 'me'); }),
   resetFeed: write('posts', none, (x) => { x.db.signals.del(x.me); // A reposição de preferências não deve reexpor automaticamente uma publicação denunciada.
     const protectedHides=new Set(x.db.reports.by('by',x.me).filter(r=>r.what==='publicacao'&&r.reason!=='autolesao'&&!r.auto).map(r=>`${x.me}:${r.target}`));
