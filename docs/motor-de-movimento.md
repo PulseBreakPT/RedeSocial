@@ -46,11 +46,10 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 | 37 | Menu do computador a encolher e a alargar | `ui/motor/nav.ts` `widen` | Muda logo |
 | 32 | De lado no conteúdo: separador seguinte ou página anterior | `ui/motor/nav.ts` `sideways` | Troca imediata |
 | 33 | Botão + que cresce para um menu | `layout/Quick.tsx` | Abre no sítio |
-| 34 | Menu que empurra o ecrã, só com deslocação | `layout/Drawer.tsx`, `motor.css` | Abre no sítio |
 | 35 | Triângulo seguro | `ui/aim.ts` | Igual |
 | 38 | Roda do rato com inércia; a placa tátil e o dedo ficam com a do sistema | `ui/motor/glide.ts` | Scroll normal |
 | 39 | Nada aparece do nada: a caixa em que se carrega cresce até ser a página, e ao voltar a página encolhe para ela. Com ela viajam a fotografia e a cara. Partem já com o tamanho final e só mudam de escala | `ui/motor/flight.ts`, `ui/motor/lift.ts` | Troca imediata |
-| 40 | Menus, listas, calendários e avisos nascem do botão e voltam a entrar nele | `ui/bloom.ts`, `ui/Drop.tsx`, `layout/Bells.tsx` | Abre no sítio |
+| 40 | Calendários e avisos nascem do botão e voltam a entrar nele | `ui/bloom.ts`, `ui/Drop.tsx`, `layout/Bells.tsx` | Abre no sítio |
 | 41 | No computador, as janelas nascem do botão que as abriu; no telemóvel sobem de baixo | `ui/motor/sheets.ts` `morph` | Abre no sítio |
 | 42 | Barra de baixo em pílula, solta do fundo, que encolhe com o scroll; cada ícone tem o seu gesto | `layout/Shell.tsx`, `ui/motor/nav.ts` `tapped` | Tamanho fixo |
 | 43 | Títulos de trás de uma máscara; capa viva que recua ao entrar (700 ms, só na chegada); grão nas capas desenhadas | `motor.css`, `pages/entry.css` | Título e capa parados |
@@ -62,6 +61,8 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 | 49 | O que se desdobra destapa-se, e o que está por baixo desce com ele | `ui/life.ts` `unroll` | Abre logo |
 | 50 | No telemóvel, a página nova entra por cima, da direita, e a anterior recua; entre os sítios da barra de baixo, uma sai por onde a outra entra | `motor.css`, `ui/motor/lock.ts` | Troca imediata |
 | 51 | Barras que enchem ao aparecer (sondagens, progresso) | `motor.css` `data-enche` | Cheias logo |
+| 52 | Todos os menus são uma só forma líquida: nasce do botão, da barra de baixo ou da tira do lado, ligada por ombros curvos, e muda de tamanho sem se partir ao trocar de nível. A página fica à vista, com um desfoque leve | `ui/Liquido.tsx`, `ui/liquido-contas.ts` | Abre no sítio |
+| 53 | Líquido nos gestos pequenos: a gota que entra no botão pelo lado do rato, o sublinhado que escorre, a geleia ao largar, o número que pinga, a página que entra com a borda curva | `ui/motor/liquido.ts`, `liquido.css` | Muda logo |
 | 30 | Alternativas paradas | todos, com `still()` | |
 
 O motor carrega-se depois da página (`ui/life.ts`). Antes disso, ou se falhar, tudo funciona sem ele: `lib/motor.ts` só guarda ligações opcionais.

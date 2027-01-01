@@ -1,0 +1,18 @@
+/* A matéria líquida do site. Os atributos vêm de liquido.ts; com menos movimento, ou num aparelho sem folga, nunca chegam a ser postos. */
+[data-agua] { isolation: isolate; }
+[data-agua]::after { content: ''; position: absolute; z-index: -1; inset: var(--ab, 0); border-radius: inherit; pointer-events: none; background: currentColor; opacity: .13; clip-path: circle(0 at var(--ax) var(--ay)); transition: clip-path 340ms cubic-bezier(.3,.3,.1,1); }
+[data-agua='cheia']::after { clip-path: circle(var(--ar) at var(--ax) var(--ay)); transition-duration: 460ms; }
+/* A linha entra do lado do rato e escorre para onde ele sai. */
+[data-fio] { background: linear-gradient(currentColor, currentColor) var(--fl, 0%) 100% / 0 1.5px no-repeat; transition: background-size 340ms cubic-bezier(.3,.3,.1,1); } [data-fio]:hover { text-decoration-color: #0000 !important; background-size: 100% 1.5px; }
+
+/* A gota por trás do sítio onde estás, na barra de baixo. */
+[data-abas] > [data-gota] { pointer-events: none !important; transition: none; }
+/* Um número novo pinga do ícone. */
+@keyframes lq-pingo { from { scale: 0; translate: -8px 8px; } 55% { scale: 1.1 1.25; } 78% { scale: 1.1 .9; } } @media (prefers-reduced-motion: no-preference) { html:not([data-calmo='1']) [data-abas] [data-conta] { animation: lq-pingo 460ms ease-out; } }
+
+/* A página que chega por cima vem com a margem curva, como uma gota puxada, e endireita-se ao encostar. */
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html[data-rumo=dentro]:not([data-voo], [data-leve], [data-calmo='1'])::view-transition-new(root) { animation-name: lq-entra; }
+  html[data-rumo=fora]:not([data-voo], [data-leve], [data-calmo='1'])::view-transition-old(root) { animation-name: lq-entra; }
+}
+@keyframes lq-entra { from { transform: translateX(100%); clip-path: inset(0 round 40% 0 0 40% / 50% 0 0 50%); } to { clip-path: inset(0 round 0); } }

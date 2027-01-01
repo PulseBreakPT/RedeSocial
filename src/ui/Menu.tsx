@@ -1,11 +1,11 @@
-// Menu de ações. Aqui fica só o botão; o que se abre, a roda, chega depois da página.
+// Menu de ações. Aqui fica só o botão; o que se abre chega depois da página.
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { EllipsisVertical, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { hush } from '../lib/falhou';
 import { IconButton } from './controls';
 
-export interface Item { label: string; icon?: LucideIcon; note?: string; run?: () => void; to?: string; danger?: boolean; on?: boolean; /** Em ícone grande, na grelha por cima da lista: o que se usa mais. */ tile?: boolean; /** Segundo nível: o arco de fora da roda. */ more?: Items; /** Quantas coisas estão à espera. */ n?: number; /** Em vez do ícone. */ rosto?: ReactNode; /** Só o ícone, sem nome à vista: uma reação. */ cara?: boolean }
+export interface Item { label: string; icon?: LucideIcon; note?: string; run?: () => void; to?: string; danger?: boolean; on?: boolean; /** Em ícone grande, na grelha por cima da lista: o que se usa mais. */ tile?: boolean; /** Segundo nível: a mesma peça muda de tamanho e mostra-o. */ more?: Items; /** Quantas coisas estão à espera. */ n?: number; /** Em vez do ícone. */ rosto?: ReactNode }
 export type Items = (Item | false | undefined | null | '' | 0)[];
 export type Quick = { label: string; icon: LucideIcon; on: boolean; run: () => void }[] | false | undefined;
 export interface Seat { x: number; y: number; w: number; h: number }
@@ -22,7 +22,7 @@ export function Menu({ label, icon = EllipsisVertical, items, quick, pick, trigg
   const same = useRef(false), turn = useRef(0), held = useRef<ReturnType<typeof setTimeout>>(undefined), from = useRef([0, 0]), calm = () => clearTimeout(held.current);
   const before = (e: PointerEvent) => { const pop = anchor.current!.querySelector('[popover]'); same.current = !!pop && !pop.contains(e.target as Node) && pop.matches(':popover-open');
     // Manter o dedo abre já, com ele em baixo: arrasta-se até ao que se quer e larga-se. O clique que vem a seguir já não conta.
-    calm(); if (e.pointerType !== 'touch' || !e.isPrimary || pop || pick) return; from.current = [e.clientX, e.clientY]; held.current = setTimeout(() => { if (!anchor.current?.isConnected || anchor.current.querySelector(':disabled')) return; open(); same.current = true; }, 260);
+    from.current = [e.clientX, e.clientY]; calm(); if (e.pointerType !== 'touch' || !e.isPrimary || pop || pick) return; held.current = setTimeout(() => { if (!anchor.current?.isConnected || anchor.current.querySelector(':disabled')) return; open(); same.current = true; }, 260);
   };
   const open = () => { if (same.current) { same.current = false; return; } turn.current++; const r = anchor.current!.getBoundingClientRect(); setAt({ x: r.left, y: r.top, w: r.width, h: r.height }); };
   useEffect(() => calm, []);
