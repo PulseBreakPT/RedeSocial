@@ -1,4 +1,5 @@
 import './palco.css';
+import { partes, type Parte } from '../features/explorar';
 import './live.css';
 import { When } from '../ui/When';
 import { Temas } from '../features/montra/momentos';
@@ -67,11 +68,12 @@ const WAYS = [['direto', 'Vídeo em direto', 'Até 24 pessoas a ver', Radio], ['
 /** Um direto em cartaz: a cor e a cara de quem o faz, e quanta gente lá está. */
 const LiveCard = ({ r }: { r: Room }) => <Go data-inclina to={`/direto/${r.id}`} className={`x-cartaz ${paper(r.host.tone).paper}`} data-fim={r.ended || undefined}><span className="x-selos">{r.ended ? <b><Icon as={CirclePlay} size={16} />{t('Repetição')}</b> : <><b data-vivo><Icon as={r.kind === 'sala' ? AudioLines : Radio} size={16} />{r.kind === 'sala' ? t('Áudio') : t('Direto')}</b><b><Icon as={Users} size={16} />{count(r.members.length)}</b></>}</span><span className="x-cara"><Avatar who={r.host} size={96} /></span><strong>{r.title}</strong><small>{r.ended ? `${r.host.name}, ${ago(r.at)}` : r.host.name}</small></Go>;
 export default function Live() {
+  const navigate = useNavigate();
   const { data } = useGet('getRooms'), { data: old } = useGet('getReplays'), { data: people } = useGet('getPeople'), here = people?.filter((p) => p.friendship === 'amigo' && p.online) ?? [];
   const later = paper(0);
   // Primeiro onde está gente tua, depois onde há mais gente.
   const mine = (r: Room) => [r.host, ...r.members.map((m) => m.person)].filter((p) => p.friendship === 'amigo').length, rooms = data && [...data].sort((a, b) => mine(b) - mine(a) || b.members.length - a.members.length);
-  return <Page title={t('Diretos')} sub={data?.length ? plural(data.length, 'a acontecer agora', 'a acontecer agora') : t('Vídeo e voz, agora mesmo')} actions={<Button variant="primary" icon={Radio} onClick={() => newLive()}>{t('Começar')}</Button>} above={<div className="q-fila"><ul className="x-vias" style={INK}>{WAYS.map(([k, name, sub, As], i) => { const sea = paper(i ? 3 : 1); return <li key={k}><button type="button" onClick={() => newLive(undefined, k)}><i className={sea.paper}><Icon as={As} size={24} /></i><span><b>{t(name)}</b><small>{t(sub)}</small></span></button></li>; })}<li><button type="button" onClick={planLive}><i className={later.paper}><Icon as={CalendarPlus} size={24} /></i><span><b>{t('Marcar para depois')}</b><small>{t('Lembramos quem quiser ver')}</small></span></button></li></ul></div>}><Columns wide>
+  return <Page title={t('Diretos')} tabs={partes()} tab={'diretos' as Parte} onTab={(v) => void navigate(v === 'tudo' ? '/explorar' : `/explorar?ver=${v}`, { replace: true })} sub={data?.length ? plural(data.length, 'a acontecer agora', 'a acontecer agora') : t('Vídeo e voz, agora mesmo')} actions={<Button variant="primary" icon={Radio} onClick={() => newLive()}>{t('Começar')}</Button>} above={<div className="q-fila"><ul className="x-vias" style={INK}>{WAYS.map(([k, name, sub, As], i) => { const sea = paper(i ? 3 : 1); return <li key={k}><button type="button" onClick={() => newLive(undefined, k)}><i className={sea.paper}><Icon as={As} size={24} /></i><span><b>{t(name)}</b><small>{t(sub)}</small></span></button></li>; })}<li><button type="button" onClick={planLive}><i className={later.paper}><Icon as={CalendarPlus} size={24} /></i><span><b>{t('Marcar para depois')}</b><small>{t('Lembramos quem quiser ver')}</small></span></button></li></ul></div>}><Columns wide>
     {!data ? <RowsSkeleton /> : data.length > 0 && <Card><Pad><Heading>{t('A acontecer agora')}</Heading></Pad><Pad><div className="x-cartazes" style={INK}>{rooms!.map((r) => <LiveCard key={r.id} r={r} />)}</div></Pad></Card>}
     {data?.length === 0 && <Card><Empty icon={Radio} title={t('Para já, ninguém está em direto')}>{t('Avisamos-te assim que um amigo começar. Ou começa tu, aqui em cima.')}</Empty></Card>}
     <FaceRail talk title={t('Quem está por cá')} people={here} />

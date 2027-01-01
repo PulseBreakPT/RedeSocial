@@ -1,7 +1,6 @@
 import {localState} from '../lib/workspaceStorage';
 import * as stylex from '@stylexjs/stylex';
-import {
-  ArrowLeft, Ellipsis, Bell, Bookmark, CalendarDays, ChevronDown, ChevronUp, Clapperboard, Compass, History, House, MessageCircle, Plus, Search, Gauge, ShieldCheck, UserRoundPlus, UsersRound, Radio, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ArrowLeft, Ellipsis, Bell, Compass, House, MessageCircle, Plus, Search, ShieldCheck, UserRoundPlus, UsersRound, type LucideIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
@@ -14,7 +13,6 @@ import { Mark, Wordmark } from '../ui/Mark';
 import { joined, ringing, wish } from '../features/call-state';
 import { docks, useOpenChats } from '../features/dock-state';
 import { t } from '../lib/i18n';
-import { useAll } from '../lib/novo';
 import { mini } from '../lib/mini';
 import { motor } from '../lib/motor';
 import { saving, setPrefs, usePrefs } from '../lib/prefs';
@@ -71,7 +69,6 @@ const s = stylex.create({
   word: { fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },
   nav: { position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 12, paddingInline: 12, paddingTop: 4 },
   group: { display: 'grid', gap: 2 },
-  label: { paddingInline: 12, paddingBottom: 4, fontSize: 12, fontWeight: 500, color: c.muted },
   link: {
     position: 'relative', display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, paddingInline: 12, borderRadius: 12, fontSize: 16, fontWeight: 500,
     color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
@@ -101,7 +98,7 @@ const s = stylex.create({
   searchOpen: { width: { default: 'clamp(300px, 46vw, 560px)', [bp.phone]: 44 }, flexGrow: { default: 0, [bp.phone]: 1 }, marginLeft: 0, borderColor: c.link, backgroundColor: c.inset, boxShadow: `0 0 0 1px ${c.link}` },
   searchAway: { visibility: 'hidden' },
   searchInput: { flexGrow: 1, width: 0, minHeight: 40, padding: 0, borderWidth: 0, outline: 'none', backgroundColor: 'transparent', color: c.ink, fontSize: { default: 14, [bp.phone]: 16 }, '::placeholder': { color: c.muted, opacity: 1 } },
-  /** Com o menu ao lado, o número já lá está. */ narrow: { display: { default: 'none', [bp.compact]: 'contents' } }, only: { display: { default: 'none', [bp.compact]: 'inline', [bp.phone]: 'none' } }, toolsAway: { display: { default: 'flex', [bp.phone]: 'none' } },
+  only: { display: { default: 'none', [bp.compact]: 'inline', [bp.phone]: 'none' } }, toolsAway: { display: { default: 'flex', [bp.phone]: 'none' } },
   kbd: { display: { default: 'inline', [bp.medium]: 'none' }, paddingBlock: 2, paddingInline: 6, borderRadius: 6, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, fontFamily: font.body, fontSize: 12 },
   tools: { display: 'flex', alignItems: 'center', gap: { default: 4, [bp.phone]: 0 } },
   homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 25 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
@@ -139,8 +136,8 @@ export function useHomeNews(at: string) {
   return at !== '/' && waiting.some((k) => !known.current.has(k.post));
 }
 export const newsLabel = (label: string, news?: boolean) => news ? `${label} (${t('publicações novas')})` : label;
-function NavLink({ to, icon, label, count = 0, who, lead, rail, news, quiet }: { /** Conta publicações e não recados: o número fica discreto. */ quiet?: boolean; to: string; /** Quem está à espera de resposta. */ who?: Person | Chat | undefined; /** Um ponto, sem número: há coisas novas à espera. */ news?: boolean; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
-  const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
+function NavLink({ to, icon, label, count = 0, who, lead, rail, news, quiet, own }: { /** Páginas a que se chega por esta: o menu diz onde se está. */ own?: RegExp; /** Conta publicações e não recados: o número fica discreto. */ quiet?: boolean; to: string; /** Quem está à espera de resposta. */ who?: Person | Chat | undefined; /** Um ponto, sem número: há coisas novas à espera. */ news?: boolean; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
+  const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8)) || !!own?.test(pathname);
   return (
     <Go data-nav data-ui-chrome={icon ? '' : undefined} to={to} {...(rail && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} aria-label={newsLabel(navCountLabel(to, label, count), news)} {...(to === '/' && { onClick: (e: MouseEvent<HTMLAnchorElement>) => homeAgain(e, current) })} style={[s.link, current && s.linkOn]}>
       {icon ? <Icon as={icon} size={22} /> : lead}<span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{label}</span>
@@ -187,7 +184,7 @@ function Back({ at }: { at: string }) {
 
 /** A barra do computador: publicar primeiro, depois os sítios, e a tua conta sempre no fundo. */
 function SideNav({ onSignOut, rail, news, onMore }: { onSignOut: () => void; rail: boolean; news: boolean; /** Sem largura para abrir a barra: o menu todo vem por cima. */ onMore?: (() => void) | undefined }) {
-  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), joinedGroups = groups?.filter((g) => g.joined).slice(0, 3) ?? [], [all, flip] = useAll();
+  const me = useMe(), count = useCounts(), { data: groups } = useGet('getGroups'), joinedGroups = groups?.filter((g) => g.joined).slice(0, 3) ?? [];
   const { box, pill } = useGlide<HTMLElement>('[data-nav][aria-current]'), at = useLocation().pathname;
   // A página onde estás vê-se sempre no menu, mesmo quando fica no fim.
   useEffect(() => { const side = box.current?.closest('aside'), low = (box.current?.querySelector('[data-nav][aria-current]')?.getBoundingClientRect().bottom ?? 0) - innerHeight + 140; if (side && low > 0) side.scrollTop += low; }, [at, joinedGroups.length]);
@@ -197,27 +194,12 @@ function SideNav({ onSignOut, rail, news, onMore }: { onSignOut: () => void; rai
       <Button variant="primary" full aria-label={t('Publicar')} data-dica={t('Criar publicação')} data-tecla="N" icon={Plus} style={rail && s.tight} onClick={() => openComposer()}>{!rail && t('Publicar')}</Button>
       <div {...stylex.props(s.group)}>
         <NavLink to="/" icon={House} label={t('Início')} rail={rail} news={news} />
-        <NavLink to="/explorar" icon={Compass} label={t('Explorar')} rail={rail} />
+        <NavLink to="/explorar" icon={Compass} label={t('Explorar')} rail={rail} own={/^\/(videos|diretos)$/} />
         <NavLink to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} who={count.writer} rail={rail} />
-        <NavLink to="/notificacoes" icon={Bell} label={t('Notificações')} count={count.notices} rail={rail} />
         <NavLink to="/amigos" icon={UserRoundPlus} label={t('Amigos')} count={count.requests} who={count.asking} rail={rail} />
-        {all && <>
-        <NavLink to="/grupos" icon={UsersRound} label={t('Comunidades')} rail={rail} />
-        <NavLink to="/eventos" icon={CalendarDays} label={t('Eventos')} rail={rail} />
-        <NavLink to="/videos" icon={Clapperboard} label={t('Vídeos')} rail={rail} />
-        <NavLink to="/diretos" icon={Radio} label={t('Diretos')} rail={rail} />
-        <NavLink to="/atividade" icon={History} label={t('Atividade')} rail={rail} />
-        </>}
-        {flip && <button type="button" aria-label={all ? t('Menos') : t('Mais')} aria-expanded={all} data-dica={rail ? all ? t('Menos') : t('Mais') : undefined} data-lado="direita" onClick={flip} {...stylex.props(s.link)}><Icon as={all ? ChevronUp : ChevronDown} size={22} /><span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{all ? t('Menos') : t('Mais')}</span></button>}
-      </div>
-      {joinedGroups.length > 0 && <div {...stylex.props(s.group)}>
-        <div data-ui-chrome {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('As tuas comunidades')}</div>
+        <NavLink to="/grupos" icon={UsersRound} label={t('Comunidades')} rail={rail} own={/^\/eventos/} />
         {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} count={g.fresh ?? 0} quiet rail={rail} />)}
-      </div>}
-      <div {...stylex.props(s.group)}>
-        <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('Tu')}</div>
-        <NavLink to="/guardados" icon={Bookmark} label={t('Guardados')} rail={rail} />
-        {me.role !== 'pessoa' && <><NavLink to="/moderacao" icon={ShieldCheck} label={t('Moderação')} rail={rail} /><NavLink to="/administracao" icon={Gauge} label={t('Administração')} rail={rail} /></>}
+        {me.role !== 'pessoa' && <NavLink to="/moderacao" icon={ShieldCheck} label={t('Equipa')} rail={rail} />}
       </div>
       <div {...stylex.props(s.utility, rail && s.utilityRail)}>
         {onMore ? <IconButton label={t('Menu')} icon={PanelLeftOpen} style={s.utilityItem} onClick={onMore} /> : rail ? <Fold rail /> : <Go to={`/perfil/${me.handle}`} data-nav style={[s.link, s.mine]}><Avatar who={me} size={40} /><span {...stylex.props(s.linkText)}>{me.name}<span {...stylex.props(s.meNote)}>@{me.handle}</span></span></Go>}
@@ -297,7 +279,7 @@ function Workspace() {
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
-              <Go to="/notificacoes" aria-label={navCountLabel('/notificacoes', t('Notificações'), count.notices)} data-dica={t('Notificações')} data-tecla="A" style={iconLink} onClick={(e) => { if (!docks() || zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><span {...stylex.props(s.narrow)}><Count n={count.notices} /></span></Go>
+              <Go to="/notificacoes" aria-label={navCountLabel('/notificacoes', t('Notificações'), count.notices)} data-dica={t('Notificações')} data-tecla="A" style={iconLink} onClick={(e) => { if (!docks() || zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
               <span {...stylex.props(s.only)}><Account onSignOut={signOut} /></span>
             </div>
           </div>
