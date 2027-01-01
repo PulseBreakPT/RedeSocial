@@ -6,7 +6,7 @@
 .q-mais { min-height: 32px; color: light-dark(#565b68, #c0c5d1); font-size: 14px; font-weight: 600; } .q-mais:hover { color: light-dark(#14171f, #f8f9fc); }
 /* A linha que desce da cara fecha e abre a conversa por baixo. */
 .q-fio { position: relative; flex: 1; width: 2px; min-height: 12px; margin-top: 4px; background: light-dark(#e0e4eb, #373c48); transition: background-color .24s; } .q-fio::after { content: ''; position: absolute; inset: 0 -19px; }
-@media (hover: hover) { .q-fio:hover { background: light-dark(#2a5cea, #a0b6f6); } }
+@media (hover: hover) and (pointer: fine) { .q-fio:hover { background: light-dark(#2a5cea, #a0b6f6); } }
 .q-fio:focus-visible, .q-mais:focus-visible, .q-abre:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; border-radius: 6px; }
 .q-abre { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: light-dark(#383d49, #dfe2ea); font-size: 14px; font-weight: 600; } .q-abre:hover { text-decoration: underline; }
 .q-todos { justify-self: start; }

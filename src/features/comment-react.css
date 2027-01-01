@@ -6,7 +6,7 @@
 .r-caras button { display: grid; place-items: center; width: 40px; height: 44px; border-radius: 99px; transition: scale .12s; animation: r-sobe .32s backwards; }
 .r-caras button[aria-pressed=true] { background: var(--hover); } .r-caras button:active { scale: .86; }
 .r-caras button:focus-visible, .r-quantas:focus-visible { outline: 2px solid var(--link); }
-@media (hover: hover) { .r-caras button:hover { scale: 1.18; } }
+@media (hover: hover) and (pointer: fine) { .r-caras button:hover { scale: 1.18; } }
 @keyframes r-sobe { from { opacity: 0; transform: translateY(8px) scale(.6); } }
 
 .r-quantas { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin-left: auto; color: var(--second); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }

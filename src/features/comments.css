@@ -7,7 +7,7 @@
 
 .k-pe { flex: 1; min-width: 0; display: grid; gap: 8px; margin-inline: -4px; color: var(--ink); }
 .k-caras { display: flex; justify-content: space-between; } .k-caras button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 25px; line-height: 1; transition: scale .12s; } .k-caras button:active { scale: .8; } .k-caras button:focus-visible { outline: 2px solid var(--link); }
-@media (hover: hover) { .k-caras button:hover { scale: 1.16; } }
+@media (hover: hover) and (pointer: fine) { .k-caras button:hover { scale: 1.16; } }
 
 /* Na página da publicação ocupa o lugar da barra de baixo, com o mesmo feitio. */
 .k-barra { position: fixed; z-index: 7; inset: auto 0 max(calc(10px + env(safe-area-inset-bottom)), calc(var(--teclado, 0px) + 10px)); display: grid; gap: 8px; width: calc(100% - 24px); max-width: 640px; margin-inline: auto; padding: 8px 8px 8px 12px; color: var(--ink); }

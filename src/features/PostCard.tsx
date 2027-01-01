@@ -248,7 +248,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
     if (full || e.defaultPrevented || e.detail > 1 || !e.currentTarget.contains(at) || at.closest(BUSY) || getSelection()?.toString()) return;
     const { ctrlKey, metaKey, shiftKey } = e, go = () => ref.current?.querySelector('[data-abrir] a')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }));
     // Ao toque espera-se um instante, porque dois toques são um gosto.
-    if (matchMedia('(hover: none)').matches) wait.current = setTimeout(go, 260); else go();
+    if (matchMedia('(hover: none), (pointer: coarse)').matches) wait.current = setTimeout(go, 260); else go();
   };
   /** No telemóvel os comentários sobem numa folha; na página da publicação vai-se ao campo; no resto abrem aqui mesmo. */
   const talk = (say: boolean) => { const at = full && document.querySelector<HTMLElement>('.k-barra textarea'); if (at) at.focus(); else if (!full && matchMedia('(max-width: 640px)').matches) void import('./Comments').then((m) => m.openComments(p, say), offline); else { setWrite(say); setOpen(!open); } };
@@ -281,7 +281,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
           </div>
           <span {...stylex.props(s.end)}><Menu label={t('Mais opções')} items={menu} /></span>
         </header>
-        <div data-conteudo onDoubleClick={(e) => { if (p.status !== 'publicado' || !matchMedia('(hover: none)').matches || (e.target as HTMLElement).closest('a, button, input, textarea, video')) return; setLoved(loved + 1); feel('toque'); if (!p.mine) reactTo(p, 'gosto'); }} {...stylex.props(s.body)}>{loved > 0 && <span key={loved} aria-hidden {...stylex.props(s.burst)}><Icon as={Heart} size={96} filled /></span>}
+        <div data-conteudo onDoubleClick={(e) => { if (p.status !== 'publicado' || !matchMedia('(hover: none), (pointer: coarse)').matches || (e.target as HTMLElement).closest('a, button, input, textarea, video')) return; setLoved(loved + 1); feel('toque'); if (!p.mine) reactTo(p, 'gosto'); }} {...stylex.props(s.body)}>{loved > 0 && <span key={loved} aria-hidden {...stylex.props(s.burst)}><Icon as={Heart} size={96} filled /></span>}
           <div>
           {p.daily && <div {...stylex.props(s.tags)}><Text as="span" kind="small">{t('Pergunta do dia')}: {t(p.daily.text)}</Text></div>}
           {p.challenge && p.group && <div {...stylex.props(s.tags)}><Text as="span" kind="small">{t('Desafio')}: {p.challenge.title}</Text></div>}

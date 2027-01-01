@@ -12,5 +12,6 @@ export function toast(text: string, o: { long?: boolean; action?: Note['action']
   setTimeout(() => clearToast(note.key), note.ms); set([...notes.filter((n) => n.text !== note.text), note].slice(-3));
 }
 export function clearToast(key?: number) { if (key === undefined ? notes.length : notes.some((n) => n.key === key)) set(key === undefined ? [] : notes.filter((n) => n.key !== key)); }
+export const lastToast = () => notes.at(-1);
 export const useToasts = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => notes);
 export const useToast = () => useToasts().at(-1);

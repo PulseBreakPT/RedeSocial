@@ -7,6 +7,8 @@
 .x-proximo > :not(.x-capa) { position: relative; z-index: 1; }
 .x-proximo > .x-capa + * { background: #fff; color: #0f1117; } .x-proximo > .x-capa + * > * { color: #0f1117; }
 .x-proximo > :last-child { align-self: end; }
+/* O dia está por cima da capa: o toque passa por ele e abre o evento. */
+.x-capa + * { pointer-events: none; }
 /* Os outros são bilhetes: o talão com o dia, o picotado e o que lá se passa. */
 .q-bilhetes { display: grid; gap: var(--vao); }
 .x-encontro { --r: 12px; position: relative; display: grid; grid-template-columns: 132px minmax(0, 1fr) 280px; align-items: center; gap: 16px; min-height: 120px; padding-right: 16px; overflow: clip; border-radius: 16px; background: var(--folha); }

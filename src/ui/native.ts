@@ -21,7 +21,7 @@ function hush() { said?.remove(); said = undefined; }
 let first = true;
 function invalid(e: Event) { const el = e.target as HTMLInputElement; if (!el.matches('input, textarea')) return; e.preventDefault(); if (first) { first = false; setTimeout(() => { first = true; }); say(el); } }
 /** Ao manter o dedo numa ligação, numa imagem ou num botão não aparece o menu do sistema. O texto continua a poder ser escolhido e copiado; com rato, o botão direito fica como está. */
-function held(e: MouseEvent) { const at = e.target as Element; if (matchMedia('(hover: none)').matches && at.closest?.('a, button, img, video, canvas, svg, [role=img]') && !at.closest('[contenteditable=true]')) e.preventDefault(); }
+function held(e: MouseEvent) { const at = e.target as Element; if (matchMedia('(hover: none), (pointer: coarse)').matches && at.closest?.('a, button, img, video, canvas, svg, [role=img]') && !at.closest('[contenteditable=true]')) e.preventDefault(); }
 export function startOwn() {
   addEventListener('contextmenu', held, true); addEventListener('invalid', invalid, true); addEventListener('input', hush, true);
   addEventListener('pointerdown', hush, { passive: true, capture: true }); addEventListener('scroll', follow, { passive: true, capture: true }); addEventListener('popstate', hush);

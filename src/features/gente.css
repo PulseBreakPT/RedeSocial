@@ -1,7 +1,8 @@
 /* Uma pessoa por linha, com o gesto à direita: cabem seis onde cabiam dois cartões. */
 .gn-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; align-content: center; gap: 8px; padding: 4px 0; overflow: visible; background: none; color: inherit; text-align: left; }
 .gn-linha > [data-mar] { display: none; } .gn-linha > a { display: flex; align-items: center; gap: 8px; } .gn-linha > a > span:first-child { flex: none; margin: 0; zoom: .5; } .gn-linha > a > span:nth-child(n + 3) { display: none; }
-.gn-linha > :is(span, button):last-child { position: static; margin: 0; color: inherit; }
+/* `relative` e não `static`: a área de toque do botão mede-se por ele. Solta, cobria a linha toda e cada toque escondia a pessoa. */
+.gn-linha > :is(span, button):last-child { position: relative; inset: auto; margin: 0; color: inherit; }
 .gn-linha > div { width: auto; }
 /* Ao toque, a linha acende logo e apaga-se devagar. Se o dedo está num botão de dentro, só acende o botão. */
-@media (hover: none) { .gn-linha { transition: background-color .34s; } .gn-linha:active:not(:has(button:active)) { background-color: var(--hover, #ffffff14); transition-duration: 0s; } }
+@media (hover: none), (pointer: coarse) { .gn-linha { transition: background-color .34s; } .gn-linha:active:not(:has(button:active)) { background-color: var(--hover, #ffffff14); transition-duration: 0s; } }

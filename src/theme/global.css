@@ -27,7 +27,7 @@
 }
 
 /* Só o cromo da interface ao toque. O texto dos conteúdos e dos campos continua selecionável. */
-@media (hover: none) and (pointer: coarse) {
+@media (pointer: coarse) {
   :where([data-ui-chrome], .flut > span:first-child, [data-escolhas] > button, [data-separadores] > button) { -webkit-user-select: none; user-select: none; }
   :where([data-ui-chrome] :is(input, textarea, [contenteditable]:not([contenteditable=false])), [contenteditable]:not([contenteditable=false]) [data-ui-chrome]) { -webkit-user-select: text; user-select: text; }
 }

@@ -41,7 +41,7 @@
 [data-janela] .j-previa::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f111766, #0f111700 40% 60%, #0f1117cc); }
 [data-janela] .j-previa > span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; align-self: start; max-height: 2.6em; }
 [data-janela] .j-previa[data-imagem] :is(span, img) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-radius: 0; object-fit: cover; }
-@media (hover: hover) { [data-janela]:hover .j-previa { scale: 1.05; } }
+@media (hover: hover) and (pointer: fine) { [data-janela]:hover .j-previa { scale: 1.05; } }
 
 /* O que acompanha o feed */
 [data-inicio] + div [data-painel] > div:first-child :is(a, button) { color: var(--azul); }
