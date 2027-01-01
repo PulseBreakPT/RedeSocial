@@ -1,0 +1,33 @@
+/* As páginas de escolhas: título pequeno fora do cartão, linhas de ponta a ponta, valor à direita. */
+.ln-secao { display: grid; gap: 8px; min-width: 0; } .ln-secao[data-larga] { grid-column: 1 / -1; }
+.ln-secao > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; padding: 0 16px; } .ln-secao h2 { min-width: 0; color: light-dark(#565c68, #a9afbd); font: 700 14px/1.3 'DM Sans', system-ui, sans-serif; letter-spacing: 0; }
+.ln-cartao { display: grid; gap: 12px; min-width: 0; padding: 16px; border-radius: 16px; background: var(--folha); color: var(--t); }
+.ln-cartao[data-linhas] { gap: 0; padding: 4px 0; overflow: hidden; } .ln-cartao > ul { min-width: 0; }
+/* O que não é linha, dentro de um cartão de linhas, guarda a mesma margem. */
+.ln-cartao[data-linhas] > :not(.ln-linha) { padding: 8px 16px; }
+.ln-nota { padding: 0 16px; color: light-dark(#565c68, #a9afbd); font-size: 13px; line-height: 1.4; }
+.ln-linha { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 52px; padding: 4px 16px; color: var(--t); font-size: 16px; text-align: left; transition: background-color .22s; }
+/* O traço começa onde começa a palavra, e não passa por baixo do símbolo. */
+.ln-cartao[data-linhas] > * + .ln-linha::before { content: ''; position: absolute; top: 0; right: 16px; left: 16px; height: 1px; background: light-dark(#0f172a14, #ffffff14); } .ln-cartao[data-linhas] > * + .ln-linha:has(> i)::before { left: 64px; }
+.ln-linha > i { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: var(--selo); color: var(--selo-t); }
+.ln-linha > span { display: grid; flex: 1 1 auto; min-width: 0; } .ln-linha strong { overflow: hidden; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; } .ln-linha small { color: light-dark(#565c68, #a9afbd); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.ln-linha > em { flex: 0 1 auto; max-width: 50%; overflow: hidden; color: light-dark(#565c68, #a9afbd); font-size: 14px; font-style: normal; font-weight: 500; text-align: end; text-overflow: ellipsis; white-space: nowrap; }
+.ln-linha > svg { flex: none; margin-right: -4px; color: light-dark(#8a909c, #7d8494); }
+:is(a, button).ln-linha:hover { background: light-dark(#0f172a0a, #ffffff0d); } :is(a, button).ln-linha:active { background: light-dark(#0f172a14, #ffffff17); } .ln-linha:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: -2px; } .ln-linha:disabled { opacity: .55; }
+/* O interruptor é o mesmo do resto do site, à direita da linha. */
+.ln-linha > b { position: relative; flex: none; width: 48px; height: 28px; border-radius: 99px; background: light-dark(#868c9a, #5b6273); transition: background-color .24s; } .ln-linha > b::after { content: ''; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .24s cubic-bezier(.16,1,.3,1); } .ln-linha > b[data-on] { background: #2a5cea; } .ln-linha > b[data-on]::after { transform: translateX(20px); }
+/* O que não volta atrás não leva seta nem símbolo: está no fim, ao centro e a vermelho. */
+.ln-linha[data-perigo] { justify-content: center; color: light-dark(#c1121f, #ff8f8f); text-align: center; } .ln-linha[data-perigo] > span { flex: 0 1 auto; } .ln-linha[data-perigo] small { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .ln-linha, .ln-linha > b, .ln-linha > b::after { transition: none; } } html[data-calmo='1'] :is(.ln-linha, .ln-linha > b, .ln-linha > b::after) { transition: none; }
+/* Duas colunas que se enchem cada uma por si: um grupo curto não deixa um buraco ao lado de um comprido. */
+.ln-colunas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 24px 12px; } .ln-colunas > div { display: grid; gap: 24px; min-width: 0; } @media (max-width: 860px) { .ln-colunas { grid-template-columns: minmax(0, 1fr); } }
+/* Nos detalhes de uma conversa a folha já é branca: os cartões levam a cor de fundo. */
+.x-dados .ln-cartao { background: light-dark(#f4f6f9, #1d2029); } .x-dados[data-lado] .ln-cartao { background: var(--folha); }
+/* Uma página só de linhas, com a mesma margem das Definições. */
+.ln-pagina { display: grid; gap: 24px; min-width: 0; padding: 8px 0 0; } @media (max-width: 640px) { .ln-pagina { padding: 12px 12px 0; } }
+/* Dentro de cada parte, escolher é uma linha: o que é à esquerda, o que está escolhido à direita. */
+.ln-cartao .flut:has([role=combobox]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.ln-cartao .flut:has([role=combobox]) > span:first-child { position: static; min-width: 0; color: light-dark(#0f1117, #fff); font-size: 16px; font-weight: 600; line-height: 1.35; white-space: normal; transform: none; }
+.ln-cartao .flut [role=combobox] { width: auto; max-width: 100%; min-height: 44px; padding: 8px 40px 8px 16px; border: 0; border-radius: 99px; background: light-dark(#eceef1, #2b2f3a); font-size: 14px; font-weight: 600; transition: background-color .22s; } .ln-cartao .flut [role=combobox]:hover { background: light-dark(#dfe3ea, #373c48); }
+.ln-cartao .flut [role=combobox]:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; }
+.ln-cartao .flut:has([role=combobox]) > :nth-child(2) { flex: none; max-width: 60%; min-width: 0; }

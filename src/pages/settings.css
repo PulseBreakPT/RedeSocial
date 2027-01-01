@@ -6,7 +6,7 @@
 .q-eu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 0 16px; color: var(--t); }
 .q-eu strong { font-size: 25px; line-height: 1.05; }
 @media (min-width: 641px) { .q-eu [data-cara] { zoom: .75; } }
-.q-secao { display: grid; gap: var(--vao); min-width: 0; }
+.q-secao { display: grid; gap: 24px; min-width: 0; } @media (max-width: 640px) { .q-secao { padding: 12px 12px 0; } .q-secao > section:not(.ln-secao) { border-radius: 16px; } }
 [data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) { display: flex; align-items: center; }
 [data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) > svg { top: auto; }
 [data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) input { height: 56px; border-radius: 16px; background: var(--folha); }
@@ -24,22 +24,14 @@
 @media (max-width: 640px) { .q-sossego { grid-template-columns: repeat(3, minmax(0, 1fr)); } .q-sossego button { min-height: 100px; padding: 8px; } .q-sossego svg { margin-bottom: 8px; } .q-sossego b { font-size: 16px; } .q-sossego small { font-size: 13px; } .q-sobre > div { gap: 8px; padding-inline: 8px; } }
 @media (max-width: 640px) { .q-eu { padding: 8px 0 0; } .q-eu strong { font-size: 20px; } .q-eu [data-cara] { zoom: .5; } .q-eu a[href^='/perfil/'] { display: none; } }
 /* Num toque: o que mais se liga e desliga, à frente de tudo. */
-.cd-topo { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .cd-topo > section { border: 0; border-radius: 16px; }
-.cd-painel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 16px 16px; }
-.cd-painel button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 72px; padding: 8px; border-radius: 16px; background: light-dark(#ffffff, #20232c); color: var(--t); text-align: left; transition: background-color .24s, scale .24s; } .cd-painel button:hover { background: light-dark(#f3f6fd, #2b2f3a); } .cd-painel button:active { scale: .97; } .cd-painel button:focus-visible { outline: 2px solid #5b84ff; outline-offset: 2px; }
+.cd-painel { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cd-painel button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 72px; padding: 8px; border-radius: 16px; background: var(--folha); color: var(--t); text-align: left; transition: background-color .24s, scale .24s; } .cd-painel button:hover { background: light-dark(#f3f6fd, #2b2f3a); } .cd-painel button:active { scale: .97; } .cd-painel button:focus-visible { outline: 2px solid #5b84ff; outline-offset: 2px; }
 .cd-painel i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: light-dark(#e6edff, #3b3f4b); transition: background-color .24s; } .cd-painel [aria-checked=true] i { background: #2a5cea; color: #fff; }
 .cd-painel span { display: grid; min-width: 0; } .cd-painel :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cd-painel b { font-size: 16px; letter-spacing: -.02em; } .cd-painel small { color: var(--t2); font-size: 13px; }
-.cd-agora { flex: none; max-width: 40%; overflow: hidden; color: light-dark(#4b5059, #c0c5d1); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-/* Dentro de cada parte, escolher é uma linha: o que é à esquerda, o que está escolhido à direita. */
-.q-secao .flut:has([role=combobox]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
-.q-secao .flut:has([role=combobox]) > span:first-child { position: static; min-width: 0; color: light-dark(#0f1117, #fff); font-size: 16px; font-weight: 600; line-height: 1.35; white-space: normal; transform: none; }
-.q-secao .flut [role=combobox] { width: auto; max-width: 100%; min-height: 44px; padding: 8px 40px 8px 16px; border: 0; border-radius: 99px; background: light-dark(#eceef1, #2b2f3a); font-size: 14px; font-weight: 600; transition: background-color .22s; } .q-secao .flut [role=combobox]:hover { background: light-dark(#dfe3ea, #373c48); }
-.q-secao .flut [role=combobox]:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; }
-.q-secao .flut:has([role=combobox]) > :nth-child(2) { flex: none; max-width: 60%; min-width: 0; }
 /* Assuntos: verde no que quero mais, vermelho no que quero menos, sem cor no resto. */
 .cd-assuntos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; } .cd-assuntos > div { display: grid; gap: 8px; min-width: 0; padding: 8px; border-radius: 16px; background: light-dark(#f2f3f6, #20232c); } .cd-assuntos fieldset { min-width: 0; margin: 0; padding: 0; border: 0; } .cd-assuntos > div > :first-child { padding-left: 4px; }
-@media (max-width: 1080px) { .cd-topo { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px) { .cd-topo { gap: 8px; } .cd-painel { padding: 0 12px 8px; } .cd-painel button { gap: 8px; min-height: 64px; padding: 8px 4px 8px 8px; } .cd-painel i { width: 36px; height: 36px; } .cd-painel small { font-size: 12px; } .cd-painel b { font-size: 14px; } }
+@media (max-width: 860px) { .cd-painel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .cd-painel button { gap: 8px; min-height: 64px; padding: 8px 4px 8px 8px; } .cd-painel i { width: 36px; height: 36px; } .cd-painel small { font-size: 12px; } .cd-painel b { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .cd-painel button { transition: none; } }
 /* Como está agora, à direita de cada linha; e a escolha a que a procura levou, acesa por uns instantes. */
 .d-estado { flex: none; max-width: 45%; font-size: 14px; font-weight: 600; text-align: end; color: light-dark(#2a5cea, #a0b6f6); } .d-estado:empty { display: none; } .d-estado[role=status] { grid-column: 1 / -1; max-width: none; text-align: start; font-weight: 500; color: inherit; }

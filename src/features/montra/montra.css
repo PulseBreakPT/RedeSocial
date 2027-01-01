@@ -61,9 +61,6 @@
 .m-linhas a:hover { background: var(--inset); }
 .m-linhas a > span { flex: 1; min-width: 0; color: var(--ink); font-weight: 500; }
 .m-linhas a > small { color: var(--muted); font-size: 13px; }
-.m-nivel { display: flex; gap: 4px; }
-.m-nivel i { width: 16px; height: 6px; border-radius: 99px; background: var(--hover); }
-.m-nivel i[data-on] { background: var(--act); }
 
 /* Barras: horas do dia, meses e de que se trata */
 .m-barras { display: flex; align-items: flex-end; gap: 3px; height: 72px; }

@@ -1,15 +1,16 @@
 // O que acontece à conta se a pessoa faltar: quem trata dela, o que a própria quer e os pedidos sobre outras contas.
 import { Flower2, LogOut } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuthDo, useDo, useGet, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
 import { ago, firstName, fullDate } from '../lib/util';
 import { ask } from '../ui/ask';
-import { Area, Avatar, Button, Card, Empty, Heading } from '../ui/controls';
-import { Line, Pad, Row, Select, Stack, Tag, Text } from '../ui/kit';
+import { Area, Avatar, Button, Empty } from '../ui/controls';
+import { Line, Row, Select, Stack, Tag, Text } from '../ui/kit';
+import { Secao } from '../ui/Linhas';
 import { pickPeople } from './pick';
 
-const Part = ({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) => <Card><Pad><Stack gap={12}><div><Heading>{title}</Heading>{sub && <Text kind="muted">{sub}</Text>}</div>{children}</Stack></Pad></Card>;
+const Part = Secao;
 const THEN = [['memoria', 'Ficar em memória'], ['apagar', 'Ser apagada']] as const, STATE = { aberto: 'Em análise', aceite: 'Aceite', recusado: 'Recusado', cancelado: 'Cancelado' } as const;
 export function Legacy() {
   const { data, isError, isFetching, refetch } = useGet('getLegacy'), set = useDo('setLegacy', { ok: t('Guardado.') }), stop = useDo('cancelMemorial', { ok: t('Pedido cancelado.') });
