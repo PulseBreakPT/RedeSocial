@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dealDomino, dealSueca, fits, HOUSE, houseCard, houseTile, layTile, legalCards, marks, pips, playCard, suitOf, type Table, TILES, winning, WORDS, worth } from './cartas';
+import { dealDomino, dealSueca, fits, HOUSE, houseCard, houseTile, layTile, legalCards, luck, marks, pips, playCard, suitOf, type Table, TILES, winning, WORDS, worth } from './cartas';
 import { world } from './mundo';
 import { ASKED } from './saberes';
 
@@ -57,4 +57,10 @@ describe('a palavra e quem sabe', () => {
     for (let n = 0; n < 5; n++) await w.as('ana', 'answerQuiz', { id: m.id, n, pick: asks[n]!.order.indexOf(0) }); expect((await w.as('ana', 'getTable', { id: m.id })).game!.quem!.done).toMatchObject([{ person: { id: 'ana' }, n: 5 }]); expect((await w.as('rui', 'getTable', { id: m.id })).game!.quem!.done).toEqual([]); await expect(w.as('ana', 'answerQuiz', { id: m.id, n: 0, pick: 1 })).rejects.toThrow(/já respondeste/);
   });
   it('as perguntas têm quatro respostas diferentes e não se repetem', () => { expect(ASKED.length).toBeGreaterThan(50); expect(new Set(ASKED.map((k) => k.q)).size).toBe(ASKED.length); for (const k of ASKED) expect(new Set(k.a).size, k.q).toBe(4); });
+});
+
+describe('sorte', () => {
+  it('dá todos os números com a mesma frequência e nunca sai do limite', () => {
+    for (const n of [1, 2, 3, 7, 28, 40]) { const seen = Array(n).fill(0) as number[]; for (let k = 0; k < n * 400; k++) seen[luck(n)]!++; expect(seen).toHaveLength(n); expect(Math.min(...seen)).toBeGreaterThan(280); expect(Math.max(...seen)).toBeLessThan(530); }
+  });
 });

@@ -17,8 +17,8 @@ export interface Table {
 }
 /** Baralha. `upTo(n)` dá um número inteiro de 0 a n - 1. */
 export const shuffle = <V,>(l: V[], upTo: (n: number) => number): V[] => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const k = upTo(i + 1); [a[i], a[k]] = [a[k]!, a[i]!]; } return a; };
-/** Um número que ninguém consegue prever: quem visse a sequência sabia as cartas dos outros. O que sobra da divisão deita-se fora, para todas as cartas terem a mesma sorte. */
-export const luck = (n: number): number => { const fair = 2 ** 32 - (2 ** 32 % n); for (;;) { const v = crypto.getRandomValues(new Uint32Array(1))[0]!; if (v < fair) return v % n; } };
+/** Um número que ninguém consegue prever: quem visse a sequência sabia as cartas dos outros. Tira só os bits precisos e, se passar do limite, tira outra vez: todas as cartas têm a mesma sorte. */
+export const luck = (n: number): number => { let mask = 1; while (mask < n - 1) mask = mask * 2 + 1; for (;;) { const v = crypto.getRandomValues(new Uint32Array(1))[0]! & mask; if (v < n) return v; } };
 const next = (g: Table, n = g.turn) => (n + 1) % g.seats.length;
 
 // ---------- sueca ----------
