@@ -90,7 +90,8 @@ html[data-calmo='1'] *, html[data-calmo='1'] *::before, html[data-calmo='1'] *::
 html { --mesa: light-dark(#e9eef8, #050608); scrollbar-color: light-dark(#c3c9d5, #3b3f4b) #0000; }
 
 /* As iniciais são a imagem de recurso. O nome da pessoa fica no controlo. */
-[data-iniciais]::after { content: attr(data-iniciais); }
+/* As letras têm a cor da cara: um sítio que pinte tudo de branco não as apaga. */
+[data-iniciais]::after { content: attr(data-iniciais); color: var(--letra); }
 /* Seleção, cursor de escrita e parágrafos com a cor e o cuidado da casa, em vez dos do navegador. */
 /* Com `body` à frente: se o `<html>` também a tiver, cada transição entre páginas refaz os estilos de todos os elementos. */
 body ::selection { background: #2a5cea; color: #fff; } input, textarea, [contenteditable] { caret-color: var(--pick); accent-color: var(--pick); } main p { text-wrap: pretty; }

@@ -8,7 +8,7 @@ import { CirclePlay, Clock, Compass, EyeOff, Flame, Hash, MapPin, Search, Slider
 import * as stylex from '@stylexjs/stylex';
 import { pages, useDo, useGet, useMe } from '../api/queries';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { Leque } from '../features/pecas/Leque';
+import { Club, Clubs } from '../features/rows';
 import { cabeNaRoda, Roda } from '../features/pecas/Roda';
 import { Destaque } from '../features/Destaque';
 import { imagensPrimeiro, Mosaic } from '../features/Mosaic';
@@ -54,7 +54,7 @@ export default function Explore() {
         {what === 'tudo' && !!people?.length && <Card style={s.rail}><Pad><Heading action={<GoButton small variant="text" to="/amigos?ver=sugestoes">{t('Ver todas')}</GoButton>}>{t('Se calhar conheces')}</Heading></Pad><Rail>{people.slice(0, 12).map((p) => <PersonCard key={p.id} who={p} drop rail />)}</Rail></Card>}
         {rest.length > 0 && <Card data-peca="mural"><Pad><Heading>{t('E ainda')}</Heading></Pad><Mosaic posts={rest} discover="lista" />{more}</Card>}
         {what === 'tudo' && near.length > 0 && <Card><Pad><Heading action={<GoButton small variant="text" to="/eventos">{t('Ver todos')}</GoButton>}>{t('A que podes ir')}</Heading></Pad><ul>{near.map((e) => <Row key={e.id} lead={<Avatar who={e.host} size={48} />} title={e.name} sub={[e.days ? t('Dia por escolher') : fullDate(e.at), e.place].filter(Boolean).join(', ')} to={`/eventos/${e.id}`} />)}</ul></Card>}
-        {what === 'tudo' && !!data?.groups.length && <Card><Pad><Heading action={<GoButton small variant="text" to="/grupos">{t('Ver todas')}</GoButton>}>{t('Comunidades a descobrir')}</Heading></Pad><Leque groups={data.groups.slice(0, 5)} /></Card>}
+        {what === 'tudo' && !!data?.groups.length && <Card><Pad><Heading action={<GoButton small variant="text" to="/grupos">{t('Ver todas')}</GoButton>}>{t('Comunidades a descobrir')}</Heading></Pad><Clubs>{data.groups.slice(0, 4).map((g) => <Club key={g.id} group={g} />)}</Clubs></Card>}
         {what === 'tudo' && !!data?.topics.length && <Card><Pad><Heading action={<Button small variant="text" onClick={async () => { if (await ask({ title: t('Esquecer tudo o que aprendemos?'), text: t('As publicações ainda ocultas por denúncia mantêm-se fora das recomendações.'), yes: t('Recomeçar') })) reset.mutate(undefined); }}>{t('Recomeçar')}</Button>}>{t('Quero ver mais sobre')}</Heading><div style={{ paddingTop: 12 }}><Chips label={t('Temas que queres ver mais')} value={on} onChange={(k) => tune.mutate({ topic: k, choice: on.includes(k) ? 0 : 1 })} options={data.topics.map((k) => [k, topicName(k)])} /></div></Pad></Card>}
         {data && found.data && !posts.length && (what !== 'tudo' || topic || !data.trends.length) && <Card>{what === 'perto' && !me.city ? <Empty icon={MapPin} title={t('De onde és?')} action={<GoButton to="/definicoes/conta">{t('Dizer de onde sou')}</GoButton>}>{t('Diz-nos de onde és e mostramos-te o que se passa por lá.')}</Empty> : <Empty icon={Compass} title={t('Ainda não há publicações')} action={(what !== 'tudo' || topic) && <Button onClick={() => { setWhat('tudo'); setTopic(''); }}>{t('Ver tudo o que há')}</Button>}>{t(NONE[what])}</Empty>}</Card>}
       </Columns>

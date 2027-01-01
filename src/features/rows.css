@@ -1,16 +1,15 @@
 /* Linhas e cartões das páginas principais. As cores vêm do tema, por `INK` (rows.tsx). */
 /* Comunidade: a capa diz quem é, o corpo diz o que lá se passa. */
-.r-clubes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; padding: 0 16px 16px; }
-.r-clube { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); }
-.r-capa { position: relative; display: flex; align-items: center; gap: 8px; min-height: 72px; padding: 12px; background-image: linear-gradient(#23262f73, #14171fa6); color: #fff; }
+.r-clubes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 8px; padding: 0 16px 16px; }
+.r-clube { display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: var(--inset); }
+.r-capa { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 12px 0; color: var(--ink); }
 .r-capa:focus-visible, .r-dito:focus-visible { outline: 2px solid var(--link); outline-offset: -4px; }
-.r-capa-foto { position: absolute; z-index: -1; inset: 0; }
-.r-capa-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0f1117d9, #0f1117a8); }
-.r-cara { flex: none; padding: 3px; border-radius: 16px; background: #ffffff2e; }
-.r-titulo { display: block; font: 700 20px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; text-wrap: balance; }
-.r-conta { display: block; margin-top: 3px; color: #ffffffd9; font-size: 13px; }
-.r-novas { flex: none; align-self: flex-start; margin-left: auto; padding: 3px 9px; border-radius: 99px; background: #fff; color: #14171f; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.r-corpo { flex: 1; display: grid; align-content: space-between; gap: 8px; padding: 12px; }
+.r-vista { position: relative; flex: 0 0 calc(100% + 24px); height: 88px; margin: -12px -12px 0; overflow: hidden; }
+.r-nomes { flex: 1; min-width: 0; } .r-titulo { display: block; font: 700 16px/1.25 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+.r-conta { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.r-novas { flex: none; padding: 3px 8px; border-radius: 99px; background: #2a5cea; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.r-corpo { flex: 1; display: grid; align-content: space-between; gap: 12px; padding: 12px; }
+.r-fundo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; } .r-fundo:empty { display: none; }
 .r-dito { display: flex; gap: 8px; margin: -6px -8px; padding: 6px 8px; border-radius: 12px; font-size: 14px; line-height: 1.35; }
 .r-dito small { display: block; color: var(--muted); font-size: 13px; } .r-dito small b { color: var(--ink); font-weight: 700; }
 .r-duas { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--second); font-size: 14px; line-height: 1.35; }
@@ -24,15 +23,13 @@
 .r-quando { display: block; color: var(--muted); font-size: 13px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .r-dito:hover { background: var(--inset); }
+  .r-dito:hover { background: var(--hover); }
 }
 @media (max-width: 640px) {
   .r-clubes { padding-inline: 16px; }
   .r-festas { display: flex; overflow-x: auto; padding-inline: 16px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 16px; } .r-festa { flex: 0 0 158px; scroll-snap-align: start; }
 }
-/* Ecrãs estreitos: a etiqueta das novas desce para baixo do nome. */
-@media (max-width: 380px) { .r-capa:has(.r-novas) { padding-bottom: 42px; } .r-novas { position: absolute; bottom: 13px; left: 88px; } }
 /* O lugar vago ao lado das minhas comunidades, só quando a grelha tem duas colunas. */
 .r-nova { display: none; } @media (min-width: 761px) { .r-nova { display: grid; } .r-nova button { display: grid; align-content: center; justify-items: center; gap: 8px; min-height: 144px; padding: 16px; border: 2px dashed var(--edge); border-radius: 16px; color: var(--second); font-size: 14px; line-height: 1.4; text-align: center; transition: background-color .22s, color .22s; } .r-nova button:hover { background: var(--inset); color: var(--ink); } .r-nova b { color: var(--ink); font-size: 16px; } .r-nova button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; } }
-/* A comunidade em destaque ocupa a largura toda, com a capa mais alta. */
-.r-clubes[data-destaque] > :first-child { grid-column: 1 / -1; } .r-clubes[data-destaque] > :first-child .r-capa { min-height: 116px; align-items: flex-end; } .r-clubes[data-destaque] > :first-child .r-titulo { font-size: 25px; }
+/* A comunidade em destaque ocupa a largura toda. */
+.r-clubes[data-destaque] > :first-child { grid-column: 1 / -1; } .r-clubes[data-destaque] > :first-child .r-titulo { font-size: 20px; }

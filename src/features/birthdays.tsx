@@ -9,7 +9,7 @@ import { locale, t } from '../lib/i18n';
 import { ago, firstName, plural } from '../lib/util';
 import { c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Go, Heading, IconButton, PAPERS } from '../ui/controls';
+import { Avatar, Button, Card, Go, Heading, IconButton } from '../ui/controls';
 import { Pad, Row, Stack, Text, Chips } from '../ui/kit';
 import { openPlan } from './gather';
 import { INK } from './ink';
@@ -31,7 +31,7 @@ export function BirthdayRow({ b, more }: { b: Birthday; more?: ReactNode }) { re
 /** Quem faz anos hoje, em grande: escreve-se e envia-se ali mesmo. */
 export function Party({ b, more }: { b: Birthday; more?: ReactNode }) {
   const me = useMe(), name = firstName(b.person.name), go = useDo('wish', { ok: t('Os teus parabéns já seguiram.') }), ready = [t('Parabéns, {name}!', { name }), t('Que contes muitos!'), t('Um dia muito feliz.')], [text, setText] = useState(ready[0]!);
-  return <Card label={t('Anos de {name}', { name })}><div className="x-festa"><div aria-hidden data-mar="capa" className={`x-faixa ${stylex.props(PAPERS[b.person.tone] ?? PAPERS[0]).className}`} />
+  return <Card label={t('Anos de {name}', { name })}><div className="x-festa"><div aria-hidden className="x-faixa" />
     <Go to={`/perfil/${b.person.handle}`} aria-label={t('Perfil de {name}', { name: b.person.name })} style={s.partyFace}><Avatar who={b.person} size={128} /></Go><div className="x-mais">{more}</div>
     <Heading>{t('{name} faz anos hoje', { name })}</Heading>{b.wished ? <Text kind="muted">{t('Já deste os parabéns. Fica no mural, à vista dos amigos.')}</Text> : <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) go.mutate({ who: b.person.id, text: text.trim() }); }}><Stack gap={8}><Chips row label={t('Começa por uma destas')} value={text} onChange={setText} options={ready.map((k) => [k, k] as const)} /><div className="x-parabens" style={INK}><Avatar who={me} size={40} /><textarea aria-label={t('A tua mensagem para {name}', { name })} rows={1} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} /><Button type="submit" variant="primary" disabled={!text.trim() || go.isPending}>{t('Enviar')}</Button></div></Stack></form>}</div></Card>;
 }

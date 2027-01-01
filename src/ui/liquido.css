@@ -36,7 +36,7 @@
 /* A barra junta-se à forma: a mesma cor, sem o fio à volta. */
 [data-abas][data-junta]::before { background: var(--peca) !important; box-shadow: none !important; }
 /* A casa de uma comunidade: a cor dela e a primeira letra. */
-.lm-casa { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 8px; color: var(--t); font-size: 12px; font-style: normal; font-weight: 700; }
+.lm-casa { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 8px; font-size: 12px; font-style: normal; font-weight: 700; }
 /* Quem está por cá, só as caras; os sítios, dois a dois. */
 .lm-grelha[data-gente] { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin-block: 4px 8px; } [data-gente] > .lm-q { background: none; padding: 4px 0; } [data-gente] > .lm-q > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .lm-grelha[data-pares] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; } [data-pares] > .lm-q { justify-items: start; align-content: space-between; gap: 8px; min-height: 76px; padding: 12px; font-size: 14px; } [data-pares] > .lm-q > .lm-n { position: absolute; top: 8px; right: 8px; } [data-pares] > .lm-q > svg { color: var(--t2); }

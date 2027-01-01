@@ -5,19 +5,8 @@
 .q-casas .x-fila.x-casas b { font-size: 14px; }
 .x-casas em { zoom: 1.4; background: #2a5cea; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; }
 .x-casas i { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 24px; background: var(--veu2); }
-/* Comunidades em peças altas: a capa conta, o texto respira. */
-.r-clubes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
-.r-clube { border: 0; background: var(--inset); }
-.r-capa { min-height: 104px; align-items: flex-end; }
-.r-capa-foto::after { background: linear-gradient(#0f111733, #0f1117d9); }
-.r-titulo { font-size: 20px; line-height: 1.15; letter-spacing: -.035em; }
-.r-novas { position: absolute; top: 12px; right: 12px; background: #2a5cea; color: #fff; }
-.r-clubes[data-destaque] > :first-child .r-capa { min-height: 144px; } .r-clubes[data-destaque] > :first-child .r-titulo { font-size: 25px; }
 [data-area=grupos] ~ div .m-fila > li { flex-basis: min(320px, 84%); } [data-area=grupos] ~ div .m-fala { font-size: 16px; font-weight: 500; }
-@media (max-width: 640px) { .q-casas .x-fila.x-casas li { flex-basis: 76px; } .r-capa { min-height: 80px; padding-bottom: 12px !important; } .r-novas { bottom: auto; left: auto; } .r-clubes[data-destaque] > :first-child .r-capa { min-height: 120px; } .r-clubes[data-destaque] > :first-child .r-titulo { font-size: 25px; } }
+@media (max-width: 640px) { .q-casas .x-fila.x-casas li { flex-basis: 76px; } }
 /* Os assuntos: etiquetas numa fila só; a escolhida fica azul. */
-.q-assuntos { display: flex; flex-wrap: wrap; gap: 8px; } .q-assuntos button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 99px; background: var(--m); color: var(--t); white-space: nowrap; transition: background-color .24s; } .q-assuntos button:hover { background: #23262f; } .q-assuntos [aria-pressed=true], .q-assuntos [aria-pressed=true]:hover { background: #2a5cea; } .q-assuntos button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; } .q-assuntos b { font-size: 14px; font-weight: 600; } .q-assuntos small { color: var(--t2); font-size: 13px; } .q-assuntos [aria-pressed=true] small { color: var(--t); }
-@media (max-width: 640px) { .q-assuntos { flex-wrap: nowrap; overflow-x: auto; padding: 4px 16px 12px; margin-bottom: calc(-1 * var(--vao)); scrollbar-width: none; background: var(--m); } .q-assuntos button { flex: none; background: #23262f; } .q-assuntos [aria-pressed=true] { background: #2a5cea; } }
-/* Sem fotografia, a capa é só cor: não precisa de altura. */
-.r-capa:not(:has(.r-capa-foto)) { min-height: 56px; padding-block: 6px !important; align-items: center; } .r-clubes[data-destaque] > :first-child .r-capa:not(:has(.r-capa-foto)) { min-height: 64px; } .r-clubes[data-destaque] > :first-child .r-capa:not(:has(.r-capa-foto)) .r-titulo { font-size: 25px; }
-@media (max-width: 640px) { .r-capa:not(:has(.r-capa-foto)) { min-height: 56px; } .r-clubes[data-destaque] > :first-child .r-capa:not(:has(.r-capa-foto)) { min-height: 56px; } }
+.q-assuntos { display: flex; flex-wrap: wrap; gap: 8px; } .q-assuntos button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 99px; background: var(--m); color: var(--t); white-space: nowrap; transition: background-color .24s; } .q-assuntos button:hover { background: light-dark(#e8edf6, #23262f); } .q-assuntos [aria-pressed=true], .q-assuntos [aria-pressed=true]:hover { background: #2a5cea; color: #fff; } .q-assuntos button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; } .q-assuntos b { font-size: 14px; font-weight: 600; } .q-assuntos small { color: var(--t2); font-size: 13px; } .q-assuntos [aria-pressed=true] small { color: #fff; }
+@media (max-width: 640px) { .q-assuntos { flex-wrap: nowrap; overflow-x: auto; padding: 4px 16px 12px; margin-bottom: calc(-1 * var(--vao)); scrollbar-width: none; background: var(--m); } .q-assuntos button { flex: none; background: light-dark(#e8edf6, #23262f); } .q-assuntos [aria-pressed=true] { background: #2a5cea; } }

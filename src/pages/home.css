@@ -20,16 +20,18 @@
 .j-topo > button { min-width: 0; max-width: 100%; }
 [data-inicio] button:focus-visible { outline: 2px solid var(--azul); outline-offset: -2px; }
 [data-inicio] .j-fila { --margem: 0px; margin: 0; padding: 4px var(--margem) 8px; gap: 8px; }
-[data-inicio] .j-janela { --w: 88px; --visto: #ffffff73; color: #fff; }
+[data-inicio] .j-janela { --w: 88px; color: #fff; } /* Sobre a cor, o aro por ver é branco: azul em cima de verde ou de roxo fazia barulho. */ [data-inicio] [data-janela] { --novo: #fff; background-image: linear-gradient(160deg, #ffffff38, #fff0 60%); }
+/* O que já se viu fica claro, como o resto da página; a cor é de quem ainda tem novidades. */
+[data-inicio] .j-fila [data-janela][data-visto]:not(:has([data-imagem])) { background: light-dark(#e8edf6, #222733); color: var(--t); }
 /* Cada história é uma capa: a imagem ou a frase enche-a, a cara fica em cima e o nome em baixo. */
 [data-inicio] :is([data-janela], .j-criar, .j-osso) {
-  --w: 118px; --cara: 23px; display: flex; flex-direction: column; align-items: flex-start; height: calc(var(--w) * 1.5);
+  --w: 118px; --cara: 23px; display: flex; flex-direction: column; align-items: flex-start; height: calc(var(--w) * 1.7);
   padding: 8px; overflow: hidden; isolation: isolate; color: #fff;
 }
 [data-inicio] .j-criar { align-items: center; background: light-dark(#dfe8ff, #222733); color: var(--t); }
 [data-inicio] .j-nome { font-size: .875rem; }
 [data-inicio] [data-janela] .j-nome { justify-content: start; margin-top: auto; }
-[data-inicio] [data-visto] .j-previa { opacity: .55; }
+[data-inicio] .j-fila [data-visto]:has([data-imagem]) { --visto: #ffffff8c; color: #fff; } [data-inicio] [data-visto]:not(:has([data-imagem])) { --visto: light-dark(#b9c2d4, #565b68); } [data-inicio] [data-visto] .j-previa { opacity: .7; }
 [data-inicio] .j-seta { top: calc(50% + 12px); left: -8px; }
 [data-inicio] .j-seta[data-d] { left: auto; right: -8px; }
 .j-repetir { min-height: 44px; color: var(--azul); font-weight: 600; }
@@ -37,9 +39,9 @@
 .j-criar i { position: absolute; right: -4px; bottom: -4px; padding: 4px; border-radius: 50%; background: #2a5cea; box-shadow: 0 0 0 3px light-dark(#dfe8ff, #222733); }
 .j-criar svg { display: block; stroke-width: 3; }
 [data-inicio] .j-osso { background: var(--veu1); }
-[data-janela] .j-previa { position: absolute; z-index: -1; inset: 0; display: grid; align-content: center; gap: 4px; padding: 48px 8px 24px; font: 700 .75rem/1.3 Manrope, sans-serif; transition: scale .46s; }
-[data-janela] .j-previa::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f111766, #0f111700 40% 60%, #0f1117cc); }
-[data-janela] .j-previa > span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; align-self: start; max-height: 2.6em; }
+[data-janela] .j-previa { position: absolute; z-index: -1; inset: 0; display: grid; align-content: start; justify-items: start; gap: 4px; padding: 64px 8px 32px; font: 600 .8125rem/1.3 Manrope, sans-serif; text-align: left; transition: scale .46s; }
+[data-janela] .j-previa[data-imagem]::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f111766, #0f111700 40% 60%, #0f1117cc); }
+[data-janela] .j-previa > span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; align-self: start; max-height: 2.6em; overflow-wrap: anywhere; }
 [data-janela] .j-previa[data-imagem] :is(span, img) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-radius: 0; object-fit: cover; }
 @media (hover: hover) and (pointer: fine) { [data-janela]:hover .j-previa { scale: 1.05; } }
 
@@ -83,7 +85,7 @@
   [data-inicio] + div [data-painel] { padding: 8px 16px 12px; border-radius: 0; background: none; } [data-inicio] + div [data-pedido] button:last-of-type { background-color: light-dark(#fff, #2b2f3a); } [data-inicio] + div [data-painel] + [data-painel] { border-top: 1px solid light-dark(#d5dae4, #2b2f3a); }
   /* As histórias mais baixas e os separadores na mesma linha: a primeira publicação aparece logo. */
   [data-inicio] > div { position: relative; }
-  [data-inicio] :is([data-janela], .j-criar, .j-osso) { --w: 92px; height: 128px; } [data-inicio] [data-janela] .j-previa { padding: 48px 8px 24px; } [data-inicio] [data-janela] .j-previa > span { -webkit-line-clamp: 2; max-height: 2.6em; }
+  [data-inicio] :is([data-janela], .j-criar, .j-osso) { --w: 92px; height: 128px; } [data-inicio] [data-janela] .j-previa { padding: 56px 8px 24px; } [data-inicio] [data-janela] .j-previa > span { -webkit-line-clamp: 2; max-height: 2.6em; }
   [data-inicio] [data-vistas] { position: absolute; top: 0; right: var(--margem); left: var(--margem); padding: 0; }
   [data-inicio] .j-topo { height: 44px; } [data-inicio] .j-topo > * { visibility: hidden; }
 }

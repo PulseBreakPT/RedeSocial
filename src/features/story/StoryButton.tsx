@@ -9,7 +9,7 @@ import { Sr } from '../../ui/kit';
 import './cover.css';
 
 /** Um gradiente que acaba na cor em que começa, para o aro fechar sem emenda. */
-const RING = { novo: ['#2a5cea'], ouro: ['#ffe08a', '#f2a90f', '#fff6cf', '#e09200', '#ffe08a'], visto: ['var(--visto)'] };
+const RING = { novo: ['var(--novo, #2a5cea)'], ouro: ['#ffe08a', '#f2a90f', '#fff6cf', '#e09200', '#ffe08a'], visto: ['var(--visto)'] };
 /** Aro com um traço por história: azul está por ver, dourado é só para amigos chegados, cinzento já se viu. */
 export function halo(stories: Story[]) {
   const list = stories.length > 12 ? [...stories.slice(-12)] : stories, step = 360 / list.length, gap = list.length > 1 ? 9 : 0;
