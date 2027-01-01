@@ -46,7 +46,7 @@ function reportable(x: Ctx, what: What, target: string): boolean {
   if (what === 'historia') { const a = d.stories.get(target); return !!a && !a.removed && a.until > x.now && seesStory(x, a); }
   if (what === 'grupo') return group(d.groups.get(target));
   if (what === 'evento') { const e = d.events.get(target); return !!e && !e.cancelled && (!e.group || group(d.groups.get(e.group))) && seesEvent(x, e); }
-  if (what === 'canal') { const c = d.chats.get(target); return !!c?.group && !!memberOf(x, c.group); }
+  if (what === 'canal') { const c = d.chats.get(target); return !!c?.group && !!seat(x, c); }
   if (what === 'mensagem') { const m = d.messages.get(target), c = m && d.chats.get(m.chat), member = c && seat(x, c); const since=m&&chatBlockSince(x,x.me,m.from);return !!m && !!member && !m.deleted && !m.hiddenFor.includes(x.me) && !m.due && (!m.until || m.until > x.now) && m.at >= member.at && (since===undefined||m.at<since); }
   if (what === 'sala') { const r = d.rooms.get(target); return !!r && !r.ended && (r.kind === 'direto' || r.kind === 'sala') && canEnter(x,r) && d.roomMembers.has(`${r.id}:${x.me}`); }
   return false;

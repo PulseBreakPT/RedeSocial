@@ -3,7 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { feel } from './touch';
 
 let ctx: AudioContext | undefined, muted = true; const ears = new Set<() => void>();
-const audio = () => { ctx ??= new AudioContext(); if (ctx.state === 'suspended') void ctx.resume(); return ctx; };
+export const audio = () => { ctx ??= new AudioContext(); if (ctx.state === 'suspended') void ctx.resume(); return ctx; };
 export const setMuted = (v: boolean) => { muted = v; ears.forEach((l) => l()); };
 export const useMuted = () => useSyncExternalStore((l) => { ears.add(l); return () => ears.delete(l); }, () => muted);
 

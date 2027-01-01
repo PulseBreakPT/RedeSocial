@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import './chat.css';
-import { ListChecks, MessageCircleReply, BellRing, Ban, CircleCheck, Circle, Clock, Copy, CornerUpLeft, Ellipsis, EyeOff, Flag, Forward, Info, Languages, Lock, MapPin, Mic, Pencil, Phone, PhoneMissed, Pin, SmilePlus, Star, Trash2, TriangleAlert, Video as VideoIcon } from 'lucide-react';
+import { ListChecks, MessageCircleReply, BellRing, Ban, CircleCheck, Circle, Clock, Copy, CornerUpLeft, Ellipsis, EyeOff, Flag, Forward, Info, Languages, Lock, MapPin, Mic, Pencil, Phone, PhoneMissed, Pin, Plus, SmilePlus, Star, Trash2, TriangleAlert, Video as VideoIcon } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Chat, MediaUse, Message, Reaction } from '../../core/types';
 import { rpc } from '../api/backend';
@@ -27,6 +27,7 @@ import { useMediaUrl } from '../ui/media-url';
 import { show } from '../ui/modal';
 import { Rich } from '../ui/Rich';
 import { toast } from '../ui/toast';
+import { openEmojis } from './abrirEmojis';
 import { call } from './call-state';
 import { openInfo } from './chat-extras';
 import { useOpenChat } from './people';
@@ -88,7 +89,7 @@ function SecretFileView({ f }: { f: SecretFile }) { const m = useSecretFile(f); 
 export function SecretBodyView({ body, odd }: { body: SecretBody | null | undefined; odd?: boolean }) { return body === undefined ? <p {...stylex.props(s.text)}>{t('A abrir…')}</p> : body === null ? <p {...stylex.props(s.note)} style={{ paddingBottom: 8 }}><Icon as={Lock} size={14} />{t('Cifrada para outro aparelho. Não se consegue abrir aqui.')}</p> : <>{odd && <span {...stylex.props(s.note)}><Icon as={TriangleAlert} size={14} />{t('Chave desconhecida: confirma o código')}</span>}{body.file && <SecretFileView f={body.file} />}{body.text && <p {...stylex.props(s.text)}><Rich text={body.text} inherit /></p>}</>; }
 
 export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret, acts, compact, seen, sel }: Props) {
-  const [other, setOther] = useState<string>(), un = useUnsealed(m.kind === 'cifrada' ? secret : undefined, chat.id, m.kind === 'cifrada' ? m.text : ''), del = useDo('deleteMessage'), openChat = useOpenChat(), bind=useDo('bindSecretAttachment',{ok:'Acesso ao anexo restabelecido.'}), /** A reação vê-se logo; quando a conversa se atualiza, vale o que lá vier. */ [want, setWant] = useState<{ of: Message; kind?: Reaction }>(), eager = want?.of === m ? want : undefined, reactions = eager ? comVontade(m.reactions, eager.kind) : m.reactions, my = reactions.find((r) => r.mine)?.kind, said = m.kind === 'cifrada' ? un.body?.text ?? '' : m.text;
+  const [other, setOther] = useState<string>(), un = useUnsealed(m.kind === 'cifrada' ? secret : undefined, chat.id, m.kind === 'cifrada' ? m.text : ''), del = useDo('deleteMessage'), openChat = useOpenChat(), bind=useDo('bindSecretAttachment',{ok:'Acesso ao anexo restabelecido.'}), /** A reação vê-se logo; quando a conversa se atualiza, vale o que lá vier. */ [want, setWant] = useState<{ of: Message; kind?: string }>(), eager = want?.of === m ? want : undefined, reactions = eager ? comVontade(m.reactions, eager.kind) : m.reactions, my = reactions.find((r) => r.mine)?.kind, said = m.kind === 'cifrada' ? un.body?.text ?? '' : m.text;
   if (m.kind === 'sistema') return <p className="b-selo">{m.from.name} {t(m.text)}</p>;
   if (m.call) {
     const x = m.call, lost = x.state !== 'feita', again = () => call({ kind: 'chamada', chat: chat.id, video: x.video });
@@ -96,7 +97,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
   }
   /** Leva a mensagem para a conversa a dois, com a citação já posta. */
   const aside = async () => { try { const { id } = await rpc('openChat', { who: m.from.id }); emPrivado.set({ chat: id, m, text: said || gistOf(m), grupo: chat.name }); await openChat({ chat: id }); } catch (e) { toast((e as Error).message); } };
-  const react = (kind: Reaction) => { const next = my !== kind ? { kind } : {}; if (next.kind) feel('toque'); setWant({ of: m, ...next }); rpc('reactMessage', { id: m.id, ...next }).then(() => touch('chats'), (e: Error) => { setWant(undefined); toast(e.message); }); }, live = m.status !== 'agendada', editable = m.mine && !m.deleted && !!said && (m.kind === 'texto' || m.kind === 'cifrada' || (m.kind === 'sondagem' && !m.poll?.closed)) && (Date.now() - m.at < 15 * 6e4 || !live);
+  const react = (kind: string) => { const next = my !== kind ? { kind } : {}; if (next.kind) feel('toque'); setWant({ of: m, ...next }); rpc('reactMessage', { id: m.id, ...next }).then(() => touch('chats'), (e: Error) => { setWant(undefined); toast(e.message); }); }, live = m.status !== 'agendada', editable = m.mine && !m.deleted && !!said && (m.kind === 'texto' || m.kind === 'cifrada' || (m.kind === 'sondagem' && !m.poll?.closed)) && (Date.now() - m.at < 15 * 6e4 || !live);
   const drop = () => { del.mutate({ id: m.id, all: false }); toast(t('Apagada só para ti.'), { action: { label: t('Voltar atrás'), run: () => fire('manyMessages', { ids: [m.id], do: 'repor' }) } }); };
   /** Em foco, as três primeiras vão em botões grandes, lado a lado. */
   const menu = (big?: boolean): Items => m.deleted ? [{ label: t('Apagar para mim'), icon: Trash2, run: drop }] : [
@@ -117,7 +118,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
   const pure = m.kind === 'texto' && !m.reply && !m.note && !m.forwarded && !m.media.length && onlyEmoji(m.text), bare = (m.kind === 'autocolante' || m.kind === 'recado' || m.kind === 'gif' || pure) && !m.deleted && !hid, look = m.mine ? m.kind === 'sondagem' || m.kind === 'publicacao' || m.game || m.plan || m.place ? s.calmMine : s.mine : undefined, looks = solo ? [] : m.media.filter((x) => x.kind === 'foto' || x.kind === 'video').map((x) => (chat.guard ? { ...x, guard: true } : x)), files = m.media.filter((x) => x.kind === 'ficheiro' || x.kind === 'audio');
   // Ao toque não há rato para mostrar as ações: mantém-se o dedo na mensagem e abre o menu, com as reações lá dentro.
   const few = compact || matchMedia('(pointer: coarse)').matches;
-  const Status = STATUS[m.status], told = m.readBy.length ? t('Lida por {names}', { names: m.readBy.join(', ') }) : t(Status[0]), quick = !m.deleted && live && KINDS.map((k) => ({ label: t(REACTION[k][0]), icon: REACTION[k][1], on: my === k, run: () => react(k) })), tools = quick && <Menu label={t('Reagir')} items={[]} quick={quick} trigger={(open, x) => <button type="button" aria-label={t('Reagir')} aria-haspopup="menu" aria-expanded={x} onClick={open} {...stylex.props(s.tool)}><Icon as={SmilePlus} size={17} /></button>} />;
+  const Status = STATUS[m.status], told = m.readBy.length ? t('Lida por {names}', { names: m.readBy.join(', ') }) : t(Status[0]), quick = !m.deleted && live && KINDS.map((k) => ({ label: t(REACTION[k][0]), icon: REACTION[k][1], on: my === k, run: () => react(k) })).concat({ label: t('Mais emojis'), icon: Plus, on: !!my && !(my in REACTION), run: () => openEmojis(react) }), tools = quick && <Menu label={t('Reagir')} items={[]} quick={quick} trigger={(open, x) => <button type="button" aria-label={t('Reagir')} aria-haspopup="menu" aria-expanded={x} onClick={open} {...stylex.props(s.tool)}><Icon as={SmilePlus} size={17} /></button>} />;
   // A hora vai dentro da bolha quando a mensagem acaba em texto; por baixo, quando acaba numa fotografia ou num cartão.
   const inside = !m.deleted && !bare && !other && m.kind !== 'cifrada' && !m.once && m.kind !== 'voz' && m.kind !== 'sondagem' && m.post === undefined && !!m.text;
   /** Só uma fotografia: a hora assenta em cima dela, num canto. */
@@ -153,7 +154,7 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
             </>}
           </>}
         </div>
-        {reactions.length > 0 && <div {...stylex.props(s.reacts)}>{reactions.map((r) => <button key={r.kind} type="button" aria-pressed={r.mine} aria-label={`${t(REACTION[r.kind][0])}, ${r.n}`} onClick={() => react(r.kind)} {...skin(stylex.props(s.react, r.mine && s.reactOn), [r.mine && want?.kind === r.kind && 'b-reagiu'])}><Icon as={REACTION[r.kind][1]} size={18} />{r.n > 1 && r.n}</button>)}</div>}
+        {reactions.length > 0 && <div {...stylex.props(s.reacts)}>{reactions.map((r) => <button key={r.kind} type="button" aria-pressed={r.mine} aria-label={`${r.kind in REACTION ? t(REACTION[r.kind as Reaction][0]) : r.kind}, ${r.n}`} onClick={() => react(r.kind)} {...skin(stylex.props(s.react, r.mine && s.reactOn), [r.mine && want?.kind === r.kind && 'b-reagiu'])}>{r.kind in REACTION ? <Icon as={REACTION[r.kind as Reaction][1]} size={18} /> : <span style={{ fontSize: 16, lineHeight: 1 }}>{r.kind}</span>}{r.n > 1 && r.n}</button>)}</div>}
         {(under || faces) && <span {...stylex.props(s.foot)}>{under && facts}{faces || (under && step)}</span>}
       </div>
       <span ref={tray} data-junto {...stylex.props(s.tools)}>{!few && canReply && <button type="button" aria-label={t('Responder')} data-dica={t('Responder')} onClick={() => acts.reply(m, said)} {...stylex.props(s.tool)}><Icon as={CornerUpLeft} size={17} /></button>}{!few && tools}<Menu label={t('Opções da mensagem')} items={() => menu()} quick={few && quick} size={17} /></span>

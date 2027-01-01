@@ -13,7 +13,7 @@ async function draw(wide = false, response: () => Promise<Chat[]>) {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   rpc.mockImplementation((op) => op === 'getChannels' ? response() : Promise.resolve([]));
-  const { ChannelList } = await import('./GroupPage');
+  const { ChannelList } = await import('../features/comunidade/Canais');
   render(<QueryClientProvider client={queryClient}><MemoryRouter><ChannelList g={group} wide={wide} at="canal-ficticio" /></MemoryRouter></QueryClientProvider>);
 }
 afterEach(() => { cleanup(); queryClient.clear(); vi.clearAllMocks(); vi.unstubAllGlobals(); });

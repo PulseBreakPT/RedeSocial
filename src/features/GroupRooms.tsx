@@ -20,12 +20,12 @@ function Crowd({ g }: { g: Group }) {
   const { data, error } = useGet('getMembers', { id: g.id }), all = error ? [] : (data ?? []).filter((m) => m.state === 'membro'), here = all.filter((m) => m.person.online), rest = all.filter((m) => !m.person.online).slice(0, 40);
   return <aside className="s-gente" aria-label={t('Quem anda por cá')}>{([[t('Por cá agora'), here], [t('Restantes'), rest]] as const).map(([name, l]) => l.length > 0 && <section key={name}><h3>{name}<i>{l.length}</i></h3><ul>{l.map((m) => <Person key={m.person.id} m={m} />)}</ul></section>)}</aside>;
 }
-const DOORS = [['', 'Publicações', LayoutGrid], ['?ver=eventos', 'Eventos', CalendarDays], ['?ver=membros', 'Membros', UsersRound]] as const;
-export function GroupRooms({ g, list, children }: { g: Group | undefined; list: ReactNode; children: ReactNode }) {
+const DOORS = [['?ver=publicacoes', 'Publicações', LayoutGrid], ['?ver=eventos', 'Eventos', CalendarDays], ['?ver=membros', 'Membros', UsersRound]] as const;
+export function GroupRooms({ g, list, children }: { g: Group | undefined; list: ReactNode; /** Sem conversa aberta, no telemóvel a lista ocupa o ecrã todo. */ children: ReactNode }) {
   const people = useWide(1360), look = stylex.props(night).className;
-  return <div className="s-casa" style={INK} data-gente={(people && !!g) || undefined}>
+  return <div className="s-casa" style={INK} data-gente={(people && !!g) || undefined} data-lista={!children || undefined}>
     <nav data-canais className={`s-canais ${look}`} style={INK} aria-label={t('Canais')}>{g && <>
-      <Go to={`/grupos/${g.id}`}><span className="s-topo"><Avatar who={g} size={48} square /><span><h1>{g.name}</h1><small>{groupCrowd(g)}</small></span></span></Go>
+      <Go to={`/grupos/${g.id}?ver=publicacoes`}><span className="s-topo"><Avatar who={g} size={48} square /><span><h1>{g.name}</h1><small>{groupCrowd(g)}</small></span></span></Go>
       <div className="s-portas">{DOORS.map(([to, label, icon]) => <Go key={label} to={`/grupos/${g.id}${to}`}><Icon as={icon} size={20} /><span>{t(label)}</span></Go>)}</div>
       {list}</>}</nav>
     {children}
