@@ -32,3 +32,20 @@ test('ampliação de valores da marca exige revisão específica, origem fixada,
  assert.equal(verifyReview({...branding,changed:'core/types.ts'},brandingApproval,now),false);
  for(const path of ['core/store.ts','core/schema.ts','server/storage.ts','server/storageSecurity.ts','db/migrations/001.sql','schema/a.sql'])assert.equal(verifyReview({...branding,changed:branding.changed+'\n'+path},brandingApproval,now),false);
 });
+
+const stageFrom='9f22da82f7b7ad2298e04084d19c2c9f7288e284';
+const stageChange={from:stageFrom,to,changed:['core/store.ts','core/types.ts','server/releaseActivation.ts','server/releaseActivation.test.ts','scripts/staged-release-ops.sh'].join('\n')};
+const stageApproval={...valid,from:stageFrom,classification:'logical-row-extension-staged-v1',rollback:'staged-before-write-forward-only-after',ticket:'PR-519'};
+test('transição lógica faseada só é permitida a partir da versão legada exata',()=>{
+ assert.equal(verifyReview(stageChange,stageApproval,now),true);
+ assert.equal(verifyReview({...stageChange,from},{...stageApproval,from},now),false);
+ for(const p of ['server/storage.ts','core/schema.ts','db/migrations/change.sql','core/store.ts']){
+   assert.equal(verifyReview({...stageChange,changed:stageChange.changed+'\n'+p},stageApproval,now),false);
+ }
+ for(const p of ['core/store.ts','core/types.ts','server/releaseActivation.ts','server/releaseActivation.test.ts','scripts/staged-release-ops.sh']){
+   assert.equal(verifyReview({...stageChange,changed:stageChange.changed.split('\n').filter(x=>x!==p).join('\n')},stageApproval,now),false);
+ }
+ assert.equal(verifyReview(stageChange,{...stageApproval,rollback:undefined},now),false);
+ assert.equal(verifyReview(stageChange,{...stageApproval,to:'c'.repeat(40)},now),false);
+ assert.equal(verifyReview(stageChange,{...stageApproval,expiresAt:now},now),false);
+});

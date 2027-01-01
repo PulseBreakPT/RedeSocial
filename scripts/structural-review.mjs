@@ -1,6 +1,6 @@
 // Verificação de uma revisão operacional específica, executada pelo administrador do VPS.
 // Não gera aprovações: a autorização tem de existir fora do checkout, em ficheiro privado de root.
-// Alterações do motor de armazenamento, esquema ou dados continuam sempre bloqueadas.
+// Alterações do motor de armazenamento, esquema físico ou migrações continuam bloqueadas.
 // Revisões da fronteira de segurança do armazenamento exigem classificação própria e autorização exata.
 import { constants, openSync, fstatSync, readFileSync, closeSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -18,7 +18,10 @@ export function verifyReview({from,to,changed}, record, now=Date.now()) {
   // Caso fechado de ampliação da marca: prova de ida/volta com o SHA legado efetivo.
   // Não é uma classificação genérica de alterações a enums; exige nova revisão noutro ponto de partida.
   const brandingOnly=typesOnly && from==='8121e6dde68f1548a2cae80d8ebc3fa8f504fc6c' && changed.split('\n').includes('scripts/branding-rollback.test.mjs') && record.rollback==='legacy-json-preserved-with-visual-fallback';
-  if (!(typesOnly && record.classification==='optional-json-fields-only') && !(boundaryOnly && record.classification==='storage-boundary-validation-only') && !(brandingOnly && record.classification==='append-only-branding-values-v1')) return false;
+  // Transição única do PR #514: novos índices em memória e linhas JSON lógicas.
+  // Exige publicador faseado instalado pelo administrador; não autoriza downgrade após ativação.
+  const stageOnly=from==='9f22da82f7b7ad2298e04084d19c2c9f7288e284' && structural.length===2 && structural.includes('core/store.ts') && structural.includes('core/types.ts') && ['server/releaseActivation.ts','server/releaseActivation.test.ts','scripts/staged-release-ops.sh'].every(x=>changed.split('\n').includes(x)) && record.rollback==='staged-before-write-forward-only-after';
+  if (!(stageOnly && record.classification==='logical-row-extension-staged-v1') && !(typesOnly && record.classification==='optional-json-fields-only') && !(boundaryOnly && record.classification==='storage-boundary-validation-only') && !(brandingOnly && record.classification==='append-only-branding-values-v1')) return false;
   if (typeof record.ticket!=='string' || !/^PR-[1-9][0-9]{0,8}$/.test(record.ticket)) return false;
   if (!Number.isSafeInteger(record.expiresAt) || record.expiresAt<=now || record.expiresAt>now+2*3600000) return false;
   return true;
@@ -35,7 +38,8 @@ export function readRootReview(path) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const [from,to,changed,file]=process.argv.slice(2);
-    if(!verifyReview({from,to,changed},readRootReview(file))) throw Error('Revisão em falta ou incompatível.');
-    process.stdout.write('Revisão estrutural específica válida.\n');
+    const record=readRootReview(file);
+    if(!verifyReview({from,to,changed},record)) throw Error('Revisão em falta ou incompatível.');
+    process.stdout.write(record.classification==='logical-row-extension-staged-v1'?'Revisão estrutural faseada específica válida.\n':'Revisão estrutural específica válida.\n');
   } catch { process.stderr.write('Alteração estrutural exige revisão e estratégia de migração.\n');process.exitCode=1; }
 }

@@ -39,6 +39,7 @@ import { raiseSecuritySignal } from '../core/opsAdmin';
 import { recoveryDeliveryMetrics } from './recoveryDeliveryMetrics';
 import { disk, postgres, sqlite, type Change } from './storage';
 import { assertPrivateStorage } from './storageSecurity';
+import { releaseActivated } from './releaseActivation';
 import { forecaster } from '../core/weather';
 import { effectiveUpload } from '../core/adminConfig';
 import {publicIce,sessionIce} from './ice';
@@ -48,7 +49,7 @@ import { assertWebConfig, canonicalOrigin, clientIP, formContent, jsonContent, p
 const STATUS = { invalido: 400, entrar: 401, proibido: 403, nada: 404, limite: 429, conflito: 409 } as const;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.ico': 'image/x-icon' };
 
-export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai']; weather?: Env['weather'] } = {}) {
+export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai']; weather?: Env['weather']; releaseReady?: () => boolean } = {}) {
   const backend=selectDatabaseBackend(cfg);
   if(cfg.bindHost&&!['127.0.0.1','::1','0.0.0.0','::'].includes(cfg.bindHost))throw new Error('LARGO_BIND_HOST deve ser um endereço local ou wildcard explícito.');
   const origin = assertWebConfig(cfg),reviewScope=reviewCookieScope(cfg,origin),publicRoot=publicRootConfig(cfg,origin),codeDigest=otpDigest(cfg.otpKey),totpProtection=protectTotp(cfg.totpKey,[cfg.otpKey,cfg.backupKey]);
@@ -56,12 +57,16 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   if(cfg.production&&cfg.otpKey===undefined)console.warn('LARGO_OTP_KEY não configurada; códigos temporários não sobrevivem a reinícios.');
   // ---------- dados ----------
   let queue: Change[] = [], busy: Promise<void> | undefined, closed = false;
+  // Durante o ensaio o VAPID pode gerar uma linha em memória. Não a grava,
+  // não executa tarefas de fundo e não aceita pedidos da aplicação.
+  let released = !cfg.releaseStage, accepting = false;
+  const releaseReady = () => !cfg.releaseStage || (services.releaseReady ?? (()=>releaseActivated(cfg.releaseStage!)))();
   const wrote = (table: string, id: string, row: unknown) => { queue.push({ table, id, json: row === null ? null : JSON.stringify(row) }); };
   assertPrivateStorage(cfg);
   const pg = backend==='postgresql' ? await postgres(cfg) : undefined, store = pg?.store ?? await sqlite(cfg.dir), files = pg && cfg.mediaInDb ? pg.files : disk(cfg.media), db = createDb(wrote), vault = createVault(wrote);
   await store.load((t, row) => { const table = t.startsWith('s_') ? (vault as never as Record<string, { load(r: unknown): void }>)[t.slice(2)] : tableOf(db, t); const k = table && modern(t, row); if (k) table.load(k as never); });
   /** Se a gravação falhar o processo termina: mais vale reiniciar com o que está gravado do que responder com dados que se vão perder. */
-  const settle = async (): Promise<void> => { while (!closed && (queue.length || busy)) { if (busy) { await busy; continue; } const list = queue; queue = []; busy = store.save(list).catch((e) => { console.error('Falha ao gravar dados',internalFault(e,'','gravar')); process.exit(1); }).finally(() => { busy = undefined; }); await busy; } };
+  const settle = async (): Promise<void> => { if(!released)return; while (!closed && (queue.length || busy)) { if (busy) { await busy; continue; } const list = queue; queue = []; busy = store.save(list).catch((e) => { console.error('Falha ao gravar dados',internalFault(e,'','gravar')); process.exit(1); }).finally(() => { busy = undefined; }); await busy; } };
 
   // ---------- pessoas ligadas ----------
   const live = new Map<string, Set<WebSocket>>(), bySession = new Map<string, Set<WebSocket>>(), gone = new Map<string, NodeJS.Timeout>();
@@ -265,6 +270,13 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
         const {url,path}=requestTarget(q.url,origin), tls=secureTransport(q,cfg);
         if(secure&&!tls){if(q.method==='GET'||q.method==='HEAD'){r.writeHead(308,{location:`${origin}${url.pathname}${url.search}`});r.end();return;}throw new Fault('Usa uma ligação HTTPS segura.','proibido');}
         if(secure)r.setHeader('strict-transport-security','max-age=31536000');
+        if(!accepting){
+          // A sonda de compilação continua a poder verificar a página estática.
+          if(path==='/entrar'&&(q.method==='GET'||q.method==='HEAD'))return site(q,r,path);
+          r.setHeader('retry-after','5');
+          if(path==='/saude'&&(q.method==='GET'||q.method==='HEAD'))return json(r,503,{ok:false,staged:true});
+          return json(r,503,{error:'O serviço está a atualizar. Tenta novamente.',code:'servidor'});
+        }
         if(path==='/transparencia.json' && q.method==='GET') return json(r,200,annualReport(ctx()));
         if(path==='/saude'){if(q.method!=='GET'&&q.method!=='HEAD')throw new Fault('Método inválido.');return json(r,200,{ok:true});}
         if(path.startsWith('/api/'))return await api(q,r,path,url);
@@ -285,11 +297,11 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   const connections = new Map<WebSocket,{user:string;session:string}>(), authorisedSocket=(w:WebSocket)=>{const c=connections.get(w),s=c&&vault.sessions.get(c.session),u=c&&db.users.get(c.user);return !!c&&!!s&&s.user===c.user&&sessionValid(s,Date.now())&&active(ctx(c.user),u)&&!adultBetaRestricted(ctx(c.user),u)&&!u.memorial;};
   const refuse=(socket:import('node:stream').Duplex,code:number,label:string)=>{beatOf(0,code);socket.end(`HTTP/1.1 ${code} ${label}\r\nConnection: close\r\n\r\n`);};
   server.on('upgrade',(q,socket,head)=>{track((async()=>{
-    if(draining){refuse(socket,503,'Service Unavailable');return;}
+    if(draining||!accepting){refuse(socket,503,'Service Unavailable');return;}
     const {path,url}=requestTarget(q.url,origin);if(path!=='/api/vivo'||url.search||!allowedOrigin(q)||(secure&&!secureTransport(q,cfg))){refuse(socket,401,'Unauthorized');return;}
     try{hit(`ws:${ipOf(q)}`,60,MIN);}catch{refuse(socket,429,'Too Many Requests');return;}
     const s=await sessionOf(vault,tokens(q)[0],Date.now()),u=s&&db.users.get(s.user);if(!s||!active(ctx(s.user),u)||adultBetaRestricted(ctx(s.user),u)||u.memorial){refuse(socket,401,'Unauthorized');return;}
-    if(draining){refuse(socket,503,'Service Unavailable');return;}
+    if(draining||!accepting){refuse(socket,503,'Service Unavailable');return;}
     if((bySession.get(s.id)?.size??0)>=4||(live.get(s.user)?.size??0)>=12||connections.size>=10000){refuse(socket,429,'Too Many Requests');return;}
     wss.handleUpgrade(q,socket,head,w=>connect(w,s.user,s.id));
   })().catch(()=>{socket.destroy();}));});
@@ -299,21 +311,36 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     w.on('close', () => { connections.delete(w); bySession.get(session)?.delete(w); if (!bySession.get(session)?.size) bySession.delete(session); const l = live.get(me); l?.delete(w); if (l?.size) return; live.delete(me); if (db.users.has(me)) { db.users.patch(me, { seen: Date.now() }); presence(me); } if(!draining)gone.set(me, setTimeout(() => { gone.delete(me); dropFromRooms(ctx(me), me); void settle(); }, 20_000).unref()); void settle(); });
   }
   let nextReview=0;
-  const beat = setInterval(() => { for (const w of wss.clients as Set<WebSocket & { alive?: boolean }>) { if (!authorisedSocket(w)) { w.close(4001); continue; } if (w.alive === false) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 25_000), clock = setInterval(() => { tick(as(ctx(), 'sistema')); recoveryDelivery.flush();
+  const beat = setInterval(() => { for (const w of wss.clients as Set<WebSocket & { alive?: boolean }>) { if (!authorisedSocket(w)) { w.close(4001); continue; } if (w.alive === false) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 25_000), clock = setInterval(() => { if(!accepting)return; tick(as(ctx(), 'sistema')); recoveryDelivery.flush();
     if(process.env.LARGO_INACTIVE_CLEANUP==='1' && cfg.smtp && Date.now()>=nextReview){
       nextReview=Date.now()+86400000;
       void inactiveAccounts(as(ctx(),'sistema'),vault,deliver).then(settle).catch(()=>console.error('Falha na revisão de contas inativas.'));
     }
     sweepVault(vault, Date.now()); void reservedAlerts.tick(as(ctx(),'sistema')).catch(()=>console.error('Falha na fila reservada de alertas.')); void settle(); }, 15_000);
-  // Ao reiniciar ninguém está em chamada: as que ficaram abertas terminam.
-  for (const m of db.roomMembers.all()) dropFromRooms(ctx(m.user), m.user); await settle();
-  void reservedAlerts.tick(as(ctx(),'sistema')).catch(()=>console.error('Falha na fila reservada de alertas.'));
+  // A primeira escrita do candidato só acontece após o marcador de ativação.
+  // O modo normal mantém a inicialização anterior, antes de abrir o socket.
+  let activation:Promise<void>|undefined;
+  const activate=()=>{
+    if(draining||activation||!releaseReady())return activation;
+    released=true;
+    activation=(async()=>{
+      for(const m of db.roomMembers.all())dropFromRooms(ctx(m.user),m.user);
+      await settle();
+      if(!draining){void reservedAlerts.tick(as(ctx(),'sistema')).catch(()=>console.error('Falha na fila reservada de alertas.'));accepting=true;}
+    })();
+    return activation;
+  };
+  if(!cfg.releaseStage||releaseReady())await activate();
   await warmLoginDummy(ext.hash);
   await new Promise<void>((ok, no) => { server.once('error', no); server.listen({port:cfg.port,host:cfg.bindHost}, () => ok()); });
+  const activationPoll=cfg.releaseStage&&!accepting?setInterval(()=>{
+    if(accepting){clearInterval(activationPoll);return;}
+    void activate()?.catch(()=>{console.error('Falha na ativação da versão aprovada.');process.exit(1);});
+  },250).unref():undefined;
   function stop():Promise<void>{
     if(stopping)return stopping;
     draining=true;
-    clearInterval(beat);clearInterval(clock);gone.forEach(t=>clearTimeout(t));gone.clear();
+    clearInterval(beat);clearInterval(clock);clearInterval(activationPoll);gone.forEach(t=>clearTimeout(t));gone.clear();
     // Node >=22: close deixa terminar os pedidos ativos e rejeita novas ligações.
     // closeAllConnections interromperia pedidos já em curso.
     const httpClosed=new Promise<void>((ok,no)=>server.close(e=>e?no(e):ok()));
@@ -327,6 +354,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
         })),
       ]);
       await Promise.all(inflight);
+      await activation;
       await settle();closed=true;await store.close();
     })();
     return stopping;
