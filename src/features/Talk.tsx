@@ -7,7 +7,7 @@ import type { Chat } from '../../core/types';
 import { useGet } from '../api/queries';
 import { typing } from '../layout/live';
 import { t } from '../lib/i18n';
-import { deckTheme, night } from '../theme/themes';
+import { deckTheme, liquid, night } from '../theme/themes';
 import { c } from '../theme/tokens.stylex';
 import { Button, Go, Icon, IconButton, iconLink } from '../ui/controls';
 import { Faces } from '../ui/Faces';
@@ -17,10 +17,11 @@ import { newChat } from './forms';
 import { openChat } from './dock-state';
 import { Near } from './Near';
 import { INK } from './rows';
+import { bloom } from '../ui/bloom';
 import './desk.css';
 
 export const DESK = { ...INK, '--deck': c.deck, '--solid': c.solid, '--on-solid': c.onSolid, '--float': c.float } as CSSProperties;
-const deck = stylex.props(deckTheme).className ?? '', dark = stylex.props(night).className ?? '';
+const deck = stylex.props(deckTheme).className ?? '', dark = stylex.props(night).className ?? '', agua = stylex.props(liquid).className ?? '';
 const usual = (x: Chat) => !x.request && !x.archived && !x.locked;
 
 type Seen = 'todas' | 'porler' | 'grupos';
@@ -33,7 +34,7 @@ export function Talk({ count, slim }: { count: number; /** Já há conversas abe
     <button type="button" data-moldura popoverTarget="conversas" data-conversas data-fina={slim || undefined} data-curta={home ? undefined : ''} className={`d-pilula ${deck}`} style={DESK} aria-label={count ? t('Conversas, {n} por ler', { n: count }) : t('Conversas')}>
       <Icon as={MessageCircle} size={22} /><span className="d-rotulo">{t('Mensagens')}</span><span className="d-caras"><Faces who={faces} size={28} on="deck" /></span>
     </button>
-    <section ref={box} id="conversas" popover="auto" aria-label={t('Conversas')} className="d-caixa d-fundo" style={DESK} onToggle={(e) => setOpen(e.newState === 'open')}>
+    <section ref={box} id="conversas" popover="auto" aria-label={t('Conversas')} className={`d-caixa d-fundo ${agua}`} style={DESK} onToggle={(e) => { const on = e.newState === 'open', r = e.currentTarget.parentElement?.querySelector('[data-conversas]')?.getBoundingClientRect(); setOpen(on); if (r) bloom(e.currentTarget, { x: r.left, y: r.top, w: r.width, h: r.height }, on); }}>
       {open && <>
         <header className={`d-cimo ${dark}`} style={DESK}><div><h2>{t('Mensagens')}</h2><IconButton label={t('Nova conversa')} icon={SquarePen} size={19} onClick={() => { shut(); newChat(openChat); }} /><Go to="/mensagens" aria-label={t('Abrir em página inteira')} data-dica={t('Abrir em página inteira')} style={iconLink} onClick={shut}><Icon as={Maximize2} size={18} /></Go><IconButton label={t('Fechar')} icon={ChevronDown} onClick={shut} /></div>
           <div role="group" aria-label={t('Que conversas mostrar')}>{views.map(([k, name, n]) => <button key={k} type="button" aria-pressed={seen === k} onClick={() => setSeen(k)}>{name}{!!n && <b>{n}</b>}</button>)}</div></header>

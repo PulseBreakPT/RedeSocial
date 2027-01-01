@@ -16,7 +16,7 @@ import { plural } from '../../lib/util';
 import { night } from '../../theme/themes';
 import { Avatar, Icon } from '../../ui/controls';
 import { Dialog } from '../../ui/Dialog';
-import { Menu, Row } from '../../ui/kit';
+import { Menu, type Items } from '../../ui/kit';
 import { show } from '../../ui/modal';
 import { Photo } from '../../ui/media';
 import { toast } from '../../ui/toast';
@@ -115,8 +115,8 @@ function StudioEditor({ link, edit, join, answer, room: into, onClose: closeEdit
         aria-pressed={i === tone} style={ground(i)} onClick={() => { set({ tone: i }); close(); }} />)}
     </div>
   </Dialog>);
-  const model = () => show((close) => <Dialog title={t('Começar de um modelo')} onClose={close}><ul>{MODELS.map(([name, l]) => <Row key={name} flat title={t(name)} sub={l.map(([k]) => t(k)).join(', ')} onClick={() => { close(); setWork((o) => ({ ...o, items: [...o.items, ...l.map(([text, y, size]) => ({ id: nid(), kind: 'texto' as const, x: 0.5, turn: 0, ...lastText.get(), text: t(text), y, size }))].slice(0, MAX) })); }} />)}</ul></Dialog>);
-  const time = () => show((close) => <Dialog title={t('Quanto tempo fica à vista?')} onClose={close}><ul>{[undefined, 3, 5, 8, 12, 20].map((n) => <Row key={n ?? 0} flat title={n ? t('{n} segundos', { n }) : t('Automático')} sub={n === secs ? t('É como está agora') : n ? undefined : t('Mais tempo quando há mais para ler')} onClick={() => { set({ secs: n }); close(); }} />)}</ul></Dialog>);
+  const model = (): Items => MODELS.map(([name, l]) => ({ label: t(name), note: l.map(([k]) => t(k)).join(', '), icon: LayoutTemplate, run: () => setWork((o) => ({ ...o, items: [...o.items, ...l.map(([text, y, size]) => ({ id: nid(), kind: 'texto' as const, x: 0.5, turn: 0, ...lastText.get(), text: t(text), y, size }))].slice(0, MAX) })) }));
+  const time = (): Items => [undefined, 3, 5, 8, 12, 20].map((n) => ({ label: n ? t('{n} segundos', { n }) : t('Automático'), note: n ? undefined : t('Mais tempo quando há mais para ler'), icon: Timer, on: n === secs, run: () => set({ secs: n }) }));
   const add = useDo('addStory', { quiet: true }), fix = useDo('editStory', { quiet: true });
   useMark('data-historia', !away); useEffect(() => { if (!away) return dialog.current?.showModal(); flying++; return () => { flying--; }; }, [away]);
   useEffect(() => { const m = jobs.current; return () => { for (const url of m.keys()) setTimeout(() => URL.revokeObjectURL(url), 30_000); }; }, []);
@@ -264,7 +264,7 @@ function StudioEditor({ link, edit, join, answer, room: into, onClose: closeEdit
             <Tec icon={PenLine} name={t('Desenhar')} onClick={() => { setSel(''); setTool('desenho'); }} />
             <Tec icon={Music} name={t('Música')} on={!!music || tool === 'musica'} onClick={() => flip('musica')} />
             {media ? <Tec icon={Blend} name={t('Filtros')} on={!!media.filter || tool === 'filtros'} onClick={() => flip('filtros')} /> : <Tec icon={Palette} name={t('Mudar o fundo')} short={t('Fundo')} onClick={chooseBackground} />}
-            <Menu label={t('Mais')} items={() => [dirty && { label: t('Ver como fica'), note: t('Toca no ecrã para voltar'), icon: Eye, run: () => { setSel(''); setPeek(true); } }, items.length < MAX - 3 && { label: t('Começar de um modelo'), icon: LayoutTemplate, run: model }, media?.kind !== 'video' && { label: t('Tempo no ecrã'), note: secs ? t('{n} segundos', { n: secs }) : t('Automático'), icon: Timer, run: time }, media && { label: media.kind === 'video' ? t('Cortar, legendas e descrição') : t('Descrição'), icon: ScanText, run: () => void (async () => { try { const m = await real(media); editMedia({ ...media, ...m }, (x) => { jobs.current.delete(media.id); set({ media: x }); }, false, false); } catch { /* o aviso já apareceu */ } })() }, (media?.kind === 'video' || !!music) && { label: muted ? t('Ligar o som') : t('Desligar o som'), icon: muted ? Volume2 : VolumeX, run: () => setMuted(!muted) }, { label: ai ? t('Tirar «Feito com IA»') : t('Marcar como feito com IA'), icon: Bot, run: () => set({ ai: !ai }) }, dirty && !edit && { label: t('Guardar rascunho'), icon: Copy, run: () => void save() }].filter((x) => !!x)} trigger={(openMenu, on) => <Tec icon={Ellipsis} name={t('Mais')} open={on} onClick={openMenu} />} />
+            <Menu label={t('Mais')} items={() => [dirty && { label: t('Ver como fica'), note: t('Toca no ecrã para voltar'), icon: Eye, run: () => { setSel(''); setPeek(true); } }, items.length < MAX - 3 && { label: t('Começar de um modelo'), icon: LayoutTemplate, more: model() }, media?.kind !== 'video' && { label: t('Tempo no ecrã'), note: secs ? t('{n} segundos', { n: secs }) : t('Automático'), icon: Timer, more: time() }, media && { label: media.kind === 'video' ? t('Cortar, legendas e descrição') : t('Descrição'), icon: ScanText, run: () => void (async () => { try { const m = await real(media); editMedia({ ...media, ...m }, (x) => { jobs.current.delete(media.id); set({ media: x }); }, false, false); } catch { /* o aviso já apareceu */ } })() }, (media?.kind === 'video' || !!music) && { label: muted ? t('Ligar o som') : t('Desligar o som'), icon: muted ? Volume2 : VolumeX, run: () => setMuted(!muted) }, { label: ai ? t('Tirar «Feito com IA»') : t('Marcar como feito com IA'), icon: Bot, run: () => set({ ai: !ai }) }, dirty && !edit && { label: t('Guardar rascunho'), icon: Copy, run: () => void save() }].filter((x) => !!x)} trigger={(openMenu, on) => <Tec icon={Ellipsis} name={t('Mais')} open={on} onClick={openMenu} />} />
           </div>}
           </div>
           <div className="h-pe" data-vazio={tool === 'texto' || tool === 'forma' || tool === 'desenho' || peek || undefined}>

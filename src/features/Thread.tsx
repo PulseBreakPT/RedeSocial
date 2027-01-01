@@ -34,7 +34,7 @@ import { themed } from './chat-themes';
 import { canCall } from './ChatInfo';
 import { openEmojis } from './abrirEmojis';
 import { openForward, openSafety, PollMaker, StickerPick, Unlock } from './chat-tools';
-import { GameIcon, openGames } from './Game';
+import { GameIcon, gameItems } from './Game';
 import { pickGif } from './GifPick';
 import { openPlanCall } from './PlannedCalls';
 import { openRecorder } from './Recorder';
@@ -250,7 +250,7 @@ export function Writer({ chat, secret, compact, submit, sendFiles, fix, reply, e
       <form ref={form} onSubmit={(e) => void go(e)} {...stylex.props(s.form)}>
         {!edit && !rec && <Menu label={t('Juntar à mensagem')} icon={Plus} items={() => [
           { label: t('Galeria'), tile: true, icon: Pic, run: () => void pick('image/*,video/*', true).then((l) => preview(l)) }, canRecord() && { label: t('Câmara'), tile: true, icon: Camera, run: () => openRecorder('video', (f) => void files([f])) }, { label: t('Ficheiro'), tile: true, icon: FileText, run: () => void pick('', true).then((l) => files(l, { asFile: true })) },
-          canRecord() && !secret && { label: t('Recado em vídeo'), tile: true, icon: CirclePlay, run: () => openRecorder('video', (f) => void note(f), true) }, !secret && { label: t('GIF'), tile: true, icon: ImagePlay, run: () => pickGif((gif) => submit({ gif, kind: 'gif' })) }, !secret && { label: t('Jogar'), tile: true, icon: GameIcon, run: () => openGames(id) }, !secret && canCall(chat) && { label: t('Marcar uma chamada'), icon: CalendarPlus, run: () => openPlanCall(id) },
+          canRecord() && !secret && { label: t('Recado em vídeo'), tile: true, icon: CirclePlay, run: () => openRecorder('video', (f) => void note(f), true) }, !secret && { label: t('GIF'), tile: true, icon: ImagePlay, run: () => pickGif((gif) => submit({ gif, kind: 'gif' })) }, !secret && { label: t('Jogar'), tile: true, icon: GameIcon, more: gameItems(id) }, !secret && canCall(chat) && { label: t('Marcar uma chamada'), icon: CalendarPlus, run: () => openPlanCall(id) },
           ...(secret ? [] : [{ label: t('Ver uma vez'), note: t('Desaparece depois de aberta'), icon: EyeOff, run: () => void pick('image/*,video/*').then((l) => preview(l, true)) }, ...(canPlace?[{ label: t('Onde estou'), tile: true, icon: MapPin, run: () => void place() }, { label: t('Mostrar onde ando, durante uma hora'), note: t('Só enquanto esta conversa estiver aberta'), icon: MapPin, run: () => void place(60) }]:[]), { label: t('Sondagem'), tile: true, icon: BarChart3, run: () => show((close) => <PollMaker onClose={close} onDone={(q, poll) => submit({ text: q, poll, kind: 'sondagem' })} />) }, { label: t('Autocolante'), tile: true, icon: Sticker, run: () => show((close) => <StickerPick onClose={close} onPick={(x) => submit({ text: x, kind: 'autocolante' })} onMedia={(m) => submit({ media: [m], kind: 'autocolante' })} />) }, { label: t('Agendar envio'), icon: CalendarClock, run: schedule }, { label: t('Sugerir respostas'), icon: ScanText, run: () => void suggest() }]),
           compact && { label: t('Emojis'), icon: Smile, run: () => openEmojis((x) => field.current?.insert(x), true) },
         ]} />}

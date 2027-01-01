@@ -15,14 +15,16 @@ html[data-tinta] * { view-transition-name: none !important; }
 html[data-tinta]::view-transition-old(root) { animation: none; } html[data-tinta]::view-transition-new(root) { animation: none; } html[data-tinta] *, html[data-tinta] *::before, html[data-tinta] *::after { transition: none !important; }
 
 /* Janelas */
-[data-folha]::backdrop { opacity: var(--fundo, 1); animation: m-fundo 400ms ease-out; } @keyframes m-fundo { from { opacity: 0; } }
+[data-folha]::backdrop, .jn-sombra { background: #0f111766; backdrop-filter: blur(2px); } [data-folha]::backdrop { opacity: var(--fundo, 1); animation: m-fundo 400ms ease-out; } [data-folha][data-herdada]::backdrop { animation-name: m-herda; } @keyframes m-herda { from { background: #0f111729; } } .jn-sombra { position: fixed; inset: 0; z-index: 58; pointer-events: none; } html[data-leve] :is([data-folha]::backdrop, .jn-sombra) { backdrop-filter: none; }
+/* Enquanto corre, a cor da peça enche também o que a superfície faz para fora da caixa. */
+[data-liquida] { box-shadow: 0 0 0 40px var(--agua, #0f1117) !important; } @keyframes m-fundo { from { opacity: 0; } }
 /* Entre fechar e sair da página, continua no mesmo sítio. */
 [data-folha][data-abriu]:not([open]) { display: block; position: fixed; inset: 0; z-index: 59; pointer-events: none; }
 [data-solta] > div { height: 100%; }
 @media (max-width: 640px) {
   [data-folha] > div > header { position: relative; touch-action: none; cursor: grab; }
   [data-folha] > div > header::before { content: ''; position: absolute; top: 6px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 99px; background: currentcolor; opacity: .4; }
-  [data-folha]:not([data-solta]) { max-height: calc(92dvh - var(--teclado, 0px)); margin-bottom: var(--teclado, 0px); }
+  [data-folha]:not([data-solta]) { max-height: calc(100dvh - 24px - var(--teclado, 0px)); margin-bottom: calc(var(--teclado, 0px) + max(8px, env(safe-area-inset-bottom))); }
 }
 
 /* Dentro de uma janela, as linhas de pessoas encostam à margem dela. */
