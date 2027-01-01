@@ -25,15 +25,15 @@ export const bp = stylex.defineConsts({
 });
 
 export const c = stylex.defineVars({
-  deck: 'light-dark(#ffffff, #0b0d12)',
-  deck2: 'light-dark(#edf1f8, #1c1f28)',
-  deck3: 'light-dark(#d6dae3, #363b47)',
-  wash: 'light-dark(#ffffff, #08090d)',
-  paper: 'light-dark(#ffffff, #141822)',
-  inset: 'light-dark(#f1f4fa, #1c212c)',
-  hover: 'light-dark(#e6ebf5, #282e3b)',
-  edge: 'light-dark(#d8dde6, #343a47)',
-  rule: 'light-dark(#e0e6f0, #262c38)',
+  deck: 'light-dark(#ffffff, #050609)',
+  deck2: 'light-dark(#f3f5fa, #101217)',
+  deck3: 'light-dark(#d6dae3, #282c35)',
+  wash: 'light-dark(#ffffff, #020304)',
+  paper: 'light-dark(#ffffff, #0b0d13)',
+  inset: 'light-dark(#f5f8fc, #11141b)',
+  hover: 'light-dark(#eef1f8, #1b1f28)',
+  edge: 'light-dark(#e4e8ee, #272b35)',
+  rule: 'light-dark(#eaeef5, #191d25)',
   field: 'light-dark(#7f8593, #8b91a0)',
   ink: 'light-dark(#14171f, #eff1f6)',
   second: 'light-dark(#383d49, #dfe2ea)',
@@ -46,7 +46,7 @@ export const c = stylex.defineVars({
   actHover: 'light-dark(#1f49c8, #2f57d8)',
   onAct: '#ffffff',
   link: 'light-dark(#2a5cea, #a0b6f6)',
-  soft: 'light-dark(#e9effe, #1f2944)',
+  soft: 'light-dark(#f0f4fe, #171e32)',
   like: 'light-dark(#d42a55, #ff7393)',
   live: 'light-dark(#127a44, #43cf89)',
   saved: 'light-dark(#a86400, #f2b93b)',
@@ -56,7 +56,7 @@ export const c = stylex.defineVars({
 
 // Os botões que dizem sim e não. A mesma luz, saturação e contraste do azul (`solid`), só com outro tom; no verde é o máximo que o ecrã mostra.
 export const say = stylex.defineConsts({
-  yes: 'light-dark(#01702f, #017a35)', yesHover: 'light-dark(#015c26, #01692c)', no: 'light-dark(#d30022, #db2630)', noHover: 'light-dark(#af011b, #c41525)', noSoft: 'light-dark(#feeae7, #452422)',
+  yes: 'light-dark(#01702f, #017a35)', yesHover: 'light-dark(#015c26, #01692c)', no: 'light-dark(#d30022, #db2630)', noHover: 'light-dark(#af011b, #c41525)', noSoft: 'light-dark(#fef1ef, #331b19)',
 });
 
 export const font = stylex.defineConsts({

@@ -1,11 +1,11 @@
 /* Os motivos de uma denúncia, em quadros; depois, o caminho que o caso faz. */
 .dn-titulo { font: 700 25px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.045em; }
 .x-razoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.x-razoes button { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; width: 100%; height: 100%; min-height: 84px; padding: 12px; border-radius: 16px; background: light-dark(#f4f6f9, #23262f); color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.25; text-align: left; transition: background-color .24s, color .24s; }
+.x-razoes button { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; width: 100%; height: 100%; min-height: 84px; padding: 12px; border-radius: 16px; background: light-dark(#f8f9fb, #16181d); color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.25; text-align: left; transition: background-color .24s, color .24s; }
 .x-razoes button:hover { background: var(--selo); color: var(--selo-t); } .x-razoes button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .x-razoes li:last-child:nth-child(3n+1) { grid-column: 1 / -1; } .x-razoes li:last-child:nth-child(3n+1) button { flex-direction: row; justify-content: flex-start; align-items: center; gap: 8px; min-height: 60px; }
 @media (max-width: 640px) { .x-razoes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .x-razoes button { min-height: 76px; gap: 12px; } }
 .dn-passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.dn-passos li { position: relative; display: grid; align-content: start; gap: 4px; padding-top: 24px; line-height: 1.35; } .dn-passos li:not(:last-child)::before { content: ''; position: absolute; top: 15px; left: 40px; right: 0; height: 2px; border-radius: 99px; background: light-dark(#dfe3ea, #373c48); }
-.dn-passos i { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: light-dark(#e4e7ee, #2b2f3a); font-size: 14px; font-style: normal; font-weight: 700; } .dn-passos [data-feito] i { background: #0f7a43; color: #fff; }
+.dn-passos li { position: relative; display: grid; align-content: start; gap: 4px; padding-top: 24px; line-height: 1.35; } .dn-passos li:not(:last-child)::before { content: ''; position: absolute; top: 15px; left: 40px; right: 0; height: 2px; border-radius: 99px; background: light-dark(#e9ecf1, #292d36); }
+.dn-passos i { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: light-dark(#edeff3, #1d2027); font-size: 14px; font-style: normal; font-weight: 700; } .dn-passos [data-feito] i { background: #0f7a43; color: #fff; }
 .dn-passos small { color: light-dark(#565b68, #c0c5d1); font-size: 13px; }

@@ -25,7 +25,7 @@ article[data-p] > div { --lado: 16px; padding-bottom: 4px; }
 
 /* A resposta: a cara fica por baixo da de quem publicou. */
 [data-conteudo]:has(> [data-vez]) > div:first-of-type { position: relative; }
-[data-conteudo]:has(> [data-vez]) > div:first-of-type::before { content: ''; position: absolute; left: calc(var(--lado) - 33px); top: 24px; bottom: 2px; width: 2px; border-radius: 99px; background: light-dark(#e1e3e8, #444); }
+[data-conteudo]:has(> [data-vez]) > div:first-of-type::before { content: ''; position: absolute; left: calc(var(--lado) - 33px); top: 24px; bottom: 2px; width: 2px; border-radius: 99px; background: light-dark(#ebecef, #444); }
 [data-resposta] { position: relative; align-items: flex-start; gap: 8px; padding: 4px 0 8px var(--lado); min-height: 44px; }
 [data-resposta] > :first-child { margin-left: -44px; margin-right: 8px; }
 [data-resposta] > span:last-child > span:first-child { padding: 0; background: none; font-size: .875rem; line-height: 1.45; }
@@ -41,10 +41,10 @@ article[data-p] > div { --lado: 16px; padding-bottom: 4px; }
   [data-interacoes] [role=group] button { flex-shrink: 1; }
 }
 @media (hover: hover) and (pointer: fine) {
-  [data-interacoes] [data-comentar]:hover, [data-interacoes] [data-comentar][aria-expanded=true] { color: light-dark(#2a5cea, #aec1f7); background: light-dark(#edf2ff, #23325b); }
-  [data-interacoes] [data-gostar]:hover { color: light-dark(#ba1c4b, #ff86a4); background: light-dark(#fff0f4, #492236); }
-  [data-interacoes] [data-guardar]:hover { color: light-dark(#905400, #f8cb6a); background: light-dark(#fff6e3, #463522); }
-  [data-responder]:hover > span:last-child { background-color: light-dark(#e0e4eb, #2b2f3a); }
+  [data-interacoes] [data-comentar]:hover, [data-interacoes] [data-comentar][aria-expanded=true] { color: light-dark(#2a5cea, #aec1f7); background: light-dark(#f3f6ff, #1e2b4d); }
+  [data-interacoes] [data-gostar]:hover { color: light-dark(#ba1c4b, #ff86a4); background: light-dark(#fff5f8, #371a29); }
+  [data-interacoes] [data-guardar]:hover { color: light-dark(#905400, #f8cb6a); background: light-dark(#fff9ec, #342719); }
+  [data-responder]:hover > span:last-child { background-color: light-dark(#eaedf1, #1d2027); }
 }
 @media (max-width: 640px) {
   article[data-p] > div { --lado: 16px; }

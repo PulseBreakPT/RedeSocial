@@ -15,6 +15,7 @@ import { sweepCafes } from './cafe';
 import { nudgeEvents, remindEvents, repeatEvents, rescueEvents } from './events';
 import { closePolls, fond, releasePosts, remindSaved, allowsPostPlace } from './posts';
 import { endPauses, mapPlace } from './people';
+import { turnAsks } from './ask';
 import { remindMentors, sweepMentors } from './mentoria';
 import { sweepGuests, sweepOuts } from './visita';
 import { sweepRooms } from './rooms';
@@ -52,4 +53,4 @@ const lastSlow = new WeakMap<object, number>();
 function slow(x: Ctx) { if ((lastSlow.get(x.db) ?? 0) > x.now - HOUR) return; lastSlow.set(x.db, x.now); hushEventChats(x); endWaits(x); handOver(x); nudgeCapsules(x); closeChallenges(x); askEndings(x); }
 /** O acesso caduca imediatamente; o ciclo remove a localização persistida, no máximo no ciclo seguinte. */
 export function expirePlaces(x:Ctx) { for(const u of x.db.users.all())if(u.place&&!mapPlace(x,u)){x.db.users.patch(u.id,{place:undefined});changed(x,[u.id,...friendIds(x,u.id)],'people','me');} }
-export function tick(x: Ctx) { for (const job of [releasePosts, closePolls, remindSaved, releaseMessages, closeChatPolls, remindCalls, rescueEvents, remindEvents, nudgeEvents, repeatEvents, sweepCafes, openCapsules, remindCountdowns, closeStories, sweepGuests, sweepRooms, sweepOuts, sweepMentors, remindMentors, endPauses, endBans, groupClock, slow, remindMarks, wakeNotices, tickOps, expirePlaces, privacyRetention, daily]) try { job(x); } catch { console.error('Falha em tarefa',job.name); } }
+export function tick(x: Ctx) { for (const job of [releasePosts, closePolls, remindSaved, releaseMessages, closeChatPolls, remindCalls, rescueEvents, remindEvents, nudgeEvents, repeatEvents, sweepCafes, openCapsules, remindCountdowns, closeStories, sweepGuests, sweepRooms, sweepOuts, sweepMentors, remindMentors, turnAsks, endPauses, endBans, groupClock, slow, remindMarks, wakeNotices, tickOps, expirePlaces, privacyRetention, daily]) try { job(x); } catch { console.error('Falha em tarefa',job.name); } }

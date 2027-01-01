@@ -1,5 +1,5 @@
 /* A conversa: o chão, as bolhas e o campo de escrita. Chega só com as mensagens, para não pesar no arranque. */
-[data-conversa], .v-painel { --sala: light-dark(#eef2fa, #07090d); --papel: light-dark(#fff, #1f2430); --tinta: light-dark(#14171f, #f4f6f9); --apagada: light-dark(#565b68, #b0b0b0); --traco: light-dark(#dfe3eb, #2b2f3a); --azul: light-dark(#2a5cea, #a0b6f6); --sombra: 0 1px 1.5px light-dark(#14171f1a, #0006); }
+[data-conversa], .v-painel { --sala: light-dark(#f3f6fc, #020304); --papel: light-dark(#fff, #13161e); --tinta: light-dark(#14171f, #f4f6f9); --apagada: light-dark(#565b68, #b0b0b0); --traco: light-dark(#e9ecf1, #1d2027); --azul: light-dark(#2a5cea, #a0b6f6); --sombra: 0 1px 1.5px light-dark(#14171f1a, #0006); }
 /* Uma folha que encaixa por baixo da cabeça preta. */
 .b-folha { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: clip; border-radius: 24px 24px 0 0; background: var(--sala, var(--folha)); color: light-dark(#0f1117, #fff); }
 /* As mensagens do mesmo dia vão juntas, e o dia fica no topo enquanto se leem. */
@@ -33,16 +33,16 @@
 [data-voz] button[data-toca], [data-bolha] button[data-toca] { width: 44px; height: 44px; background: #2a5cea; color: #fff; } .b-minha.b-cheia button[data-toca] { background: #fff; color: #0f1117; }
 /* Uma chamada é um cartão: o que foi, quanto durou e voltar a ligar. */
 .b-chamada { align-self: flex-start; display: flex; align-items: center; gap: 8px; width: fit-content; max-width: min(86%, 360px); margin: 8px 0 0 38px; padding: 8px 8px 8px 12px; border-radius: 24px 24px 24px 6px; background: var(--papel); color: var(--tinta); box-shadow: var(--sombra); } .b-chamada[data-meu] { align-self: flex-end; margin-left: 0; border-radius: 24px 24px 6px 24px; }
-.b-chamada > i { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: light-dark(#d9f2e3, #12331f); color: light-dark(#0f6a3b, #6fd492); } .b-chamada[data-falhou] > i { background: light-dark(#fde3e8, #3d1620); color: light-dark(#b0183a, #ff9bae); }
+.b-chamada > i { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: light-dark(#e5f6ec, #0c2114); color: light-dark(#0f6a3b, #6fd492); } .b-chamada[data-falhou] > i { background: light-dark(#feecef, #2a0f16); color: light-dark(#b0183a, #ff9bae); }
 .b-chamada > span { display: grid; min-width: 96px; font-size: 16px; line-height: 1.3; } .b-chamada strong { font-weight: 600; } .b-chamada small { color: var(--apagada); font-size: 13px; font-variant-numeric: tabular-nums; }
-.b-chamada > button { min-height: 40px; margin-left: 4px; padding: 0 16px; border-radius: 99px; background: light-dark(#e4e8ef, #2b2f3a); color: var(--tinta); font-size: 14px; font-weight: 700; white-space: nowrap; transition: background-color .22s; } .b-chamada > button:hover { background: light-dark(#d5dae4, #3b3f4b); } .b-chamada > button:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.b-chamada > button { min-height: 40px; margin-left: 4px; padding: 0 16px; border-radius: 99px; background: light-dark(#edeff4, #1d2027); color: var(--tinta); font-size: 14px; font-weight: 700; white-space: nowrap; transition: background-color .22s; } .b-chamada > button:hover { background: light-dark(#d5dae4, #2d303a); } .b-chamada > button:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
 
 [data-pontos] { border-radius: 24px 24px 24px 6px; background: var(--papel); box-shadow: var(--sombra); }
 
 /* O princípio da conversa diz com quem se está a falar. */
 .b-inicio { display: grid; justify-items: center; gap: 4px; width: min(100%, 420px); margin: 16px auto 0; padding: 16px; border-radius: 24px; background: var(--papel); color: var(--tinta); box-shadow: var(--sombra); text-align: center; line-height: 1.4; }
 .b-inicio strong { margin-top: 8px; font: 700 25px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; } .b-inicio p { max-width: 320px; color: var(--apagada); font-size: 14px; }
-.b-inicio ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; } .b-inicio ul:empty { display: none; } .b-inicio li { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 99px; background: light-dark(#f1f3f7, #2b2f3a); font-size: 13px; font-weight: 600; }
+.b-inicio ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; } .b-inicio ul:empty { display: none; } .b-inicio li { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 99px; background: light-dark(#f5f7fa, #1d2027); font-size: 13px; font-weight: 600; }
 .b-inicio > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; } .b-inicio > .x-frases { margin-top: 0; }
 .b-inicio[data-curto] { margin-top: 8px; padding: 12px; } .b-inicio[data-curto] strong { font-size: 20px; }
 
@@ -50,7 +50,7 @@
 .b-fixa { position: absolute; inset: 12px 12px auto; z-index: 3; width: calc(100% - 24px); display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 12px; border-radius: 16px; background: var(--papel); color: var(--tinta); box-shadow: 0 0 0 1px var(--traco), 0 12px 24px -16px light-dark(#14171f66, #000); font-size: 14px; line-height: 1.35; text-align: left; transition: background-color .22s; }
 /* As mensagens passam por baixo dela, em vez de acabarem num corte. */
 .b-fixa ~ [role=log] { padding-top: 80px; scroll-padding-top: 80px; } .b-fixa ~ [role=log] .b-data { top: 64px; }
-.b-fixa:hover { background: light-dark(#f8f9fc, #23262f); } .b-fixa:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.b-fixa:hover { background: light-dark(#fafbfd, #16181d); } .b-fixa:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
 .b-fixa > span:first-child { align-self: stretch; display: grid; gap: 2px; width: 4px; min-height: 36px; } .b-fixa i { border-radius: 99px; background: var(--azul); opacity: .28; } .b-fixa i[data-esta] { opacity: 1; }
 .b-fixa > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .b-fixa b { display: block; color: var(--azul); font-size: 13px; font-weight: 700; } .b-fixa > svg { flex: none; color: var(--apagada); }
 
@@ -64,9 +64,9 @@
 .b-caixa { flex-shrink: 0; margin: 4px 16px max(16px, env(safe-area-inset-bottom)); border-radius: 24px; background: var(--papel); box-shadow: 0 0 0 1px var(--traco), 0 12px 32px -16px light-dark(#14171f4d, #000a); transition: box-shadow .26s; }
 .b-caixa:focus-within { box-shadow: 0 0 0 2px var(--azul), 0 12px 32px -16px light-dark(#14171f4d, #000a); }
 .b-caixa > form { padding: 6px; gap: 4px !important; } .b-caixa textarea, .b-caixa textarea:is(:hover, :focus, :focus-visible) { border-color: transparent; background: none; box-shadow: none; outline: none; padding-inline: 8px; }
-.b-caixa > form > span:first-child > button { background: light-dark(#e4e8ef, #2b2f3a); color: var(--tinta); } .b-caixa > form > span:first-child > button:hover { background: light-dark(#d5dae4, #3b3f4b); }
+.b-caixa > form > span:first-child > button { background: light-dark(#edeff4, #1d2027); color: var(--tinta); } .b-caixa > form > span:first-child > button:hover { background: light-dark(#d5dae4, #2d303a); }
 .b-caixa > div:not(.b-resposta) { padding: 8px 8px 4px 16px; } .b-enviar { animation: b-nasce .34s cubic-bezier(.3,.3,.1,1); } @keyframes b-nasce { from { scale: .5; opacity: 0; } }
-.b-resposta { display: flex; align-items: center; gap: 8px; margin: 6px 6px 0; padding: 8px 4px 8px 16px; border-radius: 16px; background: light-dark(#f1f3f7, #2b2f3a); font-size: 14px; line-height: 1.35; animation: b-sobe .24s cubic-bezier(.3,.3,.1,1); } @keyframes b-sobe { from { opacity: 0; translate: 0 8px; } }
+.b-resposta { display: flex; align-items: center; gap: 8px; margin: 6px 6px 0; padding: 8px 4px 8px 16px; border-radius: 16px; background: light-dark(#f5f7fa, #1d2027); font-size: 14px; line-height: 1.35; animation: b-sobe .24s cubic-bezier(.3,.3,.1,1); } @keyframes b-sobe { from { opacity: 0; translate: 0 8px; } }
 .b-resposta > svg { flex: none; } .b-resposta > span { flex: 1; min-width: 0; } .b-resposta strong { display: block; font-size: 13px; font-weight: 700; } .b-resposta span span { display: block; overflow: hidden; color: var(--tinta); text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .b-caixa { margin-inline: 8px; margin-bottom: max(8px, env(safe-area-inset-bottom)); } .b-chamada { margin-left: 0; } }
 @media (prefers-reduced-motion: reduce) { .b-enviar, .b-resposta { animation: none; } }

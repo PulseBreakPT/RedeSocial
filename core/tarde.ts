@@ -7,6 +7,7 @@ import { gestao } from './gestao';
 import { mod } from './modGestao';
 import { numeros } from './numeros';
 import { opsAdmin } from './opsGestao';
+import { perguntasEquipa } from './perguntas';
 import { staffAdminOps } from './staffAdmin';
 
-export const late = { ...adminRuleOps, ...accountCareOps, ...opsAdmin, ...mod, ...gestao, ...equipa, ...numeros, ...adminOps, ...staffAdminOps };
+export const late = { ...adminRuleOps, ...accountCareOps, ...opsAdmin, ...mod, ...gestao, ...equipa, ...numeros, ...adminOps, ...staffAdminOps, ...perguntasEquipa };

@@ -145,7 +145,7 @@ html[data-calmo='1'] :is(.m-titulo, .c-h1) > span { animation: none; }
 @media (prefers-reduced-motion: reduce) { [data-capa] img, :is(.m-titulo, .c-h1) > span { animation: none !important; } [data-capa]::after { display: none; } }
 
 /* A bolha das barras de valor: presa pelo bico, tomba para trás com a pressa do dedo. */
-.m-bolha { position: fixed; z-index: 70; min-width: 40px; padding: 4px 8px; border-radius: 8px; background: light-dark(#14171f, #f4f6f9); color: light-dark(#fff, #141822); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.4; text-align: center; pointer-events: none; transform-origin: 50% calc(100% + 6px); transform: translate(-50%, -100%) rotate(var(--tomba, 0deg)); animation: m-nasce 240ms cubic-bezier(.3,.3,.1,1); }
+.m-bolha { position: fixed; z-index: 70; min-width: 40px; padding: 4px 8px; border-radius: 8px; background: light-dark(#14171f, #f4f6f9); color: light-dark(#fff, #0b0d13); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.4; text-align: center; pointer-events: none; transform-origin: 50% calc(100% + 6px); transform: translate(-50%, -100%) rotate(var(--tomba, 0deg)); animation: m-nasce 240ms cubic-bezier(.3,.3,.1,1); }
 .m-bolha::after { content: ''; position: absolute; top: calc(100% - 4px); left: calc(50% - 4px); width: 8px; height: 8px; background: inherit; rotate: 45deg; }
 @keyframes m-nasce { from { opacity: 0; scale: .6; } } @media (prefers-reduced-motion: reduce) { .m-bolha { animation: none; } }
 /* Apertado, o botão do interruptor já se alarga: sente-se antes de largar. */
@@ -165,7 +165,7 @@ html:is([data-rumo=direita], [data-rumo=esquerda])::view-transition-old(root) { 
 html:not([data-leve]) [data-cobre][data-mar] { position: relative; } html:not([data-leve]) [data-cobre][data-mar]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .22; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 160px; }
 
 /* Nada aparece do nada. A caixa cresce com cantos redondos; o conteúdo antigo desaparece cedo e o novo já lá está quando ela chega. */
-::view-transition-group(ficha) { overflow: clip; border-radius: 16px; background: light-dark(#fff, #1f1f1f); box-shadow: 0 0 0 1px light-dark(#d5dae4, #373c48), 0 12px 32px #0003; }
+::view-transition-group(ficha) { overflow: clip; border-radius: 16px; background: light-dark(#fff, #111111); box-shadow: 0 0 0 1px light-dark(#d5dae4, #292d36), 0 12px 32px #0003; }
 /* A imagem nova já lá está, opaca, e a antiga desaparece por cima dela num instante. */
 ::view-transition-old(ficha), ::view-transition-old(foto) { z-index: 1; animation: sai 200ms ease-out both; mix-blend-mode: normal; } ::view-transition-new(ficha), ::view-transition-new(foto) { animation: none; mix-blend-mode: normal; } ::view-transition-new(ficha):only-child, ::view-transition-new(foto):only-child { animation: vem 240ms ease-out both; }
 /* Quando alguma coisa voa, a página à volta não anda: ao ir acende-se por trás, e ao voltar já lá está. */
@@ -173,7 +173,7 @@ html[data-voo][data-rumo=dentro]::view-transition-new(root) { animation: vem 240
 
 /* No telemóvel, abrir uma coisa põe a página nova por cima, vinda da direita, e a anterior recua devagar. Voltar é o mesmo filme ao contrário, e é também o que o dedo faz a partir da margem. */
 @media (max-width: 640px) {
-  html:is([data-rumo=dentro], [data-rumo=fora])::view-transition { background: light-dark(#ffffff, #0b0d12); }
+  html:is([data-rumo=dentro], [data-rumo=fora])::view-transition { background: light-dark(#ffffff, #050609); }
   html[data-rumo=dentro]:not([data-voo])::view-transition-new(root) { animation: m-entra 460ms cubic-bezier(.16,1,.3,1) both; }
   html[data-rumo=dentro]:not([data-voo])::view-transition-old(root) { animation: m-recolhe 460ms cubic-bezier(.16,1,.3,1) both; }
   html[data-rumo=fora]:not([data-voo])::view-transition-old(root) { z-index: 1; animation: m-entra 340ms cubic-bezier(.3,.3,.1,1) reverse both; }

@@ -18,5 +18,5 @@
 .r-fala { flex: 1; min-width: 0; font-size: 16px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; } .r-fala[data-apagado] { opacity: .6; } .r-fala > p { margin-top: 2px; }
 .r-quem { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-right: 4px; } .r-quem small b { color: var(--azul, var(--link)); font-weight: 700; } .r-quem small { color: var(--apoio, var(--second)); font-size: 13px; font-weight: 400; white-space: nowrap; }
 /* Quem publicou responde em destaque: é a voz que se procura na conversa. */
-[data-autor-responde] { margin: -8px 0 0 -12px; padding: 8px 12px; border-radius: 6px 16px 16px 16px; background: light-dark(#f1f3f7, #20242e); }
+[data-autor-responde] { margin: -8px 0 0 -12px; padding: 8px 12px; border-radius: 6px 16px 16px 16px; background: light-dark(#f5f7fa, #14161c); }
 @media (prefers-reduced-motion: reduce) { .r-caras button { animation: none; transition: none; } }

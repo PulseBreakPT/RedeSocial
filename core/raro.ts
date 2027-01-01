@@ -6,8 +6,9 @@ import { ligados } from './ligados';
 import { memorial } from './memorial';
 import { mentoria } from './mentoria';
 import { mesas, openTable, tableView } from './mesas';
+import { perguntas } from './perguntas';
 import { visita } from './visita';
 
 /** As regras e as cartas só chegam com isto: no arranque, um jogo de mesa mostra-se sem elas. */
 setTables({ openTable, tableView });
-export const rare = { ...activity, ...desafios, ...mesas, ...memorial, ...ligados, ...mentoria, ...visita };
+export const rare = { ...activity, ...desafios, ...mesas, ...memorial, ...ligados, ...mentoria, ...perguntas, ...visita };

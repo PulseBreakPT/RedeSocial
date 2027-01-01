@@ -1,7 +1,7 @@
 [data-area], [data-barra], [data-corpo], [data-abas], .x-palco {
-  --folha: light-dark(#fff, #141822);
-  --rio: light-dark(#f5f6f8, #0c0e13);
-  --linha: light-dark(#e5e7eb, #373c48);
+  --folha: light-dark(#fff, #0b0d13);
+  --rio: light-dark(#f8f9fa, #07080a);
+  --linha: light-dark(#edeff1, #292d36);
   --azul: light-dark(var(--marca), #aec1f7);
   --apoio: light-dark(#595d65, #c0c5d1);
 }

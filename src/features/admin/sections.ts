@@ -1,5 +1,5 @@
 import type { Capability } from '../../../core/staffAccess';
-import { Radar, FlaskConical, Activity, BellRing, BookOpen, CalendarDays, ClipboardCheck, Database, Eye, FileText, Flag, Gauge, Gavel, Hash, HeartPulse, Image, LayoutDashboard, LifeBuoy, ListTodo, LockKeyhole, Megaphone, MessageCircle, Radio, ScrollText, Settings, Shield, ShieldAlert, ShieldCheck, ShieldHalf, SlidersHorizontal, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
+import { Radar, FlaskConical, Activity, BellRing, BookOpen, CalendarDays, ClipboardCheck, Database, Eye, FileText, Flag, Gauge, Gavel, Hash, HeartPulse, Image, LayoutDashboard, LifeBuoy, ListTodo, LockKeyhole, Megaphone, MessageCircle, Radio, ScrollText, Settings, Shield, ShieldAlert, ShieldCheck, ShieldHalf, SlidersHorizontal, UserRound, UsersRound, type LucideIcon, MessageCircleQuestion } from 'lucide-react';
 
 // A ficha individual é uma sub-rota da pesquisa de contas (conta=ID). Não duplica dados.
 export type Section = { id: string; label: string; icon: LucideIcon; permission: Capability; description: string };
@@ -24,6 +24,7 @@ export const ADMIN_GROUPS: readonly SectionGroup[] = [
     item('historias','Histórias',Eye,'casesRead','Casos associados a histórias.'),
     item('media','Fotografias, vídeo e áudio',Image,'casesRead','Denúncias sobre conteúdo multimédia.'),
     item('comunidades','Comunidades',UsersRound,'communityRead','Gerir comunidades, regras e pausas.'),
+    item('perguntas','Pergunta do dia',MessageCircleQuestion,'communityRead','Escolher entre as perguntas propostas por quem cá anda.'),
     item('eventos','Eventos',CalendarDays,'casesRead','Denúncias e medidas sobre eventos.'),
     item('diretos','Diretos e salas',Radio,'casesRead','Tratar incidentes em transmissões.'),
     item('mensagens','Mensagens denunciadas',MessageCircle,'casesRead','Apenas evidência voluntariamente denunciada.'),
@@ -59,7 +60,7 @@ export const ADMIN_GROUPS: readonly SectionGroup[] = [
   ] },
 ];
 export const ADMIN_SECTIONS = ADMIN_GROUPS.flatMap((group) => group.items.map((section) => ({...section, group: group.label})));
-export const NORMAL_ADMIN = new Set(['inicio', 'contas', 'comunidades', 'equipa', 'controlo', 'registo', 'denuncias', 'publicacoes', 'comentarios', 'historias', 'media', 'eventos', 'diretos', 'mensagens', 'tendencias', 'sancoes', 'recursos', 'regras', 'qualidade', 'memoria', 'estatisticas', 'alertas', 'tarefas', 'support', 'conhecimento', 'inteligencia', 'contas-suspeitas']);
+export const NORMAL_ADMIN = new Set(['inicio', 'contas', 'comunidades', 'perguntas', 'equipa', 'controlo', 'registo', 'denuncias', 'publicacoes', 'comentarios', 'historias', 'media', 'eventos', 'diretos', 'mensagens', 'tendencias', 'sancoes', 'recursos', 'regras', 'qualidade', 'memoria', 'estatisticas', 'alertas', 'tarefas', 'support', 'conhecimento', 'inteligencia', 'contas-suspeitas']);
 export const searchAdminSections = (sections: readonly Section[], query: string) => {
   const normalize = (s: string) => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
   const words = normalize(query.trim()).split(/\s+/).filter(Boolean);

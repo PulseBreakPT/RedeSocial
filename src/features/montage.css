@@ -7,5 +7,5 @@
 .m-clipe[aria-pressed=true] { box-shadow: 0 0 0 3px light-dark(#2a5cea, #a0b6f6); }
 .m-clipe:focus-visible { outline: 3px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 4px; }
 .m-clipe small { position: absolute; inset: auto 4px 4px auto; padding: 0 6px; border-radius: 6px; background: #111c; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.m-mais { display: grid; place-content: center; justify-items: center; gap: 4px; width: 76px; height: 100px; border-radius: 12px; background: light-dark(#eceef1, #262a34); font-size: 13px; font-weight: 600; }
+.m-mais { display: grid; place-content: center; justify-items: center; gap: 4px; width: 76px; height: 100px; border-radius: 12px; background: light-dark(#f2f3f5, #191b22); font-size: 13px; font-weight: 600; }
 .m-mais:focus-visible { outline: 3px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; }

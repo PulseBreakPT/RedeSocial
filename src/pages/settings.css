@@ -19,24 +19,24 @@
 .q-sossego svg { margin-bottom: 16px; } .q-sossego b { font: 700 20px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.03em; } .q-sossego small { color: var(--t2); font-size: 14px; }
 /* De que me avisam: o azulejo acende com o que está ligado. */
 .q-sobre { display: grid; gap: 4px; margin: 0 -8px; } .q-sobre > div { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; }
-.q-sobre i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: light-dark(#eff1f6, #232834); color: light-dark(#595d65, #a9afbd); transition: background-color .26s, color .26s; } .q-sobre [data-ligado] i { background: var(--selo); color: var(--selo-t); }
+.q-sobre i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: light-dark(#f4f5f9, #171a22); color: light-dark(#595d65, #a9afbd); transition: background-color .26s, color .26s; } .q-sobre [data-ligado] i { background: var(--selo); color: var(--selo-t); }
 .q-sobre label { flex: 1; min-width: 0; }
 @media (max-width: 640px) { .q-sossego { grid-template-columns: repeat(3, minmax(0, 1fr)); } .q-sossego button { min-height: 100px; padding: 8px; } .q-sossego svg { margin-bottom: 8px; } .q-sossego b { font-size: 16px; } .q-sossego small { font-size: 13px; } .q-sobre > div { gap: 8px; padding-inline: 8px; } }
 @media (max-width: 640px) { .q-eu { padding: 8px 0 0; } .q-eu strong { font-size: 20px; } .q-eu [data-cara] { zoom: .5; } .q-eu a[href^='/perfil/'] { display: none; } }
 /* Num toque: o que mais se liga e desliga, à frente de tudo. */
 .cd-painel { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.cd-painel button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 72px; padding: 8px; border-radius: 16px; background: var(--folha); color: var(--t); text-align: left; transition: background-color .24s, scale .24s; } .cd-painel button:hover { background: light-dark(#f3f6fd, #2b2f3a); } .cd-painel button:active { scale: .97; } .cd-painel button:focus-visible { outline: 2px solid #5b84ff; outline-offset: 2px; }
-.cd-painel i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: light-dark(#e6edff, #3b3f4b); transition: background-color .24s; } .cd-painel [aria-checked=true] i { background: #2a5cea; color: #fff; }
+.cd-painel button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 72px; padding: 8px; border-radius: 16px; background: var(--folha); color: var(--t); text-align: left; transition: background-color .24s, scale .24s; } .cd-painel button:hover { background: light-dark(#f7f9fe, #1d2027); } .cd-painel button:active { scale: .97; } .cd-painel button:focus-visible { outline: 2px solid #5b84ff; outline-offset: 2px; }
+.cd-painel i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: light-dark(#eef3ff, #2d303a); transition: background-color .24s; } .cd-painel [aria-checked=true] i { background: #2a5cea; color: #fff; }
 .cd-painel span { display: grid; min-width: 0; } .cd-painel :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cd-painel b { font-size: 16px; letter-spacing: -.02em; } .cd-painel small { color: var(--t2); font-size: 13px; }
 /* Assuntos: verde no que quero mais, vermelho no que quero menos, sem cor no resto. */
-.cd-assuntos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; } .cd-assuntos > div { display: grid; gap: 8px; min-width: 0; padding: 8px; border-radius: 16px; background: light-dark(#f2f3f6, #20232c); } .cd-assuntos fieldset { min-width: 0; margin: 0; padding: 0; border: 0; } .cd-assuntos > div > :first-child { padding-left: 4px; }
+.cd-assuntos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; } .cd-assuntos > div { display: grid; gap: 8px; min-width: 0; padding: 8px; border-radius: 16px; background: light-dark(#f6f7f9, #13151b); } .cd-assuntos fieldset { min-width: 0; margin: 0; padding: 0; border: 0; } .cd-assuntos > div > :first-child { padding-left: 4px; }
 @media (max-width: 860px) { .cd-painel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .cd-painel button { gap: 8px; min-height: 64px; padding: 8px 4px 8px 8px; } .cd-painel i { width: 36px; height: 36px; } .cd-painel small { font-size: 12px; } .cd-painel b { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .cd-painel button { transition: none; } }
 /* Como está agora, à direita de cada linha; e a escolha a que a procura levou, acesa por uns instantes. */
 .d-estado { flex: none; max-width: 45%; font-size: 14px; font-weight: 600; text-align: end; color: light-dark(#2a5cea, #a0b6f6); } .d-estado:empty { display: none; } .d-estado[role=status] { grid-column: 1 / -1; max-width: none; text-align: start; font-weight: 500; color: inherit; }
 [data-achado] { border-radius: 12px; scroll-margin-top: 96px; animation: d-achado 2.4s cubic-bezier(.3,.3,.1,1); }
-@keyframes d-achado { 0%, 70% { background: light-dark(#e4ebff, #23325b); box-shadow: 0 0 0 8px light-dark(#e4ebff, #23325b); } }
-html[data-calmo='1'] [data-achado] { animation: none; background: light-dark(#e4ebff, #23325b); } @media (prefers-reduced-motion: reduce) { [data-achado] { animation: none; background: light-dark(#e4ebff, #23325b); } }
+@keyframes d-achado { 0%, 70% { background: light-dark(#edf1ff, #1e2b4d); box-shadow: 0 0 0 8px light-dark(#edf1ff, #1e2b4d); } }
+html[data-calmo='1'] [data-achado] { animation: none; background: light-dark(#edf1ff, #1e2b4d); } @media (prefers-reduced-motion: reduce) { [data-achado] { animation: none; background: light-dark(#edf1ff, #1e2b4d); } }
 /* O teu cartão: quem és e a porta para mudar isso, numa peça só. */
 .q-secao .x-tempo > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .q-secao .x-tempo button { background: #ffffff24; } .q-secao .x-tempo button:hover { background: #ffffff3d; }

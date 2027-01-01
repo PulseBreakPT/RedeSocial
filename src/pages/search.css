@@ -1,6 +1,6 @@
 /* A pesquisa é o campo: grande, no palco, com quem está por cá logo por baixo. */
 .q-perguntar { padding: 12px 0; }
-.q-perguntar input { height: 64px; padding-left: 64px !important; border-radius: 16px !important; background: light-dark(#fff, #23262f) !important; color: light-dark(#0f1117, #fff) !important; font-size: 20px !important; font-weight: 600; letter-spacing: -.02em; }
+.q-perguntar input { height: 64px; padding-left: 64px !important; border-radius: 16px !important; background: light-dark(#fff, #16181d) !important; color: light-dark(#0f1117, #fff) !important; font-size: 20px !important; font-weight: 600; letter-spacing: -.02em; }
 .q-perguntar input::placeholder { color: light-dark(#595d65, #c0c5d1); opacity: 1; }
 .q-perguntar svg { top: 20px !important; left: 20px !important; width: 24px; height: 24px; color: light-dark(#0f1117, #fff) !important; }
 .q-perto .d-perto { padding-block: 0 8px; } @media (max-width: 640px) { [data-area=pesquisa] .q-perto > :is(ul, div) { padding-bottom: 0; } } .q-perto ul { flex-wrap: nowrap; justify-content: flex-start; } .q-perto li { flex: none; }
@@ -16,7 +16,7 @@
 .pz-falas > span { align-self: flex-start; max-width: 85%; padding: 8px 16px; border-radius: 24px 24px 24px 6px; background: var(--m); color: var(--t); font-size: 16px; line-height: 1.45; }
 /* O dia de um encontro, em folha de calendário. */
 .pz-dia { display: grid; place-content: center; justify-items: center; width: 56px; height: 56px; border-radius: 12px; background: var(--selo); color: var(--selo-t); } .pz-dia b { font: 700 20px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; } .pz-dia small { font-size: 12px; font-weight: 600; line-height: 1.2; }
-.pz-dia[data-foi] { background: light-dark(#e5e7eb, #2b2f3a); color: light-dark(#4b5059, #c0c5d1); }
+.pz-dia[data-foi] { background: light-dark(#edeff1, #1d2027); color: light-dark(#4b5059, #c0c5d1); }
 @media (max-width: 640px) {
   .q-perguntar { padding: 8px 0 8px; } .q-perguntar input { height: 56px; padding-left: 52px !important; font-size: 16px !important; } .q-perguntar svg { top: 16px !important; left: 16px !important; }
   [data-area=pesquisa] ~ div .m-portas { margin-inline: 0; padding-inline: 16px; scroll-padding-inline: 16px; }
