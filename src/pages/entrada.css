@@ -24,7 +24,7 @@ header[data-entrada] {
 @supports (animation-timeline: scroll()) {
   html[data-com-entrada] header[data-barra] { animation: p-barra linear both; animation-timeline: scroll(root); animation-range: 0 120px; }
 }
-@keyframes p-barra { from { background-color: #0000; } to { background: var(--m); } }
+@keyframes p-barra { from { background-color: #0000; } to { background: var(--alvor); } }
 
 /* A cara em tamanho de lista grande: o nome e as ações cabem na mesma altura. */
 @media (min-width: 641px) { [data-entrada] [data-lead] > :first-child { zoom: .75; } }

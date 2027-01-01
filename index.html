@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Lusorae</title>
     <meta name="description" content="Uma conversa puxa outra. A rede social portuguesa para partilhar histórias, combinar encontros e conversar com amigos." />
-    <meta name="theme-color" content="#0f1117" />
+    <meta name="theme-color" content="#dce7ff" />
     <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152.png" />
     <link rel="apple-touch-icon" sizes="167x167" href="/apple-touch-icon-167.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -29,12 +29,12 @@
       [data-abertura] .a-meio { inset: 0; place-content: center; justify-items: center; gap: 18px; font-size: 39px }
       [data-abertura] .a-meio { color-scheme: dark }
       [data-abre=marca] .a-meio { display: grid }
-      html[data-abre~=escura] { color-scheme: dark; --moldura: #0b0d12; --letra: #f8f9fc; --chao: #050608; --cartao: #13151c; --traco: #2b2f3a; --peca: #1b1e27 }
+      html[data-abre~=escura] { color-scheme: dark; --moldura: linear-gradient(#17234a, #0b0d12 200px); --letra: #f8f9fc; --chao: #050608; --cartao: #141822; --traco: #2b2f3a; --peca: #222733 }
       /* A marca abre na cor do arranque da aplicação Android; a moldura já é a do site. */
-      html[data-abre^=dentro]:not([class]), [data-abre^=dentro] [data-abertura] { background: var(--moldura, #fff); color: var(--letra, #14171f) }
+      html[data-abre^=dentro]:not([class]), [data-abre^=dentro] [data-abertura] { background: var(--moldura, linear-gradient(#dce7ff, #fff 200px)); color: var(--letra, #14171f) }
       [data-abre^=dentro] :is(.a-marca, .a-folha, .a-barra) { display: flex }
       [data-abertura] .a-marca { left: 20px; top: 14px; align-items: center; gap: 12px; height: 36px }
-      [data-abertura] .a-folha { inset: 210px 0 0 252px; flex-direction: column; gap: 12px; padding: 24px clamp(24px, 4vw, 40px); border-radius: 24px 0 0 0; background: var(--chao, #edf1f8) }
+      [data-abertura] .a-folha { inset: 210px 0 0 252px; flex-direction: column; gap: 12px; padding: 24px clamp(24px, 4vw, 40px); border-radius: 24px 0 0 0; background: var(--chao, #e9eef8) }
       [data-abre~=inicio] .a-folha { top: 288px }
       [data-abertura] .a-barra { left: 12px; top: 70px; width: 228px; height: 44px; border-radius: 99px; background: #2a5cea }
       [data-abertura] .a-linha { flex: none; height: 140px; max-width: 640px; border-radius: 16px; background: linear-gradient(var(--traco, #ededed) 0 0) 84px 36px / 38% 12px no-repeat, linear-gradient(var(--traco, #ededed) 0 0) 24px 88px / calc(100% - 48px) 12px no-repeat, radial-gradient(circle 22px at 46px 46px, var(--traco, #ededed) 98%, #0000) var(--cartao, #fff) no-repeat }

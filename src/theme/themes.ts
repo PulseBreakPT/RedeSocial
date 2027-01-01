@@ -9,7 +9,7 @@ export const deckTheme = stylex.createTheme(c, {
   edge: 'light-dark(#d5dae4, #3b3f4b)',
   rule: 'light-dark(#d5dae4, #3b3f4b)',
   field: 'light-dark(#737987, #8b91a0)',
-  ink: 'light-dark(#14171f, #f8f9fc)',
+  ink: 'light-dark(#14171f, #eff1f6)',
   muted: 'light-dark(#565b68, #c4c9d4)',
   faint: 'light-dark(#565b68, #b0b6c3)',
   soft: 'light-dark(#e6edff, #1f2944)',
@@ -21,7 +21,7 @@ const only = stylex.create({ dark: { colorScheme: 'dark' } });
 export const night = [deckTheme, only.dark];
 
 /** A peça que flutua: o menu líquido e tudo o que nasce dele. Branca de dia; à noite, um degrau mais clara do que os cartões. */
-const water = stylex.createTheme(c, { paper: 'light-dark(#ffffff, #1b1e27)', wash: 'light-dark(#ffffff, #1b1e27)', inset: 'light-dark(#f0f4fa, #272b36)', hover: 'light-dark(#e4eaf4, #343947)', edge: 'light-dark(#d5dce8, #434957)', rule: 'light-dark(#e3e8f0, #313541)' });
+const water = stylex.createTheme(c, { paper: 'light-dark(#ffffff, #222733)', wash: 'light-dark(#ffffff, #222733)', inset: 'light-dark(#f0f4fb, #2d3342)', hover: 'light-dark(#e2e9f6, #3a4153)', edge: 'light-dark(#d5dce8, #4b5366)', rule: 'light-dark(#e3e8f0, #384052)' });
 export const liquid = water;
 /** A mesma peça por cima de uma história, de um vídeo ou de uma chamada. */
 export const liquidNight = [water, only.dark];

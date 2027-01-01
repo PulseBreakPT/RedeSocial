@@ -17,7 +17,7 @@ import './theme/global.css';
 
 if (import.meta.env.DEV) void import('virtual:stylex:runtime' as string);
 
-clearPrivateBrowserState(true); applyPrefs(); watchPrefs(); startPwa(); shine();
+clearPrivateBrowserState(true); shine(); applyPrefs(); watchPrefs(); startPwa();
 addEventListener('visibilitychange', shine);
 // A página pede-se já, ao mesmo tempo que a sessão: uma depois da outra eram mais dois segundos numa rede fraca.
 const initialPath = location.pathname.slice(import.meta.env.BASE_URL.length - 1);

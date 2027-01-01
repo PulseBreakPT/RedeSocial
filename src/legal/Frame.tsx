@@ -20,7 +20,7 @@ import { Mark, Wordmark } from '../ui/Mark';
 
 const s = stylex.create({
   page: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--m)' },
-  stage: { paddingInline: { default: 32, [bp.phone]: 18 }, paddingTop: { default: 16, [bp.phone]: 12 }, paddingBottom: { default: 24, [bp.phone]: 16 }, backgroundColor: c.deck, color: c.ink },
+  stage: { paddingInline: { default: 32, [bp.phone]: 18 }, paddingTop: { default: 16, [bp.phone]: 12 }, paddingBottom: { default: 24, [bp.phone]: 16 }, backgroundColor: c.deck, backgroundImage: 'linear-gradient(var(--alvor), transparent 240px)', color: c.ink },
   wide: { width: '100%', maxWidth: { default: 1100, '@media (min-width: 1400px)': 1296 }, marginInline: 'auto' },
   bar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: { default: 24, [bp.phone]: 16 } },
   brand: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 12, fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 3 },

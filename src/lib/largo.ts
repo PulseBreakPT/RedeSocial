@@ -29,5 +29,5 @@ export function light(d: Date) {
   return h > rise - 0.6 && h < rise + 1.2 ? 'aurora' : h > set - 1.2 && h < set + 0.8 ? 'poente' : h > rise && h < set ? 'dia' : 'noite';
 }
 const GLOW = { aurora: '#ffb9a3', dia: '#ffffff', poente: '#ffb765', noite: '#9fb2ff' };
-/** Acerta a luz da moldura pela hora de quem está a ver. */
-export const shine = () => document.body.style.setProperty('--ceu', GLOW[light(new Date())]);
+/** Acerta a luz da moldura pela hora de quem está a ver: `data-hora` escolhe a cor do cimo (theme/global.css). */
+export function shine() { const now = light(new Date()); document.body.style.setProperty('--ceu', GLOW[now]); document.documentElement.dataset.hora = now; }

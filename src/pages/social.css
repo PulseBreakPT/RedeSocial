@@ -1,13 +1,14 @@
 [data-area], [data-barra], [data-corpo], [data-abas], .x-palco {
-  --folha: light-dark(#fff, #171a21);
+  --folha: light-dark(#fff, #141822);
   --rio: light-dark(#f5f6f8, #0c0e13);
   --linha: light-dark(#e5e7eb, #373c48);
   --azul: light-dark(var(--marca), #aec1f7);
   --apoio: light-dark(#595d65, #c0c5d1);
 }
 /* O palco: a cor da moldura, em L com o menu do lado. Só o que está escolhido leva azul. */
+header[data-barra] { background: var(--alvor); }
+header[data-area] { background: linear-gradient(var(--alvor), var(--m)); }
 header[data-area], header[data-barra] {
-  background: var(--m);
   &::before, &::after { content: none; }
 }
 [data-rasa]:has(> div:empty) { display: none; }

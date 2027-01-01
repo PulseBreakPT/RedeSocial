@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { night, nextTone, START, tone } from '../lib/prefs';
+import { getPrefs, night, nextTone, setPrefs, setTone, START, sunless, tone } from '../lib/prefs';
 import { strength } from '../pages/Entry';
 import { host, toPage } from './care-extras';
 
@@ -28,4 +28,25 @@ it('há claro e escuro; o claro antigo vale pelo de agora e, escurecendo sozinho
   const h = new Date().getHours(), away = { ...START, theme: 'noite' as const, from: (h + 2) % 24, to: (h + 3) % 24 };
   expect(tone(away)).toBe('misto'); expect(tone({ ...away, from: h, to: (h + 1) % 24 })).toBe('dark');
   expect((['misto', 'dark', 'light'] as const).map((theme) => nextTone({ ...START, theme }))).toEqual(['dark', 'misto', 'dark']);
+});
+
+it('com o sol, escurece quando ele se põe e clareia quando nasce', () => {
+  expect([3, 12, 17, 23].map((h) => sunless(new Date(2027, 5, 20, h)))).toEqual([true, false, false, true]);
+  expect([6, 12, 15, 19].map((h) => sunless(new Date(2027, 11, 20, h)))).toEqual([true, false, false, true]);
+});
+
+it('trocar à mão não desliga o automático: vale até ele lá chegar sozinho', () => {
+  vi.useFakeTimers(); vi.setSystemTime(new Date(2027, 5, 20, 12));
+  setPrefs({ ...START, theme: 'sol' }); expect(tone()).toBe('misto');
+  setTone('dark'); expect([getPrefs().theme, getPrefs().hold, tone()]).toEqual(['sol', 'dark', 'dark']);
+  setTone('misto'); expect([getPrefs().hold, tone()]).toEqual(['', 'misto']);
+  setPrefs({ theme: 'dark', hold: 'misto' }); expect(tone()).toBe('dark');
+  setTone('misto'); expect([getPrefs().theme, getPrefs().hold]).toEqual(['misto', '']);
+  setPrefs(START); vi.useRealTimers();
+});
+
+it('quem abre no escuro consegue passar ao claro sem recarregar', () => {
+  const html = document.documentElement; html.dataset.abre = 'dentro inicio escura';
+  setPrefs({ theme: 'misto' }); setTone('dark'); expect(html.dataset.abre).toBe('dentro inicio escura');
+  setTone('misto'); expect(html.dataset.abre).toBe('dentro inicio'); delete html.dataset.abre; setPrefs(START);
 });

@@ -27,3 +27,12 @@ describe('os dois temas são mesmo dois', () => {
     expect(forced).toEqual(['features/Albums.tsx', 'features/Calls.tsx', 'features/MediaEditor.tsx', 'features/PhotoBar.tsx', 'features/WeatherMore.tsx', 'features/admin/kit.tsx', 'features/story/Studio.tsx', 'features/story/Viewer.tsx', 'layout/Shell.tsx', 'pages/Denounce.tsx', 'pages/Live.tsx', 'pages/Videos.tsx']);
   });
 });
+
+it('o cimo da moldura tem uma luz para cada hora, nos dois temas', () => {
+  const css = readFileSync('src/theme/global.css', 'utf8');
+  for (const hora of ['aurora', 'poente', 'noite']) expect(css).toMatch(new RegExp(`data-hora=${hora}\\] \\{ --alvor: light-dark\\(#\\w{6}, #\\w{6}\\)`));
+});
+
+it('o que é meu na conversa é azul, e não preto', () => {
+  for (const f of ['src/features/Bubble.tsx', 'src/features/Thread.tsx', 'src/features/conversa/envios.css']) expect(readFileSync(f, 'utf8')).toContain('var(--minha, light-dark(#2a5cea');
+});
