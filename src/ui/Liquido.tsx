@@ -162,5 +162,5 @@ export function Liquido({ at, label, items, quick, pick, pares, onClose }: { at:
     </div>
   );
 }
-/** O lugar da barra, que fica de fora do desfoque. */
+/** O lugar da barra, que fica de fora do véu. */
 const furo = ({ x, y, w, h, lado }: Caixa & { lado: string }) => { const r = lado === 'cima' ? h / 2 : 0; return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };

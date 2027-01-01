@@ -1,11 +1,11 @@
 /* O menu do site: uma só forma escura que nasce do botão, ligada a ele por ombros curvos. Muda de tamanho sem se partir. */
 .lm { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: #f4f6f9; color-scheme: dark; font-size: 16px; line-height: 1.3; text-align: left; white-space: normal; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .lm::backdrop { background: none; }
-/* A página continua à vista, só um pouco desfocada. */
-.lm-veu { position: absolute; inset: 0; background: #0f111729; backdrop-filter: blur(2px); animation: lm-vem .24s backwards; } .lm[data-sai] > :is(.lm-veu, .lm-sombra, .lm-fio) { opacity: 0; transition: opacity .2s; } .lm[data-sai] > .lm-sombra { transition-duration: .14s; } .lm[data-sai] { pointer-events: none; }
+/* A página continua à vista, nítida e só um pouco mais escura. */
+.lm-veu { position: absolute; inset: 0; background: #0f111729; animation: lm-vem .24s backwards; } .lm[data-sai] > :is(.lm-veu, .lm-sombra, .lm-fio) { opacity: 0; transition: opacity .2s; } .lm[data-sai] > .lm-sombra { transition-duration: .14s; } .lm[data-sai] { pointer-events: none; }
 .lm[data-herda] > :is(.lm-veu, .lm-sombra) { animation: none; }
 .lm-sombra { position: absolute; border-radius: 24px; /* três pontos para dentro: nos cantos não sobra luz entre a sombra e a forma */ box-shadow: 0 24px 64px -4px #0f111780, 0 8px 24px -4px #0f111766; animation: lm-vem .34s .1s backwards; }
 .lm-corpo { position: absolute; inset: 0; background: #0f1117; }
-.lm-fio { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: #ffffff29; stroke-width: 2; }
+.lm-fio { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: #ffffff40; stroke-width: 2; }
 /* O botão de onde saiu passa a fechar. */
 .lm-aba { position: absolute; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 0 12px; border: 0; background: none; color: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .lm-aba > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lm-aba[data-so] { padding: 0; } .lm-aba > svg { flex: none; animation: lm-roda .34s cubic-bezier(.16,1,.3,1) backwards; }
 .lm-caixa { position: absolute; display: grid; align-content: start; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; padding: 8px; touch-action: none; } .lm-caixa[data-rola] { touch-action: pan-y; }
