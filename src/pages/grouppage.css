@@ -19,3 +19,5 @@
 .x-canal small { display: block; overflow: hidden; color: var(--muted); font-size: 14px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 .x-canal[data-nova] > i { background: #2a5cea; }
 .x-canal[data-nova] small { color: var(--ink); font-weight: 600; }
+/* Perguntas à entrada, lidas por quem aceita. */
+.g-respostas { display: grid; gap: 8px; padding: 0 16px 12px 64px; } .g-respostas dt { color: var(--muted); font-size: 13px; } .g-respostas dd { color: var(--ink); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }

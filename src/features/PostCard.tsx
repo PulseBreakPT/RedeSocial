@@ -1,12 +1,13 @@
 import './posts.css';
 import * as stylex from '@stylexjs/stylex';
-import { Bot, Ellipsis, ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX } from 'lucide-react';
+import { Bot, Ellipsis, ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX, BookMarked, HatGlasses } from 'lucide-react';
 import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Fim } from '../../core/fim';
 import type { Audience, Comment, Post, Reaction } from '../../core/types';
 import { joined } from './call-state';
 import { fire, keepPost, touch, useDo, useMe } from '../api/queries';
 import { reactTo } from '../api/reactionQueue';
+import { myFace, myPost } from '../lib/anon';
 import { t } from '../lib/i18n';
 import { borrowed, shrink } from '../lib/mini';
 import { KINDS, REACTION, topKinds } from '../lib/reactions';
@@ -150,26 +151,27 @@ export const openReactors = (id: string) => more((m) => m.openReactors(id));
 
 /** Ações de uma publicação, conforme quem a vê. */
 export function usePostMenu(p: Post): () => Items {
-  const me = useMe(), mine = p.author.id === me.id, inside = mine || p.co.some((x) => x.id === me.id), set = useDo('setPost', { also: ['people'] }), del = useDo('deletePost', { ok: t('Publicação apagada.'), also: ['people'] }), bond = useDo('setLink', { also: ['posts'] }), untag = useDo('untag', { ok: t('Já não apareces nesta publicação.') });
+  const me = useMe(), mine = myPost(p, me.id), veil = !!p.veiled, inside = mine || p.co.some((x) => x.id === me.id), set = useDo('setPost', { also: ['people'] }), del = useDo('deletePost', { ok: t('Publicação apagada.'), also: ['people'] }), bond = useDo('setLink', { also: ['posts'] }), untag = useDo('untag', { ok: t('Já não apareces nesta publicação.') });
   const act = (what: Parameters<typeof set.mutate>[0]['do'], ok: string) => ({ run: () => set.mutate({ id: p.id, do: what }, { onSuccess: () => toast(ok) }) });
   return () => [
     { tile: true, label: t('Copiar ligação'), icon: Copy, run: () => void copy(linkOf(p)).then((ok) => toast(ok ? t('Ligação copiada.') : linkOf(p))) }, { tile: true, label: t('Coleções'), icon: BookmarkPlus, run: () => more((m) => m.openBoxes(p)) }, p.status === 'publicado' && { tile: true, label: t('Lembrar-me'), note: p.remind ? t('Marcado para {when}', { when: fullDate(p.remind) }) : undefined, icon: BellRing, on: !!p.remind, run: () => more((m) => m.openRemind(p)) }, !!p.text && 'speechSynthesis' in window && { tile: true, label: t('Ouvir'), icon: Volume2, run: () => more((m) => m.listen(p)) },
-    mine && p.status === 'publicado' && !p.short && { label: p.chain ? t('Continuar o fio') : t('Continuar num fio'), note: p.chain ? undefined : t('Junta outra parte a esta publicação'), icon: ScrollText, run: () => openComposer('texto', { after: p }) },
+    mine && !veil && p.status === 'publicado' && !p.short && { label: p.chain ? t('Continuar o fio') : t('Continuar num fio'), note: p.chain ? undefined : t('Junta outra parte a esta publicação'), icon: ScrollText, run: () => openComposer('texto', { after: p }) },
     p.canDuet && { label: t('Fazer um dueto'), note: t('O teu vídeo ao lado deste'), icon: Columns2, run: () => openComposer('frases', { duet: p }) }, p.sound && (p.canDuet || !p.sound.original) && { label: t('Usar este som'), icon: Music, run: () => openComposer('frases', { sound: p }) },
     joined.get()?.talk && (p.words || p.media.some((m) => m.kind === 'video')) && { label: t('Ver em conjunto na chamada'), icon: Clapperboard, run: () => { const at = joined.get()!; fire('watchTogether', { id: at.id, post: p.id, playing: true, pos: 0 }); joined.set({ ...at, small: false }); } },
     mine && { label: t('Editar'), icon: PenLine, run: () => openComposer('texto', { edit: p }) },
-    mine && p.status === 'publicado' && (p.pinned ? { label: t('Soltar do perfil'), icon: PinOff, ...act('desafixar', t('Já não está fixada.')) } : { label: t('Fixar no perfil'), icon: Pin, ...act('fixar', t('Fixada no teu perfil.')) }),
+    mine && !veil && p.status === 'publicado' && (p.pinned ? { label: t('Soltar do perfil'), icon: PinOff, ...act('desafixar', t('Já não está fixada.')) } : { label: t('Fixar no perfil'), icon: Pin, ...act('fixar', t('Fixada no teu perfil.')) }),
     mine && !p.group && !p.chain?.n && { label: t('Quem pode ver'), note: t(AUDIENCE[p.audience][0]), icon: AUDIENCE[p.audience][1], run: () => extra((m) => m.openAudience(p)) },
-    mine && { label: t('Mais ajustes'), note: t('Comentários, reações, marcar pessoas, duplicar…'), icon: Settings2, run: () => extra((m) => m.openAdjust(p)) },
+    mine && { label: t('Mais ajustes'), note: veil ? t('Comentários e reações') : t('Comentários, reações, marcar pessoas, duplicar…'), icon: Settings2, run: () => extra((m) => m.openAdjust(p)) },
     mine && p.poll && !p.poll.closed && p.status === 'publicado' && { label: t('Fechar a sondagem'), icon: ChartNoAxesColumn, run: () => extra((m) => void m.endPoll(p, () => set.mutate({ id: p.id, do: 'encerrar' }, { onSuccess: () => toast(t('A sondagem já está fechada.')) }))) },
-    mine && p.status === 'publicado' && { label: t('Arquivar'), icon: Archive, ...act('arquivar', t('Está arquivada. Agora só tu a vês.')) },
+    mine && !veil && p.status === 'publicado' && { label: t('Arquivar'), icon: Archive, ...act('arquivar', t('Está arquivada. Agora só tu a vês.')) },
     mine && (p.status === 'arquivado' || p.status === 'rascunho' || p.status === 'agendado') && { label: t('Publicar agora'), icon: SendHorizontal, ...act('publicar', t('Já está publicada.')) },
-    p.status === 'publicado' && !p.repostOf && !p.chain && !p.event && !p.short && !p.daily && p.audience !== 'eu' && (fimOf(p)?.state ?? 'fechado') === 'fechado' && (mine ? { label: t('Contar como acabou'), icon: CircleCheck, run: () => openComposer('texto', { after: p, fim: true }) } : { label: t('Quero saber como acabou'), note: t('Avisamos-te quando houver final'), icon: BellRing, run: () => fire('askEnding', { id: p.id, on: true }) }),
-    !mine && p.status === 'publicado' && { label: t('Porque estou a ver isto?'), icon: Info, run: () => more((m) => m.openWhy(p)) },
+    p.status === 'publicado' && !veil && !p.repostOf && !p.chain && !p.event && !p.short && !p.daily && p.audience !== 'eu' && (fimOf(p)?.state ?? 'fechado') === 'fechado' && (mine ? { label: t('Contar como acabou'), icon: CircleCheck, run: () => openComposer('texto', { after: p, fim: true }) } : { label: t('Quero saber como acabou'), note: t('Avisamos-te quando houver final'), icon: BellRing, run: () => fire('askEnding', { id: p.id, on: true }) }),
+    !mine && !veil && p.status === 'publicado' && { label: t('Porque estou a ver isto?'), icon: Info, run: () => more((m) => m.openWhy(p)) },
     !mine && { label: t('Não me interessa'), icon: ThumbsDown, run: () => { fire('notInterested', { id: p.id }); toast(t('Vais ver menos coisas destas.'), { action: { label: t('Voltar atrás'), run: () => { fire('notInterested', { id: p.id, undo: true }); touch('posts'); } } }); } },
-    !mine && { label: t('Silenciar {name}', { name: firstName(p.author.name) }), note: t('Deixas de ver o que publica, sem que saiba'), icon: VolumeX, run: () => bond.mutate({ who: p.author.id, kind: 'silencia', on: true }, { onSuccess: () => toast(t('Já não vês. Se mudares de ideias, está nas definições.'), { action: { label: t('Só por 7 dias'), run: () => bond.mutate({ who: p.author.id, kind: 'silencia', on: true, days: 7 }) } }) }) },
+    !mine && !veil && { label: t('Silenciar {name}', { name: firstName(p.author.name) }), note: t('Deixas de ver o que publica, sem que saiba'), icon: VolumeX, run: () => bond.mutate({ who: p.author.id, kind: 'silencia', on: true }, { onSuccess: () => toast(t('Já não vês. Se mudares de ideias, está nas definições.'), { action: { label: t('Só por 7 dias'), run: () => bond.mutate({ who: p.author.id, kind: 'silencia', on: true, days: 7 }) } }) }) },
     !mine && (p.co.some((x) => x.id === me.id) || p.media.some((m) => m.people?.some((x) => x.person.id === me.id))) && { label: t('Tirar o meu nome'), icon: UserRound, run: () => untag.mutate({ id: p.id }) },
     p.group && p.canModerate && (p.pinned ? { label: t('Soltar do topo da comunidade'), icon: PinOff, ...act('soltarDoGrupo', t('Já não está no topo.')) } : { label: t('Fixar no topo da comunidade'), icon: Pin, ...act('fixarNoGrupo', t('Fixada no topo.')) }),
+    p.group && p.canModerate && p.status === 'publicado' && { label: t('Guardar num guia'), note: t('Para a comunidade a voltar a encontrar'), icon: BookMarked, run: () => void import('./comunidade/Guias').then((m) => m.openGuides(p), offline) },
     { label: t('Outras opções'), note: t('Copiar texto, ver quem republicou…'), icon: Ellipsis, more: [
     !!p.text && { label: t('Copiar texto'), icon: ClipboardCopy, run: () => void copy(p.text).then((ok) => toast(ok ? t('Texto copiado.') : t('Não deu para copiar.'))) }, p.saved && { label: p.savedNote ? t('Mudar a tua nota') : t('Escrever uma nota para ti'), note: t('Só tu a lês'), icon: PenLine, run: () => more((m) => m.openMine(p)) },
     p.quote?.author.id === me.id && {label:'Retirar a minha publicação desta citação', icon: Quote, run:async()=>{if(await ask({title:'Retirar a citação?',text:'As palavras da outra pessoa ficam.',yes:'Retirar'})) fire('detachQuote',{id:p.id});}},
@@ -177,7 +179,7 @@ export function usePostMenu(p: Post): () => Items {
     p.audience === 'publico' && { label: t('Notas da comunidade'), icon: MessageSquareWarning, run: () => more((m) => m.openNotes(p)) },
     ] },
     inside || !p.group ? false : p.canModerate && { label: t('Tirar da comunidade'), icon: Ban, danger: true, run: async () => { const reason=await ask({title:'Tirar esta publicação?',field:{label:'Razão a enviar ao autor',min:4,max:300},yes:'Tirar',danger:true}); if(reason) del.mutate({id:p.id,reason}); } },
-    !mine && { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('publicacao', p.id, p.author) },
+    !mine && { label: t('Denunciar'), icon: Flag, danger: true, run: () => openReport('publicacao', p.id, veil ? undefined : p.author) },
     mine && { label: t('Apagar'), icon: Trash2, danger: true, run: async () => { if (!location.pathname.endsWith(`/p/${p.id}`)) return later(t('Publicação apagada.'), () => fire('deletePost', { id: p.id }), hidePost(p.id)); if (await ask({ title: t('Apagar publicação?'), text: t('Desaparece para toda a gente, com os comentários e as reações. Depois não dá para voltar atrás.'), yes: t('Apagar'), danger: true })) del.mutate({ id: p.id }); } },
   ];
 }
@@ -213,6 +215,7 @@ export async function beforeShare(post:Post) {
 }
 export function RepostMenu({ post, look, bare }: { post: Post; look?: stylex.StyleXStyles; bare?: boolean }) {
   const go = useDo('repost', { also: ['people'] }), can = post.audience === 'publico';
+  if (post.veiled) return null;
   if (!can) return bare ? null : <button type="button" aria-disabled aria-label={t('Republicar')} data-dica={t('Só as públicas se republicam')} onClick={() => toast(t('Só dá para republicar publicações públicas.'))} {...stylex.props(s.act)} style={{ opacity: 0.5 }}><Icon as={Repeat2} size={24} /><span data-acao {...stylex.props(s.word)}>{t('Republicar')}</span></button>;
   return <Menu label={t('Republicar')} items={[{ label: post.reposted ? t('Desfazer republicação') : t('Republicar'), note: post.reposted ? undefined : t('Quem te segue vê-a já'), icon: Repeat2, run: async () => {
     if (!post.reposted && !await beforeShare(post)) return;
@@ -234,7 +237,7 @@ function FirstLike({ item }: { item: Comment }) {
 /** O que já faz outra coisa ao ser tocado: ali a ficha não se abre. */
 const BUSY = 'a, button, input, textarea, select, label, form, video, audio, canvas, summary, dialog, [data-fica]';
 export const PostCard = memo(function PostCard({ post: outer, full, chained }: { post: Post; full?: boolean; /** Dentro de um fio: `true` se houver mais por baixo. */ chained?: boolean }) {
-  const p = outer.repostOf ?? outer, me = useMe(), ref = useRef<HTMLElement>(null), [open, setOpen] = useState(!!full), [write, setWrite] = useState(false), [loved, setLoved] = useState(0), first = p.top.find(c => !c.folded && !c.hidden), friend = p.friendsWho[0], menu = usePostMenu(p), follow = useDo('follow', { also: ['posts'] }), kinds = topKinds(p.counts), told = !!p.likes || (p.likes === null && !!p.mine) || (p.author.id === me.id && p.views > 0);
+  const p = outer.repostOf ?? outer, me = useMe(), mine = myPost(p, me.id), who = p.veiled?.who, ref = useRef<HTMLElement>(null), [open, setOpen] = useState(!!full), [write, setWrite] = useState(false), [loved, setLoved] = useState(0), first = p.top.find(c => !c.folded && !c.hidden), friend = p.friendsWho[0], menu = usePostMenu(p), follow = useDo('follow', { also: ['posts'] }), kinds = topKinds(p.counts), told = !!p.likes || (p.likes === null && !!p.mine) || (mine && p.views > 0);
   // Carregar em qualquer parte livre abre a ficha, pela ligação da hora: assim a transição e o Ctrl+clique são os mesmos.
   const wait = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => () => clearTimeout(wait.current), []);
   const enter = (e: MouseEvent<HTMLElement>) => {
@@ -248,7 +251,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
   const talk = (say: boolean) => { const at = full && document.querySelector<HTMLElement>('.k-barra textarea'); if (at) at.focus(); else if (!full && matchMedia('(max-width: 640px)').matches) void import('./Comments').then((m) => m.openComments(p, say), offline); else { setWrite(say); setOpen(!open); } };
   // Só quando se reage aqui e agora; o que já vinha reagido não pede nada.
   const [moved, setMoved] = useState(false), had = useRef(p.mine); useEffect(() => { if (!had.current && p.mine) setMoved(true); if (!p.mine) setMoved(false); had.current = p.mine; }, [p.mine]);
-  useSeen(ref, p.id, p.author.id !== me.id);
+  useSeen(ref, p.id, !mine);
   if (outer.repostOf === null) return <Card as="article"><div {...stylex.props(s.lead)} style={{ paddingBottom: 14 }}><Icon as={Repeat2} size={16} />{t('{name} republicou algo que já não está cá', { name: outer.author.name })}</div></Card>;
   // De quem ainda não se conhece, o motivo vem à frente.
   const hint = outer.part === 'novos' ? outer.why.find((w) => w !== 'É recente') : undefined, [audience, icon] = AUDIENCE[p.audience], label = p.group ? 'Publicação da comunidade' : audience, Aud = p.group ? UsersRound : icon;
@@ -259,14 +262,15 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
         {outer.repostOf && <Go to={`/perfil/${outer.author.handle}`} style={s.lead}><Icon as={Repeat2} size={16} />{outer.author.id === me.id ? t('Republicaste') : t('{name} republicou', { name: outer.author.name })}</Go>}
         {hint && <button type="button" data-dica={t('Porque vejo isto?')} onClick={() => more((m) => m.openWhy(p))} {...stylex.props(s.lead, s.reason)}><Icon as={Info} size={15} />{t(hint)}</button>}
         {p.pinned && !outer.repostOf && <div {...stylex.props(s.lead)}><Icon as={Pin} size={15} />{t('Fixada')}</div>}
+        {p.veiled?.mine && <div {...stylex.props(s.lead)}><Icon as={HatGlasses} size={15} />{t('Publicaste sem nome')}</div>}{who && <div {...stylex.props(s.lead)}><Icon as={HatGlasses} size={15} /><span>{t('Só a equipa vê quem foi:')} <Go to={`/perfil/${who.handle}`} style={s.link}>{who.name}</Go></span></div>}
         {p.status !== 'publicado' && <div {...stylex.props(s.lead)}><Icon as={p.status === 'agendado' ? Clock : Archive} size={15} />{p.status === 'agendado' ? t('Sai {when}', { when: fullDate(p.at) }) : t({ rascunho: 'Rascunho', arquivado: 'Arquivada', pendente: 'À espera de aprovação', removido: 'Removida pela moderação', publicado: '' }[p.status])}{p.reason && `, ${p.reason}`}</div>}
         {p.status === 'pendente' && p.canModerate && <Line gap={8} style={s.lead}>{p.awaitingReview?<Text kind="small">Segunda opinião pedida</Text>:<Button small onClick={()=>fire('requestPeerReview',{id:p.id})}>Segunda opinião</Button>}<Button small variant="yes" onClick={() => fire('setPost', { id: p.id, do: 'aprovar' })}>{t('Aprovar')}</Button><Button variant="no" small onClick={async()=>{const reason=await ask({title:'Recusar publicação',field:{label:'Razão a enviar ao autor',min:4,max:300}});if(reason) fire('setPost',{id:p.id,do:'recusar',reason});}}>{t('Recusar')}</Button></Line>}
-        <header {...stylex.props(s.head, (!!outer.repostOf || p.pinned || !!hint) && s.headIn)}>
+        <header {...stylex.props(s.head, (!!outer.repostOf || p.pinned || !!hint || !!who || !!p.veiled?.mine) && s.headIn)}>
           <Go to={`/perfil/${p.author.handle}`} aria-label={t('Perfil de {name}', { name: p.author.name })} style={s.face}><Avatar who={p.author} size={full ? 48 : 40} presence /></Go>
           <div data-autor {...stylex.props(s.who)}>
-            <Go to={`/perfil/${p.author.handle}`} style={s.name}>{p.author.name}</Go><Verified on={p.author.verified} />{p.co.map((x, i) => <span key={x.id}> {i === p.co.length - 1 ? t('e') : ','} <Go to={`/perfil/${x.handle}`} style={s.name}>{x.name}</Go></span>)}{p.author.id !== me.id && p.author.friendship !== 'amigo' && !p.author.following && <>{'\u2002'}<button type="button" aria-label={t('Seguir {name}', { name: p.author.name })} disabled={follow.isPending} onClick={() => follow.mutate({ who: p.author.id, on: true }, { onSuccess: () => toast(t('Estás a seguir {name}.', { name: firstName(p.author.name) })) })} {...stylex.props(s.follow, reach)}>{t('Seguir')}</button></>}{' '}
+            <Go to={`/perfil/${p.author.handle}`} style={s.name}>{p.author.name}</Go><Verified on={p.author.verified} />{p.co.map((x, i) => <span key={x.id}> {i === p.co.length - 1 ? t('e') : ','} <Go to={`/perfil/${x.handle}`} style={s.name}>{x.name}</Go></span>)}{!mine && !p.veiled && p.author.friendship !== 'amigo' && !p.author.following && <>{'\u2002'}<button type="button" aria-label={t('Seguir {name}', { name: p.author.name })} disabled={follow.isPending} onClick={() => follow.mutate({ who: p.author.id, on: true }, { onSuccess: () => toast(t('Estás a seguir {name}.', { name: firstName(p.author.name) })) })} {...stylex.props(s.follow, reach)}>{t('Seguir')}</button></>}{' '}
             <span {...stylex.props(s.meta)}>
-              {full && !p.place && !p.group && <span>@{p.author.handle} · </span>}<span data-abrir><Go to={`/p/${p.id}`} data-dica={fullDate(p.at)} style={[s.plainLink, reach]}>{ago(p.at)}</Go></span>
+              {full && !p.place && !p.group && !p.veiled && <span>@{p.author.handle} · </span>}<span data-abrir><Go to={`/p/${p.id}`} data-dica={fullDate(p.at)} style={[s.plainLink, reach]}>{ago(p.at)}</Go></span>
               {p.edited && <>{'\u2002'}<button type="button" onClick={() => more((m) => m.openEdits(p))} {...stylex.props(s.plainLink)}>{t('editada')}</button></>}
               {'\u2002'}{p.group && !location.pathname.endsWith(`/grupos/${p.group.id}`) ? <Go to={`/grupos/${p.group.id}`} style={[s.link, reach]}>{p.group.name}</Go> : <span role="img" aria-label={t(label)} data-dica={t(label)} {...stylex.props(s.aud, reach)}><Icon as={Aud} size={13} /></span>}
               {p.place && <>{'\u2002'}<span>{p.place}</span></>}{p.chain && chained !== undefined && <>{'\u2002'}<span>{t('{n} de {total}', { n: p.chain.n + 1, total: p.chain.total })}</span></>}
@@ -286,7 +290,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
           {p.likes === null ? p.mine && <span {...stylex.props(s.who2)}>{t('Reações escondidas')}</span> : p.likes > 0 && <button type="button" onClick={() => openReactors(p.id)} {...stylex.props(s.who2)}><Faces who={p.friendsWho} of={p.likes} /><span {...stylex.props(s.kinds)}>{kinds.map((k) => <span key={k} {...stylex.props(s.kind)}><Icon as={REACTION[k][1]} size={20} /></span>)}</span><Sr>{t('Ver reações')} </Sr><Liked post={p} friend={friend?.name} /></button>}
           <span {...stylex.props(s.spacer)} />
           {p.commentCount > 0 && <button type="button" data-n-comentarios onClick={() => talk(false)} {...stylex.props(s.countButton, s.tally)}>{plural(p.commentCount, 'comentário', 'comentários')}</button>}{p.reposts > 0 && <button type="button" onClick={() => more((m) => m.openReposts(p))} {...stylex.props(s.countButton, s.tally)}>{plural(p.reposts, 'republicação', 'republicações')}</button>}
-          {p.author.id === me.id && p.views > 0 && <span data-dica={plural(p.views, 'visualização', 'visualizações')} {...stylex.props(s.countButton)}><Icon as={ChartNoAxesColumn} size={15} />{count(p.views)}<Sr>{t(p.views === 1 ? 'visualização' : 'visualizações')}</Sr></span>}
+          {mine && p.views > 0 && <span data-dica={plural(p.views, 'visualização', 'visualizações')} {...stylex.props(s.countButton)}><Icon as={ChartNoAxesColumn} size={15} />{count(p.views)}<Sr>{t(p.views === 1 ? 'visualização' : 'visualizações')}</Sr></span>}
         </div>}
         <div data-interacoes role="group" aria-label={t('Ações da publicação')} {...stylex.props(s.bar)}>
           {p.status === 'publicado' && <>
@@ -298,11 +302,11 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
           </>}
         </div>
         {p.savedNote && <button type="button" aria-label={t('Mudar a tua nota')} onClick={() => more((m) => m.openMine(p))} {...stylex.props(s.lead)}><Icon as={PenLine} size={15} /><span>{p.savedNote}</span></button>}</div>
-        {moved && !open && !full && p.canComment && p.author.id !== me.id && <Suspense fallback={null}><Word post={p} write={() => { setMoved(false); void import('./Comments').then((m) => m.openComments(p, true), offline); }} done={() => setMoved(false)} /></Suspense>}
+        {moved && !open && !full && p.canComment && !mine && <Suspense fallback={null}><Word post={p} write={() => { setMoved(false); void import('./Comments').then((m) => m.openComments(p, true), offline); }} done={() => setMoved(false)} /></Suspense>}
         {!open && first && p.status === 'publicado' && <div data-vez><button type="button" data-resposta aria-expanded={false} onClick={() => { talk(false); ref.current?.querySelector<HTMLElement>('[data-comentar]')?.focus({ preventScroll: true }); }} {...stylex.props(s.peek)}><Avatar who={first.author} size={24} /><span><span {...stylex.props(s.said)}><strong>{first.author.name}</strong>{first.author.id === p.author.id && <small>{t('Autor')}</small>}<span {...stylex.props(s.saidText)}>{first.text || t('Enviou um anexo')}</span></span>{p.commentCount > 1 && <span {...stylex.props(s.more)}>{t('Ver os {n} comentários', { n: count(p.commentCount) })}</span>}</span></button>
-          {p.canComment && <button type="button" data-a-quem aria-label={t('Responder a {name}', { name: first.author.name })} onClick={() => void import('./Comments').then(m => m.openComments(p, true, first), offline)}>{t('Responder')}</button>}{first.author.id !== me.id && <FirstLike key={first.id} item={first} />}
+          {p.canComment && <button type="button" data-a-quem aria-label={t('Responder a {name}', { name: first.author.name })} onClick={() => void import('./Comments').then(m => m.openComments(p, true, first), offline)}>{t('Responder')}</button>}{first.author.id !== me.id && !first.own && <FirstLike key={first.id} item={first} />}
         </div>}
-        {!open && p.canComment && p.status === 'publicado' && <button type="button" data-responder onClick={() => talk(true)} {...stylex.props(s.invite)}><Avatar who={me} size={32} /><span {...stylex.props(s.inviteBox)}>{p.question && !p.answered ? t('Sabes a resposta?') : p.commentCount ? t('O que tens a dizer?') : t('Diz tu a primeira palavra')}</span></button>}
+        {!open && p.canComment && p.status === 'publicado' && <button type="button" data-responder onClick={() => talk(true)} {...stylex.props(s.invite)}><Avatar who={myFace(p, me)} size={32} /><span {...stylex.props(s.inviteBox)}>{p.question && !p.answered ? t('Sabes a resposta?') : p.commentCount ? t('O que tens a dizer?') : t('Diz tu a primeira palavra')}</span></button>}
         {open && p.status === 'publicado' && <div data-fica style={{ cursor: 'auto' }}><Suspense fallback={null}><Comments post={p} focus={write && !full} full={full} /></Suspense></div>}</div>
       </Card>
     </article>

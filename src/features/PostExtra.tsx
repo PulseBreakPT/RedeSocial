@@ -39,9 +39,9 @@ function Adjust({ post, epoch, onClose }: { post: Post; epoch: number; onClose: 
     <Row flat lead={<Icon as={MessageCircle} />} title={t('Quem pode comentar')} sub={post.canComment ? undefined : t('Agora está fechado')} onClick={() => setWho(true)} />
     <Row flat lead={<Icon as={ChartNoAxesColumn} />} title={post.likes === null ? t('Mostrar quantas reações tem') : t('Esconder o número de reações')} onClick={() => { edit.mutate({ id: post.id, hideCounts: post.likes !== null }); onClose(); }} />
     {!post.group && !post.chain?.n && <Row flat lead={<Icon as={EyeOff} />} title={t('Esconder de…')} sub={post.but && t('Não veem: {names}', { names: post.but.map((x) => firstName(x.name)).join(', ') })} onClick={go(() => hideFrom(post))} />}
-    <Row flat lead={<Icon as={UserRoundPlus} />} title={t('Marcar pessoas')} sub={post.tagged?.map((x) => firstName(x.name)).join(', ')} onClick={go(() => retag(post))} />
-    {post.status === 'publicado' && <Row flat lead={<Icon as={Eye} />} title={t('Ver como outra pessoa')} sub={t('Confirma se alguém a vê e pode comentar')} onClick={go(() => checkSight(post))} />}
-    {(post.text || post.poll || post.words) && <Row flat lead={<Icon as={CopyPlus} />} title={t('Duplicar como rascunho')} sub={post.media.length ? t('Leva o texto. As fotografias ficam só na original.') : t('Mudas o que quiseres antes de publicar')} onClick={() => copy.mutate({ id: post.id })} />}
+    {!post.veiled && <Row flat lead={<Icon as={UserRoundPlus} />} title={t('Marcar pessoas')} sub={post.tagged?.map((x) => firstName(x.name)).join(', ')} onClick={go(() => retag(post))} />}
+    {post.status === 'publicado' && !post.veiled && <Row flat lead={<Icon as={Eye} />} title={t('Ver como outra pessoa')} sub={t('Confirma se alguém a vê e pode comentar')} onClick={go(() => checkSight(post))} />}
+    {!post.veiled && (post.text || post.poll || post.words) && <Row flat lead={<Icon as={CopyPlus} />} title={t('Duplicar como rascunho')} sub={post.media.length ? t('Leva o texto. As fotografias ficam só na original.') : t('Mudas o que quiseres antes de publicar')} onClick={() => copy.mutate({ id: post.id })} />}
   </ul></Dialog>;
 }
 export const openAdjust = (post: Post) => { const epoch = sessionDraftEpoch(); if (commentSaves.has(`${epoch}:${post.id}`)) { toast(t('A guardar…')); return; } show((close) => <Adjust post={post} epoch={epoch} onClose={close} />); };

@@ -9,6 +9,8 @@ import { bp, c, ease, font, say } from '../theme/tokens.stylex';
 import { night } from '../theme/themes';
 import { initials } from '../lib/util';
 import type { Person } from '../../core/types';
+import { HatGlasses } from 'lucide-react';
+import { ANON, NO_PAGE } from '../lib/anon';
 import { t } from '../lib/i18n';
 import { useMediaUrl } from './media-url';
 import { bite, spot } from './cut';
@@ -138,6 +140,8 @@ export function Button({ variant = 'secondary', small, full, icon, tint, done, p
 
 /** Ligação que prepara o código e os dados do destino quando se aponta ou carrega nela. */
 export function Go({ to, style, ground, ...rest }: Omit<LinkProps, 'style' | 'to'> & { to: string; style?: StyleXStyles; /** Desenho da capa, com `data-mar`. */ ground?: CSSProperties | undefined }) {
+  // Quem publicou sem nome não tem página: fica o texto, sem ligação.
+  if (to === NO_PAGE) return <span {...stylex.props(style)} {...(ground && { style: ground })}>{rest.children}</span>;
   const ready = () => prefetch(to);
   // Trocar de conversa com a lista ao lado não é mudar de página.
   const same = to.startsWith('/mensagens/') && matchMedia('(min-width: 761px)').matches;
@@ -163,7 +167,7 @@ export function IconButton({ label, icon, bad, filled, count = 0, size = 21, sty
 export const iconLink = s.icon;
 export const Count = ({ n }: { n: number }) => (n > 0 ? <span aria-hidden {...stylex.props(s.count)}><Roll n={n} max={9} /></span> : null);
 
-export type Face = Pick<Person, 'name' | 'tone' | 'photo' | 'floor'> & { online?: boolean };
+export type Face = Pick<Person, 'name' | 'tone' | 'photo' | 'floor'> & { id?: string; online?: boolean };
 /** Os seis tamanhos de uma cara. O maior é o das capas: perfil, comunidade, nós dois. */
 export type FaceSize = 24 | 28 | 32 | 40 | 48 | 60 | 64 | 80 | 96 | 128;
 export function Avatar({ who, size = 40, square, presence, seal, px = 22, gap = 3, up, shut }: { who: Face; size?: FaceSize; square?: boolean; presence?: boolean; /** O que se encosta à borda, com `px` de diâmetro. */ seal?: ReactNode; px?: number; gap?: number; up?: boolean; /** O selo está escondido: a cara fica inteira. */ shut?: boolean }) {
@@ -173,7 +177,7 @@ export function Avatar({ who, size = 40, square, presence, seal, px = 22, gap = 
   const look = cut ? { ...shape, style: { ...shape.style, clipPath: bite(cut) } } : shape;
   return (
     <span data-cara {...stylex.props(s.avatarBox)}>
-      {src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden {...look} data-iniciais={size < 28 ? initials(who.name)[0] : initials(who.name)} />}
+      {who.id === ANON ? <span aria-hidden {...look}><Icon as={HatGlasses} size={size * 0.6} /></span> : src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden {...look} data-iniciais={size < 28 ? initials(who.name)[0] : initials(who.name)} />}
       {here && <span data-dica={t('Por cá agora')} {...stylex.props(s.dot)} style={spot(dot)} />}{seal && <span data-selo style={spot(mark)}>{seal}</span>}
     </span>
   );
