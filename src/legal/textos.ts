@@ -24,7 +24,7 @@ const privacy: Doc = {
     { id: 'dados', title: 'Que dados guardamos', body: [{ rows: [
       ['Conta', 'Nome, nome de utilizador, data de nascimento e o email ou telemóvel com que te registas. Guardamos uma representação criptográfica da palavra-passe, e não a palavra-passe em texto legível.'],
       ['Perfil', 'O que quiseres juntar: fotografia, apresentação, terra, trabalho, pronomes e ligações. A terra é opcional, incluindo no registo. Há dados que nos forneces diretamente, dados gerados quando utilizas a rede e informação que recebemos de outras pessoas, como comentários, identificações e denúncias.'],
-      ['O que fazes na rede', 'Publicações, histórias, comentários, reações, votos, notas de contexto e as suas avaliações, mensagens, ficheiros, álbuns, cápsulas do tempo, interesses que escolhes, comunidades, encontros, amizades e quem segues ou bloqueias. Também as lições que marcas como feitas nos cursos de uma comunidade e as tuas ofertas e pedidos de mentoria, com a mensagem que escreves.'],
+      ['O que fazes na rede', 'Publicações, histórias, comentários, reações, votos, notas de contexto e as suas avaliações, mensagens, ficheiros, álbuns, cápsulas do tempo, interesses que escolhes, comunidades, encontros, amizades e quem segues ou bloqueias. Também as lições que marcas como feitas nos cursos de uma comunidade, as tuas ofertas e pedidos de mentoria, com a mensagem que escreves, os objetivos e as sessões que combinam, e as perguntas que propões para os outros responderem.'],
       ['Quem usa uma ligação sem ter conta', 'Quem organiza um encontro ou abre uma chamada pode aceitar pessoas sem conta. Nesse caso guardamos o nome que escreves, a tua resposta, quantas pessoas levas e um identificador transformado, para poderes mudar a resposta no mesmo navegador. Numa chamada, tratamos o nome e o estado do microfone e da câmara. Não pedimos email nem telemóvel. Declaras ter 18 anos ou mais.'],
       ['Uso', 'As publicações e histórias que já viste, os minutos de uso por dia e a última vez que cá estiveste, para te mostrar o que perdeste.'],
       ['Segurança', 'Endereço IP, dispositivo e navegador de cada sessão aberta, denúncias, decisões da moderação e notas que a equipa tenha escrito sobre a conta. Podes pedir para as ler.'],
@@ -66,7 +66,7 @@ const privacy: Doc = {
       ['Anotações da equipa de uma comunidade', 'Um ano, ou até a conta ou a comunidade serem apagadas, se for antes.'],
       ['Respostas a encontros sem conta', 'Sete dias depois de o encontro acabar, ou antes, se retirares a resposta ou quem organiza a tirar.'],
       ['Nome de quem entra numa chamada sem conta', 'Enquanto durar a presença na chamada ou o pedido para entrar. Uma recusa vale até a chamada acabar.'],
-      ['Mentorias', 'Os pedidos sem resposta, 30 dias. As mentorias, até uma das pessoas as terminar, sair da comunidade ou apagar a conta.'],
+      ['Mentorias', 'Os pedidos sem resposta, 30 dias. As mentorias, com os objetivos e as sessões, até uma das pessoas as terminar, sair da comunidade ou apagar a conta.'],
       ['Lições feitas', 'Enquanto fores membro da comunidade.'],
       ['Publicações que já viste', '60 dias.'],
       ['Notas de contexto e votos', 'Até serem retirados ou apagada a conta ou o conteúdo a que pertencem, ressalvados os registos de prova com fundamento próprio.'],

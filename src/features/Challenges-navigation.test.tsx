@@ -46,6 +46,6 @@ it('a secção de desafios a decorrer continua a direcionar para a comunidade', 
   await draw(true);
   const links = screen.getAllByRole('link', { name: 'Ver em Grupo fictício' });
   expect(links).toHaveLength(2);
-  expect(links[0]!.getAttribute('href')).toBe('/grupos/grupo-ficticio?ver=desafios');
+  expect(links[0]!.getAttribute('href')).toBe('/grupos/grupo-ficticio?ver=desafios&desafio=primeiro');
   expect(screen.queryByRole('button', { name: 'Ver participações' })).toBeNull();
 }, 45000);

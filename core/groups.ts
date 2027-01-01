@@ -4,7 +4,7 @@ import { autoTag } from './assistente';
 import { byline, hushed, isMine, ownerOf, active, as, ban, blocked, canInvitePerson, canSeeGroup, changed, friendIds, friends, groupAssociationVisible, groupLog, limit, memberOf, need, notify, own, person, rank, read, seesPost, write, idFor, onceKey, validGroupInvite, type Ctx } from './ctx';
 import { chatIds, eraseChat } from './chats';
 import { evict } from './rooms';
-import { eraseAlbum } from './juntos';
+import { eraseAlbum, quitTeams } from './juntos';
 import { erasePost, likesOf } from './people';
 import { pageOf } from './paginas';
 import { mustAgree, showComment, takesNameless, topicsOf } from './posts';
@@ -84,7 +84,7 @@ const tidyCombos = (all: (Omit<T.ComboRow, 'id'> & { id?: string })[]): T.ComboR
 const wanted = (i: { question?: string | undefined; questions?: string[] | undefined; auto?: unknown; combos?: unknown }): Partial<T.GroupRow> => { const q = i.questions ?? (i.question !== undefined ? [i.question].filter(Boolean) : undefined); return { ...(q && { questions: q, question: q[0] }), ...(i.auto !== undefined && { auto: tidyAuto(i.auto as T.GroupAuto) }), ...(i.combos !== undefined && { combos: tidyCombos(i.combos as T.ComboRow[]) }) } as Partial<T.GroupRow>; };
 
 /** Quem sai da comunidade sai também das listas dos canais reservados: se voltar, a equipa torna a escolher. */
-export function outOfChannels(x: Ctx, who: string, gid: string) { for (const c of x.db.chats.by('group', gid)) if (c.only?.includes(who) || c.shut?.who.includes(who)) x.db.chats.patch(c.id, { ...(c.only && { only: c.only.filter((u) => u !== who) }), ...(c.shut && { shut: { ...c.shut, who: c.shut.who.filter((u) => u !== who) } }) }); }
+export function outOfChannels(x: Ctx, who: string, gid: string) { quitTeams(x, who, gid); for (const c of x.db.chats.by('group', gid)) if (c.only?.includes(who) || c.shut?.who.includes(who)) x.db.chats.patch(c.id, { ...(c.only && { only: c.only.filter((u) => u !== who) }), ...(c.shut && { shut: { ...c.shut, who: c.shut.who.filter((u) => u !== who) } }) }); }
 /** Reservar um canal corta logo o acesso a quem fica de fora. Voltar a abri-lo não mostra a toda a gente o que lá se disse em privado. */
 function doors(x: Ctx, old: T.ChatRow | undefined, gid: string, on: boolean | undefined, who: string[] | undefined): Partial<T.ChatRow> {
   const now = on ?? !!old?.only; if (now) return on === undefined && !who ? {} : { only: [...new Set(who ?? old?.only ?? [])].filter((u) => !!memberOf(x, gid, u)) };

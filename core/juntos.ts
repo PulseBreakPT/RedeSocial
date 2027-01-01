@@ -1,6 +1,6 @@
 // O que se faz a várias mãos: álbuns, cápsulas do tempo e desafios de comunidade.
-import { as, ban, blocked, changed, friends, limit, memberOf, need, notify, own, person, rank, sealedFor, read, write, canSeeGroup, type Ctx } from './ctx';
-import { Fault, id, int, list, none, obj, one, opt, text } from './schema';
+import { as, ban, blocked, changed, friends, limit, memberOf, need, notify, own, person, rank, sealedFor, read, write, type Ctx } from './ctx';
+import { Fault, id, int, list, none, obj, opt, text } from './schema';
 import { mediaIn, useMedia, withoutMediaTags } from './stories';
 import { DAY, HOUR, newId } from './text';
 import type * as T from './types';
@@ -49,13 +49,11 @@ export function nudgeCapsules(x: Ctx) {
 export function closeChallenges(x: Ctx) {
   for (const c of x.db.challenges.all()) { const end = c.ended ?? c.until; if (c.told || end > x.now) continue; x.db.challenges.patch(c.id, { told: true }); if (end < x.now - 2 * DAY) continue;
     const posts = x.db.posts.by('group', c.group).filter((p) => p.challenge === c.id && p.status === 'publicado'), who = [...new Set(posts.map((p) => p.author))]; if (who.length < 2) continue;
-    for (const u of who) notify(as(x, 'sistema'), u, 'desafioFim', { href: `/grupos/${c.group}?ver=desafios`, key: c.id, name: c.title, text: `Participaram ${who.length} pessoas, com ${posts.length} publicações. Vai ver o que fizeram.` }); }
+    for (const u of who) notify(as(x, 'sistema'), u, 'desafioFim', { href: `/grupos/${c.group}?ver=desafios&desafio=${c.id}`, key: c.id, name: c.title, text: `Participaram ${who.length} pessoas, com ${posts.length} publicações. ${posts.some((p) => p.media.some((m) => m.kind === 'foto' || m.kind === 'video')) ? 'O álbum com as fotografias de todos já está pronto.' : 'Vai ver o que fizeram.'}` }); }
 }
 export const challengeOver = (x: Ctx, c: T.ChallengeRow) => !!c.ended || c.until <= x.now;
-function challengeView(x: Ctx, c: T.ChallengeRow) {
-  const g = need(x.db.groups.get(c.group)), posts = x.db.posts.by('group', g.id).filter((p) => p.challenge === c.id && p.status === 'publicado' && !blocked(x, x.me, p.author)), who = [...new Set(posts.map((p) => p.author))].filter((u) => u !== x.me).sort((a, b) => Number(friends(x, x.me, b)) - Number(friends(x, x.me, a)));
-  return { id: c.id, title: c.title, about: c.about, kind: c.kind, at: c.at, until: c.ended ?? c.until, over: challengeOver(x, c), group: { id: g.id, name: g.name }, by: person(x, c.by), n: who.length, who: who.slice(0, 3).map((u) => person(x, u)), mine: posts.some((p) => p.author === x.me), joined: !!memberOf(x, g.id), canEnd: c.by === x.me || rank(memberOf(x, g.id)) >= 1 };
-}
+/** Quem sai da comunidade sai também das equipas dos desafios. Uma equipa sem ninguém desaparece. */
+export function quitTeams(x: Ctx, who: string, gid: string) { for (const c of x.db.challenges.by('group', gid)) if (c.teams?.some((k) => k.people.includes(who) || k.asked.includes(who))) x.db.challenges.patch(c.id, { teams: c.teams.map((k) => ({ ...k, people: k.people.filter((u) => u !== who), asked: k.asked.filter((u) => u !== who) })).filter((k) => k.people.length) }); }
 
 export const juntos = {
   getAlbums: read('albums', obj({ group: opt(id) }), (x, i) => (i.group ? (memberOf(x, i.group) ? x.db.albums.by('group', i.group).filter((a) => inAlbum(x, a)) : []) : [...new Map([...x.db.albums.by('user', x.me), ...x.db.members.by('user', `membro:${x.me}`).flatMap((m) => x.db.albums.by('group', m.group)).filter((a) => inAlbum(x, a))].map((a) => [a.id, a])).values()]).filter((a) => !blocked(x, x.me, a.user)).sort((a, b) => b.last - a.last).map((a) => albumView(x, a))),
@@ -84,10 +82,4 @@ export const juntos = {
   /** Sair leva o que a pessoa lá pôs. Se não sobrar nada, a cápsula acaba. */
   leaveCapsule: write('albums', obj({ id }), (x, i) => { const c = capsuleRow(x, i.id); quitCapsule(x, c, x.me); changed(x, holders(c), 'albums'); }, true),
 
-  getChallenges: read('groups', obj({ group: opt(id) }), (x, i) => x.db.challenges.all().filter((c) => { const g = x.db.groups.get(c.group); return !!g && (i.group ? c.group === i.group && canSeeGroup(x, g) : g.privacy === 'publico' || !!memberOf(x, g.id)) && x.db.members.get(`${g.id}:${x.me}`)?.state !== 'banido' && !blocked(x, x.me, c.by) && (c.ended ?? c.until) > x.now - 30 * DAY; }).map((c) => challengeView(x, c)).filter((c) => i.group || !c.over).sort((a, b) => Number(a.over) - Number(b.over) || Number(b.joined) - Number(a.joined) || (a.over ? b.until - a.until : a.until - b.until)).slice(0, 30)),
-  saveChallenge: write('groups', obj({ group: id, title: text(80, 3), about: text(500), kind: one(...CHALLENGES), days: int(1, 60) }), (x, i) => {
-    const g = need(x.db.groups.get(i.group), 'Esta comunidade já não existe.'), m = memberOf(x, g.id); if (!m) ban('Só quem é da comunidade lança desafios.'); if (g.askPost && rank(m) < 1) ban('Nesta comunidade, só quem a modera lança desafios.'); if (x.db.challenges.by('group', g.id).filter((c) => !challengeOver(x, c)).length >= 3) throw new Fault('Já há três desafios a decorrer. Espera que acabe um.', 'limite'); limit(x, 'desafio', 5, DAY);
-    const c = x.db.challenges.put({ id: newId('dz'), group: g.id, by: x.me, title: i.title, about: i.about, kind: i.kind, at: x.now, until: x.now + i.days * DAY }); changed(x, x.db.members.by('group', `membro:${g.id}`).map((k) => k.user), 'groups'); return { id: c.id };
-  }),
-  endChallenge: write('groups', obj({ id }), (x, i) => { const c = need(x.db.challenges.get(i.id)); if (c.by !== x.me && rank(memberOf(x, c.group)) < 1) ban('Só quem lançou o desafio é que o pode acabar.'); if (!challengeOver(x, c)) x.db.challenges.patch(c.id, { ended: x.now }); changed(x, x.db.members.by('group', `membro:${c.group}`).map((k) => k.user), 'groups'); }),
 };
