@@ -21,7 +21,8 @@ import { bool, Fault, id, int, list, none, obj, one, opt, text, url, type Infer 
 import { naDuvida } from './porteiro';
 import { mediaIn, useMedia, withoutMediaTags } from './stories';
 import { clip, DAY, day, fold, hashtags, HOUR, links, mentions, newId } from './text';
-import { townOf } from './weather';
+import { townOf } from './vizinhas';
+import { gifIn } from './moldes';
 import { AUDIENCES, REACTIONS, RECUR, WORD_STYLES } from './types';
 import type * as T from './types';
 
@@ -302,7 +303,7 @@ const onlyOnce = (x: Ctx) => { const pick = new Map<string, string>(); return (p
 const hidden = (x: Ctx, ids: string[]) => [...new Set(ids)].filter((k) => k !== x.me && x.db.users.has(k));
 const askTag = (x: Ctx, who: string) => {const u=x.db.users.get(who);return !!u&&(!(age(u.birth,x.now)>=18)||u.settings.marcas==='pedir');};
 /** Uma animação de palavras: até quatro linhas curtas. */
-export const gifIn = obj({ lines: list(text(40, 1), 4, 1), tone: int(0, 5), style: one(...WORD_STYLES) });
+export { gifIn };
 const POST = {
   text: text(5000), audience: one(...AUDIENCES), media: list(mediaIn, 10), group: opt(id), poll: opt(obj({ options: list(text(60, 1), 6, 2), hours: opt(int(1, 720)), multi: opt(bool), open: opt(bool), grow: opt(bool) })), event: opt(id), question: opt(bool), daily: opt(bool), place: opt(text(80)),
   words: opt(obj({ lines: list(text(80, 1), 12, 1), tone: int(0, 5), style: one(...WORD_STYLES) })), music: opt(text(30)), short: opt(bool), challenge: opt(id), tagged: opt(list(id, 20)), co: opt(list(id, 3)), quote: opt(id), comments: opt(one('todos', 'amigos', 'ninguem', 'mencionados')), hideCounts: opt(bool), ai: opt(bool), sensitive: opt(bool), warn: opt(text(60)), but: opt(list(id, 100)), at: opt(int(0, 9e15)), draft: opt(bool), link: opt(url), lang: opt(text(5)), from: opt(id),

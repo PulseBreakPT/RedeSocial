@@ -10,6 +10,8 @@ import { halt } from '../../core/site';
 import type { Ctx, Env } from '../../core/ctx';
 import { madeByAi, sniff } from '../../core/files';
 import { sharedMediaName } from '../../core/mediaName';
+import { isTable } from '../../core/board';
+import { hasTables } from '../../core/games';
 import { addOps, call, Fault, knows } from '../../core/motor';
 import type { Live, MediaRow } from '../../core/types';
 import { modern } from '../../core/antigo';
@@ -62,10 +64,15 @@ export async function demo(): Promise<Backend> {
     deliver: async (to, _s, body) => { const code = /Código: (\d+)/.exec(body)?.[1]; if (code) setTimeout(() => toast(`Demonstração: o código enviado para ${to} é ${code}`, { long: true }), 300); },
     hit: () => {}, closed: () => {}, passkeys: () => import('../../core/passkeys'),
   });
+  // O que pouca gente usa vem num ficheiro à parte; os jogos de mesa também, com quem lá joga.
+  const late = async () => { const [m] = await Promise.all([import('../../core/tarde'), import('../../core/demo/mesa')]); addOps(m.late); };
+  if (db.messages.all().some((m) => m.game && isTable(m.game.kind))) await late();
+  // O mapa das terras também diz quem mora ao lado: chega quando alguém pergunta pela terra.
+  let towns: Promise<unknown> | undefined;
   const pause = () => (testing ? undefined : new Promise((r) => setTimeout(r, 40 + Math.random() * 60)));
   const file = (id: string): string | Promise<string | undefined> => { const u = urls.get(id) ?? PHOTOS[id]; if (u) return u; const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); };
   return {
-    async rpc(name, input) { await pause(); if (!knows(name)) addOps((await import('../../core/tarde')).late); const x = ctx(), out = await call(x, name, input); react(x, me, name, (input ?? {}) as Record<string, unknown>, out, keep); return structuredClone(out); },
+    async rpc(name, input) { if (name === 'getNear' || (name === 'getFeed' && /"perto:/.test(JSON.stringify(input)))) await (towns ??= import('../../core/weather').catch(() => { towns = undefined; })); await pause(); if (!knows(name) || (name === 'startGame' && !hasTables())) await late(); const x = ctx(), out = await call(x, name, input); react(x, me, name, (input ?? {}) as Record<string, unknown>, out, keep); return structuredClone(out); },
     async auth(name, input) { await pause(); const a = enter(), out = await authCall(a, name, input), now = await mine(); if (now !== me) { me = now; if (name === 'register') welcome(ctx(), me); } await flush(); return out; },
     async upload(file, info) {
       if (!me) throw new Fault('Entra na tua conta para continuares.', 'entrar'); halt(ctx(), 'ficheiros'); const cap=effectiveUpload(ctx(),MAX); if(file.size>cap)throw new Fault(`Na demonstração os ficheiros vão até ${Math.floor(cap/1048576)} MB.`);

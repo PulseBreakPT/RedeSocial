@@ -17,3 +17,7 @@ export const missesOf = (word: string, said: string) => [...said].filter((k) => 
 export const maskOf = (word: string, said: string) => [...word].map((k) => { const l = fold(k); return LETTERS.includes(l) && !said.includes(l) ? '_' : k; }).join('');
 /** 0 pedra, 1 papel, 2 tesoura. Devolve quem ganha a ronda, ou -1 se empatarem. */
 export const beats = (a: number, b: number) => (a === b ? -1 : (a - b + 3) % 3 === 1 ? 0 : 1);
+
+/** Os jogos de mesa têm regras próprias, em `mesas.ts`. */
+export const TABLES = ['sueca', 'domino', 'palavra', 'quem'] as const;
+export const isTable = (k: string): k is (typeof TABLES)[number] => (TABLES as readonly string[]).includes(k);

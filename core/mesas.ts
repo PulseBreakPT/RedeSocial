@@ -1,6 +1,7 @@
 // Jogos para mais de duas pessoas dentro de uma conversa: sueca, dominó, a palavra e «Quem sabe?».
 // As mãos ficam no motor: cada pessoa só recebe as cartas dela e, das outras, quantas ainda têm.
 import { dealDomino, dealSueca, fits, HOUSE, houseCard, houseTile, layTile, legalCards, luck, marks, playCard, ends, shuffle, suitOf, type Table, TRIES, WORDS } from './cartas';
+import { isTable, TABLES } from './board';
 import { canInteractMessage, canWrite, chatIds, enter, messageAudience, messageView, seat } from './chats';
 import { ban, blocked, changed, need, person, quiet, read, write, type Ctx } from './ctx';
 import { flags } from './palavras';
@@ -9,8 +10,6 @@ import { Fault, id, int, obj, opt, text } from './schema';
 import { DAY, fold, HOUR, MIN } from './text';
 import type * as T from './types';
 
-export const TABLES = ['sueca', 'domino', 'palavra', 'quem'] as const;
-export const isTable = (k: T.GameKind): k is (typeof TABLES)[number] => (TABLES as readonly string[]).includes(k);
 /** Ao fim de quanto tempo se pode pedir à casa que jogue por quem não aparece. */
 const LATE = 12 * HOUR, /** Quem acabou de tentar a palavra dá a vez, mas só durante este tempo. */ BREATH = 2 * MIN;
 export interface MesaView {
@@ -25,7 +24,7 @@ const ids = (t: Table) => t.seats.filter((s): s is string => !!s && s !== HOUSE)
 /** Abre a mesa. Numa conversa a dois começa logo: na sueca, as duas pessoas são parceiras contra a casa. */
 export function openTable(x: Ctx, kind: (typeof TABLES)[number], other?: string): T.GameRow {
   const base = { kind, players: [x.me], turn: 0 as const, board: '' };
-  if (kind === 'palavra') return { ...base, palavra: { word: WORDS[Math.floor(luck() * WORDS.length)]!, tries: [] } };
+  if (kind === 'palavra') return { ...base, palavra: { word: WORDS[luck(WORDS.length)]!, tries: [] } };
   if (kind === 'quem') return { ...base, quem: { asks: shuffle(ASKED.map((_, k) => k), luck).slice(0, ROUND).map((q) => ({ q, order: shuffle([0, 1, 2, 3], luck) })), said: {} } };
   const mesa: Table = { seats: kind === 'sueca' ? [x.me, null, null, null] : [x.me, null], phase: 'espera', turn: 0, hands: [], at: x.now }; if (!other) return { ...base, mesa };
   const seats = kind === 'sueca' ? [x.me, HOUSE, other, HOUSE] : [x.me, other]; return { ...base, players: [x.me, other], mesa: deal(x, kind, { ...mesa, seats }) };

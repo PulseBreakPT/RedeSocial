@@ -1,11 +1,7 @@
 // O motor: a única porta de entrada das operações. Quem as junta todas é o `index.ts`.
 import { adminConfigOps } from './adminConfig';
-import { accountCareOps } from './accountCare';
 import { adminTrendOps } from './adminTrends';
-import { opsAdmin } from './opsAdmin';
 import { staffScope } from './staffAccess';
-import { adminRuleOps } from './adminRules';
-import { activity } from './activity';
 import { aovivo } from './aovivo';
 import { cafe } from './cafe';
 import { fim } from './fim';
@@ -21,7 +17,7 @@ import { groups } from './groups';
 import { juntos } from './juntos';
 import { ligar } from './ligar';
 import { marcas } from './marcas';
-import { mod, porVer } from './mod';
+import { porVer } from './mod';
 import { birthdays } from './birthdays';
 import { notices } from './notices';
 import { paused, people } from './people';
@@ -36,7 +32,7 @@ import { termsOps } from './terms';
 import { permittedWithoutTerms, requireTermsForUgc, termsPending } from './termsGate';
 
 /** O que qualquer pessoa usa logo. O resto está em `tarde.ts`: o servidor junta tudo, a demonstração só quando é preciso. */
-export const early = { ...termsOps, ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...ligar, ...pulso, ...juntos, ...marcas, ...fim, ...cafe, ...aovivo, ...fios, ...adminRuleOps, ...opsAdmin, ...adminTrendOps, ...accountCareOps, ...adminConfigOps };
+export const early = { ...termsOps, ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...discover, ...notices, ...birthdays, ...convivio, ...games, ...calls, ...ligar, ...pulso, ...juntos, ...marcas, ...fim, ...cafe, ...aovivo, ...fios, ...adminTrendOps, ...adminConfigOps };
 /** O que uma conta suspensa ainda pode fazer: saber porquê, recorrer e levar os seus dados. */
 const SUSPENDED = new Set<string>(['getMe', 'acceptTerms', 'getMyCases', 'appeal', 'exportData', 'getNotices', 'readNotices', 'openHelpRequest', 'getMyHelpRequests', 'replyHelpRequest', 'getMyAccountReviews', 'requestAccountReview', 'replyAccountReview']);
 /** E o que se pode fazer a partir de uma conta em memória: dizer que foi engano. */

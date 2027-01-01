@@ -1,11 +1,15 @@
 // Jogos curtos dentro de uma conversa. O tabuleiro vive na própria mensagem e é o motor que diz se a jogada vale.
-import { beats, COLS, landing, LETTERS, lettersOf, lineOf, LIVES, maskOf, missesOf, ROWS } from './board';
+import { beats, COLS, isTable, landing, LETTERS, lettersOf, lineOf, LIVES, maskOf, missesOf, ROWS } from './board';
 import { ban, blocked, changed, need, person, write, type Ctx, quiet } from './ctx';
 import { canWrite, canInteractMessage, messageAudience, chatIds, enter, messageView, say } from './chats';
-import { isTable, mesas, openTable, tableView } from './mesas';
 import { Fault, id, int, obj, one, opt, text } from './schema';
 import { GAMES } from './types';
 import type * as T from './types';
+
+type Mesas = Pick<typeof import('./mesas'), 'openTable' | 'tableView'>;
+let tables: Mesas | undefined;
+/** Quem junta as operações todas entrega aqui os jogos de mesa. Na demonstração só vêm quando há um. */
+export const setTables = (m: Mesas) => { tables = m; }, hasTables = () => !!tables;
 
 export const newGame = (kind: T.GameKind, players: string[]): T.GameRow => ({ kind, players, turn: players.length > 1 ? 1 : 0, board: '.'.repeat(kind === 'galo' ? 9 : kind === 'quatro' ? COLS * ROWS : 0), ...(kind === 'ppt' && { picks: [null, null], rounds: [] }) });
 
@@ -30,7 +34,7 @@ export function guess(g: T.GameRow, seat: 0 | 1): number {
   return free[Math.floor(Math.random() * free.length)] ?? 0;
 }
 export function gameView(x: Ctx, g: T.GameRow, canPlay: boolean, score?: [number, number], chat?: T.ChatRow): T.GameView {
-  if (isTable(g.kind)) { const v = tableView(x, g, canPlay, chat); return { kind: g.kind, players: g.players.map((p) => person(x, p)), board: '', turn: 0, draw: false, line: [], rounds: [], picked: [], open: false, ...v }; }
+  if (isTable(g.kind)) { const v = tables?.tableView(x, g, canPlay, chat) ?? { over: false, mine: false }; return { kind: g.kind, players: g.players.map((p) => person(x, p)), board: '', turn: 0, draw: false, line: [], rounds: [], picked: [], open: false, ...v }; }
   const at = g.players.indexOf(x.me), seat = at < 0 ? undefined : at as 0 | 1, over = g.winner !== undefined || !!g.draw, open = !over && g.players.length < 2;
   return { kind: g.kind, players: g.players.map((p) => person(x, p)), board: g.board, turn: g.turn, over, draw: !!g.draw, line: g.line ?? [], rounds: g.rounds ?? [], picked: (g.picks ?? []).map((p) => p !== null), open: open && seat === undefined && canPlay, ...(seat !== undefined && { seat }), ...(g.winner !== undefined && { winner: g.winner }), ...(score && { score }), ...(g.kind === 'forca' && { word: over || seat === 0 ? g.word! : maskOf(g.word!, g.board), missed: missesOf(g.word!, g.board) }), mine: canPlay && !over && seat !== undefined && (g.kind === 'ppt' ? g.picks![seat] === null : g.players.length > 1 && g.turn === seat) };
 }
@@ -43,10 +47,9 @@ export function scoreOf(x: Ctx, m: T.MessageRow): [number, number] | undefined {
 }
 
 export const games = {
-  ...mesas,
   startGame: write('chats', obj({ chat: id, kind: one(...GAMES), word: opt(text(24)) }), (x, i) => {
     const { c } = enter(x, i.chat), other = c.kind === 'privada' ? chatIds(x, c).find((u) => u !== x.me) : undefined; if (i.kind === 'forca' && (!/^[\p{L} -]+$/u.test(i.word ?? '') || lettersOf(i.word!).length < 3)) throw new Fault('Escolhe uma palavra com pelo menos três letras diferentes.');
-    if (isTable(i.kind)) return say(x, c.id, { kind: 'jogo', game: openTable(x, i.kind, other) });
+    if (isTable(i.kind)) return say(x, c.id, { kind: 'jogo', game: need(tables).openTable(x, i.kind, other) });
     return say(x, c.id, { kind: 'jogo', game: { ...newGame(i.kind, other ? [x.me, other] : [x.me]), ...(i.kind === 'forca' && { word: i.word! }) } });
   }),
   playGame: write('chats', obj({ id, move: int(0, 25) }), (x, i) => {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Env } from './ctx';
 import { porRever, reveAntigo } from './mod';
-import { call } from './motor';
+import { call } from './index';
 import { jaVedada } from './porteiro';
 import { createDb } from './store';
 import { DEFAULTS } from './ctx';

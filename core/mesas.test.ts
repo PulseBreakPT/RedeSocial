@@ -3,7 +3,7 @@ import { dealDomino, dealSueca, fits, HOUSE, houseCard, houseTile, layTile, lega
 import { world } from './mundo';
 import { ASKED } from './saberes';
 
-const bare = (seats: (string | null)[]): Table => ({ seats, phase: 'espera', turn: 0, hands: [], at: 0 }), rnd = (n: number) => () => { n = (n * 1103515245 + 12345) % 2147483648; return n / 2147483648; };
+const bare = (seats: (string | null)[]): Table => ({ seats, phase: 'espera', turn: 0, hands: [], at: 0 }), rnd = (n: number) => (upTo: number) => { n = (n * 1103515245 + 12345) % 2147483648; return Math.floor((n / 2147483648) * upTo); };
 const talk = async (w: ReturnType<typeof world>, who: string[]) => { for (const u of who) await w.befriend('ana', u); if (who.length < 2) return (await w.as('ana', 'openChat', { who: who[0]! })).id; const { id } = await w.as('ana', 'createChat', { name: 'Turma', people: who }); for (const u of who) await w.as(u, 'answerGroupChat', { id, on: true }); return id; };
 
 describe('sueca', () => {

@@ -1,5 +1,6 @@
 import { addOps, early } from './motor';
 import { late } from './tarde';
+import './weather';
 
 addOps(late);
 export const ops = { ...early, ...late };

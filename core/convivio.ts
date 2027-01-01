@@ -6,7 +6,7 @@ import { likesOf, mutuals } from './people';
 import { answered, listed, topicsOf } from './posts';
 import { bool, id, none, obj, one, opt, text } from './schema';
 import { DAY, fold, HOUR, MIN } from './text';
-import { kmApart, townOf } from './weather';
+import { kmApart, townOf } from './vizinhas';
 
 /** Compara localidades sem ligar a acentos nem a maiúsculas. */
 const same = (a: string | undefined, b: string) => !!a && (fold(a).trim() === b || (!!townOf(a) && townOf(a) === townOf(b)));

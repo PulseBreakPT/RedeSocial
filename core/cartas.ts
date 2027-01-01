@@ -15,15 +15,16 @@ export interface Table {
   // dominó
   line?: { t: [number, number]; seat: number }[]; pile?: number[]; /** Quem passou desde a última peça. */ passed?: number[]; /** Lugares de quem ganhou. */ won?: number[]; shut?: boolean;
 }
-export const shuffle = <V,>(l: V[], luck: () => number): V[] => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(luck() * (i + 1)); [a[i], a[k]] = [a[k]!, a[i]!]; } return a; };
-/** Um número entre 0 e 1 que ninguém consegue prever: quem visse a sequência sabia as cartas dos outros. */
-export const luck = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
+/** Baralha. `upTo(n)` dá um número inteiro de 0 a n - 1. */
+export const shuffle = <V,>(l: V[], upTo: (n: number) => number): V[] => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const k = upTo(i + 1); [a[i], a[k]] = [a[k]!, a[i]!]; } return a; };
+/** Um número que ninguém consegue prever: quem visse a sequência sabia as cartas dos outros. O que sobra da divisão deita-se fora, para todas as cartas terem a mesma sorte. */
+export const luck = (n: number): number => { const fair = 2 ** 32 - (2 ** 32 % n); for (;;) { const v = crypto.getRandomValues(new Uint32Array(1))[0]!; if (v < fair) return v % n; } };
 const next = (g: Table, n = g.turn) => (n + 1) % g.seats.length;
 
 // ---------- sueca ----------
 /** Dá dez cartas a cada lugar. O trunfo é a última carta de quem deu, e começa o lugar a seguir. */
 export function dealSueca(g: Table, rnd = luck): Table {
-  const deck = shuffle(Array.from({ length: 40 }, (_, k) => k), rnd), dealer = g.dealer === undefined ? Math.floor(rnd() * 4) : (g.dealer + 1) % 4, hands = [0, 1, 2, 3].map((s) => deck.slice(s * 10, s * 10 + 10)), trump = hands[dealer]![9]!;
+  const deck = shuffle(Array.from({ length: 40 }, (_, k) => k), rnd), dealer = g.dealer === undefined ? rnd(4) : (g.dealer + 1) % 4, hands = [0, 1, 2, 3].map((s) => deck.slice(s * 10, s * 10 + 10)), trump = hands[dealer]![9]!;
   const { last: _l, hand: _h, ...rest } = g; return { ...rest, phase: 'joga', dealer, trump, turn: (dealer + 1) % 4, hands: hands.map((h) => sortHand(h, suitOf(trump))), trick: [], points: [0, 0], tally: g.tally ?? [0, 0] };
 }
 /** Naipes alternados por cor e o trunfo no fim, para se ler a mão de relance. */
