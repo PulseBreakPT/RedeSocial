@@ -1,0 +1,3 @@
+/* Recortar um autocolante: a fotografia, e o que sai dela. */
+.r-tela { position: relative; width: min(100%, 360px); aspect-ratio: 1; margin-inline: auto; overflow: hidden; border-radius: 16px; background: #14171f; touch-action: none; cursor: grab; } .r-tela[data-lapis] { cursor: crosshair; } .r-tela canvas { display: block; width: 100%; height: 100%; } .r-tela:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.r-zoom { display: grid; gap: 4px; color: var(--ink); font-size: 14px; font-weight: 600; } .r-zoom input { width: 100%; height: 24px; accent-color: var(--act); }

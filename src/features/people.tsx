@@ -44,7 +44,7 @@ const s = stylex.create({
 /** Abre a conversa com alguém: ao lado em ecrã largo, em página inteira no telemóvel. */
 export function useOpenChat() {
   const navigate = useNavigate();
-  return async (who: string | { chat: string }, secret = false) => { try { const id = typeof who === 'string' ? (await rpc('openChat', { who, ...(secret && { secret }) })).id : who.chat; if (docks() && !secret) openChat(id); else void navigate(`/mensagens/${id}`); } catch (e) { toast((e as Error).message); } };
+  return async (who: string | { chat: string }, secret = false) => { try { const id = typeof who === 'string' ? (await rpc('openChat', { who, ...(secret && { secret }) })).id : who.chat; /* Na página das mensagens não há doca: abre-se ali mesmo. */ if (docks() && !secret && !location.pathname.startsWith('/mensagens')) openChat(id); else void navigate(`/mensagens/${id}`); } catch (e) { toast((e as Error).message); } };
 }
 export function useFriend(who: Person) {
   const change = useDo('setFriend', { also: ['posts', 'reels', 'notices', 'me'] }), [state, wish, drop] = useSoon(who.friendship), set = (on: boolean) => { wish(on ? state === 'recebido' ? 'amigo' : 'enviado' : 'nenhum'); change.mutate({ who: who.id, on }, { onError: drop, onSuccess: () => { if (on && who.friendship === 'nenhum') toast(t('O pedido já vai a caminho.'), { action: { label: t('Juntar uma frase'), run: () => void say() } }); } }); };

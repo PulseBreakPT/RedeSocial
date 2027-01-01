@@ -19,7 +19,7 @@ import { ChatFace, LastIcon, LastState } from './ChatFace';
 import { useChatMenu } from './ChatInfo';
 import { chatFace, draftKey, drafts, lastLine, stamp } from './chat-lib';
 import { openNote } from './Notes';
-import { StoryFace, StoryOpen, useChatReel } from './StoryFace';
+import { GroupRing, StoryFace, StoryOpen, GroupOpen, useChatReel } from './StoryFace';
 
 const s = stylex.create({ focus: { outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 } });
 type Pick = { on: boolean; flip: () => void };
@@ -44,12 +44,12 @@ export function ChatRow({ chat, on, pick }: { chat: Chat; on: boolean; /** Está
       <div ref={line} className="i-corre" {...(!pick && { 'data-sem-gesto': '', ...touch })}>
         {pick && <input type="checkbox" aria-label={t('Escolher {name}', { name: chat.name })} checked={pick.on} onChange={pick.flip} />}
         <Go to={`/mensagens/${chat.id}`} {...(pick && { onClick: (e: MouseEvent) => { e.preventDefault(); pick.flip(); } })} aria-current={on ? 'page' : undefined} style={s.focus}>
-          {reel ? <StoryFace chat={chat} reel={reel} /> : <ChatFace chat={chat} size={48} presence />}
+          {reel ? <StoryFace chat={chat} reel={reel} /> : chat.stories ? <GroupRing seen={chat.stories.seen}><ChatFace chat={chat} size={40} /></GroupRing> : <ChatFace chat={chat} size={48} presence />}
           <span className="i-diz"><span className="i-nome"><strong>{chat.name}</strong><Marks chat={chat} /></span>
             <span className="i-fala" data-viva={writing || undefined}>{writing ? t('A escrever…') : draft ? <><Pencil size={14} aria-hidden /><em>{t('Rascunho:')}</em> {draft}</> : <>{chat.owed && <em data-deve>{t('Por responder')}</em>}<LastIcon chat={chat} />{lastLine(chat)}</>}</span></span>
           <span className="i-fim">{chat.last && <time dateTime={new Date(chat.last.at).toISOString()} data-dica={ago(chat.last.at)}>{stamp(chat.last.at)}</time>}{unread(chat) ?? (!writing && !draft ? <LastState chat={chat} /> : null)}</span>
         </Go>
-        {!pick && reel && <StoryOpen reel={reel} />}
+        {!pick && reel && <StoryOpen reel={reel} />}{!pick && !reel && chat.stories && <GroupOpen chat={chat} />}
         {!pick && <span ref={more} data-junto className="i-gestos"><Menu label={t('Opções de {name}', { name: chat.name })} items={menu} size={18} /><IconButton label={fresh ? t('Marcar como lida') : t('Marcar como não lida')} icon={fresh ? CheckCheck : MailOpen} size={18} onClick={() => read(chat)} />{!chat.group && <IconButton label={chat.archived ? t('Tirar do arquivo') : t('Arquivar')} icon={chat.archived ? ArchiveRestore : Archive} size={18} onClick={shelve} />}</span>}
       </div>
     </li>
@@ -59,7 +59,7 @@ export function ChatRow({ chat, on, pick }: { chat: Chat; on: boolean; /** Está
 export const Pinned = ({ list, at }: { list: Chat[]; at: string | undefined }) => <ul className="i-fixas" aria-label={t('Conversas fixadas')}>{list.map((x) => <PinnedOne key={x.id} chat={x} on={x.id === at} />)}</ul>;
 function PinnedOne({ chat, on }: { chat: Chat; on: boolean }) {
   const more = useRef<HTMLSpanElement>(null), press = useMemo(() => hold(() => more.current?.querySelector('button')?.click()), []), menu = useChatMenu(chat), reel = useChatReel(chat), writing = !!typing.use()[chat.id] || !!chat.typing;
-  return <li {...press}><Go to={`/mensagens/${chat.id}`} aria-current={on ? 'page' : undefined} style={s.focus}><span className="i-cara">{reel ? <StoryFace chat={chat} reel={reel} /> : <ChatFace chat={chat} size={48} presence />}{unread(chat)}</span><strong>{chat.isGroup ? chat.name : firstName(chat.name)}</strong><small data-viva={writing || undefined}>{writing ? t('A escrever…') : chat.last ? stamp(chat.last.at) : ''}</small></Go><span ref={more} data-junto className="i-gestos"><Menu label={t('Opções de {name}', { name: chat.name })} items={menu} size={18} /></span></li>;
+  return <li {...press}><Go to={`/mensagens/${chat.id}`} aria-current={on ? 'page' : undefined} style={s.focus}><span className="i-cara">{reel ? <StoryFace chat={chat} reel={reel} /> : chat.stories ? <GroupRing seen={chat.stories.seen}><ChatFace chat={chat} size={40} /></GroupRing> : <ChatFace chat={chat} size={48} presence />}{unread(chat)}</span><strong>{chat.isGroup ? chat.name : firstName(chat.name)}</strong><small data-viva={writing || undefined}>{writing ? t('A escrever…') : chat.last ? stamp(chat.last.at) : ''}</small></Go><span ref={more} data-junto className="i-gestos"><Menu label={t('Opções de {name}', { name: chat.name })} items={menu} size={18} /></span></li>;
 }
 
 /** Quem ainda não conheço quer falar comigo: uma linha só, que leva aos pedidos. */

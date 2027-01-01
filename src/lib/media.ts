@@ -62,8 +62,8 @@ export const pick = (accept: string, multiple = false) => new Promise<File[]>((o
 const TYPES = { video: ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'], audio: ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'] };
 export const canRecord = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
 export async function camera(o: MediaStreamConstraints) { try { return await navigator.mediaDevices.getUserMedia(o); } catch (e) { const n = (e as Error).name; throw new Error(n === 'NotAllowedError' ? t('Falta dares autorização ao microfone e à câmara, nas definições do navegador.') : n === 'NotFoundError' ? t('Não encontrámos um microfone ou uma câmara neste aparelho.') : t('Não conseguimos ligar a câmara ou o microfone. Vê se outra aplicação os está a usar.')); } }
-export function record(stream: MediaStream, kind: 'video' | 'audio') {
-  const mime = TYPES[kind].find((m) => MediaRecorder.isTypeSupported(m)), rec = new MediaRecorder(stream, { ...(mime && { mimeType: mime }), ...(kind === 'video' && { videoBitsPerSecond: 2_500_000 }) }), parts: Blob[] = []; rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); }; rec.start(1000);
+export function record(stream: MediaStream, kind: 'video' | 'audio', bits = 2_500_000) {
+  const mime = TYPES[kind].find((m) => MediaRecorder.isTypeSupported(m)), rec = new MediaRecorder(stream, { ...(mime && { mimeType: mime }), ...(kind === 'video' && { videoBitsPerSecond: bits }) }), parts: Blob[] = []; rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); }; rec.start(1000);
   // O relógio só conta o que ficou gravado, sem as pausas.
   let from = Date.now(), before = 0;
   return { secs: () => (before + (rec.state === 'recording' ? Date.now() - from : 0)) / 1000, pause: () => { if (rec.state === 'recording') { before += Date.now() - from; rec.pause(); } }, resume: () => { if (rec.state === 'paused') { rec.resume(); from = Date.now(); } },

@@ -25,7 +25,7 @@ const seen = (x: Ctx, s: T.StoryRow) => { const s2 = need(x.db.stories.get(s.id)
 
 const gif = obj({ lines: list(text(40, 1), 4, 1), tone: int(0, 5), style: one(...WORD_STYLES) }), place = num(-1, 2), EDIT = 15 * 6e4;
 const STORY = {
-  text: text(280), tone: int(0, LAST_STORY_TONE), media: opt(mediaIn), music: opt(text(30)), audience: one('publico', 'amigos', 'proximos'), once: opt(bool), ai: opt(bool), but: opt(list(id, 100)), /** Segundos no ecrã. Sem isto, conta-se pelo que há para ler. */ secs: opt(int(3, 20)),
+  text: text(280), tone: int(0, LAST_STORY_TONE), media: opt(mediaIn), music: opt(text(30)), audience: one('publico', 'amigos', 'proximos', 'grupo'), /** O grupo, quando é só para ele. */ chat: opt(id), once: opt(bool), ai: opt(bool), but: opt(list(id, 100)), /** Segundos no ecrã. Sem isto, conta-se pelo que há para ler. */ secs: opt(int(3, 20)),
   frame: opt(obj({ x: place, y: place, size: num(0.1, 10), turn: num(-360, 360), flip: opt(bool) })), back: opt(list(color, 2, 2)), ink: opt(list(obj({ pen: one(...PENS), color, w: num(1, 400), p: list(int(-2000, 4000), 1200) }), 150)),
   stickers: list(obj({
     id: opt(id), kind: one(...STICKERS), text: text(280), options: opt(list(text(30, 1), 4, 2)), at: opt(int(0, 9e15)), url: opt(url), y: place, x: opt(place), size: opt(num(0.1, 12)), turn: opt(num(-360, 360)), skin: opt(int(0, 12)), right: opt(int(0, 3)), emoji: opt(text(16, 1)), note: opt(text(120)), gif: opt(gif), media: opt(mediaIn), chain: opt(id),
@@ -33,11 +33,17 @@ const STORY = {
   }), 24),
 };
 type NewStory = Infer<typeof STORY>;
+/** Um grupo com quem se pode partilhar uma história: conversa de grupo aberta, onde estou e escrevo. */
+function shareable(x: Ctx, cid: string | undefined) {
+  const c = cid ? x.db.chats.get(cid) : undefined; if (!c || c.kind !== 'conversa' || c.group || c.secret || c.closed || (c.expires ?? Infinity) <= x.now || x.db.events.by('chat', c.id).length) return false;
+  return x.db.chatMembers.get(`${c.id}:${x.me}`)?.state === 'ativa' && (!c.can?.soEquipa || c.owner === x.me || c.admins.includes(x.me));
+}
 /** O que uma história tem de ter, seja nova ou editada. */
-function compose(x: Ctx, i: NewStory, old?: T.StoryRow): Pick<T.StoryRow, 'text' | 'tone' | 'stickers' | 'audience' | 'media' | 'music' | 'frame' | 'back' | 'ink' | 'once' | 'ai' | 'but' | 'secs'> {
+function compose(x: Ctx, i: NewStory, old?: T.StoryRow): Pick<T.StoryRow, 'text' | 'tone' | 'stickers' | 'audience' | 'chat' | 'media' | 'music' | 'frame' | 'back' | 'ink' | 'once' | 'ai' | 'but' | 'secs'> {
   if (!i.text && !i.media && !i.stickers.length && !i.ink?.length) throw new Fault('A história ainda está vazia. Escreve qualquer coisa ou escolhe uma fotografia ou um vídeo.');
   if ((i.ink ?? []).reduce((n, k) => n + k.p.length, 0) > 40_000) throw new Fault('O desenho já não leva mais traços. Apaga alguns e tenta outra vez.');
   if (i.stickers.filter((k) => k.kind === 'junta').length > 1) throw new Fault('Só cabe um «Junta o teu» em cada história.');
+  if (i.audience === 'grupo' && !shareable(x, i.chat)) ban('Escolhe um grupo teu onde possas escrever.');
   const stickers = i.stickers.map(({ id: kid, media, chain, ...k }): T.Sticker => {
     if ((k.kind === 'sondagem' || k.kind === 'quiz') && !k.options) throw new Fault('Dá pelo menos duas opções à sondagem.');
     if (k.kind === 'quiz' && (k.right === undefined || k.right >= k.options!.length || new Set(k.options).size < k.options!.length)) throw new Fault('Diz-nos qual é a resposta certa e não repitas opções.');
@@ -47,7 +53,7 @@ function compose(x: Ctx, i: NewStory, old?: T.StoryRow): Pick<T.StoryRow, 'text'
     const root = k.kind === 'junta' ? (chain && (chain === was?.chain || x.db.stories.by('chain', chain).some((o) => seesStory(x, o))) ? chain : fresh) : undefined;
     return { ...k, id: fresh, ...(media && k.kind === 'foto' && { media: useMedia(x, media) }), ...(root && { chain: root }) } as T.Sticker;
   });
-  return { text: i.text, tone: i.tone, audience: i.audience, stickers, ...(i.media && { media: useMedia(x, i.media), ...(i.frame && { frame: i.frame as T.Frame }), ...(i.back && { back: i.back }) }), ...(i.ink?.length && { ink: i.ink }), ...(i.music && { music: i.music }), ...(i.once && { once: true }), ...(i.secs && { secs: i.secs }), ...(i.ai && { ai: true }), ...(i.but?.length && { but: [...new Set(i.but)].filter((u) => u !== x.me && x.db.users.has(u)) }) };
+  return { text: i.text, tone: i.tone, audience: i.audience, ...(i.audience === 'grupo' && { chat: i.chat! }), stickers, ...(i.media && { media: useMedia(x, i.media), ...(i.frame && { frame: i.frame as T.Frame }), ...(i.back && { back: i.back }) }), ...(i.ink?.length && { ink: i.ink }), ...(i.music && { music: i.music }), ...(i.once && { once: true }), ...(i.secs && { secs: i.secs }), ...(i.ai && { ai: true }), ...(i.but?.length && { but: [...new Set(i.but)].filter((u) => u !== x.me && x.db.users.has(u)) }) };
 }
 const files = (s: Pick<T.StoryRow, 'media' | 'stickers'>) => [s.media?.id, ...s.stickers.map((k) => k.media?.id)].filter((k) => k !== undefined);
 const drop = (x: Ctx, ids: string[]) => { if (!ids.length) return; ids.forEach((k) => x.db.media.del(k)); x.env.dropMedia(ids); };
@@ -58,6 +64,9 @@ function tell(x: Ctx, s: T.StoryRow, told = new Set<string>()) {
 }
 /** Quem lê uma história à procura de sinais. Liga-se em `mod.ts`, que já depende deste ficheiro. */
 export const reader: { story?: (x: Ctx, s: T.StoryRow) => void } = {};
+const crowd = (x: Ctx, chat: string | undefined) => (chat ? x.db.chatMembers.by('chat', chat).filter((m) => m.state === 'ativa').map((m) => m.user) : []);
+/** Quem tem de saber que a história mudou. Numa partilhada com um grupo, também a conversa muda. */
+const stir = (x: Ctx, ...chat: (string | undefined)[]) => { changed(x, near(x), 'reels'); const all = [...new Set(chat)].flatMap((c) => crowd(x, c)); if (all.length) changed(x, all, 'reels', 'chats'); };
 const near = (x: Ctx) => [x.me, ...friendIds(x, x.me), ...x.db.edges.by('to', `segue:${x.me}`).map((e) => e.from)];
 /** Faz anos hoje, e deixa que eu o saiba. */
 const feasts = (x: Ctx, who: string) => { const u = x.db.users.get(who); return who !== x.me && !!u && showsBirthday(x, u) && u.birth.slice(5, 10) === day(x.now).slice(5, 10); };
@@ -75,7 +84,7 @@ function tally(k: T.Sticker, all: T.StoryViewRow[]): Record<string, number> | un
 export function storyView(x: Ctx, s: T.StoryRow): T.Story {
   const v = x.db.storyViews.get(`${s.id}:${x.me}`), all = x.db.storyViews.by('story', s.id), own = s.author === x.me;
   return {
-    id: s.id, at: s.at, until: s.until, text: s.text, tone: s.tone, audience: s.audience, once: !!s.once, seen: own || !!v, ai: !!s.ai, ...(s.secs && { secs: s.secs }), ...(s.edited && { edited: true }), ...(s.media && { media: withoutMediaTags(s.media) }), ...(s.frame && { frame: s.frame }), ...(s.back && { back: s.back }), ...(s.ink && { ink: s.ink }), ...(s.music && { music: s.music }), ...(v?.reaction && { mine: v.reaction }), ...(own && { views: all.length, ...(s.but?.length && { but: s.but.filter((u) => x.db.users.has(u)).map((u) => person(x, u)) }), ...(x.now - s.at < EDIT && { fresh: true }) }),
+    id: s.id, at: s.at, until: s.until, text: s.text, tone: s.tone, audience: s.audience, ...(s.chat && { chat: { id: s.chat, name: x.db.chats.get(s.chat)?.name ?? 'Grupo' } }), once: !!s.once, seen: own || !!v, ai: !!s.ai, ...(s.secs && { secs: s.secs }), ...(s.edited && { edited: true }), ...(s.media && { media: withoutMediaTags(s.media) }), ...(s.frame && { frame: s.frame }), ...(s.back && { back: s.back }), ...(s.ink && { ink: s.ink }), ...(s.music && { music: s.music }), ...(v?.reaction && { mine: v.reaction }), ...(own && { views: all.length, ...(s.but?.length && { but: s.but.filter((u) => x.db.users.has(u)).map((u) => person(x, u)) }), ...(x.now - s.at < EDIT && { fresh: true }) }),
     stickers: s.stickers.map((k) => { const ans = v?.answers[k.id], open = own || (ans !== undefined && k.kind !== 'pergunta' && k.kind !== 'contagem'), sum = open && tally(k, all), { right, ...shown } = k, links = k.chain ? [...new Set(x.db.stories.by('chain', k.chain).filter((o) => live(x, o)).map((o) => o.author))] : [];
       return { ...shown, ...(shown.media&&{media:withoutMediaTags(shown.media)}), ...(open && right !== undefined && { right }), ...(ans !== undefined && { mine: ans }), ...(sum && { tally: sum }), ...(k.chain && { joined: links.length, faces: links.slice(-3).map((u) => person(x, u)) }) }; }),
   };
@@ -83,12 +92,12 @@ export function storyView(x: Ctx, s: T.StoryRow): T.Story {
 
 export const stories = {
   /** A faixa: tu, os amigos e quem segues. Com `who`, só as histórias dessa pessoa, que podem ser públicas sem haver amizade. */
-  getReels: read('reels', obj({ who: opt(id) }), (x, i) => {
-    const people = new Set(i.who ? [i.who] : [x.me, ...friendIds(x, x.me), ...x.db.edges.by('from', `segue:${x.me}`).map((e) => e.to)]);
+  getReels: read('reels', obj({ who: opt(id), /** Só o que foi partilhado com este grupo. */ chat: opt(id) }), (x, i) => {
+    const people = new Set(i.chat ? x.db.stories.by('chat', i.chat).map((s) => s.author) : i.who ? [i.who] : [x.me, ...friendIds(x, x.me), ...x.db.edges.by('from', `segue:${x.me}`).map((e) => e.to)]);
     const reels: T.Reel[] = [];
     for (const u of people) {
-      if (u !== x.me && u !== i.who && muted(x, u)) continue;
-      const list = x.db.stories.by('author', u).filter((s) => s.until > x.now && !s.removed && seesStory(x, s) && !(s.once && u !== x.me && x.db.storyViews.has(`${s.id}:${x.me}`))).sort((a, b) => a.at - b.at).map((s) => storyView(x, s));
+      if (u !== x.me && u !== i.who && !i.chat && muted(x, u)) continue;
+      const list = x.db.stories.by('author', u).filter((s) => (!i.chat || s.chat === i.chat) && s.until > x.now && !s.removed && seesStory(x, s) && !(s.once && u !== x.me && x.db.storyViews.has(`${s.id}:${x.me}`))).sort((a, b) => a.at - b.at).map((s) => storyView(x, s));
       if (list.length) reels.push({ author: person(x, u), stories: list, seen: list.every((s) => s.seen), close: list.some((s) => s.audience === 'proximos') });
     }
     // A tua, quem faz anos, as que faltam ver (as dos mais chegados que estão quase a acabar, os favoritos, as outras, as que nunca abres) e por fim as já vistas.
@@ -109,22 +118,22 @@ export const stories = {
   addStory: write('reels', obj(STORY), (x, i) => {
     limit(x, 'historia', 30, 36e5);
     const s = x.db.stories.put({ id: newId('s'), author: x.me, at: x.now, until: x.now + DAY, ...compose(x, i) });
-    tell(x, s); reader.story?.(x, s); changed(x, near(x), 'reels'); return { id: s.id };
+    tell(x, s); reader.story?.(x, s); stir(x, s.chat); return { id: s.id };
   }),
   /** Como no Instagram: durante 15 minutos corrige-se, sem perder quem já viu nem o que respondeu. */
   editStory: write('reels', obj({ id, ...STORY }), (x, { id: sid, ...i }) => {
     const old = mine(x, sid); if (x.now - old.at >= EDIT) ban('Só podes editar uma história nos primeiros 15 minutos.');
     const next = compose(x, i, old), s = x.db.stories.put({ id: old.id, author: old.author, at: old.at, until: old.until, ...(old.removed && { removed: true }), edited: true, ...next }), keep = new Set(files(s)); drop(x, files(old).filter((k) => !keep.has(k)));
-    tell(x, s, new Set(old.stickers.flatMap((k) => (k.kind === 'mencao' ? [k.text.replace(/^@/, '').toLowerCase()] : mentions(k.text))).map((h) => x.db.users.by('handle', h)[0]?.id ?? ''))); reader.story?.(x, s); changed(x, near(x), 'reels'); return { id: s.id };
+    tell(x, s, new Set(old.stickers.flatMap((k) => (k.kind === 'mencao' ? [k.text.replace(/^@/, '').toLowerCase()] : mentions(k.text))).map((h) => x.db.users.by('handle', h)[0]?.id ?? ''))); reader.story?.(x, s); stir(x, old.chat, s.chat); return { id: s.id };
   }),
   /** Quem vê pode mudar enquanto a história está no ar. */
-  setStoryAudience: write('reels', obj({ id, audience: STORY.audience }), (x, i) => { const s = mine(x, i.id); if (s.until <= x.now) ban('Esta história já passou das 24 horas.'); x.db.stories.patch(s.id, { audience: i.audience }); changed(x, near(x), 'reels'); }),
+  setStoryAudience: write('reels', obj({ id, audience: one('publico', 'amigos', 'proximos') }), (x, i) => { const s = mine(x, i.id); if (s.until <= x.now) ban('Esta história já passou das 24 horas.'); x.db.stories.patch(s.id, { audience: i.audience, chat: undefined }); stir(x, s.chat); }),
   /** A ordem dos destaques no perfil: o primeiro da lista fica à frente. */
   orderHighlights: write('people', obj({ ids: list(id, 100, 1) }), (x, i) => { i.ids.forEach((k, n) => { const h = need(x.db.highlights.get(k)); if (h.user !== x.me) ban('Este destaque não é teu.'); x.db.highlights.patch(k, { at: x.now - n }); }); changed(x, [x.me], 'people'); }),
   deleteStory: write('reels', obj({ id }), (x, i) => {
     const s = mine(x, i.id); x.db.storyViews.by('story', s.id).forEach((v) => x.db.storyViews.del(v.id)); x.db.stories.del(s.id);
     for (const h of x.db.highlights.by('user', x.me)) if (h.stories.includes(s.id)) { const left = h.stories.filter((k) => k !== s.id); if (left.length) x.db.highlights.patch(h.id, { stories: left, ...(h.cover === s.id && { cover: left[0]! }) }); else x.db.highlights.del(h.id); }
-    drop(x, files(s)); changed(x, near(x), 'reels', 'people');
+    drop(x, files(s)); stir(x, s.chat); changed(x, near(x), 'people');
   }),
   viewStory: write('reels', obj({ id }), (x, i) => { const s = seen(x, { id: i.id } as T.StoryRow); if (s.removed || (s.once && s.until <= x.now)) ban('Esta história já não está disponível.'); if (s.author === x.me) return; if (x.db.storyViews.has(`${s.id}:${x.me}`)) { if (s.once) ban('Esta história já foi vista.'); return; } x.db.storyViews.put({ id: `${s.id}:${x.me}`, story: s.id, user: x.me, at: x.now, answers: {} }); changed(x, [s.author], 'reels'); }),
   reactStory: write('reels', obj({ id, kind: opt(one(...REACTIONS)) }), (x, i) => {

@@ -194,7 +194,12 @@ export function groupAssociationVisible(x:Ctx,g:T.GroupRow|undefined,who:string)
  if(x.db.members.get(g.id+':'+x.me)?.state==='banido'||(g.privacy!=='publico'&&!memberOf(x,g.id)))return false;
  return who===x.me||(friends(x,x.me,who)&&friends(x,who,x.me))||(age(u.birth,x.now)>=18&&!u.settings.privado);
 }
-export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && !s.but?.includes(x.me) && !has(x, 'oculta', s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? (!minor(x,x.db.users.get(s.author)!) && !x.db.users.get(s.author)!.settings.privado) || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : has(x, 'proximo', s.author, x.me)));
+export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && !s.but?.includes(x.me) && !has(x, 'oculta', s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? (!minor(x,x.db.users.get(s.author)!) && !x.db.users.get(s.author)!.settings.privado) || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : s.audience === 'grupo' ? sharesGroup(x, s) : has(x, 'proximo', s.author, x.me)));
+/** Uma história para um grupo vê-se enquanto os dois lá estiverem. Quem entrou depois só a vê se o grupo mostra o que ficou para trás. */
+function sharesGroup(x: Ctx, s: T.StoryRow) {
+  const c = s.chat ? x.db.chats.get(s.chat) : undefined; if (!c || c.kind !== 'conversa' || c.group || c.secret || (c.expires ?? Infinity) <= x.now) return false;
+  const seat = (u: string) => { const m = x.db.chatMembers.get(`${c.id}:${u}`); return m?.state === 'ativa' ? m : undefined; }, mine = seat(x.me); return !!mine && !!seat(s.author) && (!!c.history || mine.at <= s.at);
+}
 
 export function communityWords(x:Ctx, group:string|undefined, value:string) {
   if(group && wordIn(x.db.groups.get(group)?.excluded, value)) ban('Este texto contém uma expressão que a comunidade não permite.');

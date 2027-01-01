@@ -16,5 +16,6 @@
 @media (prefers-reduced-motion: reduce) { .n-folha, .n-folha::backdrop { transition: none; } }
 /* O que se usa mais, em quadros por cima da lista. */
 .n-grelha { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.n-grelha:has(> :nth-child(7)) { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .n-grelha button { display: grid; justify-items: center; align-content: center; gap: 8px; min-width: 64px; min-height: 64px; padding: 8px 4px; border-radius: 16px; background: light-dark(#fff, #1d2029); color: light-dark(#14171f, #f4f6f9); font-size: 12px; font-weight: 600; line-height: 1.25; text-align: center; transition: background-color .24s, scale .24s; }
 .n-grelha button:hover { background: light-dark(#f4f6f9, #2b2f3a); } .n-grelha button:active { scale: .95; } .n-grelha button:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: -2px; } .n-grelha [data-on] { background: #2a5cea; color: #fff; } .n-grelha [data-on]:hover { background: #2450cf; }

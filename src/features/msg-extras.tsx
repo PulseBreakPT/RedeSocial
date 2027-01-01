@@ -30,8 +30,11 @@ function Jump({ chat, onClose }: { chat: Chat; onClose: () => void }) {
 export const openJump = (chat: Chat) => show((close) => <Jump chat={chat} onClose={close} />);
 function Pinned({ chat, onClose }: { chat: Chat; onClose: () => void }) {
   const can = !chat.isGroup || chat.admin || chat.can.fixar;
-  return <Dialog title={t('Mensagens fixadas')} onClose={onClose}><ul>{chat.pins.map((p) => <Row key={p.id} flat lead={<Icon as={Pin} />} title={spoken(p.text)} to={`${base(chat)}?em=${p.id}`} onClick={onClose}>{can && <Button small variant="text" onClick={() => { fire('setMessage', { id: p.id, pinned: false }); onClose(); }}>{t('Soltar')}</Button>}</Row>)}</ul></Dialog>;
+  return <Dialog title={t('Mensagens fixadas')} onClose={onClose}><ul>{chat.pins.map((p) => <Row key={p.id} flat lead={<Icon as={Pin} />} title={spoken(p.text)} sub={p.until ? t('Até {when}', { when: fullDate(p.until) }) : undefined} to={`${base(chat)}?em=${p.id}`} onClick={onClose}>{can && <Button small variant="text" onClick={() => { fire('setMessage', { id: p.id, pinned: false }); onClose(); }}>{t('Soltar')}</Button>}</Row>)}</ul></Dialog>;
 }
+const KEEP = [[1, 'Um dia'], [7, 'Uma semana'], [30, 'Um mês'], [0, 'Até alguém a soltar']] as const;
+/** Por quanto tempo fica fixada. Passado o prazo, solta-se sozinha. */
+export const openPin = (id: string) => show((close) => <Dialog title={t('Fixar durante')} onClose={close}><Stack gap={8}>{KEEP.map(([days, name]) => <Button key={days} full onClick={() => { fire('setMessage', { id, pinned: true, ...(days && { days }) }); close(); }}>{t(name)}</Button>)}<Text kind="muted">{t('Toda a gente nesta conversa a vê no topo.')}</Text></Stack></Dialog>);
 export const openPinned = (chat: Chat) => show((close) => <Pinned chat={chat} onClose={close} />);
 
 /** Um ficheiro de texto com a conversa. O que é para ver uma vez e o que se apagou fica de fora. */
