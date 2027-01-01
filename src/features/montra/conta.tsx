@@ -1,19 +1,11 @@
-import type { LucideIcon } from 'lucide-react';
-import { AtSign, Cake, Eye, MapPin, MessageCircle } from 'lucide-react';
-import type { Birthday, Me, Notice, NoticeGroup } from '../../../core/types';
+import type { Birthday, Notice, NoticeGroup } from '../../../core/types';
 import { locale, t } from '../../lib/i18n';
 import { plural } from '../../lib/util';
-import { Card, Go, Heading, Icon } from '../../ui/controls';
+import { Card, Heading } from '../../ui/controls';
 import { Faces } from '../../ui/Faces';
 import { Pad, Text } from '../../ui/kit';
 import { Board } from './pecas';
 
-const OPEN: Record<string, number> = { todos: 3, amigos: 2, proximos: 1, ninguem: 0 }, SAYS = ['Ninguém', 'Só próximos', 'Amigos', 'Toda a gente'];
-/** Quem vê e quem pode o quê, de relance. Cada linha leva ao sítio onde se muda. */
-export function QuemVe({ me }: { me: Me }) {
-  const s = me.settings, rows: [LucideIcon, string, number][] = [[Eye, t('As tuas publicações'), s.privado ? 2 : 3], [MessageCircle, t('Mandar-te mensagem'), OPEN[s.mensagens] ?? 3], [AtSign, t('Chamar por ti'), OPEN[s.mencoes] ?? 3], [Cake, t('O dia dos teus anos'), OPEN[s.aniversario ?? 'ninguem'] ?? 0], [MapPin, t('Onde estás no mapa'), OPEN[s.mapa] ?? 0]], sum = rows.reduce((n, r) => n + r[2], 0);
-  return <Board title={t('Quem vê o quê')} hint={t(sum > 11 ? 'O teu perfil está bastante aberto. Se preferires, fecha o que quiseres.' : sum > 6 ? 'Está equilibrado: umas coisas para todos, outras só para amigos.' : 'Está reservado: quase tudo fica entre amigos.')}><div className="m-corpo"><div className="m-linhas" style={{ marginTop: 0 }}>{rows.map(([icon, name, n]) => <Go key={name} to="/definicoes/privacidade"><Icon as={icon} size={20} /><span>{name}</span><small>{t(SAYS[n]!)}</small><b className="m-nivel" aria-hidden>{[1, 2, 3].map((k) => <i key={k} data-on={k <= n || undefined} />)}</b></Go>)}</div></div></Board>;
-}
 /** A que horas costumas andar por aqui, a partir do que está à vista. */
 export function Ritmo({ times }: { times: number[] }) {
   if (times.length < 5) return null;

@@ -21,15 +21,15 @@ async function draw(response:()=>Promise<GroupMember[]>,tab='pedidos',details?: 
 }
 afterEach(()=>{closeAll();cleanup();queryClient.clear();vi.clearAllMocks();vi.unstubAllGlobals();});
 it('não afirma que não há pedidos enquanto a lista está por confirmar',async()=>{
- let finish!:(v:GroupMember[])=>void;await draw(()=>new Promise(resolve=>{finish=resolve;}));await screen.findByText('Gerir Grupo fictício');
+ let finish!:(v:GroupMember[])=>void;await draw(()=>new Promise(resolve=>{finish=resolve;}));await screen.findByRole('heading',{name:'Pedidos para entrar'});
  await waitFor(()=>expect(rpc.mock.calls.some(([op])=>op==='getMembers')).toBe(true));expect(screen.queryByText('Está tudo tratado')).toBeNull();expect(screen.queryByText('Não há pedidos')).toBeNull();expect(screen.getByText('A carregar os membros…')).toBeTruthy();
  await act(async()=>finish([]));await screen.findByText('Não há pedidos');expect(screen.queryByText('A carregar os membros…')).toBeNull();
 },45000);
 it('falha na atualização esconde pessoas e ações antigas, não afirma vazio e permite recuperar a mesma consulta',async()=>{
  const response=vi.fn().mockResolvedValueOnce([member,crew]).mockRejectedValueOnce(new Error('Rede indisponível.')).mockResolvedValueOnce([]);
- await draw(response);await screen.findByText(member.person.name);await screen.findByText(crew.person.name);expect(screen.getByRole('button',{name:'Aceitar'})).toBeTruthy();
+ await draw(response);await screen.findByText(member.person.name);expect(screen.getByRole('button',{name:'Aceitar'})).toBeTruthy();
  await act(async()=>{await queryClient.refetchQueries({queryKey:q('getMembers',{id:group.id}).queryKey});});await screen.findByRole('alert');
- expect(screen.queryByText(member.person.name)).toBeNull();expect(screen.queryByText(crew.person.name)).toBeNull();expect(screen.queryByRole('button',{name:'Aceitar'})).toBeNull();expect(screen.queryByText('Está tudo tratado')).toBeNull();expect(screen.queryByText('Não há pedidos')).toBeNull();
+ expect(screen.queryByText(member.person.name)).toBeNull();expect(screen.queryByRole('button',{name:'Aceitar'})).toBeNull();expect(screen.queryByText('Está tudo tratado')).toBeNull();expect(screen.queryByText('Não há pedidos')).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Tentar outra vez'}));await screen.findByText('Não há pedidos');expect(response).toHaveBeenCalledTimes(3);
 },45000);
 it('a falha dos membros não oculta sinalizações locais que foram confirmadas por consulta independente',async()=>{
@@ -38,7 +38,7 @@ it('a falha dos membros não oculta sinalizações locais que foram confirmadas 
 
 it('um diálogo de etiquetas já aberto acompanha falha e recuperação da mesma consulta sem novo pedido ao abrir',async()=>{
  const response=vi.fn().mockResolvedValueOnce([crew]).mockRejectedValueOnce(new Error('Rede indisponível.')).mockResolvedValueOnce([crew]);
- await draw(response,'cargos');await screen.findByText(crew.person.name);const openButton=screen.getByRole('button',{name:'Dar Música a várias pessoas'});fireEvent.click(openButton);
+ await draw(response,'cargos');const openButton=await screen.findByRole<HTMLButtonElement>('button',{name:'Dar Música a várias pessoas'});await waitFor(()=>expect(openButton.disabled).toBe(false));fireEvent.click(openButton);
  const dialog=await screen.findByRole('dialog',{name:'Música'});await within(dialog).findByText(crew.person.name);expect(response).toHaveBeenCalledTimes(1);
  await act(async()=>{await queryClient.refetchQueries({queryKey:q('getMembers',{id:group.id}).queryKey});});await within(dialog).findByRole('alert');
  expect(within(dialog).queryByText(crew.person.name)).toBeNull();expect(within(dialog).queryByRole('button',{name:/Dar etiqueta/})).toBeNull();
@@ -63,3 +63,10 @@ it.each([
  await waitFor(()=>expect(retry.disabled).toBe(true));fireEvent.click(retry);expect(response).toHaveBeenCalledTimes(3);expect(screen.queryByText(before)).toBeNull();
  await act(async()=>finish([next]));await screen.findByText(after);expect(screen.queryByRole('alert')).toBeNull();expect(screen.queryByText(before)).toBeNull();expect(response).toHaveBeenCalledTimes(3);
 },45000);
+it('sem escolher nada abre a lista do que há para tratar, e cada linha leva à sua página',async()=>{
+ await draw(()=>Promise.resolve([member,crew]),'');await screen.findByText('Gerir Grupo fictício');
+ const row=await screen.findByRole('link',{name:/Pedidos para entrar/});await waitFor(()=>expect(row.textContent).toContain('1'));expect(row.getAttribute('href')).toBe('/grupos/grupo-ficticio/gestao?ver=pedidos');
+ expect(screen.getByText('1 pessoa quer entrar')).toBeTruthy();
+ // Quem só ajuda a gerir não vê o que é de quem manda na comunidade.
+ expect(screen.queryByRole('button',{name:'Apagar a comunidade'})).toBeNull();
+});

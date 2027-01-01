@@ -61,7 +61,7 @@ export function useAchado(name: string | null, sec: string | undefined) {
       const hit = [...document.querySelectorAll<HTMLElement>('[data-escolhas] :is(h2, h3, strong, span, p)')].find((k) => k.textContent?.trim() === name);
       // Algumas partes esperam pelo servidor: procura-se durante dois segundos e depois deixa-se estar.
       if (!hit) { if (++tries < 20) off = window.setTimeout(look, 100); return; }
-      const field = hit.closest<HTMLElement>('label') ?? hit.closest<HTMLElement>('.flut')?.parentElement ?? hit.closest<HTMLElement>('section') ?? hit; lit = field;
+      const field = hit.closest<HTMLElement>('label, .ln-linha') ?? hit.closest<HTMLElement>('.flut')?.parentElement ?? hit.closest<HTMLElement>('section') ?? hit; lit = field;
       const calm = document.documentElement.dataset.calmo === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
       field.scrollIntoView?.({ block: field.tagName === 'SECTION' ? 'start' : 'center', behavior: calm ? 'auto' : 'smooth' }); field.dataset.achado = ''; field.querySelector<HTMLElement>('input, [role=combobox], button')?.focus({ preventScroll: true });
       off = window.setTimeout(() => { delete field.dataset.achado; }, 2600);

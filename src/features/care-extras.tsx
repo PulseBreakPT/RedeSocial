@@ -2,7 +2,7 @@ import {REVIEW_PREFIX_BUILD} from '../api/reviewScope';
 import {REVIEW_RESERVED} from '../../core/reviewPrefix';
 // Cuidar de si e dos outros: afastar alguém por uns dias, sossego, mais tempo, revisão da privacidade, notas à espera, dados e aplicação.
 import { BellOff, Clock3, EyeOff, Moon, ShieldCheck, Sunrise, VolumeX } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import type { Me, Person, Settings as S } from '../../core/types';
 import type { In } from '../api/backend';
 import { useDo, useGet, useMe } from '../api/queries';
@@ -13,6 +13,7 @@ import { install, installed } from '../lib/pwa';
 import { ago, bytes, clock, firstName, plural, sameDay } from '../lib/util';
 import { ask } from '../ui/ask';
 import { Button, Card, Go, GoButton, Heading, Icon } from '../ui/controls';
+import { Secao } from '../ui/Linhas';
 import { Segments } from '../ui/Segments';
 import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Pad, Progress, Stack, Tag, Text } from '../ui/kit';
@@ -20,7 +21,7 @@ import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 import { Tidy } from './people-extras';
 
-const Block = ({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) => <Card><Pad><Stack gap={12}><div><Heading>{title}</Heading>{sub && <Text kind="muted">{sub}</Text>}</div>{children}</Stack></Pad></Card>;
+const Block = Secao;
 export const until = (at: number) => new Date(at).toLocaleString(locale, at - Date.now() > 6 * 864e5 ? { day: 'numeric', month: 'long' } : sameDay(at, Date.now()) ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'long', hour: '2-digit', minute: '2-digit' });
 
 // ---------- afastar alguém ----------
