@@ -2,7 +2,7 @@
 
 Todas as páginas do Largo, por área, com o que mudou na ronda de 26 de dezembro de 2026. Uma melhoria comum a várias páginas aparece em cada uma delas.
 
-São 48 rotas, 171 melhorias diferentes e 291 contando cada uma em todas as páginas onde se vê.
+São 49 rotas, 174 melhorias diferentes e 294 contando cada uma em todas as páginas onde se vê.
 
 ## Início e descobrir
 
@@ -452,3 +452,9 @@ São 48 rotas, 171 melhorias diferentes e 291 contando cada uma em todas as pág
 - Página nova: uma publicação ou um perfil que o autor abriu a quem não tem conta.
 - O convite para criar conta fica sempre à mão, sem tapar o que a pessoa veio ver.
 - Uma ligação fechada explica o que se passou e diz o que fazer a seguir.
+
+### Encontro ou chamada sem conta · `/visita/:token`
+
+- Página nova: dizer se se vai a um encontro sem criar conta, com nome e companhia.
+- Entrar numa chamada pelo navegador, com microfone, câmara e o ecrã de quem o partilhar.
+- Espera à porta com o estado sempre à vista: ninguém, à espera, recusada ou porta fechada.

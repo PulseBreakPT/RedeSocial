@@ -2,8 +2,11 @@
 import { adminOps } from './admin';
 import { equipa } from './equipa';
 import { gestao } from './gestao';
+import { ligados } from './ligados';
+import { mentoria } from './mentoria';
 import { memorial } from './memorial';
 import { numeros } from './numeros';
+import { visita } from './visita';
 import { staffAdminOps } from './staffAdmin';
 
-export const late = { ...memorial, ...gestao, ...equipa, ...numeros, ...adminOps, ...staffAdminOps };
+export const late = { ...memorial, ...gestao, ...ligados, ...mentoria, ...visita, ...equipa, ...numeros, ...adminOps, ...staffAdminOps };

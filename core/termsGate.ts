@@ -22,7 +22,7 @@ const SAFE = new Set(`acceptTerms report addToReport appeal requestCaseReview an
  setInterests followTag unhideAll unhidePerson readNotices deleteNotices deleteNotice snoozeNotice
  seen viewStory readChannels readAll openOnce markRead manyChats manyMessages leaveChat setChat setChatList putKey
  dropOption clearAlerts dropMemberNote setGroupNews cancelPlan declineCall leaveRoom closeRoom deleteRecord dropCallLink dropLive dropLine deleteWish
- ask assist askMemorial cancelMemorial contestMemorial orderPosts orderHighlights seeGroup agreeRules usage passDaily closeEnding dropCafe`.split(/\s+/));
+ doneLesson endMentor dropOut ask assist askMemorial cancelMemorial contestMemorial orderPosts orderHighlights seeGroup agreeRules usage passDaily closeEnding dropCafe`.split(/\s+/));
 // Restringir também staff a operações administrativas conhecidas, sem uma exceção ampla
 // para futuras operações sociais. O motor valida as capacidades antes desta decisão.
 const STAFF_SAFE=new Set(`setRole verify setNotice setBrake endSessions purgePost saveStaffRole deleteStaffRole setStaffRoles inviteStaff cancelStaffInvite proposeAdminRule decideAdminRule archiveAdminRule setAdminTrend restoreAdminTrend saveAdminConfig restoreAdminConfig exportAccountSummary
@@ -36,6 +36,10 @@ export function permittedWithoutTerms(x:Ctx,name:string,data:unknown):boolean {
   if(SAFE.has(name)||STAFF_SAFE.has(name)&&x.staffScope===x.me && x.db.users.get(x.me)?.role!=='pessoa')return true;
   const i=(data??{}) as Record<string,unknown>;
   switch(name){
+    case 'openEvent': case 'openCallLink': return i.on===false;
+    case 'roomGuest': return i.do==='recusar';
+    case 'shareScreen': return !i.stream;
+    case 'linkChat': return !i.group;
     case 'setOpsPilot': case 'childFriend': case 'setFriend': case 'follow': case 'answerCo': case 'answerTag': case 'answerRequest': case 'setTaping': return i.on===false;
     case 'setNote':case 'setTribute':return i.text==='';
     case 'setTrip':return !i.city;
