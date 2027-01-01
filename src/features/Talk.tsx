@@ -45,6 +45,6 @@ export function Talk({ count, slim }: { count: number; /** Já há conversas abe
   </>;
 }
 function Line({ chat, pick }: { chat: Chat; pick: () => void }) {
-  const who = typing.use()[chat.id]?.who, busy = !!who || !!chat.typing, fresh = chat.unread > 0;
+  const who = typing.use()[chat.id], busy = !!who || !!chat.typing, fresh = chat.unread > 0;
   return <li><button type="button" className="d-linha" data-nova={fresh || undefined} onClick={pick}><ChatFace chat={chat} size={48} presence /><span className="d-corpo"><strong>{chat.name}</strong><span className="d-fala" data-viva={busy || undefined}>{busy ? chatStatus(chat, who) : <><LastIcon chat={chat} />{lastLine(chat)}</>}</span></span><span className="d-fim">{chat.last && <span className="d-hora">{stamp(chat.last.at)}</span>}{fresh ? <span className="d-conta" data-calada={chat.muted || undefined} aria-label={t('{n} por ler', { n: chat.unread })}>{chat.unread}</span> : !busy && <LastState chat={chat} />}</span></button></li>;
 }

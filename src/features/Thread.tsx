@@ -24,7 +24,7 @@ import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
 import { Write, type WriteRef } from '../ui/Write';
-import { chatFace } from './chat-lib';
+import { chatFace, chatStatus } from './chat-lib';
 import { Bubble, SecretBodyView, type Acts } from './Bubble';
 import { openBeforeSend, openScheduled, openVanish, openWhen, vanishName, whenLabel } from './chat-extras';
 import { draftKey, drafts, gistOf, isOpen, saveDraft, unlocked } from './chat-lib';
@@ -92,9 +92,9 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
   useEffect(() => { if (from.current !== undefined || !data) return; from.current = chat.unread; if (chat.unread) setFirstNew(list.filter((m) => !m.mine && m.kind !== 'sistema').at(-chat.unread)?.id); }, [data]);
   // Só fica lido o que chegou a estar à vista: quem está a ler lá em cima continua a saber quantas tem por ver.
   const atEnd = () => { const el = box.current; return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
-  const read = () => { if (data && chat.unread && !chat.request && document.visibilityState === 'visible' && atEnd()) fire('markRead', { id }); };
-  useEffect(() => { read(); }, [chat.unread, chat.request, id, list.length, !!data]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const on = () => read(); document.addEventListener('visibilitychange', on); return () => document.removeEventListener('visibilitychange', on); }, [chat.unread, chat.request, id, !!data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const read = () => { if (data && (chat.unread || chat.reacted) && !chat.request && document.visibilityState === 'visible' && atEnd()) fire('markRead', { id }); };
+  useEffect(() => { read(); }, [chat.unread, chat.reacted, chat.request, id, list.length, !!data]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const on = () => read(); document.addEventListener('visibilitychange', on); return () => document.removeEventListener('visibilitychange', on); }, [chat.unread, chat.reacted, chat.request, id, !!data]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ao carregar mensagens antigas, o que se estava a ler fica no mesmo sítio.
   // O que eu acabei de enviar fica sempre à vista, mesmo que estivesse a ler mais acima.
   const tail = useRef<string>(undefined); useLayoutEffect(() => { const l = list.at(-1); if (!l) return; if (tail.current && tail.current !== l.id && l.mine && l.kind !== 'sistema' && !before.current) stick.current = true; tail.current = l.id; }, [list.at(-1)?.id]);
@@ -156,7 +156,7 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
             {l.map(({ m, i }) => aside(m) ? (i && aside(list[i - 1]) === aside(m) && sameDay(list[i - 1]!.at, m.at) && m.id !== firstNew ? null : <Fragment key={m.id}>{m.id === firstNew && news}<FioLine list={run(i)} root={list.find((k) => k.id === aside(m))} open={() => openFio(chat, m.id)} /></Fragment>) : <Fragment key={m.id}>{m.id === firstNew && news}<Bubble m={m} chat={chat} first={!!aside(list[i - 1]) || !near(list[i - 1], m) || m.id === firstNew} last={!!(m as Line).fio || !!aside(list[i + 1]) || !near(m, list[i + 1]) || list[i + 1]?.id === firstNew} found={found === m.id} secret={secret} acts={acts} compact={compact} seen={m.id === seen} sel={sel && sel.includes(m.id)} />{(m as Line).fio && !sel && <FioFoot m={m as Line} open={() => openFio(chat, m.id)} />}</Fragment>)}</section>)}
           {waiting.filter((w) => (!w.sent || !list.some((m) => m.id === w.sent)) && (w.error || !sending.lista.some((e) => e.chegou && e.chegou === w.input.media?.[0]?.id))).map((w) => <Pending key={w.key} w={w} chat={chat} secret={secret} />)}
           {sending.lista.map((e) => <EnvioBolha key={e.key} e={e} tentar={() => void sending.corre(e.key).catch((x: Error) => toast(x.message))} apagar={() => sending.tirar(e.key)} />)}
-          {(writing || chat.typing) && <div role="status" aria-label={writer ? t('{name} está a escrever…', { name: firstName(writer.name) }) : t('Está a escrever…')} {...stylex.props(s.writing)}>{writer && <Avatar who={writer} size={32} />}<div {...stylex.props(s.dots)} data-pontos>{[0, 160, 320].map((d) => <span key={d} {...stylex.props(s.dot, s.delay(d))} />)}</div></div>}
+          {(writing || chat.typing) && <div role="status" aria-label={chatStatus(chat, writing)} {...stylex.props(s.writing)}>{writer && <Avatar who={writer} size={32} />}<div {...stylex.props(s.dots)} data-pontos>{[0, 160, 320].map((d) => <span key={d} {...stylex.props(s.dot, s.delay(d))} />)}</div></div>}
         </div>
         {(below || missed > 0) && <IconButton label={t('Ir para o fim')} icon={ArrowDown} count={missed} style={s.down} onClick={() => { stick.current = true; setMark(undefined); box.current!.scrollTo?.({ top: box.current!.scrollHeight, behavior: still() || box.current!.scrollHeight - box.current!.scrollTop > innerHeight * 4 ? 'auto' : 'smooth' }); }} />}
         </div>

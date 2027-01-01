@@ -18,6 +18,7 @@ import { Today } from '../features/Today';
 import { Town } from '../features/Town';
 import { t } from '../lib/i18n';
 import { fullDate } from '../lib/util';
+import { Pulso } from '../features/Pulso';
 import { Page } from '../layout/Page';
 import { hideOnPhone, IconButton } from '../ui/controls';
 import { Menu } from '../ui/kit';
@@ -78,6 +79,7 @@ export default function Home() {
         {unseen && scope !== 'perto' && <div className="inicio-filtro"><button type="button" onClick={() => setUnseen(false)} aria-label={t('Mostrar também as publicações já vistas')}>
           <EyeOff size={16} aria-hidden />{t('Só por ver')}<X size={16} aria-hidden />
         </button></div>}
+        {scope === 'paraTi' && !unseen && <Pulso />}
         {scope === 'perto' ? <Town /> : <Feed key={`${scope}${unseen}`} scope={scope} unseen={unseen} between={scope === 'paraTi' ? BETWEEN : undefined} go={(k) => { pick(k); scrollTo({ top: 0 }); }} />}
       </Columns>
     </Page>

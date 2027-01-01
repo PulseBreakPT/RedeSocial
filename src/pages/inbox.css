@@ -114,3 +114,4 @@ a[data-nav][href$="/mensagens"][aria-current=page] [data-cara] { display: none; 
 }
 /* Ao toque, a linha acende logo e apaga-se devagar. Se o dedo está num botão de dentro, só acende o botão. */
 @media (hover: none), (pointer: coarse) { .i-linha { transition: background-color .34s; } .i-linha:active:not(:has(button:active)) { background-color: var(--hover, #20232c); transition-duration: 0s; } }
+.i-resumo { padding: 4px 16px 8px; color: #ffffffb3; font-size: 13px; line-height: 1.4; }

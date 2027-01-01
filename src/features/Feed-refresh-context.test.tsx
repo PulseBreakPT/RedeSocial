@@ -59,7 +59,7 @@ it('se dois feeds estiverem ativos, o botão só relê o filtro onde foi acionad
  rpc.mockImplementation((op,input)=>op==='getFeed'&&input.scope==='grupos'?(++groupReads===1?Promise.resolve({items:[post('antiga')]}):pending.promise):Promise.resolve({items:[post('favorita')]}));
  fresh.set([notice('nova')]);const {view,Feed}=await setup();await screen.findByText('Publicação sintética antiga');
  view.rerender(<QueryClientProvider client={queryClient}><Feed scope="grupos"/><Feed scope="favoritos"/></QueryClientProvider>);await screen.findByText('Publicação sintética favorita');
- fireEvent.click(screen.getAllByRole('button',{name:/atualizar novidades/i})[0]!);
+ fireEvent.click(screen.getAllByRole('button',{name:/publicaç(ão|ões) novas?/i})[0]!);
  expect(rpc.mock.calls.filter(([op,input])=>op==='getFeed'&&input.scope==='favoritos')).toHaveLength(1);
  await act(async()=>pending.resolve({items:[post('nova')]}));expect(screen.getByText('Publicação sintética favorita')).toBeTruthy();
 });

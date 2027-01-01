@@ -1,0 +1,10 @@
+/* Os sinais do dia, numa fila que se percorre com o dedo. */
+.u-fila { display: flex; gap: 8px; padding: 8px 16px; overflow-x: auto; scrollbar-width: none; } .u-fila li { flex: none; }
+.u-fila :is(a, button), .u-comum li > :is(a, span) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.u-fila :is(a, button) { box-shadow: 0 0 0 1px var(--edge) inset; transition: background-color .22s; } .u-fila svg, .u-comum svg { flex: none; color: var(--link); }
+.u-fila :is(a, button):focus-visible, .u-comum a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+/* O que duas pessoas têm em comum: num ecrã largo as frases podem partir, para se lerem inteiras; no telemóvel, percorre-se com o dedo. */
+.u-comum { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; } .u-comum li { max-width: 100%; } .u-comum li > :is(a, span) { min-height: 40px; padding-block: 8px; background: var(--inset); font-weight: 500; line-height: 1.35; white-space: normal; }
+@media (hover: hover) and (pointer: fine) { .u-fila :is(a, button):hover, .u-comum a:hover { background: var(--hover); } }
+@media (max-width: 640px) { .u-comum { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .u-comum li { flex: none; } .u-comum li > :is(a, span) { white-space: nowrap; } }
+@media (prefers-reduced-motion: reduce) { .u-fila :is(a, button) { transition: none; } }

@@ -111,6 +111,8 @@ export const mutuals = (x: Ctx, who: string) => { const o=x.db.users.get(who);if
 
 /** Os amigos de alguém, quando essa lista está à vista de quem pergunta. */
 export const shownFriends = (x: Ctx, who: string) => { const u = x.db.users.get(who); return canSeeLinks(x, u) ? linkIds(x, u, 'amigos') : []; };
+/** Quem segue alguém, quando essa lista está à vista e cada um também mostra a sua. */
+export const shownFollowers = (x: Ctx, who: string) => { const u = x.db.users.get(who); return canSeeLinks(x, u) && allows(x, u.id, u.settings.seguidores ?? 'todos') ? linkIds(x, u, 'seguidores').filter((f) => allows(x, f, x.db.users.get(f)?.settings.seguidores ?? 'todos')) : []; };
 /** Deixa contar aos amigos o que vai fazendo. Até aos 18 anos nunca se conta, diga o que disser a definição. */
 export const tellsNews = (x: Ctx, u: T.UserRow | undefined): u is T.UserRow => active(x, u) && !u.memorial && !minor(x, u) && (u.settings.novidades ?? u.settings.verAmigos !== 'ninguem');
 

@@ -11,7 +11,7 @@ import { Grid3x3, Rows3, UserRoundSearch,
   Archive, ArrowUpDown, CircleDashed, Ellipsis, Camera, AtSign, Award, Flower2, HeartHandshake, History, Lock, BadgeCheck, Ban, Bell, BellOff, Bookmark, Briefcase, Cake, CalendarDays, ChevronRight, Clock, Crown, Eye, EyeOff, ListChecks, FilePenLine, Flag, Hand, Heart, Images, Luggage, LayoutGrid, Link2, MapPin, MessageCircle, Pencil, PenLine, Plus, QrCode, Share2, ShieldBan, Star, UserMinus, UserRoundX, UsersRound, Video,
   ChartNoAxesColumn,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Story, Person } from '../../core/types';
 import type { ProfileView as Who } from '../../core/profileView';
@@ -74,6 +74,7 @@ const s = stylex.create({
   facts: { display: 'grid', gap: 8, color: c.second, fontSize: 16 }, fact: { display: 'flex', alignItems: 'center', gap: 8 }, link: { color: c.link, fontWeight: 600, textDecorationLine: { default: 'none', ':hover': 'underline' } }, live: { color: c.live, fontWeight: 600 }, here: { width: 10, height: 10, marginInline: 5, borderRadius: '50%', backgroundColor: c.live },
   highlights: { display: 'flex', gap: 12, overflowX: 'auto', paddingBlock: 12, paddingInline: { default: 16, [bp.phone]: 16 }, scrollbarWidth: 'none' }, high: { position: 'relative', flexShrink: 0, display: 'grid', placeItems: 'center', width: 112, height: 168, overflow: 'hidden', borderRadius: 16, fontSize: 14, fontWeight: 700, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 }, full: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 49, color: '#ffffff' }, fresh: { alignContent: 'center', gap: 8, backgroundColor: c.paper, color: c.ink }, disc: { width: 48, height: 48, display: 'grid', placeItems: 'center', borderRadius: '50%', backgroundColor: c.solid, color: '#ffffff' }, highName: { position: 'absolute', insetInline: 0, bottom: 0, padding: '32px 12px 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', color: '#ffffff', backgroundImage: 'linear-gradient(#0f111700, #0f1117e6)' },
 });
+const EmComum = lazy(() => import('../features/EmComum'));
 type Tab = 'tudo' | 'multimedia' | 'videos' | 'marcado' | 'arquivo' | 'rascunhos' | 'agendadas' | 'marcas';
 type Sort = '' | 'publicacao' | 'antigas' | 'populares';
 const badge = { fundador: Crown, ritmo: CalendarDays, cem: Heart } as Record<string, typeof Award>;
@@ -84,7 +85,7 @@ function Links({ who, what: first, title, onClose }: { who: Who; what: In<'getLi
 function Resumo({ who, mine, onAbout }: { who: Person & { pronouns?: string }; mine: boolean; onAbout?: () => void }) {
   const me = useMe();
   return <>
-    <div className="p-quem"><span data-so={!who.verified && !who.pronouns ? '' : undefined}>@{who.handle}<Verified on={who.verified} />{who.pronouns && `, ${who.pronouns}`}</span>{who.followsMe && !mine && <span {...stylex.props(s.tag)}>{t('segue-te')}</span>}{!mine && !who.memorial && (who.online ? <span className="p-aqui">{t('Está por cá')}</span> : who.lastSeen && <span>{t('Visto {when}', { when: ago(who.lastSeen).toLowerCase() })}</span>)}</div>
+    <div className="p-quem"><span data-so={!who.verified && !who.pronouns ? '' : undefined}>@{who.handle}<Verified on={who.verified} />{who.pronouns && `, ${who.pronouns}`}</span>{who.followsMe && !mine && <span {...stylex.props(s.tag)}>{who.friendship !== 'amigo' && who.following ? t('seguem-se') : t('segue-te')}</span>}{!mine && !who.memorial && (who.online ? <span className="p-aqui">{t('Está por cá')}</span> : who.lastSeen && <span>{t('Visto {when}', { when: ago(who.lastSeen).toLowerCase() })}</span>)}</div>
     {who.bio ? <p className="p-frase"><Rich text={who.bio} /></p> : mine && <button type="button" className="x-frase" onClick={() => openEditProfile(me)}><Icon as={Pencil} size={16} />{t('Adicionar frase')}</button>}
     <button type="button" onClick={onAbout} {...stylex.props(s.common, s.row)}>{who.work && <span {...stylex.props(narrow.bit)}><Icon as={Briefcase} size={16} />{who.work}</span>}{who.city && <span {...stylex.props(narrow.bit)}><Icon as={MapPin} size={16} />{who.city}</span>}<span {...stylex.props(narrow.bit, s.more)}>{mine && !who.work && !who.city ? t('Sobre ti') : t('Saber mais')}<Icon as={ChevronRight} size={16} /></span></button>
   </>;
@@ -152,6 +153,7 @@ export default function Profile() {
           {by && <Looking as={by === 'publico' ? t('É isto que vê quem ainda não te conhece.') : t('É isto que {name} vê.', { name: friends?.find((p) => p.id === by)?.name ?? t('um amigo') })} stop={() => look()} />}
           {kin === who.id && !mine && <Kin who={who} onClose={() => setKin('')} />}
           {!mine && !by && tab === 'tudo' && !who.hidden && (who.friendship === 'amigo' && (!who.canMessage || who.memorial) ? <Bond who={who} /> : <QuebraGelo who={who} first={who.friendship === 'amigo' && <Go to={`/nos/${who.handle}`} className="m-laco"><Avatar who={me} size={24} /><Avatar who={who} size={24} />{t('Tu e {name}', { name })}</Go>} />)}{who.friendship !== 'amigo' && !mine && !by && common && common.length > 1 && <div {...stylex.props(who.counts.friends !== null && narrow.wide)}><FaceRail title={t('Quem têm em comum')} people={common} /></div>}
+          {!mine && !by && tab === 'tudo' && !who.hidden && !who.memorial && <Suspense fallback={null}><EmComum key={who.id} who={who} /></Suspense>}
           <Hooks who={who} mine={mine || !!by} />
           {who.highlights.length > 0 && !who.hidden && <div ref={tiltRail} role="group" aria-label={t('Destaques')} {...stylex.props(s.highlights)}>{who.highlights.map((h) => <button key={h.id} type="button" onClick={() => openHighlight(h.id)} onContextMenu={(e) => { if (mine) { e.preventDefault(); openHighlights(h); } }} {...stylex.props(s.high)}><span data-mar="capa" {...stylex.props(PAPERS[h.cover?.tone ?? who.tone], s.full)}>{h.cover?.media?.kind === 'foto' ? <Photo id={h.cover.media.id} /> : emojiOf(h.cover) ?? <Icon as={Star} />}</span><span {...stylex.props(s.highName)}>{h.name}</span></button>)}{mine && <button type="button" onClick={() => openHighlights()} {...stylex.props(s.high, s.fresh)}><span {...stylex.props(s.disc)}><Icon as={Plus} /></span>{t('Novo')}</button>}</div>}
           {who.memorial && <InMemory who={who} />}

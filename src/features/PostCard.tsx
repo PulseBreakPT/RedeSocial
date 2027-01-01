@@ -1,4 +1,6 @@
 import './posts.css';
+import { named } from './named';
+import { freshWords, signalWords } from './signal-words';
 import * as stylex from '@stylexjs/stylex';
 import { Bot, Ellipsis, ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Plus, Quote, Repeat2, ScrollText, SendHorizontal, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX, X, BookMarked, HatGlasses } from 'lucide-react';
 import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
@@ -73,7 +75,7 @@ const s = stylex.create({
   word: { display: { default: 'none', [ROOM]: 'inline' } }, num: { display: { default: 'inline', [ROOM]: 'none' } }, tally: { display: { default: 'none', [ROOM]: 'inline-flex' }, marginLeft: 0 }, roomy: { display: { default: 'none', [ROOM]: 'flex' } },
   countButton: { display: 'inline-flex', alignItems: 'center', gap: 8, color: c.muted, fontSize: 13, marginLeft: 10, textDecorationLine: { default: 'none', ':hover': 'underline' }, minHeight: 36, textAlign: 'left', ...focus, outlineOffset: 2 }, kinds: { display: 'inline-flex', flexShrink: 0, paddingLeft: 6 }, kind: { display: 'grid', marginLeft: -6, padding: 2, borderRadius: '50%', backgroundColor: c.wash },
   // Quem dos teus reagiu, com a cara à frente, e o comentário que mais interessa.
-  social: { display: 'flex', alignItems: 'center', gap: 12, paddingInline: PAD, paddingTop: 8 }, who2: { minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 32, color: c.muted, fontSize: 14, textAlign: 'left', textDecorationLine: { default: 'none', ':hover': 'underline' }, ...focus, outlineOffset: 2 }, strong: { color: c.ink, fontWeight: 700 }, liked: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  social: { display: 'flex', alignItems: 'center', gap: 12, paddingInline: PAD, paddingTop: 8 }, who2: { minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 32, color: c.muted, fontSize: 14, textAlign: 'left', textDecorationLine: { default: 'none', ':hover': 'underline' }, ...focus, outlineOffset: 2 }, strong: { color: c.ink, fontWeight: 700 }, signs: { display: 'block', maxWidth: '100%', padding: '8px 16px 0', color: c.second, fontSize: 13, textAlign: 'start' }, news: { color: c.link, fontWeight: 600 }, liked: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   peek: { display: 'flex', alignItems: 'flex-start', gap: 8, width: '100%', paddingInline: PAD, paddingTop: 10, paddingBottom: 12, textAlign: 'left', ...focus, outlineOffset: -4 }, said: { display: 'block', width: 'fit-content', maxWidth: '100%', paddingBlock: 8, paddingInline: 13, borderRadius: 16, backgroundColor: c.inset, fontSize: 16, lineHeight: 1.4, overflowWrap: 'anywhere' }, saidText: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }, more: { display: 'flex', alignItems: 'center', gap: 8, paddingTop: 6, paddingLeft: 12, color: c.muted, fontSize: 13, fontWeight: 600 },
   follow: { color: c.link, fontSize: 14, fontWeight: 700, minHeight: 24, textDecorationLine: { default: 'none', ':hover': 'underline' }, ...focus, outlineOffset: 2 },
   invite: { display: { default: 'flex', [bp.phone]: 'none' }, alignItems: 'center', gap: 8, width: '100%', paddingInline: PAD, paddingBlock: '4px 14px', textAlign: 'left', ...focus, outlineOffset: -4 }, inviteBox: { flexGrow: 1, paddingBlock: 8, paddingInline: 14, borderRadius: 16, backgroundColor: c.inset, color: c.muted, fontSize: 14 },
@@ -228,8 +230,9 @@ export function RepostMenu({ post, look, bare }: { post: Post; look?: stylex.Sty
 
 /** “Beatriz Sá e mais 2”, ou “Tu e mais 3” quando também reagiste. */
 function Liked({ post, friend }: { post: Post; friend: string | undefined }) {
-  const lead = post.mine ? t('Tu') : friend, rest = (post.likes ?? 0) - 1;
-  return lead ? <span {...stylex.props(s.liked)}><strong {...stylex.props(s.strong)}>{lead}</strong>{rest > 0 && ` ${t('e mais {n}', { n: count(rest) })}`}</span> : <span>{plural(post.likes ?? 0, 'reação', 'reações')}</span>;
+  // Dois nomes dizem mais do que um: «Ana, Pedro e mais 46».
+  const other = post.friendsWho.find((p) => p.name !== friend || post.mine), two = !!other && (post.likes ?? 0) > 1 && (!!post.mine || !!friend), lead = post.mine ? t('Tu') : two ? firstName(friend!) : friend, rest = (post.likes ?? 0) - 1 - Number(two);
+  return lead ? <span {...stylex.props(s.liked)}><strong {...stylex.props(s.strong)}>{two && !rest ? t('{a} e {b}', { a: lead, b: firstName(other.name) }) : two ? `${lead}, ${firstName(other.name)}` : lead}</strong>{rest > 0 && ` ${t('e mais {n}', { n: count(rest) })}`}</span> : <span>{plural(post.likes ?? 0, 'reação', 'reações')}</span>;
 }
 /** Gostar do comentário que se vê no feed, sem abrir a conversa. As outras reações estão lá dentro. */
 function FirstLike({ item }: { item: Comment }) {
@@ -260,6 +263,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
   // No Início, um amigo que já lá andou é a melhor razão para parar. Se não houver nenhum, fica o motivo de sempre, e só no que vem de fora.
   const said = !full && outer.why.length > 0 && !mine ? p.talkers?.friends ?? 0 : 0, liked = !full && outer.why.length > 0 && !mine && p.author.friendship !== 'amigo' ? p.friendsLiked ?? 0 : 0, pal = said ? p.talkers!.who[0] : liked ? p.friendsWho[0] : undefined, circle = said || liked;
   const other = (said ? p.talkers!.who : p.friendsWho)[1], reason = pal && (circle > 1 ? t(said ? '{name} e {n} comentaram isto' : '{name} e {n} reagiram a isto', { name: firstName(pal.name), n: circle === 2 && other ? firstName(other.name) : t('mais {n} amigos', { n: circle - 1 }) }) : t(said ? '{name} comentou isto' : '{name} reagiu a isto', { name: pal.name }));
+  const signs = signalWords(p), news = freshWords(p);
   const hint = !reason && outer.part === 'novos' ? outer.why.find((w) => w !== 'É recente') : undefined, [audience, icon] = AUDIENCE[p.audience], label = p.group ? 'Publicação da comunidade' : audience, Aud = p.group ? UsersRound : icon;
   return (
     <article ref={ref} data-p={outer.id}
@@ -282,7 +286,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
               {'\u2002'}{p.group && !location.pathname.endsWith(`/grupos/${p.group.id}`) ? <Go to={`/grupos/${p.group.id}`} style={[s.link, reach]}>{p.group.name}</Go> : <span role="img" aria-label={t(label)} data-dica={t(label)} {...stylex.props(s.aud, reach)}><Icon as={Aud} size={13} /></span>}
               {p.tag && <>{'\u2002'}<span {...stylex.props(s.tagWord)}>{t(p.tag === 'novo' ? 'novo por cá' : 'dos mais ativos')}</span></>}{p.place && <>{'\u2002'}<span>{p.place}</span></>}{p.chain && chained !== undefined && <>{'\u2002'}<span>{t('{n} de {total}', { n: p.chain.n + 1, total: p.chain.total })}</span></>}
             </span>
-            {p.known && !p.veiled && <span data-comum {...stylex.props(s.meta)}>{p.known.friends ? plural(p.known.friends, 'amigo em comum', 'amigos em comum') : t('Também está em {name}', { name: p.known.group!.name })}</span>}
+            {p.known && !p.veiled && <span data-comum {...stylex.props(s.meta)}>{p.known.friends ? plural(p.known.friends, 'amigo em comum', 'amigos em comum') : p.known.followers ? t(p.known.followers.n === 1 ? '{names} segue este perfil' : '{names} seguem este perfil', { names: named(p.known.followers.who, p.known.followers.n) }) : t('Também está em {name}', { name: p.known.group!.name })}</span>}
           </div>
           <span {...stylex.props(s.end)}><Menu label={t('Mais opções')} items={menu} /></span>
         </header>
@@ -294,10 +298,11 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
           <PostBody post={p} full={full} auto={me.settings.autoplay} />{outer.same ? <div {...stylex.props(s.block)} style={{ paddingTop: 6 }}><Text as="span" kind="small">{outer.same === 1 ? t('Mais uma pessoa partilhou esta ligação') : t('Mais {n} pessoas partilharam esta ligação', { n: outer.same })}</Text></div> : null}{p.turned && <div {...stylex.props(s.block)} style={{ paddingTop: 6 }}><button type="button" onClick={() => more((m) => m.openEdits(p))} {...stylex.props(s.link, s.thread)}><Icon as={PenLine} size={17} />{t('Mudou depois de reagires. Ver o que mudou')}</button></div>}{p.chain && chained === undefined && <div {...stylex.props(s.block)} style={{ paddingTop: 6 }}><Go to={`/p/${p.id}`} style={[s.link, s.thread]}><Icon as={ScrollText} size={17} />{p.chain.n ? t('Parte {n} de {total}. Ver o fio', { n: p.chain.n + 1, total: p.chain.total }) : t('Ver o fio, {n}', { n: plural(p.chain.total, 'parte', 'partes') })}</Go></div>}
         {(p.coAsked || p.tagAsked) && <Suspense fallback={null}><NameAsk post={p} look={stylex.props(s.note).className} /></Suspense>}
         {fimOf(p) && p.status === 'publicado' && <Suspense fallback={null}><Ending post={p} fim={fimOf(p)!} full={!!full} /></Suspense>}
+        {signs.length > 0 && p.status === 'publicado' && <button type="button" data-sinais onClick={() => talk(false)} {...stylex.props(s.signs)}>{signs.map((k, i) => <span key={k.text} {...stylex.props(k.mine && s.news)}>{i > 0 && ' · '}{k.text}</span>)}</button>}
         {(told || p.commentCount > 0 || p.reposts > 0) && <div data-reacoes {...stylex.props(s.social, !told && s.roomy)}>
           {p.likes === null ? p.mine && <span {...stylex.props(s.who2)}>{t('Reações escondidas')}</span> : p.likes > 0 && <button type="button" onClick={() => openReactors(p.id)} {...stylex.props(s.who2)}><Faces who={p.friendsWho} of={p.likes} /><span {...stylex.props(s.kinds)}>{kinds.map((k) => <span key={k} {...stylex.props(s.kind)}><Icon as={REACTION[k][1]} size={20} /></span>)}</span><Sr>{t('Ver reações')} </Sr><Liked post={p} friend={friend?.name} /></button>}
           <span {...stylex.props(s.spacer)} />
-          {p.commentCount > 0 && <button type="button" data-n-comentarios onClick={() => talk(false)} {...stylex.props(s.countButton, s.tally)}>{plural(p.commentCount, 'comentário', 'comentários')}</button>}{p.reposts > 0 && <button type="button" onClick={() => more((m) => m.openReposts(p))} {...stylex.props(s.countButton, s.tally)}>{plural(p.reposts, 'republicação', 'republicações')}</button>}
+          {p.commentCount > 0 && <button type="button" data-n-comentarios onClick={() => talk(false)} {...stylex.props(s.countButton, s.tally)}>{plural(p.commentCount, 'comentário', 'comentários')}{news && <b {...stylex.props(s.news)}> · {news}</b>}</button>}{p.reposts > 0 && <button type="button" onClick={() => more((m) => m.openReposts(p))} {...stylex.props(s.countButton, s.tally)}>{plural(p.reposts, 'republicação', 'republicações')}</button>}
           {mine && p.views > 0 && <span data-dica={plural(p.views, 'visualização', 'visualizações')} {...stylex.props(s.countButton)}><Icon as={ChartNoAxesColumn} size={15} />{count(p.views)}<Sr>{t(p.views === 1 ? 'visualização' : 'visualizações')}</Sr></span>}
         </div>}
         <div data-interacoes role="group" aria-label={t('Ações da publicação')} {...stylex.props(s.bar)}>

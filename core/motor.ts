@@ -26,6 +26,7 @@ import { birthdays } from './birthdays';
 import { notices } from './notices';
 import { paused, people } from './people';
 import { posts } from './posts';
+import { pulso } from './pulso';
 import { rooms } from './rooms';
 import { Fault } from './schema';
 import { gate } from './site';
@@ -34,7 +35,7 @@ import { termsOps } from './terms';
 import { permittedWithoutTerms, requireTermsForUgc, termsPending } from './termsGate';
 
 /** O que qualquer pessoa usa logo. O resto está em `tarde.ts`: o servidor junta tudo, a demonstração só quando é preciso. */
-export const early = { ...termsOps, ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...ligar, ...juntos, ...marcas, ...fim, ...cafe, ...aovivo, ...fios, ...adminRuleOps, ...opsAdmin, ...adminTrendOps, ...accountCareOps, ...adminConfigOps };
+export const early = { ...termsOps, ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...mod, ...discover, ...notices, ...birthdays, ...convivio, ...activity, ...games, ...calls, ...ligar, ...pulso, ...juntos, ...marcas, ...fim, ...cafe, ...aovivo, ...fios, ...adminRuleOps, ...opsAdmin, ...adminTrendOps, ...accountCareOps, ...adminConfigOps };
 /** O que uma conta suspensa ainda pode fazer: saber porquê, recorrer e levar os seus dados. */
 const SUSPENDED = new Set<string>(['getMe', 'acceptTerms', 'getMyCases', 'appeal', 'exportData', 'getNotices', 'readNotices', 'openHelpRequest', 'getMyHelpRequests', 'replyHelpRequest', 'getMyAccountReviews', 'requestAccountReview', 'replyAccountReview']);
 /** E o que se pode fazer a partir de uma conta em memória: dizer que foi engano. */
