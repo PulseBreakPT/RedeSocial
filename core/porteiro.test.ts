@@ -21,9 +21,9 @@ describe('o que não chega a ser publicado', () => {
     expect(p.text).toBe('Que pudim de frio'); expect(p.poll!.options.map((o) => o.label)).toEqual(['Pudim', 'Está bom']);
     await as('ana', 'comment', { post: id, text: 'puta de chuva' }); expect(db.comments.all()[0]!.text).toBe('pudim de chuva');
   });
-  it('a equipa continua a ler o que foi mesmo escrito, quando há um perigo', async () => { const { id } = await as('ana', 'publish', post({ text: 'Adoro nudes hoje' })) as { id: string }; expect(db.posts.get(id)!.text).toBe('Adoro pudim hoje'); expect(db.reports.all()[0]).toMatchObject({ reason: 'nudez', proof: 'Adoro nudes hoje' }); });
+  it('a equipa continua a ler o que foi mesmo escrito, quando há um perigo', async () => { const { id } = await as('ana', 'publish', post({ text: 'Adoro nudes hoje' })) as { id: string }; expect(db.posts.get(id)!.text).toBe('Adoro pudins hoje'); expect(db.reports.all()[0]).toMatchObject({ reason: 'nudez', proof: 'Adoro nudes hoje' }); });
   it('troca no perfil e recusa nomes de utilizador e ligações', async () => {
-    await as('ana', 'updateProfile', { bio: 'Adoro porno', hooks: [{ q: 'Gosto de', a: 'nudes' }] }); expect(db.users.get('ana')).toMatchObject({ bio: 'Adoro pudim', hooks: [{ a: 'pudim' }] });
+    await as('ana', 'updateProfile', { bio: 'Adoro porno', hooks: [{ q: 'Gosto de', a: 'nudes' }] }); expect(db.users.get('ana')).toMatchObject({ bio: 'Adoro pudim', hooks: [{ a: 'pudins' }] });
     await expect(as('ana', 'updateProfile', { handle: 'rei.do.porno' })).rejects.toMatchObject({ code: 'invalido' });
     await expect(as('ana', 'publish', post({ text: 'vê pornhub.com/x' }))).rejects.toMatchObject({ code: 'proibido' });
     await expect(as('ana', 'updateProfile', { links: [{ label: 'eu', url: 'https://onlyfans.com/eu' }] })).rejects.toMatchObject({ code: 'proibido' });

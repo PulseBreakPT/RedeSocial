@@ -64,7 +64,7 @@ export default function Home() {
   const scope = wanted.startsWith('lista:') && lists && !lists.some((l) => `lista:${l.id}` === wanted) ? 'paraTi' : wanted, list = lists?.find((l) => `lista:${l.id}` === scope), filters = [{ id: 'recente', label: t('Recente'), icon: Clock }, { id: 'grupos', label: t('Comunidades'), icon: UsersRound }, { id: 'favoritos', label: t('Favoritos'), icon: Star }, ...(list ? [{ id: scope, label: list.name, icon: ListFilter }] : [])];
   const active = filters.find(f => f.id === scope);
   const [start, friends, near] = tabs();
-  const pulso = scope === 'paraTi' && !unseen, ready = usePulsoReady(useTodayReady());
+  const pulso = scope === 'paraTi' && !unseen, { ready, late } = usePulsoReady(useTodayReady());
   const scopes = [start, active ?? friends, near];
   return (
     <Page title={t('Início')}
@@ -84,7 +84,7 @@ export default function Home() {
         {unseen && scope !== 'perto' && <div className="inicio-filtro"><button type="button" onClick={() => setUnseen(false)} aria-label={t('Mostrar também as publicações já vistas')}>
           <EyeOff size={16} aria-hidden />{t('Só por ver')}<X size={16} aria-hidden />
         </button></div>}
-        {pulso && <Pulso />}
+        {pulso && ready && !late && <Pulso />}
         {scope === 'perto' ? <Town /> : pulso && !ready ? <Warm /> : <Feed key={`${scope}${unseen}`} scope={scope} unseen={unseen} between={scope === 'paraTi' ? BETWEEN : undefined} go={(k) => { pick(k); scrollTo({ top: 0 }); }} />}
       </Columns>
     </Page>

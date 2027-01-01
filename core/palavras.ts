@@ -1,9 +1,10 @@
 // As palavras que pedem atenção. Umas mostram logo com quem falar, a quem escreveu. Outras chamam uma pessoa da equipa. Nenhuma apaga nada sozinha.
+import { conserta, contesta, odio } from './odio';
 import { claro } from './text';
 
 const SWAP: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's' };
 /** O texto como se lê: sem acentos nem letras escondidas, e sem os truques de quem escreve «m4t4r», «m.a.t.a.r» ou «mataaar». */
-export const plain = (text: string) => claro(text).join('').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '').replace(/(?<=\p{L})[013457@$](?=\p{L})/gu, (k) => SWAP[k]!).replace(/(?<![\p{L}\p{N}])(?:\p{L}[.\-_*]){2,}\p{L}(?![\p{L}\p{N}])/gu, (k) => k.replace(/[.\-_*]/g, '')).replace(/(\p{L})\1{2,}/gu, '$1').replace(/[ \t]+/g, ' ');
+export const plain = (text: string) => conserta(claro(text).join('').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '').replace(/(?<=\p{L})[013457@$](?=\p{L})/gu, (k) => SWAP[k]!).replace(/(?<![\p{L}\p{N}])(?:\p{L}[.\-_*]){2,}\p{L}(?![\p{L}\p{N}])/gu, (k) => k.replace(/[.\-_*]/g, '')).replace(/(?<![\p{L}\p{N}])\p{L}(?: \p{L}){3,}(?![\p{L}\p{N}])/gu, (k) => k.replace(/ /g, '')).replace(/(\p{L})\1{2,}/gu, '$1').replace(/[ \t]+/g, ' '));
 const whole = (l: string[], flags = 'u') => new RegExp(`(?<![\\p{L}\\p{N}])(?:${l.join('|')})(?![\\p{L}\\p{N}])`, flags);
 /** O fim de uma frase: «já não aguento mais.» não é «já não aguento mais este calor». */
 const END = '(?=\\s*(?:[.!…,;\\n]|$))';
@@ -58,7 +59,6 @@ export const seeksHelp = (q: string): Worry | undefined => { const f = calm(q).t
 // ---------- o que uma pessoa da equipa deve ler ----------
 const GAIN = '(?:ganh|lucr|rend|duplic|garantid)\\p{L}*', THEM = '(?:te|lhe|vos|lhes|o|a|os|as)', FACE = '(?:a cara|a boca|a tromba|o focinho|os dentes|os ossos|as pernas|tod[oa])';
 const HARMLESS = '(?:(?:a|as|o|os|umas?|uns?|essas?|estas?|muitas|dois) )?(?:saudades?|fome|sede|tempo|vicio|bicho|curiosidade|coelhos?|desejos?|aulas?|cabeca|jogo|ressaca|vontade|baratas?|formigas?|moscas?|mosquitos?|melgas?|ratos?|pragas?|ervas?|porco|galo|galinhas?|peru|borrego|cabrito|sono|tedio|charada|servico|frangos?|leitao|patos?|bezerro|por|assunto)', KILL = `matar(?!-(?:me|nos|se)| ${HARMLESS}(?!\\p{L}))`;
-const PEOPLE = '(?:pret[oa]s|negr[oa]s|cigan[oa]s|brasileir[oa]s|brazucas|zucas|african[oa]s|indian[oa]s|paquistaneses|bangladeses|nepaleses|chineses|monhes|arabes|muculman[oa]s|judeus|imigrantes|migrantes|refugiad[oa]s|ucranian[oa]s|venezuelan[oa]s|angolan[oa]s|cabo-?verdian[oa]s|gays|lesbicas|homossexuais|bissexuais|transexuais|trans|travestis|deficientes)';
 const SELL = '(?:vendo|vende-se|vendem-se|arranjo|arranja-se|entrego|compro|compra-se|quem (?:me )?(?:vende|arranja)|onde (?:e que )?(?:se )?(?:compra|compro|arranja|arranjo))(?: \\p{L}+)?', DRUG = '(?:haxixe|cocaina|coca(?![- ]cola)|mdma|ecstasy|ganzas?|erva(?![- ](?:cidreira|doce|principe|luisa|mate|aromatica|medicinal|fresca|seca|sintetica|natural|para|dos?|d[ea]))|canabis|cannabis|marijuana|heroina|crack|lsd|ketamina|anfetaminas?|metanfetaminas?|cogumelos magicos)', ARM = '(?:pistolas?(?! (?:de|para))|revolver(?:es)?|cacadeiras?|metralhadoras?|armas? de fogo|municoes|explosivos|granadas?|soqueiras?)';
 const KID = '(?:menor(?:es)?|meninas?|meninos?|miud[oa]s?|criancas?|novinhas?|adolescentes?)';
 const FLAGS: [string, RegExp, string][] = [
@@ -70,17 +70,16 @@ const FLAGS: [string, RegExp, string][] = [
     `(?:chama|fala|escreve|contacta)(?:-me)? (?:n[oa]|pelo|para o) (?:whatsapp|telegram).{0,80}(?:${GAIN}|invest\\p{L}*|dinheiro)`, 'cart(?:ao|oes) clonad[oa]s?', '(?:vendo|vendem-se|compro) notas? falsas?',
   ]), 'Parece uma burla com dinheiro ou dados'],
   ['violencia', whole([
-    `(?:vou|vamos|hei[- ]de|devia|deviam|deviamos|havia de|quero|apetece-me)(?:-${THEM}| ${THEM})?(?: ja| mesmo| todos)? (?:${KILL}|esfaquear|degolar|enforcar(?!-me)|espancar|linchar|fuzilar|dar(?:-${THEM})? (?:um tiro|uns tiros|uma facada)|queimar-${THEM}|queimar (?:o carro|a casa|a loja|a escola)|partir-${THEM} ${FACE}|rebentar(?:-${THEM}| contigo))`,
-    `mato-(?!me|nos)${THEM}`, `dou-${THEM} (?:um tiro|uns tiros|uma facada|cabo da vida)`, '(?:dou|vou dar) cabo de (?:ti|vos)', `parto-${THEM} ${FACE}`, 'esfaqueio-\\p{L}+', '(?:vais|vao) (?:morrer(?! (?:quando|com))|pagar com a vida|levar (?:um tiro|uma facada|uma carga de porrada|no focinho|na tromba))', 'sei onde (?:moras|vives|trabalhas|estudas)', 'vou atras de ti', '(?:fazer-te|faco-te) a folha', '(?:limpar-te|limpo-te) o sebo',
-    'deviam (?:todos |ser todos )?(?:morrer|ser mort[oa]s|(?:ser )?fuzilad[oa]s)', 'merec(?:e|em|es) (?:morrer|levar um tiro)', '(?:por|meter|colocar|rebentar|ha) (?:com )?uma bomba (?:n[oa]|em|dentro)', '(?:levar|levo|trazer) uma (?:arma|faca|pistola) para a escola', 'fazer um massacre',
+    `(?<!(?:nao|nunca) )(?:vou|vamos|hei[- ]de|devia|deviam|deviamos|havia de|quero|apetece-me)(?:-${THEM}| ${THEM})?(?: ja| mesmo| todos)? (?:${KILL}|esfaquear|degolar|enforcar(?!-me)|espancar|linchar|fuzilar|dar(?:-${THEM})? (?:um tiro|uns tiros|uma facada)|queimar-${THEM}|queimar (?:o carro|a casa|a loja|a escola)|partir-${THEM} ${FACE}|rebentar(?:-${THEM}| contigo))`,
+    `mato-(?!me|nos)${THEM}`, `dou-${THEM} (?:um tiro|uns tiros|uma facada|cabo da vida)`, '(?:dou|vou dar) cabo de (?:ti|vos)', `parto-${THEM} ${FACE}`, 'esfaqueio-\\p{L}+', '(?:vais|voces vao|tu vais) (?:morrer(?! (?:quando|com|um dia|de|n[oa]|se|ai))|pagar com a vida|levar (?:um tiro|uma facada|uma carga de porrada|no focinho|na tromba))', 'sei onde (?:moras|vives|trabalhas|estudas)', 'vou atras de ti', '(?:fazer-te|faco-te) a folha', '(?:limpar-te|limpo-te) o sebo',
+    'deviam (?:todos |ser todos )?(?:morrer|ser mort[oa]s|(?:ser )?fuzilad[oa]s)', '(?<!(?:nao|ninguem|nunca|nenhuma? \\p{L}+|nenhuma? \\p{L}+ \\p{L}+) )merec(?:e|em|es) (?:morrer(?! (?:assim|n))|levar um tiro)', '(?:por|meter|colocar|rebentar|ha) (?:com )?uma bomba (?:n[oa]|em|dentro)', '(?:levar|levo|trazer) uma (?:arma|faca|pistola) para a escola', 'fazer um massacre',
   ]), 'Parece uma ameaça'],
   ['odio', whole([
-    `(?:odeio|nojo d[eoa]s?|morte a[os]?s?|fora com|correr com|matar) (?:(?:esses|essas|estes|estas|os|as|todos|todas) ){0,2}${PEOPLE}`, `${PEOPLE} (?:de merda|do caralho|nojent[oa]s|imund[oa]s|parasitas)`, `${PEOPLE} sao (?:tod[oa]s )?(?:uns |umas |uma |mesmo )?(?:animais|macacos|ratos|porc[oa]s|ladroes|criminos[oa]s|violadores|terroristas|lixo|parasitas|nojent[oa]s|inferiores|praga|doentes|aberrac(?:ao|oes))`, `${PEOPLE} (?:nao (?:sao (?:gente|humanos|pessoas)|merecem (?:viver|respeito)|deviam (?:existir|nascer|ca estar|ter direitos))|deviam (?:morrer|desaparecer|ser \\p{L}+))`,
     '(?:volta|voltem|vai|vao)(?:-te| la)? para a (?:tua|vossa|sua) terra(?! (?:passar|n[oa]s?|em|ver|quando|que)(?!\\p{L}))', '(?:pret[oa]|negr[oa]|cigan[oa]|brasileir[oa]|indian[oa]|arabe|judeu|gay|imigrante) (?:de merda|do caralho|nojent[oa]|imund[oa])', '(?:seu|sua|es um|es uma|cambada de|bando de) (?:macac[oa]s?|pret[oa]s?|cigan[oa]s?|paneleir[oa]s?|panascas?|fufas?|sapatonas?|bichas?|mongoloides?|aleijad[oa]s?|retardad[oa]s?|atrasad[oa]s? mentais?|atrasad[oa] mental)', 'monhes?', 'paneleir(?:os?|agem|ice)', 'panilas', 'panascas?', 'travecos?', 'mongoloides?', 'racas? inferior(?:es)?', '(?:heil hitler|sieg heil|poder branco|white power)', 'hitler (?:tinha razao|devia voltar|fez bem|fez pouco)',
   ]), 'Parece ódio contra um grupo de pessoas'],
   ['assedio', whole([
-    'mata-te', 'vai-te matar', 'vai (?:mas e )?matar-te', 'vai (?:la )?morrer(?: longe|(?=\\s*!))', 'devias (?:morrer|matar-te|desaparecer|ter morrido)', '(?:nao|nunca) devias ter nascido', 'ninguem (?:gosta|quer saber) de ti', 'ninguem te (?:quer|suporta)', 'melhor sem ti', 'nao fazes (?:ca )?falta a ninguem', 'e (?:desaparece|morre) de vez',
-    'es (?:mesmo |so )?(?:um |uma |um monte de |uma grande |um grande )(?:merda|lixo|nojo|puta|cabra|vaca|porc[oa]|verme|inutil|anormal|cadela|badalhoc[oa]|desgracad[oa]|atrasad[oa])', '(?:seu|sua) (?:merda|lixo|puta|cabra|vaca|porc[oa]|nojent[oa]|inutil|verme|anormal|badalhoc[oa])', '(?:gord[oa]|fei[oa]|burr[oa]) de merda',
+    'mata-te', 'vai-te matar', 'vai (?:mas e )?matar-te', 'vai (?:la )?morrer(?: longe|(?=\\s*!))', 'devias (?:morrer|matar-te|desaparecer|ter morrido)', '(?:nao|nunca) devias ter nascido', 'ninguem (?:gosta|quer saber) de ti', 'ninguem te (?:quer(?! (?:tanto|mal|ver|fazer|bem|dizer|aqui para))|suporta)', 'melhor sem ti', 'nao fazes (?:ca )?falta a ninguem', 'e (?:desaparece|morre) de vez',
+    'es (?:mesmo |so )?(?:um |uma |um monte de |uma grande |um grande )(?:merda|lixo|nojo|puta|cabra|vaca|porc[oa]|verme|inutil|anormal|cadela|badalhoc[oa]|desgracad[oa]|atrasad[oa])', '(?<=(?:^|[,.;:!?\\n…«"] *|es (?:um |uma )?))(?:seu|sua) (?:merda|lixo|puta|cabra|vaca|porc[oa]|nojent[oa]|inutil|verme|anormal|badalhoc[oa])', '(?:gord[oa]|fei[oa]|burr[oa]) de merda',
     '(?:vou|posso) (?:publicar|espalhar|divulgar|partilhar|mostrar a toda a gente) (?:as tuas|os teus|essas|esses) (?:fotos|fotografias|videos|conversas|mensagens|nudes)', 'se nao (?:me )?(?:pagares|mandares|deres|fizeres).{0,50}(?:publico|espalho|mostro|divulgo|conto a)',
   ]), 'Parece um ataque a uma pessoa'],
   ['menores', whole([
@@ -94,7 +93,9 @@ const FLAGS: [string, RegExp, string][] = [
 ];
 /** Os motivos por que alguém da equipa deve ler isto, um de cada. */
 export function flags(text: string): { reason: string; note: string }[] {
-  const f = calm(text); return [...(DISTRESS.test(f) ? [{ reason: 'autolesao', note: 'Pode haver alguém em risco' }] : []), ...FLAGS.filter(([, re]) => re.test(f)).map(([reason, , note]) => ({ reason, note }))];
+  // Quem conta ou condena o que outra pessoa disse não está a atacar ninguém.
+  const f = calm(text), own = f.split(/(?<=[.!?\n])/u).filter((k) => !contesta(k)).join('');
+  return [...(DISTRESS.test(f) ? [{ reason: 'autolesao', note: 'Pode haver alguém em risco' }] : []), ...FLAGS.filter(([reason, re]) => re.test(HURTS.includes(reason) ? own : f) || (reason === 'odio' && !!odio(f))).map(([reason, , note]) => ({ reason, note }))];
 }
 /** Um texto que parece um ataque a alguém. Serve para perguntar antes de enviar, e para dar pela junta de vários contra um. */
 export const HURTS = ['assedio', 'odio', 'violencia'];
