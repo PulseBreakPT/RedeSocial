@@ -1,0 +1,7 @@
+/* Um recado em vídeo é redondo, com o tempo a correr à volta. Um autocolante fica solto, sem bolha. */
+.b-recado { position: relative; display: block; width: 224px; max-width: 100%; aspect-ratio: 1; margin: 4px; border-radius: 50%; background: #14171f; color: #fff; } .b-recado:focus-visible { outline: 2px solid var(--azul); outline-offset: 4px; }
+.b-recado video { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; pointer-events: none; }
+.b-recado svg.b-volta { position: absolute; inset: -4px; max-width: none; width: calc(100% + 8px); height: calc(100% + 8px); rotate: -90deg; fill: none; stroke: #2a5cea; stroke-width: 2; stroke-linecap: round; pointer-events: none; } .b-volta circle:first-child { stroke: var(--traco); }
+.b-recado i { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #0f1117b8; }
+.b-recado small { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; padding: 4px 8px; border-radius: 99px; background: #0f1117b8; font-size: 12px; font-weight: 600; line-height: 16px; font-variant-numeric: tabular-nums; }
+.b-colado { display: block; width: 168px; max-width: 100%; aspect-ratio: 1; object-fit: contain; }

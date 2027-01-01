@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import './chat.css';
-import { ListChecks, BellRing, Ban, CircleCheck, Circle, Clock, Copy, CornerUpLeft, Ellipsis, EyeOff, Flag, Forward, Info, Languages, Lock, MapPin, Mic, Pencil, Phone, PhoneMissed, Pin, SmilePlus, Star, Trash2, TriangleAlert, Video as VideoIcon } from 'lucide-react';
+import { ListChecks, MessageCircleReply, BellRing, Ban, CircleCheck, Circle, Clock, Copy, CornerUpLeft, Ellipsis, EyeOff, Flag, Forward, Info, Languages, Lock, MapPin, Mic, Pencil, Phone, PhoneMissed, Pin, SmilePlus, Star, Trash2, TriangleAlert, Video as VideoIcon } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Chat, MediaUse, Message, Reaction } from '../../core/types';
 import { rpc } from '../api/backend';
@@ -29,7 +29,8 @@ import { Rich } from '../ui/Rich';
 import { toast } from '../ui/toast';
 import { call } from './call-state';
 import { openInfo } from './chat-extras';
-import { left, ONCE } from './chat-lib';
+import { useOpenChat } from './people';
+import { gistOf, left, ONCE } from './chat-lib';
 import { colante } from './colante';
 import { GameBubble } from './Game';
 import { PlanBubble } from './PlannedCalls';
@@ -37,7 +38,9 @@ import { Poll } from './PostCard';
 import { openReport } from './Report';
 import { Gif } from './Words';
 import { MsgState } from './MsgState';
+import { emPrivado } from './conversa/estado';
 import { manter } from './conversa/manter';
+import { Colado, Recado } from './conversa/recado';
 import { comVontade } from './conversa/texto';
 
 const s = stylex.create({
@@ -85,21 +88,24 @@ function SecretFileView({ f }: { f: SecretFile }) { const m = useSecretFile(f); 
 export function SecretBodyView({ body, odd }: { body: SecretBody | null | undefined; odd?: boolean }) { return body === undefined ? <p {...stylex.props(s.text)}>{t('A abrir…')}</p> : body === null ? <p {...stylex.props(s.note)} style={{ paddingBottom: 8 }}><Icon as={Lock} size={14} />{t('Cifrada para outro aparelho. Não se consegue abrir aqui.')}</p> : <>{odd && <span {...stylex.props(s.note)}><Icon as={TriangleAlert} size={14} />{t('Chave desconhecida: confirma o código')}</span>}{body.file && <SecretFileView f={body.file} />}{body.text && <p {...stylex.props(s.text)}><Rich text={body.text} inherit /></p>}</>; }
 
 export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret, acts, compact, seen, sel }: Props) {
-  const [other, setOther] = useState<string>(), un = useUnsealed(m.kind === 'cifrada' ? secret : undefined, chat.id, m.kind === 'cifrada' ? m.text : ''), del = useDo('deleteMessage'), bind=useDo('bindSecretAttachment',{ok:'Acesso ao anexo restabelecido.'}), /** A reação vê-se logo; quando a conversa se atualiza, vale o que lá vier. */ [want, setWant] = useState<{ of: Message; kind?: Reaction }>(), eager = want?.of === m ? want : undefined, reactions = eager ? comVontade(m.reactions, eager.kind) : m.reactions, my = reactions.find((r) => r.mine)?.kind, said = m.kind === 'cifrada' ? un.body?.text ?? '' : m.text;
+  const [other, setOther] = useState<string>(), un = useUnsealed(m.kind === 'cifrada' ? secret : undefined, chat.id, m.kind === 'cifrada' ? m.text : ''), del = useDo('deleteMessage'), openChat = useOpenChat(), bind=useDo('bindSecretAttachment',{ok:'Acesso ao anexo restabelecido.'}), /** A reação vê-se logo; quando a conversa se atualiza, vale o que lá vier. */ [want, setWant] = useState<{ of: Message; kind?: Reaction }>(), eager = want?.of === m ? want : undefined, reactions = eager ? comVontade(m.reactions, eager.kind) : m.reactions, my = reactions.find((r) => r.mine)?.kind, said = m.kind === 'cifrada' ? un.body?.text ?? '' : m.text;
   if (m.kind === 'sistema') return <p className="b-selo">{m.from.name} {t(m.text)}</p>;
   if (m.call) {
     const x = m.call, lost = x.state !== 'feita', again = () => call({ kind: 'chamada', chat: chat.id, video: x.video });
     return <div className="b-chamada" data-id={m.id} data-meu={m.mine || undefined} data-falhou={(lost && !m.mine) || undefined}><i><Icon as={lost ? PhoneMissed : x.video ? VideoIcon : Phone} size={20} /></i><span><strong>{lost ? x.state === 'recusada' ? t('Chamada recusada') : m.mine ? t('Ninguém atendeu') : t('Chamada perdida') : x.video ? t('Videochamada') : t('Chamada de voz')}</strong><small>{lost ? clock(m.at) : `${clock(m.at)}, ${span(x.secs)}`}</small></span>{chat.canWrite && <button type="button" aria-label={lost && !m.mine ? t('Ligar de volta') : undefined} onClick={again}>{t('Ligar')}</button>}</div>;
   }
+  /** Leva a mensagem para a conversa a dois, com a citação já posta. */
+  const aside = async () => { try { const { id } = await rpc('openChat', { who: m.from.id }); emPrivado.set({ chat: id, m, text: said || gistOf(m), grupo: chat.name }); await openChat({ chat: id }); } catch (e) { toast((e as Error).message); } };
   const react = (kind: Reaction) => { const next = my !== kind ? { kind } : {}; if (next.kind) feel('toque'); setWant({ of: m, ...next }); rpc('reactMessage', { id: m.id, ...next }).then(() => touch('chats'), (e: Error) => { setWant(undefined); toast(e.message); }); }, live = m.status !== 'agendada', editable = m.mine && !m.deleted && !!said && (m.kind === 'texto' || m.kind === 'cifrada' || (m.kind === 'sondagem' && !m.poll?.closed)) && (Date.now() - m.at < 15 * 6e4 || !live);
   const drop = () => { del.mutate({ id: m.id, all: false }); toast(t('Apagada só para ti.'), { action: { label: t('Voltar atrás'), run: () => fire('manyMessages', { ids: [m.id], do: 'repor' }) } }); };
   /** Em foco, as três primeiras vão em botões grandes, lado a lado. */
   const menu = (big?: boolean): Items => m.deleted ? [{ label: t('Apagar para mim'), icon: Trash2, run: drop }] : [
-    live && chat.canWrite && { label: t('Responder'), tile: !!big, icon: CornerUpLeft, run: () => acts.reply(m, said) }, !!said && { label: big ? t('Copiar') : t('Copiar texto'), tile: !!big, icon: Copy, run: () => void copy(said).then(() => toast(t('Copiado.'))) }, live && m.kind !== 'cifrada' && m.kind !== 'local' && !m.place && !m.once && !m.game && !m.plan && { label: t('Reencaminhar'), tile: !!big, icon: Forward, run: () => acts.forward(m) },
+    live && chat.canWrite && { label: t('Responder'), tile: !!big, icon: CornerUpLeft, run: () => acts.reply(m, said) }, !!said && { label: big ? t('Copiar') : t('Copiar texto'), tile: !!big, icon: Copy, run: () => void copy(said).then(() => toast(t('Copiado.'))) }, live && !chat.guard && m.kind !== 'cifrada' && m.kind !== 'local' && !m.place && !m.once && !m.game && !m.plan && { label: t('Reencaminhar'), tile: !!big, icon: Forward, run: () => acts.forward(m) },
+    live && chat.isGroup && !m.mine && { label: t('Responder em privado'), note: t('Só {name} vê a resposta', { name: m.from.name.split(' ')[0]! }), icon: MessageCircleReply, run: () => void aside() },
     live && m.kind === 'sondagem' && m.poll && !m.poll.closed && (m.mine || (chat.isGroup && chat.admin)) && { label: t('Fechar a sondagem'), icon: ListChecks, run: async () => { if (await ask({ title: t('Fechar a sondagem agora?'), text: t('Ninguém vota mais, e o resultado fica escrito na conversa.'), yes: t('Fechar') })) fire('closeChatPoll', { id: m.id }); } },
     editable && { label: m.kind === 'sondagem' ? t('Editar a pergunta') : t('Editar'), icon: Pencil, run: () => acts.edit(m, said) }, live && { label: m.starred ? t('Tirar a estrela') : t('Marcar com estrela'), icon: Star, on: m.starred, run: () => fire('setMessage', { id: m.id, starred: !m.starred }) }, live && { label: t('Escolher várias'), icon: CircleCheck, run: () => acts.pick(m.id) },
     live && { label: t('Mais opções'), icon: Ellipsis, more: [
-      (!chat.isGroup || chat.admin || chat.can.fixar) && { label: m.pinned ? t('Soltar') : t('Fixar na conversa'), icon: Pin, on: m.pinned, run: () => fire('setMessage', { id: m.id, pinned: !m.pinned }) }, !!said && !m.mine && m.kind !== 'cifrada' && { label: t('Traduzir'), icon: Languages, run: () => void translate(said).then(setOther, (e: Error) => toast(e.message)) },
+      (!chat.isGroup || chat.admin || chat.can.fixar) && { label: m.pinned ? t('Soltar') : t('Fixar na conversa'), icon: Pin, on: m.pinned, run: () => (m.pinned ? fire('setMessage', { id: m.id, pinned: false }) : void import('./msg-extras').then((k) => k.openPin(m.id))) }, !!said && !m.mine && m.kind !== 'cifrada' && { label: t('Traduzir'), icon: Languages, run: () => void translate(said).then(setOther, (e: Error) => toast(e.message)) },
       { label: t('Lembrete ou ligação'), icon: BellRing, run: () => void import('./msg-extras').then((k) => k.openMore(m, chat)) }, (m.mine || !!m.was) && { label: m.was ? t('Informação e versões antigas') : t('Informação'), icon: Info, run: () => openInfo(m, t(STATUS[m.status][0])) },
     ] },
     live && !m.mine && { label: t('Denunciar'), icon: Flag, run: () => openReport('mensagem', m.id, m.from, m.kind === 'cifrada' || !!m.once) }, live && !m.mine && { label: t('Afastar ou bloquear'), icon: Ban, run: () => void import('./care-extras').then(k => k.openKeepAway(m.from)) }, live && { label: t('Apagar para mim'), icon: Trash2, danger: true, run: drop },
@@ -107,8 +113,8 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
   ];
   /** A cor de quem disse o que se está a citar. */
   const said0 = m.reply && chat.people.find((p) => p.name === m.reply!.name || chat.nicks[p.id] === m.reply!.name), tom = `b-t${said0 ? said0.tone % 6 : !m.reply && !m.mine ? m.from.tone % 6 : 0}`;
-  const glue = m.kind === 'autocolante' && !m.deleted && /\p{L}/u.test(m.text) ? colante(m.text) : undefined;
-  const pure = m.kind === 'texto' && !m.reply && !m.note && !m.forwarded && !m.media.length && onlyEmoji(m.text), bare = (m.kind === 'autocolante' || m.kind === 'gif' || pure) && !m.deleted, look = m.mine ? m.kind === 'sondagem' || m.kind === 'publicacao' || m.game || m.plan || m.place ? s.calmMine : s.mine : undefined, looks = m.media.filter((x) => x.kind === 'foto' || x.kind === 'video'), files = m.media.filter((x) => x.kind === 'ficheiro' || x.kind === 'audio');
+  const glue = m.kind === 'autocolante' && !m.deleted && /\p{L}/u.test(m.text) ? colante(m.text) : undefined, hid = chat.request && !m.mine && m.media.length > 0, stuck = !m.deleted && !hid ? m.media[0] : undefined, solo = m.kind === 'recado' || (m.kind === 'autocolante' && m.media.length > 0);
+  const pure = m.kind === 'texto' && !m.reply && !m.note && !m.forwarded && !m.media.length && onlyEmoji(m.text), bare = (m.kind === 'autocolante' || m.kind === 'recado' || m.kind === 'gif' || pure) && !m.deleted && !hid, look = m.mine ? m.kind === 'sondagem' || m.kind === 'publicacao' || m.game || m.plan || m.place ? s.calmMine : s.mine : undefined, looks = solo ? [] : m.media.filter((x) => x.kind === 'foto' || x.kind === 'video').map((x) => (chat.guard ? { ...x, guard: true } : x)), files = m.media.filter((x) => x.kind === 'ficheiro' || x.kind === 'audio');
   // Ao toque não há rato para mostrar as ações: mantém-se o dedo na mensagem e abre o menu, com as reações lá dentro.
   const few = compact || matchMedia('(pointer: coarse)').matches;
   const Status = STATUS[m.status], told = m.readBy.length ? t('Lida por {names}', { names: m.readBy.join(', ') }) : t(Status[0]), quick = !m.deleted && live && KINDS.map((k) => ({ label: t(REACTION[k][0]), icon: REACTION[k][1], on: my === k, run: () => react(k) })), tools = quick && <Menu label={t('Reagir')} items={[]} quick={quick} trigger={(open, x) => <button type="button" aria-label={t('Reagir')} aria-haspopup="menu" aria-expanded={x} onClick={open} {...stylex.props(s.tool)}><Icon as={SmilePlus} size={17} /></button>} />;
@@ -132,10 +138,11 @@ export const Bubble = memo(function Bubble({ m, chat, first, last, found, secret
           {chat.isGroup && !m.mine && first && !bare && <span className={`b-nome b-t${m.from.tone % 6}`}>{chat.nicks[m.from.id] ?? m.from.name}{chat.tags?.[m.from.id] && <small>{chat.tags[m.from.id]}</small>}</span>}
           {m.deleted ? <p {...stylex.props(s.text)}>{t('Mensagem apagada')}</p> : <>
             {m.forwarded && <span {...stylex.props(s.note)}><Icon as={Forward} size={14} />{m.far ? t('Reencaminhada muitas vezes') : t('Reencaminhada')}</span>}
-            {m.reply && <button type="button" onClick={() => acts.jump(m.reply!.id, m.id)} className={`b-cita ${tom}`}><span {...stylex.props(s.quoteName)}>{m.reply.name}</span><span {...stylex.props(s.quoteText)}>{spoken(m.reply.text)}</span></button>}
+            {m.reply && (m.reply.from ? <Go to={`${m.reply.from.group ? `/grupos/${m.reply.from.group}/canais` : '/mensagens'}/${m.reply.from.id}?em=${m.reply.id}`} className={`b-cita ${tom}`}><span {...stylex.props(s.quoteName)}>{t('{name}, em {group}', { name: m.reply.name, group: m.reply.from.name })}</span><span {...stylex.props(s.quoteText)}>{spoken(m.reply.text)}</span></Go> : <button type="button" onClick={() => acts.jump(m.reply!.id, m.id)} className={`b-cita ${tom}`}><span {...stylex.props(s.quoteName)}>{m.reply.name}</span><span {...stylex.props(s.quoteText)}>{spoken(m.reply.text)}</span></button>)}
             {m.note && <span className={`b-cita ${tom}`}><span {...stylex.props(s.quoteName)}>{t('Resposta a uma nota')}</span><span {...stylex.props(s.quoteText)}>{m.note}</span></span>}
             {m.story !== undefined && (m.story?.sent ? <button type="button" onClick={() => void import('./Stories').then((x) => x.openStoriesOf(m.from.id))} className={`b-cita ${tom}`}><span {...stylex.props(s.quoteName)}>{t('História')}</span><span {...stylex.props(s.quoteText)}>{m.story.text || t('Toca para ver')}</span></button> : <span className={`b-cita ${tom}`}><span {...stylex.props(s.quoteName)}>{t('Resposta a uma história')}</span><span {...stylex.props(s.quoteText)}>{m.story?.text ?? t('Já não está cá')}</span></span>)}
-            {m.kind === 'cifrada' ? <><SecretBodyView body={un.body} odd={un.odd}/>{m.mine&&!m.encryptedAttachmentLinked&&un.body?.file&&!m.deleted&&<Button variant="primary" small disabled={bind.isPending} onClick={()=>bind.mutate({message:m.id,file:un.body!.file!.id})}>Restabelecer acesso ao anexo</Button>}</> : m.once ? <Once m={m} /> : chat.request && !m.mine && m.media.length > 0 ? <><p {...stylex.props(s.open)}><Icon as={EyeOff} />{t('Tapado até aceitares o pedido')}</p>{m.text && m.kind !== 'voz' && <p {...stylex.props(s.text)}>{m.text}</p>}</> : <>
+            {m.kind === 'cifrada' ? <><SecretBodyView body={un.body} odd={un.odd}/>{m.mine&&!m.encryptedAttachmentLinked&&un.body?.file&&!m.deleted&&<Button variant="primary" small disabled={bind.isPending} onClick={()=>bind.mutate({message:m.id,file:un.body!.file!.id})}>Restabelecer acesso ao anexo</Button>}</> : m.once ? <Once m={m} /> : hid ? <><p {...stylex.props(s.open)}><Icon as={EyeOff} />{t('Tapado até aceitares o pedido')}</p>{m.text && m.kind !== 'voz' && <p {...stylex.props(s.text)}>{m.text}</p>}</> : <>
+              {stuck && m.kind === 'recado' && <Recado m={stuck} de={m.mine ? t('ti') : m.from.name} />}{stuck && m.kind === 'autocolante' && <Colado m={stuck} de={m.mine ? t('ti') : m.from.name} />}
               {looks.length > 0 && <div data-fotos {...stylex.props(s.media)}><Gallery media={looks} />{over && <span className="b-sobre">{facts}{step}</span>}</div>}
               {m.kind === 'voz' && m.media[0] ? <Voice m={m.media[0]} text={m.text} /> : files.length > 0 && <div {...stylex.props(s.pad)}>{files.map((x) => (x.kind === 'audio' ? <Audio key={x.id} m={x} /> : <FileRow key={x.id} m={x} />))}</div>}
               {m.gif && <Gif gif={m.gif} />}{m.game && <GameBubble m={m} chat={chat.id} canPlay={chat.canWrite && !chat.request} />}{m.plan && <PlanBubble m={m} chat={chat.id} />}

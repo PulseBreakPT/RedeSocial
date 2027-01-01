@@ -86,7 +86,7 @@ export function Audio({ m, wave, auto }: { m: MediaUse; wave?: number[] | undefi
 }
 export function FileRow({ m }: { m: MediaUse }) { const src = useMediaUrl(m.id); return <a href={src} download={m.name} {...stylex.props(s.file)}><Icon as={FileText} size={26} /><span {...stylex.props(s.fileText)}><span {...stylex.props(s.fileName)}>{m.name ?? t('Ficheiro')}</span><span {...stylex.props(s.fileSize)}>{m.size ? bytes(m.size) : ''}</span></span><Icon as={Download} size={19} /></a>; }
 
-export type Shown = Post['media'][number];
+export type Shown = Post['media'][number] & { /** De uma conversa protegida: o navegador não oferece guardar. */ guard?: boolean };
 /** Abre as fotografias em grande, a partir da que se tocou. O visualizador só se descarrega aqui. */
 export const openPhotos = (media: Shown[], start = 0, of?: Post) => { void import('./Lightbox').then(({ Lightbox }) => show((close) => <Lightbox media={media} start={start} of={of} onClose={close} />), () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'))); };
 /** Grelha de fotografias e vídeos; o resto vem por baixo. */

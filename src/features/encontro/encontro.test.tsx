@@ -46,3 +46,9 @@ it('a chegada só se regista perto da hora, e o sítio escondido é explicado a 
   draw(<Saber e={e({ mine: 'nada', minimum: 5 })} />); expect(screen.getByText('O sítio exato aparece quando confirmares')).toBeTruthy(); expect(screen.getByText('Faltam 3 pessoas para acontecer')).toBeTruthy(); cleanup();
   draw(<Saber e={e()} />); expect(screen.queryByRole('list')).toBeNull();
 });
+it('leva-se tanta gente quanta o encontro deixar, e a boleia não muda a conta', async () => {
+  draw(<Ida e={e({ plus: 3, guest: true, n: 2, ride: 'Procuro boleia' })} />);
+  expect(screen.getByRole('button', { name: '+2' }).getAttribute('aria-pressed')).toBe('true'); expect(screen.queryByRole('button', { name: '+4' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '+3' })); await waitFor(() => expect(sent('tripOptions').at(-1)).toMatchObject({ guest: true, n: 3 })); cleanup();
+  draw(<Ida e={e({ plus: 0 })} />); expect(screen.queryByRole('switch', { name: /Levo alguém comigo/ })).toBeNull();
+});

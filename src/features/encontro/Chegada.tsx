@@ -8,7 +8,7 @@ import { t } from '../../lib/i18n';
 import { firstName, plural } from '../../lib/util';
 import { ask } from '../../ui/ask';
 import { Avatar, Button, Card, Heading, Icon } from '../../ui/controls';
-import { Line, Pad, Progress, Row, Stack, Switch, Text } from '../../ui/kit';
+import { Chips, Line, Pad, Progress, Row, Stack, Switch, Text } from '../../ui/kit';
 import { INK } from '../ink';
 import './chegada.css';
 
@@ -33,10 +33,11 @@ export function Saber({ e }: { e: EventView }) {
 export function Ida({ e }: { e: Meeting }) {
   const change = useDo('tripOptions', { also: ['posts'] }), rides = e.guests.filter((g) => g.ride && g.person.friendship !== 'eu'), alone = e.guests.filter((g) => g.solo), missing = e.guests.filter((g) => g.absent), going = e.mine === 'vou' && !e.cancelled && !e.days && e.at > Date.now();
   if (!going && !rides.length && !alone.length && !missing.length) return null;
-  const update = (patch: { guest?: boolean; solo?: boolean; ride?: string }) => change.mutate({ id: e.id, guest: !!e.guest, solo: !!e.solo, ride: e.ride ?? '', ...patch });
+  const top = Math.max(e.plus ?? 1, e.guest ? e.n ?? 1 : 0), mates = e.guest ? e.n ?? 1 : 0;
+  const update = (patch: { guest?: boolean; n?: number; solo?: boolean; ride?: string }) => change.mutate({ id: e.id, guest: !!e.guest, ...(mates > 1 && patch.guest === undefined && { n: mates }), solo: !!e.solo, ride: e.ride ?? '', ...patch });
   const write = async () => { const ride = await ask({ title: t('Boleias'), text: t('Só quem vai lê esta nota. Evita moradas e números de telefone.'), field: { label: t('O que ofereces ou procuras'), value: e.ride, max: 100 }, yes: t('Guardar') }); if (ride !== false) update({ ride }); };
   return <Card label={t('Chegar lá')}><Pad><Stack gap={12}><Heading>{going || e.end > Date.now() ? t('Chegar lá') : t('Como correu a chegada')}</Heading>
-    {going && <><Switch label={t('Levo alguém comigo')} hint={e.seats ? t('Guarda mais um lugar em teu nome.') : t('Conta mais uma pessoa em teu nome.')} checked={!!e.guest} disabled={change.isPending} onChange={(guest) => update({ guest })} />
+    {going && <>{top > 1 ? <Stack gap={8}><Text kind="strong">{t('Quantas pessoas levas contigo?')}</Text><Chips label={t('Quantas pessoas levas contigo?')} disabled={change.isPending} value={String(mates)} onChange={(k) => update(Number(k) > 1 ? { guest: true, n: Number(k) } : { guest: k === '1' })} options={Array.from({ length: top + 1 }, (_, k) => [String(k), k ? `+${k}` : t('Ninguém')] as const)} /><Text kind="small">{e.seats ? t('Cada uma ocupa um lugar em teu nome.') : t('Contam em teu nome.')}</Text></Stack> : top > 0 && <Switch label={t('Levo alguém comigo')} hint={e.seats ? t('Guarda mais um lugar em teu nome.') : t('Conta mais uma pessoa em teu nome.')} checked={!!e.guest} disabled={change.isPending} onChange={(guest) => update({ guest })} />}
       {!e.canEdit && <Switch label={t('Vou só, gostava que me recebessem')} hint={t('Avisa {name}, para dar por ti à chegada. Mais ninguém vê.', { name: firstName(e.host.name) })} checked={!!e.solo} disabled={change.isPending} onChange={(solo) => update({ solo })} />}
       <Line between gap={8}><Text as="span" kind="body"><strong style={{ display: 'block' }}>{t('Boleia')}</strong><Text as="span" kind="muted">{e.ride || t('Ofereces lugar ou procuras quem te leve?')}</Text></Text><Button small icon={Car} disabled={change.isPending} onClick={() => void write()}>{e.ride ? t('Mudar') : t('Escrever')}</Button></Line></>}
     </Stack></Pad>{(rides.length > 0 || alone.length > 0 || missing.length > 0) && <ul>{rides.map((g) => <Row key={`b${g.person.id}`} flat lead={<Avatar who={g.person} size={40} />} title={firstName(g.person.name)} sub={g.ride} to={`/perfil/${g.person.handle}`} />)}
