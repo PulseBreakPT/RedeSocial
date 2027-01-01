@@ -1,4 +1,5 @@
 import { LAST_COVER } from './covers';
+import { groupLife } from './pulso';
 import { autoTag } from './assistente';
 import { byline, hushed, isMine, ownerOf, active, as, ban, blocked, canInvitePerson, canSeeGroup, changed, friendIds, friends, groupAssociationVisible, groupLog, limit, memberOf, need, notify, own, person, rank, read, seesPost, write, idFor, onceKey, validGroupInvite, type Ctx } from './ctx';
 import { chatIds, eraseChat } from './chats';
@@ -93,7 +94,7 @@ function doors(x: Ctx, old: T.ChatRow | undefined, gid: string, on: boolean | un
 export const groups = {
   getGroups: read('groups', none, (x) => x.db.groups.all().filter((g) => { const m = x.db.members.get(`${g.id}:${x.me}`); return m?.state !== 'banido' && (g.privacy !== 'secreto' || m?.state==='membro' || validGroupInvite(x,g)); }).map((g) => ({ ...groupView(x, g), ...fit(x, g) })).sort((a, b) => Number(b.joined) - Number(a.joined) || b.fit - a.fit || b.members - a.members).slice(0, 300).map(({ fit: _f, ...g }): T.Group => g)),
   getGroupLog: read('groups', obj({ id }), (x, i) => { const { g } = lead(x, i.id, 1); return [...(g.log ?? [])].reverse().map((l) => ({ at: l.at, do: l.do, by: person(x, l.by), ...(l.who && { who: person(x, l.who) }) })); }),
-  getGroup: read('groups', obj({ id }), (x, i) => groupView(x, groupRow(x, i.id))),
+  getGroup: read('groups', obj({ id }), (x, i) => { const g = groupRow(x, i.id); return { ...groupView(x, g), ...groupLife(x, g) }; }),
   /** Um espaço só de alguns amigos: ninguém o encontra e só quem o criou convida. */
   createCircle: write('groups', obj({ name: text(60, 3), people: list(id, 40) }), (x, i): { id: string } => { const who=inviteTargets(x,i.people.filter(k=>friends(x,x.me,k)));limit(x,'convite',60,HOUR,who.length); const { id: gid }: { id: string } = groups.createGroup.run(x, { opens: undefined, question: undefined, questions: undefined, nameless: undefined, auto: undefined, watch: undefined, combos: undefined, excluded: undefined, name: i.name, about: '', topic: '', privacy: 'secreto', rules: [], askJoin: true, askPost: false, tone: 4, key: undefined, floor: undefined, photo: undefined, cover: undefined, welcome: undefined }); x.db.groups.patch(gid, { circle: true }); putGroupInvites(x,need(x.db.groups.get(gid)),who); return { id: gid }; }),
   createGroup: write('groups', obj({ ...GROUP, key: opt(onceKey) }), (x, { key, ...i }) => { const gid = idFor(x, 'g', key); if (key && x.db.groups.has(gid)) return { id: gid }; limit(x, 'grupo', 5, DAY); own(x, [i.photo, i.cover].filter((m): m is string => !!m)); const g = x.db.groups.put({ id: gid, ...i, ...wanted(i), at: x.now, roles: [], crowd: 0 } as T.GroupRow); enter(x, g, x.me, 'dono'); x.db.chats.put({ id: newId('ch'), kind: 'canal', name: 'geral', tone: g.tone, group: g.id, owner: x.me, admins: [], at: x.now, last: x.now, pinned: [], vanish: 0 }); changed(x, [x.me], 'groups', 'chats'); return { id: g.id }; }),

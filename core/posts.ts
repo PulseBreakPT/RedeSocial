@@ -1,4 +1,5 @@
 import { pageOf } from './paginas';
+import { followersIKnow, signalsOf } from './pulso';
 import { termsPending } from './termsGate';
 import { canInteractMessage, messageAudience, seat } from './chats';
 import { bridge, bucket, control, launch, FEED_STUDY_ENABLED, decay, friction, hiddenLikes, readingTime, recommendable } from './ordering';
@@ -82,7 +83,7 @@ function talkersOf(x: Ctx, p: T.PostRow): T.Post['talkers'] {
 }
 /** O que tenho em comum com quem publicou e ainda não é meu amigo. Segue as mesmas regras do perfil: uma lista escondida não conta. */
 function knownOf(x: Ctx, p: T.PostRow): T.Post['known'] {
-  if (!x.db.users.has(x.me) || p.author === x.me || friends(x, x.me, p.author)) return; const n = mutuals(x, p.author).length; if (n) return { friends: n };
+  if (!x.db.users.has(x.me) || p.author === x.me || friends(x, x.me, p.author)) return; const n = mutuals(x, p.author).length, f = followersIKnow(x, p.author); if (n) return { friends: n }; if (f.length) return { friends: 0, followers: { n: f.length, who: f.slice(0, 2).flatMap((u) => x.db.users.get(u) ?? []).map((u) => face(x, u)) } };
   const g = x.db.members.by('user', `membro:${x.me}`).map((m) => x.db.groups.get(m.group)).find((k) => !!k && k.id !== p.group && !k.circle && !pageOf(k) && groupAssociationVisible(x, k, p.author)); return g && { friends: 0, group: { id: g.id, name: g.name } };
 }
 
@@ -128,7 +129,7 @@ export function postView(x: Ctx, p: T.PostRow, o: { depth?: number; why?: string
   const inner = (pid?: string) => { const r = x.db.posts.get(pid); return !pid ? undefined : r && depth > 0 && seesPost(x, r) ? postView(x, r, { depth: depth - 1 }) : null; };
   const quote = inner(p.quote), repostOf = inner(p.repost), chain = p.chain?.id ?? p.id, parts = x.db.posts.count('chain', chain), duet = inner(p.duet), ev = p.event ? x.db.events.get(p.event) : undefined, note = liveNote(x, p.id), hide = (!!p.hideCounts && !mine) || hiddenLikes(x,p.author);
   const reposts = x.db.posts.by('repost', p.id), fim = depth > 0 ? fimOf(x, p) : undefined;
-  const pals = hide ? [] : reacts.filter((r) => friends(x, x.me, r.user) && !muted(x, r.user)), talkers = talkersOf(x, p), known = depth > 0 && !mine && !p.veil ? knownOf(x, p) : undefined;
+  const pals = hide ? [] : reacts.filter((r) => friends(x, x.me, r.user) && !muted(x, r.user)), talkers = talkersOf(x, p), known = depth > 0 && !mine && !p.veil ? knownOf(x, p) : undefined, signals = depth > 0 ? signalsOf(x, p, hide) : undefined;
   return {
     ...(fim && { fim }),
     ...(p.veil && { veiled: { ...(mine && { mine: true as const }), ...(!mine && (isStaff(x) || (!!p.group && rank(memberOf(x, p.group)) >= 1)) && { who: person(x, p.veil) }) } }),
@@ -136,7 +137,7 @@ export function postView(x: Ctx, p: T.PostRow, o: { depth?: number; why?: string
     ...(p.reviewBy && g && rank(memberOf(x,g.id))>=1 && {awaitingReview:true}),
     ...(p.slow && { slow: p.slow }), ...(p.every && (mine || (!!g && rank(memberOf(x, g.id)) >= 1)) && { every: p.every }), ...((mine || (!!p.group && rank(memberOf(x, p.group)) >= 1)) && { canSlow: true }), ...(!p.veil && autoTag(x, g, p.author) && { tag: autoTag(x, g, p.author)! }),
     survey: !mine && !minor(x,me!) && bucket(x.me + ':' + p.id) < 3 && x.db.views.get(p.id + ':' + x.me)?.worth === undefined,
-    question: !!p.question, short: !!p.short, reposts: reposts.length + x.db.posts.count('quote', p.id), reposted: reposts.some((r) => r.author === x.me), counts: hide ? {} : counts, likes: hide ? null : reacts.length, friendsWho: pals.slice(0, 4).map((r) => person(x, r.user)), ...(pals.length > 0 && { friendsLiked: pals.length }), ...(talkers && { talkers }), ...(known && { known }), saved: x.db.saves.has(`${x.me}:${p.id}`), commentCount: x.db.comments.count('post', p.id), top: t.best().slice(0, 2).map((c) => commentView(x, p, c, new Map())), canComment: canComment(x, p), ai: !!p.ai,
+    question: !!p.question, short: !!p.short, reposts: reposts.length + x.db.posts.count('quote', p.id), reposted: reposts.some((r) => r.author === x.me), counts: hide ? {} : counts, likes: hide ? null : reacts.length, friendsWho: pals.slice(0, 4).map((r) => person(x, r.user)), ...(pals.length > 0 && { friendsLiked: pals.length }), ...(talkers && { talkers }), ...(signals && { signals }), ...(known && { known }), saved: x.db.saves.has(`${x.me}:${p.id}`), commentCount: x.db.comments.count('post', p.id), top: t.best().slice(0, 2).map((c) => commentView(x, p, c, new Map())), canComment: canComment(x, p), ai: !!p.ai,
     sensitive: !!p.sensitive && (!me?.settings.sensivel || minor(x,me)) && !mine, pinned: !!p.pinned || (me?.pinned.includes(p.id) ?? false) || (x.db.users.get(p.author)?.pinned.includes(p.id) ?? false), views: mine ? p.views : 0, why: o.why ?? [], ...(o.part && { part: o.part }), ...(o.same && { same: o.same }), ...(turned(x, p) && { turned: true }), ...(tender(p.text) && { tender: true }), ...(debut(x, p) && { debut: true }), canModerate: isStaff(x) || (!!p.group && rank(memberOf(x, p.group)) >= 1), coAsked: p.coAsked.includes(x.me), tagAsked: !!p.tagAsked?.includes(x.me), answered: !!p.answer && x.db.comments.has(p.answer), seen: !mine && x.db.views.has(`${p.id}:${x.me}`),
     ...(p.warn && { warn: p.warn }), ...(mine && p.but?.length && { but: p.but.map((k) => person(x, k)) }), ...(mine && p.tagged.length && { tagged: p.tagged.filter(k=>canSeePostTag(x,p,k)).map((k) => person(x, k)) }), ...(x.db.saves.get(`${x.me}:${p.id}`)?.note && { savedNote: x.db.saves.get(`${x.me}:${p.id}`)!.note }), ...(x.db.saves.get(`${x.me}:${p.id}`)?.remind && { remind: x.db.saves.get(`${x.me}:${p.id}`)!.remind }),
     ...(g && { group: { id: g.id, name: g.name } }), ...(p.challenge && x.db.challenges.has(p.challenge) && { challenge: { id: p.challenge, title: x.db.challenges.get(p.challenge)!.title } }), ...(p.poll && { poll: pollView(x, p.id, p.poll, ownerOf(p)) }), ...(p.link && { link: p.link }), ...(ev && seesEvent(x, ev) && { event: eventView(x, ev) }), ...(p.daily && { daily: p.daily }), ...(mine && p.pendingPlace && allowsPostPlace(x,p) && {pendingPlace:safePostPlace(p.pendingPlace)}), ...(visiblePostPlace(x,p) && { place: visiblePostPlace(x,p) }), ...(p.words && { words: p.words }), ...(p.music && { music: p.music }), ...(quote !== undefined && { quote }), ...(repostOf !== undefined && { repostOf }),

@@ -7,6 +7,7 @@
 /* Peças de cor soltas na folha: do tamanho dos cartões, sem margem à volta. */
 [data-corpo] :is(.x-tempo, .x-pergunta) { margin: 0; border-radius: 16px; }
 [data-corpo] .x-tempo { padding: 24px 16px; }
+[data-corpo] .x-tempo[data-cara] { padding-right: 88px; }
 [data-corpo] .x-tempo > i { top: 50%; translate: 0 -50%; }
 /* Imagens que vão até à borda do cartão. */
 [data-corpo] [data-peca~=mural] { overflow: clip; }
@@ -14,7 +15,7 @@
 [data-peca~=mural] [data-mosaico] [data-azulejo] { border-radius: 0; }
 @media (max-width: 640px) {
   .q-fila > :is(ul, div) { padding-block: 8px; }
-  [data-corpo] .x-tempo { padding: 16px 16px; }
+  [data-corpo] .x-tempo { padding-block: 16px; }
 }
 /* Caras no palco: quem está cá, com quem mais se fala. */
 .q-gente .x-fila { gap: 8px; } .q-gente .x-fila a { color: #fff; }

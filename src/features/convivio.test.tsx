@@ -25,19 +25,20 @@ function draw(node: ReactNode, fill: () => void = () => {}) {
 afterEach(() => { cleanup(); localStorage.clear(); typing.set({}); vi.unstubAllGlobals(); });
 const reason = () => document.querySelector('[data-amigos]')?.textContent?.replace(/^[A-ZÁ-Ú]{1,4}(?=[A-ZÁ-Ú])/, '');
 
-it('por cima da publicação diz que amigos comentaram ou reagiram, com o nome de quem é', () => {
+it('por cima da publicação diz que amigos comentaram, com o nome de quem é; quem reagiu só vem nomeado por baixo', () => {
   const show = (k: Partial<Post>) => { cleanup(); draw(<PostCard post={{ ...post, ...k }} />); return reason(); };
   expect(show({ talkers: { who: [who('Inês')], friends: 1 } })).toContain('Inês Apelido comentou isto');
   expect(show({ talkers: { who: [who('Inês'), who('Rui')], friends: 2 } })).toContain('Inês e Rui comentaram isto');
-  expect(show({ likes: 5, friendsWho: [who('Rui'), who('Ana')], friendsLiked: 3 })).toContain('Rui e mais 2 amigos reagiram a isto');
+  expect(show({ likes: 5, friendsWho: [who('Rui'), who('Ana')], friendsLiked: 3 })).toBeUndefined(); expect(document.querySelector('[data-reacoes]')?.textContent).toContain('Rui, Ana e mais 3'); expect(document.querySelector('[data-quantidade]')).toBeNull();
   // Quem comentou e não é meu amigo não é razão, e fora do Início não se diz nada.
   expect(show({ talkers: { who: [who('Gil')], friends: 0 } })).toBeUndefined(); expect(show({ why: [], talkers: { who: [who('Inês')], friends: 1 } })).toBeUndefined();
 });
 it('debaixo do nome diz o que há em comum, e ao lado dos comentários mostra quem falou', () => {
   draw(<PostCard post={{ ...post, known: { friends: 3 } }} />); expect(screen.getByText('3 amigos em comum')).toBeTruthy(); cleanup();
+  draw(<PostCard post={{ ...post, known: { friends: 3 } }} again />); expect(screen.queryByText('3 amigos em comum')).toBeNull(); cleanup();
   draw(<PostCard post={{ ...post, known: { friends: 0, group: { id: 'g', name: 'Correr Devagar' } } }} />); expect(screen.getByText('Também está em Correr Devagar')).toBeTruthy(); cleanup();
   const first = { id: 'c1', author: who('Inês'), text: 'Boa', at: Date.now(), edited: false, pinned: false, hidden: false, hideLikes: false, likes: 0, replies: [], canDelete: false, canPin: false, best: false, loved: false } as unknown as Post['top'][number];
-  draw(<PostCard post={{ ...post, commentCount: 3, top: [first], talkers: { who: [who('Inês'), who('Rui'), who('Ana')], friends: 3 } }} />);
+  draw(<PostCard post={{ ...post, commentCount: 3, top: [first], talkers: { who: [who('Inês'), who('Rui'), who('Ana')], friends: 0 } }} />); expect(screen.queryByText('3 comentários')).toBeNull();
   expect(screen.getByText('Ver os 3 comentários').querySelectorAll('[data-cara]')).toHaveLength(2);
 });
 it('os Contactos dizem quantas mensagens novas há, quem está a escrever e quem tem história, sem mostrar conversas postas à parte', async () => {
@@ -51,10 +52,10 @@ it('os Contactos dizem quantas mensagens novas há, quem está a escrever e quem
   expect(names()[0]).toContain('Edu Apelido2 mensagens novas'); expect(names().join()).toContain('Dora Apelidohistória nova'); expect(screen.getAllByText(/mensagens novas/)).toHaveLength(1); expect(screen.getAllByText('história nova')).toHaveLength(1);
   act(() => typing.set({ c3: { who: 'Caio', until: Date.now() + 5000 }, c2: { who: 'Bia', until: Date.now() + 5000 } })); expect(screen.getAllByText('a escrever…')).toHaveLength(1);
 });
-it('os próximos encontros mostram os amigos que vão e quantos dias faltam', () => {
+it('os próximos encontros mostram os amigos que vão, e a data diz-se uma vez só', () => {
   const e = (id: string, days: number, friends: Person[]) => ({ id, name: id, at: new Date().setHours(12, 0, 0, 0) + days * 864e5, mine: 'vou', friends, tone: 0 }) as unknown as EventView;
   draw(<Aside />, () => client.setQueryData(q('getEvents', { when: 'futuros' }).queryKey, [e('Favas', 2, [who('Duarte')]), e('Livro', 1, [who('Ana'), who('Bia')])] as never));
-  expect(screen.getByText('faltam 2 dias')).toBeTruthy(); expect(screen.getByText('é amanhã')).toBeTruthy(); expect(screen.getByText('Duarte vai')).toBeTruthy(); expect(screen.getByText('Ana e Bia vão')).toBeTruthy();
+  expect(screen.queryByText(/faltam|amanhã/)).toBeNull(); expect(screen.getByText('Duarte vai')).toBeTruthy(); expect(screen.getByText('Ana e Bia vão')).toBeTruthy();
 });
 it('as novidades dos amigos dizem o que aconteceu, levam ao sítio certo e escondem-se por hoje', () => {
   const at = Date.now() - 3600e3, list: Happening[] = [{ kind: 'amizade', id: '1', who: who('Beatriz'), other: who('Zé', { friendship: 'nenhum' }), at }, { kind: 'fotografia', id: '2', who: who('Duarte'), at }, { kind: 'comunidade', id: '3', who: who('Sofia'), group: { id: 'horta', name: 'Horta do Bairro', tone: 0 }, at }, { kind: 'fotografia', id: '4', who: who('Rui'), at }];

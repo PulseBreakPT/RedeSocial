@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 import { useSoon } from '../lib/soon';
 import { dateName, inDays } from './birthdays';
 import { usePrefs, type CardName } from '../lib/prefs';
-import { ago, count, daysTo, firstName, fullDate, minutes, plural } from '../lib/util';
+import { ago, count, firstName, fullDate, minutes, plural } from '../lib/util';
 import { spent, typing } from '../layout/live';
 import { night } from '../theme/themes';
 import { bp, c } from '../theme/tokens.stylex';
@@ -137,8 +137,8 @@ function Contacts() {
     {data && !online && !list.length && <p {...stylex.props(s.small)}>{t('Assim que tiveres amigos, aparecem aqui.')}</p>}
   </SideCard>;
 }
-const left = (n: number) => n === 0 ? t('é hoje') : n === 1 ? t('é amanhã') : t('faltam {n} dias', { n });
-function Coming() { const { data } = useGet('getEvents', { when: 'futuros' }), list = data?.filter((e) => e.mine === 'vou' || e.mine === 'talvez' || e.friends.length || e.mine === 'convidado').slice(0, 3) ?? []; return list.length ? <SideCard title={t('Próximos encontros')} action={<GoButton small variant="text" to="/eventos">{t('Ver todos')}</GoButton>}>{list.map((e) => <div key={e.id}><Go to={`/eventos/${e.id}`} style={s.name}>{e.name}</Go><span {...stylex.props(s.sub, s.small)}>{fullDate(e.at)}{!e.days && <strong style={{ display: 'block' }}>{left(daysTo(e.at))}</strong>}</span><With who={e.friends} say={t(e.friends.length === 1 ? 'vai' : 'vão')} /></div>)}</SideCard> : null; }
+/** No Início, os convites por responder estão no cimo. */
+function Coming() { const { pathname } = useLocation(), { data } = useGet('getEvents', { when: 'futuros' }), list = data?.filter((e) => e.mine === 'vou' || e.mine === 'talvez' || e.friends.length || e.mine === 'convidado').filter((e) => e.mine !== 'convidado' || pathname !== '/').slice(0, 3) ?? []; return list.length ? <SideCard title={t('Próximos encontros')} action={<GoButton small variant="text" to="/eventos">{t('Ver todos')}</GoButton>}>{list.map((e) => <div key={e.id}><Go to={`/eventos/${e.id}`} style={s.name}>{e.name}</Go><span {...stylex.props(s.sub, s.small)}>{fullDate(e.at)}</span><With who={e.friends} say={t(e.friends.length === 1 ? 'vai' : 'vão')} /></div>)}</SideCard> : null; }
 function Trends() { const { data } = useGet('getTrends'); return data?.length ? <SideCard title={t('Assuntos do momento')} action={<GoButton small variant="text" to="/explorar">{t('Explorar')}</GoButton>}><Trending trends={data} /></SideCard> : null; }
 function Discover() { const { data } = useGet('getGroups'), list = data?.filter((g) => !g.joined && g.state !== 'banido').slice(0, 3) ?? []; return list.length ? <SideCard title={t('Comunidades a descobrir')} action={<GoButton small variant="text" to="/grupos">{t('Ver todas')}</GoButton>}>{list.map((g) => <div key={g.id} {...stylex.props(s.request)}><Avatar who={g} size={48} square /><div {...stylex.props(s.requestBody)}><div><Go to={`/grupos/${g.id}`} style={s.name}>{g.name}</Go><span {...stylex.props(s.sub, s.small)}>{g.about}</span></div><div {...stylex.props(s.actions)}><JoinButton group={g} small /></div></div></div>)}</SideCard> : null; }
 function Time() { const me = useMe(), { data } = useGet('getUsage'), { used } = spent.use(), today = Math.max(used, data?.week.at(-1)?.secs ?? 0); return <SideCard title={t('O teu tempo hoje')} action={<GoButton small variant="text" to="/definicoes/bem-estar">{t('Definir limite')}</GoButton>}><Line gap={8}>{me.settings.limite > 0 && <Ring value={today / (me.settings.limite * 60)} label={t('Tempo usado hoje')} />}<p>{minutes(Math.round(today / 60))}</p></Line></SideCard>; }

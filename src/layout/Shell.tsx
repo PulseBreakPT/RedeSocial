@@ -101,7 +101,7 @@ const s = stylex.create({
   searchOpen: { width: { default: 'clamp(300px, 46vw, 560px)', [bp.phone]: 44 }, flexGrow: { default: 0, [bp.phone]: 1 }, marginLeft: 0, borderColor: c.link, backgroundColor: c.inset, boxShadow: `0 0 0 1px ${c.link}` },
   searchAway: { visibility: 'hidden' },
   searchInput: { flexGrow: 1, width: 0, minHeight: 40, padding: 0, borderWidth: 0, outline: 'none', backgroundColor: 'transparent', color: c.ink, fontSize: { default: 14, [bp.phone]: 16 }, '::placeholder': { color: c.muted, opacity: 1 } },
-  only: { display: { default: 'none', [bp.compact]: 'inline', [bp.phone]: 'none' } }, toolsAway: { display: { default: 'flex', [bp.phone]: 'none' } },
+  /** Com o menu ao lado, o número já lá está. */ narrow: { display: { default: 'none', [bp.compact]: 'contents' } }, only: { display: { default: 'none', [bp.compact]: 'inline', [bp.phone]: 'none' } }, toolsAway: { display: { default: 'flex', [bp.phone]: 'none' } },
   kbd: { display: { default: 'inline', [bp.medium]: 'none' }, paddingBlock: 2, paddingInline: 6, borderRadius: 6, borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, fontFamily: font.body, fontSize: 12 },
   tools: { display: 'flex', alignItems: 'center', gap: { default: 4, [bp.phone]: 0 } },
   homeWord: { display: { default: 'none', [bp.phone]: 'inline' }, fontSize: 25 }, meNote: { display: 'block', color: c.muted, fontSize: 13, fontWeight: 500 }, badge: { display: { default: 'inline', [bp.phone]: 'none' }, paddingInline: 8, color: c.faint, fontSize: 13, whiteSpace: 'nowrap' },
@@ -297,7 +297,7 @@ function Workspace() {
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
-              <Go to="/notificacoes" aria-label={navCountLabel('/notificacoes', t('Notificações'), count.notices)} data-dica={t('Notificações')} data-tecla="A" style={iconLink} onClick={(e) => { if (!docks() || zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
+              <Go to="/notificacoes" aria-label={navCountLabel('/notificacoes', t('Notificações'), count.notices)} data-dica={t('Notificações')} data-tecla="A" style={iconLink} onClick={(e) => { if (!docks() || zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><span {...stylex.props(s.narrow)}><Count n={count.notices} /></span></Go>
               <span {...stylex.props(s.only)}><Account onSignOut={signOut} /></span>
             </div>
           </div>
@@ -310,7 +310,7 @@ function Workspace() {
         <MobileTab to="/explorar" icon={Compass} label={t('Explorar')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} />
-        <button type="button" aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={28} up px={9} gap={2} seal={count.requests > 0 && <span {...stylex.props(s.dot)} />} /></span><span data-rotulo>{t('Menu')}</span></button>
+        <button type="button" aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} onClick={() => setMenu(true)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={28} />{count.requests > 0 && <span aria-hidden data-conta {...stylex.props(s.tabCount)}><Roll n={count.requests} max={99} /></span>}</span><span data-rotulo>{t('Menu')}</span></button>
       </nav>}
       {menu && drawer && <drawer.Drawer onClose={() => setMenu(false)} onSignOut={signOut} />}
       {talk && <Guard><talk.Talk count={count.messages} slim={!!dock} /></Guard>}{dock && <Guard><dock.ChatDock ids={chats} /></Guard>}

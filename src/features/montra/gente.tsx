@@ -33,9 +33,9 @@ export function QuebraGelo({ who, first }: { /** O que nos liga, à frente das f
   return who.canMessage && !who.memorial && lines.length > 1 && <section className="m-frases m-puxar" style={INK} aria-label={t('Para puxar conversa')}>{first || <Icon as={MessageCircle} size={18} />}{lines.map((k) => <button key={k} type="button" data-dica={t('Abre a conversa com a frase escrita')} onClick={() => void say(who.id, k)}>{k}</button>)}</section>;
 }
 /** Quem chegou à comunidade nas últimas semanas, para ninguém entrar sem um olá. */
-export function Chegados({ id }: { id: string }) {
+export function Chegados({ id, week }: { id: string; /** Quantas pessoas entraram nos últimos sete dias. */ week?: number | undefined }) {
   const { data } = useGet('getMembers', { id }), say = useSay(), list = data?.filter((m) => m.state === 'membro' && m.role === 'membro' && m.person.friendship !== 'eu' && m.at > Date.now() - 45 * 864e5).sort((a, b) => b.at - a.at).slice(0, 8) ?? [];
-  return list.length > 0 && <Board title={t('Chegaram há pouco')} hint={t('Um olá faz toda a diferença a quem acaba de entrar.')}><ul className="m-fila">{list.map((m) => <li key={m.person.id}><div className="m-cartao"><Who p={m.person} sub={t('Entrou {when}', { when: ago(m.at).toLowerCase() })} /><Button small icon={MessageCircle} onClick={() => void say(m.person.id, t('Olá, {name}! Sê bem-vindo à comunidade.', { name: firstName(m.person.name) }))}>{t('Dar as boas-vindas')}</Button></div></li>)}</ul></Board>;
+  return list.length > 0 && <Board title={t('Chegaram há pouco')} hint={[week && `${plural(week, 'pessoa entrou', 'pessoas entraram')} ${t('esta semana')}.`, t('Um olá faz toda a diferença a quem acaba de entrar.')].filter(Boolean).join(' ')}><ul className="m-fila">{list.map((m) => <li key={m.person.id}><div className="m-cartao"><Who p={m.person} sub={t('Entrou {when}', { when: ago(m.at).toLowerCase() })} /><Button small icon={MessageCircle} onClick={() => void say(m.person.id, t('Olá, {name}! Sê bem-vindo à comunidade.', { name: firstName(m.person.name) }))}>{t('Dar as boas-vindas')}</Button></div></li>)}</ul></Board>;
 }
 const MARKS = [[30, '1 mês'], [100, '100 dias'], [182, 'meio ano'], [365, '1 ano'], [730, '2 anos'], [1096, '3 anos'], [1826, '5 anos'], [3652, '10 anos']] as const;
 /** O próximo marco de cada amizade, do mais perto para o mais longe. */

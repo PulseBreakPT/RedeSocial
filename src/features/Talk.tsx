@@ -24,13 +24,14 @@ const deck = stylex.props(deckTheme).className ?? '', dark = stylex.props(night)
 const usual = (x: Chat) => !x.request && !x.archived && !x.locked;
 
 type Seen = 'todas' | 'porler' | 'grupos';
+/** O número de mensagens já se vê no menu, mesmo ao lado. */
 export function Talk({ count, slim }: { count: number; /** Já há conversas abertas ao lado: fica só o símbolo. */ slim: boolean }) {
   const { data } = useGet('getChats'), [open, setOpen] = useState(false), [seen, setSeen] = useState<Seen>('todas'), home = useLocation().pathname === '/', box = useRef<HTMLElement>(null), all = data?.filter(usual) ?? [], shut = () => box.current?.hidePopover();
   const waiting = all.filter((x) => x.unread > 0 && !x.muted), faces = (waiting.length ? waiting : all).slice(0, 3).map((x) => ({ ...chatFace(x), id: x.id })), list = all.filter((x) => (seen === 'porler' ? x.unread > 0 : seen === 'grupos' ? x.isGroup : true)), late = all.filter((x) => x.unread > 0).length;
   const views: [Seen, string, number?][] = [['todas', t('Todas')], ['porler', t('Por ler'), late], ['grupos', t('Grupos')]];
   return <>
     <button type="button" data-moldura popoverTarget="conversas" data-conversas data-fina={slim || undefined} data-curta={home ? undefined : ''} className={`d-pilula ${deck}`} style={DESK} aria-label={count ? t('Conversas, {n} por ler', { n: count }) : t('Conversas')}>
-      <Icon as={MessageCircle} size={22} /><span className="d-rotulo">{t('Mensagens')}</span>{count > 0 && <span className="d-conta">{Math.min(count, 99)}</span>}<span className="d-caras"><Faces who={faces} size={28} on="deck" /></span>
+      <Icon as={MessageCircle} size={22} /><span className="d-rotulo">{t('Mensagens')}</span><span className="d-caras"><Faces who={faces} size={28} on="deck" /></span>
     </button>
     <section ref={box} id="conversas" popover="auto" aria-label={t('Conversas')} className="d-caixa d-fundo" style={DESK} onToggle={(e) => setOpen(e.newState === 'open')}>
       {open && <>
@@ -45,6 +46,6 @@ export function Talk({ count, slim }: { count: number; /** Já há conversas abe
   </>;
 }
 function Line({ chat, pick }: { chat: Chat; pick: () => void }) {
-  const who = typing.use()[chat.id]?.who, busy = !!who || !!chat.typing, fresh = chat.unread > 0;
+  const who = typing.use()[chat.id], busy = !!who || !!chat.typing, fresh = chat.unread > 0;
   return <li><button type="button" className="d-linha" data-nova={fresh || undefined} onClick={pick}><ChatFace chat={chat} size={48} presence /><span className="d-corpo"><strong>{chat.name}</strong><span className="d-fala" data-viva={busy || undefined}>{busy ? chatStatus(chat, who) : <><LastIcon chat={chat} />{lastLine(chat)}</>}</span></span><span className="d-fim">{chat.last && <span className="d-hora">{stamp(chat.last.at)}</span>}{fresh ? <span className="d-conta" data-calada={chat.muted || undefined} aria-label={t('{n} por ler', { n: chat.unread })}>{chat.unread}</span> : !busy && <LastState chat={chat} />}</span></button></li>;
 }

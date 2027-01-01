@@ -26,7 +26,7 @@ it('tocar numa cara mostra só o que é dessa pessoa, e tocar outra vez mostra t
   expect(screen.getByRole('link', { name: 'Ver o perfil' }).getAttribute('href')).toBe('/perfil/ana'); fireEvent.click(one); await screen.findByText('Texto b');
 }, 30_000);
 it('o que espera por resposta fica à parte e não se repete no dia', async () => {
-  await draw(); const wait = screen.getByRole('region', { name: 'À espera de ti' }); expect(within(wait).getByText('Texto d')).toBeTruthy(); expect(screen.getAllByText('Texto d')).toHaveLength(1); expect(within(screen.getByRole('region', { name: 'Hoje' })).getByText('2 por ver')).toBeTruthy();
+  await draw(); const wait = screen.getByRole('region', { name: 'À espera de ti' }); expect(within(wait).getByText('Texto d')).toBeTruthy(); expect(screen.getAllByText('Texto d')).toHaveLength(1); expect(within(screen.getByRole('region', { name: 'Hoje' })).queryByText(/por ver/)).toBeNull();
 }, 30_000);
 it('uma cara que já não está na lista não esconde os avisos', async () => { await draw('/notificacoes?quem=ninguem'); expect(screen.getByText('Texto a')).toBeTruthy(); expect(screen.queryByText(/^Só de/)).toBeNull(); }, 30_000);
 it('em sossego diz até quando e deixa acabar', async () => {

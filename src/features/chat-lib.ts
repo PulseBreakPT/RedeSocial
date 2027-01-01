@@ -1,20 +1,34 @@
 import type { Chat, Message } from '../../core/types';
+import type { Writing } from '../layout/live';
 import type { Face } from '../ui/controls';
 import { locale, t } from '../lib/i18n';
+import { named } from './named';
 import { ago, clock, firstName, plural, sameDay } from '../lib/util';
 
 export const chatFace = (chat: Chat): Face => (chat.isGroup ? { name: chat.name, tone: chat.tone, ...(chat.photo && { photo: chat.photo }) } : chat.people[0] ?? { name: chat.name, tone: chat.tone });
-export const chatStatus = (chat: Chat, writing?: string) => {
-  const who = writing ? chat.people.find((p) => p.id === writing) : chat.typing;
+export const chatStatus = (chat: Chat, writing?: string | Writing) => {
+  const ids = typeof writing === 'string' ? [writing] : writing ? Object.keys(writing.all ?? { [writing.who]: 0 }) : [], all = ids.flatMap((id) => chat.people.find((p) => p.id === id) ?? []), who = all[0] ?? (ids.length ? undefined : chat.typing);
+  if (chat.isGroup && all.length > 1) return t('{names} estão a escrever…', { names: named(all) });
   if (who) return chat.isGroup ? t('{name} está a escrever…', { name: firstName(who.name) }) : t('Está a escrever…');
   if (chat.kind === 'difusao') return t('Difusão, {n}', { n: plural(chat.members, 'pessoa', 'pessoas') });
   if (chat.isGroup) return plural(chat.members, 'pessoa', 'pessoas');
   const p = chat.people[0]; if (chat.secret) return t('Conversa secreta'); return !p ? '' : p.online ? t('Está por cá') : p.lastSeen ? t('Esteve cá {when}', { when: ago(p.lastSeen) }) : `@${p.handle}`;
 };
-/** Num grupo, os nomes dizem mais do que a conta: os três primeiros e quantos faltam. */
+/** Quem está por cá num grupo. */
+export const around = (chat: Chat) => (chat.isGroup && chat.kind !== 'difusao' ? chat.people.filter((p) => p.online) : []);
+/** Num grupo, os nomes dizem mais do que a conta: primeiro quem está por cá; sem ninguém, os três primeiros e quantos faltam. */
 export const whoIn = (chat: Chat) => {
   const names = chat.people.slice(0, 3).map((p) => firstName(chat.nicks[p.id] ?? p.name)), more = Math.max(chat.members - 1, chat.people.length) - names.length;
-  return !chat.isGroup || chat.kind === 'difusao' || !names.length ? chatStatus(chat) : more > 0 ? t('{names} e mais {n}', { names: names.join(', '), n: more }) : t('{names} e tu', { names: names.join(', ') });
+  const here = around(chat);
+  return !chat.isGroup || chat.kind === 'difusao' || !names.length ? chatStatus(chat) : here.length ? t('{names} online', { names: named(here) }) : more > 0 ? t('{names} e mais {n}', { names: names.join(', '), n: more }) : t('{names} e tu', { names: names.join(', ') });
+};
+const KINDS: [keyof NonNullable<Chat['files']>, string, string][] = [['foto', 'fotografia', 'fotografias'], ['video', 'vídeo', 'vídeos'], ['audio', 'áudio', 'áudios'], ['ficheiro', 'ficheiro', 'ficheiros']];
+/** O que há de novo numa conversa, para além do número: chamadas, menções, o que vem nos ficheiros e reações. Uma coisa de cada vez. */
+export const chatNews = (chat: Chat) => {
+  if (chat.missed) return plural(chat.missed, 'chamada não atendida', 'chamadas não atendidas'); if ((chat.mentions ?? 0) > 1) return plural(chat.mentions!, 'menção', 'menções');
+  // Um só ficheiro já se lê na última mensagem.
+  const files = KINDS.flatMap(([k, one, many]) => (chat.files?.[k] ? [plural(chat.files[k], one, many)] : [])), n = Object.values(chat.files ?? {}).reduce((a, b) => a + b, 0);
+  return n > 1 ? files.join(files.length === 2 ? ` ${t('e')} ` : ', ') : chat.reacted && !chat.unread ? plural(chat.reacted, 'reação nova às tuas mensagens', 'reações novas às tuas mensagens') : '';
 };
 const DAY = 864e5;
 /** Quando foi, em curto: hoje a hora, ontem «Ontem», nesta semana o dia e daí para trás a data. */

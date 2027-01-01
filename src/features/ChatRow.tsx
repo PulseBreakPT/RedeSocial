@@ -17,7 +17,7 @@ import { Menu } from '../ui/kit';
 import { toast } from '../ui/toast';
 import { ChatFace, LastIcon, LastState } from './ChatFace';
 import { useChatMenu } from './ChatInfo';
-import { chatFace, draftKey, drafts, lastLine, stamp } from './chat-lib';
+import { chatFace, chatNews, chatStatus, draftKey, drafts, lastLine, stamp } from './chat-lib';
 import { openNote } from './Notes';
 import { GroupRing, StoryFace, StoryOpen, GroupOpen, useChatReel } from './StoryFace';
 
@@ -34,7 +34,7 @@ const Marks = ({ chat }: { chat: Chat }) => <>{chat.secret && <Lock size={13} ar
 
 /** Com o rato, as ações aparecem na linha; com o dedo, desliza-se para os lados ou mantém-se premido para o menu. */
 export function ChatRow({ chat, on, pick }: { chat: Chat; on: boolean; /** Está-se a escolher várias. */ pick?: Pick | undefined }) {
-  const me = useMe(), kept = drafts.use()[draftKey(me.id, chat)], draft = !on && !chat.secret && !chat.locked ? kept : undefined, menu = useChatMenu(chat), writing = !!typing.use()[chat.id] || !!chat.typing, reel = useChatReel(chat), fresh = chat.unread > 0;
+  const me = useMe(), kept = drafts.use()[draftKey(me.id, chat)], draft = !on && !chat.secret && !chat.locked ? kept : undefined, menu = useChatMenu(chat), now = typing.use()[chat.id], writing = !!now || !!chat.typing, news = chatNews(chat), reel = useChatReel(chat), fresh = chat.unread > 0;
   const line = useRef<HTMLDivElement>(null), more = useRef<HTMLSpanElement>(null), [side, setSide] = useState<Side>(), shelve = useShelf(chat, () => { if (line.current) line.current.style.translate = ''; }), act = useRef<(to: Side) => void>(() => {});
   useEffect(() => { act.current = (to) => (to === 'direita' ? read(chat) : shelve()); });
   const touch = useMemo(() => both(swipeSides((to) => act.current(to), setSide), hold(() => more.current?.querySelector('button')?.click())), []);
@@ -46,7 +46,7 @@ export function ChatRow({ chat, on, pick }: { chat: Chat; on: boolean; /** Está
         <Go to={`/mensagens/${chat.id}`} {...(pick && { onClick: (e: MouseEvent) => { e.preventDefault(); pick.flip(); } })} aria-current={on ? 'page' : undefined} style={s.focus}>
           {reel ? <StoryFace chat={chat} reel={reel} /> : chat.stories ? <GroupRing seen={chat.stories.seen}><ChatFace chat={chat} size={40} /></GroupRing> : <ChatFace chat={chat} size={48} presence />}
           <span className="i-diz"><span className="i-nome"><strong>{chat.name}</strong><Marks chat={chat} /></span>
-            <span className="i-fala" data-viva={writing || undefined}>{writing ? t('A escrever…') : draft ? <><Pencil size={14} aria-hidden /><em>{t('Rascunho:')}</em> {draft}</> : <>{chat.owed && <em data-deve>{t('Por responder')}</em>}<LastIcon chat={chat} />{lastLine(chat)}</>}</span></span>
+            <span className="i-fala" data-viva={writing || undefined}>{writing ? (chat.isGroup ? chatStatus(chat, now) : t('A escrever…')) : draft ? <><Pencil size={14} aria-hidden /><em>{t('Rascunho:')}</em> {draft}</> : <>{(news || chat.owed) && <em data-deve data-perdida={!!chat.missed || undefined}>{news || t('Por responder')}</em>}<LastIcon chat={chat} />{lastLine(chat)}</>}</span></span>
           <span className="i-fim">{chat.last && <time dateTime={new Date(chat.last.at).toISOString()} data-dica={ago(chat.last.at)}>{stamp(chat.last.at)}</time>}{unread(chat) ?? (!writing && !draft ? <LastState chat={chat} /> : null)}</span>
         </Go>
         {!pick && reel && <StoryOpen reel={reel} />}{!pick && !reel && chat.stories && <GroupOpen chat={chat} />}

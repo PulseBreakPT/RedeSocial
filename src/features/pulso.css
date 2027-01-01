@@ -1,0 +1,11 @@
+/* O que espera por ti: a mesma peça das comunidades, com a cara ou o sinal, o que é e o que fazer. */
+.u-fila { display: flex; gap: 8px; padding: 8px 16px; } .u-fila li { flex: 1 1 0; min-width: 0; }
+.u-fila a { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px; border-radius: 16px; background: var(--inset); color: var(--ink); transition: background-color .22s; }
+.u-fila i, .u-comum i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--paper); color: var(--link); }
+.u-fila span:has(> b) { min-width: 0; } .u-fila :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .u-fila b { font-size: 14px; font-weight: 700; } .u-fila small { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.u-fila a:focus-visible, .u-comum a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+/* O que duas pessoas têm em comum: uma lista que se lê de alto a baixo, em duas colunas quando há largura. */
+.u-comum { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr)); gap: 4px 16px; } .u-comum li > :is(a, span) { display: flex; align-items: center; gap: 12px; min-height: 48px; border-radius: 12px; color: var(--ink); font-size: 14px; line-height: 1.4; } .u-comum i { background: var(--inset); } .u-comum a { font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .u-fila a:hover { background: var(--hover); } .u-comum a:hover { text-decoration: underline; } }
+@media (max-width: 640px) { .u-fila { overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 16px; } .u-fila li { flex: 0 0 78%; scroll-snap-align: start; } .u-fila li:only-child { flex-basis: 100%; } }
+@media (prefers-reduced-motion: reduce) { .u-fila a { transition: none; } }

@@ -7,7 +7,7 @@ import { pages, queryClient, usePages } from '../api/queries';
 import { back, here } from '../lib/back';
 import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { t } from '../lib/i18n';
-import { calm } from '../lib/util';
+import { calm, plural } from '../lib/util';
 import { fresh } from '../layout/live';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Button, Card, Empty, GoButton } from '../ui/controls';
@@ -35,8 +35,8 @@ export const Failed = ({ error, retry, busy }: { error: Error; retry?: () => voi
 type Between = Record<number, ReactNode>;
 export function PostList({ posts, error, empty, full, extra }: { posts?: Post[]; error?: Error | null; empty: ReactNode; full?: boolean; extra?: Between }) {
   if (error) return <Failed error={error} />; if (!posts) return <PostSkeleton />;
-  const last = posts.length, at = (n: number) => Object.entries(extra ?? {}).map(([k, block]) => Math.min(Number(k), last) === n && <Fragment key={k}>{block}</Fragment>);
-  return last ? <>{at(0)}{posts.map((p, i) => <Fragment key={p.id}><PostCard post={p} full={full} />{at(i + 1)}</Fragment>)}</> : <>{at(0)}<Card>{empty}</Card></>;
+  /* A ligação a uma pessoa diz-se na primeira publicação dela, não em todas. */ const met = new Set<string>(), again = posts.map((p) => { const k = (p.repostOf ?? p).author?.id ?? p.id, was = met.has(k); met.add(k); return was; }), last = posts.length, at = (n: number) => Object.entries(extra ?? {}).map(([k, block]) => Math.min(Number(k), last) === n && <Fragment key={k}>{block}</Fragment>);
+  return last ? <>{at(0)}{posts.map((p, i) => <Fragment key={p.id}><PostCard post={p} full={full} again={again[i]} />{at(i + 1)}</Fragment>)}</> : <>{at(0)}<Card>{empty}</Card></>;
 }
 /** Outra forma de mostrar as publicações, em vez da lista. */
 type Draw = ((posts: Post[]) => ReactNode) | undefined;
@@ -78,7 +78,7 @@ export const refreshFeed = async (scope?:string,unseen?:boolean) => {
 };
 export function Feed({ scope, go, between, unseen }: { scope: string; unseen?: boolean; /** O que entra depois de cada publicação. A primeira é sempre uma publicação, para ser o que se vê ao entrar. */ between?: Between | undefined; /** Abre outro separador do início. */ go?: (scope: string) => void }) {
   const q = usePages('getFeed', { scope, ...(unseen && { fresh: true }) }), waiting = fresh.use(), shown = new Set(q.data?.pages.flatMap((p) => p.items.map((i) => i.id))), unseenNow = waiting.filter(k=>!shown.has(k.post)), news = unseenNow.length > 0, by = [...new Map(unseenNow.map((k) => [k.who.id, k.who])).values()].reverse();
-  return <>{news && <Button variant="primary" icon={ArrowUp} style={s.fresh} onClick={()=>void refreshFeed(scope,unseen)} disabled={q.isFetching} progress={q.isRefetching?true:null}><Faces who={by} size={24} on="solid" />{t('Atualizar novidades')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={scope === 'paraTi' && go ? (list, done) => { const all = chapters(list, done, go); for (const [k, block] of Object.entries(between ?? {})) all[Number(k)] = <>{block}{all[Number(k)]}</>; return all; } : scope === 'amigos' ? { 6: <Slot><Suggestions /></Slot> } : scope === 'grupos' ? between : undefined} end={<><strong {...stylex.props(s.endBig)}>{t('Já viste as novidades.')}</strong>{t('Está tudo visto. Vai dar uma volta, que isto não foge.')}</>} empty={unseen ? <Empty icon={UsersRound} title={t('Já viste tudo')}>{t('Está tudo visto. Passa por cá mais logo.')}</Empty> : <FeedEmpty scope={scope} />} /></>;
+  return <>{news && <Button variant="primary" icon={ArrowUp} style={s.fresh} onClick={()=>void refreshFeed(scope,unseen)} disabled={q.isFetching} progress={q.isRefetching?true:null}><Faces who={by} size={24} on="solid" />{plural(unseenNow.length, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={scope === 'paraTi' && go ? (list, done) => { const all = chapters(list, done, go); for (const [k, block] of Object.entries(between ?? {})) all[Number(k)] = <>{block}{all[Number(k)]}</>; return all; } : scope === 'amigos' ? { 6: <Slot><Suggestions /></Slot> } : scope === 'grupos' ? between : undefined} end={<><strong {...stylex.props(s.endBig)}>{t('Já viste as novidades.')}</strong>{t('Está tudo visto. Vai dar uma volta, que isto não foge.')}</>} empty={unseen ? <Empty icon={UsersRound} title={t('Já viste tudo')}>{t('Está tudo visto. Passa por cá mais logo.')}</Empty> : <FeedEmpty scope={scope} />} /></>;
 }
 function FeedEmpty({ scope }: { scope: string }) {
   const friends = scope === 'amigos' || scope === 'favoritos' || scope.startsWith('lista:');

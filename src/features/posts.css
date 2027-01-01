@@ -18,10 +18,9 @@ article[data-p] > div { --lado: 16px; padding-bottom: 4px; }
 [data-interacoes] > button, [data-interacoes] > span > [data-gostar] { padding-inline: 10px; gap: 4px; transition: color .24s, background-color .24s, scale .22s; }
 [data-interacoes] [data-guardar] { margin-left: auto; }
 [data-interacoes] [data-acao] { display: none; }
-[data-interacoes] [data-quantidade] { display: inline; }
 [data-interacoes] button:enabled:not([aria-disabled]):active { scale: .9; }
 [data-interacoes] button:focus-visible { outline-offset: -2px; }
-[data-reacoes] { padding-top: 6px; gap: 4px; flex-wrap: wrap; }
+[data-reacoes] { padding-top: 6px; gap: 0 12px; flex-wrap: wrap; }
 [data-reacoes] > button { min-height: 36px; font-size: .8125rem; }
 
 /* A resposta: a cara fica por baixo da de quem publicou. */
