@@ -14,10 +14,10 @@ const s = stylex.create({
   ring: { rotate: '-90deg' }, ringBack: { stroke: c.hover }, ringOn: { stroke: c.solid, strokeDasharray: 1, transitionProperty: 'stroke-dashoffset', transitionDuration: '700ms', transitionTimingFunction: ease.out, animationName: fillRing, animationDuration: '900ms', animationTimingFunction: ease.out }, ringAt: (o: number) => ({ strokeDashoffset: o }),
   stack: { display: 'grid', alignContent: 'start' }, line: { display: 'flex', alignItems: 'center' }, wrap: { flexWrap: 'wrap' }, between: { justifyContent: 'space-between' }, end: { justifyContent: 'flex-end' }, top: { alignItems: 'flex-start' },
   gap: (n: number) => ({ gap: n }), grow: { flexGrow: 1 },
-  muted: { color: c.muted, fontSize: 14, lineHeight: 1.35, textWrap: 'pretty' }, small: { color: c.muted, fontSize: 13, lineHeight: 1.4 }, strong: { fontWeight: 700, fontSize: 16, lineHeight: 1.35 }, body: { fontSize: 16, lineHeight: 1.4, whiteSpace: 'pre-line' }, big: { fontFamily: font.big, fontWeight: 700, fontSize: 31, lineHeight: 1.1, letterSpacing: '-.035em' }, error: { color: c.danger, fontSize: 14, fontWeight: 600 }, block: { display: 'block' },
+  muted: { color: c.muted, fontSize: 14, lineHeight: 1.35, textWrap: 'pretty' }, small: { color: c.muted, fontSize: 13, lineHeight: 1.4 }, strong: { fontWeight: 700, fontSize: 16, lineHeight: 1.35 }, body: { fontSize: 16, lineHeight: 1.4, whiteSpace: 'pre-line' }, big: { fontFamily: font.big, fontWeight: 700, fontSize: 39, lineHeight: 1.05, letterSpacing: '-.04em' }, error: { color: c.danger, fontSize: 14, fontWeight: 600 }, block: { display: 'block' },
   sr: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' },
-  pad: { paddingBlock: 12, paddingInline: PAD }, rule: { borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
-  row: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px 12px', paddingBlock: 12, paddingInline: PAD, borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule }, rowText: { flexGrow: 1, flexBasis: 170, lineHeight: 1.4 }, flat: { paddingInline: 0 },
+  pad: { paddingBlock: 10, paddingInline: PAD }, rule: { borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
+  row: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px 12px', paddingBlock: 10, paddingInline: PAD, borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule }, rowText: { flexGrow: 1, flexBasis: 170, lineHeight: 1.4 }, flat: { paddingInline: 0 },
   hit: { width: '100%', textAlign: 'left', backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: -2 },
   switchRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 48, cursor: 'pointer' },
   switch: { appearance: 'none', position: 'relative', flexShrink: 0, width: 46, height: 28, margin: 0, borderRadius: 99, cursor: 'pointer', backgroundColor: { default: c.field, ':checked': c.solid }, transitionProperty: 'background-color', transitionDuration: '220ms', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, opacity: { default: 1, ':disabled': 0.5 },
@@ -35,7 +35,7 @@ const s = stylex.create({
 });
 
 type Kids = { children?: ReactNode; style?: StyleXStyles };
-export const Stack = ({ gap = 14, children, style }: Kids & { gap?: number }) => <div {...stylex.props(s.stack, s.gap(gap), style)}>{children}</div>;
+export const Stack = ({ gap = 12, children, style }: Kids & { gap?: number }) => <div {...stylex.props(s.stack, s.gap(gap), style)}>{children}</div>;
 export const Line = ({ gap = 10, wrap, between, end, top, children, style }: Kids & { gap?: number; wrap?: boolean; between?: boolean; end?: boolean; top?: boolean }) => <div {...stylex.props(s.line, s.gap(gap), wrap && s.wrap, between && s.between, end && s.end, top && s.top, style)}>{children}</div>;
 export const Grow = ({ children }: Kids) => <div {...stylex.props(s.grow)}>{children}</div>;
 export const Text = ({ as: As = 'p', kind = 'body', children, style }: Kids & { as?: 'p' | 'span' | 'strong' | 'h3'; kind?: 'muted' | 'small' | 'strong' | 'body' | 'big' }) => <As {...stylex.props(s[kind], As !== 'p' && As !== 'h3' && s.block, style)}>{children}</As>;
