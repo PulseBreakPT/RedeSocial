@@ -10,7 +10,7 @@
 .v-diz > span { grid-column: 1 / -1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--second); overflow-wrap: anywhere; }
 .v-selo { background: light-dark(#2b2f3a, #e4e7ee); color: light-dark(#fff, #0f1117); } .v-selo[data-tom=fala] { background: #2a5cea; color: #fff; } .v-selo[data-tom=data] { background: #127a44; color: #fff; } .v-selo[data-tom=grupo] { background: #6b45b8; color: #fff; }
 .v-aviso > button { flex: none; margin: 0 8px; color: var(--muted); }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .v-pilha:hover .v-aviso { grid-area: auto; scale: 1; translate: 0 0; order: 3; } .v-pilha:hover .v-aviso > * { opacity: 1; }
   .v-pilha:hover .v-aviso:last-child { order: 1; } .v-pilha:hover .v-aviso:nth-last-child(2) { order: 2; }
 }

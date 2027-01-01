@@ -14,8 +14,8 @@
 .r-atos { position: relative; z-index: 1; display: flex; align-items: center; gap: 0; }
 .r-falar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--hover); color: var(--ink); transition: background-color .22s, color .22s; }
 .r-falar:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .r-pessoa:hover { background: var(--hover); } .r-pessoa:hover .r-falar { background: var(--act); color: var(--on-act); }
 }
 /* Ao toque, a linha acende logo e apaga-se devagar. Se o dedo está num botão de dentro, só acende o botão. */
-@media (hover: none) { .r-pessoa { transition: background-color .34s; } .r-pessoa:active:not(:has(button:active)) { background-color: var(--inset); transition-duration: 0s; } }
+@media (hover: none), (pointer: coarse) { .r-pessoa { transition: background-color .34s; } .r-pessoa:active:not(:has(button:active)) { background-color: var(--inset); transition-duration: 0s; } }

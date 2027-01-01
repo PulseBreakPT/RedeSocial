@@ -23,7 +23,7 @@
 
 .r-quando { display: block; color: var(--muted); font-size: 13px; }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .r-dito:hover { background: var(--inset); }
 }
 @media (max-width: 640px) {

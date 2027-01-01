@@ -118,7 +118,7 @@ html[data-volta]::view-transition { --passo: -28px; }
 @keyframes entra { from { opacity: 0; transform: translateX(var(--passo)); } 45% { opacity: 1; } }
 
 /* As ações de uma mensagem só aparecem quando o rato está na linha dela. */
-@media (hover: hover) { :is(div, li, article):hover > [data-junto] { opacity: 1 !important; } }
+@media (hover: hover) and (pointer: fine) { :is(div, li, article):hover > [data-junto] { opacity: 1 !important; } }
 
 /* A fotografia que se abre é a mesma: cresce do sítio onde estava e volta para lá. */
 ::view-transition-group(foto) { animation-duration: 460ms; animation-timing-function: cubic-bezier(.3,.3,.1,1); z-index: 3; }

@@ -46,12 +46,12 @@
   .r-diz .r-quando { position: absolute; top: 50%; right: 20px; margin: 0; translate: 0 -50%; font-size: 14px; }
   .r-mais { top: 50%; right: 12px; translate: 0 -50%; }
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .r-aviso:hover > .r-corre { background: var(--inset); } .r-aviso[data-novo]:hover > .r-corre { background: light-dark(#e2e9fc, #232c41); }
   .r-mais { opacity: 0; } .r-aviso:hover .r-mais, .r-mais:focus-within { opacity: 1; }
   @container (min-width: 620px) { .r-aviso:hover .r-quando, .r-corre:has(.r-mais:focus-within) .r-quando { opacity: 0; } }
 }
-@media (hover: none) { @container (min-width: 620px) { .r-corre { padding-right: 176px; } .r-diz .r-quando { right: 64px; } } }
+@media (hover: none), (pointer: coarse) { @container (min-width: 620px) { .r-corre { padding-right: 176px; } .r-diz .r-quando { right: 64px; } } }
 
 /* Deslizar com o dedo: verde para a direita, já vi; vermelho para a esquerda, apaga. */
 .r-corre { touch-action: pan-y; }
@@ -82,4 +82,4 @@
 }
 @media (prefers-reduced-motion: reduce) { .r-aviso [data-selo] { animation: none !important; } }
 /* Ao toque, a linha acende logo e apaga-se devagar. Se o dedo está num botão de dentro, só acende o botão. */
-@media (hover: none) { .r-corre { transition: background-color .34s; } .r-corre:active:not(:has(button:active)) { background-color: var(--inset); transition-duration: 0s; } }
+@media (hover: none), (pointer: coarse) { .r-corre { transition: background-color .34s; } .r-corre:active:not(:has(button:active)) { background-color: var(--inset); transition-duration: 0s; } }

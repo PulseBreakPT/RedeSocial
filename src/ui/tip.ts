@@ -46,7 +46,7 @@ function leave() { clearTimeout(opening); soon = undefined; if (on && !touched) 
 
 /** Ao toque não há rato: um sinal que não é botão nem ligação diz o que é quando se lhe toca. Os botões fazem o que fazem. */
 function tap(e: MouseEvent) {
-  const el = find(e), finger = (e as PointerEvent).pointerType ? (e as PointerEvent).pointerType !== 'mouse' : matchMedia('(hover: none)').matches; if (!finger || !el || el.closest('a, button, [role=button], label, summary')) return;
+  const el = find(e), finger = (e as PointerEvent).pointerType ? (e as PointerEvent).pointerType !== 'mouse' : matchMedia('(hover: none), (pointer: coarse)').matches; if (!finger || !el || el.closest('a, button, [role=button], label, summary')) return;
   e.preventDefault(); e.stopPropagation(); open(el); touched = true;
 }
 
@@ -59,7 +59,7 @@ export function startTips(resume=false) {
   document.addEventListener('keydown', () => { if (on || soon) hide(); }, o); addEventListener('blur', hide); addEventListener('popstate', hide);
   // Um painel que se fecha devolve o foco a meio de sair: espera-se que acabe.
   // Pelo teclado aparece logo que se chega ao botão; Esc, ou outra tecla, fecha-a.
-  const focus = (el:HTMLElement)=>{if(el.matches('[data-dica]:focus-visible')&&!matchMedia('(hover: none)').matches)setTimeout(()=>{if(document.activeElement===el)open(el);});};
+  const focus = (el:HTMLElement)=>{if(el.matches('[data-dica]:focus-visible')&&!matchMedia('(hover: none), (pointer: coarse)').matches)setTimeout(()=>{if(document.activeElement===el)open(el);});};
   document.addEventListener('focusin',e=>{const el=find(e);if(el===e.target)focus(el);},o);document.addEventListener('focusout',hide,o);
   if(resume)resumeTip(focus);
 }
@@ -67,5 +67,5 @@ export function startTips(resume=false) {
 /** A entrada pode carregar este módulo só quando aparece a primeira dica. */
 export function resumeTip(focus:(el:HTMLElement)=>void){
   const active=document.activeElement;if(active instanceof HTMLElement&&active.matches('[data-dica]:focus-visible')){focus(active);return;}
-  if(matchMedia('(hover: hover)').matches){const el=document.querySelector<HTMLElement>('[data-dica]:hover');if(el){soon=el;opening=setTimeout(()=>{if(el.isConnected&&el.matches(':hover'))open(el);},OPEN);}}
+  if(matchMedia('(hover: hover) and (pointer: fine)').matches){const el=document.querySelector<HTMLElement>('[data-dica]:hover');if(el){soon=el;opening=setTimeout(()=>{if(el.isConnected&&el.matches(':hover'))open(el);},OPEN);}}
 }
