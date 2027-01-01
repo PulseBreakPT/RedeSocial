@@ -31,7 +31,7 @@ export interface Env {
   /** Interface legada / testes de isolamento; o adaptador externo está desativado. */
   ai?(system: string, prompt: string, max?: number): Promise<string>;
   /** Quanto um ficheiro parece ter nudez, de 0 a 100. Corre no nosso servidor; sem resposta, uma pessoa vê. Não existe na demonstração. */
-  nudez?(m: T.MediaRow): Promise<number | undefined>;
+  nudez?(m: T.MediaRow): Promise<{ nu: number; marcas?: string[] } | undefined>;
   preview?(url: string): Promise<T.LinkCard | undefined>;
   /** O tempo que faz numa terra. Vai sempre só o nome dela, nunca quem pergunta. */
   weather?(city: string, now: number, on?: { at: number; place: string }): Promise<Weather | Lost | undefined>;

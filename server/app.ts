@@ -33,6 +33,8 @@ import { MIN, newId } from '../core/text';
 import { tick } from '../core/tick';
 import { childSafetyAlerts, childSafetyConfig } from './childSafetyAlerts';
 import { selectDatabaseBackend, type Config } from './config';
+import { espreita } from '../core/porteiro';
+import { porRever, reveAntigo } from '../core/mod';
 import { watcher } from './nudez';
 import * as ext from './services';
 import { internalFault, securityWatch, type SecuritySignal } from './securityWatch';
@@ -340,10 +342,16 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     if(accepting){clearInterval(activationPoll);return;}
     void activate()?.catch(()=>{console.error('Falha na ativação da versão aprovada.');process.exit(1);});
   },250).unref():undefined;
+  // O que foi publicado antes de haver verificação vê-se aos poucos, quando ninguém está à espera. Um de cada vez.
+  const seen=new Set<string>();let revising:Promise<void>|undefined;
+  const revise=nudez&&setInterval(()=>{
+    if(revising||draining||!accepting)return;const m=porRever(ctx(),seen);if(!m)return;seen.add(m.id);
+    revising=espreita(ctx(),new Set([m.id])).then(()=>{reveAntigo(as(ctx(),'sistema'),m.id);return settle();}).catch(()=>console.error('Falha ao rever um ficheiro antigo.')).finally(()=>{revising=undefined;});
+  },cfg.reviseEvery??20_000).unref();
   function stop():Promise<void>{
     if(stopping)return stopping;
     draining=true;
-    clearInterval(beat);clearInterval(clock);clearInterval(activationPoll);gone.forEach(t=>clearTimeout(t));gone.clear();
+    clearInterval(beat);clearInterval(clock);if(revise)clearInterval(revise);clearInterval(activationPoll);gone.forEach(t=>clearTimeout(t));gone.clear();
     // Node >=22: close deixa terminar os pedidos ativos e rejeita novas ligações.
     // closeAllConnections interromperia pedidos já em curso.
     const httpClosed=new Promise<void>((ok,no)=>server.close(e=>e?no(e):ok()));
@@ -356,7 +364,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
           c.once('close',()=>{clearTimeout(force);ok();});c.close(1012);
         })),
       ]);
-      await Promise.all(inflight);
+      await Promise.all(inflight);await revising;
       await activation;
       await settle();closed=true;await eyes?.close();await store.close();
     })();

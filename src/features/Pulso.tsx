@@ -15,11 +15,11 @@ import './pulso.css';
 
 const Item = ({ to, lead, name, say }: { to: string; lead: ReactNode; name: string; say: string }) => <li><Go to={to}>{lead}<span><b>{name}</b><small>{say}</small></span></Go></li>;
 const usePulso = () => ({ pulse: useGet('getPulse'), groups: useGet('getGroups'), events: useGet('getEvents', { when: 'futuros' }), now: useGet('getNow') });
-/** As publicações só aparecem depois de se saber se há fila: assim ela nunca empurra o que já se está a ler. Numa rede lenta não se espera mais do que isto. */
+/** As publicações só aparecem depois de se saber se há fila, e a fila só entra com elas: assim nunca empurra o que já lá está. Numa rede lenta não se espera mais do que isto, e então ela já não entra nesta visita: o que lá estaria continua nas notificações. */
 export function usePulsoReady(rest: boolean) {
   const { pulse, groups, events, now } = usePulso(), [late, setLate] = useState(false), ready = rest && [pulse, groups, events, now].every((q) => !q.isPending);
-  useEffect(() => { const wait = setTimeout(() => setLate(true), 1500); return () => clearTimeout(wait); }, []);
-  return ready || late;
+  useEffect(() => { if (ready) return; const wait = setTimeout(() => setLate(true), 1500); return () => clearTimeout(wait); }, [ready]);
+  return { ready: ready || late, late };
 }
 export function Pulso() {
   const beside = useWide(761), { pulse: { data: p }, groups: { data: groups }, events: { data: events }, now: { data: now } } = usePulso(), at = joined.use();

@@ -40,7 +40,7 @@ export function reviewConfig(dir:string,web:string,secrets:ReviewSecrets,port:nu
   if(!Number.isSafeInteger(port)||port<0||port>65535)throw Error('Invalid isolated port.');
   if(resolve(dir)===resolve(web))throw Error('Data and release paths must differ.');
   return {
-    production:true,nudity:true,adultBetaOnly:true,registrationClosedByConfig:false,...(prefixMode&&{reviewPrefix:true as const}),trustedProxyIPs:['127.0.0.1','::1'],proxyPrivate:false,
+    production:true,nudity:true,reviseEvery:undefined,adultBetaOnly:true,registrationClosedByConfig:false,...(prefixMode&&{reviewPrefix:true as const}),trustedProxyIPs:['127.0.0.1','::1'],proxyPrivate:false,
     port,bindHost:'127.0.0.1',url:'https://lusorae.pt',extraOrigins:[],site:'Lusorae',
     dir,web,trustProxy:true,database:undefined,expectedDatabaseBackend:'sqlite',databaseSsl:true,mediaInDb:false,media:join(dir,'media'),
     maxUpload:100*1024*1024,quota:2000*1024*1024,backupDir:undefined,backupKey:undefined,otpKey:secrets.otpKey,totpKey:secrets.totpKey,

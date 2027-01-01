@@ -25,7 +25,7 @@ import { mod, porVer } from './mod';
 import { birthdays } from './birthdays';
 import { notices } from './notices';
 import { paused, people } from './people';
-import { aberto, decideImagens, espreita, ficheiros, passaTexto, RECUSA } from './porteiro';
+import { aberto, decideImagens, descansa, espreita, ficheiros, graveEm, MONTRA, passaTexto, RECUSA, recusou } from './porteiro';
 import { posts } from './posts';
 import { pulso } from './pulso';
 import { rooms } from './rooms';
@@ -66,8 +66,11 @@ export async function call(x: Ctx, name: string, input: unknown): Promise<unknow
   let data = op.check(input ?? {}, 'pedido');
   if (op.write) { if(termsPending(x)&&!permittedWithoutTerms(x,name,data))requireTermsForUgc(x); gate(x, name, data); }
   if (!shown) return op.run(x, data);
-  const dito = new Map<string, string>(); data = passaTexto(data, dito); if (dito.size) x = { ...x, dito };
-  const seen = decideImagens(x, ids); if (seen.insiste !== undefined) { if (seen.insiste) porVer(x, 'pessoa', x.me, 'Tentou publicar várias imagens com nudez no mesmo dia'); throw new Fault(RECUSA, 'proibido'); }
+  const dito = new Map<string, string>(), lido: string[] = []; data = passaTexto(data, dito, lido); if (lido.length || ids.size) descansa(x); if (dito.size) x = { ...x, dito };
+  // O que não deixa dúvidas não sai. Quem insiste é visto por uma pessoa, que lê o que foi escrito.
+  const bad = graveEm(lido); if (bad) { if (recusou(x, bad.reason)) porVer(x, 'pessoa', x.me, 'Tentou publicar isto, e foi recusado', bad.reason, lido.join('\n')); throw new Fault(bad.say, 'proibido'); }
+  const seen = decideImagens(x, ids); if (seen.recusa) { if (recusou(x, 'nudez')) porVer(x, 'pessoa', x.me, 'Foi recusado várias vezes no mesmo dia, agora por uma imagem com nudez'); throw new Fault(RECUSA, 'proibido'); }
+  if (seen.tapa && name === 'updateProfile') throw new Fault(MONTRA, 'proibido');
   if (seen.tapa && name === 'publish') data = { ...data as object, sensitive: true };
   const out = await op.run(x, data);
   if (seen.porque) { const made = (out as { id?: unknown } | undefined)?.id, what = SHOWN[name]; if (what && typeof made === 'string') porVer(x, what, made, seen.porque); else porVer(x, 'pessoa', x.me, seen.porque); }

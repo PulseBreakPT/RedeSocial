@@ -44,6 +44,7 @@ import { EnvioBolha, Falhou, useEnvios } from './conversa/envios';
 import { emPrivado, podeProcurar, procurar } from './conversa/estado';
 import { Colado } from './conversa/recado';
 import { morning, smallHours, whenIn } from '../../core/sinais';
+import { Cautela } from './Cautela';
 import { sureToSay, sharesKey, sureToTell } from './cuidado';
 import { openEventForm } from './event-form';
 import { FioFoot, FioLine, openFio, type Line } from './Fio';
@@ -146,7 +147,7 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
   useEffect(() => { for (const e of sending.lista) if (e.chegou && (list.some((m) => m.media[0]?.id === e.chegou) || waiting.some((w) => (w.error || !navigator.onLine) && w.input.media?.[0]?.id === e.chegou))) sending.tirar(e.key); }, [data, waiting.length, waiting.some((w) => w.error), sending.lista]);
   return (
     <>
-      {!chat.isGroup && list.slice(-10).some(m=>!m.mine && /(foto|imagem|v[ií]deo)/i.test(m.text) && /(paga|divulg|public|espalh|ameaç|envio)/i.test(m.text)) && <Text kind="small" style={s.alert}>Chantagem com imagens? Não pagues nem envies mais. Guarda as mensagens, denuncia, bloqueia e fala com alguém de confiança ou com a APAV.</Text>}
+      <Cautela chat={chat} list={list} />
       {chat.request && list.some(m=>!m.mine && /whats?app|telegram|snapchat|instagram|signal|wa\.me|t\.me/i.test(m.text)) && <Text kind="small" style={s.alert}>Estão a pedir-te para mudar de aplicação. Evita partilhar o teu número com desconhecidos.</Text>}
       {list.at(-1)?.call?.state==='perdida' && !list.at(-1)?.mine && chat.canWrite && !chat.request && <div {...stylex.props(s.tip)}><Button small icon={CalendarClock} onClick={()=>void import('./PlannedCalls').then(m=>m.openPlanCall(chat.id))}>Propor uma hora para ligar de volta</Button></div>}
       {secret && <SecretBar secret={secret} chat={chat} />}
