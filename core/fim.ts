@@ -12,7 +12,7 @@ const HANGING = /(desejem-?me sorte|figas|(logo|depois|amanha|mais logo) (vos |t
 /** Quanto tempo se espera antes de perguntar a quem publicou. */
 const WAIT = 3 * DAY, LATE = 45 * DAY;
 
-const can = (p: T.PostRow) => p.status === 'publicado' && !p.repost && !p.chain && !p.event && !p.short && !p.daily && p.audience !== 'eu';
+const can = (p: T.PostRow) => p.status === 'publicado' && !p.repost && !p.chain && !p.event && !p.short && !p.daily && !p.veil && p.audience !== 'eu';
 export function fimOf(x: Ctx, p: T.PostRow): Fim | undefined {
   if (!can(p)) return;
   const rows = x.db.votes.by('target', key(p.id)), author = rows.find((r) => r.user === p.author)?.options[0], end = author && x.db.posts.get(author);

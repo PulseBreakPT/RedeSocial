@@ -11,7 +11,7 @@ import { pick, send } from '../lib/media';
 import { kept, useKeep } from '../lib/view';
 import { Area, Avatar, Button, Field, Heading, Icon, PAPERS } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { Line, Stack, Switch, Text, Wrong } from '../ui/kit';
+import { Line, Select, Stack, Switch, Text, Wrong } from '../ui/kit';
 import { Photo } from '../ui/media';
 import { Segments } from '../ui/Segments';
 import { Words } from '../ui/WordsField';
@@ -26,6 +26,8 @@ import './janelas.css';
 import './comunidade/criar.css';
 
 type Form = In<'createGroup'>;
+/** Um valor que já lá estava e não está na lista continua a poder ver-se. */
+const choices = (list: [number, string][], now = 0) => (list.some(([n]) => n === now) ? list : [...list, [now, String(now)] as [number, string]]).map(([n, name]) => [String(n), name] as const);
 const STEPS = ['O assunto', 'Quem entra', 'A casa'] as const, DRAFT = 'comunidade-nova';
 /** Como vai aparecer aos outros, enquanto se escreve. */
 function Preview({ f }: { f: Form }) {
@@ -35,7 +37,7 @@ export function GroupForm({ g, name, done, onClose, page = !!g && !!pageOf(g) }:
   const saving = useRef(false), alive = useRef(true), guided = !g && !page, [old] = useState(() => (guided && !name ? kept.read<Form>(DRAFT) : {}));
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const leave = () => { if (!alive.current) return; alive.current = false; onClose(); };
-  const blank: Form = { question: g?.question ?? '', excluded: g?.excluded ?? '', name: g?.name ?? name, about: g?.about ?? '', topic: g?.topic ?? (page ? PAGES.artista : ''), privacy: g?.privacy ?? 'publico', rules: g?.rules ?? [], askJoin: g?.askJoin ?? false, askPost: g?.askPost ?? false, welcome: g?.welcome ?? '', tone: g?.tone ?? 0, ...(g?.floor !== undefined && { floor: g.floor }), ...(g?.photo && { photo: g.photo }), ...(g?.cover && { cover: g.cover }) };
+  const blank: Form = { questions: g?.questions ?? [], ...(g && !page && { nameless: !!g.nameless, auto: g.auto ?? {} }), excluded: g?.excluded ?? '', name: g?.name ?? name, about: g?.about ?? '', topic: g?.topic ?? (page ? PAGES.artista : ''), privacy: g?.privacy ?? 'publico', rules: g?.rules ?? [], askJoin: g?.askJoin ?? false, askPost: g?.askPost ?? false, welcome: g?.welcome ?? '', tone: g?.tone ?? 0, ...(g?.floor !== undefined && { floor: g.floor }), ...(g?.photo && { photo: g.photo }), ...(g?.cover && { cover: g.cover }) };
   const [f, setF] = useState<Form>({ ...blank, ...old }), [error, setError] = useState(''), [busy, setBusy] = useState(false), [step, setStep] = useState(0), set = (x: Partial<Form>) => { if (alive.current && !saving.current) setF((o) => ({ ...o, ...x })); };
   // Fechar sem querer não deita fora o que já se escreveu. Fica só nesta visita.
   useKeep(DRAFT, f, guided && (!!f.name || !!f.about || !!f.topic));
@@ -45,16 +47,22 @@ export function GroupForm({ g, name, done, onClose, page = !!g && !!pageOf(g) }:
   const title = useRef<HTMLHeadingElement>(null), was = useRef(0), side = step < was.current ? '-16px' : '16px';
   useLayoutEffect(() => { if (was.current === step) return; was.current = step; const el = title.current; el?.focus({ preventScroll: true }); for (let k = el?.parentElement; k; k = k.parentElement) if (k.scrollTop) { k.scrollTop = 0; break; } }, [step]);
   const last = !guided || step === STEPS.length - 1, idea = ideiaDe(f.topic), offer = [...(idea?.rules ?? []), ...REGRAS].filter((k, i, l) => l.indexOf(k) === i);
-  const submit = (e: FormEvent) => { e.preventDefault(); if (!alive.current || saving.current || busy) return; if (!last) return setStep(step + 1); saving.current = true; setError(''); if (g) save.mutate({ id: g.id, ...f }, bad); else make.mutate(f, bad); };
+  const submit = (e: FormEvent) => { e.preventDefault(); if (!alive.current || saving.current || busy) return; if (!last) return setStep(step + 1); saving.current = true; setError(''); const clean = { ...f, questions: asked.map((k) => k.trim()).filter(Boolean) }; if (g) save.mutate({ id: g.id, ...clean }, bad); else make.mutate(clean, bad); };
   const choose = (topic: string) => { const next = ideiaDe(topic)!, mine = !f.about.trim() || IDEIAS.some((k) => k.about === f.about); set({ topic, floor: groupCover(next.capa ?? topic), ...(mine && { about: next.about }), rules: f.rules.filter((r) => !idea?.rules.includes(r)) }); };
 
+  const asked = f.questions ?? [], rule = f.auto ?? {}, auto = (x: Partial<NonNullable<Form['auto']>>) => set({ auto: { ...rule, ...x } });
   const mold = <Mold square name={f.name} line={f.about || f.topic} tone={f.tone} floor={f.floor} photo={f.photo} cover={f.cover} busy={busy} onPick={(k) => void up(k)} onChange={set} />;
   const who = <><Field label={t('Nome')} required minLength={3} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Area label={t('Sobre o que é')} maxLength={500} value={f.about} onChange={(e) => set({ about: e.target.value })} /></>;
   const topic = <Field label={guided ? t('Outro assunto') : t('Tema')} maxLength={30} value={guided && idea ? '' : f.topic} onChange={(e) => set({ topic: e.target.value })} />;
-  const door = <><Porta value={f.privacy} ask={f.askJoin || !!f.question?.trim()} onChange={(privacy) => set({ privacy, askJoin: privacy !== 'publico' || (g?.privacy === 'publico' && g.askJoin) })} />
+  const door = <><Porta value={f.privacy} ask={f.askJoin || !!f.questions?.length} onChange={(privacy) => set({ privacy, askJoin: privacy !== 'publico' || (g?.privacy === 'publico' && g.askJoin) })} />
     {f.privacy === 'publico' && <Switch label={t('Aprovar quem quer entrar')} checked={f.askJoin} onChange={(askJoin) => set({ askJoin })} />}
-    {f.privacy !== 'secreto' && <Field label={t('Pergunta à entrada')} hint={t('Quem quer entrar responde, e a equipa lê antes de aceitar.')} maxLength={160} value={f.question} onChange={(e) => set({ question: e.target.value })} />}</>;
-  const watch = <><Switch label={t('Aprovar as publicações antes de aparecerem')} checked={f.askPost} onChange={(askPost) => set({ askPost })} /><Field label={t('Expressões bloqueadas')} hint={t('Separa as palavras ou expressões com vírgulas.')} maxLength={300} value={f.excluded} onChange={(e) => set({ excluded: e.target.value })} /></>;
+    {f.privacy !== 'secreto' && <Stack gap={8}>{[...asked, ...(asked.length < 3 ? [''] : [])].map((q, i) => <Field key={i} label={i ? t('Pergunta {n} (opcional)', { n: i + 1 }) : t('Pergunta à entrada')} maxLength={160} value={q} onChange={(e) => set({ questions: Object.assign([...asked], { [i]: e.target.value }) })} onBlur={() => set({ questions: asked.filter((k) => k.trim()) })} />)}<Text kind="small">{t('Até três. Quem quer entrar responde, e a equipa lê antes de aceitar.')}</Text></Stack>}
+    {g && !g.circle && (f.askJoin || f.privacy !== 'publico' || asked.length > 0) && <Switch label={t('Entra logo quem já tem cá amigos')} checked={!!rule.friends} onChange={(friends) => auto({ friends })} />}</>;
+  const watch = <>{g && !g.circle && <><Switch label={t('Deixar publicar sem nome')} hint={t('Os membros não veem quem foi. Quem modera vê sempre.')} checked={!!f.nameless} onChange={(nameless) => set({ nameless })} />
+    <Switch label={t('Ver antes a primeira publicação de cada pessoa')} checked={!!rule.first} onChange={(first) => auto({ first })} />
+    <Switch label={t('Ver antes o que leva ligações')} checked={!!rule.links} onChange={(links) => auto({ links })} />
+    <Select label={t('Contas novas esperam pela equipa')} hint={t('Ao entrar e ao publicar.')} value={String(rule.fresh ?? 0)} onChange={(v) => auto({ fresh: Number(v) })} options={choices([[0, t('Não')], [7, t('Com menos de 7 dias')], [30, t('Com menos de 30 dias')], [90, t('Com menos de 90 dias')]], rule.fresh)} />
+    <Select label={t('Publicações de cada pessoa em 24 horas')} value={String(rule.cap ?? 0)} onChange={(v) => auto({ cap: Number(v) })} options={choices([[0, t('Sem limite')], ...[1, 2, 3, 5, 10].map((n) => [n, String(n)] as [number, string])], rule.cap)} /></>}<Switch label={t('Aprovar as publicações antes de aparecerem')} checked={f.askPost} onChange={(askPost) => set({ askPost })} /><Field label={t('Expressões bloqueadas')} hint={t('Separa as palavras ou expressões com vírgulas.')} maxLength={300} value={f.excluded} onChange={(e) => set({ excluded: e.target.value })} /></>;
   const rules = <>{guided && <div className="g-junta" role="group" aria-label={t('Regras já escritas')}>{offer.map((r) => { const on = f.rules.includes(r); return <button key={r} type="button" aria-pressed={on} onClick={() => set({ rules: on ? f.rules.filter((k) => k !== r) : [...f.rules, r].slice(0, 12) })}><Icon as={on ? Check : Plus} size={18} />{t(r)}</button>; })}</div>}<Words label={guided ? t('Uma regra tua') : t('Regras')} hint={t('Uma de cada vez. Carrega em Enter para juntar.')} value={guided ? f.rules.filter((r) => !offer.includes(r)) : f.rules} max={12} length={200} onChange={(mine) => set({ rules: guided ? [...f.rules.filter((r) => offer.includes(r)), ...mine].slice(0, 12) : mine })} /></>;
   const hello = <><Area label={t('Boas-vindas')} hint={t('Quem entra lê isto antes de tudo o resto.')} maxLength={300} value={f.welcome ?? ''} onChange={(e) => set({ welcome: e.target.value })} />{guided && idea && !f.welcome?.trim() && <Line gap={8} between><Text as="span" kind="muted">«{t(idea.welcome)}»</Text><Button small onClick={() => set({ welcome: idea.welcome })}>{t('Usar')}</Button></Line>}</>;
   const Part = ({ name: k, children }: { name: string; children: ReactNode }) => <Stack gap={12}><Heading small>{k}</Heading>{children}</Stack>;

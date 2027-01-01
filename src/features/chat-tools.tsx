@@ -7,7 +7,7 @@ import { t } from '../lib/i18n';
 import { fold } from '../lib/util';
 import { Avatar, Button, Empty, Field, IconButton } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { CheckRow, Line, SearchField, Stack, Switch, Text } from '../ui/kit';
+import { Select, CheckRow, Line, SearchField, Stack, Switch, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 import { chatFace } from './chat-lib';
@@ -29,13 +29,14 @@ function ForwardTo({ list, onClose }: { list: Message[]; onClose: () => void }) 
   return <Dialog title={list.length > 1 ? t('Reencaminhar {n} mensagens para', { n: list.length }) : t('Reencaminhar para')} onClose={onClose} foot={<Button variant="primary" disabled={!ids.length || go.isPending} onClick={() => void send()}>{t('Enviar')}</Button>}><Stack><SearchField label={t('Procurar conversas')} value={q} onChange={setQ} /><Stack gap={2}>{rows.slice(0, 40).map((r) => <CheckRow key={r.id} checked={ids.includes(r.id)} onChange={(on) => setIds(on ? [...ids, r.id].slice(0, 20) : ids.filter((x) => x !== r.id))} label={<Line gap={8}><Avatar who={r.who} size={40} square={r.group} />{r.name}</Line>} />)}</Stack></Stack></Dialog>;
 }
 const MAX = 6;
-export function PollMaker({ onDone, onClose }: { onDone: (q: string, poll: { options: string[]; multi: boolean }) => void; onClose: () => void }) {
-  const [q, setQ] = useState(''), [list, setList] = useState(['', '']), [multi, setMulti] = useState(false), ok = list.map((x) => x.trim()).filter(Boolean);
+export function PollMaker({ onDone, onClose }: { onDone: (q: string, poll: { options: string[]; multi: boolean; hours?: number }) => void; onClose: () => void }) {
+  const [q, setQ] = useState(''), [list, setList] = useState(['', '']), [multi, setMulti] = useState(false), [hours, setHours] = useState('0'), ok = list.map((x) => x.trim()).filter(Boolean);
   // A linha seguinte aparece sozinha assim que se escreve na última.
   const write = (i: number, v: string) => setList((l) => { const next = l.map((o, k) => (k === i ? v : o)); return next.at(-1) && next.length < MAX ? [...next, ''] : next; });
-  return <Dialog title={t('Nova sondagem')} onClose={onClose} foot={<Button variant="primary" disabled={!q.trim() || ok.length < 2} onClick={() => { onDone(q.trim(), { options: ok, multi }); onClose(); }}>{t('Enviar')}</Button>}><Stack>
+  return <Dialog title={t('Nova sondagem')} onClose={onClose} foot={<Button variant="primary" disabled={!q.trim() || ok.length < 2} onClick={() => { onDone(q.trim(), { options: ok, multi, ...(hours !== '0' && { hours: Number(hours) }) }); onClose(); }}>{t('Enviar')}</Button>}><Stack>
     <Field label={t('Pergunta')} maxLength={200} value={q} onChange={(e) => setQ(e.target.value)} />
     <Stack gap={8}>{list.map((x, i) => <div key={i} className="j-opcao"><Field label={t('Opção {n}', { n: i + 1 })} maxLength={60} value={x} onChange={(e) => write(i, e.target.value)} />{list.length > 2 && !!x && <IconButton label={t('Tirar opção')} icon={X} onClick={() => setList((l) => { const next = l.filter((_, k) => k !== i); return next.at(-1) ? [...next, ''] : next; })} />}</div>)}</Stack>
+    <Select label={t('Fecha')} hint={hours === '0' ? undefined : t('No fim, o resultado fica escrito na conversa.')} value={hours} onChange={setHours} options={[['0', t('Quando eu quiser')], ['1', t('Daqui a uma hora')], ['6', t('Daqui a seis horas')], ['24', t('Daqui a um dia')], ['72', t('Daqui a três dias')], ['168', t('Daqui a uma semana')]]} />
     <Switch label={t('Deixar escolher várias')} checked={multi} onChange={setMulti} />
   </Stack></Dialog>;
 }

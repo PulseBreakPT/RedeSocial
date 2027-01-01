@@ -1,6 +1,6 @@
 // Peças dos comentários: o que se vê enquanto um segue, o texto comprido recolhido e o que se apagou e ainda pode voltar.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Comment, MediaUse, Me, Words } from '../../../core/types';
+import type { Comment, MediaUse, Person, Words } from '../../../core/types';
 import { fire } from '../../api/queries';
 import { t } from '../../lib/i18n';
 import { later } from '../../lib/later';
@@ -12,7 +12,7 @@ import './comentar.css';
 
 /** O que já saiu do campo e ainda não chegou à lista. */
 export interface Going { text: string; to?: Comment | undefined; media?: MediaUse | undefined; gif?: Words | undefined; /** Já foi aceite: falta só a lista trazê-lo. */ id?: string }
-export function Sending({ what, me }: { what: Going; me: Me }) {
+export function Sending({ what, me }: { what: Going; me: Person }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.scrollIntoView?.({ block: 'nearest' }); }, []);
   return <div ref={box} className="q-vai" data-resposta-a={what.to ? '' : undefined}><Avatar who={me} size={what.to ? 32 : 40} /><div><div className="q-balao"><strong>{me.name}</strong>{what.gif ? <p>{what.gif.lines.join(' ')}</p> : what.text && <p><Rich text={what.text} /></p>}{what.media?.kind === 'foto' && <span><Photo id={what.media.id} lazy={false} /></span>}</div><small role="status">{what.id ? t('Enviado') : t('A enviar…')}</small></div></div>;

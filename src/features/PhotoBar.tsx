@@ -12,7 +12,7 @@ import { toast } from '../ui/toast';
 import { ReactButton } from './PostCard';
 
 const offline = () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'));
-export const PhotoBy = ({ post }: { post: Post }) => <Link className="l-quem" to={`/perfil/${post.author.handle}`}><Avatar who={post.author} size={32} /><span><b>{post.author.name}</b><small>{ago(post.at)}</small></span></Link>;
+export const PhotoBy = ({ post }: { post: Post }) => <Link className="l-quem" to={post.veiled ? `/p/${post.id}` : `/perfil/${post.author.handle}`}><Avatar who={post.author} size={32} /><span><b>{post.author.name}</b><small>{ago(post.at)}</small></span></Link>;
 export function PhotoBar({ post }: { post: Post }) {
   return <div role="group" aria-label={t('Conversa desta fotografia')} className={`l-acoes ${stylex.props(night).className ?? ''}`}>
     <ReactButton post={post} />

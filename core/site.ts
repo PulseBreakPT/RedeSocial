@@ -1,7 +1,7 @@
 import type { Ctx as MaintenanceCtx } from './ctx';
 const maintenanceStaff=(x:MaintenanceCtx)=>{const u=x.db.users.get(x.me);return !!u && u.role!=='pessoa' && u.staffRoles===undefined && u.status==='ativa' && !u.memorial && x.staffVerified!==false;};
 // O que vale para o Largo inteiro: um recado a toda a gente e aquilo que está em pausa. Só a administração mexe aqui.
-import { ban,  type Ctx } from './ctx';
+import { ban, hushed, type Ctx } from './ctx';
 import type * as T from './types';
 
 /** O que se pode pôr em pausa, e o que se diz a quem bate com o nariz na porta. */
@@ -27,4 +27,5 @@ export function gate(x: Ctx, name: string, data: unknown) {
   const i = (data ?? {}) as Record<string, unknown>;
   if ((POSTING.has(name) && !i.draft && i.on !== false) || (name === 'saveEvent' && !i.id)) halt(x, 'publicar'); if (name === 'planLive' || (name === 'startRoom' && i.kind === 'direto')) halt(x, 'diretos');
   const g = clubOf(x, name, i), f = g && x.db.groups.get(g)?.frozen; if (f && !maintenanceStaff(x)) ban(`Esta comunidade está em pausa. ${f.why}`);
+  const quiet = name !== 'joinGroup' && !i.draft ? hushed(x, g ?? (name === 'editPost' ? x.db.posts.get(String(i.id))?.group : name === 'editComment' ? x.db.posts.get(x.db.comments.get(String(i.id))?.post)?.group : undefined)) : undefined; if (quiet) ban(`A equipa desta comunidade pediu-te uma pausa: podes ler, mas só voltas a escrever a ${new Date(quiet).toLocaleDateString('pt-PT')}.`);
 }

@@ -19,7 +19,8 @@ export const aovivo = {
     if (all.size > 500) for (const k of all.keys()) if (!seats(x, k)?.size) all.delete(k);
     let room = all.get(p.id); if (!room) all.set(p.id, room = new Map());
     if (i.bye) { room.delete(x.me); if (!room.size) all.delete(p.id); return { here: 0, writing: [] as T.Face[] }; }
-    const show = !!i.writing && open(x, x.me) && canComment(x, p), was = room.get(x.me); room.set(x.me, { at: x.now, typed: show ? x.now : i.writing === false ? 0 : was?.typed ?? 0 });
+    // Quem publicou sem nome nunca aparece a escrever na sua própria publicação.
+    const show = !!i.writing && p.veil !== x.me && open(x, x.me) && canComment(x, p), was = room.get(x.me); room.set(x.me, { at: x.now, typed: show ? x.now : i.writing === false ? 0 : was?.typed ?? 0 });
     const others = readers(x, p); if (show) x.env.emit(others, { t: 'escreve', chat: `post:${p.id}`, who: x.me });
     const seen = others.filter((u) => open(x, u));
     return { here: seen.length, writing: seen.filter((u) => room.get(u)!.typed > x.now - TYPING).sort((a, b) => Number(friends(x, x.me, b)) - Number(friends(x, x.me, a))).slice(0, 3).map((u) => face(x, x.db.users.get(u)!)) };

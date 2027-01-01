@@ -1,5 +1,5 @@
 // O que cada um fez e viu, as etiquetas que segue e a história entre dois amigos.
-import { as, ban, blocked, changed, friendIds, friends, groupAssociationVisible, memberOf, need, person, read, seesPost, user, write, type Ctx } from './ctx';
+import { ownerOf, as, ban, blocked, changed, friendIds, friends, groupAssociationVisible, memberOf, need, person, read, seesPost, user, write, type Ctx } from './ctx';
 import { endOf, eventAssociationVisible, eventLocationVisible, eventView, seesEvent } from './events';
 import { groupView } from './groups';
 import { mutuals } from './people';
@@ -27,7 +27,7 @@ export const activity = {
   getActivity: read('posts', obj({ kind: KIND, after: opt(id), /** Procura no texto e no nome de quem publicou. */ q: opt(text(60)), /** Do mais antigo para o mais novo. */ old: opt(bool), /** Só os últimos dias. */ days: opt(int(1, 366)), /** Entre duas datas. */ from: opt(int(0, 9e15)), to: opt(int(0, 9e15)) }), (x, i): T.Page<T.Activity> & { total: number } => {
     let rows: { id: string; at: number; make: () => T.Activity }[] = [];
     if (i.kind === 'gostos') for (const r of x.db.reactions.by('user', x.me)) { const c = x.db.comments.get(r.target), p = c ? c.post : r.target; if (c || x.db.posts.has(p)) rows.push({ id: r.id, at: r.at, make: () => ({ id: r.id, at: r.at, reaction: r.kind, post: cardOf(x, p), ...(c && { comment: { id: c.id, text: clip(c.text || c.gif?.lines.join(' ') || 'Fotografia', 200) } }) }) }); }
-    if (i.kind === 'comentarios') for (const c of x.db.comments.by('author', x.me)) rows.push({ id: c.id, at: c.at, make: () => ({ id: c.id, at: c.at, post: cardOf(x, c.post), comment: { id: c.id, text: c.text || c.gif?.lines.join(' ') || 'Fotografia' } }) });
+    if (i.kind === 'comentarios') for (const c of [...x.db.comments.by('author', x.me), ...x.db.comments.by('veil', x.me)]) rows.push({ id: c.id, at: c.at, make: () => ({ id: c.id, at: c.at, post: cardOf(x, c.post), comment: { id: c.id, text: c.text || c.gif?.lines.join(' ') || 'Fotografia' } }) });
     if (i.kind === 'vistos') for (const v of x.db.views.by('user', x.me)) { const p = x.db.posts.get(v.post); if (p && !v.off && (p.short || v.ms >= LOOK) && seesPost(x, p)) rows.push({ id: v.id, at: v.last ?? v.at, make: () => ({ id: v.id, at: v.last ?? v.at, post: cardOf(x, p.id) }) }); }
     if (i.days) rows = rows.filter((r) => r.at > x.now - i.days! * DAY);
     if (i.from || i.to) rows = rows.filter((r) => r.at >= (i.from ?? 0) && r.at < (i.to ?? Infinity));
@@ -38,8 +38,8 @@ export const activity = {
   /** Retira gostos, apaga comentários ou limpa o que ficou no histórico. Sem `ids`, vai tudo. */
   clearActivity: write('posts', obj({ kind: KIND, ids: opt(list(id, 500)) }), (x, i) => {
     const want = i.ids && new Set(i.ids), ok = (r: { id: string }) => !want || want.has(r.id), touch = new Set([x.me]); let n = 0;
-    if (i.kind === 'gostos') for (const r of x.db.reactions.by('user', x.me)) { const p = x.db.posts.get(x.db.comments.get(r.target)?.post ?? r.target); if (!p || !ok(r)) continue; x.db.reactions.del(r.id); touch.add(p.author); n++; }
-    if (i.kind === 'comentarios') for (const c of x.db.comments.by('author', x.me).filter(ok)) { for (const k of [c, ...x.db.comments.by('post', c.post).filter((r) => r.parent === c.id)]) { x.db.reactions.by('target', k.id).forEach((r) => x.db.reactions.del(r.id)); x.db.comments.del(k.id); } touch.add(x.db.posts.get(c.post)?.author ?? x.me); n++; }
+    if (i.kind === 'gostos') for (const r of x.db.reactions.by('user', x.me)) { const p = x.db.posts.get(x.db.comments.get(r.target)?.post ?? r.target); if (!p || !ok(r)) continue; x.db.reactions.del(r.id); touch.add(ownerOf(p)); n++; }
+    if (i.kind === 'comentarios') for (const c of [...x.db.comments.by('author', x.me), ...x.db.comments.by('veil', x.me)].filter(ok)) { for (const k of [c, ...x.db.comments.by('post', c.post).filter((r) => r.parent === c.id)]) { x.db.reactions.by('target', k.id).forEach((r) => x.db.reactions.del(r.id)); x.db.comments.del(k.id); } const on = x.db.posts.get(c.post); touch.add(on ? ownerOf(on) : x.me); n++; }
     // Fica a contar como vista, para não somar outra vez nem voltar ao cimo do Início.
     if (i.kind === 'vistos') for (const v of x.db.views.by('user', x.me).filter(ok)) if (!v.off) { x.db.views.patch(v.id, { off: true }); n++; }
     changed(x, [...touch], 'posts'); return { n };
