@@ -4,7 +4,7 @@
 .x-vinil svg { position: relative; } .x-vinil[aria-pressed=true] i { animation: x-roda 2.4s linear infinite; }
 .x-dono { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; }
 /* As ondas mexem-se só enquanto o som toca. */
-.x-ondas { display: flex; align-items: center; gap: 3px; height: 32px; } .x-ondas i { width: 3px; border-radius: 99px; background: currentColor; opacity: .55; } .x-ondas[data-a-tocar] i { background: #a0b6f6; opacity: 1; animation: x-onda .8s ease-in-out infinite alternate; } @keyframes x-onda { to { scale: 1 .35; } }
+.x-ondas { display: flex; align-items: center; gap: 3px; height: 32px; } .x-ondas i { width: 3px; border-radius: 99px; background: currentColor; opacity: .55; } .x-ondas[data-a-tocar] i { background: light-dark(#2a5cea, #a0b6f6); opacity: 1; animation: x-onda .8s ease-in-out infinite alternate; } @keyframes x-onda { to { scale: 1 .35; } }
 .x-estreia { padding-top: 12px; color: light-dark(#565b68, #b6bbc8); font-size: 16px; }
 @media (max-width: 640px) { .x-vinil { width: 144px; height: 144px; } .x-vinil i { inset: 40px; } .x-vinil i::after { inset: -40px; } }
 @media (prefers-reduced-motion: reduce) { :is(.x-vinil[aria-pressed=true] i, .x-ondas[data-a-tocar] i) { animation: none; } }

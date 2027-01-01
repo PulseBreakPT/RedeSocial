@@ -7,12 +7,12 @@
 @media (max-width: 640px) { /* Criar em ecrã inteiro, como quem abre uma folha em branco. */ dialog[data-nasce][data-folha] { inset: 0; height: calc(100dvh - 16px - var(--teclado, 0px)); max-height: none !important; margin-block: 8px; } dialog[data-nasce] > div { height: 100%; max-height: none; } /* O que se junta fica junto ao polegar. */ dialog[data-nasce] > div > div { display: flex; flex-direction: column; } dialog[data-nasce] form { flex: 1; display: flex; flex-direction: column; } dialog[data-nasce] form > :last-child { margin-top: auto; } }
 /* O dia assenta no canto da capa e o texto ocupa a largura toda. */
 /* Os detalhes da conversa: a cara no preto e, por baixo, cada assunto no seu cartão. */
-.x-ficha { display: grid; justify-items: center; gap: 4px; padding: 16px 16px; color: #fff; text-align: center; }
+.x-ficha { display: grid; justify-items: center; gap: 4px; padding: 16px 16px; color: var(--t); text-align: center; }
 .x-ficha strong { margin-top: 8px; font: 700 25px/1.15 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; overflow-wrap: anywhere; }
-.x-ficha > span:nth-of-type(2) { color: #ffffffbf; font-size: 14px; }
+.x-ficha > span:nth-of-type(2) { color: var(--t2); font-size: 14px; }
 .x-ficha .x-gestos { width: 100%; margin-top: 12px; gap: 4px; }
-.x-ficha .x-gestos > * { flex: 1 1 0; gap: 8px; padding: 8px 0 8px; border-radius: 16px; background: #ffffff14; transition: background-color .22s; } .x-ficha .x-gestos > :hover { background: #ffffff29; } .x-ficha .x-gestos > * > span:first-child, .x-ficha .x-gestos > :hover > span:first-child { width: 24px; height: 24px; background: none; } .x-ficha .x-gestos > [aria-pressed=true] { background: #2a5cea; } .x-ficha .x-gestos > [aria-pressed=true] > span:first-child { background: none; }
-.x-dados:not([data-lado]) .x-ficha { border-radius: 24px; background: #0f1117; }
+.x-ficha .x-gestos > * { flex: 1 1 0; gap: 8px; padding: 8px 0 8px; border-radius: 16px; background: var(--veu1); transition: background-color .22s; } .x-ficha .x-gestos > :hover { background: var(--veu2); } .x-ficha .x-gestos > * > span:first-child, .x-ficha .x-gestos > :hover > span:first-child { width: 24px; height: 24px; background: none; } .x-ficha .x-gestos > [aria-pressed=true] { background: #2a5cea; } .x-ficha .x-gestos > [aria-pressed=true] > span:first-child { background: none; }
+.x-dados:not([data-lado]) .x-ficha { border-radius: 24px; background: var(--realce); }
 .x-corpo { display: grid; gap: 8px; padding: 8px 0 0; }
 .x-bloco { display: grid; gap: 4px; min-width: 0; padding: 8px; border-radius: 16px; background: light-dark(#f4f6f9, #1d2029); } [data-lado] .x-bloco { background: var(--folha); }
 .x-bloco > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 4px; } .x-bloco h3 { font: 700 16px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.02em; } .x-bloco > :is(p, div) { padding: 4px; }
@@ -25,10 +25,10 @@
 .x-gestos > * { flex: 0 1 72px; display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 4px 0; border-radius: 12px; font-size: 12px; font-weight: 600; text-align: center; }
 .x-gestos > * > span:first-child { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: light-dark(#14171f12, #ffffff1a); transition: background-color .22s; }
 .x-gestos > :hover > span:first-child { background: light-dark(#14171f24, #ffffff2e); }
-.x-gestos > :focus-visible { outline: 2px solid #2a5cea; } .x-ficha .x-gestos > :focus-visible { outline-color: #fff; }
+.x-gestos > :focus-visible { outline: 2px solid #2a5cea; } .x-ficha .x-gestos > :focus-visible { outline-color: var(--t); }
 /* Ao lado da conversa, a cara continua a cabeça preta e os cartões ficam na sua folha. */
-.x-lado { min-height: 0; overflow-y: auto; scrollbar-width: thin; background: linear-gradient(#0f1117 50%, var(--mesa) 50%); }
-.x-lado .x-dados { display: flex; flex-direction: column; min-height: 100%; background: #0f1117; } .x-lado .x-corpo { flex: 1; align-content: start; padding: 8px; border-radius: 24px 24px 0 0; background: var(--mesa); }
+.x-lado { min-height: 0; overflow-y: auto; scrollbar-width: thin; background: linear-gradient(var(--m) 50%, var(--mesa) 50%); }
+.x-lado .x-dados { display: flex; flex-direction: column; min-height: 100%; background: var(--m); } .x-lado .x-corpo { flex: 1; align-content: start; padding: 8px; border-radius: 24px 24px 0 0; background: var(--mesa); }
 @media (min-width: 1280px) { [data-tres] { grid-template-columns: clamp(292px, 28%, 360px) minmax(0, 1fr) 320px; } [data-tres]:has(.x-lado:empty):has(.b-folha > [data-mar=vazio]) { grid-template-columns: clamp(292px, 28%, 360px) minmax(0, 1fr); } [data-tres]:has(.b-folha > [data-mar=vazio]) > .x-lado:empty { display: none; } }
 .x-passo { display: flex; gap: 4px; margin-top: 8px; }
 .x-passo i { flex: 1; height: 4px; border-radius: 99px; background: var(--edge); }
@@ -52,7 +52,7 @@
 .x-tempo > span { font-size: 14px; }
 .x-eu { color: #fff; }
 .x-eu > div:first-of-type, .x-eu > div:first-of-type * { color: #fff; }
-.x-pergunta > button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.x-pergunta > button:focus-visible { outline: 2px solid var(--t); outline-offset: -4px; }
 /* Caras em fila, com a nota por cima e a conversa por baixo. */
 .x-fila { display: flex; gap: 8px; padding: 4px 16px 16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
 .x-fila li { position: relative; flex: 0 0 96px; display: grid; justify-items: center; align-content: start; gap: 8px; scroll-snap-align: start; }
@@ -142,5 +142,5 @@
 .x-juntas a { display: grid; justify-items: center; gap: 4px; width: 60px; }
 .x-juntas small { max-width: 100%; overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; }
 .x-tijolo { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--hover); color: var(--ink); }
-.x-tempo, .x-eu[data-mar] { border-radius: 24px; background: light-dark(#14171f, #1d2029); }
+.x-tempo, .x-eu[data-mar] { border-radius: 24px; background: light-dark(#1f49c8, #1d2029); }
 .x-tempo p { font-size: clamp(1.25rem, 3vw, 1.65rem); line-height: 1.25; }

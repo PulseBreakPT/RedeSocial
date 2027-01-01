@@ -37,11 +37,11 @@
 .j-aro, .j-mais { position: relative; display: grid; place-items: center; width: calc(var(--cara) * 2); height: calc(var(--cara) * 2); margin-top: calc(var(--cara) * -1); border-radius: 50%; }
 .j-aro::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--aro); -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(closest-side, #0000 calc(100% - 3.5px), #000 calc(100% - 3px)); transition: rotate .7s cubic-bezier(.3,.3,.1,1); }
 @media (hover: hover) and (pointer: fine) { .j-janela:hover .j-aro::before { rotate: 90deg; } }
-.j-nome { display: flex; align-items: baseline; justify-content: center; gap: 5px; width: 100%; min-height: 20px; margin-top: 5px; font-size: 13px; line-height: 1.4; white-space: nowrap; } .j-nome b { min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; } .j-nome small { flex: none; color: #b6bbc7; font-size: 12px; } .j-nome svg { flex: none; align-self: center; }
+.j-nome { display: flex; align-items: baseline; justify-content: center; gap: 5px; width: 100%; min-height: 20px; margin-top: 5px; font-size: 13px; line-height: 1.4; white-space: nowrap; } .j-nome b { min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; } .j-nome small { flex: none; color: var(--t2); font-size: 12px; } .j-nome svg { flex: none; align-self: center; }
 
 .j-mais i { color: #fff; background: #2a5cea; } .j-mais svg { stroke-width: 3; } .j-mais { transition: scale .32s cubic-bezier(.3,.3,.1,1); } @media (hover: hover) and (pointer: fine) { .j-criar:hover .j-mais { scale: 1.08; } }
 /* Já vista: o aro fica cinzento e o nome recua. */
-.j-fila .j-janela[data-visto] { color: #b6bbc7; }
+.j-fila .j-janela[data-visto] { color: var(--t2); }
 .j-osso .j-aro { background: #ffffff0f; } .j-osso .j-aro::before { content: none; }
 
 .j-seta { position: absolute; z-index: 2; left: -8px; top: 15px; display: none; border-radius: 50%; background: #fff; color: #14171f; box-shadow: 0 6px 20px -4px #111111b3; } .j-seta[data-d] { left: auto; right: -8px; } .j-seta button, .j-seta button:hover { border-radius: 50%; background: none; color: inherit; }

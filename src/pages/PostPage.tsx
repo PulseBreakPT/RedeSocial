@@ -11,7 +11,7 @@ import { useGet, useGetIf, useMe } from '../api/queries';
 import { Cards, PersonCard } from '../features/people';
 import * as stylex from '@stylexjs/stylex';
 import { INK } from '../features/ink';
-import { night } from '../theme/themes';
+import { deckTheme } from '../theme/themes';
 import { Palco, stageOf } from '../features/Palco';
 import { PostCard } from '../features/PostCard';
 import { Columns } from '../features/PostList';
@@ -36,7 +36,7 @@ export default function PostPage() {
   useEffect(() => { if (toEnd && ending) document.getElementById(`parte-${ending}`)?.scrollIntoView({ block: 'center' }); }, [toEnd, ending]);
   // Com espaço, a gente e as outras publicações ficam ao lado, em vez de esperarem no fundo.
   const around = data?.status === 'publicado' && <>{data.commentCount > 1 && <NaConversa post={data} />}{!data.veiled && <MoreOf who={data.author} skip={data.id} />}</>;
-  return <Page title={data ? n > 1 ? ending ? t('A história de {name}', { name: data.author.name }) : t('Fio de {name}', { name: data.author.name }) : t('Publicação de {name}', { name: data.author.name }) : t('Publicação')} sub={n > 1 && plural(n, 'parte', 'partes')} hideHead bare>{stage && <div className="t-tudo"><Palco key={data.id} post={data} onBack={back} /><div className="t-lado"><PostCard post={data} full /></div></div>}<Columns side={data && !error && <>{!data.veiled && data.author.id !== me.id && <div role="group" aria-label={t('Quem publicou')} className={`x-autor ${stylex.props(night).className}`}><Cards><PersonCard who={data.author} /></Cards></div>}{roomy && around}</>}>
+  return <Page title={data ? n > 1 ? ending ? t('A história de {name}', { name: data.author.name }) : t('Fio de {name}', { name: data.author.name }) : t('Publicação de {name}', { name: data.author.name }) : t('Publicação')} sub={n > 1 && plural(n, 'parte', 'partes')} hideHead bare>{stage && <div className="t-tudo"><Palco key={data.id} post={data} onBack={back} /><div className="t-lado"><PostCard post={data} full /></div></div>}<Columns side={data && !error && <>{!data.veiled && data.author.id !== me.id && <div role="group" aria-label={t('Quem publicou')} className={`x-autor ${stylex.props(deckTheme).className}`}><Cards><PersonCard who={data.author} /></Cards></div>}{roomy && around}</>}>
     {!stage && <div className="x-volta"><IconButton label={t('Voltar atrás')} icon={ArrowLeft} size={22} onClick={back} /><Text as="span" kind="strong">{ending ? t('Princípio e fim') : n > 1 ? t('Fio') : t('Publicação')}</Text></div>}
     {/* Enquanto o fio não chega, a parte que se abriu já cá está. */}
     {error ? <><Card><Empty icon={FileQuestion} title={t('Não dá para abrir')} action={<GoButton to="/">{t('Ir para o início')}</GoButton>}>{error.message}</Empty></Card><Elsewhere /></> : !data ? <PostSkeleton count={1} /> : n < 2 ? !stage && <PostCard post={data} full chained={!!data.chain && !fio} />

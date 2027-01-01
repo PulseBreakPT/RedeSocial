@@ -28,7 +28,7 @@ const s = stylex.create({
   title: { display: 'flex', alignItems: 'center', gap: 16, flexGrow: 1, flexBasis: { default: 0, [bp.phone]: 'auto' }, minWidth: 0 }, words: { minWidth: 0 }, wordsRow: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }, subBeside: { fontSize: 14 },
   titleLead: { flexBasis: { default: 'auto', [bp.phone]: '100%' } },
   // No telemóvel, a seta de voltar já diz de onde se veio.
-  trail: { display: { default: 'block', [bp.phone]: 'none' }, flexShrink: 0, marginRight: -8 }, back: { display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 99, color: c.ink, backgroundColor: { default: '#ffffff1f', ':hover': '#ffffff38' } },
+  trail: { display: { default: 'block', [bp.phone]: 'none' }, flexShrink: 0, marginRight: -8 }, back: { display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 99, color: c.ink, backgroundColor: { default: 'var(--veu1)', ':hover': 'var(--veu2)' } },
   h1: { fontSize: { default: 31, [bp.compact]: 25, [bp.short]: 25 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
   sub: { marginTop: { default: 6, [bp.phone]: 4 }, color: c.muted, fontSize: { default: 16, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
   quiet: { color: c.faint, display: 'inline-block' }, actions: { display: 'flex', flexShrink: 0, flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 8 },
@@ -68,7 +68,10 @@ interface PageProps<T extends string> {
 }
 
 /** A imagem escolhida pela pessoa tem prioridade sobre a ilustração e o desenho. */
-export const Cover = ({ photo, tone, backdrop }: { backdrop?: CSSProperties | undefined; photo?: string | undefined; tone: number }) => <div data-cobre data-desenho={backdrop && '--chao' in backdrop ? '' : undefined} {...(!photo && { 'data-mar': 'capa', style: backdrop })} {...stylex.props(s.cover, !photo && PAPERS[tone])}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : null}</div>;
+export function Cover({ photo, tone, backdrop }: { backdrop?: CSSProperties | undefined; photo?: string | undefined; tone: number }) {
+  useMark('data-capa-foto', !!photo);
+  return <div data-cobre data-desenho={backdrop && '--chao' in backdrop ? '' : undefined} {...(!photo && { 'data-mar': 'capa', style: backdrop })} {...stylex.props(s.cover, !photo && PAPERS[tone])}>{photo ? <div data-capa {...stylex.props(s.coverPhoto)}><Photo id={photo} lazy={false} /></div> : null}</div>;
+}
 const cls = (name: string, p: { className?: string }) => ({ ...p, className: `${name} ${p.className ?? ''}`.trim() });
 /** Um subtítulo cortado a meio não diz nada: ou cabe na barra, ou sai. */
 const fits = (el: HTMLElement | null) => { if (!el || typeof ResizeObserver === 'undefined') return; const look = () => { const all = document.createRange(); all.selectNodeContents(el); el.dataset.corta = ''; /* ao meio píxel: arredondado, uma letra a menos passava */ if (el.scrollWidth <= el.clientWidth && all.getBoundingClientRect().right <= el.getBoundingClientRect().right + .1) delete el.dataset.corta; }, eye = new ResizeObserver(look), words = new MutationObserver(look); look(); eye.observe(el); if (el.parentElement) eye.observe(el.parentElement); void document.fonts?.ready.then(look); words.observe(el, { childList: true, characterData: true, subtree: true }); return () => { eye.disconnect(); words.disconnect(); }; };

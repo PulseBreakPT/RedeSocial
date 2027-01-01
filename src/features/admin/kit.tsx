@@ -17,7 +17,7 @@ export const TINTA = { '--ink': c.ink, '--second': c.second, '--muted': c.muted,
 export const SectionTitleContext=createContext('');
 export const Panel = ({ title, sub, action, calm, dark, children }: { /** O cartão principal da página, a preto. */ dark?: boolean; title: string; sub?: ReactNode; action?: ReactNode; calm?: boolean; children: ReactNode }) => {
  const duplicate=useContext(SectionTitleContext)===title;
- return <section aria-label={title} className={`a-panel ${calm ? 'a-calm' : ''} ${dark ? `a-noite ${stylex.props(night).className ?? ''}` : ''}`}>{(!duplicate||sub||action)&&<header className="a-head"><div>{!duplicate&&<h3 className="a-h2">{title}</h3>}{sub&&<Text kind="muted">{sub}</Text>}</div>{action}</header>}{children}</section>;
+ return <section aria-label={title} data-breu={dark || undefined} className={`a-panel ${calm ? 'a-calm' : ''} ${dark ? `a-noite ${stylex.props(night).className ?? ''}` : ''}`}>{(!duplicate||sub||action)&&<header className="a-head"><div>{!duplicate&&<h3 className="a-h2">{title}</h3>}{sub&&<Text kind="muted">{sub}</Text>}</div>{action}</header>}{children}</section>;
 };
 /** Números soltos, sem caixas à volta. */
 export const Facts = ({ list }: { list: (readonly [string, ReactNode, string?])[] }) => <dl className="a-facts">{list.map(([name, value, note]) => <div key={name} className="a-fact"><dt className="a-dt">{name}</dt><dd className="a-dd">{value}</dd>{note && <dd className="a-note" style={{ margin: 0 }}>{note}</dd>}</div>)}</dl>;

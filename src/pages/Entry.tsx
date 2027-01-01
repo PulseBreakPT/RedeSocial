@@ -1,5 +1,6 @@
 import {remotePath} from '../api/reviewScope';
 import lua from '../art/marca/simbolo-noite.svg?no-inline';
+import sol from '../art/marca/simbolo-dia.svg?no-inline';
 import { TERMS } from '../../core/termsVersion';
 import { BirthDay } from '../ui/When';
 import * as stylex from '@stylexjs/stylex';
@@ -14,7 +15,7 @@ import { t } from '../lib/i18n';
 import { firstName, fold, inThrees, tidyPhone } from '../lib/util';
 import { ONLINE_SAFETY_REMINDER } from '../legal/onlineSafety';
 import { kept, useKeep } from '../lib/view';
-import { saving } from '../lib/prefs';
+import { saving, tone } from '../lib/prefs';
 import { bp, c } from '../theme/tokens.stylex';
 import { answer, usePending } from '../ui/ask';
 import { Avatar, Button, Field, Icon } from '../ui/controls';
@@ -155,7 +156,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   return (
     <div {...stylex.props(s.page)} data-lado={lado}>
       <div className="x-palco" data-leve={saving() || undefined}>
-        <div className="x-assinatura">{saving() ? <Mark size={44} /> : <img data-marca src={lua} width={44} height={44} alt="" />}<Wordmark /></div>
+        <div className="x-assinatura">{saving() ? <Mark size={44} /> : <img data-marca src={tone() === 'dark' ? lua : sol} width={44} height={44} alt="" />}<Wordmark /></div>
         <h1><span className="x-veu"><span>Uma conversa </span></span><em className="x-veu"><span>puxa outra.</span></em></h1>
         {/* Só decora: uma conversa que acaba em encontro marcado. */}
         <div className="en-cena" aria-hidden="true">{[['M', 'Quem vem jantar no sábado?', 0], ['', 'Eu. Levo a sobremesa.', 1], ['R', 'Já somos seis.', 0]].map(([who, k, me]) => <p key={k} data-eu={me || undefined}>{who && <i>{who}</i>}<span>{k}</span></p>)}

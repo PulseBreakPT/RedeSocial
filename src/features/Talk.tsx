@@ -7,7 +7,7 @@ import type { Chat } from '../../core/types';
 import { useGet } from '../api/queries';
 import { typing } from '../layout/live';
 import { t } from '../lib/i18n';
-import { deckTheme, liquid, night } from '../theme/themes';
+import { deckTheme, liquid,  } from '../theme/themes';
 import { c } from '../theme/tokens.stylex';
 import { Button, Go, Icon, IconButton, iconLink } from '../ui/controls';
 import { Faces } from '../ui/Faces';
@@ -21,7 +21,7 @@ import { bloom } from '../ui/bloom';
 import './desk.css';
 
 export const DESK = { ...INK, '--deck': c.deck, '--solid': c.solid, '--on-solid': c.onSolid, '--float': c.float } as CSSProperties;
-const deck = stylex.props(deckTheme).className ?? '', dark = stylex.props(night).className ?? '', agua = stylex.props(liquid).className ?? '';
+const deck = stylex.props(deckTheme).className ?? '', dark = stylex.props(deckTheme).className ?? '', agua = stylex.props(liquid).className ?? '';
 const usual = (x: Chat) => !x.request && !x.archived && !x.locked;
 
 type Seen = 'todas' | 'porler' | 'grupos';

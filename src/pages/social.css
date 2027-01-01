@@ -5,7 +5,7 @@
   --azul: light-dark(var(--marca), #aec1f7);
   --apoio: light-dark(#595d65, #c0c5d1);
 }
-/* O palco: preto nos dois temas, em L com o menu do lado. Só o que está escolhido leva azul. */
+/* O palco: a cor da moldura, em L com o menu do lado. Só o que está escolhido leva azul. */
 header[data-area], header[data-barra] {
   background: var(--m);
   &::before, &::after { content: none; }

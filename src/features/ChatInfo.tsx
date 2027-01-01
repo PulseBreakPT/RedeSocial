@@ -12,7 +12,7 @@ import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { pick, send } from '../lib/media';
 import { KINDS, REACTION } from '../lib/reactions';
 import { absolute, ago, clip, clock, fold, fullDate, plural } from '../lib/util';
-import { night } from '../theme/themes';
+import { deckTheme } from '../theme/themes';
 import { bp, c } from '../theme/tokens.stylex';
 import { INK } from './ink';
 import { ask } from '../ui/ask';
@@ -89,7 +89,7 @@ function useTwin(done: () => void) {
 }
 const TABS = [['media', 'Imagens e vídeos', ImageIcon], ['audio', 'Áudio', Mic], ['ficheiros', 'Ficheiros', FileText], ['ligacoes', 'Ligações', Link2]] as const;
 /** O mesmo na janela e na coluna ao lado da conversa. */
-export function ChatDetails({ id, onClose, side }: { id: string; onClose: () => void; /** Na coluna ao lado: a cara fica no preto da cabeça da conversa. */ side?: boolean }) {
+export function ChatDetails({ id, onClose, side }: { id: string; onClose: () => void; /** Na coluna ao lado: a cara fica na cor da cabeça da conversa. */ side?: boolean }) {
   const navigate = useNavigate(), me = useMe(), { data: chat, isError: chatError } = useGet('getChat', { id }), sharedAllowed = !!chat && !chat.secret && !chatError, { data: shared, isError: sharedError } = useGetIf(sharedAllowed, 'getShared', { id }), [tab, setTab] = useState<(typeof TABS)[number][0]>('media'), [seek, setSeek] = useState(''), has = (k: string) => fold(k).includes(fold(seek.trim())), files = shared?.files.filter((f) => has(f.name ?? '')), links = shared?.links.filter(has), up = useDo('updateChat'), add = useDo('addToChat'), role = useDo('setChatPerson'), unlink = useDo('linkChat'), invite = useDo('inviteLink'), reply = useDo('answerJoin'), [days, setDays] = useState('0'), set = useDo('setChat'), mark = useDo('setMyTag'), twin = useTwin(onClose); if (!chat) return null;
   const team = chat.isGroup && !chat.group && !chat.secret, tag = chat.tags?.[me.id], own = chat.admin && chat.isGroup && !chat.group, p = chat.isGroup ? undefined : chat.people[0], theirs = !!p && !!chat.guard && !chat.guardMine;
   const acts = (x: Person): Items => [{ label: t('Pôr a administrar'), icon: Crown, run: () => role.mutate({ id, who: x.id, do: 'admin' }) }, { label: t('Tirar da administração'), icon: Crown, run: () => role.mutate({ id, who: x.id, do: 'tirarAdmin' }) }, chat.own && x.id !== me.id && { label: t('Passar a conversa a esta pessoa'), icon: Crown, run: async () => { if (await ask({ title: t('Passar a conversa a {name}?', { name: x.name }), text: t('Passa a mandar na conversa. Tu continuas a administrar.'), yes: t('Passar') })) role.mutate({ id, who: x.id, do: 'dono' }); } }, { label: t('Tirar da conversa'), icon: UserMinus, danger: true, run: () => role.mutate({ id, who: x.id, do: 'remover' }) }];
@@ -101,7 +101,7 @@ export function ChatDetails({ id, onClose, side }: { id: string; onClose: () => 
   const nothing = <Text kind="muted">{t('Ainda não há nada.')}</Text>;
   return (
     <div className="x-dados" data-lado={side || undefined}>
-      <div className={`x-ficha ${stylex.props(night).className ?? ''}`} style={INK}><ChatFace chat={chat} size={128} presence /><strong>{chat.name}</strong><span>{chat.about || (p ? [p.online ? t('Está por cá') : `@${p.handle}`, p.city].filter(Boolean).join(', ') : plural(chat.members, 'pessoa', 'pessoas'))}</span>
+      <div className={`x-ficha ${stylex.props(deckTheme).className ?? ''}`} style={INK}><ChatFace chat={chat} size={128} presence /><strong>{chat.name}</strong><span>{chat.about || (p ? [p.online ? t('Está por cá') : `@${p.handle}`, p.city].filter(Boolean).join(', ') : plural(chat.members, 'pessoa', 'pessoas'))}</span>
         <div className="x-gestos">{canCall(chat) && <><Act icon={Phone} label={t('Ligar')} run={() => { onClose(); call({ kind: 'chamada', chat: id }); }} /><Act icon={Video} label={t('Vídeo')} run={() => { onClose(); call({ kind: 'chamada', chat: id, video: true }); }} /></>}{p && <Go to={`/perfil/${p.handle}`} onClick={onClose}><span><Icon as={UserRound} /></span>{t('Perfil')}</Go>}<Act icon={Search} label={t('Procurar')} run={() => podeProcurar(chat) && location.pathname.endsWith(`/${id}`) ? (onClose(), procurar.set(id)) : show((close) => <SearchIn chat={chat} onClose={close} />)} /><Act icon={chat.muted ? BellOff : Bell} label={chat.muted ? t('Calada') : t('Silenciar')} on={!!chat.muted} run={() => { if (chat.muted) fire('setChat', { id, muted: 0 }); else show((close) => <Mute id={id} onClose={close} />); }} /></div>
       </div>
       <div className="x-corpo" style={INK}>

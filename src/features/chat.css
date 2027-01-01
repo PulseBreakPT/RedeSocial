@@ -76,6 +76,6 @@
 /* Autocolantes de palavras: papel de cor, rebordo branco e um nadinha tortos. */
 .b-colante { display: inline-block; width: fit-content; overflow: hidden; border: 3px solid #fff; border-radius: 16px; padding: 8px 16px; color: #fff; font-size: 25px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; box-shadow: 0 1px 2px #11111129, 0 6px 16px #1111111f; rotate: -2deg; }
 p.b-colante { margin: 8px 4px; }
-/* A conversa encaixa na mesma moldura preta. */
-[data-corpo] [data-peca~=caixa], [data-mesa]:has(> [data-corpo] > [data-peca~=caixa]) { border-radius: 0; background: #0f1117; }
-[data-pagina-conversa]:not([data-nenhuma]) { overflow: clip; background: #0f1117; }
+/* A conversa encaixa na mesma moldura. */
+[data-corpo] [data-peca~=caixa], [data-mesa]:has(> [data-corpo] > [data-peca~=caixa]) { border-radius: 0; background: var(--m); }
+[data-pagina-conversa]:not([data-nenhuma]) { overflow: clip; background: var(--m); }

@@ -9,7 +9,7 @@ import { useDo, useGet } from '../api/queries';
 import { locale, t } from '../lib/i18n';
 import { firstName, plural, toLocal } from '../lib/util';
 import { ask } from '../ui/ask';
-import { night } from '../theme/themes';
+import { deckTheme } from '../theme/themes';
 import { Area, Avatar, Button, Card, Empty, Field, Heading, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Chips, Line, Menu, Pad, Progress, Stack, Tag, Text, Wrong } from '../ui/kit';
@@ -47,10 +47,10 @@ export function Capsules({ at }: { at?: string | undefined }) {
   return <><Card><Pad><Heading action={<Button variant="primary" small icon={Plus} onClick={() => openCapsule()}>{t('Criar cápsula')}</Button>}>{t('Cápsulas do tempo')}</Heading></Pad></Card>{shut.length > 0 && <div className="y-capsulas">{shut.map((c) => <Shut key={c.id} c={c} />)}</div>}{list.filter((c) => c.opened).map((c) => <One key={c.id} c={c} />)}</>;
 }
 const Leave = ({ c }: { c: Capsule }) => { const leave = useDo('leaveCapsule'), n = c.with.length + 1; return <Menu label={t('Opções da cápsula')} items={[{ label: n > 1 ? t('Sair da cápsula') : t('Apagar cápsula'), icon: LogOut, danger: true, run: async () => { if (await ask({ title: n > 1 ? t('Sair da cápsula?') : t('Apagar cápsula?'), text: t('O que lá puseste desaparece.'), yes: n > 1 ? t('Sair') : t('Apagar'), danger: true })) leave.mutate({ id: c.id }); } }]} />; };
-/** Fechada: preta, com o tempo que falta em grande e quem já lá pôs alguma coisa. */
+/** Fechada: destacada, com o tempo que falta em grande e quem já lá pôs alguma coisa. */
 function Shut({ c }: { c: Capsule }) {
   const days = Math.max(1, Math.ceil((c.open - Date.now()) / 864e5)), months = Math.round(days / 30.4), [n, word] = days < 60 ? [days, days === 1 ? 'dia' : 'dias'] : months < 24 ? [months, 'meses'] : [Math.round(days / 365), 'anos'];
-  return <section aria-label={c.title} className={`y-capsula ${stylex.props(night).className ?? ''}`} style={INK}><header><span aria-hidden><Icon as={Lock} size={20} /></span>{t('Abre a {date}', { date: when(c.open) })}</header><div className="y-opcoes"><Leave c={c} /></div>
+  return <section aria-label={c.title} className={`y-capsula ${stylex.props(deckTheme).className ?? ''}`} style={INK}><header><span aria-hidden><Icon as={Lock} size={20} /></span>{t('Abre a {date}', { date: when(c.open) })}</header><div className="y-opcoes"><Leave c={c} /></div>
     <p className="y-conta"><b>{n}</b>{t(word)}</p>
     <footer><div><h2>{c.title}</h2><p>{c.from.length ? t('Já lá está alguma coisa de {names}.', { names: c.from.map((p) => (p.friendship === 'eu' ? t('ti') : firstName(p.name))).join(', ') }) : t('Ainda não tem nada.')}</p></div><Progress label={t('Tempo que já passou')} value={(Date.now() - c.at) / (c.open - c.at)} /><Button full icon={Plus} onClick={() => openCapsule(c)}>{c.added ? t('Juntar mais') : t('Juntar a tua parte')}</Button></footer></section>;
 }

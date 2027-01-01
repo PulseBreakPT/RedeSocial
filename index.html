@@ -28,14 +28,13 @@
       [data-abertura] > * { position: absolute; display: none }
       [data-abertura] .a-meio { inset: 0; place-content: center; justify-items: center; gap: 18px; font-size: 39px }
       [data-abertura] .a-meio { color-scheme: dark }
-      [data-abertura] .a-marca { color-scheme: dark }
       [data-abre=marca] .a-meio { display: grid }
-      [data-abre~=escura] [data-abertura] { --chao: #050608; --cartao: #171a21; --traco: #2b2f3a }
+      html[data-abre~=escura] { color-scheme: dark; --moldura: #0b0d12; --letra: #f8f9fc; --chao: #050608; --cartao: #13151c; --traco: #2b2f3a; --peca: #1b1e27 }
       /* A marca abre na cor do arranque da aplicação Android; a moldura já é a do site. */
-      html[data-abre^=dentro]:not([class]), [data-abre^=dentro] [data-abertura] { background: #0f1117 }
+      html[data-abre^=dentro]:not([class]), [data-abre^=dentro] [data-abertura] { background: var(--moldura, #fff); color: var(--letra, #14171f) }
       [data-abre^=dentro] :is(.a-marca, .a-folha, .a-barra) { display: flex }
       [data-abertura] .a-marca { left: 20px; top: 14px; align-items: center; gap: 12px; height: 36px }
-      [data-abertura] .a-folha { inset: 210px 0 0 252px; flex-direction: column; gap: 12px; padding: 24px clamp(24px, 4vw, 40px); border-radius: 24px 0 0 0; background: var(--chao, #eff1f6) }
+      [data-abertura] .a-folha { inset: 210px 0 0 252px; flex-direction: column; gap: 12px; padding: 24px clamp(24px, 4vw, 40px); border-radius: 24px 0 0 0; background: var(--chao, #edf1f8) }
       [data-abre~=inicio] .a-folha { top: 288px }
       [data-abertura] .a-barra { left: 12px; top: 70px; width: 228px; height: 44px; border-radius: 99px; background: #2a5cea }
       [data-abertura] .a-linha { flex: none; height: 140px; max-width: 640px; border-radius: 16px; background: linear-gradient(var(--traco, #ededed) 0 0) 84px 36px / 38% 12px no-repeat, linear-gradient(var(--traco, #ededed) 0 0) 24px 88px / calc(100% - 48px) 12px no-repeat, radial-gradient(circle 22px at 46px 46px, var(--traco, #ededed) 98%, #0000) var(--cartao, #fff) no-repeat }
@@ -51,7 +50,7 @@
         [data-abertura] .a-marca, [data-abre~=estreita] .a-marca { left: clamp(16px, 4.6vw - 4px, 40px) }
         [data-abertura] .a-marca span, [data-abre~=estreita] .a-marca span { display: none }
         [data-abertura] .a-folha, [data-abre~=estreita] .a-folha { left: 0 }
-        [data-abertura] .a-barra, [data-abre~=estreita] .a-barra { left: 50%; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100% - 24px); max-width: 460px; height: 60px; translate: -50%; border-radius: 24px; background: #0f1117; box-shadow: 0 12px 28px -12px #11111173 }
+        [data-abertura] .a-barra, [data-abre~=estreita] .a-barra { left: 50%; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100% - 24px); max-width: 460px; height: 60px; translate: -50%; border-radius: 24px; background: var(--peca, #fff); box-shadow: 0 12px 28px -12px #1b2a5573 }
         [data-abertura] .a-barra::before { content: ""; position: absolute; inset: 4px calc(50% - 26px); border-radius: 16px; background: #2a5cea }
       }
       @media (max-width: 640px) {

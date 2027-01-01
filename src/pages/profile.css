@@ -1,11 +1,11 @@
 /* Só do perfil. O que as entradas têm em comum está em entrada.css. */
 [data-area=perfil] .c-diz > div:last-child > [data-numeros] { width: 100%; min-width: min(440px, 100%); margin-top: 8px; }
-[data-area=perfil] .c-diz button > span:last-child:has(> svg) { color: #b6c7ff; }
+[data-area=perfil] .c-diz button > span:last-child:has(> svg) { color: light-dark(#1f49c8, #b6c7ff); }
 .p-quem { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; font-weight: 500; }
-.p-aqui { display: inline-flex; align-items: center; gap: 8px; color: #6fe3a1; font-weight: 700; }
+.p-aqui { display: inline-flex; align-items: center; gap: 8px; color: light-dark(#0f6a3b, #6fe3a1); font-weight: 700; }
 .p-aqui::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-[data-area=perfil] .x-frase { padding: 0 16px; gap: 8px; font-size: 14px; letter-spacing: 0; background: #ffffff1f; border-radius: 99px; }
-[data-area=perfil] .x-frase:hover { background: #ffffff33; text-decoration: none; }
+[data-area=perfil] .x-frase { padding: 0 16px; gap: 8px; font-size: 14px; letter-spacing: 0; background: var(--veu2); border-radius: 99px; }
+[data-area=perfil] .x-frase:hover { background: var(--veu1); text-decoration: none; }
 /* No computador a nota fica por baixo da cara; no telemóvel, ao lado. */
 @media (min-width: 641px) {
   [data-area=perfil] [data-lead] { display: grid !important; justify-items: center; gap: 8px; }
@@ -15,10 +15,10 @@
   [data-area=perfil] ~ div .m-puxar { display: none; }
 }
 /* Os números leem-se de uma vez, em casas iguais. */
-[data-numeros] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); max-width: 480px; border-radius: 16px; background: #ffffff1a; overflow: hidden; }
-[data-numeros] > * { padding: 8px 4px; text-align: center; font-size: 13px; white-space: nowrap; color: #ffffffd9; border-radius: 0; }
-[data-numeros] > :where(:not(:first-child)) { box-shadow: -1px 0 #ffffff1f; }
-[data-numeros] > button:hover { background: #ffffff1f; }
+[data-numeros] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); max-width: 480px; border-radius: 16px; background: var(--veu1); overflow: hidden; }
+[data-numeros] > * { padding: 8px 4px; text-align: center; font-size: 13px; white-space: nowrap; color: var(--t2); border-radius: 0; }
+[data-numeros] > :where(:not(:first-child)) { box-shadow: -1px 0 var(--fio); }
+[data-numeros] > button:hover { background: var(--veu2); }
 [data-numeros] > button:focus-visible { outline-offset: -3px; }
 
 /* As fotografias da pessoa a encher a entrada, quando não escolheu uma capa. */

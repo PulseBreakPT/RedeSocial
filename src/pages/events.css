@@ -21,10 +21,10 @@
 .x-encontro::before { top: calc(var(--r) * -1.25); } .x-encontro::after { bottom: calc(var(--r) * -1.25); }
 /* As duas semanas que aí vêm, no palco: um dia por peça, azul no escolhido. */
 .q-semana .x-semana { gap: 8px; }
-.q-semana .x-semana button { flex: 1 0 64px; padding: 8px 0; border-radius: 16px; background: #ffffff0f; color: #fff; }
-.q-semana .x-semana button[data-ha] { background: #ffffff24; } .q-semana .x-semana button:not([aria-pressed=true]):hover { background: #ffffff33; }
+.q-semana .x-semana button { flex: 1 0 64px; padding: 8px 0; border-radius: 16px; background: var(--veu1); color: var(--t); }
+.q-semana .x-semana button[data-ha] { background: var(--veu2); } .q-semana .x-semana button:not([aria-pressed=true]):hover { background: var(--veu2); }
 .q-semana .x-semana [aria-pressed=true] { background: var(--marca); }
-.q-semana .x-semana b { font: 700 25px/1.1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.05em; } .q-semana .x-semana [data-ha] i { background: #fff; }
+.q-semana .x-semana b { font: 700 25px/1.1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.05em; } .q-semana .x-semana [data-ha] i { background: var(--t); }
 @media (max-width: 1240px) { .x-encontro { grid-template-columns: 132px minmax(0, 1fr); gap: 0 16px; } .x-encontro > :nth-child(2) { padding-bottom: 8px; } .x-encontro > .q-talao { grid-row: span 3; } .x-encontro > :nth-child(n + 3) { padding-bottom: 12px; } }
 @media (max-width: 640px) {
   .x-encontro { grid-template-columns: 92px minmax(0, 1fr); gap: 0 12px; padding-right: 16px; } .x-encontro::before, .x-encontro::after { left: calc(91px - var(--r)); }
@@ -40,7 +40,7 @@
 /* Os encontros por alturas. */
 .e-altura { display: grid; gap: 8px; } .e-altura > h2 { padding: 12px 4px 0; font-size: 20px; line-height: 1.2; letter-spacing: -.035em; }
 /* Quanto falta, em grande. */
-.e-falta .x-falta { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; margin: 0; padding: 16px 0; border: 0; } .e-falta .x-falta > span { display: grid; justify-items: center; gap: 4px; } .e-falta .x-falta > span:where(:not(:first-of-type)) { box-shadow: inset 1px 0 #2b2f3a; } .e-falta .x-falta b { color: #fff; font: 700 39px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; font-variant-numeric: tabular-nums; } .e-falta .x-falta small { color: #c0c5d1; font-size: 14px; font-weight: 600; }
+.e-falta .x-falta { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; margin: 0; padding: 16px 0; border: 0; } .e-falta .x-falta > span { display: grid; justify-items: center; gap: 4px; } .e-falta .x-falta > span:where(:not(:first-of-type)) { box-shadow: inset 1px 0 #2b2f3a; } .e-falta .x-falta b { color: var(--t); font: 700 39px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; font-variant-numeric: tabular-nums; } .e-falta .x-falta small { color: var(--t2); font-size: 14px; font-weight: 600; }
 /* O que é preciso saber, em blocos. */
 .e-factos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0 16px; margin: 8px 0 12px; } .e-factos li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--edge); color: var(--ink); } .e-factos i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; color: var(--second); } .e-factos li > span { flex: 1; min-width: 0; } .e-factos b { display: block; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; } .e-factos b::first-letter { text-transform: uppercase; } .e-factos small { display: block; color: var(--second); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; } .e-factos em { display: block; height: 6px; margin-top: 8px; overflow: hidden; border-radius: 99px; background: var(--edge); } .e-factos em span { display: block; height: 100%; min-width: 6px; border-radius: 99px; background: #2a5cea; }
 .e-conta { font-size: 16px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }

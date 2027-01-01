@@ -125,7 +125,7 @@ export function Viewer({ reels: live, start, onClose }: { reels: Reel[]; start: 
     onPointerCancel: done,
   };
   return createPortal(
-    <dialog ref={ref} aria-label={t('História de {name}', { name: reel.author.name })} className={`h-ecra ${stylex.props(night).className ?? ''}`} data-puxa={pull > 0 || undefined} style={pull ? { backgroundColor: `rgb(15 17 23 / ${Math.max(0.3, 1 - pull / 500)})` } : undefined} onClose={(e) => { if (e.target === e.currentTarget) close(); }}
+    <dialog ref={ref} data-breu aria-label={t('História de {name}', { name: reel.author.name })} className={`h-ecra ${stylex.props(night).className ?? ''}`} data-puxa={pull > 0 || undefined} style={pull ? { backgroundColor: `rgb(15 17 23 / ${Math.max(0.3, 1 - pull / 500)})` } : undefined} onClose={(e) => { if (e.target === e.currentTarget) close(); }}
       onKeyDown={(e) => { if (/INPUT|TEXTAREA/.test((e.target as HTMLElement).tagName)) return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); if (e.key === ' ' && e.target === e.currentTarget) { e.preventDefault(); setFrozen((p) => !p); } }}>
       <span aria-hidden className="h-luz" style={ground(story.tone, true)} />
       <div className="h-trio" data-lista={list || undefined} data-com-fila={reels.length > 1 || undefined}>

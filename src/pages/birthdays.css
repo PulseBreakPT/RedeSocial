@@ -1,10 +1,10 @@
 /* O próximo a fazer anos, no palco: a cara, os dias que faltam em grande e o nome. */
-.q-proximo-ano { display: flex; align-items: center; gap: 16px; padding: 12px 0 16px; border-radius: 16px; color: #fff; }
+.q-proximo-ano { display: flex; align-items: center; gap: 16px; padding: 12px 0 16px; border-radius: 16px; color: var(--t); }
 .q-proximo-ano > b { font: 700 95px/.9 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
 .q-proximo-ano > span:last-child { display: grid; gap: 4px; min-width: 0; }
 .q-proximo-ano strong { max-width: 16ch; font: 700 25px/1.15 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.04em; text-wrap: balance; }
-.q-proximo-ano small { color: #ffffffb3; font-size: 16px; }
-.q-proximo-ano:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.q-proximo-ano small { color: var(--t2); font-size: 16px; }
+.q-proximo-ano:focus-visible { outline: 2px solid var(--t); outline-offset: 4px; }
 /* O dia em grande à frente da cara. */
 .q-dia { flex: none; width: 56px; color: light-dark(#14171f, #fff); font: 700 39px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; text-align: right; font-variant-numeric: tabular-nums; }
 [data-peca=mes] h2 { font-size: 31px; letter-spacing: -.05em; }

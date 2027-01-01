@@ -1,5 +1,5 @@
 /* Nós os dois: a cena prende-se ao ecrã e, enquanto se desce, as caras juntam-se, aparece o tempo de amizade e as contas enchem-se. Sem suporte, ou com menos movimento, está tudo à vista e nada se prende. */
-.n-cena { margin: 12px 16px; border-radius: 24px; background: light-dark(#14171f, #1d2029); color: #fff; }
+.n-cena { margin: 12px 16px; border-radius: 24px; background: light-dark(#1f49c8, #1d2029); color: #fff; }
 .n-palco { overflow: clip; display: grid; align-content: center; justify-items: center; gap: 16px; padding: 24px 16px; border-radius: 24px; text-align: center; }
 .n-caras { display: flex; } .n-caras > span { border-radius: 50%; box-shadow: 0 0 0 4px light-dark(#14171f, #1d2029); } .n-caras > span:where(:not(:first-of-type)) { margin-left: -16px; }
 /* Quando as caras se juntam, acende-se uma luz por trás delas. */
@@ -27,5 +27,5 @@
 } }
 @keyframes n-luz { from { opacity: 0; } } @keyframes n-eu { from { transform: translateX(-34vw) scale(.7); opacity: .2; } } @keyframes n-tu { from { transform: translateX(34vw) scale(.7); opacity: .2; } } @keyframes n-vem { from { opacity: 0; transform: translateY(32px); } } @keyframes n-enche { from { transform: scaleX(0); } }
 .x-par { display: flex; align-self: end; }
-.x-par > * { border-radius: 50%; box-shadow: 0 0 0 4px #0f1117; }
+.x-par > * { border-radius: 50%; box-shadow: 0 0 0 4px var(--m); }
 .x-par > :where(:not(:first-child)) { margin-left: -16px; }

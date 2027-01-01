@@ -4,27 +4,27 @@ header[data-entrada] {
   position: relative; margin-top: calc(-1 * var(--alto)); padding-top: var(--alto); overflow: clip;
 }
 [data-entrada] [data-cobre] { animation: none !important; }
-[data-entrada] [data-cobre]::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, #0f1117e6 8%, #0f111726 100%), linear-gradient(#0f111700 40%, #0f1117d9); }
+[data-entrada] [data-cobre]::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, light-dark(#fffffff2, #0b0d12e6) 8%, light-dark(#ffffffbf, #0b0d1226) 100%), linear-gradient(#0000 40%, light-dark(#ffffffd9, #0b0d12d9)); }
 [data-entrada] [data-cobre]:has([data-capa])::before { background: linear-gradient(#0f1117b3, #0f111780 24%, #0f1117d9 52%, #0f1117f2 88%); }
 [data-entrada] :is([data-cabecalho], [data-vistas]) { position: relative; z-index: 2; }
-[data-entrada] [data-cabecalho] { color: #fff; align-items: flex-end; gap: 16px; padding: 16px 0 24px; }
+[data-entrada] [data-cabecalho] { color: var(--t); align-items: flex-end; gap: 16px; padding: 16px 0 24px; }
 [data-entrada] [data-ficha] { align-items: center; gap: 24px; }
 [data-entrada] .c-diz h1 { font-size: 31px; line-height: 1.05; }
-[data-entrada] .c-diz > div { max-width: none; margin-top: 8px; color: #ffffffd9; font-size: 16px; }
+[data-entrada] .c-diz > div { max-width: none; margin-top: 8px; color: var(--t2); font-size: 16px; }
 [data-entrada] .c-diz > div:last-child:not(.c-lado):has(> :is(div, span):not(:last-child)) { display: grid; justify-items: start; gap: 8px; }
-[data-entrada] .c-diz nav :is(a, svg) { color: #ffffffb3; }
-.p-frase { max-width: 48ch; color: #fff; font: 600 20px/1.35 Manrope, sans-serif; letter-spacing: -.02em; white-space: pre-line; overflow-wrap: anywhere; }
+[data-entrada] .c-diz nav :is(a, svg) { color: var(--t2); }
+.p-frase { max-width: 48ch; color: var(--t); font: 600 20px/1.35 Manrope, sans-serif; letter-spacing: -.02em; white-space: pre-line; overflow-wrap: anywhere; }
 
 /* As ações são todas da mesma família. */
 [data-entrada] [data-dividir] { flex-wrap: nowrap; gap: 8px; }
 [data-entrada] [data-dividir] :is(button, a):not([role=menuitem], [role=menuitemcheckbox], [role=menuitemradio]) { min-height: 40px; border-radius: 12px; }
-[data-entrada] [data-dividir] > :is(button, span > button)[aria-label], [data-entrada] [data-dividir] > span > button[aria-label] { min-width: 40px; background-color: #ffffff1f; }
+[data-entrada] [data-dividir] > :is(button, span > button)[aria-label], [data-entrada] [data-dividir] > span > button[aria-label] { min-width: 40px; background-color: var(--veu2); }
 
-/* A barra do topo pertence à entrada: transparente no cimo, preta assim que se desliza. */
+/* A barra do topo pertence à entrada: transparente no cimo, da cor da moldura assim que se desliza. */
 @supports (animation-timeline: scroll()) {
   html[data-com-entrada] header[data-barra] { animation: p-barra linear both; animation-timeline: scroll(root); animation-range: 0 120px; }
 }
-@keyframes p-barra { from { background-color: #0f111700; } to { background-color: #0f1117; } }
+@keyframes p-barra { from { background-color: #0000; } to { background: var(--m); } }
 
 /* A cara em tamanho de lista grande: o nome e as ações cabem na mesma altura. */
 @media (min-width: 641px) { [data-entrada] [data-lead] > :first-child { zoom: .75; } }

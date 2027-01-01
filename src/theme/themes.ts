@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { c } from './tokens.stylex';
 
-/** A moldura segue o tema: branca de dia e preta no escuro; o menu lateral é sempre preto (global.css). Só leva o que difere da folha: o resto o createTheme repõe. */
+/** A moldura segue o tema: branca de dia, quase preta à noite. Só leva o que difere da folha: o resto o createTheme repõe. */
 export const deckTheme = stylex.createTheme(c, {
   paper: 'light-dark(#ffffff, #23262f)',
   inset: 'light-dark(#f4f6f9, #23262f)',
@@ -12,7 +12,7 @@ export const deckTheme = stylex.createTheme(c, {
   ink: 'light-dark(#14171f, #f8f9fc)',
   muted: 'light-dark(#565b68, #c4c9d4)',
   faint: 'light-dark(#565b68, #b0b6c3)',
-  soft: 'light-dark(#e0e8fd, #1f2944)',
+  soft: 'light-dark(#e6edff, #1f2944)',
   live: 'light-dark(#0f6a3b, #43cf89)',
   saved: 'light-dark(#8a5200, #f2b93b)',
 });
@@ -20,9 +20,11 @@ export const deckTheme = stylex.createTheme(c, {
 const only = stylex.create({ dark: { colorScheme: 'dark' } });
 export const night = [deckTheme, only.dark];
 
-/** O fundo do menu líquido, para tudo o que nasce dele: janelas, calendários, folhas. É escuro nos dois temas. */
-const water = stylex.createTheme(c, { paper: '#0f1117', wash: '#0f1117', inset: '#1c1f28', hover: '#2a2e39', edge: '#3b3f4b', rule: '#282c36', field: '#8b91a0', ink: '#f4f6f9', second: '#dfe2ea', muted: '#c0c5d1', faint: '#b0b6c3', soft: '#1f2944' });
-export const liquid = [water, only.dark];
+/** A peça que flutua: o menu líquido e tudo o que nasce dele. Branca de dia; à noite, um degrau mais clara do que os cartões. */
+const water = stylex.createTheme(c, { paper: 'light-dark(#ffffff, #1b1e27)', wash: 'light-dark(#ffffff, #1b1e27)', inset: 'light-dark(#f0f4fa, #272b36)', hover: 'light-dark(#e4eaf4, #343947)', edge: 'light-dark(#d5dce8, #434957)', rule: 'light-dark(#e3e8f0, #313541)' });
+export const liquid = water;
+/** A mesma peça por cima de uma história, de um vídeo ou de uma chamada. */
+export const liquidNight = [water, only.dark];
 
 /** Contraste reforçado: textos secundários e contornos mais fortes. */
 export const contrast = stylex.createTheme(c, {

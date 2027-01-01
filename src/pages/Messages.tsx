@@ -19,7 +19,7 @@ import { NextPlan, openCallLinks } from '../features/PlannedCalls';
 import { Page, type Tab } from '../layout/Page';
 import { t } from '../lib/i18n';
 import { fold, plural } from '../lib/util';
-import { night } from '../theme/themes';
+import { deckTheme } from '../theme/themes';
 import { bp, c } from '../theme/tokens.stylex';
 import { Button, Card, Empty, GoButton, hideOnPhone, IconButton } from '../ui/controls';
 import { Menu, SearchField } from '../ui/kit';
@@ -54,8 +54,8 @@ export default function Messages() {
   return (
     <Page title={t('Mensagens')} actions={tools} tabs={tabs} tab={view} onTab={(v: View) => setView(v)} hideHead={!!id} bare style={[s.inner, !!id && s.innerThread]}>
       <Card data-peca="caixa" style={[s.frame, !!id && s.flat]} data-tres={third ? '' : undefined}>
-        <div data-caixa {...stylex.props(wide && night, s.list, !!id && s.offCompact)}>
-          <div data-topo-caixa {...stylex.props(night)} style={INK}>
+        <div data-caixa {...stylex.props(wide && deckTheme, s.list, !!id && s.offCompact)}>
+          <div data-topo-caixa {...stylex.props(deckTheme)} style={INK}>
             <div className="i-topo"><h1>{t('Mensagens')}</h1>{extras}<IconButton label={t('Nova conversa')} icon={SquarePen} onClick={start} /></div>
             <div className="i-procura"><SearchField label={t('Procurar conversa')} value={text} onChange={setText} /><Menu label={t('Ordenar e arrumar')} icon={ArrowDownWideNarrow} items={[...SORTS.map(([id2, label]) => ({ label: t(label), on: sort === id2, run: () => setSort(id2) })), !!list?.length && !gate && view !== 'pedidos' && { label: picked ? t('Deixar de escolher') : t('Escolher várias'), icon: ListChecks, run: () => setPicked(picked ? undefined : []) }, { label: t('Nova lista'), icon: ListPlus, run: () => openList(undefined, (k) => setView(`l:${k}`)) }, !!mine && { label: t('Editar a lista {name}', { name: mine }), icon: Pencil, run: () => openList(mine, (k) => setView(`l:${k}`)) }, !!mine && { label: t('Apagar a lista {name}', { name: mine }), icon: Trash2, danger: true, run: () => void lost.drop(mine) }]} /></div>
             <div className="i-vistas" role="group" aria-label={t('Que conversas mostrar')}>{tabs.map((k) => <button key={k.id} type="button" aria-pressed={view === k.id} onClick={() => setView(k.id)}>{k.label}{!!k.count && <b>{k.count}</b>}</button>)}</div>

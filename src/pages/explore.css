@@ -14,7 +14,7 @@
 [data-mosaico] [data-azulejo=sondagem] { background: light-dark(#e7edff, #212d4a); }
 [data-mosaico] [data-azulejo=sondagem] svg { color: light-dark(#244ec8, #b2c7ff); }
 [data-mosaico] [data-azulejo=texto][data-ilustrar] {
-  color: #fff;
+  color: var(--t);
   background: #19233b;
   box-shadow: none;
   padding: 16px;
@@ -45,8 +45,8 @@
 
 /* Os assuntos são etiquetas numa só linha; «De tudo» só aparece quando há um escolhido, para o tirar. */
 .q-temas .x-temas { gap: 8px; }
-[data-area=explorar] .q-temas .x-temas :is(button, a) { min-height: 44px; padding: 0 16px; border-radius: 99px; background: #ffffff14; color: #fff; font-size: 14px; transition: background-color .24s; }
-[data-area=explorar] .q-temas .x-temas :is(button, a):hover { background: #ffffff24; }
+[data-area=explorar] .q-temas .x-temas :is(button, a) { min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--veu1); color: var(--t); font-size: 14px; transition: background-color .24s; }
+[data-area=explorar] .q-temas .x-temas :is(button, a):hover { background: var(--veu2); }
 [data-area=explorar] .q-temas .x-temas [aria-pressed=true] { background: var(--marca); }
 .q-temas .x-temas li:first-child:has([aria-pressed=true]) { display: none; }
 .q-temas .x-temas i { width: auto; height: auto; margin: 0; } .q-temas .x-temas i svg { width: 20px; height: 20px; }
