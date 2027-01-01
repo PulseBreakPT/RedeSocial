@@ -19,13 +19,14 @@ export interface Table {
 export const shuffle = <V,>(l: V[], upTo: (n: number) => number): V[] => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const k = upTo(i + 1); [a[i], a[k]] = [a[k]!, a[i]!]; } return a; };
 /** Um número que ninguém consegue prever: quem visse a sequência sabia as cartas dos outros. Tira só os bits precisos e, se passar do limite, tira outra vez: todas as cartas têm a mesma sorte. */
 export const luck = (n: number): number => { let mask = 1; while (mask < n - 1) mask = mask * 2 + 1; for (;;) { const v = crypto.getRandomValues(new Uint32Array(1))[0]! & mask; if (v < n) return v; } };
-const next = (g: Table, n = g.turn) => (n + 1) % g.seats.length;
+/** O lugar a seguir; depois do último volta ao primeiro. */
+const after = (n: number, seats: number) => (n + 1 < seats ? n + 1 : 0), next = (g: Table, n = g.turn) => after(n, g.seats.length);
 
 // ---------- sueca ----------
 /** Dá dez cartas a cada lugar. O trunfo é a última carta de quem deu, e começa o lugar a seguir. */
 export function dealSueca(g: Table, rnd = luck): Table {
-  const deck = shuffle(Array.from({ length: 40 }, (_, k) => k), rnd), dealer = g.dealer === undefined ? rnd(4) : (g.dealer + 1) % 4, hands = [0, 1, 2, 3].map((s) => deck.slice(s * 10, s * 10 + 10)), trump = hands[dealer]![9]!;
-  const { last: _l, hand: _h, ...rest } = g; return { ...rest, phase: 'joga', dealer, trump, turn: (dealer + 1) % 4, hands: hands.map((h) => sortHand(h, suitOf(trump))), trick: [], points: [0, 0], tally: g.tally ?? [0, 0] };
+  const deck = shuffle(Array.from({ length: 40 }, (_, k) => k), rnd), dealer = g.dealer === undefined ? rnd(4) : after(g.dealer, 4), hands = [0, 1, 2, 3].map((s) => deck.slice(s * 10, s * 10 + 10)), trump = hands[dealer]![9]!;
+  const { last: _l, hand: _h, ...rest } = g; return { ...rest, phase: 'joga', dealer, trump, turn: after(dealer, 4), hands: hands.map((h) => sortHand(h, suitOf(trump))), trick: [], points: [0, 0], tally: g.tally ?? [0, 0] };
 }
 /** Naipes alternados por cor e o trunfo no fim, para se ler a mão de relance. */
 const sortHand = (h: number[], trump: number) => { const order = [0, 2, 1, 3].filter((s) => s !== trump).concat(trump); return [...h].sort((a, b) => order.indexOf(suitOf(a)) - order.indexOf(suitOf(b)) || b - a); };
