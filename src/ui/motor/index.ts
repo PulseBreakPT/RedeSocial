@@ -3,7 +3,7 @@ import { motor } from '../../lib/motor';
 import { arrive, back, leave as fly } from './flight';
 import { startGlide } from './glide';
 import { lock, watchLock, watchTurns } from './lock';
-import { press, sideways, tapped, widen } from './nav';
+import { press, sideways, tapped } from './nav';
 import { heading, moved, scrolled, startPages, swap, turned } from './pages';
 import { landed, point, regrid, send, theme, trace, watchGrid } from './scenes';
 import { adopt, dragSheet, leave, pressed, watchKeys } from './sheets';
@@ -23,7 +23,7 @@ function changed(list: MutationRecord[]) {
   again.forEach(regrid);
 }
 export function startMotor() {
-  Object.assign(motor, { theme, swap, send, trace, sound, side: widen }); const quiet = { passive: true, capture: true } as const;
+  Object.assign(motor, { theme, swap, send, trace, sound }); const quiet = { passive: true, capture: true } as const;
   addEventListener('click', (e) => { point(e); pressed(e); heading(e); tapped(e); }, quiet); addEventListener('pointerdown', press, quiet); addEventListener('pointerdown', sideways, quiet); addEventListener('contextmenu', (e) => { if ((e.target as Element).closest?.('[data-abas]')) e.preventDefault(); }, true); addEventListener('pointerdown', dragSheet, quiet); addEventListener('pointerdown', measure, quiet); addEventListener('scroll', (e) => { if (e.target === document) { scrolled(); measure(); } }, quiet);
   addEventListener('popstate', back, true); startGlide(); motor.fly = fly; watchKeys(); watchLock(); watchTurns(); startPages(); grids(document.body); document.querySelectorAll<HTMLElement>('dialog[data-folha]').forEach(adopt); new MutationObserver(changed).observe(document.body, { childList: true, subtree: true });
 }

@@ -40,11 +40,10 @@ it('carregar em Início estando lá sobe ao topo; já no topo, atualiza; de outr
   vi.stubGlobal('scrollY', 0); fireEvent.click(home()); await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(1), slow);
   await act(async () => { await router.navigate('/definicoes'); }); fireEvent.click(home()); await screen.findByText('Feed sintético', {}, slow); expect(refresh).toHaveBeenCalledTimes(1);
 }, 45000);
-it('as comunidades com publicações por ver dizem quantas são no menu e na gaveta, que também diz quantos amigos tens', async () => {
-  const { tabs, side } = await open('/definicoes'), group = (id: string, fresh: number) => ({ id, name: `Comunidade ${id}`, joined: true, tone: 0, fresh, friends: [], members: 2 }) as unknown as Group;
+it('as comunidades com publicações por ver dizem quantas são na roda do menu', async () => {
+  const { tabs } = await open('/definicoes'), group = (id: string, fresh: number) => ({ id, name: `Comunidade ${id}`, joined: true, tone: 0, fresh, friends: [], members: 2 }) as unknown as Group;
   await act(async () => { queryClient.setQueryData(q('getGroups').queryKey, [group('a', 3), group('b', 0)]); });
-  expect(await within(side).findByRole('link', { name: 'Comunidade a (3 publicações novas)' }, slow)).toBeTruthy(); expect(within(side).getByRole('link', { name: 'Comunidade b' })).toBeTruthy();
-  fireEvent.click(within(tabs).getByRole('button', { name: /^Menu/ })); const drawer = await screen.findByRole('dialog', { name: 'Menu' }, slow);
-  expect(within(drawer).getByRole('link', { name: 'Comunidade a (3 publicações novas)' })).toBeTruthy(); expect(within(drawer).getByRole('link', { name: 'Comunidade b' })).toBeTruthy();
-  expect(await within(drawer).findByText(/^\d+ amigos?$/, {}, slow)).toBeTruthy(); expect(within(drawer).getByText(/^\d+ seguidor(es)?$/)).toBeTruthy();
+    document.head.insertAdjacentHTML('beforeend','<style>[popover]{display:block!important}</style>');
+  fireEvent.click(within(tabs).getByRole('button', { name: /^Menu/ })); const roda = await screen.findByRole('menu', { name: 'Menu' }, slow);
+  fireEvent.click(await within(roda).findByRole('menuitem', { name: 'Comunidades, 3 publicações novas' }, slow)); for (const k of ['a', 'b']) expect(within(roda).getByRole('menuitem', { name: `Comunidade ${k}` }).getAttribute('href')).toBe(`/grupos/${k}`);
 }, 45000);

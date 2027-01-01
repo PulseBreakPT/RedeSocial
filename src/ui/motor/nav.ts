@@ -1,9 +1,8 @@
 // A barra de baixo e os gestos de lado: encolhe com o scroll, abre atalhos ao manter o dedo, corre-se com o dedo e troca de separador.
-import { flushSync } from 'react-dom';
 import { feel } from '../../lib/touch';
 import { still } from '../motion';
 import { cover, goBack, peek } from './pages';
-import { between, OUT, pace, rubber, SPRING, spring } from './spring';
+import { between, pace, rubber, SPRING, spring } from './spring';
 
 const root = document.documentElement, bar = () => document.querySelector<HTMLElement>('[data-abas]');
 const KINDS = ['inicio', 'explorar', 'criar', 'mensagens', 'menu'] as const;
@@ -34,17 +33,6 @@ export function shrink(reset = false) {
   clearTimeout(stopped); if (want > 0 && want < 1) stopped = setTimeout(() => { want = y > ROOM ? settle(want, way) : 0; fold.to(want); }, 110);
 }
 
-// ---------- menu do computador ----------
-/** O conteúdo passa logo ao tamanho final e desliza até ao sítio, em vez de se refazer a cada passo. */
-export function widen(run: () => void) {
-  const side = document.querySelector<HTMLElement>('[data-lateral]'), page = document.querySelector<HTMLElement>('[data-empurra]:not([data-abas])'); if (!side || !page || still()) return run();
-  const was = page.getBoundingClientRect().left; page.getAnimations().forEach((a) => { if (a.id === 'lateral') a.cancel(); }); flushSync(run); const by = was - page.getBoundingClientRect().left;
-  if (!by) return; const time = { id: 'lateral', duration: 440, easing: OUT };
-  // A abrir, o menu já tem a largura toda e destapa-se. A fechar, a página traz atrás dela uma faixa da cor do menu, para não se ver o fundo.
-  if (by < 0) side.animate([{ clipPath: `inset(0 ${-by}px 0 0)` }, { clipPath: 'inset(0)' }], time); else page.style.boxShadow = `${-by}px 0 0 ${getComputedStyle(side).backgroundColor}`;
-  const a = page.animate([{ transform: `translateX(${by}px)` }, { transform: 'none' }], time); a.onfinish = a.oncancel = () => { page.style.boxShadow = ''; };
-}
-
 // ---------- tocar ----------
 /** O ícone cede ao toque e volta. */
 export function tapped(e: Event) {
@@ -63,7 +51,7 @@ export function press(e: PointerEvent) {
   const nav = bar(), first = (e.target as Element).closest?.<HTMLElement>('[data-abas] > *'); if (!nav || !first || !e.isPrimary || e.button || document.hidden) return;
   const seats = [...nav.children] as HTMLElement[], id = e.pointerId, x0 = e.clientX, y0 = e.clientY; let held = false, slid = false, aim = first;
   const mark = (el?: HTMLElement) => { for (const k of seats) if (k === el) k.dataset.mira = ''; else delete k.dataset.mira; };
-  const wait = setTimeout(() => { if (document.hidden || !first.isConnected) return cancel(); held = true; feel('toque'); if (!still()) first.animate([{ scale: '1' }, { scale: '.88' }, { scale: '1' }], { duration: 360, easing: SPRING }); }, 420);
+  const wait = setTimeout(() => { if (document.hidden || !first.isConnected) return cancel(); held = true; feel('toque'); /* A roda abre já, ainda com o dedo em baixo: arrasta-se até ao que se quer. */ if (KINDS[seats.indexOf(first)] === 'menu') { cancel(); first.click(); return; } if (!still()) first.animate([{ scale: '1' }, { scale: '.88' }, { scale: '1' }], { duration: 360, easing: SPRING }); }, 420);
   const move = (k: PointerEvent) => {
     if (k.pointerId !== id || held) return; if (!slid) { if (Math.hypot(k.clientX - x0, k.clientY - y0) < 14) return; clearTimeout(wait); if (e.pointerType === 'mouse' || Math.abs(k.clientX - x0) < Math.abs(k.clientY - y0)) return done(k); slid = true; unfold(); }
     const el = seats.find((q) => { const r = q.getBoundingClientRect(); return k.clientX >= r.left && k.clientX < r.right; }), over = el && k.clientY > nav.getBoundingClientRect().top - 60 ? el : first; if (over !== aim) { aim = over; feel('toque'); } mark(aim);
@@ -81,7 +69,7 @@ export function press(e: PointerEvent) {
   };
   const done = (k: PointerEvent) => {
     if (k.pointerId !== id) return; cancel(); if (k.type !== 'pointerup' || document.hidden || !first.isConnected) return;
-    if (held) { eat(); const complete = pending(), kind = KINDS[seats.indexOf(first)] ?? 'criar', seat = first.getBoundingClientRect(); if (kind === 'criar') return void import('../../layout/composer-state').then((m) => { if (complete()) m.openComposer(); }, complete); void import('../../layout/Quick').then((m) => { if (complete()) m.openQuick(kind, seat); }, complete); }
+    if (held) { eat(); const complete = pending(), kind = KINDS[seats.indexOf(first)] ?? 'criar', seat = first.getBoundingClientRect(); if (kind === 'criar' || kind === 'menu') return void import('../../layout/composer-state').then((m) => { if (complete()) m.openComposer(); }, complete); void import('../../layout/Quick').then((m) => { if (complete()) m.openQuick(kind, seat); }, complete); }
     // O clique do próprio dedo cai no separador onde começou: espera-se que passe.
     else if (slid) { eat(); if (aim !== first) { const complete = pending(); setTimeout(() => { if (complete() && aim.isConnected) aim.click(); }, 360); } }
   };
