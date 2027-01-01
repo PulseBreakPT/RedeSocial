@@ -1,0 +1,5 @@
+/* A mesa de sons, dentro do tabuleiro das reações da chamada. */
+.ch-mesa { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid #3b3f4b; color: #fff; }
+.ch-mesa-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; } .ch-mesa-topo button { display: flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 8px; border-radius: 99px; color: #c0c5d1; font-size: 13px; font-weight: 500; } .ch-mesa-topo button:hover { background: #2b2f3a; color: #fff; }
+.ch-sons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .ch-sons button { display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; min-height: 64px; border-radius: 12px; background: #2b2f3a; font-size: 12px; font-weight: 600; transition: background-color .24s, scale .24s; } .ch-sons button:hover { background: #3b3f4b; } .ch-sons button:active { scale: .94; } .ch-sons span { font-size: 25px; line-height: 1; }
+@media (prefers-reduced-motion: reduce) { .ch-sons button { transition: none; } }

@@ -1,6 +1,6 @@
 // Contas pequenas sobre texto e reações, sem nada de ecrã, para se poderem experimentar à parte.
 import { fold } from '../../../core/text';
-import type { Message, Reaction } from '../../../core/types';
+import type { Message } from '../../../core/types';
 
 /** Onde aparece o que se procura, sem ligar a acentos nem a maiúsculas. Devolve posições no texto original, para se poder pintar por cima dele. */
 export function trechos(texto: string, procura: string): [number, number][] {
@@ -15,7 +15,7 @@ export function trechos(texto: string, procura: string): [number, number][] {
 
 type Reacoes = Message['reactions'];
 /** As reações como ficam depois deste toque, antes de o servidor responder. Cada pessoa tem só uma: a nova tira a antiga. */
-export function comVontade(l: Reacoes, quero: Reaction | undefined): Reacoes {
+export function comVontade(l: Reacoes, quero: string | undefined): Reacoes {
   const sem = l.map((r) => (r.mine ? { ...r, mine: false, n: r.n - 1 } : r)).filter((r) => r.n > 0 || r.kind === quero);
   if (!quero) return sem;
   return sem.some((r) => r.kind === quero) ? sem.map((r) => (r.kind === quero ? { ...r, mine: true, n: r.n + 1 } : r)) : [...sem, { kind: quero, n: 1, mine: true }];

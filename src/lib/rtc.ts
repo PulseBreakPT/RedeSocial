@@ -99,7 +99,7 @@ export async function enter(w: Wish) {
     const peer=crypto.randomUUID(),queue:Extract<Live,{t:'sinal'}>[]=[];let ready=false,here='';
     stopListening?.();stopListening=onLive(e=>{if(e.t==='sinal'&&e.to===peer){if(ready){if(signalFor(e,here,peer))void receive(e.from,e.data as Data);}else if(queue.length<64)queue.push(e);}if(e.t==='parou'&&e.room===here)void hangUp(true);});
     const room = w.link ? await rpc('enterCallLink', { code: w.link, peer }) : w.room ? await rpc('joinRoom', { id: w.room, peer }) : await rpc('startRoom', { kind, video, peer, ...(w.chat && { chat: w.chat }), ...(w.group && { group: w.group }), ...(w.title && { title: w.title }), ...(w.audience && { audience: w.audience }) }); here = room.id;
-    session.set({ room: room.id, openedAt:Date.now(),kind: room.kind, peer, mic: !!cam?.getAudioTracks().length, video: !!cam?.getVideoTracks().length, remotes: {}, recording: false, quality: 'boa', ...(cam && { cam }) }); joined.set({ id: room.id, small: false, talk: room.kind === 'chamada' || room.kind === 'voz' }); ready = true;
+    session.set({ room: room.id, openedAt:Date.now(),kind: room.kind, peer, mic: !!cam?.getAudioTracks().length, video: !!cam?.getVideoTracks().length, remotes: {}, recording: false, quality: 'boa', ...(cam && { cam }) }); joined.set({ id: room.id, small: !!w.small, talk: room.kind === 'chamada' || room.kind === 'voz' }); ready = true;
     clearInterval(iceRefresh); iceRefresh = setInterval(() => { if (now()) void refreshIce().catch(() => {}); }, 20 * 60_000);
     // WebSocket events may be lost. Revalidate independently while an audiovisual session is open.
     clearInterval(accessWatch);let lastConfirmed=Date.now(),checking=false;

@@ -1,19 +1,17 @@
-// Dentro de uma comunidade: as boas-vindas, o meu nível, as etiquetas e a ordem dos canais.
-import { EllipsisVertical, GripVertical, MessageCircle } from 'lucide-react';
+// Dentro de uma comunidade: as boas-vindas, o meu nível, e as etiquetas.
+import { MessageCircle } from 'lucide-react';
 import * as stylex from '@stylexjs/stylex';
 import { useRef, useState } from 'react';
-import type { Chat, Group } from '../../core/types';
+import type { Group } from '../../core/types';
 import { useDo, useMe } from '../api/queries';
 import { openComposer } from '../layout/composer-state';
 import { t } from '../lib/i18n';
 import { firstName, plural } from '../lib/util';
-import { Button, Icon, PAPERS } from '../ui/controls';
+import { Button, PAPERS } from '../ui/controls';
 import { Faces } from '../ui/Faces';
 import { Dialog } from '../ui/Dialog';
-import { Chips, Line, Menu, Stack, Text } from '../ui/kit';
+import { Chips, Line, Stack, Text } from '../ui/kit';
 import { show } from '../ui/modal';
-import { placed, useReorder } from '../ui/reorder';
-import { dragRow } from './Customise';
 
 /** A cor da etiqueta, em ponto pequeno. */
 export const Dot = ({ tone }: { tone: number }) => <span aria-hidden {...stylex.props(PAPERS[tone])} style={{ display: 'inline-block', flexShrink: 0, width: 12, height: 12, borderRadius: '50%' }} />;
@@ -46,8 +44,4 @@ export function PickBadge({ g }: { g: Group }) {
   };
   const current = go.variables?.id === g.id;
   return <Stack gap={8}><Text kind="strong">{t('A tua etiqueta')}</Text><div><Chips label={t('A tua etiqueta')} value={now} disabled={go.isPending} onChange={pick} options={open.map((r) => [r.id, r.name])} /><div role="status">{current && (go.isPending ? <Text kind="small">{t('A guardar a etiqueta…')}</Text> : go.isError && lastRevision.current === confirmed.revision ? <Text kind="small">{t('Não foi possível guardar a etiqueta. Tenta novamente.')}</Text> : go.isSuccess && lastRevision.current === confirmed.revision && now === (go.variables?.badge ?? '') ? <Text kind="small">{t('Etiqueta atualizada.')}</Text> : null)}</div></div></Stack>;
-}
-export function ChannelOrder({ g, list, onClose }: { g: Group; list: Chat[]; onClose: () => void }) {
-  const [ids, setIds] = useState(list.map((ch) => ch.id)), name = (k: string) => list.find((ch) => ch.id === k)?.name ?? '', { box, grip, move } = useReorder(ids, (k, to) => setIds(placed(ids, k, to))), save = useDo('orderChannels', { done: onClose });
-  return <Dialog title={t('Ordenar os canais')} onClose={onClose} foot={<Button variant="primary" disabled={save.isPending} onClick={() => save.mutate({ group: g.id, ids })}>{t('Guardar a ordem')}</Button>}><Stack gap={8}><Text kind="muted">{t('Arrasta pela pega, ou usa as setas do teclado. Vale para toda a gente.')}</Text><div ref={box}>{ids.map((k, i) => <div key={k} {...stylex.props(dragRow.row)}><button type="button" aria-label={t('Arrastar {name}', { name: name(k) })} {...grip(k)} {...stylex.props(dragRow.grip)}><Icon as={GripVertical} size={18} /></button><span {...stylex.props(dragRow.grow)}><Text as="span" kind="strong">{name(k)}</Text></span><Menu label={t('Mover {name}', { name: name(k) })} icon={EllipsisVertical} items={[i > 0 && { label: t('Subir'), run: () => move(k, i - 1) }, i < ids.length - 1 && { label: t('Descer'), run: () => move(k, i + 1) }]} /></div>)}</div></Stack></Dialog>;
 }

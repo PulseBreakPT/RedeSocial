@@ -27,6 +27,7 @@ import { toast } from '../ui/toast';
 import { Write, type WriteRef } from '../ui/Write';
 import { INK } from './ink';
 import { Quoted } from './Quoted';
+import { openEmojis } from './abrirEmojis';
 import './janelas.css';
 import '../ui/canto.css';
 import { editMedia } from './MediaEditor';
@@ -228,7 +229,7 @@ export function Composer({ start, group, daily, quote, draft: old, edit, text: f
           {!edit && <>{!ideas.length && <IconButton label={t('Juntar fotografias ou vídeos')} icon={ImagePlus} onClick={() => void pick('image/*,video/*', true).then(add)} />}
           {!words && !reel && !after && !daily && !veil && parts.length < 14 && <IconButton label={t('Juntar uma parte ao fio')} data-dica={t('Continuar num fio')} icon={ScrollText} style={hideOnPhone} onClick={() => setParts((l) => [...l, bit()])} />}
           <Menu label={t('Juntar mais')} icon={Plus} items={extras} />
-          <IconButton label={t('Emojis')} icon={SmilePlus} onClick={() => show((end) => <EmojiPick onPick={(e) => { field.current?.insert(e); end(); }} onClose={end} />)} />
+          <IconButton label={t('Emojis')} icon={SmilePlus} onClick={() => openEmojis((e) => field.current?.insert(e))} />
           <Menu label={t('Ajuda para escrever')} icon={helping ? LoaderCircle : SpellCheck} items={() => [!words && !reel && !after && !daily && !veil && !parts.length && text.length > 420 && { label: t('Dividir num fio'), note: t('Em partes que se leem bem'), icon: ScrollText, run: () => { const [a, ...rest] = split(text), was = text; if (!rest.length) return; setText(a!); setParts(rest.map((k) => bit(k))); toast(t('Dividido em {n} partes.', { n: rest.length + 1 }), { action: { label: t('Voltar atrás'), run: () => { setText(was); setParts([]); } } }); } }, { label: t('Melhorar o texto'), icon: SpellCheck, run: () => void improve('melhorar') }, { label: t('Traduzir para inglês'), icon: SpellCheck, run: () => void improve('traduzir') }, ...TEXTS.map(([n, v]) => ({ label: t(n), note: t('Modelo'), icon: LayoutTemplate, run: () => { setText(text ? `${text}\n\n${t(v)}` : t(v)); field.current?.focus(); } }))]} /></>}
           <IconButton label={t('Mais opções')} icon={Settings2} aria-expanded={more} onClick={() => setMore(!more)} />
           <span {...stylex.props(s.grow)} />{text.length > MAX - 300 && <span {...stylex.props(s.left)}>{MAX - text.length}</span>}
@@ -244,5 +245,3 @@ export function MusicPick({ value, onChange }: { value: string; onChange: (v: st
   const stop = useRef<() => void>(undefined); useEffect(() => () => stop.current?.(), []);
   return <Stack gap={8}><Text kind="strong">{t('Música')}</Text><Chips label={t('Música')} value={value} onChange={(k) => { stop.current?.(); onChange(k); if (k) { stop.current = playTrack(k); setTimeout(() => stop.current?.(), 6000); } }} options={[['', t('Sem música')], ...Object.entries(TRACKS).map(([k, m]) => [k, t(m.name), Music] as [string, string, typeof Music])]} /></Stack>;
 }
-const EMOJI: Record<string, string> = { Caras: '😀 😁 😂 🤣 😊 😍 😘 😎 🤔 😴 😢 😭 😡 🤯 🥳 😇 🙃 😅 😬 🤗 🥺 😏 🙄 😱', Gestos: '👍 👎 👏 🙏 💪 👋 🤝 ✌️ 🤞 👌 🫶 🙌 ☝️ 👀 🧠 🫡', Corações: '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 💯 ✨ 🔥', Coisas: '🎉 🎂 🎁 ☕ 🍕 🍷 🌧️ ☀️ 🌙 🌊 🌳 🐶 🐱 🚲 🚗 ✈️ 🏠 📚 🎵 ⚽ 📷 💡 ✅ ❌' };
-export function EmojiPick({ onPick, onClose }: { onPick: (e: string) => void; onClose: () => void }) { return <Dialog title={t('Emojis')} onClose={onClose}><Stack>{Object.entries(EMOJI).map(([k, v]) => <Stack key={k} gap={4}><Text kind="small">{t(k)}</Text><Line gap={2} wrap>{v.split(' ').map((e) => <button key={e} type="button" aria-label={e} onClick={() => onPick(e)} style={{ fontSize: 25, width: 44, height: 44 }}>{e}</button>)}</Line></Stack>)}</Stack></Dialog>; }

@@ -7,8 +7,9 @@ import { tombstone } from './messagePrivacy';
 import { gameView, scoreOf } from './games';
 import { mutuals, paused, twinOf } from './people';
 import { gifIn, newPoll, pollView, postView } from './posts';
+import { callPairAllowed } from './rooms';
 import { waiting } from './sinais';
-import { bool, Fault, id, int, list, none, num, obj, one, opt, raw, text } from './schema';
+import { bool, Fault, id, int, list, none, num, obj, one, opt, raw, text, type Check } from './schema';
 import { mediaIn, useMedia, withoutMediaTags } from './stories';
 import { clip, DAY, fold, HOUR, links, mentions, newId } from './text';
 import { REACTIONS, RECENT, THEMES } from './types';
@@ -23,15 +24,17 @@ const eventSeatAllowed=(x:Ctx,refs:T.EventRow[],who:string)=>{
  return active(x,u)&&!u.memorial&&refs.every(e=>!e.group||seesEvent(y,e))&&refs.some(e=>eligibleParticipation(x,e,who)&&(e.host===who||['vou','talvez','espera'].includes(x.db.rsvps.get(e.id+':'+who)?.state??'')));
 };
 const mid = (chat: string, who: string) => `${chat}:${who}`;
+/** Um canal reservado é só de quem a equipa escolheu e de quem administra. Tudo o resto (mensagens, ficheiros, voz, avisos) passa por aqui. */
+const inChannel = (x: Ctx, c: T.ChatRow, who: string) => { const m = memberOf(x, c.group!, who); return !!m && (!c.only || c.only.includes(who) || rank(m) >= 2); };
 /** Num grupo a pertença vem do próprio grupo; a linha da conversa só guarda o que já foi lido. */
 export function seat(x: Ctx, c: T.ChatRow, who = x.me): T.ChatMemberRow | undefined {
   if (c.expires && c.expires <= x.now) return;
   const m = x.db.chatMembers.get(mid(c.id, who)); if (!c.group) return !m || m.state === 'saiu' || !eventSeatAllowed(x,eventChatRefs(x,c),who) ? undefined : m;
-  if (!memberOf(x, c.group, who)) return; const s: T.ChatMemberRow = m ?? { id: mid(c.id, who), chat: c.id, user: who, state: 'ativa', at: c.at, read: 0, got: 0 }, sealed = sealedFor(x, x.db.groups.get(c.group), who);
+  if (!inChannel(x, c, who)) return; const s: T.ChatMemberRow = m ?? { id: mid(c.id, who), chat: c.id, user: who, state: 'ativa', at: c.at, read: 0, got: 0 }, sealed = Math.max(sealedFor(x, x.db.groups.get(c.group), who), c.shut && !c.shut.who.includes(who) ? c.shut.at : 0);
   return sealed > (s.cleared ?? 0) ? { ...s, cleared: sealed } : s;
 }
 export const chatIds = (x: Ctx, c: T.ChatRow) => {
- if(c.group)return x.db.members.by('group', `membro:${c.group}`).map(m=>m.user);
+ if(c.group)return x.db.members.by('group', `membro:${c.group}`).map(m=>m.user).filter(u=>!c.only||inChannel(x,c,u));
  const refs=eventChatRefs(x,c);
  return x.db.chatMembers.by('chat',c.id).filter(m=>m.state!=='saiu'&&eventSeatAllowed(x,refs,m.user)).map(m=>m.user);
 };
@@ -73,6 +76,9 @@ export function freeMedia(x:Ctx,ids:string[]){
 /** As fixadas que ainda estão dentro do prazo. */
 const pinsOf=(x:Ctx,c:T.ChatRow)=>c.pinned.filter(p=>(c.pinUntil?.[p]??Infinity)>x.now);
 const withPins=(c:T.ChatRow,pinned:string[],more:Record<string,number>={}):Partial<T.ChatRow>=>{const left=Object.entries({...c.pinUntil,...more}).filter(([k])=>pinned.includes(k));return {pinned,pinUntil:left.length?Object.fromEntries(left):undefined};};
+/** Um emoji só, com a cor de pele e as junções que tiver. O `text` não serve: tira as junções. */
+export const EMOJI = /^(?:\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?){0,3})$/u;
+const reaction: Check<string> = (v, n) => { if (typeof v === 'string' && ((REACTIONS as readonly string[]).includes(v) || (v.length <= 24 && EMOJI.test(v)))) return v; throw new Fault(`Campo «${n}» inválido.`); };
 /** Em conversas grandes só quem administra pode chamar toda a gente. */
 const CROWD = 32;
 const canAll = (x: Ctx, c: T.ChatRow) => c.kind !== 'privada' && !c.secret && (isAdmin(x, c) || chatIds(x, c).length <= CROWD);
@@ -186,11 +192,13 @@ const resting = (x: Ctx, o: string) => { const u = x.db.users.get(o); return !!u
 export const chatName = (x: Ctx, c: T.ChatRow, s: T.ChatMemberRow) => { const o = c.kind === 'privada' ? other(x, c) : undefined; if (o) return s.nick ?? x.db.users.get(o)?.name ?? 'Conta apagada'; return c.name ?? chatIds(x, c).filter((u) => u !== x.me && visibleChannelAssociation(x, c, u)).slice(0, 3).map((u) => x.db.users.get(u)?.name.split(' ')[0]).join(', '); };
 /** As histórias no ar que foram partilhadas com este grupo, e se já as vi todas. */
 const groupStories = (x: Ctx, c: T.ChatRow) => { const list = c.kind === 'conversa' ? x.db.stories.by('chat', c.id).filter((s) => s.until > x.now && !s.removed && seesStory(x, s)) : []; return list.length ? { n: list.length, seen: list.every((s) => s.author === x.me || x.db.storyViews.has(`${s.id}:${x.me}`)) } : undefined; };
+/** Quem está a falar num canal de voz, sem mostrar quem eu também não veria lá dentro. */
+const whoTalks = (x: Ctx, c: T.ChatRow, r: T.RoomRow) => x.db.roomMembers.by('room', r.id).sort((a, b) => a.at - b.at).map((m) => m.user).filter((u) => u === x.me || (!!seat(x, c, u) && callPairAllowed(x, x.me, u) && visibleChannelAssociation(x, c, u))).map((u) => person(x, u));
 export function chatView(x: Ctx, c: T.ChatRow, s: T.ChatMemberRow): T.Chat {
   const eventLinked = eventChatRefs(x,c).length>0, ids = chatIds(x, c), seats = x.db.chatMembers.by('chat', c.id), msgs = list0(x, c, s), last = msgs.filter((m) => !m.due).at(-1), o = c.kind === 'privada' ? other(x, c) : undefined, ty = typing.get(x.db)?.get(c.id), fresh = msgs.filter((m) => m.from !== x.me && m.at > s.read && m.kind !== 'sistema' && !m.due), my = x.db.users.get(x.me)!.handle, room = x.db.rooms.by('chat', c.id)[0], told = s.state === 'ativa' ? groupStories(x, c) : undefined, people = (c.kind === 'privada' ? (o ? [o] : []) : ids.filter((u) => u !== x.me && (!c.group || isAdmin(x,c) || visibleChannelAssociation(x,c,u)))).slice(0, 60);
   return {
     expires:c.expires, slow:c.slow, history:c.history, ...(c.recent && { recent: c.recent }), ...(guarded(c) && { guard: true, guardMine: c.guard!.includes(x.me) }), ...(told && { stories: told }), ...(c.kind === 'conversa' && !c.group && !c.secret && !eventLinked && s.state === 'ativa' && canWrite(x, c, s) && { tellable: true }), ...(clubOf(x, c) && { club: clubOf(x, c)! }), id: c.id, kind: c.kind, name: o ? s.nick ?? x.db.users.get(o)?.name ?? 'Conta apagada' : c.name ?? people.slice(0, 3).map((u) => x.db.users.get(u)?.name.split(' ')[0]).join(', '), people: people.map((u) => person(x, u)), isGroup: c.kind !== 'privada', tone: c.tone, members: ids.length, unread: s.state === 'pedido' ? 0 : fresh.length, mentioned: fresh.some((m) => mentions(m.text).includes(my) || (c.kind !== 'privada' && ALL.test(m.text))), canAll: canAll(x, c), ...(o && s.state === 'ativa' && last && last.from === o && last.kind === 'texto' && !last.deleted && !c.secret && waiting(last.text, last.at, x.now) && { owed: last.at }), ...(o && resting(x, o) && { calm: true }), ...(c.theme && { theme: c.theme }), ...(c.quick && { quick: c.quick }), lists: s.lists ?? [], own: c.kind !== 'privada' && !c.group && c.owner === x.me, can: c.can ?? {}, ask: !!c.ask, ...(!eventLinked && c.asks?.length && isAdmin(x, c) && { asks: c.asks.filter((u) => validChatLinkApplicant(x,c,u)).map((u) => person(x, u)) }), ...(!eventLinked && c.inviteUntil && isAdmin(x, c) && { inviteUntil: c.inviteUntil }), ...(s.state === 'pedido' && o && x.db.users.has(o) && { meet: meet(x, o) }), muted: (s.muted ?? 0) > x.now, pinned: !!s.pinned, archived: !!s.archived, locked: !!s.locked, request: s.state === 'pedido', vanish: c.vanish, secret: !!c.secret, admin: isAdmin(x, c), canWrite: canWrite(x, c, s), closed: !!c.closed,
-    pins: pinsOf(x, c).map((p) => x.db.messages.get(p)).filter((m): m is T.MessageRow => !!m && m.chat === c.id && !m.deleted && !m.due && visible(x, m, s)).map((m) => ({ id: m.id, text: gist(m), ...(c.pinUntil?.[m.id] && { until: c.pinUntil[m.id]! }) })), ...(c.kind !== 'privada' && !c.group && seats.some((k) => k.tag) && { tags: Object.fromEntries(seats.filter((k) => k.tag && k.state === 'ativa' && !blocked(x, x.me, k.user)).map((k) => [k.user, k.tag!])) }), nicks: Object.fromEntries(seats.filter((k) => k.nick && k.user === x.me).map((k) => [k.user, k.nick!])), ...(c.about && { about: c.about }), ...(c.group && { group: c.group }), ...(c.photo && { photo: c.photo }), ...(last && { last: messageView(x, c, last, seats) }), ...(ty && ty.who !== x.me && ty.at > x.now - 6000 && !blocked(x,x.me,ty.who) && visibleChannelAssociation(x,c,ty.who) && { typing: person(x, ty.who) }), ...(!eventLinked && c.invite && isAdmin(x, c) && { invite: c.invite }), ...(room && { room: room.id }), ...(c.secret && { keys: Object.fromEntries(seats.filter((k) => k.keys).map((k) => [k.user, k.keys!])) }),
+    pins: pinsOf(x, c).map((p) => x.db.messages.get(p)).filter((m): m is T.MessageRow => !!m && m.chat === c.id && !m.deleted && !m.due && visible(x, m, s)).map((m) => ({ id: m.id, text: gist(m), ...(c.pinUntil?.[m.id] && { until: c.pinUntil[m.id]! }) })), ...(c.kind !== 'privada' && !c.group && seats.some((k) => k.tag) && { tags: Object.fromEntries(seats.filter((k) => k.tag && k.state === 'ativa' && !blocked(x, x.me, k.user)).map((k) => [k.user, k.tag!])) }), nicks: Object.fromEntries(seats.filter((k) => k.nick && k.user === x.me).map((k) => [k.user, k.nick!])), ...(c.about && { about: c.about }), ...(c.group && { group: c.group }), ...(c.section && { section: c.section }), ...(c.only && { reserved: rank(memberOf(x, c.group!)) >= 2 ? { who: c.only } : {} }), ...(c.kind === 'voz' && room && { inRoom: whoTalks(x, c, room) }), ...(c.photo && { photo: c.photo }), ...(last && { last: messageView(x, c, last, seats) }), ...(ty && ty.who !== x.me && ty.at > x.now - 6000 && !blocked(x,x.me,ty.who) && visibleChannelAssociation(x,c,ty.who) && { typing: person(x, ty.who) }), ...(!eventLinked && c.invite && isAdmin(x, c) && { invite: c.invite }), ...(room && { room: room.id }), ...(c.secret && { keys: Object.fromEntries(seats.filter((k) => k.keys).map((k) => [k.user, k.keys!])) }),
   };
 }
 /** A partir de onde lê quem acabou de entrar: tudo, só as últimas, ou nada do que ficou para trás. */
@@ -245,7 +253,7 @@ export const chats = {
     for (const { c, m } of mine) {const last=list0(x,c!,m).at(-1)?.at??0;if(last>m.got)x.db.chatMembers.patch(m.id,{got:last});}
     return mine.map(({ c, m }) => chatView(x, c!, m)).filter((c) => c.isGroup || c.last || c.secret).sort((a, b) => Number(b.pinned) - Number(a.pinned) || (b.last?.at ?? 0) - (a.last?.at ?? 0));
   }),
-  getChannels: read('chats', obj({ group: id }), (x, i) => (memberOf(x, i.group) ? x.db.chats.by('group', i.group).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || ['difusao', 'canal', 'voz'].indexOf(a.kind) - ['difusao', 'canal', 'voz'].indexOf(b.kind) || a.at - b.at).map((c) => chatView(x, c, seat(x, c)!)) : [])),
+  getChannels: read('chats', obj({ group: id }), (x, i) => (memberOf(x, i.group) ? x.db.chats.by('group', i.group).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || ['difusao', 'canal', 'voz'].indexOf(a.kind) - ['difusao', 'canal', 'voz'].indexOf(b.kind) || a.at - b.at).flatMap((c) => { const s = seat(x, c); return s ? [chatView(x, c, s)] : []; }) : [])),
   getChat: read('chats', obj({ id }), (x, i) => { const { c, m } = enter(x, i.id); return chatView(x, c, m); }),
   getMessages: read('chats', obj({ chat: id, before: opt(id), take: opt(int(20, 1500)) }), (x, i) => { const { c, m } = enter(x, i.chat), all = list0(x, c, m), end = i.before ? all.findIndex((k) => k.id === i.before) : all.length, from = Math.max(0, end - (i.take ?? 60)), seats = c.group ? chatIds(x, c).map((u) => seat(x, c, u)!) : x.db.chatMembers.by('chat', c.id), items = end<0?[]:all.slice(from, end); const fio = threads(x, c, all); return { items: items.map((k) => ({ ...messageView(x, c, k, seats), ...fio(k) })), ...(from > 0 && items[0] && { next: items[0].id }) }; }),
   /** Quem pediu para entrar pela ligação: aceitar ou recusar. */
@@ -366,7 +374,8 @@ export const chats = {
   getScheduled: read('chats', none, (x) => x.db.messages.by('due', 'sim').filter((m) => m.from === x.me).flatMap((m) => { const c = x.db.chats.get(m.chat), s = c && seat(x, c); return c && s ? [{ chat: chatView(x, c, s), message: messageView(x, c, m, []) }] : []; }).sort((a, b) => a.message.at - b.message.at)),
   /** Muda a hora de uma mensagem agendada. Sem hora, segue já. */
   moveScheduled: write('chats', obj({ id, at: opt(int(0, 9e15)) }), (x, i) => { const m = need(x.db.messages.get(i.id)); if (m.from !== x.me || !m.due) ban('Esta mensagem já seguiu.'); const {c,m:access}=enter(x,m.chat);if(access.state!=='ativa'||!canWrite(x,c,access))ban('Não podes enviar nesta conversa.'); if (i.at === undefined) return void release(x, m,true); if (i.at <= x.now) throw new Fault('Essa hora já lá vai. Escolhe outra.'); if (i.at > x.now + 365 * DAY) throw new Fault('Só dá para agendar até um ano.'); const lifetime=scheduledLifetime(m,c); x.db.messages.patch(m.id, { due: i.at, at: i.at, ...(m.poll?.until && { poll: { ...m.poll, until: i.at + (m.poll.until - m.at) } }), termsHold:undefined, until:Number.isFinite(lifetime)?i.at+lifetime:undefined }); changed(x, [x.me], 'chats'); }),
-  reactMessage: write('chats', obj({ id, kind: opt(one(...REACTIONS)) }), (x, i) => { const m = need(x.db.messages.get(i.id)), { c,m:access } = enter(x, m.chat), k = `${m.id}:${x.me}`; if(!canInteractMessage(x,c,m,access))ban('Esta mensagem não está disponível.'); if (i.kind) x.db.reactions.put({ id: k, target: m.id, user: x.me, kind: i.kind, at: x.now }); else x.db.reactions.del(k); changed(x,messageAudience(x,c,x.me),'chats'); }),
+  /** Uma das seis reações da casa ou um emoji qualquer. Cada pessoa tem uma por mensagem. */
+  reactMessage: write('chats', obj({ id, kind: opt(reaction) }), (x, i) => { const m = need(x.db.messages.get(i.id)), { c,m:access } = enter(x, m.chat), k = `${m.id}:${x.me}`; if(!canInteractMessage(x,c,m,access))ban('Esta mensagem não está disponível.'); if (i.kind) x.db.reactions.put({ id: k, target: m.id, user: x.me, kind: i.kind as T.Reaction, at: x.now }); else x.db.reactions.del(k); changed(x,messageAudience(x,c,x.me),'chats'); }),
   setMessage: write('chats', obj({ id, starred: opt(bool), pinned: opt(bool), /** Dias que fica fixada. Sem número, até a tirarem. */ days: opt(int(1, 30)) }), (x, i) => {
     const m=x.db.messages.get(i.id), c=m&&x.db.chats.get(m.chat), access=c&&seat(x,c);
     if(!m||!c||!access||access.state!=='ativa'||m.deleted||m.due||!visible(x,m,access))return ban('Esta mensagem não está disponível.');

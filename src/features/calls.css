@@ -81,6 +81,8 @@
   .u-direto .u-escreve { margin: 8px 12px 0; background: #0f1117b3; box-shadow: inset 0 0 0 1px #ffffff40; } .u-direto .u-escreve:focus-within { box-shadow: 0 0 0 2px #a0b6f6; } .u-direto .u-fixa { margin-inline: 12px; background: #0f1117cc; } .u-direto .u-filtro { padding-inline: 12px; } .u-direto .u-filtro button:not([aria-pressed='true']) { background: #0f1117b3; }
   .u-direto .u-legenda { display: none; } .u-direto .u-palco::after { height: 60%; } .u-direto .u-roda { padding-bottom: calc(38dvh + 128px); } .u-direto .u-grelha { padding-bottom: calc(24dvh + 112px); }
 }
+/* Só voz: cabe por cima de «Por cá agora» e não tapa a conversa. */
+@media (min-width: 1081px) { .u-mini[data-so-voz] { right: 12px; width: 240px; } }
 @media (max-width: 760px) { .u-mini, .u-fim { bottom: calc(96px + env(safe-area-inset-bottom)); } }
 @media (max-width: 640px) {
   .u-barra { left: 0; right: 0; bottom: 0; justify-content: space-around; gap: 0; max-width: none; padding: 16px 8px max(16px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; translate: none; } .u-barra .u-b { min-width: 0; flex: 1 1 0; } .u-divide { display: none; }

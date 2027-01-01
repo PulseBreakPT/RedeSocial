@@ -31,7 +31,7 @@ import { draftKey, drafts, gistOf, isOpen, saveDraft, unlocked } from './chat-li
 import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { themed } from './chat-themes';
 import { canCall } from './ChatInfo';
-import { EmojiPick } from './Composer';
+import { openEmojis } from './abrirEmojis';
 import { openForward, openSafety, PollMaker, StickerPick, Unlock } from './chat-tools';
 import { GameIcon, openGames } from './Game';
 import { pickGif } from './GifPick';
@@ -249,10 +249,10 @@ export function Writer({ chat, secret, compact, submit, sendFiles, fix, reply, e
           { label: t('Galeria'), tile: true, icon: Pic, run: () => void pick('image/*,video/*', true).then((l) => preview(l)) }, canRecord() && { label: t('Câmara'), tile: true, icon: Camera, run: () => openRecorder('video', (f) => void files([f])) }, { label: t('Ficheiro'), tile: true, icon: FileText, run: () => void pick('', true).then((l) => files(l, { asFile: true })) },
           canRecord() && !secret && { label: t('Recado em vídeo'), tile: true, icon: CirclePlay, run: () => openRecorder('video', (f) => void note(f), true) }, !secret && { label: t('GIF'), tile: true, icon: ImagePlay, run: () => pickGif((gif) => submit({ gif, kind: 'gif' })) }, !secret && { label: t('Jogar'), tile: true, icon: GameIcon, run: () => openGames(id) }, !secret && canCall(chat) && { label: t('Marcar uma chamada'), icon: CalendarPlus, run: () => openPlanCall(id) },
           ...(secret ? [] : [{ label: t('Ver uma vez'), note: t('Desaparece depois de aberta'), icon: EyeOff, run: () => void pick('image/*,video/*').then((l) => preview(l, true)) }, ...(canPlace?[{ label: t('Onde estou'), tile: true, icon: MapPin, run: () => void place() }, { label: t('Mostrar onde ando, durante uma hora'), note: t('Só enquanto esta conversa estiver aberta'), icon: MapPin, run: () => void place(60) }]:[]), { label: t('Sondagem'), tile: true, icon: BarChart3, run: () => show((close) => <PollMaker onClose={close} onDone={(q, poll) => submit({ text: q, poll, kind: 'sondagem' })} />) }, { label: t('Autocolante'), tile: true, icon: Sticker, run: () => show((close) => <StickerPick onClose={close} onPick={(x) => submit({ text: x, kind: 'autocolante' })} onMedia={(m) => submit({ media: [m], kind: 'autocolante' })} />) }, { label: t('Agendar envio'), icon: CalendarClock, run: schedule }, { label: t('Sugerir respostas'), icon: ScanText, run: () => void suggest() }]),
-          compact && { label: t('Emojis'), icon: Smile, run: () => show((close) => <EmojiPick onClose={close} onPick={(x) => field.current?.insert(x)} />) },
+          compact && { label: t('Emojis'), icon: Smile, run: () => openEmojis((x) => field.current?.insert(x), true) },
         ]} />}
         {!rec && <Write ref={field} up all={chat.canAll} label={edit ? t('Editar mensagem') : t('Escreve uma mensagem')} value={text} placeholder={t('Mensagem')} maxLength={8000} onChange={write} onSend={() => void go()} onKeyDown={key2} style={s.input} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); preview(f); } }} />}
-        {!compact && !rec && <IconButton label={t('Emojis')} icon={Smile} onClick={() => show((close) => <EmojiPick onClose={close} onPick={(x) => field.current?.insert(x)} />)} />}
+        {!compact && !rec && <IconButton label={t('Emojis')} icon={Smile} onClick={() => openEmojis((x) => field.current?.insert(x), true)} />}
         {!compact && !rec && !edit && !text.trim() && <IconButton label={t('Enviar fotografias ou vídeos')} icon={Pic} disabled={busy} onClick={() => void pick('image/*,video/*', true).then((l) => preview(l))} />}
         {text.trim() || edit || !canRecord() ? <IconButton type="submit" label={edit ? t('Guardar') : t('Enviar')} icon={SendHorizontal} disabled={!text.trim() || busy} style={s.send} /> : <VoiceNote busy={busy} once={!secret} onLive={setRec} onDone={async (f, dur, words, once) => { if (sendFiles) return sendFiles([f], { kind: 'voz', text: words, dur, once }); setBusy(true); try { if (secret) submit({ body: { file: await sendSecretFile(f, dur) } }); else { const m = use(await send(f)); submit({ kind: 'voz', text: once ? '' : words, media: [m], ...(once && { once: true }) }); } } catch (x) { toast((x as Error).message); } setBusy(false); }} />}
       </form>

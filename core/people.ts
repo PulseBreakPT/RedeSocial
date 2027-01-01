@@ -5,6 +5,7 @@ import { TERMS } from './terms';
 import { deletedMessageExport } from './messagePrivacy';
 import { forgetOpsUser, ownOpsView } from './opsAdmin';
 import { ownerOf, NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, canRequestFriend, changed, DEFAULTS, edgeId, friendIds, friends, groupAssociationVisible, guardEligible, guardOf, has, limit, link, minor, need, notify, own, part, person, protectedProfile, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
+import { outOfChannels } from './groups';
 import { quitAlbum, quitCapsule } from './juntos';
 import { showsBirthday } from './birthdays';
 import { eligibleParticipation, eventAssociationVisible, forgetGuest, tripOf } from './events';
@@ -425,7 +426,7 @@ export function eraseUser(x: Ctx, who: string, before?: () => void) {
   drop(d.lists, d.lists.by('user', who)); drop(d.reactions, d.reactions.by('user', who)); drop(d.saves, d.saves.by('user', who)); for(const b of d.boxes.by('user', who)) { if(b.user===who){for(const member of b.shared)seen.add(member); d.boxes.del(b.id);}else {seen.add(b.user); d.boxes.patch(b.id,{shared:b.shared.filter(s=>s!==who)});} } drop(d.views, d.views.by('user', who)); drop(d.hides, d.hides.by('user', who));
   for (const s of d.stories.by('author', who)) { drop(d.storyViews, d.storyViews.by('story', s.id)); d.stories.del(s.id); } drop(d.storyViews, d.storyViews.by('user', who)); drop(d.highlights, d.highlights.by('user', who)); drop(d.notices, d.notices.by('user', who)); drop(d.usage, d.usage.by('user', who)); drop(d.staffNotes, d.staffNotes.by('about', who)); drop(d.memberNotes, d.memberNotes.by('who', who)); drop(d.mentorships, d.mentorships.by('user', who)); for (const p of d.posts.all()) if (p.poll?.options.some((o) => o.by === who)) d.posts.patch(p.id, { poll: { ...p.poll, options: p.poll.options.map(({ by, ...o }) => (by && by !== who ? { ...o, by } : o)) } }); drop(d.staffInvites,d.staffInvites.by('who',who)); for(const i of d.staffInvites.by('by',who))if(i.state==='pending')d.staffInvites.patch(i.id,{state:'cancelled',answered:x.now}); drop(d.accountReviews,d.accountReviews.by('user',who)); for(const r of d.accountReviews.all())if(r.on===who)d.accountReviews.patch(r.id,{on:undefined,state:r.state==='analise'?'novo':r.state,version:r.version+1}); drop(d.guards, [...d.guards.by('child', who), ...d.guards.by('parent', who)]);
   for (const s of ['membro', 'pedido', 'convidado', 'banido']) for (const m of d.members.by('user', `${s}:${who}`)) {
-    d.members.del(m.id);
+    d.members.del(m.id); outOfChannels(x, who, m.group);
     // Um grupo nunca fica sem dono: passa a quem tem mais responsabilidade ou, em igualdade, a quem lá está há mais tempo.
     if (m.role === 'dono') { const next = d.members.by('group', `membro:${m.group}`).sort((a, b) => ['admin', 'moderador', 'membro'].indexOf(a.role) - ['admin', 'moderador', 'membro'].indexOf(b.role) || a.at - b.at)[0]; if (next) d.members.patch(next.id, { role: 'dono' }); }
   }

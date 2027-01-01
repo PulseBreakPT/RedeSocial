@@ -1,5 +1,5 @@
 // Chamadas, salas de áudio, canais de voz e diretos. O som e a imagem vão de pessoa a pessoa; aqui só se combina a ligação.
-import { age, minor, active, as, ban, blocked, canSeeGroup, changed, friendIds, friends, has, limit, memberOf, need, notify, person, rank, sealedFor, read, seesPost, write, type Ctx, quiet } from './ctx';
+import { hushed, age, minor, active, as, ban, blocked, canSeeGroup, changed, friendIds, friends, has, limit, memberOf, need, notify, person, rank, sealedFor, read, seesPost, write, type Ctx, quiet } from './ctx';
 import { canWrite, chatIds, seat } from './chats';
 import { guestFace, guestsIn, fresh, leave } from './convidados';
 import { postView } from './posts';
@@ -78,6 +78,8 @@ const out = (x: Ctx, r: T.RoomRow, who: string) => {
   const m = x.db.roomMembers.get(`${r.id}:${who}`); if (!m) return; x.db.roomMembers.del(m.id); const left = inside(x, r.id);
   if (!left.length || (r.kind === 'direto' && r.host === who) || (r.kind === 'chamada' && !r.link && left.length === 1)) endRoom(x, r); else { if (r.host === who) { const next = left.find((k) => k.role !== 'ouvinte') ?? left[0]!; x.db.rooms.patch(r.id, { host: next.user }); x.db.roomMembers.patch(next.id, { role: 'anfitriao' }); } changed(x, [who, ...left.map((k) => k.user)], 'rooms', 'chats'); }
 };
+/** Só se está numa sala de voz de cada vez. Quem recarregou a página a meio, ou entrou por outro aparelho, não fica esquecido na anterior. */
+const onlyHere = (x: Ctx, r: T.RoomRow) => { if (r.kind !== 'voz') return; for (const m of x.db.roomMembers.by('user', x.me)) { const o = x.db.rooms.get(m.room); if (!o || o.id === r.id || o.kind !== 'voz' || o.ended) continue; out(x, o, x.me); x.env.emit([x.me], { t: 'parou', room: o.id }); } };
 
 export const rooms = {
   getRooms: read('rooms', none, (x) => x.db.rooms.by('live', 'sim').filter((r) => (r.kind === 'direto' || r.kind === 'sala') && canEnter(x, r)).sort((a, b) => Number(friends(x, x.me, b.host)) - Number(friends(x, x.me, a.host)) || b.peak - a.peak).map((r) => roomView(x, r))),
@@ -94,14 +96,14 @@ export const rooms = {
       i.audience = 'amigos';
     }
     const r = x.db.rooms.put({ id: newId('rm'), kind: i.kind, host: x.me, title: i.title || (i.kind === 'direto' ? 'Em direto' : i.kind === 'sala' ? 'Sala de conversa' : c?.name ?? 'Chamada'), video: i.video, audience: c ? 'conversa' : i.group ? 'grupo' : i.audience ?? 'amigos', at: x.now, peak: 1, hearts: 0, ...(i.chat && { chat: i.chat }), ...(i.group && { group: i.group }) });
-    x.db.roomMembers.put({ id: `${r.id}:${x.me}`, room: r.id, user: x.me, role: 'anfitriao', peer: i.peer, mic: true, cam: i.video, hand: false, at: x.now });
+    onlyHere(x, r); x.db.roomMembers.put({ id: `${r.id}:${x.me}`, room: r.id, user: x.me, role: 'anfitriao', peer: i.peer, mic: true, cam: i.video, hand: false, at: x.now });
     if (r.kind === 'chamada') { const to = chatIds(x, c!).filter((u) => u !== x.me && roomAccess(x,r,u)&&callPairAllowed(x,x.me,u)&& !((x.db.chatMembers.get(`${c!.id}:${u}`)?.muted ?? 0) > x.now)); x.env.emit(to, { t: 'toca', room: r.id }); for (const u of to) if (!quiet(x, x.db.users.get(u)!.settings) || urgent(x, c!, u)) x.env.push(u, { title: `${x.db.users.get(x.me)!.name} está a ligar-te`, text: r.video ? 'Videochamada' : 'Chamada de voz', href: `/mensagens/${c!.id}`, tag: r.id, group: 'mensagens' }); }
     if (r.kind === 'direto' || r.kind === 'sala') for (const u of r.group ? x.db.members.by('group', `membro:${r.group}`).map((m) => m.user).filter(u=>roomAccess(x,r,u)) : friendIds(x, x.me).filter(u=>roomAccess(x,r,u))) { notify(x, u, 'direto', { href: `/direto/${r.id}`, key: r.id, name: r.title }); changed(x, [u], 'rooms'); }
     changed(x, crowd(x, r), 'rooms', 'chats'); return roomView(x, r);
   }),
   joinRoom: write('rooms', obj({ id, peer: id }), (x, i): T.Room => {
     const r = live(x, i.id); if (!canEnter(x, r)) ban('Desculpa, não podes entrar aqui.'); const all = inside(x, r.id).filter(m=>roomAccess(x,r,m.user)), old = all.find((m) => m.user === x.me); if(standalone(r)&&all.some(m=>!callPairAllowed(x,x.me,m.user)))ban('Desculpa, não podes entrar nesta sala.'); if (!old && all.length >= MAX[r.kind]) throw new Fault('Já não cabe mais ninguém nesta sala.', 'limite'); const open = r.kind === 'chamada' || r.kind === 'voz';
-    assertPeerAvailable(x,r.id,i.peer); x.db.roomMembers.put({ id: `${r.id}:${x.me}`, room: r.id, user: x.me, role: r.host === x.me ? 'anfitriao' : old?.role ?? (open ? 'orador' : 'ouvinte'), peer: i.peer, mic: open, cam: open && r.video, hand: false, at: old?.at ?? x.now }); const n = inside(x, r.id).length; x.db.rooms.patch(r.id, { peak: Math.max(r.peak, n) }); changed(x, crowd(x, r), 'rooms', 'chats'); return roomView(x, x.db.rooms.get(r.id)!);
+    assertPeerAvailable(x,r.id,i.peer); onlyHere(x, r); x.db.roomMembers.put({ id: `${r.id}:${x.me}`, room: r.id, user: x.me, role: r.host === x.me ? 'anfitriao' : old?.role ?? (open ? 'orador' : 'ouvinte'), peer: i.peer, mic: open, cam: open && r.video, hand: false, at: old?.at ?? x.now }); const n = inside(x, r.id).length; x.db.rooms.patch(r.id, { peak: Math.max(r.peak, n) }); changed(x, crowd(x, r), 'rooms', 'chats'); return roomView(x, x.db.rooms.get(r.id)!);
   }),
   leaveRoom: write('rooms', obj({ id }), (x, i) => { const r = x.db.rooms.get(i.id); if (r && !r.ended) out(x, r, x.me); }, true),
   declineCall: write('rooms', obj({ id }), (x, i) => { const r = live(x, i.id); if (!canEnter(x, r)) return; const c = r.chat ? x.db.chats.get(r.chat) : undefined; if (c?.kind === 'privada' && inside(x, r.id).length < 2) endRoom(x, r, 'recusada'); else x.env.emit([x.me], { t: 'parou', room: r.id }); }, true),
@@ -130,6 +132,8 @@ export const rooms = {
   renameRoom: write('rooms', obj({ id, title: text(80, 1) }), (x, i) => { const r = live(x, i.id); if (r.host !== x.me) ban('Só quem abriu a sala muda o assunto.'); x.db.rooms.patch(r.id, { title: i.title }); changed(x, crowd(x, r), 'rooms'); }),
   /** Reação que se vê passar e não fica guardada. */
   reactRoom: write('rooms', obj({ id, emoji: one(...WAVES) }), (x, i) => { limit(x, 'reacaoSala', 120); const r = live(x, i.id); if (!x.db.roomMembers.has(`${r.id}:${x.me}`)) return; x.env.emit(inside(x, r.id).filter(m=>roomAccess(x,r,m.user)&&callPairAllowed(x,x.me,m.user)).map((m) => m.user), { t: 'sala', room: r.id, emoji: { who: x.me, e: i.emoji } }); }),
+  /** Um som da mesa, tocado em casa de cada um. Não se grava nem passa pelo microfone. */
+  soundRoom: write('rooms', obj({ id, sound: one('sino', 'galo', 'guitarra', 'bombo', 'palmas', 'apito', 'eletrico', 'foguete') }), (x, i) => { const r = live(x, i.id); if ((r.kind !== 'voz' && r.kind !== 'chamada') || !x.db.roomMembers.has(`${r.id}:${x.me}`)) ban('Entra primeiro na chamada.'); if (hushed(x, r.chat && x.db.chats.get(r.chat)?.group)) ban('Estás em pausa nesta comunidade.'); limit(x, 'somSala', 12); x.env.emit(inside(x, r.id).filter((m) => roomAccess(x, r, m.user) && callPairAllowed(x, x.me, m.user)).map((m) => m.user), { t: 'sala', room: r.id, sound: { who: x.me, s: i.sound } }); }),
   heart: write('rooms', obj({ id }), (x, i) => { const r = live(x, i.id); if (!x.db.roomMembers.has(`${r.id}:${x.me}`)) return; x.db.rooms.patch(r.id, { hearts: r.hearts + 1 }); x.env.emit(crowd(x, r), { t: 'sala', room: r.id, heart: r.hearts + 1 }); }),
   closeRoom: write('rooms', obj({ id }), (x, i) => { const r = live(x, i.id); if (r.host !== x.me) ban('Só quem abriu é que pode acabar para todos.'); endRoom(x, r); }, true),
   /** Quem está na sala tem de saber que está a ser gravado, e quem chega também. */
@@ -164,6 +168,8 @@ export function forgetRoomUser(x:Ctx,who:string){
  }
  for(const m of d.roomMembers.by('user',who))d.roomMembers.del(m.id);
 }
+/** Tira já da sala de voz quem deixou de poder entrar no canal, sem esperar pela próxima ronda. */
+export function evict(x: Ctx, chat: string) { for (let r of x.db.rooms.by('chat', chat)) for (const m of inside(x, r.id)) { if (r.ended || roomAccess(x, r, m.user)) continue; out(as(x, m.user), r, m.user); x.env.emit([m.user], { t: 'parou', room: r.id }); r = x.db.rooms.get(r.id)!; } }
 export function sweepRooms(x: Ctx) { for (const l of x.db.callLinks.all()) if ((l.until ?? Infinity) <= x.now && !x.db.rooms.by('link', l.id).length) x.db.callLinks.del(l.id); for (let r of x.db.rooms.by('live', 'sim')) {
   if((standalone(r)&&!callPairAllowed(x,r.host,r.host))||(r.group&&!communityRoomAccess(x,r,r.host))||(r.link&&!callLinkAllowed(x,x.db.callLinks.get(r.link),r.host))){
    const previous=inside(x,r.id).map(m=>m.user);
