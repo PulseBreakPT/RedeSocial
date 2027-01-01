@@ -4,9 +4,10 @@ import { blocked, changed, friendIds, friends, groupAssociationVisible, memberOf
 import { showsBirthday } from './birthdays';
 import { endOf, seesEvent } from './events';
 import { pageOf } from './paginas';
-import { likesOf, people, shownFriends, tellsNews } from './people';
+import { likesOf, people, tellsNews } from './people';
+import { shownFriends } from './lacos';
 import { canComment, listed, rate, showComment, topicsOf } from './posts';
-import { id, int, list, none, obj, one, opt } from './schema';
+import { bool, id, int, list, none, obj, one, opt } from './schema';
 import { clip, DAY, fold, HOUR } from './text';
 import type * as T from './types';
 
@@ -93,8 +94,8 @@ export const ligar = {
     const had = new Map<string, number>(); return out.sort((a, b) => b.at - a.at).filter((k) => { const n = had.get(k.who.id) ?? 0; had.set(k.who.id, n + 1); return n < 2; }).slice(0, 8);
   }),
   /** Quem faz anos de amizade comigo, a partir do primeiro ano. */
-  getBonds: read('people', obj({ days: int(0, 60) }), (x, i) => friendIds(x, x.me).flatMap((f) => {
-    const at = x.db.edges.get(`amigo:${x.me}>${f}`)?.at, u = x.db.users.get(f); if (!at || !u || u.memorial) return []; const now = new Date(x.now), a = new Date(at), today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(); let next = new Date(now.getFullYear(), a.getMonth(), a.getDate(), 12).getTime(); if (next < today) next = new Date(now.getFullYear() + 1, a.getMonth(), a.getDate(), 12).getTime();
-    const days = Math.round((next - today) / DAY), years = new Date(next).getFullYear() - a.getFullYear(); return days <= i.days && years > 0 ? [{ person: person(x, u), days, years }] : [];
-  }).sort((a, b) => a.days - b.days || b.years - a.years)),
+  getBonds: read('people', obj({ days: int(0, 60), /** Também um, três e seis meses, no próprio dia. */ months: opt(bool) }), (x, i) => friendIds(x, x.me).flatMap((f): { person: T.Person; days: number; years: number; months?: number }[] => {
+    const at = x.db.edges.get(`amigo:${x.me}>${f}`)?.at, u = x.db.users.get(f); if (!at || !u || u.memorial || (i.months && muted(x, f))) return []; const now = new Date(x.now), a = new Date(at), today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(); let next = new Date(now.getFullYear(), a.getMonth(), a.getDate(), 12).getTime(); if (next < today) next = new Date(now.getFullYear() + 1, a.getMonth(), a.getDate(), 12).getTime();
+    const days = Math.round((next - today) / DAY), years = new Date(next).getFullYear() - a.getFullYear(), old = (now.getFullYear() - a.getFullYear()) * 12 + now.getMonth() - a.getMonth(); return days <= i.days && years > 0 ? [{ person: person(x, u), days, years }] : i.months && old && a.getDate() === now.getDate() && [1, 3, 6].includes(old) ? [{ person: person(x, u), days: 0, years: 0, months: old }] : [];
+  }).sort((a: { days: number; years: number }, b: { days: number; years: number }) => a.days - b.days || b.years - a.years)),
 };

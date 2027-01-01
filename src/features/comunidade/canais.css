@@ -1,8 +1,0 @@
-/* A lista de canais: as categorias que se fecham e quem está a falar em cada sala. */
-.c-titulo { display: flex; align-items: center; margin-top: 8px; } .c-titulo > button { display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; min-height: 40px; padding: 0 8px; border-radius: 12px; color: var(--muted); font-size: 13px; font-weight: 600; text-align: start; } .c-titulo > button:hover { color: var(--ink); } .c-titulo > button:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
-.c-titulo > button > svg { flex: none; transition: rotate .24s; } .c-titulo > button[aria-expanded=false] > svg { rotate: -90deg; }
-.c-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.c-falam { display: grid; margin: 0 0 8px 32px; } .c-falam :is(a, button) { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 4px 8px; border-radius: 12px; color: var(--second); font-size: 14px; font-weight: 500; text-align: start; } .c-falam :is(a, button):hover { background: var(--hover); color: var(--ink); } .c-falam :is(a, button):focus-visible { outline: 2px solid var(--link); outline-offset: -2px; } .c-falam span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* No telemóvel a barra da chamada fica por cima da lista: dá-se-lhe espaço para se ver tudo. */
-@media (max-width: 760px) { .c-lista[data-em-chamada] { padding-bottom: 72px; } }
-@media (prefers-reduced-motion: reduce) { .c-titulo > button > svg { transition: none; } }

@@ -20,3 +20,6 @@
 html[data-calmo='1'] .v-pontos i { animation: none; }
 /* Feed a dois: o que os junta àquela publicação e a conversa ao lado. */
 .v-dois { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px 4px; color: var(--second); font-size: 14px; font-weight: 600; } .v-dois > span { min-width: 0; } @media (max-width: 640px) { .v-dois { padding-inline: 16px; } }
+/* Um comentário que chega com a conversa aberta: sobe um nada e acende-se por instantes. */
+[data-chegou] { border-radius: 12px; animation: v-chega 1.6s cubic-bezier(.3,.3,.1,1); } @keyframes v-chega { 0% { opacity: 0; transform: translateY(8px); background: var(--soft); } 25% { opacity: 1; transform: none; background: var(--soft); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { [data-chegou] { animation: none; } } html[data-calmo='1'] [data-chegou] { animation: none; }

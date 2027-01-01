@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -8,6 +8,8 @@ import type { Chat, Common, Me, Person, Post, Pulse } from '../../core/types';
 import { q } from '../api/queries';
 import { writingNow } from '../layout/live';
 import { chatNews, chatStatus, whoIn } from './chat-lib';
+import { lives } from '../lib/lives';
+import { Momento } from './Momento';
 import EmComum from './EmComum';
 import { Pulso } from './Pulso';
 import { PostCard } from './PostCard';
@@ -59,4 +61,18 @@ it('no perfil conta o que há em comum, e sem nada não mostra o cartão', () =>
   const show = (k: Common) => draw(<EmComum who={who('Rui')} />, [[q('getCommon', { who: 'Rui' }).queryKey, k]]).textContent;
   expect(show({})).toBe(''); cleanup(); expect(show({ unseen: 4 })).toBe(''); cleanup(); const text = show({ groups: { n: 3, names: ['A', 'B'], id: 'g' }, followers: { n: 2, who: [who('João'), who('Marta')] }, city: 'Faro' });
   for (const k of ['João e Marta seguem este perfil', 'Pertencem às mesmas 3 comunidades', 'Também é de Faro']) expect(text).toContain(k);
+});
+it('o direto vê-se na cara, uma vez, e no perfil não se repete em cada publicação', () => {
+  lives.set({ Sofia: 'r9' }); const show = (at: string) => { cleanup(); window.history.replaceState({}, '', at); return draw(<PostCard post={post} />, []); };
+  let box = show('/'); expect(box.querySelectorAll('[data-direto]').length).toBe(1); expect(box.querySelector('a[href="/direto/r9"]')?.getAttribute('aria-label')).toBe('Ver o direto de Sofia Apelido');
+  box = show('/perfil/sofia'); expect(box.querySelector('[data-direto], a[href="/direto/r9"]')).toBeNull(); lives.set({}); expect(show('/').querySelector('[data-direto]')).toBeNull();
+});
+it('no Início diz que há amigos numa sala, e nada quando não há', () => {
+  const pulse = { stories: [], week: [] } as unknown as Pulse, base: [readonly unknown[], unknown][] = [[q('getPulse').queryKey, pulse], [q('getGroups').queryKey, []], [q('getEvents', { when: 'futuros' }).queryKey, []]];
+  const box = draw(<Pulso />, [...base, [q('getNow').queryKey, { live: [], voice: { n: 2, who: [who('Rui'), who('Inês')], room: 'r1', name: 'À mesa' } }]]); expect(box.querySelector('a[href="/direto/r1"]')?.textContent).toContain('Rui e Inês estão numa sala');
+  cleanup(); expect(draw(<Pulso />, [...base, [q('getNow').queryKey, { live: [] }]]).querySelector('a[href^="/direto"]')).toBeNull();
+});
+it('o dia da amizade diz há quanto tempo, e fecha-se até amanhã', () => {
+  const data: [readonly unknown[], unknown][] = [[q('getBonds', { days: 0, months: true }).queryKey, [{ person: who('Rui'), days: 0, years: 1 }]]]; draw(<Momento />, data); expect(screen.getByRole('heading').textContent).toBe('Tu e Rui fazem 1 ano de amizade');
+  act(() => screen.getByRole('button', { name: 'Esconder por hoje' }).click()); expect(screen.queryByRole('heading')).toBeNull(); cleanup(); draw(<Momento />, data); expect(screen.queryByRole('heading')).toBeNull(); localStorage.clear();
 });

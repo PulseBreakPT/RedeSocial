@@ -1,7 +1,8 @@
 import {markDraftActivity} from '../lib/accountDraftGuard';
+import { Faces } from '../ui/Faces';
 import { INK } from './ink';
 import * as stylex from '@stylexjs/stylex';
-import { ScanText, ArrowDown, BarChart3, CalendarClock, CalendarPlus, Camera, Check, CirclePlay, Clock, Copy, CornerUpLeft, EyeOff, FileText, Forward, Image as Pic, ImagePlay, Lock, MapPin, MessagesSquare, Pencil, Pin, Plus, SendHorizontal, Smile, Star, Sticker, Trash2, TriangleAlert, UserCheck, UsersRound, X, type LucideIcon } from 'lucide-react';
+import { Hand, ScanText, ArrowDown, BarChart3, CalendarClock, CalendarPlus, Camera, Check, CirclePlay, Clock, Copy, CornerUpLeft, EyeOff, FileText, Forward, Image as Pic, ImagePlay, Lock, MapPin, MessagesSquare, Pencil, Pin, Plus, SendHorizontal, Smile, Star, Sticker, Trash2, TriangleAlert, UserCheck, UsersRound, X, type LucideIcon } from 'lucide-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as Tecla, type ReactNode } from 'react';
 import type { Chat, Message } from '../../core/types';
@@ -168,13 +169,14 @@ function Talk({ chat, compact, at }: { chat: Chat; compact?: boolean | undefined
     </>
   );
 }
+const NovosAmigos = lazy(() => import('./EmComum').then((m) => ({ default: m.NovosAmigos })));
 /** O princípio da conversa: com quem se está a falar e, se ainda ninguém disse nada, um aceno à mão. */
 function Beginning({ chat, secret, compact, wave }: { chat: Chat; secret: boolean; compact?: boolean | undefined; wave?: ((text: string) => void) | undefined }) {
-  const p = chat.isGroup ? undefined : chat.people[0], job = p && [p.work, p.city].filter(Boolean).join(', ');
-  return <div className="b-inicio" data-curto={compact || undefined} style={INK}>{chat.isGroup && !chat.photo && chat.people.length > 1 ? <span className="x-monte" aria-hidden>{chat.people.slice(0, 5).map((k) => <Avatar key={k.id} who={k} size={compact ? 48 : 64} />)}</span> : <Avatar who={chatFace(chat)} size={compact ? 64 : 96} square={chat.isGroup} />}<strong>{chat.name}</strong>
+  const p = chat.isGroup ? undefined : chat.people[0], /* Ainda ninguém disse nada e já são amigos: é disso que a conversa nasce. */ me = useMe(), fresh = !!wave && !secret && p?.friendship === 'amigo', job = p && [p.work, p.city].filter(Boolean).join(', ');
+  return <div className="b-inicio" data-curto={compact || undefined} style={INK}>{chat.isGroup && !chat.photo && chat.people.length > 1 ? <span className="x-monte" aria-hidden>{chat.people.slice(0, 5).map((k) => <Avatar key={k.id} who={k} size={compact ? 48 : 64} />)}</span> : fresh ? <Faces who={[me, p!]} size={compact ? 64 : 96} /> : <Avatar who={chatFace(chat)} size={compact ? 64 : 96} square={chat.isGroup} />}<strong>{fresh ? t('Tu e {name} já são amigos', { name: firstName(p!.name) }) : chat.name}</strong>
     <p>{secret ? t('Só vocês os dois conseguem ler o que aqui escreverem.') : p ? job || `@${p.handle}` : chat.about || plural(chat.people.length + 1, 'pessoa', 'pessoas')}</p>
-    {!secret && p && <ul>{p.friendship === 'amigo' && <li><Icon as={UserCheck} size={16} />{t('São amigos')}</li>}{!!p.mutual && <li><Icon as={UsersRound} size={16} />{plural(p.mutual, 'amigo em comum', 'amigos em comum')}</li>}</ul>}
-    {(p || wave) && <div>{p && !compact && <GoButton small to={`/perfil/${p.handle}`}>{t('Ver perfil')}</GoButton>}{wave && <Button small variant="primary" onClick={() => wave('👋')}>{t('Dizer olá')}</Button>}</div>}{wave && <div className="x-frases">{(p ? ['Então, tudo bem?', 'Um café esta semana?', 'Como tens passado?'] : ['Olá a todos!', 'Quem anda por aí?', 'Bora combinar qualquer coisa?']).map((k) => <button key={k} type="button" onClick={() => wave(t(k))}>{t(k)}</button>)}</div>}</div>;
+    {!secret && p && <ul>{p.friendship === 'amigo' && (wave ? <Suspense fallback={null}><NovosAmigos who={p.id} {...(compact && { short: true })} /></Suspense> : <li><Icon as={UserCheck} size={16} />{t('São amigos')}</li>)}{!!p.mutual && <li><Icon as={UsersRound} size={16} />{plural(p.mutual, 'amigo em comum', 'amigos em comum')}</li>}</ul>}
+    {(p || wave) && <div>{p && !compact && <GoButton small to={`/perfil/${p.handle}`}>{t('Ver perfil')}</GoButton>}{wave && <Button small variant="primary" {...(fresh && { icon: Hand })} onClick={() => wave('👋')}>{fresh ? t('Acenar') : t('Dizer olá')}</Button>}</div>}{wave && <div className="x-frases">{(p ? ['Então, tudo bem?', 'Um café esta semana?', 'Como tens passado?'] : ['Olá a todos!', 'Quem anda por aí?', 'Bora combinar qualquer coisa?']).map((k) => <button key={k} type="button" onClick={() => wave(t(k))}>{t(k)}</button>)}</div>}</div>;
 }
 /** Só interessa responder a quem se conhece: mostra-se o que há em comum antes de decidir. */
 function Request({ chat, say }: { chat: Chat; say: (text: string) => void }) {

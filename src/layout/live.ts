@@ -2,9 +2,10 @@
 import { useEffect } from 'react';
 import { backend, rpc, type Live } from '../api/backend';
 import {REVIEW_PREFIX_BUILD} from '../api/reviewScope';
-import { queryClient, setOnline, touch, useMe } from '../api/queries';
+import { queryClient, setOnline, touch, useGet, useMe } from '../api/queries';
 import { ringing } from '../features/call-state';
 import { t } from '../lib/i18n';
+import { lives } from '../lib/lives';
 import { ring } from '../lib/ring';
 import { spoken, subject } from '../lib/spoken';
 import { store } from '../lib/store';
@@ -28,7 +29,8 @@ const seeing = (path: string) => document.visibilityState === 'visible' && locat
 export function outside(title: string, body: string, href: string, tag: string, review=REVIEW_PREFIX_BUILD) { if (review || document.visibilityState === 'visible' || typeof Notification === 'undefined' || Notification.permission !== 'granted') return; try { const n = new Notification(title, { body, tag, icon: absolute('/icon-192.png'), badge: absolute('/badge.png') }); n.onclick = () => { focus(); location.href = absolute(href); n.close(); }; } catch { /* em Android só o service worker mostra avisos */ } }
 
 export function useLive() {
-  const { settings, id } = useMe(), sound = settings.som;
+  const { settings, id } = useMe(), sound = settings.som, { data: now } = useGet('getNow');
+  useEffect(() => { lives.set(Object.fromEntries(now?.live.map((k) => [k.who, k.room]) ?? [])); return () => lives.set({}); }, [now]);
   useEffect(() => {
     let was = true;
     const on = (e: Live) => {

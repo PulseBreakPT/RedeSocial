@@ -1,14 +1,13 @@
-// O que se vive na comunidade, antes das publicações: quem está a falar agora, o que ficou por ler, o próximo encontro e o desafio. A quem ainda não entrou, como é a casa.
-import { AudioLines, CalendarDays, Camera, ChevronDown, DoorOpen, ListChecks, MessageCircle, UserRoundCheck, type LucideIcon } from 'lucide-react';
+// O que se vive na comunidade, antes das publicações: o próximo encontro e o desafio. A quem ainda não entrou, como é a casa.
+import { CalendarDays, Camera, ChevronDown, DoorOpen, ListChecks, UserRoundCheck, type LucideIcon } from 'lucide-react';
 import { pageOf } from '../../../core/paginas';
 import type { EventView, Group } from '../../../core/types';
-import { useGet, useGetIf } from '../../api/queries';
+import { useGet } from '../../api/queries';
 import { t } from '../../lib/i18n';
 import { firstName, fullDate, plural } from '../../lib/util';
 import { Card, Go, Heading, Icon } from '../../ui/controls';
 import { Faces } from '../../ui/Faces';
 import { Pad, Stack } from '../../ui/kit';
-import { call } from '../call-state';
 import { INK } from '../ink';
 import { readRules } from '../cuidado';
 import './vida.css';
@@ -16,13 +15,11 @@ import './vida.css';
 /** Em que ponto está a minha resposta, para se ver logo o que falta. */
 const standing = (e: EventView) => e.days ? (e.days.some((d) => d.mine) ? t('Já disseste em que dias podes') : t('Falta dizeres em que dias podes')) : { vou: t('Tu vais'), talvez: t('Ficaste de ver'), espera: t('Estás à espera de vaga'), convidado: t('Falta a tua resposta'), nao: '', nada: '' }[e.mine];
 const Item = ({ icon, name, say, live, to, run }: { icon: LucideIcon; name: string; say: string; /** Está a acontecer: chama a atenção sem piscar. */ live?: boolean; to?: string; run?: () => void }) => { const inner = <><i><Icon as={icon} size={20} /></i><span><b>{name}</b><small>{say}</small></span></>; return <li data-vivo={live || undefined}>{to ? <Go to={to}>{inner}</Go> : <button type="button" onClick={run}>{inner}</button>}</li>; };
-export function Vida({ g, open }: { g: Group; open: (v: 'canais' | 'desafios') => void }) {
-  const { data: events } = useGet('getEvents', { group: g.id }), { data: dares } = useGet('getChallenges', { group: g.id }), { data: rooms } = useGetIf(g.joined && !pageOf(g), 'getChannels', { group: g.id });
-  const e = events?.filter((k) => !k.cancelled && k.end > Date.now()).sort((a, b) => a.at - b.at)[0], d = dares?.find((k) => !k.over), talking = rooms?.filter((k) => k.kind === 'voz' && k.room) ?? [], unread = rooms?.filter((k) => k.unread > 0 && !k.muted) ?? [], n = unread.reduce((s, k) => s + k.unread, 0), one = unread.length === 1 ? unread[0]! : undefined;
-  if (!e && !d && !talking.length && !n) return null;
+export function Vida({ g, open }: { g: Group; open: (v: 'desafios') => void }) {
+  const { data: events } = useGet('getEvents', { group: g.id }), { data: dares } = useGet('getChallenges', { group: g.id });
+  const e = events?.filter((k) => !k.cancelled && k.end > Date.now()).sort((a, b) => a.at - b.at)[0], d = dares?.find((k) => !k.over);
+  if (!e && !d) return null;
   return <ul className="g-vida" style={INK} aria-label={t('O que se passa por cá')}>
-    {talking.map((k) => <Item key={k.id} live icon={AudioLines} name={k.name} say={t('Há gente a falar agora. Entra.')} run={() => call({ kind: 'voz', chat: k.id })} />)}
-    {n > 0 && <Item icon={MessageCircle} name={plural(n, 'mensagem por ler', 'mensagens por ler')} say={one ? t('No canal {name}', { name: one.name }) : t('Em {n} canais', { n: unread.length })} {...(one ? { to: `/grupos/${g.id}/canais/${one.id}` } : { run: () => open('canais') })} />}
     {e && <Item icon={CalendarDays} live={!e.days && e.at < Date.now()} name={e.name} say={[!e.days && (e.at < Date.now() ? t('A acontecer agora') : fullDate(e.at)), standing(e) || plural(e.going, 'pessoa vai', 'pessoas vão')].filter(Boolean).join(', ')} to={`/eventos/${e.id}`} />}
     {d && <Item icon={Camera} name={d.title} say={d.mine ? t('Já entraste neste desafio') : t('Desafio até {when}', { when: fullDate(d.until) })} run={() => open('desafios')} />}
   </ul>;
@@ -40,11 +37,10 @@ export function APorta({ g }: { g: Group }) {
 /** As regras leem-se uma vez, antes da primeira publicação. Até lá cabem numa linha. */
 export const PorAlinhar = ({ g }: { g: Group }) => <div className="g-alinhar" style={INK}><button type="button" onClick={() => void readRules(g.id)}><i><Icon as={UserRoundCheck} size={20} /></i><span><b>{t('Antes da tua primeira publicação')}</b><small>{g.rules.length === 1 ? t('Lê a regra e aceita.') : t('Lê as {n} regras da casa e diz que alinhas.', { n: g.rules.length })}</small></span><em>{t('Ler')}</em></button></div>;
 /** Um só conselho de cada vez a quem cuida da casa, e com o gesto ao lado. */
-export function Conselho({ g, meet, open }: { g: Group; meet: () => void; open: (v: 'canais' | 'membros') => void }) {
-  const quiet = !!g.latest && Date.now() - g.latest.at > 30 * 864e5, page = !!pageOf(g);
+export function Conselho({ g, meet, open }: { g: Group; meet: () => void; open: (v: 'membros') => void }) {
+  const quiet = !!g.latest && Date.now() - g.latest.at > 30 * 864e5;
   const tip: [LucideIcon, string, string, string, () => void] | undefined = quiet ? [CalendarDays, t('Já passou um mês sem publicações'), t('Um encontro costuma pôr a conversa a andar.'), t('Combinar'), meet]
-    : g.helpers === 1 && g.members > 4 ? [UserRoundCheck, t('Só tu tratas deste espaço'), t('Escolhe nos membros quem te possa dar uma mão.'), t('Ver'), () => open('membros')]
-      : g.members >= 200 && !page && g.joined ? [MessageCircle, t('Já são muitos à mesma mesa'), t('Canais por assunto deixam as conversas respirar.'), t('Ver'), () => open('canais')] : undefined;
+    : g.helpers === 1 && g.members > 4 ? [UserRoundCheck, t('Só tu tratas deste espaço'), t('Escolhe nos membros quem te possa dar uma mão.'), t('Ver'), () => open('membros')] : undefined;
   if (!tip) return null; const [icon, name, say, act, run] = tip;
   return <div className="g-alinhar" data-calmo="" style={INK}><button type="button" onClick={run}><i><Icon as={icon} size={20} /></i><span><b>{name}</b><small>{say}</small></span><em>{act}</em></button></div>;
 }

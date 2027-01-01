@@ -1,4 +1,6 @@
 import './posts.css';
+import { lives } from '../lib/lives';
+import { useWide } from '../lib/view';
 import { named } from './named';
 import { freshWords, threadWords } from './signal-words';
 import * as stylex from '@stylexjs/stylex';
@@ -47,6 +49,7 @@ const focus = { outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle:
 /** O cartão tem largura para os nomes dos botões. */
 const ROOM = '@container (min-width: 560px)';
 const s = stylex.create({
+  state: { display: 'inline-block', maxWidth: '18ch', overflow: 'hidden', marginInlineStart: 8, paddingInline: 8, borderRadius: 99, backgroundColor: c.hover, color: c.second, fontSize: 12, fontWeight: 500, lineHeight: '20px', whiteSpace: 'nowrap', textOverflow: 'ellipsis', verticalAlign: 'middle' },
   card: { display: 'flex', flexDirection: 'column', scrollMarginTop: 80 }, body: { position: 'relative', containerType: 'inline-size', touchAction: 'manipulation' }, burst: { position: 'absolute', zIndex: 3, inset: 0, display: 'grid', placeItems: 'center', color: c.like, pointerEvents: 'none', opacity: 0, animationName: burst, animationDuration: '800ms' }, sheet: { viewTransitionName: 'ficha' },
   reason: { minHeight: 36, maxWidth: '100%', overflowWrap: 'anywhere', textAlign: 'left' },
   lead: { width: 'fit-content', display: 'flex', alignItems: 'center', gap: 8, paddingInline: PAD, paddingTop: 12, color: c.muted, fontSize: 13, fontWeight: 600 },
@@ -245,6 +248,8 @@ function FirstLike({ item }: { item: Comment }) {
 const BUSY = 'a, button, input, textarea, select, label, form, video, audio, canvas, summary, dialog, [data-fica]';
 export const PostCard = memo(function PostCard({ post: outer, full, chained, again }: { post: Post; full?: boolean; /** Já há outra desta pessoa mais acima: não se repete o que nos liga. */ again?: boolean | undefined; /** Dentro de um fio: `true` se houver mais por baixo. */ chained?: boolean }) {
   const p = outer.repostOf ?? outer, me = useMe(), mine = myPost(p, me.id), who = p.veiled?.who, ref = useRef<HTMLElement>(null), [open, setOpen] = useState(!!full), [write, setWrite] = useState(false), [loved, setLoved] = useState(0), first = p.top.find(c => !c.folded && !c.hidden), friend = p.friendsWho[0], menu = usePostMenu(p), follow = useDo('follow', { also: ['posts'] }), kinds = topKinds(p.counts), told = !!p.likes || (p.likes === null && !!p.mine) || (mine && p.views > 0);
+  // No perfil já se disse em cima se está cá ou em direto: as publicações não o repetem uma a uma.
+  const lit = lives.use(), home = location.pathname.startsWith('/perfil/'), air = home ? undefined : lit[p.author.id], beside = useWide(1081);
   // Carregar em qualquer parte livre abre a ficha, pela ligação da hora: assim a transição e o Ctrl+clique são os mesmos.
   const wait = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => () => clearTimeout(wait.current), []);
   const enter = (e: MouseEvent<HTMLElement>) => {
@@ -268,6 +273,8 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained, aga
   // Com o fio à vista por baixo, o que há de novo na conversa diz-se lá, e não duas vezes.
   const sign = p.signals, toMe = !full && !outer.repostOf && p.status === 'publicado' ? sign?.toMe ?? 0 : 0, hot = !full && !outer.repostOf && !reason && !toMe ? sign?.hot ?? 0 : 0, thread = !open && !!first && p.commentCount > 1, now = threadWords(p), news = thread ? '' : freshWords(p), tally = p.commentCount > 0 && (open || !first);
   // Na página da própria pessoa ou da comunidade, e quando a linha de cima já traz amigos, a ligação está dita.
+  // O estado do dia fica ao lado do nome, uma vez por pessoa. Com os contactos à vista ao lado, já lá está.
+  const state = !again && !full && !p.veiled && !mine && !(beside && location.pathname === '/') && !home ? p.author.note?.text : undefined;
   const known = !again && p.known && !p.veiled && !reason && !location.pathname.startsWith('/perfil/') && !(p.known.group && location.pathname.endsWith(`/grupos/${p.known.group.id}`)) ? p.known : undefined;
   const hint = !reason && !toMe && !hot && outer.part === 'novos' ? outer.why.find((w) => w !== 'É recente') : undefined, [audience, icon] = AUDIENCE[p.audience], label = p.group ? 'Publicação da comunidade' : audience, Aud = p.group ? UsersRound : icon;
   return (
@@ -282,9 +289,9 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained, aga
         {p.status !== 'publicado' && <div {...stylex.props(s.lead)}><Icon as={p.status === 'agendado' ? Clock : Archive} size={15} />{p.status === 'agendado' ? t('Sai {when}', { when: fullDate(p.at) }) + (p.every ? `, ${t('e repete-se')}` : '') : t({ rascunho: 'Rascunho', arquivado: 'Arquivada', pendente: 'À espera de aprovação', removido: 'Removida pela moderação', publicado: '' }[p.status])}{p.reason && `, ${p.reason}`}</div>}
         {p.status === 'pendente' && p.canModerate && <Line gap={8} style={s.lead}>{p.awaitingReview?<Text kind="small">Segunda opinião pedida</Text>:<Button small onClick={()=>fire('requestPeerReview',{id:p.id})}>Segunda opinião</Button>}<Button small variant="yes" onClick={() => fire('setPost', { id: p.id, do: 'aprovar' })}>{t('Aprovar')}</Button><Button variant="no" small onClick={async()=>{const reason=await ask({title:'Recusar publicação',field:{label:'Razão a enviar ao autor',min:4,max:300}});if(reason) fire('setPost',{id:p.id,do:'recusar',reason});}}>{t('Recusar')}</Button></Line>}
         <header {...stylex.props(s.head, (!!outer.repostOf || p.pinned || !!hint || !!reason || !!toMe || !!hot || !!who || !!p.veiled?.mine) && s.headIn)}>
-          <Go to={`/perfil/${p.author.handle}`} aria-label={t('Perfil de {name}', { name: p.author.name })} style={s.face}><Avatar who={p.author} size={full ? 48 : 40} presence /></Go>
+          <Go to={air ? `/direto/${air}` : `/perfil/${p.author.handle}`} aria-label={t(air ? 'Ver o direto de {name}' : 'Perfil de {name}', { name: p.author.name })} style={s.face}><Avatar who={p.author} size={full ? 48 : 40} presence={!home} /></Go>
           <div data-autor {...stylex.props(s.who)}>
-            <Go to={`/perfil/${p.author.handle}`} style={s.name}>{p.author.name}</Go><Verified on={p.author.verified} />{p.co.map((x, i) => <span key={x.id}> {i === p.co.length - 1 ? t('e') : ','} <Go to={`/perfil/${x.handle}`} style={s.name}>{x.name}</Go></span>)}{!mine && !p.veiled && p.author.friendship !== 'amigo' && !p.author.following && <>{'\u2002'}<button type="button" aria-label={t('Seguir {name}', { name: p.author.name })} disabled={follow.isPending} onClick={() => follow.mutate({ who: p.author.id, on: true }, { onSuccess: () => toast(t('Estás a seguir {name}.', { name: firstName(p.author.name) })) })} {...stylex.props(s.follow, reach)}>{t('Seguir')}</button></>}{' '}
+            <Go to={`/perfil/${p.author.handle}`} style={s.name}>{p.author.name}</Go><Verified on={p.author.verified} />{p.co.map((x, i) => <span key={x.id}> {i === p.co.length - 1 ? t('e') : ','} <Go to={`/perfil/${x.handle}`} style={s.name}>{x.name}</Go></span>)}{!mine && !p.veiled && p.author.friendship !== 'amigo' && !p.author.following && <>{'\u2002'}<button type="button" aria-label={t('Seguir {name}', { name: p.author.name })} disabled={follow.isPending} onClick={() => follow.mutate({ who: p.author.id, on: true }, { onSuccess: () => toast(t('Estás a seguir {name}.', { name: firstName(p.author.name) })) })} {...stylex.props(s.follow, reach)}>{p.author.followsMe ? t('Seguir também') : t('Seguir')}</button></>}{state && <span data-estado {...stylex.props(s.state)}>{state}</span>}{' '}
             <span data-quando {...stylex.props(s.meta)}>
               {full && !p.place && !p.group && !p.veiled && <span>@{p.author.handle} · </span>}<span data-abrir><Go to={`/p/${p.id}`} data-dica={fullDate(p.at)} style={[s.plainLink, reach]}>{ago(p.at)}</Go></span>
               {p.edited && <>{'\u2002'}<button type="button" onClick={() => more((m) => m.openEdits(p))} {...stylex.props(s.plainLink)}>{t('editada')}</button></>}

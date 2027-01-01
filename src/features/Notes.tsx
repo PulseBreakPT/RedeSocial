@@ -13,6 +13,8 @@ import { Chips, Line, Stack, Switch, Text } from '../ui/kit';
 import { show } from '../ui/modal';
 import { toast } from '../ui/toast';
 
+/** O que mais se anda a fazer, para dizer com um toque. Dura duas horas, que é o tempo de ser verdade. */
+const MOODS = ['☕ Em pausa', '🎧 A ouvir música', '📚 A estudar', '💼 A trabalhar', '🍽️ À mesa', '🚗 Em viagem', '🏖️ De folga'];
 const MAX = 60, QUICK = ['❤️', '😂', '👏', '😮', '☕', '🤗'];
 const s = stylex.create({
   box: { position: 'relative', display: 'block', width: 'fit-content' },
@@ -22,6 +24,7 @@ const s = stylex.create({
   big: { maxWidth: 190, paddingBlock: 8, paddingInline: 14, borderRadius: 16, fontSize: 16, '::after': { left: 30, bottom: -6, width: 13, height: 13 } }, empty: { color: 'light-dark(#6b6264, #b0b6c3)' },
   // Num perfil sai para o lado, para não tapar a frase da capa.
   side: { left: 'calc(100% - 20px)', bottom: { default: 'calc(100% - 50px)', [bp.phone]: 'calc(100% - 45px)' }, translate: 'none', maxWidth: 'min(200px, calc(100vw - 160px))', textAlign: 'left', '::after': { left: 4, bottom: -4 } }, clip: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' },
+  moods: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 12 },
   tap: { cursor: 'pointer', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2 },
   stage: { display: 'grid', justifyItems: 'center', gap: 8, paddingTop: 58, paddingBottom: 18, color: c.muted, fontSize: 14 }, name: { color: c.ink, fontSize: 16 }, form: { display: 'flex', alignItems: 'center', gap: 8 }, grow: { flexGrow: 1 }, quick: { flexGrow: 1, display: 'flex', justifyContent: 'center', gap: 2 }, emoji: { width: 46, height: 46, borderRadius: '50%', fontSize: 25, lineHeight: 1, backgroundColor: { default: 'transparent', ':hover': c.hover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
 });
@@ -39,6 +42,7 @@ function Mine({ me, onClose }: { me: Person; onClose: () => void }) {
   return <Dialog title={t('A tua nota')} onClose={onClose} foot={<>{me.note && <Button variant="danger" disabled={set.isPending} onClick={() => set.mutate({ text: '' })}>{t('Apagar nota')}</Button>}<Button variant="primary" disabled={!said || set.isPending} onClick={save}>{t('Partilhar')}</Button></>}>
     <div {...stylex.props(s.stage)}><NoteFace who={me} size={128} text={said} hint={t('Nota…')} big /></div>
     <form onSubmit={(e) => { e.preventDefault(); save(); }}><Field label={t('O que andas a fazer?')} value={text} maxLength={MAX} hint={t('Restam {n} caracteres.', { n: MAX - text.length })} onChange={(e) => setText(e.target.value)} /></form>
+    <div role="group" aria-label={t('O teu estado, com um toque')} {...stylex.props(s.moods)}>{MOODS.map((k) => <Button key={k} small aria-pressed={said === k} onClick={() => { setText(k); setHours('2'); }}>{t(k)}</Button>)}</div>
     <br /><Stack><Stack gap={8}><Text kind="strong">{t('Quanto tempo fica')}</Text><Chips label={t('Quanto tempo fica')} options={[['2', t('2 horas')], ['8', t('8 horas')], ['24', t('24 horas')]]} value={hours} onChange={setHours} /></Stack><Switch label={t('Só para amigos próximos')} hint={t('Os outros amigos não sabem que escreveste')} checked={close} onChange={setClose} /></Stack>
   </Dialog>;
 }

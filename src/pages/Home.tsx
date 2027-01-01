@@ -1,4 +1,5 @@
 import {sessionState} from '../lib/workspaceStorage';
+import { Momento } from '../features/Momento';
 import './home.css';
 import { CirclePlay, Clock, EyeOff, History, House, ListFilter, ListPlus, MapPin, RefreshCw, SlidersHorizontal, Star, UserRound, UsersRound, X } from 'lucide-react';
 import { useState, useCallback, lazy, Suspense, type ReactNode } from 'react';
@@ -44,7 +45,7 @@ const Cara = lazy(() => import('../features/FirstFace').then((m) => ({ default: 
 const Novidades = lazy(() => import('../features/Novidades'));
 const Semana = lazy(() => import('../features/montra/Semana'));
 // Poucos e espaçados: o Início é das publicações. O que só serve hoje vem logo a seguir à primeira; o que pode esperar fica mais abaixo.
-const BETWEEN = { 1: <Slot><CafeSlot /><Today /></Slot>, 3: <Slot><Return /></Slot>, 5: <Slot><Start /></Slot>, 8: <Near margin={400}><Slot><Novidades /></Slot></Near>, 12: <Near margin={40}><Slot><ShotsSlot /><Semana /></Slot></Near>, 18: <Near margin={900}><Topics title="Explora por assunto" /></Near> };
+const BETWEEN = { 1: <Slot><CafeSlot /><Momento /><Today /></Slot>, 3: <Slot><Return /></Slot>, 5: <Slot><Start /></Slot>, 8: <Near margin={400}><Slot><Novidades /></Slot></Near>, 12: <Near margin={40}><Slot><ShotsSlot /><Semana /></Slot></Near>, 18: <Near margin={900}><Topics title="Explora por assunto" /></Near> };
 const KEY = 'largo:feed', read = () => { try { const value = (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).getItem(KEY); return value === 'aSeguir' ? null : value; } catch { return null; } };
 const tabs = () => [
   { id: 'paraTi', label: t('Para ti'), icon: House },

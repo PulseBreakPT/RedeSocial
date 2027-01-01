@@ -63,7 +63,7 @@ export function FriendButton({ who, small }: { who: Person; small?: boolean }) {
   ]} />;
   return state === 'nenhum' ? <Button small={small} variant="primary" icon={UserRoundPlus} onClick={() => set(true)}>{t('Adicionar')}</Button> : null;
 }
-export const FollowButton = ({ who, small }: { who: Person; small?: boolean }) => { const go = useDo('follow', { also: ['posts', 'reels'] }), [on, wish, drop] = useSoon(who.following); return who.friendship === 'eu' ? null : <Button small={small} aria-pressed={on} onClick={() => { wish(!on); go.mutate({ who: who.id, on: !on }, { onError: drop }); }}>{on ? t('A seguir') : t('Seguir')}</Button>; };
+export const FollowButton = ({ who, small }: { who: Person; small?: boolean }) => { const go = useDo('follow', { also: ['posts', 'reels'] }), [on, wish, drop] = useSoon(who.following); return who.friendship === 'eu' ? null : <Button small={small} aria-pressed={on} onClick={() => { wish(!on); go.mutate({ who: who.id, on: !on }, { onError: drop }); }}>{on ? t('A seguir') : who.followsMe ? t('Seguir também') : t('Seguir')}</Button>; };
 
 /** Um só gesto ao lado de quem ainda se está a conhecer: falar com quem é amigo, adicionar quem não é. */
 export function Hello({ who }: { who: Person }) { const chat = useOpenChat(); return who.friendship === 'eu' ? <span /> : who.friendship === 'amigo' ? <IconButton label={t('Mandar mensagem a {name}', { name: who.name })} icon={MessageCircle} onClick={() => void chat(who.id)} /> : <FriendButton who={who} small />; }

@@ -11,6 +11,7 @@ import { initials } from '../lib/util';
 import type { Person } from '../../core/types';
 import { HatGlasses } from 'lucide-react';
 import { ANON, NO_PAGE } from '../lib/anon';
+import { lives } from '../lib/lives';
 import { t } from '../lib/i18n';
 import { useMediaUrl } from './media-url';
 import { bite, spot } from './cut';
@@ -74,6 +75,9 @@ const s = stylex.create({
   square: { borderRadius: '28%' },
   size: (px: number) => ({ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.4)) }),
   dot: { borderRadius: '50%', backgroundColor: c.live },
+  // Em direto: um aro à volta da cara e, quando ela é grande que chegue, a palavra por baixo.
+  air: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: 'light-dark(#c8203a, #ff6b7f)', outlineOffset: 2 },
+  airWord: { position: 'absolute', zIndex: 1, left: '50%', bottom: -8, translate: '-50% 0', paddingInline: 6, borderRadius: 99, backgroundColor: '#c8203a', color: '#ffffff', fontSize: 12, fontWeight: 700, lineHeight: '16px', letterSpacing: 0, whiteSpace: 'nowrap' },
   // Cada secção é um cartão pousado na mesa.
   card: { borderRadius: 16, backgroundColor: 'var(--folha)' },
   field: { display: 'grid', gap: 8, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
@@ -171,14 +175,14 @@ export type Face = Pick<Person, 'name' | 'tone' | 'photo' | 'floor'> & { id?: st
 /** Os seis tamanhos de uma cara. O maior é o das capas: perfil, comunidade, nós dois. */
 export type FaceSize = 24 | 28 | 32 | 40 | 48 | 60 | 64 | 80 | 96 | 128;
 export function Avatar({ who, size = 40, square, presence, seal, px = 22, gap = 3, up, shut }: { who: Face; size?: FaceSize; square?: boolean; presence?: boolean; /** O que se encosta à borda, com `px` de diâmetro. */ seal?: ReactNode; px?: number; gap?: number; up?: boolean; /** O selo está escondido: a cara fica inteira. */ shut?: boolean }) {
-  const here = presence && who.online && (!seal || shut), shape = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size)), src = useMediaUrl(who.photo);
+  const lit = lives.use(), /* Só onde se diria que está cá, e em grande que chegue: numa pilha de caras, o aro tapava as vizinhas. */ air = !!presence && size > 39 && !square && !seal && !!lit[who.id ?? ''], here = !air && presence && who.online && (!seal || shut), shape = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size), air && s.air), src = useMediaUrl(who.photo);
   // A cara abre-se à volta do que leva encostado: assenta bem em qualquer fundo, sem um anel a fingir a cor dele.
   const mark = { size, px, gap, square, up }, dot = { size, px: size / 4, gap: 2 }, cut = here ? dot : seal && !shut ? mark : undefined;
   const look = cut ? { ...shape, style: { ...shape.style, clipPath: bite(cut) } } : shape;
   return (
     <span data-cara {...stylex.props(s.avatarBox)}>
       {who.id === ANON ? <span aria-hidden {...look}><Icon as={HatGlasses} size={size * 0.6} /></span> : src ? <img src={src} alt="" loading="lazy" {...look} /> : <span aria-hidden {...look} data-iniciais={size < 28 ? initials(who.name)[0] : initials(who.name)} />}
-      {here && <span data-dica={t('Por cá agora')} {...stylex.props(s.dot)} style={spot(dot)} />}{seal && <span data-selo style={spot(mark)}>{seal}</span>}
+      {here && <span data-dica={t('Por cá agora')} {...stylex.props(s.dot)} style={spot(dot)} />}{seal && <span data-selo style={spot(mark)}>{seal}</span>}{air && <b data-direto data-dica={t('Em direto')} {...stylex.props(s.airWord)}>{t('Direto')}</b>}
     </span>
   );
 }
