@@ -43,7 +43,7 @@
 .x-canto button:disabled { opacity: .6; }
 .x-canto button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .x-festa { position: relative; display: grid; gap: 8px; padding: 0 16px 16px; }
-.x-faixa { height: 120px; margin-top: 12px; border-radius: 16px; }
+.x-faixa { background: linear-gradient(110deg, light-dark(#dfe8ff, #1d2b55), light-dark(#ece4ff, #2e2453)); height: 120px; margin-top: 12px; border-radius: 16px; }
 .x-mais { position: absolute; top: 144px; right: 16px; }
 @media (max-width: 640px) { .x-canto, .x-festa { padding-inline: 16px; } .x-faixa { height: 96px; } .x-mais { top: 120px; right: 8px; } }
 /* Capas de cor com letra branca: a pergunta do dia, o tempo de amizade, os modos de direto, os assuntos e o meu cartão. */

@@ -10,7 +10,6 @@ O que se aproveitou de cada biblioteca, onde está e com que direito. O site usa
 | Dice UI | Quadro por colunas e comparação de duas imagens | Moderação, editor de fotografias | Escrito de raiz |
 | Kokonut UI (MIT) | Cartão de embarque e deslizar para confirmar | Página do encontro, começar um direto no telemóvel | Escrito de raiz |
 | Motion Primitives (MIT) | Números que rodam quando mudam | Reações, republicações, contagem para um encontro, `ui/Rola.tsx` | Escrito de raiz |
-| Skiper UI | A ideia dos painéis que se abrem | Comunidades a descobrir, `pecas/Leque.tsx` | Escrito de raiz |
 | Craftwork | A ideia do carrossel em roda | Fotografias do Explorar, `pecas/Roda.tsx` | Escrito de raiz |
 | Tailark | A ideia da grelha de blocos de apresentação | Página Sobre, `pecas/Vitrina.tsx` | Escrito de raiz |
 

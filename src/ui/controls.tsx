@@ -71,8 +71,8 @@ const s = stylex.create({
   },
   avatarBox: { position: 'relative', flexShrink: 0, display: 'block', width: 'fit-content' },
   avatar: {
-    display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: '50%', fontWeight: 700, letterSpacing: '-.04em', userSelect: 'none', color: '#ffffff',
-    boxShadow: 'inset 0 0 0 1px #ffffff2e', objectFit: 'cover', fontFamily: font.big, backgroundImage: 'radial-gradient(110% 110% at 22% 6%, #ffffff24, transparent 58%), linear-gradient(165deg, transparent 45%, #11111147)',
+    display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: '50%', fontWeight: 700, letterSpacing: '-.04em', userSelect: 'none',
+    objectFit: 'cover', fontFamily: font.big, backgroundImage: 'linear-gradient(160deg, light-dark(#ffffff8c, #ffffff1f), transparent 64%)',
   },
   square: { borderRadius: '28%' },
   size: (px: number) => ({ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.4)) }),
@@ -91,8 +91,8 @@ const s = stylex.create({
     '::placeholder': { color: c.faint, opacity: 1 },
   },
   area: { resize: 'vertical', minHeight: 96 },
-  heading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 12px', minHeight: 28 },
-  h2: { fontSize: 25, fontWeight: 700, lineHeight: 1.16, letterSpacing: '-.033em', color: c.ink },
+  heading: { display: 'flex', /* O atalho fica na linha do título, mesmo com letra grande. */ flexWrap: { default: 'wrap', [bp.phone]: 'nowrap' }, alignItems: 'center', justifyContent: 'space-between', gap: '4px 12px', minHeight: 28 },
+  h2: { fontSize: { default: 25, [bp.phone]: 20 }, minWidth: 0, fontWeight: 700, lineHeight: 1.16, letterSpacing: '-.033em', color: c.ink },
   h2Small: { fontSize: 20, letterSpacing: '-.025em' },
   empty: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, paddingBlock: 24, paddingInline: 24, color: c.muted, fontSize: 16, lineHeight: 1.45 },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },
@@ -101,24 +101,23 @@ const s = stylex.create({
   hideOnPhone: { display: { default: 'inline-flex', [bp.phone]: 'none' } },
 });
 
-// Cor de identidade: seis tons calmos, com luz de cima e a letra no mesmo matiz. Reconhece-se cada pessoa sem encher a página de cor.
+// Cor de identidade: seis tons claros, com a letra funda no mesmo matiz; à noite, o contrário. Reconhece-se cada pessoa sem pesar na página.
 const faces = stylex.create({
-  t0: { backgroundColor: 'oklch(0.5 0.105 258)' },
-  t1: { backgroundColor: 'oklch(0.48 0.09 325)' },
-  t2: { backgroundColor: 'oklch(0.53 0.1 32)' },
-  t3: { backgroundColor: 'oklch(0.52 0.085 75)' },
-  t4: { backgroundColor: 'oklch(0.48 0.075 155)' },
-  t5: { backgroundColor: 'oklch(0.49 0.075 210)' },
+  t0: { backgroundColor: 'light-dark(oklch(0.9 0.055 262), oklch(0.37 0.08 262))', color: 'light-dark(oklch(0.4 0.14 262), oklch(0.92 0.05 262))', '--letra': 'light-dark(oklch(0.4 0.14 262), oklch(0.92 0.05 262))' },
+  t1: { backgroundColor: 'light-dark(oklch(0.9 0.055 300), oklch(0.37 0.08 300))', color: 'light-dark(oklch(0.4 0.14 300), oklch(0.92 0.05 300))', '--letra': 'light-dark(oklch(0.4 0.14 300), oklch(0.92 0.05 300))' },
+  t2: { backgroundColor: 'light-dark(oklch(0.9 0.055 8), oklch(0.37 0.08 8))', color: 'light-dark(oklch(0.4 0.14 8), oklch(0.92 0.05 8))', '--letra': 'light-dark(oklch(0.4 0.14 8), oklch(0.92 0.05 8))' },
+  t3: { backgroundColor: 'light-dark(oklch(0.9 0.055 52), oklch(0.37 0.08 52))', color: 'light-dark(oklch(0.4 0.13 52), oklch(0.92 0.05 52))', '--letra': 'light-dark(oklch(0.4 0.13 52), oklch(0.92 0.05 52))' },
+  t4: { backgroundColor: 'light-dark(oklch(0.9 0.055 160), oklch(0.37 0.065 160))', color: 'light-dark(oklch(0.4 0.1 160), oklch(0.92 0.05 160))', '--letra': 'light-dark(oklch(0.4 0.1 160), oklch(0.92 0.05 160))' },
+  t5: { backgroundColor: 'light-dark(oklch(0.9 0.055 222), oklch(0.37 0.065 222))', color: 'light-dark(oklch(0.4 0.1 222), oklch(0.92 0.05 222))', '--letra': 'light-dark(oklch(0.4 0.1 222), oklch(0.92 0.05 222))' },
 });
-// Os mesmos matizes, fundos: servem de papel às histórias.
-/** Papéis com cor: vivos de dia, fundos à noite. O branco lê-se bem nos dois. */
+/** Os mesmos matizes, cheios: servem de papel às histórias e às capas. O branco lê-se bem em todos. */
 const papers = stylex.create({
-  t0: { backgroundColor: 'light-dark(oklch(0.51 0.15 255), oklch(0.36 0.07 255))', color: '#ffffff' },
-  t1: { backgroundColor: 'light-dark(oklch(0.51 0.13 320), oklch(0.36 0.07 320))', color: '#ffffff' },
-  t2: { backgroundColor: 'light-dark(oklch(0.51 0.13 25), oklch(0.36 0.07 25))', color: '#ffffff' },
-  t3: { backgroundColor: 'light-dark(oklch(0.49 0.1 80), oklch(0.36 0.06 80))', color: '#ffffff' },
-  t4: { backgroundColor: 'light-dark(oklch(0.49 0.11 150), oklch(0.36 0.06 150))', color: '#ffffff' },
-  t5: { backgroundColor: 'light-dark(oklch(0.49 0.09 205), oklch(0.36 0.06 205))', color: '#ffffff' },
+  t0: { backgroundColor: 'light-dark(oklch(0.52 0.17 262), oklch(0.38 0.11 262))', color: '#ffffff' },
+  t1: { backgroundColor: 'light-dark(oklch(0.52 0.16 300), oklch(0.38 0.1 300))', color: '#ffffff' },
+  t2: { backgroundColor: 'light-dark(oklch(0.52 0.16 8), oklch(0.38 0.1 8))', color: '#ffffff' },
+  t3: { backgroundColor: 'light-dark(oklch(0.52 0.13 52), oklch(0.38 0.08 52))', color: '#ffffff' },
+  t4: { backgroundColor: 'light-dark(oklch(0.52 0.1 160), oklch(0.38 0.06 160))', color: '#ffffff' },
+  t5: { backgroundColor: 'light-dark(oklch(0.52 0.1 222), oklch(0.38 0.06 222))', color: '#ffffff' },
 });
 const FACES = [faces.t0, faces.t1, faces.t2, faces.t3, faces.t4, faces.t5] as const;
 export const PAPERS = [papers.t0, papers.t1, papers.t2, papers.t3, papers.t4, papers.t5] as const;
