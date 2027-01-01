@@ -14,7 +14,7 @@ export function canReadMedia(context: Ctx, id: string): boolean {
   const allowedGroup = (group?: string) => !group || db.members.get(`${group}:${x.me}`)?.state !== 'banido';
   const post = (p: PostRow): boolean => {
     if (!allowedGroup(p.group) || !seesPost(x, p) || tooSoon(x, p)) return false;
-    if (!p.chain || p.chain.id === p.id || p.author === x.me) return true;
+    if (!p.chain || p.chain.id === p.id || p.author === x.me || p.veil === x.me) return true;
     const root = db.posts.get(p.chain.id);
     return !!root && allowedGroup(root.group) && seesPost(x, root) && !tooSoon(x, root);
   };
@@ -34,7 +34,7 @@ export function canReadMedia(context: Ctx, id: string): boolean {
   if (profiles.some(u=>protectedProfile(x,u))) return false;
   if (profiles.some(u => author(u.id))) return true;
   if (db.posts.by('media', id).some(post)) return true;
-  if (db.comments.by('media', id).some(c => { const p = db.posts.get(c.post); return !!p && post(p) && showComment(x, p, c) && author(c.author); })) return true;
+  if (db.comments.by('media', id).some(c => { const p = db.posts.get(c.post); return !!p && post(p) && showComment(x, p, c) && (!!c.veil || author(c.author)); })) return true;
   if (db.stories.by('media', id).some(s => {
     if (s.removed || !seesStory(x, s)) return false;
     if (s.once && s.author !== x.me) {

@@ -55,7 +55,7 @@ export function permittedWithoutTerms(x:Ctx,name:string,data:unknown):boolean {
     case 'setLink':return i.kind!=='proximo'||i.on===false;
     case 'setMessage':return i.pinned!==true;
     case 'setChatPerson':return ['remover','tirarAdmin'].includes(String(i.do));
-    case 'setMember':return ['recusar','remover','banir','perdoar'].includes(String(i.do));
+    case 'setMember':return ['recusar','remover','banir','perdoar','calar'].includes(String(i.do));
     case 'setMembers':return i.do==='recusar';
     case 'setGuest':return ['retirar','tirarCo'].includes(String(i.do));
     case 'setRoomRole':return ['ouvinte','tirar'].includes(String(i.do));

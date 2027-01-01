@@ -68,6 +68,7 @@ export const WORD_STYLES = ['corte', 'subida', 'eco', 'palavra', 'salto'] as con
 export interface Words { lines: string[]; tone: number; style: (typeof WORD_STYLES)[number] }
 
 export interface PostRow { reviewBy?:string; pendingPlace?: string;
+  /** Publicação sem nome: `author` fica `anonimo` e só aqui está quem a escreveu. */ veil?: string; /** O nome inventado com que quis assinar. */ alias?: string;
   id: string; author: string; at: number; created: number; text: string; audience: Audience; status: 'publicado' | 'agendado' | 'rascunho' | 'arquivado' | 'pendente' | 'removido';
   group?: string; /** Desafio da comunidade a que responde. */ challenge?: string; media: MediaUse[]; poll?: Poll; link?: LinkCard; event?: string; question?: boolean; /** Resposta à pergunta que toda a gente recebeu nesse dia. */ daily?: { day: string; text: string }; place?: string; words?: Words; music?: string;
   short?: boolean; tagged: string[]; co: string[]; coAsked: string[]; quote?: string; repost?: string; edits: { at: number; text: string }[];
@@ -75,7 +76,7 @@ export interface PostRow { reviewBy?:string; pendingPlace?: string;
   /** Continuação de um fio: `id` é a primeira publicação e `n` o lugar nele. */ chain?: { id: string; n: number };
   /** Vídeo ao lado do qual este se mostra. */ duet?: string; /** Vídeo de onde vem o som. */ sound?: string;
 }
-export interface CommentRow { id: string; post: string; parent?: string; /** A resposta a que se respondeu, quando não é o primeiro comentário. */ reply?: string; author: string; text: string; media?: MediaUse; gif?: Words; at: number; edited?: number; /** O que dizia antes de cada correção. */ was?: { at: number; text: string }[]; pinned?: boolean; hidden?: boolean }
+export interface CommentRow { /** Resposta de quem publicou sem nome. */ veil?: string; id: string; post: string; parent?: string; /** A resposta a que se respondeu, quando não é o primeiro comentário. */ reply?: string; author: string; text: string; media?: MediaUse; gif?: Words; at: number; edited?: number; /** O que dizia antes de cada correção. */ was?: { at: number; text: string }[]; pinned?: boolean; hidden?: boolean }
 export interface ReactionRow { id: string; target: string; user: string; kind: Reaction; at: number }
 export interface VoteRow { id: string; target: string; user: string; options: string[]; at: number }
 export interface SaveRow { id: string; user: string; post: string; box?: string; at: number; /** Hora a que pediu para se lembrar disto. */ remind?: number; /** Nota só minha. */ note?: string }
@@ -123,7 +124,7 @@ export const THEMES = ['azulejo', 'calcada', 'mar', 'vinha', 'renda', 'cortica',
 export type ChatTheme = (typeof THEMES)[number];
 export interface ChatMemberRow {
   id: string; chat: string; user: string; state: 'ativa' | 'pedido' | 'saiu'; at: number; read: number; got: number;
-  muted?: number; pinned?: boolean; archived?: boolean; locked?: boolean; nick?: string; cleared?: number; keys?: string; /** Listas minhas onde está esta conversa. */ lists?: string[];
+  muted?: number; pinned?: boolean; archived?: boolean; locked?: boolean; nick?: string; /** A etiqueta que pus a mim neste grupo, à vista de todos. */ tag?: string; cleared?: number; keys?: string; /** Listas minhas onde está esta conversa. */ lists?: string[];
 }
 export type MessageKind = 'texto' | 'voz' | 'sistema' | 'chamada' | 'local' | 'autocolante' | 'sondagem' | 'publicacao' | 'cifrada' | 'gif' | 'jogo' | 'marcada';
 export const GAMES = ['galo', 'quatro', 'ppt', 'forca'] as const;
@@ -138,12 +139,16 @@ export interface MessageRow {
 }
 
 export type GroupRole = 'dono' | 'admin' | 'moderador' | 'membro';
-export interface GroupRow { question?:string; excluded?:string;
+/** O melhor da comunidade, arrumado por temas. */
+export interface GuideRow { id: string; title: string; about?: string; posts: string[]; at: number }
+/** O que a comunidade decide sozinha. A equipa fica sempre de fora. */
+export interface GroupAuto { /** Entra logo quem já tem um amigo cá dentro. */ friends?: boolean; /** Contas com menos dias do que isto esperam sempre pela equipa. */ fresh?: number; /** Publicações de cada pessoa em 24 horas. */ cap?: number; /** O que leva ligações espera pela equipa. */ links?: boolean; /** A primeira publicação de cada pessoa espera pela equipa. */ first?: boolean }
+export interface GroupRow { /** Até três perguntas à entrada. `question` é a primeira. */ questions?: string[]; /** Dá para publicar sem nome. */ nameless?: boolean; auto?: GroupAuto; guides?: GuideRow[]; question?:string; excluded?:string;
   id: string; name: string; about: string; rules: string[]; topic: string; tone: number; floor?: number; photo?: string; cover?: string; privacy: 'publico' | 'privado' | 'secreto';
   /** Círculo de amigos: secreto, e só quem o criou convida. */ circle?: boolean; /** Em pausa: lê-se, mas não se escreve. */ frozen?: { at: number; by: string; why: string };
   askJoin: boolean; askPost: boolean; at: number; roles: { id: string; name: string; tone: number; /** Cada membro pode escolhê-la para si. */ open?: boolean }[]; crowd: number; /** O que se diz a quem chega. */ welcome?: string; /** O que fez quem modera, do mais antigo para o mais novo. */ log?: { at: number; by: string; do: string; who?: string }[];
 }
-export interface MemberRow { answer?:string; id: string; group: string; user: string; state: 'membro' | 'pedido' | 'convidado' | 'banido'; role: GroupRole; badge?: string; at: number; by?: string; /** Última vez que abriu a comunidade. */ seen?: number; /** Banido só até esta altura. */ until?: number; /** Quando leu as regras da comunidade e disse que sim. */ agreed?: number }
+export interface MemberRow { /** Uma resposta por cada pergunta. */ answers?: { q: string; a: string }[]; /** Até esta altura lê, mas não escreve. */ hush?: number; answer?:string; id: string; group: string; user: string; state: 'membro' | 'pedido' | 'convidado' | 'banido'; role: GroupRole; badge?: string; at: number; by?: string; /** Última vez que abriu a comunidade. */ seen?: number; /** Banido só até esta altura. */ until?: number; /** Quando leu as regras da comunidade e disse que sim. */ agreed?: number }
 export interface EventRow { minimum?:number; access?:string; rain?:string; id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; group?: string; host: string; audience: 'publico' | 'amigos' | 'grupo' | 'convidados'; made: number; tone: number; cancelled?: boolean; reminded?: boolean; /** A data que tinha antes de mudar. */ was?: number; plan?: EventStep[]; cover?: string;
   /** Já se avisou de véspera. */ eve?: boolean; /** Já se disse a quem hesita que restam poucos lugares. */ nudged?: boolean; /** Já se disse a quem organiza que ainda ninguém vai. */ lone?: boolean; /** A conversa de quem foi já se arrumou no arquivo. */ hushed?: boolean; /** Dias à escolha, enquanto não há data certa. */ days?: EventDay[]; seats?: number; every?: Every; chat?: string;
   /** Quem mais organiza. */ co?: string[]; /** O que mudou desde que foi marcado. */ log?: { at: number; by: string; what: string }[]; /** Quem disse que já chegou. */ here?: string[]; /** Como era antes de se mudar só esta data. */ base?: { at: number; until?: number; place: string; name: string; about: string };
@@ -209,10 +214,10 @@ export interface Profile extends Person {
   pronouns?: string; links: { label: string; url: string }[]; cover?: string; since: number; counts: { posts: number; friends: number; /** Nulo quando a pessoa não mostra estes números. */ followers: number | null; following: number | null };
   /** Mudou de nome há poucos dias. O nome antigo não se diz. */ renamed?: number; /** Alguém que já é meu amigo usa o mesmo nome. */ twin?: string; canMessage: boolean; hidden: boolean; blocked: boolean; muted: boolean; restricted: boolean; favorite: boolean; bell: boolean; highlights: { id: string; name: string; cover?: Story }[]; badges: { id: string; name: string; why: string }[]; role: Role;
 }
-export interface Comment { folded?: boolean; hideLikes?: boolean; id: string; author: Person; text: string; media?: MediaUse; gif?: Words; at: number; edited: boolean; pinned: boolean; hidden: boolean; parent?: string; /** A quem responde, dentro da mesma conversa. */ to?: { id: string; name: string }; likes: number; mine?: Reaction; canDelete: boolean; canPin: boolean; /** A resposta escolhida por quem perguntou. */ best: boolean; /** Quem publicou gostou. */ loved: boolean; /** Só para quem publicou: é a primeira vez que esta pessoa lhe comenta alguma coisa. */ first?: boolean; /** Quantas pessoas escreveram o mesmo, palavra por palavra. */ same?: number; replies: Comment[]; was?: { at: number; text: string }[] }
+export interface Comment { /** Foi a própria pessoa que o escreveu, sem nome. */ own?: true; folded?: boolean; hideLikes?: boolean; id: string; author: Person; text: string; media?: MediaUse; gif?: Words; at: number; edited: boolean; pinned: boolean; hidden: boolean; parent?: string; /** A quem responde, dentro da mesma conversa. */ to?: { id: string; name: string }; likes: number; mine?: Reaction; canDelete: boolean; canPin: boolean; /** A resposta escolhida por quem perguntou. */ best: boolean; /** Quem publicou gostou. */ loved: boolean; /** Só para quem publicou: é a primeira vez que esta pessoa lhe comenta alguma coisa. */ first?: boolean; /** Quantas pessoas escreveram o mesmo, palavra por palavra. */ same?: number; replies: Comment[]; was?: { at: number; text: string }[] }
 /** «Para ti» por partes: a minha gente, as minhas comunidades, quem ainda não conheço e, no fim, o que já vi ou é antigo. */
 export type Part = 'gente' | 'grupos' | 'novos' | 'antes';
-export interface Post { awaitingReview?:boolean; pendingPlace?: string;
+export interface Post { /** Saiu sem nome. Só quem modera recebe `who`. */ veiled?: { mine?: true; who?: Person }; awaitingReview?:boolean; pendingPlace?: string;
   survey?: boolean;
   id: string; author: Person; co: Person[]; at: number; edited: boolean; text: string; audience: Audience; status: PostRow['status']; group?: { id: string; name: string }; /** Desafio a que responde. */ challenge?: { id: string; title: string };
   media: (MediaUse & { people?: { person: Person; x: number; y: number }[] })[]; poll?: { options: { id: string; label: string; votes: number }[]; mine: string[]; until?: number; multi: boolean; total: number; closed: boolean; open: boolean; extra?: boolean };
@@ -235,15 +240,15 @@ export interface Message {
 }
 export interface Chat { expires?: number; slow?: boolean; history?: boolean;
   id: string; kind: ChatKind; name: string; about?: string; people: Person[]; isGroup: boolean; group?: string; photo?: string; tone: number; last?: Message; unread: number; mentioned: boolean; typing?: Person; muted: boolean; pinned: boolean; archived: boolean; locked: boolean; request: boolean;
-  vanish: number; secret: boolean; admin: boolean; canWrite: boolean; pins: { id: string; text: string }[]; invite?: string; nicks: Record<string, string>; room?: string; members: number; closed: boolean; keys?: Record<string, string>; theme?: ChatTheme; quick?: Reaction; lists: string[]; /** Fui eu que a criei, ou passaram-ma. */ own: boolean; can: ChatCan; ask: boolean; asks?: Person[]; inviteUntil?: number; /** Quem escreve aqui pode chamar toda a gente com @todos. */ canAll: boolean; /** Há quanto tempo espera por mim uma pergunta. */ owed?: number; /** Um amigo que pediu sossego: a mensagem chega, mas não toca. */ calm?: boolean;
+  vanish: number; secret: boolean; admin: boolean; canWrite: boolean; pins: { id: string; text: string }[]; invite?: string; nicks: Record<string, string>; /** As etiquetas que cada pessoa pôs a si neste grupo. */ tags?: Record<string, string>; room?: string; members: number; closed: boolean; keys?: Record<string, string>; theme?: ChatTheme; quick?: Reaction; lists: string[]; /** Fui eu que a criei, ou passaram-ma. */ own: boolean; can: ChatCan; ask: boolean; asks?: Person[]; inviteUntil?: number; /** Quem escreve aqui pode chamar toda a gente com @todos. */ canAll: boolean; /** Há quanto tempo espera por mim uma pergunta. */ owed?: number; /** Um amigo que pediu sossego: a mensagem chega, mas não toca. */ calm?: boolean;
   /** Num pedido: o que temos em comum com quem escreveu. */ meet?: { friends: Person[]; mutual: number; groups: string[]; since: number; /** Alguém que já é meu amigo usa o mesmo nome. */ twin?: string };
 }
-export interface Group { question?:string; excluded?:string; helpers?:number;
+export interface Group { questions?: string[]; nameless?: boolean; auto?: GroupAuto; guides?: number; /** Posso ler, mas não escrever, até esta altura. */ hush?: number; question?:string; excluded?:string; helpers?:number;
   id: string; name: string; about: string; rules: string[]; topic: string; tone: number; floor?: number; photo?: string; cover?: string; privacy: GroupRow['privacy']; members: number; joined: boolean; state: MemberRow['state'] | 'fora'; role?: GroupRole; badge?: string;
   /** Espaço só de alguns amigos. */ circle?: boolean; /** Porque é que me pode interessar. */ why?: Why;
   askJoin: boolean; askPost: boolean; roles: GroupRow['roles']; friends: Person[]; pending: number; canSee: boolean; /** Está em pausa, e porquê. */ frozen?: string; welcome?: string; /** Publicações dos outros desde a última visita. */ fresh?: number; /** A última coisa que lá se disse. */ latest?: { id: string; who: Person; text: string; at: number }; /** Quando entrei. */ since?: number; /** Falta ler as regras antes da primeira publicação. */ agree?: boolean;
 }
-export interface GroupMember { answer?:string; person: Person; role: GroupRole; badge?: string; state: MemberRow['state']; at: number; until?: number }
+export interface GroupMember { answers?: { q: string; a: string }[]; hush?: number; answer?:string; person: Person; role: GroupRole; badge?: string; state: MemberRow['state']; at: number; until?: number }
 export interface EventView { minimum?:number; access?:string; rain?:string; guest?:boolean; solo?:boolean; ride?:string; id: string; name: string; about: string; at: number; until?: number; place: string; url?: string; host: Person; group?: { id: string; name: string }; going: number; maybe: number; mine: RsvpRow['state'] | 'nada'; friends: Person[]; tone: number; cancelled: boolean; canEdit: boolean; audience: EventRow['audience']; was?: number; plan?: EventStep[]; cover?: string; /** Guardei para depois. */ saved: boolean; co: Person[]; /** Quantas pessoas já chegaram, e se eu sou uma delas. */ here: number; mineHere: boolean;
   /** Quando deixa de contar como próximo. */ end: number; waiting: number; /** Lugar na lista de espera. */ queue?: number; /** A data mudou e ainda não disse se vou à mesma. */ confirm?: boolean; /** Quantas pessoas ainda não confirmaram a data nova. */ unsure?: number; /** O feriado que calha nesse dia. */ holiday?: string; seats?: number; free?: number; every?: Every; days?: { id: string; at: number; n: number; mine: boolean; best: boolean; who: Person[] }[];
 }

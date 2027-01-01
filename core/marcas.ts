@@ -1,6 +1,6 @@
 // Marcas pessoais: o que cada um guarda, põe à frente, cala ou pede para lhe lembrarem. Só o próprio as vê.
 import { seat } from './chats';
-import { age, active, as, ban, blocked, canSeeGroup, changed, limit, need, notify, person, rank, memberOf, read, seesPost, seesStory, postRow, write, type Ctx } from './ctx';
+import { byline, age, active, as, ban, blocked, canSeeGroup, changed, limit, need, notify, person, rank, memberOf, read, seesPost, seesStory, postRow, write, type Ctx } from './ctx';
 import { seesEvent } from './events';
 import { callPairAllowed, liveAudienceAllowed } from './rooms';
 import { postView, topicsOf, allowsPostPlace, safePostPlace } from './posts';
@@ -42,7 +42,7 @@ export const marcas = {
   /** O que mandei esconder: publicações e sugestões de pessoas, para poder voltar atrás. */
   getHidden: read('posts', none, (x) => {
     const all = x.db.hides.by('user', x.me).sort((a, b) => b.at - a.at); return {
-      posts: all.flatMap((h) => { const p = h.id === `${x.me}:${h.target}` ? x.db.posts.get(h.target) : undefined; return p && seesPost(x, p) ? [{ at: h.at, id: p.id, who: person(x, p.author), text: clip(p.text || p.words?.lines.join(' ') || 'Fotografia ou vídeo', 120) }] : []; }).slice(0, 100),
+      posts: all.flatMap((h) => { const p = h.id === `${x.me}:${h.target}` ? x.db.posts.get(h.target) : undefined; return p && seesPost(x, p) ? [{ at: h.at, id: p.id, who: byline(x, p), text: clip(p.text || p.words?.lines.join(' ') || 'Fotografia ou vídeo', 120) }] : []; }).slice(0, 100),
       people: all.flatMap((h) => { const u = h.id === `${x.me}:${h.target}` ? x.db.users.get(h.target) : undefined; return active(x, u) && !blocked(x, x.me, u.id) ? [{ at: h.at, who: person(x, u) }] : []; }).slice(0, 100),
     };
   }),

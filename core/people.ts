@@ -4,7 +4,7 @@ import { termsPending } from './termsGate';
 import { TERMS } from './terms';
 import { deletedMessageExport } from './messagePrivacy';
 import { forgetOpsUser, ownOpsView } from './opsAdmin';
-import { NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, canRequestFriend, changed, DEFAULTS, edgeId, friendIds, friends, groupAssociationVisible, guardEligible, guardOf, has, limit, link, minor, need, notify, own, part, person, protectedProfile, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
+import { ownerOf, NOTICE_GROUP, active, age, allows, as, audit, ban, blocked, canRequestFriend, changed, DEFAULTS, edgeId, friendIds, friends, groupAssociationVisible, guardEligible, guardOf, has, limit, link, minor, need, notify, own, part, person, protectedProfile, read, seesPost, seesStory, shows, unlink, user, wasCalled, write, type Ctx } from './ctx';
 import { quitAlbum, quitCapsule } from './juntos';
 import { showsBirthday } from './birthdays';
 import { eligibleParticipation, eventAssociationVisible, forgetGuest, tripOf } from './events';
@@ -176,7 +176,7 @@ export const people = {
     for (const u of x.db.users.all().slice(0, 3000)) if (u.id !== x.me) { if (me.city && u.city && shows(x,u,'cidade') && fold(me.city) === fold(u.city)) add(u.id, 1, 'cidade'); if (me.work && u.work && shows(x,u,'trabalho') && fold(me.work) === fold(u.work)) add(u.id, 1, 'trabalho'); if (!score.has(u.id)) add(u.id, 0.1, 'novo'); }
     // Interesses: os meus, contra o que cada um publica à vista de toda a gente. Nada se tira do que é só para amigos.
     const likes = likesOf(x), met = new Map<string, Set<string>>();
-    if (likes.size) for (const p of x.db.posts.all()) if (p.author !== x.me && p.status === 'publicado' && p.audience === 'publico' && !p.group && p.at > x.now - 90 * DAY && seesPost(x, p)) for (const k of topicsOf(p.text)) if (likes.has(k)) met.set(p.author, (met.get(p.author) ?? new Set()).add(k));
+    if (likes.size) for (const p of x.db.posts.all()) if (p.author !== x.me && !p.veil && p.status === 'publicado' && p.audience === 'publico' && !p.group && p.at > x.now - 90 * DAY && seesPost(x, p)) for (const k of topicsOf(p.text)) if (likes.has(k)) met.set(p.author, (met.get(p.author) ?? new Set()).add(k));
     for (const [u, l] of met) add(u, Math.min(2.5, 0.8 + l.size * 0.6), 'interesses');
     for(const [who,s] of score) {
       const seen=me.impressions?.[who];
@@ -385,7 +385,7 @@ export const people = {
     const d = x.db, mine = <R>(rows: R[]) => rows, { settings, ...account } = need(d.users.get(x.me));
     const all = {
       feitoEm: new Date(x.now).toISOString(), conta: account, definicoes: settings, amigos: friendIds(x, x.me).map((f) => d.users.get(f)?.handle), segue: d.edges.by('from', `segue:${x.me}`).map((e) => d.users.get(e.to)?.handle), seguidores: d.edges.by('to', `segue:${x.me}`).map((e) => d.users.get(e.from)?.handle), listas: d.lists.by('user', x.me), albuns: d.albums.by('user', x.me).map((a) => ({ ...a, photos: a.photos.filter((p) => p.by === x.me) })), capsulas: d.capsules.by('user', x.me).map((c) => ({ titulo: c.title, abre: new Date(c.open).toISOString(), partes: c.parts.filter((p) => p.by === x.me || c.open <= x.now && !blocked(x, x.me, p.by)) })),
-      publicacoes: mine(d.posts.by('author', x.me)), comentarios: d.comments.by('author', x.me), notasDeContexto:d.notes.all().filter(n=>n.author===x.me), reacoes: d.reactions.by('user', x.me), votos:d.votes.all().filter(v=>v.user===x.me), guardados: d.saves.by('user', x.me), colecoes: d.boxes.by('user', x.me), historias: d.stories.by('author', x.me),
+      publicacoes: mine([...d.posts.by('author', x.me), ...d.posts.by('veil', x.me)]), comentarios: [...d.comments.by('author', x.me), ...d.comments.by('veil', x.me)], notasDeContexto:d.notes.all().filter(n=>n.author===x.me), reacoes: d.reactions.by('user', x.me), votos:d.votes.all().filter(v=>v.user===x.me), guardados: d.saves.by('user', x.me), colecoes: d.boxes.by('user', x.me), historias: d.stories.by('author', x.me),
       mensagens: d.chatMembers.by('user', x.me).flatMap((m) => d.messages.by('chat', m.chat).filter((k) => k.from === x.me).map(k=>exportMessage(k,x.me))), grupos: d.members.by('user', `membro:${x.me}`), eventos: d.rsvps.by('user', x.me), parabensRecebidos: d.wishes.by('to', x.me).map((w) => ({ de: d.users.get(w.from)?.handle, ano: w.year, texto: w.text })), parabensDados: d.wishes.by('from', x.me), tempo: d.usage.by('user', x.me), interesses: d.signals.get(x.me), etiquetas: account.tags ?? [], vistos: d.views.by('user', x.me).filter((v) => !v.off), historiasVistas: d.storyViews.by('user', x.me), ligacoesDeChamada: d.callLinks.by('user', x.me), comentariosDeSalas: d.roomLines.all().filter(l=>l.user===x.me).map(({id,room,text,at,ask,done})=>({id,room,text,at,ask,done})), ficheiros: d.media.by('owner', x.me), pedidosDeApoio: d.opsRecords.by('owner', x.me).map(ownOpsView), pedidosDeConta: d.accountReviews.by('user', x.me).filter(r=>r.source==='pessoa').map(({id,kind,state,at,updated,note,conversation})=>({id,kind,state,at,updated,note,conversation})),
     };
     if (!i.parts?.length) return all; const keep = new Set<string>(['feitoEm', ...i.parts.flatMap((p) => HOLDS[p])]); return Object.fromEntries(Object.entries(all).filter(([k]) => keep.has(k))) as Partial<typeof all>;
@@ -407,16 +407,17 @@ export function eraseUser(x: Ctx, who: string, before?: () => void) {
   forgetRoomUser(x, who);
   const d = x.db, seen = new Set(friendIds(x, who)), drop = <R extends { id: string }>(t: { del(id: string): void }, rows: R[]) => rows.forEach((r) => t.del(r.id));
   for (const p of d.posts.by('author', who)) if (p.author === who) erasePost(x, p.id); else d.posts.patch(p.id, { co: p.co.filter((c) => c !== who) });
-  for (const c of d.comments.by('author', who)) {
-    const post = d.posts.get(c.post); if (post) seen.add(post.author);
+  for (const p of d.posts.by('veil', who)) erasePost(x, p.id);
+  for (const c of [...d.comments.by('author', who), ...d.comments.by('veil', who)]) {
+    const post = d.posts.get(c.post); if (post) seen.add(ownerOf(post));
     drop(d.reactions, d.reactions.by('target', c.id)); d.comments.del(c.id); dropNotices(x, `/p/${c.post}?c=${c.id}`);
   }
   for (const n of d.notes.all()) if (n.author === who) {
-    const post = d.posts.get(n.post); if(post) seen.add(post.author);
+    const post = d.posts.get(n.post); if(post) seen.add(ownerOf(post));
     drop(d.votes, d.votes.by('target', n.id)); d.notes.del(n.id);
   }
   for (const v of d.votes.all()) if (v.user === who) {
-    const owner = d.posts.get(v.target.replace(/^fim:/, ''))?.author ?? d.notes.get(v.target)?.author ?? d.events.get(v.target)?.host;
+    const voted = d.posts.get(v.target.replace(/^fim:/, '')), owner = (voted && ownerOf(voted)) ?? d.notes.get(v.target)?.author ?? d.events.get(v.target)?.host;
     if(owner) seen.add(owner); d.votes.del(v.id);
   }
   for (const k of ['amigo', 'pedido', 'segue', 'bloqueia', 'silencia', 'restringe', 'proximo', 'favorito', 'aviso', 'recusou', 'aceno', 'oculta'] as const) { drop(d.edges, d.edges.by('from', `${k}:${who}`)); drop(d.edges, d.edges.by('to', `${k}:${who}`)); }

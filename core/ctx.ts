@@ -140,7 +140,22 @@ export function canInvitePerson(x:Ctx,who:string){
 /** A nota de alguém, se ainda valer e se quem pergunta for a própria pessoa ou um amigo. */
 export const noteOf = (x: Ctx, u: T.UserRow) => (u.note && (u.note.until ?? u.note.at + DAY) > x.now && (!u.note.close || u.id === x.me || has(x, 'proximo', u.id, x.me)) && u.status === 'ativa' && !u.memorial && (u.id === x.me || friends(x, x.me, u.id)) ? u.note : undefined);
 export const face = (x:Ctx,u:T.UserRow): T.Face => ({ id:u.id, name:u.name, tone:u.tone, ...(u.photo && !protectedProfile(x,u) && { photo:u.photo }) });
+// ---------- publicar sem nome ----------
+// Quem escreve sem nome fica com este autor em tudo o que se guarda e se mostra. O verdadeiro está só em `veil`:
+// um ecrã que se esqueça disto mostra alguém sem nome, nunca a pessoa. O hífen não entra num @, por isso ninguém o pode ter.
+export const ANON = 'anonimo';
+const NOBODY: T.Person = { id: ANON, handle: 'sem-nome', name: 'Alguém sem nome', tone: 5, online: false, verified: false, bio: '', friendship: 'nenhum', following: false, followsMe: false, close: false };
+type Signed = { author: string; veil?: string };
+/** Quem escreveu mesmo. Só para entregar avisos, moderar e apagar: nunca para mostrar. */
+export const ownerOf = (r: Signed) => r.veil ?? r.author;
+export const isMine = (x: Ctx, r: Signed) => ownerOf(r) === x.me;
+/** O nome que se mostra numa publicação ou nas respostas de quem a fez. */
+export const byline = (x: Ctx, p: Signed & { alias?: string }): T.Person => (p.veil ? { ...NOBODY, ...(p.alias && { name: p.alias }) } : person(x, p.author));
+/** Está calada nesta comunidade: lê tudo, mas não escreve até passar o prazo. */
+export const hushed = (x: Ctx, group: string | undefined, who = x.me) => { const until = group ? memberOf(x, group, who)?.hush : undefined; return until !== undefined && until > x.now ? until : undefined; };
+
 export function person(x: Ctx, u: T.UserRow | string): T.Person {
+  if (u === ANON) return NOBODY;
   const r = typeof u === 'string' ? x.db.users.get(u) : u;
   if (!r) return { id: 'apagado', handle: 'apagado', name: 'Conta apagada', tone: 2, online: false, verified: false, bio: '', friendship: 'nenhum', following: false, followsMe: false, close: false };
   const mine = r.id === x.me, protectedFromViewer=protectedProfile(x,r), seesOnline = mine || (!protectedFromViewer && !r.memorial && r.settings.online && (x.db.users.get(x.me)?.settings.online ?? true) && !blocked(x, r.id, x.me)), on = seesOnline && x.env.online(r.id), pal = !mine && friends(x, x.me, r.id), note = noteOf(x, r);
@@ -183,12 +198,15 @@ export function communityWords(x:Ctx, group:string|undefined, value:string) {
   if(muted.split(',').some(term=>normalize(term).trim() && body.includes(normalize(term)))) ban('Este texto contém uma expressão que a comunidade não permite.');
 }
 export function seesPost(x: Ctx, p: T.PostRow): boolean {
-  if (p.author === x.me || p.co.includes(x.me)) return p.status !== 'removido';
+  if (isMine(x, p) || p.co.includes(x.me)) return p.status !== 'removido';
   if (p.status === 'pendente' && p.group) return rank(memberOf(x, p.group)) >= 1;
   if (p.status !== 'publicado' || p.at > x.now) return isStaff(x) && p.status !== 'rascunho' && p.status !== 'agendado';
-  const a = x.db.users.get(p.author);
-  if (!active(x, a) || blocked(x, p.author, x.me)) return false;
+  const a = x.db.users.get(ownerOf(p));
+  // Um bloqueio não esconde o que saiu sem nome: bastava bloquear uma pessoa de cada vez para descobrir quem foi.
+  if (!active(x, a) || (!p.veil && blocked(x, p.author, x.me))) return false;
   if (p.but?.includes(x.me)) return false;
+  // O que sai sem nome fica entre quem é da comunidade, mesmo quando ela é pública.
+  if (p.veil && !memberOf(x, p.group ?? '') && !isStaff(x)) return false;
   if (p.group) { const g = x.db.groups.get(p.group); return !!g && canSeeGroup(x, g); }
   if (p.audience === 'eu') return false;
   if (p.audience === 'proximos') return has(x, 'proximo', p.author, x.me);
@@ -197,7 +215,7 @@ export function seesPost(x: Ctx, p: T.PostRow): boolean {
 }
 export const postRow = (x: Ctx, id: string) => { const p = x.db.posts.get(id); if (!p || !seesPost(x, p)) throw new Fault('Esta publicação já não está cá.', 'nada'); return p; };
 /** Até aos 18 anos, o que está marcado como sensível não é sugerido nem encontrado, a não ser que venha de um amigo. */
-export const tooSoon = (x: Ctx, p: T.PostRow) => { const me = !!p.sensitive && p.author !== x.me && x.db.users.get(x.me); return !!me && minor(x, me) && !friends(x, x.me, p.author); };
+export const tooSoon = (x: Ctx, p: T.PostRow) => { const me = !!p.sensitive && !isMine(x, p) && x.db.users.get(x.me); return !!me && minor(x, me) && !friends(x, x.me, p.author); };
 /** Palavras que a pessoa pediu para não ver. */
 export const filtered = (x: Ctx, t: string) => { const w = x.db.users.get(x.me)?.settings.palavras ?? []; if (!w.length) return false; const f = fold(t); return w.some((k) => f.includes(fold(k))); };
 
@@ -248,7 +266,7 @@ export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string
     row.digest=true;
   }
   x.db.notices.put(row);
-  const by = row.who.length ? x.db.users.get(from) : undefined, name = by?.name ?? '', says = noticeSays(kind, o.href), text = `${name} ${says}${o.name && says === NOTICE_TEXT[kind] ? ` (${o.name})` : ''}`.trim();
+  const by = row.who.length ? x.db.users.get(from) : undefined, name = by?.name ?? (row.who[0] === ANON ? NOBODY.name : ''), says = noticeSays(kind, o.href), text = `${name} ${says}${o.name && says === NOTICE_TEXT[kind] ? ` (${o.name})` : ''}`.trim();
   x.env.emit([to], { t: 'mudou', topics: ['notices'] });
   // A sugestão de apoio e as decisões processuais podem revelar informação privada, até num ecrã bloqueado.
   // Fica na lista autenticada, sem toast, push nem email (nem conteúdo nem indicação sensível).
