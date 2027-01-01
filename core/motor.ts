@@ -12,7 +12,7 @@ import { fim } from './fim';
 import { fios } from './fios';
 import { calls } from './calls';
 import { chats } from './chats';
-import { adultBetaRestricted, type Ctx, type Op } from './ctx';
+import { active, adultBetaRestricted, type Ctx, type Op } from './ctx';
 import { convivio } from './convivio';
 import { discover } from './discover';
 import { events } from './events';
@@ -21,10 +21,11 @@ import { groups } from './groups';
 import { juntos } from './juntos';
 import { ligar } from './ligar';
 import { marcas } from './marcas';
-import { mod } from './mod';
+import { mod, porVer } from './mod';
 import { birthdays } from './birthdays';
 import { notices } from './notices';
 import { paused, people } from './people';
+import { aberto, decideImagens, espreita, ficheiros, passaTexto, RECUSA } from './porteiro';
 import { posts } from './posts';
 import { pulso } from './pulso';
 import { rooms } from './rooms';
@@ -43,6 +44,8 @@ const SUSPENDED = new Set<string>(['getMe', 'acceptTerms', 'getMyCases', 'appeal
 const ADULT_BETA_RIGHTS=new Set([...SUSPENDED,'deactivate','addToReport','contestMemorial']);
 const REMEMBERED = new Set<string>(['getMe', 'contestMemorial']);
 
+/** Onde a equipa encontra o que tem de ver. O resto (perfil, capas, álbuns) vê-se a partir da conta. */
+const SHOWN: Record<string, 'publicacao' | 'comentario' | 'historia' | 'grupo' | 'evento'> = { publish: 'publicacao', comment: 'comentario', addStory: 'historia', createGroup: 'grupo', saveEvent: 'evento' };
 const added = new Map<string, Op>(), found = (name: string) => (Object.hasOwn(early, name) ? (early as unknown as Record<string, Op>)[name] : added.get(name));
 export const knows = (name: string) => !!found(name);
 export const addOps = (more: object) => { for (const [k, op] of Object.entries(more)) added.set(k, op as Op); };
@@ -50,6 +53,9 @@ export const addOps = (more: object) => { for (const [k, op] of Object.entries(m
 export async function call(x: Ctx, name: string, input: unknown): Promise<unknown> {
   const op = found(name);
   if (!op) throw new Fault('Alguma coisa não bateu certo. Atualiza a página.', 'nada');
+  const shown = aberto(name, op), ids = shown ? ficheiros(x, input) : new Set<string>();
+  // Ver imagens demora. A conta confirma-se só depois, com o que for verdade nesse momento.
+  if (ids.size && x.env.nudez && active(x, x.db.users.get(x.me))) { await espreita(x, ids); x = x.refreshSession?.() ?? x; }
   const u = x.db.users.get(x.me);
   if (!u || u.status==='desativada') throw new Fault('Entra na tua conta para continuares.', 'entrar');
   if (u.status === 'suspensa' && (u.until ?? Infinity) > x.now && !SUSPENDED.has(name)) throw new Fault(u.until ? `A tua conta está suspensa até ${new Date(u.until).toLocaleDateString('pt-PT')}.` : 'A tua conta foi encerrada pela moderação.', 'proibido');
@@ -57,8 +63,14 @@ export async function call(x: Ctx, name: string, input: unknown): Promise<unknow
   if (u.memorial && !REMEMBERED.has(name)) throw new Fault('Esta conta está em memória.', 'proibido');
   if (op.write && !op.free) { const why = paused(x, u); if (why) throw new Fault(why, 'proibido'); }
   x = staffScope(x, name, op.topic);
-  const data = op.check(input ?? {}, 'pedido');
+  let data = op.check(input ?? {}, 'pedido');
   if (op.write) { if(termsPending(x)&&!permittedWithoutTerms(x,name,data))requireTermsForUgc(x); gate(x, name, data); }
-  return op.run(x, data);
+  if (!shown) return op.run(x, data);
+  const dito = new Map<string, string>(); data = passaTexto(data, dito); if (dito.size) x = { ...x, dito };
+  const seen = decideImagens(x, ids); if (seen.insiste !== undefined) { if (seen.insiste) porVer(x, 'pessoa', x.me, 'Tentou publicar várias imagens com nudez no mesmo dia'); throw new Fault(RECUSA, 'proibido'); }
+  if (seen.tapa && name === 'publish') data = { ...data as object, sensitive: true };
+  const out = await op.run(x, data);
+  if (seen.porque) { const made = (out as { id?: unknown } | undefined)?.id, what = SHOWN[name]; if (what && typeof made === 'string') porVer(x, what, made, seen.porque); else porVer(x, 'pessoa', x.me, seen.porque); }
+  return out;
 }
 export { Fault, type Ctx };

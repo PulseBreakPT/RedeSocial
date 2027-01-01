@@ -30,6 +30,8 @@ export interface Env {
   write?(to: string, subject: string, body: string): void;
   /** Interface legada / testes de isolamento; o adaptador externo está desativado. */
   ai?(system: string, prompt: string, max?: number): Promise<string>;
+  /** Quanto um ficheiro parece ter nudez, de 0 a 100. Corre no nosso servidor; sem resposta, uma pessoa vê. Não existe na demonstração. */
+  nudez?(m: T.MediaRow): Promise<number | undefined>;
   preview?(url: string): Promise<T.LinkCard | undefined>;
   /** O tempo que faz numa terra. Vai sempre só o nome dela, nunca quem pergunta. */
   weather?(city: string, now: number, on?: { at: number; place: string }): Promise<Weather | Lost | undefined>;
@@ -49,7 +51,7 @@ export interface Env {
   status?(): Machine;
 }
 export interface Machine { kind: 'servidor' | 'demonstração'; since: number; store: string; memory?: number; sockets?: number; queue?: number; /** Os últimos sessenta minutos, do mais antigo para o mais novo. */ minutes?: { n: number; bad: number; ms: number; denied?:number; limited?:number }[]; services: [string, boolean][] }
-export interface Ctx { db: Db; env: Env; me: string; now: number; staffVerified?: boolean; staffScope?: string; /** Revalida a sessão e a prova atual antes de efeitos após I/O. */ refreshSession?: () => Ctx }
+export interface Ctx { db: Db; env: Env; me: string; now: number; staffVerified?: boolean; staffScope?: string; /** O que foi escrito antes de se trocarem palavras, só durante este pedido. */ dito?: Map<string, string>; /** Revalida a sessão e a prova atual antes de efeitos após I/O. */ refreshSession?: () => Ctx }
 export interface Op<I = unknown, O = unknown> { topic: T.Topic; check: Check<I>; run: (x: Ctx, i: I) => O; free?: boolean; write?: boolean }
 /** Leitura. */
 export const read = <I, O>(topic: T.Topic, check: Check<I>, run: (x: Ctx, i: I) => O): Op<I, O> => ({ topic, check, run });

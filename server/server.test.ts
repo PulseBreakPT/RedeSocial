@@ -1,6 +1,6 @@
 import { TERMS } from '../core/terms';
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -251,6 +251,11 @@ describe('rede', () => {
     expect((await a.rpc('getMe')).id).toBe(a.id);
     expect((await b.rpc('getMessages', { chat: id })).items.at(-1).text).toBe('então?'); expect((await b.rpc('getFeed', { scope: 'recente' })).items).toHaveLength(1);
   });
+  it('uma imagem com nudez é enviada mas não chega a ser publicada, e a outra passa', async () => {
+    const p = await join2('porteiro'), up = async () => (await (await p.send('/api/media?name=x.webp', { method: 'POST', body: readFileSync('src/api/fotos/gato.webp'), headers: { 'content-type': 'image/webp' } })).json()).id as string, post = (id: string) => p.rpc('publish', { text: 'Que caralho de dia', audience: 'publico', media: [{ id, kind: 'foto' }] });
+    const good = await up(), made = await post(good); expect(app.db.posts.get(made.id)).toMatchObject({ text: 'Que pudim de dia' }); expect(app.db.media.get(good)!.nu).toBeLessThan(45); expect(app.db.reports.by('target', made.id)).toHaveLength(0);
+    const bad = await up(); app.db.media.patch(bad, { nu: 95 }); await expect(post(bad)).rejects.toMatchObject({ status: 403, message: expect.stringMatching(/nudez/) });
+  }, 30_000);
   it('ficheiros: tipo pelo conteúdo, partes, limites e dono', async () => {
     const a = await join2('foto'), up = (b: Buffer, type = 'image/png') => a.send('/api/media?name=x.png&w=10&h=10', { method: 'POST', body: new Uint8Array(b), headers: { 'content-type': type } }), png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQTFv1HwADzgIhJrqDlAAAAABJRU5ErkJggg==','base64'), m = await (await up(png)).json(); expect(m).toMatchObject({ kind: 'foto', mime: 'image/png', size: png.length }); const part = await a.send(`/media/${m.id}`, { headers: { range: 'bytes=1-3' } }); expect([part.status, await part.text()]).toEqual([206, 'PNG']); expect((await a.send(`/media/${m.id}`, { headers: { range: 'bytes=9999-' } })).status).toBe(416); expect((await browser().send(`/media/${m.id}`)).status).toBe(404);
     const page = await (await up(Buffer.from('<script>alert(1)</script>'), 'text/html')).json(); expect(page.kind).toBe('ficheiro'); const got = await a.send(`/media/${page.id}`); expect(got.headers.get('content-type')).toBe('application/octet-stream'); expect(got.headers.get('content-disposition')).toMatch(/^attachment/); expect((await up(Buffer.alloc(3_500_000, 1))).status).toBe(400); const payload=Buffer.from('Fonte\0digitalSourceType trainedAlgorithmicMedia'),meta=Buffer.alloc(payload.length+12);meta.writeUInt32BE(payload.length);meta.write('tEXt',4);payload.copy(meta,8);meta.writeUInt32BE(crc32(meta.subarray(4,-4)),meta.length-4);const raw=Buffer.concat([png.subarray(0,-12),meta,png.subarray(-12)]),ai = await (await up(raw)).json(); expect(ai.ai).toBe(true);expect(ai.size).toBe(png.length);expect(Buffer.from(await (await a.send('/media/'+ai.id)).arrayBuffer())).toEqual(png);expect((await up(Buffer.concat([png,Buffer.from('extra')]))).status).toBe(400);const original=await (await a.send('/api/media?name=original.png&ficheiro=1',{method:'POST',body:new Uint8Array(raw),headers:{'content-type':'image/png'}})).json();expect(original.kind).toBe('ficheiro');expect(Buffer.from(await (await a.send('/media/'+original.id)).arrayBuffer())).toEqual(raw); const b = await join2('outro'); await expect(b.rpc('publish', { text: '', audience: 'publico', media: [{ id: m.id, kind: 'foto' }] })).rejects.toThrow(/não é teu/);

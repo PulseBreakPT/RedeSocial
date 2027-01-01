@@ -10,7 +10,7 @@
 |---|---|
 | Pessoas vulneráveis | A beta real destina-se a adultos (18+). A idade é declarada e não comprovada; continuam os riscos de falsa declaração, contas anteriores e de interação entre adultos vulneráveis. Uma eventual abertura a menores a partir dos 13 anos é uma decisão futura, não a configuração desta beta. |
 | Dados muito pessoais | Mensagens privadas, posição partilhada, o que cada um conta sobre si |
-| Avaliação de pessoas | A ordem do Início dá pontos a pessoas e assuntos; há sinais automáticos no texto do que se publica: burla, ameaça, ódio, ataques, perigo para menores, conteúdo sexual, spam e pessoa em risco |
+| Avaliação de pessoas | A ordem do Início dá pontos a pessoas e assuntos; há sinais automáticos no texto do que se publica: burla, ameaça, ódio, ataques, perigo para menores, conteúdo sexual, spam e pessoa em risco. Um modelo no nosso servidor calcula, para cada fotografia ou vídeo publicado, a probabilidade de ter nudez |
 | Grande escala | A escala é um cenário de crescimento, não uma dimensão atual comprovada |
 
 Verificar, perante os tratamentos efetivamente realizados, a [lista de tratamentos sujeitos a AIPD da CNPD](https://www.cnpd.pt/organizacoes/outras-obrigacoes/avaliacao-de-impacto/) (Regulamento n.º 798/2018). A consulta prévia do art. 36.º é distinta da elaboração da AIPD e exige decisão do responsável quando o risco residual elevado não possa ser mitigado.
@@ -32,7 +32,8 @@ Uma pessoa cria conta, diz a idade, escreve, publica e conversa. O servidor guar
 | Pede-se só o que faz falta? | Obrigatórios: nome, data de nascimento e um contacto. O resto é opcional. |
 | Porquê a data inteira e não só a idade? | Calcula o escalão etário declarado e permite lembrar os aniversários. Não comprova a idade real; deve avaliar-se se basta uma informação menos precisa por finalidade. Os amigos podem ver só o dia e o mês, conforme as definições. |
 | Dá para usar sem ordem automática? | Sim, no separador Recente. Os pontos podem ser limpos. |
-| Os sinais automáticos decidem alguma coisa? | Não. Chamam uma pessoa da equipa, que decide e tem de dar o motivo. Há recurso. |
+| Os sinais automáticos decidem alguma coisa? | Os do texto, não: chamam uma pessoa da equipa, que decide e tem de dar o motivo. O filtro troca palavras obscenas. O das imagens recusa a publicação quando a probabilidade de nudez é alta e tapa-a quando há dúvida, até uma pessoa decidir. Nenhum suspende contas. Pode pedir-se a revisão por uma pessoa em Definições, Apoio. |
+| O que se sabe dos erros do filtro de imagens? | O autor do modelo indica 98,6 % de acerto no seu próprio teste. Falta medir nesta rede, com atenção a tons de pele, amamentação, praia e arte. |
 | Como se exercem os direitos? | Exportar, corrigir, limitar quem vê e apagar a conta, tudo nas Definições. O restante, pelo contacto de privacidade publicado, sujeito a confirmação operacional atual. Na beta, há apoio interno autenticado, que não substitui esse contacto. |
 | Quanto tempo ficam? | Prazos no registo. Há quatro por fixar. |
 

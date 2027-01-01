@@ -1,4 +1,5 @@
 import { LAST_COVER } from './covers';
+import { nomeFeio } from './pudim';
 import { canSeeLinks, linkIds } from './lacos';
 import { forgetEnding } from './fim';
 import { termsPending } from './termsGate';
@@ -32,6 +33,7 @@ export const twinKey = (h: string) => h.replace(/[._]/g, '').replace(/0/g, 'o').
 export const handleFree = (x: Ctx, handle: string, except?: string) => {
   if (!HANDLE.test(handle)) throw new Fault('O nome de utilizador tem de 3 a 20 letras sem acentos, números, ponto ou _.');
   const u = x.db.users.by('handle', handle)[0];
+  if (nomeFeio(handle) && !(except && u?.id === except)) throw new Fault('Esse nome de utilizador não pode ser usado aqui. Escolhe outro.');
   // Não retirar identificadores de contas legadas nem impedir a gravação
   // do perfil sem mudança de nome. A reserva impede apenas novas atribuições.
   if ((u && u.id !== except) || (TAKEN.has(handle) && !(except && u?.id === except))) throw new Fault(`@${handle} já está em uso. Escolhe outro.`, 'conflito');

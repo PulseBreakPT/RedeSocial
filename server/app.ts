@@ -33,6 +33,7 @@ import { MIN, newId } from '../core/text';
 import { tick } from '../core/tick';
 import { childSafetyAlerts, childSafetyConfig } from './childSafetyAlerts';
 import { selectDatabaseBackend, type Config } from './config';
+import { watcher } from './nudez';
 import * as ext from './services';
 import { internalFault, securityWatch, type SecuritySignal } from './securityWatch';
 import { raiseSecuritySignal } from '../core/opsAdmin';
@@ -49,7 +50,7 @@ import { assertWebConfig, canonicalOrigin, clientIP, formContent, jsonContent, p
 const STATUS = { invalido: 400, entrar: 401, proibido: 403, nada: 404, limite: 429, conflito: 409 } as const;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.ico': 'image/x-icon' };
 
-export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai']; weather?: Env['weather']; releaseReady?: () => boolean } = {}) {
+export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai']; weather?: Env['weather']; nudez?: Env['nudez']; releaseReady?: () => boolean } = {}) {
   const backend=selectDatabaseBackend(cfg);
   if(cfg.bindHost&&!['127.0.0.1','::1','0.0.0.0','::'].includes(cfg.bindHost))throw new Error('LARGO_BIND_HOST deve ser um endereço local ou wildcard explícito.');
   const origin = assertWebConfig(cfg),reviewScope=reviewCookieScope(cfg,origin),publicRoot=publicRootConfig(cfg,origin),codeDigest=otpDigest(cfg.otpKey),totpProtection=protectTotp(cfg.totpKey,[cfg.otpKey,cfg.backupKey]);
@@ -79,7 +80,9 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     const ids=line.split(',').map(s=>s.trim()).filter(Boolean);
     for(const id of ids) identities.set(id,ids);
   }
+  const eyes = services.nudez || !cfg.nudity ? undefined : watcher(), nudez: Env['nudez'] = services.nudez ?? (eyes && ((m) => eyes.look(m, () => files.get(m.id))));
   const env: Env = {
+    ...(nudez && { nudez }),
     ...(reviewScope&&{reviewPrefix:true as const}),
     // O servidor real não dispõe ainda de prova de relação parental. O motor simulado não é evidência.
     requireGuardianVerification: true, requireTermsForUgc:true, adultBetaOnly:cfg.adultBetaOnly, registrationClosedByConfig:cfg.registrationClosedByConfig,
@@ -97,7 +100,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     closeAccount(u) { for (const s of purge(vault, u)) for (const w of bySession.get(s) ?? []) w.close(4001); },
     signOut(u) { const out = closeSessions(vault, u); for (const s of out) for (const w of bySession.get(s) ?? []) w.close(4001); return out.length; }, access: (u) => accessOf(vault, u),
     childSafetyAlertStatus:reservedAlerts.status,
-    status: () => ({ kind: 'servidor', since: Date.now() - process.uptime() * 1000, store: pg ? 'Postgres' : 'SQLite', memory: process.memoryUsage().rss, sockets: [...live.values()].reduce((t, l) => t + l.size, 0), queue: queue.length, minutes: pulse(), services: [['Email', methods.email], ['SMS', methods.sms], ['Notificações push', !!push.key], ['Entrar com Google', methods.google], ['Entrar com Apple', methods.apple], ['Ajuda com IA', !!ai]] }),
+    status: () => ({ kind: 'servidor', since: Date.now() - process.uptime() * 1000, store: pg ? 'Postgres' : 'SQLite', memory: process.memoryUsage().rss, sockets: [...live.values()].reduce((t, l) => t + l.size, 0), queue: queue.length, minutes: pulse(), services: [['Email', methods.email], ['SMS', methods.sms], ['Notificações push', !!push.key], ['Entrar com Google', methods.google], ['Entrar com Apple', methods.apple], ['Ajuda com IA', !!ai], ['Deteção de nudez em fotografias', services.nudez ? true : !!eyes?.state().photos], ['Deteção de nudez em vídeos', services.nudez ? true : !!eyes?.state().videos]] }),
   };
   // Quantos pedidos por minuto, quantos falharam do nosso lado e quanto demoraram. Só somas, e só da última hora.
   const beats = new Map<number, { n: number; bad: number; ms: number; denied:number; limited:number }>(), beatOf = (ms: number, status: number) => { const k = Math.floor(Date.now() / MIN), b = beats.get(k) ?? { n: 0, bad: 0, ms: 0, denied:0, limited:0 }; beats.set(k, { n: b.n + 1, bad: b.bad + Number(status>=500), ms: b.ms + ms, denied:b.denied+Number([400,401,403,409,413,415].includes(status)),limited:b.limited+Number(status===429) }); if (beats.size > 61) for (const o of beats.keys()) if (o < k - 60) beats.delete(o); }, pulse = () => { const k = Math.floor(Date.now() / MIN); return Array.from({ length: 60 }, (_, i) => { const b = beats.get(k - 59 + i); return { n: b?.n ?? 0, bad: b?.bad ?? 0, ms: b ? Math.round(b.ms / b.n) : 0, denied:b?.denied??0, limited:b?.limited??0 }; }); };
@@ -355,7 +358,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
       ]);
       await Promise.all(inflight);
       await activation;
-      await settle();closed=true;await store.close();
+      await settle();closed=true;await eyes?.close();await store.close();
     })();
     return stopping;
   }
