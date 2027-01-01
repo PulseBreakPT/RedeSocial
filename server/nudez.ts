@@ -73,7 +73,7 @@ async function video(file: Buffer, ffmpeg: string, secs: number): Promise<Buffer
     return await run(secs > shots ? `fps=${(shots / secs).toFixed(5)}` : 'fps=1').catch(() => run('fps=1'));
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
-const findFfmpeg = () => [process.env.LARGO_FFMPEG, '/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find((p): p is string => !!p && existsSync(p));
+export const findFfmpeg = () => [process.env.LARGO_FFMPEG, '/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find((p): p is string => !!p && existsSync(p));
 
 export interface Visto { nu: number; marcas?: string[] }
 const most = (l: number[]) => Math.max(...l), signsOf = (rgb: Buffer) => { const out = new Set<string>(); for (let k = 0; k < rgb.length; k += FRAME) { const m = marca(greys(rgb.subarray(k, k + FRAME), SIDE, SIDE, 3)); if (m) out.add(m); } return [...out]; };

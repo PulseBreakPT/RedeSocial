@@ -93,7 +93,7 @@ a[data-nav][href$="/mensagens"][aria-current=page] [data-cara] { display: none; 
 .i-sala { display: grid; align-content: center; gap: 12px; width: 100%; max-width: 840px; min-height: 100%; margin: 0 auto; padding: 16px; }
 [data-corpo] [data-peca~=caixa], [data-mesa]:has(> [data-corpo] > [data-peca~=caixa]) { border-radius: 0; background: var(--m); }
 [data-nenhuma] { overflow-y: auto; border-radius: 24px 24px 0 0; background: var(--mesa); color: light-dark(#0f1117, #fff); }
-.i-abre { padding: 24px; border-radius: 24px; background: var(--realce); color: var(--t); }
+.i-abre { padding: 24px; border-radius: 24px; background: var(--realce); color: var(--t); box-shadow: var(--pousa); }
 .i-abre > div:first-child { display: flex; align-items: center; gap: 12px; } .i-abre h2 { font: 700 31px/1.1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.045em; } .i-abre p { margin-top: 4px; color: var(--t2); font-size: 16px; }
 .i-marca { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 24px; background: #2a5cea; color: #fff; }
 .i-comecar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }

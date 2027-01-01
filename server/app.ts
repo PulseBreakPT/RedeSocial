@@ -35,7 +35,8 @@ import { childSafetyAlerts, childSafetyConfig } from './childSafetyAlerts';
 import { selectDatabaseBackend, type Config } from './config';
 import { espreita } from '../core/porteiro';
 import { porRever, reveAntigo } from '../core/mod';
-import { watcher } from './nudez';
+import { alivia, leveId, porAliviar } from './leve';
+import { findFfmpeg, watcher } from './nudez';
 import * as ext from './services';
 import { internalFault, securityWatch, type SecuritySignal } from './securityWatch';
 import { raiseSecuritySignal } from '../core/opsAdmin';
@@ -98,7 +99,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     emit(to, e) { const m = JSON.stringify(e); for (const u of to) for (const s of live.get(u) ?? []) if(!authorisedSocket(s))s.close(4001); else if(s.readyState===1&&s.bufferedAmount<2_000_000)s.send(m); },
     push(user, n) { if (live.has(user)||adultBetaRestricted(ctx(user),db.users.get(user))) return; void push.send(user, n); const u = db.users.get(user), c = vault.creds.get(user), key = `${user}:${n.tag}`, now = Date.now(); if (u?.settings.email && c?.email && c.emailOk && (cfg.smtp || services.deliver) && (mailed.get(key) ?? 0) < now - 6 * 36e5) { if (mailed.size > 50_000) mailed.clear(); mailed.set(key, now); const msg=activityEmail(cfg.site,origin); void deliver(c.email,msg.subject,msg.body).catch(() => {}); } },
     ...((cfg.smtp || services.deliver) && { write: (to: string, subject: string, text: string) => { void deliver(to, `${subject} | ${cfg.site}`, text).catch((e: Error) => console.error('Falha ao enviar email',cfg.production?'':e.name)); } }),
-    dropMedia(ids) { if (ids.length) void files.drop(ids).catch((e) => console.error('Falha ao apagar ficheiros',cfg.production?'':(e as Error).name)); },
+    dropMedia(ids) { if (ids.length) void files.drop(ids.flatMap((k) => [k, leveId(k)])).catch((e) => console.error('Falha ao apagar ficheiros',cfg.production?'':(e as Error).name)); },
     closeAccount(u) { for (const s of purge(vault, u)) for (const w of bySession.get(s) ?? []) w.close(4001); },
     signOut(u) { const out = closeSessions(vault, u); for (const s of out) for (const w of bySession.get(s) ?? []) w.close(4001); return out.length; }, access: (u) => accessOf(vault, u),
     childSafetyAlertStatus:reservedAlerts.status,
@@ -206,9 +207,11 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     const viewer = s && db.users.get(s.user), limited = !!viewer && adultBetaRestricted(ctx(viewer.id), viewer), door = new URL(q.url ?? '', origin).searchParams.get('ver');
     const own = !!m && !!s && !(limited && m.owner !== s.user) && canReadMedia(ctx(s.user), id), open = !own && !limited && !!door && peekMedia(ctx(''), vault, door, id, viewer?.id);
     if (!m || (!own && !open) || !['GET', 'HEAD'].includes(q.method ?? '')) { if (viewer) watch.denied(viewer.id); r.writeHead(404, { 'cache-control': 'no-store' }); r.end(); return; }
-    const base = { 'content-type': m.mime, 'cache-control': 'private, no-store, max-age=0', vary: 'Cookie', 'cross-origin-resource-policy': 'same-origin', 'accept-ranges': 'bytes', 'content-security-policy': "default-src 'none'; sandbox", ...(m.kind === 'ficheiro' && { 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(m.name)}` }) }, rg = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range ?? '');
-    let from = 0, to = m.size - 1; if (rg && (rg[1] || rg[2])) { if (rg[1]) { from = Number(rg[1]); if (rg[2]) to = Math.min(to, Number(rg[2])); } else from = Math.max(0, m.size - Number(rg[2])); if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from > to) { r.writeHead(416, { 'cache-control': 'no-store', 'content-range': `bytes */${m.size}` }); r.end(); return; } r.writeHead(206, { ...base, 'content-range': `bytes ${from}-${to}/${m.size}`, 'content-length': to - from + 1 }); } else r.writeHead(200, { ...base, 'content-length': m.size });
-    if (q.method === 'HEAD') { r.end(); return; } const st = files.get(id, from, to); st.on('error', () => r.destroy()); r.on('close', () => st.destroy()); st.pipe(r);
+    // Quem tem pouca rede pede a cópia leve. Enquanto não existe, segue o original.
+    const light = !!m.leve && new URL(q.url ?? '', origin).searchParams.get('q') === 'leve', size = light ? m.leve! : m.size;
+    const base = { 'content-type': light ? 'video/mp4' : m.mime, 'cache-control': 'private, no-store, max-age=0', vary: 'Cookie', 'cross-origin-resource-policy': 'same-origin', 'accept-ranges': 'bytes', 'content-security-policy': "default-src 'none'; sandbox", ...(m.kind === 'ficheiro' && { 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(m.name)}` }) }, rg = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range ?? '');
+    let from = 0, to = size - 1; if (rg && (rg[1] || rg[2])) { if (rg[1]) { from = Number(rg[1]); if (rg[2]) to = Math.min(to, Number(rg[2])); } else from = Math.max(0, size - Number(rg[2])); if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from > to) { r.writeHead(416, { 'cache-control': 'no-store', 'content-range': `bytes */${size}` }); r.end(); return; } r.writeHead(206, { ...base, 'content-range': `bytes ${from}-${to}/${size}`, 'content-length': to - from + 1 }); } else r.writeHead(200, { ...base, 'content-length': size });
+    if (q.method === 'HEAD') { r.end(); return; } const st = files.get(light ? leveId(id) : id, from, to); st.on('error', () => r.destroy()); r.on('close', () => st.destroy()); st.pipe(r);
   }
   // ---------- entrar com Google ou Apple ----------
   async function social(q: IncomingMessage, r: ServerResponse, url: URL, name: 'google' | 'apple', back: boolean) {
@@ -348,10 +351,16 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     if(revising||draining||!accepting)return;const m=porRever(ctx(),seen);if(!m)return;seen.add(m.id);
     revising=espreita(ctx(),new Set([m.id])).then(()=>{reveAntigo(as(ctx(),'sistema'),m.id);return settle();}).catch(()=>console.error('Falha ao rever um ficheiro antigo.')).finally(()=>{revising=undefined;});
   },cfg.reviseEvery??20_000).unref();
+  // As cópias leves dos vídeos fazem-se pela mesma ordem de ideias: uma de cada vez, sem ninguém à espera.
+  const ffmpeg=findFfmpeg(),tried=new Set<string>(),halted=new AbortController();let easing:Promise<void>|undefined;
+  const ease=ffmpeg?setInterval(()=>{
+    if(easing||revising||draining||!accepting)return;const m=porAliviar(db,tried);if(!m)return;tried.add(m.id);
+    easing=alivia(ffmpeg,files,m,halted.signal).then(async(leve)=>{if(!db.media.has(m.id)){await files.drop([leveId(m.id)]);return;}db.media.patch(m.id,{leve});await settle();}).catch(()=>{if(!draining)console.error('Falha ao fazer a cópia leve de um vídeo.');}).finally(()=>{easing=undefined;});
+  },cfg.reviseEvery??20_000).unref():undefined;
   function stop():Promise<void>{
     if(stopping)return stopping;
     draining=true;
-    clearInterval(beat);clearInterval(clock);if(revise)clearInterval(revise);clearInterval(activationPoll);gone.forEach(t=>clearTimeout(t));gone.clear();
+    clearInterval(beat);clearInterval(clock);if(revise)clearInterval(revise);if(ease)clearInterval(ease);halted.abort();clearInterval(activationPoll);gone.forEach(t=>clearTimeout(t));gone.clear();
     // Node >=22: close deixa terminar os pedidos ativos e rejeita novas ligações.
     // closeAllConnections interromperia pedidos já em curso.
     const httpClosed=new Promise<void>((ok,no)=>server.close(e=>e?no(e):ok()));
@@ -364,7 +373,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
           c.once('close',()=>{clearTimeout(force);ok();});c.close(1012);
         })),
       ]);
-      await Promise.all(inflight);await revising;
+      await Promise.all(inflight);await revising;await easing;
       await activation;
       await settle();closed=true;await eyes?.close();await store.close();
     })();

@@ -10,7 +10,7 @@
 .x-autor > ul { display: grid; grid-template-columns: 1fr; padding: 0; }
 [data-area=p] ~ div .x-autor > ul > li { border-color: transparent; box-shadow: none; background: var(--realce); color: var(--t); }
 /* Um fio é uma folha só; a linha liga as partes. */
-.x-fio { display: grid; border-radius: 16px; background: var(--folha); overflow: clip; }
+.x-fio { display: grid; border-radius: 16px; background: var(--folha); overflow: clip; box-shadow: var(--pousa); }
 .x-fio > div { position: relative; }
 .x-fio > div > article > * { margin: 0; border-width: 0; border-radius: 0; }
 .x-fio > div > article > * > :not(header) { padding-left: 60px; }

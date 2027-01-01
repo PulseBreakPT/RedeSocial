@@ -6,7 +6,7 @@ import { PAPERS } from '../../ui/controls';
 import * as stylex from '@stylexjs/stylex';
 import { useMuted } from '../../lib/audio';
 import { filterCss } from '../../lib/media';
-import { useMediaUrl } from '../../ui/media-url';
+import { useVideoUrl } from '../../ui/media-url';
 import { Photo } from '../../ui/media';
 import { cover, frameLook, ground, paint, ratioOf } from './looks';
 import './story.css';
@@ -23,7 +23,7 @@ export function Ink({ strokes }: { strokes: Stroke[] }) {
 }
 /** O vídeo de uma história. O das publicações pára quando se vê menos de metade, e aqui uma imagem aumentada passa muito para fora da tela. */
 function Clip({ m, playing, loop }: { m: MediaUse; playing: boolean; loop: boolean }) {
-  const ref = useRef<HTMLVideoElement>(null), src = useMediaUrl(m.id), muted = useMuted(), [at, setAt] = useState(0), from = m.from ?? 0, line = m.captions?.find((k) => at >= k.at && at < k.to);
+  const ref = useRef<HTMLVideoElement>(null), src = useVideoUrl(m.id), muted = useMuted(), [at, setAt] = useState(0), from = m.from ?? 0, line = m.captions?.find((k) => at >= k.at && at < k.to);
   useEffect(() => { const v = ref.current; if (!v || !src) return; if (!playing) return v.pause(); v.muted = muted; v.play().catch(() => { v.muted = true; void v.play().catch(() => {}); }); }, [src, playing, muted]);
   return <><video ref={ref} src={src} muted={muted} playsInline loop={loop && !m.to} preload="auto" aria-label={m.alt || t('Vídeo')} style={{ filter: filterCss(m.filter) }} onLoadedMetadata={(e) => { if (from) e.currentTarget.currentTime = from; }} onTimeUpdate={(e) => { const v = e.currentTarget; if (m.to && v.currentTime >= m.to) { if (loop) v.currentTime = from; else v.pause(); } setAt(v.currentTime); }} />{line && <p className="h-fala"><span>{line.text}</span></p>}</>;
 }

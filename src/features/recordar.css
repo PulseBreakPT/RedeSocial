@@ -1,5 +1,5 @@
 /* Recordações em revista: cada momento é uma peça, do tamanho do que lá está. */
-.y-anos { display: grid; gap: 16px; } .y-anos > h2 { font: 700 76px/.9 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
+.y-anos { display: grid; gap: 16px; } .y-titulo-ano { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; } .y-titulo-ano > h2 { font: 700 76px/.9 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
 .y-revista { columns: 2 280px; column-gap: 8px; } .y-revista > li { position: relative; break-inside: avoid; margin-bottom: 8px; border-radius: 16px; overflow: hidden; background: light-dark(#f8f8fa, #13151b); }
 .y-revista > li[data-largo] { column-span: all; margin-bottom: 8px; }
 .y-revista > li > a { display: grid; color: inherit; } .y-revista a:focus-visible { outline: 3px solid var(--azul); outline-offset: -3px; }
@@ -13,5 +13,5 @@
 .y-revista .y-mais { position: absolute; top: 8px; right: 8px; } .y-revista > li:not([data-tipo=publicacao]) .y-mais button { color: #fff; } .y-revista > li:has(.y-foto) .y-mais { border-radius: 99px; background: #0f1117b3; color: #fff; }
 .y-revista .x-juntas { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px 4px; padding: 0; } .y-revista .x-juntas a { width: auto; } .y-revista .x-juntas small { display: block; padding: 0; color: #fff; }
 
-@media (max-width: 640px) { .y-anos > h2 { font-size: 61px; } .y-revista { columns: 1; } }
+@media (max-width: 640px) { .y-titulo-ano > h2 { font-size: 61px; } .y-revista { columns: 1; } }
 @media (prefers-reduced-motion: reduce) { .y-revista .y-foto > :first-child { transition: none; } }

@@ -12,9 +12,9 @@ export type Tone = 'misto' | 'dark';
 export type ThemeChoice = Tone | 'light' | 'auto' | 'noite' | 'sol';
 export const CARDS = ['pedidos', 'contactos', 'aniversarios', 'eventos', 'tendencias', 'grupos', 'tempo'] as const;
 export type CardName = (typeof CARDS)[number];
-export interface Prefs { theme: ThemeChoice; /** Mudado à mão com o tema automático: vale até ele chegar lá sozinho. */ hold?: Tone | ''; /** O tema de dia, quando se escurece sozinho. */ day: 'light' | 'misto'; size: number; contrast: boolean; calm: boolean; underline: boolean; cards: CardName[]; pin?: string; lens: boolean; /** Poupar dados: 'auto' segue o que o aparelho pede. */ saver: 'auto' | 'sim' | 'nao'; /** Tamanho das fotografias que se enviam. */ send: 'alta' | 'leve'; /** Mais espaço entre as linhas. */ airy: boolean; /** Horas do tema «Só à noite». */ from: number; to: number; /** Mostrar o tempo que faz na tua terra. */ weather: boolean; /** Vibrar nos toques e avisos. */ feel: boolean; /** Sons curtos ao tocar. Só para quem os liga. */ sound?: boolean; /** 'auto' alivia os efeitos quando o aparelho não aguenta. */ effects: 'auto' | 'tudo' | 'leve' }
+export interface Prefs { theme: ThemeChoice; /** Mudado à mão com o tema automático: vale até ele chegar lá sozinho. */ hold?: Tone | ''; /** O tema de dia, quando se escurece sozinho. */ day: 'light' | 'misto'; size: number; contrast: boolean; calm: boolean; underline: boolean; cards: CardName[]; pin?: string; lens: boolean; /** Poupar dados: 'auto' segue o que o aparelho pede. */ saver: 'auto' | 'sim' | 'nao'; /** Tamanho das fotografias que se enviam. */ send: 'alta' | 'leve'; /** Qualidade dos vídeos que se veem: 'auto' acompanha a rede. */ video: 'auto' | 'melhor' | 'leve'; /** Mais espaço entre as linhas. */ airy: boolean; /** Horas do tema «Só à noite». */ from: number; to: number; /** Mostrar o tempo que faz na tua terra. */ weather: boolean; /** Vibrar nos toques e avisos. */ feel: boolean; /** Sons curtos ao tocar. Só para quem os liga. */ sound?: boolean; /** 'auto' alivia os efeitos quando o aparelho não aguenta. */ effects: 'auto' | 'tudo' | 'leve' }
 const KEY = 'largo:preferencias';
-export const START: Prefs = { theme: 'misto', day: 'misto', size: 100, contrast: false, calm: false, underline: false, cards: ['pedidos', 'contactos', 'eventos'], lens: false, saver: 'auto', weather: true, send: 'alta', airy: false, from: 20, to: 7, feel: true, effects: 'auto' };
+export const START: Prefs = { theme: 'misto', day: 'misto', size: 100, contrast: false, calm: false, underline: false, cards: ['pedidos', 'contactos', 'eventos'], lens: false, saver: 'auto', weather: true, send: 'alta', video: 'auto', airy: false, from: 20, to: 7, feel: true, effects: 'auto' };
 const listeners = new Set<() => void>();
 const s = stylex.create({
   root: { backgroundColor: c.wash, color: c.ink, accentColor: c.solid, caretColor: c.ink },
@@ -60,6 +60,8 @@ export const getPrefs = () => prefs;
 export const prefsSaved = () => saved;
 /** Com a poupança ligada, os vídeos não arrancam sozinhos e as fotografias só vêm quando se toca. */
 export const saving = (p = prefs) => p.saver === 'sim' || (p.saver === 'auto' && !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+/** Com pouca rede, ou a poupar, os vídeos vêm na cópia leve. */
+export const lightVideo = (p = prefs) => { if (p.video !== 'auto') return p.video === 'leve'; const net = (navigator as Navigator & { connection?: { effectiveType?: string; downlink?: number } }).connection; return saving(p) || /^(slow-2g|2g|3g)$/.test(net?.effectiveType ?? '') || (net?.downlink ?? 9) < 1.5; };
 export const usePrefs = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => prefs);
 /** De minuto a minuto: se o tema automático já chegou ao que se escolheu à mão, a escolha deixa de contar; se mudou, a mudança vê-se. */
 export function watchPrefs() {

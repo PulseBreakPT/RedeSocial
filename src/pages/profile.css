@@ -23,7 +23,7 @@
 
 /* As fotografias da pessoa a encher a entrada, quando não escolheu uma capa. */
 .p-vista { display: flex; gap: 4px; }
-.p-busca { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 16px; background: var(--folha); }
+.p-busca { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 16px; background: var(--folha); box-shadow: var(--pousa); }
 .p-busca > :first-child { flex: 1; min-width: 0; }
 
 /* As fotografias recentes na coluna do lado. */

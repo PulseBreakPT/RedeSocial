@@ -1,5 +1,5 @@
 /* A ficha de um amigo, ao lado da lista. */
-.y-ficha { position: relative; display: grid; gap: 12px; padding: 0 16px 12px; border-radius: 24px; overflow: clip; background: var(--realce); color: var(--t); animation: y-chega .34s cubic-bezier(.3, .3, .1, 1); }
+.y-ficha { position: relative; display: grid; gap: 12px; padding: 0 16px 12px; border-radius: 24px; overflow: clip; background: var(--realce); color: var(--t); animation: y-chega .34s cubic-bezier(.3, .3, .1, 1); box-shadow: var(--pousa); }
 @keyframes y-chega { from { opacity: 0; translate: 12px 0; } }
 .y-luz { position: absolute; inset: 0 0 auto; height: 232px; mask: linear-gradient(#000 24%, transparent); }
 .y-cimo { position: relative; display: grid; justify-items: center; gap: 4px; padding-top: 24px; text-align: center; }

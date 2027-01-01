@@ -1,6 +1,6 @@
 /* Álbuns: a capa é a peça. */
 .y-albuns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 224px), 1fr)); gap: 8px; padding: 0 16px 16px; }
-.y-album { position: relative; display: grid; align-items: end; aspect-ratio: 4 / 5; border-radius: 16px; overflow: hidden; background: #171a21; color: #fff; }
+.y-album { box-shadow: 0 1px 2px var(--s2), var(--lado) 12px 24px -12px var(--s3); position: relative; display: grid; align-items: end; aspect-ratio: 4 / 5; border-radius: 16px; overflow: hidden; background: #171a21; color: #fff; }
 .y-album > .y-capa { position: absolute; inset: 0; display: grid; gap: 2px; grid-auto-rows: minmax(0, 1fr); } .y-capa:not([data-vazia]) > span { min-height: 0; overflow: hidden; }
 .y-capa[data-n='2'] { grid-template-rows: 2fr 1fr; } .y-capa[data-n='3'], .y-capa[data-n='4'] { grid-template: minmax(0, 2fr) minmax(0, 1fr) / 1fr 1fr; } .y-capa:is([data-n='3'], [data-n='4']) > :first-child { grid-column: span 2; }
 .y-album > .y-capa[data-vazia] { place-content: center; grid-auto-rows: auto; padding-bottom: 40px; }
@@ -13,9 +13,9 @@
 /* Um álbum aberto: a capa em grande, com o nome e os gestos por cima. */
 .y-abre { position: relative; display: grid; align-content: end; gap: 12px; min-height: 184px; padding: 16px; overflow: hidden; background: #0f1117; color: #fff; }
 .y-abre > .y-tela { position: absolute; inset: 0; } .y-abre > .y-tela::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f111773, #0f111726 32%, #0f1117f2 88%); }
-.y-abre > :not(.y-tela) { position: relative; } .y-abre > .y-opcoes { position: absolute; top: 16px; right: 16px; border-radius: 99px; background: #0f1117b3; }
+.y-abre > :not(.y-tela) { position: relative; } .y-abre > .y-opcoes { z-index: 1; position: absolute; top: 16px; right: 16px; border-radius: 99px; background: #0f1117b3; }
 .y-abre h2 { font: 700 49px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; text-wrap: balance; overflow-wrap: anywhere; } .y-abre p { max-width: 56ch; line-height: 1.45; overflow-wrap: anywhere; }
-.y-equipa { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.y-equipa { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; } /* Os três pontos ficam por cima, e as palavras param antes deles. */ .y-abre > .y-equipa { padding-right: 56px; }
 
 @media (max-width: 640px) {
   .y-albuns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 12px 12px; } .y-titulo b { font-size: 16px; } .y-album > .y-titulo { padding: 8px; }

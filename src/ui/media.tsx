@@ -14,7 +14,7 @@ import { bytes, span } from '../lib/util';
 import { bp, c } from '../theme/tokens.stylex';
 import { Icon, IconButton } from './controls';
 import { toneImage } from '../lib/tone';
-import { useMediaUrl } from './media-url';
+import { useMediaUrl, useVideoUrl } from './media-url';
 import { show } from './modal';
 import { toast } from './toast';
 
@@ -51,7 +51,7 @@ export function Follow({ m, on }: { m: MediaUse; on: boolean }) {
 }
 /** Vídeo com corte, filtro e legendas aplicados ao mostrar. Só toca quando está à vista. `onSmall` passa-o para a janela pequena. */
 export function Video({ m, auto: wish = false, loop = false, whole, style, onEnd, captions = true, ratio, sound, start = 0, poster, onSmall }: { /** Última imagem de onde o vídeo vinha, para não haver preto entre os dois. */ poster?: string | undefined; m: MediaUse; auto?: boolean; loop?: boolean; whole?: boolean; style?: StyleXStyles; onEnd?: () => void; captions?: boolean; ratio?: boolean; sound?: MediaUse | undefined; start?: number; onSmall?: ((at: number, face?: string) => void) | undefined }) {
-  const thrifty = saving(usePrefs()), auto = wish && !thrifty, ref = useRef<HTMLVideoElement>(null), src = useMediaUrl(m.id), muted = useMuted(), [on, setOn] = useState(false), [at, setAt] = useState(0), from = m.from ?? 0, to = m.to ?? m.dur ?? 0, len = Math.max(0.1, to - from);
+  const thrifty = saving(usePrefs()), auto = wish && !thrifty, ref = useRef<HTMLVideoElement>(null), src = useVideoUrl(m.id), muted = useMuted(), [on, setOn] = useState(false), [at, setAt] = useState(0), from = m.from ?? 0, to = m.to ?? m.dur ?? 0, len = Math.max(0.1, to - from);
   useEffect(() => { const v = ref.current; if (!v || !src) return; const eye = new IntersectionObserver(([e]) => { if (!e!.isIntersecting) v.pause(); else if (auto) void v.play().catch(() => {}); }, { threshold: 0.55 }); eye.observe(v); return () => eye.disconnect(); }, [auto, src]);
   useEffect(() => { if (ref.current) ref.current.muted = muted || !!sound; }, [muted, src, sound]);
   const toggle = () => { const v = ref.current!; if (!v.paused) return v.pause(); if (to && v.currentTime >= to - 0.05) v.currentTime = from; if (!auto) setMuted(false); void v.play().catch(() => {}); };
@@ -86,7 +86,7 @@ export function Audio({ m, wave, auto }: { m: MediaUse; wave?: number[] | undefi
 }
 export function FileRow({ m }: { m: MediaUse }) { const src = useMediaUrl(m.id); return <a href={src} download={m.name} {...stylex.props(s.file)}><Icon as={FileText} size={26} /><span {...stylex.props(s.fileText)}><span {...stylex.props(s.fileName)}>{m.name ?? t('Ficheiro')}</span><span {...stylex.props(s.fileSize)}>{m.size ? bytes(m.size) : ''}</span></span><Icon as={Download} size={19} /></a>; }
 
-export type Shown = Post['media'][number] & { /** De uma conversa protegida: o navegador não oferece guardar. */ guard?: boolean };
+export type Shown = Post['media'][number] & { /** De uma conversa protegida: o navegador não oferece guardar. */ guard?: boolean; /** Um gesto a mais no menu da fotografia aberta. */ act?: { label: string; run: () => void } };
 /** Abre as fotografias em grande, a partir da que se tocou. O visualizador só se descarrega aqui. */
 export const openPhotos = (media: Shown[], start = 0, of?: Post) => { void import('./Lightbox').then(({ Lightbox }) => show((close) => <Lightbox media={media} start={start} of={of} onClose={close} />), () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.'))); };
 /** Grelha de fotografias e vídeos; o resto vem por baixo. */
@@ -106,5 +106,5 @@ export function Gallery({ media, of, auto, sound, onSmall }: { media: Shown[]; o
 const pad = stylex.create({ rest: { display: 'grid', gap: 8, paddingTop: 12, paddingInline: { default: 16, [bp.phone]: 16 } } });
 const Rest = ({ children }: { children: ReactNode }) => <div {...stylex.props(pad.rest)}>{children}</div>;
 /** Imagem parada de um vídeo, para miniaturas. */
-export function Still({ m }: { m: MediaUse }) { const src = useMediaUrl(m.id), thrifty = saving(usePrefs()); return <><video src={src && `${src}#t=${m.cover ?? (m.from ?? 0) + 0.1}`} muted playsInline preload={thrifty ? 'none' : 'metadata'} tabIndex={-1} aria-hidden {...stylex.props(s.img, s.filter(filterCss(m.filter)))} /><span {...stylex.props(s.bigPlay)} style={{ width: 44, height: 44, pointerEvents: 'none' }}><Icon as={Play} size={20} filled /></span></>; }
+export function Still({ m }: { m: MediaUse }) { const src = useVideoUrl(m.id), thrifty = saving(usePrefs()); return <><video src={src && `${src}#t=${m.cover ?? (m.from ?? 0) + 0.1}`} muted playsInline preload={thrifty ? 'none' : 'metadata'} tabIndex={-1} aria-hidden {...stylex.props(s.img, s.filter(filterCss(m.filter)))} /><span {...stylex.props(s.bigPlay)} style={{ width: 44, height: 44, pointerEvents: 'none' }}><Icon as={Play} size={20} filled /></span></>; }
 

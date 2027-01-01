@@ -7,11 +7,11 @@ import { t } from '../../lib/i18n';
 import { saving, usePrefs } from '../../lib/prefs';
 import { span } from '../../lib/util';
 import { Icon } from '../../ui/controls';
-import { useMediaUrl } from '../../ui/media-url';
+import { useMediaUrl, useVideoUrl } from '../../ui/media-url';
 
 /** Toca com som ao primeiro toque, pára ao segundo e quando sai do ecrã. */
 export function Recado({ m, de }: { m: MediaUse; de: string }) {
-  const ref = useRef<HTMLVideoElement>(null), src = useMediaUrl(m.id), thrifty = saving(usePrefs()), [on, setOn] = useState(false), [at, setAt] = useState(0), len = m.dur || 1;
+  const ref = useRef<HTMLVideoElement>(null), src = useVideoUrl(m.id), thrifty = saving(usePrefs()), [on, setOn] = useState(false), [at, setAt] = useState(0), len = m.dur || 1;
   useEffect(() => { const v = ref.current; if (!v || typeof IntersectionObserver === 'undefined') return; const eye = new IntersectionObserver(([e]) => { if (!e!.isIntersecting) v.pause(); }); eye.observe(v); return () => eye.disconnect(); }, [src]);
   const flip = () => { const v = ref.current; if (!v) return; if (!v.paused) v.pause(); else void v.play().catch(() => {}); };
   return <button type="button" className="b-recado" aria-label={on ? t('Parar o recado') : t('Ver o recado em vídeo de {name}, {time}', { name: de, time: span(len) })} onClick={flip}>

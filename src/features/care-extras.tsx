@@ -4,11 +4,11 @@ import {REVIEW_RESERVED} from '../../core/reviewPrefix';
 import { BellOff, Clock3, EyeOff, Moon, ShieldCheck, Sunrise, VolumeX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Me, Person, Settings as S } from '../../core/types';
-import type { In } from '../api/backend';
+import { DEMO, type In } from '../api/backend';
 import { useDo, useGet, useMe } from '../api/queries';
 import { locale, t } from '../lib/i18n';
 import { discard, outbox, retry } from '../lib/outbox';
-import { prefsSaved, saving, setPrefs, usePrefs } from '../lib/prefs';
+import { lightVideo, prefsSaved, saving, setPrefs, usePrefs } from '../lib/prefs';
 import { install, installed } from '../lib/pwa';
 import { ago, bytes, clock, firstName, plural, sameDay } from '../lib/util';
 import { ask } from '../ui/ask';
@@ -107,6 +107,7 @@ export function AppAndNetwork() {
     <Block title={t('Sem rede')} sub={t('As mensagens pendentes seguem quando a ligação voltar, enquanto mantiveres esta página e sessão abertas.')}>{wait.map((w) => <Line key={w.key} between wrap gap={8}><div><Text>{w.input.text || t('Ficheiro')}</Text><Text kind="small">{w.error ? t(w.error) : t('À espera de rede, {when}', { when: ago(w.at) })}</Text></div><Line gap={8}><Button small onClick={() => retry(w.key)}>{t('Tentar agora')}</Button><Button variant="danger" small onClick={() => discard(w.key)}>{t('Desistir')}</Button></Line></Line>)}{!wait.length && <Text kind="muted">{t('Já seguiu tudo.')}</Text>}{room !== undefined && <Line between wrap><Text>{t('Espaço usado neste aparelho: {n}', { n: bytes(room) })}</Text>{'caches' in window && <Button small onClick={() => void clear()}>{t('Ganhar espaço')}</Button>}</Line>}</Block>
     <Block title={t('Poupar dados')} sub={t('Os vídeos não arrancam sozinhos e as fotografias só vêm quando lhes tocas. Vale só neste aparelho.')}>{!prefsSaved() && <Line gap={8} wrap><div role="alert"><Text kind="muted">{t('Não foi possível guardar as preferências neste aparelho. As alterações mantêm-se nesta visita, mas podem perder-se ao fechar.')}</Text></div><Button small onClick={() => { setPrefs({}); if (prefsSaved()) toast(t('Preferências guardadas neste aparelho.')); }}>{t('Tentar guardar novamente')}</Button></Line>}<Segments label={t('Poupar dados')} value={p.saver} onChange={(saver) => setPrefs({ saver })} options={[['auto', t('Automático')], ['sim', t('Sempre')], ['nao', t('Nunca')]]} />{p.saver === 'auto' && <Text kind="muted">{saving(p) ? t('Este aparelho pede para poupar: está ligado.') : t('Liga-se quando o aparelho tiver a poupança de dados ativa.')}</Text>}
       <Stack gap={8}><Text kind="strong">{t('Fotografias que envias')}</Text><Segments label={t('Fotografias que envias')} value={p.send} onChange={(send) => setPrefs({ send })} options={[['alta', t('Boa qualidade')], ['leve', t('Mais leves')]]} /><Text kind="muted">{p.send === 'leve' ? t('Seguem mais pequenas: gastam cerca de um terço.') : t('Seguem nítidas, mesmo em ecrãs grandes.')}</Text></Stack>
+      {!DEMO && <Stack gap={8}><Text kind="strong">{t('Vídeos que vês')}</Text><Segments label={t('Vídeos que vês')} value={p.video} onChange={(video) => setPrefs({ video })} options={[['auto', t('Conforme a rede')], ['melhor', t('Melhor qualidade')], ['leve', t('Mais leves')]]} /><Text kind="muted">{p.video === 'melhor' ? t('Vêm sempre como foram enviados.') : p.video === 'leve' ? t('Vêm numa cópia mais pequena, que gasta muito menos.') : lightVideo(p) ? t('A tua rede está fraca: por agora vêm mais leves.') : t('Com boa rede vêm nítidos. Com pouca, vêm mais leves.')}</Text></Stack>}
       {spent > 0 && <Text kind="small">{t('Gastaste cerca de {n} desde que abriste o Lusorae.', { n: bytes(spent) })}</Text>}</Block></>;
 }
 

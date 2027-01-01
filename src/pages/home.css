@@ -38,6 +38,7 @@
 .j-criar .j-previa { position: relative; margin: auto; }
 .j-criar i { position: absolute; right: -4px; bottom: -4px; padding: 4px; border-radius: 50%; background: #2a5cea; box-shadow: 0 0 0 3px light-dark(#e9efff, #161921); }
 .j-criar svg { display: block; stroke-width: 3; }
+[data-inicio] .j-janela { box-shadow: inset 0 1px #ffffff47, 0 1px 2px var(--s2), var(--lado) 12px 20px -12px var(--s3); } [data-inicio] .j-criar { box-shadow: var(--ergue); }
 [data-inicio] .j-osso { background: var(--veu1); }
 [data-janela] .j-previa { position: absolute; z-index: -1; inset: 0; display: grid; align-content: start; justify-items: start; gap: 4px; padding: 64px 8px 32px; font: 600 .8125rem/1.3 Manrope, sans-serif; text-align: left; transition: scale .46s; }
 [data-janela] .j-previa[data-imagem]::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f111766, #0f111700 40% 60%, #0f1117cc); }
@@ -73,7 +74,7 @@
 @media (max-width: 370px) { #topo-nome [data-separadores] > button { font-size: .875rem; } }
 
 /* O Início lê-se corrido: uma folha só, com uma linha entre publicações, e as fotografias à largura toda. */
-[data-inicio] + div [data-fluxo] { --vao: 0px; align-content: start; overflow: clip; border-radius: 16px; background: var(--folha); }
+[data-inicio] + div [data-fluxo] { --vao: 0px; align-content: start; overflow: clip; border-radius: 16px; background: var(--folha); box-shadow: var(--pousa); }
 [data-inicio] + div [data-fluxo] > *, [data-inicio] + div [data-intervalo] > * { border-radius: 0; }
 [data-inicio] + div [data-fluxo] > :where(:not(:first-child)):not(:empty, [aria-hidden]), [data-inicio] + div [data-intervalo] > :where(:not(:first-child)) { border-top: 1px solid var(--linha); }
 [data-inicio] + div [data-fluxo] article > div { border-radius: 0; }
@@ -82,7 +83,7 @@
 @media (min-width: 641px) { [data-inicio] + div [data-p] > :not([data-ficha]) [data-conteudo] > div > [data-media] { width: calc(100% + 52px); max-width: none; margin-left: -52px; } }
 /* Ao lado, listas soltas em vez de caixas. */
 @media (min-width: 1081px) {
-  [data-inicio] + div [data-painel] { padding: 8px 16px 12px; border-radius: 0; background: none; } [data-inicio] + div [data-pedido] button:last-of-type { background-color: light-dark(#fff, #1d2027); } [data-inicio] + div [data-painel] + [data-painel] { border-top: 1px solid light-dark(#d5dae4, #1d2027); }
+  [data-inicio] + div [data-painel] { padding: 8px 16px 12px; border-radius: 0; background: none; box-shadow: none; } [data-inicio] + div [data-pedido] button:last-of-type { background-color: light-dark(#fff, #1d2027); } [data-inicio] + div [data-painel] + [data-painel] { border-top: 1px solid light-dark(#d5dae4, #1d2027); }
   /* As histórias mais baixas e os separadores na mesma linha: a primeira publicação aparece logo. */
   [data-inicio] > div { position: relative; }
   [data-inicio] :is([data-janela], .j-criar, .j-osso) { --w: 92px; height: 128px; } [data-inicio] [data-janela] .j-previa { padding: 56px 8px 24px; } [data-inicio] [data-janela] .j-previa > span { -webkit-line-clamp: 2; max-height: 2.6em; }
